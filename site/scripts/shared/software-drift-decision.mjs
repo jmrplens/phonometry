@@ -35,12 +35,6 @@
  * repository, still publishes the sentence without one. Delete the entry
  * once that site carries the full stop.
  *
- * kleidos: kleidos.dev lists post 011's Spanish article with the headline "Un
- * llavero con bloqueo ante fallos...", a title jmrp.io never published (the
- * post is "Una bóveda con bloqueo ante fallos..."). The fix belongs in the
- * Kleidos site's repository; this entry names that one article, so any other
- * headline it misstates still fails the run (GEO audit #13).
- *
  * @type {Readonly<Record<string, {properties: readonly string[], reason: string, decided: string}>>}
  */
 export const ACCEPTED_DIVERGENCES = Object.freeze({
@@ -54,14 +48,6 @@ export const ACCEPTED_DIVERGENCES = Object.freeze({
     properties: Object.freeze(["description"]),
     reason:
       "jmrp.io added the final full stop its docs site has yet to publish",
-    decided: "2026-11-21",
-  }),
-  kleidos: Object.freeze({
-    properties: Object.freeze([
-      "subjectOf headline https://jmrp.io/es/blog/011-encrypt-then-mac-vault/#article",
-    ]),
-    reason:
-      "kleidos.dev states a Spanish headline for post 011 that jmrp.io never published; the fix is in the Kleidos repository",
     decided: "2026-11-21",
   }),
 });

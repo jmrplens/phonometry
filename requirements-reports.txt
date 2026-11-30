@@ -16,7 +16,7 @@
 # pins in requirements-dev.txt, which installs the same chain for the
 # `.report()` tests. Generated from the maintainer's venv that produced the
 # committed fiches.
-reportlab==5.1.0
+reportlab==5.1.2
 svglib==2.4.0
 pypdfium2==5.15.2
 lxml==6.1.3

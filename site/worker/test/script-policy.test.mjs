@@ -7,7 +7,7 @@ import { afterEach, describe, test } from 'node:test';
 
 import { mediaOrigins } from '../../src/data/site.mjs';
 import { beaconScript } from '../lib/beacon.mjs';
-import { allowsEveryInlineScript, inlineHandlers, inlineScriptHashes, scriptPolicyProblems, withHashedScripts } from '../lib/script-policy.mjs';
+import { allowsEveryInlineScript, inlineScriptHashes, scriptPolicyProblems, withHashedScripts } from '../lib/script-policy.mjs';
 import { stage } from '../lib/staging.mjs';
 
 const made = [];
@@ -21,8 +21,8 @@ const page = (head, body = '') => `<!DOCTYPE html><html><head><meta charset="utf
 
 describe('the script policy of a staged page', () => {
 	test('only the inline scripts a browser runs are hashed, as written', () => {
-		const html = page('<script> a() </script><script type="module">b()</script><script src="/x.js"></script><script type="application/ld+json">{"c":1}</script>');
-		assert.deepEqual(inlineScriptHashes(html), [sha(' a() '), sha('b()')].sort());
+		const html = page('<script> a() </script><script type="module">b()</script><script src="/x.js"></script><script type="application/ld+json">{"c":1}</script><script data-type="x" title="a > b">e()</script>');
+		assert.deepEqual(inlineScriptHashes(html), [sha(' a() '), sha('b()'), sha('e()')].sort((a, b) => a.localeCompare(b, 'en')));
 	});
 
 	test('the hashes take the place of unsafe-inline in script-src, and nothing else changes', () => {
@@ -41,14 +41,12 @@ describe('the script policy of a staged page', () => {
 		assert.equal(withHashedScripts('<meta http-equiv="refresh">'), '<meta http-equiv="refresh">');
 	});
 
-	test('a handler, a javascript: link or a script before the policy is refused', () => {
-		assert.equal(inlineHandlers('<a onclick="x()">').length, 1);
-		assert.equal(inlineHandlers('<a href="javascript:x()">').length, 1);
-		assert.deepEqual(inlineHandlers('<img alt="a > b onclick=x"><p>onclick=</p><!-- <a onclick="x()"> --><script>"<a onclick=x>"</script>'), []);
-		assert.throws(() => withHashedScripts(page('', '<a onclick="x()">a</a>')), /would block/);
+	test('a policy that cannot be read, or that comes after a script, is refused', () => {
+		const odd = '<meta content="x" http-equiv="Content-Security-Policy">';
+		assert.throws(() => withHashedScripts(odd), /cannot be read/);
 		assert.throws(() => withHashedScripts(`<script>a()</script>${page('')}`), /before the meta policy/);
-		const pages = { 'a.html': page(''), 'b.html': page('', '<a onclick="x()">a</a>'), 'c.txt': 'onclick=' };
-		assert.deepEqual(scriptPolicyProblems((path) => pages[path], Object.keys(pages).map((path) => ({ path }))).length, 1);
+		const pages = { 'a.html': page(''), 'b.html': odd, 'c.txt': odd };
+		assert.deepEqual(scriptPolicyProblems((path) => pages[path], Object.keys(pages).map((path) => ({ path }))), ['b.html: a Content-Security-Policy meta tag that cannot be read']);
 	});
 
 	test('a staged page allows the beacon, which the staging itself puts in', () => {

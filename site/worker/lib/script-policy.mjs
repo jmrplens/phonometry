@@ -10,11 +10,11 @@
 // injected later does not run. The header keeps 'unsafe-inline': per page it
 // cannot differ, and the stricter of the two decides.
 //
-// An inline event handler or a javascript: link would be blocked, so the
-// staging refuses a page with one. JSON-LD is a data block, never run and never
-// governed. A blocked script fails in the console and nowhere else: after a
-// Starlight or Pagefind update, look at a page, search, the theme and language
-// selects and a copy button in a real browser.
+// An inline event handler or a javascript: link does not run either. JSON-LD is
+// a data block, never run and never governed. A blocked script fails in the
+// console and nowhere else: after a Starlight or Pagefind update, look at a
+// page, search, the theme and language selects and a copy button in a real
+// browser.
 import { createHash } from 'node:crypto';
 
 // A <script> of any other type is a data block: never run, never governed.
@@ -29,14 +29,10 @@ const EXECUTABLE_TYPES = new Set([
 	'text/ecmascript',
 ]);
 
-// "</script foo>" closes the element too.
-const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
-// A comment, a whole script element or one start tag, whichever comes first:
-// quoted values may hold a ">", and neither a comment nor a script holds tags.
-const MARKUP =
-	/<!--[\s\S]*?--!?>|<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>|<[a-z][a-z0-9-]*(?:\s+(?:"[^"]*"|'[^']*'|[^"'>])*)?>/gi;
-const HANDLER = /\son[a-z]+\s*=/i;
-const JS_URL = /\s(?:href|src|action|formaction)\s*=\s*["']?\s*javascript:/i;
+// The quoted values of a start tag may hold a ">", and "</script foo>" closes
+// the element too.
+const SCRIPT =
+	/<script(?=[\s/>])((?:"[^"]*"|'[^']*'|[^"'>])*)>([\s\S]*?)<\/script(?=[\s/>])[^>]*>/gi;
 
 /**
  * The hash source of every inline script the browser would run, hashed as it
@@ -48,7 +44,7 @@ export function inlineScriptHashes(html) {
 	const hashes = new Set();
 	for (const [, attrs, body] of html.matchAll(SCRIPT)) {
 		if (/\ssrc\s*=/i.test(attrs)) continue;
-		const type = (/\btype\s*=\s*["']?([^"'\s>]*)/i.exec(attrs)?.[1] ?? '')
+		const type = (/\stype\s*=\s*["']?([^"'\s>]*)/i.exec(attrs)?.[1] ?? '')
 			.split(';')[0]
 			.trim()
 			.toLowerCase();
@@ -56,24 +52,11 @@ export function inlineScriptHashes(html) {
 		const digest = createHash('sha256').update(body, 'utf8').digest('base64');
 		hashes.add(`'sha256-${digest}'`);
 	}
-	return [...hashes].sort();
-}
-
-/**
- * The start tags that run code a hash cannot allow.
- * @param {string} html
- * @returns {string[]}
- */
-export function inlineHandlers(html) {
-	return (html.match(MARKUP) ?? []).filter((tag) => {
-		if (/^<(?:!--|script\b)/i.test(tag)) return false;
-		if (JS_URL.test(tag)) return true;
-		// Outside quoted values: an alt text may say anything.
-		return HANDLER.test(tag.replace(/"[^"]*"|'[^']*'/g, '""'));
-	});
+	return [...hashes].sort((a, b) => a.localeCompare(b, 'en'));
 }
 
 const META_CSP = /(<meta\s+http-equiv=["']?content-security-policy["']?\s+content=")([^"]*)(")/i;
+const ANY_META_CSP = /<meta[^>]*http-equiv=["']?content-security-policy/i;
 const SCRIPT_SRC = /\bscript-src\s[^;]*/i;
 const UNSAFE_INLINE = "'unsafe-inline'";
 
@@ -97,12 +80,11 @@ export function allowsEveryInlineScript(html) {
  *
  * @param {string} html The page, with everything that will be served in it.
  * @returns {string} The page.
- * @throws {Error} When the policy would block something of the page, or comes after a script.
+ * @throws {Error} When the policy cannot be read, or comes after a script.
  */
 export function withHashedScripts(html) {
+	if (ANY_META_CSP.test(html) && !META_CSP.test(html)) throw new Error('a Content-Security-Policy meta tag that cannot be read');
 	if (!allowsEveryInlineScript(html)) return html;
-	const [handler] = inlineHandlers(html);
-	if (handler) throw new Error(`the script policy would block ${handler.slice(0, 120)}`);
 	const meta = META_CSP.exec(html);
 	if (/<script\b/i.test(html.slice(0, meta.index))) throw new Error('a script comes before the meta policy, which cannot reach it');
 	const hashes = inlineScriptHashes(html).join(' ');

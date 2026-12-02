@@ -31,8 +31,10 @@ const EXECUTABLE_TYPES = new Set([
 
 // "</script foo>" closes the element too.
 const SCRIPT = /<script\b([^>]*)>([\s\S]*?)<\/script\b[^>]*>/gi;
-// One whole start tag: quoted values may hold a ">".
-const TAG = /<[a-z][a-z0-9-]*(?:\s+(?:"[^"]*"|'[^']*'|[^"'>])*)?>/gi;
+// A comment, a whole script element or one start tag, whichever comes first:
+// quoted values may hold a ">", and neither a comment nor a script holds tags.
+const MARKUP =
+	/<!--[\s\S]*?--!?>|<script\b[^>]*>[\s\S]*?<\/script\b[^>]*>|<[a-z][a-z0-9-]*(?:\s+(?:"[^"]*"|'[^']*'|[^"'>])*)?>/gi;
 const HANDLER = /\son[a-z]+\s*=/i;
 const JS_URL = /\s(?:href|src|action|formaction)\s*=\s*["']?\s*javascript:/i;
 
@@ -63,8 +65,8 @@ export function inlineScriptHashes(html) {
  * @returns {string[]}
  */
 export function inlineHandlers(html) {
-	const markup = html.replace(SCRIPT, '').replace(/<!--[\s\S]*?-->/g, '');
-	return (markup.match(TAG) ?? []).filter((tag) => {
+	return (html.match(MARKUP) ?? []).filter((tag) => {
+		if (/^<(?:!--|script\b)/i.test(tag)) return false;
 		if (JS_URL.test(tag)) return true;
 		// Outside quoted values: an alt text may say anything.
 		return HANDLER.test(tag.replace(/"[^"]*"|'[^']*'/g, '""'));

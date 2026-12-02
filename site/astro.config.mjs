@@ -739,13 +739,16 @@ export default defineConfig({
         // origins, img.shields.io among them. Everything the site loads is
         // first-party, and this pins that fact. It also holds wherever the
         // build is served without that rule, a local preview included.
-        // Inline scripts/styles stay allowed because a static build cannot
-        // mint per-response nonces: Starlight's theme bootstrap and Astro's
-        // island hydration are inline by design. 'wasm-unsafe-eval' is for
-        // Pagefind, whose search index is compiled WebAssembly fetched from
+        // Inline styles stay allowed. Inline scripts are allowed here and not
+        // on phonometry.dev: Starlight's theme bootstrap and Astro's island
+        // hydration are inline by design, and the staging step replaces
+        // 'unsafe-inline' in script-src with the hashes of each page's own
+        // scripts (site/worker/lib/script-policy.mjs). 'wasm-unsafe-eval' is
+        // for Pagefind, whose search index is compiled WebAssembly fetched from
         // this origin. media-src also names the clip hosts of mediaOrigins:
         // phonometry.dev redirects every clip to one of them for
         // byte ranges, and a browser holds the redirect target to this policy.
+        // So does connect-src, which Safari on iOS held a clip to.
         {
           tag: 'meta',
           attrs: {
@@ -756,7 +759,7 @@ export default defineConfig({
               "style-src 'self' 'unsafe-inline'",
               "img-src 'self' data:",
               "font-src 'self' data:",
-              "connect-src 'self'",
+              ["connect-src 'self'", ...mediaOrigins].join(' '),
               ["media-src 'self'", ...mediaOrigins].join(' '),
               "object-src 'none'",
               "base-uri 'self'",

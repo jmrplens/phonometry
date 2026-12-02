@@ -134,7 +134,9 @@ describe('headersFile', () => {
 		const media = csp.split('; ').find((part) => part.startsWith('media-src '));
 		assert.deepEqual(media.split(' ').slice(1), ["'self'", ...mediaOrigins]);
 		assert.ok(mediaOrigins.includes(new URL(clipBase).origin));
-		const rest = csp.split('; ').filter((part) => !part.startsWith('media-src ')).join('; ');
+		const connect = csp.split('; ').find((part) => part.startsWith('connect-src '));
+		assert.deepEqual(connect.split(' ').slice(1), ["'self'", ...mediaOrigins]);
+		const rest = csp.split('; ').filter((part) => !/^(?:media|connect)-src /.test(part)).join('; ');
 		assert.equal(
 			rest,
 			"default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://img.shields.io https://cursor.com https://kiro.dev https://files.lmstudio.ai; font-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri https://jmrp.io/csp-report",

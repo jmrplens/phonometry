@@ -20,6 +20,7 @@ import { beaconScript } from './beacon.mjs';
 import { headersFile, parseHeaders, HEADER_LINE_LIMIT, HEADER_RULE_LIMIT } from './headers.mjs';
 import { redirectProblems, redirectsFile } from './redirects.mjs';
 import { NOT_FOUND_PAGE } from './rules.mjs';
+import { scriptPolicyProblems, withHashedScripts } from './script-policy.mjs';
 import { isExcluded } from './twins.mjs';
 
 /** Workers Free: files per Worker version, and bytes per file. */
@@ -400,13 +401,14 @@ export function stage({
 		if (line.length > HEADER_LINE_LIMIT) problems.push(`_headers line over ${HEADER_LINE_LIMIT} characters: ${line.slice(0, 40)}`);
 	}
 	if (beacon) problems.push(...beaconProblems(from, files));
+	problems.push(...scriptPolicyProblems((path) => readFileSync(join(from, path), 'utf8'), files));
 	const rootCopies = prefix === '' ? [] : ['404.html', ...ROOT_COPIES].filter((name) => have.has(`${prefix}/${name}`));
 	const extra = rootCopies.length;
 	problems.push(...workerPathProblems(files, prefix, rootCopies));
 	problems.push(...slashRuleProblems(files, prefix));
 	if (files.length + extra > MAX_FILES) problems.push(`${files.length + extra} files once staged, over the ${MAX_FILES}`);
-	const pages = beacon ? files.filter(({ path }) => path.endsWith('.html')) : [];
-	const report = { problems, files: files.length + extra, redirects: pairs.length, headerRules: rules, beaconPages: pages.length };
+	const pages = files.filter(({ path }) => path.endsWith('.html'));
+	const report = { problems, files: files.length + extra, redirects: pairs.length, headerRules: rules, beaconPages: beacon ? pages.length : 0 };
 	if (checkOnly || problems.length > 0) return report;
 
 	const site = join(out, ...prefix.split('/').filter(Boolean));
@@ -414,10 +416,12 @@ export function stage({
 	cpSync(from, site, { recursive: true });
 	// The beacon goes into the copies, after they are made, so the build
 	// (the artifact docs.yml uploaded) is never written; the root copies
-	// below are taken from the staged pages.
+	// below are taken from the staged pages. The script hashes come last: the
+	// beacon is one of the scripts they allow.
 	for (const { path } of pages) {
 		const file = join(site, path);
-		writeFileSync(file, withBeacon(readFileSync(file, 'utf8'), path.split('/').at(-1) === '404.html'));
+		const html = readFileSync(file, 'utf8');
+		writeFileSync(file, withHashedScripts(beacon ? withBeacon(html, path.split('/').at(-1) === '404.html') : html));
 	}
 	// Outside the base path the nearest 404.html is the root's, so the site's
 	// own page answers there too (not_found_handling: "404-page"); robots.txt

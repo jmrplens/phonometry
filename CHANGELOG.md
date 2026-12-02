@@ -51,6 +51,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **A page of phonometry.dev runs its own inline scripts and no other.** Each
+  page now allows its inline scripts by hash instead of all of them, so a script
+  injected into a page does not run. The policy also lets a browser fetch a clip
+  from the host it is redirected to, which Safari on iOS had blocked.
 - **The software node check follows the properties jmrp.io added on 21
   November.** jmrp.io's decision added `alternateName`,
   `applicationSubCategory`, `disambiguatingDescription` and `keywords` (the

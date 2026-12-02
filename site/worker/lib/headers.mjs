@@ -22,13 +22,17 @@ export const HEADER_LINE_LIMIT = 2000;
  * change is `media-src`: on docs.jmrp.io a clip is served from the page's own
  * origin, while here the zone rule clips-to-range-host redirects it to a host
  * of `mediaOrigins` (site/src/data/site.mjs), and a browser holds the
- * redirect target to this policy as well as to the page's meta tag.
+ * redirect target to this policy as well as to the page's meta tag. The same
+ * hosts are in `connect-src`: Safari on iOS fetched a clip under it
+ * (a report of 2026-11-28). 'unsafe-inline' stays in this header's
+ * `script-src`, and the meta tag of each staged page is the one that allows
+ * its own inline scripts only (script-policy.mjs).
  */
 export const SECURITY_HEADERS = Object.freeze([
 	['Access-Control-Allow-Origin', '*'],
 	[
 		'Content-Security-Policy',
-		`default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://img.shields.io https://cursor.com https://kiro.dev https://files.lmstudio.ai; font-src 'self' data:; ${["media-src 'self'", ...mediaOrigins].join(' ')}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri https://jmrp.io/csp-report`,
+		`default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https://img.shields.io https://cursor.com https://kiro.dev https://files.lmstudio.ai; font-src 'self' data:; ${["connect-src 'self'", ...mediaOrigins].join(' ')}; ${["media-src 'self'", ...mediaOrigins].join(' ')}; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; report-uri https://jmrp.io/csp-report`,
 	],
 	['Permissions-Policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()'],
 	['Referrer-Policy', 'strict-origin-when-cross-origin'],

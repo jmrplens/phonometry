@@ -155,6 +155,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **`phonometry[report]` installs in JupyterLite again.** reportlab 5.1.1 and
+  later require Pillow 13, which Pyodide 314.0.8 does not ship, and micropip
+  takes the newest reportlab without going back to one that fits. The
+  JupyterLite guide now constrains reportlab before the install, and the
+  Pyodide check in CI does the same and says when the constraint can go.
 - **Every Dataset the documentation publishes carries a description, a
   creator and a licence.** Search Console reported Dataset structured data on
   phonometry.dev without a description, which keeps a page out of Dataset

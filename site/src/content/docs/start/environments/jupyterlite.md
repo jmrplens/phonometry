@@ -21,10 +21,18 @@ jupyterlite-core 0.8.7, jupyterlite-pyodide-kernel 0.8.7 and jupyter-server
 ## Installing in a notebook
 
 ```py
+import micropip
+
+micropip.set_constraints(["reportlab<5.1.1"])
 %pip install "phonometry[plot,report,audio]"
 ```
 
-The cell prints nothing when it succeeds. numpy, scipy, matplotlib and
+The cell prints nothing when it succeeds. The constraint is for `[report]`:
+reportlab 5.1.1 and later require Pillow 13, Pyodide 314.0.8 ships Pillow
+12.2.0, and micropip takes the newest reportlab without going back to one that
+fits, so without it the install stops at `Can't find a pure Python 3 wheel for
+'pillow>=13.0.0'`. It holds for every later `%pip install` in the notebook,
+and can go once Pyodide ships Pillow 13. numpy, scipy, matplotlib and
 soundfile come from Pyodide's own builds, the last one with libsndfile
 compiled for the browser; reportlab and svglib are pure Python and come from
 PyPI.
@@ -110,6 +118,7 @@ phonometry, with the same extras and the same limits:
 ```py
 import micropip
 
+micropip.set_constraints(["reportlab<5.1.1"])
 await micropip.install("phonometry[plot,report,audio]")
 ```
 

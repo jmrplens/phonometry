@@ -21,10 +21,18 @@ jupyter-server 2.21.1.
 ## Instalación en un cuaderno
 
 ```py
+import micropip
+
+micropip.set_constraints(["reportlab<5.1.1"])
 %pip install "phonometry[plot,report,audio]"
 ```
 
-La celda no imprime nada cuando todo va bien. numpy, scipy, matplotlib y
+La celda no imprime nada cuando todo va bien. La restricción es para
+`[report]`: reportlab 5.1.1 y posteriores exigen Pillow 13, Pyodide 314.0.8
+trae Pillow 12.2.0, y micropip toma el reportlab más reciente sin volver a uno
+que encaje, así que sin ella la instalación se detiene en `Can't find a pure
+Python 3 wheel for 'pillow>=13.0.0'`. Vale para cualquier `%pip install`
+posterior del cuaderno, y sobrará cuando Pyodide traiga Pillow 13. numpy, scipy, matplotlib y
 soundfile llegan de las compilaciones del propio Pyodide, el último con
 libsndfile compilado para el navegador; reportlab y svglib son Python puro y
 llegan de PyPI.
@@ -112,6 +120,7 @@ phonometry, con los mismos extras y los mismos límites:
 ```py
 import micropip
 
+micropip.set_constraints(["reportlab<5.1.1"])
 await micropip.install("phonometry[plot,report,audio]")
 ```
 

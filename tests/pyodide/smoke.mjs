@@ -51,6 +51,16 @@ pyodide.globals.set("PYODIDE_VERSION", pyodide.version);
 // The extras a notebook user installs beside the package.
 const EXTRAS = ["plot", "report"];
 
+// What the JupyterLite guide tells a reader to constrain before installing
+// (site/src/content/docs/start/environments/jupyterlite.md), applied here as
+// micropip.set_constraints, the way the guide does it. reportlab 5.1.1 and
+// later require Pillow 13, Pyodide 314.0.8 ships Pillow 12.2.0, and micropip
+// takes the newest reportlab without going back to one whose requirements it
+// can meet. The install below fails once Pyodide ships Pillow 13, to say the
+// constraint, here and in the guide, can go.
+const CONSTRAINTS = ["reportlab<5.1.1"];
+const PILLOW_UNCONSTRAINED = "13";
+
 // Install the wheel with its requirements, then the requirements of each
 // extra, as a JupyterLite user would; for every install that fails, the
 // message micropip gave and the floors of the wheel that the builds Pyodide
@@ -68,6 +78,12 @@ shipped = {
     name.lower(): package["version"]
     for name, package in json.loads(LOCK)["packages"].items()
 }
+if Version(shipped["pillow"]) >= Version(PILLOW_UNCONSTRAINED):
+    raise RuntimeError(
+        f"Pyodide ships Pillow {shipped['pillow']}: drop {CONSTRAINTS.to_py()} from "
+        "tests/pyodide/smoke.mjs and the JupyterLite guide"
+    )
+micropip.set_constraints(CONSTRAINTS.to_py())
 with zipfile.ZipFile(WHEEL) as archive:
     metadata = next(
         name for name in archive.namelist() if name.endswith(".dist-info/METADATA")
@@ -143,6 +159,8 @@ f"phonometry {phonometry.__version__} on numpy {np.__version__} and scipy " \\
 
 if (phase === "install") {
   pyodide.globals.set("EXTRAS", EXTRAS);
+  pyodide.globals.set("CONSTRAINTS", CONSTRAINTS);
+  pyodide.globals.set("PILLOW_UNCONSTRAINED", PILLOW_UNCONSTRAINED);
   const outcome = JSON.parse(await pyodide.runPythonAsync(INSTALL));
   const wheelName = basename(wheelPath);
   const shortfalls = [];

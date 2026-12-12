@@ -530,6 +530,7 @@ The errata register has one page per document family, each with the defects foun
 - [Errata in ISO 3891](https://phonometry.dev/reference/errata/iso-3891/): 1 entry
 - [Errata in ISO 4869](https://phonometry.dev/reference/errata/iso-4869/): 3 entries
 - [Errata in ISO 5136](https://phonometry.dev/reference/errata/iso-5136/): 8 entries
+- [Errata in ISO 532](https://phonometry.dev/reference/errata/iso-532/): 6 entries
 - [Errata in ISO 6926](https://phonometry.dev/reference/errata/iso-6926/): 1 entry
 - [Errata in ISO 717](https://phonometry.dev/reference/errata/iso-717/): 3 entries
 - [Errata in ISO 7235](https://phonometry.dev/reference/errata/iso-7235/): 1 entry

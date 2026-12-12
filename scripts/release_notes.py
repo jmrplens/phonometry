@@ -5,8 +5,14 @@
 The Release used to carry one sentence pointing at the changelog and the list
 of pull request titles GitHub generated, so the page a reader reaches from
 PyPI or Zenodo said nothing about the release itself. The changelog already
-says it, under ``## [<version>] - <date>``; this lifts that section out as it
-is written, so the release page and the changelog cannot disagree.
+says it, under ``## [<version>] - <date>``; this lifts that section out with
+its words as they are written, so the release page and the changelog cannot
+disagree.
+
+Only the line breaks change. A file of the repository shows a wrapped paragraph
+as one, and a Release shows every line break as a break, so a section copied as
+it stands reads as a column of short lines. Each paragraph and each entry is
+joined into one line.
 
 A Release body holds at most 125 000 characters, and a major version's section
 can be several times that. When the section does not fit, the notes keep what
@@ -32,6 +38,12 @@ _ROOT = pathlib.Path(__file__).resolve().parent.parent
 _HEADING = re.compile(
     r"^## \[(?P<version>[^\]]+)\](?: - (?P<date>\d{4}-\d{2}-\d{2}))?\s*$"
 )
+
+#: A line that starts a block wherever it stands: a heading, an entry of a list,
+#: a quotation or the target of a reference link. A row of a table is not here: a
+#: wrapped line may open with the bar of an absolute value, and the tables of the
+#: changelog follow a blank line.
+_BLOCK = re.compile(r"#{1,6} |[-*+] |\d+[.)] |> ?|\[[^\]]+\]: ")
 
 #: GitHub refuses a Release body over 125 000 characters; this leaves room
 #: for the closing link and for the bytes a character can grow by in transit.
@@ -73,6 +85,37 @@ def section(text: str, version: str) -> str:
         msg = f"the CHANGELOG section of {version} is empty"
         raise ValueError(msg)
     return body
+
+
+def unwrapped(body: str) -> str:
+    """The section with every paragraph and every entry on one line.
+
+    The lines of a fenced block, the rows of a table and the blank lines stay
+    as they are, and so does the indentation that nests a list.
+
+    :param body: A changelog section, as :func:`section` returns it.
+    :return: The same text, with the line breaks inside a paragraph turned into
+        spaces.
+    """
+    lines: list[str] = []
+    fence = ""
+    joins = False
+    for line in body.splitlines():
+        text = line.strip()
+        marker = text[:3] if text.startswith(("```", "~~~")) else ""
+        if fence or marker:
+            lines.append(line)
+            if not fence:
+                fence = marker
+            elif text == fence:
+                fence = ""
+            joins = False
+        elif joins and text and _BLOCK.match(text) is None:
+            lines[-1] = f"{lines[-1]} {text}"
+        else:
+            lines.append(line.rstrip())
+            joins = bool(text) and not text.startswith(("#", "|"))
+    return "\n".join(lines)
 
 
 def summary(body: str) -> str:
@@ -121,6 +164,8 @@ def summary(body: str) -> str:
 def notes(text: str, version: str, *, limit: int = BODY_LIMIT) -> str:
     """The Release body for ``version``: its section, or its summary when too long.
 
+    Either way a paragraph is one line, since a Release breaks at every line.
+
     :param text: The whole CHANGELOG.
     :param version: The version being released.
     :param limit: The most characters the body may hold before the closing
@@ -129,7 +174,7 @@ def notes(text: str, version: str, *, limit: int = BODY_LIMIT) -> str:
     :raises KeyError: The changelog has no section for ``version``.
     :raises ValueError: The section is undated or empty.
     """
-    body = section(text, version)
+    body = unwrapped(section(text, version))
     link = f"{_REPOSITORY}/blob/v{version}/CHANGELOG.md"
     if len(body) <= limit:
         return f"{body}\n\n---\n\nThe same notes are in the [changelog]({link}).\n"

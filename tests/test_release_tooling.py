@@ -136,10 +136,76 @@ def test_the_summary_keeps_every_title_once_under_its_heading() -> None:
 
 def test_a_section_that_fits_is_published_whole() -> None:
     notes = release_notes.notes(_CHANGELOG, "2.0.0")
-    assert "Its description,\n  over two lines." in notes
+    assert "- **A second feature.** Its description, over two lines.\n" in notes
     assert notes.rstrip().endswith(
         "(https://github.com/jmrplens/phonometry/blob/v2.0.0/CHANGELOG.md)."
     )
+
+
+def test_the_lines_of_a_paragraph_are_joined_and_no_other_block_is() -> None:
+    """A Release shows each line break, so a wrapped paragraph reads as a column."""
+    body = """A paragraph on
+two lines.
+
+### A heading
+Text under it,
+wrapped.
+
+- An entry, for
+  |k| < 0.1, on two lines.
+  - A nested entry,
+    wrapped.
+
+1. A numbered step,
+   wrapped.
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+```python
+x = 1
+y = 2
+```
+After the block,
+wrapped.
+
+[one]: https://phonometry.dev/
+[two]: https://phonometry.dev/start/"""
+    assert (
+        release_notes.unwrapped(body)
+        == """A paragraph on two lines.
+
+### A heading
+Text under it, wrapped.
+
+- An entry, for |k| < 0.1, on two lines.
+  - A nested entry, wrapped.
+
+1. A numbered step, wrapped.
+
+| a | b |
+|---|---|
+| 1 | 2 |
+
+```python
+x = 1
+y = 2
+```
+After the block, wrapped.
+
+[one]: https://phonometry.dev/
+[two]: https://phonometry.dev/start/"""
+    )
+
+
+def test_the_notes_of_every_release_keep_the_words_of_the_changelog() -> None:
+    text = (_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
+    versions = re.findall(r"^## \[([^\]]+)\] - ", text, flags=re.MULTILINE)
+    assert len(versions) > 10
+    for version in versions:
+        body = release_notes.section(text, version)
+        assert release_notes.unwrapped(body).split() == body.split(), version
 
 
 def test_a_section_too_long_for_a_release_is_published_as_its_titles() -> None:

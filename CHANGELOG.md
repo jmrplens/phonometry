@@ -76,6 +76,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   PyPI shows from the next release on. CONTRIBUTING says what to compare in the update
   conda-forge's bot opens after each release, and SECURITY.md which files the
   attestations cover and that the conda package is not among them.
+- **The errata registry covers ISO 532.** Six entries, in English and Spanish,
+  on the loudness standards. ISO 532-3:2023 prints the smoothing sum of
+  Formulae (14) and (15) with an index and limits that do not go together, so
+  that followed to the letter it is empty from 20 Cam up; row 2 of its Table B.1
+  is the loudness of a 166.7 Hz tone, not of the 250 Hz tone it names, because
+  the file kept the samples of the 48 kHz original under a 32 kHz header; and
+  its B.1 describes durations, ramps and channels the files do not have.
+  ISO 532-2:2017 prints "and" for "or" in the condition under Formula (10),
+  and 0.0004 sone in B.2.5 where the procedure gives 0.0007. Test signal 9 of
+  ISO 532-1:2017 and ISO 532-3:2023 is stated at two levels, neither of them
+  the file's. The library already implemented the intended readings, so no result
+  changes.
 
 ### Changed
 

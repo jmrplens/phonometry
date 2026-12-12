@@ -37,6 +37,13 @@ alternative band-importance function; ``CB_1.TST`` and ``ECB_1.TST`` are the
 same confirmation twice, so the eight are seven independent ones), and
 computes the Annex C worked examples with the working group's official errata
 applied (see ``docs/ERRATA.md``).
+
+The equivalent hearing threshold describes one ear, and the index is that of
+listening with it alone. For listening with both ears the MATLAB program the
+working group publishes beside ``SII.C`` lowers the threshold by 1.7 dB in
+every band before the procedure runs, and refers that step to Section 5.1.5 of
+the standard. The figure is the program's: the text of that section could not
+be obtained, and the programs are no part of the standard.
 """
 
 from __future__ import annotations
@@ -1178,8 +1185,12 @@ def speech_intelligibility_index(
         among the levels) is refused, and not read as the levels it spells.
     :param noise_spectrum: Equivalent noise spectrum level ``Ni'``, in dB SPL;
         ``None`` uses a quiet field (``-80`` dB in every band).
-    :param threshold: Equivalent hearing threshold ``Ti'``, in dB HL; ``None``
-        uses normal hearing (``0`` in every band).
+    :param threshold: Equivalent hearing threshold ``Ti'`` of one ear, in dB
+        HL; ``None`` uses normal hearing (``0`` in every band), one ear
+        listening. For listening with both ears pass the threshold less 1.7 dB
+        in every band (``-1.7`` for normal hearing), the correction of the
+        MATLAB program of ASA Working Group S3-79. It changes only the bands
+        the threshold limits, not those the noise does.
     :param method: The band procedure, one of :data:`SII_METHODS`:
         ``"critical-band"`` (21 bands, Table 1), ``"equally-contributing"``
         (17 bands, Table 2), ``"one-third-octave"`` (18 bands, Table 3, the

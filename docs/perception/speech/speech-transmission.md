@@ -241,6 +241,29 @@ res = speech.stipa(recording, fs)
 res.plot()   # per-band modulation transfer index (MTI) bars, STI + rating in the title
 ```
 
+**With an artificial head, keep the best ear.** The STI models listening with
+one ear. Clause 7.10 of IEC 60268-16:2011 says so and warns that the index may
+underestimate intelligibility, especially when speech and noise reach the
+listener from different directions, since it leaves out the advantage of two
+ears. For a binaural measurement with an artificial head it recommends "to use
+the STI results for the best ear". So rate each ear on its own and report the higher
+STI, with the ear it belongs to. Never average the two channels or pass both at
+once: `stipa` and `sti_from_impulse_response` refuse a record with more than one
+channel.
+
+```python
+# The same room at the two ears, with the ventilation noise on the right-hand
+# side: the head shades the left ear from it, so only the ratio differs.
+left = speech.sti_from_impulse_response(ir, fs, snr=25.0)
+right = speech.sti_from_impulse_response(ir, fs, snr=8.0)
+best = max(left, right, key=lambda ear: ear.sti)
+print(f"{left.sti:.2f} {right.sti:.2f} -> {best.sti:.2f}")   # 0.73 0.61 -> 0.73
+```
+
+The 2020 edition treats the subject in its clause 8.11, "Binaural STI
+measurements". Only the title of that clause was available here, so the rule
+above is cited from the 2011 edition.
+
 **Where `snr=` comes from.** It is the second input of the indirect method and
 it carries the whole noise degradation, so its provenance matters as much as
 the impulse response's. For each octave band it is the band level of the speech
@@ -781,6 +804,6 @@ one. Neither of those is visible in the index.
 - **Houtgast, T., & Steeneken, H. J. M. (1985).** A review of the MTF concept in room acoustics and its use for estimating speech intelligibility in auditoria. *The Journal of the Acoustical Society of America*, *77*(3), 1069-1077. <https://doi.org/10.1121/1.392224>
   The modulation-transfer framework of section 1 and the m ↔ STI mapping the index is built on.
 - **International Electrotechnical Commission. (2011).** *Sound system equipment — Part 16: Objective rating of speech intelligibility by speech transmission index* (IEC 60268-16:2011).
-  The fourth edition, whose normative text the implementation is built on beside the fifth. The errata registry records three defects of its Annex M worked example, Table M.1.
+  The fourth edition, whose normative text the implementation is built on beside the fifth. The errata registry records three defects of its Annex M worked example, Table M.1. Clause 7.10 gives the best-ear rule for an artificial head.
 - **International Electrotechnical Commission. (2020).** [*Sound system equipment — Part 16: Objective rating of speech intelligibility by speech transmission index*](https://webstore.iec.ch/en/publication/26771) (IEC 60268-16:2020 (Edition 5)).
   The modulation transfer function and the m ↔ STI mapping, the STIPA test signal and direct method, the indirect method from the impulse response, auditory masking and the reception threshold (Tables A.2/A.3), the revised male speech spectrum (clause A.6.1), the Annex F rating letters and the Annex M adjustment for occupancy noise and speech level. Edition 4's normative PDF is the base and every Ed. 5 change is source-attributed, the only numeric delta being the revised male speech spectrum of clause A.6.1.

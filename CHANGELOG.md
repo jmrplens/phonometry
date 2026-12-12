@@ -87,6 +87,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   number with `presentation="binaural"`, and one that said `"monaural"` by
   passing the left channel alone. It also refuses a list of `Signal` objects,
   whose calibration factors it used to drop.
+- **The documentation says what one ear and two mean for the STI and the SII.**
+  The STI models one ear: with an artificial head each ear is rated on its own
+  and the best one kept (IEC 60268-16:2011, clause 7.10), and the refusal of a
+  two-channel record in `speech.stipa` and `speech.sti_from_impulse_response`
+  now says so. The threshold of `speech.speech_intelligibility_index` is that
+  of one ear, and listening with both lowers it by 1.7 dB, the figure of the
+  MATLAB program of the working group that maintains ANSI S3.5.
 - **A page of phonometry.dev runs its own inline scripts and no other.** Each
   page now allows its inline scripts by hash instead of all of them, so a script
   injected into a page does not run. The policy also lets a browser fetch a clip
@@ -241,6 +248,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   The step was a whole number of samples, 0.9977 ms at 44.1, 22.05 and
   11.025 kHz, while `times` counted milliseconds: a two-second signal ended at
   2.004 s on its own axis. Frame k is now centred on the sample nearest to k ms.
+- **A calibration take of several channels no longer gives a wrong factor in
+  silence.** `metrology.sensitivity` returns one factor, that of the pooled
+  power of the take, and a stereo recording with the calibrator on one
+  microphone came back 3.01 dB too high with nothing said. It now emits a
+  `CalibrationWarning` when the channels differ by more than the fluctuation
+  limit or any of them is silent, with or without `fs` and `validate`, and says
+  how to calibrate each, on the take in which the calibrator was coupled to it.
+  The factor returned is still the pooled one, which is right for channels at
+  one level, and those get no warning.
+- **`metrology.sensitivity` reads a `(samples, channels)` take along time.**
+  `narrowband=True` was ignored for a stereo take laid out by columns, as many
+  file readers return one, and the stability check called a long tone too
+  short. Both now run along the samples in either layout.
+- **`environment.detect_onsets` refuses the level histories of several
+  channels.** It laid them end to end and returned onsets neither channel had.
+  A row or a column of one history is still read as that history.
+- **The in situ absorption functions of ISO 13472-1 read stacked responses on
+  their own grid.** `materials.in_situ_reflection_factor`,
+  `power_reflection_coefficient` and `in_situ_absorption_coefficient` took the
+  default FFT length from the size of the whole stack, so two responses came
+  back with twice the bins that each has alone, against the documented default,
+  the longer response. Each row of `(responses, samples)` now gives the spectrum
+  it gives alone, and an explicit `n` is read as before. A stack laid out by
+  columns, which ran out of memory or returned thousands of meaningless rows, is
+  refused by name: one of more responses than samples, with under 32 samples
+  each, too few to span the 250 Hz to 4 kHz of the method. So is any stack
+  given to `in_situ_absorption_spectrum`, whose message named parameters the
+  caller never passed.
+- **The soundscape correlations refuse two grids that do not pair.**
+  `environment.pearson_correlation` and `spearman_rank_correlation` checked only
+  the number of values, so a grid against a transposed one paired every value
+  with another's and returned a coefficient. Two grids whose axes do not match
+  are refused now. Equal shapes, lists, and a grid against the same one with
+  neighbouring axes joined work as before.
 - **`phonometry[report]` installs in JupyterLite again.** reportlab 5.1.1 and
   later require Pillow 13, which Pyodide 314.0.8 does not ship, and micropip
   takes the newest reportlab without going back to one that fits. The

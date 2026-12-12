@@ -941,6 +941,22 @@ def _onset_rate(
     return float(slope)
 
 
+def _one_level_history(levels: NumericArrayLike) -> NDArray[np.float64]:
+    """The level history of one channel, flat, refused when it holds several.
+
+    Laid end to end, the histories of two channels meet in a step that reads
+    as an onset and put the onsets of the second at times it never had.
+    """
+    history = real_array(levels, "levels")
+    if max(history.shape, default=1) < history.size:
+        msg = (
+            f"'levels' must be the history of one channel; got shape {history.shape}. "
+            "Detect the onsets of one channel at a time."
+        )
+        raise ValueError(msg)
+    return history.ravel()
+
+
 def detect_onsets(
     levels: NumericArrayLike,
     dt: float,
@@ -957,19 +973,22 @@ def detect_onsets(
     prominence ``P``.
 
     :param levels: A-weighted, F time-weighted level history ``LpAF``, in dB,
-        uniformly sampled with interval ``dt``.
+        uniformly sampled with interval ``dt``. One channel: a row or a column,
+        ``(1, n)`` or ``(n, 1)``, is read as its history, and the histories of
+        several channels are refused, since an onset belongs to one of them.
     :param dt: Sampling interval of ``levels``, in seconds (must be positive).
     :param onset_rate_method: ``"least_squares"`` (default) fits the whole
         onset; ``"upper_half"`` fits the upper half of the slope, the variant
         for pass-bys of road vehicles, trains or aircraft (3.5, Note 1).
     :return: The detected onsets, ordered in time (empty when none is found).
-    :raises ValueError: for a non-positive ``dt``, fewer than two samples, or
-        an ``onset_rate_method`` other than the two listed.
+    :raises ValueError: for a non-positive ``dt``, ``levels`` of more than one
+        channel or of fewer than two samples, or an ``onset_rate_method`` other
+        than the two listed.
     :raises TypeError: if ``dt`` is not a single number, or ``onset_rate_method`` is not
         a text, or ``levels`` holds a text or a value that is not a real number.
     """
     method = require_choice(onset_rate_method, "onset_rate_method", _ONSET_RATE_METHODS)
-    lev = real_array(levels, "levels").ravel()
+    lev = _one_level_history(levels)
     require_scalar(dt, "dt")
     if not math.isfinite(dt) or dt <= 0.0:
         msg = "dt must be positive."

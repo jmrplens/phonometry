@@ -29,6 +29,14 @@ contents grows the annex from three printed pages to ten and adds a flow
 chart of the steps; the body of the Ed.5 annex could not be obtained, so
 what those pages add beside this procedure is unknown here.
 
+The index models one ear. Ed.4 (2011) clause 7.10 says the STI model "is
+essentially based on monaural listening" and that no clear measurement method
+exists for the binaural advantage it leaves out; with an artificial head it
+recommends using "the STI results for the best ear". Each ear is therefore a
+call of its own here, and the higher of the two STI is the one to keep. In
+Ed.5 the subject is clause 8.11, known here by its title alone, "Binaural STI
+measurements": its text could not be obtained.
+
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 
 ## sti_adjusted_for_levels
@@ -171,7 +179,7 @@ STI itself stays within ~0.001.
 
 | Name | Description |
 | :--- | :--- |
-| `ir` | Impulse response (1D). Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: every modulation index is normalised by the total intensity of its own band, so a factor on the record moves neither the transfer values nor the STI. The absolute levels the noise corrections need arrive through `levels` and `ambient`, in dB, not from the samples. |
+| `ir` | Impulse response (1D). An artificial head gives one per ear: rate each and keep the higher STI, the best ear that IEC 60268-16:2011 clause 7.10 recommends using. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: every modulation index is normalised by the total intensity of its own band, so a factor on the record moves neither the transfer values nor the STI. The absolute levels the noise corrections need arrive through `levels` and `ambient`, in dB, not from the samples. |
 | `fs` | Sample rate in Hz (>= 22.5 kHz so the 8 kHz band fits). Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
 | `snr` | Optional signal-to-noise ratio in dB, scalar or one value per octave band. Degrades m by 1/(1 + 10^(-SNR/10)); combined with `levels` it is interpreted as ambient levels `levels - snr` so noise is not applied twice. Mutually exclusive with `ambient`. |
 | `levels` | Optional speech octave-band levels in dB SPL (7 values) at the listener position; enables the auditory masking (Ed.5 Table A.2) and reception threshold (Ed.5 Table A.3) corrections. |
@@ -183,6 +191,7 @@ STI itself stays within ~0.001.
 
 | Exception | When |
 | :--- | :--- |
+| ValueError | for an `ir` that is not 1D, is silent or has an octave band that holds no energy, a rate below 22.5 kHz, `snr` and `ambient` together, `ambient` without `levels`, or a band vector of the wrong length. |
 | TypeError | if `fs` is not a single number, or `ambient`, `levels` or `snr` holds a text or a value that is not a real number. |
 
 ## stipa
@@ -239,7 +248,7 @@ biased low (an ideal loopback gives STI ~0.956 at 5 s vs ~0.998 at 18 s).
 
 | Name | Description |
 | :--- | :--- |
-| `x` | Recorded STIPA signal (1D), 15 s to 25 s recommended. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: every modulation index is normalised by the total intensity of its own band, so a factor on the record moves neither the transfer values nor the STI. The absolute levels the noise corrections need arrive through `levels` and `ambient`, in dB, not from the samples. |
+| `x` | Recorded STIPA signal (1D), 15 s to 25 s recommended. An artificial head gives one per ear: rate each and keep the higher STI, the best ear that IEC 60268-16:2011 clause 7.10 recommends using. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: every modulation index is normalised by the total intensity of its own band, so a factor on the record moves neither the transfer values nor the STI. The absolute levels the noise corrections need arrive through `levels` and `ambient`, in dB, not from the samples. |
 | `fs` | Sample rate in Hz (>= 22.5 kHz). Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
 | `reference` | Optional reference recording of the undistorted test signal; its measured modulation depths replace the nominal 0.55 as normalization (useful for non-conformant sources). Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal). It is a second recording of the same test signal, so it has to share the rate: two Signals that disagree are refused rather than arbitrated, and measuring the reference on a rate that is not its own would return a perfect STI for a mismatch. Its calibration is applied like any other record's, and then cancels, because what is taken from it is a modulation depth and those are normalised. |
 | `levels` | Optional speech octave-band levels in dB SPL (7 values) enabling auditory masking and reception threshold corrections. |
@@ -251,6 +260,7 @@ biased low (an ideal loopback gives STI ~0.956 at 5 s vs ~0.998 at 18 s).
 
 | Exception | When |
 | :--- | :--- |
+| ValueError | for an `x` or a `reference` that is not 1D or is too short to hold one period of every modulation, a rate below 22.5 kHz, a `reference` with no modulation in a band, `ambient` without `levels`, or a band vector of the wrong length. |
 | TypeError | if `fs` is not a single number, or `ambient` or `levels` holds a text or a value that is not a real number. |
 
 ## stipa_signal

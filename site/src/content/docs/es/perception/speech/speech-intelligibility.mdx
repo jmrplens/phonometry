@@ -26,7 +26,7 @@ references:
     title: "C program developer's kit for the Speech Intelligibility Index (SII.C)"
     url: "https://www.sii.to/html/programs.html"
     siteName: "Support site for the Speech Intelligibility Index"
-    note: "La implementación de referencia de ANSI S3.5-1997 del grupo de trabajo y sus casos de prueba: el espectro de enmascaramiento equivalente del apartado 5.4 y el SII con pérdida auditiva del apartado 6 se comprueban frente a ella."
+    note: "La implementación de referencia de ANSI S3.5-1997 del grupo de trabajo y sus casos de prueba: el espectro de enmascaramiento equivalente del apartado 5.4 y el SII con pérdida auditiva del apartado 6 se comprueban frente a ella. El programa de MATLAB de la misma página, de Hannes Müsch, es la fuente de los 1,7 dB que la sección 3.2 resta al umbral cuando se escucha con los dos oídos."
 ---
 
 import ReportPreview from '../../../../../components/ReportPreview.astro';
@@ -171,8 +171,8 @@ Los niveles registrados en el tímpano, en un acoplador o bajo auriculares **no*
 son niveles equivalentes de campo libre y hay que transformarlos antes de
 poder usarlos. Y `threshold=` es el nivel de umbral de audición en tonos puros
 del oyente en dB HL en los 18 centros de banda y pertenece a **un solo oído**,
-así que hay que decir cuál es y cómo se llevó el audiograma a esos centros, a lo
-que vuelve la sección 3.2.
+así que hay que decir cuál es y cómo se llevó el audiograma a esos centros. A
+eso vuelve la sección 3.2, y a los 1,7 dB que le resta escuchar con los dos oídos.
 
 ## 2. Enmascaramiento y la función de audibilidad de banda
 
@@ -392,6 +392,26 @@ es el uso práctico del SII en audiología y en control de ruido de espacios
 ocupados: un índice objetivo se puede alcanzar bajando el ruido o devolviendo
 audibilidad (amplificando), y el perfil por bandas dice en qué bandas hay que
 poner el esfuerzo.
+
+**Un oído o los dos.** El umbral describe un solo oído, y el índice es el de un
+oyente que escucha solo con él. Cuando se escucha con los dos, el umbral baja. El
+programa de MATLAB que el grupo de trabajo de la ASA publica para esta norma le
+resta **1,7 dB** en todas las bandas y remite ese paso a la sección 5.1.5 de ANSI
+S3.5-1997. El texto de esa sección no estaba disponible, así que la cifra se cita
+por el programa. Ninguna opción lo hace por ti, porque es una resta:
+
+```python
+one_ear = speech.speech_intelligibility_index(speech_spectrum, threshold=threshold)
+two_ears = speech.speech_intelligibility_index(speech_spectrum, threshold=threshold - 1.7)
+print(round(one_ear.sii, 3), round(two_ears.sii, 3))   # 0.605 0.626  (en silencio)
+```
+
+La corrección solo actúa donde es el umbral lo que limita la banda. Con el ruido
+de arriba, el mismo oyente pasa de 0,358 a 0,368, y uno con audición normal se
+queda en 0,458, porque ahí el ruido tapa el umbral en todas las bandas. Si cada
+oído tiene un umbral distinto, calcula los dos y di a cuál corresponde el valor
+del informe. La corrección es solo del umbral: el índice no tiene en cuenta que
+el ruido y el habla lleguen de direcciones distintas.
 
 **Cómo llevar un array de umbrales a la rejilla del SII.** Los umbrales por edad
 de [ISO 7029](/es/perception/hearing/hearing-threshold/) son una

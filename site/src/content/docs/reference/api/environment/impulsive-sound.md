@@ -84,7 +84,7 @@ prominence `P`.
 
 | Name | Description |
 | :--- | :--- |
-| `levels` | A-weighted, F time-weighted level history `LpAF`, in dB, uniformly sampled with interval `dt`. |
+| `levels` | A-weighted, F time-weighted level history `LpAF`, in dB, uniformly sampled with interval `dt`. One channel: a row or a column, `(1, n)` or `(n, 1)`, is read as its history, and the histories of several channels are refused, since an onset belongs to one of them. |
 | `dt` | Sampling interval of `levels`, in seconds (must be positive). |
 | `onset_rate_method` | `"least_squares"` (default) fits the whole onset; `"upper_half"` fits the upper half of the slope, the variant for pass-bys of road vehicles, trains or aircraft (3.5, Note 1). |
 
@@ -94,7 +94,7 @@ prominence `P`.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for a non-positive `dt`, fewer than two samples, or an `onset_rate_method` other than the two listed. |
+| ValueError | for a non-positive `dt`, `levels` of more than one channel or of fewer than two samples, or an `onset_rate_method` other than the two listed. |
 | TypeError | if `dt` is not a single number, or `onset_rate_method` is not a text, or `levels` holds a text or a value that is not a real number. |
 
 ## impulse_adjustment

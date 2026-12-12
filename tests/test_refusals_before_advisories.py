@@ -25,6 +25,7 @@ from phonometry import (
     fluids,
     hearing,
     materials,
+    metrology,
     noise_control,
     room,
     signals,
@@ -67,6 +68,15 @@ def test_stipa_refuses_ambient_levels_without_speech_levels_before_the_length() 
     short = speech.stipa_signal(48000, duration_s=5.0, seed=1234)
     with pytest.raises(ValueError, match="requires the speech octave-band levels"):
         speech.stipa(short, 48000, ambient=[40.0] * 7)  # type: ignore[call-overload]
+
+
+@pytest.mark.parametrize("fs", [0.0, -1.0, -48000.0])
+def test_a_calibration_take_at_no_rate_is_refused_before_its_channels_are_compared(
+    fs: float,
+) -> None:
+    tone = np.sin(2.0 * np.pi * 1000.0 * np.arange(96000) / 48000.0)
+    with pytest.raises(ValueError, match="'fs' must be positive"):
+        metrology.sensitivity(np.stack([tone, 0.5 * tone]), fs=fs)
 
 
 def test_valve_stages_that_take_too_much_are_refused_before_the_series_law() -> None:

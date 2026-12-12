@@ -44,6 +44,13 @@ same confirmation twice, so the eight are seven independent ones), and
 computes the Annex C worked examples with the working group's official errata
 applied (see `docs/ERRATA.md`).
 
+The equivalent hearing threshold describes one ear, and the index is that of
+listening with it alone. For listening with both ears the MATLAB program the
+working group publishes beside `SII.C` lowers the threshold by 1.7 dB in
+every band before the procedure runs, and refers that step to Section 5.1.5 of
+the standard. The figure is the program's: the text of that section could not
+be obtained, and the programs are no part of the standard.
+
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 
 ## SII_METHODS
@@ -269,7 +276,7 @@ equally-contributing critical bands or the 6 octave bands.
 | :--- | :--- |
 | `speech_spectrum` | Equivalent speech spectrum level `Ei'`, in dB SPL. A vocal-effort name (`"normal"`, `"raised"`, `"loud"` or `"shout"`) selects the corresponding standard speech spectrum; only `"normal"` is tabulated outside the one-third-octave procedure. A name is a `str`: a text in any other form (a `bytes`, a text among the levels) is refused, and not read as the levels it spells. |
 | `noise_spectrum` | Equivalent noise spectrum level `Ni'`, in dB SPL; `None` uses a quiet field (`-80` dB in every band). |
-| `threshold` | Equivalent hearing threshold `Ti'`, in dB HL; `None` uses normal hearing (`0` in every band). |
+| `threshold` | Equivalent hearing threshold `Ti'` of one ear, in dB HL; `None` uses normal hearing (`0` in every band), one ear listening. For listening with both ears pass the threshold less 1.7 dB in every band (`-1.7` for normal hearing), the correction of the MATLAB program of ASA Working Group S3-79. It changes only the bands the threshold limits, not those the noise does. |
 | `method` | The band procedure, one of [`SII_METHODS`](/reference/api/speech/sii/#sii_methods): `"critical-band"` (21 bands, Table 1), `"equally-contributing"` (17 bands, Table 2), `"one-third-octave"` (18 bands, Table 3, the default) or `"octave"` (6 bands, Table 4). |
 | `band_importance` | Alternative band-importance function `Ii`, one value per band, replacing the procedure's tabulated function (the standard's Annex B tabulates functions for specific speech test materials); `None` uses the tabulated average-speech function. |
 

@@ -136,6 +136,24 @@ def test_regular_impulsive_category() -> None:
     assert iso._categorise(ki) == "regular impulsive"
 
 
+@pytest.mark.parametrize("axis", [0, 1], ids=["channels_first", "samples_first"])
+def test_levels_of_two_channels_are_refused(axis: int) -> None:
+    """Two histories laid end to end would hold onsets neither one has."""
+    history = _ramp(40.0, 30.0, 0.30)
+    levels = np.stack([history, history[::-1]], axis=axis)
+    with pytest.raises(ValueError, match="'levels' must be the history of one channel"):
+        iso.detect_onsets(levels, DT)
+
+
+@pytest.mark.parametrize("axis", [0, 1], ids=["row", "column"])
+def test_a_history_with_an_axis_of_one_is_one_channel(axis: int) -> None:
+    """A row or a column is the history itself, so its onsets are the same."""
+    history = _ramp(40.0, 30.0, 0.30)
+    assert iso.detect_onsets(np.expand_dims(history, axis), DT) == iso.detect_onsets(
+        history, DT
+    )
+
+
 def test_steady_levels_have_no_onset() -> None:
     levels = np.full(60, 55.0)
     assert iso.detect_onsets(levels, DT) == ()

@@ -22,6 +22,14 @@ information is given in Annex M about these adjustments, and its table of
 contents grows the annex from three printed pages to ten and adds a flow
 chart of the steps; the body of the Ed.5 annex could not be obtained, so
 what those pages add beside this procedure is unknown here.
+
+The index models one ear. Ed.4 (2011) clause 7.10 says the STI model "is
+essentially based on monaural listening" and that no clear measurement method
+exists for the binaural advantage it leaves out; with an artificial head it
+recommends using "the STI results for the best ear". Each ear is therefore a
+call of its own here, and the higher of the two STI is the one to keep. In
+Ed.5 the subject is clause 8.11, known here by its title alone, "Binaural STI
+measurements": its text could not be obtained.
 """
 
 from __future__ import annotations
@@ -73,6 +81,20 @@ _P0 = REFERENCE_VALUES["gas"]["sound_pressure"].value
 
 class STIWarning(PhonometryWarning):
     """Warns about suspect STI/STIPA measurements or inputs."""
+
+
+def _one_ear_msg(expected: str, name: str, shape: tuple[int, ...]) -> str:
+    """The refusal of a record that is not 1-D, and what to do with it."""
+    if sum(length > 1 for length in shape) <= 1:
+        return (
+            f"{expected}: {name!r} has shape {shape}, one channel with an axis "
+            f"over. Pass np.ravel({name}) and 'fs'."
+        )
+    return (
+        f"{expected}: {name!r} has shape {shape}. Rate one channel at a time; of "
+        "the two ears of an artificial head, keep the STI of the best ear, the "
+        "higher one (IEC 60268-16:2011, 7.10)."
+    )
 
 
 # Octave-band analysis range: 125 Hz - 8 kHz (Ed.4 A.5.1; the same in Ed.5), 7 bands.
@@ -795,7 +817,9 @@ def sti_from_impulse_response(
        high-modulation-frequency MTF cells by up to ~0.02-0.04 while the
        STI itself stays within ~0.001.
 
-    :param ir: Impulse response (1D). Accepts a
+    :param ir: Impulse response (1D). An artificial head gives one per ear:
+        rate each and keep the higher STI, the best ear that IEC
+        60268-16:2011 clause 7.10 recommends using. Accepts a
         :class:`phonometry.io.Signal`, whose calibration is applied to the
         samples and then cancels: every modulation index is normalised by
         the total intensity of its own band, so a factor on the record
@@ -817,6 +841,10 @@ def sti_from_impulse_response(
     :param ambient: Optional ambient noise octave-band levels in dB SPL
         (7 values); requires ``levels``.
     :return: :class:`STIResult` with ``mtf`` of shape (7, 14).
+    :raises ValueError: for an ``ir`` that is not 1D, is silent or has an
+        octave band that holds no energy, a rate below 22.5 kHz, ``snr`` and
+        ``ambient`` together, ``ambient`` without ``levels``, or a band vector
+        of the wrong length.
     :raises TypeError: if ``fs`` is not a single number, or ``ambient``, ``levels`` or
         ``snr`` holds a text or a value that is not a real number.
     """
@@ -824,7 +852,11 @@ def sti_from_impulse_response(
     fs = resolve_fs(ir, fs, name="ir")
     ir_proc = apply_calibration(ir, _typesignal(ir, name="ir"))
     if ir_proc.ndim != 1:
-        msg = "sti_from_impulse_response expects a 1D impulse response."
+        msg = _one_ear_msg(
+            "sti_from_impulse_response expects a 1D impulse response",
+            "ir",
+            ir_proc.shape,
+        )
         raise ValueError(msg)
     if fs <= 0:
         raise ValueError(_FS_NOT_POSITIVE_MSG)
@@ -1011,7 +1043,10 @@ def stipa(
     periods and the recovered modulation depths, and hence the STI, are
     biased low (an ideal loopback gives STI ~0.956 at 5 s vs ~0.998 at 18 s).
 
-    :param x: Recorded STIPA signal (1D), 15 s to 25 s recommended. Accepts a
+    :param x: Recorded STIPA signal (1D), 15 s to 25 s recommended. An
+        artificial head gives one per ear: rate each and keep the higher STI,
+        the best ear that IEC 60268-16:2011 clause 7.10 recommends using.
+        Accepts a
         :class:`phonometry.io.Signal`, whose calibration is applied to the
         samples and then cancels: every modulation index is normalised by
         the total intensity of its own band, so a factor on the record
@@ -1036,6 +1071,10 @@ def stipa(
     :param ambient: Optional ambient noise octave-band levels in dB SPL
         (7 values); requires ``levels``.
     :return: :class:`STIResult` with ``mtf`` of shape (7, 2).
+    :raises ValueError: for an ``x`` or a ``reference`` that is not 1D or is
+        too short to hold one period of every modulation, a rate below
+        22.5 kHz, a ``reference`` with no modulation in a band, ``ambient``
+        without ``levels``, or a band vector of the wrong length.
     :raises TypeError: if ``fs`` is not a single number, or ``ambient`` or ``levels``
         holds a text or a value that is not a real number.
     """
@@ -1050,7 +1089,7 @@ def stipa(
     )
     x_proc = apply_calibration(x, _typesignal(x))
     if x_proc.ndim != 1:
-        msg = "stipa expects a 1D signal."
+        msg = _one_ear_msg("stipa expects a 1D signal", "x", x_proc.shape)
         raise ValueError(msg)
     if fs <= 0:
         raise ValueError(_FS_NOT_POSITIVE_MSG)

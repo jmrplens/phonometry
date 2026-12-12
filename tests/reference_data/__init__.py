@@ -1417,6 +1417,8 @@ from .psychoacoustics import ISO226_2023_TABLE_B1_ANCHOR as ISO226_2023_TABLE_B1
 from .psychoacoustics import (
     ISO532_2_ANCHOR_1KHZ_40DB_SONE as ISO532_2_ANCHOR_1KHZ_40DB_SONE,
 )
+from .psychoacoustics import ISO532_2_B1_5_PHON as ISO532_2_B1_5_PHON
+from .psychoacoustics import ISO532_2_B1_5_SONE as ISO532_2_B1_5_SONE
 from .psychoacoustics import ISO532_2_C as ISO532_2_C
 from .psychoacoustics import ISO532_2_PROGRAM_DIOTIC as ISO532_2_PROGRAM_DIOTIC
 from .psychoacoustics import (
@@ -1429,6 +1431,7 @@ from .psychoacoustics import (
 from .psychoacoustics import (
     ISO532_2_PROGRAM_TWO_EARS_NOISE as ISO532_2_PROGRAM_TWO_EARS_NOISE,
 )
+from .psychoacoustics import ISO532_2_TDH39_RESPONSE as ISO532_2_TDH39_RESPONSE
 from .psychoacoustics import (
     ISO532_3_ANCHOR_1KHZ_40DB_SONE as ISO532_3_ANCHOR_1KHZ_40DB_SONE,
 )

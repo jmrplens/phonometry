@@ -295,7 +295,7 @@ _ES: dict[str, str] = {
     "primary windscreen ≈ 90 mm": "pantalla antiviento primaria ≈ 90 mm",
     "secondary, for high wind only:": "secundaria, solo con viento fuerte:",
     "document and correct its insertion loss": "documentar y corregir su pérdida por inserción",
-    "Position (clause 7.1)": "Posición (capítulo 7.1)",
+    "Position (clause 7.1)": "Posición (apartado 7.1)",
     "within ±15° of downwind": "dentro de ±15° de la dirección a sotavento",
     "$R_0$ to ±20 %, max ±30 m, measured to ±2 %": "$R_0$ con ±20 %, máx. ±30 m, medida con ±2 %",
     "board inclination $φ$ between 25° and 40°": "inclinación del tablero $φ$ entre 25° y 40°",
@@ -1154,7 +1154,7 @@ _ES: dict[str, str] = {
     # (perception/psychoacoustics/tone-audibility).
     "The spectra an ISO/PAS 20065 assessment is built on": "Los espectros de una evaluación ISO/PAS 20065",
     "1: the source runs through its operating states (clause 5.1: all of "
-    "them must be covered)": "1: la fuente recorre sus estados de funcionamiento (capítulo 5.1: "
+    "them must be covered)": "1: la fuente recorre sus estados de funcionamiento (apartado 5.1: "
     "hay que cubrirlos todos)",
     "idle": "ralentí",
     "full load": "plena carga",
@@ -1163,7 +1163,7 @@ _ES: dict[str, str] = {
     "en espectros de 3 s (4.3)",
     "3: each merged spectrum gives one decisive audibility $ΔL_j$ "
     "(clause 5.3.8)": "3: cada espectro combinado da una audibilidad decisiva $ΔL_j$ "
-    "(capítulo 5.3.8)",
+    "(apartado 5.3.8)",
     "Energy mean of the $J$ decisive audibilities": "Media energética de las $J$ audibilidades decisivas",
     "Formula (20); an empty spectrum counts as −10 dB (Formula 21)": "Fórmula (20); un espectro sin tono cuenta como −10 dB (Fórmula 21)",
     "mean audibility $ΔL$  →  tonal adjustment $K_t$": "audibilidad media $ΔL$  →  ajuste tonal $K_t$",
@@ -1172,10 +1172,10 @@ _ES: dict[str, str] = {
     "line spacing $Δf$ between 1.9 Hz and 4.0 Hz": "espaciado de líneas $Δf$ entre 1,9 Hz y 4,0 Hz",
     "Hanning window, mandatory": "ventana de Hanning, obligatoria",
     "amplitude resolution ≥ 0.1 dB, anti-aliasing filter": "resolución de amplitud ≥ 0,1 dB, filtro antialias",
-    "A-weighted spectrum (clause 5.3.2)": "espectro ponderado A (capítulo 5.3.2)",
+    "A-weighted spectrum (clause 5.3.2)": "espectro ponderado A (apartado 5.3.2)",
     "$U ≤ 1.5$ dB: below 12 spectra, $U$ must be reported": "$U ≤ 1,5$ dB: con menos de 12 espectros, informar $U$",
     # ISO 532-2 capture routes (perception/psychoacoustics/advanced-loudness).
-    "Which recording maps to which arguments (ISO 532-2 clause 7.2)": "Qué grabación corresponde a qué argumentos (ISO 532-2, cap. 7.2)",
+    "Which recording maps to which arguments (ISO 532-2 clause 7.2)": "Qué grabación corresponde a qué argumentos (ISO 532-2, apartado 7.2)",
     "1: single microphone where the head would be, one frontal source": "1: un micrófono donde estaría la cabeza, una fuente frontal",
     "listener absent": "sin oyente",
     "(diotic)": "(diótico)",
@@ -1194,17 +1194,15 @@ _ES: dict[str, str] = {
     "accurate model of": "¿modelo fiel de un",
     "an average adult?": "adulto medio?",
     "yes: no correction": "sí: sin corrección",
-    "no: correction file,": "no: archivo de corrección,",
-    "not implemented": "no implementado",
-    'field="eardrum"  or  equalize': 'field="eardrum"  o  ecualizar',
-    "clause 7.2.5": "capítulo 7.2.5",
-    "equalize to the free or diffuse field first": "ecualiza antes al campo libre o difuso",
+    "no: give its correction in": "no: da su corrección en",
+    "clause 7.2.5": "apartado 7.2.5",
+    'or equalize first, and use "free" or "diffuse"': 'o ecualiza antes y usa "free" o "diffuse"',
     "presentation: monaural is one ear alone, diotic the same signal at both "
     "ears, binaural two independent ear signals": "presentation: monaural es un solo oído, diotic la misma señal en "
     "ambos, binaural dos señales independientes",
     "a diotic sound is about 1.5 times as loud as the same sound at one ear "
     "(clause 8.1)": "un sonido diótico suena unas 1,5 veces más fuerte que el mismo "
-    "sonido en un solo oído (capítulo 8.1)",
+    "sonido en un solo oído (apartado 8.1)",
     "phonometry processing chain": "Cadena de procesado de phonometry",
     "Signal": "Señal",
     "Calibrate": "Calibrar",
@@ -2061,7 +2059,7 @@ _ES: dict[str, str] = {
     "drive rod: stiff axially,": "varilla de arrastre: rígida",
     "flexible in every other": "axialmente, flexible en las",
     "direction (6.4.4)": "demás direcciones (6.4.4)",
-    "Where the accelerometer and the force transducer go (clause 6.4.4)": "Dónde van el acelerómetro y el transductor de fuerza (capítulo 6.4.4)",
+    "Where the accelerometer and the force transducer go (clause 6.4.4)": "Dónde van el acelerómetro y el transductor de fuerza (apartado 6.4.4)",
     "accelerometer through the rod": "acelerómetro a través de la varilla",
     "force transducer at the structure": "transductor en la estructura",
     "force transducer at the exciter": "transductor en el excitador",
@@ -3763,9 +3761,9 @@ _ES: dict[str, str] = {
     "every level is read there and around it with the listener and the chair, or the fixture, out of the room": "todos los niveles se leen ahí y a su alrededor con el oyente y la silla, o el montaje, fuera de la sala",
     "ISO 8253-2, 5.1: on the signals of the audiometry itself, with a sound level meter of IEC 61672-1 type 1 except for the directional readings": "ISO 8253-2, 5.1: con las señales de la propia audiometría y un sonómetro IEC 61672-1 de tipo 1, salvo en las lecturas direccionales",
     # B15b: ISO 9612 Clause 12.4 sound level meter geometry
-    "Sound level meter at a workstation (ISO 9612, Clause 12.4)": "Sonómetro en un puesto de trabajo (ISO 9612, capítulo 12.4)",
+    "Sound level meter at a workstation (ISO 9612, Clause 12.4)": "Sonómetro en un puesto de trabajo (ISO 9612, apartado 12.4)",
     "Worker absent": "Sin el trabajador",
-    "the preferred Clause 12.4 placement": "la colocación preferente del capítulo 12.4",
+    "the preferred Clause 12.4 placement": "la colocación preferente del apartado 12.4",
     "Worker present": "Con el trabajador",
     "hand-held meter, most-exposed ear": "sonómetro de mano, oído más expuesto",
     "machine": "máquina",
@@ -3783,13 +3781,13 @@ _ES: dict[str, str] = {
     "on the most exposed side, windscreen ≥ 60 mm (13.3)": "en el lado más expuesto, pantalla antiviento ≥ 60 mm (13.3)",
     "beyond 0.4 m, use the worn instrument (12.3)": "más allá de 0,4 m, usar el instrumento portado (12.3)",
     "A fixed microphone position under-reads a hand-held tool close to the ear (13.1)": "Una posición fija de micrófono subestima una herramienta de mano próxima al oído (13.1)",
-    "that is exactly when the worn personal exposure meter of Clause 12.3 is the right instrument": "es justo cuando el exposímetro personal portado del capítulo 12.3 es el instrumento adecuado",
+    "that is exactly when the worn personal exposure meter of Clause 12.3 is the right instrument": "es justo cuando el exposímetro personal portado del apartado 12.3 es el instrumento adecuado",
     # B15b: IEC 60268-16 clause 7 STI setup
     "Setting up an STI measurement (IEC 60268-16, clause 7)": "Montaje de una medida de STI (IEC 60268-16, capítulo 7)",
     "A · Unamplified talker": "A · Hablante sin amplificar",
-    "acoustical input, clause 7.2": "entrada acústica, capítulo 7.2",
+    "acoustical input, clause 7.2": "entrada acústica, apartado 7.2",
     "B · Sound system": "B · Sistema de megafonía",
-    "electrical input, clause 7.4": "entrada eléctrica, capítulo 7.4",
+    "electrical input, clause 7.4": "entrada eléctrica, apartado 7.4",
     "artificial mouth": "boca artificial",
     "(ITU-T P.51 directivity)": "(directividad ITU-T P.51)",
     "1 m": "1 m",

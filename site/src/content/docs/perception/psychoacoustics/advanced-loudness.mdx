@@ -224,11 +224,12 @@ fixes what the two ears do with the result.
 | One microphone at the centre of the position the absent listener's head would occupy, one frontal source | `'free'` | Table 1 column 2, the free-field transfer to the tympanic membrane |
 | The same microphone in a reverberant room or in situ | `'diffuse'` | Table 1 column 3, the diffuse-field transfer; also the right choice for diffuse-field earphones |
 | A probe microphone within 10 mm of the eardrum (5 mm when there are strong components above 3 kHz) | `'eardrum'` | Clause 7.2.4: the spectrum is already at the membrane, so no transfer function is applied |
-| A head-and-torso simulator | `'eardrum'`, but only if the simulator is an accurate acoustical model of an average adult | Clause 7.2.5; otherwise it needs its own correction file, which this API cannot express. Equalize the recording to the free or diffuse field first and use the matching option |
+| A head-and-torso simulator | `'eardrum'` | Clause 7.2.5: a recording made with a simulator that is an accurate acoustical model of an average adult needs no transfer function. One made with any other needs the correction from its microphone to the eardrum of an average adult, given as `eardrum_transfer_function`, or an equalization to the free or diffuse field, with the matching option |
+| No recording: the electrical signal sent to earphones | `'eardrum'` | Clause 7.2.3: give the response of the earphones at the tympanic membrane as `eardrum_transfer_function`; leave it out only when that response is flat |
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_mg_capture_routes.svg" alt="Four capture routes and the arguments each implies: a single microphone where the listener's head would be with one frontal source giving field free, the same microphone in a reverberant field giving field diffuse, a probe microphone within 10 mm of the tympanic membrane giving field eardrum with no transfer function, and a head-and-torso simulator giving field eardrum only if it is an accurate model of an average adult; a footer states that a diotic sound is about 1.5 times as loud as the same sound at one ear" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_mg_capture_routes.svg" alt="Four capture routes and the arguments each implies: a single microphone where the listener's head would be with one frontal source giving field free, the same microphone in a reverberant field giving field diffuse, a probe microphone within 10 mm of the tympanic membrane giving field eardrum with no transfer function, and a head-and-torso simulator giving field eardrum, on its own when it is an accurate model of an average adult and with its correction to an average eardrum as eardrum_transfer_function otherwise; a footer states that a diotic sound is about 1.5 times as loud as the same sound at one ear" width="92%" />
 
-*The four situations of clause 7.2, with the geometry that decides them. The
+*The four recording situations of clause 7.2, with the geometry that decides them. The
 distances in scene 3 are the standard's own: 10 mm from the tympanic membrane,
 5 mm when the sound has strong components above 3 kHz.*
 
@@ -238,6 +239,34 @@ about 15 dB near 3 kHz: a 3 kHz tone at 70 dB reads 13.8 sone (78.0 phon) with
 `field="free"` and 5.0 sone (62.7 phon) with `field="eardrum"`, and nothing in
 the result says which of the two was appropriate. In the other direction, a
 free-field recording analysed as `'eardrum'` under-reads by the same amount.
+
+**Earphones and simulators bring their own response.**
+`eardrum_transfer_function` is the "correction file" of clauses 7.2.3 and 7.2.5:
+at each frequency, the level at the eardrum less the level you give, in
+decibels. It acts at both ears, interpolated linearly over frequency and held
+beyond its ends (clause 7.2.6), and the result keeps it, as the report of
+clause 10 asks. What goes in it depends on the levels you give:
+
+- **The level sent to the earphones:** the response of the earphones at the
+  eardrum.
+- **The level of the undisturbed field:** the response of the simulator from the
+  field to its microphone, which is how clause 7.2.5 words it.
+- **A recording made with the simulator:** that response is already in the
+  recording, and giving it again counts the ear twice. Leave the argument out,
+  or give only the correction from the simulator's microphone to the eardrum of
+  an average adult. The standard does not spell this case out.
+
+The earphones of example B.1.5 lose 13.8 dB at 100 Hz:
+
+```python
+from phonometry import psychoacoustics
+
+# TDH-39 audiometric earphones, three points of their response at the eardrum.
+tdh39 = [(80.0, -15.3), (100.0, -13.8), (200.0, -8.1)]
+res = psychoacoustics.loudness_moore_glasberg_from_spectrum(
+    [(100.0, 50.0)], field="eardrum", eardrum_transfer_function=tdh39)
+print(f"{res.loudness:.3f} sone  ({res.loudness_level:.1f} phon)")   # 0.048 sone (12.5 phon)
+```
 
 **`presentation` is the other factor of two.** `monaural` computes one ear with
 the other silent, `diotic` presents the identical signal to both ears (which
@@ -457,13 +486,15 @@ The three entry points differ only in how the spectrum is supplied and share
 | `band_levels` | `_from_third_octave` | 29-vector | dB SPL | 25 Hz .. 16 kHz | IEC 61260-1 nominal centres; exactly 29 |
 | `band_levels_right` | `_from_third_octave` | 29-vector | dB SPL | `None` (default) | The right ear, when it hears another sound |
 | `field` | all three | str | — | `'free'` (default) / `'diffuse'` / `'eardrum'` | Outer-ear transfer (clause 7.2) |
+| `eardrum_transfer_function` | all three | list of `(f, dB)` | Hz, dB | `None` (default) | Level at the eardrum less the level given; needs `field='eardrum'` |
 | `presentation` | all three | str | — | `'binaural'` (default) / `'diotic'` / `'monaural'` | Binaural summation (clause 8.1); a second ear needs `'binaural'` |
 
 Returns a `MooreGlasbergLoudness`: `loudness` ($N$, sone), `loudness_level`
 (phon), `specific` ($N'(i)$ of one ear before inhibition, 372 bins of 0.1 Cam),
 `erb_number`, `frequencies`, `field`, `presentation`, `specific_right` (the
-right ear's pattern, `None` when one sound was given), and the properties
-`loudness_left` and `loudness_right` (sone).
+right ear's pattern, `None` when one sound was given),
+`eardrum_transfer_function`, and the properties `loudness_left` and
+`loudness_right` (sone).
 
 ## Time-varying loudness (ISO 532-3)
 
@@ -550,12 +581,14 @@ plt.show()
 | `x` | 1D or `(2, n)` array, or `Signal` | Pa | non-empty | One channel = the sound `presentation` describes; two = left and right ears, and `(n, 2)` is taken too |
 | `fs` | int | Hz | > 0 | |
 | `field` | str | — | `'free'` (default) / `'diffuse'` / `'eardrum'` | Outer-ear transfer |
+| `eardrum_transfer_function` | list of `(f, dB)` | Hz, dB | `None` (default) | Level at the eardrum less the level given; needs `field='eardrum'` |
 | `presentation` | str | — | `'binaural'` (default) / `'diotic'` / `'monaural'` | Binaural summation; two channels need `'binaural'` |
 | `percentiles` | sequence | percent | default `(1, 5, 10, 50, 90, 95)` | Exceeded long-term loudness levels |
 
 Returns a `MooreGlasbergTimeVaryingLoudness`: `times` (1 ms grid),
 `short_term_loudness` / `long_term_loudness` (sone), their `_level` in phon,
-`n_max`, `loudness_level_max`, a `percentiles` dict, `field`, `presentation`.
+`n_max`, `loudness_level_max`, a `percentiles` dict, `field`, `presentation`,
+`eardrum_transfer_function`.
 With two channels it also holds both traces of each ear,
 `short_term_loudness_left`, `short_term_loudness_right`,
 `long_term_loudness_left` and `long_term_loudness_right` (sone, `None` with

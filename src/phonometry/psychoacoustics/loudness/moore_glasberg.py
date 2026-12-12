@@ -586,6 +586,11 @@ class MooreGlasbergLoudness(OwnsArrays):
     :attr:`loudness_left` and :attr:`loudness_right` are the two parts of
     ``loudness``.
 
+    ``eardrum_transfer_function`` is the transfer function the caller gave, as
+    rows of frequency in Hz and the difference in dB between the level at the
+    tympanic membrane and the level given, which clause 10 e) asks to report
+    with the loudness; it is ``None`` when none was used.
+
     :ivar presentation: One of ``"binaural"``, ``"diotic"`` or ``"monaural"``.
     """
 
@@ -598,6 +603,7 @@ class MooreGlasbergLoudness(OwnsArrays):
     presentation: Presentation
     _: KW_ONLY
     specific_right: NDArray[np.float64] | None = None
+    eardrum_transfer_function: NDArray[np.float64] | None = None
 
     _display_units: ClassVar[Mapping[str, str]] = MappingProxyType(
         {
@@ -685,10 +691,20 @@ class MooreGlasbergLoudness(OwnsArrays):
             ``specific_right`` comes with a presentation other than
             ``"binaural"``, with another ERB-number grid, with a negative
             value in either pattern or with a ``loudness`` that is not the sum
-            over the two ears.
-        :raises TypeError: if ``loudness`` is not a single number.
+            over the two ears, or if ``eardrum_transfer_function`` is not rows
+            of two in ascending order of frequency, with ``field="eardrum"``.
+        :raises TypeError: if ``loudness`` is not a single number, or
+            ``eardrum_transfer_function`` holds a value that is not a real
+            number.
         """
-        require_ranks(self, specific=1, erb_number=1, frequencies=1, specific_right=1)
+        require_ranks(
+            self,
+            specific=1,
+            erb_number=1,
+            frequencies=1,
+            specific_right=1,
+            eardrum_transfer_function=2,
+        )
         require_same_length(
             self,
             "erb_number",
@@ -697,6 +713,7 @@ class MooreGlasbergLoudness(OwnsArrays):
             "specific_right",
             axis="auditory filter",
         )
+        _as_transfer_function(self.eardrum_transfer_function, self.field)
         require_scalar(self.loudness, "loudness")
         if not math.isfinite(self.loudness) or self.loudness < 0.0:
             msg = (
@@ -782,18 +799,27 @@ class MooreGlasbergLoudness(OwnsArrays):
 
 
 def _cochlea_levels(
-    freqs: NDArray[np.float64], levels: NDArray[np.float64], field: str
+    freqs: NDArray[np.float64],
+    levels: NDArray[np.float64],
+    field: str,
+    transfer: NDArray[np.float64] | None = None,
 ) -> NDArray[np.float64]:
     """Component levels at the cochlea (clauses 7.2, 7.3).
 
-    Adds the outer-ear transfer (free/diffuse field, or zero for an eardrum/
-    earphone-flat presentation) and the middle-ear transfer of Table 1.
+    Adds the transfer to the tympanic membrane and the middle-ear transfer of
+    Table 1. The first is the outer ear of a free or a diffuse field, the
+    rows of ``transfer`` for an earphone or a simulator that has one of its own
+    (clauses 7.2.3 and 7.2.5), or zero for a sound given at the membrane.
+    Every one is read between its frequencies as clause 7.2.6 says, linearly in
+    decibels over linear frequency, and held at its end values beyond them.
     """
     middle = np.interp(freqs, _T1_FREQ, _T1_MIDDLE)
     if field == "free":
         outer = np.interp(freqs, _T1_FREQ, _T1_FREE)
     elif field == "diffuse":
         outer = np.interp(freqs, _T1_FREQ, _T1_DIFFUSE)
+    elif transfer is not None:
+        outer = np.interp(freqs, transfer[:, 0], transfer[:, 1])
     else:  # "eardrum": signal already specified at the tympanic membrane
         outer = np.zeros_like(freqs)
     return np.asarray(levels + outer + middle, dtype=np.float64)
@@ -1000,6 +1026,7 @@ def _loudness_level(loudness: float) -> float:
 def _ear_pattern(
     components: tuple[NDArray[np.float64], NDArray[np.float64]],
     field: Literal["free", "diffuse", "eardrum"],
+    transfer: NDArray[np.float64] | None,
 ) -> NDArray[np.float64]:
     """Specific loudness N'(i) of the sound at one ear, before inhibition.
 
@@ -1009,7 +1036,7 @@ def _ear_pattern(
     freqs, levels = components
     if freqs.size == 0:
         return np.zeros(_FC_GRID.size, dtype=np.float64)
-    levels_cochlea = _cochlea_levels(freqs, levels, field)
+    levels_cochlea = _cochlea_levels(freqs, levels, field, transfer)
     return _specific_loudness(_excitation_pattern(freqs, levels_cochlea))
 
 
@@ -1018,14 +1045,15 @@ def _result_from_components(
     right: tuple[NDArray[np.float64], NDArray[np.float64]] | None,
     field: Literal["free", "diffuse", "eardrum"],
     presentation: Presentation,
+    transfer: NDArray[np.float64] | None,
 ) -> MooreGlasbergLoudness:
     """Run the full signal chain for the spectrum at each ear.
 
     ``right`` is ``None`` when one sound was given, and ``presentation`` then
     says whether the right ear hears it too.
     """
-    n_left = _ear_pattern(left, field)
-    n_right = None if right is None else _ear_pattern(right, field)
+    n_left = _ear_pattern(left, field, transfer)
+    n_right = None if right is None else _ear_pattern(right, field, transfer)
     if n_right is not None:
         other = n_right
     elif presentation == "monaural":
@@ -1042,6 +1070,7 @@ def _result_from_components(
         field=field,
         presentation=presentation,
         specific_right=n_right,
+        eardrum_transfer_function=transfer,
     )
 
 
@@ -1064,6 +1093,39 @@ def _require_binaural(presentation: Presentation, right_name: str) -> None:
             "a sound at one ear: give that sound alone."
         )
         raise ValueError(msg)
+
+
+def _as_transfer_function(
+    transfer: NumericArrayLike | None, field: str
+) -> NDArray[np.float64] | None:
+    """The rows of a transfer function to the tympanic membrane, validated."""
+    if transfer is None:
+        return None
+    name = "eardrum_transfer_function"
+    if field != "eardrum":
+        msg = (
+            f"'field' must be 'eardrum' when '{name}' is given; got {field!r}, "
+            "which already brings the transfer function of Table 1."
+        )
+        raise ValueError(msg)
+    rows = real_array(transfer, name)
+    # The number is a count of array axes, not a quantity.
+    if rows.ndim != 2 or rows.shape[1] != 2 or rows.shape[0] == 0:  # noqa: PLR2004
+        msg = (
+            f"'{name}' must be a sequence of (frequency_Hz, difference_dB) pairs, "
+            f"got array of shape {rows.shape}."
+        )
+        raise ValueError(msg)
+    if not np.all(np.isfinite(rows)):
+        msg = f"'{name}' must contain only finite values."
+        raise ValueError(msg)
+    if rows[0, 0] < 0.0 or np.any(np.diff(rows[:, 0]) <= 0.0):
+        msg = (
+            f"the frequencies of '{name}' must be non-negative and in strictly "
+            "ascending order."
+        )
+        raise ValueError(msg)
+    return rows
 
 
 def _as_components(
@@ -1096,6 +1158,7 @@ def loudness_moore_glasberg_from_spectrum(
     *,
     components_right: NumericArrayLike | None = None,
     field: Literal["free", "diffuse", "eardrum"] = "free",
+    eardrum_transfer_function: NumericArrayLike | None = None,
     presentation: Presentation = "binaural",
 ) -> MooreGlasbergLoudness:
     """Moore-Glasberg loudness from a sinusoidal-component spectrum.
@@ -1118,26 +1181,41 @@ def loudness_moore_glasberg_from_spectrum(
         field) or ``"eardrum"`` (levels already specified at the tympanic
         membrane, e.g. a flat earphone, or a microphone in the ear canal
         close to it).
+    :param eardrum_transfer_function: The difference in dB between the level at
+        the tympanic membrane and the level given, as
+        ``(frequency_Hz, difference_dB)`` pairs in ascending order of
+        frequency, with ``field="eardrum"``: the response of an earphone that
+        is not flat (clause 7.2.3), or, for levels of the undisturbed field, that of a
+        head and torso simulator from the field to its microphone (clause
+        7.2.5).
+        A recording made with a simulator holds that response already, and
+        needs at most the correction from its microphone to the eardrum of an
+        average adult.  It acts at both ears, interpolated linearly over
+        frequency and held beyond the ends (clause 7.2.6).  ``None`` (default)
+        is a difference of zero.
     :param presentation: ``"binaural"`` (default: both ears hear the sound,
         each its own with ``components_right``), ``"diotic"`` (the same sound
         at both ears) or ``"monaural"`` (one ear only).
     :return: A :class:`MooreGlasbergLoudness`.
     :raises ValueError: if a spectrum is not a list of pairs of finite numbers
-        with positive frequencies, or ``components_right`` comes with a
-        ``presentation`` other than ``"binaural"``.
-    :raises TypeError: if ``field`` or ``presentation`` is not a text, or ``components``
-        or ``components_right`` holds a text or a value that is not a real number.
+        with positive frequencies, ``components_right`` comes with a
+        ``presentation`` other than ``"binaural"``, or
+        ``eardrum_transfer_function`` with a ``field`` other than ``"eardrum"``.
+    :raises TypeError: if ``field`` or ``presentation`` is not a text, or
+        ``components``, ``components_right`` or ``eardrum_transfer_function``
+        holds a text or a value that is not a real number.
 
     A 1 kHz tone at 40 dB SPL in a free field presented binaurally yields
     1.000 sone / 40 phon by definition of the sone.
     """
     _validate_conditions(field, presentation)
+    transfer = _as_transfer_function(eardrum_transfer_function, field)
     right = None
     if components_right is not None:
         _require_binaural(presentation, "components_right")
         right = _as_components(components_right, "components_right")
     return _result_from_components(
-        _as_components(components), right, field, presentation
+        _as_components(components), right, field, presentation, transfer
     )
 
 
@@ -1193,6 +1271,7 @@ def loudness_moore_glasberg_from_third_octave(
     *,
     band_levels_right: NumericArrayLike | None = None,
     field: Literal["free", "diffuse", "eardrum"] = "free",
+    eardrum_transfer_function: NumericArrayLike | None = None,
     presentation: Presentation = "binaural",
 ) -> MooreGlasbergLoudness:
     """Moore-Glasberg loudness from 29 one-third-octave band levels.
@@ -1211,24 +1290,38 @@ def loudness_moore_glasberg_from_third_octave(
         list: it is the ``"monaural"`` presentation.
     :param field: ``"free"`` (default), ``"diffuse"`` or ``"eardrum"``; levels
         measured in the ear canals close to the eardrum are ``"eardrum"``.
+    :param eardrum_transfer_function: The difference in dB between the level at
+        the tympanic membrane and the level given, as
+        ``(frequency_Hz, difference_dB)`` pairs in ascending order of
+        frequency, with ``field="eardrum"``: the response of an earphone that
+        is not flat (clause 7.2.3), or, for levels of the undisturbed field, that of a
+        head and torso simulator from the field to its microphone (clause
+        7.2.5).
+        A recording made with a simulator holds that response already, and
+        needs at most the correction from its microphone to the eardrum of an
+        average adult.  It acts at both ears, interpolated linearly over
+        frequency and held beyond the ends (clause 7.2.6).  ``None`` (default)
+        is a difference of zero.
     :param presentation: ``"binaural"`` (default: both ears hear the sound,
         each its own with ``band_levels_right``), ``"diotic"`` (the same sound
         at both ears) or ``"monaural"`` (one ear only).
     :return: A :class:`MooreGlasbergLoudness`.
-    :raises ValueError: if a list does not hold 29 finite levels, or
+    :raises ValueError: if a list does not hold 29 finite levels,
         ``band_levels_right`` comes with a ``presentation`` other than
-        ``"binaural"``.
+        ``"binaural"``, or ``eardrum_transfer_function`` with a ``field`` other
+        than ``"eardrum"``.
     :raises TypeError: if ``field`` or ``presentation`` is not a text, or
-        ``band_levels`` or ``band_levels_right`` holds a text or a value that is
-        not a real number.
+        ``band_levels``, ``band_levels_right`` or ``eardrum_transfer_function``
+        holds a text or a value that is not a real number.
     """
     _validate_conditions(field, presentation)
+    transfer = _as_transfer_function(eardrum_transfer_function, field)
     right = None
     if band_levels_right is not None:
         _require_binaural(presentation, "band_levels_right")
         right = _as_band_levels(band_levels_right, "band_levels_right")
     return _result_from_components(
-        _as_band_levels(band_levels), right, field, presentation
+        _as_band_levels(band_levels), right, field, presentation, transfer
     )
 
 
@@ -1279,6 +1372,7 @@ def loudness_moore_glasberg(
     fs: float | None = None,
     *,
     field: Literal["free", "diffuse", "eardrum"] = "free",
+    eardrum_transfer_function: NumericArrayLike | None = None,
     presentation: Presentation = "binaural",
 ) -> MooreGlasbergLoudness:
     """Moore-Glasberg loudness of a calibrated stationary pressure signal.
@@ -1310,6 +1404,18 @@ def loudness_moore_glasberg(
         for one made in the ear canals close to the eardrum, or with a head
         and torso simulator with ear canals, use ``"eardrum"``, or the outer
         ear is counted twice.
+    :param eardrum_transfer_function: The difference in dB between the level at
+        the tympanic membrane and the level given, as
+        ``(frequency_Hz, difference_dB)`` pairs in ascending order of
+        frequency, with ``field="eardrum"``: the response of an earphone that
+        is not flat (clause 7.2.3), or, for levels of the undisturbed field, that of a
+        head and torso simulator from the field to its microphone (clause
+        7.2.5).
+        A recording made with a simulator holds that response already, and
+        needs at most the correction from its microphone to the eardrum of an
+        average adult.  It acts at both ears, interpolated linearly over
+        frequency and held beyond the ends (clause 7.2.6).  ``None`` (default)
+        is a difference of zero.
     :param presentation: ``"binaural"`` (default: both ears hear the sound,
         each its own channel when there are two), ``"diotic"`` (the same sound
         at both ears) or ``"monaural"`` (one ear only).  The last two take one
@@ -1317,13 +1423,17 @@ def loudness_moore_glasberg(
     :return: A :class:`MooreGlasbergLoudness`.
     :raises ValueError: if ``x`` has neither one channel nor two, is empty or
         holds a value that is not finite, if two channels come with a
-        ``presentation`` other than ``"binaural"``, or if ``fs`` is not positive.
+        ``presentation`` other than ``"binaural"``, if
+        ``eardrum_transfer_function`` comes with a ``field`` other than
+        ``"eardrum"``, or if ``fs`` is not positive.
     :raises TypeError: if ``fs`` is not a single number, ``field`` or
         ``presentation`` is not a text, or ``x`` is a list of
-        :class:`~phonometry.io.Signal` or holds a text or a value that is not a
+        :class:`~phonometry.io.Signal` or ``x`` or
+        ``eardrum_transfer_function`` holds a text or a value that is not a
         real number.
     """
     _validate_conditions(field, presentation)
+    transfer = _as_transfer_function(eardrum_transfer_function, field)
     fs = resolve_fs(x, fs)
     left, right = read_ears(x, presentation=presentation)
     require_scalar(fs, "fs")
@@ -1336,4 +1446,5 @@ def loudness_moore_glasberg(
         None if right is None else _signal_components(right, rate),
         field,
         presentation,
+        transfer,
     )

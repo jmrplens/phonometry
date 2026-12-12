@@ -16,10 +16,13 @@ import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+import { buildWarnings } from './check-build-output.mjs';
+
 const CHECK = join(dirname(fileURLToPath(import.meta.url)), 'check-build-output.mjs');
 
-/** The one warning the site cannot silence, as Starlight's lookup prints it. */
-const KNOWN_404 = '22:05:22 [WARN] [content] Entry docs → 404 was not found.';
+/** A list of one known warning, and the line a build prints it on. */
+const KNOWN = [{ line: '[WARN] [content] Entry docs → 404 was not found.', why: 'a lookup that works' }];
+const KNOWN_LINE = `22:05:22 ${KNOWN[0].line}`;
 
 /** Route lines as Astro writes them, one glued to the next with no newline. */
 const ROUTES =
@@ -36,8 +39,8 @@ function check(t, text) {
 	return { status: ran.status, out: ran.stdout, err: ran.stderr };
 }
 
-test('a build that printed only the known warning passes', (t) => {
-	const ran = check(t, `$ astro build\n${ROUTES}${KNOWN_404}\n[build] Complete!\n`);
+test('a build that printed no warning passes', (t) => {
+	const ran = check(t, `$ astro build\n${ROUTES}[build] Complete!\n`);
 	assert.equal(ran.status, 0, ran.err);
 	assert.match(ran.out, /ok {3}the build printed no warning but the known ones/);
 	assert.match(ran.out, /ok {3}every known warning is still printed/);
@@ -45,11 +48,20 @@ test('a build that printed only the known warning passes', (t) => {
 	assert.equal(ran.err, '');
 });
 
-test('a known warning the build no longer prints fails, naming it', (t) => {
-	const ran = check(t, `$ astro build\n${ROUTES}[build] Complete!\n`);
-	assert.equal(ran.status, 1);
-	assert.match(ran.err, /1 known warning\(s\) the build no longer prints/);
-	assert.match(ran.err, /Entry docs → 404 was not found\. \(remove it from KNOWN: Starlight/);
+test('a known warning is let through, and nothing else is', () => {
+	const other = '22:05:23 [WARN] [router] A route was matched twice.';
+	assert.deepEqual(buildWarnings(`${ROUTES}${KNOWN_LINE}\n`, KNOWN), { unknown: [], gone: [] });
+	assert.deepEqual(buildWarnings(`${ROUTES}${KNOWN_LINE}\n${other}\n`, KNOWN), {
+		unknown: ["Astro's logger at its warning level: [WARN] [router] A route was matched twice."],
+		gone: [],
+	});
+});
+
+test('a known warning the build no longer prints is named, to be removed', () => {
+	assert.deepEqual(buildWarnings(`${ROUTES}[build] Complete!\n`, KNOWN), {
+		unknown: [],
+		gone: [`${KNOWN[0].line} (remove it from KNOWN: a lookup that works)`],
+	});
 });
 
 const SHAPES = {
@@ -74,7 +86,7 @@ const SHAPES = {
 
 for (const [name, { line, kind, read = line }] of Object.entries(SHAPES)) {
 	test(`${name} fails the check, read from where it starts`, (t) => {
-		const ran = check(t, `$ astro build\n${ROUTES}${line}\n${KNOWN_404}\n`);
+		const ran = check(t, `$ astro build\n${ROUTES}${line}\n`);
 		assert.equal(ran.status, 1, ran.out);
 		assert.match(ran.err, /1 warning\(s\) the build printed/);
 		assert.ok(ran.err.includes(`${kind}: ${read}`), ran.err);
@@ -83,7 +95,7 @@ for (const [name, { line, kind, read = line }] of Object.entries(SHAPES)) {
 
 test('a warning glued to the end of a route line is read from its bracket', (t) => {
 	const glued = '22:05:21   ├─ /environment/levels/index.html22:05:21 [WARN] [router] A route was matched twice.';
-	const ran = check(t, `${ROUTES}${glued}\n${KNOWN_404}\n`);
+	const ran = check(t, `${ROUTES}${glued}\n`);
 	assert.equal(ran.status, 1, ran.out);
 	assert.ok(
 		ran.err.includes("Astro's logger at its warning level: [WARN] [router] A route was matched twice."),
@@ -91,22 +103,23 @@ test('a warning glued to the end of a route line is read from its bracket', (t) 
 	);
 });
 
-test('a warning in colour and with Windows line ends is read as plain text', (t) => {
+test('a warning in colour and with Windows line ends is read as plain text', () => {
 	const coloured = '\x1b[33m[WARN]\x1b[39m \x1b[2m[content]\x1b[22m Entry docs → 404 was not found.';
-	const ran = check(t, `$ astro build\r\n${coloured}\r\n[build] Complete!\r\n`);
-	assert.equal(ran.status, 0, ran.err);
-	assert.match(ran.out, /ok {3}every known warning is still printed/);
+	assert.deepEqual(buildWarnings(`$ astro build\r\n${coloured}\r\n[build] Complete!\r\n`, KNOWN), {
+		unknown: [],
+		gone: [],
+	});
 });
 
 test('a line two shapes read is one warning', (t) => {
 	const node = '(node:4242) [DEP0040] DeprecationWarning: The `punycode` module is deprecated.';
-	const ran = check(t, `${node}\n${KNOWN_404}\n`);
+	const ran = check(t, `${node}\n`);
 	assert.equal(ran.status, 1, ran.out);
 	assert.match(ran.err, /1 warning\(s\) the build printed/);
 });
 
 test('a page whose route names warnings is no warning', (t) => {
-	const ran = check(t, `${ROUTES}22:05:22   ├─ /es/reference/warnings/deprecations/index.html (+1ms)\n${KNOWN_404}\n`);
+	const ran = check(t, `${ROUTES}22:05:22   ├─ /es/reference/warnings/deprecations/index.html (+1ms)\n`);
 	assert.equal(ran.status, 0, ran.err);
 });
 

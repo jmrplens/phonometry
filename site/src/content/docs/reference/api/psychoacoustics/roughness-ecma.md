@@ -38,10 +38,10 @@ adds the roughness-specific chain:
   90th-percentile single value `R` (Clause 7.1.10).
 
 The optional entropy weighting of Clause 7.1.6 requires an external rotational
-speed signal and is not implemented (see `notes-ecma418-2-roughness.md`).
-The API is monaural: the quadratic-mean binaural combination of
-Formula (112) (Clause 7.1.11) is not implemented: analyse each channel
-separately.
+speed signal and is not implemented.
+A recording of two channels is combined by the quadratic mean of
+Formula (112) (Clause 7.1.11), taken on the time-dependent specific
+roughness R'(l50, z) of each channel before the aggregation.
 
 The calibration constant `c_R` of Formula (104) is the standard's tabulated
 value (not reverse-fit), and the chain reproduces the Clause 7 reference
@@ -66,6 +66,9 @@ EcmaRoughness(
     roughness_vs_time: NDArray[np.float64],
     specific_roughness_vs_time: NDArray[np.float64],
     field: Literal['free', 'diffuse'],
+    *,
+    left_ear: EcmaRoughness | None = None,
+    right_ear: EcmaRoughness | None = None,
 )
 ```
 
@@ -81,6 +84,11 @@ time-dependent roughness R(l50) at 50 Hz (Formula 111);
 `specific_roughness_vs_time` is the time-dependent specific roughness
 R'(l50, z) (Formula 109) of shape `(n_times, 53)`. `field` records the
 assumed sound field.
+
+`left_ear` and `right_ear` are `None` unless the recording had two
+channels. They are then the results of each channel heard at both ears,
+and the roughness of the whole comes from the quadratic mean of their
+time-dependent specific values (Formula 112, Clause 7.1.11).
 
 ### EcmaRoughness.plot()
 
@@ -135,7 +143,7 @@ Psychoacoustic roughness per ECMA-418-2:2025 (Sottek Hearing Model).
 
 | Name | Description |
 | :--- | :--- |
-| `x` | Calibrated sound pressure signal in pascals. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), which is where "calibrated" comes from without arithmetic: this model reads absolute levels, so an uncalibrated record is taken as if one digital unit were one pascal and the answer is wrong by however far that is from true. |
+| `x` | Calibrated sound pressure signal in pascals. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), which is where "calibrated" comes from without arithmetic: this model reads absolute levels, so an uncalibrated record is taken as if one digital unit were one pascal and the answer is wrong by however far that is from true. One channel is the same sound at both ears; two, of shape `(2, samples)` or, in a bare array, `(samples, 2)`, are the left and the right ear of a binaural recording, which must come equalized to the free or to the diffuse field, whichever `field` names (Clause 5.1.3): as recorded it has passed an outer ear already. |
 | `fs` | Sampling rate in Hz. Signals not at 48 kHz are resampled (Clause 5.1.1). Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
 | `field` | `"free"` (default) or `"diffuse"` sound field, selecting the outer/middle-ear filter of Clause 5.1.3. |
 
@@ -145,7 +153,8 @@ Psychoacoustic roughness per ECMA-418-2:2025 (Sottek Hearing Model).
 
 | Exception | When |
 | :--- | :--- |
-| TypeError | if `fs` is not a single number, or `field` is not a text. |
+| ValueError | if `x` has neither one channel nor two, is empty or not finite, if `fs` is not positive, or for an unknown `field`. |
+| TypeError | if `fs` is not a single number, `field` is not a text, or `x` is a list of [`Signal`](/reference/api/io/io/#signal) or holds a text or a value that is not a real number. |
 
 A 1 kHz carrier 100 %-amplitude-modulated at 70 Hz with an overall level
 of 60 dB SPL yields 1 asper (Clause 7 calibration; reproduced to 0.9999

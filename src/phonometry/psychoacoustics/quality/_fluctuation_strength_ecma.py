@@ -38,9 +38,9 @@ Analysis (HSA):
   fluctuation strength F(l50) (Clause 9.1.13, Formula 169) and the
   representative 90th-percentile single value F (Clause 9.1.14).
 
-The API is monaural: the quadratic-mean binaural combination of
-Formula (170) (Clause 9.1.15) is not implemented: analyse each channel
-separately.
+A recording of two channels is combined by the quadratic mean of
+Formula (170) (Clause 9.1.15), taken on the time-dependent specific
+fluctuation strength F'(l50, z) of each channel before the aggregation.
 
 The calibration constant ``c_F`` of Formula (163) is the standard's tabulated
 value (not reverse-fit), and the chain reproduces the Clause 9 reference
@@ -93,7 +93,7 @@ pinned by the calibration signal; the confirmed defects are recorded in
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, overload
 
@@ -102,8 +102,9 @@ from numpy.lib.stride_tricks import sliding_window_view
 from scipy import signal
 from scipy.interpolate import PchipInterpolator
 
+from ..._internal.ears import quadratic_mean, read_ears, require_ears
 from ..._internal.loudness_statistics import FLUCTUATION_SETTLING_FRAMES
-from ..._internal.resolve import apply_calibration, resolve_fs
+from ..._internal.resolve import resolve_fs
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -116,10 +117,8 @@ if TYPE_CHECKING:
     from ..._internal.types import NumericArrayLike, TwoPanels
 
 from ..._internal.frozen import OwnsArrays
-from ..._internal.utils import _typesignal
 from ..._internal.validation import (
     real_number,
-    require_1d_signal,
     require_choice,
     require_positive,
     require_ranks,
@@ -224,6 +223,11 @@ class EcmaFluctuationStrength(OwnsArrays):
     ``specific_fluctuation_strength_vs_time`` is the time-dependent specific
     fluctuation strength F'(l50, z) (Formula 168) of shape
     ``(n_times, 53)``. ``field`` records the assumed sound field.
+
+    ``left_ear`` and ``right_ear`` are ``None`` unless the recording had two
+    channels. They are then the results of each channel heard at both ears,
+    and the fluctuation strength of the whole comes from the quadratic mean of their
+    time-dependent specific values (Formula 170, Clause 9.1.15).
     """
 
     #: The units the field names do not say, as the docstring gives them.
@@ -245,6 +249,9 @@ class EcmaFluctuationStrength(OwnsArrays):
     fluctuation_strength_vs_time: NDArray[np.float64]
     specific_fluctuation_strength_vs_time: NDArray[np.float64]
     field: Literal["free", "diffuse"]
+    _: KW_ONLY
+    left_ear: EcmaFluctuationStrength | None = None
+    right_ear: EcmaFluctuationStrength | None = None
 
     def __post_init__(self) -> None:
         """Reject a result whose curves disagree with the axes they are drawn on.
@@ -280,7 +287,9 @@ class EcmaFluctuationStrength(OwnsArrays):
         and it is the shaded fill underneath that stops, naming matplotlib's
         own ``'x'`` rather than the field that carried the extra axis.
 
-        :raises ValueError: if the per-band or per-frame quantities disagree.
+        :raises ValueError: if the per-band or per-frame quantities disagree,
+            or the two ears are not those of one recording.
+        :raises TypeError: if an ear is not an :class:`EcmaFluctuationStrength`.
         """
         require_ranks(
             self,
@@ -306,6 +315,7 @@ class EcmaFluctuationStrength(OwnsArrays):
             "specific_fluctuation_strength_vs_time",
             axis="50 Hz frame",
         )
+        require_ears(self)
 
     @overload
     def plot(
@@ -976,6 +986,29 @@ def _aggregate(
     return f_single, np.asarray(f_spec, dtype=np.float64), f_vs_time
 
 
+def _result(
+    specific: NDArray[np.float64],
+    times: NDArray[np.float64],
+    field: Literal["free", "diffuse"],
+    ears: tuple[EcmaFluctuationStrength, EcmaFluctuationStrength] | None = None,
+) -> EcmaFluctuationStrength:
+    """The result of a time-dependent specific fluctuation strength F'(l50, z)."""
+    single, averaged, vs_time = _aggregate(specific)
+    left, right = ears or (None, None)
+    return EcmaFluctuationStrength(
+        fluctuation_strength=single,
+        specific_fluctuation_strength=averaged,
+        bark=_Z,
+        frequencies=_F_CENTRE,
+        times=times,
+        fluctuation_strength_vs_time=vs_time,
+        specific_fluctuation_strength_vs_time=specific,
+        field=field,
+        left_ear=left,
+        right_ear=right,
+    )
+
+
 def fluctuation_strength_ecma(
     x: Signal | NumericArrayLike,
     fs: float | None = None,
@@ -988,6 +1021,11 @@ def fluctuation_strength_ecma(
         from without arithmetic: this model reads absolute levels, so an
         uncalibrated record is taken as if one digital unit were one
         pascal and the answer is wrong by however far that is from true.
+        One channel is the same sound at both ears; two, of shape
+        ``(2, samples)`` or, in a bare array, ``(samples, 2)``, are the left
+        and the right ear of a binaural recording, which must come equalized
+        to the free or to the diffuse field, whichever ``field`` names
+        (Clause 5.1.3): as recorded it has passed an outer ear already.
     :param fs: Sampling rate in Hz. Signals not at 48 kHz are resampled
         (Clause 5.1.1). Required for a bare array; a
         :class:`~phonometry.io.Signal` brings its own, and an explicit value
@@ -998,9 +1036,12 @@ def fluctuation_strength_ecma(
         (Clause 9.1.14), the average specific fluctuation strength F'(z)
         (Clause 9.1.12) and the time-dependent fluctuation strength F(l50)
         (Formula 169).
-    :raises ValueError: for an empty, multichannel or non-finite signal, a
-        non-finite or non-positive ``fs``, or an unknown ``field``.
-    :raises TypeError: if ``fs`` is not a single number, or ``field`` is not a text.
+    :raises ValueError: for a signal that has neither one channel nor two,
+        is empty or not finite, a non-finite or non-positive ``fs``, or an
+        unknown ``field``.
+    :raises TypeError: if ``fs`` is not a single number, ``field`` is not a
+        text, or ``x`` is a list of :class:`~phonometry.io.Signal` or holds a
+        text or a value that is not a real number.
 
     A 1 kHz carrier 100 %-amplitude-modulated at 4 Hz with an overall level
     of 60 dB SPL yields 1 vacil_HMS (Clause 9 calibration; reproduced to
@@ -1009,28 +1050,23 @@ def fluctuation_strength_ecma(
     """
     require_choice(field, "field", ("free", "diffuse"))
     fs = resolve_fs(x, fs, name="x")
-    samples = apply_calibration(
-        x,
-        require_1d_signal(_typesignal(x, name="x"), name="x"),
-    )
-    if samples.size == 0:
-        msg = "'x' must not be empty"
-        raise ValueError(msg)
+    channels = [ear for ear in read_ears(x) if ear is not None]
     fs = require_positive(fs, "fs")
     if fs != _FS:
-        samples = signal.resample(samples, max(1, round(samples.size * _FS / fs)))
+        length = max(1, round(channels[0].size * _FS / fs))
+        channels = [signal.resample(channel, length) for channel in channels]
 
-    envelopes, block_times = _front_end(samples, field)
-    a_lz = _amplitudes(envelopes)
-    f_time, grid = _time_dependent(a_lz, block_times)
-    f_single, f_spec, f_vs_time = _aggregate(f_time)
-    return EcmaFluctuationStrength(
-        fluctuation_strength=f_single,
-        specific_fluctuation_strength=f_spec,
-        bark=_Z,
-        frequencies=_F_CENTRE,
-        times=grid,
-        fluctuation_strength_vs_time=f_vs_time,
-        specific_fluctuation_strength_vs_time=f_time,
-        field=field,
+    specific = []
+    for channel in channels:
+        envelopes, block_times = _front_end(channel, field)
+        trace, grid = _time_dependent(_amplitudes(envelopes), block_times)
+        specific.append(trace)
+    ears = [_result(trace, grid, field) for trace in specific]
+    if len(ears) == 1:
+        return ears[0]
+    return _result(
+        quadratic_mean(*specific),  # Formula 170
+        grid,
+        field,
+        (ears[0], ears[1]),
     )

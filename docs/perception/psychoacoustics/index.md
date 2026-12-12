@@ -82,12 +82,14 @@ normative model of the same sensation, under a different unit name.
 
 ## What this section does not cover
 
-- **Not covered.** **Only the Moore-Glasberg loudness combines two ears.** ISO 532-2 and ISO 532-3
-  take a different sound at each ear; ISO 532-1 and DIN 45692 define no binaural
-  combination, and the ones ECMA-418-2 defines for loudness, roughness and
-  fluctuation strength are not implemented, so those models take a stereo or
-  binaural recording one channel at a time. No model here accounts for
-  localisation or for spatial release from masking. Two optional refinements are also left out: the entropy weighting of clause 7.1.6,
+- **Not covered.** **Not every model combines two ears.** The Moore-Glasberg loudness of ISO 532-2
+  and ISO 532-3 and the loudness, roughness and fluctuation strength of ECMA-418-2
+  take a different sound at each ear. ISO 532-1 and DIN 45692 have no model of
+  two ears, and neither does ECMA-418-2 for tonality, so those take a stereo or
+  binaural recording one channel at a time (Annex D of ISO 532-1 then quotes the
+  higher of the two or their mean). No model here accounts for
+  localisation or for spatial release from masking. Two optional refinements of
+  ECMA-418-2 are also left out: the entropy weighting of clause 7.1.6,
   which needs an external rotational-speed signal, and the small adjustment
   footnote 47 permits.
 

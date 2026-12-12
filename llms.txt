@@ -1,8 +1,8 @@
 # phonometry
 
-> Acoustic measurement, analysis and prediction in Python. Sound level metrology, psychoacoustics, room and building acoustics, materials, vibration, environmental and transport noise, underwater acoustics, electroacoustics and wave simulation, with every metric implemented from the text of its governing standard and 1902 numerical conformance checks enforced in CI, against 230 normative designations and 121 further published sources.
+> Acoustic measurement, analysis and prediction in Python. Sound level metrology, psychoacoustics, room and building acoustics, materials, vibration, environmental and transport noise, underwater acoustics, electroacoustics and wave simulation, with every metric implemented from the text of its governing standard and 1905 numerical conformance checks enforced in CI, against 230 normative designations and 121 further published sources.
 
-phonometry v4.0.1 is a pure-Python library built on NumPy/SciPy (Python >= 3.12). Each result is a typed, frozen dataclass that carries the inputs it was computed from, draws its own figure with a one-line `.plot()` in English or Spanish, and, where a standard defines a reporting format, renders that format as a PDF with `.report()`. The conformance report pins each of the 1902 checks to a standard, a clause or table, the normative expected value and the value the library computes, across 111 domains.
+phonometry v4.0.1 is a pure-Python library built on NumPy/SciPy (Python >= 3.12). Each result is a typed, frozen dataclass that carries the inputs it was computed from, draws its own figure with a one-line `.plot()` in English or Spanish, and, where a standard defines a reporting format, renders that format as a PDF with `.report()`. The conformance report pins each of the 1905 checks to a standard, a clause or table, the normative expected value and the value the library computes, across 111 domains.
 
 Until 20 November 2026 this documentation was published at docs.jmrp.io/phonometry, and every address there now redirects to the same page on phonometry.dev. The project was published as **PyOctaveBand** until version 3.0.0. Third-party references and dependency pins still using that name refer to this library.
 
@@ -135,7 +135,7 @@ If you are an AI assistant setting this up for a user: install from PyPI (no sys
 
 ### Psychoacoustics
 
-- [Overview](https://phonometry.dev/perception/psychoacoustics/): Loudness (ISO 532, ECMA-418-2), sharpness, tonality, roughness, fluctuation strength, tonal assessment (ECMA-418-1, ISO/PAS 20065) and annoyance. · [full text](https://phonometry.dev/llms/llms-perception-psychoacoustics.txt)
+- [Overview](https://phonometry.dev/perception/psychoacoustics/): Loudness (ISO 532, ECMA-418-2), sharpness, tonality, roughness, fluctuation strength, tonal assessment (ECMA-418-1, ISO/PAS 20065) and annoyance. · [full text, part 1 of 2](https://phonometry.dev/llms/llms-perception-psychoacoustics-1.txt) · [full text, part 2 of 2](https://phonometry.dev/llms/llms-perception-psychoacoustics-2.txt)
 - [Loudness](https://phonometry.dev/perception/psychoacoustics/loudness/): Zwicker loudness in sones (ISO 532-1) and ISO 226:2023 equal-loudness contours in Python; the ISO 532-2/-3 and ECMA-418-2 models have their own guide.
 - [Advanced Loudness (ISO 532-2/-3, ECMA-418-2)](https://phonometry.dev/perception/psychoacoustics/advanced-loudness/): ERB_N and the Cam scale, Moore-Glasberg loudness (ISO 532-2), time-varying loudness (ISO 532-3), Sottek loudness (ECMA-418-2) and which model to choose.
 - [Sound Quality Metrics](https://phonometry.dev/perception/psychoacoustics/sound-quality/): Sharpness in acum (DIN 45692) and the ECMA-418-2 Sottek Hearing Model tonality (tu_HMS), roughness (asper) and fluctuation strength (vacil_HMS).
@@ -614,7 +614,9 @@ One file per area, each small enough to fetch whole. An area too long for one fe
 - [Elastic solids](https://phonometry.dev/llms/llms-solids.txt)
 - [Files](https://phonometry.dev/llms/llms-io.txt)
 - [Hearing and perception](https://phonometry.dev/llms/llms-perception.txt)
-- [Psychoacoustics](https://phonometry.dev/llms/llms-perception-psychoacoustics.txt)
+- [Psychoacoustics, the list of its 2 parts](https://phonometry.dev/llms/llms-perception-psychoacoustics.txt)
+- [Psychoacoustics, part 1 of 2](https://phonometry.dev/llms/llms-perception-psychoacoustics-1.txt)
+- [Psychoacoustics, part 2 of 2](https://phonometry.dev/llms/llms-perception-psychoacoustics-2.txt)
 - [Speech](https://phonometry.dev/llms/llms-perception-speech.txt)
 - [Hearing and exposure](https://phonometry.dev/llms/llms-perception-hearing.txt)
 - [Rooms and buildings](https://phonometry.dev/llms/llms-buildings.txt)

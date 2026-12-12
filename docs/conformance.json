@@ -3,12 +3,12 @@
   "library": "4.0.1",
   "generator": "scripts/conformance_report.py",
   "counts": {
-    "checks": 1902,
-    "passing": 1902,
+    "checks": 1905,
+    "passing": 1905,
     "failing": 0,
     "domains": 111,
     "citation_groups": 523,
-    "citations": 1348,
+    "citations": 1351,
     "designations": 230,
     "sources": 121
   },
@@ -152,8 +152,8 @@
     {
       "id": "psychoacoustics",
       "title": "Psychoacoustics",
-      "checks": 21,
-      "passing": 21
+      "checks": 24,
+      "passing": 24
     },
     {
       "id": "speech-transmission-iec-60268-16",
@@ -8244,6 +8244,102 @@
         "value": -0.0069
       },
       "precision": 4,
+      "verdict": "pass"
+    },
+    {
+      "id": "psychoacoustics/ecma-418-2-2025-clause-8-1-5-formula-118/binaural-loudness-with-one-silent-channel-over-the-diotic-value",
+      "domain": "psychoacoustics",
+      "reference": {
+        "cite": "ECMA-418-2:2025 Clause 8.1.5 (Formula 118)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ECMA-418-2",
+            "edition": "2025",
+            "clause": "Clause 8.1.5 (Formula 118)"
+          }
+        ]
+      },
+      "quantity": "Binaural loudness with one silent channel, over the diotic value",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.7071067811865476
+      },
+      "computed": {
+        "value": 0.707107
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1e-09
+      },
+      "deviation": {
+        "value": 0.0
+      },
+      "precision": 6,
+      "verdict": "pass"
+    },
+    {
+      "id": "psychoacoustics/ecma-418-2-2025-clause-7-1-11-formula-112/binaural-roughness-with-one-silent-channel-over-the-diotic-value",
+      "domain": "psychoacoustics",
+      "reference": {
+        "cite": "ECMA-418-2:2025 Clause 7.1.11 (Formula 112)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ECMA-418-2",
+            "edition": "2025",
+            "clause": "Clause 7.1.11 (Formula 112)"
+          }
+        ]
+      },
+      "quantity": "Binaural roughness with one silent channel, over the diotic value",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.7071067811865476
+      },
+      "computed": {
+        "value": 0.707107
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1e-09
+      },
+      "deviation": {
+        "value": 0.0
+      },
+      "precision": 6,
+      "verdict": "pass"
+    },
+    {
+      "id": "psychoacoustics/ecma-418-2-2025-clause-9-1-15-formula-170/binaural-fluctuation-strength-with-one-silent-channel-over-the-diotic-value",
+      "domain": "psychoacoustics",
+      "reference": {
+        "cite": "ECMA-418-2:2025 Clause 9.1.15 (Formula 170)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ECMA-418-2",
+            "edition": "2025",
+            "clause": "Clause 9.1.15 (Formula 170)"
+          }
+        ]
+      },
+      "quantity": "Binaural fluctuation strength with one silent channel, over the diotic value",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.7071067811865476
+      },
+      "computed": {
+        "value": 0.707107
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1e-09
+      },
+      "deviation": {
+        "value": 0.0
+      },
+      "precision": 6,
       "verdict": "pass"
     },
     {

@@ -19,7 +19,7 @@
 
 ## Numerical conformance report
 
-**1902/1902 conformance checks pass** across 111 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
+**1905/1905 conformance checks pass** across 111 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
 
 <sub><b>&#916;</b> is the difference between the computed value and the one the standard publishes. <b>Used</b> is how much of that clause's published tolerance the difference consumes: 100 % means it sits exactly on the limit, 5 % means it uses a twentieth of the allowance, and a dash means the clause states no two-sided tolerance for the quantity, so there is no budget to spend. It is reported and never used to decide a verdict, which is settled at full precision before any rounding.</sub>
 
@@ -477,7 +477,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 </details>
 
 <details>
-<summary><b>Psychoacoustics</b>: 100% (21/21)</summary>
+<summary><b>Psychoacoustics</b>: 100% (24/24)</summary>
 
 | Standard | Quantity | Expected (norm) | Computed | &#916; | Used | Status |
 |:---|:---|:---|:---|:---|:---:|:---:|
@@ -498,6 +498,9 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 532-3:2023 Annex C.1.4 | Moore-Glasberg-Schlittenlacher peak loudness level, steady 100 Hz / 50 dB | 28.2 phon (+/-0.2 phon) | 28.3 phon | 0.096 phon | 48 % | ![Pass][cv-pass] Pass |
 | ISO 532-3:2023 Clause 7.8 / Annex A | Peak LTL of 0.3 s of 1 kHz in one ear and 3 kHz in the other, 60 dB each | 6.2187 sone (+/-0.03 sone) | 6.2271 sone | 0.0084 sone | 28 % | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 9 | HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone (c_F=0.003840572) | 1 vacil_HMS (+/-0.01 vacil_HMS) | 0.9931 vacil_HMS | -0.0069 vacil_HMS | 69 % | ![Pass][cv-pass] Pass |
+| ECMA-418-2:2025 Clause 8.1.5 (Formula 118) | Binaural loudness with one silent channel, over the diotic value | 0.707107 (+/-0) | 0.707107 | 0 | 0 % | ![Pass][cv-pass] Pass |
+| ECMA-418-2:2025 Clause 7.1.11 (Formula 112) | Binaural roughness with one silent channel, over the diotic value | 0.707107 (+/-0) | 0.707107 | 0 | 0 % | ![Pass][cv-pass] Pass |
+| ECMA-418-2:2025 Clause 9.1.15 (Formula 170) | Binaural fluctuation strength with one silent channel, over the diotic value | 0.707107 (+/-0) | 0.707107 | 0 | 0 % | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 5.1.9 | Audibility criterion on the total basis loudness (0.01 sone_HMS) | 0.01 sone_HMS | 0.01 sone_HMS (psychoacoustics.AUDIBILITY_THRESHOLD_SONE_HMS) | exact | 0 % | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 6.3 | Prominent tonality criterion (0.4 tu_HMS) | 0.4 tu_HMS | 0.4 tu_HMS (psychoacoustics.PROMINENT_TONALITY_TU_HMS) | exact | 0 % | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 7.2 | Prominent roughness criterion (0.2 asper) | 0.2 asper | 0.2 asper (psychoacoustics.PROMINENT_ROUGHNESS_ASPER) | exact | 0 % | ![Pass][cv-pass] Pass |

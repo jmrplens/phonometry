@@ -102,6 +102,7 @@ _STRINGS: dict[str, str] = {
     "Long-term loudness, right ear": "Sonoridad a largo plazo, oído derecho",
     "Left ear": "Oído izquierdo",
     "Right ear": "Oído derecho",
+    "Both ears": "Los dos oídos",
     r"Specific tonality $T^{\prime}$ [$\mathrm{tu}_{\mathrm{HMS}}$]": r"Tonalidad específica $T^{\prime}$ [$\mathrm{tu}_{\mathrm{HMS}}$]",
     r"Tonality $T$ [$\mathrm{tu}_{\mathrm{HMS}}$]": r"Tonalidad $T$ [$\mathrm{tu}_{\mathrm{HMS}}$]",
     "Roughness $R$ [asper]": "Aspereza $R$ [asper]",
@@ -291,6 +292,24 @@ def plot_zwicker_loudness_time(
     return ax_time
 
 
+def _plot_ears(
+    ax: Axes,
+    axis: NDArray[np.float64],
+    ears: tuple[NDArray[np.float64], NDArray[np.float64]] | None,
+    language: Language,
+) -> None:
+    """Draw the trace of each ear next to the one of both, and the legend."""
+    if ears is None:
+        return
+    for ear, style, text in zip(
+        ears, ("--", ":"), ("Left ear", "Right ear"), strict=True
+    ):
+        ax.plot(
+            axis, ear, color=_C_REFERENCE, ls=style, lw=1.2, label=_t(text, language)
+        )
+    ax.legend(loc="best", fontsize="small")
+
+
 @overload
 def plot_ecma_loudness(
     result: EcmaLoudness, ax: None = None, *, language: Language = "en", **kwargs: Any
@@ -315,7 +334,8 @@ def plot_ecma_loudness(
     When ``ax`` is ``None`` a two-panel figure is drawn (specific loudness
     over the critical-band-rate scale and loudness vs time) and a tuple of
     two axes is returned; when ``ax`` is supplied only the specific-loudness
-    panel is drawn on it and that single axes is returned.
+    panel is drawn on it and that single axes is returned. The result of a
+    two-channel recording adds the curves of each channel.
 
     :param result: An :class:`~phonometry.psychoacoustics.loudness.ecma.EcmaLoudness`.
     :param ax: Existing axes to draw on, or ``None`` to create a figure.
@@ -335,11 +355,21 @@ def plot_ecma_loudness(
     else:
         ax_specific = cast("Axes", ax)
 
+    left, right = result.left_ear, result.right_ear
     style_default(kwargs, "color", _C_PRIMARY)
+    if left is not None:
+        kwargs.setdefault("label", _t("Both ears", language))
     ax_specific.plot(bark, specific, **kwargs)
     ax_specific.fill_between(
         bark, specific, color=style_get(kwargs, "color", _C_PRIMARY), alpha=0.25
     )
+    if left is not None and right is not None:
+        _plot_ears(
+            ax_specific,
+            bark,
+            (left.specific_loudness, right.specific_loudness),
+            language,
+        )
     ax_specific.set_xlabel(_t(_AXIS_BARK_HMS, language))
     ax_specific.set_ylabel(
         _t(
@@ -366,7 +396,12 @@ def plot_ecma_loudness(
     ax_time = axes[1]
     time = np.asarray(result.times, dtype=np.float64)
     lvt = np.asarray(result.loudness_vs_time, dtype=np.float64)
-    ax_time.plot(time, lvt, color=_C_TERTIARY, label="$N(l)$")
+    heard = "$N(l)$" if left is None else _t("Both ears", language)
+    ax_time.plot(time, lvt, color=_C_TERTIARY, label=heard)
+    if left is not None and right is not None:
+        _plot_ears(
+            ax_time, time, (left.loudness_vs_time, right.loudness_vs_time), language
+        )
     ax_time.set_xlabel(_t(_AXIS_TIME, language))
     ax_time.set_ylabel(_t(r"Loudness $N$ [$\mathrm{sone}_{\mathrm{HMS}}$]", language))
     ax_time.set_ylim(bottom=0.0)
@@ -603,6 +638,7 @@ def _plot_hms_time_and_heatmap(
     ylabel: str,
     title: str,
     heat_label: str,
+    ears: tuple[NDArray[np.float64], NDArray[np.float64]] | None,
     kwargs: dict[str, Any],
     language: Language = "en",
 ) -> TwoPanels: ...
@@ -619,6 +655,7 @@ def _plot_hms_time_and_heatmap(
     ylabel: str,
     title: str,
     heat_label: str,
+    ears: tuple[NDArray[np.float64], NDArray[np.float64]] | None,
     kwargs: dict[str, Any],
     language: Language = "en",
 ) -> Axes: ...
@@ -634,6 +671,7 @@ def _plot_hms_time_and_heatmap(
     ylabel: str,
     title: str,
     heat_label: str,
+    ears: tuple[NDArray[np.float64], NDArray[np.float64]] | None,
     kwargs: dict[str, Any],
     language: Language = "en",
 ) -> Axes | TwoPanels:
@@ -642,7 +680,8 @@ def _plot_hms_time_and_heatmap(
     Used by the ECMA-418-2 roughness and fluctuation-strength results: when
     ``ax`` is ``None`` a two-panel figure (time trace + heatmap over the
     critical-band-rate scale) is drawn and a tuple of two axes is returned;
-    otherwise only the time trace is drawn on ``ax`` and it is returned.
+    otherwise only the time trace is drawn on ``ax`` and it is returned. The
+    time traces of the two ``ears`` of a two-channel recording go with it.
     """
     from .._i18n import localize_axes
 
@@ -655,8 +694,11 @@ def _plot_hms_time_and_heatmap(
 
     if "c" not in kwargs:  # matplotlib alias; injecting "color" too would raise
         style_default(kwargs, "color", color)
+    if ears is not None:
+        kwargs.setdefault("label", _t("Both ears", language))
     (line,) = ax_time.plot(time, vs_time, **kwargs)
     ax_time.fill_between(time, vs_time, color=line.get_color(), alpha=0.25)
+    _plot_ears(ax_time, time, ears, language)
     ax_time.set_xlabel(_t(_AXIS_TIME, language))
     ax_time.set_ylabel(ylabel)
     ax_time.set_ylim(bottom=0.0)
@@ -715,6 +757,7 @@ def plot_ecma_roughness(
     """
     from .._i18n import format_number
 
+    left, right = result.left_ear, result.right_ear
     # Roughness's per-metric identity color is brown across the documentation
     # figures (tonality is red); kept literal on purpose, see the module
     # color-constant note.
@@ -730,6 +773,9 @@ def plot_ecma_roughness(
             r=format_number(result.roughness, language, decimals=2),
         ),
         r"$R^{\prime}$ [asper/$\mathrm{Bark}_{\mathrm{HMS}}$]",
+        None
+        if left is None or right is None
+        else (left.roughness_vs_time, right.roughness_vs_time),
         kwargs,
         language,
     )
@@ -779,6 +825,7 @@ def plot_ecma_fluctuation_strength(
     """
     from .._i18n import format_number
 
+    left, right = result.left_ear, result.right_ear
     # Fluctuation strength's per-metric identity color is teal across the
     # documentation figures (roughness is brown, tonality red); kept literal
     # on purpose, see the module color-constant note.
@@ -798,6 +845,9 @@ def plot_ecma_fluctuation_strength(
             f=format_number(result.fluctuation_strength, language, decimals=2),
         ),
         r"$F^{\prime}$ [$\mathrm{vacil}_{\mathrm{HMS}}$/$\mathrm{Bark}_{\mathrm{HMS}}$]",
+        None
+        if left is None or right is None
+        else (left.fluctuation_strength_vs_time, right.fluctuation_strength_vs_time),
         kwargs,
         language,
     )

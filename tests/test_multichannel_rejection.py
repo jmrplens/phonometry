@@ -24,18 +24,12 @@ _STEREO = np.zeros((2, 4800))
 @pytest.mark.parametrize(
     "analyze",
     [
-        ph.psychoacoustics.loudness_ecma,
         ph.psychoacoustics.tonality_ecma,
-        ph.psychoacoustics.roughness_ecma,
-        ph.psychoacoustics.fluctuation_strength_ecma,
         ph.environment.sound_pressure_level_history,
         ph.environment.impulsive_sound_adjustment,
     ],
     ids=[
-        "loudness_ecma",
         "tonality_ecma",
-        "roughness_ecma",
-        "fluctuation_strength_ecma",
         "sound_pressure_level_history",
         "impulsive_sound_adjustment",
     ],

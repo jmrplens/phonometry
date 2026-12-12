@@ -584,7 +584,7 @@ def test_the_old_figure_table_entries_fail_the_check() -> None:
         "valor de media altitud",
         "la media aritmética 323.944 ft largo y la media cuadrática impresa",
         "la parte de tipo B es la media cuadrática de las incertidumbres de cada",
-        "las combinaciones\nbinaurales de media cuadrática de la Fórmula 112",
+        "y los combinan con la media\ncuadrática de los valores específicos (fórmulas 112 y 170)",
         # The mean square written as the glossary writes it.
         "Valor cuadrático medio por segmento, 20 valores cuadráticos medios",
         "la presión cuadrática media y las presiones cuadráticas medias",
@@ -961,7 +961,11 @@ def test_a_quadratic_mean_context_that_exempts_nothing_is_reported() -> None:
     """A context of the quadratic mean must keep matching, like a «seno» one."""
     values = [csa.Value("page.md", 1, "la media cuadrática de las incertidumbres")]
     unused = csa.unused_contexts(values)
-    assert r"(?<!\w)binaurales\s+de\s+media\s+cuadrática(?!\w)" in unused
+    context = (
+        r"(?<!\w)los\s+combinan\s+con\s+la\s+media\s+cuadrática\s+de\s+los\s+valores\s+"
+        r"específicos(?!\w)"
+    )
+    assert context in unused
     assert r"(?<!\w)media\s+cuadrática\s+de\s+las\s+incertidumbres(?!\w)" not in unused
     assert set(csa.TRIGONOMETRIC) <= set(unused)
 

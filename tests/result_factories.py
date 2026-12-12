@@ -2440,6 +2440,29 @@ def _ecma_fluctuation_strength() -> ph.psychoacoustics.EcmaFluctuationStrength:
     return ph.psychoacoustics.fluctuation_strength_ecma(_tone(), FS)
 
 
+def _two_channels() -> np.ndarray:
+    """A modulated tone at 1 kHz in the left channel and one at 3 kHz in the right."""
+    t = np.arange(int(1.5 * FS)) / FS
+    return np.stack(
+        [
+            0.02 * (1.0 + np.sin(2.0 * np.pi * rate * t)) * np.sin(2.0 * np.pi * f * t)
+            for f, rate in ((1000.0, 70.0), (3000.0, 50.0))
+        ]
+    )
+
+
+def _ecma_loudness_two_ears() -> ph.psychoacoustics.EcmaLoudness:
+    return ph.psychoacoustics.loudness_ecma(_two_channels(), FS)
+
+
+def _ecma_roughness_two_ears() -> ph.psychoacoustics.EcmaRoughness:
+    return ph.psychoacoustics.roughness_ecma(_two_channels(), FS)
+
+
+def _ecma_fluctuation_strength_two_ears() -> ph.psychoacoustics.EcmaFluctuationStrength:
+    return ph.psychoacoustics.fluctuation_strength_ecma(_two_channels(), FS)
+
+
 def _moore_glasberg() -> ph.psychoacoustics.MooreGlasbergLoudness:
     return ph.psychoacoustics.loudness_moore_glasberg_from_spectrum([(1000.0, 60.0)])
 

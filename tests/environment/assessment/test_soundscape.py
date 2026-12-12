@@ -572,6 +572,69 @@ def test_correlation_refuses_pairs_of_two_lengths() -> None:
         sc.spearman_rank_correlation(x, y)
 
 
+@pytest.mark.parametrize(
+    "correlation",
+    [sc.pearson_correlation, sc.spearman_rank_correlation],
+    ids=["pearson", "spearman"],
+)
+def test_correlation_refuses_two_grids_of_different_shapes(
+    correlation: Callable[..., object],
+) -> None:
+    """A transposed grid holds as many values, read in another order.
+
+    Sites by rows against sites by columns paired each value with that of
+    another site, and the coefficient came back as if it were one.
+    """
+    x = np.arange(10.0).reshape(2, 5)
+    with pytest.raises(ValueError, match="'x' and 'y' must pair up: the axes"):
+        correlation(x, (3.0 * x).T)
+
+
+@pytest.mark.parametrize(
+    ("x_shape", "y_shape"),
+    [
+        ((2, 5), (2, 5)),
+        ((2, 5), (10,)),
+        ((10,), (2, 5)),
+        ((1, 10), (10, 1)),
+        ((2, 5, 1), (2, 5)),
+    ],
+    ids=["same_grid", "grid_and_list", "list_and_grid", "row_and_column", "unit_axis"],
+)
+@pytest.mark.parametrize(
+    "correlation",
+    [sc.pearson_correlation, sc.spearman_rank_correlation],
+    ids=["pearson", "spearman"],
+)
+def test_correlation_keeps_every_shape_that_pairs(
+    correlation: Callable[..., sc.SoundscapeCorrelation],
+    x_shape: tuple[int, ...],
+    y_shape: tuple[int, ...],
+) -> None:
+    """Values in one order pair whatever axes of one they carry."""
+    x = np.array([1.0, 4.0, 2.0, 8.0, 5.0, 7.0, 3.0, 6.0, 9.0, 0.0])
+    y = np.array([2.0, 3.0, 4.0, 9.0, 1.0, 8.0, 5.0, 7.0, 6.0, 0.0])
+    flat = correlation(x, y)
+    shaped = correlation(x.reshape(x_shape), y.reshape(y_shape))
+    assert shaped.coefficient == pytest.approx(flat.coefficient, rel=1e-12)
+
+
+@pytest.mark.parametrize("merged", [(10, 2), (2, 10), (20,)])
+def test_correlation_pairs_a_grid_with_the_same_one_flattened_in_part(
+    merged: tuple[int, ...],
+) -> None:
+    """Joining neighbouring axes keeps the order the values are read in."""
+    x = np.arange(20.0) % 7.0
+    y = np.arange(20.0) % 11.0
+    flat = sc.pearson_correlation(x, y)
+    for shapes in (((2, 5, 2), merged), (merged, (2, 5, 2))):
+        paired = sc.pearson_correlation(x.reshape(shapes[0]), y.reshape(shapes[1]))
+        assert paired.coefficient == pytest.approx(flat.coefficient, rel=1e-12)
+    grid, other = x.reshape(2, 5, 2), y.reshape(4, 5)
+    with pytest.raises(ValueError, match="do not match, so which value goes"):
+        sc.pearson_correlation(grid, other)
+
+
 def test_correlation_refuses_two_pairs() -> None:
     x, y = [1, 2], [2, 1]
     with pytest.raises(ValueError, match="at least 3 pairs"):

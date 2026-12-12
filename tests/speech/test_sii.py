@@ -238,6 +238,33 @@ def test_noise_reduces_index_monotonically() -> None:
     assert quiet > mild > loud >= 0.0
 
 
+def test_the_two_ear_threshold_moves_only_the_bands_the_threshold_limits() -> None:
+    """A threshold 1.7 dB lower adds 1.7/30 of audibility where it governs.
+
+    The correction the docstring gives for listening with both ears is a plain
+    subtraction: the band audibility spans 30 dB, so a band limited by the
+    threshold gains 1.7/30, and a band the noise covers gains nothing.
+    """
+    levels = np.full(18, 45.0)
+    loss = np.full(18, 60.0)  # over the self-masking of the speech in every band
+    one_ear = sii.speech_intelligibility_index(levels, threshold=loss)
+    two_ears = sii.speech_intelligibility_index(levels, threshold=loss - 1.7)
+    inside = (one_ear.band_audibility > 0.0) & (two_ears.band_audibility < 0.9)
+    assert np.count_nonzero(inside) > 10
+    np.testing.assert_allclose(
+        (two_ears.band_audibility - one_ear.band_audibility)[inside],
+        one_ear.level_distortion[inside] * 1.7 / 30.0,
+        rtol=1e-9,
+    )
+
+    noise = np.full(18, 30.0)  # over the internal noise of normal hearing
+    covered = sii.speech_intelligibility_index(levels, noise)
+    covered_two = sii.speech_intelligibility_index(
+        levels, noise, threshold=np.full(18, -1.7)
+    )
+    np.testing.assert_array_equal(covered_two.band_audibility, covered.band_audibility)
+
+
 def test_hearing_loss_reduces_index() -> None:
     # A raised hearing threshold lifts the internal noise and lowers the index.
     normal = sii.speech_intelligibility_index("normal").sii

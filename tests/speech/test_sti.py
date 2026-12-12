@@ -390,6 +390,20 @@ def test_a_dead_band_reads_zero_modulation_with_a_warning() -> None:
     assert np.all(np.abs(np.delete(depths, 2, axis=0)) < 1e-9)
 
 
+@pytest.mark.parametrize("shape", [(1, FS), (FS, 1)], ids=["row", "column"])
+def test_a_one_channel_record_with_an_axis_over_is_told_to_drop_it(
+    shape: tuple[int, int],
+) -> None:
+    """One channel has no best ear to choose, so the advice for two is not given."""
+    record = np.zeros(shape)
+    with pytest.raises(
+        ValueError, match=r"'ir' has shape .*np\.ravel\(ir\) and 'fs'\.$"
+    ):
+        speech.sti_from_impulse_response(record, FS)
+    with pytest.raises(ValueError, match=r"'x' has shape .*np\.ravel\(x\) and 'fs'\.$"):
+        speech.stipa(record, FS)
+
+
 def test_invalid_inputs_raise() -> None:
     ir = np.zeros(FS // 4)
     ir[10] = 1.0
@@ -399,7 +413,8 @@ def test_invalid_inputs_raise() -> None:
     silent_ir = np.zeros(FS // 4)
 
     with pytest.raises(
-        ValueError, match=r"sti_from_impulse_response expects a 1D impulse response"
+        ValueError,
+        match=r"sti_from_impulse_response expects a 1D impulse response: 'ir' .*best ear",
     ):
         speech.sti_from_impulse_response(two_dimensional_ir, FS)
     with pytest.raises(ValueError, match=r"Sample rate 'fs' must be positive"):
@@ -424,7 +439,7 @@ def test_invalid_inputs_raise() -> None:
         )
 
     two_dimensional_signal = np.zeros((2, FS))
-    with pytest.raises(ValueError, match=r"stipa expects a 1D signal"):
+    with pytest.raises(ValueError, match=r"stipa expects a 1D signal: 'x' .*best ear"):
         speech.stipa(two_dimensional_signal, FS)
     half_second_clip = speech.stipa_signal(FS, duration_s=18.0, seed=3)[: FS // 2]
     # The 0.5 s clip is refused before the sub-15 s STIPA advisory is

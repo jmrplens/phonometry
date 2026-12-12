@@ -475,7 +475,7 @@ exact for bivariate normal data.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for variables of different lengths, fewer than three pairs, a non-finite value or a constant variable. |
+| ValueError | for variables of different lengths, two grids read in different orders, fewer than three pairs, a non-finite value or a constant variable. |
 | TypeError | if `alternative` is not a text, or `x` or `y` holds a complex value, a NumPy one held in an array of objects included. |
 
 ## PERCEIVED_AFFECTIVE_QUALITY_ATTRIBUTES
@@ -960,5 +960,5 @@ reported without naming a test.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for variables of different lengths, fewer than three pairs, a non-finite value or a constant variable. |
+| ValueError | for variables of different lengths, two grids read in different orders, fewer than three pairs, a non-finite value or a constant variable. |
 | TypeError | if `alternative` is not a text, or `x` or `y` holds a complex value, a NumPy one held in an array of objects included. |

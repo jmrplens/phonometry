@@ -80,6 +80,7 @@ from ..._internal.validation import (
     complex_array,
     real_array,
     real_number,
+    require_1d_signal,
     require_choice,
     require_count,
     require_equal_shapes,
@@ -124,6 +125,13 @@ _EDGE_SHAPES = ("blackman-harris", "cosine-squared")
 
 #: One-third-octave working range of ISO 13472-1 (Scope), in hertz.
 PART1_FREQUENCY_RANGE_HZ = (250.0, 4000.0)
+#: Samples of the shortest response that spans that range: one period of its
+#: lowest band at twice its highest, 4 ms at 8 kHz. The lowest usable frequency
+#: goes as the inverse of the window (Clause 6.4). The default window of
+#: :func:`adrienne_window` holds 84 samples at that rate.
+_MIN_RESPONSE_SAMPLES = round(
+    2.0 * PART1_FREQUENCY_RANGE_HZ[1] / PART1_FREQUENCY_RANGE_HZ[0]
+)
 #: One-third-octave working range of ISO 13472-2 (Scope), in hertz.
 SPOT_FREQUENCY_RANGE_HZ = (250.0, 1600.0)
 #: Narrow-band equivalent range of ISO 13472-2 (Clause 3.1 NOTE), in hertz.
@@ -395,6 +403,31 @@ def adrienne_window(
 # --------------------------------------------------------------------------- #
 # Reflection factor and absorption (ISO 13472-1 Clause 4.1 / Annex C)
 # --------------------------------------------------------------------------- #
+def _responses(record: SignalInput, name: str) -> Real:
+    """The impulse responses of *record*, time along the last axis.
+
+    A stack is read row by row, ``(responses, samples)``. One laid out by
+    columns would be read as thousands of responses of two samples each, and
+    answered with as many spectra of nothing, so it is refused: more responses
+    than samples, each too short to span the range of the method. A survey of
+    many spots, each a whole window long, is read however many they are.
+    """
+    ir = apply_calibration(record, np.atleast_1d(real_array(record, name)))
+    if ir.size == 0:
+        msg = "Impulse responses must be non-empty."
+        raise ValueError(msg)
+    n_samples = ir.shape[-1]
+    n_responses = ir.size // n_samples
+    if n_samples < min(n_responses, _MIN_RESPONSE_SAMPLES):
+        msg = (
+            f"'{name}' must run along time on its last axis, one response per "
+            f"row; got shape {ir.shape}, which is {n_responses} responses of "
+            f"{n_samples} samples. Transpose it."
+        )
+        raise ValueError(msg)
+    return ir
+
+
 def _transfer_functions(
     incident_ir: SignalInput,
     reflected_ir: SignalInput,
@@ -406,17 +439,22 @@ def _transfer_functions(
     used, so callers needing ``rfftfreq`` do not have to reconstruct it from the
     bin count (which is ambiguous for odd lengths).
     """
-    hi_t = apply_calibration(
-        incident_ir, np.atleast_1d(real_array(incident_ir, "incident_ir"))
-    )
-    hr_t = apply_calibration(
-        reflected_ir, np.atleast_1d(real_array(reflected_ir, "reflected_ir"))
-    )
-    if hi_t.size == 0 or hr_t.size == 0:
-        msg = "Impulse responses must be non-empty."
-        raise ValueError(msg)
+    hi_t = _responses(incident_ir, "incident_ir")
+    hr_t = _responses(reflected_ir, "reflected_ir")
+    stacks = (hi_t.shape[:-1], hr_t.shape[:-1])
+    try:
+        np.broadcast_shapes(*stacks)
+    except ValueError:
+        msg = (
+            "'incident_ir' and 'reflected_ir' must pair response by response; "
+            f"got shapes {hi_t.shape} and {hr_t.shape}."
+        )
+        raise ValueError(msg) from None
+    # The samples of one response, not of the whole stack.
     length = (
-        max(hi_t.size, hr_t.size) if n is None else require_count(n, "n", at_least=None)
+        max(hi_t.shape[-1], hr_t.shape[-1])
+        if n is None
+        else require_count(n, "n", at_least=None)
     )
     if length <= 0:
         msg = "'n' must be positive."
@@ -455,7 +493,9 @@ def in_situ_reflection_factor(
     Annex C; the frequency-dependent form of Annex G).
 
     :param incident_ir: Windowed incident (direct-path) impulse response
-        ``hi(t)``, real, one sample per ``1 / fs``. Accepts a
+        ``hi(t)``, real, one sample per ``1 / fs``. A stack of them,
+        ``(responses, samples)``, gives one spectrum per row, against one
+        reflected response or a stack of as many. Accepts a
         :class:`phonometry.io.Signal`, whose calibration is applied to the
         samples and then cancels: what is read
         off the pair is the ratio of their transfer functions, so a factor
@@ -474,10 +514,11 @@ def in_situ_reflection_factor(
         rates are refused rather than arbitrated.
     :param delay: Reflected-path delay ``dtau`` to undo, in seconds; ``None``
         returns the raw spectral ratio.
-    :param n: FFT length; defaults to the longer of the two impulse responses.
+    :param n: FFT length; defaults to the samples of the longer response.
     :return: Complex reflection factor ``r(f)`` at the ``rfft`` frequency bins.
-    :raises ValueError: On empty inputs, invalid geometry, or ``delay`` given
-        without ``fs``.
+    :raises ValueError: On empty inputs, a stack laid out by columns (more
+        responses than samples, and under 32 samples each), stacks that do not
+        pair, invalid geometry, or ``delay`` given without ``fs``.
     :raises TypeError: if ``fs`` is not a single number, ``delay`` is not one
         real number, ``n`` is not a whole number, or ``incident_ir`` or
         ``reflected_ir`` holds a text or a value that is not a real number.
@@ -560,19 +601,23 @@ def power_reflection_coefficient(
     :func:`in_situ_reflection_factor` but is formed from magnitudes only, so it is
     independent of any reflected-path time offset.
 
-    :param incident_ir: Windowed incident impulse response ``hi(t)``, real.
-        Accepts a :class:`phonometry.io.Signal`, whose calibration is
-        applied to the samples and then cancels: what is read off the pair
-        is the ratio of their transfer functions, so a factor the two share
-        divides out.
+    :param incident_ir: Windowed incident impulse response ``hi(t)``, real. A
+        stack of them, ``(responses, samples)``, gives one spectrum per row,
+        against one reflected response or a stack of as many. Accepts a
+        :class:`phonometry.io.Signal`, whose calibration is applied to the
+        samples and then cancels: what is read off the pair is the ratio of
+        their transfer functions, so a factor the two share divides out.
     :param reflected_ir: Windowed reflected impulse response ``hr(t)``,
         real. Same treatment as ``incident_ir``; two Signals recorded at
         different rates are refused rather than arbitrated.
     :param source_height_m: Source-to-plane distance ``ds``, in metres.
     :param microphone_height_m: Microphone-to-plane distance ``dm``, in metres.
     :param incidence_angle_rad: Incidence angle ``theta``, in radians.
-    :param n: FFT length; defaults to the longer input.
+    :param n: FFT length; defaults to the samples of the longer response.
     :return: Sound-power reflection factor ``QW(f)`` (real).
+    :raises ValueError: On empty inputs, a stack laid out by columns (more
+        responses than samples, and under 32 samples each), stacks that do not
+        pair, or invalid geometry.
     :raises TypeError: if ``incident_ir`` or ``reflected_ir`` holds a text or a value
         that is not a real number, or ``n`` is not a whole number.
     """
@@ -604,19 +649,23 @@ def in_situ_absorption_coefficient(
     is treated as absorbed, so ``alpha`` may be slightly overestimated
     (Clause 4.1).
 
-    :param incident_ir: Windowed incident impulse response ``hi(t)``, real.
-        Accepts a :class:`phonometry.io.Signal`, whose calibration is
-        applied to the samples and then cancels: what is read off the pair
-        is the ratio of their transfer functions, so a factor the two share
-        divides out.
+    :param incident_ir: Windowed incident impulse response ``hi(t)``, real. A
+        stack of them, ``(responses, samples)``, gives one spectrum per row,
+        against one reflected response or a stack of as many. Accepts a
+        :class:`phonometry.io.Signal`, whose calibration is applied to the
+        samples and then cancels: what is read off the pair is the ratio of
+        their transfer functions, so a factor the two share divides out.
     :param reflected_ir: Windowed reflected impulse response ``hr(t)``,
         real. Same treatment as ``incident_ir``; two Signals recorded at
         different rates are refused rather than arbitrated.
     :param source_height_m: Source-to-plane distance ``ds``, in metres.
     :param microphone_height_m: Microphone-to-plane distance ``dm``, in metres.
     :param incidence_angle_rad: Incidence angle ``theta``, in radians (0 = normal).
-    :param n: FFT length; defaults to the longer input.
+    :param n: FFT length; defaults to the samples of the longer response.
     :return: Absorption coefficient ``alpha(f)`` at the ``rfft`` frequency bins.
+    :raises ValueError: On empty inputs, a stack laid out by columns (more
+        responses than samples, and under 32 samples each), stacks that do not
+        pair, or invalid geometry.
     """
     qw = power_reflection_coefficient(
         incident_ir,
@@ -900,8 +949,8 @@ def in_situ_absorption_spectrum(
     :param f_max: Highest band centre to report, in hertz (default 4000 Hz).
     :param clip_negative: Clip negative band results to zero (default ``True``).
     :return: An :class:`InSituAbsorptionResult` with ``.plot()``.
-    :raises ValueError: On empty inputs, invalid geometry, or a
-        non-positive ``fs``.
+    :raises ValueError: On empty inputs, a record of more than one response,
+        invalid geometry, or a non-positive ``fs``.
     :raises TypeError: if ``fs`` is not a single number, or ``incident_ir`` or
         ``reflected_ir`` holds a text or a value that is not a real number.
     """
@@ -911,11 +960,19 @@ def in_situ_absorption_spectrum(
     )
     if fs <= 0.0:
         raise ValueError(_FS_POSITIVE)
+    # One spectrum comes of one pair, and the refusal names the record the
+    # caller passed, not the spectra it would have become.
     hi_t = apply_calibration(
-        incident_ir, np.atleast_1d(real_array(incident_ir, "incident_ir"))
+        incident_ir,
+        require_1d_signal(
+            np.atleast_1d(real_array(incident_ir, "incident_ir")), "incident_ir"
+        ),
     )
     hr_t = apply_calibration(
-        reflected_ir, np.atleast_1d(real_array(reflected_ir, "reflected_ir"))
+        reflected_ir,
+        require_1d_signal(
+            np.atleast_1d(real_array(reflected_ir, "reflected_ir")), "reflected_ir"
+        ),
     )
     # Fix the FFT length explicitly so ``rfftfreq`` matches the transform used
     # inside ``in_situ_absorption_coefficient`` for both even and odd inputs.

@@ -22,6 +22,8 @@ transcription:
 
 from __future__ import annotations
 
+from typing import TYPE_CHECKING
+
 import numpy as np
 import pytest
 
@@ -52,6 +54,9 @@ from phonometry.materials.surfaces.road_absorption import (
     spot_microphone_spacing_bounds,
     spot_tube_upper_frequency,
 )
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 FS = 48_000.0
 
@@ -225,6 +230,119 @@ def test_reflection_input_guards() -> None:
         in_situ_reflection_factor([1.0, 2.0], [1.0, 2.0], delay=1e-3)  # no fs
 
 
+_RATIOS = [
+    in_situ_reflection_factor,
+    power_reflection_coefficient,
+    in_situ_absorption_coefficient,
+]
+
+
+@pytest.mark.parametrize("ratio", _RATIOS)
+@pytest.mark.parametrize("n", [None, 8192], ids=["default_n", "given_n"])
+def test_stacked_responses_are_read_one_row_at_a_time(
+    ratio: Callable[..., np.ndarray], n: int | None
+) -> None:
+    """A row of the stack gives the spectrum its response gives alone.
+
+    The default length counted the samples of every row, so two responses of
+    4096 samples came back on the grid of a record of 8192.
+    """
+    hi = np.stack([_incident_ir(), 0.7 * _incident_ir()])
+    hr = np.stack([0.3 * np.roll(hi[0], 96), 0.2 * np.roll(hi[1], 80)])
+    stacked = ratio(hi, hr, n=n)
+    alone = np.stack([ratio(hi[k], hr[k], n=n) for k in range(2)])
+    np.testing.assert_allclose(stacked, alone, rtol=1e-12)
+    # One incident response serves a stack of reflected ones.
+    shared = ratio(hi[0], hr, n=n)
+    np.testing.assert_allclose(shared[0], alone[0], rtol=1e-12)
+
+
+def test_stacked_responses_restore_the_phase_on_their_own_grid() -> None:
+    """The delay is undone on the bins of one response, 2049 of 4096 samples."""
+    kr = geometric_spreading_factor()
+    hi = _incident_ir()
+    hr = np.stack([kr * r0 * np.roll(hi, 96) for r0 in (0.6, 0.3)])
+    r = in_situ_reflection_factor(np.stack([hi, hi]), hr, fs=FS, delay=96 / FS)
+    np.testing.assert_allclose(r[:, 1:].real, [[0.6] * 2048, [0.3] * 2048], atol=1e-6)
+    np.testing.assert_allclose(r[:, 1:].imag, 0.0, atol=1e-6)
+
+
+@pytest.mark.parametrize("ratio", _RATIOS)
+@pytest.mark.parametrize("n", [None, 600], ids=["default_n", "given_n"])
+@pytest.mark.parametrize("n_responses", [1, 2])
+def test_responses_laid_out_by_columns_are_refused(
+    ratio: Callable[..., np.ndarray], n: int | None, n_responses: int
+) -> None:
+    """``(samples, 2)`` reads as many responses of two samples, which none is."""
+    rows = np.stack([_incident_ir(600)] * n_responses)
+    columns = rows.T
+    with pytest.raises(ValueError, match="'incident_ir' must run along time"):
+        ratio(columns, rows, n=n)
+    with pytest.raises(ValueError, match="'reflected_ir' must run along time"):
+        ratio(rows, columns, n=n)
+
+
+def test_a_stack_of_more_responses_than_samples_keeps_its_rows() -> None:
+    """A survey of many spots, each a whole window long, is no transposed pair."""
+    hi = np.tile(_incident_ir(240), (300, 1))
+    r = in_situ_reflection_factor(hi, 0.5 * hi)
+    assert r.shape == (300, 121)
+
+
+@pytest.mark.parametrize("ratio", _RATIOS)
+@pytest.mark.parametrize("n", [None, 512], ids=["default_n", "given_n"])
+@pytest.mark.parametrize("stack", [(200,), (15, 12)], ids=["survey", "grid"])
+def test_a_survey_at_a_low_rate_is_no_transposed_pair(
+    ratio: Callable[..., np.ndarray], n: int | None, stack: tuple[int, ...]
+) -> None:
+    """The default window takes 168 samples at 16 kHz, fewer than 200 spots."""
+    window = adrienne_window(16_000)
+    assert window.size == 168
+    hi = window * _incident_ir(window.size)
+    hr = 0.3 * np.roll(hi, 5)
+    surveyed = ratio(np.tile(hi, (*stack, 1)), np.tile(hr, (*stack, 1)), n=n)
+    alone = ratio(hi, hr, n=n)
+    assert alone.shape == ((168 if n is None else n) // 2 + 1,)
+    np.testing.assert_allclose(surveyed, np.tile(alone, (*stack, 1)), rtol=1e-12)
+
+
+def test_the_shortest_response_a_crowded_stack_may_hold_is_32_samples() -> None:
+    """One period of the 250 Hz band at 8 kHz, the Nyquist rate of the 4 kHz one.
+
+    A response that reaches neither end of the range in fewer samples is not
+    what a stack with more rows than samples holds: those are its channels.
+    """
+    rng = np.random.default_rng(5)
+    hi = rng.standard_normal((600, 32))
+    assert in_situ_reflection_factor(hi, hi).shape == (600, 17)
+    with pytest.raises(ValueError, match="600 responses of 31 samples"):
+        in_situ_reflection_factor(hi[:, :31], hi[:, :31])
+    # As many rows as samples, or fewer, is never taken for a transposed stack.
+    assert in_situ_reflection_factor(hi[:31, :31], hi[:31, :31]).shape == (31, 16)
+
+
+@pytest.mark.parametrize("ratio", _RATIOS)
+@pytest.mark.parametrize("stack", [(), (2,)], ids=["one", "stacked"])
+def test_the_default_length_is_that_of_the_longer_response(
+    ratio: Callable[..., np.ndarray], stack: tuple[int, ...]
+) -> None:
+    """Either record may be the longer one, and neither is cut to the other."""
+    short = np.tile(_incident_ir(600), (*stack, 1))
+    # Its peak is past sample 600.
+    long = np.tile(0.4 * np.roll(_incident_ir(1000), 700), (*stack, 1))
+    for hi, hr in ((short, long), (long, short)):
+        spectrum = ratio(hi, hr)
+        assert spectrum.shape[-1] == 1000 // 2 + 1
+        np.testing.assert_allclose(spectrum, ratio(hi, hr, n=1000), rtol=1e-12)
+
+
+def test_stacks_that_do_not_pair_are_refused() -> None:
+    hi = np.stack([_incident_ir()] * 2)
+    hr = np.stack([_incident_ir()] * 3)
+    with pytest.raises(ValueError, match="'incident_ir' and 'reflected_ir' must pair"):
+        in_situ_reflection_factor(hi, hr)
+
+
 # --------------------------------------------------------------------------- #
 # Adrienne temporal window (Clause 6.4)
 # --------------------------------------------------------------------------- #
@@ -384,6 +502,21 @@ def test_insitu_absorption_spectrum_rejects_nonpositive_fs() -> None:
         in_situ_absorption_spectrum(hi, hr, 0.0)
     with pytest.raises(ValueError, match="'fs' must be positive"):
         in_situ_absorption_spectrum(hi, hr, -48000.0)
+
+
+@pytest.mark.parametrize("axis", [0, 1], ids=["rows", "columns"])
+def test_insitu_absorption_spectrum_names_the_stack_it_refuses(axis: int) -> None:
+    """One spectrum comes of one pair; the refusal names what the caller passed."""
+    hi = _incident_ir()
+    hr = 0.4 * np.roll(hi, 96)
+    stacked_hi, stacked_hr = (
+        np.stack([hi, hi], axis=axis),
+        np.stack([hr, hr], axis=axis),
+    )
+    with pytest.raises(ValueError, match="^'incident_ir' must be a 1-D time series"):
+        in_situ_absorption_spectrum(stacked_hi, stacked_hr, FS)
+    with pytest.raises(ValueError, match="^'reflected_ir' must be a 1-D time series"):
+        in_situ_absorption_spectrum(hi, stacked_hr, FS)
 
 
 def test_the_functions_that_took_a_deprecated_fs_alias_still_require_fs() -> None:

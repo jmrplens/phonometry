@@ -125,7 +125,8 @@ recorded at the eardrum, in a coupler or under headphones are **not** equivalent
 free-field levels and have to be transformed back before they can be used.
 And `threshold=` is the listener's pure-tone hearing threshold level in dB HL
 at the 18 band centres and belongs to **one ear**, so state which ear it is and
-how the audiogram was put onto those centres, which section 3.2 returns to.
+how the audiogram was put onto those centres. Section 3.2 returns to that, and
+to the 1.7 dB that listening with both ears takes off it.
 
 ## 2. Masking and the band-audibility function
 
@@ -327,6 +328,27 @@ This is the practical use of the SII in audiology and in noise control for
 occupied spaces: a target index can be met either by lowering the noise or by
 restoring audibility (amplification), and the band profile says which bands
 the effort has to go into.
+
+**One ear or two.** The threshold describes one ear, and the index is that of a
+listener who uses only it. With both ears listening the threshold is lower. The
+MATLAB program that the ASA working group publishes for this standard subtracts
+**1.7 dB** from it in every band and refers the step to Section 5.1.5 of ANSI
+S3.5-1997. The text of that section was not available here, so the figure is
+cited from the program. No option does it for you, because it is one
+subtraction:
+
+```python
+one_ear = speech.speech_intelligibility_index(speech_spectrum, threshold=threshold)
+two_ears = speech.speech_intelligibility_index(speech_spectrum, threshold=threshold - 1.7)
+print(round(one_ear.sii, 3), round(two_ears.sii, 3))   # 0.605 0.626  (in quiet)
+```
+
+The correction acts only where the threshold is what limits the band. In the
+noise above, the same listener goes from 0.358 to 0.368, and one with normal
+hearing stays at 0.458, because there the noise covers the threshold in every
+band. With a different threshold in each ear, compute each ear and say which one
+the report gives. The correction is for the threshold only: the index takes no
+account of the noise and the speech arriving from different directions.
 
 **Getting a threshold array onto the SII grid.** The age-related thresholds of
 [ISO 7029](../hearing/hearing-threshold.md) are a convenient
@@ -781,4 +803,4 @@ mechanisms are in play, compute both.
 - **French, N. R., & Steinberg, J. C. (1947).** Factors governing the intelligibility of speech sounds. *The Journal of the Acoustical Society of America*, *19*(1), 90-119. <https://doi.org/10.1121/1.1916407>
   The articulation-band experiments that the band-importance function of section 1 descends from.
 - **Pavlovic, C. (n.d.).** [*C program developer's kit for the Speech Intelligibility Index (SII.C)*](https://www.sii.to/html/programs.html). Support site for the Speech Intelligibility Index.
-  The working group's reference implementation of ANSI S3.5-1997 and its test cases: the equivalent masking spectrum of clause 5.4 and the SII with a hearing loss of clause 6 are checked against it.
+  The working group's reference implementation of ANSI S3.5-1997 and its test cases: the equivalent masking spectrum of clause 5.4 and the SII with a hearing loss of clause 6 are checked against it. The MATLAB program on the same page, by Hannes Müsch, is the source of the 1.7 dB that section 3.2 takes off the threshold for listening with both ears.

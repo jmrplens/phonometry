@@ -345,6 +345,38 @@ plt.show()
 
 </details>
 
+### Un factor, varios canales
+
+Una toma puede llevar varios canales, como `(canales, muestras)`. La función
+sigue devolviendo un solo número, el factor de su potencia conjunta, y ese número
+solo es correcto mientras los canales están al mismo nivel. Dos cápsulas nunca lo
+están, y una toma estéreo con el calibrador en una de ellas es el peor caso: el
+canal en silencio deja en la mitad la potencia media y el factor sale 3,01 dB por
+encima del que le corresponde al canal calibrado. Por eso `sensitivity` compara
+los canales y emite un `CalibrationWarning` cuando sus niveles difieren en más
+que el límite de fluctuación de arriba, o cuando uno está en silencio. Esta
+comparación no necesita `fs` ni depende de `validate`.
+
+```python
+# Una toma por cápsula, con el calibrador acoplado a ella y la frecuencia dada.
+takes = [calibrator_recording, 0.8 * calibrator_recording]
+factors = np.array([metrology.sensitivity(take, fs=fs) for take in takes])
+print(factors.round(3))                                       # [1.002 1.253]
+stereo = np.stack([recording, 0.8 * recording])
+pascals = stereo * factors[:, None]        # cada canal con su propio factor
+```
+
+Un canal sacado de un `io.Signal` por índice, `take[0]`, es un array sin más que
+ya no sabe su frecuencia de muestreo. Vuelve a pasarla,
+`sensitivity(take[0], fs=take.fs)`, o la comprobación de estabilidad se omite. Una
+toma ordenada como `(muestras, canales)`, que es como la devuelven muchos lectores
+de archivos, se reconoce porque el nivel de sus filas cae a nada en cada paso por
+cero del tono, o porque sus filas no contienen tono alguno, cuando los canales lo
+llevan con fases que se compensan entre sí. Las filas de una toma cortada en
+tramos, `(tramos, muestras)`, tienen todas un nivel parecido y cada una contiene
+el tono. Cada columna se lee como un canal, así que `narrowband=True` y la
+comprobación de estabilidad también funcionan con ella.
+
 ### Ruido de banda ancha en la toma, y lo que cuesta
 
 El valor eficaz de la grabación del calibrador es el denominador de $S$, así que
@@ -412,11 +444,11 @@ plt.show()
 
 | Parámetro | Tipo / forma | Unidades | Rango / defecto | Notas |
 | :--- | :--- | :--- | :--- | :--- |
-| `reference_signal` | array 1D/2D | unidades digitales | no vacío, no silencio | Grabación solo del tono de calibración (recorta el ruido de manipulación) |
+| `reference_signal` | array 1D/2D | unidades digitales | no vacío, no silencio | Grabación solo del tono de calibración (recorta el ruido de manipulación). Con varios canales, `(canales, muestras)`, da un solo factor conjunto y un `CalibrationWarning` si sus niveles difieren |
 | `target_spl` | float | dB re 20 µPa | defecto `94.0` | Nivel nominal del calibrador (calibradores de 114 dB: pasa `114.0`) |
 | `reference_pressure_pa` | float | Pa | defecto `2e-5` | Presión de referencia $p_0$; rara vez se cambia |
 | `fs` | int, opcional | Hz | > 0; defecto `None` | Necesario para la validación de estabilidad; omítelo para saltarla |
-| `validate` | bool | — | defecto `True` | Emite `CalibrationWarning` con grabaciones inestables/cortas; necesita `fs` y sin él no hace nada |
+| `validate` | bool | — | defecto `True` | Emite `CalibrationWarning` con grabaciones inestables/cortas; necesita `fs` y sin él no hace nada. La comparación de los canales no depende de él |
 | `max_fluctuation_db` | float, opcional | dB | defecto `None` → Tabla 2, según clase y frecuencia | Sobrescritura explícita del límite de estabilidad |
 | `frequency` | float | Hz | defecto `1000.0` | Frecuencia nominal del calibrador; elige la fila de la Tabla 2 de IEC 60942 |
 | `calibrator_class` | str | — | `'LS'`, `'LS/M'`, `'1'`, `'1/M'`, `'2'`; defecto `'1'` | Designación de clase del calibrador (Tabla 1); elige la columna de la Tabla 2 |

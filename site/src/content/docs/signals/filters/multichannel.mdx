@@ -159,9 +159,10 @@ summed or averaged across the channel axis. The exceptions are the functions
 whose standard defines a value for several channels together, and each says so:
 [loudness](/perception/psychoacoustics/advanced-loudness/) and
 [roughness and fluctuation strength](/perception/psychoacoustics/sound-quality/)
-at two ears, and
-[programme loudness](/devices/broadcast/program-loudness/). Three consequences
-worth spelling out:
+at two ears, and [programme loudness](/devices/broadcast/program-loudness/).
+[`metrology.sensitivity`](/signals/metrology/calibration/) also returns one
+number for a take of several channels, the factor of their pooled power, and
+warns when the channels differ. Three consequences worth spelling out:
 
 - **Combining channels is your decision.** Levels come back one per
   channel. If you need an array-average level (for instance the
@@ -228,8 +229,11 @@ spl, freq = filtered.levels, filtered.frequencies
 every factor is only valid for the gain it was measured at. **Couple the
 calibrator to each capsule in turn** rather than reusing one factor for the
 array: capsules of the same model differ by a few tenths of a decibel, and that
-difference lands directly in a position-averaged level. **Repeat the pass at
-the end of the session** and treat the largest per-channel difference as the
+difference lands directly in a position-averaged level. Give `sensitivity` the
+row of that capsule and not the whole capture: it returns one factor, that of
+the pooled power of every row, and the quiet ones pull it away from the capsule
+that held the calibrator, which it reports with a `CalibrationWarning`. **Repeat
+the pass at the end of the session** and treat the largest per-channel difference as the
 array's drift bound. Then two invariants that no downstream check can recover
 if they are wrong: every channel must come from **one converter clock** (two
 interfaces are two clocks, and a slow relative drift destroys any

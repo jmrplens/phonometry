@@ -14,7 +14,7 @@ references:
     year: 2011
     title: "Sound system equipment — Part 16: Objective rating of speech intelligibility by speech transmission index"
     designation: "IEC 60268-16:2011"
-    note: "La cuarta edición, cuyo texto normativo es la base de la implementación junto a la quinta. El registro de erratas recoge tres defectos de su ejemplo resuelto del Anexo M, la Tabla M.1."
+    note: "La cuarta edición, cuyo texto normativo es la base de la implementación junto a la quinta. El registro de erratas recoge tres defectos de su ejemplo resuelto del Anexo M, la Tabla M.1. El apartado 7.10 da la regla del mejor oído para una cabeza artificial."
   - type: article
     authors: ["Houtgast, T.", "Steeneken, H. J. M."]
     year: 1985
@@ -300,6 +300,29 @@ recording = test                       # en la práctica, la señal del micrófo
 res = speech.stipa(recording, fs)
 res.plot()   # barras del índice de transferencia de modulación (MTI) por banda; STI y valoración en el título
 ```
+
+**Con una cabeza artificial, quédate con el mejor oído.** El STI modela la
+escucha con un solo oído. El apartado 7.10 de IEC 60268-16:2011 lo dice y avisa
+de que el índice puede subestimar la inteligibilidad, sobre todo cuando el habla
+y el ruido llegan al oyente desde direcciones distintas, porque deja fuera la
+ventaja de escuchar con dos oídos. Para una medición binaural con cabeza
+artificial recomienda usar los resultados de STI del mejor oído. Así que valora
+cada oído por separado e informa del STI más alto, diciendo de qué oído es. No
+promedies los dos canales ni los pases juntos: `stipa` y
+`sti_from_impulse_response` rechazan un registro de más de un canal.
+
+```python
+# La misma sala en los dos oídos, con el ruido de ventilación a la derecha: la
+# cabeza protege de él al oído izquierdo, así que solo cambia la relación.
+left = speech.sti_from_impulse_response(ir, fs, snr=25.0)
+right = speech.sti_from_impulse_response(ir, fs, snr=8.0)
+best = max(left, right, key=lambda ear: ear.sti)
+print(f"{left.sti:.2f} {right.sti:.2f} -> {best.sti:.2f}")   # 0.73 0.61 -> 0.73
+```
+
+La edición de 2020 trata el asunto en su apartado 8.11, «Binaural STI
+measurements». De ese apartado solo se disponía del título, así que la regla se
+cita por la edición de 2011.
 
 **De dónde sale `snr=`.** Es la segunda entrada del método indirecto y lleva
 toda la degradación por ruido, así que su procedencia importa tanto como la de

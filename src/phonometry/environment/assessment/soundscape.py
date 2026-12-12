@@ -1086,8 +1086,16 @@ class SoundscapeCorrelation(OwnsArrays):
 def _paired(
     x: NumericArrayLike, y: NumericArrayLike
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
-    """Two finite 1-D arrays of one length, at least three pairs, not constant."""
-    arrays = []
+    """Two finite 1-D arrays of one length, at least three pairs, not constant.
+
+    Grids pair by position, axes of one aside, so a transposed grid is refused:
+    it holds as many values and would pair each with another's. A grid pairs
+    with another that merges some of its neighbouring axes, down to a list,
+    because the rows are read in the same order. One does when the products of
+    its leading lengths are among those of the other.
+    """
+    arrays: list[NDArray[np.float64]] = []
+    grids: list[tuple[int, ...]] = []
     for name, values in (("x", x), ("y", y)):
         # An array of objects that holds a NumPy complex number has no
         # complex dtype to ask for, and its conversion keeps the real part.
@@ -1095,7 +1103,9 @@ def _paired(
         # A copy, so the result never shares memory with the caller's array:
         # a later change to it would otherwise rewrite the result's x and y
         # and leave its coefficient and ranks describing other data.
-        array = np.array(real_array(values, name)).ravel()
+        grid = np.array(real_array(values, name))
+        grids.append(tuple(length for length in grid.shape if length != 1))
+        array = grid.ravel()
         if not np.all(np.isfinite(array)):
             msg = f"'{name}' must be finite; drop the incomplete pairs first."
             raise ValueError(msg)
@@ -1103,6 +1113,15 @@ def _paired(
     x_arr, y_arr = arrays
     if x_arr.size != y_arr.size:
         msg = f"'x' and 'y' must pair up: {x_arr.size} and {y_arr.size} values."
+        raise ValueError(msg)
+    breaks, others = (set(np.cumprod(grid).tolist()) for grid in grids)
+    if not (breaks <= others or others <= breaks):
+        msg = (
+            f"'x' and 'y' must pair up: the axes of shapes {np.shape(x)} and "
+            f"{np.shape(y)} do not match, so which value goes with which is not "
+            "known. Give both one shape, or pass the values as two lists in one "
+            "order."
+        )
         raise ValueError(msg)
     if x_arr.size < _MIN_PAIRS:
         msg = f"'x' and 'y' must hold at least {_MIN_PAIRS} pairs for a probability value."
@@ -1177,8 +1196,9 @@ def spearman_rank_correlation(
     :param alternative: The alternative hypothesis: ``"two-sided"``
         (default), ``"greater"`` (positive correlation) or ``"less"``.
     :return: A :class:`SoundscapeCorrelation`.
-    :raises ValueError: for variables of different lengths, fewer than three
-        pairs, a non-finite value or a constant variable.
+    :raises ValueError: for variables of different lengths, two grids
+        read in different orders, fewer than three pairs, a non-finite value or a
+        constant variable.
     :raises TypeError: if ``alternative`` is not a text, or ``x`` or ``y``
         holds a complex value, a NumPy one held in an array of objects
         included.
@@ -1244,8 +1264,9 @@ def pearson_correlation(
     :param alternative: The alternative hypothesis: ``"two-sided"``
         (default), ``"greater"`` or ``"less"``.
     :return: A :class:`SoundscapeCorrelation`.
-    :raises ValueError: for variables of different lengths, fewer than three
-        pairs, a non-finite value or a constant variable.
+    :raises ValueError: for variables of different lengths, two grids
+        read in different orders, fewer than three pairs, a non-finite value or a
+        constant variable.
     :raises TypeError: if ``alternative`` is not a text, or ``x`` or ``y``
         holds a complex value, a NumPy one held in an array of objects
         included.

@@ -158,8 +158,11 @@ promedia nada a través del eje de canales. Las excepciones son las funciones
 cuya norma define un valor para varios canales juntos, y cada una lo dice: la
 [sonoridad](/es/perception/psychoacoustics/advanced-loudness/) y la
 [aspereza y la intensidad de fluctuación](/es/perception/psychoacoustics/sound-quality/)
-con dos oídos, y la [sonoridad de programa](/es/devices/broadcast/program-loudness/). Tres consecuencias
-que conviene explicitar:
+con dos oídos, y la [sonoridad de programa](/es/devices/broadcast/program-loudness/).
+[`metrology.sensitivity`](/es/signals/metrology/calibration/) también devuelve
+un solo número para una toma de varios canales, el factor de su potencia
+conjunta, y avisa cuando los canales difieren.
+Tres consecuencias que conviene explicitar:
 
 - **Combinar canales es decisión tuya.** Los niveles vuelven uno por canal.
   Si necesitas un nivel promedio del array (por ejemplo los niveles
@@ -228,7 +231,10 @@ cada factor solo vale para la ganancia con la que se midió. **Acopla el
 calibrador a cada cápsula, una a una**, en lugar de reutilizar un factor para
 todo el array: cápsulas del mismo modelo difieren en algunas décimas de
 decibelio, y esa diferencia se traslada directamente a un nivel promediado por
-posición. **Repite la pasada al final de la sesión** y toma la mayor diferencia
+posición. Pasa a `sensitivity` la fila de esa cápsula y no la captura entera:
+devuelve un solo factor, el de la potencia conjunta de todas las filas, y las
+que están en silencio lo alejan del de la cápsula que tenía el calibrador, y la
+función avisa de ello con un `CalibrationWarning`. **Repite la pasada al final de la sesión** y toma la mayor diferencia
 por canal como cota de deriva del array. Y luego dos invariantes que ninguna
 comprobación posterior puede recuperar si están mal: todos los canales tienen
 que venir de **un único reloj de conversión** (dos interfaces son dos relojes, y

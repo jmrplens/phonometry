@@ -296,6 +296,37 @@ plt.show()
 
 </details>
 
+### One factor, several channels
+
+A take may hold several channels, as `(channels, samples)`. The function still
+returns one number, the factor of their pooled power, and that number is right
+only while the channels sit at one level. Two capsules never do, and a stereo
+take with the calibrator on one of them is the worst case: the silent channel
+halves the mean power, and the factor comes out 3.01 dB too high for the channel
+that was calibrated. So `sensitivity` compares the channels and emits a
+`CalibrationWarning` when their levels differ by more than the fluctuation limit
+above, or when one is silent. This comparison needs no `fs` and does not depend
+on `validate`.
+
+```python
+# One take per capsule, with the calibrator coupled to it and the rate given.
+takes = [calibrator_recording, 0.8 * calibrator_recording]
+factors = np.array([metrology.sensitivity(take, fs=fs) for take in takes])
+print(factors.round(3))                                       # [1.002 1.253]
+stereo = np.stack([recording, 0.8 * recording])
+pascals = stereo * factors[:, None]        # each channel by its own factor
+```
+
+A channel taken out of an `io.Signal` by index, `take[0]`, is a bare array that
+no longer knows its rate. Pass it again, `sensitivity(take[0], fs=take.fs)`, or
+the stability check is skipped. A take laid out `(samples, channels)`, as many
+file readers return it, is recognised because the level of its rows falls to
+nothing at every zero of the tone, or because its rows hold no tone, when the
+channels hold it at phases that make up for one another. The rows of a take cut
+into frames, `(frames, samples)`, are alike in level and each holds the tone.
+Each column is read as a channel, so `narrowband=True` and the stability check
+work on it too.
+
 ### Broadband noise in the take, and what it costs
 
 The RMS of the calibrator recording is the denominator of $S$, so anything in
@@ -361,11 +392,11 @@ plt.show()
 
 | Parameter | Type / shape | Units | Range / default | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `reference_signal` | 1D/2D array | digital units | non-empty, non-silent | Recording of the calibration tone only (trim handling noise) |
+| `reference_signal` | 1D/2D array | digital units | non-empty, non-silent | Recording of the calibration tone only (trim handling noise). Several channels, `(channels, samples)`, give one pooled factor and a `CalibrationWarning` if their levels differ |
 | `target_spl` | float | dB re 20 µPa | default `94.0` | The calibrator's nominal level (114 dB calibrators: pass `114.0`) |
 | `reference_pressure_pa` | float | Pa | default `2e-5` | Reference pressure $p_0$; rarely changed |
 | `fs` | int, optional | Hz | > 0; default `None` | Required for the stability validation; omit to skip it |
-| `validate` | bool | — | default `True` | Emit `CalibrationWarning` on unstable/short recordings; needs `fs`, and does nothing without it |
+| `validate` | bool | — | default `True` | Emit `CalibrationWarning` on unstable/short recordings; needs `fs`, and does nothing without it. The comparison of the channels does not depend on it |
 | `max_fluctuation_db` | float, optional | dB | default `None` → Table 2, by class and frequency | Explicit override of the stability limit |
 | `frequency` | float | Hz | default `1000.0` | Calibrator's nominal frequency; selects the IEC 60942 Table 2 row |
 | `calibrator_class` | str | — | `'LS'`, `'LS/M'`, `'1'`, `'1/M'`, `'2'`; default `'1'` | Calibrator's class designation (Table 1); selects the Table 2 column |

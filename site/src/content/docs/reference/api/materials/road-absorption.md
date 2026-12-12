@@ -310,14 +310,20 @@ is treated as absorbed, so `alpha` may be slightly overestimated
 
 | Name | Description |
 | :--- | :--- |
-| `incident_ir` | Windowed incident impulse response `hi(t)`, real. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: what is read off the pair is the ratio of their transfer functions, so a factor the two share divides out. |
+| `incident_ir` | Windowed incident impulse response `hi(t)`, real. A stack of them, `(responses, samples)`, gives one spectrum per row, against one reflected response or a stack of as many. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: what is read off the pair is the ratio of their transfer functions, so a factor the two share divides out. |
 | `reflected_ir` | Windowed reflected impulse response `hr(t)`, real. Same treatment as `incident_ir`; two Signals recorded at different rates are refused rather than arbitrated. |
 | `source_height_m` | Source-to-plane distance `ds`, in metres. |
 | `microphone_height_m` | Microphone-to-plane distance `dm`, in metres. |
 | `incidence_angle_rad` | Incidence angle `theta`, in radians (0 = normal). |
-| `n` | FFT length; defaults to the longer input. |
+| `n` | FFT length; defaults to the samples of the longer response. |
 
 **Returns:** Absorption coefficient `alpha(f)` at the `rfft` frequency bins.
+
+**Raises**
+
+| Exception | When |
+| :--- | :--- |
+| ValueError | On empty inputs, a stack laid out by columns (more responses than samples, and under 32 samples each), stacks that do not pair, or invalid geometry. |
 
 ## in_situ_absorption_from_reflection
 
@@ -404,7 +410,7 @@ in a plottable [`InSituAbsorptionResult`](/reference/api/materials/road-absorpti
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | On empty inputs, invalid geometry, or a non-positive `fs`. |
+| ValueError | On empty inputs, a record of more than one response, invalid geometry, or a non-positive `fs`. |
 | TypeError | if `fs` is not a single number, or `incident_ir` or `reflected_ir` holds a text or a value that is not a real number. |
 
 ## in_situ_reflection_factor
@@ -440,14 +446,14 @@ Annex C; the frequency-dependent form of Annex G).
 
 | Name | Description |
 | :--- | :--- |
-| `incident_ir` | Windowed incident (direct-path) impulse response `hi(t)`, real, one sample per `1 / fs`. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: what is read off the pair is the ratio of their transfer functions, so a factor the two share divides out. |
+| `incident_ir` | Windowed incident (direct-path) impulse response `hi(t)`, real, one sample per `1 / fs`. A stack of them, `(responses, samples)`, gives one spectrum per row, against one reflected response or a stack of as many. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: what is read off the pair is the ratio of their transfer functions, so a factor the two share divides out. |
 | `reflected_ir` | Windowed reflected-path impulse response `hr(t)`, real, same sampling as `incident_ir`. Same treatment as `incident_ir`: its calibration is applied too, which is what makes the shared factor cancel rather than skew the ratio. |
 | `source_height_m` | Source-to-plane distance `ds`, in metres. |
 | `microphone_height_m` | Microphone-to-plane distance `dm`, in metres. |
 | `incidence_angle_rad` | Incidence angle `theta`, in radians (0 = normal). |
 | `fs` | Sampling frequency, in hertz; required with `delay` for phase restoration, and otherwise unused. Either record may be a [`Signal`](/reference/api/io/io/#signal) and supply it; an explicit value that disagrees with one raises, and two Signals recorded at different rates are refused rather than arbitrated. |
 | `delay` | Reflected-path delay `dtau` to undo, in seconds; `None` returns the raw spectral ratio. |
-| `n` | FFT length; defaults to the longer of the two impulse responses. |
+| `n` | FFT length; defaults to the samples of the longer response. |
 
 **Returns:** Complex reflection factor `r(f)` at the `rfft` frequency bins.
 
@@ -455,7 +461,7 @@ Annex C; the frequency-dependent form of Annex G).
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | On empty inputs, invalid geometry, or `delay` given without `fs`. |
+| ValueError | On empty inputs, a stack laid out by columns (more responses than samples, and under 32 samples each), stacks that do not pair, invalid geometry, or `delay` given without `fs`. |
 | TypeError | if `fs` is not a single number, `delay` is not one real number, `n` is not a whole number, or `incident_ir` or `reflected_ir` holds a text or a value that is not a real number. |
 
 ## InSituAbsorptionResult
@@ -778,12 +784,12 @@ independent of any reflected-path time offset.
 
 | Name | Description |
 | :--- | :--- |
-| `incident_ir` | Windowed incident impulse response `hi(t)`, real. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: what is read off the pair is the ratio of their transfer functions, so a factor the two share divides out. |
+| `incident_ir` | Windowed incident impulse response `hi(t)`, real. A stack of them, `(responses, samples)`, gives one spectrum per row, against one reflected response or a stack of as many. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: what is read off the pair is the ratio of their transfer functions, so a factor the two share divides out. |
 | `reflected_ir` | Windowed reflected impulse response `hr(t)`, real. Same treatment as `incident_ir`; two Signals recorded at different rates are refused rather than arbitrated. |
 | `source_height_m` | Source-to-plane distance `ds`, in metres. |
 | `microphone_height_m` | Microphone-to-plane distance `dm`, in metres. |
 | `incidence_angle_rad` | Incidence angle `theta`, in radians. |
-| `n` | FFT length; defaults to the longer input. |
+| `n` | FFT length; defaults to the samples of the longer response. |
 
 **Returns:** Sound-power reflection factor `QW(f)` (real).
 
@@ -791,6 +797,7 @@ independent of any reflected-path time offset.
 
 | Exception | When |
 | :--- | :--- |
+| ValueError | On empty inputs, a stack laid out by columns (more responses than samples, and under 32 samples each), stacks that do not pair, or invalid geometry. |
 | TypeError | if `incident_ir` or `reflected_ir` holds a text or a value that is not a real number, or `n` is not a whole number. |
 
 ## reflected_path_delay

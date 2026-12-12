@@ -9,6 +9,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **The response of an earphone or of a head and torso simulator in
+  Moore-Glasberg loudness.** ISO 532-2 clauses 7.2.3 and 7.2.5 take it from a
+  correction file, which the library had no way to receive. The three functions
+  of ISO 532-2 and `loudness_moore_glasberg_time` take it as
+  `eardrum_transfer_function`, with `field="eardrum"`: the difference in decibels
+  between the level at the eardrum and the level given, at each frequency, read
+  as clause 7.2.6 says. The result keeps it for the report of clause 10.
+  Example B.1.5, a tone through TDH-39 earphones, comes out as printed,
+  0.048 sone, and 0.7 % below the unrounded value of the program ISO publishes.
 - **Moore-Glasberg loudness of a different sound at each ear** (#1210).
   `loudness_moore_glasberg` takes a recording of two channels, the left ear
   first, as `loudness_moore_glasberg_time` already did;

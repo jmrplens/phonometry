@@ -125,6 +125,42 @@ ECMA418_2_PROMINENT_FLUCTUATION_VACIL = 0.2
 # 1.000 sone / 40 phon, following from the tabulated C = 0.0617 sone/Cam.
 ISO532_2_ANCHOR_1KHZ_40DB_SONE = 1.0
 ISO532_2_C = 0.0617
+# ISO 532-2:2017 Annex B.1.5 (printed p. 22): a 100 Hz tone at a nominal 50 dB
+# through TDH-39 earphones. Their response at the tympanic membrane is the file
+# TDH 39 of the program of Annex C, as (frequency in Hz, difference in dB); it
+# says its own figures for 0, 16 000 and 20 000 Hz are made up, and they are
+# left out. The annex prints 0.048 sone and 12.5 phon.
+ISO532_2_TDH39_RESPONSE = (
+    (80.0, -15.3),
+    (100.0, -13.8),
+    (200.0, -8.1),
+    (500.0, -0.5),
+    (574.0, 0.4),
+    (660.0, 0.8),
+    (758.0, 0.9),
+    (871.0, 0.5),
+    (1000.0, 0.1),
+    (1149.0, -0.8),
+    (1320.0, -1.5),
+    (1516.0, -2.3),
+    (1741.0, -3.2),
+    (2000.0, -3.9),
+    (2297.0, -4.2),
+    (2639.0, -4.3),
+    (3031.0, -4.3),
+    (3482.0, -3.9),
+    (4000.0, -3.2),
+    (4500.0, -2.3),
+    (5000.0, -1.1),
+    (5743.0, -0.3),
+    (6598.0, -2.0),
+    (7579.0, -5.4),
+    (8706.0, -9.0),
+    (10000.0, -12.1),
+    (12000.0, -15.2),
+)
+ISO532_2_B1_5_SONE = 0.048
+ISO532_2_B1_5_PHON = 12.5
 # ISO 532-2:2017 Annex C points to a program published with the standard at
 # https://standards.iso.org/iso/532/-2/ed-1/en/. These are the loudnesses, in
 # sone, it computes in a free field with the same sound at both ears (compiled

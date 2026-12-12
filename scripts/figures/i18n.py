@@ -2069,7 +2069,7 @@ _ES_EXACT = {
     r"$s_\mathrm{l}$ (better than the median)": r"$s_\mathrm{l}$ (mejor que la mediana)",
     r"$s_\mathrm{u} - s_\mathrm{l}$: the asymmetry": r"$s_\mathrm{u} - s_\mathrm{l}$: la asimetría",
     "above 70 yr:\ninformative only\n(clause 4.1, $f \\geq 3$ kHz)": "por encima de 70 años:\nsolo informativo\n"
-    "(capítulo 4.1, $f \\geq 3$ kHz)",
+    "(apartado 4.1, $f \\geq 3$ kHz)",
     "The frames the 40 dB rule drops (shaded), and the segment scores under them": "Las tramas que descarta la regla de 40 dB (sombreadas) y las "
     "puntuaciones por segmento debajo",
     "Clean reference": "Referencia limpia",

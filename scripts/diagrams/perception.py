@@ -691,13 +691,13 @@ def _d_mg_capture_routes(s: SVG, th: Theme) -> None:
     s.text(240, hy - 17, "accurate model of", 11, th.fg)
     s.text(240, hy + 1, "an average adult?", 11, th.fg)
     s.text(336, hy - 22, "yes: no correction", 11, th.accent, "start")
-    s.text(336, hy + 4, "no: correction file,", 11, th.secondary, "start")
-    s.text(336, hy + 22, "not implemented", 11, th.secondary, "start")
+    s.text(336, hy + 4, "no: give its correction in", 11, th.secondary, "start")
+    s.text(336, hy + 22, "eardrum_transfer_function", 11, th.secondary, "start")
     result(
         y,
-        'field="eardrum"  or  equalize',
+        'field="eardrum"',
         "clause 7.2.5",
-        "equalize to the free or diffuse field first",
+        'or equalize first, and use "free" or "diffuse"',
     )
 
     s.text(

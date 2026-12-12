@@ -228,11 +228,12 @@ el apartado 8.1 fija qué hacen con el resultado los dos oídos.
 | Un micrófono en el centro de la posición que ocuparía la cabeza de quien escucha, ausente, con una única fuente frontal | `'free'` | Columna 2 de la Tabla 1, la transferencia de campo libre hasta la membrana timpánica |
 | El mismo micrófono en una sala reverberante o in situ | `'diffuse'` | Columna 3 de la Tabla 1, la transferencia de campo difuso; también es la opción correcta para auriculares de campo difuso |
 | Un micrófono de sonda a menos de 10 mm del tímpano (5 mm cuando hay componentes fuertes por encima de 3 kHz) | `'eardrum'` | Apartado 7.2.4: el espectro ya está en la membrana, así que no se aplica ninguna función de transferencia |
-| Un simulador de cabeza y torso | `'eardrum'`, pero solo si el simulador es un modelo acústico fiel de un adulto medio | Apartado 7.2.5; si no, necesita su propio fichero de corrección, que esta API no sabe expresar. Ecualiza antes la grabación a campo libre o a campo difuso y usa la opción que corresponda |
+| Un simulador de cabeza y torso | `'eardrum'` | Apartado 7.2.5: una grabación hecha con un simulador que sea un modelo acústico fiel de un adulto medio no necesita función de transferencia. La hecha con cualquier otro necesita la corrección de su micrófono al tímpano de un adulto medio, dada como `eardrum_transfer_function`, o una ecualización a campo libre o difuso, con la opción que corresponda |
+| Ninguna grabación: la señal eléctrica que se envía a unos auriculares | `'eardrum'` | Apartado 7.2.3: da la respuesta de los auriculares en la membrana timpánica como `eardrum_transfer_function`; omítela solo cuando esa respuesta sea plana |
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_mg_capture_routes.svg" alt="Cuatro vías de captación y los argumentos que implica cada una: un único micrófono donde estaría la cabeza de quien escucha con una sola fuente frontal, que da field free; el mismo micrófono en un campo reverberante, que da field diffuse; un micrófono de sonda a menos de 10 mm de la membrana timpánica, que da field eardrum sin ninguna función de transferencia; y un simulador de cabeza y torso, que da field eardrum solo si es un modelo fiel de un adulto medio; un pie indica que un sonido diótico suena alrededor de 1,5 veces más sonoro que el mismo sonido en un solo oído" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_mg_capture_routes.svg" alt="Cuatro vías de captación y los argumentos que implica cada una: un único micrófono donde estaría la cabeza de quien escucha con una sola fuente frontal, que da field free; el mismo micrófono en un campo reverberante, que da field diffuse; un micrófono de sonda a menos de 10 mm de la membrana timpánica, que da field eardrum sin ninguna función de transferencia; y un simulador de cabeza y torso, que da field eardrum, sin más cuando es un modelo fiel de un adulto medio y con su corrección al tímpano medio como eardrum_transfer_function cuando no; un pie indica que un sonido diótico suena alrededor de 1,5 veces más sonoro que el mismo sonido en un solo oído" width="92%" />
 
-*Las cuatro situaciones del apartado 7.2, con la geometría que las decide. Las
+*Las cuatro situaciones de grabación del apartado 7.2, con la geometría que las decide. Las
 distancias de la escena 3 son las de la propia norma: 10 mm desde la membrana
 timpánica, 5 mm cuando el sonido tiene componentes fuertes por encima de
 3 kHz.*
@@ -244,6 +245,35 @@ veces una ganancia de unos 15 dB cerca de 3 kHz: un tono de 3 kHz a 70 dB da
 `field="eardrum"`, y nada en el resultado dice cuál de las dos era la
 apropiada. En el otro sentido, una grabación de campo libre analizada como
 `'eardrum'` se queda corta en la misma medida.
+
+**Los auriculares y los simuladores traen su propia respuesta.**
+`eardrum_transfer_function` es el «fichero de corrección» de los apartados 7.2.3
+y 7.2.5: en cada frecuencia, el nivel en el tímpano menos el nivel que das, en
+decibelios. Actúa en los dos oídos, interpolada linealmente en frecuencia y
+mantenida más allá de sus extremos (apartado 7.2.6), y el resultado la conserva,
+como pide el informe del capítulo 10. Lo que lleva depende de los niveles que
+des:
+
+- **El nivel que se envía a los auriculares:** la respuesta de los auriculares en
+  el tímpano.
+- **El nivel del campo sin perturbar:** la respuesta del simulador desde el campo
+  hasta su micrófono, que es como lo redacta el apartado 7.2.5.
+- **Una grabación hecha con el simulador:** esa respuesta ya está en la
+  grabación, y darla otra vez cuenta el oído dos veces. Omite el argumento, o da
+  solo la corrección del micrófono del simulador al tímpano de un adulto medio.
+  La norma no detalla este caso.
+
+Los auriculares del ejemplo B.1.5 pierden 13,8 dB a 100 Hz:
+
+```python
+from phonometry import psychoacoustics
+
+# Auriculares de audiometría TDH-39, tres puntos de su respuesta en el tímpano.
+tdh39 = [(80.0, -15.3), (100.0, -13.8), (200.0, -8.1)]
+res = psychoacoustics.loudness_moore_glasberg_from_spectrum(
+    [(100.0, 50.0)], field="eardrum", eardrum_transfer_function=tdh39)
+print(f"{res.loudness:.3f} sonios  ({res.loudness_level:.1f} fonios)")   # 0.048 sonios (12.5 fonios)
+```
 
 **`presentation` es el otro factor dos.** `monaural` calcula un oído con el
 otro en silencio, `diotic` presenta la señal idéntica a los dos oídos (que es
@@ -471,13 +501,14 @@ comparten `field` y `presentation`.
 | `band_levels` | `_from_third_octave` | vector de 29 | dB SPL | 25 Hz .. 16 kHz | Centros nominales de IEC 61260-1; exactamente 29 |
 | `band_levels_right` | `_from_third_octave` | vector de 29 | dB SPL | `None` (por defecto) | El oído derecho, cuando oye otro sonido |
 | `field` | las tres | str | — | `'free'` (por defecto) / `'diffuse'` / `'eardrum'` | Transferencia del oído externo (apartado 7.2) |
+| `eardrum_transfer_function` | las tres | lista de `(f, dB)` | Hz, dB | `None` (por defecto) | Nivel en el tímpano menos el nivel dado; exige `field='eardrum'` |
 | `presentation` | las tres | str | — | `'binaural'` (por defecto) / `'diotic'` / `'monaural'` | Suma binaural (apartado 8.1); un segundo oído exige `'binaural'` |
 
 Devuelve un `MooreGlasbergLoudness`: `loudness` ($N$, sonios), `loudness_level`
 (fonios), `specific` ($N'(i)$ de un oído antes de la inhibición, 372 bins de
 0,1 Cam), `erb_number`, `frequencies`, `field`, `presentation`, `specific_right`
-(el patrón del oído derecho, `None` cuando se dio un solo sonido) y las
-propiedades `loudness_left` y `loudness_right` (sonios).
+(el patrón del oído derecho, `None` cuando se dio un solo sonido),
+`eardrum_transfer_function` y las propiedades `loudness_left` y `loudness_right` (sonios).
 
 ## Sonoridad variable en el tiempo (ISO 532-3)
 
@@ -567,12 +598,14 @@ plt.show()
 | `x` | array 1D o `(2, n)`, o `Signal` | Pa | no vacío | Un canal = el sonido que describe `presentation`; dos = oídos izquierdo y derecho, y también vale `(n, 2)` |
 | `fs` | int | Hz | > 0 | |
 | `field` | str | — | `'free'` (por defecto) / `'diffuse'` / `'eardrum'` | Transferencia del oído externo |
+| `eardrum_transfer_function` | lista de `(f, dB)` | Hz, dB | `None` (por defecto) | Nivel en el tímpano menos el nivel dado; exige `field='eardrum'` |
 | `presentation` | str | — | `'binaural'` (por defecto) / `'diotic'` / `'monaural'` | Suma binaural; dos canales exigen `'binaural'` |
 | `percentiles` | secuencia | porcentaje | por defecto `(1, 5, 10, 50, 90, 95)` | Niveles de sonoridad de largo plazo excedidos |
 
 Devuelve un `MooreGlasbergTimeVaryingLoudness`: `times` (rejilla de 1 ms),
 `short_term_loudness` / `long_term_loudness` (sonios), sus `_level` en fonios,
-`n_max`, `loudness_level_max`, un dict `percentiles`, `field`, `presentation`.
+`n_max`, `loudness_level_max`, un dict `percentiles`, `field`, `presentation`,
+`eardrum_transfer_function`.
 Con dos canales lleva además las dos trazas de cada oído,
 `short_term_loudness_left`, `short_term_loudness_right`,
 `long_term_loudness_left` y `long_term_loudness_right` (sonios, `None` con un

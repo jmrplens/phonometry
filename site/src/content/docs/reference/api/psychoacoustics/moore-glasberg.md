@@ -54,6 +54,7 @@ loudness_moore_glasberg(
     fs: float | None = None,
     *,
     field: Literal['free', 'diffuse', 'eardrum'] = 'free',
+    eardrum_transfer_function: NumericArrayLike | None = None,
     presentation: Literal['binaural', 'diotic', 'monaural'] = 'binaural',
 ) -> MooreGlasbergLoudness
 ```
@@ -77,6 +78,7 @@ calibrated so that `x` is the instantaneous sound pressure in pascals.
 | `x` | Calibrated pressure signal in pascals.  A 1-D signal is one sound, and `presentation` says which ears hear it; a recording of two channels, of shape `(2, samples)`, is the sound at the left ear and the sound at the right ear (a bare array of shape `(samples, 2)` is taken too).  Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), which is where "calibrated" comes from without arithmetic: this model reads absolute levels, so an uncalibrated record is taken as if one digital unit were one pascal and the answer is wrong by however far that is from true. |
 | `fs` | Sampling rate in Hz (positive). Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
 | `field` | `"free"` (default), `"diffuse"` or `"eardrum"`.  The first two add the outer ear to a recording made without the listener; for one made in the ear canals close to the eardrum, or with a head and torso simulator with ear canals, use `"eardrum"`, or the outer ear is counted twice. |
+| `eardrum_transfer_function` | The difference in dB between the level at the tympanic membrane and the level given, as `(frequency_Hz, difference_dB)` pairs in ascending order of frequency, with `field="eardrum"`: the response of an earphone that is not flat (clause 7.2.3), or, for levels of the undisturbed field, that of a head and torso simulator from the field to its microphone (clause 7.2.5). A recording made with a simulator holds that response already, and needs at most the correction from its microphone to the eardrum of an average adult.  It acts at both ears, interpolated linearly over frequency and held beyond the ends (clause 7.2.6).  `None` (default) is a difference of zero. |
 | `presentation` | `"binaural"` (default: both ears hear the sound, each its own channel when there are two), `"diotic"` (the same sound at both ears) or `"monaural"` (one ear only).  The last two take one channel. |
 
 **Returns:** A [`MooreGlasbergLoudness`](/reference/api/psychoacoustics/moore-glasberg/#mooreglasbergloudness).
@@ -85,8 +87,8 @@ calibrated so that `x` is the instantaneous sound pressure in pascals.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | if `x` has neither one channel nor two, is empty or holds a value that is not finite, if two channels come with a `presentation` other than `"binaural"`, or if `fs` is not positive. |
-| TypeError | if `fs` is not a single number, `field` or `presentation` is not a text, or `x` is a list of [`Signal`](/reference/api/io/io/#signal) or holds a text or a value that is not a real number. |
+| ValueError | if `x` has neither one channel nor two, is empty or holds a value that is not finite, if two channels come with a `presentation` other than `"binaural"`, if `eardrum_transfer_function` comes with a `field` other than `"eardrum"`, or if `fs` is not positive. |
+| TypeError | if `fs` is not a single number, `field` or `presentation` is not a text, or `x` is a list of [`Signal`](/reference/api/io/io/#signal) or `x` or `eardrum_transfer_function` holds a text or a value that is not a real number. |
 
 ## loudness_moore_glasberg_from_spectrum
 
@@ -96,6 +98,7 @@ loudness_moore_glasberg_from_spectrum(
     *,
     components_right: NumericArrayLike | None = None,
     field: Literal['free', 'diffuse', 'eardrum'] = 'free',
+    eardrum_transfer_function: NumericArrayLike | None = None,
     presentation: Literal['binaural', 'diotic', 'monaural'] = 'binaural',
 ) -> MooreGlasbergLoudness
 ```
@@ -115,6 +118,7 @@ closely spaced components of clause 5.3.
 | `components` | `(frequency_Hz, level_dB)` pairs, as a sequence of pairs or an `(n, 2)` array.  An empty spectrum yields zero loudness. |
 | `components_right` | The spectrum at the right ear, in the same form, when the two ears hear different sounds; `components` is then the left ear's.  The two need not share frequencies or length, and an empty one is a silent ear.  `None` (default) leaves it to `presentation` whether the right ear hears `components` too. |
 | `field` | Listening condition setting the outer-ear transfer: `"free"` (frontal free field, default), `"diffuse"` (diffuse field) or `"eardrum"` (levels already specified at the tympanic membrane, e.g. a flat earphone, or a microphone in the ear canal close to it). |
+| `eardrum_transfer_function` | The difference in dB between the level at the tympanic membrane and the level given, as `(frequency_Hz, difference_dB)` pairs in ascending order of frequency, with `field="eardrum"`: the response of an earphone that is not flat (clause 7.2.3), or, for levels of the undisturbed field, that of a head and torso simulator from the field to its microphone (clause 7.2.5). A recording made with a simulator holds that response already, and needs at most the correction from its microphone to the eardrum of an average adult.  It acts at both ears, interpolated linearly over frequency and held beyond the ends (clause 7.2.6).  `None` (default) is a difference of zero. |
 | `presentation` | `"binaural"` (default: both ears hear the sound, each its own with `components_right`), `"diotic"` (the same sound at both ears) or `"monaural"` (one ear only). |
 
 **Returns:** A [`MooreGlasbergLoudness`](/reference/api/psychoacoustics/moore-glasberg/#mooreglasbergloudness).
@@ -123,8 +127,8 @@ closely spaced components of clause 5.3.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | if a spectrum is not a list of pairs of finite numbers with positive frequencies, or `components_right` comes with a `presentation` other than `"binaural"`. |
-| TypeError | if `field` or `presentation` is not a text, or `components` or `components_right` holds a text or a value that is not a real number. |
+| ValueError | if a spectrum is not a list of pairs of finite numbers with positive frequencies, `components_right` comes with a `presentation` other than `"binaural"`, or `eardrum_transfer_function` with a `field` other than `"eardrum"`. |
+| TypeError | if `field` or `presentation` is not a text, or `components`, `components_right` or `eardrum_transfer_function` holds a text or a value that is not a real number. |
 
 A 1 kHz tone at 40 dB SPL in a free field presented binaurally yields
 1.000 sone / 40 phon by definition of the sone.
@@ -137,6 +141,7 @@ loudness_moore_glasberg_from_third_octave(
     *,
     band_levels_right: NumericArrayLike | None = None,
     field: Literal['free', 'diffuse', 'eardrum'] = 'free',
+    eardrum_transfer_function: NumericArrayLike | None = None,
     presentation: Literal['binaural', 'diotic', 'monaural'] = 'binaural',
 ) -> MooreGlasbergLoudness
 ```
@@ -156,6 +161,7 @@ sinusoidal components and the exact method is applied.
 | `band_levels` | 29 band levels in dB SPL (re 20 uPa), 25 Hz..16 kHz. |
 | `band_levels_right` | The 29 band levels at the right ear, when the two ears hear different sounds; `band_levels` is then the left ear's. `None` (default) leaves it to `presentation` whether the right ear hears `band_levels` too.  A sound at one ear alone needs no second list: it is the `"monaural"` presentation. |
 | `field` | `"free"` (default), `"diffuse"` or `"eardrum"`; levels measured in the ear canals close to the eardrum are `"eardrum"`. |
+| `eardrum_transfer_function` | The difference in dB between the level at the tympanic membrane and the level given, as `(frequency_Hz, difference_dB)` pairs in ascending order of frequency, with `field="eardrum"`: the response of an earphone that is not flat (clause 7.2.3), or, for levels of the undisturbed field, that of a head and torso simulator from the field to its microphone (clause 7.2.5). A recording made with a simulator holds that response already, and needs at most the correction from its microphone to the eardrum of an average adult.  It acts at both ears, interpolated linearly over frequency and held beyond the ends (clause 7.2.6).  `None` (default) is a difference of zero. |
 | `presentation` | `"binaural"` (default: both ears hear the sound, each its own with `band_levels_right`), `"diotic"` (the same sound at both ears) or `"monaural"` (one ear only). |
 
 **Returns:** A [`MooreGlasbergLoudness`](/reference/api/psychoacoustics/moore-glasberg/#mooreglasbergloudness).
@@ -164,8 +170,8 @@ sinusoidal components and the exact method is applied.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | if a list does not hold 29 finite levels, or `band_levels_right` comes with a `presentation` other than `"binaural"`. |
-| TypeError | if `field` or `presentation` is not a text, or `band_levels` or `band_levels_right` holds a text or a value that is not a real number. |
+| ValueError | if a list does not hold 29 finite levels, `band_levels_right` comes with a `presentation` other than `"binaural"`, or `eardrum_transfer_function` with a `field` other than `"eardrum"`. |
+| TypeError | if `field` or `presentation` is not a text, or `band_levels`, `band_levels_right` or `eardrum_transfer_function` holds a text or a value that is not a real number. |
 
 ## MooreGlasbergLoudness
 
@@ -180,6 +186,7 @@ MooreGlasbergLoudness(
     presentation: Literal['binaural', 'diotic', 'monaural'],
     *,
     specific_right: NDArray[np.float64] | None = None,
+    eardrum_transfer_function: NDArray[np.float64] | None = None,
 )
 ```
 
@@ -203,6 +210,11 @@ when one sound was given, which the right ear heard as the left one did
 (`"binaural"` and `"diotic"`) or not at all (`"monaural"`).
 `loudness_left` and `loudness_right` are the two parts of
 `loudness`.
+
+`eardrum_transfer_function` is the transfer function the caller gave, as
+rows of frequency in Hz and the difference in dB between the level at the
+tympanic membrane and the level given, which clause 10 e) asks to report
+with the loudness; it is `None` when none was used.
 
 **Attributes**
 

@@ -94,6 +94,7 @@ from .moore_glasberg import (
     _T3_10LGG,
     _T3_ALPHA,
     Presentation,
+    _as_transfer_function,
     _cochlea_levels,
     _erb_bandwidth,
     _fc_from_cam,
@@ -286,8 +287,8 @@ _EPS = 1e-13  # additive constant of clause 7.7 (avoids division by zero)
 # The standard filters with 4097 coefficients at 32 kHz; at another rate the
 # filter keeps that duration.
 _FIR_SPAN_S = 4096 / 32000
-# Transform the filter is designed on, in lengths of the filter.  Its response
-# no longer moves by more than 0.01 dB when this doubles.
+# Transform the filter is designed on, in lengths of the filter.  With Table 1
+# its response no longer moves by more than 0.01 dB when this doubles.
 _FIR_DESIGN_LENGTHS = 16
 
 # ---------------------------------------------------------------------------
@@ -424,6 +425,10 @@ class MooreGlasbergTimeVaryingLoudness(OwnsArrays):
     per ear.  With one channel they are ``None``: each ear has half of the
     loudness of a binaural or diotic sound, and one ear all of a monaural one.
 
+    ``eardrum_transfer_function`` is the transfer function the caller gave, as
+    rows of frequency in Hz and the difference in dB between the level at the
+    tympanic membrane and the level given, or ``None``.
+
     :ivar presentation: One of ``"binaural"``, ``"diotic"`` or ``"monaural"``.
     """
 
@@ -442,6 +447,7 @@ class MooreGlasbergTimeVaryingLoudness(OwnsArrays):
     short_term_loudness_right: NDArray[np.float64] | None = None
     long_term_loudness_left: NDArray[np.float64] | None = None
     long_term_loudness_right: NDArray[np.float64] | None = None
+    eardrum_transfer_function: NDArray[np.float64] | None = None
 
     _display_units: ClassVar[Mapping[str, str]] = MappingProxyType(
         {
@@ -512,8 +518,12 @@ class MooreGlasbergTimeVaryingLoudness(OwnsArrays):
             ``loudness_level_max`` is not ``n_max`` through Table 5, or if the
             traces of one ear come without the other's, with a
             ``presentation`` other than ``"binaural"``, hold a negative value
-            or do not add up to the trace of the sound.
-        :raises TypeError: if ``n_max`` is not a single number.
+            or do not add up to the trace of the sound, or if
+            ``eardrum_transfer_function`` is not rows of two in ascending order
+            of frequency, with ``field="eardrum"``.
+        :raises TypeError: if ``n_max`` is not a single number, or
+            ``eardrum_transfer_function`` holds a value that is not a real
+            number.
         """
         require_ranks(
             self,
@@ -526,6 +536,7 @@ class MooreGlasbergTimeVaryingLoudness(OwnsArrays):
             short_term_loudness_right=1,
             long_term_loudness_left=1,
             long_term_loudness_right=1,
+            eardrum_transfer_function=2,
         )
         require_same_length(
             self,
@@ -540,6 +551,7 @@ class MooreGlasbergTimeVaryingLoudness(OwnsArrays):
             "long_term_loudness_right",
             axis="frame",
         )
+        _as_transfer_function(self.eardrum_transfer_function, self.field)
         require_scalar(self.n_max, "n_max")
         if not math.isfinite(self.n_max) or self.n_max < 0.0:
             msg = (
@@ -780,10 +792,13 @@ def _loudness_level(
 # ---------------------------------------------------------------------------
 
 
-def _ear_filter(fs: float, field: str) -> NDArray[np.float64]:
+def _ear_filter(
+    fs: float, field: str, transfer: NDArray[np.float64] | None = None
+) -> NDArray[np.float64]:
     """Impulse response of the outer and middle ear together (clause 7.2.1).
 
-    A minimum-phase FIR filter with the magnitude of Table 1 and the duration
+    A minimum-phase FIR filter with the magnitude of Table 1, or of the middle
+    ear and the rows of ``transfer`` (clause 7.2.5 e), and the duration
     of the standard's 4097 coefficients at 32 kHz.  Clause 7.2 gives no phase;
     minimum phase is the one that delays the sound least, and the one the
     program published with the standard uses.  It is built from the cepstrum
@@ -793,7 +808,7 @@ def _ear_filter(fs: float, field: str) -> NDArray[np.float64]:
     taps = 2 * round(_FIR_SPAN_S * fs / 2.0) + 1
     n_fft = 1 << (_FIR_DESIGN_LENGTHS * taps - 1).bit_length()
     freqs = np.fft.rfftfreq(n_fft, d=1.0 / fs)
-    level = _cochlea_levels(freqs, np.zeros_like(freqs), field)
+    level = _cochlea_levels(freqs, np.zeros_like(freqs), field, transfer)
     cepstrum = np.fft.irfft(level * math.log(10.0) / 20.0, n=n_fft)
     cepstrum[1 : n_fft // 2] *= 2.0
     cepstrum[n_fft // 2 + 1 :] = 0.0
@@ -957,6 +972,7 @@ def loudness_moore_glasberg_time(
     fs: float | None = None,
     *,
     field: Literal["free", "diffuse", "eardrum"] = "free",
+    eardrum_transfer_function: NumericArrayLike | None = None,
     presentation: Presentation = "binaural",
     percentiles: Sequence[float] = (1.0, 5.0, 10.0, 50.0, 90.0, 95.0),
 ) -> MooreGlasbergTimeVaryingLoudness:
@@ -986,6 +1002,20 @@ def loudness_moore_glasberg_time(
         or ``"eardrum"`` (levels already at the tympanic membrane, as in a
         recording made in the ear canals close to the eardrum, or with a
         simulator with ear canals).
+    :param eardrum_transfer_function: The difference in dB between the level at
+        the tympanic membrane and the level given, as
+        ``(frequency_Hz, difference_dB)`` pairs in ascending order of
+        frequency, with ``field="eardrum"``: the response of an earphone that
+        is not flat (clause 7.2.5 e), or, for levels of the undisturbed field, that of a
+        head and torso simulator from the field to its microphone (clause
+        7.2.4).
+        A recording made with a simulator holds that response already, and
+        needs at most the correction from its microphone to the eardrum of an
+        average adult.  It acts at both ears, interpolated linearly over
+        frequency and held beyond the ends, as ISO 532-2 does.  The filter
+        lasts 128 ms, as the 4097 coefficients of clause 7.2.1 do, so a
+        response that changes by more than about 0.5 dB per hertz is smoothed.
+        ``None`` (default) is a difference of zero.
     :param presentation: ``"binaural"`` (default: both ears hear the sound,
         each its own channel when there are two), ``"diotic"`` (the same sound
         at both ears) or ``"monaural"`` (one ear only).  The last two take one
@@ -995,10 +1025,13 @@ def loudness_moore_glasberg_time(
     :return: A :class:`MooreGlasbergTimeVaryingLoudness`.
     :raises ValueError: if ``x`` has neither one channel nor two, is empty or
         holds a value that is not finite, if two channels come with a
-        ``presentation`` other than ``"binaural"``, or if ``fs`` is not positive.
+        ``presentation`` other than ``"binaural"``, if
+        ``eardrum_transfer_function`` comes with a ``field`` other than
+        ``"eardrum"``, or if ``fs`` is not positive.
     :raises TypeError: if ``fs`` is not a single number, ``field`` or
         ``presentation`` is not a text, or ``x`` is a list of
-        :class:`~phonometry.io.Signal` or holds a text or a value that is not a
+        :class:`~phonometry.io.Signal` or ``x`` or
+        ``eardrum_transfer_function`` holds a text or a value that is not a
         real number.
         An element of ``percentiles`` is refused the same way when it is not one real number.
 
@@ -1006,6 +1039,7 @@ def loudness_moore_glasberg_time(
     long-term loudness of 1.000 sone (40 phon) by definition of the sone.
     """
     _validate_conditions(field, presentation)
+    transfer = _as_transfer_function(eardrum_transfer_function, field)
     fs = resolve_fs(x, fs, name="x")
     require_scalar(fs, "fs")
     if fs <= 0.0:
@@ -1014,7 +1048,7 @@ def loudness_moore_glasberg_time(
     left, right = read_ears(x, presentation=presentation)
 
     comp_f, plans = _spectral_plan(float(fs))
-    ear_filter = _ear_filter(float(fs), field)
+    ear_filter = _ear_filter(float(fs), field, transfer)
     _, stsl_l = _run_ear(
         _at_the_cochlea(left, ear_filter), left.size, float(fs), plans, comp_f
     )
@@ -1071,4 +1105,5 @@ def loudness_moore_glasberg_time(
         short_term_loudness_right=stl[1] if two_ears else None,
         long_term_loudness_left=ltl[0] if two_ears else None,
         long_term_loudness_right=ltl[1] if two_ears else None,
+        eardrum_transfer_function=transfer,
     )

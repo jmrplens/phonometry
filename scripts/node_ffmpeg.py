@@ -42,7 +42,9 @@ DOCKERFILE = ROOT / "docker" / "node" / "Dockerfile"
 
 #: BtbN's releases, newest first: two weeks of daily ones and about two years
 #: of month-end ones fit in one page.
-RELEASES = "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases?per_page=100"
+RELEASES = (
+    "https://api.github.com/repos/FFmpeg-Builds/FFmpeg-Builds/releases?per_page=100"
+)
 
 _ARG = re.compile(r"^ARG (FFMPEG_URL|FFMPEG_SHA256)=(\S+)$", re.MULTILINE)
 _SHA256 = re.compile(r"[0-9a-f]{64}")

@@ -5,8 +5,14 @@
 The Release used to carry one sentence pointing at the changelog and the list
 of pull request titles GitHub generated, so the page a reader reaches from
 PyPI or Zenodo said nothing about the release itself. The changelog already
-says it, under ``## [<version>] - <date>``; this lifts that section out as it
-is written, so the release page and the changelog cannot disagree.
+says it, under ``## [<version>] - <date>``; this lifts that section out with
+its words as they are written, so the release page and the changelog cannot
+disagree.
+
+Only the line breaks change. A file of the repository shows a wrapped paragraph
+as one, and a Release shows every line break as a break, so a section copied as
+it stands reads as a column of short lines. Each paragraph and each entry is
+joined into one line.
 
 A Release body holds at most 125 000 characters, and a major version's section
 can be several times that. When the section does not fit, the notes keep what
@@ -27,11 +33,19 @@ import re
 import sys
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
+if str(_ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(_ROOT / "scripts"))
+
+from markdown_fences import page_lines
 
 #: A version heading: ``## [4.0.0] - 2026-10-20``.
 _HEADING = re.compile(
     r"^## \[(?P<version>[^\]]+)\](?: - (?P<date>\d{4}-\d{2}-\d{2}))?\s*$"
 )
+
+#: The target of a reference link, which the page walk reads as text: it stands on
+#: a line of its own at the head of what would be a paragraph.
+_REFERENCE = re.compile(r"\[[^\]]+\]: ")
 
 #: GitHub refuses a Release body over 125 000 characters; this leaves room
 #: for the closing link and for the bytes a character can grow by in transit.
@@ -73,6 +87,33 @@ def section(text: str, version: str) -> str:
         msg = f"the CHANGELOG section of {version} is empty"
         raise ValueError(msg)
     return body
+
+
+def unwrapped(body: str) -> str:
+    """The section with every paragraph and every entry on one line.
+
+    Only a line that carries a paragraph on moves, as
+    :func:`markdown_fences.page_lines` reads it: code, tables, headings, the
+    marks that open an entry and the blank lines stay as they are, and so do the
+    targets of reference links and a break written as one, with two blanks or a
+    backslash at the end of its line.
+
+    :param body: A changelog section, as :func:`section` returns it.
+    :return: The same text, with the line breaks inside a paragraph turned into
+        spaces.
+    """
+    lines: list[str] = []
+    target = False
+    for line in page_lines(body.splitlines(), kind="md"):
+        carries_on = line.role == "text"
+        if carries_on and not target and not lines[-1].endswith(("  ", "\\")):
+            lines[-1] = f"{lines[-1]} {line.rest.lstrip()}"
+            continue
+        lines.append(line.text)
+        target = (target or not carries_on) and _REFERENCE.match(
+            line.rest.lstrip()
+        ) is not None
+    return "\n".join(lines)
 
 
 def summary(body: str) -> str:
@@ -121,6 +162,8 @@ def summary(body: str) -> str:
 def notes(text: str, version: str, *, limit: int = BODY_LIMIT) -> str:
     """The Release body for ``version``: its section, or its summary when too long.
 
+    Either way a paragraph is one line, since a Release breaks at every line.
+
     :param text: The whole CHANGELOG.
     :param version: The version being released.
     :param limit: The most characters the body may hold before the closing
@@ -129,7 +172,7 @@ def notes(text: str, version: str, *, limit: int = BODY_LIMIT) -> str:
     :raises KeyError: The changelog has no section for ``version``.
     :raises ValueError: The section is undated or empty.
     """
-    body = section(text, version)
+    body = unwrapped(section(text, version))
     link = f"{_REPOSITORY}/blob/v{version}/CHANGELOG.md"
     if len(body) <= limit:
         return f"{body}\n\n---\n\nThe same notes are in the [changelog]({link}).\n"

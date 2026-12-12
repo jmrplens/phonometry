@@ -24,7 +24,8 @@
 # container has no NVENC. The image keeps a copy of this file, from which
 # scripts/gpu_parity.py records the base image a proof ran on.
 #
-# ffmpeg is a static build from BtbN's FFmpeg-Builds (GPL, linux64), with
+# ffmpeg is a static build from BtbN's FFmpeg-Builds, which moved to an
+# organization of that name in November 2026 (GPL, linux64), with
 # SVT-AV1 4, NVENC, VP9, dav1d and VMAF. Ubuntu's ffmpeg 6.1 carries SVT-AV1
 # 1.7, and the documentation clips' SVT-AV1 setting is calibrated on SVT-AV1
 # 4. The pin names a month-end release, which BtbN keeps for about two years
@@ -49,8 +50,8 @@
 # the file and every place that names its fingerprint: this paragraph,
 # provision.sh's key and tests/test_node_image.py, which fails while this
 # file or provision.sh names any other key.
-ARG FFMPEG_URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-10-31-12-59/ffmpeg-n9.0.2-39-g7adfbe40dc-linux64-gpl-9.0.tar.xz
-ARG FFMPEG_SHA256=73e29a56974ae5a651133a04584c7483b21afe941e17dc91d79814a758b608d3
+ARG FFMPEG_URL=https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-2026-11-30-12-45/ffmpeg-n9.1-7-gb19b76de55-linux64-gpl-9.1.tar.xz
+ARG FFMPEG_SHA256=1baa4ab43583a6c9882e7c7e61ed3bf16f8f09254c9a4265d616c30fe1fdf173
 
 FROM nvidia/cuda:13.3.1-runtime-ubuntu24.04@sha256:63da350831208559df18c7b8f3e0d5d1c984eaa815cdde690aacd6606cd0cb11 AS gpu
 ARG FFMPEG_URL
@@ -63,12 +64,12 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends cuda-cudart-dev-13-3=13.3.29-1 \
     && rm -rf /var/lib/apt/lists/*
 ENV PATH=/opt/venv/bin:$PATH
-RUN pip install --no-cache-dir --no-deps cupy-cuda13x==14.2.0 cuda-pathfinder==1.9.0 \
+RUN pip install --no-cache-dir --no-deps cupy-cuda13x==14.2.0 cuda-pathfinder==1.9.1 \
     && pip check
 COPY src/phonometry/simulation/_remote/bootstrap.py /usr/local/share/phonometry-node/bootstrap.py
 COPY docker/node/Dockerfile /usr/local/share/phonometry-node/Dockerfile
 
-FROM ubuntu:24.04@sha256:73b999393d07f2bf65a40373778a44dc9a6d54ad7718d29247d8ff9413c4d6a8 AS cpu
+FROM ubuntu:24.04@sha256:168a88cc61bdd95c8f871e3903d4e0a525e340c2b28a70dadd6d1503ecc7c391 AS cpu
 ARG FFMPEG_URL
 ARG FFMPEG_SHA256
 ENV DEBIAN_FRONTEND=noninteractive PYTHONDONTWRITEBYTECODE=1

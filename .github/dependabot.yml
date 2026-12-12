@@ -44,6 +44,12 @@ updates:
       python:
         patterns:
           - "*"
+    # sigstore asks for one exact release of sigstore-models, so a newer one
+    # alone cannot be installed, and it kept the whole group from installing.
+    # Its pin in requirements-attestations.txt is moved by hand, with the
+    # sigstore that asks for the new one.
+    ignore:
+      - dependency-name: "sigstore-models"
 
   - package-ecosystem: "npm"
     directory: "/site"

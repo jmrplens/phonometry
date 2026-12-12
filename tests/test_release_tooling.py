@@ -199,6 +199,38 @@ After the block, wrapped.
     )
 
 
+@pytest.mark.parametrize(
+    ("body", "joined"),
+    [
+        pytest.param(
+            "````markdown\n```python\nx = 1\n```\ny = 2\n````",
+            None,
+            id="a fence shown inside a longer one",
+        ),
+        pytest.param("Intro.\n\n    x = 1\n    y = 2", None, id="indented code"),
+        pytest.param("Overview\n===", None, id="an underlined heading"),
+        pytest.param("One,  \ntwo,\\\nthree.", None, id="a break written as one"),
+        pytest.param(
+            "> A quotation,\n> wrapped.", "> A quotation, wrapped.", id="a quotation"
+        ),
+        pytest.param(
+            "- An entry.\n\n  Its second paragraph,\n  wrapped.",
+            "- An entry.\n\n  Its second paragraph, wrapped.",
+            id="a second paragraph of an entry",
+        ),
+        pytest.param(
+            "[one]: https://phonometry.dev/\nText under it,\nwrapped.",
+            "[one]: https://phonometry.dev/\nText under it, wrapped.",
+            id="text under the target of a link",
+        ),
+    ],
+)
+def test_a_line_break_goes_only_inside_a_paragraph(
+    body: str, joined: str | None
+) -> None:
+    assert release_notes.unwrapped(body) == (body if joined is None else joined)
+
+
 def test_the_notes_of_every_release_keep_the_words_of_the_changelog() -> None:
     text = (_ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
     versions = re.findall(r"^## \[([^\]]+)\] - ", text, flags=re.MULTILINE)

@@ -33,17 +33,19 @@ import re
 import sys
 
 _ROOT = pathlib.Path(__file__).resolve().parent.parent
+if str(_ROOT / "scripts") not in sys.path:
+    sys.path.insert(0, str(_ROOT / "scripts"))
+
+from markdown_fences import page_lines
 
 #: A version heading: ``## [4.0.0] - 2026-10-20``.
 _HEADING = re.compile(
     r"^## \[(?P<version>[^\]]+)\](?: - (?P<date>\d{4}-\d{2}-\d{2}))?\s*$"
 )
 
-#: A line that starts a block wherever it stands: a heading, an entry of a list,
-#: a quotation or the target of a reference link. A row of a table is not here: a
-#: wrapped line may open with the bar of an absolute value, and the tables of the
-#: changelog follow a blank line.
-_BLOCK = re.compile(r"#{1,6} |[-*+] |\d+[.)] |> ?|\[[^\]]+\]: ")
+#: The target of a reference link, which the page walk reads as text: it stands on
+#: a line of its own at the head of what would be a paragraph.
+_REFERENCE = re.compile(r"\[[^\]]+\]: ")
 
 #: GitHub refuses a Release body over 125 000 characters; this leaves room
 #: for the closing link and for the bytes a character can grow by in transit.
@@ -90,31 +92,27 @@ def section(text: str, version: str) -> str:
 def unwrapped(body: str) -> str:
     """The section with every paragraph and every entry on one line.
 
-    The lines of a fenced block, the rows of a table and the blank lines stay
-    as they are, and so does the indentation that nests a list.
+    Only a line that carries a paragraph on moves, as
+    :func:`markdown_fences.page_lines` reads it: code, tables, headings, the
+    marks that open an entry and the blank lines stay as they are, and so do the
+    targets of reference links and a break written as one, with two blanks or a
+    backslash at the end of its line.
 
     :param body: A changelog section, as :func:`section` returns it.
     :return: The same text, with the line breaks inside a paragraph turned into
         spaces.
     """
     lines: list[str] = []
-    fence = ""
-    joins = False
-    for line in body.splitlines():
-        text = line.strip()
-        marker = text[:3] if text.startswith(("```", "~~~")) else ""
-        if fence or marker:
-            lines.append(line)
-            if not fence:
-                fence = marker
-            elif text == fence:
-                fence = ""
-            joins = False
-        elif joins and text and _BLOCK.match(text) is None:
-            lines[-1] = f"{lines[-1]} {text}"
-        else:
-            lines.append(line.rstrip())
-            joins = bool(text) and not text.startswith(("#", "|"))
+    target = False
+    for line in page_lines(body.splitlines(), kind="md"):
+        carries_on = line.role == "text"
+        if carries_on and not target and not lines[-1].endswith(("  ", "\\")):
+            lines[-1] = f"{lines[-1]} {line.rest.lstrip()}"
+            continue
+        lines.append(line.text)
+        target = (target or not carries_on) and _REFERENCE.match(
+            line.rest.lstrip()
+        ) is not None
     return "\n".join(lines)
 
 

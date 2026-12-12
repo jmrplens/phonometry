@@ -21,12 +21,11 @@ minimumReleaseAge: 0
 # brace-expansion went that way at 1.1.21: its only parent, pa11y-ci's
 # minimatch 3.1.5, asks for ^1.1.7, which admits it, so the lockfile alone
 # holds the copy past GHSA-q2hr-2g5m-vwhr.
-# nanoid, js-yaml and glob went that way with Astro 7.4.12 and lighthouse 13.6:
-# postcss 8.5.33 asks for nanoid ^3.3.20, nothing in the tree brings js-yaml
-# any longer, and @sentry/bundler-plugins 11.12, which lighthouse brings through
-# @sentry/node, asks for glob ^14.0.3, past GHSA-3g3m-2fjr-6pw4, whose minimatch
-# 11 is past GHSA-g3hv-75wg-m249. Without the three entries the lockfile
-# resolves every package to the version it held with them.
+# nanoid and js-yaml went that way with Astro 7.4.12: postcss 8.5.33 asks for
+# nanoid ^3.3.20, and nothing in the tree brings js-yaml any longer. The glob 14
+# and minimatch 11 that lighthouse brought through @sentry/node left with
+# lighthouse 13.8, which no longer depends on it.
+# fflate went that way with satori 0.64.3, which pins 0.7.5 itself.
 overrides:
   # Two copies of KaTeX decide how a formula looks: rehype-katex writes the
   # markup with the katex it depends on, and the site loads the stylesheet
@@ -39,26 +38,34 @@ overrides:
   # version, so a katex bump moves both at once. `pnpm check:math` fails the
   # build if they ever part again.
   katex: 'catalog:'
-  # satori pins fflate at exactly 0.7.3, whose unzipSync can be walked into
-  # an infinite loop by a malformed ZIP64 archive. The site never unzips
-  # anything, so this is reachable by nothing here, but the patch release is
-  # a drop-in and the tree already carries 0.7.5 for another parent. Goes
-  # once satori floats past the pin.
-  "fflate@0.7.3": ^0.7.5
+  # css-what below 8.1.0 overflows the stack on a deeply nested selector
+  # (GHSA-2xp8-p559-r942, GHSA-9j36-46c5-8qff) and writes structural
+  # characters back unescaped (GHSA-4x64-245j-54h4). svgo 4.1 and its
+  # css-select 6 ask for ^7, pa11y-ci's cheerio-select 2.1 and css-select 5
+  # for ^6, and the fix came out in 8.1.0 alone. 8 is an ES module with the
+  # same exports, which Node 24 loads from their CommonJS too. Goes once svgo
+  # asks for css-select 7, which asks for ^8, and cheerio does the same.
+  css-what: ^8.1.0
+  # Starlight 0.43.3 still asks for ^0.4.3 of Astro's other Markdown processor,
+  # and the @astrojs/mdx 8.2 it brings asks for ^0.5.0, which Astro 7.5 brings
+  # as well, so the tree held two copies and an unmet peer. 0.5.0 adds an
+  # experimental flag and two fixes, and no page here goes through it: the
+  # site's own processor is the remark one. Goes once Starlight asks for 0.5.
+  "@astrojs/markdown-satteri": ^0.5.0
 
-# minimatch 3.1.5 has no entry above, on purpose. It comes only from pa11y-ci,
-# whose globby ~7.1.1 brings glob 7, and glob 7.2.3, the last of them, asks
-# for ^3.1.1, so nothing on that path floats to 11.0.1, the only fix
-# GHSA-g3hv-75wg-m249 names. The advisory lists every release below 11.0.1,
-# but the glob preprocessing it describes first shipped in minimatch 7.0.0,
-# and 3.x has none of it. `minimatch@^3: ^11.0.1` does resolve and clear the
-# audit, and pa11y-ci with no arguments, as the site runs it, keeps working,
-# but that would close the alert on code that is not vulnerable, and glob 7
-# would then throw on an argument as plain as `*.js`. globby 11, the first
-# without glob, loses glob's `nonull`, so a URL handed to pa11y-ci on its
-# command line comes back as nothing, which is why pa11y-ci 5 still asks for
-# globby 7. This note goes once pa11y-ci leaves globby 7 or the advisory's
-# range starts at 7.0.0.
+# glob 7.2.3 has no entry above, on purpose. It comes only from pa11y-ci, whose
+# globby ~7.1.1 asks for ^7.1.2, and nothing on that path floats to 14.0.6, the
+# fix GHSA-c6wh-w8c3-cv3g names. The advisory lists every release below it, but
+# the flaw is in how later majors anchor an absolute `ignore` at `root`: they
+# write the root into a pattern, and braces in its name are then expanded.
+# glob 7 compares the `ignore` with the path as the caller wrote it and puts no
+# root in it, and pa11y-ci passes no `ignore`, nor, as the site runs it, any
+# path: its addresses are in .pa11yci.json. An override to 14 would close the
+# alert on code that is not vulnerable, and globby 7 calls glob as a function,
+# which 14 no longer is. globby 11, the first without glob, loses glob's
+# `nonull`, so a URL handed to pa11y-ci on its command line comes back as
+# nothing, which is why pa11y-ci 5 still asks for globby 7. This note goes once
+# pa11y-ci leaves globby 7.
 
 # The katex both copies above resolve to. A catalog rather than a version in
 # package.json, because it is the one place the dependency and the override

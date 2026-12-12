@@ -19,7 +19,7 @@
 
 ## Numerical conformance report
 
-**1900/1900 conformance checks pass** across 111 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
+**1902/1902 conformance checks pass** across 111 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
 
 <sub><b>&#916;</b> is the difference between the computed value and the one the standard publishes. <b>Used</b> is how much of that clause's published tolerance the difference consumes: 100 % means it sits exactly on the limit, 5 % means it uses a twentieth of the allowance, and a dash means the clause states no two-sided tolerance for the quantity, so there is no budget to spend. It is reported and never used to decide a verdict, which is settled at full precision before any rounding.</sub>
 
@@ -477,7 +477,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 </details>
 
 <details>
-<summary><b>Psychoacoustics</b>: 100% (19/19)</summary>
+<summary><b>Psychoacoustics</b>: 100% (21/21)</summary>
 
 | Standard | Quantity | Expected (norm) | Computed | &#916; | Used | Status |
 |:---|:---|:---|:---|:---|:---:|:---:|
@@ -493,8 +493,10 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ECMA-418-2:2025 Clause 6.2.8 | HMS tonality of a 1 kHz / 40 dB tone (c_T=2.8758615) | 1 tu_HMS (+/-0.03 tu_HMS) | 0.9998 tu_HMS | -0.0002 tu_HMS | 1 % | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 7 | HMS roughness of a 1 kHz / 70 Hz / m=1 / overall 60 dB tone (c_R=0.0180685) | 1 asper (+/-0.01 asper) | 0.9999 asper | -0.0001 asper | 1 % | ![Pass][cv-pass] Pass |
 | ISO 532-2:2017 Clause 3.17 / Annex B.1 | Moore-Glasberg loudness of a 1 kHz / 40 dB tone (C=0.0617) | 1 sone (+/-0.01 sone) | 1.0001 sone | 0.0001 sone | 1 % | ![Pass][cv-pass] Pass |
+| ISO 532-2:2017 Clause 8.1 / Annex C | Moore-Glasberg loudness of 1 kHz in one ear and 3 kHz in the other, 60 dB each | 6.5366 sone (+/-0.002 sone) | 6.5371 sone | 0.0005 sone | 25 % | ![Pass][cv-pass] Pass |
 | ISO 532-3:2023 Annex C.1 | Moore-Glasberg-Schlittenlacher peak LTL, steady 1 kHz / 40 dB | 1 sone (+/-0.02 sone) | 1.0005 sone | 0.0005 sone | 2 % | ![Pass][cv-pass] Pass |
 | ISO 532-3:2023 Annex C.1.4 | Moore-Glasberg-Schlittenlacher peak loudness level, steady 100 Hz / 50 dB | 28.2 phon (+/-0.2 phon) | 28.3 phon | 0.096 phon | 48 % | ![Pass][cv-pass] Pass |
+| ISO 532-3:2023 Clause 7.8 / Annex A | Peak LTL of 0.3 s of 1 kHz in one ear and 3 kHz in the other, 60 dB each | 6.2187 sone (+/-0.03 sone) | 6.2271 sone | 0.0084 sone | 28 % | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 9 | HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone (c_F=0.003840572) | 1 vacil_HMS (+/-0.01 vacil_HMS) | 0.9931 vacil_HMS | -0.0069 vacil_HMS | 69 % | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 5.1.9 | Audibility criterion on the total basis loudness (0.01 sone_HMS) | 0.01 sone_HMS | 0.01 sone_HMS (psychoacoustics.AUDIBILITY_THRESHOLD_SONE_HMS) | exact | 0 % | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 6.3 | Prominent tonality criterion (0.4 tu_HMS) | 0.4 tu_HMS | 0.4 tu_HMS (psychoacoustics.PROMINENT_TONALITY_TU_HMS) | exact | 0 % | ![Pass][cv-pass] Pass |

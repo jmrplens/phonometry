@@ -2440,6 +2440,26 @@ def _ecma_fluctuation_strength() -> ph.psychoacoustics.EcmaFluctuationStrength:
     return ph.psychoacoustics.fluctuation_strength_ecma(_tone(), FS)
 
 
+def _moore_glasberg() -> ph.psychoacoustics.MooreGlasbergLoudness:
+    return ph.psychoacoustics.loudness_moore_glasberg_from_spectrum([(1000.0, 60.0)])
+
+
+def _moore_glasberg_two_ears() -> ph.psychoacoustics.MooreGlasbergLoudness:
+    """A tone at 1 kHz in the left ear and one at 3 kHz in the right."""
+    return ph.psychoacoustics.loudness_moore_glasberg_from_spectrum(
+        [(1000.0, 60.0)], components_right=[(3000.0, 60.0)]
+    )
+
+
+def _moore_glasberg_time_two_ears() -> (
+    ph.psychoacoustics.MooreGlasbergTimeVaryingLoudness
+):
+    """A tenth of a second of the same two tones."""
+    t = np.arange(3200) / 32000.0
+    pair = 0.02 * np.stack([np.sin(2.0 * np.pi * f * t) for f in (1000.0, 3000.0)])
+    return ph.psychoacoustics.loudness_moore_glasberg_time(pair, 32000.0)
+
+
 def _zwicker_time_varying() -> ph.psychoacoustics.ZwickerLoudness:
     """One second of noise, whose loudness against time adds a second panel."""
     noise = 0.02 * RNG.standard_normal(FS)

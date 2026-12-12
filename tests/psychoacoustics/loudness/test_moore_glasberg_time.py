@@ -617,12 +617,10 @@ def test_invalid_inputs_raise() -> None:
     with pytest.raises(ValueError, match="'fs' must be a positive sampling rate"):
         psychoacoustics.loudness_moore_glasberg_time(tone, -1.0)
     empty = np.array([])
-    with pytest.raises(ValueError, match="Input signal cannot be empty"):
+    with pytest.raises(ValueError, match="^'x' must not be empty"):
         psychoacoustics.loudness_moore_glasberg_time(empty, FS)
     with_nan = np.array([1.0, np.nan, 2.0])
-    with pytest.raises(
-        ValueError, match="Input signal must contain only finite values"
-    ):
+    with pytest.raises(ValueError, match="^'x' must contain only finite samples"):
         psychoacoustics.loudness_moore_glasberg_time(with_nan, FS)
 
 
@@ -782,5 +780,7 @@ def test_three_channel_input_is_rejected() -> None:
     from phonometry.psychoacoustics import loudness_moore_glasberg_time
 
     cube = np.zeros((2, 2, 2400))
-    with pytest.raises(ValueError, match="mono .1-D. or two-channel"):
+    with pytest.raises(
+        ValueError, match="^'x' must be a 1-D time series, or a recording of two"
+    ):
         loudness_moore_glasberg_time(cube, 32000.0)

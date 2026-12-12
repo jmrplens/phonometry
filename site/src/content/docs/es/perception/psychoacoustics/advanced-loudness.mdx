@@ -31,6 +31,16 @@ references:
     designation: "ECMA-418-2:2025"
     url: "https://ecma-international.org/publications-and-standards/standards/ecma-418/"
     note: "La sonoridad del modelo de Sottek (sone_HMS), en la 4.ª edición de junio de 2025."
+  - type: article
+    authors: ["Moore, B. C. J.", "Glasberg, B. R."]
+    year: 2007
+    title: "Modeling binaural loudness"
+    journal: "The Journal of the Acoustical Society of America"
+    volume: 121
+    issue: 3
+    pages: "1604-1612"
+    doi: "10.1121/1.2431331"
+    note: "La inhibición binaural que adoptan ISO 532-2 e ISO 532-3, y la sonoridad de una banda de ruido cuyo nivel difiere entre los oídos (Tabla I)."
 ---
 
 import Scope from '../../../../../components/Scope.astro';
@@ -238,14 +248,16 @@ apropiada. En el otro sentido, una grabación de campo libre analizada como
 **`presentation` es el otro factor dos.** `monaural` calcula un oído con el
 otro en silencio, `diotic` presenta la señal idéntica a los dos oídos (que es
 lo que representa la grabación de un único micrófono en campo libre, ya que
-ambos oídos escuchan el mismo campo), y `binaural` combina dos señales de oído
-independientes a través de la etapa de inhibición de la norma. El tono
+ambos oídos escuchan el mismo campo), y `binaural` combina el sonido de cada
+oído a través de la etapa de inhibición de la norma. El tono
 definitorio de 1 kHz a 40 dB es 1,000 sonios diótico y 0,667 sonios monoaural,
 la razón 1,5 que enuncia el apartado 8.1, y la inhibición es la razón de que
 dos oídos den alrededor de vez y media lo de un solo oído en vez de exactamente
-el doble. Con una entrada de un solo espectro, `binaural` y `diotic` coinciden,
-así que la distinción solo tiene efecto con la entrada de dos canales de
-`loudness_moore_glasberg_time`. Ojo además con que `loudness_ecma()` solo
+el doble. Con un solo sonido, `binaural` y `diotic` coinciden. Con un sonido
+distinto en cada oído solo `binaural` lo describe, y los otros dos se rechazan:
+tendrían que descartar un oído o llamar uno a dos sonidos.
+[Dos oídos que oyen sonidos distintos](#dos-oidos)
+muestra ese caso. Ojo además con que `loudness_ecma()` solo
 ofrece `'free'` y `'diffuse'`, así que el material referido al tímpano hay que
 corregirlo antes de que llegue al modelo de ECMA-418-2.
 
@@ -279,7 +291,7 @@ res = psychoacoustics.loudness_moore_glasberg(x, fs, field="free", presentation=
 res.plot()   # sonoridad específica N'(i) sobre la escala del número ERB (Cam)
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/moore_glasberg_specific_loudness.svg" alt="Sonoridad específica de ISO 532-2 sobre la escala del número ERB para un tono de 1 kHz a 40 dB SPL: un único pico redondeado cerca de 15 Cam cuya área es la sonoridad total de 1 sonio" width="80%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/moore_glasberg_specific_loudness.svg" alt="Sonoridad específica de ISO 532-2 sobre la escala del número ERB para un tono de 1 kHz a 40 dB SPL: un único pico redondeado cerca de 15 Cam cuya área, 0,667 sonios, es la sonoridad de un oído antes de la inhibición binaural; los dos oídos juntos dan 1 sonio" width="80%" />
 
 *El patrón de ISO 532-2 del ancla definitoria de 1 sonio. El pico no es una
 línea espectral sino la excitación que producen los filtros roex alrededor del
@@ -357,6 +369,94 @@ binaural explícita frente a la sonoridad de núcleo de ISO 532-1. Usa
 campo libre; el argumento de campo es donde más se equivoca quien entra por
 niveles de banda.
 
+<span id="dos-oidos"></span>
+
+### Dos oídos que oyen sonidos distintos
+
+Una grabación binaural rara vez tiene el mismo nivel en los dos canales: la
+cabeza da sombra al oído más alejado de la fuente. Las tres funciones, y
+`loudness_moore_glasberg_time()`, aceptan el sonido de cada oído: una grabación
+como señal de dos canales con el oído izquierdo primero, un espectro con
+`components_right` junto a `components`, y los niveles de tercio de octava con
+`band_levels_right` junto a `band_levels`.
+
+```python
+# `psychoacoustics` lo importan los fragmentos de arriba.
+# 60 dB SPL en cada oído, pero 1 kHz en el izquierdo y 3 kHz en el derecho.
+res = psychoacoustics.loudness_moore_glasberg_from_spectrum(
+    [(1000.0, 60.0)], components_right=[(3000.0, 60.0)], field="free")
+print(f"N = {res.loudness:.2f} sonios")                        # 6.54 sonios
+print(f"izquierdo {res.loudness_left:.2f}, derecho {res.loudness_right:.2f} sonios")   # 2.07, 4.47
+
+res.plot()   # un patrón por oído
+```
+
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/moore_glasberg_two_ears.svg" alt="Sonoridad específica de ISO 532-2 sobre la escala del número ERB de un tono de 1 kHz a 60 dB SPL en el oído izquierdo, un pico de 0,9 sonios por Cam cerca de 15,6 Cam, y un tono de 3 kHz al mismo nivel en el derecho, un pico a trazos de 1,3 sonios por Cam cerca de 24,6 Cam; la sonoridad total es 6,54 sonios" width="80%" />
+
+*Cada curva es lo que oiría ese oído por sí solo, antes de la inhibición. Las
+dos apenas se solapan y, aun así, el sonido de un oído hace que el otro suene
+menos: por separado, los dos tonos son 2,76 y 4,69 sonios.*
+
+<details>
+<summary>Mostrar el código de esta figura</summary>
+
+```python
+import matplotlib.pyplot as plt
+from phonometry import psychoacoustics
+
+res = psychoacoustics.loudness_moore_glasberg_from_spectrum(
+    [(1000.0, 60.0)], components_right=[(3000.0, 60.0)], field="free")
+
+# Una línea: el patrón de cada oído directamente del resultado.
+res.plot(language="es")
+plt.show()
+
+# O dibújalos a mano; specific_right está ahí cuando los oídos difieren.
+fig, ax = plt.subplots()
+ax.plot(res.erb_number, res.specific, label="Oído izquierdo")
+ax.plot(res.erb_number, res.specific_right, "--", label="Oído derecho")
+ax.set_xlabel("Número ERB [Cam]")
+ax.set_ylabel("Sonoridad específica N' [sonios/Cam]")
+ax.legend()
+plt.show()
+```
+
+</details>
+
+`loudness_left` y `loudness_right` son los dos oídos después de la inhibición,
+así que suman `loudness`. Dos llamadas monoaurales no los dan: dejan fuera la
+inhibición y su suma sale demasiado alta. Un `components_right` vacío es un oído
+en silencio y da el valor monoaural.
+
+Una diferencia de nivel cuesta menos sonoridad de lo que parece. Con una banda
+de ruido de tercio de octava en 2 kHz, a 70 dB en un oído, los dos oídos dan
+1,50 veces la sonoridad de uno solo cuando el otro oye el mismo nivel, 1,34
+veces con 4 dB menos, 1,21 con 10 dB menos y 1,11 con 20 dB menos, las cifras
+que Moore y Glasberg (2007) imprimen en su Tabla I.
+
+Una grabación necesita tres decisiones antes de que su número signifique algo:
+
+- **El campo.** Una cabeza artificial con canales auditivos, o unos micrófonos
+  dentro del canal auditivo y cerca del tímpano, graban un sonido que ya ha
+  pasado por el oído externo: usa `field="eardrum"`. El valor por defecto,
+  `'free'`, añade el oído externo una segunda vez. Un micrófono a la entrada del
+  canal no es ninguno de los dos casos: le falta la resonancia del canal.
+- **La calibración de cada canal.** Una `Signal` lleva un solo factor para todos
+  sus canales. Dos micrófonos de oído con sensibilidades distintas necesitan uno
+  cada uno, aplicado antes: `np.stack([cal_left * left, cal_right * right])`.
+- **El orden.** El oído izquierdo es la primera fila de un array de forma
+  `(2, muestras)`. El array `(muestras, 2)` que devuelve un lector de audio se
+  lee igual. El total no depende del orden; el valor de cada oído, sí.
+
+:::caution
+Ninguna de las dos normas imprime un ejemplo con un sonido distinto en cada
+oído. El Anexo A de ISO 532-2 dice que no existen reglas exactas para obtener la
+sonoridad de los dos oídos a partir de la de cada uno, y pide tratar con cautela
+las predicciones para sonidos monoaurales y dicóticos. Los
+valores de aquí están comprobados con los programas que ISO publica junto a
+ISO 532-2 e ISO 532-3, que sí aceptan dos oídos.
+:::
+
 ### `loudness_moore_glasberg()` y sus variantes `_from_spectrum` / `_from_third_octave`
 
 Los tres puntos de entrada solo se diferencian en cómo se aporta el espectro, y
@@ -364,16 +464,20 @@ comparten `field` y `presentation`.
 
 | Parámetro | Se aplica a | Tipo | Unidades | Rango / valor por defecto | Notas |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `x` | `loudness_moore_glasberg` | array 1D | Pa | no vacío | Señal de presión calibrada |
+| `x` | `loudness_moore_glasberg` | array 1D o `(2, n)`, o `Signal` | Pa | no vacío | Señal de presión calibrada; dos canales = oídos izquierdo y derecho, y también vale `(n, 2)` |
 | `fs` | `loudness_moore_glasberg` | int | Hz | > 0 | |
 | `components` | `_from_spectrum` | lista de `(f, L)` | Hz, dB SPL | — | Componentes sinusoidales discretas |
+| `components_right` | `_from_spectrum` | lista de `(f, L)` | Hz, dB SPL | `None` (por defecto) | El oído derecho, cuando oye otro sonido; una lista vacía es un oído en silencio |
 | `band_levels` | `_from_third_octave` | vector de 29 | dB SPL | 25 Hz .. 16 kHz | Centros nominales de IEC 61260-1; exactamente 29 |
+| `band_levels_right` | `_from_third_octave` | vector de 29 | dB SPL | `None` (por defecto) | El oído derecho, cuando oye otro sonido |
 | `field` | las tres | str | — | `'free'` (por defecto) / `'diffuse'` / `'eardrum'` | Transferencia del oído externo (apartado 7.2) |
-| `presentation` | las tres | str | — | `'binaural'` (por defecto) / `'diotic'` / `'monaural'` | Suma binaural (apartado 8.1) |
+| `presentation` | las tres | str | — | `'binaural'` (por defecto) / `'diotic'` / `'monaural'` | Suma binaural (apartado 8.1); un segundo oído exige `'binaural'` |
 
 Devuelve un `MooreGlasbergLoudness`: `loudness` ($N$, sonios), `loudness_level`
-(fonios), `specific` ($N'(i)$, 372 bins de 0,1 Cam), `erb_number`,
-`frequencies`, `field`, `presentation`.
+(fonios), `specific` ($N'(i)$ de un oído antes de la inhibición, 372 bins de
+0,1 Cam), `erb_number`, `frequencies`, `field`, `presentation`, `specific_right`
+(el patrón del oído derecho, `None` cuando se dio un solo sonido) y las
+propiedades `loudness_left` y `loudness_right` (sonios).
 
 ## Sonoridad variable en el tiempo (ISO 532-3)
 
@@ -460,15 +564,21 @@ plt.show()
 
 | Parámetro | Tipo | Unidades | Rango / valor por defecto | Notas |
 | :--- | :--- | :--- | :--- | :--- |
-| `x` | array 1D o `(n, 2)` | Pa | no vacío | Mono = diótico; dos columnas = oídos izquierdo/derecho |
+| `x` | array 1D o `(2, n)`, o `Signal` | Pa | no vacío | Un canal = el sonido que describe `presentation`; dos = oídos izquierdo y derecho, y también vale `(n, 2)` |
 | `fs` | int | Hz | > 0 | |
 | `field` | str | — | `'free'` (por defecto) / `'diffuse'` / `'eardrum'` | Transferencia del oído externo |
-| `presentation` | str | — | `'binaural'` (por defecto) / `'diotic'` / `'monaural'` | Suma binaural |
+| `presentation` | str | — | `'binaural'` (por defecto) / `'diotic'` / `'monaural'` | Suma binaural; dos canales exigen `'binaural'` |
 | `percentiles` | secuencia | porcentaje | por defecto `(1, 5, 10, 50, 90, 95)` | Niveles de sonoridad de largo plazo excedidos |
 
 Devuelve un `MooreGlasbergTimeVaryingLoudness`: `times` (rejilla de 1 ms),
 `short_term_loudness` / `long_term_loudness` (sonios), sus `_level` en fonios,
 `n_max`, `loudness_level_max`, un dict `percentiles`, `field`, `presentation`.
+Con dos canales lleva además las dos trazas de cada oído,
+`short_term_loudness_left`, `short_term_loudness_right`,
+`long_term_loudness_left` y `long_term_loudness_right` (sonios, `None` con un
+solo canal). En cada instante suman las trazas binaurales, pero sus máximos no
+tienen por qué sumar `n_max`: los dos oídos pueden tener el pico en momentos
+distintos.
 
 ## Sonoridad del modelo de Sottek (ECMA-418-2)
 
@@ -603,8 +713,8 @@ print(audible.any())   # True: supera el criterio en un bloque, la lectura de la
 El ancho de banda ERB<sub>N</sub> y la escala Cam de Glasberg y Moore (1990)
 de Moore 6.ª ed. pp. 76-77, mediante `erb_bandwidth()`, `cam_from_frequency()`
 y `frequency_from_cam()`. ISO 532-2:2017 (Moore-Glasberg): el patrón de
-excitación roex del apartado 7 y la inhibición binaural del apartado 8,
-mediante `loudness_moore_glasberg()` y sus variantes
+excitación roex del apartado 7 y la inhibición binaural del apartado 8, con el
+mismo sonido o uno distinto en cada oído, mediante `loudness_moore_glasberg()` y sus variantes
 `_from_spectrum`/`_from_third_octave`. ISO 532-3:2023
 (Moore-Glasberg-Schlittenlacher): la sonoridad de corto plazo del apartado
 7.8, la de largo plazo del apartado 7.9 y su pico $N_\text{max}$, mediante

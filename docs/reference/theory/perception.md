@@ -128,13 +128,14 @@ $$
 N'(i) = C \left[ \left( G\ \frac{E(i)}{E_0} + A \right)^{\alpha} - A^{\alpha} \right]
 $$
 
-with the calibration constant $C = 0.0617$ sone/Cam (ISO 532-2; $0.063$ in ISO 532-3). The total loudness is the area under the pattern,
+with the calibration constant $C = 0.0617$ sone/Cam (ISO 532-2; $0.063$ in ISO 532-3). Each ear has its own pattern, $N'_\mathrm{L}$ and $N'_\mathrm{R}$, and the sound in one ear makes the other softer. The patterns are first smoothed along the Cam scale, $N'_\mathrm{sm}(i) = \sum_{\Delta i} N'(i - \Delta i)\ \mathrm{e}^{-(0.08\,\Delta i)^2}$, and the loudness of the left ear is divided by an inhibition factor that depends on their ratio (Formulae 10–13),
 
 $$
-N = \int N'(i)\ di \ \ \text{sone}
+N_\mathrm{L} = \int \frac{N'_\mathrm{L}(i)}{INH_\mathrm{L}(i)}\ di, \qquad
+INH_\mathrm{L}(i) = \frac{2}{1 + \left[ \operatorname{sech}\left( N'_\mathrm{R,sm}(i) / N'_\mathrm{L,sm}(i) \right) \right]^{1.5978}}
 $$
 
-and a binaural-inhibition stage (Formulae 10–13) combines the ears so a diotic sound is louder than the same sound at one ear. The 1 kHz / 40 dB SPL anchor gives exactly 1 sone.
+and the right ear likewise with the ratio inverted. The total is $N = N_\mathrm{L} + N_\mathrm{R}$ in sone. With a silent right ear the factor is 1 and $N$ is the area under the one pattern; with the same sound at both ears it is 1.333, so two ears give 1.5 times one. The 1 kHz / 40 dB SPL anchor, heard with both ears, gives exactly 1 sone.
 
 **ISO 532-3** makes this time-varying. The waveform first passes a filter with the response of the outer and middle ear together. A running spectrum of its output from six parallel Hann-windowed FFTs (segment lengths 2–64 ms, each contributing its own frequency range, updated every $T_0 = 1$ ms) drives the same excitation and specific-loudness chain, integrated by two cascaded first-order smoothers with $\alpha = 1 - \mathrm{e}^{-T_0 / \tau}$,
 

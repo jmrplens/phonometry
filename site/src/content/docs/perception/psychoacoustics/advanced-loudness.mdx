@@ -31,6 +31,16 @@ references:
     designation: "ECMA-418-2:2025"
     url: "https://ecma-international.org/publications-and-standards/standards/ecma-418/"
     note: "The Sottek Hearing Model loudness (sone_HMS), in the 4th edition of June 2025."
+  - type: article
+    authors: ["Moore, B. C. J.", "Glasberg, B. R."]
+    year: 2007
+    title: "Modeling binaural loudness"
+    journal: "The Journal of the Acoustical Society of America"
+    volume: 121
+    issue: 3
+    pages: "1604-1612"
+    doi: "10.1121/1.2431331"
+    note: "The binaural inhibition ISO 532-2 and ISO 532-3 adopt, and the loudness of a band of noise whose level differs between the ears (Table I)."
 ---
 
 import Scope from '../../../../components/Scope.astro';
@@ -232,13 +242,15 @@ free-field recording analysed as `'eardrum'` under-reads by the same amount.
 **`presentation` is the other factor of two.** `monaural` computes one ear with
 the other silent, `diotic` presents the identical signal to both ears (which
 is what a single free-field microphone recording represents, since both ears
-hear the same field), and `binaural` combines two independent ear signals
-through the standard's inhibition stage. The definitional 1 kHz tone at 40 dB
+hear the same field), and `binaural` combines the sound at each ear through
+the standard's inhibition stage. The definitional 1 kHz tone at 40 dB
 is 1.000 sone diotically and 0.667 sone monaurally, the 1.5 ratio clause 8.1
 states, and the inhibition is why two ears give about one and a half times one
-ear rather than exactly twice. For a single-spectrum input `binaural` and
-`diotic` coincide, so the distinction only bites for the two-channel input of
-`loudness_moore_glasberg_time`. Note also that `loudness_ecma()` offers only
+ear rather than exactly twice. With one sound `binaural` and `diotic`
+coincide. With a different sound at each ear only `binaural` describes it, and
+the other two are refused: they would have to drop one ear or call two sounds
+one. [Two ears that hear different sounds](#two-ears-that-hear-different-sounds)
+shows that case. Note also that `loudness_ecma()` offers only
 `'free'` and `'diffuse'`, so eardrum-referenced material has to be corrected
 before it reaches the ECMA-418-2 model.
 
@@ -270,7 +282,7 @@ res = psychoacoustics.loudness_moore_glasberg(x, fs, field="free", presentation=
 res.plot()   # specific loudness N'(i) over the ERB-number (Cam) scale
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/moore_glasberg_specific_loudness.svg" alt="ISO 532-2 specific loudness over the ERB-number scale for a 1 kHz tone at 40 dB SPL: a single rounded peak near 15 Cam whose area is the total loudness of 1 sone" width="80%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/moore_glasberg_specific_loudness.svg" alt="ISO 532-2 specific loudness over the ERB-number scale for a 1 kHz tone at 40 dB SPL: a single rounded peak near 15 Cam whose area, 0.667 sone, is the loudness of one ear before binaural inhibition; the two ears together give 1 sone" width="80%" />
 
 *The ISO 532-2 pattern of the definitional 1 sone anchor. The peak is not a
 spectral line but the excitation the roex filters produce around the tone, so
@@ -345,6 +357,92 @@ binaural summation against the ISO 532-1 core loudness. Use `field="diffuse"`
 for a room measurement made with a free-field-corrected meter; the field
 argument is where band-level users most often go wrong.
 
+### Two ears that hear different sounds
+
+A binaural recording rarely has the same level in both channels: the head
+shadows the ear away from the source. All three functions, and
+`loudness_moore_glasberg_time()`, take the sound at each ear: a recording as a
+signal of two channels with the left ear first, a spectrum as
+`components_right` beside `components`, and one-third-octave levels as
+`band_levels_right` beside `band_levels`.
+
+```python
+# `psychoacoustics` is imported by the snippets above.
+# 60 dB SPL at each ear, but 1 kHz at the left one and 3 kHz at the right one.
+res = psychoacoustics.loudness_moore_glasberg_from_spectrum(
+    [(1000.0, 60.0)], components_right=[(3000.0, 60.0)], field="free")
+print(f"N = {res.loudness:.2f} sone")                        # 6.54 sone
+print(f"left {res.loudness_left:.2f}, right {res.loudness_right:.2f} sone")   # 2.07, 4.47
+
+res.plot()   # one pattern per ear
+```
+
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/moore_glasberg_two_ears.svg" alt="ISO 532-2 specific loudness over the ERB-number scale of a 1 kHz tone at 60 dB SPL in the left ear, a peak of 0.9 sone per Cam near 15.6 Cam, and a 3 kHz tone at the same level in the right ear, a dashed peak of 1.3 sone per Cam near 24.6 Cam; the total loudness is 6.54 sone" width="80%" />
+
+*Each curve is what one ear would hear alone, before the inhibition. The two
+barely overlap, and the sound in one ear still makes the other softer: heard
+alone, the two tones are 2.76 and 4.69 sone.*
+
+<details>
+<summary>Show the code for this figure</summary>
+
+```python
+import matplotlib.pyplot as plt
+from phonometry import psychoacoustics
+
+res = psychoacoustics.loudness_moore_glasberg_from_spectrum(
+    [(1000.0, 60.0)], components_right=[(3000.0, 60.0)], field="free")
+
+# One line: the pattern of each ear straight from the result.
+res.plot()
+plt.show()
+
+# Or draw them by hand; specific_right is there when the ears differ.
+fig, ax = plt.subplots()
+ax.plot(res.erb_number, res.specific, label="Left ear")
+ax.plot(res.erb_number, res.specific_right, "--", label="Right ear")
+ax.set_xlabel("ERB number [Cam]")
+ax.set_ylabel("Specific loudness N' [sone/Cam]")
+ax.legend()
+plt.show()
+```
+
+</details>
+
+`loudness_left` and `loudness_right` are the two ears after the inhibition, so
+they add up to `loudness`. Two monaural calls do not give them: they leave the
+inhibition out, and their sum is too loud. An empty `components_right` is a
+silent ear and gives the monaural value.
+
+A level difference costs less loudness than it seems. With a one-third-octave
+band of noise at 2 kHz, 70 dB in one ear, the two ears give 1.50 times the
+loudness of one when the other ear hears the same level, 1.34 times at 4 dB
+less, 1.21 at 10 dB less and 1.11 at 20 dB less, the figures Moore and Glasberg
+(2007) print in their Table I.
+
+A recording needs three decisions before its number means anything:
+
+- **The field.** A dummy head with ear canals, or microphones in the ear
+  canals close to the eardrum, records a sound that has already passed the
+  outer ear: use `field="eardrum"`. The default `'free'` adds the outer ear a
+  second time. A microphone at the entrance of the canal is neither case: it
+  misses the resonance of the canal.
+- **The calibration of each channel.** A `Signal` carries one factor for all
+  its channels. Two ear microphones with different sensitivities need one
+  each, applied first: `np.stack([cal_left * left, cal_right * right])`.
+- **The order.** The left ear is the first row of an array of shape
+  `(2, samples)`. The `(samples, 2)` array an audio reader returns is read the
+  same way. The total does not depend on the order; the value of each ear does.
+
+:::caution
+Neither standard prints an example with a different sound at each ear.
+Annex A of ISO 532-2 says that no exact rule gives the loudness of two ears from
+that of each, and asks that predictions for monaural and dichotic sounds "be
+treated with caution". The
+values here are checked against the programs ISO publishes with ISO 532-2 and
+ISO 532-3, which do take two ears.
+:::
+
 ### `loudness_moore_glasberg()` and its `_from_spectrum` / `_from_third_octave` variants
 
 The three entry points differ only in how the spectrum is supplied and share
@@ -352,16 +450,20 @@ The three entry points differ only in how the spectrum is supplied and share
 
 | Parameter | Applies to | Type | Units | Range / default | Notes |
 | :--- | :--- | :--- | :--- | :--- | :--- |
-| `x` | `loudness_moore_glasberg` | 1D array | Pa | non-empty | Calibrated pressure signal |
+| `x` | `loudness_moore_glasberg` | 1D or `(2, n)` array, or `Signal` | Pa | non-empty | Calibrated pressure signal; two channels = left and right ears, and `(n, 2)` is taken too |
 | `fs` | `loudness_moore_glasberg` | int | Hz | > 0 | |
 | `components` | `_from_spectrum` | list of `(f, L)` | Hz, dB SPL | — | Discrete sinusoidal components |
+| `components_right` | `_from_spectrum` | list of `(f, L)` | Hz, dB SPL | `None` (default) | The right ear, when it hears another sound; an empty list is a silent ear |
 | `band_levels` | `_from_third_octave` | 29-vector | dB SPL | 25 Hz .. 16 kHz | IEC 61260-1 nominal centres; exactly 29 |
+| `band_levels_right` | `_from_third_octave` | 29-vector | dB SPL | `None` (default) | The right ear, when it hears another sound |
 | `field` | all three | str | — | `'free'` (default) / `'diffuse'` / `'eardrum'` | Outer-ear transfer (clause 7.2) |
-| `presentation` | all three | str | — | `'binaural'` (default) / `'diotic'` / `'monaural'` | Binaural summation (clause 8.1) |
+| `presentation` | all three | str | — | `'binaural'` (default) / `'diotic'` / `'monaural'` | Binaural summation (clause 8.1); a second ear needs `'binaural'` |
 
 Returns a `MooreGlasbergLoudness`: `loudness` ($N$, sone), `loudness_level`
-(phon), `specific` ($N'(i)$, 372 bins of 0.1 Cam), `erb_number`,
-`frequencies`, `field`, `presentation`.
+(phon), `specific` ($N'(i)$ of one ear before inhibition, 372 bins of 0.1 Cam),
+`erb_number`, `frequencies`, `field`, `presentation`, `specific_right` (the
+right ear's pattern, `None` when one sound was given), and the properties
+`loudness_left` and `loudness_right` (sone).
 
 ## Time-varying loudness (ISO 532-3)
 
@@ -445,15 +547,20 @@ plt.show()
 
 | Parameter | Type | Units | Range / default | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `x` | 1D or `(n, 2)` array | Pa | non-empty | Mono = diotic; two columns = left/right ears |
+| `x` | 1D or `(2, n)` array, or `Signal` | Pa | non-empty | One channel = the sound `presentation` describes; two = left and right ears, and `(n, 2)` is taken too |
 | `fs` | int | Hz | > 0 | |
 | `field` | str | — | `'free'` (default) / `'diffuse'` / `'eardrum'` | Outer-ear transfer |
-| `presentation` | str | — | `'binaural'` (default) / `'diotic'` / `'monaural'` | Binaural summation |
+| `presentation` | str | — | `'binaural'` (default) / `'diotic'` / `'monaural'` | Binaural summation; two channels need `'binaural'` |
 | `percentiles` | sequence | percent | default `(1, 5, 10, 50, 90, 95)` | Exceeded long-term loudness levels |
 
 Returns a `MooreGlasbergTimeVaryingLoudness`: `times` (1 ms grid),
 `short_term_loudness` / `long_term_loudness` (sone), their `_level` in phon,
 `n_max`, `loudness_level_max`, a `percentiles` dict, `field`, `presentation`.
+With two channels it also holds both traces of each ear,
+`short_term_loudness_left`, `short_term_loudness_right`,
+`long_term_loudness_left` and `long_term_loudness_right` (sone, `None` with
+one channel). They add up to the binaural traces at every instant, while their
+maxima need not add up to `n_max`, for the two ears may peak at different times.
 
 ## Sottek Hearing Model loudness (ECMA-418-2)
 
@@ -584,9 +691,9 @@ print(audible.any())   # True: above the criterion in a block, the library's rea
 The Glasberg and Moore (1990) ERB<sub>N</sub> bandwidth and Cam scale of Moore
 6e pp. 76-77, via `erb_bandwidth()`, `cam_from_frequency()` and
 `frequency_from_cam()`. ISO 532-2:2017 (Moore-Glasberg): the roex excitation
-pattern of clause 7 and the binaural inhibition of clause 8, via
-`loudness_moore_glasberg()` and its `_from_spectrum`/`_from_third_octave`
-variants. ISO 532-3:2023 (Moore-Glasberg-Schlittenlacher): the short-term
+pattern of clause 7 and the binaural inhibition of clause 8, with the same
+sound or a different one at each ear, via `loudness_moore_glasberg()` and its
+`_from_spectrum`/`_from_third_octave` variants. ISO 532-3:2023 (Moore-Glasberg-Schlittenlacher): the short-term
 loudness of clause 7.8, the long-term loudness of clause 7.9 and its peak
 $N_\text{max}$, via `loudness_moore_glasberg_time()`. ECMA-418-2:2025 (Sottek
 Hearing Model): the loudness assembly of Clause 8, and the total basis

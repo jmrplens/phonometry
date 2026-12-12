@@ -59,14 +59,15 @@ required.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Literal, NamedTuple, overload
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, NamedTuple, overload
 
 import numpy as np
 from scipy.signal import oaconvolve
 
-from ..._internal.resolve import apply_calibration, resolve_fs
+from ..._internal.ears import read_ears
+from ..._internal.resolve import resolve_fs
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -78,7 +79,7 @@ if TYPE_CHECKING:
     from ..._internal.signal import Signal
     from ..._internal.types import NumericArrayLike
 
-from ..._internal.frozen import OwnsArrays, reduce_with_plain_rows
+from ..._internal.frozen import OwnsArrays, given_repr, reduce_with_plain_rows
 from ..._internal.types import as_float_or_array
 from ..._internal.validation import (
     real_array,
@@ -262,10 +263,10 @@ _ALPHA_RL = 0.00133  # long-term release constant (Formula 20/21), T_rl ~ 751 ms
 
 # ---------------------------------------------------------------------------
 # Across-frequency smoothing and binaural inhibition (clause 7.7, Formulae 14-17)
-# The kernel is broadly tuned (B = 0.08) on the 0.25 Cam grid; for diotic or
-# monaural inputs the two smoothed patterns are proportional so the inhibition
-# factor is uniform and independent of the kernel (all validation signals are
-# diotic or monaural).
+# The kernel is broadly tuned (B = 0.08) on the 0.25 Cam grid.  It decides the
+# inhibition between ears that hear different frequencies; for diotic or
+# monaural inputs the two smoothed patterns are proportional, so the inhibition
+# factor is uniform and independent of it, as in every signal of the annexes.
 # ---------------------------------------------------------------------------
 _INH_B = 0.08
 _INH_THETA = 1.5978
@@ -322,7 +323,6 @@ _P0 = REFERENCE_VALUES["gas"]["sound_pressure"].value
 # lines of a frame at this level would add up to -30 dB, where the excitation at
 # threshold is 3.63 dB or more (Table 2).
 _INAUDIBLE_DB = -60.0
-_N_EARS = 2  # ear channels of a two-channel (left, right) input
 
 # ---------------------------------------------------------------------------
 # Loudness-level relationship (clause 7.10, Table 5) - DIFFERS from ISO 532-2.
@@ -414,6 +414,16 @@ class MooreGlasbergTimeVaryingLoudness(OwnsArrays):
     (clause 9), the percentiles are provided as a convenience.  ``field`` and
     ``presentation`` echo the listening conditions.
 
+    ``short_term_loudness_left``, ``short_term_loudness_right``,
+    ``long_term_loudness_left`` and ``long_term_loudness_right`` are the same
+    two traces for each ear, in sone, when the recording had two channels.
+    They are taken after binaural inhibition, so at every frame the two ears
+    add up to the trace of the sound.  Their maxima need not add up to
+    ``n_max``: the two ears may peak at different times.  The standard states
+    a loudness level only for a sound heard with both ears, so there is none
+    per ear.  With one channel they are ``None``: each ear has half of the
+    loudness of a binaural or diotic sound, and one ear all of a monaural one.
+
     :ivar presentation: One of ``"binaural"``, ``"diotic"`` or ``"monaural"``.
     """
 
@@ -427,6 +437,24 @@ class MooreGlasbergTimeVaryingLoudness(OwnsArrays):
     percentiles: Mapping[float, float]
     field: Literal["free", "diffuse", "eardrum"]
     presentation: Presentation
+    _: KW_ONLY
+    short_term_loudness_left: NDArray[np.float64] | None = None
+    short_term_loudness_right: NDArray[np.float64] | None = None
+    long_term_loudness_left: NDArray[np.float64] | None = None
+    long_term_loudness_right: NDArray[np.float64] | None = None
+
+    _display_units: ClassVar[Mapping[str, str]] = MappingProxyType(
+        {
+            "short_term_loudness": "sone",
+            "long_term_loudness": "sone",
+            "n_max": "sone",
+            "percentiles": "sone",
+            "short_term_loudness_left": "sone",
+            "short_term_loudness_right": "sone",
+            "long_term_loudness_left": "sone",
+            "long_term_loudness_right": "sone",
+        }
+    )
 
     def __post_init__(self) -> None:
         """Reject traces that do not share the frame axis they are drawn on.
@@ -474,10 +502,17 @@ class MooreGlasbergTimeVaryingLoudness(OwnsArrays):
         or re-read Table 5 along another floating-point path is not refused
         over the last bit.
 
+        The traces of the two ears are halves of one statement, so they come
+        together, and frame by frame they add up to the loudness of the sound
+        (clauses 7.8 and 7.9).
+
         :raises ValueError: if a trace or a level curve disagrees with the
             frame axis, if ``n_max`` is not a finite non-negative sone value
-            or is not the maximum of ``long_term_loudness``, or if
-            ``loudness_level_max`` is not ``n_max`` through Table 5.
+            or is not the maximum of ``long_term_loudness``, if
+            ``loudness_level_max`` is not ``n_max`` through Table 5, or if the
+            traces of one ear come without the other's, with a
+            ``presentation`` other than ``"binaural"``, hold a negative value
+            or do not add up to the trace of the sound.
         :raises TypeError: if ``n_max`` is not a single number.
         """
         require_ranks(
@@ -487,6 +522,10 @@ class MooreGlasbergTimeVaryingLoudness(OwnsArrays):
             long_term_loudness=1,
             short_term_loudness_level=1,
             long_term_loudness_level=1,
+            short_term_loudness_left=1,
+            short_term_loudness_right=1,
+            long_term_loudness_left=1,
+            long_term_loudness_right=1,
         )
         require_same_length(
             self,
@@ -495,6 +534,10 @@ class MooreGlasbergTimeVaryingLoudness(OwnsArrays):
             "long_term_loudness",
             "short_term_loudness_level",
             "long_term_loudness_level",
+            "short_term_loudness_left",
+            "short_term_loudness_right",
+            "long_term_loudness_left",
+            "long_term_loudness_right",
             axis="frame",
         )
         require_scalar(self.n_max, "n_max")
@@ -524,9 +567,52 @@ class MooreGlasbergTimeVaryingLoudness(OwnsArrays):
                 f"to {phon!r}."
             )
             raise ValueError(msg)
+        self._check_ears()
         object.__setattr__(
             self, "percentiles", MappingProxyType(dict(self.percentiles))
         )
+
+    def _check_ears(self) -> None:
+        """Hold the traces of the two ears to the traces of the sound."""
+        ears = (
+            self.short_term_loudness_left,
+            self.short_term_loudness_right,
+            self.long_term_loudness_left,
+            self.long_term_loudness_right,
+        )
+        missing = sum(trace is None for trace in ears)
+        if missing == len(ears):
+            return
+        if missing:
+            msg = (
+                "MooreGlasbergTimeVaryingLoudness: the short-term and the "
+                "long-term loudness of the left and of the right ear come "
+                f"together; {missing} of the four traces are missing."
+            )
+            raise ValueError(msg)
+        if self.presentation != "binaural":
+            msg = (
+                "MooreGlasbergTimeVaryingLoudness: 'presentation' must be "
+                "'binaural' when the loudness of each ear is given; got "
+                f"{given_repr(self.presentation)}."
+            )
+            raise ValueError(msg)
+        for name in ("short_term_loudness", "long_term_loudness"):
+            left = real_array(getattr(self, f"{name}_left"), f"{name}_left")
+            right = real_array(getattr(self, f"{name}_right"), f"{name}_right")
+            total = real_array(getattr(self, name), name)
+            if np.any(left < 0.0) or np.any(right < 0.0):
+                msg = (
+                    f"MooreGlasbergTimeVaryingLoudness: '{name}_left' and "
+                    f"'{name}_right' must not be negative in any frame."
+                )
+                raise ValueError(msg)
+            if not np.allclose(left + right, total, rtol=1e-9, atol=1e-9):
+                msg = (
+                    f"MooreGlasbergTimeVaryingLoudness: '{name}_left' and "
+                    f"'{name}_right' must add up to '{name}' in every frame."
+                )
+                raise ValueError(msg)
 
     def __reduce__(self) -> tuple[Any, tuple[type, dict[str, Any]]]:
         """Travel with a plain dictionary, which pickles; it is wrapped again on arrival."""
@@ -536,6 +622,8 @@ class MooreGlasbergTimeVaryingLoudness(OwnsArrays):
         self, ax: Axes | None = None, *, language: Language = "en", **kwargs: Any
     ) -> Axes:
         """Plot the short-term and long-term loudness against time.
+
+        A result with two ears adds the long-term loudness of each.
 
         Requires matplotlib (the ``[plot]`` extra); returns the
         :class:`~matplotlib.axes.Axes`.  See :mod:`phonometry._plot.psychoacoustics`.
@@ -852,39 +940,6 @@ def _run_ear(
 # ---------------------------------------------------------------------------
 
 
-def _as_two_channels(
-    signal: Signal | NumericArrayLike, presentation: str
-) -> tuple[NDArray[np.float64], NDArray[np.float64] | None]:
-    """Split the input into left and (optional) right calibrated pressure signals."""
-    array = apply_calibration(signal, real_array(signal, "x"))
-    # The number is a count of array axes, not a quantity.
-    if array.ndim == 2:  # noqa: PLR2004
-        if array.shape[1] == _N_EARS and array.shape[0] != _N_EARS:
-            left, right = array[:, 0], array[:, 1]
-        elif array.shape[0] == _N_EARS:
-            left, right = array[0], array[1]
-        else:
-            msg = f"signal must be mono (1-D) or two-channel; got shape {array.shape}."
-            raise ValueError(msg)
-    elif array.ndim == 1:
-        left = array
-        right = None  # mono: diotic (both ears) or single ear (monaural)
-    else:
-        msg = f"signal must be mono (1-D) or two-channel; got shape {array.shape}."
-        raise ValueError(msg)
-    if left.size == 0:
-        msg = "Input signal cannot be empty."
-        raise ValueError(msg)
-    if not np.all(np.isfinite(left)) or (
-        right is not None and not np.all(np.isfinite(right))
-    ):
-        msg = "Input signal must contain only finite values."
-        raise ValueError(msg)
-    if presentation == "monaural":
-        right = None
-    return left, right
-
-
 def _percentiles(
     trace: NDArray[np.float64], fractions: Sequence[float]
 ) -> dict[float, float]:
@@ -914,10 +969,11 @@ def loudness_moore_glasberg_time(
     ``S''(t)`` (clause 7.9).  The signal must be calibrated so its samples are
     the instantaneous sound pressure in pascals.
 
-    :param x: Calibrated pressure signal in pascals.  A 1-D array is
-        treated as diotic (the same sound at both ears) for a binaural/diotic
-        presentation, or as the single active ear for a monaural presentation;
-        a two-channel ``(n, 2)`` array gives the left and right ear signals. Accepts a
+    :param x: Calibrated pressure signal in pascals.  A 1-D signal is one
+        sound, and ``presentation`` says which ears hear it; a recording of two
+        channels, of shape ``(2, samples)``, is the sound at the left ear and
+        the sound at the right ear (a bare array of shape ``(samples, 2)`` is
+        taken too).  Accepts a
         :class:`phonometry.io.Signal`, which is where "calibrated" comes
         from without arithmetic: this model reads absolute levels, so an
         uncalibrated record is taken as if one digital unit were one
@@ -927,13 +983,23 @@ def loudness_moore_glasberg_time(
         that disagrees with it raises instead of silently winning.
     :param field: Listening condition setting the outer-ear transfer:
         ``"free"`` (frontal free field, default), ``"diffuse"`` (diffuse field)
-        or ``"eardrum"`` (levels already at the tympanic membrane).
-    :param presentation: ``"binaural"``/``"diotic"`` (default) or ``"monaural"``.
+        or ``"eardrum"`` (levels already at the tympanic membrane, as in a
+        recording made in the ear canals close to the eardrum, or with a
+        simulator with ear canals).
+    :param presentation: ``"binaural"`` (default: both ears hear the sound,
+        each its own channel when there are two), ``"diotic"`` (the same sound
+        at both ears) or ``"monaural"`` (one ear only).  The last two take one
+        channel.
     :param percentiles: Fractions (percent) for which the exceeded long-term
         loudness is reported.
     :return: A :class:`MooreGlasbergTimeVaryingLoudness`.
-    :raises TypeError: if ``fs`` is not a single number, or ``presentation`` is not a
-        text, or ``x`` holds a text or a value that is not a real number.
+    :raises ValueError: if ``x`` has neither one channel nor two, is empty or
+        holds a value that is not finite, if two channels come with a
+        ``presentation`` other than ``"binaural"``, or if ``fs`` is not positive.
+    :raises TypeError: if ``fs`` is not a single number, ``field`` or
+        ``presentation`` is not a text, or ``x`` is a list of
+        :class:`~phonometry.io.Signal` or holds a text or a value that is not a
+        real number.
         An element of ``percentiles`` is refused the same way when it is not one real number.
 
     A steady 1 kHz tone at 40 dB SPL, binaural, free field, yields a peak
@@ -945,7 +1011,7 @@ def loudness_moore_glasberg_time(
     if fs <= 0.0:
         msg = f"'fs' must be a positive sampling rate, got {fs!r}."
         raise ValueError(msg)
-    left, right = _as_two_channels(x, presentation)
+    left, right = read_ears(x, presentation=presentation)
 
     comp_f, plans = _spectral_plan(float(fs))
     ear_filter = _ear_filter(float(fs), field)
@@ -962,8 +1028,8 @@ def loudness_moore_glasberg_time(
         )
 
     n_frames = stsl_l.shape[0]
-    stl = np.zeros(n_frames, dtype=np.float64)
-    ltl = np.zeros(n_frames, dtype=np.float64)
+    stl = np.zeros((2, n_frames), dtype=np.float64)  # left ear, right ear
+    ltl = np.zeros((2, n_frames), dtype=np.float64)
     # Clause 7.9: the long-term loudness is computed per ear by the attack/
     # release averager (Formulae 18-21) and the two ears are then summed.  The
     # averager is nonlinear (attack vs release branch), so summing the two
@@ -974,7 +1040,7 @@ def loudness_moore_glasberg_time(
     ltl_right = 0.0
     for k in range(n_frames):
         s_left, s_right = _short_term_loudness(stsl_l[k], stsl_r[k])
-        stl[k] = s_left + s_right
+        stl[:, k] = s_left, s_right
         if s_left > ltl_left:
             ltl_left = _ALPHA_AL * s_left + (1.0 - _ALPHA_AL) * ltl_left
         else:
@@ -983,19 +1049,26 @@ def loudness_moore_glasberg_time(
             ltl_right = _ALPHA_AL * s_right + (1.0 - _ALPHA_AL) * ltl_right
         else:
             ltl_right = _ALPHA_RL * s_right + (1.0 - _ALPHA_RL) * ltl_right
-        ltl[k] = ltl_left + ltl_right
+        ltl[:, k] = ltl_left, ltl_right
 
     time = np.arange(n_frames, dtype=np.float64) * (_FRAME_MS * 1e-3)
-    n_max = float(ltl.max()) if n_frames else 0.0
+    short_term = stl[0] + stl[1]
+    long_term = ltl[0] + ltl[1]
+    n_max = float(long_term.max()) if n_frames else 0.0
+    two_ears = right is not None
     return MooreGlasbergTimeVaryingLoudness(
         times=time,
-        short_term_loudness=stl,
-        long_term_loudness=ltl,
-        short_term_loudness_level=np.asarray(_loudness_level(stl)),
-        long_term_loudness_level=np.asarray(_loudness_level(ltl)),
+        short_term_loudness=short_term,
+        long_term_loudness=long_term,
+        short_term_loudness_level=np.asarray(_loudness_level(short_term)),
+        long_term_loudness_level=np.asarray(_loudness_level(long_term)),
         n_max=n_max,
         loudness_level_max=float(_loudness_level(n_max)),
-        percentiles=_percentiles(ltl, percentiles),
+        percentiles=_percentiles(long_term, percentiles),
         field=field,
         presentation=presentation,
+        short_term_loudness_left=stl[0] if two_ears else None,
+        short_term_loudness_right=stl[1] if two_ears else None,
+        long_term_loudness_left=ltl[0] if two_ears else None,
+        long_term_loudness_right=ltl[1] if two_ears else None,
     )

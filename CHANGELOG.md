@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Moore-Glasberg loudness of a different sound at each ear** (#1210).
+  `loudness_moore_glasberg` takes a recording of two channels, the left ear
+  first, as `loudness_moore_glasberg_time` already did;
+  `loudness_moore_glasberg_from_spectrum` takes `components_right` and
+  `loudness_moore_glasberg_from_third_octave` takes `band_levels_right`. The
+  result holds the pattern of the right ear in `specific_right` and the loudness
+  of each ear after binaural inhibition in `loudness_left` and
+  `loudness_right`, and `.plot()` draws both. The result of
+  `loudness_moore_glasberg_time` holds the short-term and the long-term
+  loudness of each ear. Neither standard prints an example with two different
+  ears, so the values are checked against the programs ISO publishes with
+  ISO 532-2 and ISO 532-3 and against the paper their binaural model comes from.
 - **The documentation says what it records about its readers.** A Privacy
   page, in English and Spanish and linked from every footer, lists each field
   the page-view report and the request records keep, where they are kept and
@@ -51,6 +63,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- **`loudness_moore_glasberg_time` refuses two channels with `"monaural"` or
+  `"diotic"`.** With `"monaural"` it dropped the right channel without a word,
+  so a sound recorded in the right ear alone read 0 sone, and with `"diotic"`
+  it computed two different sounds and labelled the result as one sound at both
+  ears. Both raise `ValueError` now. A call that said `"diotic"` gets its
+  number with `presentation="binaural"`, and one that said `"monaural"` by
+  passing the left channel alone. It also refuses a list of `Signal` objects,
+  whose calibration factors it used to drop.
 - **A page of phonometry.dev runs its own inline scripts and no other.** Each
   page now allows its inline scripts by hash instead of all of them, so a script
   injected into a page does not run. The policy also lets a browser fetch a clip

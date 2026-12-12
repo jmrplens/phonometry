@@ -170,6 +170,122 @@ ISO532_3_PROGRAM_LOW_TONES = (
     (160.0, 70.0, 3.6200),
     (250.0, 80.0, 9.5022),
 )
+# The same program with a different sound at each ear, which no example of the
+# standard prints: name, components of the left and of the right ear (none for a
+# silent ear), field, then the loudness of the sound and of each ear after
+# binaural inhibition, in sone. The first case is the input file the program
+# ships with. Pairs of a frequency below 194 Hz in one ear with one above
+# 9.7 kHz in the other are left out: its 512-point convolution wraps there.
+ISO532_2_PROGRAM_TWO_EARS = (
+    (
+        "1 kHz at 74 dB and 70 dB",
+        ((1000.0, 74.0),),
+        ((1000.0, 70.0),),
+        "free",
+        (9.357090646, 5.767710956, 3.58937969),
+    ),
+    (
+        "1 kHz at 60 dB and 40 dB",
+        ((1000.0, 60.0),),
+        ((1000.0, 40.0),),
+        "eardrum",
+        (2.541257216, 2.269354112, 0.2719031034),
+    ),
+    (
+        "1 kHz at 60 dB and silence",
+        ((1000.0, 60.0),),
+        (),
+        "eardrum",
+        (2.319075778, 2.319075778, 0.0),
+    ),
+    (
+        "silence and 1 kHz at 60 dB",
+        (),
+        ((1000.0, 60.0),),
+        "eardrum",
+        (2.319075778, 0.0, 2.319075778),
+    ),
+    (
+        "1 kHz and 1.5 kHz at 60 dB",
+        ((1000.0, 60.0),),
+        ((1500.0, 60.0),),
+        "eardrum",
+        (3.265119828, 1.902594323, 1.362525504),
+    ),
+    (
+        "500 Hz and 4 kHz at 60 dB",
+        ((500.0, 60.0),),
+        ((4000.0, 60.0),),
+        "eardrum",
+        (3.824752373, 2.095286108, 1.729466265),
+    ),
+    (
+        "1 kHz and 3 kHz at 60 dB",
+        ((1000.0, 60.0),),
+        ((3000.0, 60.0),),
+        "free",
+        (6.536557271, 2.068939997, 4.467617274),
+    ),
+)
+# The same with bands of white noise: (lower edge in Hz, upper edge in Hz,
+# spectrum density level in dB) at each ear, field, loudness as above.
+ISO532_2_PROGRAM_TWO_EARS_NOISE = (
+    (
+        (200.0, 2000.0, 40.0),
+        (200.0, 2000.0, 30.0),
+        "diffuse",
+        (18.99035415, 13.80818009, 5.18217406),
+    ),
+    (
+        (300.0, 800.0, 35.0),
+        (2000.0, 5000.0, 35.0),
+        "eardrum",
+        (9.914018745, 3.845103858, 6.068914887),
+    ),
+)
+# The same with 29 one-third-octave bands: the levels at each ear, field,
+# loudness as above.
+ISO532_2_PROGRAM_TWO_EARS_BANDS = (
+    (
+        tuple(float(level) for level in range(40, 69)),
+        tuple(float(level) for level in range(68, 39, -1)),
+        "diffuse",
+        (33.39552895, 22.89988043, 10.49564851),
+    ),
+    (
+        (60.0,) * 29,
+        (50.0,) * 29,
+        "eardrum",
+        (23.45408517, 17.17221874, 6.28186643),
+    ),
+)
+# Moore and Glasberg, "Modeling binaural loudness", J. Acoust. Soc. Am. 121
+# (2007) 1604-1612, Table I: a one-third-octave band of noise at 2 kHz, 70 dB in
+# one ear and so many dB below it in the other, in free field. Their model, the
+# one ISO 532-2 adopts, gives these loudnesses in percent of the monaural one,
+# printed as whole numbers.
+MOORE_GLASBERG_2007_INTERAURAL_DIFFERENCE = (
+    (0.0, 150.0),
+    (4.0, 134.0),
+    (10.0, 121.0),
+    (20.0, 111.0),
+)
+# ISO 532-3:2023 Annex A describes a program published with the standard at
+# https://standards.iso.org/iso/532/-3/ed-1/en/. These are the peak long-term
+# loudnesses, in sone, it computes (run in GNU Octave in December 2026) for
+# tones of 0.3 s at 32 kHz, the sample k = 1 ... 9600 being sin(2 pi f k/fs):
+# (frequency, level) at each ear (none for a silent ear), field, then the sound
+# and the long-term loudness of each ear at that peak.
+ISO532_3_PROGRAM_TWO_EARS = (
+    ((1000.0, 60.0), (1000.0, 50.0), "free", (3.094691, 2.353694, 0.740997)),
+    ((1000.0, 60.0), (1000.0, 40.0), "free", (2.842849, 2.528124, 0.314725)),
+    ((1000.0, 60.0), None, "free", (2.587773, 2.587773, 0.0)),
+    ((1000.0, 60.0), (3000.0, 60.0), "free", (6.218666, 1.907860, 4.310806)),
+    ((500.0, 70.0), (4000.0, 50.0), "free", (6.469819, 4.228666, 2.241153)),
+    ((1000.0, 70.0), (1000.0, 64.0), "eardrum", (5.391541, 3.597573, 1.793967)),
+    ((250.0, 70.0), (6000.0, 60.0), "eardrum", (4.350878, 2.868384, 1.482495)),
+    ((2000.0, 55.0), (2000.0, 45.0), "diffuse", (2.501919, 1.912650, 0.589270)),
+)
 # ISO 532-3:2023 (Moore-Glasberg-Schlittenlacher, time-varying). Annex C.1:
 # a steady 1 kHz / 40 dB SPL tone reaches a peak long-term loudness of
 # 1.0 sone / 40 phon (the spectral calibration is fixed to this anchor).

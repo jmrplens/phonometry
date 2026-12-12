@@ -217,23 +217,24 @@ def test_an_explicit_factor_wins_over_the_objects(
 
 
 def test_a_two_channel_signal_is_split_after_the_factor_is_applied() -> None:
-    """The one model here that takes two ears, so the split has to see pascals.
+    """The Moore-Glasberg models take two ears, so the split has to see pascals.
 
-    ``loudness_moore_glasberg_time`` divides the record into left and right
-    before running either ear. Applying the factor after that split, or not
-    at all, would report a binaural loudness for a sound at the wrong level.
+    Both divide the record into left and right before running either ear.
+    Applying the factor after that split, or not at all, would report a
+    binaural loudness for a sound at the wrong level.
     """
     left, right = _tone(seed=1), _tone(seed=2)
     stereo = np.stack([left, right])
-    assert_same(
-        loudness_moore_glasberg_time(Signal(stereo, FS, calibration_factor=CAL)),
-        loudness_moore_glasberg_time(CAL * stereo, FS),
-    )
+    for func in (loudness_moore_glasberg, loudness_moore_glasberg_time):
+        assert_same(
+            func(Signal(stereo, FS, calibration_factor=CAL)), func(CAL * stereo, FS)
+        )
     mono = loudness_moore_glasberg_time(Signal(left, FS, calibration_factor=CAL))
     binaural = loudness_moore_glasberg_time(
         Signal(np.stack([left, left]), FS, calibration_factor=CAL)
     )
-    assert_same(mono, binaural)
+    assert binaural.n_max == pytest.approx(mono.n_max, rel=1e-12)
+    assert_same(mono.long_term_loudness, binaural.long_term_loudness)
 
 
 def test_a_non_positive_explicit_factor_is_refused() -> None:

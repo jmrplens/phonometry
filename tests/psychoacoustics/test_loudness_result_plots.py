@@ -14,6 +14,8 @@ external axes, the soft matplotlib dependency) lives in
 
 from __future__ import annotations
 
+from typing import Literal
+
 import matplotlib as mpl
 
 mpl.use("Agg")
@@ -21,7 +23,13 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
-from result_factories import FS, RNG, _zwicker_stationary
+from result_factories import (
+    FS,
+    RNG,
+    _moore_glasberg_time_two_ears,
+    _moore_glasberg_two_ears,
+    _zwicker_stationary,
+)
 
 import phonometry as ph
 
@@ -68,4 +76,68 @@ def test_moore_glasberg_returns_single_axes_with_specific_curve() -> None:
     assert xdata[-1] == pytest.approx(38.9)
     assert "Cam" in ax.get_xlabel()
     assert "sone/Cam" in ax.get_ylabel()
+    plt.close("all")
+
+
+@pytest.mark.parametrize(
+    ("language", "labels"),
+    [("en", ["Left ear", "Right ear"]), ("es", ["Oído izquierdo", "Oído derecho"])],
+)
+def test_moore_glasberg_draws_a_pattern_per_ear(
+    language: Literal["en", "es"], labels: list[str]
+) -> None:
+    res = _moore_glasberg_two_ears()
+    ax = res.plot(language=language)
+    assert res.specific_right is not None
+    np.testing.assert_allclose(ax.lines[0].get_ydata(), res.specific)
+    np.testing.assert_allclose(ax.lines[1].get_ydata(), res.specific_right)
+    assert ax.lines[0].get_color() != ax.lines[1].get_color()
+    tops = [fill.get_paths()[0].vertices[:, 1].max() for fill in ax.collections]
+    assert tops == pytest.approx([res.specific.max(), res.specific_right.max()])
+    legend = ax.get_legend()
+    assert legend is not None
+    assert [text.get_text() for text in legend.get_texts()] == labels
+    plt.close("all")
+
+
+def test_moore_glasberg_draws_one_sound_without_a_legend() -> None:
+    res = ph.psychoacoustics.loudness_moore_glasberg_from_spectrum([(1000.0, 60.0)])
+    ax = res.plot()
+    assert len(ax.lines) == 1
+    assert ax.get_legend() is None
+    plt.close("all")
+
+
+@pytest.mark.parametrize(
+    ("language", "labels"),
+    [
+        (
+            "en",
+            [
+                "Short-term loudness",
+                "Long-term loudness",
+                "Long-term loudness, left ear",
+                "Long-term loudness, right ear",
+            ],
+        ),
+        (
+            "es",
+            [
+                "Sonoridad a corto plazo",
+                "Sonoridad a largo plazo",
+                "Sonoridad a largo plazo, oído izquierdo",
+                "Sonoridad a largo plazo, oído derecho",
+            ],
+        ),
+    ],
+)
+def test_moore_glasberg_time_draws_the_long_term_loudness_of_each_ear(
+    language: Literal["en", "es"], labels: list[str]
+) -> None:
+    res = _moore_glasberg_time_two_ears()
+    ax = res.plot(language=language)
+    by_label = {line.get_label(): line.get_ydata() for line in ax.lines}
+    assert [label for label in by_label if label in labels] == labels
+    np.testing.assert_allclose(by_label[labels[2]], res.long_term_loudness_left)
+    np.testing.assert_allclose(by_label[labels[3]], res.long_term_loudness_right)
     plt.close("all")

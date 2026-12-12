@@ -2,8 +2,8 @@
 """Stationary loudness per ISO 532-2:2017 (Moore-Glasberg method).
 
 Clean-room implementation of the spectral loudness model of ISO 532-2:2017,
-the third calculation method of the ISO 532 series (distinct from the Zwicker
-method of ISO 532-1 and the Sottek model of ECMA-418-2).  The procedure of
+which is neither the Zwicker method of ISO 532-1 nor the Sottek model of
+ECMA-418-2.  The procedure of
 Clause 7 (Figure 1) transforms a stationary sound spectrum into a loudness
 value through five stages:
 
@@ -32,19 +32,28 @@ takes the exact sinusoidal-component representation of clauses 5.2/5.4,
 band levels of clause 5.5, and :func:`loudness_moore_glasberg` forms the
 narrowband (FFT) line spectrum of a calibrated pressure signal and feeds it to
 the exact sinusoidal-component method.
+
+Each of the three takes the sound at one ear, or a different one at each ear.
+The two spectra meet only in the binaural inhibition of clause 8.1, where the
+sound at one ear makes the other a little less loud.  Annex A asks for caution
+with monaural sounds and with sounds that differ at the two ears.
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Any, Literal
+from dataclasses import KW_ONLY, dataclass
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 import numpy as np
 
-from ..._internal.resolve import apply_calibration, resolve_fs
+from ..._internal.ears import read_ears
+from ..._internal.resolve import resolve_fs
 
 if TYPE_CHECKING:
+    from collections.abc import Mapping
+
     from matplotlib.axes import Axes
     from numpy.typing import NDArray
 
@@ -52,11 +61,9 @@ if TYPE_CHECKING:
     from ..._internal.signal import Signal
     from ..._internal.types import NumericArrayLike
 
-from ..._internal.frozen import OwnsArrays
-from ..._internal.utils import _typesignal
+from ..._internal.frozen import OwnsArrays, given_repr
 from ..._internal.validation import (
     real_array,
-    require_1d_signal,
     require_choice,
     require_ranks,
     require_same_length,
@@ -72,8 +79,10 @@ from ..erb_scale import (
     frequency_from_cam,
 )
 
-#: How the sound reaches the listener: at both ears (``"binaural"``, with
-#: ``"diotic"`` its other name in the model) or at one (``"monaural"``).
+#: How the sound reaches the listener: at both ears (``"binaural"``, each with
+#: its own sound when the caller gives two), the same one at both
+#: (``"diotic"``, which is what ``"binaural"`` means for a single sound) or at
+#: one (``"monaural"``).
 Presentation = Literal["binaural", "diotic", "monaural"]
 
 __all__ = [
@@ -564,10 +573,18 @@ class MooreGlasbergLoudness(OwnsArrays):
     N'(i) in sone/Cam sampled at the ERB-number grid ``erb_number`` (Cam),
     i.e. i from 1.8 Cam to 38.9 Cam in 0.1 Cam steps (372 values), and
     ``frequencies`` the corresponding auditory-filter centre
-    frequencies in Hz.  For a binaural (diotic) result the specific-loudness
-    pattern is that of a single ear before binaural inhibition; the total
-    ``loudness`` already includes the binaural summation.  ``field`` and
-    ``presentation`` echo the listening conditions.
+    frequencies in Hz.  ``field`` and ``presentation`` echo the listening
+    conditions.
+
+    The pattern is that of one ear before binaural inhibition, and the total
+    ``loudness`` is taken after it, over the two ears: the area under
+    ``specific`` is the total only for a monaural presentation.
+    ``specific_right`` is the pattern of the right ear when the two ears heard
+    different sounds, and ``specific`` is then the left ear's; it is ``None``
+    when one sound was given, which the right ear heard as the left one did
+    (``"binaural"`` and ``"diotic"``) or not at all (``"monaural"``).
+    :attr:`loudness_left` and :attr:`loudness_right` are the two parts of
+    ``loudness``.
 
     :ivar presentation: One of ``"binaural"``, ``"diotic"`` or ``"monaural"``.
     """
@@ -579,6 +596,44 @@ class MooreGlasbergLoudness(OwnsArrays):
     frequencies: NDArray[np.float64]
     field: Literal["free", "diffuse", "eardrum"]
     presentation: Presentation
+    _: KW_ONLY
+    specific_right: NDArray[np.float64] | None = None
+
+    _display_units: ClassVar[Mapping[str, str]] = MappingProxyType(
+        {
+            "loudness": "sone",
+            "specific": "sone/Cam",
+            "specific_right": "sone/Cam",
+            "erb_number": "Cam",
+        }
+    )
+
+    @property
+    def loudness_left(self) -> float:
+        """Loudness of the sound at the left ear, in sone (clause 8.1).
+
+        It is taken after the inhibition by the sound at the right ear, so it
+        and :attr:`loudness_right` add up to ``loudness``.  A monaural sound
+        is at the left ear, whichever ear heard it: the model does not tell
+        them apart.
+        """
+        return self._loudness_by_ear()[0]
+
+    @property
+    def loudness_right(self) -> float:
+        """Loudness of the sound at the right ear, in sone (clause 8.1).
+
+        See :attr:`loudness_left`; it is 0 for a monaural sound.
+        """
+        return self._loudness_by_ear()[1]
+
+    def _loudness_by_ear(self) -> tuple[float, float]:
+        """The loudness at the left and at the right ear, after inhibition."""
+        if self.specific_right is not None:
+            return _binaural_loudness(self.specific, self.specific_right)
+        if self.presentation == "monaural":
+            return self.loudness, 0.0
+        return self.loudness / 2.0, self.loudness / 2.0
 
     def __post_init__(self) -> None:
         """Reject a pattern that does not run over one ERB-number grid.
@@ -615,22 +670,31 @@ class MooreGlasbergLoudness(OwnsArrays):
         integrates is non-negative everywhere and no entry point admits a
         non-finite input, so no calculation here can produce anything else,
         and a NaN would otherwise map to a NaN level and compare equal to
-        nothing at all. It is not pinned against ``specific``: the stored
-        pattern is one ear's, taken before binaural inhibition, and the
-        divisors of Formulae (12) and (13) that separate it from the total
-        are not among the fields the result keeps.
+        nothing at all. With one pattern it is not pinned against
+        ``specific``, which is one ear's, taken before binaural inhibition.
+        With the pattern of each ear the inhibition of Formulae (10) to (13)
+        is determined, and :attr:`loudness_left` and :attr:`loudness_right`
+        are read from it, so the total has to be their sum. Those formulae run
+        in steps of 0.1 Cam, which is why a second pattern is taken only on
+        the grid of clause 7.4, and two different sounds reach a listener only
+        in a binaural presentation.
 
-        :raises ValueError: if the three arrays disagree, if ``loudness`` is
-            not a finite non-negative sone value, or if ``loudness_level``
-            does not restate ``loudness`` through Table 5.
+        :raises ValueError: if the arrays disagree, if ``loudness`` is
+            not a finite non-negative sone value, if ``loudness_level``
+            does not restate ``loudness`` through Table 5, or if
+            ``specific_right`` comes with a presentation other than
+            ``"binaural"``, with another ERB-number grid, with a negative
+            value in either pattern or with a ``loudness`` that is not the sum
+            over the two ears.
         :raises TypeError: if ``loudness`` is not a single number.
         """
-        require_ranks(self, specific=1, erb_number=1, frequencies=1)
+        require_ranks(self, specific=1, erb_number=1, frequencies=1, specific_right=1)
         require_same_length(
             self,
             "erb_number",
             "specific",
             "frequencies",
+            "specific_right",
             axis="auditory filter",
         )
         require_scalar(self.loudness, "loudness")
@@ -649,11 +713,55 @@ class MooreGlasbergLoudness(OwnsArrays):
                 f"where 'loudness' {self.loudness!r} sone states {stated!r}."
             )
             raise ValueError(msg)
+        if self.specific_right is not None:
+            self._check_two_ears()
+
+    def _check_two_ears(self) -> None:
+        """Hold a result with a pattern per ear to the conditions it states."""
+        if self.presentation != "binaural":
+            msg = (
+                "MooreGlasbergLoudness: 'presentation' must be 'binaural' when "
+                "'specific_right' gives the right ear a pattern of its own; got "
+                f"{given_repr(self.presentation)}."
+            )
+            raise ValueError(msg)
+        grid = self.erb_number
+        if grid.shape != _I_GRID.shape or not np.allclose(
+            grid, _I_GRID, rtol=0.0, atol=1e-9
+        ):
+            msg = (
+                "MooreGlasbergLoudness: 'erb_number' must run from 1.8 Cam to "
+                "38.9 Cam in steps of 0.1 Cam when 'specific_right' is given, the "
+                "grid the binaural inhibition of ISO 532-2:2017 clause 8.1 is "
+                f"stated on; got {grid.size} values."
+            )
+            raise ValueError(msg)
+        for name in ("specific", "specific_right"):
+            # One negative value is enough: the ratios of the inhibition are
+            # clipped, so it would leave an ear a negative loudness under a
+            # total that adds up.
+            if np.any(real_array(getattr(self, name), name) < 0.0):
+                msg = (
+                    f"MooreGlasbergLoudness: '{name}' must not be negative "
+                    "anywhere, as no specific loudness is."
+                )
+                raise ValueError(msg)
+        total = sum(self._loudness_by_ear())
+        if not math.isclose(self.loudness, total, rel_tol=1e-9, abs_tol=1e-9):
+            msg = (
+                "MooreGlasbergLoudness: 'loudness' must be the sum over the two "
+                "ears of the specific loudness after binaural inhibition; got "
+                f"{self.loudness!r} sone where 'specific' and 'specific_right' "
+                f"give {total!r}."
+            )
+            raise ValueError(msg)
 
     def plot(
         self, ax: Axes | None = None, *, language: Language = "en", **kwargs: Any
     ) -> Axes:
         """Plot the specific loudness N'(i) over the ERB-number scale.
+
+        A result with a pattern per ear draws the two, with a legend.
 
         Requires matplotlib (the ``[plot]`` extra); returns the
         :class:`~matplotlib.axes.Axes`.  See :mod:`phonometry._plot.psychoacoustics`.
@@ -835,9 +943,11 @@ def _specific_loudness(excitation: NDArray[np.float64]) -> NDArray[np.float64]:
 def _smooth(pattern: NDArray[np.float64]) -> NDArray[np.float64]:
     """Broadly tuned smoothing of a specific-loudness pattern (Formulae 10/11).
 
-    Inert on every validated Annex B case: those are all diotic (identical ears
-    give an inhibition ratio of 1) or monaural (silent contralateral ear gives
-    unit inhibition), so the smoothed pattern never changes the result.
+    It decides the inhibition when the two ears hear different frequencies: a
+    tone at 1 kHz in one ear and at 3 kHz in the other come out 14 % too loud
+    without it.  The same sound at both ears gives a ratio of 1 and a silent
+    ear no inhibition at all, whatever the smoothing, so no case of Annex B
+    depends on it.
     """
     smoothed = np.zeros_like(pattern)
     n = pattern.size
@@ -887,35 +997,51 @@ def _loudness_level(loudness: float) -> float:
     return float(np.interp(math.log10(loudness), _LOG_T5_SONE, _T5_PHON))
 
 
+def _ear_pattern(
+    components: tuple[NDArray[np.float64], NDArray[np.float64]],
+    field: Literal["free", "diffuse", "eardrum"],
+) -> NDArray[np.float64]:
+    """Specific loudness N'(i) of the sound at one ear, before inhibition.
+
+    ``components`` are the frequencies and the levels of its spectrum; an
+    empty one is a silent ear.
+    """
+    freqs, levels = components
+    if freqs.size == 0:
+        return np.zeros(_FC_GRID.size, dtype=np.float64)
+    levels_cochlea = _cochlea_levels(freqs, levels, field)
+    return _specific_loudness(_excitation_pattern(freqs, levels_cochlea))
+
+
 def _result_from_components(
-    freqs: NDArray[np.float64],
-    levels: NDArray[np.float64],
+    left: tuple[NDArray[np.float64], NDArray[np.float64]],
+    right: tuple[NDArray[np.float64], NDArray[np.float64]] | None,
     field: Literal["free", "diffuse", "eardrum"],
     presentation: Presentation,
 ) -> MooreGlasbergLoudness:
-    """Run the full signal chain for one spectrum and both ears."""
-    if freqs.size == 0:
-        n_spec = np.zeros(_FC_GRID.size, dtype=np.float64)
-        loudness = 0.0
-    else:
-        levels_cochlea = _cochlea_levels(freqs, levels, field)
-        excitation = _excitation_pattern(freqs, levels_cochlea)
-        n_spec = _specific_loudness(excitation)
-        if presentation == "monaural":
-            silent = np.zeros_like(n_spec)
-            loud_left, _ = _binaural_loudness(n_spec, silent)
-            loudness = loud_left
-        else:  # binaural / diotic: identical spectrum at both ears
-            loud_left, loud_right = _binaural_loudness(n_spec, n_spec)
-            loudness = loud_left + loud_right
+    """Run the full signal chain for the spectrum at each ear.
+
+    ``right`` is ``None`` when one sound was given, and ``presentation`` then
+    says whether the right ear hears it too.
+    """
+    n_left = _ear_pattern(left, field)
+    n_right = None if right is None else _ear_pattern(right, field)
+    if n_right is not None:
+        other = n_right
+    elif presentation == "monaural":
+        other = np.zeros_like(n_left)
+    else:  # binaural / diotic: the same sound at both ears
+        other = n_left
+    loudness = sum(_binaural_loudness(n_left, other))
     return MooreGlasbergLoudness(
         loudness=loudness,
         loudness_level=_loudness_level(loudness),
-        specific=n_spec,
+        specific=n_left,
         erb_number=_I_GRID,
         frequencies=_FC_GRID,
         field=field,
         presentation=presentation,
+        specific_right=n_right,
     )
 
 
@@ -929,27 +1055,38 @@ def _validate_conditions(field: object, presentation: object) -> None:
     require_choice(presentation, "presentation", _PRESENTATIONS)
 
 
+def _require_binaural(presentation: Presentation, right_name: str) -> None:
+    """Refuse a sound for the right ear that the presentation has no place for."""
+    if presentation != "binaural":
+        msg = (
+            f"'presentation' must be 'binaural' when '{right_name}' is given; got "
+            f"{presentation!r}. 'diotic' is one sound at both ears and 'monaural' "
+            "a sound at one ear: give that sound alone."
+        )
+        raise ValueError(msg)
+
+
 def _as_components(
-    components: NumericArrayLike,
+    components: NumericArrayLike, name: str = "components"
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     """Split a sequence of (frequency, level) pairs into arrays and validate."""
-    array = real_array(components, "components")
+    array = real_array(components, name)
     if array.size == 0:
         return np.empty(0, dtype=np.float64), np.empty(0, dtype=np.float64)
     # The number is a count of array axes, not a quantity.
     if array.ndim != 2 or array.shape[1] != 2:  # noqa: PLR2004
         msg = (
-            "components must be a sequence of (frequency_Hz, level_dB) pairs, "
+            f"'{name}' must be a sequence of (frequency_Hz, level_dB) pairs, "
             f"got array of shape {array.shape}."
         )
         raise ValueError(msg)
     freqs = array[:, 0]
     levels = array[:, 1]
     if not np.all(np.isfinite(array)):
-        msg = "components must contain only finite values."
+        msg = f"'{name}' must contain only finite values."
         raise ValueError(msg)
     if np.any(freqs <= 0.0):
-        msg = "component frequencies must be positive."
+        msg = f"the frequencies of '{name}' must be positive."
         raise ValueError(msg)
     return freqs, levels
 
@@ -957,6 +1094,7 @@ def _as_components(
 def loudness_moore_glasberg_from_spectrum(
     components: NumericArrayLike,
     *,
+    components_right: NumericArrayLike | None = None,
     field: Literal["free", "diffuse", "eardrum"] = "free",
     presentation: Presentation = "binaural",
 ) -> MooreGlasbergLoudness:
@@ -970,23 +1108,37 @@ def loudness_moore_glasberg_from_spectrum(
 
     :param components: ``(frequency_Hz, level_dB)`` pairs, as a sequence of
         pairs or an ``(n, 2)`` array.  An empty spectrum yields zero loudness.
+    :param components_right: The spectrum at the right ear, in the same form,
+        when the two ears hear different sounds; ``components`` is then the
+        left ear's.  The two need not share frequencies or length, and an
+        empty one is a silent ear.  ``None`` (default) leaves it to
+        ``presentation`` whether the right ear hears ``components`` too.
     :param field: Listening condition setting the outer-ear transfer:
         ``"free"`` (frontal free field, default), ``"diffuse"`` (diffuse
         field) or ``"eardrum"`` (levels already specified at the tympanic
-        membrane, e.g. a flat earphone).
-    :param presentation: ``"binaural"`` (default; ``"diotic"`` is an
-        equivalent alias: the same sound at both ears) or ``"monaural"``
-        (one ear only).
+        membrane, e.g. a flat earphone, or a microphone in the ear canal
+        close to it).
+    :param presentation: ``"binaural"`` (default: both ears hear the sound,
+        each its own with ``components_right``), ``"diotic"`` (the same sound
+        at both ears) or ``"monaural"`` (one ear only).
     :return: A :class:`MooreGlasbergLoudness`.
+    :raises ValueError: if a spectrum is not a list of pairs of finite numbers
+        with positive frequencies, or ``components_right`` comes with a
+        ``presentation`` other than ``"binaural"``.
     :raises TypeError: if ``field`` or ``presentation`` is not a text, or ``components``
-        holds a text or a value that is not a real number.
+        or ``components_right`` holds a text or a value that is not a real number.
 
     A 1 kHz tone at 40 dB SPL in a free field presented binaurally yields
     1.000 sone / 40 phon by definition of the sone.
     """
     _validate_conditions(field, presentation)
-    freqs, levels = _as_components(components)
-    return _result_from_components(freqs, levels, field, presentation)
+    right = None
+    if components_right is not None:
+        _require_binaural(presentation, "components_right")
+        right = _as_components(components_right, "components_right")
+    return _result_from_components(
+        _as_components(components), right, field, presentation
+    )
 
 
 def _third_octave_components(
@@ -1019,9 +1171,27 @@ def _third_octave_components(
     return np.concatenate(freqs), np.concatenate(levels)
 
 
+def _as_band_levels(
+    band_levels: NumericArrayLike, name: str = "band_levels"
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """The components of 29 one-third-octave levels, validated by the caller's name."""
+    levels = real_array(band_levels, name)
+    if levels.ndim != 1 or levels.size != _N_THIRD_OCTAVE:
+        msg = (
+            f"'{name}' must contain exactly {_N_THIRD_OCTAVE} one-third-"
+            f"octave band levels (25 Hz to 16 kHz), got shape {levels.shape}."
+        )
+        raise ValueError(msg)
+    if not np.all(np.isfinite(levels)):
+        msg = f"'{name}' must contain only finite values."
+        raise ValueError(msg)
+    return _third_octave_components(levels)
+
+
 def loudness_moore_glasberg_from_third_octave(
     band_levels: NumericArrayLike,
     *,
+    band_levels_right: NumericArrayLike | None = None,
     field: Literal["free", "diffuse", "eardrum"] = "free",
     presentation: Presentation = "binaural",
 ) -> MooreGlasbergLoudness:
@@ -1034,33 +1204,41 @@ def loudness_moore_glasberg_from_third_octave(
     sinusoidal components and the exact method is applied.
 
     :param band_levels: 29 band levels in dB SPL (re 20 uPa), 25 Hz..16 kHz.
-    :param field: ``"free"`` (default), ``"diffuse"`` or ``"eardrum"``.
-    :param presentation: ``"binaural"`` (default; alias ``"diotic"``) or
-        ``"monaural"``.
+    :param band_levels_right: The 29 band levels at the right ear, when the two
+        ears hear different sounds; ``band_levels`` is then the left ear's.
+        ``None`` (default) leaves it to ``presentation`` whether the right ear
+        hears ``band_levels`` too.  A sound at one ear alone needs no second
+        list: it is the ``"monaural"`` presentation.
+    :param field: ``"free"`` (default), ``"diffuse"`` or ``"eardrum"``; levels
+        measured in the ear canals close to the eardrum are ``"eardrum"``.
+    :param presentation: ``"binaural"`` (default: both ears hear the sound,
+        each its own with ``band_levels_right``), ``"diotic"`` (the same sound
+        at both ears) or ``"monaural"`` (one ear only).
     :return: A :class:`MooreGlasbergLoudness`.
+    :raises ValueError: if a list does not hold 29 finite levels, or
+        ``band_levels_right`` comes with a ``presentation`` other than
+        ``"binaural"``.
     :raises TypeError: if ``field`` or ``presentation`` is not a text, or
-        ``band_levels`` holds a text or a value that is not a real number.
+        ``band_levels`` or ``band_levels_right`` holds a text or a value that is
+        not a real number.
     """
     _validate_conditions(field, presentation)
-    levels = real_array(band_levels, "band_levels")
-    if levels.ndim != 1 or levels.size != _N_THIRD_OCTAVE:
-        msg = (
-            f"band_levels must contain exactly {_N_THIRD_OCTAVE} one-third-"
-            f"octave band levels (25 Hz to 16 kHz), got shape {levels.shape}."
-        )
-        raise ValueError(msg)
-    if not np.all(np.isfinite(levels)):
-        msg = "band_levels must contain only finite values."
-        raise ValueError(msg)
-    freqs, comp_levels = _third_octave_components(levels)
-    return _result_from_components(freqs, comp_levels, field, presentation)
+    right = None
+    if band_levels_right is not None:
+        _require_binaural(presentation, "band_levels_right")
+        right = _as_band_levels(band_levels_right, "band_levels_right")
+    return _result_from_components(
+        _as_band_levels(band_levels), right, field, presentation
+    )
 
 
 _SIGNAL_FLOOR_DB = 100.0  # discard bins > 100 dB below the spectral peak
-_AUDIBLE_LO, _AUDIBLE_HI = 20.0, 20000.0  # component band retained (clause 7.2)
+_AUDIBLE_LO, _AUDIBLE_HI = 20.0, 20000.0  # component band retained (span of Table 1)
 
 
-def _signal_components(pressure: NDArray[np.float64], fs: float) -> NDArray[np.float64]:
+def _signal_components(
+    pressure: NDArray[np.float64], fs: float
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     r"""Narrowband sinusoidal-component spectrum of a pressure signal.
 
     ISO 532-2:2017 is a spectrum-based method whose exact input (clauses
@@ -1078,13 +1256,13 @@ def _signal_components(pressure: NDArray[np.float64], fs: float) -> NDArray[np.f
     window: a 1 kHz tone at 40 dB SPL yields 1.000 sone, the definitional
     anchor of the sone.
     Bins outside the audible range or more than ``_SIGNAL_FLOOR_DB`` below the
-    spectral peak are dropped as inaudible.
+    spectral peak are dropped as inaudible.  A silent signal has no components.
     """
     n = pressure.size
     window = np.hanning(n)
     window_power = float(np.sum(window**2))
-    if window_power <= 0.0:
-        return np.empty((0, 2), dtype=np.float64)
+    if window_power <= 0.0 or not np.any(pressure):
+        return np.empty(0, dtype=np.float64), np.empty(0, dtype=np.float64)
     spectrum = np.fft.rfft(pressure * window)
     freqs = np.fft.rfftfreq(n, d=1.0 / fs)
     # Single-sided mean-square contribution of each FFT bin (Parseval).
@@ -1093,7 +1271,7 @@ def _signal_components(pressure: NDArray[np.float64], fs: float) -> NDArray[np.f
     levels = 10.0 * np.log10(np.maximum(power, 1e-300) / _P0**2)
     audible = (freqs >= _AUDIBLE_LO) & (freqs <= _AUDIBLE_HI)
     keep = audible & (levels > levels.max() - _SIGNAL_FLOOR_DB)
-    return np.column_stack((freqs[keep], levels[keep])).astype(np.float64)
+    return np.asarray(freqs[keep]), np.asarray(levels[keep])
 
 
 def loudness_moore_glasberg(
@@ -1115,7 +1293,11 @@ def loudness_moore_glasberg(
     matching :func:`loudness_moore_glasberg_from_spectrum`.  The signal must be
     calibrated so that ``x`` is the instantaneous sound pressure in pascals.
 
-    :param x: Single-channel calibrated pressure signal in pascals. Accepts a
+    :param x: Calibrated pressure signal in pascals.  A 1-D signal is one
+        sound, and ``presentation`` says which ears hear it; a recording of two
+        channels, of shape ``(2, samples)``, is the sound at the left ear and
+        the sound at the right ear (a bare array of shape ``(samples, 2)`` is
+        taken too).  Accepts a
         :class:`phonometry.io.Signal`, which is where "calibrated" comes
         from without arithmetic: this model reads absolute levels, so an
         uncalibrated record is taken as if one digital unit were one
@@ -1123,24 +1305,35 @@ def loudness_moore_glasberg(
     :param fs: Sampling rate in Hz (positive). Required for a bare array; a
         :class:`~phonometry.io.Signal` brings its own, and an explicit value
         that disagrees with it raises instead of silently winning.
-    :param field: ``"free"`` (default), ``"diffuse"`` or ``"eardrum"``.
-    :param presentation: ``"binaural"`` (default; alias ``"diotic"``) or
-        ``"monaural"``.
+    :param field: ``"free"`` (default), ``"diffuse"`` or ``"eardrum"``.  The
+        first two add the outer ear to a recording made without the listener;
+        for one made in the ear canals close to the eardrum, or with a head
+        and torso simulator with ear canals, use ``"eardrum"``, or the outer
+        ear is counted twice.
+    :param presentation: ``"binaural"`` (default: both ears hear the sound,
+        each its own channel when there are two), ``"diotic"`` (the same sound
+        at both ears) or ``"monaural"`` (one ear only).  The last two take one
+        channel.
     :return: A :class:`MooreGlasbergLoudness`.
-    :raises TypeError: if ``fs`` is not a single number, or ``field`` or
-        ``presentation`` is not a text.
+    :raises ValueError: if ``x`` has neither one channel nor two, is empty or
+        holds a value that is not finite, if two channels come with a
+        ``presentation`` other than ``"binaural"``, or if ``fs`` is not positive.
+    :raises TypeError: if ``fs`` is not a single number, ``field`` or
+        ``presentation`` is not a text, or ``x`` is a list of
+        :class:`~phonometry.io.Signal` or holds a text or a value that is not a
+        real number.
     """
     _validate_conditions(field, presentation)
     fs = resolve_fs(x, fs)
-    pressure = apply_calibration(x, require_1d_signal(_typesignal(x), name="x"))
-    if pressure.size == 0:
-        msg = "Input signal 'x' cannot be empty."
-        raise ValueError(msg)
+    left, right = read_ears(x, presentation=presentation)
     require_scalar(fs, "fs")
     if fs <= 0.0:
         msg = f"'fs' must be a positive sampling rate, got {fs!r}."
         raise ValueError(msg)
-    components = _signal_components(pressure, float(fs))
-    return loudness_moore_glasberg_from_spectrum(
-        components, field=field, presentation=presentation
+    rate = float(fs)
+    return _result_from_components(
+        _signal_components(left, rate),
+        None if right is None else _signal_components(right, rate),
+        field,
+        presentation,
     )

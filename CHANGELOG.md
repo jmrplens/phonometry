@@ -155,6 +155,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- **Moore-Glasberg loudness weighs the sound around each component as the
+  standard asks.** ISO 532-2 and ISO 532-3 set the slope of an auditory filter
+  from the level X around each component, and clause 7.4 forms it with a
+  rounded-exponential filter and rules out a rectangular one. The library used
+  the rectangular band: two tones 0.45 ERB apart at 250 Hz and 95 dB read
+  3.7 % too loud, five tones 0.6 ERB apart centred on 500 Hz at 95 dB 4.3 %
+  too soft, and a band of noise 100 Hz wide 0.6 % too loud.
+  `loudness_moore_glasberg`, `loudness_moore_glasberg_from_spectrum` and
+  `loudness_moore_glasberg_time` now use the filter of the clause. The noises
+  and tones of Annex B come out within 0.03 % of the program ISO publishes with
+  ISO 532-2, except the 100 Hz tone of B.1.4, 0.3 % below it. A single tone
+  does not move in ISO 532-2.
+- **`loudness_moore_glasberg_time` passes the sound through the ear before it
+  takes the spectrum.** Clause 7.2.1 of ISO 532-3 models the outer and middle
+  ear with a filter of 4097 coefficients, and clause 7.3 takes the spectrum at
+  its output. The library added the same response to the lines of the spectrum
+  instead. The short windows of clause 7.3 spread a low tone over the lines
+  above it, and those lines took the attenuation of their own frequency, which
+  is smaller than that of the tone. Against the program published with the
+  standard, a free-field tone of 50 Hz at 90 dB read 22 % too loud, 3 phon, and
+  one of 6 kHz at 60 dB 5 %; steady tones at the frequencies of Table 1 from
+  50 Hz to 10 kHz now agree within 0.1 phon. Between two rows of the table the
+  library interpolates linearly and the filter of the program does not, which
+  leaves up to 0.3 phon, and 0.8 phon between 6.3 kHz and 8 kHz. Lines 80 dB
+  below the strongest one were dropped as well, audible or not; only those
+  below the threshold of hearing are now. The calibration of clause 7.3 is
+  fitted again to 1 sone for a steady tone of 1 kHz at 40 dB, and is now 3.31 dB
+  for the 3.32 dB the standard states.
+- **A one-third-octave band keeps its level in
+  `loudness_moore_glasberg_from_third_octave`.** The bands were replaced by
+  components on the multiples of 10 Hz (1 Hz up to 125 Hz), whose number did
+  not match the width of the band: the 160 Hz band lost 0.92 dB and a sound
+  confined to the 25 Hz band read 21 % too loud at 80 dB. The spectra of Annex
+  B.2.4 hid it, because there the errors of neighbouring bands cancel within
+  0.1 % from 10 dB per band up. The components of a band now share its level
+  exactly and the bands meet without gaps. Every value of Annex B.2.4 comes out
+  as printed, and those of B.2.5 within one unit of the last digit, except the
+  row the annex calls inaudible.
+- **`loudness_moore_glasberg_time` takes the same spectral lines at every
+  rate.** The 2048 points of ISO 532-3 at 32 kHz last 64 ms, which puts a line
+  every 15.625 Hz. At other rates the library counted points and not time, so
+  the lines moved and the loudness with them: a 500 Hz tone at 60 dB read
+  3.57 sone at 32 kHz and 3.69 at 44.1 kHz, where it now reads 3.54 at both.
+  The line at 78 Hz is now taken from the 32 ms segment, as in the published
+  program, because only so does the 100 Hz tone of Annex C.1.4 read the
+  28.2 phon the annex prints.
+- **The frames of `loudness_moore_glasberg_time` stay 1 ms apart at 44.1 kHz.**
+  The step was a whole number of samples, 0.9977 ms at 44.1, 22.05 and
+  11.025 kHz, while `times` counted milliseconds: a two-second signal ended at
+  2.004 s on its own axis. Frame k is now centred on the sample nearest to k ms.
 - **`phonometry[report]` installs in JupyterLite again.** reportlab 5.1.1 and
   later require Pillow 13, which Pyodide 314.0.8 does not ship, and micropip
   takes the newest reportlab without going back to one that fits. The

@@ -255,9 +255,10 @@ redondeados (roex) dependientes del nivel sobre la escala del número ERB
 («Cam»), y luego aplica una transformación compresiva de excitación →
 sonoridad específica con $C = 0{,}0617\ \text{sonios/Cam}$ (ISO 532-2:2017,
 Fórmula 7) y una
-etapa de inhibición binaural. Reproduce los casos de tono y de banda ancha del
-Anexo B con un uno o dos por ciento de error y, a diferencia de ISO 532-1,
-modela la suma binaural explícitamente.
+etapa de inhibición binaural. Reproduce los tonos, ruidos, complejos y
+espectros de tercio de octava del Anexo B con un error menor que una unidad de
+la última cifra que imprime el anexo, salvo el espectro que este llama
+inaudible, y, a diferencia de ISO 532-1, modela la suma binaural explícitamente.
 
 ```python
 import numpy as np
@@ -321,8 +322,12 @@ El método exacto quiere componentes sinusoidales, pero el apartado 5.5 define
 la entrada que un sonómetro entrega de verdad: los niveles de las 29 bandas de
 tercio de octava contiguas de 25 Hz a 16 kHz sobre los centros nominales de
 IEC 61260-1:2014. Cada banda se supone plana y se expande internamente en un
-conjunto equivalente de componentes antes de que corra el método exacto. Hay
-dos restricciones que conviene decir sin rodeos: exactamente 29 valores y una
+conjunto equivalente de componentes, que se reparten el nivel de la banda,
+antes de que corra el método exacto. El apartado no dice dónde empieza y acaba
+una banda nominal. Aquí son las de base dos, $f_\mathrm{m} \, 2^{\pm 1/6}$ en
+torno a $1000 \cdot 2^{x/3}$ Hz, porque con ellas salen los valores que imprime
+el Anexo B.2.4; los bordes en base diez de IEC 61260-1 se apartan de ellos
+menos de un 1,4 %. Hay dos restricciones que conviene decir sin rodeos: exactamente 29 valores y una
 rejilla fija. Un sonómetro que registre de 20 Hz a 20 kHz hay que recortarlo a
 ella, y uno que se detenga en 8 kHz no sirve en absoluto.
 
@@ -336,7 +341,7 @@ band_levels = [42.0, 45.0, 48.0, 51.0, 54.0, 56.0, 57.0, 57.0, 56.0, 55.0,
 
 n_mg = psychoacoustics.loudness_moore_glasberg_from_third_octave(
     band_levels, field="diffuse")
-print(f"{n_mg.loudness:.1f} sonios  ({n_mg.loudness_level:.1f} fonios)")  # 17.4 sonios (81.3 fonios)
+print(f"{n_mg.loudness:.1f} sonios  ({n_mg.loudness_level:.1f} fonios)")  # 17.4 sonios (81.4 fonios)
 
 # La misma medición pasada por ISO 532-1, que se detiene una banda antes:
 n_zw = psychoacoustics.loudness_zwicker_from_spectrum(
@@ -372,9 +377,10 @@ Devuelve un `MooreGlasbergLoudness`: `loudness` ($N$, sonios), `loudness_level`
 
 ## Sonoridad variable en el tiempo (ISO 532-3)
 
-ISO 532-3 envuelve el mismo modelo de excitación / sonoridad específica en un
-análisis espectral multirresolución deslizante (seis FFT paralelas, actualizadas
-cada 1 ms) y dos integradores temporales en cascada: la **sonoridad de corto
+ISO 532-3 filtra la forma de onda con la respuesta del oído externo y el oído
+medio, y envuelve después el mismo modelo de excitación / sonoridad específica
+en un análisis espectral multirresolución deslizante (seis FFT paralelas,
+actualizadas cada 1 ms) y dos integradores temporales en cascada: la **sonoridad de corto
 plazo** $S'(t)$, rápida, y la **sonoridad de largo plazo** $S''(t)$, más
 lenta. La sonoridad de largo plazo de pico $N_\text{max}$ predice la
 sonoridad de sonidos de hasta unos 5 s.
@@ -388,8 +394,8 @@ t = np.arange(int(1.3 * fs)) / fs
 x = np.sqrt(2) * 2e-5 * 10 ** (40 / 20) * np.sin(2 * np.pi * 1000 * t)
 
 res = psychoacoustics.loudness_moore_glasberg_time(x, fs, field="free")
-print(f"N_max = {res.n_max:.3f} sonios  ({res.loudness_level_max:.0f} fonios)")   # 1.000 sonios (40 fonios)
-print(f"sonoridad de largo plazo superada el 5% del tiempo: {res.percentiles[5.0]:.3f} sonios")   # 0.999 sonios
+print(f"N_max = {res.n_max:.3f} sonios  ({res.loudness_level_max:.0f} fonios)")   # 1.001 sonios (40 fonios), con el chasquido del final brusco
+print(f"sonoridad de largo plazo superada el 5% del tiempo: {res.percentiles[5.0]:.3f} sonios")   # 1.000 sonios
 
 res.plot()   # sonoridad de corto plazo S'(t) y de largo plazo S''(t) frente al tiempo
 ```

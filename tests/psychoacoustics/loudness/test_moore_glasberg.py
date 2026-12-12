@@ -20,6 +20,10 @@ import dataclasses
 
 import numpy as np
 import pytest
+from reference_data import (
+    ISO532_2_PROGRAM_DIOTIC,
+    ISO532_2_PROGRAM_ONE_BAND_80DB,
+)
 
 from phonometry import psychoacoustics
 
@@ -30,23 +34,25 @@ def _white_band(f_lo: float, f_hi: float, spectrum_density_level: float) -> list
     """White-noise band as components spaced 10 Hz (clause 5.3).
 
     Level of each component = spectrum density level + 10 dB (10 Hz spacing).
+    The first one stands half a spacing inside the band, as in EXAMPLE 1 of the
+    clause: 205, 215 ... 495 Hz for a band from 200 Hz to 500 Hz.
     """
-    start = int(np.ceil(f_lo / 10.0) * 10)
     return [
         (float(f), spectrum_density_level + 10.0)
-        for f in range(start, int(f_hi) + 1, 10)
+        for f in np.arange(f_lo + 5.0, f_hi, 10.0)
     ]
 
 
 def _pink_band(f_lo: float, f_hi: float, density_at_1k: float) -> list:
     """Pink-noise band as components spaced 10 Hz (clause 5.3).
 
-    Spectrum level falls 3 dB/octave; the value at 1 kHz is ``density_at_1k``.
+    The power per hertz is inversely proportional to frequency, 10 lg 2 dB per
+    octave; the value at 1 kHz is ``density_at_1k``.
+    The components stand where those of :func:`_white_band` do.
     """
-    start = int(np.ceil(f_lo / 10.0) * 10)
     comps = []
-    for f in range(start, int(f_hi) + 1, 10):
-        level = density_at_1k - 3.0 * np.log2(f / 1000.0)
+    for f in np.arange(f_lo + 5.0, f_hi, 10.0):
+        level = density_at_1k - 10.0 * np.log10(f / 1000.0)
         comps.append((float(f), level + 10.0))
     return comps
 
@@ -137,7 +143,8 @@ def test_b1_3_tone_1khz_earphone_monaural(
 
 def test_b1_4_tone_100hz_50db_free_binaural() -> None:
     result = psychoacoustics.loudness_moore_glasberg_from_spectrum([(100.0, 50.0)])
-    assert result.loudness == pytest.approx(0.351, rel=0.05)
+    assert result.loudness == pytest.approx(0.351, abs=0.0015)
+    assert result.loudness_level == pytest.approx(28.0, abs=0.15)
 
 
 # --------------------------------------------------------------------------
@@ -146,21 +153,24 @@ def test_b1_4_tone_100hz_50db_free_binaural() -> None:
 
 
 @pytest.mark.parametrize(
-    ("f_lo", "f_hi", "sone"),
-    [(950.0, 1050.0, 4.21), (500.0, 1500.0, 14.17)],
+    ("f_lo", "f_hi", "density", "sone", "phon"),
+    [
+        (950.0, 1050.0, 40.0, 4.21, 60.2),  # B.2.1, and B.2.2 at 60 dB overall
+        (500.0, 1500.0, 40.0, 14.17, 78.4),  # B.2.1
+        (500.0, 1500.0, 30.0, 7.97, 69.9),  # B.2.2
+    ],
 )
-def test_b2_1_white_noise_density_40db(f_lo: float, f_hi: float, sone: float) -> None:
+def test_b2_1_b2_2_white_noise(
+    f_lo: float, f_hi: float, density: float, sone: float, phon: float
+) -> None:
+    # Half of the last printed digit, so a level X formed over a rectangular
+    # band (clause 7.4 asks for a rounded exponential) does not pass: it reads
+    # 4.24 sone for the 100 Hz band.
     result = psychoacoustics.loudness_moore_glasberg_from_spectrum(
-        _white_band(f_lo, f_hi, 40.0)
+        _white_band(f_lo, f_hi, density)
     )
-    assert result.loudness == pytest.approx(sone, rel=0.06)
-
-
-def test_b2_2_white_noise_bw1000_density_30db() -> None:
-    result = psychoacoustics.loudness_moore_glasberg_from_spectrum(
-        _white_band(500.0, 1500.0, 30.0)
-    )
-    assert result.loudness == pytest.approx(7.97, rel=0.06)
+    assert result.loudness == pytest.approx(sone, abs=0.005)
+    assert result.loudness_level == pytest.approx(phon, abs=0.1)
 
 
 @pytest.mark.parametrize(
@@ -171,7 +181,7 @@ def test_b2_3_pink_noise(density: float, sone: float, phon: float) -> None:
     result = psychoacoustics.loudness_moore_glasberg_from_spectrum(
         _pink_band(50.0, 15000.0, density)
     )
-    assert result.loudness == pytest.approx(sone, rel=0.05)
+    assert result.loudness == pytest.approx(sone, abs=0.005)
     # Annex B.2.3 phon column (reproduces to < 0.1 phon).
     assert result.loudness_level == pytest.approx(phon, abs=0.15)
 
@@ -191,7 +201,10 @@ def test_b2_4_broadband_third_octave_binaural(
     level: float, sone: float, phon: float
 ) -> None:
     result = psychoacoustics.loudness_moore_glasberg_from_third_octave([level] * 29)
-    assert result.loudness == pytest.approx(sone, rel=0.05)
+    # Half of the last printed digit.  It tells the band system apart: base-ten
+    # bands read 0.696 sone at 10 dB and 6.259 at 30 dB.
+    half_digit = 0.5 * 10.0 ** (-3 if sone < 0.1 else -2 if sone < 10.0 else -1)
+    assert result.loudness == pytest.approx(sone, abs=half_digit)
     # Annex B.2.4 phon column (reproduces to < 0.1 phon).
     assert result.loudness_level == pytest.approx(phon, abs=0.15)
 
@@ -212,7 +225,13 @@ def test_b2_5_broadband_third_octave_monaural(
     result = psychoacoustics.loudness_moore_glasberg_from_third_octave(
         [level] * 29, field="eardrum", presentation="monaural"
     )
-    assert result.loudness == pytest.approx(sone, rel=0.05)
+    # Half of the last printed digit, with one part in ten thousand for two rows:
+    # at 50 dB ISO's program computes 10.7509 where the annex prints 10.7, and at
+    # 40 dB it computes 5.5455 and the library 5.5449 for a printed 5.55.  The row
+    # at 0 dB per band is left out: the annex prints 0.0004 sone and calls it
+    # inaudible, and that program computes 0.0007.
+    half_digit = 0.05 if sone > 10.0 else 0.005
+    assert result.loudness == pytest.approx(sone, abs=half_digit + 1e-4 * sone)
     # Annex B.2.5 phon column (reproduces to < 0.1 phon).
     assert result.loudness_level == pytest.approx(phon, abs=0.15)
 
@@ -225,7 +244,8 @@ def test_b2_5_broadband_third_octave_monaural(
 def test_b3_1_three_close_tones() -> None:
     comps = [(1500.0, 60.0), (1600.0, 60.0), (1700.0, 60.0)]
     result = psychoacoustics.loudness_moore_glasberg_from_spectrum(comps)
-    assert result.loudness == pytest.approx(6.31, rel=0.04)
+    assert result.loudness == pytest.approx(6.31, abs=0.005)
+    assert result.loudness_level == pytest.approx(66.3, abs=0.1)
 
 
 def test_b3_2_three_spread_tones_louder_than_close() -> None:
@@ -235,7 +255,7 @@ def test_b3_2_three_spread_tones_louder_than_close() -> None:
     spread = psychoacoustics.loudness_moore_glasberg_from_spectrum(
         [(1000.0, 60.0), (1600.0, 60.0), (2400.0, 60.0)]
     ).loudness
-    assert spread == pytest.approx(12.49, rel=0.04)
+    assert spread == pytest.approx(12.49, abs=0.015)
     # Wider spectral spacing is louder (less mutual masking), Annex B.3 note.
     assert spread > close
 
@@ -243,7 +263,8 @@ def test_b3_2_three_spread_tones_louder_than_close() -> None:
 def test_b3_3_harmonic_complex() -> None:
     comps = [(float(f), 30.0) for f in range(100, 1001, 100)]
     result = psychoacoustics.loudness_moore_glasberg_from_spectrum(comps)
-    assert result.loudness == pytest.approx(2.00, rel=0.04)
+    assert result.loudness == pytest.approx(2.00, abs=0.005)
+    assert result.loudness_level == pytest.approx(49.4, abs=0.2)
 
 
 def test_b4_tone_with_noise_less_overlap_is_louder() -> None:
@@ -253,10 +274,126 @@ def test_b4_tone_with_noise_less_overlap_is_louder() -> None:
     apart = psychoacoustics.loudness_moore_glasberg_from_spectrum(
         [(1000.0, 60.0), *_white_band(1450.0, 1550.0, 40.0)]
     ).loudness
-    assert overlap == pytest.approx(5.09, rel=0.06)
-    assert apart == pytest.approx(7.17, rel=0.06)
+    assert overlap == pytest.approx(5.09, abs=0.005)
+    assert apart == pytest.approx(7.17, abs=0.005)
     # Reduced spectral overlap of tone and noise is louder (Annex B.4.2 note).
     assert apart > overlap
+
+
+# --------------------------------------------------------------------------
+# The program ISO publishes with the standard (Annex C), run on sounds whose
+# components share an ERB: the level X of clause 7.4 decides them
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("case", ISO532_2_PROGRAM_DIOTIC, ids=lambda case: case[0])
+def test_the_level_around_a_component_follows_the_published_program(
+    case: tuple[str, tuple[tuple[float, float], ...], float],
+) -> None:
+    """Tones closer than an ERB load one another through a rounded-exponential filter.
+
+    A rectangular band one ERB wide, which clause 7.4 rules out, counts a
+    neighbour whole or not at all: it reads the pair at 250 Hz 3.7 % too loud and
+    the five tones from 500 Hz up 2.3 % too soft.
+    """
+    _, components, sone = case
+    result = psychoacoustics.loudness_moore_glasberg_from_spectrum(components)
+    assert result.loudness == pytest.approx(sone, rel=2e-4)
+
+
+def test_gathering_the_components_does_not_move_the_level_around_them() -> None:
+    """The level X of a dense spectrum equals the sum over every pair of components.
+
+    The oracle is Formulae (2) to (4) written out for each component, on a
+    noise with a tone 40 dB above it, the case the gathering could blur.
+    """
+    from phonometry.psychoacoustics.loudness.moore_glasberg import _source_levels
+
+    rng = np.random.default_rng(1210)
+    freqs = np.arange(20.0, 4000.0, 1.7)
+    powers = rng.exponential(1e3, freqs.size)
+    powers[600] *= 1e4
+    direct = np.empty(freqs.size)
+    for j, fc in enumerate(freqs):
+        pg = 4.0 * np.abs(freqs - fc) / (24.673 * (0.004368 * fc + 1.0))
+        weight = (1.0 + pg) * np.exp(-pg) * (freqs <= 5.0 * fc)
+        direct[j] = 10.0 * np.log10(np.sum(weight * powers))
+    np.testing.assert_allclose(_source_levels(freqs, powers), direct, atol=2e-3)
+
+
+@pytest.mark.parametrize("far", [(100.0, 0.0), (300.0, 60.0), (20.0, -2500.0)])
+def test_a_far_tone_does_not_change_the_level_around_a_close_pair(
+    far: tuple[float, float],
+) -> None:
+    """X is not read across an empty stretch of the spectrum.
+
+    Two tones 0.9 Hz apart share a cell.  Reading X on the straight line from
+    their mean to a tone several ERB away made a quiet tone at 100 Hz take
+    0.06 % off their loudness.  The oracle is Formulae (2) to (4) written out
+    over every pair of components.
+    """
+    from phonometry.psychoacoustics.loudness.moore_glasberg import _source_levels
+
+    components = np.array(sorted([(1000.0, 90.0), (1000.9, 90.0), far]))
+    freqs, powers = components[:, 0], 10.0 ** (components[:, 1] / 10.0)
+    direct = []
+    for fc in freqs[freqs > 999.0]:
+        pg = 4.0 * np.abs(freqs - fc) / (24.673 * (0.004368 * fc + 1.0))
+        weight = (1.0 + pg) * np.exp(-pg) * (freqs <= 5.0 * fc)
+        direct.append(10.0 * np.log10(np.sum(weight * powers)))
+    levels = _source_levels(freqs, powers)[freqs > 999.0]
+    np.testing.assert_allclose(levels, direct, atol=1e-3)
+
+
+def test_a_component_too_weak_to_have_a_power_changes_nothing() -> None:
+    """Powers that underflow to zero leave the loudness of the rest as it was."""
+    tone = psychoacoustics.loudness_moore_glasberg_from_spectrum([(1000.0, 60.0)])
+    with_underflow = psychoacoustics.loudness_moore_glasberg_from_spectrum(
+        [(1000.0, 60.0), (2000.0, -4000.0)]
+    )
+    nothing = psychoacoustics.loudness_moore_glasberg_from_spectrum([(1000.0, -4000.0)])
+    assert with_underflow.loudness == tone.loudness
+    assert nothing.loudness == 0.0
+
+
+# --------------------------------------------------------------------------
+# One-third-octave bands as components (clause 5.5)
+# --------------------------------------------------------------------------
+
+
+def test_every_band_keeps_the_level_it_was_given() -> None:
+    """The components of a band add up to its level, and the bands meet.
+
+    Components on the multiples of 10 Hz left the 160 Hz band, 37 Hz wide, with
+    three of them and 0.92 dB short.
+    """
+    from phonometry.psychoacoustics.loudness.moore_glasberg import (
+        _third_octave_components,
+    )
+
+    centres = 1000.0 * 2.0 ** (np.arange(-16, 13) / 3.0)
+    levels = np.linspace(30.0, 72.0, 29)
+    freqs, component_levels = _third_octave_components(levels)
+    band = np.floor(3.0 * np.log2(freqs / centres[0]) + 0.5).astype(int)
+    power = np.bincount(band, 10.0 ** (component_levels / 10.0))
+    np.testing.assert_allclose(10.0 * np.log10(power), levels, atol=1e-9)
+    spacing = np.diff(freqs)
+    fine = freqs[1:] < 125.0 * 2.0 ** (1.0 / 6.0)
+    assert np.all(np.abs(spacing[fine] - 1.0) < 0.1)
+    assert np.all(np.abs(spacing[~fine][1:] - 10.0) < 1.0)
+
+
+@pytest.mark.parametrize(("band", "sone"), ISO532_2_PROGRAM_ONE_BAND_80DB)
+def test_one_band_alone_follows_the_published_program(band: int, sone: float) -> None:
+    """A single band at 80 dB, the others empty, against the program of Annex C.
+
+    Full spectra hide an error in one band behind its neighbours, which is why
+    Annex B.2.4 and B.2.5 did not show the 25 Hz band 21 % too loud.
+    """
+    levels = np.full(29, -100.0)
+    levels[band] = 80.0
+    result = psychoacoustics.loudness_moore_glasberg_from_third_octave(levels)
+    assert result.loudness == pytest.approx(sone, rel=2e-3)
 
 
 # --------------------------------------------------------------------------

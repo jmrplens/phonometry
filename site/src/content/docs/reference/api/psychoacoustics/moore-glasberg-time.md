@@ -19,10 +19,12 @@ calibrated pressure waveform into two time histories:
 
 The signal chain is:
 
-* a running short-term spectrum computed from six parallel Hann-windowed FFTs
-  whose segment durations (2, 4, 8, 16, 32 and 64 ms) trade temporal against
-  spectral resolution, each contributing only its own frequency range, updated
-  every 1 ms (clause 7.3);
+* an FIR filter with the response of the outer and middle ear together
+  (clause 7.2, Table 1);
+* a running short-term spectrum of its output, computed from six parallel
+  Hann-windowed FFTs whose segment durations (2, 4, 8, 16, 32 and 64 ms) trade
+  temporal against spectral resolution, each contributing only its own
+  frequency range, updated every 1 ms (clause 7.3);
 * the level-dependent rounded-exponential excitation pattern of ISO 532-2
   sampled on the ERB-number grid from 1.75 Cam to 39 Cam in 0.25 Cam steps
   (clause 7.4, Formulae 1-6);
@@ -46,15 +48,15 @@ by definition of the sone; the additive spectral calibration of clause 7.3
 (nominally +3.32 dB per component) is set so this anchor holds exactly.
 
 **Conformance mode for the sampling rate.**  Clause 5 prescribes converting
-the input to 32 kHz and clause 7.3 uses fixed 2048-point FFTs; this
+the input to 32 kHz and clause 7.3 uses 2048-point FFTs, 64 ms long; this
 implementation deliberately processes at the **native sampling rate** and
-grows the FFT to `max(2048, next_pow2(segment))` so the 64 ms Hann window
-is never truncated at 44.1/48 kHz (see
+keeps the 64 ms, so the spectral lines stand every 15.625 Hz at any rate and
+the longest Hann window is never truncated (see
 `test_low_freq_band_not_truncated_across_sample_rates`).  The spectral
 calibration `_SPECTRAL_CAL_DB` was fixed against the 32 kHz anchor; at
-other rates the Annex C.1 anchor reproduces with a 0.3 % cross-rate spread
-(a 0.5 s tone reads `n_max` = 0.9918 / 0.9926 / 0.9900 at 32 / 44.1 /
-48 kHz; a settled 1.3 s tone 1.0000 / 1.0000 / 0.9982), far inside the
+other rates the Annex C.1 anchor reproduces with a 0.02 % cross-rate spread
+(a 0.5 s tone reads `n_max` = 0.9927 / 0.9926 / 0.9926 at 32 / 44.1 /
+48 kHz; a settled tone 1.0000 / 0.9998 / 0.9999), far inside the
 standard's 2.8 phon expanded uncertainty.  These values are pinned by the
 test suite; resample to 32 kHz first if letter-of-standard processing is
 required.
@@ -132,8 +134,8 @@ loudness traces in sone; `short_term_loudness_level` and
 predictor of the loudness of sounds up to about 5 s (clause 7.9), and
 `loudness_level_max` the phon value it maps to.  `percentiles` gives the
 long-term-loudness values (sone) exceeded for the stated fraction of the
-active trace (e.g. `percentiles[5]` is the level exceeded 5 % of the
-time); the standard itself reports only the peak long-term loudness
+whole trace, silence included (e.g. `percentiles[5]` is the loudness
+exceeded 5 % of the time); the standard itself reports only the peak long-term loudness
 (clause 9), the percentiles are provided as a convenience.  `field` and
 `presentation` echo the listening conditions.
 

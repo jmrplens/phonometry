@@ -213,8 +213,9 @@ an **excitation pattern** with level-dependent rounded-exponential (roex)
 auditory filters on the ERB-number ("Cam") scale, then applies a compressive
 excitation → specific-loudness transform with $C = 0.0617\ \text{sone/Cam}$
 (ISO 532-2:2017, Formula 7) and a binaural-inhibition stage. It reproduces the
-tone and broadband cases of Annex B to a percent or two and, unlike ISO 532-1,
-models binaural summation explicitly.
+tones, noises, complexes and one-third-octave spectra of Annex B to within one
+unit of the last digit the annex prints, the one spectrum it calls inaudible
+apart, and, unlike ISO 532-1, models binaural summation explicitly.
 
 ```python
 import numpy as np
@@ -276,8 +277,12 @@ plt.show()
 The exact method wants sinusoidal components, but clause 5.5 defines the input
 a meter actually delivers: the levels of the 29 adjacent one-third-octave bands
 from 25 Hz to 16 kHz on the IEC 61260-1:2014 nominal centres. Each band is
-assumed flat and expanded internally into an equivalent set of components
-before the exact method runs. Two constraints are worth stating plainly:
+assumed flat and expanded internally into an equivalent set of components,
+which share the level of the band, before the exact method runs. The clause
+does not say where a nominal band begins and ends. The bands here are the
+base-two ones, $f_\mathrm{m} \, 2^{\pm 1/6}$ around $1000 \cdot 2^{x/3}$ Hz,
+because those give the values Annex B.2.4 prints; the base-ten edges of
+IEC 61260-1 lie within 1.4 % of them. Two constraints are worth stating plainly:
 exactly 29 values and a fixed grid. A meter that logs 20 Hz to 20 kHz has to
 be trimmed to it, and one that stops at 8 kHz cannot be used at all.
 
@@ -291,7 +296,7 @@ band_levels = [42.0, 45.0, 48.0, 51.0, 54.0, 56.0, 57.0, 57.0, 56.0, 55.0,
 
 n_mg = psychoacoustics.loudness_moore_glasberg_from_third_octave(
     band_levels, field="diffuse")
-print(f"{n_mg.loudness:.1f} sone  ({n_mg.loudness_level:.1f} phon)")  # 17.4 sone (81.3 phon)
+print(f"{n_mg.loudness:.1f} sone  ({n_mg.loudness_level:.1f} phon)")  # 17.4 sone (81.4 phon)
 
 # The same measurement through ISO 532-1, which stops one band earlier:
 n_zw = psychoacoustics.loudness_zwicker_from_spectrum(
@@ -326,7 +331,8 @@ Returns a `MooreGlasbergLoudness`: `loudness` ($N$, sone), `loudness_level`
 
 ## Time-varying loudness (ISO 532-3)
 
-ISO 532-3 wraps the same excitation / specific-loudness model in a running
+ISO 532-3 filters the waveform with the response of the outer and middle ear,
+then wraps the same excitation / specific-loudness model in a running
 multi-resolution spectral analysis (six parallel FFTs, updated every 1 ms) and
 two cascaded temporal integrators: the fast **short-term loudness** $S'(t)$
 and the slower **long-term loudness** $S''(t)$. The peak long-term loudness
@@ -341,8 +347,8 @@ t = np.arange(int(1.3 * fs)) / fs
 x = np.sqrt(2) * 2e-5 * 10 ** (40 / 20) * np.sin(2 * np.pi * 1000 * t)
 
 res = psychoacoustics.loudness_moore_glasberg_time(x, fs, field="free")
-print(f"N_max = {res.n_max:.3f} sone  ({res.loudness_level_max:.0f} phon)")   # 1.000 sone (40 phon)
-print(f"long-term loudness exceeded 5% of the time: {res.percentiles[5.0]:.3f} sone")   # 0.999 sone
+print(f"N_max = {res.n_max:.3f} sone  ({res.loudness_level_max:.0f} phon)")   # 1.001 sone (40 phon), with the click of the abrupt end
+print(f"long-term loudness exceeded 5% of the time: {res.percentiles[5.0]:.3f} sone")   # 1.000 sone
 
 res.plot()   # short-term S'(t) and long-term S''(t) loudness vs time
 ```

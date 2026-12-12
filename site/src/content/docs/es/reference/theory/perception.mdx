@@ -292,9 +292,11 @@ $$
 W(g) = (1 + p\ g)\ \mathrm{e}^{-p\ g}
 $$
 
-donde la pendiente $p$ crece con el nivel de la fuente, ensanchando el flanco
-inferior a medida que sube el nivel (ISO 532-2, Fórmulas 2–5); esto reproduce
-la propagación ascendente del enmascaramiento. Al pasar la intensidad del
+donde la pendiente $p$ del flanco inferior baja al subir el nivel $X$ del
+sonido en torno a una componente, con lo que el flanco se ensancha (ISO 532-2,
+Fórmulas 2–5); esto reproduce la propagación ascendente del enmascaramiento.
+$X$ es a su vez la salida de un filtro así, centrado en la componente y con la
+pendiente fija $p = 4 f_\mathrm{c} / \mathrm{ERB}_n$ a los dos lados. Al pasar la intensidad del
 estímulo por cada filtro se obtiene la excitación $E(i)$, y una ley compresiva
 la transforma en la **sonoridad específica** $N'(i)$ en sonios/Cam (Fórmulas
 7–9), de la forma de nivel medio
@@ -313,7 +315,7 @@ y una etapa de inhibición binaural (Fórmulas 10–13) combina los oídos de mo
 que un sonido diótico es más sonoro que el mismo sonido en un solo oído. El
 ancla de 1 kHz / 40 dB SPL da exactamente 1 sonio.
 
-**ISO 532-3** lo hace variable en el tiempo. Un espectro deslizante de seis FFT paralelas con ventana de Hann (longitudes de segmento de 2 a 64 ms, cada una aportando su propio rango de frecuencias, actualizado cada $T_0 = 1$ ms) alimenta la misma cadena de excitación y sonoridad específica, integrada por dos suavizadores de primer orden en cascada con $\alpha = 1 - \mathrm{e}^{-T_0 / \tau}$,
+**ISO 532-3** lo hace variable en el tiempo. La forma de onda pasa primero por un filtro con la respuesta conjunta del oído externo y el oído medio. Un espectro deslizante de su salida, obtenido con seis FFT paralelas con ventana de Hann (longitudes de segmento de 2 a 64 ms, cada una aportando su propio rango de frecuencias, actualizado cada $T_0 = 1$ ms), alimenta la misma cadena de excitación y sonoridad específica, integrada por dos suavizadores de primer orden en cascada con $\alpha = 1 - \mathrm{e}^{-T_0 / \tau}$,
 
 $$
 S(t) = \alpha\ x(t) + (1 - \alpha)\ S(t - 1)

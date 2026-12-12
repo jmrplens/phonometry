@@ -1418,9 +1418,17 @@ from .psychoacoustics import (
     ISO532_2_ANCHOR_1KHZ_40DB_SONE as ISO532_2_ANCHOR_1KHZ_40DB_SONE,
 )
 from .psychoacoustics import ISO532_2_C as ISO532_2_C
+from .psychoacoustics import ISO532_2_PROGRAM_DIOTIC as ISO532_2_PROGRAM_DIOTIC
+from .psychoacoustics import (
+    ISO532_2_PROGRAM_ONE_BAND_80DB as ISO532_2_PROGRAM_ONE_BAND_80DB,
+)
 from .psychoacoustics import (
     ISO532_3_ANCHOR_1KHZ_40DB_SONE as ISO532_3_ANCHOR_1KHZ_40DB_SONE,
 )
+from .psychoacoustics import (
+    ISO532_3_C1_4_100HZ_50DB_PHON as ISO532_3_C1_4_100HZ_50DB_PHON,
+)
+from .psychoacoustics import ISO532_3_PROGRAM_LOW_TONES as ISO532_3_PROGRAM_LOW_TONES
 from .psychoacoustics import PA_WORKED_INPUT as PA_WORKED_INPUT
 from .psychoacoustics import PA_WORKED_VALUE as PA_WORKED_VALUE
 from .psychoacoustics import PA_WORKED_WFR as PA_WORKED_WFR

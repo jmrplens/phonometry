@@ -280,7 +280,7 @@ $$
 W(g) = (1 + p\ g)\ \mathrm{e}^{-p\ g}
 $$
 
-where the slope $p$ grows with the source level, broadening the lower skirt as level rises (ISO 532-2, Formulae 2–5); this reproduces the upward spread of masking. Passing the stimulus intensity through every filter gives the excitation $E(i)$, and a compressive law maps it to the **specific loudness** $N'(i)$ in sone/Cam (Formulae 7–9), of the mid-level form
+where the slope $p$ of the lower skirt falls as the level $X$ of the sound around a component rises, so that the skirt broadens (ISO 532-2, Formulae 2–5); this reproduces the upward spread of masking. $X$ is itself the output of such a filter, centred on the component with the fixed slope $p = 4 f_\mathrm{c} / \mathrm{ERB}_n$ on both sides. Passing the stimulus intensity through every filter gives the excitation $E(i)$, and a compressive law maps it to the **specific loudness** $N'(i)$ in sone/Cam (Formulae 7–9), of the mid-level form
 
 $$
 N'(i) = C \left[ \left( G\ \frac{E(i)}{E_0} + A \right)^{\alpha} - A^{\alpha} \right]
@@ -294,7 +294,7 @@ $$
 
 and a binaural-inhibition stage (Formulae 10–13) combines the ears so a diotic sound is louder than the same sound at one ear. The 1 kHz / 40 dB SPL anchor gives exactly 1 sone.
 
-**ISO 532-3** makes this time-varying. A running spectrum from six parallel Hann-windowed FFTs (segment lengths 2–64 ms, each contributing its own frequency range, updated every $T_0 = 1$ ms) drives the same excitation and specific-loudness chain, integrated by two cascaded first-order smoothers with $\alpha = 1 - \mathrm{e}^{-T_0 / \tau}$,
+**ISO 532-3** makes this time-varying. The waveform first passes a filter with the response of the outer and middle ear together. A running spectrum of its output from six parallel Hann-windowed FFTs (segment lengths 2–64 ms, each contributing its own frequency range, updated every $T_0 = 1$ ms) drives the same excitation and specific-loudness chain, integrated by two cascaded first-order smoothers with $\alpha = 1 - \mathrm{e}^{-T_0 / \tau}$,
 
 $$
 S(t) = \alpha\ x(t) + (1 - \alpha)\ S(t - 1)

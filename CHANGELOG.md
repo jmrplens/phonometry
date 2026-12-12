@@ -7,6 +7,37 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [4.1.0] - 2026-12-12
+
+4.1.0 gives the loudness of a different sound at each ear, by the
+Moore-Glasberg method of ISO 532-2 and by the hearing model of ECMA-418-2, and
+corrects the Moore-Glasberg loudness of complex and time-varying sounds, which
+now follows the programs ISO publishes with ISO 532-2 and ISO 532-3. No name
+was removed or renamed.
+
+Some numbers change. Recompute a loudness from
+`loudness_moore_glasberg_time` (up to 22 % for a low tone at a high level),
+from `loudness_moore_glasberg_from_third_octave` (up to 21 % for a sound in one
+low band) and from `loudness_moore_glasberg` or
+`loudness_moore_glasberg_from_spectrum` when several components lie close
+together (up to about 4 %). A single tone in ISO 532-2 does not move. Some
+calls that gave a wrong result without a word, or the right one under a wrong
+label, now raise `ValueError` or warn; each is listed under Changed or Fixed.
+
+### Highlights
+
+- **Two ears, two sounds.** `loudness_moore_glasberg` and its spectrum and
+  one-third-octave variants take a sound for each ear and return the loudness
+  of both and of each one after binaural inhibition (#1210).
+- **Earphones and head simulators.** The Moore-Glasberg functions take the
+  response at the eardrum of the device the sound is heard or recorded with.
+- **ECMA-418-2 in stereo.** Loudness, roughness and fluctuation strength
+  combine the two channels of a binaural recording as the standard says.
+- **Recordings of several channels are kept apart or refused by name**, from
+  the calibration take to onset detection and the in situ absorption of
+  ISO 13472-1.
+- **Six defects of the ISO 532 texts** are recorded in the errata registry.
+
 ### Added
 
 - **ECMA-418-2 loudness, roughness and fluctuation strength of two ears.**
@@ -73,7 +104,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   3.13 and 3.14, and keeps the pip route for a release that has not reached
   conda-forge yet. The software node of every page lists the conda-forge
   package beside PyPI, and so do the project links in `pyproject.toml`, which
-  PyPI shows from the next release on. CONTRIBUTING says what to compare in the update
+  PyPI shows from this release on. CONTRIBUTING says what to compare in the update
   conda-forge's bot opens after each release, and SECURITY.md which files the
   attestations cover and that the conda package is not among them.
 - **The errata registry covers ISO 532.** Six entries, in English and Spanish,
@@ -5051,7 +5082,8 @@ Chebyshev I/II, Elliptic, Bessel), A/C/Z weighting, Fast/Slow/Impulse time
 weighting, Linkwitz-Riley crossover, calibration and dBFS modes,
 multichannel support.
 
-[Unreleased]: https://github.com/jmrplens/phonometry/compare/v4.0.1...HEAD
+[Unreleased]: https://github.com/jmrplens/phonometry/compare/v4.1.0...HEAD
+[4.1.0]: https://github.com/jmrplens/phonometry/compare/v4.0.1...v4.1.0
 [4.0.1]: https://github.com/jmrplens/phonometry/compare/v4.0.0...v4.0.1
 [4.0.0]: https://github.com/jmrplens/phonometry/compare/v3.3.0...v4.0.0
 [4.0.0rc1]: https://github.com/jmrplens/phonometry/compare/v3.3.0...v4.0.0rc1

@@ -10,8 +10,8 @@ authors:
 repository-code: "https://github.com/jmrplens/phonometry"
 url: "https://phonometry.dev/"
 doi: "10.5281/zenodo.21215280"
-version: 4.0.1
-date-released: "2026-11-20"
+version: 4.1.0
+date-released: "2026-12-12"
 license: MIT
 keywords:
   - acoustics

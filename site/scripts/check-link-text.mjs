@@ -20,12 +20,8 @@
 // exactly when the audit fails it, and there are no lists of words to keep in
 // step with Lighthouse's.
 //
-// One shortcut. Besides the links, the gatherer asks the browser for the event
-// listeners of every one, three round trips a link and half the time of the
-// whole check, and the audit never reads them. The session handed to the
-// gatherer answers those requests itself, with no listeners.
-// check-link-text.test.mjs holds that the audit reads none, and that this
-// check finds what a full Lighthouse run finds on pages made to fail it.
+// check-link-text.test.mjs holds that this check finds what a full Lighthouse
+// run finds on pages made to fail it.
 //
 // A page is read once its load event has fired and two animation frames have
 // run since. The site sets `content-visibility: auto` on its collapsible
@@ -60,27 +56,6 @@ export const FORM_FACTORS = {
 	desktop: { formFactor: 'desktop', screenEmulation: screenEmulationMetrics.desktop, emulatedUserAgent: userAgents.desktop },
 };
 
-/** The requests the gatherer makes only to read event listeners, and the answers that mean none. */
-const LISTENER_ANSWERS = {
-	'DOM.getDocument': {},
-	'DOM.pushNodeByPathToFrontend': { nodeId: 0 },
-	'DOM.resolveNode': { object: {} },
-	'DOMDebugger.getEventListeners': { listeners: [] },
-};
-
-/**
- * The context the gatherer runs in: the driver's own, with a session that
- * answers the listener requests itself and passes every other one on.
- */
-function gathererContext(driver) {
-	const session = driver.defaultSession;
-	const sendCommand = (method, ...params) =>
-		Object.hasOwn(LISTENER_ANSWERS, method)
-			? Promise.resolve(LISTENER_ANSWERS[method])
-			: session.sendCommand(method, ...params);
-	return { driver: { executionContext: driver.executionContext, defaultSession: { sendCommand } } };
-}
-
 /** An address as a reader of the report wants it: the path, when it is on the site read. */
 function shown(href, base) {
 	return href.startsWith(`${base}/`) ? href.slice(base.length) : href;
@@ -111,7 +86,6 @@ export async function vagueLinks({ base, routes, forms = Object.keys(FORM_FACTOR
 			const driver = new Driver(page);
 			await driver.connect();
 			await emulate(driver.defaultSession, FORM_FACTORS[form]);
-			const context = gathererContext(driver);
 			for (let route = queue.shift(); route !== undefined; route = queue.shift()) {
 				let response;
 				try {
@@ -132,7 +106,7 @@ export async function vagueLinks({ base, routes, forms = Object.keys(FORM_FACTOR
 				// is reported and the run goes on to the next page.
 				try {
 					await page.evaluate(() => new Promise((ran) => requestAnimationFrame(() => requestAnimationFrame(ran))));
-					const anchors = await new AnchorElements().getArtifact(context);
+					const anchors = await new AnchorElements().getArtifact({ driver });
 					const { details } = LinkText.audit({ URL: { finalDisplayedUrl: page.url() }, AnchorElements: anchors });
 					for (const { href, text } of details.items) found.push({ form, route, href: shown(href, base), text });
 				} catch (error) {

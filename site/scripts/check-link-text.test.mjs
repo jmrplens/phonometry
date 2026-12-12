@@ -17,7 +17,6 @@ import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer } from 'node:http';
-import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { after, before, test } from 'node:test';
@@ -228,16 +227,6 @@ test('run as CI runs it, a link that reads "Start" fails at both form factors an
 	} finally {
 		await named.close();
 	}
-});
-
-test("the audit reads no event listeners, so the gatherer's session may answer those requests itself", () => {
-	const require = createRequire(import.meta.url);
-	const source = readFileSync(
-		join(dirname(require.resolve('lighthouse/package.json')), 'core/audits/seo/link-text.js'),
-		'utf8',
-	);
-	assert.match(source, /artifacts\.AnchorElements/, 'the audit no longer reads AnchorElements the way this test expects');
-	assert.doesNotMatch(source, /listeners/);
 });
 
 test('the check finds what a full Lighthouse run finds, at both form factors', async () => {

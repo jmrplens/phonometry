@@ -532,16 +532,20 @@ def test_invalid_inputs() -> None:
         psychoacoustics.loudness_moore_glasberg_from_spectrum(
             [(1000.0, 40.0)], presentation="mono"
         )
-    with pytest.raises(ValueError, match="component frequencies must be positive"):
+    with pytest.raises(
+        ValueError, match="frequencies of 'components' must be positive"
+    ):
         psychoacoustics.loudness_moore_glasberg_from_spectrum([(-10.0, 40.0)])
-    with pytest.raises(ValueError, match="components must contain only finite values"):
+    with pytest.raises(
+        ValueError, match="'components' must contain only finite values"
+    ):
         psychoacoustics.loudness_moore_glasberg_from_spectrum([(1000.0, np.inf)])
-    with pytest.raises(ValueError, match="band_levels must contain exactly"):
+    with pytest.raises(ValueError, match="'band_levels' must contain exactly"):
         psychoacoustics.loudness_moore_glasberg_from_third_octave(
             [60.0] * 10
         )  # wrong length
     empty = np.array([])
-    with pytest.raises(ValueError, match="Input signal 'x' cannot be empty"):
+    with pytest.raises(ValueError, match="^'x' must not be empty"):
         psychoacoustics.loudness_moore_glasberg(empty, FS)
     short = np.ones(100)
     with pytest.raises(ValueError, match="'fs' must be a positive sampling rate"):

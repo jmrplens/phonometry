@@ -98,6 +98,10 @@ _STRINGS: dict[str, str] = {
     "Loudness [sone]": "Sonoridad [sonios]",
     "Short-term loudness": "Sonoridad a corto plazo",
     "Long-term loudness": "Sonoridad a largo plazo",
+    "Long-term loudness, left ear": "Sonoridad a largo plazo, oído izquierdo",
+    "Long-term loudness, right ear": "Sonoridad a largo plazo, oído derecho",
+    "Left ear": "Oído izquierdo",
+    "Right ear": "Oído derecho",
     r"Specific tonality $T^{\prime}$ [$\mathrm{tu}_{\mathrm{HMS}}$]": r"Tonalidad específica $T^{\prime}$ [$\mathrm{tu}_{\mathrm{HMS}}$]",
     r"Tonality $T$ [$\mathrm{tu}_{\mathrm{HMS}}$]": r"Tonalidad $T$ [$\mathrm{tu}_{\mathrm{HMS}}$]",
     "Roughness $R$ [asper]": "Aspereza $R$ [asper]",
@@ -382,24 +386,41 @@ def plot_moore_glasberg_loudness(
 ) -> Axes:
     """Specific loudness N'(i) over the ERB-number (Cam) scale (ISO 532-2).
 
+    A result whose ears heard different sounds draws the pattern of each, the
+    left ear first, and a legend.
+
     :param result: A
         :class:`~phonometry.psychoacoustics.loudness.moore_glasberg.MooreGlasbergLoudness`.
     :param ax: Existing axes to draw on, or ``None`` to create a figure.
     :param language: Label language, ``"en"`` (default) or ``"es"``.
-    :param kwargs: Forwarded to the specific-loudness line ``plot`` call.
+    :param kwargs: Forwarded to the specific-loudness line ``plot`` call, the
+        left ear's when there are two.
     :return: The axes.
     """
     from .._i18n import format_number, localize_axes
 
     specific = np.asarray(result.specific, dtype=np.float64)
+    right = result.specific_right
     erb_number = np.asarray(result.erb_number, dtype=np.float64)
     ax = ax if ax is not None else _new_axes()
 
     style_default(kwargs, "color", _C_PRIMARY)
+    if right is not None:
+        kwargs.setdefault("label", _t("Left ear", language))
     ax.plot(erb_number, specific, **kwargs)
     ax.fill_between(
         erb_number, specific, color=style_get(kwargs, "color", _C_PRIMARY), alpha=0.25
     )
+    if right is not None:
+        ax.plot(
+            erb_number,
+            right,
+            color=_C_SECONDARY,
+            ls="--",
+            label=_t("Right ear", language),
+        )
+        ax.fill_between(erb_number, right, color=_C_SECONDARY, alpha=0.25)
+        ax.legend(loc="best", fontsize="small")
     ax.set_xlabel(_t("ERB number [Cam]", language))
     ax.set_ylabel(_t(r"Specific loudness $N^{\prime}$ [sone/Cam]", language))
     ax.set_xlim(erb_number[0], erb_number[-1])
@@ -423,6 +444,9 @@ def plot_moore_glasberg_time_loudness(
     **kwargs: Any,
 ) -> Axes:
     """Short-term and long-term loudness against time (ISO 532-3).
+
+    A result of a two-channel recording adds the long-term loudness of each
+    ear, which add up to that of the sound.
 
     :param result: A
         :class:`~phonometry.psychoacoustics.loudness.moore_glasberg_time.MooreGlasbergTimeVaryingLoudness`.
@@ -449,6 +473,19 @@ def plot_moore_glasberg_time_loudness(
     style_default(kwargs, "lw", 1.8)
     kwargs.setdefault("label", _t("Long-term loudness", language))
     ax.plot(time, ltl, **kwargs)
+    for ear, style, text in (
+        (result.long_term_loudness_left, "-.", "Long-term loudness, left ear"),
+        (result.long_term_loudness_right, ":", "Long-term loudness, right ear"),
+    ):
+        if ear is not None:
+            ax.plot(
+                time,
+                ear,
+                color=_C_SECONDARY,
+                ls=style,
+                lw=1.2,
+                label=_t(text, language),
+            )
     ax.axhline(result.n_max, color=_C_REFERENCE, ls="--", lw=1.0, alpha=0.7)
     ax.set_xlabel(_t(_AXIS_TIME, language))
     ax.set_ylabel(_t("Loudness [sone]", language))

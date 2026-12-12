@@ -4267,6 +4267,25 @@ def generate_moore_glasberg_specific_loudness(output_dir: str) -> None:
     plt.close()
 
 
+def generate_moore_glasberg_two_ears(output_dir: str) -> None:
+    """ISO 532-2 specific loudness of a different tone at each ear."""
+    print("Generating moore_glasberg_two_ears...")
+    from phonometry import psychoacoustics
+
+    # 1 kHz in the left ear and 3 kHz in the right, both at 60 dB SPL: the
+    # patterns meet only in the binaural inhibition, which takes a quarter
+    # off the tone at 1 kHz and a twentieth off the one at 3 kHz.
+    res = psychoacoustics.loudness_moore_glasberg_from_spectrum(
+        [(1000.0, 60.0)], components_right=[(3000.0, 60.0)], field="free"
+    )
+
+    _fig, ax = plt.subplots(figsize=(10, 6))
+    res.plot(ax=ax, language=_LANG)
+    plt.tight_layout()
+    save_figure(output_dir, "moore_glasberg_two_ears.svg")
+    plt.close()
+
+
 def generate_sottek_specific_tonality(output_dir: str) -> None:
     """ECMA-418-2 average specific tonality T'(z) of a 1 kHz tone."""
     print("Generating sottek_specific_tonality...")

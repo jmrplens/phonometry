@@ -89,10 +89,10 @@ the instantaneous sound pressure in pascals.
 
 | Name | Description |
 | :--- | :--- |
-| `x` | Calibrated pressure signal in pascals.  A 1-D array is treated as diotic (the same sound at both ears) for a binaural/diotic presentation, or as the single active ear for a monaural presentation; a two-channel `(n, 2)` array gives the left and right ear signals. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), which is where "calibrated" comes from without arithmetic: this model reads absolute levels, so an uncalibrated record is taken as if one digital unit were one pascal and the answer is wrong by however far that is from true. |
+| `x` | Calibrated pressure signal in pascals.  A 1-D signal is one sound, and `presentation` says which ears hear it; a recording of two channels, of shape `(2, samples)`, is the sound at the left ear and the sound at the right ear (a bare array of shape `(samples, 2)` is taken too).  Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), which is where "calibrated" comes from without arithmetic: this model reads absolute levels, so an uncalibrated record is taken as if one digital unit were one pascal and the answer is wrong by however far that is from true. |
 | `fs` | Sampling rate in Hz (positive). Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
-| `field` | Listening condition setting the outer-ear transfer: `"free"` (frontal free field, default), `"diffuse"` (diffuse field) or `"eardrum"` (levels already at the tympanic membrane). |
-| `presentation` | `"binaural"`/`"diotic"` (default) or `"monaural"`. |
+| `field` | Listening condition setting the outer-ear transfer: `"free"` (frontal free field, default), `"diffuse"` (diffuse field) or `"eardrum"` (levels already at the tympanic membrane, as in a recording made in the ear canals close to the eardrum, or with a simulator with ear canals). |
+| `presentation` | `"binaural"` (default: both ears hear the sound, each its own channel when there are two), `"diotic"` (the same sound at both ears) or `"monaural"` (one ear only).  The last two take one channel. |
 | `percentiles` | Fractions (percent) for which the exceeded long-term loudness is reported. |
 
 **Returns:** A [`MooreGlasbergTimeVaryingLoudness`](/reference/api/psychoacoustics/moore-glasberg-time/#mooreglasbergtimevaryingloudness).
@@ -101,7 +101,8 @@ the instantaneous sound pressure in pascals.
 
 | Exception | When |
 | :--- | :--- |
-| TypeError | if `fs` is not a single number, or `presentation` is not a text, or `x` holds a text or a value that is not a real number. An element of `percentiles` is refused the same way when it is not one real number. |
+| ValueError | if `x` has neither one channel nor two, is empty or holds a value that is not finite, if two channels come with a `presentation` other than `"binaural"`, or if `fs` is not positive. |
+| TypeError | if `fs` is not a single number, `field` or `presentation` is not a text, or `x` is a list of [`Signal`](/reference/api/io/io/#signal) or holds a text or a value that is not a real number. An element of `percentiles` is refused the same way when it is not one real number. |
 
 A steady 1 kHz tone at 40 dB SPL, binaural, free field, yields a peak
 long-term loudness of 1.000 sone (40 phon) by definition of the sone.
@@ -120,6 +121,11 @@ MooreGlasbergTimeVaryingLoudness(
     percentiles: Mapping[float, float],
     field: Literal['free', 'diffuse', 'eardrum'],
     presentation: Literal['binaural', 'diotic', 'monaural'],
+    *,
+    short_term_loudness_left: NDArray[np.float64] | None = None,
+    short_term_loudness_right: NDArray[np.float64] | None = None,
+    long_term_loudness_left: NDArray[np.float64] | None = None,
+    long_term_loudness_right: NDArray[np.float64] | None = None,
 )
 ```
 
@@ -139,6 +145,16 @@ exceeded 5 % of the time); the standard itself reports only the peak long-term l
 (clause 9), the percentiles are provided as a convenience.  `field` and
 `presentation` echo the listening conditions.
 
+`short_term_loudness_left`, `short_term_loudness_right`,
+`long_term_loudness_left` and `long_term_loudness_right` are the same
+two traces for each ear, in sone, when the recording had two channels.
+They are taken after binaural inhibition, so at every frame the two ears
+add up to the trace of the sound.  Their maxima need not add up to
+`n_max`: the two ears may peak at different times.  The standard states
+a loudness level only for a sound heard with both ears, so there is none
+per ear.  With one channel they are `None`: each ear has half of the
+loudness of a binaural or diotic sound, and one ear all of a monaural one.
+
 **Attributes**
 
 | Name | Description |
@@ -157,6 +173,8 @@ MooreGlasbergTimeVaryingLoudness.plot(
 ```
 
 Plot the short-term and long-term loudness against time.
+
+A result with two ears adds the long-term loudness of each.
 
 Requires matplotlib (the `[plot]` extra); returns the
 `Axes`.  See `phonometry._plot.psychoacoustics`.

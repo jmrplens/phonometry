@@ -2,8 +2,9 @@
 """Domain 3 - Psychoacoustics.
 
 Loudness, sharpness and the equal-loudness contours: ISO 532-1 (Zwicker),
-ISO 532-2 (Moore-Glasberg), ISO 532-3 (ECMA-418-2 Sottek Hearing Model),
-DIN 45692 sharpness and the ISO 226 contours.
+ISO 532-2 (Moore-Glasberg), ISO 532-3 (Moore-Glasberg-Schlittenlacher), the
+Sottek Hearing Model of ECMA-418-2, DIN 45692 sharpness and the ISO 226
+contours.
 
 The expected values are the fixtures the standards themselves ship. ISO 532-1
 Annex B publishes both the expected loudness of its test signals and the
@@ -303,6 +304,23 @@ def _chk_mg_loudness() -> Outcome:
 
 @register(
     "Psychoacoustics",
+    "ISO 532-2:2017 Clause 8.1 / Annex C",
+    "Moore-Glasberg loudness of 1 kHz in one ear and 3 kHz in the other, 60 dB each",
+)
+def _chk_mg_two_ears() -> Outcome:
+    # No example of the standard has a different sound at each ear; the
+    # expected value is what the program published with it computes.
+    _, left, right, field, (expected, _, _) = ref.ISO532_2_PROGRAM_TWO_EARS[-1]
+    computed = float(
+        ph.psychoacoustics.loudness_moore_glasberg_from_spectrum(
+            left, components_right=right, field=cast("Literal['free']", field)
+        ).loudness
+    )
+    return numeric(expected, computed, 0.002, unit="sone", places=4)
+
+
+@register(
+    "Psychoacoustics",
     "ISO 532-3:2023 Annex C.1",
     "Moore-Glasberg-Schlittenlacher peak LTL, steady 1 kHz / 40 dB",
 )
@@ -333,6 +351,32 @@ def _chk_mg_time_low_tone() -> Outcome:
         unit="phon",
         places=1,
     )
+
+
+@register(
+    "Psychoacoustics",
+    "ISO 532-3:2023 Clause 7.8 / Annex A",
+    "Peak LTL of 0.3 s of 1 kHz in one ear and 3 kHz in the other, 60 dB each",
+)
+def _chk_mg_time_two_ears() -> Outcome:
+    # As above: the expected value is computed by the program published with
+    # the standard. The tolerance is 0.5 %, where clause 8 allows 2.8 phon.
+    fs = 32000.0
+    left, right, field, (expected, _, _) = ref.ISO532_3_PROGRAM_TWO_EARS[3]
+    k = np.arange(1, 9601)
+    ears = [
+        math.sqrt(2.0)
+        * 2e-5
+        * 10.0 ** (level / 20.0)
+        * np.sin(2.0 * np.pi * frequency * k / fs)
+        for frequency, level in (left, right)
+    ]
+    computed = float(
+        ph.psychoacoustics.loudness_moore_glasberg_time(
+            np.stack(ears), fs, field=cast("Literal['free']", field)
+        ).n_max
+    )
+    return numeric(expected, computed, 0.03, unit="sone", places=4)
 
 
 @register(

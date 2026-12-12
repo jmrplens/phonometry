@@ -3086,8 +3086,8 @@ export const glossary = [
         },
         guide: "perception/psychoacoustics/loudness",
         definition: {
-          en: "Specific loudness: the loudness density along the critical-band scale, whose integral is $N$.",
-          es: "Sonoridad específica: la densidad de sonoridad a lo largo de la escala de bandas críticas, cuya integral es $N$.",
+          en: "Specific loudness: the loudness density along the critical-band scale. Its integral is $N$ in ISO 532-1; in ISO 532-2 it is the loudness of one ear before binaural inhibition.",
+          es: "Sonoridad específica: la densidad de sonoridad a lo largo de la escala de bandas críticas. Su integral es $N$ en ISO 532-1; en ISO 532-2 es la sonoridad de un oído antes de la inhibición binaural.",
         },
       },
       {

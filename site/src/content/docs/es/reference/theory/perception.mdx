@@ -305,15 +305,14 @@ $$
 N'(i) = C \left[ \left( G\ \frac{E(i)}{E_0} + A \right)^{\alpha} - A^{\alpha} \right]
 $$
 
-con la constante de calibración $C = 0{,}0617$ sonios/Cam (ISO 532-2; $0{,}063$ en ISO 532-3). La sonoridad total es el área bajo el patrón,
+con la constante de calibración $C = 0{,}0617$ sonios/Cam (ISO 532-2; $0{,}063$ en ISO 532-3). Cada oído tiene su propio patrón, $N'_\mathrm{L}$ el izquierdo y $N'_\mathrm{R}$ el derecho, y el sonido de un oído hace que el otro suene menos. Los patrones se suavizan primero a lo largo de la escala Cam, $N'_\mathrm{sm}(i) = \sum_{\Delta i} N'(i - \Delta i)\ \mathrm{e}^{-(0{,}08\,\Delta i)^2}$, y la sonoridad del oído izquierdo se divide por un factor de inhibición que depende de su cociente (Fórmulas 10–13),
 
 $$
-N = \int N'(i)\ di \ \ \text{sonios}
+N_\mathrm{L} = \int \frac{N'_\mathrm{L}(i)}{INH_\mathrm{L}(i)}\ di, \qquad
+INH_\mathrm{L}(i) = \frac{2}{1 + \left[ \operatorname{sech}\left( N'_\mathrm{R,sm}(i) / N'_\mathrm{L,sm}(i) \right) \right]^{1{,}5978}}
 $$
 
-y una etapa de inhibición binaural (Fórmulas 10–13) combina los oídos de modo
-que un sonido diótico es más sonoro que el mismo sonido en un solo oído. El
-ancla de 1 kHz / 40 dB SPL da exactamente 1 sonio.
+y la del derecho igual, con el cociente invertido. El total es $N = N_\mathrm{L} + N_\mathrm{R}$ en sonios. Con el oído derecho en silencio el factor vale 1 y $N$ es el área bajo el único patrón; con el mismo sonido en los dos oídos vale 1,333, así que dos oídos dan 1,5 veces lo de uno. El ancla de 1 kHz / 40 dB SPL, oída con los dos oídos, da exactamente 1 sonio.
 
 **ISO 532-3** lo hace variable en el tiempo. La forma de onda pasa primero por un filtro con la respuesta conjunta del oído externo y el oído medio. Un espectro deslizante de su salida, obtenido con seis FFT paralelas con ventana de Hann (longitudes de segmento de 2 a 64 ms, cada una aportando su propio rango de frecuencias, actualizado cada $T_0 = 1$ ms), alimenta la misma cadena de excitación y sonoridad específica, integrada por dos suavizadores de primer orden en cascada con $\alpha = 1 - \mathrm{e}^{-T_0 / \tau}$,
 

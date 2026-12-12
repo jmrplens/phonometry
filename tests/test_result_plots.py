@@ -171,6 +171,9 @@ from result_factories import (
     _miso_coherence,
     _modulation,
     _monte_carlo,
+    _moore_glasberg,
+    _moore_glasberg_time_two_ears,
+    _moore_glasberg_two_ears,
     _neck_loop_characteristics,
     _neck_loop_verification,
     _open_plan,
@@ -419,6 +422,9 @@ _PROTECTOR_ATTENUATION = [
 
 _KWARG_PLOT_CASES = [
     ("zwicker", _zwicker_stationary, "line"),
+    ("moore_glasberg", _moore_glasberg, "line"),
+    ("moore_glasberg_two_ears", _moore_glasberg_two_ears, "line"),
+    ("moore_glasberg_time_two_ears", _moore_glasberg_time_two_ears, "line"),
     ("sti", _sti, "bar"),
     ("airborne", _airborne_rating, "line"),
     ("impact", _impact_rating, "line"),

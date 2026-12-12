@@ -135,10 +135,10 @@ is measured, and how much a hearing protector takes off.
   likewise the numeric criterion only: ECMA-418-1 also requires aural
   confirmation of a prominent tone, and that stays with you.
 
-- **Not covered.** **Everything is monaural.** The binaural combinations of ECMA-418-2 are not
-  implemented, so a two-channel recording is analysed one ear at a time, and
-  nothing here models localisation, spatial release from masking or binaural
-  loudness summation.
+- **Not covered.** **Two ears are combined in loudness only, and only by ISO 532-2 and
+  ISO 532-3.** The binaural combinations of ECMA-418-2 are not implemented, so
+  its metrics analyse a two-channel recording one ear at a time, and nothing here
+  models localisation or spatial release from masking.
 
 - **Not covered.** **No listening test is replaced.** STOI returns the correlation-based index
   and not a percentage of words understood, because that mapping is fitted per

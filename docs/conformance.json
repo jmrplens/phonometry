@@ -3,12 +3,12 @@
   "library": "4.0.1",
   "generator": "scripts/conformance_report.py",
   "counts": {
-    "checks": 1900,
-    "passing": 1900,
+    "checks": 1902,
+    "passing": 1902,
     "failing": 0,
     "domains": 111,
     "citation_groups": 523,
-    "citations": 1346,
+    "citations": 1348,
     "designations": 230,
     "sources": 121
   },
@@ -152,8 +152,8 @@
     {
       "id": "psychoacoustics",
       "title": "Psychoacoustics",
-      "checks": 19,
-      "passing": 19
+      "checks": 21,
+      "passing": 21
     },
     {
       "id": "speech-transmission-iec-60268-16",
@@ -8082,6 +8082,39 @@
       "verdict": "pass"
     },
     {
+      "id": "psychoacoustics/iso-532-2-2017-clause-8-1-annex-c/moore-glasberg-loudness-of-1-khz-in-one-ear-and-3-khz-in-the-other-60-db-each",
+      "domain": "psychoacoustics",
+      "reference": {
+        "cite": "ISO 532-2:2017 Clause 8.1 / Annex C",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 532-2",
+            "edition": "2017",
+            "clause": "Clause 8.1 / Annex C"
+          }
+        ]
+      },
+      "quantity": "Moore-Glasberg loudness of 1 kHz in one ear and 3 kHz in the other, 60 dB each",
+      "kind": "scalar",
+      "expected": {
+        "value": 6.536557271
+      },
+      "computed": {
+        "value": 6.5371
+      },
+      "unit": "sone",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.002
+      },
+      "deviation": {
+        "value": 0.0005
+      },
+      "precision": 4,
+      "verdict": "pass"
+    },
+    {
       "id": "psychoacoustics/iso-532-3-2023-annex-c-1/moore-glasberg-schlittenlacher-peak-ltl-steady-1-khz-40-db",
       "domain": "psychoacoustics",
       "reference": {
@@ -8145,6 +8178,39 @@
         "value": 0.096
       },
       "precision": 1,
+      "verdict": "pass"
+    },
+    {
+      "id": "psychoacoustics/iso-532-3-2023-clause-7-8-annex-a/peak-ltl-of-0-3-s-of-1-khz-in-one-ear-and-3-khz-in-the-other-60-db-each",
+      "domain": "psychoacoustics",
+      "reference": {
+        "cite": "ISO 532-3:2023 Clause 7.8 / Annex A",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 532-3",
+            "edition": "2023",
+            "clause": "Clause 7.8 / Annex A"
+          }
+        ]
+      },
+      "quantity": "Peak LTL of 0.3 s of 1 kHz in one ear and 3 kHz in the other, 60 dB each",
+      "kind": "scalar",
+      "expected": {
+        "value": 6.218666
+      },
+      "computed": {
+        "value": 6.2271
+      },
+      "unit": "sone",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.03
+      },
+      "deviation": {
+        "value": 0.0084
+      },
+      "precision": 4,
       "verdict": "pass"
     },
     {

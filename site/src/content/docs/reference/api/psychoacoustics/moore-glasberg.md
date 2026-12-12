@@ -8,8 +8,8 @@ sidebar:
 Stationary loudness per ISO 532-2:2017 (Moore-Glasberg method).
 
 Clean-room implementation of the spectral loudness model of ISO 532-2:2017,
-the third calculation method of the ISO 532 series (distinct from the Zwicker
-method of ISO 532-1 and the Sottek model of ECMA-418-2).  The procedure of
+which is neither the Zwicker method of ISO 532-1 nor the Sottek model of
+ECMA-418-2.  The procedure of
 Clause 7 (Figure 1) transforms a stationary sound spectrum into a loudness
 value through five stages:
 
@@ -38,6 +38,11 @@ takes the exact sinusoidal-component representation of clauses 5.2/5.4,
 band levels of clause 5.5, and [`loudness_moore_glasberg`](/reference/api/psychoacoustics/moore-glasberg/#loudness_moore_glasberg) forms the
 narrowband (FFT) line spectrum of a calibrated pressure signal and feeds it to
 the exact sinusoidal-component method.
+
+Each of the three takes the sound at one ear, or a different one at each ear.
+The two spectra meet only in the binaural inhibition of clause 8.1, where the
+sound at one ear makes the other a little less loud.  Annex A asks for caution
+with monaural sounds and with sounds that differ at the two ears.
 
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 
@@ -69,10 +74,10 @@ calibrated so that `x` is the instantaneous sound pressure in pascals.
 
 | Name | Description |
 | :--- | :--- |
-| `x` | Single-channel calibrated pressure signal in pascals. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), which is where "calibrated" comes from without arithmetic: this model reads absolute levels, so an uncalibrated record is taken as if one digital unit were one pascal and the answer is wrong by however far that is from true. |
+| `x` | Calibrated pressure signal in pascals.  A 1-D signal is one sound, and `presentation` says which ears hear it; a recording of two channels, of shape `(2, samples)`, is the sound at the left ear and the sound at the right ear (a bare array of shape `(samples, 2)` is taken too).  Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), which is where "calibrated" comes from without arithmetic: this model reads absolute levels, so an uncalibrated record is taken as if one digital unit were one pascal and the answer is wrong by however far that is from true. |
 | `fs` | Sampling rate in Hz (positive). Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
-| `field` | `"free"` (default), `"diffuse"` or `"eardrum"`. |
-| `presentation` | `"binaural"` (default; alias `"diotic"`) or `"monaural"`. |
+| `field` | `"free"` (default), `"diffuse"` or `"eardrum"`.  The first two add the outer ear to a recording made without the listener; for one made in the ear canals close to the eardrum, or with a head and torso simulator with ear canals, use `"eardrum"`, or the outer ear is counted twice. |
+| `presentation` | `"binaural"` (default: both ears hear the sound, each its own channel when there are two), `"diotic"` (the same sound at both ears) or `"monaural"` (one ear only).  The last two take one channel. |
 
 **Returns:** A [`MooreGlasbergLoudness`](/reference/api/psychoacoustics/moore-glasberg/#mooreglasbergloudness).
 
@@ -80,7 +85,8 @@ calibrated so that `x` is the instantaneous sound pressure in pascals.
 
 | Exception | When |
 | :--- | :--- |
-| TypeError | if `fs` is not a single number, or `field` or `presentation` is not a text. |
+| ValueError | if `x` has neither one channel nor two, is empty or holds a value that is not finite, if two channels come with a `presentation` other than `"binaural"`, or if `fs` is not positive. |
+| TypeError | if `fs` is not a single number, `field` or `presentation` is not a text, or `x` is a list of [`Signal`](/reference/api/io/io/#signal) or holds a text or a value that is not a real number. |
 
 ## loudness_moore_glasberg_from_spectrum
 
@@ -88,6 +94,7 @@ calibrated so that `x` is the instantaneous sound pressure in pascals.
 loudness_moore_glasberg_from_spectrum(
     components: NumericArrayLike,
     *,
+    components_right: NumericArrayLike | None = None,
     field: Literal['free', 'diffuse', 'eardrum'] = 'free',
     presentation: Literal['binaural', 'diotic', 'monaural'] = 'binaural',
 ) -> MooreGlasbergLoudness
@@ -106,8 +113,9 @@ closely spaced components of clause 5.3.
 | Name | Description |
 | :--- | :--- |
 | `components` | `(frequency_Hz, level_dB)` pairs, as a sequence of pairs or an `(n, 2)` array.  An empty spectrum yields zero loudness. |
-| `field` | Listening condition setting the outer-ear transfer: `"free"` (frontal free field, default), `"diffuse"` (diffuse field) or `"eardrum"` (levels already specified at the tympanic membrane, e.g. a flat earphone). |
-| `presentation` | `"binaural"` (default; `"diotic"` is an equivalent alias: the same sound at both ears) or `"monaural"` (one ear only). |
+| `components_right` | The spectrum at the right ear, in the same form, when the two ears hear different sounds; `components` is then the left ear's.  The two need not share frequencies or length, and an empty one is a silent ear.  `None` (default) leaves it to `presentation` whether the right ear hears `components` too. |
+| `field` | Listening condition setting the outer-ear transfer: `"free"` (frontal free field, default), `"diffuse"` (diffuse field) or `"eardrum"` (levels already specified at the tympanic membrane, e.g. a flat earphone, or a microphone in the ear canal close to it). |
+| `presentation` | `"binaural"` (default: both ears hear the sound, each its own with `components_right`), `"diotic"` (the same sound at both ears) or `"monaural"` (one ear only). |
 
 **Returns:** A [`MooreGlasbergLoudness`](/reference/api/psychoacoustics/moore-glasberg/#mooreglasbergloudness).
 
@@ -115,7 +123,8 @@ closely spaced components of clause 5.3.
 
 | Exception | When |
 | :--- | :--- |
-| TypeError | if `field` or `presentation` is not a text, or `components` holds a text or a value that is not a real number. |
+| ValueError | if a spectrum is not a list of pairs of finite numbers with positive frequencies, or `components_right` comes with a `presentation` other than `"binaural"`. |
+| TypeError | if `field` or `presentation` is not a text, or `components` or `components_right` holds a text or a value that is not a real number. |
 
 A 1 kHz tone at 40 dB SPL in a free field presented binaurally yields
 1.000 sone / 40 phon by definition of the sone.
@@ -126,6 +135,7 @@ A 1 kHz tone at 40 dB SPL in a free field presented binaurally yields
 loudness_moore_glasberg_from_third_octave(
     band_levels: NumericArrayLike,
     *,
+    band_levels_right: NumericArrayLike | None = None,
     field: Literal['free', 'diffuse', 'eardrum'] = 'free',
     presentation: Literal['binaural', 'diotic', 'monaural'] = 'binaural',
 ) -> MooreGlasbergLoudness
@@ -144,8 +154,9 @@ sinusoidal components and the exact method is applied.
 | Name | Description |
 | :--- | :--- |
 | `band_levels` | 29 band levels in dB SPL (re 20 uPa), 25 Hz..16 kHz. |
-| `field` | `"free"` (default), `"diffuse"` or `"eardrum"`. |
-| `presentation` | `"binaural"` (default; alias `"diotic"`) or `"monaural"`. |
+| `band_levels_right` | The 29 band levels at the right ear, when the two ears hear different sounds; `band_levels` is then the left ear's. `None` (default) leaves it to `presentation` whether the right ear hears `band_levels` too.  A sound at one ear alone needs no second list: it is the `"monaural"` presentation. |
+| `field` | `"free"` (default), `"diffuse"` or `"eardrum"`; levels measured in the ear canals close to the eardrum are `"eardrum"`. |
+| `presentation` | `"binaural"` (default: both ears hear the sound, each its own with `band_levels_right`), `"diotic"` (the same sound at both ears) or `"monaural"` (one ear only). |
 
 **Returns:** A [`MooreGlasbergLoudness`](/reference/api/psychoacoustics/moore-glasberg/#mooreglasbergloudness).
 
@@ -153,7 +164,8 @@ sinusoidal components and the exact method is applied.
 
 | Exception | When |
 | :--- | :--- |
-| TypeError | if `field` or `presentation` is not a text, or `band_levels` holds a text or a value that is not a real number. |
+| ValueError | if a list does not hold 29 finite levels, or `band_levels_right` comes with a `presentation` other than `"binaural"`. |
+| TypeError | if `field` or `presentation` is not a text, or `band_levels` or `band_levels_right` holds a text or a value that is not a real number. |
 
 ## MooreGlasbergLoudness
 
@@ -166,6 +178,8 @@ MooreGlasbergLoudness(
     frequencies: NDArray[np.float64],
     field: Literal['free', 'diffuse', 'eardrum'],
     presentation: Literal['binaural', 'diotic', 'monaural'],
+    *,
+    specific_right: NDArray[np.float64] | None = None,
 )
 ```
 
@@ -177,16 +191,43 @@ level relationship of Table 5).  `specific` holds the specific loudness
 N'(i) in sone/Cam sampled at the ERB-number grid `erb_number` (Cam),
 i.e. i from 1.8 Cam to 38.9 Cam in 0.1 Cam steps (372 values), and
 `frequencies` the corresponding auditory-filter centre
-frequencies in Hz.  For a binaural (diotic) result the specific-loudness
-pattern is that of a single ear before binaural inhibition; the total
-`loudness` already includes the binaural summation.  `field` and
-`presentation` echo the listening conditions.
+frequencies in Hz.  `field` and `presentation` echo the listening
+conditions.
+
+The pattern is that of one ear before binaural inhibition, and the total
+`loudness` is taken after it, over the two ears: the area under
+`specific` is the total only for a monaural presentation.
+`specific_right` is the pattern of the right ear when the two ears heard
+different sounds, and `specific` is then the left ear's; it is `None`
+when one sound was given, which the right ear heard as the left one did
+(`"binaural"` and `"diotic"`) or not at all (`"monaural"`).
+`loudness_left` and `loudness_right` are the two parts of
+`loudness`.
 
 **Attributes**
 
 | Name | Description |
 | :--- | :--- |
 | `presentation` | One of `"binaural"`, `"diotic"` or `"monaural"`. |
+
+### MooreGlasbergLoudness.loudness_left
+
+*property*
+
+Loudness of the sound at the left ear, in sone (clause 8.1).
+
+It is taken after the inhibition by the sound at the right ear, so it
+and `loudness_right` add up to `loudness`.  A monaural sound
+is at the left ear, whichever ear heard it: the model does not tell
+them apart.
+
+### MooreGlasbergLoudness.loudness_right
+
+*property*
+
+Loudness of the sound at the right ear, in sone (clause 8.1).
+
+See `loudness_left`; it is 0 for a monaural sound.
 
 ### MooreGlasbergLoudness.plot()
 
@@ -200,6 +241,8 @@ MooreGlasbergLoudness.plot(
 ```
 
 Plot the specific loudness N'(i) over the ERB-number scale.
+
+A result with a pattern per ear draws the two, with a legend.
 
 Requires matplotlib (the `[plot]` extra); returns the
 `Axes`.  See `phonometry._plot.psychoacoustics`.

@@ -306,6 +306,8 @@ hearing.
 - **Moore, B. C. J. (2013).** *An introduction to the psychology of hearing* (6th ed.). Brill. https://doi.org/10.1163/9789004252424
   The standard textbook on auditory perception; pages 76-77 give the Glasberg and Moore (1990) ERB_N auditory-filter bandwidth and the Cam (ERB_N number) frequency scale the loudness models are written on.
   Cited by [Advanced Loudness (ISO 532-2/-3, ECMA-418-2)](../perception/psychoacoustics/advanced-loudness.md).
+- **Moore, B. C. J., & Glasberg, B. R. (2007).** Modeling binaural loudness. *The Journal of the Acoustical Society of America*, *121*(3), 1604-1612. https://doi.org/10.1121/1.2431331
+  Cited by [Advanced Loudness (ISO 532-2/-3, ECMA-418-2)](../perception/psychoacoustics/advanced-loudness.md).
 - **National Institute for Occupational Safety and Health. (1998).** [*Criteria for a recommended standard: Occupational noise exposure — Revised criteria 1998*](https://www.cdc.gov/niosh/docs/98-126/pdfs/98-126.pdf) (DHHS/NIOSH Publication No. 98-126). https://doi.org/10.26616/NIOSHPUB98126
   The freely available criteria document behind the 85 dB(A) recommended exposure limit and the hearing-conservation and fence discussion.
   Cited by [Noise-induced hearing loss (ISO 1999)](../perception/hearing/noise-induced-hearing-loss.md) and [Occupational Noise Exposure (ISO 9612)](../perception/hearing/occupational-exposure.md).

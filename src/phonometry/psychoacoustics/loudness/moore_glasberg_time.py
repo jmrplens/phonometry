@@ -746,6 +746,16 @@ def _smooth(pattern: NDArray[np.float64]) -> NDArray[np.float64]:
     return smoothed
 
 
+def _long_term_loudness(short_term: float, previous: float) -> float:
+    """Long-term loudness of one ear in a frame (clause 7.9, Formulae 18-21).
+
+    ``previous`` is that of the frame before: the attack coefficient applies
+    when the short-term loudness is above it, the release one otherwise.
+    """
+    alpha = _ALPHA_AL if short_term > previous else _ALPHA_RL
+    return alpha * short_term + (1.0 - alpha) * previous
+
+
 def _short_term_loudness(
     stsl_l: NDArray[np.float64], stsl_r: NDArray[np.float64]
 ) -> tuple[float, float]:
@@ -1075,14 +1085,8 @@ def loudness_moore_glasberg_time(
     for k in range(n_frames):
         s_left, s_right = _short_term_loudness(stsl_l[k], stsl_r[k])
         stl[:, k] = s_left, s_right
-        if s_left > ltl_left:
-            ltl_left = _ALPHA_AL * s_left + (1.0 - _ALPHA_AL) * ltl_left
-        else:
-            ltl_left = _ALPHA_RL * s_left + (1.0 - _ALPHA_RL) * ltl_left
-        if s_right > ltl_right:
-            ltl_right = _ALPHA_AL * s_right + (1.0 - _ALPHA_AL) * ltl_right
-        else:
-            ltl_right = _ALPHA_RL * s_right + (1.0 - _ALPHA_RL) * ltl_right
+        ltl_left = _long_term_loudness(s_left, ltl_left)
+        ltl_right = _long_term_loudness(s_right, ltl_right)
         ltl[:, k] = ltl_left, ltl_right
 
     time = np.arange(n_frames, dtype=np.float64) * (_FRAME_MS * 1e-3)

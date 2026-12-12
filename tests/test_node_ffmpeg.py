@@ -26,7 +26,7 @@ if str(_ROOT / "scripts") not in sys.path:
 import node_ffmpeg
 
 _SHA = "a" * 64
-_BASE = "https://github.com/BtbN/FFmpeg-Builds/releases/download"
+_BASE = "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download"
 _GPL_9 = "ffmpeg-n9.0.2-17-g2a571b6068-linux64-gpl-9.0.tar.xz"
 _GPL_8 = "ffmpeg-n8.1.3-9-g29e619e767-linux64-gpl-8.1.tar.xz"
 _OTHERS = (

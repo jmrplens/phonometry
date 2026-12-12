@@ -80,7 +80,7 @@ def test_the_gpu_stage_reaches_the_video_encoder() -> None:
 def test_ffmpeg_is_a_static_build_pinned_by_url_and_sha256() -> None:
     pinned = node_ffmpeg.pin(_TEXT)
     assert pinned.url.startswith(
-        "https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-"
+        "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/autobuild-"
     )
     assert re.search(
         r"/ffmpeg-n\d+\.\d+[^/]*-linux64-gpl-\d+\.\d+\.tar\.xz$", pinned.url

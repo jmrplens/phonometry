@@ -15,12 +15,11 @@ than the long-term loudness, release is slower than attack, a steady tone gives
 a flat trace at the ISO 532-2 stationary value, silence gives zero, and the
 percentile / plotting / validation plumbing behaves.
 
-The synthetic-tone values of Annex B (WAV-file signals 2/6-8) are not
-reproduced here: those waveform files are not distributed with this
-implementation, and the tabulated 250 Hz / 80 dB value (69.3 phon) sits about
-5 phon below the ISO 226 equal-loudness contour, whereas this model reproduces
-that contour (and agrees with the validated ISO 532-2 stationary module) to
-within ~1.5 phon.  Annex C.1 is therefore the tone oracle used.
+The waveform files of Annex B are not distributed with this implementation.
+Its signal 2 is asserted at the frequency the file holds: Table B.1 names a
+250 Hz tone at 80 dB and prints 69.3 phon for it, 5 phon below the ISO 226
+contour, because the file is the 48 kHz signal of ISO 532-1 under a 32 kHz
+header and so a tone of 166.7 Hz.
 """
 
 import dataclasses
@@ -29,6 +28,7 @@ from typing import Any
 
 import numpy as np
 import pytest
+from reference_data import ISO532_3_PROGRAM_LOW_TONES
 
 from phonometry import psychoacoustics
 from phonometry.psychoacoustics.loudness.moore_glasberg_time import _ALPHA_AL, _ALPHA_RL
@@ -45,6 +45,17 @@ def _tone(frequency: float, level: float, duration: float = 1.3) -> np.ndarray:
     t = np.arange(round(duration * FS)) / FS
     p_rms = 2e-5 * 10.0 ** (level / 20.0)
     return np.sqrt(2.0) * p_rms * np.sin(2.0 * np.pi * frequency * t)
+
+
+def _ramped(
+    frequency: float, level: float, duration: float = 1.0, fs: float = FS
+) -> np.ndarray:
+    """The tone of :func:`_tone` with rise and fall times of 100 ms (Annex C)."""
+    t = np.arange(round(duration * fs)) / fs
+    ends = np.clip(np.minimum(t, duration - t) / 0.1, 0.0, 1.0)
+    envelope = 0.5 - 0.5 * np.cos(np.pi * ends)
+    amplitude = np.sqrt(2.0) * 2e-5 * 10.0 ** (level / 20.0)
+    return np.asarray(envelope * amplitude * np.sin(2.0 * np.pi * frequency * t))
 
 
 @pytest.fixture(scope="module")
@@ -94,24 +105,51 @@ def test_anchor_1khz_40db_is_one_sone(mg_tone: MgTone) -> None:
 
 @pytest.mark.parametrize(
     ("fs", "expected_n_max"),
-    [(32000.0, 0.9918), (44100.0, 0.9926), (48000.0, 0.9900)],
+    [(32000.0, 0.9927), (44100.0, 0.9926), (48000.0, 0.9926)],
 )
 def test_anchor_holds_at_native_sample_rates(fs: float, expected_n_max: float) -> None:
     """The Annex C.1 anchor at the documented native-fs conformance mode.
 
     The module processes at the native sampling rate instead of the
     clause 5 32 kHz conversion (see the module docstring); this pins the
-    anchor n_max at the three common rates (0.3 % cross-rate spread, far
+    anchor n_max at the three common rates (0.02 % cross-rate spread, far
     inside the 2.8 phon expanded uncertainty of clause 8) so a change to
     the spectral plan or calibration shows up here. A 0.5 s tone is used:
     the long-term smoothing has not fully settled there, which makes the
-    pin sensitive to the temporal chain as well; at 1.3 s the same anchor
-    reads 1.0000/1.0000/0.9982.
+    pin sensitive to the temporal chain as well; settled, the same anchor
+    reads 1.0000/0.9998/0.9999.
     """
     t = np.arange(round(0.5 * fs)) / fs
     x = np.sqrt(2.0) * 2e-5 * 10.0 ** (40.0 / 20.0) * np.sin(2.0 * np.pi * 1000.0 * t)
     res = psychoacoustics.loudness_moore_glasberg_time(x, fs)
-    assert res.n_max == pytest.approx(expected_n_max, abs=0.003)
+    assert res.n_max == pytest.approx(expected_n_max, abs=0.0003)
+
+
+@pytest.mark.parametrize("fs", [11025.0, 22050.0, 44100.0, 48000.0])
+def test_frames_stay_a_millisecond_apart_at_every_rate(fs: float) -> None:
+    """Frame k describes the sound at k ms (clause 7.3), also at 44.1 kHz.
+
+    A constant step of round(fs/1000) samples is 0.9977 ms at 44.1 kHz and its
+    fractions: a 0.5 s signal then got 502 frames, the last one stated at
+    0.501 s, past its own end.
+    """
+    from phonometry.psychoacoustics.loudness.moore_glasberg_time import _frame_centres
+
+    centres = _frame_centres(round(0.5 * fs), fs)
+    np.testing.assert_allclose(centres / fs, np.arange(500) / 1000.0, atol=0.51 / fs)
+
+
+def test_a_late_onset_is_placed_at_its_own_time_at_44100_hz() -> None:
+    """The onset of a sound late in the signal is read where it happens."""
+    fs = 44100.0
+    x = np.zeros(round(2.0 * fs))
+    start = round(1.9 * fs)
+    x[start:] = 0.2 * np.sin(2.0 * np.pi * 8000.0 * np.arange(x.size - start) / fs)
+    res = psychoacoustics.loudness_moore_glasberg_time(x, fs)
+    assert res.times.size == 2000
+    # An abrupt onset is first met by the longest window, 64 ms long, 32 ms ahead.
+    first = res.times[np.argmax(res.short_term_loudness > 0.0)]
+    assert first == pytest.approx(1.9 - 0.032, abs=1.5e-3)
 
 
 # --------------------------------------------------------------------------
@@ -138,7 +176,8 @@ def test_annex_c1_1khz_tone(
     res = mg_tone(1000.0, level)
     # Loudness level (phon) is the linear-in-perception comparison; within the
     # standard's expanded uncertainty (2.8 phon, clause 8).
-    assert res.loudness_level_max == pytest.approx(phon, abs=1.0)
+    assert res.loudness_level_max == pytest.approx(phon, abs=0.15)
+    assert res.n_max == pytest.approx(sone, rel=0.01, abs=0.005)
 
 
 # --------------------------------------------------------------------------
@@ -150,8 +189,10 @@ _C1_OTHER = [
     (3000.0, 20.0, "free", "binaural", 28.8),
     (3000.0, 40.0, "free", "binaural", 49.0),
     (3000.0, 60.0, "free", "binaural", 68.6),
+    (3000.0, 80.0, "free", "binaural", 87.8),
     (100.0, 50.0, "free", "binaural", 28.2),
     (4000.0, 40.0, "free", "binaural", 48.9),  # Annex B signal 4
+    (500.0 / 3.0, 80.0, "free", "binaural", 69.3),  # Annex B signal 2
     (1000.0, 20.0, "eardrum", "monaural", 14.8),
     (1000.0, 40.0, "eardrum", "monaural", 32.7),
     (1000.0, 60.0, "eardrum", "monaural", 51.4),
@@ -172,7 +213,7 @@ def test_annex_c1_other_tones(
 ) -> None:
     """3 kHz / 100 Hz / 4 kHz and monaural earphone tones match Annex C.1."""
     res = mg_tone(frequency, level, field=field, presentation=presentation)
-    assert res.loudness_level_max == pytest.approx(phon, abs=1.2)
+    assert res.loudness_level_max == pytest.approx(phon, abs=0.2)
 
 
 # Annex C.1 sone columns (previously only the phon values were pinned).
@@ -182,6 +223,7 @@ _C1_SONE = [
     (3000.0, "free", "binaural", 40.0, 1.9),
     (3000.0, "free", "binaural", 60.0, 7.2),
     (3000.0, "free", "binaural", 80.0, 26.4),
+    (100.0, "free", "binaural", 50.0, 0.35),
     (1000.0, "eardrum", "monaural", 20.0, 0.06),
     (1000.0, "eardrum", "monaural", 40.0, 0.54),
     (1000.0, "eardrum", "monaural", 60.0, 2.3),
@@ -202,11 +244,99 @@ def test_annex_c1_sone_values(
 ) -> None:
     """Annex C.1.2/C.1.3 peak long-term loudness in sone.
 
-    Values print to two decimals; the absolute floor covers their rounding
-    half-width at the quiet end.
+    Half of the last printed digit, two significant ones for most, and 1 % for
+    the length of the tone, which is shorter than that of the annex.
     """
     res = mg_tone(frequency, level, field=field, presentation=presentation)
-    assert res.n_max == pytest.approx(sone, rel=0.02, abs=0.005)
+    half_digit = 0.005 if sone < 1.0 else 0.05
+    assert res.n_max == pytest.approx(sone, abs=half_digit + 0.01 * sone)
+
+
+# --------------------------------------------------------------------------
+# Outer and middle ear (clause 7.2.1): a filter before the spectrum
+# --------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("fs", [32000.0, 44100.0, 48000.0])
+@pytest.mark.parametrize("field", ["free", "diffuse", "eardrum"])
+def test_the_ear_filter_has_the_response_of_table_1(field: str, fs: float) -> None:
+    """The filter reads Table 1 back at its own frequencies, at every rate.
+
+    Its 128 ms, the standard's 4097 coefficients at 32 kHz, resolve the steep
+    fall of the middle ear below 63 Hz to a few tenths of a decibel.
+    """
+    import importlib
+
+    module = importlib.import_module(
+        "phonometry.psychoacoustics.loudness.moore_glasberg_time"
+    )
+    freqs = np.array([20, 25, 31.5, 40, 50, 63, 100, 250, 1000, 2500, 6300, 15000.0])
+    outer = {
+        "free": [0, 0, 0, 0, 0, 0, 0, 0.9, 2.6, 16.8, 6.4, -2.0],
+        "diffuse": [0, 0, 0, 0, 0, 0, 0, 0.5, 3.8, 14.9, 8.7, 2.6],
+        "eardrum": [0.0] * 12,
+    }[field]
+    middle = [-39.6, -32.0, -25.85, -21.4, -18.5, -15.9, -12.4, -7.4, -2.6, -10.4]
+    middle += [-10.2, -23.8]
+    ear_filter = module._ear_filter(fs, field)
+    assert ear_filter.size / fs == pytest.approx(4097 / 32000, abs=2.0 / fs)
+    turns = np.exp(-2j * np.pi * np.outer(freqs, np.arange(ear_filter.size)) / fs)
+    response = 20.0 * np.log10(np.abs(turns @ ear_filter))
+    error = np.abs(response - (np.array(outer) + middle))
+    assert np.all(error[freqs < 63.0] < 0.4)
+    assert np.all(error[freqs >= 63.0] < 0.06)
+
+
+def test_a_low_tone_is_as_loud_in_the_free_field_as_at_the_eardrum() -> None:
+    """Table 1 gives the outer ear 0 dB up to 100 Hz, so the field is immaterial.
+
+    Adding the response to the lines of the spectrum broke it: the 64 ms window
+    spreads a 50 Hz tone over lines the outer ear does amplify, and the tone
+    read 5.73 sone in the free field and 5.28 at the eardrum.
+    """
+    tone = _ramped(50.0, 90.0)
+    free = psychoacoustics.loudness_moore_glasberg_time(tone, FS)
+    eardrum = psychoacoustics.loudness_moore_glasberg_time(tone, FS, field="eardrum")
+    assert free.n_max == pytest.approx(eardrum.n_max, rel=2e-4)
+
+
+def test_a_steady_tone_of_40_db_at_1_khz_is_one_sone_at_every_rate() -> None:
+    """The anchor of clause 7.3, without the click of an abrupt end."""
+    for fs in (32000.0, 44100.0, 48000.0):
+        result = psychoacoustics.loudness_moore_glasberg_time(
+            _ramped(1000.0, 40.0, 1.3, fs), fs
+        )
+        assert result.n_max == pytest.approx(1.0, abs=4e-4)
+
+
+def test_silence_after_a_sound_changes_nothing_before_it() -> None:
+    """The response of the ear outlasts the sound and is not cut with it.
+
+    Cut there, the last frames of a short low sound showed a step: 100 ms of
+    63 Hz read 6 % too soft, and louder once silence was added to the file.
+    """
+    sound = _tone(63.0, 80.0, 0.1)
+    alone = psychoacoustics.loudness_moore_glasberg_time(sound, FS)
+    followed = psychoacoustics.loudness_moore_glasberg_time(
+        np.concatenate([sound, np.zeros(3200)]), FS
+    )
+    frames = alone.times.size
+    np.testing.assert_allclose(
+        alone.short_term_loudness, followed.short_term_loudness[:frames], rtol=1e-9
+    )
+
+
+@pytest.mark.parametrize(("frequency", "level", "sone"), ISO532_3_PROGRAM_LOW_TONES)
+def test_a_low_tone_follows_the_published_program(
+    frequency: float, level: float, sone: float
+) -> None:
+    """Low tones against the program ISO publishes with the standard.
+
+    With the response added to the lines of the spectrum the 50 Hz tone read
+    22 % too loud, more than the 2.8 phon of clause 8.
+    """
+    result = psychoacoustics.loudness_moore_glasberg_time(_ramped(frequency, level), FS)
+    assert result.n_max == pytest.approx(sone, rel=3e-3)
 
 
 # --------------------------------------------------------------------------
@@ -227,15 +357,13 @@ def test_annex_c3_multi_tone(
 ) -> None:
     """Annex C.3 multi-tone complexes reproduce the printed peak LTL.
 
-    Computed values sit within 2.5 % (sone) / 0.4 phon of the print (the
-    close-tone complex C.3.1 is the worst case); tolerances hold those
-    margins with a little headroom, well inside the 2.8 phon expanded
-    uncertainty.
+    Computed values sit within 0.6 % (sone) and 0.1 phon of the print, well
+    inside the 2.8 phon expanded uncertainty.
     """
     x = np.sum([_tone(f, level) for f in freqs], axis=0)
     res = psychoacoustics.loudness_moore_glasberg_time(x, FS)
-    assert res.n_max == pytest.approx(sone, rel=0.04)
-    assert res.loudness_level_max == pytest.approx(phon, abs=0.5)
+    assert res.n_max == pytest.approx(sone, rel=0.01)
+    assert res.loudness_level_max == pytest.approx(phon, abs=0.1)
 
 
 # --------------------------------------------------------------------------
@@ -446,19 +574,18 @@ def test_anchor_oracle_is_byte_identical() -> None:
     drift; update it deliberately when the chain legitimately changes.
     """
     res = psychoacoustics.loudness_moore_glasberg_time(_tone(1000.0, 40.0), FS)
-    assert res.n_max == pytest.approx(1.0000044713237626, abs=1e-12)
-    assert res.loudness_level_max == pytest.approx(40.00005907615314, abs=1e-9)
+    assert res.n_max == pytest.approx(1.0008765414591754, abs=1e-12)
+    assert res.loudness_level_max == pytest.approx(40.01157601962117, abs=1e-9)
 
 
 def test_low_freq_band_not_truncated_across_sample_rates() -> None:
     """The 64 ms (20-80 Hz) window must not be truncated at 44.1/48 kHz.
 
     At 44.1/48 kHz the 64 ms segment is 2822/3072 samples, longer than the
-    nominal 2048-point FFT.  A fixed 2048-point transform truncates the Hann
-    window tail while its ``sum_w2`` still normalises the full window, so the
-    20-80 Hz band under-reads by ~0.75 dB.  With a per-window FFT length >= the
-    segment length the recovered low-frequency band level is consistent with
-    the 32 kHz case (where the 64 ms window is exactly 2048 samples).
+    2048 points of the standard's 32 kHz FFT.  A 2048-point transform there
+    truncates the Hann window tail while its ``sum_w2`` still normalises the
+    full window, so the lowest band under-reads by ~0.75 dB.  With a transform
+    as long as the segment the recovered level is that of the 32 kHz case.
     """
     import importlib
 
@@ -470,8 +597,8 @@ def test_low_freq_band_not_truncated_across_sample_rates() -> None:
         p_rms = 2e-5 * 10.0 ** (60.0 / 20.0)
         t = np.arange(round(1.0 * fs)) / fs
         sig = np.sqrt(2.0) * p_rms * np.sin(2.0 * np.pi * 50.0 * t)
-        comp_f, plans, perm = _mgt_mod._spectral_plan(fs)
-        levels = _mgt_mod._frame_levels(sig, sig.size // 2, plans, comp_f.size)[perm]
+        comp_f, plans = _mgt_mod._spectral_plan(fs)
+        levels = _mgt_mod._frame_levels(sig, sig.size // 2, plans, comp_f.size)
         band = (comp_f >= 20.0) & (comp_f < 80.0)
         return float(10.0 * np.log10(np.sum(10.0 ** (levels[band] / 10.0))))
 

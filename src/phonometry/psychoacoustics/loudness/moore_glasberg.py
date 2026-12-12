@@ -56,7 +56,6 @@ from ..._internal.frozen import OwnsArrays
 from ..._internal.utils import _typesignal
 from ..._internal.validation import (
     real_array,
-    real_number,
     require_1d_signal,
     require_choice,
     require_ranks,
@@ -68,6 +67,7 @@ from ..erb_scale import (
     CAM_C,
     ERB_C1_HZ,
     ERB_C2_PER_HZ,
+    cam_from_frequency,
     erb_bandwidth,
     frequency_from_cam,
 )
@@ -280,6 +280,8 @@ _ERB_C2 = ERB_C2_PER_HZ
 _CAM_C = CAM_C  # Formula (6): i = 21.366 * log10(C2 * fc + 1)
 _ROEX_D = 0.35  # constant D of Formula (5)
 _ROEX_G_MAX = 4.0  # Formula (4): drop upper-side components g > 4 (clause 7.4)
+_LEVEL_CELL_CAM = 0.01  # cell the components are gathered in to form X (clause 7.4)
+_LEVEL_ROWS = 128  # centres weighed at a time, so the weights never fill the memory
 _I_MIN, _I_MAX, _I_STEP = 1.8, 38.9, 0.1  # ERB-number grid (clause 7.4)
 
 
@@ -542,7 +544,13 @@ _THIRD_OCTAVE_FREQ = np.array(
     dtype=np.float64,
 )
 _N_THIRD_OCTAVE = _THIRD_OCTAVE_FREQ.size
-_THIRD_OCTAVE_RATIO = 2.0 ** (1.0 / 6.0)  # band edge factor (half a third-octave)
+# Exact mid-band frequencies 1000 * 2^(x/3) for x = -16 to 12, and the factor
+# from one to its band edges.  Clause 5.5 names the bands by their nominal
+# frequencies and does not say which exact ones it means.  The printed values of
+# Annex B.2.4 do: 0.69 and 6.25 sone at 10 and 30 dB per band come out of
+# base-two bands, where the base-ten bands of IEC 61260-1:2014 give 0.70 and 6.26.
+_THIRD_OCTAVE_EXACT = 1000.0 * 2.0 ** (np.arange(-16, 13) / 3.0)
+_THIRD_OCTAVE_EDGE = 2.0 ** (1.0 / 6.0)
 _FINE_SPACING_MAX_CENTRE_HZ = 125.0  # 1 Hz spacing at/below, 10 Hz above (clause 5.5)
 
 
@@ -683,32 +691,74 @@ def _cochlea_levels(
     return np.asarray(levels + outer + middle, dtype=np.float64)
 
 
+def _level_weights(
+    centres: NDArray[np.float64], freqs: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """Weight of every component in the level X of every centre (clause 7.4).
+
+    One row per centre frequency: the rounded-exponential filter
+    ``W(g, fc) = (1 + p g) exp(-p g)`` of Formula (2) with ``p = 4 fc/ERB_n``
+    on both sides and ``g`` the normalised distance of Formula (3), over the
+    ranges of Formula (4).  Below the centre ``g`` cannot pass 1 for a
+    positive frequency, so only the upper range has to be cut.
+    """
+    fc = centres[:, None]
+    p = 4.0 * fc / _erb_bandwidth(centres)[:, None]
+    pg = p * np.abs(freqs - fc) / fc
+    weights = (1.0 + pg) * np.exp(-pg)
+    weights[freqs > (1.0 + _ROEX_G_MAX) * fc] = 0.0
+    return np.asarray(weights, dtype=np.float64)
+
+
 def _source_levels(
     freqs: NDArray[np.float64], powers: NDArray[np.float64]
 ) -> NDArray[np.float64]:
-    """Excitation-band level X_j of each component (clause 7.4).
+    """Level X of the input around each component (clause 7.4), dB re E0.
 
-    X_j is the power (dB re E0) of the input components lying within one
-    ERB_n-wide band centred on the component's own frequency; it sets the
-    sharpness of the level-dependent lower skirt of every auditory filter the
-    component drives (Formula 5).  Computed with a cumulative sum over the
-    frequency-sorted spectrum.
+    X is the output power of the rounded-exponential filter of
+    :func:`_level_weights` centred on the component; it sets the sharpness of
+    the level-dependent lower skirt of every auditory filter the component
+    drives (Formula 5).
 
-    Approximation: clause 7.4 forms X with a rounded-exponential (roex)
-    weighting W(g, fc) of slope p = 4 fc/ERB_n over g = 0..1 (lower) and
-    0..4 (upper) (Formulae 2-4), not the hard rectangular +/-ERB_n/2 window
-    used here.  For an isolated tonal component the single in-band term is
-    weighted W(0) = 1 in either form, so the two are identical; the deviation
-    is immaterial for the broadband cases validated to ~1 % across Annex B.
+    The standard centres the filter on every component in turn, which for the
+    spectrum of a recording is a sum over every pair of tens of thousands of
+    lines.  The components are therefore first gathered into cells of
+    ``_LEVEL_CELL_CAM``, each with its total power at its power-weighted mean
+    frequency, and X is read between those means.  Where the next cell holds
+    nothing, X is formed at the outermost component of the cell too, so it is
+    never read across an empty stretch of the spectrum.  A cell is a hundredth
+    of the filter's bandwidth: the loudness moves by less than 1 part in a
+    million for a noise, and by less than 2 parts in 100 000 for tones that
+    share a cell.  Components further apart than that are summed exactly.
     """
-    order = np.argsort(freqs)
-    f_sorted = freqs[order]
-    cumulative = np.concatenate(([0.0], np.cumsum(powers[order])))
-    half = _erb_bandwidth(freqs) / 2.0
-    lo = np.searchsorted(f_sorted, freqs - half, side="left")
-    hi = np.searchsorted(f_sorted, freqs + half, side="right")
-    band_power = cumulative[hi] - cumulative[lo]
-    return np.asarray(10.0 * np.log10(np.maximum(band_power, 1e-300)), dtype=np.float64)
+    cells = np.floor(cam_from_frequency(freqs) / _LEVEL_CELL_CAM)
+    occupied, cell = np.unique(cells, return_inverse=True)
+    power = np.bincount(cell, powers)
+    # A cell whose every power underflows to zero has no mean frequency.
+    heard = power > 0.0
+    centres = np.bincount(cell, powers * freqs)[heard] / power[heard]
+    lowest = np.full(occupied.size, np.inf)
+    np.minimum.at(lowest, cell, freqs)
+    highest = np.zeros(occupied.size)
+    np.maximum.at(highest, cell, freqs)
+    apart = np.diff(occupied) > 1.0
+    at = np.unique(
+        np.concatenate(
+            (
+                lowest[np.append(True, apart) | ~heard],
+                centres,
+                highest[np.append(apart, True) | ~heard],
+            )
+        )
+    )
+    level = np.concatenate(
+        [
+            _level_weights(at[row : row + _LEVEL_ROWS], centres) @ power[heard]
+            for row in range(0, at.size, _LEVEL_ROWS)
+        ]
+    )
+    level_db = 10.0 * np.log10(np.maximum(level, 1e-300))
+    return np.asarray(np.interp(freqs, at, level_db), dtype=np.float64)
 
 
 def _excitation_pattern(
@@ -945,28 +995,28 @@ def _third_octave_components(
     r"""Sinusoidal-component representation of one-third-octave levels
     (clause 5.5).
 
-    Each band is treated as flat: its spectrum level is
-    :math:`L_T - 10 \log_{10}(W/\text{Hz})`
-    with band width :math:`W = f_T (2^{1/6} - 2^{-1/6})`, and it is replaced
-    by components spaced 10 Hz apart (1 Hz for centre frequencies <= 125 Hz)
-    with a level of the spectrum level plus
-    :math:`10 \log_{10}(\text{spacing}/\text{Hz})`.
+    Each band is treated as flat between the edges
+    :math:`f_\mathrm{m} \, 2^{\pm 1/6}` of its exact mid-band frequency
+    :math:`f_\mathrm{m}`, so that the 29 bands neither overlap nor leave a
+    gap.  It is replaced by equal components as close to
+    10 Hz apart (1 Hz for nominal centre frequencies <= 125 Hz) as a whole
+    number of them allows, the first half a spacing inside the lower edge as
+    in the examples of clause 5.3.  The :math:`n` components of a band share
+    its level, :math:`L_\mathrm{T} - 10 \log_{10} n` each, so the band keeps
+    exactly the level the caller gave it.
     """
-    freqs: list[float] = []
-    levels: list[float] = []
-    for centre, level in zip(_THIRD_OCTAVE_FREQ, band_levels, strict=True):
-        width = centre * (_THIRD_OCTAVE_RATIO - 1.0 / _THIRD_OCTAVE_RATIO)
-        spectrum_level = real_number(level, "band_levels") - 10.0 * math.log10(width)
-        spacing = 1.0 if centre <= _FINE_SPACING_MAX_CENTRE_HZ else 10.0
-        component_level = spectrum_level + 10.0 * math.log10(spacing)
-        f_lo = centre / _THIRD_OCTAVE_RATIO
-        f_hi = centre * _THIRD_OCTAVE_RATIO
-        first = math.ceil(f_lo / spacing)
-        last = math.floor(f_hi / spacing)
-        for index in range(first, last + 1):
-            freqs.append(index * spacing)
-            levels.append(component_level)
-    return np.asarray(freqs, dtype=np.float64), np.asarray(levels, dtype=np.float64)
+    freqs: list[NDArray[np.float64]] = []
+    levels: list[NDArray[np.float64]] = []
+    for nominal, exact, level in zip(
+        _THIRD_OCTAVE_FREQ, _THIRD_OCTAVE_EXACT, band_levels, strict=True
+    ):
+        lower = exact / _THIRD_OCTAVE_EDGE
+        width = exact * _THIRD_OCTAVE_EDGE - lower
+        target = 1.0 if nominal <= _FINE_SPACING_MAX_CENTRE_HZ else 10.0
+        count = round(width / target)
+        freqs.append(lower + (np.arange(count) + 0.5) * (width / count))
+        levels.append(np.full(count, level - 10.0 * math.log10(count)))
+    return np.concatenate(freqs), np.concatenate(levels)
 
 
 def loudness_moore_glasberg_from_third_octave(

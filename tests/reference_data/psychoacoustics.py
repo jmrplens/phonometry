@@ -125,10 +125,58 @@ ECMA418_2_PROMINENT_FLUCTUATION_VACIL = 0.2
 # 1.000 sone / 40 phon, following from the tabulated C = 0.0617 sone/Cam.
 ISO532_2_ANCHOR_1KHZ_40DB_SONE = 1.0
 ISO532_2_C = 0.0617
+# ISO 532-2:2017 Annex C points to a program published with the standard at
+# https://standards.iso.org/iso/532/-2/ed-1/en/. These are the loudnesses, in
+# sone, it computes in a free field with the same sound at both ears (compiled
+# from its source and run in December 2026); it prints the Annex B values back.
+# Each case: name, (frequency in Hz, level in dB) of the components, sone.
+ISO532_2_PROGRAM_DIOTIC = (
+    ("two tones 0.45 ERB apart at 250 Hz", ((250.0, 95.0), (273.23, 95.0)), 37.512469),
+    (
+        "five tones 0.6 ERB apart at 500 Hz, 95 dB",
+        tuple((f, 95.0) for f in (500.0, 547.14, 594.27, 641.41, 688.54)),
+        73.962461,
+    ),
+    (
+        "five tones 0.6 ERB apart at 500 Hz, 70 dB",
+        tuple((f, 70.0) for f in (500.0, 547.14, 594.27, 641.41, 688.54)),
+        13.449678,
+    ),
+    ("two tones 50 Hz apart at 1 kHz", ((1000.0, 60.0), (1050.0, 60.0)), 5.079361),
+)
+# The same program, one one-third-octave band at 80 dB and the rest empty:
+# (index of the band from 25 Hz, sone).
+ISO532_2_PROGRAM_ONE_BAND_80DB = (
+    (0, 0.11259),  # 25 Hz
+    (3, 1.77241),  # 50 Hz
+    (8, 7.36935),  # 160 Hz
+    (9, 8.62878),  # 200 Hz
+    (16, 16.25491),  # 1 kHz
+    (24, 13.06864),  # 6.3 kHz
+    (27, 5.84530),  # 12.5 kHz
+)
+# ISO 532-3:2023 is published with a MATLAB program, tv2018, at
+# https://standards.iso.org/iso/532/-3/ed-1/en/. These are the peak long-term
+# loudnesses, in sone, that its algorithm, transcribed and run in December 2026
+# with its own filter coefficients, gives for tones of 1 s in a free field with
+# raised-cosine rise and fall times of 100 ms; the transcription reads the
+# sounds of Annexes B and C back as printed.
+# Each case: frequency in Hz, level in dB, sone.
+ISO532_3_PROGRAM_LOW_TONES = (
+    (50.0, 90.0, 4.6783),
+    (63.0, 80.0, 3.0074),
+    (80.0, 80.0, 3.6933),
+    (100.0, 80.0, 4.9117),
+    (160.0, 70.0, 3.6200),
+    (250.0, 80.0, 9.5022),
+)
 # ISO 532-3:2023 (Moore-Glasberg-Schlittenlacher, time-varying). Annex C.1:
 # a steady 1 kHz / 40 dB SPL tone reaches a peak long-term loudness of
 # 1.0 sone / 40 phon (the spectral calibration is fixed to this anchor).
 ISO532_3_ANCHOR_1KHZ_40DB_SONE = 1.0
+# Annex C.1.4: a 100 Hz tone at 50 dB in a free field reaches 28.2 phon. It sits
+# where two of the analysis windows meet and the middle ear falls steeply.
+ISO532_3_C1_4_100HZ_50DB_PHON = 28.2
 
 # ---------------------------------------------------------------------------
 # Prominent discrete tones - ECMA-418-1:2024, clause-EXAMPLE anchors

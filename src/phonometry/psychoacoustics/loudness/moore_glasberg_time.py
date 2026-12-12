@@ -13,10 +13,12 @@ calibrated pressure waveform into two time histories:
 
 The signal chain is:
 
-* a running short-term spectrum computed from six parallel Hann-windowed FFTs
-  whose segment durations (2, 4, 8, 16, 32 and 64 ms) trade temporal against
-  spectral resolution, each contributing only its own frequency range, updated
-  every 1 ms (clause 7.3);
+* an FIR filter with the response of the outer and middle ear together
+  (clause 7.2, Table 1);
+* a running short-term spectrum of its output, computed from six parallel
+  Hann-windowed FFTs whose segment durations (2, 4, 8, 16, 32 and 64 ms) trade
+  temporal against spectral resolution, each contributing only its own
+  frequency range, updated every 1 ms (clause 7.3);
 * the level-dependent rounded-exponential excitation pattern of ISO 532-2
   sampled on the ERB-number grid from 1.75 Cam to 39 Cam in 0.25 Cam steps
   (clause 7.4, Formulae 1-6);
@@ -40,15 +42,15 @@ by definition of the sone; the additive spectral calibration of clause 7.3
 (nominally +3.32 dB per component) is set so this anchor holds exactly.
 
 **Conformance mode for the sampling rate.**  Clause 5 prescribes converting
-the input to 32 kHz and clause 7.3 uses fixed 2048-point FFTs; this
+the input to 32 kHz and clause 7.3 uses 2048-point FFTs, 64 ms long; this
 implementation deliberately processes at the **native sampling rate** and
-grows the FFT to ``max(2048, next_pow2(segment))`` so the 64 ms Hann window
-is never truncated at 44.1/48 kHz (see
+keeps the 64 ms, so the spectral lines stand every 15.625 Hz at any rate and
+the longest Hann window is never truncated (see
 ``test_low_freq_band_not_truncated_across_sample_rates``).  The spectral
 calibration ``_SPECTRAL_CAL_DB`` was fixed against the 32 kHz anchor; at
-other rates the Annex C.1 anchor reproduces with a 0.3 % cross-rate spread
-(a 0.5 s tone reads ``n_max`` = 0.9918 / 0.9926 / 0.9900 at 32 / 44.1 /
-48 kHz; a settled 1.3 s tone 1.0000 / 1.0000 / 0.9982), far inside the
+other rates the Annex C.1 anchor reproduces with a 0.02 % cross-rate spread
+(a 0.5 s tone reads ``n_max`` = 0.9927 / 0.9926 / 0.9926 at 32 / 44.1 /
+48 kHz; a settled tone 1.0000 / 0.9998 / 0.9999), far inside the
 standard's 2.8 phon expanded uncertainty.  These values are pinned by the
 test suite; resample to 32 kHz first if letter-of-standard processing is
 required.
@@ -59,9 +61,10 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, Literal, overload
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple, overload
 
 import numpy as np
+from scipy.signal import oaconvolve
 
 from ..._internal.resolve import apply_calibration, resolve_fs
 
@@ -86,8 +89,6 @@ from ..._internal.validation import (
 )
 from ...metrology import REFERENCE_VALUES
 from .moore_glasberg import (
-    _ERB_C1,
-    _ERB_C2,
     _ROEX_D,
     _T3_10LGG,
     _T3_ALPHA,
@@ -95,6 +96,7 @@ from .moore_glasberg import (
     _cochlea_levels,
     _erb_bandwidth,
     _fc_from_cam,
+    _level_weights,
     _validate_conditions,
 )
 
@@ -104,9 +106,8 @@ __all__ = [
 ]
 
 # One entry per FFT window: (segment length, Hann window, sum of window^2,
-# in-band bin indices, output slice into the concatenation-order level array,
-# FFT length).  The FFT length is >= the segment length so the Hann window is
-# never truncated (at 44.1/48 kHz the 64 ms segment exceeds the nominal 2048).
+# in-band bin indices, output slice into the per-frame level array, FFT
+# length).
 _Plan = tuple[int, "NDArray[np.float64]", float, "NDArray[np.intp]", slice, int]
 
 # ---------------------------------------------------------------------------
@@ -270,32 +271,57 @@ _INH_B = 0.08
 _INH_THETA = 1.5978
 # Formula (14)/(15): Di runs in 0.25 Cam steps over +/-18 Cam; the Gaussian
 # weight is exp(-(B*Di)^2) with Di the ERB-number offset in Cam and B = 0.08.
+# The limits printed under the sums, max[-18, (i-1.75)] to min[18, (39-i)],
+# belong to neither sign of Di in N'(i-Di) and leave no term at all from 20 Cam
+# up; the sum runs, as the text below the formulae says, over every N' between
+# 1.75 and 39 Cam that lies within 18 Cam of i.
 _INH_TAPS = np.arange(-72, 73)  # 0.25 Cam steps, +/-18 Cam (Formula 14)
 _INH_KERNEL = np.exp(-((_INH_B * (_INH_TAPS * _I_STEP)) ** 2))
 _EPS = 1e-13  # additive constant of clause 7.7 (avoids division by zero)
 
 # ---------------------------------------------------------------------------
+# Outer and middle ear (clause 7.2.1): one FIR filter for both
+# ---------------------------------------------------------------------------
+# The standard filters with 4097 coefficients at 32 kHz; at another rate the
+# filter keeps that duration.
+_FIR_SPAN_S = 4096 / 32000
+# Transform the filter is designed on, in lengths of the filter.  Its response
+# no longer moves by more than 0.01 dB when this doubles.
+_FIR_DESIGN_LENGTHS = 16
+
+# ---------------------------------------------------------------------------
 # Running short-term spectrum (clause 7.3): six FFTs / windows / ranges
 # ---------------------------------------------------------------------------
-_N_FFT = 2048
+_FFT_SPAN_S = 0.064  # 2048 points at 32 kHz: one line every 15.625 Hz
 _FRAME_MS = 1.0  # T0 = 1 ms frame interval
-# Segment durations [s] and the frequency range [Hz] each one contributes.
-_WINDOWS: tuple[tuple[float, float, float], ...] = (
-    (0.064, 20.0, 80.0),
-    (0.032, 80.0, 500.0),
-    (0.016, 500.0, 1250.0),
-    (0.008, 1250.0, 2540.0),
-    (0.004, 2540.0, 4050.0),
-    (0.002, 4050.0, 15000.0),
+# Segment durations [s] and the lines [first, last) each one contributes, for
+# the ranges that meet at 20, 80, 500, 1250, 2540, 4050 and 15 000 Hz.  Those
+# limits are not multiples of the line spacing, and the clause does not say
+# which segment a line next to one belongs to.  A range begins here at the last
+# line not above its lower limit, as in the program published with the
+# standard: the line at 78 Hz comes from the 32 ms segment.  Taken from the
+# 64 ms one, the 100 Hz tone of Annex C.1.4 reads 27.7 phon where the annex
+# prints 28.2.
+_WINDOWS: tuple[tuple[float, int, int], ...] = (
+    (0.064, 1, 5),
+    (0.032, 5, 32),
+    (0.016, 32, 80),
+    (0.008, 80, 162),
+    (0.004, 162, 259),
+    (0.002, 259, 961),
 )
 # Additive spectral calibration (clause 7.3): nominally +3.32 dB per component
 # to offset the Hann-window loss; with the energy-preserving (Parseval) per-bin
-# normalisation used here it is set so a 1 kHz tone at 40 dB SPL binaural free
-# field yields exactly 1.000 sone, exactly as the standard derives the 3.32 dB.
-_SPECTRAL_CAL_DB = -0.9252
+# normalisation used here it is set so a steady 1 kHz tone at 40 dB SPL, binaural
+# in a free field, yields 1.000 sone, which is how the standard derives the
+# 3.32 dB.  In its normalisation this value is 3.31 dB.
+_SPECTRAL_CAL_DB = -0.9566
 # Reference sound pressure [Pa], 20 uPa (ISO 1683:2015 Table 1).
 _P0 = REFERENCE_VALUES["gas"]["sound_pressure"].value
-_PRUNE_DB = 80.0  # drop components > 80 dB below the frame's loudest component
+# A line this far below the reference excitation is dropped for speed.  All the
+# lines of a frame at this level would add up to -30 dB, where the excitation at
+# threshold is 3.63 dB or more (Table 2).
+_INAUDIBLE_DB = -60.0
 _N_EARS = 2  # ear channels of a two-channel (left, right) input
 
 # ---------------------------------------------------------------------------
@@ -383,8 +409,8 @@ class MooreGlasbergTimeVaryingLoudness(OwnsArrays):
     predictor of the loudness of sounds up to about 5 s (clause 7.9), and
     ``loudness_level_max`` the phon value it maps to.  ``percentiles`` gives the
     long-term-loudness values (sone) exceeded for the stated fraction of the
-    active trace (e.g. ``percentiles[5]`` is the level exceeded 5 % of the
-    time); the standard itself reports only the peak long-term loudness
+    whole trace, silence included (e.g. ``percentiles[5]`` is the loudness
+    exceeded 5 % of the time); the standard itself reports only the peak long-term loudness
     (clause 9), the percentiles are provided as a convenience.  ``field`` and
     ``presentation`` echo the listening conditions.
 
@@ -529,34 +555,56 @@ class MooreGlasbergTimeVaryingLoudness(OwnsArrays):
 # ---------------------------------------------------------------------------
 
 
+class _AuditoryFilters(NamedTuple):
+    """What the filters of clause 7.4 keep from one frame to the next.
+
+    The lines of the spectrum stand at the same frequencies in every frame, and
+    only the skirt below a centre frequency depends on the level.  ``upper``
+    holds the weights of the lines above each centre, one row per filter.  The
+    pairs of a filter and a line not above its centre are listed one by one:
+    the row and the column of each, its normalised distance ``g`` and the slope
+    ``p_l(51, fc)`` of its filter.
+    """
+
+    upper: NDArray[np.float64]
+    rows: NDArray[np.intp]
+    columns: NDArray[np.intp]
+    g: NDArray[np.float64]
+    slope: NDArray[np.float64]
+
+
+def _auditory_filters(freqs: NDArray[np.float64]) -> _AuditoryFilters:
+    """The filters of every ERB number for lines at ``freqs`` (clause 7.4)."""
+    g = np.abs(freqs - _FC_GRID[:, None]) / _FC_GRID[:, None]
+    above = freqs > _FC_GRID[:, None]
+    pg = _P51[:, None] * g
+    upper = np.where(above & (g <= _ROEX_G_MAX), (1.0 + pg) * np.exp(-pg), 0.0)
+    rows, columns = np.nonzero(~above)
+    return _AuditoryFilters(upper, rows, columns, g[rows, columns], _P51[rows])
+
+
 def _excitation(
-    comp_f: NDArray[np.float64], comp_pow: NDArray[np.float64]
+    filters: _AuditoryFilters,
+    power: NDArray[np.float64],
+    x_source: NDArray[np.float64],
 ) -> NDArray[np.float64]:
     """Excitation ratio E/E0 at every ERB-number filter (clause 7.4).
 
-    ``comp_f`` are the (ascending) component frequencies and ``comp_pow`` their
-    powers re E0.  Each filter is the level-dependent rounded-exponential (roex)
-    filter of ISO 532-2 (Formulae 2-5): the upper skirt slope is level
-    independent while the lower skirt broadens with the source level X of the
-    component it filters (the power within a 1-ERB_n band centred on it).
+    ``power`` is the power of every line re E0, zero for one that is not heard,
+    and ``x_source`` the level X of the input around each of them.  Each filter
+    is the level-dependent rounded-exponential (roex) filter of ISO 532-2
+    (Formulae 2-5): the upper skirt slope is level independent while the lower
+    skirt broadens with the level X of the component it filters.
     """
-    if comp_f.size == 0:
-        return np.zeros(_FC_GRID.size, dtype=np.float64)
-    erb_c = _ERB_C1 * (_ERB_C2 * comp_f + 1.0)
-    cumulative = np.concatenate(([0.0], np.cumsum(comp_pow)))
-    half = erb_c / 2.0
-    lo = np.searchsorted(comp_f, comp_f - half, side="left")
-    hi = np.searchsorted(comp_f, comp_f + half, side="right")
-    x_source = 10.0 * np.log10(np.maximum(cumulative[hi] - cumulative[lo], 1e-300))
-    g = np.abs(comp_f[None, :] - _FC_GRID[:, None]) / _FC_GRID[:, None]
-    upper = comp_f[None, :] > _FC_GRID[:, None]
-    p51 = _P51[:, None]
-    p_lower = p51 - _ROEX_D * (p51 / _PL51_1K) * (x_source[None, :] - 51.0)
-    np.clip(p_lower, 0.1, 1e4, out=p_lower)
-    p = np.where(upper, p51, p_lower)
-    weight = (1.0 + p * g) * np.exp(-p * g)
-    weight[upper & (g > _ROEX_G_MAX)] = 0.0
-    return np.asarray(weight @ comp_pow, dtype=np.float64)
+    heard = power[filters.columns] > 0.0
+    rows, columns = filters.rows[heard], filters.columns[heard]
+    p_lower = filters.slope[heard] * (
+        1.0 - _ROEX_D / _PL51_1K * (x_source[columns] - 51.0)
+    )
+    pg = np.clip(p_lower, 0.1, 1e4) * filters.g[heard]
+    below = (1.0 + pg) * np.exp(-pg) * power[columns]
+    total = np.bincount(rows, weights=below, minlength=_FC_GRID.size)
+    return np.asarray(filters.upper @ power + total, dtype=np.float64)
 
 
 def _specific_loudness(excitation: NDArray[np.float64]) -> NDArray[np.float64]:
@@ -640,58 +688,91 @@ def _loudness_level(
 
 
 # ---------------------------------------------------------------------------
+# Outer and middle ear (clause 7.2)
+# ---------------------------------------------------------------------------
+
+
+def _ear_filter(fs: float, field: str) -> NDArray[np.float64]:
+    """Impulse response of the outer and middle ear together (clause 7.2.1).
+
+    A minimum-phase FIR filter with the magnitude of Table 1 and the duration
+    of the standard's 4097 coefficients at 32 kHz.  Clause 7.2 gives no phase;
+    minimum phase is the one that delays the sound least, and the one the
+    program published with the standard uses.  It is built from the cepstrum
+    of the wanted magnitude, whose causal half is the logarithm of the
+    minimum-phase spectrum.
+    """
+    taps = 2 * round(_FIR_SPAN_S * fs / 2.0) + 1
+    n_fft = 1 << (_FIR_DESIGN_LENGTHS * taps - 1).bit_length()
+    freqs = np.fft.rfftfreq(n_fft, d=1.0 / fs)
+    level = _cochlea_levels(freqs, np.zeros_like(freqs), field)
+    cepstrum = np.fft.irfft(level * math.log(10.0) / 20.0, n=n_fft)
+    cepstrum[1 : n_fft // 2] *= 2.0
+    cepstrum[n_fft // 2 + 1 :] = 0.0
+    response = np.fft.irfft(np.exp(np.fft.rfft(cepstrum)), n=n_fft)
+    return np.asarray(response[:taps], dtype=np.float64)
+
+
+def _at_the_cochlea(
+    signal: NDArray[np.float64], ear_filter: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """Signal of one ear after the outer and middle ear (clause 7.2.1).
+
+    The filter acts on the waveform, before the spectrum is taken.  Weighing
+    the lines of the spectrum by the same response is not equivalent: the
+    short windows of clause 7.3 spread a low tone over the lines above it,
+    which the middle ear attenuates less than the tone itself.
+
+    The result outlasts the signal by the length of the filter.  Cut at the end
+    of the signal, it would show the windows of the last 32 ms a step the sound
+    does not have.
+    """
+    return np.asarray(oaconvolve(signal, ear_filter), dtype=np.float64)
+
+
+# ---------------------------------------------------------------------------
 # Spectral analysis (clause 7.3)
 # ---------------------------------------------------------------------------
 
 
-def _spectral_plan(
-    fs: float,
-) -> tuple[NDArray[np.float64], list[_Plan], NDArray[np.intp]]:
+def _spectral_plan(fs: float) -> tuple[NDArray[np.float64], list[_Plan]]:
     """Precompute the six-window analysis for a sampling rate.
 
-    Returns the ascending component frequencies, a list of
-    ``(length, window, sum_w2, bin_indices, out_slice, n_fft)`` per FFT window
-    (the slices index a per-frame level array in concatenation order), and the
-    permutation ``perm`` that sorts that concatenation-order array into
-    ascending frequency order.
+    Returns the ascending component frequencies and a list of
+    ``(length, window, sum_w2, bin_indices, out_slice, n_fft)`` per FFT
+    window; the slices index a per-frame array of component levels.
 
-    The FFT length is per window: the nominal ``_N_FFT`` (2048) when the
-    segment fits, otherwise the next power of two that is >= the segment length.
-    This keeps the Hann window intact: at 44.1/48 kHz the 64 ms segment is
-    2822/3072 samples, longer than 2048, and a fixed 2048-point FFT would
-    truncate the window tail while ``sum_w2`` still normalises the full window,
-    skewing the 20-80 Hz band levels.
+    The standard's 2048 points at 32 kHz are 64 ms, the longest segment, so the
+    lines stand 15.625 Hz apart.  The transform keeps that duration at every
+    rate: the lines stay where the standard has them, and the Hann window of
+    the longest segment is never cut short.
     """
-    plans = []
-    freqs_parts = []
+    plans: list[_Plan] = []
+    n_fft = max(2, round(_FFT_SPAN_S * fs))
+    below_nyquist = (n_fft + 1) // 2
     cursor = 0
-    for duration, f_lo, f_hi in _WINDOWS:
+    for duration, first, last in _WINDOWS:
         length = max(2, round(duration * fs))
         window = np.hanning(length)
         sum_w2 = float(np.sum(window**2))
-        n_fft = max(_N_FFT, 1 << (length - 1).bit_length())
-        bin_freqs = np.fft.rfftfreq(n_fft, d=1.0 / fs)
-        idx = np.nonzero((bin_freqs >= f_lo) & (bin_freqs < f_hi))[0]
+        idx = np.arange(first, min(last, below_nyquist))
         out_slice = slice(cursor, cursor + idx.size)
         cursor += idx.size
         plans.append((length, window, sum_w2, idx, out_slice, n_fft))
-        freqs_parts.append(bin_freqs[idx])
-    comp_f = np.concatenate(freqs_parts) if freqs_parts else np.empty(0)
-    perm = np.argsort(comp_f, kind="stable")
-    return comp_f[perm], plans, perm
+    lines = np.concatenate([idx for _, _, _, idx, _, _ in plans])
+    return lines * (fs / n_fft), plans
 
 
 def _frame_levels(
     signal: NDArray[np.float64], centre: int, plans: list[_Plan], n_components: int
 ) -> NDArray[np.float64]:
-    """Component sound pressure levels (dB SPL) for one 1-ms frame (clause 7.3).
+    """Component levels at the cochlea, in dB, for one 1-ms frame (clause 7.3).
 
     Each window's Hann-windowed segment is centred on ``centre`` (zero padded
-    outside the signal), transformed to a per-window FFT (>= the segment length
-    so the window is never truncated) and the in-band bins kept.  The per-bin
-    power uses an energy-preserving (Parseval) normalisation so a sinusoid
-    recovers its true mean-square regardless of spectral leakage; the fixed
-    calibration of clause 7.3 is added afterwards.
+    outside the signal), transformed, and the lines of its own range kept.  The
+    power of a line uses an energy-preserving (Parseval) normalisation, so a
+    sinusoid recovers its true mean-square regardless of spectral leakage; the
+    fixed calibration of clause 7.3 is added afterwards.
     """
     levels = np.empty(n_components, dtype=np.float64)
     n = signal.size
@@ -708,36 +789,53 @@ def _frame_levels(
     return levels + _SPECTRAL_CAL_DB
 
 
+def _frame_centres(n_samples: int, fs: float) -> NDArray[np.intp]:
+    """Sample at the centre of every frame, T0 = 1 ms apart (clause 7.3).
+
+    Frame ``k`` is centred on the sample nearest to ``k`` ms.  At a rate with
+    a whole number of samples in a millisecond that is a constant step; at
+    44.1 kHz and its fractions the step alternates, so that the frames stay
+    on the millisecond grid the result states as ``times`` and the time
+    constants of clauses 7.6 and 7.9 assume.
+    """
+    period = _FRAME_MS * 1e-3 * fs
+    centres = np.round(np.arange(math.ceil(n_samples / period)) * period)
+    return np.asarray(centres[centres < n_samples], dtype=np.intp)
+
+
 def _run_ear(
     signal: NDArray[np.float64],
+    n_samples: int,
     fs: float,
-    field: str,
     plans: list[_Plan],
-    comp_f_sorted: NDArray[np.float64],
-    perm: NDArray[np.intp],
+    component_freqs: NDArray[np.float64],
 ) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
     """Instantaneous and short-term specific loudness traces for one ear.
 
+    ``signal`` is the sound at the cochlea, as :func:`_at_the_cochlea` leaves it, and
+    ``n_samples`` the length of the recording, which the frames cover.
     Returns ``(instantaneous, short_term)`` arrays of shape ``(n_frames, K)``
     with ``K`` ERB-number points; the short-term pattern is the attack/release
     running average of the instantaneous one (clause 7.6, Formulae 10-13).
     """
-    step = max(1, round(_FRAME_MS * 1e-3 * fs))
-    centres = np.arange(0, signal.size, step)
+    centres = _frame_centres(n_samples, fs)
     n_frames = centres.size
-    n_components = perm.size
+    n_components = component_freqs.size
+    # The components stand at the same frequencies in every frame, so their
+    # weights in the level X of one another (clause 7.4) are formed once.
+    level_weights = _level_weights(component_freqs, component_freqs)
+    filters = _auditory_filters(component_freqs)
     inst = np.zeros((n_frames, _FC_GRID.size), dtype=np.float64)
     stsl = np.zeros((n_frames, _FC_GRID.size), dtype=np.float64)
     state = np.zeros(_FC_GRID.size, dtype=np.float64)
     for f_idx, centre in enumerate(centres):
-        levels = _frame_levels(signal, int(centre), plans, n_components)[perm]
-        # Prune inaudible components for speed (well below the frame peak).
-        keep = levels > (levels.max() - _PRUNE_DB)
-        comp_f = comp_f_sorted[keep]
-        comp_levels = levels[keep]
-        levels_cochlea = _cochlea_levels(comp_f, comp_levels, field)
-        excitation = _excitation(comp_f, np.power(10.0, levels_cochlea / 10.0))
-        n_inst = _specific_loudness(excitation)
+        levels = _frame_levels(signal, int(centre), plans, n_components)
+        # Judged against the threshold of hearing and not against the loudest
+        # line: a tone 80 dB below another, in another part of the cochlea, is
+        # still heard.
+        power = np.where(levels > _INAUDIBLE_DB, np.power(10.0, levels / 10.0), 0.0)
+        x_source = 10.0 * np.log10(np.maximum(level_weights @ power, 1e-300))
+        n_inst = _specific_loudness(_excitation(filters, power, x_source))
         inst[f_idx] = n_inst
         attack = n_inst > state
         state = np.where(
@@ -849,14 +947,19 @@ def loudness_moore_glasberg_time(
         raise ValueError(msg)
     left, right = _as_two_channels(x, presentation)
 
-    comp_f, plans, perm = _spectral_plan(float(fs))
-    _, stsl_l = _run_ear(left, float(fs), field, plans, comp_f, perm)
+    comp_f, plans = _spectral_plan(float(fs))
+    ear_filter = _ear_filter(float(fs), field)
+    _, stsl_l = _run_ear(
+        _at_the_cochlea(left, ear_filter), left.size, float(fs), plans, comp_f
+    )
     if presentation == "monaural":
         stsl_r = np.zeros_like(stsl_l)
     elif right is None:  # diotic: identical signal at both ears
         stsl_r = stsl_l
     else:
-        _, stsl_r = _run_ear(right, float(fs), field, plans, comp_f, perm)
+        _, stsl_r = _run_ear(
+            _at_the_cochlea(right, ear_filter), right.size, float(fs), plans, comp_f
+        )
 
     n_frames = stsl_l.shape[0]
     stl = np.zeros(n_frames, dtype=np.float64)

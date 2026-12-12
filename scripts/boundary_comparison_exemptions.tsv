@@ -147,10 +147,11 @@ noise_control/valves_hydrodynamic.py	corrected_incipient_ratio	corrected >= _FLA
 noise_control/valves_hydrodynamic.py	stage_conditions	abs(shares - 1.0) > _SERIES_LAW_TOLERANCE	the library's own 5 % tolerance on the series law of stage capacities, not a printed limit
 noise_control/valves_hydrodynamic.py	valve_hydrodynamic_noise	fraction > 0.0	operands are inputs, table rows or continuous branches (recorded with the fix)
 noise_control/valves_hydrodynamic.py	_require_below_flashing	ratio >= _FLASHING_RATIO	guard that raises on a degenerate or invalid derived input, not a printed limit (recorded with the fix)
-psychoacoustics/loudness/moore_glasberg.py	_excitation_pattern	freqs > fc	the ERB-rate grid of the filters is transcendental
 psychoacoustics/loudness/moore_glasberg.py	_excitation_pattern	g > _ROEX_G_MAX	numerical algorithm or signal-analysis internal (solver, bracket, grid, interpolation, band selection) (recorded with the fix)
 psychoacoustics/loudness/moore_glasberg.py	_specific_loudness	e > _E_HIGH_LEVEL	an excitation pattern of a spectrum through roex filters; carries a transcendental factor (a power, an exponential, a root or pi), so it cannot sit on a printed decimal
 psychoacoustics/loudness/moore_glasberg.py	_specific_loudness	excitation > 0.0	an excitation pattern of a spectrum through roex filters; carries a transcendental factor (a power, an exponential, a root or pi), so it cannot sit on a printed decimal
+psychoacoustics/loudness/moore_glasberg_time.py	_auditory_filters	freqs > _FC_GRID[:, None]	the ERB-rate grid of the filters is transcendental
+psychoacoustics/loudness/moore_glasberg_time.py	_auditory_filters	g <= _ROEX_G_MAX	the distance to a filter of the ERB-rate grid, which is transcendental
 psychoacoustics/quality/_fluctuation_strength_ecma.py	_analysis_window	float(np.std(resid)) / mean < _REG_MIN_RSD	numerical algorithm or signal-analysis internal (solver, bracket, grid, interpolation, band selection) (recorded with the fix)
 psychoacoustics/quality/_fluctuation_strength_ecma.py	_analysis_window	mean <= 0.0	numerical algorithm or signal-analysis internal (solver, bracket, grid, interpolation, band selection) (recorded with the fix)
 psychoacoustics/quality/_fluctuation_strength_ecma.py	_band_block	abs(f_opt - rates[i_max]) > 1.25 * _DELTA_F	numerical algorithm or signal-analysis internal (solver, bracket, grid, interpolation, band selection) (recorded with the fix)

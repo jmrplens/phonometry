@@ -116,6 +116,7 @@ UNITS: frozenset[str] = frozenset(
         "nm",
         "ohm",
         "ohm·mm²/m",
+        "phon",
         "rad",
         "rad/m",
         "s",

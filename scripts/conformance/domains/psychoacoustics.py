@@ -318,6 +318,25 @@ def _chk_mg_time_loudness() -> Outcome:
 
 @register(
     "Psychoacoustics",
+    "ISO 532-3:2023 Annex C.1.4",
+    "Moore-Glasberg-Schlittenlacher peak loudness level, steady 100 Hz / 50 dB",
+)
+def _chk_mg_time_low_tone() -> Outcome:
+    fs = 32000.0
+    t = np.arange(round(1.0 * fs)) / fs
+    x = math.sqrt(2.0) * 2e-5 * 10.0 ** (50.0 / 20.0) * np.sin(2.0 * np.pi * 100.0 * t)
+    result = ph.psychoacoustics.loudness_moore_glasberg_time(x, fs)
+    return numeric(
+        ref.ISO532_3_C1_4_100HZ_50DB_PHON,
+        float(result.loudness_level_max),
+        0.2,
+        unit="phon",
+        places=1,
+    )
+
+
+@register(
+    "Psychoacoustics",
     "ECMA-418-2:2025 Clause 9",
     "HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone (c_F=0.003840572)",
 )

@@ -10,10 +10,11 @@ keeps that answer the same for all of them.
 from __future__ import annotations
 
 from collections.abc import Sized
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Protocol
 
 import numpy as np
 
+from .frozen import given_type
 from .resolve import apply_calibration
 from .signal import Signal
 from .validation import real_array
@@ -27,6 +28,55 @@ if TYPE_CHECKING:
 N_EARS = 2
 #: The rank of an array of channels by samples.
 _CHANNELS_BY_SAMPLES = 2
+
+
+class _TwoEared(Protocol):
+    """A result over time that may hold the results of the two ears."""
+
+    @property
+    def field(self) -> str: ...
+
+    @property
+    def times(self) -> NDArray[np.float64]: ...
+
+    @property
+    def left_ear(self) -> _TwoEared | None: ...
+
+    @property
+    def right_ear(self) -> _TwoEared | None: ...
+
+
+def require_ears(result: _TwoEared) -> None:
+    """Refuse a result whose two ears are not those of one recording.
+
+    :raises ValueError: if only one ear is there, an ear holds ears of its
+        own, or an ear has another time axis or another sound field.
+    :raises TypeError: if an ear is not a result of the same kind.
+    """
+    left, right = result.left_ear, result.right_ear
+    if left is None and right is None:
+        return
+    if left is None or right is None:
+        msg = "'left_ear' and 'right_ear' must both be given, or neither of them."
+        raise ValueError(msg)
+    kind = type(result)
+    for name, ear in (("left_ear", left), ("right_ear", right)):
+        if not isinstance(ear, kind):
+            msg = f"'{name}' must be {kind.__name__}, not {given_type(ear)}."
+            raise TypeError(msg)
+        if ear.left_ear is not None:
+            msg = f"'{name}' must be the result of one ear, not of two."
+            raise ValueError(msg)
+        if ear.field != result.field or not np.array_equal(ear.times, result.times):
+            msg = f"'{name}' must have the 'times' and the 'field' of the result."
+            raise ValueError(msg)
+
+
+def quadratic_mean(
+    left: NDArray[np.float64], right: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """Both ears together in ECMA-418-2:2025 (Formulae 112, 118 and 170)."""
+    return np.asarray(np.hypot(left, right) * np.sqrt(0.5), dtype=np.float64)
 
 
 def _is_a_series(ear: object) -> bool:

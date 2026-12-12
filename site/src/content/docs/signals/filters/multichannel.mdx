@@ -155,8 +155,13 @@ first**, like most DSP code (`soundfile` returns `(n, ch)`: transpose with
 ## Per-channel semantics
 
 Multichannel processing is strictly per channel: nothing is ever mixed,
-summed or averaged across the channel axis. Three consequences worth
-spelling out:
+summed or averaged across the channel axis. The exceptions are the functions
+whose standard defines a value for several channels together, and each says so:
+[loudness](/perception/psychoacoustics/advanced-loudness/) and
+[roughness and fluctuation strength](/perception/psychoacoustics/sound-quality/)
+at two ears, and
+[programme loudness](/devices/broadcast/program-loudness/). Three consequences
+worth spelling out:
 
 - **Combining channels is your decision.** Levels come back one per
   channel. If you need an array-average level (for instance the

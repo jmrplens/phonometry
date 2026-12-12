@@ -55,9 +55,11 @@ and auditory filters (Formulae 8-10 and 13-17), the nonlinearity and the
 threshold in quiet (Formulae 23-25, Tables 2 and 3) and the sum of
 Formula 26.
 
-The API is monaural: the quadratic-mean binaural combination of
-Formula (118) (Clause 8.1.5) is not implemented: analyse each channel
-separately.
+A recording of two channels is combined by the quadratic mean of
+Formula (118) (Clause 8.1.5), taken on the time-dependent specific loudness
+N'(l, z) of each channel before any of Clauses 8.1.2 to 8.1.4: the single
+loudness of the pair is neither the mean nor the maximum of the two single
+values, and it can exceed both.
 
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 
@@ -82,6 +84,9 @@ EcmaLoudness(
     basis_loudness_vs_time: NDArray[np.float64],
     last_evaluated_block: int,
     field: Literal['free', 'diffuse'],
+    *,
+    left_ear: EcmaLoudness | None = None,
+    right_ear: EcmaLoudness | None = None,
 )
 ```
 
@@ -131,6 +136,14 @@ how their verdicts combine. No block is dropped from the series: the
 0 \<= l \<= 56 transient blocks that Formulae (115) and (117) leave out,
 and the blocks after l_end, are kept, as `loudness_vs_time` keeps them.
 
+`left_ear` and `right_ear` are `None` unless the recording had two
+channels. They are then the results of each channel heard at both ears,
+and the loudness of the whole comes from the quadratic mean of their
+time-dependent specific values (Formula 118, Clause 8.1.5).
+The standard gives no basis loudness of two ears, so
+`basis_loudness_vs_time` holds the larger of the two at each block: the
+sound is audible if either ear hears it.
+
 ### EcmaLoudness.plot()
 
 ```python
@@ -176,7 +189,7 @@ Psychoacoustic loudness per ECMA-418-2:2025 (Sottek Hearing Model).
 
 | Name | Description |
 | :--- | :--- |
-| `x` | Calibrated sound pressure signal in pascals. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), which is where "calibrated" comes from without arithmetic: this model reads absolute levels, so an uncalibrated record is taken as if one digital unit were one pascal and the answer is wrong by however far that is from true. |
+| `x` | Calibrated sound pressure signal in pascals. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), which is where "calibrated" comes from without arithmetic: this model reads absolute levels, so an uncalibrated record is taken as if one digital unit were one pascal and the answer is wrong by however far that is from true. One channel is the same sound at both ears; two, of shape `(2, samples)` or, in a bare array, `(samples, 2)`, are the left and the right ear of a binaural recording, which must come equalized to the free or to the diffuse field, whichever `field` names (Clause 5.1.3): as recorded it has passed an outer ear already. |
 | `fs` | Sampling rate in Hz. Signals not at 48 kHz are resampled (Clause 5.1.1). Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
 | `field` | `"free"` (default) or `"diffuse"` sound field, selecting the outer/middle-ear filter of Clause 5.1.3. |
 
@@ -186,9 +199,10 @@ Psychoacoustic loudness per ECMA-418-2:2025 (Sottek Hearing Model).
 
 | Exception | When |
 | :--- | :--- |
-| TypeError | if `fs` is not a single number, or `field` is not a text. |
+| ValueError | if `x` has neither one channel nor two, is empty or not finite, if `fs` is not positive, or for an unknown `field`. |
+| TypeError | if `fs` is not a single number, `field` is not a text, or `x` is a list of [`Signal`](/reference/api/io/io/#signal) or holds a text or a value that is not a real number. |
 
 The 1 kHz / 40 dB SPL sinusoid defines 1 sone_HMS via the calibration
 constant of Formula (23); with the full Clause 6.2.3 averaging this
 chain computes 0.9845 sone_HMS for it (see the module docstring for the
-residual's origin). Monaural only (no Clause 8.1.5 binaural combination).
+residual's origin).

@@ -401,6 +401,45 @@ def _chk_ecma_fluctuation_strength() -> Outcome:
     )
 
 
+def _one_silent_channel(metric: str, sig: np.ndarray) -> Outcome:
+    """The value of a sound in one channel over its value in both."""
+    analyze = getattr(ph.psychoacoustics, f"{metric}_ecma")
+    diotic = getattr(analyze(sig, _FS), metric)
+    one_ear = getattr(analyze(np.stack([sig, np.zeros_like(sig)]), _FS), metric)
+    # The clause prints the value itself: "√0,5 lower than that of the diotic
+    # presentation", for a channel that is negligible.
+    return numeric(math.sqrt(0.5), one_ear / diotic, 1e-9, places=6)
+
+
+@register(
+    "Psychoacoustics",
+    "ECMA-418-2:2025 Clause 8.1.5 (Formula 118)",
+    "Binaural loudness with one silent channel, over the diotic value",
+)
+def _chk_ecma_binaural_loudness() -> Outcome:
+    return _one_silent_channel("loudness", _spl_tone(1000.0, 60.0, 0.6))
+
+
+@register(
+    "Psychoacoustics",
+    "ECMA-418-2:2025 Clause 7.1.11 (Formula 112)",
+    "Binaural roughness with one silent channel, over the diotic value",
+)
+def _chk_ecma_binaural_roughness() -> Outcome:
+    return _one_silent_channel("roughness", _am_tone(1000.0, 70.0, 1.0, 60.0, 1.0))
+
+
+@register(
+    "Psychoacoustics",
+    "ECMA-418-2:2025 Clause 9.1.15 (Formula 170)",
+    "Binaural fluctuation strength with one silent channel, over the diotic value",
+)
+def _chk_ecma_binaural_fluctuation_strength() -> Outcome:
+    return _one_silent_channel(
+        "fluctuation_strength", _am_tone(1000.0, 4.0, 1.0, 60.0, 1.5)
+    )
+
+
 # ---------------------------------------------------------------------------
 # ECMA-418-2:2025 decision criteria. Oracle: the number each clause prints,
 # read on the page (Clause 5.1.9 on PDF page 23, folio 13; 6.3 on page 34,

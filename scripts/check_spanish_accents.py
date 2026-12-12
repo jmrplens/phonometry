@@ -505,8 +505,14 @@ QUADRATIC_MEAN: dict[str, str] = {
     r"(?<!\w)media\s+cuadrática\s+de\s+las\s+incertidumbres(?!\w)": (
         "the root mean square of the per-period uncertainties of IEC 61400-11"
     ),
-    r"(?<!\w)binaurales\s+de\s+media\s+cuadrática(?!\w)": (
-        "the quadratic-mean combination of the two ears in ECMA-418-2"
+    r"(?<!\w)de\s+la\s+pareja\s+es\s+la\s+media\s+cuadrática\s+de\s+las\s+dos,"
+    r"(?!\w)": (
+        "the quadratic mean of the two ears that ECMA-418-2:2025 prints as "
+        "Formula (118), the root of the mean of the two squared values"
+    ),
+    r"(?<!\w)los\s+combinan\s+con\s+la\s+media\s+cuadrática\s+de\s+los\s+valores\s+"
+    r"específicos(?!\w)": (
+        "the same quadratic mean of ECMA-418-2:2025, Formulae (112) and (170)"
     ),
 }
 

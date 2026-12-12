@@ -49,22 +49,25 @@ and auditory filters (Formulae 8-10 and 13-17), the nonlinearity and the
 threshold in quiet (Formulae 23-25, Tables 2 and 3) and the sum of
 Formula 26.
 
-The API is monaural: the quadratic-mean binaural combination of
-Formula (118) (Clause 8.1.5) is not implemented: analyse each channel
-separately.
+A recording of two channels is combined by the quadratic mean of
+Formula (118) (Clause 8.1.5), taken on the time-dependent specific loudness
+N'(l, z) of each channel before any of Clauses 8.1.2 to 8.1.4: the single
+loudness of the pair is neither the mean nor the maximum of the two single
+values, and it can exceed both.
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import KW_ONLY, dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, overload
 
 import numpy as np
 from scipy import signal
 
-from ..._internal.resolve import apply_calibration, resolve_fs
+from ..._internal.ears import quadratic_mean, read_ears, require_ears
+from ..._internal.resolve import resolve_fs
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -77,11 +80,9 @@ if TYPE_CHECKING:
     from ..._internal.types import NumericArrayLike, TwoPanels
 
 from ..._internal.frozen import OwnsArrays
-from ..._internal.utils import _typesignal
 from ..._internal.validation import (
     complex_array,
     real_array,
-    require_1d_signal,
     require_choice,
     require_count,
     require_ranks,
@@ -330,6 +331,14 @@ class EcmaLoudness(OwnsArrays):
     how their verdicts combine. No block is dropped from the series: the
     0 <= l <= 56 transient blocks that Formulae (115) and (117) leave out,
     and the blocks after l_end, are kept, as ``loudness_vs_time`` keeps them.
+
+    ``left_ear`` and ``right_ear`` are ``None`` unless the recording had two
+    channels. They are then the results of each channel heard at both ears,
+    and the loudness of the whole comes from the quadratic mean of their
+    time-dependent specific values (Formula 118, Clause 8.1.5).
+    The standard gives no basis loudness of two ears, so
+    ``basis_loudness_vs_time`` holds the larger of the two at each block: the
+    sound is audible if either ear hears it.
     """
 
     #: The units the field names do not say, as the docstring gives them.
@@ -352,6 +361,9 @@ class EcmaLoudness(OwnsArrays):
     basis_loudness_vs_time: NDArray[np.float64]
     last_evaluated_block: int
     field: Literal["free", "diffuse"]
+    _: KW_ONLY
+    left_ear: EcmaLoudness | None = None
+    right_ear: EcmaLoudness | None = None
 
     def __post_init__(self) -> None:
         """Reject a result whose band and time traces do not line up.
@@ -377,10 +389,12 @@ class EcmaLoudness(OwnsArrays):
         Formula (40) leaves out included.
 
         :raises ValueError: if the per-band or the per-block quantities
-            disagree among themselves, or ``last_evaluated_block`` is not the
-            index of a block of ``times``.
+            disagree among themselves, ``last_evaluated_block`` is not the
+            index of a block of ``times``, or the two ears are not those of
+            one recording.
         :raises TypeError: if ``last_evaluated_block`` is a flag, a text or an
-            array where a whole number goes.
+            array where a whole number goes, or an ear is not an
+            :class:`EcmaLoudness`.
         """
         require_ranks(
             self,
@@ -415,6 +429,7 @@ class EcmaLoudness(OwnsArrays):
             )
             raise ValueError(msg)
         object.__setattr__(self, "last_evaluated_block", last)
+        require_ears(self)
 
     @overload
     def plot(
@@ -856,13 +871,10 @@ def _last_evaluated_block(n_samples: int, n_blocks: int) -> int:
     return min(math.ceil(n_samples / _FS * _R_SD), n_blocks - 1)
 
 
-def _assemble_loudness(
-    n_tonal: NDArray[np.float64], n_noise: NDArray[np.float64], n_samples: int
-) -> tuple[float, NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
-    """Combine tonal/noise loudness into the loudness metric (Clause 8.1).
-
-    Returns (N, N'(z), N(l), time).
-    """
+def _specific_loudness_vs_time(
+    n_tonal: NDArray[np.float64], n_noise: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    """Time-dependent specific loudness N'(l, z) of one channel (Clause 8.1.1)."""
     # Per-block exponent e(z) (Formula 114): uses the max over bands of
     # tonal + noise specific loudness.
     max_band = np.max(n_tonal + n_noise, axis=1)  # per block l
@@ -880,7 +892,16 @@ def _assemble_loudness(
     smaller = np.minimum(tonal, noise)
     ratio = np.divide(smaller, larger, out=np.zeros_like(larger), where=larger > 0.0)
     spec = larger * (1.0 + ratio**e_block) ** (1.0 / e_block)  # Formula 113
+    return np.asarray(spec, dtype=np.float64)
 
+
+def _aggregate(
+    spec: NDArray[np.float64], n_samples: int
+) -> tuple[float, NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
+    """The loudness metric of N'(l, z), of one channel or two (Clauses 8.1.2-8.1.4).
+
+    Returns (N, N'(z), N(l), time).
+    """
     n_blocks = spec.shape[0]
     l_end = _last_evaluated_block(n_samples, n_blocks)
     keep = slice(_TRANSIENT_BLOCKS + 1, l_end + 1)
@@ -900,6 +921,31 @@ def _assemble_loudness(
     return n_single, n_spec, n_time, time
 
 
+def _result(
+    spec: NDArray[np.float64],
+    basis: NDArray[np.float64],
+    n_samples: int,
+    field: Literal["free", "diffuse"],
+    ears: tuple[EcmaLoudness, EcmaLoudness] | None = None,
+) -> EcmaLoudness:
+    """The result of a time-dependent specific loudness N'(l, z)."""
+    n_single, n_spec, n_time, time = _aggregate(spec, n_samples)
+    left, right = ears or (None, None)
+    return EcmaLoudness(
+        loudness=n_single,
+        specific_loudness=n_spec,
+        bark=_Z,
+        frequencies=_F_CENTRE,
+        times=time,
+        loudness_vs_time=n_time,
+        basis_loudness_vs_time=basis,
+        last_evaluated_block=_last_evaluated_block(n_samples, time.size),
+        field=field,
+        left_ear=left,
+        right_ear=right,
+    )
+
+
 def loudness_ecma(
     x: Signal | NumericArrayLike,
     fs: float | None = None,
@@ -912,6 +958,11 @@ def loudness_ecma(
         from without arithmetic: this model reads absolute levels, so an
         uncalibrated record is taken as if one digital unit were one
         pascal and the answer is wrong by however far that is from true.
+        One channel is the same sound at both ears; two, of shape
+        ``(2, samples)`` or, in a bare array, ``(samples, 2)``, are the left
+        and the right ear of a binaural recording, which must come equalized
+        to the free or to the diffuse field, whichever ``field`` names
+        (Clause 5.1.3): as recorded it has passed an outer ear already.
     :param fs: Sampling rate in Hz. Signals not at 48 kHz are resampled
         (Clause 5.1.1). Required for a bare array; a
         :class:`~phonometry.io.Signal` brings its own, and an explicit value
@@ -923,40 +974,42 @@ def loudness_ecma(
         time-dependent loudness N(l) (Formula 116), the total basis loudness
         N_basis(l) (Formula 26) the audibility criterion of Clause 5.1.9 is
         compared with, and the last evaluated block l_end (Formula 40).
-    :raises TypeError: if ``fs`` is not a single number, or ``field`` is not a text.
+    :raises ValueError: if ``x`` has neither one channel nor two, is empty or
+        not finite, if ``fs`` is not positive, or for an unknown ``field``.
+    :raises TypeError: if ``fs`` is not a single number, ``field`` is not a
+        text, or ``x`` is a list of :class:`~phonometry.io.Signal` or holds a
+        text or a value that is not a real number.
 
     The 1 kHz / 40 dB SPL sinusoid defines 1 sone_HMS via the calibration
     constant of Formula (23); with the full Clause 6.2.3 averaging this
     chain computes 0.9845 sone_HMS for it (see the module docstring for the
-    residual's origin). Monaural only (no Clause 8.1.5 binaural combination).
+    residual's origin).
     """
     require_choice(field, "field", ("free", "diffuse"))
     fs = resolve_fs(x, fs, name="x")
-    samples = apply_calibration(
-        x,
-        require_1d_signal(_typesignal(x, name="x"), name="x"),
-    )
-    if samples.size == 0:
-        msg = "'x' must not be empty"
-        raise ValueError(msg)
+    channels = [ear for ear in read_ears(x) if ear is not None]
     require_scalar(fs, "fs")
     fs = float(fs)
     if fs <= 0.0:
         msg = "fs must be positive"
         raise ValueError(msg)
     if fs != _FS:
-        samples = signal.resample(samples, max(1, round(samples.size * _FS / fs)))
+        length = max(1, round(channels[0].size * _FS / fs))
+        channels = [signal.resample(channel, length) for channel in channels]
 
-    n_tonal, n_noise, _, _, n_samples, n_basis = _tonal_noise_split(samples, field)
-    n_single, n_spec, n_time, time = _assemble_loudness(n_tonal, n_noise, n_samples)
-    return EcmaLoudness(
-        loudness=n_single,
-        specific_loudness=n_spec,
-        bark=_Z,
-        frequencies=_F_CENTRE,
-        times=time,
-        loudness_vs_time=n_time,
-        basis_loudness_vs_time=np.sum(n_basis, axis=1) * _DZ,  # Formula 26
-        last_evaluated_block=_last_evaluated_block(n_samples, time.size),
-        field=field,
+    specific, basis, ears = [], [], []
+    n_samples = channels[0].size
+    for channel in channels:
+        n_tonal, n_noise, _, _, _, n_basis = _tonal_noise_split(channel, field)
+        specific.append(_specific_loudness_vs_time(n_tonal, n_noise))
+        basis.append(np.sum(n_basis, axis=1) * _DZ)  # Formula 26
+        ears.append(_result(specific[-1], basis[-1], n_samples, field))
+    if len(ears) == 1:
+        return ears[0]
+    return _result(
+        quadratic_mean(*specific),  # Formula 118
+        np.maximum(*basis),
+        n_samples,
+        field,
+        (ears[0], ears[1]),
     )

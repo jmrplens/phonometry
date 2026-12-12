@@ -14,7 +14,7 @@ external axes, the soft matplotlib dependency) lives in
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 import matplotlib as mpl
 
@@ -26,12 +26,19 @@ import pytest
 from result_factories import (
     FS,
     RNG,
+    _ecma_fluctuation_strength_two_ears,
+    _ecma_loudness,
+    _ecma_loudness_two_ears,
+    _ecma_roughness_two_ears,
     _moore_glasberg_time_two_ears,
     _moore_glasberg_two_ears,
     _zwicker_stationary,
 )
 
 import phonometry as ph
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 
 # --------------------------------------------------------------------------
@@ -140,4 +147,57 @@ def test_moore_glasberg_time_draws_the_long_term_loudness_of_each_ear(
     assert [label for label in by_label if label in labels] == labels
     np.testing.assert_allclose(by_label[labels[2]], res.long_term_loudness_left)
     np.testing.assert_allclose(by_label[labels[3]], res.long_term_loudness_right)
+    plt.close("all")
+
+
+@pytest.mark.parametrize(
+    ("build", "trace"),
+    [
+        (_ecma_loudness_two_ears, "specific_loudness"),
+        (_ecma_roughness_two_ears, "roughness_vs_time"),
+        (_ecma_fluctuation_strength_two_ears, "fluctuation_strength_vs_time"),
+    ],
+)
+@pytest.mark.parametrize(
+    ("language", "labels"),
+    [
+        ("en", ["Both ears", "Left ear", "Right ear"]),
+        ("es", ["Los dos oídos", "Oído izquierdo", "Oído derecho"]),
+    ],
+)
+def test_ecma_draws_each_ear_next_to_both(
+    build: Callable[[], Any],
+    trace: str,
+    language: Literal["en", "es"],
+    labels: list[str],
+) -> None:
+    res = build()
+    ax = res.plot(language=language)[0]
+    legend = ax.get_legend()
+    assert legend is not None
+    assert [text.get_text() for text in legend.get_texts()] == labels
+    for line, heard in zip(ax.lines, (res, res.left_ear, res.right_ear), strict=True):
+        np.testing.assert_allclose(line.get_ydata(), getattr(heard, trace))
+    named = res.plot(language=language, label="the pair")[0].get_legend()
+    assert [text.get_text() for text in named.get_texts()] == ["the pair", *labels[1:]]
+    plt.close("all")
+
+
+@pytest.mark.parametrize(
+    ("build", "labels"),
+    [
+        (_ecma_loudness, ["$N(l)$"]),
+        (_ecma_loudness_two_ears, ["Both ears", "Left ear", "Right ear"]),
+    ],
+)
+def test_ecma_names_whose_loudness_each_trace_over_time_is(
+    build: Callable[[], ph.psychoacoustics.EcmaLoudness], labels: list[str]
+) -> None:
+    res = build()
+    _, ax_time = res.plot()
+    traces = [line for line in ax_time.lines if np.size(line.get_xdata()) > 2]
+    assert [line.get_label() for line in traces] == labels
+    for line, heard in zip(traces, (res, res.left_ear, res.right_ear), strict=False):
+        assert heard is not None
+        np.testing.assert_allclose(line.get_ydata(), heard.loudness_vs_time)
     plt.close("all")

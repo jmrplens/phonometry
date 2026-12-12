@@ -9,6 +9,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **ECMA-418-2 loudness, roughness and fluctuation strength of two ears.**
+  `loudness_ecma`, `roughness_ecma` and `fluctuation_strength_ecma` refused a
+  recording of two channels. They now combine its ears by the quadratic mean of
+  the time-dependent specific values (Formulae 118, 112 and 170 of
+  ECMA-418-2:2025), with the result of each channel in the new `left_ear` and
+  `right_ear`, and `.plot()` draws both. The standard defines no binaural
+  tonality, so `tonality_ecma` still takes one channel.
 - **The response of an earphone or of a head and torso simulator in
   Moore-Glasberg loudness.** ISO 532-2 clauses 7.2.3 and 7.2.5 take it from a
   correction file, which the library had no way to receive. The three functions

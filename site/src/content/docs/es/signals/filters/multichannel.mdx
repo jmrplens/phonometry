@@ -154,8 +154,12 @@ filtro se aplica a todos los canales en una sola llamada a SciPy. Convención:
 ## Semántica por canal
 
 El procesado multicanal es estrictamente por canal: nunca se mezcla, suma ni
-promedia nada a través del eje de canales. Tres consecuencias que conviene
-explicitar:
+promedia nada a través del eje de canales. Las excepciones son las funciones
+cuya norma define un valor para varios canales juntos, y cada una lo dice: la
+[sonoridad](/es/perception/psychoacoustics/advanced-loudness/) y la
+[aspereza y la intensidad de fluctuación](/es/perception/psychoacoustics/sound-quality/)
+con dos oídos, y la [sonoridad de programa](/es/devices/broadcast/program-loudness/). Tres consecuencias
+que conviene explicitar:
 
 - **Combinar canales es decisión tuya.** Los niveles vuelven uno por canal.
   Si necesitas un nivel promedio del array (por ejemplo los niveles

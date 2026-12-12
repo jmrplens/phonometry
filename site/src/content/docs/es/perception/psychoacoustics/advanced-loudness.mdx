@@ -685,11 +685,51 @@ plt.show()
 
 </details>
 
+**Dos oídos.** Una señal de un canal es el mismo sonido en los dos oídos. Una
+grabación de dos, con el oído izquierdo primero, se combina según el
+apartado 8.1.5: cada canal se analiza como si lo oyeran los dos oídos, y la
+sonoridad específica dependiente del tiempo de la pareja es la media cuadrática
+de las dos, banda a banda y bloque a bloque,
+
+$$
+N'_\mathrm{B}(l, z) = \sqrt{\frac{N'_\mathrm{L}(l, z)^2 + N'_\mathrm{R}(l, z)^2}{2}}
+$$
+
+de la que salen $N'(z)$, $N(l)$ y $N$ como siempre (fórmula 118). Dos canales
+iguales dan el valor de uno, y un canal en silencio deja $\sqrt{0{,}5}$ del otro, el
+único valor que imprime el apartado. Los valores únicos no se pueden combinar
+después: dos sonidos en bandas distintas pueden sonar juntos más fuerte que
+cualquiera de ellos solo, y eso no lo puede decir ninguna media de dos números.
+Una grabación hecha en los oídos tiene que ecualizarse antes a campo libre o a
+campo difuso, el que diga `field` (apartado 5.1.3), o el oído externo se cuenta
+dos veces.
+
+```python
+import numpy as np
+from phonometry import psychoacoustics
+
+fs = 48000
+t = np.arange(int(1.2 * fs)) / fs
+amplitude = np.sqrt(2) * 2e-5 * 10 ** (60 / 20)
+left = amplitude * np.sin(2 * np.pi * 1000 * t)    # 60 dB SPL en el oído izquierdo
+right = amplitude * np.sin(2 * np.pi * 3000 * t)   # 60 dB SPL en el oído derecho
+
+res = psychoacoustics.loudness_ecma(np.stack([left, right]), fs)
+print(f"N = {res.loudness:.2f} sone_HMS")                  # 4.22 sone_HMS
+print(f"oído izquierdo {res.left_ear.loudness:.2f} sone_HMS")   # 2.75 sone_HMS
+print(f"oído derecho {res.right_ear.loudness:.2f} sone_HMS")  # 3.39 sone_HMS
+```
+
+`left_ear` y `right_ear` guardan el resultado completo de cada canal, y
+`.plot()` los dibuja junto a la pareja. ISO/TS 12913-3 pide otro número, el
+mayor de los dos oídos, y lo toma de la sonoridad de ISO 532-1; es el que da
+[`binaural_indicators`](/es/environment/assessment/soundscape/).
+
 ### Parámetros de `loudness_ecma()`
 
 | Parámetro | Tipo | Unidades | Rango / valor por defecto | Notas |
 | :--- | :--- | :--- | :--- | :--- |
-| `x` | array 1D | Pa | no vacío | Señal de presión calibrada |
+| `x` | array 1D, o `(2, n)` | Pa | no vacío | Señal de presión calibrada; dos canales son el oído izquierdo y el derecho (se acepta `(n, 2)`) |
 | `fs` | float | Hz | > 0 | Se remuestrea a 48 kHz internamente si es necesario (apartado 5.1.1) |
 | `field` | str | — | `'free'` (por defecto) / `'diffuse'` | Filtro del oído externo/medio (apartado 5.1.3) |
 
@@ -697,7 +737,10 @@ Devuelve un `EcmaLoudness`: `loudness` ($N$, sone_HMS), `specific_loudness`
 ($N'(z)$, 53 bandas), `bark`, `frequencies`, `times`, `loudness_vs_time`
 ($N(l)$ a 187,5 Hz), `basis_loudness_vs_time` ($N_\text{basis}(l)$,
 sone_HMS, en los mismos `times`), `last_evaluated_block` ($l_\text{end}$ de la
-fórmula 40), `field`.
+fórmula 40), `field`, y `left_ear` y `right_ear` (el `EcmaLoudness` de cada
+canal, `None` si la señal tiene uno solo). La norma no da ninguna sonoridad
+básica de dos oídos, así que la de la pareja es la mayor de las dos en cada
+bloque.
 
 **¿Es audible el sonido?** El apartado 5.1.9 considera audible una señal
 cuando su sonoridad básica total supera 0,01 sone_HMS, el
@@ -752,15 +795,14 @@ mismo sonido o uno distinto en cada oído, mediante `loudness_moore_glasberg()` 
 (Moore-Glasberg-Schlittenlacher): la sonoridad de corto plazo del apartado
 7.8, la de largo plazo del apartado 7.9 y su pico $N_\text{max}$, mediante
 `loudness_moore_glasberg_time()`. ECMA-418-2:2025 (modelo de Sottek): el
-ensamblaje de sonoridad del apartado 8, y la sonoridad básica total de la
+ensamblaje de sonoridad del apartado 8 con la combinación binaural de la
+fórmula 118, y la sonoridad básica total de la
 fórmula 26 que lee el criterio de audibilidad del apartado 5.1.9, mediante
 `loudness_ecma()`.
 </ScopeClaim>
 
 <ScopeClaim status="not-covered" label="No cubierto">
-La combinación binaural de ECMA-418-2 (Fórmula 118, apartado 8.1.5) no está
-implementada: `loudness_ecma()` es monaural, así que analiza cada canal por
-separado. El criterio de audibilidad del apartado 5.1.9 se publica como
+El criterio de audibilidad del apartado 5.1.9 se publica como
 constante y ninguna función lo aplica: compara con él la sonoridad básica
 total, bloque a bloque hasta `last_evaluated_block`. El apartado 5 de
 ISO 532-3 exige remuestrear la entrada a 32 kHz antes del análisis FFT

@@ -46,9 +46,9 @@ Analysis (HSA):
   fluctuation strength F(l50) (Clause 9.1.13, Formula 169) and the
   representative 90th-percentile single value F (Clause 9.1.14).
 
-The API is monaural: the quadratic-mean binaural combination of
-Formula (170) (Clause 9.1.15) is not implemented: analyse each channel
-separately.
+A recording of two channels is combined by the quadratic mean of
+Formula (170) (Clause 9.1.15), taken on the time-dependent specific
+fluctuation strength F'(l50, z) of each channel before the aggregation.
 
 The calibration constant `c_F` of Formula (163) is the standard's tabulated
 value (not reverse-fit), and the chain reproduces the Clause 9 reference
@@ -111,6 +111,9 @@ EcmaFluctuationStrength(
     fluctuation_strength_vs_time: NDArray[np.float64],
     specific_fluctuation_strength_vs_time: NDArray[np.float64],
     field: Literal['free', 'diffuse'],
+    *,
+    left_ear: EcmaFluctuationStrength | None = None,
+    right_ear: EcmaFluctuationStrength | None = None,
 )
 ```
 
@@ -127,6 +130,11 @@ time-dependent fluctuation strength F(l50) at 50 Hz (Formula 169);
 `specific_fluctuation_strength_vs_time` is the time-dependent specific
 fluctuation strength F'(l50, z) (Formula 168) of shape
 `(n_times, 53)`. `field` records the assumed sound field.
+
+`left_ear` and `right_ear` are `None` unless the recording had two
+channels. They are then the results of each channel heard at both ears,
+and the fluctuation strength of the whole comes from the quadratic mean of their
+time-dependent specific values (Formula 170, Clause 9.1.15).
 
 ### EcmaFluctuationStrength.plot()
 
@@ -174,7 +182,7 @@ Psychoacoustic fluctuation strength per ECMA-418-2:2025 (Clause 9).
 
 | Name | Description |
 | :--- | :--- |
-| `x` | Calibrated sound pressure signal in pascals. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), which is where "calibrated" comes from without arithmetic: this model reads absolute levels, so an uncalibrated record is taken as if one digital unit were one pascal and the answer is wrong by however far that is from true. |
+| `x` | Calibrated sound pressure signal in pascals. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), which is where "calibrated" comes from without arithmetic: this model reads absolute levels, so an uncalibrated record is taken as if one digital unit were one pascal and the answer is wrong by however far that is from true. One channel is the same sound at both ears; two, of shape `(2, samples)` or, in a bare array, `(samples, 2)`, are the left and the right ear of a binaural recording, which must come equalized to the free or to the diffuse field, whichever `field` names (Clause 5.1.3): as recorded it has passed an outer ear already. |
 | `fs` | Sampling rate in Hz. Signals not at 48 kHz are resampled (Clause 5.1.1). Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
 | `field` | `"free"` (default) or `"diffuse"` sound field, selecting the outer/middle-ear filter of Clause 5.1.3. |
 
@@ -184,8 +192,8 @@ Psychoacoustic fluctuation strength per ECMA-418-2:2025 (Clause 9).
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for an empty, multichannel or non-finite signal, a non-finite or non-positive `fs`, or an unknown `field`. |
-| TypeError | if `fs` is not a single number, or `field` is not a text. |
+| ValueError | for a signal that has neither one channel nor two, is empty or not finite, a non-finite or non-positive `fs`, or an unknown `field`. |
+| TypeError | if `fs` is not a single number, `field` is not a text, or `x` is a list of [`Signal`](/reference/api/io/io/#signal) or holds a text or a value that is not a real number. |
 
 A 1 kHz carrier 100 %-amplitude-modulated at 4 Hz with an overall level
 of 60 dB SPL yields 1 vacil_HMS (Clause 9 calibration; reproduced to

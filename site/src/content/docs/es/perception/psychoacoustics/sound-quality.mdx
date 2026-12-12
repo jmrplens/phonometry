@@ -98,8 +98,11 @@ libre o a campo difuso antes de llegar a `tonality_ecma`, `roughness_ecma` o
 ideal, los dos canales ecualizados corresponden a un micrófono en el centro de
 la cabeza artificial, ya ausente, que es para lo que está hecho el filtro de
 `field=`. Meter una grabación de maniquí sin ecualizar aplica dos veces el
-filtro del oído externo. Cada canal se analiza por separado, ya que las
-combinaciones binaurales no están implementadas.
+filtro del oído externo. `roughness_ecma` y `fluctuation_strength_ecma` aceptan
+los dos canales, con el oído izquierdo primero, y los combinan con la media
+cuadrática de los valores específicos (fórmulas 112 y 170), con el resultado de
+cada canal en `left_ear` y `right_ear`. ECMA-418-2 no combina ninguna tonalidad,
+así que `tonality_ecma` toma un canal cada vez.
 :::
 
 ## Agudeza en acum (DIN 45692)
@@ -535,14 +538,16 @@ plt.show()
 
 | Parámetro | Tipo | Unidades | Rango / valor por defecto | Notas |
 | :--- | :--- | :--- | :--- | :--- |
-| `x` | array 1D | Pa | no vacío | Señal de presión calibrada |
+| `x` | array 1D, o `(2, n)` | Pa | no vacío | Señal de presión calibrada; dos canales son el oído izquierdo y el derecho (se acepta `(n, 2)`) |
 | `fs` | float | Hz | > 0 | Se remuestrea a 48 kHz internamente si es necesario |
 | `field` | str | — | `'free'` (por defecto) / `'diffuse'` | Filtro del oído externo/medio |
 
 Devuelve un `EcmaRoughness`: `roughness` ($R$, asper, el percentil 90 de
 $R(l_{50})$), `specific_roughness` ($R'(z)$, 53 bandas), `bark`,
 `frequencies`, `times`, `roughness_vs_time` ($R(l_{50})$),
-`specific_roughness_vs_time` (array de (n_times, 53)), `field`.
+`specific_roughness_vs_time` (array de (n_times, 53)), `field`, y `left_ear` y
+`right_ear` (el `EcmaRoughness` de cada canal, `None` si la señal tiene uno
+solo).
 
 ## Intensidad de fluctuación en vacil_HMS (ECMA-418-2)
 
@@ -644,7 +649,7 @@ plt.show()
 
 | Parámetro | Tipo | Unidades | Rango / valor por defecto | Notas |
 | :--- | :--- | :--- | :--- | :--- |
-| `x` | array 1D | Pa | no vacío | Señal de presión calibrada |
+| `x` | array 1D, o `(2, n)` | Pa | no vacío | Señal de presión calibrada; dos canales son el oído izquierdo y el derecho (se acepta `(n, 2)`) |
 | `fs` | float | Hz | > 0 | Se remuestrea a 48 kHz internamente si es necesario |
 | `field` | str | — | `'free'` (por defecto) / `'diffuse'` | Filtro del oído externo/medio |
 
@@ -652,7 +657,9 @@ Devuelve un `EcmaFluctuationStrength`: `fluctuation_strength` ($F$, vacil_HMS,
 el percentil 90 de $F(l_{50})$), `specific_fluctuation_strength`
 ($F'(z)$, 53 bandas), `bark`, `frequencies`, `times`,
 `fluctuation_strength_vs_time` ($F(l_{50})$),
-`specific_fluctuation_strength_vs_time` (array de (n_times, 53)), `field`.
+`specific_fluctuation_strength_vs_time` (array de (n_times, 53)),
+`field`, y `left_ear` y `right_ear` (el `EcmaFluctuationStrength` de cada canal,
+`None` si la señal tiene uno solo).
 
 Los modelos de intensidad de fluctuación de Fastl y Zwicker (forma cerrada
 para ruido de banda ancha AM y el modelo de señal de Osses 2016) están en
@@ -678,15 +685,14 @@ la Tabla A.2 comprobados en CI. La ECMA-418-2:2025 sobre el front-end auditivo
 común del apartado 5: las etapas de salida de tonalidad del apartado 6.2
 (`tonality_ecma()`), la cadena de aspereza del apartado 7 (`roughness_ecma()`)
 y la intensidad de fluctuación por HSA del apartado 9
-(`fluctuation_strength_ecma()`). Cada una usa la constante de calibración
+(`fluctuation_strength_ecma()`), las dos últimas con las combinaciones
+binaurales de las fórmulas 112 y 170. Cada una usa la constante de calibración
 tabulada de la norma, no un ajuste inverso al sonido de referencia.
 </ScopeClaim>
 
 <ScopeClaim status="not-covered" label="No cubierto">
-Los tres puntos de entrada de ECMA-418-2 son monoaurales: las combinaciones
-binaurales de media cuadrática de la Fórmula 112 (apartado 7.1.11) y la
-Fórmula 170 (apartado 9.1.15) no están implementadas, así que analiza cada
-canal por separado. La ponderación de entropía opcional del apartado 7.1.6
+ECMA-418-2 no define ninguna tonalidad de dos oídos, así que `tonality_ecma()`
+toma un canal cada vez. La ponderación de entropía opcional del apartado 7.1.6
 necesita una señal externa de velocidad de giro y queda fuera, igual que el
 ajuste de ±0,25 % de $c_\mathrm{F}$ que permite la nota al pie 47. La sonoridad de
 ECMA-418-2 que comparte este front-end está en [Sonoridad

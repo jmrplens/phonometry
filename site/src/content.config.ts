@@ -375,12 +375,22 @@ export const collections = {
         // (`std-iso-3743-1-2010`, src/lib/citations.mjs, referenceId). The
         // same generator writes it on every page of a document family, and
         // src/components/Head.astro names each work in the page's `about`,
-        // beside the software. It is not `references`: those also make the
+        // beside the software. It also joins the page to the guides that
+        // implement those works (src/lib/errata-links.mjs): each guide's
+        // title has a line under it that links this page, and this page's a
+        // line that links them. It is not `references`: those also make the
         // References section, the header chips and the search tokens of the
         // standards a page implements, and an errata page would then rank
         // with the guides written to the document it corrects. A fragment the
         // bibliography does not define stops the build.
         corrects: z.array(z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)).optional(),
+        // The works that print the defect of one of the page's entries too,
+        // which the registry files under the document the entry's heading
+        // names (SHARED_PRINT in scripts/generate_site_reports.py), by the
+        // same fragments. They join the page to the guides of those works
+        // only, where no other errata page corrects them as its own; they are
+        // not in the page's `about`, which names what its headings print.
+        correctsAlso: z.array(z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/)).optional(),
       }).extend(topicSchema.shape),
     })),
   }),

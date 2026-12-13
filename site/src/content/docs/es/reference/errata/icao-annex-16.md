@@ -10,6 +10,8 @@ corrects:
 
 Esta es la entrada del [registro de erratas](/es/reference/errata/) sobre el Anexo 16 de la OACI. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="anexo-16-de-la-oaci-volumen-i-8-edicion-2017-apendice-2-4-4-2-falta-el-signo-menos-del-ajuste-por-comparticion-de-banda"></span>
+
 ## Anexo 16 de la OACI, volumen I, 8.ª edición (2017), Apéndice 2, 4.4.2 (falta el signo menos del ajuste por compartición de banda)
 
 - **Ubicación:** Apéndice 2, sección 4.4.2 (página 158 del PDF, p. APP 2-20

@@ -10,6 +10,8 @@ corrects:
 
 Esta es la entrada del [registro de erratas](/es/reference/errata/) sobre ASHRAE (2019). La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="ashrae-2019-hvac-applications-handbook-capitulo-49-folio-49-31-la-frase-que-presenta-las-tablas-de-break-in-intercambia-dos-de-ellas"></span>
+
 ## ASHRAE (2019) HVAC Applications Handbook, capítulo 49, folio 49.31 (la frase que presenta las tablas de break-in intercambia dos de ellas)
 
 - **Ubicación:** capítulo 49, "Noise and Vibration Control", el párrafo impreso

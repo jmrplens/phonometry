@@ -46,6 +46,12 @@
  * changed the line that page shows, and leaves every other page where it is.
  * A commit to the report from before the component that draws the line was
  * added changed no line anyone saw, and moves no page.
+ * The line that joins a page to the errata registry
+ * (src/components/ErrataLinks.astro) is a page's own too: a commit to an errata
+ * page moves the pages that implement a document it began or ceased to
+ * correct, and a commit to any other page moves the errata pages of the
+ * documents it began or ceased to implement or whose line names it by a title
+ * the commit changed.
  * A text, the matches of a pattern in some files, which is all the index of
  * fiches shows of the guides, moves with a commit that changed one of them,
  * and not with one that changed the rest of a guide.
@@ -273,16 +279,29 @@ export function readIgnoreRevs(file) {
  */
 
 /**
+ * The line that joins each page to the errata registry: the documents it
+ * implements that an errata page corrects or, on an errata page, the pages
+ * that implement a document it corrects (src/lib/errata-links.mjs), drawn by
+ * the component `drawnBy`. `registry` is the directories of the errata pages,
+ * and `pages` the pathspecs of the pages read against them. A count of each
+ * page on its own.
+ *
+ * @typedef {{ registry: string[], pages: string[], drawnBy: string }} ErrataCount
+ */
+
+/**
  * The entries of `site/date-sources.json`: each names pages (`pages`), the
  * files they are built from (`sources`), the numbers they show of other
  * files (`counts`, under the name of each number) and the text they show of
  * other files (`texts`, under the name of each text). A count is either a
  * list of git pathspecs, whose number is how many files they match,
  * `{ "file": path, "lines": pattern }`, whose number is how many lines of
- * that file the regular expression matches, read with the `m` flag, or
+ * that file the regular expression matches, read with the `m` flag,
  * `{ "report": path, "drawnBy": path }`, the "Verified by" line each page
- * draws from that conformance report, which is each page's own, since the
- * component `drawnBy` was added. A text is `{ "files": pathspecs,
+ * draws from that conformance report, or `{ "registry": directories,
+ * "pages": pathspecs, "drawnBy": path }`, the line that joins each page to
+ * the errata pages of those directories; these two are each page's own, since
+ * the component `drawnBy` was added. A text is `{ "files": pathspecs,
  * "pattern": pattern }`: every match of the regular expression, read with
  * the `m` flag, in each file the pathspecs match; or `{ "files": pathspecs,
  * "frontmatter": "references" }`: the works the frontmatter of each of those
@@ -299,7 +318,7 @@ export function readIgnoreRevs(file) {
  * @param {string} file
  * @param {{ topics?: readonly string[] }} [options] What `{topic}` stands
  *   for: the topics the navigation teaches unless a caller says otherwise.
- * @returns {Array<{ pages: string[], sources: string[], counts: Record<string, string[] | LineCount | VerifiedCount>, texts: Record<string, MatchedText> }>}
+ * @returns {Array<{ pages: string[], sources: string[], counts: Record<string, string[] | LineCount | VerifiedCount | ErrataCount>, texts: Record<string, MatchedText> }>}
  */
 export function readDateSources(file, { topics = domainIds } = {}) {
   if (!existsSync(file)) return [];
@@ -363,23 +382,44 @@ export function readDateSources(file, { topics = domainIds } = {}) {
       if (path.endsWith('/')) throw new Error(`${where}: counts.${name}.file names a file, not ${JSON.stringify(path)}.`);
       return { file: path, lines: pattern(set.lines, `counts.${name}.lines`, 'the lines it counts') };
     };
+    /** The one file a key of a count names. */
+    const namedFile = (name, set, key) => {
+      if (set[key] === undefined) throw new Error(`${where}: counts.${name}.${key} is missing.`);
+      const [path] = paths([set[key]], `counts.${name}.${key}`);
+      if (path.endsWith('/')) throw new Error(`${where}: counts.${name}.${key} names a file, not ${JSON.stringify(path)}.`);
+      return path;
+    };
     const verifiedCount = (name, set) => {
       const unknownKeys = Object.keys(set).filter((key) => !['report', 'drawnBy'].includes(key));
       if (unknownKeys.length > 0) {
         throw new Error(`${where}: unknown key(s) ${unknownKeys.join(', ')} in counts.${name}.`);
       }
-      const [report, drawnBy] = ['report', 'drawnBy'].map((key) => {
-        if (set[key] === undefined) throw new Error(`${where}: counts.${name}.${key} is missing.`);
-        const [path] = paths([set[key]], `counts.${name}.${key}`);
-        if (path.endsWith('/')) throw new Error(`${where}: counts.${name}.${key} names a file, not ${JSON.stringify(path)}.`);
-        return path;
-      });
-      return { report, drawnBy };
+      return { report: namedFile(name, set, 'report'), drawnBy: namedFile(name, set, 'drawnBy') };
+    };
+    const errataCount = (name, set) => {
+      const unknownKeys = Object.keys(set).filter((key) => !['registry', 'pages', 'drawnBy'].includes(key));
+      if (unknownKeys.length > 0) {
+        throw new Error(`${where}: unknown key(s) ${unknownKeys.join(', ')} in counts.${name}.`);
+      }
+      const registry = paths(set.registry, `counts.${name}.registry`);
+      const file = registry.find((path) => !path.endsWith('/'));
+      if (file !== undefined) throw new Error(`${where}: counts.${name}.registry names directories, not ${JSON.stringify(file)}.`);
+      const read = paths(set.pages, `counts.${name}.pages`, { magic: true });
+      for (const [key, list] of Object.entries({ registry, pages: read })) {
+        if (list.length === 0) throw new Error(`${where}: counts.${name}.${key} is missing.`);
+      }
+      return { registry, pages: read, drawnBy: namedFile(name, set, 'drawnBy') };
+    };
+    /** The count a name maps to, of the kind its keys say. */
+    const objectCount = (name, set) => {
+      if (Object.hasOwn(set, 'report')) return verifiedCount(name, set);
+      if (Object.hasOwn(set, 'registry')) return errataCount(name, set);
+      return lineCount(name, set);
     };
     const counts = Object.fromEntries(
       Object.entries(counted).map(([name, set]) => {
         if (typeof set === 'object' && set !== null && !Array.isArray(set)) {
-          return [name, Object.hasOwn(set, 'report') ? verifiedCount(name, set) : lineCount(name, set)];
+          return [name, objectCount(name, set)];
         }
         const specs = paths(set, `counts.${name}`, { magic: true }).flatMap((spec) => {
           if (!spec.includes(TOPIC)) return [spec];

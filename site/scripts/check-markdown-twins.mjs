@@ -36,11 +36,13 @@
 // (the edge serves the page's Last-Modified from the one and the copy's from
 // the other, and a day alone would read as midnight); `Alternate:` is
 // the copy of the page its hreflang link names; `Verified:` stands exactly
-// where the page states its conformance checks; `License:` stands on every
-// page but a catalogue. Only the release lines are read from the release:
-// `Version:` names the VERSION being built, and every key of
-// `releaseHeaderKeys` but `Pre-release:`, which stands only while the version
-// is a pre-release, and `Author:`, are there.
+// where the page states its conformance checks, and `Errata:` and `Used-by:`
+// where it states the errata of the documents it implements and the pages that
+// use the document of an errata page, with the same links in the same order;
+// `License:` stands on every page, a catalogue's included. Only the release
+// lines are read from the release: `Version:` names the VERSION being built,
+// and every key of `releaseHeaderKeys` but `Pre-release:`, which stands only
+// while the version is a pre-release, and `Author:`, are there.
 //
 // THE BODY HAS TO BE THERE. A copy of a page that owes one has text between its
 // header and its references, and a catalogue's copy has as many table rows as
@@ -108,7 +110,9 @@ import { rewrittenSource } from '../src/lib/agent-md/rewrites.mjs';
 import { readCommittedText } from '../src/lib/line-ends.mjs';
 import { codeLines } from '../src/lib/markdown-fences.mjs';
 import {
+  ERRATA_USES_ATTRIBUTE,
   FULL_TEXT_KINDS,
+  RECORDED_ERRATA_ATTRIBUTE,
   VERIFIED_BY_ATTRIBUTE,
   pageKind,
   releaseHeaderKeys,
@@ -528,6 +532,28 @@ function routeOfAddress(address) {
     return address;
   }
   return path.startsWith(`${basePath}/`) ? path.slice(basePath.length) : path;
+}
+
+/**
+ * The two lines that join a page to the errata registry
+ * (src/components/ErrataLinks.astro): the key of each in the copy, the
+ * attribute its element on the page carries, and what it states.
+ */
+const ERRATA_LINES = Object.freeze([
+  { key: 'Errata', attribute: RECORDED_ERRATA_ATTRIBUTE, states: 'errata of the documents it implements' },
+  { key: 'Used-by', attribute: ERRATA_USES_ATTRIBUTE, states: 'pages that use its document' },
+]);
+
+/**
+ * The routes the paragraph that carries `attribute` links, in its order, or
+ * nothing on a page without one.
+ *
+ * @param {string} markup
+ * @param {string} attribute
+ */
+function linksOfLine(markup, attribute) {
+  const line = new RegExp(`<p\\b[^>]*\\s${attribute}[\\s=>][^]*?</p>`, 'u').exec(markup)?.[0];
+  return line === undefined ? undefined : tags(line, 'a').map((link) => routeOfAddress(link.href ?? ''));
 }
 
 /** The copy's route for a page's route: `/x/` -> `/x/index.md`. */
@@ -1034,6 +1060,23 @@ function checkPage(page, pageClass, { dist, copies, dates, add }) {
           ? `${route} states the conformance checks that verify it, and ${copy} has no "Verified:" line`
           : `${copy} has a "Verified:" line, and ${route} states no conformance check`,
       );
+    }
+    for (const { key, attribute, states } of ERRATA_LINES) {
+      const onPage = linksOfLine(markupOf(html), attribute);
+      const value = fields.get(key);
+      if ((onPage !== undefined) !== (value !== undefined)) {
+        add(
+          'header',
+          onPage
+            ? `${route} links the ${states}, and ${copy} has no "${key}:" line`
+            : `${copy} has a "${key}:" line, and ${route} links no ${states}`,
+        );
+      } else if (onPage && value !== undefined) {
+        const inCopy = [...value.matchAll(/<([^<>\s]+)>/gu)].map((link) => routeOfAddress(link[1]));
+        if (inCopy.join(' ') !== onPage.join(' ')) {
+          add('header', `${copy} links ${inCopy.join(', ') || 'nothing'} in its "${key}:" line, and ${route} links ${onPage.join(', ') || 'nothing'}`);
+        }
+      }
     }
     // Every copy states the library's licence, a catalogue's too: the package
     // ships its rows under it (src/lib/catalogue-datasets.mjs).

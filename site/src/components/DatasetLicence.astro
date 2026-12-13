@@ -1,0 +1,25 @@
+---
+/**
+ * The line that says under which licence the data of a page is published and
+ * whose rights that leaves alone, with the licence linked.
+ *
+ * Catalogues.astro, CatalogueIndex.astro and Conformance.astro draw it, once
+ * per page, in the size and the colour of the small print each already has:
+ * the class is theirs. Its words are src/data/dataset-licence.mjs, which the
+ * Markdown writers of the same three print too.
+ */
+import { datasetLicence, type LicensedData } from '../data/dataset-licence.mjs';
+
+interface Props {
+	/** What the line is about. */
+	data: LicensedData;
+	/** Locale of the page it is rendered on. */
+	lang: 'en' | 'es';
+	/** The small print it belongs to, as its component styles it. */
+	class: string;
+}
+const { data, lang, class: className } = Astro.props;
+const line = datasetLicence(data, lang);
+---
+
+<p class={className} data-dataset-licence>{line.before}<a rel="license" href={line.href}>{line.label}</a>{line.after}</p>

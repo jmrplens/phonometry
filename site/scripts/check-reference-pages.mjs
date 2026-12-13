@@ -13,7 +13,7 @@
 // keeping Starlight's disclosure chevron beside its own. That line, under the
 // title of each guide whose standards the report checks, is read as a reader
 // reads it: a sentence, with a space before each domain it links and counts
-// that add up.
+// that add up. So is the line that joins a page to the errata registry.
 //
 // The errata registry became an index and one page per document family. A
 // link written against the old single page, `/reference/errata/#<entry>`,
@@ -337,6 +337,9 @@ for (const path of ['/reference/conformance/', '/es/reference/conformance/']) {
 // a reader reads it: a space before each link, the count of each domain in
 // front of it, and the counts adding up to the total the line opens with. The
 // pages are one guide in one domain and one in several, in both languages.
+// The line stands above the Markdown content, out of reach of the styles that
+// colour its links, and for a while its own were the browser's default blue: they
+// have to be the colour of a link in the text.
 for (const path of [
 	'/perception/hearing/hearing-threshold/',
 	'/es/perception/hearing/hearing-threshold/',
@@ -355,6 +358,7 @@ for (const path of [
 			glued: links.filter((_, i) => !/\s$/.test(before[i])).map((link) => link.textContent),
 			counted: counts.every(Number.isInteger),
 			adds: counts.reduce((sum, n) => sum + n, 0) === Number(line.getAttribute('data-verified-by')),
+			coloured: getComputedStyle(links[0]).color === getComputedStyle(document.querySelector('.sl-markdown-content p a')).color,
 		};
 	});
 	expect(`${path}: the "Verified by" line keeps a space before each domain, counts it, and adds up`, got, {
@@ -362,8 +366,48 @@ for (const path of [
 		glued: [],
 		counted: true,
 		adds: true,
+		coloured: true,
 	});
 	await page.close();
+}
+
+// The line that joins a page to the errata registry
+// (src/components/ErrataLinks.astro), read the same way on a page at each end
+// of it: a space before each link, one link per item it counts, the closing
+// full stop, the links in the colour of a link in the text, and one of them
+// leading back to the page at the other end.
+for (const prefix of ['', '/es']) {
+	const guide = `${prefix}/buildings/insulation/insulation-ratings/`;
+	const errata = `${prefix}/reference/errata/iso-717/`;
+	for (const [path, attribute, other] of [
+		[guide, 'data-recorded-errata', errata],
+		[errata, 'data-errata-uses', guide],
+	]) {
+		const page = await open(path);
+		const got = await page.evaluate((name) => {
+			const line = document.querySelector(`[${name}]`);
+			if (!line) return { line: false };
+			const links = [...line.querySelectorAll('a')];
+			return {
+				line: true,
+				glued: links.filter((link) => !/\s$/.test(link.previousSibling?.textContent ?? '')).map((link) => link.textContent),
+				counted: links.length === Number(line.getAttribute(name)),
+				stop: line.textContent.trim().endsWith('.'),
+				coloured: getComputedStyle(links[0]).color === getComputedStyle(document.querySelector('.sl-markdown-content p a')).color,
+				paths: links.map((link) => link.pathname),
+			};
+		}, attribute);
+		const { paths = [], ...rest } = got;
+		expect(`${path}: the line that joins it to the errata registry reads as a sentence and links ${other}`, { ...rest, other: paths.includes(`${BASE_PATH}${other}`) }, {
+			line: true,
+			glued: [],
+			counted: true,
+			stop: true,
+			coloured: true,
+			other: true,
+		});
+		await page.close();
+	}
 }
 
 // --- The errata registry -----------------------------------------------------

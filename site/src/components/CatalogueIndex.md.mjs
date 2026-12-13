@@ -3,7 +3,8 @@
  *
  * Kept: one list item per catalogue page, in the sidebar's order, with its
  * label linked to the page, how many rows it holds and the line that says
- * what they are (the page's own description). The list is worked out by
+ * what they are (the page's own description), and under the list the line that
+ * says under which licence they are published. The list is worked out by
  * src/lib/catalogue-page-list.mjs, the function the component's list comes
  * from, here fed the pages read from disk rather than the build's collection,
  * so the copy cannot list a page the overview does not, or count its rows
@@ -11,6 +12,7 @@
  *
  * Dropped: nothing the page shows.
  */
+import { datasetLicenceMarkdown } from '../data/dataset-licence.mjs';
 import { readEntries } from '../lib/agent-md/content.mjs';
 import { literalText } from '../lib/agent-md/markdown-table.mjs';
 import { markdownFor } from '../lib/agent-md/types.mjs';
@@ -43,10 +45,11 @@ export default markdownFor({
       ctx.issue(node, error.message);
       return '';
     }
-    return pages
+    const list = pages
       .map((page) =>
         catalogueItem({ label: page.label, url: ctx.site.url(page.href), count: rowCount(page.rows, lang), description: page.description }),
       )
       .join('\n');
+    return `${list}\n\n${datasetLicenceMarkdown('overview', lang)}`;
   },
 });

@@ -42,8 +42,9 @@
  * each guide is read the same way from the versions of the conformance
  * report that hold the component that draws it, joined with the references
  * the pages cite now (src/lib/page-references.mjs), until every page that
- * shows one is dated or older than its own date. Every git call streams its
- * output,
+ * shows one is dated or older than its own date, and the line that joins a
+ * page to the errata registry from the versions of the pages at its other
+ * end. Every git call streams its output,
  * and any failure throws: a build that cannot read the dates stops instead
  * of publishing guesses.
  *
@@ -68,7 +69,8 @@ import {
   readDateSources,
   readIgnoreRevs,
 } from './date-rules.mjs';
-import { citationReader, readPageReferences } from './page-references.mjs';
+import { implementedWorks } from './errata-links.mjs';
+import { citationReader, errataReader, readPageReferences } from './page-references.mjs';
 import { renderedAlike } from './source-changes.mjs';
 import { basePath, siteUrl } from '../data/site.mjs';
 
@@ -770,24 +772,92 @@ const lineSource = (report) =>
   ]);
 
 /**
- * The date each page's "Verified by" line last changed: the commit that made
- * the line the page shows at HEAD, walking back along the versions of the
- * report HEAD holds, the page's references being what they are now. Only the
- * commits that hold the component that draws the line are read, by their
- * place in the history and not by their dates, which a rebase can tie or put
- * out of order: before it, no page showed a line for a commit to change. So a
- * commit dates a page when its version of the report draws the page another
- * line than its parent's, and its parent holds the component too; the commit
- * that added the component dates no page, nor does a merge through which the
- * component arrived. A merge follows the first parent that holds the
- * component and draws the page the same line, wherever it took the report
- * from; and when none does, it dates the page if its first parent drew it a
- * line, the line main showed changing there, which no commit that drew one
- * made before it. A page is not walked further once no commit left to read is
- * dated later than its own content, since none of them could date it later
- * than it is. The versions are read newest first, in rounds that each read
- * twice as far ahead as the last, as a count of lines reads its file, and
- * shared by every page.
+ * The date of the newest of each commit and every commit it follows, by SHA:
+ * none of them can date a page later than that.
+ *
+ * @param {History} history
+ * @returns {Map<string, Date>}
+ */
+function latestDates(history) {
+  const latest = new Map();
+  for (let at = history.order.length - 1; at >= 0; at -= 1) {
+    const commit = history.order[at];
+    latest.set(commit.sha, commit.parents.map((parent) => latest.get(parent)).reduce(later, commit.date));
+  }
+  return latest;
+}
+
+/**
+ * The date each page's own line last changed, for a line a component of the
+ * layout draws from other files: the commit that made the line the page shows
+ * at HEAD, walking back along the versions of those files HEAD holds, the
+ * page's own frontmatter being what it is now. Only the commits that hold the
+ * component that draws the line are read, by their place in the history and
+ * not by their dates, which a rebase can tie or put out of order: before it,
+ * no page showed a line for a commit to change. So a commit dates a page when
+ * what it changed draws the page another line than its parent's, and its
+ * parent holds the component too; the commit that added the component dates no
+ * page, nor does a merge through which the component arrived. A merge follows
+ * the first parent that holds the component and draws the page the same line,
+ * wherever it took the files from; and when none does, it dates the page if
+ * its first parent drew it a line, the line main showed changing there, which
+ * no commit that drew one made before it. A page is not walked further once no
+ * commit left to read is dated later than its own content, since none of them
+ * could date it later than it is. The versions are read newest first, in
+ * rounds that each read twice as far ahead as the last, as a count of lines
+ * reads its file, and shared by every page.
+ *
+ * @template {{ key: string }} P
+ * @param {{
+ *   history: History, latest: Map<string, Date>, drawnBy: string, pages: P[], dates: Map<string, Date>,
+ *   sameLine: (page: P, diff: Map<string, Change>) => boolean | string[],
+ *   read: (oids: string[]) => Promise<void>,
+ * }} options `dates` is the date each page's own content last changed, and
+ *   `sameLine` whether what a commit changed from a parent leaves a page's
+ *   line as the parent drew it, or the blobs to read before it can tell.
+ * @returns {Promise<Map<string, Date>>} The pages a commit to what their line shows dates.
+ */
+async function ownLineDates({ history, latest, drawnBy, pages, dates, sameLine, read }) {
+  const result = new Map();
+  const budget = { size: 1 };
+  for (const page of pages) {
+    const own = dates.get(page.key);
+    const step = (commit) => {
+      if (own >= latest.get(commit.sha)) return { stop: null };
+      if (commit.parents.length === 0) return { stop: null }; // The component came with the first commit.
+      // Which parents drew a line, and for those, whether it was this one.
+      const draws = commit.diffs.map((diff) => diff.get(drawnBy)?.status !== 'A');
+      const same = commit.diffs.map((diff, index) => draws[index] && sameLine(page, diff));
+      const first = same.findIndex((answer) => answer !== false);
+      if (first === -1) return { stop: draws[0] ? commit : null };
+      const next = history.commits.get(commit.parents[first]);
+      return same[first] === true ? { next } : { wants: same.flatMap((answer) => (Array.isArray(answer) ? answer : [])), guess: next };
+    };
+    const made = await followLine(history.head, step, read, budget);
+    if (made !== null) result.set(page.key, made.date);
+  }
+  return result;
+}
+
+/**
+ * The pages of the content tree that could be dated by a line of their own
+ * (`ownLineDates`): those of `pages` with a date older than `newest`, the
+ * newest commit that could have changed a line, as readPageReferences gives
+ * them, under the path git names them by.
+ *
+ * @param {{ repo: string, contentDir: string, pages: string[], dates: Map<string, Date>, newest: Date }} options
+ */
+async function pagesToDate({ repo, contentDir, pages, dates, newest }) {
+  if (!pages.some((page) => dates.get(page) < newest)) return [];
+  const wanted = new Set(pages);
+  return (await readPageReferences(contentDir))
+    .map((page) => ({ ...page, key: relative(repo, page.file).split(sep).join('/') }))
+    .filter((page) => wanted.has(page.key) && dates.has(page.key));
+}
+
+/**
+ * The date each page's "Verified by" line last changed (`ownLineDates`), read
+ * from the versions of the conformance report.
  *
  * @param {{ repo: string, contentDir: string, file: string, drawnBy: string, pages: string[], dates: Map<string, Date> }} options
  *   `pages` are the pages the count is for, as git names them, and `dates`
@@ -795,22 +865,13 @@ const lineSource = (report) =>
  * @returns {Promise<Map<string, Date>>} The pages a commit to the report dates.
  */
 async function verifiedLineDates({ repo, contentDir, file, drawnBy, pages, dates }) {
-  const result = new Map();
   const history = await readHistory(repo, [file, drawnBy]);
-  if (history.head === null) return result;
-  /** The latest date of each commit and of every commit it follows: none of them can date a page later. */
-  const latest = new Map();
-  for (let at = history.order.length - 1; at >= 0; at -= 1) {
-    const commit = history.order[at];
-    latest.set(commit.sha, commit.parents.map((parent) => latest.get(parent)).reduce(later, commit.date));
-  }
-  const newest = latest.get(history.head.sha);
-  if (!pages.some((page) => dates.get(page) < newest)) return result;
-  const wanted = new Set(pages);
-  const cited = (await readPageReferences(contentDir))
-    .map((page) => ({ ...page, key: relative(repo, page.file).split(sep).join('/') }))
-    .filter((page) => page.references.length > 0 && wanted.has(page.key) && dates.has(page.key));
-  if (cited.length === 0) return result;
+  if (history.head === null) return new Map();
+  const latest = latestDates(history);
+  const cited = (await pagesToDate({ repo, contentDir, pages, dates, newest: latest.get(history.head.sha) })).filter(
+    (page) => page.references.length > 0,
+  );
+  if (cited.length === 0) return new Map();
   const none = new Map();
   /** Blob id to the lines its version draws; versions alike in what lines are drawn from share one reading. */
   const lines = new Map();
@@ -830,38 +891,113 @@ async function verifiedLineDates({ repo, contentDir, file, drawnBy, pages, dates
       lines.set(oid, byLineSource.get(source));
     }
   };
-  const budget = { size: 1 };
-  for (const { key } of cited) {
-    const own = dates.get(key);
-    const step = (commit) => {
-      if (own >= latest.get(commit.sha)) return { stop: null };
-      if (commit.parents.length === 0) return { stop: null }; // The component came with the first commit.
-      // Which parents drew a line, and for those, whether it was this one.
-      const draws = commit.diffs.map((diff) => diff.get(drawnBy)?.status !== 'A');
-      const unread = [];
-      const same = commit.diffs.map((diff, index) => {
-        if (!draws[index]) return false;
-        const change = diff.get(file);
-        if (change === undefined) return true;
-        const before = linesOf(change.from);
-        const after = linesOf(change.to);
-        if (before === undefined || after === undefined) {
-          for (const oid of [change.from, change.to]) if (linesOf(oid) === undefined) unread.push(oid);
-          return undefined;
-        }
-        return before.get(key) === after.get(key);
-      });
-      const first = same.findIndex((answer) => answer !== false);
-      if (first !== -1 && same[first] === undefined) {
-        return { wants: unread, guess: history.commits.get(commit.parents[first]) };
+  const sameLine = ({ key }, diff) => {
+    const change = diff.get(file);
+    if (change === undefined) return true;
+    const unread = [change.from, change.to].filter((oid) => linesOf(oid) === undefined);
+    return unread.length > 0 ? unread : linesOf(change.from).get(key) === linesOf(change.to).get(key);
+  };
+  return ownLineDates({ history, latest, drawnBy, pages: cited, dates, sameLine, read });
+}
+
+/**
+ * The date the line that joins each page to the errata registry last changed
+ * (`ownLineDates`): the documents it implements that an errata page corrects
+ * or, on an errata page, the pages that implement a document it corrects
+ * (src/lib/errata-links.mjs).
+ *
+ * A line is drawn from the pages at its other end, in the same language: the
+ * line of a guide from the works each errata page corrects, and the line of an
+ * errata page from the works each other page implements and the page's title.
+ * So what a commit changed is read once, as the works whose lines it changed
+ * at either end: a work an errata page began or ceased to correct, and a work
+ * a page began or ceased to implement, or implements under another title. A
+ * page keeps its line through the commit when none of its own works is one of
+ * them. A guide's line needs the versions of the errata pages alone, and no
+ * guide's. The works an errata page corrects are what they are now, as the
+ * works a guide implements are: one it began to correct came with the entry on
+ * it, which dates the page by its own text. A work it corrects also counts
+ * only where no errata page corrects it as its own now, since a line leads it
+ * to that page otherwise.
+ *
+ * @param {{ repo: string, contentDir: string, count: import('./date-rules.mjs').ErrataCount, pages: string[], dates: Map<string, Date> }} options
+ *   `pages` and `dates` as `verifiedLineDates` takes them.
+ * @returns {Promise<Map<string, Date>>} The pages a commit to another page dates.
+ */
+async function errataLineDates({ repo, contentDir, count: { registry, pages: read, drawnBy }, pages, dates }) {
+  const history = await readHistory(repo, [...read, drawnBy]);
+  if (history.head === null) return new Map();
+  const latest = latestDates(history);
+  const newest = latest.get(history.head.sha);
+  if (!pages.some((page) => dates.get(page) < newest)) return new Map();
+  const every = (await readPageReferences(contentDir)).map((page) => ({ ...page, key: relative(repo, page.file).split(sep).join('/') }));
+  /** Language -> the works an errata page corrects as its own now: a line leads them there, never to a page that corrects them also. */
+  const ownNow = new Map(['en', 'es'].map((lang) => [lang, new Set(every.filter((page) => page.lang === lang).flatMap((page) => page.corrects))]));
+  /** The works a line leads to a version of an errata page. */
+  const ledTo = ({ corrects, correctsAlso }, lang) => [...corrects, ...[...correctsAlso].filter((work) => !ownNow.get(lang).has(work))];
+  const wanted = new Set(pages);
+  const joined = every
+    .filter((page) => wanted.has(page.key) && dates.has(page.key))
+    .map((page) => ({ key: page.key, lang: page.lang, implemented: [...implementedWorks(page.references).keys()], corrects: ledTo(page, page.lang) }))
+    .filter((page) => page.implemented.length > 0 || page.corrects.length > 0);
+  if (joined.length === 0) return new Map();
+
+  const spanish = `${relative(repo, contentDir).split(sep).join('/')}/es/`;
+  const worksOf = await errataReader();
+  const absent = worksOf('');
+  const versions = new Map();
+  const versionOf = (oid) => (NO_BLOB.test(oid) ? absent : versions.get(oid));
+  /** The works whose lines a change of one page moves at the other end: the ones it corrects, or implements by its title. */
+  const given = {
+    corrects: (version, lang) => new Map(ledTo(version, lang).map((work) => [work, ''])),
+    implements: ({ implemented, title }) => new Map([...implemented].map((work) => [work, title])),
+  };
+  /** Diff -> for each end and language, the works it moved, or the blobs to read before it can tell. */
+  const moved = new WeakMap();
+  const movedWorks = (diff, end, lang) => {
+    if (!moved.has(diff)) moved.set(diff, new Map());
+    const known = moved.get(diff);
+    const id = `${end} ${lang}`;
+    if (known.get(id) instanceof Set) return known.get(id);
+    const changes = [...diff].filter(
+      ([path]) =>
+        path !== drawnBy &&
+        path.startsWith(spanish) === (lang === 'es') &&
+        registry.some((directory) => path.startsWith(directory)) === (end === 'corrects'),
+    );
+    const unread = changes.flatMap(([, { from, to }]) => [from, to]).filter((oid) => versionOf(oid) === undefined);
+    if (unread.length > 0) return unread;
+    const works = new Set();
+    for (const [, { from, to }] of changes) {
+      const [before, after] = [from, to].map((oid) => given[end](versionOf(oid), lang));
+      for (const work of new Set([...before.keys(), ...after.keys()])) {
+        if (before.has(work) !== after.has(work) || before.get(work) !== after.get(work)) works.add(work);
       }
-      if (first !== -1) return { next: history.commits.get(commit.parents[first]) };
-      return { stop: draws[0] ? commit : null };
-    };
-    const made = await followLine(history.head, step, read, budget);
-    if (made !== null) result.set(key, made.date);
-  }
-  return result;
+    }
+    known.set(id, works);
+    return works;
+  };
+  const sameLine = ({ lang, implemented, corrects }, diff) => {
+    const unread = [];
+    for (const [end, works] of [['corrects', implemented], ['implements', corrects]]) {
+      if (works.length === 0) continue;
+      const changed = movedWorks(diff, end, lang);
+      if (Array.isArray(changed)) unread.push(...changed);
+      else if (works.some((work) => changed.has(work))) return false;
+    }
+    return unread.length > 0 ? unread : true;
+  };
+  return ownLineDates({
+    history,
+    latest,
+    drawnBy,
+    pages: joined,
+    dates,
+    sameLine,
+    read: async (oids) => {
+      for (const [oid, text] of await readBlobs(repo, oids)) versions.set(oid, worksOf(text));
+    },
+  });
 }
 
 /** Whether a path from site/date-sources.json names `path`: the file, or a directory holding it. */
@@ -984,9 +1120,11 @@ async function applySources({ repo, pathspec, contentDir, pages, dates, entries 
   /** A count each page has of its own: set as JSON to the date of each page it dates. */
   const ownCounts = new Map();
   for (const [key, set] of sets) {
-    if (set.report !== undefined) {
-      const tracked = await filesAtHead(repo, [set.report, set.drawnBy]);
-      for (const path of [set.report, set.drawnBy]) if (!tracked.includes(path)) throw stale(`the counted file ${path}`);
+    if (set.drawnBy !== undefined) {
+      const tracked = await filesAtHead(repo, [...(set.registry ?? [set.report]), set.drawnBy]);
+      for (const path of [...(set.registry ?? [set.report]), set.drawnBy]) {
+        if (!tracked.some((file) => names(path, file))) throw stale(`the counted file(s) ${path}`);
+      }
       const counted = pages.filter((page) =>
         entries.some(
           (entry) =>
@@ -994,9 +1132,12 @@ async function applySources({ repo, pathspec, contentDir, pages, dates, entries 
             entry.pages.some((spec) => names(spec, page)),
         ),
       );
+      const line = { repo, contentDir, pages: counted, dates: walked };
       ownCounts.set(
         key,
-        await verifiedLineDates({ repo, contentDir, file: set.report, drawnBy: set.drawnBy, pages: counted, dates: walked }),
+        await (set.registry === undefined
+          ? verifiedLineDates({ ...line, file: set.report, drawnBy: set.drawnBy })
+          : errataLineDates({ ...line, count: set })),
       );
       continue;
     }

@@ -94,4 +94,11 @@ const attribute = { [VERIFIED_BY_ATTRIBUTE]: String(verified?.checks ?? '') };
     font-size: var(--sl-text-sm);
     line-height: 1.5;
   }
+  /* The line stands above the Markdown content, whose styles colour its links. */
+  .verified-by a {
+    color: var(--sl-color-text-accent);
+  }
+  .verified-by a:hover {
+    color: var(--sl-color-white);
+  }
 </style>

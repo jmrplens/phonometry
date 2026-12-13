@@ -35,6 +35,8 @@ Estas son las 6 entradas del [registro de erratas](/es/reference/errata/) sobre 
   cumple en las demás filas.
 - **Estado:** sin comunicar.
 
+<span id="rossing-2014-tabla-11-4-open-plane-por-una-oficina-diafana"></span>
+
 ## Rossing (2014), tabla 11.4 («Open-plane» por una oficina diáfana)
 
 - **Dónde:** tabla 11.4, «Transmission loss and STC values for common
@@ -57,6 +59,8 @@ Estas son las 6 entradas del [registro de erratas](/es/reference/errata/) sobre 
   para que una búsqueda por la palabra impresa la encuentre, y su nota dice
   qué quiere decir.
 - **Estado:** sin comunicar.
+
+<span id="rossing-2014-tabla-8-3-la-linea-del-1-pentanol-impresa-dos-veces"></span>
 
 ## Rossing (2014), tabla 8.3 (la línea del 1-pentanol impresa dos veces)
 
@@ -81,6 +85,8 @@ Estas son las 6 entradas del [registro de erratas](/es/reference/errata/) sobre 
   nota dice que la página la imprime dos veces.
 - **Estado:** sin comunicar.
 
+<span id="rossing-2014-tabla-8-1-un-ano-que-su-propia-lista-de-referencias-contradice"></span>
+
 ## Rossing (2014), tabla 8.1 (un año que su propia lista de referencias contradice)
 
 - **Dónde:** tabla 8.1, «B/A values for pure water at atmospheric pressure»,
@@ -102,6 +108,8 @@ Estas son las 6 entradas del [registro de erratas](/es/reference/errata/) sobre 
   filas no sirven año y marcan la celda como `misprinted`, citando las dos
   fechas; sus valores y su referencia no cambian.
 - **Estado:** sin comunicar.
+
+<span id="rossing-2014-tabla-8-4-at-atmospheric-pressure-para-seis-gases-por-encima-de-su-punto-de-ebullicion"></span>
 
 ## Rossing (2014), tabla 8.4 («at atmospheric pressure» para seis gases por encima de su punto de ebullición)
 

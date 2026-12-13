@@ -49,7 +49,8 @@
  * installs, so the transcription is the library's and travels with its
  * licence. The works the values were printed in keep their own rights, and
  * `isBasedOn` names them, as the conformance report's Dataset does for the
- * standards its checks quote (src/lib/conformance-dataset.mjs). Google's
+ * standards its checks quote (src/lib/conformance-dataset.mjs). The page says
+ * both to its reader, in one line (src/data/dataset-licence.mjs). Google's
  * Dataset rich results report a Dataset with no licence. What it leaves out
  * is `contentUrl` and `distribution`: the site serves the rows on the page
  * and nowhere else.

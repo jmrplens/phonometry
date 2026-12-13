@@ -10,6 +10,8 @@ corrects:
 
 Estas son las 3 entradas del [registro de erratas](/es/reference/errata/) sobre Cox & D'Antonio (2017), en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="cox-d-antonio-acoustic-absorbers-and-diffusers-3e-2017-apendice-d-dos-filas-que-la-tabla-no-sabe-distinguir"></span>
+
 ## Cox & D'Antonio, Acoustic Absorbers and Diffusers 3e (2017), Apéndice D (dos filas que la tabla no sabe distinguir)
 
 - **Localización:** Apéndice D, «Random incidence scattering coefficient
@@ -50,6 +52,8 @@ Estas son las 3 entradas del [registro de erratas](/es/reference/errata/) sobre 
   [`tests/materials/diffusers/test_scattering_catalogue.py`](https://github.com/jmrplens/phonometry/blob/main/tests/materials/diffusers/test_scattering_catalogue.py)
   fija que sigan siendo dos filas con dos espectros.
 - **Estado:** no reportado.
+
+<span id="cox-d-antonio-acoustic-absorbers-and-diffusers-3e-2017-apendice-b-una-anchura-en-centimetros-que-su-propia-geometria-hace-metros"></span>
 
 ## Cox & D'Antonio, Acoustic Absorbers and Diffusers 3e (2017), Apéndice B (una anchura en centímetros que su propia geometría hace metros)
 

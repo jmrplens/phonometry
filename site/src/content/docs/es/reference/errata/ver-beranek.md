@@ -10,6 +10,8 @@ corrects:
 
 Estas son las 4 entradas del [registro de erratas](/es/reference/errata/) sobre Ver & Beranek (2006), en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="ver-beranek-2e-2006-tabla-14-1-tres-modulos-con-la-notacion-e-corrompida-en-la-impresion"></span>
+
 ## Ver & Beranek 2e (2006), TABLA 14.1 (tres módulos con la notación e corrompida en la impresión)
 
 - **Dónde:** TABLA 14.1, «Properties of Some Commercial Damping Materials», en
@@ -47,6 +49,8 @@ Estas son las 4 entradas del [registro de erratas](/es/reference/errata/) sobre 
   Pedir una de ellas con `printed()` lanza excepción y nombra los glifos. Las
   demás celdas de las diecisiete filas se sirven con normalidad.
 - **Estado:** sin comunicar.
+
+<span id="ver-beranek-2e-2006-tabla-14-1-un-modulo-de-transicion-impreso-por-debajo-del-modulo-mas-pequeno-de-su-propia-fila"></span>
 
 ## Ver & Beranek 2e (2006), TABLA 14.1 (un módulo de transición impreso por debajo del módulo más pequeño de su propia fila)
 
@@ -88,6 +92,8 @@ Estas son las 4 entradas del [registro de erratas](/es/reference/errata/) sobre 
   cumple en todas las demás filas, para que una segunda aparición no pase
   inadvertida.
 - **Estado:** sin comunicar.
+
+<span id="ver-beranek-2e-2006-tabla-8-5-la-masa-por-unidad-de-superficie-de-la-malla-mas-fina-diez-veces-mayor-en-libras"></span>
 
 ## Ver & Beranek 2e (2006), TABLA 8.5 (la masa por unidad de superficie de la malla más fina, diez veces mayor en libras)
 

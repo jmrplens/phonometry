@@ -71,6 +71,8 @@ import {
 	say as sayIn,
 	textColumns as textColumnsOf,
 } from '../data/catalogue-copy.mjs';
+import { cataloguePages } from '../lib/catalogue-pages';
+import DatasetLicence from './DatasetLicence.astro';
 
 interface Props {
 	/** Which catalogue to render. */
@@ -220,6 +222,11 @@ const columnStyle = columnLabels
 
 /** The title a marked cell carries (catalogue-copy.mjs says what it is). */
 const cellTitle = (cell: CatalogueCell) => titleIn(cell, lang);
+
+/** Whether this is the first catalogue of its page, which is where the page
+    says under which licence its rows are published: a page that holds two
+    catalogues says it once. */
+const opensPage = (await cataloguePages(lang)).some((page) => page.keys[0] === section);
 ---
 
 {/* The filters live in CatalogueFinder.astro, which sits above the rows of
@@ -239,6 +246,7 @@ const cellTitle = (cell: CatalogueCell) => titleIn(cell, lang);
 	data-tables={JSON.stringify(tables)}
 >
 	<p class="legend">{copy.legend}</p>
+	{opensPage && <DatasetLicence data="catalogue" lang={lang} class="legend" />}
 
 	{/* Focusable because it scrolls sideways and holds nothing focusable of
 	    its own: Chrome and Firefox focus such a region by themselves, WebKit
@@ -912,6 +920,11 @@ const cellTitle = (cell: CatalogueCell) => titleIn(cell, lang);
 		margin-block: 0 0.5rem;
 		color: var(--sl-color-gray-3);
 		font-size: var(--sl-text-sm);
+	}
+
+	/* `not-content` leaves a link the colour the browser gives it. */
+	.catalogue .legend a {
+		color: var(--sl-color-text-accent);
 	}
 
 	/* Two hundred and nineteen rows of numbers, and nothing in a cell to hold

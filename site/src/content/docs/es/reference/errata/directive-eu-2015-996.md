@@ -10,6 +10,8 @@ corrects:
 
 Estas son las 6 entradas del [registro de erratas](/es/reference/errata/) sobre la Directiva (UE) 2015/996, en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="directiva-ue-2015-996-de-la-comision-anexo-ii-2-2-1-rango-de-bandas-de-octava-de-la-fuente-de-carretera"></span>
+
 ## Directiva (UE) 2015/996 de la Comisión, Anexo II 2.2.1 (rango de bandas de octava de la fuente de carretera)
 
 - **Ubicación:** el Anexo, punto 2.2.1, segundo párrafo bajo el encabezado
@@ -45,6 +47,8 @@ Estas son las 6 entradas del [registro de erratas](/es/reference/errata/) sobre 
   de enero de 2018); registrado porque el texto de 2015 sin corregir sigue
   siendo el que más se descarga y se cita.
 
+<span id="directiva-ue-2015-996-anexo-ii-2-3-2-conversion-de-rugosidad-en-km-h"></span>
+
 ## Directiva (UE) 2015/996, Anexo II 2.3.2 (conversión de rugosidad en km/h)
 
 - **Ubicación:** el párrafo «Definition» de *Wheel and rail roughness*
@@ -72,6 +76,8 @@ Estas son las 6 entradas del [registro de erratas](/es/reference/errata/) sobre 
   fuente hace lo mismo, y los 123 casos de libro de cálculo commiteados no se
   reproducirían de otro modo.
 - **Estado:** sin notificar (corregido por el organismo emisor en 2018).
+
+<span id="directiva-ue-2015-996-appendix-g-tabla-g-1-segunda-tabla-simbolo-equivocado"></span>
 
 ## Directiva (UE) 2015/996, Appendix G, Tabla G-1, segunda tabla (símbolo equivocado)
 

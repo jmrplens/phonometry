@@ -370,7 +370,7 @@ Anexo G, que es el texto normativo al que remite ese mismo apartado, sitúa la
 corrección en 0,394 dB a 500 m y 23,0 °C, y el cero de 120 m sale exacto, que es
 lo que demuestra que sus ecuaciones se están leyendo como la norma pretende. Los
 0,6 dB son una errata de imprenta, y queda registrada con su aritmética en el
-[registro de erratas](https://github.com/jmrplens/phonometry/blob/main/docs/ERRATA.es.md). `sound_power_pressure` no implementa
+[registro de erratas](/es/reference/errata/iso-3744/#iso-3744-2010-h-4-2-7-la-correccion-por-altitud-y-el-divisor-que-lleva-debajo). `sound_power_pressure` no implementa
 ningún término así y no admite argumento alguno de temperatura o presión, de
 modo que una determinación en una planta de montaña o al aire libre en invierno
 añade después la corrección del Anexo G: `reference_atmosphere_correction`
@@ -1028,7 +1028,7 @@ y por eso `integration_time` es obligatorio siempre que se da
 ráfaga de 78 dB en una ventana de 10 s parecería 16 dB por debajo y no
 recibiría corrección; como energía son 72 dB, el margen es el criterio de
 ingeniería de 6 dB, y $K_1$ es sus 1,26 dB completos. El [registro de
-erratas](https://github.com/jmrplens/phonometry/blob/main/docs/ERRATA.es.md)
+erratas](/es/reference/errata/iso-3744/#iso-3744-2010-8-3-4-ecuacion-21-un-nivel-integrado-en-el-tiempo-comparado-con-uno-promediado-en-el-tiempo)
 recoge la lectura. Con el fondo en su sitio, los criterios y el tope son los de
 la sección 1: de 6 dB a 15 dB para el grado de ingeniería, de 3 dB a 10 dB
 para el grado de peritaje de ISO 3746, y un `SoundPowerWarning` cuando una

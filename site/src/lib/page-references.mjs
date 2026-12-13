@@ -4,7 +4,8 @@
  *
  * Inside the build a page's `references` come from the content collection.
  * Two things that run outside it need them too: the history reading that
- * dates a guide by the "Verified by" line it shows (src/lib/content-dates.mjs,
+ * dates a guide by the "Verified by" line it shows and by the line that joins
+ * it to the errata registry (src/lib/content-dates.mjs,
  * which the sitemap step also runs, after the build), and the check that
  * holds the conformance report's Dataset to the works its checks are based
  * on (scripts/check-structured-data.mjs). Both read them here, with the
@@ -40,11 +41,13 @@ let parser;
  *   has it already: a remark plugin the site build runs (src/lib/remark-bibliography.mjs)
  *   imports it with the configuration, since a module the build loaded cannot
  *   import one later.
- * @returns {Promise<Array<{ file: string, path: string, id: string, title?: string, lang: 'en' | 'es', references: object[] }>>}
+ * @returns {Promise<Array<{ file: string, path: string, id: string, title?: string, lang: 'en' | 'es', references: object[], corrects: string[], correctsAlso: string[] }>>}
  *   `file` is the page's absolute path and `path` the same below the tree,
  *   with forward slashes; `id` is the content entry's id, the path without its
  *   extension or a closing `index` (`routeOf`), and `title` the page's own; a
- *   page under `es/` is Spanish. A page with no `references` cites none.
+ *   page under `es/` is Spanish. A page with no `references` cites none, and
+ *   only a page of the errata registry `corrects` works or names the works that
+ *   print one of its defects too (`correctsAlso`, src/lib/errata-links.mjs).
  */
 export async function readPageReferences(contentDir, { parseFrontmatter: given } = {}) {
 	const parseFrontmatter =
@@ -56,7 +59,9 @@ export async function readPageReferences(contentDir, { parseFrontmatter: given }
 			const { frontmatter } = parseFrontmatter(readFileSync(file, 'utf8'));
 			const references = Array.isArray(frontmatter.references) ? frontmatter.references : [];
 			const title = typeof frontmatter.title === 'string' ? frontmatter.title : undefined;
-			return { file, path, id: routeOf(path), title, lang: path.startsWith('es/') ? 'es' : 'en', references };
+			const corrects = Array.isArray(frontmatter.corrects) ? frontmatter.corrects : [];
+			const correctsAlso = Array.isArray(frontmatter.correctsAlso) ? frontmatter.correctsAlso : [];
+			return { file, path, id: routeOf(path), title, lang: path.startsWith('es/') ? 'es' : 'en', references, corrects, correctsAlso };
 		});
 }
 
@@ -131,5 +136,35 @@ export async function citationReader({ titles = true, contentDir } = {}) {
 		if (cited.length === 0) return '';
 		const references = cited.map((ref) => shownFields(ref, { works, referenceId, english }));
 		return JSON.stringify(titles ? { title: frontmatter.title, references } : { references });
+	};
+}
+
+/**
+ * What one version of a page's text gives the lines that join the pages to
+ * the errata registry (src/lib/errata-links.mjs): its title, the works it
+ * implements, the works it corrects and those it corrects also, each by its
+ * fragment. A version whose
+ * frontmatter does not parse gives none, as it built no page. The history
+ * reading dates each page by its line with it (src/lib/content-dates.mjs).
+ *
+ * @returns {Promise<(text: string) => { title?: string, implemented: Set<string>, corrects: Set<string>, correctsAlso: Set<string> }>}
+ */
+export async function errataReader() {
+	const parseFrontmatter = await (parser ??= import('@astrojs/markdown-remark').then((module) => module.parseFrontmatter));
+	const { implementedWorks } = await import('./errata-links.mjs');
+	const none = { implemented: new Set(), corrects: new Set(), correctsAlso: new Set() };
+	return (text) => {
+		try {
+			const { frontmatter } = parseFrontmatter(text);
+			const { title, references, corrects, correctsAlso } = frontmatter;
+			return {
+				title: typeof title === 'string' ? title : undefined,
+				implemented: new Set(implementedWorks(Array.isArray(references) ? references : []).keys()),
+				corrects: new Set(Array.isArray(corrects) ? corrects : []),
+				correctsAlso: new Set(Array.isArray(correctsAlso) ? correctsAlso : []),
+			};
+		} catch {
+			return none;
+		}
 	};
 }

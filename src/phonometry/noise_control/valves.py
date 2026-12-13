@@ -407,8 +407,7 @@ def flow_regime(pressure_ratio: float, boundaries: RegimeBoundaries) -> int:
 
     Table 3 prints the last one as :math:`x_{CE} \le x`, which would put the
     single point :math:`x = x_{CE}` in two regimes at once. Clause 5.2 is the
-    normative text and its list is consistent, so this follows the clause;
-    ``docs/ERRATA.md`` records the disagreement.
+    normative text and its list is consistent, so this follows the clause.
 
     :param pressure_ratio: :math:`x` of Equation (1).
     :param boundaries: The output of :func:`pressure_ratio_boundaries`.

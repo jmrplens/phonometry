@@ -68,6 +68,8 @@ Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre 
   ([`tests/vibration/structural/test_junction_transmission.py`](https://github.com/jmrplens/phonometry/blob/main/tests/vibration/structural/test_junction_transmission.py)).
 - **Estado:** sin notificar (libro, no una norma).
 
+<span id="norton-karczub-2e-2003-problema-6-10-area-de-la-plataforma"></span>
+
 ## Norton & Karczub 2e (2003), problema 6.10 (área de la plataforma)
 
 - **Ubicación:** problemas, problema 6.10 (pp. 593-594 impresas) y su
@@ -102,6 +104,8 @@ Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre 
   ([`tests/vibration/structural/test_experimental_sea.py`](https://github.com/jmrplens/phonometry/blob/main/tests/vibration/structural/test_experimental_sea.py)).
 - **Estado:** sin notificar (libro, no una norma).
 
+<span id="norton-karczub-2e-2003-problema-3-14-factor-de-perdida-estructural"></span>
+
 ## Norton & Karczub 2e (2003), problema 3.14 (factor de pérdida estructural)
 
 - **Ubicación:** problemas, problema 3.14 (p. 580 impresa) y su respuesta
@@ -128,6 +132,8 @@ Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre 
   $\eta = 1.5 \cdot 10^{-3}$, el valor que las respuestas impresas exigen
   ([`tests/building/prediction/test_panel_transmission.py`](https://github.com/jmrplens/phonometry/blob/main/tests/building/prediction/test_panel_transmission.py)).
 - **Estado:** sin notificar (libro, no una norma).
+
+<span id="norton-karczub-2e-2003-apendice-4-el-modulo-de-young-del-corcho-tres-potencias-de-diez-por-encima"></span>
 
 ## Norton & Karczub 2e (2003), apéndice 4 (el módulo de Young del corcho, tres potencias de diez por encima)
 

@@ -10,6 +10,8 @@ corrects:
 
 Esta es la entrada del [registro de erratas](/es/reference/errata/) sobre Barham, Barrera-Figueroa & Avison (2014). La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="barham-barrera-figueroa-avison-2014-metrologia-51-129-formulas-1-2-y-4-un-modelo-que-no-da-su-propia-tabla-2"></span>
+
 ## Barham, Barrera-Figueroa & Avison (2014), Metrologia 51, 129, fórmulas (1), (2) y (4) (un modelo que no da su propia tabla 2)
 
 - **Ubicación:** apartado 3.4 «Dissimilarity in reference and test

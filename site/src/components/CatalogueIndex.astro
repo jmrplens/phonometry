@@ -8,10 +8,12 @@
  * agent reading the page all follow these links instead. The entries are the
  * catalogue pages themselves, read by src/lib/catalogue-pages.ts in the order
  * the sidebar gives, and the line under each is the page's own description,
- * written to say in a sentence what the catalogue holds.
+ * written to say in a sentence what the catalogue holds. Under the list, one
+ * line says under which licence all of them are published.
  */
 import { rowCount } from '../lib/catalogue-page-list.mjs';
 import { cataloguePages } from '../lib/catalogue-pages';
+import DatasetLicence from './DatasetLicence.astro';
 
 interface Props {
 	/** Locale of the page it is rendered on. */
@@ -35,6 +37,7 @@ const pages = await cataloguePages(lang);
 		))
 	}
 </ul>
+<DatasetLicence data="overview" lang={lang} class="catalogue-index-licence" />
 
 <style>
 	.catalogue-index {
@@ -59,5 +62,10 @@ const pages = await cataloguePages(lang);
 	.catalogue-index p {
 		margin-block: 0.15rem 0;
 		color: var(--sl-color-gray-2);
+	}
+
+	.catalogue-index-licence {
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
 	}
 </style>

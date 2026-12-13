@@ -39,6 +39,8 @@ import { basePath, repositoryUrl, siteUrl } from '../../data/site.mjs';
 import { releaseHeaderKeys } from '../page-markdown.mjs';
 import { line } from './markdown-table.mjs';
 
+/** @typedef {{ name: string, url: string }} HeaderLink  One item of a line that lists links. */
+
 /**
  * What the header of one copy states. Every field but the two the page
  * always has (`canonical`, `lang`) may be missing, and a missing one prints
@@ -59,6 +61,11 @@ import { line } from './markdown-table.mjs';
  *   What the page's "Verified by" line states: how many conformance checks
  *   verify it, against which documents, and the section of the conformance
  *   report that lists them.
+ * @property {readonly HeaderLink[]} [errata]  The documents the page
+ *   implements whose published text has recorded errata, each with the page of
+ *   the registry that holds them, as the line under the page's title gives them.
+ * @property {readonly HeaderLink[]} [usedBy]  On a page of the errata registry,
+ *   the pages that use a document it corrects, as its own line gives them.
  * @property {string} [summary]  The page's description.
  */
 
@@ -66,9 +73,12 @@ import { line } from './markdown-table.mjs';
 export const INDEX_URL = `${siteUrl}${basePath}/llms.txt`;
 
 /**
- * The licence line every page but a catalogue carries. Its address is an
- * autolink, as the author's is: written in parentheses, a reader of plain
- * text took the closing one for part of it.
+ * The licence line every page carries, a catalogue's included: the library's,
+ * which the package ships the rows of its catalogues under too. What a page
+ * of data adds to it, that the works the data is read from keep their own
+ * rights, is a sentence of its body (src/data/dataset-licence.mjs). Its
+ * address is an autolink, as the author's is: written in parentheses, a
+ * reader of plain text took the closing one for part of it.
  */
 export const LICENSE = `MIT <${repositoryUrl}/blob/main/LICENSE>`;
 
@@ -150,6 +160,21 @@ function verifiedValue(verified, lang) {
 }
 
 /**
+ * Links in one line, each its name and an autolink, so no address takes the
+ * separator after it for part of itself.
+ *
+ * @param {readonly HeaderLink[]} links
+ * @returns {string}
+ */
+const linkList = (links) => links.map(({ name, url }) => `${name} <${url}>`).join(LIST_SEPARATOR);
+
+/** What opens the `Errata:` value: whose defects they are, which the documents' names alone would not say. */
+export const ERRATA_LEAD = Object.freeze({
+  en: 'found in the published text of',
+  es: 'encontradas en el texto publicado de',
+});
+
+/**
  * The header: the lead sentence, the `Key: value` lines, and the rule that
  * ends them.
  *
@@ -168,6 +193,8 @@ export function header(fields) {
     ['Updated', fields.updated],
     ['Standards', fields.standards?.length ? fields.standards.join(LIST_SEPARATOR) : undefined],
     ['Verified', fields.verified ? verifiedValue(fields.verified, fields.lang) : undefined],
+    ['Errata', fields.errata?.length ? `${ERRATA_LEAD[fields.lang]} ${linkList(fields.errata)}` : undefined],
+    ['Used-by', fields.usedBy?.length ? linkList(fields.usedBy) : undefined],
     ['License', LICENSE],
     ['Summary', fields.summary],
   ];

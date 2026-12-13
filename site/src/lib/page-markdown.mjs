@@ -131,6 +131,16 @@ export const markdownCopyPath = (route, base = '') => `${base}/${route ? `${rout
 export const VERIFIED_BY_ATTRIBUTE = 'data-verified-by';
 
 /**
+ * The attributes of the two lines under a title that join the errata registry
+ * to the pages that use the documents it corrects
+ * (src/components/ErrataLinks.astro): the one of a page that implements a
+ * document with recorded errata, and the one of an errata page, which leads
+ * back to the pages that use its document.
+ */
+export const RECORDED_ERRATA_ATTRIBUTE = 'data-recorded-errata';
+export const ERRATA_USES_ATTRIBUTE = 'data-errata-uses';
+
+/**
  * The header lines of a copy that name the release rather than the page: the
  * version it documents, the command that installs it and, while the version
  * is a pre-release, the line that says so. A copy opens with a block of

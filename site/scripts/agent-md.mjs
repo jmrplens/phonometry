@@ -85,6 +85,7 @@ import {
   sitePage,
 } from '../src/lib/agent-md/edition.mjs';
 import { pageMarkdown, titleOf } from '../src/lib/agent-md/page.mjs';
+import { errataProvider } from '../src/lib/agent-md/errata.mjs';
 import { CONTENT_DIR, REPO_DIR, SITE_DIR, renderFile } from '../src/lib/agent-md/render.mjs';
 import { loadRegistry } from '../src/lib/agent-md/registry.mjs';
 import { unreadPage } from './check-markdown-writers.mjs';
@@ -334,6 +335,8 @@ export async function writePages({ publicOut, dumpDir, docsDir, undated = false,
   const dates = undated || files.length === 0 ? undefined : (given ?? (await pageDates()));
   // What each page's "Verified by" line states, from the join the line is drawn by.
   const verified = verifiedProvider(contentDir);
+  // The same for the line that joins a page to the errata registry.
+  const errata = errataProvider(contentDir);
   /** @type {Map<string, string>} */
   const copies = new Map();
   /** @type {Map<string, string>} */
@@ -341,7 +344,7 @@ export async function writePages({ publicOut, dumpDir, docsDir, undated = false,
   /** @type {string[]} */
   const problems = [];
   for (const file of files) {
-    const { route, markdown, issues } = await pageMarkdown(file, { registry, dates, contentDir, verified });
+    const { route, markdown, issues } = await pageMarkdown(file, { registry, dates, contentDir, verified, errata });
     if (!hasMarkdownCopy(route)) continue;
     for (const issue of issues) {
       problems.push(`  ${shownFile(file)}${issue.line ? `:${issue.line}` : ''}  [${issue.kind}] ${issue.message}`);
@@ -511,7 +514,13 @@ async function page(route, flavour) {
   // One page: the same two readers as a full run, one pass each over the
   // history.
   const dates = await pageDates();
-  const { markdown, issues } = await pageMarkdown(file, { registry, flavour, dates, verified: verifiedProvider() });
+  const { markdown, issues } = await pageMarkdown(file, {
+    registry,
+    flavour,
+    dates,
+    verified: verifiedProvider(),
+    errata: errataProvider(),
+  });
   process.stdout.write(markdown);
   for (const issue of issues) {
     console.error(`${shown(file)}${issue.line ? `:${issue.line}` : ''}  [${issue.kind}] ${issue.message}`);

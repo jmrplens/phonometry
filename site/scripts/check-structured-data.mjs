@@ -81,6 +81,15 @@
 // (src/lib/conformance-evidence.mjs) to know which works the report's checks
 // are based on, and holds the Dataset of each language to exactly those.
 //
+// A Dataset of the site's own, one its Person made, gives its licence as a
+// field no reader of the page sees. So every page that publishes one, a
+// catalogue page, their overview or the conformance report, prints one line,
+// in its own language, that says the data is MIT and that the works it is read
+// from keep their own rights, and links the very licence its Datasets give
+// (src/data/dataset-licence.mjs); and no other page prints it. The 50 pages
+// carried the licence in their structured data and in their Markdown copies,
+// and nowhere a reader of the page could see it.
+//
 // Usage: node scripts/check-structured-data.mjs [dist-directory] [content-directory]
 //          [--report=<conformance.json>] [--glossary=<glossary.mjs>]
 //        (the content tree, the report and the glossary entries the build
@@ -95,6 +104,7 @@ import { en as homeEn } from '../src/data/home-en.ts';
 import { es as homeEs } from '../src/data/home-es.ts';
 import { dependencies, extras, licenseExpression, licenses, requiresPython } from '../src/data/repo-stats.mjs';
 import { featureLists, siteDescriptions, softwareDescriptions } from '../src/data/scope.mjs';
+import { datasetLicenceText } from '../src/data/dataset-licence.mjs';
 import { basePath, siteUrl } from '../src/data/site.mjs';
 import { catalogueSlugs, domainIds, topicForSlug, topics, topicSections } from '../src/data/topics.mjs';
 import { catalogues } from '../src/generated/catalogues.mjs';
@@ -1074,6 +1084,74 @@ function datasetFieldDefects(dataset, nodes) {
 }
 
 /**
+ * The line of a page that says under which licence its data is published
+ * (DatasetLicence.astro): its attributes and what it holds. A comment is read
+ * whole and captures neither, so a line commented out is none.
+ */
+const LICENCE_LINE = /<!--[\s\S]*?-->|<p\b([^>]*\sdata-dataset-licence\b[^>]*)>([\s\S]*?)<\/p>/gi;
+
+/** An attribute that keeps an element from a reader. */
+const HIDDEN = /\s(?:hidden\b|aria-hidden="true")/i;
+
+/**
+ * What the licence line of a page says, which src/data/dataset-licence.mjs
+ * writes for each kind of page that publishes a Dataset of the site's own.
+ *
+ * @param {string} slug The page's route, without its language.
+ * @returns {'catalogue' | 'overview' | 'report' | undefined}
+ */
+const licensedDataOf = (slug) => {
+	if (slug === CATALOGUE_OVERVIEW) return 'overview';
+	if (slug === REPORT) return 'report';
+	return CATALOGUE_PAGES.has(slug) ? 'catalogue' : undefined;
+};
+
+/**
+ * What is wrong with how a page tells its reader the licence of the Datasets
+ * it publishes: the line stands once, however many Datasets there are, where
+ * a reader sees it, in the words of the page's kind and language, and its one
+ * link goes to the licence every one of those Datasets gives.
+ *
+ * @param {object} page
+ * @param {string} page.html The built page.
+ * @param {string} page.slug Its route, without its language.
+ * @param {'en' | 'es'} page.lang Its language.
+ * @param {object[]} page.datasets The Datasets of the site's own it publishes.
+ * @returns {string[]}
+ */
+function licenceLineDefects({ html, slug, lang, datasets }) {
+	const lines = html.includes('data-dataset-licence')
+		? [...markupOf(html).matchAll(LICENCE_LINE)].filter(([, attributes]) => attributes !== undefined)
+		: [];
+	if (datasets.length === 0) {
+		return lines.length === 0 ? [] : ['says under which licence its data is published, and publishes no Dataset'];
+	}
+	const published = `publishes ${datasets.length === 1 ? 'a Dataset' : `${datasets.length} Datasets`}`;
+	if (lines.length !== 1) {
+		return [
+			`${published} and says under which licence ${lines.length === 0 ? 'nowhere a reader sees' : `${lines.length} times`} ` +
+				'(one [data-dataset-licence] line, src/components/DatasetLicence.astro)',
+		];
+	}
+	const [[, attributes, inner]] = lines;
+	const defects = [];
+	if (HIDDEN.test(attributes)) defects.push('hides the line that says under which licence its data is published');
+	const kind = licensedDataOf(slug);
+	const expected = kind === undefined ? undefined : datasetLicenceText(kind, lang);
+	if (expected === undefined) {
+		defects.push(`${published}, and src/data/dataset-licence.mjs has no licence line for such a page`);
+	} else if (shownText(inner) !== unset(expected)) {
+		defects.push(`says of the licence of its data ${JSON.stringify(shownText(inner))}, not ${JSON.stringify(expected)}`);
+	}
+	const links = [...inner.matchAll(/<a\b[^>]*\shref="([^"]*)"/gi)].map(([, href]) => decode(href));
+	const given = [...new Set(datasets.map((dataset) => dataset.license))];
+	if (links.length !== 1 || given.some((license) => license !== links[0])) {
+		defects.push(`links ${links.join(', ') || 'nothing'} as the licence of its data, and its Datasets give ${given.join(', ')}`);
+	}
+	return defects;
+}
+
+/**
  * Text with what the site's typographer sets undone, its blanks one space:
  * remark-smartypants, which Astro runs on every page, curls the straight
  * quotes, sets three dots as an ellipsis and two hyphens as a dash. A dataset
@@ -1285,6 +1363,8 @@ const seen = {
 	datasetUnshown: 0,
 	datasetsComplete: 0,
 	datasetsIncomplete: 0,
+	licenceLines: 0,
+	licenceLinesWrong: 0,
 	corrected: 0,
 	history: 0,
 	languages: 0,
@@ -1846,6 +1926,17 @@ for (const file of files) {
 			seen.datasetsComplete += 1;
 		}
 	}
+
+	// The site's own Datasets are the ones its Person made: a data set a guide
+	// cites was made by others, and its attribution gives its licence.
+	const makerId = nodeOfType(nodes, 'Person')?.['@id'];
+	const ownDatasets = nestedDatasets(nodes).filter(
+		(dataset) => makerId !== undefined && [dataset.creator ?? []].flat().some((maker) => maker?.['@id'] === makerId),
+	);
+	const unsaid = licenceLineDefects({ html, slug, lang, datasets: ownDatasets });
+	for (const defect of unsaid) fail(`${route}: ${defect}`);
+	if (unsaid.length > 0) seen.licenceLinesWrong += 1;
+	else if (ownDatasets.length > 0) seen.licenceLines += 1;
 
 	for (const type of SITE_NODES) {
 		if (!nodeOfType(nodes, type)) fail(`${route}: no ${type} node`);
@@ -2732,6 +2823,10 @@ for (const lang of ['en', 'es']) {
 	if (seen.datasetBasis > 0) {
 		ok(`the datasets name each of the ${seen.datasetBasis} works they are based on where they cite it`);
 	}
+}
+
+if (seen.licenceLines > 0 && seen.licenceLinesWrong === 0) {
+	ok(`each of the ${seen.licenceLines} pages that publish a Dataset of the site's own says once, in words, under which licence, and links it`);
 }
 
 // Every errata family page names the works it corrects. A build that holds no

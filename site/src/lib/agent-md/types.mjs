@@ -102,6 +102,9 @@
  * @property {(node: MdNode, name: string) => unknown} expr
  *   Value of an attribute read without evaluating anything: literals, and
  *   names the page imports from an allow-listed data module.
+ * @property {(node: MdNode) => boolean} first
+ *   Whether the element is the first of its component on the page, for what a
+ *   page says once however many times it uses the component.
  * @property {(node: MdNode) => string} body  The children, already written.
  * @property {(node: MdNode) => string} text  The children as plain text.
  * @property {(node: MdNode) => string} render  One node, written.

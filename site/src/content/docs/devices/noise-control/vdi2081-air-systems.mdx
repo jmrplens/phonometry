@@ -278,8 +278,8 @@ print([round(float(v)) for v in limits.values])
 
 ## 7. What the guideline itself gets wrong
 
-Five defects are recorded in [the errata
-register](/reference/errata/), all verified against the printed
+Six defects are recorded in [the errata
+register](/reference/errata/vdi-2081/), all verified against the printed
 page.
 
 - The symbol list under Equation (36) sends the reader looking for $A$ in
@@ -291,6 +291,9 @@ page.
   on the same page has no frequency axis.
 - Table 1 of Part 2 prints a hydraulic diameter for element 2 that is not the
   one it computes with.
+- Table 1 of Part 2 adds the flow noise of the bend, element 14, to the level
+  that leaves it, and prints a lower 8 kHz level after the sum than before it,
+  33.6 dB against 34 dB.
 - Table 1 of Part 2 credits the splitter-silencer coefficients of element 2 to
   Section 7.3.2 of Part 1, which is the airborne sound insulation of a building
   component. They are printed in Section 7.2.3.2.

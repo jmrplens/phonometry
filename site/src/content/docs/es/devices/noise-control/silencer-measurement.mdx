@@ -198,7 +198,7 @@ y luego `> 160` Hz, así que el **tercio de octava de 160 Hz no pertenece a
 ninguna fila** y se queda sin límite alguno. Todas las demás filas nombran una
 sola banda, y 160 Hz es un centro de tercio de octava como los demás, así que
 aquí se lee como perteneciente a la última fila. El hueco está en el
-[registro de erratas](https://github.com/jmrplens/phonometry/blob/main/docs/ERRATA.es.md).
+[registro de erratas](/es/reference/errata/iso-7235/#iso-72352003-tabla-6-la-banda-de-160-hz-no-pertenece-a-ninguna-fila).
 
 ## 5. Cuán repetible es todo esto
 
@@ -418,9 +418,8 @@ que el coeficiente queda **escalado** por ese único factor en vez de
 desplazado, y sale un 0,069 % bajo. Eso queda muy por debajo de la
 incertidumbre de un ensayo de pérdida de presión, y usar las constantes
 impresas es lo que reproduce un resultado calculado según la norma, así que la
-biblioteca conserva ambas. Queda registrado en el [registro de
-erratas](https://github.com/jmrplens/phonometry/blob/main/docs/ERRATA.es.md)
-como propiedad de la fuente y no como defecto.
+biblioteca conserva ambas. Queda recogido entre las
+[propiedades de las fuentes que no son erratas](/es/reference/errata/not-errata/).
 
 Se usa la Ecuación (9) en vez de la (8) cuando el caudalímetro y el objeto de
 ensayo están lo bastante separados en temperatura o presión como para que su
@@ -670,9 +669,10 @@ no suele ser posible, tampoco se calcula aquí: tiene
 - [Control de ruido industrial](/es/devices/noise-control/noise-control/):
   la forma cerrada rival para la reflexión en la boca, y las correcciones de
   terminal de aire con las que se elige un difusor.
-- [Erratas de las fuentes publicadas](/es/reference/errata/): el
-  hueco que la tabla 6 de la ISO 7235 deja en 160 Hz, y las dos constantes de
-  la ley de los gases que imprime.
+- [Erratas de ISO 7235](/es/reference/errata/iso-7235/): el
+  hueco que la tabla 6 deja en 160 Hz. Las dos constantes de la ley de los gases
+  que imprime la norma figuran entre las
+  [propiedades de las fuentes que no son erratas](/es/reference/errata/not-errata/).
 - Referencia de la API:
   [`noise_control.silencer_measurement`](/es/reference/api/noise_control/silencer-measurement/).
 

@@ -10,6 +10,8 @@ corrects:
 
 Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre la guía de rotorcraft NORAH2, en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="guia-de-rotorcraft-norah2-sc01-d1-5d-easa-2020-fc-06-ec-27"></span>
+
 ## Guía de rotorcraft NORAH2 SC01.D1.5d (EASA.2020.FC.06), Ec. (27)
 
 - **Ubicación:** sección A.4.2, Ec. (27) (coeficiente de absorción
@@ -40,6 +42,8 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
   transcriba como «arreglo».
 - **Estado:** sin notificar.
 
+<span id="guia-de-rotorcraft-norah2-sc01-d1-5d-easa-2020-fc-06-ec-21"></span>
+
 ## Guía de rotorcraft NORAH2 SC01.D1.5d (EASA.2020.FC.06), Ec. (21)
 
 - **Ubicación:** sección A.3.3, Ec. (21) (ángulo de la trayectoria de vuelo).
@@ -59,6 +63,8 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
   la forma ``atan`` del Doc 32; el docstring del resultado lleva la nota
   defensiva.
 - **Estado:** sin notificar.
+
+<span id="guia-de-rotorcraft-norah2-sc01-d1-5d-easa-2020-fc-06-triangulacion-del-a-3-1"></span>
 
 ## Guía de rotorcraft NORAH2 SC01.D1.5d (EASA.2020.FC.06), triangulación del §A.3.1
 
@@ -90,6 +96,8 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
   reproduce la implementación de referencia exactamente.
 - **Estado:** sin notificar.
 
+<span id="guia-de-rotorcraft-norah2-sc01-d1-5d-easa-2020-fc-06-ec-46"></span>
+
 ## Guía de rotorcraft NORAH2 SC01.D1.5d (EASA.2020.FC.06), Ec. (46)
 
 - **Ubicación:** sección A.4.5, Ec. (46) (efecto de suelo del lado de la
@@ -108,6 +116,8 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
 - **Comportamiento de la biblioteca:** implementa el término de difracción de
   la fuente imagen $\Delta L_{d,s'}$ tal como lo define la prosa.
 - **Estado:** sin notificar.
+
+<span id="guia-de-rotorcraft-norah2-sc01-d1-5d-easa-2020-fc-06-referencias-cruzadas-del-a-4-5"></span>
 
 ## Guía de rotorcraft NORAH2 SC01.D1.5d (EASA.2020.FC.06), referencias cruzadas del §A.4.5
 
@@ -132,6 +142,8 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
   camino imagen y directo con la Ec. (42), usando la Ec. (44) para $C''$
   dentro de ella.
 - **Estado:** sin notificar.
+
+<span id="guia-de-rotorcraft-norah2-sc01-d1-5d-easa-2020-fc-06-a-3-5-approach-3-base-del-ralenti-a-regimen-pleno"></span>
 
 ## Guía de rotorcraft NORAH2 SC01.D1.5d (EASA.2020.FC.06), §A.3.5 Approach 3 (base del ralentí a régimen pleno)
 
@@ -166,6 +178,8 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
   base explícitamente.
 - **Estado:** sin notificar.
 
+<span id="guia-de-rotorcraft-norah2-sc01-d1-5d-easa-2020-fc-06-asignacion-de-rodaje-del-a-3-5"></span>
+
 ## Guía de rotorcraft NORAH2 SC01.D1.5d (EASA.2020.FC.06), asignación de rodaje del §A.3.5
 
 - **Ubicación:** sección A.3.5, último párrafo (p. 19 impresa).
@@ -190,6 +204,8 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
   sobre el hemisferio de estacionario en efecto suelo y rodaje con ruedas
   sobre el de ralentí a régimen pleno, con esta salvedad.
 - **Estado:** sin notificar.
+
+<span id="guia-de-rotorcraft-norah2-sc01-d1-5d-easa-2020-fc-06-desplazamientos-de-la-tabla-3-frente-a-las-correcciones-distribuidas"></span>
 
 ## Guía de rotorcraft NORAH2 SC01.D1.5d (EASA.2020.FC.06), desplazamientos de la Tabla 3 frente a las correcciones distribuidas
 

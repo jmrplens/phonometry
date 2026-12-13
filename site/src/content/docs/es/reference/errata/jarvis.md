@@ -10,6 +10,8 @@ corrects:
 
 Esta es la entrada del [registro de erratas](/es/reference/errata/) sobre Jarvis (1996). La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="jarvis-1996-npl-report-cira-ext-010-apendice-b-la-unidad-imaginaria-de-la-masa-del-primer-microfono-perdida-en-el-escaneo-publicado"></span>
+
 ## Jarvis (1996), NPL Report CIRA(EXT) 010, apéndice B (la unidad imaginaria de la masa del primer micrófono, perdida en el escaneo publicado)
 
 - **Ubicación:** apéndice B «Uncertainties caused by differences in acoustic

@@ -4,11 +4,15 @@ description: "Erratas de ITU-R BS.468: 1 defecto del texto impreso, con la evide
 searchTitle: ""
 corrects:
   - "std-recomendacion-uit-r-bs-468-4"
+correctsAlso:
+  - "std-iec-60268-1-1985"
 ---
 
 <!-- Generated from docs/ERRATA.es.md by scripts/generate_site_reports.py (`make site-reports`). Edit the source document, never this page. -->
 
 Esta es la entrada del [registro de erratas](/es/reference/errata/) sobre ITU-R BS.468-4. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
+
+<span id="itu-r-bs-468-4-table-2-limite-superior-de-5-ms-la-celda-en-db-deberia-leer-6-7"></span>
 
 ## ITU-R BS.468-4, Table 2, límite superior de 5 ms (la celda en dB debería leer −6.7)
 

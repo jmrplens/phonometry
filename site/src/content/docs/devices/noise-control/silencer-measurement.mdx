@@ -194,7 +194,7 @@ One thing to know about Table 6: its rows read 50, 63, 80, 100, 125 and then
 no limit at all. Every other row names a single band, and 160 Hz is a
 one-third-octave centre like the rest, so it is read here as belonging to the
 last row. The gap is in the [errata
-register](https://github.com/jmrplens/phonometry/blob/main/docs/ERRATA.md).
+register](/reference/errata/iso-7235/#iso-72352003-table-6-the-160-hz-band-belongs-to-no-row).
 
 ## 5. How repeatable any of this is
 
@@ -408,9 +408,8 @@ in the dynamic pressure of both test series, so the coefficient is **scaled**
 by that one factor rather than shifted, and comes out 0.069 % low. That is far
 under the uncertainty of a pressure-loss test, and using the printed constants
 is what reproduces a result computed to the standard, so the library keeps
-both. It is recorded in the [errata
-register](https://github.com/jmrplens/phonometry/blob/main/docs/ERRATA.md) as
-a property of the source rather than as a defect.
+both. It is recorded among the
+[source properties that are not errata](/reference/errata/not-errata/).
 
 Equation (9) rather than (8) is used when the flow meter and the test object
 are far enough apart in temperature or pressure that their density ratio
@@ -649,8 +648,9 @@ usually impossible, is not computed here either: it has
 - [Industrial noise control](/devices/noise-control/noise-control/):
   the rival closed form for the end reflection, and the air-terminal
   corrections a diffuser is selected with.
-- [Errata in published sources](/reference/errata/): the gap Table 6
-  of ISO 7235 leaves at 160 Hz, and the two printed gas-law constants.
+- [Errata in ISO 7235](/reference/errata/iso-7235/): the gap Table 6
+  leaves at 160 Hz. The two gas-law constants the standard prints are among the
+  [source properties that are not errata](/reference/errata/not-errata/).
 - API reference:
   [`noise_control.silencer_measurement`](/reference/api/noise_control/silencer-measurement/).
 

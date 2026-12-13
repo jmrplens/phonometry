@@ -10,6 +10,8 @@ corrects:
 
 Esta es la entrada del [registro de erratas](/es/reference/errata/) sobre ANSI S1.4-1983. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="ansi-s1-4-1983-table-v-celda-de-20-hz-tipo-2-un-signo-mas-que-perdio-su-barra"></span>
+
 ## ANSI S1.4-1983, Table V, celda de 20 Hz tipo 2 (un signo más que perdió su barra)
 
 - **Ubicación:** apartado 5.2, Table V «Tolerance limits on relative response

@@ -1,0 +1,115 @@
+---
+/**
+ * The line under a title that joins a page to the errata registry, in one of
+ * its two directions:
+ *
+ * - on a page that implements a document with recorded errata, the documents,
+ *   each a link to the page of the registry that holds its entries. The
+ *   sentence says whose defects they are: they were found in the published
+ *   text of the document, not in the page or the library;
+ * - on an errata page, the pages that use a document it corrects. They are
+ *   called pages and not guides because the catalogues and the theory pages
+ *   are among them.
+ *
+ * Both come from one join, made once per language and build
+ * (src/lib/page-errata.ts, src/lib/errata-links.mjs) from the `corrects` and
+ * `correctsAlso` frontmatter of the errata pages and the `references`
+ * frontmatter of every other, so a document is matched in the edition each side names, the two
+ * directions cannot disagree, and nothing is typed on a page.
+ *
+ * The line shows what other pages state, so it dates the page it stands on: a
+ * commit to another page moves the date of this one when it changed this
+ * line, and leaves every other page's (src/lib/content-dates.mjs, the entry of
+ * the whole content tree in date-sources.json).
+ *
+ * It is left out of the search index. Its words are the names of other pages'
+ * documents and the titles of other pages, and an errata page would otherwise
+ * be found by the title of every guide that uses its document.
+ *
+ * A page with nothing to join renders nothing and carries neither attribute
+ * (src/lib/page-markdown.mjs), which is how a reader of the built page tells
+ * it apart.
+ */
+import { pageErrata } from '../lib/page-errata';
+import { ERRATA_USES_ATTRIBUTE, RECORDED_ERRATA_ATTRIBUTE } from '../lib/page-markdown.mjs';
+
+const { entry, lang } = Astro.locals.starlightRoute;
+const locale = lang.startsWith('es') ? 'es' : 'en';
+const base = (import.meta.env.BASE_URL ?? '/').replace(/\/$/, '');
+
+const { references, corrects, correctsAlso } = entry.data as { references?: object[]; corrects?: string[]; correctsAlso?: string[] };
+const join = await pageErrata(locale);
+const recorded = join.errataOf(references);
+const uses = join.usesOf(corrects, correctsAlso);
+
+const words =
+  locale === 'es'
+    ? {
+        recorded: 'Erratas encontradas en el texto publicado de',
+        uses: (works: string) => `Páginas que usan ${works}:`,
+        listLocale: 'es',
+      }
+    : {
+        recorded: 'Errata found in the published text of',
+        uses: (works: string) => `Pages that use ${works}:`,
+        listLocale: 'en-GB',
+      };
+
+type Link = { text: string; href: string };
+
+/** Names as the page's language lists them, each a link: no name holds a comma (`workName`). */
+function named(links: Link[]) {
+  let next = 0;
+  return new Intl.ListFormat(words.listLocale, { type: 'conjunction' })
+    .formatToParts(links.map((link) => link.text))
+    .map((part) => (part.type === 'element' ? { link: links[next++] } : { text: part.value }));
+}
+
+/**
+ * Titles with a semicolon between them, since a title has commas and colons of
+ * its own ("Room to Room: Partition, Receiving Room, Criterion").
+ */
+function titled(links: Link[]) {
+  return links.flatMap((link, index) => (index === 0 ? [{ link }] : [{ text: '; ' }, { link }]));
+}
+
+const href = (id: string) => `${base}/${id}/`;
+
+const lines = [
+  recorded && {
+    attribute: { [RECORDED_ERRATA_ATTRIBUTE]: String(recorded.works.length) },
+    lead: words.recorded,
+    parts: named(recorded.works.map((work) => ({ text: work.name, href: href(work.id) }))),
+  },
+  uses && {
+    attribute: { [ERRATA_USES_ATTRIBUTE]: String(uses.pages.length) },
+    lead: words.uses(new Intl.ListFormat(words.listLocale, { type: 'disjunction' }).format(uses.works)),
+    parts: titled(uses.pages.map((page) => ({ text: page.title, href: href(page.id) }))),
+  },
+].filter((line) => line !== undefined);
+---
+
+{
+  lines.map((line) => (
+    <p class="errata-links" data-pagefind-ignore {...line.attribute}>
+      {line.lead}{' '}
+      {line.parts.map((part) => ('link' in part && part.link ? <a href={part.link.href}>{part.link.text}</a> : part.text))}.
+    </p>
+  ))
+}
+
+<style>
+  .errata-links {
+    margin: 0.35rem 0 0;
+    color: var(--sl-color-gray-3);
+    font-size: var(--sl-text-sm);
+    line-height: 1.5;
+  }
+  /* The line stands above the Markdown content, whose styles colour its links. */
+  .errata-links a {
+    color: var(--sl-color-text-accent);
+  }
+  .errata-links a:hover {
+    color: var(--sl-color-white);
+  }
+</style>

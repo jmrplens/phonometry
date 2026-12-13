@@ -11,6 +11,8 @@ corrects:
 
 Estas son las 11 entradas del [registro de erratas](/es/reference/errata/) sobre ECMA-418-1:2024 y ECMA-418-2:2025, en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="ecma-418-1-2024-3-edicion-nota-2-del-apartado-4-1-1-limite-superior-del-rango-de-tonos-discretos"></span>
+
 ## ECMA-418-1:2024 (3.ª edición), NOTA 2 del apartado 4.1.1 (límite superior del rango de tonos discretos)
 
 - **Ubicación:** apartado **4.1.1** «frequency range of interest», NOTA 2
@@ -48,6 +50,8 @@ Estas son las 11 entradas del [registro de erratas](/es/reference/errata/) sobre
   [`tonality.py`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/psychoacoustics/quality/tonality.py).
 - **Estado:** sin notificar.
 
+<span id="ecma-418-1-2024-3-edicion-formula-21-termino-constante-repetido"></span>
+
 ## ECMA-418-1:2024 (3.ª edición), Fórmula (21) (término constante repetido)
 
 - **Ubicación:** apartado 12.3, Fórmula (21) (p. 17 impresa), el ajuste de
@@ -73,6 +77,8 @@ Estas son las 11 entradas del [registro de erratas](/es/reference/errata/) sobre
   [`tonality.py`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/psychoacoustics/quality/tonality.py).
 - **Estado:** sin notificar.
 
+<span id="ecma-418-1-2024-3-edicion-apartado-11-3-referencias-de-campo-sin-resolver"></span>
+
 ## ECMA-418-1:2024 (3.ª edición), apartado 11.3 (referencias de campo sin resolver)
 
 - **Ubicación:** apartado 11.3 «Determination of masking noise level» (p. 12
@@ -96,6 +102,8 @@ Estas son las 11 entradas del [registro de erratas](/es/reference/errata/) sobre
   directamente.
 - **Estado:** sin notificar.
 
+<span id="ecma-418-1-2024-3-edicion-apartado-12-4-el-borde-superior-de-banda-enviado-a-la-formula-21"></span>
+
 ## ECMA-418-1:2024 (3.ª edición), apartado 12.4 (el borde superior de banda enviado a la Fórmula (21))
 
 - **Ubicación:** apartado 12.4 «Determination of the level of the upper
@@ -114,6 +122,8 @@ Estas son las 11 entradas del [registro de erratas](/es/reference/errata/) sobre
   Fórmula (22) y la tabla 3, en
   [`tonality.py`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/psychoacoustics/quality/tonality.py).
 - **Estado:** sin notificar.
+
+<span id="ecma-418-1-2024-3-edicion-formula-23-la-condicion-de-la-formula-24-impresa-a-su-lado"></span>
 
 ## ECMA-418-1:2024 (3.ª edición), Fórmula (23) (la condición de la Fórmula (24) impresa a su lado)
 
@@ -139,6 +149,8 @@ Estas son las 11 entradas del [registro de erratas](/es/reference/errata/) sobre
   errata.
 - **Estado:** sin notificar.
 
+<span id="ecma-418-1-2024-3-edicion-apartado-12-5-el-truncado-de-la-banda-inferior-remitido-al-12-4"></span>
+
 ## ECMA-418-1:2024 (3.ª edición), apartado 12.5 (el truncado de la banda inferior remitido al 12.4)
 
 - **Ubicación:** apartado 12.5, el párrafo entre las Fórmulas (23) y (24)
@@ -157,6 +169,8 @@ Estas son las 11 entradas del [registro de erratas](/es/reference/errata/) sobre
   corta la banda inferior en 20 Hz como imprime el 12.3 y la reescala a
   100 Hz con la Fórmula (24).
 - **Estado:** sin notificar.
+
+<span id="ecma-418-2-2025-4-edicion-apartado-5-1-5-2-indice-del-ultimo-bloque"></span>
 
 ## ECMA-418-2:2025 (4.ª edición), apartado 5.1.5.2 (índice del último bloque)
 
@@ -178,6 +192,8 @@ Estas son las 11 entradas del [registro de erratas](/es/reference/errata/) sobre
   con una nota en el código en
   [`_roughness_ecma.py`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/psychoacoustics/quality/_roughness_ecma.py).
 - **Estado:** sin notificar.
+
+<span id="ecma-418-2-2025-4-edicion-apartado-9-1-4-formula-127-fase-del-nucleo-hsa"></span>
 
 ## ECMA-418-2:2025 (4.ª edición), apartado 9.1.4, Fórmula (127) (fase del núcleo HSA)
 
@@ -209,6 +225,8 @@ Estas son las 11 entradas del [registro de erratas](/es/reference/errata/) sobre
   líneas sintéticos.
 - **Estado:** sin notificar.
 
+<span id="ecma-418-2-2025-4-edicion-apartado-9-1-5-formula-144-desplazamiento-de-bin"></span>
+
 ## ECMA-418-2:2025 (4.ª edición), apartado 9.1.5, Fórmula (144) (desplazamiento de bin)
 
 - **Ubicación:** apartado 9.1.5, Fórmula (144), la tasa de modulación de un
@@ -230,6 +248,8 @@ Estas son las 11 entradas del [registro de erratas](/es/reference/errata/) sobre
 - **Comportamiento de la biblioteca:** usa el centroide directamente (sin
   desplazamiento) con el $k$ basado en 0 de la Fórmula (122).
 - **Estado:** sin notificar.
+
+<span id="ecma-418-2-2025-4-edicion-apartado-9-1-7-unidades-de-las-constantes-de-ajuste-fino"></span>
 
 ## ECMA-418-2:2025 (4.ª edición), apartado 9.1.7 (unidades de las constantes de ajuste fino)
 
@@ -258,6 +278,8 @@ Estas son las 11 entradas del [registro de erratas](/es/reference/errata/) sobre
 - **Comportamiento de la biblioteca:** aplica las constantes como tasas de
   modulación normalizadas.
 - **Estado:** sin notificar.
+
+<span id="ecma-418-2-2025-4-edicion-introduccion-del-apartado-9-referencia-cruzada-rota"></span>
 
 ## ECMA-418-2:2025 (4.ª edición), introducción del apartado 9 (referencia cruzada rota)
 

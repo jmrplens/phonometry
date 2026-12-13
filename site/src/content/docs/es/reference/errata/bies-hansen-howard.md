@@ -90,6 +90,8 @@ Estas son las 4 entradas del [registro de erratas](/es/reference/errata/) sobre 
   un defecto.
 - **Estado:** no reportado.
 
+<span id="bies-5e-2017-tabla-c-2-cuatro-masas-molares-que-no-son-las-de-la-molecula-de-su-fila"></span>
+
 ## Bies 5e (2017), Tabla C.2 (cuatro masas molares que no son las de la molécula de su fila)
 
 - **Localización:** Tabla C.2, "Molecular weights and ratios of specific heats
@@ -145,6 +147,8 @@ Estas son las 4 entradas del [registro de erratas](/es/reference/errata/) sobre 
   fijan las dos mitades, y `test_no_other_cell_of_either_table_is_called_wrong`
   impide que la acusación se extienda a una quinta fila.
 - **Estado:** no reportado.
+
+<span id="bies-5e-2017-tabla-c-2-dos-relaciones-de-calores-especificos-que-ningun-gas-puede-tener"></span>
 
 ## Bies 5e (2017), Tabla C.2 (dos relaciones de calores específicos que ningún gas puede tener)
 

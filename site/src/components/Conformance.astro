@@ -49,6 +49,7 @@ import { markOf, markStyle } from '../lib/verdict-marks.mjs';
 import { loadContentDates } from '../lib/content-dates.mjs';
 import { isoDay } from '../lib/date-rules.mjs';
 import { releases } from '../data/releases.mjs';
+import DatasetLicence from './DatasetLicence.astro';
 
 interface Props {
 	/** Locale of the page the report is rendered on. */
@@ -451,6 +452,11 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 				))}
 			</p>
 		)}
+		{/*
+			Under which licence the report is published, in the words its Dataset
+			says as a field (src/data/dataset-licence.mjs).
+		*/}
+		<DatasetLicence data="report" lang={lang} class="banner-provenance" />
 	</section>
 
 	{/*

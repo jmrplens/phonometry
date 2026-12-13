@@ -10,6 +10,8 @@ corrects:
 
 Esta es la entrada del [registro de erratas](/es/reference/errata/) sobre Mechel (2008). La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="mechel-2008-tabla-3-una-impedancia-de-pared-que-su-propia-ecuacion-11-no-da"></span>
+
 ## Mechel (2008), Tabla 3 (una impedancia de pared que su propia Ecuación (11) no da)
 
 - **Localización:** Tabla 3, "Density and elastic constants of materials", la

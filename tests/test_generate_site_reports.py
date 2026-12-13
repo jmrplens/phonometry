@@ -15,6 +15,7 @@ import dataclasses
 import functools
 import hashlib
 import pathlib
+import re
 import sys
 
 import pytest
@@ -374,6 +375,50 @@ def test_every_entry_lands_on_exactly_one_page_in_both_languages() -> None:
             if line.startswith("## ")
         ]
         assert sorted(published) == sorted(heading for heading, _ in registry.entries)
+
+
+@pytest.mark.parametrize(
+    ("heading", "anchor"),
+    [
+        ("ISO 717-2:2020, Annex C, example C.1 (bare floor)", None),
+        # Marks that reach no id: a narrow space, a degree sign, a minus.
+        ("ISO 12354-1:2017, Table D.1 (1\u202f600 Hz at −10 °C)", None),
+        # A formula typeset in ASCII letters, and one that is not.
+        ("ISO 16283-2:2020, 10.3 (a room of $25\\ \\text{m}^3$)", None),
+        (
+            "ISO 3743-1:2010, 9.1 (the total written $\\sigma_\\mathrm{TO}$)",
+            "iso-3743-1-2010-9-1-the-total-written-sigma-to",
+        ),
+        (
+            "ISO 717-2:2020, Anexo C (desviación típica)",
+            "iso-717-2-2020-anexo-c-desviacion-tipica",
+        ),
+        (
+            "ISO 10848-1:2006, Formula (20) (spurious π)",
+            "iso-10848-1-2006-formula-20-spurious",
+        ),
+    ],
+)
+def test_an_entry_whose_id_is_not_ascii_gets_an_anchor_that_is(
+    heading: str, anchor: str | None
+) -> None:
+    """An accent, a Greek letter or a formula that may hold one asks for it."""
+    assert generate_site_reports.entry_anchor(heading) == anchor
+
+
+def test_the_anchor_stands_above_its_entry_and_two_alike_stop_the_run() -> None:
+    """A link to the anchor lands on the entry; a shared one would land on the first."""
+    entries = [
+        ("A 1 (plain)", "## A 1 (plain)"),
+        ("A 1 (medición)", "## A 1 (medición)"),
+    ]
+    text = generate_site_reports.anchored_entries(entries, where="a (es)")
+    assert text == (
+        '## A 1 (plain)\n\n<span id="a-1-medicion"></span>\n\n## A 1 (medición)'
+    )
+    alike = [*entries, ("A 1: medición", "## A 1: medición")]
+    with pytest.raises(SystemExit, match=r"a \(es\): two entries .* #a-1-medicion;"):
+        generate_site_reports.anchored_entries(alike, where="a (es)")
 
 
 @pytest.mark.whole_tree
@@ -1045,3 +1090,77 @@ def test_the_family_pages_of_a_language_name_137_works(lang: str) -> None:
     }
     assert sum(1 for works in named.values() if works) == 97
     assert sum(len(works) for works in named.values()) == 137
+
+
+def test_a_shared_print_row_that_names_no_entry_stops_the_run() -> None:
+    """A row keyed by a heading the registry no longer has would drop its documents."""
+    with pytest.raises(SystemExit, match="SHARED_PRINT names entries"):
+        generate_site_reports.check_shared_print(["ISO 3744:2010, 8.3.4"])
+
+
+@functools.cache
+def _rendered() -> dict[pathlib.Path, str]:
+    """Every page the generator writes for the tree as it is, rendered once."""
+    return generate_site_reports.rendered_pages()
+
+
+def _rendered_family(lang: str, slug: str) -> str:
+    """The text the generator writes for one family page."""
+    edition = next(e for e in generate_site_reports.EDITIONS if e.lang == lang)
+    return _rendered()[generate_site_reports.CONTENT / edition.folder / f"{slug}.md"]
+
+
+@pytest.mark.whole_tree
+@pytest.mark.parametrize("lang", ["en", "es"])
+def test_the_documents_that_print_a_defect_too_are_named_apart(lang: str) -> None:
+    """``correctsAlso`` names them, and ``corrects`` stays what the headings print.
+
+    ISO 3744:2010 Equation (21) is printed again in ISO 3741, 3747, 3743-1
+    and 3746 (the entry's Location), so the guides to those documents have to
+    reach it; the page is still about ISO 3744 in its structured data.
+    """
+    front = _frontmatter(_rendered_family(lang, "iso-3744"))
+    assert front["corrects"] == ["std-iso-3744-2010"]
+    assert front["correctsAlso"] == [
+        "std-iso-3741-2010",
+        "std-iso-3747-2010",
+        "std-iso-3743-1-2010",
+        "std-iso-3746-2010",
+    ]
+    assert "correctsAlso" not in _frontmatter(_rendered_family(lang, "iso-3747"))
+
+
+@pytest.mark.whole_tree
+@pytest.mark.parametrize("lang", ["en", "es"])
+@pytest.mark.parametrize(
+    ("slug", "target"),
+    [("iso-3747", "iso-3744"), ("iso-3743", "iso-3744"), ("iec-60268", "itu-r-bs-468")],
+)
+def test_the_page_of_a_document_that_prints_a_defect_too_points_to_its_entry(
+    lang: str, slug: str, target: str
+) -> None:
+    """A guide to ISO 3747 is led to its page, and the page leads on to the entry."""
+    text = _rendered_family(lang, slug)
+    links = re.findall(
+        rf"\]\(((?:/es)?/reference/errata/{target}/)#([a-z0-9-]+)\)\.", text
+    )
+    assert len(links) == 1, links
+    assert f'<span id="{links[0][1]}"></span>' in _rendered_family(lang, target)
+
+
+@pytest.mark.whole_tree
+def test_every_document_of_a_shared_print_is_named_by_its_entrys_page() -> None:
+    """Each document of :data:`SHARED_PRINT` is corrected, or corrected also, there."""
+    corrects = _corrects()
+    for edition in generate_site_reports.EDITIONS:
+        for page in generate_site_reports.family_pages():
+            if not page.shared:
+                continue
+            front = _frontmatter(_rendered_family(edition.lang, page.family.slug))
+            also = front.get("correctsAlso", [])
+            assert isinstance(also, list), page.family.slug
+            named = set(corrects[edition.lang, page.family.slug]) | set(map(str, also))
+            assert len(named) == len(
+                set(generate_site_reports.corrected_works(page))
+                | set(generate_site_reports.shared_works(page))
+            ), page.family.slug

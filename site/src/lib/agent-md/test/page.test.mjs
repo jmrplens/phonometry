@@ -104,6 +104,26 @@ describe('the header', () => {
     assert.doesNotMatch(header(FULL), /^Verified:/mu);
   });
 
+  test('the Errata line says whose defects they are and links each document, in each language', () => {
+    const errata = [
+      { name: 'ISO 717-1:2020', url: `${SITE}/reference/errata/iso-717/` },
+      { name: 'ISO 3744:2010', url: `${SITE}/reference/errata/iso-3744/` },
+    ];
+    const links = String.raw`ISO 717-1:2020 <${SITE_RE}\/reference\/errata\/iso-717\/>; ISO 3744:2010 <${SITE_RE}\/reference\/errata\/iso-3744\/>`;
+    assert.match(header({ ...FULL, errata }), new RegExp(`^Errata: found in the published text of ${links}$`, 'mu'));
+    assert.match(header({ ...FULL, lang: 'es', errata }), new RegExp(`^Errata: encontradas en el texto publicado de ${links}$`, 'mu'));
+    assert.doesNotMatch(header({ ...FULL, errata: [] }), /^Errata:/mu);
+  });
+
+  test('the Used-by line of an errata page links the pages that use its document', () => {
+    const usedBy = [{ name: 'Insulation Ratings (ISO 717)', url: `${SITE}/buildings/insulation/insulation-ratings/` }];
+    assert.match(
+      header({ ...FULL, usedBy }),
+      new RegExp(String.raw`^Used-by: Insulation Ratings \(ISO 717\) <${SITE_RE}\/buildings\/insulation\/insulation-ratings\/>$`, 'mu'),
+    );
+    assert.doesNotMatch(header(FULL), /^Used-by:/mu);
+  });
+
   test('a new release changes only the lines releaseHeaderKeys names, so a comparison across releases can leave them out', () => {
     // Both versions are pre-releases, so every release line stands on both sides.
     const before = header({
@@ -357,5 +377,13 @@ describe('a page', () => {
     const verified = () => ({ checks: 3, designations: ['IEC 61260-1:2014'], url: `${SITE}/reference/conformance/#f` });
     const { markdown } = await copyOf(t, { 'a.mdx': GUIDE }, 'a.mdx', { verified });
     assert.match(markdown, /^Verified: 3 conformance checks /mu);
+  });
+
+  test('so do the lines that join the page to the errata registry', async (t) => {
+    const errata = (/** @type {string} */ route) => (route === 'a' ? { errata: [{ name: 'ISO 3744:2010', url: `${SITE}/reference/errata/iso-3744/` }] } : undefined);
+    const { markdown } = await copyOf(t, { 'a.mdx': GUIDE }, 'a.mdx', { errata });
+    assert.match(markdown, /^Errata: found in the published text of ISO 3744:2010 <\S+>$/mu);
+    const { markdown: other } = await copyOf(t, { 'b.mdx': GUIDE }, 'b.mdx', { errata });
+    assert.doesNotMatch(other, /^(?:Errata|Used-by):/mu);
   });
 });

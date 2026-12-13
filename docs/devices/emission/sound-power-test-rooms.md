@@ -71,7 +71,7 @@ print(round(room.min_microphone_distance_m, 2))  # 1.17 m from the source (7.3)
 Table 3 prints its middle octave row as "400 to 5 000", a one-third-octave
 range it kept from the ISO 3744 table it was converted from; the library
 reads the row as the octaves it spans, 500 Hz to 4 kHz (see the
-[errata](../../ERRATA.md)). The last line is the
+[errata](https://phonometry.dev/reference/errata/iso-3743/#iso-3743-12010-table-3-a-one-third-octave-range-under-an-octave-heading)). The last line is the
 $d_\mathrm{min} = 0.3\,V^{1/3}$ of 7.3 that keeps every microphone in the
 reverberant field, stated for the setup rather than judged.
 
@@ -240,7 +240,7 @@ background from a *time-integrated* event level, as ISO 3744 does; the
 library compares the background as its exposure over the same interval $T$,
 $\overline{L_{p(\mathrm{B})}} + 10 \log_{10}(T/T_0)$, and so needs
 `integration_time` with a background (see the
-[errata](../../ERRATA.md)).
+[errata](https://phonometry.dev/reference/errata/iso-3744/#iso-37442010-834-equation-21-a-time-integrated-level-compared-with-a-time-averaged-one)).
 
 ```python
 # An electric desk stapler in the same room: five strokes measured one at a
@@ -312,7 +312,7 @@ against 0.9 and 1.1 alone, and it puts the 250 Hz band of Figure B.4 at
 1.13 $R$, outside the limits the example says the curve is centred in, so the
 library keeps its rule; a $T_\mathrm{nom}$ given in
 `nominal_reverberation_time_s`, the printed 0.73 s among them, is checked as
-given (see the [errata](../../ERRATA.md)). 6.6 then asks the climate to hold:
+given (see the [errata](https://phonometry.dev/reference/errata/iso-3743/#iso-3743-22018-b5-example-a-centring-that-puts-the-curve-of-figure-b4-outside-the-limits)). 6.6 then asks the climate to hold:
 $H(\theta + 5\ ^\circ\mathrm{C})$ during the test within ±10 % of its value
 while the reverberation time was measured. Clause 5 adds a recommendation on
 the source: its volume should not exceed 1 % of the room's, 0.7 m³ in a room
@@ -348,7 +348,7 @@ print(np.round(emission.reverberation_parameter([100.0, 1000.0], 72.0), 3))  # [
 limiting curves of this 72 m³ room, with the centred $T_\mathrm{nom}$ in the
 title. The curves widen above the 6.3 kHz band, as the text of 6.3 says;
 Figure B.3 draws them wide at 6.3 kHz already (see the
-[errata](../../ERRATA.md)).*
+[errata](https://phonometry.dev/reference/errata/iso-3743/#iso-3743-22018-figure-b3-the-limiting-curves-widened-at-63-khz-where-63-widens-them-above-it)).*
 
 <details>
 <summary>Show the code for this figure</summary>
@@ -637,7 +637,7 @@ takes it out, and should not be used with $\sigma'_\mathrm{omc}$ above
 $\sigma'_\mathrm{tot}/\sqrt{2}$. Part 2 prints the same relation as its
 Formula (14) with a plus sign, which its own next paragraph contradicts; the
 library takes the difference for both (see the
-[errata](../../ERRATA.md)).
+[errata](https://phonometry.dev/reference/errata/iso-3743/#iso-3743-22018-1132-formula-14-the-total-and-the-operating-deviation-added-instead-of-subtracted)).
 
 **Reference conditions (Annex A of Part 1, Annex E of Part 2).** Above
 500 m the levels are carried to 101.325 kPa and 23.0 °C by

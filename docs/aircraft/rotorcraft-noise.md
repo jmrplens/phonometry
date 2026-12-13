@@ -466,7 +466,7 @@ plt.show()
 > derives full-rpm idle from HOGE where its own table derives it from HIGE,
 > 12 dB apart; the table, backed by the database, is what is implemented. Both
 > divergences are recorded in the
-> [errata registry](../ERRATA.md).
+> [errata registry](https://phonometry.dev/reference/errata/norah2/).
 
 **Taxi** is a selection between two of these sources, not a new one: a
 helicopter without wheels taxis hovering in ground effect (the HIGE

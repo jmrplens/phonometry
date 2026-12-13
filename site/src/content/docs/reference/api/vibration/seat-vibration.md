@@ -39,7 +39,7 @@ $$
 
 The printed Formula (3) asterisks all four symbols and so reduces to
 $a^{*}_\mathrm{wS} = a^{*}_\mathrm{wS}$; the reading above is the one
-its own prose, and Formula (4) beside it, require. See `docs/ERRATA.md`.
+its own prose, and Formula (4) beside it, require.
 
 **The damping test** (10.3) is the other half. Load the seat with an inert
 mass of 75 kg ± 1 %, drive the base at the suspension's resonance frequency,
@@ -81,7 +81,7 @@ The seat magnitude corrected to the intended input (10.2.3).
 $a^{*}_\mathrm{wS} = a_\mathrm{wS}\,a^{*}_\mathrm{wP}/a_\mathrm{wP}$,
 which is Formula (4) with the SEAT factor substituted, and what the prose
 of 10.2.3 asks for. The printed Formula (3) carries an asterisk on every
-symbol and reduces to an identity; `docs/ERRATA.md` records it.
+symbol and reduces to an identity.
 
 **Parameters**
 

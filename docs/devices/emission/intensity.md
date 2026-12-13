@@ -514,7 +514,7 @@ bands is flagged `range_limited` so it cannot be read as a full-range claim.
 The Spanish translation UNE-EN 61043:1999 records only the octave alternative
 for class 2 and drops the one-third-octave one; the library follows the
 EN/IEC text (see the
-[errata registry](https://github.com/jmrplens/phonometry/blob/main/docs/ERRATA.md)). Clause 8 combines separately supplied components:
+[errata registry](https://phonometry.dev/reference/errata/en-61043/#une-en-610431999-clause-61-class-2-frequency-range-dropped-in-translation)). Clause 8 combines separately supplied components:
 `instrument_class_from_components(probe_class, processor_class)` returns 1
 only when both are class 1, and 2 for every other pairing.
 

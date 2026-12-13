@@ -575,7 +575,7 @@ change its foreword lists against the previous edition, while ISO 16283-1:2014
 still prints "no more than 0,5 m from the ceiling" for the same path
 (Clause 7.5.3), a maximum that its own Clause 7.6 answers with a minimum of
 0.5 m to every room boundary; the comparison is in the
-[errata registry](../../ERRATA.md). End the helix at least 0.5 m
+[errata registry](https://phonometry.dev/reference/errata/iso-16283/#iso-16283-12014-clause-753-a-helix-that-ends-no-more-than-05-m-from-the-ceiling). End the helix at least 0.5 m
 below the ceiling in either part. In case of dispute the result measured with nobody in the
 receiving room is the reference one (Clause 6).
 

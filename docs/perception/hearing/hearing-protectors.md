@@ -376,7 +376,7 @@ One caution about the reference spectra: Annex C reprints Table 2 as its
 Table C.1 and the reprint disagrees with the original in two cells. Table 2 is
 the one that reproduces the annex's own worked results, and it is the one this
 library carries; the discrepancy is registered in
-[ERRATA](../../ERRATA.md).
+[ERRATA](https://phonometry.dev/reference/errata/iso-4869/#iso-4869-22018-table-c1-the-reprint-that-disagrees-with-the-table-it-reprints).
 
 ## Active noise reduction earmuffs (ISO 4869-6)
 
@@ -440,7 +440,7 @@ Table A.3 reproduce exactly, but its $u$ and $U_{95}$ rows are the formula
 applied to the **rounded** row above each ($1.4 / 4 = 0.35$ prints as 0.4),
 which puts six of its eight $U_{95}$ cells a tenth above the value A.1 and A.2
 define. The library returns the defined value; the discrepancy is registered in
-[ERRATA](../../ERRATA.md). Table A.2's typical budget is
+[ERRATA](https://phonometry.dev/reference/errata/iso-4869/#iso-4869-62019-table-a3-the-uncertainty-rows-are-formed-from-the-rounded-row-above-them). Table A.2's typical budget is
 `hearing.ANR_WITHIN_LABORATORY_UNCERTAINTY`, $U_{95}$ = 1.56 dB.
 
 ### The total attenuation (5.5)
@@ -665,7 +665,7 @@ end-face positions within 2 dB and a directional microphone reading at least
 cup sealed on, at least 50 dB up to 250 Hz, 65 dB from 315 Hz to 4 kHz and
 55 dB above (5.1.4). Table 1 of ISO 4869-3 prints its first row as "> 5" while
 5.2.2 asks for an index "of at least 5 dB"; the library follows the text, and
-the discrepancy is registered in [ERRATA](../../ERRATA.md).
+the discrepancy is registered in [ERRATA](https://phonometry.dev/reference/errata/iso-4869/#iso-4869-32007-522-and-table-1-a-microphone-index-of-exactly-5-db-in-two-rows).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/hearing_protector_insertion_loss_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/hearing_protector_insertion_loss.svg" alt="Left: the insertion loss of an earmuff on the acoustic test fixture from 63 Hz to 8 kHz, drawn increasing downwards, the three fittings as faint lines around the mean, which rises from 7.5 dB at 63 Hz to about 37 dB at 1 kHz and stays between 33 dB and 38 dB above, with the expanded uncertainty of each band as error bars of about 2 dB. Right: the fixture's acoustic isolation, rising from 54 dB at 63 Hz to 74 dB at 1 kHz and falling to 59 dB at 8 kHz, above the stepped requirement of 5.1.4 at 50 dB up to 250 Hz, 65 dB from 315 Hz to 4 kHz and 55 dB above; the fixture qualifies" width="92%"></picture>
 

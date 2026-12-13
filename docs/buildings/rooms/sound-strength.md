@@ -183,7 +183,7 @@ A.2.1 asks for $L_W$ to be measured to ISO 3741, which lives in
 [Sound Power](../../devices/emission/sound-power.md).
 
 The printed A.2.1 carries two defects, both in
-the [errata registry](../../ERRATA.md). The same symbol
+the [errata registry](https://phonometry.dev/reference/errata/iso-3382/). The same symbol
 $L_{pE}$ names the hall's exposure level under (A.2) and the
 reverberation-room level under (A.5), so substituting one into the other as
 printed makes the hall vanish from $G$; the library keeps the two apart, the

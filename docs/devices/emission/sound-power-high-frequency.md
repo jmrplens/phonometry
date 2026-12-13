@@ -183,7 +183,7 @@ zeros are printed 10 % high: "0,033 0" for 0.030 0, "0,04 4" for 0.040 0
 and "0,05 50" for 0.050 0. The last of them, at 21 500 Hz, 27 °C and 60 %,
 is the largest error in the tables, 0.005 0 Np/m, and read into Formula (7)
 any of the three raises the level by at least 0.41 dB. The whole list, cell by cell, is in the
-[errata registry](../../ERRATA.md). The 581 correct cells hold a
+[errata registry](https://phonometry.dev/reference/errata/iso-9295/#une-en-iso-92952015-tables-1-and-2-forty-three-cells-where-a-0-of-annex-a-is-printed-as-another-digit). The 581 correct cells hold a
 smaller surprise: they reproduce digit for digit only with the temperature
 converted as $\theta + 273.16$ K, the triple point of water, where the
 Celsius scale puts 273.15 K. The library converts with 273.15 K, which moves
@@ -431,7 +431,7 @@ standard would ask.
   the enveloping surface of the free-field method.
 - [Outdoor propagation (ISO 9613-1 / ISO 9613-2)](../../environment/propagation/outdoor-propagation.md):
   the attenuation coefficient Annex A is written from.
-- [Errata](../../ERRATA.md): the 43 misprinted cells of
+- [Errata in ISO 9295](https://phonometry.dev/reference/errata/iso-9295/): the 43 misprinted cells of
   Tables 1 and 2, and the oxygen relaxation frequency that Formula (A.5)
   sets with a digit zero.
 - API reference: [`emission.sound_power_high_frequency`](https://phonometry.dev/reference/api/power/sound-power-high-frequency/).

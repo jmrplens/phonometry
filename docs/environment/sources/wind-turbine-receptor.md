@@ -267,7 +267,7 @@ plt.show()
 The difference is at most 0.02 dB/km, a few hundredths of a decibel over the
 distances Annex C is used for, but a reader who recomputes the row at the
 caption's atmosphere cannot reproduce its lower half, so it is in the
-[errata register](../../ERRATA.md). The library publishes the row as printed,
+[errata register](https://phonometry.dev/reference/errata/iec-61400/#iec-ts-61400-11-22024-table-c2-the-air-attenuation-of-an-80--atmosphere-under-a-70--caption). The library publishes the row as printed,
 `LOW_FREQUENCY_AIR_ATTENUATION_DB_PER_KM`, and uses it by default, so its
 results reproduce the TS and the Danish order; for ISO 9613-1 at another
 atmosphere pass the coefficients yourself:
@@ -292,7 +292,7 @@ print(round(at_70.indoor_level - low.indoor_level, 3))   # -0.005
 
 Table C.4, the reporting table, adds the distance term that Equation (C.1)
 subtracts; the equation is the one implemented, and the table is in the
-[errata register](../../ERRATA.md).
+[errata register](https://phonometry.dev/reference/errata/iec-61400/#iec-ts-61400-11-22024-table-c4-the-distance-term-added-where-equation-c1-subtracts-it).
 
 ## Emergence (Annex J)
 
@@ -537,7 +537,7 @@ The row of Table 7 printed for 10 °C and 80 % holds the frequencies the rule
 gives at −10 °C and 80 % (not those of the table's own −10 °C row, which is at
 100 %); at 10 °C and 80 % the function gives 10, 6.3, 5 and 4 kHz where the table prints
 10, 5, 2.5 and 2 kHz. That row, with eight other printed defects of the TS, is
-in the [errata register](../../ERRATA.md).
+in the [errata register](https://phonometry.dev/reference/errata/iec-61400/#iec-ts-61400-11-22024-table-7-the-10-c-80--row-computed-at-10-c).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/wind_turbine_tone_search_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/wind_turbine_tone_search.svg" alt="The ISO 9613-1 attenuation over 600 m at 10 degrees C and 50 % relative humidity for each one-third octave band from 50 Hz to 10 kHz on logarithmic axes, rising from 0.06 dB at 50 Hz to about 130 dB at 10 kHz, the 20 dB line dashed, and the upper search frequency of 4 kHz marked where the attenuation first reaches it" width="84%"></picture>
 

@@ -412,7 +412,7 @@ power attenuation coefficient $m = 2\,\mathrm{Re}\{\Gamma\} = -2\,\mathrm{Im}\{k
 gives Eq. (9.18), whose receiving side carries the leakage back into the room,
 $m'_\mathrm{R} = m_\mathrm{R} + s_\mathrm{R}\tau_\mathrm{R}/h$ (Eq. (9.17)). Vigran prints the *unprimed* $m_\mathrm{R}$ in
 that expression's denominator; that is a misprint, recorded in
-[the errata register](../../ERRATA.md), and the derived $m'_\mathrm{R}$ is
+[the errata register](https://phonometry.dev/reference/errata/vigran/#vigran-building-acoustics-2008-eq-918-receiving-side-coefficient), and the derived $m'_\mathrm{R}$ is
 used here. Read literally, the printed form is non-monotonic in the plenum
 damping (adding absorber would predict a worse path than none) and unbounded as
 $m_\mathrm{R} \to 0$. For a plenum with little

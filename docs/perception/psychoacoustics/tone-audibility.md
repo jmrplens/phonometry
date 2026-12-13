@@ -529,7 +529,7 @@ Tonal audibility fiche (ToneAudibilityResult.report), decisive ΔL_ta in dB with
 - **Not covered.** The distinctness edge-steepness test follows the DIN 45681:2005-03 reading
   (its executable reference program), not the asymmetric formulas printed in the
   ISO/PAS 20065 text, which contradict it, recorded in the [errata
-  registry](../../ERRATA.md). Building the narrow-band FFT
+  registry](https://phonometry.dev/reference/errata/iso-20065/#isopas-200652016-clause-534-edge-steepness-of-a-distinct-tone). Building the narrow-band FFT
   spectrum itself from a raw time-domain recording is not part of this module:
   every function here takes an already-computed spectrum (levels and
   frequencies), and §0 states what that spectrum has to be, including the

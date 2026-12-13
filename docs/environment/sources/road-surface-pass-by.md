@@ -325,7 +325,7 @@ standard does not say the two are the same database, so the library treats
 77.3 dB as the input it is printed as.
 And its speed spreads (13.3, 7.5 and 6.4 km/h) do not fit the slopes,
 correlations and level spreads printed beside them; the
-[errata registry](../../ERRATA.md) has the arithmetic. The vehicle
+[errata registry](https://phonometry.dev/reference/errata/iso-11819/#iso-11819-11997-annex-e-speed-spreads-that-do-not-fit-the-regression-printed-beside-them) has the arithmetic. The vehicle
 sound levels depend on neither.
 
 ## What this guide covers
@@ -353,7 +353,7 @@ sound levels depend on neither.
 - [CNOSSOS-EU road traffic source emission](cnossos-road-emission.md): the prediction side of the same noise, where a surface enters as a correction per vehicle category.
 - [In-situ road-surface absorption](../../materials/surfaces/road-absorption.md): the ISO 13472 absorption of the surface itself, the other half of what a porous surface does to the noise.
 - [Environmental noise levels](../assessment/environmental-levels.md): what the traffic on the surface adds up to at a dwelling.
-- [Errata in published sources](../../ERRATA.md): the two ISO 11819-1 entries, the speed spreads of Annex E that do not fit its own regression and the table of Annex D numbered after Annex E.
+- [Errata in ISO 11819](https://phonometry.dev/reference/errata/iso-11819/): the two ISO 11819-1 entries, the speed spreads of Annex E that do not fit its own regression and the table of Annex D numbered after Annex E.
 - API reference: [`environment`: statistical pass-by](https://phonometry.dev/reference/api/environment/statistical-pass-by/).
 
 ## References

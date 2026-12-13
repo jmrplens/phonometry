@@ -284,7 +284,7 @@ example finds $A_\mathrm{r}$ = 0.1 exceeded, the formula finds it met. And its f
 transfer column comes from no table of Annex A, and cites Figure 3 for it
 where the concrete floor is Figure 4. The conformance rows hold the chain
 from the printed 78.1 dB and the formula for the printed inputs, and the
-[errata page](../../ERRATA.md) has the readings, together with
+[errata page](https://phonometry.dev/reference/errata/din-45672/) has the readings, together with
 a timber floor table whose lower deviation is printed above its mean, three
 figure legends that name the wrong table or quantity, the sentence on a
 category at or below 0.1 that Formula (11) leaves out, and an Annex A called

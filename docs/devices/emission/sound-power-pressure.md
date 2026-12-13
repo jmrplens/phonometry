@@ -324,7 +324,7 @@ Two of those three hold. Annex G, which is the normative text that same clause
 points at, puts the correction at 0.394 dB at 500 m and 23.0 °C, and the zero at
 120 m comes out exact, which is what shows its equations are being read as the
 standard intends. The 0.6 dB is a misprint, and it is recorded with the
-arithmetic in the [errata registry](https://github.com/jmrplens/phonometry/blob/main/docs/ERRATA.md).
+arithmetic in the [errata registry](https://phonometry.dev/reference/errata/iso-3744/#iso-37442010-h427-the-altitude-correction-and-the-divisor-under-it).
 `sound_power_pressure` implements no such term and takes no temperature or
 pressure argument at all, so a determination at a mountain plant or outdoors in
 winter adds the Annex G correction afterwards: `reference_atmosphere_correction`
@@ -940,7 +940,7 @@ the event level with, and why `integration_time` is required whenever
 `background_levels` is given. Read literally, a 62 dB background under a 78 dB
 burst in a 10 s window would look 16 dB down and earn no correction; as an
 energy it is 72 dB, the margin is the 6 dB engineering criterion, and $K_1$ is
-its full 1.26 dB. The [errata registry](https://github.com/jmrplens/phonometry/blob/main/docs/ERRATA.md)
+its full 1.26 dB. The [errata registry](https://phonometry.dev/reference/errata/iso-3744/#iso-37442010-834-equation-21-a-time-integrated-level-compared-with-a-time-averaged-one)
 records the reading. With the background in place, the criteria and the clamp
 are section 1's: 6 dB to 15 dB for the engineering grade, 3 dB to 10 dB for the
 survey grade of ISO 3746, and a `SoundPowerWarning` when a band falls below

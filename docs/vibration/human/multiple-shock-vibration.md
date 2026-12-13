@@ -304,7 +304,7 @@ thresholds of Table C.2 are lower still. NOTE 5 of Annex C records the same
 result for this exposure and quotes $R$ = 0.97 against the 0.96 computed here.
 Its printed $S_\mathrm{d}$ is the 1.40 MPa computed here too, so the slip is the
 last digit of the printed $R$, as the
-[errata registry](../../ERRATA.md) records; the band, and
+[errata registry](https://phonometry.dev/reference/errata/iso-2631/#iso-2631-52018-annex-c-worked-examples-male-displayed-formula-female-r) records; the band, and
 therefore the verdict, is the same. The $\alpha$ and $\beta$ coefficients of Formula (C.5) and the Table C.2
 thresholds for female subjects rest on a smaller data set, as the standard
 footnotes both tables.

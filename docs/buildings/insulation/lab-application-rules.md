@@ -353,7 +353,7 @@ cover.report("covering.pdf", metadata=ReportMetadata(
 The form also asks for $C_\mathrm{I,r,50\text{-}2500}$, a term of the
 reference floor with the covering from 50 Hz, which the reference floors of
 ISO 717-2:2020 Table 4 cannot give: they start at 100 Hz (see the
-[errata registry](../../ERRATA.md)). The sheet says so where the number would
+[errata registry](https://phonometry.dev/reference/errata/iso-10140/#iso-10140-12021-annex-h-figure-h4-a-cir50-2500-the-reference-floor-cannot-give)). The sheet says so where the number would
 go.
 
 [![ISO 10140-1 Figure H.4 example report (PDF): The form of ISO 10140-1:2021 Figure H.4 filled with the floor and the covering of ISO 717-2:2020 Annex C: the header with manufacturer, product, type of reference floor, mass per unit area, curing time and the climate of the source room, the one-third-octave table of Ln,0 and delta L beside the delta L diagram with the frequency range of the ISO 717-2 rating dashed, the boxed delta Lw = 15 dB with CI,delta, the two floor ratings of H.5 i), the note on CI,r,50-2500 and a PASS verdict.](https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/reports/iso10140_1_floor_covering_example.webp)](https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/reports/iso10140_1_floor_covering_example.pdf)
@@ -846,7 +846,7 @@ them, are conformance rows:
 - The **ISO 717-2 Annex C example**, carried end to end through the Annex H
   front end: $\Delta L_\mathrm{w} = 15$ dB as printed, and
   $C_{\mathrm{I}\Delta} = -9$ dB from the Table 4 floor, where the example's
-  own chain gives −8 dB (see the [errata registry](../../ERRATA.md)).
+  own chain gives −8 dB (see the [errata registry](https://phonometry.dev/reference/errata/iso-717/#iso-717-22020-annex-c-example-c2-covered-floor-800-hz-value-and-ci-chain)).
 - The **G.4 example**: measurements within 1 d that start 3 d after
   construction pass, and 2.9 d fails. The bound is inclusive on any input:
   2.1 d after 6.3 d passes as well, although 3 × 2.1 comes out a rounding
@@ -953,7 +953,7 @@ defined for large roofs (ISO 10140-5:2021 I.3).
   but not drawn. The wooden mock-up of H.6.2
   has no reference curve of its own. The form of Figure H.4 asks for a
   $C_{\mathrm{I,r,50\text{–}2500}}$ that the reference floor cannot give, since
-  Table 4 starts at 100 Hz (recorded in the [errata registry](../../ERRATA.md));
+  Table 4 starts at 100 Hz (recorded in the [errata registry](https://phonometry.dev/reference/errata/iso-10140/#iso-10140-12021-annex-h-figure-h4-a-cir50-2500-the-reference-floor-cannot-give));
   the sheet says so in its place, and the bare floor's own enlarged-range term is
   available from `weighted_impact_rating_extended`. The measurements that feed
   these annexes, $R$, $L_\mathrm{n}$ and the reverberation times, are those of

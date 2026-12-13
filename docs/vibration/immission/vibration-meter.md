@@ -176,7 +176,7 @@ a second of quiet in front of the event removes it.
 Two tables make the chain checkable rather than merely specified. Table 9 (on
 printed folio 35) says what a 1 mm/s sine has to show at five frequencies, and
 Table 8, in the redraft [Corrigendum
-1](../../ERRATA.md) gives it, says the same for a burst train.
+1](https://phonometry.dev/reference/errata/din-45669/#din-45669-12010-09-table-9-a-peak-velocity-row-that-contradicts-formula-5-and-the-kbf-row-beside-it) gives it, says the same for a burst train.
 They are published here as data, and the conformance report runs them:
 
 ```python

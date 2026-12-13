@@ -87,7 +87,7 @@ and grows to 1.0 dB at $T = 8$ s: it separates cathedrals, not concert
 halls.
 
 The equations govern, and
-[the errata register](../../ERRATA.md) records both.
+[the errata register](https://phonometry.dev/reference/errata/iso-3382/#iso-3382-12009-c21-and-c22-the-prose-of-both-stage-supports-leaves-out-an-integration-limit) records both.
 
 ```python
 import numpy as np

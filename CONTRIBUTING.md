@@ -596,8 +596,9 @@ site has published, and `make llms` adds the names it writes (commit it with
 own name as a short file listing them; an area published in parts is cut into
 at least as many again. A recorded name the generator can no longer write stops
 it. If a regrouping really retires one, move the name from `published` to
-`redirects`, mapped to the file that now carries its first page, and replace the
-edge's redirect list (5b) so the old name answers with a 301.
+`redirects`, mapped to the file that now covers its subject (its first part, if
+it has several), and the old name answers with a 301 from the next deploy on
+(5b).
 
 ### 5b. Retired site addresses (auto-generated map)
 
@@ -612,7 +613,7 @@ beside the build from the same map (`redirectPairs()` in
 the `redirects` of `src/data/llms-shards.json` reaches the site with the next
 deploy and nothing else to do. That file also leads each retired address's
 Markdown copy (`<address>index.md`) to the copy of the page it moved to, and
-each retired llms shard name to the file that now carries its first page;
+each retired llms shard name to the file that now covers its subject;
 neither has a stub to fall back on.
 
 The site was published under `docs.jmrp.io/phonometry/` before it moved to the

@@ -1,6 +1,6 @@
 ---
 title: "Sonoridad avanzada (ISO 532-2/-3, ECMA-418-2)"
-description: "ERB_N y la escala Cam, sonoridad de Moore-Glasberg (ISO 532-2), sonoridad variable en el tiempo (ISO 532-3), de Sottek (ECMA-418-2) y qué modelo elegir."
+description: "Sonoridad de Moore-Glasberg (ISO 532-2, ISO 532-3) y de Sottek (ECMA-418-2), con un mismo sonido en los dos oídos o uno distinto en cada uno, y cuál elegir."
 references:
   - type: book
     authors: ["Moore, B. C. J."]
@@ -58,6 +58,13 @@ Sottek** de ECMA-418-2:2025, cuyo front-end auditivo compartido también
 impulsa la tonalidad y la aspereza de
 [Métricas de calidad sonora](/es/perception/psychoacoustics/sound-quality/).
 
+Las dos familias admiten **dos oídos que oyen sonidos distintos**. Una grabación
+binaural entra como dos canales, con el oído izquierdo primero, y da una sola
+sonoridad junto al resultado de cada oído: ISO 532-2 para un sonido
+estacionario, ISO 532-3 para uno que cambia en el tiempo y ECMA-418-2 en su
+propia unidad. ISO 532-1 no tiene modelo de dos oídos y evalúa los canales de
+uno en uno.
+
 La página empieza por la elección: qué modelo encaja con qué medición, y por
 qué los valores en sonios de los cuatro métodos coinciden en el ancla de
 1 kHz / 40 dB pero no son intercambiables dígito a dígito. Después, cada
@@ -68,16 +75,16 @@ de parámetros.
 
 | Modelo | Norma | Estacionario / variable en el tiempo | Salida | Cuándo usarlo |
 | :--- | :--- | :--- | :--- | :--- |
-| [Zwicker](/es/perception/psychoacoustics/loudness/) | ISO 532-1:2017 | ambos | sonios | Método de referencia; entrada en tercios de octava; rápido y muy citado |
-| Moore-Glasberg | ISO 532-2:2017 | estacionario | sonios | Patrón de excitación roex; mejor para tonos y con suma binaural explícita |
-| Moore-Glasberg-Schlittenlacher | ISO 532-3:2023 | variable en el tiempo | sonios (STL/LTL) | Sonoridad variable en el tiempo con trazas de corto/largo plazo y el pico $N_\text{max}$ |
-| Sottek (modelo auditivo) | ECMA-418-2:2025 | variable en el tiempo | sone_HMS | Comparte un único front-end auditivo con las métricas de tonalidad y aspereza de ECMA |
+| [Zwicker](/es/perception/psychoacoustics/loudness/) | ISO 532-1:2017 | ambos | sonios | Método de referencia; entrada en tercios de octava; rápido y muy citado; un oído cada vez |
+| Moore-Glasberg | ISO 532-2:2017 | estacionario | sonios | Patrón de excitación roex; mejor para tonos; admite un sonido distinto en cada oído y combina los dos con la inhibición binaural |
+| Moore-Glasberg-Schlittenlacher | ISO 532-3:2023 | variable en el tiempo | sonios (STL/LTL) | Sonoridad variable en el tiempo con trazas de corto/largo plazo y el pico $N_\text{max}$; admite un sonido distinto en cada oído, con la inhibición de ISO 532-2 |
+| Sottek (modelo auditivo) | ECMA-418-2:2025 | variable en el tiempo | sone_HMS | Comparte un único front-end auditivo con las métricas de tonalidad y aspereza de ECMA; admite un sonido distinto en cada oído y combina los dos con la raíz de la media de los cuadrados de sus sonoridades específicas |
 
 Los cuatro métodos están anclados de modo que un **tono de 1 kHz a 40 dB SPL
 es ≈ 1 sonio**; los valores no son intercambiables dígito a dígito porque los
 modelos difieren en sus filtros auditivos y en su suma de sonoridad.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/loudness_models_comparison.svg" alt="Sonoridad de un tono de 1 kHz en función del nivel para los modelos de Zwicker, Moore-Glasberg y Sottek, todos pasando cerca de 1 sonio a 40 dB SPL" width="80%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/loudness_models_comparison.svg" alt="Sonoridad de un tono de 1 kHz en función del nivel para los modelos de Zwicker, Moore-Glasberg y Sottek, que pasan todos cerca de 1 sonio a 40 dB SPL" width="80%" />
 
 *Los tres modelos pasan por aproximadamente 1 sonio en el ancla de 40 dB (el
 front-end de Sottek devuelve ahí 0,9845 sone_HMS) y divergen con el nivel:
@@ -161,7 +168,7 @@ inversa exacta. No son auxiliares privados del modelo de sonoridad:
 rejilla `MooreGlasbergLoudness.erb_number` y un eje Cam construido por ti no
 pueden separarse.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/erb_bandwidth.svg" alt="Ancho de banda del filtro auditivo frente a la frecuencia central en ejes log-log: la recta ERB_N de Glasberg y Moore desde unos 30 Hz a 50 Hz hasta más de 1 kHz a 16 kHz, el ancho de banda de tercio de octava a porcentaje constante cruzándola cerca de 500 Hz, el punto de 1 kHz anotado en 15,59 Cam y un segundo eje superior con la escala Cam" width="85%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/erb_bandwidth.svg" alt="Ancho de banda del filtro auditivo frente a la frecuencia central en ejes log-log: la recta ERB_N de Glasberg y Moore desde unos 30 Hz a 50 Hz hasta más de 1 kHz a 16 kHz, el ancho de banda de tercio de octava a porcentaje constante que la cruza cerca de 500 Hz, el punto de 1 kHz anotado en 15,59 Cam y un segundo eje superior con la escala Cam" width="85%" />
 
 *El filtro del oído no es una fracción constante de la frecuencia. Por debajo
 de unos 500 Hz es bastante más estrecho que un tercio de octava, y por eso la
@@ -358,6 +365,18 @@ plt.show()
 
 </details>
 
+:::note[Corregido en la 4.1.0, 12 de diciembre de 2026]
+Recalcula la sonoridad que `loudness_moore_glasberg()` o
+`loudness_moore_glasberg_from_spectrum()` hayan dado en la 4.0.1 o en una versión
+anterior para un sonido intenso de unas pocas componentes muy juntas. Esas
+versiones fijaban la pendiente de cada filtro auditivo con una banda rectangular
+alrededor de la componente, y el apartado 7.4 pide una exponencial redondeada.
+Dos tonos separados 0,45 ERB a 250 Hz y 95 dB daban un 3,7 % de más, y cinco
+tonos separados 0,6 ERB y centrados en 500 Hz, también a 95 dB, un 4,3 % de
+menos, y un 4,9 % a 100 dB. Un tono solo no se mueve, y un ruido rosa a 65 dB se
+mueve un 0,01 %.
+:::
+
 ### Desde un espectro de tercio de octava (apartado 5.5)
 
 El método exacto quiere componentes sinusoidales, pero el apartado 5.5 define
@@ -398,6 +417,16 @@ binaural explícita frente a la sonoridad de núcleo de ISO 532-1. Usa
 `field="diffuse"` para una medición en sala hecha con un sonómetro corregido a
 campo libre; el argumento de campo es donde más se equivoca quien entra por
 niveles de banda.
+
+:::note[Corregido en la 4.1.0, 12 de diciembre de 2026]
+Recalcula la sonoridad que `loudness_moore_glasberg_from_third_octave()` haya
+dado en la 4.0.1 o en una versión anterior para un sonido con casi toda su
+energía en una banda, sobre todo si es grave. Las componentes que representaban
+una banda no conservaban su nivel: 80 dB en la banda de 25 Hz sola daban un 21 %
+de más, y 60 dB en la de 160 Hz sola, un 6 % de menos. Entre bandas vecinas los
+errores casi se cancelan, así que un espectro suave apenas se mueve: el ruido de
+ventilación de arriba son 17,4 sonios en las dos versiones.
+:::
 
 <span id="dos-oidos"></span>
 
@@ -536,7 +565,7 @@ res.plot()   # sonoridad de corto plazo S'(t) y de largo plazo S''(t) frente al 
 ```
 
 La sonoridad de corto plazo sube en unas pocas decenas de milisegundos y cae
-despacio, imitando la sensibilidad rápida del oído al ataque y su recuperación
+despacio, con lo que imita la sensibilidad rápida del oído al ataque y su recuperación
 más lenta; la de largo plazo vuelve a integrar esa traza con una constante de
 tiempo mucho mayor, así que apenas reacciona a una sílaba suelta y sigue en
 cambio el nivel global de un suceso. El máximo de esa traza lenta,
@@ -590,6 +619,25 @@ plt.show()
 ```
 
 </details>
+
+:::note[Corregido en la 4.1.0, 12 de diciembre de 2026]
+Recalcula la sonoridad que `loudness_moore_glasberg_time()` haya dado en la
+4.0.1 o en una versión anterior para un sonido con un tono o una banda estrecha
+intensos, sobre todo si son graves, como un zumbido, y para cualquier tono
+muestreado a una frecuencia distinta de 32 kHz. Esas versiones aplicaban la
+respuesta del oído a las líneas del espectro, cuando el apartado 7.2.1 filtra
+antes la forma de onda, y un tono grave salía demasiado sonoro. A 90 dB en campo
+libre, el $N_\text{max}$ de un tono estacionario daba un 10 % de más a 100 Hz, un
+24 % a 80 Hz, un 22 % a 50 Hz y un 48 % a 40 Hz, y a 25 Hz era cuatro veces el de
+ahora; a 60 dB daba un 4 % de más a 6 kHz. Las líneas del espectro se movían
+además con la frecuencia de muestreo, también con un tono moderado: un tono de
+500 Hz a 60 dB daba 3,57 sonios a 32 kHz, 3,69 a 44,1 kHz y 3,67 a 48 kHz, y
+ahora da 3,54 en las tres. A 44,1, 22,05 y 11,025 kHz las tramas iban separadas
+0,9977 ms mientras `times` contaba milisegundos enteros, así que una señal de
+2 s daba 2005 tramas y acababa en 2,004 s en su propio eje; ahora las tramas van
+separadas 1 ms, y la misma señal da 2000, la última en 1,999 s. Un ruido rosa a
+65 dB se mueve un 0,02 % a 48 kHz y un 0,08 % a 44,1 kHz.
+:::
 
 ### Parámetros de `loudness_moore_glasberg_time()`
 
@@ -833,3 +881,45 @@ conformidad estricta apartado a apartado.
 ### ¿Qué modelo de sonoridad elijo: Zwicker, Moore-Glasberg o Sottek?
 
 El método de Zwicker (ISO 532-1:2017) es el de referencia: estacionario y variable en el tiempo, entrada en tercios de octava, rápido y muy citado. Moore-Glasberg (ISO 532-2:2017) es estacionario, construye patrones de excitación roex y modela la suma binaural explícitamente; ISO 532-3:2023 añade la sonoridad variable en el tiempo de corto y largo plazo con el pico $N_\text{max}$. El modelo de Sottek (ECMA-418-2:2025) se expresa en sone_HMS y comparte su front-end auditivo con las métricas de tonalidad y aspereza de ECMA.
+
+### ¿Cómo calculo la sonoridad de una grabación binaural en Python?
+
+Pon los dos oídos en un array de forma `(2, muestras)`, en pascales y con el oído
+izquierdo primero, y pásalo a la función de la norma que vas a declarar. Para
+un sonido estacionario, ISO 532-2:2017 es
+`psychoacoustics.loudness_moore_glasberg()`, que devuelve la sonoridad de los dos
+oídos juntos y la parte de cada uno después de la inhibición binaural. Para un
+sonido que cambia en el tiempo, ISO 532-3:2023 es
+`loudness_moore_glasberg_time()`, cuyo resultado es el máximo de la sonoridad de
+largo plazo, $N_\text{max}$. ECMA-418-2:2025 es `loudness_ecma()`, que combina los
+dos con la raíz de la media de los cuadrados de sus sonoridades específicas y
+responde en sone_HMS.
+
+```python
+import numpy as np
+from phonometry import psychoacoustics
+
+fs = 48000
+t = np.arange(fs) / fs
+# Un tono de 1 kHz, a 70 dB SPL en el oído izquierdo y 10 dB menos en el derecho.
+left = np.sqrt(2) * 2e-5 * 10 ** (70 / 20) * np.sin(2 * np.pi * 1000 * t)
+right = left * 10 ** (-10 / 20)
+ears = np.stack([left, right])     # (2, muestras), el oído izquierdo primero
+
+steady = psychoacoustics.loudness_moore_glasberg(ears, fs, field="free")
+print(f"ISO 532-2    {steady.loudness:.2f} sonios")      # 6.43 sonios
+print(f"izquierdo {steady.loudness_left:.2f}, derecho {steady.loudness_right:.2f} sonios")   # 4.86, 1.57
+
+varying = psychoacoustics.loudness_moore_glasberg_time(ears, fs, field="free")
+print(f"ISO 532-3    {varying.n_max:.2f} sonios")        # 6.36 sonios, el máximo de la sonoridad de largo plazo
+
+hearing_model = psychoacoustics.loudness_ecma(ears, fs, field="free")
+print(f"ECMA-418-2   {hearing_model.loudness:.2f} sone_HMS")   # 3.73 sone_HMS
+```
+
+Los niveles de aquí son los del campo libre. Una grabación hecha en los tímpanos
+de una cabeza artificial lleva `field="eardrum"` en las dos funciones de
+Moore-Glasberg, y tiene que ecualizarse a campo libre o a campo difuso antes de
+pasar por `loudness_ecma()`. ISO 532-1:2017 no tiene modelo de dos oídos:
+`loudness_zwicker()` toma un canal cada vez, y el Anexo D de la norma da como
+valor único el mayor de los dos o su media.

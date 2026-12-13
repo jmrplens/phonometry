@@ -59,7 +59,7 @@ Estas son las 6 entradas del [registro de erratas](/es/reference/errata/) sobre 
 - **El problema:** dimensionalmente imposible. Una frecuencia en hercios es
   una velocidad en metros por segundo dividida por una longitud de onda en
   metros; leer la velocidad en km/h en $f = v/\lambda$ multiplica todas las
-  frecuencias por 3,6, situando el espectro de rugosidad entero un factor 3,6
+  frecuencias por 3,6, y sitúa el espectro de rugosidad entero un factor 3,6
   demasiado alto en frecuencia, que es más de una octava y media.
 - **Evidencia:** verificado en la página 19 del PDF (p. L 168/19 impresa) y
   la página 21 del PDF (p. L 168/21 impresa) de la Directiva (UE) 2015/996.
@@ -114,7 +114,7 @@ Estas son las 6 entradas del [registro de erratas](/es/reference/errata/) sobre 
   Directiva Delegada (UE) 2021/1226 de la Comisión, punto (20)(f) del Anexo,
   verificado en la página 39 del PDF (p. L 269/103 impresa) de esa Directiva,
   sustituye la 4.ª columna, 25.ª fila por «81,4» y la 5.ª columna, 25.ª fila
-  por «80,7», restaurando la caída monótona. Los mismos dos valores aparecen
+  por «80,7», con lo que restaura la caída monótona. Los mismos dos valores aparecen
   como 31,41 y 30,71 en el fichero de catálogo IMAGINE que la Comisión
   distribuye con su módulo fuente de referencia, así que el error es anterior
   a la Directiva.

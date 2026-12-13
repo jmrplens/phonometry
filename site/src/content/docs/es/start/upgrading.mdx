@@ -12,7 +12,10 @@ página es sobre todo un mapa.
 Con las dos primeras secciones arreglas los imports. La tercera léela aunque
 tengas prisa, porque en cuatro sitios, uno de ellos solo para el código escrito
 contra la 4.0.0rc1, el arreglo evidente es el equivocado, y tres de esos cuatro
-cambian un número sin levantar nada.
+cambian un número sin levantar nada. Pasar a la 4.1.0 o a una posterior cambia
+unos cuantos más, también sin levantar nada, porque los corrigió: sobre todo la
+sonoridad de Moore-Glasberg, como cuenta
+[la última sección](#lo-que-corrigio-la-410).
 
 ## La regla única: los imports bajan un nivel
 
@@ -2066,7 +2069,7 @@ cambiar:
 | `approximate=[...]` guardado como la lista que se le dio, un mapeo guardado como el diccionario | un `frozenset`, y todo mapeo congelado hasta el fondo, con sus pares en tuplas |
 | un campo de una subclase anotado con un tipo para el que el contrato no tiene comprobación, un `float` o un `int` a secas incluidos | `TypeError` la primera vez que se construye la clase; un campo es `float \| None` (`Optional[float]` es lo mismo), `int \| None`, `bool`, `str`, `frozenset[str]` o un `Mapping[str, ...]` de ellos, porque cualquier celda de una fila puede faltar |
 | `PorousMaterial.frame_constants()` sobre una fila sin `structural_loss_factor`, leída como un esqueleto que no disipa nada | `ValueError`, que dice qué tenía la página en esa celda |
-| `GroundSurface.porosity` con valores de 26,9 a 58,1 en seis filas de la Tabla 6.7 de Cox y D'Antonio, que la página imprime en tanto por ciento en una columna de fracciones que no dice su unidad | `None`, con `misprinted["porosity"]` citando la cifra que imprime la página; `why_missing("porosity")` y `printed("porosity")` lo dicen |
+| `GroundSurface.porosity` con valores de 26,9 a 58,1 en seis filas de la Tabla 6.7 de Cox y D'Antonio, que la página imprime en tanto por ciento en una columna de fracciones que no dice su unidad | `None`, con la cifra que imprime la página en `misprinted["porosity"]`; `why_missing("porosity")` y `printed("porosity")` lo dicen |
 
 Todas las demás filas empaquetadas cumplían ya el contrato, así que esas seis
 porosidades son las únicas celdas publicadas que cambian, y todas las filas
@@ -3238,3 +3241,24 @@ era, ahora cumplido en dos sitios más, los bloques de `read_blocks` y las
 formas de onda dentro de cinco resultados. Cualquier otra fórmula está intacta.
 La 4.0 recolocó los muebles y puso la unidad en la etiqueta; salvo lo que
 recoge esta sección, no recalculó nada.
+
+<span id="lo-que-corrigio-la-410"></span>
+
+### Lo que corrigió la 4.1.0
+
+La 4.1.0, del 12 de diciembre de 2026, corrigió resultados que la 3.3.0 y la
+4.0.1 dan por igual. Los nombres son los de la 4.0, y ninguno cambia. Recalcula
+lo que caiga en una de estas filas:
+
+| Lo que se movió | De la 3.3.0 a la 4.0.1 | 4.1.0 |
+| --- | --- | --- |
+| `psychoacoustics.loudness_moore_glasberg_time` (ISO 532-3) con un tono o una banda estrecha intensos, sobre todo si son graves, con cualquier tono muestreado a una frecuencia distinta de 32 kHz, y sus tramas a 44,1, 22,05 y 11,025 kHz | un tono de 1,3 s a 90 dB en campo libre: $N_\text{max}$ de 5,80 sonios a 50 Hz y 2,71 sonios a 25 Hz; un tono de 500 Hz a 60 dB: 3,69 sonios a 44,1 kHz; una señal de 2 s a 44,1 kHz: 2005 tramas separadas 0,9977 ms, la última en 2,004 s de `times` | 4,74 sonios y 0,66 sonios: antes daba un 22 % de más a 50 Hz y cuatro veces el valor a 25 Hz; 3,54 sonios, como a 32 kHz; 2000 tramas separadas 1 ms, la última en 1,999 s |
+| `psychoacoustics.loudness_moore_glasberg_from_third_octave` (ISO 532-2) con un sonido que tiene casi toda su energía en una banda grave | 0,137 sonios para 80 dB en la banda de 25 Hz sola | 0,112 sonios: antes daba un 21 % de más |
+| `psychoacoustics.loudness_moore_glasberg` y `loudness_moore_glasberg_from_spectrum` (ISO 532-2) con varias componentes muy juntas a un nivel alto | 37,9 sonios para dos tonos separados 0,45 ERB a 250 Hz y 95 dB | 36,6 sonios: antes daba un 3,7 % de más. Un tono solo no se mueve |
+| `materials.in_situ_reflection_factor`, `power_reflection_coefficient` e `in_situ_absorption_coefficient` (ISO 13472-1) con varias respuestas apiladas en un array y sin dar `n` | una longitud de FFT leída de la pila entera: el doble de líneas para dos respuestas | el espectro que da cada respuesta por sí sola |
+| `metrology.sensitivity` con `narrowband=True` en una toma estéreo de forma `(muestras, canales)` | `narrowband` no se tenía en cuenta | el tono leído en banda estrecha, como con la otra disposición |
+
+La [guía de sonoridad avanzada](/es/perception/psychoacoustics/advanced-loudness/)
+cuenta junto a cada función qué estaba mal, y el
+[registro de cambios](https://github.com/jmrplens/phonometry/blob/main/CHANGELOG.md)
+recoge todo lo demás que cambió esa versión.

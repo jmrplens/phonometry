@@ -33,7 +33,7 @@ Estas son las 2 entradas del [registro de erratas](/es/reference/errata/) sobre 
 - **Comportamiento de la biblioteca:**
   [`low_frequency_correction`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/environment/assessment/spain.py)
   e `impulsive_correction` implementan $10 < L \le 15$, con un test de
-  regresión fijando las tres ramas en los límites de 10 dB y 15 dB.
+  regresión que fija las tres ramas en los límites de 10 dB y 15 dB.
 - **Estado:** sin notificar (reglamento nacional, no un organismo de
   normalización).
 

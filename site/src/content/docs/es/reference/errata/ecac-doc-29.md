@@ -133,9 +133,9 @@ Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre 
   lo sitúa en la media cuadrática de los extremos. La media se lee además
   como trasplantada. La sección B6.1.3, para el paso Accelerate, está
   construida exactamente sobre esta media cuadrática y es autoconsistente con
-  ella, dando a *ambas* ramas la misma
+  ella: da a *ambas* ramas la misma
   $\overline{V_T} = \sqrt{\left(V_{T2}^2 + V_{T1}^2\right)/2}$ y
-  convirtiéndola para la forma de reactores con la
+  la convierte para la forma de reactores con la
   $\sqrt{\sigma_{Alt}}$ de mitad de paso; B6.1.2 conserva la línea de la
   Ec. (B-12) pero sustituye la línea de reactores por una cantidad de
   Point 2, y solo una de las dos sobrevive a la sustitución. De los

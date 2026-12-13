@@ -97,7 +97,7 @@ fn = hvac.flow_noise_straight_duct(bands, flow_velocity=10.0, area=0.04)
 print(round(float(fn.values[3]), 1))             # 32.4 dB, L_W regenerada a 500 Hz
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/hvac_end_reflection.svg" alt="Pérdida por reflexión del extremo del conducto por banda de octava para terminaciones enrasadas de 150, 300 y 600 mm de diámetro: la reflexión de vuelta al conducto crece con fuerza hacia baja frecuencia y disminuye con el tamaño del conducto, superando 17 dB a 63 Hz para el conducto de 150 mm y desapareciendo por encima de 1 kHz" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/hvac_end_reflection.svg" alt="Pérdida por reflexión del extremo del conducto por banda de octava para terminaciones enrasadas de 150, 300 y 600 mm de diámetro: la reflexión de vuelta al conducto crece con fuerza hacia baja frecuencia y disminuye con el tamaño del conducto: supera 17 dB a 63 Hz para el conducto de 150 mm y desaparece por encima de 1 kHz" width="88%" />
 
 *El extremo abierto de un conducto refleja energía de baja frecuencia de vuelta
 por el conducto: gratis, antes de cualquier silenciador, cuanto más pequeño
@@ -392,7 +392,7 @@ print(np.round(enc.insertion_loss, 1))            # IL neta = R - C por banda
 enc.plot()                                         # panel R, corrección C e IL
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/enclosure_insertion_loss.svg" alt="Pérdida por inserción de un cerramiento de máquina por banda de octava: el índice de reducción acústica R medido del panel como línea discontinua, la corrección interior C casi plana cerca de 5 dB para un interior revestido, y la pérdida por inserción neta IL igual a R menos C siguiendo la curva del panel unos 5 dB por debajo" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/enclosure_insertion_loss.svg" alt="Pérdida por inserción de un cerramiento de máquina por banda de octava: el índice de reducción acústica R medido del panel como línea discontinua, la corrección interior C casi plana cerca de 5 dB para un interior revestido, y la pérdida por inserción neta IL igual a R menos C que sigue la curva del panel unos 5 dB por debajo" width="88%" />
 
 *Lo que entrega el cerramiento es $R - C$, no el $R$ del panel: incluso este
 interior revestido (absorción media 0,3) cuesta unos 5 dB del índice del panel
@@ -552,7 +552,7 @@ potencia acústica (o el nivel de presión acústica en una posición especifica
 **con** el cerramiento y otra vez **sin** él, y se informa la diferencia banda a
 banda: $D_W = L_W(\text{sin}) - L_W(\text{con})$, ISO 11546-1 Fórmula (1), al
 menos de 100 Hz a 5 kHz en tercios de octava o de 125 Hz a 4 kHz en octavas,
-siendo preferibles de 50 Hz a 10 kHz y de 63 Hz a 8 kHz (apartado 6.2). La
+y preferiblemente de 50 Hz a 10 kHz y de 63 Hz a 8 kHz (apartado 6.2). La
 biblioteca calcula también esa medición:
 [Encapsulados y cabinas medidos](/es/devices/noise-control/enclosure-cabin-insulation/)
 pasa las dos series de niveles por `enclosure_sound_power_insulation` y sus

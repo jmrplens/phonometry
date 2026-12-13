@@ -310,7 +310,7 @@ recorrido de conductos, no en la rejilla.*
 
 ### Respuesta al impulso por excitación determinista (ISO 18233)
 
-Una sala o una trayectoria de transmisión se modela como **lineal e invariante en el tiempo**, de modo que su respuesta al impulso $h(t)$ lo contiene todo. ISO 18233 sustituye el decaimiento clásico por ráfaga de ruido por una excitación determinista que se **deconvoluciona** para obtener $h(t)$, ganando 20–30 dB de relación señal-ruido efectiva. El barrido sinusoidal exponencial (ESS, Anexo B) tiene una frecuencia instantánea $f(t) = f_1 (f_2/f_1)^{t/T}$, de modo que su fase es la integral en forma cerrada de $2 \pi f(t)$:
+Una sala o una trayectoria de transmisión se modela como **lineal e invariante en el tiempo**, de modo que su respuesta al impulso $h(t)$ lo contiene todo. ISO 18233 sustituye el decaimiento clásico por ráfaga de ruido por una excitación determinista que se **deconvoluciona** para obtener $h(t)$, con lo que se ganan 20–30 dB de relación señal-ruido efectiva. El barrido sinusoidal exponencial (ESS, Anexo B) tiene una frecuencia instantánea $f(t) = f_1 (f_2/f_1)^{t/T}$, de modo que su fase es la integral en forma cerrada de $2 \pi f(t)$:
 
 $$
 \varphi(t) = \frac{2 \pi f_1 T}{\ln(f_2/f_1)} \left[ \left( \frac{f_2}{f_1} \right)^{t/T} - 1 \right] .
@@ -385,7 +385,7 @@ cierran las rectas de regresión T20 y T30 del siguiente apartado.
   width={2400}
   height={1350}
   title="Integración inversa de Schroeder de la respuesta al impulso al cuadrado"
-  description="La energía de la cola de la respuesta al impulso al cuadrado se rellena desde el final mientras la integral inversa avanza hacia t = 0, y la curva de decaimiento de Schroeder emerge en un eje inferior, terminando con las rectas de regresión T20 y T30."
+  description="La energía de la cola de la respuesta al impulso al cuadrado se rellena desde el final mientras la integral inversa avanza hacia t = 0, y la curva de decaimiento de Schroeder emerge en un eje inferior, y termina con las rectas de regresión T20 y T30."
 />
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/schroeder_decay.webp" alt="Respuesta al impulso al cuadrado con su curva de decaimiento por integración inversa de Schroeder, y las ventanas de regresión EDT, T20 y T30 marcadas" width="80%" />
@@ -442,7 +442,7 @@ con $t_\mathrm{e} = 50$ ms (C50, habla) o 80 ms (C80, música), y el **tiempo ce
 
 *Las formas cerradas anteriores valen para un único decaimiento exponencial;
 una sala real da un juego de valores por banda. El panel superior es el
-decaimiento en sí (EDT, T20 y T30 cayendo con la frecuencia a medida que el
+decaimiento en sí (EDT, T20 y T30 que caen con la frecuencia a medida que el
 aire y las superficies absorben más), el inferior es el reparto
 temprano/tardío de esa misma respuesta al impulso, y C50 y C80 crecen con la
 frecuencia por la misma razón por la que cae el tiempo de reverberación: cuanto
@@ -463,7 +463,7 @@ distancias donde una regresión **lineal** (no logarítmica) del STI frente a la
 distancia cruza 0,50 y 0,20; una pendiente ajustada que no baja (el STI no
 decrece con la distancia; un STI constante se ajusta con una pendiente de unas
 pocas unidades de la última cifra binaria a uno u otro lado de cero, que se lee
-como que no decrece) las deja indefinidas, materializando la nota de la norma
+como que no decrece) las deja indefinidas, lo que materializa la nota de la norma
 de que «puede resultar imposible de determinar».
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/open_plan_decay.svg" alt="Decaimiento espacial en oficina diáfana: nivel de habla ponderado A y STI frente a la distancia a la fuente en eje logarítmico, con la regresión de D2,S, el marcador de Lp,A,S,4m a 4 m y los cruces de las distancias rD y rP" width="80%" />
@@ -686,7 +686,7 @@ debajo del nivel inicial (7.4.1); y dos de los montajes del Anexo B, el tipo A
 directamente contra el suelo y el tipo E-400, con 400 mm entre la cara expuesta
 y la superficie que queda detrás.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_iso354_room.svg" alt="Planta de una cámara reverberante ISO 354 con paredes no paralelas: la probeta rectangular de 10,8 metros cuadrados sobre el suelo, con sus bordes deliberadamente no paralelos a los bordes de la sala y una separación de 0,75 metros acotada hasta el paramento más cercano, tres posiciones de micrófono y dos posiciones de altavoz con sus reglas de separación, paneles difusores suspendidos cerca del techo, un recuadro que muestra la sala vacía dando T1 y A1 sobre la sala con la probeta dando T2 y A2, y una franja que compara en sección los montajes de tipo A y de tipo E-400" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_iso354_room.svg" alt="Planta de una cámara reverberante ISO 354 con paredes no paralelas: la probeta rectangular de 10,8 metros cuadrados sobre el suelo, con sus bordes deliberadamente no paralelos a los bordes de la sala y una separación de 0,75 metros acotada hasta el paramento más cercano, tres posiciones de micrófono y dos posiciones de altavoz con sus reglas de separación, paneles difusores suspendidos cerca del techo, un recuadro que muestra la sala vacía con T1 y A1 sobre la sala con la probeta, con T2 y A2, y una franja que compara en sección los montajes de tipo A y de tipo E-400" width="92%" />
 
 Esa última condición no es una cuestión de orden. El resultado es la *diferencia*
 de dos áreas de absorción grandes y casi iguales, así que todo lo que cambie
@@ -694,7 +694,7 @@ entre la medición en vacío y la medición con carga acaba dentro: un cambio de
 temperatura o de humedad mueve tanto $c$ como el término de aire $4Vm$, que es la
 razón por la que los dos decaimientos van en la misma sesión y con el clima
 registrado. Y un $\alpha_\mathrm{s}$ por encima de 1 no es un error, sino la firma de la
-difracción de borde interceptando más energía que el área proyectada plana, mayor
+difracción de borde que intercepta más energía que el área proyectada plana, mayor
 cuanto más pequeña es la probeta y cuanto más baja la frecuencia, así que el
 valor pertenece a una probeta de *ese* tamaño, de esa relación de lados y con ese
 montaje, y no puede trasplantarse sin criterio a una superficie de otra forma.
@@ -851,7 +851,7 @@ reproducen: la sala desnuda de 29,75 m³ da $A = 2{,}26$ m² y $T = 2{,}1$ s a
 baja $T$ a 0,9 s. El método informativo del Anexo D para espacios irregulares
 y absorción distribuida de forma no uniforme queda fuera de alcance.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/enclosed_space_absorption.svg" alt="Dos paneles para una oficina de 60 metros cúbicos con techo desnudo frente a techo tratado acústicamente: el área de absorción equivalente por banda de octava, mucho mayor con el techo acústico, y el tiempo de reverberación cayendo desde unos cinco segundos en baja frecuencia para la sala desnuda hasta menos de un segundo con el techo acústico" width="96%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/enclosed_space_absorption.svg" alt="Dos paneles para una oficina de 60 metros cúbicos con techo desnudo frente a techo tratado acústicamente: el área de absorción equivalente por banda de octava, mucho mayor con el techo acústico, y el tiempo de reverberación que cae desde unos cinco segundos en baja frecuencia para la sala desnuda hasta menos de un segundo con el techo acústico" width="96%" />
 
 *Lo que hace la Fórmula 1 banda a banda: el área de absorción equivalente a la
 izquierda y el tiempo de reverberación que implica por la Fórmula 5 a la
@@ -888,7 +888,7 @@ profundidad de la caída la controla el amortiguamiento y no la masa. Una
 masa-muelle-masa con la cámara como muelle: por debajo de
 $f_0 = 60\sqrt{(m_1+m_2)/(m_1 m_2 d)}$ (Ec. 7.62) sigue la ley de masas de la
 masa combinada, y por encima las leyes de masas de las dos hojas se suman más el
-término de cámara $20\log_{10}(2kd)$, saturando en +6 dB más allá de
+término de cámara $20\log_{10}(2kd)$, que satura en +6 dB más allá de
 $f_\mathrm{l} = c_0/(2\pi d)$ (Ec. 7.64); un relleno poroso baja $f_0$. El 60 de $f_0$ es
 la constante numérica que queda al sustituir la rigidez de una capa de aire de
 espesor $d$ en la resonancia masa-muelle-masa, así que está fijada al aire en
@@ -906,12 +906,12 @@ $10\log_{10}(S/S_\mathrm{a})$. La trayectoria de transmisión resonante y la rad
 doble se apoyan en la eficiencia de radiación de placa y las movilidades
 puntuales de la [teoría de vibración](/es/reference/theory/vibration/).
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/panel_insulation_concept.svg" alt="Cuatro paneles: la ley de masas de una hoja simple con su caída de aislamiento en la coincidencia, la pared doble con la resonancia masa-muelle-masa y la ganancia de cámara, la eficiencia de radiación de la placa subiendo a la unidad por encima de la frecuencia crítica, y una pared compuesta cuya rendija abierta del 1 % limita R al tope del área abierta" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/panel_insulation_concept.svg" alt="Cuatro paneles: la ley de masas de una hoja simple con su caída de aislamiento en la coincidencia, la pared doble con la resonancia masa-muelle-masa y la ganancia de cámara, la eficiencia de radiación de la placa que sube a la unidad por encima de la frecuencia crítica, y una pared compuesta cuya rendija abierta del 1 % limita R al tope del área abierta" width="92%" />
 
 *Los cuatro comportamientos del párrafo anterior, uno por panel. Arriba a la
-izquierda, la ley de masas subiendo 6 dB por octava con la caída del aislamiento en la coincidencia
+izquierda, la ley de masas sube 6 dB por octava con la caída del aislamiento en la coincidencia
 de Sharp recortada en $f_\mathrm{c}$. Arriba a la derecha, la pared doble: no mejor que
-la masa combinada por debajo de $f_0$, y luego el término de cámara subiendo
+la masa combinada por debajo de $f_0$, y luego el término de cámara que sube
 hasta saturar. Abajo a la izquierda, la eficiencia de radiación que decide
 cuánta de la vibración de la placa se convierte en sonido. Abajo a la derecha,
 el techo que impone una fuga: un área abierta del 1 % deja la composición en
@@ -933,7 +933,7 @@ biblioteca da $f_\mathrm{c} = 1205$ Hz, a la mitad de esa frecuencia y al doble:
   width={2400}
   height={1350}
   title="Coincidencia en una placa de acero de 10 mm en una simulación FDTD elástica 2D"
-  description="Dos campos FDTD elásticos lado a lado de la misma placa de acero de 10 mm tendida en aire mientras llega una onda plana sostenida a 45 grados. A 602 Hz, la mitad de la frecuencia de coincidencia, la onda se refleja casi por completo y el débil nivel transmitido coincide con la ley de masas oblicua. A 2410 Hz, el doble de la frecuencia de coincidencia, la traza acústica iguala la longitud de onda de flexión libre y un haz transmitido a 45 grados crece bajo la placa, manteniendo el mismo nivel que el panel de baja frecuencia donde la ley de masas predecía 12 dB más de aislamiento; el aire bajo la placa se dibuja en los dos paneles con una ganancia de representación anotada de 150 veces (+44 dB) para que el campo transmitido sea legible, con la frecuencia de coincidencia de 1205 Hz de la biblioteca y los niveles medidos y de la ley de masas anotados."
+  description="Dos campos FDTD elásticos lado a lado de la misma placa de acero de 10 mm tendida en aire mientras llega una onda plana sostenida a 45 grados. A 602 Hz, la mitad de la frecuencia de coincidencia, la onda se refleja casi por completo y el débil nivel transmitido coincide con la ley de masas oblicua. A 2410 Hz, el doble de la frecuencia de coincidencia, la traza acústica iguala la longitud de onda de flexión libre y un haz transmitido a 45 grados crece bajo la placa, y mantiene el mismo nivel que el panel de baja frecuencia donde la ley de masas predecía 12 dB más de aislamiento; el aire bajo la placa se dibuja en los dos paneles con una ganancia de representación anotada de 150 veces (+44 dB) para que el campo transmitido sea legible, con la frecuencia de coincidencia de 1205 Hz de la biblioteca y los niveles medidos y de la ley de masas anotados."
 />
 
 *A 602 Hz la placa deja pasar −47 dB, donde la ley de masas oblicua predice
@@ -942,7 +942,7 @@ biblioteca da $f_\mathrm{c} = 1205$ Hz, a la mitad de esa frecuencia y al doble:
 aire bajo la placa se dibuja con una ganancia de 150 (+44 dB) en los dos paneles
 para que el campo transmitido se vea.*
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/aperture_slit_geometry.svg" alt="Sección a escala de una rendija de 2 mm a través de una pared de 100 mm: la pared rayada dibujada en sección con la estrecha ranura de aire horizontal a media altura, una flecha de sonido incidente que apunta a la ranura desde la izquierda, las cotas de los 100 mm de espesor de pared y los 2 mm de ancho de rendija, y frentes de onda circulares transmitidos esbozados expandiéndose desde la salida de la rendija a la derecha" width="80%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/aperture_slit_geometry.svg" alt="Sección a escala de una rendija de 2 mm a través de una pared de 100 mm: la pared rayada dibujada en sección con la estrecha ranura de aire horizontal a media altura, una flecha de sonido incidente que apunta a la ranura desde la izquierda, las cotas de los 100 mm de espesor de pared y los 2 mm de ancho de rendija, y frentes de onda circulares transmitidos esbozados que se expanden desde la salida de la rendija a la derecha" width="80%" />
 
 Consulta la guía [Predicción del aislamiento de paneles](/es/buildings/design/panel-sound-insulation/)
 para su uso.

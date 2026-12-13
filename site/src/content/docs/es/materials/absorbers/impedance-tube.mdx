@@ -57,7 +57,7 @@ muestra incluida, dentro del
 [simulación FDTD](/es/simulation/fdtd-simulation/) y recupera la respuesta
 analítica con las mismas cadenas de reducción.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_impedance_tube.svg" alt="Tubo de impedancia de dos micrófonos de ISO 10534-2: un altavoz radiando una onda plana por el tubo, dos micrófonos enrasados en la pared a la separación s y a la distancia x1 de la cara de la probeta, la probeta de ensayo contra un respaldo rígido, y las ondas incidente y reflejada" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_impedance_tube.svg" alt="Tubo de impedancia de dos micrófonos de ISO 10534-2: un altavoz que radia una onda plana por el tubo, dos micrófonos enrasados en la pared a la separación s y a la distancia x1 de la cara de la probeta, la probeta de ensayo contra un respaldo rígido, y las ondas incidente y reflejada" width="92%" />
 
 ## 1. El rango de frecuencia de trabajo
 
@@ -233,7 +233,7 @@ s = 10^{\Delta L/20}, \qquad |r| = \frac{s-1}{s+1}, \qquad
 \alpha = 1 - |r|^2.
 $$
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/impedance_tube.svg" alt="Método de la razón de onda estacionaria de ISO 10534-1: el coeficiente de absorción y la magnitud del factor de reflexión en función de la diferencia de nivel de la onda estacionaria, mostrando que una diferencia de 9,54 dB corresponde a una razón de onda estacionaria de 3, una magnitud de reflexión de 0,5 y una absorción de 0,75" width="80%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/impedance_tube.svg" alt="Método de la razón de onda estacionaria de ISO 10534-1: el coeficiente de absorción y la magnitud del factor de reflexión en función de la diferencia de nivel de la onda estacionaria, donde se ve que una diferencia de 9,54 dB corresponde a una razón de onda estacionaria de 3, una magnitud de reflexión de 0,5 y una absorción de 0,75" width="80%" />
 
 *Una diferencia de nivel pequeña significa un absorbente casi perfecto; una
 diferencia de nivel de 9,54 dB da $s = 3$, $|r| = 0{,}5$ y $\alpha = 0{,}75$.*
@@ -272,7 +272,7 @@ print(round(float(materials.standing_wave_absorption(s)), 2)) # 0.75
 
 El método de la razón es anterior al analizador FFT y sobrevive porque es
 autosuficiente. El aparato es un **micrófono de sonda** sobre un carro
-graduado: un tubito que se desliza por el eje, muestreando el campo interior
+graduado: un tubito que se desliza por el eje y muestrea el campo interior
 punto a punto mientras el altavoz mantiene un único tono puro. En cada
 frecuencia el operador (o el motor paso a paso) localiza un máximo de presión
 y el mínimo adyacente, lee la diferencia de nivel y pasa al siguiente tono.
@@ -379,7 +379,7 @@ en la pared); ISO 10534-1 hace que el operador lea el mínimo **más próximo**
 a la muestra y, para trabajo de precisión, extrapole los niveles de los
 mínimos hasta la cara de la muestra. Y el método se apoya en la pureza del
 tono: cualquier distorsión armónica de un altavoz muy exigido pone energía en
-frecuencias cuyos mínimos caen en otro sitio, rellenando en parte el valle
+frecuencias cuyos mínimos caen en otro sitio y rellena en parte el valle
 que se está midiendo, así que el analizador debe ser de banda estrecha en
 torno a la frecuencia de excitación y no un sonómetro de banda ancha.
 
@@ -446,7 +446,7 @@ print(np.round(materials.normalized_surface_admittance(r), 2))  # su recíproca,
 
 El `two_microphone_impedance` de alto nivel envuelve esta cadena y devuelve un
 `ImpedanceTubeResult` con la absorción, el factor de reflexión, la impedancia
-superficial y la impedancia normalizada, aplicando la comprobación del rango de
+superficial y la impedancia normalizada, y aplica la comprobación del rango de
 frecuencias de onda plana y la atenuación opcional del tubo. Su `.plot()`
 dibuja el espectro de absorción $\alpha(f)$ con el módulo del factor de
 reflexión $|r|$ superpuesto, y `normalized_surface_admittance(r)` da la magnitud
@@ -910,7 +910,7 @@ el portamuestras, mucho antes del procesado de señal. Los fallos recurrentes:
 - **Cavidad trasera oculta.** Si la probeta no asienta a ras del respaldo
   rígido, la capa de aire involuntaria actúa como cavidad de cuarto de
   longitud de onda y desplaza el pico de absorción hacia abajo en frecuencia,
-  favoreciendo al material. Las cámaras de aire traseras son montajes
+  lo que favorece al material. Las cámaras de aire traseras son montajes
   perfectamente legítimos, pero solo cuando son deliberadas, dimensionadas y
   declaradas con el resultado.
 - **Cara no plana.** Una cara frontal abombada, inclinada o desgarrada

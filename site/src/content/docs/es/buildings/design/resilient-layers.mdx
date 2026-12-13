@@ -46,7 +46,7 @@ import ThemeImage from '../../../../../components/ThemeImage.astro';
 
 Una capa elástica es la forma más barata de comprar aislamiento a ruido de
 impactos y la más fácil de estropear. Sea una moqueta sobre una losa, una
-solera flotando sobre lana mineral o un trasdosado de placa de yeso sobre una
+solera flotante sobre lana mineral o un trasdosado de placa de yeso sobre una
 pared de fábrica, la capa es un resorte, y lo único que importa es dónde cae
 su resonancia con la masa que soporta. Por debajo de esa frecuencia no hace
 nada, en ella la solución es *peor* que la desnuda, y por encima la mejora
@@ -295,7 +295,7 @@ diferencia es inocua, pero una capa rígida o una solera ligera que sitúe $f_0$
 cerca de 100 Hz produce un $\Delta L_\mathrm{w}$ optimista justo en la banda que decide
 la valoración. Comprueba dónde cae $f_0$ antes de fiarte del número.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/floating_floor_prediction.svg" alt="Mejora del aislamiento a ruido de impactos de una solera flotante de 35 mm y 73,5 kg por metro cuadrado sobre una capa elástica de 8 meganewton por metro cúbico: nada por debajo de la resonancia masa-resorte de 52,8 Hz y después la ley 30 lg de EN 12354-2 alcanzando 59 dB a 5 kHz, frente a la ley 40 lg de Cremer, más pronunciada, y a la rama de 18 dB por octava que incluye la impedancia del martillo de la máquina de impactos" width="80%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/floating_floor_prediction.svg" alt="Mejora del aislamiento a ruido de impactos de una solera flotante de 35 mm y 73,5 kg por metro cuadrado sobre una capa elástica de 8 meganewton por metro cúbico: nada por debajo de la resonancia masa-resorte de 52,8 Hz y después la ley 30 lg de EN 12354-2 que alcanza 59 dB a 5 kHz, frente a la ley 40 lg de Cremer, más pronunciada, y a la rama de 18 dB por octava que incluye la impedancia del martillo de la máquina de impactos" width="80%" />
 
 *Mismos $s'$ y $m'$, la misma resonancia de 52,8 Hz, nada por debajo de ella, y
 tres respuestas que se separan justo por encima: a 1 kHz 38,3, 51,1 y 57,8 dB, y
@@ -399,8 +399,8 @@ resonancia unas mil veces menor.
 La tabla D.1 lee entonces la mejora ponderada en $f_0$, redondeada a la banda
 de tercio de octava en la que cae. Por debajo de 200 Hz la capa adicional ayuda,
 en $74{,}4 - 20\log_{10} f_0 - R_\mathrm{w}/2$ dB, y cuanto mejor sea la pared desnuda menos
-hay que ganar. De 200 Hz hacia arriba cuesta: 1 dB a 200 Hz bajando hasta
-10 dB de 630 Hz a 1600 Hz, y recuperando a 5 dB por encima. La tabla impresa
+hay que ganar. De 200 Hz hacia arriba cuesta: 1 dB a 200 Hz, que llega a
+10 dB de 630 Hz a 1600 Hz, y vuelve a 5 dB por encima. La tabla impresa
 pone 1600 Hz en sus dos últimas filas; `weighted_lining_improvement` cobra ahí
 los 10 dB, como los imprimía la edición de 2000, y el
 [registro de erratas](/es/reference/errata/) recoge el solapamiento.
@@ -464,7 +464,7 @@ ordenadas más o menos de la más habitual a la menos:
 - la solera en contacto con la pared, porque la banda perimetral se cortó
   demasiado corta, se dobló hacia dentro antes del vertido, o se recortó a ras y
   luego el rodapié la rejuntó por encima;
-- la solera tocando una penetración de instalaciones (una tubería, un tubo
+- la solera que toca una penetración de instalaciones (una tubería, un tubo
   corrugado, una caja de suelo) que no se enfundó en un manguito;
 - restos y goterones de mortero dejados sobre la capa elástica antes del
   vertido, cada uno un puente puntual;

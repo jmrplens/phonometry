@@ -1,6 +1,6 @@
 ---
 title: "Measurement uncertainty (GUM and Monte Carlo)"
-description: "GUM law of propagation (ISO/IEC Guide 98-3:2008) and Monte Carlo (Supplement 1): combined and expanded uncertainty, Type B, coverage intervals."
+description: "Measurement uncertainty in Python: the GUM law of propagation (ISO/IEC Guide 98-3), Type A and B inputs, expanded uncertainty and Monte Carlo (Supplement 1)."
 references:
   - type: standard
     organization: "Joint Committee for Guides in Metrology"
@@ -34,6 +34,47 @@ import Scope from '../../../../components/Scope.astro';
 import ScopeClaim from '../../../../components/ScopeClaim.astro';
 import SeeAlso from '../../../../components/SeeAlso.astro';
 import ThemeImage from '../../../../components/ThemeImage.astro';
+
+## How do I compute a GUM uncertainty budget in Python?
+
+Describe each input of the measurement as a `metrology.Quantity` and pass the
+model and its inputs to `metrology.uncertainty_propagation(model, quantities)`.
+It applies the law of propagation of uncertainty of the GUM (JCGM 100:2008,
+published also as ISO/IEC Guide 98-3:2008) and returns the combined standard
+uncertainty; `.expanded(0.95)` then gives the expanded uncertainty $U$ and its
+coverage factor $k$. A mean of repeated readings enters as a standard
+uncertainty with its degrees of freedom, and a tolerance enters as its
+half-width through `metrology.rectangular`. The sound level below comes out at
+74.0 ± 0.9 dB with 95 % coverage. When the model is far from linear,
+`metrology.monte_carlo` takes the same inputs
+([section 2](#2-the-monte-carlo-method-supplement-1)).
+
+```python
+from phonometry import metrology
+
+# A-weighted level: a reading plus zero-mean calibration, instrument and
+# positional corrections. The model is their sum.
+quantities = [
+    metrology.Quantity(value=74.0, uncertainty=0.0, name="Reading"),
+    metrology.rectangular(0.0, 0.20, name="Calibration"),
+    metrology.rectangular(0.0, 0.30, name="Instrument"),
+    metrology.Quantity(value=0.0, uncertainty=0.35, dof=9, name="Position (Type A)"),
+]
+result = metrology.uncertainty_propagation(lambda a, b, c, d: a + b + c + d, quantities)
+expanded = result.expanded(0.95)
+k, U = expanded.coverage_factor, expanded.expanded_uncertainty
+
+print(round(result.value, 2))                 # 74.0 dB
+print(round(result.combined_uncertainty, 3))  # 0.407 dB
+print(result.contributions.round(3))          # [0.    0.115 0.173 0.35 ] dB per input
+print(round(result.effective_dof, 1))         # 16.5 effective degrees of freedom
+print(round(k, 2), round(U, 2))               # 2.11 0.86  ->  Y = 74.0 ± 0.9 dB
+```
+
+Section 1 explains where each input comes from and reads this budget term by
+term.
+
+## Two ways to propagate an uncertainty
 
 Every measurement result is incomplete without a statement of its uncertainty.
 The *Guide to the Expression of Uncertainty in Measurement* gives two ways to
@@ -93,7 +134,7 @@ u = \frac{s}{\sqrt{n}}, \qquad \nu = n - 1
 $$
 
 (GUM 4.2.3): exactly the pair a `Quantity` takes as `uncertainty` and `dof`.
-The Position input of the budget below is that: ten measurements at different
+The Position input of the budget above is that: ten measurements at different
 microphone positions scattering with $s = 1.1$ dB give $u = 1.1/\sqrt{10} =
 0.35$ dB with `dof=9`.
 
@@ -102,7 +143,7 @@ things: $s$ is a property of the sound field and does not shrink when you
 measure more positions, while $u$ does, so *more positions* is the only lever
 on this term, and it is a $\sqrt{n}$ lever. Second, a small $n$ is expensive
 twice: once through $\sqrt{n}$, and once through the coverage factor, because
-9 degrees of freedom already lift $k$ from 1.96 to 2.11 and 4 degrees of freedom
+9 degrees of freedom already lift $k$ from 1.96 to 2.26 and 4 degrees of freedom
 lift it to 2.78. Entering the raw $s$ instead of $s/\sqrt{n}$, or leaving `dof`
 at its infinite default, are the two commonest ways to get this term wrong, and
 they pull in opposite directions.
@@ -118,7 +159,7 @@ manufacturer's limit) and a choice of distribution over it (GUM clause 4.3):
 | `triangular(x, a)` | $a/\sqrt{6}$ | values near the centre are demonstrably more likely than values at the edges: the sum of two comparable rectangular influences, a quantity that was centred by adjustment |
 | `u_shaped(x, a)` | $a/\sqrt{2}$ | the influence *cycles* through its range and spends most of its time at the extremes: a thermostatted room swinging between switching points, a standing-wave field sampled at an arbitrary position |
 
-The two Type B inputs of the budget below are both bounds, hence both
+The two Type B inputs of the budget above are both bounds, hence both
 rectangular: the 0.20 dB calibration half-width is the calibrator's class
 tolerance together with the pre/post drift observed in the field check, and the
 0.30 dB instrument half-width is the meter's class tolerance at the reference
@@ -128,37 +169,18 @@ it sets the shape of the Monte Carlo output entirely, which is why the two
 methods agree on this budget and would not if one rectangular term dominated it
 (shown in the first panel of the figure in section 2).
 
-```python
-from phonometry import metrology
+### Reading the budget
 
-# A-weighted level: a reading plus zero-mean calibration, instrument and
-# positional corrections. The model is their sum.
-quantities = [
-    metrology.Quantity(value=74.0, uncertainty=0.0, name="Reading"),
-    metrology.rectangular(0.0, 0.20, name="Calibration"),
-    metrology.rectangular(0.0, 0.30, name="Instrument"),
-    metrology.Quantity(value=0.0, uncertainty=0.35, dof=9, name="Position (Type A)"),
-]
-result = metrology.uncertainty_propagation(lambda a, b, c, d: a + b + c + d, quantities)
+A budget is a decision aid, not a certificate, and the one that opens this page
+says something specific in one glance. Its `contributions` line gives each
+input's share of $u_\mathrm{c}$ in decibels: 0, 0.115, 0.173 and 0.350 dB for
+the reading, the calibration, the instrument and the position.
 
-print(round(result.value, 2))                 # 74.0
-print(round(result.combined_uncertainty, 3))  # 0.407 dB
-print(result.contributions.round(3))          # [0.    0.115 0.173 0.35 ]
-print(round(result.effective_dof, 1))         # 16.5
-
-expanded = result.expanded(0.95)
-k, U = expanded.coverage_factor, expanded.expanded_uncertainty
-print(round(k, 2), round(U, 2))               # 2.11 0.86  ->  Y = 74.0 ± 0.9 dB
-```
-
-### Reading the budget you just computed
-
-A budget is a decision aid, not a certificate, and this one says something
-specific in one glance. The position term contributes 0.350 dB of the 0.407 dB
-total, which is **74 % of the variance** on its own; instrument and calibration
-together are the remaining 26 %; the reading itself contributes nothing, because
-it carries no uncertainty of its own in this model. The measurement is limited by
-*where the microphone was*, not by the instrument.
+The position term contributes 0.350 dB of the 0.407 dB total, which is **74 % of
+the variance** on its own; instrument and calibration together are the remaining
+26 %; the reading itself contributes nothing, because it carries no uncertainty
+of its own in this model. The measurement is limited by *where the microphone
+was*, not by the instrument.
 
 Quadrature makes that lesson quantitative and slightly brutal. Removing the
 calibration term altogether (assuming a perfect calibrator with no drift) moves
@@ -340,8 +362,9 @@ In all three, Supplement 1 clause 8 says the Monte Carlo result is the reference
 *Left is where the money goes: the ten positions carry 73.9 % of the variance
 on their own, the instrument 18.1 % and the calibrator 8.0 %, so $u_\mathrm{c}$ =
 0.407 dB is a statement about the survey design and not about the meter.
-Halving the instrument term would move $u_\mathrm{c}$ by 0.02 dB; three more positions
-move it by ten times that. Right is the same budget resampled a million times:
+Halving the instrument term would move $u_\mathrm{c}$ by 0.03 dB; halving the
+position term, with forty positions instead of ten, moves it by 0.14 dB. Right
+is the same budget resampled a million times:
 the Monte Carlo standard uncertainty is 0.4073 dB against the GUM's 0.4072, and
 its 95 % interval $[73.20, 74.80]$ matches $Y \pm U$ = 74.00 ± 0.86 dB with
 $k = 2.115$ at $\nu_\text{eff}$ = 16.5: this is the near-linear case where the
@@ -397,7 +420,7 @@ plt.show()
 
 The `UncertaintyResult` carries the `value`, `combined_uncertainty`, the
 `sensitivities`, the per-input `contributions` and the `effective_dof`; its
-`.plot()` draws the budget and `.expanded(coverage)` returns   an
+`.plot()` draws the budget and `.expanded(coverage)` returns an
 `ExpandedUncertainty` (`coverage_factor`, `expanded_uncertainty`). The `MonteCarloResult` carries the `value`, `standard_uncertainty`,
 the coverage `interval` and its `coverage`; with `keep_samples=True` it also
 retains the output `samples`, and its `.plot()` draws the output histogram

@@ -148,7 +148,7 @@ y el `ripple=0.1` por defecto:
 
 Las tres primeras columnas son la banda de octava de 1 kHz; la última es la
 diferencia mediana de nivel de banda respecto a Butterworth sobre un banco
-entero de tercios de octava analizando 20 s de ruido blanco. Esa última columna
+entero de tercios de octava que analiza 20 s de ruido blanco. Esa última columna
 importa porque es un *sesgo*, no dispersión: no se reduce con el tiempo de
 promediación, es mayor que todo el corredor de banda de paso de clase 1
 (±0,4 dB) y mueve todas las bandas a la vez, así que un espectro medido con
@@ -472,7 +472,7 @@ Para procesado por bloques pasa `stateful=True` (la misma convención que
 `WeightingFilter`); el atajo de un solo uso es
 `parametric_eq(x, fs, sections=...)`.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/parametric_eq_cascade.svg" alt="Dos paneles apilados dibujados por el propio objeto resultado. Arriba, la magnitud de la cascada de tres secciones del fragmento: más 4 dB por debajo de 100 Hz del shelving grave, una campana de menos 6 dB y una octava de ancho a 1 kHz, y más 3 dB por encima de 8 kHz del shelving agudo, con cada sección individual dibujada en gris claro por debajo de la línea gruesa de la cascada. Abajo, la fase de esa misma cascada en grados, oscilando unos veinte grados a cada lado de cero en torno a las frecuencias de los shelving y de la campana" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/parametric_eq_cascade.svg" alt="Dos paneles apilados dibujados por el propio objeto resultado. Arriba, la magnitud de la cascada de tres secciones del fragmento: más 4 dB por debajo de 100 Hz del shelving grave, una campana de menos 6 dB y una octava de ancho a 1 kHz, y más 3 dB por encima de 8 kHz del shelving agudo, con cada sección individual dibujada en gris claro por debajo de la línea gruesa de la cascada. Abajo, la fase de esa misma cascada en grados, que oscila unos veinte grados a cada lado de cero en torno a las frecuencias de los shelving y de la campana" width="88%" />
 
 *Las tres secciones del fragmento (en gris) y la cascada que suman; el panel
 inferior es la fase que cuesta esa magnitud. Cualquier resultado de la
@@ -551,7 +551,7 @@ spl_c2, xb_cheby2 = filtered.levels, filtered.bands
 # 'xb_butter' y 'xb_cheby2' contienen las señales por banda en el dominio del tiempo
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/signal_decomposition.svg" alt="Descomposición por bandas en el tiempo comparando Butterworth y Chebyshev II, incluida la respuesta al impulso" width="80%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/signal_decomposition.svg" alt="Descomposición por bandas en el tiempo: comparación de Butterworth y Chebyshev II, incluida la respuesta al impulso" width="80%" />
 
 *El panel superior es la entrada, los intermedios son sus señales de banda con
 **Butterworth** (línea continua) y **Chebyshev II** (discontinua), y el inferior
@@ -661,10 +661,10 @@ plt.show()
 
 Para análisis offline puedes eliminar por completo el retardo de grupo:
 `OctaveFilterBank.filter(…, zero_phase=True)` filtra cada banda hacia delante y
-hacia atrás (`scipy.signal.sosfiltfilt`), manteniendo las señales por banda
+hacia atrás (`scipy.signal.sosfiltfilt`), con lo que mantiene las señales por banda
 alineadas con la entrada. Es una opción por llamada del banco, no un argumento
 de la `octave_filter()` de un solo uso. La atenuación efectiva se duplica y la banda de paso efectiva se
-estrecha, reduciendo el nivel de banda ancha medido en unos 0,4 dB por banda
+estrecha, lo que reduce el nivel de banda ancha medido en unos 0,4 dB por banda
 (filtrar dos veces eleva el módulo al cuadrado, y una banda Butterworth de
 orden 6 deja pasar entonces 11/12 de su ancho de banda de ruido, −0,38 dB; un
 tono puro dentro de banda no se ve afectado); prefiere el filtrado hacia

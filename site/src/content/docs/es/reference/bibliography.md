@@ -61,8 +61,8 @@ acompañante gratuito cuando la pregunta es de diseño y no de análisis. Abre
 Bendat y Piersol siempre que una estimación espectral necesite barra de error:
 es la referencia que hay detrás de todas las cifras de error aleatorio de esta
 área, y su capítulo de coherencia múltiple no tiene equivalente en ningún otro
-sitio. Los artículos están aquí como fuentes y no como lectura, cada uno
-fijando un estimador: Welch por la varianza con segmentos solapados, Harris por
+sitio. Los artículos están aquí como fuentes y no como lectura, y cada
+uno fija un estimador: Welch por la varianza con segmentos solapados, Harris por
 las figuras de mérito de las ventanas, Thomson y Percival y Walden por el
 método multitaper, Knapp y Carter por el retardo, McFadden por el promediado
 síncrono, Golay por los pares complementarios.

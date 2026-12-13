@@ -12,11 +12,12 @@ funciona sobre el NumPy, el SciPy y el matplotlib que Pyodide compila para el
 navegador. Lo que no puede acompañarlo es lo que necesita un paquete compilado
 que Pyodide no compila, o un programa propio.
 
-Comprobado el 17 de noviembre de 2026 con phonometry 4.0.0 de PyPI: la
-instalación y los ejemplos en Pyodide 314.0.8 bajo Node.js, con micropip
-0.11.1, NumPy 2.4.6, SciPy 1.18.0 y matplotlib 3.10.8, y la construcción del
-sitio con jupyterlite-core 0.8.7, jupyterlite-pyodide-kernel 0.8.7 y
-jupyter-server 2.21.1.
+Comprobado el 13 de diciembre de 2026 con phonometry 4.1.0 de PyPI: la
+instalación y los ejemplos en Pyodide 314.0.8, con Node.js y en un cuaderno de
+JupyterLite en Chrome, con micropip 0.11.1, NumPy 2.4.6, SciPy 1.18.0,
+matplotlib 3.10.8, reportlab 5.1.0 y svglib 2.5.0, y la construcción del sitio
+con jupyterlite-core 0.8.8, jupyterlite-pyodide-kernel 0.8.8 y jupyter-server
+2.21.2.
 
 ## Instalación en un cuaderno
 
@@ -32,10 +33,10 @@ La celda no imprime nada cuando todo va bien. La restricción es para
 trae Pillow 12.2.0, y micropip toma el reportlab más reciente sin volver a uno
 que encaje, así que sin ella la instalación se detiene en `Can't find a pure
 Python 3 wheel for 'pillow>=13.0.0'`. Vale para cualquier `%pip install`
-posterior del cuaderno, y sobrará cuando Pyodide traiga Pillow 13. numpy, scipy, matplotlib y
-soundfile llegan de las compilaciones del propio Pyodide, el último con
-libsndfile compilado para el navegador; reportlab y svglib son Python puro y
-llegan de PyPI.
+posterior del cuaderno, y sobrará cuando Pyodide traiga Pillow 13. numpy,
+scipy, matplotlib y soundfile llegan de las compilaciones del propio Pyodide,
+el último con libsndfile compilado para el navegador; reportlab y svglib son
+Python puro y llegan de PyPI.
 
 **Nombra todos los extras en la primera instalación.** micropip no toca los
 extras de un paquete que ya instaló: con phonometry instalado, un

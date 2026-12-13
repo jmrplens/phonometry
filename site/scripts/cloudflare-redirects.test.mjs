@@ -41,7 +41,7 @@ test('a retired Spanish API page leads its copy to the English copy, the only on
 	);
 });
 
-test('a retired llms shard name answers with the file that now carries its first page', () => {
+test('a retired llms shard name answers with the file that now covers its subject', () => {
 	const addresses = retiredAddresses({}, { simulation: 'simulation-1' }, docs);
 	assert.deepEqual(Object.fromEntries(addresses), {
 		'docs.jmrp.io/phonometry/llms/llms-simulation.txt': 'https://docs.jmrp.io/phonometry/llms/llms-simulation-1.txt',
@@ -61,8 +61,9 @@ test('every item is a 301 that keeps the query and matches its source alone', ()
 
 test("the site's own list holds two items per address, one per copy and one per retired shard name", () => {
 	const shards = retiredShards();
-	assert.ok(Object.keys(shards).length >= 15);
+	assert.ok(Object.keys(shards).length >= 40);
 	assert.equal(shards.simulation, 'simulation-1');
+	assert.equal(shards['outdoor-sound'], 'environment-propagation-1');
 	assert.equal(shards.start, undefined, 'llms-start.txt is still written, as the list of its parts');
 	const items = cloudflareItems();
 	const copies = items.filter(({ redirect }) => redirect.source_url.endsWith('/index.md'));

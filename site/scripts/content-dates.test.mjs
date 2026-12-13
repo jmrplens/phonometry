@@ -2406,6 +2406,15 @@ function stamp(repo, routes, siteRoot = repo.site) {
 	return { status: ran.status, out: ran.stdout, err: ran.stderr, lastmod };
 }
 
+/** The `[address, date]` of every entry of one of the build's sitemap indexes. */
+function indexEntries(repo, name = 'sitemap-index.xml') {
+	const xml = readFileSync(join(repo.site, 'dist', name), 'utf8');
+	return [...xml.matchAll(/<sitemap>([\s\S]*?)<\/sitemap>/g)].map(([, block]) => [
+		/<loc>([^<]+)<\/loc>/.exec(block)?.[1],
+		...Array.from(block.matchAll(/<lastmod>([^<]*)<\/lastmod>/g), ([, date]) => date),
+	]);
+}
+
 test('the sitemap gives a page the date of its last content change, and a section the date of its index', async (t) => {
 	const repo = repository(t);
 	repo.write('index.mdx', page());
@@ -2425,6 +2434,61 @@ test('the sitemap gives a page the date of its last content change, and a sectio
 	assert.equal(ran.lastmod('section/'), '2026-01-01');
 	assert.equal(ran.lastmod('es/'), '2026-01-01');
 	assert.match(ran.out, /stamped 4 URLs/);
+});
+
+test('an index names each sitemap with the date of its newest page', async (t) => {
+	const repo = repository(t);
+	repo.write('index.mdx', page());
+	repo.write('guide.mdx', page());
+	repo.write('es/index.mdx', page());
+	repo.commit(1);
+	repo.write('guide.mdx', page({ body: 'Edited.\n' }));
+	repo.commit(2);
+	repo.write('es/index.mdx', page({ body: 'Editada.\n' }));
+	repo.commit(3);
+	const dist = join(repo.site, 'dist');
+	const shard = (n) => `${siteUrl}${basePath}/sitemap-${n}.xml`;
+	const urlset = (...routes) =>
+		`<urlset>${routes.map((route) => `<url><loc>${siteUrl}${basePath}/${route}</loc></url>`).join('')}</urlset>`;
+	const entries = [0, 1].map((n) => `<sitemap>\n    <loc>${shard(n)}</loc>\n  </sitemap>`);
+	mkdirSync(dist, { recursive: true });
+	writeFileSync(join(dist, 'sitemap-0.xml'), urlset('guide/', ''));
+	writeFileSync(join(dist, 'sitemap-1.xml'), urlset('es/'));
+	writeFileSync(join(dist, 'sitemap-index.xml'), `<sitemapindex>${entries.join('')}</sitemapindex>`);
+	// The index kept by hand, as public/sitemap.xml is, a comment before it.
+	writeFileSync(join(dist, 'sitemap.xml'), `<!-- Its <url> blocks: none. -->\n<sitemapindex>${entries[0]}</sitemapindex>`);
+	const run = () => spawnSync(process.execPath, [STAMP, repo.site], { env: repo.env, encoding: 'utf8' });
+
+	let ran = run();
+	assert.equal(ran.status, 0, ran.stderr);
+	const dated = [
+		[shard(0), '2026-01-02'],
+		[shard(1), '2026-01-03'],
+	];
+	assert.deepEqual(indexEntries(repo), dated);
+	assert.deepEqual(indexEntries(repo, 'sitemap.xml'), dated.slice(0, 1));
+
+	// A second run changes nothing, and a date that fell behind is replaced.
+	const index = join(dist, 'sitemap-index.xml');
+	const stamped = readFileSync(index, 'utf8');
+	ran = run();
+	assert.equal(ran.status, 0, ran.stderr);
+	assert.equal(readFileSync(index, 'utf8'), stamped);
+	writeFileSync(index, stamped.replace('2026-01-02', '2025-12-31'));
+	ran = run();
+	assert.equal(ran.status, 0, ran.stderr);
+	assert.deepEqual(indexEntries(repo), dated);
+
+	// An entry of the hand-kept index that the build's own does not list, and a
+	// sitemap with no page to date it by.
+	writeFileSync(join(dist, 'sitemap.xml'), `<sitemapindex><sitemap><loc>${shard(7)}</loc></sitemap></sitemapindex>`);
+	ran = run();
+	assert.equal(ran.status, 1);
+	assert.match(ran.stderr, /FAIL dist\/sitemap\.xml lists .*sitemap-7\.xml, which sitemap-index\.xml does not/);
+	writeFileSync(join(dist, 'sitemap-1.xml'), urlset());
+	ran = run();
+	assert.equal(ran.status, 1);
+	assert.match(ran.stderr, /FAIL the sitemap index lists .*sitemap-1\.xml, which lists no page/);
 });
 
 test('a site reached through a symbolic link is dated as the directory the link names', async (t) => {

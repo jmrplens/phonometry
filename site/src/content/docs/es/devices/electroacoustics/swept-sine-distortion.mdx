@@ -253,7 +253,7 @@ Lo que el método existe para producir, sin embargo, no son las razones escalare
 de transferencia armónicas**. Cada $H_n$ es una respuesta en frecuencia completa
 sobre su propia banda $[n f_1, n f_2]$:
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/swept_sine_harmonic_responses.svg" alt="Las magnitudes de las tres respuestas armónicas separadas de un polinomio cúbico seguido de un paso bajo de 3 kHz, cada una dibujada sobre su propia banda: H1 de 20 Hz a 6 kHz, H2 de 40 Hz a 12 kHz y H3 de 60 Hz a 18 kHz, cada una asentada en su nivel de Chebyshev punteado a baja frecuencia y cayendo en el mismo corte del postfiltro de 3 kHz" width="82%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/swept_sine_harmonic_responses.svg" alt="Las magnitudes de las tres respuestas armónicas separadas de un polinomio cúbico seguido de un paso bajo de 3 kHz, cada una dibujada sobre su propia banda: H1 de 20 Hz a 6 kHz, H2 de 40 Hz a 12 kHz y H3 de 60 Hz a 18 kHz, cada una asentada en su nivel de Chebyshev punteado a baja frecuencia y con caída en el mismo corte del postfiltro de 3 kHz" width="82%" />
 
 *Cada orden es una respuesta, no un número, y aquí están representados frente a
 la frecuencia del propio armónico: los tres caen en los mismos 3 kHz, porque el
@@ -294,7 +294,7 @@ los órdenes es lo que hace diagnóstica la curva: un **segundo** armónico
 dominante es asimetría: una bobina móvil descentrada en el entrehierro, una
 suspensión más rígida en un sentido que en el otro. Un **tercero**
 dominante es limitación simétrica, la suspensión o el entrehierro magnético
-agotándose en los dos extremos, y las dos cosas piden arreglos distintos. Como
+que se agota en los dos extremos, y las dos cosas piden arreglos distintos. Como
 orden de magnitud, por debajo de un 1 % en la banda media no tiene nada de
 particular en un radiador directo a niveles de conversación, un 10 % es la marca
 convencional del límite de excursión que define el extremo grave útil de un
@@ -456,7 +456,7 @@ res.excess_group_delay                 # la parte paso todo, en s
 res.plot()                             # magnitud, fases, retardos de grupo
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/phase_decomposition.svg" alt="Tres paneles apilados de la descomposición fase mínima / paso todo de un ecualizador de campana de +6 dB medido a través de una latencia de 2,5 ms: la joroba de magnitud en 1 kHz, la fase medida cayendo con la frecuencia mientras la fase mínima se mantiene pequeña y el exceso de fase lleva la rampa lineal del retardo, y los retardos de grupo donde el retardo de grupo de exceso lee 2,5 ms planos" width="82%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/phase_decomposition.svg" alt="Tres paneles apilados de la descomposición fase mínima / paso todo de un ecualizador de campana de +6 dB medido a través de una latencia de 2,5 ms: la joroba de magnitud en 1 kHz, la fase medida que cae con la frecuencia mientras la fase mínima se mantiene pequeña y el exceso de fase lleva la rampa lineal del retardo, y los retardos de grupo donde el retardo de grupo de exceso lee 2,5 ms planos" width="82%" />
 
 *Un ecualizador de campana de +6 dB medido a través de una latencia de
 procesado de 2,5 ms: la parte de fase mínima lleva solo la pequeña ondulación

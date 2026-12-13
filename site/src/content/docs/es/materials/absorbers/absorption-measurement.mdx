@@ -60,7 +60,7 @@ es la herramienta adecuada y por qué los dos números no coinciden.
 
 ## 1. Medición en cámara reverberante (ISO 354)
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_iso354_room.svg" alt="Planta de una cámara reverberante ISO 354 con paredes no paralelas: la probeta rectangular de 10,8 metros cuadrados sobre el suelo, con sus bordes deliberadamente no paralelos a los bordes de la sala y una separación de 0,75 metros acotada hasta el paramento más cercano, tres posiciones de micrófono y dos posiciones de altavoz con sus reglas de separación, paneles difusores suspendidos cerca del techo, un recuadro que muestra la sala vacía dando T1 y A1 sobre la sala con la probeta dando T2 y A2, y una franja que compara en sección los montajes de tipo A y de tipo E-400" width="92%" loading="eager" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_iso354_room.svg" alt="Planta de una cámara reverberante ISO 354 con paredes no paralelas: la probeta rectangular de 10,8 metros cuadrados sobre el suelo, con sus bordes deliberadamente no paralelos a los bordes de la sala y una separación de 0,75 metros acotada hasta el paramento más cercano, tres posiciones de micrófono y dos posiciones de altavoz con sus reglas de separación, paneles difusores suspendidos cerca del techo, un recuadro que muestra la sala vacía con T1 y A1 sobre la sala con la probeta, con T2 y A2, y una franja que compara en sección los montajes de tipo A y de tipo E-400" width="92%" loading="eager" />
 
 La medición en cámara reverberante propiamente dicha es
 `measure_sound_absorption`. Toma el tiempo de reverberación en tercios de
@@ -129,7 +129,7 @@ print(meas.alpha_s[7])   # alpha_s a 500 Hz: 0.328...
 meas.plot()              # alpha_s frente a la frecuencia en tercios de octava
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/sound_absorption_measurement.svg" alt="Absorción acústica en cámara reverberante ISO 354: el espectro de alpha_s de una probeta de absorbente poroso en las bandas de tercio de octava de 100 Hz a 5000 Hz, subiendo desde casi cero a baja frecuencia hasta un máximo ancho en torno a 0,69 cerca de 1600 Hz y suavizándose por encima" width="80%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/sound_absorption_measurement.svg" alt="Absorción acústica en cámara reverberante ISO 354: el espectro de alpha_s de una probeta de absorbente poroso en las bandas de tercio de octava de 100 Hz a 5000 Hz, que sube desde casi cero a baja frecuencia hasta un máximo ancho en torno a 0,69 cerca de 1600 Hz y se suaviza por encima" width="80%" />
 
 *La inversión de Sabine de los dos tiempos de caída: la probeta porosa apenas
 cambia las caídas largas de baja frecuencia ($\alpha_\mathrm{s} \to 0$), muerde más
@@ -477,7 +477,7 @@ parecen, en el extremo de baja frecuencia.
   width={2400}
   height={1350}
   title="Integración inversa de Schroeder de la respuesta al impulso al cuadrado"
-  description="La energía de la cola de la respuesta al impulso al cuadrado se rellena desde el final mientras la integral inversa avanza hacia t = 0, y la curva de decaimiento de Schroeder emerge en un eje inferior, terminando con las rectas de regresión T20 y T30."
+  description="La energía de la cola de la respuesta al impulso al cuadrado se rellena desde el final mientras la integral inversa avanza hacia t = 0, y la curva de decaimiento de Schroeder emerge en un eje inferior, y termina con las rectas de regresión T20 y T30."
 />
 
 Un volumen de
@@ -508,7 +508,7 @@ La medición de la sección 1 entrega el espectro de $\alpha_\mathrm{s}$ en band
 tercio de octava. ISO 11654:1997 convierte ese espectro en una valoración de
 número único comparable entre productos.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_iso11654.svg" alt="Flujo de valoración ISO 11654: el alpha_s medido pasa a alpha_p práctico por banda de octava, la curva de referencia se desplaza hasta el mejor ajuste, alpha_w se lee a 500 Hz con indicadores de forma, dando la clase de absorción A a E" width="82%" loading="eager" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_iso11654.svg" alt="Flujo de valoración ISO 11654: el alpha_s medido pasa a alpha_p práctico por banda de octava, la curva de referencia se desplaza hasta el mejor ajuste, alpha_w se lee a 500 Hz con indicadores de forma, lo que da la clase de absorción A a E" width="82%" loading="eager" />
 
 **Coeficiente de absorción práctico (apartado 4.1).** Los datos de tercio de
 octava se agrupan primero en bandas de octava, cada una la media aritmética de
@@ -567,8 +567,8 @@ la ficha imprime siempre el espectro completo junto al número único.
 
 *El ejemplo resuelto del Anexo A.2: la curva de referencia se desplaza hacia
 abajo 0,40 hasta que las desviaciones desfavorables suman 0,05 ($\le 0{,}10$),
-dando $\alpha_\mathrm{w} = 0{,}60$; el pico de 500 Hz sobrepasa la curva desplazada en
-$\ge 0{,}25$, añadiendo el indicador `M`, de modo que la valoración es
+lo que da $\alpha_\mathrm{w} = 0{,}60$; el pico de 500 Hz sobrepasa la curva desplazada en
+$\ge 0{,}25$, lo que añade el indicador `M`, de modo que la valoración es
 $0{,}60(\text{M})$, clase C.*
 
 <details>
@@ -748,7 +748,7 @@ gaussiano; para otra probabilidad de cobertura, léela de esa misma tabla con
 redondea a dos decimales para los coeficientes de absorción y a un decimal para
 el área equivalente y $DL_{\alpha,\text{NRD}}$.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/absorption_uncertainty.svg" alt="Incertidumbre del coeficiente de absorción acústica ISO 12999-2: el espectro medido de alpha_s en bandas de tercio de octava de 63 Hz a 5000 Hz con una banda sombreada de más-menos U con factor de cobertura k = 2, reproduciendo el ejemplo resuelto de la Tabla 4 de la norma" width="80%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/absorption_uncertainty.svg" alt="Incertidumbre del coeficiente de absorción acústica ISO 12999-2: el espectro medido de alpha_s en bandas de tercio de octava de 63 Hz a 5000 Hz con una banda sombreada de más-menos U con factor de cobertura k = 2, que reproduce el ejemplo resuelto de la Tabla 4 de la norma" width="80%" />
 
 *El ejemplo resuelto de la Tabla 4: el espectro de $\alpha_\mathrm{s}$ medido con su
 franja de $\pm U$ a $k = 2$ (95 %), donde $\sigma_\mathrm{R} = m_\mathrm{R}\,\alpha_\mathrm{s} + n_\mathrm{R}$ toma
@@ -957,7 +957,7 @@ función por magnitud: `sound_absorption_coefficient_uncertainty` (fórmula
 (1)), `equivalent_area_uncertainty` (fórmula (2)),
 `practical_coefficient_uncertainty` (apartado 6),
 `weighted_coefficient_uncertainty` y `single_number_rating_uncertainty`
-(apartado 7), cada una admitiendo `condition="reproducibility"` o
+(apartado 7), y cada una admite `condition="reproducibility"` o
 `"repeatability"` para la fórmula (3), con el factor de cobertura de la Tabla
 3 en `absorption_coverage_factor`.
 </ScopeClaim>

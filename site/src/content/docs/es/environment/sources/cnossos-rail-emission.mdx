@@ -1,6 +1,6 @@
 ---
 title: "Emisión de la fuente ferroviaria CNOSSOS-EU"
-description: "Emisión ferroviaria CNOSSOS-EU (Directiva 2002/49/CE, Anexo II): rugosidad, filtro de contacto, impacto, chirrido, tracción, ruido aerodinámico y puentes."
+description: "Emisión ferroviaria CNOSSOS-EU en Python (Directiva 2002/49/CE, Anexo II): rugosidad, impacto, chirrido, tracción, ruido aerodinámico y puentes."
 references:
   - type: standard
     organization: "European Union"
@@ -251,13 +251,13 @@ plt.show()
 
 </details>
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/cnossos_rail_components.svg" alt="Dos paneles para una unidad eléctrica de cuatro ejes sobre vía monobloque con mantenimiento normal. Izquierda: la potencia acústica en tercios de octava de cada componente de la escena de 160 km/h, con el ruido de rodadura de la fuente A unos veinte decibelios por encima del ruido de tracción, el ruido de tracción presente en las dos alturas de fuente, y las componentes aerodinámica y de puente ausentes porque ninguna está activa a esta velocidad. Derecha: la potencia de línea total por bandas de octava de la fuente A a 0,5 m y de la fuente B a 4,0 m frente a la velocidad de 60 a 350 km/h; la fuente A sube de forma continua todo el rango mientras que la fuente B baja despacio hasta un mínimo a 200 km/h y luego salta nueve decibelios cuando se activa el término aerodinámico, estrechando la separación entre las dos líneas de unos 30 dB a 19 dB" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/cnossos_rail_components.svg" alt="Dos paneles para una unidad eléctrica de cuatro ejes sobre vía monobloque con mantenimiento normal. Izquierda: la potencia acústica en tercios de octava de cada componente de la escena de 160 km/h, con el ruido de rodadura de la fuente A unos veinte decibelios por encima del ruido de tracción, el ruido de tracción presente en las dos alturas de fuente, y las componentes aerodinámica y de puente ausentes porque ninguna está activa a esta velocidad. Derecha: la potencia de línea total por bandas de octava de la fuente A a 0,5 m y de la fuente B a 4,0 m frente a la velocidad de 60 a 350 km/h; la fuente A sube de forma continua todo el rango mientras que la fuente B baja despacio hasta un mínimo a 200 km/h y luego salta nueve decibelios cuando se activa el término aerodinámico, lo que estrecha la separación entre las dos líneas de unos 30 dB a 19 dB" width="92%" />
 
 *Izquierda: la tabla de asignación de esta sección, dibujada. El ruido de
 rodadura es toda la fuente A a 160 km/h; la tracción es la única componente
 presente en las dos alturas, y las entradas aerodinámica y de puente de
-`result.components` vuelven como `nan` porque ninguna está activa aquí, que es la
-regla de asignación mostrándose. Derecha: la fuente B es casi plana y luego
+`result.components` vuelven como `nan` porque ninguna está activa aquí, que es
+donde se ve la regla de asignación. Derecha: la fuente B es casi plana y luego
 **salta**, porque el ruido aerodinámico solo se modela por encima de 200 km/h; la
 fuente A no deja de subir. La fuente B no adelanta a la fuente A en este vehículo
 a ninguna velocidad. La separación se cierra de 29,9 dB a 200 km/h a 18,7 dB a
@@ -305,7 +305,7 @@ plt.show()
 
 ## 3. Ruido de rodadura: entra rugosidad, sale potencia acústica
 
-El ruido de rodadura es la rueda y el carril excitándose mutuamente a través de
+El ruido de rodadura nace de la rueda y el carril, que se excitan mutuamente a través de
 la rugosidad de las dos superficies de rodadura. El método separa la causa de la
 radiación:
 
@@ -531,7 +531,7 @@ environment.vertical_directivity(-30.0)                                        #
 environment.vertical_directivity(-30.0, edition=environment.DirectivityEdition.ORIGINAL_2015)  # positivo
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/cnossos_rail_directivity.svg" alt="Dos diagramas polares de la directividad ferroviaria de CNOSSOS-EU. Izquierda, la corrección vertical de la fuente A a 250 Hz y 4 kHz para las dos ediciones: la forma de 2021 es idénticamente nula en todo el semiespacio por debajo del horizonte y por encima de unos 41,4 grados se vuelve negativa, mientras que la de 2015 es simétrica respecto al horizonte y positiva a ambos lados, coincidiendo las dos solo en la cuña de 0 a 41,4 grados. Derecha, el dipolo horizontal en el plano de la vía: 0 dB en la perpendicular a la vía y menos 20 dB a lo largo de ella, con el cero longitudinal marcado" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/cnossos_rail_directivity.svg" alt="Dos diagramas polares de la directividad ferroviaria de CNOSSOS-EU. Izquierda, la corrección vertical de la fuente A a 250 Hz y 4 kHz para las dos ediciones: la forma de 2021 es idénticamente nula en todo el semiespacio por debajo del horizonte y por encima de unos 41,4 grados se vuelve negativa, mientras que la de 2015 es simétrica respecto al horizonte y positiva a ambos lados; las dos coinciden solo en la cuña de 0 a 41,4 grados. Derecha, el dipolo horizontal en el plano de la vía: 0 dB en la perpendicular a la vía y menos 20 dB a lo largo de ella, con el cero longitudinal marcado" width="92%" />
 
 *Izquierda: las dos ediciones solo coinciden en el primer cuadrante por debajo de
 41,4°, que es exactamente donde el corchete

@@ -188,7 +188,7 @@ $$
 L_f = \frac{10}{\alpha_f} \log_{10}\left[ \left(4 \cdot 10^{-10}\right)^{0{,}3 - \alpha_f} \left( 10^{\ 0{,}03 L_\mathrm{N}} - 10^{\ 0{,}072} \right) + 10^{\ \alpha_f (T_f + L_\mathrm{U})/10} \right] - L_\mathrm{U}
 $$
 
-La Fórmula (2) (apartado 4.2) la invierte, devolviendo el nivel de sonoridad
+La Fórmula (2) (apartado 4.2) la invierte, y devuelve el nivel de sonoridad
 de un tono a SPL $L_f$:
 
 $$
@@ -314,7 +314,7 @@ $$
 
 y la del derecho igual, con el cociente invertido. El total es $N = N_\mathrm{L} + N_\mathrm{R}$ en sonios. Con el oído derecho en silencio el factor vale 1 y $N$ es el área bajo el único patrón; con el mismo sonido en los dos oídos vale 1,333, así que dos oídos dan 1,5 veces lo de uno. El ancla de 1 kHz / 40 dB SPL, oída con los dos oídos, da exactamente 1 sonio.
 
-**ISO 532-3** lo hace variable en el tiempo. La forma de onda pasa primero por un filtro con la respuesta conjunta del oído externo y el oído medio. Un espectro deslizante de su salida, obtenido con seis FFT paralelas con ventana de Hann (longitudes de segmento de 2 a 64 ms, cada una aportando su propio rango de frecuencias, actualizado cada $T_0 = 1$ ms), alimenta la misma cadena de excitación y sonoridad específica, integrada por dos suavizadores de primer orden en cascada con $\alpha = 1 - \mathrm{e}^{-T_0 / \tau}$,
+**ISO 532-3** lo hace variable en el tiempo. La forma de onda pasa primero por un filtro con la respuesta conjunta del oído externo y el oído medio. Un espectro deslizante de su salida, obtenido con seis FFT paralelas con ventana de Hann (longitudes de segmento de 2 a 64 ms, que aportan cada una su propio rango de frecuencias, actualizado cada $T_0 = 1$ ms), alimenta la misma cadena de excitación y sonoridad específica, integrada por dos suavizadores de primer orden en cascada con $\alpha = 1 - \mathrm{e}^{-T_0 / \tau}$,
 
 $$
 S(t) = \alpha\ x(t) + (1 - \alpha)\ S(t - 1)
@@ -330,7 +330,7 @@ uso y la tabla de elección de modelo.
 
 ECMA-418-2 construye sus tres métricas sobre un único front-end auditivo (apartado 5): un filtro de oído externo/medio, un banco de 53 filtros paso banda solapados de tipo gammatone espaciados en la escala Bark_HMS ($z = 0{,}5$ a $26{,}5$), rectificación de media onda y un RMS de bloque corto $\tilde{p}(l, z)$ por banda $z$ y bloque temporal $l$. Una no linealidad compresiva (Fórmula 23) convierte el RMS de banda en la **sonoridad de base específica** $N'_{\mathrm{basis}}(l, z)$, cuya constante de calibración $c_\mathrm{N}$ fija un tono de 1 kHz / 40 dB SPL en 1 sone_HMS. La sonoridad ensambla las sonoridades tonal y de ruido (abajo) sobre bandas y tiempo (Fórmulas 113–117); crece unas $1{,}65\times$ por cada 10 dB, más lentamente que el factor de 2 de Zwicker, una propiedad intrínseca de la suma de Sottek.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/loudness_models_comparison.svg" alt="Sonoridad de un tono de 1 kHz en función del nivel para los modelos de Zwicker, Moore-Glasberg y Sottek, los tres pasando cerca de 1 sonio a 40 dB SPL" width="80%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/loudness_models_comparison.svg" alt="Sonoridad de un tono de 1 kHz en función del nivel para los modelos de Zwicker, Moore-Glasberg y Sottek, que pasan los tres cerca de 1 sonio a 40 dB SPL" width="80%" />
 
 *La divergencia que se acaba de enunciar, dibujada sobre la única señal en la
 que están calibrados los tres modelos. Pasan juntos por 1 sonio aproximadamente
@@ -392,7 +392,7 @@ $$
 
 evaluado sobre la misma malla de 240 puntos a 0,1 Bark. La constante $k$ no está codificada a mano, sino que se deriva del requisito de calibración (apartado 6): un ruido de banda estrecha de una banda crítica de ancho, 920–1080 Hz a 60 dB SPL, puntúa exactamente 1 acum, y la $k = 0{,}108$ derivada cae dentro de la ventana normativa $0{,}105 \le k < 0{,}115$ (apartado 5.2). Las ponderaciones informativas del Anexo B se ofrecen bajo el mismo anclaje de 1 acum: von Bismarck (codo en 15 Bark, $0{,}2\ \mathrm{e}^{0{,}308(z-15)} + 0{,}8$) y Aures (dependiente de la sonoridad, $g(z) = 0{,}078\ (\mathrm{e}^{0{,}171 z}/z)\ N/\ln(0{,}05 N + 1)$). Los objetivos de banda estrecha de la Tabla A.2 se reproducen dentro de la tolerancia del apartado 6 (5 % o 0,05 acum): 0,38 acum a 250 Hz, 1,00 a 1 kHz, 1,78 a 2,5 kHz, 2,82 a 4 kHz.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/sharpness_weighting.svg" alt="Ponderación de agudeza g(z) de DIN 45692 frente a la tasa de banda crítica en eje logarítmico, comparando las curvas DIN, von Bismarck y Aures con los codos de 15,8 y 15 Bark marcados" width="80%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/sharpness_weighting.svg" alt="Ponderación de agudeza g(z) de DIN 45692 frente a la tasa de banda crítica en eje logarítmico: comparación de las curvas DIN, von Bismarck y Aures con los codos de 15,8 y 15 Bark marcados" width="80%" />
 
 *Las tres ponderaciones $g(z)$ de la fórmula anterior en un mismo eje: la DIN
 con su codo en 15,8 Bark, la de von Bismarck con su codo en 15 Bark y la curva
@@ -674,7 +674,7 @@ ISO 389-7:2005 Tabla 1 fija el umbral de audición de referencia de adultos
 jóvenes otológicamente normales: el SPL en campo libre y campo difuso que
 corresponde a 0 dB HL en las 11 frecuencias audiométricas de 125 Hz a 8 kHz
 (22,1 dB a 125 Hz en ambos campos, 2,4/0,8 dB libre/difuso a 1 kHz,
-divergiendo en alta frecuencia hasta 12,6 frente a 6,8 dB a 8 kHz).
+que divergen en alta frecuencia hasta 12,6 frente a 6,8 dB a 8 kHz).
 
 Las dos columnas se diferencian solo en cómo llega el sonido a la cabeza, y la
 norma es exacta al respecto (apartado 1). Las dos se aplican a la escucha
@@ -700,7 +700,7 @@ $$
 \Delta H_\mathrm{md} = a\ (Y - 18)^b \ \text{dB},
 $$
 
-y cualquier fractil sigue un modelo gaussiano bilateral (apartado 4.4), $\Delta H_Q = \Delta H_\mathrm{md} + z(Q)\ s$, usando la dispersión superior $s_\mathrm{u}$ para $z \ge 0$ (peor que la mediana) y la inferior $s_\mathrm{l}$ en caso contrario, cada una un polinomio de grado 5 en $Y - 18$ por sexo y frecuencia (apartado 4.3, Tablas 2–5). A los 18 años toda desviación es cero por construcción. Las fórmulas están establecidas hasta los 80 años a 2 kHz y por debajo, y hasta los 70 años por encima; más allá la evaluación es una extrapolación. Valores de referencia: a los 60 años las medianas evalúan a 7,85 dB (hombre, 1 kHz), 20,21 dB (hombre, 4 kHz) y 15,32 dB (mujer, 4 kHz), reproduciendo la fórmula de la Tabla 1 a $10^{-3}$.
+y cualquier fractil sigue un modelo gaussiano bilateral (apartado 4.4), $\Delta H_Q = \Delta H_\mathrm{md} + z(Q)\ s$, usando la dispersión superior $s_\mathrm{u}$ para $z \ge 0$ (peor que la mediana) y la inferior $s_\mathrm{l}$ en caso contrario, cada una un polinomio de grado 5 en $Y - 18$ por sexo y frecuencia (apartado 4.3, Tablas 2–5). A los 18 años toda desviación es cero por construcción. Las fórmulas están establecidas hasta los 80 años a 2 kHz y por debajo, y hasta los 70 años por encima; más allá la evaluación es una extrapolación. Valores de referencia: a los 60 años las medianas valen 7,85 dB (hombre, 1 kHz), 20,21 dB (hombre, 4 kHz) y 15,32 dB (mujer, 4 kHz), y reproducen la fórmula de la Tabla 1 a $10^{-3}$.
 
 Consulta la [guía de umbral de audición](/es/perception/hearing/hearing-threshold/) para su uso.
 

@@ -16,11 +16,11 @@ now follows the programs ISO publishes with ISO 532-2 and ISO 532-3. No name
 was removed or renamed.
 
 Some numbers change. Recompute a loudness from
-`loudness_moore_glasberg_time` (up to 22 % for a low tone at a high level),
-from `loudness_moore_glasberg_from_third_octave` (up to 21 % for a sound in one
-low band) and from `loudness_moore_glasberg` or
+`loudness_moore_glasberg_time` (22 % for a 50 Hz tone at 90 dB, and more below
+it: 48 % at 40 Hz), from `loudness_moore_glasberg_from_third_octave` (up to
+21 % for a sound in one low band) and from `loudness_moore_glasberg` or
 `loudness_moore_glasberg_from_spectrum` when several components lie close
-together (up to about 4 %). A single tone in ISO 532-2 does not move. Some
+together (up to about 5 %). A single tone in ISO 532-2 does not move. Some
 calls that gave a wrong result without a word, or the right one under a wrong
 label, now raise `ValueError` or warn; each is listed under Changed or Fixed.
 

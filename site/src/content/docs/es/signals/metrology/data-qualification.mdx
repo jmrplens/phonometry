@@ -53,7 +53,7 @@ La cualificación es una decisión, no un estadístico, así que se lee mejor
 como un flujo: segmentar el registro, contar inversiones, y dejar que la
 región de la Tabla A.6 diga si se puede promediar.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_data_qualification.svg" alt="Diagrama de flujo de decisión de la cualificación de datos: un registro temporal, antes de confiar en cualquier promedio PSD, Leq o GUM, se divide en 20 segmentos iguales cuyos valores cuadráticos medios forman una secuencia, el recuento de inversiones A con media sin tendencia 95 se compara con la región de aceptación de la Tabla A.6, mayor que 64 y como máximo 125, al nivel del 5 por ciento, y el rombo se bifurca hacia una caja verde de estacionario, ruido estable con A igual a 91 aceptado de modo que valen los intervalos chi-cuadrado y las fórmulas de error, o hacia una caja roja de no estacionario, una rampa de ganancia del 20 por ciento con A igual a 7 rechazada, aconsejando dividir en el cambio o pasar a análisis de corto plazo; las notas al pie nombran el test de rachas como compañero y el punto ciego del valor cuadrático medio ante deslizamientos de frecuencia" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_data_qualification.svg" alt="Diagrama de flujo de decisión de la cualificación de datos: un registro temporal, antes de confiar en cualquier promedio PSD, Leq o GUM, se divide en 20 segmentos iguales cuyos valores cuadráticos medios forman una secuencia, el recuento de inversiones A con media sin tendencia 95 se compara con la región de aceptación de la Tabla A.6, mayor que 64 y como máximo 125, al nivel del 5 por ciento, y el rombo se bifurca hacia una caja verde de estacionario, ruido estable con A igual a 91 aceptado de modo que valen los intervalos chi-cuadrado y las fórmulas de error, o hacia una caja roja de no estacionario, una rampa de ganancia del 20 por ciento con A igual a 7 rechazada, con el consejo de dividir en el cambio o pasar a análisis de corto plazo; las notas al pie nombran el test de rachas como compañero y el punto ciego del valor cuadrático medio ante deslizamientos de frecuencia" width="92%" />
 
 ## 0. Antes de los tests: validar el registro
 
@@ -231,7 +231,7 @@ print(res.stationary, res.trend_statistic)          # False, 7  (tendencia al al
 res.plot(language="es")
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/stationarity_test.svg" alt="Veinte valores cuadráticos medios por segmento de dos registros de ruido: un registro estable cuyos valores fluctúan en torno a uno con un conteo de inversiones de orden de noventa y uno, aceptado como estacionario, y el mismo ruido con una rampa de ganancia del veinte por ciento cuyos valores cuadráticos medios por segmento suben de forma sostenida hasta uno coma cinco, dando solo siete inversiones de orden, rechazado como no estacionario al nivel del cinco por ciento" width="82%" loading="eager" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/stationarity_test.svg" alt="Veinte valores cuadráticos medios por segmento de dos registros de ruido: un registro estable cuyos valores fluctúan en torno a uno con un conteo de inversiones de orden de noventa y uno, aceptado como estacionario, y el mismo ruido con una rampa de ganancia del veinte por ciento cuyos valores cuadráticos medios por segmento suben de forma sostenida hasta uno coma cinco, lo que da solo siete inversiones de orden, rechazado como no estacionario al nivel del cinco por ciento" width="82%" loading="eager" />
 
 *La misma secuencia de veinte segmentos cuenta la estacionariedad con la misma
 aritmética. Los valores cuadráticos medios por segmento del registro estable se
@@ -331,14 +331,14 @@ La primera salvedad es la que le cuesta un resultado equivocado a quien lee,
 porque hace que el test *acepte* un registro que debería rechazar. Merece la pena
 verla:
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/stationarity_glide_blind_spot.svg" alt="Tres paneles apilados. Arriba: la frecuencia instantánea de un barrido de amplitud constante que sube linealmente de 200 Hz a 2 kHz en ocho segundos, con la banda de 200 a 400 Hz sombreada. En medio: los veinte valores cuadráticos medios de segmento del registro de banda completa, planos en 0,5 con un recuento de inversiones de 96 dentro de la región de aceptación, aceptado. Abajo: el mismo registro limitado a la banda de 200 a 400 Hz, cuyos valores cuadráticos medios de segmento se desploman a cero a partir del tercer segmento, dando un recuento de 173 por encima de la cota superior, rechazado" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/stationarity_glide_blind_spot.svg" alt="Tres paneles apilados. Arriba: la frecuencia instantánea de un barrido de amplitud constante que sube linealmente de 200 Hz a 2 kHz en ocho segundos, con la banda de 200 a 400 Hz sombreada. En medio: los veinte valores cuadráticos medios de segmento del registro de banda completa, planos en 0,5 con un recuento de inversiones de 96 dentro de la región de aceptación, aceptado. Abajo: el mismo registro limitado a la banda de 200 a 400 Hz, cuyos valores cuadráticos medios de segmento se desploman a cero a partir del tercer segmento, lo que da un recuento de 173 por encima de la cota superior, rechazado" width="88%" />
 
 *Un barrido de amplitud constante de 200 Hz a 2 kHz es todo lo no estacionario
 que puede ser un registro, y el valor cuadrático medio de banda completa no lo ve: los
 veinte valores de segmento van de 0,4998 a 0,5002 y el conteo $A = 96$ se queda
 cómodamente dentro de $(64, 125]$. Limita antes el mismo registro a 200-400 Hz y
 los valores de segmento se desploman en cuanto el barrido abandona la banda,
-dando $A = 173$, por encima de la cota superior, y rechazado. El remedio de la
+lo que da $A = 173$, por encima de la cota superior, y rechazado. El remedio de la
 salvedad de arriba no es una formalidad: lo que el test ve depende por completo
 del estadístico y de la banda que se le entreguen.*
 
@@ -485,7 +485,7 @@ print(round(res.apparent_frequency, 1))   # 60.0
 res.plot(language="es")
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/rice_level_crossings.svg" alt="Tasas de cruce por nivel medidas de un registro de ruido gaussiano de banda limitada entre ochocientos y mil doscientos hercios, dibujadas como puntos frente al nivel de cruce desde menos tres coma cinco hasta más tres coma cinco unidades de la señal en un eje de tasas logarítmico, cayendo desde unos dos mil cruces por segundo en el nivel cero hasta unos pocos por segundo a tres sigmas, con la curva exponencial de Rice pasando por todos los puntos medidos" width="82%" loading="eager" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/rice_level_crossings.svg" alt="Tasas de cruce por nivel medidas de un registro de ruido gaussiano de banda limitada entre ochocientos y mil doscientos hercios, dibujadas como puntos frente al nivel de cruce desde menos tres coma cinco hasta más tres coma cinco unidades de la señal en un eje de tasas logarítmico, que caen desde unos dos mil cruces por segundo en el nivel cero hasta unos pocos por segundo a tres sigmas, con la curva exponencial de Rice pasando por todos los puntos medidos" width="82%" loading="eager" />
 
 *Dos momentos del espectro predicen una curva que abarca casi tres décadas de
 tasa. La tasa de cruces por cero medida en este registro de 800-1200 Hz es de
@@ -534,7 +534,7 @@ como un exceso. Las tasas basadas en conteo necesitan el registro
 holgadamente sobremuestreado: un cruce entre dos muestras del mismo signo
 queda sin contar.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/rice_nongaussian_screen.svg" alt="Izquierda: tasas de cruce por nivel de tres registros de la misma varianza y el mismo ancho de banda frente al nivel de cruce en unidades de sigma, cada uno con su propia curva de Rice. La referencia gaussiana cae sobre su curva, el registro recortado duro en 2,5 sigma no tiene ningún cruce más allá del nivel de recorte, y el registro con picos dispersos de seis sigma queda por encima de su curva en las dos colas. Derecha: el factor de irregularidad de un registro paso bajo de dos kilohercios con un suelo de ruido 50 decibelios por debajo, representado frente a la frecuencia de corte superior de análisis, plano en el valor de forma cerrada 0,745 cerca de la banda física y cayendo a 0,47 en 22 kilohercios" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/rice_nongaussian_screen.svg" alt="Izquierda: tasas de cruce por nivel de tres registros de la misma varianza y el mismo ancho de banda frente al nivel de cruce en unidades de sigma, cada uno con su propia curva de Rice. La referencia gaussiana cae sobre su curva, el registro recortado duro en 2,5 sigma no tiene ningún cruce más allá del nivel de recorte, y el registro con picos dispersos de seis sigma queda por encima de su curva en las dos colas. Derecha: el factor de irregularidad de un registro paso bajo de dos kilohercios con un suelo de ruido 50 decibelios por debajo, representado frente a la frecuencia de corte superior de análisis, plano en el valor de forma cerrada 0,745 cerca de la banda física y con caída a 0,47 en 22 kilohercios" width="92%" />
 
 *Izquierda: el aspecto real del cribado. Tres registros con la misma varianza y
 la misma banda de 800-1200 Hz, cada uno dibujado con su propia curva de Rice para
@@ -558,7 +558,7 @@ por debajo de la banda con significado físico antes de contar: 20 Hz para un
 registro acústico de banda de audio, la propia frecuencia de corte inferior del
 transductor para un registro de vibración. El viento y el retumbo del edificio
 están casi por entero en $m_0$ y no aportan casi nada a $m_2$, así que inflan
-$\sigma_x$ dejando $\sigma_v$ intacta y sesgan a la baja $N_0$ y todas las tasas
+$\sigma_x$, dejan $\sigma_v$ intacta y sesgan a la baja $N_0$ y todas las tasas
 de cruce por nivel; una deriva lenta de continua puede suprimir por completo los
 cruces de los niveles bajos, y un registro que nunca vuelve a cero no tiene
 ningún cruce por cero. La regla es simétrica: limita la banda por los dos

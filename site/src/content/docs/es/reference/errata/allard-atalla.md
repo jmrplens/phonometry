@@ -74,7 +74,7 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
   - Falta el coeficiente de la amplitud *simétrica* $(A_i + A'_i)$: la
     Ec. (11.48) adjunta ambos términos a $(A_i - A'_i)$, lo que dejaría la
     primera y la tercera columna de $[\Gamma]$ sin entrada alguna de
-    $\sigma_{33}^f$, contradiciendo la Tabla 11.1, cuya fila 6 imprime
+    $\sigma_{33}^f$, en contradicción con la Tabla 11.1, cuya fila 6 imprime
     $-E_1 \cos(k_{13}x_3)$ y $-E_2 \cos(k_{23}x_3)$ exactamente en esas
     columnas. El primer término es $-(A_i + A'_i)\cos(k_{i3} x_3)$.
   - El seno lleva $k_{33}$, la componente del número de onda de *cizalla*,

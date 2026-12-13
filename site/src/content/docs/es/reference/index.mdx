@@ -10,10 +10,13 @@ La sección de Referencia de la documentación de phonometry es la evidencia que
 respalda la biblioteca, no un tutorial. Las páginas de teoría deducen las
 fórmulas de cada módulo a partir de las normas que implementa, el informe de
 conformidad pone cada valor calculado junto al valor que imprime su norma, el
-registro de erratas recoge los defectos hallados en esas fuentes impresas, los
-catálogos publicados dan cada constante de material con la tabla de la que se
-leyó, la bibliografía reúne todas las obras que citan las páginas y el
-glosario da a cada símbolo su unidad y el apartado que lo define.
+registro de erratas recoge los defectos hallados en esas fuentes impresas y una
+página sobre determinismo muestra por qué un filtro de ponderación tiene los
+mismos bits en cualquier máquina. Los catálogos publicados dan cada constante de
+material con la tabla de la que se leyó, las fichas de informe reúnen todos los
+PDF de una página que puede escribir un resultado, la bibliografía recoge todas
+las obras que citan las páginas y el glosario da a cada símbolo su unidad y el
+apartado que lo define.
 
 Las guías muestran cómo medir algo. Esta sección responde a las preguntas que
 vienen después: **por qué la fórmula es esta**, **si la implementación es
@@ -112,6 +115,17 @@ evidencia, la lectura que implementa la biblioteca y el test que la fija. Léelo
 cuando un valor esperado impreso y la biblioteca no coincidan, antes de dar por
 hecho que el error es de la biblioteca.
 
+## [Los mismos bits en cualquier máquina](/es/reference/determinism/)
+
+Lo normal es que los resultados en coma flotante cambien en sus últimas cifras
+de un ordenador a otro. Los filtros de ponderación que diseña phonometry no
+cambian: son idénticos byte a byte con cualquier procesador, biblioteca C o
+número de hilos. La página explica de dónde sale esa deriva, qué pasos del
+diseño están fijados para evitarla, qué puede diferir todavía y cómo se midió
+cada una de esas afirmaciones. Léela cuando dos máquinas discrepen en las
+últimas cifras, o cuando un resultado tenga que reproducirse exactamente años
+después.
+
 ## [Catálogos publicados](/es/reference/catalogues/)
 
 Los valores de material y de fluido que la biblioteca lee en vez de calcular,
@@ -123,6 +137,14 @@ siendo una cota y un valor deducido por la biblioteca a partir de otros dos
 aparece marcado como deducido. Léelo cuando un número de tu cálculo necesite
 fuente, o cuando quieras ver cuánto se separan los libros entre sí sobre el
 mismo material.
+
+## [Fichas de informe](/es/reference/reports/)
+
+Algunas normas no fijan solo el número, sino también su informe: la cabecera, la
+tabla y la curva. Cuando es así, el objeto de resultado escribe esa página como
+PDF, y esta es la lista de todas, agrupadas por área, cada una con su
+descripción y un enlace a la guía que explica la medida. Ábrela para ver qué
+puede entregarte la biblioteca en papel antes de escribir el código.
 
 ## [Bibliografía](/es/reference/bibliography/)
 

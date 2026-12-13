@@ -82,7 +82,7 @@ lv_low = np.array([72.0, 74.0, 71.0, 68.0, 64.0, 60.0, 55.0])
 # La movilidad puntual de la placa ligera es 1.1e-2 m/(N.s) frente a los 4.9e-6
 # de la pesada, así que para una fuente de |Y_S| ~ 1e-3 m/(N.s) su nivel de
 # velocidad medio espacial va 35.1 dB por encima: 12.0 dB de eso es potencia
-# inyectada de más y el resto es el eta*m*S mucho menor de la placa disipándola.
+# inyectada de más y el resto sale de que la placa la disipa con un eta*m*S mucho menor.
 low = building.reception_plate_power(lv_low, frequency=bands, mass_per_area=230.0,
                                      area=7.0, reverberation_time=0.25)
 high = building.reception_plate_power(lv_low + 35.1, frequency=bands, mass_per_area=7.9,

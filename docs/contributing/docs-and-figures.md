@@ -1531,6 +1531,8 @@ pip install phonometry[torch]   # zsh: no matches found: phonometry[torch]
 
 **Why.** The frontmatter `description` is the line a search result shows under the title, and no reader of the page ever sees it. 461 of the 996 published pages carried one longer than 160 characters: Bing's tools flag "Meta Description too long or too short" (160 is the figure its older guidelines stated), Google cuts the snippet wherever it needs to, so the reader gets half a sentence, and Bing's Recommendations count "Too many pages with identical meta descriptions". A page with no description inherits the 319-character site description and fails as too long, and as a duplicate once a second page of its language forgets too. An API page takes its description from the opening of the module docstring ([D1](docstrings.md#d1)): the lead paragraph when it fits in 155 characters, otherwise its opening sentence, and `make api-docs` stops on a module where neither fits rather than cut one mid-sentence.
 
+A guide whose first section asks how to do something "in Python?" ("con Python?" or "en Python?") says Python in its description too: the question is there for a reader who looks for a library, and the description is the line that reader sees first.
+
 **Do**
 
 ```yaml
@@ -1845,7 +1847,7 @@ dist/llms-full.txt, dist/llms/     every English guide, catalogue and
 dist/llms.txt                      links every shard file, and no other
 site/src/data/llms-shards.json     every shard name the site has published,
                                    each written again or redirected to the
-                                   file that carries its first page
+                                   file that covers its subject
 every address of a copy or an      [label](https://...), <https://...>, or
 llms file                          bare at a space or the end of its line
 ```

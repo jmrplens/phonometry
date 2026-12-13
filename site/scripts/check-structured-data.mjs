@@ -344,12 +344,20 @@ const SITE_NODES = ['Person', 'WebSite', 'SoftwareApplication', 'SoftwareSourceC
  * here by 132 bytes, and an earlier change there doubled the Person. The block
  * was 23 545 bytes on 2026-11-07, 16 320 of them the Person, and 30 804 once
  * it gave its descriptions, feature list and keywords in Spanish beside the
- * English and listed a feature for each topic that teaches. The budget leaves
- * room for a few more links or topics and none for a second copy of a list,
- * so a growth of that kind stops the build and is decided here, by raising the
- * budget or by trimming the source, instead of shipping on every page unseen.
+ * English and listed a feature for each topic that teaches. On 2026-12-13 it
+ * is 31 699, the Person 16 860 of them after an ordinary change of job on
+ * jmrp.io, whose entry alone takes 399. At that size 32 000 left 301 bytes, so
+ * the next such entry would have stopped every build of the site, a release's
+ * included, over a change made elsewhere.
+ *
+ * The budget leaves 2 301: room for several more entries, links or topics, and
+ * none for a second copy of the feature list or of the keywords, the shorter of
+ * the two at 2 875. A growth of that kind stops the build and is decided here,
+ * by raising the budget or by trimming the source, instead of shipping on every
+ * page unseen. When the margin runs out again, raise it to leave less than the
+ * keywords take.
  */
-const SITE_BLOCK_BUDGET = 32_000;
+const SITE_BLOCK_BUDGET = 34_000;
 
 /** `sameAs` as an array, whichever of the two shapes a node uses. */
 const sameAsOf = (node) => (Array.isArray(node.sameAs) ? node.sameAs : [node.sameAs].filter(Boolean));

@@ -170,7 +170,7 @@ vías:
 - **`'gcc'`**: la correlación cruzada generalizada de Knapp y Carter (1976):
   el espectro cruzado promediado por Welch se pondera con $\psi(f)$ antes
   de la
-  transformada inversa, afilando el pico que la autocorrelación de la propia
+  transformada inversa, lo que afila el pico que la autocorrelación de la propia
   señal ensancharía (su ecuación 9).
 
 La imagen física son dos micrófonos y un frente de onda: el camino extra
@@ -477,11 +477,11 @@ res.plot()               # señal + envolvente, frecuencia instantánea
 slow = signals.envelope(x, fs, decimation_factor=32)   # con antialias, fs/32
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/hilbert_envelope.svg" alt="Dos paneles para un modo de 250 hercios en decaimiento con ruido ligero. Arriba: la señal oscilante con la envolvente de Hilbert exponencial y suave trazando su decaimiento por arriba y por abajo. Abajo: la frecuencia instantánea manteniéndose sobre la línea discontinua de la portadora de 250 hercios mientras el modo es fuerte y con un temblor creciente a medida que la señal se hunde en el suelo de ruido" width="86%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/hilbert_envelope.svg" alt="Dos paneles para un modo de 250 hercios en decaimiento con ruido ligero. Arriba: la señal oscilante con la envolvente de Hilbert exponencial y suave trazando su decaimiento por arriba y por abajo. Abajo: la frecuencia instantánea, que se mantiene sobre la línea discontinua de la portadora de 250 hercios mientras el modo es fuerte y con un temblor creciente a medida que la señal se hunde en el suelo de ruido" width="86%" />
 
 *Las magnitudes de Hilbert de un modo de 250 Hz golpeado: la envolvente
 traza el decaimiento exponencial (arriba), y la frecuencia instantánea se
-asienta sobre la portadora mientras el modo domina, temblando a medida que
+asienta sobre la portadora mientras el modo domina, y tiembla a medida que
 la señal se hunde en el suelo de ruido (abajo, diezmado ×8 con antialias).*
 
 <details>

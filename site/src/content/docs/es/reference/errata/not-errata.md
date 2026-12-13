@@ -178,7 +178,7 @@ concordancia con las fuentes publicadas:
 - **ISO 3747:2010 Ec. (14), el margen de ruido de fondo del suceso aislado:**
   $\Delta L_{Ei} = L'_{Ei,q(\mathrm{ST})} - L_{pi(\mathrm{B})}$ resta un nivel
   de ruido de fondo promediado en el tiempo de un nivel de suceso aislado
-  integrado en el tiempo, pidiendo solo que ambos se midan con el mismo
+  integrado en el tiempo, y solo pide que ambos se midan con el mismo
   tiempo de integración $T$. La diferencia es un margen verdadero para
   $T$ = 1 s; para un $T$ mayor el ruido de fondo contiene $10 \lg(T/T_0)$ dB
   más energía sobre el intervalo del suceso (apartado 3.4, NOTA 1). La

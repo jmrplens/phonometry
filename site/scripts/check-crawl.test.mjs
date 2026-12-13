@@ -67,10 +67,14 @@ function page(
 	].join('');
 }
 
+/** A sitemap index that names the one sitemap of the build, dated `day` or with no date. */
+const indexOf = (day) =>
+	`<sitemapindex><sitemap><loc>${ORIGIN}/sitemap-0.xml</loc>${day ? `<lastmod>${day}</lastmod>` : ''}</sitemap></sitemapindex>`;
+
 /**
  * Write a build of `pages` (route -> HTML) with a sitemap that lists every
- * route with its <lastmod> (`lastmod[route]`, or none), and any other files
- * named in `files`, run the check on it, and say how it ended.
+ * route with its <lastmod> (`lastmod[route]`, or none), an index that dates it
+ * by the newest of them, and any other files named in `files`, run the check on it, and say how it ended.
  */
 function check(t, pages, lastmod, files = {}) {
 	const dist = mkdtempSync(join(tmpdir(), 'check-crawl-'));
@@ -80,12 +84,12 @@ function check(t, pages, lastmod, files = {}) {
 		mkdirSync(dirname(file), { recursive: true });
 		writeFileSync(file, html);
 	}
-	for (const [name, contents] of Object.entries(files)) writeFileSync(join(dist, name), contents);
 	const urls = Object.keys(pages)
 		.map((route) => `<url><loc>${ORIGIN}${route}</loc>${lastmod[route] ? `<lastmod>${lastmod[route]}</lastmod>` : ''}</url>`)
 		.join('');
 	writeFileSync(join(dist, 'sitemap-0.xml'), `<urlset>${urls}</urlset>`);
-	writeFileSync(join(dist, 'sitemap-index.xml'), `<sitemapindex><sitemap><loc>${ORIGIN}/sitemap-0.xml</loc></sitemap></sitemapindex>`);
+	writeFileSync(join(dist, 'sitemap-index.xml'), indexOf(Object.values(lastmod).filter(Boolean).sort().at(-1)));
+	for (const [name, contents] of Object.entries(files)) writeFileSync(join(dist, name), contents);
 	const ran = spawnSync(process.execPath, [CHECK, dist], { encoding: 'utf8' });
 	return { status: ran.status, out: ran.stdout, err: ran.stderr };
 }
@@ -163,6 +167,21 @@ test('a page published after the day it last changed fails', (t) => {
 	const ran = check(t, pages, lastmod);
 	assert.equal(ran.status, 1);
 	assert.match(ran.err, /\/a\/: datePublished 2026-03-04 is after dateModified 2026-03-03/);
+});
+
+test('an index that dates its sitemap by anything but the newest page fails, whichever index it is', (t) => {
+	const { pages, lastmod } = agreeing();
+	const passes = check(t, pages, lastmod, { 'sitemap.xml': indexOf('2026-03-04') });
+	assert.equal(passes.status, 0, passes.err);
+	assert.match(passes.out, /ok {3}each index dates its sitemaps by their newest page/);
+
+	const undated = check(t, pages, lastmod, { 'sitemap-index.xml': indexOf() });
+	assert.equal(undated.status, 1);
+	assert.match(undated.err, /FAIL 1 sitemap\(s\) an index does not date.*:\s+\/sitemap-index\.xml dates \S+\/sitemap-0\.xml with nothing, and its newest page 2026-03-04/);
+
+	const behind = check(t, pages, lastmod, { 'sitemap.xml': indexOf('2026-03-03') });
+	assert.equal(behind.status, 1);
+	assert.match(behind.err, /\/sitemap\.xml dates \S+\/sitemap-0\.xml 2026-03-03, and its newest page 2026-03-04/);
 });
 
 // A number run into a word, on builds of the home alone.

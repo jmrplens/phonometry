@@ -81,7 +81,7 @@ exactamente 25 m³ fuera de las dos ramas. Es un defecto de la edición impresa,
 registrado en el [registro de erratas](/es/reference/errata/); la
 lectura pretendida no ofrece duda.)
 
-**El redondeo es a la mitad alejándose del cero**, `floor(V + 0,5)`, que es
+**Las mitades se redondean alejándose del cero**, `floor(V + 0,5)`, que es
 como redondea esta biblioteca cualquier magnitud impresa; las normas no dan
 regla de desempate propia. Importa justo en la frontera. Un recinto de 24,5 m³
 redondea a 25 m³ y **no** dispara el procedimiento, mientras que el `round`
@@ -176,7 +176,7 @@ $L_1$; pero el apartado 10.4 es un apartado del recinto receptor en las tres
 partes, la Parte 1 incluida, de modo que los tiempos de reverberación de esa
 medición se quedan como se midieron. (El apartado 6 de la Parte 1 sí dice que
 el procedimiento para el tiempo de reverberación se aplica «en el recinto
-emisor o en el receptor», contradiciendo a su propio apartado 10, que se titula
+emisor o en el receptor», lo que contradice a su propio apartado 10, que se titula
 «Tiempo de reverberación en el recinto receptor» y vuelve a nombrar ese recinto
 en 10.1, 10.3 y 10.4. ISO 16283-1 no mide ningún tiempo de reverberación en el
 recinto emisor, y las Partes 2 y 3 imprimen la misma frase con un solo recinto.
@@ -437,7 +437,7 @@ próximo y por debajo de la línea. A la izquierda las esquinas van de 6 dB a
 8 dB por encima de la media de la zona central, y la Fórmula (13) traslada al
 nivel declarado alrededor de la mitad de esa diferencia: +3,4, +4,0 y
 +3,8 dB. A la derecha ese incremento, junto con el tiempo de reverberación de
-la octava de 63 Hz sustituyendo a los tres medidos, quita unos 4 dB de
+la octava de 63 Hz que sustituye a los tres medidos, quita unos 4 dB de
 $D_{\mathrm{n}T}$ en cada una de las tres bandas. El índice global no se mueve,
 porque ISO 717-1 lo lee entre 100 Hz y 3150 Hz y no ve nunca estas bandas; el
 término de rango ampliado que sí las ve, $C_{50\text{–}3150}$, se mueve un
@@ -566,8 +566,8 @@ que hace de oráculo:
 
 - **Los números impresos**, tres filas. El umbral de 25 m³ con su carácter
   estricto y su redondeo en la frontera, el conjunto de bandas 50 / 63 / 80 Hz
-  y el valor de octava de 63 Hz cayendo exactamente en esas tres bandas y en
-  ninguna otra son magnitudes exactas leídas de la página, y se fijan como
+  y el valor de octava de 63 Hz, que recae exactamente en esas tres bandas y
+  en ninguna otra, son magnitudes exactas leídas de la página, y se fijan como
   tales.
 - **Las formas cerradas**, cinco filas. La Fórmula (13) contra la expresión
   impresa transcrita de forma independiente, su degeneración en

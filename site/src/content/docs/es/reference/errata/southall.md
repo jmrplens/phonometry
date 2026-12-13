@@ -36,10 +36,10 @@ Esta es la entrada del [registro de erratas](/es/reference/errata/) sobre Southa
   de umbral PTS de la misma fila (PCA 123 / 138 / 138 / 144 y OCA 146 / 161 /
   161 / 167, leyendo SEL TTS, pico TTS, SEL PTS, pico PTS): para estas dos
   filas en el aire esa igualdad la fuerzan dos reglas que el artículo declara
-  en la p. 155 impresa, ambas sumando 15 dB al mismo SEL TTS base, así que se
+  en la p. 155 impresa, que suman ambas 15 dB al mismo SEL TTS base, así que se
   cumpliría fueran cuales fueran los valores SEL. Una revisión anterior de
   esta entrada leía esa igualdad como la firma de un corrimiento de columna;
-  es en cambio la tabla impresa siendo internamente consistente con el propio
+  lo que refleja es, en cambio, que la tabla impresa es internamente coherente con el propio
   método en el aire del artículo, que es lo que hace de las erratas lo único
   que zanja el asunto.
   - **El valor.** Los números corregidos están cerca de lo que produce la

@@ -9,10 +9,10 @@
   copy is a valid sitemap index pointing at the same shard, so every entry
   point resolves to one set of URLs.
 
-  It is a hand-written file in public/, copied verbatim into dist/. The
-  generator never emits this name, so it is not overwritten, and
-  scripts/add-sitemap-lastmod.mjs only rewrites <url> blocks (there are none
-  here), so it leaves this file alone.
+  It is a hand-written file in public/, copied into dist/. The generator never
+  emits this name, so it is not overwritten, and the build gives the entry
+  below the same <lastmod> as the one in sitemap-index.xml, the newest date of
+  the pages the shard lists (scripts/add-sitemap-lastmod.mjs).
 -->
 <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <sitemap>

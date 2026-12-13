@@ -346,9 +346,9 @@ lleva las dos.
 | Qué salió mal | Qué se lanza | Cuándo |
 |---|---|---|
 | un argumento de la ejecución | `TypeError` o `ValueError` | al construir la ejecución, igual que para una ejecución aquí |
-| una ejecución que no puede viajar: una fuente cuya forma de onda es un invocable distinto del `.value` de un `GaussianPulse`, `CWSource` o `SignalSource`, una subclase de uno de los registros de la biblioteca, un número entero fuera del rango de un int64, un número o un array en coma flotante de más de 64 bits (un `longdouble`), o un `Fraction` o un `Decimal` que la ejecución guarda tal cual, como `dx=Fraction(1, 100)` | `TypeError`, nombrando la fuente o el campo | al llamar a la función, antes de leer el fichero de hosts |
+| una ejecución que no puede viajar: una fuente cuya forma de onda es un invocable distinto del `.value` de un `GaussianPulse`, `CWSource` o `SignalSource`, una subclase de uno de los registros de la biblioteca, un número entero fuera del rango de un int64, un número o un array en coma flotante de más de 64 bits (un `longdouble`), o un `Fraction` o un `Decimal` que la ejecución guarda tal cual, como `dx=Fraction(1, 100)` | `TypeError`, que nombra la fuente o el campo | al llamar a la función, antes de leer el fichero de hosts |
 | un host que el fichero no nombra, o ningún fichero de hosts | `KeyError` | antes de que arranque ssh |
-| un fichero de hosts que es una tubería con nombre, un dispositivo o un directorio, ocupa más de 1 MiB, no se puede leer o no es TOML, o una entrada mal formada | `ValueError`, nombrando el fichero | antes de que arranque ssh |
+| un fichero de hosts que es una tubería con nombre, un dispositivo o un directorio, ocupa más de 1 MiB, no se puede leer o no es TOML, o una entrada mal formada | `ValueError`, que nombra el fichero | antes de que arranque ssh |
 | ningún cliente ssh en el `PATH`, aunque en Windows haya uno en el directorio de trabajo, Pyodide, un paquete que no se puede leer del disco o que contiene un fichero que ningún nodo escribiría, o un trabajo demasiado largo para la cabecera que lee un nodo (una ejecución de varios miles de fuentes puntuales) | `ComputeRemoteError` | antes de que arranque ssh |
 | cualquier cosa que falle en la conexión o en el nodo | `ComputeRemoteError` | cuando falla |
 

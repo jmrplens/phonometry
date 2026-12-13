@@ -32,14 +32,18 @@
       "ffmpeg": "7.1.5"
     },
     "jupyterlite": {
+      "date": "2026-12-13",
+      "phonometry": "4.1.0",
       "Pyodide": "314.0.8",
       "micropip": "0.11.1",
       "NumPy": "2.4.6",
       "SciPy": "1.18.0",
       "matplotlib": "3.10.8",
-      "jupyterlite-core": "0.8.7",
-      "jupyterlite-pyodide-kernel": "0.8.7",
-      "jupyter-server": "2.21.1"
+      "reportlab": "5.1.0",
+      "svglib": "2.5.0",
+      "jupyterlite-core": "0.8.8",
+      "jupyterlite-pyodide-kernel": "0.8.8",
+      "jupyter-server": "2.21.2"
     },
     "docker": {
       "images": ["python:3.13-slim"],

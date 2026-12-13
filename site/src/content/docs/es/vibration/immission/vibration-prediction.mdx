@@ -219,7 +219,7 @@ print(vibration.track_excitation_frequency(80 / 3.6, spacing_m=0.6, n_harmonics=
 print(vibration.TRACK_TRANSMITTED_BANDS_HZ["ballast"])  # (40.0, 80.0)
 ```
 
-Una nave de máquinas parecidas funcionando juntas da, en un punto exterior,
+Una nave de máquinas parecidas que funcionan juntas da, en un punto exterior,
 `v_N = χ · v_B · √N` (fórmula (7)): la velocidad medida con `N_B` de ellas en
 marcha, escalada a `N` con una corrección `χ` que la norma imprime solo como
 un nomograma, la figura 3, para medidas hechas con 3, 5, 10, 30, 60 o 100
@@ -238,7 +238,7 @@ print(vibration.machine_hall_velocity_mm_s(0.44, [12.0, 44.0, 56.0], n_reference
 # [0.69 0.89 0.97], frente a 0.57, 0.95 y 1.04 medidos
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/machine_count_correction.svg" alt="Seis curvas decrecientes de la corrección chi frente al número de máquinas en marcha de 4 a 100, sobre un eje de 0 a 0,6, una curva por recuento de referencia de 3, 5, 10, 30, 60 y 100 máquinas, la curva superior arrancando en 0,55 y aplanándose hasta 0,29 y la inferior arrancando en 0,19 y aplanándose hasta 0,10. Unos puntos pequeños marcan los puntos leídos del nomograma impreso, y una nota dice que se leyeron a 1/500" width="96%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/machine_count_correction.svg" alt="Seis curvas decrecientes de la corrección chi frente al número de máquinas en marcha de 4 a 100, sobre un eje de 0 a 0,6, una curva por recuento de referencia de 3, 5, 10, 30, 60 y 100 máquinas; la curva superior arranca en 0,55 y se aplana hasta 0,29 y la inferior arranca en 0,19 y se aplana hasta 0,10. Unos puntos pequeños marcan los puntos leídos del nomograma impreso, y una nota dice que se leyeron a 1/500" width="96%" />
 
 <details>
 <summary>Código de la figura</summary>

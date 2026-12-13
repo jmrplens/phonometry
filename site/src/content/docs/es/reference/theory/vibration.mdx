@@ -45,7 +45,7 @@ references:
     title: "Acoustics — Determination of airborne sound power levels emitted by machinery using vibration measurement — Part 1: Survey method using a fixed radiation factor"
     designation: "ISO/TS 7849-1:2009"
     url: "https://www.iso.org/standard/40537.html"
-    note: "El factor de radiación que coincide con la eficiencia de radiación, cerrando la cadena de potencia acústica a partir de la vibración de la sección de eficiencia de radiación (método de control, factor de radiación fijo)."
+    note: "El factor de radiación que coincide con la eficiencia de radiación, con el que se cierra la cadena de potencia acústica a partir de la vibración de la sección de eficiencia de radiación (método de control, factor de radiación fijo)."
   - type: standard
     organization: "International Organization for Standardization"
     year: 2009
@@ -148,7 +148,7 @@ simple vista; y un registro que muestra desplazamiento de continua se
 **descarta**, porque la distorsión contamina todo el espectro y borrar las
 bandas graves no lo rescata. Las magnitudes se promedian sobre operaciones o
 ciclos de trabajo completos, con al menos tres muestras por operación, un tiempo
-total de medida de al menos un minuto y evitando muestras de menos de unos 8 s
+total de medida de al menos un minuto y sin muestras de menos de unos 8 s
 (5.4.1). La [guía de vibración en
 humanos](/es/vibration/human/human-vibration/#0-obtener-los-numeros)
 lleva las restricciones de masa, fijación y fuerza de agarre y el resto de la
@@ -228,7 +228,7 @@ prevalencia del 10 % de dedo blanco (sin relación con la dosis de aceleración
 $D_\mathrm{z}$ de más abajo). Los valores de acción y límite de la
 Directiva 2002/44/CE están incorporados: mano-brazo $A(8)$ 2,5/5,0 m/s²,
 cuerpo entero $A(8)$ 0,5/1,15 m/s² o VDV 9,1/21,0
-$\mathrm{m/s}^{1{,}75}$ (Artículo 3), aplicándose la vía del VDV allí donde un
+$\mathrm{m/s}^{1{,}75}$ (Artículo 3); la vía del VDV se aplica allí donde un
 Estado miembro la haya adoptado.
 
 **Los dos límites se evalúan sobre magnitudes construidas de forma distinta.**
@@ -308,7 +308,7 @@ Tabla 5.1): una placa delgada infinita es una resistencia pura
 $Z = 8\sqrt{B'\,m''}$ (real, independiente de la frecuencia, con $B'$ la rigidez
 a flexión por unidad de anchura y $m''$ la masa por unidad de superficie), una
 viga infinita tiene $Y = (1-\mathrm{j})/(4 m' c_\mathrm{B})$ (fase de 45 grados,
-decayendo como $\omega^{-1/2}$ a través de la velocidad de la onda de flexión
+con un módulo que decae como $\omega^{-1/2}$ a través de la velocidad de la onda de flexión
 $c_\mathrm{B}$), y una
 barra longitudinal tiene $Z = \rho c_\mathrm{L} S$. Aportan la movilidad de receptor que
 EN 12354-5 necesita cuando no hay medida, y son las contrapartes teóricas de las
@@ -345,7 +345,7 @@ La eficiencia con que una placa en flexión radia la potencia aérea es su
 **eficiencia de radiación** $\sigma$: la razón entre la potencia que la placa
 radia realmente y la que radiaría al mismo semiespacio un pistón grande montado
 en pantalla ($ka \gg 1$, con $a$ su radio y $k$ el número de onda en el aire)
-de la misma área, vibrando con la misma velocidad cuadrática media promediada
+de la misma área, que vibra con la misma velocidad cuadrática media promediada
 en el espacio.
 Así, $\sigma = 1$ es el caso plenamente acoplado, y un valor pequeño significa
 que la placa se está cortocircuitando a sí misma. Por debajo de la frecuencia
@@ -377,7 +377,7 @@ El clip de la [guía de potencia acústica a partir de la vibración](/es/device
   width={2400}
   height={1350}
   title="Una placa de acero excitada por debajo y por encima de su frecuencia de coincidencia"
-  description="Una onda de flexión recorre hacia la derecha una placa de acero con aire encima. En el panel de frecuencia más baja la placa ondula con una longitud de onda más corta que la del sonido y la presión que hay sobre ella forma lóbulos alternos que se pegan a la placa y se apagan en unos pocos centímetros, así que no sale nada. En el panel de frecuencia más alta la placa ondula con una longitud de onda más larga y un haz plano de presión se marcha a cuarenta y cinco grados a lo largo de todo el tramo excitado, creciendo a medida que avanza."
+  description="Una onda de flexión recorre hacia la derecha una placa de acero con aire encima. En el panel de frecuencia más baja la placa ondula con una longitud de onda más corta que la del sonido y la presión que hay sobre ella forma lóbulos alternos que se pegan a la placa y se apagan en unos pocos centímetros, así que no sale nada. En el panel de frecuencia más alta la placa ondula con una longitud de onda más larga y un haz plano de presión se marcha a cuarenta y cinco grados a lo largo de todo el tramo excitado, y crece a medida que avanza."
 />
 
 *Lo que el clip muestra es solo el mecanismo de placa infinita (Hopkins 2.9.2). A 602 Hz la longitud de onda de flexión, 0,40 m, es más corta que los 0,57 m del sonido en aire, ningún ángulo cumple $\sin\theta = \lambda/\lambda_\mathrm{B}$ y el aire solo lleva una piel de lóbulos alternos que decae con una altura de $1/\sqrt{k_\mathrm{B}^2 - k_0^2} = 0{,}091$ m y no se lleva potencia (Ec. 2.216); a 2410 Hz la longitud de onda de flexión, 0,20 m, es más larga que los 0,14 m en aire y un haz plano sale a 45° (Ec. 2.203). No muestra la otra mitad del párrafo anterior: la escena es una placa efectivamente infinita, sin bordes que radien, así que la radiación subcrítica que sobrevive en los bordes y las esquinas de una placa finita, la que hace que una $\sigma$ real sea pequeña y no nula, no está en él.*
@@ -394,7 +394,7 @@ cinemáticas. Está aquí como contraste: los resultados de estructura infinita
 son independientes de la frecuencia o caen suavemente, mientras que todo lo
 finito resuena.*
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/mobility_result_lines.svg" alt="Módulo de la movilidad puntual de un resonador de un grado de libertad en ejes log-log, subiendo por la recta de rigidez por debajo de la resonancia, cayendo por la recta de masa por encima y con un máximo en la resonancia igual a la inversa del coeficiente de amortiguamiento" width="82%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/mobility_result_lines.svg" alt="Módulo de la movilidad puntual de un resonador de un grado de libertad en ejes log-log, que sube por la recta de rigidez por debajo de la resonancia, cae por la recta de masa por encima y presenta un máximo en la resonancia igual a la inversa del coeficiente de amortiguamiento" width="82%" />
 
 *El mismo punto leído como diagnóstico: por debajo de la resonancia el módulo
 sube por la **recta de rigidez** $\omega/k$, por encima cae por la **recta de

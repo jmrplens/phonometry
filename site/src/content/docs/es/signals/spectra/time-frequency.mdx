@@ -28,7 +28,7 @@ import SeeAlso from '../../../../../components/SeeAlso.astro';
 import ThemeImage from '../../../../../components/ThemeImage.astro';
 
 Un espectro estacionario esconde todo lo que ocurre *en el tiempo*: una
-sirena que pasa, un impacto, una máquina arrancando. Esta página cubre los
+sirena que pasa, un impacto, una máquina que arranca. Esta página cubre los
 dos estimadores tiempo-frecuencia de `phonometry.signals`, ambos con la
 disciplina de calibración de la
 [página de análisis espectral](/es/signals/spectra/spectral-analysis/):
@@ -156,7 +156,7 @@ transitorios con un predisparo de al menos un segmento, fija la ganancia de
 antemano y verifica que ninguna muestra recorta; un impacto recortado dibuja una
 franja de altura completa que parece exactamente un evento de banda ancha.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/calibrated_spectrogram.webp" alt="Espectrograma calibrado en dB SPL de una escena exterior sintética de cuatro segundos: una sirena que barre sinusoidalmente entre 600 y 1200 hercios traza una cresta oscilante brillante a 70 decibelios, un impacto de banda ancha a los dos segundos y medio dibuja una franja vertical y un fondo de ruido rosa cuyo nivel de banda ancha es de 45 decibelios rellena la imagen con un nivel por celda mucho más bajo, con la barra de color leyendo el nivel de presión acústica absoluto" width="82%" loading="eager" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/calibrated_spectrogram.webp" alt="Espectrograma calibrado en dB SPL de una escena exterior sintética de cuatro segundos: una sirena que barre sinusoidalmente entre 600 y 1200 hercios traza una cresta oscilante brillante a 70 decibelios, un impacto de banda ancha a los dos segundos y medio dibuja una franja vertical y un fondo de ruido rosa cuyo nivel de banda ancha es de 45 decibelios rellena la imagen con un nivel por celda mucho más bajo, con el nivel de presión acústica absoluto en la barra de color" width="82%" loading="eager" />
 
 *Cómo leerla: la cresta de la sirena marca de verdad 70 dB SPL, porque un tono
 mete toda su potencia dentro de un ancho de banda de resolución y la celda
@@ -230,7 +230,7 @@ sección 11.5.4: filtrar la banda, bajarla a frecuencia cero por
 demodulación compleja con $\exp(-j 2\pi f_1 t)$ (ecs. 11.123-11.126),
 diezmar por
 la razón de anchos de banda y transformar el registro diezmado
-(ecs. 11.128-11.130), obteniendo un espaciado fino de bins sobre la banda
+(ecs. 11.128-11.130), con lo que se obtiene un espaciado fino de bins sobre la banda
 sin un bloque de FFT gigante (ec. 11.127).
 
 `zoom_fft` calcula el equivalente digital exacto en una sola pasada - la

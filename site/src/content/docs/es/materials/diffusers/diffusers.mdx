@@ -112,7 +112,7 @@ Comprobación de coherencia antes de calcular nada: añadir la muestra siempre
 acorta el decaimiento, así que $T_2 < T_1$ y $T_4 < T_3$. Un coeficiente de
 absorción negativo significa que los miembros de una pareja entraron al revés.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_scattering_reverb.svg" alt="Montaje de dispersión de incidencia aleatoria de ISO 17497-1: una cámara reverberante con la muestra de ensayo sobre una plataforma giratoria y su placa base a al menos 1 m de las paredes, dos posiciones fijas de altavoz y tres posiciones fijas de micrófono, siendo la plataforma lo único que se mueve, y el mapeo de la Tabla 2 de T1 a T4 sobre los coeficientes de absorción de incidencia aleatoria y especular a partir de los cuales se deriva el coeficiente de dispersión" width="92%" loading="eager" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_scattering_reverb.svg" alt="Montaje de dispersión de incidencia aleatoria de ISO 17497-1: una cámara reverberante con la muestra de ensayo sobre una plataforma giratoria y su placa base a al menos 1 m de las paredes, dos posiciones fijas de altavoz y tres posiciones fijas de micrófono (la plataforma es lo único que se mueve), y el mapeo de la Tabla 2 de T1 a T4 sobre los coeficientes de absorción de incidencia aleatoria y especular a partir de los cuales se deriva el coeficiente de dispersión" width="92%" loading="eager" />
 
 **Por qué al girar la muestra sale un segundo coeficiente de absorción
 (apartado 4).** Las reflexiones filtradas por banda de una misma superficie
@@ -126,7 +126,7 @@ especular con algo de pérdida aparente de más. Esa pérdida aparente de más e
 la energía dispersada, que es la razón de que $\alpha_\mathrm{spec} \ge \alpha_\mathrm{s}$ y de
 que la ec. (5) se lea como una fracción de energía no especular. De ahí se
 siguen directamente dos consecuencias, fáciles de incumplir: el promediado debe
-ser síncrono con la adquisición, así que una plataforma girando libremente que
+ser síncrono con la adquisición, así que una plataforma que gire libremente y
 emborrone la respuesta al impulso no hace esto; y la probeta debe presentar la
 misma superficie, en una orientación distinta, en cada promedio, que es la razón
 de que sea circular y esté centrada sobre el eje.
@@ -242,7 +242,7 @@ $$
 
 Una superficie totalmente especular refleja toda su energía no absorbida en la
 dirección especular, de modo que $\alpha_\mathrm{spec} = \alpha_\mathrm{s}$ y $s = 0$; un difusor
-fuerte envía energía en todas direcciones, elevando $\alpha_\mathrm{spec}$ hacia 1 y $s$
+fuerte envía energía en todas direcciones, y eleva $\alpha_\mathrm{spec}$ hacia 1 y $s$
 hacia 1.
 
 ```python
@@ -324,7 +324,7 @@ print(np.round(result.scattering[[0, 6, 12]], 3))   # [0.011 0.428 0.844]
 result.plot()   # s(f) en eje de frecuencia logarítmico, de 0 a 1 (requiere matplotlib)
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/scattering_coefficient.svg" alt="Dos paneles apilados sobre las 13 bandas de tercio de octava de 250 a 4000 Hz: arriba, el coeficiente de absorción de incidencia aleatoria plano medido con la plataforma inmóvil y el coeficiente de absorción especular medido con la plataforma en rotación subiendo por encima de él, con el hueco entre ambos sombreado como numerador de la ecuación 5; abajo, el coeficiente de dispersión resultante creciendo desde casi cero hasta 0,84 a 4 kHz" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/scattering_coefficient.svg" alt="Dos paneles apilados sobre las 13 bandas de tercio de octava de 250 a 4000 Hz: arriba, el coeficiente de absorción de incidencia aleatoria plano medido con la plataforma inmóvil y el coeficiente de absorción especular medido con la plataforma en rotación que sube por encima de él, con el hueco entre ambos sombreado como numerador de la ecuación 5; abajo, el coeficiente de dispersión resultante que crece desde casi cero hasta 0,84 a 4 kHz" width="88%" />
 
 *La ec. (5) dibujada tal como se calcula. El hueco sombreado del panel superior
 es el numerador, $\alpha_\mathrm{spec} - \alpha_\mathrm{s}$: la pareja inmóvil $(T_1, T_2)$ da
@@ -404,7 +404,7 @@ s_base = materials.base_plate_scattering(200.0, 10.0,
                                          c3=343.2, t3=7.5)   # T3
 print(round(float(s_base), 4))   # 0.0269
 
-# Los techos normativos por banda (Tabla 1): 0.05 hasta 500 Hz, ascendiendo a 0.25.
+# Los techos normativos por banda (Tabla 1): 0.05 hasta 500 Hz, y suben a 0.25.
 # materials.BASE_PLATE_BANDS_HZ es la tupla de bandas; materials.BASE_PLATE_MAX_SCATTERING asigna banda -> techo.
 print(materials.BASE_PLATE_BANDS_HZ[0], materials.BASE_PLATE_MAX_SCATTERING[100])   # 100 0.05
 
@@ -495,7 +495,7 @@ reflejado, no cuánto se dispersa. Un goniómetro barre un receptor sobre un arc
 polar y registra el nivel reflejado $L_i$ en cada ángulo; el coeficiente es la
 autocorrelación normalizada de la distribución de energía polar.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_diffusion_goniometer.svg" alt="Goniómetro de difusión en campo libre de ISO 17497-2: una muestra de ensayo sobre una plataforma giratoria, una fuente de altavoz fija y un arco semicircular de micrófonos receptores muestreando la respuesta polar reflejada, a partir de la cual se calcula el coeficiente de difusión por autocorrelación" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_diffusion_goniometer.svg" alt="Goniómetro de difusión en campo libre de ISO 17497-2: una muestra de ensayo sobre una plataforma giratoria, una fuente de altavoz fija y un arco semicircular de micrófonos receptores que muestrea la respuesta polar reflejada, a partir de la cual se calcula el coeficiente de difusión por autocorrelación" width="92%" />
 
 ### 2.1 De tres respuestas al impulso a un nivel
 
@@ -721,7 +721,7 @@ misma distancia, que es justo lo que fija la ISO 17497-2 con los tres.
   width={2400}
   height={1350}
   title="Panel plano frente a difusor de Schroeder en una simulación FDTD 2D"
-  description="Simulación FDTD 2D de un frente de onda plano incidiendo sobre un panel rígido plano y un difusor de Schroeder de residuos cuadráticos lado a lado. El panel plano devuelve un haz especular colimado mientras que los pozos del difusor reparten la misma energía en un abanico ancho, y el campo dispersado sobre un arco de receptores da coeficientes de difusión de 0,32 frente a 0,63."
+  description="Simulación FDTD 2D de un frente de onda plano que incide sobre un panel rígido plano y un difusor de Schroeder de residuos cuadráticos lado a lado. El panel plano devuelve un haz especular colimado mientras que los pozos del difusor reparten la misma energía en un abanico ancho, y el campo dispersado sobre un arco de receptores da coeficientes de difusión de 0,32 frente a 0,63."
 />
 
 Los datos polares medidos son voluminosos, así que el ejemplo que sigue usa en
@@ -754,7 +754,7 @@ pozos a escala de abajo, y una `DiffuserPolarResponse` predicha retiene su
 geometría, así que `qrd.plot_geometry()` dibuja la superficie para la que se
 calculó.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/qrd_geometry.svg" alt="Perfil de pozos a escala de dos periodos del difusor comercial de residuos cuadráticos N = 7: pozos de 80,7 mm de ancho con paso de 85,7 mm, separados por aletas finas sobre una base rígida, siguiendo la secuencia de profundidades 0, 50, 200, 100, 100, 200, 50 mm con los pozos más profundos a 200 mm, y el sonido incidente llegando desde arriba" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/qrd_geometry.svg" alt="Perfil de pozos a escala de dos periodos del difusor comercial de residuos cuadráticos N = 7: pozos de 80,7 mm de ancho con paso de 85,7 mm, separados por aletas finas sobre una base rígida, que siguen la secuencia de profundidades 0, 50, 200, 100, 100, 200, 50 mm con los pozos más profundos a 200 mm, y el sonido incidente llegando desde arriba" width="88%" />
 
 *Dos de los seis periodos, a escala: los residuos cuadráticos $n^2 \bmod 7$
 convertidos en una superficie construible. La frecuencia de diseño de
@@ -831,7 +831,7 @@ print(round(result.coefficient, 2))   # 0.11
 result.plot()   # respuesta polar reflejada, d en el título (requiere matplotlib)
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diffusion_polar.svg" alt="Un diagrama polar del nivel de presión acústica reflejado predicho de un difusor de residuos cuadráticos N=7 de seis periodos sobre 37 receptores de -90 a 90 grados, con la energía concentrada en un abanico de lóbulos de red discretos, dando un coeficiente de difusión por autocorrelación d de aproximadamente 0,11" width="72%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diffusion_polar.svg" alt="Un diagrama polar del nivel de presión acústica reflejado predicho de un difusor de residuos cuadráticos N=7 de seis periodos sobre 37 receptores de -90 a 90 grados, con la energía concentrada en un abanico de lóbulos de red discretos, lo que da un coeficiente de difusión por autocorrelación d de aproximadamente 0,11" width="72%" />
 
 *El array periódico de QRD divide la energía reflejada en un abanico de
 lóbulos de red discretos en lugar de un único pico especular, pero seis
@@ -946,7 +946,7 @@ spectrum.report("difusion.pdf")   # ficha de una página (requiere phonometry[re
 
 La respuesta polar de una sola banda también es informable: `DiffusionResult.report(path)`
 genera la tabla de ángulo de recepción / nivel reflejado corregido junto al
-diagrama polar semicircular, enmarcando el coeficiente de difusión direccional de
+diagrama polar semicircular, y enmarca el coeficiente de difusión direccional de
 esa banda.
 
 <ReportPreview
@@ -1258,7 +1258,7 @@ battens = materials.scattering_named("Periodic 1D battens")
 for row in battens:
     print(row.name, row.spectrum()[1000], row.attributed_to["row"][:24])
 
-# Calculado: ciento diecinueve filas, cada una nombrando su solver.
+# Calculado: ciento diecinueve filas, cada una con el nombre de su solver.
 predicted = materials.PUBLISHED_PREDICTED_SCATTERING[
     "cox-2017-table-c2/rectangular_cross_section_batt_h_10_cm_l_20_cm_w_10_cm"
 ]
@@ -1391,7 +1391,7 @@ Las tablas publicadas de la sección 4 son valores representativos con su propia
   la otra familia de medidas de superficie realizada en campo y no en
   laboratorio, con los métodos de sustracción y puntual de ISO 13472.
 - [Medida y clasificación de la absorción sonora](/es/materials/absorbers/absorption-measurement/):
-  la misma cámara reverberante que usa ISO 17497-1, midiendo absorción en
+  la misma cámara reverberante que usa ISO 17497-1, para medir absorción en
   lugar de dispersión.
 - [Propagación en exteriores](/es/environment/propagation/outdoor-propagation/): el
   modelo completo de absorción atmosférica de ISO 9613-1, cuyo coeficiente de

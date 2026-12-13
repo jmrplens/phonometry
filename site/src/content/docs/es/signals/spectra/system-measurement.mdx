@@ -81,7 +81,7 @@ salga de cualquiera de ellas.
 Un par de Golay son dos secuencias binarias $a$ y $b$ de longitud $L = 2^n$,
 construidas con una recursión de dos líneas (Havelock, Parte I, Cap. 6,
 Ec. (1)): partiendo de $a_1 = (+1, +1)$ y $b_1 = (+1, -1)$, cada paso hace
-$a_{k+1} = [\,a_k \mid b_k\,]$ y $b_{k+1} = [\,a_k \mid -b_k\,]$, duplicando la
+$a_{k+1} = [\,a_k \mid b_k\,]$ y $b_{k+1} = [\,a_k \mid -b_k\,]$, y duplica la
 longitud cada vez, de modo que `golay_pair(14)` devuelve dos códigos de
 $2^{14} = 16384$ muestras. Su propiedad definitoria es
 *algebraica*, no aproximada: las dos autocorrelaciones periódicas suman
@@ -205,7 +205,7 @@ recuperable. El daño de verdad es que **las dos grabaciones hay que cortarlas e
 el mismo desplazamiento**: la complementariedad exacta solo sobrevive si los
 registros de $a$ y de $b$ están alineados entre sí a la muestra, y una
 discrepancia de una sola muestra destruye la cancelación de lóbulos laterales
-sobre la que se apoya todo el método, dejando un suelo levantado que parece
+sobre la que se apoya todo el método, y deja un suelo levantado que parece
 ruido. Consigue el desplazamiento una vez con un canal de retorno (graba la
 excitación eléctrica junto al micrófono y mídelo con `time_delay` de la página de
 [estimación de retardos](/es/signals/spectra/correlation-delay/)) y
@@ -237,7 +237,7 @@ $$
 
 (Ecs. (11)-(12)), integrar el retardo de grupo en una fase, y aplicar la FFT
 inversa. El barrido sigue entonces *cualquier* forma espectral con una
-envolvente casi constante, manteniendo el factor de cresta cerca del ideal
+envolvente casi constante, lo que mantiene el factor de cresta cerca del ideal
 de 3,01 dB de un barrido sinusoidal - a diferencia de una señal de ruido con el
 mismo espectro, que queda ~6 dB por encima. `shaped_sweep_signal` implementa
 la construcción con los detalles de limitación en banda y de fase en Nyquist
@@ -253,7 +253,7 @@ print(round(sweep.crest_factor_db, 1))      # 4.2 (dB; el ideal es 3,02)
 sweep.plot(language="es")
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/shaped_sweep.svg" alt="Dos paneles para un barrido conformado rosa de 50 hercios a 5 kilohercios: la forma de onda temporal con una envolvente casi constante durante dos segundos y, debajo, el espectro de Welch del barrido cayendo tres decibelios por octava exactamente sobre la línea discontinua del objetivo rosa dentro de la banda sombreada del barrido" width="88%" loading="eager" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/shaped_sweep.svg" alt="Dos paneles para un barrido conformado rosa de 50 hercios a 5 kilohercios: la forma de onda temporal con una envolvente casi constante durante dos segundos y, debajo, el espectro de Welch del barrido, que cae tres decibelios por octava exactamente sobre la línea discontinua del objetivo rosa dentro de la banda sombreada del barrido" width="88%" loading="eager" />
 
 *Los dos paneles son la misma afirmación vista dos veces. La envolvente es plana
 porque la forma se compró con tiempo de permanencia y no con amplitud, que es
@@ -417,7 +417,7 @@ y no interviene en la inversión.*
 
 Ecualizar con una respuesta medida significa invertirla, y un recíproco puro
 $1/H(f)$ se dispara allí donde el sistema radia poca energía - un valle en
-banda, todo lo que queda fuera de banda - convirtiendo el ecualizador en un
+banda, todo lo que queda fuera de banda - y convierte el ecualizador en un
 amplificador de ruido. Müller y Massarani confinan la inversión con un paso
 banda (Secs. 3.1, 4.5); la forma general de ese confinamiento es la
 regularización de Tikhonov dependiente de la frecuencia de Kirkeby y Nelson,
@@ -453,7 +453,7 @@ print(round(inv.max_gain_db, 1))    # -6.0 (dB: refuerzo fuera de banda acotado)
 inv.plot(language="es")
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/regularized_inversion.svg" alt="Magnitudes sobre frecuencia logarítmica para una inversión regularizada de una respuesta paso banda: la respuesta medida en azul, el filtro inverso en rojo reflejándola dentro de la banda ecualizada sombreada de 200 hercios a 4 kilohercios, y el producto ecualizado en verde leyendo exactamente cero decibelios en la banda y cayendo fuera, donde la regularización limita la ganancia" width="88%" loading="eager" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/regularized_inversion.svg" alt="Magnitudes sobre frecuencia logarítmica para una inversión regularizada de una respuesta paso banda: la respuesta medida en azul, el filtro inverso en rojo que la refleja dentro de la banda ecualizada sombreada de 200 hercios a 4 kilohercios, y el producto ecualizado en verde que marca exactamente cero decibelios en la banda y cae fuera, donde la regularización limita la ganancia" width="88%" loading="eager" />
 
 *La curva verde es toda la prueba: dentro de la banda ecualizada se aparta de
 0 dB como mucho 9×10⁻⁶ dB, que es $\varepsilon/(|H|^2+\varepsilon)$ evaluada
@@ -501,7 +501,7 @@ plt.show()
 </details>
 
 Ambos niveles de regularización son fracciones del pico de $|H|^2$,
-generalizando la `regularization` escalar de `impulse_response`:
+y generalizan la `regularization` escalar de `impulse_response`:
 `regularization_inside` (por defecto `1e-6`) fija con qué exactitud se
 aplana la banda, `regularization_outside` (por defecto `1.0`) limita el
 refuerzo fuera de banda 6 dB *por debajo* de la unidad en banda, y un fundido
@@ -551,7 +551,7 @@ Conviene decir sin rodeos la asimetría en la que se apoya el oficio: **corta
 hondo y refuerza con timidez.** Un pico es una resonancia y existe en todas
 partes; un hundimiento suele ser interferencia y solo existe en el micrófono.
 
-### Cerrando el círculo: preénfasis desde una respuesta medida
+### Cerrar el círculo: preénfasis desde una respuesta medida
 
 Las dos mitades de esta página componen el propio flujo de trabajo de
 Müller y Massarani (su Fig. 18): medir el altavoz, invertir su respuesta en

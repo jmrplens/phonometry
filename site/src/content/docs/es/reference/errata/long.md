@@ -31,7 +31,7 @@ Estas son las 4 entradas del [registro de erratas](/es/reference/errata/) sobre 
   «usually negative» en la propia definición de Long (en torno a $-2$ a
   -3 dB para un cardioide apuntado al orador), así que tal como está impreso
   un micrófono direccional *costaría* ganancia antes de realimentación en
-  lugar de comprarla, invirtiendo la propia conclusión del capítulo de que
+  lugar de comprarla, lo que invierte la propia conclusión del capítulo de que
   «it is prudent to incorporate a cardioid or hypercardioid microphone into a
   system».
 - **Evidencia:** la ecuación impresa lee
@@ -81,7 +81,7 @@ Estas son las 4 entradas del [registro de erratas](/es/reference/errata/) sobre 
 - **Evidencia:** la Ec. (17.54) inmediatamente siguiente es la misma forma
   cerrada en el umbral de privacidad $L_\text{SN} < -9\ \text{dB}$, y su
   constante impresa 3.16 es exactamente lo que da
-  $16\pi \cdot 10^{-0.9}/2 = 3.1640$, confirmando la fórmula y el $Q = 2$.
+  $16\pi \cdot 10^{-0.9}/2 = 3.1640$, lo que confirma la fórmula y el $Q = 2$.
   Solo la constante de -6 dB está desviada. Lo que *no* discrimina es la
   prosa de Long un párrafo después, «at least 6.3 or more square meters (68
   sq ft) of absorption per table»: $6.313\ \text{m}^2$ son $67.95\ \text{ft}^2$ y

@@ -56,7 +56,8 @@
 //    src/routeData.ts sets. Without that override Starlight
 //    sets its own, the last commit that touched the file, and nothing else
 //    would notice; nor would anything notice a stamp that found no sitemap
-//    to write into;
+//    to write into. An index that names a sitemap gives it the newest of
+//    those days;
 // 8. no number run into a word in the text a crawler reads with no
 //    stylesheet: inline elements join as written and only HTML's own blocks
 //    break the text (shared/crawler-text.mjs says what it reads and what it
@@ -259,6 +260,8 @@ report(
 		const listed = new Set();
 		/** [loc, lastmod, page] of every canonical page the sitemap lists. */
 		const dated = [];
+		/** Address of a sitemap -> the newest <lastmod> of the URLs it lists. */
+		const newest = new Map();
 		const shards = [...readFileSync(index, 'utf8').matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, loc]) => loc);
 		for (const shard of shards) {
 			const file = join(DIST, shard.slice(ORIGIN.length));
@@ -266,7 +269,9 @@ report(
 				wrong.push(`the index lists ${shard}, which the build did not write`);
 				continue;
 			}
-			for (const [, block] of readFileSync(file, 'utf8').matchAll(/<url>([\s\S]*?)<\/url>/g)) {
+			const urlset = readFileSync(file, 'utf8');
+			newest.set(shard, Array.from(urlset.matchAll(/<lastmod>([^<]*)<\/lastmod>/g), ([, day]) => day).sort().at(-1));
+			for (const [, block] of urlset.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
 				const loc = decode(/<loc>([^<]+)<\/loc>/.exec(block)?.[1] ?? '');
 				const route = loc.startsWith(ORIGIN) ? loc.slice(ORIGIN.length) : loc;
 				if (listed.has(loc)) wrong.push(`${loc} is listed twice`);
@@ -330,6 +335,20 @@ report(
 			`the ${dated.length} pages of the sitemap give one modified date in its <lastmod>, ` +
 				`their dateModified and their footer, and none was published after it`,
 		);
+
+		const behind = [];
+		for (const name of ['sitemap-index.xml', 'sitemap.xml']) {
+			const path = join(DIST, name);
+			if (!existsSync(path)) continue;
+			for (const [, block] of readFileSync(path, 'utf8').matchAll(/<sitemap>([\s\S]*?)<\/sitemap>/g)) {
+				const loc = /<loc>([^<]+)<\/loc>/.exec(block)?.[1];
+				const day = /<lastmod>([^<]*)<\/lastmod>/.exec(block)?.[1];
+				if (day === undefined || day !== newest.get(loc)) {
+					behind.push(`/${name} dates ${loc} ${day ?? 'with nothing'}, and its newest page ${newest.get(loc) ?? 'has no date'}`);
+				}
+			}
+		}
+		report(behind, 'sitemap(s) an index does not date by the newest page', 'each index dates its sitemaps by their newest page');
 	}
 }
 

@@ -4,6 +4,40 @@
 
 # Evaluating machine vibration
 
+## How do I grade machine vibration with ISO 20816 and ISO 10816-3 in Python?
+
+Measure the broad-band r.m.s. velocity on the bearings, in millimetres per
+second, and pass it to
+`vibration.industrial_machine_zone(group, support, velocity_mm_s=...)`. It
+returns the evaluation zone of ISO 20816-1, from `A` (newly commissioned) to
+`D` (severe enough to cause damage), read against the boundaries of
+ISO 10816-3:2009 for industrial machines above 15 kW. The largest reading is the
+vibration severity: the 55 kW motor below reaches 3.1 mm/s at one point, past
+the 2.8 mm/s where zone B ends, so by velocity it is in zone C and may run only
+for a limited period. ISO 10816-3 states each zone in displacement too; if you
+measured displacement as well, pass it as `displacement_um=` and the function
+applies 5.2.3, which keeps the more restrictive of the two zones. [Section 6](#6-the-numbers-for-the-machines-a-plant-is-full-of)
+says which group and support a machine belongs to and which edition the
+boundaries come from; for a machine that another part of the series covers,
+`vibration.evaluation_zone` takes the three boundaries of that part.
+
+```python
+from phonometry import vibration
+
+# R.m.s. velocity of a 55 kW motor on a rigid support, in mm/s: the vertical
+# and horizontal directions at each of its two bearings.
+readings = [1.2, 1.9, 3.1, 2.4]
+
+print(vibration.INDUSTRIAL_MACHINE_ZONES["group_2", "rigid"].velocity_mm_s.as_tuple)
+# (1.4, 2.8, 4.5) mm/s: the A/B, B/C and C/D boundaries
+print(vibration.industrial_machine_zone("group_2", "rigid", velocity_mm_s=readings))
+# ['A' 'B' 'C' 'B']
+print(vibration.industrial_machine_zone("group_2", "rigid", velocity_mm_s=max(readings)))
+# C: the grade of the machine by velocity
+```
+
+## What a severity grade tells you
+
 [Machine fault frequencies](machine-diagnostics.md)
 answers *where a fault would show*. This page answers the question a plant asks
 first: **is this machine acceptable at all**. The two are different trades. A

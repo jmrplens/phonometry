@@ -13,6 +13,12 @@ ECMA-418-2:2025, whose shared auditory front-end also powers the tonality
 and roughness metrics of
 [Sound Quality Metrics](sound-quality.md).
 
+Both families take **two ears that hear different sounds**. A binaural
+recording goes in as two channels, the left ear first, and comes out as one
+loudness beside the result of each ear: ISO 532-2 for a steady sound, ISO 532-3
+for one that changes in time and ECMA-418-2 in its own unit. ISO 532-1 has no
+model of two ears and rates one channel at a time.
+
 The page opens with the choice: which model fits which measurement, and why
 the sone values of the four methods agree at the 1 kHz / 40 dB anchor yet
 are not interchangeable digit for digit. Each model then gets its own
@@ -22,10 +28,10 @@ section with a worked example, its figure and its parameter table.
 
 | Model | Standard | Stationary / time-varying | Output | When to use |
 | :--- | :--- | :--- | :--- | :--- |
-| [Zwicker](loudness.md) | ISO 532-1:2017 | both | sone | Reference method; one-third-octave input; fast and widely cited |
-| Moore-Glasberg | ISO 532-2:2017 | stationary | sone | roex excitation pattern; better for tones and explicit binaural summation |
-| Moore-Glasberg-Schlittenlacher | ISO 532-3:2023 | time-varying | sone (STL/LTL) | Time-varying loudness with short-/long-term traces and the peak $N_\text{max}$ |
-| Sottek (Hearing Model) | ECMA-418-2:2025 | time-varying | sone_HMS | Shares one auditory front-end with the ECMA tonality and roughness metrics |
+| [Zwicker](loudness.md) | ISO 532-1:2017 | both | sone | Reference method; one-third-octave input; fast and widely cited; one ear at a time |
+| Moore-Glasberg | ISO 532-2:2017 | stationary | sone | roex excitation pattern; better for tones; takes a different sound at each ear and combines the two by binaural inhibition |
+| Moore-Glasberg-Schlittenlacher | ISO 532-3:2023 | time-varying | sone (STL/LTL) | Time-varying loudness with short-/long-term traces and the peak $N_\text{max}$; takes a different sound at each ear, with the inhibition of ISO 532-2 |
+| Sottek (Hearing Model) | ECMA-418-2:2025 | time-varying | sone_HMS | Shares one auditory front-end with the ECMA tonality and roughness metrics; takes a different sound at each ear, combined by the quadratic mean of their specific loudness |
 
 All four methods are anchored so a **1 kHz tone at 40 dB SPL is ≈ 1 sone**; the values
 are not interchangeable digit-for-digit because the models differ in their
@@ -303,6 +309,18 @@ plt.show()
 
 </details>
 
+> [!NOTE]
+> **Corrected in 4.1.0, 12 December 2026**
+>
+> Recompute a loudness that `loudness_moore_glasberg()` or
+> `loudness_moore_glasberg_from_spectrum()` gave in 4.0.1 or earlier for a loud
+> sound of a few components close together. Those versions set the slope of each
+> auditory filter from a rectangular band around the component, and clause 7.4
+> asks for a rounded-exponential one. Two tones 0.45 ERB apart at 250 Hz and 95 dB
+> read 3.7 % too loud, and five tones 0.6 ERB apart centred on 500 Hz, at 95 dB
+> too, 4.3 % too soft, and 4.9 % at 100 dB. A single tone does not move, and a
+> pink noise at 65 dB moves by 0.01 %.
+
 ### From a one-third-octave spectrum (clause 5.5)
 
 The exact method wants sinusoidal components, but clause 5.5 defines the input
@@ -341,6 +359,17 @@ needed. The rest of the gap is the models: roex excitation and explicit
 binaural summation against the ISO 532-1 core loudness. Use `field="diffuse"`
 for a room measurement made with a free-field-corrected meter; the field
 argument is where band-level users most often go wrong.
+
+> [!NOTE]
+> **Corrected in 4.1.0, 12 December 2026**
+>
+> Recompute a loudness that `loudness_moore_glasberg_from_third_octave()` gave in
+> 4.0.1 or earlier for a sound with most of its energy in one band, above all a
+> low one. The components that stood for a band did not keep its level: 80 dB in
+> the 25 Hz band alone read 21 % too loud, and 60 dB in the 160 Hz band alone 6 %
+> too soft. Between neighbouring bands the errors nearly cancel, so a smooth
+> spectrum hardly moves: the ventilation noise above is 17.4 sone in both
+> versions.
 
 ### Two ears that hear different sounds
 
@@ -528,6 +557,25 @@ plt.show()
 ```
 
 </details>
+
+> [!NOTE]
+> **Corrected in 4.1.0, 12 December 2026**
+>
+> Recompute a loudness that `loudness_moore_glasberg_time()` gave in 4.0.1 or
+> earlier for a sound with a strong tone or narrow band, above all a low one such
+> as a hum, and for any tone sampled at a rate other than 32 kHz. Those versions
+> applied the response of the ear to the lines of the spectrum, where clause 7.2.1
+> filters the waveform first, and a low tone came out too loud. At 90 dB in a free
+> field, $N_\text{max}$ of a steady tone was 10 % too high at 100 Hz, 24 % at
+> 80 Hz, 22 % at 50 Hz and 48 % at 40 Hz, and at 25 Hz it was four times what it
+> is now; at 60 dB it was 4 % too high at 6 kHz. The spectral lines also moved
+> with the sample rate, even for a moderate tone: a 500 Hz tone at 60 dB read
+> 3.57 sone at 32 kHz, 3.69 at 44.1 kHz and 3.67 at 48 kHz, and reads 3.54 at all
+> three now. At 44.1, 22.05 and 11.025 kHz the frames were 0.9977 ms apart while
+> `times` counted whole milliseconds, so a 2 s signal gave 2005 frames and ended
+> at 2.004 s on its own axis; the frames are now 1 ms apart, and the same signal
+> gives 2000, the last at 1.999 s. A pink noise at 65 dB moves by 0.02 % at
+> 48 kHz and 0.08 % at 44.1 kHz.
 
 ### `loudness_moore_glasberg_time()` parameters
 
@@ -750,6 +798,46 @@ print(audible.any())   # True: above the criterion in a block, the library's rea
 ### Which loudness model should I choose: Zwicker, Moore-Glasberg or Sottek?
 
 The Zwicker method (ISO 532-1:2017) is the reference: stationary and time-varying, one-third-octave input, fast and widely cited. Moore-Glasberg (ISO 532-2:2017) is stationary, builds roex excitation patterns and models binaural summation explicitly; ISO 532-3:2023 adds time-varying short- and long-term loudness with the peak $N_\text{max}$. The Sottek model (ECMA-418-2:2025) reports sone_HMS and shares its auditory front-end with the ECMA tonality and roughness metrics.
+
+### How do I compute the loudness of a binaural recording in Python?
+
+Put the two ears in one array of shape `(2, samples)`, in pascals and with the
+left ear first, and pass it to the function of the standard you report. For a
+steady sound, ISO 532-2:2017 is `psychoacoustics.loudness_moore_glasberg()`,
+which returns the loudness of the two ears together and the part of each one
+after the binaural inhibition. For a sound that changes in time, ISO 532-3:2023
+is `loudness_moore_glasberg_time()`, whose result is the peak long-term loudness
+$N_\text{max}$. ECMA-418-2:2025 is `loudness_ecma()`, which combines the two by
+the quadratic mean of their specific loudness and answers in sone_HMS.
+
+```python
+import numpy as np
+from phonometry import psychoacoustics
+
+fs = 48000
+t = np.arange(fs) / fs
+# A 1 kHz tone, 70 dB SPL at the left ear and 10 dB less at the right one.
+left = np.sqrt(2) * 2e-5 * 10 ** (70 / 20) * np.sin(2 * np.pi * 1000 * t)
+right = left * 10 ** (-10 / 20)
+ears = np.stack([left, right])     # (2, samples), the left ear first
+
+steady = psychoacoustics.loudness_moore_glasberg(ears, fs, field="free")
+print(f"ISO 532-2    {steady.loudness:.2f} sone")      # 6.43 sone
+print(f"left {steady.loudness_left:.2f}, right {steady.loudness_right:.2f} sone")   # 4.86, 1.57
+
+varying = psychoacoustics.loudness_moore_glasberg_time(ears, fs, field="free")
+print(f"ISO 532-3    {varying.n_max:.2f} sone")        # 6.36 sone, the peak long-term loudness
+
+hearing_model = psychoacoustics.loudness_ecma(ears, fs, field="free")
+print(f"ECMA-418-2   {hearing_model.loudness:.2f} sone_HMS")   # 3.73 sone_HMS
+```
+
+The levels here are those of the free field. A recording made at the eardrums of
+a dummy head takes `field="eardrum"` in the two Moore-Glasberg functions, and
+has to be equalized to the free or the diffuse field before `loudness_ecma()`.
+ISO 532-1:2017 has no model of two ears: `loudness_zwicker()` takes one channel
+at a time, and Annex D of the standard quotes the higher of the two values or
+their mean.
 
 ## References
 

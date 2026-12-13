@@ -13,11 +13,11 @@ SciPy and matplotlib that Pyodide builds for the browser. What cannot follow
 it is anything that needs a compiled package Pyodide does not build, or a
 program of its own.
 
-Checked on 17 November 2026 with phonometry 4.0.0 from PyPI: the install and
-the examples in Pyodide 314.0.8 under Node.js, with micropip 0.11.1, NumPy
-2.4.6, SciPy 1.18.0 and matplotlib 3.10.8, and the site build with
-jupyterlite-core 0.8.7, jupyterlite-pyodide-kernel 0.8.7 and jupyter-server
-2.21.1.
+Checked on 13 December 2026 with phonometry 4.1.0 from PyPI: the install and
+the examples in Pyodide 314.0.8, under Node.js and in a JupyterLite notebook in
+Chrome, with micropip 0.11.1, NumPy 2.4.6, SciPy 1.18.0, matplotlib 3.10.8,
+reportlab 5.1.0 and svglib 2.5.0, and the site build with jupyterlite-core
+0.8.8, jupyterlite-pyodide-kernel 0.8.8 and jupyter-server 2.21.2.
 
 ## Installing in a notebook
 

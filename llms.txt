@@ -99,7 +99,7 @@ If you are an AI assistant setting this up for a user: install from PyPI (no sys
 
 - [Overview](https://phonometry.dev/signals/metrology/): Defensible measurement: SPL calibration versus dBFS, GUM and Monte Carlo uncertainty, record qualification and class verifiers. · [full text, part 1 of 2](https://phonometry.dev/llms/llms-signals-metrology-1.txt) · [full text, part 2 of 2](https://phonometry.dev/llms/llms-signals-metrology-2.txt)
 - [Calibration and dBFS](https://phonometry.dev/signals/metrology/calibration/): Sensitivity factor from digital units to pascals: an IEC 60942 calibrator or a rated microphone sensitivity, the calibrator's own verdict, and dBFS.
-- [Measurement uncertainty (GUM and Monte Carlo)](https://phonometry.dev/signals/metrology/gum-uncertainty/): GUM law of propagation (ISO/IEC Guide 98-3:2008) and Monte Carlo (Supplement 1): combined and expanded uncertainty, Type B, coverage intervals.
+- [Measurement uncertainty (GUM and Monte Carlo)](https://phonometry.dev/signals/metrology/gum-uncertainty/): Measurement uncertainty in Python: the GUM law of propagation (ISO/IEC Guide 98-3), Type A and B inputs, expanded uncertainty and Monte Carlo (Supplement 1).
 - [Compliance and verification](https://phonometry.dev/signals/metrology/compliance-verification/): Classes of IEC 61672-1 and IEC 61260-1: what they claim, design verifiers, the IEC TC 29 rule, the conformance report and what needs a laboratory.
 - [Data qualification: stationarity and peaks](https://phonometry.dev/signals/metrology/data-qualification/): Qualification of a random record before analysis: Bendat & Piersol stationarity (reverse arrangements, runs) and Rice peak statistics.
 - [Random-Incidence and Diffuse-Field Response (IEC 61183)](https://phonometry.dev/signals/metrology/random-incidence/): Random incidence on a sound level meter: the IEC 61183:1994 directivity factor, and the random-incidence and diffuse-field sensitivity levels.
@@ -137,7 +137,7 @@ If you are an AI assistant setting this up for a user: install from PyPI (no sys
 
 - [Overview](https://phonometry.dev/perception/psychoacoustics/): Loudness (ISO 532, ECMA-418-2), sharpness, tonality, roughness, fluctuation strength, tonal assessment (ECMA-418-1, ISO/PAS 20065) and annoyance. · [full text, part 1 of 2](https://phonometry.dev/llms/llms-perception-psychoacoustics-1.txt) · [full text, part 2 of 2](https://phonometry.dev/llms/llms-perception-psychoacoustics-2.txt)
 - [Loudness](https://phonometry.dev/perception/psychoacoustics/loudness/): Zwicker loudness in sones (ISO 532-1) and ISO 226:2023 equal-loudness contours in Python; the ISO 532-2/-3 and ECMA-418-2 models have their own guide.
-- [Advanced Loudness (ISO 532-2/-3, ECMA-418-2)](https://phonometry.dev/perception/psychoacoustics/advanced-loudness/): ERB_N and the Cam scale, Moore-Glasberg loudness (ISO 532-2), time-varying loudness (ISO 532-3), Sottek loudness (ECMA-418-2) and which model to choose.
+- [Advanced Loudness (ISO 532-2/-3, ECMA-418-2)](https://phonometry.dev/perception/psychoacoustics/advanced-loudness/): Moore-Glasberg (ISO 532-2, ISO 532-3) and Sottek (ECMA-418-2) loudness, with one sound at both ears or a different one at each, and which model to choose.
 - [Sound Quality Metrics](https://phonometry.dev/perception/psychoacoustics/sound-quality/): Sharpness in acum (DIN 45692) and the ECMA-418-2 Sottek Hearing Model tonality (tu_HMS), roughness (asper) and fluctuation strength (vacil_HMS).
 - [Prominent Discrete Tones (ECMA-418-1)](https://phonometry.dev/perception/psychoacoustics/tone-prominence/): ECMA-418-1 tone-to-noise and prominence ratios: FFT verdicts for discrete tones, ECMA-74 positions and how to choose among four tonality metrics.
 - [Objective audibility of tones in noise (ISO/PAS 20065)](https://phonometry.dev/perception/psychoacoustics/tone-audibility/): ISO/PAS 20065:2016 audibility ΔL of a tone above its masking threshold: critical band, masking, peak detection and the ISO 1996-2 adjustment.
@@ -257,7 +257,7 @@ If you are an AI assistant setting this up for a user: install from PyPI (no sys
 
 - [Overview](https://phonometry.dev/vibration/structural/): Chain from machine vibration to noise in other rooms: ISO 7626 FRFs, ISO 10846 isolators, ISO/TS 7849 radiated power, EN 15657, EN 12354-5 and DIN 4150-3. · [full text, part 1 of 2](https://phonometry.dev/llms/llms-vibration-structural-1.txt) · [full text, part 2 of 2](https://phonometry.dev/llms/llms-vibration-structural-2.txt)
 - [Mechanical mobility and the FRF family (ISO 7626-1)](https://phonometry.dev/vibration/structural/mechanical-mobility/): ISO 7626-1:2011 FRF family: receptance, mobility, accelerance and their reciprocals, conversion, the SDOF resonator and ISO 7626-2 acceptance.
-- [Mobility by impact excitation (ISO 7626-5)](https://phonometry.dev/vibration/structural/impact-mobility/): Mobility measured with an impact hammer by ISO 7626-5:2019: force and exponential windows, averaged H1 and coherence, and the Annex A damping correction.
+- [Mobility by impact excitation (ISO 7626-5)](https://phonometry.dev/vibration/structural/impact-mobility/): Mobility from an impact hammer in Python by ISO 7626-5:2019: force and exponential windows, averaged H1, coherence and the Annex A damping correction.
 - [Plate junctions: wave approach and experimental SEA](https://phonometry.dev/vibration/structural/junction-transmission/): Two routes to the coupling loss factor: bending waves and Kij at rigid X, T, L and in-line plate junctions, and experimental SEA.
 - [Transfer stiffness of resilient elements (ISO 10846)](https://phonometry.dev/vibration/structural/transfer-stiffness/): ISO 10846 dynamic transfer stiffness of resilient elements: its level and loss factor, and the direct, indirect and driving-point methods (Parts 2 to 5).
 - [Vibration damage to structures](https://phonometry.dev/vibration/structural/structural-damage/): DIN 4150-3 guideline values: peak particle velocity by building class and frequency, buried pipes, long-term values and the bending stress.
@@ -275,7 +275,7 @@ If you are an AI assistant setting this up for a user: install from PyPI (no sys
 
 - [Overview](https://phonometry.dev/vibration/machinery/): Machine diagnosis from vibration: bearing, gear, motor and blade-passing families from the geometry, and the band-pass and envelope route to a defect. · [full text](https://phonometry.dev/llms/llms-vibration-machinery.txt)
 - [Machine fault frequencies](https://phonometry.dev/vibration/machinery/machine-diagnostics/): Fault frequencies of rotating machinery (Norton & Karczub, Section 8.4): bearing, gear-mesh, induction-motor and blade-pass families on an envelope.
-- [Evaluating machine vibration](https://phonometry.dev/vibration/machinery/machine-vibration-evaluation/): Machine grading from one broad-band measurement: ISO 20816-1 zones and change criterion, and ISO 10816-3 boundaries, ALARM and TRIP above 15 kW.
+- [Evaluating machine vibration](https://phonometry.dev/vibration/machinery/machine-vibration-evaluation/): Machine vibration severity in Python: ISO 20816-1 zones and change criterion, and ISO 10816-3 boundaries, ALARM and TRIP for machines above 15 kW.
 
 ### Vibration immission
 
@@ -313,7 +313,7 @@ If you are an AI assistant setting this up for a user: install from PyPI (no sys
 
 - [Overview](https://phonometry.dev/environment/sources/): Source descriptors for prediction: CNOSSOS-EU road and rail emission, ISO 11819-1 road surfaces, ISO 3095 rail vehicles and IEC 61400-11 wind turbines. · [full text, part 1 of 2](https://phonometry.dev/llms/llms-environment-sources-1.txt) · [full text, part 2 of 2](https://phonometry.dev/llms/llms-environment-sources-2.txt)
 - [CNOSSOS-EU road traffic source emission](https://phonometry.dev/environment/sources/cnossos-road-emission/): CNOSSOS-EU road traffic emission in Python (Directive 2002/49/EC Annex II): rolling and propulsion power per vehicle category, corrections and power per metre.
-- [CNOSSOS-EU railway source emission](https://phonometry.dev/environment/sources/cnossos-rail-emission/): CNOSSOS-EU railway emission (Directive 2002/49/EC Annex II): roughness, contact filter, impact, squeal, traction, aerodynamic noise and bridges.
+- [CNOSSOS-EU railway source emission](https://phonometry.dev/environment/sources/cnossos-rail-emission/): Railway noise emission in Python by CNOSSOS-EU (Directive 2002/49/EC Annex II): roughness, impact, squeal, traction, aerodynamic noise and bridges.
 - [Railway rolling-stock noise: the ISO 3095 type test](https://phonometry.dev/environment/sources/rolling-stock-noise/): Train, locomotive and wagon noise by the ISO 3095:2013 type test: stationary, constant-speed, starting and braking tests on an EN 15610/EN 15461 track.
 - [Road-surface noise: the statistical pass-by method](https://phonometry.dev/environment/sources/road-surface-pass-by/): Road-surface noise by the ISO 11819-1 statistical pass-by method: how much a surface adds, level against log speed, the SPBI and the Annex E example.
 - [Wind-turbine noise: sound power and tonal audibility](https://phonometry.dev/environment/sources/wind-turbine-noise/): IEC 61400-11 wind-turbine emission: apparent sound power level at the rotor centre, and the tonal-audibility chain that decides if a tone is audible.
@@ -383,7 +383,7 @@ If you are an AI assistant setting this up for a user: install from PyPI (no sys
 ### Broadcast
 
 - [Overview](https://phonometry.dev/devices/broadcast/): Two broadcast meters: ITU-R BS.1770 gated loudness in LUFS with the EBU R 128 target and true peak, and the ITU-R BS.468-4 quasi-peak meter. · [full text](https://phonometry.dev/llms/llms-devices-broadcast.txt)
-- [Programme loudness and true peak (BS.1770 / EBU R 128)](https://phonometry.dev/devices/broadcast/program-loudness/): Programme loudness by ITU-R BS.1770-5 and EBU R 128: gated LUFS, momentary and short-term meters, loudness range and true peak.
+- [Programme loudness and true peak (BS.1770 / EBU R 128)](https://phonometry.dev/devices/broadcast/program-loudness/): Programme loudness in Python by ITU-R BS.1770-5 and EBU R 128: gated LUFS, momentary and short-term meters, loudness range and true peak.
 - [Quasi-peak programme meter (ITU-R BS.468-4)](https://phonometry.dev/devices/broadcast/quasi-peak/): ITU-R BS.468-4 quasi-peak detector: tone-burst acceptance windows instead of a time constant, and the 0.775 V calibration behind dBqps.
 
 ### Noise control

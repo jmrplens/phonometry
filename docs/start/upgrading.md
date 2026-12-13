@@ -12,7 +12,10 @@ work is an import sweep, and this page is mostly a map.
 Read the first two sections and you can fix the imports. Read the third even
 if you are in a hurry, because in four places, one of them only for code
 written against 4.0.0rc1, the obvious fix is the wrong one, and three of those
-four change a number without raising anything.
+four change a number without raising anything. Moving to 4.1.0 or later changes a
+few more, again with nothing raised, because it corrected them: the
+Moore-Glasberg loudness above all, as
+[the last section](#what-410-corrected) says.
 
 ## The one rule: imports move down one level
 
@@ -3146,3 +3149,22 @@ now kept in two more places, the blocks of `read_blocks` and the waveforms
 inside five results. Every other formula is untouched. 4.0 rearranged the
 furniture and put the unit on the label; apart from what this section lists, it
 did not recompute anything.
+
+### What 4.1.0 corrected
+
+Release 4.1.0, of 12 December 2026, corrected results that 3.3.0 and 4.0.1 both
+give. The names are those of 4.0, and none changes. Recompute what falls in one
+of these rows:
+
+| What moved | 3.3.0 to 4.0.1 | 4.1.0 |
+| --- | --- | --- |
+| `psychoacoustics.loudness_moore_glasberg_time` (ISO 532-3) for a strong tone or narrow band, above all a low one, for any tone sampled at a rate other than 32 kHz, and its frames at 44.1, 22.05 and 11.025 kHz | a tone of 1.3 s at 90 dB in a free field: $N_\text{max}$ of 5.80 sone at 50 Hz and 2.71 sone at 25 Hz; a 500 Hz tone at 60 dB: 3.69 sone at 44.1 kHz; a 2 s signal at 44.1 kHz: 2005 frames 0.9977 ms apart, the last at 2.004 s on `times` | 4.74 sone and 0.66 sone: 22 % too loud before at 50 Hz, and four times the value at 25 Hz; 3.54 sone, as at 32 kHz; 2000 frames 1 ms apart, the last at 1.999 s |
+| `psychoacoustics.loudness_moore_glasberg_from_third_octave` (ISO 532-2) for a sound with most of its energy in one low band | 0.137 sone for 80 dB in the 25 Hz band alone | 0.112 sone: 21 % too loud before |
+| `psychoacoustics.loudness_moore_glasberg` and `loudness_moore_glasberg_from_spectrum` (ISO 532-2) for several components close together at a high level | 37.9 sone for two tones 0.45 ERB apart at 250 Hz and 95 dB | 36.6 sone: 3.7 % too loud before. A single tone does not move |
+| `materials.in_situ_reflection_factor`, `power_reflection_coefficient` and `in_situ_absorption_coefficient` (ISO 13472-1) for several responses stacked in one array, with `n` left out | an FFT length read from the whole stack: twice the bins for two responses | the spectrum each response gives alone |
+| `metrology.sensitivity` with `narrowband=True` for a stereo take of shape `(samples, channels)` | `narrowband` ignored | the tone read in a narrow band, as for the other layout |
+
+The [advanced loudness guide](../perception/psychoacoustics/advanced-loudness.md)
+says beside each function what was wrong, and the
+[changelog](https://github.com/jmrplens/phonometry/blob/main/CHANGELOG.md) lists
+everything else that release changed.

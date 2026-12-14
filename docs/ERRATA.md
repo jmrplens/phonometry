@@ -281,6 +281,38 @@ in the same order.
   the printed 0.97 with a tolerance that documents the recomputed 0.9621.
 - **Status:** unreported.
 
+## ISO 10326-1:2016, 10.2.3, Formula (3) (a correction whose four symbols all carry the asterisk)
+
+- **Location:** 10.2.3, the sentence that introduces Formula (3) on printed
+  folio 11 (PDF page 17) and Formulae (3) and (4) on printed folio 12 (PDF
+  page 18) of ISO 10326-1:2016.
+- **The print:** "the magnitude on the seat, $a_\mathrm{wS}$, shall be
+  corrected according to the ratio between the measured test input magnitude,
+  $a_\mathrm{wP}$, and the intended input value $a^{*}_\mathrm{wP}$. The
+  corrected magnitude on the seat, $a^{*}_\mathrm{wS}$, is given in Formula
+  (3):" and then
+  $a^{*}_\mathrm{wS} = \dfrac{a^{*}_\mathrm{wS} \cdot a^{*}_\mathrm{wP}}{a^{*}_\mathrm{wP}}$
+  (3), "or in Formula (4): $a^{*}_\mathrm{wS} = \mathrm{SEAT} \cdot a^{*}_\mathrm{wP}$".
+- **The problem:** every symbol of Formula (3) carries the asterisk, so it
+  reduces to $a^{*}_\mathrm{wS} = a^{*}_\mathrm{wS}$ and corrects nothing.
+  The sentence above it names the measured $a_\mathrm{wS}$ and
+  $a_\mathrm{wP}$, without asterisks, as what is corrected and what the ratio
+  is taken against, and Formula (4) with the SEAT factor of Formula (2),
+  $a_\mathrm{wS}/a_\mathrm{wP}$, gives
+  $a^{*}_\mathrm{wS} = a_\mathrm{wS}\,a^{*}_\mathrm{wP}/a_\mathrm{wP}$. That
+  is the formula meant: the asterisks on the measured seat value in the
+  numerator and on the measured platform value in the denominator are wrong.
+- **Evidence:** Verified on PDF page 17 (printed p. 11) and PDF page 18
+  (printed p. 12) of ISO 10326-1:2016: four asterisks in Formula (3), against
+  the measured $a_\mathrm{wS}$ and $a_\mathrm{wP}$ the sentence names.
+- **Library behaviour:**
+  [`corrected_seat_acceleration`](../src/phonometry/vibration/human/seat_vibration.py)
+  computes $a_\mathrm{wS}\,a^{*}_\mathrm{wP}/a_\mathrm{wP}$ through the SEAT
+  factor, as Formula (4) does;
+  `tests/vibration/human/test_seat_vibration.py::test_the_correction_of_10_2_3_is_formula_4_with_2_substituted`
+  and the conformance row "ISO 10326-1:2016 Formula (4)" pin it.
+- **Status:** unreported.
+
 ## Ainslie (2010), Equation (4.6) vs its own folio 177, and the exponent of Equation (4.13)
 
 - **Location:** *Principles of Sonar Performance Modelling* (Springer 2010),
@@ -6070,6 +6102,54 @@ in the same order.
   derivation is not sent to the wrong equation.
 - **Status:** unreported.
 
+## ISO 3741:2010, G.4.3.7 (a worst-case contribution the formula above it does not give, and a minimum credited to the wrong equation)
+
+- **Location:** Annex G (informative), G.4.3.7 "Reverberation time,
+  $T_{60}$", on printed folio 56 (PDF page 65) of BS EN ISO 3741:2010, and
+  the inequality of 5.3 it refers to, on printed folio 7 (PDF page 16).
+- **The print:** G.4.3.7:
+  $u_T = \sqrt{2{,}42\,T_{60}/f + s_T^2/N_\mathrm{decays}}$, "where
+  $N_\mathrm{decays}$ is the total number of reverberation time decay
+  measurements, (typical $N_\mathrm{decays}$ = 120)", and
+  $c_T = -4{,}3/T_{60} - 240\,V/(T_{60}^2\,S\,c)$; then "Using the minimum 1 s
+  reverberation time from Equation (6) and assuming a standard deviation
+  $s_T$ = 0,2 s at 500 Hz, the sensitivity coefficient is −5 dB/s and the
+  worst case uncertainty contribution $u_T c_T$ = 1 dB." 5.3 prints
+  $T_{60} > V/S$ as Inequality (7), and the sentence under it reads "If the
+  requirement for the reverberation time given by Inequality (6) is not met".
+- **The problem:** two defects in one sentence. (a) The worst-case
+  contribution is not what the formula printed above it gives. With
+  $T_{60}$ = 1 s, $f$ = 500 Hz, $s_T$ = 0.2 s and the 120 decays the clause
+  calls typical, $u_T = \sqrt{2.42/500 + 0.04/120} = 0.0719$ s, and
+  0.0719 s × 5 dB/s = 0.36 dB. The printed 1 dB is $s_T c_T$, 0.2 s × 5 dB/s:
+  the standard deviation of a single decay put where the clause has just
+  defined the uncertainty. The formula reaches 1 dB only with one decay
+  (1.06 dB), and 8.7 measures the reverberation time "in accordance with
+  ISO 3382-2", whose least demanding method still takes two decays, which give
+  0.79 dB. The coefficient is sound: Equation (20) depends on $T_{60}$ through
+  $10 \lg(A/A_0)$ and $4.34\,A/S$ with $A = 55.26\,V/(c\,T_{60})$, whose
+  derivatives are the two printed terms, and a cube of the 200 m³ Table 1
+  asks for at 100 Hz has $V/S$ = 0.97 m and $c_T$ = −4.98 dB/s at 343 m/s.
+  (b) Equation (6) is the definition of the sound energy level in 3.18. The
+  minimum reverberation time is Inequality (7) of 5.3, $T_{60} > V/S$, which
+  for that cube is the 1 s the example uses; 5.3 itself calls its inequality
+  "(6)" in the sentence below it.
+- **Consequence:** a reader who budgets the reverberation time as the example
+  does carries a 1 dB term where the clause's own formula gives 0.36 dB,
+  almost three times as much. The sister clause of ISO 3743-2:2018,
+  D.4.2.11, repeats the construction (see the entry on ISO 3743-2:2018,
+  D.4.2.11 and Table D.2).
+- **Evidence:** Verified on PDF page 65 (printed p. 56), PDF page 16 (printed
+  p. 7), PDF page 15 (printed p. 6), PDF page 27 (printed p. 18) and PDF page
+  31 (printed p. 22) of BS EN ISO 3741:2010: the formula, the coefficient and
+  the example as printed, Inequality (7) with its "(6)", Equation (6) as the
+  sound energy level, 8.7, and Equation (20) with $A = 55.26\,V/(c\,T_{60})$.
+  The minimum of two decays is Table 1 on PDF page 12 (printed p. 4) of
+  BS EN ISO 3382-2:2008.
+- **Library behaviour:** the Annex G budget is not modelled. No number
+  changes.
+- **Status:** unreported.
+
 ## ISO 3743-1:2010, 9.1, Equation (21) (the total standard deviation written $\sigma_\mathrm{TO}$)
 
 - **Location:** 9.1 "Methodology", Equation (21).
@@ -7109,6 +7189,78 @@ in the same order.
   round the turn. Its docstring says all three choices are choices.
 - **Status:** unreported.
 
+## ISO 3382-2:2008, Figures A.1 and A.2 (curves that stand a factor of $\sqrt{2}$ below the equation they draw)
+
+- **Location:** Annex A (informative), Figure A.1 on printed folio 12 (PDF
+  page 20) and Figure A.2 on printed folio 13 (PDF page 21) of
+  BS EN ISO 3382-2:2008, which incorporates the ISO corrigendum of April 2009
+  that replaced Figure A.2; against Equation (2) on printed folio 7 (PDF page
+  15), the bandwidths of 7.1 on printed folio 8 (PDF page 16) and Table 1 on
+  printed folio 4 (PDF page 12).
+- **The print:** both figures plot "$\sigma(\bar{T}_{20})/\bar{T}_{20}$ is
+  the coefficient of variation of $T_{20}$, %" against "$f_\mathrm{c}T_{20}$
+  is the centre frequency × reverberation time", and their captions say "The
+  curves represent survey, engineering and precision methods". Equation (2)
+  is $\sigma(T_{20}) = 0{,}88\,T_{20}\sqrt{\dfrac{1+(1{,}90/n)}{N\,B\,T_{20}}}$,
+  7.1 gives "For an octave filter, $B = 0{,}71 f_\mathrm{c}$, and for
+  one-third-octave filter, $B = 0{,}23 f_\mathrm{c}$", and Table 1 gives 2, 6
+  and 12 source-microphone combinations with 1, 2 and 3 decays in each
+  position for the survey, engineering and precision methods.
+- **The problem:** the curves are not Equation (2) with the numbers of
+  Table 1. With $X = f_\mathrm{c} T_{20}$ the equation gives a coefficient of
+  variation of $0.88\sqrt{(1 + 1.90/n)/(N\,k\,X)}$, with $k$ = 0.71 or 0.23:
+  at the first octave marker, $X$ = 31.25, that is 22.5 %, 10.65 % and
+  6.89 % for the three methods, where Figure A.1 puts its markers at 15.9 %,
+  7.5 % and 4.85 %. Every marker of both figures stands at the equation's
+  value divided by $\sqrt{2}$: where the curves are above 5 % the ratio of
+  equation to marker is 1.39 to 1.42 at every marker of all six curves, and
+  below that it stays within what a marker can be read to against the grid.
+  The octave survey curve runs 15.9, 11.3, 7.95, 5.65, 3.98 and 2.84 % from
+  $X$ = 31.25 to 1 000, and the equation divided by $\sqrt{2}$ gives 15.91,
+  11.25, 7.95, 5.62, 3.98 and 2.81 %; the first one-third-octave markers, at
+  $X$ = 25, stand at 31.4, 15.0 and 9.75 % against 31.25, 14.79 and 9.57 %.
+  No $N$, $n$ or $B$ printed in the document yields a constant factor across
+  the three methods: the figures were drawn with twice the product
+  $N\,B\,T_{20}$ of the equation they illustrate. The equation is the one
+  ISO 3382-1:2009 prints as its Equation (4).
+- **Consequence:** a reader who takes the uncertainty off either figure
+  reports a coefficient of variation 29 % below the one Equation (2) gives
+  for the same positions and decays.
+- **Evidence:** the markers read against the grid of the printed figures and
+  Equation (2), its bandwidths and Table 1 read on their pages. Verified on
+  PDF pages 20 and 21 (printed pp. 12 and 13), PDF pages 15 and 16 (printed
+  pp. 7 and 8) and PDF page 12 (printed p. 4) of BS EN ISO 3382-2:2008, and
+  on PDF page 17 (printed p. 9) of BS EN ISO 3382-1:2009, whose Equation (4)
+  prints the same 0.88 and 1.90.
+- **Library behaviour:**
+  [`reverberation_time_standard_deviation`](../src/phonometry/room/acoustics.py)
+  implements the equation, not the figures, and no number is read off them.
+  No change was required.
+- **Status:** unreported.
+
+## ISO 3382-2:2008, Annex C, Equation (C.3) (a correction term counted with an $m$ the annex never defines)
+
+- **Location:** Annex C (informative), "Formulas for the least-squares fit
+  method", Equation (C.3) on printed folio 16 (PDF page 24) of
+  BS EN ISO 3382-2:2008.
+- **The print:**
+  $b = \dfrac{\sum_{i=1}^{n}(t_i L_i) - m\bar{t}\bar{L}}{\sum_{i=1}^{n}(t_i^2) - m\bar{t}^2}$,
+  with $\bar{L} = \dfrac{1}{n}\sum_{i=1}^{n} L_i$ dB (C.4) and
+  $\bar{t} = \dfrac{1}{n}\sum_{i=1}^{n} t_i$ (C.5).
+- **The problem:** the sums of (C.3) and the means of (C.4) and (C.5) all run
+  to $n$, but the two correction terms of (C.3) are counted with $m$, which no
+  list of the annex or of the document defines. The least-squares slope needs
+  the number of samples there, so $m$ stands for $n$. A reader who takes $m$ for
+  anything else gets a slope that is not the least-squares one.
+- **Evidence:** Verified on PDF page 24 (printed p. 16) of
+  BS EN ISO 3382-2:2008: both correction terms print $m$, beneath and above
+  sums whose upper limit prints $n$.
+- **Library behaviour:** the decay times of
+  [`phonometry.room`](../src/phonometry/room/acoustics.py) fit the line by
+  ordinary least squares over the samples in the evaluation range, which is
+  (C.3) with $n$ in both places. No change was required.
+- **Status:** unreported.
+
 ## IEC 60534-8-3:2010, Annex A (the piping geometry factor is printed rounded, and the annex did not use the rounded value)
 
 - **Location:** Annex A (informative), A.2, the "Given data" block on printed
@@ -7204,6 +7356,34 @@ in the same order.
   computes $G_x$ from Table 6, and the conformance row "Pipe transmission
   loss, example 7, 24 bands" reproduces every printed loss, which the printed
   $G_x$ could not.
+- **Status:** unreported.
+
+## IEC 60534-8-3:2010, Clause 5.2 and Table 3 (regime V opens at $x_{CE}$ in the table and above it in the clause)
+
+- **Location:** Clause 5.2, the list of regimes on printed folio 14 (PDF page
+  16), against the Regime column of Table 3 on printed folio 17 (PDF page 19)
+  of BS EN 60534-8-3:2011.
+- **The print:** the clause lists "Regime IV If $x_B < x \le x_{CE}$" and
+  "Regime V If $x_{CE} < x$". Table 3 prints regime IV as
+  $x_B < x \le x_{CE}$ and regime V as $x_{CE} \le x$.
+- **The problem:** the table's last two rows overlap at the single point
+  $x = x_{CE}$, which both claim, and its regime V condition contradicts the
+  clause, whose five intervals are each closed at the top and never overlap.
+  Regimes I to IV agree in both places.
+- **Consequence:** none for a number. At $x = x_{CE} = 1 - 1/(22\,\alpha)$
+  the regime IV argument $1/(\alpha(1 - x))$ is 22, which is the constant of
+  regime V, so the two rows give the same Mach number (2.663 192 for
+  $\gamma$ = 1.4 and $F_L$ = 0.792/0.984), and with it the same efficiency and
+  peak frequency. The defect is the assignment: code that dispatches on the
+  table's conditions has to choose which row the boundary takes.
+- **Evidence:** Verified on PDF page 16 (printed p. 14) and PDF page 19
+  (printed p. 17) of BS EN 60534-8-3:2011: a bare $<$ in the clause and a
+  $\le$ in the table.
+- **Library behaviour:**
+  [`flow_regime`](../src/phonometry/noise_control/valves.py) follows the
+  clause and puts $x = x_{CE}$ in regime IV;
+  `tests/noise_control/test_valves.py::TestRegimeBoundaries::test_the_fifth_regime_starts_above_its_boundary_and_not_at_it`
+  pins the boundary and the first value above it.
 - **Status:** unreported.
 
 ## IEC 60534-8-4:2005, Equation (12) (the Strouhal number is printed one way in the clause and another in the annex)

@@ -48,7 +48,7 @@ Weightings and levels are class 1 per
 
 <a href="https://github.com/jmrplens/phonometry/blob/v4.1.0/docs/CONFORMANCE.md"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/v4.1.0/.github/badges/conformance-summary.svg" alt="All 2015 conformance checks pass, across 112 domains, against 230 normative designations and 121 further published sources"></a>
 
-<img src="https://raw.githubusercontent.com/jmrplens/phonometry-assets/a6e56d3504d9485e4e0402fa87ad71260ed8d924/images/anim_fdtd_pillar_hall_poster.webp" alt="An 800 Hz plane wavefront sweeps through a hall of rigid columns in a 2D FDTD simulation; every column diffracts the front and the scattered wavelets interfere until the whole hall is filled" width="100%">
+<img src="https://raw.githubusercontent.com/jmrplens/phonometry-assets/41f59e827091f1995cbcc798b52ff56f41f60584/images/anim_fdtd_pillar_hall_poster.webp" alt="An 800 Hz plane wavefront sweeps through a hall of rigid columns in a 2D FDTD simulation; every column diffracts the front and the scattered wavelets interfere until the whole hall is filled" width="100%">
 
 *An 800 Hz wavefront threading a hall of columns, computed with the library's
 own [2D FDTD engine](https://github.com/jmrplens/phonometry/blob/v4.1.0/docs/simulation/fdtd-simulation.md)

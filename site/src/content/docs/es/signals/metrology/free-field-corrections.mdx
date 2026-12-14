@@ -57,7 +57,7 @@ manual da a la frecuencia de comprobación de la calibración.
 Esta página recorre cada paso sobre un sonómetro sintético de clase 1 y sobre
 los dos balances resueltos que imprime la norma.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/free_field_correction.svg" alt="Dos paneles frente a la frecuencia en las nueve octavas exactas de 63 Hz a 16 kHz. Izquierda: la corrección de campo libre de un sonómetro sintético con un calibrador multifrecuencia por la Fórmula (D.7), cerca de 0 dB hasta 1 kHz y subiendo a 0,6 dB a 4 kHz, 1,7 dB a 8 kHz y 5 dB a 16 kHz, una banda estrecha a su alrededor para el intervalo de tres micrófonos, y la corrección de campo libre del micrófono de referencia en trazos, por encima de ella hasta 500 Hz, igual a 1 kHz y por debajo más arriba. Derecha: la corrección del mismo sonómetro con un actuador electrostático por la Fórmula (F.13), nula a 1 kHz por construcción y subiendo a 7,4 dB a 16 kHz, con la sensibilidad normalizada del canal de referencia en trazos" width="100%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/free_field_correction.svg" alt="Dos paneles frente a la frecuencia en las nueve octavas exactas de 63 Hz a 16 kHz. Izquierda: la corrección de campo libre de un sonómetro sintético con un calibrador multifrecuencia por la Fórmula (D.7), cerca de 0 dB hasta 1 kHz y en ascenso hasta 0,6 dB a 4 kHz, 1,7 dB a 8 kHz y 5 dB a 16 kHz, una banda estrecha a su alrededor para el intervalo de tres micrófonos, y la corrección de campo libre del micrófono de referencia en trazos, por encima de ella hasta 500 Hz, igual a 1 kHz y por debajo más arriba. Derecha: la corrección del mismo sonómetro con un actuador electrostático por la Fórmula (F.13), nula a 1 kHz por construcción y en ascenso hasta 7,4 dB a 16 kHz, con la sensibilidad normalizada del canal de referencia en trazos" width="100%" />
 
 *La corrección del sonómetro sintético con su calibrador (izquierda) y con un
 actuador electrostático (derecha), con el propio `.plot()` de los resultados.*
@@ -131,7 +131,7 @@ Una tolerancia `np.inf` deja una banda fuera del ajuste, y
 `pressure_indicated_level=` añade la respuesta en campo de presión, de la
 que salen `pressure_to_free_field_correction` y $L_3$.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/free_field_adjustment.svg" alt="La desviación de la indicación en campo libre del sonómetro sintético respecto del nivel incidente en los 25 tercios de octava de 63 Hz a 16 kHz, antes del ajuste (gris en trazos, de unos +0,3 a +0,5 dB hasta 8 kHz y bajando a -0,8 dB a 16 kHz) y después (continua, 0,37 dB más baja, a menos de 0,15 dB de cero hasta 6,3 kHz y -1,2 dB a 16 kHz), dentro de la banda sombreada de tolerancia de más o menos 1 dB que se estrecha a 0,7 dB a 1 kHz y se ensancha a 2,5 dB a 16 kHz, con una línea de puntos en la frecuencia de comprobación de la calibración de 1 kHz; el título dice Valor de ajuste Delta L = L1 - L4 = 0,02 dB" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/free_field_adjustment.svg" alt="La desviación de la indicación en campo libre del sonómetro sintético respecto del nivel incidente en los 25 tercios de octava de 63 Hz a 16 kHz, antes del ajuste (gris en trazos, de unos +0,3 a +0,5 dB hasta 8 kHz y en descenso hasta -0,8 dB a 16 kHz) y después (continua, 0,37 dB más baja, a menos de 0,15 dB de cero hasta 6,3 kHz y -1,2 dB a 16 kHz), dentro de la banda sombreada de tolerancia de más o menos 1 dB que se estrecha a 0,7 dB a 1 kHz y se ensancha a 2,5 dB a 16 kHz, con una línea de puntos en la frecuencia de comprobación de la calibración de 1 kHz; el título dice Valor de ajuste Delta L = L1 - L4 = 0,02 dB" width="88%" />
 
 *La respuesta en campo libre antes y después del ajuste, dentro de las
 tolerancias de clase 1 con que se ponderó.*
@@ -391,7 +391,7 @@ lugar de dejar que `if verify_correction_uncertainty(...):` dé por buena
 cualquier medición. El margen más justo está a 16 kHz, 0,04 dB por debajo de
 los 0,50 dB del apartado 12.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/free_field_verification.svg" alt="La incertidumbre expandida de las correcciones del calibrador en las nueve octavas exactas de 63 Hz a 16 kHz, 0,12 dB hasta 1 kHz y subiendo a 0,28 dB a 8 kHz y 0,46 dB a 16 kHz, por debajo del máximo escalonado del apartado 12, 0,25 dB hasta 4 kHz, 0,35 dB por encima y 0,50 dB desde 10 kHz, con el intervalo de las correcciones entre los tres micrófonos por debajo de ambos, de 0,003 dB a 0,23 dB; el título dice Apartado 12: dentro del máximo en todas las frecuencias" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/free_field_verification.svg" alt="La incertidumbre expandida de las correcciones del calibrador en las nueve octavas exactas de 63 Hz a 16 kHz, 0,12 dB hasta 1 kHz y en ascenso hasta 0,28 dB a 8 kHz y 0,46 dB a 16 kHz, por debajo del máximo escalonado del apartado 12, 0,25 dB hasta 4 kHz, 0,35 dB por encima y 0,50 dB desde 10 kHz, con el intervalo de las correcciones entre los tres micrófonos por debajo de ambos, de 0,003 dB a 0,23 dB; el título dice Apartado 12: dentro del máximo en todas las frecuencias" width="88%" />
 
 *La incertidumbre expandida y el intervalo entre micrófonos, por debajo del
 máximo del apartado 12.*
@@ -474,7 +474,7 @@ calibrador acústico multifrecuencia (Fórmula (D.7)), un acoplador de
 comparación (Fórmula (E.6), con las lecturas nombradas por lo que miden) y un
 actuador electrostático (Fórmula (F.13), normalizada a la frecuencia de
 comprobación de la calibración), promediadas entre las determinaciones y
-conservando su intervalo entre micrófonos; el balance de incertidumbre del
+acompañadas de su intervalo entre micrófonos; el balance de incertidumbre del
 Anexo I con las quince componentes de la Tabla I.1, la componente de presión
 estática del apartado 6 y el factor de cobertura de Welch-Satterthwaite; los
 máximos de los apartados 9 a 14 y el requisito sobre el intervalo de los

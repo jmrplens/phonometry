@@ -6,7 +6,8 @@ copied into prompts, tools and indexes that are never refreshed. They used to
 change as the site grew: an area past the budget of one fetch was cut into
 ``-1`` and ``-2`` parts and its own name answered 404 from the next deploy on.
 Fourteen names went that way between the index of one week and the next, and
-``llms-start.txt`` was about to follow. ``site/src/data/llms-shards.json``
+``llms-start.txt`` was about to follow; twenty-five older ones had gone when
+the sections of the documentation were renamed. ``site/src/data/llms-shards.json``
 records every name the site has published; a run writes each of them again,
 an area published whole that comes to need parts keeps its name as the list
 of its parts, an area published in parts is cut into at least as many, and a
@@ -57,6 +58,40 @@ RETIRED_BEFORE_THE_RECORD = (
     "vibration-structural",
 )
 
+#: The names the site published between 2026-07-29 and 2026-08-04 and the
+#: renaming of the sections retired, each with the shard that covers its
+#: subject now: the area of the same subject, its first part when it has
+#: several. Every target holds at least one page the old file held; ``other``
+#: held a single one, the guide of the heavy impact sources, and leads to the
+#: part that carries it.
+RETIRED_WITH_THE_OLD_SECTIONS = {
+    "absorbers": "materials-absorbers-1",
+    "aircraft-wind": "aircraft",
+    "calibration-uncertainty": "signals-metrology-1",
+    "core-signal-analysis": "signals",
+    "diffusion-surfaces": "materials-diffusers",
+    "electroacoustics": "devices-electroacoustics-1",
+    "hearing-exposure": "perception-hearing",
+    "human-vibration": "vibration-human",
+    "insulation-design": "buildings-design-1",
+    "levels-weighting": "signals-levels",
+    "noise-control": "devices-noise-control-1",
+    "octave-filtering": "signals-filters",
+    "other": "buildings-insulation-2",
+    "outdoor-sound": "environment-propagation-1",
+    "psychoacoustics": "perception-psychoacoustics-1",
+    "room-acoustics": "buildings-rooms-1",
+    "signal": "signals",
+    "signal-filters": "signals-filters",
+    "signal-levels": "signals-levels",
+    "signal-metrology": "signals-metrology-1",
+    "signal-spectra": "signals-spectra-1",
+    "sound-insulation": "buildings-insulation-1",
+    "sound-power": "devices-emission",
+    "speech": "perception-speech",
+    "structure-borne": "vibration-structural-1",
+}
+
 
 def _page(dump: Dump, route: str, size: int) -> str:
     """A page of one section of about *size* bytes of prose."""
@@ -96,13 +131,15 @@ def test_the_record_holds_every_shard_the_committed_index_links() -> None:
     )
 
 
-def test_every_name_retired_before_the_record_is_redirected_to_its_first_part() -> None:
-    """The names the 4.0.0 deploy stopped writing answer with their first part."""
+def test_every_name_retired_before_the_record_is_redirected_to_its_subject() -> None:
+    """An area cut into parts answers with its first, a renamed one with its heir."""
     record = llms._read_shard_names(llms.SHARD_NAMES)
-    assert dict(record.redirects) == {
-        name: f"{name}-1" for name in RETIRED_BEFORE_THE_RECORD
+    expected = {
+        **{name: f"{name}-1" for name in RETIRED_BEFORE_THE_RECORD},
+        **RETIRED_WITH_THE_OLD_SECTIONS,
     }
-    assert {f"{name}-1" for name in RETIRED_BEFORE_THE_RECORD} <= record.published
+    assert dict(record.redirects) == expected
+    assert set(expected.values()) <= record.published
 
 
 # --- The guard ----------------------------------------------------------------

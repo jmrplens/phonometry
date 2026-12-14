@@ -432,7 +432,7 @@ Los verificadores califican *tu* configuración. El
 [informe de conformidad](/es/reference/conformance/) es la
 evidencia complementaria: {totalChecks} comprobaciones numéricas sobre
 {domains} dominios, frente a {designations} designaciones normativas y
-{sources} fuentes publicadas adicionales, cada fila anclando una magnitud
+{sources} fuentes publicadas adicionales; cada fila ancla una magnitud
 implementada al valor esperado de la propia norma de referencia, con el
 valor calculado, la diferencia con signo y un veredicto de pasa/falla al
 lado. Se regenera con cada pull request y la construcción falla si deriva
@@ -571,8 +571,8 @@ La misma honestidad se aplica a esta biblioteca, en las dos direcciones:
 Qué afirma una clase de prestaciones en IEC 61672-1:2013 e IEC 61260-1:2014 y
 cómo la afirmación se encadena a través de una medición; los verificadores
 públicos (`verify_weighting_class`, `verify_filter_class`,
-`verify_intensity_class`, con `weighting_class_limits` y `class_limits`
-publicando las máscaras, y los dos últimos devolviendo un resultado que lleva
+`verify_intensity_class`, con `weighting_class_limits` y `class_limits`,
+que publican las máscaras, y los dos últimos, que devuelven un resultado que lleva
 `.plot()` y la ficha acreditada, y `verify_time_invariance` para el ensayo de
 barrido de un banco de filtros); los ocho verificadores que califican un
 instrumento medido en vez de un diseño, y

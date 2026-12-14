@@ -129,7 +129,7 @@ noche estable la cizalladura medida es mayor y el buje ve más viento del que
 sugiere la velocidad a 10 m. Derecha: dejar fuera los cuatro aerogeneradores más
 silenciosos baja el total 0,9 dB, y el quinto lo bajaría más, así que tres
 aerogeneradores fijan la velocidad de clasificación; los rombos son los tres más
-ruidosos juntos llegando a la línea discontinua. La figura numera los
+ruidosos que juntos llegan a la línea discontinua. La figura numera los
 aerogeneradores desde 1, así que los `indices` (1, 3, 0) de arriba son en ella
 los aerogeneradores 2, 4 y 1.*
 
@@ -271,7 +271,7 @@ atmósferas en 100 Hz: el 80 % danés por debajo y el 70 % del título por encim
 La orden termina en 160 Hz con 0,38 y 0,55 dB/km a 125 Hz y 160 Hz, que la TS
 sustituyó por sus propios valores al 70 %.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/wind_turbine_receptor_low_frequency.svg" alt="Dos paneles. Izquierda: los niveles de banda de baja frecuencia ponderados A de tres aerogeneradores en una vivienda de 10 Hz a 200 Hz según la Ecuación (C.1), en el exterior subiendo de menos 11 dB a 10 Hz a 29 dB a 200 Hz con un total de 35,1 dB, y en el interior tras la fachada de ladrillo danesa de la Tabla C.3, aplanándose entre 6 dB y 8 dB por encima de 40 Hz con un total de 16,5 dB. Derecha: cada celda impresa de atenuación del aire de la Tabla C.2 de 25 Hz a 200 Hz menos la ISO 9613-1 a 10 grados C, una línea al 70 % y otra al 80 % de humedad relativa, con una franja sombreada de más o menos 0,005 dB/km para el redondeo impreso; la línea del 80 % se mantiene dentro de la franja o justo por encima hasta 100 Hz y salta a unos 0,035 dB/km desde 125 Hz, mientras que la del 70 % baja a menos 0,02 dB/km entre 50 Hz y 100 Hz y vuelve a la franja desde 125 Hz" width="96%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/wind_turbine_receptor_low_frequency.svg" alt="Dos paneles. Izquierda: los niveles de banda de baja frecuencia ponderados A de tres aerogeneradores en una vivienda de 10 Hz a 200 Hz según la Ecuación (C.1), que en el exterior suben de menos 11 dB a 10 Hz a 29 dB a 200 Hz con un total de 35,1 dB, y en el interior tras la fachada de ladrillo danesa de la Tabla C.3 se aplanan entre 6 dB y 8 dB por encima de 40 Hz con un total de 16,5 dB. Derecha: cada celda impresa de atenuación del aire de la Tabla C.2 de 25 Hz a 200 Hz menos la ISO 9613-1 a 10 grados C, una línea al 70 % y otra al 80 % de humedad relativa, con una franja sombreada de más o menos 0,005 dB/km para el redondeo impreso; la línea del 80 % se mantiene dentro de la franja o justo por encima hasta 100 Hz y salta a unos 0,035 dB/km desde 125 Hz, mientras que la del 70 % baja a menos 0,02 dB/km entre 50 Hz y 100 Hz y vuelve a la franja desde 125 Hz" width="96%" />
 
 *Derecha: una celda y un valor calculado que difieren en menos de 0,005 dB/km se
 imprimen con el mismo número. Hasta 100 Hz las celdas son las de la atmósfera
@@ -406,7 +406,7 @@ print(round(block.prominence, 1), block.harmonic_frequencies_hz)  # 79.9 (1.6, 2
 print(round(block.modulation_depth_db, 2))                  # 4.95
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/wind_turbine_modulation_block.svg" alt="Dos paneles de un bloque de 10 s. Izquierda: el espectro de potencia de 0,1 Hz a 4,9 Hz como barras, el rango de la fundamental de 0,5 Hz a 1,1 Hz entre líneas de puntos, la fundamental en 0,8 Hz muy por encima de todo lo demás, los armónicos segundo y tercero estimados en 1,6 Hz y 2,4 Hz como líneas discontinuas, y las tres líneas conservadas alrededor de la fundamental y de cada armónico rellenas; el título da la fundamental de 0,8 Hz y una prominencia de 79,87. Derecha: la serie de 100 ms sin tendencia durante 10 s oscilando unos 3 dB a cada lado con ruido, la serie reconstruida dibujada encima como una curva periódica suave, y su L5 y su L95 como líneas discontinuas; el título da un L5 menos L95 de 4,95 dB" width="96%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/wind_turbine_modulation_block.svg" alt="Dos paneles de un bloque de 10 s. Izquierda: el espectro de potencia de 0,1 Hz a 4,9 Hz como barras, el rango de la fundamental de 0,5 Hz a 1,1 Hz entre líneas de puntos, la fundamental en 0,8 Hz muy por encima de todo lo demás, los armónicos segundo y tercero estimados en 1,6 Hz y 2,4 Hz como líneas discontinuas, y las tres líneas conservadas alrededor de la fundamental y de cada armónico rellenas; el título da la fundamental de 0,8 Hz y una prominencia de 79,87. Derecha: la serie de 100 ms sin tendencia durante 10 s que oscila unos 3 dB a cada lado con ruido, la serie reconstruida dibujada encima como una curva periódica suave, y su L5 y su L95 como líneas discontinuas; el título da un L5 menos L95 de 4,95 dB" width="96%" />
 
 *Izquierda: el tercer armónico aparece en 2,5 Hz, una línea por encima de su
 estimación de 2,4 Hz, lo que el 13.6.2.3 f) permite hasta a dos líneas.
@@ -468,7 +468,7 @@ print(binned.wind_speeds_m_s, binned.counts)           # [6. 7.] [3 3]
 print(binned.selected_bands, np.round(binned.selected_ratings_db, 2))  # [2 3] [3.27 3.13]
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/wind_turbine_modulation_period.svg" alt="Dos paneles. Izquierda: la profundidad de modulación de cada uno de los sesenta bloques de 10 s de un periodo de 10 min frente al tiempo, subiendo y bajando en dos jorobas entre unos 2,5 dB y 6 dB, con cinco bloques en torno a 280 s a 330 s marcados como no válidos en 0 dB durante un minuto de rachas, y la valoración de 10 min de 5,84 dB dibujada como una línea; el título dice n = 55/60. Derecha: la valoración media de la peor banda en cada intervalo de 1 m/s de una campaña de 600 periodos frente a la velocidad del viento de 4 m/s a 10 m/s, subiendo de unos 2,4 dB a 5,4 dB a 7 m/s y bajando de nuevo, con cada punto dibujado como el número de la banda que eligió sobre una etiqueta: 1 a 4 m/s y 5 m/s, 2 a 6 m/s y 7 m/s, 3 de 8 m/s a 10 m/s, y la leyenda nombra la banda 1 como 50 Hz a 200 Hz, la banda 2 como 100 Hz a 400 Hz y la banda 3 como 200 Hz a 800 Hz" width="96%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/wind_turbine_modulation_period.svg" alt="Dos paneles. Izquierda: la profundidad de modulación de cada uno de los sesenta bloques de 10 s de un periodo de 10 min frente al tiempo, que sube y baja en dos jorobas entre unos 2,5 dB y 6 dB, con cinco bloques en torno a 280 s a 330 s marcados como no válidos en 0 dB durante un minuto de rachas, y la valoración de 10 min de 5,84 dB dibujada como una línea; el título dice n = 55/60. Derecha: la valoración media de la peor banda en cada intervalo de 1 m/s de una campaña de 600 periodos frente a la velocidad del viento de 4 m/s a 10 m/s, que sube de unos 2,4 dB a 5,4 dB a 7 m/s y baja de nuevo, con cada punto dibujado como el número de la banda que eligió sobre una etiqueta: 1 a 4 m/s y 5 m/s, 2 a 6 m/s y 7 m/s, 3 de 8 m/s a 10 m/s, y la leyenda nombra la banda 1 como 50 Hz a 200 Hz, la banda 2 como 100 Hz a 400 Hz y la banda 3 como 200 Hz a 800 Hz" width="96%" />
 
 *Derecha: la banda que lleva el silbido cambia con el viento, y el 13.6.4 la elige
 por intervalo; la etiqueta sobre cada punto nombra la banda, 1 para 50 Hz a
@@ -548,7 +548,7 @@ TS son la Tabla A.1 para los tonos (ISO 1996-2 Tabla J.1,
 la ISO/PAS 1996-3 para los impulsos
 ([`impulse_adjustment`](/es/environment/assessment/impulsive-sound/)) y
 la Figura A.1 para la modulación de amplitud: nada por debajo de una profundidad
-de 3 dB, 3 dB en 3 dB, subiendo hasta 5 dB en 10 dB y constante por encima.
+de 3 dB, 3 dB en 3 dB, en ascenso hasta 5 dB en 10 dB y constante por encima.
 
 ```python
 k_am = environment.amplitude_modulation_adjustment(period.rating_db)
@@ -596,7 +596,7 @@ está al 100 %); a 10 °C y 80 % la función da 10, 6,3, 5 y 4 kHz donde la tabl
 10, 5, 2,5 y 2 kHz. Esa fila, con otros ocho defectos impresos de la TS, está en
 el [registro de erratas](/es/reference/errata/).
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/wind_turbine_tone_search.svg" alt="La atenuación de la ISO 9613-1 en 600 m a 10 grados C y 50 % de humedad relativa para cada banda de tercio de octava de 50 Hz a 10 kHz en ejes logarítmicos, subiendo de 0,06 dB a 50 Hz a unos 130 dB a 10 kHz, la línea de 20 dB discontinua, y la frecuencia superior de búsqueda de 4 kHz marcada donde la atenuación la alcanza por primera vez" width="84%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/wind_turbine_tone_search.svg" alt="La atenuación de la ISO 9613-1 en 600 m a 10 grados C y 50 % de humedad relativa para cada banda de tercio de octava de 50 Hz a 10 kHz en ejes logarítmicos, que sube de 0,06 dB a 50 Hz a unos 130 dB a 10 kHz, la línea de 20 dB discontinua, y la frecuencia superior de búsqueda de 4 kHz marcada donde la atenuación la alcanza por primera vez" width="84%" />
 
 <details>
 <summary>Mostrar el código de esta figura</summary>

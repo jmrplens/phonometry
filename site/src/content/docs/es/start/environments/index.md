@@ -12,8 +12,9 @@ llegan sus dependencias y cuáles de los extras opcionales pueden seguirlas.
 Cada página de esta sección trata un sitio, con órdenes que se han ejecutado
 allí.
 
-Comprobado el 17 de noviembre de 2026 con phonometry 4.0.0 de PyPI, y la página
-de conda de nuevo el 21 de noviembre con phonometry 4.0.1 de conda-forge: cada
+Comprobado el 17 de noviembre de 2026 con phonometry 4.0.0 de PyPI, la página
+de conda de nuevo el 21 de noviembre con phonometry 4.0.1 de conda-forge y la de
+JupyterLite de nuevo el 13 de diciembre con phonometry 4.1.0 de PyPI: cada
 página de esta sección dice, bajo su párrafo de entrada, cuándo y en qué
 versiones se ejecutaron sus órdenes.
 
@@ -22,7 +23,7 @@ versiones se ejecutaron sus órdenes.
 | [pip y uv](/es/start/environments/pip-and-uv/) | `python -m pip install "phonometry[full]"` en un entorno virtual, o `uv add "phonometry[full]"` | todo; `[torch]` añade las simulaciones FDTD sobre PyTorch | `[perf]` y `[full]` en Windows y Linux de 32 bits, donde `[plot,report,audio]` instala los otros tres extras |
 | [conda y mamba](/es/start/environments/conda/) | `conda install -c conda-forge phonometry`, con los extras con sus nombres de conda-forge | todo, también pytorch de conda-forge | Windows y Linux de 32 bits, donde conda-forge no tiene Python 3.12 ni posterior y phonometry se instala con pip, `[plot,report,audio]` en lugar de `[full]` |
 | [Jupyter y JupyterLab](/es/start/environments/jupyter/) | `python -m pip install jupyterlab "phonometry[full]"` | tablas de los resultados, figuras en línea, fichas y vídeos en cuanto está ffmpeg | un kernel arrancado con `PYTHONWARNINGS=error`; `[full]` en Windows y Linux de 32 bits, donde `[plot,report,audio]` ocupa su lugar |
-| [JupyterLite y Pyodide](/es/start/environments/jupyterlite/) | `%pip install "phonometry[plot,report,audio]"` en la primera celda | métricas, tablas, figuras, fichas, WAV y FLAC, FDTD con NumPy | `[perf]`, `[torch]` y `[full]`, el vídeo y cualquier dispositivo de cálculo que no sea `"cpu"` |
+| [JupyterLite y Pyodide](/es/start/environments/jupyterlite/) | en la primera celda, `import micropip; micropip.set_constraints(["reportlab<5.1.1"])` y, en la línea siguiente, `%pip install "phonometry[plot,report,audio]"` | métricas, tablas, figuras, fichas, WAV y FLAC, FDTD con NumPy | `[perf]`, `[torch]` y `[full]`, el vídeo y cualquier dispositivo de cálculo que no sea `"cpu"` |
 | [Docker y servidores](/es/start/environments/docker/) | un entorno virtual dentro de una imagen `python:3.13-slim` | todo, con cualquier usuario y sobre una raíz de solo lectura con un `/tmp` escribible, desde wheels en x86-64 y ARM64 | los wheels en las otras seis arquitecturas de la imagen, donde pip compila NumPy, SciPy y casi todos los extras desde el código fuente; `[perf]` y `[full]` en sus tres de 32 bits, donde `[plot,report,audio]` instala los otros tres extras; `[torch]` en las seis |
 | [Comprobación de tipos](/es/start/environments/type-checking/) | nada que añadir: el wheel trae `py.typed` | `mypy --strict` y el modo estricto de pyright, con cualquier NumPy que acepte la biblioteca | los campos de las simulaciones FDTD y los argumentos de palabra clave que `.plot()` pasa a matplotlib, con tipo `Any` |
 

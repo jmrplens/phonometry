@@ -487,7 +487,7 @@ $\partial c/\partial z \approx 0.016$ m/s por metro; está ajustada hasta unos
 casi 6 m/s, que es el único desacuerdo grande de la familia y es por entero
 cuestión de usarla fuera de su dominio.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/underwater_sound_speed.svg" alt="Perfil de velocidad del sonido en agua de mar con la ecuación UNESCO: capa de mezcla cálida, termoclina, eje del canal sonoro en el mínimo y la velocidad creciendo con la presión en profundidad" width="60%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/underwater_sound_speed.svg" alt="Perfil de velocidad del sonido en agua de mar con la ecuación UNESCO: capa de mezcla cálida, termoclina, eje del canal sonoro en el mínimo y velocidad creciente con la presión en profundidad" width="60%" />
 
 *Por encima del eje manda la temperatura y por debajo la presión, y el punto de
 retorno es el canal sonoro. En este perfil la velocidad cae de 1515,79 m/s en la
@@ -783,7 +783,7 @@ logarítmico en $p_\mathrm{fa}$, así que la década por debajo de $10^{-2}$ cue
 el umbral diverge y la llamada se rechaza: la mitad de los haces vacíos ya se están
 declarando detecciones, y ahí no hay umbral que valga.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/sonar_detection_terms.svg" alt="Dos paneles. A la izquierda, el umbral de detección con 50 por ciento de probabilidad de detección frente a la probabilidad de falsa alarma de diez elevado a menos ocho a diez elevado a menos uno en eje logarítmico: una curva que baja de 13,2 decibelios a 3,2, marcada en diez elevado a menos cuatro donde vale 10,1 decibelios, con la década por encima de diez elevado a menos dos sombreada por quedar fuera de los más menos 0,1 decibelios que declara la aproximación. A la derecha, la ganancia de un array lineal sin ponderar frente a su longitud en longitudes de onda de 0,1 a 100 en eje logarítmico, tres curvas para través, una orientación de 60 grados y proa, subiendo hacia las dos asíntotas punteadas diez lg de dos L partido por lambda y diez lg de cuatro L partido por lambda, y aplanándose a cero decibelios cuando el array es mucho más corto que una longitud de onda" width="94%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/sonar_detection_terms.svg" alt="Dos paneles. A la izquierda, el umbral de detección con 50 por ciento de probabilidad de detección frente a la probabilidad de falsa alarma de diez elevado a menos ocho a diez elevado a menos uno en eje logarítmico: una curva que baja de 13,2 decibelios a 3,2, marcada en diez elevado a menos cuatro donde vale 10,1 decibelios, con la década por encima de diez elevado a menos dos sombreada por quedar fuera de los más menos 0,1 decibelios que declara la aproximación. A la derecha, la ganancia de un array lineal sin ponderar frente a su longitud en longitudes de onda de 0,1 a 100 en eje logarítmico, tres curvas para través, una orientación de 60 grados y proa, que suben hacia las dos asíntotas punteadas diez lg de dos L partido por lambda y diez lg de cuatro L partido por lambda, y se aplanan a cero decibelios cuando el array es mucho más corto que una longitud de onda" width="94%" />
 
 *Los dos términos que pone el receptor, cada uno sobre la única variable de la
 que depende. Ninguno se mide en el mar: el umbral es una propiedad del detector
@@ -823,7 +823,7 @@ es una elección que hay que tomar a propósito y no una que se hereda; y a
 pasan tampoco son decorativas. Echa mano de `detection_range_from_curve` siempre
 que la pérdida venga de un método numérico en vez de una ley.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/detection_range.svg" alt="A la izquierda, la pérdida de propagación en forma cerrada del ejemplo activo de 50 kilohercios de Ainslie cruzando una sola vez una figura de mérito de 82,7 decibelios, a 1319 metros; a la derecha, una pérdida de propagación de modos normales a 30 hercios en una guía de 100 metros cruzando ocho veces una figura de mérito de 60 decibelios entre 1 y 6 kilómetros, con el primer cruce y el último marcados" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/detection_range.svg" alt="A la izquierda, la pérdida de propagación en forma cerrada del ejemplo activo de 50 kilohercios de Ainslie que cruza una sola vez una figura de mérito de 82,7 decibelios, a 1319 metros; a la derecha, una pérdida de propagación de modos normales a 30 hercios en una guía de 100 metros que cruza ocho veces una figura de mérito de 60 decibelios entre 1 y 6 kilómetros, con el primer cruce y el último marcados" width="92%" />
 
 *La pérdida en forma cerrada crece monótonamente, así que el cruce es único y
 `detection_range` puede devolverlo. La pérdida de una guía real oscila: aquí la
@@ -898,7 +898,7 @@ de pérdida por reflexión $\eta$ de Weston. Lee las dos cosas juntas: la curva 
 Rayleigh para localizar el ángulo crítico y la forma de la pérdida por encima de
 él, y el gradiente de Weston cuando la pregunta es hasta dónde llega el sonido.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/seabed_reflection.svg" alt="Pérdida por reflexión en el fondo frente al ángulo rasante para un fondo arenoso rápido: pérdida nula por debajo del ángulo rasante crítico, creciendo bruscamente por encima" width="82%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/seabed_reflection.svg" alt="Pérdida por reflexión en el fondo frente al ángulo rasante para un fondo arenoso rápido: pérdida nula por debajo del ángulo rasante crítico y crecimiento brusco por encima" width="82%" />
 
 *Un rayo que se mantiene rasante no paga nada, y uno empinado lo paga casi todo.
 Para este par de agua sobre arena el ángulo crítico es de 24,62°: por debajo la
@@ -961,7 +961,7 @@ su `magnitude` $|R|$, el `bottom_loss` (dB) y los parámetros de la interfase en
 de reflexión $|R|$ (unidad por debajo del ángulo crítico y decreciente hasta el
 valor de incidencia normal a $90°$).
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/seabed_reflection_coefficient.svg" alt="Módulo del coeficiente de reflexión del fondo frente al ángulo rasante para un fondo arenoso rápido: reflexión total por debajo del ángulo rasante crítico, decreciendo hasta el valor de incidencia normal por encima" width="82%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/seabed_reflection_coefficient.svg" alt="Módulo del coeficiente de reflexión del fondo frente al ángulo rasante para un fondo arenoso rápido: reflexión total por debajo del ángulo rasante crítico y decrecimiento hasta el valor de incidencia normal por encima" width="82%" />
 
 *La misma interfase que la pérdida de arriba, leída como amplitud. $|R|$ vale
 exactamente 1 hasta 24,62° y a partir de ahí cae deprisa: 0,403 a 45° y 0,353
@@ -1008,7 +1008,7 @@ vez, y cuál de ellos incide dónde es cuestión de geometría. El clip de abajo
 construye esa geometría a partir de una sola ráfaga de 100 Hz a 36 m por
 encima del fondo. Su frente en expansión toca el lecho justo debajo de la
 fuente con $\psi = 90°$ y el punto de contacto corre después hacia fuera,
-barriendo el ángulo rasante hacia abajo, a través de los 24,62° y hasta unos
+y barre el ángulo rasante hacia abajo, a través de los 24,62° y hasta unos
 pocos grados en el borde del encuadre: así se recorre entera la curva
 $|R|(\psi)$, una vez, en orden y de una sola tirada. La escena se ejecuta
 luego dos veces, sin cambiar nada más que los dos números que describen el
@@ -1129,7 +1129,7 @@ cuatro clases de carga (graneleros, portacontenedores, petroleros y buques de
 transporte de vehículos) llevan una joroba adicional de baja frecuencia por
 debajo de 100 Hz.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/ship_traffic_noise.svg" alt="Espectros de nivel de fuente predichos por JOMOPANS-ECHO para un portacontenedores, un crucero y un remolcador, con los buques de carga mostrando una joroba de baja frecuencia por debajo de 100 Hz" width="82%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/ship_traffic_noise.svg" alt="Espectros de nivel de fuente predichos por JOMOPANS-ECHO para un portacontenedores, un crucero y un remolcador, con los buques de carga que muestran una joroba de baja frecuencia por debajo de 100 Hz" width="82%" />
 
 *La clase, la velocidad y la eslora son las únicas entradas, y abarcan 45 dB. El
 portacontenedores alcanza su máximo de 174,3 dB re 1 µPa²/Hz a 31,6 Hz, el

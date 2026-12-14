@@ -36,7 +36,7 @@ Esta es la entrada del [registro de erratas](/es/reference/errata/) sobre NMFS (
   la única que no redondea desde sus propios parámetros. Verificado en la
   página 36 del PDF (p. 25 impresa), la página 14 del PDF (p. 3 impresa) y la
   página 46 del PDF (p. 35 impresa) de NMFS Updated Technical Guidance
-  v3.0:2024, las tres llevando 1.37 con la nota idéntica.
+  v3.0:2024, las tres con 1.37 y la nota idéntica.
 - **Comportamiento de la biblioteca:**
   [`bioacoustics/weighting.py`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/underwater/bioacoustics/weighting.py)
   implementa 1.36 y mantiene el 1.37 impreso disponible como

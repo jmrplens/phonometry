@@ -55,7 +55,7 @@ $C_\mathrm{met}$ escalar; los modelos de esta página calculan la física que de
 ambas cosas.
 
 El esquema siguiente reúne ambos lados en una sola escena: una fuente, un
-receptor a 350 m por cada lado, y el perfil de viento decidiendo cuál de los
+receptor a 350 m por cada lado, y el perfil de viento que decide cuál de los
 dos oye algo.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_atmospheric_refraction.svg" alt="Escena de refracción atmosférica: una fuente a 2 m del suelo con un receptor a 350 m por cada lado, flechas de viento que crecen con la altura y un recuadro con los perfiles de velocidad efectiva c_eff(z) = c(z) + u(z); a favor del viento los rayos se curvan de vuelta al suelo y el receptor recibe la llegada directa más una rebotada en el suelo, y contra el viento todos los rayos se curvan hacia arriba y se abre una sombra acústica en el suelo a partir de unos 220 m que engulle al receptor situado dentro" width="92%" />
@@ -150,7 +150,7 @@ $c_\text{eff}(z) = \sqrt{\gamma R_\text{gas} T(z)} + u_\mathrm{SR}(z)$
 término logarítmico sale de una velocidad de viento medida a una altura
 declarada en cuanto se fija $z_0$: igualar el perfil a esa altura da
 $b = u_\mathrm{SR}(z_1)\,/\,\ln(1 + z_1/z_0)$. Una lectura de 4 m/s en un mástil de
-10 m soplando justo a lo largo de la trayectoria de propagación sobre pradera
+10 m con el viento justo a lo largo de la trayectoria de propagación sobre pradera
 ($z_0 = 0,1$ m) da por tanto $b = 4 / \ln(101) = 0,87$ m/s, cerca del «+1 m/s
 típico» de arriba, y `log_linear_sound_speed_profile(0.867)` devuelve
 efectivamente 344,0 m/s a 10 m.
@@ -467,7 +467,7 @@ el [informe de conformidad](/es/reference/conformance/) (sección
 Las dos primeras merecen verse en vez de creerse, porque son las que autorizan
 todos los demás números que produce el método.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/refraction_homogeneous_check.svg" alt="Dos paneles apilados frente a la distancia hasta 520 m para una fuente de 500 Hz y un receptor ambos a 2 m sobre suelo rígido con el gradiente de velocidad del sonido desactivado. Arriba: el nivel relativo GFPE dibujado sobre la forma cerrada coherente de dos rayos, con las dos curvas siguiendo el mismo patrón de interferencia a través de un cero profundo cerca de 45 m y asentándose juntas en la suma coherente de más 6 dB hacia los 500 m. Abajo: el residuo entre el método y la forma cerrada, dentro de 0,6 dB en todas partes más allá del cero y llegando a 17 dB dentro de él, donde la propia forma cerrada pasa por menos 31 dB" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/refraction_homogeneous_check.svg" alt="Dos paneles apilados frente a la distancia hasta 520 m para una fuente de 500 Hz y un receptor ambos a 2 m sobre suelo rígido con el gradiente de velocidad del sonido desactivado. Arriba: el nivel relativo GFPE dibujado sobre la forma cerrada coherente de dos rayos, con las dos curvas siguiendo el mismo patrón de interferencia a través de un cero profundo cerca de 45 m y asentándose juntas en la suma coherente de más 6 dB hacia los 500 m. Abajo: el residuo entre el método y la forma cerrada, dentro de 0,6 dB en todas partes más allá del cero y que llega a 17 dB dentro de él, donde la propia forma cerrada pasa por menos 31 dB" width="88%" />
 
 *Con el gradiente desactivado, a la PE no le queda nada que hacer salvo
 reproducir la forma cerrada, y más allá del último cero de interferencia lo

@@ -218,7 +218,7 @@ print(round(float(cmp.sound_power_level[0]), 1), cmp.method)   # 86.9 comparison
 rev.plot()   # espectro LW de la cámara reverberante; LWA en el título (requiere matplotlib)
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/sound_power_reverberation_result.svg" alt="El espectro de nivel de potencia acústica en cámara reverberante del ejemplo de ISO 3741, una barra por banda de tercio de octava de 100 Hz a 10 kHz descendiendo suavemente con la frecuencia, con el total ponderado A de 92,1 dB(A) en el título" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/sound_power_reverberation_result.svg" alt="El espectro de nivel de potencia acústica en cámara reverberante del ejemplo de ISO 3741, una barra por banda de tercio de octava de 100 Hz a 10 kHz que desciende suavemente con la frecuencia, con el total ponderado A de 92,1 dB(A) en el título" width="88%" />
 
 *El nivel medio de la cámara llevado a través de los términos de área de
 absorción, de Waterhouse y meteorológicos de la Ec. 20 da el $L_W(f)$ por tercio
@@ -410,13 +410,13 @@ la frecuencia).
 
 El resultado en cámara reverberante (`ReverberationSoundPowerResult`, ISO 3741)
 escribe mediante su propio `.report()` una ficha PDF de una página con el
-formato de una hoja de ensayo de potencia acústica, compartiendo el diseño y
+formato de una hoja de ensayo de potencia acústica, que comparte el diseño y
 el contenedor `ReportMetadata` de la
 [ficha de los métodos de presión](/es/devices/emission/sound-power-pressure/#informe-de-medicion).
 La línea
 de base normativa nombra la ISO 3741:2010 y el grado de precisión (grado 1) e
-indica qué método se empleó, el método directo usando el área de absorción
-equivalente de la cámara (Ec. 20) o el método de comparación usando una fuente
+indica qué método se empleó, el método directo a partir del área de absorción
+equivalente de la cámara (Ec. 20) o el método de comparación con una fuente
 sonora de referencia (Ec. 21). La tabla por bandas lista el nivel de presión
 acústica medio en la cámara $L_p$ y el nivel de potencia acústica de banda $L_W$,
 y el recuadro del $L_{W\mathrm{A}}$ recoge el $L_W$ total y el método de determinación

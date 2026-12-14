@@ -30,7 +30,7 @@ el centro del área de la planta. ISO 8297 es el método de ingeniería (grado 2
 de ISO 2204) que lo mide. Sobre el plano de planta se traza un camino cerrado
 alrededor de la planta, el **contorno de medición**; los micrófonos se colocan
 sobre él a intervalos iguales, elevados a una altura que crece con el área
-que encierra el contorno y apuntando en horizontal hacia la planta; sus
+que encierra el contorno y orientados en horizontal hacia la planta; sus
 niveles por bandas de octava se promedian; y cuatro términos convierten ese
 promedio en la potencia. El método es para plantas cuya mayor dimensión
 horizontal está entre 16 m y unos 320 m, que radian de forma más o menos
@@ -147,7 +147,7 @@ $$
 Un nivel que supera ese promedio en más de 5 dB indica que el contorno pasa
 demasiado cerca de una parte de la planta; 10.2 pide un contorno más alejado
 y, si no es factible, sustituye cada uno de esos niveles por
-$\overline{L_p} + 5$ dB y vuelve a promediar, obteniendo $\overline{L_p^*}$
+$\overline{L_p} + 5$ dB y vuelve a promediar, lo que da $\overline{L_p^*}$
 (pasos 2 y 3). `plant_sound_power()` hace esto último con un
 `SoundPowerWarning` y registra en `capped` qué niveles sustituyó. Cuatro
 términos llevan después el promedio a la potencia (pasos 4 a 8):

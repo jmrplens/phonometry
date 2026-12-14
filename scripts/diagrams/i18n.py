@@ -2564,7 +2564,7 @@ _ES: dict[str, str] = {
     "exponential": "exponencial",
     "exponential: equal time (and energy) per octave; linear: equal time per hertz": "exponencial: igual tiempo (y energía) por octava; lineal: igual "
     "tiempo por hercio",
-    "whole periods, starting at": "periodos completos, empezando en",
+    "whole periods, starting at": "periodos completos que empiezan en",
     "a zero crossing (IEC 60268-1)": "un paso por cero (IEC 60268-1)",
     "25 periods of 5 kHz = 5 ms": "25 periodos de 5 kHz = 5 ms",
     "every stimulus is deterministic and repeatable; synchronous averaging "
@@ -4086,7 +4086,7 @@ _ES: dict[str, str] = {
     "position 1: 1.5 m to the box, 1.6 m to the source,": "posición 1: 1,5 m a la caja, 1,6 m a la fuente,",
     "equal within 10 %: the +/− zone of Table 1": "iguales dentro del 10 %: la zona +/− de la Tabla 1",
     "$d_m$ = 1.5 m": "$d_m$ = 1,5 m",
-    "three or four positions, each in sight of every emitting area or screened from all": "tres o cuatro posiciones, cada una viendo todas las zonas emisoras o ninguna",
+    "three or four positions, each in sight of every emitting area or screened from all": "tres o cuatro posiciones, a la vista de todas las zonas emisoras o de ninguna",
     "Table 1: 1 equally far from both, 2 nearer the source, 3 nearer the machine": "Tabla 1: 1 a igual distancia de ambas, 2 más cerca de la fuente, 3 de la máquina",
     "4 is screened from the source, where Annex B recommends a single position": "4 no ve la fuente, donde el Anexo B recomienda una sola posición",
     "At every position, three readings": "En cada posición, tres lecturas",

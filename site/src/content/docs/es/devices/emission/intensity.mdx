@@ -300,7 +300,7 @@ $F_4$ es el que se convierte en un número de posiciones, mediante el criterio 2
 del Anexo B, $N > C\,F_4^2$ (ecuación (B.2)). El factor $C$ no es una constante:
 la tabla B.2 lo hace depender de la banda **y** del grado que se pretende: unos
 11 en baja frecuencia y hasta 29 en la banda media para el grado de ingeniería,
-y 19 subiendo hasta 57 para precisión, con 8 para el caso ponderado A de
+y de 19 hasta 57 para precisión, con 8 para el caso ponderado A de
 inspección. Así que una misma no uniformidad del campo pide alrededor del doble
 de posiciones en grado 1 que en grado 2. Con números: $F_4 = 0{,}5$ en la banda
 de 1 kHz necesita $N > 29 \times 0{,}25$, es decir, al menos **8 posiciones** en
@@ -356,7 +356,7 @@ fi = emission.field_indicators(lp_bands, in_bands, frequencies=freqs)   # (posic
 fi.plot(dynamic_capability=ld)   # F2/F3 por banda frente a Ld, F4 en eje gemelo (requiere matplotlib)
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/field_indicators.svg" alt="Indicadores de campo de ISO 9614-1 de un barrido de diez posiciones sobre seis bandas de octava: F2 y F3 suben hacia baja frecuencia al volverse reactivo el campo, cruzando la línea discontinua de capacidad dinámica Ld en 125 Hz, donde F3 además sube por encima de F2, con la no uniformidad del campo F4 dibujada como barras en un eje gemelo" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/field_indicators.svg" alt="Indicadores de campo de ISO 9614-1 de un barrido de diez posiciones sobre seis bandas de octava: F2 y F3 suben hacia baja frecuencia al volverse reactivo el campo, y cruzan la línea discontinua de capacidad dinámica Ld en 125 Hz, donde F3 además sube por encima de F2, con la no uniformidad del campo F4 dibujada como barras en un eje gemelo" width="88%" />
 
 *$F_2$ sube hacia baja frecuencia al volverse reactivo el campo y en 125 Hz
 cruza la capacidad dinámica del instrumento $L_\mathrm{d} = \delta_{pI0} - K$: esa banda
@@ -465,7 +465,7 @@ página y de la
 entera, y la biblioteca no lo calcula: se mide, una vez por cadena
 sonda-espaciador-analizador, en el banco.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_residual_intensity_check.svg" alt="Tres paneles. Primero, el dispositivo de ensayo de intensidad residual de IEC 61043: un pequeño acoplador que lleva ruido rosa o blanco a las dos cápsulas de la sonda al mismo nivel dentro de más menos 0,1 decibelios, del que se lee el índice residual como el nivel de presión menos el nivel de intensidad indicado. Segundo, un calibrador acústico de clase 0 o clase 1 según IEC 60942 aplicado a un micrófono cada vez, con el instrumento ajustado dentro de más menos 0,1 decibelios en los dos canales. Tercero, el ensayo in situ de inversión de la sonda: la sonda sobre la superficie de medición marcando una intensidad normal positiva y después girada 180 grados alrededor de su centro acústico marcando una negativa, aceptado cuando las dos tienen signos opuestos y difieren menos de 1,5 decibelios en la banda de nivel máximo" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_residual_intensity_check.svg" alt="Tres paneles. Primero, el dispositivo de ensayo de intensidad residual de IEC 61043: un pequeño acoplador que lleva ruido rosa o blanco a las dos cápsulas de la sonda al mismo nivel dentro de más menos 0,1 decibelios, del que se lee el índice residual como el nivel de presión menos el nivel de intensidad indicado. Segundo, un calibrador acústico de clase 0 o clase 1 según IEC 60942 aplicado a un micrófono cada vez, con el instrumento ajustado dentro de más menos 0,1 decibelios en los dos canales. Tercero, el ensayo in situ de inversión de la sonda: la sonda sobre la superficie de medición que marca una intensidad normal positiva y después girada 180 grados alrededor de su centro acústico, que marca una negativa, aceptado cuando las dos tienen signos opuestos y difieren menos de 1,5 decibelios en la banda de nivel máximo" width="92%" />
 
 **El ensayo de intensidad residual (apartado 10.2 de IEC 61043).** El
 dispositivo de ensayo es un pequeño acoplador que presenta *el mismo* campo
@@ -865,7 +865,7 @@ apartado B.1.2 suma las intensidades de banda ponderadas A de cada posición en
 una sola intensidad por posición y les aplica las ecuaciones (A.8) y (A.9), que
 es `field_nonuniformity_a`.
 
-La incertidumbre del resultado es la $s$ de la tabla 2, con la nota 1 situando
+La incertidumbre del resultado es la $s$ de la tabla 2, y la nota 1 sitúa
 el valor verdadero dentro de $\pm 2s$ del medido con una confianza del 95 %. El
 apartado 10.6 dice en qué fila de la tabla leerla: **el grado alcanzado** en el
 ensayo final, no el grado que la determinación se propuso, así que
@@ -1048,7 +1048,7 @@ opuestos:
   $10\log_{10}(\Delta r/25\ \text{mm})$, de modo que doblar el espaciador aporta
   3 dB de margen en baja frecuencia.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/spacer_bandwidth.svg" alt="Dos paneles apilados frente a la frecuencia. Arriba, el sesgo por diferencias finitas de los espaciadores de 6, 12 y 50 mm, cada uno alejándose de 0 dB y cruzando la línea discontinua de menos 0,3 dB justo en su propia frecuencia máxima válida de 5,72, 2,86 y 0,69 kHz. Abajo, el margen de índice residual que hereda cada espaciador respecto a la separación de 25 mm para la que está escrita la tabla 2 de IEC 61043: menos 6,2 dB con 6 mm, menos 3,2 dB con 12 mm y más 3,0 dB con 50 mm" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/spacer_bandwidth.svg" alt="Dos paneles apilados frente a la frecuencia. Arriba, el sesgo por diferencias finitas de los espaciadores de 6, 12 y 50 mm, cada uno de los cuales se aleja de 0 dB y cruza la línea discontinua de menos 0,3 dB justo en su propia frecuencia máxima válida de 5,72, 2,86 y 0,69 kHz. Abajo, el margen de índice residual que hereda cada espaciador respecto a la separación de 25 mm para la que está escrita la tabla 2 de IEC 61043: menos 6,2 dB con 6 mm, menos 3,2 dB con 12 mm y más 3,0 dB con 50 mm" width="92%" />
 
 *Los dos límites se cierran desde lados opuestos. El panel superior es
 geometría: la `max_valid_frequency` de cada espaciador está exactamente donde su

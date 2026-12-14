@@ -68,7 +68,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   suma 83,523 4 dB, no los 83,523 **8** dB impresos. El defecto queda
   confinado a esa celda, porque la columna con revestimiento de la misma tabla
   imprime $L_{n,\text{sum}} = 76{,}059\,3\ldots$ y se recalcula a
-  76,059 29 dB, reproduciendo todos los dígitos impresos. Ni (a) ni (b)
+  76,059 29 dB, lo que reproduce todos los dígitos impresos. Ni (a) ni (b)
   cambian los 84 dB redondeados, así que solo (a) mueve $C_I$.
 - **Evidencia:** recálculo independiente de ambas sumas a partir de los
   niveles por banda impresos (16 bandas 83,523 38 dB, 15 bandas 83,261 27 dB,
@@ -101,7 +101,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   64,0 dB ($= 71{,}0 - 7{,}0$) donde 71,5 da 64,5; la desviación desfavorable
   está impresa como 3,0 dB ($= 64{,}0 - 61$) donde la celda corregida da 3,5;
   y el `Sum 27,9` impreso es la suma de las trece desviaciones desfavorables
-  incluyendo ese 3,0, donde la cadena corregida da 28,4. Nada de eso mueve la
+  incluido ese 3,0, donde la cadena corregida da 28,4. Nada de eso mueve la
   valoración: 28,4 dB sigue por debajo del criterio de desplazamiento de
   32,0 dB, así que $L_{n,w,r} = 63\ \text{dB}$ y
   $\Delta L_w = 15\ \text{dB}$ en cualquier caso. (b) Los 75,2527 dB impresos
@@ -111,7 +111,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   revestimiento (la columna $L_{n,r,0} - \Delta L$) de 100 Hz a 2500 Hz (15
   bandas), lo que da 75,674 dB (cadena impresa) o 75,710 dB (celda de 800 Hz
   corregida), ambos redondean a 76 dB, así que
-  $C_{I,r} = 76 - 15 - 63 = -2$ en cualquier caso, dando
+  $C_{I,r} = 76 - 15 - 63 = -2$ en cualquier caso, lo que da
   $C_{I,\Delta} = -11 - (-2) = -9$ y $\Delta L_\text{lin} = 6\ \text{dB}$, no
   la cadena impresa de −3 / −8 / 7 dB.
 - **Evidencia:** recálculo independiente de todas las sumas candidatas y de
@@ -123,7 +123,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   es la única que no. Verificado en la página 24 del PDF (p. 18 impresa) y la
   página 13 del PDF (p. 7 impresa) de ISO 717-2:2020.
 - **Comportamiento de la biblioteca:** deriva el suelo de referencia revestido
-  desde los valores normativos de la Tabla 4 y suma según A.2.1, fijando
+  desde los valores normativos de la Tabla 4 y suma según A.2.1, y fija
   $\Delta L_w = 15\ \text{dB}$ y $C_{I,\Delta} = -9$; la comprobación de
   conformidad anota la procedencia explícitamente.
 - **Estado:** sin notificar.
@@ -138,7 +138,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
 - **El impreso:** la NOTA de E.1 dice que las Figuras E.1, E.2 y E.3 «as well
   as Table E.1 give typical smoothed values» de las curvas de referencia. La
   Tabla E.1 imprime el muro ligero como 21,3, 23,3 y 25,3 dB a 50, 63 y 80 Hz,
-  una meseta de 27,0 dB de 100 Hz a 500 Hz, y luego 28,0 dB a 630 Hz subiendo
+  una meseta de 27,0 dB de 100 Hz a 500 Hz, y luego 28,0 dB a 630 Hz, que suben
   hasta 44,6 dB a 3 150 Hz y 49,4 dB a 5 000 Hz.
 - **El problema:** la Figura E.3 no dibuja esa curva. Leída contra su propia
   cuadrícula en los centros de banda, su meseta está en 25,9 dB, 1,1 dB por
@@ -557,7 +557,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   $1/0{,}16 = 6{,}25$ redondeado, y
   $10\log_{10}(6{,}25/6) = 0{,}177\ \text{dB}$ es exactamente la
   discrepancia. ISO 12354-3:2017 lo sustituyó por una constante de Sabine
-  explícita, imprimiendo la Fórmula (4) como
+  explícita, e imprime la Fórmula (4) como
   $D_{2m,nT} = R' + \Delta L_\text{fs} + [10 \lg(C_\text{sab} V/(T_0 S))]$
   con $C_\text{sab} = 0{,}16\ \text{s/m}$, que es la constante que el ejemplo
   de 2000 ya usaba. Una revisión anterior de esta entrada atribuía la fila de
@@ -634,7 +634,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   0,443 N·s y la fuerza es un tren de impulsos de 10 Hz cada uno de cuyos
   armónicos lleva 6,26 N r.m.s. Sumando los armónicos que caen dentro de cada
   banda de octava salen 139,4 / 142,4 / 145,4 / 148,4 / 151,4 / 154,4 dB re
-  $10^{-6}$ N de 31,5 Hz a 1 kHz, reproduciendo las seis primeras celdas de
+  $10^{-6}$ N de 31,5 Hz a 1 kHz, que reproducen las seis primeras celdas de
   la Tabla F.1 con margen de 0,5 dB; las celdas de 2 kHz y 4 kHz quedan por
   debajo de esa recta, que es la caída que la propia norma señala con «up
   till about 1000 Hz». Re 1 pN, las mismas celdas describirían fuerzas de
@@ -822,7 +822,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
 - **Evidencia:** la Fórmula (12) evaluada desde las propias columnas de la
   Tabla G.3 del anexo ($L_{n,\text{situ}}$, $R_\text{situ}$) y las columnas
   $D_{\mathrm{v},ij,\text{situ}}$ y $\Delta L_\text{situ}$ de la Tabla G.4 da 47,80 /
-  45,85 / 46,95 dB, reproduciendo los 47,8 / 45,9 / 47,0 impresos de la Tabla
+  45,85 / 46,95 dB, que reproducen los 47,8 / 45,9 / 47,0 impresos de la Tabla
   G.4 a 0,05 dB y la Tabla G.1 solo de 100 Hz hacia arriba. Llevando el mismo
   recálculo por toda la cadena, la pared exterior 2 queda baja entre 0,5 dB y
   1,0 dB en las mismas tres bandas y las dos paredes interiores bajas hasta
@@ -832,7 +832,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   58,7 dB a 50 Hz, de 57,0 a 57,2 dB a 63 Hz, de 55,9 a 56,1 dB a 80 Hz.
 - **Comportamiento de la biblioteca:** el test afirma la Tabla G.4 completa,
   la columna directa de la Tabla G.1 en todo el rango, y las columnas de
-  flancos de la Tabla G.1 de 100 Hz hacia arriba, nombrando la discrepancia.
+  flancos de la Tabla G.1 de 100 Hz hacia arriba, y nombra la discrepancia.
 - **Estado:** sin notificar.
 
 ## ISO 12354-2:2017, Tabla G.8 (Kij de unión y m'i)
@@ -928,7 +928,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   edición, imprime el mismo par de filas como «630 - 1 600 -> -10» y
   «> 1 600 -> -5», estrictamente mayor, así que en 2000 exactamente 1 600 Hz
   tomaba -10 dB sin nada que decidir. La reescritura de 2017 sustituyó
-  «> 1 600» por «1 600 <= f0 <= 5 000» dejando «630 to 1 600» intacto, que es
+  «> 1 600» por «1 600 <= f0 <= 5 000» y dejó «630 to 1 600» intacto, que es
   lo que crea el solape; qué pretendía la reescritura en el extremo
   compartido, el texto no lo dice.
 - **Comportamiento de la biblioteca:** `weighted_lining_improvement` devuelve
@@ -1064,7 +1064,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   con una nota de errata en el docstring.
 - **Estado:** corregido aguas arriba. ISO 10848-1:2017 (segunda edición)
   imprime la forma sin $\pi$ en su Fórmula (5),
-  $f_c = c_0^2/(1{,}8 h c_L)$, confirmando el impreso de 2006 como errata. No
+  $f_c = c_0^2/(1{,}8 h c_L)$, lo que confirma el impreso de 2006 como errata. No
   hace falta notificación. La entrada se conserva porque la biblioteca cita
   la edición de 2006, cuyo impreso lleva el defecto; la edición de 2017 queda
   como confirmación.
@@ -1207,7 +1207,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   correcto de entradas. Verificado en las páginas 9 (p. 3 impresa), 10 (p. 4
   impresa), 11 (p. 5 impresa) y 13 (p. 7 impresa) del PDF de
   ISO 12999-2:2020.
-- **Comportamiento de la biblioteca:** redondea al final, casando con las
+- **Comportamiento de la biblioteca:** redondea al final, lo que casa con las
   tablas; el convenio está documentado y probado.
 - **Estado:** sin notificar.
 
@@ -1618,7 +1618,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   el factor impreso la duplica (y es además inconsistente con los argumentos
   en $\pi$ de los términos seno impresos de la misma fórmula). Con la fase
   impresa el modelo ajustado no puede reproducir el espectro de una sinusoide
-  enventanada sin ruido, contradiciendo la propia afirmación del apartado de
+  enventanada sin ruido, lo que contradice la propia afirmación del apartado de
   que el HSA alcanza «theoretically infinite resolution for signals without
   noise».
 - **Evidencia:** deducción independiente de la DFT de la ventana más
@@ -1647,7 +1647,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   ($0{,}73\ \text{Hz}$) por debajo, lo que a tasas de intensidad de
   fluctuación es fatal (una modulación verdadera de $1{,}46\ \text{Hz}$ se
   reportaría como $0{,}73\ \text{Hz}$). El desplazamiento solo es consistente
-  con posiciones de línea espectral basadas en 1, contradiciendo la propia
+  con posiciones de línea espectral basadas en 1, lo que contradice la propia
   definición de $k$ de la norma.
 - **Evidencia:** contraste de la Fórmula (144) contra el mapeo de $k$ a tasa
   declarado bajo la Fórmula (122).
@@ -2073,7 +2073,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   contra la fila correspondiente de la Table 2 de ITU-R BS.468-4.
   **Corregido por la Amendment 1:1988-01**, cuya hoja inglesa se encabeza
   «Page 31 / Replace Table AII by the following:» e imprime la fila del
-  límite inferior como `13.5 | 22.4 | 34 | 41 | 44 | 50 | 58 | 68`, casando
+  límite inferior como `13.5 | 22.4 | 34 | 41 | 44 | 50 | 58 | 68`, que casa
   con BS.468-4; todas las demás celdas de la tabla de sustitución son
   idénticas al impreso base, así que esta fila es todo el contenido
   sustantivo de la enmienda. Verificado en la página 33 del PDF (p. 31
@@ -2209,7 +2209,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   redundancia es la *media geométrica de dos bandas adyacentes*, no el
   $MTI_k$ de la propia banda. Leído contra la propia fila de MTI de la tabla,
   $\beta_k \times MTI_k$ da 0,062 | 0,051 | 0,044 | 0,008 | 0,036 | 0,076,
-  sumando 0,277, que discrepa de cinco de las seis celdas impresas y del
+  que suman 0,277, que discrepa de cinco de las seis celdas impresas y del
   total impreso. $\beta_k\sqrt{MTI_k MTI_{k+1}}$ reproduce las seis celdas y
   el total de 0,282. La séptima celda no forma parte de ninguna de las dos
   lecturas: la suma de redundancia se detiene en $k = 6$ porque la banda de
@@ -2249,7 +2249,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   de intensidades adimensional $10^{L/10} = 61\,722\,596$ dividida por
   $10^{6}$. Y ese divisor no se aplica a las dos cantidades que la norma suma
   a $I_k$ en las filas inmediatamente siguientes: $I_{am,k}$ e $I_{rt,k}$ se
-  tabulan como la razón simple, siendo 40 000 el
+  tabulan como la razón simple, donde 40 000 es el
   $10^{4,6} = 39\,811$ redondeado, sin dividir. Un lector que forme
   $I_k + I_{am,k} + I_{rt,k}$ desde las celdas tal como están impresas
   infravalora su primer término en $10^{6}$. La fila impresa «adjustment to
@@ -2874,7 +2874,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   entre $\sqrt{3}$) es 0,043 88 dB. Con $k = 2$ la incertidumbre expandida es
   0,087 dB, **0,09 dB** con los dos decimales que da el apartado, no 0,08 dB.
   El 0,040 dB impreso es la raíz de la suma de cuadrados de siete de las ocho
-  componentes, dejando fuera una de las dos filas de 0,017 dB:
+  componentes, y deja fuera una de las dos filas de 0,017 dB:
   $\sqrt{0{,}001\,907 - 0{,}017^2} = 0{,}040\,2$ dB.
 - **Evidencia:** los ocho valores impresos recombinados, y los valores
   enunciados divididos entre sus divisores. Verificado en las páginas 22 y 23
@@ -3401,7 +3401,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   zanja en otro lugar: el quinto rombo de decisión de la Figura B.1 es
   «$(F_3 - F_2) \leq$ 1 dB ?», y su rama **Yes** es la que lleva al
   procedimiento opcional y a la acción d, así que 1 dB pertenece a d y c
-  empieza por encima. El apartado 8.3.2 concuerda, abriendo el procedimiento
+  empieza por encima. El apartado 8.3.2 concuerda: abre el procedimiento
   opcional «if $F_3 - F_2 \leq$ 1 dB».
 - **Evidencia:** las dos celdas de criterio, el rombo y sus ramas, y la
   condición del apartado 8.3.2. Páginas 19, 20 y 12 del PDF (pp. 14, 15 y 7
@@ -3760,7 +3760,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   straight line that gives the best approximation to the onset»). Leída al
   pie de la letra, la Fórmula (2) tomaría tres veces el logaritmo de una
   diferencia de niveles más dos veces el logaritmo de una pendiente,
-  invirtiendo los pesos que el método asigna a las dos cantidades. Los
+  lo que invertiría los pesos que el método asigna a las dos cantidades. Los
   nombres desarrollados de la misma lista («the onset rate (OR)», «the level
   difference (LD)») y las unidades dadas para cada uno («dB/s» para $r$,
   «dB» para $d$) hacen inequívoca la lectura pretendida.
@@ -4131,7 +4131,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   impreso $4{,}2$), así que el defecto queda confinado a esta celda.
 - **Evidencia:** evaluación independiente del coeficiente de ISO 9613-1 a la
   frecuencia nominal y a la del centro de banda exacto
-  ($4{,}1511\ \text{dB/km}$ en ambos casos, siendo 1 kHz las dos).
+  ($4{,}1511\ \text{dB/km}$ en ambos casos, porque las dos son 1 kHz).
 - **Comportamiento de la biblioteca:** no le afecta. La biblioteca nunca lee
   la Tabla 2: calcula $A_\text{atm}$ desde la fórmula de ISO 9613-1
   directamente
@@ -4392,7 +4392,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   oxígeno por la frecuencia de relajación del nitrógeno y viceversa. Evaluada
   así da 14.2 dB/km a 500 Hz contra el valor de 3.1 dB/km de la propia Tabla
   4 de la guía; con $f_{rO}$ y $f_{rN}$ intercambiados da 3.07 dB/km,
-  reproduciendo la Tabla 4 y el coeficiente de tono puro de ISO 9613-1 a
+  que reproduce la Tabla 4 y el coeficiente de tono puro de ISO 9613-1 a
   0.02 dB/km. Una revisión anterior de esta entrada citaba el valor impreso
   como 14.3 dB/km y planteaba el defecto como un emparejamiento erróneo de
   los coeficientes y no como subíndices intercambiados en la definición.
@@ -4433,7 +4433,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
 - **El impreso:** los pasos 2 y 3 normalizan las condiciones de la base de
   datos (rangos, con $F_{fc} = 2$ en el ángulo de trayectoria) y el paso 4
   calcula «the Delaunay triangulation for the database flight conditions
-  γ̄_j and V̄_j», es decir, la de los puntos normalizados, ofreciendo una
+  γ̄_j and V̄_j», es decir, la de los puntos normalizados, y ofrece una
   tabla de consulta como equivalente.
 - **El problema:** las tablas de consulta distribuidas con la base de datos
   (que la guía dice que forman parte de los datos de hemisferios y no deben
@@ -4517,12 +4517,12 @@ dos ediciones con las mismas entradas y en el mismo orden.
   ralentí a régimen reducido, ambos por debajo del estacionario en efecto
   suelo). El párrafo que introduce estas fases, al final de la sección A.3.3
   (p. 17 impresa), está él mismo sin terminar («For specific phases of a
-  flight such as, turns, hover, taxiing»), apuntando a una pasada de edición
+  flight such as, turns, hover, taxiing»), lo que apunta a una pasada de edición
   que la sección no recibió.
 - **Evidencia:** las correcciones distribuidas con la base de datos pública
   V2.0.74 son todas relativas al disco de estacionario en efecto suelo
   (`Fullrpmidle -2` en el fichero de consulta de interpolación de todos los
-  tipos), concordando con la tabla y no con la prosa. Verificado en las
+  tipos), lo que concuerda con la tabla y no con la prosa. Verificado en las
   páginas 16, 17 y 18 del PDF (pp. 17, 18 y 19 impresas) de NORAH2
   SC01.D1.5d (EASA.2020.FC.06):2024.
 - **Comportamiento de la biblioteca:** `hover_derived_hemisphere` aplica
@@ -4930,7 +4930,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   «usually negative» en la propia definición de Long (en torno a $-2$ a
   -3 dB para un cardioide apuntado al orador), así que tal como está impreso
   un micrófono direccional *costaría* ganancia antes de realimentación en
-  lugar de comprarla, invirtiendo la propia conclusión del capítulo de que
+  lugar de comprarla, lo que invierte la propia conclusión del capítulo de que
   «it is prudent to incorporate a cardioid or hypercardioid microphone into a
   system».
 - **Evidencia:** la ecuación impresa lee
@@ -4980,7 +4980,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
 - **Evidencia:** la Ec. (17.54) inmediatamente siguiente es la misma forma
   cerrada en el umbral de privacidad $L_\text{SN} < -9\ \text{dB}$, y su
   constante impresa 3.16 es exactamente lo que da
-  $16\pi \cdot 10^{-0.9}/2 = 3.1640$, confirmando la fórmula y el $Q = 2$.
+  $16\pi \cdot 10^{-0.9}/2 = 3.1640$, lo que confirma la fórmula y el $Q = 2$.
   Solo la constante de -6 dB está desviada. Lo que *no* discrimina es la
   prosa de Long un párrafo después, «at least 6.3 or more square meters (68
   sq ft) of absorption per table»: $6.313\ \text{m}^2$ son $67.95\ \text{ft}^2$ y
@@ -5104,7 +5104,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   «approximately 510 Hz» impresos en la p. 321, lo que fija la fórmula y la
   masa de martillo que usó el autor. Gráficamente, las dos curvas de
   predicción a trazos de la Fig. 8.37 están a unas dos octavas una de otra,
-  casando con la razón de rigideces
+  lo que casa con la razón de rigideces
   $5.2 \cdot 10^{6}/(3.2 \cdot 10^{5}) = 16.25$ (un factor 4.03 en
   frecuencia) y no con
   $5.2 \cdot 10^{6}/(3.2 \cdot 10^{6}) = 1.63$ (un factor 1.27). Verificado
@@ -5259,14 +5259,14 @@ dos ediciones con las mismas entradas y en el mismo orden.
   cae el amortiguamiento del plénum. Dos consecuencias son visibles con
   entradas corrientes ($L_S = L_R = 5\ \text{m}$, $h = 0.6\ \text{m}$,
   $R_S = R_R = 25\ \text{dB}$, $\varepsilon = 2$, $s_S = s_R = 0.5$): el
-  modelo **diverge cuando el amortiguamiento del plénum se desvanece**, dando
+  modelo **diverge cuando el amortiguamiento del plénum se desvanece**: da
   $R_\text{cl} = 40.26\ \text{dB}$ a $m_R = 0.01\ \text{1/m}$ pero solo
   26.48 dB a $10^{-4}$ y 6.64 dB a $10^{-6}$, contra los 40.85 dB finitos que
   la lectura deducida devuelve para el mismo plénum desnudo, donde el término
   de fuga $s_R \tau_R/h$ acota el camino; un plénum sin absorbente alguno se
   predice por tanto arbitrariamente peor que el valor limitado por la fuga en
-  lugar de igual a él. También **rompe la conservación de la energía**,
-  devolviendo $\tau_\text{cl} = 4.45$ a $R_S = R_R = 6\ \text{dB}$,
+  lugar de igual a él. También **rompe la conservación de la energía**:
+  devuelve $\tau_\text{cl} = 4.45$ a $R_S = R_R = 6\ \text{dB}$,
   $m_R = 0.01$ y $\tau_\text{cl} = 829$ a $R_S = R_R = 0\ \text{dB}$,
   $m_R = 10^{-3}$.
 - **Evidencia:** con $m'_R$ en el denominador todas esas patologías
@@ -5281,7 +5281,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   como está impresa no se reduce a la Ec. (9.19) en absoluto: las dos
   ecuaciones que el libro presenta como pareja son inconsistentes entre sí.
   Verificado en la página 361 del PDF (p. 339 impresa) de Vigran, Building
-  Acoustics:2008, que muestra el denominador llevando el $m_R$ sin prima
+  Acoustics:2008, que muestra el denominador con el $m_R$ sin prima
   mientras el exponente de la misma expresión lleva el $m'_R$ con prima de la
   Ec. (9.17).
 - **Comportamiento de la biblioteca:** `plenum_flanking_reduction_index` en
@@ -5322,7 +5322,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
 - **Comportamiento de la biblioteca:**
   [`low_frequency_correction`](../src/phonometry/environment/assessment/spain.py)
   e `impulsive_correction` implementan $10 < L \le 15$, con un test de
-  regresión fijando las tres ramas en los límites de 10 dB y 15 dB.
+  regresión que fija las tres ramas en los límites de 10 dB y 15 dB.
 - **Estado:** sin notificar (reglamento nacional, no un organismo de
   normalización).
 
@@ -5504,7 +5504,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   la única que no redondea desde sus propios parámetros. Verificado en la
   página 36 del PDF (p. 25 impresa), la página 14 del PDF (p. 3 impresa) y la
   página 46 del PDF (p. 35 impresa) de NMFS Updated Technical Guidance
-  v3.0:2024, las tres llevando 1.37 con la nota idéntica.
+  v3.0:2024, las tres con 1.37 y la nota idéntica.
 - **Comportamiento de la biblioteca:**
   [`bioacoustics/weighting.py`](../src/phonometry/underwater/bioacoustics/weighting.py)
   implementa 1.36 y mantiene el 1.37 impreso disponible como
@@ -5541,10 +5541,10 @@ dos ediciones con las mismas entradas y en el mismo orden.
   de umbral PTS de la misma fila (PCA 123 / 138 / 138 / 144 y OCA 146 / 161 /
   161 / 167, leyendo SEL TTS, pico TTS, SEL PTS, pico PTS): para estas dos
   filas en el aire esa igualdad la fuerzan dos reglas que el artículo declara
-  en la p. 155 impresa, ambas sumando 15 dB al mismo SEL TTS base, así que se
+  en la p. 155 impresa, que suman ambas 15 dB al mismo SEL TTS base, así que se
   cumpliría fueran cuales fueran los valores SEL. Una revisión anterior de
   esta entrada leía esa igualdad como la firma de un corrimiento de columna;
-  es en cambio la tabla impresa siendo internamente consistente con el propio
+  lo que refleja es, en cambio, que la tabla impresa es internamente coherente con el propio
   método en el aire del artículo, que es lo que hace de las erratas lo único
   que zanja el asunto.
   - **El valor.** Los números corregidos están cerca de lo que produce la
@@ -5613,7 +5613,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
 - **El problema:** dimensionalmente imposible. Una frecuencia en hercios es
   una velocidad en metros por segundo dividida por una longitud de onda en
   metros; leer la velocidad en km/h en $f = v/\lambda$ multiplica todas las
-  frecuencias por 3,6, situando el espectro de rugosidad entero un factor 3,6
+  frecuencias por 3,6, y sitúa el espectro de rugosidad entero un factor 3,6
   demasiado alto en frecuencia, que es más de una octava y media.
 - **Evidencia:** verificado en la página 19 del PDF (p. L 168/19 impresa) y
   la página 21 del PDF (p. L 168/21 impresa) de la Directiva (UE) 2015/996.
@@ -5668,7 +5668,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   Directiva Delegada (UE) 2021/1226 de la Comisión, punto (20)(f) del Anexo,
   verificado en la página 39 del PDF (p. L 269/103 impresa) de esa Directiva,
   sustituye la 4.ª columna, 25.ª fila por «81,4» y la 5.ª columna, 25.ª fila
-  por «80,7», restaurando la caída monótona. Los mismos dos valores aparecen
+  por «80,7», con lo que restaura la caída monótona. Los mismos dos valores aparecen
   como 31,41 y 30,71 en el fichero de catálogo IMAGINE que la Comisión
   distribuye con su módulo fuente de referencia, así que el error es anterior
   a la Directiva.
@@ -5808,7 +5808,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   - Falta el coeficiente de la amplitud *simétrica* $(A_i + A'_i)$: la
     Ec. (11.48) adjunta ambos términos a $(A_i - A'_i)$, lo que dejaría la
     primera y la tercera columna de $[\Gamma]$ sin entrada alguna de
-    $\sigma_{33}^f$, contradiciendo la Tabla 11.1, cuya fila 6 imprime
+    $\sigma_{33}^f$, en contradicción con la Tabla 11.1, cuya fila 6 imprime
     $-E_1 \cos(k_{13}x_3)$ y $-E_2 \cos(k_{23}x_3)$ exactamente en esas
     columnas. El primer término es $-(A_i + A'_i)\cos(k_{i3} x_3)$.
   - El seno lleva $k_{33}$, la componente del número de onda de *cizalla*,
@@ -6160,9 +6160,9 @@ dos ediciones con las mismas entradas y en el mismo orden.
   lo sitúa en la media cuadrática de los extremos. La media se lee además
   como trasplantada. La sección B6.1.3, para el paso Accelerate, está
   construida exactamente sobre esta media cuadrática y es autoconsistente con
-  ella, dando a *ambas* ramas la misma
+  ella: da a *ambas* ramas la misma
   $\overline{V_T} = \sqrt{\left(V_{T2}^2 + V_{T1}^2\right)/2}$ y
-  convirtiéndola para la forma de reactores con la
+  la convierte para la forma de reactores con la
   $\sqrt{\sigma_{Alt}}$ de mitad de paso; B6.1.2 conserva la línea de la
   Ec. (B-12) pero sustituye la línea de reactores por una cantidad de
   Point 2, y solo una de las dos sobrevive a la sustitución. De los
@@ -7143,8 +7143,8 @@ dos ediciones con las mismas entradas y en el mismo orden.
   atenuación de la Tabla A.1 con la fila de la Tabla 2 reproduce exactos los
   dieciséis $PNR_{j6}$ de la Tabla C.2; con la fila de la Tabla C.1, trece de
   los dieciséis se quedan 0,1 dB cortos. La Tabla 2 es, por tanto, la lectura
-  con la que se calculó el ejemplo, y además es la normativa, siendo la
-  Tabla C.1 una reimpresión informativa. Quien tome los espectros de
+  con la que se calculó el ejemplo, y además es la normativa, pues la
+  Tabla C.1 es una reimpresión informativa. Quien tome los espectros de
   referencia del anexo C, donde están junto al ejemplo trabajado, obtiene los
   valores $H$ y $M$ de un protector una décima de decibelio por debajo.
 - **Evidencia:** Fórmula (15), página 11 del PDF (p. 5 impresa), evaluada
@@ -7209,7 +7209,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   ecuación (35).
 - **Lo impreso:** la columna alemana dice "Diese in Bild 27 dargestellte Senkung
   des Schallleistungspegels ist **frequenzunabhängig**". La columna inglesa de
-  la misma página, traduciendo esa misma frase, dice "This sound power level
+  la misma página, que traduce esa misma frase, dice "This sound power level
   reduction shown in Figure 27 **depends on the frequency**".
 - **El problema:** las dos dicen cosas opuestas, y la que manda es la alemana:
   la portada de toda directriz VDI declara que la versión alemana es la
@@ -8601,7 +8601,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
 - **Comportamiento de la biblioteca:**
   [`train_assessment_severity`](../src/phonometry/vibration/immission/train_categories.py)
   divide la noche por los 960 del 6.5.3.2, y las filas de conformidad del
-  ejemplo 9 comparan con 0,065 y 0,094 diciendo lo que da lo impreso.
+  ejemplo 9 comparan con 0,065 y 0,094 y dicen lo que da lo impreso.
 - **Estado:** sin comunicar; el documento es un borrador en consulta.
 
 ## E DIN 4150-2:2023-08, anexo B, figura B.2 b) (máximos por intervalo impresos en la figura que no dan el 0,39 que usa el ejemplo)
@@ -8877,7 +8877,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   [`train_assessment_severity`](../src/phonometry/vibration/immission/train_categories.py)
   eleva el factor al cuadrado como imprime la fórmula (11), y las filas de
   conformidad de C.3 comparan con el 0,090 y el 0,040 que da para las
-  entradas impresas, diciendo que lo impreso pone 0,11 y 0,05.
+  entradas impresas, y dicen que lo impreso pone 0,11 y 0,05.
 - **Estado:** sin comunicar; el documento es un borrador en consulta.
 
 ## E DIN 45672-3:2023-02, anexo C, tabla C.1 (un nivel suma formado sin la ponderación que prescribe el apartado 7.1)
@@ -10347,7 +10347,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   lectores transcribieron los trece pares por separado y coincidieron en cada
   cifra. Las otras dos tablas del capítulo no son como esta: la TABLA 8.7
   convierte bien su columna de masa en las once filas, y la TABLA 8.5 en
-  cuatro de sus cinco, siendo la quinta la única celda defectuosa que registra
+  cuatro de sus cinco; la quinta es la única celda defectuosa que registra
   la entrada anterior. Una celda de una fila es un desliz de la imprenta;
   trece filas desviadas por un mismo factor son una columna, que es lo que
   hace de esto una propiedad de esta tabla y no del capítulo.
@@ -12318,7 +12318,7 @@ concordancia con las fuentes publicadas:
 - **ISO 3747:2010 Ec. (14), el margen de ruido de fondo del suceso aislado:**
   $\Delta L_{Ei} = L'_{Ei,q(\mathrm{ST})} - L_{pi(\mathrm{B})}$ resta un nivel
   de ruido de fondo promediado en el tiempo de un nivel de suceso aislado
-  integrado en el tiempo, pidiendo solo que ambos se midan con el mismo
+  integrado en el tiempo, y solo pide que ambos se midan con el mismo
   tiempo de integración $T$. La diferencia es un margen verdadero para
   $T$ = 1 s; para un $T$ mayor el ruido de fondo contiene $10 \lg(T/T_0)$ dB
   más energía sobre el intervalo del suceso (apartado 3.4, NOTA 1). La

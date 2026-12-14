@@ -145,6 +145,57 @@ test('the same description in the two languages is not a repeat', (t) => {
 	assert.equal(ran.status, 0, ran.err);
 });
 
+/**
+ * A guide as Starlight builds one: the heading of its table of contents, then
+ * the content, whose headings are `headings`, each beside its anchor link.
+ */
+const guide = (description, ...headings) =>
+	page(description).replace(
+		'</body>',
+		'<nav><h2 id="starlight__on-this-page">On this page</h2></nav><main><p>An introduction.</p>' +
+			headings
+				.map(
+					(heading, n) =>
+						`<div class="sl-heading-wrapper level-h2"><h2 id="h-${n}">${heading}</h2>` +
+						`<a class="sl-anchor-link" href="#h-${n}"><span class="sr-only">Section titled ${heading}</span></a></div>`,
+				)
+				.join('') +
+			'</main></body>',
+	);
+
+test('a guide that opens with a question "in Python?" says Python in its description', (t) => {
+	const passes = check(t, {
+		'a/index.html': guide('Railway noise emission in Python.', 'How do I compute <em>railway</em> noise in Python?'),
+		'es/a/index.html': guide('Emisión ferroviaria en Python.', '¿Cómo calculo la emisión ferroviaria con Python?'),
+		'es/b/index.html': guide('Niveles por bandas con Python.', '¿Cómo calculo niveles por bandas en\n Python?'),
+	});
+	assert.equal(passes.status, 0, passes.err);
+	assert.match(passes.out, /ok {3}the meta description of every page that opens with a question "in Python\?" says Python \(3 pages\)/);
+
+	const fails = check(t, {
+		'a/index.html': guide('Railway noise emission.', 'How do I compute <em>railway</em> noise in Python?'),
+		'es/a/index.html': guide('Emisión ferroviaria.', '¿Cómo calculo la emisión ferroviaria con Python?'),
+		'es/b/index.html': guide('Niveles por bandas.', '¿Cómo calculo niveles por bandas en\n Python?'),
+		'b/index.html': guide('Octave bands in Python.', 'How do I compute octave bands in Python?'),
+	});
+	assert.equal(fails.status, 1);
+	assert.match(fails.err, /FAIL 3 page\(s\) that open with a question "in Python\?"/);
+	assert.match(fails.err, /\/a\/: "How do I compute railway noise in Python\?"/);
+	assert.match(fails.err, /\/es\/a\/: "¿Cómo calculo la emisión ferroviaria con Python\?"/);
+	assert.match(fails.err, /\/es\/b\/: "¿Cómo calculo niveles por bandas en Python\?"/);
+	assert.doesNotMatch(fails.err, /\/b\/: "How/);
+});
+
+test('a page that opens with any other heading may leave Python out of its description', (t) => {
+	const ran = check(t, {
+		'a/index.html': guide('What the method computes.', 'What it computes', 'How do I compute it in Python?'),
+		'b/index.html': guide('Where the library fits.', 'Where phonometry fits in the Python ecosystem'),
+		'c/index.html': guide('A page with no heading of its own.'),
+	});
+	assert.equal(ran.status, 0, ran.err);
+	assert.match(ran.out, /says Python \(0 pages\)/);
+});
+
 test('redirect stubs, error pages and Spanish API routes are skipped', (t) => {
 	// None of these would pass: the stub has no description, the error pages
 	// carry the long site description, and the Spanish API page repeats its

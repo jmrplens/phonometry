@@ -24,11 +24,17 @@
 // check-crawl.mjs then holds every URL of the sitemap to its page's
 // `dateModified` and footer.
 //
+// An index names each shard with a date too, the newest of the pages the shard
+// lists: a crawler that reads the index alone has nothing else to tell it that
+// a page has changed. @astrojs/sitemap writes sitemap-index.xml without one,
+// and public/sitemap.xml, the index some crawlers ask for by convention, is
+// copied into the build as it is written, so both are stamped here.
+//
 // Usage: node scripts/add-sitemap-lastmod.mjs [site root]   (default: this
 // script's site, which is how `postbuild` runs it; the tests hand it a site
 // of their own)
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { basePath, siteUrl } from "../src/data/site.mjs";
 import { loadContentDates } from "../src/lib/content-dates.mjs";
@@ -77,6 +83,7 @@ const sitemaps = [...readFileSync(index, "utf8").matchAll(/<loc>([^<]+)<\/loc>/g
 	if (!loc.startsWith(prefix)) fail(`the sitemap index lists ${loc}, outside ${prefix}.`);
 	const file = join(distDir, loc.slice(prefix.length));
 	if (!existsSync(file)) fail(`the sitemap index lists ${loc}, which the build did not write.`);
+	if (!readFileSync(file, "utf8").includes("<url>")) fail(`the sitemap index lists ${loc}, which lists no page.`);
 	return file;
 });
 if (sitemaps.length === 0) fail(`${index} lists no sitemap: nothing would carry a date.`);
@@ -136,4 +143,30 @@ for (const [file, xml] of xmls) {
 				`${dates.raised} of the ${dates.sourced} built from other files dated by them)`,
 		);
 	}
+}
+
+// The newest date each shard holds, under the address its index entries name.
+const LASTMOD = /<lastmod>([^<]+)<\/lastmod>/g;
+const newest = new Map(
+	sitemaps.map((file) => {
+		const days = [...readFileSync(file, "utf8").matchAll(LASTMOD)].map(([, day]) => day).sort();
+		return [`${siteUrl}${basePath}/${relative(distDir, file).split(sep).join("/")}`, days.at(-1)];
+	}),
+);
+
+// Every index that names one, each entry given that date in place of the one
+// it may already carry.
+for (const name of ["sitemap-index.xml", "sitemap.xml"]) {
+	const file = join(distDir, name);
+	if (!existsSync(file)) continue;
+	const xml = readFileSync(file, "utf8");
+	const out = xml.replace(/<sitemap>[\s\S]*?<\/sitemap>/g, (block) => {
+		const loc = LOC.exec(block)?.[1];
+		if (!newest.has(loc)) fail(`dist/${name} lists ${loc}, which sitemap-index.xml does not.`);
+		return block
+			.replace(/\s*<lastmod>[^<]*<\/lastmod>/, "")
+			.replace(LOC, (locMatch) => `${locMatch}<lastmod>${newest.get(loc)}</lastmod>`);
+	});
+	if (out !== xml) writeFileSync(file, out);
+	console.log(`[sitemap-lastmod] dist/${name} gives ${[...new Set(newest.values())].join(", ")}, the newest page of its sitemaps`);
 }

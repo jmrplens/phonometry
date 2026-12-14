@@ -10,10 +10,12 @@ The Reference section of the phonometry documentation is the evidence behind
 the library, not a tutorial. The theory pages derive each module's formulas
 from the standards it implements, the conformance report sets every computed
 value beside the value its standard prints, the errata registry lists the
-defects found in those printed sources, the published catalogues give each
-material constant with the table it was read from, the bibliography lists
-every work the pages cite, and the glossary gives each symbol its unit and the
-clause that defines it.
+defects found in those printed sources, and a page on determinism shows why a
+weighting filter has the same bits on every machine. The published catalogues
+give each material constant with the table it was read from, the report fiches
+collect every one-page PDF a result can write, the bibliography lists every work
+the pages cite, and the glossary gives each symbol its unit and the clause that
+defines it.
 
 The guides show how to measure something. This section answers the questions
 that come after: **why is the formula this one**, **is the implementation
@@ -104,6 +106,16 @@ recorded with the printed edition, the evidence, the reading the library
 implements and the test that pins it. Read it when a printed expected value
 and the library disagree, before assuming the library is at fault.
 
+## [Same bits on every machine](/reference/determinism/)
+
+Floating-point results usually drift in their last digits from one computer to
+the next. The weighting filters phonometry designs do not: they are identical
+byte for byte on any processor, C library or thread count. The page explains
+where the drift comes from, which steps of the design are pinned against it,
+what can still differ and how each of those claims was measured. Read it when
+two machines disagree in the last digits, or when a result has to be reproduced
+exactly years later.
+
 ## [Published catalogues](/reference/catalogues/)
 
 The material and fluid values the library reads rather than computes, in one
@@ -114,6 +126,14 @@ interval, a bound stays a bound and a value the library worked out from two
 others is marked as derived. Read it when a number in your calculation needs a
 source, or when you want to see how far the books are from each other on the
 same material.
+
+## [Report fiches](/reference/reports/)
+
+Some standards fix not only the number but the report of it: its header, its
+table and its curve. Where one does, the result object writes that page as a
+PDF, and this is the list of them all, grouped by area, each with a description
+and a link to the guide that explains the measurement. Open it to see what the
+library can hand you on paper before you write the code.
 
 ## [Bibliography](/reference/bibliography/)
 

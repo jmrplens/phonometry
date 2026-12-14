@@ -94,7 +94,7 @@ faults = vibration.bearing_fault_frequencies(2000.0, 15, 6.0, 34.0,
 bpfo, shaft = faults["BPFO"], faults.shaft_rate    # 207,0 Hz, 33,33 Hz
 
 # Una pista exterior descascarillada: un impacto por periodo de BPFO, cada uno
-# excitando una resonancia del soporte a 3 kHz, modulado una vez por vuelta por
+# de los cuales excita una resonancia del soporte a 3 kHz, modulado una vez por vuelta por
 # la carga y enterrado en ruido.
 fs, seconds = 20000.0, 2.0
 t = np.arange(int(fs * seconds)) / fs
@@ -176,7 +176,7 @@ frontal: vale cero en un rodamiento rígido de bolas y no vale cero en los de
 contacto angular y los de rodillos cónicos, que es la única razón de que
 $g = (d/D)\cos\phi$ lleve un coseno.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_fault_kinematics.svg" alt="Cuatro paneles. Un rodamiento de contacto rodante en sección frontal, dibujado con la geometría del ejemplo, con quince elementos sobre una circunferencia primitiva de 34 mm acotada entre centros de elementos, un elemento de 6 mm acotado, un descascarillado dibujado en la pista exterior fija y la pista interior marcada girando a 33,33 hercios con la frecuencia de la jaula al lado. Una semisección axial del mismo rodamiento con el anillo exterior, un elemento y el anillo interior, con el plano radial dibujado como vertical discontinua y la línea de contacto bola-pista inclinada respecto de ella el ángulo de contacto de 12,96 grados. Un par de engranajes en alzado, un piñón de 28 dientes engranando con una rueda mayor, con un diente marcado como astillado. Un ventilador axial entubado visto según el eje del conducto, con seis palas de rotor en trazo lleno, cuatro álabes de estátor discontinuos detrás y una flecha de giro, anotado con los recuentos de lóbulos que producen los números de palas y de álabes." width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_fault_kinematics.svg" alt="Cuatro paneles. Un rodamiento de contacto rodante en sección frontal, dibujado con la geometría del ejemplo, con quince elementos sobre una circunferencia primitiva de 34 mm acotada entre centros de elementos, un elemento de 6 mm acotado, un descascarillado dibujado en la pista exterior fija y la pista interior marcada como giratoria a 33,33 hercios con la frecuencia de la jaula al lado. Una semisección axial del mismo rodamiento con el anillo exterior, un elemento y el anillo interior, con el plano radial dibujado como vertical discontinua y la línea de contacto bola-pista inclinada respecto de ella el ángulo de contacto de 12,96 grados. Un par de engranajes en alzado, un piñón de 28 dientes que engrana con una rueda mayor, con un diente marcado como astillado. Un ventilador axial entubado visto según el eje del conducto, con seis palas de rotor en trazo lleno, cuatro álabes de estátor discontinuos detrás y una flecha de giro, anotado con los recuentos de lóbulos que producen los números de palas y de álabes." width="92%" />
 
 Las dos identidades exactas en las que se apoya la sección son afirmaciones
 geométricas que esta figura hace evidentes: todo elemento rodante pasa o por el

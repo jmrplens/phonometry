@@ -7,15 +7,15 @@ Inicio es por donde empezar con phonometry, la biblioteca de Python que
 calcula magnitudes acústicas a partir del texto de las normas que las definen:
 ISO, IEC, ANSI y ASTM, el anexo CNOSSOS-EU de la Directiva 2002/49/CE y los
 documentos de aeronaves de OACI y ECAC. Cada métrica cita el apartado que
-implementa. Las siete páginas breves de esta sección llevan a quien empieza
-desde instalar la biblioteca y obtener un primer número calibrado hasta la
-guía de su tarea, y dicen cómo actualizar código escrito para la 3.3, por qué
-fiarse de la biblioteca, quién la mantiene y cómo apoyarla. Qué te aportan las
-normas, y cómo se comprueba cada una, está en
-[Por qué phonometry](/es/start/why-phonometry/).
+implementa. Las páginas breves de esta sección llevan a quien empieza desde
+instalar la biblioteca, con pip, uv o conda, y obtener un primer número calibrado
+hasta la guía de su tarea, y dicen cómo actualizar código escrito para la 3.3,
+por qué fiarse de la biblioteca, quién la mantiene, cómo apoyarla y qué registra
+el sitio de sus lectores. Qué te aportan las normas, y cómo se comprueba cada
+una, está en [Por qué phonometry](/es/start/why-phonometry/).
 
-Las siete páginas están pensadas para leerse una vez antes que nada. Cada una
-responde a una pregunta, y están en el orden en que llegan las preguntas.
+Las páginas están pensadas para leerse una vez, antes que ninguna guía. Cada una
+responde a una pregunta, y abajo van en el orden en que llegan las preguntas.
 
 **¿Puedo instalarla y sacar un número?**
 [Primeros pasos](/es/start/getting-started/) instala la biblioteca,
@@ -61,7 +61,8 @@ bajo qué licencia.
 
 [Apoya el proyecto](/es/start/support/) lista las maneras de
 ayudar, empezando por las fuentes primarias que aún le faltan a la
-biblioteca.
+biblioteca, y [Privacidad](/es/start/privacy/) enumera cada campo que el sitio
+guarda de una visita y durante cuánto tiempo.
 
 ## Dos cosas que conviene resolver antes de que ninguna guía funcione
 

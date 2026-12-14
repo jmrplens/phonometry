@@ -66,7 +66,7 @@ en el suelo del cálculo.
 
 Esa contabilidad es lo que implementa `noise_control.duct_path`, alimentado
 por los modelos de elemento de `noise_control.hvac` y con
-`noise_control.duct_modes` marcando la frecuencia por encima de la cual toda
+`noise_control.duct_modes` para marcar la frecuencia por encima de la cual toda
 la imagen unidimensional deja de ser exacta. La referencia de fondo es Long,
 *Architectural Acoustics* (2.ª ed.), capítulos 13 y 14, cuya Tabla 14.9 es la
 hoja resuelta sobre la que se construye esta guía, con el *HVAC Applications
@@ -427,7 +427,7 @@ Elegir un elemento es una decisión sobre la *forma* (¿qué banda me compra est
 elemento?), así que todo el apartado 3 cabe en una hoja de papel mejor que en
 seis arrays impresos.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/duct_attenuation_elements.svg" alt="Cuatro paneles por bandas de octava de 63 Hz a 8 kHz. Panel a, un tramo de 36 por 24 pulgadas y 5 pies: el conducto desnudo cayendo de 1,1 dB a 0,2, uno con manta exterior que arranca más alto, en 2,2 dB, y desaparece por encima de 500 Hz, y ese mismo tramo con 25 mm de revestimiento llegando a 12,8 dB a 1 kHz, dibujado con y sin la contribución de las paredes laterales. Panel b, un codo de 24 pulgadas en cuatro construcciones, el codo cuadrado revestido llegando a 11 dB y el circular plano en 3, con la abscisa W partido por lambda igual a uno marcada cerca de 563 Hz. Panel c, el extremo abierto de un conducto de 300 mm por la tabla de Bies y por la forma cerrada de Long, que coinciden dentro de un decibelio desde 12 dB a 63 Hz hasta cero a 1 kHz. Panel d, el modelo de silenciador de láminas de cinco pasos subiendo a 34 dB a 1 kHz, con los dos valores de baja frecuencia de la unidad que especifica la hoja de Long marcados como rombos huecos 10 y 12 dB por encima del modelo" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/duct_attenuation_elements.svg" alt="Cuatro paneles por bandas de octava de 63 Hz a 8 kHz. Panel a, un tramo de 36 por 24 pulgadas y 5 pies: el conducto desnudo que cae de 1,1 dB a 0,2, uno con manta exterior que arranca más alto, en 2,2 dB, y desaparece por encima de 500 Hz, y ese mismo tramo con 25 mm de revestimiento que llega a 12,8 dB a 1 kHz, dibujado con y sin la contribución de las paredes laterales. Panel b, un codo de 24 pulgadas en cuatro construcciones, el codo cuadrado revestido que llega a 11 dB y el circular plano en 3, con la abscisa W partido por lambda igual a uno marcada cerca de 563 Hz. Panel c, el extremo abierto de un conducto de 300 mm por la tabla de Bies y por la forma cerrada de Long, que coinciden dentro de un decibelio desde 12 dB a 63 Hz hasta cero a 1 kHz. Panel d, el modelo de silenciador de láminas de cinco pasos que sube a 34 dB a 1 kHz, con los dos valores de baja frecuencia de la unidad que especifica la hoja de Long marcados como rombos huecos 10 y 12 dB por encima del modelo" width="92%" />
 
 *Cuatro familias, cuatro trabajos distintos. Revestir un tramo cambia el orden
 de magnitud en las bandas medias y no hace nada a 63 Hz; un conducto desnudo con
@@ -712,7 +712,7 @@ el «ninguna banda por encima de la curva» de una hoja son preguntas distintas;
 Esa distinción hay que zanjarla antes de construir la obra, porque el veredicto
 de diseño y el de recepción tienen que ser la **misma magnitud**. Un ensayo de
 recepción especifica: todas las unidades terminales que sirven al local
-funcionando al caudal de diseño y con las compuertas de regulación en su
+en funcionamiento al caudal de diseño y con las compuertas de regulación en su
 posición definitiva (que es donde aparece de verdad la penalización de 15 dB en
 el cuello de `air_terminal_damper_correction`, y no está en ninguna hoja de
 diseño); posiciones de micrófono en la zona ocupada y no bajo un difusor; el
@@ -778,7 +778,7 @@ silenciadores y de las unidades terminales, que es lo que usa una hoja real.
 Trece filas de tabla son difíciles de sostener en la cabeza; esas mismas trece
 filas como edificio, no.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_duct_path.svg" alt="Esquema en sección de la instalación de Long. A la izquierda, una sala de máquinas con el ventilador, dibujado radiando la misma potencia acústica hacia dos trazados. Por encima del falso techo de la oficina, el trazado de impulsión de izquierda a derecha como seis cajas rotuladas con los códigos de la hoja, del 2 al 7: codo de 36 por 24 pulgadas, silenciador de 3 pies, conducto revestido de 5 pies, derivación del 25 por ciento, conducto revestido de 18 por 12 pulgadas y 6 pies de conducto flexible de 12 pulgadas, terminando en el difusor de techo rotulado 8. Encima, el trazado de retorno como cuatro cajas rotuladas del 2 al 5, codo, silenciador, codo revestido y plenum, volviendo a la sala de máquinas desde la rejilla rotulada 6. A la derecha, la oficina de 20 por 20 por 8 pies con un ocupante sentado 1,83 metros por debajo del difusor, marcada Q = 2 y NC 30. Una leyenda distingue las filas que solo atenúan, las que atenúan y regeneran, y las que son solo ruido propio" width="92%" loading="eager" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_duct_path.svg" alt="Esquema en sección de la instalación de Long. A la izquierda, una sala de máquinas con el ventilador, dibujado radiando la misma potencia acústica hacia dos trazados. Por encima del falso techo de la oficina, el trazado de impulsión de izquierda a derecha como seis cajas rotuladas con los códigos de la hoja, del 2 al 7: codo de 36 por 24 pulgadas, silenciador de 3 pies, conducto revestido de 5 pies, derivación del 25 por ciento, conducto revestido de 18 por 12 pulgadas y 6 pies de conducto flexible de 12 pulgadas, que termina en el difusor de techo rotulado 8. Encima, el trazado de retorno como cuatro cajas rotuladas del 2 al 5, codo, silenciador, codo revestido y plenum, que vuelve a la sala de máquinas desde la rejilla rotulada 6. A la derecha, la oficina de 20 por 20 por 8 pies con un ocupante sentado 1,83 metros por debajo del difusor, marcada Q = 2 y NC 30. Una leyenda distingue las filas que solo atenúan, las que atenúan y regeneran, y las que son solo ruido propio" width="92%" loading="eager" />
 
 *La hoja como lugar. Los dos trazados parten de la misma fila de ventilador
 porque un ventilador radia la misma potencia por la aspiración que por la
@@ -909,7 +909,7 @@ previa para abrir el PDF:
 	name="duct_path_example"
 	title="Informe de ejemplo del cálculo de un trayecto de ruido por conductos (PDF)"
 	description="Informe de ejemplo del cálculo de un trayecto de ruido por conductos: una cabecera de metadatos con el cliente, la fuente de ruido, el entorno de ensayo y la fecha, la tabla del trayecto por bandas de octava con la potencia acústica del ventilador, la atenuación de cada elemento como cambio de nivel negativo, las filas de ruido regenerado del codo, del silenciador y del difusor, el efecto de sala, el nivel recibido y la curva NC 30, y debajo el criterio de sala NC-22.6 en un recuadro a 125 Hz con el veredicto de que ninguna banda supera NC 30, junto al gráfico de cascada de todos los elementos frente a la curva de criterio."
-	caption="Ficha del trayecto de ruido por conductos (DuctPathResult.report): el trayecto de impulsión de la hoja resuelta elemento a elemento, valorado NC-22.6, gobernado a 125 Hz y cumpliendo su objetivo NC 30 en todas las bandas."
+	caption="Ficha del trayecto de ruido por conductos (DuctPathResult.report): el trayecto de impulsión de la hoja resuelta elemento a elemento, valorado NC-22.6, gobernado a 125 Hz y conforme con su objetivo NC 30 en todas las bandas."
 />
 
 ## 7. Qué se reproduce y qué no
@@ -1207,7 +1207,7 @@ por completo fuera de este cálculo**, que es la razón de que una hoja que
 cumple y un local que no suelan ser uno de ellos:
 
 - **La radiación por las paredes del conducto**, tratada en el apartado 4.1: un
-  tronco grande que transporta baja frecuencia radiando por sus propias paredes
+  tronco grande que transporta baja frecuencia y radia por sus propias paredes
   a un local que solo atraviesa, con frecuencia el trayecto que gobierna cerca
   de una sala de máquinas.
 - **La entrada de sonido por las paredes del conducto y la diafonía**: dos

@@ -159,7 +159,7 @@ más afilada, y ver un barrido pasar por $f_\mathrm{r}$ enseña por qué.
   width={2400}
   height={1350}
   title="Barrido de un banco EN 29052-1 a través de su resonancia"
-  description="Un barrido sinusoidal de 8 Hz a 60 Hz excita la placa de carga de 8 kg sobre su probeta resiliente mientras se siguen el módulo y la fase de la respuesta. Por debajo de la resonancia de 25 Hz la placa se mueve en fase con la fuerza; en resonancia la amplitud alcanza su máximo y el movimiento se retrasa un cuarto de ciclo, cruzando los menos 90 grados; por encima, la placa se mueve contra la fuerza hacia la antifase. La placa se observa de forma estroboscópica a la frecuencia de excitación y su movimiento se dibuja en una escala de amplitud comprimida, de modo que lo que se mueve en pantalla es la relación de fase y no la oscilación de 25 Hz en sí."
+  description="Un barrido sinusoidal de 8 Hz a 60 Hz excita la placa de carga de 8 kg sobre su probeta resiliente mientras se siguen el módulo y la fase de la respuesta. Por debajo de la resonancia de 25 Hz la placa se mueve en fase con la fuerza; en resonancia la amplitud alcanza su máximo y el movimiento se retrasa un cuarto de ciclo, y cruza los menos 90 grados; por encima, la placa se mueve contra la fuerza hacia la antifase. La placa se observa de forma estroboscópica a la frecuencia de excitación y su movimiento se dibuja en una escala de amplitud comprimida, de modo que lo que se mueve en pantalla es la relación de fase y no la oscilación de 25 Hz en sí."
 />
 
 El pico del módulo es ancho, que es lo que hace de él el factor de pérdidas,
@@ -191,7 +191,7 @@ tanto como el material, y las dos cosas son normativas.
   lo bastante rígidas como para evitar ondas de flexión en el rango de
   frecuencias de interés.
 - **La carga es un balance, no una placa.** La carga total sobre la probeta
-  es de 8 kg ± 0,5 kg **incluyendo todo el equipo de medición y de
+  es de 8 kg ± 0,5 kg **incluido todo el equipo de medición y de
   excitación**, así que el acelerómetro, la varilla de excitación y cualquier
   otra cosa que descanse sobre la placa cuentan contra ella.
 
@@ -211,7 +211,7 @@ Ese oscilador es lo bastante pequeño para dibujarlo a escala real.
 `plot_dynamic_stiffness_rig` coloca la probeta estándar de 200 mm bajo la
 placa de carga de 8 kg con el excitador y el acelerómetro en su sitio.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/dynamic_stiffness_rig_geometry.svg" alt="Sección a escala del banco de rigidez dinámica: la probeta resiliente punteada de 200 mm y 20 mm de espesor sobre la base rígida rayada, la placa de carga gris de 8 kg encima con el acelerómetro en su borde, y el bloque del excitador arriba atacando la placa con una flecha vertical roja, con el lado y el espesor de la probeta acotados" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/dynamic_stiffness_rig_geometry.svg" alt="Sección a escala del banco de rigidez dinámica: la probeta resiliente punteada de 200 mm y 20 mm de espesor sobre la base rígida rayada, la placa de carga gris de 8 kg encima con el acelerómetro en su borde, y el bloque del excitador arriba que ataca la placa con una flecha vertical roja, con el lado y el espesor de la probeta acotados" width="92%" />
 
 *El sistema masa-muelle detrás de $s'$ a escala real: 20 mm de capa
 elástica bajo la placa de 8 kg bastan para reproducir la precarga de 2 kPa
@@ -533,7 +533,7 @@ mitad compra unos 9 dB en toda la banda, que es la razón de ser de todo el
 método. El objetivo práctico es mantener $f_0$ por debajo de la banda de interés
 más baja.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/floating_floor_transmissibility.svg" alt="Dos paneles: a la izquierda, la respuesta de la placa de carga del banco frente a la frecuencia, con un pico en 25 hercios para una excitación pequeña y en 22 hercios, con un pico más bajo, cuando se sobreexcita; a la derecha, la mejora del aislamiento a impactos frente a la frecuencia para dos capas resilientes, creciendo como treinta veces el logaritmo de la frecuencia partida por la frecuencia natural desde 47 hercios y desde 32 hercios, con la curva de aislamiento masa-resorte ideal que muestra en rojo sombreado la amplificación por debajo de raíz de dos veces la frecuencia natural" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/floating_floor_transmissibility.svg" alt="Dos paneles: a la izquierda, la respuesta de la placa de carga del banco frente a la frecuencia, con un pico en 25 hercios para una excitación pequeña y en 22 hercios, con un pico más bajo, cuando se sobreexcita; a la derecha, la mejora del aislamiento a impactos frente a la frecuencia para dos capas resilientes, que crece como treinta veces el logaritmo de la frecuencia partida por la frecuencia natural desde 47 hercios y desde 32 hercios, con la curva de aislamiento masa-resorte ideal que muestra en rojo sombreado la amplificación por debajo de raíz de dos veces la frecuencia natural" width="92%" />
 
 *Izquierda: el pico que lee quien maneja el banco, y lo que le hace
 sobreexcitarlo: la resonancia se desplaza hacia abajo en frecuencia y se

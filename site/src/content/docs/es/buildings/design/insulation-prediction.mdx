@@ -141,14 +141,14 @@ $-0{,}3$ dB donde la respuesta es 12,5 dB. Y como $m'_i$ es el elemento *de la
 trayectoria de transmisión*, la misma unión tiene una relación de masas distinta
 para $K_{13}$ y para $K_{12}$: la relación es por trayectoria, no por unión.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_junction_catalogue.svg" alt="El catálogo de uniones del Anexo E: cruz rígida, T rígida, T con capa elástica intermedia, esquina, cambio de espesor y una pared ligera de doble hoja encontrándose con un forjado homogéneo, cada una con sus elementos numerados, sus ramas de trayectoria coloreadas, la longitud de acoplamiento marcada y la relación de masas resuelta en uno de los paneles" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_junction_catalogue.svg" alt="El catálogo de uniones del Anexo E: cruz rígida, T rígida, T con capa elástica intermedia, esquina, cambio de espesor y una pared ligera de doble hoja que se encuentra con un forjado homogéneo, cada una con sus elementos numerados, sus ramas de trayectoria coloreadas, la longitud de acoplamiento marcada y la relación de masas resuelta en uno de los paneles" width="92%" />
 
 Cada dibujo de arriba se corresponde con un par de argumentos
 `(junction_type, path)`, y la rama de trayectoria importa tanto como el tipo de
 unión: sobre la misma cruz rígida del ejemplo resuelto, `path='through'` da
 12,5 dB y `path='corner'`, 8,9 dB.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/prediction_flanking_demo.svg" alt="Índices de reducción acústica por trayectoria para el ejemplo del Anexo H.3 de EN 12354-1 y la fracción de energía transmitida de cada trayectoria, mostrando la trayectoria directa dominando en R'w = 52 dB" width="80%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/prediction_flanking_demo.svg" alt="Índices de reducción acústica por trayectoria para el ejemplo del Anexo H.3 de EN 12354-1 y la fracción de energía transmitida de cada trayectoria, con la trayectoria directa como dominante en R'w = 52 dB" width="80%" />
 
 *Arriba, los índices por trayectoria; abajo, la fracción de energía transmitida.
 La trayectoria directa es el mayor contribuyente individual, con el 33 %, y aun
@@ -391,7 +391,7 @@ imp.plot()   # los términos de la Fórmula (21) como barras: Ln,w,eq - dLw + K 
 
 *Todo el modelo simplificado de EN 12354-2 es una resta: el forjado masivo
 desnudo parte de $L_\mathrm{n,w,eq} = 76{,}2$ dB, el suelo flotante recupera 33 dB
-y la corrección de flancos devuelve 2 dB, quedando en $L'_\mathrm{n,w} = 45$ dB.*
+y la corrección de flancos devuelve 2 dB, y queda en $L'_\mathrm{n,w} = 45$ dB.*
 
 <details>
 <summary>Mostrar el código de esta figura</summary>
@@ -541,8 +541,8 @@ impactos aparente previsto (la tabla de términos de la fórmula (21) junto al
 gráfico de términos, con $L'_\mathrm{n,w}$ en un recuadro). Cada una nombra la
 EN/ISO 12354-1/-2 y la parte de índice ISO 717 en su línea de base, imprime la
 desviación típica del modelo (~2 dB) y, cuando se da un `requirement`, añade un
-veredicto CUMPLE/NO CUMPLE (el índice aéreo cumple igualando o superándolo, y el
-de impactos igualándolo o quedando por debajo).
+veredicto CUMPLE/NO CUMPLE (el índice aéreo cumple si lo iguala o lo supera, y el
+de impactos si lo iguala o queda por debajo).
 
 `verbose=True` añade a la tabla aérea la fracción de energía transmitida de cada
 trayectoria. Los metadatos, `language="es"` y el extra `phonometry[report]` se comportan

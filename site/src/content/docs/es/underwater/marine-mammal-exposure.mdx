@@ -263,7 +263,7 @@ argumento explícito y viaja con el resultado:
   idénticos a NMFS 2018 en los cinco grupos comunes y añaden los sirenios y los
   dos grupos de carnívoros en aire.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/marine_mammal_weighting.svg" alt="Funciones de ponderación auditiva de los cinco grupos auditivos en agua de NMFS 2024: los cetáceos de baja frecuencia tienen su máximo cerca de 1,4 kHz, los de alta frecuencia cerca de 11 kHz, los de muy alta frecuencia cerca de 27 kHz, los pinnípedos fócidos cerca de 5,6 kHz y los otáridos cerca de 7,8 kHz, cayendo cada uno bruscamente fuera de su banda de paso" width="82%" loading="eager" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/marine_mammal_weighting.svg" alt="Funciones de ponderación auditiva de los cinco grupos auditivos en agua de NMFS 2024: los cetáceos de baja frecuencia tienen su máximo cerca de 1,4 kHz, los de alta frecuencia cerca de 11 kHz, los de muy alta frecuencia cerca de 27 kHz, los pinnípedos fócidos cerca de 5,6 kHz y los otáridos cerca de 7,8 kHz, y cada uno cae bruscamente fuera de su banda de paso" width="82%" loading="eager" />
 
 *Cinco filtros paso banda de la misma forma algebraica, y equivocarse de filtro
 cuesta más que el propio criterio. En 1 kHz, que es donde un hincado de pilotes
@@ -422,7 +422,7 @@ que la tabla de arriba cumple fila a fila.
 
 ## Una evaluación resuelta de hincado de pilotes
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_marine_mammal_exposure.svg" alt="La configuración de la evaluación de exposición: un pilote hincado por un martillo de impacto, un hidrófono calibrado a la distancia de 750 metros de la ISO 18406 donde se mide el nivel de exposición sonora por bandas, el animal receptor más lejos a la distancia R con la pérdida de propagación entre ambos, los tres pasos de proceso desde la exposición por bandas hasta la ponderación auditiva y la acumulación sobre los golpes, y una vista en planta con las dos isopletas de la métrica dual y la mayor gobernando" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_marine_mammal_exposure.svg" alt="La configuración de la evaluación de exposición: un pilote hincado por un martillo de impacto, un hidrófono calibrado a la distancia de 750 metros de la ISO 18406 donde se mide el nivel de exposición sonora por bandas, el animal receptor más lejos a la distancia R con la pérdida de propagación entre ambos, los tres pasos de proceso desde la exposición por bandas hasta la ponderación auditiva y la acumulación sobre los golpes, y una vista en planta con las dos isopletas de la métrica dual y la mayor, que gobierna" width="92%" />
 
 El hincado percusivo de pilotes es el caso impulsivo canónico. La cadena va del
 golpe registrado al veredicto:
@@ -496,7 +496,7 @@ Esos son los órdenes de magnitud de un golpe *sintético*, y son bajos. El
 hincado percusivo medido en la posición estándar de 750 m llega a niveles de
 pico del orden de 200 dB re 1 µPa y a exposiciones por golpe del orden de
 175-180 dB re 1 µPa²·s, así que un pilote real se acerca al criterio de lesión
-de baja frecuencia de 183 dB, quedándose muy por debajo de él en cuanto se
+de baja frecuencia de 183 dB, y se queda muy por debajo de él en cuanto se
 aplica la ponderación VHF. Un resultado muy fuera de esos rangos es un error de
 unidades o de calibración, y no un pilote insólito.
 
@@ -534,7 +534,7 @@ criterio?», sino «¿cuántos golpes se pueden hincar, y qué grupo aprieta
 primero?». Eso es un bucle sobre `weighted_exposure` con un `n_events`
 creciente.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/piling_campaign_accumulation.svg" alt="Nivel de exposición sonora acumulado ponderado frente al número de golpes de uno a diez mil en eje logarítmico, una línea por grupo auditivo, con los criterios de TTS y de lesión auditiva de cada grupo dibujados como rectas horizontales punteadas y discontinuas del color correspondiente, y la curva de los cetáceos de baja frecuencia cruzando su inicio de TTS a los 2820 golpes" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/piling_campaign_accumulation.svg" alt="Nivel de exposición sonora acumulado ponderado frente al número de golpes de uno a diez mil en eje logarítmico, una línea por grupo auditivo, con los criterios de TTS y de lesión auditiva de cada grupo dibujados como rectas horizontales punteadas y discontinuas del color correspondiente, y la curva de los cetáceos de baja frecuencia que cruza su inicio de TTS a los 2820 golpes" width="92%" />
 
 *Todas las curvas son rectas en un eje log-N, porque la acumulación añade
 $10\log_{10}N$ y nada más: el grupo decide la ordenada en el origen y el número
@@ -574,7 +574,7 @@ Un margen no es la salida regulatoria; una **distancia** sí. Una isopleta es el
 lugar geométrico sobre el que un criterio se cumple exactamente, así que la
 respuesta que debe una evaluación es un radio: la distancia más allá de la cual
 el SEL ponderado acumulado deja de superar su criterio y, por separado, la
-distancia más allá de la cual el pico plano deja de superar el suyo, gobernando
+distancia más allá de la cual el pico plano deja de superar el suyo; gobierna
 la mayor de las dos.
 
 El puente de esta página a ese radio pasa por la guía de propagación. Toma el

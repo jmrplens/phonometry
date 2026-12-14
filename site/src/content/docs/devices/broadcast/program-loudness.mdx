@@ -1,6 +1,6 @@
 ---
 title: "Programme loudness and true peak (BS.1770 / EBU R 128)"
-description: "Programme loudness by ITU-R BS.1770-5 and EBU R 128: gated LUFS, momentary and short-term meters, loudness range and true peak."
+description: "Programme loudness in Python by ITU-R BS.1770-5 and EBU R 128: gated LUFS, momentary and short-term meters, loudness range and true peak."
 references:
   - type: standard
     organization: "International Telecommunication Union"
@@ -53,6 +53,39 @@ import ScopeClaim from '../../../../components/ScopeClaim.astro';
 import SeeAlso from '../../../../components/SeeAlso.astro';
 import ThemeImage from '../../../../components/ThemeImage.astro';
 import Video from '../../../../components/Video.astro';
+
+## How do I measure programme loudness in LUFS with BS.1770 in Python?
+
+Pass the programme to `broadcast.program_loudness(x, fs)` as an array of shape
+`[channels, samples]` in which `1.0` is digital full scale. One call measures the
+integrated loudness of ITU-R BS.1770-5 in LUFS, the momentary and short-term
+loudness of EBU Tech 3341, the loudness range of EBU Tech 3342 in LU and the
+true peak in dBTP. The gain that takes the programme to the EBU R 128 target is
+the difference between −23.0 LUFS and its integrated loudness: the one below
+reads −19.3 LUFS, so it has to come down by 3.7 dB. If the integrated loudness is
+all you need, `broadcast.integrated_loudness(x, fs)` returns it alone.
+
+```python
+import numpy as np
+from phonometry import broadcast, signals
+
+# x: a stereo programme sampled at fs hertz, 1.0 being full scale.
+# 40 s of pink noise and 20 s of the same noise 14 dB lower stand in for it here.
+fs = 48000
+x = np.vstack([
+    signals.noise_signal(fs, duration_s=60.0, color="pink", rms=0.1, seed=seed)
+    for seed in (1, 2)
+])
+x[:, 40 * fs:] *= 0.2
+
+programme = broadcast.program_loudness(x, fs)
+print(round(programme.integrated, 1))          # -19.3 LUFS, integrated loudness
+print(round(programme.loudness_range, 1))      # 14.0 LU, loudness range
+print(round(programme.true_peak, 1))           # -5.6 dBTP, true peak
+print(round(-23.0 - programme.integrated, 1))  # -3.7 dB, the gain to the R 128 target
+```
+
+## The metering chain
 
 **ITU-R BS.1770-5** defines how broadcast and streaming measure the loudness
 of a programme: **K-weighting**, mean-square power in **gated 400 ms blocks**

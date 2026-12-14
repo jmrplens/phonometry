@@ -37,13 +37,12 @@ Ingeniería Acústica de la Universitat Politècnica de València (2018-2019) y
 trabajé como investigador en acústica en la UPV de 2019 a 2023, donde publiqué
 sobre metasuperficies acústicas, difusores de sonido y predicción de campos
 acústicos; los artículos están listados en los perfiles de Google Scholar y
-ORCID de arriba. Hoy trabajo en I+D industrial como ingeniero de firmware y
-software.
+ORCID de arriba.
 
-La biblioteca nació de la parte de medición de ese trabajo: necesitaba una y
-otra vez niveles de bandas de octava y magnitudes de sonómetro que pudiera
-defender frente a una tabla de tolerancias, así que los construí bien una sola
-vez en lugar de volver a deducirlos en cada proyecto.
+La biblioteca nació de la parte de medición de esa investigación en acústica:
+necesitaba una y otra vez niveles de bandas de octava y magnitudes de sonómetro
+que pudiera defender frente a una tabla de tolerancias, así que los construí
+bien una sola vez en lugar de volver a deducirlos en cada proyecto.
 
 ## Historia
 
@@ -103,16 +102,39 @@ están escritas, y no puede detectar una mala lectura del apartado del que
 salieron esas ecuaciones. Por eso existe a su lado el [registro de
 erratas](/es/reference/errata/).
 
-Los números son públicos: ese informe recoge, para
-cada comprobación, la norma y el apartado, el valor esperado normativo, el
-valor que calcula realmente la biblioteca, la diferencia y un veredicto de cumple o
-no cumple; CI lo regenera en cada pull request, así que no puede desviarse del
+Uso herramientas de IA para redactar borradores de código, de tests y de
+documentación. La lectura de cada norma, las decisiones y la revisión son mías,
+y respondo de todo lo que entra en la biblioteca. Un borrador tiene que llegar
+a los mismos números, lo haya escrito quien lo haya escrito: cuando una norma
+publica ejemplos resueltos, tablas o tolerancias, esos números son los valores
+esperados, transcritos de la norma y no tomados de lo que devuelve el código.
+Una métrica mal implementada no los reproduce: fallan los tests que contienen
+esos números, igual que cualquier comprobación de conformidad que pase por esa
+métrica (no todas tienen una), y CI se pone en rojo. Un cambio en ese estado no
+lo fusiono, y el flujo de publicación tampoco lo publica: se detiene si CI no
+ha pasado en ese mismo commit, y repite todas las comprobaciones de conformidad
+sobre el paquete ya construido antes de subir nada.
+
+Lo que eso no puede detectar es un error en un caso que ningún número publicado
+pone a prueba, ni un apartado que yo haya leído mal cuando su única
+comprobación es una forma cerrada, porque entonces el test repite la mala
+lectura. Contra esos errores están mi propia revisión; el
+[informe de conformidad](/es/reference/conformance/), que nombra el apartado en
+que se apoya cada comprobación para que cualquiera pueda consultarlo; el
+[registro de erratas](/es/reference/errata/), que recoge la lectura que adopté
+donde el texto impreso está mal o es ambiguo; y quien
+[me avisa de que un número está mal](#informar-de-un-error).
+
+Los números son públicos: el informe de conformidad recoge, para cada
+comprobación, la norma y el apartado, el valor esperado normativo, el valor que
+calcula realmente la biblioteca, la diferencia y un veredicto de cumple o no
+cumple; CI lo regenera en cada pull request, así que no puede desviarse del
 código. [Por qué phonometry](/es/start/why-phonometry/) recorre
 el método sobre un caso resuelto concreto (la ponderación temporal según
 IEC 61672-1:2013) si quieres verlo aplicado de principio a fin antes de
 confiar en él de forma general.
 
-## Cómo informar de un error
+## Informar de un error
 
 Infórmalo, por favor. Un número equivocado del que nadie me avisa se queda
 equivocado.

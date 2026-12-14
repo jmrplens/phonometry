@@ -1,6 +1,6 @@
 ---
 title: "Evaluar la vibración de una máquina"
-description: "Calificación de máquinas con una medida de banda ancha: zonas y criterio de cambio ISO 20816-1, y fronteras, ALARMA y DISPARO ISO 10816-3 (más de 15 kW)."
+description: "Severidad de vibración de máquinas en Python: zonas y criterio de cambio de ISO 20816-1, y fronteras, ALARMA y DISPARO de ISO 10816-3 (más de 15 kW)."
 references:
   - type: standard
     organization: "International Organization for Standardization"
@@ -28,6 +28,42 @@ import Scope from '../../../../../components/Scope.astro';
 import ScopeClaim from '../../../../../components/ScopeClaim.astro';
 import SeeAlso from '../../../../../components/SeeAlso.astro';
 import ThemeImage from '../../../../../components/ThemeImage.astro';
+
+## ¿Cómo califico la vibración de una máquina según ISO 20816 e ISO 10816-3 con Python?
+
+Mide la velocidad eficaz de banda ancha en los cojinetes, en milímetros por
+segundo, y pásala a
+`vibration.industrial_machine_zone(group, support, velocity_mm_s=...)`. La
+función devuelve la zona de evaluación de la ISO 20816-1, de la `A` (máquina
+recién puesta en servicio) a la `D` (lo bastante severa como para dañarla),
+leída con las fronteras de la ISO 10816-3:2009 para máquinas industriales de más
+de 15 kW. La lectura más alta es la severidad de vibración: el motor de 55 kW de
+abajo llega a 3,1 mm/s en un punto, por encima de los 2,8 mm/s en que termina la
+zona B, así que por velocidad está en la zona C y solo puede funcionar un tiempo
+limitado. La ISO 10816-3 da cada zona también en desplazamiento; si además
+mediste el desplazamiento, pásalo como `displacement_um=` y la función aplica el
+5.2.3, que se queda con la más restrictiva de las dos zonas. El
+[apartado 6](#6-los-numeros) dice a qué grupo y a qué soporte corresponde cada
+máquina y de qué edición salen las fronteras; para
+una máquina que cubra otra parte de la serie, `vibration.evaluation_zone` recibe
+las tres fronteras de esa parte.
+
+```python
+from phonometry import vibration
+
+# Velocidad eficaz de un motor de 55 kW sobre un soporte rígido, en mm/s: las
+# direcciones vertical y horizontal en cada uno de sus dos cojinetes.
+lecturas = [1.2, 1.9, 3.1, 2.4]
+
+print(vibration.INDUSTRIAL_MACHINE_ZONES["group_2", "rigid"].velocity_mm_s.as_tuple)
+# (1.4, 2.8, 4.5) mm/s: las fronteras A/B, B/C y C/D
+print(vibration.industrial_machine_zone("group_2", "rigid", velocity_mm_s=lecturas))
+# ['A' 'B' 'C' 'B']
+print(vibration.industrial_machine_zone("group_2", "rigid", velocity_mm_s=max(lecturas)))
+# C: la calificación de la máquina por velocidad
+```
+
+## Qué dice una calificación de severidad
 
 [Frecuencias de fallo en máquinas](/es/vibration/machinery/machine-diagnostics/)
 responde a *dónde se vería un fallo*. Esta página responde a lo que una planta
@@ -112,7 +148,7 @@ alta (6.3.2.1). Así que el criterio de la Figura 9 sólo es plano entre dos
 frecuencias de esquina, y cae fuera de ellas. El Anexo C.2 lo escribe como
 Fórmula (C.1), y `allowable_velocity` es esa fórmula:
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/machine_vibration_zones.svg" alt="Gráfica logarítmica de la velocidad eficaz admisible en milímetros por segundo frente a la frecuencia, de 2 a 3000 hercios. Tres curvas suben juntas por la izquierda, se aplanan entre las frecuencias de esquina de 10 hercios y 1 kilohercio, y caen juntas por la derecha; son los límites de las zonas A, B y C, a 1,12, 2,87 y 7,17 milímetros por segundo en la meseta. Las cuatro bandas en que dividen el plano están sombreadas y rotuladas: zona A recién puesta en servicio abajo, después zona B operación sin restricción, zona C operación limitada y zona D daño llenando la parte alta. Dos líneas verticales discontinuas marcan las frecuencias de esquina, rotuladas f sub x y f sub y." width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/machine_vibration_zones.svg" alt="Gráfica logarítmica de la velocidad eficaz admisible en milímetros por segundo frente a la frecuencia, de 2 a 3000 hercios. Tres curvas suben juntas por la izquierda, se aplanan entre las frecuencias de esquina de 10 hercios y 1 kilohercio, y caen juntas por la derecha; son los límites de las zonas A, B y C, a 1,12, 2,87 y 7,17 milímetros por segundo en la meseta. Las cuatro bandas en que dividen el plano están sombreadas y rotuladas: zona A recién puesta en servicio abajo, después zona B operación sin restricción, zona C operación limitada y zona D daño que llena la parte alta. Dos líneas verticales discontinuas marcan las frecuencias de esquina, rotuladas f sub x y f sub y." width="92%" />
 
 *Una sola curva, llevada a las tres fronteras por el factor `Zbound`. Por
 debajo de la esquina inferior el criterio mantiene constante el desplazamiento;
@@ -213,6 +249,8 @@ límites. Son un punto de partida para el acuerdo entre suministrador y cliente,
 y la norma dice sin rodeos que los valores asignados a las fronteras de zona no
 pretenden servir de especificación de recepción (6.3.2.5).
 
+<span id="6-los-numeros"></span>
+
 ## 6. Los números, para las máquinas que llenan una planta
 
 La Parte 1 fija la forma del juicio y se niega a dar fronteras. La
@@ -235,7 +273,7 @@ apartado. El *grupo 2* es una máquina mediana de más de
 máquina y soporte, *en la dirección en la que se mide*, supera en al menos un
 25 % a la frecuencia de excitación principal, que casi siempre es la de giro,
 el soporte es **rígido** en esa dirección. Cualquier otro soporte es
-**flexible**. La cláusula es explícita en que las dos cosas pueden convivir en
+**flexible**. El apartado es explícito en que las dos cosas pueden convivir en
 una misma máquina: una cimentación rígida en vertical y blanda en horizontal se
 juzga con la tabla rígida en una dirección y con la flexible en la otra.
 
@@ -401,7 +439,7 @@ print(round(float(vibration.gear_shaft_displacement_limit(500.0, rating=80.0)), 
 ```
 
 La curva de velocidad merece una segunda mirada. Plana entre dos esquinas y
-cayendo fuera de ellas a un mismo ritmo es exactamente la Fórmula (C.1) de la
+en caída fuera de ellas a un mismo ritmo es exactamente la Fórmula (C.1) de la
 Parte 1, y esta es esa fórmula con $f_x$ = 45 Hz, $f_y$ = 1590 Hz y
 $k = m = 0{,}7$, que son 14 dB por década. La biblioteca la calcula llamando a
 `allowable_velocity`, así que las dos partes de la serie comparten una curva en

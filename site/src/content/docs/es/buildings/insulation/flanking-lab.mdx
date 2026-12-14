@@ -154,7 +154,7 @@ directo deja de ser fiable: $T_\mathrm{s} > 70/f$ y $T_\mathrm{s} > 2T_\text{det
 $T_\text{det}$ el tiempo de reverberación del detector promediador.
 
 Espera unas décimas de segundo en una placa pesada de hormigón montada en un
-edificio, decreciendo con la frecuencia, y bastante menos en un elemento ligero
+edificio, que decrecen con la frecuencia, y bastante menos en un elemento ligero
 bien amortiguado, que es la razón por la que la vía ligera de la Fórmula (14)
 prescinde por completo de $T_\mathrm{s}$. La identidad del factor de pérdidas es la
 comprobación de sensatez de un valor medido: a 500 Hz un $T_\mathrm{s}$ de 0,35 s da
@@ -170,7 +170,7 @@ los motores de ISO 717. El número único $\overline{K}_{ij}$ es la media
 aritmética entre 200 y 1250 Hz en tercios de octava, o entre 125 y 1000 Hz en
 bandas de octava (Anexo A).
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/flanking_transmission.svg" alt="Índice de reducción vibratoria de unión Kij ISO 10848 creciendo entre 100 Hz y 5000 Hz en tercios de octava para una unión rígida en T de dos paredes pesadas, con el Kij medio de un solo número entre 200 y 1250 Hz en línea discontinua" width="80%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/flanking_transmission.svg" alt="Índice de reducción vibratoria de unión Kij ISO 10848 que crece entre 100 Hz y 5000 Hz en tercios de octava para una unión rígida en T de dos paredes pesadas, con el Kij medio de un solo número entre 200 y 1250 Hz en línea discontinua" width="80%" />
 
 *$K_{ij}$ sube de forma sostenida con la frecuencia en una unión rígida de
 paredes pesadas, así que ninguna banda por sí sola lo representa. La línea
@@ -380,7 +380,7 @@ banda el nivel de velocidad del elemento receptor debe superar el ruido de
 fondo en al menos 10 dB; por debajo de eso se aplica la corrección de
 ISO 10140-4, que no debe superar 1,3 dB. Cuida que el ruido aéreo de la propia
 fuente, o la radiación del elemento excitado, no exciten a los demás: es el
-mismo fallo que el apantallamiento existe para evitar, llegando por otra vía.
+mismo fallo que el apantallamiento existe para evitar, solo que llega por otra vía.
 
 **Posiciones (apartado 7.2.5).** Al menos **cuatro** posiciones de excitación en
 un elemento emisor de tipo A (pesado, homogéneo) y **seis** en uno de tipo B,
@@ -434,7 +434,7 @@ modelo unidimensional de más abajo, que es de Vigran y ajeno a la norma: su
 ejemplo resuelto, con un plenum de 0,43 m de profundidad, no es una geometría
 que la instalación pueda tener.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/ceiling_plenum_flanking.svg" alt="Dos paneles: el índice de reducción del trayecto techo-plenum Rcl por bandas de octava para dos profundidades de plenum frente a la suma de los índices de los dos techos, y la diferencia de niveles normalizada del techo de un informe de ensayo acreditado ASTM E1414 con la curva ASTM E413 ajustada y sus deficiencias sombreadas dando CAC 34" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/ceiling_plenum_flanking.svg" alt="Dos paneles: el índice de reducción del trayecto techo-plenum Rcl por bandas de octava para dos profundidades de plenum frente a la suma de los índices de los dos techos, y la diferencia de niveles normalizada del techo de un informe de ensayo acreditado ASTM E1414 con la curva ASTM E413 ajustada y sus deficiencias sombreadas, que dan CAC 34" width="92%" />
 
 *Izquierda: el plenum cobra una penalización fija frente a la suma de los dos
 techos, unos 10 dB en esta geometría, y duplicar su profundidad solo devuelve
@@ -565,7 +565,7 @@ plenum. Su equivalente norteamericana, ASTM E1414, usa
 $A_0 = 12\ \text{m}^2$, de modo que un valor ASTM queda unos
 $10\log_{10}(12/10) = 0{,}79$ dB por encima para los mismos recintos.
 
-ISO valora $D_\mathrm{n,c}$ con la curva de ISO 717-1, dando $D_\mathrm{n,c,w}$; ASTM E1414
+ISO valora $D_\mathrm{n,c}$ con la curva de ISO 717-1, lo que da $D_\mathrm{n,c,w}$; ASTM E1414
 lo valora a través de ASTM E413 como **clase de atenuación de techo**. E413
 redondea los datos al entero más próximo (apartado 5.2), eleva su curva de
 referencia en pasos de 1 dB mientras la suma de las deficiencias no supere
@@ -620,8 +620,8 @@ $D_\mathrm{n,f,w}$ (C; Ctr) (ISO 717-1) o $L_\mathrm{n,f,w}$ (CI) (ISO 717-2).
 `verbose=True` anexa
 la evaluación ISO 717 por banda (el valor, la referencia desplazada y la
 desviación desfavorable). Un `requirement` indicado en `ReportMetadata` añade un
-veredicto ($D_\mathrm{n,f,w}$ cumple igualando o superándolo, $L_\mathrm{n,f,w}$ igualándolo o
-por debajo), y `language="es"` genera cada ficha en español. Se necesita
+veredicto ($D_\mathrm{n,f,w}$ cumple si lo iguala o lo supera, $L_\mathrm{n,f,w}$ si lo iguala
+o queda por debajo), y `language="es"` genera cada ficha en español. Se necesita
 reportlab y, para la figura que incrusta la ficha, matplotlib
 (`pip install "phonometry[report,plot]"`).
 

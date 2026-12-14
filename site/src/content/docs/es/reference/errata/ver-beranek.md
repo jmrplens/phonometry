@@ -166,7 +166,7 @@ Estas son las 4 entradas del [registro de erratas](/es/reference/errata/) sobre 
   lectores transcribieron los trece pares por separado y coincidieron en cada
   cifra. Las otras dos tablas del capítulo no son como esta: la TABLA 8.7
   convierte bien su columna de masa en las once filas, y la TABLA 8.5 en
-  cuatro de sus cinco, siendo la quinta la única celda defectuosa que registra
+  cuatro de sus cinco; la quinta es la única celda defectuosa que registra
   la entrada anterior. Una celda de una fila es un desliz de la imprenta;
   trece filas desviadas por un mismo factor son una columna, que es lo que
   hace de esto una propiedad de esta tabla y no del capítulo.

@@ -498,7 +498,7 @@ ASTM E413.
   $C_\mathrm{I}$, los términos de rango ampliado y la ficha de ISO 717.
 - [Aislamiento acústico de fachadas](/es/buildings/insulation/facade-insulation/):
   el cerramiento del edificio medido según ISO 16283-3, previsto según
-  EN 12354-3 y radiando al exterior según EN 12354-4.
+  EN 12354-3 y como fuente que radia al exterior según EN 12354-4.
 - [Código Técnico de la Edificación (CTE DB-HR)](/es/buildings/insulation/spanish-building-code/):
   las magnitudes globales $R_\mathrm{A}$, $R_\mathrm{A,tr}$, $D_{\mathrm{n}T,\mathrm{A}}$ y $D_{2\mathrm{m,n}T,\mathrm{Atr}}$ del
   DB HR, las tablas de exigencias del apartado 2 y la corrección por tamaño de

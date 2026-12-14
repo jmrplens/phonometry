@@ -1,6 +1,6 @@
 ---
 title: "Incertidumbre de medida (GUM y Monte Carlo)"
-description: "Ley de propagación de la GUM (ISO/IEC Guide 98-3:2008) y Monte Carlo (Suplemento 1): incertidumbre combinada y expandida, Tipo B, intervalos de cobertura."
+description: "Incertidumbre de medida en Python: propagación según la GUM (ISO/IEC Guide 98-3), entradas de Tipo A y B, incertidumbre expandida y Monte Carlo (Suplemento 1)."
 references:
   - type: standard
     organization: "Joint Committee for Guides in Metrology"
@@ -34,6 +34,47 @@ import Scope from '../../../../../components/Scope.astro';
 import ScopeClaim from '../../../../../components/ScopeClaim.astro';
 import SeeAlso from '../../../../../components/SeeAlso.astro';
 import ThemeImage from '../../../../../components/ThemeImage.astro';
+
+## ¿Cómo calculo un balance de incertidumbre según la GUM con Python?
+
+Describe cada entrada de la medida con una `metrology.Quantity` y pasa el modelo
+y sus entradas a `metrology.uncertainty_propagation(model, quantities)`. La
+función aplica la ley de propagación de la incertidumbre de la GUM
+(JCGM 100:2008, publicada también como ISO/IEC Guide 98-3:2008) y devuelve la
+incertidumbre típica combinada; después, `.expanded(0.95)` da la incertidumbre
+expandida $U$ y su factor de cobertura $k$. La media de varias lecturas entra
+como incertidumbre típica con sus grados de libertad, y una tolerancia entra
+como semianchura con `metrology.rectangular`. El nivel sonoro de abajo resulta
+74,0 ± 0,9 dB con una cobertura del 95 %. Cuando el modelo está lejos de ser
+lineal, `metrology.monte_carlo` recibe las mismas entradas
+([apartado 2](#2-el-metodo-de-monte-carlo)).
+
+```python
+from phonometry import metrology
+
+# Nivel ponderado A: una lectura más correcciones de calibración, de
+# instrumento y de posición de media cero. El modelo es su suma.
+quantities = [
+    metrology.Quantity(value=74.0, uncertainty=0.0, name="Reading"),
+    metrology.rectangular(0.0, 0.20, name="Calibration"),
+    metrology.rectangular(0.0, 0.30, name="Instrument"),
+    metrology.Quantity(value=0.0, uncertainty=0.35, dof=9, name="Position (Type A)"),
+]
+result = metrology.uncertainty_propagation(lambda a, b, c, d: a + b + c + d, quantities)
+expanded = result.expanded(0.95)
+k, U = expanded.coverage_factor, expanded.expanded_uncertainty
+
+print(round(result.value, 2))                 # 74.0 dB
+print(round(result.combined_uncertainty, 3))  # 0.407 dB
+print(result.contributions.round(3))          # [0.    0.115 0.173 0.35 ] dB por entrada
+print(round(result.effective_dof, 1))         # 16.5 grados de libertad efectivos
+print(round(k, 2), round(U, 2))               # 2.11 0.86  ->  Y = 74.0 ± 0.9 dB
+```
+
+El apartado 1 explica de dónde sale cada entrada y lee este balance término a
+término.
+
+## Dos formas de propagar una incertidumbre
 
 Todo resultado de medida está incompleto sin una declaración de su
 incertidumbre. La *Guía para la expresión de la incertidumbre de medida* ofrece
@@ -94,7 +135,7 @@ u = \frac{s}{\sqrt{n}}, \qquad \nu = n - 1
 $$
 
 (GUM 4.2.3), exactamente el par que una `Quantity` toma como `uncertainty` y
-`dof`. La entrada de posición del balance de abajo es eso: diez medidas en
+`dof`. La entrada de posición del balance de arriba es eso: diez medidas en
 posiciones de micrófono distintas que se dispersan con $s = 1{,}1$ dB dan
 $u = 1{,}1/\sqrt{10} = 0{,}35$ dB con `dof=9`.
 
@@ -103,7 +144,7 @@ distintas: $s$ es una propiedad del campo sonoro y no encoge por medir en más
 posiciones, mientras que $u$ sí, de modo que *más posiciones* es la única palanca
 sobre este término, y es una palanca de $\sqrt{n}$. Segunda, una $n$ pequeña sale
 cara dos veces: una por el $\sqrt{n}$ y otra por el factor de cobertura, porque 9
-grados de libertad ya suben $k$ de 1,96 a 2,11 y 4 grados de libertad lo suben a
+grados de libertad ya suben $k$ de 1,96 a 2,26 y 4 grados de libertad lo suben a
 2,78. Meter la $s$ bruta en lugar de $s/\sqrt{n}$, o dejar `dof` en su valor
 infinito por defecto, son las dos formas más frecuentes de equivocar este término,
 y tiran en sentidos opuestos.
@@ -120,7 +161,7 @@ resolución, un límite de fabricante) y de una elección de distribución sobre
 | `triangular(x, a)` | $a/\sqrt{6}$ | los valores cercanos al centro son demostrablemente más probables que los de los bordes: la suma de dos influencias rectangulares comparables, una magnitud que se centró con un ajuste |
 | `u_shaped(x, a)` | $a/\sqrt{2}$ | la influencia *recorre cíclicamente* su margen y pasa la mayor parte del tiempo en los extremos: una sala termostatada que oscila entre puntos de conmutación, un campo de onda estacionaria muestreado en una posición cualquiera |
 
-Las dos entradas de Tipo B del balance de abajo son cotas las dos, así que ambas
+Las dos entradas de Tipo B del balance de arriba son cotas las dos, así que ambas
 son rectangulares: la semianchura de calibración de 0,20 dB es la tolerancia de
 clase del calibrador junto con la deriva anterior/posterior observada en la
 comprobación de campo, y la semianchura de instrumento de 0,30 dB es la
@@ -131,37 +172,18 @@ por completo la forma de la salida de Monte Carlo, que es por lo que los dos
 métodos coinciden en este balance y no coincidirían si lo dominara un solo término
 rectangular: el primer panel de la figura del §2.
 
-```python
-from phonometry import metrology
+### Cómo se lee el balance
 
-# Nivel ponderado A: una lectura más correcciones de calibración, de
-# instrumento y de posición de media cero. El modelo es su suma.
-quantities = [
-    metrology.Quantity(value=74.0, uncertainty=0.0, name="Reading"),
-    metrology.rectangular(0.0, 0.20, name="Calibration"),
-    metrology.rectangular(0.0, 0.30, name="Instrument"),
-    metrology.Quantity(value=0.0, uncertainty=0.35, dof=9, name="Position (Type A)"),
-]
-result = metrology.uncertainty_propagation(lambda a, b, c, d: a + b + c + d, quantities)
+Un balance es una ayuda a la decisión, no un certificado, y el que abre esta
+página dice algo muy concreto de un vistazo. Su línea de `contributions` da la
+parte de $u_\mathrm{c}$ que aporta cada entrada, en decibelios: 0; 0,115; 0,173
+y 0,350 dB para la lectura, la calibración, el instrumento y la posición.
 
-print(round(result.value, 2))                 # 74.0
-print(round(result.combined_uncertainty, 3))  # 0.407 dB
-print(result.contributions.round(3))          # [0.    0.115 0.173 0.35 ]
-print(round(result.effective_dof, 1))         # 16.5
-
-expanded = result.expanded(0.95)
-k, U = expanded.coverage_factor, expanded.expanded_uncertainty
-print(round(k, 2), round(U, 2))               # 2.11 0.86  ->  Y = 74.0 ± 0.9 dB
-```
-
-### Cómo se lee el balance que acabas de calcular
-
-Un balance es una ayuda a la decisión, no un certificado, y este dice algo muy
-concreto de un vistazo. El término de posición aporta 0,350 dB de los 0,407 dB
-totales, que es él solo el **74 % de la varianza**; instrumento y calibración
-juntos son el 26 % restante; y la lectura no aporta nada, porque en este modelo no
-lleva incertidumbre propia. La medición está limitada por *dónde estaba el
-micrófono*, no por el instrumento.
+El término de posición aporta 0,350 dB de los 0,407 dB totales, que es él solo
+el **74 % de la varianza**; instrumento y calibración juntos son el 26 %
+restante; y la lectura no aporta nada, porque en este modelo no lleva
+incertidumbre propia. La medición está limitada por *dónde estaba el micrófono*,
+no por el instrumento.
 
 La cuadratura vuelve esa lección cuantitativa y algo brutal. Eliminar por
 completo el término de calibración (un calibrador perfecto, sin deriva) mueve
@@ -230,7 +252,7 @@ combinarlas en cuadratura como si no estuvieran correlacionadas suele subestimar
 $u_\mathrm{c}$. Con sensibilidades de signo opuesto el sesgo apunta al revés, y una
 pareja totalmente correlacionada puede cancelarse por completo.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/uncertainty_correlation.svg" alt="Izquierda: la incertidumbre típica combinada de dos términos de 0,3 dB frente a su coeficiente de correlación, subiendo desde cero en menos uno, pasando por el valor en cuadratura 0,424 en cero, hasta 0,600 en más uno para sensibilidades del mismo signo, y la curva reflejada para signos opuestos. Derecha: el mismo balance como dos barras, 0,424 dB suponiendo independencia frente a 0,600 dB con trazabilidad al mismo calibrador, anotado como un 41 por ciento subestimado" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/uncertainty_correlation.svg" alt="Izquierda: la incertidumbre típica combinada de dos términos de 0,3 dB frente a su coeficiente de correlación, que sube desde cero en menos uno, pasando por el valor en cuadratura 0,424 en cero, hasta 0,600 en más uno para sensibilidades del mismo signo, y la curva reflejada para signos opuestos. Derecha: el mismo balance como dos barras, 0,424 dB suponiendo independencia frente a 0,600 dB con trazabilidad al mismo calibrador, anotado como un 41 por ciento subestimado" width="92%" />
 
 *Dos términos de 0,3 dB cada uno, combinados con `uncertainty_propagation` y una
 matriz de correlación. Tratar como independiente una pareja totalmente
@@ -272,6 +294,8 @@ Contar una sola vez el calibrador compartido, en lugar de dos, cuesta aquí
 balance donde dominen (una medida de intensidad de dos canales, una diferencia de
 nivel entre dos salas medida con un mismo sonómetro) el mismo error es el 41 % de
 la figura de arriba.
+
+<span id="2-el-metodo-de-monte-carlo"></span>
 
 ## 2. El método de Monte Carlo (Suplemento 1)
 
@@ -356,11 +380,11 @@ Carlo.*
 solas el 73,9 % de la varianza, el instrumento el 18,1 % y el calibrador el
 8,0 %, así que $u_\mathrm{c}$ = 0,407 dB es una afirmación sobre el diseño de la medición
 y no sobre el sonómetro. Reducir a la mitad el término del instrumento movería
-$u_\mathrm{c}$ 0,02 dB; tres posiciones más lo mueven diez veces eso. A la derecha está el
-mismo balance remuestreado un millón de veces: la incertidumbre típica de Monte
+$u_\mathrm{c}$ 0,03 dB; reducir a la mitad el de posición, con cuarenta posiciones en vez
+de diez, lo mueve 0,14 dB. A la derecha está el mismo balance remuestreado un millón de veces: la incertidumbre típica de Monte
 Carlo es de 0,4073 dB frente a los 0,4072 dB de la GUM, y su intervalo al 95 %,
 $[73{,}20,\ 74{,}80]$, coincide con $Y \pm U$ = 74,00 ± 0,86 dB con
-$k = 2{,}115$ y $\nu_\text{eff}$ = 16,5. Este es el caso casi lineal en el que
+$k = 2{,}115$ y $\nu_\text{ef}$ = 16,5. Este es el caso casi lineal en el que
 los dos métodos concuerdan, y el panel de arriba enseña los tres en los que no.*
 
 <details>
@@ -414,7 +438,7 @@ plt.show()
 
 El `UncertaintyResult` lleva el `value`, la `combined_uncertainty`, las
 `sensitivities`, las `contributions` por entrada y los `effective_dof`; su
-`.plot()` dibuja el balance y `.expanded(coverage)` devuelve   un
+`.plot()` dibuja el balance y `.expanded(coverage)` devuelve un
 `ExpandedUncertainty` (`coverage_factor`, `expanded_uncertainty`). El
 `MonteCarloResult` lleva el `value`, la `standard_uncertainty`, el `interval` de
 cobertura y su `coverage`; con `keep_samples=True` conserva además las

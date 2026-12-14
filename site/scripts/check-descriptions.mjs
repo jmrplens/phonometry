@@ -27,6 +27,13 @@
 // so a forgotten one fails here as too long, and as a duplicate once a second
 // page of its language forgets too.
 //
+// A guide that opens with a question asked "in Python?" ("en Python?" or "con
+// Python?" in Spanish) answers someone looking for a Python library, and its
+// description has to say Python too: it is the line that person reads in the
+// results, and the line llms.txt gives an assistant. The question is the first
+// heading of the page's content; one further down asks nothing of the
+// description, which speaks for the page as a whole.
+//
 // Three kinds of file are not held to it: the redirect stubs, which are not
 // pages; the error page, which no engine indexes and which carries the site
 // description; and the Spanish routes src/lib/fallback-routes.mjs serves as
@@ -40,10 +47,13 @@ import { fileURLToPath } from 'node:url';
 
 import { isFallbackRoute } from '../src/lib/fallback-routes.mjs';
 import {
+	attributes,
+	decode,
 	isErrorPage,
 	isRedirectStub,
 	languageOf,
 	markupOf,
+	markupText,
 	reporter,
 	tags,
 	walk,
@@ -58,8 +68,26 @@ const { report, failures } = reporter();
 
 if (!existsSync(DIST)) throw new Error(`no build at ${DIST}: run \`pnpm build\` first`);
 
+/** A question a guide answers in Python, as the guides of either language ask it. */
+const IN_PYTHON = /\b(?:in|en|con) Python\s*\?$/;
+
+/**
+ * The first second-level heading of a page's content, as a reader sees it, or
+ * '' when it has none. Starlight writes one of its own before the content, the
+ * title of the page's table of contents, under an id no guide can have.
+ */
+function firstHeading(markup) {
+	for (const [, tag, inner] of markup.matchAll(/(<h2\b(?:[^>"]|"[^"]*")*>)([\s\S]*?)<\/h2>/gi)) {
+		if (attributes(tag).id?.startsWith('starlight__')) continue;
+		return decode(markupText(inner)).replace(/\s+/g, ' ').trim();
+	}
+	return '';
+}
+
 /** route -> the content of every meta description its head carries. */
 const descriptions = new Map();
+/** route -> the question its first heading asks "in Python?". */
+const questions = new Map();
 let skipped = 0;
 for (const [route, file] of walk(DIST)) {
 	const html = readFileSync(file, 'utf8');
@@ -67,7 +95,10 @@ for (const [route, file] of walk(DIST)) {
 		skipped += 1;
 		continue;
 	}
-	const metas = tags(markupOf(html), 'meta').filter((meta) => meta.name === 'description');
+	const markup = markupOf(html);
+	const heading = firstHeading(markup);
+	if (IN_PYTHON.test(heading)) questions.set(route, heading);
+	const metas = tags(markup, 'meta').filter((meta) => meta.name === 'description');
 	descriptions.set(
 		route,
 		metas.map((meta) => meta.content ?? ''),
@@ -81,6 +112,7 @@ const lengthOf = (text) => [...text].length;
 /** The form two descriptions are compared in: case and runs of spacing do not count. */
 const keyOf = (text) => text.trim().replace(/\s+/g, ' ').toLowerCase();
 
+const silent = [];
 const notOne = [];
 const empty = [];
 const long = [];
@@ -95,6 +127,7 @@ for (const [route, contents] of descriptions) {
 		empty.push(route);
 		continue;
 	}
+	if (questions.has(route) && !/\bPython\b/.test(content)) silent.push(`${route}: "${questions.get(route)}"`);
 	const length = lengthOf(content.trim());
 	if (length > MAX_LENGTH) long.push(`${route}: ${length} characters`);
 	const key = `${languageOf(route)}\u0000${keyOf(content)}`;
@@ -114,6 +147,11 @@ report(
 	long,
 	`meta description(s) over ${MAX_LENGTH} characters`,
 	`every meta description is at most ${MAX_LENGTH} characters`,
+);
+report(
+	silent,
+	'page(s) that open with a question "in Python?" and whose meta description does not say Python',
+	`the meta description of every page that opens with a question "in Python?" says Python (${questions.size} pages)`,
 );
 report(
 	shared,

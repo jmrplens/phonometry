@@ -37,7 +37,7 @@ Estas son las 3 entradas del [registro de erratas](/es/reference/errata/) sobre 
   «approximately 510 Hz» impresos en la p. 321, lo que fija la fórmula y la
   masa de martillo que usó el autor. Gráficamente, las dos curvas de
   predicción a trazos de la Fig. 8.37 están a unas dos octavas una de otra,
-  casando con la razón de rigideces
+  lo que casa con la razón de rigideces
   $5.2 \cdot 10^{6}/(3.2 \cdot 10^{5}) = 16.25$ (un factor 4.03 en
   frecuencia) y no con
   $5.2 \cdot 10^{6}/(3.2 \cdot 10^{6}) = 1.63$ (un factor 1.27). Verificado
@@ -71,14 +71,14 @@ Estas son las 3 entradas del [registro de erratas](/es/reference/errata/) sobre 
   cae el amortiguamiento del plénum. Dos consecuencias son visibles con
   entradas corrientes ($L_S = L_R = 5\ \text{m}$, $h = 0.6\ \text{m}$,
   $R_S = R_R = 25\ \text{dB}$, $\varepsilon = 2$, $s_S = s_R = 0.5$): el
-  modelo **diverge cuando el amortiguamiento del plénum se desvanece**, dando
+  modelo **diverge cuando el amortiguamiento del plénum se desvanece**: da
   $R_\text{cl} = 40.26\ \text{dB}$ a $m_R = 0.01\ \text{1/m}$ pero solo
   26.48 dB a $10^{-4}$ y 6.64 dB a $10^{-6}$, contra los 40.85 dB finitos que
   la lectura deducida devuelve para el mismo plénum desnudo, donde el término
   de fuga $s_R \tau_R/h$ acota el camino; un plénum sin absorbente alguno se
   predice por tanto arbitrariamente peor que el valor limitado por la fuga en
-  lugar de igual a él. También **rompe la conservación de la energía**,
-  devolviendo $\tau_\text{cl} = 4.45$ a $R_S = R_R = 6\ \text{dB}$,
+  lugar de igual a él. También **rompe la conservación de la energía**:
+  devuelve $\tau_\text{cl} = 4.45$ a $R_S = R_R = 6\ \text{dB}$,
   $m_R = 0.01$ y $\tau_\text{cl} = 829$ a $R_S = R_R = 0\ \text{dB}$,
   $m_R = 10^{-3}$.
 - **Evidencia:** con $m'_R$ en el denominador todas esas patologías
@@ -93,7 +93,7 @@ Estas son las 3 entradas del [registro de erratas](/es/reference/errata/) sobre 
   como está impresa no se reduce a la Ec. (9.19) en absoluto: las dos
   ecuaciones que el libro presenta como pareja son inconsistentes entre sí.
   Verificado en la página 361 del PDF (p. 339 impresa) de Vigran, Building
-  Acoustics:2008, que muestra el denominador llevando el $m_R$ sin prima
+  Acoustics:2008, que muestra el denominador con el $m_R$ sin prima
   mientras el exponente de la misma expresión lleva el $m'_R$ con prima de la
   Ec. (9.17).
 - **Comportamiento de la biblioteca:** `plenum_flanking_reduction_index` en

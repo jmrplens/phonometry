@@ -507,7 +507,7 @@ merece la pena conocer como física:
 `limp_frame` recibe un `PorousMediumResult` y devuelve otro, así que encaja
 directamente en un `PorousLayer` de la pila.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/limp_frame_effective_density.svg" alt="Densidad efectiva normalizada frente a la frecuencia de 0 a 2000 hercios para una capa fibrosa blanda, comparando los modelos de esqueleto rígido y flexible. La parte real del esqueleto rígido es una línea discontinua plana en 1,2 mientras su parte imaginaria se hunde por debajo del borde inferior del gráfico bajo la frecuencia de desacoplo de 127 hercios, marcada con una línea vertical punteada. La parte real del esqueleto flexible parte de la densidad total aparente de 25,9 en cero hercios y cae suavemente hasta la línea del esqueleto rígido hacia los 1500 hercios, mientras su parte imaginaria baja hasta menos 12 cerca de 130 hercios y luego se confunde con la curva de esqueleto rígido" width="88%" loading="lazy" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/limp_frame_effective_density.svg" alt="Densidad efectiva normalizada frente a la frecuencia de 0 a 2000 hercios para una capa fibrosa blanda: comparación de los modelos de esqueleto rígido y flexible. La parte real del esqueleto rígido es una línea discontinua plana en 1,2 mientras su parte imaginaria se hunde por debajo del borde inferior del gráfico bajo la frecuencia de desacoplo de 127 hercios, marcada con una línea vertical punteada. La parte real del esqueleto flexible parte de la densidad total aparente de 25,9 en cero hercios y cae suavemente hasta la línea del esqueleto rígido hacia los 1500 hercios, mientras su parte imaginaria baja hasta menos 12 cerca de 130 hercios y luego se confunde con la curva de esqueleto rígido" width="88%" loading="lazy" />
 
 *La misma capa fibrosa blanda de 50 mm con ambos modelos (Allard & Atalla,
 tabla 11.2, el juego de datos de entrada de su fig. 11.2). Por encima de la
@@ -704,7 +704,7 @@ esqueleto **en el vacío** y $\rho_1$ su densidad aparente.
 `frame_quarter_wave_resonance` la evalúa. Nada en los modelos de esqueleto
 rígido o flexible puede producir ese pico.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/biot_frame_resonance.svg" alt="Impedancia superficial normalizada frente a la frecuencia de 200 a 1500 hercios para una capa de lana de vidrio de 100 milímetros pegada a una pared rígida, comparando el fluido equivalente de esqueleto rígido con la capa poroelástica de Biot completa. La parte real del esqueleto rígido cae suavemente de 3 a 1,5 como línea discontinua y su parte imaginaria sube suavemente de menos 3 a menos 0,9 como línea punteada. La parte real de Biot, en cambio, baja hasta 1,5 cerca de 450 hercios y rebota hasta 2,6 cerca de 520 hercios, mientras que la parte imaginaria de Biot alcanza un máximo agudo de menos 0,7 cerca de 480 hercios, ambos rasgos a ambos lados de la resonancia de cuarto de onda del esqueleto de 460 hercios marcada con una línea vertical punteada, y ambas curvas vuelven a las del esqueleto rígido por encima de 700 hercios" width="88%" loading="lazy" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/biot_frame_resonance.svg" alt="Impedancia superficial normalizada frente a la frecuencia de 200 a 1500 hercios para una capa de lana de vidrio de 100 milímetros pegada a una pared rígida: comparación del fluido equivalente de esqueleto rígido con la capa poroelástica de Biot completa. La parte real del esqueleto rígido cae suavemente de 3 a 1,5 como línea discontinua y su parte imaginaria sube suavemente de menos 3 a menos 0,9 como línea punteada. La parte real de Biot, en cambio, baja hasta 1,5 cerca de 450 hercios y rebota hasta 2,6 cerca de 520 hercios, mientras que la parte imaginaria de Biot alcanza un máximo agudo de menos 0,7 cerca de 480 hercios, ambos rasgos a ambos lados de la resonancia de cuarto de onda del esqueleto de 460 hercios marcada con una línea vertical punteada, y ambas curvas vuelven a las del esqueleto rígido por encima de 700 hercios" width="88%" loading="lazy" />
 
 *La lana de vidrio de la tabla 6.1 de Allard & Atalla, 100 mm pegada a una pared
 rígida, con ambos modelos. Lejos de la resonancia las dos son indistinguibles,
@@ -869,7 +869,7 @@ código que sigue pasa la misma capa por el ajuste de Miki de un parámetro,
 que queda algo más alto (0,937), una imagen honesta de la separación entre
 ambos modelos.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_porous_layer.svg" alt="Sección de un absorbente poroso: una capa de lana mineral de 50 mm contra una terminación rígida, una onda plana en incidencia normal llegando por la izquierda, una pequeña flecha reflejada con el 9 % de la energía y la onda transmitida decayendo dentro de la capa, un círculo ampliado con el esqueleto de fibras y los poros llenos de aire, y el juego de parámetros JCA anotado con resistividad al flujo de 20 kPa s/m2, porosidad 0,98, tortuosidad 1,0 y longitudes características de 87 micrómetros, que da un coeficiente de absorción de 0,91 a 1 kHz" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_porous_layer.svg" alt="Sección de un absorbente poroso: una capa de lana mineral de 50 mm contra una terminación rígida, una onda plana en incidencia normal que llega por la izquierda, una pequeña flecha reflejada con el 9 % de la energía y la onda transmitida que decae dentro de la capa, un círculo ampliado con el esqueleto de fibras y los poros llenos de aire, y el juego de parámetros JCA anotado con resistividad al flujo de 20 kPa s/m2, porosidad 0,98, tortuosidad 1,0 y longitudes características de 87 micrómetros, que da un coeficiente de absorción de 0,91 a 1 kHz" width="92%" />
 
 ```python
 import numpy as np
@@ -914,7 +914,7 @@ A 250 Hz la capa de 50 mm sobre una cámara de 100 mm supera a 150 mm de manta
 maciza, 0,78 frente a 0,70, con un tercio del material y los mismos 150 mm de
 profundidad total. La jugada trae dos límites: la ganancia desaparece por encima
 de la primera media onda de la cámara, donde la capa vuelve a caer en un nodo de
-velocidad (se ve en la curva separada quedando por debajo de la pegada a 1 kHz),
+velocidad (se ve en la curva separada, que queda por debajo de la pegada a 1 kHz),
 y sobre una superficie grande hay que compartimentar la cámara o el campo se
 propaga lateralmente por dentro en incidencia oblicua. Esta es la contraparte de
 predicción de los

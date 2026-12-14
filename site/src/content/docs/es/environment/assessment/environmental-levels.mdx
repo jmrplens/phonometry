@@ -244,7 +244,7 @@ ruidoso en el día completo ponderado.
 | :--- | :--- | :--- |
 | `lden(lday, levening, lnight, period_hours=(12, 4, 8))` | $L_\mathrm{Aeq}$ por periodo [dB]; `period_hours` debe sumar 24 | +5 dB tarde, +10 dB noche (3.6.4) |
 | `ldn(lday, lnight, period_hours=(15, 9))` | | +10 dB noche (3.6.5) |
-| `composite_rating_level(periods)` | iterable de `(level, hours, adjustment)`; horas positivas, finitas y sumando 24 | Fórmulas generales (5)-(6); ajustes según la Tabla A.1 |
+| `composite_rating_level(periods)` | iterable de `(level, hours, adjustment)`; horas positivas, finitas y que sumen 24 | Fórmulas generales (5)-(6); ajustes según la Tabla A.1 |
 
 Dónde pones el micrófono cambia el número: ISO 1996-2 fija las posiciones del
 receptor y sus correcciones de fachada. El diagrama es contexto de medida;
@@ -480,7 +480,7 @@ y la [guía de aerogeneradores](/es/environment/sources/wind-turbine-noise/)
 citan por su nombre, así que merece la pena llamarlas directamente cuando solo
 se quiere un paso.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/tonal_audibility.svg" alt="Ajuste tonal Kt de ISO 1996-2 como función a tramos de la audibilidad tonal: cero por debajo de 4 dB, creciendo linealmente hasta 6 dB entre 4 y 10 dB, y 6 dB por encima, con los cuatro ejemplos resueltos del Anexo C.5 y un tono de rango medio marcados" width="80%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/tonal_audibility.svg" alt="Ajuste tonal Kt de ISO 1996-2 como función a tramos de la audibilidad tonal: cero por debajo de 4 dB, crecimiento lineal hasta 6 dB entre 4 y 10 dB, y 6 dB por encima, con los cuatro ejemplos resueltos del Anexo C.5 y un tono de rango medio marcados" width="80%" />
 
 *El ajuste satura por los dos extremos: por debajo de 4 dB de audibilidad un tono
 no cuesta nada y por encima de 10 dB no cuesta más de 6 dB, así que toda la

@@ -284,8 +284,8 @@ El criterio 3 se evalúa por segmento y por banda, que es la razón de que
 segmento que falla no anula automáticamente su banda: el apartado 8.3.1 permite
 que la determinación se sostenga cuando las potencias parciales sumadas de los
 segmentos que fallan quedan **más de 10 dB por debajo** de la potencia de fuente
-obtenida de los que pasan, siendo entonces despreciable su contribución. Lo que
-no permite es el silencio: las bandas en las que no se cumplió el criterio 3
+obtenida de los que pasan, de modo que su contribución es entonces despreciable.
+Lo que no permite es el silencio: las bandas en las que no se cumplió el criterio 3
 deben llevar en el informe una declaración de que su incertidumbre supera el
 valor de la Tabla 2 para el grado pretendido.
 
@@ -372,7 +372,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 # Una máquina de 1,2 x 0,8 x 1,0 m encajonada a d = 0,25 m: cinco caras, cuatro
-# segmentos cada una, y uno de ellos recibiendo flujo neto de un vecino más
+# segmentos cada una, y uno de ellos recibe flujo neto de un vecino más
 # ruidoso.
 area_cara = np.array([1.7 * 1.5, 1.3 * 1.5, 1.7 * 1.5, 1.3 * 1.5, 1.7 * 1.3])
 area_seg = np.repeat(area_cara / 4.0, 4)
@@ -460,7 +460,7 @@ result.plot()   # espectro LW; la banda no aplicable con trama (requiere matplot
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/intensity_scan_power.svg" alt="El espectro de nivel de potencia acústica del barrido de intensidad de precisión sobre cinco bandas de tercio de octava, cuatro barras determinadas y una banda de 250 Hz con trama y en gris marcada como no aplicable porque su intensidad neta es negativa, con el total ponderado A de 80,6 dB(A) en el título" width="88%" />
 
-*La banda de 250 Hz da un neto negativo (más energía entrando que saliendo), así que
+*La banda de 250 Hz da un neto negativo (entra más energía de la que sale), así que
 ISO 9614-3 la declara no aplicable; la figura la trama y la agrisa mientras las
 cuatro bandas determinadas y el total ponderado A se mantienen.*
 
@@ -577,7 +577,7 @@ barrido más largo.
 El resultado de barrido por intensidad (`SoundPowerIntensityResult`,
 ISO 9614-2) escribe mediante su propio `.report()` una ficha PDF de una
 página con el formato de una hoja de ensayo de potencia acústica,
-compartiendo el diseño y el contenedor `ReportMetadata` de la
+que comparte el diseño y el contenedor `ReportMetadata` de la
 [ficha de los métodos de presión](/es/devices/emission/sound-power-pressure/#informe-de-medicion).
 La línea de base normativa nombra la ISO 9614-2:1996 y el grado de
 medición, la tabla por bandas lista el nivel de potencia acústica de banda
@@ -718,8 +718,8 @@ precise.report(
 
 La ficha de ejemplo del repositorio es una determinación más completa de la
 misma máquina: dieciséis bandas de tercio de octava de 100 Hz a 3150 Hz sobre
-una superficie en caja de cinco caras, con la banda de 100 Hz incumpliendo el
-criterio 2 y nombrada como omitida.
+una superficie en caja de cinco caras, con la banda de 100 Hz, que incumple el
+criterio 2, nombrada como omitida.
 
 <ReportPreview
 	name="iso9614_3_precision_intensity_example"
@@ -744,7 +744,7 @@ cribado del apartado 10.6 b) del total ponderado A
 indicadores de campo del Anexo B (`precision_field_indicators`) y los cinco
 criterios de aceptación del Anexo C (`precision_qualification`). Ambos
 resultados presentan la ficha de potencia acústica de estilo acreditado
-mediante `.report()`, cada uno indicando lo que su propia parte pide que
+mediante `.report()`, y cada uno indica lo que su propia parte pide que
 declare un informe: la hoja de precisión añade los niveles normalizados
 $L_{W0}$, la incertidumbre expandida por banda de la Tabla 1, la tabulación de
 los indicadores del Anexo B y la omisión del apartado 10 f) 2) de las bandas

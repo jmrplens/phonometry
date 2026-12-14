@@ -27,9 +27,9 @@
 // API page, served from the English entry, has its English twin's. And the llms
 // shard names that were retired before the generator kept every name it
 // publishes (src/data/llms-shards.json, `redirects`) answer with the file
-// that now carries their first page. Matching a subpath instead would cover
-// the copies too, but it changes which item wins where one retired address
-// sits under another, so they are listed one by one.
+// that now covers their subject, its first part where it has several. Matching
+// a subpath instead would cover the copies too, but it changes which item wins
+// where one retired address sits under another, so they are listed one by one.
 //
 // Usage: node scripts/cloudflare-redirects.mjs > items.json
 //        node scripts/cloudflare-redirects.mjs --legacy [--dist dist] > items.json

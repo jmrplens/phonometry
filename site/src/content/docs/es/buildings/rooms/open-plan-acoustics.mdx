@@ -29,8 +29,8 @@ Una oficina diáfana no es un problema de reverberación; es un problema de
 privacidad, y una sala que queda bien en los parámetros de sala cerrada puede
 suspenderlo igualmente. ISO 3382-3 caracteriza por ello la oficina con
 cuatro números únicos: $r_\mathrm{D}$, $D_\mathrm{2,S}$, $L_{p,\mathrm{A,S},4\,\mathrm{m}}$ y el ruido de fondo
-medio $L_{p,\mathrm{A,B}}$ (medidos a lo largo de una línea de puestos de trabajo,
-alejándose de un hablante). Esta guía cubre esa cadena de medición: las
+medio $L_{p,\mathrm{A,B}}$ (medidos a lo largo de una línea de puestos de trabajo
+que se aleja de un hablante). Esta guía cubre esa cadena de medición: las
 magnitudes, la línea de medición a escala y la ficha acreditada. Después le
 da la vuelta a la pregunta: en fase de proyecto, antes de que exista ninguna
 oficina ni ningún restaurante, el modelo de Long de ruido autogenerado por los
@@ -211,7 +211,7 @@ plt.show()
 Frente a la escala del Anexo A, esa única oficina queda entre dos salas muy
 distintas:
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/open_plan_quality.svg" alt="Dos paneles apilados sobre un eje logarítmico de distancia común de 2 a 16 metros. Arriba, el nivel de habla ponderado A de una oficina tratada decayendo a 8 dB por duplicación y pasando por 47 dB a 4 metros, y el de una sin tratar a 4 dB por duplicación pasando por 52 dB, con las bandas del Anexo A sombreadas: por encima de 50 dB mala, en 48 dB o por debajo el objetivo bueno. Abajo, las dos regresiones de STI cruzando 0,50 a 4,5 y 11,0 metros, con la banda buena hasta 5 metros y la banda mala más allá de 10 metros sombreadas y la línea de privacidad STI = 0,20 marcada" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/open_plan_quality.svg" alt="Dos paneles apilados sobre un eje logarítmico de distancia común de 2 a 16 metros. Arriba, el nivel de habla ponderado A de una oficina tratada que decae a 8 dB por duplicación y pasa por 47 dB a 4 metros, y el de una sin tratar a 4 dB por duplicación que pasa por 52 dB, con las bandas del Anexo A sombreadas: por encima de 50 dB mala, en 48 dB o por debajo el objetivo bueno. Abajo, las dos regresiones de STI que cruzan 0,50 a 4,5 y 11,0 metros, con la banda buena hasta 5 metros y la banda mala más allá de 10 metros sombreadas y la línea de privacidad STI = 0,20 marcada" width="92%" />
 
 *Los dos extremos del Anexo A sobre un mismo eje. La oficina tratada cumple los
 tres objetivos; la sin tratar incumple los tres, y su distancia de privacidad
@@ -275,8 +275,8 @@ plt.show()
 
 Los apartados 5.1 y 5.2 fijan todo lo que el dibujo de arriba deja implícito.
 
-**La fuente (5.1.1).** Un altavoz **omnidireccional** radiando **ruido rosa**,
-que cumpla los requisitos de omnidireccionalidad de la ISO 3382-1 (la norma es
+**La fuente (5.1.1).** Un altavoz **omnidireccional** que radie **ruido rosa**
+y cumpla los requisitos de omnidireccionalidad de la ISO 3382-1 (la norma es
 explícita sobre el porqué: quien trabaja en una oficina diáfana no habla de forma
 continua en ninguna dirección fija). Una señal determinista de espectro rosa (una
 MLS o un barrido, adquiridos como en la
@@ -314,7 +314,7 @@ por bandas de octava, el STI, el nivel de fondo por bandas de octava y la
 distancia a la fuente, todo de **125 Hz a 8 kHz**, con un tiempo de integración de
 **al menos 10 s** (más largo con un fondo no estacionario, como el tráfico).
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_open_plan_setup.svg" alt="Dos paneles. El panel a es una planta de una oficina diáfana de 30 por 12 metros dividida en una zona con islas absorbentes y otra de yeso a secas, con una franja de exclusión de 2,0 metros a lo largo de todas las paredes, grupos de mesas con mamparas de 1,2 metros, la fuente S1 en la posición de cabeza de un puesto y la fuente S2 en el extremo opuesto emitiendo de vuelta, ocho posiciones de medición sobre un recorrido no recto con P1 en el puesto más cercano, una acotación de holgura de 0,5 metros junto a una mesa y la ventana de regresión de 2 a 16 metros acotada. El panel b es una sección que fija el centro acústico del altavoz y el micrófono a 1,2 metros junto a un ocupante sentado, con la lista de apartados de la fuente, la cadena de recepción, el estado de la sala y la línea" width="94%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_open_plan_setup.svg" alt="Dos paneles. El panel a es una planta de una oficina diáfana de 30 por 12 metros dividida en una zona con islas absorbentes y otra de yeso a secas, con una franja de exclusión de 2,0 metros a lo largo de todas las paredes, grupos de mesas con mamparas de 1,2 metros, la fuente S1 en la posición de cabeza de un puesto y la fuente S2 en el extremo opuesto que emite de vuelta, ocho posiciones de medición sobre un recorrido no recto con P1 en el puesto más cercano, una acotación de holgura de 0,5 metros junto a una mesa y la ventana de regresión de 2 a 16 metros acotada. El panel b es una sección que fija el centro acústico del altavoz y el micrófono a 1,2 metros junto a un ocupante sentado, con la lista de apartados de la fuente, la cadena de recepción, el estado de la sala y la línea" width="94%" />
 
 **Por qué la ventana se detiene en 2 m y en 16 m.** El apartado 6.2 solo admite
 en la regresión de $D_\mathrm{2,S}$ las posiciones entre 2 m y 16 m, y los dos extremos
@@ -579,7 +579,7 @@ que eso y no hay absorción alguna que permita conversar a través de tu propia
 mesa sin que te oigan en la de al lado. La distribución de arriba pasa, con
 $r_\mathrm{t}/r_\mathrm{s} = 1{,}67$ y 3,6 m² de margen entre las cotas.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/absorption_per_table.svg" alt="Dos paneles. A la izquierda, la absorción por mesa ocupada frente a la separación, con la cota de comunicación 6,31 r al cuadrado por encima de la cota de privacidad 3,16 r al cuadrado, los dos puntos calculados a 1 metro y a 2,5 metros marcados, y la banda factible de 9,1 a 12,7 metros cuadrados sombreada para una distribución con 1,2 metros a través de la mesa y 2,0 metros entre mesas. A la derecha, la anchura de esa ventana factible frente a la razón entre el paso de mesas y la separación a través de la mesa, cruzando el cero en 1,41 y alcanzando 3,6 metros cuadrados en la razón 1,67 de esta distribución" width="94%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/absorption_per_table.svg" alt="Dos paneles. A la izquierda, la absorción por mesa ocupada frente a la separación, con la cota de comunicación 6,31 r al cuadrado por encima de la cota de privacidad 3,16 r al cuadrado, los dos puntos calculados a 1 metro y a 2,5 metros marcados, y la banda factible de 9,1 a 12,7 metros cuadrados sombreada para una distribución con 1,2 metros a través de la mesa y 2,0 metros entre mesas. A la derecha, la anchura de esa ventana factible frente a la razón entre el paso de mesas y la separación a través de la mesa, que cruza el cero en 1,41 y alcanza 3,6 metros cuadrados en la razón 1,67 de esta distribución" width="94%" />
 
 *Izquierda: para una distribución, las dos desigualdades dejan una banda de
 absorción por mesa factible. Derecha: cuánto mide esa banda a medida que las

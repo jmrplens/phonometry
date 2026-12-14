@@ -27,7 +27,7 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
   oxígeno por la frecuencia de relajación del nitrógeno y viceversa. Evaluada
   así da 14.2 dB/km a 500 Hz contra el valor de 3.1 dB/km de la propia Tabla
   4 de la guía; con $f_{rO}$ y $f_{rN}$ intercambiados da 3.07 dB/km,
-  reproduciendo la Tabla 4 y el coeficiente de tono puro de ISO 9613-1 a
+  que reproduce la Tabla 4 y el coeficiente de tono puro de ISO 9613-1 a
   0.02 dB/km. Una revisión anterior de esta entrada citaba el valor impreso
   como 14.3 dB/km y planteaba el defecto como un emparejamiento erróneo de
   los coeficientes y no como subíndices intercambiados en la definición.
@@ -68,7 +68,7 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
 - **El impreso:** los pasos 2 y 3 normalizan las condiciones de la base de
   datos (rangos, con $F_{fc} = 2$ en el ángulo de trayectoria) y el paso 4
   calcula «the Delaunay triangulation for the database flight conditions
-  γ̄_j and V̄_j», es decir, la de los puntos normalizados, ofreciendo una
+  γ̄_j and V̄_j», es decir, la de los puntos normalizados, y ofrece una
   tabla de consulta como equivalente.
 - **El problema:** las tablas de consulta distribuidas con la base de datos
   (que la guía dice que forman parte de los datos de hemisferios y no deben
@@ -152,12 +152,12 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
   ralentí a régimen reducido, ambos por debajo del estacionario en efecto
   suelo). El párrafo que introduce estas fases, al final de la sección A.3.3
   (p. 17 impresa), está él mismo sin terminar («For specific phases of a
-  flight such as, turns, hover, taxiing»), apuntando a una pasada de edición
+  flight such as, turns, hover, taxiing»), lo que apunta a una pasada de edición
   que la sección no recibió.
 - **Evidencia:** las correcciones distribuidas con la base de datos pública
   V2.0.74 son todas relativas al disco de estacionario en efecto suelo
   (`Fullrpmidle -2` en el fichero de consulta de interpolación de todos los
-  tipos), concordando con la tabla y no con la prosa. Verificado en las
+  tipos), lo que concuerda con la tabla y no con la prosa. Verificado en las
   páginas 16, 17 y 18 del PDF (pp. 17, 18 y 19 impresas) de NORAH2
   SC01.D1.5d (EASA.2020.FC.06):2024.
 - **Comportamiento de la biblioteca:** `hover_derived_hemisphere` aplica

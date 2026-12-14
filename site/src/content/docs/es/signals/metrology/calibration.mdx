@@ -85,7 +85,7 @@ del tono de calibración grabado, en unidades digitales.
 `sensitivity()` es exactamente esa ecuación. El factor vale mientras
 nada cambie en la cadena: si tocas la ganancia, recalibra.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_calibration_setup.svg" alt="Cadena de calibración: calibrador acústico acoplado al micrófono, preamplificador, ADC y sensitivity produciendo pascales por unidad digital" width="92%" loading="eager" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_calibration_setup.svg" alt="Cadena de calibración: calibrador acústico acoplado al micrófono, preamplificador, ADC y sensitivity, que produce pascales por unidad digital" width="92%" loading="eager" />
 
 ## Calibrar una grabación de principio a fin
 
@@ -668,8 +668,8 @@ print(verdict.requirement("level").verifications[0].reason)
 # Deviation within acceptance limits BUT uncertainty exceeds maximum-permitted
 ```
 
-El segundo veredicto es la regla haciendo su trabajo, no el calibrador
-fallando. La desviación es la misma, 0,12 dB, pero un laboratorio que la midió
+El segundo veredicto indica que la regla hace su trabajo, no que el
+calibrador falle. La desviación es la misma, 0,12 dB, pero un laboratorio que la midió
 con 0,17 dB de incertidumbre expandida no puede demostrar nada sobre un nivel de
 clase 1, cuyo máximo es 0,15 dB (Tabla A.1), y el apartado 5.1.16 dice que esa
 medida no se usará. Otro laboratorio puede dar por bueno el mismo calibrador. El

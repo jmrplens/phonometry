@@ -71,6 +71,12 @@ _REPO_URL = re.compile(
     r"/(?P<ref>[^/]+)/(?P<path>[^)\"'\s#?]+)"
 )
 
+#: A page of the documentation site, as a link of the README names it.
+_SITE_URL = re.compile(r"https://phonometry\.dev/(?P<route>[\w./-]*)")
+
+#: Where the pages of the site are written, one file or one index per route.
+_SITE_PAGES = _ROOT / "site" / "src" / "content" / "docs"
+
 #: Every authored copy of the ``[full]`` NumPy caveat, in both languages, plus
 #: the generator that writes it into the llms artifacts. README_PYPI.md,
 #: llms.txt, the GitHub edition under docs/ and the shards and llms-full.txt
@@ -211,6 +217,51 @@ def test_pinned_pypi_links_resolve_in_this_checkout() -> None:
         "README_PYPI.md links to paths that are not in this checkout, so they "
         f"will not be in the release tag either: {dangling}"
     )
+
+
+def _site_page_exists(route: str, pages: pathlib.Path = _SITE_PAGES) -> bool:
+    """Whether a page of the site is written at ``route``, with its slash.
+
+    :param route: The path of the address after the host, empty for the home.
+    :param pages: The folder the pages are written in.
+    :return: ``True`` when the route is the one the site serves a page at.
+    """
+    if route and not route.endswith("/"):
+        return False
+    stem = route.rstrip("/")
+    names = [f"{stem}/index" if stem else "index", *([stem] if stem else [])]
+    return any(
+        (pages / f"{name}{suffix}").is_file()
+        for name in names
+        for suffix in (".md", ".mdx")
+    )
+
+
+def test_readme_links_to_the_site_open_a_page_of_it() -> None:
+    """Every phonometry.dev address the README links is a page of the site.
+
+    The README links the site's sections beside the repository's files, and
+    PyPI freezes the copy a release uploads: a section moved or misspelled
+    would answer 404, or a redirect when only its closing slash is missing,
+    from a page nobody can edit again.
+    """
+    text = (_ROOT / "README.md").read_text(encoding="utf-8")
+    routes = [match["route"] for match in _SITE_URL.finditer(text)]
+    assert routes, "README.md no longer links to phonometry.dev"
+    dangling = sorted({route for route in routes if not _site_page_exists(route)})
+    assert not dangling, (
+        "README.md links to addresses of phonometry.dev at which the site has "
+        f"no page: {dangling}"
+    )
+
+
+@pytest.mark.parametrize(
+    "route", ["signals/filter/", "signals/filters", "signals/filters.md"]
+)
+def test_a_site_address_without_a_page_is_told_apart(route: str) -> None:
+    """A misspelled section, a missing slash and a file name are no page."""
+    assert _site_page_exists("signals/filters/")
+    assert not _site_page_exists(route)
 
 
 def _tracked(paths: list[str], root: pathlib.Path = _ROOT) -> set[str]:

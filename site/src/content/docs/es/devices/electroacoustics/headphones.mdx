@@ -57,7 +57,7 @@ conducto auditivo.
 
 El capítulo 7 define un ruido gaussiano estacionario cuyo espectro de
 potencia, leído en bandas de tercio de octava, sigue la **tabla II**: 0 dB de
-250 Hz a 800 Hz, cayendo a −13,5 dB a 20 Hz y a −21,6 dB a 20 kHz, con
+250 Hz a 800 Hz, y cae a −13,5 dB a 20 Hz y a −21,6 dB a 20 kHz, con
 tolerancias de ±0,5 dB en el centro que se abren hasta ±3 dB en los extremos.
 La tabla es relativa: su 0 dB es el nivel de una banda, y la nota bajo el
 capítulo da la señal entera como «approximately 12.5 dB higher». Es la suma
@@ -457,7 +457,7 @@ print(round(ear_canal.mean_response_db[band], 1), ear_canal.fittings_consistent.
 print(comparison.reference_frequency_hz, ear_canal.reference_frequency_hz)  # 1000.0 500.0
 ```
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/headphones_test_persons.svg" alt="Dos paneles, uno sobre otro, para un grupo de ocho sujetos de ensayo, bandas de tercio de octava de 100 Hz a 10 kHz, cada uno dibujado para que 50 dB midan lo mismo que una década, sobre un eje de −20 dB a 20 dB. Arriba, la respuesta por comparación en campo libre en barras, referida a 1000 Hz: a menos de 1 dB de cero por debajo de 1 kHz y por encima de 5 kHz, y subiendo hasta una media de 2,8 dB a 2,5 kHz, cada barra con una barra de error roja de unos ±0,7 dB a 1,6 dB para la desviación típica de los sujetos, y ninguna en la banda de referencia de 1 kHz. Abajo, la respuesta en el conducto auditivo de la fórmula (1), referida a 500 Hz: ocho curvas grises finas, una por sujeto, una banda sombreada de desviación típica y su media, plana hasta 1 kHz con pocas décimas de decibelio, con un máximo de 3,2 dB a 2,5 kHz y de vuelta cerca de cero a 5 kHz" width="100%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/headphones_test_persons.svg" alt="Dos paneles, uno sobre otro, para un grupo de ocho sujetos de ensayo, bandas de tercio de octava de 100 Hz a 10 kHz, cada uno dibujado para que 50 dB midan lo mismo que una década, sobre un eje de −20 dB a 20 dB. Arriba, la respuesta por comparación en campo libre en barras, referida a 1000 Hz: a menos de 1 dB de cero por debajo de 1 kHz y por encima de 5 kHz, y sube hasta una media de 2,8 dB a 2,5 kHz, cada barra con una barra de error roja de unos ±0,7 dB a 1,6 dB para la desviación típica de los sujetos, y ninguna en la banda de referencia de 1 kHz. Abajo, la respuesta en el conducto auditivo de la fórmula (1), referida a 500 Hz: ocho curvas grises finas, una por sujeto, una banda sombreada de desviación típica y su media, plana hasta 1 kHz con pocas décimas de decibelio, con un máximo de 3,2 dB a 2,5 kHz y de vuelta cerca de cero a 5 kHz" width="100%" />
 
 *Los mismos auriculares ante dos métodos, con los 50 dB por década que prefiere
 la parte, donde una subida de 3 dB es el abultamiento discreto que es. Los

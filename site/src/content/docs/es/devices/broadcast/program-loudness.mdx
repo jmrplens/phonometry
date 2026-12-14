@@ -1,6 +1,6 @@
 ---
 title: "Sonoridad de programa y pico verdadero (BS.1770 / R 128)"
-description: "Sonoridad de programa según UIT-R BS.1770-5 y EBU R 128: LUFS con puertas, medidores momentáneo y de corto plazo, rango de sonoridad y pico verdadero."
+description: "Sonoridad de programa en Python según UIT-R BS.1770-5 y EBU R 128: LUFS con puertas, medidores momentáneo y de corto plazo, rango de sonoridad y pico verdadero."
 references:
   - type: standard
     organization: "International Telecommunication Union"
@@ -53,6 +53,40 @@ import ScopeClaim from '../../../../../components/ScopeClaim.astro';
 import SeeAlso from '../../../../../components/SeeAlso.astro';
 import ThemeImage from '../../../../../components/ThemeImage.astro';
 import Video from '../../../../../components/Video.astro';
+
+## ¿Cómo mido la sonoridad de programa en LUFS según BS.1770 con Python?
+
+Pasa el programa a `broadcast.program_loudness(x, fs)` como un array de forma
+`[canales, muestras]` en el que `1.0` es el fondo de escala digital. Una sola
+llamada mide la sonoridad integrada de la Rec. UIT-R BS.1770-5 en LUFS, la
+momentánea y la de corto plazo de EBU Tech 3341, el rango de sonoridad de EBU
+Tech 3342 en LU y el pico verdadero en dBTP. La ganancia que lleva el programa
+al objetivo de EBU R 128 es la diferencia entre −23,0 LUFS y su sonoridad
+integrada: el de abajo marca −19,3 LUFS, así que hay que bajarlo 3,7 dB. Si solo
+necesitas la sonoridad integrada, `broadcast.integrated_loudness(x, fs)` devuelve
+ese único número.
+
+```python
+import numpy as np
+from phonometry import broadcast, signals
+
+# x: un programa estéreo muestreado a fs hercios, con 1.0 como fondo de escala.
+# Aquí lo sustituyen 40 s de ruido rosa y 20 s del mismo ruido 14 dB más bajo.
+fs = 48000
+x = np.vstack([
+    signals.noise_signal(fs, duration_s=60.0, color="pink", rms=0.1, seed=seed)
+    for seed in (1, 2)
+])
+x[:, 40 * fs:] *= 0.2
+
+programa = broadcast.program_loudness(x, fs)
+print(round(programa.integrated, 1))          # -19.3 LUFS, sonoridad integrada
+print(round(programa.loudness_range, 1))      # 14.0 LU, rango de sonoridad
+print(round(programa.true_peak, 1))           # -5.6 dBTP, pico verdadero
+print(round(-23.0 - programa.integrated, 1))  # -3.7 dB, la ganancia hasta el objetivo de R 128
+```
+
+## La cadena de medición
 
 La **Rec. UIT-R BS.1770-5** define cómo miden la sonoridad de un programa la
 radiodifusión y el streaming: **ponderación K**, potencia cuadrática media en
@@ -260,7 +294,7 @@ cola silenciosa larga:
 
 <ThemeImage
   src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/loudness_gating.svg"
-  alt="Medición EBU R 128 de 20 segundos de programa sobre el objetivo de -23 LUFS seguidos de 40 segundos de ambiente silencioso unos 29 LU más bajo: las trazas momentánea y de corto plazo bajan un escalón a los 20 segundos, la línea integrada discontinua se mantiene en -23,0 LUFS porque la puerta relativa descarta la cola, y una línea de trazo y punto marca la media sin puerta hundiéndose hasta -27,7 LUFS"
+  alt="Medición EBU R 128 de 20 segundos de programa sobre el objetivo de -23 LUFS seguidos de 40 segundos de ambiente silencioso unos 29 LU más bajo: las trazas momentánea y de corto plazo bajan un escalón a los 20 segundos, la línea integrada discontinua se mantiene en -23,0 LUFS porque la puerta relativa descarta la cola, y una línea de trazo y punto marca la media sin puerta que se hunde hasta -27,7 LUFS"
   width="96%"
 />
 

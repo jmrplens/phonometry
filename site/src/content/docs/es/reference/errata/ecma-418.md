@@ -194,7 +194,7 @@ Estas son las 11 entradas del [registro de erratas](/es/reference/errata/) sobre
   el factor impreso la duplica (y es además inconsistente con los argumentos
   en $\pi$ de los términos seno impresos de la misma fórmula). Con la fase
   impresa el modelo ajustado no puede reproducir el espectro de una sinusoide
-  enventanada sin ruido, contradiciendo la propia afirmación del apartado de
+  enventanada sin ruido, lo que contradice la propia afirmación del apartado de
   que el HSA alcanza «theoretically infinite resolution for signals without
   noise».
 - **Evidencia:** deducción independiente de la DFT de la ventana más
@@ -223,7 +223,7 @@ Estas son las 11 entradas del [registro de erratas](/es/reference/errata/) sobre
   ($0{,}73\ \text{Hz}$) por debajo, lo que a tasas de intensidad de
   fluctuación es fatal (una modulación verdadera de $1{,}46\ \text{Hz}$ se
   reportaría como $0{,}73\ \text{Hz}$). El desplazamiento solo es consistente
-  con posiciones de línea espectral basadas en 1, contradiciendo la propia
+  con posiciones de línea espectral basadas en 1, lo que contradice la propia
   definición de $k$ de la norma.
 - **Evidencia:** contraste de la Fórmula (144) contra el mapeo de $k$ a tasa
   declarado bajo la Fórmula (122).

@@ -51,8 +51,9 @@ Three kinds of artifact are produced:
     need parts keeps its own name as a short file listing them, an area in
     parts is cut into at least as many as it was, and a name the run cannot
     write any more stops it, unless the record redirects that name to the
-    file that now carries its first page, which the edge then answers with a
-    301 (``site/scripts/cloudflare-redirects.mjs``).
+    file that now covers its subject, the first part where there are several,
+    which the edge then answers with a 301
+    (``site/scripts/cloudflare-redirects.mjs``).
 ``llms-full.txt``
     The complete concatenation, kept for clients that can take it.
 
@@ -2260,7 +2261,7 @@ class ShardNames:
     """The record of the shard names the site has published (:data:`SHARD_NAMES`).
 
     *published* are the names a run must still write; *redirects* the names
-    retired before that rule, each to the name now carrying its first page.
+    retired before that rule, each to the name that covers its subject now.
     """
 
     published: frozenset[str]
@@ -2381,9 +2382,8 @@ def _check_names_kept(written: Iterable[str], record: ShardNames) -> None:
             + ", ".join(f"llms-{name}.txt" for name in gone)
             + " and this run writes no such file. Keep the shard under its "
             'name, or move the name from "published" to "redirects" in '
-            f"{_shown(SHARD_NAMES)}, mapped to the file that now carries its "
-            "first page, and replace the edge's redirect list as CONTRIBUTING.md "
-            "says"
+            f"{_shown(SHARD_NAMES)}, mapped to the file that now covers its "
+            "subject (its first part, if it has several), as CONTRIBUTING.md says"
         )
     if revived:
         problems.append(

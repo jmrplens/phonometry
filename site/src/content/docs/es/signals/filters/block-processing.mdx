@@ -37,7 +37,7 @@ capturando, o un registrador embebido que solo ve un búfer cada vez. En todos
 esos casos la señal tiene que procesarse bloque a bloque, y los filtros deben
 comportarse exactamente como si hubieran visto la señal completa de una vez.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_block_processing.svg" alt="Dos carriles que comparan el procesado por bloques conservando el estado del filtro entre bloques, con una envolvente continua, frente a reiniciarlo en cada bloque, donde la envolvente arranca desde cero en cada unión" width="86%" loading="eager" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_block_processing.svg" alt="Dos carriles que comparan el procesado por bloques que conserva el estado del filtro entre bloques, con una envolvente continua, frente a reiniciarlo en cada bloque, donde la envolvente arranca desde cero en cada unión" width="86%" loading="eager" />
 
 Las clases `OctaveFilterBank`, `WeightingFilter` (cualquier curva de
 ponderación: A, C, Z y las especiales B, D, G y AU) y `TimeWeighting` admiten

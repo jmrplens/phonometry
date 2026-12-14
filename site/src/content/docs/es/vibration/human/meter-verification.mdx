@@ -444,7 +444,7 @@ desviaciones de hasta el 7,5 % en la región central, y un banco que mide con
 más cuidado certifica más instrumentos. Ese es todo el sentido del apartado:
 la incertidumbre no es una holgura gratuita, es un coste.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/meter_uncertainty_allowance.svg" alt="Dos paneles que comparten un mismo eje de desviación. A la izquierda, la desviación de un barrido de banco de Wk en tanto por ciento de 0,1 a 400 Hz frente a los límites de la Tabla 5 de la ISO 8041-1, dibujados como una escalera que salta en las cuatro frecuencias de transición 0,2512, 0,631, 63,1 y 158,5 Hz: +26 y -21 por ciento en las dos faldas, +12 y -11 en la región central, y ningún límite inferior en las dos colas, donde el relleno se sale por el borde inferior del panel. Todos los puntos medidos quedan dentro de la banda impresa, y cada uno lleva una barra de más y menos el 4,5 por ciento que permite el apartado 12.11.2, con un solo brazo en las dos colas. Dos puntos van marcados con un aspa roja porque la punta de la barra se sale de la banda aunque el punto en sí no: uno que lee un 9 por ciento de más a 6,31 Hz y otro que lee un 17,5 por ciento de menos a 125,9 Hz. A la derecha, lo que un laboratorio todavía puede certificar a medida que su propia incertidumbre expandida U crece de 0 a 5 por ciento: tres cuñas anidadas que se estrechan hacia la derecha, la central, que va de -11 a +12 por ciento con U = 0 y de -6,5 a +7,5 por ciento con 4,5 por ciento, y la cuña de las colas conservando su suelo abierto." width="96%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/meter_uncertainty_allowance.svg" alt="Dos paneles que comparten un mismo eje de desviación. A la izquierda, la desviación de un barrido de banco de Wk en tanto por ciento de 0,1 a 400 Hz frente a los límites de la Tabla 5 de la ISO 8041-1, dibujados como una escalera que salta en las cuatro frecuencias de transición 0,2512, 0,631, 63,1 y 158,5 Hz: +26 y -21 por ciento en las dos faldas, +12 y -11 en la región central, y ningún límite inferior en las dos colas, donde el relleno se sale por el borde inferior del panel. Todos los puntos medidos quedan dentro de la banda impresa, y cada uno lleva una barra de más y menos el 4,5 por ciento que permite el apartado 12.11.2, con un solo brazo en las dos colas. Dos puntos van marcados con un aspa roja porque la punta de la barra se sale de la banda aunque el punto en sí no: uno que lee un 9 por ciento de más a 6,31 Hz y otro que lee un 17,5 por ciento de menos a 125,9 Hz. A la derecha, lo que un laboratorio todavía puede certificar a medida que su propia incertidumbre expandida U crece de 0 a 5 por ciento: tres cuñas anidadas que se estrechan hacia la derecha, la central, que va de -11 a +12 por ciento con U = 0 y de -6,5 a +7,5 por ciento con 4,5 por ciento, y la cuña de las colas, que conserva su suelo abierto." width="96%" />
 
 <details>
 <summary>Mostrar el código de esta figura</summary>
@@ -1054,7 +1054,7 @@ for method in ("linear", "exponential"):
 ```
 
 La lectura lineal sale a 0,98 s en vez de los 0,99 s de la forma cerrada, y eso es
-el ensayo comportándose como un ensayo y no como aritmética. En el instante del
+que el ensayo se comporta como un ensayo y no como aritmética. En el instante del
 cruce, la ventana deslizante solo guarda unas pocas muestras finales de una
 sinusoide, y su valor cuadrático medio depende del punto del ciclo en el que se cortó
 la señal. La banda impresa es 0,99 ± 0,05 s, lo bastante ancha para absorberlo,
@@ -1585,7 +1585,7 @@ La **banda de tolerancia alrededor de una ponderación frecuencial**: las cuatro
 frecuencias de transición de la Tabla 4 construidas a partir de sus exponentes
 impresos, los tres pares de límites distintos que la Tabla 5 reparte entre
 ellas, y el veredicto de `verify_weighting` sobre una respuesta medida, con la
-incertidumbre expandida del laboratorio de ensayo ampliando la desviación como
+incertidumbre expandida del laboratorio de ensayo que amplía la desviación como
 exigen 13.1 y 14.1.
 </ScopeClaim>
 

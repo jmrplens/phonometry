@@ -28,7 +28,7 @@ references:
     year: 1993
     title: "Anwendung statistischer Methoden bei der Kennzeichnung schwankender Geräuschimmissionen"
     designation: "VDI 3723 Blatt 1:1993-05"
-    note: "La fuente que la DIN 45687 da para la Tabla C.1: sus Tablas 5 y 6 dan las mismas posiciones de 20 a 50 valores, simétricas, y se detiene en 50 sin fórmula, remitiendo a la VDI 2450 Blatt 5 para muestras mayores."
+    note: "La fuente que la DIN 45687 da para la Tabla C.1: sus Tablas 5 y 6 dan las mismas posiciones de 20 a 50 valores, simétricas, y se detiene en 50 sin fórmula, y remite a la VDI 2450 Blatt 5 para muestras mayores."
   - type: standard
     organization: "International Organization for Standardization"
     year: 1996
@@ -258,7 +258,7 @@ $L_{10}$, que se supera el 10 % del tiempo. El C.4 dice lo mismo al revés: las
 posiciones de $q_{0,1}$ se basan en $L_{x,90}$ y las de $q_{0,9}$ en
 $L_{x,10}$.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/software_quality_quantiles.svg" alt="Las 25 diferencias de nivel del ejemplo ordenadas por posición, de 1 a 25, subiendo desde menos 1,4 dB por una meseta de 1 a 2 dB hasta 3,4 dB; una franja sombreada entre menos 1 dB y más 3 dB recoge el 80 % central de las diferencias, un rombo en la posición 2 marca q0,1 = menos 1,00 dB y un rombo en la posición 24 marca q0,9 = 3,00 dB, cada uno con una línea vertical de puntos en su posición" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/software_quality_quantiles.svg" alt="Las 25 diferencias de nivel del ejemplo ordenadas por posición, de 1 a 25, que suben desde menos 1,4 dB por una meseta de 1 a 2 dB hasta 3,4 dB; una franja sombreada entre menos 1 dB y más 3 dB recoge el 80 % central de las diferencias, un rombo en la posición 2 marca q0,1 = menos 1,00 dB y un rombo en la posición 24 marca q0,9 = 3,00 dB, cada uno con una línea vertical de puntos en su posición" width="88%" />
 
 *El ejemplo del C.4 con el propio `.plot()` del resultado: la muestra
 ordenada, las dos posiciones y la franja que recoge el 80 % central.*
@@ -415,7 +415,7 @@ $|dL_n|_{\max}$ cuyo pie aclara «only shown to demonstrate the principle», as�
 que la figura de abajo construye una intercomparación sintética con la misma
 forma.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/software_quality_round_robin.svg" alt="Histograma de la mayor desviación absoluta respecto al nivel medio en cada uno de 400 receptores de una intercomparación sintética de cuatro programas, en clases de 0,2 dB de ancho: 39 receptores por debajo de 0,2 dB, el máximo, 120, entre 0,2 y 0,4 dB, luego 84, 60, 33, 20 y 16 bajando, y una cola fina de unos pocos receptores hasta 3,4 dB; una línea vertical discontinua marca q0,9 = 1,28 dB" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/software_quality_round_robin.svg" alt="Histograma de la mayor desviación absoluta respecto al nivel medio en cada uno de 400 receptores de una intercomparación sintética de cuatro programas, en clases de 0,2 dB de ancho: 39 receptores por debajo de 0,2 dB, el máximo, 120, entre 0,2 y 0,4 dB, luego 84, 60, 33, 20 y 16 en descenso, y una cola fina de unos pocos receptores hasta 3,4 dB; una línea vertical discontinua marca q0,9 = 1,28 dB" width="88%" />
 
 *La mayor desviación en cada receptor, con el propio `.plot()` del resultado:
 nueve de cada diez receptores quedan por debajo de $q_{0,9}$ = 1,28 dB.*

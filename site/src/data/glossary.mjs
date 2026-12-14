@@ -778,7 +778,7 @@ export const glossary = [
         guide: "signals/levels/weighting",
         definition: {
           en: "Frequency weightings A, C and Z: the normative ear-response curves applied before integration, Z being the flat reference.",
-          es: "Ponderaciones frecuenciales A, C y Z: las curvas normativas de respuesta del oído que se aplican antes de integrar, siendo Z la referencia plana.",
+          es: "Ponderaciones frecuenciales A, C y Z: las curvas normativas de respuesta del oído que se aplican antes de integrar; Z es la referencia plana.",
         },
       },
       {
@@ -896,7 +896,7 @@ export const glossary = [
         guide: "signals/filters/filter-compliance",
         definition: {
           en: "Performance class of a filter or an instrument: the width of the tolerance corridor its response has to stay inside, band by band. Class 1 and class 2 share the same design goals and differ in the acceptance limits and in the operating temperature range, class 2 being the looser; class 0, the laboratory reference grade, comes from the withdrawn IEC 61260:1995 and ANSI S1.11-2004 and the current edition no longer defines it. A class is a property of the response, not of the result: a class 2 bank does not make a measurement wrong, it makes its band levels less certain.",
-          es: "Clase de prestaciones de un filtro o de un instrumento: la anchura del corredor de tolerancia dentro del cual debe mantenerse su respuesta, banda a banda. Las clases 1 y 2 comparten los mismos objetivos de diseño y se diferencian en los límites de aceptación y en el intervalo de temperatura de funcionamiento, siendo la clase 2 la más holgada; la clase 0, de referencia de laboratorio, procede de las retiradas IEC 61260:1995 y ANSI S1.11-2004 y la edición vigente ya no la define. La clase es una propiedad de la respuesta, no del resultado: un banco de clase 2 no hace que una medida sea errónea, hace que sus niveles de banda sean menos ciertos.",
+          es: "Clase de prestaciones de un filtro o de un instrumento: la anchura del corredor de tolerancia dentro del cual debe mantenerse su respuesta, banda a banda. Las clases 1 y 2 comparten los mismos objetivos de diseño y se diferencian en los límites de aceptación y en el intervalo de temperatura de funcionamiento: la clase 2 es la más holgada; la clase 0, de referencia de laboratorio, procede de las retiradas IEC 61260:1995 y ANSI S1.11-2004 y la edición vigente ya no la define. La clase es una propiedad de la respuesta, no del resultado: un banco de clase 2 no hace que una medida sea errónea, hace que sus niveles de banda sean menos ciertos.",
         },
       },
       {

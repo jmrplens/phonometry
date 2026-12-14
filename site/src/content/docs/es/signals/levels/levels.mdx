@@ -275,7 +275,7 @@ import numpy as np
 import matplotlib.pyplot as plt
 from phonometry import filters, signals
 
-# La señal fluctuante del ejemplo de ln_levels: 0.5 s de fondo alternando
+# La señal fluctuante del ejemplo de ln_levels: 0.5 s de fondo alternados
 # con 0.5 s de eventos ~10 dB más fuertes, repetido 3 veces
 fs = 48000
 rng = np.random.default_rng(0)
@@ -498,7 +498,7 @@ $8 \times (0{,}3557\ \text{Pa})^2 = 1{,}01\ \text{Pa}^2\text{h}$.
 $L_{\mathrm{A}E}$ de la Tabla 4, y las funciones de dosis contra las anclas de IEC 61252
 (3,2 Pa²h ↔ exactamente 90 dB). `lc_peak` sobremuestrea de forma polifásica la
 señal ponderada C por `oversample` (por defecto `8`) antes de tomar el máximo,
-recuperando el verdadero pico inter-muestra: un máximo en rejilla subestima los
+lo que recupera el verdadero pico inter-muestra: un máximo en rejilla subestima los
 tonos de HF sostenidos hasta ~1,15 dB (un tono de 8 kHz a 48 kHz tiene solo
 6 muestras/ciclo). Usa `oversample=1` para detectar el pico en la rejilla
 original. Con `duration_hours`, la entrada se trata como muestra representativa

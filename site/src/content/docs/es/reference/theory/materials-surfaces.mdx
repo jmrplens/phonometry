@@ -170,8 +170,8 @@ el volumen) en un modelo a escala. Cada uno de los cuatro tiempos de
 reverberación es la media aritmética sobre al menos dos posiciones de fuente y
 tres de micrófono, seis combinaciones en total (apartado 7.3). Los decaimientos
 con la mesa girando se construyen con $n$ promediados sincronizados en fase a
-pasos iguales de $360^\circ/n$ con $60 \le n \le 120$, siendo $n = 72$ (5°) el
-preferido, y la excitación tiene que ser idéntica de un paso al siguiente
+pasos iguales de $360^\circ/n$ con $60 \le n \le 120$; el preferido es $n = 72$
+(5°), y la excitación tiene que ser idéntica de un paso al siguiente
 (apartado 7.3): es precisamente la decorrelación de ángulo a ángulo la que se
 registra como la «absorción» extra con la que se construye el coeficiente, así
 que una señal que deriva finge dispersión. Por la misma razón la sala tiene que
@@ -184,9 +184,9 @@ La disposición de ISO 17497-1 dibuja esa exigencia: la plataforma giratoria es 
 único que se mueve, y las dos posiciones de altavoz y las tres de micrófono
 quedan fijas.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_scattering_reverb.svg" alt="Montaje de dispersión de incidencia aleatoria de ISO 17497-1: una cámara reverberante con la muestra de ensayo sobre una plataforma giratoria y su placa base a al menos 1 m de las paredes, dos posiciones fijas de altavoz y tres posiciones fijas de micrófono, siendo la plataforma lo único que se mueve, y el mapeo de la Tabla 2 de T1 a T4 sobre los coeficientes de absorción de incidencia aleatoria y especular a partir de los cuales se deriva el coeficiente de dispersión" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_scattering_reverb.svg" alt="Montaje de dispersión de incidencia aleatoria de ISO 17497-1: una cámara reverberante con la muestra de ensayo sobre una plataforma giratoria y su placa base a al menos 1 m de las paredes, dos posiciones fijas de altavoz y tres posiciones fijas de micrófono (la plataforma es lo único que se mueve), y el mapeo de la Tabla 2 de T1 a T4 sobre los coeficientes de absorción de incidencia aleatoria y especular a partir de los cuales se deriva el coeficiente de dispersión" width="92%" />
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/scattering_coefficient.svg" alt="El coeficiente de dispersión de incidencia aleatoria s de una superficie difusora sobre las 13 bandas de tercio de octava de 250 a 4000 Hz, creciendo suavemente desde casi cero a baja frecuencia hasta 0,84 a 4 kHz" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/scattering_coefficient.svg" alt="El coeficiente de dispersión de incidencia aleatoria s de una superficie difusora sobre las 13 bandas de tercio de octava de 250 a 4000 Hz, que crece suavemente desde casi cero a baja frecuencia hasta 0,84 a 4 kHz" width="88%" />
 
 *Un coeficiente de dispersión de incidencia aleatoria que crece con la frecuencia a medida que la rugosidad se hace comparable con la longitud de onda.*
 
@@ -225,7 +225,7 @@ d_\theta = \frac{\left( \sum_i p_i \right)^2 - \sum_i p_i^2}{(n - 1) \sum_i p_i^
 \qquad p_i = 10^{L_i/10},
 $$
 
-1 para una respuesta perfectamente uniforme y tendiendo a 0 para un único
+1 para una respuesta perfectamente uniforme y próximo a 0 para un único
 lóbulo especular; la Fórmula 6 es la forma ponderada por área con
 $N_i = A_i / A_\mathrm{min}$ a partir de los factores de ángulo sólido de la
 Fórmula 8 ($A_i = (4\pi/\Delta\phi) \sin^2(\Delta\theta/4)$ en el cénit).
@@ -235,11 +235,11 @@ $d_{\theta,\mathrm{n}} = (d_\theta - d_{\theta,\mathrm{r}})/(1 - d_{\theta,\math
 incidencia aleatoria promedia sobre las posiciones de fuente: en una medida de
 contorno bidimensional las fuentes preferentes se sitúan a 0°, ±30° y ±60° de
 la normal de referencia (apartado 6.2.2) y se promedian con pesos 1:3:3:3:3,
-representando las cuatro exteriores el ángulo sólido que les corresponde,
+ya que las cuatro exteriores representan el ángulo sólido que les corresponde,
 mientras que una medida hemisférica promedia las posiciones de fuente de la
 Tabla 1 con pesos iguales (apartado 8.4).
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diffusion_polar.svg" alt="Un diagrama polar del nivel de presión acústica reflejado predicho de un difusor de residuos cuadráticos N=7 de seis periodos sobre 37 receptores de -90 a 90 grados, con la energía concentrada en un abanico de lóbulos de red discretos, dando un coeficiente de difusión por autocorrelación d de aproximadamente 0,11" width="72%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diffusion_polar.svg" alt="Un diagrama polar del nivel de presión acústica reflejado predicho de un difusor de residuos cuadráticos N=7 de seis periodos sobre 37 receptores de -90 a 90 grados, con la energía concentrada en un abanico de lóbulos de red discretos, lo que da un coeficiente de difusión por autocorrelación d de aproximadamente 0,11" width="72%" />
 
 *El objeto a partir del cual se calcula el coeficiente, en la presentación que
 prescribe el apartado 8.5: una respuesta polar por banda de tercio de octava y
@@ -291,7 +291,7 @@ junto con $K_\mathrm{r}$ (Anexo B). La ventana de 5 ms acota el área muestreada
 cerrada del Anexo A: radio ≈ 1,34 m para la geometría normalizada) y el rango
 válido es de 250 Hz a 4 kHz en tercios de octava.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_insitu_subtraction.svg" alt="Absorción in situ de un pavimento por la técnica de sustracción de ISO 13472-1: un altavoz a 1,25 m y un micrófono a 0,25 m sobre la superficie de la carretera, con los caminos de rayo directo y reflejado en el pavimento y una medida de referencia en campo libre, aislando la componente reflejada con una ventana temporal de Adrienne" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_insitu_subtraction.svg" alt="Absorción in situ de un pavimento por la técnica de sustracción de ISO 13472-1: un altavoz a 1,25 m y un micrófono a 0,25 m sobre la superficie de la carretera, con los caminos de rayo directo y reflejado en el pavimento y una medida de referencia en campo libre; la componente reflejada se aísla con una ventana temporal de Adrienne" width="92%" />
 
 <span id="metodo-puntual-iso-13472-2"></span>
 
@@ -303,7 +303,7 @@ cambia el rango de 250 Hz a 4 kHz por 250–1600 Hz y por una muestra del tamañ
 de la boca del tubo. Remite las matemáticas al método de función de
 transferencia de
 ISO 10534-2 de más abajo (sus apartados 4/5.7/6.6); la implementación
-reutiliza ese módulo, añadiendo la geometría y los límites de validez de la
+reutiliza ese módulo, y añade la geometría y los límites de validez de la
 Parte 2 ($f_\mathrm{u} = 0{,}58\ c_0/d$; cotas de separación de micrófonos
 $0{,}45\ c_0/f_\mathrm{max}$ y $0{,}05\ c_0/f_\mathrm{min}$, apartado 5.4) y la corrección
 sustractiva del Anexo A por pérdidas internas del sistema.
@@ -329,7 +329,7 @@ absorción $\ge 0{,}25$ sobre la curva desplazada: L a 250 Hz, M a
 500/1000 Hz, H a 2000/4000 Hz (apartado 4.3), y el Anexo B informativo asigna
 $\alpha_\mathrm{w}$ a las clases de absorción A–E. Como toda magnitud es múltiplo de
 0,05, la implementación hace toda la aritmética de la malla en veinteavos
-enteros, dejando la búsqueda del desplazamiento y las fronteras de clase
+enteros, lo que deja la búsqueda del desplazamiento y las fronteras de clase
 exactas y a salvo del punto flotante. Los dos ejemplos resueltos del Anexo A
 se reproducen: $\alpha_\mathrm{p} = (0{,}35, 0{,}70, 0{,}65, 0{,}60, 0{,}55)$ →
 $\alpha_\mathrm{w} = 0{,}60$, clase C; y subir 500 Hz a 1,00 mantiene
@@ -461,7 +461,7 @@ repartir una medida de banda ancha en dos posiciones de separador.
 *Lo que devuelve la fórmula: $\alpha$ y $|r|$ de un absorbente poroso de 50 mm
 en la banda útil de un tubo de 100 mm. Las dos curvas son la misma información,
 $\alpha = 1 - |r|^2$, así que la figura es en realidad una sola medida dibujada
-dos veces, y el ascenso con la frecuencia es el espesor de la capa creciendo
+dos veces, y el ascenso con la frecuencia es el espesor de la capa que crece
 frente a la longitud de onda.*
 
 ISO 10534-1:1996
@@ -503,7 +503,7 @@ recuperación con dos cargas de una muestra recíproca asimétrica.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/transfer_matrix_tl.svg" alt="Magnitudes de la matriz de transferencia de ASTM E2611 para una capa porosa de 50 mm: la pérdida por transmisión a incidencia normal sube desde unos 6,6 dB a 200 Hz hasta más de 9 dB a 1,6 kHz en el eje izquierdo, y el coeficiente de absorción con fondo rígido sube de 0,19 a unos 0,97 en el eje derecho" width="80%" />
 
-*Los mismos términos del cuadripolo respondiendo a dos preguntas distintas:
+*Los mismos términos del cuadripolo responden a dos preguntas distintas:
 cuánto sonido deja pasar la capa exenta (la pérdida por transmisión de arriba) y
 cuánto absorbe esa misma capa una vez colocada contra un fondo rígido. Un
 material puede ser un buen absorbente y una mala barrera a la vez, y esta pareja

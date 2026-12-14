@@ -137,8 +137,8 @@ certificación disponibles o encajan varias clases, el peso pasa a ser el
 parámetro que manda y se toma la clase que mejor case *por debajo* del peso del
 tipo, con el desplazamiento de nivel $\Delta\mathrm{EPNL}$ puesto a cero para que
 la estimación siga siendo conservadora. Dentro de una clase, el desplazamiento es
-la diferencia de niveles de certificación registrados, los de despegue,
-sobrevuelo y aproximación corrigiendo respectivamente las condiciones de ascenso,
+la diferencia de niveles de certificación registrados: los de despegue,
+sobrevuelo y aproximación corrigen respectivamente las condiciones de ascenso,
 nivelada y descenso, y entra aquí como `level_offset`.
 
 ## El hemisferio de ruido
@@ -171,7 +171,7 @@ angularmente más cercano antes de la consulta bilineal, y un 0 dB guardado se
 tomaría como dato. `h.mirrored()` implementa la relación de sentido de rotor de
 la Ec. 2 invirtiendo el signo del acimut.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_rotorcraft_hemisphere.svg" alt="El hemisferio de ruido de helicópteros de ECAC Doc 32 y sus dos ángulos, en tres paneles. El panel a es el plano central vertical a acimut cero: un helicóptero con una semicircunferencia de 60 m de radio debajo, el ángulo polar theta corriendo de 0 en el morro a 90 justo debajo y a 180 en la cola, y la banda polar medida entre los dos instantes de 10 dB por debajo destacada sobre el arco. El panel b es el mismo hemisferio visto desde popa: el acimut phi vale 0 justo debajo, más 90 a estribor y menos 90 a babor, con la banda lateral medida de menos 60 a más 60 grados destacada y una nota de que fuera de ella los bins se rellenan. El panel c coloca la esfera de 60 m sobre una trayectoria de vuelo: el helicóptero sobre una traza a trazos con su ángulo de alabeo marcado y la distancia oblicua r bajando hasta un receptor a 1,2 m del suelo. El pie da los tres ajustes de propagación y el contrato del array: niveles indexados por acimut, ángulo polar y banda en dB a 60 m bajo la atmósfera de referencia de la OACI de 25 grados Celsius, 70 por ciento de humedad relativa y 101,325 kilopascales, 19 acimutes por 19 ángulos polares cada 10 grados y 31 bandas de tercio de octava de 10 Hz a 10 kHz, bins sin medir a NaN y nunca a 0 dB, y los miembros de clase con rotor especular leyendo los mismos datos en menos phi" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_rotorcraft_hemisphere.svg" alt="El hemisferio de ruido de helicópteros de ECAC Doc 32 y sus dos ángulos, en tres paneles. El panel a es el plano central vertical a acimut cero: un helicóptero con una semicircunferencia de 60 m de radio debajo, el ángulo polar theta que va de 0 en el morro a 90 justo debajo y a 180 en la cola, y la banda polar medida entre los dos instantes de 10 dB por debajo destacada sobre el arco. El panel b es el mismo hemisferio visto desde popa: el acimut phi vale 0 justo debajo, más 90 a estribor y menos 90 a babor, con la banda lateral medida de menos 60 a más 60 grados destacada y una nota de que fuera de ella los bins se rellenan. El panel c coloca la esfera de 60 m sobre una trayectoria de vuelo: el helicóptero sobre una traza a trazos con su ángulo de alabeo marcado y la distancia oblicua r que baja hasta un receptor a 1,2 m del suelo. El pie da los tres ajustes de propagación y el contrato del array: niveles indexados por acimut, ángulo polar y banda en dB a 60 m bajo la atmósfera de referencia de la OACI de 25 grados Celsius, 70 por ciento de humedad relativa y 101,325 kilopascales, 19 acimutes por 19 ángulos polares cada 10 grados y 31 bandas de tercio de octava de 10 Hz a 10 kHz, bins sin medir a NaN y nunca a 0 dB, y los miembros de clase con rotor especular que leen los mismos datos en menos phi" width="92%" />
 
 `hemisphere_source_level` lee el nivel en una dirección de emisión arbitraria:
 primero rellena los huecos de la malla desde los bins llenos angularmente más
@@ -454,7 +454,7 @@ medir el anillo HIGE y las otras tres condiciones solo en la dirección de 0°
 (Enfoque 3).
 
 `hover_ring_hemisphere` extiende el anillo a un `RotorcraftHemisphere`
-completo asumiendo directividad constante en φ: cada bin
+completo suponiendo directividad constante en φ: cada bin
 $(\varphi, \theta)$ lee el anillo en el rumbo $\pm\theta$ de su propia mitad
 (los bins de babor desde los rumbos negativos, los de estribor desde los
 positivos, y la columna $\varphi = 0$ bajo la aeronave toma la media
@@ -676,7 +676,7 @@ con la velocidad: para el sobrevuelo nivelado de más abajo, 60 kt a 150 m sobre
 una separación lateral de 120 m, la diferencia es de 10,3 dB; a la mitad de
 velocidad crece hasta 12,2 dB, y al doble de altura hasta 12,5 dB. El **EPNL** es
 otro cantar: se construye con espectros ponderados en noys y una corrección tonal
-sobre la ventana de 10 dB por debajo (Doc 32 Ec. 28, ejecutando la
+sobre la ventana de 10 dB por debajo (Doc 32 Ec. 28, mediante la
 [cadena del Apéndice 2 del Anexo
 16](/es/aircraft/aircraft-noise/)), así que no es comparable con
 ninguno de los otros dos: para ese mismo evento marca 91,2 EPNdB frente a un SEL
@@ -771,10 +771,10 @@ receptor usa entonces sus valores locales.
 *El entregable de todo el método, y lo que le hace el suelo. Sobre pasto uniforme
 la huella es una banda a lo largo de la traza, con la anchura que le fijan el
 hemisferio y la distancia oblicua. Dale a esa misma pasada una franja dura de
-600 m cruzando la traza, una plataforma, una pista, un lago, y todos los
+600 m que cruce la traza, una plataforma, una pista, un lago, y todos los
 contornos se escalonan hacia fuera dentro de ella, porque la reflexión deja de
-absorberse. Ese escalón es el mapa de `flow_resistivity` por receptor haciendo su
-trabajo; un estudio que deje puesto el `"G"` por defecto está dibujando la imagen
+absorberse. Ese escalón es obra del mapa de `flow_resistivity` por
+receptor; un estudio que deje puesto el `"G"` por defecto está dibujando la imagen
 de la derecha en todas partes.*
 
 <details>
@@ -816,7 +816,7 @@ equivalentes**, medidas ortogonalmente a ese plano y con una cota inferior de
 resistividad de flujo por el logaritmo, ponderada por la longitud de cada
 segmento (Ec. 41).
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/rotorcraft_mean_ground_plane.svg" alt="Dos paneles apilados. El de arriba es una sección de terreno de 800 m de largo que sube unos 30 m con dos ondulaciones, con el plano medio del suelo de mínimos cuadrados dibujado como una línea a trazos de pendiente 0,034; están marcados una fuente de helicóptero a 60 m sobre el origen de la sección y un receptor a 1,2 m sobre el terreno en el extremo opuesto, y de cada uno se dibuja la altura vertical verdadera como una línea de puntos que cae al terreno y la altura equivalente como una perpendicular continua al plano ajustado, rotuladas 58 m para la fuente y 5,1 m para el receptor. El panel inferior compara el ajuste por efecto de suelo resultante frente a la frecuencia de tercio de octava: calculado con las alturas verdaderas de 60 m y 1,2 m, el peine tiene su primer mínimo profundo cerca de 250 Hz, mientras que calculado con las alturas equivalentes de 58 m y 5,1 m el mínimo baja hasta unos 125 Hz y todo el patrón de interferencia se desplaza, apartándose varios decibelios de la curva de alturas verdaderas en la mitad del intervalo" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/rotorcraft_mean_ground_plane.svg" alt="Dos paneles apilados. El de arriba es una sección de terreno de 800 m de largo que sube unos 30 m con dos ondulaciones, con el plano medio del suelo de mínimos cuadrados dibujado como una línea a trazos de pendiente 0,034; están marcados una fuente de helicóptero a 60 m sobre el origen de la sección y un receptor a 1,2 m sobre el terreno en el extremo opuesto, y de cada uno se dibuja la altura vertical verdadera como una línea de puntos que cae al terreno y la altura equivalente como una perpendicular continua al plano ajustado, rotuladas 58 m para la fuente y 5,1 m para el receptor. El panel inferior compara el ajuste por efecto de suelo resultante frente a la frecuencia de tercio de octava: calculado con las alturas verdaderas de 60 m y 1,2 m, el peine tiene su primer mínimo profundo cerca de 250 Hz, mientras que calculado con las alturas equivalentes de 58 m y 5,1 m el mínimo baja hasta unos 125 Hz y todo el patrón de interferencia se desplaza, y se aparta varios decibelios de la curva de alturas verdaderas en la mitad del intervalo" width="92%" />
 
 *Por qué existe la construcción. El receptor está a 1,2 m sobre el terreno, pero
 el terreno bajo él está 4 m por encima del plano que ajusta la sección, así que
@@ -989,7 +989,7 @@ plt.show()
 
 </details>
 
-El evento y el contorno funcionan sobre emplazamientos reales pasando un
+El evento y el contorno funcionan sobre emplazamientos reales si se pasa un
 modelo digital de elevaciones en el `RotorcraftGround`: `terrain=(x, y, z)` en
 el marco de la trayectoria. Cada par emisión-receptor muestrea entonces su propia sección
 vertical con paso `terrain_resolution` (por defecto, el tamaño de celda del

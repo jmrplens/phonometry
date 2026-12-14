@@ -169,7 +169,7 @@ El clip hace ese barrido:
 />
 
 El reflectograma inferior muestra todo el patrón: el sonido directo a 0 dB y
-luego la nube de reflexiones coloreada por orden de reflexión decayendo bajo la
+luego la nube de reflexiones coloreada por orden de reflexión que decae bajo la
 envolvente de divergencia $1/r$. Las reflexiones de orden 1 (las seis paredes)
 quedan justo por debajo del sonido directo; los órdenes superiores llegan más
 tarde, más densos y más débiles.
@@ -213,7 +213,7 @@ Cada punto del reflectograma es una imagen especular en un lugar concreto, y
 la fuente, el receptor y todas las imágenes hasta tercer orden sobre la
 retícula de salas espejo, coloreadas por orden de reflexión.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/image_source_plan.svg" alt="Vista en planta de la retícula de fuentes imagen de una sala de 7 por 5 metros perfilada en el centro, con la fuente como estrella roja en (2, 1.6), el receptor como triángulo azul en (5.2, 3.4), y las fuentes imagen en el plano de la fuente coloreadas por orden de reflexión, primer orden naranja, segundo orden verde y tercer orden morado, extendiéndose en una retícula regular de salas espejo hasta unos 26 metros" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/image_source_plan.svg" alt="Vista en planta de la retícula de fuentes imagen de una sala de 7 por 5 metros perfilada en el centro, con la fuente como estrella roja en (2, 1.6), el receptor como triángulo azul en (5.2, 3.4), y las fuentes imagen en el plano de la fuente coloreadas por orden de reflexión, primer orden naranja, segundo orden verde y tercer orden morado, que se extienden en una retícula regular de salas espejo hasta unos 26 metros" width="88%" />
 
 *La misma sala, fuente y receptor que el reflectograma de arriba, dibujados hasta
 tercer orden para que la retícula siga siendo legible: el reflectograma llega al
@@ -412,7 +412,7 @@ queda corto por un factor de 3,3 y el 20 por defecto, por un factor de 2,1. La
 objeción del coste no vale: el orden 60 son 295 360 imágenes y se resuelve en
 dos décimas de segundo.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/image_source_order_convergence.svg" alt="T30 y EDT ajustados de la sala de 7 por 5 por 3 metros frente al corte de orden de reflexión, de 8 a 60: ambos suben de forma pronunciada y casi lineal con el orden, y el T30 cruza la línea de Eyring de 0,93 segundos y su banda sombreada de más menos 10 por ciento hacia el orden 51 y sigue subiendo, mientras un segundo eje muestra el recuento de imágenes audibles creciendo de unas 800 a 295 mil" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/image_source_order_convergence.svg" alt="T30 y EDT ajustados de la sala de 7 por 5 por 3 metros frente al corte de orden de reflexión, de 8 a 60: ambos suben de forma pronunciada y casi lineal con el orden, y el T30 cruza la línea de Eyring de 0,93 segundos y su banda sombreada de más menos 10 por ciento hacia el orden 51 y sigue subiendo, mientras un segundo eje muestra el recuento de imágenes audibles que crece de unas 800 a 295 mil" width="88%" />
 
 *T30 leído por `room_parameters` sobre la RIR sintética, frente al orden con el que
 se construyó la retícula. La subida es el truncamiento: cada orden extra añade una

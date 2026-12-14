@@ -8,14 +8,15 @@ Start is where to begin with phonometry, the Python library that computes
 acoustic quantities from the text of the standards that define them: ISO, IEC,
 ANSI and ASTM, the CNOSSOS-EU annex to Directive 2002/49/EC, and the ICAO and
 ECAC aircraft documents. Every metric names the clause it implements. The
-seven short pages of this section take a new user from installing the library
-and getting a first calibrated number to the guide for their task, and say how
-to upgrade code written for 3.3, why the library can be trusted, who maintains
-it and how to support it. What the standards buy you, and how each is checked,
-is [Why phonometry](why-phonometry.md).
+short pages of this section take a new user from installing the library, with
+pip, uv or conda, and getting a first calibrated number to the guide for their
+task, and say how to upgrade code written for 3.3, why the library can be
+trusted, who maintains it, how to support it and what the site records about its
+readers. What the standards buy you, and how each is checked, is
+[Why phonometry](why-phonometry.md).
 
-The seven pages are meant to be read once before anything else. Each answers
-one question, and they are in the order the questions arrive.
+The pages are meant to be read once, before any guide. Each answers one
+question, and they are listed below in the order the questions arrive.
 
 **Can I install it and get a number out?**
 [Getting Started](getting-started.md) installs the library,
@@ -58,7 +59,9 @@ tone-burst check worked through against the acceptance limits.
 under what licence.
 
 [Support the project](support.md) lists the ways to help,
-starting with the primary sources the library still lacks.
+starting with the primary sources the library still lacks, and
+[Privacy](privacy.md) lists every field the site keeps about a visit and
+for how long.
 
 ## Two things to settle before any guide works
 

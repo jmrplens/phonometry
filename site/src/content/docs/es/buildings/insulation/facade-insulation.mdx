@@ -90,7 +90,7 @@ eligen por criterios distintos, que expone
 [Elegir y realizar el método](#elegir-y-realizar-el-metodo).
 Las magnitudes se siguen de la elección:
 ISO 16283-3 referencia el nivel del recinto receptor $L_2$ al nivel **2 m frente
-a la fachada** $L_{1,2\mathrm{m}}$, dando la diferencia de niveles $D_{2\mathrm{m}}$ y, exactamente
+a la fachada** $L_{1,2\mathrm{m}}$, lo que da la diferencia de niveles $D_{2\mathrm{m}}$ y, exactamente
 como en el caso a ruido aéreo, sus formas estandarizada y normalizada:
 
 $$
@@ -203,8 +203,8 @@ Elige la posición de modo que el nivel varíe lo menos posible sobre el
 elemento: el requisito de directividad es menos de 5 dB de variación local por
 banda sobre una superficie del tamaño y la orientación del elemento, relajado a
 10 dB (y declarado en el informe) cuando una dimensión supera los 5 m. El
-espectro de la fuente debe ser estacionario y continuo, con los niveles de
-tercio de octava dentro de una octava difiriendo no más de 6 dB a 125 Hz, 5 dB
+espectro de la fuente debe ser estacionario y continuo, sin que los niveles
+de tercio de octava dentro de una octava difieran más de 6 dB a 125 Hz, 5 dB
 a 250 Hz y 4 dB por encima; y debe dejar el nivel del recinto receptor al menos
 6 dB por encima del fondo.
 
@@ -224,7 +224,7 @@ la fachada, delante de su punto medio, a una altura de **1,5 m sobre el suelo
 del recinto receptor**, o 1 m por delante de una barandilla o saliente similar
 cuando lo haya. Un recinto con más de una pared exterior, o uno muy grande,
 necesita una posición en cada fachada, y una fachada muy grande necesita varias
-posiciones de altavoz, cada una cumpliendo el apartado 9.4 por completo.
+posiciones de altavoz, y cada una debe cumplir el apartado 9.4 por completo.
 
 Nada de esto lo comprueban las funciones de más abajo: `facade_insulation` y
 `facade_sound_reduction` promedian en energía las posiciones que se les den
@@ -530,7 +530,7 @@ fac.report("D2mnT_prediction.pdf", metadata=ReportMetadata(
 <ReportPreview
 	name="iso12354_facade_prediction_example"
 	title="Informe de ejemplo de fachada prevista EN 12354-3 (PDF)"
-	description="Informe de una página de aislamiento acústico de fachada previsto (EN 12354-3 Anexo F): la cabecera de metadatos (conjunto de elementos de la fachada, superficie expuesta, volumen del recinto receptor, situación de tráfico), la tabla de elementos de la fachada (el índice parcial ponderado Rp,w de cada elemento) junto a la gráfica por elemento y R' / D2m,nT, el número único previsto D2m,nT,w = 33 dB en un recuadro (con R'tr,s,w = 31 y Ctr = -3), la declaración de predicción indicando la desviación típica del modelo de unos 2 dB y un veredicto CUMPLE frente al requisito de 30 dB."
+	description="Informe de una página de aislamiento acústico de fachada previsto (EN 12354-3 Anexo F): la cabecera de metadatos (conjunto de elementos de la fachada, superficie expuesta, volumen del recinto receptor, situación de tráfico), la tabla de elementos de la fachada (el índice parcial ponderado Rp,w de cada elemento) junto a la gráfica por elemento y R' / D2m,nT, el número único previsto D2m,nT,w = 33 dB en un recuadro (con R'tr,s,w = 31 y Ctr = -3), la declaración de predicción que indica la desviación típica del modelo de unos 2 dB y un veredicto CUMPLE frente al requisito de 30 dB."
 	caption="Ficha de fachada prevista (FacadePredictionResult.report), D2m,nT,w."
 />
 

@@ -16,6 +16,13 @@ does a page edited to a version no record holds: the paragraph has to quote
 every value of its page's record, and every version number it quotes has to be
 one of them. The GitHub edition under ``docs/`` and the llms files are written
 from the English page, so holding the two site pages holds them.
+
+The pages are also held to the constraint the Pyodide check applies
+(``tests/pyodide/smoke.mjs``). micropip takes the newest reportlab, which asks
+for a Pillow that Pyodide does not ship, so a cell that installs the
+``[report]`` extra in a browser stops with an error unless it constrains
+reportlab first. A page that showed that install without the constraint read
+as a command that had been run, and the overview of the section did.
 """
 
 from __future__ import annotations
@@ -198,3 +205,134 @@ def test_a_page_run_on_its_own_is_held_to_that_run() -> None:
     paragraph = _checked("conda", "en").replace("4.0.1", "4.0.0")
     assert _stray("conda", paragraph) == ["4.0.0"]
     assert not {"2026-11-21", "4.0.1"} & set(_values("conda"))
+
+
+# --- The [report] extra in Pyodide ---------------------------------------------
+
+#: The check CI runs of the wheel in Pyodide, which names the constraints.
+_SMOKE = _ROOT / "tests/pyodide/smoke.mjs"
+
+#: An install of phonometry's ``[report]`` extra by micropip, as a page writes
+#: it: ``%pip`` in a JupyterLite cell, ``micropip.install`` or
+#: ``piplite.install`` in Python. ``python -m pip install`` is another
+#: installer, which goes back to a reportlab that fits.
+_PYODIDE_INSTALL = re.compile(
+    r"(?:%pip install|(?:micropip|piplite)\.install\()[^\n`]*"
+    r"phonometry\[[^\]\n]*\breport\b[^\]\n]*\]"
+)
+
+_FENCE = re.compile(r"^([ \t]*)(`{3,}|~{3,}).*?^\1\2", re.DOTALL | re.MULTILINE)
+
+
+def _constraints() -> list[str]:
+    """What ``smoke.mjs`` constrains before it installs the extras."""
+    declared = re.search(
+        r"^const CONSTRAINTS = (\[.*?\]);$",
+        _SMOKE.read_text(encoding="utf-8"),
+        re.MULTILINE,
+    )
+    assert declared, f"{_SMOKE.name} declares no CONSTRAINTS"
+    return [str(constraint) for constraint in json.loads(declared.group(1))]
+
+
+def _unconstrained(text: str, constraints: list[str]) -> list[str]:
+    """The Pyodide installs of ``[report]`` in a page that no constraint precedes.
+
+    A fence and a row of a table are copied on their own, so each has to name
+    every constraint itself, before the install. A sentence can speak of an
+    install whose constraint another part of the page shows, so it is held to
+    the page as a whole.
+    """
+    fences = [fence.group(0) for fence in _FENCE.finditer(text)]
+    prose = _FENCE.sub("", text).splitlines()
+    rows = [line for line in prose if line.lstrip().startswith("|")]
+    rest = "\n".join(line for line in prose if not line.lstrip().startswith("|"))
+    bare = [
+        install.group(0)
+        for unit in (*fences, *rows)
+        for install in _PYODIDE_INSTALL.finditer(unit)
+        if not all(name in unit[: install.start()] for name in constraints)
+    ]
+    if not all(name in text for name in constraints):
+        bare.extend(install.group(0) for install in _PYODIDE_INSTALL.finditer(rest))
+    return bare
+
+
+def _written_pages() -> list[Path]:
+    """Every page written by hand, the site's and the repository's own.
+
+    The GitHub edition under ``docs/`` is written from the site's pages.
+    """
+    return [
+        *sorted(
+            path
+            for path in (_ROOT / "site/src/content/docs").rglob("*")
+            if path.suffix in {".md", ".mdx"}
+        ),
+        *sorted(_ROOT.glob("*.md")),
+        *sorted((_ROOT / "docs/contributing").glob("*.md")),
+    ]
+
+
+@pytest.mark.whole_tree
+def test_every_pyodide_install_of_the_report_extra_names_the_constraint() -> None:
+    constraints = _constraints()
+    texts = {path: path.read_text(encoding="utf-8") for path in _written_pages()}
+    showing = {
+        path.relative_to(_ROOT).as_posix()
+        for path, text in texts.items()
+        if _PYODIDE_INSTALL.search(text)
+    }
+    # The overview and the JupyterLite page show one in each language: a
+    # pattern that stopped seeing them would hold nothing.
+    assert {
+        copy.format(page)
+        for copy in _COPIES.values()
+        for page in ("index", "jupyterlite")
+    } <= showing
+    bare = {
+        path.relative_to(_ROOT).as_posix(): found
+        for path, text in texts.items()
+        if (found := _unconstrained(text, constraints))
+    }
+    assert not bare, (
+        f"installs of [report] in Pyodide that do not constrain {constraints} "
+        f"first, and so stop on a Pillow that Pyodide does not ship: {bare}"
+    )
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # The row the overview printed, the constraint on another page.
+        '| JupyterLite | `%pip install "phonometry[plot,report,audio]"` in the '
+        "first cell | figures |",
+        # A cell of its own is copied on its own, whatever the page shows above.
+        '```py\nmicropip.set_constraints(["reportlab<5.1.1"])\n```\n\n'
+        '```py\n%pip install "phonometry[report]"\n```',
+        # A constraint after the install comes too late for it.
+        '```py\nawait micropip.install("phonometry[plot,report]")\n'
+        'micropip.set_constraints(["reportlab<5.1.1"])\n```',
+        "In a browser, `%pip install phonometry[report]` writes fiches.",
+    ],
+)
+def test_an_install_without_its_constraint_is_caught(text: str) -> None:
+    assert len(_unconstrained(text, ["reportlab<5.1.1"])) == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "| JupyterLite | "
+        '`import micropip; micropip.set_constraints(["reportlab<5.1.1"])` and '
+        '`%pip install "phonometry[plot,report]"` |',
+        '```py\nmicropip.set_constraints(["reportlab<5.1.1"])\n'
+        '%pip install "phonometry[report]"\n```\n\n'
+        'A later `%pip install "phonometry[report]"` installs nothing.',
+        # No [report] in it, or not micropip.
+        '```py\n%pip install "phonometry[plot,audio]"\n```',
+        '```bash\npython -m pip install "phonometry[plot,report]"\n```',
+    ],
+)
+def test_an_install_that_needs_no_constraint_or_has_it_passes(text: str) -> None:
+    assert _unconstrained(text, ["reportlab<5.1.1"]) == []

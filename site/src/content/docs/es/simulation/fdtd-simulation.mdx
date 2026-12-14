@@ -230,7 +230,7 @@ unidireccional por su propio mecanismo:
 
 - `sim.add_plane_wave(direction, center_m=..., half_width_m=..., wavelength_m=...)`
   superpone un paquete gaussiano (opcionalmente con portadora sinusoidal)
-  como condición inicial viajando hacia `"down"`, `"up"`, `"left"` o
+  como condición inicial que viaja hacia `"down"`, `"up"`, `"left"` o
   `"right"`; la velocidad consistente con el leapfrog escrita medio paso
   atrás es lo que la hace unidireccional, y tras el frente la energía
   residual queda al nivel del ruido numérico. Es lo que usa la animación
@@ -333,7 +333,7 @@ condición a los cuatro lados o asigna a cada lado la suya, y
 
 - ``"rigid"`` (por defecto): un reflector perfecto, $R = +1$.
 - ``"absorbing"``: una capa esponja de `absorbing_layer_cells` celdas cuya
-  tasa de absorción crece cuadráticamente, emulando un contorno abierto (el
+  tasa de absorción crece cuadráticamente, con lo que emula un contorno abierto (el
   precursor sencillo de las capas perfectamente adaptadas de la sección
   4.2.3 de Attenborough y Van Renterghem).
 - una **impedancia específica real** $Z$ en Pa·s/m (un escalar o un valor
@@ -531,7 +531,7 @@ normal. El panel lateral dibuja lo que devuelve cada uno a cada ángulo.
   width={2400}
   height={1350}
   title="Un pulso en una caja cuyos cuatro lados son rígido, esponja y dos impedancias"
-  description="Un pulso se extiende desde una fuente cercana a la esquina inferior derecha de una caja de aire. El lado izquierdo, rígido, devuelve el pulso entero como una imagen especular. La esponja del lado superior apenas devuelve nada cerca de su normal, y solo un frente débil desde su extremo lejano, donde el pulso la alcanza a más de 60 grados. El lado derecho, adaptado a la impedancia del aire, no devuelve nada por su normal, marcada con un rayo punteado, y sí un frente invertido que se intensifica cuanto más inclinada es la incidencia. El lado inferior, ajustado para una absorción de 0,9 a incidencia normal, devuelve un frente débil sin invertir cerca de la normal, nada por un segundo rayo punteado a 58,7 grados, y un frente invertido más allá. Un panel lateral traza el coeficiente de reflexión de los tres lados que reflejan frente al ángulo de incidencia: plano en más uno para el lado rígido, cayendo de cero a menos uno para el lado adaptado, y cayendo de 0,32, pasando por cero a 58,7 grados, hasta menos uno para el inferior."
+  description="Un pulso se extiende desde una fuente cercana a la esquina inferior derecha de una caja de aire. El lado izquierdo, rígido, devuelve el pulso entero como una imagen especular. La esponja del lado superior apenas devuelve nada cerca de su normal, y solo un frente débil desde su extremo lejano, donde el pulso la alcanza a más de 60 grados. El lado derecho, adaptado a la impedancia del aire, no devuelve nada por su normal, marcada con un rayo punteado, y sí un frente invertido que se intensifica cuanto más inclinada es la incidencia. El lado inferior, ajustado para una absorción de 0,9 a incidencia normal, devuelve un frente débil sin invertir cerca de la normal, nada por un segundo rayo punteado a 58,7 grados, y un frente invertido más allá. Un panel lateral traza el coeficiente de reflexión de los tres lados que reflejan frente al ángulo de incidencia: plano en más uno para el lado rígido, con caída de cero a menos uno para el lado adaptado, y con caída de 0,32, pasando por cero a 58,7 grados, hasta menos uno para el inferior."
 />
 
 Compara los frentes que vuelven con el panel lateral. El lado rígido devuelve
@@ -623,7 +623,7 @@ pulso está al menos 20 dB por debajo donde la malla deja de resolver. De
 forma equivalente, en términos de la malla,
 $w \ge 4{,}83\,\Delta x/c_\text{min}$, que con $\Delta x = 1$ cm
 en aire son $1{,}4 \times 10^{-4}$ s, y es la razón por la que los ejemplos
-de aquí usan $3 \times 10^{-4}$ s, excitando hasta unos 1,6 kHz dentro de
+de aquí usan $3 \times 10^{-4}$ s, con lo que excitan hasta unos 1,6 kHz dentro de
 los 3,4 kHz que la malla resuelve. La energía por encima de $f_\text{max}$
 no es un error en sí misma; simplemente viaja a la velocidad equivocada y
 vuelve como una cola de rizado detrás del pulso. La ejecución en caja rígida
@@ -923,7 +923,7 @@ La ejecución de la barrera de abajo es el arquetipo. Nada en su entrada dice
 «difracción»: la barrera son cuatro columnas de un array booleano, la fuente
 es un pulso, y la llegada a la zona de sombra está ahí de todas formas.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/fdtd_simulation.webp" alt="Dos paneles. Izquierda: una instantánea del campo de presión en un dominio de 3 por 2 metros con una barrera rígida vertical delgada, mostrando el frente directo, la reflexión que vuelve hacia la fuente y la onda difractada en el borde de la barrera, con la fuente marcada con una estrella y dos sondas con puntos. Derecha: la historia de presión en ambas sondas; la sonda con visión directa muestra el pulso directo y la reflexión de la barrera, la sonda en sombra una llegada difractada más débil y retardada" width="96%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/fdtd_simulation.webp" alt="Dos paneles. Izquierda: una instantánea del campo de presión en un dominio de 3 por 2 metros con una barrera rígida vertical delgada: se ven el frente directo, la reflexión que vuelve hacia la fuente y la onda difractada en el borde de la barrera, con la fuente marcada con una estrella y dos sondas con puntos. Derecha: la historia de presión en ambas sondas; la sonda con visión directa muestra el pulso directo y la reflexión de la barrera, la sonda en sombra una llegada difractada más débil y retardada" width="96%" />
 
 *Una ejecución, dos vistas. La instantánea (izquierda, a los 6,5 ms) recoge
 el frente directo, la reflexión que vuelve pasando junto a la fuente y la
@@ -972,7 +972,7 @@ A la inversa, cuando existe una forma cerrada validada (reverberación
 estadística, atenuación en exteriores de ISO 9613-2, fuentes imagen en una
 sala rectangular), esa forma cerrada es miles de veces más barata, y esta
 simulación es el contraste y el demostrador más que el sustituto. La sección
-6 muestra uno de esos contrastes reproduciendo los modos analíticos de la
+6 muestra uno de esos contrastes, que reproduce los modos analíticos de la
 sala.
 
 **Lo que cuesta una ejecución.** El trabajo son celdas × pasos, y el avance
@@ -1194,7 +1194,7 @@ superpuesta.
 
 La misma malla escalonada se extiende más allá de los fluidos: el
 compañero `elastic_fdtd_simulation` integra sobre ella el sistema
-velocidad-esfuerzo P-SV de Virieux (1986), añadiendo ondas de cizalla,
+velocidad-esfuerzo P-SV de Virieux (1986), y añade ondas de cizalla,
 superficies libres por imagen de esfuerzos con ondas de Rayleigh, y el
 acoplamiento fluido-sólido con conversión de modo, ondas de interfase de
 Scholte y transmisión de placas sumergidas. Ese esquema tiene su

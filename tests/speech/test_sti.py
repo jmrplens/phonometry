@@ -9,11 +9,19 @@ Validation vectors:
   e.g. (0.5; 0.5), (0.11182; 0.2), tol +/-0.01.
 - Indirect method (Ed.5 C.3.3): exponential-decay IRs vs the analytic
   Schroeder MTF m(F) = 1/sqrt(1 + (2 pi F T/13.8)^2).
+- Analysis filters (Ed.5 A.3, printed p. 51): the response each band gives
+  to a unit impulse against the four requirements of that page: the 3 dB
+  crossing at the band edges, 42 dB at the centre of each adjacent band, the
+  class 1 limits of IEC 61260-1:2014 (Table 1, 5.12.2 and 5.16) and the
+  modulation depth test of C.3.3 with Equation (C.2), one carrier per band.
+  No worked example is printed for any of them; the expected values are the
+  limits themselves and the closed form of Equation (C.3).
 - Auditory masking control points (Ed.5 Table A.2): L=60 -> -35 dB;
   65 -> -29.9; 80 -> -19.8; 100 -> -10.
 - Annex F qualification bands: edges 0.36-0.76 in 0.04 steps, U..A+.
 """
 
+import math
 import warnings
 from itertools import pairwise
 from typing import TYPE_CHECKING
@@ -55,7 +63,7 @@ from reference_data import (
     IEC60268_16_ANNEX_M_STI,
 )
 
-from phonometry import speech
+from phonometry import filters, speech
 from phonometry.speech.sti import (
     _ALPHA_MALE,
     _ART_DB,
@@ -66,10 +74,14 @@ from phonometry.speech.sti import (
     _RATING_LETTERS,
     STIResult,
     STIWarning,
+    _analysis_pair,
     _empty_band_advisory,
     _level_correction,
     _LevelCorrection,
     _masking_amdb,
+    _pair_attenuation,
+    _pair_bands,
+    _pair_sections,
     _rating,
     _sti_from_mtf,
     _stipa_modulation_depths,
@@ -240,6 +252,197 @@ def test_level_corrections_reduce_sti() -> None:
         ir, fs, levels=[62, 62, 59, 53, 47, 41, 35], ambient=[55] * 7
     )
     assert noisy.sti < comfortable.sti
+
+
+# ---------------------------------------------------------------------------
+# Analysis filters (Ed.5 A.3, printed p. 51)
+# ---------------------------------------------------------------------------
+
+# The octave ratio of IEC 61260-1:2014, 5.2, and the seven bands.
+_G = 10.0**0.3
+_CENTERS = tuple(1000.0 * _G**k for k in range(-3, 4))
+# The lowest rate the functions take, the two common ones and their multiples.
+_PAIR_RATES = (22500.0, 44100.0, 48000.0, 96000.0, 192000.0)
+
+
+def _impulse_bands(fs: float) -> np.ndarray:
+    """What the seven analysis bands make of a unit impulse, shape (7, n).
+
+    The bands as the library applies them, both passes and the silence it
+    adds included, so that the response below is the one a record meets.
+    """
+    return _pair_bands(np.ones(1), fs, ring_down=True)
+
+
+def _level_at(band: np.ndarray, fs: float, frequency: float) -> float:
+    """Level of the transform of ``band`` at one frequency, in dB."""
+    phase = -2j * np.pi * frequency / fs * np.arange(band.size)
+    return 20.0 * math.log10(abs(np.sum(band * np.exp(phase))))
+
+
+def _relative_power(fs: float) -> tuple[np.ndarray, np.ndarray]:
+    """Frequencies in Hz and the power response of each band re its centre.
+
+    On the bins of a transform at most 0.25 Hz apart, the Nyquist bin left
+    out; shape (7, bins). Far from a band its response is smaller than the
+    smallest double and comes out as zero, which is kept off the logarithm.
+    """
+    bands = _impulse_bands(fs)
+    n_fft = 2 ** math.ceil(math.log2(fs / 0.25))
+    frequencies = np.fft.rfftfreq(n_fft, 1.0 / fs)[1:-1]
+    power = np.abs(np.fft.rfft(bands, n_fft, axis=-1)[:, 1:-1]) ** 2
+    for k, center in enumerate(_CENTERS):
+        power[k] /= 10.0 ** (_level_at(bands[k], fs, center) / 10.0)
+    return frequencies, np.maximum(power, np.finfo(np.float64).tiny)
+
+
+@pytest.mark.parametrize("fs", _PAIR_RATES)
+def test_the_analysis_bands_cross_at_their_three_decibel_points(fs: float) -> None:
+    """Adjacent bands "intersect at the -3 dB attenuation points" (p. 51).
+
+    Half the power is 10 lg 2 = 3.0103 dB. Measured 3.0096 dB to 3.0103 dB,
+    the lowest in the 8 kHz band at 22.5 kHz. The order-6 bank filtered
+    forward and backward, which these functions used before, was 6.02 dB down.
+    """
+    bands = _impulse_bands(fs)
+    for k, center in enumerate(_CENTERS):
+        reference = _level_at(bands[k], fs, center)
+        for edge in (center / math.sqrt(_G), center * math.sqrt(_G)):
+            attenuation = reference - _level_at(bands[k], fs, edge)
+            assert attenuation == pytest.approx(10.0 * math.log10(2.0), abs=0.02)
+
+
+@pytest.mark.parametrize("fs", _PAIR_RATES)
+def test_the_analysis_bands_reject_the_centre_of_each_adjacent_band(
+    fs: float,
+) -> None:
+    """ "42 dB minimum attenuation at the centre frequency of each adjacent
+    band" (p. 51), at every adjacent centre under the Nyquist frequency.
+
+    Measured least value 42.3 dB at 22.5 kHz, 52.1 dB at 44.1 kHz, 53.0 dB at
+    48 kHz, 56.5 dB at 96 kHz and 57.4 dB at 192 kHz, each in the 8 kHz band.
+    """
+    bands = _impulse_bands(fs)
+    for k, center in enumerate(_CENTERS):
+        reference = _level_at(bands[k], fs, center)
+        for adjacent in (center / _G, center * _G):
+            if adjacent < 0.5 * fs:
+                assert reference - _level_at(bands[k], fs, adjacent) >= 42.0
+
+
+def test_only_the_top_band_at_a_low_rate_needs_a_higher_order() -> None:
+    """An order-5 pair meets the 42 dB everywhere but in the 8 kHz band under
+    27.1 kHz, where the warped band is too wide: 34.1 dB at 22.5 kHz. There
+    the pair is of order 6, and nowhere else.
+    """
+    orders = {fs: [len(sos) for sos in _analysis_pair(fs)] for fs in _PAIR_RATES}
+    assert orders[22500.0] == [5, 5, 5, 5, 5, 5, 6]
+    for fs in _PAIR_RATES[1:]:
+        assert orders[fs] == [5] * 7
+    top = _CENTERS[-1]
+    fifth = _pair_sections(22500.0, top / math.sqrt(_G), top * math.sqrt(_G), 5)
+    assert _pair_attenuation(fifth, 22500.0, top, top / _G) == pytest.approx(
+        34.05, abs=0.05
+    )
+
+
+@pytest.mark.parametrize("fs", _PAIR_RATES)
+def test_the_analysis_bands_are_inside_class_1(fs: float) -> None:
+    """ "The shape and tolerance limits of the band-pass filters shall comply
+    with IEC 61260-1, class 1" (p. 51): the limits on relative attenuation of
+    IEC 61260-1:2014, Table 1, from four octaves under each centre to four
+    over it. Measured margin 0.40 dB at every rate, at the centre, where the
+    limit is -0.4 dB and the pair has no gain.
+    """
+    frequencies, power = _relative_power(fs)
+    for k, center in enumerate(_CENTERS):
+        omega = frequencies / center
+        inside = (omega >= _G**-4) & (omega <= _G**4)
+        attenuation = -10.0 * np.log10(power[k][inside])
+        least, most = filters.class_limits(1, 1, omega[inside])
+        assert np.all(attenuation >= least)
+        assert np.all(attenuation <= most)
+
+
+@pytest.mark.parametrize("fs", _PAIR_RATES)
+def test_the_analysis_bands_have_the_bandwidth_of_an_octave(fs: float) -> None:
+    """The effective bandwidth deviation of IEC 61260-1:2014, 5.12, Formulas
+    (14) to (16), for which 5.12.2 allows class 1 0.4 dB either way.
+
+    Measured -0.018 dB to -0.008 dB over the five rates; the pair these
+    functions used before was 0.32 dB narrow.
+    """
+    frequencies, power = _relative_power(fs)
+    for k, center in enumerate(_CENTERS):
+        omega = frequencies / center
+        effective = np.trapezoid(power[k] / omega, omega)
+        deviation = 10.0 * math.log10(effective / math.log(_G))
+        assert abs(deviation) <= 0.4
+        assert deviation == pytest.approx(-0.013, abs=0.013)
+
+
+@pytest.mark.parametrize("fs", _PAIR_RATES)
+def test_the_analysis_bands_split_the_input_without_power_loss(fs: float) -> None:
+    """ "The input signal shall be split by the filter bank into output signals
+    without power loss" (p. 51). IEC 61260-1:2014, 5.16 puts the number: for
+    a sinusoid between two consecutive mid-band frequencies the outputs sum
+    to the input within +0.8 dB and -1.8 dB in class 1.
+
+    Measured -0.82 dB to +0.56 dB at 22.5 kHz and -0.19 dB to +0.10 dB at
+    48 kHz; the pair these functions used before summed to -3.03 dB at the
+    band edges.
+    """
+    frequencies, power = _relative_power(fs)
+    between = (frequencies >= _CENTERS[0]) & (frequencies <= _CENTERS[-1])
+    total = 10.0 * np.log10(power[:, between].sum(axis=0))
+    assert total.max() <= 0.8
+    assert total.min() >= -1.8
+
+
+@pytest.mark.parametrize("fs", [22500.0, 48000.0])
+def test_modulation_depth_of_the_indirect_method(fs: float) -> None:
+    """IEC 60268-16:2020, C.3.3: the response of Equation (C.2), a carrier at
+    the band centre that decays 60 dB in RT60, read against Equation (C.3),
+    "for RT60 values of 0,125 s, 0,25 s, 0,5 s, 1 s, 2 s, 4 s and 8 s in each
+    octave band". The standard allows an error of 0.05 on any m.
+
+    Measured worst error 0.0094 at both rates, at 0.125 s in the 125 Hz band;
+    0.0010 or less from 0.25 s up. Each record is 1.2 RT60 long, 72 dB of
+    decay.
+    """
+    worst = 0.0
+    for rt60 in (0.125, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0):
+        t = np.arange(int(1.2 * rt60 * fs)) / fs
+        expected = 1.0 / np.sqrt(
+            1.0 + (2.0 * np.pi * _MOD_FREQS * rt60 / math.log(1.0e6)) ** 2
+        )
+        for k, center in enumerate(_CENTERS):
+            response = np.sin(2.0 * np.pi * center * t) * 1000.0 ** (-t / rt60)
+            mtf = speech.sti_from_impulse_response(response, fs).mtf[k]
+            worst = max(worst, float(np.max(np.abs(mtf - expected))))
+    assert worst <= 0.02
+
+
+@pytest.mark.parametrize("t60", [0.25, 1.0])
+def test_silence_around_an_impulse_response_changes_nothing(t60: float) -> None:
+    """A response that starts at its first sample reads as the same response
+    recorded with silence before and after it.
+
+    The pair filters backward as well as forward, so it needs to know what
+    lies before the record: nothing. Continuing the record there, as
+    ``scipy.signal.sosfiltfilt`` does unless told otherwise, moves the STI of
+    these two responses by 0.0018 and 0.0015 and single values by up to 0.064
+    and 0.117; over twenty responses of each decay the STI rises by 0.005 to
+    0.007 in the mean. As computed, the two readings agree to 1e-13.
+    """
+    ir = _decay_ir(t60, FS)
+    silence = np.zeros(FS // 2)
+    alone = speech.sti_from_impulse_response(ir, FS)
+    padded = speech.sti_from_impulse_response(
+        np.concatenate([silence, ir, silence]), FS
+    )
+    np.testing.assert_allclose(alone.mtf, padded.mtf, rtol=0.0, atol=1e-9)
+    assert alone.sti == pytest.approx(padded.sti, abs=1e-9)
 
 
 # ---------------------------------------------------------------------------

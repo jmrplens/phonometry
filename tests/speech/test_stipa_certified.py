@@ -27,7 +27,9 @@ Suites:
   published m <-> STI staircase.
 - Annex C.3.3 - indirect-method modulation depth: exponentially decayed
   sine carriers (RT60 = 0.125 .. 8 s) against the closed-form Schroeder
-  MTF m(F) = 1/sqrt(1 + (2 pi F T/13.8)^2).
+  MTF m(F) = 1/sqrt(1 + (2 pi F T/13.8)^2). Each file holds the seven
+  carriers in one record that starts at its first sample; the normative
+  criterion is an error of at most 0.05 on every m.
 - Annex C.4.2 - filter-bank slope: modulated carrier plus an unmodulated
   adjacent-octave tone 41 dB louder; normative criterion m >= 0.5 in the
   observed band (needs > 41 dB effective slope, steeper than class 1).
@@ -37,11 +39,24 @@ Suites:
   band at the half-octave edges fc*2^(+/-1/4); normative criterion
   |STI bias| < 0.01 over TI = 0.1 .. 0.9.
 
-Measured worst-case deviations with this implementation (zero-phase
-analysis bank), on which the tolerances are based:
-C.3.2 |dSTI| 0.0031 / per-m 0.004; C.3.3 |dSTI| 0.0002 / per-m 0.018;
-C.4.2 min m 0.937; A.2.2 |dSTI| 0.0002 vs the exact alpha/beta identity;
-A.3.1.2 worst bias -0.0029.
+Measured worst-case deviations with this implementation (each band a
+forward-backward pair that is 3.01 dB down at the band edges), on the 49
+signals of the full bench:
+C.3.2 |dSTI| 0.0032 / per-m 0.0065; C.3.3 |dSTI| 0.0007 / per-m 0.0323
+(0.0134 from RT60 = 0.25 s up); C.4.2 min m 0.908; A.2.2 |dSTI| below
+0.00001 vs the exact alpha/beta identity; A.3.1.2 worst bias -0.0044.
+
+The 0.0323 of C.3.3 is the 12.5 Hz value of the 125 Hz band at RT60 =
+0.125 s, and it is not the pair alone: the same decay with one carrier per
+record (Equation (C.2) as printed, one function per band) reads within
+0.0094, and ``tests/speech/test_sti.py`` holds that. In the bench file the
+other six carriers start in the same sample, and what their onsets leave in
+the 125 Hz band arrives before the decay does. The same record built
+without its 250 Hz carrier reads within 0.0165 there. Any forward-backward pair
+gives that reading when the record is filtered with silence around it:
+0.027 to 0.038 for orders 3 to 8, and 0.0378 for the order-6 bank this
+module used before, which read 0.0114 only because the record was continued
+before its first sample instead of being left silent there.
 
 With the committed extract alone, C.3.3 and C.4.2 are covered in full and
 the other three suites keep their worst-case point (C.3.2 m = 0.9 and the
@@ -187,10 +202,10 @@ _C32_FILES = {m: f"Annex C.3.2/STIPA-sinecarrier-M={m:g}.wav" for m in _C32_EXPE
 @pytest.mark.parametrize("m", _available(_C32_FILES))
 def test_c32_direct_method_modulation_depth(m: float) -> None:
     res = speech.stipa(_load(_C32_FILES[m]), FS)
-    # Published staircase (worst measured |dSTI| = 0.0031 -> tol 0.01).
+    # Published staircase (worst measured |dSTI| = 0.0032 -> tol 0.01).
     assert res.sti == pytest.approx(_C32_EXPECTED[m], abs=0.01)
     # MTF extraction: every band/modulation-frequency cell must read back
-    # the encoded m (worst measured deviation 0.004 -> tol 0.01). At
+    # the encoded m (worst measured deviation 0.0065 -> tol 0.01). At
     # m = 1.0 the cells are clipped to at most 1.
     assert res.mtf.shape == (7, 2)
     np.testing.assert_allclose(res.mtf, m, atol=0.01)
@@ -218,11 +233,16 @@ def _schroeder_m(rt60: float) -> np.ndarray:
 def test_c33_indirect_method_exponential_decay(rt60: float) -> None:
     res = speech.sti_from_impulse_response(_load(_C33_FILES[rt60]), FS)
     m_expected = _schroeder_m(rt60)
-    # Per-band, per-modulation-frequency MTF against the closed form
-    # (worst measured deviation 0.018 at RT60 = 0.125 s -> tol 0.03).
-    np.testing.assert_allclose(res.mtf, np.tile(m_expected, (_NUM_BANDS, 1)), atol=0.03)
+    # Per-band, per-modulation-frequency MTF against the closed form. The
+    # normative criterion of C.3.3 is "The absolute value of the error
+    # between the derived and the theoretical m-value shall not exceed 0,05",
+    # and the file of RT60 = 0.125 s is held to it: its worst measured
+    # deviation is 0.0323 (module docstring). The other six are held to 0.02:
+    # their worst is 0.0134, at RT60 = 0.25 s.
+    atol = 0.05 if rt60 < 0.25 else 0.02
+    np.testing.assert_allclose(res.mtf, np.tile(m_expected, (_NUM_BANDS, 1)), atol=atol)
     # STI derived from the closed-form MTF through the standard TI chain
-    # (worst measured |dSTI| = 0.0002 -> tol 0.005).
+    # (worst measured |dSTI| = 0.0007 -> tol 0.005; C.3.3 allows 0.01).
     sti_expected = _sti_from_mtf(np.tile(m_expected, (_NUM_BANDS, 1))).sti
     assert res.sti == pytest.approx(sti_expected, abs=0.005)
 
@@ -249,8 +269,8 @@ def test_c42_filter_slope(case: tuple[str, int]) -> None:
     assert np.all(m_observed >= 0.5), (
         f"m = {m_observed} in the {band} Hz band ({slope})"
     )
-    # Regression lock well above the criterion: the zero-phase bank
-    # achieves m >= 0.937 on all 14 signals.
+    # Regression lock well above the criterion: the analysis pair
+    # achieves m >= 0.908 on all 14 signals.
     assert np.all(m_observed >= 0.85)
 
 
@@ -280,8 +300,8 @@ _A22_FILES = {
 @pytest.mark.parametrize("pair", _available(_A22_FILES))
 def test_a22_weighting_factor_pairs(pair: tuple[int, int]) -> None:
     res = speech.stipa(_load(_A22_FILES[pair]), FS)
-    # Worst measured deviation vs the exact identity: 0.0002 (the visible
-    # 0.004 vs the filename is its 2-decimal rounding) -> tol 0.005.
+    # Worst measured deviation vs the exact identity: below 0.00001 (the
+    # visible 0.004 vs the filename is its 2-decimal rounding) -> tol 0.005.
     assert res.sti == pytest.approx(_A22_EXPECTED[pair], abs=0.005)
 
 
@@ -315,7 +335,7 @@ def test_a312_filter_bank_phase(ti: float) -> None:
     res = speech.stipa(_load(_A312_FILES[ti]), FS)
     # Normative criterion: |STI bias| < 0.01 over TI = 0.1 .. 0.9; the
     # endpoints (clipped m) hold trivially and are asserted at the same
-    # tolerance. Worst measured bias with the zero-phase bank: -0.0029.
+    # tolerance. Worst measured bias with the analysis pair: -0.0044.
     assert res.sti == pytest.approx(ti, abs=0.01)
 
 

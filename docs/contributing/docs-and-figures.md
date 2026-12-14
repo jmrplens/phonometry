@@ -1974,37 +1974,10 @@ To install phonometry, start [here](/start/getting-started/).
 
 **Exceptions.** The check is Lighthouse's own audit, run on every page of the build in Chrome at the two form factors PageSpeed Insights reports, so what it leaves out is what Lighthouse leaves out: a link with no address, a `javascript:` or `mailto:` link, a `rel="nofollow"` link and a link to a place on its own page, and text the browser does not render, under the `hidden` attribute, hidden by a stylesheet at that width or in an SVG title. A link is held to the list of its own language, and to every list Lighthouse has when its language is not marked. The redirect stubs, which are no pages, are not read. A label is read whole, so "Start here" and "Inicio" pass.
 
-## The software node jmrp.io publishes too
-
-<a id="f78"></a>
-### F78. Change a property of the software node that jmrp.io also states on jmrp.io first, then here
-
-**Why.** jmrp.io's /projects/ publishes the same SoftwareApplication node as every page of this site, under the same `@id`, `https://github.com/jmrplens/phonometry#software`, and a search engine or an assistant that reads both merges them into one entity: where the two state different values, the entity states both. jmrp.io's CI compares the two, but only on jmrp.io's own pushes and pull requests, so a change made here went out with every check of this site green and was left for jmrp.io's next unrelated commit to turn red. It happened twice in four days: the conformance count in the description, then the licence, which this site states as MIT and the EASA ANP terms the package declares, while jmrp.io still stated MIT alone.
-
-**Do**
-
-```text
-1. jmrp.io, src/content/profile/projects.yaml: license MIT AND LicenseRef-EASA-ANP, both URLs
-2. here, the software node: the same two licence URLs; check:software-drift passes
-```
-
-**Don't**
-
-```text
-1. here, the software node: the EASA licence added; jmrp.io still states MIT alone
-2. check:software-drift: license: this site states ".../LicenseRef-EASA-ANP.txt" that jmrp.io does not
-```
-
-**Enforced by:** `site/scripts/check-software-drift.mjs`, `CI: docs.yml:build/software-drift`, `site/scripts/check-software-drift.test.mjs`, `CI: docs.yml:build/script-tests`
-
-**Exceptions.** The properties compared are the ones jmrp.io's check compares, its `CONTRADICTABLE` list: `name`, `alternateName`, `description` and its Spanish literal, `license`, `programmingLanguage`, `applicationCategory`, `applicationSubCategory`, `operatingSystem`, `codeRepository` and `url`; every other property of the node is this site's alone. The list also names `disambiguatingDescription` and `keywords`, each with its Spanish literal, which the record jmrp.io publishes does not carry (its own `keywords` lists the project's topics, another value): the check names those four on every run and compares them with nothing. A localized property (`description`, `disambiguatingDescription`, `keywords`) is read as jmrp.io reads a docs site, its first literal tagged `en` (or its untagged value) and its first literal tagged `es`. A property only one side states is not compared, values are compared as the sets JSON-LD makes them (a list of systems and the same systems joined by commas agree), and a divergence jmrp.io lists in its `ACCEPTED_DIVERGENCES` is reported and passes. The decision is jmrp.io's `scripts/ci/software-drift-decision.mjs`, copied verbatim into `site/scripts/shared/software-drift-decision.mjs`; the check reads that file on jmrp.io's main branch too and fails when either copied block differs, so a change to the decision is made there first, and every docs run is red until its two blocks are copied here. The check reads the built home page, then the record jmrp.io publishes in `public/identity/projects.json` and that decision, both from jmrp.io's main branch on raw.githubusercontent.com, where the build reads the Person node; a file it cannot read fails the check, as a Person node the build cannot read stops the build.
-
-The description carries the conformance counts (`site/src/data/scope.mjs`, from `docs/conformance.json`), so a pull request that adds or removes a conformance row changes a value jmrp.io states, and this check is red on it until jmrp.io states the counts that pull request will merge with; two such pull requests go one after the other. A contributor who cannot change jmrp.io leaves the check red and says so in the pull request, and the maintainer merges the two changes back to back: the docs pull request green on every other check, then jmrp.io's `projects.yaml` with the new counts, whose own drift check reads the live site and is red until this site deploys, then the docs pull request at once. Between those two merges every docs run, the deploy of main included, is red on this step, so nothing else is merged here in between. Any other value jmrp.io changes first goes the same way.
-
 ## The licence of the data a page publishes
 
-<a id="f79"></a>
-### F79. Say in words, once on the page, the licence its Dataset gives
+<a id="f78"></a>
+### F78. Say in words, once on the page, the licence its Dataset gives
 
 **Why.** Each catalogue page, their overview and the conformance report publish a schema.org Dataset whose `license` is the library's MIT, and for a while only that field and the page's Markdown copy said so: a person reading one of the 50 pages was never told that the transcription may be reused, nor that the books and standards behind it keep their own rights. A licence only a program reads is one the reader of the page cannot rely on.
 
@@ -2031,8 +2004,8 @@ tables of absorption-coefficients, or a sentence about the licence written into 
 
 ## Links to the errata registry
 
-<a id="f80"></a>
-### F80. Link what a page says of a document's erratum to that document's errata page, at its entry
+<a id="f79"></a>
+### F79. Link what a page says of a document's erratum to that document's errata page, at its entry
 
 **Why.** The registry is an index and a page per document. Of the 117 links the pages of each language made to it, every one led to the index, 107 of them from a sentence about the defects of one or two documents, so a reader of the weighting factor ISO 8041-2 misprints landed on a list of 97 errata pages and had to find it again. Nine more in each language led to the registry's source file on GitHub, four of them from Spanish pages to the English file. Two of the sentences spoke of an entry the registry does not hold, which a link to the index could not show and a link to the entry's anchor does: the build fails on an anchor that is not there. The line under a page's title already links the errata page of every document the page implements, and each errata page the pages that use its document, both from `references`, `corrects` and `correctsAlso`, so neither list is written by hand.
 

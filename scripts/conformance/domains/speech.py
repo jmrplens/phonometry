@@ -25,7 +25,12 @@ import reference_data as ref
 from scipy import signal as sg
 
 import phonometry as ph
-from phonometry.speech.sti import _ART_DB, _level_correction, _sti_from_mtf
+from phonometry.speech.sti import (
+    _ART_DB,
+    _level_correction,
+    _pair_bands,
+    _sti_from_mtf,
+)
 
 from ..registry import Outcome, _fmt, mask, numeric, register
 from .levels import _FS
@@ -463,6 +468,24 @@ _STI_STAIRCASE = {
     1.0: 1.00,
 }
 
+#: The 14 modulation frequencies of the full STI, 0.63 Hz to 12.5 Hz (A.2.2).
+_STI_MOD_FREQS = np.array(
+    [0.63, 0.80, 1.00, 1.25, 1.60, 2.00, 2.50, 3.15, 4.00, 5.00, 6.30, 8.00, 10.0, 12.5]
+)
+
+#: The octave ratio of IEC 61260-1:2014, 5.2, and the exact centres of the
+#: seven analysis bands, of which :data:`_STI_CENTERS` are the nominal values.
+_OCTAVE_RATIO = 10.0**0.3
+_PAIR_CENTERS = tuple(1000.0 * _OCTAVE_RATIO**k for k in range(-3, 4))
+
+
+def _schroeder_m(rt60: float) -> np.ndarray:
+    """Equation (C.3): the 14 m-values of an exponential decay of ``rt60``."""
+    return np.asarray(
+        1.0
+        / np.sqrt(1.0 + (2.0 * np.pi * _STI_MOD_FREQS * rt60 / math.log(1.0e6)) ** 2)
+    )
+
 
 def _stipa_sine_signal(
     m: float,
@@ -504,9 +527,9 @@ def _chk_stipa_staircase(m: float) -> Outcome:
     # Ed.5 modulation-depth verification: the Formula (C.1) signal with
     # sinusoidal carriers at the A.6.1 male levels and modulation scale m
     # must read the published staircase STI through the full stipa()
-    # audio path (octave bank, envelopes, correlation, TI chain). The
+    # audio path (analysis bands, envelopes, correlation, TI chain). The
     # certified stipa.info WAV bench (same construction) measures a worst
-    # deviation of 0.0031 STI; tolerance +/-0.01.
+    # deviation of 0.0032 STI; tolerance +/-0.01.
     computed = float(ph.speech.stipa(_stipa_sine_signal(m), _FS).sti)
     return numeric(_STI_STAIRCASE[m], computed, 0.01, places=4)
 
@@ -546,40 +569,121 @@ def _chk_stipa_staircase_m08() -> Outcome:
 def _chk_sti_indirect_expdecay() -> Outcome:
     # Ed.5 indirect-method verification: sine carriers in all seven bands
     # with an amplitude decay 1000^(-t/RT60) (60 dB intensity decay in
-    # RT60) must reproduce the closed-form Schroeder MTF
-    # m(F) = 1/sqrt(1 + (2 pi F RT60 / (6 ln 10))^2) through the octave
-    # bank and Schroeder integral. Certified WAV bench worst deviation:
-    # 0.0002 STI; tolerance +/-0.005.
+    # RT60) must reproduce the closed-form Schroeder MTF of Equation (C.3)
+    # through the analysis bands and the Schroeder integral, and C.3.3 holds
+    # the STI to it: "Overall m-value errors shall not yield a systematic
+    # absolute error (offset) in the STI results greater than 0,01".
+    # Certified WAV bench worst deviation: 0.0007 STI; tolerance +/-0.005.
     rt60 = 1.0
     t = np.arange(int(3.0 * _FS)) / _FS
     x = np.sum([np.sin(2 * np.pi * fc * t) for fc in _STI_CENTERS], axis=0) * 10.0 ** (
         -3.0 * t / rt60
     )
-    # The 14 modulation frequencies 0.63 - 12.5 Hz (Ed.5 A.2.2).
-    mod_freqs = np.array(
-        [
-            0.63,
-            0.80,
-            1.00,
-            1.25,
-            1.60,
-            2.00,
-            2.50,
-            3.15,
-            4.00,
-            5.00,
-            6.30,
-            8.00,
-            10.0,
-            12.5,
-        ]
-    )
-    m_formula = 1.0 / np.sqrt(
-        1.0 + (2.0 * np.pi * mod_freqs * rt60 / (6.0 * np.log(10.0))) ** 2
-    )
+    m_formula = _schroeder_m(rt60)
     expected = float(_sti_from_mtf(np.tile(m_formula, (_NUM_STI_BANDS, 1))).sti)
     computed = float(ph.speech.sti_from_impulse_response(x, _FS).sti)
     return numeric(expected, computed, 0.005, places=4)
+
+
+@register(
+    "Speech transmission (IEC 60268-16)",
+    "IEC 60268-16:2020 C.3.3",
+    "Indirect method: worst m-value of the decays RT60 = 0.125 s to 8 s "
+    "in each octave band",
+)
+def _chk_sti_indirect_m_values() -> Outcome:
+    # The whole of the C.3.3 verification, where the row above is one decay:
+    # Equation (C.2), a sine carrier at the band centre under 1000^(-t/RT60),
+    # "for RT60 values of 0,125 s, 0,25 s, 0,5 s, 1 s, 2 s, 4 s and 8 s in
+    # each octave band", against Equation (C.3): "The absolute value of the
+    # error between the derived and the theoretical m-value shall not exceed
+    # 0,05". One carrier per record, as Equation (C.2) is one function per
+    # band: 49 records of 1.2 RT60, 72 dB of decay, and 14 m-values of each.
+    # The worst of the 686 is the 12.5 Hz value of the 125 Hz band at
+    # 0.125 s, 0.0094; from 0.25 s up none is 0.0011 off.
+    worst = 0.0
+    for rt60 in (0.125, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0):
+        t = np.arange(int(1.2 * rt60 * _FS)) / _FS
+        expected = _schroeder_m(rt60)
+        for k, center in enumerate(_PAIR_CENTERS):
+            decay = np.sin(2.0 * np.pi * center * t) * 1000.0 ** (-t / rt60)
+            mtf = ph.speech.sti_from_impulse_response(decay, _FS).mtf[k]
+            worst = max(worst, float(np.max(np.abs(mtf - expected))))
+    return mask(
+        expected="every m within 0.05 of Equation (C.3)",
+        computed=f"worst of 686 m-values {_fmt(worst, places=4)} off",
+        deviation=worst,
+        upper=0.05,
+        places=4,
+    )
+
+
+def _pair_level(band: np.ndarray, frequency: float) -> float:
+    """Level in dB of the transform of ``band`` at one frequency."""
+    phase = -2j * np.pi * frequency / _FS * np.arange(band.size)
+    return 20.0 * math.log10(abs(complex(np.sum(band * np.exp(phase)))))
+
+
+def _pair_attenuations(ratio: float) -> list[tuple[float, int, int]]:
+    """Attenuation of each analysis band re its centre, ``ratio`` away.
+
+    The seven bands as the library applies them at 48 kHz, both passes of
+    the pair and the silence it adds, on a unit impulse. Each entry is the
+    attenuation in dB at ``fc / ratio`` or ``fc * ratio``, the band, and -1
+    or +1 for the side.
+    """
+    bands = np.asarray(_pair_bands(np.ones(1), _FS, ring_down=True))
+    found = []
+    for k, center in enumerate(_PAIR_CENTERS):
+        reference = _pair_level(bands[k], center)
+        for side in (-1, 1):
+            attenuation = reference - _pair_level(bands[k], center * ratio**side)
+            found.append((attenuation, k, side))
+    return found
+
+
+@register(
+    "Speech transmission (IEC 60268-16)",
+    "IEC 60268-16:2020 A.3.2",
+    "Analysis bands: attenuation at the 14 band edges",
+)
+def _chk_sti_pair_edges() -> Outcome:
+    # A.3.2 on the octave filters of the indirect method: "the roll-offs of
+    # adjacent filters shall be complementary with frequency and intersect at
+    # the -3 dB attenuation points". Two bands that are each at half power
+    # where they meet, 10 lg 2 = 3.0103 dB down at the edge they share, are
+    # that. The edge reported is the one farthest from it; all 14 are within
+    # 0.00000002 dB.
+    edges = [found[0] for found in _pair_attenuations(math.sqrt(_OCTAVE_RATIO))]
+    half_power = 10.0 * math.log10(2.0)
+    farthest = max(edges, key=lambda edge: abs(edge - half_power))
+    return numeric(half_power, farthest, 0.05, unit="dB", places=4)
+
+
+@register(
+    "Speech transmission (IEC 60268-16)",
+    "IEC 60268-16:2020 A.3.2",
+    "Analysis bands: least attenuation at the centre of an adjacent band, 48 kHz",
+)
+def _chk_sti_pair_adjacent_centres() -> Outcome:
+    # The same paragraph: the filters shall "provide 42 dB minimum attenuation
+    # at the centre frequency of each adjacent band". Both neighbours of each
+    # of the seven bands, the 62.5 Hz and 16 kHz centres included. The least
+    # is the 8 kHz band at 4 kHz, 53.0 dB, where the band is closest to half
+    # the sample rate.
+    least, band, side = min(_pair_attenuations(_OCTAVE_RATIO))
+    neighbour = _STI_CENTERS[band] * 2.0**side
+    return mask(
+        expected="at least 42 dB",
+        computed=(
+            f"{_fmt(least, 'dB', 1)}, the {_STI_CENTERS[band]:g} Hz band "
+            f"at {neighbour:g} Hz"
+        ),
+        deviation=least,
+        lower=42.0,
+        unit="dB",
+        places=1,
+    )
 
 
 @register(
@@ -588,12 +692,23 @@ def _chk_sti_indirect_expdecay() -> Outcome:
     "Filter-bank slope: +41 dB unmodulated tone one octave below 125 Hz",
 )
 def _chk_sti_filter_slope() -> Outcome:
-    # Ed.5 filter-slope verification (worst case of the certified bench
-    # pre-fix): a fully modulated 125 Hz carrier plus an unmodulated
-    # 62.5 Hz tone 41 dB louder must still read m >= 0.5 in the 125 Hz
-    # band, i.e. the analysis filter must be > 41 dB down one octave out
-    # (steeper than IEC 61260-1 class 1; the zero-phase bank achieves
-    # m >= 0.94 on all 14 certified signals).
+    # Ed.5 filter-slope verification: a fully modulated 125 Hz carrier plus
+    # an unmodulated 62.5 Hz tone 41 dB louder must still read m >= 0.5 in
+    # the 125 Hz band, i.e. the analysis filter must be > 41 dB down one
+    # octave out (steeper than IEC 61260-1 class 1). The tone is 3 dB above
+    # the one of Equation (C.4), the harder case.
+    #
+    # The record is 16 s of that signal as the equation writes it, with no
+    # fade: a stretch of a tone that does not stop. Where the record is cut
+    # the 125 Hz band sees the tone switched, and it passes the click of the
+    # switch 10 dB to 15 dB under the tone, where it passes the tone itself
+    # 59.0 dB under. An analysis that takes the ringing of the two cuts into
+    # its modulation sums reads m above 1, and the limit of 1 on every
+    # modulation transfer value turns that into a reading that clears the
+    # floor with the tone 41 dB or 70 dB above the carrier alike. A band that
+    # is A dB down at the tone reads 1/(1 + 2 x 10^((41 - A)/10)), which is
+    # under 1 for any filter and 0.969 at 59.0 dB. So a reading at the limit
+    # is not a measurement of the slope, and the row fails on it.
     t = np.arange(int(16.0 * _FS)) / _FS
     env = 0.5 * (
         1.0 + 0.55 * (np.sin(2 * np.pi * 1.60 * t) - np.sin(2 * np.pi * 8.00 * t))
@@ -602,15 +717,23 @@ def _chk_sti_filter_slope() -> Outcome:
         np.maximum(env, 0.0)
     ) + np.sin(2 * np.pi * 62.5 * t)
     with warnings.catch_warnings():
-        # Bands other than 125 Hz are legitimately (near-)empty here.
-        warnings.simplefilter("ignore", UserWarning)
-        m_observed = float(np.min(ph.speech.stipa(x, _FS).mtf[0]))
+        # Bands other than 125 Hz are legitimately (near-)empty here, and a
+        # reading above the limit is judged below instead of warned of.
+        warnings.simplefilter("ignore", ph.speech.STIWarning)
+        readings = np.asarray(ph.speech.stipa(x, _FS).mtf[0], dtype=float)
+    m_observed = float(np.min(readings))
+    limited = bool(np.max(readings) >= 1.0)
     # C.4.2 states a floor, not a band: the criterion is one-sided, so the
-    # acceptance band is bounded below at 0.5 and unbounded above.
+    # acceptance band is bounded below at 0.5, and above it only a reading
+    # at the limit is refused.
     return mask(
-        expected="m >= 0.5 (C.4.2 pass criterion)",
-        computed=_fmt(m_observed, places=4),
-        deviation=m_observed,
+        expected="m >= 0.5 (C.4.2 pass criterion), read under the limit of 1",
+        computed=(
+            "limited to 1: no measurement of the slope"
+            if limited
+            else _fmt(m_observed, places=4)
+        ),
+        deviation=math.nan if limited else m_observed,
         lower=0.5,
         places=3,
     )
@@ -625,7 +748,7 @@ def _chk_sti_weighting_pair_audio() -> Outcome:
     # Ed.5 weighting-factor verification through the full audio path:
     # sine carriers in all seven bands, only the 500/1000 Hz pair
     # modulated (m = 1) -> STI = alpha_3 + alpha_4 - beta_3 = 0.398.
-    # Certified WAV bench worst deviation vs the identity: 0.0002 STI.
+    # Certified WAV bench worst deviation vs the identity: below 0.00001 STI.
     x = _stipa_sine_signal(1.0, bands=(2, 3), flat_levels=True)
     computed = float(ph.speech.stipa(x, _FS).sti)
     return numeric(0.398, computed, 0.005, places=4)
@@ -641,7 +764,7 @@ def _chk_sti_edge_carriers() -> Outcome:
     # per band at fc 2^(+/-1/4) (the extremes of the half-octave STIPA
     # generation band), modulation depth m = 0.94065 (TI = 0.9). The
     # normative criterion is |STI bias| < 0.01 over TI = 0.1 .. 0.9; the
-    # zero-phase bank measures -0.0029 worst on the certified WAVs.
+    # analysis bands measure -0.0044 worst on the certified WAVs.
     x = _stipa_sine_signal(0.94065, edge_carriers=True, flat_levels=True)
     computed = float(ph.speech.stipa(x, _FS).sti)
     return numeric(0.9, computed, 0.01, places=4)

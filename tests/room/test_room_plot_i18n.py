@@ -82,8 +82,28 @@ def _room_acoustics() -> room.RoomAcousticsResult:
     return room.room_parameters(_decaying_ir(), FS, limits=None)
 
 
+def _room_acoustics_with_a_rejected_band() -> room.RoomAcousticsResult:
+    """Two bands, the first with too short a dynamic range for a decay time."""
+    return room.RoomAcousticsResult(
+        frequencies=np.array([500.0, 1000.0]),
+        edt=np.ones(2),
+        t20=np.ones(2),
+        t30=np.ones(2),
+        c50=np.zeros(2),
+        c80=np.zeros(2),
+        d50=np.full(2, 0.5),
+        ts=np.full(2, 0.07),
+        dynamic_range=np.array([5.0, 60.0]),
+        curvature=np.zeros(2),
+    )
+
+
 def _decay_curve() -> room.DecayCurve:
     return room.decay_curve(_decaying_ir(), FS)
+
+
+def _early_decay_curve() -> room.DecayCurve:
+    return room.decay_curve(_decaying_ir(), FS, quantity="early_decay")
 
 
 def _nc() -> rn.NCResult:
@@ -145,7 +165,11 @@ def _crowd_noise() -> CrowdNoiseResult:
 # (id, builder, expected Spanish substring) for every room result renderer.
 _CASES = [
     ("room_acoustics", _room_acoustics, "Tiempos de caída"),
+    ("room_acoustics_rejected", _room_acoustics_with_a_rejected_band, "No fiable"),
     ("decay_curve", _decay_curve, "Nivel re estado estacionario"),
+    ("decay_curve_fits", _decay_curve, "ajuste T20"),
+    ("early_decay_curve", _early_decay_curve, "Curva de caída para el EDT ISO 3382"),
+    ("early_decay_curve_fit", _early_decay_curve, "ajuste EDT"),
     ("noise_criterion", _nc, "NPS por bandas de octava"),
     ("room_criterion", _rc, "NPS por bandas de octava"),
     ("enclosed_space", _enclosed, "Tiempo de reverberación EN 12354-6"),

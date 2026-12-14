@@ -24,6 +24,7 @@ larger layout.
 
 from __future__ import annotations
 
+import math
 from functools import lru_cache
 from typing import TYPE_CHECKING, Any, Final, Literal, cast, overload
 
@@ -41,6 +42,7 @@ if TYPE_CHECKING:
     from matplotlib.container import BarContainer
     from matplotlib.legend import Legend
     from matplotlib.lines import Line2D
+    from matplotlib.patches import Patch, Rectangle
     from matplotlib.path import Path
     from matplotlib.projections.polar import PolarAxes
     from matplotlib.transforms import Bbox
@@ -113,10 +115,6 @@ _HZ_PER_KHZ: Final = 1000.0
 #: between the rating and the 500 Hz read value means the octave-band -5 dB
 #: reduction (ISO 717-2 Clause 4.3.2) applied, not mere integer rounding.
 _RATING_ROUNDING_HALF_DB: Final = 0.5
-
-#: Minimum in-corridor samples before ``np.polyfit`` degree 1 can define the
-#: least-squares straight line of a Schroeder decay (two points make a line).
-_MIN_LINE_FIT_POINTS: Final = 2
 
 # ---------------------------------------------------------------------------
 # Signed wave-field colormaps: the zero of a diverging field should blend
@@ -1228,30 +1226,100 @@ def _facade_x_axis(
 # ---------------------------------------------------------------------------
 
 
+#: The keywords with which a caller colors the faces of a set of bars
+#: (``ax.bar`` has no ``c``). With any of them the bars are the caller's color
+#: whatever the flags of their values say.
+_BAR_COLOR_KEYWORDS: Final = ("color", "facecolor", "fc")
+
+
+def _legend_key(
+    ax: Axes, label: str, *, like: Patch | None = None, **kwargs: Any
+) -> Rectangle:
+    """Give ``ax`` a legend entry that no drawn artist decides.
+
+    A rectangle with a label and no extent: it draws nothing, the axes leave
+    it out of their data limits, and the legend lists it as it lists any
+    labelled artist, so the entry is there however often the legend is built
+    again, by the renderer, by a fiche that moves it or by the caller.
+
+    :param ax: The axes whose legend gets the entry.
+    :param label: The text of the entry.
+    :param like: A drawn patch the swatch is to look like: its face, edge,
+        line width, hatching and opacity are copied, so the entry follows
+        whatever style the caller gave the artists it stands for.
+    :param kwargs: The look of its swatch, as ``Rectangle`` takes it, over
+        that of ``like``.
+    :return: The rectangle, already on the axes.
+    """
+    from matplotlib.patches import Rectangle
+
+    key = Rectangle((0.0, 0.0), 0.0, 0.0)
+    if like is not None:
+        key.update_from(like)
+    key.set(label=label, **kwargs)
+    ax.add_patch(key)
+    return key
+
+
 def _draw_decay_times(
     ax: Axes, positions: NDArray[np.float64], result: RoomAcousticsResult, **kwargs: Any
-) -> None:
-    """Grouped EDT/T20/T30 bars, invalid bands hatched and greyed."""
+) -> Rectangle | None:
+    """Grouped EDT/T20/T30 bars, the bands a flag rejects hatched and greyed.
+
+    A bar is hatched where ``edt_valid``, ``t20_valid`` or ``t30_valid`` of
+    the result is false: the value could not be evaluated, the dynamic range
+    is too short for it, or the band is too narrow to resolve the decay
+    (ISO 3382-2:2008, 7.3).
+
+    The legend is not left to the bars. Matplotlib draws the entry of a group
+    of bars from its first bar, so a result whose lowest band is rejected,
+    which is the band 7.3 rejects first, had all three entries grey and
+    hatched and none of them told a series from another. Each series gets an
+    entry of its own instead (:func:`_legend_key`), which is a copy of the
+    first of its bars a flag accepts: the color of the series, or whatever
+    face, edge, hatching and opacity the caller gave the bars. A series with
+    no accepted bar is entered as its first bar would look if it were.
+
+    :return: The first bar that was hatched, for the legend entry of the
+        hatching, or ``None`` when none was.
+    """
     width = 0.27
     series = (
         ("EDT", result.edt, result.edt_valid, -width, _C_PRIMARY),
         ("T20", result.t20, result.t20_valid, 0.0, _C_SECONDARY),
         ("T30", result.t30, result.t30_valid, width, _C_TERTIARY),
     )
+    own_colors = any(name in kwargs for name in _BAR_COLOR_KEYWORDS)
+    rejected: Rectangle | None = None
     for label, values, valid, offset, color in series:
         vals = np.asarray(values, dtype=np.float64)
         valid_arr = np.asarray(valid, dtype=bool)
         colors = [color if v else _C_MUTED for v in valid_arr]
         # Merge per-series defaults with the user kwargs (user wins) freshly
         # each iteration so an overriding label/color is not frozen by the
-        # first band group.
-        bar_kwargs = styled(kwargs, color=colors, label=label)
+        # first band group. The label goes to the entry of the series.
+        bar_kwargs = styled(kwargs, color=colors, width=width)
+        name = style_pop(bar_kwargs, "label", label)
         bars = ax.bar(
             positions + offset,
             np.nan_to_num(vals),
-            **styled(bar_kwargs, width=width),
+            **styled(bar_kwargs, label="_nolegend_"),
         )
+        # The entry is made before the hatching, so that the one of a series
+        # with no accepted bar copies a bar that is not hatched yet.
+        accepted = np.flatnonzero(valid_arr)
+        if len(bars.patches):
+            key = _legend_key(
+                ax, name, like=bars.patches[int(accepted[0]) if accepted.size else 0]
+            )
+            if not accepted.size and not own_colors:
+                key.set_facecolor(color)
+        else:
+            _legend_key(ax, name, facecolor=color)
         _hatch_invalid(bars, ~valid_arr)
+        if rejected is None and accepted.size < len(bars.patches):
+            rejected = bars.patches[int(np.flatnonzero(~valid_arr)[0])]
+    return rejected
 
 
 # ---------------------------------------------------------------------------
@@ -1348,15 +1416,87 @@ def _bar_width(positions: NDArray[np.float64], k: float = 0.2) -> NDArray[np.flo
 # ---------------------------------------------------------------------------
 
 
+def _decay_floor(level: NDArray[np.float64], truncation_level: float) -> float:
+    """The lowest level of a decay curve that stands for energy.
+
+    A curve compensated for its tail ends at the level of that tail, and a
+    sum of energies cannot fall under it. A curve the noise power was
+    subtracted from can: where what was taken is more than what was left of
+    the decay, the sum is zero or less, which is no energy and no level, and
+    the curve holds the lowest number a level can be there, some 3000 dB
+    down. Samples more than 10 dB under the tail, the margin every decay
+    time keeps from it, are such samples and are left out. In decaying noise
+    over a floor 40 dB to 60 dB down, analysed in one-third-octave bands, 5
+    early curves of 117 held some at a reverberation time of 1 s and 51 of
+    117 at 0.12 s (run), and an axis that followed them showed nothing else.
+
+    :param level: Levels of the curve, in dB.
+    :param truncation_level: Level of the tail the curve was compensated
+        with, in dB; not finite for a curve without one, which is then taken
+        whole.
+    :return: The lowest level kept, in dB; NaN for a curve with no level.
+    """
+    from ..room._shared import TRUST_MARGIN_DB
+
+    kept = level[np.isfinite(level)]
+    if math.isfinite(truncation_level):
+        over_the_tail = kept[kept >= truncation_level - TRUST_MARGIN_DB]
+        if over_the_tail.size:
+            kept = over_the_tail
+    return float(np.min(kept)) if kept.size else math.nan
+
+
 def _fit_segment(
-    time: NDArray[np.float64], level: NDArray[np.float64], lo: float, hi: float
-) -> NDArray[np.float64] | None:
-    """Least-squares straight line over ``hi <= level <= lo``, over full time."""
-    mask = (level <= lo) & (level >= hi) & np.isfinite(level)
-    if int(np.count_nonzero(mask)) < _MIN_LINE_FIT_POINTS:
+    time: NDArray[np.float64],
+    level: NDArray[np.float64],
+    evaluation_range: tuple[float, float],
+    truncation_level: float,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]] | None:
+    """The line a decay time is read from, as the two points that draw it.
+
+    The fit is the one the numbers come from, made by the same functions of
+    :mod:`phonometry.room._decay` on the same curve: for a range that starts
+    below 0 dB, the least-squares line through the samples from the first at
+    or below the upper level to the first at or below the lower one (T20,
+    T30); for a range from 0 dB, the line from the start of the direct sound
+    to the first sample at or below the lower level (the early decay time).
+    Where the number is NaN there is no line to draw: the lower level lies
+    within 10 dB of the tail the curve was compensated with, the curve never
+    falls that far, or it does not decay.
+
+    A fit of its own, over every sample between the two levels of whatever
+    curve it was handed, drew a T30 line where the reported T30 was NaN, and
+    drew the early decay time on the reverberation curve of a band, whose
+    start the filter holds flat: 30 % long at B T = 64 and 239 % long at
+    B T = 16 against the reported value, on a damped mode at the centre of
+    the 125 Hz octave.
+
+    :param time: Times of the curve from the start of the direct sound, in
+        seconds.
+    :param level: Levels of the curve, in dB, 0 dB at its first sample.
+    :param evaluation_range: The two levels the fit starts and ends at, in dB,
+        as ``(-5.0, -25.0)``.
+    :param truncation_level: Level of the tail the curve was compensated
+        with, in dB.
+    :return: The times and the levels of the two ends of the line, from where
+        it stands at 0 dB (or the curve starts) to where it reaches the lowest
+        level of the curve (:func:`_decay_floor`), or the curve ends; ``None``
+        when the decay time is NaN.
+    """
+    from ..room import _decay
+
+    upper, lower = evaluation_range
+    if upper < 0.0:
+        fit = _decay.fit_range(time, level, evaluation_range, truncation_level)
+    else:
+        fit = _decay.fit_early_decay(time, level, truncation_level, lower=lower)
+    if not math.isfinite(fit.decay_time):
         return None
-    slope, intercept = np.polyfit(time[mask], level[mask], 1)
-    return np.asarray(slope * time + intercept, dtype=np.float64)
+    floor = _decay_floor(level, truncation_level)
+    start = max(float(time[0]), -fit.intercept / fit.slope)
+    stop = min(float(time[-1]), (floor - fit.intercept) / fit.slope)
+    ends = np.array([start, max(stop, start)])
+    return ends, fit.slope * ends + fit.intercept
 
 
 # ---------------------------------------------------------------------------

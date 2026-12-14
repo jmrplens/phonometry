@@ -497,6 +497,13 @@ _KWARG_PLOT_CASES = [
         "line",
     ),
     (
+        "early_decay_curve",
+        lambda: ph.room.decay_curve(
+            _exp_ir(seconds=1.0, t60=0.6), FS, quantity="early_decay"
+        ),
+        "line",
+    ),
+    (
         "facade",
         lambda: ph.building.facade_insulation(
             [70.0, 72.0, 74.0], [40.0, 41.0, 42.0], [0.5, 0.5, 0.5]

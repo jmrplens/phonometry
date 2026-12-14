@@ -89,7 +89,6 @@ raster. Keeping the figures' looser RMS here would let a restyled fill through
 
 from __future__ import annotations
 
-import re
 import sys
 from pathlib import Path
 
@@ -97,13 +96,13 @@ _SCRIPTS = Path(__file__).resolve().parent
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
+from fiche_guides import guides
 from generated_assets import (
     RasterTolerance,
     committed_bytes,
     raster_problem,
     tracked_files,
 )
-from markdown_spans import page_markup
 
 REPORT_DIR = ".github/reports"
 
@@ -182,49 +181,6 @@ def _problems() -> list[str]:
     return problems
 
 
-#: Where the guides live, and the shape of the component that embeds a fiche.
-DOCS_DIR = "site/src/content/docs"
-EMBEDDED = re.compile(r"<ReportPreview\s[^>]*name=\"([a-z0-9_]+)\"", re.DOTALL)
-
-
-def shown_fiches(text: str) -> set[str]:
-    """The fiche names a page embeds: the ``name`` of each ``ReportPreview`` it renders.
-
-    The page is read as the site reads it (:func:`markdown_spans.page_markup`):
-    a component quoted in a fence, a code span or a comment, or written in the
-    frontmatter, shows no fiche, and a fiche named only there is one no reader
-    sees. A page that never writes the tag is not read at all.
-
-    :param text: The page as written.
-    """
-    if "<ReportPreview" not in text:
-        return set()
-    return set(EMBEDDED.findall(page_markup(text, kind="mdx")))
-
-
-def _shown_in(language: str) -> set[str]:
-    """Fiche names embedded on the pages of one language."""
-    root = Path(DOCS_DIR)
-    pages = (
-        [
-            page
-            for page in root.rglob("*.mdx")
-            if page.relative_to(root).parts[0] == "es"
-        ]
-        if language == "es"
-        else [
-            page
-            for page in root.rglob("*.mdx")
-            if page.relative_to(root).parts[0] != "es"
-        ]
-    )
-    return {
-        name
-        for page in pages
-        for name in shown_fiches(page.read_text(encoding="utf-8"))
-    }
-
-
 def _unshown() -> list[str]:
     """Fiches no reader can see, and previews of fiches that do not exist.
 
@@ -243,7 +199,7 @@ def _unshown() -> list[str]:
     generated = {path.stem for path in Path(REPORT_DIR).glob("*.pdf")}
     problems: list[str] = []
     for language, label in (("en", "English"), ("es", "Spanish")):
-        shown = _shown_in(language)
+        shown = guides(language).keys()
         problems += [
             f"fiche generated but shown on no {label} page: {name} "
             '(embed it with <ReportPreview name="..."> in the guide that '

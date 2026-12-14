@@ -49,7 +49,7 @@ The ±3 dB window of 10.2 as amended is printed as "283 mA/m to 566 mA/m":
 those are $400/\sqrt{2}$ and $400\sqrt{2}$, a factor of $\sqrt{2}$ read as
 3 dB; exactly ±3 dB is 283 mA/m to 565 mA/m. E.6 prints the flux density of
 1 A/m as 1.256 µT where $4\pi \times 10^{-7}$ rounds to 1.257 µT, a slip the
-[errata register](../../ERRATA.md) records.
+[errata register](https://phonometry.dev/reference/errata/iec-60118/#iec-60118-4-2014-e-6-the-flux-density-of-1-a-m-printed-as-1-256-t) records.
 
 ## 2. The field of a loop (IEC 60118-4 Annex E, IEC 62489-1 5.4.10)
 
@@ -108,7 +108,7 @@ within about half a decibel across the loop's 10-unit width, which is the
 traverse E.1 describes ("the distribution of the vertical component across a
 loop"). The figure's own panel a) draws the vertical-field line along the
 15-unit length instead, where the vertical component would read about 2 dB
-higher near the conductor; the [errata register](../../ERRATA.md)
+higher near the conductor; the [errata register](https://phonometry.dev/reference/errata/iec-60118/#iec-60118-42014-figure-e2-a-the-vertical-field-line-drawn-along-the-length)
 records it.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/induction_loop_field_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/induction_loop_field.svg" alt="The vertical field strength level at 1.2 m above the floor across a 10 m by 14 m loop, driven with the 5.41 A that gives 400 mA/m above the centre: flat near 0 dB in the middle, rising to about +2.3 dB some 1.2 m inside each conductor, then falling steeply to a null just outside the conductor at plus and minus 5.25 m and recovering to about -5 dB beyond it, with the 0 dB reference and the plus or minus 3 dB band of IEC 60118-4 8.4.3" width="88%"></picture>

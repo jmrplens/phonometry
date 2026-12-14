@@ -359,7 +359,7 @@ of the second, and the bullets run in clause order:
   that fall below $f_\text{sine}$ (IEC 60268-3 Table 2), relative to the 15 kHz
   sine amplitude
   (the 14.12.9.1 definition; the 14.12.9.2 f) print of the denominator is an
-  editorial defect, see the [errata registry](../../ERRATA.md)).
+  editorial defect, see the [errata registry](https://phonometry.dev/reference/errata/iec-60268/#iec-60268-32013-clause-141292-f-dim-denominator)).
 - **Total difference-frequency distortion** (14.12.10): the 14.12.8 test with
   its tones fixed ($f_1 = 2f_0$, $f_2 = 3f_0 - \delta$; the standard tones
   8 kHz and 11.95 kHz are the defaults) and only the two in-band products at
@@ -443,7 +443,7 @@ test keeps only the two products that the fixed tone pair drops near $f_0$; DIM
 counts every $|k f_\text{square} \pm f_\text{sine}|$ that lands below the sine.
 The denominator differs too: $a_{f_1} + a_{f_2}$ for the first two, the sine
 amplitude alone for DIM, which is the quantity the
-[errata registry](../../ERRATA.md) entry is about.*
+[errata registry](https://phonometry.dev/reference/errata/iec-60268/#iec-60268-32013-clause-141292-f-dim-denominator) entry is about.*
 
 <details>
 <summary>Show the code for this figure</summary>

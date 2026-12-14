@@ -326,8 +326,9 @@ one anyway is quoting a clause that excluded it.
   with its own background window; and the conditions clause 10 attaches its
   uncertainty statement to. The background correction all three hand to ISO 3741
   is `emission.reverberation_background_correction`. Ten defects in the print of
-  the three documents are recorded in the
-  [errata registry](../../ERRATA.md).
+  the three documents are recorded, with their evidence, on the errata pages of
+  [ISO 11546](https://phonometry.dev/reference/errata/iso-11546/) and
+  [ISO 11957](https://phonometry.dev/reference/errata/iso-11957/).
 
 - **Not covered.** Nothing here predicts an insulation: the panel transmission loss and the
   interior correction that give a designed insertion loss are a separate page,
@@ -359,7 +360,8 @@ one anyway is quoting a clause that excluded it.
   rest on.
 - [Airborne sound insulation ratings](../../buildings/insulation/insulation-ratings.md):
   the ISO 717-1 machinery all three documents borrow for their single number.
-- [Errata in published sources](../../ERRATA.md): a column
+- Errata in [ISO 11546](https://phonometry.dev/reference/errata/iso-11546/) and
+  [ISO 11957](https://phonometry.dev/reference/errata/iso-11957/): a column
   headed with a standard that does not exist, a definition that points at the
   wrong annex, and a clearance rule that relaxes the one above it.
 - API reference:

@@ -319,7 +319,7 @@ with it and Table B.1 divides by $N$ instead. It is not cosmetic, because the
 value propagates: with the figure the equation gives, Table B.1's own expanded
 uncertainty would be 2.5 dB rather than the 2.4 dB it prints. The library
 follows the equation and
-[the errata register](../../ERRATA.md) records the rest.
+[the errata register](https://phonometry.dev/reference/errata/iso-11200/#iso-112002014-annex-b-the-two-case-studies-compute-the-same-standard-deviation-two-different-ways) records the rest.
 
 ## What this guide covers
 

@@ -203,7 +203,7 @@ The edges are Formula (7) sampled as printed, each a half of a full
 Blackman-Harris window twice its own length. Table 1 calls $T_\mathrm{W,BH}$ the length
 of the trailing edge, which read into Formula (7) would draw a whole bell
 where the edge should fall; the [errata
-registry](../../ERRATA.md) records it. The second line is the
+registry](https://phonometry.dev/reference/errata/en-1793/#en-1793-52016-table-1-against-formula-7-what-twbh-is-the-length-of) records it. The second line is the
 window's low frequency limit, the subject of section 5.
 
 ## 4. The index, band by band
@@ -233,7 +233,7 @@ $$
   500 Hz to 2 kHz. The library **divides** by it. Formula (1) prints it as a
   multiplier, and since Formula (4) makes it the gain change itself, a
   multiplier would square the change instead of removing it; the [errata
-  registry](../../ERRATA.md) records the case. Above 20 % the
+  registry](https://phonometry.dev/reference/errata/en-1793/#en-1793-52016-formula-1-against-formula-4-a-gain-factor-that-multiplies) records the case. Above 20 % the
   standard reads the change as a sign the settings moved, and the function
   warns.
 
@@ -506,7 +506,7 @@ says which it is.
 
 - [Spherical ground effect and advanced barriers](ground-barriers.md): the declaration of a road device, $DL_\alpha$ and $DL_R$ over the same spectrum, and what a barrier does to a receiver behind it.
 - [In-situ Road-Surface Absorption](../../materials/surfaces/road-absorption.md): ISO 13472-1, the same subtraction and Adrienne window pointed at a road surface.
-- [Errata found in published sources](../../ERRATA.md): the gain factor of Formula (1), Table B.2 and the other defects of EN 1793-5.
+- [Errata in EN 1793](https://phonometry.dev/reference/errata/en-1793/): the gain factor of Formula (1), Table B.2 and the other defects of EN 1793-5.
 - API reference: [`environment.propagation.barrier_reflection`](https://phonometry.dev/reference/api/environment/barrier-reflection/).
 
 ## References

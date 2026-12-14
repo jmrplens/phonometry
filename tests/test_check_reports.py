@@ -27,6 +27,7 @@ if _SCRIPTS not in sys.path:
     sys.path.insert(0, _SCRIPTS)
 
 import check_reports as cr
+from fiche_guides import shown_fiches
 from generated_assets import raster_problem, tracked_files
 
 #: A stand-in for a fiche preview: a white page with a shaded band and a line,
@@ -179,7 +180,7 @@ def test_a_fiche_named_outside_a_component_the_page_renders_is_not_shown() -> No
         "\n"
         '<ReportPreview title="Costs $5" name="priced" description="and $6" />\n'
     )
-    assert cr.shown_fiches(page) == {"shown", "priced"}
+    assert shown_fiches(page) == {"shown", "priced"}
 
 
 @pytest.mark.parametrize("opening", ["\n", "\n  \n", "\ufeff"])
@@ -194,7 +195,7 @@ def test_a_fiche_named_in_a_frontmatter_behind_its_opening_is_not_shown(
         "\n"
         '<ReportPreview name="shown" />\n'
     )
-    assert cr.shown_fiches(page) == {"shown"}
+    assert shown_fiches(page) == {"shown"}
 
 
 def test_a_tracked_file_whose_name_holds_a_character_outside_ascii_is_listed(

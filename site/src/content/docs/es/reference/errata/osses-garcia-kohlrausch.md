@@ -10,6 +10,8 @@ corrects:
 
 Esta es la entrada del [registro de erratas](/es/reference/errata/) sobre Osses, García & Kohlrausch (2016). La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="osses-garcia-kohlrausch-2016-modelo-de-intensidad-de-fluctuacion-ec-3"></span>
+
 ## Osses, García & Kohlrausch (2016), modelo de intensidad de fluctuación, Ec. (3)
 
 - **Ubicación:** Ec. (3), la transformación a razón de banda crítica (Bark)

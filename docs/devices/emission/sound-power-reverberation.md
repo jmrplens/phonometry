@@ -453,7 +453,7 @@ and it is compared as its exposure over that window,
 $L_{pi(\mathrm{B})} + 10\log_{10}(T/T_0)$, so that the energies Eq. 25 subtracts
 share one reference; `integration_time` is therefore required with
 `background_levels`. The reasons are spelled out on the pressure-methods page
-and in the [errata registry](https://github.com/jmrplens/phonometry/blob/main/docs/ERRATA.md).
+and in the [errata registry](https://phonometry.dev/reference/errata/iso-3744/#iso-37442010-834-equation-21-a-time-integrated-level-compared-with-a-time-averaged-one).
 
 `sound_energy_reverberation` and `sound_energy_comparison` take `levels` in the
 forms the sound power functions take, plus one: a 3D `(Ne, NM, NB)` array of the

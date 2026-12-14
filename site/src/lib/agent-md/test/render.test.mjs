@@ -207,6 +207,18 @@ describe('raw HTML', () => {
     );
   });
 
+  test('the anchor above an entry of a Markdown page goes as the one of an MDX page does, and no other raw HTML', () => {
+    const source = '<span id="la-medicion"></span>\n\n## La medición\n\nTexto, y [la medición](#la-medicion).\n';
+    for (const mdx of [false, true]) {
+      const { markdown, issues } = render(source, { mdx });
+      assert.match(markdown, /^## La medición\n\nTexto, y \[la medición\]\(/u, `mdx: ${mdx}`);
+      assert.deepEqual(issues, []);
+    }
+    const github = render('<span id="old"></span>\n\n## Old\n', { mdx: false, flavour: 'github' });
+    assert.equal(github.markdown, '<a id="old"></a>\n\n## Old\n');
+    assert.ok(render('A <span class="x">word</span>.\n', { mdx: false }).issues.length > 0, 'a span that is no anchor is still reported');
+  });
+
   test('code and kbd print the characters the page shows, not the references and escapes written for them', () => {
     // Inside backticks Markdown reads every character as it stands, so a
     // reference or an escape copied from the source would show as written.

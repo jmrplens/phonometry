@@ -63,7 +63,7 @@ turn that is a relabelling, so it moves the bearing each deviation is
 reported against by up to 15 degrees of the pattern and not the deviation
 itself, but the bearing is what A.4 asks a marginal source to be turned
 about. Both are in
-[the errata register](../../ERRATA.md), and
+[the errata register](https://phonometry.dev/reference/errata/iso-3382/), and
 `gliding_directivity_deviation` says in its docstring which readings it took.
 
 ## 2. How many positions, and where

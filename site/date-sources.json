@@ -22,7 +22,12 @@
     "each page's own: the \"Verified by\" line under a guide's title, which the component",
     "draws from that report and the page's references, so a commit to the report made",
     "since the component was added moves a page only when it changed the line that page",
-    "shows; one from before then changed no line anyone saw. \"texts\" names each text a",
+    "shows; one from before then changed no line anyone saw. {\"registry\": directories,",
+    "\"pages\": pathspecs, \"drawnBy\": component} is each page's own too: the line that joins",
+    "it to the errata registry, which the component draws from the pages at its other end,",
+    "so a commit made since the component was added moves a guide when an errata page began",
+    "or ceased to correct a document the guide implements, and an errata page when a page",
+    "began or ceased to implement its document, or took another title. \"texts\" names each text a",
     "page shows of other files after the export that reads it: {\"files\": pathspecs,",
     "\"pattern\": pattern} is every match of the pattern in those files, and only a commit",
     "that changed one moves the page. The entry whose pages are the whole content tree",
@@ -44,17 +49,26 @@
     "per language, each page naming its own: the landing pages read src/data/home-en.ts",
     "and src/data/home-es.ts. What stays shared is accepted as moving both: a component's",
     "own table of words (Conformance.astro, Home.md.mjs), whose code renders both pages",
-    "anyway, and the wording of the glossary, the catalogues and the index of fiches",
-    "(glossary.mjs, catalogue-copy.mjs, report-index-copy.mjs), which keep the two",
-    "languages of each term, column or area together, beside the code that picks one."
+    "anyway, and the wording of the glossary, the catalogues, the index of fiches and the",
+    "licence line (glossary.mjs, catalogue-copy.mjs, report-index-copy.mjs,",
+    "dataset-licence.mjs), which keep the two languages of each term, column, area or",
+    "line together, beside the code that picks one."
   ],
   "entries": [
     {
-      "_why": "Every page is drawn in the same layout, the components astro.config.mjs mounts in Starlight's place, and what the layout shows of other files is on every page. One thing of it is a page's own content: the line under a guide's title that says how many conformance checks verify it and in which domains of the report (src/components/VerifiedBy.astro). It is drawn from docs/conformance.json and the page's own references, so each page is dated by its own line: a commit to the report moves a page only when the line that page shows changed. How the line is drawn and named (VerifiedBy.astro, src/lib/conformance-evidence.mjs) moves no page, as the header chips' code moves none; the numbers it draws do. The rest of what the layout shows is the site's frame.",
+      "_why": "Every page is drawn in the same layout, the components astro.config.mjs mounts in Starlight's place, and what the layout shows of other files is on every page. Two things of it are a page's own content. One is the line under a guide's title that says how many conformance checks verify it and in which domains of the report (src/components/VerifiedBy.astro). It is drawn from docs/conformance.json and the page's own references, so each page is dated by its own line: a commit to the report moves a page only when the line that page shows changed. How the line is drawn and named (VerifiedBy.astro, src/lib/conformance-evidence.mjs) moves no page, as the header chips' code moves none; the numbers it draws do. The other is the line that joins a page to the errata registry (src/components/ErrataLinks.astro): on a page that implements a document with recorded errata, the documents, and on an errata page, the pages that implement its document. It is drawn from the corrects of the errata pages and the references and titles of the others, so each page is dated by its own line here too, and how it is drawn (ErrataLinks.astro, src/lib/errata-links.mjs) moves no page. The rest of what the layout shows is the site's frame.",
       "pages": ["site/src/content/docs/"],
-      "counts": { "verifiedBy": { "report": "docs/conformance.json", "drawnBy": "site/src/components/VerifiedBy.astro" } },
+      "counts": {
+        "verifiedBy": { "report": "docs/conformance.json", "drawnBy": "site/src/components/VerifiedBy.astro" },
+        "errataLinks": {
+          "registry": ["site/src/content/docs/reference/errata/", "site/src/content/docs/es/reference/errata/"],
+          "pages": ["site/src/content/docs/", ":(exclude)site/src/content/docs/reference/api/"],
+          "drawnBy": "site/src/components/ErrataLinks.astro"
+        }
+      },
       "_via": {
         "site/src/lib/page-evidence.ts": "verifiedBy",
+        "site/src/lib/page-errata.ts": "errataLinks",
         "site/src/data/conformance-stats.mjs": "verifiedBy",
         "site/src/lib/bibliography-works.ts": "the works the bibliography page's structured data defines in full, read from every page's references, and the works an errata page's structured data says it corrects: data for machines, which no reader of a page reads",
         "site/src/data/bibliography.mjs": "the notes and areas of the bibliography's lists, which the head writes into the bibliography page's source to count its words for the structured data's wordCount, and whose notes describe the works the structured data defines (describedWorks): data for machines, which no reader of a page reads",
@@ -64,7 +78,7 @@
         "site/src/data/topics.mjs": "the navigation the sidebar, the breadcrumbs, a topic's mark beside its title and a topic's own section list draw, which moves no page's date, as a page's sidebar entry does not",
         "site/src/generated/api-sidebar.mjs": "the API groups topics.mjs builds the sidebar from: navigation, which moves no page's date",
         "site/src/lib/content-dates.mjs": "the dates themselves, which read every page's references to date each one by its own line, and which the footer and the structured data print",
-        "site/src/lib/page-references.mjs": "the references of every page, read for the dates by the line each page shows, which counts.verifiedBy already dates each page by",
+        "site/src/lib/page-references.mjs": "the references of every page, read for the dates by the lines each page shows, which counts.verifiedBy and counts.errataLinks already date each page by",
         "site/src/data/standard-search-overrides.json": "the weights the head gives the designations it declares to the search index, which no reader of a page sees",
         "site/src/data/citation.mjs": "the citation of the library the page actions offer to copy, the same on every page and no part of any one"
       }
@@ -136,14 +150,20 @@
       }
     },
     {
-      "_why": "The conformance report is the report itself, rendered, with the releases it was archived with.",
+      "_why": "The conformance report is the report itself, rendered, with the releases it was archived with and the line that says under which licence it is published.",
       "pages": [
         "site/src/content/docs/reference/conformance.mdx",
         "site/src/content/docs/es/reference/conformance.mdx"
       ],
-      "sources": ["docs/conformance.json", "site/src/components/Conformance.astro", "site/src/data/releases.mjs"],
+      "sources": [
+        "docs/conformance.json",
+        "site/src/components/Conformance.astro",
+        "site/src/data/dataset-licence.mjs",
+        "site/src/data/releases.mjs"
+      ],
       "_via": {
         "site/src/components/Conformance.astro": "docs/conformance.json",
+        "site/src/components/DatasetLicence.astro": "site/src/data/dataset-licence.mjs",
         "site/src/lib/content-dates.mjs": "the dates the report reads its last commit from, which read every page's references to date each guide by its own line; the report shows none of it",
         "site/src/lib/page-references.mjs": "reached through the dates on the same path, and the report shows none of it",
         "site/src/data/topics.mjs": "reached through the dates the report reads its last commit from (src/lib/date-rules.mjs counts the guides under its topics), and the report shows none of it",
@@ -201,14 +221,15 @@
       "_via": { "site/src/data/reports.mjs": "reportsByArea" }
     },
     {
-      "_why": "Each catalogue page renders its tables from the generated catalogue data, and the finder on every page and the list on the overview name each catalogue with its rows. CatalogueFinder.astro and CatalogueIndex.astro write those words, so a commit to either moves the pages. Which tables each page renders, and so the rows the finder and the overview count for it, is the page's own <Catalogues catalogue=...> tags, which catalogue-pages.ts reads off every catalogue page: texts.cataloguePages reads the same tags, so a table moved from one catalogue page to another moves every page that counts their rows, where the catalogue data does not change. The directory stands for every page under it, the overview included, so a commit to Catalogues.astro moves the overview and one to CatalogueIndex.astro moves the catalogue pages, though neither shows what that component writes.",
+      "_why": "Each catalogue page renders its tables from the generated catalogue data, and the finder on every page and the list on the overview name each catalogue with its rows. CatalogueFinder.astro and CatalogueIndex.astro write those words, so a commit to either moves the pages. The line that says under which licence the rows are published is dataset-licence.mjs. Which tables each page renders, and so the rows the finder and the overview count for it, is the page's own <Catalogues catalogue=...> tags, which catalogue-pages.ts reads off every catalogue page: texts.cataloguePages reads the same tags, so a table moved from one catalogue page to another moves every page that counts their rows, where the catalogue data does not change. The directory stands for every page under it, the overview included, so a commit to Catalogues.astro moves the overview and one to CatalogueIndex.astro moves the catalogue pages, though neither shows what that component writes.",
       "pages": ["site/src/content/docs/reference/catalogues/"],
       "sources": [
         "site/src/generated/catalogues.mjs",
         "site/src/components/Catalogues.astro",
         "site/src/components/CatalogueFinder.astro",
         "site/src/components/CatalogueIndex.astro",
-        "site/src/data/catalogue-copy.mjs"
+        "site/src/data/catalogue-copy.mjs",
+        "site/src/data/dataset-licence.mjs"
       ],
       "texts": {
         "cataloguePages": {
@@ -217,6 +238,7 @@
         }
       },
       "_via": {
+        "site/src/components/DatasetLicence.astro": "site/src/data/dataset-licence.mjs",
         "site/src/components/CatalogueRouter.astro": "the routes from the anchors of the old single catalogues page to each catalogue's page, which it writes into a script and no reader sees as text",
         "site/src/lib/catalogue-pages.ts": "the label and description of every catalogue page, which the finder and the overview list, and a label or a description moves no page's date anywhere on the site; the tables each page renders are texts.cataloguePages",
         "site/src/data/topics.mjs": "the order of the catalogue pages (catalogueSlugs), which the finder and the overview follow; a catalogue page joins it with the tables it renders, which texts.cataloguePages reads off the new page",
@@ -232,7 +254,8 @@
         "site/src/components/CatalogueFinder.astro",
         "site/src/components/CatalogueIndex.astro",
         "site/src/data/catalogue-es.json",
-        "site/src/data/catalogue-copy.mjs"
+        "site/src/data/catalogue-copy.mjs",
+        "site/src/data/dataset-licence.mjs"
       ],
       "texts": {
         "cataloguePages": {
@@ -241,6 +264,7 @@
         }
       },
       "_via": {
+        "site/src/components/DatasetLicence.astro": "site/src/data/dataset-licence.mjs",
         "site/src/components/CatalogueRouter.astro": "the routes from the anchors of the old single catalogues page to each catalogue's page, which it writes into a script and no reader sees as text",
         "site/src/lib/catalogue-pages.ts": "the label and description of every catalogue page, which the finder and the overview list, and a label or a description moves no page's date anywhere on the site; the tables each page renders are texts.cataloguePages",
         "site/src/data/topics.mjs": "the order of the catalogue pages (catalogueSlugs), which the finder and the overview follow; a catalogue page joins it with the tables it renders, which texts.cataloguePages reads off the new page",

@@ -37,6 +37,8 @@ Estas son las 2 entradas del [registro de erratas](/es/reference/errata/) sobre 
 - **Estado:** sin notificar (reglamento nacional, no un organismo de
   normalización).
 
+<span id="real-decreto-1367-2007-articulo-30-1-y-30-2-la-orden-de-metrologia-atribuida-al-ministerio-de-fomento"></span>
+
 ## Real Decreto 1367/2007, artículo 30.1 y 30.2 (la orden de metrología atribuida al Ministerio de Fomento)
 
 - **Ubicación:** artículo 30 «Instrumentos de medida», apartados 1 y 2.

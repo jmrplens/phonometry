@@ -11,6 +11,8 @@ corrects:
 
 Estas son las 2 entradas del [registro de erratas](/es/reference/errata/) sobre Jiménez et al. (2017), en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="jimenez-groby-pagneux-romero-garcia-2017-appl-sci-7-6-618-ecs-7-8"></span>
+
 ## Jiménez, Groby, Pagneux & Romero-García (2017), Appl. Sci. 7(6), 618, Ecs. (7)-(8)
 
 - **Ubicación:** Ecs. (7) y (8), la densidad efectiva y el módulo de
@@ -39,6 +41,8 @@ Estas son las 2 entradas del [registro de erratas](/es/reference/errata/) sobre 
   [`tests/materials/absorbers/test_slow_sound.py`](https://github.com/jmrplens/phonometry/blob/main/tests/materials/absorbers/test_slow_sound.py)
   y la comprobación de conformidad «Poiseuille limit (Stinson 1991)».
 - **Estado:** sin notificar (artículo de revista, no una norma).
+
+<span id="jimenez-et-al-2017-appl-sci-7-6-618-sci-rep-7-5389-termino-de-radiacion-de-la-ranura"></span>
 
 ## Jiménez et al. (2017), Appl. Sci. 7(6), 618 / Sci. Rep. 7, 5389, término de radiación de la ranura
 

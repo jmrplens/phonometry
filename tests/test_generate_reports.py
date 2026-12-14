@@ -1,6 +1,9 @@
 #  Copyright (c) 2026. Jose Manuel Requena Plens
 """The example-report generator keeps producing valid one-page fiches.
 
+Each example also has to say where it is explained: the address of the guide
+that shows it, printed at the foot of the page and linked.
+
 The rendered PDFs (and their WebP previews) under ``.github/reports/`` are not
 byte-checked (their vector plot differs by ~1 ULP across CPUs, and the raster
 inherits it); this test only guards that ``scripts/generate_reports.py`` still
@@ -17,6 +20,7 @@ import importlib.util
 import itertools
 import pathlib
 import re
+import sys
 import xml.etree.ElementTree as ET
 from typing import TYPE_CHECKING
 
@@ -37,6 +41,11 @@ pytest.importorskip("PIL")
 _SCRIPT = (
     pathlib.Path(__file__).resolve().parents[1] / "scripts" / "generate_reports.py"
 )
+if str(_SCRIPT.parent) not in sys.path:
+    sys.path.insert(0, str(_SCRIPT.parent))
+
+import site_target
+from fiche_guides import shown_fiches
 
 
 def _load_generator() -> ModuleType:
@@ -49,6 +58,45 @@ def _load_generator() -> ModuleType:
 
 
 _MODULE = _load_generator()
+
+#: Where the pages of the site live.
+_PAGES = _SCRIPT.parents[1] / "site" / "src" / "content" / "docs"
+
+
+def _guide_problem(pdf: pathlib.Path) -> str | None:
+    """What keeps a reader of an example from the guide that explains it.
+
+    The address is read off the PDF and followed back to the page, rather than
+    compared with the one the generator derives, so a fault in the derivation
+    is a fault here too.
+    """
+    from pypdf import PdfReader
+
+    (page,) = PdfReader(pdf).pages
+    text = "".join(page.extract_text().split())
+    links = {
+        action["/URI"]
+        for annotation in page.get("/Annots", ())
+        if (action := annotation.get_object().get("/A")) is not None
+    }
+    if len(links) != 1:
+        return f"links {sorted(links)}, not the one address of its guide"
+    (url,) = links
+    if url not in text:
+        return f"links {url} and does not print it"
+    origin = f"{site_target.site_url(None)}{site_target.base_path(None)}/"
+    if not (url.startswith(origin) and url.endswith("/")):
+        return f"links {url}, no address of {origin}"
+    route = url[len(origin) : -1]
+    sources = [_PAGES / f"{route}.mdx", _PAGES / route / "index.mdx"]
+    source = next((path for path in sources if path.is_file()), None)
+    if source is None:
+        return f"links {url}, which is no page of the site"
+    if pdf.stem not in shown_fiches(source.read_text(encoding="utf-8")):
+        return f"links {url}, a page that does not show it"
+    if route.startswith("es/") != ("Generadoporphonometry." in text):
+        return f"links {url}, a page in another language"
+    return None
 
 
 def test_generator_registers_examples() -> None:
@@ -87,6 +135,32 @@ def test_every_registered_fiche_is_committed() -> None:
         f"registered fiches with no committed render: {sorted(missing)} - "
         "run 'make reports' and commit the result"
     )
+
+
+@pytest.mark.whole_tree
+@pytest.mark.parametrize("name", _MODULE._FICHES)
+def test_every_committed_example_says_where_it_is_explained(name: str) -> None:
+    """A fiche opened from a search result still leads to its guide.
+
+    The examples are served as files of their own, and a reader who opened one
+    found the name of the library and no address anywhere on it.
+    """
+    pdf = pathlib.Path(_MODULE._DEFAULT_DIR) / name
+    problem = _guide_problem(pdf)
+    assert problem is None, f"{name} {problem}: run 'make reports'"
+
+
+@pytest.mark.whole_tree
+def test_every_committed_example_is_signed_by_the_project() -> None:
+    """An example names phonometry as its author, never "(anonymous)"."""
+    from pypdf import PdfReader
+
+    signed = {
+        name: (found.author, found.creator)
+        for name in _MODULE._FICHES
+        if (found := PdfReader(_MODULE._DEFAULT_DIR / name).metadata) is not None
+    }
+    assert signed == dict.fromkeys(_MODULE._FICHES, ("phonometry", "phonometry"))
 
 
 #: The plain ``opacity`` property in an SVG ``style``. matplotlib writes it for
@@ -247,6 +321,7 @@ def test_each_example_writes_a_one_page_pdf_and_preview(
     with p.open("rb") as handle:
         assert handle.read(4) == b"%PDF"
     assert len(PdfReader(str(p)).pages) == 1
+    assert _guide_problem(p) is None
     preview = pathlib.Path(_MODULE.preview_path_for(str(p)))
     assert preview.suffix == ".webp"
     assert preview.is_file()

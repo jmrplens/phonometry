@@ -147,12 +147,14 @@ const pageUrl = (route) => SITE.url(`${SITE.base}/${route ? `${route}/` : ''}`);
  *   flavour?: 'agent' | 'github',
  *   contentDir?: string,
  *   verified?: (route: string) => import('./header.mjs').HeaderFields['verified'],
+ *   errata?: (route: string) => Pick<import('./header.mjs').HeaderFields, 'errata' | 'usedBy'> | undefined,
  * }} options  `dates` is left out where git is not there to ask (a page
  *   written in a test), and the copy then prints no date. `verified` says
- *   what the page's "Verified by" line states, for the pages that show one.
+ *   what the page's "Verified by" line states, for the pages that show one, and
+ *   `errata` what the line that joins it to the errata registry does.
  * @returns {Promise<{ route: string, lang: 'en' | 'es', markdown: string, issues: RenderIssue[] }>}
  */
-export async function pageMarkdown(file, { registry, dates, flavour = 'agent', contentDir = CONTENT_DIR, verified }) {
+export async function pageMarkdown(file, { registry, dates, flavour = 'agent', contentDir = CONTENT_DIR, verified, errata }) {
   const route = routeOf(relative(contentDir, file).split(sep).join('/'));
   const lang = route === 'es' || route.startsWith('es/') ? 'es' : 'en';
   /** @type {RenderIssue[]} */
@@ -185,6 +187,7 @@ export async function pageMarkdown(file, { registry, dates, flavour = 'agent', c
         updated: dates ? isoInstant(dates.dateOf(file)) : undefined,
         standards: implementedStandards(references),
         verified: verified?.(route),
+        ...errata?.(route),
         summary: typeof frontmatter.description === 'string' ? frontmatter.description : undefined,
       }),
     );

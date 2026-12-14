@@ -10,6 +10,8 @@ corrects:
 
 Estas son las 2 entradas del [registro de erratas](/es/reference/errata/) sobre Medwin & Clay (1998), en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="medwin-clay-fundamentals-of-acoustical-oceanography-1998-ec-3-4-30-coeficiente-del-acido-borico"></span>
+
 ## Medwin & Clay, Fundamentals of Acoustical Oceanography (1998), Ec. (3.4.30) (coeficiente del ácido bórico)
 
 - **Ubicación:** el término de ácido bórico de Francois-Garrison tal como lo

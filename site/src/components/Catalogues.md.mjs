@@ -17,7 +17,9 @@
  * page's note on a row, the reason behind a cell, why a cell is blank) are
  * footnotes under the table, each written once however many cells share it.
  * The values are transcribed text, not Markdown, so the characters that
- * would turn into markup in them are escaped.
+ * would turn into markup in them are escaped. The line that says under which
+ * licence the rows are published opens the first catalogue of the page, as it
+ * does on the page.
  *
  * Dropped: the filter and its suggestions, which are CatalogueFinder's
  * controls over these same rows, and the two sentences that only a screen
@@ -25,6 +27,7 @@
  * keyboard, and the label of the box that scrolls sideways.
  */
 import { catalogueWords, cellNote, cellText, columnHeading, say, textColumns } from '../data/catalogue-copy.mjs';
+import { datasetLicenceMarkdown } from '../data/dataset-licence.mjs';
 import { catalogues } from '../generated/catalogues.mjs';
 import { line, plainText, table } from '../lib/agent-md/markdown-table.mjs';
 import { markdownFor } from '../lib/agent-md/types.mjs';
@@ -170,6 +173,7 @@ export default markdownFor({
     }
     const lang = ctx.attr(node, 'lang') === 'es' ? 'es' : 'en';
     if (lang !== ctx.lang) ctx.issue(node, `Catalogues lang="${lang}" on a page in ${ctx.lang}`);
-    return catalogueMarkdown(section, lang);
+    const written = catalogueMarkdown(section, lang);
+    return ctx.first(node) ? `${datasetLicenceMarkdown('catalogue', lang)}\n\n${written}` : written;
   },
 });

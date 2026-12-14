@@ -10,6 +10,8 @@ corrects:
 
 Esta es la entrada del [registro de erratas](/es/reference/errata/) sobre NMFS (2024). La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="nmfs-2024-updated-technical-guidance-v3-0-tabla-5-tabla-es2-c-de-los-otaridos"></span>
+
 ## NMFS (2024) Updated Technical Guidance v3.0, Tabla 5 / Tabla ES2 (C de los otáridos)
 
 *Documento de guía regulatoria, no una norma.*

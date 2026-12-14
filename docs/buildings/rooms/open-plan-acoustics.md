@@ -518,7 +518,7 @@ $$
 > his prose ("6.3 or more square metres, 68 sq ft") converts to 6.317 m². The
 > library computes both bounds from the speech-to-noise ratio rather than
 > hardcoding either constant, so they stay mutually consistent; the misprint is
-> recorded in the [errata registry](https://github.com/jmrplens/phonometry/blob/main/docs/ERRATA.md).
+> recorded in the [errata registry](https://phonometry.dev/reference/errata/long/#long-architectural-acoustics-2e-2014-eq-1753-constant-of-the-communication-bound).
 
 ```python
 from phonometry import room

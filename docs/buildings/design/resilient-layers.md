@@ -354,7 +354,7 @@ to gain. From 200 Hz upwards it costs: 1 dB at 200 Hz falling to 10 dB from
 630 Hz to 1600 Hz, recovering to 5 dB above. The printed table puts 1600 Hz in
 both of its last two rows; `weighted_lining_improvement` charges the 10 dB
 there, as the 2000 edition printed it, and the
-[errata registry](../../ERRATA.md) records the overlap. Getting the resonance well below
+[errata registry](https://phonometry.dev/reference/errata/iso-12354/#iso-12354-12017-table-d1-1600-hz-covered-by-two-rows) records the overlap. Getting the resonance well below
 the range of interest is therefore the entire design brief.
 
 ```python

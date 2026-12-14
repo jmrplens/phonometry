@@ -32,7 +32,7 @@ import {
 } from '../../../../scripts/check-markdown-twins.mjs';
 import { preRelease, version } from '../../../data/repo-stats.mjs';
 import { PRE_RELEASE } from '../header.mjs';
-import { VERIFIED_BY_ATTRIBUTE } from '../../page-markdown.mjs';
+import { ERRATA_USES_ATTRIBUTE, RECORDED_ERRATA_ATTRIBUTE, VERIFIED_BY_ATTRIBUTE } from '../../page-markdown.mjs';
 import { basePath as SITE_BASE, siteUrl as SITE_ORIGIN } from '../../../data/site.mjs';
 
 /** The site's address and base path as a regular expression matches them literally. */
@@ -95,12 +95,12 @@ function page(route, { lang = route.startsWith('/es/') || route === '/es/' ? 'es
  * left out.
  *
  * @param {string} route
- * @param {{ lang?: string, title?: string, other?: string, updated?: string, verified?: boolean, body?: string, published?: string | null, license?: boolean, summary?: string, release?: string | null, install?: string | null, author?: string | null }} [options]
+ * @param {{ lang?: string, title?: string, other?: string, updated?: string, verified?: boolean, errata?: string, usedBy?: string, body?: string, published?: string | null, license?: boolean, summary?: string, release?: string | null, install?: string | null, author?: string | null }} [options]
  */
 /** The `Pre-release:` value a copy of `lang` carries while VERSION is a pre-release. */
 const preReleaseLine = (lang) => (preRelease ? PRE_RELEASE[lang](version) : undefined);
 
-function copy(route, { lang = route.startsWith('/es/') || route === '/es/' ? 'es' : 'en', title = `Page ${route}`, other, updated = UPDATED_AT, verified = false, body = 'The body.', published = PUBLISHED, license = true, summary = 'A page & its copy.', release = `phonometry ${version}`, install = 'pip install "phonometry[full]"', pre = preReleaseLine(lang), author = 'José Manuel Requena Plens <https://orcid.org/0000-0003-1250-6212>' } = {}) {
+function copy(route, { lang = route.startsWith('/es/') || route === '/es/' ? 'es' : 'en', title = `Page ${route}`, other, updated = UPDATED_AT, verified = false, errata, usedBy, body = 'The body.', published = PUBLISHED, license = true, summary = 'A page & its copy.', release = `phonometry ${version}`, install = 'pip install "phonometry[full]"', pre = preReleaseLine(lang), author = 'José Manuel Requena Plens <https://orcid.org/0000-0003-1250-6212>' } = {}) {
   return [
     `# ${title}`,
     '',
@@ -116,6 +116,8 @@ function copy(route, { lang = route.startsWith('/es/') || route === '/es/' ? 'es
     ...(published ? [`Published: ${published}`] : []),
     `Updated: ${updated}`,
     ...(verified ? [`Verified: 3 conformance checks (IEC 61260-1:2014) ${SITE}/reference/conformance/#filters`] : []),
+    ...(errata ? [`Errata: ${errata}`] : []),
+    ...(usedBy ? [`Used-by: ${usedBy}`] : []),
     ...(license ? ['License: MIT <https://github.com/jmrplens/phonometry/blob/main/LICENSE>'] : []),
     `Summary: ${summary}`,
     '',
@@ -593,6 +595,36 @@ describe('the header and the page', () => {
     });
     assert.deepEqual(both.found, []);
   });
+
+  for (const { key, option, attribute, states } of [
+    { key: 'Errata', option: 'errata', attribute: RECORDED_ERRATA_ATTRIBUTE, states: 'errata of the documents it implements' },
+    { key: 'Used-by', option: 'usedBy', attribute: ERRATA_USES_ATTRIBUTE, states: 'pages that use its document' },
+  ]) {
+    test(`a ${key} line exactly where the page shows that line, with the same links in the same order`, (t) => {
+      const line = `<p class="errata-links" ${attribute}="2">Of <a href="${BASE}/b/">B</a> and <a href="${BASE}/c/">C</a>.</p>`;
+      const value = `B <${SITE}/b/>; C <${SITE}/c/>`;
+      const onPage = (files) => {
+        files['a/index.html'] = page('/a/', { other: '/es/a/', body: line });
+      };
+      const inCopy = (files, said) => {
+        files['a/index.md'] = copy('/a/', { other: '/es/a/', [option]: said });
+      };
+      assert.deepEqual(check(t, onPage).found, [`header: /a/ links the ${states}, and /a/index.md has no "${key}:" line`]);
+      assert.deepEqual(check(t, (files) => inCopy(files, value)).found, [
+        `header: /a/index.md has a "${key}:" line, and /a/ links no ${states}`,
+      ]);
+      const both = (said) =>
+        check(t, (files) => {
+          onPage(files);
+          inCopy(files, said);
+        }).found;
+      assert.deepEqual(both(value), []);
+      assert.deepEqual(both(`B <${SITE}/b/>`), [`header: /a/index.md links /b/ in its "${key}:" line, and /a/ links /b/, /c/`]);
+      assert.deepEqual(both(`C <${SITE}/c/>; B <${SITE}/b/>`), [
+        `header: /a/index.md links /c/, /b/ in its "${key}:" line, and /a/ links /b/, /c/`,
+      ]);
+    });
+  }
 
   test('a title other than the page\'s, the landing pages\' whole <title> included', (t) => {
     const { found } = check(t, (files) => {

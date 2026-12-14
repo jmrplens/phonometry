@@ -19,12 +19,15 @@
  * tag in the file is reported: the generator would have grown a construct
  * this writer does not know.
  *
+ * Kept in both languages: the line of the page's banner that says under which
+ * licence the report is published, ahead of everything else.
+ *
  * Dropped: the verdict marks (`![Pass][cv-pass]`), together with the image
  * references they point to, because every mark travels beside its verdict in
  * words; and the generator's header comment, addressed to contributors.
  *
- * Spanish: one paragraph pointing to the English copy, and the rows dropped.
- * The page translates the column headings and verdicts but not the
+ * Spanish: that line, one paragraph pointing to the English copy, and the rows
+ * dropped. The page translates the column headings and verdicts but not the
  * designations, clauses, quantities and units, and it says itself that the
  * plain-text rows are the English page's; a second copy of 400 kB of English
  * rows would say nothing the first does not.
@@ -33,6 +36,7 @@ import { join, posix } from 'node:path';
 
 import { inlineSpans } from '../../scripts/shared/markdown-spans.mjs';
 
+import { datasetLicenceMarkdown } from '../data/dataset-licence.mjs';
 import { repositoryUrl } from '../data/site.mjs';
 
 import { line } from '../lib/agent-md/markdown-table.mjs';
@@ -151,10 +155,11 @@ export default markdownFor({
   toMarkdown(node, ctx) {
     const lang = ctx.attr(node, 'lang') === 'es' ? 'es' : 'en';
     if (lang !== ctx.lang) ctx.issue(node, `Conformance lang="${lang}" on a page in ${ctx.lang}`);
+    const licence = datasetLicenceMarkdown('report', lang);
     if (lang === 'es') {
-      return POINTER.es(ctx.site.url('/reference/conformance/index.md'));
+      return `${licence}\n\n${POINTER.es(ctx.site.url('/reference/conformance/index.md'))}`;
     }
     const text = readCommittedText(join(REPO_DIR, 'docs', 'CONFORMANCE.md'));
-    return conformanceMarkdown(text, (message) => ctx.issue(node, message));
+    return `${licence}\n\n${conformanceMarkdown(text, (message) => ctx.issue(node, message))}`;
   },
 });

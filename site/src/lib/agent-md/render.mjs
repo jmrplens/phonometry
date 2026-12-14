@@ -98,6 +98,9 @@ export const SITE = Object.freeze({
   },
 });
 
+/** The opening tag of an anchor in a `.md` page, where raw HTML arrives a tag at a time. */
+const ANCHOR_TAG = /^<span id="([^"<>]+)">$/u;
+
 /** JSX elements, flow and inline. */
 const ELEMENT_TYPES = new Set(['mdxJsxFlowElement', 'mdxJsxTextElement']);
 
@@ -408,6 +411,26 @@ function createRenderer(source, options, mode) {
    */
   let codeDepth = 0;
 
+  /** The tree being written, once {@link renderRoot} has it. @type {MdNode | undefined} */
+  let root;
+
+  /**
+   * The first element called `name` in a subtree, in the order it is read.
+   *
+   * @param {MdNode | undefined} node
+   * @param {string | null | undefined} name
+   * @returns {MdNode | undefined}
+   */
+  const firstElement = (node, name) => {
+    if (!node) return undefined;
+    if (ELEMENT_TYPES.has(node.type) && node.name === name) return node;
+    for (const child of node.children ?? []) {
+      const found = firstElement(child, name);
+      if (found) return found;
+    }
+    return undefined;
+  };
+
   /**
    * The children of a code element, written with {@link codeDepth} raised.
    *
@@ -497,6 +520,7 @@ function createRenderer(source, options, mode) {
       const value = attributeValue(node, name);
       return value === UNREAD ? undefined : value;
     },
+    first: (node) => firstElement(root, node.name) === node,
     body: (node) => renderChildren(node),
     text: (node) => line(plainText(node)),
     render: (node) => renderNode(node),
@@ -654,8 +678,9 @@ function createRenderer(source, options, mode) {
   }
 
   /**
-   * Raw HTML in a `.md` page: a comment is dropped, anything else is kept as
-   * written and reported, because no rule covers it. A comment that marks
+   * Raw HTML in a `.md` page: a comment is dropped, the tags of an anchor are
+   * read as the `span` element is, and anything else is kept as written and
+   * reported, because no rule covers it. A comment that marks
    * where a plugin writes a list, `<!-- bibliography: <area> -->`, is dropped
    * and reported: the page shows a list there, and a marker that reaches the
    * renderer is one no rule of ./rewrites.mjs wrote.
@@ -670,6 +695,16 @@ function createRenderer(source, options, mode) {
       return '';
     }
     if (/^\s*<!--[\s\S]*-->\s*$/u.test(value)) return '';
+    // The anchor an errata entry is linked by (F13), `<span id="..."></span>`,
+    // which a `.md` page hands over as its two tags: the rule of the `span`
+    // element, read a tag at a time.
+    const anchor = ANCHOR_TAG.exec(value)?.[1];
+    if (anchor !== undefined) {
+      if (flavour === 'github') return `<a id="${htmlAttribute(anchor)}">`;
+      droppedAnchors?.add(anchor);
+      return '';
+    }
+    if (value === '</span>') return flavour === 'github' ? '</a>' : '';
     report('html', node, `raw HTML in a Markdown page has no rule: ${line(value).slice(0, 60)}`);
     return value;
   }
@@ -1011,6 +1046,7 @@ function createRenderer(source, options, mode) {
      * @returns {string}
      */
     renderRoot(tree, eachBlock) {
+      root = tree;
       const children = tree.children ?? [];
       const inline = children.length > 0 && children.every((child) => INLINE_TYPES.has(child.type));
       if (!eachBlock || inline) {

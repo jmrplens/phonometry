@@ -724,7 +724,7 @@ audience, while a cardioid may let it rise to 2 dB below.
 > $-D_\mathrm{M}(\theta)$, which would turn the benefit of a directional microphone into
 > a penalty. `feedback_stability` implements the sign of Eq. (18.20), so that
 > $N_\mathrm{m} = 1$ reproduces Long's own special cases exactly. The defect is recorded
-> in the [errata registry](../../ERRATA.md).
+> in the [errata registry](https://phonometry.dev/reference/errata/long/#long-architectural-acoustics-2e-2014-eq-1824-sign-of-the-microphone-directivity).
 
 ### `feedback_stability()` parameters
 

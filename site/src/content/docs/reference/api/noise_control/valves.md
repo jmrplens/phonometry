@@ -402,8 +402,7 @@ $x_{CE} < x$.
 
 Table 3 prints the last one as $x_{CE} \le x$, which would put the
 single point $x = x_{CE}$ in two regimes at once. Clause 5.2 is the
-normative text and its list is consistent, so this follows the clause;
-`docs/ERRATA.md` records the disagreement.
+normative text and its list is consistent, so this follows the clause.
 
 **Parameters**
 

@@ -358,7 +358,7 @@ Annex C rating (thirds $L_\mathrm{n,w} = 79$; octave 54, $C_\mathrm{I} = 0$)
 and, reading $C_\mathrm{I}$ over the 100–2500 Hz sum that A.2.1 specifies,
 $C_\mathrm{I} = -11$ for the thirds. The 2020 print of Table C.1 sums all
 sixteen bands in that cell and gives $-10$ instead; the registry entry is in
-[Errata](../../ERRATA.md).
+[Errata](https://phonometry.dev/reference/errata/iso-717/#iso-717-22020-annex-c-example-c1-ci-of-the-bare-floor).
 
 ### `weighted_impact_rating()` parameters
 

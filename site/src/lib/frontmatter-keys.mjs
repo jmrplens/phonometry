@@ -62,6 +62,7 @@ export const FRONTMATTER_KEYS = Object.freeze({
   searchTitle: 'metadata',
   searchWeight: 'metadata',
   corrects: 'metadata',
+  correctsAlso: 'metadata',
 });
 
 /**

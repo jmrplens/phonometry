@@ -53,6 +53,7 @@ import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import { glossary } from '../src/data/glossary.mjs';
+import { DATASET_LICENCE_URL, datasetLicence } from '../src/data/dataset-licence.mjs';
 import { en as homeEn } from '../src/data/home-en.ts';
 import { es as homeEs } from '../src/data/home-es.ts';
 import { dependencies, extras, licenseExpression, licenses, softwareRequirements } from '../src/data/repo-stats.mjs';
@@ -187,6 +188,12 @@ const provenance = (day) =>
 	`from commit <a href="https://github.com/jmrplens/phonometry/commit/${DATA_COMMIT}"><code data-report-commit="${DATA_COMMIT}">${DATA_COMMIT.slice(0, 9)}</code></a>, ` +
 	`on <time datetime="${day}">${day}</time>.</p>`;
 
+/** The line a page that publishes a Dataset says its licence with (DatasetLicence.astro). */
+const licenceLine = (data, lang) => {
+	const { before, label, after, href } = datasetLicence(data, lang);
+	return `<p class="legend" data-dataset-licence>${before}<a rel="license" href="${href}">${label}</a>${after}</p>`;
+};
+
 /** What the report's Dataset says in each language. */
 const REPORT_TEXT = {
 	en: { name: 'The report', description: 'Checks.', technique: 'Comparison.', column: ['Standard', 'The standard'] },
@@ -226,7 +233,7 @@ function reportPage(lang, work) {
 		],
 		isBasedOn: [atCommit('scripts/conformance_report.py', 'blob'), stub(work)],
 	};
-	report.text = provenance(DATA_DAY);
+	report.text = provenance(DATA_DAY) + licenceLine('report', lang);
 	return report;
 }
 
@@ -1127,7 +1134,8 @@ function catalogueBuild({ pageSlug = CATALOGUE_PAGE, overviewSlug = 'reference/c
 						`${i > 0 ? `<h2 id="h-${i}">${node.name}</h2>` : ''}<p>${node.description}</p>` +
 						`<section id="${node.url.split('#')[1]}"></section>`,
 				)
-				.join('');
+				.join('') +
+			licenceLine('catalogue', lang);
 		built[`${lang}/catalogue`] = catalogue;
 		built[`${lang}/overview`] = page(overviewSlug, lang, {
 			'@type': ['TechArticle', 'DataCatalog'],
@@ -1142,6 +1150,7 @@ function catalogueBuild({ pageSlug = CATALOGUE_PAGE, overviewSlug = 'reference/c
 				license: node.license,
 			})),
 		});
+		built[`${lang}/overview`].text = `<p>Catalogues.</p>${licenceLine('overview', lang)}`;
 	}
 	return built;
 }
@@ -1199,6 +1208,68 @@ test("a dataset under another licence than the library's, or with none, or offer
 	assert.match(ran.err, /solids\/ gases: the dataset's license is undefined, not the library's/);
 	assert.match(ran.err, /solids\/#dataset-gases has no license/);
 	assert.match(ran.err, /solids\/ solids: the dataset claims contentUrl, and the site serves its rows on the page alone/);
+});
+
+test('every page that publishes a Dataset of the site says its licence, once, in its language', (t) => {
+	const ran = check(t, catalogueBuild());
+	assert.equal(ran.status, 0, ran.err);
+	// In each language, the report, the overview and the one catalogue page of
+	// these builds, which says it once for every Dataset it publishes. The
+	// guide cites a data set others made, which asks for no line.
+	assert.match(ran.out, /ok {3}each of the 6 pages that publish a Dataset of the site's own says once, in words, under which licence, and links it/);
+});
+
+test('a page that publishes a Dataset and never says its licence to a reader fails', (t) => {
+	// What the 50 pages were: the licence in the structured data alone.
+	const built = catalogueBuild();
+	const silence = (key, data, lang) => {
+		built[key].text = built[key].text.replace(licenceLine(data, lang), '');
+	};
+	silence('en/catalogue', 'catalogue', 'en');
+	silence('es/overview', 'overview', 'es');
+	silence('es/report', 'report', 'es');
+	// Commented out, the line is on the page and before no reader.
+	built['en/report'].text = `${provenance(DATA_DAY)}<!-- ${licenceLine('report', 'en')} -->`;
+	const ran = check(t, built);
+	assert.equal(ran.status, 1);
+	const count = Object.keys(catalogues).length;
+	for (const [route, published] of [
+		['/reference/catalogues/solids/', `${count} Datasets`],
+		['/es/reference/catalogues/', `${count} Datasets`],
+		['/es/reference/conformance/', 'a Dataset'],
+		['/reference/conformance/', 'a Dataset'],
+	]) {
+		assert.ok(
+			ran.err.includes(`FAIL ${route}: publishes ${published} and says under which licence nowhere a reader sees`),
+			`${route}: ${ran.err}`,
+		);
+	}
+	assert.doesNotMatch(ran.out, /says once, in words, under which licence/);
+});
+
+test('a licence line written twice, hidden, in the other language or linking another licence fails', (t) => {
+	const built = catalogueBuild();
+	built['en/catalogue'].text += licenceLine('catalogue', 'en');
+	built['es/catalogue'].text = built['es/catalogue'].text.replace(licenceLine('catalogue', 'es'), licenceLine('catalogue', 'en'));
+	built['en/overview'].text = built['en/overview'].text.replace('<p class="legend"', '<p class="legend" hidden');
+	built['es/report'].text = built['es/report'].text.replace(DATASET_LICENCE_URL, 'https://creativecommons.org/licenses/by/4.0/');
+	const ran = check(t, built);
+	assert.equal(ran.status, 1);
+	assert.match(ran.err, /FAIL \/reference\/catalogues\/solids\/: publishes \d+ Datasets and says under which licence 2 times/);
+	assert.match(ran.err, /FAIL \/es\/reference\/catalogues\/solids\/: says of the licence of its data "The transcription .*", not "La transcripción/);
+	assert.match(ran.err, /FAIL \/reference\/catalogues\/: hides the line that says under which licence its data is published/);
+	assert.match(
+		ran.err,
+		/FAIL \/es\/reference\/conformance\/: links https:\/\/creativecommons\.org\/licenses\/by\/4\.0\/ as the licence of its data, and its Datasets give https:\/\/opensource\.org\/license\/MIT/,
+	);
+});
+
+test('a page that publishes no Dataset of the site and prints its licence line fails', (t) => {
+	const built = catalogueBuild();
+	built['en/guide'].text = licenceLine('catalogue', 'en');
+	const ran = check(t, built);
+	assert.equal(ran.status, 1);
+	assert.match(ran.err, /: says under which licence its data is published, and publishes no Dataset/);
 });
 
 test('a dataset that names no creator, another publisher or no free access fails', (t) => {

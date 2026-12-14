@@ -40,7 +40,7 @@ $\left[\begin{smallmatrix} 1 & 0 \\ 1/Z_\mathrm{b} & 1 \end{smallmatrix}\right]$
 impedances $Z_1 = \rho c/S_\text{in}$ and $Z_n = \rho c/S_\text{out}$
 (Munjal Eq. (3.27); Bies Eq. (8.141) prints the `T11`/`T22` impedance
 weights of this formula inverted and fails the sudden-expansion limit, see the
-[errata registry](https://github.com/jmrplens/phonometry/blob/main/docs/ERRATA.md))
+[errata registry](https://phonometry.dev/reference/errata/bies-hansen-howard/#bies-hansen--howard-engineering-noise-control-5e-2017-eq-8141))
 
 $$
 \mathrm{TL} = 10\log_{10}\!\left[\frac{Z_n}{Z_1}\,\tfrac{1}{4}\left|\,T_{11}

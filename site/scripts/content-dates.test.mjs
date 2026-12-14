@@ -48,6 +48,7 @@ import {
 	readDateSources,
 	readIgnoreRevs,
 } from '../src/lib/date-rules.mjs';
+import { readPageReferences } from '../src/lib/page-references.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const STAMP = join(HERE, 'add-sitemap-lastmod.mjs');
@@ -154,7 +155,7 @@ const day = (dates, path) => isoDay(dates.dateOf(join('src', 'content', 'docs', 
 // --- What counts as a change to the content ------------------------------
 
 test('the dateless keys are the labels of a page and the keys only machines read', () => {
-	assert.deepEqual([...DATELESS_KEYS].sort(), ['corrects', 'description', 'head', 'pagefind', 'searchTitle', 'searchWeight', 'sidebar', 'title', 'topic']);
+	assert.deepEqual([...DATELESS_KEYS].sort(), ['corrects', 'correctsAlso', 'description', 'head', 'pagefind', 'searchTitle', 'searchWeight', 'sidebar', 'title', 'topic']);
 	for (const key of ['references', 'template', 'hero']) assert.ok(!DATELESS_KEYS.includes(key), key);
 });
 
@@ -824,6 +825,145 @@ test('a report commit dated after the commits above it still dates the page whos
 	assert.equal(day(await repo.dates(), 'a.mdx'), '2026-01-05');
 });
 
+/** A tree with an errata registry of two pages, two guides and a page that implements nothing, and what the tests below change in it. */
+const REGISTRY = {
+	standard: (designation) => ({
+		type: 'standard',
+		organization: 'International Organization for Standardization',
+		year: Number(designation.slice(-4)),
+		title: `Acoustics, ${designation}`,
+		designation,
+	}),
+	guide: (title, ...designations) => page({ title, extra: [`references: ${JSON.stringify(designations.map(REGISTRY.standard))}`] }),
+	errata: (title, ...works) => page({ title, extra: [`corrects: ${JSON.stringify(works)}`] }),
+	counts: {
+		errataLinks: {
+			registry: ['site/src/content/docs/reference/errata/', 'site/src/content/docs/es/reference/errata/'],
+			pages: ['site/src/content/docs/', ':(exclude)site/src/content/docs/reference/api/'],
+			drawnBy: 'site/src/components/ErrataLinks.astro',
+		},
+	},
+	component: (repo) => repo.writeFile('site/src/components/ErrataLinks.astro', '<p data-recorded-errata />\n'),
+	write(repo) {
+		const { guide, errata, counts } = REGISTRY;
+		for (const prefix of ['', 'es/']) {
+			repo.write(`${prefix}a.mdx`, guide('A', 'ISO 1:2000'));
+			repo.write(`${prefix}b.mdx`, guide('B', 'ISO 2:2010'));
+			repo.write(`${prefix}c.mdx`, page({ title: 'C' }));
+			repo.write(`${prefix}reference/errata/iso-1.md`, errata('Errata in ISO 1', 'std-iso-1-2000'));
+			repo.write(`${prefix}reference/errata/iso-2.md`, errata('Errata in ISO 2', 'std-iso-2-2000'));
+		}
+		repo.sources({ pages: ['site/src/content/docs/'], counts });
+	},
+	/** The dates as the history stands: a site root is read once, so each reading has a clone of its own. */
+	async dates(repo, ...options) {
+		const clone = mkdtempSync(join(repo.root, 'clone-'));
+		const ran = spawnSync('git', ['clone', '-q', ...options, `file://${repo.work}`, clone], { env: repo.env, encoding: 'utf8' });
+		assert.equal(ran.status, 0, ran.stderr);
+		return loadContentDates({ siteRoot: join(clone, 'site') });
+	},
+};
+
+test('a commit to an errata page moves the guides of a document it began to correct, and a commit to a guide the errata pages whose line it changed', async (t) => {
+	const { guide, errata } = REGISTRY;
+	const repo = repository(t);
+	REGISTRY.write(repo);
+	repo.commit(1);
+	repo.write('reference/errata/iso-2.md', errata('Errata in ISO 2', 'std-iso-2-2000', 'std-iso-9-2000'));
+	repo.commit(2, 'a document more, before any page shows a line: no page moves');
+	REGISTRY.component(repo);
+	repo.commit(3, 'the line is drawn from here on, and dates no page');
+	const dated = async (...options) => {
+		const dates = await REGISTRY.dates(repo, ...options);
+		return Object.fromEntries(
+			['a.mdx', 'b.mdx', 'c.mdx', 'reference/errata/iso-1.md', 'reference/errata/iso-2.md', 'es/a.mdx', 'es/b.mdx', 'es/reference/errata/iso-2.md'].map(
+				(path) => [path, Number(day(dates, path).slice(-2))],
+			),
+		);
+	};
+	const start = { 'a.mdx': 1, 'b.mdx': 1, 'c.mdx': 1, 'reference/errata/iso-1.md': 1, 'reference/errata/iso-2.md': 1, 'es/a.mdx': 1, 'es/b.mdx': 1, 'es/reference/errata/iso-2.md': 1 };
+	assert.deepEqual(await dated(), start, 'adding the component redates no page');
+
+	// The guide implements the 2010 edition, and the registry corrected the 2000 one until now.
+	repo.write('reference/errata/iso-2.md', errata('Errata in ISO 2', 'std-iso-2-2000', 'std-iso-9-2000', 'std-iso-2-2010'));
+	repo.commit(4, "an erratum of b's edition: b's line begins, and the errata page's with it");
+	// The errata page's own text did not change (`corrects` is read by machines), and neither did what b implements.
+	assert.deepEqual(await dated(), { ...start, 'b.mdx': 4 });
+
+	repo.write('c.mdx', guide('C', 'ISO 2:2010'));
+	repo.commit(5, 'c implements ISO 2: the line of its errata page names one page more, and b keeps its own');
+	assert.deepEqual(await dated(), { ...start, 'b.mdx': 4, 'c.mdx': 5, 'reference/errata/iso-2.md': 5 });
+
+	repo.write('b.mdx', page({ title: 'B', extra: [`references: ${JSON.stringify([REGISTRY.standard('ISO 2:2010')])}`], body: 'The text, edited.\n' }));
+	repo.commit(6, "b's text changes: no line does");
+	assert.deepEqual(await dated(), { ...start, 'b.mdx': 6, 'c.mdx': 5, 'reference/errata/iso-2.md': 5 });
+
+	repo.write('es/b.mdx', guide('Otro título', 'ISO 2:2010'));
+	repo.commit(7, "a title, which names b in no line of the Spanish errata page: it does not correct the edition b implements");
+	assert.deepEqual(await dated(), { ...start, 'b.mdx': 6, 'c.mdx': 5, 'reference/errata/iso-2.md': 5 });
+
+	repo.write('a.mdx', guide('Another title', 'ISO 1:2000'));
+	repo.commit(8, "a's title, which dates no page of its own and is what the line of ISO 1 names it by");
+	assert.deepEqual(await dated(), { ...start, 'b.mdx': 6, 'c.mdx': 5, 'reference/errata/iso-1.md': 8, 'reference/errata/iso-2.md': 5 });
+
+	repo.write('reference/errata/iso-1.md', errata('Errata in ISO 1', 'std-iso-1-2000').replace('The text.', 'The text, and another entry.'));
+	repo.commit(9, "an entry more on a document it corrected already: the errata page's own text, and no guide's line");
+	const last = { ...start, 'b.mdx': 6, 'c.mdx': 5, 'reference/errata/iso-1.md': 9, 'reference/errata/iso-2.md': 5 };
+	assert.deepEqual(await dated(), last);
+
+	// The docs job's clone has no old version of any page: they are fetched
+	// newest first, and only as far as a page is left.
+	repo.git('config', 'uploadpack.allowFilter', 'true');
+	repo.git('config', 'uploadpack.allowAnySHA1InWant', 'true');
+	assert.deepEqual(await dated('--filter=blob:none'), last);
+});
+
+test('a document an errata page corrects also moves its guides only where no page corrects it as its own', async (t) => {
+	const { guide, errata } = REGISTRY;
+	const repo = repository(t);
+	REGISTRY.write(repo);
+	repo.write('c.mdx', guide('C', 'ISO 2:2000'));
+	REGISTRY.component(repo);
+	repo.commit(1);
+	const also = (...works) => errata('Errata in ISO 1', 'std-iso-1-2000').replace('corrects:', `correctsAlso: ${JSON.stringify(works)}\ncorrects:`);
+	repo.write('reference/errata/iso-1.md', also('std-iso-2-2010'));
+	repo.commit(2, "ISO 2:2010 prints a defect of ISO 1 too, and no page corrects it as its own: b's line begins");
+	repo.write('reference/errata/iso-1.md', also('std-iso-2-2010', 'std-iso-2-2000'));
+	repo.commit(3, "ISO 2:2000 prints it too, and the page of ISO 2 corrects it: c's line still leads there");
+	const dates = await REGISTRY.dates(repo);
+	assert.deepEqual(
+		Object.fromEntries(['a.mdx', 'b.mdx', 'c.mdx', 'reference/errata/iso-1.md', 'reference/errata/iso-2.md', 'es/b.mdx'].map((path) => [path, Number(day(dates, path).slice(-2))])),
+		{ 'a.mdx': 1, 'b.mdx': 2, 'c.mdx': 1, 'reference/errata/iso-1.md': 1, 'reference/errata/iso-2.md': 1, 'es/b.mdx': 1 },
+	);
+});
+
+test("an errata page taken out, or a document only cited, moves the guide whose line ends, and a merge dates no page by the side it left behind", async (t) => {
+	const { guide, errata } = REGISTRY;
+	const repo = repository(t);
+	REGISTRY.write(repo);
+	REGISTRY.component(repo);
+	repo.commit(1);
+	repo.git('checkout', '-q', '-b', 'side');
+	repo.write('reference/errata/iso-2.md', errata('Errata in ISO 2', 'std-iso-2-2010'));
+	repo.commit(2, "an erratum of b's edition, on a branch");
+	repo.git('checkout', '-q', 'main');
+	repo.write('c.mdx', page({ title: 'C', body: 'Another text.\n' }));
+	repo.commit(3);
+	repo.git('merge', '-q', '--no-ff', '-s', 'ours', '--no-commit', 'side');
+	repo.commit(4, 'a merge that keeps main as it was');
+	let dates = await REGISTRY.dates(repo);
+	assert.equal(day(dates, 'b.mdx'), '2026-01-01', 'the erratum the merge left behind is on no page');
+	repo.git('rm', '-q', 'site/src/content/docs/reference/errata/iso-1.md');
+	repo.commit(5, "the errata page of a's document goes, and a's line with it");
+	dates = await REGISTRY.dates(repo);
+	assert.equal(day(dates, 'a.mdx'), '2026-01-05');
+	assert.equal(day(dates, 'es/a.mdx'), '2026-01-01', 'the Spanish line stands');
+	repo.write('es/a.mdx', guide('A', 'ISO 1:2000').replace('"designation"', '"implemented":false,"designation"'));
+	repo.commit(6, 'the Spanish guide only cites the document now: its own text, and the line of the errata page');
+	dates = await REGISTRY.dates(repo);
+	assert.equal(day(dates, 'es/reference/errata/iso-1.md'), '2026-01-06');
+});
+
 test('a directory of the content tree stands for its pages, each dated by the page rule', async (t) => {
 	const repo = repository(t);
 	repo.write('errata/index.mdx', page({ title: 'Errata' }));
@@ -905,6 +1045,14 @@ test('date-sources.json takes paths from the repository root, and an entry with 
 	assert.throws(read({ entries: [{ pages, counts: { line: { ...line, report: 'docs/' } } }] }), /counts\.line\.report names a file, not "docs\/"/);
 	assert.throws(read({ entries: [{ pages, counts: { line: { ...line, drawnBy: '../VerifiedBy.astro' } } }] }), /"counts\.line\.drawnBy" takes paths from the repository root/);
 	assert.throws(read({ entries: [{ pages, counts: { line: { ...line, lines: '^x' } } }] }), /unknown key\(s\) lines in counts\.line/);
+	// The line that joins a page to the errata registry: the registry's directories, the pages read against them and the component that draws it.
+	const joined = { registry: ['site/src/content/docs/reference/errata/'], pages: ['site/src/content/docs/', ':(exclude)site/src/content/docs/api/'], drawnBy: 'site/src/components/ErrataLinks.astro' };
+	assert.deepEqual(read({ entries: [{ pages, counts: { joined } }] })(), [{ pages, sources: [], counts: { joined }, texts: {} }]);
+	assert.throws(read({ entries: [{ pages, counts: { joined: { ...joined, registry: ['docs/ERRATA.md'] } } }] }), /counts\.joined\.registry names directories, not "docs\/ERRATA\.md"/);
+	assert.throws(read({ entries: [{ pages, counts: { joined: { ...joined, registry: [] } } }] }), /counts\.joined\.registry is missing/);
+	assert.throws(read({ entries: [{ pages, counts: { joined: { registry: joined.registry, drawnBy: joined.drawnBy } } }] }), /counts\.joined\.pages is missing/);
+	assert.throws(read({ entries: [{ pages, counts: { joined: { registry: joined.registry, pages: joined.pages } } }] }), /counts\.joined\.drawnBy is missing/);
+	assert.throws(read({ entries: [{ pages, counts: { joined: { ...joined, lines: '^x' } } }] }), /unknown key\(s\) lines in counts\.joined/);
 	assert.throws(read({ entries: [{ pages }] }), /entry 1 names no source/);
 	assert.throws(read({ entries: [{ sources: ['a.json'] }] }), /entry 1 names no page/);
 });
@@ -1901,8 +2049,9 @@ test('each count in date-sources.json is the number the page shows: files as rep
 	assert.ok(counts.some(([, set]) => Array.isArray(set)), 'the landing page counts guides, API pages and fiches');
 	assert.ok(counts.some(([, set]) => !Array.isArray(set) && set.lines !== undefined), 'the guide on why phonometry counts the errata entries');
 	assert.ok(counts.some(([, set]) => set.report !== undefined), 'every guide is dated by its "Verified by" line');
+	assert.ok(counts.some(([, set]) => set.registry !== undefined), 'every page is dated by the line that joins it to the errata registry');
 	for (const [name, set] of counts) {
-		if (set.report !== undefined) {
+		if (set.drawnBy !== undefined) {
 			// The line of each page: the component that draws it is one the
 			// layout mounts (through any chain of components), so the count
 			// dates the line a reader sees, and the report is the one it reads.
@@ -1921,6 +2070,22 @@ test('each count in date-sources.json is the number the page shows: files as rep
 			};
 			for (const component of layoutComponents()) walk(component);
 			assert.ok(mounted.has(drawnBy), `${name}: ${set.drawnBy} is no component the layout mounts`);
+			if (set.registry !== undefined) {
+				// The line is drawn from the pages the count reads, the corrected
+				// works all from the directories it names.
+				assert.ok(reach(drawnBy).has('site/src/lib/page-errata.ts'), `${name}: ${set.drawnBy} does not join the pages`);
+				const content = `${relative(REPO, join(SITE, 'src', 'content', 'docs')).split(sep).join('/')}/`;
+				const read = new Set(filesAtHead(REPO, set.pages));
+				const committed = new Set(filesAtHead(REPO, [content]));
+				for (const { path, references, corrects } of await readPageReferences(join(SITE, 'src', 'content', 'docs'))) {
+					const file = `${content}${path}`;
+					const registry = set.registry.some((directory) => file.startsWith(directory));
+					if (corrects.length > 0) assert.ok(registry, `${name}: ${file} corrects a work outside the directories it names`);
+					if (references.length > 0) assert.ok(!registry, `${name}: ${file} cites works, and is taken for an errata page`);
+					if (committed.has(file) && (corrects.length > 0 || references.length > 0)) assert.ok(read.has(file), `${name}: ${file} is not read`);
+				}
+				continue;
+			}
 			assert.ok(reach(drawnBy).has('site/src/data/conformance-stats.mjs'), `${name}: ${set.drawnBy} does not read the report`);
 			assert.equal(set.report, 'docs/conformance.json', `${name}: the report conformance-stats.mjs reads`);
 			continue;

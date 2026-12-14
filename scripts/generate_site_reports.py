@@ -87,7 +87,7 @@ from markdown_spans import drop_inline_spans_by_block, lines_read_whole
 from site_target import base_path
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable, Mapping, Sequence
+    from collections.abc import Collection, Iterable, Mapping, Sequence
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 #: The two errata registers, written by hand in each language.
@@ -932,6 +932,9 @@ class FamilyPage:
     editions: tuple[str, ...]
     name_en: str
     name_es: str
+    #: Each of its entries whose defect other documents print too, by its
+    #: position in the registry, with those documents (:data:`SHARED_PRINT`).
+    shared: tuple[tuple[int, tuple[str, ...]], ...] = ()
 
     def name(self, lang: Lang) -> str:
         """The family's name as the index lists it."""
@@ -988,6 +991,11 @@ def plan_families(headings: Sequence[str]) -> list[FamilyPage]:
                 editions=tuple(editions_of(own)),
                 name_en=name_en,
                 name_es=name_es,
+                shared=tuple(
+                    (position, SHARED_PRINT[headings[position]])
+                    for position in positions[slug]
+                    if headings[position] in SHARED_PRINT
+                ),
             )
         )
     rank = {"standards": 0, "other": 1, "not-errata": 2}
@@ -1156,11 +1164,92 @@ def page_intro(page: FamilyPage, lang: Lang) -> str:
     )
 
 
+#: A TeX command that only sets a letter's face, dropped from an anchor.
+_TEX_FACE = re.compile(r"\\(?:mathrm|mathbf|mathit|text)(?![A-Za-z])")
+
+
+def entry_anchor(heading: str) -> str | None:
+    r"""The ASCII fragment an entry is linked by, where its own id is not one.
+
+    The site gives a heading an id that keeps its letters, accents and Greek
+    included, and Markdown percent-encodes a link to one, which then names no
+    id as it is written (docs/contributing, F13). Marks such as ``°`` and
+    narrow spaces reach no id, so they ask for no anchor. The id of a heading
+    with mathematics is made from the typeset formula, where a TeX command
+    may be any letter (``\sigma`` is σ), so a formula with one counts as a
+    letter outside ASCII. Every other heading is linked by its own id.
+
+    :param heading: The entry's heading, without its ``##``.
+    :type heading: str
+    :return: The fragment, or ``None`` for a heading whose id is ASCII.
+    :rtype: str | None
+    """
+    plain = _TEX_FACE.sub("", heading)
+    formulas = "".join(plain.split("$")[1::2])
+    letters = any(not char.isascii() and char.isalnum() for char in plain)
+    if not letters and not re.search(r"\\[A-Za-z]", formulas):
+        return None
+    return _id_slug(plain)
+
+
+def linked_anchor(heading: str) -> str:
+    """The ASCII fragment of an entry another page links (:func:`shared_pointers`).
+
+    It is :func:`entry_anchor` where the heading needs one, and otherwise the
+    same rule applied to a heading that does not, so this script writes the
+    fragment of every link it makes and never has to know the id the site
+    gives a heading.
+
+    :param heading: The entry's heading, without its ``##``.
+    :type heading: str
+    :return: The fragment.
+    :rtype: str
+    """
+    return entry_anchor(heading) or _id_slug(_TEX_FACE.sub("", heading))
+
+
+def anchored_entries(
+    entries: Sequence[tuple[str, str]],
+    *,
+    where: str,
+    linked: Collection[str] = (),
+) -> str:
+    """The entries of a family page, each under its ASCII anchor if it needs one.
+
+    :param entries: Each entry's heading and its whole text.
+    :type entries: Sequence[tuple[str, str]]
+    :param where: The page they are written on, for the error.
+    :type where: str
+    :param linked: The headings of the entries another page links, which carry
+        their anchor whether they need one or not (:func:`linked_anchor`).
+    :type linked: Collection[str]
+    :return: The entries, one blank line between them.
+    :rtype: str
+    :raises SystemExit: If two entries of the page would share an anchor.
+    """
+    seen: set[str] = set()
+    blocks: list[str] = []
+    for heading, text in entries:
+        anchor = linked_anchor(heading) if heading in linked else entry_anchor(heading)
+        if anchor is not None:
+            if anchor in seen:
+                sys.exit(
+                    f"{where}: two entries would be linked by #{anchor}; "
+                    "word one of their headings otherwise."
+                )
+            seen.add(anchor)
+            blocks.append(f'<span id="{anchor}"></span>')
+        blocks.append(text)
+    return "\n\n".join(blocks)
+
+
 def render_family(
     page: FamilyPage,
     edition: Edition,
     registry: Registry,
     corrects: Sequence[str] = (),
+    corrects_also: Sequence[str] = (),
+    pointers: Sequence[str] = (),
 ) -> str:
     """The whole text of one family page.
 
@@ -1175,11 +1264,22 @@ def render_family(
         become the page's ``corrects`` field, which the site's structured data
         reads to say what the page is about.
     :type corrects: Sequence[str]
+    :param corrects_also: The fragments of the works that print the defect of
+        one of its entries too (:func:`shared_fragments`), its
+        ``correctsAlso`` field.
+    :type corrects_also: Sequence[str]
+    :param pointers: The paragraphs that lead from the page to entries filed on
+        other pages whose defect its documents print (:func:`shared_pointers`).
+    :type pointers: Sequence[str]
     :return: The page, newline-terminated.
     :rtype: str
     """
     lang = edition.lang
-    body = "\n\n".join(registry.entries[position][1] for position in page.positions)
+    body = anchored_entries(
+        [registry.entries[position] for position in page.positions],
+        where=f"{page.family.slug} ({lang})",
+        linked={registry.entries[position][0] for position, _ in page.shared},
+    )
     ranked_by = search_title(page)
     weight = search_weight(page)
     search = f"searchTitle: {_yaml(ranked_by)}\n" if ranked_by is not None else ""
@@ -1188,6 +1288,10 @@ def render_family(
     corrected = "".join(f"  - {_yaml(fragment)}\n" for fragment in corrects)
     if corrected:
         corrected = f"corrects:\n{corrected}"
+    also = "".join(f"  - {_yaml(fragment)}\n" for fragment in corrects_also)
+    if also:
+        corrected += f"correctsAlso:\n{also}"
+    leads = "".join(f"{pointer}\n\n" for pointer in pointers)
     return (
         "---\n"
         f"title: {_yaml(page_title(page, lang))}\n"
@@ -1197,6 +1301,7 @@ def render_family(
         "---\n\n"
         f"{PAGE_MARKER.format(source=edition.source.name)}\n\n"
         f"{page_intro(page, lang)}\n\n"
+        f"{leads}"
         f"{body}\n"
     )
 
@@ -1573,6 +1678,61 @@ DESIGNATED_IN_SPANISH: dict[str, str] = {
 }
 
 
+#: The entries whose defect other documents print too, word for word or
+#: formula for formula, so that it is as much a defect of their text as of the
+#: one the heading names. The registry files such an entry once, under the
+#: document its heading opens with, and its Location says where else the print
+#: is; this names those documents, keyed by the entry's English heading, by the
+#: designation the guides cite them under. Each family page lists them as
+#: ``correctsAlso``, which leads the guides to those documents to the entry
+#: (``site/src/lib/errata-links.mjs``), and the page of each one that has a
+#: family of its own points to the entry (:func:`shared_pointers`).
+SHARED_PRINT: dict[str, tuple[str, ...]] = {
+    "ISO 3744:2010, 8.3.4, Equation (21) (a time-integrated level compared "
+    "with a time-averaged one)": (
+        "ISO 3741:2010",
+        "ISO 3747:2010",
+        "ISO 3743-1:2010",
+        "ISO 3746:2010",
+    ),
+    "ITU-R BS.468-4, Table 2, 5 ms upper limit (the dB cell should read −6.7)": (
+        "IEC 60268-1:1985",
+    ),
+    "EN 61260:1995, 4.9 and 5.8.3, equation (19) (the summation difference "
+    "taken both ways round)": ("ANSI S1.11-2004",),
+}
+
+
+def check_shared_print(headings: Sequence[str]) -> None:
+    """Refuse a row of :data:`SHARED_PRINT` that names no entry of the registry.
+
+    :param headings: The English entry headings.
+    :type headings: Sequence[str]
+    :raises SystemExit: If a key is not one of them, as after a heading was
+        reworded: the documents it names would quietly lose the entry.
+    """
+    unknown = sorted(set(SHARED_PRINT) - set(headings))
+    if unknown:
+        sys.exit(
+            "scripts/generate_site_reports.py: SHARED_PRINT names entries the "
+            f"registry does not have: {unknown}. Write each key as the entry's "
+            "English heading, without its ##."
+        )
+
+
+def shared_works(page: FamilyPage) -> tuple[Work, ...]:
+    """The works that print the defect of one of a family page's entries.
+
+    :param page: A family page.
+    :type page: FamilyPage
+    :return: The works of :data:`SHARED_PRINT` for its entries, in the order
+        the registry and the table name them, each once.
+    :rtype: tuple[Work, ...]
+    """
+    designations_ = dict.fromkeys(d for _, shared in page.shared for d in shared)
+    return tuple(Work(designation=designation) for designation in designations_)
+
+
 def corrected_works(page: FamilyPage) -> tuple[Work, ...]:
     """The works a family page's entries correct.
 
@@ -1791,16 +1951,60 @@ def corrected_fragments(
     :raises SystemExit: If the bibliography does not name a corrected work
         exactly once (``--list-unmatched`` lists them all).
     """
-    fragments = []
-    for work in corrected_works(page):
-        found = {_work_key(ref): ref for ref in bibliography if work.matches(ref, lang)}
-        if len(found) != 1:
-            sys.exit(
-                f"{Unmatched(page.family.slug, lang, work, len(found))}; run "
-                "`python scripts/generate_site_reports.py --list-unmatched`."
-            )
-        fragments.append(reference_fragment(next(iter(found.values()))))
+    fragments = [
+        work_fragment(work, page.family.slug, lang, bibliography)
+        for work in corrected_works(page)
+    ]
     return tuple(dict.fromkeys(fragments))
+
+
+def work_fragment(
+    work: Work, where: str, lang: Lang, bibliography: Sequence[Mapping[str, object]]
+) -> str:
+    """The bibliography's fragment of one work.
+
+    :param work: The work.
+    :type work: Work
+    :param where: The family it is named for, for the error.
+    :type where: str
+    :param lang: The language of the bibliography.
+    :type lang: Lang
+    :param bibliography: :func:`read_bibliography` of that language.
+    :type bibliography: Sequence[Mapping[str, object]]
+    :return: The fragment of its ``@id`` (:func:`reference_fragment`).
+    :rtype: str
+    :raises SystemExit: If the bibliography does not name it exactly once.
+    """
+    found = {_work_key(ref): ref for ref in bibliography if work.matches(ref, lang)}
+    if len(found) != 1:
+        sys.exit(
+            f"{Unmatched(where, lang, work, len(found))}; run "
+            "`python scripts/generate_site_reports.py --list-unmatched`."
+        )
+    return reference_fragment(next(iter(found.values())))
+
+
+def shared_fragments(
+    page: FamilyPage, lang: Lang, bibliography: Sequence[Mapping[str, object]]
+) -> tuple[str, ...]:
+    """The bibliography's fragments of the works that print a page's defects too.
+
+    :param page: A family page.
+    :type page: FamilyPage
+    :param lang: The language of the page.
+    :type lang: Lang
+    :param bibliography: :func:`read_bibliography` of that language.
+    :type bibliography: Sequence[Mapping[str, object]]
+    :return: One fragment per work of :func:`shared_works`, less those the
+        page corrects as its own.
+    :rtype: tuple[str, ...]
+    """
+    own = set(corrected_fragments(page, lang, bibliography))
+    fragments = (
+        work_fragment(work, page.family.slug, lang, bibliography)
+        for work in shared_works(page)
+    )
+    return tuple(dict.fromkeys(f for f in fragments if f not in own))
 
 
 @dataclasses.dataclass(frozen=True)
@@ -1847,7 +2051,7 @@ def unmatched_works(
     """
     out = []
     for page in pages:
-        for work in corrected_works(page):
+        for work in dict.fromkeys(corrected_works(page) + shared_works(page)):
             for lang in ("en", "es"):
                 found = {
                     _work_key(ref)
@@ -1906,6 +2110,62 @@ def check_page_metadata(pages: Iterable[FamilyPage]) -> None:
                 )
 
 
+def shared_pointers(
+    pages: Sequence[FamilyPage],
+    lang: Lang,
+    registry: Registry,
+    bibliography: Sequence[Mapping[str, object]],
+) -> dict[str, list[str]]:
+    """The paragraphs that lead a document's page to entries filed elsewhere.
+
+    An entry of :data:`SHARED_PRINT` is on the page of the document its heading
+    names, and the documents that print its defect too are named in that
+    page's ``correctsAlso``. A guide to one of those documents reaches the
+    entry by the line under its title when the document has no page of its
+    own; when it has one, the line leads there (``site/src/lib/errata-links.mjs``),
+    and this paragraph, under that page's introduction, leads on to the entry.
+
+    :param pages: The family pages.
+    :type pages: Sequence[FamilyPage]
+    :param lang: The language of the pages.
+    :type lang: Lang
+    :param registry: That language's registry.
+    :type registry: Registry
+    :param bibliography: :func:`read_bibliography` of that language.
+    :type bibliography: Sequence[Mapping[str, object]]
+    :return: Each family's slug to its paragraphs, in registry order; a family
+        with none is left out.
+    :rtype: dict[str, list[str]]
+    """
+    own = {
+        fragment: page.family.slug
+        for page in pages
+        for fragment in corrected_fragments(page, lang, bibliography)
+    }
+    out: dict[str, list[str]] = {}
+    for page in pages:
+        for position, shared in page.shared:
+            heading = registry.entries[position][0]
+            href = f"{_index_url(lang)}{page.family.slug}/#{linked_anchor(heading)}"
+            for designation in shared:
+                fragment = work_fragment(
+                    Work(designation=designation), page.family.slug, lang, bibliography
+                )
+                target = own.get(fragment)
+                if target is None or target == page.family.slug:
+                    continue
+                out.setdefault(target, []).append(
+                    f"{designation} also prints the defect of an entry the "
+                    f"registry files on the page of {page.name(lang)}: "
+                    f"[{heading}]({href})."
+                    if lang == "en"
+                    else f"{designation} imprime también el defecto de una "
+                    "entrada que el registro recoge en la página "
+                    f"{page.of()}: [{heading}]({href})."
+                )
+    return out
+
+
 def family_pages() -> list[FamilyPage]:
     """The family pages of the registry as it stands, in index order.
 
@@ -1913,7 +2173,9 @@ def family_pages() -> list[FamilyPage]:
     :rtype: list[FamilyPage]
     """
     registry = read_registry(EDITIONS[0])
-    return plan_families([heading for heading, _ in registry.entries])
+    headings = [heading for heading, _ in registry.entries]
+    check_shared_print(headings)
+    return plan_families(headings)
 
 
 def rendered_pages(
@@ -1930,6 +2192,7 @@ def rendered_pages(
     check_edition_parity(ERRATA, ERRATA_ES)
     registries = {edition.lang: read_registry(edition) for edition in EDITIONS}
     headings = [heading for heading, _ in registries["en"].entries]
+    check_shared_print(headings)
     pages = plan_families(headings)
     check_page_metadata(pages)
     if bibliographies is None:
@@ -1937,13 +2200,19 @@ def rendered_pages(
     out: dict[pathlib.Path, str] = {}
     for edition in EDITIONS:
         registry = registries[edition.lang]
+        bibliography = bibliographies[edition.lang]
         out[CONTENT / edition.index] = render_index(edition, registry, pages)
+        pointers = shared_pointers(pages, edition.lang, registry, bibliography)
         for page in pages:
             path = CONTENT / edition.folder / f"{page.family.slug}.md"
-            corrects = corrected_fragments(
-                page, edition.lang, bibliographies[edition.lang]
+            out[path] = render_family(
+                page,
+                edition,
+                registry,
+                corrected_fragments(page, edition.lang, bibliography),
+                shared_fragments(page, edition.lang, bibliography),
+                pointers.get(page.family.slug, ()),
             )
-            out[path] = render_family(page, edition, registry, corrects)
     return out
 
 

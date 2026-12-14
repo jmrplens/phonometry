@@ -195,7 +195,7 @@ and the method needs no absolute calibration (E.1, E.2), so that difference
 carries the two channels' absolute sensitivities and is there at every
 frequency; only when both channels read sound pressure level does it shrink to
 twice the difference of the two pressure responses. The defect is in the
-[errata register](../../ERRATA.md).
+[errata register](https://phonometry.dev/reference/errata/iec-62585/#iec-625852012-formulas-e4-to-e6-the-two-readings-in-the-coupler-exchanged).
 
 **Annex F, an electrostatic actuator.** An actuator is not an absolute source,
 so its correction is **normalised** to the calibration check frequency
@@ -275,7 +275,7 @@ Student factor for 29.98 is 2.042; 2.11 is the one for about 17. The expanded
 uncertainty the page's numbers give is $2.042 \times 0.059\,03 = 0.121$
 dB, printed 0.12 either way, but the table's guard digit, 0.12(4), is the
 misprinted $k$ at work; the case is in the [errata
-register](../../ERRATA.md). Below 97 kPa,
+register](https://phonometry.dev/reference/errata/iec-62585/#iec-625852012-table-i2-a-coverage-factor-its-own-degrees-of-freedom-do-not-give). Below 97 kPa,
 `static_pressure_kpa=` adds the component of clause 6 (0.15 dB up to 3 kHz,
 0.25 dB above, $k = 2$), and `additional_components=` takes any component a
 laboratory's own method needs, such as the drive of an actuator.

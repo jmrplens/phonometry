@@ -375,6 +375,6 @@ the reading device.
 - **Audio Engineering Society. (2015).** [*AES standard method for digital audio engineering — Measurement of digital audio equipment*](https://www.aes.org/publications/standards/search.cfm?docID=21) (AES17-2015).
   Clause 5.2.7 uses the same curve shifted by -5.63 dB with an r.m.s. detector and renames the result CCIR-RMS, which is precisely not the measurement on this page.
 - **International Electrotechnical Commission. (1985).** [*Sound system equipment — Part 1: General*](https://webstore.iec.ch/en/publication/1204) (IEC 60268-1:1985).
-  Appendix A, with Amendment 1:1988: the same network and the same meter, as Table AI, Fig. A1 and Tables AII and AIII. Two of its cells are misprints and one of those was corrected by the amendment; see docs/ERRATA.md.
+  Appendix A, with Amendment 1:1988: the same network and the same meter, as Table AI, Fig. A1 and Tables AII and AIII. Two of its cells are misprints and one of those was corrected by the amendment; see the errata page of IEC 60268.
 - **International Telecommunication Union. (1986).** [*Measurement of audio-frequency noise voltage level in sound broadcasting*](https://www.itu.int/rec/R-REC-BS.468/en) (Recommendation ITU-R BS.468-4).
   Clause 1 and Fig. 1a for the weighting network, clause 2 for the quasi-peak detector (the Table 2 and Table 3 acceptance windows, the clause 2.6 calibration) and clause 3 for the unit dBqps.

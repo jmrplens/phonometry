@@ -11,6 +11,8 @@ corrects:
 
 These are the 2 entries of the [errata registry](/reference/errata/) on Jiménez et al. (2017), in the order the registry lists them. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
 
+<span id="jimenez-groby-pagneux-romero-garcia-2017-appl-sci-7-6-618-eqs-7-8"></span>
+
 ## Jiménez, Groby, Pagneux & Romero-García (2017), Appl. Sci. 7(6), 618, Eqs. (7)-(8)
 
 - **Location:** Eqs. (7) and (8), the rectangular-duct visco-thermal effective
@@ -36,6 +38,8 @@ These are the 2 entries of the [errata registry](/reference/errata/) on Jiménez
   [`tests/materials/absorbers/test_slow_sound.py`](https://github.com/jmrplens/phonometry/blob/main/tests/materials/absorbers/test_slow_sound.py)
   and the conformance check "Poiseuille limit (Stinson 1991)".
 - **Status:** unreported (journal paper rather than a standard).
+
+<span id="jimenez-et-al-2017-appl-sci-7-6-618-sci-rep-7-5389-slit-radiation-term"></span>
 
 ## Jiménez et al. (2017), Appl. Sci. 7(6), 618 / Sci. Rep. 7, 5389, slit-radiation term
 

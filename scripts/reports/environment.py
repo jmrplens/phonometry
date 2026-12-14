@@ -358,13 +358,13 @@ def _rd1367_example() -> tuple[object, ReportMetadata, str, dict[str, Any]]:
     )
     metadata = ReportMetadata(
         specimen="Actividad con maquinaria, horario 9 h a 21 h",
-        client="Example client",
+        client="Cliente de ejemplo",
         test_room="Ambiente exterior, punto de evaluación más desfavorable",
         instrumentation="Sonómetro integrador-promediador clase 1",
         calibration="Verificación antes y después, desviación 0,1 dB",
         measurement_standard="RD 1367/2007 Anexo IV",
         test_date="2026-07-29",
-        laboratory="Phonometry reference example",
+        laboratory="Ejemplo de referencia de phonometry",
         operator="phonometry",
         report_id="EXAMPLE-RD1367",
     )

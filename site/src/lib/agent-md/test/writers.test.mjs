@@ -11,6 +11,7 @@ import { bareAddressProblems } from '../../../../scripts/check-markdown-twins.mj
 import { conformanceMarkdown } from '../../../components/Conformance.md.mjs';
 import { entryHeadings } from '../../../components/ErrataFamily.md.mjs';
 import { termItem } from '../../../components/Glossary.md.mjs';
+import { datasetLicenceMarkdown } from '../../../data/dataset-licence.mjs';
 import { glossary } from '../../../data/glossary.mjs';
 import { en } from '../../../data/home-en.ts';
 import { es } from '../../../data/home-es.ts';
@@ -18,7 +19,7 @@ import { reports, reportsByAreaEs } from '../../../data/reports.mjs';
 import { catalogueSlugs } from '../../../data/topics.mjs';
 import { catalogues } from '../../../generated/catalogues.mjs';
 import { loadRegistry } from '../registry.mjs';
-import { CONTENT_DIR, REPO_DIR } from '../render.mjs';
+import { CONTENT_DIR, REPO_DIR, renderFile } from '../render.mjs';
 import { render } from './helpers.mjs';
 import { basePath as SITE_BASE, siteUrl as SITE_ORIGIN } from '../../../data/site.mjs';
 
@@ -417,11 +418,52 @@ describe('Catalogues', () => {
   });
 });
 
+describe('the licence line of a page of data', () => {
+  const LICENCE = '](https://opensource.org/license/MIT)';
+
+  test('says MIT, links the licence the Datasets give, and leaves the works their rights, in both languages', () => {
+    for (const data of ['catalogue', 'overview', 'report']) {
+      const en = datasetLicenceMarkdown(data, 'en');
+      const es = datasetLicenceMarkdown(data, 'es');
+      assert.ok(en.includes(`[MIT licence${LICENCE}`) && es.includes(`[licencia MIT${LICENCE}`), data);
+      assert.match(en, /keep their own rights\.$/u);
+      assert.match(es, /conservan sus propios derechos\.$/u);
+    }
+  });
+
+  test('every catalogue page, the overview and the report write it once in each language, however many catalogues they hold', async () => {
+    const pages = [
+      ...catalogueSlugs.map((slug) => [slug, 'catalogue']),
+      ['reference/catalogues/index', 'overview'],
+      ['reference/conformance', 'report'],
+    ];
+    let several = 0;
+    for (const lang of /** @type {const} */ (['en', 'es'])) {
+      for (const [slug, data] of pages) {
+        const file = join(CONTENT_DIR, lang === 'es' ? 'es' : '', `${slug}.mdx`);
+        const { markdown } = await renderFile(file, { registry, lang });
+        const line = datasetLicenceMarkdown(data, lang);
+        assert.equal(markdown.split('\n').filter((one) => one === line).length, 1, `${lang} ${slug}`);
+        assert.equal(markdown.split(LICENCE).length - 1, 1, `${lang} ${slug}: one link to the licence`);
+        if ((readFileSync(file, 'utf8').match(/^<Catalogues /gmu) ?? []).length > 1) several += 1;
+      }
+    }
+    assert.ok(several > 0, 'a page of two catalogues is among them');
+  });
+
+  test('a page of two catalogues says it above the first', () => {
+    const { markdown, issues } = write('<Catalogues catalogue="gases" lang="en" />\n\nBetween.\n\n<Catalogues catalogue="fluids" lang="en" />\n');
+    assert.deepEqual(issues, []);
+    assert.ok(markdown.startsWith(`${datasetLicenceMarkdown('catalogue', 'en')}\n\n`));
+    assert.ok(!markdown.split('Between.')[1].includes(LICENCE));
+  });
+});
+
 describe('CatalogueIndex', () => {
   test('every catalogue page, in the sidebar order, with its row count and description', () => {
     const { markdown, issues } = write('<CatalogueIndex lang="en" />\n');
     assert.deepEqual(issues, []);
-    const items = markdown.trim().split('\n');
+    const items = markdown.trim().split('\n').filter((one) => one.startsWith('- '));
     assert.equal(items.length, catalogueSlugs.length);
     assert.match(items[0], new RegExp(String.raw`^- \[Solids\]\(${SITE_RE}\/reference\/catalogues\/solids\/\) \(\d+ rows\): \S`, 'u'));
     assert.ok(items[0].includes(`(${catalogues.solids.rows.length} rows)`));

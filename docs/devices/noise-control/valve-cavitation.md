@@ -221,7 +221,7 @@ Those three are printed in Table A.1 as 141.9 dB, **51.76 dB** and 77.4 dB.
 The middle one is printed without its minus sign, and it cannot be: its own
 two inputs, $-44.71$ and $-7.053$ dB, sum to $-51.763$, and the row
 below only reproduces its printed 77.4 dB with the negative value.
-[The errata register](../../ERRATA.md) records it, along with
+[The errata register](https://phonometry.dev/reference/errata/iec-60534/#iec-60534-8-42005-table-a1-a-band-transmission-loss-printed-without-its-minus-sign) records it, along with
 three intermediates of the same table that its own equations do not
 reproduce.
 
@@ -344,7 +344,7 @@ by a thousand before handing it to Equation (12).
 - [Duct-Borne Noise](duct-path.md): the same
   question for a ventilation system, where the source is a fan rather than a
   jet.
-- [Errata in published sources](../../ERRATA.md): the seven
+- [Errata in IEC 60534](https://phonometry.dev/reference/errata/iec-60534/): the seven
   entries this page rests on, from a sign to an equation printed two ways.
 - API reference:
   [`noise_control.valves_hydrodynamic`](https://phonometry.dev/reference/api/noise_control/valves-hydrodynamic/).

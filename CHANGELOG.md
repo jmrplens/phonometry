@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- **Every example fiche says where it is explained.** The PDF examples of
+  `.report()` named phonometry and gave no address, so one opened on its own led
+  nowhere. Each links the guide that shows it at the foot of the page, and
+  names phonometry as its author instead of "(anonymous)". The reports you
+  print are as they were.
+
 ## [4.1.0] - 2026-12-12
 
 4.1.0 gives the loudness of a different sound at each ear, by the

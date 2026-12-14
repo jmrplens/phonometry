@@ -245,8 +245,10 @@ print(params.a, params.b, params.f1_khz, params.f2_khz, params.c_db)
 > 1.36 (recomputing $C$ from the peak of $W$ gives 1.3643) and keeps the printed
 > digit as `c_db_as_printed`. Southall's Table 7 carries four peak-SPL misprints
 > corrected by the journal's own errata, and the corrected values are the ones
-> implemented. Both are recorded in
-> [Errata found in published sources](../ERRATA.md).
+> implemented. The errata registry records both, the first on the page of
+> [NMFS (2024)](https://phonometry.dev/reference/errata/nmfs/#nmfs-2024-updated-technical-guidance-v30-table-5--table-es2-otariid-c) and the
+> second on that of
+> [Southall et al. (2019)](https://phonometry.dev/reference/errata/southall/#southall-et-al-2019-aquatic-mammals-452-table-7-impulsive-peak-spl).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/marine_mammal_exposure_functions_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/marine_mammal_exposure_functions.svg" alt="Top left, the exposure function E(f) of the five in-water hearing groups against frequency, each with its minimum marked as that group's weighted TTS onset; top right, the low-frequency cetacean weighting function under the 2024 and 2018 guidance showing the steeper high-frequency skirt that b equal to five produces; bottom, the impulsive onset criteria of all five groups as grouped bars, weighted sound exposure and unweighted peak side by side" width="92%"></picture>
 

@@ -4,11 +4,15 @@ description: "Errata in ITU-R BS.468: 1 defect in the printed text, with the evi
 searchTitle: ""
 corrects:
   - "std-recommendation-itu-r-bs-468-4"
+correctsAlso:
+  - "std-iec-60268-1-1985"
 ---
 
 <!-- Generated from docs/ERRATA.md by scripts/generate_site_reports.py (`make site-reports`). Edit the source document, never this page. -->
 
 This is the entry of the [errata registry](/reference/errata/) on ITU-R BS.468-4. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
+
+<span id="itu-r-bs-468-4-table-2-5-ms-upper-limit-the-db-cell-should-read-6-7"></span>
 
 ## ITU-R BS.468-4, Table 2, 5 ms upper limit (the dB cell should read −6.7)
 

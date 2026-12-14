@@ -53,6 +53,8 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
   discrepa.
 - **Estado:** sin notificar.
 
+<span id="allard-atalla-2e-2009-ec-11-48-y-tabla-11-1-capa-poroelastica"></span>
+
 ## Allard & Atalla 2e (2009), Ec. (11.48) y Tabla 11.1 (capa poroelástica)
 
 *Libro, no una norma.*
@@ -105,6 +107,8 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
   Ecs. (11.22)-(11.28) sin pasar por la tabla.
 - **Estado:** sin notificar.
 
+<span id="allard-atalla-2e-2009-seccion-6-6-3-espesor-de-la-segunda-muestra"></span>
+
 ## Allard & Atalla 2e (2009), sección 6.6.3 (espesor de la segunda muestra)
 
 *Libro, no una norma.*
@@ -155,6 +159,8 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
 - **Estado:** sin notificar, y la más débil de las cuatro entradas de aquí:
   la conclusión descansa en la lectura dos-contra-uno de la página impresa,
   no en un cálculo.
+
+<span id="allard-atalla-2e-2009-seccion-6-5-4-la-razon-de-velocidades-de-la-onda-del-esqueleto"></span>
 
 ## Allard & Atalla 2e (2009), sección 6.5.4 (la razón de velocidades de la onda del esqueleto)
 
@@ -262,6 +268,8 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
   discrepancia para que quien reproduzca la figura sepa qué placa supone la
   curva.
 - **Estado:** sin notificar.
+
+<span id="allard-atalla-2e-2009-tabla-13-2-el-modulo-de-young-de-la-lana-de-roca"></span>
 
 ## Allard & Atalla 2e (2009), Tabla 13.2 (el módulo de Young de la lana de roca)
 

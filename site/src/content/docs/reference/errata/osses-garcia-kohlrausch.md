@@ -10,6 +10,8 @@ corrects:
 
 This is the entry of the [errata registry](/reference/errata/) on Osses, García & Kohlrausch (2016). The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
 
+<span id="osses-garcia-kohlrausch-2016-fluctuation-strength-model-eq-3"></span>
+
 ## Osses, García & Kohlrausch (2016), fluctuation-strength model, Eq. (3)
 
 - **Location:** Eq. (3), the critical-band-rate (Bark) transformation of the

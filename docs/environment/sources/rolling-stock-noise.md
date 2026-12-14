@@ -594,7 +594,7 @@ print(round(environment.background_level_increase(78.0, 72.0), 2))
 ## 7. Where the printed text disagrees with itself
 
 The oracle rows of Table G.1 and Table G.2 do not all agree, and the
-[errata registry](../../ERRATA.md) has the arithmetic of each:
+[errata registry](https://phonometry.dev/reference/errata/iso-3095/) has the arithmetic of each:
 the standard uncertainty of the 25 m microphone distance is printed as
 0.004 dB where its interval gives 0.04 dB; the ground level at 7.5 m is
 0.55 dB in Table G.1 and 0.30 dB in Table G.2, which Formula G.2 gives; and the
@@ -663,7 +663,7 @@ The library's bank is class 0 on both.
 - [CNOSSOS-EU railway source emission](cnossos-rail-emission.md): the prediction side of the same noise, where rail and wheel roughness spectra and transfer functions become a sound power per metre.
 - [Vibration next to a railway (DIN 45672)](../../vibration/immission/railway-vibration.md): what the same trains put into the ground and the buildings beside the track.
 - [Road-surface noise: the statistical pass-by method](road-surface-pass-by.md): the road's counterpart, where the surface is measured through the traffic on it.
-- [Errata in published sources](../../ERRATA.md): the three ISO 3095 entries of Tables G.1 and G.2, and the two EN 15610 entries on the listing of Annex B, its spike-removal loop and its filters run forward and back.
+- Errata in [ISO 3095](https://phonometry.dev/reference/errata/iso-3095/) and [EN 15610](https://phonometry.dev/reference/errata/en-15610/): the three ISO 3095 entries of Tables G.1 and G.2, and the two EN 15610 entries on the listing of Annex B, its spike-removal loop and its filters run forward and back.
 - API reference: [`environment.sources.rolling_stock_noise`](https://phonometry.dev/reference/api/environment/rolling-stock-noise/), [`environment.sources.acoustic_roughness`](https://phonometry.dev/reference/api/environment/acoustic-roughness/), [`environment.sources.track_decay`](https://phonometry.dev/reference/api/environment/track-decay/).
 
 ## References

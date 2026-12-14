@@ -431,7 +431,7 @@ print(check100.conforming_range_hz, round(check100.conforming_radius_m, 2))
 # (100.0, 250.0) 2.71
 ```
 
-The inconsistency is in the [errata registry](/reference/errata/).
+The inconsistency is in the [errata registry](/reference/errata/iso-3745/#iso-37452012amd12017-a24-against-a43-two-spatial-resolutions-for-one-traverse).
 A laboratory that takes A.4.3 as the rule of the annex reads the two flags and
 decides.
 
@@ -669,7 +669,7 @@ Formula (A.1) has a defect of its own: Annex A defines its $d_0$ as half the
 characteristic source dimension of ISO 3745, which ISO 3745 3.14 already
 defines as the distance from the origin to the farthest corner of the
 reference box. `knee_frequency` takes the length that enters the formula, and
-the [errata registry](/reference/errata/) has the details.
+the [errata registry](/reference/errata/iso-6926/#iso-69262016-annex-a-formula-a1-d_0-as-half-of-a-length-iso-3745-already-halves) has the details.
 
 ## What this guide covers
 
@@ -728,7 +728,8 @@ ISO 9614-3.
   the octave-band comparison with a reference source where the machine stands.
 - [Sound Power in the 16 kHz Octave (ISO 9295)](/devices/emission/sound-power-high-frequency/):
   the comparison in the highest octave.
-- [Errata](/reference/errata/): the two spatial resolutions of the
+- Errata in [ISO 3745](/reference/errata/iso-3745/) and
+  [ISO 6926](/reference/errata/iso-6926/): the two spatial resolutions of the
   amended Annex A, and the $d_0$ of ISO 6926 Formula (A.1).
 - API reference: [`emission.free_field_qualification`](/reference/api/power/free-field-qualification/)
   and [`emission.reference_sound_source`](/reference/api/power/reference-sound-source/).

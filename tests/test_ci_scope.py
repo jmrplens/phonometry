@@ -193,6 +193,8 @@ def test_the_library_the_workflow_and_an_unknown_file_run_every_job(path: str) -
         # The committed figures and fiches reach their own check.
         ([".github/images/absorber_stack_geometry_dark.svg"], {"figures"}),
         ([".github/reports/ansi_s12_2_noise_criteria_example.pdf"], {"reports"}),
+        # The address each fiche prints of its guide is built from this file.
+        (["site/src/data/site-targets.json"], {"reports"}),
     ],
 )
 def test_each_change_runs_the_jobs_that_read_it(

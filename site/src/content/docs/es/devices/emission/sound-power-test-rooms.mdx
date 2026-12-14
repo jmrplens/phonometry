@@ -98,7 +98,7 @@ print(round(room.min_microphone_distance_m, 2))  # 1.17 m desde la fuente (7.3)
 La Tabla 3 imprime su fila central de octavas como «400 to 5 000», un
 intervalo de tercios de octava que conservó de la tabla de ISO 3744 de la que
 se convirtió; la biblioteca lee la fila como las octavas que abarca, de
-500 Hz a 4 kHz (véanse las [erratas](/es/reference/errata/)). La
+500 Hz a 4 kHz (véanse las [erratas](/es/reference/errata/iso-3743/#iso-3743-12010-tabla-3-un-intervalo-de-tercios-de-octava-bajo-una-cabecera-de-octavas)). La
 última línea es la $d_\mathrm{min} = 0{,}3\,V^{1/3}$ de 7.3 que mantiene cada
 micrófono en el campo reverberante, declarada para el montaje y no juzgada.
 
@@ -273,7 +273,7 @@ suceso *integrado en el tiempo*, como hace ISO 3744; la biblioteca compara el
 ruido de fondo como su exposición sobre el mismo intervalo $T$,
 $\overline{L_{p(\mathrm{B})}} + 10 \log_{10}(T/T_0)$, y por eso pide
 `integration_time` cuando hay ruido de fondo (véanse las
-[erratas](/es/reference/errata/)).
+[erratas](/es/reference/errata/iso-3744/#iso-3744-2010-8-3-4-ecuacion-21-un-nivel-integrado-en-el-tiempo-comparado-con-uno-promediado-en-el-tiempo)).
 
 ```python
 # Una grapadora eléctrica de escritorio en la misma sala: cinco grapados medidos
@@ -347,7 +347,7 @@ El 1,09 es el punto medio de las razones extremas tomadas solo frente a 0,9 y
 límites entre los que el ejemplo dice que la curva queda centrada, así que la
 biblioteca mantiene su regla; un $T_\mathrm{nom}$ dado en
 `nominal_reverberation_time_s`, los 0,73 s impresos entre ellos, se comprueba
-tal cual (véanse las [erratas](/es/reference/errata/)). Después, 6.6 pide que el clima se
+tal cual (véanse las [erratas](/es/reference/errata/iso-3743/#iso-3743-2-2018-b-5-example-un-centrado-que-deja-la-curva-de-la-figura-b-4-fuera-de-los-limites)). Después, 6.6 pide que el clima se
 mantenga: $H(\theta + 5\ ^\circ\mathrm{C})$ durante el ensayo dentro de ±10 %
 de su valor cuando se midió el tiempo de reverberación. El apartado 5 añade
 una recomendación sobre la fuente: su volumen no debería superar el 1 % del de
@@ -383,7 +383,7 @@ print(np.round(emission.reverberation_parameter([100.0, 1000.0], 72.0), 3))  # [
 de las curvas límite de esta sala de 72 m³, con el $T_\mathrm{nom}$ centrado en
 el título. Las curvas se ensanchan por encima de la banda de 6,3 kHz, como dice
 el texto de 6.3; la Figura B.3 ya las dibuja anchas en 6,3 kHz (véanse las
-[erratas](/es/reference/errata/)).*
+[erratas](/es/reference/errata/iso-3743/#iso-3743-2-2018-figura-b-3-las-curvas-limite-ensanchadas-en-6-3-khz-donde-6-3-las-ensancha-por-encima)).*
 
 <details>
 <summary>Mostrar el código de esta figura</summary>
@@ -682,7 +682,7 @@ la elimina, y no debe usarse con $\sigma'_\mathrm{omc}$ por encima de
 $\sigma'_\mathrm{tot}/\sqrt{2}$. La Parte 2 imprime la misma relación como su
 fórmula (14) con un signo más, que su propio párrafo siguiente contradice; la
 biblioteca toma la diferencia en ambas (véanse las
-[erratas](/es/reference/errata/)).
+[erratas](/es/reference/errata/iso-3743/#iso-3743-2-2018-11-3-2-formula-14-la-desviacion-total-y-la-de-funcionamiento-sumadas-en-lugar-de-restadas)).
 
 **Condiciones de referencia (Anexo A de la Parte 1, Anexo E de la Parte 2).**
 Por encima de 500 m los niveles se llevan a 101,325 kPa y 23,0 °C con

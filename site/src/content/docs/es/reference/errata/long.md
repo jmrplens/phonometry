@@ -10,6 +10,8 @@ corrects:
 
 Estas son las 4 entradas del [registro de erratas](/es/reference/errata/) sobre Long (2014), en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="long-architectural-acoustics-2e-2014-ec-18-24-signo-de-la-directividad-del-microfono"></span>
+
 ## Long, Architectural Acoustics 2e (2014), Ec. (18.24) (signo de la directividad del micrófono)
 
 - **Ubicación:** capítulo 18, «Multiple Open Microphones», Ec. (18.24)
@@ -59,6 +61,8 @@ Estas son las 4 entradas del [registro de erratas](/es/reference/errata/) sobre 
   y por las comprobaciones de conformidad «Long, Architectural Acoustics 2e,
   Eq. (18.21)» y «Eq. (18.22)».
 - **Estado:** sin notificar (libro, no una norma, así que no normativo).
+
+<span id="long-architectural-acoustics-2e-2014-ec-17-53-constante-de-la-cota-de-comunicacion"></span>
 
 ## Long, Architectural Acoustics 2e (2014), Ec. (17.53) (constante de la cota de comunicación)
 

@@ -115,6 +115,10 @@ RUNS_THE_LIBRARY: dict[str, str] = {
         "reads which fields convert from the source, then checks what the "
         "records the library built hold, which the floor numpy decides"
     ),
+    "tests/test_generate_reports.py::test_each_example_writes_a_one_page_pdf_and_preview": (
+        "reads off the guides the address each example prints, then lays the "
+        "example out, which the floor reportlab, svglib and matplotlib decide"
+    ),
 }
 
 #: The files of :data:`TREES` a test, or a higher-scoped fixture, opened.

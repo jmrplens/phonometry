@@ -92,7 +92,7 @@ $$
 
 with references $f_0 = 1\ \text{Hz}$, $m_0 = 1\ \text{kg}$ (printed as 1 kg; the
 quantity it normalises is a mass per unit area, so the reference is
-$1\ \text{kg/m}^2$; see the [errata registry](../../ERRATA.md)),
+$1\ \text{kg/m}^2$; see the [errata registry](https://phonometry.dev/reference/errata/en-15657/#une-en-156572018-clause-71-formula-14-reference-mass-dimensionally-inconsistent-with-the-quantity-it-normalises)),
 $S_0 = 1\ \text{m}^2$; the $-60\ \text{dB}$ term is $10\log_{10}(v_0^2/P_0)$ for
 the EN 15657 velocity reference $v_0 = 10^{-9}\ \text{m/s}$ and
 $P_0 = 1\ \text{pW}$. The plate

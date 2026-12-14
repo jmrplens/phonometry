@@ -16,7 +16,8 @@
  * - what it is based on: the script that writes it, and every standard its
  *   checks quote, each named as the bibliography defines it, so the MIT
  *   licence it carries is read as covering the report and not the values the
- *   standards publish;
+ *   standards publish, which the page says in words too
+ *   (src/data/dataset-licence.mjs);
  * - its name, technique and columns in the page's language;
  * - where its files are downloaded from, and where the script is read: each
  *   at the commit its rows are of, the one the page's banner names, never at

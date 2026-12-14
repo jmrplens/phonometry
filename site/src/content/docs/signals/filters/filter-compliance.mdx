@@ -305,7 +305,7 @@ three bands or more, and `result.requirements` says whether it was. The printed
 Formula (3) and the words of 7.2.4.3 and of 5.16 take the difference in
 opposite directions, which with limits this lopsided is not the same test; the
 verifier applies the limits to the formula as printed, as 7.2.4.5 instructs,
-and the [errata registry](/reference/errata/) records the conflict.
+and the [errata registry](/reference/errata/iec-61260/#iec-61260-22016-7243-and-formula-3-with-iec-61260-12014-516-the-summation-difference-taken-both-ways-round) records the conflict.
 
 ```python
 from phonometry import filters
@@ -483,7 +483,7 @@ print(max(b["bandwidth_deviation_db"] for b in result.bands))   # about +0.05 dB
 print(result.points_per_bandwidth)   # 36: 5.3.3 raised S from 24
 ```
 
-Two defects of the printed edition are in the [errata registry](/reference/errata/): the normalizing
+Two defects of the printed edition are in the [errata registry](/reference/errata/iec-61260/): the normalizing
 constant of 3.15 carries a stray factor of ten, and the words of 4.9 and 5.8.3
 take the summation difference the other way round from equation (19), which
 the library follows as 5.8.5 instructs.

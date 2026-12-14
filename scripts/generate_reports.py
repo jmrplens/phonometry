@@ -13,6 +13,10 @@ raster and roughly half the size of the optimized PNG it replaces (flat-color
 document pages compress better lossless than lossy). Run it with
 ``make reports`` or ``python scripts/generate_reports.py``.
 
+Each example also says which guide explains it: the address of the guide that
+shows the fiche stands at the foot of the page, as a link. :mod:`fiche_guides`
+reads it off the pages, so a fiche no guide shows stops the run.
+
 This file is the command line of the :mod:`reports` package and the registry
 that orders it: the builders live in ``scripts/reports/``, grouped by the
 subject of the result each fiche prints, and :data:`_FICHES` below names the
@@ -33,9 +37,11 @@ unnoticed.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import sys
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
+from unittest import mock
 
 # The fiche builders live in the ``reports`` package beside this file. Running
 # this script puts ``scripts/`` on the import path for free, but loading the
@@ -48,6 +54,7 @@ if _SCRIPTS not in sys.path:
 
 # Its __init__ pins the thread pools first
 import reports  # noqa: F401
+from fiche_guides import guide_url
 from reports.building import (
     _airborne_example,
     _field_airborne_example,
@@ -149,7 +156,9 @@ from reports.vibration import (
 from phonometry import ReportMetadata
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Sequence
+    from collections.abc import Callable, Iterator, Sequence
+
+    from reportlab.pdfgen.canvas import Canvas
 
 #: Committed output directory for the example fiches.
 _DEFAULT_DIR = Path(__file__).resolve().parent.parent / ".github" / "reports"
@@ -294,6 +303,62 @@ def _write_preview(pdf_path: Path) -> Path:
     return preview
 
 
+#: What an example says before the address of its guide, by language.
+_GUIDE_LINE = {
+    "en": "Explained in the phonometry guide",
+    "es": "Explicado en la guía de phonometry",
+}
+
+
+@contextlib.contextmanager
+def _example_document(url: str, language: str) -> Iterator[None]:
+    """Build the fiches of the block as examples that link their guide, ``url``.
+
+    A fiche opened on its own, from a search or a download, names the library
+    and gives no way to the page that explains it, and it names neither an
+    author nor a creator, which reportlab writes as "(anonymous)" and
+    "(unspecified)". The library has no business adding either to a report
+    somebody signs, and an example is phonometry's own, so the reportlab
+    document the library asks for while it builds a fiche is handed over with
+    the names filled in and the address in the bottom margin. The margin is
+    the one place every fiche has free: the fullest ones hold no further line.
+    """
+    from reportlab import platypus
+    from reportlab.lib import colors
+    from reportlab.lib.styles import ParagraphStyle
+    from reportlab.lib.units import mm
+
+    from phonometry._report._layout import _ACCENT_HEX, _MUTED_HEX
+
+    style = ParagraphStyle(
+        "example_guide", fontSize=8, leading=10, textColor=colors.HexColor(_MUTED_HEX)
+    )
+    line = (
+        f"{_GUIDE_LINE[language]}: "
+        f'<a href="{url}"><font color="{_ACCENT_HEX}">{url}</font></a>'
+    )
+
+    class ExampleDocument(platypus.SimpleDocTemplate):  # type: ignore[misc]
+        def __init__(self, filename: str, **kwargs: Any) -> None:
+            super().__init__(
+                filename, author="phonometry", creator="phonometry", **kwargs
+            )
+
+        def build(self, flowables: list[Any]) -> None:
+            super().build(flowables, onFirstPage=self._print_guide)
+
+        @staticmethod
+        def _print_guide(canvas: Canvas, document: platypus.SimpleDocTemplate) -> None:
+            paragraph = platypus.Paragraph(line, style)
+            frame = document.pageTemplates[0].frames[0]
+            width = document.width - frame._leftPadding - frame._rightPadding
+            paragraph.wrapOn(canvas, width, document.bottomMargin)
+            paragraph.drawOn(canvas, document.leftMargin + frame._leftPadding, 7 * mm)
+
+    with mock.patch.object(platypus, "SimpleDocTemplate", ExampleDocument):
+        yield
+
+
 def generate_reports(
     output_dir: str | Path,
     examples: Sequence[Callable[[], _Fiche]] | None = None,
@@ -319,7 +384,9 @@ def generate_reports(
         # not a string, so the path becomes text at that one boundary and stays
         # a Path everywhere else.
         dest = str(path)
-        result.report(dest, metadata=metadata, **kwargs)  # type: ignore[attr-defined]
+        language = kwargs.get("language", "en")
+        with _example_document(guide_url(path.stem, language), language):
+            result.report(dest, metadata=metadata, **kwargs)  # type: ignore[attr-defined]
         _write_preview(path)
         written.append(path)
     return written

@@ -145,9 +145,15 @@ JOBS: dict[str, Reach] = {
         paths=(".github/images/", "tests/data/", "assets.lock", "engine-digests.json"),
         modules=FIGURE_SCRIPTS,
     ),
-    # The fiche gate reads the pages for the fiches they embed.
+    # The fiche gate reads the pages for the fiches they embed, and each fiche
+    # prints the address of its page.
     "reports": Reach(
-        paths=(".github/reports/", "site/src/content/docs/", "tests/data/"),
+        paths=(
+            ".github/reports/",
+            "site/src/content/docs/",
+            "site/src/data/site-targets.json",
+            "tests/data/",
+        ),
         modules=("generate_reports", "check_reports"),
     ),
     # The examples run against the test data some guides load.

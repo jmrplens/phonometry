@@ -10,6 +10,8 @@ corrects:
 
 Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre ECAC Doc 29, en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
+<span id="ecac-doc-29-5-ed-volumen-2-appendix-b-ec-b-41-deceleracion-en-descenso"></span>
+
 ## ECAC Doc 29, 5.ª ed., Volumen 2, Appendix B, Ec. (B-41) (deceleración en descenso)
 
 - **Ubicación:** Appendix B, sección B7.1.1, la deceleración $a$ definida
@@ -61,6 +63,8 @@ Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre 
   approach thrust* fija el empuje de descenso del caso 2A.
 - **Estado:** sin notificar.
 
+<span id="ecac-doc-29-5-ed-volumen-2-appendix-b-ec-b-18-gradiente-de-pista"></span>
+
 ## ECAC Doc 29, 5.ª ed., Volumen 2, Appendix B, Ec. (B-18) (gradiente de pista)
 
 - **Ubicación:** Appendix B, sección B6.1.1, la aceleración media $a$
@@ -101,6 +105,8 @@ Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre 
   helper declara ambas desviaciones y que ningún caso de referencia puede
   detectar ninguna de las dos.
 - **Estado:** sin notificar.
+
+<span id="ecac-doc-29-5-ed-volumen-2-appendix-b-ec-b-21-velocidad-a-mitad-de-paso"></span>
 
 ## ECAC Doc 29, 5.ª ed., Volumen 2, Appendix B, Ec. (B-21) (velocidad a mitad de paso)
 
@@ -176,6 +182,8 @@ Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre 
   registradas aquí esta es la que los resultados de referencia deciden con
   más nitidez, y la única que cambia un perfil distribuido.
 
+<span id="ecac-doc-29-5-ed-volumen-2-appendix-d-table-d-6c-la-ultima-fila-es-la-ultima-fila-de-la-table-d-6b"></span>
+
 ## ECAC Doc 29, 5.ª ed., Volumen 2, Appendix D, Table D-6c (la última fila es la última fila de la Table D-6b)
 
 - **Ubicación:** Appendix D, Table D-6c «Revised JETW NPD data using
@@ -208,6 +216,8 @@ Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre 
   fila de conformidad *ECAC Doc 29 Appendix D Table D-6c* sostiene las otras
   60 celdas de la tabla.
 - **Estado:** sin notificar.
+
+<span id="ecac-doc-29-5-ed-volumen-2-appendix-d-texto-bajo-la-table-d-2-las-tables-d-3b-y-d-3c-emparejadas-con-los-metodos-cambiados"></span>
 
 ## ECAC Doc 29, 5.ª ed., Volumen 2, Appendix D, texto bajo la Table D-2 (las Tables D-3b y D-3c emparejadas con los métodos cambiados)
 

@@ -980,7 +980,9 @@ Export a chart from a notebook or an editor, drop it in .github/images and refer
 ```text
 A plot:     scripts/figures/<subject>.py, registered in _FIGURE_FUNCS (scripts/figures/registry.py)
 A diagram:  scripts/diagrams/<domain>.py, registered in DIAGRAMS (scripts/diagrams/registry.py)
-A fiche:    scripts/reports/<subject>.py, registered in _FICHES (scripts/generate_reports.py), then make reports
+A fiche:    scripts/reports/<subject>.py, registered in _FICHES (scripts/generate_reports.py), shown with
+            <ReportPreview> in its guide and in that guide's Spanish twin, then make reports; the fiche
+            prints the address of the guide in its own language
 ```
 
 **Don't**
@@ -989,7 +991,7 @@ A fiche:    scripts/reports/<subject>.py, registered in _FICHES (scripts/generat
 def generate_my_figure(output_dir): ...   # added to scripts/generate_graphs.py
 ```
 
-**Enforced by:** review
+**Enforced by:** `scripts/check_reports.py`, `CI: reports/reports`, `tests/test_generate_reports.py::test_every_committed_example_says_where_it_is_explained`, review
 
 <a id="f42"></a>
 ### F42. Draw figure text as outlines and save every figure byte-stable
@@ -1423,9 +1425,9 @@ One commit adds the entry to docs/ERRATA.md and its translation, same position, 
 A commit that adds the English entry and leaves the Spanish register for later.
 ```
 
-**Enforced by:** `make site-reports`, `CI: guards-prose/site-reports`, `tests/test_generate_site_reports.py::test_every_family_page_names_the_works_it_corrects`, `tests/test_generate_site_reports.py::test_a_family_page_names_these_works`, `tests/test_generate_site_reports.py::test_the_index_says_each_thing_of_its_introduction_once`, `tests/test_generate_site_reports.py::test_an_edit_inside_a_paragraph_left_out_stops_the_run`, `site/scripts/check-structured-data.mjs`, `CI: docs.yml:build/structured-data`
+**Enforced by:** `make site-reports`, `CI: guards-prose/site-reports`, `tests/test_generate_site_reports.py::test_every_family_page_names_the_works_it_corrects`, `tests/test_generate_site_reports.py::test_a_family_page_names_these_works`, `tests/test_generate_site_reports.py::test_the_documents_that_print_a_defect_too_are_named_apart`, `tests/test_generate_site_reports.py::test_the_index_says_each_thing_of_its_introduction_once`, `tests/test_generate_site_reports.py::test_an_edit_inside_a_paragraph_left_out_stops_the_run`, `site/scripts/check-structured-data.mjs`, `CI: docs.yml:build/structured-data`
 
-**Exceptions.** A document no guide implements goes in the references of the bibliography page itself. Where the registry writes a cited document otherwise than the guides do, its spelling goes in `DESIGNATED_AS` in `scripts/generate_site_reports.py`, never a second entry, and only for the same text: one amendment written two ways, or an identical-text adoption whose defect the registry shows in the original. A translation or any other adoption whose errata may be its own is cited under its own designation, in an entry of its own, marked `implemented: false` when the guide implements the original. A book or a paper's family names its works in its `SOURCES` row. The generator writes `corrects`, never `references`, on an errata page: references would also make its chips and its search tokens and rank it with the guides written to the document. The registry's index opens with an introduction of its own, so the generator transplants only the paragraphs of the registry's introduction the index does not say (`said_on_index` in the generator, each by its opening words, the digest of its text and the words the index says it in); a paragraph added to the registry's introduction reaches the index, and the run stops when the index no longer says one it leaves out, or when the registry edits one: carry the edit to the index's introduction, then pin the digest the stop prints.
+**Exceptions.** A document no guide implements goes in the references of the bibliography page itself. Where the registry writes a cited document otherwise than the guides do, its spelling goes in `DESIGNATED_AS` in `scripts/generate_site_reports.py`, never a second entry, and only for the same text: one amendment written two ways, or an identical-text adoption whose defect the registry shows in the original. A translation or any other adoption whose errata may be its own is cited under its own designation, in an entry of its own, marked `implemented: false` when the guide implements the original. A book or a paper's family names its works in its `SOURCES` row. The generator writes `corrects`, never `references`, on an errata page: references would also make its chips and its search tokens and rank it with the guides written to the document. An entry whose defect other documents print too, as ISO 3741, 3743-1, 3746 and 3747 print Equation (21) of ISO 3744, stays one entry under the document its heading names; its row in `SHARED_PRINT` in the generator names the others, which the page lists in `correctsAlso` and not in `corrects`, so the guides to them are led to the entry and the page's `about` stays what its headings print. The page of each of those documents that has a family of its own gets a sentence under its introduction that links the entry. The registry's index opens with an introduction of its own, so the generator transplants only the paragraphs of the registry's introduction the index does not say (`said_on_index` in the generator, each by its opening words, the digest of its text and the words the index says it in); a paragraph added to the registry's introduction reaches the index, and the run stops when the index no longer says one it leaves out, or when the registry edits one: carry the edit to the index's introduction, then pin the digest the stop prints.
 
 ## Clip frames
 
@@ -1835,7 +1837,12 @@ dist/<route>/index.md              the copy, each part held to the page:
                                    on the day of the sitemap's <lastmod>
   Standards:                       documents separated by "; "
   Verified:                        exactly where it states its checks
-  License:                         on every page but a catalogue
+  Errata:, Used-by:                exactly where it links the errata of the
+                                   documents it implements, or the pages that
+                                   use the document of an errata page: the same
+                                   links in the same order
+  License:                         the library's, on every page, a
+                                   catalogue's included
   Summary:                         its meta description
   the body                         never empty; a catalogue's tables with
                                    every row the page's tables show
@@ -1993,3 +2000,56 @@ To install phonometry, start [here](/start/getting-started/).
 **Exceptions.** The properties compared are the ones jmrp.io's check compares, its `CONTRADICTABLE` list: `name`, `alternateName`, `description` and its Spanish literal, `license`, `programmingLanguage`, `applicationCategory`, `applicationSubCategory`, `operatingSystem`, `codeRepository` and `url`; every other property of the node is this site's alone. The list also names `disambiguatingDescription` and `keywords`, each with its Spanish literal, which the record jmrp.io publishes does not carry (its own `keywords` lists the project's topics, another value): the check names those four on every run and compares them with nothing. A localized property (`description`, `disambiguatingDescription`, `keywords`) is read as jmrp.io reads a docs site, its first literal tagged `en` (or its untagged value) and its first literal tagged `es`. A property only one side states is not compared, values are compared as the sets JSON-LD makes them (a list of systems and the same systems joined by commas agree), and a divergence jmrp.io lists in its `ACCEPTED_DIVERGENCES` is reported and passes. The decision is jmrp.io's `scripts/ci/software-drift-decision.mjs`, copied verbatim into `site/scripts/shared/software-drift-decision.mjs`; the check reads that file on jmrp.io's main branch too and fails when either copied block differs, so a change to the decision is made there first, and every docs run is red until its two blocks are copied here. The check reads the built home page, then the record jmrp.io publishes in `public/identity/projects.json` and that decision, both from jmrp.io's main branch on raw.githubusercontent.com, where the build reads the Person node; a file it cannot read fails the check, as a Person node the build cannot read stops the build.
 
 The description carries the conformance counts (`site/src/data/scope.mjs`, from `docs/conformance.json`), so a pull request that adds or removes a conformance row changes a value jmrp.io states, and this check is red on it until jmrp.io states the counts that pull request will merge with; two such pull requests go one after the other. A contributor who cannot change jmrp.io leaves the check red and says so in the pull request, and the maintainer merges the two changes back to back: the docs pull request green on every other check, then jmrp.io's `projects.yaml` with the new counts, whose own drift check reads the live site and is red until this site deploys, then the docs pull request at once. Between those two merges every docs run, the deploy of main included, is red on this step, so nothing else is merged here in between. Any other value jmrp.io changes first goes the same way.
+
+## The licence of the data a page publishes
+
+<a id="f79"></a>
+### F79. Say in words, once on the page, the licence its Dataset gives
+
+**Why.** Each catalogue page, their overview and the conformance report publish a schema.org Dataset whose `license` is the library's MIT, and for a while only that field and the page's Markdown copy said so: a person reading one of the 50 pages was never told that the transcription may be reused, nor that the books and standards behind it keep their own rights. A licence only a program reads is one the reader of the page cannot rely on.
+
+**Do**
+
+```text
+site/src/data/dataset-licence.mjs   the words of the line, per kind of page and language
+<DatasetLicence data="catalogue" lang={lang} class="legend" />
+                                    drawn by the component that shows the data, once per page
+datasetLicenceMarkdown('catalogue', lang)
+                                    printed by its .md.mjs writer, so the copy says the same
+```
+
+**Don't**
+
+```text
+a Dataset with a license on a page that never names it, the line under each of the two
+tables of absorption-coefficients, or a sentence about the licence written into an .mdx page
+```
+
+**Enforced by:** `site/scripts/check-structured-data.mjs`, `CI: docs.yml:build/structured-data`, `site/scripts/check-structured-data.test.mjs`, `CI: docs.yml:build/script-tests`, `site/src/lib/agent-md/test/writers.test.mjs`, `CI: docs.yml:build/agent-md-tests`
+
+**Exceptions.** The line is asked of the Datasets this site makes, the ones whose `creator` is its Person. A data set a guide cites was made by others, and its attribution gives its licence ([F75](#f75)).
+
+## Links to the errata registry
+
+<a id="f80"></a>
+### F80. Link what a page says of a document's erratum to that document's errata page, at its entry
+
+**Why.** The registry is an index and a page per document. Of the 117 links the pages of each language made to it, every one led to the index, 107 of them from a sentence about the defects of one or two documents, so a reader of the weighting factor ISO 8041-2 misprints landed on a list of 97 errata pages and had to find it again. Nine more in each language led to the registry's source file on GitHub, four of them from Spanish pages to the English file. Two of the sentences spoke of an entry the registry does not hold, which a link to the index could not show and a link to the entry's anchor does: the build fails on an anchor that is not there. The line under a page's title already links the errata page of every document the page implements, and each errata page the pages that use its document, both from `references`, `corrects` and `correctsAlso`, so neither list is written by hand.
+
+**Do**
+
+```markdown
+The 2020 print gives $-10$; the registry has
+[the entry](/reference/errata/iso-717/#iso-717-22020-annex-c-example-c1-ci-of-the-bare-floor).
+```
+
+**Don't**
+
+```markdown
+The 2020 print gives $-10$; the entry is in the [errata registry](/reference/errata/).
+The misprint is recorded in the [errata registry](https://github.com/jmrplens/phonometry/blob/main/docs/ERRATA.md).
+```
+
+**Enforced by:** `site/scripts/errata-links.test.mjs`, `CI: docs.yml:build/script-tests`, `CI: docs.yml:build/build`
+
+**Exceptions.** A sentence about several entries of one document links its page without an anchor, and one about two documents links both pages. An entry whose heading holds an accent or a Greek letter is linked by the ASCII anchor `scripts/generate_site_reports.py` writes above it on the errata page ([F13](#f13)), in Spanish most of them. The index is the target where the text means the registry itself: the pages of `start/` and `reference/`, and the guides the test names with the reason. The registry's source file is linked only where a page says where the registry is kept: the about page and the registry's index.

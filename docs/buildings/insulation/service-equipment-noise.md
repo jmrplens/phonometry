@@ -175,7 +175,7 @@ and more readings can only widen the spread, so three or six readings already
 Whether the difference comes from the time variation or from the source is
 for the person measuring to judge, since the levels alone cannot say. The
 gaps are in the
-[errata registry](../../ERRATA.md).
+[errata registry](https://phonometry.dev/reference/errata/iso-16032/#isodis-160322023-741-no-rule-at-a-spread-of-exactly-60-db-or-90-db).
 
 ## From readings to a single number
 
@@ -605,7 +605,7 @@ which contradicts its own octave column (−0.2, −0.8 and −3.0 dB at 2, 4 an
 Table 3 of IEC 61672-1:2013, which the
 [frequency weighting](../../signals/levels/weighting.md) implements;
 read as printed, a flat spectrum would sum 0.4 dB higher. The defect is in the
-[errata registry](../../ERRATA.md).
+[errata registry](https://phonometry.dev/reference/errata/iso-16032/#isodis-160322023-annex-a-table-a1-the-one-third-octave-c-weighting-at-25-hz-and-from-1600-hz-up).
 
 ### Are the 25 Hz and 10 kHz bands standardized?
 
@@ -687,7 +687,7 @@ report has to state it.
 - [Frequency Weighting (A, C, Z)](../../signals/levels/weighting.md): the
   IEC 61672-1 A- and C-weightings, whose Table 3 gives the ten C-weighting
   cells the draft misprints.
-- [Errata found in published sources](../../ERRATA.md): the six
+- [Errata in ISO/DIS 16032](https://phonometry.dev/reference/errata/iso-16032/): the six
   defects of the draft this method meets.
 - API reference:
   [`building.measurement.service_equipment`](https://phonometry.dev/reference/api/building/service-equipment/).

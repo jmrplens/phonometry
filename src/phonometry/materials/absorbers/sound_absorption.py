@@ -375,6 +375,9 @@ def absorption_area(
     with-specimen area ``A2`` from ``T2`` (both equations have identical form).
 
     :param t60: Reverberation time(s) ``T``, in seconds (scalar or per band).
+        ISO 354:2003, 7.4.1 evaluates it from 5 dB below the initial level over
+        20 dB, in one-third-octave bands (7.3.3):
+        ``phonometry.room.decay_time(..., fraction=3)``.
     :param volume: Room volume ``V``, in cubic metres.
     :param temperature_c: Air temperature, in degrees Celsius, used to compute the
         speed of sound via Eq. (6) when ``speed_of_sound`` is not given
@@ -786,6 +789,9 @@ def measure_sound_absorption(
         ISO 354 range is 100 Hz to 5000 Hz); a 1-D array matching ``t_empty``
         and ``t_specimen``.
     :param t_empty: Empty-room reverberation time ``T1``, per band, in seconds.
+        ISO 354:2003, 7.4.1 evaluates it from 5 dB below the initial level over
+        20 dB, in one-third-octave bands (7.3.3):
+        ``phonometry.room.decay_time(..., fraction=3)``.
     :param t_specimen: With-specimen reverberation time ``T2``, per band, in
         seconds.
     :param volume: Reverberation-room volume ``V``, in cubic metres. A volume

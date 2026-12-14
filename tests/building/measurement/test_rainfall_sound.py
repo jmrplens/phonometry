@@ -254,7 +254,12 @@ def test_reference_pane_at_the_reference_needs_no_correction() -> None:
 def test_doubling_the_loss_factor_adds_three_decibels() -> None:
     """Formula (I.2): 10 lg(η/ηref) with η = 2 ηref."""
     t_s = 2.2 / (_I1_BANDS * 2.0 * _I1_ETA_REF)
-    res = building.rainfall_reference_correction(_I1_LEVEL, t_s)
+    # Half the reference time is f Ts = 11 at 100 Hz, under the 70/(4 f) of
+    # ISO 10848-1:2017, 7.3.5: the arithmetic is the formula's all the same.
+    with pytest.warns(
+        building.ReverberationTimeWarning, match=r"in the 100 Hz one-third-octave"
+    ):
+        res = building.rainfall_reference_correction(_I1_LEVEL, t_s)
     np.testing.assert_allclose(res.correction, 10.0 * np.log10(2.0), rtol=1e-12)
 
 
@@ -549,7 +554,7 @@ def test_reference_figure_draws_the_corrected_level_against_table_i1() -> None:
     import matplotlib.pyplot as plt
 
     res = building.rainfall_reference_correction(
-        _I1_LEVEL + 1.0, 2.2 / (_I1_BANDS * 2.0 * _I1_ETA_REF)
+        _I1_LEVEL + 1.0, 2.2 / (_I1_BANDS * 0.5 * _I1_ETA_REF)
     )
     ax = res.plot()
     np.testing.assert_allclose(

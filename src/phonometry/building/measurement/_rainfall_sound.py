@@ -65,6 +65,12 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 import numpy as np
 
+from ..._internal.decay_limits import (
+    reverberation_time_advisory,
+    spacing_fraction,
+    structural_reverberation_time_advisory,
+    warn_unresolved_decay,
+)
 from ..._internal.display import RichDisplay
 from ..._internal.frozen import OwnsArrays
 from ..._internal.levels_math import energy_sum
@@ -79,6 +85,7 @@ from ..._internal.validation import (
     require_ranks,
     require_same_length,
 )
+from .flanking_transmission import ReverberationTimeWarning
 from .floor_covering_improvement import OctaveBandSpectrum
 from .laboratory_insulation import background_correction
 
@@ -688,7 +695,10 @@ def rainfall_reference_correction(
     :param l_i_reference: :math:`L_{I,\mathrm{ref}}` of the reference specimen per
         band, in dB re 1 pW/m² (e.g. ``rainfall_sound(...).l_i``).
     :param structural_reverberation_time: Its structural reverberation time
-        per band, measured to ISO 10140-4, in s.
+        per band, measured to ISO 10140-4, in s. Clause 4.7 of that standard
+        measures it in accordance with ISO 10848-1, 7.3, which bounds how
+        short it can be in a one-third-octave band (see
+        :func:`~phonometry.building.total_loss_factor`).
     :param frequencies: Band centre frequencies, in Hz, each one of the 18
         bands of Table I.1 (100 Hz to 5 000 Hz); ``None`` takes all 18.
     :return: A :class:`RainfallReferenceCorrection`.
@@ -698,6 +708,8 @@ def rainfall_reference_correction(
     :raises TypeError: if ``frequencies``, ``l_i_reference`` or
         ``structural_reverberation_time`` holds a text or a value that is not a real
         number.
+    :warns ReverberationTimeWarning: when ``structural_reverberation_time`` is
+        not above ``70/(4 f)`` in a band (ISO 10848-1:2017, 7.3.5).
     """
     freqs = (
         np.asarray(_RAIN_BANDS_HZ, dtype=np.float64)
@@ -722,6 +734,12 @@ def rainfall_reference_correction(
     )
     l_ic_reference = _table_values(
         RAINFALL_REFERENCE_INTENSITY_LEVELS, freqs, _outside_table_i1
+    )
+    warn_unresolved_decay(
+        ReverberationTimeWarning,
+        structural_reverberation_time_advisory(
+            t_s, freqs, name="structural_reverberation_time"
+        ),
     )
     eta = _LOSS_FACTOR_CONSTANT / (freqs * t_s)  # Formula (I.1)
     eta_ref = 10.0 ** (eta_ref_db / 10.0)
@@ -916,7 +934,11 @@ def rainfall_sound(
         ``(bands,)`` for one position of the rain generator or
         ``(positions, bands)`` for several, which are added energetically.
     :param reverberation_time: Reverberation time of the test room per band,
-        in s.
+        in s. ISO 10140-4:2010, 4.6 measures it as ISO 3382-2 describes, from
+        5 dB below the initial level over a preferred range of 20 dB; in
+        the 18 bands of the rating,
+        ``phonometry.room.decay_time(..., fraction=3, limits=(100.0, 5000.0))``,
+        whose default evaluation range is that T20.
     :param frequencies: Band centre frequencies, in Hz.
     :param volume: Volume of the test room, in m³.
     :param excited_area_m2: Area of the specimen directly excited by the rain,
@@ -934,6 +956,10 @@ def rainfall_sound(
         not one number.
     :raises ValueError: If the shapes disagree, a level is not finite, a time,
         frequency, volume or area is not positive, or a band has no correction.
+    :warns ReverberationTimeWarning: when ``reverberation_time`` times the
+        bandwidth of its band filter is not above 4 (ISO 3382-2:2008, 7.3,
+        NOTE); the bands are taken for one-third-octave bands unless every
+        step between them is a whole number of octaves.
     """
     freqs = require_positive_array(frequencies, "frequencies")
     levels = real_array(l_pr, "l_pr")
@@ -975,6 +1001,15 @@ def rainfall_sound(
         - 10.0 * np.log10(area)
     )  # Formula (K.1)
     correction, l_i_norm, l_ia_norm = _normalized(freqs, l_i, reference_correction)
+    warn_unresolved_decay(
+        ReverberationTimeWarning,
+        reverberation_time_advisory(
+            t,
+            freqs,
+            fraction=1 if spacing_fraction(freqs) == 1 else 3,
+            name="reverberation_time",
+        ),
+    )
     return RainfallSoundResult(
         frequencies=freqs,
         l_i=l_i,

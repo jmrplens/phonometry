@@ -145,6 +145,10 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, Literal, cast
 import numpy as np
 
 from ..._internal.boundary import round_half_up
+from ..._internal.decay_limits import (
+    reverberation_time_advisory,
+    warn_unresolved_decay,
+)
 from ..._internal.display import RichDisplay
 from ..._internal.frozen import OwnsArrays, read_only, reduce_with_plain_rows
 from ..._internal.levels_math import energy_mean
@@ -157,6 +161,7 @@ from ..._internal.validation import (
     require_count,
     require_positive,
 )
+from .flanking_transmission import ReverberationTimeWarning
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -1400,6 +1405,8 @@ def service_equipment_level(
     :param reverberation_time: Reverberation time of each band, in s,
         measured by ISO 3382-2 (Clause 8). Only the bands of the
         standardization range are read; the others may be ``nan``.
+        :func:`phonometry.room.decay_time` returns the T20 of that standard
+        by default, in the bands of ``fraction``.
     :param volume: Room volume, in m³, for the normalized levels.
     :param reference_reverberation_time_s: :math:`T_0` of Formula (5), in s
         (0.5 s unless a regulation specifies another value).
@@ -1419,6 +1426,9 @@ def service_equipment_level(
         ``frequencies``, ``levels``, ``reference_reverberation_time_s``,
         ``reverberation_time`` or ``volume`` holds a text or a value that is not a real
         number.
+    :warns ReverberationTimeWarning: when ``reverberation_time`` times the
+        bandwidth of its band filter is not above 4 in a band of the
+        standardization range (ISO 3382-2:2008, 7.3, NOTE).
     """
     require_choice(quantity, "quantity", _QUANTITIES)
     fraction = require_band_fraction(fraction, "fraction")
@@ -1483,6 +1493,19 @@ def service_equipment_level(
         if c_mask is not None:
             unrounded[f"LC,{quantity}{suffix}"] = _weighted_sum(variant, c_corr, c_mask)
     ratings = {k: int(_round_half_up(v)) for k, v in unrounded.items()}
+
+    if reverberation_time is not None:
+        # Read as _standardize read it: one value per band, checked there.
+        times = np.atleast_1d(real_array(reverberation_time, "reverberation_time"))
+        warn_unresolved_decay(
+            ReverberationTimeWarning,
+            reverberation_time_advisory(
+                times[standardizable],
+                nominal[standardizable],
+                fraction=fraction,
+                name="reverberation_time",
+            ),
+        )
 
     reproducibility = np.asarray(
         [SERVICE_EQUIPMENT_REPRODUCIBILITY[fraction][float(f)] for f in nominal]

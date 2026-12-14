@@ -23,6 +23,7 @@ from ._rainfall_sound import (
 from .flanking_transmission import (
     FlankingImpactLevelResult,
     FlankingLevelDifferenceResult,
+    ReverberationTimeWarning,
     StrongCouplingCheck,
     VibrationReductionResult,
     band_mode_count,
@@ -276,6 +277,7 @@ __all__ = [
     "FacadeInsulationResult",
     "FlankingImpactLevelResult",
     "FlankingLevelDifferenceResult",
+    "ReverberationTimeWarning",
     "FloorCoveringImprovementResult",
     "HeavyImpactSourceCheck",
     "HeavyImpactSourceSpec",

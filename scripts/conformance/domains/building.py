@@ -1650,9 +1650,14 @@ def _chk_iso10140_5_reference_pane() -> Outcome:
     bands = np.asarray([row[0] for row in ref.ISO10140_5_TABLE_I1])
     eta_ref = 10.0 ** (np.asarray([row[1] for row in ref.ISO10140_5_TABLE_I1]) / 10.0)
     level = np.asarray([row[2] for row in ref.ISO10140_5_TABLE_I1])
-    res = ph.building.rainfall_reference_correction(
-        level, 2.2 / (bands * 2.0 * eta_ref), frequencies=bands
-    )
+    # Half the reference time is f Ts = 11 at 100 Hz, under the 70/(4 f) of
+    # ISO 10848-1:2017, 7.3.5, so the call advises on it; the row is about
+    # the arithmetic of the three formulas, which the advisory leaves alone.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ph.building.ReverberationTimeWarning)
+        res = ph.building.rainfall_reference_correction(
+            level, 2.2 / (bands * 2.0 * eta_ref), frequencies=bands
+        )
     target = 10.0 * math.log10(2.0)
     matching = int(np.sum(np.abs(res.correction - target) <= 1e-9))
     return count(matching, bands.size, subject="bands")

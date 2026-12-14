@@ -310,6 +310,10 @@ def random_incidence_absorption(
     :param area: Test-sample area ``S``, in square metres.
     :param c1: Speed of sound during ``t1``, in m/s (see :func:`speed_of_sound_iso17497`).
     :param t1: Reverberation time without sample (base plate only), in seconds.
+        ISO 17497-1:2004, 7.5 sets the integration limit at -30 dB and
+        evaluates between -5 dB and -20 dB:
+        ``phonometry.room.decay_time(..., fraction=3,
+        evaluation_range=(-5.0, -20.0), integration_limit=-30.0)``.
     :param c2: Speed of sound during ``t2``, in m/s.
     :param t2: Reverberation time with the test sample, in seconds.
     :param m1: Energy attenuation coefficient during ``t1``, in 1/m
@@ -357,6 +361,7 @@ def specular_absorption_coefficient(
     :param area: Test-sample area ``S``, in square metres.
     :param c3: Speed of sound during ``t3``, in m/s.
     :param t3: Reverberation time, rotating base plate without sample, in seconds.
+        Evaluated as ``t1`` of :func:`random_incidence_absorption` is.
     :param c4: Speed of sound during ``t4``, in m/s.
     :param t4: Reverberation time, sample on the rotating turntable, in seconds.
     :param m3: Energy attenuation coefficient during ``t3``, in 1/m; defaults to 0.
@@ -656,6 +661,7 @@ def base_plate_scattering(
     :param area: Test-sample area ``S``, in square metres.
     :param c1: Speed of sound during ``t1``, in m/s.
     :param t1: Reverberation time with the static base plate, in seconds.
+        Evaluated as ``t1`` of :func:`random_incidence_absorption` is.
     :param c3: Speed of sound during ``t3``, in m/s.
     :param t3: Reverberation time with the rotating base plate, in seconds.
     :param m1: Energy attenuation coefficient during ``t1``, in 1/m; defaults to 0.

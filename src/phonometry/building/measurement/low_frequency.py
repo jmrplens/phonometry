@@ -98,6 +98,10 @@ from typing import TYPE_CHECKING, Any, ClassVar, Final, Literal, overload
 
 import numpy as np
 
+from ..._internal.decay_limits import (
+    reverberation_time_advisory,
+    warn_unresolved_decay,
+)
 from ..._internal.frozen import OwnsArrays, read_only
 from ..._internal.levels_math import energy_mean
 from ..._internal.types import as_float_or_array
@@ -108,6 +112,7 @@ from ..._internal.validation import (
     require_scalar,
 )
 from ..._internal.warnings import PhonometryWarning, warn_caller
+from .flanking_transmission import ReverberationTimeWarning
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -166,6 +171,10 @@ LOW_FREQUENCY_VOLUME_LIMIT_M3: Final = 25.0
 #: "for each impact source position"); Part 3 prints the sentence without that
 #: qualifier, and has no second position to repeat them at.
 _MIN_CORNERS: Final = 4
+
+# Mid-band frequency of the octave band whose reverberation time Clause 10.4
+# (Part 3: Clause 8.4) puts in place of the three one-third-octave values.
+_OCTAVE_BAND_OF_THE_PROCEDURE_HZ: Final = 63.0
 
 #: How far a supplied band centre may sit from the nominal 50 / 63 / 80 Hz and
 #: still be that band. The exact one-third-octave centres are 49.6 Hz, 62.5 Hz
@@ -809,6 +818,52 @@ def apply_low_frequency_procedure(
         Clause 10.4, or if a source room brings either half of it.
     :raises TypeError: if ``room`` is not a text, or ``frequencies``, ``levels`` or
         ``reverberation_time`` holds a text or a value that is not a real number.
+    :warns ReverberationTimeWarning: when the 63 Hz octave reverberation time
+        of the procedure, times the bandwidth of that filter, is not above 4
+        (ISO 3382-2:2008, 7.3, NOTE): 0.089 s or less.
+    """
+    result = _low_frequency_result(
+        levels,
+        procedure,
+        frequencies=frequencies,
+        reverberation_time=reverberation_time,
+        room=room,
+    )
+    warn_unresolved_decay(ReverberationTimeWarning, _octave_time_advisory(result))
+    return result
+
+
+def _octave_time_advisory(result: LowFrequencyResult | None) -> str | None:
+    """What to say of a 63 Hz octave time its filter cannot resolve, if anything.
+
+    The wider filter NOTE 2 to Clause 10.4 turns to has a limit of its own,
+    ``B T > 4`` with ``B = 0.71 f`` (ISO 3382-2:2008, 7.1 and the NOTE to
+    7.3). The message is returned and not issued, so that a function that
+    also judges the one-third-octave times says both in one warning.
+    """
+    if result is None or result.reverberation_63_octave is None:
+        return None
+    return reverberation_time_advisory(
+        np.array([result.reverberation_63_octave]),
+        np.array([_OCTAVE_BAND_OF_THE_PROCEDURE_HZ]),
+        fraction=1,
+        name="reverberation_63_octave",
+    )
+
+
+def _low_frequency_result(
+    levels: NumericArrayLike,
+    procedure: LowFrequencyProcedure,
+    *,
+    frequencies: NumericArrayLike,
+    reverberation_time: NumericArrayLike | None,
+    room: Literal["receiving", "source"],
+) -> LowFrequencyResult:
+    """:func:`apply_low_frequency_procedure` without its advisory on the 63 Hz time.
+
+    The insulation functions run the procedure through here and give that
+    advisory themselves, with the one on their one-third-octave times, from
+    :func:`_octave_time_advisory`.
     """
     require_choice(room, "room", _ROOMS)
     levels = real_array(levels, "levels")

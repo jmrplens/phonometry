@@ -102,6 +102,11 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal, overload
 
 import numpy as np
 
+from ..._internal.decay_limits import (
+    reverberation_time_advisory,
+    spacing_fraction,
+    warn_unresolved_decay,
+)
 from ..._internal.display import RichDisplay
 from ..._internal.frozen import OwnsArrays
 from ..._internal.resolve import SignalInput, resolve_fs, resolve_samples
@@ -116,6 +121,7 @@ from ..._internal.validation import (
     require_ranks,
     require_same_length,
 )
+from .flanking_transmission import ReverberationTimeWarning
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -776,7 +782,14 @@ def standardized_max_impact_level(
         ``Li,Fmax`` per band, in dB.
     :param volume: Receiving-room volume ``V``, in m3 (> 0).
     :param reverberation_time: Receiving-room reverberation time ``T`` per
-        band, in seconds (> 0); a scalar is broadcast over the bands.
+        band, in seconds (> 0); a scalar is broadcast over the bands. Clause
+        10.1 measures it as ISO 3382-2 describes, from 5 dB below the initial
+        level over a preferred range of 20 dB, and Clause 5.2 with the
+        rubber ball in one-third-octave bands, those from 50 Hz to 630 Hz
+        at least, or in octave bands:
+        ``phonometry.room.decay_time(..., fraction=3, limits=(50.0, 630.0))``
+        or ``fraction=1, limits=(63.0, 500.0)``, whose default evaluation
+        range is that T20.
     :param frequencies: Optional band centre frequencies, in Hz.
     :param reference_time: Reference reverberation time ``T0``, in seconds
         (Default: 0.5 s).
@@ -787,6 +800,12 @@ def standardized_max_impact_level(
     :raises TypeError: if ``reference_volume`` or ``volume`` is not a single number, or
         ``frequencies``, ``levels`` or ``reverberation_time`` holds a text or a value
         that is not a real number.
+    :warns ReverberationTimeWarning: when ``frequencies`` is given and
+        ``reverberation_time`` times the bandwidth of its band filter is not
+        above 4 in a band (ISO 3382-2:2008, 7.3, NOTE). The bandwidth is
+        read from the spacing of ``frequencies``, a one-third-octave or an
+        octave series with or without bands missing; one band alone, and
+        frequencies of neither series, are not judged.
     """
     li = require_finite_array(levels, "levels")
     v = require_positive(volume, "volume")
@@ -807,6 +826,16 @@ def standardized_max_impact_level(
         )
     correction = fast_reverberation_correction(t, reference_time=reference_time)
     volume_term = float(10.0 * np.log10(v / v0))
+    if freqs is not None:
+        warn_unresolved_decay(
+            ReverberationTimeWarning,
+            reverberation_time_advisory(
+                t,
+                freqs,
+                fraction=spacing_fraction(freqs),
+                name="reverberation_time",
+            ),
+        )
     return StandardizedMaxImpactResult(
         frequencies=freqs,
         measured=li,

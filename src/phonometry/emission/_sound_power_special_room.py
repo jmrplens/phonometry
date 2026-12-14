@@ -753,7 +753,10 @@ def check_special_room_reverberation(
     but keeps it out of the verdict, the clause saying "should".
 
     :param reverberation_time: Measured reverberation time per band, in
-        seconds, in one-third-octave bands as Figure B.3 has them.
+        seconds, in one-third-octave bands as Figure B.3 has them. 6.1
+        refers its measurement to ISO 354, which evaluates it from 5 dB
+        below the initial level over 20 dB (ISO 354:2003, 7.4.1):
+        ``phonometry.room.decay_time(..., fraction=3)``.
     :param frequencies: Band centre frequencies, in hertz.
     :param volume: Volume of the test room, in cubic metres.
     :param nominal_reverberation_time_s: :math:`T_\mathrm{nom}` to check, in

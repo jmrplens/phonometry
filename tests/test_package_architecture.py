@@ -3840,6 +3840,29 @@ WARNING_RELAYS: dict[str, str] = {
 }
 
 
+#: The words rule A16 gives every deprecation, which the suite's
+#: ``filterwarnings`` turns into an error.
+_DEPRECATION_SENTENCE = "is deprecated since phonometry"
+
+
+def is_a_deprecation(call: ast.Call, category: ast.expr) -> bool:
+    """Whether a warning call is a deprecation as rule A16 writes one.
+
+    A deprecation is no advisory of a topic: it is Python's own
+    ``DeprecationWarning``, named as such, with a message that says
+    "is deprecated since phonometry", so that a test meets it on purpose.
+    """
+    if not (isinstance(category, ast.Name) and category.id == "DeprecationWarning"):
+        return False
+    message = call.args[0] if call.args else None
+    return message is not None and any(
+        isinstance(part, ast.Constant)
+        and isinstance(part.value, str)
+        and _DEPRECATION_SENTENCE in part.value
+        for part in ast.walk(message)
+    )
+
+
 def warnings_without_a_topic(path: Path) -> list[str]:
     """Each ``warnings.warn`` in *path* whose category is not a published topic.
 
@@ -3849,7 +3872,8 @@ def warnings_without_a_topic(path: Path) -> list[str]:
     advisory only the rule that silences every other. A helper that warns on
     behalf of several topics takes the category as a parameter typed
     ``type[PhonometryWarning]``. A relay of :data:`WARNING_RELAYS` is left
-    out: the class it warns with is the other process's.
+    out: the class it warns with is the other process's. So is a deprecation
+    (:func:`is_a_deprecation`), which is Python's own class by rule A16.
     """
     import importlib
 
@@ -3878,6 +3902,8 @@ def warnings_without_a_topic(path: Path) -> list[str]:
         if expression is None:
             found.append(f"{where} names no category")
             continue
+        if is_a_deprecation(call, expression):
+            continue
         category = _resolve_category(module, function, expression)
         if isinstance(category, str):
             if category.replace(" ", "") != "type[PhonometryWarning]":
@@ -3891,6 +3917,37 @@ def warnings_without_a_topic(path: Path) -> list[str]:
         ):
             found.append(f"{where} warns with {ast.unparse(expression)}")
     return found
+
+
+@pytest.mark.parametrize(
+    ("source", "expected"),
+    [
+        (
+            "warn_caller('old is deprecated since phonometry 4.2.0 and will be "
+            "removed in 5.0.0; use new.', DeprecationWarning)",
+            True,
+        ),
+        (
+            "warn_caller(f\"'old' of {name}() is deprecated since phonometry "
+            '4.2.0 and will be removed in 5.0.0.", DeprecationWarning)',
+            True,
+        ),
+        ("warn_caller('old is deprecated', DeprecationWarning)", False),
+        (
+            "warn_caller('old is deprecated since phonometry 4.2.0.', UserWarning)",
+            False,
+        ),
+        ("warn_caller(message, DeprecationWarning)", False),
+    ],
+    ids=["A16", "A16 f-string", "no versions", "another class", "unread message"],
+)
+def test_a_deprecation_is_the_builtin_class_with_its_sentence(
+    source: str, *, expected: bool
+) -> None:
+    """Only the form of rule A16 passes the topic check without a topic."""
+    call = ast.parse(source, mode="eval").body
+    assert isinstance(call, ast.Call)
+    assert is_a_deprecation(call, call.args[1]) is expected
 
 
 @pytest.mark.whole_tree

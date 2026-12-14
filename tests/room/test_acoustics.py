@@ -19,7 +19,6 @@ Tolerances are chosen far below the ISO 3382-1 Table A.1 JNDs
 from __future__ import annotations
 
 import dataclasses
-import warnings
 
 import numpy as np
 import pytest
@@ -119,36 +118,42 @@ def test_rt_exponential_per_octave_band() -> None:
     np.testing.assert_allclose(res.t30, t60, rtol=0.01)
     np.testing.assert_allclose(res.edt, t60, rtol=0.01)
     assert bool(np.all(res.t30_valid))
-    # Band-filter group delay smears some early energy past 80 ms, so the
-    # per-band C80 sits below the closed form; the smearing is worst in the
-    # 125 Hz band (~0.58 dB) and smaller above. 0.7 dB (below the 1 dB
-    # Table A.1 JND, was a full 1.0) locks the current accuracy in.
-    np.testing.assert_allclose(res.c80, c_te_closed_form(t60, 0.080), atol=0.7)
+    # The early part is cut from the broadband response and filtered alone
+    # (ISO 3382-1:2009, A.3.4), so no band filter carries early energy past
+    # 80 ms: C80 sits within 0.07 dB of the closed form in every band (worst
+    # in the 250 Hz octave), where filtering first and cutting afterwards read
+    # the 125 Hz octave 0.58 dB low.
+    np.testing.assert_allclose(res.c80, c_te_closed_form(t60, 0.080), atol=0.15)
 
 
-def test_zero_phase_reduces_short_decay_group_delay_bias() -> None:
-    """ISO 3382-2:2008 Clause 7.3 NOTE: time-reversed (zero-phase) octave
-    filtering removes the filter group delay, which otherwise inflates the
-    apparent decay time of a short low-frequency decay. On a deterministic
-    125 Hz damped sinusoid (T = 0.1 s, short enough that the causal fit reads
-    it 7 % to 12 % long) the zero-phase T20/T30 sit closer to the true value
-    than the causal fit. At T = 0.2 s both read it within 0.3 %.
+def test_time_reversed_filtering_reads_a_short_decay_the_forward_filter_smears() -> (
+    None
+):
+    """ISO 3382-2:2008, 7.3 and its NOTE, on a 125 Hz mode of T = 0.1 s.
+
+    The octave filter is 89 Hz wide (ISO 3382-1:2009, 7.1), so B T = 8.9:
+    above the 4 the time-reversal technique needs and below the 16 the
+    forward analysis needs. Time-reversed, the default, T20 and T30 read the
+    decay within 0.2 % (0.1001 s, 0.1001 s); forward they read the ringing of
+    the filter with it, 12 % and 7 % long, and the result says which limit
+    was missed.
     """
     t60, fc = 0.1, 125.89254118
     n = int(1.2 * FS)
     t = np.arange(n) / FS
     # Amplitude decays A60/2 (energy decays A60, i.e. 60 dB) over t60.
     ir = np.exp(-0.5 * A60 * t / t60) * np.sin(2 * np.pi * fc * t)
-    causal = room.room_parameters(ir, FS, limits=(112.0, 140.0), fraction=1)
-    zp = room.room_parameters(
-        ir, FS, limits=(112.0, 140.0), fraction=1, zero_phase=True
-    )
-    for arr in (causal.t20, causal.t30, zp.t20, zp.t30):
-        assert np.isfinite(arr[0])
-    # Both over-estimate the short decay (positive group-delay bias); the
-    # zero-phase estimate is strictly closer to the true T.
-    assert t60 <= zp.t20[0] < causal.t20[0]
-    assert t60 <= zp.t30[0] < causal.t30[0]
+    reversed_ = room.room_parameters(ir, FS, limits=(112.0, 140.0), fraction=1)
+    assert reversed_.t20[0] == pytest.approx(t60, rel=0.005)
+    assert reversed_.t30[0] == pytest.approx(t60, rel=0.005)
+    assert bool(reversed_.t20_valid[0])
+    with pytest.warns(room.RoomAcousticsWarning, match="not above the 16"):
+        forward = room.room_parameters(
+            ir, FS, limits=(112.0, 140.0), fraction=1, decay_filtering="forward"
+        )
+    assert forward.t20[0] > 1.10 * t60
+    assert forward.t30[0] > 1.05 * t60
+    assert not bool(forward.t20_valid[0])
 
 
 # --------------------------------------------------------------------------
@@ -218,18 +223,22 @@ def test_double_slope_edt_below_t30() -> None:
 # Background noise: validity flags (ISO 3382-1, 5.3.3 / 5.2.1)
 # --------------------------------------------------------------------------
 def test_noise_flips_validity_flags() -> None:
-    # Noise floor ~30 dB below the IR maximum: EDT needs 25 dB (10+15),
-    # T20 needs 35 dB (20+15) and T30 needs 45 dB (30+15), so only EDT
-    # stays valid (5.3.3: noise at least evaluation range + 15 dB below
-    # the maximum of the impulse response).
-    rng = np.random.default_rng(11)
+    # Noise floor 40 dB below the IR maximum: EDT needs 35 dB, T20 46 dB and
+    # T30 54 dB with the tail compensated, so only EDT stays valid. With the
+    # floor 30 dB below, none does.
     ir = exponential_ir(1.0, 3.0)
-    noisy = ir + 10.0 ** (-30.0 / 20.0) * rng.standard_normal(ir.size)
+    rng = np.random.default_rng(11)
+    noisy = ir + 10.0 ** (-40.0 / 20.0) * rng.standard_normal(ir.size)
     res = room.room_parameters(noisy, FS, limits=None)
     assert bool(res.edt_valid[0])
     assert not bool(res.t20_valid[0])
     assert not bool(res.t30_valid[0])
-    # Reported dynamic range should sit near the constructed 30 dB.
+    # Reported dynamic range should sit near the constructed 40 dB.
+    assert res.dynamic_range[0] == pytest.approx(40.0, abs=3.0)
+    rng = np.random.default_rng(11)
+    noisier = ir + 10.0 ** (-30.0 / 20.0) * rng.standard_normal(ir.size)
+    res = room.room_parameters(noisier, FS, limits=None)
+    assert not bool(res.edt_valid[0])
     assert res.dynamic_range[0] == pytest.approx(30.0, abs=3.0)
 
 
@@ -387,7 +396,10 @@ def test_parameters_off_the_band_axis_are_refused() -> None:
     """
     ir = multitone_ir(1.0, 3.0, [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0])
     res = room.room_parameters(ir, FS)
-    for field in (f.name for f in dataclasses.fields(res)):
+    per_band = [f.name for f in dataclasses.fields(res) if f.name != "decay_filtering"]
+    assert {"truncation_level", "bandwidth", "early_decay_span"} <= set(per_band)
+    assert {"nonlinearity_t20", "nonlinearity_t30"} <= set(per_band)
+    for field in per_band:
         band_axis = np.asarray(getattr(res, field))
         slipped = np.insert(band_axis, 0, band_axis[0])
         for value in (band_axis[:-1], slipped):
@@ -413,13 +425,15 @@ def test_constant_noise_no_decay_is_finite_and_invalid() -> None:
     """A near-constant-noise 'IR' with no decay must not overflow.
 
     A barely-negative fitted slope (e.g. -1e-16 dB/s) would otherwise make
-    the tail-compensation terms overflow to inf; the -1e-7 dB/s cutoff in
-    _truncation forces a graceful no-truncation return with invalid decays.
+    the tail-compensation terms overflow to inf; a line that does not fall
+    at least 1e-7 dB/s is no decay line, so nothing is cut and nothing is
+    added. A record that ends at the level it starts at has no direct sound
+    to find either, which is reported; an overflow would be raised as an
+    error out of the block.
     """
     rng = np.random.default_rng(0)
     ir = rng.standard_normal(FS)  # stationary noise, no decay envelope
-    with warnings.catch_warnings():
-        warnings.simplefilter("error", RuntimeWarning)
+    with pytest.warns(room.RoomAcousticsWarning, match="could not be told"):
         res = room.room_parameters(ir, FS, limits=None)
     # No decay is measurable -> the T-parameters are NaN and flagged invalid.
     assert not bool(res.edt_valid[0])

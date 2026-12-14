@@ -5,9 +5,9 @@ Same contract as the rest of the library, held by
 ``phonometry._internal.resolve``. What is particular here is that the room
 surface splits in two over how much it needs the rate.
 
-:func:`decay_curve` and :func:`room_parameters` integrate over time and
-read decay times off the curve, so the rate is load-bearing and a bare
-array without one is refused as everywhere else.
+:func:`decay_curve`, :func:`room_parameters` and :func:`decay_time`
+integrate over time and read decay times off the curve, so the rate is
+load-bearing and a bare array without one is refused as everywhere else.
 
 The three deconvolutions are the opposite: the recovery is sample-rate
 agnostic and the rate is only stored on the result so a plot can label its
@@ -30,6 +30,7 @@ from signal_contract import assert_same
 from phonometry.io import Signal
 from phonometry.room import (
     decay_curve,
+    decay_time,
     golay_impulse_response,
     golay_pair,
     impulse_response,
@@ -41,10 +42,17 @@ from phonometry.room import (
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from collections.abc import Callable
 
-    from phonometry.room import DecayCurve, ImpulseResponseResult, RoomAcousticsResult
+    from phonometry.room import (
+        DecayCurve,
+        DecayTimeResult,
+        ImpulseResponseResult,
+        RoomAcousticsResult,
+    )
 
-    #: The two measurements that read time off the record (rate mandatory).
-    _TimedMeasurement = Callable[..., DecayCurve | RoomAcousticsResult]
+    #: The measurements that read time off the record (rate mandatory).
+    _TimedMeasurement = Callable[
+        ..., DecayCurve | DecayTimeResult | RoomAcousticsResult
+    ]
     #: The three deconvolutions, where the rate is only a label.
     _Deconvolution = Callable[..., ImpulseResponseResult]
 
@@ -63,9 +71,37 @@ def _impulse_response(seed: int = 0) -> np.ndarray:
 
 _IR = _impulse_response()
 
-# The two that read time off the record, so the rate is mandatory.
-TIMED = [(decay_curve, {}), (room_parameters, {"limits": (500.0, 1000.0)})]
-TIMED_IDS = [f.__name__ for f, _ in TIMED]
+# Those that read time off the record, so the rate is mandatory, with the
+# keywords that choose the curve, the analysis, the start and the range.
+TIMED: list[tuple[_TimedMeasurement, dict[str, object]]] = [
+    (decay_curve, {}),
+    (decay_curve, {"band": 1000.0, "quantity": "early_decay"}),
+    (decay_curve, {"band": 1000.0, "decay_filtering": "forward"}),
+    (room_parameters, {"limits": (500.0, 1000.0)}),
+    (
+        room_parameters,
+        {"limits": (500.0, 1000.0), "decay_filtering": "forward", "onset_time_s": 0.0},
+    ),
+    (decay_time, {"limits": (500.0, 1000.0)}),
+    (
+        decay_time,
+        {
+            "limits": (500.0, 1000.0),
+            "evaluation_range": (-5.0, -20.0),
+            "integration_limit": -30.0,
+            "onset_time_s": 0.0,
+        },
+    ),
+]
+TIMED_IDS = [
+    "decay_curve",
+    "decay_curve-early_decay",
+    "decay_curve-forward",
+    "room_parameters",
+    "room_parameters-forward-onset",
+    "decay_time",
+    "decay_time-limit-onset",
+]
 
 
 # ---------------------------------------------------------------------------
@@ -75,14 +111,14 @@ TIMED_IDS = [f.__name__ for f, _ in TIMED]
 
 @pytest.mark.parametrize(("func", "kwargs"), TIMED, ids=TIMED_IDS)
 def test_an_uncalibrated_signal_computes_the_bare_array_result(
-    func: _TimedMeasurement, kwargs: dict[str, tuple[float, float]]
+    func: _TimedMeasurement, kwargs: dict[str, object]
 ) -> None:
     assert_same(func(Signal(_IR, FS), **kwargs), func(_IR, FS, **kwargs))
 
 
 @pytest.mark.parametrize(("func", "kwargs"), TIMED, ids=TIMED_IDS)
 def test_a_conflicting_rate_is_refused_a_matching_one_is_not(
-    func: _TimedMeasurement, kwargs: dict[str, tuple[float, float]]
+    func: _TimedMeasurement, kwargs: dict[str, object]
 ) -> None:
     sig = Signal(_IR, FS)
     with pytest.raises(ValueError, match="conflicts with the Signal's own fs"):
@@ -93,7 +129,7 @@ def test_a_conflicting_rate_is_refused_a_matching_one_is_not(
 
 @pytest.mark.parametrize(("func", "kwargs"), TIMED, ids=TIMED_IDS)
 def test_a_bare_array_still_requires_fs(
-    func: _TimedMeasurement, kwargs: dict[str, tuple[float, float]]
+    func: _TimedMeasurement, kwargs: dict[str, object]
 ) -> None:
     with pytest.raises(ValueError, match="fs is required"):
         func(_IR, **kwargs)
@@ -101,7 +137,7 @@ def test_a_bare_array_still_requires_fs(
 
 @pytest.mark.parametrize(("func", "kwargs"), TIMED, ids=TIMED_IDS)
 def test_a_calibrated_signal_is_scaled_and_then_cancels(
-    func: _TimedMeasurement, kwargs: dict[str, tuple[float, float]]
+    func: _TimedMeasurement, kwargs: dict[str, object]
 ) -> None:
     """The factor is applied and then cancels, which is not the same as ignored.
 

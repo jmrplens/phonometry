@@ -9,10 +9,11 @@ below runs the public entry point on a small, deterministic input and hands back
 the result it returns, which is what the plot contract in
 ``tests/test_result_plots.py`` and the per-domain content assertions both draw.
 
-Two of them build the dataclass directly, and say why in their docstrings: the
-wide-band ``IntensityResult`` needs centres two decades apart to exercise the
-log-axis bar widths, and the invalid-band ``RoomAcousticsResult`` needs exactly
-one band flagged on every decay-time series. Everything else goes through the
+Three of them build the dataclass directly, and say why in their docstrings:
+the wide-band ``IntensityResult`` needs centres two decades apart to exercise
+the log-axis bar widths, the invalid-band ``RoomAcousticsResult`` needs exactly
+one band flagged on every decay-time series, and the unresolved-band one needs
+exactly one band its filter cannot resolve. Everything else goes through the
 same call a user would write.
 
 The tests tree is on ``sys.path`` (``pythonpath = ["tests"]`` in pyproject), so
@@ -1649,6 +1650,38 @@ def _room_with_one_invalid_band() -> ph.room.RoomAcousticsResult:
         ts=np.zeros(3),
         dynamic_range=np.array([60.0, 5.0, 60.0]),
         curvature=np.zeros(3),
+    )
+
+
+def _room_with_one_unresolved_band() -> ph.room.RoomAcousticsResult:
+    """A RoomAcousticsResult whose first band the filter cannot resolve.
+
+    Every band has 60 dB of dynamic range, so the flags rest on the product
+    of bandwidth and decay time alone (ISO 3382-2:2008, 7.3 and its NOTE): at
+    100 Hz the one-third-octave filter is 23 Hz wide and the decay time
+    0.15 s, a product of 3.45 under the 4 of the time-reversed analysis, and
+    six times the 0.02 s its first 10 dB take is a product of 2.76 under 16.
+    Built directly so that exactly that band is flagged, on all three series.
+    """
+    freq = np.array([100.0, 500.0, 1000.0])
+    times = np.array([0.15, 1.0, 1.0])
+    return ph.room.RoomAcousticsResult(
+        frequencies=freq,
+        edt=times.copy(),
+        t20=times.copy(),
+        t30=times.copy(),
+        c50=np.zeros(3),
+        c80=np.zeros(3),
+        d50=np.zeros(3),
+        ts=np.zeros(3),
+        dynamic_range=np.full(3, 60.0),
+        curvature=np.zeros(3),
+        truncation_level=np.full(3, -55.0),
+        bandwidth=0.23 * freq,
+        early_decay_span=np.array([0.02, 1.0 / 6.0, 1.0 / 6.0]),
+        nonlinearity_t20=np.array([12.0, 1.0, 1.0]),
+        nonlinearity_t30=np.array([8.0, 1.0, 1.0]),
+        decay_filtering="time_reversed",
     )
 
 

@@ -21,16 +21,28 @@ onset detection and truncation handling, so agreeing within one JND on a
 4.5 s decay is as strong an equivalence as the parameter definition
 supports.
 
-Two edge cases are asserted at the looser bound below instead of one JND:
-the 100 Hz early-energy ratios (C80 -0.9 dB, C50 -1.5 dB, D50 -0.09, and
-at 250 Hz Ts +13 ms), where a one-third-octave filter's group delay is
-comparable to the early/late split so the ratio is dominated by the onset
-convention; and EDT at 5 kHz (+6.5 %), where the air-absorption-shortened
-decay leaves the 0 to -10 dB fit only ~0.1 s of data. C50 and D50 at
-100 Hz, Ts at 250 Hz and the 5 kHz EDT sit outside one JND, and C80 at
-100 Hz just inside it. Every parameter in every band is still pinned
-within three JNDs; nothing is left unasserted. The room-acoustics guide
-works this comparison through for the reader, edge cases included.
+T20 (within 2.2 %), T30 (within 1.4 %), C80 (within 0.51 dB), C50 (within
+0.59 dB) and D50 (within 0.034) agree within one JND in every band. Eight
+cells are asserted at the looser bound below instead:
+
+- the centre time at 100, 125, 160, 200 and 315 Hz, which this library
+  reads 28.2, 26.4, 16.3, 16.5 and 12.7 ms under the workbook. Counted on
+  each band signal after filtering, as version 4.1.0 of this library did,
+  the same five read within 5 ms of the workbook: the difference is the
+  delay of the band filter, which grows as the band narrows.
+  ISO 3382-1:2009, A.3.4 names that delay as the problem and asks to
+  "time-window the broadband impulse response before any filtering", which
+  is what the library does now: its centre time counts the energy of each
+  sample at the time it arrived;
+- the early decay time at 160 Hz (+6.7 %) and 5 kHz (+7.1 %), and at 200 Hz
+  (+5.04 %), which sits on the JND itself. The first 10 dB of this response
+  fall in steps, and a line through them moves with the sample it ends at:
+  at 160 Hz by 0.4 % for a 0.07 dB change of the level it stops at.
+
+Every parameter in every band is still pinned within three JNDs (the
+worst cells are 2.82 for Ts and 1.42 for EDT); nothing is left unasserted.
+The room-acoustics guide works this comparison through for the reader,
+edge cases included.
 """
 
 from __future__ import annotations
@@ -100,14 +112,25 @@ def test_band_layout_matches_the_published_table() -> None:
     assert np.allclose(frequency, _BANDS, rtol=0.06)
 
 
+#: The cells held at the outer bound and not at one JND (module docstring).
+_EDT_BEYOND_ONE_JND = (160, 200, 5000)
+_EDT_ON_THE_JND = 200
+_TS_BEYOND_ONE_JND = (100, 125, 160, 200, 315)
+
+
 def test_decay_times_within_one_jnd() -> None:
     """EDT, T20, T30 against the published row, 5 % JND each.
 
-    EDT at 5 kHz is the noise-limited exception held at the outer bound
-    (see the module docstring); T20 and T30 hold everywhere.
+    EDT at 160 Hz, 200 Hz and 5 kHz is held at the outer bound (see the
+    module docstring); T20 and T30 hold everywhere.
     """
     for name, lib, pub, bands in (
-        ("EDT", _RESULT.edt, _EDT, _BANDS[:-1]),
+        (
+            "EDT",
+            _RESULT.edt,
+            _EDT,
+            tuple(b for b in _BANDS if b not in _EDT_BEYOND_ONE_JND),
+        ),
         ("T20", _RESULT.t20, _T20, _BANDS),
         ("T30", _RESULT.t30, _T30, _BANDS),
     ):
@@ -123,22 +146,40 @@ def test_decay_validity_flags_hold_over_the_whole_range() -> None:
 
 
 def test_clarity_definition_and_centre_time_within_one_jnd() -> None:
-    """C80, C50, D50 (from 125 Hz) and Ts (except 250 Hz) against the row.
+    """C80, C50 and D50 in every band, and Ts from 250 Hz, against the row.
 
-    The excluded bands are the onset-convention-limited ones discussed in
-    the module docstring; they stay pinned by the outer-bound test.
+    The centre time of the five bands left out carries the delay of the
+    workbook's band filter (module docstring); they stay pinned by the
+    outer-bound test.
     """
-    for band in _BANDS[1:]:
+    for band in _BANDS:
         i = _index(band)
         assert abs(_RESULT.c80[i] - _C80[i]) <= _JND_CLARITY_DB, ("C80", band)
         assert abs(_RESULT.c50[i] - _C50[i]) <= _JND_CLARITY_DB, ("C50", band)
         assert abs(_RESULT.d50[i] - _D50[i]) <= _JND_D50, ("D50", band)
     for band in _BANDS:
-        if band == 250:
+        if band in _TS_BEYOND_ONE_JND:
             continue
         i = _index(band)
         delta_ms = abs(_RESULT.ts[i] * 1000.0 - _TS_MS[i])
         assert delta_ms <= _JND_TS_MS, ("Ts", band)
+
+
+def test_cells_beyond_one_jnd_are_the_ones_stated() -> None:
+    """The exceptions are exceptions: each one is beyond one JND.
+
+    A cell that came back inside would mean the analysis had changed, and
+    the list above with it. EDT at 200 Hz is 0.04 % over the JND and is not
+    asked to stay on either side of it.
+    """
+    for band in _EDT_BEYOND_ONE_JND:
+        if band == _EDT_ON_THE_JND:
+            continue
+        i = _index(band)
+        assert _RESULT.edt[i] / _EDT[i] - 1.0 > _JND_DECAY_REL, ("EDT", band)
+    for band in _TS_BEYOND_ONE_JND:
+        i = _index(band)
+        assert _TS_MS[i] - _RESULT.ts[i] * 1000.0 > _JND_TS_MS, ("Ts", band)
 
 
 def test_every_parameter_every_band_within_the_outer_bound() -> None:

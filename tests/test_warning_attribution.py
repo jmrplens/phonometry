@@ -367,6 +367,13 @@ def _auditorium() -> None:
     room.sound_strength(room_ir, reference, _FS, limits=None)
 
 
+def _room_acoustics() -> None:
+    # A 125 Hz mode that decays in 22 ms: B T = 2, under the 4 of ISO 3382-2:2008, 7.3 NOTE.
+    t = np.arange(int(0.5 * _FS)) / _FS
+    mode = np.sin(2.0 * np.pi * 125.89254117941672 * t) * 10.0 ** (-3.0 * t / 0.0224)
+    room.room_parameters(mode, _FS, limits=(120.0, 130.0))
+
+
 def _spatial_decay() -> None:
     room.check_background_margin([80.0, 70.0, 66.0], 60.0)
 
@@ -602,6 +609,7 @@ _CASES: dict[str, tuple[type[Warning], Callable[..., None]]] = {
         _occupational_exposure,
     ),
     "auditorium": (room.AuditoriumWarning, _auditorium),
+    "room-acoustics": (room.RoomAcousticsWarning, _room_acoustics),
     "spatial-decay": (room.SpatialDecayWarning, _spatial_decay),
     "tone-burst": (signals.ToneBurstWarning, _tone_burst),
     "human-vibration": (vibration.HumanVibrationWarning, _human_vibration),

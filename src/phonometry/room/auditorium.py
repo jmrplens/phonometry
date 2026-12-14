@@ -69,13 +69,8 @@ from .._internal.validation import (
 )
 from .._internal.warnings import PhonometryWarning, advisories_held, warn_caller
 from ..metrology import REFERENCE_VALUES
-from ._shared import (
-    noise_power,
-    onset_index,
-    split_bands,
-    truncation,
-    validate_ir,
-)
+from . import _decay
+from ._shared import NOISE_TAIL_FRACTION, BandBank, validate_ir
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -182,28 +177,16 @@ MAX_DIRECTIVITY_STEP_DEG = 12.5
 
 #: The integral of Equations (A.2) and (A.3) runs to a time "greater than or
 #: equal to the point at which the decay curve has decreased by 30 dB"
-#: (ISO 3382-1:2009, A.2.1). A room response whose noise floor sits less
-#: than this far below its peak was cut short of that point.
+#: (ISO 3382-1:2009, A.2.1). A room response that meets its background noise,
+#: or ends on its last sample, before it has decayed this far was cut short
+#: of that point. A record that digital silence follows without having met a
+#: noise floor ended because the response did, and one made of separate
+#: arrivals has no decay curve to follow down: neither is held to it.
 #:
 #: The rule is checked on the room response only. The free-field response is
-#: a direct arrival with no reverberant decay behind it, and what falls away
-#: after its peak is the band filter's own ring-down: a legitimate 50 ms
-#: anechoic window gives the 125 Hz octave band about 28 dB of it, which
-#: says nothing about the measurement and everything about the filter.
+#: a direct arrival with no reverberant decay behind it, so there is no decay
+#: curve to follow down 30 dB.
 _MINIMUM_DECAY_RANGE_DB = 30.0
-
-#: Filter ring-downs a response must hold after its direct sound before its
-#: lowest band can be said to have finished.
-#:
-#: A fractional-octave filter is a resonator, and its own energy decays over
-#: roughly 2.2 Q / f_c seconds to 60 dB, which at 125 Hz in an octave band is
-#: about 25 ms. A record that stops before that has not collected the band's
-#: energy, and its exposure level is short. Measured against a long
-#: reference, an anechoic window of 40 ms after the direct sound is 0.04 dB
-#: light at 125 Hz, one of 20 ms is 0.9 dB light, one of 10 ms is 13 dB light
-#: and one of 2 ms is 40 dB light. One ring-down separates the harmless from
-#: the rest, and it is what this module asks for.
-_MINIMUM_RING_DOWNS = 1.0
 
 #: Offset of Equation (A.9), in decibels: the free-field spread from a sound
 #: power level to the sound pressure level at 10 m. The closed form is
@@ -223,91 +206,266 @@ class AuditoriumWarning(PhonometryWarning):
     """A measurement outside the conditions ISO 3382-1:2009 prints for it."""
 
 
-def _filter_quality_factor(fraction: int | np.integer[Any]) -> float:
-    r"""Quality factor of an IEC 61260 filter of the given bandwidth fraction.
+@dataclass(frozen=True)
+class _Response:
+    """A response accepted for its bands, and where its direct sound starts.
 
-    The band edges sit at :math:`f_c 2^{\pm 1/2n}`, so the relative
-    bandwidth is :math:`2^{1/2n} - 2^{-1/2n}` and Q is its reciprocal: 1.41
-    for an octave and 4.32 for a one-third octave, whatever the centre.
+    :ivar x: The record as it was given.
+    :ivar live: The record up to its last sample that is not zero: what
+        follows is digital silence, which holds no background noise.
+    :ivar onset: The start of the direct sound, found on the broadband
+        response (ISO 3382-1:2009, A.3.4), and the start of the integrals
+        from t = 0, 1 ms earlier.
     """
-    # The filter bank read it already; read here, it is read on every path.
-    require_scalar(fraction, "fraction")
-    edge = float(2.0 ** (1.0 / (2.0 * fraction)))
-    return 1.0 / (edge - 1.0 / edge)
+
+    x: NDArray[np.float64]
+    live: NDArray[np.float64]
+    onset: _decay.Onset
+
+    def sample(self, seconds: float, fs: float) -> int:
+        """Sample of the record that lies ``seconds`` after the direct sound."""
+        return self.onset.index + round(seconds * fs)
+
+    @property
+    def complete(self) -> bool:
+        """Whether digital silence follows the record: it was recorded whole."""
+        return self.live.size < self.x.size
+
+    @property
+    def ends_in_arrivals(self) -> bool:
+        """Whether the record ends in separate arrivals and not in noise.
+
+        True when most samples of its last tenth, the stretch the noise of a
+        band is estimated from, counted from the direct sound to the last
+        sample that is not zero, are exact zeros. Such a record holds
+        digital silence between its last arrivals: there is no background
+        noise in it to estimate, and no decay a line could follow. What a
+        band filter shows there is its own ringing around each arrival.
+        """
+        held = self.live.size - self.onset.start
+        tail = max(1, round(NOISE_TAIL_FRACTION * held))
+        return _mostly_silence(self.live[-tail:])
+
+    def with_onset(self, onset: _decay.Onset) -> _Response:
+        """The same record timed from the direct sound of another one."""
+        return _Response(x=self.x, live=self.live, onset=onset)
 
 
-def _exposure_level(p2: NDArray[np.float64], fs: float) -> float:
-    """Sound pressure exposure level of one squared band response.
+def _mostly_silence(samples: NDArray[np.float64]) -> bool:
+    """Whether most samples of a stretch are exact zeros.
 
-    The integral is truncated where the fitted decay meets the noise floor
-    and the missing tail is compensated with the fitted rate, which is the
-    treatment ISO 3382-1:2009, 5.3.3, Equation (3) prints for exactly this
-    integral and which :func:`phonometry.room.decay_curve` already gives the
-    same response. Without it the answer would depend on how long the tape
-    ran: A.2.1 puts a lower bound on the upper limit and no upper one, and
-    every second of noise past the decay adds energy that is not the
-    source's. A response with no measurable noise floor is integrated whole,
-    so a synthetic one is unaffected.
+    Background noise leaves no sample at zero, bar the few a coarse
+    quantiser rounds there. A stretch that is mostly exact zeros is digital
+    silence with, at most, separate arrivals in it.
     """
-    index, tail, _ = truncation(p2, fs, noise_power(p2))
-    energy = float(np.sum(p2[:index])) / fs + tail
-    return float(10.0 * np.log10(energy / (_T0 * _P0**2)))
+    return bool(2 * np.count_nonzero(samples) < samples.size)
 
 
-def _band_energy(
-    band: NDArray[np.float64], index: int, name: str
+def _response(ir: Signal | NumericArrayLike, fs: float) -> _Response:
+    """Accept a response and find the start of its direct sound."""
+    x = validate_ir(ir, fs)
+    live = x[: _decay.live_length(x)]
+    return _Response(x=x, live=live, onset=_decay.broadband_onset(live, fs))
+
+
+def _bands(
+    fs: float, limits: tuple[float, float] | None, fraction: int | np.integer[Any]
+) -> BandBank | None:
+    """The bands of an analysis, or ``None`` for the broadband response."""
+    return None if limits is None else BandBank(fs, limits, fraction)
+
+
+def _n_bands(bank: BandBank | None) -> int:
+    """How many values an analysis returns: one per band, or one broadband."""
+    return 1 if bank is None else bank.n_bands
+
+
+def _frequencies(bank: BandBank | None) -> NDArray[np.float64] | None:
+    """The exact mid-band frequencies of an analysis, in Hz."""
+    return None if bank is None else bank.frequencies
+
+
+def _filtered(
+    windows: NDArray[np.float64], bank: BandBank | None, index: int
 ) -> NDArray[np.float64]:
-    """One band squared, from its own direct sound onwards (A.2.1)."""
-    p2 = real_array(band, name, copy=True) ** 2
-    if not np.any(p2 > 0.0):
-        msg = f"Band {index} of '{name}' has no energy."
+    """Windows cut from broadband responses, each filtered alone by one band.
+
+    ISO 3382-1:2009, A.3.4: "The best approach for avoiding the filter delay
+    problems is to time-window the broadband impulse response before any
+    filtering", after which the parts "are filtered separately, and the
+    integration periods [...] are increased to include the energy delayed by
+    the filters". Each row is filtered between zeros and comes back whole,
+    with what the filter rang before and after it.
+
+    :param windows: The windows, one per row, on a shared time axis.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response, whose windows come back as they are.
+    :param index: Which band.
+    :return: The band signals, one per row, longer than the windows by the
+        zeros the band was given to ring into.
+    """
+    if bank is None:
+        return windows
+    return bank.filter(
+        index, windows, lead=bank.pad(index), trail=_decay.ring_down(bank, index)
+    )
+
+
+def _energy(signal: NDArray[np.float64], fs: float) -> float:
+    """Energy of a band signal: the sum of its squared samples over ``fs``."""
+    return float(np.einsum("i,i->", signal, signal)) / fs
+
+
+def _level(energy: float, reference: float = 1.0) -> float:
+    """Level of an energy over a reference in dB; ``-inf`` for none."""
+    return 10.0 * math.log10(energy / reference) if energy > 0.0 else -math.inf
+
+
+def _refuse_short(response: _Response, fs: float, stop: float) -> None:
+    """Refuse a record that ends before a closed window does.
+
+    A closed window that runs past the end of the response raises rather
+    than shortening: an 80 ms early energy taken over the 48 ms that were
+    recorded is not the printed quantity, and the part that was never
+    recorded is missing from every integral that reaches into it, so the
+    ratio it would give is off by an amount with no fixed sign.
+    """
+    held = response.x.size - response.onset.index
+    if response.sample(stop, fs) > response.x.size:
+        msg = (
+            f"The response holds {held / fs:.4g} s after its direct "
+            f"sound, and ISO 3382-1:2009 integrates to {stop:g} s; "
+            "shortening the window would not give the printed quantity."
+        )
         raise ValueError(msg)
-    return p2[onset_index(p2) :]
 
 
-def _decay_range_is_thin(p2: NDArray[np.float64]) -> bool:
-    """Whether a band never falls the 30 dB A.2.1 asks the integral to reach.
+def _crossing(response: _Response, integration: _decay.Integration) -> int:
+    """Sample of the record at which a band meets its background noise."""
+    return max(integration.stop - integration.record_start, response.onset.start)
 
-    A response with no measurable noise floor decays as far as it is asked
-    to, so it is not thin.
+
+def _band_integration(
+    response: _Response, fs: float, bank: BandBank | None, index: int
+) -> _decay.Integration | None:
+    """Backward integral of one band, where its record has noise or a decay.
+
+    The integral of ISO 3382-1:2009, 5.3.3 estimates the background noise
+    from the end of the record and fits a line to the decay above it. A
+    record made of separate arrivals with digital silence between them has
+    neither, and the estimate then reads the ringing of the band filter: a
+    reversed filter rings before each arrival, the last tenth of the band
+    signal holds the ringing before the last one, and a line through the
+    arrivals is not the decay of a room. ``None`` is returned for such a
+    record, told by its exact zeros (:func:`_mostly_silence`): where the
+    record ends in arrivals (:attr:`_Response.ends_in_arrivals`), and where
+    what follows the point at which the band is said to meet its noise is
+    mostly digital silence, which no noise floor is.
     """
-    floor = noise_power(p2)
-    if floor <= 0.0:
-        return False
-    return bool(float(np.max(p2)) / floor < 10.0 ** (_MINIMUM_DECAY_RANGE_DB / 10.0))
+    if response.ends_in_arrivals:
+        return None
+    integration = _decay.analyse_band(
+        response.live, fs, response.onset, bank, index, early=False
+    ).integration
+    if integration.seen and _mostly_silence(
+        response.live[_crossing(response, integration) :]
+    ):
+        return None
+    return integration
 
 
-def _ring_down_seconds(centre_hz: float, fraction: int | np.integer[Any]) -> float:
-    """How long a band filter of that centre needs to ring down.
+@dataclass(frozen=True)
+class _OpenIntegral:
+    """What one band holds of a response from each sample to the end of its decay.
 
-    The 2.2 is the number of cycles a one-pole envelope of quality factor
-    :math:`Q` takes to fall 60 dB divided by :math:`Q`, so the product is
-    the settling time of the filter and not of the room.
+    :ivar energy: Energy the band holds of the response from each sample on,
+        from ``start`` to ``stop``, the tail past ``stop`` included.
+    :ivar start: First sample, the start of the integrals from t = 0.
+    :ivar stop: One past the last sample integrated: where the band meets
+        its background noise, or the end of the record.
+    :ivar noise_met: Whether the band met its background noise inside the
+        record, so that the noise power was taken from each sample and the
+        integral stopped there.
+    :ivar cut_short: Whether the integral was closed before the band had
+        decayed the 30 dB that ISO 3382-1:2009, A.2.1 asks it to reach.
     """
-    return _MINIMUM_RING_DOWNS * 2.2 * _filter_quality_factor(fraction) / centre_hz
+
+    energy: NDArray[np.float64]
+    start: int
+    stop: int
+    noise_met: bool
+    cut_short: bool
 
 
-def _warn_short_ring_down(name: str, short: list[tuple[float, float]]) -> None:
-    """Warn about the band that is furthest from having rung down."""
-    if not short:
-        return
-    needed, held = max(short)
-    warn_caller(
-        f"'{name}' holds {held * 1e3:.0f} ms after its direct sound and "
-        f"a band of it needs about {needed * 1e3:.0f} ms for its filter "
-        "to ring down, so that band's exposure level is short of the "
-        "energy the response actually carries.",
-        AuditoriumWarning,
+def _open_integral(
+    response: _Response, fs: float, bank: BandBank | None, index: int
+) -> _OpenIntegral:
+    """Integral of one band of a response from each sample to infinity.
+
+    The curve of the response windowed before it is filtered
+    (ISO 3382-1:2009, A.3.5), closed the way 5.3.3 closes a backward
+    integral: it stops where the line fitted to the squared band response
+    crosses the background noise, the noise power is taken from each sample
+    up to there, and the part cut off is added as the constant C of
+    Equation (3). A record that ends while it still decays is continued
+    along that line from its last sample.
+
+    Neither is done where the record itself says there is nothing to
+    estimate or to continue:
+
+    - A record made of separate arrivals with digital silence between them
+      holds no background noise and no decay (:func:`_band_integration`).
+    - A record that digital silence follows was recorded whole. Where its
+      band never meets a noise floor, nothing lies past its last sample.
+
+    Both are integrated whole: every sample counts, nothing is taken from
+    it and nothing is added. The integral is cut short of the 30 dB of A.2.1
+    when a tail was added less than 30 dB under the whole energy, or when a
+    record that ends on its last sample holds too little of a decay to fit
+    a line and less than 30 dB between its maximum and what it ends at.
+
+    :param response: The response, timed from the direct sound the integral
+        counts from.
+    :param fs: Sample rate in Hz.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param index: Which band.
+    :return: The integral from each sample on.
+    """
+    onset = response.onset
+    kernel = None if bank is None else _decay.band_kernel(bank, index)
+    increments = _decay.early_increments(response.live, kernel)
+    integration = _band_integration(response, fs, bank, index)
+    if integration is None or (response.complete and not integration.seen):
+        held = increments[onset.start :]
+        energy = np.asarray(np.cumsum(held[::-1])[::-1] / fs, dtype=np.float64)
+        return _OpenIntegral(
+            energy=energy if energy.size else np.zeros(1),
+            start=onset.start,
+            stop=max(response.live.size, onset.start),
+            noise_met=False,
+            cut_short=False,
+        )
+    early = _decay.early_curve(increments, fs, onset, integration)
+    cut_short = settled(early.truncation_level) > -_MINIMUM_DECAY_RANGE_DB
+    if not cut_short and not math.isfinite(integration.decay_constant):
+        cut_short = settled(integration.dynamic_range) < _MINIMUM_DECAY_RANGE_DB
+    return _OpenIntegral(
+        energy=early.energy,
+        start=early.start,
+        stop=early.stop,
+        noise_met=integration.seen,
+        cut_short=bool(cut_short),
     )
 
 
 def _warn_cut_short(name: str) -> None:
     """Warn about a room response that never reaches 30 dB of decay."""
     warn_caller(
-        f"'{name}' has a band whose noise floor is less than "
-        f"{_MINIMUM_DECAY_RANGE_DB:g} dB below its peak, so the room "
-        "response was cut short of the point ISO 3382-1:2009, A.2.1 asks "
-        "the integral to reach.",
+        f"'{name}' has a band that decays less than "
+        f"{_MINIMUM_DECAY_RANGE_DB:g} dB before it meets its noise floor or "
+        "the record ends, so the room response was cut short of the point "
+        "ISO 3382-1:2009, A.2.1 asks the integral to reach.",
         AuditoriumWarning,
     )
 
@@ -321,25 +479,38 @@ def _band_exposure_levels(
     *,
     check_decay: bool = False,
 ) -> tuple[NDArray[np.float64] | None, NDArray[np.float64]]:
-    """Per-band exposure levels of one response, from its own direct sound."""
-    x = validate_ir(ir, fs)
-    frequency, bands = split_bands(x, fs, limits, fraction, name="limits")
-    levels = np.empty(len(bands), dtype=np.float64)
+    """Per-band exposure levels of one response, from its own direct sound.
+
+    The energy of each band is that of the response windowed before it is
+    filtered (ISO 3382-1:2009, A.3.4, A.3.5), from 1 ms before the direct
+    sound: what the band filter delivers when it is fed the broadband
+    response from there on, its own ringing included however short the
+    record. The integral is truncated where the fitted decay meets the noise
+    floor and the missing tail is compensated with the fitted rate, which is
+    the treatment 5.3.3, Equation (3) prints for exactly this integral and
+    which :func:`phonometry.room.decay_curve` gives the same response.
+    Without it the answer would depend on how long the tape ran: A.2.1 puts a
+    lower bound on the upper limit and no upper one, and every second of
+    noise past the decay adds energy that is not the source's. A response
+    made of separate arrivals, and one that digital silence follows before
+    it has met a noise floor, are integrated whole, so a synthetic one is
+    unaffected (:func:`_open_integral`).
+    """
+    response = _response(ir, fs)
+    bank = _bands(fs, limits, fraction)
+    levels = np.empty(_n_bands(bank), dtype=np.float64)
     thin = False
-    short: list[tuple[float, float]] = []
-    for index, band in enumerate(bands):
-        p2 = _band_energy(band, index, name)
-        thin = thin or _decay_range_is_thin(p2)
-        if frequency is not None:
-            needed = _ring_down_seconds(float(frequency[index]), fraction)
-            held = p2.size / fs
-            if held < needed:
-                short.append((needed, held))
-        levels[index] = _exposure_level(p2, fs)
-    _warn_short_ring_down(name, short)
+    for index in range(levels.size):
+        integral = _open_integral(response, fs, bank, index)
+        energy = float(integral.energy[0])
+        if not energy > 0.0:
+            msg = f"Band {index} of '{name}' has no energy."
+            raise ValueError(msg)
+        thin = thin or integral.cut_short
+        levels[index] = _level(energy, _T0 * _P0**2)
     if thin and check_decay:
         _warn_cut_short(name)
-    return frequency, levels
+    return _frequencies(bank), levels
 
 
 @overload
@@ -380,12 +551,33 @@ def sound_pressure_exposure_level(
                 \ \mathrm{dB}
 
     with :math:`T_0 = 1` s and :math:`p_0 = 20` uPa. Time zero is the start
-    of the direct sound (A.2.1), found per band with the A.3.4 trigger, and
-    the integral runs to the end of the response supplied.
+    of the direct sound (A.2.1), found once on the broadband response
+    (A.3.4) and shared by every band, and the integral opens 1 ms before it,
+    so that its edge falls in the background and not inside the rise of the
+    direct sound.
 
-    A.2.1 asks that end to lie at or beyond the point where the decay curve
-    has fallen 30 dB. Whether a room response reaches it is visible in the
-    ``dynamic_range`` of
+    The response is windowed before it is filtered (A.3.4, A.3.5): each band
+    holds the energy its filter delivers when it is fed the broadband
+    response from that point on, the ringing of the filter included, so a
+    record that stops a few milliseconds after its direct sound still gives
+    the whole energy of its lowest band. The integral stops where the fitted
+    decay of the band meets its background noise, the noise power is
+    subtracted up to there, and the tail cut off is added back with the
+    fitted rate (5.3.3, Equation (3)). A record that ends on its last sample
+    while the band still decays is continued along the fitted decay from
+    there.
+
+    A record tells by its exact zeros when there is nothing to subtract or
+    to continue. One that digital silence follows was recorded whole: where
+    its band meets no noise floor, the integral is the energy of its samples
+    and nothing is added. One made of separate arrivals with digital silence
+    between them has no background noise and no decay to fit: it is
+    integrated whole as well, whether it ends in silence or on its last
+    arrival.
+
+    A.2.1 asks the upper limit to lie at or beyond the point where the decay
+    curve has fallen 30 dB. Whether a room response reaches it is visible in
+    the ``truncation_level`` of
     :func:`phonometry.room.room_parameters`, and
     :func:`sound_strength` raises :class:`AuditoriumWarning` when it does
     not; this function evaluates whatever it is given, because the same
@@ -777,11 +969,12 @@ def sound_strength(
     :func:`sound_strength_from_power`, from the source's power level, goes
     in the second slot.
 
-    Both responses are split into the same bands and each is integrated
-    from its own direct sound, so a common gain on the pair cancels
-    exactly. A gain applied to only one of them does not: the two
-    recordings must share a calibration, which is the whole reason G needs
-    a calibrated source where every other measure in Table A.1 does not.
+    Both responses are read in the same bands and each is integrated from
+    its own direct sound, as :func:`sound_pressure_exposure_level` does it,
+    so a common gain on the pair cancels exactly. A gain applied to only one
+    of them does not: the two recordings must share a calibration, which is
+    the whole reason G needs a calibrated source where every other measure
+    in Table A.1 does not.
 
     :param ir: Impulse response measured in the room under test (1D).
     :param reference_ir: Impulse response of the same source at 10 m in a
@@ -881,37 +1074,6 @@ IACC_JND = 0.075
 LATERAL_WEIGHTINGS: tuple[LateralWeighting, ...] = ("squared", "cosine")
 
 
-def _window_energy(
-    p2: NDArray[np.float64], fs: float, start: float, stop: float | None
-) -> float:
-    """Energy of a squared response between two times from its own sample 0.
-
-    A closed window that runs past the end of the response raises rather
-    than shortening: an 80 ms early energy taken over the 48 ms that were
-    recorded is not the printed quantity, and the part that was never
-    recorded is missing from every integral that reaches into it, so the
-    ratio it would give is off by an amount with no fixed sign.
-    """
-    first = round(start * fs)
-    wanted = None if stop is None else round(stop * fs)
-    if wanted is not None and wanted > p2.size:
-        msg = (
-            f"The response holds {p2.size / fs:.4g} s after its direct "
-            f"sound, and ISO 3382-1:2009 integrates to {stop:g} s; "
-            "shortening the window would not give the printed quantity."
-        )
-        raise ValueError(msg)
-    last = p2.size if wanted is None else wanted
-    if first >= last:
-        msg = (
-            f"The response is too short for the {start:g} s to "
-            f"{stop if stop is not None else float('inf'):g} s window "
-            f"ISO 3382-1:2009 asks for at fs={fs} Hz."
-        )
-        raise ValueError(msg)
-    return float(np.sum(p2[first:last])) / fs
-
-
 @dataclass(frozen=True)
 class LateralEnergyResult(OwnsArrays):
     r"""Per-band early lateral energy fraction (ISO 3382-1:2009, A.2.4).
@@ -989,7 +1151,19 @@ def early_lateral_energy_fraction(
     microphone aimed as A.2.4 asks has no direct sound to trigger on, so its
     own onset would land on the first strong reflection and shift both
     limits by that much. Both integrals here are timed from the direct sound
-    of ``ir``, band by band.
+    of ``ir``, found once on the broadband response (A.3.4) for every band.
+
+    **Each window is cut before it is filtered** (A.3.4). A band filter
+    delays and spreads what it is given, by more than the 5 ms of the lower
+    limit in the low bands, so a window laid over a filtered response holds
+    energy that arrived outside it. Here the 5 ms to 80 ms of the lateral
+    response and the first 80 ms of the omnidirectional one are cut from the
+    broadband responses, each is filtered alone, and the whole of what the
+    filter gives back is integrated. The window of the denominator opens
+    1 ms before the direct sound, so that the direct sound falls inside it
+    whole. For Equation (A.15) the omnidirectional response is cut to the
+    5 ms to 80 ms of the numerator as well, and the product is taken between
+    the two filtered windows.
 
     :param ir: Impulse response measured with the omnidirectional microphone
         at the measurement point (1D).
@@ -1019,43 +1193,71 @@ def early_lateral_energy_fraction(
     with advisories_held():
         require_choice(weighting, "weighting", LATERAL_WEIGHTINGS)
         fs = resolve_fs(ir, fs, name="ir")
-        omni = validate_ir(ir, fs)
-        lateral = validate_ir(lateral_ir, resolve_fs(lateral_ir, fs, name="lateral_ir"))
-        if omni.shape != lateral.shape:
+        omni = _response(ir, fs)
+        lateral = _response(lateral_ir, resolve_fs(lateral_ir, fs, name="lateral_ir"))
+        if omni.x.shape != lateral.x.shape:
             msg = (
-                f"'ir' has {omni.size} samples and 'lateral_ir' has "
-                f"{lateral.size}; the two microphones record one event at one "
+                f"'ir' has {omni.x.size} samples and 'lateral_ir' has "
+                f"{lateral.x.size}; the two microphones record one event at one "
                 "point, so their responses share a time axis."
             )
             raise ValueError(msg)
 
-        frequency, omni_bands = split_bands(omni, fs, limits, fraction)
-        _, lateral_bands = split_bands(lateral, fs, limits, fraction)
-        start, stop = EARLY_LATERAL_WINDOW_S
+        bank = _bands(fs, limits, fraction)
+        _refuse_short(omni, fs, EARLY_ENERGY_LIMIT_S)
+        opens = omni.onset.start
+        first = omni.sample(EARLY_LATERAL_WINDOW_S[0], fs)
+        last = omni.sample(EARLY_LATERAL_WINDOW_S[1], fs)
+        closes = omni.sample(EARLY_ENERGY_LIMIT_S, fs)
+        # One time axis for the three windows, from where the denominator
+        # opens: the product of (A.15) is taken sample by sample.
+        windows = np.zeros((3, max(last, closes) - opens), dtype=np.float64)
+        windows[0, : closes - opens] = omni.x[opens:closes]
+        windows[1, first - opens : last - opens] = lateral.x[first:last]
+        windows[2, first - opens : last - opens] = omni.x[first:last]
+        if weighting == "squared":
+            windows = windows[:2]
 
-        fractions = np.empty(len(omni_bands), dtype=np.float64)
-        for index, (band, lateral_band) in enumerate(
-            zip(omni_bands, lateral_bands, strict=True)
-        ):
-            p2 = band.astype(np.float64) ** 2
-            if not np.any(p2 > 0.0):
+        fractions = np.empty(_n_bands(bank), dtype=np.float64)
+        for index in range(fractions.size):
+            filtered = _filtered(windows, bank, index)
+            total = _energy(filtered[0], fs)
+            if not total > 0.0:
                 msg = f"Band {index} of 'ir' has no energy."
                 raise ValueError(msg)
-            onset = onset_index(p2)
-            p2 = p2[onset:]
-            lateral_p = lateral_band.astype(np.float64)[onset:]
             numerator = (
-                lateral_p**2
+                _energy(filtered[1], fs)
                 if weighting == "squared"
-                else np.abs(lateral_p * band.astype(np.float64)[onset:])
+                else float(np.sum(np.abs(filtered[1] * filtered[2]))) / fs
             )
-            fractions[index] = _window_energy(
-                numerator, fs, start, stop
-            ) / _window_energy(p2, fs, 0.0, EARLY_ENERGY_LIMIT_S)
+            fractions[index] = numerator / total
 
         return LateralEnergyResult(
-            frequencies=frequency, energy_fraction=fractions, weighting=weighting
+            frequencies=_frequencies(bank),
+            energy_fraction=fractions,
+            weighting=weighting,
         )
+
+
+def _late_level(integral: _OpenIntegral, boundary: int) -> float:
+    """Exposure level of what a band holds of a response from ``boundary`` on.
+
+    Read from the curve of the response windowed before it is filtered
+    (ISO 3382-1:2009, A.3.5), which stops where the band meets its noise and
+    carries the tail from there. A boundary at or past that point leaves
+    nothing measured to integrate: the level is NaN where the noise hid it
+    and ``-inf`` where the record simply holds nothing after it.
+
+    :param integral: The open integral of the band.
+    :param boundary: Sample of the record the integral starts at.
+    :return: The level in dB re (20 uPa)² s.
+    """
+    if boundary >= integral.stop:
+        return math.nan if integral.noise_met else -math.inf
+    energy = float(integral.energy[boundary - integral.start])
+    if integral.noise_met and not energy > 0.0:
+        return math.nan
+    return _level(energy, _T0 * _P0**2)
 
 
 @dataclass(frozen=True)
@@ -1125,7 +1327,19 @@ def late_lateral_sound_level(
     given under :func:`early_lateral_energy_fraction`: a figure-of-eight
     microphone aimed as A.2.5 asks has no direct sound to trigger on, and an
     80 ms boundary placed on its first reflection is not the printed one.
-    ``ir`` supplies that time zero and nothing else.
+    ``ir`` supplies that time zero, found on its broadband response (A.3.4),
+    and nothing else.
+
+    **The lateral response is cut at 80 ms before it is filtered** (A.3.4,
+    A.3.5): each band holds the energy its filter delivers when it is fed
+    the broadband lateral response from 80 ms on. The integral is open, so it
+    is closed the way the sound strength closes its own: it stops where the
+    fitted decay of the band meets the background noise, the noise power is
+    subtracted up to there, and the tail cut off is added back with the
+    fitted rate (5.3.3, Equation (3)). A band whose lateral response meets
+    its noise before the 80 ms boundary has nothing left to measure and
+    comes back NaN. A band whose lateral response holds nothing after 80 ms
+    has the level of no energy, minus infinity.
 
     :param ir: Impulse response measured with the omnidirectional microphone
         at the measurement point (1D), for its direct sound.
@@ -1162,30 +1376,32 @@ def late_lateral_sound_level(
             raise ValueError(msg)
 
         fs = resolve_fs(ir, fs, name="ir")
-        omni = validate_ir(ir, fs)
-        lateral = validate_ir(lateral_ir, resolve_fs(lateral_ir, fs, name="lateral_ir"))
-        if omni.shape != lateral.shape:
+        omni = _response(ir, fs)
+        lateral = _response(lateral_ir, resolve_fs(lateral_ir, fs, name="lateral_ir"))
+        if omni.x.shape != lateral.x.shape:
             msg = (
-                f"'ir' has {omni.size} samples and 'lateral_ir' has "
-                f"{lateral.size}; the two microphones record one event at one "
+                f"'ir' has {omni.x.size} samples and 'lateral_ir' has "
+                f"{lateral.x.size}; the two microphones record one event at one "
                 "point, so their responses share a time axis."
             )
             raise ValueError(msg)
 
-        frequency, omni_bands = split_bands(omni, fs, limits, fraction)
-        _, lateral_bands = split_bands(lateral, fs, limits, fraction)
+        bank = _bands(fs, limits, fraction)
+        boundary = omni.sample(LATE_LATERAL_START_S, fs)
+        if boundary >= lateral.x.size:
+            msg = (
+                f"The response is too short for the {LATE_LATERAL_START_S:g} s "
+                "to inf s window ISO 3382-1:2009 asks for at "
+                f"fs={fs} Hz."
+            )
+            raise ValueError(msg)
 
-        levels = np.empty(len(omni_bands), dtype=np.float64)
-        for index, (band, lateral_band) in enumerate(
-            zip(omni_bands, lateral_bands, strict=True)
-        ):
-            p2 = band.astype(np.float64) ** 2
-            if not np.any(p2 > 0.0):
-                msg = f"Band {index} of 'ir' has no energy."
-                raise ValueError(msg)
-            late = lateral_band.astype(np.float64)[onset_index(p2) :] ** 2
-            energy = _window_energy(late, fs, LATE_LATERAL_START_S, None)
-            levels[index] = 10.0 * np.log10(energy / (_T0 * _P0**2))
+        lateral = lateral.with_onset(omni.onset)
+        levels = np.empty(_n_bands(bank), dtype=np.float64)
+        for index in range(levels.size):
+            levels[index] = _late_level(
+                _open_integral(lateral, fs, bank, index), boundary
+            )
 
         if reference_ir is not None:
             _, reference = _band_exposure_levels(
@@ -1216,7 +1432,7 @@ def late_lateral_sound_level(
                 raise ValueError(msg) from exc
 
         return LateLateralResult(
-            frequencies=frequency,
+            frequencies=_frequencies(bank),
             levels=levels - reference,
             reference_level=reference,
         )
@@ -1338,8 +1554,23 @@ def interaural_cross_correlation(
     sound to a time of the order of the reverberation time, which is the
     default here; :data:`IACC_EARLY_WINDOW_S` is the early coefficient and
     :data:`IACC_LATE_START_S` starts the reverberant one. Time zero is the
-    direct sound, located on the two channels together so that a listener
-    turned away from the source does not move it.
+    direct sound, found on the broadband response of each ear (A.3.4) and
+    taken from the ear it reaches first, so that a listener turned away from
+    the source does not move it. A window from zero opens 1 ms before it.
+
+    **The window is cut before the responses are filtered** (A.3.4): the two
+    ears are cut to the window on the broadband responses, each cut is
+    filtered alone, and the correlation is taken over the whole of what the
+    band filter gives back. A window laid over filtered responses instead
+    holds what the filter delayed into it from before, which in the 125 Hz
+    octave band is most of an 80 ms window.
+
+    **An open window stops at the background noise.** B.4 prints its upper
+    limit as infinity and reads it as "a time of the order of the
+    reverberation time"; here it is the point at which the fitted decay of
+    the band meets the noise (5.3.3) in the ear that reaches it first, past
+    which the two ears hold their own noise and nothing of the room. A band
+    that never reaches its noise is correlated to the end of the record.
 
     :param left: Impulse response at the entrance to the left ear canal (1D).
     :param right: Impulse response at the entrance to the right ear canal
@@ -1347,24 +1578,27 @@ def interaural_cross_correlation(
     :param fs: Sample rate in Hz. Required for bare arrays; a
         :class:`~phonometry.io.Signal` brings its own.
     :param window: ``(t_1, t_2)`` in seconds from the direct sound, with
-        ``t_2`` ``None`` for the end of the response.
+        ``t_2`` ``None`` for the open end: the point at which the band meets
+        its background noise, or the end of the response where it never does.
     :param limits: ``(f_min, f_max)`` band-centre limits in Hz; default the
         octave bands 125 Hz to 4 kHz, which is the range B.4 names. ``None``
         correlates the broadband responses.
     :param fraction: Bandwidth fraction (1 = octave, 3 = one-third octave).
     :return: An :class:`InterauralCorrelationResult` with one entry per band.
+        A band that meets its noise before an open window starts has nothing
+        to correlate, and its coefficient, delay and function are NaN.
     :raises ValueError: If a response is not one-dimensional or is silent, if
         the two channels are of different lengths, if the window starts before
-        the direct sound or is empty or reversed, or if a band has no energy
-        inside it.
+        the direct sound or is empty or reversed, if the record ends before
+        the window starts, or if a band has no energy inside it.
     """
     fs = resolve_fs(left, fs, name="left")
-    left_x = validate_ir(left, fs)
-    right_x = validate_ir(right, resolve_fs(right, fs, name="right"))
-    if left_x.shape != right_x.shape:
+    left_ear = _response(left, fs)
+    right_ear = _response(right, resolve_fs(right, fs, name="right"))
+    if left_ear.x.shape != right_ear.x.shape:
         msg = (
-            f"'left' has {left_x.size} samples and 'right' has "
-            f"{right_x.size}; the two ears hear one event, so their "
+            f"'left' has {left_ear.x.size} samples and 'right' has "
+            f"{right_ear.x.size}; the two ears hear one event, so their "
             "responses share a time axis."
         )
         raise ValueError(msg)
@@ -1384,88 +1618,121 @@ def interaural_cross_correlation(
     if stop is not None and stop <= start:
         msg = f"'window' must run forwards in time, got {window!r}."
         raise ValueError(msg)
-
-    frequency, left_bands = split_bands(left_x, fs, limits, fraction, name="limits")
-    _, right_bands = split_bands(right_x, fs, limits, fraction, name="limits")
+    bank = _bands(fs, limits, fraction)
 
     # Time zero from the two channels together: a head turned away from the
     # source hears the direct sound in one ear before the other, and the
-    # window must not follow the ear that happens to be nearer.
-    onset = onset_index(
-        left_x.astype(np.float64) ** 2 + right_x.astype(np.float64) ** 2
-    )
+    # window must not follow the ear that happens to be farther.
+    onset = min(left_ear.onset, right_ear.onset, key=lambda found: found.index)
+    left_ear, right_ear = left_ear.with_onset(onset), right_ear.with_onset(onset)
+    delay = round(start * fs)
+    first = onset.index + delay if delay else onset.start
+    size = left_ear.x.size
+    last = size if stop is None else min(size, left_ear.sample(stop, fs))
+    if first >= last:
+        msg = (
+            f"The window {start:g} s to "
+            f"{stop if stop is not None else float('inf'):g} s holds no "
+            f"samples of the response at fs={fs} Hz."
+        )
+        raise ValueError(msg)
     reach = round(IACC_SEARCH_S * fs)
     lags = np.arange(-reach, reach + 1, dtype=np.int64)
 
-    curves = np.empty((len(left_bands), lags.size), dtype=np.float64)
-    for index, (left_band, right_band) in enumerate(
-        zip(left_bands, right_bands, strict=True)
-    ):
+    curves = np.empty((_n_bands(bank), lags.size), dtype=np.float64)
+    for index in range(curves.shape[0]):
+        closes = last
+        if stop is None:
+            closes = min(
+                last,
+                _noise_crossing(left_ear, fs, bank, index),
+                _noise_crossing(right_ear, fs, bank, index),
+            )
         curves[index] = _correlation_curve(
-            left_band.astype(np.float64)[onset:],
-            right_band.astype(np.float64)[onset:],
-            fs,
-            start,
-            stop,
-            lags,
-            index,
+            left_ear.x, right_ear.x, (first, closes), lags, bank, index
         )
 
     peak = np.argmax(np.abs(curves), axis=1)
+    coefficient = np.abs(curves[np.arange(curves.shape[0]), peak])
     return InterauralCorrelationResult(
-        frequencies=frequency,
-        coefficient=np.abs(curves[np.arange(curves.shape[0]), peak]),
-        delay=lags[peak] / fs,
+        frequencies=_frequencies(bank),
+        coefficient=coefficient,
+        delay=np.where(np.isnan(coefficient), np.nan, lags[peak] / fs),
         lag=lags / fs,
         correlation=curves,
     )
 
 
+def _noise_crossing(
+    response: _Response, fs: float, bank: BandBank | None, index: int
+) -> int:
+    """Sample at which a band of a response meets its background noise.
+
+    The truncation point of ISO 3382-1:2009, 5.3.3: where the line fitted to
+    the squared band response crosses the noise. A band that never reaches
+    its noise inside the record has none, and neither has a record made of
+    separate arrivals with digital silence between them
+    (:func:`_band_integration`); the size of the record is returned.
+    """
+    integration = _band_integration(response, fs, bank, index)
+    if integration is None or not integration.seen:
+        return response.x.size
+    return _crossing(response, integration)
+
+
 def _correlation_curve(
     left: NDArray[np.float64],
     right: NDArray[np.float64],
-    fs: float,
-    start: float,
-    stop: float | None,
+    window: tuple[int, int],
     lags: NDArray[np.int64],
-    band: int,
+    bank: BandBank | None,
+    index: int,
 ) -> NDArray[np.float64]:
-    """Equation (B.1) evaluated at every lag of the (B.2) search window.
+    r"""Equation (B.1) evaluated at every lag of the (B.2) search window.
 
-    The denominator is the one printed: the energies of both channels over
-    the same fixed window, not over the window the lag shifts the right
-    channel into. Over a millisecond the two readings differ by little, but
-    the printed one is what a hand calculation from the page gives.
+    The window is cut from the broadband responses before they are filtered
+    (ISO 3382-1:2009, A.3.4): both ears are cut to it, and each cut is
+    filtered alone. The limits of the integrals of (B.1) are those cuts, and
+    the sums run over the whole of what the band filter gives back, the
+    numerator at :math:`t + \tau` in the right ear. The energies under the
+    root are then those of the two signals the numerator multiplies, which
+    is what bounds the function by one at every lag.
+
+    :param left: The left-ear record.
+    :param right: The right-ear record, of the same length.
+    :param window: First sample of the window and one past its last.
+    :param lags: The lags of the search window, in samples.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param index: Which band.
+    :return: The correlation function at each lag; NaN throughout for a band
+        that met its noise before the window opened.
     """
-    first = round(start * fs)
-    last = left.size if stop is None else min(left.size, round(stop * fs))
+    first, last = window
     if first >= last:
-        msg = (
-            f"The window {start:g} s to "
-            f"{stop if stop is not None else float('inf'):g} s holds no "
-            f"samples of band {band} at fs={fs} Hz."
-        )
-        raise ValueError(msg)
-    window_left = left[first:last]
-    energy_left = float(np.sum(window_left**2))
-    energy_right = float(np.sum(right[first:last] ** 2))
+        return np.full(lags.size, np.nan)
+    cuts = np.stack((left[first:last], right[first:last]))
+    left_band, right_band = _filtered(cuts, bank, index)
+    energy_left = float(np.einsum("i,i->", left_band, left_band))
+    energy_right = float(np.einsum("i,i->", right_band, right_band))
     if energy_left <= 0.0 or energy_right <= 0.0:
         msg = (
-            f"Band {band} has no energy inside the window, so its "
+            f"Band {index} has no energy inside the window, so its "
             "correlation is not defined."
         )
         raise ValueError(msg)
 
-    # p_r(t + tau) with tau running over the search window: the samples that
-    # fall outside the record contribute nothing, which is what the upper
-    # limit of an integral over a finite recording means.
+    # p_l(t) p_r(t + tau), summed over the whole of what the filter returned.
     products = np.empty(lags.size, dtype=np.float64)
+    length = left_band.size
     for position, lag in enumerate(lags):
-        low, high = first + int(lag), last + int(lag)
-        shifted = np.zeros(window_left.size, dtype=np.float64)
-        taken = right[max(0, low) : max(0, min(right.size, high))]
-        shifted[max(0, -low) : max(0, -low) + taken.size] = taken
-        products[position] = float(np.sum(window_left * shifted))
+        shift = int(lag)
+        low, high = max(0, -shift), min(length, length - shift)
+        products[position] = float(
+            np.einsum(
+                "i,i->", left_band[low:high], right_band[low + shift : high + shift]
+            )
+        )
     return np.asarray(products / np.sqrt(energy_left * energy_right))
 
 
@@ -1578,6 +1845,15 @@ def stage_support(
     second, which matters in any hall whose reverberation time is longer
     than that. The equations govern, and ``docs/ERRATA.md`` records the rest.
 
+    **Each window is cut before it is filtered** (A.3.4). The direct window
+    is 10 ms long, and an octave filter at 250 Hz rings for longer than
+    that: laid over a filtered response, the window loses part of the direct
+    sound to the gap after it and the early window gains it, which raises
+    both supports. Here the three windows are cut from the broadband
+    response, timed from its direct sound, each is filtered alone, and the
+    whole of what the filter gives back is integrated. The direct window
+    opens 1 ms before the direct sound, so that it falls inside whole.
+
     :param ir: Impulse response measured on the platform (1D), 1.0 m from
         the acoustic centre of an omnidirectional source.
     :param fs: Sample rate in Hz. Required for a bare array; a
@@ -1597,29 +1873,38 @@ def stage_support(
     # still what the caller meets under -W error.
     with advisories_held():
         fs = resolve_fs(ir, fs, name="ir")
-        x = validate_ir(ir, fs)
-        frequency, bands = split_bands(x, fs, limits, fraction)
+        response = _response(ir, fs)
+        bank = _bands(fs, limits, fraction)
+        # The first window the record cannot hold is the one the refusal names.
+        _refuse_short(response, fs, EARLY_SUPPORT_WINDOW_S[1])
+        _refuse_short(response, fs, LATE_SUPPORT_WINDOW_S[1])
+        # The three windows on one time axis, from where the direct one
+        # opens: 1 ms before the direct sound, so that it falls inside whole.
+        opens = response.onset.start
+        closes = response.sample(LATE_SUPPORT_WINDOW_S[1], fs)
+        windows = np.zeros((3, closes - opens), dtype=np.float64)
+        direct_stop = response.sample(STAGE_DIRECT_WINDOW_S[1], fs)
+        windows[0, : direct_stop - opens] = response.x[opens:direct_stop]
+        for row, (start, stop) in enumerate(
+            (EARLY_SUPPORT_WINDOW_S, LATE_SUPPORT_WINDOW_S), start=1
+        ):
+            first, last = response.sample(start, fs), response.sample(stop, fs)
+            windows[row, first - opens : last - opens] = response.x[first:last]
 
-        early = np.empty(len(bands), dtype=np.float64)
-        late = np.empty(len(bands), dtype=np.float64)
-        for index, band in enumerate(bands):
-            p2 = band.astype(np.float64) ** 2
-            if not np.any(p2 > 0.0):
+        early = np.empty(_n_bands(bank), dtype=np.float64)
+        late = np.empty(_n_bands(bank), dtype=np.float64)
+        for index in range(early.size):
+            filtered = _filtered(windows, bank, index)
+            direct = _energy(filtered[0], fs)
+            if not direct > 0.0:
                 msg = f"Band {index} of 'ir' has no energy."
                 raise ValueError(msg)
-            p2 = p2[onset_index(p2) :]
-            # The A.3.4 trigger puts the direct sound at sample zero of the
-            # trimmed band and that sample is non-zero by construction, so the
-            # denominator of both equations always has something in it.
-            direct = _window_energy(p2, fs, *STAGE_DIRECT_WINDOW_S)
-            early[index] = 10.0 * np.log10(
-                _window_energy(p2, fs, *EARLY_SUPPORT_WINDOW_S) / direct
-            )
-            late[index] = 10.0 * np.log10(
-                _window_energy(p2, fs, *LATE_SUPPORT_WINDOW_S) / direct
-            )
+            early[index] = _level(_energy(filtered[1], fs), direct)
+            late[index] = _level(_energy(filtered[2], fs), direct)
 
-        return StageSupportResult(frequencies=frequency, early=early, late=late)
+        return StageSupportResult(
+            frequencies=_frequencies(bank), early=early, late=late
+        )
 
 
 #: Maximum deviation of source directivity in dB, by octave band centre in

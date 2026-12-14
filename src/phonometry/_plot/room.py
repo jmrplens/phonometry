@@ -3,7 +3,8 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING, Any, Literal, cast, overload
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Any, Final, Literal, cast, overload
 
 import numpy as np
 
@@ -21,10 +22,12 @@ from .common import (
     _C_TERTIARY,
     _LEGEND_UPPER_RIGHT,
     _band_axis,
+    _decay_floor,
     _draw_decay_times,
     _fit_segment,
     _format_freq,
     _freq_axis,
+    _legend_key,
     _new_axes,
     _new_axes_column,
     _time_axis,
@@ -67,6 +70,29 @@ _TIME_LABEL = "Time [s]"
 
 #: Shared legend entry of the backward-integrated energy-decay curve.
 _SCHROEDER_DECAY_LABEL = "Schroeder decay"
+
+#: Legend entry of the hatched bars of the per-band figure: the decay times
+#: a validity flag of the result rejects (ISO 3382-2:2008, 7.3 speaks of
+#: "the lower limit conditions for reliable results").
+_NOT_RELIABLE_LABEL = "Not reliable"
+
+#: Legend entry of the decay curve of a response windowed before it is
+#: filtered (ISO 3382-1:2009, A.3.4), which the early decay time is read from.
+_EARLY_DECAY_LABEL = "Decay curve for the EDT"
+
+#: The decay times read from each of the two decay curves, with the range of
+#: each in dB (EDT 0 to -10, ISO 3382-1:2009, A.2.2; T20 -5 to -25 and T30 -5
+#: to -35, ISO 3382-2:2008, Clause 6) and the stroke and color of its line.
+#: T20 and T30 keep the colors of their bars in the per-band figure.
+_DECAY_FITS: Final = MappingProxyType(
+    {
+        "reverberation": (
+            ("T20", (-5.0, -25.0), "--", _C_SECONDARY),
+            ("T30", (-5.0, -35.0), "-.", _C_TERTIARY),
+        ),
+        "early_decay": (("EDT", (0.0, -10.0), "-", _C_QUATERNARY),),
+    }
+)
 
 #: Shared y-axis label of the octave-band spectrum plots (NC / RC).
 _OCTAVE_BAND_SPL_LABEL = "Octave-band SPL [dB]"
@@ -146,10 +172,13 @@ _STRINGS: dict[str, str] = {
     "Band": "Banda",
     "Broadband": "Banda ancha",
     "Clarity [dB]": "Claridad [dB]",
+    _NOT_RELIABLE_LABEL: "No fiable",
     _TIME_LABEL: "Tiempo [s]",
     "Level re steady state [dB]": "Nivel re estado estacionario [dB]",
     "ISO 3382 Schroeder decay curve": "Curva de caída de Schroeder ISO 3382",
     _SCHROEDER_DECAY_LABEL: "Decaimiento de Schroeder",
+    "ISO 3382 decay curve for the EDT": "Curva de caída para el EDT ISO 3382",
+    _EARLY_DECAY_LABEL: "Curva de caída para el EDT",
     "Log-magnitude envelope": "Envolvente de magnitud logarítmica",
     "Level re peak [dB]": "Nivel re pico [dB]",
     "Amplitude (norm.)": "Amplitud (norm.)",
@@ -336,11 +365,14 @@ def plot_room_acoustics(
 ) -> Axes | TwoPanels:
     """Per-band decay times (EDT/T20/T30) and clarity (C50/C80).
 
-    The first panel shows the three decay times as grouped bars per band,
-    invalid bands (failing the ISO 3382 evaluation-range criterion) hatched
-    and greyed; the second panel shows C50 and C80.  When ``ax`` is given
-    the two series are drawn on that single axes (times only) so the plot
-    can be composed.
+    The first panel shows the three decay times as grouped bars per band. A
+    bar is hatched and greyed where the flag of its value is false
+    (``edt_valid``, ``t20_valid``, ``t30_valid``): the value could not be
+    evaluated, the dynamic range is too short for it, or the band is too
+    narrow to resolve the decay (ISO 3382-2:2008, 7.3). The legend then
+    names the hatching. The second panel shows C50 and C80.  When ``ax`` is
+    given the two series are drawn on that single axes (times only) so the
+    plot can be composed.
 
     :param result: A :class:`~phonometry.room.acoustics.RoomAcousticsResult`.
     :param ax: Existing axes for a single-panel (decay-times only) plot, or
@@ -357,12 +389,15 @@ def plot_room_acoustics(
         axes = _new_axes_column(2, figsize=(7.5, 6.0), sharex=True)
         ax_times = axes[0]
 
-    _draw_decay_times(ax_times, positions, result, **kwargs)
+    rejected = _draw_decay_times(ax_times, positions, result, **kwargs)
+    if rejected is not None:
+        # The entry of the hatching is a copy of a bar that carries it.
+        _legend_key(ax_times, _t(_NOT_RELIABLE_LABEL, language), like=rejected)
     ax_times.set_ylabel(_t("Reverberation time [s]", language))
     ax_times.set_title(_t("ISO 3382 decay times and clarity", language))
     _band_axis(ax_times, labels, xlabel=None, language=language)
     ax_times.grid(visible=True, axis="y", alpha=0.3)
-    ax_times.legend(loc="best", fontsize="small")
+    ax_times.legend(loc="best", fontsize="small", ncols=3 if rejected is None else 4)
 
     if single:
         if use_freq_axis:
@@ -618,7 +653,11 @@ def plot_late_lateral(
     """Per-band late lateral sound level over the Table A.1 range.
 
     Draws the Equation (A.17) energy average of the four octave bands from
-    125 Hz to 1 kHz as a horizontal line whenever the result spans them.
+    125 Hz to 1 kHz as a horizontal line whenever the result spans them and
+    holds a level in each. A band with no level, NaN where the lateral
+    response met its noise before 80 ms and minus infinity where it holds
+    nothing after 80 ms, is left as a gap in the curve, and the average,
+    which Equation (A.17) takes over four levels, is not drawn without it.
 
     :param result: A :class:`~phonometry.room.auditorium.LateLateralResult`.
     :param ax: Existing axes, or ``None`` to create a figure.
@@ -645,7 +684,7 @@ def plot_late_lateral(
         label=_t(_TABLE_A1_RANGE_LABEL, language),
     )
     picked = _band_indices(result.frequencies, LATE_LATERAL_AVERAGE_BANDS_HZ)
-    if picked is not None:
+    if picked is not None and bool(np.all(np.isfinite(values[picked]))):
         ax.axhline(
             late_lateral_average(values[picked]),
             color=_C_SECONDARY,
@@ -656,7 +695,8 @@ def plot_late_lateral(
         )
     style_default(kwargs, "color", _C_PRIMARY)
     kwargs.setdefault("label", _t(r"Measured $L_J$", language))
-    ax.plot(positions, values, "o-", **styled(kwargs, zorder=3))
+    drawn = np.where(np.isfinite(values), values, np.nan)
+    ax.plot(positions, drawn, "o-", **styled(kwargs, zorder=3))
     ax.set_ylabel(_t(r"Late lateral sound level $L_J$ [dB]", language))
     ax.set_title(_t("ISO 3382-1 late lateral sound level", language))
     _band_axis(
@@ -795,12 +835,28 @@ def plot_decay_curve(
     language: Language = "en",
     **kwargs: Any,
 ) -> Axes:
-    """Schroeder decay curve with optional straight T-fit overlays.
+    """Decay curve with the lines its decay times are read from.
+
+    The time axis runs from the first sample of the curve, which for a band
+    analysed with the time-reversal technique lies before the direct sound,
+    at a negative time. Each overlay is the least-squares line of a decay
+    time :func:`~phonometry.room.room_parameters` reports for that curve,
+    drawn from 0 dB down to the lowest level of the curve: T20 (-5 dB to
+    -25 dB) and T30 (-5 dB to -35 dB) on a ``"reverberation"`` curve, the
+    early decay time (0 dB to -10 dB) on an ``"early_decay"`` curve, which
+    is the curve each is read from. A decay time that is NaN, because its
+    range reaches within 10 dB of the tail the curve was compensated with or
+    the curve never falls that far, has no line.
+
+    The level axis ends under the lowest level of the curve that stands for
+    energy. Where the noise power subtracted from the samples is more than
+    what is left of the decay, the curve holds no energy and no level, and
+    its line leaves the axes there instead of stretching them to it.
 
     :param result: A :class:`~phonometry.room.acoustics.DecayCurve`.
     :param ax: Existing axes, or ``None`` to create a figure.
-    :param fits: Overlay the EDT (0..-10 dB), T20 (-5..-25 dB) and T30
-        (-5..-35 dB) straight-line fits computed from the curve's own data.
+    :param fits: Overlay the lines of the decay times read from the curve.
+    :param language: The language of the labels: ``"en"`` or ``"es"``.
     :param kwargs: Forwarded to the decay-curve ``plot`` call.
     :return: The axes.
     """
@@ -809,27 +865,36 @@ def plot_decay_curve(
     ax = ax if ax is not None else _new_axes()
     time = np.asarray(result.times, dtype=np.float64)
     level = np.asarray(result.levels, dtype=np.float64)
+    early = result.quantity == "early_decay"
     style_default(kwargs, "color", _C_PRIMARY)
-    kwargs.setdefault("label", _t(_SCHROEDER_DECAY_LABEL, language))
+    kwargs.setdefault(
+        "label", _t(_EARLY_DECAY_LABEL if early else _SCHROEDER_DECAY_LABEL, language)
+    )
     ax.plot(time, level, **kwargs)
 
     if fits:
-        for label, lo, hi, style in (
-            ("EDT", 0.0, -10.0, "-"),
-            ("T20", -5.0, -25.0, "--"),
-            ("T30", -5.0, -35.0, "-."),
-        ):
-            fit = _fit_segment(time, level, lo, hi)
+        for label, evaluation_range, style, color in _DECAY_FITS[result.quantity]:
+            fit = _fit_segment(time, level, evaluation_range, result.truncation_level)
             if fit is not None:
                 fit_label = f"ajuste {label}" if language == "es" else f"{label} fit"
-                ax.plot(time, fit, style, lw=1, alpha=0.8, label=fit_label)
+                ax.plot(*fit, style, color=color, lw=1.3, label=fit_label)
 
     ax.set_xlabel(_t(_TIME_LABEL, language))
     ax.set_ylabel(_t("Level re steady state [dB]", language))
     ax.set_ylim(top=3.0)
-    ax.set_xlim(left=0.0, right=float(time[-1]) if time.size else None)
+    floor = _decay_floor(level, result.truncation_level)
+    if np.any(level < floor):
+        # The margin matplotlib leaves under the lowest level of a curve.
+        ax.set_ylim(bottom=floor - ax.get_ymargin() * (3.0 - floor))
+    if time.size:
+        ax.set_xlim(left=float(time[0]), right=float(time[-1]))
     band = result.band
-    title = _t("ISO 3382 Schroeder decay curve", language)
+    title = _t(
+        "ISO 3382 decay curve for the EDT"
+        if early
+        else "ISO 3382 Schroeder decay curve",
+        language,
+    )
     if band is not None:
         fb = _format_freq(float(band), language)
         title += f"  (banda {fb} Hz)" if language == "es" else f"  ({fb} Hz band)"

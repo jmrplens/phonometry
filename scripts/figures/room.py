@@ -45,7 +45,7 @@ def generate_schroeder_decay(output_dir: str) -> None:
     """Schroeder backward integration with T20/T30/EDT regressions (ISO 3382)."""
     print("Generating schroeder_decay.png...")
     from phonometry import room
-    from phonometry.room._shared import onset_index
+    from phonometry.room._decay import broadband_onset
     from phonometry.room.acoustics import _EDT_RANGE, _T20_RANGE, _T30_RANGE
 
     fs = 48000
@@ -67,7 +67,7 @@ def generate_schroeder_decay(output_dir: str) -> None:
     # Raw squared-IR level trace (onset-trimmed, normalized to its peak):
     # the noisy line the backward integration smooths into the decay curve.
     p2 = ir.astype(np.float64) ** 2
-    p2 = p2[onset_index(p2) :]
+    p2 = p2[broadband_onset(ir, fs).index :]
     t_raw = np.arange(p2.size) / fs
     raw_db = 10.0 * np.log10(np.maximum(p2, p2.max() * 1e-12) / p2.max())
 

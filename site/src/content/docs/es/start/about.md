@@ -123,7 +123,7 @@ lectura. Contra esos errores están mi propia revisión; el
 que se apoya cada comprobación para que cualquiera pueda consultarlo; el
 [registro de erratas](/es/reference/errata/), que recoge la lectura que adopté
 donde el texto impreso está mal o es ambiguo; y quien
-[me avisa de que un número está mal](#cómo-informar-de-un-error).
+[me avisa de que un número está mal](#como-informar-de-un-error).
 
 Los números son públicos: el informe de conformidad recoge, para cada
 comprobación, la norma y el apartado, el valor esperado normativo, el valor que
@@ -133,6 +133,8 @@ código. [Por qué phonometry](/es/start/why-phonometry/) recorre
 el método sobre un caso resuelto concreto (la ponderación temporal según
 IEC 61672-1:2013) si quieres verlo aplicado de principio a fin antes de
 confiar en él de forma general.
+
+<span id="como-informar-de-un-error"></span>
 
 ## Cómo informar de un error
 

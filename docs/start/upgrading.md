@@ -3177,8 +3177,8 @@ on.
 | `room.stage_support` | on synthetic platform responses whose supports are −12.0 dB and −12.4 dB, the 250 Hz octave read −11.2 dB and −12.1 dB, the 125 Hz octave −4.1 dB and −7.6 dB and the 63 Hz octave +9.5 dB and −0.8 dB | −12.5 dB and −12.6 dB; −12.9 dB and −12.4 dB; −12.6 dB and −12.8 dB. From 500 Hz the two versions agree within 0.2 dB |
 | `room.early_lateral_energy_fraction` | $J_\mathrm{LFC}$ read 0.22 at 125 Hz and 0.19 at 250 Hz on synthetic responses | 0.14 at both. $J_\mathrm{LF}$ moves by 0.007 or less from 125 Hz, and by 0.014 at 63 Hz |
 | `room.interaural_cross_correlation` | | the early coefficient 0.024 lower at 63 Hz and 0.012 at 125 Hz, the late one 0.020 lower at 63 Hz, on synthetic responses; the coefficient of the whole response does not move |
-| `speech.sti_from_impulse_response` | | 0.0016 higher on the measured chapel (0.5622 to 0.5638). A synthetic decay that starts at the first sample of its record reads up to 0.008 lower, where 4.1.0 read high through the way the record's edge was extended |
-| `speech.stipa` | an ideal loopback of 5 s read 0.956 | 0.954; from 10 s the two agree within 0.0002 |
+| `speech.sti_from_impulse_response` | | 0.0016 higher on the measured chapel (0.5622 to 0.5638). Decaying noise that starts at the first sample of its record reads 0.002 to 0.004 lower in the mean of 20 records, for reverberation times from 0.125 s to 4 s, and up to 0.019 lower in a single record, where 4.1.0 read high through the way the record's edge was extended |
+| `speech.stipa` | an ideal loopback of 5 s read 0.956 | 0.951; from 10 s the two agree within 0.002. A record cut out of a steady tone no longer reads its two cuts as modulation, and the least record is 1.76 s, where it was 1.59 s |
 
 Two things do not move. The scatter of one record is a property of the noise
 in a narrow band, and it is the same in both versions: on single records of

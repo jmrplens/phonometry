@@ -94,6 +94,9 @@ _MIN_PRE_ROLL_SAMPLES = 16
 #: A record that starts at its sound has no background before it. What comes
 #: before the maximum is taken for background there only when it lies within
 #: this many decibels of the level the record ends at; above it, it is sound.
+#: The same margin, read the other way, says whether a record ends in its
+#: background: its last tenth no more than this above the noise before the
+#: sound (:func:`ends_in_its_background`).
 _BACKGROUND_OVER_TAIL_DB = 10.0
 
 #: The median of a squared Gaussian variable over its mean.
@@ -145,6 +148,20 @@ _MIN_BAND_SAMPLES = 4
 
 #: The decay line is fitted from this many decibels under the smoothed peak.
 _LINE_START_BELOW_PEAK_DB = 5.0
+
+#: Decibels the decay line must fall over the part it is fitted to. A part
+#: that offers less is not "a representative part of the squared impulse
+#: response" (ISO 3382-1:2009, 5.3.3): the line follows the ripple of the
+#: smoothed response there, and a slope near zero gives a tail longer than
+#: the record. Sized on 1157 lines fitted to bands of noisy responses, each
+#: analysed with its line and without it: of the 32 lines that fell less than
+#: 0.25 dB, 62 % left the centre time further from that of the same response
+#: without noise than no line did, and 47 % put it beyond half the record; of
+#: the 37 that fell 0.25 dB to 0.5 dB, 14 % did; of the 1088 that fell more,
+#: none. A higher threshold costs more than it saves: with no line nothing is
+#: truncated, and the centre time of those bands was 0.1 s to 1.1 s off in
+#: the median where a line of 0.5 dB to 15 dB left it 1 ms to 28 ms off.
+_MIN_LINE_FALL_DB = 0.5
 
 
 @dataclass(frozen=True)
@@ -327,6 +344,30 @@ def broadband_onset(
     return Onset(onset, max(onset - guard, 0), snr)
 
 
+def ends_in_its_background(x: NDArray[np.float64], fs: float, onset: Onset) -> bool:
+    """Whether a record ends at the level of the noise before its sound.
+
+    The noise before the direct sound is estimated as :func:`broadband_onset`
+    does, up to 1 ms before the onset, and compared with the mean power of
+    the last tenth of the record. A record that ends within
+    :data:`_BACKGROUND_OVER_TAIL_DB` of that noise, or under it, has decayed
+    into a background that runs through all of it; one that ends above has
+    not, and one with nothing before its sound does not say.
+
+    :param x: The record, cut at its live length.
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    :return: Whether the end of the record is its background.
+    """
+    power = x * x
+    guard = round(ONSET_GUARD_S * fs)
+    background = _median_power(power[: max(onset.index - guard, 0)])
+    if background is None:
+        return False
+    tail = float(np.mean(power[-max(int(NOISE_TAIL_FRACTION * power.size), 1) :]))
+    return bool(tail <= background * 10.0 ** (_BACKGROUND_OVER_TAIL_DB / 10.0))
+
+
 def _median_power(power: NDArray[np.float64]) -> float | None:
     """Mean power of a stretch of noise, from its median; ``None`` if too short.
 
@@ -430,7 +471,9 @@ def _decay_line(
     Fitted from 5 dB under the smoothed peak to 10 dB over the noise
     (ISO 3382-1:2009, 5.3.3: "a sloping line through a representative part of
     the squared impulse response"). ``None`` when that part holds fewer than
-    two points or does not decay.
+    two points, does not decay, or is a sliver the line falls less than
+    :data:`_MIN_LINE_FALL_DB` over: a band whose smoothed peak stands barely
+    15 dB above its noise leaves no more.
     """
     peak_index = int(np.argmax(smoothed))
     peak = float(smoothed[peak_index])
@@ -447,6 +490,8 @@ def _decay_line(
     times = np.asarray((part + peak_index + 0.5 * window) / fs, dtype=np.float64)
     slope, intercept, _ = _line(times, levels[part])
     if not slope < NO_DECAY_SLOPE_DB_PER_S:
+        return None
+    if settled(-slope * float(times[-1] - times[0])) < _MIN_LINE_FALL_DB:
         return None
     return slope, intercept
 
@@ -506,7 +551,8 @@ def integrate(
     constant C of Equation (3), with the rate of the last 10 dB above the
     noise. Where the record ends before the line reaches the noise, the
     integration runs to its end and the tail continues the line from there.
-    Where no line can be fitted nothing is cut and nothing is added.
+    Where no line can be fitted, or the part it would be fitted to is too
+    thin to give its slope, nothing is cut and nothing is added.
 
     The noise power is subtracted from each recorded sample before the
     truncation point when the record reaches the noise. 5.3.3 does not

@@ -384,6 +384,50 @@ def test_noise_at_the_flag_thresholds_moves_the_mean_within_the_tolerance(
     assert abs(mean("ts", 46.0, at_least=30)) < 0.3
 
 
+def _decay_on_a_floor(floor_db: float) -> tuple[np.ndarray, float]:
+    """A record whose squared samples are exp(-A60 t) plus a constant floor.
+
+    Three seconds of a 1 s decay from 0 dB, on a floor ``floor_db`` under it,
+    and the first moment of the whole of it in closed form: with a = A60,
+    N the floor and D the length, ((1 - e^(-a D) (1 + a D)) / a^2 +
+    N D^2 / 2) over ((1 - e^(-a D)) / a + N D).
+    """
+    seconds, floor = 3.0, 10.0 ** (floor_db / 10.0)
+    t = np.arange(round(seconds * FS)) / FS
+    record = np.sqrt(np.exp(-A60 * t) + floor)
+    moment = (1.0 - math.exp(-A60 * seconds) * (1.0 + A60 * seconds)) / A60**2
+    energy = (1.0 - math.exp(-A60 * seconds)) / A60
+    whole = (moment + floor * seconds**2 / 2.0) / (energy + floor * seconds)
+    return np.asarray(record), whole
+
+
+def test_a_sliver_of_a_decay_gives_no_decay_line() -> None:
+    """A line is fitted only where the response falls 0.5 dB along it.
+
+    The decay line runs from 5 dB under the smoothed peak to 10 dB over the
+    noise (ISO 3382-1:2009, 5.3.3: "a representative part of the squared
+    impulse response"). With the floor 15.5 dB under the start of the decay
+    that part is 0.3 dB deep, which is no part to read a slope from: no line
+    is taken, nothing is truncated and the centre time is the first moment
+    of the whole record, 0.8415 s in closed form (measured 0.841480 s
+    against 0.841542 s). With the floor at 17 dB the part is 1.8 dB deep, the
+    line is taken and the centre time is the decay's own, T / 13.8155 =
+    72.4 ms, within 2 ms (measured 73.99 ms), on a tail the result reports.
+    """
+    record, whole = _decay_on_a_floor(-15.5)
+    result = room.room_parameters(record, FS, limits=None)
+    assert result.truncation_level[0] == math.inf
+    assert np.isnan(result.t20[0])
+    assert result.ts[0] == pytest.approx(whole, abs=2e-4)
+
+    record, whole = _decay_on_a_floor(-17.0)
+    with pytest.warns(room.RoomAcousticsWarning, match="rest on an extrapolated tail"):
+        result = room.room_parameters(record, FS, limits=None)
+    assert result.truncation_level[0] == pytest.approx(-17.0, abs=0.1)
+    assert result.ts[0] == pytest.approx(1.0 / A60, abs=2e-3)
+    assert result.ts[0] < 0.2 * whole
+
+
 @pytest.mark.parametrize(
     ("limits", "fraction"),
     [((99.0, 101.0), 3), ((990.0, 1010.0), 1), (None, 1)],
@@ -1130,6 +1174,51 @@ def test_decay_time_refuses_a_range_that_does_not_run_down() -> None:
         room.decay_time(ir, FS, evaluation_range=(5.0, -25.0))
     with pytest.raises(ValueError, match="'integration_limit' must lie below"):
         room.decay_time(ir, FS, evaluation_range=(-5.0, -20.0), integration_limit=-20.0)
+
+
+def _decay_time_record(evaluation_range: object) -> room.DecayTimeResult:
+    return room.DecayTimeResult(
+        frequencies=np.array([100.0]),
+        times=np.array([1.0]),
+        evaluation_range=evaluation_range,  # type: ignore[arg-type]
+        dynamic_range=np.array([46.0]),
+        truncation_level=np.array([-60.0]),
+        bandwidth=np.array([23.0]),
+        nonlinearity=np.array([0.0]),
+    )
+
+
+def test_a_record_refuses_the_range_decay_time_refuses() -> None:
+    """A record built by hand holds the range to what ``decay_time`` takes.
+
+    The pair is written upper level first, as the standards print a range,
+    so the reversed pair is refused where the record is built and cannot be
+    judged as another range: (-25, -5) would otherwise ask for 26 dB of
+    dynamic range where T20 asks for 46 dB.
+    """
+    with pytest.raises(ValueError, match="'evaluation_range' must run downwards"):
+        _decay_time_record((-25.0, -5.0))
+    with pytest.raises(ValueError, match="'evaluation_range' must run downwards"):
+        _decay_time_record((5.0, -25.0))
+    with pytest.raises(ValueError, match="'evaluation_range' must be a pair"):
+        _decay_time_record((-5.0,))
+    with pytest.raises(TypeError, match="'evaluation_range' must be a pair"):
+        _decay_time_record(("upper", "lower"))
+
+
+@pytest.mark.parametrize(
+    "evaluation_range",
+    [[-5.0, -25.0], np.array([-5.0, -25.0]), (-5, -25)],
+    ids=["list", "array", "integers"],
+)
+def test_a_record_keeps_its_range_as_a_pair_of_floats(evaluation_range: object) -> None:
+    """Whatever sequence holds the range, ``valid`` reads T20's 46 dB for it."""
+    record = _decay_time_record(evaluation_range)
+    assert record.evaluation_range == (-5.0, -25.0)
+    assert all(type(level) is float for level in record.evaluation_range)
+    assert bool(record.valid[0])
+    lower = dataclasses.replace(record, dynamic_range=np.array([45.9]))
+    assert not bool(lower.valid[0])
 
 
 def test_decay_time_validity_follows_its_range_and_its_analysis() -> None:

@@ -4,8 +4,8 @@
   "generator": "scripts/conformance_report.py",
   "counts": {
     "checks": 2015,
-    "passing": 2014,
-    "failing": 1,
+    "passing": 2015,
+    "failing": 0,
     "domains": 112,
     "citation_groups": 523,
     "citations": 1364,
@@ -160,7 +160,7 @@
       "id": "speech-transmission-iec-60268-16",
       "title": "Speech transmission (IEC 60268-16)",
       "checks": 17,
-      "passing": 16
+      "passing": 17
     },
     {
       "id": "system-measurement-golay-kirkeby-mueller-massarani",
@@ -8782,14 +8782,14 @@
         "value": 0.5
       },
       "computed": {
-        "value": 0.4998
+        "value": 0.4997
       },
       "tolerance": {
         "mode": "absolute",
         "value": 0.01
       },
       "deviation": {
-        "value": -0.0002
+        "value": -0.0003
       },
       "precision": 4,
       "verdict": "pass"
@@ -8814,14 +8814,14 @@
         "value": 0.7
       },
       "computed": {
-        "value": 0.7001
+        "value": 0.6996
       },
       "tolerance": {
         "mode": "absolute",
         "value": 0.01
       },
       "deviation": {
-        "value": 0.0001
+        "value": -0.0004
       },
       "precision": 4,
       "verdict": "pass"
@@ -8982,20 +8982,20 @@
         "label": "m >= 0.5 (C.4.2 pass criterion), read under the limit of 1"
       },
       "computed": {
-        "label": "limited to 1: no measurement of the slope"
+        "label": "0.9697"
       },
       "tolerance": {
         "mode": "mask",
         "value": 0.0
       },
       "deviation": {
-        "label": "headroom nan"
+        "value": 0.97
       },
       "binding": {
         "lower": 0.5
       },
       "precision": 3,
-      "verdict": "fail"
+      "verdict": "pass"
     },
     {
       "id": "speech-transmission-iec-60268-16/iec-60268-16-2020-a-2-2-audio-path/weighting-factors-modulated-500-hz-1-khz-pair-through-stipa",
@@ -9049,14 +9049,14 @@
         "value": 0.9
       },
       "computed": {
-        "value": 0.8958
+        "value": 0.8936
       },
       "tolerance": {
         "mode": "absolute",
         "value": 0.01
       },
       "deviation": {
-        "value": -0.0042
+        "value": -0.0064
       },
       "precision": 4,
       "verdict": "pass"

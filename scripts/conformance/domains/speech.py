@@ -529,7 +529,7 @@ def _chk_stipa_staircase(m: float) -> Outcome:
     # must read the published staircase STI through the full stipa()
     # audio path (analysis bands, envelopes, correlation, TI chain). The
     # certified stipa.info WAV bench (same construction) measures a worst
-    # deviation of 0.0032 STI; tolerance +/-0.01.
+    # deviation of 0.0037 STI; tolerance +/-0.01.
     computed = float(ph.speech.stipa(_stipa_sine_signal(m), _FS).sti)
     return numeric(_STI_STAIRCASE[m], computed, 0.01, places=4)
 
@@ -708,7 +708,9 @@ def _chk_sti_filter_slope() -> Outcome:
     # floor with the tone 41 dB or 70 dB above the carrier alike. A band that
     # is A dB down at the tone reads 1/(1 + 2 x 10^((41 - A)/10)), which is
     # under 1 for any filter and 0.969 at 59.0 dB. So a reading at the limit
-    # is not a measurement of the slope, and the row fails on it.
+    # is not a measurement of the slope, and the row fails on it. stipa()
+    # leaves the time each band takes to ring out off both ends of its
+    # envelope, and reads 0.970 and 0.977 at the two modulation frequencies.
     t = np.arange(int(16.0 * _FS)) / _FS
     env = 0.5 * (
         1.0 + 0.55 * (np.sin(2 * np.pi * 1.60 * t) - np.sin(2 * np.pi * 8.00 * t))
@@ -764,7 +766,7 @@ def _chk_sti_edge_carriers() -> Outcome:
     # per band at fc 2^(+/-1/4) (the extremes of the half-octave STIPA
     # generation band), modulation depth m = 0.94065 (TI = 0.9). The
     # normative criterion is |STI bias| < 0.01 over TI = 0.1 .. 0.9; the
-    # analysis bands measure -0.0044 worst on the certified WAVs.
+    # analysis bands measure -0.0054 worst on the certified WAVs.
     x = _stipa_sine_signal(0.94065, edge_carriers=True, flat_levels=True)
     computed = float(ph.speech.stipa(x, _FS).sti)
     return numeric(0.9, computed, 0.01, places=4)

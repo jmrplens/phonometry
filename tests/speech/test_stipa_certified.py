@@ -42,9 +42,9 @@ Suites:
 Measured worst-case deviations with this implementation (each band a
 forward-backward pair that is 3.01 dB down at the band edges), on the 49
 signals of the full bench:
-C.3.2 |dSTI| 0.0032 / per-m 0.0065; C.3.3 |dSTI| 0.0007 / per-m 0.0323
-(0.0134 from RT60 = 0.25 s up); C.4.2 min m 0.908; A.2.2 |dSTI| below
-0.00001 vs the exact alpha/beta identity; A.3.1.2 worst bias -0.0044.
+C.3.2 |dSTI| 0.0037 / per-m 0.0056; C.3.3 |dSTI| 0.0007 / per-m 0.0323
+(0.0134 from RT60 = 0.25 s up); C.4.2 min m 0.933; A.2.2 |dSTI| below
+0.00001 vs the exact alpha/beta identity; A.3.1.2 worst bias -0.0054.
 
 The 0.0323 of C.3.3 is the 12.5 Hz value of the 125 Hz band at RT60 =
 0.125 s, and it is not the pair alone: the same decay with one carrier per
@@ -202,10 +202,10 @@ _C32_FILES = {m: f"Annex C.3.2/STIPA-sinecarrier-M={m:g}.wav" for m in _C32_EXPE
 @pytest.mark.parametrize("m", _available(_C32_FILES))
 def test_c32_direct_method_modulation_depth(m: float) -> None:
     res = speech.stipa(_load(_C32_FILES[m]), FS)
-    # Published staircase (worst measured |dSTI| = 0.0032 -> tol 0.01).
+    # Published staircase (worst measured |dSTI| = 0.0037 -> tol 0.01).
     assert res.sti == pytest.approx(_C32_EXPECTED[m], abs=0.01)
     # MTF extraction: every band/modulation-frequency cell must read back
-    # the encoded m (worst measured deviation 0.0065 -> tol 0.01). At
+    # the encoded m (worst measured deviation 0.0056 -> tol 0.01). At
     # m = 1.0 the cells are clipped to at most 1.
     assert res.mtf.shape == (7, 2)
     np.testing.assert_allclose(res.mtf, m, atol=0.01)
@@ -270,7 +270,7 @@ def test_c42_filter_slope(case: tuple[str, int]) -> None:
         f"m = {m_observed} in the {band} Hz band ({slope})"
     )
     # Regression lock well above the criterion: the analysis pair
-    # achieves m >= 0.908 on all 14 signals.
+    # achieves m >= 0.933 on all 14 signals.
     assert np.all(m_observed >= 0.85)
 
 
@@ -335,7 +335,7 @@ def test_a312_filter_bank_phase(ti: float) -> None:
     res = speech.stipa(_load(_A312_FILES[ti]), FS)
     # Normative criterion: |STI bias| < 0.01 over TI = 0.1 .. 0.9; the
     # endpoints (clipped m) hold trivially and are asserted at the same
-    # tolerance. Worst measured bias with the analysis pair: -0.0044.
+    # tolerance. Worst measured bias with the analysis pair: -0.0054.
     assert res.sti == pytest.approx(ti, abs=0.01)
 
 

@@ -611,6 +611,27 @@ class DecayCurve(OwnsArrays):
         return plot_decay_curve(self, ax=ax, language=language, **kwargs)
 
 
+def _evaluation_range(evaluation_range: object) -> tuple[float, float]:
+    """The two levels of an evaluation range, checked to run downwards.
+
+    :param evaluation_range: ``(upper, lower)`` levels in dB.
+    :return: The two levels as floats.
+    :raises TypeError: if it is not a pair of numbers.
+    :raises ValueError: if the first level is above 0 dB, or the second is
+        not a finite level below the first.
+    """
+    upper, lower = pair_of_floats(
+        evaluation_range, "evaluation_range", "(upper, lower)"
+    )
+    if not (math.isfinite(lower) and lower < upper <= 0.0):
+        msg = (
+            "'evaluation_range' must run downwards from 0 dB or below, as "
+            f"(-5.0, -25.0); got {(upper, lower)}."
+        )
+        raise ValueError(msg)
+    return upper, lower
+
+
 @dataclass(frozen=True)
 class DecayTimeResult(OwnsArrays):
     """Per-band decay times over one evaluation range of the decay curve.
@@ -619,8 +640,9 @@ class DecayTimeResult(OwnsArrays):
     exact band centre frequencies; it is ``None`` for a broadband analysis,
     in which case the arrays have length 1). ``times`` are the decay times in
     seconds, extrapolated to a 60 dB decay, of the least-squares line over
-    ``evaluation_range``, the two levels in dB the fit starts and ends at, as
-    ``(-5.0, -25.0)``; NaN where the range could not be evaluated.
+    ``evaluation_range``, the two levels in dB the fit starts and ends at, the
+    higher one first as the standards print a range, ``(-5.0, -25.0)``; NaN
+    where the range could not be evaluated.
 
     ``dynamic_range`` is the peak-to-noise-floor distance of the squared band
     impulse response in dB, ``truncation_level`` the level in dB re the start
@@ -667,17 +689,24 @@ class DecayTimeResult(OwnsArrays):
     early_decay_span: NDArray[np.float64] | None = None
 
     def __post_init__(self) -> None:
-        """Reject a result whose arrays do not run over the same bands.
+        """Reject a result ``valid`` could not judge.
 
         ``valid`` reads the decay time, the dynamic range, the bandwidth and
         the span of the early decay of a band at one index, so an array that
         has slipped against the others would judge one band by another's
-        numbers.
+        numbers. It reads the dynamic range a band needs from
+        ``evaluation_range``, which is held to what :func:`decay_time` takes
+        and kept as a pair of floats.
 
-        :raises ValueError: if any per-band array disagrees with the rest, or
-            ``decay_filtering`` is not one of the two analyses.
-        :raises TypeError: if ``decay_filtering`` is not a text.
+        :raises ValueError: if any per-band array disagrees with the rest,
+            ``evaluation_range`` does not run downwards from 0 dB or below,
+            or ``decay_filtering`` is not one of the two analyses.
+        :raises TypeError: if ``evaluation_range`` is not a pair of numbers,
+            or ``decay_filtering`` is not a text.
         """
+        object.__setattr__(
+            self, "evaluation_range", _evaluation_range(self.evaluation_range)
+        )
         require_choice(self.decay_filtering, "decay_filtering", DECAY_FILTERINGS)
         require_ranks(
             self,
@@ -826,6 +855,36 @@ class _Record:
             message += " decay_filtering='time_reversed' is reliable from B T > 4."
         warn_caller(message, RoomAcousticsWarning)
         return True
+
+    def warn_no_decay(
+        self, truncation_level: NDArray[np.float64], dynamic_range: NDArray[np.float64]
+    ) -> None:
+        """The lowest band of a noisy record that shows no decay to fit.
+
+        Where no decay line is fitted nothing is truncated, subtracted or
+        compensated, which is right for a response that is all there (a
+        direct sound and a few reflections) and wrong for a band that does
+        not rise far enough over a background that runs through the record:
+        its integrals then hold the noise of all of it. The record says which
+        of the two it is by where it ends: at the level of the noise before
+        its direct sound, or above it.
+        """
+        buried = np.flatnonzero(
+            np.isposinf(truncation_level) & np.isfinite(dynamic_range)
+        )
+        if not buried.size:
+            return
+        if not _decay.ends_in_its_background(self.x, self.fs, self.onset):
+            return
+        index = int(buried[0])
+        warn_caller(
+            f"No decay could be told from the background noise in the "
+            f"{self.label(index)}, whose maximum stands "
+            f"{dynamic_range[index]:.0f} dB above the level the record ends "
+            "at. Nothing was truncated or compensated there, so EDT, C, D and "
+            "Ts hold the noise of the whole record.",
+            RoomAcousticsWarning,
+        )
 
 
 def _deprecated_zero_phase(function: str, *, zero_phase: bool | None) -> None:
@@ -1195,7 +1254,10 @@ def room_parameters(
         searched for and the maximum of the response is less than 35 dB above
         the noise before it; when a band cannot resolve its T20 or T30
         (ISO 3382-2:2008, 7.3); when a band decays less than 30 dB before
-        its noise, so that C, D and Ts rest on an extrapolated tail.
+        its noise, so that C, D and Ts rest on an extrapolated tail; when no
+        decay can be told from the background noise of a band, so that
+        nothing is truncated or added there and EDT, C, D and Ts hold the
+        noise of the whole record.
     :warns DeprecationWarning: when ``zero_phase`` is given.
     """
     with advisories_held():
@@ -1241,6 +1303,7 @@ def room_parameters(
                 "this library holds C, D and Ts to the same.",
                 RoomAcousticsWarning,
             )
+        record.warn_no_decay(truncation_level, dynamic_range)
     return result
 
 
@@ -1327,15 +1390,7 @@ def decay_time(
         the noise before it; when a band cannot resolve its decay time
         (ISO 3382-2:2008, 7.3).
     """
-    upper, lower = pair_of_floats(
-        evaluation_range, "evaluation_range", "(upper, lower)"
-    )
-    if not (math.isfinite(lower) and lower < upper <= 0.0):
-        msg = (
-            "'evaluation_range' must run downwards from 0 dB or below, as "
-            f"(-5.0, -25.0); got {(upper, lower)}."
-        )
-        raise ValueError(msg)
+    upper, lower = _evaluation_range(evaluation_range)
     if integration_limit is not None:
         limit = require_finite(integration_limit, "integration_limit")
         if not limit < lower:

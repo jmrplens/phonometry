@@ -433,9 +433,7 @@ def test_octave_report_many_bands_renders(tmp_path: Path) -> None:
     assert res.frequencies is not None
     assert len(res.frequencies) > 6
     out = tmp_path / "octave_wide.pdf"
-    res.report(str(out), metadata=_full_metadata())
-    assert_one_page(str(out))
-    text = _extract_text(str(out))
+    text = _fiche_text(res, out, metadata=_full_metadata())
     assert "Octave-band parameters" in text
     assert "16 0.20b" in text
 

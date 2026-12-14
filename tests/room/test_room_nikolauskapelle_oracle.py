@@ -47,10 +47,13 @@ edge cases included.
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import oracle_data
+import pytest
 
-from phonometry.room import room_parameters
+from phonometry.room import RoomAcousticsWarning, room_parameters
 
 _NPZ = oracle_data.DATA / "audio" / "nikolauskapelle" / "s1_do_r1_w.npz"
 
@@ -193,3 +196,40 @@ def test_every_parameter_every_band_within_the_outer_bound() -> None:
         assert abs(_RESULT.c50[j] - _C50[i]) <= _OUTER_JNDS * _JND_CLARITY_DB
         assert abs(_RESULT.d50[j] - _D50[i]) <= _OUTER_JNDS * _JND_D50
         assert abs(_RESULT.ts[j] * 1000.0 - _TS_MS[i]) <= _OUTER_JNDS * _JND_TS_MS
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_a_band_buried_in_noise_gives_no_decay_line(decay_filtering: str) -> None:
+    """A band that barely clears its noise is integrated whole, and said so.
+
+    White noise 45 dB under the peak of the record leaves the 250 Hz band
+    27 dB of dynamic range, and the smoothed band response peaks 15.6 dB
+    over the noise: the part a decay line is fitted to, from 5 dB under that
+    peak to 10 dB over the noise, is 0.6 dB deep and 0.08 s long. A line
+    through it had a slope of -1.4 dB/s where the room decays at -12 dB/s
+    (time-reversed analysis; -0.3 dB/s forward), and the tail it gave put
+    the centre time at 4.19 s and at 20.8 s in this 10 s record. It falls
+    less than 0.5 dB over that part now, so no line is taken: T20 and T30
+    are NaN, nothing is truncated or added, the two analyses give one centre
+    time (2.549 s, the noise of the whole record, where the room's is
+    0.261 s) and the result names the band.
+    """
+    noise = np.random.default_rng(0).standard_normal(_W.size)
+    noisy = _W + noise * np.max(np.abs(_W)) * 10.0 ** (-45.0 / 20.0)
+    with pytest.warns(
+        RoomAcousticsWarning,
+        match="No decay could be told from the background noise in the 250 Hz band",
+    ):
+        result = room_parameters(
+            noisy,
+            _FS,
+            limits=(240.0, 260.0),
+            fraction=3,
+            decay_filtering=decay_filtering,  # type: ignore[arg-type]
+        )
+    assert result.truncation_level[0] == math.inf
+    assert np.isnan(result.t20[0])
+    assert np.isnan(result.t30[0])
+    assert not bool(result.edt_valid[0])
+    assert result.ts[0] == pytest.approx(2.5487, abs=1e-3)
+    assert result.ts[0] < 0.5 * _W.size / _FS

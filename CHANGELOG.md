@@ -37,10 +37,11 @@ from a short decay; the upgrading guide lists every one with its size.
   125 Hz; the cosine-weighted lateral fraction falls from 0.22 to 0.14 at
   125 Hz. `sound_strength` moves by 0.002 dB when its reference is long enough
   and no longer depends on the length of the reference when it is not.
-- STI from `sti_from_impulse_response`: 0.0016 higher on the chapel, and up to
-  0.008 lower on a synthetic decay that starts at the first sample of its
-  record. `stipa` moves by 0.002 on a 5 s loopback and by 0.0002 or less from
-  10 s.
+- STI from `sti_from_impulse_response`: 0.0016 higher on the chapel. Decaying
+  noise that starts at the first sample of its record reads 0.002 to 0.004
+  lower in the mean of 20 records, for reverberation times from 0.125 s to
+  4 s, and up to 0.019 lower in a single record. `stipa` moves by 0.005 on a
+  5 s loopback and by 0.002 or less from 10 s.
 
 ### Highlights
 
@@ -79,10 +80,13 @@ from a short decay; the upgrading guide lists every one with its size.
   the non-linearity of each fit, `nonlinearity_t20` and `nonlinearity_t30`
   (ISO 3382-2:2008, Equation (B.3)).
 - **`room.RoomAcousticsWarning`.** `room_parameters`, `decay_curve` and
-  `decay_time` warn when a decay time is shorter than its band can resolve
-  (7.3), when the peak stands less than 35 dB above the noise before it, so
-  that the start of the direct sound cannot be found, and when a band decays
-  less than 30 dB before its noise floor or the end of the record.
+  `decay_time` warn when the peak stands less than 35 dB above the noise
+  before it, so that the start of the direct sound cannot be found.
+  `room_parameters` and `decay_time` warn when a decay time is shorter than
+  its band can resolve (7.3). `room_parameters` alone warns when a band decays
+  less than 30 dB before its noise floor or the end of the record, so that
+  C, D and Ts rest on an extrapolated tail, and when no decay can be told
+  from the background noise of a band, so that nothing is truncated there.
 - **The limit of the time-reversal technique.**
   `room.min_reliable_reverberation_time(..., time_reversed=True)` returns
   B T > 4 and T > T_det/4, the limits of the NOTE to ISO 3382-2:2008, 7.3:
@@ -161,7 +165,10 @@ from a short decay; the upgrading guide lists every one with its size.
 - **A decay that does not reach its range gives NaN.** A decay time whose fit
   would end within 10 dB of the compensated tail is NaN and not valid. A unit
   impulse gives NaN in every band, where it gave the ring-down of the band
-  filter (0.124 s in the 125 Hz octave band) marked as valid.
+  filter (0.124 s in the 125 Hz octave band) marked as valid. A band whose
+  response falls less than 0.5 dB between 5 dB under its smoothed peak and
+  10 dB over its noise gets no decay line: T20 and T30 are NaN, and nothing
+  is truncated or added there.
 - **Digital silence after a record is left out.** Zeros appended to a
   response made its dynamic range infinite. They are ignored now, and the
   dynamic range is that of the record.
@@ -225,6 +232,18 @@ from a short decay; the upgrading guide lists every one with its size.
   `.plot()` of a `DecayCurve` and of a `RoomAcousticsResult` drew a line
   fitted apart from the analysis. They draw the evaluated range, the fitted
   line and the level of the compensated tail of each band.
+- **`stipa` no longer reads the cuts of a record as modulation.** A record
+  cut out of a signal that does not stop switches every out-of-band tone on
+  and off in the eyes of the analysis filters, and the ringing of the two
+  cuts entered the modulation sums. On the signal of the filter test of
+  IEC 60268-16:2020, C.4.2, a tone 41 dB above the carrier one octave below
+  it, a record that starts 4 ms into the signal read 2.07 and 1.71, limited
+  to 1, and one that starts on a zero of the tone 0.98 and 0.88. The time
+  each band takes to ring out, 30 reciprocal bandwidths (0.34 s in the 125 Hz
+  band, 5 ms in the 8 kHz band), is left off both ends of its envelope, and
+  both read within 0.008 of the 0.969 the slope of the filter gives, wherever
+  the record is cut. The shortest record accepted is 1.76 s, where it was
+  1.59 s.
 - **Stage support below 250 Hz is the stage's and not the filter's.** With the
   windows cut after the band filter, the 10 ms of direct sound rang into the
   early window: the 125 Hz octave band read ST_Early 7.9 dB high and ST_Late

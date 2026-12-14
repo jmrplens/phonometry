@@ -473,9 +473,10 @@ tiempo de reverberación de 1 s, buscando el inicio banda a banda y dividiendo
 después del filtro (lo que hacía phonometry hasta la 4.1.0), la media de 20
 registros quedaba 3,3 dB por debajo del C80 de forma cerrada en el tercio de
 octava de 100 Hz y 2,1 dB por debajo en la octava de 63 Hz, con el tiempo
-central 30 ms y 19 ms largo. Enventanados antes de filtrar, los mismos
+central 31 ms y 19 ms largo. Enventanados antes de filtrar, los mismos
 registros quedan a menos de 0,4 dB y 0,1 dB de él, y 2 ms y 4 ms largos.
-Desde 1 kHz hacia arriba los dos coinciden a menos de 0,1 dB.
+Desde 1 kHz hacia arriba los dos análisis coinciden a menos de 0,1 dB en las
+octavas y a menos de 0,4 dB en los tercios de octava.
 
 ### Leer EDT, T20 y T30 unos frente a otros
 
@@ -763,6 +764,18 @@ declara unos 40 dB y devuelve NaN para T20 y T30; cortado a los 0,4 s los
 cocientes de energía descansan en una cola extrapolada, y un
 `RoomAcousticsWarning` lo dice. El silencio digital añadido a un registro no
 es un fondo: los ceros se dejan fuera y el rango es el del registro.
+
+**Cuando el ruido entierra una banda.** El truncamiento se apoya en una recta
+ajustada a la respuesta desde 5 dB bajo su máximo suavizado hasta 10 dB sobre
+el ruido. Una banda con tan poco margen que la respuesta cae menos de 0,5 dB
+en ese tramo no da recta: T20 y T30 son NaN, `truncation_level` es `inf`, no
+se trunca ni se añade nada, y EDT, C50, C80, D50 y $T_\mathrm{S}$ son los del
+registro entero, ruido incluido. Cuando el registro contiene su fondo antes
+del sonido directo y acaba en él, un `RoomAcousticsWarning` nombra la banda.
+En la capilla medida más abajo, con ruido blanco 45 dB bajo el máximo del
+registro, el tercio de octava de 250 Hz conserva 27 dB de rango dinámico y su
+tiempo central da 2,55 s donde el de la sala es 0,26 s: un valor que se
+descarta, como dice el aviso.
 
 Todo el balance cabe en un dibujo, y lo que el ruido sigue moviendo en otro.
 

@@ -398,7 +398,7 @@ modulation analysis that yields the index.
 `stipa` emits a `speech.STIWarning` when the recording is shorter than the
 recommended 15 s (IEC 60268-16 STIPA practice, 15 s to 25 s): below that the
 slow modulation components are averaged over too few periods and the STI is
-biased low (an ideal loopback gives STI ≈ 0.954 at 5 s vs ≈ 0.998 at 18 s).
+biased low (an ideal loopback gives STI ≈ 0.951 at 5 s vs ≈ 0.998 at 18 s).
 
 **The analysis filters.** IEC 60268-16:2020, A.3 asks four things of the
 seven octave-band filters: the shape of IEC 61260-1 class 1, roll-offs that
@@ -416,6 +416,19 @@ band, so that the two passes together are 3.01 dB down at the band edges. At
 band (52.1 dB at 44.1 kHz and 42.3 dB at 22.5 kHz), and the exponential
 decays of the verification test C.3.3 come out within 0.0094 of their
 closed-form modulation, against the 0.05 the test allows.
+
+**The ends of a STIPA record.** A recording is a stretch of a signal that
+was already running and goes on afterwards, and where it is cut each
+analysis filter sees every tone outside its band switched on or off. The
+click of that switch rings in the band for some thirty times the reciprocal
+of its bandwidth: 0.34 s in the 125 Hz band, 0.17 s at 250 Hz and 5 ms at
+8 kHz. `stipa` leaves that time off both ends of the envelope of each band
+before it sums the modulation. On the signal of the filter test C.4.2, a
+125 Hz carrier with a steady tone 41 dB above it one octave below, the two
+modulation transfer values read 0.970 and 0.977 where the slope of the
+filter gives 0.969; with the two cuts counted in they read 1.18 and 1.36.
+A record under 1.76 s is refused: the 500 Hz band needs one period of its
+0.63 Hz modulation between its two ends.
 
 The implementation follows **Edition 5 (2020)**: Edition 4's normative PDF
 is the base and every Ed. 5 change is source-attributed in the code; the

@@ -485,12 +485,86 @@ def stipa_18s_seed1234() -> np.ndarray:
 def test_stipa_loopback_ideal_channel(stipa_18s_seed1234: np.ndarray) -> None:
     x = stipa_18s_seed1234
     result = speech.stipa(x, FS)
-    # Ideal loopback recovers STI 0.998 and min MTF 0.945 at 18 s; lock those
+    # Ideal loopback recovers STI 0.998 and min MTF 0.944 at 18 s; lock those
     # in (was >= 0.95 / > 0.9, several x looser than the achieved accuracy).
     assert result.sti >= 0.99
     assert result.rating == "A+"
     assert result.mtf.shape == (7, 2)
     assert np.all(result.mtf > 0.93)
+
+
+@pytest.mark.parametrize("start_s", [0.0, 0.004, 0.37])
+@pytest.mark.parametrize("tone_over_carrier_db", [41.0, 56.0])
+def test_stipa_reads_its_filter_slope_on_a_record_cut_from_a_tone(
+    tone_over_carrier_db: float, start_s: float
+) -> None:
+    """The cuts of a record are not taken for modulation.
+
+    The signal of IEC 60268-16:2020, C.4.2: a 125 Hz carrier modulated at the
+    two frequencies of its band and a steady tone one octave below, here
+    41 dB and 56 dB above the carrier, cut out of a signal that does not stop
+    and at three points of the tone's period. A band that passes the tone
+    A dB down leaves it 2 x 10^((L - A) / 10) times the mean intensity of the
+    carrier, so both modulation transfer values are 1 / (1 + that): 0.969 and
+    0.500 with the 59.0 dB of the analysis pair at 62.5 Hz. Where the record
+    is cut the band sees the tone switched, and the click of the switch
+    passes it 10 dB to 15 dB under the tone: counted in, the cuts of a record
+    that starts on a zero of the tone read 1.18 and 1.36 at 41 dB and 3.08
+    and 3.04 at 56 dB, all limited to 1. With
+    the time the pair takes to ring out left off each end the readings are
+    within 0.008 of the closed form at 41 dB and within 0.003 at 56 dB.
+    """
+    t = start_s + np.arange(int(16.0 * FS)) / FS
+    envelope = 0.5 * (
+        1.0 + 0.55 * (np.sin(2 * np.pi * 1.60 * t) - np.sin(2 * np.pi * 8.00 * t))
+    )
+    carrier = np.sin(2 * np.pi * 125.0 * t) * np.sqrt(np.maximum(envelope, 0.0))
+    record = 10.0 ** (-tone_over_carrier_db / 20.0) * carrier + np.sin(
+        2 * np.pi * 62.5 * t
+    )
+    tone_down_db = _pair_attenuation(_analysis_pair(FS)[0], FS, _CENTERS[0], 62.5)
+    assert tone_down_db == pytest.approx(59.0, abs=0.05)
+    expected = 1.0 / (
+        1.0 + 2.0 * 10.0 ** ((tone_over_carrier_db - tone_down_db) / 10.0)
+    )
+    with warnings.catch_warnings():
+        # The other six bands hold what leaks of the two tones and nothing
+        # else: some come out without energy and some with m above 1.3, and
+        # the function says both. Those two advisories, and no other, are
+        # let through by their messages.
+        warnings.filterwarnings(
+            "ignore", message="No energy in octave band", category=STIWarning
+        )
+        warnings.filterwarnings(
+            "ignore",
+            message="Modulation transfer values above 1.3 detected",
+            category=STIWarning,
+        )
+        readings = speech.stipa(record, FS).mtf[0]
+    assert np.all(readings < 1.0)
+    assert readings == pytest.approx(expected, abs=0.01)
+
+
+def test_stipa_counts_its_periods_between_the_ends_it_leaves_out() -> None:
+    """Each band must hold a period of its modulation besides its two ends.
+
+    The 500 Hz band asks the most: one period of its 0.63 Hz is 1.587 s and
+    its analysis filter takes 0.085 s to ring out (30 reciprocal bandwidths,
+    353.6 Hz wide), so 1.757 s is the least a record can be. 1.75 s of test
+    signal holds the period and is refused, and 1.77 s is analysed.
+    """
+    least = 1.0 / 0.63 + 2.0 * 30.0 / (500.0 * (math.sqrt(2.0) - math.sqrt(0.5)))
+    assert least == pytest.approx(1.757, abs=5e-4)
+    signal_ = speech.stipa_signal(FS, duration_s=18.0, seed=3)
+    with pytest.raises(
+        ValueError,
+        match=r"the 500 Hz band must hold at least one full period of its 0\.63 Hz "
+        r"modulation between the 0\.08 s .* \(>= 1\.76 s",
+    ):
+        speech.stipa(signal_[: int(1.75 * FS)], FS)
+    with pytest.warns(STIWarning, match="shorter than the recommended"):
+        result = speech.stipa(signal_[: int(1.77 * FS)], FS)
+    assert 0.0 <= result.sti <= 1.0
 
 
 def test_stipa_short_recording_warns(stipa_18s_seed1234: np.ndarray) -> None:
@@ -649,7 +723,7 @@ def test_invalid_inputs_raise() -> None:
     # raised, as every refusal comes ahead of an advisory.
     with pytest.raises(
         ValueError,
-        match=r"Signal too short for STIPA: it must contain at least one full period",
+        match=r"Signal too short for STIPA: the 500 Hz band must hold at least one",
     ):
         speech.stipa(half_second_clip, FS)
     # A pure tone: the 4 s clip (correctly) raises the sub-15 s STIPA and the

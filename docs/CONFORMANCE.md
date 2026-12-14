@@ -19,13 +19,13 @@
 
 ## Numerical conformance report
 
-**2014/2015 conformance checks pass** across 112 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1 - **1 failing**.
+**2015/2015 conformance checks pass** across 112 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
 
 <sub><b>&#916;</b> is the difference between the computed value and the one the standard publishes. <b>Used</b> is how much of that clause's published tolerance the difference consumes: 100 % means it sits exactly on the limit, 5 % means it uses a twentieth of the allowance, and a dash means the clause states no two-sided tolerance for the quantity, so there is no budget to spend. It is reported and never used to decide a verdict, which is settled at full precision before any rounding.</sub>
 
 <sub>Each row pins a standard clause to its expected normative value and the value the library computes. Every section below is collapsible and stays collapsed while all of its rows pass; a section with any failing row opens automatically.</sub>
 
-<sub><b>Verdict marks.</b> ![Pass][cv-pass] Pass · ![Fail][cv-fail] Fail · ![By design][cv-by-design] By design. Every mark travels with the verdict in words and never replaces it, so the verdict survives an image that never arrives; the silhouettes differ as much as the colours do, so a reader who cannot separate the hues can still tell them apart.</sub>
+<sub><b>Verdict marks.</b> ![Pass][cv-pass] Pass · ![By design][cv-by-design] By design. Every mark travels with the verdict in words and never replaces it, so the verdict survives an image that never arrives; the silhouettes differ as much as the colours do, so a reader who cannot separate the hues can still tell them apart.</sub>
 
 **The 10 checks closest to their published limit**
 
@@ -516,8 +516,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 </details>
 
-<details open>
-<summary><b>Speech transmission (IEC 60268-16)</b>: 94% (16/17) - <b>1 failing</b></summary>
+<details>
+<summary><b>Speech transmission (IEC 60268-16)</b>: 100% (17/17)</summary>
 
 | Standard | Quantity | Expected (norm) | Computed | &#916; | Used | Status |
 |:---|:---|:---|:---|:---|:---:|:---:|
@@ -529,15 +529,15 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC 60268-16:2011 Annex M | Step 3 printed intermediates: the operational condition, row by row | every printed row of step 3 rounds as tabulated | worst row: amf in dB, 0.99 of its last printed place | 0.987 | 99 % | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2011 Annex M | Step 4a printed intermediates: 98 effective signal-to-noise ratios | all 98 printed effective SNRs | worst cell 0.074 dB from its printed value | 0.074 dB | 92 % | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2020 C.3.2 | STIPA direct method, Formula (C.1) signal at m=0.2 | 0.3 (+/-0.01) | 0.2992 | -0.0008 | 8 % | ![Pass][cv-pass] Pass |
-| IEC 60268-16:2020 C.3.2 | STIPA direct method, Formula (C.1) signal at m=0.5 | 0.5 (+/-0.01) | 0.4998 | -0.0002 | 2 % | ![Pass][cv-pass] Pass |
-| IEC 60268-16:2020 C.3.2 | STIPA direct method, Formula (C.1) signal at m=0.8 | 0.7 (+/-0.01) | 0.7001 | 0.0001 | 1 % | ![Pass][cv-pass] Pass |
+| IEC 60268-16:2020 C.3.2 | STIPA direct method, Formula (C.1) signal at m=0.5 | 0.5 (+/-0.01) | 0.4997 | -0.0003 | 3 % | ![Pass][cv-pass] Pass |
+| IEC 60268-16:2020 C.3.2 | STIPA direct method, Formula (C.1) signal at m=0.8 | 0.7 (+/-0.01) | 0.6996 | -0.0004 | 4 % | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2020 C.3.3 | Indirect method: exponential decay RT60=1 s vs Schroeder MTF | 0.5885 (+/-0.005) | 0.5884 | -0.0001 | 2 % | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2020 C.3.3 | Indirect method: worst m-value of the decays RT60 = 0.125 s to 8 s in each octave band | every m within 0.05 of Equation (C.3) | worst of 686 m-values 0.0094 off | headroom 0.0406 | - | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2020 A.3.2 | Analysis bands: attenuation at the 14 band edges | 3.0103 dB (+/-0.05 dB) | 3.0103 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2020 A.3.2 | Analysis bands: least attenuation at the centre of an adjacent band, 48 kHz | at least 42 dB | 53 dB, the 8000 Hz band at 4000 Hz | headroom 10.97 dB | - | ![Pass][cv-pass] Pass |
-| IEC 60268-16:2020 C.4.2 | Filter-bank slope: +41 dB unmodulated tone one octave below 125 Hz | m >= 0.5 (C.4.2 pass criterion), read under the limit of 1 | limited to 1: no measurement of the slope | headroom nan | - | ![Fail][cv-fail] **Fail** |
+| IEC 60268-16:2020 C.4.2 | Filter-bank slope: +41 dB unmodulated tone one octave below 125 Hz | m >= 0.5 (C.4.2 pass criterion), read under the limit of 1 | 0.9697 | headroom 0.47 | - | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2020 A.2.2 (audio path) | Weighting factors: modulated 500 Hz + 1 kHz pair through stipa() | 0.398 (+/-0.005) | 0.398 | 0 | 0 % | ![Pass][cv-pass] Pass |
-| IEC 60268-16:2020 A.3.1.2 (audio path) | Filter-bank phase: half-octave edge carriers at TI=0.9 | 0.9 (+/-0.01) | 0.8958 | -0.0042 | 42 % | ![Pass][cv-pass] Pass |
+| IEC 60268-16:2020 A.3.1.2 (audio path) | Filter-bank phase: half-octave edge carriers at TI=0.9 | 0.9 (+/-0.01) | 0.8936 | -0.0064 | 64 % | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2982,6 +2982,5 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 </details>
 
 [cv-pass]: https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/badges/verdict-pass.svg
-[cv-fail]: https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/badges/verdict-fail.svg
 [cv-by-design]: https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/badges/verdict-by-design.svg
 

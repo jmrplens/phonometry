@@ -391,10 +391,11 @@ The size of the effect follows the bandwidth. On decaying noise with a
 reverberation time of 1 s, with the start looked for band by band and the
 split made after the filter (what phonometry did up to 4.1.0), the mean of
 20 records sat 3.3 dB under the closed-form C80 in the 100 Hz one-third
-octave and 2.1 dB under it in the 63 Hz octave, with the centre time 30 ms
+octave and 2.1 dB under it in the 63 Hz octave, with the centre time 31 ms
 and 19 ms long. Windowed before filtering, the same records read within
 0.4 dB and 0.1 dB of it, and 2 ms and 4 ms long. From 1 kHz up the two
-agree within 0.1 dB.
+analyses agree within 0.1 dB in the octaves and within 0.4 dB in the
+one-third octaves.
 
 ### Reading EDT, T20 and T30 against each other
 
@@ -666,6 +667,18 @@ the 500 Hz and 1 kHz octaves and keeps its T20 (1.02 s and 1.00 s); cut after
 0.4 s the energy ratios rest on an extrapolated tail, and a
 `RoomAcousticsWarning` says so. Digital silence appended to a record is not
 a background: the zeros are left out and the range is that of the record.
+
+**When the noise buries a band.** The truncation rests on a line fitted to
+the response from 5 dB under its smoothed peak to 10 dB over the noise. A
+band with so little room that the response falls less than 0.5 dB over that
+part gives no line: T20 and T30 are NaN, `truncation_level` is `inf`, nothing
+is truncated or added, and EDT, C50, C80, D50 and $T_\mathrm{S}$ are those of
+the whole record, noise included. When the record holds its background
+before the direct sound and ends in it, a `RoomAcousticsWarning` names the
+band. On the chapel measured below, with white noise 45 dB under the peak of
+the record, the 250 Hz one-third octave keeps 27 dB of dynamic range and its
+centre time reads 2.55 s where the room's is 0.26 s: a value to discard, as
+the warning says.
 
 The whole budget fits in one drawing, and what the noise still moves in a second.
 

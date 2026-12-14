@@ -264,8 +264,16 @@ An [`STIWarning`](/reference/api/speech/sti/#stiwarning) is emitted when the rec
 the recommended 15 s (IEC 60268-16 STIPA practice, 15 s to 25 s),
 because the slow modulation components are then averaged over too few
 periods and the recovered modulation depths, and hence the STI, are
-biased low (an ideal loopback of one test signal gives STI 0.954 at 5 s
+biased low (an ideal loopback of one test signal gives STI 0.951 at 5 s
 and 0.998 at 18 s; over ten signals, 0.94 to 0.99 and 0.98 to 1.00).
+
+A recording is a stretch of a signal that does not stop at its ends, and
+where it is cut each analysis filter sees the tones outside its band
+switched. The time a band takes to ring out, 30 times the reciprocal of
+its bandwidth (0.34 s in the 125 Hz band, 5 ms in the 8 kHz band), is
+left off both ends of its envelope, so the cuts are not read as
+modulation. The shortest recording accepted is 1.76 s: the 500 Hz band
+must hold one period of its 0.63 Hz modulation between its two ends.
 
 **Parameters**
 
@@ -283,7 +291,7 @@ and 0.998 at 18 s; over ten signals, 0.94 to 0.99 and 0.98 to 1.00).
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for an `x` or a `reference` that is not 1D or is too short to hold one period of every modulation, a rate below 22.5 kHz, a `reference` with no modulation in a band, `ambient` without `levels`, or a band vector of the wrong length. |
+| ValueError | for an `x` or a `reference` that is not 1D or is too short to hold one period of every modulation between the ends left out (1.76 s), a rate below 22.5 kHz, a `reference` with no modulation in a band, `ambient` without `levels`, or a band vector of the wrong length. |
 | TypeError | if `fs` is not a single number, or `ambient` or `levels` holds a text or a value that is not a real number. |
 
 ## stipa_signal

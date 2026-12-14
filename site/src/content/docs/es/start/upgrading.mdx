@@ -3295,8 +3295,8 @@ se apoya cada uno.
 | `room.stage_support` | en respuestas sintéticas de escenario cuyos soportes valen −12,0 dB y −12,4 dB, la octava de 250 Hz daba −11,2 dB y −12,1 dB, la de 125 Hz −4,1 dB y −7,6 dB y la de 63 Hz +9,5 dB y −0,8 dB | −12,5 dB y −12,6 dB; −12,9 dB y −12,4 dB; −12,6 dB y −12,8 dB. Desde 500 Hz las dos versiones coinciden dentro de 0,2 dB |
 | `room.early_lateral_energy_fraction` | $J_\mathrm{LFC}$ daba 0,22 a 125 Hz y 0,19 a 250 Hz sobre respuestas sintéticas | 0,14 en las dos. $J_\mathrm{LF}$ se mueve 0,007 o menos desde 125 Hz, y 0,014 a 63 Hz |
 | `room.interaural_cross_correlation` | | el coeficiente temprano 0,024 más bajo a 63 Hz y 0,012 a 125 Hz, el tardío 0,020 más bajo a 63 Hz, sobre respuestas sintéticas; el coeficiente de la respuesta entera no se mueve |
-| `speech.sti_from_impulse_response` | | 0,0016 más alto en la capilla medida (de 0,5622 a 0,5638). Un decaimiento sintético que empieza en la primera muestra de su registro da hasta 0,008 menos, donde la 4.1.0 daba de más por cómo se prolongaba el borde del registro |
-| `speech.stipa` | un bucle de retorno ideal de 5 s daba 0,956 | 0,954; desde 10 s las dos coinciden dentro de 0,0002 |
+| `speech.sti_from_impulse_response` | | 0,0016 más alto en la capilla medida (de 0,5622 a 0,5638). Un ruido que decae y empieza en la primera muestra de su registro da de 0,002 a 0,004 menos en la media de 20 registros, para tiempos de reverberación de 0,125 s a 4 s, y hasta 0,019 menos en un solo registro, donde la 4.1.0 daba de más por cómo se prolongaba el borde del registro |
+| `speech.stipa` | un bucle de retorno ideal de 5 s daba 0,956 | 0,951; desde 10 s las dos coinciden dentro de 0,002. Un registro cortado de un tono estacionario ya no lee sus dos cortes como modulación, y el registro mínimo es de 1,76 s, donde era de 1,59 s |
 
 Dos cosas no se mueven. La dispersión de un solo registro es una propiedad
 del ruido en una banda estrecha, y es la misma en las dos versiones: en

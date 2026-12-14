@@ -331,8 +331,9 @@ All arrays have one entry per analysis band (`frequencies` holds the
 exact band centre frequencies; it is `None` for a broadband analysis,
 in which case the arrays have length 1). `times` are the decay times in
 seconds, extrapolated to a 60 dB decay, of the least-squares line over
-`evaluation_range`, the two levels in dB the fit starts and ends at, as
-`(-5.0, -25.0)`; NaN where the range could not be evaluated.
+`evaluation_range`, the two levels in dB the fit starts and ends at, the
+higher one first as the standards print a range, `(-5.0, -25.0)`; NaN
+where the range could not be evaluated.
 
 `dynamic_range` is the peak-to-noise-floor distance of the squared band
 impulse response in dB, `truncation_level` the level in dB re the start
@@ -659,7 +660,7 @@ function holds them to the same one, with a warning.
 
 | Warning | When |
 | :--- | :--- |
-| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its T20 or T30 (ISO 3382-2:2008, 7.3); when a band decays less than 30 dB before its noise, so that C, D and Ts rest on an extrapolated tail. |
+| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its T20 or T30 (ISO 3382-2:2008, 7.3); when a band decays less than 30 dB before its noise, so that C, D and Ts rest on an extrapolated tail; when no decay can be told from the background noise of a band, so that nothing is truncated or added there and EDT, C, D and Ts hold the noise of the whole record. |
 | DeprecationWarning | when `zero_phase` is given. |
 
 ## RoomAcousticsResult

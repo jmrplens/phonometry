@@ -7,6 +7,119 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+This release changes how a measured impulse response is analysed in frequency
+bands. Decay times are read with the time-reversal technique of ISO 3382,
+which is reliable down to B T > 4 where the forward analysis of earlier
+versions needed B T > 16, and the energy ratios follow ISO 3382-1:2009, A.3.4:
+the start of the direct sound is found once, on the broadband response, and
+each time window is cut before it is filtered. No name was removed or renamed.
+
+Some numbers change. Recompute anything read in a band below about 500 Hz or
+from a short decay; the upgrading guide lists every one with its size.
+
+- T20 and T30 from `room_parameters`: lower wherever B T is under 16. A damped
+  mode with B T = 5 read T20 up to 63 % long in an octave band and up to 30 %
+  long in a one-third-octave band, depending on the phase it starts with, and
+  now reads within 1.2 %; with B T = 16 the two analyses agree within 1.2 %.
+- EDT: no longer stretched by the band filter at low frequencies (41 % to
+  65 % long at B T = 8 in an octave band before, depending on the phase the
+  mode starts with, within 2 % now), and up to 4.6 % higher in the
+  one-third-octave bands of a measured chapel with a 4 s decay.
+- C50, C80 and D50: higher at low frequencies, by 1.5 dB (C50) and 0.95 dB
+  (C80) in the 100 Hz one-third-octave band of that chapel, and by 8 dB (C80)
+  in the same band of decaying noise with T = 0.3 s, which read 8.0 dB low and
+  now reads 0.04 dB low.
+- Ts: shorter by the delay of the band filter, 28 ms in the 100 Hz
+  one-third-octave band of the chapel, 12 ms at 250 Hz and 4 ms at 1 kHz.
+- `stage_support`: on synthetic platform responses ST_Early falls by 1.3 dB in
+  the 250 Hz octave band and by 8.8 dB at 125 Hz, to within 1 dB of the closed
+  form. `late_lateral_sound_level` falls by 1.2 dB at 63 Hz and 0.4 dB at
+  125 Hz; the cosine-weighted lateral fraction falls from 0.22 to 0.14 at
+  125 Hz. `sound_strength` moves by 0.002 dB when its reference is long enough
+  and no longer depends on the length of the reference when it is not.
+- STI from `sti_from_impulse_response`: 0.0016 higher on the chapel, and up to
+  0.008 lower on a synthetic decay that starts at the first sample of its
+  record. `stipa` moves by 0.002 on a 5 s loopback and by 0.0002 or less from
+  10 s.
+
+### Highlights
+
+- **Decay times down to B T > 4.** `room_parameters` filters each band over
+  the response reversed in time, the technique of ISO 3382-1:2009, 4.2.2.3 and
+  of the NOTE to ISO 3382-2:2008, 7.3.
+- **Windows before filters.** C50, C80, D50, Ts and every auditorium measure
+  cut their time windows on the broadband response, as A.3.4 asks.
+- **Any evaluation range.** `room.decay_time` reads a decay over the range
+  another standard asks for.
+- **Flags that test the filter too.** `t20_valid`, `t30_valid` and `edt_valid`
+  hold a decay time to the limit of 7.3 as well as to its dynamic range.
+- **Five more defects of standards** are recorded in the errata registry.
+
+### Added
+
+- **A decay time over any evaluation range.** `room.decay_time` evaluates the
+  decay of an impulse response between two levels, for the 5 dB to 15 dB of
+  ISO 10848-1:2017, 7.3.4, the −5 dB to −20 dB of ISO 17497-1 (with
+  `integration_limit=-30.0`) and the first 10 dB or 15 dB of ISO 3741. It
+  returns a `room.DecayTimeResult` with the times, the dynamic range, the
+  bandwidth, the non-linearity of each fit and one `valid` flag per band.
+- **The analysis of a decay is chosen by name.** `room_parameters`,
+  `decay_curve` and `decay_time` take `decay_filtering`, `"time_reversed"` by
+  default and `"forward"` for the traditional analysis
+  (`room.DECAY_FILTERINGS` holds the two), and `onset_time_s`, the start of
+  the direct sound, for a record where it cannot be found against the
+  background.
+- **The curve the early decay time is fitted on.** `decay_curve` takes
+  `quantity`: `"reverberation"`, the curve T20 and T30 come from, or
+  `"early_decay"`, the curve of the response windowed from the start of the
+  direct sound, which EDT comes from (`room.DECAY_CURVE_QUANTITIES`). The
+  `DecayCurve` it returns carries `quantity` and `truncation_level`.
+- **`RoomAcousticsResult` says what each decay time rests on.** It carries
+  `truncation_level`, `bandwidth`, `early_decay_span`, `decay_filtering` and
+  the non-linearity of each fit, `nonlinearity_t20` and `nonlinearity_t30`
+  (ISO 3382-2:2008, Equation (B.3)).
+- **`room.RoomAcousticsWarning`.** `room_parameters`, `decay_curve` and
+  `decay_time` warn when a decay time is shorter than its band can resolve
+  (7.3), when the peak stands less than 35 dB above the noise before it, so
+  that the start of the direct sound cannot be found, and when a band decays
+  less than 30 dB before its noise floor or the end of the record.
+- **The limit of the time-reversal technique.**
+  `room.min_reliable_reverberation_time(..., time_reversed=True)` returns
+  B T > 4 and T > T_det/4, the limits of the NOTE to ISO 3382-2:2008, 7.3:
+  45 ms in the 125 Hz octave band, where the forward limit is 180 ms.
+- **A reverberation time its band filter cannot resolve is named.** The
+  building functions that take a reverberation time with its bands
+  (`airborne_insulation`, `impact_insulation`, `facade_insulation`,
+  `standardized_max_impact_level`, `apply_low_frequency_procedure`,
+  `rainfall_sound`, `service_equipment_level`) and those that take a
+  structural reverberation time (`total_loss_factor`,
+  `equivalent_absorption_length`, `vibration_reduction_index`,
+  `plate_loss_factor`, `reception_plate_power`,
+  `rainfall_reference_correction`) emit the new
+  `building.ReverberationTimeWarning` when a value is at or under the lowest
+  limit its standard gives, B T = 4 for a room and 70/(4 f) for a structure in
+  a one-third-octave band (ISO 10848-1:2017, 7.3.5). The result is returned
+  all the same.
+- **The ISO 3382 fiche states how the decay was evaluated.** `.report()` of a
+  `RoomAcousticsResult` prints the analysis technique with its B T limit and
+  the least-squares fit, as ISO 3382-2:2008, 9.2 k) asks, a non-linearity
+  column for T20 and T30, and a letter beside each value that does not pass
+  its flag: a for the dynamic range, b for a band too narrow for the decay.
+- **Two figures on what a band filter does to a decay.** The room acoustics
+  guide draws the error of T20 against B T for the two analyses, and the two
+  parts of a windowed response filtered whole and apart.
+- **Five entries in the errata registry**, in English and Spanish: Figures
+  A.1 and A.2 of ISO 3382-2:2008, whose curves stand a factor of √2 below the
+  equation they draw; Equation (C.3) of its Annex C, which counts with an m
+  the annex never defines; G.4.3.7 of ISO 3741:2010, whose worst-case
+  contribution the formula above it does not give; Formula (3) of
+  ISO 10326-1:2016, where all four symbols carry the asterisk; and Clause 5.2
+  against Table 3 of IEC 60534-8-3:2010 on where regime V opens.
+- **The conformance report checks the decay analysis band by band.** Decay
+  times, clarity, definition, centre time and the stage supports are held to
+  closed forms in each band, and the STI to the Schroeder modulation transfer
+  function of IEC 60268-16.
+
 ### Changed
 
 - **Every example fiche says where it is explained.** The PDF examples of
@@ -14,6 +127,108 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
   nowhere. Each links the guide that shows it at the foot of the page, and
   names phonometry as its author instead of "(anonymous)". The reports you
   print are as they were.
+- **Decay times are read with the time-reversal technique.** `room_parameters`
+  and `decay_curve` filtered each band forward. They now filter it in one pass
+  over the response reversed in time, so the filter rings before each sound
+  and not into its decay. A damped mode with B T = 4 read T20 up to 118 %
+  long in an octave band and reads at most 3.7 % long, over the phases it can
+  start with; `decay_filtering="forward"` gives the earlier analysis.
+- **Time windows are cut before the band filter.** C50, C80, D50 and Ts, and
+  `sound_strength`, `late_lateral_sound_level`,
+  `early_lateral_energy_fraction`, `interaural_cross_correlation` and
+  `stage_support`, cut their windows on the broadband response, counted from
+  one start of the direct sound, and filter each part alone
+  (ISO 3382-1:2009, A.3.4). Each band used to find its own start after its
+  filter and split there, which counted the ringing of the filter as early or
+  late sound. A direct sound and one reflection of half its pressure 100 ms
+  later read C50 = 2.03 dB in the 100 Hz one-third-octave band and now read
+  the 6.02 dB of the two impulses.
+- **The start of the direct sound is found once.** It is the first sample
+  within 20 dB of the maximum of the broadband response, for every band, and
+  the windows open 1 ms before it. A record whose peak stands less than 35 dB
+  above what precedes it brings a `RoomAcousticsWarning`.
+- **The validity flags also test the band filter.** Besides the dynamic
+  range, `t20_valid` and `t30_valid` ask B T above the limit of the analysis
+  (ISO 3382-2:2008, 7.3: 4 time-reversed, 16 forward), and `edt_valid` asks
+  that `bandwidth` times six times `early_decay_span` exceed 16, so a band
+  that passed on its dynamic range alone can now be marked unreliable.
+  `edt_valid` asks 35 dB of dynamic range, where it asked 25 dB.
+- **The noise is subtracted before the truncation point.** The mean noise
+  power of a band is taken off its squared response before the backward
+  integration, which Clause 6 of ISO 3382-2 leaves open ("other algorithms").
+  With it a flagged T20 at 46 dB of dynamic range moves by 0.3 % in the mean
+  of 24 records of the 1 kHz octave band and a flagged T30 at 54 dB by 0.1 %.
+- **A decay that does not reach its range gives NaN.** A decay time whose fit
+  would end within 10 dB of the compensated tail is NaN and not valid. A unit
+  impulse gives NaN in every band, where it gave the ring-down of the band
+  filter (0.124 s in the 125 Hz octave band) marked as valid.
+- **Digital silence after a record is left out.** Zeros appended to a
+  response made its dynamic range infinite. They are ignored now, and the
+  dynamic range is that of the record.
+- **`decay_curve` of a band starts before the direct sound.** With the
+  time-reversed analysis the curve starts six times the reciprocal of the
+  bandwidth before the start of the direct sound, and its 0 dB is the whole
+  energy of the band, so the level at time zero is below 0 dB: on 20 records
+  of decaying noise with T = 1 s, by 0.2 dB to 3.1 dB in the 125 Hz octave
+  band and by under 0.3 dB in the 1 kHz octave band.
+- **`sound_strength` no longer depends on the length of its reference.** Every
+  record is filtered with silence after it, so the band filter rings down
+  inside the integral. A free-field reference cut 20 ms after its arrival read
+  0.7 dB light at 125 Hz and one cut after 10 ms 11 dB light; both now give
+  the value of a long reference to 0.01 dB, and the `AuditoriumWarning` about a
+  response too short for its filter is gone.
+- **The octave bands of the STI are a pair that crosses 3 dB down.**
+  `sti_from_impulse_response` and `stipa` analyse each band forward and
+  backward with a pair of order 5 (order 6 in the 8 kHz band below about
+  27 kHz) that is 3.01 dB down at the band edges and at least 53.0 dB down at
+  the adjacent centres at 48 kHz, as IEC 60268-16:2020, A.3 asks; the pair
+  used before was 6 dB down at the edges. The exponential decays of C.3.3 come
+  out within 0.0094 of their closed form.
+- **The guides no longer call forward-backward filtering the technique of
+  ISO 3382.** The room acoustics, stage support, filter bank and theory pages
+  said that `zero_phase=True` was the filtering of the NOTE to
+  ISO 3382-2:2008, 7.3. Two passes are another filter, 6.02 dB down at the
+  band edges, which is outside the 5.3 dB that IEC 61260-1:2014, Table 1
+  allows a class 1 filter there. `OctaveFilterBank.filter` keeps the option
+  for band signals that must line up with the input.
+- **The decay-range figure of the room acoustics guide draws what the noise
+  still moves.** With the noise subtracted the bias it drew is gone, and the
+  figure now shows the shift of a flagged T20 and T30 against the same record
+  without noise, in the 1 kHz octave band and the 100 Hz one-third-octave
+  band.
+- **The analysis of many bands takes a little longer.** A 10 s response at
+  48 kHz in 24 one-third-octave bands takes 1.19 s where it took 0.99 s; 3 s
+  in eight octave bands take the same 0.19 s. Both use less memory.
+
+### Deprecated
+
+- **`zero_phase` in `room_parameters` and `decay_curve`.** The keyword is
+  still accepted, has no effect, emits a `DeprecationWarning` and will be
+  removed in 5.0.0. Forward-backward filtering is not the time-reversal
+  technique of the standards: for a damped mode with B T = 4 in a
+  one-third-octave band it read T20 31 % to 32 % short and T30 42 % to 46 %
+  long, depending on the phase the mode starts with. A call with
+  `zero_phase=True` now gets the default analysis, so its T20 moves by up to
+  50 % at B T = 4, 6.3 % at B T = 8 and 0.6 % at B T = 16, and its EDT comes
+  down by 23 % to 55 % at B T = 8 and by 4 % to 9 % at B T = 16.
+  No setting returns the forward-backward values of 4.1.0; remove the
+  argument, or pass `decay_filtering="forward"` for the forward analysis.
+
+### Fixed
+
+- **`late_lateral_sound_level` truncates its integral at the noise floor.**
+  The late lateral energy was integrated to the end of the record, so the
+  level grew with the length of the recording. It is truncated where the
+  fitted decay meets the noise and the tail compensated, as the integral of
+  the sound strength is.
+- **The decay line a plot draws is the fit the decay time comes from.**
+  `.plot()` of a `DecayCurve` and of a `RoomAcousticsResult` drew a line
+  fitted apart from the analysis. They draw the evaluated range, the fitted
+  line and the level of the compensated tail of each band.
+- **Stage support below 250 Hz is the stage's and not the filter's.** With the
+  windows cut after the band filter, the 10 ms of direct sound rang into the
+  early window: the 125 Hz octave band read ST_Early 7.9 dB high and ST_Late
+  4.7 dB high on synthetic responses, and the 63 Hz band 21 dB and 12 dB.
 
 ## [4.1.0] - 2026-12-12
 

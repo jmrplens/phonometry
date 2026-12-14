@@ -627,14 +627,30 @@ For offline analysis you can eliminate group delay entirely:
 `OctaveFilterBank.filter(…, zero_phase=True)` filters each band
 forward-backward (`scipy.signal.sosfiltfilt`), keeping band signals
 time-aligned with the input. It is a per-call option on the bank, not an
-argument of the one-shot `octave_filter()`. The effective attenuation doubles and the
-effective passband narrows, lowering the measured broadband band level by
-about 0.4 dB per band (filtering twice squares the magnitude, and an order-6
+argument of the one-shot `octave_filter()`. The option is incompatible with
+stateful (block) processing.
+
+**Two passes are a different filter.** Filtering twice squares the magnitude,
+so the attenuation in decibels doubles everywhere: the pair is 6.02 dB down
+at the band edges, where one pass is 3.01 dB down. IEC 61260-1:2014, Table 1
+allows a class 1 filter at most 5.3 dB just inside the band edge, and a
+class 2 filter 5.8 dB, so the pair is not a class 1 filter even though each
+of its passes is. Its passband is narrower as well, which lowers the measured
+band level of a broadband signal by about 0.4 dB per band (an order-6
 Butterworth band then passes 11/12 of its noise bandwidth, −0.38 dB; a pure
-in-band tone is unaffected); prefer forward
-filtering when the absolute band SPL must match single-pass conventions, and
-reserve zero-phase for when the temporal envelope matters (e.g. reverberation
-decay). The option is incompatible with stateful (block) processing.
+in-band tone is unaffected). Prefer forward filtering whenever a band level
+has to match the single-pass convention, and keep the pair for what it is
+good at: band signals that line up in time with the input.
+
+**It is not the time-reversal technique of ISO 3382.** The pair rings on
+both sides of every sound, before it starts and after it ends, so it smears
+a decay from both ends. What ISO 3382-1:2009, 4.2.2.3 and the NOTE of
+ISO 3382-2:2008, 7.3 describe is one pass of the filter over the response
+reversed in time: the filter then rings before each sound and not into its
+decay, and the same one-pass, class 1 response is kept.
+[`room.room_parameters`](/buildings/rooms/room-acoustics/#how-far-to-trust-a-decay-time)
+does that by itself, and a reverberation time is not a use for
+`zero_phase=True`.
 
 ```python
 import numpy as np
@@ -652,7 +668,8 @@ spl, freq, xb = filtered.levels, filtered.frequencies, filtered.bands
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/zero_phase_comparison.svg" alt="Causal versus zero-phase filtering of a tone burst: the zero-phase output stays time-aligned with the input" width="80%" />
 
 *Causal filtering delays the burst by the filter's group delay; zero-phase
-filtering keeps it aligned with the input.*
+filtering keeps it aligned with the input, and pays for it by ringing on both
+sides: its output starts before the burst does.*
 
 <details>
 <summary>Show the code for this figure</summary>

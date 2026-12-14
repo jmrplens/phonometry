@@ -268,7 +268,19 @@ denominator starts at 0 because the direct sound belongs to the total.
 microphone aimed as A.2.4 asks has no direct sound to trigger on, so its
 own onset would land on the first strong reflection and shift both
 limits by that much. Both integrals here are timed from the direct sound
-of `ir`, band by band.
+of `ir`, found once on the broadband response (A.3.4) for every band.
+
+**Each window is cut before it is filtered** (A.3.4). A band filter
+delays and spreads what it is given, by more than the 5 ms of the lower
+limit in the low bands, so a window laid over a filtered response holds
+energy that arrived outside it. Here the 5 ms to 80 ms of the lateral
+response and the first 80 ms of the omnidirectional one are cut from the
+broadband responses, each is filtered alone, and the whole of what the
+filter gives back is integrated. The window of the denominator opens
+1 ms before the direct sound, so that the direct sound falls inside it
+whole. For Equation (A.15) the omnidirectional response is cut to the
+5 ms to 80 ms of the numerator as well, and the product is taken between
+the two filtered windows.
 
 **Parameters**
 
@@ -472,8 +484,23 @@ B.4 puts three windows to it. The general form runs from the direct
 sound to a time of the order of the reverberation time, which is the
 default here; [`IACC_EARLY_WINDOW_S`](/reference/api/rooms/auditorium/#iacc_early_window_s) is the early coefficient and
 [`IACC_LATE_START_S`](/reference/api/rooms/auditorium/#iacc_late_start_s) starts the reverberant one. Time zero is the
-direct sound, located on the two channels together so that a listener
-turned away from the source does not move it.
+direct sound, found on the broadband response of each ear (A.3.4) and
+taken from the ear it reaches first, so that a listener turned away from
+the source does not move it. A window from zero opens 1 ms before it.
+
+**The window is cut before the responses are filtered** (A.3.4): the two
+ears are cut to the window on the broadband responses, each cut is
+filtered alone, and the correlation is taken over the whole of what the
+band filter gives back. A window laid over filtered responses instead
+holds what the filter delayed into it from before, which in the 125 Hz
+octave band is most of an 80 ms window.
+
+**An open window stops at the background noise.** B.4 prints its upper
+limit as infinity and reads it as "a time of the order of the
+reverberation time"; here it is the point at which the fitted decay of
+the band meets the noise (5.3.3) in the ear that reaches it first, past
+which the two ears hold their own noise and nothing of the room. A band
+that never reaches its noise is correlated to the end of the record.
 
 **Parameters**
 
@@ -482,17 +509,17 @@ turned away from the source does not move it.
 | `left` | Impulse response at the entrance to the left ear canal (1D). |
 | `right` | Impulse response at the entrance to the right ear canal (1D), of the same length. |
 | `fs` | Sample rate in Hz. Required for bare arrays; a [`Signal`](/reference/api/io/io/#signal) brings its own. |
-| `window` | `(t_1, t_2)` in seconds from the direct sound, with `t_2` `None` for the end of the response. |
+| `window` | `(t_1, t_2)` in seconds from the direct sound, with `t_2` `None` for the open end: the point at which the band meets its background noise, or the end of the response where it never does. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the octave bands 125 Hz to 4 kHz, which is the range B.4 names. `None` correlates the broadband responses. |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). |
 
-**Returns:** An [`InterauralCorrelationResult`](/reference/api/rooms/auditorium/#interauralcorrelationresult) with one entry per band.
+**Returns:** An [`InterauralCorrelationResult`](/reference/api/rooms/auditorium/#interauralcorrelationresult) with one entry per band. A band that meets its noise before an open window starts has nothing to correlate, and its coefficient, delay and function are NaN.
 
 **Raises**
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If a response is not one-dimensional or is silent, if the two channels are of different lengths, if the window starts before the direct sound or is empty or reversed, or if a band has no energy inside it. |
+| ValueError | If a response is not one-dimensional or is silent, if the two channels are of different lengths, if the window starts before the direct sound or is empty or reversed, if the record ends before the window starts, or if a band has no energy inside it. |
 
 ## InterauralCorrelationResult
 
@@ -622,7 +649,19 @@ two microphones to have been calibrated in a free field (A.3.2).
 given under [`early_lateral_energy_fraction`](/reference/api/rooms/auditorium/#early_lateral_energy_fraction): a figure-of-eight
 microphone aimed as A.2.5 asks has no direct sound to trigger on, and an
 80 ms boundary placed on its first reflection is not the printed one.
-`ir` supplies that time zero and nothing else.
+`ir` supplies that time zero, found on its broadband response (A.3.4),
+and nothing else.
+
+**The lateral response is cut at 80 ms before it is filtered** (A.3.4,
+A.3.5): each band holds the energy its filter delivers when it is fed
+the broadband lateral response from 80 ms on. The integral is open, so it
+is closed the way the sound strength closes its own: it stops where the
+fitted decay of the band meets the background noise, the noise power is
+subtracted up to there, and the tail cut off is added back with the
+fitted rate (5.3.3, Equation (3)). A band whose lateral response meets
+its noise before the 80 ms boundary has nothing left to measure and
+comes back NaN. A band whose lateral response holds nothing after 80 ms
+has the level of no energy, minus infinity.
 
 **Parameters**
 
@@ -1101,12 +1140,33 @@ L_{pE} = 10 \lg \left[ \frac{1}{T_0} \int_0^{\infty} \frac{p^2(t)}{p_0^2} \mathr
 $$
 
 with $T_0 = 1$ s and $p_0 = 20$ uPa. Time zero is the start
-of the direct sound (A.2.1), found per band with the A.3.4 trigger, and
-the integral runs to the end of the response supplied.
+of the direct sound (A.2.1), found once on the broadband response
+(A.3.4) and shared by every band, and the integral opens 1 ms before it,
+so that its edge falls in the background and not inside the rise of the
+direct sound.
 
-A.2.1 asks that end to lie at or beyond the point where the decay curve
-has fallen 30 dB. Whether a room response reaches it is visible in the
-`dynamic_range` of
+The response is windowed before it is filtered (A.3.4, A.3.5): each band
+holds the energy its filter delivers when it is fed the broadband
+response from that point on, the ringing of the filter included, so a
+record that stops a few milliseconds after its direct sound still gives
+the whole energy of its lowest band. The integral stops where the fitted
+decay of the band meets its background noise, the noise power is
+subtracted up to there, and the tail cut off is added back with the
+fitted rate (5.3.3, Equation (3)). A record that ends on its last sample
+while the band still decays is continued along the fitted decay from
+there.
+
+A record tells by its exact zeros when there is nothing to subtract or
+to continue. One that digital silence follows was recorded whole: where
+its band meets no noise floor, the integral is the energy of its samples
+and nothing is added. One made of separate arrivals with digital silence
+between them has no background noise and no decay to fit: it is
+integrated whole as well, whether it ends in silence or on its last
+arrival.
+
+A.2.1 asks the upper limit to lie at or beyond the point where the decay
+curve has fallen 30 dB. Whether a room response reaches it is visible in
+the `truncation_level` of
 [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters), and
 [`sound_strength`](/reference/api/rooms/auditorium/#sound_strength) raises [`AuditoriumWarning`](/reference/api/rooms/auditorium/#auditoriumwarning) when it does
 not; this function evaluates whatever it is given, because the same
@@ -1167,11 +1227,12 @@ required. A level obtained from
 [`sound_strength_from_power`](/reference/api/rooms/auditorium/#sound_strength_from_power), from the source's power level, goes
 in the second slot.
 
-Both responses are split into the same bands and each is integrated
-from its own direct sound, so a common gain on the pair cancels
-exactly. A gain applied to only one of them does not: the two
-recordings must share a calibration, which is the whole reason G needs
-a calibrated source where every other measure in Table A.1 does not.
+Both responses are read in the same bands and each is integrated from
+its own direct sound, as [`sound_pressure_exposure_level`](/reference/api/rooms/auditorium/#sound_pressure_exposure_level) does it,
+so a common gain on the pair cancels exactly. A gain applied to only one
+of them does not: the two recordings must share a calibration, which is
+the whole reason G needs a calibrated source where every other measure
+in Table A.1 does not.
 
 **Parameters**
 
@@ -1374,6 +1435,15 @@ interval; C.2.2 describes the late support as "the reflected energy
 after the first 0,1 s" with no upper bound, but (C.2) stops at one
 second, which matters in any hall whose reverberation time is longer
 than that. The equations govern, and `docs/ERRATA.md` records the rest.
+
+**Each window is cut before it is filtered** (A.3.4). The direct window
+is 10 ms long, and an octave filter at 250 Hz rings for longer than
+that: laid over a filtered response, the window loses part of the direct
+sound to the gap after it and the early window gains it, which raises
+both supports. Here the three windows are cut from the broadband
+response, timed from its direct sound, each is filtered alone, and the
+whole of what the filter gives back is integrated. The direct window
+opens 1 ms before the direct sound, so that it falls inside whole.
 
 **Parameters**
 

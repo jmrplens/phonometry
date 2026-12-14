@@ -31,8 +31,9 @@ Schroeder decay curve and fits the evaluation range of each parameter, so
 `res.edt`, `res.t20` and `res.t30` hold one decay time in seconds per band,
 with the clarity `c50` and `c80`, the definition `d50` and the centre time `ts`
 beside them. `res.t30_valid` says, band by band, whether the noise floor left
-the fit enough decay range. On the stand-in response below, the octave values
-of `res.t30` average to `1.21` s. What it means when EDT, T20 and T30
+the fit enough decay range and the band is wide enough to resolve the decay.
+On the stand-in response below, the octave values of `res.t30` average to
+`1.21` s. What it means when EDT, T20 and T30
 disagree is in
 [Reading EDT, T20 and T30 against each other](#reading-edt-t20-and-t30-against-each-other).
 
@@ -48,9 +49,9 @@ ir = np.random.default_rng(1).standard_normal(t.size) * np.exp(-3 * np.log(10) /
 
 res = room.room_parameters(ir, fs)
 print(res.frequencies.round())        # [ 126.  251.  501. 1000. 1995. 3981.]
-print(res.edt.round(2))               # [1.16 1.29 1.16 1.12 1.19 1.17] s
-print(res.t20.round(2))               # [1.18 1.24 1.21 1.25 1.24 1.2 ] s
-print(res.t30.round(2))               # [1.2  1.19 1.23 1.21 1.21 1.21] s
+print(res.edt.round(2))               # [1.17 1.28 1.15 1.12 1.19 1.17] s
+print(res.t20.round(2))               # [1.17 1.24 1.2  1.25 1.24 1.2 ] s
+print(res.t30.round(2))               # [1.2  1.18 1.23 1.21 1.21 1.21] s
 print(res.t30_valid.all())            # True
 print(round(float(res.t30.mean()), 2))  # 1.21 s
 ```
@@ -67,15 +68,11 @@ L(t) = 10 \log_{10} \frac{E(t)}{E(0)}\ \text{dB}.
 $$
 
 Integrating *backwards* removes the fluctuation that plagues a raw squared
-IR and yields a smooth curve whose slope is the decay rate. Background
-noise would make $E(t)$ level off, so integration is truncated where the
-fitted decay line crosses the noise floor and the missing tail is
-compensated assuming an exponential decay.
-
-Reverberation times come from a least-squares line fit over an evaluation
-range, extrapolated to a full 60 dB drop, $T = -60/\text{slope}$:
-**EDT** over 0 to −10 dB (perceived reverberance), **T20** over −5 to −25 dB
-and **T30** over −5 to −35 dB. Energy splits at an early/late boundary give
+IR and yields a smooth curve whose slope is the decay rate. Reverberation
+times come from a least-squares line fit over an evaluation range,
+extrapolated to a full 60 dB drop, $T = -60/\text{slope}$: **T20** over −5 to
+−25 dB and **T30** over −5 to −35 dB, with **EDT** over the first 10 dB
+(perceived reverberance). Energy splits at an early/late boundary give
 **clarity** and **definition**,
 
 $$
@@ -88,30 +85,87 @@ with $te = 50$ ms → C50 (speech) and $te = 80$ ms → C80 (music), plus the
 **just-noticeable difference** (ISO 3382-1 Table A.1: EDT 5 %, C80 1 dB,
 D50 0.05, Ts 10 ms) that sets how precisely it is worth reporting.
 
-**Where $t = 0$ is.** All three energy integrals start at the arrival of the
-**direct sound**, not at the start of the file. ISO 3382-1 A.3.4 places that
-point where the response first rises significantly above the background while
-still being more than 20 dB below its maximum, and `room_parameters` applies
-that trigger per band before integrating, so any propagation and system delay
-carried by the recording is removed automatically. A measured IR needs no
-manual trimming. It matters asymmetrically. The reverberation times use only the
-*slope* of the decay and are indifferent to where it starts, but C50, C80 and
-$T_\mathrm{S}$ integrate *from* $t = 0$, so an onset placed one millisecond late throws
-away part of the direct sound and can move C50 and C80 by several decibels and
-$T_\mathrm{S}$ by tens of milliseconds, while leaving T20 and T30 almost untouched. The
-error is invisible in the number everyone checks. The detector deliberately errs
-early, which is the harmless direction. Two working rules follow: never trim an
-IR by hand to remove its pre-delay, and be suspicious of C50/C80 from a
-recording whose direct sound is soft or has been pre-ringed by external
-processing, because the trigger can then fire late.
+### How the decay is analysed
+
+Between the recorded response and those formulas stand four choices, each
+taken from a clause of the standard.
+
+**The start of the direct sound is found once, on the broadband response.**
+ISO 3382-1 A.3.4 places it "where the signal first rises significantly above
+the background but is more than 20 dB below the maximum". `room_parameters`
+takes the first sample of the squared broadband response within 20 dB of its
+maximum, and every band counts its time from that sample: $t = 0$ is the same
+instant at 125 Hz and at 4 kHz. Any propagation or system delay the recording
+carries is removed, so a measured IR needs no manual trimming. Each integral
+that starts at $t = 0$ opens 1 ms earlier, so that its edge falls in the
+background and not inside the rise of the direct sound.
+
+**Each band is filtered with the time-reversal technique.** A band filter
+rings after whatever it is fed, for a time of the order of the reciprocal of
+its bandwidth, and a decay shorter than that ringing is the filter's and not
+the room's. ISO 3382-1 4.2.2.3 and the NOTE of ISO 3382-2 7.3 answer with one
+pass of the filter over the response reversed in time: the ringing then falls
+*before* each sound and no longer inside its decay. That ringing is energy of
+the band, so the backward integral starts before the direct sound, six
+reciprocal bandwidths ahead of it, and 0 dB is the whole energy of the band.
+The reverberation curve of a band therefore starts at a negative time and is
+already a little under 0 dB at $t = 0$.
+
+**The noise is subtracted and the integration is truncated.** Background
+noise would make $E(t)$ level off. The noise power is taken from the last
+tenth of the record; a line is fitted to the squared band response, the
+integration stops where that line crosses the noise, and the part cut off is
+added back as an exponential tail with the rate of the last 10 dB above the
+noise (ISO 3382-1 5.3.3, Equation (3)). The noise power is also subtracted
+from each sample before that point; 5.3.3 does not prescribe the subtraction
+and Clause 6 admits it ("Other algorithms that provide similar results may be
+used"). `truncation_level` says, per band, how far under 0 dB that tail
+starts, and a decay time whose range reaches within 10 dB of it is NaN, not
+a fit run into the tail.
+
+**The early measures are windowed before they are filtered.** EDT, clarity,
+definition and centre time depend on *when* energy arrives, and the delay of
+a band filter moves energy across any boundary drawn after it. A.3.4 asks to
+"time-window the broadband impulse response before any filtering";
+[the section on the energy ratios](#clarity-definition-and-centre-time-the-window-comes-before-the-filter)
+shows what that changes.
+
+```python
+# `np`, `fs`, `ir`, `res` and `room` come from the block above.
+curve = room.decay_curve(ir, fs, band=125.0)     # the reverberation curve of one band
+print(curve.quantity, round(float(curve.times[0]), 3))
+# reverberation -0.067: six reciprocal bandwidths before the direct sound
+print(round(float(np.interp(0.0, curve.times, curve.levels)), 2))   # -1.65 dB at t = 0
+
+early = room.decay_curve(ir, fs, band=125.0, quantity="early_decay")  # the curve EDT is read from
+print(early.quantity, res.decay_filtering)       # early_decay time_reversed
+```
+
+**When the start cannot be found.** The rule of A.3.4 needs a background to
+rise from. When the maximum of the response is less than 35 dB above the
+noise recorded before it, the start cannot be told from that noise;
+`room_parameters` says so with a `RoomAcousticsWarning`, and the early
+measures of that result are not to be used. On a response with 29 dB there
+and 250 ms of pre-delay, the centre time of the 500 Hz octave read 322 ms
+where it is 71 ms. Record more cleanly, or give the start yourself with
+`onset_time_s`, in seconds from the first sample of the record. The error is
+asymmetric: the reverberation times use only the *slope* of the decay and
+barely notice where it starts, while C50, C80 and $T_\mathrm{S}$ integrate
+*from* $t = 0$, so a wrong start is invisible in the number everyone checks.
+One working rule follows: never trim an IR by hand to remove its pre-delay,
+because the background before the direct sound is what the rule reads. A
+record cut at the arrival raises no warning, whether the cut fell in the
+right place or 50 ms late; `onset_time_s` gives the same start and leaves
+the record whole.
 
 **Video:** [Schroeder backward integration of the squared impulse response](https://raw.githubusercontent.com/jmrplens/phonometry-assets/a6e56d3504d9485e4e0402fa87ad71260ed8d924/images/anim_schroeder.webm): The tail energy of the squared impulse response fills from the end while the backward integral advances toward t = 0, and the Schroeder decay curve emerges on a companion axis, ending with the T20 and T30 regression lines.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/schroeder_decay_dark.webp"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/schroeder_decay.webp" alt="Squared impulse response with its Schroeder backward-integrated decay curve, and the EDT, T20 and T30 regression windows marked" width="80%"></picture>
 
 *The jagged squared IR (grey) integrates to the smooth Schroeder curve
-(blue); the EDT, T20 and T30 windows are fitted on that curve and each
-extrapolated to a 60 dB decay.*
+(blue), which ends where the integration was truncated at the noise; the
+T20 and T30 ranges are fitted on that curve, EDT on its first 10 dB, and
+each is extrapolated to a 60 dB decay.*
 
 ```python
 import numpy as np
@@ -132,10 +186,14 @@ print(round(float(res.c80[0]), 2))                   # 3.05 dB
 print(round(float(res.d50[0]), 3))                   # 0.499
 print(round(float(res.ts[0]) * 1000, 0))             # 72 ms
 
-# Octave bands 125 Hz - 4 kHz (ISO 3382-1 default); use fraction=3 for thirds
-octaves = room.room_parameters(ir, fs)
-print(octaves.frequencies)                             # ~[126, 251, 501, 1000, 1995, 3981]
-print(octaves.t30_valid)                             # per-band dynamic-range flags
+# Octave bands 125 Hz - 4 kHz (ISO 3382-1 default); use fraction=3 for thirds.
+# A smooth exponential holds no decay inside a band, only the answer of the
+# filter to its first sample, so noise under the same envelope stands in.
+noisy = np.random.default_rng(3382).standard_normal(t.size) * np.exp(-13.8155 * t / 2.0)
+octaves = room.room_parameters(noisy, fs)
+print(octaves.frequencies.round())                   # [ 126.  251.  501. 1000. 1995. 3981.]
+print(octaves.t30.round(2))                          # [1.02 1.   1.04 1.   1.03 1.  ] s
+print(octaves.t30_valid.all())                       # True
 
 octaves.plot()               # per-band EDT/T20/T30 + C50/C80 bars (needs matplotlib)
 room.decay_curve(ir, fs).plot()   # Schroeder decay with EDT/T20/T30 fit overlays
@@ -247,6 +305,97 @@ plt.show()
 
 </details>
 
+### Clarity, definition and centre time: the window comes before the filter
+
+C50, C80, D50 and $T_\mathrm{S}$ ask how much energy arrives before an
+instant. A band filter delays what it passes, and the narrower the band the
+longer the delay: the one-third-octave filter at 100 Hz is 23 Hz wide, and
+its answer to a click reaches 20 dB under its peak 24.5 ms after the click.
+Filter first and split afterwards, and energy that arrived early is counted
+late. ISO 3382-1 A.3.4 names the remedy, "time-window the broadband impulse
+response before any filtering", and its price: "The early and late
+components of the impulse response are filtered separately, and the
+integration periods in the equations of A.2 are increased to include the
+energy delayed by the filters." `room_parameters` does that. The early part
+is cut from the broadband response, filtered alone and integrated with all of
+its ring-down; the late energy is what the band delivers when it is fed the
+response from the boundary on.
+
+Two impulses make the case in closed form. A direct sound and one reflection
+of half its pressure 100 ms later hold four fifths of their energy before
+50 ms and before 80 ms, in every band and whatever the filter:
+$D_{50}$ = 0.8 and $C_{50} = C_{80} = 10\lg 4$ = 6.02 dB.
+
+```python
+# `np`, `fs` and `room` are the imports of the first block.
+pair = np.zeros(int(1.5 * fs))
+pair[2400] = 1.0                          # the direct sound, after 50 ms of silence
+pair[2400 + int(0.1 * fs)] = 0.5          # one reflection 100 ms later, half the pressure
+
+two = room.room_parameters(pair, fs, limits=(100.0, 101.0), fraction=3)   # the 100 Hz third
+print(two.c50.round(2), two.c80.round(2), two.d50.round(3))   # [6.02] [6.02] [0.8]
+print(round(10 * np.log10(1.0 / 0.25), 2))                    # 6.02 dB, the closed form
+print((1000 * two.ts).round(1))                               # [19.1] ms, 20 ms in closed form
+```
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/window_before_filtering_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/window_before_filtering.svg" alt="Two panels over the same time axis from 30 milliseconds before a direct sound to 300 milliseconds after it, in the 100 hertz one-third-octave band, with the direct sound at zero and a reflection of half the pressure at 100 milliseconds marked. Top: the band signal of the whole response, split 50 milliseconds after its own start into a part counted as early and a part counted as late, where the ringing of the direct sound runs well into the late part and the clarity reads 2.03 decibels. Bottom: the early and the late part cut from the broadband response at 50 milliseconds and each filtered alone, the ringing of the direct sound all counted as early, and the clarity reads 6.02 decibels" width="88%"></picture>
+
+*The same two impulses in the 100 Hz one-third octave. Top, the band signal
+of the whole response, split 50 ms after its own start (the first sample
+within 20 dB of its peak, which is where an analysis that looks for the
+start band by band finds it): the ringing of the direct sound is still
+arriving when the boundary falls, part of it is counted late, and
+$C_{50}$ reads 2.03 dB. Bottom, the response cut at 50 ms before any filter
+and each part filtered alone: all of the direct sound stays early and
+$C_{50}$ is the 6.02 dB of the closed form, as `room_parameters` returns
+it.*
+
+<details>
+<summary>Show the code for this figure</summary>
+
+```python
+import matplotlib.pyplot as plt
+from phonometry.filters import OctaveFilterBank
+# `np`, `fs`, `room`, `pair` and `two` come from the snippet above.
+
+bank = OctaveFilterBank(fs, fraction=3, order=6, limits=[95.0, 105.0])   # the 100 Hz third
+cut = 2400 + int(0.05 * fs)                    # 50 ms after the direct sound
+early = np.where(np.arange(pair.size) < cut, pair, 0.0)
+whole = bank.filter(pair, sigbands=True).bands[0]
+parts = [bank.filter(part, sigbands=True).bands[0] for part in (early, pair - early)]
+ms = 1000.0 * (np.arange(pair.size) - 2400) / fs
+
+# Filtered whole, the 50 ms counted from the band signal's own start.
+start = int(np.argmax(whole ** 2 >= 0.01 * np.max(whole ** 2)))
+split = start + int(0.05 * fs)
+by_band = 10 * np.log10(np.sum(whole[start:split] ** 2) / np.sum(whole[split:] ** 2))
+print(round(float(by_band), 2), two.c50.round(2))    # 2.03 [6.02]
+
+fig, (top, bottom) = plt.subplots(2, 1, sharex=True)
+top.plot(ms[start:split], whole[start:split], label="counted as early")
+top.plot(ms[split:], whole[split:], label="counted as late")
+top.set_title(f"Filtered whole, then split: C50 = {by_band:.2f} dB")
+bottom.plot(ms, parts[0], label="early part, filtered alone")
+bottom.plot(ms, parts[1], label="late part, filtered alone")
+bottom.set_title(f"Cut at 50 ms, each part filtered alone: C50 = {two.c50[0]:.2f} dB")
+bottom.set_xlim(-30.0, 300.0)
+bottom.set_xlabel("Time after the direct sound [ms]")
+top.legend()
+bottom.legend()
+plt.show()
+```
+
+</details>
+
+The size of the effect follows the bandwidth. On decaying noise with a
+reverberation time of 1 s, with the start looked for band by band and the
+split made after the filter (what phonometry did up to 4.1.0), the mean of
+20 records sat 3.3 dB under the closed-form C80 in the 100 Hz one-third
+octave and 2.1 dB under it in the 63 Hz octave, with the centre time 30 ms
+and 19 ms long. Windowed before filtering, the same records read within
+0.4 dB and 0.1 dB of it, and 2 ms and 4 ms long. From 1 kHz up the two
+agree within 0.1 dB.
+
 ### Reading EDT, T20 and T30 against each other
 
 The three times extrapolate the same 60 dB decay from different windows, so
@@ -327,103 +476,356 @@ plt.show()
 
 </details>
 
-### How much decay range the noise floor allows
+### How far to trust a decay time
 
-A fit window is only as good as
-the decay range underneath it. The **impulse-to-noise ratio** (INR) is the
-level distance between the peak of the band-filtered IR and its noise
-floor; the fit window plus a safety margin must fit inside it, which is the
-ISO 3382 requirement of at least 35 dB of usable decay range for T20 and
-45 dB for T30. An undersized range biases the fitted time upward, toward
-the flat tail the noise floor imposes on the decay curve, and the bias
-grows quietly before the fit visibly fails (Hak, Wenmaekers, & van
-Luxemburg, 2012). `room_parameters` reports that INR per band as
-`dynamic_range` and tightens the acceptance limits to 46 dB (T20) and 54 dB
-(T30) before
-flagging a value valid, so the residual truncation-and-compensation bias of
-a flagged-valid time stays inside 5 %: the relative JND Table A.1 tabulates
-for EDT and the value customarily applied to T20 and T30, for which the table
-gives none. When a band fails its flag,
-the order of remedies is: use T20 instead of T30 (its window needs 10 dB
-less range under the ISO minima, 8 dB under the tightened flags); raise the
-INR at acquisition, since doubling the sweep length or
-the number of synchronous averages buys 3 dB each time; and only then fall
-back to EDT, never to a fit stretched into the noise.
+Three things make a decay time wrong without making it look wrong: a band too
+narrow for the decay, a noise floor too close under it, and a decay that is
+not one straight line. `room_parameters` measures each and reports it.
 
-**Where the noise floor comes from, and how to lose it.** The background level
-is estimated from the **last tenth** of the onset-trimmed response, so the
-recording must actually contain the room's steady background *after* the decay
-has finished (half a second or more of it). A file trimmed to the audible decay,
-or a `length=` set to the decay alone, makes the analyser measure decaying
-signal as if it were noise: the estimated floor sits too high, the truncation
-point moves earlier, the compensated tail is computed from the wrong crossing,
-and the per-band validity flags are applied to a fictitious dynamic range, all
-without an error or a warning. Record silence after the excitation (the same
-silence ISO 18233 6.2.2.3 asks for), keep it in the file, and let
-`room_parameters` find the crossing rather than trimming to taste. The
-diagnostic for the mistake: an implausibly large `dynamic_range` on a band that
-should be noisy, together with a curvature near zero, is the signature of a
-missing noise tail.
+**The band.** A filter of bandwidth $B$ cannot follow a decay much faster
+than its own response, and ISO 3382-2 7.3 draws the line with the
+**bandwidth-time product**: $B\,T > 16$ for the traditional forward analysis
+and, in its NOTE, $B\,T > 4$ with the time-reversal technique. $B$ is the
+bandwidth of the band in hertz, which the result carries as `bandwidth`
+(0.71 of the centre frequency for an octave and 0.23 for a one-third octave,
+ISO 3382-1 7.1), and $T$ the reverberation time read in that band. The 125 Hz
+octave is 89 Hz wide, so the forward analysis needs $T$ > 0.18 s there and the
+time-reversed one 0.045 s; the 100 Hz one-third octave, 23 Hz wide, needs
+0.70 s and 0.17 s. `room.min_reliable_reverberation_time(B)` returns the
+first of each pair and `time_reversed=True` the second.
 
-The whole budget fits in one drawing, and so does the bias it controls.
+```python
+import warnings
+# `np`, `fs` and `room` are the imports of the first block.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range.svg" alt="Level against time for one band-filtered impulse response: the peak at 0 dB, the squared impulse response falling as a straight line, a horizontal background-noise plateau at minus 55 decibels, a vertical bracket between the two labelled INR, the crossing of the fitted line with the noise estimate marked as the truncation point with the region beyond shaded as the compensated tail, and on the right a stacked ruler of the EDT, T20 and T30 evaluation windows each with a hatched 15 decibel margin extension and the 46 and 54 decibel flag thresholds marked against the INR bracket" width="92%"></picture>
+# One room mode at 125 Hz whose energy falls 60 dB in 0.1 s, after 50 ms of
+# silence: B T = 9, a decay the default resolves and the forward analysis
+# does not.
+grid = np.arange(fs) / fs
+mode = np.concatenate([np.zeros(2400),
+                       np.sin(2 * np.pi * 125.0 * grid) * 10.0 ** (-3.0 * grid / 0.1)])
 
-*The level budget of one band. The INR is the whole vertical space you have; the
-evaluation window plus the 15 dB margin of ISO 3382-1 clause 5.3.3 has to fit
-inside it, which is where 35 dB (T20) and 45 dB (T30) come from. The
-integration stops where the fitted line crosses the background estimate, and the
-tail beyond is replaced by the exponential continuation of the fit, a
-compensation whose residual bias is positive, which is why phonometry adds a
-further 11 dB and 9 dB of headroom before it calls a band valid.*
+default = room.room_parameters(mode, fs, limits=(125.0, 126.0))
+print(default.decay_filtering, default.bandwidth.round(1))     # time_reversed [89.4]
+print(default.t20.round(3), default.t20_valid)                 # [0.1] [ True]
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_range_bias_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_range_bias.svg" alt="Percentage error of the fitted T20 and T30 against the returned dynamic range from 25 to 80 decibels for a synthetic one second decay: both errors are positive and grow as the dynamic range shrinks, T30 leaving the shaded plus or minus five per cent band below about 54 decibels and T20 below about 46 decibels, with vertical markers at the ISO minima of 35 and 45 decibels and the flagged-invalid region hatched" width="88%"></picture>
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    forward = room.room_parameters(mode, fs, limits=(125.0, 126.0), decay_filtering="forward")
+print(forward.t20.round(3), forward.t20_valid)                 # [0.112] [False]
+print(caught[0].category.__name__)                             # RoomAcousticsWarning
+# T20 in the 125 Hz band is 0.11 s, so B T = 10.0: not above the 16 that
+#   ISO 3382-2:2008, 7.3 asks of forward analysis.
+#   decay_filtering='time_reversed' is reliable from B T > 4.
 
-*A synthetic $T$ = 1.0 s decay with its noise floor swept, measured with
-`room_parameters`. The bias is always **positive**: the flat noise tail can
-only make the fitted decay look longer, and it grows as the range shrinks:
-+0.4 % at 70 dB, +1.3 % (T30) at 61 dB, +3.1 % at 55 dB, +6.6 % at 46 dB and
-+8.8 % for T20 at 37 dB, just above the ISO minimum. That is the whole argument
-for the tightened flags: at ISO's own 35 dB and 45 dB minima the surviving bias
-is already outside the 5 % JND, and only at 46 dB and 54 dB does it fall inside.
-Below about 34 dB the fit does not converge at all and the parameters return
-NaN, which is the visible failure the bias creeps up on.*
+width = float(room.filter_bandwidth(125.0, 1))                 # 88.75 Hz for the nominal 125 Hz
+print(round(room.min_reliable_reverberation_time(width), 3))                      # 0.18 s
+print(round(room.min_reliable_reverberation_time(width, time_reversed=True), 3))  # 0.045 s
+```
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_filter_limits_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_filter_limits.svg" alt="Error of T20 in per cent on a logarithmic axis against the bandwidth-time product from 2 to 32, for a damped mode at the centre of the 125 hertz octave and of the 100 hertz one-third octave, analysed forward and with the time-reversal technique: the two forward curves fall from several hundred per cent at a product of 2 and cross the shaded five per cent band between 8 and 11, the two time-reversed curves start near thirty per cent and are inside the band from a product of 4, with vertical dotted lines at 4 and 16" width="88%"></picture>
+
+*The error of T20 on a decay known in closed form, one damped mode at the
+centre of the band, against $B\,T$: at each point the largest of sixteen
+phases the mode can start with. Analysed forward (red), the filter's own
+ringing is read as reverberation: T20 is twice too long at $B\,T$ = 4 in the
+octave and still 17 % long at 8. Time-reversed (blue), the same band reads
+within 4 % at $B\,T$ = 4 and within 1.2 % from 5. The dotted lines are the two
+limits of ISO 3382-2 7.3, each where its curve has come inside the 5 % just
+noticeable difference with margin to spare.*
 
 <details>
 <summary>Show the code for this figure</summary>
 
 ```python
 import matplotlib.pyplot as plt
-# `np`, `fs` and `room` are the imports of the decay block above.
+# `np`, `fs`, `room` and `warnings` come from the snippet above.
 
-rng = np.random.default_rng(3382)
-grid = np.arange(int(3.0 * fs)) / fs
-clean = rng.standard_normal(grid.size) * np.exp(-3.0 * np.log(10.0) * grid)
-noise = rng.standard_normal(grid.size)
-peak = float(np.max(np.abs(clean)))
 
-ranges, bias20, bias30 = [], [], []
-for inr in range(25, 81, 3):
-    res = room.room_parameters(clean + noise * peak * 10 ** (-inr / 20.0),
-                               fs, limits=None)
-    ranges.append(float(res.dynamic_range[0]))
-    bias20.append(100.0 * (float(res.t20[0]) - 1.0))
-    bias30.append(100.0 * (float(res.t30[0]) - 1.0))
+def worst_error(centre, fraction, product, filtering):
+    """Largest error of T20, in percent, of a damped mode over 16 starting phases."""
+    t60 = product / float(room.filter_bandwidth(centre, fraction))
+    span = np.arange(round(max(3.0 * t60, 0.5) * fs)) / fs
+    errors = []
+    for phase in np.arange(16) * np.pi / 16:
+        tone = np.sin(2.0 * np.pi * centre * span + phase) * 10.0 ** (-3.0 * span / t60)
+        record = np.concatenate([np.zeros(round(0.05 * fs)), tone])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", room.RoomAcousticsWarning)   # below the limit on purpose
+            res = room.room_parameters(record, fs, limits=(0.9 * centre, 1.1 * centre),
+                                       fraction=fraction, decay_filtering=filtering)
+        errors.append(100.0 * abs(float(res.t20[0]) / t60 - 1.0))
+    return max(errors)
 
+
+products = (2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 11.0, 16.0, 23.0, 32.0)
+cases = ((125.0, 1, "-o"), (100.0, 3, "--s"))
 fig, ax = plt.subplots()
-ax.plot(ranges, bias20, "-o", label="T20")
-ax.plot(ranges, bias30, "-s", label="T30")
-ax.axhspan(-5.0, 5.0, alpha=0.15)
-for limit, name in ((35.0, "ISO T20"), (45.0, "ISO T30"),
-                    (46.0, "flag T20"), (54.0, "flag T30")):
-    ax.axvline(limit, ls=":", alpha=0.6)
-ax.set_xlabel("dynamic_range (INR) [dB]")
-ax.set_ylabel("Error of the fitted decay time [%]")
+for filtering in ("forward", "time_reversed"):
+    for centre, fraction, style in cases:
+        ax.loglog(products, [worst_error(centre, fraction, each, filtering) for each in products],
+                  style, label=f"{filtering}, {centre:g} Hz, 1/{fraction} octave")
+ax.axhspan(1e-4, 5.0, alpha=0.15)          # the 5 % just noticeable difference
+for limit in (4.0, 16.0):                   # the two limits of ISO 3382-2 7.3
+    ax.axvline(limit, ls=":")
+ax.set_xlabel("Bandwidth times reverberation time  B T")
+ax.set_ylabel("Error of T20, either sign [%]")
 ax.legend()
 plt.show()
+
+# The rows of the table below: forward octave, forward third, reversed octave, reversed third.
+for product in (4.0, 5.0, 8.0, 16.0):
+    print(product, [round(worst_error(centre, fraction, product, filtering), 2)
+                    for filtering in ("forward", "time_reversed")
+                    for centre, fraction, _ in cases])
+# 4.0 [117.71, 55.62, 3.69, 1.62]
+# 5.0 [62.78, 29.6, 1.11, 0.51]
+# 8.0 [17.08, 9.16, 0.38, 0.05]
+# 16.0 [1.2, 0.51, 0.13, 0.01]
 ```
 
 </details>
+
+| $B\,T$ | Forward, 125 Hz octave | Forward, 100 Hz one-third octave | Time-reversed, 125 Hz octave | Time-reversed, 100 Hz one-third octave |
+| :--- | ---: | ---: | ---: | ---: |
+| 4 | +118 % | +56 % | +3.7 % | +1.6 % |
+| 5 | +63 % | +30 % | +1.1 % | +0.5 % |
+| 8 | +17 % | +9.2 % | +0.4 % | +0.05 % |
+| 16 | +1.2 % | +0.5 % | +0.13 % | +0.01 % |
+
+**The flags.** `t20_valid` and `t30_valid` are true when three tests pass:
+the time could be evaluated, the dynamic range reaches 46 dB (T20) or 54 dB
+(T30), and `bandwidth` times the decay time exceeds the limit of the
+analysis used, 4 by default and 16 with `decay_filtering="forward"`.
+`edt_valid` asks for 35 dB and takes the product with six times
+`early_decay_span`, the time the first 10 dB took: the decay time of a
+straight line that falls as fast, which must exceed 16 because the curve EDT
+is read from is windowed, not time-reversed. A band that fails the test of
+7.3 also raises a `RoomAcousticsWarning` that names the band, its decay time
+and its $B\,T$, as above.
+
+**The shape.** A reverberation time stands for a whole decay only if the
+decay is a straight line. ISO 3382-2 Annex B gives two indicators and the
+result carries both. `nonlinearity_t20` and `nonlinearity_t30` are
+$\xi = 1000\,(1 - r^2)$, in per mille, with $r$ the correlation coefficient
+of the fitted line over its range (Equation (B.3)): typical values are 0 ‰
+to 5 ‰, and above 10 ‰ the curve is far from a straight line. `curvature`
+is $C = 100\,(T_{30}/T_{20} - 1)$, in per cent: 0 % to 5 % is typical, above
+10 % is not a single slope.
+
+```python
+# The stand-in response of the first block again: noise that decays in 1.2 s.
+span = np.arange(2 * fs) / fs
+measured = np.random.default_rng(1).standard_normal(span.size) * np.exp(-3 * np.log(10) / 1.2 * span)
+per_band = room.room_parameters(measured, fs)
+
+print((per_band.bandwidth * per_band.t20).round())   # [ 105.  221.  428.  888. 1751. 3397.]  B T
+print(per_band.nonlinearity_t20.round(1))            # [ 3.1 16.5  3.1  2.1  0.8  0.3] per mille
+print(per_band.curvature.round(1))                   # [ 2.2 -4.8  2.1 -2.9 -2.4  0.9] %
+print(per_band.t20_valid.all(), per_band.edt_valid.all())   # True True
+```
+
+The 250 Hz octave of that record reads $\xi$ = 16.5 ‰ over its T20 range: one
+draw of noise in a band 178 Hz wide wanders that far from a line, and T20
+(1.24 s) and T30 (1.18 s) of that band disagree by 5 %. A measured room does
+the same in its low bands, which is why a reported reverberation time is a
+mean over positions and why the indicator travels with it.
+
+### How much decay range the noise floor allows
+
+A fit window is only as good as the decay range underneath it. The
+**impulse-to-noise ratio** (INR) is the level distance between the peak of
+the band-filtered IR and its noise floor, and `room_parameters` reports it
+per band as `dynamic_range`. ISO 3382-1 5.3.3 gives the rule for an
+integration that stops at the noise and adds nothing for the tail it cut:
+the noise must lie at least the evaluation range plus 15 dB under the
+maximum, 35 dB for T20 and 45 dB for T30, for the time to read no more than
+5 % short (Hak, Wenmaekers, & van Luxemburg, 2012, study what the decay
+range does to each derived parameter). `room_parameters` compensates that
+tail and subtracts the noise, so what is left is an error of another kind:
+small in the mean and scattered from one record to the next. Its flags ask
+for **46 dB (T20), 54 dB (T30) and 35 dB (EDT)**, the ranges from which the
+noise moves a flagged value by less than 2 % in the mean. Under its flag a
+value may still be returned; within 10 dB of the compensated tail it is NaN.
+
+When a band fails its flag, the order of remedies is: use T20 instead of T30
+(it needs 8 dB less); raise the INR at acquisition, since doubling the sweep
+length or the number of synchronous averages buys 3 dB each time; and only
+then fall back to EDT, never to a fit stretched into the noise.
+
+**Where the noise floor comes from.** The noise power is the mean of the last
+tenth of the record, so the recording should hold the room's steady
+background *after* the decay has finished; ISO 3382-1 4.2.2.3 recommends five
+seconds plus the expected reverberation time as a minimum. A record cut
+during the decay has no floor to read, because its last tenth is still
+decaying sound. The analysis then integrates to the end of the record and
+continues the fitted line beyond it, and `dynamic_range` says how far the
+record itself decays. A 1 s decay cut after 0.8 s reports 51 dB and 54 dB in
+the 500 Hz and 1 kHz octaves and keeps its T20 (1.02 s and 1.00 s); cut after
+0.6 s it reports about 40 dB and returns NaN for T20 and T30; cut after
+0.4 s the energy ratios rest on an extrapolated tail, and a
+`RoomAcousticsWarning` says so. Digital silence appended to a record is not
+a background: the zeros are left out and the range is that of the record.
+
+The whole budget fits in one drawing, and what the noise still moves in a second.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range.svg" alt="Level against time for one band-filtered impulse response: the peak at 0 dB, the squared impulse response falling as a straight line, a horizontal background-noise plateau at minus 55 decibels, a vertical bracket between the two labelled INR, the crossing of the fitted line with the noise estimate marked as the truncation point with the region beyond shaded as the compensated tail, and on the right a stacked ruler of the EDT, T20 and T30 evaluation windows each with a hatched 15 decibel margin extension and the 35, 46 and 54 decibel flag thresholds marked against the INR bracket" width="92%"></picture>
+
+*The level budget of one band. The INR is the whole vertical space you have.
+The hatched extensions are the 15 dB that ISO 3382-1 clause 5.3.3 asks
+beyond each window when the tail is not compensated, which is where 35 dB
+(T20) and 45 dB (T30) come from. The integration stops where the fitted
+line crosses the background estimate, and the tail beyond is replaced by
+the exponential continuation of the decay. The green lines are the ranges
+phonometry asks for before it calls EDT, T20 and T30 valid.*
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_range_bias_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_range_bias.svg" alt="Two panels sharing a percentage axis, the 1 kilohertz octave and the 100 hertz one-third octave, each plotting against the returned dynamic range from 46 to 73 decibels how far a noise floor moves the T20 and the T30 of 24 synthetic one second decays: the two mean lines stay within half a per cent of zero in both panels, while the band that holds all 24 records is under three per cent wide in the octave and reaches eleven per cent for T20 and eight per cent for T30 in the one-third octave next to the flags at 46 and 54 decibels, narrowing as the range grows" width="92%"></picture>
+
+*Twenty-four records of decaying noise with $T$ = 1.0 s, each analysed with
+and without a noise floor: the vertical axis is what the noise alone moved.
+In the 1 kHz octave a flagged T20 moved by +0.3 % in the mean and by 2.6 %
+at most at 46.5 dB, and T30 by −0.1 % and 1.1 % at 54.5 dB. In the 100 Hz
+one-third octave the means are as small (−0.2 % and +0.4 %), but single
+records moved by up to 11 % (T20) and 7.7 % (T30) at those ranges. The flag
+bounds the mean; one record of a narrow band stays inside the 5 % just
+noticeable difference from about 52 dB (T20) and 60 dB (T30).*
+
+<details>
+<summary>Show the code for this figure</summary>
+
+```python
+import matplotlib.pyplot as plt
+# `np`, `room` and `warnings` come from the snippets above.
+
+fs_low = 16000                 # enough for both bands, and four times quicker
+draws = 24
+samples = round(3.0 * fs_low)
+envelope = 10.0 ** (-3.0 * np.arange(samples) / fs_low)        # T = 1.0 s
+targets = np.arange(46.5, 73.0, 2.0)
+
+
+def analysed(record, limits, fraction):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+        return room.room_parameters(record, fs_low, limits=limits, fraction=fraction)
+
+
+def shifts(centre, fraction):
+    """Mean dynamic range per noise level, and the shift of T20 and T30 per record."""
+    limits = (0.9 * centre, 1.1 * centre)
+    ranges = np.empty((targets.size, draws))
+    t20 = np.full((targets.size, draws), np.nan)
+    t30 = np.full((targets.size, draws), np.nan)
+    for draw in range(draws):
+        rng = np.random.default_rng(3382 + draw)
+        clean = np.concatenate([np.zeros(round(0.05 * fs_low)),
+                                rng.standard_normal(samples) * envelope])
+        noise = rng.standard_normal(clean.size)
+        peak = float(np.max(np.abs(clean)))
+        quiet = analysed(clean, limits, fraction)
+        # One run with the noise 60 dB under the peak of the record says how
+        # far the dynamic range of the band sits from that figure.
+        probe = analysed(clean + 1e-3 * peak * noise, limits, fraction)
+        offset = float(probe.dynamic_range[0]) - 60.0
+        for row, target in enumerate(targets):
+            res = analysed(clean + peak * 10.0 ** (-(target - offset) / 20.0) * noise,
+                           limits, fraction)
+            ranges[row, draw] = res.dynamic_range[0]
+            if res.t20_valid[0]:
+                t20[row, draw] = 100.0 * (res.t20[0] / quiet.t20[0] - 1.0)
+            if res.t30_valid[0]:
+                t30[row, draw] = 100.0 * (res.t30[0] / quiet.t30[0] - 1.0)
+    return ranges.mean(axis=1), t20, t30
+
+
+fig, axes = plt.subplots(1, 2, sharey=True, figsize=(12.5, 5.6))
+for ax, (centre, fraction, title) in zip(
+        axes, ((1000.0, 1, "1 kHz octave"), (100.0, 3, "100 Hz one-third octave"))):
+    ranges, t20, t30 = shifts(centre, fraction)
+    for values, name in ((t20, "T20"), (t30, "T30")):
+        flagged = np.sum(np.isfinite(values), axis=1) >= draws // 2
+        ax.fill_between(ranges[flagged], np.nanmin(values[flagged], axis=1),
+                        np.nanmax(values[flagged], axis=1), alpha=0.2)
+        ax.plot(ranges[flagged], np.nanmean(values[flagged], axis=1), "-o", label=name)
+        first = int(np.argmax(flagged))
+        print(title, name, round(float(ranges[first]), 1),
+              round(float(np.nanmean(values[first])), 1),
+              round(float(np.nanmax(np.abs(values[first]))), 1))
+    for limit in (46.0, 54.0):               # the flags of T20 and T30
+        ax.axvline(limit, ls="--")
+    for jnd in (-5.0, 5.0):
+        ax.axhline(jnd, ls="-.")
+    ax.set_title(title)
+    ax.set_xlabel("dynamic_range [dB]")
+axes[0].set_ylabel("Shift of the decay time by the noise [%]")
+axes[1].legend()
+plt.show()
+# 1 kHz octave T20 46.5 0.3 2.6
+# 1 kHz octave T30 54.5 -0.1 1.1
+# 100 Hz one-third octave T20 46.5 -0.2 11.1
+# 100 Hz one-third octave T30 54.5 0.4 7.7
+```
+
+</details>
+
+### Other evaluation ranges: `decay_time`
+
+T20, T30 and EDT are the ranges of ISO 3382. Other standards read the same
+decay curve over other ranges, and `room.decay_time` takes the range as an
+argument: the two levels the fit starts and ends at, the higher one first.
+It returns a `DecayTimeResult` with one `times` entry per band, the
+`dynamic_range`, `bandwidth`, `truncation_level` and `nonlinearity` of each,
+and one `valid` flag that applies the tests of the previous sections.
+
+| Standard | What it asks | Call |
+| :--- | :--- | :--- |
+| ISO 10848-1:2017, 7.3.4 | structural reverberation time: "The evaluation range shall be between 5 dB and 15 dB" | `evaluation_range=(-5.0, -15.0)` |
+| ISO 17497-1:2004, 7.5 | scattering coefficient: "Set the integration limit at −30 dB and evaluate the reverberation time in the range between −5 dB and −20 dB" | `evaluation_range=(-5.0, -20.0), integration_limit=-30.0` |
+| ISO 3741:2010, 8.7 | sound power in a reverberation room: "only the first 10 dB or 15 dB decay" | `evaluation_range=(0.0, -10.0)` or `(0.0, -15.0)` |
+
+A range that starts below 0 dB is fitted on the reverberation curve, as T20
+is; a range that starts at 0 dB is fitted from the start of the direct
+sound on the curve of the windowed response, as EDT is. With
+`integration_limit` the backward integration stops at that level under the
+fitted decay line at the direct sound and no tail is added, when that comes
+before the noise.
+
+```python
+# `measured` and `per_band` are the stand-in response and its result, from the
+# section on how far to trust a decay time.
+structural = room.decay_time(measured, fs, limits=(100.0, 3150.0), fraction=3,
+                             evaluation_range=(-5.0, -15.0))
+print(type(structural).__name__, structural.times.size)     # DecayTimeResult 16
+print(structural.evaluation_range, structural.valid.all())  # (-5.0, -15.0) True
+
+scattering = room.decay_time(measured, fs, limits=(100.0, 5000.0), fraction=3,
+                             evaluation_range=(-5.0, -20.0), integration_limit=-30.0)
+first_15 = room.decay_time(measured, fs, evaluation_range=(0.0, -15.0))
+print(first_15.times.round(2))                              # [1.13 1.39 1.2  1.17 1.18 1.18] s
+
+# The default range is that of T20, and returns what room_parameters does.
+print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # True
+```
+
+### What the analysis does not fix
+
+- **Less than 30 dB of decay.** The energy ratios and the centre time
+  integrate to the end of the decay, and a band that falls less than 30 dB
+  before its noise floor or the end of the record leaves more of that
+  integral to an extrapolated tail than the ratio can bear. The warning
+  names the band; there is no number to rescue.
+- **EDT in narrow bands.** The first 10 dB of a decay are over before a
+  narrow filter has much to say about them. On single records of decaying
+  noise with $T$ = 1 s (60 records, 70 dB of range), EDT in the 100 Hz
+  one-third octave read 10 % long in the mean with a standard deviation of
+  34 %, where T20 scattered by 16 % and T30 by 11 %; in the 1 kHz octave the
+  three scatter by 5 %, 3 % and 2 %. `edt_valid` tells the bands the filter
+  cannot resolve; the scatter it cannot remove.
+- **The scatter of one record.** Those standard deviations are a property of
+  noise in a band of that width, not of the analysis: the analysis of 4.1.0
+  gave the same ones (16 % and 11 % for T20 and T30 in that one-third
+  octave). Only more records bring them down, which is what
+  [averaging over positions](#averaging-over-positions) is for.
 
 ### Below the Schroeder frequency: modes, not decay
 
@@ -456,27 +858,39 @@ nodal pattern.
 | `fs` | int | Hz | > 0 | Sample rate |
 | `limits` | (float, float) or `None` | Hz | default `(125.0, 4000.0)` | Band-centre limits; `None` = broadband single band |
 | `fraction` | int | — | `1` (octave, default) / `3` (third) | Bandwidth fraction |
-| `zero_phase` | bool | — | default `False` | Forward-backward octave filtering (ISO 3382-2 §7.3 NOTE, which relaxes $B\,T > 16$ to $B\,T > 4$); removes the filter group delay before the backward integration and roughly halves the 125 Hz short-decay T30 bias (~+4.9 % → +2.4 % at $T$ = 0.2 s). `decay_curve` accepts it too |
+| `decay_filtering` | str | — | `"time_reversed"` (default) / `"forward"` | How each band is filtered for the decay times: one pass over the response reversed in time (ISO 3382-1 4.2.2.3; ISO 3382-2 7.3 NOTE), reliable for $B\,T > 4$, or the traditional forward pass, reliable for $B\,T > 16$. `room.DECAY_FILTERINGS` holds the two values |
+| `onset_time_s` | float or `None` | s | default `None` | Start of the direct sound, from the first sample of the record. `None` finds it by the rule of ISO 3382-1 A.3.4 on the broadband response |
+| `zero_phase` | bool or `None` | — | default `None` | Deprecated since 4.2.0 and removed in 5.0.0. It no longer has an effect: any value raises a `DeprecationWarning` and the analysis is the one `decay_filtering` names |
 
-$B\,T$ is the **bandwidth-time product**: $B$ the bandwidth of the analysis band
-in hertz and $T$ the reverberation time in that band, in seconds. The two
-symbols in that cell are not the same $T$ as the filter's: "$T$ = 0.2 s" means
-the reverberation time. The 125 Hz octave is about 88 Hz wide, so a 0.2 s decay
-gives $B\,T \approx 18$ and only just clears the ISO 3382-2 §7.3 threshold of
-16; halve the decay or move to third octaves and it does not, which is the
-regime the NOTE's relaxation exists for.
+`decay_curve` and `decay_time` take the same `decay_filtering` and
+`onset_time_s`. `decay_curve(ir, fs, band=None, fraction=1,
+quantity="reverberation")` returns the decay curve of one band or of the
+broadband response, a `DecayCurve` read by name as `.times` and `.levels`,
+with the `truncation_level` it was compensated at;
+`quantity="early_decay"` returns the curve of the windowed response that
+EDT is read from (`room.DECAY_CURVE_QUANTITIES` holds the two values).
+
+**About `zero_phase`.** Up to 4.1.0, `zero_phase=True` filtered each band
+forward and backward, and this page presented it as the technique of the
+ISO 3382-2 7.3 NOTE. It is not: the NOTE's technique is one pass of the
+filter over the time-reversed response, and two passes are a different
+filter, 6 dB down at the band edges where the standard filter is 3 dB down,
+which rings on both sides of every sound. On a damped mode at $B\,T$ = 4 in
+a one-third-octave band it read T20 31 % to 32 % short and T30 42 % to 46 %
+long, depending on the phase the mode starts with. The default analysis now
+is the technique of the NOTE, so the keyword has nothing left to select;
+remove it, or pass `decay_filtering="forward"` if the forward analysis is
+what you want.
 
 Returns a `RoomAcousticsResult`: `frequencies` (band centres, or `None`
 broadband), `edt`/`t20`/`t30` (s), `c50`/`c80` (dB), `d50`, `ts` (s),
-`dynamic_range` (dB, the per-band INR: band-filtered peak minus noise floor),
-the `edt_valid`/`t20_valid`/`t30_valid` flags (ISO
-3382-1 §5.3.3: noise ≥ 25 dB below the peak for EDT, tightened to 46 dB for
-T20 and 54 dB for T30 so the tail-compensation bias of a flagged-valid value
-stays within the 5 % JND) and `curvature`
-$C = 100\ (T_{30}/T_{20} - 1)$ % (values above 10 % flag a non-straight
-decay). `decay_curve(ir, fs, band=None, fraction=1, zero_phase=False)` returns
-just the decay curve for one band or the broadband response, a `DecayCurve`
-read by name as `.times` and `.levels`.
+`dynamic_range` (dB, the per-band INR: peak of the squared band signal over
+its noise floor), `curvature` (%), `nonlinearity_t20`/`nonlinearity_t30`
+(‰), `truncation_level` (dB, the level of the compensated tail on the
+reverberation curve), `bandwidth` (Hz), `early_decay_span` (s, the time the
+first 10 dB took), `decay_filtering`, and the
+`edt_valid`/`t20_valid`/`t30_valid` flags described in
+[How far to trust a decay time](#how-far-to-trust-a-decay-time).
 
 ### Averaging over positions
 
@@ -511,8 +925,8 @@ valid = np.array([res.t30_valid for res in results])
 
 mean = np.nanmean(np.where(valid, t30, np.nan), axis=0)
 spread = np.nanstd(np.where(valid, t30, np.nan), axis=0)
-print(np.round(mean, 2))                  # [0.98 1.   1.02 1.02 1.03 1.01] s
-print(np.round(100.0 * spread / mean, 1))  # [4.5 4.3 4.8 5.1 4.9 4.8] %
+print(np.round(mean, 2))                  # [0.99 1.   1.02 1.02 1.03 1.01] s
+print(np.round(100.0 * spread / mean, 1))  # [5.  4.3 4.8 5.1 4.9 4.8] %
 print(int(valid.sum(axis=0).min()))        # 3 positions survived the flag
 ```
 
@@ -586,7 +1000,7 @@ published = {
 computed = {"EDT": chapel.edt, "T20": chapel.t20, "T30": chapel.t30,
             "C50": chapel.c50, "C80": chapel.c80, "D50": chapel.d50, "Ts": chapel.ts}
 print(f"T30 at 1 kHz: {chapel.t30[10]:.2f} s, published {published['T30'][10]:.2f} s")
-# T30 at 1 kHz: 4.46 s, published 4.44 s
+# T30 at 1 kHz: 4.45 s, published 4.44 s
 
 # ISO 3382-1 Table A.1 gives the just noticeable difference (JND) of EDT, C80,
 #   D50 and Ts; T20, T30 and C50 have no row of their own, and the test holds
@@ -602,39 +1016,49 @@ for name, values in published.items():
     worst = int(np.argmax(np.abs(in_jnds)))
     print(f"{np.sum(np.abs(in_jnds) <= 1)} of {len(bands)} bands within one JND for {name}, "
           f"worst {in_jnds[worst]:+.1f} JND at {bands[worst]} Hz")
-# 17 of 18 bands within one JND for EDT, worst +1.3 JND at 5000 Hz
-# 18 of 18 bands within one JND for T20, worst +0.5 JND at 250 Hz
-# 18 of 18 bands within one JND for T30, worst +0.6 JND at 250 Hz
-# 17 of 18 bands within one JND for C50, worst -1.5 JND at 100 Hz
-# 18 of 18 bands within one JND for C80, worst -0.9 JND at 100 Hz
-# 17 of 18 bands within one JND for D50, worst -1.8 JND at 100 Hz
-# 17 of 18 bands within one JND for Ts, worst +1.3 JND at 250 Hz
+# 15 of 18 bands within one JND for EDT, worst +1.4 JND at 5000 Hz
+# 18 of 18 bands within one JND for T20, worst +0.4 JND at 250 Hz
+# 18 of 18 bands within one JND for T30, worst +0.3 JND at 5000 Hz
+# 18 of 18 bands within one JND for C50, worst -0.6 JND at 630 Hz
+# 18 of 18 bands within one JND for C80, worst -0.5 JND at 630 Hz
+# 18 of 18 bands within one JND for D50, worst -0.7 JND at 630 Hz
+# 13 of 18 bands within one JND for Ts, worst -2.8 JND at 100 Hz
 ```
 
-T20, T30 and C80 land on the published value within one just noticeable
-difference in all 18 bands, EDT, C50, D50 and Ts in 17 of them, and T30 at
-1 kHz reads 4.46 s against the published 4.44 s. The four misses are the two
-edge cases
+T20, T30, C50, C80 and D50 land on the published value within one just
+noticeable difference in all 18 bands, EDT in 15 of them and the centre time
+in 13, and T30 at 1 kHz reads 4.45 s against the published 4.44 s. The eight
+misses are the two families
 [the test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_room_nikolauskapelle_oracle.py)
-documents and holds at three JNDs instead of one. EDT at 5 kHz is +1.3 JND:
-air absorption shortens the decay at the top of the range, so the 0 to
-−10 dB fit has very little of it to work with. And the quantities that hang
-on where the response starts: the early-energy ratios at 100 Hz, C50 at
-−1.5 JND and D50 at −1.8, with C80 just inside at −0.9, and the centre time
-Ts at 250 Hz, +1.3 JND. At 100 Hz a one-third-octave filter's group delay is
-comparable to the 50 ms and 80 ms early/late split, so where each
-implementation puts the start of the response decides most of the ratio;
-Ts is a time counted from that same start, so it moves with it. Two independent
-implementations agreeing that closely on decays this long is as strong a
-statement as the parameters' definitions allow.
+documents and holds at three JNDs instead of one.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/room_parameters_chapel_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/room_parameters_chapel.svg" alt="ISO 3382 per-band parameters of the St. Nicholas Chapel in one-third octaves from 100 Hz to 5 kHz: EDT, T20 and T30 bars falling from about 4.7 s to 1.5 s, each topped by an open marker at the value the deposit publishes, over a second panel where the computed C50 and C80 curves follow the published values within a decibel in every band but one, C50 at 100 Hz" width="92%"></picture>
+The centre time reads *shorter* than the workbook by 28 ms, 26 ms, 16 ms and
+17 ms in the four bands from 100 Hz to 200 Hz and by 13 ms at 315 Hz. That is
+the delay of the band filter. An analysis that takes the start of each band
+from the filtered band signal, as phonometry did up to 4.1.0, lands within
+1 ms of the workbook at 100 Hz and within 5 ms in all five bands, so the
+published values carry that delay; `room_parameters` windows the broadband
+response before it filters, which is what ISO 3382-1 A.3.4 asks so that the
+delay stays out. The two agree where the filters are fast: within 10 ms at
+250 Hz and from 400 Hz up.
+
+EDT is over the published value by 6.7 % at 160 Hz, 5.04 % at 200 Hz and
+7.1 % at 5 kHz, against a JND of 5 %. EDT is fitted on the first 10 dB, the
+part of the curve that the direct sound and the choice of its start shape
+most; at 5 kHz air absorption has also shortened the decay to 1.2 s, and
+the fit has little of it to work with. Two independent implementations
+agreeing on every energy ratio and every reverberation time of decays this
+long, and differing where one of them leaves the filter delay in, is as
+strong a statement as the parameters' definitions allow.
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/room_parameters_chapel_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/room_parameters_chapel.svg" alt="ISO 3382 per-band parameters of the St. Nicholas Chapel in one-third octaves from 100 Hz to 5 kHz: EDT, T20 and T30 bars falling from about 4.7 s to 1.5 s, each topped by an open marker at the value the deposit publishes, over a second panel where the computed C50 and C80 curves follow the published values within a decibel in every band" width="92%"></picture>
 
 *The chapel through the result's own `.plot()`, with the deposit's published
 row drawn over it as open markers. The bars and the curves are what
 `room_parameters` computes from the impulse response alone; the markers are
-the authors' numbers, within one just noticeable difference of the bars and
-the lines in every band but the ones the prints above name.*
+the authors' numbers, within one just noticeable difference of the lines in
+every band and of the bars in every band but the three EDT ones the text
+above names.*
 
 <details>
 <summary>Show the code for this figure</summary>
@@ -682,10 +1106,15 @@ plt.show()
 `RoomAcousticsResult.report(path)` renders a one-page PDF fiche laid out like a
 room-acoustics measurement report (a performance space per ISO 3382-1:2009 or
 an ordinary room per ISO 3382-2:2008, both evaluated by the integrated
-impulse-response method): a standard-basis line, an optional metadata header
+impulse-response method): a standard-basis line that states the evaluation
+method ISO 3382-2 clause 9.2 k) asks for (the analysis technique with its
+$B\,T$ limit and the least-squares fit), an optional metadata header
 block, the full-width per-band parameter table ($T_{20}$, $T_{30}$, EDT,
-$C_{50}$, $C_{80}$, $D_{50}$, $T_\mathrm{S}$) above the result's own per-band
-decay-time plot (`.plot()`), the boxed mid-frequency reverberation time
+$C_{50}$, $C_{80}$, $D_{50}$, $T_\mathrm{S}$, and the non-linearity $\xi$ of
+$T_{20}$ and $T_{30}$), where a value that fails its flag carries a letter
+that a footnote explains (a: not enough dynamic range; b: band too narrow
+for the decay), above the result's own per-band decay-time plot
+(`.plot()`), the boxed mid-frequency reverberation time
 $T_\text{mid}$ (the mean of the 500 Hz and 1000 Hz octave $T_{30}$, the
 customary room descriptor) with the mid-frequency EDT alongside, and a footer
 with the fixed disclaimer. ISO 3382-1/-2 are **characterisation** standards
@@ -754,7 +1183,7 @@ method only, which the climate fields already carry.
 The example fiche is regenerated with `make reports` and kept rendered in the
 repository; click the preview to open the PDF.
 
-[![ISO 3382 room acoustic parameters example report (PDF): One-page room-acoustics fiche: a metadata header (client, room, description, room volume, floor area, source and microphone positions, instrumentation, temperature, humidity and pressure), the octave-band parameter table (T20, T30, EDT, C50, C80, D50 and Ts from 125 Hz to 4 kHz) above the per-band decay-time bar plot, the boxed mid-frequency reverberation time T_mid = 1.15 s with the mid-frequency EDT alongside, and a PASS verdict against the 1.3 s target.](https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/reports/iso3382_room_acoustics_example.webp)](https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/reports/iso3382_room_acoustics_example.pdf)
+[![ISO 3382 room acoustic parameters example report (PDF): One-page room-acoustics fiche: a metadata header (client, room, description, room volume, floor area, source and microphone positions, instrumentation, temperature, humidity and pressure), the octave-band parameter table (T20 and T30, each beside the non-linearity ξ of its fit in parts per thousand, then EDT, C50, C80, D50 and Ts, from 125 Hz to 4 kHz) above the per-band decay-time bar plot, the boxed mid-frequency reverberation time T_mid = 1.15 s with the mid-frequency EDT alongside, a PASS verdict against the 1.3 s target, and a note of the method: the time-reversal technique, the evaluation ranges, the start of the direct sound and the windows cut before filtering.](https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/reports/iso3382_room_acoustics_example.webp)](https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/reports/iso3382_room_acoustics_example.pdf)
 
 Room acoustic parameters fiche (RoomAcousticsResult.report), T_mid and the per-band table.
 
@@ -767,16 +1196,22 @@ workstations
 
 ## What this guide covers
 
-- **Covered.** ISO 3382-1:2009 (clause 5.3.3 backward integration and the Annex A parameter
-  formulae) and ISO 3382-2:2008 (Clause 6 and the 5.3.3 dynamic-range
-  criterion), computed by `room.room_parameters`/`room.decay_curve`: EDT, T20,
-  T30, C50, C80, D50, Ts and the per-band validity and curvature flags, with the
-  optional zero-phase band filtering of the ISO 3382-2 §7.3 NOTE, and the
-  one-page ISO 3382 fiche through `.report()`.
+- **Covered.** ISO 3382-1:2009 (clause 5.3.3 backward integration, the time-windowing of
+  A.3.4 and the Annex A parameter formulae) and ISO 3382-2:2008 (Clause 6, the
+  limits of clause 7.3 and the indicators of Annex B), computed by
+  `room.room_parameters`/`room.decay_curve`: EDT, T20, T30, C50, C80, D50, Ts,
+  the per-band validity flags, the curvature and the non-linearity, with the
+  time-reversal technique of the ISO 3382-2 §7.3 NOTE by default; any other
+  evaluation range through `room.decay_time`; and the one-page ISO 3382 fiche
+  through `.report()`.
 
-- **Not covered.** ISO 3382-1 Annex A also defines the sound-strength $G$ and the binaural
-  parameters LF/LFC and IACC; phonometry implements only the reverberance and
-  clarity family named above (EDT, T20, T30, C50, C80, D50, Ts). The acquisition
+- **Not covered.** ISO 3382-1 Annex A also defines the sound strength $G$, the lateral
+  fractions and the interaural cross-correlation, and Annex C the stage
+  support; this guide covers only the reverberance and clarity family named
+  above (EDT, T20, T30, C50, C80, D50, Ts), and those have guides of their own,
+  [Sound Strength G](sound-strength.md),
+  [Spatial Impression](spatial-impression.md) and
+  [Stage Support and Uncertainty](stage-and-uncertainty.md). The acquisition
   of the impulse response (ISO 18233) and the open-plan quantities (ISO 3382-3)
   have guides of their own, [Measuring the Room Impulse
   Response](room-impulse-response.md) and [Open-Plan
@@ -816,18 +1251,22 @@ workstations
 
 ### How are EDT, T20 and T30 defined?
 
-Each band of the impulse response is turned into a decay curve by Schroeder backward integration of the squared IR, and a least-squares line fitted over an evaluation range is extrapolated to a full 60 dB drop, $T = -60/\text{slope}$ (ISO 3382-1/2): EDT over 0 to −10 dB (perceived reverberance), T20 over −5 to −25 dB and T30 over −5 to −35 dB.
+Each band of the impulse response is turned into a decay curve by Schroeder backward integration of the squared IR, and a least-squares line fitted over an evaluation range is extrapolated to a full 60 dB drop, $T = -60/\text{slope}$ (ISO 3382-1/2): EDT over 0 to −10 dB (perceived reverberance), T20 over −5 to −25 dB and T30 over −5 to −35 dB. `room.room_parameters` filters each band with the time-reversal technique of ISO 3382-2 7.3, reliable down to $B\,T > 4$.
 
 ### How much decay range do I need for a valid T20 or T30?
 
-The fit window plus a safety margin must fit inside the impulse-to-noise ratio (`res.dynamic_range`), the level distance between the band-filtered IR peak and its noise floor: ISO 3382 requires at least 35 dB of usable decay range for T20 and 45 dB for T30. An undersized range biases the fitted time upward, so `room_parameters` tightens its validity flags to 46 dB and 54 dB, keeping the bias inside the 5 % JND. The noise floor is estimated from the last tenth of the response, so the recording must contain silence after the decay.
+The fit window plus a safety margin must fit inside the impulse-to-noise ratio (`res.dynamic_range`), the level distance between the band-filtered IR peak and its noise floor. ISO 3382-1 5.3.3 asks for the evaluation range plus 15 dB, 35 dB for T20 and 45 dB for T30, when the tail cut at the noise is not compensated. `room_parameters` compensates it and flags T20 valid from 46 dB, T30 from 54 dB and EDT from 35 dB, the ranges from which the noise moves the value by less than 2 % in the mean. The noise floor is estimated from the last tenth of the record, so the recording should contain the background after the decay.
+
+### How short a reverberation time can a band resolve?
+
+ISO 3382-2 7.3 bounds it with the product of the bandwidth $B$ and the reverberation time $T$: $B\,T > 16$ for the forward analysis and $B\,T > 4$ with the time-reversal technique, which `room_parameters` uses by default. The 125 Hz octave (89 Hz wide) resolves decays from 0.045 s and the 100 Hz one-third octave (23 Hz) from 0.17 s; on a damped mode at $B\,T$ = 4 the time-reversed T20 reads within 4 %, where the forward analysis reads it up to twice too long. The `t20_valid` and `t30_valid` flags apply the limit per band; `edt_valid` asks 16 of the bandwidth times six times the time the first 10 dB took.
 
 ## References
 
 - **Hak, C. C. J. M., Wenmaekers, R. H. C., & van Luxemburg, L. C. J. (2012).** Measuring room impulse responses: Impact of the decay range on derived room acoustic parameters. *Acta Acustica united with Acustica*, *98*(6), 907-915. <https://doi.org/10.3813/aaa.918574>
-  The INR analysis behind the dynamic-range discussion and the tightened validity flags of this page.
+  The study of how the decay range limits each derived parameter, behind the dynamic-range discussion of this page.
 - **International Organization for Standardization. (2008).** [*Acoustics — Measurement of room acoustic parameters — Part 2: Reverberation time in ordinary rooms*](https://www.iso.org/standard/36201.html) (ISO 3382-2:2008).
-  The accuracy grades and the dynamic-range criterion behind the decay analysis; its position rules are applied in the room-impulse-response guide.
+  The accuracy grades, the limits of clause 7.3 on what a band can resolve and the non-linearity indicators of Annex B; its position rules are applied in the room-impulse-response guide.
 - **International Organization for Standardization. (2009).** [*Acoustics — Measurement of room acoustic parameters — Part 1: Performance spaces*](https://www.iso.org/standard/40979.html) (ISO 3382-1:2009).
   The parameter definitions and just-noticeable differences behind the decay analysis.
 - **Kuttruff, H. (2016).** *Room acoustics* (6th ed.). CRC Press. <https://doi.org/10.1201/9781315372150>

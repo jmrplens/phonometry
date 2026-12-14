@@ -73,6 +73,21 @@ junctions (Part 4, Clause 9) bands whose modal overlap factor is below 0.25
 are bracketed and excluded from the single-number mean when the per-band
 `modal_overlap` is supplied.
 
+**How short a structural reverberation time can be (Part 1, Clause 7.3.5).**
+The decay of a damped plate is measured through a one-third-octave filter
+that has a decay of its own. ISO 10848-1:2017 asks `Ts > 70/f` of the
+traditional forward analysis of the impulse response (Formula (20); the 2006
+edition printed `Ts > 35/f`), says the time-reversal technique shall be
+applied where that fails, and gives that technique a limit "approximately
+four times lower". Which analysis produced a number is not something the
+number says, so the functions here that take `Ts` with its band emit a
+[`ReverberationTimeWarning`](/reference/api/building/flanking-transmission/#reverberationtimewarning) only at `Ts <= 70/(4 f)`, where neither
+analysis resolves the decay; a value between the two limits is reliable only
+if it was measured with time reversal.
+[`phonometry.room.decay_time`](/reference/api/rooms/acoustics/#decay_time) reverses time by default, and
+`evaluation_range=(-5.0, -15.0)` is the range the 2017 edition prescribes
+for a structural decay (7.3.4).
+
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 
 ## band_mode_count
@@ -318,6 +333,12 @@ with $f_{\mathrm{ref}} = 1000$ Hz.
 | :--- | :--- |
 | ValueError | If any input is not positive/finite or the band counts are incompatible. |
 | TypeError | if `area` or `speed_of_sound` is not a single number, or `frequencies` or `structural_reverberation_time` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| ReverberationTimeWarning | when `structural_reverberation_time` is not above `70/(4 f)` in a band (ISO 10848-1:2017, 7.3.5; see [`total_loss_factor`](/reference/api/building/flanking-transmission/#total_loss_factor)). |
 
 ## FlankingImpactLevelResult
 
@@ -638,6 +659,23 @@ area $A_0 = 10$ m².
 | ValueError | On incompatible band counts or non-positive areas. |
 | TypeError | if `reference_area` is not a single number, or `fraction` is not an integer (a word, a flag or a float), or `absorption_area`, `receive_level` or `source_level` holds a text or a value that is not a real number. |
 
+## ReverberationTimeWarning
+
+A reverberation time too short for the band filter it was measured through.
+
+Emitted by the building functions that take a reverberation time, of a
+room or of a structure, together with the band it belongs to, when the
+value is at or under the lowest limit its standard gives: `B T > 4` for
+a room (ISO 3382-2:2008, 7.3, NOTE, with the bandwidth `B` of 7.1) and
+`Ts > 70/(4 f)` for a structure in a one-third-octave band
+(ISO 10848-1:2017, 7.3.5). Both are the limits of the time-reversal
+technique. A value that short is the decay of the filter, whichever
+analysis produced it, and the result computed from it is returned all the
+same.
+
+The higher limits of the forward analysis, `B T > 16` and `Ts > 70/f`,
+are not judged: a number does not say how it was analysed.
+
 ## StrongCouplingCheck
 
 ```python
@@ -757,6 +795,15 @@ total_loss_factor(
 
 Total loss factor $\eta = 2.2 / (f \, T_\mathrm{s})$ (Clause 7.3.1).
 
+The structural reverberation time is the one of Clause 7.3: evaluated on
+the backward-integrated impulse response, from 5 dB below the maximum
+over the 10 dB that follow in the 2017 edition (7.3.4), which
+`phonometry.room.decay_time(..., fraction=3, evaluation_range=(-5.0,
+-15.0))` evaluates. 7.3.5 of that edition asks $T_\mathrm{s} > 70/f$ of the forward analysis and a quarter of it of the time-reversal
+technique; in terms of the result, $\eta < 0.031$ and
+$\eta < 0.126$. A loss factor above the second is not one a
+one-third-octave decay can show.
+
 **Parameters**
 
 | Name | Description |
@@ -772,6 +819,12 @@ Total loss factor $\eta = 2.2 / (f \, T_\mathrm{s})$ (Clause 7.3.1).
 | :--- | :--- |
 | ValueError | If the inputs are not positive/finite or their band counts are incompatible. |
 | TypeError | if `frequencies` or `structural_reverberation_time` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| ReverberationTimeWarning | when `structural_reverberation_time` is not above `70/(4 f)` in a band (ISO 10848-1:2017, 7.3.5). The clause is stated for one-third-octave bands, with or without bands missing: bands whole octaves apart, and frequencies of no one-third-octave series, are not judged, and one band alone is. |
 
 ## velocity_level_difference
 
@@ -864,7 +917,13 @@ is used.
 | Exception | When |
 | :--- | :--- |
 | ValueError | On incompatible band counts, non-positive geometry, or if only one of the two structural reverberation times is supplied. |
-| TypeError | if `area_i`, `area_j` or `junction_length` is not a single number, or `frequencies`, `modal_overlap` or `velocity_level_difference` holds a text or a value that is not a real number, or `speed_of_sound` is not a single number. |
+| TypeError | if `area_i`, `area_j` or `junction_length` is not a single number, or `frequencies`, `modal_overlap`, `structural_reverberation_time_i`, `structural_reverberation_time_j` or `velocity_level_difference` holds a text or a value that is not a real number, or `speed_of_sound` is not a single number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| ReverberationTimeWarning | when either structural reverberation time is not above `70/(4 f)` in a band (ISO 10848-1:2017, 7.3.5; see [`total_loss_factor`](/reference/api/building/flanking-transmission/#total_loss_factor)), once for the two. |
 
 ## vibration_reduction_index_from_flanking
 

@@ -144,6 +144,12 @@ brings a 63 Hz octave value.
 | ValueError | If `room` is neither name, if the band counts disagree, if the 50 Hz, 63 Hz or 80 Hz band is absent from `frequencies`, if a receiving room is missing either half of Clause 10.4, or if a source room brings either half of it. |
 | TypeError | if `room` is not a text, or `frequencies`, `levels` or `reverberation_time` holds a text or a value that is not a real number. |
 
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| ReverberationTimeWarning | when the 63 Hz octave reverberation time of the procedure, times the bandwidth of that filter, is not above 4 (ISO 3382-2:2008, 7.3, NOTE): 0.089 s or less. |
+
 ## corner_level
 
 ```python

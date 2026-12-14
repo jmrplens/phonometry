@@ -129,7 +129,7 @@ must not exceed the Table 1 limits (Clause 6.2). See
 | `volume` | Reverberation-room volume `V`, in cubic metres. |
 | `area` | Test-sample area `S`, in square metres. |
 | `c1` | Speed of sound during `t1`, in m/s. |
-| `t1` | Reverberation time with the static base plate, in seconds. |
+| `t1` | Reverberation time with the static base plate, in seconds. Evaluated as `t1` of [`random_incidence_absorption`](/reference/api/materials/reverberation-room-scattering/#random_incidence_absorption) is. |
 | `c3` | Speed of sound during `t3`, in m/s. |
 | `t3` | Reverberation time with the rotating base plate, in seconds. |
 | `m1` | Energy attenuation coefficient during `t1`, in 1/m; defaults to 0. |
@@ -292,7 +292,7 @@ situation 2 adds the test sample, still without turntable rotation
 | `volume` | Reverberation-room volume `V`, in cubic metres. |
 | `area` | Test-sample area `S`, in square metres. |
 | `c1` | Speed of sound during `t1`, in m/s (see [`speed_of_sound_iso17497`](/reference/api/materials/reverberation-room-scattering/#speed_of_sound_iso17497)). |
-| `t1` | Reverberation time without sample (base plate only), in seconds. |
+| `t1` | Reverberation time without sample (base plate only), in seconds. ISO 17497-1:2004, 7.5 sets the integration limit at -30 dB and evaluates between -5 dB and -20 dB: `phonometry.room.decay_time(..., fraction=3, evaluation_range=(-5.0, -20.0), integration_limit=-30.0)`. |
 | `c2` | Speed of sound during `t2`, in m/s. |
 | `t2` | Reverberation time with the test sample, in seconds. |
 | `m1` | Energy attenuation coefficient during `t1`, in 1/m (see [`power_attenuation_from_alpha`](/reference/api/materials/sound-absorption/#power_attenuation_from_alpha)); defaults to 0. |
@@ -615,7 +615,7 @@ apparent (specular) absorption includes the energy lost to scattering.
 | `volume` | Reverberation-room volume `V`, in cubic metres. |
 | `area` | Test-sample area `S`, in square metres. |
 | `c3` | Speed of sound during `t3`, in m/s. |
-| `t3` | Reverberation time, rotating base plate without sample, in seconds. |
+| `t3` | Reverberation time, rotating base plate without sample, in seconds. Evaluated as `t1` of [`random_incidence_absorption`](/reference/api/materials/reverberation-room-scattering/#random_incidence_absorption) is. |
 | `c4` | Speed of sound during `t4`, in m/s. |
 | `t4` | Reverberation time, sample on the rotating turntable, in seconds. |
 | `m3` | Energy attenuation coefficient during `t3`, in 1/m; defaults to 0. |

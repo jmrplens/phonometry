@@ -127,6 +127,18 @@ que su propio detector de inicio cae en la primera reflexión fuerte y
 desplaza los dos límites de integración otro tanto. Las dos funciones toman
 aquí su tiempo cero de la respuesta que se pasa primero.
 
+**Las ventanas se cortan antes del filtro.** Los 5 ms, los 80 ms y la
+división entre temprano y tardío se toman sobre las respuestas de banda
+ancha, contados desde ese único tiempo cero, y cada ventana se filtra sola y
+se integra con toda su resonancia, como pide la ISO 3382-1, A.3.4. Cortando
+después del filtro, la resonancia del sonido directo, de decenas de
+milisegundos en una banda grave, se cuenta como energía lateral. En 20 pares
+sintéticos de respuestas la fracción con coseno $J_\mathrm{LFC}$ da entre
+0,14 y 0,15 en todas las octavas de 125 Hz a 4 kHz; dividiendo después del
+filtro, como hacía phonometry hasta la 4.1.0, daba 0,22 a 125 Hz y 0,19 a
+250 Hz, que son 0,08 y 0,05 más frente a una diferencia apenas perceptible
+de 0,05.
+
 ## 2. El módulo que borra una capa de texto
 
 La Ecuación (A.15) imprime un módulo alrededor de $p_\mathrm{L}(t) \cdot p(t)$. Es
@@ -171,6 +183,13 @@ $$
 L_J = 10 \lg \frac{\int_{0,080}^{\infty} p_\mathrm{L}^2(t)\ \mathrm{d}t}
                   {\int_{0}^{\infty} p_{10}^2(t)\ \mathrm{d}t}\ \text{dB}.
 $$
+
+El límite superior es infinito, y el tratamiento es el que recibe la
+[fuerza sonora](/es/buildings/rooms/sound-strength/): la integral tardía se
+trunca donde el decaimiento ajustado de la respuesta en ocho se cruza con su
+suelo de ruido, y la cola cortada se compensa con la pendiente ajustada
+(ISO 3382-1, 5.3.3), así que el nivel no crece con la longitud de la
+grabación.
 
 La Ecuación (A.17) lo promedia sobre las bandas de octava de 125 Hz, 250 Hz,
 500 Hz y 1 kHz con un factor 0,25, que es un cuarto, así que es una media

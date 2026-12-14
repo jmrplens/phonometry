@@ -137,7 +137,11 @@ is a broadband RIR; a per-band `absorption` (or a given `frequencies`)
 produces one RIR per band. The Schroeder decay of the synthetic RIR
 reproduces the Eyring reverberation time of the room (Kuttruff Equation
 (5.23)); feed `ir` straight to [`phonometry.room.decay_curve`](/reference/api/rooms/acoustics/#decay_curve) or
-[`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters).
+[`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters). A per-band result holds one
+response per band, each a train of impulses weighted with that band's
+absorption and not a band-limited signal: analyse each with
+`limits=None`, since a band filter would only pass the share of its
+impulses that falls in the band.
 
 **Parameters**
 

@@ -98,7 +98,7 @@ with-specimen area `A2` from `T2` (both equations have identical form).
 
 | Name | Description |
 | :--- | :--- |
-| `t60` | Reverberation time(s) `T`, in seconds (scalar or per band). |
+| `t60` | Reverberation time(s) `T`, in seconds (scalar or per band). ISO 354:2003, 7.4.1 evaluates it from 5 dB below the initial level over 20 dB, in one-third-octave bands (7.3.3): `phonometry.room.decay_time(..., fraction=3)`. |
 | `volume` | Room volume `V`, in cubic metres. |
 | `temperature_c` | Air temperature, in degrees Celsius, used to compute the speed of sound via Eq. (6) when `speed_of_sound` is not given (default 20 degC, i.e. c = 343 m/s). A temperature outside 15..30 degC emits an [`AbsorptionWarning`](/reference/api/materials/sound-absorption/#absorptionwarning). A room volume below the 150 m3 minimum of clause 6.1.1 likewise emits an advisory [`AbsorptionWarning`](/reference/api/materials/sound-absorption/#absorptionwarning). |
 | `speed_of_sound` | Explicit speed of sound `c`, in m/s; overrides `temperature_c` and Eq. (6) when supplied. |
@@ -259,7 +259,7 @@ with-specimen climates differ.
 | Name | Description |
 | :--- | :--- |
 | `frequencies` | One-third-octave band centre frequencies, in Hz (the ISO 354 range is 100 Hz to 5000 Hz); a 1-D array matching `t_empty` and `t_specimen`. |
-| `t_empty` | Empty-room reverberation time `T1`, per band, in seconds. |
+| `t_empty` | Empty-room reverberation time `T1`, per band, in seconds. ISO 354:2003, 7.4.1 evaluates it from 5 dB below the initial level over 20 dB, in one-third-octave bands (7.3.3): `phonometry.room.decay_time(..., fraction=3)`. |
 | `t_specimen` | With-specimen reverberation time `T2`, per band, in seconds. |
 | `volume` | Reverberation-room volume `V`, in cubic metres. A volume below the 150 m3 minimum of clause 6.1.1 emits an advisory [`AbsorptionWarning`](/reference/api/materials/sound-absorption/#absorptionwarning). |
 | `area` | Area `S` covered by the test specimen, in square metres. An area outside the clause 6.2.1.1 range (10 m2 to 12 m2, upper limit scaled by $(V/200)^{2/3}$ for $V > 200$ m3) emits an advisory [`AbsorptionWarning`](/reference/api/materials/sound-absorption/#absorptionwarning). |

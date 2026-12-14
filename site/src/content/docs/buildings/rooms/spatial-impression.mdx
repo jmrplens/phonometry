@@ -127,6 +127,17 @@ onset detector lands on the first strong reflection and shifts both
 integration limits by that much. Both functions here take their time zero
 from the response you pass first.
 
+**The windows are cut before the filter.** The 5 ms, the 80 ms and the split
+between early and late are taken on the broadband responses, counted from
+that one time zero, and each window is filtered alone and integrated with
+all of its ring-down, as ISO 3382-1 A.3.4 asks. Cut after the filter, the
+ringing of the direct sound, tens of milliseconds long in a low band, is
+counted as lateral energy. On 20 synthetic pairs of responses the cosine
+fraction $J_\mathrm{LFC}$ reads between 0.14 and 0.15 in every octave from
+125 Hz to 4 kHz; split after the filter, as phonometry did up to 4.1.0, it
+read 0.22 at 125 Hz and 0.19 at 250 Hz, which is 0.08 and 0.05 more against
+a just-noticeable difference of 0.05.
+
 ## 2. The modulus that a text layer deletes
 
 Equation (A.15) prints a modulus around $p_\mathrm{L}(t) \cdot p(t)$. It is easy to
@@ -171,6 +182,13 @@ $$
 L_J = 10 \lg \frac{\int_{0.080}^{\infty} p_\mathrm{L}^2(t)\ \mathrm{d}t}
                   {\int_{0}^{\infty} p_{10}^2(t)\ \mathrm{d}t}\ \text{dB}.
 $$
+
+The upper limit is infinity, and the treatment is the one the
+[sound strength](/buildings/rooms/sound-strength/) gets: the late integral is
+truncated where the fitted decay of the figure-of-eight response meets its
+noise floor, and the tail it cut is compensated with the fitted rate
+(ISO 3382-1 5.3.3), so the level does not grow with the length of the
+recording.
 
 Equation (A.17) averages it over the 125 Hz, 250 Hz, 500 Hz and 1 kHz
 octave bands with a factor of 0.25, which is one quarter, so it is an

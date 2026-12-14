@@ -563,6 +563,7 @@ from .reciprocity import (
 )
 from .room import (
     generate_absorption_per_table,
+    generate_decay_filter_limits,
     generate_decay_range_bias,
     generate_decay_signatures,
     generate_deconvolution_snr_gain,
@@ -599,6 +600,7 @@ from .room import (
     generate_steady_state_directivity,
     generate_steady_state_field,
     generate_sweep_distortion_separation,
+    generate_window_before_filtering,
     generate_workroom_spatial_decay,
 )
 from .schematics import (
@@ -931,6 +933,8 @@ _FIGURE_FUNCS: tuple[Callable[[str], None], ...] = (
     generate_steady_state_directivity,
     generate_decay_signatures,
     generate_decay_range_bias,
+    generate_decay_filter_limits,
+    generate_window_before_filtering,
     generate_dynamic_stiffness,
     generate_floating_floor_transmissibility,
     generate_enclosed_gas_stiffness,

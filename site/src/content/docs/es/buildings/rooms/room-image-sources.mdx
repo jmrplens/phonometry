@@ -255,7 +255,20 @@ res = room.image_source_rir((7.0, 5.0, 3.0), (2.0, 1.6, 1.5), (5.2, 3.4, 1.7),
                             alpha, fs=48000, max_order=60, frequencies=freqs)
 print(res.ir.shape)                                  # (5, 59225): 5 bandas de n_muestras cada una
 res.plot()   # un decaimiento por banda; la figura de abajo añade el término de aire
+
+# Cada fila es ya la respuesta de una banda: se analiza con limits=None.
+print([round(float(room.room_parameters(row, res.fs, limits=None).t30[0]), 2)
+       for row in res.ir])                           # [1.06, 1.01, 0.65, 0.34, 0.25] s
 ```
+
+Un resultado por bandas no es una grabación que haya que filtrar: cada fila
+se sintetizó con la absorción de su propia banda y conserva el espectro
+completo de sus reflexiones. Pasa cada fila a
+[`room_parameters`](/es/buildings/rooms/room-acoustics/) con `limits=None`,
+que analiza la fila tal cual; los `limits` por defecto la cortarían en bandas
+de octava por segunda vez. Sin filtro de banda no hay anchura de banda que
+limite el decaimiento, así que los indicadores de validez de una fila así
+solo comprueban el rango dinámico.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/image_source_bands.svg" alt="Curvas de decaimiento de Schroeder de las cinco bandas de octava de una sala de 7 por 5 por 3 metros, cada banda dibujada dos veces: continua sin atenuación del aire y a trazos con el coeficiente m a 20 grados Celsius y 50 por ciento de humedad relativa. Las bandas se abren en abanico desde un decaimiento de 1,06 segundos a 250 hercios hasta 0,25 segundos a 4 kilohercios, y cada curva a trazos queda solo ligeramente por debajo de su pareja continua, con una diferencia que se ensancha al subir la frecuencia" width="88%" />
 
@@ -401,25 +414,29 @@ la cola sencillamente falta, y el T30 ajustado sale corto:
 
 | `max_order` | imágenes audibles | T30 ajustado | tiempo de ejecución |
 | ---: | ---: | ---: | ---: |
-| 12 | 2 624 | 0,28 s | < 0,1 s |
+| 12 | 2 624 | ninguno (NaN) | < 0,1 s |
 | 20 (por defecto) | 11 520 | 0,43 s | < 0,1 s |
 | 30 | 37 880 | 0,60 s | < 0,1 s |
 | 40 | 88 640 | 0,75 s | 0,1 s |
 | 60 | 295 360 | 1,06 s | 0,2 s |
 
-La estimación de Eyring para esta sala es de 0,93 s, así que el orden 12 se
-queda corto por un factor de 3,3 y el 20 por defecto, por un factor de 2,1. La
-objeción del coste no vale: el orden 60 son 295 360 imágenes y se resuelve en
+La estimación de Eyring para esta sala es de 0,93 s, así que el 20 por defecto
+se queda corto por un factor de 2,1. Con el orden 12 la respuesta acaba 42 dB
+abajo, antes de que quepa un rango de 35 dB ajustado lejos de su final, y
+`room_parameters` devuelve NaN para el T30; su T20 ahí, 0,29 s, se queda corto
+por un factor de 3,2. La objeción del coste no vale: el orden 60 son 295 360 imágenes y se resuelve en
 dos décimas de segundo.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/image_source_order_convergence.svg" alt="T30 y EDT ajustados de la sala de 7 por 5 por 3 metros frente al corte de orden de reflexión, de 8 a 60: ambos suben de forma pronunciada y casi lineal con el orden, y el T30 cruza la línea de Eyring de 0,93 segundos y su banda sombreada de más menos 10 por ciento hacia el orden 51 y sigue subiendo, mientras un segundo eje muestra el recuento de imágenes audibles que crece de unas 800 a 295 mil" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/image_source_order_convergence.svg" alt="T30 ajustado de la sala de 7 por 5 por 3 metros frente al corte de orden de reflexión: ningún valor por debajo del orden 18, donde la respuesta acaba antes del rango de ajuste, y desde ahí una subida pronunciada y casi lineal de 0,40 segundos a 1,06 segundos en el orden 60, que cruza la línea de Eyring de 0,93 segundos y su banda sombreada de más menos 10 por ciento hacia el orden 51 y sigue subiendo, mientras un segundo eje muestra el recuento de imágenes audibles que crece de unas 800 en el orden 8 a 295 mil" width="88%" />
 
 *T30 leído por `room_parameters` sobre la RIR sintética, frente al orden con el que
 se construyó la retícula. La subida es el truncamiento: cada orden extra añade una
 capa de llegadas más tardías, así que la ventana de ajuste sigue encontrando más
 decaimiento que ajustar. La regla de completitud fija el **suelo** (por debajo del
 orden que cubre la ventana de ajuste el número está sencillamente mal, que es lo
-que cuantifica la tabla de arriba), pero no es un criterio de convergencia. Pasado
+que cuantifica la tabla de arriba, y por debajo del orden 18 no hay número,
+porque la respuesta acaba antes que el rango), pero no es un criterio de
+convergencia. Pasado
 el cruce, el T30 especular sigue derivando por encima de Eyring, porque una sala de
 7 × 5 × 3 no es casi cúbica y su eje largo sostiene energía que la estimación de
 campo difuso ya ha gastado; la figura siguiente barre exactamente eso. Lee el T30
@@ -455,11 +472,15 @@ plt.show()
 
 </details>
 
-**`t30_valid` no ve una retícula truncada.** Lee el rango de decaimiento del
-array que le entreguen, así que devuelve `True` en todos los órdenes de la tabla
-anterior. El indicador detecta una *grabación* ruidosa o demasiado corta; no puede
-detectar un modelo que dejó de generar reflexiones. Una `duration_s` más corta que
-el decaimiento trunca la cola exactamente igual, y en silencio.
+**`t30_valid` solo ve el truncado más grueso.** Una respuesta que acaba antes
+de que su decaimiento haya cubierto el rango de ajuste da NaN y un indicador
+`False`, que es el caso por debajo del orden 18 aquí. Desde ahí el indicador
+lee el rango de decaimiento del array que le entreguen, así que devuelve
+`True` en el orden 20, donde el T30 se queda corto por un factor de 2,1. El
+indicador detecta una *grabación* ruidosa o demasiado corta; no puede
+detectar un modelo que dejó de generar reflexiones un poco más tarde que eso.
+Una `duration_s` más corta que el decaimiento trunca la cola exactamente
+igual.
 
 Otras dos advertencias pertenecen a este mismo apartado. `fs` cuantiza todas las
 llegadas a la retícula de muestreo, así que el trabajo con reflexiones tempranas

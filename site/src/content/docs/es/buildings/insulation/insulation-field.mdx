@@ -404,6 +404,21 @@ y el análisis del decaimiento en
 menos de 25 m³ cambia las tres bandas más bajas, como dice la sección
 siguiente.
 
+**Un tiempo que el filtro de banda no puede resolver.** Un filtro de banda
+sigue sonando cuando su entrada se detiene, más cuanto más estrecho es, y un
+tiempo de reverberación más corto que esa resonancia es del filtro y no del
+recinto. El apartado 7.3 de ISO 3382-2 pone el límite en $B\,T > 16$ para el
+análisis directo tradicional y, en su NOTA, en $B\,T > 4$ con la técnica de
+inversión temporal, donde $B = 0{,}23 f$ para un filtro de tercio de octava:
+0,70 s a 100 Hz y 1,39 s a 50 Hz con análisis directo, 0,17 s y 0,35 s con la
+técnica, que un dormitorio amueblado no siempre alcanza. `room_parameters`
+aplica la técnica y señala las bandas que quedan por debajo de su límite. Las
+funciones de esta página no pueden saber cómo se midió un tiempo, así que
+juzgan solo el límite más bajo: dados los centros de banda en `frequencies`,
+un tiempo igual o inferior a $B\,T = 4$ trae un
+`building.ReverberationTimeWarning` que nombra la banda, y el resultado se
+devuelve igualmente.
+
 <span id="recintos-pequenos-apartado-8"></span>
 
 ### Recintos pequeños: el procedimiento de baja frecuencia (apartado 8)

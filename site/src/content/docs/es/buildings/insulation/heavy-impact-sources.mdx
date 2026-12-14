@@ -410,7 +410,11 @@ demostrado ninguna relación entre las mediciones en esquina y las de la zona
 central para un nivel *máximo* con ponderación Fast, así que no hay nada que
 combinar. Lo que sí llega a $L'_{\mathrm{i,Fmax},V,T}$ desde ese rincón de la
 norma es el tiempo de reverberación de la octava de 63 Hz del apartado 10.4, que
-entra aquí como uno de los tiempos de reverberación por bandas que aportas. Y el
+entra aquí como uno de los tiempos de reverberación por bandas que aportas. Con
+los centros de banda pasados en `frequencies`, un tiempo igual o inferior a lo
+que su filtro de banda puede resolver ($B\,T \le 4$, la NOTA del apartado 7.3
+de ISO 3382-2: 0,35 s en la banda de tercio de octava de 50 Hz) trae un
+`building.ReverberationTimeWarning`, y el resultado se devuelve igualmente. Y el
 nivel de la pelota **no se corrige por ruido de fondo** (NOTA del
 apartado 9), porque no puede establecerse si un máximo que representa el fondo
 ha afectado al máximo que representa el impacto. En su lugar, mantén el fondo

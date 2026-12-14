@@ -151,7 +151,20 @@ seguida de una curva a medida que vuelve energía del resto de la estructura,
 así que el intervalo de evaluación corto no es una comodidad sino una exigencia
 de la física. El apartado 7.3.5 fija el suelo por debajo del cual un análisis
 directo deja de ser fiable: $T_\mathrm{s} > 70/f$ y $T_\mathrm{s} > 2T_\text{det}$, con
-$T_\text{det}$ el tiempo de reverberación del detector promediador.
+$T_\text{det}$ el tiempo de reverberación del detector promediador. Donde no se
+cumple la primera, el mismo apartado exige la técnica de inversión temporal,
+la «inversión de la respuesta al impulso respecto al tiempo antes del
+filtrado», con la que «el límite es aproximadamente cuatro veces más bajo».
+Ese es el análisis por defecto de
+[`room.decay_time`](/es/buildings/rooms/room-acoustics/#otros-rangos-de-evaluacion-decay_time),
+que evalúa una respuesta estructural sobre el rango del apartado 7.3.4:
+`room.decay_time(response, fs, limits=(100.0, 5000.0), fraction=3, evaluation_range=(-5.0, -15.0))`
+devuelve un $T_\mathrm{s}$ por banda de tercio de octava, con un indicador
+`valid` que aplica el límite rebajado y el `dynamic_range` que comparar con
+los 35 dB. Las funciones de esta página no pueden saber cómo se midió un
+$T_\mathrm{s}$, así que juzgan solo el límite rebajado: un valor igual o
+inferior a $70/(4f)$ trae un `building.ReverberationTimeWarning` que nombra la
+banda, y el resultado se devuelve igualmente.
 
 Espera unas décimas de segundo en una placa pesada de hormigón montada en un
 edificio, que decrecen con la frecuencia, y bastante menos en un elemento ligero

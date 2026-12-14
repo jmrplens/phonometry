@@ -161,7 +161,7 @@ volume is an argument here.
 | :--- | :--- |
 | `l1` | Source-room sound pressure levels, in dB. |
 | `l2` | Receiving-room sound pressure levels, in dB. |
-| `t2` | Receiving-room reverberation time per band, in seconds. |
+| `t2` | Receiving-room reverberation time per band, in seconds. Clause 10.1 measures it as ISO 3382-2 describes, from 5 dB below the initial level over a preferred range of 20 dB, and 10.3 in the one-third-octave bands from 50 Hz to 5 000 Hz (from 100 Hz in a receiving room under 25 m³): `phonometry.room.decay_time(..., fraction=3, limits=(50.0, 5000.0))`, whose default evaluation range is that T20. |
 | `area` | Area `S` of the common partition, in m² (optional; required together with `volume` for `R'`). |
 | `volume` | Receiving-room volume `V`, in m³ (optional; required together with `area` for `R'`). |
 | `t0` | Reference reverberation time `T0`, in seconds (default 0.5 s for dwellings, Clause 3.13). |
@@ -183,6 +183,7 @@ volume is an argument here.
 | Warning | When |
 | :--- | :--- |
 | LowFrequencyWarning | when the receiving room rounds below 25 m³ and `frequencies` names any of the three bands but no `receiver_low_frequency` answers Clause 8.1. |
+| ReverberationTimeWarning | once, when `frequencies` is given and `t2` times the bandwidth of its band filter is not above 4 in a band (ISO 3382-2:2008, 7.3, NOTE; NOTE 2 of Clause 10.4), or the 63 Hz octave time of `receiver_low_frequency` is 0.089 s or less, the same limit with the bandwidth of that filter. The bandwidth of `t2` is read from the spacing of `frequencies`, a one-third-octave or an octave series with or without bands missing; one band alone, and frequencies of neither series, are not judged. |
 
 ## AirborneInsulationResult
 
@@ -380,7 +381,7 @@ are not the ISO 16283 quantity.
 | :--- | :--- |
 | `l1_2m` | Outdoor sound pressure levels 2 m in front of the façade, in dB. |
 | `l2` | Receiving-room sound pressure levels, in dB. |
-| `t2` | Receiving-room reverberation time per band, in seconds. |
+| `t2` | Receiving-room reverberation time per band, in seconds. Clause 8.1 measures it as ISO 3382-2 describes, from 5 dB below the initial level over a preferred range of 20 dB, and 8.3 in the one-third-octave bands from 50 Hz to 5 000 Hz (from 100 Hz in a receiving room under 25 m³): `phonometry.room.decay_time(..., fraction=3, limits=(50.0, 5000.0))`, whose default evaluation range is that T20. |
 | `area` | Area `S` of the test element, in m² (optional; required with `volume` and `surface_level` for `R'`). |
 | `volume` | Receiving-room volume `V`, in m³ (optional; required for `D2m,n` and for `R'`). |
 | `surface_level` | Outdoor surface level `L1,s` on the test element, in dB (optional; required with `area` and `volume` for `R'`). |
@@ -403,6 +404,7 @@ are not the ISO 16283 quantity.
 | Warning | When |
 | :--- | :--- |
 | LowFrequencyWarning | when a loudspeaker-method `volume` rounds below 25 m³ and `frequencies` names any of the three bands but no `low_frequency` answers Clause 7.3.1. |
+| ReverberationTimeWarning | once, when `frequencies` is given and `t2` times the bandwidth of its band filter is not above 4 in a band (ISO 3382-2:2008, 7.3, NOTE; NOTE 2 of Clause 8.4), or the 63 Hz octave time of `low_frequency` is 0.089 s or less, the same limit with the bandwidth of that filter. The bandwidth of `t2` is read from the spacing of `frequencies`, a one-third-octave or an octave series with or without bands missing; one band alone, and frequencies of neither series, are not judged. |
 
 ## FacadeInsulationResult
 
@@ -553,7 +555,7 @@ answers from the default procedure alone and raises a
 | Name | Description |
 | :--- | :--- |
 | `li` | Energy-average impact sound pressure levels, in dB. |
-| `t2` | Receiving-room reverberation time per band, in seconds. |
+| `t2` | Receiving-room reverberation time per band, in seconds. Clause 10.1 measures it as ISO 3382-2 describes, from 5 dB below the initial level over a preferred range of 20 dB, and 10.3 in the one-third-octave bands from 50 Hz to 5 000 Hz (from 100 Hz in a receiving room under 25 m³): `phonometry.room.decay_time(..., fraction=3, limits=(50.0, 5000.0))`, whose default evaluation range is that T20. |
 | `volume` | Receiving-room volume `V`, in m³ (optional; required for `L'n`). |
 | `t0` | Reference reverberation time `T0`, in seconds (default 0.5 s for dwellings, Clause 3.13). |
 | `frequencies` | Band centre frequencies, in Hz; required with `low_frequency`. Without it it still matters: naming any of the 50 Hz, 63 Hz and 80 Hz bands beside a small `volume` is what tells this function the procedure was owed, and what it warns about. The result carries no band axis of its own. |
@@ -573,6 +575,7 @@ answers from the default procedure alone and raises a
 | Warning | When |
 | :--- | :--- |
 | LowFrequencyWarning | when `volume` rounds below 25 m³ and `frequencies` names any of the three bands but no `low_frequency` answers Clause 8.1. |
+| ReverberationTimeWarning | once, when `frequencies` is given and `t2` times the bandwidth of its band filter is not above 4 in a band (ISO 3382-2:2008, 7.3, NOTE; NOTE 2 of Clause 10.4), or the 63 Hz octave time of `low_frequency` is 0.089 s or less, the same limit with the bandwidth of that filter. The bandwidth of `t2` is read from the spacing of `frequencies`, a one-third-octave or an octave series with or without bands missing; one band alone, and frequencies of neither series, are not judged. |
 
 ## ImpactInsulationResult
 

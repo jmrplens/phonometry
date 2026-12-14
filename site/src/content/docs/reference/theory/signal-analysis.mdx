@@ -379,11 +379,16 @@ away from that regime:
    band. `mode='peak'` reads the filter's own onset overshoot (up to about 1 dB
    for an abruptly starting tone), so a peak band level of a gated signal should
    discard the first $5/f_\text{low}$ seconds. And `zero_phase=True` runs the
-   cascade forwards and backwards: group delay disappears, which is what
-   ISO 3382-2 clause 7.3 wants for a decay, but the effective passband narrows
-   and the measured **broadband** band level falls by roughly 0.2 to 0.3 dB per
-   band (a pure in-band tone is unaffected, sitting where both passes are ≈ 0 dB),
-   so a level reported for conformity should come from the single forward pass.
+   cascade forwards and backwards: group delay disappears, but the magnitude
+   is squared, so the pair is 6 dB down at the band edges, the effective
+   passband narrows and the measured **broadband** band level falls by about
+   0.4 dB per band (a pure in-band tone is unaffected, sitting where both
+   passes are ≈ 0 dB), so a level reported for conformity should come from the
+   single forward pass. The pair is not what ISO 3382-2 clause 7.3 means for a
+   decay either: its NOTE names the time-reversal technique, one pass over the
+   response reversed in time, which is what
+   [`room.room_parameters`](/buildings/rooms/room-acoustics/#how-far-to-trust-a-decay-time)
+   applies.
 
 See the [Filter Banks guide](/signals/filters/filter-banks/) for usage,
 the [Filter Gallery](/signals/filters/filter-gallery/) for the five

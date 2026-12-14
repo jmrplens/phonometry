@@ -110,6 +110,21 @@ posición en 1 dB y la del número único promediado en frecuencia y posición e
 posiciones son 0,2887 dB, que redondean a la cifra impresa, y vale para
 exactamente esas doce lecturas.
 
+**En bandas.** Las tres ventanas se cortan de la respuesta de banda ancha,
+contadas desde el inicio de su sonido directo, y cada una se filtra sola y se
+integra con toda su resonancia, que es el enventanado temporal que pide la
+ISO 3382-1, A.3.4. Una ventana de 10 ms filtrada en la octava de 250 Hz
+resuena mucho más de 10 ms, y cortar después del filtro le entrega parte del
+sonido directo a la ventana temprana. En 20 respuestas sintéticas de
+escenario cuyos soportes valen −12,00 dB y −12,37 dB en forma cerrada (un
+sonido directo y un decaimiento de 1,5 s que empieza 12 ms después), las
+medias por octava dan −12,5 dB y −12,6 dB a 250 Hz, −12,9 dB y −12,4 dB a
+125 Hz y −12,6 dB y −12,8 dB a 63 Hz. Divididas después del filtro, como
+hacía phonometry hasta la 4.1.0, las mismas respuestas dan −11,2 dB y
+−12,1 dB a 250 Hz, −4,1 dB y −7,6 dB a 125 Hz y +9,5 dB y −0,8 dB a 63 Hz:
+por debajo de los 250 Hz que pide C.2.4, el número era del filtro y no del
+escenario.
+
 ## 2. Dos límites de integración que están en las ecuaciones y no en la prosa
 
 El panel de la izquierda de arriba muestra dos huecos, y a ninguno lo
@@ -232,16 +247,22 @@ from phonometry import room
 print(round(float(room.min_reliable_reverberation_time(88.75)), 4))   # 0.1803  s
 print(round(float(room.min_reliable_reverberation_time(2840.0)), 4))  # 0.0056  s
 print(room.min_reliable_reverberation_time(710.0, 0.05))              # 0.1  s
+print(round(float(room.min_reliable_reverberation_time(88.75, time_reversed=True)), 4))  # 0.0451  s
 ```
 
 La octava de 125 Hz es la que más aprieta, por ser la más estrecha: 16
 partido por 88,75 Hz son 180 ms, y es una cota que la caída tiene que
 superar, no igualar, así que a una sala de 180 ms o menos no se le puede
 medir el tiempo de reverberación a 125 Hz por análisis directo. La NOTA de
-7.3 de la ISO 3382-2:2008 relaja el producto a `B T > 4` cuando el filtrado
-es de tiempo invertido, que es lo que hace
-[`room_parameters`](/es/buildings/rooms/room-acoustics/) con
-`zero_phase=True`.
+7.3 de la ISO 3382-2:2008 relaja el producto a $B\,T > 4$ «usando la técnica
+de inversión temporal descrita en la ISO 3382-1»: una sola pasada del filtro
+sobre la respuesta invertida en el tiempo, de modo que el filtro resuena
+antes de cada sonido y no dentro de su decaimiento. Ese es el análisis que
+[`room_parameters`](/es/buildings/rooms/room-acoustics/#hasta-donde-fiarse-de-un-tiempo-de-decaimiento)
+aplica por defecto, y `time_reversed=True` devuelve su cota: 45 ms en la
+octava de 125 Hz. Filtrar cada banda hacia delante y hacia atrás, que es lo
+que esta página nombraba aquí hasta la 4.1.0, no es esa técnica: dos pasadas
+son otro filtro, y no ganan la cota relajada.
 
 ## Qué cubre esta guía
 

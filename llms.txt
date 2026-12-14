@@ -1,8 +1,8 @@
 # phonometry
 
-> Acoustic measurement, analysis and prediction in Python. Sound level metrology, psychoacoustics, room and building acoustics, materials, vibration, environmental and transport noise, underwater acoustics, electroacoustics and wave simulation, with every metric implemented from the text of its governing standard and 1905 numerical conformance checks enforced in CI, against 230 normative designations and 121 further published sources.
+> Acoustic measurement, analysis and prediction in Python. Sound level metrology, psychoacoustics, room and building acoustics, materials, vibration, environmental and transport noise, underwater acoustics, electroacoustics and wave simulation, with every metric implemented from the text of its governing standard and 2015 numerical conformance checks enforced in CI, against 230 normative designations and 121 further published sources.
 
-phonometry v4.1.0 is a pure-Python library built on NumPy/SciPy (Python >= 3.12). Each result is a typed, frozen dataclass that carries the inputs it was computed from, draws its own figure with a one-line `.plot()` in English or Spanish, and, where a standard defines a reporting format, renders that format as a PDF with `.report()`. The conformance report pins each of the 1905 checks to a standard, a clause or table, the normative expected value and the value the library computes, across 111 domains.
+phonometry v4.1.0 is a pure-Python library built on NumPy/SciPy (Python >= 3.12). Each result is a typed, frozen dataclass that carries the inputs it was computed from, draws its own figure with a one-line `.plot()` in English or Spanish, and, where a standard defines a reporting format, renders that format as a PDF with `.report()`. The conformance report pins each of the 2015 checks to a standard, a clause or table, the normative expected value and the value the library computes, across 112 domains.
 
 Until 20 November 2026 this documentation was published at docs.jmrp.io/phonometry, and every address there now redirects to the same page on phonometry.dev. The project was published as **PyOctaveBand** until version 3.0.0. Third-party references and dependency pins still using that name refer to this library.
 
@@ -488,7 +488,7 @@ The errata register has one page per document family, each with the defects foun
 - [Errata in ICAO Annex 16](https://phonometry.dev/reference/errata/icao-annex-16/): 1 entry
 - [Errata in IEC 60118](https://phonometry.dev/reference/errata/iec-60118/): 9 entries
 - [Errata in IEC 60268](https://phonometry.dev/reference/errata/iec-60268/): 15 entries
-- [Errata in IEC 60534](https://phonometry.dev/reference/errata/iec-60534/): 10 entries
+- [Errata in IEC 60534](https://phonometry.dev/reference/errata/iec-60534/): 11 entries
 - [Errata in IEC 61063](https://phonometry.dev/reference/errata/iec-61063/): 1 entry
 - [Errata in IEC 61094 and EN 61094](https://phonometry.dev/reference/errata/iec-61094/): 9 entries
 - [Errata in IEC 61183](https://phonometry.dev/reference/errata/iec-61183/): 1 entry
@@ -499,6 +499,7 @@ The errata register has one page per document family, each with the defects foun
 - [Errata in IEC 62585](https://phonometry.dev/reference/errata/iec-62585/): 3 entries
 - [Errata in ISO 10052](https://phonometry.dev/reference/errata/iso-10052/): 1 entry
 - [Errata in ISO 10140](https://phonometry.dev/reference/errata/iso-10140/): 3 entries
+- [Errata in ISO 10326](https://phonometry.dev/reference/errata/iso-10326/): 1 entry
 - [Errata in ISO 10846](https://phonometry.dev/reference/errata/iso-10846/): 2 entries
 - [Errata in ISO 10847](https://phonometry.dev/reference/errata/iso-10847/): 2 entries
 - [Errata in ISO 10848](https://phonometry.dev/reference/errata/iso-10848/): 1 entry
@@ -522,7 +523,8 @@ The errata register has one page per document family, each with the defects foun
 - [Errata in ISO/PAS 20065](https://phonometry.dev/reference/errata/iso-20065/): 1 entry
 - [Errata in ISO 2631](https://phonometry.dev/reference/errata/iso-2631/): 1 entry
 - [Errata in ISO 3095](https://phonometry.dev/reference/errata/iso-3095/): 3 entries
-- [Errata in ISO 3382](https://phonometry.dev/reference/errata/iso-3382/): 5 entries
+- [Errata in ISO 3382](https://phonometry.dev/reference/errata/iso-3382/): 7 entries
+- [Errata in ISO 3741](https://phonometry.dev/reference/errata/iso-3741/): 1 entry
 - [Errata in ISO 3743](https://phonometry.dev/reference/errata/iso-3743/): 15 entries
 - [Errata in ISO 3744](https://phonometry.dev/reference/errata/iso-3744/): 3 entries
 - [Errata in ISO 3745](https://phonometry.dev/reference/errata/iso-3745/): 1 entry

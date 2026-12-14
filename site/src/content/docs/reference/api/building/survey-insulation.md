@@ -156,7 +156,7 @@ Reverberation index $k = 10 \log_{10}(T/T_0)$ (ISO 10052, Cl. 3.3).
 
 | Name | Description |
 | :--- | :--- |
-| `t` | Receiving-room reverberation time per band, in seconds. |
+| `t` | Receiving-room reverberation time per band, in seconds. A measured one follows the survey method of ISO 3382-2:2008, 5.2, in octave bands (6.5); [`phonometry.room.decay_time`](/reference/api/rooms/acoustics/#decay_time) evaluates the T20 of that standard in octave bands by default. |
 | `t0` | Reference reverberation time `T0`, in seconds (Default: 0.5 s). |
 
 **Returns:** The reverberation index `k` per band, in dB. A `float` for a number, an array for a sequence or an array, a zero-dimensional one included.

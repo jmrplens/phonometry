@@ -663,15 +663,33 @@ Para análisis offline puedes eliminar por completo el retardo de grupo:
 `OctaveFilterBank.filter(…, zero_phase=True)` filtra cada banda hacia delante y
 hacia atrás (`scipy.signal.sosfiltfilt`), con lo que mantiene las señales por banda
 alineadas con la entrada. Es una opción por llamada del banco, no un argumento
-de la `octave_filter()` de un solo uso. La atenuación efectiva se duplica y la banda de paso efectiva se
-estrecha, lo que reduce el nivel de banda ancha medido en unos 0,4 dB por banda
-(filtrar dos veces eleva el módulo al cuadrado, y una banda Butterworth de
-orden 6 deja pasar entonces 11/12 de su ancho de banda de ruido, −0,38 dB; un
-tono puro dentro de banda no se ve afectado); prefiere el filtrado hacia
-delante cuando el SPL absoluto de banda debe coincidir con el convenio de un
-solo paso, y reserva la fase cero para cuando importa la envolvente temporal
-(p. ej. decaimiento de reverberación). La opción es incompatible con el
+de la `octave_filter()` de un solo uso. La opción es incompatible con el
 procesado por bloques (stateful).
+
+**Dos pasadas son otro filtro.** Filtrar dos veces eleva el módulo al
+cuadrado, así que la atenuación en decibelios se duplica en todas partes: el
+par cae 6,02 dB en los bordes de la banda, donde una pasada cae 3,01 dB. La
+Tabla 1 de la IEC 61260-1:2014 le permite a un filtro de clase 1 como mucho
+5,3 dB justo dentro del borde de la banda, y a uno de clase 2, 5,8 dB, así
+que el par no es un filtro de clase 1 aunque cada una de sus pasadas lo sea.
+Su banda de paso es además más estrecha, lo que baja el nivel de banda medido
+de una señal de banda ancha en unos 0,4 dB por banda (una banda Butterworth
+de orden 6 deja pasar entonces 11/12 de su ancho de banda de ruido,
+−0,38 dB; un tono puro dentro de banda no se ve afectado). Prefiere el
+filtrado hacia delante siempre que un nivel de banda tenga que coincidir con
+el convenio de una sola pasada, y deja el par para lo que hace bien: señales
+de banda alineadas en el tiempo con la entrada.
+
+**No es la técnica de inversión temporal de la ISO 3382.** El par resuena a
+los dos lados de cada sonido, antes de que empiece y después de que acabe,
+así que emborrona un decaimiento por los dos extremos. Lo que describen el
+apartado 4.2.2.3 de la ISO 3382-1:2009 y la NOTA del apartado 7.3 de la
+ISO 3382-2:2008 es una sola pasada del filtro sobre la respuesta invertida
+en el tiempo: el filtro resuena entonces antes de cada sonido y no dentro de
+su decaimiento, y se conserva la misma respuesta de una pasada, de clase 1.
+[`room.room_parameters`](/es/buildings/rooms/room-acoustics/#hasta-donde-fiarse-de-un-tiempo-de-decaimiento)
+lo hace por sí sola, y un tiempo de reverberación no es un uso para
+`zero_phase=True`.
 
 ```python
 import numpy as np
@@ -689,7 +707,8 @@ spl, freq, xb = filtered.levels, filtered.frequencies, filtered.bands
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/zero_phase_comparison.svg" alt="Filtrado causal frente a fase cero de una ráfaga: la salida de fase cero queda alineada con la entrada" width="80%" />
 
 *El filtrado causal retrasa la ráfaga según el retardo de grupo del filtro; el
-filtrado de fase cero la mantiene alineada con la entrada.*
+filtrado de fase cero la mantiene alineada con la entrada, y lo paga
+resonando a los dos lados: su salida empieza antes que la ráfaga.*
 
 <details>
 <summary>Mostrar el código de esta figura</summary>

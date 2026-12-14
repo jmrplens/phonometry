@@ -1071,7 +1071,7 @@ def airborne_insulation(
     :param t2: Receiving-room reverberation time per band, in seconds. Clause 10.1
         measures it as ISO 3382-2 describes, from 5 dB below the initial
         level over a preferred range of 20 dB, and 10.3 in the
-        one-third-octave bands from 50 Hz to 5 000 Hz (from 100 Hz in a
+        one-third-octave bands from 50 Hz to 5 000 Hz (from 100 Hz in a
         receiving room under 25 m³):
         ``phonometry.room.decay_time(..., fraction=3, limits=(50.0, 5000.0))``,
         whose default evaluation range is that T20.
@@ -1247,7 +1247,7 @@ def impact_insulation(
     :param t2: Receiving-room reverberation time per band, in seconds. Clause 10.1
         measures it as ISO 3382-2 describes, from 5 dB below the initial
         level over a preferred range of 20 dB, and 10.3 in the
-        one-third-octave bands from 50 Hz to 5 000 Hz (from 100 Hz in a
+        one-third-octave bands from 50 Hz to 5 000 Hz (from 100 Hz in a
         receiving room under 25 m³):
         ``phonometry.room.decay_time(..., fraction=3, limits=(50.0, 5000.0))``,
         whose default evaluation range is that T20.
@@ -1449,7 +1449,7 @@ def facade_insulation(
     :param t2: Receiving-room reverberation time per band, in seconds. Clause 8.1
         measures it as ISO 3382-2 describes, from 5 dB below the initial
         level over a preferred range of 20 dB, and 8.3 in the
-        one-third-octave bands from 50 Hz to 5 000 Hz (from 100 Hz in a
+        one-third-octave bands from 50 Hz to 5 000 Hz (from 100 Hz in a
         receiving room under 25 m³):
         ``phonometry.room.decay_time(..., fraction=3, limits=(50.0, 5000.0))``,
         whose default evaluation range is that T20.

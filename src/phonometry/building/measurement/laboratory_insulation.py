@@ -589,7 +589,7 @@ def laboratory_airborne_insulation(
     :param t2: Receiving-room reverberation time per band, in seconds.
         ISO 10140-4:2010, 4.6 measures it as ISO 3382-2 describes, from
         5 dB below the initial level over a preferred range of 20 dB, and
-        4.1 in the one-third-octave bands from 100 Hz to 5 000 Hz at least:
+        4.1 in the one-third-octave bands from 100 Hz to 5 000 Hz at least:
         ``phonometry.room.decay_time(..., fraction=3, limits=(100.0, 5000.0))``,
         whose default evaluation range is that T20. No
         band centres are taken here, so how short the time can be in its
@@ -656,7 +656,7 @@ def laboratory_impact_insulation(
     :param t2: Receiving-room reverberation time per band, in seconds.
         ISO 10140-4:2010, 4.6 measures it as ISO 3382-2 describes, from
         5 dB below the initial level over a preferred range of 20 dB, and
-        4.1 in the one-third-octave bands from 100 Hz to 5 000 Hz at least:
+        4.1 in the one-third-octave bands from 100 Hz to 5 000 Hz at least:
         ``phonometry.room.decay_time(..., fraction=3, limits=(100.0, 5000.0))``,
         whose default evaluation range is that T20. No
         band centres are taken here, so how short the time can be in its

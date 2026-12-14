@@ -196,7 +196,20 @@ res = room.image_source_rir((7.0, 5.0, 3.0), (2.0, 1.6, 1.5), (5.2, 3.4, 1.7),
                             alpha, fs=48000, max_order=60, frequencies=freqs)
 print(res.ir.shape)                                  # (5, 59225): 5 bands of n_samples each
 res.plot()   # one decay per band; the figure below adds the air term
+
+# Each row is already the response of one band: analyse it with limits=None.
+print([round(float(room.room_parameters(row, res.fs, limits=None).t30[0]), 2)
+       for row in res.ir])                           # [1.06, 1.01, 0.65, 0.34, 0.25] s
 ```
+
+A banded result is not a recording to be filtered: each row was synthesised
+with the absorption of its own band and still holds the whole spectrum of its
+reflections. Pass each row to
+[`room_parameters`](room-acoustics.md) with `limits=None`,
+which analyses the row as it is; the default `limits` would cut it into
+octave bands a second time. With no band filter there is no bandwidth to
+limit the decay, so the validity flags of such a row test the dynamic range
+alone.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/image_source_bands_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/image_source_bands.svg" alt="Schroeder decay curves of the five octave bands of a 7 by 5 by 3 metre room, each band drawn twice: solid without air attenuation and dashed with the coefficient m at 20 degrees Celsius and 50 per cent relative humidity. The bands fan out from a 1.06 second decay at 250 hertz to 0.25 seconds at 4 kilohertz, and each dashed curve sits only slightly below its solid partner, the gap widening with frequency" width="88%"></picture>
 
@@ -338,24 +351,27 @@ the fitted T30 comes out short:
 
 | `max_order` | audible images | fitted T30 | runtime |
 | ---: | ---: | ---: | ---: |
-| 12 | 2 624 | 0.28 s | < 0.1 s |
+| 12 | 2 624 | none (NaN) | < 0.1 s |
 | 20 (default) | 11 520 | 0.43 s | < 0.1 s |
 | 30 | 37 880 | 0.60 s | < 0.1 s |
 | 40 | 88 640 | 0.75 s | 0.1 s |
 | 60 | 295 360 | 1.06 s | 0.2 s |
 
-The Eyring estimate for this room is 0.93 s, so order 12 is 3.3× short and the
-default 20 is 2.1× short. The cost objection does not apply: order 60 is
+The Eyring estimate for this room is 0.93 s, so the default 20 is 2.1× short.
+At order 12 the response ends 42 dB down, before a 35 dB range can be fitted
+clear of its end, and `room_parameters` returns NaN for T30; its T20 there,
+0.29 s, is 3.2× short. The cost objection does not apply: order 60 is
 295 360 images and runs in a fifth of a second.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/image_source_order_convergence_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/image_source_order_convergence.svg" alt="Fitted T30 and EDT of the 7 by 5 by 3 metre room against the reflection-order cut-off from 8 to 60: both rise steeply and almost linearly with order, T30 crossing the 0.93 second Eyring line and its shaded plus or minus 10 per cent band at about order 51 and continuing to rise, while a second axis shows the audible image count growing from about 800 to 295 thousand" width="88%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/image_source_order_convergence_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/image_source_order_convergence.svg" alt="Fitted T30 of the 7 by 5 by 3 metre room against the reflection-order cut-off: no value below order 18, where the response ends before the fit range, and from there a steep, almost linear rise from 0.40 seconds to 1.06 seconds at order 60, crossing the 0.93 second Eyring line and its shaded plus or minus 10 per cent band at about order 51 and continuing to rise, while a second axis shows the audible image count growing from about 800 at order 8 to 295 thousand" width="88%"></picture>
 
 *T30 read by `room_parameters` from the synthetic RIR, against the order the
 lattice was built to. The rise is the truncation: every extra order adds a shell
 of later arrivals, so the fit window keeps finding more decay to fit. The
 completeness rule sets the **floor** (below the order that covers the fit
-window the number is simply wrong, which is what the table above quantifies),
-but it is not a convergence criterion. Past the crossing the specular T30 keeps
+window the number is simply wrong, which is what the table above quantifies,
+and below order 18 there is no number at all, because the response ends
+before the range does), but it is not a convergence criterion. Past the crossing the specular T30 keeps
 drifting above Eyring, because a 7 × 5 × 3 room is not near-cubic and its long
 axis sustains energy the diffuse-field estimate has already spent; the next
 figure sweeps exactly that. Read T30 from this model as an order-dependent
@@ -390,11 +406,14 @@ plt.show()
 
 </details>
 
-**`t30_valid` cannot see a truncated lattice.** It reads the decay range of
-whatever array it is handed, so it returns `True` at every order in the table
-above. The flag catches a noisy or too-short *recording*; it cannot catch a
-model that stopped generating reflections. A `duration_s` shorter than the decay
-truncates the tail exactly the same way, and silently.
+**`t30_valid` sees only the grossest truncation.** A response that ends
+before its decay has covered the fit range gives NaN and a flag of `False`,
+which is the case below order 18 here. From there on the flag reads the decay
+range of whatever array it is handed, so it returns `True` at order 20, where
+T30 is 2.1× short. The flag catches a noisy or too-short *recording*; it
+cannot catch a model that stopped generating reflections a little later than
+that. A `duration_s` shorter than the decay truncates the tail exactly the
+same way.
 
 Two more caveats belong to the same section. `fs` quantises every arrival to
 the sample grid, so early-reflection work (arrival times, ITDG, lateral

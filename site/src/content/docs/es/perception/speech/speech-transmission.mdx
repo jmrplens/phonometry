@@ -204,7 +204,7 @@ def analytic_sti(t60):
 
 measured = [speech.sti_from_impulse_response(decay(t), fs).sti
             for t in t60_points]
-print(np.round(measured, 3))     # [0.83  0.738 0.652 0.557 0.436 0.368 0.27 ]
+print(np.round(measured, 3))     # [0.825 0.731 0.644 0.554 0.437 0.368 0.268]
 
 fig, ax = plt.subplots(figsize=(10, 6))
 edges = [0.36, 0.40, 0.44, 0.48, 0.52, 0.56, 0.60, 0.64, 0.68, 0.72, 0.76]
@@ -348,7 +348,7 @@ parte concreta del espectro, no de forma uniforme.
 
 <ThemeImage
   src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/sti_band_mti.svg"
-  alt="Índice de transferencia de modulación por banda de octava de 125 Hz a 8 kHz para una sala con tiempo de reverberación de 0,9 s y relación señal-ruido de habla de 15 dB: las siete barras quedan juntas entre 0,54 y 0,60 aproximadamente, con STI = 0,58 y valoración E del Anexo F"
+  alt="Índice de transferencia de modulación por banda de octava de 125 Hz a 8 kHz para una sala con tiempo de reverberación de 0,9 s y relación señal-ruido de habla de 15 dB: las siete barras quedan juntas entre 0,55 y 0,60 aproximadamente, con STI = 0,58 y valoración E del Anexo F"
   width="88%"
 />
 
@@ -410,8 +410,27 @@ modulación por banda que produce el índice.
 `stipa` emite un `speech.STIWarning` cuando la grabación es más corta que los 15 s
 recomendados (práctica STIPA de IEC 60268-16, de 15 s a 25 s): por debajo de eso
 las componentes de modulación lentas se promedian sobre muy pocos periodos y el
-STI queda sesgado a la baja (un bucle de retorno ideal da STI ≈ 0,956 a 5 s
+STI queda sesgado a la baja (un bucle de retorno ideal da STI ≈ 0,954 a 5 s
 frente a ≈ 0,998 a 18 s).
+
+**Los filtros de análisis.** El apartado A.3 de la IEC 60268-16:2020 pide
+cuatro cosas a los siete filtros de banda de octava: la forma de la clase 1
+de la IEC 61260-1, pendientes que «se crucen en los puntos de −3 dB de
+atenuación» para que el banco reparta la señal sin pérdida de potencia,
+«42 dB de atenuación mínima en la frecuencia central de cada banda
+adyacente», y filtrado hacia atrás de la respuesta al impulso, para que el
+establecimiento de los filtros no distorsione la modulación. Un filtro
+aplicado hacia delante y hacia atrás no puede ser un diseño de clase 1 tal
+cual, porque las dos pasadas elevan su respuesta al cuadrado y se cruzan
+6 dB abajo. Por eso el análisis usa un par diseñado como par: cada banda es
+un paso banda Butterworth de orden 5 (orden 6 en la banda de 8 kHz con
+frecuencias de muestreo por debajo de unos 27 kHz), aplicado hacia delante y
+hacia atrás y hecho más ancho que la banda nominal, de modo que las dos
+pasadas juntas caen 3,01 dB en los bordes de la banda. A 48 kHz el par cae
+al menos 53,0 dB en el centro de cada banda adyacente (52,1 dB a 44,1 kHz y
+42,3 dB a 22,5 kHz), y los decaimientos exponenciales del ensayo de
+verificación C.3.3 salen a menos de 0,0094 de su modulación en forma
+cerrada, frente a los 0,05 que admite el ensayo.
 
 La implementación sigue la **Edición 5 (2020)**: el PDF normativo de la
 Edición 4 es la base y cada cambio de la Ed. 5 está atribuido a su fuente en el

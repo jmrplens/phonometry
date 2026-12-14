@@ -12,10 +12,7 @@ work is an import sweep, and this page is mostly a map.
 Read the first two sections and you can fix the imports. Read the third even
 if you are in a hurry, because in four places, one of them only for code
 written against 4.0.0rc1, the obvious fix is the wrong one, and three of those
-four change a number without raising anything. Moving to 4.1.0 or later changes a
-few more, again with nothing raised, because it corrected them: the
-Moore-Glasberg loudness above all, as
-[the last section](#what-410-corrected) says.
+four change a number without raising anything.
 
 ## The one rule: imports move down one level
 
@@ -333,7 +330,7 @@ print(materials.delany_bazley(f, 20_000.0, fluid=book_air).characteristic_impeda
 Two of the twenty-two take another air by default. `effective_kappa` and
 `thermal_boundary_layer_thickness`, the thermal correction of ISO 9053-2,
 defaulted in 3.3.0 to the five values ISO 9053-2 Annex A.3 prints, two of
-which are not the air the annex says it uses ([errata register](https://phonometry.dev/reference/errata/iso-9053/#iso-9053-22020-annex-a3-two-air-properties-credited-to-a-document-that-does-not-print-them)).
+which are not the air the annex says it uses ([errata register](../ERRATA.md)).
 In 4.0 they default to that air, IEC 61094-2 Annex F at the Annex A.3 state of
 23 °C, 101.325 kPa and 50 % relative humidity. The correction moves in its
 fifth figure, `effective_kappa(0.01, 0.001, 250.0)` is 1.400297 where it was
@@ -3150,21 +3147,52 @@ inside five results. Every other formula is untouched. 4.0 rearranged the
 furniture and put the unit on the label; apart from what this section lists, it
 did not recompute anything.
 
-### What 4.1.0 corrected
+## After 4.0: the decay analysis of 4.2
 
-Release 4.1.0, of 12 December 2026, corrected results that 3.3.0 and 4.0.1 both
-give. The names are those of 4.0, and none changes. Recompute what falls in one
-of these rows:
+4.2 removes no name and renames none, but it recomputes what the library
+reads from an impulse response: the decay times, the early-to-late measures
+and the quantities built on them. Three things changed in the analysis, each
+to what its standard prints. A decay is filtered by the time-reversal
+technique of ISO 3382-1, 4.2.2.3, where it was filtered forward; the windows
+of the early and late measures are cut from the broadband response before
+any filtering (A.3.4), where each band was triggered and cut after its own
+filter; and the speech transmission index is read through a pair of analysis
+filters that cross at their 3 dB points (IEC 60268-16, A.3). The sizes below
+are measured, 4.1.0 against 4.2 on the same signals, and the
+[Room Acoustics guide](../buildings/rooms/room-acoustics.md) says what each rests
+on.
 
-| What moved | 3.3.0 to 4.0.1 | 4.1.0 |
+| What moved | 4.1.0 | 4.2 |
 | --- | --- | --- |
-| `psychoacoustics.loudness_moore_glasberg_time` (ISO 532-3) for a strong tone or narrow band, above all a low one, for any tone sampled at a rate other than 32 kHz, and its frames at 44.1, 22.05 and 11.025 kHz | a tone of 1.3 s at 90 dB in a free field: $N_\text{max}$ of 5.80 sone at 50 Hz and 2.71 sone at 25 Hz; a 500 Hz tone at 60 dB: 3.69 sone at 44.1 kHz; a 2 s signal at 44.1 kHz: 2005 frames 0.9977 ms apart, the last at 2.004 s on `times` | 4.74 sone and 0.66 sone: 22 % too loud before at 50 Hz, and four times the value at 25 Hz; 3.54 sone, as at 32 kHz; 2000 frames 1 ms apart, the last at 1.999 s |
-| `psychoacoustics.loudness_moore_glasberg_from_third_octave` (ISO 532-2) for a sound with most of its energy in one low band | 0.137 sone for 80 dB in the 25 Hz band alone | 0.112 sone: 21 % too loud before |
-| `psychoacoustics.loudness_moore_glasberg` and `loudness_moore_glasberg_from_spectrum` (ISO 532-2) for several components close together at a high level | 37.9 sone for two tones 0.45 ERB apart at 250 Hz and 95 dB | 36.6 sone: 3.7 % too loud before. A single tone does not move |
-| `materials.in_situ_reflection_factor`, `power_reflection_coefficient` and `in_situ_absorption_coefficient` (ISO 13472-1) for several responses stacked in one array, with `n` left out | an FFT length read from the whole stack: twice the bins for two responses | the spectrum each response gives alone |
-| `metrology.sensitivity` with `narrowband=True` for a stereo take of shape `(samples, channels)` | `narrowband` ignored | the tone read in a narrow band, as for the other layout |
+| `room.room_parameters`: T20 and T30 of a decay near the limit of its band filter | a damped mode with $B\,T$ = 4 read T20 up to 118 % long in an octave band and up to 56 % long in a one-third-octave band, and T30 up to 168 % and 92 % long, depending on the phase it starts with; with $B\,T$ = 8, T20 up to 17 % and 9 % long and T30 up to 9 % and 3 % | T20 at most 3.7 % and 1.6 % long and T30 1.8 % and 0.8 %; with $B\,T$ = 8, 0.4 % and 0.05 %, and 0.2 % and 0.02 %. From $B\,T$ = 16 the two analyses agree within 1.2 % |
+| `room.room_parameters`: EDT | the same mode with $B\,T$ = 8 read 41 % to 65 % long in the octave band and 36 % to 43 % long in the one-third-octave band, depending on the phase it starts with; with $B\,T$ = 16, 2 % to 9 % and 4 % to 6 % | within 2.0 % and 0.2 %; within 0.4 % and 0.05 %. With $B\,T$ = 32 the EDT still comes down by 0.6 % to 2.2 %, and with 64 by up to 0.6 % |
+| `room.room_parameters`: C50, C80, D50 and Ts in the low bands | on decaying noise with $T$ = 1 s (means of 20 records), C80 read 2.1 dB low in the 63 Hz octave and 3.3 dB low in the 100 Hz one-third octave, and Ts 19 ms and 31 ms long; with $T$ = 0.3 s, C80 read 8.0 dB low in that one-third octave | within 0.4 dB of the closed form, and Ts 4 ms and 2 ms long; 0.04 dB |
+| the same on a measured hall (the chapel of the guide, $T \approx 4$ s, one-third octaves from 100 Hz to 5 kHz) | | EDT up to 4.6 % longer; T20 within 0.4 % except 2.1 % shorter at 125 Hz; T30 up to 1.8 % shorter; C50 1.5 dB higher at 100 Hz, 0.8 dB at 160 Hz and at most 0.5 dB elsewhere; C80 up to 0.95 dB higher below 400 Hz, and within 0.2 dB from there up except 0.46 dB at 1 kHz; D50 0.08 higher at 100 Hz; Ts 28 ms shorter at 100 Hz, 12 ms at 250 Hz, 4 ms at 1 kHz and under 3 ms above |
+| `room.room_parameters` in a band the noise reaches | the noise was left in the squared response; `edt_valid` asked 25 dB of dynamic range | the mean noise power is subtracted before the truncation point; `edt_valid` asks 35 dB. `t20_valid` and `t30_valid` also ask $B\,T > 4$ of the band (16 with `decay_filtering="forward"`), and `edt_valid` asks that `bandwidth` times six times `early_decay_span` exceed 16. A decay time whose fit would end within 10 dB of the compensated tail is NaN |
+| `room.room_parameters` and `room.decay_curve` on a record with sound before the direct sound | each band found its own start | one start, found on the broadband response; a `RoomAcousticsWarning` when the peak stands less than 35 dB above what precedes it, and `onset_time_s` to give the start |
+| `room.decay_curve(ir, fs, band=...)` | the curve of a band started at 0 dB, at the start that band had found | the curve starts six reciprocal bandwidths before the start of the direct sound, so `times[0]` is negative (−67 ms in the 125 Hz octave, −8.5 ms at 1 kHz), and its 0 dB is the whole energy of the band. The level at $t = 0$ is below 0 dB: on 20 records of decaying noise with $T$ = 1 s, by 0.2 dB to 3.1 dB in the 125 Hz octave and by under 0.3 dB at 1 kHz. With `decay_filtering="forward"` the curve starts at $t = 0$ |
+| `room.room_parameters(..., zero_phase=True)` and `room.decay_curve(..., zero_phase=True)` | forward-backward filtering: T20 31 % to 32 % short and T30 42 % to 46 % long for a mode with $B\,T$ = 4 in a one-third-octave band, depending on the phase it starts with | a `DeprecationWarning`, and the default analysis: T20 moves by up to 50 % at $B\,T$ = 4, 6.3 % at 8 and 0.6 % at 16, and EDT comes down by 23 % to 55 % at $B\,T$ = 8, 4 % to 9 % at 16 and 1 % to 3 % at 32. No setting returns the forward-backward values |
+| `room.sound_strength` | a free-field reference cut 20 ms after its arrival read 0.7 dB light at 125 Hz, and one cut after 10 ms 11 dB light; with a 0.3 s reference $G$ read 14.9 dB low in the 50 Hz one-third octave | the same $G$ whatever the length of the reference, to 0.01 dB, and 0.4 dB low in that band; with a long reference $G$ moves by 0.002 dB in the octaves from 63 Hz |
+| `room.late_lateral_sound_level` | integrated to the end of the record after a split made behind the band filter | the late part cut before the filter, truncated at the noise and compensated: 1.2 dB lower at 63 Hz, 0.4 dB at 125 Hz, 0.3 dB at 250 Hz, 0.1 dB at 500 Hz and less above, on synthetic responses (octaves) |
+| `room.stage_support` | on synthetic platform responses whose supports are −12.0 dB and −12.4 dB, the 250 Hz octave read −11.2 dB and −12.1 dB, the 125 Hz octave −4.1 dB and −7.6 dB and the 63 Hz octave +9.5 dB and −0.8 dB | −12.5 dB and −12.6 dB; −12.9 dB and −12.4 dB; −12.6 dB and −12.8 dB. From 500 Hz the two versions agree within 0.2 dB |
+| `room.early_lateral_energy_fraction` | $J_\mathrm{LFC}$ read 0.22 at 125 Hz and 0.19 at 250 Hz on synthetic responses | 0.14 at both. $J_\mathrm{LF}$ moves by 0.007 or less from 125 Hz, and by 0.014 at 63 Hz |
+| `room.interaural_cross_correlation` | | the early coefficient 0.024 lower at 63 Hz and 0.012 at 125 Hz, the late one 0.020 lower at 63 Hz, on synthetic responses; the coefficient of the whole response does not move |
+| `speech.sti_from_impulse_response` | | 0.0016 higher on the measured chapel (0.5622 to 0.5638). A synthetic decay that starts at the first sample of its record reads up to 0.008 lower, where 4.1.0 read high through the way the record's edge was extended |
+| `speech.stipa` | an ideal loopback of 5 s read 0.956 | 0.954; from 10 s the two agree within 0.0002 |
 
-The [advanced loudness guide](../perception/psychoacoustics/advanced-loudness.md)
-says beside each function what was wrong, and the
-[changelog](https://github.com/jmrplens/phonometry/blob/main/CHANGELOG.md) lists
-everything else that release changed.
+Two things do not move. The scatter of one record is a property of the noise
+in a narrow band, and it is the same in both versions: on single records of
+decaying noise with $T$ = 1 s the T20 of the 100 Hz one-third octave spreads by
+16 % and its T30 by 11 %, before and after. And everything this page lists for
+4.0 stands.
+
+The analysis costs a little more where there are many bands: a 10 s response
+at 48 kHz in 24 one-third-octave bands takes 1.19 s where it took 0.99 s, 3 s
+in eight octave bands take the same 0.19 s, and both use less memory.
+
+New in 4.2 beside these: `room.decay_time` evaluates a decay over any range
+(the 5 dB to 15 dB of ISO 10848-1, the first 10 dB or 15 dB of ISO 3741), the
+keywords `decay_filtering` and `onset_time_s`, the result fields
+`bandwidth`, `truncation_level`, `nonlinearity_t20` and `nonlinearity_t30`,
+and `building.ReverberationTimeWarning` for a reverberation time its band
+filter cannot resolve.

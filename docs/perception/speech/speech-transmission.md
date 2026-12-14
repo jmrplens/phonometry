@@ -152,7 +152,7 @@ def analytic_sti(t60):
 
 measured = [speech.sti_from_impulse_response(decay(t), fs).sti
             for t in t60_points]
-print(np.round(measured, 3))     # [0.83  0.738 0.652 0.557 0.436 0.368 0.27 ]
+print(np.round(measured, 3))     # [0.825 0.731 0.644 0.554 0.437 0.368 0.268]
 
 fig, ax = plt.subplots(figsize=(10, 6))
 edges = [0.36, 0.40, 0.44, 0.48, 0.52, 0.56, 0.60, 0.64, 0.68, 0.72, 0.76]
@@ -286,7 +286,7 @@ the single number is quoted: the STI is a weighted combination of seven
 octave-band modulation transfer indices, and a room usually fails in a
 particular part of the spectrum rather than uniformly.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/sti_band_mti_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/sti_band_mti.svg" alt="Modulation transfer index per octave band from 125 Hz to 8 kHz for a hall with a 0.9 s reverberation time and a 15 dB speech-to-noise ratio: the seven bars sit close together between about 0.54 and 0.60, giving STI = 0.58 with the Annex F rating E" width="88%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/sti_band_mti_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/sti_band_mti.svg" alt="Modulation transfer index per octave band from 125 Hz to 8 kHz for a hall with a 0.9 s reverberation time and a 15 dB speech-to-noise ratio: the seven bars sit close together between about 0.55 and 0.60, giving STI = 0.58 with the Annex F rating E" width="88%"></picture>
 
 <details>
 <summary>Show the code for this figure</summary>
@@ -341,7 +341,24 @@ modulation analysis that yields the index.
 `stipa` emits a `speech.STIWarning` when the recording is shorter than the
 recommended 15 s (IEC 60268-16 STIPA practice, 15 s to 25 s): below that the
 slow modulation components are averaged over too few periods and the STI is
-biased low (an ideal loopback gives STI ≈ 0.956 at 5 s vs ≈ 0.998 at 18 s).
+biased low (an ideal loopback gives STI ≈ 0.954 at 5 s vs ≈ 0.998 at 18 s).
+
+**The analysis filters.** IEC 60268-16:2020, A.3 asks four things of the
+seven octave-band filters: the shape of IEC 61260-1 class 1, roll-offs that
+"intersect at the −3 dB attenuation points" so that the bank splits the
+signal without power loss, "42 dB minimum attenuation at the centre frequency
+of each adjacent band", and backward filtering of the impulse response, so
+that the settling of the filters does not distort the modulation. One
+filter applied forward and backward cannot be an off-the-shelf class 1
+design, because the two passes square its response and cross 6 dB down. The
+analysis therefore uses a pair designed as a pair: each band is a Butterworth
+band-pass of order 5 (order 6 in the 8 kHz band at sampling rates below
+about 27 kHz), applied forward and backward and made wider than the nominal
+band, so that the two passes together are 3.01 dB down at the band edges. At
+48 kHz the pair is at least 53.0 dB down at the centre of every adjacent
+band (52.1 dB at 44.1 kHz and 42.3 dB at 22.5 kHz), and the exponential
+decays of the verification test C.3.3 come out within 0.0094 of their
+closed-form modulation, against the 0.05 the test allows.
 
 The implementation follows **Edition 5 (2020)**: Edition 4's normative PDF
 is the base and every Ed. 5 change is source-attributed in the code; the

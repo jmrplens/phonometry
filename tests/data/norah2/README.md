@@ -3,7 +3,9 @@
 ## What this folder contains
 
 `norah2_arp_extract.zip` holds the **verification subset** of the NORAH2 public
-release (V2.0.74) consumed by `tests/aircraft/test_rotorcraft_norah2.py`: the
+release (V2.0.74) consumed by `tests/aircraft/test_rotorcraft_norah2.py` and
+by the row "ECAC Doc 32 propagation chain (NORAH2 prototype)" of the
+conformance report, both through the readers of `tests/norah2_files.py`: the
 R22 hemisphere set with its triangulation lookup (`Hemispheres/R22_*`,
 including the in-ground-hover ring measurement) and the ARP single-event cases
 used as oracles (input flight paths `.inp`, per-step microphone histories

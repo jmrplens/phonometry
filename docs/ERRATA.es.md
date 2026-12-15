@@ -12519,6 +12519,33 @@ concordancia con las fuentes publicadas:
   Anexo para registros uniformes de 0.5 s difiere de la forma exacta
   $-10\log_{10}(T_0)$ en 0.0103 dB; la biblioteca usa la forma exacta, que la
   referencia integrada del ETM reproduce a cinco decimales.
+- **Guía NORAH2 de ruido de helicópteros SC01.D1.5d (EASA.2020.FC.06), Tabla 4,
+  la atenuación «por km»:** la tabla, titulada «Tabulated values of one-third
+  octave band atmospheric attenuation per km propagation distance», sigue a la
+  frase que deduce la atenuación de banda con «the SAE method by Rickley et
+  al.», y cada una de sus 31 celdas es $1.021376$ veces la Ec. (27) en la
+  frecuencia nominal de la banda, por km, redondeada a la décima. Ese factor,
+  $0.867942\,(1 + 0.111761 \cdot 0.95824)^{1.6}$, es la pendiente con atenuación
+  nula de la asignación SAE de SAE ARP 5534, Ec. (7). La asignación no es
+  proporcional a la distancia, así que su pendiente es el único valor por km
+  que tiene; en un trayecto de 1 km, sobre la misma Ec. (27), da 6.27 dB a
+  1 kHz, que el 6.3 impreso cubre, y 88.1 dB a 10 kHz, donde la tabla imprime
+  101.0. Aplicada de forma lineal a lo largo del trayecto, la tabla deja la
+  aproximación del R22 sobre suelo duro de los casos de verificación NORAH2
+  0.053 dB por debajo de su historial impreso en media más allá de 1.5 km, y
+  la pendiente por el coeficiente de ISO 9613-1, 0.035 dB por debajo; la
+  asignación aplicada al trayecto en exceso la deja 0.001 dB por encima. Sin
+  registrar como errata porque la cifra por km de una asignación que no
+  escala con la distancia solo puede ser su pendiente, y la Figura 5 dibuja la
+  curva de banda de la tabla por encima de la tonal, con final cerca de
+  101 dB a 10 kHz. Verificado en las páginas 20 y 21 del PDF (pp. 21 y 22
+  impresas) de NORAH2 SC01.D1.5d (EASA.2020.FC.06):2024. Registrado aquí para
+  que la Tabla 4 no se lea como la atenuación de un trayecto de 1 km ni como
+  una tasa que aplicar a lo largo del trayecto:
+  [`atmospheric_adjustment`](../src/phonometry/aircraft/rotorcraft_propagation.py)
+  aplica la asignación a la atenuación del trayecto en exceso, y las filas de
+  conformidad «ECAC Doc 32 atmospheric attenuation (Table 4)» y «ECAC Doc 32
+  propagation chain (NORAH2 prototype)» la fijan.
 - **Filas de elementos de la Tabla 14.9 de Long:** la hoja resuelta de ruido
   por conductos del capítulo 14 la produjo un programa comercial, como
   declara el texto que la introduce, y varias de sus filas de elementos no se

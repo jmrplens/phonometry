@@ -76,6 +76,7 @@ from .._internal.validation import (
     require_same_length,
     require_scalar,
 )
+from .._internal.weighting_tables import WEIGHTING_TABLE3
 from .rotorcraft_propagation import (
     _C,
     _GROUND_CLASSES,
@@ -1017,17 +1018,36 @@ def flight_path_kinematics(
 
 
 def _a_weighting_db(frequencies: NDArray[np.float64]) -> NDArray[np.float64]:
-    """IEC 61672-1 A-weighting at the exact frequencies, in dB (Doc 32 Eq. 25)."""
+    """The ``A_i`` of Doc 32 Eq. 25 for each band, in dB.
+
+    Eq. 25 applies the A-weighting "as specified in IEC 61672" to the
+    one-third-octave bands of Eq. 26, so ``A_i`` is the per-band value of
+    IEC 61672-1:2013 Table 3, read from the library's one transcription of that
+    table. The analytic weighting evaluated at the band frequency is not the
+    same number: over the bands of Eq. 26 it departs from the tabulated value
+    by up to 0.05 dB at the exact base-10 frequencies and 0.28 dB at the
+    nominal ones, and the NORAH2 reference implementation reproduces only the
+    tabulated values. Each frequency takes the row of the base-10
+    one-third-octave band whose edges contain it, so a nominal and an exact
+    centre read the same row.
+
+    :raises ValueError: if a frequency lies outside the bands of Table 3,
+        10 Hz to 20 kHz.
+    """
     f = real_array(frequencies, "frequencies")
-    f1, f2, f3, f4 = 20.598997, 107.65265, 737.86223, 12194.217
-    num = f4**2 * f**4
-    den = (f**2 + f1**2) * np.sqrt((f**2 + f2**2) * (f**2 + f3**2)) * (f**2 + f4**2)
-    ra = num / den
-    f0 = 1000.0
-    ra0 = (f4**2 * f0**4) / (
-        (f0**2 + f1**2) * np.sqrt((f0**2 + f2**2) * (f0**2 + f3**2)) * (f0**2 + f4**2)
-    )
-    return np.asarray(20.0 * np.log10(ra / ra0), dtype=np.float64)
+    by_index = {round(10.0 * math.log10(row[0])): row[1] for row in WEIGHTING_TABLE3}
+    index = np.rint(10.0 * np.log10(f)).astype(int)
+    outside = [
+        float(band) for band, n in zip(f, index, strict=True) if n not in by_index
+    ]
+    if outside:
+        msg = (
+            f"A band at {outside[0]:g} Hz has no A-weighting in IEC 61672-1 Table 3, "
+            "which Doc 32 Eq. 25 reads; the hemisphere bands must be "
+            "one-third-octave bands from 10 Hz to 20 kHz."
+        )
+        raise ValueError(msg)
+    return np.array([by_index[n] for n in index], dtype=np.float64)
 
 
 def _emission_angles(
@@ -1338,7 +1358,7 @@ def _reference_distance(hemispheres: Sequence[RotorcraftHemisphere]) -> float:
 
 @dataclass(frozen=True, kw_only=True)
 class RotorcraftAtmosphere(RichDisplay):
-    """The air a rotorcraft event propagates through (Eq. 26/27).
+    r"""The air a rotorcraft event propagates through (Eq. 26/27).
 
     The ICAO reference conditions of the hemisphere database are the defaults,
     so an event flown at those conditions needs no atmosphere at all. The Doc 29
@@ -1351,16 +1371,21 @@ class RotorcraftAtmosphere(RichDisplay):
     :ivar temperature_c: Air temperature, in °C (default 25, ICAO reference).
     :ivar relative_humidity_percent: Relative humidity, in % (default 70).
     :ivar static_pressure_kpa: Ambient pressure, in kPa (default 101.325).
-    :ivar atmospheric_method: ``"iso9613"`` for the pure-tone Eq. 26/27 term
-        (the guidance text), or ``"sae"`` for the SAE ARP 5534 band-integrated
-        mapping used by the NORAH2 reference implementation (they agree to
-        ~0.05 dB below 3.15 kHz).
+    :ivar atmospheric_method: ``"sae"`` (the default) for the band attenuation
+        Doc 32 §5.2 prescribes: the SAE method of Rickley et al. (ARP 5534)
+        applied to the pure-tone attenuation :math:`\alpha(f) \cdot (r - r_h)`
+        of the excess path, as
+        :func:`~phonometry.aircraft.rotorcraft_propagation.atmospheric_adjustment`
+        computes it. ``"iso9613"`` keeps that pure-tone attenuation as the band's,
+        without the mapping; it is not the method of the text, and it puts a
+        hard-ground event 0.04 dB above the NORAH2 reference implementation
+        beyond 1.5 km.
     """
 
     temperature_c: float = 25.0
     relative_humidity_percent: float = 70.0
     static_pressure_kpa: float = 101.325
-    atmospheric_method: Literal["iso9613", "sae"] = "iso9613"
+    atmospheric_method: Literal["iso9613", "sae"] = "sae"
 
     def __post_init__(self) -> None:
         """Refuse a choice its ``Literal`` does not list, when the record is built.
@@ -1879,7 +1904,6 @@ def _event_histories(
     trec = np.empty((n_k, n_g), dtype=np.float64)
     la = np.empty((n_k, n_g), dtype=np.float64)
     spectra = np.empty((n_k, freqs.size), dtype=np.float64)
-    ref_band = _sae_band(setup.alpha * setup.rref)  # only used when band_integrated
     weight_cache: dict[tuple[float, float], list[tuple[int, float]]] = {}
 
     for k in range(n_k):
@@ -1908,7 +1932,7 @@ def _event_histories(
             src = 10.0 * np.log10(energy)
         dls = -20.0 * np.log10(dist / setup.rref)
         if setup.band_integrated:
-            dla = -(_sae_band(setup.alpha[None, :] * dist[:, None]) - ref_band[None, :])
+            dla = -_sae_band(setup.alpha[None, :] * (dist[:, None] - setup.rref))
         else:
             dla = -setup.alpha[None, :] * (dist[:, None] - setup.rref)
         dp = np.hypot(

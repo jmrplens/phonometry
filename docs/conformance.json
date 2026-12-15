@@ -46430,15 +46430,15 @@
         "value": 6.3
       },
       "computed": {
-        "value": 6.186
+        "value": 6.267
       },
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.2
+        "value": 0.05
       },
       "deviation": {
-        "value": -0.114
+        "value": -0.033
       },
       "precision": 3,
       "verdict": "pass"
@@ -46508,7 +46508,7 @@
       "verdict": "pass"
     },
     {
-      "id": "rotorcraft-noise-ecac-doc-32-norah2/ecac-doc-32-propagation-chain-norah2-prototype/la-of-a-single-hemisphere-emission-vs-the-norah2-prototype-single-event-history-r22-approach-223-66-m-slant-db-a",
+      "id": "rotorcraft-noise-ecac-doc-32-norah2/ecac-doc-32-propagation-chain-norah2-prototype/la-history-of-the-r22-approach-over-hard-ground-vs-the-norah2-prototype-rms-deviation-over-the-steps-beyond-1-5-km-db-a",
       "domain": "rotorcraft-noise-ecac-doc-32-norah2",
       "reference": {
         "cite": "ECAC Doc 32 propagation chain (NORAH2 prototype)",
@@ -46520,23 +46520,25 @@
           }
         ]
       },
-      "quantity": "LA of a single-hemisphere emission vs the NORAH2 prototype single-event history (R22 approach, 223.66 m slant), dB(A)",
+      "quantity": "LA history of the R22 approach over hard ground vs the NORAH2 prototype, rms deviation over the steps beyond 1.5 km, dB(A)",
       "kind": "scalar",
       "expected": {
-        "value": 55.87
+        "value": 0.0,
+        "label": "the printed LA at every step beyond 1.5 km (rms +/-0.005 dB(A))"
       },
       "computed": {
-        "value": 55.886
+        "value": 0.0036,
+        "label": "rms deviation 0.0036 dB(A) over 1565 steps; mean +0.0012 dB(A), worst step 0.0096 dB(A)"
       },
       "unit": "dBA",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.1
+        "value": 0.005
       },
       "deviation": {
-        "value": 0.016
+        "value": 0.0036
       },
-      "precision": 3,
+      "precision": 4,
       "verdict": "pass"
     },
     {

@@ -377,6 +377,23 @@ with its size.
   frequency: about 70 MB at 1 kHz where it took 10 MB, 1.1 GB at 4 kHz and
   4.4 GB at 8 kHz where it took 75 MB. A smaller `max_range` or
   `max_height_m` bounds it.
+- **The rotorcraft chain attenuates each band by the SAE method and weights it
+  with the A values of IEC 61672-1 Table 3, as ECAC Doc 32 states.**
+  `atmospheric_adjustment` and the event chain took the pure-tone attenuation
+  of the excess path, α(f) (r − 60) of Doc 32 Eq. 15, as the attenuation of
+  the band. Section 5.2 infers the band attenuation from it by the SAE method
+  of Rickley et al. (ARP 5534), and both now apply it: over 1 km at 1 kHz the
+  attenuation goes from 6.19 dB to 6.27 dB, and at 10 kHz from 98.9 dB to
+  88.2 dB. `RotorcraftAtmosphere(atmospheric_method="sae")` is now the
+  default and maps the attenuation of the excess path, where it took the
+  difference of the mapping over r and over 60 m; `"iso9613"` keeps the pure
+  tone. The A-weighting of Eq. 25 was the analytic curve at the nominal band
+  frequency, up to 0.28 dB from the Table 3 value (at 16 Hz). The two errors
+  almost cancelled: beyond 1.5 km, the R22 approach over hard ground of the
+  NORAH2 verification cases read 0.011 dB above its printed history on
+  average, and either fix alone would have moved it to 0.045 dB above or
+  0.032 dB below. With both it reads 0.001 dB above, with an rms of 0.004 dB,
+  against levels printed to 0.01 dB.
 - **The row at 10 lg G = -19.0 of Table 4 in `loudness_moore_glasberg_time` is
   the printed 7.3366.** The parameter A of that row of ISO 532-3 Table 4 was
   held as 7.3360. No result changes at the precision of any output.

@@ -17,10 +17,10 @@ the NORAH2 guidance SC01.D1.5d, the basis of ECAC Doc 32):
 
 * :func:`spherical_spreading_adjustment`:
   :math:`\Delta L_\mathrm{s} = -20 \cdot \log_{10}(r/60)` (Eq. 24).
-* :func:`atmospheric_adjustment`:
-  :math:`\Delta L_\mathrm{a} = -\alpha(f) \cdot (r - 60)` with the ISO 9613-1
-  pure-tone coefficient (Eq. 26/27), reusing
-  :func:`~phonometry.environment.propagation.air_absorption.air_attenuation`.
+* :func:`atmospheric_adjustment`: the band attenuation the SAE method of
+  Rickley et al. infers from the pure-tone
+  :math:`\alpha(f) \cdot (r - 60)` (Eq. 26/27), with the ISO 9613-1 coefficient
+  of :func:`~phonometry.environment.propagation.air_absorption.air_attenuation`.
 * :func:`ground_effect_adjustment`: ``ΔLg`` for a point source over an impedance
   plane (Chien-Soroka, Eq. 28-35) with the Delany-Bazley one-parameter impedance
   and the CNOSSOS flow-resistivity classes.
@@ -44,9 +44,11 @@ diffraction equations follow CNOSSOS-EU.
 Source (clean-room): ECAC Doc 32, 1st ed.; NORAH2 rotorcraft-noise modelling
 guidance (EASA.2020.FC.06 SC01.D1.5d), §A.4. The atmospheric term is validated
 against the guidance Table 4 (one-third-octave attenuation per km at ICAO
-reference conditions); the ground and screening chain is validated end to end,
-inside the event chain, against the NORAH2 reference implementation outputs for
-the ARP verification cases.
+reference conditions) up to 1 kHz, where a 1 km path still reads as the
+table's slope, and with the rest of the chain against the hard-ground histories
+of the NORAH2 reference implementation. The ground and screening chain is
+validated end to end, inside the event chain, against the NORAH2 reference
+implementation outputs for the ARP verification cases.
 """
 
 from __future__ import annotations
@@ -74,6 +76,7 @@ from .._internal.validation import (
     require_same_length,
     require_scalar,
 )
+from .atmospheric_absorption import _sae_band
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -201,27 +204,40 @@ def atmospheric_adjustment(
     static_pressure_kpa: float = 101.325,
     reference_distance_m: float = _RH,
 ) -> float | NDArray[np.float64]:
-    r"""Atmospheric-absorption adjustment ``ΔLa`` of the hemisphere level (Eq. 26/27).
+    r"""Atmospheric-absorption adjustment ``ΔLa`` of a one-third-octave band (Eq. 26/27).
 
     The hemisphere already includes absorption out to the reference distance
-    ``rh``, so only the excess path :math:`r - r_\mathrm{h}` is corrected:
-    :math:`\Delta L_\mathrm{a} = -\alpha(f) \cdot (r - r_\mathrm{h})` with the ISO 9613-1
-    pure-tone coefficient ``α``
-    evaluated at the exact band centre (Eq. 26/27, ICAO reference atmosphere by
-    default). This matches the guidance Eq. 27 to 0.02 dB/km and the NORAH2
-    reference implementation. The guidance's alternative per-band mapping (SAE
-    method by Rickley et al., its Table 4) coincides below 3.15 kHz and deviates
-    by up to 2.2 dB/km at 8-10 kHz; for a path-dependent band mapping use
-    :func:`~phonometry.aircraft.atmospheric_absorption.band_attenuation_arp5534`.
+    ``rh``, so only the excess path :math:`r - r_\mathrm{h}` is corrected. ECAC
+    Doc 32 §5.2 (guidance §A.4.2) takes the pure-tone attenuation of that path,
+    :math:`\delta_\mathrm{t} = \alpha(f) \cdot (r - r_\mathrm{h})` (Eq. 15 / guidance
+    Eq. 26), with the ISO 9613-1 coefficient ``α`` at the exact band centre (ICAO
+    reference atmosphere by default), and infers the attenuation of the band from
+    it by the SAE method of Rickley et al., the ARP 5534 band mapping
+    :math:`\Delta L_\mathrm{a} = -\delta_\mathrm{B}(\delta_\mathrm{t})`. The NORAH2
+    reference implementation reproduces this reading: on the R22 approach over
+    hard ground of its ARP verification cases, the event chain built on it sits
+    0.001 dB from the printed levels on average beyond 1.5 km, where the
+    pure-tone term alone sits 0.045 dB above them. Within ``rh`` the excess path is negative and the mapping, a polynomial
+    in :math:`\delta_\mathrm{t}`, is applied to it as printed, which returns the
+    small positive adjustment of a path shorter than the reference one.
 
     .. note::
-        The printed guidance Eq. 27 pairs the coefficient ``6.6928e-6`` with
-        :math:`f_\mathrm{r,O} = 630.7` Hz, which evaluates to nonsense (14.3 dB/km
-        at 500 Hz against Table 4's 3.1). The physically correct pairing
-        (``6.6928e-6``
-        with the oxygen relaxation frequency, ``1.3415e-6`` with 630.7 Hz)
-        reproduces Table 4 and this implementation to 0.02 dB/km; do not
-        "fix" the code by transcribing the typo.
+        The guidance's Table 4 lists, per km, 1.021376 times Eq. 27 at the
+        nominal band frequency: the slope of the SAE mapping at zero
+        attenuation. It is the band attenuation of a 1 km path only while
+        :math:`\alpha \cdot 1\ \mathrm{km}` is small (6.3 dB at 1 kHz against
+        6.27 dB from the mapping, 101.0 dB at 10 kHz against 88.2 dB), so it is
+        not applied linearly over the path.
+
+    .. note::
+        The sentence under the guidance Eq. 27 gives the symbols
+        :math:`f_\mathrm{rN} = 75692` Hz and :math:`f_\mathrm{rO} = 630.7` Hz while
+        naming them the oxygen and nitrogen relaxation frequencies, so the
+        equation as printed pairs ``6.6928e-6`` with 630.7 Hz and gives
+        14.2 dB/km at 500 Hz against Table 4's 3.1. The coefficient here pairs
+        ``6.6928e-6`` with the oxygen frequency and ``1.3415e-6`` with 630.7 Hz,
+        which reproduces Table 4; do not "fix" the code by transcribing the
+        swap.
 
     Bands below the 50 Hz floor of the ISO 9613-1 tabulation (the NORAH grid
     starts at 10 Hz) use the same analytic formulas; the advisory out-of-range
@@ -253,7 +269,7 @@ def atmospheric_adjustment(
     alpha = _absorption_coefficient(
         f, temperature_c, relative_humidity_percent, static_pressure_kpa
     )
-    return as_float_or_array(-alpha * (r - rh), like=(frequencies,))
+    return as_float_or_array(-_sae_band(alpha * (r - rh)), like=(frequencies,))
 
 
 def _absorption_coefficient(

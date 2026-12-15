@@ -19,6 +19,7 @@ from __future__ import annotations
 import math
 from typing import TYPE_CHECKING, Literal
 
+import norah2_files as nf
 import numpy as np
 
 import phonometry as ph
@@ -247,6 +248,8 @@ def _chk_ecac_npd() -> Outcome:
 
 
 _ROTORCRAFT = "Rotorcraft noise (ECAC Doc 32 / NORAH2)"
+#: Slant distance beyond which the Case 4 history row judges the steps, in m.
+_DOC32_FAR_M = 1500.0
 
 
 @register(
@@ -255,9 +258,13 @@ _ROTORCRAFT = "Rotorcraft noise (ECAC Doc 32 / NORAH2)"
     "ΔLa over a 1 km excess path at 1 kHz vs the NORAH2 guidance Table 4, dB",
 )
 def _chk_doc32_atmospheric() -> Outcome:
-    # NORAH2 guidance Table 4: 6.3 dB/km at 1 kHz (ICAO reference conditions).
+    # NORAH2 guidance Table 4: 6.3 dB/km at 1 kHz (ICAO reference conditions),
+    # printed to a tenth. The table lists the slope of the SAE band mapping at
+    # zero attenuation times Eq. 27 (6.319 dB/km here); the mapping over a
+    # 1 km path gives 6.267 dB, and both print as 6.3. The pure-tone term
+    # without the mapping gives 6.186 dB, outside the half tenth.
     got = -float(ph.aircraft.atmospheric_adjustment([1000.0], 1000.0 + 60.0)[0])
-    return numeric(6.3, got, 0.2, unit="dB", places=3)
+    return numeric(6.3, got, 0.05, unit="dB", places=3)
 
 
 @register(
@@ -295,103 +302,51 @@ def _chk_doc32_ground() -> Outcome:
 @register(
     _ROTORCRAFT,
     "ECAC Doc 32 propagation chain (NORAH2 prototype)",
-    "LA of a single-hemisphere emission vs the NORAH2 prototype single-event"
-    " history (R22 approach, 223.66 m slant), dB(A)",
+    "LA history of the R22 approach over hard ground vs the NORAH2 prototype,"
+    " rms deviation over the steps beyond 1.5 km, dB(A)",
 )
 def _chk_doc32_chain() -> Outcome:
-    # NORAH2 prototype ARP Case 4 (R22_H1_APP_STD2_NE, mic at the origin,
-    # hr = 0.2 m, sigma = 1e6 Pa·s/m2), row t = 831.26 s: the nearest-hemisphere
-    # source spectrum propagated with dLs + dLa + dLg and A-weighted reproduces
-    # the tabulated LA = 55.87 dB(A). Spectrum: R22_Approach_53kts_12deg at
-    # (phi, theta) = (-88.70, 108.43) deg (EASA.2020.FC.06, (c) EASA).
-    bands = np.array(
-        [
-            10.0,
-            12.5,
-            16.0,
-            20.0,
-            25.0,
-            31.5,
-            40.0,
-            50.0,
-            63.0,
-            80.0,
-            100.0,
-            125.0,
-            160.0,
-            200.0,
-            250.0,
-            315.0,
-            400.0,
-            500.0,
-            630.0,
-            800.0,
-            1000.0,
-            1250.0,
-            1600.0,
-            2000.0,
-            2500.0,
-            3150.0,
-            4000.0,
-            5000.0,
-            6300.0,
-            8000.0,
-            10000.0,
-        ]
+    # NORAH2 prototype ARP Case 4 (R22_H1_APP_STD2_NE, microphone at the
+    # origin, hr = 0.2 m, sigma = 1e6 Pa·s/m2, EASA.2020.FC.06): the .his file
+    # prints LA to a hundredth of a decibel at each step. A chain that
+    # reproduced the prototype's unrounded levels would put every step within
+    # half a hundredth of its print, and so the rms of the steps as well.
+    # Beyond 1.5 km the absorption is the largest term the band mapping and
+    # the A-weighting move: the pure-tone attenuation puts the steps 0.045 dB
+    # above the print, the analytic A-weighting at the nominal frequencies
+    # 0.032 dB below. The 98 nearer steps carry up to 0.021 dB from other
+    # terms and are held in tests/aircraft/test_rotorcraft_norah2.py.
+    root = nf.committed_release()
+    r22 = nf.r22_set(root)
+    case = nf.event_case(root / "ARP" / "Case4" / "SE", "R22_H1_APP_STD2_NE", r22)
+    res = ph.aircraft.rotorcraft_event_level(
+        r22["hemispheres"],
+        r22["airspeeds"],
+        r22["path_angles_deg"],
+        case.path["times"],
+        case.path["positions"],
+        case.receiver,
+        level_offset=case.path["ddb"],
+        ground=case.ground,
+        track_state=case.track_state,
+        interpolation=case.interpolation,
     )
-    spec = np.array(
-        [
-            35.8,
-            52.2,
-            70.0,
-            63.6,
-            48.4,
-            59.2,
-            53.1,
-            63.3,
-            61.2,
-            74.6,
-            68.7,
-            61.8,
-            65.7,
-            59.7,
-            59.7,
-            63.6,
-            57.9,
-            57.7,
-            58.6,
-            61.0,
-            61.9,
-            64.7,
-            65.7,
-            65.6,
-            64.1,
-            61.6,
-            57.9,
-            55.8,
-            56.4,
-            53.4,
-            52.9,
-        ]
+    far = case.rows[:, 5] >= _DOC32_FAR_M
+    dev = np.asarray(res.a_levels)[far] - case.rows[far, 9]
+    rms = float(np.sqrt(np.mean(dev**2)))
+    return numeric(
+        0.0,
+        rms,
+        0.005,
+        unit="dB(A)",
+        places=4,
+        expected_label="the printed LA at every step beyond 1.5 km (rms +/-0.005 dB(A))",
+        computed_label=(
+            f"rms deviation {rms:.4f} dB(A) over {int(far.sum())} steps; mean "
+            f"{float(dev.mean()):+.4f} dB(A), worst step {float(np.abs(dev).max()):.4f}"
+            " dB(A)"
+        ),
     )
-    f1, f2, f3, f4 = 20.598997, 107.65265, 737.86223, 12194.217
-
-    def _ra(x: np.ndarray) -> np.ndarray:
-        return (f4**2 * x**4) / (
-            (x**2 + f1**2) * np.sqrt((x**2 + f2**2) * (x**2 + f3**2)) * (x**2 + f4**2)
-        )
-
-    level = (
-        spec
-        + float(ph.aircraft.spherical_spreading_adjustment(223.66))
-        + ph.aircraft.atmospheric_adjustment(bands, 223.66)
-        + ph.aircraft.ground_effect_adjustment(
-            bands, 5.0, 0.2, 223.607, flow_resistivity=1.0e6
-        )
-        + 20.0 * np.log10(_ra(bands) / _ra(np.array(1000.0)))
-    )
-    got = float(10.0 * np.log10(np.sum(10.0 ** (level / 10.0))))
-    return numeric(55.87, got, 0.1, unit="dB(A)", places=3)
 
 
 def _uniform_hemisphere(

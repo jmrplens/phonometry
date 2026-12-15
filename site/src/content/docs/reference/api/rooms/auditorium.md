@@ -282,6 +282,18 @@ whole. For Equation (A.15) the omnidirectional response is cut to the
 5 ms to 80 ms of the numerator as well, and the product is taken between
 the two filtered windows.
 
+**The noise of each window is taken out of Equation (A.14)**, as it is
+out of the early window of the clarity: where a band of both responses
+meets its background noise inside the record, the noise power of that
+band times the length of the window is subtracted from the energy of
+the window, the lateral response with its own noise and the
+omnidirectional one with its own. Where only one of the two is seen to
+meet its noise nothing is subtracted from either, since the noise left
+in one window alone would tilt the ratio. A band left with nothing is
+NaN. The product of Equation (A.15) is not a sum of energies, so the
+noise cannot be taken out of it: the cosine-weighted fraction is not
+compensated for noise.
+
 **Parameters**
 
 | Name | Description |
@@ -301,6 +313,12 @@ the two filtered windows.
 | :--- | :--- |
 | ValueError | If `weighting` is not one of [`LATERAL_WEIGHTINGS`](/reference/api/rooms/auditorium/#lateral_weightings), if a response is not one-dimensional or is silent, if the two responses do not split into the same number of bands or are of different lengths, or if they are too short for the 80 ms window. |
 | TypeError | if `weighting` is not a text. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AuditoriumWarning | when the maximum of `ir` is less than 35 dB above the noise before it, so that the start of the direct sound, which the 5 ms and the 80 ms are counted from, cannot be told from the background. |
 
 ## EARLY_LATERAL_WINDOW_S
 
@@ -521,6 +539,12 @@ that never reaches its noise is correlated to the end of the record.
 | :--- | :--- |
 | ValueError | If a response is not one-dimensional or is silent, if the two channels are of different lengths, if the window starts before the direct sound or is empty or reversed, if the record ends before the window starts, or if a band has no energy inside it. |
 
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AuditoriumWarning | when the maximum of the ear the direct sound is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background. |
+
 ## InterauralCorrelationResult
 
 ```python
@@ -683,6 +707,12 @@ has the level of no energy, minus infinity.
 | :--- | :--- |
 | ValueError | If neither or both reference forms are given, if a response is not one-dimensional or is silent, if the two hall responses are of different lengths, or if they are too short to reach the 80 ms boundary. |
 | TypeError | if `reference_level` holds a text or a value that is not a real number, or `fraction` is not a single number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AuditoriumWarning | when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the maximum of `ir` or of `reference_ir` is less than 35 dB above the noise before it, so that the start of its direct sound, which the 80 ms are counted from, cannot be told from the background. |
 
 ## LATE_LATERAL_START_S
 
@@ -1164,14 +1194,24 @@ between them has no background noise and no decay to fit: it is
 integrated whole as well, whether it ends in silence or on its last
 arrival.
 
+A band that shows no decay to fit, in a record that ends at the level of
+the noise before its direct sound, is buried in its background, as the
+low bands of a free-field arrival are when the noise lies 45 dB under
+the peak of the record. Nothing can be truncated there, so the noise
+power is subtracted from every sample to the end of the record and
+nothing is added: the level is then right in the mean, and one record
+scatters about it with a standard deviation of up to 2 dB and by up to
+4 dB, where integrated whole it grew with the length of the record. A band left with no energy is NaN.
+
 A.2.1 asks the upper limit to lie at or beyond the point where the decay
 curve has fallen 30 dB. Whether a room response reaches it is visible in
 the `truncation_level` of
 [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters), and
 [`sound_strength`](/reference/api/rooms/auditorium/#sound_strength) raises [`AuditoriumWarning`](/reference/api/rooms/auditorium/#auditoriumwarning) when it does
-not; this function evaluates whatever it is given, because the same
-equation is (A.3) applied to a free-field response, which has no
-reverberant decay to reach 30 dB of.
+not, or when a band of its free-field reference stands less than 30 dB
+over its noise; this function evaluates whatever it is given, because
+the same equation is (A.3) applied to a free-field response, which has
+no reverberant decay to reach 30 dB of.
 
 This is the quantity Equations (A.3) to (A.5) also operate on: the same
 function applied to the free-field response at 10 m gives
@@ -1194,6 +1234,12 @@ $L_{pE,10}$.
 | :--- | :--- |
 | ValueError | If the response is not one-dimensional or is silent, if `limits` is malformed, or if a band has no energy. |
 | TypeError | if `fraction` is not a single number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AuditoriumWarning | when the maximum of the response is less than 35 dB above the noise before it, so that the start of the direct sound cannot be told from the background. |
 
 ## sound_strength
 
@@ -1253,6 +1299,12 @@ in Table A.1 does not.
 | :--- | :--- |
 | ValueError | If neither or both reference forms are given, if a response is not one-dimensional or is silent, or if `reference_level` does not broadcast onto the band axis. |
 | TypeError | if `reference_level` holds a text or a value that is not a real number, or `fraction` is not a single number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AuditoriumWarning | when a band of `ir` decays less than 30 dB before it meets its noise floor or the record ends (ISO 3382-1:2009, A.2.1); when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the maximum of either response is less than 35 dB above the noise before it, so that the start of its direct sound cannot be told from the background. |
 
 ## sound_strength_from_power
 
@@ -1445,6 +1497,17 @@ response, timed from its direct sound, each is filtered alone, and the
 whole of what the filter gives back is integrated. The direct window
 opens 1 ms before the direct sound, so that it falls inside whole.
 
+**The noise of each window is taken out**, as it is out of the early
+window of the clarity: where a band meets its background noise inside
+the record, the noise power of that band times the length of the window
+is subtracted from the energy of each of the three. The late window is
+0.9 s long and holds the most: with the noise 50 dB under the direct
+sound of a platform response, ST_Late reads 0.8 dB to 1.0 dB high in the
+250 Hz to 2 kHz octaves with the noise left in, and within 0.02 dB in
+the mean of 12 records from 500 Hz with it out. A band whose decay is
+not seen to meet the noise keeps it: the 250 Hz octave of 8 of those 12
+records, 0.6 dB high in the mean. A window left with nothing is NaN.
+
 **Parameters**
 
 | Name | Description |
@@ -1461,6 +1524,12 @@ opens 1 ms before the direct sound, so that it falls inside whole.
 | Exception | When |
 | :--- | :--- |
 | ValueError | If the response is not one-dimensional or is silent, if a band has no energy, or if the response is shorter than the one second Equation (C.2) integrates to. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| AuditoriumWarning | when the maximum of the response is less than 35 dB above the noise before it, so that the start of the direct sound, which the 10 ms, 20 ms and 100 ms are counted from, cannot be told from the background. |
 
 ## STAGE_SUPPORT_BANDS_HZ
 

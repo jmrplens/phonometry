@@ -1112,8 +1112,9 @@ def airborne_insulation(
     :warns ReverberationTimeWarning: once, when ``frequencies`` is given and
         ``t2`` times the bandwidth of its band filter is not above 4 in a
         band (ISO 3382-2:2008, 7.3, NOTE; NOTE 2 of Clause 10.4), or the
-        63 Hz octave time of ``receiver_low_frequency`` is 0.089 s or less,
-        the same limit with the bandwidth of that filter. The bandwidth of
+        63 Hz octave time of ``receiver_low_frequency`` is about 0.0894 s or
+        less, the same limit with the bandwidth of that filter
+        (B = 0.71 x 63 Hz). The bandwidth of
         ``t2`` is read from the spacing of ``frequencies``, a
         one-third-octave or an octave series with or without bands missing;
         one band alone, and frequencies of neither series, are not judged.
@@ -1281,8 +1282,9 @@ def impact_insulation(
     :warns ReverberationTimeWarning: once, when ``frequencies`` is given and
         ``t2`` times the bandwidth of its band filter is not above 4 in a
         band (ISO 3382-2:2008, 7.3, NOTE; NOTE 2 of Clause 10.4), or the
-        63 Hz octave time of ``low_frequency`` is 0.089 s or less,
-        the same limit with the bandwidth of that filter. The bandwidth of
+        63 Hz octave time of ``low_frequency`` is about 0.0894 s or
+        less, the same limit with the bandwidth of that filter
+        (B = 0.71 x 63 Hz). The bandwidth of
         ``t2`` is read from the spacing of ``frequencies``, a
         one-third-octave or an octave series with or without bands missing;
         one band alone, and frequencies of neither series, are not judged.
@@ -1498,8 +1500,9 @@ def facade_insulation(
     :warns ReverberationTimeWarning: once, when ``frequencies`` is given and
         ``t2`` times the bandwidth of its band filter is not above 4 in a
         band (ISO 3382-2:2008, 7.3, NOTE; NOTE 2 of Clause 8.4), or the
-        63 Hz octave time of ``low_frequency`` is 0.089 s or less,
-        the same limit with the bandwidth of that filter. The bandwidth of
+        63 Hz octave time of ``low_frequency`` is about 0.0894 s or
+        less, the same limit with the bandwidth of that filter
+        (B = 0.71 x 63 Hz). The bandwidth of
         ``t2`` is read from the spacing of ``frequencies``, a
         one-third-octave or an octave series with or without bands missing;
         one band alone, and frequencies of neither series, are not judged.

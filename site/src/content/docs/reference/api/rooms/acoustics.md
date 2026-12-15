@@ -212,7 +212,7 @@ on a damped mode at the centre of an octave and of a one-third octave.
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). Default 1. |
 | `evaluation_range` | The two levels the fit starts and ends at, in dB re the start of the decay curve, the higher one first as the standards print a range: `(-5.0, -25.0)` by default. The first is 0 dB or below and the second below the first. |
 | `integration_limit` | Level, in dB below the fitted decay line at the start of the direct sound, at which the backward integration stops with no tail added; negative and below the lower level of `evaluation_range`. `None` (default) truncates at the noise and compensates the tail (ISO 3382-1:2009, 5.3.3). |
-| `decay_filtering` | How each band is filtered: `"time_reversed"` (default), one pass of the filter over the response reversed in time (ISO 3382-1:2009, 4.2.2.3; ISO 10848-1:2017, 7.3.5), reliable for B T > 4, or `"forward"`, the traditional analysis, reliable for B T > 16. |
+| `decay_filtering` | How each band is filtered: `"time_reversed"` (default), one pass of the filter over the response reversed in time (ISO 3382-1:2009, 4.2.2.3; ISO 10848-1:2017, 7.3.5), or `"forward"`, the traditional analysis, reliable for B T > 16. The time-reversed analysis is reliable for B T > 4 over a range that starts at -5 dB or below and spans 20 dB or more, and in bands no wider than a one-third octave over one that starts at -5 dB or below and spans 10 dB or more; over any other range it needs B T > 16 as well (see [`DecayTimeResult.valid`](/reference/api/rooms/acoustics/#decaytimeresultvalid)). |
 | `onset_time_s` | Start of the direct sound, in seconds from the first sample of the record. `None` finds it: the first sample of the squared broadband response within 20 dB of its maximum. |
 
 **Returns:** [`DecayTimeResult`](/reference/api/rooms/acoustics/#decaytimeresult) with one entry per band; its `early_decay_span` is set for a range that starts at 0 dB.
@@ -228,7 +228,7 @@ on a damped mode at the centre of an octave and of a one-third octave.
 
 | Warning | When |
 | :--- | :--- |
-| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its decay time (ISO 3382-2:2008, 7.3). |
+| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its decay time over a range that starts below 0 dB (ISO 3382-2:2008, 7.3). |
 
 ## DECAY_UNCERTAINTY_COEFFICIENTS
 
@@ -366,8 +366,19 @@ Per band, whether the decay time can be relied on.
 
 The value could be evaluated, the dynamic range suffices and the band
 can resolve the decay (ISO 3382-2:2008, 7.3). For a range that starts
-below 0 dB, `bandwidth` times the decay time exceeds 4 for the
-time-reversed analysis and 16 for the forward one. A range that
+below 0 dB, `bandwidth` times the decay time exceeds 16 for the
+forward analysis. For the time-reversed one it exceeds 4 where that
+limit was stated and measured: a range that starts at -5 dB or below
+and spans 20 dB or more, as T20 and T30 do (7.3 NOTE), and, in a band
+no wider than a one-third octave, one that starts at -5 dB or below
+and spans 10 dB or more (ISO 10848-1:2017, 7.3.5). Any other range
+keeps 16 under the time-reversed analysis too: the curve of a band
+filtered in reverse is already 4.2 dB down at the direct sound when
+the product is 16, and further at a lower one, so a range that starts
+above -5 dB begins in the ringing of the filter. On a damped mode at
+the centre of an octave, -1 dB to -11 dB reads 46 % long at a product
+of 4.2 and -5 dB to -15 dB reads 9 % long, against the 4 % of T20 at
+a product of 4. A range that
 starts at 0 dB is read from the early curve and judged as the early
 decay time of [`RoomAcousticsResult`](/reference/api/rooms/acoustics/#roomacousticsresult) is: the product is taken
 with the decay time of a straight decay that falls to the lower level

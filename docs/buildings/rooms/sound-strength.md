@@ -103,6 +103,22 @@ $G$ as one of 300 ms, to 0.01 dB in every octave from 63 Hz, where up to
 light. What the window still has to hold is the response of the source
 itself.
 
+A reference that does not stand clear of its noise is another matter. In a
+band where the free-field record stands less than 30 dB above its
+background, no decay can be fitted to say where the arrival ends, and
+integrated whole the band grows with the length of the record: a short pulse
+with white noise 45 dB under its peak read 1.7 dB high at 125 Hz from a
+record of 0.5 s and 4.9 dB high from one of 2 s. The mean noise power of the
+band is therefore taken out of the whole integral. That removes the growth
+in the mean, which lands within 0.3 dB of the clean pulse at either length
+over 16 records, but each record keeps its own scatter, decibels either way,
+and `sound_strength` and `late_lateral_sound_level` name the reference in an
+`AuditoriumWarning`. From 55 dB the two lengths agree within 0.02 dB record
+by record and nothing is said. The same class of warning says when the start
+of the direct sound of a response could not be told from the background, the
+peak standing less than 35 dB above what precedes it: every integration
+limit is counted from that start.
+
 ## 2. Three printed routes to the reference
 
 An anechoic room 10 m across is rare, so A.2.1 prints three ways to obtain

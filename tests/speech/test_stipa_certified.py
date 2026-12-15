@@ -42,8 +42,8 @@ Suites:
 Measured worst-case deviations with this implementation (each band a
 forward-backward pair that is 3.01 dB down at the band edges), on the 49
 signals of the full bench:
-C.3.2 |dSTI| 0.0037 / per-m 0.0056; C.3.3 |dSTI| 0.0007 / per-m 0.0323
-(0.0134 from RT60 = 0.25 s up); C.4.2 min m 0.933; A.2.2 |dSTI| below
+C.3.2 |dSTI| 0.0037 / per-m 0.0055; C.3.3 |dSTI| 0.0007 / per-m 0.0323
+(0.0134 from RT60 = 0.25 s up); C.4.2 min m 0.930; A.2.2 |dSTI| below
 0.00001 vs the exact alpha/beta identity; A.3.1.2 worst bias -0.0054.
 
 The 0.0323 of C.3.3 is the 12.5 Hz value of the 125 Hz band at RT60 =
@@ -205,7 +205,7 @@ def test_c32_direct_method_modulation_depth(m: float) -> None:
     # Published staircase (worst measured |dSTI| = 0.0037 -> tol 0.01).
     assert res.sti == pytest.approx(_C32_EXPECTED[m], abs=0.01)
     # MTF extraction: every band/modulation-frequency cell must read back
-    # the encoded m (worst measured deviation 0.0056 -> tol 0.01). At
+    # the encoded m (worst measured deviation 0.0055 -> tol 0.01). At
     # m = 1.0 the cells are clipped to at most 1.
     assert res.mtf.shape == (7, 2)
     np.testing.assert_allclose(res.mtf, m, atol=0.01)
@@ -270,7 +270,7 @@ def test_c42_filter_slope(case: tuple[str, int]) -> None:
         f"m = {m_observed} in the {band} Hz band ({slope})"
     )
     # Regression lock well above the criterion: the analysis pair
-    # achieves m >= 0.933 on all 14 signals.
+    # achieves m >= 0.930 on all 14 signals (0.9298, lowslope 8000).
     assert np.all(m_observed >= 0.85)
 
 

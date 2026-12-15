@@ -6568,7 +6568,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   0,79 dB. El coeficiente es correcto: la Ecuación (20) depende de $T_{60}$ a
   través de $10 \lg(A/A_0)$ y de $4{,}34\,A/S$ con
   $A = 55{,}26\,V/(c\,T_{60})$, cuyas derivadas son los dos términos impresos,
-  y un cubo de los 200 m³ que pide la Tabla 1 a 100 Hz tiene $V/S$ = 0,97 m y
+  y un cubo de los $200\ \text{m}^3$ que pide la Tabla 1 a 100 Hz tiene $V/S$ = 0,97 m y
   $c_T$ = −4,98 dB/s a 343 m/s. (b) La Ecuación (6) es la definición del nivel
   de energía sonora de 3.18. El tiempo de reverberación mínimo es la
   Desigualdad (7) de 5.3, $T_{60} > V/S$, que para ese cubo es el 1 s que usa
@@ -7842,26 +7842,27 @@ dos ediciones con las mismas entradas y en el mismo orden.
 
 ## IEC 60534-8-3:2010, apartado 5.2 y Tabla 3 (el régimen V empieza en $x_{CE}$ en la tabla y por encima en el apartado)
 
-- **Ubicación:** apartado 5.2, la lista de regímenes del folio impreso 14
-  (página 16 del PDF), frente a la columna Regime de la Tabla 3 del folio
-  impreso 17 (página 19 del PDF) de BS EN 60534-8-3:2011.
+- **Ubicación:** apartado 5.2, la lista de regímenes de los folios impresos
+  13 y 14 (páginas 15 y 16 del PDF), frente a la columna Regime de la Tabla 3
+  del folio impreso 17 (página 19 del PDF) de BS EN 60534-8-3:2011.
 - **El impreso:** el apartado enumera «Regime IV If $x_B < x \le x_{CE}$» y
   «Regime V If $x_{CE} < x$». La Tabla 3 imprime el régimen IV como
   $x_B < x \le x_{CE}$ y el régimen V como $x_{CE} \le x$.
 - **El problema:** las dos últimas filas de la tabla se solapan en el único
   punto $x = x_{CE}$, que reclaman las dos, y su condición del régimen V
-  contradice al apartado, cuyos cinco intervalos están cerrados por arriba y
-  nunca se solapan. Los regímenes I a IV coinciden en los dos sitios.
+  contradice al apartado, cuyos cuatro primeros intervalos están cerrados por
+  arriba y el último abierto por abajo, así que ninguno se solapa con otro.
+  Los regímenes I a IV coinciden en los dos sitios.
 - **Consecuencia:** ninguna sobre un número. En
   $x = x_{CE} = 1 - 1/(22\,\alpha)$ el argumento del régimen IV,
   $1/(\alpha(1 - x))$, vale 22, que es la constante del régimen V, así que las
-  dos filas dan el mismo número de Mach (2,663 192 para $\gamma$ = 1,4 y
-  $F_L$ = 0,792/0,984) y con él el mismo rendimiento y la misma frecuencia de
+  dos filas dan el mismo número de Mach (2,663 192 para $\gamma$ = 1,4, sea
+  cual sea $F_L$) y con él el mismo rendimiento y la misma frecuencia de
   pico. El defecto es la asignación: un código que decida por las condiciones
   de la tabla tiene que elegir qué fila se queda la frontera.
-- **Evidencia:** verificado en la página 16 del PDF (p. 14 impresa) y la
-  página 19 del PDF (p. 17 impresa) de BS EN 60534-8-3:2011: un $<$ simple en
-  el apartado y un $\le$ en la tabla.
+- **Evidencia:** verificado en las páginas 15 y 16 del PDF (pp. 13 y 14
+  impresas) y la página 19 del PDF (p. 17 impresa) de BS EN 60534-8-3:2011:
+  un $<$ simple en el apartado y un $\le$ en la tabla.
 - **Comportamiento de la biblioteca:**
   [`flow_regime`](../src/phonometry/noise_control/valves.py) sigue al
   apartado y pone $x = x_{CE}$ en el régimen IV;

@@ -547,7 +547,7 @@ NOTE 1), so that the energies Eq. (25) subtracts share one reference;
 | Name | Description |
 | :--- | :--- |
 | `levels` | Single event levels, in decibels, in one of the four forms above. |
-| `t60` | Reverberation time `T60` per band, in seconds (scalar or one value per band). Clause 8.7 measures it in accordance with ISO 3382-2, except that only the first 10 dB or 15 dB of the decay are used (`T10f`, `T15f`); with the start of that standard, 5 dB below the initial level, those are `evaluation_range=(-5.0, -15.0)` and `(-5.0, -20.0)` of [`phonometry.room.decay_time`](/reference/api/rooms/acoustics/#decay_time). The shortest time the band filter of ISO 3382-2 resolves is far under the `V/S` this function already advises on (5.3), so it is not judged apart. |
+| `t60` | Reverberation time `T60` per band, in seconds (scalar or one value per band). Clause 8.7 measures it in accordance with ISO 3382-2, except that only the first 10 dB or 15 dB of the decay are used (`T10f`, `T15f`), without saying where those start. Read from the initial level, they are `evaluation_range=(0.0, -10.0)` and `(0.0, -15.0)` of [`phonometry.room.decay_time`](/reference/api/rooms/acoustics/#decay_time); with the start of ISO 3382-2, 5 dB below the initial level, they are `(-5.0, -15.0)` and `(-5.0, -20.0)`. The shortest time the band filter of ISO 3382-2 resolves is far under the `V/S` this function already advises on (5.3), so it is not judged apart. |
 | `volume` | Reverberation-room volume `V`, in cubic metres. |
 | `surface_area` | Total room surface area `S`, in square metres. |
 | `frequencies` | One-third-octave band mid-frequencies, Hz (required: the Waterhouse term and the `K1` criterion need them). |
@@ -657,7 +657,7 @@ reference meteorological conditions (clause 4).
 | Name | Description |
 | :--- | :--- |
 | `levels` | Mean room SPL per band (1D) or `(NM, NB)` per-position levels, in decibels. |
-| `t60` | Reverberation time `T60` per band, in seconds (scalar or one value per band). Clause 8.7 measures it in accordance with ISO 3382-2, except that only the first 10 dB or 15 dB of the decay are used (`T10f`, `T15f`); with the start of that standard, 5 dB below the initial level, those are `evaluation_range=(-5.0, -15.0)` and `(-5.0, -20.0)` of [`phonometry.room.decay_time`](/reference/api/rooms/acoustics/#decay_time). The shortest time the band filter of ISO 3382-2 resolves is far under the `V/S` this function already advises on (5.3), so it is not judged apart. |
+| `t60` | Reverberation time `T60` per band, in seconds (scalar or one value per band). Clause 8.7 measures it in accordance with ISO 3382-2, except that only the first 10 dB or 15 dB of the decay are used (`T10f`, `T15f`), without saying where those start. Read from the initial level, they are `evaluation_range=(0.0, -10.0)` and `(0.0, -15.0)` of [`phonometry.room.decay_time`](/reference/api/rooms/acoustics/#decay_time); with the start of ISO 3382-2, 5 dB below the initial level, they are `(-5.0, -15.0)` and `(-5.0, -20.0)`. The shortest time the band filter of ISO 3382-2 resolves is far under the `V/S` this function already advises on (5.3), so it is not judged apart. |
 | `volume` | Reverberation-room volume `V`, in cubic metres. |
 | `surface_area` | Total room surface area `S`, in square metres. |
 | `frequencies` | One-third-octave (or octave) band mid-frequencies, Hz. |

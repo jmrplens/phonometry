@@ -31,6 +31,7 @@ import cmath
 import functools
 import math
 import warnings
+from types import MappingProxyType
 from typing import TYPE_CHECKING, Literal, NamedTuple
 
 import numpy as np
@@ -1169,6 +1170,8 @@ def _register_error_cell(
     spread_limit: float,
     places: int = 2,
     energetic: bool = False,
+    spread_standard: str | None = None,
+    spread_basis: str = "",
 ) -> None:
     """Two rows of the table: the mean of the errors and their spread.
 
@@ -1181,6 +1184,9 @@ def _register_error_cell(
     :param places: Decimals both rows are reported at.
     :param energetic: Average the errors as energies, for levels whose
         truth is a ratio of mean energies.
+    :param spread_standard: The clause the spread limit comes from, when it
+        is not ``standard``.
+    :param spread_basis: What the spread limit is, said after it.
     """
 
     def mean_row() -> Outcome:
@@ -1190,8 +1196,9 @@ def _register_error_cell(
 
     def spread_row() -> Outcome:
         spread = float(np.std(errors()))
+        basis = f" ({spread_basis})" if spread_basis else ""
         return mask(
-            expected=f"at most {_fmt(spread_limit, unit, places)}",
+            expected=f"at most {_fmt(spread_limit, unit, places)}{basis}",
             computed=_fmt(spread, unit, places),
             deviation=spread,
             upper=spread_limit,
@@ -1201,9 +1208,11 @@ def _register_error_cell(
 
     mean_name = "error of the mean energy" if energetic else "mean error"
     register(_DECAY_ERROR, standard, f"{subject}: {mean_name}")(mean_row)
-    register(_DECAY_ERROR, standard, f"{subject}: standard deviation of the error")(
-        spread_row
-    )
+    register(
+        _DECAY_ERROR,
+        spread_standard or standard,
+        f"{subject}: standard deviation of the error",
+    )(spread_row)
 
 
 _NOTE_7_3 = "ISO 3382-2:2008 7.3 NOTE"
@@ -1351,24 +1360,69 @@ def _register_noisy_mode_cell(
     )
 
 
+#: The coefficients ISO 3382-1:2009, 7.1 prints in Equations (4) and (5),
+#: G and H of sigma = G T sqrt((1 + H/n)/(N B T)), for T20 and T30.
+_EQ_4_5 = MappingProxyType({"T20": (0.88, 1.90), "T30": (0.55, 1.52)})
+
+#: The decays an integrated impulse response is worth for the uncertainty,
+#: ISO 3382-1:2009, 7.2.
+_DECAYS_7_2 = 10
+
+
+def _expected_spread_percent(
+    quantity: str, band: _DecayBand, decay_time: float
+) -> float:
+    """Relative standard deviation of one decay time by Equation (4) or (5).
+
+    One position (N = 1) and the n = 10 that 7.2 gives an integrated impulse
+    response for the evaluation of the uncertainty.
+    """
+    prefactor, decay_term = _EQ_4_5[quantity]
+    product = band.bandwidth * decay_time
+    return 100.0 * prefactor * math.sqrt((1.0 + decay_term / _DECAYS_7_2) / product)
+
+
 def _register_decaying_noise_cells() -> None:
-    """Decaying noise: one draw is not the ensemble, and the rows say so."""
-    for quantity, band, decay_time, mean_limit, spread_limit in (
-        ("T20", _OCTAVE_1K, 1.0, 1.8, 5.0),
-        ("T30", _OCTAVE_1K, 1.0, 1.1, 3.0),
-        ("EDT", _OCTAVE_1K, 1.0, 3.1, 8.7),
-        ("T20", _THIRD_100, 2.0, 5.3, 15.0),
-        ("T30", _THIRD_100, 2.0, 3.6, 10.0),
+    """Decaying noise: one draw is not the ensemble, and the rows say so.
+
+    The spread of T20 and T30 is held to the standard deviation that
+    Equations (4) and (5) of ISO 3382-1:2009, 7.1 give one decay time with
+    the n = 10 of 7.2 (3.60 % and 2.22 % in the 1 kHz octave at T = 1 s,
+    14.15 % and 8.70 % in the 100 Hz one-third octave at T = 2 s; with n
+    infinite, 3.30 %, 2.06 %, 12.97 % and 8.11 %). The spread of EDT, which
+    the clause gives no equation for, is held to about 1.5 times what it
+    measures.
+    """
+    for quantity, band, decay_time, mean_limit in (
+        ("T20", _OCTAVE_1K, 1.0, 1.8),
+        ("T30", _OCTAVE_1K, 1.0, 1.1),
+        ("EDT", _OCTAVE_1K, 1.0, 3.1),
+        ("T20", _THIRD_100, 2.0, 5.3),
+        ("T30", _THIRD_100, 2.0, 3.6),
     ):
+        if quantity == "EDT":
+            _register_decaying_noise_cell(
+                _EDT,
+                quantity,
+                band,
+                decay_time,
+                32,
+                unit="%",
+                mean_limit=mean_limit,
+                spread_limit=8.7,
+            )
+            continue
         _register_decaying_noise_cell(
-            _EDT if quantity == "EDT" else "ISO 3382-1:2009 Eq. (1)",
+            "ISO 3382-1:2009 Eq. (1)",
             quantity,
             band,
             decay_time,
             32,
             unit="%",
             mean_limit=mean_limit,
-            spread_limit=spread_limit,
+            spread_limit=_expected_spread_percent(quantity, band, decay_time),
+            spread_standard="ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2",
+            spread_basis="Eq. (4) and (5), N = 1, n = 10",
         )
     for band, mean_limit, spread_limit in (
         (_OCTAVE_1K, 0.41, 1.6),
@@ -1396,6 +1450,8 @@ def _register_decaying_noise_cell(
     unit: str,
     mean_limit: float,
     spread_limit: float,
+    spread_standard: str | None = None,
+    spread_basis: str = "",
 ) -> None:
     product = round(band.bandwidth * decay_time)
     _register_error_cell(
@@ -1406,6 +1462,8 @@ def _register_decaying_noise_cell(
         unit=unit,
         mean_limit=mean_limit,
         spread_limit=spread_limit,
+        spread_standard=spread_standard,
+        spread_basis=spread_basis,
     )
 
 

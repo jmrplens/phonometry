@@ -222,6 +222,28 @@ def fiche_savefig_context() -> AbstractContextManager[object]:
     )
 
 
+def _row_by_row(count: int, columns: int) -> list[int]:
+    """The order that makes a legend of ``columns`` columns read row by row.
+
+    Matplotlib fills a legend down each column in turn, the first columns
+    taking the entries left over. Four entries in three columns came out as
+    the first and second in one column, then the third, then the fourth: the
+    top row read first, third, fourth. Entry ``row * columns + column`` is
+    wanted at that row of that column, so the columns are listed with those.
+
+    :param count: Number of legend entries.
+    :param columns: Number of columns the legend is built with, at least 1
+        and at most ``count``.
+    :return: The indices of the entries, in the order to hand them over.
+    """
+    rows, longer = divmod(count, columns)
+    return [
+        row * columns + column
+        for column in range(columns)
+        for row in range(rows + (1 if column < longer else 0))
+    ]
+
+
 def render_figure_drawing(
     plot_fn: Callable[..., Any],
     target_width: float,
@@ -315,13 +337,17 @@ def render_figure_drawing(
             # Cap the legend at three columns: a single row of four entries
             # (the impact fiches add the 500 Hz read marker) is wider than the
             # axes, and tight_layout would shrink the plot to fit it, leaving
-            # the impact chart narrower than its airborne sibling.
+            # the impact chart narrower than its airborne sibling. Matplotlib
+            # fills a legend column by column, so the entries are handed over
+            # in the order that makes the rows read as the plot listed them.
+            columns = min(len(handles), 3)
+            order = _row_by_row(len(handles), columns)
             ax.legend(
-                handles,
-                labels,
+                [handles[index] for index in order],
+                [labels[index] for index in order],
                 loc="lower left",
                 bbox_to_anchor=(0.0, 1.005),
-                ncol=min(len(handles), 3),
+                ncol=columns,
                 frameon=False,
                 fontsize=8,
                 handlelength=1.6,

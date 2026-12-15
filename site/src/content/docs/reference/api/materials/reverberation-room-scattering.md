@@ -292,7 +292,7 @@ situation 2 adds the test sample, still without turntable rotation
 | `volume` | Reverberation-room volume `V`, in cubic metres. |
 | `area` | Test-sample area `S`, in square metres. |
 | `c1` | Speed of sound during `t1`, in m/s (see [`speed_of_sound_iso17497`](/reference/api/materials/reverberation-room-scattering/#speed_of_sound_iso17497)). |
-| `t1` | Reverberation time without sample (base plate only), in seconds. ISO 17497-1:2004, 7.5 sets the integration limit at -30 dB and evaluates between -5 dB and -20 dB: `phonometry.room.decay_time(..., fraction=3, evaluation_range=(-5.0, -20.0), integration_limit=-30.0)`. |
+| `t1` | Reverberation time without sample (base plate only), in seconds. ISO 17497-1:2004, 7.5 sets the integration limit at -30 dB and evaluates between -5 dB and -20 dB: `phonometry.room.decay_time(..., fraction=3, limits=(100.0, 5000.0), evaluation_range=(-5.0, -20.0), integration_limit=-30.0)`, the one-third-octave bands of Clause 5 at full scale; in a model at a scale of 1:N they are `limits=(N * 100.0, N * 5000.0)`. |
 | `c2` | Speed of sound during `t2`, in m/s. |
 | `t2` | Reverberation time with the test sample, in seconds. |
 | `m1` | Energy attenuation coefficient during `t1`, in 1/m (see [`power_attenuation_from_alpha`](/reference/api/materials/sound-absorption/#power_attenuation_from_alpha)); defaults to 0. |

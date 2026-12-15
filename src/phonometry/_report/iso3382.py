@@ -601,8 +601,9 @@ def _basis_strip(result: RoomAcousticsResult, language: Language = "en") -> str:
     sentences.append(
         t(
             "Decay curves by Schroeder backward integration with noise "
-            "truncation and tail compensation (ISO 3382-1:2009, 5.3.3); "
-            "T20 over -5 to -25 dB, T30 over -5 to -35 dB, EDT over 0 to "
+            "truncation and tail compensation (ISO 3382-1:2009, 5.3.3), less "
+            "the noise power before the truncation point; T20 over -5 to "
+            "-25 dB, T30 over -5 to -35 dB, EDT over 0 to "
             "-10 dB, each by a computed least-squares best fit extrapolated "
             "to 60 dB (ISO 3382-2:2008, Clause 6; ISO 3382-1:2009, A.2.2).",
             language,
@@ -1035,6 +1036,12 @@ def render_iso3382_report(
 
     def draw_plot(ax: Axes, language: Language) -> None:
         result.plot(ax=ax, language=language)
+        # A pattern fill does not reach the page: a hatched bar, and the
+        # legend entry copied from it, arrived as an empty box. On the fiche
+        # a rejected bar is told by its grey face and its outline alone.
+        for patch in ax.patches:
+            if patch.get_hatch():
+                patch.set_hatch("")
         if compact:
             # The axes of the compact figure are shorter than the worded
             # label, which ran past both ends of them; the symbol fits.

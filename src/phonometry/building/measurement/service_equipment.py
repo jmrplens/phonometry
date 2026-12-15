@@ -1406,7 +1406,11 @@ def service_equipment_level(
         measured by ISO 3382-2 (Clause 8). Only the bands of the
         standardization range are read; the others may be ``nan``.
         :func:`phonometry.room.decay_time` returns the T20 of that standard
-        by default, in the bands of ``fraction``.
+        by default, in the bands its ``limits`` name: pass
+        ``fraction=3, limits=(25.0, 10000.0)`` for the whole one-third-octave
+        set of ``frequencies``, or ``limits=(50.0, 5000.0)`` (octaves
+        ``fraction=1, limits=(63.0, 4000.0)``) for the standardization range
+        alone, with ``nan`` in the bands outside it.
     :param volume: Room volume, in m³, for the normalized levels.
     :param reference_reverberation_time_s: :math:`T_0` of Formula (5), in s
         (0.5 s unless a regulation specifies another value).

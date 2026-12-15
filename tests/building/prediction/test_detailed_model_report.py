@@ -24,6 +24,7 @@ pytest.importorskip("reportlab")
 from report_assertions import assert_one_page
 
 from phonometry import ReportMetadata, building
+from phonometry._report._layout import _row_by_row
 from phonometry._report.iso12354 import (
     render_iso12354_detailed_airborne_report,
     render_iso12354_detailed_impact_report,
@@ -238,4 +239,11 @@ def test_the_fiche_legend_keeps_the_curve_it_rates(
 
     assert len(legends) == 2, "the plot builds one legend and the fiche rebuilds it"
     assert any(rated in entry for entry in legends[0]), "the plot labels its curve"
-    assert legends[1] == legends[0], "the rebuilt legend says what the plot said"
+    # The fiche hands the entries over in the order that makes its columns
+    # read row by row as the plot listed them (matplotlib fills a legend
+    # column by column).
+    count = len(legends[0])
+    order = _row_by_row(count, min(count, 3))
+    assert legends[1] == [legends[0][index] for index in order], (
+        "the rebuilt legend says what the plot said"
+    )

@@ -2757,9 +2757,9 @@ _ES_EXACT = {
     "Audible images": "Imágenes audibles",
     "room 7 × 5 × 3 m, $\\alpha$ = 0.12\n$V$ = 105 m³, $S$ = 142 m², "
     "$f_{\\mathrm{s}}$ = 48 kHz\nshaded: ±10 % around Eyring\n"
-    "under order 18 the response ends before the fit range: no T30": "sala de 7 × 5 × 3 m, $\\alpha$ = 0,12\n$V$ = 105 m³, $S$ = 142 m², "
+    "under order 18 the response ends less than 45 dB down: no T30": "sala de 7 × 5 × 3 m, $\\alpha$ = 0,12\n$V$ = 105 m³, $S$ = 142 m², "
     "$f_{\\mathrm{s}}$ = 48 kHz\nsombreado: ±10 % alrededor de Eyring\n"
-    "por debajo del orden 18 la respuesta acaba antes del rango de ajuste: sin T30",
+    "por debajo del orden 18 la respuesta acaba a menos de 45 dB: sin T30",
     # image_source_anisotropy: "alargamiento" and "especular (fuentes
     # imagen)" as the page's own snippet labels them.
     "Where the specular decay leaves the diffuse-field estimate": "Donde el decaimiento especular abandona la estimación de campo "

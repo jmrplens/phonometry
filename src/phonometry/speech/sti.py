@@ -150,9 +150,9 @@ _STIPA_MOD_INDEX = 0.55  # Annex B: m = 0.55 per component, unchanged in Ed.5
 #: recommends 15 s to 25 s). Below this the recovered modulation depths are
 #: biased low - and hence the STI too - because the slow modulation
 #: components are averaged over too few periods: on an ideal loopback of the
-#: test signal of seed 1234 the recovered STI is 0.951 at 5 s, 0.995 at 15 s
-#: and 0.998 at 18 s, and over ten seeds 0.94 to 0.99 at 5 s and 0.98 to 1.00
-#: at 18 s.
+#: test signal of seed 1234 the recovered STI is 0.952 at 5 s, 0.995 at 15 s
+#: and 0.998 at 18 s, and over the 40 test signals of seeds 0 to 39 it is
+#: 0.92 to 0.99 at 5 s and 0.97 to 1.00 at 18 s.
 _STIPA_MIN_SECONDS = 15.0
 
 # Ed.5 male speech test-signal spectrum, clause A.6.1, in dB relative to
@@ -163,7 +163,7 @@ _SPEECH_SPECTRUM_ED5 = np.array([-2.5, 0.5, 0.0, -6.0, -12.0, -18.0, -24.0])
 # Intensity-envelope low-pass cut-off, ~100 Hz (Ed.4 A.5.2; the same in Ed.5).
 _ENVELOPE_LPF_HZ = 100.0
 
-# The analysis pair (IEC 60268-16:2020, A.3, printed p. 51). Each band is a
+# The analysis pair (IEC 60268-16:2020, A.3.2, printed p. 51). Each band is a
 # Butterworth band-pass applied forward and backward. Order 5 is the lowest
 # that, taken for all seven bands, leaves the centre of each adjacent band the
 # 42 dB that page asks for at the common rates: 52.1 dB at 44.1 kHz and
@@ -416,7 +416,7 @@ def _pair_sections(
     nominal edges :math:`a` and :math:`c` when :math:`l (l + w) = a c` and
     :math:`w = (c - a) (\sqrt{2} - 1)^{-1/(2N)}`: the design band is wider than
     the nominal one, so that the two passes together, not each of them, cross at
-    the 3 dB points (IEC 60268-16:2020, A.3, printed p. 51).
+    the 3 dB points (IEC 60268-16:2020, A.3.2, printed p. 51).
     """
     a = np.tan(np.pi * lower / fs)
     c = np.tan(np.pi * upper / fs)
@@ -441,7 +441,7 @@ def _pair_attenuation(
 def _analysis_pair(fs: float) -> tuple[NDArray[np.float64], ...]:
     """Sections of the seven analysis bands, each applied forward and backward.
 
-    IEC 60268-16:2020, A.3 (printed p. 51) asks of the analysis filters the
+    IEC 60268-16:2020, A.3.2 (printed p. 51) asks of the analysis filters the
     shape of IEC 61260-1 class 1, roll-offs of adjacent bands that "intersect
     at the -3 dB attenuation points", "42 dB minimum attenuation at the centre
     frequency of each adjacent band" and "backward filtering of the impulse
@@ -941,7 +941,7 @@ def sti_from_impulse_response(
     Each band is filtered forward and backward by a Butterworth band-pass
     whose pair of passes is 3.01 dB down at the band edges, at least 42 dB
     down at the centre of each adjacent band and inside the limits of IEC
-    61260-1:2014 class 1, which is what IEC 60268-16:2020, A.3 (printed
+    61260-1:2014 class 1, which is what IEC 60268-16:2020, A.3.2 (printed
     p. 51) asks of the analysis filters. The record is taken as silent before
     its first sample and after its last, and what a band rings there is part
     of :math:`h_k`.
@@ -1049,20 +1049,23 @@ def _intensity_envelopes(
 
     The bands are those of :func:`_analysis_pair`, filtered forward and
     backward, so that no band delays its envelope against another: 3.01 dB
-    down at the band edges and, at 48 kHz, at least 53.0 dB down at the centre
-    of an adjacent band (the least is in the 8 kHz band), where one pass of
+    down at the band edges and, at 48 kHz, 53.0 dB down at the centre of an
+    adjacent band where the pair rejects it least (the 8 kHz band at 4 kHz),
+    where one pass of
     the order-6 class 1 filters of :class:`~phonometry.filters.OctaveFilterBank`
     is 39.1 dB down in the bands up to 1 kHz and as little as 36.4 dB in the
     8 kHz band, and the filter test of IEC 60268-16:2020, C.4.2 needs more
     than 41 dB. On the certified signals of that test the least modulation
-    transfer value is 0.933, where a slope of exactly 41 dB per octave reads
+    transfer value is 0.930, where a slope of exactly 41 dB per octave reads
     0.5; under that value Table C.1 has the level of the modulated carrier
     raised in steps of 1 dB until 0.5 is read, and the matching sound pressure
     level reported as the one below which the STI is underestimated. The two
-    carriers at the half-octave edges of each band read the STI within 0.0054
-    where A.3 (printed p. 51) allows 0.01. The mean of the record is removed
-    first: the pair rejects it, and a record that starts on an offset would
-    start on a step.
+    carriers at the half-octave edges of each band, the phase test that the
+    certified bench files under A.3.1.2, read the STI within 0.0054 on the
+    certified signals (0.0065 on the signal the conformance report builds
+    for the same test), where A.3.2 (printed p. 51) allows 0.01. The mean of
+    the record is removed first: the pair rejects it, and a record that
+    starts on an offset would start on a step.
 
     Each envelope comes without the time its band takes to ring out
     (:func:`_pair_ring_samples`) at either end. A record is a stretch of a
@@ -1072,11 +1075,19 @@ def _intensity_envelopes(
     under. With the two cuts in the modulation sums, the signal of C.4.2 with
     that tone 41 dB over the carrier read 1.18 and 1.36 where the slope of the
     band gives 0.969; without them it reads 0.970 and 0.977.
+
+    The ends are taken off the squared band signal, before the low-pass of
+    the envelope. The 8 kHz band rings out in 5 ms and the 100 Hz low-pass
+    takes longer than that, so taken off afterwards the ends had already
+    been spread into what was kept: the signal of C.4.2 for that band, a
+    tone at 4 kHz 41 dB over the carrier, read from 0.844 to 0.902 according
+    to where the record was cut, where the slope of the band gives 0.871,
+    and reads 0.869 to 0.871 now.
     """
     bands = _pair_bands(signal.detrend(x, type="constant"), fs, ring_down=False)
     sos = signal.butter(4, _ENVELOPE_LPF_HZ, btype="lowpass", fs=fs, output="sos")
     return [
-        signal.sosfiltfilt(sos, band**2)[settle : x.shape[-1] - settle]
+        signal.sosfiltfilt(sos, (band**2)[settle : x.shape[-1] - settle])
         for band, settle in zip(bands, _pair_ring_samples(fs), strict=True)
     ]
 
@@ -1219,15 +1230,16 @@ def stipa(
     the recommended 15 s (IEC 60268-16 STIPA practice, 15 s to 25 s),
     because the slow modulation components are then averaged over too few
     periods and the recovered modulation depths, and hence the STI, are
-    biased low (an ideal loopback of one test signal gives STI 0.951 at 5 s
-    and 0.998 at 18 s; over ten signals, 0.94 to 0.99 and 0.98 to 1.00).
+    biased low (an ideal loopback of one test signal gives STI 0.952 at 5 s
+    and 0.998 at 18 s; over the 40 test signals of seeds 0 to 39, 0.92 to
+    0.99 and 0.97 to 1.00).
 
     A recording is a stretch of a signal that does not stop at its ends, and
     where it is cut each analysis filter sees the tones outside its band
     switched. The time a band takes to ring out, 30 times the reciprocal of
     its bandwidth (0.34 s in the 125 Hz band, 5 ms in the 8 kHz band), is
-    left off both ends of its envelope, so the cuts are not read as
-    modulation. The shortest recording accepted is 1.76 s: the 500 Hz band
+    left off both ends of the band before its envelope is smoothed, so the
+    cuts are not read as modulation. The shortest recording accepted is 1.76 s: the 500 Hz band
     must hold one period of its 0.63 Hz modulation between its two ends.
 
     :param x: Recorded STIPA signal (1D), 15 s to 25 s recommended. An

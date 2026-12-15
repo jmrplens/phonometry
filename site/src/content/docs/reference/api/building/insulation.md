@@ -183,7 +183,7 @@ volume is an argument here.
 | Warning | When |
 | :--- | :--- |
 | LowFrequencyWarning | when the receiving room rounds below 25 m³ and `frequencies` names any of the three bands but no `receiver_low_frequency` answers Clause 8.1. |
-| ReverberationTimeWarning | once, when `frequencies` is given and `t2` times the bandwidth of its band filter is not above 4 in a band (ISO 3382-2:2008, 7.3, NOTE; NOTE 2 of Clause 10.4), or the 63 Hz octave time of `receiver_low_frequency` is 0.089 s or less, the same limit with the bandwidth of that filter. The bandwidth of `t2` is read from the spacing of `frequencies`, a one-third-octave or an octave series with or without bands missing; one band alone, and frequencies of neither series, are not judged. |
+| ReverberationTimeWarning | once, when `frequencies` is given and `t2` times the bandwidth of its band filter is not above 4 in a band (ISO 3382-2:2008, 7.3, NOTE; NOTE 2 of Clause 10.4), or the 63 Hz octave time of `receiver_low_frequency` is about 0.0894 s or less, the same limit with the bandwidth of that filter (B = 0.71 x 63 Hz). The bandwidth of `t2` is read from the spacing of `frequencies`, a one-third-octave or an octave series with or without bands missing; one band alone, and frequencies of neither series, are not judged. |
 
 ## AirborneInsulationResult
 
@@ -404,7 +404,7 @@ are not the ISO 16283 quantity.
 | Warning | When |
 | :--- | :--- |
 | LowFrequencyWarning | when a loudspeaker-method `volume` rounds below 25 m³ and `frequencies` names any of the three bands but no `low_frequency` answers Clause 7.3.1. |
-| ReverberationTimeWarning | once, when `frequencies` is given and `t2` times the bandwidth of its band filter is not above 4 in a band (ISO 3382-2:2008, 7.3, NOTE; NOTE 2 of Clause 8.4), or the 63 Hz octave time of `low_frequency` is 0.089 s or less, the same limit with the bandwidth of that filter. The bandwidth of `t2` is read from the spacing of `frequencies`, a one-third-octave or an octave series with or without bands missing; one band alone, and frequencies of neither series, are not judged. |
+| ReverberationTimeWarning | once, when `frequencies` is given and `t2` times the bandwidth of its band filter is not above 4 in a band (ISO 3382-2:2008, 7.3, NOTE; NOTE 2 of Clause 8.4), or the 63 Hz octave time of `low_frequency` is about 0.0894 s or less, the same limit with the bandwidth of that filter (B = 0.71 x 63 Hz). The bandwidth of `t2` is read from the spacing of `frequencies`, a one-third-octave or an octave series with or without bands missing; one band alone, and frequencies of neither series, are not judged. |
 
 ## FacadeInsulationResult
 
@@ -575,7 +575,7 @@ answers from the default procedure alone and raises a
 | Warning | When |
 | :--- | :--- |
 | LowFrequencyWarning | when `volume` rounds below 25 m³ and `frequencies` names any of the three bands but no `low_frequency` answers Clause 8.1. |
-| ReverberationTimeWarning | once, when `frequencies` is given and `t2` times the bandwidth of its band filter is not above 4 in a band (ISO 3382-2:2008, 7.3, NOTE; NOTE 2 of Clause 10.4), or the 63 Hz octave time of `low_frequency` is 0.089 s or less, the same limit with the bandwidth of that filter. The bandwidth of `t2` is read from the spacing of `frequencies`, a one-third-octave or an octave series with or without bands missing; one band alone, and frequencies of neither series, are not judged. |
+| ReverberationTimeWarning | once, when `frequencies` is given and `t2` times the bandwidth of its band filter is not above 4 in a band (ISO 3382-2:2008, 7.3, NOTE; NOTE 2 of Clause 10.4), or the 63 Hz octave time of `low_frequency` is about 0.0894 s or less, the same limit with the bandwidth of that filter (B = 0.71 x 63 Hz). The bandwidth of `t2` is read from the spacing of `frequencies`, a one-third-octave or an octave series with or without bands missing; one band alone, and frequencies of neither series, are not judged. |
 
 ## ImpactInsulationResult
 

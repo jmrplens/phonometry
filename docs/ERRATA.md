@@ -6128,7 +6128,7 @@ in the same order.
   ISO 3382-2", whose least demanding method still takes two decays, which give
   0.79 dB. The coefficient is sound: Equation (20) depends on $T_{60}$ through
   $10 \lg(A/A_0)$ and $4.34\,A/S$ with $A = 55.26\,V/(c\,T_{60})$, whose
-  derivatives are the two printed terms, and a cube of the 200 m³ Table 1
+  derivatives are the two printed terms, and a cube of the $200\ \text{m}^3$ Table 1
   asks for at 100 Hz has $V/S$ = 0.97 m and $c_T$ = −4.98 dB/s at 343 m/s.
   (b) Equation (6) is the definition of the sound energy level in 3.18. The
   minimum reverberation time is Inequality (7) of 5.3, $T_{60} > V/S$, which
@@ -7360,25 +7360,25 @@ in the same order.
 
 ## IEC 60534-8-3:2010, Clause 5.2 and Table 3 (regime V opens at $x_{CE}$ in the table and above it in the clause)
 
-- **Location:** Clause 5.2, the list of regimes on printed folio 14 (PDF page
-  16), against the Regime column of Table 3 on printed folio 17 (PDF page 19)
-  of BS EN 60534-8-3:2011.
+- **Location:** Clause 5.2, the list of regimes on printed folios 13 and 14
+  (PDF pages 15 and 16), against the Regime column of Table 3 on printed
+  folio 17 (PDF page 19) of BS EN 60534-8-3:2011.
 - **The print:** the clause lists "Regime IV If $x_B < x \le x_{CE}$" and
   "Regime V If $x_{CE} < x$". Table 3 prints regime IV as
   $x_B < x \le x_{CE}$ and regime V as $x_{CE} \le x$.
 - **The problem:** the table's last two rows overlap at the single point
   $x = x_{CE}$, which both claim, and its regime V condition contradicts the
-  clause, whose five intervals are each closed at the top and never overlap.
-  Regimes I to IV agree in both places.
+  clause, whose first four intervals are closed at the top and whose last is
+  open at the bottom, so no two overlap. Regimes I to IV agree in both places.
 - **Consequence:** none for a number. At $x = x_{CE} = 1 - 1/(22\,\alpha)$
   the regime IV argument $1/(\alpha(1 - x))$ is 22, which is the constant of
   regime V, so the two rows give the same Mach number (2.663 192 for
-  $\gamma$ = 1.4 and $F_L$ = 0.792/0.984), and with it the same efficiency and
-  peak frequency. The defect is the assignment: code that dispatches on the
+  $\gamma$ = 1.4, whatever $F_L$), and with it the same efficiency and peak
+  frequency. The defect is the assignment: code that dispatches on the
   table's conditions has to choose which row the boundary takes.
-- **Evidence:** Verified on PDF page 16 (printed p. 14) and PDF page 19
-  (printed p. 17) of BS EN 60534-8-3:2011: a bare $<$ in the clause and a
-  $\le$ in the table.
+- **Evidence:** Verified on PDF pages 15 and 16 (printed pp. 13 and 14) and
+  PDF page 19 (printed p. 17) of BS EN 60534-8-3:2011: a bare $<$ in the
+  clause and a $\le$ in the table.
 - **Library behaviour:**
   [`flow_regime`](../src/phonometry/noise_control/valves.py) follows the
   clause and puts $x = x_{CE}$ in regime IV;

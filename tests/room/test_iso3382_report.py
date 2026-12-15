@@ -48,7 +48,10 @@ from phonometry import ReportMetadata, room
 from phonometry._report.iso3382 import _table_notes, _validity_marks
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
+    from collections.abc import Callable
     from pathlib import Path
+
+    from matplotlib.axes import Axes
 
     from phonometry._i18n import Language
     from phonometry.room.acoustics import DecayFiltering
@@ -595,6 +598,50 @@ def test_fiche_states_the_evaluation_method_and_time_zero(
     text = _fiche_text(_result(), tmp_path / "method.pdf", language)
     assert method in text
     assert time_zero in text
+
+
+def test_fiche_draws_a_rejected_bar_with_a_face(tmp_path: Path) -> None:
+    """A band a flag rejects is a grey bar on the fiche, not an empty box.
+
+    ``.plot()`` hatches the bars of a rejected band, and a pattern fill does
+    not reach the page of the fiche: those bars, and the legend entry copied
+    from them, arrived as boxes with no face. The figure of the fiche is
+    drawn without the hatching, so the grey face tells them.
+    """
+    pytest.importorskip("matplotlib")
+    from matplotlib.colors import to_rgba
+
+    from phonometry._report import iso3382
+
+    times = np.array([1.0, 1.0, 0.004, 1.0])
+    res = _flagged_result(
+        times=times,
+        dynamic_range=np.full(4, 60.0),
+        bandwidth=np.array(
+            [room.filter_bandwidth(f) for f in 125.0 * 2.0 ** np.arange(4)]
+        ),
+        early_decay_span=times / 6.0,
+    )
+    assert not res.t20_valid[2]
+    drawn: list[Axes] = []
+    render = iso3382.render_figure_drawing
+
+    def keep(plot_fn: Callable[..., object], *args: object, **kwargs: object) -> object:
+        def traced(ax: Axes, language: Language) -> None:
+            plot_fn(ax, language)
+            drawn.append(ax)
+
+        return render(traced, *args, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(iso3382, "render_figure_drawing", keep)
+        res.report(str(tmp_path / "rejected.pdf"))
+    (ax,) = drawn
+    assert not any(bar.get_hatch() for bar in ax.patches)
+    (key,) = (bar for bar in ax.patches if bar.get_label() == "Not reliable")
+    face = to_rgba(key.get_facecolor())
+    assert face[3] == pytest.approx(1.0)
+    assert face != to_rgba("white")
 
 
 def test_broadband_fiche_claims_no_band_filter(tmp_path: Path) -> None:

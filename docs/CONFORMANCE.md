@@ -535,9 +535,9 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC 60268-16:2020 C.3.3 | Indirect method: worst m-value of the decays RT60 = 0.125 s to 8 s in each octave band | every m within 0.05 of Equation (C.3) | worst of 686 m-values 0.0094 off | headroom 0.0406 | - | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2020 A.3.2 | Analysis bands: attenuation at the 14 band edges | 3.0103 dB (+/-0.05 dB) | 3.0103 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2020 A.3.2 | Analysis bands: least attenuation at the centre of an adjacent band, 48 kHz | at least 42 dB | 53 dB, the 8000 Hz band at 4000 Hz | headroom 10.97 dB | - | ![Pass][cv-pass] Pass |
-| IEC 60268-16:2020 C.4.2 | Filter-bank slope: +41 dB unmodulated tone one octave below 125 Hz | m >= 0.5 (C.4.2 pass criterion), read under the limit of 1 | 0.9697 | headroom 0.47 | - | ![Pass][cv-pass] Pass |
+| IEC 60268-16:2020 C.4.2 | Filter-bank slope: +41 dB unmodulated tone one octave below 125 Hz | m >= 0.5 (C.4.2 pass criterion), read under the limit of 1 | 0.9696 | headroom 0.47 | - | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2020 A.2.2 (audio path) | Weighting factors: modulated 500 Hz + 1 kHz pair through stipa() | 0.398 (+/-0.005) | 0.398 | 0 | 0 % | ![Pass][cv-pass] Pass |
-| IEC 60268-16:2020 A.3.1.2 (audio path) | Filter-bank phase: half-octave edge carriers at TI=0.9 | 0.9 (+/-0.01) | 0.8936 | -0.0064 | 64 % | ![Pass][cv-pass] Pass |
+| IEC 60268-16:2020 A.3.1.2 (audio path) | Filter-bank phase: half-octave edge carriers at TI=0.9 | 0.9 (+/-0.01) | 0.8935 | -0.0065 | 65 % | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -765,15 +765,15 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 35 dB, 16 draws: mean error | 0 % (+/-1.7 %) | 0.13 % | 0.134 % | 8 % | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 35 dB, 16 draws: standard deviation of the error | at most 3.4 % | 2.23 % | headroom 1.166 % | - | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Eq. (1) | T20 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: mean error | 0 % (+/-1.8 %) | 0.36 % | 0.358 % | 20 % | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Eq. (1) | T20 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: standard deviation of the error | at most 5 % | 3.29 % | headroom 1.715 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2 | T20 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: standard deviation of the error | at most 3.6 % (Eq. (4) and (5), N = 1, n = 10) | 3.29 % | headroom 0.318 % | - | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Eq. (1) | T30 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: mean error | 0 % (+/-1.1 %) | -0.1 % | -0.103 % | 9 % | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Eq. (1) | T30 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: standard deviation of the error | at most 3 % | 1.94 % | headroom 1.056 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2 | T30 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: standard deviation of the error | at most 2.22 % (Eq. (4) and (5), N = 1, n = 10) | 1.94 % | headroom 0.271 % | - | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: mean error | 0 % (+/-3.1 %) | 0.54 % | 0.54 % | 17 % | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: standard deviation of the error | at most 8.7 % | 5.79 % | headroom 2.909 % | - | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Eq. (1) | T20 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: mean error | 0 % (+/-5.3 %) | 3.17 % | 3.171 % | 60 % | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Eq. (1) | T20 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: standard deviation of the error | at most 15 % | 9.96 % | headroom 5.043 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2 | T20 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: standard deviation of the error | at most 14.15 % (Eq. (4) and (5), N = 1, n = 10) | 9.96 % | headroom 4.197 % | - | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Eq. (1) | T30 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: mean error | 0 % (+/-3.6 %) | 2.55 % | 2.547 % | 71 % | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Eq. (1) | T30 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: standard deviation of the error | at most 10 % | 6.64 % | headroom 3.357 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2 | T30 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: standard deviation of the error | at most 8.7 % (Eq. (4) and (5), N = 1, n = 10) | 6.64 % | headroom 2.061 % | - | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of decaying noise, T = 0.3 s, 1 kHz octave, B T = 213, 60 draws: mean error | 0 dB (+/-0.41 dB) | 0.08 dB | 0.085 dB | 21 % | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of decaying noise, T = 0.3 s, 1 kHz octave, B T = 213, 60 draws: standard deviation of the error | at most 1.6 dB | 1.05 dB | headroom 0.547 dB | - | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of decaying noise, T = 0.3 s, 100 Hz one-third octave, B T = 7, 60 draws: mean error | 0 dB (+/-2.1 dB) | 0.91 dB | 0.913 dB | 43 % | ![Pass][cv-pass] Pass |

@@ -766,7 +766,8 @@ def _chk_sti_edge_carriers() -> Outcome:
     # per band at fc 2^(+/-1/4) (the extremes of the half-octave STIPA
     # generation band), modulation depth m = 0.94065 (TI = 0.9). The
     # normative criterion is |STI bias| < 0.01 over TI = 0.1 .. 0.9; the
-    # analysis bands measure -0.0054 worst on the certified WAVs.
+    # analysis bands measure -0.0054 worst on the certified WAVs and -0.0065
+    # on the signal built here, whose carriers have other phases.
     x = _stipa_sine_signal(0.94065, edge_carriers=True, flat_levels=True)
     computed = float(ph.speech.stipa(x, _FS).sti)
     return numeric(0.9, computed, 0.01, places=4)

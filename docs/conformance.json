@@ -8,7 +8,7 @@
     "failing": 0,
     "domains": 112,
     "citation_groups": 523,
-    "citations": 1364,
+    "citations": 1365,
     "designations": 230,
     "sources": 121
   },
@@ -8982,7 +8982,7 @@
         "label": "m >= 0.5 (C.4.2 pass criterion), read under the limit of 1"
       },
       "computed": {
-        "label": "0.9697"
+        "label": "0.9696"
       },
       "tolerance": {
         "mode": "mask",
@@ -9049,14 +9049,14 @@
         "value": 0.9
       },
       "computed": {
-        "value": 0.8936
+        "value": 0.8935
       },
       "tolerance": {
         "mode": "absolute",
         "value": 0.01
       },
       "deviation": {
-        "value": -0.0064
+        "value": -0.0065
       },
       "precision": 4,
       "verdict": "pass"
@@ -17145,23 +17145,23 @@
       "verdict": "pass"
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-1/t20-of-decaying-noise-t-1-s-1-khz-octave-b-t-710-32-draws-standard-deviation-of-the-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-7-1-eq-4-5-and-7-2/t20-of-decaying-noise-t-1-s-1-khz-octave-b-t-710-32-draws-standard-deviation-of-the-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
-        "cite": "ISO 3382-1:2009 Eq. (1)",
+        "cite": "ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2",
         "documents": [
           {
             "kind": "standard",
             "designation": "ISO 3382-1",
             "edition": "2009",
-            "clause": "Eq. (1)"
+            "clause": "7.1 Eq. (4), (5) and 7.2"
           }
         ]
       },
       "quantity": "T20 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: standard deviation of the error",
       "kind": "mask",
       "expected": {
-        "label": "at most 5 %"
+        "label": "at most 3.6 % (Eq. (4) and (5), N = 1, n = 10)"
       },
       "computed": {
         "label": "3.29 %"
@@ -17175,7 +17175,7 @@
         "value": 3.285
       },
       "binding": {
-        "upper": 5.0
+        "upper": 3.6026907002530955
       },
       "precision": 2,
       "verdict": "pass"
@@ -17214,23 +17214,23 @@
       "verdict": "pass"
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-1/t30-of-decaying-noise-t-1-s-1-khz-octave-b-t-710-32-draws-standard-deviation-of-the-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-7-1-eq-4-5-and-7-2/t30-of-decaying-noise-t-1-s-1-khz-octave-b-t-710-32-draws-standard-deviation-of-the-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
-        "cite": "ISO 3382-1:2009 Eq. (1)",
+        "cite": "ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2",
         "documents": [
           {
             "kind": "standard",
             "designation": "ISO 3382-1",
             "edition": "2009",
-            "clause": "Eq. (1)"
+            "clause": "7.1 Eq. (4), (5) and 7.2"
           }
         ]
       },
       "quantity": "T30 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: standard deviation of the error",
       "kind": "mask",
       "expected": {
-        "label": "at most 3 %"
+        "label": "at most 2.22 % (Eq. (4) and (5), N = 1, n = 10)"
       },
       "computed": {
         "label": "1.94 %"
@@ -17244,7 +17244,7 @@
         "value": 1.944
       },
       "binding": {
-        "upper": 3.0
+        "upper": 2.2154387859032596
       },
       "precision": 2,
       "verdict": "pass"
@@ -17352,23 +17352,23 @@
       "verdict": "pass"
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-1/t20-of-decaying-noise-t-2-s-100-hz-one-third-octave-b-t-46-32-draws-standard-deviation-of-the-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-7-1-eq-4-5-and-7-2/t20-of-decaying-noise-t-2-s-100-hz-one-third-octave-b-t-46-32-draws-standard-deviation-of-the-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
-        "cite": "ISO 3382-1:2009 Eq. (1)",
+        "cite": "ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2",
         "documents": [
           {
             "kind": "standard",
             "designation": "ISO 3382-1",
             "edition": "2009",
-            "clause": "Eq. (1)"
+            "clause": "7.1 Eq. (4), (5) and 7.2"
           }
         ]
       },
       "quantity": "T20 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: standard deviation of the error",
       "kind": "mask",
       "expected": {
-        "label": "at most 15 %"
+        "label": "at most 14.15 % (Eq. (4) and (5), N = 1, n = 10)"
       },
       "computed": {
         "label": "9.96 %"
@@ -17382,7 +17382,7 @@
         "value": 9.957
       },
       "binding": {
-        "upper": 15.0
+        "upper": 14.153936309150124
       },
       "precision": 2,
       "verdict": "pass"
@@ -17421,23 +17421,23 @@
       "verdict": "pass"
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-1/t30-of-decaying-noise-t-2-s-100-hz-one-third-octave-b-t-46-32-draws-standard-deviation-of-the-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-7-1-eq-4-5-and-7-2/t30-of-decaying-noise-t-2-s-100-hz-one-third-octave-b-t-46-32-draws-standard-deviation-of-the-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
-        "cite": "ISO 3382-1:2009 Eq. (1)",
+        "cite": "ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2",
         "documents": [
           {
             "kind": "standard",
             "designation": "ISO 3382-1",
             "edition": "2009",
-            "clause": "Eq. (1)"
+            "clause": "7.1 Eq. (4), (5) and 7.2"
           }
         ]
       },
       "quantity": "T30 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: standard deviation of the error",
       "kind": "mask",
       "expected": {
-        "label": "at most 10 %"
+        "label": "at most 8.7 % (Eq. (4) and (5), N = 1, n = 10)"
       },
       "computed": {
         "label": "6.64 %"
@@ -17451,7 +17451,7 @@
         "value": 6.643
       },
       "binding": {
-        "upper": 10.0
+        "upper": 8.70382224882439
       },
       "precision": 2,
       "verdict": "pass"

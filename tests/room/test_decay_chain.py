@@ -10,7 +10,9 @@ that does not come from the code under test:
   the oracle of the decay times. ISO 3382-2:2008, 7.3 gives the product of
   bandwidth and decay time a filter can resolve: above 16 for the traditional
   forward analysis, above 4 with the time-reversal technique of its NOTE. The
-  tolerances at each product are about twice the deviation measured.
+  tolerance at each product covers the larger of the deviations measured in
+  the two bands, the octave's: the one-third octave is inside it with room
+  to spare (T20 1.62 % against 5 % at B T = 4, 0.01 % against 0.5 % at 16).
 - **Two impulses**, 1 at the direct sound and 0.5 after 100 ms, split their
   energy 1 to 0.25 in every band: C80 = C50 = 20 lg 2 dB, D50 = 0.8 and
   Ts = 20 ms (ISO 3382-1:2009, Equations (A.10), (A.11) and (A.13)).
@@ -662,12 +664,13 @@ def test_decay_filtering_of_a_result_is_one_of_the_two() -> None:
 @pytest.mark.parametrize(
     ("fraction", "limits", "fc"),
     [
+        (2, (835.0, 848.0), 1000.0 * G ** (-1 / 4)),
         (6, (940.0, 948.0), 1000.0 * G ** (-1 / 12)),
         (12, (970.0, 973.0), 1000.0 * G ** (-1 / 24)),
         (24, (985.0, 986.5), 1000.0 * G ** (-1 / 48)),
         (12, (122.0, 122.6), 1000.0 * G ** (-73 / 24)),
     ],
-    ids=["1 kHz 1/6", "1 kHz 1/12", "1 kHz 1/24", "125 Hz 1/12"],
+    ids=["1 kHz 1/2", "1 kHz 1/6", "1 kHz 1/12", "1 kHz 1/24", "125 Hz 1/12"],
 )
 def test_narrower_fractions_take_the_width_of_their_band(
     fraction: int, limits: tuple[float, float], fc: float
@@ -676,7 +679,7 @@ def test_narrower_fractions_take_the_width_of_their_band(
 
     ``fc (G^(1/(2b)) - G^(-1/(2b)))``, and the constants in 1/B hold there:
     the damped mode reads T20 within 2.5 % and T30 within 1.5 % from B T = 4
-    up (measured worst +1.58 % and +0.75 %).
+    up (measured worst +1.97 % and +0.91 %, both in the half-octave band).
     """
     bandwidth = fc * (G ** (1 / (2 * fraction)) - G ** (-1 / (2 * fraction)))
     t20, t30 = [], []
@@ -1048,30 +1051,173 @@ def test_decay_time_over_the_ranges_of_room_parameters() -> None:
     assert t20.decay_filtering == "time_reversed"
 
 
-@pytest.mark.parametrize("band", BANDS, ids=BAND_IDS)
-def test_decay_time_over_10_db_of_a_structural_decay(band: Band) -> None:
+def test_decay_time_over_10_db_of_a_structural_decay() -> None:
     """The -5 dB to -15 dB of ISO 10848-1:2017, 7.3.4 on a damped mode.
 
-    At B T = 5, worst of the two phases: +3.30 % in the octave and +1.50 % in
-    the third, inside the 5 % just noticeable difference of ISO 3382-1:2009,
-    Table A.1. A 10 dB range is the shortest the standards evaluate, and the
-    one the ringing of the filter weighs most on.
+    7.3.5 states the limit of the time-reversal technique for
+    one-third-octave bands, "approximately four times lower" than the
+    ``Ts > 70/f`` of forward analysis. At B T = 5 in the 100 Hz one-third
+    octave, worst of the two phases: +1.50 %, inside the 5 % just noticeable
+    difference of ISO 3382-1:2009, Table A.1, and the result is flagged
+    valid. A 10 dB range is the shortest the standards evaluate, and the one
+    the ringing of the filter weighs most on.
     """
-    fraction, limits, fc, bandwidth = band
+    fraction, limits, fc, bandwidth = THIRD_100
     t60 = 5.0 / bandwidth
-    times = [
-        float(
-            room.decay_time(
-                damped_mode(fc, t60, phase),
-                FS,
-                limits=limits,
-                fraction=fraction,
-                evaluation_range=(-5.0, -15.0),
-            ).times[0]
+    results = [
+        room.decay_time(
+            damped_mode(fc, t60, phase),
+            FS,
+            limits=limits,
+            fraction=fraction,
+            evaluation_range=(-5.0, -15.0),
         )
         for phase in (0.0, np.pi / 2)
     ]
-    assert abs(worst_error_percent(times, t60)) < 5.0
+    times = [float(result.times[0]) for result in results]
+    assert abs(worst_error_percent(times, t60)) < 3.0
+    assert all(bool(result.valid[0]) for result in results)
+
+
+@pytest.mark.parametrize(
+    ("band", "evaluation_range", "least_percent"),
+    [
+        (OCTAVE_125, (-1.0, -11.0), 20.0),
+        (OCTAVE_125, (-3.0, -13.0), 5.0),
+        (THIRD_100, (-1.0, -11.0), 20.0),
+        (THIRD_100, (-3.0, -13.0), 5.0),
+    ],
+    ids=["octave -1 to -11", "octave -3 to -13", "third -1 to -11", "third -3 to -13"],
+)
+def test_a_range_that_starts_above_minus_5_db_needs_bt_16_in_reverse_too(
+    band: Band, evaluation_range: tuple[float, float], least_percent: float
+) -> None:
+    """The B T > 4 of the time-reversal technique is not that of every range.
+
+    The curve of a band filtered in reverse is already below 0 dB when the
+    direct sound arrives, so a range that starts above -5 dB begins in the
+    ringing of the filter. At B T = 5, worst of the two phases, the mode
+    reads +32.7 % and +8.3 % long in the octave over -1 dB to -11 dB and
+    -3 dB to -13 dB, and +24.0 % and +6.4 % in the one-third octave; the
+    result is not flagged valid and the warning names the range. At
+    B T = 17 the same ranges read within 1 % (measured +0.91 % at most) and
+    nothing is said.
+    """
+    fraction, limits, fc, bandwidth = band
+    upper, lower = evaluation_range
+    t60 = 5.0 / bandwidth
+    times = []
+    for phase in (0.0, np.pi / 2):
+        mode = damped_mode(fc, t60, phase)
+        with pytest.warns(
+            room.RoomAcousticsWarning,
+            match=rf"not above the 16 that the range {upper:g} dB to {lower:g} dB "
+            r"keeps in this band\. .*ISO 10848-1:2017, 7\.3\.5",
+        ):
+            short = room.decay_time(
+                mode,
+                FS,
+                limits=limits,
+                fraction=fraction,
+                evaluation_range=evaluation_range,
+            )
+        assert not bool(short.valid[0])
+        times.append(float(short.times[0]))
+    assert worst_error_percent(times, t60) > least_percent
+    t60 = 17.0 / bandwidth
+    resolved = [
+        room.decay_time(
+            damped_mode(fc, t60, phase),
+            FS,
+            limits=limits,
+            fraction=fraction,
+            evaluation_range=evaluation_range,
+        )
+        for phase in (0.0, np.pi / 2)
+    ]
+    assert all(bool(result.valid[0]) for result in resolved)
+    assert abs(worst_error_percent([float(r.times[0]) for r in resolved], t60)) < 1.5
+
+
+@pytest.mark.parametrize(
+    ("evaluation_range", "percent"),
+    [((-5.0, -15.0), 5.0), ((-5.0, -20.0), 2.5)],
+    ids=["-5 to -15", "-5 to -20"],
+)
+def test_a_short_range_needs_bt_16_in_an_octave_band(
+    evaluation_range: tuple[float, float], percent: float
+) -> None:
+    """Under 20 dB of range, B T > 4 is kept to one-third-octave bands.
+
+    ISO 10848-1:2017, 7.3.5 states the limit of the time-reversal technique
+    for one-third-octave bands. In the 125 Hz octave at B T = 5, -5 dB to
+    -15 dB reads +3.30 % long and -5 dB to -20 dB +1.35 %, but +10.7 % and
+    +5.9 % at B T = 4.01, over the 5 % just noticeable difference of
+    ISO 3382-1:2009, Table A.1; the one-third octave reads +5.2 % and
+    +2.6 % there. The octave band is therefore held to 16 and the
+    one-third octave to 4.
+    """
+    upper, lower = evaluation_range
+    for band, flagged in ((OCTAVE_125, False), (THIRD_100, True)):
+        fraction, limits, fc, bandwidth = band
+        t60 = 5.0 / bandwidth
+        ir = damped_mode(fc, t60, 0.0)
+        if flagged:
+            result = room.decay_time(
+                ir,
+                FS,
+                limits=limits,
+                fraction=fraction,
+                evaluation_range=evaluation_range,
+            )
+        else:
+            with pytest.warns(
+                room.RoomAcousticsWarning,
+                match=rf"the range {upper:g} dB to {lower:g} dB keeps in this band",
+            ):
+                result = room.decay_time(
+                    ir,
+                    FS,
+                    limits=limits,
+                    fraction=fraction,
+                    evaluation_range=evaluation_range,
+                )
+        assert bool(result.valid[0]) is flagged
+        assert abs(100.0 * (float(result.times[0]) / t60 - 1.0)) < percent
+
+
+def test_forward_analysis_of_a_short_range_is_not_told_to_reverse() -> None:
+    """The advice to analyse in reverse is given only where it would help.
+
+    Forward analysis of -1 dB to -11 dB at B T = 5 fails the 16 of
+    ISO 3382-2:2008, 7.3, and the time-reversed analysis of that range needs
+    16 too, so the warning stops at the clause. Over -10 dB to -30 dB the
+    time-reversed analysis would resolve the decay, and the warning says so.
+    """
+    fraction, limits, fc, bandwidth = OCTAVE_125
+    ir = damped_mode(fc, 5.0 / bandwidth, 0.0)
+    with pytest.warns(
+        room.RoomAcousticsWarning, match=r"7\.3 asks of forward analysis\.$"
+    ):
+        room.decay_time(
+            ir,
+            FS,
+            limits=limits,
+            fraction=fraction,
+            evaluation_range=(-1.0, -11.0),
+            decay_filtering="forward",
+        )
+    with pytest.warns(
+        room.RoomAcousticsWarning, match=r"'time_reversed' is reliable from B T > 4"
+    ):
+        room.decay_time(
+            ir,
+            FS,
+            limits=limits,
+            fraction=fraction,
+            evaluation_range=(-10.0, -30.0),
+            decay_filtering="forward",
+        )
 
 
 @pytest.mark.parametrize("t60", [0.5, 1.0])
@@ -1255,6 +1401,65 @@ def test_decay_time_validity_follows_its_range_and_its_analysis() -> None:
     )
     assert not bool(result((0.0, -10.0), 60.0, **narrow).valid[0])
     assert not bool(result((-5.0, -25.0), 60.0, times=np.array([np.nan])).valid[0])
+
+
+def test_decay_time_validity_takes_bt_4_only_over_the_ranges_it_holds_for() -> None:
+    """B T > 4 in reverse: from -5 dB over 20 dB, or over 10 dB in a narrow band.
+
+    A band of 10 Hz and a decay time of 1 s make B T = 10, between the two
+    limits. At 100 Hz that band is narrower than a one-third octave
+    (0.23 x 100 Hz = 23 Hz) and at 20 Hz it is wider than one.
+    """
+
+    def valid(
+        evaluation_range: tuple[float, float],
+        frequency: float | None,
+        decay_filtering: str = "time_reversed",
+    ) -> bool:
+        record = room.DecayTimeResult(
+            frequencies=None if frequency is None else np.array([frequency]),
+            times=np.array([1.0]),
+            evaluation_range=evaluation_range,
+            dynamic_range=np.array([90.0]),
+            truncation_level=np.array([-80.0]),
+            bandwidth=np.array([10.0]),
+            nonlinearity=np.array([0.0]),
+            decay_filtering=decay_filtering,  # type: ignore[arg-type]
+        )
+        return bool(record.valid[0])
+
+    for evaluation_range in ((-5.0, -25.0), (-5.0, -35.0), (-10.0, -30.0)):
+        assert valid(evaluation_range, 100.0)
+        assert valid(evaluation_range, 20.0)
+        assert valid(evaluation_range, None)
+        assert not valid(evaluation_range, 100.0, "forward")
+    for evaluation_range in ((-5.0, -15.0), (-5.0, -20.0), (-10.0, -20.0)):
+        assert valid(evaluation_range, 100.0)
+        assert not valid(evaluation_range, 20.0)
+        assert not valid(evaluation_range, None)
+        assert not valid(evaluation_range, 100.0, "forward")
+    for evaluation_range in (
+        (-1.0, -11.0),
+        (-3.0, -13.0),
+        (-4.9, -40.0),
+        (-5.0, -14.0),
+    ):
+        assert not valid(evaluation_range, 100.0)
+        assert not valid(evaluation_range, 20.0)
+    third = room.DecayTimeResult(
+        frequencies=np.array([100.0]),
+        times=np.array([0.3]),
+        evaluation_range=(-5.0, -15.0),
+        dynamic_range=np.array([90.0]),
+        truncation_level=np.array([-80.0]),
+        bandwidth=np.array([0.23 * 100.0]),
+        nonlinearity=np.array([0.0]),
+    )
+    assert bool(third.valid[0])
+    octave = dataclasses.replace(
+        third, bandwidth=np.array([0.71 * 100.0]), times=np.array([0.1])
+    )
+    assert not bool(octave.valid[0])
 
 
 def test_decay_time_from_0_db_is_judged_on_the_span_of_its_fit() -> None:

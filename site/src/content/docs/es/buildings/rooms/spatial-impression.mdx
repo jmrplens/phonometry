@@ -172,6 +172,18 @@ Dos salas, una con reflexiones simétricas por los dos lados y otra sin
 ninguna reflexión lateral, saldrían idénticas y a cero. La biblioteca lee
 la página.
 
+**El ruido en las ventanas.** Las dos ventanas de $J_\mathrm{LF}$ son
+cerradas, de 75 ms y 80 ms, así que el ruido estacionario entra en las dos y
+se cancela casi todo en el cociente. Donde se ve que las dos respuestas
+llegan a su ruido en una banda, la potencia media del ruido de cada una se
+resta de su propia ventana: con ruido 50 dB bajo el sonido directo, la
+fracción de la octava de 4 kHz salía 0,0044 alta en la media de 12 registros
+y sale 0,0004 alta. $J_\mathrm{LFC}$ es una suma de productos de dos
+presiones, no de potencias, y de ella no se resta nada. Todas las ventanas
+se cuentan desde el inicio del sonido directo de la respuesta
+omnidireccional, y un `AuditoriumWarning` avisa cuando ese inicio no se pudo
+distinguir del fondo, con el pico a menos de 35 dB de lo que lo precede.
+
 ## 3. Envolvimiento: el nivel de lo que llega tarde
 
 $J_\mathrm{LF}$ es una fracción, así que cancela su propia calibración. El

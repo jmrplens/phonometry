@@ -470,12 +470,14 @@ plt.show()
 
 El tamaño del efecto sigue a la anchura de banda. Con ruido que decae con un
 tiempo de reverberación de 1 s, buscando el inicio banda a banda y dividiendo
-después del filtro (lo que hacía phonometry hasta la 4.1.0), la media de 20
-registros quedaba 3,3 dB por debajo del C80 de forma cerrada en el tercio de
-octava de 100 Hz y 2,1 dB por debajo en la octava de 63 Hz, con el tiempo
-central 31 ms y 19 ms largo. Enventanados antes de filtrar, los mismos
-registros quedan a menos de 0,4 dB y 0,1 dB de él, y 2 ms y 4 ms largos.
-Desde 1 kHz hacia arriba los dos análisis coinciden a menos de 0,1 dB en las
+después del filtro (lo que hacía phonometry hasta la 4.1.0), la media de 400
+registros, tomada en decibelios, quedaba 3,7 dB por debajo del C80 de forma
+cerrada en el tercio de octava de 100 Hz y 1,9 dB por debajo en la octava de
+63 Hz, con el tiempo central 34 ms y 19 ms más largo. Enventanados antes de
+filtrar, los mismos registros quedan 0,5 dB y 0,3 dB por debajo de él en la
+media, con el tiempo central 7 ms y 5 ms más largo. Un registro se dispersa
+en torno a su media unos 4 dB y 3 dB, y unos 24 ms y 18 ms, con cualquiera de
+los dos análisis. Desde 1 kHz hacia arriba los dos análisis coinciden a menos de 0,1 dB en las
 octavas y a menos de 0,4 dB en los tercios de octava.
 
 ### Leer EDT, T20 y T30 unos frente a otros
@@ -616,10 +618,10 @@ print(round(room.min_reliable_reverberation_time(width, time_reversed=True), 3))
 
 *El error del T20 en un decaimiento conocido en forma cerrada, un modo
 amortiguado en el centro de la banda, frente a $B\,T$: en cada punto, el
-mayor de dieciséis fases con las que puede empezar el modo. Analizado en
-directo (rojo), la resonancia del propio filtro se lee como reverberación: el
-T20 sale el doble de largo con $B\,T$ = 4 en la octava y todavía un 17 %
-largo con 8. Con inversión temporal (azul), la misma banda queda a menos del
+mayor error de las dieciséis fases con las que puede empezar el modo.
+Analizado en directo (rojo), la resonancia del propio filtro se lee como
+reverberación: el T20 sale el doble de largo con $B\,T$ = 4 en la octava y
+todavía un 17 % más largo con 8. Con inversión temporal (azul), la misma banda queda a menos del
 4 % con $B\,T$ = 4 y a menos del 1,2 % desde 5. Las líneas de puntos son los dos
 límites de la ISO 3382-2, 7.3, cada uno donde su curva ya ha entrado con
 margen en la diferencia apenas perceptible del 5 %.*
@@ -692,8 +694,9 @@ seis veces `early_decay_span`, el tiempo que tardaron los primeros 10 dB: el
 tiempo de decaimiento de una recta que cae igual de rápido, que debe superar
 16 porque la curva de la que sale el EDT se enventana y no se invierte en el
 tiempo. Una banda que no supera la prueba del apartado 7.3 lanza además un
-`RoomAcousticsWarning` que nombra la banda, su tiempo de decaimiento y su
-$B\,T$, como arriba.
+`RoomAcousticsWarning` que nombra la banda más baja que no la supera, su
+tiempo de decaimiento y su $B\,T$, como arriba; los indicadores `t20_valid`
+y `t30_valid` señalan las demás.
 
 **La forma.** Un tiempo de reverberación representa un decaimiento entero
 solo si el decaimiento es una recta. El anexo B de la ISO 3382-2 da dos
@@ -735,7 +738,7 @@ por banda como `dynamic_range`. La ISO 3382-1, 5.3.3, da la regla para una
 integración que se detiene en el ruido y no añade nada por la cola que
 cortó: el ruido debe quedar al menos el rango de evaluación más 15 dB por
 debajo del máximo, 35 dB para T20 y 45 dB para T30, para que el tiempo no
-salga más de un 5 % corto (Hak, Wenmaekers y van Luxemburg, 2012, estudian lo
+salga más de un 5 % más corto (Hak, Wenmaekers y van Luxemburg, 2012, estudian lo
 que el rango de decaimiento le hace a cada parámetro derivado).
 `room_parameters` compensa esa cola y resta el ruido, así que lo que queda es
 un error de otra clase: pequeño en la media y disperso de un registro a otro.
@@ -771,8 +774,8 @@ el ruido. Una banda con tan poco margen que la respuesta cae menos de 0,5 dB
 en ese tramo no da recta: T20 y T30 son NaN, `truncation_level` es `inf`, no
 se trunca ni se añade nada, y EDT, C50, C80, D50 y $T_\mathrm{S}$ son los del
 registro entero, ruido incluido. Cuando el registro contiene su fondo antes
-del sonido directo y acaba en él, un `RoomAcousticsWarning` nombra la banda.
-En la capilla medida más abajo, con ruido blanco 45 dB bajo el máximo del
+del sonido directo y acaba en él, un `RoomAcousticsWarning` nombra la más
+baja de esas bandas; `truncation_level` es `inf` en todas ellas. En la capilla medida más abajo, con ruido blanco 45 dB bajo el máximo del
 registro, el tercio de octava de 250 Hz conserva 27 dB de rango dinámico y su
 tiempo central da 2,55 s donde el de la sala es 0,26 s: un valor que se
 descarta, como dice el aviso.
@@ -790,7 +793,7 @@ posterior se sustituye por la continuación exponencial del decaimiento. Las
 líneas verdes son los rangos que phonometry pide antes de dar por válidos el
 EDT, el T20 y el T30.*
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_range_bias.svg" alt="Dos paneles con un eje de porcentaje común, la octava de 1 kilohercio y el tercio de octava de 100 hercios, que representan frente al rango dinámico devuelto, de 46 a 73 decibelios, cuánto mueve un suelo de ruido el T20 y el T30 de 24 decaimientos sintéticos de un segundo: las dos líneas de media se mantienen a menos de medio punto porcentual de cero en ambos paneles, mientras que la banda que contiene los 24 registros mide menos de un tres por ciento de ancho en la octava y llega al once por ciento para el T20 y al ocho por ciento para el T30 en el tercio de octava junto a los indicadores de 46 y 54 decibelios, y se estrecha al crecer el rango" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_range_bias.svg" alt="Dos paneles con un eje de porcentaje común, la octava de 1 kilohercio y el tercio de octava de 100 hercios, que representan frente al rango dinámico devuelto, de 46 a 73 decibelios, cuánto mueve un suelo de ruido el T20 y el T30 de 24 decaimientos sintéticos de un segundo: las dos líneas de media se mantienen a menos de medio punto porcentual de cero en ambos paneles, mientras que la banda que contiene los 24 registros no se aparta más de un tres por ciento de cero en la octava y llega al once por ciento para el T20 y al ocho por ciento para el T30 en el tercio de octava junto a los indicadores de 46 y 54 decibelios, y se estrecha al crecer el rango" width="92%" />
 
 *Veinticuatro registros de ruido que decae con $T$ = 1,0 s, cada uno
 analizado con y sin suelo de ruido: el eje vertical es lo que movió el ruido
@@ -896,7 +899,7 @@ pruebas de los apartados anteriores.
 | :--- | :--- | :--- |
 | ISO 10848-1:2017, 7.3.4 | tiempo de reverberación estructural: «El rango de evaluación debe estar entre 5 dB y 15 dB» | `evaluation_range=(-5.0, -15.0)` |
 | ISO 17497-1:2004, 7.5 | coeficiente de dispersión: «Fijar el límite de integración en −30 dB y evaluar el tiempo de reverberación en el rango entre −5 dB y −20 dB» | `evaluation_range=(-5.0, -20.0), integration_limit=-30.0` |
-| ISO 3741:2010, 8.7 | potencia acústica en cámara reverberante: «solo los primeros 10 dB o 15 dB del decaimiento» | `evaluation_range=(0.0, -10.0)` o `(0.0, -15.0)` |
+| ISO 3741:2010, 8.7 | potencia acústica en cámara reverberante: «solo los primeros 10 dB o 15 dB del decaimiento», sin decir dónde empiezan | `evaluation_range=(0.0, -10.0)` o `(0.0, -15.0)` desde el nivel inicial; `(-5.0, -15.0)` o `(-5.0, -20.0)` con el inicio de la ISO 3382-2, 5 dB por debajo de él |
 
 Un rango que empieza por debajo de 0 dB se ajusta sobre la curva de
 reverberación, como el T20; un rango que empieza en 0 dB se ajusta desde el
@@ -904,6 +907,22 @@ inicio del sonido directo sobre la curva de la respuesta enventanada, como el
 EDT. Con `integration_limit` la integración inversa se detiene a ese nivel
 por debajo de la recta de decaimiento ajustada en el sonido directo y no se
 añade cola, cuando eso llega antes que el ruido.
+
+El $B\,T > 4$ del análisis con inversión temporal está enunciado para el T20
+y el T30 (la NOTA del apartado 7.3 de la ISO 3382-2:2008) y, en bandas de
+tercio de octava, para el tiempo de reverberación estructural (ISO
+10848-1:2017, 7.3.5). `valid` y el aviso lo aplican solo donde se ha medido
+que se cumple: en un rango que empieza 5 dB abajo o más y abarca 20 dB o más,
+en cualquier banda, o 10 dB o más en una banda de tercio de octava o más
+estrecha. Cualquier otro rango conserva el $B\,T > 16$ del análisis en
+directo, se use el análisis que se use. En un modo amortiguado con $B\,T$
+justo por encima de 4, con ocho fases de inicio, el T20 sale como mucho un
+3,7 % más largo en una banda de octava y el rango de 5 dB a 15 dB un 5,2 %
+más largo en una de tercio de octava, pero un 10,7 % más largo en una de
+octava. Un rango que empieza 3 dB abajo, que la NOTA del apartado 7.3.4 de
+la ISO 10848-1:2017 da por factible en frecuencias bajas y medias, sale ahí
+hasta un 18 % más largo, y uno que empieza 1 dB abajo hasta un 46 %. Desde
+$B\,T$ = 16 todos quedan a menos de un 1 %.
 
 ```python
 # `measured` y `per_band` son la respuesta de ejemplo y su resultado, del
@@ -930,11 +949,12 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   central integran hasta el final del decaimiento, y una banda que cae menos
   de 30 dB antes de su suelo de ruido o del final del registro deja más parte
   de esa integral a una cola extrapolada de la que el cociente soporta. El
-  aviso nombra la banda; no hay número que rescatar.
+  aviso nombra la más baja de esas bandas, y un `truncation_level` por encima
+  de −30 dB las señala todas; no hay número que rescatar.
 - **El EDT en bandas estrechas.** Los primeros 10 dB de un decaimiento han
   pasado antes de que un filtro estrecho tenga mucho que decir de ellos. En
   registros sueltos de ruido que decae con $T$ = 1 s (60 registros, 70 dB de
-  rango), el EDT del tercio de octava de 100 Hz salió un 10 % largo de media
+  rango), el EDT del tercio de octava de 100 Hz salió un 10 % más largo de media
   con una desviación típica del 34 %, donde el T20 se dispersó un 16 % y el
   T30 un 11 %; en la octava de 1 kHz los tres se dispersan un 5 %, un 3 % y un
   2 %. `edt_valid` señala las bandas que el filtro no puede resolver; la
@@ -1002,8 +1022,8 @@ una sola pasada del filtro sobre la respuesta invertida en el tiempo, y dos
 pasadas son otro filtro, con 6 dB de caída en los bordes de la banda donde el
 filtro normalizado tiene 3 dB, que resuena a los dos lados de cada sonido. En
 un modo amortiguado con $B\,T$ = 4 en una banda de tercio de octava daba un
-T20 entre un 31 % y un 32 % corto y un T30 entre un 42 % y un 46 % largo,
-según la fase con la que empieza el modo. El análisis por defecto es ahora la
+T20 entre un 31 % y un 32 % más corto y un T30 entre un 42 % y un 46 % más
+largo, según la fase con la que empieza el modo. El análisis por defecto es ahora la
 técnica de la NOTA, así que al argumento no le queda nada que elegir;
 quítalo, o pasa `decay_filtering="forward"` si lo que quieres es el análisis
 directo.
@@ -1163,11 +1183,12 @@ publicados. Los ocho desvíos son las dos familias que
 [el test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_room_nikolauskapelle_oracle.py)
 documenta y sujeta a tres JND en lugar de una.
 
-El tiempo central sale *más corto* que el del libro publicado en 28 ms,
-26 ms, 16 ms y 17 ms en las cuatro bandas de 100 Hz a 200 Hz y en 13 ms a
+El tiempo central sale *más corto* que el del libro de cálculo del depósito
+en 28 ms, 26 ms, 16 ms y 16 ms en las cuatro bandas de 100 Hz a 200 Hz y en 13 ms a
 315 Hz. Eso es el retardo del filtro de banda. Un análisis que toma el inicio
 de cada banda de la señal ya filtrada, como hacía phonometry hasta la 4.1.0,
-cae a menos de 1 ms del libro a 100 Hz y a menos de 5 ms en las cinco bandas,
+cae a menos de 1 ms del libro de cálculo a 100 Hz y a menos de 5 ms en las
+cinco bandas,
 así que los valores publicados llevan dentro ese retardo; `room_parameters`
 enventana la respuesta de banda ancha antes de filtrarla, que es lo que pide
 la ISO 3382-1, A.3.4, para que el retardo se quede fuera. Los dos coinciden

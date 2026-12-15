@@ -820,7 +820,8 @@ def apply_low_frequency_procedure(
         ``reverberation_time`` holds a text or a value that is not a real number.
     :warns ReverberationTimeWarning: when the 63 Hz octave reverberation time
         of the procedure, times the bandwidth of that filter, is not above 4
-        (ISO 3382-2:2008, 7.3, NOTE): 0.089 s or less.
+        (ISO 3382-2:2008, 7.3, NOTE): about 0.0894 s or less, with
+        B = 0.71 x 63 Hz.
     """
     result = _low_frequency_result(
         levels,

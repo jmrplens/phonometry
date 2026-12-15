@@ -2540,8 +2540,8 @@ def generate_image_source_order_convergence(output_dir: str) -> None:
         label="T30 from the synthetic RIR",
         zorder=5,
     )
-    # A response that ends before its decay has covered the range of T30 has
-    # no T30 at all: the low orders are left out of the line and counted.
+    # A response that ends before its decay is 10 dB past the -35 dB end of
+    # T30 has no T30: the low orders are left out of the line and counted.
     fitted = np.isfinite(t30)
     first_order = int(orders[fitted][0])
     crossing = float(np.interp(eyring, t30[fitted], orders[fitted]))
@@ -2574,7 +2574,7 @@ def generate_image_source_order_convergence(output_dir: str) -> None:
         r"room 7 × 5 × 3 m, $\alpha$ = 0.12",
         r"$V$ = 105 m³, $S$ = 142 m², $f_{\mathrm{s}}$ = 48 kHz",
         "shaded: ±10 % around Eyring",
-        f"under order {first_order} the response ends before the fit range: no T30",
+        f"under order {first_order} the response ends less than 45 dB down: no T30",
     ]
     ax.text(
         0.985,

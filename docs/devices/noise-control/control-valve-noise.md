@@ -66,7 +66,9 @@ list with "Regime V if $x_{CE} < x$" and Table 3 prints $x_{CE} \le x$ for the
 same row, while its regime IV row ends $x \le x_{CE}$. Read as the table
 prints it, the single point $x = x_{CE}$ belongs to two regimes at once. The
 clause is the normative text and its list is consistent, so `flow_regime`
-follows the clause.
+follows the clause. The
+[errata register](https://phonometry.dev/reference/errata/iec-60534/#iec-60534-8-32010-clause-52-and-table-3-regime-v-opens-at-xce-in-the-table-and-above-it-in-the-clause)
+records the two printings.
 
 ## 2. The jet, which is not the valve
 
@@ -104,9 +106,11 @@ whichever coefficient the valve is rated in.
 gives $d_o = 0.010$ m in all six columns where Equation (8c) with the
 annex's own $N_O = 6$ and $A = 0.00137$ m² gives $0.102$ m. The row below
 settles it: the printed $F_d = 0.30$ is $0.030/0.102$, and it would be
-3.0 with the printed $d_o$. That one is in the errata register too, along with
-a piping geometry factor the annex prints rounded to 0.98 and computed with
-0.984.
+3.0 with the printed $d_o$. That one is in the
+[errata register](https://phonometry.dev/reference/errata/iec-60534/#iec-60534-8-32010-table-a1-an-equivalent-orifice-diameter-ten-times-too-small-contradicted-by-the-row-below-it)
+too, along with
+[a piping geometry factor](https://phonometry.dev/reference/errata/iec-60534/#iec-60534-8-32010-annex-a-the-piping-geometry-factor-is-printed-rounded-and-the-annex-did-not-use-the-rounded-value)
+the annex prints rounded to 0.98 and computed with 0.984.
 
 ## 3. The whole of Clause 5, in one call
 

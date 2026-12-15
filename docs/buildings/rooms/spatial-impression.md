@@ -125,6 +125,18 @@ Two rooms, one with mirror-image reflections from both sides and one with
 no lateral reflections at all, would come out identical and zero. The
 library reads the page.
 
+**Noise in the windows.** Both windows of $J_\mathrm{LF}$ are closed, 75 ms
+and 80 ms long, so stationary noise enters both and mostly cancels in the
+ratio. Where both responses are seen to meet their noise in a band, the mean
+noise power of each is taken out of its own window: with noise 50 dB under
+the direct sound, the fraction of the 4 kHz octave read 0.0044 high in the
+mean of 12 records and reads 0.0004 high. $J_\mathrm{LFC}$ is a sum of
+products of two pressures, not of powers, and nothing is taken out of it.
+Every window is counted from the start of the direct sound of the
+omnidirectional response, and an `AuditoriumWarning` says when that start
+could not be told from the background, the peak standing less than 35 dB
+above what precedes it.
+
 ## 3. Envelopment: the level of what arrives late
 
 $J_\mathrm{LF}$ is a fraction, so it cancels its own calibration. The late

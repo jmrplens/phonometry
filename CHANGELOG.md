@@ -26,9 +26,11 @@ from a short decay; the upgrading guide lists every one with its size.
   mode starts with, within 2 % now), and up to 4.6 % higher in the
   one-third-octave bands of a measured chapel with a 4 s decay.
 - C50, C80 and D50: higher at low frequencies, by 1.5 dB (C50) and 0.95 dB
-  (C80) in the 100 Hz one-third-octave band of that chapel, and by 8 dB (C80)
-  in the same band of decaying noise with T = 0.3 s, which read 8.0 dB low and
-  now reads 0.04 dB low.
+  (C80) in the 100 Hz one-third-octave band of that chapel, and by about 9 dB
+  (C80) in the same band of decaying noise with T = 0.3 s, which read 9.0 dB
+  low in the mean of 400 records taken in decibels and now reads 0.05 dB low,
+  within the 0.25 dB standard error of that mean; one record scatters by
+  about 5 dB in both versions.
 - Ts: shorter by the delay of the band filter, 28 ms in the 100 Hz
   one-third-octave band of the chapel, 12 ms at 250 Hz and 4 ms at 1 kHz.
 - `stage_support`: on synthetic platform responses ST_Early falls by 1.3 dB in
@@ -36,12 +38,17 @@ from a short decay; the upgrading guide lists every one with its size.
   form. `late_lateral_sound_level` falls by 1.2 dB at 63 Hz and 0.4 dB at
   125 Hz; the cosine-weighted lateral fraction falls from 0.22 to 0.14 at
   125 Hz. `sound_strength` moves by 0.002 dB when its reference is long enough
-  and no longer depends on the length of the reference when it is not.
+  and no longer depends on the length of a reference that stands clear of its
+  noise when it is not. With stationary noise 50 dB under the direct sound,
+  ST_Late reads 0.9 dB to 1.1 dB lower from 500 Hz to 2 kHz, the noise of its
+  900 ms window taken out.
 - STI from `sti_from_impulse_response`: 0.0016 higher on the chapel. Decaying
   noise that starts at the first sample of its record reads 0.002 to 0.004
   lower in the mean of 20 records, for reverberation times from 0.125 s to
-  4 s, and up to 0.019 lower in a single record. `stipa` moves by 0.005 on a
-  5 s loopback and by 0.002 or less from 10 s.
+  4 s, and up to 0.019 lower in a single record. `stipa` moves according to
+  the noise of the signal: on ideal loopbacks of `stipa_signal` with seeds 0
+  to 19, by 0.026 down to 0.007 up at 5 s (0.005 down in the mean) and by
+  0.010 down to 0.003 up at 10 s (0.001 down in the mean).
 
 ### Highlights
 
@@ -63,7 +70,12 @@ from a short decay; the upgrading guide lists every one with its size.
   ISO 10848-1:2017, 7.3.4, the −5 dB to −20 dB of ISO 17497-1 (with
   `integration_limit=-30.0`) and the first 10 dB or 15 dB of ISO 3741. It
   returns a `room.DecayTimeResult` with the times, the dynamic range, the
-  bandwidth, the non-linearity of each fit and one `valid` flag per band.
+  bandwidth, the non-linearity of each fit and one `valid` flag per band. The
+  flag takes the B T > 4 of the time-reversal technique only over the ranges
+  it was stated and measured for, from 5 dB down over 20 dB or more, and over
+  10 dB or more in a one-third-octave band (ISO 10848-1:2017, 7.3.5); any
+  other range is held to B T > 16. A range that starts 1 dB down read 46 %
+  long on a damped mode at B T = 4.2 in an octave band.
 - **The analysis of a decay is chosen by name.** `room_parameters`,
   `decay_curve` and `decay_time` take `decay_filtering`, `"time_reversed"` by
   default and `"forward"` for the traditional analysis
@@ -83,7 +95,7 @@ from a short decay; the upgrading guide lists every one with its size.
   `decay_time` warn when the peak stands less than 35 dB above the noise
   before it, so that the start of the direct sound cannot be found.
   `room_parameters` and `decay_time` warn when a decay time is shorter than
-  its band can resolve (7.3). `room_parameters` alone warns when a band decays
+  its band can resolve (7.3), naming the lowest band that fails. `room_parameters` alone warns when a band decays
   less than 30 dB before its noise floor or the end of the record, so that
   C, D and Ts rest on an extrapolated tail, and when no decay can be told
   from the background noise of a band, so that nothing is truncated there.
@@ -105,9 +117,10 @@ from a short decay; the upgrading guide lists every one with its size.
   a one-third-octave band (ISO 10848-1:2017, 7.3.5). The result is returned
   all the same.
 - **The ISO 3382 fiche states how the decay was evaluated.** `.report()` of a
-  `RoomAcousticsResult` prints the analysis technique with its B T limit and
-  the least-squares fit, as ISO 3382-2:2008, 9.2 k) asks, a non-linearity
-  column for T20 and T30, and a letter beside each value that does not pass
+  `RoomAcousticsResult` prints the least-squares fit, as ISO 3382-2:2008,
+  9.2 k) asks, the analysis technique with its B T limit (7.3), the noise
+  subtracted before the truncation point, a non-linearity column for T20 and
+  T30, and a letter beside each value that does not pass
   its flag: a for the dynamic range, b for a band too narrow for the decay.
 - **Two figures on what a band filter does to a decay.** The room acoustics
   guide draws the error of T20 against B T for the two analyses, and the two
@@ -119,10 +132,20 @@ from a short decay; the upgrading guide lists every one with its size.
   contribution the formula above it does not give; Formula (3) of
   ISO 10326-1:2016, where all four symbols carry the asterisk; and Clause 5.2
   against Table 3 of IEC 60534-8-3:2010 on where regime V opens.
+- **The auditorium measures say when their start cannot be trusted.**
+  `sound_strength`, `sound_pressure_exposure_level`,
+  `early_lateral_energy_fraction`, `late_lateral_sound_level`,
+  `stage_support` and `interaural_cross_correlation` emit an
+  `AuditoriumWarning` that names the response whose peak stands less than
+  35 dB above the noise before it, so that the start of its direct sound,
+  which every window is counted from, cannot be told from the background.
+  With the peak 32 dB over the noise the start was found 0.4 s early, J_LF at
+  125 Hz read 0.22 where it is 0.37, and nothing was said.
 - **The conformance report checks the decay analysis band by band.** Decay
   times, clarity, definition, centre time and the stage supports are held to
-  closed forms in each band, and the STI to the Schroeder modulation transfer
-  function of IEC 60268-16.
+  closed forms in each band, the spread of T20 and T30 on decaying noise to
+  Equations (4) and (5) of ISO 3382-1:2009, 7.1, and the STI to the Schroeder
+  modulation transfer function of IEC 60268-16.
 
 ### Changed
 
@@ -183,12 +206,27 @@ from a short decay; the upgrading guide lists every one with its size.
   inside the integral. A free-field reference cut 20 ms after its arrival read
   0.7 dB light at 125 Hz and one cut after 10 ms 11 dB light; both now give
   the value of a long reference to 0.01 dB, and the `AuditoriumWarning` about a
-  response too short for its filter is gone.
+  response too short for its filter is gone. A band of the reference that
+  stands less than 30 dB above its noise shows no decay to truncate: its mean
+  noise power is taken out of the whole integral, and an `AuditoriumWarning`
+  names `reference_ir`. A short pulse in white noise 45 dB under its peak
+  read 1.7 dB high at 125 Hz from 0.5 s of record and 4.9 dB high from 2 s;
+  the mean of 16 records now lands within 0.3 dB at either length, and one
+  record still scatters by decibels.
+- **Closed windows leave the noise out, as the clarity does.** `stage_support`
+  takes the mean noise power of a band that meets its noise out of each of
+  its three windows, and `early_lateral_energy_fraction` with
+  `weighting="squared"` out of both of its windows, where both responses meet
+  theirs. With stationary noise 50 dB under the direct sound, ST_Late read
+  0.9 dB to 1.1 dB high from 500 Hz to 2 kHz and reads within 0.02 dB in the
+  mean of 12 records. The cosine-weighted J_LFC is a sum of products of
+  pressures, and nothing is taken out of it.
 - **The octave bands of the STI are a pair that crosses 3 dB down.**
   `sti_from_impulse_response` and `stipa` analyse each band forward and
   backward with a pair of order 5 (order 6 in the 8 kHz band below about
-  27 kHz) that is 3.01 dB down at the band edges and at least 53.0 dB down at
-  the adjacent centres at 48 kHz, as IEC 60268-16:2020, A.3 asks; the pair
+  27 kHz) that is 3.01 dB down at the band edges and, at 48 kHz, 53.0 dB down
+  at the adjacent centre it rejects least (the 8 kHz band at 4 kHz), as
+  IEC 60268-16:2020, A.3.2 asks; the pair
   used before was 6 dB down at the edges. The exponential decays of C.3.3 come
   out within 0.0094 of their closed form.
 - **The guides no longer call forward-backward filtering the technique of
@@ -229,9 +267,9 @@ from a short decay; the upgrading guide lists every one with its size.
   fitted decay meets the noise and the tail compensated, as the integral of
   the sound strength is.
 - **The decay line a plot draws is the fit the decay time comes from.**
-  `.plot()` of a `DecayCurve` and of a `RoomAcousticsResult` drew a line
-  fitted apart from the analysis. They draw the evaluated range, the fitted
-  line and the level of the compensated tail of each band.
+  `.plot()` of a `DecayCurve` drew a line fitted apart from the analysis; it
+  now draws the line each decay time is read from, and none where the decay
+  time is NaN.
 - **`stipa` no longer reads the cuts of a record as modulation.** A record
   cut out of a signal that does not stop switches every out-of-band tone on
   and off in the eyes of the analysis filters, and the ringing of the two
@@ -240,9 +278,10 @@ from a short decay; the upgrading guide lists every one with its size.
   it, a record that starts 4 ms into the signal read 2.07 and 1.71, limited
   to 1, and one that starts on a zero of the tone 0.98 and 0.88. The time
   each band takes to ring out, 30 reciprocal bandwidths (0.34 s in the 125 Hz
-  band, 5 ms in the 8 kHz band), is left off both ends of its envelope, and
-  both read within 0.008 of the 0.969 the slope of the filter gives, wherever
-  the record is cut. The shortest record accepted is 1.76 s, where it was
+  band, 5 ms in the 8 kHz band), is left off both ends of the band before its
+  envelope is smoothed, and both read within 0.008 of the 0.969 the slope of
+  the filter gives, wherever the record is cut. The same test in the 8 kHz
+  band reads 0.869 to 0.871 against the 0.871 of its slope. The shortest record accepted is 1.76 s, where it was
   1.59 s.
 - **Stage support below 250 Hz is the stage's and not the filter's.** With the
   windows cut after the band filter, the 10 ms of direct sound rang into the

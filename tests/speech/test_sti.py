@@ -9,7 +9,7 @@ Validation vectors:
   e.g. (0.5; 0.5), (0.11182; 0.2), tol +/-0.01.
 - Indirect method (Ed.5 C.3.3): exponential-decay IRs vs the analytic
   Schroeder MTF m(F) = 1/sqrt(1 + (2 pi F T/13.8)^2).
-- Analysis filters (Ed.5 A.3, printed p. 51): the response each band gives
+- Analysis filters (Ed.5 A.3.2, printed p. 51): the response each band gives
   to a unit impulse against the four requirements of that page: the 3 dB
   crossing at the band edges, 42 dB at the centre of each adjacent band, the
   class 1 limits of IEC 61260-1:2014 (Table 1, 5.12.2 and 5.16) and the
@@ -255,7 +255,7 @@ def test_level_corrections_reduce_sti() -> None:
 
 
 # ---------------------------------------------------------------------------
-# Analysis filters (Ed.5 A.3, printed p. 51)
+# Analysis filters (Ed.5 A.3.2, printed p. 51)
 # ---------------------------------------------------------------------------
 
 # The octave ratio of IEC 61260-1:2014, 5.2, and the seven bands.
@@ -339,6 +339,10 @@ def test_only_the_top_band_at_a_low_rate_needs_a_higher_order() -> None:
     assert orders[22500.0] == [5, 5, 5, 5, 5, 5, 6]
     for fs in _PAIR_RATES[1:]:
         assert orders[fs] == [5] * 7
+    # The rule on both sides of the rate it turns at: an order-5 pair leaves
+    # the 4 kHz centre 41.94 dB down at 27.0 kHz and 42.06 dB at 27.1 kHz.
+    assert [len(sos) for sos in _analysis_pair(27000.0)] == [5, 5, 5, 5, 5, 5, 6]
+    assert [len(sos) for sos in _analysis_pair(27100.0)] == [5] * 7
     top = _CENTERS[-1]
     fifth = _pair_sections(22500.0, top / math.sqrt(_G), top * math.sqrt(_G), 5)
     assert _pair_attenuation(fifth, 22500.0, top, top / _G) == pytest.approx(
@@ -543,6 +547,49 @@ def test_stipa_reads_its_filter_slope_on_a_record_cut_from_a_tone(
         readings = speech.stipa(record, FS).mtf[0]
     assert np.all(readings < 1.0)
     assert readings == pytest.approx(expected, abs=0.01)
+
+
+@pytest.mark.parametrize("start_s", [0.0, 0.004, 0.37])
+def test_stipa_leaves_the_cuts_out_before_it_smooths_the_envelope(
+    start_s: float,
+) -> None:
+    """The ends are left off the squared band, not off its smoothed envelope.
+
+    The signal of IEC 60268-16:2020, C.4.2 for the 8 kHz band: a carrier at
+    8 kHz modulated at 2.5 Hz and 12.5 Hz and a steady tone at 4 kHz, 41 dB
+    above it. The pair passes the tone 52.3 dB down, so both modulation
+    transfer values are 1 / (1 + 2 x 10^((41 - 52.3) / 10)) = 0.871. The band
+    rings out in 5 ms, less than the 100 Hz low-pass of the envelope takes,
+    so with the ends taken off after that low-pass it had already spread the
+    click of each cut into what was kept: the three records read 0.880 and
+    0.890, 0.878 and 0.902, and 0.899 and 0.844. With the ends taken off the
+    squared band first they read 0.871 and 0.869 to 0.870 wherever the
+    record is cut.
+    """
+    t = start_s + np.arange(int(16.0 * FS)) / FS
+    envelope = 0.5 * (
+        1.0 + 0.55 * (np.sin(2 * np.pi * 2.50 * t) - np.sin(2 * np.pi * 12.50 * t))
+    )
+    carrier = np.sin(2 * np.pi * 8000.0 * t) * np.sqrt(np.maximum(envelope, 0.0))
+    record = carrier + 10.0 ** (41.0 / 20.0) * np.sin(2 * np.pi * 4000.0 * t)
+    tone_down_db = _pair_attenuation(_analysis_pair(FS)[6], FS, _CENTERS[6], 4000.0)
+    assert tone_down_db == pytest.approx(52.3, abs=0.05)
+    expected = 1.0 / (1.0 + 2.0 * 10.0 ** ((41.0 - tone_down_db) / 10.0))
+    with warnings.catch_warnings():
+        # The other six bands hold what leaks of the two tones and nothing
+        # else: some come out without energy and some with m above 1.3, and
+        # the function says both. Those two advisories, and no other, are
+        # let through by their messages.
+        warnings.filterwarnings(
+            "ignore", message="No energy in octave band", category=STIWarning
+        )
+        warnings.filterwarnings(
+            "ignore",
+            message="Modulation transfer values above 1.3 detected",
+            category=STIWarning,
+        )
+        readings = speech.stipa(record, FS).mtf[6]
+    assert readings == pytest.approx(expected, abs=0.004)
 
 
 def test_stipa_counts_its_periods_between_the_ends_it_leaves_out() -> None:

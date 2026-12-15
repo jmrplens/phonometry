@@ -130,10 +130,16 @@ class TestStageSupport:
         # Forty stage responses: a direct sound 12 dB over the energy of the
         # 20 ms to 100 ms window, 12 ms of silence, then noise that decays
         # 60 dB in 1.5 s. The expected window energies are integrals of the
-        # envelope. Measured mean error at 63, 125 and 250 Hz: -0.66, -0.10
-        # and -0.41 dB early (deviation of one draw 2.5, 1.3 and 1.0 dB),
-        # -0.25, -0.02 and -0.15 dB late. Filtered before windowing the same
-        # draws read +21.5, +7.9 and +0.7 dB early.
+        # envelope, and the direct sound is the same in every draw, so the
+        # closed form is the level of the mean energy ratio: the draws are
+        # averaged as energies. Averaged as levels they read lower by the
+        # spread of the draws alone (-0.66, -0.10 and -0.41 dB early). Measured
+        # error of the energy mean at 63, 125 and 250 Hz: -0.06, +0.10 and
+        # -0.31 dB early (standard error 0.35, 0.21 and 0.15 dB; one draw
+        # deviates by 2.4, 1.3 and 1.0 dB), -0.12, +0.07 and -0.10 dB late
+        # (standard error 0.17, 0.14 and 0.11 dB). Each band is held to three
+        # of its standard errors. Filtered before windowing the same draws
+        # read +21.5, +7.9 and +0.7 dB early.
         direct_energy = energy_between(0.020, 0.100) * 10.0**1.2
         shape = np.sqrt(envelope() / FS)
         early, late = [], []
@@ -147,8 +153,137 @@ class TestStageSupport:
             late.append(result.late)
         expected_early = 10.0 * math.log10(energy_between(0.020, 0.100) / direct_energy)
         expected_late = 10.0 * math.log10(energy_between(0.100, 1.000) / direct_energy)
-        assert np.mean(early, axis=0) == pytest.approx(expected_early, abs=1.0)
-        assert np.mean(late, axis=0) == pytest.approx(expected_late, abs=0.5)
+        early_error = energy_mean(np.array(early)) - expected_early
+        late_error = energy_mean(np.array(late)) - expected_late
+        assert np.all(np.abs(early_error) < (1.0, 0.6, 0.45))
+        assert np.all(np.abs(late_error) < (0.5, 0.42, 0.33))
+
+
+def platform(seed: int, noise_db: float | None = None) -> np.ndarray:
+    """A platform response: direct sound, floor reflection, reverberation.
+
+    A direct sound of 1, a reflection of 0.7 after 2.5 ms and, from 20 ms,
+    noise of amplitude 0.02 that falls 60 dB in 2 s, over 1.6 s; optionally
+    in stationary noise ``noise_db`` under the direct sound.
+    """
+    samples = DIRECT + round(1.6 * FS)
+    rng = np.random.default_rng(seed)
+    x = np.zeros(samples)
+    x[DIRECT] = 1.0
+    x[DIRECT + 120] = 0.7
+    late = samples - DIRECT - 960
+    x[DIRECT + 960 :] += (
+        0.02 * rng.standard_normal(late) * np.sqrt(envelope(2.0, late / FS))
+    )
+    if noise_db is not None:
+        background = np.random.default_rng(seed + 30).standard_normal(samples)
+        x = x + background * 10.0 ** (-noise_db / 20.0)
+    return x
+
+
+class TestStageSupportInNoise:
+    """Equations (C.1) and (C.2) with a background that runs through the record."""
+
+    def test_the_noise_of_the_late_window_is_taken_out(self) -> None:
+        # Twelve platform responses with stationary noise 50 dB under the
+        # direct sound, against the same responses without it. The late
+        # window is 0.9 s of that noise: left in, ST_Late reads +0.89, +1.00
+        # and +1.04 dB in the 500 Hz, 1 kHz and 2 kHz octaves (mean of four
+        # records). With the noise power of the band taken from each window
+        # the mean is +0.013, -0.006 and +0.008 dB off, and ST_Early -0.031,
+        # +0.038 and +0.018 dB.
+        early, late = [], []
+        for seed in range(12):
+            clean = room.stage_support(platform(seed), FS, limits=(500.0, 2000.0))
+            noisy = room.stage_support(platform(seed, 50.0), FS, limits=(500.0, 2000.0))
+            early.append(noisy.early - clean.early)
+            late.append(noisy.late - clean.late)
+        assert np.mean(late, axis=0) == pytest.approx(0.0, abs=0.05)
+        assert np.mean(early, axis=0) == pytest.approx(0.0, abs=0.1)
+
+    def test_a_response_without_noise_is_read_as_it_is(self) -> None:
+        # Digital silence follows the decay, so no band meets a noise floor
+        # and nothing is taken from any window: the supports are the plain
+        # energy ratios of Equations (C.1) and (C.2).
+        ir = train([(0.0, 1.0), (0.050, 0.5), (0.300, 0.25)])
+        result = room.stage_support(ir, FS)
+        assert result.early == pytest.approx(20.0 * math.log10(0.5), abs=1e-9)
+        assert result.late == pytest.approx(20.0 * math.log10(0.25), abs=1e-9)
+
+
+class TestOnsetInNoise:
+    """The start every window is counted from, against a loud background.
+
+    ISO 3382-1:2009, A.3.4 finds the start of the direct sound on the
+    broadband response. With the maximum 32 dB over the noise before it the
+    search lands in the noise: on this record 386 ms before the direct
+    sound, which sits at 0.5 s. Every measure counts its windows from there
+    and says so.
+    """
+
+    @staticmethod
+    def record(seed: int = 4, noise_db: float | None = 32.0) -> np.ndarray:
+        """Noise that falls 60 dB in 1.2 s behind a direct sound of 30."""
+        rng = np.random.default_rng(seed)
+        decay = rng.standard_normal(round(1.5 * FS)) * np.sqrt(envelope(1.2, 1.5))
+        decay[0] = 30.0
+        x = np.concatenate([np.zeros(FS // 2), decay])
+        if noise_db is not None:
+            x = x + rng.standard_normal(x.size) * 30.0 * 10.0 ** (-noise_db / 20.0)
+        return x
+
+    MATCH = r"The start of the direct sound of '{}' could not be told from the"
+
+    def test_each_measure_reports_a_start_it_cannot_trust(self) -> None:
+        omni = self.record()
+        lateral = 0.5 * self.record(seed=9)
+        limits = (1000.0, 4000.0)
+        with pytest.warns(room.AuditoriumWarning, match=self.MATCH.format("ir")):
+            room.stage_support(omni, FS)
+        with pytest.warns(room.AuditoriumWarning, match=self.MATCH.format("ir")):
+            room.early_lateral_energy_fraction(omni, lateral, FS)
+        with pytest.warns(room.AuditoriumWarning, match=self.MATCH.format("ir")):
+            room.late_lateral_sound_level(
+                omni, lateral, fs=FS, reference_level=0.0, limits=limits
+            )
+        with pytest.warns(room.AuditoriumWarning, match=self.MATCH.format("ir")):
+            room.sound_pressure_exposure_level(omni, FS, limits=limits)
+
+    def test_the_strength_reports_the_start_of_each_response(self) -> None:
+        # The record falls 32 dB to its noise, so the sound strength says
+        # that as well, of the room response and of the reference.
+        omni = self.record()
+        reference = train([(0.0, 1.0)], seconds=0.3)
+        limits = (1000.0, 4000.0)
+        with (
+            pytest.warns(room.AuditoriumWarning, match="'ir' has a band that decays"),
+            pytest.warns(room.AuditoriumWarning, match=self.MATCH.format("ir")),
+        ):
+            room.sound_strength(omni, fs=FS, reference_level=0.0, limits=limits)
+        with (
+            pytest.warns(
+                room.AuditoriumWarning, match="'reference_ir' has a band that stands"
+            ),
+            pytest.warns(
+                room.AuditoriumWarning, match=self.MATCH.format("reference_ir")
+            ),
+        ):
+            room.sound_strength(reference, omni, FS, limits=limits)
+
+    def test_the_ear_the_start_is_taken_from_is_named(self) -> None:
+        # The search lands 386 ms early in the left ear and 228 ms early in
+        # the right one, and the window is counted from the earlier of the two.
+        left, right = self.record(), self.record(seed=9)
+        with pytest.warns(room.AuditoriumWarning, match=self.MATCH.format("left")):
+            room.interaural_cross_correlation(
+                left, right, FS, window=room.IACC_EARLY_WINDOW_S
+            )
+
+    def test_a_start_40_db_over_the_noise_is_found_and_not_reported(self) -> None:
+        # The same record with the noise 40 dB down: the start is the direct
+        # sound, to the sample, and nothing is said of it.
+        result = room.stage_support(self.record(noise_db=40.0), FS)
+        assert np.all(np.isfinite(result.early))
 
 
 class TestEarlyLateralFraction:
@@ -197,6 +332,37 @@ class TestEarlyLateralFraction:
         error = np.mean(fractions, axis=0) - expected
         assert abs(error[0]) < 0.03
         assert np.max(np.abs(error[1:])) < 0.015
+
+    def test_the_noise_of_both_windows_is_taken_out_of_the_squared_fraction(
+        self,
+    ) -> None:
+        # Twelve pairs of decays behind a direct sound, with stationary noise
+        # 50 dB under it in both microphones, against the same pairs without
+        # it. In the 2 kHz and 4 kHz octaves both responses are seen to meet
+        # their noise in 11 and 12 of the pairs, and the noise power of each
+        # is taken from its window: the mean of J_LF is +0.0010 and +0.0004
+        # off, where with the noise left in it reads +0.0047 and +0.0044.
+        shape = np.sqrt(envelope(1.2, 1.5))
+        shifts = []
+        for seed in range(12):
+            rng = np.random.default_rng(seed)
+            omni = 0.05 * rng.standard_normal(shape.size) * shape
+            omni[0] = 1.0
+            lateral = 0.025 * rng.standard_normal(shape.size) * shape
+            lateral[:240] = 0.0
+            omni, lateral = after_silence(omni), after_silence(lateral)
+            clean = room.early_lateral_energy_fraction(
+                omni, lateral, FS, limits=(2000.0, 4000.0)
+            )
+            gain = 10.0 ** (-50.0 / 20.0)
+            noisy = room.early_lateral_energy_fraction(
+                omni + gain * rng.standard_normal(omni.size),
+                lateral + gain * rng.standard_normal(lateral.size),
+                FS,
+                limits=(2000.0, 4000.0),
+            )
+            shifts.append(noisy.energy_fraction - clean.energy_fraction)
+        assert np.mean(shifts, axis=0) == pytest.approx(0.0, abs=0.002)
 
 
 class TestImpulseLevel:
@@ -254,6 +420,101 @@ class TestImpulseLevel:
         ]
         assert levels[0] == pytest.approx(levels[2], abs=1e-9)
         assert levels[1] == pytest.approx(levels[2], abs=1e-9)
+
+
+def noisy_reference(seconds: float, noise_db: float, seed: int) -> np.ndarray:
+    """A three-sample arrival after 20 ms, in noise ``noise_db`` under its peak."""
+    samples = round(seconds * FS)
+    noise = np.random.default_rng(seed).standard_normal(samples)
+    return arrival(seconds) + noise * 10.0 ** (-noise_db / 20.0)
+
+
+def arrival(seconds: float) -> np.ndarray:
+    """The arrival of :func:`noisy_reference` alone, in digital silence."""
+    x = np.zeros(round(seconds * FS))
+    x[960:963] = [0.5, 1.0, -0.3]
+    return x
+
+
+class TestReferenceInNoise:
+    """Equation (A.2) on a free-field reference that noise runs through.
+
+    The truth is the level of the arrival alone, which a record of digital
+    silence gives exactly. With the noise 45 dB under the peak of the
+    broadband record, the 125 Hz and 250 Hz octaves of the arrival stand
+    22 dB and 24 dB over their noise: too little for a decay to be found,
+    so nothing can be truncated.
+    """
+
+    LIMITS = (125.0, 250.0)
+
+    def test_a_band_its_noise_buries_is_named(self) -> None:
+        # The reference decides G and L_J in every band, so a band of it
+        # that the noise buries is reported whatever the room response is.
+        room_ir = after_silence(
+            np.random.default_rng(3).standard_normal(3 * FS) * np.sqrt(envelope(1.0))
+        )
+        reference = noisy_reference(0.5, 45.0, 1)
+        with pytest.warns(
+            room.AuditoriumWarning,
+            match="'reference_ir' has a band that stands less than 30 dB above",
+        ):
+            room.sound_strength(room_ir, reference, FS, limits=self.LIMITS)
+        with pytest.warns(
+            room.AuditoriumWarning,
+            match="'reference_ir' has a band that stands less than 30 dB above",
+        ):
+            room.late_lateral_sound_level(
+                room_ir, 0.5 * room_ir, reference, FS, limits=self.LIMITS
+            )
+
+    @pytest.mark.parametrize("seconds", [0.5, 2.0])
+    def test_the_noise_of_a_buried_band_is_taken_from_its_level(
+        self, seconds: float
+    ) -> None:
+        # Sixteen records with the noise 45 dB down. Integrated whole, each
+        # band holds the noise of the whole record: +1.7 dB in both bands in
+        # 0.5 s and +4.9 dB and +4.8 dB in 2 s. With the noise power taken
+        # from every sample, the energy mean is +0.16 dB and -0.00 dB off in
+        # 0.5 s and +0.25 dB and +0.02 dB in 2 s. One record scatters about
+        # it with a standard deviation of 0.6 dB to 1.8 dB and by up to
+        # 4.4 dB, which is what the warning says.
+        truth = np.asarray(
+            room.sound_pressure_exposure_level(arrival(0.5), FS, limits=self.LIMITS)
+        )
+        levels = np.array(
+            [
+                room.sound_pressure_exposure_level(
+                    noisy_reference(seconds, 45.0, seed), FS, limits=self.LIMITS
+                )
+                for seed in range(16)
+            ]
+        )
+        assert energy_mean(levels) == pytest.approx(truth, abs=0.5)
+
+    def test_a_reference_30_db_over_its_noise_does_not_follow_its_length(
+        self,
+    ) -> None:
+        # With the noise 55 dB down the two bands stand 32 dB and 34 dB over
+        # it, a decay is found and the integral is truncated: records of
+        # 0.5 s and of 2 s agree within 0.018 dB over sixteen draws, each is
+        # within 0.35 dB of the arrival alone, and nothing is reported.
+        truth = np.asarray(
+            room.sound_pressure_exposure_level(arrival(0.5), FS, limits=self.LIMITS)
+        )
+        room_ir = arrival(0.5)
+        for seed in range(16):
+            short, long = (
+                room.sound_strength(
+                    room_ir,
+                    noisy_reference(seconds, 55.0, seed),
+                    FS,
+                    limits=self.LIMITS,
+                ).reference_level
+                for seconds in (0.5, 2.0)
+            )
+            assert short == pytest.approx(long, abs=0.04)
+            assert short == pytest.approx(truth, abs=0.7)
 
 
 @pytest.fixture(scope="module")

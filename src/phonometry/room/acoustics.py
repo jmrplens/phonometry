@@ -75,6 +75,10 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast, overload
 import numpy as np
 
 from .._internal.boundary import settled
+from .._internal.decay_limits import (
+    BANDWIDTH_PER_CENTRE_FREQUENCY,
+    TIME_REVERSED_BANDWIDTH_TIME_PRODUCT,
+)
 from .._internal.frozen import OwnsArrays
 from .._internal.resolve import resolve_fs
 from .._internal.types import as_float_or_array
@@ -190,12 +194,30 @@ _MIN_DYNAMIC_RANGE_DB: Mapping[tuple[float, float], float] = MappingProxyType(
 _DYNAMIC_RANGE_MARGIN_DB = 21.0
 _EARLY_DYNAMIC_RANGE_MARGIN_DB = 25.0
 
-#: The bandwidth-time product ISO 3382-2:2008, 7.3 NOTE asks a reliable decay
-#: time to clear when it is analysed with the time-reversal technique, and
-#: the fraction of the averaging detector's own reverberation time it must
-#: exceed ("BT > 4 and T > Tdet/4").
-_TIME_REVERSED_BANDWIDTH_TIME_PRODUCT = 4.0
+#: The fraction of the averaging detector's own reverberation time a decay
+#: time must exceed when it is analysed with the time-reversal technique
+#: (ISO 3382-2:2008, 7.3 NOTE: "BT > 4 and T > Tdet/4"). The product of the
+#: same NOTE is ``TIME_REVERSED_BANDWIDTH_TIME_PRODUCT``.
 _TIME_REVERSED_DETECTOR_MULTIPLE = 0.25
+
+#: The evaluation ranges the product of the time-reversal technique is taken
+#: for. ISO 3382-2:2008, 7.3 NOTE states it for the reverberation time, which
+#: that standard reads as T20 or T30 from 5 dB below the start of the curve,
+#: and ISO 10848-1:2017, 7.3.5 for a structural reverberation time in
+#: one-third-octave bands, whose range may be as short as 10 dB (7.3.4). The
+#: curve of a band filtered in reverse sits below 0 dB before the direct
+#: sound arrives (4.2 dB at B T = 16, more at a lower product), so a range
+#: that starts above -5 dB begins in the ringing of the filter, and a short
+#: one leans on it. Worst error of a damped mode at the centre of a band, of
+#: eight phases, at B T = 4.01: T20 +3.7 % and T30 +1.8 % in an octave;
+#: -10 dB to -30 dB +1.9 %; -5 dB to -20 dB +5.9 % in an octave and +2.6 % in
+#: a one-third octave; -5 dB to -15 dB +10.7 % in an octave and +5.2 % in a
+#: one-third octave (+4.3 % at B T = 4.2); -3 dB to -13 dB +18 % and -1 dB to
+#: -11 dB +46 % in an octave at B T = 4.2. From B T = 16 every one of those
+#: ranges is within 1 %.
+_REVERSED_RANGE_START_DB = -5.0
+_REVERSED_RANGE_SPAN_DB = 20.0
+_REVERSED_NARROW_BAND_SPAN_DB = 10.0
 
 #: A decay that is a straight line falls its first 10 dB in one sixth of the
 #: time it takes to fall 60 dB.
@@ -222,7 +244,7 @@ class RoomAcousticsWarning(PhonometryWarning):
 def _resolves(
     bandwidth: NDArray[np.float64] | None,
     times: NDArray[np.float64],
-    limit: float,
+    limit: float | NDArray[np.float64],
 ) -> NDArray[np.bool_]:
     """Per band, whether ``B T`` clears the limit of 7.3 (true with no bandwidth)."""
     if bandwidth is None:
@@ -232,11 +254,51 @@ def _resolves(
     return np.asarray(product > limit, dtype=np.bool_)
 
 
-def _bandwidth_time_limit(decay_filtering: DecayFiltering) -> float:
-    """The product ``B T`` a decay time must exceed (ISO 3382-2:2008, 7.3)."""
-    if decay_filtering == "time_reversed":
-        return _TIME_REVERSED_BANDWIDTH_TIME_PRODUCT
-    return MIN_BANDWIDTH_TIME_PRODUCT
+def _takes_reversed_limit(
+    evaluation_range: tuple[float, float],
+    bandwidth: NDArray[np.float64] | None,
+    frequencies: NDArray[np.float64] | None,
+) -> NDArray[np.bool_]:
+    """Per band, whether the range earns the product of the time-reversal technique.
+
+    A range that starts at -5 dB or below and spans 20 dB or more does in any
+    band; one that spans 10 dB or more does in a band no wider than a
+    one-third octave, the bands ISO 10848-1:2017, 7.3.5 states its limit for.
+    A band of unknown width is taken for a wide one.
+    """
+    upper, lower = evaluation_range
+    span = float(settled(upper - lower))
+    never, always = np.zeros((), dtype=np.bool_), np.ones((), dtype=np.bool_)
+    if upper > _REVERSED_RANGE_START_DB or span < _REVERSED_NARROW_BAND_SPAN_DB:
+        return never
+    if span >= _REVERSED_RANGE_SPAN_DB:
+        return always
+    if bandwidth is None or frequencies is None:
+        return never
+    with np.errstate(invalid="ignore", divide="ignore"):
+        relative = settled(bandwidth / frequencies)
+    return np.asarray(relative <= BANDWIDTH_PER_CENTRE_FREQUENCY[3], dtype=np.bool_)
+
+
+def _bandwidth_time_limit(
+    decay_filtering: DecayFiltering,
+    evaluation_range: tuple[float, float],
+    bandwidth: NDArray[np.float64] | None,
+    frequencies: NDArray[np.float64] | None,
+) -> NDArray[np.float64]:
+    """Per band, the product ``B T`` a decay time must exceed.
+
+    16 for the forward analysis (ISO 3382-2:2008, 7.3) and 4 for the
+    time-reversed one (its NOTE) over the ranges that product was stated
+    and measured for; 16 for the time-reversed analysis of any other range.
+    """
+    if decay_filtering != "time_reversed":
+        return np.asarray(MIN_BANDWIDTH_TIME_PRODUCT)
+    return np.where(
+        _takes_reversed_limit(evaluation_range, bandwidth, frequencies),
+        TIME_REVERSED_BANDWIDTH_TIME_PRODUCT,
+        MIN_BANDWIDTH_TIME_PRODUCT,
+    )
 
 
 @dataclass(frozen=True)
@@ -419,7 +481,9 @@ class RoomAcousticsResult(OwnsArrays):
         ``bandwidth`` times T20 exceeds the limit of ISO 3382-2:2008, 7.3 for
         ``decay_filtering``.
         """
-        limit = _bandwidth_time_limit(self.decay_filtering)
+        limit = _bandwidth_time_limit(
+            self.decay_filtering, _T20_RANGE, self.bandwidth, self.frequencies
+        )
         return self._valid(self.t20, _T20_RANGE) & _resolves(
             self.bandwidth, self.t20, limit
         )
@@ -433,7 +497,9 @@ class RoomAcousticsResult(OwnsArrays):
         ``bandwidth`` times T30 exceeds the limit of ISO 3382-2:2008, 7.3 for
         ``decay_filtering``.
         """
-        limit = _bandwidth_time_limit(self.decay_filtering)
+        limit = _bandwidth_time_limit(
+            self.decay_filtering, _T30_RANGE, self.bandwidth, self.frequencies
+        )
         return self._valid(self.t30, _T30_RANGE) & _resolves(
             self.bandwidth, self.t30, limit
         )
@@ -735,8 +801,19 @@ class DecayTimeResult(OwnsArrays):
 
         The value could be evaluated, the dynamic range suffices and the band
         can resolve the decay (ISO 3382-2:2008, 7.3). For a range that starts
-        below 0 dB, ``bandwidth`` times the decay time exceeds 4 for the
-        time-reversed analysis and 16 for the forward one. A range that
+        below 0 dB, ``bandwidth`` times the decay time exceeds 16 for the
+        forward analysis. For the time-reversed one it exceeds 4 where that
+        limit was stated and measured: a range that starts at -5 dB or below
+        and spans 20 dB or more, as T20 and T30 do (7.3 NOTE), and, in a band
+        no wider than a one-third octave, one that starts at -5 dB or below
+        and spans 10 dB or more (ISO 10848-1:2017, 7.3.5). Any other range
+        keeps 16 under the time-reversed analysis too: the curve of a band
+        filtered in reverse is already 4.2 dB down at the direct sound when
+        the product is 16, and further at a lower one, so a range that starts
+        above -5 dB begins in the ringing of the filter. On a damped mode at
+        the centre of an octave, -1 dB to -11 dB reads 46 % long at a product
+        of 4.2 and -5 dB to -15 dB reads 9 % long, against the 4 % of T20 at
+        a product of 4. A range that
         starts at 0 dB is read from the early curve and judged as the early
         decay time of :class:`RoomAcousticsResult` is: the product is taken
         with the decay time of a straight decay that falls to the lower level
@@ -756,11 +833,16 @@ class DecayTimeResult(OwnsArrays):
         margin = _EARLY_DYNAMIC_RANGE_MARGIN_DB if early else _DYNAMIC_RANGE_MARGIN_DB
         needed = _MIN_DYNAMIC_RANGE_DB.get(self.evaluation_range, margin - lower)
         judged = self.times
-        limit = _bandwidth_time_limit(self.decay_filtering)
-        if early:
-            limit = MIN_BANDWIDTH_TIME_PRODUCT
-            if self.early_decay_span is not None:
-                judged = (-_DECAY_TIME_DB / lower) * self.early_decay_span
+        limit: float | NDArray[np.float64] = MIN_BANDWIDTH_TIME_PRODUCT
+        if not early:
+            limit = _bandwidth_time_limit(
+                self.decay_filtering,
+                self.evaluation_range,
+                self.bandwidth,
+                self.frequencies,
+            )
+        elif self.early_decay_span is not None:
+            judged = (-_DECAY_TIME_DB / lower) * self.early_decay_span
         with np.errstate(invalid="ignore"):
             enough = settled(self.dynamic_range) >= needed
         return np.asarray(
@@ -830,29 +912,62 @@ class _Record:
         )
 
     def warn_unresolved(
-        self, symbol: str, times: NDArray[np.float64], bandwidth: NDArray[np.float64]
+        self,
+        symbol: str,
+        times: NDArray[np.float64],
+        bandwidth: NDArray[np.float64],
+        evaluation_range: tuple[float, float],
     ) -> bool:
-        """W2: the lowest band whose decay time its filter cannot resolve."""
+        """W2: the lowest band whose decay time its filter cannot resolve.
+
+        The message says which limit the band missed. A range the product of
+        the time-reversal technique was not stated for keeps the 16 of the
+        forward analysis under either technique, and the text says so, so
+        that the 16 is not laid to the time-reversal technique nor a change
+        of technique advised that would change nothing.
+        """
         decay_filtering: DecayFiltering = (
             "time_reversed" if self.time_reversed else "forward"
         )
-        limit = _bandwidth_time_limit(decay_filtering)
+        limits = np.broadcast_to(
+            _bandwidth_time_limit(
+                decay_filtering, evaluation_range, bandwidth, self.frequencies
+            ),
+            times.shape,
+        )
         failing = np.flatnonzero(
-            np.isfinite(times) & ~_resolves(bandwidth, times, limit)
+            np.isfinite(times) & ~_resolves(bandwidth, times, limits)
         )
         if not failing.size:
             return False
         index = int(failing[0])
         product = bandwidth[index] * times[index]
-        technique = "time-reversed" if self.time_reversed else "forward"
+        reversible = bool(
+            np.broadcast_to(
+                _takes_reversed_limit(evaluation_range, bandwidth, self.frequencies),
+                times.shape,
+            )[index]
+        )
         message = (
             f"{symbol} in the {self.label(index)} is {times[index]:.2f} s, so "
-            f"B T = {product:.1f}: not above the {limit:g} that "
-            f"ISO 3382-2:2008, 7.3 asks of {technique} analysis."
+            f"B T = {product:.1f}: not above the {limits[index]:g} that "
         )
-        resolvable = settled(product) > _TIME_REVERSED_BANDWIDTH_TIME_PRODUCT
-        if not self.time_reversed and resolvable:
-            message += " decay_filtering='time_reversed' is reliable from B T > 4."
+        if self.time_reversed and not reversible:
+            upper, lower = evaluation_range
+            message += (
+                f"the range {upper:g} dB to {lower:g} dB keeps in this band. "
+                "The B T > 4 of time-reversed analysis is stated for T20 and "
+                "T30 (ISO 3382-2:2008, 7.3 NOTE) and, in one-third-octave "
+                "bands, for a structural reverberation time "
+                "(ISO 10848-1:2017, 7.3.5); any other range keeps the limit "
+                "of forward analysis."
+            )
+        else:
+            technique = "time-reversed" if self.time_reversed else "forward"
+            message += f"ISO 3382-2:2008, 7.3 asks of {technique} analysis."
+            resolvable = settled(product) > TIME_REVERSED_BANDWIDTH_TIME_PRODUCT
+            if not self.time_reversed and reversible and resolvable:
+                message += " decay_filtering='time_reversed' is reliable from B T > 4."
         warn_caller(message, RoomAcousticsWarning)
         return True
 
@@ -1290,8 +1405,8 @@ def room_parameters(
         )
         _deprecated_zero_phase("room_parameters", zero_phase=zero_phase)
         record.warn_onset()
-        if not record.warn_unresolved("T20", t20, bandwidth):
-            record.warn_unresolved("T30", t30, bandwidth)
+        if not record.warn_unresolved("T20", t20, bandwidth, _T20_RANGE):
+            record.warn_unresolved("T30", t30, bandwidth, _T30_RANGE)
         thin = np.flatnonzero(settled(early_level) > -_MIN_DECAY_BEFORE_TAIL_DB)
         if thin.size:
             index = int(thin[0])
@@ -1369,9 +1484,13 @@ def decay_time(
         compensates the tail (ISO 3382-1:2009, 5.3.3).
     :param decay_filtering: How each band is filtered: ``"time_reversed"``
         (default), one pass of the filter over the response reversed in time
-        (ISO 3382-1:2009, 4.2.2.3; ISO 10848-1:2017, 7.3.5), reliable for
-        B T > 4, or ``"forward"``, the traditional analysis, reliable for
-        B T > 16.
+        (ISO 3382-1:2009, 4.2.2.3; ISO 10848-1:2017, 7.3.5), or
+        ``"forward"``, the traditional analysis, reliable for B T > 16. The
+        time-reversed analysis is reliable for B T > 4 over a range that
+        starts at -5 dB or below and spans 20 dB or more, and in bands no
+        wider than a one-third octave over one that starts at -5 dB or below
+        and spans 10 dB or more; over any other range it needs B T > 16 as
+        well (see :attr:`DecayTimeResult.valid`).
     :param onset_time_s: Start of the direct sound, in seconds from the first
         sample of the record. ``None`` finds it: the first sample of the
         squared broadband response within 20 dB of its maximum.
@@ -1387,8 +1506,8 @@ def decay_time(
         of its options, or ``onset_time_s`` falls outside the record.
     :warns RoomAcousticsWarning: when the start of the direct sound was
         searched for and the maximum of the response is less than 35 dB above
-        the noise before it; when a band cannot resolve its decay time
-        (ISO 3382-2:2008, 7.3).
+        the noise before it; when a band cannot resolve its decay time over
+        a range that starts below 0 dB (ISO 3382-2:2008, 7.3).
     """
     upper, lower = _evaluation_range(evaluation_range)
     if integration_limit is not None:
@@ -1451,7 +1570,7 @@ def decay_time(
         )
         record.warn_onset()
         if not early:
-            record.warn_unresolved("The decay time", times, bandwidth)
+            record.warn_unresolved("The decay time", times, bandwidth, (upper, lower))
     return result
 
 
@@ -1464,7 +1583,7 @@ def decay_time(
 #: 2^(1/6) - 2^(-1/6) = 0.2316, so the printed pair is each of those rounded
 #: to two figures, 0.4 % and 0.7 % away. Since sigma follows the square root
 #: of B, that is at most 0.4 % on the answer.
-FILTER_BANDWIDTH_FRACTION = MappingProxyType({1: 0.71, 3: 0.23})
+FILTER_BANDWIDTH_FRACTION = BANDWIDTH_PER_CENTRE_FREQUENCY
 
 #: The coefficients ISO 3382-1:2009, Equations (4) and (5) print, keyed by the
 #: evaluation range in dB they belong to: ``(prefactor, decay term)``.
@@ -1713,7 +1832,7 @@ def min_reliable_reverberation_time(
         raise ValueError(msg)
     product, multiple = MIN_BANDWIDTH_TIME_PRODUCT, MIN_DETECTOR_MULTIPLE
     if time_reversed:
-        product = _TIME_REVERSED_BANDWIDTH_TIME_PRODUCT
+        product = TIME_REVERSED_BANDWIDTH_TIME_PRODUCT
         multiple = _TIME_REVERSED_DETECTOR_MULTIPLE
     limit = np.asarray(
         np.maximum(product / width, multiple * detector_time), dtype=np.float64

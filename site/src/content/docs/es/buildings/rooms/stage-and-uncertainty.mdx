@@ -125,6 +125,17 @@ hacía phonometry hasta la 4.1.0, las mismas respuestas dan −11,2 dB y
 por debajo de los 250 Hz que pide C.2.4, el número era del filtro y no del
 escenario.
 
+**Con ruido.** La ventana tardía dura 900 ms y la directa 10 ms, así que un
+ruido estacionario que el sonido directo tapa llena el soporte tardío: 50 dB
+bajo el sonido directo subía el $ST_\mathrm{Late}$ de 0,9 dB a 1,1 dB entre
+500 Hz y 2 kHz. En una banda que se ve llegar a su ruido, la potencia media
+del ruido se resta de las tres ventanas, como se resta del C80, y los mismos
+registros quedan a menos de 0,02 dB en la media de 12 y a menos de 0,8 dB uno
+a uno. A 250 Hz solo 4 de esos 12 registros dejan ver el ruido, y su media
+sigue 0,6 dB alta. Un `AuditoriumWarning` avisa cuando el inicio del sonido
+directo, desde el que se cuentan las tres ventanas, no se pudo distinguir del
+fondo.
+
 ## 2. Dos límites de integración que están en las ecuaciones y no en la prosa
 
 El panel de la izquierda de arriba muestra dos huecos, y a ninguno lo

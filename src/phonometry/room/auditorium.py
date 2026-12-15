@@ -183,9 +183,11 @@ MAX_DIRECTIVITY_STEP_DEG = 12.5
 #: noise floor ended because the response did, and one made of separate
 #: arrivals has no decay curve to follow down: neither is held to it.
 #:
-#: The rule is checked on the room response only. The free-field response is
-#: a direct arrival with no reverberant decay behind it, so there is no decay
-#: curve to follow down 30 dB.
+#: The clause speaks of the room response. The free-field response is a
+#: direct arrival with no reverberant decay behind it, and what it needs is
+#: the same distance over its own background: a band of it that stands less
+#: than this above its noise cannot be told from the noise it is integrated
+#: with, and this library holds it to the same figure.
 _MINIMUM_DECAY_RANGE_DB = 30.0
 
 #: Offset of Equation (A.9), in decibels: the free-field spread from a sound
@@ -388,6 +390,9 @@ class _OpenIntegral:
         integral stopped there.
     :ivar cut_short: Whether the integral was closed before the band had
         decayed the 30 dB that ISO 3382-1:2009, A.2.1 asks it to reach.
+    :ivar buried: Whether the band shows no decay to fit over a background
+        that runs through the record, so that the noise power was taken from
+        every sample up to the end of the record and nothing was added.
     """
 
     energy: NDArray[np.float64]
@@ -395,6 +400,7 @@ class _OpenIntegral:
     stop: int
     noise_met: bool
     cut_short: bool
+    buried: bool = False
 
 
 def _open_integral(
@@ -424,6 +430,17 @@ def _open_integral(
     record that ends on its last sample holds too little of a decay to fit
     a line and less than 30 dB between its maximum and what it ends at.
 
+    A band that shows no decay to fit, in a record that ends at the level of
+    the noise before its direct sound, is a band its background buries: the
+    free-field response of a source in its low bands, where the short
+    arrival stands 20 dB over the noise and the smoothing that finds a decay
+    runs over it. Nothing can be truncated there, and integrated whole the
+    band would hold the noise of the whole record, more of it the longer the
+    record. The noise power is taken from every sample up to the end of the
+    record instead and nothing is added, which leaves the energy right in
+    the mean and scattered by decibels from one record to the next; the
+    energy can come out at or under zero, and the band then has no level.
+
     :param response: The response, timed from the direct sound the integral
         counts from.
     :param fs: Sample rate in Hz.
@@ -446,9 +463,27 @@ def _open_integral(
             noise_met=False,
             cut_short=False,
         )
+    no_line = not math.isfinite(integration.decay_constant)
+    if (
+        no_line
+        and integration.noise > 0.0
+        and _decay.ends_in_its_background(response.live, fs, onset)
+    ):
+        held = increments[onset.start :] - integration.noise
+        energy = np.asarray(np.cumsum(held[::-1])[::-1] / fs, dtype=np.float64)
+        return _OpenIntegral(
+            energy=energy if energy.size else np.zeros(1),
+            start=onset.start,
+            stop=max(response.live.size, onset.start),
+            noise_met=True,
+            cut_short=bool(
+                settled(integration.dynamic_range) < _MINIMUM_DECAY_RANGE_DB
+            ),
+            buried=True,
+        )
     early = _decay.early_curve(increments, fs, onset, integration)
     cut_short = settled(early.truncation_level) > -_MINIMUM_DECAY_RANGE_DB
-    if not cut_short and not math.isfinite(integration.decay_constant):
+    if not cut_short and no_line:
         cut_short = settled(integration.dynamic_range) < _MINIMUM_DECAY_RANGE_DB
     return _OpenIntegral(
         energy=early.energy,
@@ -470,6 +505,58 @@ def _warn_cut_short(name: str) -> None:
     )
 
 
+def _warn_onset(response: _Response, name: str) -> None:
+    """Warn that the start of the direct sound cannot be trusted.
+
+    Every window of an auditorium measure is counted from the start of the
+    direct sound, found on the broadband response (ISO 3382-1:2009, A.3.4).
+    With the maximum less than 35 dB over the noise before it the search
+    lands on the noise, earlier than the sound by any amount, and the 5 ms,
+    10 ms, 20 ms and 80 ms limits fall where it put them.
+    """
+    snr = response.onset.snr
+    if not settled(snr) < _decay.ONSET_MIN_SNR_DB:
+        return
+    warn_caller(
+        f"The start of the direct sound of '{name}' could not be told from "
+        f"the background: the peak is {snr:.0f} dB above the noise before it, "
+        "and this library finds the start by the rule of "
+        "ISO 3382-1:2009, A.3.4 only when the peak is "
+        f"{_decay.ONSET_MIN_SNR_DB:.0f} dB above that noise. Every time "
+        "limit of this measure is counted from that start.",
+        AuditoriumWarning,
+    )
+
+
+def _noise_power(
+    response: _Response, fs: float, bank: BandBank | None, index: int
+) -> float:
+    """Noise power a band of a response carries through a closed window.
+
+    The mean noise power of the band where its decay meets the background
+    inside the record (ISO 3382-1:2009, 5.3.3), and zero where it does not,
+    or where the record holds no background noise (:func:`_band_integration`).
+    A window cut from the record and filtered alone holds, in the mean, that
+    power times its own length, whatever the filter rings for: the energy the
+    filter keeps of each sample of stationary noise does not depend on where
+    the window ends.
+    """
+    integration = _band_integration(response, fs, bank, index)
+    return 0.0 if integration is None else integration.noise_used
+
+
+def _warn_weak_reference(name: str) -> None:
+    """Warn about a free-field reference a band of which its noise buries."""
+    warn_caller(
+        f"'{name}' has a band that stands less than "
+        f"{_MINIMUM_DECAY_RANGE_DB:g} dB above its background noise, or "
+        "falls less than that before the record ends, so the free-field "
+        "level of that band, and every level referred to it, rests on the "
+        "estimate of that noise and can be decibels off.",
+        AuditoriumWarning,
+    )
+
+
 def _band_exposure_levels(
     ir: Signal | NumericArrayLike,
     fs: float,
@@ -478,6 +565,7 @@ def _band_exposure_levels(
     name: str,
     *,
     check_decay: bool = False,
+    reference: bool = False,
 ) -> tuple[NDArray[np.float64] | None, NDArray[np.float64]]:
     """Per-band exposure levels of one response, from its own direct sound.
 
@@ -495,6 +583,12 @@ def _band_exposure_levels(
     made of separate arrivals, and one that digital silence follows before
     it has met a noise floor, are integrated whole, so a synthetic one is
     unaffected (:func:`_open_integral`).
+
+    A band that shows no decay over a background that runs through the
+    record has the noise power taken from all of it, and is NaN where
+    nothing is left. ``check_decay`` warns of a room response cut short of
+    the 30 dB of A.2.1, and ``reference`` of a free-field response with a
+    band less than 30 dB over its noise.
     """
     response = _response(ir, fs)
     bank = _bands(fs, limits, fraction)
@@ -503,12 +597,18 @@ def _band_exposure_levels(
     for index in range(levels.size):
         integral = _open_integral(response, fs, bank, index)
         energy = float(integral.energy[0])
+        thin = thin or integral.cut_short or integral.buried
+        if integral.buried and not energy > 0.0:
+            levels[index] = math.nan
+            continue
         if not energy > 0.0:
             msg = f"Band {index} of '{name}' has no energy."
             raise ValueError(msg)
-        thin = thin or integral.cut_short
         levels[index] = _level(energy, _T0 * _P0**2)
-    if thin and check_decay:
+    _warn_onset(response, name)
+    if thin and reference:
+        _warn_weak_reference(name)
+    elif thin and check_decay:
         _warn_cut_short(name)
     return _frequencies(bank), levels
 
@@ -575,14 +675,24 @@ def sound_pressure_exposure_level(
     integrated whole as well, whether it ends in silence or on its last
     arrival.
 
+    A band that shows no decay to fit, in a record that ends at the level of
+    the noise before its direct sound, is buried in its background, as the
+    low bands of a free-field arrival are when the noise lies 45 dB under
+    the peak of the record. Nothing can be truncated there, so the noise
+    power is subtracted from every sample to the end of the record and
+    nothing is added: the level is then right in the mean, and one record
+    scatters about it with a standard deviation of up to 2 dB and by up to
+    4 dB, where integrated whole it grew with the length of the record. A band left with no energy is NaN.
+
     A.2.1 asks the upper limit to lie at or beyond the point where the decay
     curve has fallen 30 dB. Whether a room response reaches it is visible in
     the ``truncation_level`` of
     :func:`phonometry.room.room_parameters`, and
     :func:`sound_strength` raises :class:`AuditoriumWarning` when it does
-    not; this function evaluates whatever it is given, because the same
-    equation is (A.3) applied to a free-field response, which has no
-    reverberant decay to reach 30 dB of.
+    not, or when a band of its free-field reference stands less than 30 dB
+    over its noise; this function evaluates whatever it is given, because
+    the same equation is (A.3) applied to a free-field response, which has
+    no reverberant decay to reach 30 dB of.
 
     This is the quantity Equations (A.3) to (A.5) also operate on: the same
     function applied to the free-field response at 10 m gives
@@ -604,6 +714,9 @@ def sound_pressure_exposure_level(
     :raises ValueError: If the response is not one-dimensional or is silent,
         if ``limits`` is malformed, or if a band has no energy.
     :raises TypeError: if ``fraction`` is not a single number.
+    :warns AuditoriumWarning: when the maximum of the response is less than
+        35 dB above the noise before it, so that the start of the direct
+        sound cannot be told from the background.
     """
     fs = resolve_fs(ir, fs, name="ir")
     _, levels = _band_exposure_levels(ir, fs, limits, fraction, "ir")
@@ -994,6 +1107,13 @@ def sound_strength(
         ``reference_level`` does not broadcast onto the band axis.
     :raises TypeError: if ``reference_level`` holds a text or a value that is not a real
         number, or ``fraction`` is not a single number.
+    :warns AuditoriumWarning: when a band of ``ir`` decays less than 30 dB
+        before it meets its noise floor or the record ends
+        (ISO 3382-1:2009, A.2.1); when a band of ``reference_ir`` stands
+        less than 30 dB above its background noise, so that its level rests
+        on the estimate of that noise; when the maximum of either response
+        is less than 35 dB above the noise before it, so that the start of
+        its direct sound cannot be told from the background.
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -1014,7 +1134,12 @@ def sound_strength(
         if reference_ir is not None:
             reference_fs = resolve_fs(reference_ir, fs, name="reference_ir")
             _, reference = _band_exposure_levels(
-                reference_ir, reference_fs, limits, fraction, "reference_ir"
+                reference_ir,
+                reference_fs,
+                limits,
+                fraction,
+                "reference_ir",
+                reference=True,
             )
         else:
             given = real_array(
@@ -1165,6 +1290,18 @@ def early_lateral_energy_fraction(
     5 ms to 80 ms of the numerator as well, and the product is taken between
     the two filtered windows.
 
+    **The noise of each window is taken out of Equation (A.14)**, as it is
+    out of the early window of the clarity: where a band of both responses
+    meets its background noise inside the record, the noise power of that
+    band times the length of the window is subtracted from the energy of
+    the window, the lateral response with its own noise and the
+    omnidirectional one with its own. Where only one of the two is seen to
+    meet its noise nothing is subtracted from either, since the noise left
+    in one window alone would tilt the ratio. A band left with nothing is
+    NaN. The product of Equation (A.15) is not a sum of energies, so the
+    noise cannot be taken out of it: the cosine-weighted fraction is not
+    compensated for noise.
+
     :param ir: Impulse response measured with the omnidirectional microphone
         at the measurement point (1D).
     :param lateral_ir: Impulse response measured at the same point with a
@@ -1187,6 +1324,10 @@ def early_lateral_energy_fraction(
         bands or are of different lengths, or if they are too short for the
         80 ms window.
     :raises TypeError: if ``weighting`` is not a text.
+    :warns AuditoriumWarning: when the maximum of ``ir`` is less than 35 dB
+        above the noise before it, so that the start of the direct sound,
+        which the 5 ms and the 80 ms are counted from, cannot be told from
+        the background.
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -1218,6 +1359,7 @@ def early_lateral_energy_fraction(
         if weighting == "squared":
             windows = windows[:2]
 
+        lateral = lateral.with_onset(omni.onset)
         fractions = np.empty(_n_bands(bank), dtype=np.float64)
         for index in range(fractions.size):
             filtered = _filtered(windows, bank, index)
@@ -1225,13 +1367,24 @@ def early_lateral_energy_fraction(
             if not total > 0.0:
                 msg = f"Band {index} of 'ir' has no energy."
                 raise ValueError(msg)
-            numerator = (
-                _energy(filtered[1], fs)
-                if weighting == "squared"
-                else float(np.sum(np.abs(filtered[1] * filtered[2]))) / fs
+            if weighting == "squared":
+                numerator = _energy(filtered[1], fs)
+                noises = (
+                    _noise_power(omni, fs, bank, index),
+                    _noise_power(lateral, fs, bank, index),
+                )
+                # Out of both windows or of neither: taken from one alone,
+                # the noise left in the other would tilt the ratio.
+                if noises[0] > 0.0 and noises[1] > 0.0:
+                    total -= noises[0] * (closes - opens) / fs
+                    numerator -= noises[1] * (last - first) / fs
+            else:
+                numerator = float(np.sum(np.abs(filtered[1] * filtered[2]))) / fs
+            fractions[index] = (
+                numerator / total if total > 0.0 and numerator >= 0.0 else math.nan
             )
-            fractions[index] = numerator / total
 
+        _warn_onset(omni, "ir")
         return LateralEnergyResult(
             frequencies=_frequencies(bank),
             energy_fraction=fractions,
@@ -1363,6 +1516,12 @@ def late_lateral_sound_level(
         reach the 80 ms boundary.
     :raises TypeError: if ``reference_level`` holds a text or a value that is not a real
         number, or ``fraction`` is not a single number.
+    :warns AuditoriumWarning: when a band of ``reference_ir`` stands less
+        than 30 dB above its background noise, so that its level rests on
+        the estimate of that noise; when the maximum of ``ir`` or of
+        ``reference_ir`` is less than 35 dB above the noise before it, so
+        that the start of its direct sound, which the 80 ms are counted
+        from, cannot be told from the background.
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -1402,6 +1561,7 @@ def late_lateral_sound_level(
             levels[index] = _late_level(
                 _open_integral(lateral, fs, bank, index), boundary
             )
+        _warn_onset(omni, "ir")
 
         if reference_ir is not None:
             _, reference = _band_exposure_levels(
@@ -1410,6 +1570,7 @@ def late_lateral_sound_level(
                 limits,
                 fraction,
                 "reference_ir",
+                reference=True,
             )
             if reference.shape != levels.shape:
                 msg = (
@@ -1591,6 +1752,10 @@ def interaural_cross_correlation(
         the two channels are of different lengths, if the window starts before
         the direct sound or is empty or reversed, if the record ends before
         the window starts, or if a band has no energy inside it.
+    :warns AuditoriumWarning: when the maximum of the ear the direct sound
+        is taken from is less than 35 dB above the noise before it, so that
+        the start the window is counted from cannot be told from the
+        background.
     """
     fs = resolve_fs(left, fs, name="left")
     left_ear = _response(left, fs)
@@ -1624,6 +1789,7 @@ def interaural_cross_correlation(
     # source hears the direct sound in one ear before the other, and the
     # window must not follow the ear that happens to be farther.
     onset = min(left_ear.onset, right_ear.onset, key=lambda found: found.index)
+    first_ear = "left" if onset is left_ear.onset else "right"
     left_ear, right_ear = left_ear.with_onset(onset), right_ear.with_onset(onset)
     delay = round(start * fs)
     first = onset.index + delay if delay else onset.start
@@ -1654,6 +1820,8 @@ def interaural_cross_correlation(
 
     peak = np.argmax(np.abs(curves), axis=1)
     coefficient = np.abs(curves[np.arange(curves.shape[0]), peak])
+    # After every refusal: the advisory is for a result that stands.
+    _warn_onset(left_ear, first_ear)
     return InterauralCorrelationResult(
         frequencies=_frequencies(bank),
         coefficient=coefficient,
@@ -1808,6 +1976,18 @@ class StageSupportResult(OwnsArrays):
         return plot_stage_support(self, ax=ax, language=language, **kwargs)
 
 
+def _support(energy: float, direct: float, noise: float) -> float:
+    """Level of a window over the direct one, in dB, once the noise is out.
+
+    ``-inf`` for a window that holds nothing, as that of a record with no
+    noise in it can; NaN where the noise taken from a window, or from the
+    direct one, left nothing of it to read.
+    """
+    if noise > 0.0 and not (energy > 0.0 and direct > 0.0):
+        return math.nan
+    return _level(energy, direct)
+
+
 def stage_support(
     ir: Signal | NumericArrayLike,
     fs: float | None = None,
@@ -1854,6 +2034,17 @@ def stage_support(
     whole of what the filter gives back is integrated. The direct window
     opens 1 ms before the direct sound, so that it falls inside whole.
 
+    **The noise of each window is taken out**, as it is out of the early
+    window of the clarity: where a band meets its background noise inside
+    the record, the noise power of that band times the length of the window
+    is subtracted from the energy of each of the three. The late window is
+    0.9 s long and holds the most: with the noise 50 dB under the direct
+    sound of a platform response, ST_Late reads 0.8 dB to 1.0 dB high in the
+    250 Hz to 2 kHz octaves with the noise left in, and within 0.02 dB in
+    the mean of 12 records from 500 Hz with it out. A band whose decay is
+    not seen to meet the noise keeps it: the 250 Hz octave of 8 of those 12
+    records, 0.6 dB high in the mean. A window left with nothing is NaN.
+
     :param ir: Impulse response measured on the platform (1D), 1.0 m from
         the acoustic centre of an omnidirectional source.
     :param fs: Sample rate in Hz. Required for a bare array; a
@@ -1867,7 +2058,10 @@ def stage_support(
     :raises ValueError: If the response is not one-dimensional or is silent,
         if a band has no energy, or if the response is shorter than the one
         second Equation (C.2) integrates to.
-
+    :warns AuditoriumWarning: when the maximum of the response is less than
+        35 dB above the noise before it, so that the start of the direct
+        sound, which the 10 ms, 20 ms and 100 ms are counted from, cannot be
+        told from the background.
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -1891,6 +2085,13 @@ def stage_support(
             first, last = response.sample(start, fs), response.sample(stop, fs)
             windows[row, first - opens : last - opens] = response.x[first:last]
 
+        spans = [
+            (direct_stop - opens) / fs,
+            *(
+                (response.sample(stop, fs) - response.sample(start, fs)) / fs
+                for start, stop in (EARLY_SUPPORT_WINDOW_S, LATE_SUPPORT_WINDOW_S)
+            ),
+        ]
         early = np.empty(_n_bands(bank), dtype=np.float64)
         late = np.empty(_n_bands(bank), dtype=np.float64)
         for index in range(early.size):
@@ -1899,9 +2100,15 @@ def stage_support(
             if not direct > 0.0:
                 msg = f"Band {index} of 'ir' has no energy."
                 raise ValueError(msg)
-            early[index] = _level(_energy(filtered[1], fs), direct)
-            late[index] = _level(_energy(filtered[2], fs), direct)
+            noise = _noise_power(response, fs, bank, index)
+            energies = [
+                _energy(filtered[row], fs) - noise * spans[row] for row in range(3)
+            ]
+            early[index], late[index] = (
+                _support(energy, energies[0], noise) for energy in energies[1:]
+            )
 
+        _warn_onset(response, "ir")
         return StageSupportResult(
             frequencies=_frequencies(bank), early=early, late=late
         )

@@ -1821,6 +1821,31 @@ dos ediciones con las mismas entradas y en el mismo orden.
   audibles y deja fuera esta.
 - **Estado:** sin notificar.
 
+## ISO 532-3:2023, 5 (el apartado 5 sitúa en el Anexo C el código MATLAB que convierte la frecuencia de muestreo)
+
+- **Ubicación:** apartado 5, primer párrafo (p. 4 impresa), frente al Anexo A
+  (p. 19 impresa) y al Anexo C (p. 24 impresa).
+- **El impreso:** «If the Matlab® code described in Annex C is used, higher
+  sampling rates for the signal are allowed. These are automatically converted
+  by the Matlab® software to a 32 kHz sampling rate.»
+- **El problema:** el Anexo C no describe ningún código. Es «Test signals used
+  for verification of equivalence with ISO 532-2», los tonos, ruidos y
+  complejos del Anexo B de ISO 532-2 dados como señales de 5 s. El código MATLAB
+  lo describe el Anexo A, que lo llama TV2018.m, lo designa implementación de
+  referencia y dice que «automatically converts the sample rate to 32 kHz if it
+  is not already 32 kHz», la frase a la que remite el apartado 5. La referencia
+  debería decir Anexo A.
+- **Evidencia:** las tres páginas comparadas. Verificado en las páginas 10, 25
+  y 30 del PDF (pp. 4, 19 y 24 impresas) de ISO 532-3:2023.
+- **Comportamiento de la biblioteca:** la referencia no exige ningún cambio.
+  [`moore_glasberg_time.py`](../src/phonometry/psychoacoustics/loudness/moore_glasberg_time.py)
+  toma la frecuencia de muestreo que recibe en lugar de convertirla a 32 kHz,
+  lo que amplía el apartado 5, y lo dice en su docstring; un tono lee a menos
+  del 0,05 % a 44,1 kHz y del 0,12 % a 48 kHz del mismo tono a 32 kHz.
+  `test_anchor_holds_at_native_sample_rates` fija el anclaje de 1 sonio en cada
+  frecuencia.
+- **Estado:** sin notificar.
+
 ## ISO 532-3:2023, Fórmulas (14) y (15) (el índice y los límites de la suma de suavizado no concuerdan)
 
 - **Ubicación:** 7.7, las Fórmulas (14) y (15) y la frase que hay entre ambas

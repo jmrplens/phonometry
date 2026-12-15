@@ -195,8 +195,10 @@ ISO532_2_PROGRAM_ONE_BAND_80DB = (
 # https://standards.iso.org/iso/532/-3/ed-1/en/. These are the peak long-term
 # loudnesses, in sone, that its algorithm, transcribed and run in December 2026
 # with its own filter coefficients, gives for tones of 1 s in a free field with
-# raised-cosine rise and fall times of 100 ms; the transcription reads the
-# sounds of Annexes B and C back as printed.
+# raised-cosine rise and fall times of 100 ms; the transcription reads back 64
+# of the 65 loudnesses and loudness levels Annexes B and C print, and the one it
+# misses, C.2.1 with a bandwidth of 1 000 Hz, is printed as the median of five
+# instances of the noise.
 # Each case: frequency in Hz, level in dB, sone.
 ISO532_3_PROGRAM_LOW_TONES = (
     (50.0, 90.0, 4.6783),
@@ -205,6 +207,40 @@ ISO532_3_PROGRAM_LOW_TONES = (
     (100.0, 80.0, 4.9117),
     (160.0, 70.0, 3.6200),
     (250.0, 80.0, 9.5022),
+)
+# The same program and protocol below 50 Hz, where the rows of Table 1 stand
+# 5 to 10 Hz apart, each case at 90 dB: frequency in Hz, level in dB, sone.
+ISO532_3_PROGRAM_TONES_BELOW_50_HZ = (
+    (25.0, 90.0, 0.58676),
+    (31.5, 90.0, 1.49630),
+    (40.0, 90.0, 2.90794),
+)
+# The same program and protocol at rows of Table 1 above 250 Hz, at 60 dB in a
+# free field: frequency in Hz, level in dB, sone.
+ISO532_3_PROGRAM_TONES_AT_ROWS = (
+    (1000.0, 60.0, 4.10836),
+    (5000.0, 60.0, 5.68701),
+    (6300.0, 60.0, 3.37041),
+    (8000.0, 60.0, 2.06826),
+)
+# The same program and protocol at the geometric mean of two rows of Table 1,
+# where it reads the table as a cubic spline over the logarithm of frequency:
+# frequency in Hz, level in dB, field, sone.
+ISO532_3_PROGRAM_TONES_BETWEEN_ROWS = (
+    (894.43, 60.0, "free", 4.20248),
+    (1369.31, 60.0, "free", 3.92976),
+    (3549.65, 60.0, "free", 7.45482),
+    (4472.14, 60.0, "free", 6.37829),
+    (7099.30, 60.0, "free", 2.55533),
+    (8485.28, 60.0, "free", 1.93467),
+    (11832.16, 60.0, "free", 1.92883),
+    (13228.76, 60.0, "free", 1.53903),
+    (7099.30, 30.0, "free", 0.19471),
+    (7099.30, 90.0, "free", 17.22883),
+    (7099.30, 60.0, "eardrum", 1.88661),
+    (2236.07, 60.0, "eardrum", 2.13089),
+    (7099.30, 60.0, "diffuse", 3.47641),
+    (1788.85, 60.0, "diffuse", 4.49884),
 )
 # The same program with a different sound at each ear, which no example of the
 # standard prints: name, components of the left and of the right ear (none for a
@@ -329,6 +365,28 @@ ISO532_3_ANCHOR_1KHZ_40DB_SONE = 1.0
 # Annex C.1.4: a 100 Hz tone at 50 dB in a free field reaches 28.2 phon. It sits
 # where two of the analysis windows meet and the middle ear falls steeply.
 ISO532_3_C1_4_100HZ_50DB_PHON = 28.2
+# Annex C.1, Example 2: a 3 000 Hz tone at 60 dB, binaural in a free field,
+# reaches 68.6 phon. Annex C states each signal as 5 s at 32 kHz with
+# raised-cosine rise and fall times of 100 ms.
+ISO532_3_C1_EXAMPLE_2_3KHZ_60DB_PHON = 68.6
+# Annex C.3: three complexes of tones, each component at the level given,
+# binaural in a free field: components in Hz, level in dB, printed phon.
+ISO532_3_C3_COMPLEXES_PHON = (
+    ((1500.0, 1600.0, 1700.0), 60.0, 66.7),
+    ((1000.0, 1600.0, 2400.0), 60.0, 77.3),
+    (tuple(float(f) for f in range(100, 1001, 100)), 30.0, 48.5),
+)
+# Clause 7.10 defines Table 5 by a 1 000 Hz tone, binaural in a free field: its
+# level is its loudness level. A tone at 60 dB is therefore 60 phon.
+ISO532_3_CLAUSE_7_10_1KHZ_60DB_PHON = 60.0
+# Table 1, the row of 25 Hz: the middle ear alone, -32.0 dB, with no outer ear
+# below 125 Hz in either field.
+ISO532_3_TABLE_1_25HZ_DB = -32.0
+# Clause 7.2.1 sends to ISO 532-2:2017, 7.3, whose clause 7.2.6 reads Table 1
+# linearly in dB over linear frequency. Between the rows of 6 300 Hz
+# (6.4 - 10.2 = -3.8 dB) and 8 000 Hz (1.8 - 12.2 = -10.4 dB) in a free field,
+# their geometric mean, 7 099.30 Hz, reads -6.903 dB.
+ISO532_3_TABLE_1_FREE_7099HZ_DB = -6.903
 
 # ---------------------------------------------------------------------------
 # Prominent discrete tones - ECMA-418-1:2024, clause-EXAMPLE anchors

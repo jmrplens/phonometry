@@ -37,7 +37,7 @@ materials, vibration, environmental, aircraft and underwater acoustics,
 electroacoustics and wave simulation. Every metric is implemented from its
 governing standard and numerically checked against it: the auto-generated
 [conformance report](https://github.com/jmrplens/phonometry/blob/v4.1.0/docs/CONFORMANCE.md)
-runs 2015 conformance checks across 112 domains, against
+runs 2022 conformance checks across 112 domains, against
 230 normative designations and 121 further published sources, each pinning an
 expected normative value to the value the library computes, and CI regenerates
 it on every pull request. Filters meet the class 1 mask of
@@ -46,7 +46,7 @@ banks are class 1 on every requirement the 2014 edition grades on a design.
 Weightings and levels are class 1 per
 **IEC 61672-1:2013**.
 
-<a href="https://github.com/jmrplens/phonometry/blob/v4.1.0/docs/CONFORMANCE.md"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/v4.1.0/.github/badges/conformance-summary.svg" alt="All 2015 conformance checks pass, across 112 domains, against 230 normative designations and 121 further published sources"></a>
+<a href="https://github.com/jmrplens/phonometry/blob/v4.1.0/docs/CONFORMANCE.md"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/v4.1.0/.github/badges/conformance-summary.svg" alt="All 2022 conformance checks pass, across 112 domains, against 230 normative designations and 121 further published sources"></a>
 
 <img src="https://raw.githubusercontent.com/jmrplens/phonometry-assets/41f59e827091f1995cbcc798b52ff56f41f60584/images/anim_fdtd_pillar_hall_poster.webp" alt="An 800 Hz plane wavefront sweeps through a hall of rigid columns in a 2D FDTD simulation; every column diffracts the front and the scattered wavelets interfere until the whole hall is filled" width="100%">
 

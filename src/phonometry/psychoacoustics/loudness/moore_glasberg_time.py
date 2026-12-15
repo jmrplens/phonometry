@@ -41,29 +41,57 @@ binaurally in a free field yields a long-term loudness of 1.000 sone (40 phon)
 by definition of the sone; the additive spectral calibration of clause 7.3
 (nominally +3.32 dB per component) is set so this anchor holds exactly.
 
-**Conformance mode for the sampling rate.**  Clause 5 prescribes converting
-the input to 32 kHz and clause 7.3 uses 2048-point FFTs, 64 ms long; this
-implementation deliberately processes at the **native sampling rate** and
-keeps the 64 ms, so the spectral lines stand every 15.625 Hz at any rate and
-the longest Hann window is never truncated (see
-``test_low_freq_band_not_truncated_across_sample_rates``).  The spectral
-calibration ``_SPECTRAL_CAL_DB`` was fixed against the 32 kHz anchor; at
-other rates the Annex C.1 anchor reproduces with a 0.02 % cross-rate spread
-(a 0.5 s tone reads ``n_max`` = 0.9927 / 0.9926 / 0.9926 at 32 / 44.1 /
-48 kHz; a settled tone 1.0000 / 0.9998 / 0.9999), far inside the
-standard's 2.8 phon expanded uncertainty.  These values are pinned by the
-test suite; resample to 32 kHz first if letter-of-standard processing is
-required.
+**Table 1 and Table 5 between their rows.**  ISO 532-3 gives no rule for
+reading Table 1 between its rows.  Clauses 7.2.1 to 7.2.3 say each transfer
+function is the same as for ISO 532-2:2017, 7.3, where clause 7.2.6 reads the
+table linearly in decibels over linear frequency, and the library takes that
+reading.  The program published with the standard, which Annex A calls its
+reference implementation, reads the rows with a cubic spline over the
+logarithm of frequency.  At the rows the two agree, steady tones from 50 Hz
+to 10 kHz within 0.5 % in sone; between them a pure tone reads, library minus
+program, up to +0.78 phon at 7.1 kHz and -1.40 phon at 13.2 kHz in the free
+field, +0.91 phon at the eardrum and +0.55 phon in the diffuse field, both at
+7.1 kHz, and a band of noise from 6.3 kHz to 8 kHz +0.45 phon; clause 8
+states 2.8 phon.  Below 100 Hz, where the rows stand 5 to 20 Hz apart and the
+corners of the straight lines between them are sharper than the 128 ms of the
+filter follow, the filter is designed again until it passes through each
+row.  Table 5 is read between its rows by a monotone cubic in phon over lg N,
+so that a 1 kHz tone reads its own level, as clause 7.10 defines the table:
+within 0.09 phon from 5 dB to 120 dB, where straight lines between the rows
+missed it by up to 0.23 phon; a louder tone reads the 120 phon of the last
+row.  The program published with the standard converts
+with a finer table of its own, so no level the standard prints was read on
+straight lines through the rows.  ``loudness_moore_glasberg`` keeps straight
+lines through Table 5 of ISO 532-2, whose Annex B, the worked example of that
+standard, was computed on them.
+
+**Conformance mode for the sampling rate.**  Clause 5 states that the input
+is sampled at 32 kHz and allows higher rates only with the MATLAB code of the
+standard, which converts them to 32 kHz; clause 7.3 uses 2048-point FFTs,
+64 ms long.  This implementation extends clause 5: it processes at the
+**native sampling rate** and keeps the 64 ms, so the spectral lines stand
+every 15.625 Hz at any rate and the longest Hann window is never truncated
+(see ``test_low_freq_band_not_truncated_across_sample_rates``).  A tone of
+60 dB from 63 Hz to 14 kHz reads within 0.05 % at 44.1 kHz and 0.12 % at
+48 kHz of the same tone at 32 kHz.  The spectral calibration
+``_SPECTRAL_CAL_DB`` was fixed against the 32 kHz anchor; at other rates the
+Annex C.1 anchor reproduces with a 0.02 % cross-rate spread (a 0.5 s tone
+reads ``n_max`` = 0.9927 / 0.9926 / 0.9926 at 32 / 44.1 / 48 kHz; a settled
+tone 1.0000 / 0.9998 / 0.9999), far inside the standard's 2.8 phon expanded
+uncertainty.  These values are pinned by the test suite; resample to 32 kHz
+first if letter-of-standard processing is required.
 """
 
 from __future__ import annotations
 
+import functools
 import math
 from dataclasses import KW_ONLY, dataclass
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, NamedTuple, overload
 
 import numpy as np
+from scipy.interpolate import PchipInterpolator
 from scipy.signal import oaconvolve
 
 from ..._internal.ears import read_ears
@@ -79,7 +107,12 @@ if TYPE_CHECKING:
     from ..._internal.signal import Signal
     from ..._internal.types import NumericArrayLike
 
-from ..._internal.frozen import OwnsArrays, given_repr, reduce_with_plain_rows
+from ..._internal.frozen import (
+    OwnsArrays,
+    given_repr,
+    read_only,
+    reduce_with_plain_rows,
+)
 from ..._internal.types import as_float_or_array
 from ..._internal.validation import (
     real_array,
@@ -91,6 +124,7 @@ from ..._internal.validation import (
 from ...metrology import REFERENCE_VALUES
 from .moore_glasberg import (
     _ROEX_D,
+    _T1_FREQ,
     _T3_10LGG,
     _T3_ALPHA,
     Presentation,
@@ -188,7 +222,7 @@ _T4_A = np.array(
         7.6408,
         7.5179,
         7.4268,
-        7.3360,
+        7.3366,
         7.2468,
         7.1562,
         7.0661,
@@ -290,6 +324,16 @@ _FIR_SPAN_S = 4096 / 32000
 # Transform the filter is designed on, in lengths of the filter.  With Table 1
 # its response no longer moves by more than 0.01 dB when this doubles.
 _FIR_DESIGN_LENGTHS = 16
+# Below this frequency the rows of Table 1 stand 5 to 20 Hz apart, and the
+# corners of the straight lines between them are sharper than 128 ms follow;
+# the filter is designed again until it passes through them.  From here up it follows the rows within 0.012 dB at once.
+_HELD_BELOW_HZ = 100.0
+_HELD_TOLERANCE_DB = 1e-6  # largest miss at a held row
+_HELD_MAX_DESIGNS = 30  # 7 to 15 designs reach the tolerance with Table 1
+# Complex values held at once to score a design at the rows, 16 MiB: Table 1
+# alone has about 340 frequencies below 100 Hz, scored in one part; the many
+# rows a measured transfer function may hold are scored in parts.
+_HELD_PART_VALUES = 1 << 20
 
 # ---------------------------------------------------------------------------
 # Running short-term spectrum (clause 7.3): six FFTs / windows / ranges
@@ -316,7 +360,9 @@ _WINDOWS: tuple[tuple[float, int, int], ...] = (
 # to offset the Hann-window loss; with the energy-preserving (Parseval) per-bin
 # normalisation used here it is set so a steady 1 kHz tone at 40 dB SPL, binaural
 # in a free field, yields 1.000 sone, which is how the standard derives the
-# 3.32 dB.  In its normalisation this value is 3.31 dB.
+# 3.32 dB.  In the terms of the clause, with its 4.26 dB of window loss, this
+# value is 3.30 dB; in the normalisation of the program published with the
+# standard, for the 16 ms window that carries the 1 kHz anchor, 3.31 dB.
 _SPECTRAL_CAL_DB = -0.9566
 # Reference sound pressure [Pa], 20 uPa (ISO 1683:2015 Table 1).
 _P0 = REFERENCE_VALUES["gas"]["sound_pressure"].value
@@ -394,7 +440,59 @@ _T5_SONE = np.array(
     ],
     dtype=np.float64,
 )
-_LOG_T5_SONE = np.log10(_T5_SONE)
+
+
+def _table_5_reading(
+    sone: NDArray[np.float64], phon: NDArray[np.float64]
+) -> PchipInterpolator:
+    """The loudness level between the rows of Table 5, phon over lg N.
+
+    Table 5 of ISO 532-3:2023 (clause 7.10) prints rows and no rule between
+    them, and the standard defines what the rows sample: the loudness level of
+    a sound is the level of the 1 kHz tone, binaural in a free field, that is
+    as loud (clause 3.8), so a 1 kHz tone has to read its own level, as clause
+    7.10 says.  The rows are read with a monotone piecewise-cubic Hermite
+    interpolant (PCHIP) of the loudness level over the logarithm of the
+    loudness.  It passes through every printed row, stays monotone, and gives
+    a 1 kHz tone its own level within 0.09 phon from 5 dB to 120 dB, where a
+    straight line between the rows misses it by up to 0.23 phon (at 11.9 dB);
+    from 120 dB up the tone reads the 120 phon of the last row.  The
+    program published with ISO 532-3 converts with a table of its own, every
+    0.1 phon, so no level the standard prints was read on straight lines
+    through the printed rows; of the two readings the cubic is the closer to
+    that table, within 0.10 phon from 10 to 20 phon where straight lines leave
+    0.24.  Below 5 phon the first rows are printed to one or two significant
+    figures, as the note to clause 7.10 says, and the tone misses its level by
+    more: about 0.6 phon at 2.2 dB.
+
+    ISO 532-2:2017 keeps straight lines through its own Table 5
+    (``loudness_moore_glasberg``): the levels its Annex B prints, the worked
+    example of that standard, were computed on straight lines, and a cubic
+    would move some of them off their last printed digit.
+    """
+    return PchipInterpolator(np.log10(sone), phon)
+
+
+def _read_table_5(
+    loudness: NDArray[np.float64], reading: PchipInterpolator
+) -> NDArray[np.float64]:
+    """Loudness level L_N in phon of each loudness N in sone, through Table 5.
+
+    ``reading`` is Table 5 as :func:`_table_5_reading` reads it.  A loudness
+    of zero or less is 0 phon.  Beyond the ends of the table the level is held
+    at the first row and at the last: the table ends at 120 phon, so the level
+    saturates silently there while the loudness keeps growing.  The standard
+    marks that range as not validated; a caller who needs a warning checks the
+    loudness.
+    """
+    out = np.zeros_like(loudness)
+    positive = loudness > 0.0
+    lg = np.clip(np.log10(loudness[positive]), reading.x[0], reading.x[-1])
+    out[positive] = reading(lg)
+    return out
+
+
+_T5_READING = _table_5_reading(_T5_SONE, _T5_PHON)
 
 
 @dataclass(frozen=True)
@@ -789,12 +887,15 @@ def _loudness_level(loudness: NDArray[np.float64]) -> NDArray[np.float64]: ...
 def _loudness_level(
     loudness: NDArray[np.float64] | float,
 ) -> NDArray[np.float64] | float:
-    """Loudness level L_N in phon from loudness N in sone (invert Table 5)."""
+    """Loudness level L_N in phon from loudness N in sone (clause 7.10, Table 5).
+
+    Table 5 is read between its rows by the monotone cubic of
+    :func:`_table_5_reading`, which gives a 1 kHz tone its own level within
+    0.09 phon from 5 dB to 120 dB, as clause 7.10 defines the table, and is
+    held at its first and last rows beyond them (:func:`_read_table_5`).
+    """
     values = real_array(loudness, "loudness")
-    out = np.zeros_like(values)
-    positive = values > 0.0
-    out[positive] = np.interp(np.log10(values[positive]), _LOG_T5_SONE, _T5_PHON)
-    return as_float_or_array(out, like=(loudness,))
+    return as_float_or_array(_read_table_5(values, _T5_READING), like=(loudness,))
 
 
 # ---------------------------------------------------------------------------
@@ -814,16 +915,135 @@ def _ear_filter(
     program published with the standard uses.  It is built from the cepstrum
     of the wanted magnitude, whose causal half is the logarithm of the
     minimum-phase spectrum.
+
+    ISO 532-3 gives no rule for Table 1 between its rows.  Clauses 7.2.1 to
+    7.2.3 say each transfer function is the same as for ISO 532-2:2017, 7.3,
+    and there clause 7.2.6 reads the table linearly in decibels over linear
+    frequency; the library takes that reading, the one its ISO 532-2 functions
+    use on the same table.  The program published with ISO 532-3, which
+    Annex A calls its reference implementation, reads the rows with a cubic
+    spline over the logarithm of frequency instead.  At the rows the two
+    agree, steady tones from 50 Hz to 10 kHz within 0.5 % in sone (0.07 phon);
+    between them a pure tone, library minus program, reads up to
+    +0.78 phon (+9.8 %) at 7.1 kHz and -1.40 phon (-18.7 %) at 13.2 kHz in the
+    free field, +0.91 phon at 7.1 kHz and +0.70 phon at 2.24 kHz at the
+    eardrum, and +0.55 phon at 7.1 kHz and +0.36 phon at 1.79 kHz in the
+    diffuse field, and a band of noise from 6.3 to 8 kHz +0.45 phon.  Clause 8
+    states 2.8 phon.
+
+    Below 100 Hz the rows of Table 1 stand 5 to 20 Hz apart, and the corners
+    of the straight lines between them are sharper than 128 ms follow: the
+    filter designed on those lines misses the rows by up to 0.35 dB (20 Hz)
+    and 0.27 dB (25 Hz).  So there the target is moved, row by row, by what
+    the filter misses, and designed again until every row below 100 Hz holds
+    within 1e-6 dB, the rows of ``transfer`` with those of Table 1.  Between
+    the rows of Table 1 the filter then leaves the straight line by up to
+    0.38 dB (25 to 31.5 Hz), where the first design left it by up to 0.35 dB;
+    nothing from 100 Hz up moves.  Against the program a tone of 25 Hz at
+    90 dB reads 0.31 % below it, where it read 3.7 % below; one of 20 Hz at
+    100 dB goes from 0.95 % to 5.2 % below it, because the program's filter
+    leaves the table there: it falls steeply below its first row and stands
+    0.37 dB above the straight line at 22.5 Hz, which the first design's miss
+    of 0.35 dB at 20 Hz imitated by accident.
+
+    Rows of ``transfer`` that 128 ms cannot resolve, such as a ripple of a few
+    decibels every 5 Hz or a dip a few hertz wide, cannot all hold.  The
+    design kept is then, of the first and those after it, the one that
+    departs least from the straight lines between the rows below 100 Hz, the
+    rows included, and it can still miss them by decibels: 2.1 dB for a dip
+    of 6 dB, 4 Hz wide, at 62 Hz.  The design that missed the rows least
+    would leave the response between them further from those lines than the
+    first design did, 4.7 dB at 56.5 Hz for that dip.
+
+    Without ``transfer`` the filter of each rate and field is designed once and
+    kept.
     """
+    if transfer is None:
+        return _table_1_filter(fs, field)
+    return _held_filter(fs, field, transfer)
+
+
+@functools.lru_cache(maxsize=16)
+def _table_1_filter(fs: float, field: str) -> NDArray[np.float64]:
+    """The filter of :func:`_ear_filter` for Table 1 alone, read-only."""
+    return read_only(_held_filter(fs, field, None))
+
+
+def _held_filter(
+    fs: float, field: str, transfer: NDArray[np.float64] | None
+) -> NDArray[np.float64]:
+    """The filter of :func:`_ear_filter`, held at the rows below 100 Hz."""
     taps = 2 * round(_FIR_SPAN_S * fs / 2.0) + 1
     n_fft = 1 << (_FIR_DESIGN_LENGTHS * taps - 1).bit_length()
     freqs = np.fft.rfftfreq(n_fft, d=1.0 / fs)
     level = _cochlea_levels(freqs, np.zeros_like(freqs), field, transfer)
+    rows = _T1_FREQ if transfer is None else np.union1d(_T1_FREQ, transfer[:, 0])
+    rows = rows[(rows >= _T1_FREQ[0]) & (rows < min(_HELD_BELOW_HZ, fs / 2.0))]
+    wanted = _cochlea_levels(rows, np.zeros_like(rows), field, transfer)
+    # The shift of each row, and none from 100 Hz up: between the rows the
+    # target stays a straight line, through the shifted rows.
+    knots = np.append(rows, _HELD_BELOW_HZ)
+    shift = np.zeros(knots.size)
+    # The rows, then the design grid over the same range, where the target is
+    # the straight line between the rows: a design that cannot hold the rows
+    # is scored on both.
+    below = (freqs >= _T1_FREQ[0]) & (freqs < min(_HELD_BELOW_HZ, fs / 2.0))
+    points = np.concatenate([rows, freqs[below]])
+    target = np.concatenate([wanted, level[below]])
+    response = _minimum_phase(level)[:taps]
+    best, best_departure = response, math.inf
+    for designs in range(1, _HELD_MAX_DESIGNS + 1):
+        miss = _gain_db(response, points, fs) - target
+        if float(np.max(np.abs(miss[: rows.size]), initial=0.0)) < _HELD_TOLERANCE_DB:
+            return np.asarray(response, dtype=np.float64)
+        departure = float(np.max(np.abs(miss)))
+        if departure < best_departure:
+            best, best_departure = response, departure
+        if designs == _HELD_MAX_DESIGNS:
+            break
+        shift[:-1] -= miss[: rows.size]
+        response = _minimum_phase(level + np.interp(freqs, knots, shift, right=0.0))
+        response = response[:taps]
+    return np.asarray(best, dtype=np.float64)
+
+
+def _gain_db(
+    response: NDArray[np.float64], points: NDArray[np.float64], fs: float
+) -> NDArray[np.float64]:
+    """Gain in dB of the filter ``response`` at each frequency of ``points`` in Hz.
+
+    The sum over the coefficients ``n = q B + r`` is taken as a sum over ``q``
+    of ``exp(-j 2 pi f q B / fs)`` times a sum over ``r < B``, with ``B`` about
+    the square root of the length: the same products, from two short tables
+    of exponentials per frequency in place of one as long as the filter.  The
+    frequencies are taken in parts of :data:`_HELD_PART_VALUES` values, so a
+    transfer function of many rows never holds them all at once.
+    """
+    taps = response.size
+    block = math.isqrt(taps - 1) + 1
+    count = -(-taps // block)
+    blocks = np.zeros(block * count)
+    blocks[:taps] = response
+    by_block = blocks.reshape(count, block).T
+    within = np.arange(block)
+    across = block * np.arange(count)
+    gain = np.empty(points.size)
+    part = max(1, _HELD_PART_VALUES // (block + 2 * count))
+    for start in range(0, points.size, part):
+        rows = slice(start, start + part)
+        phase = -2j * np.pi * points[rows, np.newaxis] / fs
+        sums = (np.exp(phase * within) @ by_block) * np.exp(phase * across)
+        gain[rows] = 20.0 * np.log10(np.abs(np.sum(sums, axis=1)))
+    return gain
+
+
+def _minimum_phase(level: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Minimum-phase impulse response of a magnitude in dB on an rfft grid."""
+    n_fft = 2 * (level.size - 1)
     cepstrum = np.fft.irfft(level * math.log(10.0) / 20.0, n=n_fft)
     cepstrum[1 : n_fft // 2] *= 2.0
     cepstrum[n_fft // 2 + 1 :] = 0.0
-    response = np.fft.irfft(np.exp(np.fft.rfft(cepstrum)), n=n_fft)
-    return np.asarray(response[:taps], dtype=np.float64)
+    return np.asarray(np.fft.irfft(np.exp(np.fft.rfft(cepstrum)), n=n_fft))
 
 
 def _at_the_cochlea(

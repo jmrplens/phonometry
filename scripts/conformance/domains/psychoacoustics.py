@@ -22,6 +22,7 @@ import numpy as np
 import reference_data as ref
 
 import phonometry as ph
+from phonometry.psychoacoustics.loudness import moore_glasberg_time as _mgt
 from phonometry.psychoacoustics.quality.sharpness import _reference_sound
 
 from ..registry import _DATA, Outcome, numeric, record, register
@@ -319,16 +320,48 @@ def _chk_mg_two_ears() -> Outcome:
     return numeric(expected, computed, 0.002, unit="sone", places=4)
 
 
+def _annex_c_tone(
+    freqs: tuple[float, ...], level: float, seconds: float = 5.0
+) -> np.ndarray:
+    """Sound pressure in Pa of tones of ISO 532-3:2023 Annex C, at 32 kHz.
+
+    One tone at each frequency of ``freqs``, in Hz, each at ``level`` in dB re
+    20 µPa, lasting ``seconds``, in s.  The annex gives every signal as 5 s
+    with raised-cosine rise and fall times of 100 ms each, as clause 7.10 says
+    Table 5 was computed.
+    """
+    fs = 32000.0
+    t = np.arange(round(seconds * fs)) / fs
+    ends = np.clip(np.minimum(t, seconds - t) / 0.1, 0.0, 1.0)
+    envelope = 0.5 - 0.5 * np.cos(np.pi * ends)
+    amplitude = math.sqrt(2.0) * 2e-5 * 10.0 ** (level / 20.0)
+    tones = sum(np.sin(2.0 * np.pi * f * t) for f in freqs)
+    return np.asarray(envelope * amplitude * tones)
+
+
+def _ear_filter_gain(frequency: float, field: str) -> float:
+    """Gain in dB at ``frequency``, in Hz, of the outer and middle ear at 32 kHz.
+
+    The filter of ISO 532-3:2023, 7.2.1, with the magnitude of Table 1 for
+    ``field``.
+    """
+    fs = 32000.0
+    response = _mgt._ear_filter(fs, field)
+    turns = np.exp(-2j * np.pi * frequency * np.arange(response.size) / fs)
+    return float(20.0 * np.log10(abs(turns @ response)))
+
+
 @register(
     "Psychoacoustics",
     "ISO 532-3:2023 Annex C.1",
     "Moore-Glasberg-Schlittenlacher peak LTL, steady 1 kHz / 40 dB",
 )
 def _chk_mg_time_loudness() -> Outcome:
-    fs = 32000.0
-    t = np.arange(round(0.8 * fs)) / fs
-    x = math.sqrt(2.0) * 2e-5 * 10.0 ** (40.0 / 20.0) * np.sin(2.0 * np.pi * 1000.0 * t)
-    computed = float(ph.psychoacoustics.loudness_moore_glasberg_time(x, fs).n_max)
+    computed = float(
+        ph.psychoacoustics.loudness_moore_glasberg_time(
+            _annex_c_tone((1000.0,), 40.0), 32000.0
+        ).n_max
+    )
     return numeric(
         ref.ISO532_3_ANCHOR_1KHZ_40DB_SONE, computed, 0.02, unit="sone", places=4
     )
@@ -340,16 +373,121 @@ def _chk_mg_time_loudness() -> Outcome:
     "Moore-Glasberg-Schlittenlacher peak loudness level, steady 100 Hz / 50 dB",
 )
 def _chk_mg_time_low_tone() -> Outcome:
-    fs = 32000.0
-    t = np.arange(round(1.0 * fs)) / fs
-    x = math.sqrt(2.0) * 2e-5 * 10.0 ** (50.0 / 20.0) * np.sin(2.0 * np.pi * 100.0 * t)
-    result = ph.psychoacoustics.loudness_moore_glasberg_time(x, fs)
+    result = ph.psychoacoustics.loudness_moore_glasberg_time(
+        _annex_c_tone((100.0,), 50.0), 32000.0
+    )
     return numeric(
         ref.ISO532_3_C1_4_100HZ_50DB_PHON,
         float(result.loudness_level_max),
         0.2,
         unit="phon",
         places=1,
+    )
+
+
+@register(
+    "Psychoacoustics",
+    "ISO 532-3:2023 Annex C.1, Example 2",
+    "Moore-Glasberg-Schlittenlacher peak loudness level, steady 3 kHz / 60 dB",
+)
+def _chk_mg_time_3_khz_tone() -> Outcome:
+    result = ph.psychoacoustics.loudness_moore_glasberg_time(
+        _annex_c_tone((3000.0,), 60.0), 32000.0
+    )
+    return numeric(
+        ref.ISO532_3_C1_EXAMPLE_2_3KHZ_60DB_PHON,
+        float(result.loudness_level_max),
+        0.05,
+        unit="phon",
+        places=2,
+    )
+
+
+def _chk_mg_time_complex(index: int) -> Outcome:
+    freqs, level, phon = ref.ISO532_3_C3_COMPLEXES_PHON[index]
+    result = ph.psychoacoustics.loudness_moore_glasberg_time(
+        _annex_c_tone(freqs, level), 32000.0
+    )
+    return numeric(phon, float(result.loudness_level_max), 0.1, unit="phon", places=2)
+
+
+@register(
+    "Psychoacoustics",
+    "ISO 532-3:2023 Annex C.3, Example 1",
+    "Moore-Glasberg-Schlittenlacher peak loudness level, 1.5, 1.6 and 1.7 kHz at 60 dB",
+)
+def _chk_mg_time_complex_1() -> Outcome:
+    return _chk_mg_time_complex(0)
+
+
+@register(
+    "Psychoacoustics",
+    "ISO 532-3:2023 Annex C.3, Example 2",
+    "Moore-Glasberg-Schlittenlacher peak loudness level, 1, 1.6 and 2.4 kHz at 60 dB",
+)
+def _chk_mg_time_complex_2() -> Outcome:
+    return _chk_mg_time_complex(1)
+
+
+@register(
+    "Psychoacoustics",
+    "ISO 532-3:2023 Annex C.3, Example 3",
+    "Moore-Glasberg-Schlittenlacher peak loudness level, 100 Hz to 1 kHz every 100 Hz at 30 dB",
+)
+def _chk_mg_time_complex_3() -> Outcome:
+    return _chk_mg_time_complex(2)
+
+
+@register(
+    "Psychoacoustics",
+    "ISO 532-3:2023 Clause 7.10",
+    "Moore-Glasberg-Schlittenlacher loudness level of a 1 kHz tone at 60 dB",
+)
+def _chk_mg_time_loudness_level_definition() -> Outcome:
+    # The level of a 1 kHz tone, binaural in a free field, is its loudness
+    # level: the definition Table 5 samples. The tone is the 5 s of Table 5.
+    result = ph.psychoacoustics.loudness_moore_glasberg_time(
+        _annex_c_tone((1000.0,), 60.0), 32000.0
+    )
+    return numeric(
+        ref.ISO532_3_CLAUSE_7_10_1KHZ_60DB_PHON,
+        float(result.loudness_level_max),
+        0.05,
+        unit="phon",
+        places=3,
+    )
+
+
+@register(
+    "Psychoacoustics",
+    "ISO 532-3:2023 Clause 7.2 / ISO 532-2:2017 Clause 7.2.6",
+    "Outer and middle ear between two rows of Table 1, 7 099.30 Hz, free field",
+)
+def _chk_mg_time_ear_filter_between_rows() -> Outcome:
+    # ISO 532-3 gives no rule between the rows of Table 1; clause 7.2.1 sends
+    # to ISO 532-2:2017, 7.3, whose clause 7.2.6 reads the table linearly in dB
+    # over linear frequency.
+    return numeric(
+        ref.ISO532_3_TABLE_1_FREE_7099HZ_DB,
+        _ear_filter_gain(7099.30, "free"),
+        0.01,
+        unit="dB",
+        places=3,
+    )
+
+
+@register(
+    "Psychoacoustics",
+    "ISO 532-3:2023 Table 1",
+    "Outer and middle ear at the row of 25 Hz, free field",
+)
+def _chk_mg_time_ear_filter_25_hz() -> Outcome:
+    return numeric(
+        ref.ISO532_3_TABLE_1_25HZ_DB,
+        _ear_filter_gain(25.0, "free"),
+        0.01,
+        unit="dB",
+        places=3,
     )
 
 

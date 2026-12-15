@@ -47,19 +47,45 @@ binaurally in a free field yields a long-term loudness of 1.000 sone (40 phon)
 by definition of the sone; the additive spectral calibration of clause 7.3
 (nominally +3.32 dB per component) is set so this anchor holds exactly.
 
-**Conformance mode for the sampling rate.**  Clause 5 prescribes converting
-the input to 32 kHz and clause 7.3 uses 2048-point FFTs, 64 ms long; this
-implementation deliberately processes at the **native sampling rate** and
-keeps the 64 ms, so the spectral lines stand every 15.625 Hz at any rate and
-the longest Hann window is never truncated (see
-`test_low_freq_band_not_truncated_across_sample_rates`).  The spectral
-calibration `_SPECTRAL_CAL_DB` was fixed against the 32 kHz anchor; at
-other rates the Annex C.1 anchor reproduces with a 0.02 % cross-rate spread
-(a 0.5 s tone reads `n_max` = 0.9927 / 0.9926 / 0.9926 at 32 / 44.1 /
-48 kHz; a settled tone 1.0000 / 0.9998 / 0.9999), far inside the
-standard's 2.8 phon expanded uncertainty.  These values are pinned by the
-test suite; resample to 32 kHz first if letter-of-standard processing is
-required.
+**Table 1 and Table 5 between their rows.**  ISO 532-3 gives no rule for
+reading Table 1 between its rows.  Clauses 7.2.1 to 7.2.3 say each transfer
+function is the same as for ISO 532-2:2017, 7.3, where clause 7.2.6 reads the
+table linearly in decibels over linear frequency, and the library takes that
+reading.  The program published with the standard, which Annex A calls its
+reference implementation, reads the rows with a cubic spline over the
+logarithm of frequency.  At the rows the two agree, steady tones from 50 Hz
+to 10 kHz within 0.5 % in sone; between them a pure tone reads, library minus
+program, up to +0.78 phon at 7.1 kHz and -1.40 phon at 13.2 kHz in the free
+field, +0.91 phon at the eardrum and +0.55 phon in the diffuse field, both at
+7.1 kHz, and a band of noise from 6.3 kHz to 8 kHz +0.45 phon; clause 8
+states 2.8 phon.  Below 100 Hz, where the rows stand 5 to 20 Hz apart and the
+corners of the straight lines between them are sharper than the 128 ms of the
+filter follow, the filter is designed again until it passes through each
+row.  Table 5 is read between its rows by a monotone cubic in phon over lg N,
+so that a 1 kHz tone reads its own level, as clause 7.10 defines the table:
+within 0.09 phon from 5 dB to 120 dB, where straight lines between the rows
+missed it by up to 0.23 phon; a louder tone reads the 120 phon of the last
+row.  The program published with the standard converts
+with a finer table of its own, so no level the standard prints was read on
+straight lines through the rows.  `loudness_moore_glasberg` keeps straight
+lines through Table 5 of ISO 532-2, whose Annex B, the worked example of that
+standard, was computed on them.
+
+**Conformance mode for the sampling rate.**  Clause 5 states that the input
+is sampled at 32 kHz and allows higher rates only with the MATLAB code of the
+standard, which converts them to 32 kHz; clause 7.3 uses 2048-point FFTs,
+64 ms long.  This implementation extends clause 5: it processes at the
+**native sampling rate** and keeps the 64 ms, so the spectral lines stand
+every 15.625 Hz at any rate and the longest Hann window is never truncated
+(see `test_low_freq_band_not_truncated_across_sample_rates`).  A tone of
+60 dB from 63 Hz to 14 kHz reads within 0.05 % at 44.1 kHz and 0.12 % at
+48 kHz of the same tone at 32 kHz.  The spectral calibration
+`_SPECTRAL_CAL_DB` was fixed against the 32 kHz anchor; at other rates the
+Annex C.1 anchor reproduces with a 0.02 % cross-rate spread (a 0.5 s tone
+reads `n_max` = 0.9927 / 0.9926 / 0.9926 at 32 / 44.1 / 48 kHz; a settled
+tone 1.0000 / 0.9998 / 0.9999), far inside the standard's 2.8 phon expanded
+uncertainty.  These values are pinned by the test suite; resample to 32 kHz
+first if letter-of-standard processing is required.
 
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 

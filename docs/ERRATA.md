@@ -1689,6 +1689,32 @@ in the same order.
   asserts the five audible columns and leaves this one out.
 - **Status:** unreported.
 
+## ISO 532-3:2023, 5 (the MATLAB code that converts the sampling rate is said to be in Annex C)
+
+- **Location:** Clause 5, first paragraph (printed p. 4), against Annex A
+  (printed p. 19) and Annex C (printed p. 24).
+- **The print:** "If the Matlab® code described in Annex C is used, higher
+  sampling rates for the signal are allowed. These are automatically converted
+  by the Matlab® software to a 32 kHz sampling rate."
+- **The problem:** Annex C describes no code. It is "Test signals used for
+  verification of equivalence with ISO 532-2", the tones, noises and complexes
+  of ISO 532-2, Annex B, given as 5 s signals. The MATLAB code is described in
+  Annex A, which names it TV2018.m, calls it the reference implementation and
+  says that it "automatically converts the sample rate to 32 kHz if it is not
+  already 32 kHz", the sentence clause 5 refers to. The cross-reference should
+  read Annex A.
+- **Evidence:** the three pages compared. Verified on PDF page 10 (printed
+  p. 4), PDF page 25 (printed p. 19) and PDF page 30 (printed p. 24) of
+  ISO 532-3:2023.
+- **Library behaviour:** none required for the reference.
+  [`moore_glasberg_time.py`](../src/phonometry/psychoacoustics/loudness/moore_glasberg_time.py)
+  takes the sampling rate it is given rather than converting to 32 kHz, which
+  extends clause 5, and says so in its docstring; a tone reads within 0.05 %
+  at 44.1 kHz and 0.12 % at 48 kHz of the same tone at 32 kHz.
+  `test_anchor_holds_at_native_sample_rates` pins the 1 sone anchor at each
+  rate.
+- **Status:** unreported.
+
 ## ISO 532-3:2023, Formulae (14) and (15) (the index and the limits of the smoothing sum disagree)
 
 - **Location:** 7.7, Formulae (14) and (15) and the sentence between them

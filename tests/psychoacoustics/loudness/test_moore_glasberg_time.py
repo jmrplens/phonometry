@@ -28,9 +28,16 @@ from typing import Any
 
 import numpy as np
 import pytest
-from reference_data import ISO532_3_PROGRAM_LOW_TONES
+from reference_data import (
+    ISO532_2_TDH39_RESPONSE,
+    ISO532_3_PROGRAM_LOW_TONES,
+    ISO532_3_PROGRAM_TONES_AT_ROWS,
+    ISO532_3_PROGRAM_TONES_BELOW_50_HZ,
+    ISO532_3_PROGRAM_TONES_BETWEEN_ROWS,
+)
 
 from phonometry import psychoacoustics
+from phonometry.psychoacoustics.loudness import moore_glasberg_time as mgt
 from phonometry.psychoacoustics.loudness.moore_glasberg_time import _ALPHA_AL, _ALPHA_RL
 
 FS = 32000.0  # the Annex B/C sampling rate; keeps reference tones on FFT bins
@@ -257,34 +264,260 @@ def test_annex_c1_sone_values(
 # --------------------------------------------------------------------------
 
 
+# ISO 532-3:2023 Table 1, PDF pages 12 and 13 (printed pp. 6 and 7): frequency
+# in Hz, then the free field, the diffuse field and the middle ear, in dB.
+_TABLE_1_FREQUENCY = (
+    *(20.0, 25.0, 31.5, 40.0, 50.0, 63.0, 80.0, 100.0, 125.0, 160.0, 200.0),
+    *(250.0, 315.0, 400.0, 500.0, 630.0, 750.0, 800.0, 1000.0, 1250.0, 1500.0),
+    *(1600.0, 2000.0, 2500.0, 3000.0, 3150.0, 4000.0, 5000.0, 6000.0, 6300.0),
+    *(8000.0, 9000.0, 10000.0, 11200.0, 12500.0, 14000.0, 15000.0, 16000.0),
+)
+_TABLE_1_FREE = (
+    *(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.3, 0.5, 0.9, 1.4, 1.6, 1.7),
+    *(2.5, 2.7, 2.6, 2.6, 3.2, 5.2, 6.6, 12.0, 16.8, 15.3, 15.2, 14.2, 10.7, 7.1),
+    *(6.4, 1.8, -0.9, -1.6, 1.9, 4.9, 2.0, -2.0, 2.5),
+)
+_TABLE_1_DIFFUSE = (
+    *(0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.3, 0.4, 0.5, 1.0, 1.6, 1.7),
+    *(2.2, 2.7, 2.9, 3.8, 5.3, 6.8, 7.2, 10.2, 14.9, 14.5, 14.4, 12.7, 10.8, 8.9),
+    *(8.7, 8.5, 6.2, 5.0, 4.5, 4.0, 3.3, 2.6, 2.0),
+)
+_TABLE_1_MIDDLE = (
+    *(-39.6, -32.0, -25.85, -21.4, -18.5, -15.9, -14.1, -12.4, -11.0, -9.6),
+    *(-8.3, -7.4, -6.2, -4.8, -3.8, -3.3, -2.9, -2.6, -2.6, -4.5, -5.4, -6.1),
+    *(-8.5, -10.4, -7.3, -7.0, -6.6, -7.0, -9.2, -10.2, -12.2, -10.8, -10.1),
+    *(-12.7, -15.0, -18.2, -23.8, -32.3),
+)
+
+
+def _table_1(field: str) -> np.ndarray:
+    """Outer and middle ear of the printed Table 1 together, in dB, at its rows."""
+    outer = {
+        "free": _TABLE_1_FREE,
+        "diffuse": _TABLE_1_DIFFUSE,
+        "eardrum": (0.0,) * len(_TABLE_1_FREQUENCY),
+    }[field]
+    return np.add(outer, _TABLE_1_MIDDLE)
+
+
+def _gain_db(ear_filter: np.ndarray, fs: float, freqs: np.ndarray) -> np.ndarray:
+    """Gain of an FIR filter at ``freqs``, in dB."""
+    turns = np.exp(-2j * np.pi * np.outer(freqs, np.arange(ear_filter.size)) / fs)
+    return np.asarray(20.0 * np.log10(np.abs(turns @ ear_filter)))
+
+
+def test_the_tables_are_those_printed() -> None:
+    """Tables 1 to 5 of ISO 532-3:2023 are read whole, against the print.
+
+    Table 1: PDF pages 12 and 13 (printed pp. 6 and 7); Table 2: PDF page 17
+    (printed p. 11); Tables 3 and 4: PDF pages 18 and 19 (printed pp. 12 and
+    13); Table 5: PDF page 22 (printed p. 16).  Table 4 read whole is what
+    holds its row at 10 lg G = -19.0 to the printed 7.3366.
+    """
+    freqs = np.array(_TABLE_1_FREQUENCY)
+    for field in ("free", "diffuse", "eardrum"):
+        np.testing.assert_allclose(
+            mgt._cochlea_levels(freqs, np.zeros_like(freqs), field),
+            _table_1(field),
+            atol=1e-12,
+        )
+    np.testing.assert_array_equal(
+        mgt._T2_FREQ,
+        [50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 750, 800, 1000],
+    )
+    np.testing.assert_array_equal(
+        mgt._T2_LE_THR,
+        [28.18, 23.90, 19.20, 15.68, 12.67, 10.09, 8.08, 6.30, 5.30, 4.50] + [3.63] * 5,
+    )
+    np.testing.assert_array_equal(
+        mgt._T2_10LGG,
+        [-24.55, -20.27, -15.57, -12.05, -9.04, -6.46, -4.45, -2.67, -1.67, -0.87]
+        + [0.0] * 5,
+    )
+    np.testing.assert_array_equal(
+        mgt._T3_10LGG, [-25.0, -20.0, -15.0, -10.0, -5.0, 0.0]
+    )
+    np.testing.assert_array_equal(
+        mgt._T3_ALPHA, [0.26692, 0.25016, 0.23679, 0.22228, 0.21055, 0.20000]
+    )
+    np.testing.assert_array_equal(mgt._T4_10LGG, np.arange(-50, 1) / 2.0)
+    np.testing.assert_array_equal(
+        mgt._T4_A,
+        [
+            *(8.7923, 8.6584, 8.5245, 8.3906, 8.2567, 8.1324, 8.0095, 7.8866),
+            *(7.7637, 7.6408, 7.5179, 7.4268, 7.3366, 7.2468, 7.1562, 7.0661),
+            *(6.9759, 6.8857, 6.7984, 6.7153, 6.6322, 6.5420, 6.4518, 6.3616),
+            *(6.2714, 6.1834, 6.1002, 6.0169, 5.9336, 5.8504, 5.7671, 5.6998),
+            *(5.6328, 5.5705, 5.5082, 5.4459, 5.3837, 5.3214, 5.2591, 5.1969),
+            *(5.1346, 5.0806, 5.0287, 4.9768, 4.9249, 4.8730, 4.8211, 4.7692),
+            *(4.7173, 4.6654, 4.6135),
+        ],
+    )
+    np.testing.assert_array_equal(
+        mgt._T5_PHON,
+        [
+            *(0.0, 2.2, 4.0, 5.0, 7.5, 10.0, 15.0, 20.0, 25.0, 30.0, 35.0, 40.0),
+            *(45.0, 50.0, 55.0, 60.0, 65.0, 70.0, 75.0, 80.0, 85.0, 90.0, 95.0),
+            *(100.0, 105.0, 110.0, 115.0, 120.0),
+        ],
+    )
+    np.testing.assert_array_equal(
+        mgt._T5_SONE,
+        [
+            *(0.001, 0.002, 0.004, 0.006, 0.014, 0.025, 0.066, 0.138, 0.252),
+            *(0.422, 0.664, 1.00, 1.46, 2.09, 2.95, 4.11, 5.71, 7.92, 11.0, 15.4),
+            *(21.7, 31.1, 44.7, 64.8, 94.3, 138.0, 205.0, 306.0),
+        ],
+    )
+
+
 @pytest.mark.parametrize("fs", [32000.0, 44100.0, 48000.0])
 @pytest.mark.parametrize("field", ["free", "diffuse", "eardrum"])
 def test_the_ear_filter_has_the_response_of_table_1(field: str, fs: float) -> None:
-    """The filter reads Table 1 back at its own frequencies, at every rate.
+    """The filter reads Table 1 back at its own rows, at every rate.
 
-    Its 128 ms, the standard's 4097 coefficients at 32 kHz, resolve the steep
-    fall of the middle ear below 63 Hz to a few tenths of a decibel.
+    Its 128 ms, the standard's 4097 coefficients at 32 kHz, do not follow the
+    corners of the straight lines between the rows below 100 Hz, which stand
+    5 to 20 Hz apart: designed once on those lines, the filter missed them by
+    up to 0.35 dB at 20 Hz and 0.27 dB at 25 Hz.  Designed again with those
+    rows moved by what it misses, it holds them within 1e-6 dB, and from
+    100 Hz up it follows the rows within 0.012 dB, as it did.
     """
-    import importlib
-
-    module = importlib.import_module(
-        "phonometry.psychoacoustics.loudness.moore_glasberg_time"
-    )
-    freqs = np.array([20, 25, 31.5, 40, 50, 63, 100, 250, 1000, 2500, 6300, 15000.0])
-    outer = {
-        "free": [0, 0, 0, 0, 0, 0, 0, 0.9, 2.6, 16.8, 6.4, -2.0],
-        "diffuse": [0, 0, 0, 0, 0, 0, 0, 0.5, 3.8, 14.9, 8.7, 2.6],
-        "eardrum": [0.0] * 12,
-    }[field]
-    middle = [-39.6, -32.0, -25.85, -21.4, -18.5, -15.9, -12.4, -7.4, -2.6, -10.4]
-    middle += [-10.2, -23.8]
-    ear_filter = module._ear_filter(fs, field)
+    ear_filter = mgt._ear_filter(fs, field)
     assert ear_filter.size / fs == pytest.approx(4097 / 32000, abs=2.0 / fs)
-    turns = np.exp(-2j * np.pi * np.outer(freqs, np.arange(ear_filter.size)) / fs)
-    response = 20.0 * np.log10(np.abs(turns @ ear_filter))
-    error = np.abs(response - (np.array(outer) + middle))
-    assert np.all(error[freqs < 63.0] < 0.4)
-    assert np.all(error[freqs >= 63.0] < 0.06)
+    freqs = np.array(_TABLE_1_FREQUENCY)
+    heard = freqs < fs / 2.0
+    error = np.abs(_gain_db(ear_filter, fs, freqs[heard]) - _table_1(field)[heard])
+    assert np.all(error[freqs[heard] < 100.0] < 0.001)
+    assert np.all(error[freqs[heard] >= 100.0] < 0.015)
+
+
+@pytest.mark.parametrize("fs", [32000.0, 44100.0, 48000.0])
+@pytest.mark.parametrize("field", ["free", "diffuse", "eardrum"])
+def test_table_1_is_read_linearly_between_its_rows(field: str, fs: float) -> None:
+    """Between its rows Table 1 is read as ISO 532-2:2017, 7.2.6 reads it.
+
+    ISO 532-3 gives no rule; its clauses 7.2.1 to 7.2.3 say each transfer
+    function is the same as for ISO 532-2:2017, 7.3, whose clause 7.2.6 reads
+    the table linearly in decibels over linear frequency.  At the geometric
+    mean of two rows from 100 Hz up the filter gives that reading within
+    0.01 dB (0.001 dB measured).  Below 100 Hz, where it is held at the rows,
+    it leaves the straight line between them by up to 0.38 dB (25 to
+    31.5 Hz).  The rows test above would pass a filter read some other way;
+    this one would not.
+    """
+    freqs = np.array(_TABLE_1_FREQUENCY)
+    means = np.sqrt(freqs[:-1] * freqs[1:])
+    means = means[means < fs / 2.0]
+    linear = np.interp(means, freqs, _table_1(field))
+    error = np.abs(_gain_db(mgt._ear_filter(fs, field), fs, means) - linear)
+    assert np.all(error[means >= 100.0] < 0.01)
+    assert np.all(error[means < 100.0] < 0.4)
+
+
+@pytest.mark.parametrize(
+    ("frequency", "field", "gain"),
+    [
+        # Free field, between 6 300 Hz (-3.8 dB) and 8 000 Hz (-10.4 dB).
+        (7099.30, "free", -6.903),
+        # Free field, between 3 150 Hz (8.2 dB) and 4 000 Hz (7.6 dB).
+        (3549.65, "free", 7.918),
+        # Free field, between 12 500 Hz (-10.1 dB) and 14 000 Hz (-16.2 dB).
+        (13228.76, "free", -13.064),
+        # At the eardrum, between 6 300 Hz (-10.2 dB) and 8 000 Hz (-12.2 dB).
+        (7099.30, "eardrum", -11.140),
+        # At the eardrum, between 2 000 Hz (-8.5 dB) and 2 500 Hz (-10.4 dB).
+        (2236.07, "eardrum", -9.397),
+        # Diffuse field, between 6 300 Hz (-1.5 dB) and 8 000 Hz (-3.7 dB).
+        (7099.30, "diffuse", -2.534),
+    ],
+)
+def test_the_gain_between_two_rows_is_the_straight_line(
+    frequency: float, field: str, gain: float
+) -> None:
+    """Six geometric means, each read by hand off the printed rows."""
+    for fs in (32000.0, 44100.0, 48000.0):
+        got = _gain_db(mgt._ear_filter(fs, field), fs, np.array([frequency]))[0]
+        assert got == pytest.approx(gain, abs=0.01)
+
+
+def test_the_rows_of_an_earphone_hold_too() -> None:
+    """Below 100 Hz the filter holds the rows of ``transfer`` with Table 1's.
+
+    The response of the TDH 39 earphone starts at 80 Hz; at the eardrum its
+    80 Hz row and the rows of the middle ear from 20 to 63 Hz all hold within
+    0.001 dB.
+    """
+    response = np.asarray(ISO532_2_TDH39_RESPONSE)
+    ear_filter = mgt._ear_filter(FS, "eardrum", response)
+    rows = np.array([20.0, 25.0, 31.5, 40.0, 50.0, 63.0, 80.0])
+    wanted = np.interp(rows, _TABLE_1_FREQUENCY, _TABLE_1_MIDDLE) + np.interp(
+        rows, response[:, 0], response[:, 1]
+    )
+    np.testing.assert_allclose(_gain_db(ear_filter, FS, rows), wanted, atol=1e-3)
+
+
+@pytest.mark.parametrize("row", [(70.0, -17.0), (90.0, -14.5)])
+def test_a_row_of_an_earphone_between_two_rows_of_table_1_holds(
+    row: tuple[float, float],
+) -> None:
+    """A row of ``transfer`` that Table 1 does not have holds as well.
+
+    The TDH 39 earphone with one row added below 100 Hz, between two rows of
+    Table 1: at the eardrum the filter passes through it within 0.001 dB.
+    """
+    response = np.vstack([ISO532_2_TDH39_RESPONSE, row])
+    response = response[np.argsort(response[:, 0])]
+    ear_filter = mgt._ear_filter(FS, "eardrum", response)
+    frequency = np.array([row[0]])
+    wanted = np.interp(frequency, _TABLE_1_FREQUENCY, _TABLE_1_MIDDLE) + row[1]
+    np.testing.assert_allclose(_gain_db(ear_filter, FS, frequency), wanted, atol=1e-3)
+
+
+# A ripple of +-3 dB every 5 Hz from 20 to 100 Hz: rows closer together than
+# the 128 ms of the filter resolve, which no design passes through.
+_RIPPLE_EVERY_5_HZ = (
+    *((20.0, -2.5), (25.0, -1.6), (30.0, 1.8), (35.0, 0.5), (40.0, -2.4)),
+    *((45.0, -0.4), (50.0, -0.1), (55.0, -2.0), (60.0, 1.4), (65.0, -2.3)),
+    *((70.0, -0.7), (75.0, 0.1), (80.0, -0.4), (85.0, 0.5), (90.0, 1.4)),
+    *((95.0, 2.7), (100.0, -1.3), (20000.0, 0.0)),
+)
+
+
+@pytest.mark.parametrize(
+    "transfer",
+    [
+        _RIPPLE_EVERY_5_HZ,
+        # A dip of 6 dB, 4 Hz wide, at 62 Hz.
+        ((20.0, 0.0), (60.0, 0.0), (62.0, -6.0), (64.0, 0.0), (20000.0, 0.0)),
+    ],
+    ids=["ripple", "dip"],
+)
+def test_rows_the_filter_cannot_resolve_do_not_spoil_it_between_them(
+    transfer: tuple[tuple[float, float], ...],
+) -> None:
+    """Rows of ``transfer`` 128 ms cannot resolve: no worse than designed once.
+
+    When the rows below 100 Hz cannot all hold, the design kept is the one
+    that departs least from the straight lines between them, rows included,
+    on a grid every 0.05 Hz.  Keeping the one that missed the rows least
+    instead left the ripple 3.2 dB from its straight lines at 22.3 Hz, where
+    the first design left it 1.03 dB and the one kept leaves it 1.00 dB, and
+    the dip 4.7 dB at 56.5 Hz, where the first design left it 2.9 dB and the
+    one kept leaves it 2.1 dB.
+    """
+    response = np.asarray(transfer)
+    taps = mgt._ear_filter(FS, "eardrum").size
+    n_fft = 1 << (mgt._FIR_DESIGN_LENGTHS * taps - 1).bit_length()
+    grid = np.fft.rfftfreq(n_fft, d=1.0 / FS)
+    first = mgt._minimum_phase(
+        mgt._cochlea_levels(grid, np.zeros_like(grid), "eardrum", response)
+    )[:taps]
+    freqs = np.arange(20.0, 100.0, 0.05)
+    line = mgt._cochlea_levels(freqs, np.zeros_like(freqs), "eardrum", response)
+    kept = mgt._ear_filter(FS, "eardrum", response)
+    departure = np.max(np.abs(_gain_db(kept, FS, freqs) - line))
+    assert departure <= np.max(np.abs(_gain_db(first, FS, freqs) - line)) + 1e-9
 
 
 def test_a_low_tone_is_as_loud_in_the_free_field_as_at_the_eardrum() -> None:
@@ -337,6 +570,135 @@ def test_a_low_tone_follows_the_published_program(
     """
     result = psychoacoustics.loudness_moore_glasberg_time(_ramped(frequency, level), FS)
     assert result.n_max == pytest.approx(sone, rel=3e-3)
+
+
+@pytest.mark.parametrize(
+    ("frequency", "level", "sone"), ISO532_3_PROGRAM_TONES_BELOW_50_HZ
+)
+def test_a_tone_below_50_hz_follows_the_published_program(
+    frequency: float, level: float, sone: float
+) -> None:
+    """Below 50 Hz too, now that the filter holds the rows of Table 1 there.
+
+    Designed once on the straight lines between the rows, the filter missed
+    the 25 Hz row by 0.27 dB, and the tone read 3.7 % below the program; held
+    at the rows it reads 0.31 % below it, 31.5 Hz 0.05 % below and 40 Hz
+    0.15 % above.
+    """
+    result = psychoacoustics.loudness_moore_glasberg_time(_ramped(frequency, level), FS)
+    assert result.n_max == pytest.approx(sone, rel=5e-3)
+
+
+@pytest.mark.parametrize(("frequency", "level", "sone"), ISO532_3_PROGRAM_TONES_AT_ROWS)
+def test_a_tone_at_a_row_of_table_1_follows_the_published_program(
+    frequency: float, level: float, sone: float
+) -> None:
+    """At the rows of Table 1 the library and the program read one response.
+
+    What is left, up to +0.47 % from 4 kHz up, is three choices of the text
+    the program reads otherwise: the level of the lines of each window
+    (clause 7.3: one calibration for every window, where the program divides
+    each by its nominal length; about 0.33 points), the side of the filter X
+    is formed on (clause 7.4; up to 0.10 points) and the constant C of
+    Formula (7), printed as 0.063 (0.045 points).
+    """
+    result = psychoacoustics.loudness_moore_glasberg_time(_ramped(frequency, level), FS)
+    assert result.n_max == pytest.approx(sone, rel=6e-3)
+
+
+# Library over program, minus one, for the tones of
+# ISO532_3_PROGRAM_TONES_BETWEEN_ROWS in their order: the library's own figures,
+# pinned so that the distance cannot drift unseen.
+_BETWEEN_ROWS_DISTANCE = (
+    *(-0.01400, 0.01588, -0.01866, -0.01809, 0.05365, 0.01914, -0.01507),
+    *(-0.08600, 0.09528, 0.04715, 0.06629, 0.04972, 0.03713, 0.02391),
+)
+
+
+@pytest.mark.parametrize(
+    ("tone", "distance"),
+    list(zip(ISO532_3_PROGRAM_TONES_BETWEEN_ROWS, _BETWEEN_ROWS_DISTANCE, strict=True)),
+)
+def test_between_the_rows_of_table_1_the_program_reads_otherwise(
+    tone: tuple[float, float, str, float], distance: float
+) -> None:
+    """The known distance to the program between the rows of Table 1.
+
+    ISO 532-3 gives no rule for Table 1 between its rows.  The library reads
+    it as ISO 532-2:2017, 7.2.6 does, linearly in decibels over linear
+    frequency; the program published with the standard reads a cubic spline
+    over the logarithm of frequency.  That reading is the whole of the
+    distance: with the program's filter in the library these tones come
+    within 0.8 % of it.  Each ratio is pinned within 0.2 %.
+    """
+    frequency, level, field, sone = tone
+    result = psychoacoustics.loudness_moore_glasberg_time(
+        _ramped(frequency, level), FS, field=field
+    )
+    assert result.n_max / sone - 1.0 == pytest.approx(distance, abs=2e-3)
+
+
+def _one_khz_tone_level(level: float) -> float:
+    """Loudness level of a 1 kHz tone of 2 s, binaural in a free field."""
+    result = psychoacoustics.loudness_moore_glasberg_time(
+        _ramped(1000.0, level, 2.0), FS
+    )
+    return result.loudness_level_max
+
+
+@pytest.mark.parametrize(
+    "level", [20.0, 30.0, 40.0, 50.0, 60.0, 70.0, 80.0, 90.0, 100.0]
+)
+def test_a_1_khz_tone_reads_its_own_level_at_a_row_of_table_5(level: float) -> None:
+    """Clause 7.10: the level of a 1 kHz tone is its loudness level.
+
+    A tone of at least 2 s, binaural in a free field (the clause), with rise
+    and fall times of 100 ms (Table 5 was computed so), reads its own level
+    at the rows from 20 to 100 phon within 0.05 phon (0.034 measured).
+    """
+    assert _one_khz_tone_level(level) == pytest.approx(level, abs=0.05)
+
+
+@pytest.mark.parametrize("level", [6.6, 8.7, 11.9, 17.5, 23.1, 32.4, 42.5, 82.3])
+def test_a_1_khz_tone_reads_its_own_level_between_the_rows_of_table_5(
+    level: float,
+) -> None:
+    """Clause 7.10 between the rows of Table 5, which prints no rule there.
+
+    Read with a monotone cubic in phon over lg N, the tone reads its own level
+    within 0.12 phon from 5 dB up (0.090 measured, at 11.9 dB).  A straight
+    line between the rows missed it by up to 0.23 phon there.
+    """
+    assert _one_khz_tone_level(level) == pytest.approx(level, abs=0.12)
+
+
+@pytest.mark.parametrize(("sone", "phon"), [(400.0, 120.0), (1e-5, 0.0)])
+def test_the_loudness_level_is_held_at_the_ends_of_table_5(
+    sone: float, phon: float
+) -> None:
+    """Beyond its first and last rows Table 5 is held, not extended.
+
+    400 sone, past the 306 sone of the last row, reads 120 phon, and 1e-5 sone,
+    below the 0.001 sone of the first, 0 phon.  The cubic carried on past the
+    ends would read 123.3 phon and -18.0 phon.
+    """
+    assert mgt._loudness_level(sone) == pytest.approx(phon, abs=1e-9)
+
+
+def test_the_last_frame_is_a_millisecond_before_the_end() -> None:
+    """A signal of 10 s at 32 kHz has 10 000 frames, the last at 9.999 s.
+
+    Clause 7.3 says nothing of the edges.  The program published with the
+    standard adds a frame centred on the end of the signal, 10 001 for 10 s,
+    which on a tone cut at full level holds the click of the cut: test signal
+    3 of Annex B reads 0.13 % louder in it.  The library does not.
+    """
+    centres = mgt._frame_centres(320_000, FS)
+    assert centres.size == 10_000
+    assert centres[-1] / FS == pytest.approx(9.999, abs=1e-12)
+    result = psychoacoustics.loudness_moore_glasberg_time(_tone(1000.0, 60.0, 0.25), FS)
+    assert result.times.size == 250
+    assert result.times[-1] == pytest.approx(0.249, abs=1e-12)
 
 
 # --------------------------------------------------------------------------
@@ -574,8 +936,8 @@ def test_anchor_oracle_is_byte_identical() -> None:
     drift; update it deliberately when the chain legitimately changes.
     """
     res = psychoacoustics.loudness_moore_glasberg_time(_tone(1000.0, 40.0), FS)
-    assert res.n_max == pytest.approx(1.0008765414591754, abs=1e-12)
-    assert res.loudness_level_max == pytest.approx(40.01157601962117, abs=1e-9)
+    assert res.n_max == pytest.approx(1.0008764123351375, abs=1e-12)
+    assert res.loudness_level_max == pytest.approx(40.01112550326736, abs=1e-9)
 
 
 def test_low_freq_band_not_truncated_across_sample_rates() -> None:

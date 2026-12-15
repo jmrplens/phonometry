@@ -1438,8 +1438,28 @@ from .psychoacoustics import (
 from .psychoacoustics import (
     ISO532_3_C1_4_100HZ_50DB_PHON as ISO532_3_C1_4_100HZ_50DB_PHON,
 )
+from .psychoacoustics import (
+    ISO532_3_C1_EXAMPLE_2_3KHZ_60DB_PHON as ISO532_3_C1_EXAMPLE_2_3KHZ_60DB_PHON,
+)
+from .psychoacoustics import ISO532_3_C3_COMPLEXES_PHON as ISO532_3_C3_COMPLEXES_PHON
+from .psychoacoustics import (
+    ISO532_3_CLAUSE_7_10_1KHZ_60DB_PHON as ISO532_3_CLAUSE_7_10_1KHZ_60DB_PHON,
+)
 from .psychoacoustics import ISO532_3_PROGRAM_LOW_TONES as ISO532_3_PROGRAM_LOW_TONES
+from .psychoacoustics import (
+    ISO532_3_PROGRAM_TONES_AT_ROWS as ISO532_3_PROGRAM_TONES_AT_ROWS,
+)
+from .psychoacoustics import (
+    ISO532_3_PROGRAM_TONES_BELOW_50_HZ as ISO532_3_PROGRAM_TONES_BELOW_50_HZ,
+)
+from .psychoacoustics import (
+    ISO532_3_PROGRAM_TONES_BETWEEN_ROWS as ISO532_3_PROGRAM_TONES_BETWEEN_ROWS,
+)
 from .psychoacoustics import ISO532_3_PROGRAM_TWO_EARS as ISO532_3_PROGRAM_TWO_EARS
+from .psychoacoustics import ISO532_3_TABLE_1_25HZ_DB as ISO532_3_TABLE_1_25HZ_DB
+from .psychoacoustics import (
+    ISO532_3_TABLE_1_FREE_7099HZ_DB as ISO532_3_TABLE_1_FREE_7099HZ_DB,
+)
 from .psychoacoustics import (
     MOORE_GLASBERG_2007_INTERAURAL_DIFFERENCE as MOORE_GLASBERG_2007_INTERAURAL_DIFFERENCE,
 )

@@ -620,6 +620,41 @@ plt.show()
 
 </details>
 
+**Donde la norma deja abierta la lectura.** ISO 532-3 no da ninguna regla para
+leer la Tabla 1 entre sus filas. Los apartados 7.2.1 a 7.2.3 dicen que cada
+función de transferencia es la misma que en ISO 532-2:2017, 7.3, cuyo apartado
+7.2.6 lee la tabla linealmente en decibelios sobre la frecuencia lineal, y la
+biblioteca toma esa lectura, la misma que usa `loudness_moore_glasberg()` con
+la misma tabla. El programa publicado con ISO 532-3, que el Anexo A llama
+implementación de referencia, lee en cambio las filas con un spline cúbico
+sobre el logaritmo de la frecuencia. En las filas los dos coinciden, tonos
+estacionarios de 50 Hz a 10 kHz a menos del 0,5 % en sonios. Entre ellas un
+tono puro lee, biblioteca menos programa, hasta +0,78 fonios a 7,1 kHz
+y -1,40 fonios a 13,2 kHz en campo libre, +0,91 fonios a 7,1 kHz y +0,70 fonios
+a 2,24 kHz en el tímpano, y +0,55 fonios a 7,1 kHz y +0,36 fonios a 1,79 kHz en
+campo difuso; una banda de ruido de 6,3 kHz a 8 kHz lee +0,45 fonios. El
+apartado 8 declara 2,8 fonios.
+
+Por debajo de 100 Hz las filas de la Tabla 1 distan de 5 a 20 Hz, y las
+esquinas de las rectas entre ellas son más agudas de lo que siguen los 128 ms
+del filtro: un filtro diseñado sobre esas rectas se desviaba 0,27 dB en la fila
+de 25 Hz. Ahí el filtro se diseña de nuevo hasta que pasa por cada fila, de
+modo que un tono de 25 Hz a 90 dB queda un 0,31 % por debajo del programa,
+cuando leía un 3,7 % por debajo.
+
+La Tabla 5 de ISO 532-3 también imprime filas y ninguna regla entre ellas;
+`loudness_moore_glasberg_time()` las lee con una cúbica monótona del fonio
+sobre lg N, para que un tono de 1 kHz lea su propio nivel, como define la tabla
+el apartado 7.10: a menos de 0,09 fonios desde 5 dB, donde una recta entre las
+filas se desviaba hasta 0,23 fonios. El programa publicado con ISO 532-3
+convierte con una tabla propia más fina, así que ningún nivel que imprime esa
+norma se leyó sobre rectas. `loudness_moore_glasberg()` mantiene las rectas
+entre las filas de la Tabla 5 de ISO 532-2, porque los niveles que imprime su
+Anexo B, el ejemplo resuelto de esa norma, se calcularon sobre ellas: una
+cúbica sacaría algunos de su última cifra, entre ellos los 12,5 fonios de
+B.1.5, que pasarían a 12,4. Ahí un tono de 1 kHz lee su nivel a menos de
+0,19 fonios desde 5 dB.
+
 :::note[Corregido en la 4.1.0, 12 de diciembre de 2026]
 Recalcula la sonoridad que `loudness_moore_glasberg_time()` haya dado en la
 4.0.1 o en una versión anterior para un sonido con un tono o una banda estrecha
@@ -853,10 +888,11 @@ fórmula 26 que lee el criterio de audibilidad del apartado 5.1.9, mediante
 El criterio de audibilidad del apartado 5.1.9 se publica como
 constante y ninguna función lo aplica: compara con él la sonoridad básica
 total, bloque a bloque hasta `last_evaluated_block`. El apartado 5 de
-ISO 532-3 exige remuestrear la entrada a 32 kHz antes del análisis FFT
-deslizante. Esta implementación procesa en cambio a la frecuencia de muestreo
-nativa, una desviación documentada que se mantiene dentro de la incertidumbre
-expandida de la norma. Remuestrea a 32 kHz primero si te importa la
+ISO 532-3 establece que la entrada se muestrea a 32 kHz, y admite frecuencias
+más altas solo con el código MATLAB de la norma, que las convierte a 32 kHz.
+Esta implementación amplía el apartado y procesa a la frecuencia de muestreo
+nativa: un tono a 44,1 kHz lee a menos del 0,05 % del mismo tono a 32 kHz, y
+uno a 48 kHz a menos del 0,12 %. Remuestrea a 32 kHz primero si te importa la
 conformidad estricta apartado a apartado.
 </ScopeClaim>
 </Scope>

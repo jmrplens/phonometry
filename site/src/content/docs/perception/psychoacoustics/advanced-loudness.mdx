@@ -601,6 +601,38 @@ plt.show()
 
 </details>
 
+**Where the standard leaves the reading open.** ISO 532-3 gives no rule for
+reading Table 1 between its rows. Clauses 7.2.1 to 7.2.3 say each transfer
+function is the same as for ISO 532-2:2017, 7.3, where clause 7.2.6 reads the
+table linearly in decibels over linear frequency, and the library takes that
+reading, the one `loudness_moore_glasberg()` uses on the same table. The
+program published with ISO 532-3, which Annex A calls its reference
+implementation, reads the rows with a cubic spline over the logarithm of
+frequency instead. At the rows the two agree, steady tones from 50 Hz to
+10 kHz within 0.5 % in sone. Between them a pure tone reads, library minus
+program, up to +0.78 phon at 7.1 kHz and -1.40 phon at 13.2 kHz in a free
+field, +0.91 phon at 7.1 kHz and +0.70 phon at 2.24 kHz at the eardrum,
+and +0.55 phon at 7.1 kHz and +0.36 phon at 1.79 kHz in a diffuse field; a band
+of noise from 6.3 kHz to 8 kHz reads +0.45 phon. Clause 8 states 2.8 phon.
+
+Below 100 Hz the rows of Table 1 stand 5 to 20 Hz apart, and the corners of the
+straight lines between them are sharper than the 128 ms of the filter follow:
+a filter designed on those lines missed the row of 25 Hz by 0.27 dB. There the
+filter is designed again until it passes through every row, so a tone of 25 Hz
+at 90 dB reads 0.31 % below the program, where it read 3.7 % below it.
+
+Table 5 of ISO 532-3 prints rows too and no rule between them;
+`loudness_moore_glasberg_time()` reads them with a monotone cubic in phon over
+lg N, so that a 1 kHz tone reads its own level, as clause 7.10 defines the
+table: within 0.09 phon from 5 dB up, where a straight line between the rows
+missed it by up to 0.23 phon. The program published with ISO 532-3 converts
+with a finer table of its own, so no level that standard prints was read on
+straight lines. `loudness_moore_glasberg()` keeps straight lines through
+Table 5 of ISO 532-2, because the levels its Annex B prints, the worked
+example of that standard, were computed on them: a cubic would take some of
+them off their last digit, the 12.5 phon of B.1.5 to 12.4 among them. There a
+1 kHz tone reads its level within 0.19 phon from 5 dB up.
+
 :::note[Corrected in 4.1.0, 12 December 2026]
 Recompute a loudness that `loudness_moore_glasberg_time()` gave in 4.0.1 or
 earlier for a sound with a strong tone or narrow band, above all a low one such
@@ -823,11 +855,13 @@ via `loudness_ecma()`.
 <ScopeClaim status="not-covered" label="Not covered">
 The audibility criterion of Clause 5.1.9 is published as a
 constant and applied by no function: compare the total basis loudness with
-it, block by block up to `last_evaluated_block`. ISO 532-3 Clause 5
-prescribes resampling the input to 32 kHz before the running FFT analysis.
-This implementation processes at the native sampling rate instead, a
-documented deviation that stays inside the standard's expanded uncertainty.
-Resample to 32 kHz first if strict clause-by-clause conformance matters.
+it, block by block up to `last_evaluated_block`. ISO 532-3 Clause 5 states
+that the input is sampled at 32 kHz, and allows higher rates only with the
+MATLAB code of the standard, which converts them to 32 kHz. This implementation
+extends the clause and processes at the native sampling rate: a tone at 44.1 kHz
+reads within 0.05 % of the same tone at 32 kHz, and one at 48 kHz within
+0.12 %. Resample to 32 kHz first if strict clause-by-clause conformance
+matters.
 </ScopeClaim>
 </Scope>
 

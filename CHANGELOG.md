@@ -244,6 +244,24 @@ from a short decay; the upgrading guide lists every one with its size.
 - **The analysis of many bands takes a little longer.** A 10 s response at
   48 kHz in 24 one-third-octave bands takes 1.19 s where it took 0.99 s; 3 s
   in eight octave bands take the same 0.19 s. Both use less memory.
+- **A 1 kHz tone reads its own loudness level in
+  `loudness_moore_glasberg_time`.** Table 5 of ISO 532-3 prints the loudness
+  of a 1 kHz tone at each level and no rule between the rows, and the library
+  drew straight lines between them in phon over lg N. A 1 kHz tone binaural in
+  a free field, whose level is its loudness level by the definition of
+  clause 7.10, then missed it by up to 0.23 phon at 11.9 dB. The rows are now
+  read with a monotone cubic in phon over lg N, which keeps every printed
+  pair: the tone reads its level within 0.09 phon from 5 dB up. A loudness
+  level between two rows moves by up to 0.15 phon from 5 phon up and by up to
+  0.05 phon below; the loudness in sone does not move. The program published
+  with ISO 532-3 converts with a finer table of its own, so no level the
+  standard prints was read on straight lines through its rows, and the cubic
+  is the closer of the two to that table. `loudness_moore_glasberg` keeps
+  straight lines through Table 5 of ISO 532-2: the levels its Annex B prints,
+  the worked example of that standard, were computed on straight lines, and a
+  cubic would take some of them off their last digit, the 12.5 phon of B.1.5
+  to 12.4 among them. There a 1 kHz tone reads its level within 0.19 phon
+  from 5 dB up, at 12.6 dB the worst.
 
 ### Deprecated
 
@@ -287,6 +305,27 @@ from a short decay; the upgrading guide lists every one with its size.
   windows cut after the band filter, the 10 ms of direct sound rang into the
   early window: the 125 Hz octave band read ST_Early 7.9 dB high and ST_Late
   4.7 dB high on synthetic responses, and the 63 Hz band 21 dB and 12 dB.
+- **`loudness_moore_glasberg_time` passes through the rows of Table 1 below
+  100 Hz.** The rows below 100 Hz, from 20 Hz to 80 Hz, stand 5 to 20 Hz
+  apart, and the corners of the straight lines between them are sharper than
+  the 128 ms of the filter of clause 7.2.1 follow: a filter designed on those
+  lines missed the row of 20 Hz by 0.35 dB and that of 25 Hz by 0.27 dB. The
+  filter is now designed again until it passes through each of those rows
+  within 1e-6 dB, at every sampling rate and with an
+  `eardrum_transfer_function`; nothing moves from 100 Hz up, nor the 1 sone of
+  a 1 kHz tone at 40 dB. Rows of an `eardrum_transfer_function` too close
+  together for 128 ms to hold them all, such as a dip a few hertz wide, are
+  not forced: the design kept is the one that departs least from the straight
+  lines between them. A free-field tone of 25 Hz at 90 dB read 3.7 % below the
+  program published with ISO 532-3 and now reads 0.31 % below it, and one of
+  31.5 Hz within 0.05 %, where it read 2.0 % below. One of 20 Hz at
+  100 dB goes the other way, from 0.95 % to 5.2 % below the program, whose own
+  filter leaves the table there: it falls steeply below its first row and
+  stands 0.37 dB above the straight line at 22.5 Hz, which the old miss of
+  0.35 dB at 20 Hz imitated by accident.
+- **The row at 10 lg G = -19.0 of Table 4 in `loudness_moore_glasberg_time` is
+  the printed 7.3366.** The parameter A of that row of ISO 532-3 Table 4 was
+  held as 7.3360. No result changes at the precision of any output.
 
 ## [4.1.0] - 2026-12-12
 
@@ -543,13 +582,17 @@ label, now raise `ValueError` or warn; each is listed under Changed or Fixed.
   is smaller than that of the tone. Against the program published with the
   standard, a free-field tone of 50 Hz at 90 dB read 22 % too loud, 3 phon, and
   one of 6 kHz at 60 dB 5 %; steady tones at the frequencies of Table 1 from
-  50 Hz to 10 kHz now agree within 0.1 phon. Between two rows of the table the
-  library interpolates linearly and the filter of the program does not, which
-  leaves up to 0.3 phon, and 0.8 phon between 6.3 kHz and 8 kHz. Lines 80 dB
-  below the strongest one were dropped as well, audible or not; only those
-  below the threshold of hearing are now. The calibration of clause 7.3 is
-  fitted again to 1 sone for a steady tone of 1 kHz at 40 dB, and is now 3.31 dB
-  for the 3.32 dB the standard states.
+  50 Hz to 10 kHz now agree within 0.5 % in sone (0.07 phon). Between two rows
+  of the table the two differ in reading: the library reads the table linearly,
+  as ISO 532-2 does, and the program with a cubic spline over the logarithm of
+  frequency. A tone between rows reads, library minus program, up to
+  +0.78 phon at 7.1 kHz and -1.40 phon at 13.2 kHz in a free field, +0.91 phon
+  at the eardrum and +0.55 phon in a diffuse field, both at 7.1 kHz, and a band
+  of noise from 6.3 kHz to 8 kHz +0.45 phon. Lines 80 dB below the strongest
+  one were dropped as well, audible or not; only those below the threshold of
+  hearing are now. The calibration of clause 7.3 is fitted again to 1 sone for
+  a steady tone of 1 kHz at 40 dB, and is now 3.30 dB in the terms of the
+  clause, for the 3.32 dB it states.
 - **A one-third-octave band keeps its level in
   `loudness_moore_glasberg_from_third_octave`.** The bands were replaced by
   components on the multiples of 10 Hz (1 Hz up to 125 Hz), whose number did

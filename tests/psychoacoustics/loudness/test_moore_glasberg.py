@@ -409,6 +409,58 @@ def test_monotonic_in_level() -> None:
     assert values[0] < values[1] < values[2] < values[3]
 
 
+def test_a_1_khz_tone_on_straight_lines_through_table_5() -> None:
+    """Clause 8.2: how far a 1 kHz tone reads from its own level, pinned.
+
+    Clause 3.15 defines the loudness level by the 1 kHz tone, binaural in a
+    free field, and clause 8.2 builds Table 5 from it, so such a tone would
+    read its own level if the rows were read as the definition samples them.
+    Table 5 prints rows and no rule between them.  ISO 532-2 keeps straight
+    lines in phon over lg N, the reading of the program published with it,
+    which computed the levels printed in Annex B: that annex is the worked
+    example of the standard, and its levels are held here as printed (the
+    tests of Annex B above).  A monotone cubic through the same rows would
+    bring the tone within 0.09 phon of its level, but would take printed
+    levels of Annex B off their last digit, B.1.5 to 12.4 phon for the
+    printed 12.5 among them.  ISO 532-3, whose program reads a finer table of
+    its own and no straight lines, takes the cubic (``test_moore_glasberg_time``).
+    On straight lines the tone reads its level within 0.194 phon from 5 dB up,
+    the worst at 12.6 dB, and that departure is pinned here so it cannot drift
+    unseen.
+    """
+    levels = np.union1d(np.arange(5.0, 120.01, 1.0), np.arange(10.0, 20.01, 0.1))
+    levels = np.round(levels, 1)
+    read = np.array(
+        [
+            psychoacoustics.loudness_moore_glasberg_from_spectrum(
+                [(1000.0, float(level))]
+            ).loudness_level
+            for level in levels
+        ]
+    )
+    departure = read - levels
+    assert float(levels[np.argmax(departure)]) == pytest.approx(12.6)
+    assert float(np.max(departure)) == pytest.approx(0.1936, abs=5e-4)
+    assert float(np.min(departure)) > -0.08
+
+
+@pytest.mark.parametrize(("level", "phon"), [(130.0, 120.0), (-5.0, 0.0)])
+def test_the_loudness_level_is_held_at_the_ends_of_table_5(
+    level: float, phon: float
+) -> None:
+    """Beyond its first and last rows Table 5 is held, not extended.
+
+    A 1 kHz tone at 130 dB gives 760 sone, past the 306 sone of the last row,
+    and reads 120 phon; one at -5 dB gives 0.000113 sone, below the 0.001 sone
+    of the first row, and reads 0 phon.  The straight lines of the last and
+    the first two rows carried on past the ends would read 130.0 phon and
+    -3.5 phon.
+    """
+    result = psychoacoustics.loudness_moore_glasberg_from_spectrum([(1000.0, level)])
+    assert result.loudness > 0.0
+    assert result.loudness_level == pytest.approx(phon, abs=1e-9)
+
+
 def test_ten_phon_doubles_loudness() -> None:
     # A +10 phon step doubles the loudness in sone (clause 3.17 note 4).
     for phon in (50.0, 60.0, 70.0):

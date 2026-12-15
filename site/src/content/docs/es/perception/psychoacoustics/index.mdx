@@ -120,12 +120,12 @@ grabación.
 </ScopeClaim>
 
 <ScopeClaim status="not-covered">
-Conviene conocer dos desviaciones documentadas. ISO 532-3 prescribe
-remuestrear a 32 kHz antes del análisis FFT deslizante; esta implementación
-trabaja a la frecuencia de muestreo nativa, una desviación que se mantiene
-dentro de la incertidumbre expandida de la norma pero que deberías deshacer
-remuestreando primero si te importa la conformidad estricta apartado a
-apartado. Y el modelo de señal de intensidad de fluctuación de Osses 2016 está
+Conviene conocer dos desviaciones documentadas. ISO 532-3 establece una
+entrada a 32 kHz y admite frecuencias más altas solo con su código MATLAB, que
+las convierte a 32 kHz; esta implementación lo amplía a la frecuencia de
+muestreo nativa, a menos del 0,05 % a 44,1 kHz y del 0,12 % a 48 kHz del mismo
+tono a 32 kHz, pero deberías deshacerlo remuestreando primero si te importa la
+conformidad estricta apartado a apartado. Y el modelo de señal de intensidad de fluctuación de Osses 2016 está
 validado solo para estímulos modulados en amplitud, con un suelo documentado:
 un tono estacionario de 1 kHz marca unos 0,09 vacil en lugar de 0.
 </ScopeClaim>

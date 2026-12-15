@@ -15,7 +15,9 @@ the start of the direct sound is found once, on the broadband response, and
 each time window is cut before it is filtered. No name was removed or renamed.
 
 Some numbers change. Recompute anything read in a band below about 500 Hz or
-from a short decay; the upgrading guide lists every one with its size.
+from a short decay, and any insertion loss of
+`barrier_insertion_loss(method="exact")`; the upgrading guide lists every one
+with its size.
 
 - T20 and T30 from `room_parameters`: lower wherever B T is under 16. A damped
   mode with B T = 5 read T20 up to 63 % long in an octave band and up to 30 %
@@ -359,13 +361,15 @@ from a short decay; the upgrading guide lists every one with its size.
   Eq. (9.19) gives one octave lower. The rigid thin screen now agrees with
   that equation to 1e-9 dB and tends to the edge-diffracted asymptote of
   Eq. (9.13) deep in the shadow. The insertion loss of a screen with no
-  ground rises: by 0.02 dB to 0.2 dB with the edge on the sight line, and by
-  1 dB to 3 dB in the shadow, where the gap tends to 10 lg 2 = 3.01 dB. For
-  a 4 m screen 50 m from a source 1 m high, the receiver 1.5 m high at 100 m,
-  the octave bands from 63 Hz to 8 kHz rise by 1.0 dB to 3.0 dB and their
-  mean from 12.9 dB to 15.0 dB; with a 4 m top width (`thickness_m`) they
-  move the same, and the coherent four-path model over grassland moves by
-  -2.0 dB to +3.0 dB. The Kurze-Anderson method does not change.
+  ground rises, the more the deeper the receiver is in the shadow, towards
+  10 lg 2 = 3.01 dB: with the edge 1 mm above the sight line midway along
+  100 m it rises by 0.02 dB to 0.2 dB in the octave bands from 63 Hz to
+  8 kHz. For a 4 m screen 50 m from a source 1 m high, the receiver 1.5 m
+  high at 100 m, the octave bands from 63 Hz to 8 kHz rise by 1.0 dB to
+  3.0 dB and their mean from 12.9 dB to 15.0 dB; with a 4 m top width
+  (`thickness_m`) they move the same, and the coherent four-path model over
+  grassland moves by -2.0 dB to +3.0 dB. The Kurze-Anderson method does not
+  change.
 
 ## [4.1.0] - 2026-12-12
 

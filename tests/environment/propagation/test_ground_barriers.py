@@ -18,7 +18,7 @@ Primary oracles (analytic limits + published statements):
 - reciprocity (swap source/receiver heights);
 - Kurze-Anderson N -> 0 -> 5 dB (Bies 5.138) and monotone growth in N;
 - the exact rigid half-plane is Eq. (9.19) as printed, in its angle form; it
-  stays just under 6 dB at the shadow boundary (the direct term halves the
+  stays under 6 dB at the shadow boundary (the direct term halves the
   field) and tends to the edge-diffracted asymptote of Eq. (9.13) deep in the
   shadow;
 - a thick barrier attenuates more than the thin screen of the same height;

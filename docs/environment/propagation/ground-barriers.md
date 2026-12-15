@@ -296,9 +296,10 @@ il.plot()                           # insertion loss vs frequency
 loss of a rigid thin screen is used: the compact Fresnel-integral form of the
 MacDonald / Hadden & Pierce solution (Attenborough Eqs. 9.19-9.20), built from
 the auxiliary Fresnel functions. At the shadow boundary the direct term alone
-halves the field, 6 dB, and the term of the source's image in the screen adds a
-little to it, so the loss sits just under 6 dB: 5.86 dB at 500 Hz with the edge
-1 mm above the sight line midway along 100 m. Behind the 4 m screen of this page
+halves the field, 6 dB, and the term of the source's image in the screen adds
+to it, the less the farther source and receiver are from the edge and the
+higher the frequency, so the loss sits under 6 dB: 5.86 dB at 500 Hz with the
+edge 1 mm above the sight line midway along 100 m. Behind the 4 m screen of this page
 it runs 2 dB to 3 dB above Kurze-Anderson, and deep in the shadow it tends to
 the edge-diffracted asymptote of Attenborough Eq. 9.13.
 
@@ -486,7 +487,7 @@ ground raises `ValueError`.
 it follows Maekawa's chart within about 1.5 dB, and runs 2 dB to 3 dB under
 the exact rigid half-plane behind the screen of this page. The exact rigid half-plane when the wave
 solution itself is the question, or the behaviour near the shadow boundary
-(just under 6 dB there against Kurze-Anderson's 5 dB, the direct term alone
+(under 6 dB there against Kurze-Anderson's 5 dB, the direct term alone
 halving the field). The coherent four-path
 model only when the narrowband interference structure is the question: never
 raw as a design value.

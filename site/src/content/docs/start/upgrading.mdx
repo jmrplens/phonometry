@@ -3232,3 +3232,18 @@ shorter than its band resolves, for a band that decays less than 30 dB and
 for one whose decay cannot be told from its noise; `room.AuditoriumWarning`
 is given for a start of the direct sound that could not be found and for a
 free-field reference less than 30 dB above its noise.
+
+## After 4.0: the exact barrier of 4.2
+
+The exact thin-screen barrier of 4.1.0 left out the factor 2 under the
+square root of Attenborough's Eq. (9.19d), so each frequency read the
+insertion loss that Eq. (9.19) gives one octave lower. 4.2 takes the
+argument as printed. The sizes below are measured, 4.1.0 against 4.2, and the
+[ground effect and barriers guide](/environment/propagation/ground-barriers/)
+says what the method rests on.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `environment.barrier_insertion_loss(method="exact")` | at each frequency, what Attenborough Eq. (9.19) gives one octave lower | with no ground, higher by up to 10 lg 2 = 3.01 dB, the more the deeper the receiver is in the shadow: by 0.02 dB to 0.2 dB in the octave bands from 63 Hz to 8 kHz with the edge 1 mm above the sight line midway along 100 m, and by 1.0 dB to 3.0 dB behind the 4 m screen of the guide (source 1 m high, screen at 50 m, receiver 1.5 m high at 100 m), whose mean over those bands rises from 12.9 dB to 15.0 dB. The same with a 4 m top width (`thickness_m`); over grassland (`ground_flow_resistivity_pa_s_m2=2e5`) the bands move by −2.0 dB to +3.0 dB |
+
+`method="kurze_anderson"` does not move.

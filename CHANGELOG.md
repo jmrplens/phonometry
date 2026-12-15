@@ -430,8 +430,9 @@ with its size.
   the 1 kHz tone at 40 dB SPL read 0.9845 sone_HMS, 1.55 % short of the value
   the tabulated c_N is defined to give and outside the 0.25 % footnote 9
   allows, and now reads 1.0000 (0.99976 for 0.6 s). A 1 kHz tone reads more
-  at every level, the quieter the more: 4.9 % at 20 dB, 2.4 % at 30 dB,
-  1.7 % at 50 dB, 1.5 % at 60 dB, 1.1 % at 70 dB and 0.2 % at 80 dB.
+  at every level, most at low levels: 4.9 % more at 20 dB, 2.4 % at 30 dB,
+  1.6 % at 40 dB, 1.7 % at 50 dB, 1.5 % at 60 dB, 1.1 % at 70 dB and 0.2 %
+  at 80 dB.
   `tonality_ecma`, which shares the split, moves by less than 0.01 % on the
   same tone and on a 1 kHz tone in noise at 50 dB.
 

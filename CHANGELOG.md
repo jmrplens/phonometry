@@ -377,7 +377,7 @@ with its size.
   Eq. (13.117), and agrees with an adaptive quadrature of the hemisphere
   integral within 4e-13 dB from ka = 1.8e-4 to 100. `piston_resistance` sums
   R1 from its power series up to x = 2: the difference 1 - 2 J1(x)/x lost
-  its digits as x shrank, 1.3e-8 of the value at x = 3.7e-4, and came out
+  its digits as x shrank, 1.3e-8 of the value at x = 3.66e-4, and came out
   negative at x = 1e-8.
 
 ## [4.1.0] - 2026-12-12

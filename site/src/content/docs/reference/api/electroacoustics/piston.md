@@ -27,7 +27,7 @@ $$
 where $k = \omega / c$ is the wavenumber, $\rho c$ the
 characteristic
 impedance of air and `S` the piston area. The dimensionless **piston
-resistance** and **reactance** functions are (Beranek & Mellow Eq. (4.30))
+resistance** and **reactance** functions are (Beranek & Mellow Eqs. (13.117), (13.118))
 
 $$
 R_1(x) = 1 - \frac{2 J_1(x)}{x}, \qquad X_1(x) = \frac{2 H_1(x)}{x}
@@ -42,7 +42,7 @@ function, both of order one, evaluated at $x = 2ka$.
   mass-like,
   $X_\mathrm{r} = \rho c S X_1 = \omega M_\mathrm{r}$ with the **radiation (accreted)
   mass** $M_\mathrm{r} = 8 \rho a^3 / 3$
-  (Beranek & Mellow Eq. (4.32)): the piston drags an extra
+  (Beranek & Mellow Eq. (4.151)): the piston drags an extra
   $8 \rho a^3 / 3$ of
   air, equivalent to a layer $8a / 3\pi$ thick over its face.
 * **High frequency** ($ka \gg 1$): $R_1 \to 1$ and
@@ -52,7 +52,7 @@ function, both of order one, evaluated at $x = 2ka$.
   air loads it purely resistively.
 
 **Directivity.** The far-field pressure of the baffled piston varies with the
-polar angle `theta` from the axis as (Beranek & Mellow Eq. (4.42))
+polar angle `theta` from the axis as (Beranek & Mellow Eq. (13.102))
 
 $$
 D(\theta) = \frac{2 J_1(ka \sin\theta)}{ka \sin\theta}, \qquad D(0) = 1
@@ -116,7 +116,7 @@ piston_directivity(
 Far-field directivity $D = 2 J_1(ka \sin\theta) / (ka \sin\theta)$.
 
 The pressure amplitude of a baffled circular piston relative to its
-on-axis value (Beranek & Mellow Eq. (4.42)), normalized so
+on-axis value (Beranek & Mellow Eq. (13.102)), normalized so
 $D(0) = 1$.
 
 **Parameters**
@@ -148,7 +148,7 @@ Far-field directivity pattern of one or more baffled circular pistons.
 
 Samples the directivity
 $D(\theta) = 2 J_1(ka \sin\theta) / (ka \sin\theta)$
-(Beranek & Mellow Eq. (4.42)) at every `ka` over a polar-angle grid and
+(Beranek & Mellow Eq. (13.102)) at every `ka` over a polar-angle grid and
 bundles it into a [`PistonDirectivity`](/reference/api/electroacoustics/piston/#pistondirectivity) that exposes `.plot()`. The
 main lobe narrows as `ka` grows; its first null appears once `ka` passes
 the first zero of `J1` ($ka \sin\theta = 3.8317$).
@@ -184,7 +184,7 @@ Piston reactance function $X_1(x) = 2 H_1(x) / x$ (`H1` Struve
 order 1).
 
 The imaginary part of the normalized radiation impedance of a baffled
-circular piston (Beranek & Mellow Eq. (4.30)). It rises as
+circular piston (Beranek & Mellow Eq. (13.118)). It rises as
 $(8 / 3\pi) ka$ (mass-like) at low $x = 2ka$ and decays to 0
 at high `x`.
 
@@ -217,7 +217,7 @@ piston_resistance(x: NumericArrayLike) -> float | NDArray[np.float64]
 Piston resistance function $R_1(x) = 1 - 2 J_1(x) / x$.
 
 The real part of the normalized radiation impedance of a baffled circular
-piston, as a function of $x = 2ka$ (Beranek & Mellow Eq. (4.30)).
+piston, as a function of $x = 2ka$ (Beranek & Mellow Eq. (13.117)).
 It rises as $x^2 / 8 = (ka)^2 / 2$ at low `x` and tends to 1 at
 high `x`. Up to $x = 2$ it is summed from its power series
 (Beranek & Mellow Eq. (A2.71)), because the difference
@@ -253,7 +253,7 @@ Far-field directivity pattern of a baffled circular piston.
 Bundles the far-field directivity
 $D(\theta) = 2 J_1(ka \sin\theta) / (ka \sin\theta)$ (Beranek &
 Mellow
-Eq. (4.42)) of one or more baffled circular pistons over a shared
+Eq. (13.102)) of one or more baffled circular pistons over a shared
 polar-angle grid, so the classic beam pattern can be drawn with
 `plot`. The maths is [`piston_directivity`](/reference/api/electroacoustics/piston/#piston_directivity); this is a thin,
 plottable bundle around it.

@@ -22,7 +22,7 @@ Bies, Hansen & Howard, *Engineering Noise Control* 5th ed.).
 where :math:`k = \omega / c` is the wavenumber, :math:`\rho c` the
 characteristic
 impedance of air and ``S`` the piston area. The dimensionless **piston
-resistance** and **reactance** functions are (Beranek & Mellow Eq. (4.30))
+resistance** and **reactance** functions are (Beranek & Mellow Eqs. (13.117), (13.118))
 
 .. math::
 
@@ -38,7 +38,7 @@ function, both of order one, evaluated at :math:`x = 2ka`.
   mass-like,
   :math:`X_\mathrm{r} = \rho c S X_1 = \omega M_\mathrm{r}` with the **radiation (accreted)
   mass** :math:`M_\mathrm{r} = 8 \rho a^3 / 3`
-  (Beranek & Mellow Eq. (4.32)): the piston drags an extra
+  (Beranek & Mellow Eq. (4.151)): the piston drags an extra
   :math:`8 \rho a^3 / 3` of
   air, equivalent to a layer :math:`8a / 3\pi` thick over its face.
 * **High frequency** (:math:`ka \gg 1`): :math:`R_1 \to 1` and
@@ -48,7 +48,7 @@ function, both of order one, evaluated at :math:`x = 2ka`.
   air loads it purely resistively.
 
 **Directivity.** The far-field pressure of the baffled piston varies with the
-polar angle ``theta`` from the axis as (Beranek & Mellow Eq. (4.42))
+polar angle ``theta`` from the axis as (Beranek & Mellow Eq. (13.102))
 
 .. math::
 
@@ -176,7 +176,7 @@ def piston_resistance(x: NumericArrayLike) -> float | NDArray[np.float64]:
     r"""Piston resistance function :math:`R_1(x) = 1 - 2 J_1(x) / x`.
 
     The real part of the normalized radiation impedance of a baffled circular
-    piston, as a function of :math:`x = 2ka` (Beranek & Mellow Eq. (4.30)).
+    piston, as a function of :math:`x = 2ka` (Beranek & Mellow Eq. (13.117)).
     It rises as :math:`x^2 / 8 = (ka)^2 / 2` at low ``x`` and tends to 1 at
     high ``x``. Up to :math:`x = 2` it is summed from its power series
     (Beranek & Mellow Eq. (A2.71)), because the difference
@@ -221,7 +221,7 @@ def piston_reactance(x: NumericArrayLike) -> float | NDArray[np.float64]:
     order 1).
 
     The imaginary part of the normalized radiation impedance of a baffled
-    circular piston (Beranek & Mellow Eq. (4.30)). It rises as
+    circular piston (Beranek & Mellow Eq. (13.118)). It rises as
     :math:`(8 / 3\pi) ka` (mass-like) at low :math:`x = 2ka` and decays to 0
     at high ``x``.
 
@@ -270,7 +270,7 @@ def piston_directivity(
     r"""Far-field directivity :math:`D = 2 J_1(ka \sin\theta) / (ka \sin\theta)`.
 
     The pressure amplitude of a baffled circular piston relative to its
-    on-axis value (Beranek & Mellow Eq. (4.42)), normalized so
+    on-axis value (Beranek & Mellow Eq. (13.102)), normalized so
     :math:`D(0) = 1`.
 
     :param ka: Wavenumber-radius product ``ka`` (scalar or array).
@@ -321,7 +321,7 @@ class PistonDirectivity(OwnsArrays):
     Bundles the far-field directivity
     :math:`D(\theta) = 2 J_1(ka \sin\theta) / (ka \sin\theta)` (Beranek &
     Mellow
-    Eq. (4.42)) of one or more baffled circular pistons over a shared
+    Eq. (13.102)) of one or more baffled circular pistons over a shared
     polar-angle grid, so the classic beam pattern can be drawn with
     :meth:`plot`. The maths is :func:`piston_directivity`; this is a thin,
     plottable bundle around it.
@@ -403,7 +403,7 @@ def piston_directivity_pattern(
 
     Samples the directivity
     :math:`D(\theta) = 2 J_1(ka \sin\theta) / (ka \sin\theta)`
-    (Beranek & Mellow Eq. (4.42)) at every ``ka`` over a polar-angle grid and
+    (Beranek & Mellow Eq. (13.102)) at every ``ka`` over a polar-angle grid and
     bundles it into a :class:`PistonDirectivity` that exposes ``.plot()``. The
     main lobe narrows as ``ka`` grows; its first null appears once ``ka`` passes
     the first zero of ``J1`` (:math:`ka \sin\theta = 3.8317`).

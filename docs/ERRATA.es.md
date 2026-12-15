@@ -2813,6 +2813,36 @@ dos ediciones con las mismas entradas y en el mismo orden.
   en su docstring.
 - **Estado:** sin notificar.
 
+## IEC 60118-4:2014, 10.4, e IEC 60118-4:2014/A1:2017, 10.2 (566 mA/m para 3 dB sobre 400 mA/m)
+
+- **Ubicación:** 10.4 «Requirements» de IEC 60118-4:2014 (folio impreso 26),
+  y 10.2 «Requisitos» de la Modificación 1:2017, que lleva la misma frase
+  tras la renumeración (folio impreso 11 de la edición española).
+- **El impreso:** 10.4: «the system should usually achieve ±3 dB ref
+  400 mA/m (283 mA/m to **566 mA/m**)». El 10.2 de la modificación: «el
+  sistema debería alcanzar ±3 dB ref 400 mA/m (283 mA/m a **566 mA/m**)», y
+  en el párrafo siguiente «Si una intensidad de campo de 400 mA/m ± 3 dB no
+  se alcanza».
+- **El problema:** 3 dB por encima de 400 mA/m son
+  $400 \times 10^{3/20} = 565{,}0$ mA/m, que con el miliamperio por metro
+  entero que se imprime se lee **565 mA/m**. 566 mA/m es
+  $400\sqrt{2} = 565{,}7$ mA/m, el campo del doble de potencia, que está
+  3,01 dB por encima de 400 mA/m. El extremo inferior no distingue los dos:
+  $400 \times 10^{-3/20} = 283{,}2$ mA/m y $400/\sqrt{2} = 282{,}8$ mA/m se
+  leen ambos 283 mA/m. El requisito es el ±3 dB que enuncian los dos
+  párrafos, y su extremo superior se lee **565 mA/m**.
+- **Evidencia:** $400 \times 10^{\pm 3/20}$ y $400\sqrt{2}$ evaluados.
+  Verificado en la página 28 del PDF (p. 26 impresa) de BS EN 60118-4:2015,
+  el texto inglés de EN 60118-4:2015, que es IEC 60118-4:2014 sin cambios, y
+  en la página 11 del PDF (p. 11 impresa) de UNE-EN IEC 60118-4:2016/A1:2018,
+  la edición española de IEC 60118-4:2014/A1:2017.
+- **Comportamiento de la biblioteca:** `electroacoustics.field_strength`
+  convierte un nivel re 400 mA/m con $10^{L/20}$, así que +3 dB da
+  565,0 mA/m; la fila de conformidad de 10.2 lo compara con 565 mA/m con una
+  tolerancia de 0,5 mA/m y nombra el 566 mA/m impreso como la errata.
+- **Estado:** sin notificar (sin consecuencia numérica más allá de la última
+  cifra impresa).
+
 ## IEC 62489-1:2010, Tabla B.1 (el perímetro del bucle de mostrador)
 
 - **Ubicación:** Anexo B, Tabla B.1 «Typical loop characteristics» (folio
@@ -5135,6 +5165,37 @@ dos ediciones con las mismas entradas y en el mismo orden.
   ([`tests/noise_control/test_hvac_long.py`](../tests/noise_control/test_hvac_long.py))
   y la comprobación de conformidad «Long 2e Eqs. 13.27-13.33».
 - **Estado:** sin notificar (libro, no una norma).
+
+## Long, Architectural Acoustics 2e (2014), Tabla 8.1 (modos de la sala a una velocidad del sonido mayor que la que da el libro)
+
+- **Ubicación:** capítulo 8, Tabla 8.1 «Normal Modes of a Rectangular Room»
+  (p. 325 impresa), los seis primeros modos de la sala de 7 m por 5 m por
+  3 m que el texto presenta en la p. 324 impresa, por la Ec. (8.43).
+- **El impreso:** 24.6, 34.5, 42.4, 49.2, 57.4 y 60.1 Hz para los modos
+  (1,0,0), (0,1,0), (1,1,0), (2,0,0), (0,0,1) y (2,1,0).
+- **El problema:** la Ec. (8.43),
+  $f = (c_0/2)\sqrt{(\ell/l_x)^2 + (m/l_y)^2 + (n/l_z)^2}$, con la velocidad
+  del sonido que el libro da para el aire a 20 °C, $c_0 = 344$ m/s
+  (Tabla 2.3), da 24,57, 34,40, 42,27, 49,14, 57,33 y 59,99 Hz, que a la
+  décima impresa se leen **24,6, 34,4, 42,3, 49,1, 57,3 y 60,0 Hz**: cinco de
+  las seis celdas están una unidad por encima en su última cifra. El texto no
+  da otra velocidad para la tabla ni una temperatura para la sala. Las seis
+  celdas impresas salen de la Ec. (8.43) solo con un $c_0$ entre 344,65 y
+  344,7 m/s, que ninguna página da; la Ec. (2.43),
+  $c_0 = 20{,}05\sqrt{T + 273{,}2}$, da 343,3 m/s a 20 °C y no llega a
+  344,65 m/s hasta los 22,3 °C.
+- **Evidencia:** la Ec. (8.43) evaluada para los seis órdenes. Verificado en
+  la página 329 del PDF (p. 325 impresa), la página 66 del PDF (p. 59
+  impresa) y la página 65 del PDF (p. 58 impresa) de Long, Architectural
+  Acoustics 2e (2014).
+- **Comportamiento de la biblioteca:** `room.room_modes` evalúa la
+  Ec. (8.43) con la velocidad del sonido que se le da. La fila de conformidad
+  de la Tabla 8.1 la ejecuta a 344 m/s y la compara con los valores de arriba
+  dentro de la mitad de la décima impresa, y
+  [`tests/room/test_modes.py`](../tests/room/test_modes.py) fija las dos
+  lecturas: 344 m/s frente a los valores de arriba, y 344,7 m/s frente al
+  impreso.
+- **Estado:** sin notificar (libro de texto, no una norma).
 
 ## Vigran, Building Acoustics (2008), pie de la Figura 8.37 (exponente de la rigidez de la moqueta)
 

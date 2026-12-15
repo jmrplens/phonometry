@@ -2625,6 +2625,34 @@ in the same order.
   below, and says so in its docstring.
 - **Status:** unreported.
 
+## IEC 60118-4:2014, 10.4, and IEC 60118-4:2014/A1:2017, 10.2 (566 mA/m for 3 dB above 400 mA/m)
+
+- **Location:** 10.4 "Requirements" of IEC 60118-4:2014 (printed folio 26),
+  and 10.2 "Requisitos" of Amendment 1:2017, which carries the same sentence
+  after the renumbering (printed folio 11 of the Spanish edition).
+- **The print:** 10.4: "the system should usually achieve ±3 dB ref 400 mA/m
+  (283 mA/m to **566 mA/m**)". 10.2 of the amendment: "el sistema debería
+  alcanzar ±3 dB ref 400 mA/m (283 mA/m a **566 mA/m**)", and in the next
+  paragraph "Si una intensidad de campo de 400 mA/m ± 3 dB no se alcanza".
+- **The problem:** 3 dB above 400 mA/m is $400 \times 10^{3/20} = 565.0$
+  mA/m, which reads **565 mA/m** to the whole milliampere per metre printed.
+  566 mA/m is $400\sqrt{2} = 565.7$ mA/m, the field of twice the power, which
+  is 3.01 dB above 400 mA/m. The lower end does not tell the two apart:
+  $400 \times 10^{-3/20} = 283.2$ mA/m and $400/\sqrt{2} = 282.8$ mA/m both
+  read 283 mA/m. The requirement is the ±3 dB both paragraphs state, and its
+  upper end reads **565 mA/m**.
+- **Evidence:** $400 \times 10^{\pm 3/20}$ and $400\sqrt{2}$ evaluated.
+  Verified on PDF page 28 (printed p. 26) of BS EN 60118-4:2015, the English
+  text of EN 60118-4:2015, which is IEC 60118-4:2014 unchanged, and on PDF
+  page 11 (printed p. 11) of UNE-EN IEC 60118-4:2016/A1:2018, the Spanish
+  edition of IEC 60118-4:2014/A1:2017.
+- **Library behaviour:** `electroacoustics.field_strength` converts a level
+  re 400 mA/m with $10^{L/20}$, so +3 dB gives 565.0 mA/m; the conformance
+  row on 10.2 compares it with 565 mA/m within 0.5 mA/m and names the printed
+  566 mA/m as the erratum.
+- **Status:** unreported (no numerical consequence beyond the last printed
+  digit).
+
 ## IEC 62489-1:2010, Table B.1 (the counter loop's perimeter)
 
 - **Location:** Annex B, Table B.1 "Typical loop characteristics" (printed
@@ -4800,6 +4828,35 @@ in the same order.
   `test_diffuser_sound_power_reproduces_the_table_14_9_row`
   ([`tests/noise_control/test_hvac_long.py`](../tests/noise_control/test_hvac_long.py))
   and the conformance check "Long 2e Eqs. 13.27-13.33".
+- **Status:** unreported (textbook rather than a standard).
+
+## Long, Architectural Acoustics 2e (2014), Table 8.1 (room modes at a faster speed of sound than the book gives)
+
+- **Location:** Chapter 8, Table 8.1 "Normal Modes of a Rectangular Room"
+  (printed p. 325), the first six modes of the 7 m by 5 m by 3 m room the
+  text introduces on printed p. 324, by Eq. (8.43).
+- **The print:** 24.6, 34.5, 42.4, 49.2, 57.4 and 60.1 Hz for the modes
+  (1,0,0), (0,1,0), (1,1,0), (2,0,0), (0,0,1) and (2,1,0).
+- **The problem:** Eq. (8.43),
+  $f = (c_0/2)\sqrt{(\ell/l_x)^2 + (m/l_y)^2 + (n/l_z)^2}$, with the speed
+  of sound the book gives for air at 20 °C, $c_0 = 344$ m/s (Table 2.3),
+  gives 24.57, 34.40, 42.27, 49.14, 57.33 and 59.99 Hz, which read **24.6,
+  34.4, 42.3, 49.1, 57.3 and 60.0 Hz** to the tenth printed: five of the six
+  cells are one above in their last digit. The text states no other speed
+  for the table and no temperature for the room. All six printed cells follow
+  from Eq. (8.43) only with $c_0$ between 344.65 and 344.7 m/s, which no page
+  states; Eq. (2.43), $c_0 = 20.05\sqrt{T + 273.2}$, gives 343.3 m/s at
+  20 °C and reaches 344.65 m/s only at 22.3 °C.
+- **Evidence:** Eq. (8.43) evaluated for the six orders. Verified on PDF
+  page 329 (printed p. 325), PDF page 66 (printed p. 59) and PDF page 65
+  (printed p. 58) of Long, Architectural Acoustics 2e (2014).
+- **Library behaviour:** `room.room_modes` evaluates Eq. (8.43) with the
+  speed of sound it is given. The conformance row on Table 8.1 runs it at
+  344 m/s and compares it with the values above within half the printed
+  tenth, and
+  [`tests/room/test_modes.py`](../tests/room/test_modes.py) pins both
+  readings: 344 m/s against the values above, and 344.7 m/s against the
+  print.
 - **Status:** unreported (textbook rather than a standard).
 
 ## Vigran, Building Acoustics (2008), Figure 8.37 caption (carpet stiffness exponent)

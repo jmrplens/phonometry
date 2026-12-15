@@ -42,8 +42,11 @@ def test_long_term_level_of_clause_4_3_is_100_milliamperes_per_metre() -> None:
 def test_commissioning_window_spans_283_to_565_milliamperes_per_metre() -> None:
     low, high = ea.field_strength([-3.0, 3.0]) * 1e3
     assert low == pytest.approx(ref.IEC60118_4_A1_COMMISSIONING_MA_PER_M[0], abs=0.5)
-    # 10.2 prints 566, which is 400 sqrt(2); +3 dB is 565.0.
+    # 10.2 prints 566, which is 400 sqrt(2); +3 dB is 565.0 (docs/ERRATA.md).
     assert high == pytest.approx(565.015, abs=1e-3)
+    assert high == pytest.approx(
+        ref.IEC60118_4_A1_COMMISSIONING_UPPER_ERRATUM_MA_PER_M, abs=0.5
+    )
     assert 400.0 * math.sqrt(2.0) == pytest.approx(
         ref.IEC60118_4_A1_COMMISSIONING_MA_PER_M[1], abs=0.5
     )

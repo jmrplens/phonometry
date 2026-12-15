@@ -1491,7 +1491,10 @@ def _chk_iso10847_geometry() -> Outcome:
     "an incoherent line source",
 )
 def _chk_iso10847_divergence() -> Outcome:
-    printed = {"point": 20.0 * math.log10(2.0), "line": 10.0 * math.log10(2.0)}
+    """3.10 writes the two rates in words, "six decibels" and "three
+    decibels", so they are compared as printed, within half a decibel.
+    """
+    printed = {"point": 6.0, "line": 3.0}
     computed = {
         "point": ph.environment.POINT_SOURCE_DIVERGENCE_DB,
         "line": ph.environment.LINE_SOURCE_DIVERGENCE_DB,
@@ -1500,10 +1503,13 @@ def _chk_iso10847_divergence() -> Outcome:
     return numeric(
         0.0,
         worst,
-        0.021,
+        0.5,
         unit="dB",
-        expected_label="6.02 dB and 3.01 dB, printed rounded to 6 and 3",
-        computed_label="6 dB and 3 dB",
+        expected_label="six and three decibels per doubling, as printed (+/-0.5 dB)",
+        computed_label=(
+            f"{computed['point']:g} dB and {computed['line']:g} dB; "
+            f"largest departure {worst:.3f} dB"
+        ),
     )
 
 

@@ -329,16 +329,32 @@ def _chk_sabine_rt() -> Outcome:
 @register(
     "Room acoustics",
     "Long, Architectural Acoustics 2e, Table 8.1",
-    "Room modes of a 7 x 5 x 3 m room: the six printed frequencies, Hz",
+    "Room modes of a 7 x 5 x 3 m room: its six frequencies at 344 m/s, Hz",
 )
 def _chk_long_room_modes() -> Outcome:
-    # Long's Chapter 2 quotes c0 = 344 m/s at 20 degC; the printed table is
-    # consistent with 344.7 m/s, so the tolerance is one printed digit.
-    printed = np.array([24.6, 34.5, 42.4, 49.2, 57.4, 60.1])
+    """Eq. (8.43) at the 344 m/s Long gives for air at 20 degC (Table 2.3).
+
+    The table prints 24.6, 34.5, 42.4, 49.2, 57.4 and 60.1 Hz, which Eq.
+    (8.43) gives only with a speed of sound between 344.65 and 344.7 m/s that
+    no page states (docs/ERRATA.md, "Long, Architectural Acoustics 2e (2014),
+    Table 8.1"). At 344 m/s the six read 24.6, 34.4, 42.3, 49.1, 57.3 and
+    60.0 Hz, and each is judged within half its printed tenth.
+    """
+    at_344 = np.array([24.6, 34.4, 42.3, 49.1, 57.3, 60.0])
     res = ph.room.room_modes((7.0, 5.0, 3.0), max_frequency=61.0, speed_of_sound=344.0)
     computed = np.asarray(res.frequencies, dtype=float)
-    worst = int(np.argmax(np.abs(computed - printed)))
-    return numeric(printed[worst], computed[worst], 0.13, unit="Hz", places=2)
+    worst = int(np.argmax(np.abs(computed - at_344)))
+    return numeric(
+        at_344[worst],
+        computed[worst],
+        0.05,
+        unit="Hz",
+        places=2,
+        expected_label=(
+            f"{at_344[worst]:.1f} Hz (+/-0.05) at 344 m/s, the worst of six; "
+            "the table prints them at a faster speed, see ERRATA"
+        ),
+    )
 
 
 @register(

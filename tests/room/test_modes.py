@@ -26,7 +26,7 @@ from phonometry import room
 #: Long's example room, printed p. 324 (7 x 5 x 3 m high).
 LONG_ROOM = (7.0, 5.0, 3.0)
 
-#: Speed of sound of Long's Table 2.1 for air at 20 degC, printed p. 59.
+#: Speed of sound of Long's Table 2.3 for air at 20 degC, printed p. 59.
 LONG_C0 = 344.0
 
 #: Long, Table 8.1 (printed p. 325): (nx, ny, nz) -> f_n [Hz], in the printed
@@ -41,21 +41,29 @@ LONG_TABLE_8_1 = (
 )
 
 
+#: Table 8.1 as Eq. (8.43) gives it at LONG_C0, to the tenth the table prints.
+#: Five cells of the print are one in their last digit above these, because
+#: the table was computed with a faster speed of sound than the book gives
+#: (docs/ERRATA.md, "Long, Architectural Acoustics 2e (2014), Table 8.1").
+LONG_TABLE_8_1_AT_344 = (24.6, 34.4, 42.3, 49.1, 57.3, 60.0)
+
+
 def test_long_table_8_1_orders_and_frequencies() -> None:
     """Long Table 8.1: the first six modes of the 7 x 5 x 3 m room.
 
-    The orders and their ordering must match digit for digit. The printed
-    frequencies are reproduced to better than 0.13 Hz: Long's Chapter 2 quotes
-    c0 = 344 m/s for air at 20 degC (Table 2.1, printed p. 59), while the table
-    itself is consistent with c0 = 344.7 m/s, so each printed value sits
-    slightly above the c0 = 344 m/s closed form (see the next test).
+    The orders and their ordering must match digit for digit. The frequencies
+    are judged at the c0 = 344 m/s Long gives for air at 20 degC (Table 2.3,
+    printed p. 59), within half the printed tenth of the values that speed
+    gives; the print itself follows from c0 = 344.7 m/s (see the next test).
     """
     result = room.room_modes(LONG_ROOM, max_frequency=61.0, speed_of_sound=LONG_C0)
     assert len(result.frequencies) == len(LONG_TABLE_8_1)
     for row, (orders, _) in zip(result.orders, LONG_TABLE_8_1, strict=True):
         assert tuple(int(v) for v in row) == orders
-    for computed, (_, printed) in zip(result.frequencies, LONG_TABLE_8_1, strict=True):
-        assert float(computed) == pytest.approx(printed, abs=0.13)
+    for computed, expected in zip(
+        result.frequencies, LONG_TABLE_8_1_AT_344, strict=True
+    ):
+        assert float(computed) == pytest.approx(expected, abs=0.05)
 
 
 def test_long_table_8_1_is_reproduced_exactly_at_344_7() -> None:

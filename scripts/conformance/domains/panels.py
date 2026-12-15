@@ -150,7 +150,8 @@ def _chk_corrugated_plate_mode_22() -> Outcome:
         bending_stiffness_z=b_z,
         bending_stiffness_xz=b_xz,
     )
-    return numeric(102.0, f22, 0.1, unit="Hz", places=2)
+    # Printed "102 Hz" for the corrugated plate: half its last digit.
+    return numeric(102.0, f22, 0.5, unit="Hz", places=2)
 
 
 #: The air Bies works in for the Heckl branches: the density that puts the

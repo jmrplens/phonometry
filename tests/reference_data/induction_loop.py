@@ -95,6 +95,10 @@ IEC60118_4_FIELD_TOL_DB = 3.0
 IEC60118_4_A1_SMALL_VOLUME_RANGE_DB = 6.0
 IEC60118_4_A1_STANDING_AREA_MAX_DB = 8.0
 IEC60118_4_A1_COMMISSIONING_MA_PER_M = (283.0, 566.0)
+#: The upper end that +3 dB on 400 mA/m gives, 565.0 mA/m, to the whole mA/m
+#: of the print; the print reads 566, which is 400 sqrt(2) (docs/ERRATA.md,
+#: "IEC 60118-4:2014, 10.4, and IEC 60118-4:2014/A1:2017, 10.2").
+IEC60118_4_A1_COMMISSIONING_UPPER_ERRATUM_MA_PER_M = 565.0
 IEC60118_4_A1_OVERLOAD_OFFSET_DB = -7.0
 #: Table 4: programme, upper limit of the maximum power bandwidth, test
 #: frequency, both in hertz.

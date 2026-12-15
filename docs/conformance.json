@@ -3499,7 +3499,7 @@
       "verdict": "pass"
     },
     {
-      "id": "room-acoustics/long-architectural-acoustics-2e-table-8-1/room-modes-of-a-7-x-5-x-3-m-room-the-six-printed-frequencies-hz",
+      "id": "room-acoustics/long-architectural-acoustics-2e-table-8-1/room-modes-of-a-7-x-5-x-3-m-room-its-six-frequencies-at-344-m-s-hz",
       "domain": "room-acoustics",
       "reference": {
         "cite": "Long, Architectural Acoustics 2e, Table 8.1",
@@ -3512,21 +3512,22 @@
           }
         ]
       },
-      "quantity": "Room modes of a 7 x 5 x 3 m room: the six printed frequencies, Hz",
+      "quantity": "Room modes of a 7 x 5 x 3 m room: its six frequencies at 344 m/s, Hz",
       "kind": "scalar",
       "expected": {
-        "value": 42.4
+        "value": 49.1,
+        "label": "49.1 Hz (+/-0.05) at 344 m/s, the worst of six; the table prints them at a faster speed, see ERRATA"
       },
       "computed": {
-        "value": 42.27
+        "value": 49.14
       },
       "unit": "Hz",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.13
+        "value": 0.05
       },
       "deviation": {
-        "value": -0.126
+        "value": 0.0429
       },
       "precision": 2,
       "verdict": "pass"
@@ -52645,7 +52646,7 @@
       "unit": "Hz",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.1
+        "value": 0.5
       },
       "deviation": {
         "value": 0.092
@@ -56805,8 +56806,8 @@
       "quantity": "Upper end of the 3 dB commissioning window, mA/m",
       "kind": "scalar",
       "expected": {
-        "value": 566.0,
-        "label": "566 mA/m (+/-1: printed as 400 sqrt(2), 565 at +3 dB)"
+        "value": 565.0,
+        "label": "565 mA/m (+/-0.5), +3 dB on 400 mA/m; printed as 566, which is 400 sqrt(2), see ERRATA"
       },
       "computed": {
         "value": 565.0
@@ -56814,10 +56815,10 @@
       "unit": "mA/m",
       "tolerance": {
         "mode": "absolute",
-        "value": 1.0
+        "value": 0.5
       },
       "deviation": {
-        "value": -0.985
+        "value": 0.015
       },
       "precision": 1,
       "verdict": "pass"
@@ -57519,7 +57520,7 @@
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 0.015
+        "value": 0.05
       },
       "deviation": {
         "value": 0.0142
@@ -64016,19 +64017,19 @@
       "kind": "scalar",
       "expected": {
         "value": 0.0,
-        "label": "6.02 dB and 3.01 dB, printed rounded to 6 and 3"
+        "label": "six and three decibels per doubling, as printed (+/-0.5 dB)"
       },
       "computed": {
-        "value": 0.0206,
-        "label": "6 dB and 3 dB"
+        "value": 0.0,
+        "label": "6 dB and 3 dB; largest departure 0.000 dB"
       },
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.021
+        "value": 0.5
       },
       "deviation": {
-        "value": 0.0206
+        "value": 0.0
       },
       "precision": 4,
       "verdict": "pass"

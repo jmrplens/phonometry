@@ -412,12 +412,15 @@ def _chk_commissioning_low() -> Outcome:
 def _chk_commissioning_high() -> Outcome:
     high = float(ea.field_strength(3.0)) * 1e3
     return numeric(
-        ref.IEC60118_4_A1_COMMISSIONING_MA_PER_M[1],
+        ref.IEC60118_4_A1_COMMISSIONING_UPPER_ERRATUM_MA_PER_M,
         high,
-        1.0,
+        0.5,
         unit="mA/m",
         places=1,
-        expected_label="566 mA/m (+/-1: printed as 400 sqrt(2), 565 at +3 dB)",
+        expected_label=(
+            "565 mA/m (+/-0.5), +3 dB on 400 mA/m; printed as 566, "
+            "which is 400 sqrt(2), see ERRATA"
+        ),
     )
 
 
@@ -666,7 +669,8 @@ def _chk_corner_factor() -> Outcome:
     factor = (
         float(impedance.at(impedance.corner_frequency_hz)) / impedance.resistance_ohm
     )
-    return numeric(ref.IEC60118_4_E3_CORNER_FACTOR, factor, 0.015, places=3)
+    # E.3 prints "1,4 times": half its last digit is the tolerance.
+    return numeric(ref.IEC60118_4_E3_CORNER_FACTOR, factor, 0.05, places=3)
 
 
 @register(_AFILS, f"{_60118} E.6", "One oersted in amperes per metre")

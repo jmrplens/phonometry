@@ -1,6 +1,6 @@
 ---
 title: "Errata in Long (2014)"
-description: "Errata in Long (2014): 4 defects in the printed text, with the evidence and what phonometry does about each."
+description: "Errata in Long (2014): 5 defects in the printed text, with the evidence and what phonometry does about each."
 searchTitle: ""
 corrects:
   - "doi-10-1016-c2012-0-03257-5"
@@ -8,7 +8,7 @@ corrects:
 
 <!-- Generated from docs/ERRATA.md by scripts/generate_site_reports.py (`make site-reports`). Edit the source document, never this page. -->
 
-These are the 4 entries of the [errata registry](/reference/errata/) on Long (2014), in the order the registry lists them. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
+These are the 5 entries of the [errata registry](/reference/errata/) on Long (2014), in the order the registry lists them. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
 
 ## Long, Architectural Acoustics 2e (2014), Eq. (18.24) (sign of the microphone directivity)
 
@@ -169,4 +169,33 @@ These are the 4 entries of the [errata registry](/reference/errata/) on Long (20
   `test_diffuser_sound_power_reproduces_the_table_14_9_row`
   ([`tests/noise_control/test_hvac_long.py`](https://github.com/jmrplens/phonometry/blob/main/tests/noise_control/test_hvac_long.py))
   and the conformance check "Long 2e Eqs. 13.27-13.33".
+- **Status:** unreported (textbook rather than a standard).
+
+## Long, Architectural Acoustics 2e (2014), Table 8.1 (room modes at a faster speed of sound than the book gives)
+
+- **Location:** Chapter 8, Table 8.1 "Normal Modes of a Rectangular Room"
+  (printed p. 325), the first six modes of the 7 m by 5 m by 3 m room the
+  text introduces on printed p. 324, by Eq. (8.43).
+- **The print:** 24.6, 34.5, 42.4, 49.2, 57.4 and 60.1 Hz for the modes
+  (1,0,0), (0,1,0), (1,1,0), (2,0,0), (0,0,1) and (2,1,0).
+- **The problem:** Eq. (8.43),
+  $f = (c_0/2)\sqrt{(\ell/l_x)^2 + (m/l_y)^2 + (n/l_z)^2}$, with the speed
+  of sound the book gives for air at 20 °C, $c_0 = 344$ m/s (Table 2.3),
+  gives 24.57, 34.40, 42.27, 49.14, 57.33 and 59.99 Hz, which read **24.6,
+  34.4, 42.3, 49.1, 57.3 and 60.0 Hz** to the tenth printed: five of the six
+  cells are one above in their last digit. The text states no other speed
+  for the table and no temperature for the room. All six printed cells follow
+  from Eq. (8.43) only with $c_0$ between 344.65 and 344.7 m/s, which no page
+  states; Eq. (2.43), $c_0 = 20.05\sqrt{T + 273.2}$, gives 343.3 m/s at
+  20 °C and reaches 344.65 m/s only at 22.3 °C.
+- **Evidence:** Eq. (8.43) evaluated for the six orders. Verified on PDF
+  page 329 (printed p. 325), PDF page 66 (printed p. 59) and PDF page 65
+  (printed p. 58) of Long, Architectural Acoustics 2e (2014).
+- **Library behaviour:** `room.room_modes` evaluates Eq. (8.43) with the
+  speed of sound it is given. The conformance row on Table 8.1 runs it at
+  344 m/s and compares it with the values above within half the printed
+  tenth, and
+  [`tests/room/test_modes.py`](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_modes.py) pins both
+  readings: 344 m/s against the values above, and 344.7 m/s against the
+  print.
 - **Status:** unreported (textbook rather than a standard).

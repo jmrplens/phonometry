@@ -35,6 +35,7 @@ if _SCRIPTS not in sys.path:
 
 from generated_assets import NumericTolerance, numbers_within_tolerance
 
+from .metrics import limit
 from .registry import Kind, deviation_places
 
 if TYPE_CHECKING:
@@ -179,12 +180,16 @@ def _check_problems(old: Mapping[str, Any], new: Mapping[str, Any]) -> list[str]
     # declaring 0, 1 or 2 decimals that gap is real: a computed value can move
     # far enough to take a deviation from 3.911 to 4.401, a figure the report
     # publishes to three decimals, without this gate seeing it. Guard it at the
-    # precision it is shown at.
+    # precision it is shown at, which also resolves a hundredth of the limit.
+    # The decimals come from the limit the new document states, so a document
+    # stored at coarser decimals than the writer now keeps differs from a fresh
+    # one by more than a step and is rewritten, rather than kept because its
+    # coarse step swallowed the move.
     problems += _mapping_problems(
         f"{where}.deviation",
         old.get("deviation"),
         new.get("deviation"),
-        deviation_places(precision),
+        deviation_places(precision, limit(new)),
     )
     return problems
 

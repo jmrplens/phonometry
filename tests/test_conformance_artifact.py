@@ -192,6 +192,24 @@ def test_a_deviation_is_never_reported_coarser_than_three_decimals() -> None:
     assert registry.deviation_places(6) == 6
 
 
+def test_a_deviation_resolves_a_hundredth_of_its_limit() -> None:
+    """A tolerance of half a printed unit is five steps of the printed decimal.
+
+    Stored at the decimal the value is printed to, every deviation from 90 % of
+    such a limit up was stored as the limit itself, and the share read back
+    from it was 100 %: ISO/TR 17534-3 prints dp = 194.16 m, the exact
+    hypot(190, 40) is 194.164878 m, and a deviation of 0.0048784 m against
+    0.005 m was stored as 0.005.
+    """
+    assert registry.deviation_places(2, 0.005) == 5
+    assert registry.deviation_places(1, 0.05) == 4
+    assert registry.deviation_places(0, 0.5) == 3
+    assert registry.deviation_places(6, 0.5) == 6
+    assert registry.deviation_places(2, 0.0) == 3
+    outcome = registry.numeric(194.16, 194.164878, 0.005, unit="m", places=2)
+    assert outcome.delta == "0.00488 m"
+
+
 def test_negative_zero_is_normalised_away(committed: dict) -> None:
     """A rounded-down negative is ``-0.0``, which is not ``0.0`` to a byte diff.
 
@@ -1403,6 +1421,79 @@ def test_a_one_sided_mask_has_no_utilisation() -> None:
     assert metrics.utilisation(check) is None
 
 
+def _share_gap(check: dict, outcome: registry.Outcome) -> float | None:
+    """How far the share read from a stored deviation is from the one spent.
+
+    The share spent is read from the deviation the check computed, at full
+    precision. Below :data:`~conformance.registry.NOISE_FLOOR` a deviation is
+    the arithmetic's residue and the artefact stores it as the zero it is a
+    residue of, which is the deviation the share is then spent on.
+    """
+    stored = metrics.utilisation(check)
+    deviation = outcome.deviation.value
+    if stored is None or deviation is None or not math.isfinite(deviation):
+        return None
+    spent = 0.0 if abs(deviation) < registry.NOISE_FLOOR else deviation
+    full = metrics.utilisation(check | {"deviation": {"value": spent}})
+    assert full is not None
+    return abs(stored - full)
+
+
+def test_the_stored_deviation_spends_the_share_the_check_spent(fresh: dict) -> None:
+    """The share every consumer reads is within one point of the one spent.
+
+    The share is read from the stored deviation, and a deviation stored at the
+    decimal its value is printed to read a check at 97.6 % of its tolerance as
+    100 %: six rows showed their whole tolerance spent that way.
+    """
+    outcomes = {artifact.check_id(check): check.run() for check in registry.CHECKS}
+    off = {
+        check["id"]: gap
+        for check in fresh["checks"]
+        if (gap := _share_gap(check, outcomes[check["id"]])) is not None and gap > 0.01
+    }
+    assert off == {}
+
+
+def test_the_share_guard_fails_on_a_deviation_stored_at_its_printed_decimal(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The guard above, red on the deviation places the artefact once kept."""
+    outcome = registry.numeric(194.16, 194.164878, 0.005, unit="m", places=2)
+    gap = _share_gap(_written(outcome), outcome)
+    assert gap is not None
+    assert gap <= 0.01
+    monkeypatch.setattr(
+        artifact, "deviation_places", lambda precision, limit=None: max(precision, 3)
+    )
+    gap = _share_gap(_written(outcome), outcome)
+    assert gap is not None
+    assert gap > 0.01
+
+
+def test_a_document_stored_at_coarser_decimals_is_rewritten(committed: dict) -> None:
+    """The drift gate reads the decimals off the limit, not off the old floor.
+
+    A committed deviation of 0.005 against a fresh 0.00488 is inside a step of
+    the three-decimal floor, so a gate guarding at that floor would keep the
+    committed file, and with it the 100 % the finer decimals exist to correct.
+    """
+    old = json.loads(json.dumps(committed))
+    check = next(
+        c
+        for c in old["checks"]
+        if c.get("tolerance", {}).get("mode") == "absolute"
+        and c["tolerance"].get("value") == 0.005
+        and c["deviation"].get("value") is not None
+    )
+    new = json.loads(json.dumps(old))
+    fresh_check = next(c for c in new["checks"] if c["id"] == check["id"])
+    check["deviation"]["value"] = 0.005
+    fresh_check["deviation"]["value"] = 0.00488
+    problems = compare.document_problems(old, new)
+    assert any(".deviation.value" in problem for problem in problems)
+
+
 def test_no_committed_check_spends_more_than_its_limit(committed: dict) -> None:
     """A utilisation over one with a passing verdict would mean the stored
     limit and the stored verdict disagree about the same check.
@@ -1436,7 +1527,8 @@ def test_a_last_digit_wobble_is_within_tolerance(committed: dict) -> None:
     """
     moved = json.loads(json.dumps(committed))
     check = next(c for c in moved["checks"] if c["deviation"].get("value") is not None)
-    check["deviation"]["value"] += 10.0 ** -max(int(check["precision"]), 3)
+    places = registry.deviation_places(int(check["precision"]), metrics.limit(check))
+    check["deviation"]["value"] += 10.0**-places
     assert compare.document_problems(committed, moved) == []
 
 

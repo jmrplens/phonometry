@@ -364,10 +364,37 @@ def _inferred_kind(expected: str, delta: str) -> Kind:
 #: decimals now gets them, and no check gets fewer than three.
 _MIN_DEVIATION_PLACES = 3
 
+#: How many stored steps of a deviation its limit spans at least. The share of
+#: its tolerance a check spends is read from the stored deviation, so the step
+#: has to resolve the share: at the precision a value is printed to, a
+#: tolerance of half a printed unit is five steps, and every deviation from 90 %
+#: of the limit up was stored as the limit itself and read as 100 %. A step of
+#: a hundredth of the limit keeps the stored share within half a point of the
+#: share the check spent.
+_SHARE_STEPS = 100
 
-def deviation_places(precision: int) -> int:
-    """Decimals a deviation is reported at, given the check's precision."""
-    return max(precision, _MIN_DEVIATION_PLACES)
+
+def deviation_places(precision: int, limit: float | None = None) -> int:
+    """Decimals a deviation is reported at.
+
+    Never fewer than the check's precision or three, and never so few that one
+    step of the last decimal is more than a hundredth of the limit the
+    deviation is judged against.
+
+    :param precision: Decimals the check reports its values at.
+    :param limit: The absolute limit the deviation is judged against: the
+        tolerance, the tolerance times the expected value where it is relative,
+        or half the width of a mask's band. ``None`` or zero where there is no
+        limit to resolve a share of.
+    :return: The decimals.
+    """
+    places = max(precision, _MIN_DEVIATION_PLACES)
+    if limit is None or not math.isfinite(limit) or limit <= 0.0:
+        return places
+    # A tolerance is a printed decimal, so the quotient sits on a power of ten
+    # one rounding away from it; the 1e-9 keeps -log10(1e-5) from reading as
+    # 5.000000000000001 and asking for a sixth decimal.
+    return max(places, math.ceil(-math.log10(limit / _SHARE_STEPS) - 1e-9))
 
 
 def _snap(value: float, eps: float = 5e-4) -> float:
@@ -471,11 +498,12 @@ def numeric(
         expected=f"{exp_txt} (+/-{tol_txt})" if not expected_label else exp_txt,
         computed=computed_label or _fmt(computed, unit, places),
         # The report prints the deviation at the check's own precision, with a
-        # three-decimal floor. It used to be capped at three decimals so the
-        # committed Markdown survived a byte diff across numpy/scipy/BLAS
-        # builds; the artefact is compared within a tolerance instead, so the
-        # evidence no longer has to be rounded away to keep a text diff quiet.
-        delta=_fmt(delta, unit, deviation_places(places)),
+        # three-decimal floor and fine enough to resolve a hundredth of the
+        # limit. It used to be capped at three decimals so the committed
+        # Markdown survived a byte diff across numpy/scipy/BLAS builds; the
+        # artefact is compared within a tolerance instead, so the evidence no
+        # longer has to be rounded away to keep a text diff quiet.
+        delta=_fmt(delta, unit, deviation_places(places, limit)),
         passed=passed,
         kind=Kind.SCALAR,
         unit=canonical_unit(unit),
@@ -540,10 +568,11 @@ def mask(
     """
     deviation = float(deviation)
     headroom = _headroom(deviation, lower, upper)
+    half = None if lower is None or upper is None else (upper - lower) / 2.0
     return Outcome(
         expected=expected,
         computed=computed,
-        delta=f"headroom {_fmt(headroom, unit, deviation_places(places))}",
+        delta=f"headroom {_fmt(headroom, unit, deviation_places(places, half))}",
         passed=math.isfinite(deviation) and headroom >= 0.0,
         kind=Kind.MASK,
         unit=canonical_unit(unit),

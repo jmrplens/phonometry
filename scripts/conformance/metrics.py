@@ -45,18 +45,42 @@ def utilisation(check: Mapping[str, Any]) -> float | None:
     deviation = float(stored)
     if tolerance["mode"] == "mask":
         return _mask_utilisation(deviation, check.get("binding") or {})
-    limit = _limit(tolerance, check)
-    if limit > 0:
-        return abs(deviation) / limit
+    spent = _limit(tolerance, check)
+    if spent > 0:
+        return abs(deviation) / spent
     # A limit of zero is an exact-match check: it is either spent or it is not.
     return 0.0 if deviation == 0 else 1.0
+
+
+def limit(check: Mapping[str, Any]) -> float | None:
+    """The absolute limit a check's deviation is judged against.
+
+    The figure :func:`utilisation` divides by, which is also what the stored
+    deviation has to resolve a hundredth of
+    (:func:`~conformance.registry.deviation_places`).
+
+    :param check: One check, as the artefact carries it.
+    :return: The tolerance, the tolerance times the expected value where it is
+        relative, or half the width of a mask's band; ``None`` where the check
+        declares no tolerance or its mask is bounded on one side only.
+    """
+    tolerance = check.get("tolerance")
+    if tolerance is None:
+        return None
+    if tolerance["mode"] == "mask":
+        binding = check.get("binding") or {}
+        lower, upper = binding.get("lower"), binding.get("upper")
+        if lower is None or upper is None:
+            return None
+        return (float(upper) - float(lower)) / 2.0
+    return _limit(tolerance, check)
 
 
 def _limit(tolerance: Mapping[str, Any], check: Mapping[str, Any]) -> float:
     """The absolute limit, whichever way the tolerance was declared."""
     value = float(tolerance.get("value") or 0.0)
     if tolerance["mode"] == "relative":
-        return value * abs(float(check["expected"].get("value") or 0.0))
+        return value * abs(float((check.get("expected") or {}).get("value") or 0.0))
     return value
 
 

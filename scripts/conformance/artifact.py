@@ -19,7 +19,9 @@ figure is not a display choice; the values the library computed are rounded to
 the check's own ``precision``, which is what keeps the file stable across the
 BLAS builds GitHub's runner fleet mixes. Deviations get the same precision with
 a three-decimal floor, because the precision suits the value and a deviation is
-a much smaller number than the value it is a deviation from. The old report
+a much smaller number than the value it is a deviation from, and never fewer
+decimals than resolve a hundredth of the check's limit, because the share of
+its tolerance a check spends is read from the stored deviation. The old report
 capped every deviation at three decimals for the cross-build reason alone,
 coarsening the evidence of every check to suit the noisiest; the cap is gone and
 the floor remains. Below ``NOISE_FLOOR`` (1e-12) a computed value is the
@@ -40,6 +42,7 @@ import re
 import unicodedata
 from typing import TYPE_CHECKING, Any, Literal
 
+from . import metrics
 from .compare import document_problems
 from .references import Cited, Reference, ReferenceKind, documents, parse
 from .registry import (
@@ -322,7 +325,12 @@ def _check_document(
 ) -> dict[str, Any]:
     """One check, as the document carries it."""
     deviation = outcome.deviation
-    places = deviation_places(outcome.precision)
+    judged = {
+        "expected": _expected_document(outcome),
+        "tolerance": _tolerance_document(outcome),
+        "binding": _binding_document(outcome),
+    }
+    places = deviation_places(outcome.precision, metrics.limit(judged))
     value = _written(deviation.value, outcome, lambda number: _rounded(number, places))
     return {
         "id": check_id(check),
@@ -334,14 +342,16 @@ def _check_document(
         # site can link a row to its API page without a schema bump.
         "implements": None,
         "kind": str(outcome.kind),
-        "expected": _expected_document(outcome),
+        "expected": judged["expected"],
         "computed": _computed_document(outcome),
         "unit": outcome.unit,
-        "tolerance": _tolerance_document(outcome),
+        "tolerance": judged["tolerance"],
         "deviation": {
             # Stored at the deviation floor, not at the value precision: a
             # distance reported to the foot still has a deviation of hundredths
-            # of one, and rounding the two the same way reports it as zero.
+            # of one, and rounding the two the same way reports it as zero. And
+            # never coarser than a hundredth of the limit, because the share of
+            # its tolerance a check spends is read from this number.
             "value": value,
             "label": (
                 outcome.delta
@@ -351,7 +361,7 @@ def _check_document(
                 else deviation.label
             ),
         },
-        "binding": _binding_document(outcome),
+        "binding": judged["binding"],
         "precision": outcome.precision,
         "verdict": str(outcome.verdict),
     }

@@ -35,7 +35,7 @@ from typing import TYPE_CHECKING, Any
 
 from . import marks
 from .artifact import ARTIFACT_PATH, load, write
-from .metrics import utilisation
+from .metrics import limit, utilisation
 from .registry import (
     _ROOT,
     Kind,
@@ -375,8 +375,9 @@ def deviation_text(check: Mapping[str, Any]) -> str:
     if kind == str(Kind.MASK):
         binding = check.get("binding", {})
         headroom = _headroom(value, binding.get("lower"), binding.get("upper"))
-        return f"headroom {_fmt(headroom, unit, deviation_places(check['precision']))}"
-    return _fmt(value, unit, deviation_places(check["precision"]))
+        places = deviation_places(check["precision"], limit(check))
+        return f"headroom {_fmt(headroom, unit, places)}"
+    return _fmt(value, unit, deviation_places(check["precision"], limit(check)))
 
 
 def render_markdown(document: Mapping[str, Any] | None = None) -> tuple[str, int, int]:

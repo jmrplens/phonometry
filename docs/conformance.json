@@ -1695,7 +1695,7 @@
         "value": 5e-06
       },
       "deviation": {
-        "value": 6.18e-08
+        "value": 6e-08
       },
       "precision": 5,
       "verdict": "pass"
@@ -2477,7 +2477,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.001
+        "value": -0.0009
       },
       "precision": 2,
       "verdict": "pass"
@@ -3046,7 +3046,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.001
+        "value": -0.0009
       },
       "precision": 3,
       "verdict": "pass"
@@ -3079,7 +3079,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.001
+        "value": -0.0006
       },
       "precision": 3,
       "verdict": "pass"
@@ -3145,7 +3145,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.044
+        "value": -0.0442
       },
       "precision": 2,
       "verdict": "pass"
@@ -3211,7 +3211,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.0023
       },
       "precision": 2,
       "verdict": "pass"
@@ -3592,7 +3592,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.021
+        "value": 0.0206
       },
       "precision": 3,
       "verdict": "pass"
@@ -3625,7 +3625,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.004
+        "value": 0.00402
       },
       "precision": 4,
       "verdict": "pass"
@@ -3658,7 +3658,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": 0.012
+        "value": 0.0116
       },
       "precision": 3,
       "verdict": "pass"
@@ -4755,7 +4755,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.021
+        "value": 0.0206
       },
       "precision": 2,
       "verdict": "pass"
@@ -7716,7 +7716,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.0032
+        "value": 0.00317
       },
       "precision": 4,
       "verdict": "pass"
@@ -7852,7 +7852,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -3.08e-05
+        "value": -3e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -7918,7 +7918,7 @@
         "value": 0.08900000000000001
       },
       "deviation": {
-        "value": -0.033
+        "value": -0.0329
       },
       "precision": 3,
       "verdict": "pass"
@@ -8116,7 +8116,7 @@
         "value": 0.002
       },
       "deviation": {
-        "value": 0.0005
+        "value": 0.00053
       },
       "precision": 4,
       "verdict": "pass"
@@ -8832,7 +8832,7 @@
       },
       "deviation": {
         "value": -0.002,
-        "label": "-0.002"
+        "label": "-0.00199"
       },
       "precision": 4,
       "verdict": "pass"
@@ -8860,8 +8860,8 @@
         "label": "STI 0.758 (max MTF dev 0.0009)"
       },
       "deviation": {
-        "value": -0.002,
-        "label": "-0.002"
+        "value": -0.0021,
+        "label": "-0.00208"
       },
       "precision": 4,
       "verdict": "pass"
@@ -8964,7 +8964,7 @@
         "value": 0.08
       },
       "deviation": {
-        "value": 0.074
+        "value": 0.0737
       },
       "precision": 3,
       "verdict": "pass"
@@ -9092,7 +9092,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.0001
+        "value": -5e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -9498,7 +9498,7 @@
         "value": 0.015
       },
       "deviation": {
-        "value": 1e-05
+        "value": 1.06e-05
       },
       "precision": 5,
       "verdict": "pass"
@@ -9665,7 +9665,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.0024
+        "value": 0.00239
       },
       "precision": 4,
       "verdict": "pass"
@@ -11030,7 +11030,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.049
+        "value": 0.0489
       },
       "precision": 3,
       "verdict": "pass"
@@ -11486,7 +11486,7 @@
         "value": 1e-05
       },
       "deviation": {
-        "value": -1e-06
+        "value": -5e-07
       },
       "precision": 6,
       "verdict": "pass"
@@ -11553,7 +11553,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.049
+        "value": 0.0491
       },
       "precision": 3,
       "verdict": "pass"
@@ -11586,7 +11586,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.024
+        "value": -0.0239
       },
       "precision": 3,
       "verdict": "pass"
@@ -11619,7 +11619,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.016
+        "value": -0.0156
       },
       "precision": 3,
       "verdict": "pass"
@@ -11652,7 +11652,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.016
+        "value": -0.0156
       },
       "precision": 3,
       "verdict": "pass"
@@ -11685,7 +11685,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.003
+        "value": -0.0025
       },
       "precision": 3,
       "verdict": "pass"
@@ -11718,7 +11718,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.007
+        "value": -0.0072
       },
       "precision": 3,
       "verdict": "pass"
@@ -12103,7 +12103,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.0022
+        "value": 0.00221
       },
       "precision": 4,
       "verdict": "pass"
@@ -12455,7 +12455,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.0024
+        "value": 0.00236
       },
       "precision": 4,
       "verdict": "pass"
@@ -15249,7 +15249,7 @@
         "value": 0.015
       },
       "deviation": {
-        "value": 0.00054
+        "value": 0.000545
       },
       "precision": 5,
       "verdict": "pass"
@@ -15857,7 +15857,7 @@
         "value": 0.063
       },
       "deviation": {
-        "value": 0.031
+        "value": 0.0314
       },
       "precision": 3,
       "verdict": "pass"
@@ -16445,7 +16445,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.006
+        "value": 0.0061
       },
       "precision": 3,
       "verdict": "pass"
@@ -16583,7 +16583,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.003
+        "value": 0.0033
       },
       "precision": 3,
       "verdict": "pass"
@@ -16721,7 +16721,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.014
+        "value": 0.0143
       },
       "precision": 3,
       "verdict": "pass"
@@ -16859,7 +16859,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.019
+        "value": -0.0195
       },
       "precision": 3,
       "verdict": "pass"
@@ -18066,7 +18066,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.01
+        "value": -0.0104
       },
       "precision": 3,
       "verdict": "pass"
@@ -18204,7 +18204,7 @@
         "value": 0.025
       },
       "deviation": {
-        "value": -0.012
+        "value": -0.0122
       },
       "precision": 3,
       "verdict": "pass"
@@ -18272,7 +18272,7 @@
         "value": 0.0022
       },
       "deviation": {
-        "value": -0.0011
+        "value": -0.00106
       },
       "precision": 4,
       "verdict": "pass"
@@ -18340,7 +18340,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.01
+        "value": -0.0104
       },
       "precision": 3,
       "verdict": "pass"
@@ -21474,7 +21474,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 0.0004
+        "value": 0.00041
       },
       "precision": 4,
       "verdict": "pass"
@@ -21695,7 +21695,7 @@
         "value": 1e-05
       },
       "deviation": {
-        "value": -5.69e-11
+        "value": -6e-11
       },
       "precision": 7,
       "verdict": "pass"
@@ -21728,7 +21728,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.002
+        "value": 0.00248
       },
       "precision": 2,
       "verdict": "pass"
@@ -21861,7 +21861,7 @@
         "value": 1e-07
       },
       "deviation": {
-        "value": 1.93e-08
+        "value": 1.9e-08
       },
       "precision": 4,
       "verdict": "pass"
@@ -21893,7 +21893,7 @@
         "value": 3e-06
       },
       "deviation": {
-        "value": -2e-06
+        "value": -1.96e-06
       },
       "precision": 7,
       "verdict": "pass"
@@ -21925,7 +21925,7 @@
         "value": 1e-06
       },
       "deviation": {
-        "value": -6.93e-12
+        "value": -1e-11
       },
       "precision": 7,
       "verdict": "pass"
@@ -22162,7 +22162,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": -0.0001
+        "value": -9.4e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -22600,7 +22600,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.000236
+        "value": -0.0002
       },
       "precision": 3,
       "verdict": "pass"
@@ -22701,7 +22701,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.037
+        "value": 0.0374
       },
       "precision": 3,
       "verdict": "pass"
@@ -22775,7 +22775,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.000235
+        "value": -0.0002
       },
       "precision": 2,
       "verdict": "pass"
@@ -22908,7 +22908,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.02
+        "value": -0.0199
       },
       "precision": 1,
       "verdict": "pass"
@@ -23366,7 +23366,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": 0.001
+        "value": 0.0009
       },
       "precision": 3,
       "verdict": "pass"
@@ -23462,7 +23462,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.005
+        "value": 0.0048
       },
       "precision": 2,
       "verdict": "pass"
@@ -23772,7 +23772,7 @@
         "value": 5e-05
       },
       "deviation": {
-        "value": -1.73e-07
+        "value": -2e-07
       },
       "precision": 4,
       "verdict": "pass"
@@ -24241,7 +24241,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.042
+        "value": 0.0416
       },
       "precision": 3,
       "verdict": "pass"
@@ -24655,7 +24655,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.0023
       },
       "precision": 3,
       "verdict": "pass"
@@ -25342,7 +25342,7 @@
         "value": 0.015
       },
       "deviation": {
-        "value": 0.00038
+        "value": 0.0004
       },
       "precision": 3,
       "verdict": "pass"
@@ -25406,7 +25406,7 @@
         "value": 0.015
       },
       "deviation": {
-        "value": -0.008
+        "value": -0.0077
       },
       "precision": 3,
       "verdict": "pass"
@@ -25438,7 +25438,7 @@
         "value": 0.015
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.0023
       },
       "precision": 3,
       "verdict": "pass"
@@ -25742,7 +25742,7 @@
         "value": 0.0001
       },
       "deviation": {
-        "value": -4.23e-06
+        "value": -4e-06
       },
       "precision": 4,
       "verdict": "pass"
@@ -25874,7 +25874,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.003
+        "value": -0.0031
       },
       "precision": 3,
       "verdict": "pass"
@@ -25907,7 +25907,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.003
+        "value": 0.0033
       },
       "precision": 3,
       "verdict": "pass"
@@ -25973,7 +25973,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.0025
       },
       "precision": 3,
       "verdict": "pass"
@@ -26072,7 +26072,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.000337
+        "value": 0.0003
       },
       "precision": 3,
       "verdict": "pass"
@@ -26105,7 +26105,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.001
+        "value": -0.0006
       },
       "precision": 3,
       "verdict": "pass"
@@ -26138,7 +26138,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.005
+        "value": 0.00488
       },
       "precision": 3,
       "verdict": "pass"
@@ -26171,7 +26171,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.00195
       },
       "precision": 3,
       "verdict": "pass"
@@ -26204,7 +26204,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.004
+        "value": 0.0045
       },
       "precision": 3,
       "verdict": "pass"
@@ -26236,7 +26236,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.0025
+        "value": -0.00254
       },
       "precision": 4,
       "verdict": "pass"
@@ -26302,7 +26302,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.0021
       },
       "precision": 3,
       "verdict": "pass"
@@ -26335,7 +26335,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.003
+        "value": -0.0029
       },
       "precision": 3,
       "verdict": "pass"
@@ -26401,7 +26401,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.000251
+        "value": 0.0003
       },
       "precision": 3,
       "verdict": "pass"
@@ -26434,7 +26434,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.001
+        "value": -0.0011
       },
       "precision": 3,
       "verdict": "pass"
@@ -26500,7 +26500,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.001
+        "value": 0.0014
       },
       "precision": 3,
       "verdict": "pass"
@@ -26533,7 +26533,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.0023
       },
       "precision": 3,
       "verdict": "pass"
@@ -26599,7 +26599,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.004
+        "value": 0.0044
       },
       "precision": 3,
       "verdict": "pass"
@@ -26632,7 +26632,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.001
+        "value": -0.0012
       },
       "precision": 3,
       "verdict": "pass"
@@ -26728,7 +26728,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.0003
+        "value": 0.00033
       },
       "precision": 4,
       "verdict": "pass"
@@ -26792,7 +26792,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.0015
+        "value": -0.00147
       },
       "precision": 4,
       "verdict": "pass"
@@ -26824,7 +26824,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.0023
+        "value": 0.00225
       },
       "precision": 4,
       "verdict": "pass"
@@ -26857,7 +26857,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.000411
+        "value": -0.00041
       },
       "precision": 3,
       "verdict": "pass"
@@ -26923,7 +26923,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.0012
+        "value": -0.00117
       },
       "precision": 4,
       "verdict": "pass"
@@ -27240,7 +27240,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 0.0004
+        "value": 0.00036
       },
       "precision": 4,
       "verdict": "pass"
@@ -27304,7 +27304,7 @@
         "value": 0.0015
       },
       "deviation": {
-        "value": 1.93e-05
+        "value": 1.9e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -27336,7 +27336,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 0.0005
+        "value": 0.00049
       },
       "precision": 4,
       "verdict": "pass"
@@ -27466,7 +27466,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 4.84e-05
+        "value": 4.8e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -27598,7 +27598,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.037
+        "value": 0.0367
       },
       "precision": 2,
       "verdict": "pass"
@@ -27631,7 +27631,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.01
+        "value": 0.0097
       },
       "precision": 2,
       "verdict": "pass"
@@ -27757,7 +27757,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -3.31e-05
+        "value": -3.3e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -27789,7 +27789,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 3.87e-05
+        "value": 3.9e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -27821,7 +27821,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -1.81e-05
+        "value": -1.8e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -27853,7 +27853,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -1.81e-05
+        "value": -1.8e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -27885,7 +27885,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -2.87e-05
+        "value": -2.9e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -27918,7 +27918,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.0018
       },
       "precision": 3,
       "verdict": "pass"
@@ -28017,7 +28017,7 @@
         "value": 0.03
       },
       "deviation": {
-        "value": -0.004
+        "value": -0.0042
       },
       "precision": 3,
       "verdict": "pass"
@@ -28185,7 +28185,7 @@
         "value": 0.07
       },
       "deviation": {
-        "value": -0.007
+        "value": -0.0071
       },
       "precision": 2,
       "verdict": "pass"
@@ -28218,7 +28218,7 @@
         "value": 0.0002
       },
       "deviation": {
-        "value": -1e-05
+        "value": -1.14e-05
       },
       "precision": 5,
       "verdict": "pass"
@@ -28251,7 +28251,7 @@
         "value": 0.0002
       },
       "deviation": {
-        "value": -4e-05
+        "value": -4.3e-05
       },
       "precision": 5,
       "verdict": "pass"
@@ -28350,7 +28350,7 @@
         "value": 0.0002
       },
       "deviation": {
-        "value": -1.28e-06
+        "value": -1.3e-06
       },
       "precision": 5,
       "verdict": "pass"
@@ -28383,7 +28383,7 @@
         "value": 0.0002
       },
       "deviation": {
-        "value": -1e-05
+        "value": -7.5e-06
       },
       "precision": 5,
       "verdict": "pass"
@@ -28416,7 +28416,7 @@
         "value": 0.0002
       },
       "deviation": {
-        "value": 1e-05
+        "value": 7.2e-06
       },
       "precision": 5,
       "verdict": "pass"
@@ -28482,7 +28482,7 @@
         "value": 0.0002
       },
       "deviation": {
-        "value": 7e-05
+        "value": 7.2e-05
       },
       "precision": 5,
       "verdict": "pass"
@@ -28614,7 +28614,7 @@
         "value": 0.0001
       },
       "deviation": {
-        "value": 0.0005
+        "value": 0.00049
       },
       "precision": 4,
       "verdict": "pass"
@@ -28647,7 +28647,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -4e-05
+        "value": -4.1e-05
       },
       "precision": 5,
       "verdict": "pass"
@@ -28680,7 +28680,7 @@
         "value": 0.0001
       },
       "deviation": {
-        "value": 0.0005
+        "value": 0.00049
       },
       "precision": 4,
       "verdict": "pass"
@@ -28746,7 +28746,7 @@
         "value": 0.0001
       },
       "deviation": {
-        "value": -0.0025
+        "value": -0.00253
       },
       "precision": 4,
       "verdict": "pass"
@@ -28812,7 +28812,7 @@
         "value": 0.0001
       },
       "deviation": {
-        "value": 0.0005
+        "value": 0.00049
       },
       "precision": 4,
       "verdict": "pass"
@@ -28845,7 +28845,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 2e-05
+        "value": 1.8e-05
       },
       "precision": 5,
       "verdict": "pass"
@@ -28911,7 +28911,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 4.78e-06
+        "value": 4.8e-06
       },
       "precision": 5,
       "verdict": "pass"
@@ -30030,7 +30030,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -4e-05
+        "value": -4.2e-05
       },
       "precision": 5,
       "verdict": "pass"
@@ -30096,7 +30096,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -6e-05
+        "value": -5.8e-05
       },
       "precision": 5,
       "verdict": "pass"
@@ -30162,7 +30162,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -1e-05
+        "value": -1.4e-05
       },
       "precision": 5,
       "verdict": "pass"
@@ -30327,7 +30327,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -1e-05
+        "value": -8.1e-06
       },
       "precision": 5,
       "verdict": "pass"
@@ -30360,7 +30360,7 @@
         "value": 0.0001
       },
       "deviation": {
-        "value": 0.0005
+        "value": 0.00049
       },
       "precision": 4,
       "verdict": "pass"
@@ -30393,7 +30393,7 @@
         "value": 0.0001
       },
       "deviation": {
-        "value": -0.0025
+        "value": -0.00253
       },
       "precision": 4,
       "verdict": "pass"
@@ -30970,7 +30970,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.029
+        "value": -0.0289
       },
       "precision": 3,
       "verdict": "pass"
@@ -34181,7 +34181,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -0.0001
+        "value": -7.3e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -34214,7 +34214,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -0.0001
+        "value": -0.000112
       },
       "precision": 4,
       "verdict": "pass"
@@ -34639,7 +34639,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -0.0003
+        "value": -0.00034
       },
       "precision": 4,
       "verdict": "pass"
@@ -34703,7 +34703,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -0.0006
+        "value": -0.00056
       },
       "precision": 4,
       "verdict": "pass"
@@ -34735,7 +34735,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -0.0006
+        "value": -0.00063
       },
       "precision": 4,
       "verdict": "pass"
@@ -34767,7 +34767,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -0.0002
+        "value": -0.00023
       },
       "precision": 4,
       "verdict": "pass"
@@ -34799,7 +34799,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -0.0002
+        "value": -0.00025
       },
       "precision": 4,
       "verdict": "pass"
@@ -34831,7 +34831,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 0.0001
+        "value": 0.00011
       },
       "precision": 4,
       "verdict": "pass"
@@ -34863,7 +34863,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -0.0005
+        "value": -0.00053
       },
       "precision": 4,
       "verdict": "pass"
@@ -34895,7 +34895,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -0.0002
+        "value": -0.00015
       },
       "precision": 4,
       "verdict": "pass"
@@ -34927,7 +34927,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -0.0001
+        "value": -8e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -34959,7 +34959,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 0.0001
+        "value": 0.00012
       },
       "precision": 4,
       "verdict": "pass"
@@ -34991,7 +34991,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 0.0003
+        "value": 0.00032
       },
       "precision": 4,
       "verdict": "pass"
@@ -35711,7 +35711,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.002
+        "value": 0.00204
       },
       "precision": 3,
       "verdict": "pass"
@@ -35743,7 +35743,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.004
+        "value": 0.00446
       },
       "precision": 3,
       "verdict": "pass"
@@ -35775,7 +35775,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.005
+        "value": -0.00476
       },
       "precision": 3,
       "verdict": "pass"
@@ -35807,7 +35807,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.001
+        "value": -0.00111
       },
       "precision": 3,
       "verdict": "pass"
@@ -35839,7 +35839,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.001
+        "value": 0.0009
       },
       "precision": 3,
       "verdict": "pass"
@@ -35871,7 +35871,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.0002
+        "value": -0.00016
       },
       "precision": 4,
       "verdict": "pass"
@@ -35903,7 +35903,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.0009
+        "value": 0.00091
       },
       "precision": 4,
       "verdict": "pass"
@@ -35935,7 +35935,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.0009
+        "value": 0.00093
       },
       "precision": 4,
       "verdict": "pass"
@@ -35967,7 +35967,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 0.0004
+        "value": 0.000445
       },
       "precision": 4,
       "verdict": "pass"
@@ -35999,7 +35999,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 0.0001
+        "value": 0.000115
       },
       "precision": 4,
       "verdict": "pass"
@@ -36031,7 +36031,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 0.0001
+        "value": 5.1e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -36095,7 +36095,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 0.0001
+        "value": 0.000115
       },
       "precision": 4,
       "verdict": "pass"
@@ -36127,7 +36127,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -0.0005
+        "value": -0.000478
       },
       "precision": 4,
       "verdict": "pass"
@@ -36384,7 +36384,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 2.65e-05
+        "value": 2.7e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -36417,7 +36417,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.005
+        "value": -0.0053
       },
       "precision": 3,
       "verdict": "pass"
@@ -36450,7 +36450,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.003
+        "value": -0.0031
       },
       "precision": 3,
       "verdict": "pass"
@@ -36483,7 +36483,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": 0.001
+        "value": 0.0011
       },
       "precision": 3,
       "verdict": "pass"
@@ -36515,7 +36515,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": 0.000403
+        "value": 0.0004
       },
       "precision": 3,
       "verdict": "pass"
@@ -36547,7 +36547,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": 0.003
+        "value": 0.0035
       },
       "precision": 3,
       "verdict": "pass"
@@ -36579,7 +36579,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": -0.000339
+        "value": -0.0003
       },
       "precision": 3,
       "verdict": "pass"
@@ -36611,7 +36611,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": 0.005
+        "value": 0.0046
       },
       "precision": 3,
       "verdict": "pass"
@@ -36643,7 +36643,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.0021
       },
       "precision": 3,
       "verdict": "pass"
@@ -36676,7 +36676,7 @@
         "value": 0.06
       },
       "deviation": {
-        "value": -0.026
+        "value": -0.0264
       },
       "precision": 3,
       "verdict": "pass"
@@ -36709,7 +36709,7 @@
         "value": 0.06
       },
       "deviation": {
-        "value": -0.035
+        "value": -0.0348
       },
       "precision": 3,
       "verdict": "pass"
@@ -36742,7 +36742,7 @@
         "value": 0.06
       },
       "deviation": {
-        "value": -0.012
+        "value": -0.0116
       },
       "precision": 3,
       "verdict": "pass"
@@ -36775,7 +36775,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.022
+        "value": -0.0216
       },
       "precision": 2,
       "verdict": "pass"
@@ -36872,7 +36872,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.00207
       },
       "precision": 3,
       "verdict": "pass"
@@ -36904,7 +36904,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 0.0004
+        "value": 0.00037
       },
       "precision": 4,
       "verdict": "pass"
@@ -36936,7 +36936,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 0.0004
+        "value": 0.000415
       },
       "precision": 4,
       "verdict": "pass"
@@ -37527,7 +37527,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -0.0005
+        "value": -0.000473
       },
       "precision": 4,
       "verdict": "pass"
@@ -37559,7 +37559,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -0.0002
+        "value": -0.00021
       },
       "precision": 4,
       "verdict": "pass"
@@ -37591,7 +37591,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -0.0002
+        "value": -0.000248
       },
       "precision": 4,
       "verdict": "pass"
@@ -37623,7 +37623,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 0.0001
+        "value": 0.000129
       },
       "precision": 4,
       "verdict": "pass"
@@ -37655,7 +37655,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 0.0001
+        "value": 9.5e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -37687,7 +37687,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 0.0001
+        "value": 0.000143
       },
       "precision": 4,
       "verdict": "pass"
@@ -37719,7 +37719,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -0.0004
+        "value": -0.000416
       },
       "precision": 4,
       "verdict": "pass"
@@ -37751,7 +37751,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 0.0004
+        "value": 0.000376
       },
       "precision": 4,
       "verdict": "pass"
@@ -37783,7 +37783,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -0.0004
+        "value": -0.000437
       },
       "precision": 4,
       "verdict": "pass"
@@ -37815,7 +37815,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -0.0001
+        "value": -9.1e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -37847,7 +37847,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 3.66e-05
+        "value": 3.7e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -37879,7 +37879,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -0.0003
+        "value": -0.000293
       },
       "precision": 4,
       "verdict": "pass"
@@ -38134,7 +38134,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 0.000283
+        "value": 0.00028
       },
       "precision": 3,
       "verdict": "pass"
@@ -38263,7 +38263,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.00235
       },
       "precision": 2,
       "verdict": "pass"
@@ -38387,7 +38387,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -6.46e-05
+        "value": -6.5e-05
       },
       "precision": 3,
       "verdict": "pass"
@@ -38511,7 +38511,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -3.75e-05
+        "value": -3.7e-05
       },
       "precision": 3,
       "verdict": "pass"
@@ -38542,7 +38542,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -6.25e-05
+        "value": -6.3e-05
       },
       "precision": 3,
       "verdict": "pass"
@@ -38606,7 +38606,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.004
+        "value": -0.00419
       },
       "precision": 2,
       "verdict": "pass"
@@ -38798,7 +38798,7 @@
         "value": 1e-09
       },
       "deviation": {
-        "value": 1e-10
+        "value": 5e-11
       },
       "precision": 10,
       "verdict": "pass"
@@ -38956,7 +38956,7 @@
         "value": 0.0001
       },
       "deviation": {
-        "value": 4.25e-05
+        "value": 4.3e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -39184,7 +39184,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -2.61e-05
+        "value": -3e-05
       },
       "precision": 3,
       "verdict": "pass"
@@ -39217,7 +39217,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -3.19e-05
+        "value": -3e-05
       },
       "precision": 3,
       "verdict": "pass"
@@ -39435,7 +39435,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.001
+        "value": 0.00078
       },
       "precision": 3,
       "verdict": "pass"
@@ -39498,7 +39498,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": 0.001
+        "value": 0.0006
       },
       "precision": 2,
       "verdict": "pass"
@@ -39562,7 +39562,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 7.14e-05
+        "value": 7e-05
       },
       "precision": 3,
       "verdict": "pass"
@@ -39589,8 +39589,8 @@
         "label": "+/-3.886 (u = 2.002)"
       },
       "deviation": {
-        "value": 0.006,
-        "label": "0.006"
+        "value": 0.0061,
+        "label": "0.0061"
       },
       "precision": 4,
       "verdict": "pass"
@@ -40395,7 +40395,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.0021
       },
       "precision": 2,
       "verdict": "pass"
@@ -40459,7 +40459,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.003
+        "value": -0.0028
       },
       "precision": 2,
       "verdict": "pass"
@@ -40492,7 +40492,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.001
+        "value": -0.0008
       },
       "precision": 2,
       "verdict": "pass"
@@ -40524,7 +40524,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.008
+        "value": -0.0079
       },
       "precision": 2,
       "verdict": "pass"
@@ -40557,7 +40557,7 @@
         "value": 0.04
       },
       "deviation": {
-        "value": 0.001
+        "value": 0.0012
       },
       "precision": 3,
       "verdict": "pass"
@@ -40590,7 +40590,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": 0.003
+        "value": 0.0033
       },
       "precision": 2,
       "verdict": "pass"
@@ -40623,7 +40623,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.003
+        "value": 0.0033
       },
       "precision": 1,
       "verdict": "pass"
@@ -41655,7 +41655,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.01
+        "value": 0.0096
       },
       "precision": 2,
       "verdict": "pass"
@@ -41688,7 +41688,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.042
+        "value": -0.0416
       },
       "precision": 2,
       "verdict": "pass"
@@ -41754,7 +41754,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.044
+        "value": -0.0445
       },
       "precision": 2,
       "verdict": "pass"
@@ -41853,7 +41853,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.0031
+        "value": -0.00315
       },
       "precision": 4,
       "verdict": "pass"
@@ -42249,8 +42249,8 @@
         "label": "dfc 162.22 Hz; edges 922.2-1084.4 Hz"
       },
       "deviation": {
-        "value": 0.017,
-        "label": "0.017 Hz"
+        "value": 0.0167,
+        "label": "0.0167 Hz"
       },
       "precision": 4,
       "verdict": "pass"
@@ -42311,7 +42311,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.022
+        "value": 0.0216
       },
       "precision": 2,
       "verdict": "pass"
@@ -42372,7 +42372,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.018
+        "value": 0.0176
       },
       "precision": 2,
       "verdict": "pass"
@@ -42405,7 +42405,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": -0.001
+        "value": -0.0007
       },
       "precision": 2,
       "verdict": "pass"
@@ -42438,7 +42438,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": 0.006
+        "value": 0.0058
       },
       "precision": 2,
       "verdict": "pass"
@@ -42471,7 +42471,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.003
+        "value": -0.0034
       },
       "precision": 2,
       "verdict": "pass"
@@ -42565,7 +42565,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.0025
       },
       "precision": 2,
       "verdict": "pass"
@@ -42598,7 +42598,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.0025
       },
       "precision": 2,
       "verdict": "pass"
@@ -42657,7 +42657,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -0.0001
+        "value": -0.00011
       },
       "precision": 4,
       "verdict": "pass"
@@ -42689,7 +42689,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -3.25e-05
+        "value": -3e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -42916,7 +42916,7 @@
         "value": 1e-05
       },
       "deviation": {
-        "value": 2.6e-07
+        "value": 3e-07
       },
       "precision": 6,
       "verdict": "pass"
@@ -43679,7 +43679,7 @@
         "value": 0.03
       },
       "deviation": {
-        "value": -1.4e-05
+        "value": -1.37e-05
       },
       "precision": 6,
       "verdict": "pass"
@@ -44029,7 +44029,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -5.04e-06
+        "value": -1e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -44061,7 +44061,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.0017
+        "value": -0.00171
       },
       "precision": 4,
       "verdict": "pass"
@@ -44093,7 +44093,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -0.0002
+        "value": -0.00019
       },
       "precision": 4,
       "verdict": "pass"
@@ -44157,7 +44157,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -0.0007
+        "value": -0.00072
       },
       "precision": 4,
       "verdict": "pass"
@@ -44189,7 +44189,7 @@
         "value": 1e-09
       },
       "deviation": {
-        "value": 6.16e-11
+        "value": 6e-11
       },
       "precision": 6,
       "verdict": "pass"
@@ -45180,7 +45180,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.03
+        "value": 0.0303
       },
       "precision": 3,
       "verdict": "pass"
@@ -45211,7 +45211,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 0.000444
+        "value": 0.00044
       },
       "precision": 3,
       "verdict": "pass"
@@ -45244,7 +45244,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 1.17e-05
+        "value": 1e-05
       },
       "precision": 3,
       "verdict": "pass"
@@ -45399,7 +45399,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.00029
+        "value": -0.0003
       },
       "precision": 3,
       "verdict": "pass"
@@ -45431,7 +45431,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": 0.009
+        "value": 0.0087
       },
       "precision": 3,
       "verdict": "pass"
@@ -45505,7 +45505,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.00198
       },
       "precision": 4,
       "verdict": "pass"
@@ -45538,7 +45538,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -0.00027
+        "value": -0.000265
       },
       "precision": 5,
       "verdict": "pass"
@@ -45602,7 +45602,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": 0.005
+        "value": 0.0049
       },
       "precision": 3,
       "verdict": "pass"
@@ -45635,7 +45635,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -1.14e-05
+        "value": -1.1e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -45668,7 +45668,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.001
+        "value": -0.0006
       },
       "precision": 3,
       "verdict": "pass"
@@ -45763,7 +45763,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": 0.001
+        "value": 0.0005
       },
       "precision": 3,
       "verdict": "pass"
@@ -45889,7 +45889,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": 0.004
+        "value": 0.0044
       },
       "precision": 3,
       "verdict": "pass"
@@ -45922,7 +45922,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": 0.002
+        "value": 0.0022
       },
       "precision": 3,
       "verdict": "pass"
@@ -46084,7 +46084,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 0.0001
+        "value": 7.7e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -46212,7 +46212,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": 0.003
+        "value": 0.0026
       },
       "precision": 3,
       "verdict": "pass"
@@ -46244,7 +46244,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": 0.003
+        "value": 0.0033
       },
       "precision": 3,
       "verdict": "pass"
@@ -46276,7 +46276,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.003
+        "value": -0.0033
       },
       "precision": 3,
       "verdict": "pass"
@@ -46573,7 +46573,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": -0.0003
+        "value": -0.00027
       },
       "precision": 4,
       "verdict": "pass"
@@ -46605,7 +46605,7 @@
         "value": 0.0001
       },
       "deviation": {
-        "value": 1e-05
+        "value": 8e-06
       },
       "precision": 5,
       "verdict": "pass"
@@ -46637,7 +46637,7 @@
         "value": 1e-05
       },
       "deviation": {
-        "value": -1.66e-07
+        "value": -2e-07
       },
       "precision": 6,
       "verdict": "pass"
@@ -46765,7 +46765,7 @@
         "value": 0.0001
       },
       "deviation": {
-        "value": 1.25e-05
+        "value": 1.3e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -46988,7 +46988,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.036
+        "value": 0.0363
       },
       "precision": 1,
       "verdict": "pass"
@@ -47020,7 +47020,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.035
+        "value": 0.0351
       },
       "precision": 1,
       "verdict": "pass"
@@ -47649,7 +47649,7 @@
         "value": 0.06
       },
       "deviation": {
-        "value": -0.001
+        "value": -0.0012
       },
       "precision": 2,
       "verdict": "pass"
@@ -47808,7 +47808,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.046
+        "value": 0.0464
       },
       "precision": 3,
       "verdict": "pass"
@@ -49330,7 +49330,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 0.000222
+        "value": 0.00022
       },
       "precision": 3,
       "verdict": "pass"
@@ -49436,7 +49436,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": 0.007
+        "value": 0.0068
       },
       "precision": 3,
       "verdict": "pass"
@@ -49469,7 +49469,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.001
+        "value": 0.00056
       },
       "precision": 3,
       "verdict": "pass"
@@ -49608,7 +49608,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.033
+        "value": 0.0331
       },
       "precision": 2,
       "verdict": "pass"
@@ -49673,7 +49673,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": -0.009
+        "value": -0.0088
       },
       "precision": 3,
       "verdict": "pass"
@@ -49896,7 +49896,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.00028
+        "value": -0.0003
       },
       "precision": 2,
       "verdict": "pass"
@@ -50940,7 +50940,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.007
+        "value": 0.0072
       },
       "precision": 3,
       "verdict": "pass"
@@ -51201,7 +51201,7 @@
         "value": 1e-05
       },
       "deviation": {
-        "value": 7.53e-08
+        "value": 1e-07
       },
       "precision": 5,
       "verdict": "pass"
@@ -51328,7 +51328,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 4.8e-05
+        "value": 5e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -51895,7 +51895,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.0045
+        "value": -0.00448
       },
       "precision": 4,
       "verdict": "pass"
@@ -51983,7 +51983,7 @@
         "value": 1e-06
       },
       "deviation": {
-        "value": 3.18e-07
+        "value": 3.2e-07
       },
       "precision": 4,
       "verdict": "pass"
@@ -52049,7 +52049,7 @@
         "value": 1e-06
       },
       "deviation": {
-        "value": 3.12e-07
+        "value": 3.1e-07
       },
       "precision": 4,
       "verdict": "pass"
@@ -52181,7 +52181,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.0003
+        "value": -0.00028
       },
       "precision": 4,
       "verdict": "pass"
@@ -52616,7 +52616,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.033
+        "value": 0.0329
       },
       "precision": 2,
       "verdict": "pass"
@@ -52688,7 +52688,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": -0.017
+        "value": -0.0167
       },
       "precision": 3,
       "verdict": "pass"
@@ -52767,7 +52767,7 @@
         "value": 1e-06
       },
       "deviation": {
-        "value": -1.4e-08
+        "value": -1e-08
       },
       "precision": 6,
       "verdict": "pass"
@@ -53146,7 +53146,7 @@
         "value": 1e-05
       },
       "deviation": {
-        "value": 1.92e-07
+        "value": 2e-07
       },
       "precision": 6,
       "verdict": "pass"
@@ -53178,7 +53178,7 @@
         "value": 1e-05
       },
       "deviation": {
-        "value": -2.72e-07
+        "value": -3e-07
       },
       "precision": 6,
       "verdict": "pass"
@@ -53210,7 +53210,7 @@
         "value": 0.0001
       },
       "deviation": {
-        "value": -8.33e-10
+        "value": -8.3e-10
       },
       "precision": 8,
       "verdict": "pass"
@@ -53508,7 +53508,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.021
+        "value": -0.0211
       },
       "precision": 3,
       "verdict": "pass"
@@ -53640,7 +53640,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.032
+        "value": 0.0316
       },
       "precision": 3,
       "verdict": "pass"
@@ -53773,7 +53773,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.002
+        "value": 0.00247
       },
       "precision": 2,
       "verdict": "pass"
@@ -53806,7 +53806,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.002
+        "value": 0.00232
       },
       "precision": 3,
       "verdict": "pass"
@@ -53840,7 +53840,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -0.0004
+        "value": -0.00044
       },
       "precision": 4,
       "verdict": "pass"
@@ -53907,7 +53907,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 2.74e-05
+        "value": 2.7e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -53939,7 +53939,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.001
+        "value": 0.00076
       },
       "precision": 3,
       "verdict": "pass"
@@ -53972,7 +53972,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.000161
+        "value": 0.00016
       },
       "precision": 3,
       "verdict": "pass"
@@ -54343,7 +54343,7 @@
         "value": 1e-06
       },
       "deviation": {
-        "value": 2.45e-07
+        "value": 2.4e-07
       },
       "precision": 6,
       "verdict": "pass"
@@ -55043,7 +55043,7 @@
         "value": 5e-11
       },
       "deviation": {
-        "value": -5e-11
+        "value": -4.73e-11
       },
       "precision": 11,
       "verdict": "pass"
@@ -55573,7 +55573,7 @@
         "value": 0.002
       },
       "deviation": {
-        "value": 0.0011
+        "value": 0.00109
       },
       "precision": 4,
       "verdict": "pass"
@@ -55608,7 +55608,7 @@
         "value": 0.002
       },
       "deviation": {
-        "value": 0.0018
+        "value": 0.00181
       },
       "precision": 4,
       "verdict": "pass"
@@ -56258,7 +56258,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.041
+        "value": -0.0412
       },
       "precision": 2,
       "verdict": "pass"
@@ -56434,7 +56434,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": 0.001
+        "value": 0.0013
       },
       "precision": 3,
       "verdict": "pass"
@@ -56467,7 +56467,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.031
+        "value": 0.0311
       },
       "precision": 3,
       "verdict": "pass"
@@ -57255,7 +57255,7 @@
         "value": 0.03
       },
       "deviation": {
-        "value": -0.006
+        "value": -0.0058
       },
       "precision": 3,
       "verdict": "pass"
@@ -57289,7 +57289,7 @@
         "value": 0.03
       },
       "deviation": {
-        "value": -0.008
+        "value": -0.0076
       },
       "precision": 3,
       "verdict": "pass"
@@ -57323,7 +57323,7 @@
         "value": 0.03
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.0019
       },
       "precision": 3,
       "verdict": "pass"
@@ -57357,7 +57357,7 @@
         "value": 0.03
       },
       "deviation": {
-        "value": -0.001
+        "value": -0.0011
       },
       "precision": 3,
       "verdict": "pass"
@@ -57391,7 +57391,7 @@
         "value": 0.03
       },
       "deviation": {
-        "value": 0.005
+        "value": 0.0051
       },
       "precision": 3,
       "verdict": "pass"
@@ -57457,7 +57457,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.01
+        "value": -0.0103
       },
       "precision": 2,
       "verdict": "pass"
@@ -57522,7 +57522,7 @@
         "value": 0.015
       },
       "deviation": {
-        "value": 0.014
+        "value": 0.0142
       },
       "precision": 3,
       "verdict": "pass"
@@ -57555,7 +57555,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.003
+        "value": -0.00253
       },
       "precision": 3,
       "verdict": "pass"
@@ -57589,7 +57589,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 0.0006
+        "value": 0.00064
       },
       "precision": 4,
       "verdict": "pass"
@@ -57623,7 +57623,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.00167
       },
       "precision": 3,
       "verdict": "pass"
@@ -57656,7 +57656,7 @@
         "value": 0.01223202396775502
       },
       "deviation": {
-        "value": 0.005
+        "value": 0.0048
       },
       "precision": 3,
       "verdict": "pass"
@@ -57689,7 +57689,7 @@
         "value": 0.021094845653439106
       },
       "deviation": {
-        "value": 0.011
+        "value": 0.0111
       },
       "precision": 3,
       "verdict": "pass"
@@ -57723,7 +57723,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.00218
       },
       "precision": 3,
       "verdict": "pass"
@@ -57789,7 +57789,7 @@
         "value": 0.011981224624934336
       },
       "deviation": {
-        "value": -0.006
+        "value": -0.0063
       },
       "precision": 3,
       "verdict": "pass"
@@ -57822,7 +57822,7 @@
         "value": 0.020989874004278094
       },
       "deviation": {
-        "value": -0.011
+        "value": -0.0109
       },
       "precision": 3,
       "verdict": "pass"
@@ -57856,7 +57856,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.001
+        "value": 0.00138
       },
       "precision": 3,
       "verdict": "pass"
@@ -57922,7 +57922,7 @@
         "value": 0.013022663188058444
       },
       "deviation": {
-        "value": -0.004
+        "value": -0.0039
       },
       "precision": 3,
       "verdict": "pass"
@@ -57955,7 +57955,7 @@
         "value": 0.021479071344703168
       },
       "deviation": {
-        "value": -0.008
+        "value": -0.0084
       },
       "precision": 3,
       "verdict": "pass"
@@ -57989,7 +57989,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.002
+        "value": 0.00184
       },
       "precision": 3,
       "verdict": "pass"
@@ -58055,7 +58055,7 @@
         "value": 0.012907767394353838
       },
       "deviation": {
-        "value": 0.002
+        "value": 0.0017
       },
       "precision": 3,
       "verdict": "pass"
@@ -58088,7 +58088,7 @@
         "value": 0.02141140087071169
       },
       "deviation": {
-        "value": -0.009
+        "value": -0.0092
       },
       "precision": 3,
       "verdict": "pass"
@@ -58122,7 +58122,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.000345
+        "value": -0.00034
       },
       "precision": 3,
       "verdict": "pass"
@@ -58188,7 +58188,7 @@
         "value": 0.012861731082440927
       },
       "deviation": {
-        "value": -0.006
+        "value": -0.0063
       },
       "precision": 3,
       "verdict": "pass"
@@ -58221,7 +58221,7 @@
         "value": 0.02138657553046219
       },
       "deviation": {
-        "value": -0.007
+        "value": -0.0068
       },
       "precision": 3,
       "verdict": "pass"
@@ -58255,7 +58255,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.001
+        "value": -0.00138
       },
       "precision": 3,
       "verdict": "pass"
@@ -58288,7 +58288,7 @@
         "value": 0.012392884148885949
       },
       "deviation": {
-        "value": -0.007
+        "value": -0.0071
       },
       "precision": 3,
       "verdict": "pass"
@@ -58321,7 +58321,7 @@
         "value": 0.021164355645348572
       },
       "deviation": {
-        "value": 0.001
+        "value": 0.0007
       },
       "precision": 3,
       "verdict": "pass"
@@ -58452,7 +58452,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 0.0002
+        "value": 0.000156
       },
       "precision": 4,
       "verdict": "pass"
@@ -58485,7 +58485,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": 0.006
+        "value": 0.0058
       },
       "precision": 3,
       "verdict": "pass"
@@ -59398,7 +59398,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.038
+        "value": -0.0382
       },
       "precision": 2,
       "verdict": "pass"
@@ -59431,7 +59431,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.021
+        "value": 0.0206
       },
       "precision": 2,
       "verdict": "pass"
@@ -60170,7 +60170,7 @@
         "value": 0.001
       },
       "deviation": {
-        "value": 1.74e-05
+        "value": 2e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -60271,7 +60271,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.047
+        "value": 0.0467
       },
       "precision": 2,
       "verdict": "pass"
@@ -61321,7 +61321,7 @@
         "value": 5e-05
       },
       "deviation": {
-        "value": 4e-06
+        "value": 4.2e-06
       },
       "precision": 6,
       "verdict": "pass"
@@ -61405,7 +61405,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.0037
+        "value": 0.00372
       },
       "precision": 4,
       "verdict": "pass"
@@ -61448,7 +61448,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.0037
+        "value": 0.00372
       },
       "precision": 4,
       "verdict": "pass"
@@ -62690,7 +62690,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.019
+        "value": -0.0186
       },
       "precision": 2,
       "verdict": "pass"
@@ -62772,7 +62772,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.0022
       },
       "precision": 2,
       "verdict": "pass"
@@ -62954,7 +62954,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.005
+        "value": 0.00481
       },
       "precision": 3,
       "verdict": "pass"
@@ -63037,7 +63037,7 @@
         "value": 0.00075
       },
       "deviation": {
-        "value": -0.00069
+        "value": -0.000688
       },
       "precision": 5,
       "verdict": "pass"
@@ -63072,7 +63072,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": 2.51e-05
+        "value": 2.5e-05
       },
       "precision": 4,
       "verdict": "pass"
@@ -64747,7 +64747,7 @@
         "value": 0.002
       },
       "deviation": {
-        "value": -0.001
+        "value": -0.00103
       },
       "precision": 4,
       "verdict": "pass"
@@ -65799,7 +65799,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.0032
+        "value": 0.00321
       },
       "precision": 4,
       "verdict": "pass"
@@ -65834,7 +65834,7 @@
         "value": 0.06
       },
       "deviation": {
-        "value": 0.049
+        "value": 0.0493
       },
       "precision": 2,
       "verdict": "pass"
@@ -66668,7 +66668,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.007
+        "value": 0.0067
       },
       "precision": 3,
       "verdict": "pass"
@@ -66807,7 +66807,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.004
+        "value": -0.00405
       },
       "precision": 3,
       "verdict": "pass"
@@ -66839,7 +66839,7 @@
         "value": 0.0005
       },
       "deviation": {
-        "value": -0.0004
+        "value": -0.000413
       },
       "precision": 4,
       "verdict": "pass"
@@ -67385,7 +67385,7 @@
         "value": 5e-06
       },
       "deviation": {
-        "value": 1.38e-07
+        "value": 1.4e-07
       },
       "precision": 5,
       "verdict": "pass"
@@ -67710,7 +67710,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": 0.008
+        "value": 0.0076
       },
       "precision": 3,
       "verdict": "pass"
@@ -68786,7 +68786,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.006
+        "value": 0.0061
       },
       "precision": 2,
       "verdict": "pass"
@@ -68819,7 +68819,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.022
+        "value": 0.0224
       },
       "precision": 2,
       "verdict": "pass"
@@ -68852,7 +68852,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.019
+        "value": 0.0193
       },
       "precision": 2,
       "verdict": "pass"
@@ -68918,7 +68918,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.006
+        "value": -0.0055
       },
       "precision": 2,
       "verdict": "pass"
@@ -68951,7 +68951,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.027
+        "value": -0.0272
       },
       "precision": 2,
       "verdict": "pass"
@@ -68984,7 +68984,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.045
+        "value": 0.0449
       },
       "precision": 2,
       "verdict": "pass"
@@ -69017,7 +69017,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.011
+        "value": 0.0108
       },
       "precision": 2,
       "verdict": "pass"
@@ -69050,7 +69050,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.041
+        "value": 0.0412
       },
       "precision": 3,
       "verdict": "pass"
@@ -69083,7 +69083,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.024
+        "value": 0.0244
       },
       "precision": 3,
       "verdict": "pass"
@@ -69116,7 +69116,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.011
+        "value": 0.0108
       },
       "precision": 3,
       "verdict": "pass"
@@ -69314,7 +69314,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.029
+        "value": -0.0288
       },
       "precision": 3,
       "verdict": "pass"
@@ -69347,7 +69347,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.01
+        "value": 0.0103
       },
       "precision": 3,
       "verdict": "pass"
@@ -69446,7 +69446,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.011
+        "value": -0.0106
       },
       "precision": 2,
       "verdict": "pass"
@@ -69479,7 +69479,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.031
+        "value": 0.0307
       },
       "precision": 2,
       "verdict": "pass"
@@ -69512,7 +69512,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.039
+        "value": -0.0388
       },
       "precision": 2,
       "verdict": "pass"
@@ -69545,7 +69545,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.021
+        "value": 0.0207
       },
       "precision": 2,
       "verdict": "pass"
@@ -69578,7 +69578,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.034
+        "value": -0.0345
       },
       "precision": 2,
       "verdict": "pass"
@@ -69611,7 +69611,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.038
+        "value": 0.0381
       },
       "precision": 2,
       "verdict": "pass"
@@ -69677,7 +69677,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.006
+        "value": -0.0057
       },
       "precision": 2,
       "verdict": "pass"
@@ -69842,7 +69842,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.019
+        "value": 0.0193
       },
       "precision": 2,
       "verdict": "pass"
@@ -69875,7 +69875,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.005
+        "value": -0.0052
       },
       "precision": 2,
       "verdict": "pass"
@@ -69908,7 +69908,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.026
+        "value": 0.0265
       },
       "precision": 2,
       "verdict": "pass"
@@ -69941,7 +69941,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.046
+        "value": -0.0464
       },
       "precision": 2,
       "verdict": "pass"
@@ -69974,7 +69974,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.017
+        "value": 0.0169
       },
       "precision": 2,
       "verdict": "pass"
@@ -70007,7 +70007,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.041
+        "value": -0.0414
       },
       "precision": 2,
       "verdict": "pass"
@@ -70172,7 +70172,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.025
+        "value": -0.0255
       },
       "precision": 3,
       "verdict": "pass"
@@ -70238,7 +70238,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.016
+        "value": -0.0162
       },
       "precision": 3,
       "verdict": "pass"
@@ -70271,7 +70271,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.037
+        "value": 0.0375
       },
       "precision": 3,
       "verdict": "pass"
@@ -71117,7 +71117,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.002
+        "value": -0.00193
       },
       "precision": 3,
       "verdict": "pass"
@@ -71150,7 +71150,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": -0.004
+        "value": -0.00386
       },
       "precision": 3,
       "verdict": "pass"
@@ -71643,7 +71643,7 @@
         "value": 0.0002
       },
       "deviation": {
-        "value": 2.53e-05
+        "value": 2.5e-05
       },
       "precision": 4,
       "verdict": "pass"

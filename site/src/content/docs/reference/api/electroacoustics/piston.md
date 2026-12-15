@@ -65,16 +65,27 @@ $ka > 3.8317$. The **directivity factor** `Q` (on-axis intensity over
 the
 intensity of a point source of equal power radiating into the full sphere) and
 the **directivity index** $DI = 10 \log_{10} Q$ follow from integrating
-$|D|^2$ over the radiating hemisphere,
+$|D|^2$ over the radiating hemisphere (Beranek & Mellow Eq. (4.142)),
 
 $$
-Q = \frac{2}{\int_0^{\pi/2} |D(\theta)|^2 \sin\theta \, d\theta}
+Q = \frac{2}{\int_0^{\pi/2} |D(\theta)|^2 \sin\theta \, d\theta} = \frac{(ka)^2}{R_1(2ka)}
 $$
 
-which tends to $Q = 2$ ($DI = 3.01$ dB, the half-space baffle
-gain) at low
-`ka` and to $Q \sim (ka)^2$ ($DI \sim 20 \log_{10} ka$) at
-high `ka`.
+The integral is the power the piston radiates, so it closes on the radiation
+resistance: the right-hand side is Eq. (4.143) with $D(0) = 1$ and the
+specific radiation resistance $\rho c R_1(2ka)$ of Eq. (13.117). The
+library evaluates that closed form, with no quadrature. Below $ka = 1$
+the ratio $R_1(2ka) / (ka)^2$ is summed from its power series, which the
+series of $J_1$ (Eq. (A2.71)) gives term by term,
+
+$$
+\frac{R_1(2ka)}{(ka)^2} = \sum_{m=0}^{\infty} \frac{(-1)^m (ka)^{2m}}{(m+1)!\,(m+2)!} = \frac{1}{2} - \frac{(ka)^2}{12} + \frac{(ka)^4}{144} - \dots
+$$
+
+because $1 - 2 J_1(x)/x$ subtracts two nearly equal numbers there and
+loses digits as $x^2$ shrinks. `Q` tends to 2 ($DI = 3.01$ dB,
+the half-space baffle gain) at low `ka` and to $(ka)^2$
+($DI \sim 20 \log_{10} ka$) at high `ka`.
 
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 
@@ -208,7 +219,9 @@ Piston resistance function $R_1(x) = 1 - 2 J_1(x) / x$.
 The real part of the normalized radiation impedance of a baffled circular
 piston, as a function of $x = 2ka$ (Beranek & Mellow Eq. (4.30)).
 It rises as $x^2 / 8 = (ka)^2 / 2$ at low `x` and tends to 1 at
-high `x`.
+high `x`. Up to $x = 2$ it is summed from its power series
+(Beranek & Mellow Eq. (A2.71)), because the difference
+$1 - 2 J_1(x) / x$ loses its digits as `x` shrinks.
 
 **Parameters**
 
@@ -413,7 +426,7 @@ Radiation impedance and directivity of a baffled circular piston.
 | `radiation_resistance` | Mechanical radiation resistance $\rho c S R_1$, N s/m. |
 | `radiation_reactance` | Mechanical radiation reactance $\rho c S X_1$, N s/m. |
 | `radiation_mass` | Low-frequency accreted air mass $M_\mathrm{r} = 8 \rho a^3/3$, kg (a single value; the mass limit of `radiation_reactance / omega`). |
-| `directivity_index` | Directivity index $DI = 10 \log_{10} Q$, dB. |
+| `directivity_index` | Directivity index $DI = 10 \log_{10} Q$, dB, with $Q = (ka)^2 / R_1(2ka)$. |
 | `angles_rad` | Polar angles of `directivity`, rad, or `None` if not requested. |
 | `directivity` | Far-field directivity $D(\theta)$ as a `(n_freq, n_angle)` array, or `None` if `angles_rad` was not given. |
 | `radius` | Piston radius `a`, m. |

@@ -553,6 +553,11 @@ NOT_TRANSCRIBED: dict[tuple[str, str], str] = {
         "_BANDWIDTH_FACTOR",
     ): "sqrt(2) and sqrt(2 ** (1/3)), the band edges themselves; Norton is "
     "named for Eq. 6.29, which consumes them",
+    (
+        "electroacoustics/piston.py",
+        "_RESISTANCE_SERIES",
+    ): "(-1)^m / ((m+1)! (m+2)!), the factorials of the J1 series; Beranek & "
+    "Mellow is named for Eq. (A2.71), which prints the series and no coefficient",
 }
 
 #: How every entry of the bibliography opens: a list item whose author and

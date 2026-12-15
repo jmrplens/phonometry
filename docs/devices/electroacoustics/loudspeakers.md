@@ -181,7 +181,11 @@ $f = c/(2\pi a)$, which is 728 Hz for this 75 mm radius and 546 Hz for the
 snippet starts at 3.01 dB rather than 0 dB because a piston in an infinite
 baffle radiates into a *half* space, so even when it is omnidirectional within
 that half space it concentrates twice the power of a free-field point source,
-and $10\log_{10} 2 = 3.01$ dB is the floor it rises from. The beamwidth follows
+and $10\log_{10} 2 = 3.01$ dB is the floor it rises from. The index is
+$10\log_{10} Q$ with $Q = (ka)^2/R_1(2ka)$ (Eq. (4.143)): the integral of
+$|D(\theta)|^2$ over the hemisphere is the power the piston radiates, which the
+radiation resistance already holds, so no quadrature is needed and $Q$ tends
+to 2 at low $ka$ and to $(ka)^2$ at high $ka$. The beamwidth follows
 the first null: the $-6$ dB half-angle narrows roughly as
 $\arcsin(2.2/ka)$, so a 100 mm cone is still hemispherical at 500 Hz and down
 to about 18° at 4 kHz, which is where a crossover to a smaller radiator has

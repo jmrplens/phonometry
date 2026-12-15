@@ -370,6 +370,15 @@ with its size.
   (`thickness_m`) they move the same, and the coherent four-path model over
   grassland moves by -2.0 dB to +3.0 dB. The Kurze-Anderson method does not
   change.
+- **The directivity index of `radiating_piston` is the closed form of Beranek
+  & Mellow.** It was integrated over the hemisphere on a grid of 2001 angles,
+  which read 2.2e-7 dB high at low ka and 1.1e-3 dB high at ka = 100. It is
+  now Q = (ka)^2 / R1(2ka), Eq. (4.143) with the radiation resistance of
+  Eq. (13.117), and agrees with an adaptive quadrature of the hemisphere
+  integral within 4e-13 dB from ka = 1.8e-4 to 100. `piston_resistance` sums
+  R1 from its power series up to x = 2: the difference 1 - 2 J1(x)/x lost
+  its digits as x shrank, 1.3e-8 of the value at x = 3.7e-4, and came out
+  negative at x = 1e-8.
 
 ## [4.1.0] - 2026-12-12
 

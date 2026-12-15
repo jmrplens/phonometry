@@ -2330,8 +2330,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Standard | Quantity | Expected (norm) | Computed | &#916; | Used | Status |
 |:---|:---|:---|:---|:---|:---:|:---:|
 | Salomons Sec. 4.4 (ray turning height, linear profile) | Turning height of a 10 deg ray vs Rc(1 - cos theta0) (circular arc), m | 26.457 m (+/-0.1 m) | 26.457 m | 0 m | 0 % | ![Pass][cv-pass] Pass |
-| Salomons Eq. (3.4) (GFPE vs spherical-wave ground effect, homogeneous) | PE relative level at 500 m over grassland vs Weyl-Van der Pol, dB | -16.368 dB (+/-0.5 dB) | -16.402 dB | -0.035 dB | 7 % | ![Pass][cv-pass] Pass |
-| Salomons Eq. (3.4) (GFPE hard ground vs two-ray, homogeneous) | PE relative level at 500 m over a rigid ground vs the coherent two-ray, dB | 5.997 dB (+/-0.6 dB) | 5.593 dB | -0.405 dB | 68 % | ![Pass][cv-pass] Pass |
+| Salomons Eq. (3.4) (GFPE vs spherical-wave ground effect, homogeneous) | PE relative level at 500 m over grassland vs Weyl-Van der Pol, dB | -16.3675 dB (+/-0.01 dB) | -16.3604 dB | 0.0071 dB | 71 % | ![Pass][cv-pass] Pass |
+| Salomons Eq. (3.4) (GFPE hard ground vs two-ray, homogeneous) | PE relative level at 500 m over a rigid ground vs the coherent two-ray, dB | 5.9971 dB (+/-0.01 dB) | 5.9964 dB | -0.0007 dB | 7 % | ![Pass][cv-pass] Pass |
 
 </details>
 

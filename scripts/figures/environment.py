@@ -2126,10 +2126,10 @@ def generate_refraction_homogeneous_check(output_dir: str) -> None:
     top.legend(loc="lower right", fontsize=9)
 
     bottom.plot(ranges, solver - two_ray, color=COLOR_TERTIARY, linewidth=1.6, zorder=4)
-    bottom.axhline(0.6, color=COLOR_MUTED, linestyle=":", linewidth=1.3, zorder=2)
-    bottom.axhline(-0.6, color=COLOR_MUTED, linestyle=":", linewidth=1.3, zorder=2)
+    bottom.axhline(0.2, color=COLOR_MUTED, linestyle=":", linewidth=1.3, zorder=2)
+    bottom.axhline(-0.2, color=COLOR_MUTED, linestyle=":", linewidth=1.3, zorder=2)
     bottom.axhline(0.0, color=COLOR_MUTED, linewidth=0.9, zorder=2)
-    bottom.set_ylim(-6.0, 18.0)
+    bottom.set_ylim(-2.0, 5.0)
     bottom.set_xlabel("Range [m]")
     bottom.set_ylabel("Residual [dB]")
     bottom.grid(color=COLOR_GRID, linestyle="--", alpha=0.5, zorder=0)
@@ -2137,7 +2137,7 @@ def generate_refraction_homogeneous_check(output_dir: str) -> None:
     bottom.text(
         0.98,
         0.90,
-        "dotted lines: ±0.6 dB",
+        "dotted lines: ±0.2 dB",
         transform=bottom.transAxes,
         ha="right",
         va="top",

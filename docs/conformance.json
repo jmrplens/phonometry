@@ -53140,17 +53140,17 @@
         "value": -16.3675441886296
       },
       "computed": {
-        "value": -16.402
+        "value": -16.3604
       },
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.5
+        "value": 0.01
       },
       "deviation": {
-        "value": -0.035
+        "value": 0.0071
       },
-      "precision": 3,
+      "precision": 4,
       "verdict": "pass"
     },
     {
@@ -53172,17 +53172,17 @@
         "value": 5.9971324620353474
       },
       "computed": {
-        "value": 5.593
+        "value": 5.9964
       },
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.6
+        "value": 0.01
       },
       "deviation": {
-        "value": -0.405
+        "value": -0.0007
       },
-      "precision": 3,
+      "precision": 4,
       "verdict": "pass"
     },
     {

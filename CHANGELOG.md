@@ -351,6 +351,29 @@ with its size.
   filter leaves the table there: it falls steeply below its first row and
   stands 0.37 dB above the straight line at 22.5 Hz, which the old miss of
   0.35 dB at 20 Hz imitated by accident.
+- **`atmospheric_parabolic_equation` integrates the pole of the ground
+  reflection.** The pole of the reflection coefficient
+  R(kz) = (kz Z - k0)/(kz Z + k0) of Salomons Eq. (H.28) was sampled with the
+  rest of it, and R(0) = -1 for any finite impedance: wherever the pole came
+  near the spacing of the wavenumber grid, that sample and its neighbours
+  moved the level, more with every step. At 500 Hz, source and receiver 2 m
+  high, the level at 500 m over a rigid ground (Z = 10^6) read 0.40 dB low
+  with a 150 m grid and 2.18 dB low with a 20 m one, over Z = 100 + 100i
+  4.8 dB low with a 40 m grid, and over Z = 1000 + 1000i it grew without
+  bound, to 187 dB; at 343 Hz with a 20 m grid a ground of Z = 3 read 41 dB
+  high at 250 m. The pole is now integrated in closed form by the residue
+  theorem of Eqs. (H.32) to (H.37), where it cancels the surface wave of
+  Eq. (H.49), and the transform integrates what is left, which has no pole:
+  the first four read within 0.01 dB of the closed form, the range step no
+  longer moves them, and the last reads within 0.03 dB of Weyl-Van der Pol.
+- **`AtmosphericPEResult.level_at_height` reads the height it is given.** The
+  field was thinned to about 400 heights and the level was that of the
+  nearest one: with a 600 m grid at 250 Hz a receiver at 1 m read the level
+  at 1.44 m, 0.34 dB off. Every height of the grid is kept, and between two
+  the pressure amplitude is interpolated; over grassland at 250 Hz and 500 m
+  the level is within 0.01 dB of Weyl-Van der Pol for grid tops from 80 m to
+  1200 m. The field takes more memory with it, about 70 MB at 1 kHz on the
+  default grid where it took 10 MB.
 - **The row at 10 lg G = -19.0 of Table 4 in `loudness_moore_glasberg_time` is
   the printed 7.3366.** The parameter A of that row of ISO 532-3 Table 4 was
   held as 7.3360. No result changes at the precision of any output.

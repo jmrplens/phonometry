@@ -678,13 +678,18 @@ class AtmosphericPEResult(OwnsArrays):
         the rows around a height by searching ``heights_m`` and reads the
         field between them, which for a mismatched pair is an
         ordinary-looking level-versus-range curve taken at some other height
-        than the one asked for.
+        than the one asked for. The search takes the heights in increasing
+        order, so a grid that is not would read the same wrong rows.
 
-        :raises ValueError: if the field disagrees with either grid.
+        :raises ValueError: if the field disagrees with either grid, or the
+            heights do not increase strictly.
         """
         require_ranks(self, ranges=1, heights_m=1, relative_level=2)
         require_same_length(self, "heights_m", "relative_level", axis="height")
         require_same_length(self, "ranges", ("relative_level", 1), axis="range")
+        if not np.all(np.diff(self.heights_m) > 0.0):
+            msg = "'heights_m' must increase strictly."
+            raise ValueError(msg)
 
     def level_at_height(self, height_m: float) -> NDArray[np.float64]:
         """Relative sound level versus range at the height ``height_m``.
@@ -797,8 +802,10 @@ def atmospheric_parabolic_equation(
     top of 40 m reads up to 0.014 dB off over grassland and one of 20 m 0.28 dB.
 
     The field is kept at every height of the grid up to ``max_height_m``,
-    which takes ``8 * n_heights * n_ranges`` bytes: about 70 MB at 1 kHz on
-    the default grid.
+    which takes ``8 * n_heights * n_ranges`` bytes. On the default grid, whose
+    steps follow the wavelength, that grows with the square of the frequency:
+    about 70 MB at 1 kHz, 1.1 GB at 4 kHz and 4.4 GB at 8 kHz. A smaller
+    ``max_range`` or ``max_height_m`` bounds it.
 
     The ground surface impedance is either supplied through ``impedance`` (a
     normalized complex value/array, or a

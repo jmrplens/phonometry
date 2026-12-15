@@ -360,20 +360,23 @@ with its size.
   high, the level at 500 m over a rigid ground (Z = 10^6) read 0.40 dB low
   with a 150 m grid and 2.18 dB low with a 20 m one, over Z = 100 + 100i
   4.8 dB low with a 40 m grid, and over Z = 1000 + 1000i it grew without
-  bound, to 187 dB; at 343 Hz with a 20 m grid a ground of Z = 3 read 41 dB
+  bound, to 187 dB; at 343 Hz with a 150 m grid a ground of Z = 3 read 34 dB
   high at 250 m. The pole is now integrated in closed form by the residue
   theorem of Eqs. (H.32) to (H.37), where it cancels the surface wave of
   Eq. (H.49), and the transform integrates what is left, which has no pole:
   the first four read within 0.01 dB of the closed form, the range step no
-  longer moves them, and the last reads within 0.03 dB of Weyl-Van der Pol.
+  longer moves them, and the last reads within 0.01 dB of Weyl-Van der Pol.
 - **`AtmosphericPEResult.level_at_height` reads the height it is given.** The
   field was thinned to about 400 heights and the level was that of the
   nearest one: with a 600 m grid at 250 Hz a receiver at 1 m read the level
   at 1.44 m, 0.34 dB off. Every height of the grid is kept, and between two
   the pressure amplitude is interpolated; over grassland at 250 Hz and 500 m
   the level is within 0.01 dB of Weyl-Van der Pol for grid tops from 80 m to
-  1200 m. The field takes more memory with it, about 70 MB at 1 kHz on the
-  default grid where it took 10 MB.
+  1200 m. The field takes more memory with it, and on the default grid, whose
+  steps follow the wavelength, the memory grows with the square of the
+  frequency: about 70 MB at 1 kHz where it took 10 MB, 1.1 GB at 4 kHz and
+  4.4 GB at 8 kHz where it took 75 MB. A smaller `max_range` or
+  `max_height_m` bounds it.
 - **The row at 10 lg G = -19.0 of Table 4 in `loudness_moore_glasberg_time` is
   the printed 7.3366.** The parameter A of that row of ISO 532-3 Table 4 was
   held as 7.3360. No result changes at the precision of any output.

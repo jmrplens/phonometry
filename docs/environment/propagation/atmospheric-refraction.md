@@ -310,10 +310,12 @@ step transforms the field to the vertical-wavenumber domain (an FFT),
 applies the free-space propagator
 $\exp(i\,\Delta r\,(\sqrt{k_a^2 - k_z^2} - k_a))$ together with the
 finite-impedance ground reflection
-$R(k_z) = (k_z Z - k_0)/(k_z Z + k_0)$ (Salomons Eq. H.28), transforms back,
-adds the surface-wave residue of the reflection pole at $k_z = -k_0/Z$ (the
-third term of Eq. H.49, present for a passive ground,
-$\operatorname{Im}(Z) > 0$) and applies the refraction phase screen
+$R(k_z) = (k_z Z - k_0)/(k_z Z + k_0)$ (Salomons Eq. H.28) and the surface
+wave of its pole at $k_z = -k_0/Z$ (the third term of Eq. H.49, present for a
+passive ground, $\operatorname{Im}(Z) > 0$). The pole is integrated in closed
+form, by the residue theorem of Eqs. H.32 to H.37, where it cancels the surface
+wave, so the transform integrates a factor without a pole. The step then
+transforms back and applies the refraction phase screen
 $\exp(i\,\Delta r\,(k(z) - k_a))$ (Eq. H.58). The source is a **Gaussian
 starter** with its ground image (Eqs. G.64, G.76) and an **absorbing layer**
 at the top of the grid (Salomons Sec. G.9) suppresses top-boundary reflections.
@@ -420,12 +422,12 @@ refraction"):
 The first two are worth seeing rather than trusting, because they are what
 licenses every other number the solver produces.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/refraction_homogeneous_check_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/refraction_homogeneous_check.svg" alt="Two stacked panels against range to 520 m for a 500 Hz source and receiver both 2 m above a rigid ground with the sound-speed gradient switched off. Top: the GFPE relative level drawn on top of the coherent two-ray closed form, the two curves following the same interference pattern through a deep null near 23 m and settling together on the plus 6 dB coherent sum by 500 m. Bottom: the residual between solver and closed form, inside 0.2 dB everywhere beyond the null and under 0.03 dB from 100 m, and reaching 4.3 dB inside the null, where the closed form itself passes through minus 31 dB" width="88%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/refraction_homogeneous_check_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/refraction_homogeneous_check.svg" alt="Two stacked panels against range to 520 m for a 500 Hz source and receiver both 2 m above a rigid ground with the sound-speed gradient switched off. Top: the GFPE relative level drawn on top of the coherent two-ray closed form, the two curves following the same interference pattern through a deep null near 23 m and settling together on the plus 6 dB coherent sum by 500 m. Bottom: the residual between solver and closed form, within 0.7 dB beyond the null, within 0.2 dB from 28 m and under 0.03 dB from 100 m, and reaching 4.3 dB inside the null, where the closed form itself passes through minus 31 dB" width="88%"></picture>
 
 *With the gradient switched off the PE has nothing left to do but reproduce the
 closed form, and beyond the last interference null it does: the residual stays
-inside **0.2 dB**, under 0.03 dB from 100 m, and both curves settle on the
-coherent +6 dB (PE 5.9964 dB against 5.9971 dB at 500 m, the pair pinned in the
+within 0.7 dB, within **0.2 dB** from 28 m and under 0.03 dB from 100 m, and
+both curves settle on the coherent +6 dB (PE 5.9964 dB against 5.9971 dB at 500 m, the pair pinned in the
 conformance report). Inside the null the residual reaches 4.3 dB, which is not a
 solver failure but what a −31 dB null does to any comparison expressed in
 decibels: the same trap as a narrowband barrier curve.*

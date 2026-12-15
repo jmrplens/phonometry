@@ -92,11 +92,12 @@ $k_a = k_0$ is taken at the ground.
 The pole of $R(k_z)$ is integrated in closed form, by the residue
 theorem of Eqs. (H.32)-(H.37), where it cancels the surface wave; the
 discrete transform of Eq. (H.76) integrates what is left, which has no
-pole. Sampled as it stands, $R(0) = -1$ for any finite impedance,
-and on a ground hard enough for $|k_0/Z|$ to come near the spacing
-$\pi/z_\mathrm{top}$ of the wavenumber grid ($z_\mathrm{top}$
-the top of the grid, absorbing layer included) the samples near the pole
-moved the level by tenths of a dB or more, growing with every step.
+pole. Sampled with the rest, the pole would not be: $R(0) = -1$ for
+any finite impedance, and on a ground hard enough for $|k_0/Z|$ to
+come near the spacing $\pi/z_\mathrm{top}$ of the wavenumber grid
+($z_\mathrm{top}$ the top of the grid, absorbing layer included) the
+samples near it would move the level by tenths of a dB or more, more with
+every step.
 
 The relative sound level re the free field is
 $\Delta L(z, r) = 20 \log_{10}(|p(z, r)| \, R_1)$ with $R_1$ the
@@ -110,8 +111,10 @@ twentieth of one, gives the level within 0.01 dB of the closed form; a
 top of 40 m reads up to 0.014 dB off over grassland and one of 20 m 0.28 dB.
 
 The field is kept at every height of the grid up to `max_height_m`,
-which takes `8 * n_heights * n_ranges` bytes: about 70 MB at 1 kHz on
-the default grid.
+which takes `8 * n_heights * n_ranges` bytes. On the default grid, whose
+steps follow the wavelength, that grows with the square of the frequency:
+about 70 MB at 1 kHz, 1.1 GB at 4 kHz and 4.4 GB at 8 kHz. A smaller
+`max_range` or `max_height_m` bounds it.
 
 The ground surface impedance is either supplied through `impedance` (a
 normalized complex value/array, or a

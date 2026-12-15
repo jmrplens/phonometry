@@ -3248,7 +3248,8 @@ says what the method rests on.
 | `environment.barrier_insertion_loss(method="exact")` | at each frequency, what Attenborough Eq. (9.19) gives one octave lower | with no ground, higher by up to 10 lg 2 = 3.01 dB, the more the deeper the receiver is in the shadow: by 0.02 dB to 0.2 dB in the octave bands from 63 Hz to 8 kHz with the edge 1 mm above the sight line midway along 100 m, and by 1.0 dB to 3.0 dB behind the 4 m screen of the guide (source 1 m high, screen at 50 m, receiver 1.5 m high at 100 m), whose mean over those bands rises from 12.9 dB to 15.0 dB. The same with a 4 m top width (`thickness_m`); over grassland (`ground_flow_resistivity_pa_s_m2=2e5`) the bands move by −2.0 dB to +3.0 dB |
 
 `method="kurze_anderson"` does not move.
-### The parabolic equation of the atmosphere
+
+## After 4.0: the parabolic equation of the atmosphere in 4.2
 
 `environment.atmospheric_parabolic_equation` takes the pole of the ground
 reflection coefficient in closed form, so the level no longer depends on how
@@ -3257,5 +3258,5 @@ and its result keeps every height of the grid.
 
 | What moved | 4.1.0 | 4.2 |
 | --- | --- | --- |
-| `environment.atmospheric_parabolic_equation` | at 500 Hz, source and receiver 2 m high, the level at 500 m over a rigid ground ($Z = 10^6$) read 0.40 dB low with a 150 m grid and 2.18 dB low with a 20 m one; over $Z = 100 + 100i$ it read 4.8 dB low with a 40 m grid, and over $Z = 1000 + 1000i$ it grew without bound, to 187 dB, with a 150 m grid; at 343 Hz with a 20 m grid a ground of $Z = 3$ read 41 dB high at 250 m | within 0.01 dB of the closed form in the first four, and within 0.03 dB over $Z = 3$ |
-| `AtmosphericPEResult.level_at_height` and `heights_m` | the field was kept at about 400 heights and the level was that of the nearest: with a 600 m grid at 250 Hz, a receiver at 1 m read the level at 1.44 m, 0.34 dB off | every height of the grid is kept and the level between two is interpolated in amplitude. `relative_level` grows with it: about 70 MB at 1 kHz on the default grid, where it held 10 MB |
+| `environment.atmospheric_parabolic_equation` | at 500 Hz, source and receiver 2 m high, the level at 500 m over a rigid ground ($Z = 10^6$) read 0.40 dB low with a 150 m grid and 2.18 dB low with a 20 m one; over $Z = 100 + 100i$ it read 4.8 dB low with a 40 m grid, and over $Z = 1000 + 1000i$ it grew without bound, to 187 dB, with a 150 m grid; at 343 Hz with a 150 m grid a ground of $Z = 3$ read 34 dB high at 250 m | within 0.01 dB of the closed form in all five |
+| `AtmosphericPEResult.level_at_height` and `heights_m` | the field was kept at about 400 heights and the level was that of the nearest: with a 600 m grid at 250 Hz, a receiver at 1 m read the level at 1.44 m, 0.34 dB off | every height of the grid is kept and the level between two is interpolated in amplitude. `relative_level` grows with it, and on the default grid, whose steps follow the wavelength, with the square of the frequency: about 70 MB at 1 kHz, where it held 10 MB, and 1.1 GB at 4 kHz and 4.4 GB at 8 kHz, where it held 75 MB. A smaller `max_range` or `max_height_m` bounds it |

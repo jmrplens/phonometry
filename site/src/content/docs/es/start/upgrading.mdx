@@ -3348,7 +3348,8 @@ dice en qué se apoya el método.
 | `environment.barrier_insertion_loss(method="exact")` | en cada frecuencia, lo que la Ec. (9.19) de Attenborough da una octava más abajo | sin suelo, más alta hasta en 10 lg 2 = 3,01 dB, tanto más cuanto más metido en la sombra está el receptor: entre 0,02 dB y 0,2 dB en las bandas de octava de 63 Hz a 8 kHz con el borde 1 mm por encima de la línea de visión, a mitad de 100 m, y entre 1,0 dB y 3,0 dB tras la pantalla de 4 m de la guía (fuente a 1 m de altura, pantalla a 50 m, receptor a 1,5 m de altura a 100 m), cuya media en esas bandas sube de 12,9 dB a 15,0 dB. Lo mismo con un ancho superior de 4 m (`thickness_m`); sobre pradera (`ground_flow_resistivity_pa_s_m2=2e5`) las bandas se mueven entre −2,0 dB y +3,0 dB |
 
 `method="kurze_anderson"` no se mueve.
-### La ecuación parabólica de la atmósfera
+
+## Después de la 4.0: la ecuación parabólica de la atmósfera de la 4.2
 
 `environment.atmospheric_parabolic_equation` toma el polo del coeficiente de
 reflexión del suelo en forma cerrada, de modo que el nivel ya no depende de
@@ -3357,5 +3358,5 @@ sobre un suelo duro, y su resultado guarda todas las alturas de la malla.
 
 | Qué se movió | 4.1.0 | 4.2 |
 | --- | --- | --- |
-| `environment.atmospheric_parabolic_equation` | a 500 Hz, con fuente y receptor a 2 m, el nivel a 500 m sobre un suelo rígido ($Z = 10^6$) quedaba 0,40 dB bajo con una malla de 150 m y 2,18 dB bajo con una de 20 m; sobre $Z = 100 + 100i$ quedaba 4,8 dB bajo con una malla de 40 m, y sobre $Z = 1000 + 1000i$ crecía sin límite, hasta 187 dB, con una malla de 150 m; a 343 Hz con una malla de 20 m, un suelo de $Z = 3$ quedaba 41 dB alto a 250 m | a 0,01 dB de la forma cerrada en los cuatro primeros, y a 0,03 dB sobre $Z = 3$ |
-| `AtmosphericPEResult.level_at_height` y `heights_m` | el campo se guardaba en unas 400 alturas y el nivel era el de la más cercana: con una malla de 600 m a 250 Hz, un receptor a 1 m leía el nivel a 1,44 m, 0,34 dB fuera | se guardan todas las alturas de la malla y el nivel entre dos se interpola en amplitud. `relative_level` crece con ello: unos 70 MB a 1 kHz en la malla por defecto, donde ocupaba 10 MB |
+| `environment.atmospheric_parabolic_equation` | a 500 Hz, con fuente y receptor a 2 m, el nivel a 500 m sobre un suelo rígido ($Z = 10^6$) quedaba 0,40 dB bajo con una malla de 150 m y 2,18 dB bajo con una de 20 m; sobre $Z = 100 + 100i$ quedaba 4,8 dB bajo con una malla de 40 m, y sobre $Z = 1000 + 1000i$ crecía sin límite, hasta 187 dB, con una malla de 150 m; a 343 Hz con una malla de 150 m, un suelo de $Z = 3$ quedaba 34 dB alto a 250 m | a 0,01 dB de la forma cerrada en los cinco |
+| `AtmosphericPEResult.level_at_height` y `heights_m` | el campo se guardaba en unas 400 alturas y el nivel era el de la más cercana: con una malla de 600 m a 250 Hz, un receptor a 1 m leía el nivel a 1,44 m, 0,34 dB fuera | se guardan todas las alturas de la malla y el nivel entre dos se interpola en amplitud. `relative_level` crece con ello, y en la malla por defecto, cuyos pasos siguen a la longitud de onda, con el cuadrado de la frecuencia: unos 70 MB a 1 kHz, donde ocupaba 10 MB, y 1,1 GB a 4 kHz y 4,4 GB a 8 kHz, donde ocupaba 75 MB. Un `max_range` o un `max_height_m` menores lo acotan |

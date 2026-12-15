@@ -453,15 +453,16 @@ def test_pe_moderately_hard_ground(impedance: complex, max_height_m: float) -> N
 
 
 def test_pe_real_impedance_ground() -> None:
-    # A lossless ground puts the pole on the real axis: Z = 3 read 41 dB high
-    # at 250 m on a 20 m grid, and reads 0.026 dB off now.
+    # A lossless ground puts the pole on the real axis: Z = 3 read 34 dB high
+    # at 250 m on a 150 m grid, and reads 0.002 dB off now. The tolerance is
+    # the 0.01 dB the solver converges to on a grid this tall.
     pe = atmospheric_parabolic_equation(
         343.0,
         _flat_profile(),
         source_height_m=2.0,
         impedance=complex(3.0, 0.0),
         max_range=300.0,
-        max_height_m=20.0,
+        max_height_m=150.0,
     )
     i = int(np.argmin(np.abs(pe.ranges - 250.0)))
     oracle = ground_effect(
@@ -472,7 +473,7 @@ def test_pe_real_impedance_ground() -> None:
         impedance=complex(3.0, 0.0),
         fluid=ABSORBER_AIR,
     ).excess_attenuation[0]
-    assert pe.level_at_height(2.0)[i] == pytest.approx(oracle, abs=0.05)
+    assert pe.level_at_height(2.0)[i] == pytest.approx(oracle, abs=0.01)
 
 
 def test_pe_level_at_receiver_height_on_a_tall_grid() -> None:
@@ -500,6 +501,20 @@ def test_level_at_height_interpolates_the_amplitude() -> None:
     np.testing.assert_allclose(
         pe.level_at_height(2.75), 20.0 * np.log10(amplitude), rtol=0, atol=1e-12
     )
+
+
+def test_pe_result_refuses_heights_out_of_order() -> None:
+    # level_at_height searches the heights in increasing order: a descending
+    # grid would read the row at 1 m for a receiver at 3 m.
+    with pytest.raises(ValueError, match="'heights_m' must increase strictly"):
+        AtmosphericPEResult(
+            frequency=100.0,
+            ranges=np.array([10.0, 20.0]),
+            heights_m=np.array([3.0, 2.0, 1.0]),
+            relative_level=np.zeros((3, 2)),
+            source_height_m=1.0,
+            normalized_impedance=complex(10.0, 10.0),
+        )
 
 
 def test_pe_finite_ground_shows_dip_below_hard_ground() -> None:

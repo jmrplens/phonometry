@@ -534,9 +534,13 @@ def test_the_design_is_scored_on_the_whole_sum_over_its_coefficients(
     ear_filter = mgt._ear_filter(fs, "free")
     freqs = np.concatenate([np.linspace(20.0, 100.0, 41), [1000.0, 7099.3]])
     whole = _gain_db(ear_filter, fs, freqs)
-    np.testing.assert_allclose(mgt._gain_db(ear_filter, freqs, fs), whole, atol=1e-9, rtol=0)
+    np.testing.assert_allclose(
+        mgt._gain_db(ear_filter, freqs, fs), whole, atol=1e-9, rtol=0
+    )
     monkeypatch.setattr(mgt, "_HELD_PART_VALUES", 1000)
-    np.testing.assert_allclose(mgt._gain_db(ear_filter, freqs, fs), whole, atol=1e-9, rtol=0)
+    np.testing.assert_allclose(
+        mgt._gain_db(ear_filter, freqs, fs), whole, atol=1e-9, rtol=0
+    )
 
 
 def test_many_rows_of_a_transfer_function_do_not_hold_the_filter_per_row() -> None:

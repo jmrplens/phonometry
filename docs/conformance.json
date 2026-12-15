@@ -62057,7 +62057,7 @@
       "verdict": "pass"
     },
     {
-      "id": "in-situ-measurement-of-silencers-screens-and-barriers/iso-11820-1996-table-1/the-printed-table-is-a-rounded-version-of-the-logarithmic-subtraction-and-departs-from-it-by-under-0-35-db",
+      "id": "in-situ-measurement-of-silencers-screens-and-barriers/iso-11820-1996-table-1/the-rows-printed-in-whole-decibels-3-db-to-8-db-are-the-logarithmic-subtraction-to-the-nearest-decibel",
       "domain": "in-situ-measurement-of-silencers-screens-and-barriers",
       "reference": {
         "cite": "ISO 11820:1996 Table 1",
@@ -62070,25 +62070,24 @@
           }
         ]
       },
-      "quantity": "The printed table is a rounded version of the logarithmic subtraction and departs from it by under 0.35 dB",
+      "quantity": "The rows printed in whole decibels, 3 dB to 8 dB, are the logarithmic subtraction to the nearest decibel",
       "kind": "scalar",
       "expected": {
-        "value": 0.0,
-        "label": "under 0.35 dB over the eight rows"
+        "value": 1.6508853862676973,
+        "label": "1.651 dB at a margin of 5 dB, the worst of the six rows (+/-0.5 dB, half the printed decibel)"
       },
       "computed": {
-        "value": 0.3491,
-        "label": "largest departure 0.349 dB"
+        "value": 2.0
       },
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.35
+        "value": 0.5
       },
       "deviation": {
-        "value": 0.3491
+        "value": 0.349
       },
-      "precision": 4,
+      "precision": 3,
       "verdict": "pass"
     },
     {

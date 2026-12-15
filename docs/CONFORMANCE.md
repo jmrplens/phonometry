@@ -34,7 +34,6 @@
 | Standard | Quantity | Computed | &#916; | Used |
 |:---|:---|:---|:---|:---:|
 | E DIN 45672-3:2023-02 Annex C, Table C.1 | L_v at 4 Hz by Formula (1) | 28.8 dB | -0.1 dB | 100 % |
-| ISO 11820:1996 Table 1 | The printed table is a rounded version of the logarithmic subtraction and departs from it by under 0.35 dB | largest departure 0.349 dB | 0.3491 dB | 100 % |
 | IEC 60268-16:2011 Annex M | Step 2 printed intermediates: the measurement condition, row by row | worst row: amf in dB, 0.99 of its last printed place | 0.993 | 99 % |
 | ISO 11820:1996 Eqs. (17) and (18) / Barron (2003) Table 3-4, PDF page 84, folio 72 | The energy subtraction at one measuring point, over the twenty-two printed margins from 1 dB to 20 dB | worst departure 0.050 dB | 0.0496 dB | 99 % |
 | VDI 2081 Blatt 2:2005-05 Table 1, element 14 | Bend flow noise, worst octave deviation, dB | 0.0496 dB | 0.0496 dB | 99 % |
@@ -43,6 +42,7 @@
 | IEC 60118-4:2014+A1 10.2 | Upper end of the 3 dB commissioning window, mA/m | 565 mA/m | -0.985 mA/m | 98 % |
 | VDI 2081 Blatt 2:2005-05 Table 1, element 20 | Sound pressure level in room 102, worst octave deviation, dB | 0.4913 dB | 0.4913 dB | 98 % |
 | ISO 11200:2014 Table B.2 local environmental correction | K_3A at a work station 1.6 m from the dominating source, dB | 3.749 dB | 0.0491 dB | 98 % |
+| ISO 10847:1997 3.10 | The far field falls 6 dB per doubling for a point source and 3 dB for an incoherent line source | 6 dB and 3 dB | 0.0206 dB | 98 % |
 
 <details>
 <summary><b>Numerical validation - filters &amp; weightings</b>: class showcase (IEC 61260-1 · IEC 61672-1 · ISO 7196)</summary>
@@ -2652,7 +2652,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Standard | Quantity | Expected (norm) | Computed | &#916; | Used | Status |
 |:---|:---|:---|:---|:---|:---:|:---:|
 | ISO 11820:1996 Table 1 | The stepped background correction, dB to subtract, over the eight printed rows | 3 dB = 3 dB; 4 dB = 2 dB; 5 dB = 2 dB; 6 dB = 1 dB; 7 dB = 1 dB; 8 dB = 1 dB; 9 dB = 0.5 dB; 10 dB = 0.5 dB | 3 dB = 3 dB; 4 dB = 2 dB; 5 dB = 2 dB; 6 dB = 1 dB; 7 dB = 1 dB; 8 dB = 1 dB; 9 dB = 0.5 dB; 10 dB = 0.5 dB | exact | 0 % | ![Pass][cv-pass] Pass |
-| ISO 11820:1996 Table 1 | The printed table is a rounded version of the logarithmic subtraction and departs from it by under 0.35 dB | under 0.35 dB over the eight rows | largest departure 0.349 dB | 0.3491 dB | 100 % | ![Pass][cv-pass] Pass |
+| ISO 11820:1996 Table 1 | The rows printed in whole decibels, 3 dB to 8 dB, are the logarithmic subtraction to the nearest decibel | 1.651 dB at a margin of 5 dB, the worst of the six rows (+/-0.5 dB, half the printed decibel) | 2 dB | 0.349 dB | 70 % | ![Pass][cv-pass] Pass |
 | ISO 11820:1996 Eq. (19) | The transmission loss is unmoved by a level shift common to both sides of the silencer | 0 dB (+/-0 dB) | max absolute difference 0.000 dB over 6 bands | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | ISO 11820:1996 Eqs. (20) and (22) | The temperature field correction is 5 lg of the ratio of the two absolute temperatures, and vanishes when they agree | 0 dB (+/-0 dB) | 0 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | ISO 11820:1996 Eqs. (6), (10) and (12) | A quarter of the Sabine absorption as an area, 6 ln 10 V / (c T), at the printed c = 340 m/s | 10.1585 m² (+/-0 m²) | 10.1585 m² | 0 m² | 0 % | ![Pass][cv-pass] Pass |

@@ -18,7 +18,12 @@ from matplotlib.axes import Axes
 from matplotlib.patches import Rectangle
 from scipy import signal as scipy_signal
 
-from phonometry._plot.common import _OFFSET_POINTS, format_frequency_axis, theme_fill
+from phonometry._plot.common import (
+    _OFFSET_POINTS,
+    format_frequency_axis,
+    theme_fill,
+    theme_fill_alpha,
+)
 
 from .i18n import _LANG, _fmt_minus
 from .theme import (
@@ -45,7 +50,7 @@ def generate_schroeder_decay(output_dir: str) -> None:
     """Schroeder backward integration with T20/T30/EDT regressions (ISO 3382)."""
     print("Generating schroeder_decay.png...")
     from phonometry import room
-    from phonometry.room._shared import onset_index
+    from phonometry.room._decay import broadband_onset, fit_early_decay, fit_range
     from phonometry.room.acoustics import _EDT_RANGE, _T20_RANGE, _T30_RANGE
 
     fs = 48000
@@ -61,24 +66,34 @@ def generate_schroeder_decay(output_dir: str) -> None:
     # Library outputs: the annotated numbers are exactly these.
     decay = room.decay_curve(ir, fs)
     time, level = decay.times, decay.levels
+    # The early decay time is read from the curve of its own (A.3.4), which
+    # on a broadband response is this one from 1 ms before the direct sound.
+    early = room.decay_curve(ir, fs, quantity="early_decay")
     res = room.room_parameters(ir, fs, limits=None)
     edt, t20, t30 = float(res.edt[0]), float(res.t20[0]), float(res.t30[0])
 
     # Raw squared-IR level trace (onset-trimmed, normalized to its peak):
     # the noisy line the backward integration smooths into the decay curve.
     p2 = ir.astype(np.float64) ** 2
-    p2 = p2[onset_index(p2) :]
+    p2 = p2[broadband_onset(ir, fs).index :]
     t_raw = np.arange(p2.size) / fs
     raw_db = 10.0 * np.log10(np.maximum(p2, p2.max() * 1e-12) / p2.max())
 
     def fit_line(decay_range: tuple[float, float]) -> tuple[float, float]:
-        """Least-squares (slope, intercept) over an evaluation range,
-        replicating room_acoustics._fit_decay_time so the drawn line has
-        slope -60/T with the annotated T.
+        """Least-squares (slope, intercept) over an evaluation range, made by
+        the functions the numbers come from, so the drawn line has slope
+        -60/T with the annotated T.
         """
-        mask = (level <= -decay_range[0]) & (level >= -decay_range[1])
-        slope, intercept = np.polyfit(time[mask], level[mask], 1)
-        return float(slope), float(intercept)
+        if decay_range[0] < 0.0:
+            fit = fit_range(time, level, decay_range, decay.truncation_level)
+        else:
+            fit = fit_early_decay(
+                early.times,
+                early.levels,
+                early.truncation_level,
+                lower=decay_range[1],
+            )
+        return float(fit.slope), float(fit.intercept)
 
     _, ax = plt.subplots(figsize=(10, 6.5))
     ax.plot(
@@ -2525,12 +2540,16 @@ def generate_image_source_order_convergence(output_dir: str) -> None:
         label="T30 from the synthetic RIR",
         zorder=5,
     )
-    crossing = float(np.interp(eyring, t30, orders))
+    # A response that ends before its decay is 10 dB past the -35 dB end of
+    # T30 has no T30: the low orders are left out of the line and counted.
+    fitted = np.isfinite(t30)
+    first_order = int(orders[fitted][0])
+    crossing = float(np.interp(eyring, t30[fitted], orders[fitted]))
     ax.plot([crossing], [eyring], "o", color=COLOR_SECONDARY, ms=8, zorder=6)
     ax.annotate(
         f"crosses Eyring at order {crossing:.0f}\nand keeps rising",
         xy=(crossing, eyring),
-        xytext=(0.08, 0.74),
+        xytext=(0.06, 0.50),
         textcoords="axes fraction",
         fontsize=9,
         color=COLOR_FG,
@@ -2555,6 +2574,7 @@ def generate_image_source_order_convergence(output_dir: str) -> None:
         r"room 7 × 5 × 3 m, $\alpha$ = 0.12",
         r"$V$ = 105 m³, $S$ = 142 m², $f_{\mathrm{s}}$ = 48 kHz",
         "shaded: ±10 % around Eyring",
+        f"under order {first_order} the response ends less than 45 dB down: no T30",
     ]
     ax.text(
         0.985,
@@ -3047,103 +3067,132 @@ def generate_decay_signatures(output_dir: str) -> None:
 
 
 def generate_decay_range_bias(output_dir: str) -> None:
-    """The truncation-and-compensation bias against the usable decay range.
+    """What the noise floor moves in a decay time, against the dynamic range.
 
-    One concept: why ISO 3382's 35/45 dB minima are tightened to 46/54 dB.
+    One concept: why T20 is flagged from 46 dB of dynamic range and T30 from
+    54 dB, and what a flagged value still carries in a narrow band.
     """
     print("Generating decay_range_bias...")
+    import warnings
+
     from phonometry import room
 
-    fs = 48000
-    true_t = 1.0
-    rng = np.random.default_rng(3382)
-    span = np.arange(int(3.0 * fs)) / fs
-    clean = rng.standard_normal(span.size) * np.exp(-3.0 * np.log(10.0) / true_t * span)
-    noise = rng.standard_normal(span.size)
-    peak = float(np.max(np.abs(clean)))
+    fs = 16000
+    draws = 24
+    samples = round(3.0 * fs)
+    envelope = 10.0 ** (-3.0 * np.arange(samples) / fs)
+    targets = np.arange(46.5, 73.0, 2.0)
 
-    ranges_acc, bias20_acc, bias30_acc = [], [], []
-    for inr in range(25, 81, 3):
-        res = room.room_parameters(
-            clean + noise * peak * 10.0 ** (-inr / 20.0), fs, limits=None
-        )
-        ranges_acc.append(float(res.dynamic_range[0]))
-        bias20_acc.append(100.0 * (float(res.t20[0]) / true_t - 1.0))
-        bias30_acc.append(100.0 * (float(res.t30[0]) / true_t - 1.0))
-    ranges = np.asarray(ranges_acc)
-    bias20 = np.asarray(bias20_acc)
-    bias30 = np.asarray(bias30_acc)
+    def parameters(
+        record: np.ndarray, limits: tuple[float, float], fraction: int
+    ) -> "room.RoomAcousticsResult":
+        with warnings.catch_warnings():
+            # The sweep reaches noise floors the advisories speak of.
+            warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+            return room.room_parameters(record, fs, limits=limits, fraction=fraction)
 
-    _fig, ax = plt.subplots(figsize=(10, 6.2))
-    ax.axhspan(-5.0, 5.0, color=theme_fill(COLOR_TERTIARY, ax), zorder=0)
-    ax.axvspan(
-        float(ranges.min()) - 1.0, 46.0, color=theme_fill(COLOR_SECONDARY, ax), zorder=0
-    )
-    ax.plot(
-        ranges,
-        bias20,
-        color=COLOR_PRIMARY,
-        marker="o",
-        markersize=5,
-        linewidth=2.0,
-        label="T20",
-        zorder=5,
-    )
-    ax.plot(
-        ranges,
-        bias30,
-        color=COLOR_SECONDARY,
-        marker="s",
-        markersize=5,
-        linewidth=2.0,
-        label="T30",
-        zorder=5,
-    )
-    for limit, label, colour in (
-        (35.0, "ISO min. T20", COLOR_MUTED),
-        (45.0, "ISO min. T30", COLOR_MUTED),
-        (46.0, "flag T20", COLOR_PRIMARY),
-        (54.0, "flag T30", COLOR_SECONDARY),
-    ):
-        ax.axvline(limit, color=colour, linestyle="--", linewidth=1.3, zorder=4)
-        # Two points clear of its own line, which it otherwise touched.
-        ax.annotate(
-            label,
-            xy=(limit, 9.4),
-            xytext=(-2.0, 0.0),
-            textcoords=_OFFSET_POINTS,
-            rotation=90,
-            fontsize=8,
-            ha="right",
-            va="top",
-            color=COLOR_FG,
-        )
-    ax.set_xlim(30.0, 80.0)
-    ax.set_ylim(-1.0, 10.0)
-    ax.set_xlabel("Usable decay range  dynamic_range (INR) [dB]")
-    ax.set_ylabel(r"Error of the fitted decay time [%]")
-    ax.set_title("The bias an undersized decay range leaves behind", pad=12)
-    ax.grid(color=COLOR_GRID, linestyle="--", alpha=0.5, zorder=0)
-    ax.set_axisbelow(True)
-    ax.legend(loc="center right", fontsize=9)
+    def shifts(
+        centre: float, fraction: int
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        # Per noise level and record: the dynamic range the result reports,
+        # and the shift of the flagged T20 and T30 against the same record
+        # without noise, in percent (NaN where the flag is false).
+        limits = (0.9 * centre, 1.1 * centre)
+        ranges = np.empty((targets.size, draws))
+        t20 = np.full((targets.size, draws), np.nan)
+        t30 = np.full((targets.size, draws), np.nan)
+        for draw in range(draws):
+            rng = np.random.default_rng(3382 + draw)
+            clean = np.concatenate(
+                [np.zeros(round(0.05 * fs)), rng.standard_normal(samples) * envelope]
+            )
+            noise = rng.standard_normal(clean.size)
+            peak = float(np.max(np.abs(clean)))
+            quiet = parameters(clean, limits, fraction)
+            # One run with the noise 60 dB under the peak of the record says
+            # how far the band's own dynamic range sits from that figure.
+            probe = parameters(clean + 1e-3 * peak * noise, limits, fraction)
+            offset = float(probe.dynamic_range[0]) - 60.0
+            for row, target in enumerate(targets):
+                gain = peak * 10.0 ** (-(target - offset) / 20.0)
+                res = parameters(clean + gain * noise, limits, fraction)
+                ranges[row, draw] = float(res.dynamic_range[0])
+                if res.t20_valid[0]:
+                    t20[row, draw] = 100.0 * (
+                        float(res.t20[0]) / float(quiet.t20[0]) - 1.0
+                    )
+                if res.t30_valid[0]:
+                    t30[row, draw] = 100.0 * (
+                        float(res.t30[0]) / float(quiet.t30[0]) - 1.0
+                    )
+        return ranges.mean(axis=1), t20, t30
 
-    # Against the right edge rather than at 40 % of the width: the four rule
-    # labels are pinned to their own lines and cannot go anywhere, and the box
-    # started where "flag T30" stands, hiding it completely. The upper right
-    # of this plot is empty in both languages -- both curves have fallen to
-    # under 1 % by then.
-    info = [
-        "synthetic single-slope decay, $T$ = 1.0 s",
-        r"white noise floor swept, $f_{\mathrm{s}}$ = 48 kHz",
-        "green band: the 5 % JND",
-        "red band: flagged invalid for T20",
-        "below ~34 dB the fit returns NaN",
-    ]
-    ax.text(
+    fig, axes = plt.subplots(1, 2, figsize=(12.5, 5.6), sharey=True)
+    panels = (
+        (axes[0], 1000.0, 1, "1 kHz octave"),
+        (axes[1], 100.0, 3, "100 Hz one-third octave"),
+    )
+    for ax, centre, fraction, title in panels:
+        ranges, t20, t30 = shifts(centre, fraction)
+        for values, colour, marker, label in (
+            (t20, COLOR_PRIMARY, "o", "T20"),
+            (t30, COLOR_SECONDARY, "s", "T30"),
+        ):
+            # A level enters once half the records are flagged there; near
+            # its threshold a decay time is withheld in the others.
+            flagged = np.sum(np.isfinite(values), axis=1) >= draws // 2
+            ax.fill_between(
+                ranges[flagged],
+                np.nanmin(values[flagged], axis=1),
+                np.nanmax(values[flagged], axis=1),
+                color=colour,
+                lw=0.0,
+                alpha=theme_fill_alpha(colour, ax),
+                zorder=2,
+            )
+            ax.plot(
+                ranges[flagged],
+                np.nanmean(values[flagged], axis=1),
+                color=colour,
+                marker=marker,
+                markersize=5,
+                linewidth=2.0,
+                label=label,
+                zorder=5,
+            )
+        for level in (-5.0, 5.0):
+            ax.axhline(level, color=COLOR_TERTIARY, linestyle="-.", linewidth=1.3)
+        for limit, label, colour in (
+            (46.0, "flag T20", COLOR_PRIMARY),
+            (54.0, "flag T30", COLOR_SECONDARY),
+        ):
+            ax.axvline(limit, color=colour, linestyle="--", linewidth=1.3, zorder=4)
+            ax.annotate(
+                label,
+                xy=(limit, -11.6),
+                xytext=(-2.0, 0.0),
+                textcoords=_OFFSET_POINTS,
+                rotation=90,
+                fontsize=8,
+                ha="right",
+                va="bottom",
+                color=COLOR_FG,
+            )
+        ax.set_xlim(43.0, 73.5)
+        ax.set_ylim(-12.0, 12.0)
+        ax.set_xlabel("dynamic_range [dB]")
+        ax.set_title(title, pad=8)
+        ax.grid(color=COLOR_GRID, linestyle="--", alpha=0.5, zorder=0)
+        ax.set_axisbelow(True)
+    axes[0].set_ylabel("Shift of the decay time by the noise [%]")
+    axes[1].legend(loc="upper right", fontsize=9)
+    axes[0].text(
         0.98,
         0.96,
-        "\n".join(info),
-        transform=ax.transAxes,
+        "24 records of decaying noise, $T$ = 1.0 s\n"
+        "line: mean of the flagged; band: all of them\n"
+        "dash-dotted: the 5 % JND",
+        transform=axes[0].transAxes,
         va="top",
         ha="right",
         fontsize=9,
@@ -3154,8 +3203,283 @@ def generate_decay_range_bias(output_dir: str) -> None:
             "edgecolor": COLOR_GRID,
         },
     )
+    fig.suptitle("What the noise floor moves in a flagged decay time")
     plt.tight_layout()
     save_figure(output_dir, "decay_range_bias.svg")
+    plt.close()
+
+
+def generate_decay_filter_limits(output_dir: str) -> None:
+    """The T20 a band filter lets through, against the product B T.
+
+    One concept: why ISO 3382-2:2008, 7.3 asks B T > 16 of the forward
+    analysis and B T > 4 of the time-reversed one.
+    """
+    print("Generating decay_filter_limits...")
+    import warnings
+
+    from phonometry import room
+
+    fs = 48000
+    products = (2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 11.0, 16.0, 23.0, 32.0)
+
+    def damped_mode(fc: float, t60: float, phase: float) -> np.ndarray:
+        # A tone at the band centre whose energy falls 60 dB in t60, after
+        # 50 ms of silence: the decay of one room mode, known in closed form.
+        t = np.arange(round(max(3.0 * t60, 0.5) * fs)) / fs
+        tone = np.sin(2.0 * np.pi * fc * t + phase) * 10.0 ** (-3.0 * t / t60)
+        return np.concatenate([np.zeros(round(0.05 * fs)), tone])
+
+    def worst_error(fc: float, fraction: int, product: float, technique: str) -> float:
+        # The largest error over 16 starting phases of the tone, in percent:
+        # the reading depends on where in its cycle the mode starts, and 64
+        # phases move no point by more than 0.05 of a percent.
+        t60 = product / float(room.filter_bandwidth(fc, fraction))
+        errors = []
+        for phase in np.arange(16) * np.pi / 16.0:
+            with warnings.catch_warnings():
+                # The sweep goes below the limit on purpose.
+                warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+                res = room.room_parameters(
+                    damped_mode(fc, t60, phase),
+                    fs,
+                    limits=(0.9 * fc, 1.1 * fc),
+                    fraction=fraction,
+                    decay_filtering=cast(
+                        "Literal['time_reversed', 'forward']", technique
+                    ),
+                )
+            errors.append(100.0 * abs(float(res.t20[0]) / t60 - 1.0))
+        return max(errors)
+
+    _fig, ax = plt.subplots(figsize=(10, 6.2))
+    ax.axhspan(
+        1e-4,
+        5.0,
+        color=theme_fill(COLOR_TERTIARY, ax),
+        label="within the 5 % just noticeable difference",
+        zorder=0,
+    )
+    series = (
+        ("forward", 1, 125.0, COLOR_SECONDARY, "-", "o", "Forward, 125 Hz octave"),
+        (
+            "forward",
+            3,
+            100.0,
+            COLOR_SECONDARY,
+            "--",
+            "s",
+            "Forward, 100 Hz one-third octave",
+        ),
+        (
+            "time_reversed",
+            1,
+            125.0,
+            COLOR_PRIMARY,
+            "-",
+            "o",
+            "Time-reversed, 125 Hz octave",
+        ),
+        (
+            "time_reversed",
+            3,
+            100.0,
+            COLOR_PRIMARY,
+            "--",
+            "s",
+            "Time-reversed, 100 Hz one-third octave",
+        ),
+    )
+    for technique, fraction, fc, colour, style, marker, label in series:
+        errors = [worst_error(fc, fraction, product, technique) for product in products]
+        ax.plot(
+            products,
+            errors,
+            color=colour,
+            linestyle=style,
+            marker=marker,
+            markersize=5,
+            linewidth=2.0,
+            label=label,
+            zorder=5,
+        )
+    # Each label stands where no curve crosses it: under the curves at 4,
+    # between the two families at 16.
+    for limit, label, colour, foot in (
+        (4.0, "$B\\,T$ > 4: time-reversed", COLOR_PRIMARY, 0.003),
+        (16.0, "$B\\,T$ > 16: forward", COLOR_SECONDARY, 3.0),
+    ):
+        ax.axvline(limit, color=colour, linestyle=":", linewidth=1.4, zorder=4)
+        ax.annotate(
+            label,
+            xy=(limit, foot),
+            xytext=(-3.0, 0.0),
+            textcoords=_OFFSET_POINTS,
+            rotation=90,
+            fontsize=8.5,
+            ha="right",
+            va="bottom",
+            color=COLOR_FG,
+        )
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(1.8, 36.0)
+    ax.set_ylim(0.002, 1000.0)
+    ax.set_xticks([2, 3, 4, 5, 6, 8, 11, 16, 23, 32])
+    ax.xaxis.set_major_formatter(mticker.FormatStrFormatter("%d"))
+    ax.xaxis.set_minor_formatter(mticker.NullFormatter())
+    ax.set_xlabel("Bandwidth times reverberation time  $B\\,T$")
+    ax.set_ylabel("Error of T20, either sign [%]")
+    ax.set_title("What the band filter leaves of a short decay", pad=12)
+    ax.grid(color=COLOR_GRID, linestyle="--", alpha=0.5, zorder=0)
+    ax.set_axisbelow(True)
+    ax.legend(loc="upper right", fontsize=9)
+    plt.tight_layout()
+    save_figure(output_dir, "decay_filter_limits.svg")
+    plt.close()
+
+
+def generate_window_before_filtering(output_dir: str) -> None:
+    """Two impulses in a narrow band, split after and before the filter.
+
+    One concept: why ISO 3382-1:2009, A.3.4 cuts the time windows on the
+    broadband response and filters each part alone.
+    """
+    print("Generating window_before_filtering...")
+    from phonometry import room
+    from phonometry.filters import OctaveFilterBank
+
+    fs = 48000
+    lead = round(0.05 * fs)
+    split = lead + round(0.05 * fs)
+    response = np.zeros(round(1.5 * fs))
+    response[lead] = 1.0
+    response[lead + round(0.1 * fs)] = 0.5
+    time_ms = 1000.0 * (np.arange(response.size) - lead) / fs
+
+    bank = OctaveFilterBank(fs=fs, fraction=3, order=6, limits=[95.0, 105.0])
+
+    def band_signal(x: np.ndarray) -> np.ndarray:
+        filtered = bank.filter(x, sigbands=True, calculate_level=False).bands
+        assert filtered is not None  # noqa: S101
+        return np.asarray(filtered[0])
+
+    # Filtered whole, then split 50 ms after the band signal's own start (its
+    # first sample within 20 dB of its peak): the windowing after filtering.
+    whole = band_signal(response)
+    power = whole**2
+    start = int(np.argmax(power >= 0.01 * float(power.max())))
+    cut = start + round(0.05 * fs)
+    after = 10.0 * np.log10(
+        float(np.sum(power[start:cut])) / float(np.sum(power[cut:]))
+    )
+
+    # Cut on the broadband response, each part filtered alone (A.3.4): what
+    # room_parameters reports.
+    early = response.copy()
+    early[split:] = 0.0
+    late = response.copy()
+    late[:split] = 0.0
+    res = room.room_parameters(response, fs, limits=(100.0, 101.0), fraction=3)
+    before = float(res.c50[0])
+
+    _fig, axes = plt.subplots(2, 1, figsize=(10, 6.6), sharex=True, sharey=True)
+    top, bottom = axes
+    shown = slice(0, lead + round(0.32 * fs))
+    for ax in axes:
+        for index in (lead, lead + round(0.1 * fs)):
+            ax.axvline(time_ms[index], color=COLOR_MUTED, linewidth=1.6, zorder=2)
+        ax.axhline(0.0, color=COLOR_GRID, linewidth=0.8, zorder=1)
+        ax.grid(color=COLOR_GRID, linestyle="--", alpha=0.5, zorder=0)
+        ax.set_axisbelow(True)
+        ax.set_ylabel("Band signal")
+        ax.set_yticks([])
+
+    before_start = np.zeros(whole.size, dtype=bool)
+    before_start[: start + 1] = True
+    top.plot(
+        time_ms[shown],
+        np.where(before_start, whole, np.nan)[shown],
+        color=COLOR_MUTED,
+        linewidth=1.6,
+        label="before the start: not counted",
+        zorder=5,
+    )
+    early_mask = np.zeros(whole.size, dtype=bool)
+    early_mask[start : cut + 1] = True
+    top.plot(
+        time_ms[shown],
+        np.where(early_mask, whole, np.nan)[shown],
+        color=COLOR_PRIMARY,
+        linewidth=1.8,
+        label="counted as early",
+        zorder=5,
+    )
+    late_mask = np.zeros(whole.size, dtype=bool)
+    late_mask[cut:] = True
+    top.plot(
+        time_ms[shown],
+        np.where(late_mask, whole, np.nan)[shown],
+        color=COLOR_SECONDARY,
+        linewidth=1.8,
+        label="counted as late",
+        zorder=5,
+    )
+    for index in (start, cut):
+        top.axvline(
+            time_ms[index], color=COLOR_FG, linestyle=":", linewidth=1.3, zorder=4
+        )
+    top.set_title(
+        "Filtered whole, then split 50 ms after the start of the band signal: "
+        f"$C_{{50}}$ = {_fmt_minus(after, '.2f')} dB",
+        pad=8,
+    )
+    top.legend(loc="upper right", fontsize=9)
+
+    bottom.plot(
+        time_ms[shown],
+        band_signal(early)[shown],
+        color=COLOR_PRIMARY,
+        linewidth=1.8,
+        label="early part, filtered alone: all of it early",
+        zorder=5,
+    )
+    bottom.plot(
+        time_ms[shown],
+        band_signal(late)[shown],
+        color=COLOR_SECONDARY,
+        linewidth=1.8,
+        label="late part, filtered alone: all of it late",
+        zorder=4,
+    )
+    bottom.set_title(
+        "Cut at 50 ms on the broadband response, each part filtered alone: "
+        f"$C_{{50}}$ = {_fmt_minus(before, '.2f')} dB",
+        pad=8,
+    )
+    bottom.legend(loc="upper right", fontsize=9)
+    bottom.set_xlabel("Time after the direct sound [ms]")
+    bottom.set_xlim(-30.0, 300.0)
+    peak = 1.25 * float(np.max(np.abs(whole)))
+    bottom.set_ylim(-peak, 1.9 * peak)
+    for index, label in (
+        # On two lines: on one, the label reaches the dotted line that marks
+        # the start of the band signal and is struck through by it.
+        (lead, "direct\nsound"),
+        (lead + round(0.1 * fs), "reflection,\nhalf the pressure"),
+    ):
+        top.annotate(
+            label,
+            xy=(time_ms[index], 1.8 * peak),
+            xytext=(4.0, 0.0),
+            textcoords=_OFFSET_POINTS,
+            fontsize=8.5,
+            ha="left",
+            va="top",
+            color=COLOR_FG,
+        )
+    plt.tight_layout()
+    save_figure(output_dir, "window_before_filtering.svg")
     plt.close()
 
 

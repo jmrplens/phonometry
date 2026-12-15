@@ -34,13 +34,16 @@ measurements": its text could not be obtained.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
+from itertools import count
 from typing import TYPE_CHECKING, Any, Literal, overload
 
 import numpy as np
 
 if TYPE_CHECKING:
     import os
+    from collections.abc import Sequence
 
     from matplotlib.axes import Axes
     from numpy.typing import NDArray
@@ -63,7 +66,7 @@ from .._internal.validation import (
     require_scalar,
 )
 from .._internal.warnings import PhonometryWarning, warn_caller
-from ..filters import OctaveFilterBank, nominal_frequencies
+from ..filters import nominal_frequencies
 from ..metrology import REFERENCE_VALUES
 
 __all__ = [
@@ -146,8 +149,10 @@ _STIPA_MOD_INDEX = 0.55  # Annex B: m = 0.55 per component, unchanged in Ed.5
 #: Recommended minimum STIPA recording length (IEC 60268-16 STIPA practice
 #: recommends 15 s to 25 s). Below this the recovered modulation depths are
 #: biased low - and hence the STI too - because the slow modulation
-#: components are averaged over too few periods: on an ideal loopback the
-#: recovered STI is ~0.956 at 5 s, ~0.994 at 15 s and ~0.998 at 18 s.
+#: components are averaged over too few periods: on an ideal loopback of the
+#: test signal of seed 1234 the recovered STI is 0.952 at 5 s, 0.995 at 15 s
+#: and 0.998 at 18 s, and over the 40 test signals of seeds 0 to 39 it is
+#: 0.92 to 0.99 at 5 s and 0.97 to 1.00 at 18 s.
 _STIPA_MIN_SECONDS = 15.0
 
 # Ed.5 male speech test-signal spectrum, clause A.6.1, in dB relative to
@@ -157,6 +162,23 @@ _SPEECH_SPECTRUM_ED5 = np.array([-2.5, 0.5, 0.0, -6.0, -12.0, -18.0, -24.0])
 
 # Intensity-envelope low-pass cut-off, ~100 Hz (Ed.4 A.5.2; the same in Ed.5).
 _ENVELOPE_LPF_HZ = 100.0
+
+# The analysis pair (IEC 60268-16:2020, A.3.2, printed p. 51). Each band is a
+# Butterworth band-pass applied forward and backward. Order 5 is the lowest
+# that, taken for all seven bands, leaves the centre of each adjacent band the
+# 42 dB that page asks for at the common rates: 52.1 dB at 44.1 kHz and
+# 53.0 dB at 48 kHz, both in the 8 kHz band, where order 4 leaves 40.2 dB and
+# 40.9 dB. The other six bands share that order, although order 4 would give
+# them 43.5 dB or more, as it would all seven at 96 kHz and 192 kHz. The worst
+# error of the modulation depth test of C.3.3 grows with the order, 0.0083,
+# 0.0094 and 0.0105 for orders 4, 5 and 6 against the 0.05 allowed, so a band
+# goes above order 5 only where the 42 dB needs it.
+_PAIR_MIN_ORDER = 5
+_PAIR_ADJACENT_ATTENUATION_DB = 42.0
+# Silence added on each side of a record before the pair filters it, in
+# reciprocal bandwidths of the 125 Hz band. Past 20 the modulation transfer
+# values stop moving at the fourteenth decimal; 8 still moves the seventh.
+_PAIR_RING_BANDWIDTHS = 30.0
 
 # Annex F (informative) qualification bands: edges 0.36-0.76 in 0.04
 # steps; categories U (< 0.36), J..A, A+ (>= 0.76). Unchanged in Ed.5.
@@ -382,16 +404,126 @@ def _masking_amdb(level: NDArray[np.float64] | float) -> NDArray[np.float64]:
     )
 
 
-def _octave_bank(fs: float) -> OctaveFilterBank:
-    """Octave filter bank for the 7 STI bands (IEC 61260-1 class 0/1)."""
-    bank = OctaveFilterBank(fs=fs, fraction=1, order=6, limits=list(_BAND_LIMITS))
-    if bank.n_bands != _NUM_BANDS:
-        msg = (
-            f"Expected {_NUM_BANDS} octave bands between 125 Hz and 8 kHz, "
-            f"got {bank.n_bands} at fs={fs}."
-        )
-        raise ValueError(msg)
-    return bank
+def _pair_sections(
+    fs: float, lower: float, upper: float, order: int
+) -> NDArray[np.float64]:
+    r"""Sections of one band of the analysis pair, 3.01 dB down at its edges.
+
+    A Butterworth band-pass of order :math:`N` between the prewarped edges
+    :math:`l` and :math:`l + w` has the power response
+    :math:`1 / (1 + ((\omega^2 - l (l + w)) / (w \omega))^{2N})`, and filtering
+    forward and backward squares it. The pair is at half power at the prewarped
+    nominal edges :math:`a` and :math:`c` when :math:`l (l + w) = a c` and
+    :math:`w = (c - a) (\sqrt{2} - 1)^{-1/(2N)}`: the design band is wider than
+    the nominal one, so that the two passes together, not each of them, cross at
+    the 3 dB points (IEC 60268-16:2020, A.3.2, printed p. 51).
+    """
+    a = np.tan(np.pi * lower / fs)
+    c = np.tan(np.pi * upper / fs)
+    width = (c - a) * (np.sqrt(2.0) - 1.0) ** (-1.0 / (2.0 * order))
+    low = 0.5 * (np.sqrt(width * width + 4.0 * a * c) - width)
+    edges = np.arctan([low, low + width]) * fs / np.pi
+    return np.asarray(
+        signal.butter(order, edges, btype="bandpass", fs=fs, output="sos"),
+        dtype=np.float64,
+    )
+
+
+def _pair_attenuation(
+    sos: NDArray[np.float64], fs: float, center: float, frequency: float
+) -> float:
+    """Attenuation of the pair at ``frequency`` relative to ``center``, in dB."""
+    _, response = signal.sosfreqz(sos, worN=[center, frequency], fs=fs)
+    gain = np.abs(response)
+    return float(40.0 * np.log10(gain[0] / gain[1]))
+
+
+def _analysis_pair(fs: float) -> tuple[NDArray[np.float64], ...]:
+    """Sections of the seven analysis bands, each applied forward and backward.
+
+    IEC 60268-16:2020, A.3.2 (printed p. 51) asks of the analysis filters the
+    shape of IEC 61260-1 class 1, roll-offs of adjacent bands that "intersect
+    at the -3 dB attenuation points", "42 dB minimum attenuation at the centre
+    frequency of each adjacent band" and "backward filtering of the impulse
+    response". The pair of :func:`_pair_sections` is the one filter of the
+    record that those four sentences describe together. The page does not
+    say whether the backward pass stands alone, and here it follows a
+    forward one: one pass over the reversed response, through a class 1
+    filter of order 6, reads the test response of C.3.3 with an error of
+    0.0635 at RT60 = 0.125 s in the 125 Hz band, over the 0.05 that clause
+    allows, where the pair reads it within 0.0094. The order of the pair is the
+    smallest from ``_PAIR_MIN_ORDER`` up that reaches the 42 dB at each
+    adjacent centre below the Nyquist frequency: 5 in every band, except in
+    the 8 kHz band at rates under 27.1 kHz, whose order-5 pair leaves the
+    4 kHz centre 34.1 dB down at 22.5 kHz and where order 6 gives 42.3 dB.
+
+    Measured on the response the pair gives to a unit impulse, at 22.5 kHz,
+    44.1 kHz, 48 kHz, 96 kHz and 192 kHz: 3.01 dB down at both nominal edges
+    of every band, inside the class 1 limits of IEC 61260-1:2014, Table 1
+    with 0.40 dB to spare, an effective bandwidth deviation of -0.02 dB to
+    -0.01 dB (5.12.2 allows 0.4 dB either way) and a sum of the seven outputs
+    between -0.82 dB and +0.56 dB (5.16 allows -1.8 dB to +0.8 dB; at 48 kHz
+    it is -0.19 dB to +0.10 dB).
+    """
+    bands = nominal_frequencies(1, list(_BAND_LIMITS))
+    pair = []
+    for center, lower, upper in zip(
+        bands.frequencies, bands.lower_edges, bands.upper_edges, strict=True
+    ):
+        # The centres of the two adjacent octave bands, from this band's own
+        # edges: an edge is the geometric mean of the centres it separates.
+        adjacent = [
+            neighbor
+            for neighbor in (lower * lower / center, upper * upper / center)
+            if neighbor < 0.5 * fs
+        ]
+        for order in count(_PAIR_MIN_ORDER):
+            sos = _pair_sections(fs, float(lower), float(upper), order)
+            if all(
+                _pair_attenuation(sos, fs, float(center), float(neighbor))
+                >= _PAIR_ADJACENT_ATTENUATION_DB
+                for neighbor in adjacent
+            ):
+                break
+        pair.append(sos)
+    return tuple(pair)
+
+
+def _pair_ring_samples(fs: float) -> list[int]:
+    """Samples the pair takes to ring out in each of its seven bands.
+
+    ``_PAIR_RING_BANDWIDTHS`` reciprocal bandwidths of the band: 0.34 s in
+    the 125 Hz band and half as long in each band above it.
+    """
+    bands = nominal_frequencies(1, list(_BAND_LIMITS))
+    widths = np.asarray(bands.upper_edges) - np.asarray(bands.lower_edges)
+    return [math.ceil(_PAIR_RING_BANDWIDTHS / float(w) * fs) for w in widths]
+
+
+def _pair_bands(
+    x: NDArray[np.float64], fs: float, *, ring_down: bool
+) -> NDArray[np.float64]:
+    """The record in the seven analysis bands, shape (7, samples).
+
+    The record is extended with silence on both sides before it is filtered,
+    long enough for the pair to ring out (``_PAIR_RING_BANDWIDTHS``
+    reciprocal bandwidths of the 125 Hz band). The edge extension
+    :func:`scipy.signal.sosfiltfilt` makes by default continues the record
+    before its first sample, and the pair takes the join for a step: on
+    decaying noise that starts at the first sample, at 48 kHz, it raises the
+    STI by 0.005 to 0.007 in the mean and by up to 0.036 in one record.
+
+    With ``ring_down`` the silence stays in the result, so that the response
+    the pair gives before the first sample and after the last one is part of
+    each band; without it the result has the length of the record.
+    """
+    pad = max(_pair_ring_samples(fs))
+    padded = np.concatenate((np.zeros(pad), x, np.zeros(pad)))
+    keep = slice(None) if ring_down else slice(pad, pad + x.shape[-1])
+    out = np.empty((_NUM_BANDS, padded[keep].shape[-1]))
+    for k, sos in enumerate(_analysis_pair(fs)):
+        out[k] = signal.sosfiltfilt(sos, padded, padtype=None)[keep]
+    return out
 
 
 def _validate_band_vector(values: NumericArrayLike, name: str) -> NDArray[np.float64]:
@@ -787,8 +919,8 @@ def sti_from_impulse_response(
     r"""Full STI from a room/system impulse response (indirect method).
 
     The impulse response is filtered into the seven octave bands 125 Hz to
-    8 kHz (IEC 61260-1 filters) and the modulation transfer function is
-    obtained from the Schroeder integral (IEC 60268-16, indirect method):
+    8 kHz and the modulation transfer function is obtained from the Schroeder
+    integral (IEC 60268-16, indirect method):
 
     .. math::
 
@@ -806,16 +938,38 @@ def sti_from_impulse_response(
     skipped (they require absolute band levels), matching the common
     "noise-free indirect measurement" use of the standard.
 
-    .. note:: The indirect method has a small positive MTF bias that grows
-       with reverberation time for a finite noise-carrier IR. It stays within
-       the IEC 60268-16 Ed.4 A.5.1.2 systematic-error allowance (<= 0.01 STI) up to
-       about T60 = 4 s, reaching ~+0.012 STI only in very reverberant rooms
-       (T60 ~ 8 s, STI ~ 0.19). It is a property of the finite IR, not of the
-       (exact) Schroeder integration, and does not depend on IR truncation.
-       At very short reverberation times (T60 < 0.25 s) the zero-phase
-       analysis bank smears h^2 slightly, biasing individual low-band
-       high-modulation-frequency MTF cells by up to ~0.02-0.04 while the
-       STI itself stays within ~0.001.
+    Each band is filtered forward and backward by a Butterworth band-pass
+    whose pair of passes is 3.01 dB down at the band edges, at least 42 dB
+    down at the centre of each adjacent band and inside the limits of IEC
+    61260-1:2014 class 1, which is what IEC 60268-16:2020, A.3.2 (printed
+    p. 51) asks of the analysis filters. The record is taken as silent before
+    its first sample and after its last, and what a band rings there is part
+    of :math:`h_k`.
+
+    .. note:: Measured on 1000 decaying Gaussian noise responses per
+       reverberation time :math:`T` at 48 kHz, against the closed form of an
+       exponential decay, :math:`m = 1/\sqrt{1 + (2\pi f_m T/\ln 10^6)^2}`:
+
+       - The STI reads 0.001 low at :math:`T` = 0.1 s, within 0.0005 from
+         0.2 s to 0.5 s, and 0.002, 0.003, 0.006 and 0.011 high at 1 s, 2 s,
+         4 s and 8 s. For scale, IEC 60268-16:2020, C.3.3 allows a
+         systematic error of 0.01 STI. One response scatters around those
+         means with a standard deviation of 0.004 to 0.007.
+       - With a long decay the single values of a noise response read high,
+         most in the narrowest band. At 12.5 Hz the mean value is 0.06 to
+         0.085 high in the 125 Hz band from 1 s to 8 s, 0.04 to 0.05 in the
+         250 Hz band and at most 0.014 from 1 kHz up. It comes from taking
+         the modulus of the transform of one finite noise record, not from
+         the integration: the transfer function of the mean intensity of
+         the 1000 responses is within 0.005 of the closed form from 2 s up.
+       - With a short decay the analysis pair, whose own response lasts
+         about the reciprocal of its bandwidth, lowers the highest
+         modulation frequencies of the lowest bands. The 12.5 Hz value of
+         the 125 Hz band reads 0.06 low at 0.1 s and 0.125 s, 0.045 at 0.2 s
+         and 0.03 at 0.25 s; that of the 250 Hz band 0.02 low up to 0.125 s;
+         from 500 Hz up no value moves by more than 0.005.
+       - One value of one response scatters with a standard deviation of up
+         to 0.16, in the 125 Hz band.
 
     :param ir: Impulse response (1D). An artificial head gives one per ear:
         rate each and keep the higher STI, the best ear that IEC
@@ -870,17 +1024,16 @@ def sti_from_impulse_response(
         msg = "Impulse response 'ir' is silent."
         raise ValueError(msg)
 
-    bank = _octave_bank(fs)
-    bands = bank.filter(
-        ir_proc, sigbands=True, detrend=False, calculate_level=False, zero_phase=True
-    ).bands
-    p_bands = np.asarray(bands) ** 2  # h_k^2(t), shape (7, n)
+    # h_k^2(t), shape (7, n), with what each band rings before and after the
+    # record: the modulus of the transform does not see where the time
+    # origin lies, and the energy the filter delays belongs to the band.
+    p_bands = _pair_bands(ir_proc, fs, ring_down=True) ** 2
     denom = p_bands.sum(axis=1)
     if np.any(denom <= 0.0):
         msg = "An octave band of the impulse response has no energy."
         raise ValueError(msg)
 
-    t = np.arange(ir_proc.shape[-1]) / fs
+    t = np.arange(p_bands.shape[-1]) / fs
     mtf = np.empty((_NUM_BANDS, _MOD_FREQS.size))
     for j, fm in enumerate(_MOD_FREQS):
         kernel = np.exp(-2j * np.pi * fm * t)
@@ -888,47 +1041,84 @@ def sti_from_impulse_response(
     return _sti_from_mtf(mtf, snr=snr, level=levels, ambient=ambient)
 
 
-def _intensity_envelopes(x: NDArray[np.float64], fs: float) -> NDArray[np.float64]:
+def _intensity_envelopes(
+    x: NDArray[np.float64], fs: float
+) -> list[NDArray[np.float64]]:
     """Octave-band intensity envelopes I_k(t) = x_k^2(t) low-passed at
-    ~100 Hz (Ed.4 A.5.2; the same in Ed.5), shape (7, n).
+    ~100 Hz (Ed.4 A.5.2; the same in Ed.5), one array per band.
 
-    Zero-phase band filtering: forward-backward filtering has no phase
-    distortion (the Ed.5 A.3.1.2 edge-carrier bias criterion, < 0.01 STI over
-    TI 0.1-0.9) and doubles the effective skirt attenuation to >= 41 dB
-    at the adjacent octave (the C.4.2 filter-slope criterion, m >= 0.5,
-    steeper than IEC 61260-1 class 1). Single-pass filtering fails both
-    verification criteria of IEC 60268-16:2020.
+    The bands are those of :func:`_analysis_pair`, filtered forward and
+    backward, so that no band delays its envelope against another: 3.01 dB
+    down at the band edges and, at 48 kHz, 53.0 dB down at the centre of an
+    adjacent band where the pair rejects it least (the 8 kHz band at 4 kHz),
+    where one pass of
+    the order-6 class 1 filters of :class:`~phonometry.filters.OctaveFilterBank`
+    is 39.1 dB down in the bands up to 1 kHz and as little as 36.4 dB in the
+    8 kHz band, and the filter test of IEC 60268-16:2020, C.4.2 needs more
+    than 41 dB. On the certified signals of that test the least modulation
+    transfer value is 0.930, where a slope of exactly 41 dB per octave reads
+    0.5; under that value Table C.1 has the level of the modulated carrier
+    raised in steps of 1 dB until 0.5 is read, and the matching sound pressure
+    level reported as the one below which the STI is underestimated. The two
+    carriers at the half-octave edges of each band, the phase test that the
+    certified bench files under A.3.1.2, read the STI within 0.0054 on the
+    certified signals (0.0065 on the signal the conformance report builds
+    for the same test), where A.3.2 (printed p. 51) allows 0.01. The mean of
+    the record is removed first: the pair rejects it, and a record that
+    starts on an offset would start on a step.
+
+    Each envelope comes without the time its band takes to ring out
+    (:func:`_pair_ring_samples`) at either end. A record is a stretch of a
+    signal that does not stop there, and where it is cut the band sees every
+    tone outside it switched: the click of the switch passes the 125 Hz band
+    10 dB to 15 dB under a tone at 62.5 Hz that the band itself passes 59.0 dB
+    under. With the two cuts in the modulation sums, the signal of C.4.2 with
+    that tone 41 dB over the carrier read 1.18 and 1.36 where the slope of the
+    band gives 0.969; without them it reads 0.970 and 0.977.
+
+    The ends are taken off the squared band signal, before the low-pass of
+    the envelope. The 8 kHz band rings out in 5 ms and the 100 Hz low-pass
+    takes longer than that, so taken off afterwards the ends had already
+    been spread into what was kept: the signal of C.4.2 for that band, a
+    tone at 4 kHz 41 dB over the carrier, read from 0.844 to 0.902 according
+    to where the record was cut, where the slope of the band gives 0.871,
+    and reads 0.869 to 0.871 now.
     """
-    bank = _octave_bank(fs)
-    bands = bank.filter(
-        x, sigbands=True, calculate_level=False, zero_phase=True
-    ).require_bands()
+    bands = _pair_bands(signal.detrend(x, type="constant"), fs, ring_down=False)
     sos = signal.butter(4, _ENVELOPE_LPF_HZ, btype="lowpass", fs=fs, output="sos")
-    env = np.empty((_NUM_BANDS, x.shape[-1]))
-    for k, band in enumerate(bands):
-        # np.asarray, not a cast: a bank on the default calibration hands
-        # back Signals, and a Signal has no arithmetic of its own.
-        env[k] = signal.sosfiltfilt(sos, np.asarray(band) ** 2)
-    return env
+    return [
+        signal.sosfiltfilt(sos, (band**2)[settle : x.shape[-1] - settle])
+        for band, settle in zip(bands, _pair_ring_samples(fs), strict=True)
+    ]
 
 
 def _require_full_modulation_periods(n_samples: int, fs: float) -> None:
     """Refuse a recording too short to hold one period of every modulation.
 
-    Asked before any advisory of the call, so -W error raises this refusal.
+    The period is counted on what is left of each band once the time its
+    analysis filter takes to settle is taken off each end
+    (:func:`_intensity_envelopes`). The 500 Hz band asks the most, 1.76 s:
+    one period of its 0.63 Hz and 0.085 s at each end. Asked before any
+    advisory of the call, so -W error raises this refusal.
     """
-    lowest = float(min(np.min(_STIPA_F1), np.min(_STIPA_F2)))
-    if int(np.floor(n_samples / fs * lowest)) < 1:
+    slowest = np.minimum(_STIPA_F1, _STIPA_F2)
+    settle = np.array(_pair_ring_samples(fs)) / fs
+    least = 2.0 * settle + 1.0 / slowest
+    k = int(np.argmax(least))
+    if int(np.floor((n_samples / fs - 2.0 * settle[k]) * slowest[k])) < 1:
+        label = nominal_frequencies(1, list(_BAND_LIMITS)).labels[k]
         msg = (
-            f"Signal too short for STIPA: it must contain at least one "
-            f"full period of the {lowest} Hz modulation (>= {1.0 / lowest:.2f} s; "
+            f"Signal too short for STIPA: the {label} Hz band must "
+            f"hold at least one full period of its {float(slowest[k])} Hz "
+            f"modulation between the {float(settle[k]):.2f} s its analysis "
+            f"filter takes to settle at each end (>= {float(least[k]):.2f} s; "
             "the standard recommends 15 s to 25 s)."
         )
         raise ValueError(msg)
 
 
 def _stipa_modulation_depths(
-    env: NDArray[np.float64], fs: float
+    env: Sequence[NDArray[np.float64]] | NDArray[np.float64], fs: float
 ) -> tuple[NDArray[np.float64], list[int]]:
     r"""Modulation depths :math:`mdr_{k,f_m}` of the intensity envelopes at
     the two Table B.1 frequencies of each band, over an integer number of
@@ -939,11 +1129,10 @@ def _stipa_modulation_depths(
        mdr = \frac{2 \sqrt{\left( \sum I \sin \right)^2
        + \left( \sum I \cos \right)^2}}{\sum I}
     """
-    n = env.shape[-1]
-    duration = n / fs
     mdr = np.empty((_NUM_BANDS, 2))
     empty_bands: list[int] = []
     for k in range(_NUM_BANDS):
+        duration = env[k].shape[-1] / fs
         for j, fm in enumerate((float(_STIPA_F1[k]), float(_STIPA_F2[k]))):
             periods = int(np.floor(duration * fm))
             if periods < 1:
@@ -954,7 +1143,7 @@ def _stipa_modulation_depths(
                 )
                 raise ValueError(msg)
             n_use = round(periods / fm * fs)
-            seg = env[k, :n_use]
+            seg = env[k][:n_use]
             total = float(np.sum(seg))
             if total <= 0.0:
                 # A band without energy has an undefined modulation depth.
@@ -1041,7 +1230,17 @@ def stipa(
     the recommended 15 s (IEC 60268-16 STIPA practice, 15 s to 25 s),
     because the slow modulation components are then averaged over too few
     periods and the recovered modulation depths, and hence the STI, are
-    biased low (an ideal loopback gives STI ~0.956 at 5 s vs ~0.998 at 18 s).
+    biased low (an ideal loopback of one test signal gives STI 0.952 at 5 s
+    and 0.998 at 18 s; over the 40 test signals of seeds 0 to 39, 0.92 to
+    0.99 and 0.97 to 1.00).
+
+    A recording is a stretch of a signal that does not stop at its ends, and
+    where it is cut each analysis filter sees the tones outside its band
+    switched. The time a band takes to ring out, 30 times the reciprocal of
+    its bandwidth (0.34 s in the 125 Hz band, 5 ms in the 8 kHz band), is
+    left off both ends of the band before its envelope is smoothed, so the
+    cuts are not read as modulation. The shortest recording accepted is 1.76 s: the 500 Hz band
+    must hold one period of its 0.63 Hz modulation between its two ends.
 
     :param x: Recorded STIPA signal (1D), 15 s to 25 s recommended. An
         artificial head gives one per ear: rate each and keep the higher STI,
@@ -1072,7 +1271,8 @@ def stipa(
         (7 values); requires ``levels``.
     :return: :class:`STIResult` with ``mtf`` of shape (7, 2).
     :raises ValueError: for an ``x`` or a ``reference`` that is not 1D or is
-        too short to hold one period of every modulation, a rate below
+        too short to hold one period of every modulation between the ends
+        left out (1.76 s), a rate below
         22.5 kHz, a ``reference`` with no modulation in a band, ``ambient``
         without ``levels``, or a band vector of the wrong length.
     :raises TypeError: if ``fs`` is not a single number, or ``ambient`` or ``levels``

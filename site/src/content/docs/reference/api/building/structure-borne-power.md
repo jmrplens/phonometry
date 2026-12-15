@@ -275,7 +275,10 @@ plate_loss_factor(
 Plate loss factor $\eta = 2.2 / (f\, T_\mathrm{s})$ (EN 15657, Formula 13).
 
 Estimated from the plate's structural reverberation time; identical to the
-ISO 10848 total loss factor.
+ISO 10848 total loss factor. Clause 7.1 has the time measured in
+accordance with EN ISO 10848-1, whose 7.3.5 bounds how short it can be in
+a one-third-octave band (see
+[`total_loss_factor`](/reference/api/building/flanking-transmission/#total_loss_factor)).
 
 **Parameters**
 
@@ -291,6 +294,12 @@ ISO 10848 total loss factor.
 | Exception | When |
 | :--- | :--- |
 | TypeError | if `frequency` or `reverberation_time` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| ReverberationTimeWarning | when `reverberation_time` is not above `70/(4 f)` in a band (ISO 10848-1:2017, 7.3.5). |
 
 ## reception_plate_power
 
@@ -334,6 +343,12 @@ quantities.
 | :--- | :--- |
 | ValueError | if neither `loss_factor` nor `reverberation_time` is given, or if `velocity_level` or `loss_factor` is neither a scalar nor one value per band. |
 | TypeError | if `frequency`, `loss_factor` or `velocity_level` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| ReverberationTimeWarning | when `reverberation_time` is not above `70/(4 f)` in a band (ISO 10848-1:2017, 7.3.5; see [`plate_loss_factor`](/reference/api/building/structure-borne-power/#plate_loss_factor)). |
 
 ## source_mobility_from_levels
 

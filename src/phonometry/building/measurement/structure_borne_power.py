@@ -107,8 +107,9 @@ from ..._internal.validation import (
     require_ranks,
     require_same_length,
 )
+from ..._internal.warnings import advisories_held
 from ...metrology import REFERENCE_VALUES
-from .flanking_transmission import total_loss_factor
+from .flanking_transmission import _advised_loss_factor
 
 __all__ = [
     "StructureBornePowerResult",
@@ -192,7 +193,10 @@ def plate_loss_factor(
     r"""Plate loss factor :math:`\eta = 2.2 / (f\, T_\mathrm{s})` (EN 15657, Formula 13).
 
     Estimated from the plate's structural reverberation time; identical to the
-    ISO 10848 total loss factor.
+    ISO 10848 total loss factor. Clause 7.1 has the time measured in
+    accordance with EN ISO 10848-1, whose 7.3.5 bounds how short it can be in
+    a one-third-octave band (see
+    :func:`~phonometry.building.total_loss_factor`).
 
     :param frequency: Band centre frequency ``f``, in hertz (scalar or per band).
     :param reverberation_time: Structural reverberation time ``Ts``, in s.
@@ -200,11 +204,13 @@ def plate_loss_factor(
         an array for a sequence or an array, a zero-dimensional one included.
     :raises TypeError: if ``frequency`` or ``reverberation_time`` holds a text or a
         value that is not a real number.
+    :warns ReverberationTimeWarning: when ``reverberation_time`` is not above
+        ``70/(4 f)`` in a band (ISO 10848-1:2017, 7.3.5).
     """
     f = real_array(frequency, "frequency")
     ts = real_array(reverberation_time, "reverberation_time")
     return as_float_or_array(
-        total_loss_factor(frequencies=f, structural_reverberation_time=ts),
+        _advised_loss_factor(ts, f, argument="reverberation_time"),
         like=(frequency,),
     )
 
@@ -531,22 +537,30 @@ def reception_plate_power(
         scalar nor one value per band.
     :raises TypeError: if ``frequency``, ``loss_factor`` or ``velocity_level`` holds a
         text or a value that is not a real number.
+    :warns ReverberationTimeWarning: when ``reverberation_time`` is not above
+        ``70/(4 f)`` in a band (ISO 10848-1:2017, 7.3.5; see
+        :func:`plate_loss_factor`).
     """
     freq = np.atleast_1d(real_array(frequency, "frequency"))
     lv = require_per_band(velocity_level, "velocity_level", freq, "frequency")
-    if loss_factor is not None:
-        eta = require_per_band(loss_factor, "loss_factor", freq, "frequency")
-    elif reverberation_time is not None:
-        eta = np.asarray(
-            plate_loss_factor(frequency=freq, reverberation_time=reverberation_time),
-            dtype=np.float64,
+    # The advisory on the plate's reverberation time waits for the level: a
+    # refusal reached after it is still what the caller meets under -W error.
+    with advisories_held():
+        if loss_factor is not None:
+            eta = require_per_band(loss_factor, "loss_factor", freq, "frequency")
+        elif reverberation_time is not None:
+            eta = np.asarray(
+                plate_loss_factor(
+                    frequency=freq, reverberation_time=reverberation_time
+                ),
+                dtype=np.float64,
+            )
+        else:
+            msg = "provide either 'loss_factor' or 'reverberation_time'."
+            raise ValueError(msg)
+        lw = structure_borne_power_level(
+            lv, frequency=freq, mass_per_area=mass_per_area, area=area, loss_factor=eta
         )
-    else:
-        msg = "provide either 'loss_factor' or 'reverberation_time'."
-        raise ValueError(msg)
-    lw = structure_borne_power_level(
-        lv, frequency=freq, mass_per_area=mass_per_area, area=area, loss_factor=eta
-    )
     return StructureBornePowerResult(
         power_level=np.asarray(lw, dtype=np.float64),
         velocity_level=lv,

@@ -614,7 +614,11 @@ def image_source_rir(
     produces one RIR per band. The Schroeder decay of the synthetic RIR
     reproduces the Eyring reverberation time of the room (Kuttruff Equation
     (5.23)); feed ``ir`` straight to :func:`phonometry.room.decay_curve` or
-    :func:`phonometry.room.room_parameters`.
+    :func:`phonometry.room.room_parameters`. A per-band result holds one
+    response per band, each a train of impulses weighted with that band's
+    absorption and not a band-limited signal: analyse each with
+    ``limits=None``, since a band filter would only pass the share of its
+    impulses that falls in the band.
 
     :param dimensions: Room lengths ``(Lx, Ly, Lz)``, m.
     :param source: Source position ``(x, y, z)``, m, strictly inside the room.

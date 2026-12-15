@@ -628,7 +628,7 @@ floor excited by the rubber ball. The reverberation term is
 | :--- | :--- |
 | `levels` | Energy-averaged maximum impact sound pressure level `Li,Fmax` per band, in dB. |
 | `volume` | Receiving-room volume `V`, in m3 (> 0). |
-| `reverberation_time` | Receiving-room reverberation time `T` per band, in seconds (> 0); a scalar is broadcast over the bands. |
+| `reverberation_time` | Receiving-room reverberation time `T` per band, in seconds (> 0); a scalar is broadcast over the bands. Clause 10.1 measures it as ISO 3382-2 describes, from 5 dB below the initial level over a preferred range of 20 dB, and Clause 5.2 with the rubber ball in one-third-octave bands, those from 50 Hz to 630 Hz at least, or in octave bands: `phonometry.room.decay_time(..., fraction=3, limits=(50.0, 630.0))` or `fraction=1, limits=(63.0, 500.0)`, whose default evaluation range is that T20. |
 | `frequencies` | Optional band centre frequencies, in Hz. |
 | `reference_time` | Reference reverberation time `T0`, in seconds (Default: 0.5 s). |
 | `reference_volume` | Reference volume `V0`, in m3 (Default: 50 m3 for dwellings). |
@@ -641,6 +641,12 @@ floor excited by the rubber ball. The reverberation term is
 | :--- | :--- |
 | ValueError | for mismatched shapes or non-positive inputs. |
 | TypeError | if `reference_volume` or `volume` is not a single number, or `frequencies`, `levels` or `reverberation_time` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| ReverberationTimeWarning | when `frequencies` is given and `reverberation_time` times the bandwidth of its band filter is not above 4 in a band (ISO 3382-2:2008, 7.3, NOTE). The bandwidth is read from the spacing of `frequencies`, a one-third-octave or an octave series with or without bands missing; one band alone, and frequencies of neither series, are not judged. |
 
 ## StandardizedMaxImpactResult
 

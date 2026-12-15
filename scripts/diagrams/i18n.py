@@ -3172,7 +3172,7 @@ _ES: dict[str, str] = {
     "INR = 55 dB": "INR = 55 dB",
     "Evaluation windows": "Ventanas de evaluación",
     "hatched: the 15 dB margin ISO 3382-1 asks for beyond each window (EDT needs 25 dB, $T_{20}$ 35 dB, $T_{30}$ 45 dB)": "rayado: el margen de 15 dB que exige la ISO 3382-1 más allá de cada ventana (EDT necesita 25 dB, $T_{20}$ 35 dB y $T_{30}$ 45 dB)",
-    "the library flags at 46 dB and 54 dB instead, where the fit's positive bias crosses 5 %": "la biblioteca avisa en 46 dB y 54 dB, donde el sesgo positivo del ajuste cruza el 5 %",
+    "the library flags at 35 dB, 46 dB and 54 dB instead, where the noise moves the time by under 2 % in the mean": "la biblioteca avisa en 35 dB, 46 dB y 54 dB, donde el ruido mueve el tiempo menos de un 2 % de media",
     "short of range? $T_{20}$ instead of $T_{30}$ -> a longer sweep or more averages -> EDT; never a fit into the noise": "¿falta rango? $T_{20}$ en vez de $T_{30}$ -> un barrido más largo o más promedios -> EDT; nunca un ajuste metido en el ruido",
     # --- ISO 3741 reverberation test room (devices/emission) ---
     "ISO 3741 reverberation test room": "Sala reverberante de ensayo ISO 3741",

@@ -823,16 +823,25 @@ class OctaveFilterBank:
         :param detrend: If True, remove DC offset from signal before filtering (Default: True).
         :param calculate_level: If True, calculate SPL.
         :param nominal: If True, return IEC 61260-1 nominal frequency labels (List[str]) instead of exact floats.
-        :param zero_phase: If True, filter with ``sosfiltfilt`` (forward-backward):
-            no group delay, but the effective stopband attenuation doubles and
-            the effective passband narrows. The narrowing lowers the measured
-            broadband band level by about 0.2 to 0.3 dB per band relative to
-            forward filtering (a pure in-band tone is unaffected, since it sits
-            where both passes are ~0 dB). Prefer forward filtering when the
-            absolute band SPL must match single-pass conventions; use zero-phase
-            when preserving the temporal envelope matters (e.g. reverberation
-            decay, ISO 3382-2 Clause 7.3). Offline analysis only; incompatible
-            with stateful mode.
+        :param zero_phase: If True, filter each band forward and then backward
+            (``sosfiltfilt``). The two passes cancel the group delay and square
+            the magnitude response, so the attenuation in decibels doubles at
+            every frequency: the pair is 6.02 dB down at the band edges, where
+            one pass is 3.01 dB down. As a pair it is therefore not a class 1
+            filter of IEC 61260-1:2014: Table 1 allows at most 5.3 dB at a band
+            edge, and the outputs of two adjacent bands sum to 3.0 dB under the
+            input at their common edge, where 5.16 allows 1.8 dB. The level of
+            a white noise reads lower than with one pass, by
+            ``10 lg(1 - 1/(2 order))``, 0.38 dB at the default order 6 (a pink
+            noise reads 0.36 dB lower in an octave band); a tone at the band
+            centre reads the same. Nor is it the time-reversal
+            technique of ISO 3382-2:2008, 7.3 NOTE and ISO 10848-1:2017, 7.3.5,
+            which is one pass over the record reversed in time ("inversion of
+            the impulse response with respect to time before filtering",
+            7.3.5 NOTE 1). Use it to keep events aligned in time across bands,
+            and filter forward where the band level has to be that of a
+            standard filter. Offline analysis only; incompatible with stateful
+            mode.
         :return: An :class:`OctaveFilterResult` carrying the band ``levels``,
             their ``frequencies`` and, when ``sigbands`` asked for them, the
             per-band ``bands``.
@@ -941,7 +950,10 @@ class OctaveFilterBank:
         :param mode: 'rms' or 'peak' (per window).
         :param detrend: If True, remove DC offset before filtering.
         :param zero_phase: If True, filter bands forward-backward so their
-            group delays don't skew the frames (offline analysis only).
+            group delays don't skew the frames (offline analysis only). The
+            pair of passes is 6.02 dB down at the band edges and reads a
+            white noise 0.38 dB lower at the default order 6; see
+            :meth:`filter`.
         :return: An :class:`OctaveSpectrogramResult`. Its ``levels`` are
             shaped ``(bands, frames)`` for 1D input and
             ``(channels, bands, frames)`` for 2D input, ``frequencies`` holds
@@ -1028,7 +1040,8 @@ class OctaveFilterBank:
         :param sigbands: If True, return filtered bands.
         :param mode: 'rms' or 'peak'.
         :param calculate_level: If True, calculate SPL.
-        :param zero_phase: If True, use forward-backward filtering.
+        :param zero_phase: If True, filter forward and then backward, which
+            squares the magnitude response (see :meth:`filter`).
         :return: A tuple containing (SPL_array, Optional_List_of_filtered_signals).
         """
         spl = np.zeros([num_channels, self.n_bands]) if calculate_level else None

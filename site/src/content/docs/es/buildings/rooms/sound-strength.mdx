@@ -115,9 +115,12 @@ res.plot()      # G frente al rango habitual de la Tabla A.1 (necesita matplotli
 ```
 
 **El tiempo cero es el sonido directo, no el principio del fichero.** El
-disparo de A.3.4 se aplica por banda a las dos respuestas, así que el
-retardo de propagación y del sistema que lleve el registro se elimina en
-ambos lados y se cancela.
+inicio del sonido directo se busca una sola vez en cada respuesta de banda
+ancha, con la regla de A.3.4, y todas las bandas cuentan desde él, así que
+el retardo de propagación y del sistema que lleve el registro se elimina en
+ambos lados y se cancela. Cada integral se abre 1 ms antes de ese inicio, en
+el fondo, y se toma sobre la respuesta enventanada antes de filtrarla, con la
+resonancia del filtro de banda dentro.
 
 El límite *superior* es el que hay que vigilar. A.2.1 pide que la integral
 llegue al menos al punto donde la curva de decaimiento ha caído 30 dB, y no
@@ -132,14 +135,35 @@ Ecuación (3) imprime para esta misma integral y que
 misma respuesta. Una respuesta sintética sin suelo de ruido medible se
 integra entera, así que para ella no se mueve nada.
 
-Quedan dos cosas que conviene decir en voz alta, y `sound_strength` las dice
-con un `AuditoriumWarning`: una respuesta de sala que se quedó corta de los
-30 dB que pide A.2.1, y una respuesta de cualquiera de las dos clases
-demasiado corta para que el filtro de su banda más grave termine de sonar. La
-segunda pilla a la referencia más a menudo que a la sala: una ventana de
-campo libre de 40 ms tras la llegada se queda 0,04 dB corta a 125 Hz, una de
-20 ms se queda 0,9 dB corta y una de 10 ms, 13 dB, y nada en la grabación lo
-dice.
+Queda una cosa que conviene decir en voz alta, y `sound_strength` la dice
+con un `AuditoriumWarning`: una respuesta de sala que decae menos de 30 dB
+antes de llegar a su suelo de ruido o al final del registro, corta del punto
+al que A.2.1 pide que llegue la integral. Una referencia cortada poco después
+de su llegada ya no es un problema aparte: cada registro se filtra con
+silencio detrás, así que el filtro de banda termina de sonar dentro de la
+integral sea cual sea la longitud del fichero. Una ventana de campo libre que
+acaba 5 ms después de la llegada de un clic da el mismo $G$ que una de
+300 ms, con 0,01 dB de diferencia en todas las octavas desde 63 Hz, donde
+hasta la 4.1.0 una ventana de 20 ms se quedaba 0,7 dB corta a 125 Hz y una de
+10 ms, 11 dB. Lo que la ventana sí tiene que contener es la respuesta de la
+propia fuente.
+
+Una referencia que no queda despejada de su ruido es otra cosa. En una banda
+en la que el registro de campo libre queda a menos de 30 dB de su fondo no se
+puede ajustar un decaimiento que diga dónde acaba la llegada, e integrada
+entera la banda crece con la longitud del registro: un pulso corto con ruido
+blanco 45 dB bajo su pico daba 1,7 dB de más a 125 Hz con un registro de
+0,5 s y 4,9 dB de más con uno de 2 s. Por eso la potencia media del ruido de
+la banda se resta de toda la integral. Eso quita el crecimiento en la media,
+que queda a menos de 0,3 dB del pulso limpio con cualquiera de las dos
+longitudes en 16 registros, pero cada registro conserva su dispersión,
+decibelios hacia arriba o hacia abajo, y `sound_strength` y
+`late_lateral_sound_level` nombran la referencia en un `AuditoriumWarning`.
+Desde 55 dB las dos longitudes coinciden dentro de 0,02 dB registro a
+registro y no se avisa de nada. La misma clase de aviso dice cuándo el inicio
+del sonido directo de una respuesta no se pudo distinguir del fondo, con el
+pico a menos de 35 dB de lo que lo precede: todos los límites de integración
+se cuentan desde ese inicio.
 
 ## 2. Tres rutas impresas hasta la referencia
 

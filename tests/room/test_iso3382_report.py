@@ -7,8 +7,14 @@ per-band table and the mid-frequency descriptor carry the closed-form values
 of a documented synthetic decay, unknown engines/languages are rejected, XML
 specials in metadata do not break reportlab, the optional target-RT verdict
 renders both ways and is withheld when no band could be evaluated, and the
-Spanish fiche is translated with comma decimals. Pixel or layout content is
-never inspected.
+Spanish fiche is translated with comma decimals. The fiche also says how its
+numbers were obtained: the analysis technique with the limit ISO 3382-2:2008,
+7.3 sets for it, the evaluation method 9.2 k) of that part asks a report to
+state, where time zero is, the non-linearity of each fit, and, by a footnote
+letter on the value, why a validity flag of the result rejects it; the boxed
+descriptor and the verdict carry the letters of the values they rest on, and
+each group of columns has a footnote for its empty cells. Pixel or layout
+content is never inspected.
 
 Oracle. The impulse response is a deterministic single-slope decay: one sine
 carrier per octave band, each modulated by its own exponential energy envelope
@@ -29,13 +35,26 @@ pytest.importorskip("reportlab")
 pytest.importorskip("svglib")
 pytest.importorskip("pypdf")
 
+import dataclasses
+
 import numpy as np
 from report_assertions import assert_one_page
+from result_factories import (
+    _room_with_one_invalid_band,
+    _room_with_one_unresolved_band,
+)
 
 from phonometry import ReportMetadata, room
+from phonometry._report.iso3382 import _table_notes, _validity_marks
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
+    from collections.abc import Callable
     from pathlib import Path
+
+    from matplotlib.axes import Axes
+
+    from phonometry._i18n import Language
+    from phonometry.room.acoustics import DecayFiltering
 
 _FS = 48000
 #: 6*ln(10): energy-decay-rate constant so exp(-A60*t/T) falls 60 dB in T s.
@@ -68,6 +87,18 @@ def _extract_text(path: str) -> str:
     return "\n".join(page.extract_text() for page in PdfReader(path).pages).replace(
         "\n", " "
     )
+
+
+def _fiche_text(
+    res: room.RoomAcousticsResult,
+    path: Path,
+    language: Language = "en",
+    metadata: ReportMetadata | None = None,
+) -> str:
+    """The text of the one-page fiche of ``res``, every run of blanks as one."""
+    res.report(str(path), metadata=metadata, language=language)
+    assert_one_page(str(path))
+    return " ".join(_extract_text(str(path)).split())
 
 
 def _full_metadata(**overrides: float) -> ReportMetadata:
@@ -348,7 +379,13 @@ def test_no_evaluable_band_withholds_the_verdict(tmp_path: Path) -> None:
     """
     pytest.importorskip("matplotlib")
     noise = np.random.default_rng(20268).normal(size=_FS)
-    res = room.room_parameters(noise, _FS)
+    # Noise that does not decay has no direct sound to find either, and the
+    # analysis says so.
+    with pytest.warns(
+        room.RoomAcousticsWarning,
+        match=r"start of the direct sound could not be told from the background",
+    ):
+        res = room.room_parameters(noise, _FS)
     assert not np.any(np.isfinite(res.t30))
     assert not np.any(res.t30_valid)
     out = tmp_path / "no_verdict.pdf"
@@ -384,15 +421,24 @@ def test_octave_report_many_bands_renders(tmp_path: Path) -> None:
     The one-third-octave triplet grouping is gated on the band structure, so a
     wide octave set (11 bands) is still labelled an octave-band set and grouped
     by octave, not by spurious one-third-octave triplets.
+
+    The carriers of the synthetic response start at 125 Hz, so what the 16 Hz
+    octave holds decays faster than its 11 Hz of bandwidth resolve; the
+    analysis says so, and the fiche marks the value.
     """
     pytest.importorskip("matplotlib")
-    res = room.room_parameters(_synthetic_ir(), _FS, limits=(16.0, 16000.0), fraction=1)
+    ir = _synthetic_ir()
+    with pytest.warns(
+        room.RoomAcousticsWarning,
+        match=r"T20 in the 16 Hz band is 0\.20 s, so B T = 2\.2: not above the 4",
+    ):
+        res = room.room_parameters(ir, _FS, limits=(16.0, 16000.0), fraction=1)
     assert res.frequencies is not None
     assert len(res.frequencies) > 6
     out = tmp_path / "octave_wide.pdf"
-    res.report(str(out), metadata=_full_metadata())
-    assert_one_page(str(out))
-    assert "Octave-band parameters" in _extract_text(str(out))
+    text = _fiche_text(res, out, metadata=_full_metadata())
+    assert "Octave-band parameters" in text
+    assert "16 0.20b" in text
 
 
 def test_broadband_report_renders(tmp_path: Path) -> None:
@@ -458,6 +504,790 @@ def test_spanish_report_renders_translated_fiche(tmp_path: Path) -> None:
     assert "Parámetros acústicos de salas" in text
     assert "CUMPLE" in text
     assert re.search(r"\d,\d", text) is not None  # comma decimal separator
+
+
+# --------------------------------------------------------------------------
+# How the numbers were obtained: technique, evaluation method, time zero
+# --------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    ("decay_filtering", "language", "technique", "the_other"),
+    [
+        (
+            "time_reversed",
+            "en",
+            "Band signals by the time-reversal technique (ISO 3382-1:2009, "
+            "4.2.2.3), reliable for B T > 4 (ISO 3382-2:2008, 7.3 NOTE).",
+            "forward analysis",
+        ),
+        (
+            "forward",
+            "en",
+            "Band signals by traditional forward analysis, reliable for "
+            "B T > 16 (ISO 3382-2:2008, 7.3).",
+            "time-reversal",
+        ),
+        (
+            "time_reversed",
+            "es",
+            "Señales de banda por la técnica de inversión temporal "
+            "(ISO 3382-1:2009, 4.2.2.3), fiable para B T > 4 "
+            "(ISO 3382-2:2008, 7.3, NOTA).",
+            "análisis directo",
+        ),
+        (
+            "forward",
+            "es",
+            "Señales de banda por el análisis directo tradicional, fiable "
+            "para B T > 16 (ISO 3382-2:2008, 7.3).",
+            "inversión temporal",
+        ),
+    ],
+)
+def test_fiche_states_the_analysis_technique_and_its_limit(
+    tmp_path: Path,
+    decay_filtering: DecayFiltering,
+    language: Language,
+    technique: str,
+    the_other: str,
+) -> None:
+    """The fiche names the technique the bands were filtered with, and its limit.
+
+    ISO 3382-2:2008, 7.3 asks B T > 16 of "traditional forward analysis" and
+    its NOTE B T > 4 of the time-reversal technique, so a reader needs the
+    technique to know which of the two the low bands were held to.
+    """
+    pytest.importorskip("matplotlib")
+    res = room.room_parameters(_synthetic_ir(), _FS, decay_filtering=decay_filtering)
+    text = _fiche_text(res, tmp_path / "technique.pdf", language)
+    assert technique in text
+    assert the_other not in text
+
+
+@pytest.mark.parametrize(
+    ("language", "method", "time_zero"),
+    [
+        (
+            "en",
+            "each by a computed least-squares best fit extrapolated to 60 dB "
+            "(ISO 3382-2:2008, Clause 6; ISO 3382-1:2009, A.2.2).",
+            "t = 0 is the start of the direct sound, the same instant for "
+            "every band, and each time window of EDT, C50/C80, D50 and TS is "
+            "cut before the band is filtered (ISO 3382-1:2009, A.3.4, A.3.5).",
+        ),
+        (
+            "es",
+            "cada uno por ajuste calculado por mínimos cuadrados y extrapolado "
+            "a 60 dB (ISO 3382-2:2008, apartado 6; ISO 3382-1:2009, A.2.2).",
+            "t = 0 es el inicio del sonido directo, el mismo instante para "
+            "todas las bandas, y cada ventana temporal de EDT, C50/C80, D50 y "
+            "TS se recorta antes de filtrar la banda (ISO 3382-1:2009, A.3.4, "
+            "A.3.5).",
+        ),
+    ],
+)
+def test_fiche_states_the_evaluation_method_and_time_zero(
+    tmp_path: Path, language: Language, method: str, time_zero: str
+) -> None:
+    """The fiche says how the decay curves were evaluated and where t = 0 is.
+
+    ISO 3382-2:2008, 9.2 k) asks the report for the "method used for
+    evaluation of the decay curves, either computed least-squares best fit
+    or a visual best fit".
+    """
+    pytest.importorskip("matplotlib")
+    text = _fiche_text(_result(), tmp_path / "method.pdf", language)
+    assert method in text
+    assert time_zero in text
+
+
+def test_fiche_draws_a_rejected_bar_with_a_face(tmp_path: Path) -> None:
+    """A band a flag rejects is a grey bar on the fiche, not an empty box.
+
+    ``.plot()`` hatches the bars of a rejected band, and a pattern fill does
+    not reach the page of the fiche: those bars, and the legend entry copied
+    from them, arrived as boxes with no face. The figure of the fiche is
+    drawn without the hatching, so the grey face tells them.
+    """
+    pytest.importorskip("matplotlib")
+    from matplotlib.colors import to_rgba
+
+    from phonometry._report import iso3382
+
+    times = np.array([1.0, 1.0, 0.004, 1.0])
+    res = _flagged_result(
+        times=times,
+        dynamic_range=np.full(4, 60.0),
+        bandwidth=np.array(
+            [room.filter_bandwidth(f) for f in 125.0 * 2.0 ** np.arange(4)]
+        ),
+        early_decay_span=times / 6.0,
+    )
+    assert not res.t20_valid[2]
+    drawn: list[Axes] = []
+    render = iso3382.render_figure_drawing
+
+    def keep(plot_fn: Callable[..., object], *args: object, **kwargs: object) -> object:
+        def traced(ax: Axes, language: Language) -> None:
+            plot_fn(ax, language)
+            drawn.append(ax)
+
+        return render(traced, *args, **kwargs)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(iso3382, "render_figure_drawing", keep)
+        res.report(str(tmp_path / "rejected.pdf"))
+    (ax,) = drawn
+    assert not any(bar.get_hatch() for bar in ax.patches)
+    (key,) = (bar for bar in ax.patches if bar.get_label() == "Not reliable")
+    face = to_rgba(key.get_facecolor())
+    assert face[3] == pytest.approx(1.0)
+    assert face != to_rgba("white")
+
+
+def test_broadband_fiche_claims_no_band_filter(tmp_path: Path) -> None:
+    """A broadband analysis has no band signals and no B T to hold them to."""
+    pytest.importorskip("matplotlib")
+    res = room.room_parameters(_synthetic_ir(), _FS, limits=None)
+    text = _fiche_text(res, tmp_path / "broadband_basis.pdf")
+    assert "Band signals" not in text
+    assert "B T" not in text
+    assert (
+        "t = 0 is the start of the direct sound (ISO 3382-1:2009, A.3.4); the "
+        "response is analysed without band filters."
+    ) in text
+    assert "computed least-squares best fit" in text
+
+
+def test_result_without_bandwidths_claims_no_technique(tmp_path: Path) -> None:
+    """A result built without its bandwidths is not said to be held to B T.
+
+    Its flags judge the dynamic range alone, and the record does not say how
+    its bands were filtered, so the fiche states neither a technique nor the
+    non-linearity it does not carry: the table keeps its eight columns.
+    """
+    pytest.importorskip("matplotlib")
+    res = _room_with_one_invalid_band()
+    assert res.bandwidth is None
+    assert res.nonlinearity_t20 is None
+    text = _fiche_text(res, tmp_path / "plain.pdf")
+    assert "Band signals" not in text
+    assert "B T" not in text
+    assert "f [Hz] T20 [s] T30 [s] EDT [s] C50 [dB] C80 [dB] D50 TS [ms]" in text
+    assert "ξ" not in text
+
+
+# --------------------------------------------------------------------------
+# Non-linearity of the fits (ISO 3382-2:2008, B.2)
+# --------------------------------------------------------------------------
+def test_fiche_prints_the_nonlinearity_of_each_fit(tmp_path: Path) -> None:
+    """A column of the non-linearity follows T20 and T30, in permille.
+
+    ISO 3382-2:2008, Equation (B.3): the non-linearity is 1000 (1 - r^2), r
+    the correlation of the least-squares fit. The Schroeder curve of a pure
+    exponential decay is a straight line, r^2 = 1, so the synthetic decay
+    prints 0.0 beside each of its reverberation times.
+    """
+    pytest.importorskip("matplotlib")
+    text = _fiche_text(_result(), tmp_path / "xi.pdf")
+    assert (
+        "f [Hz] T20 [s] ξ20 [‰] T30 [s] ξ30 [‰] EDT [s] C50 [dB] C80 [dB] D50 TS [ms]"
+    ) in text
+    assert "125 1.40 0.0 1.40 0.0 1.40" in text
+    assert "4000 0.85 0.0 0.85 0.0 0.85" in text
+    assert (
+        "ξ = 1000 (1 \u2212 r2) of each fit, in ‰; above 10 ‰ the decay curve "
+        "is far from a straight line (ISO 3382-2:2008, B.2)."
+    ) in text
+
+
+def test_fiche_prints_the_nonlinearity_the_result_carries(tmp_path: Path) -> None:
+    """The column holds the values of the record, to one decimal, localized."""
+    pytest.importorskip("matplotlib")
+    res = _room_with_one_unresolved_band()
+    assert res.nonlinearity_t20 is not None
+    assert res.nonlinearity_t30 is not None
+    assert (res.nonlinearity_t20[0], res.nonlinearity_t30[0]) == (12.0, 8.0)
+    text = _fiche_text(res, tmp_path / "xi_es.pdf", "es")
+    assert "100 0,15b 12,0 0,15b 8,0 0,15b" in text
+    assert "500 1,00 1,0 1,00 1,0 1,00" in text
+
+
+# --------------------------------------------------------------------------
+# Why a validity flag rejects a value: the footnotes of the table
+# --------------------------------------------------------------------------
+_RANGE_NOTE = {
+    "en": (
+        "a Dynamic range of the band under the 46 dB asked of T20, the 54 dB "
+        "of T30 or the 35 dB of EDT."
+    ),
+    "es": (
+        "a Rango dinámico de la banda por debajo de los 46 dB exigidos a T20, "
+        "los 54 dB de T30 o los 35 dB de EDT."
+    ),
+}
+_RESOLUTION_NOTE = {
+    "en": (
+        "b Band too narrow to resolve the decay: B T is not above 4 "
+        "(ISO 3382-2:2008, 7.3 NOTE) or, for EDT, B times six times the time "
+        "of its first 10 dB is not above 16."
+    ),
+    "es": (
+        "b Banda demasiado estrecha para resolver la caída: B T no supera 4 "
+        "(ISO 3382-2:2008, 7.3, NOTA) o, para EDT, B por seis veces el tiempo "
+        "de sus primeros 10 dB no supera 16."
+    ),
+}
+_FORWARD_RESOLUTION_NOTE = (
+    "b Band too narrow to resolve the decay: B T is not above 16 "
+    "(ISO 3382-2:2008, 7.3), with six times the time of its first 10 dB as "
+    "the T of EDT."
+)
+_NOT_EVALUATED_NOTE = {
+    "en": (
+        "— EDT, T20 or T30 not evaluated: the range reaches within 10 dB of "
+        "the compensated tail, or the band does not decay that far."
+    ),
+    "es": (
+        "— EDT, T20 o T30 no evaluado: el rango llega a menos de 10 dB de la "
+        "cola compensada, o la banda no cae tanto."
+    ),
+}
+#: The same footnote under a table that prints the non-linearity of the fits,
+#: whose cell is empty wherever the decay time beside it is.
+_NOT_EVALUATED_NOTE_WITH_FITS = {
+    "en": (
+        "— EDT, T20 or T30 (with the ξ of its fit) not evaluated: the range "
+        "reaches within 10 dB of the compensated tail, or the band does not "
+        "decay that far."
+    ),
+    "es": (
+        "— EDT, T20 o T30 (con el ξ de su ajuste) no evaluado: el rango llega "
+        "a menos de 10 dB de la cola compensada, o la banda no cae tanto."
+    ),
+}
+_ENERGY_NOT_EVALUATED_NOTE = {
+    "en": (
+        "— C50, C80, D50 or TS not evaluated: the band holds no energy above "
+        "its noise on one side of the time limit."
+    ),
+    "es": (
+        "— C50, C80, D50 o TS no evaluado: la banda no tiene energía por "
+        "encima de su ruido a un lado del límite temporal."
+    ),
+}
+_LETTERS_NOTE = {
+    "en": "A letter on the result below is that of the band values it rests on.",
+    "es": (
+        "Una letra en el resultado de abajo es la de los valores de banda en "
+        "que se apoya."
+    ),
+}
+
+
+def test_valid_fiche_carries_no_footnote(tmp_path: Path) -> None:
+    """A table with every value accepted has no footnote under it."""
+    pytest.importorskip("matplotlib")
+    res = _result()
+    assert np.all(res.edt_valid & res.t20_valid & res.t30_valid)
+    text = _fiche_text(res, tmp_path / "valid.pdf")
+    assert "Dynamic range of the band" not in text
+    assert "Band too narrow" not in text
+    assert "Not evaluated" not in text
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_fiche_marks_a_band_too_narrow_for_its_decay(
+    tmp_path: Path, language: Language
+) -> None:
+    """A value the band cannot resolve carries the letter of that footnote.
+
+    At 100 Hz the factory's band is 23 Hz wide and its decay times 0.15 s, a
+    product of 3.45 under the 4 of ISO 3382-2:2008, 7.3 NOTE, with 60 dB of
+    dynamic range: the band is the only reason, and the only footnote.
+    """
+    pytest.importorskip("matplotlib")
+    res = _room_with_one_unresolved_band()
+    text = _fiche_text(res, tmp_path / "narrow.pdf", language)
+    row = "100 0.15b 12.0 0.15b 8.0 0.15b" if language == "en" else "100 0,15b 12,0"
+    assert row in text
+    assert _RESOLUTION_NOTE[language] in text
+    assert _RANGE_NOTE[language] not in text
+    assert _NOT_EVALUATED_NOTE[language] not in text
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_fiche_marks_a_band_short_of_dynamic_range(
+    tmp_path: Path, language: Language
+) -> None:
+    """A value whose band has too short a dynamic range carries that letter."""
+    pytest.importorskip("matplotlib")
+    res = _room_with_one_invalid_band()
+    text = _fiche_text(res, tmp_path / "range.pdf", language)
+    rows = {
+        "en": ("250 1.00 1.00 1.00", "500 1.00a 1.00a 1.00a"),
+        "es": ("250 1,00 1,00 1,00", "500 1,00a 1,00a 1,00a"),
+    }
+    for row in rows[language]:
+        assert row in text
+    assert _RANGE_NOTE[language] in text
+    assert _RESOLUTION_NOTE[language] not in text
+
+
+def test_fiche_marks_both_reasons_on_the_same_value(tmp_path: Path) -> None:
+    """A value rejected on both counts carries both letters.
+
+    The unresolved 100 Hz band with 40 dB of dynamic range: short of the 46 dB
+    of T20 and the 54 dB of T30, enough for the 35 dB of the EDT.
+    """
+    pytest.importorskip("matplotlib")
+    res = dataclasses.replace(
+        _room_with_one_unresolved_band(), dynamic_range=np.array([40.0, 60.0, 60.0])
+    )
+    text = _fiche_text(res, tmp_path / "both.pdf")
+    assert "100 0.15a, b 12.0 0.15a, b 8.0 0.15b" in text
+    assert _RANGE_NOTE["en"] in text
+    assert _RESOLUTION_NOTE["en"] in text
+
+
+def test_forward_analysis_footnote_names_the_limit_of_forward_analysis(
+    tmp_path: Path,
+) -> None:
+    """With forward analysis the footnote holds the band to B T > 16."""
+    pytest.importorskip("matplotlib")
+    res = dataclasses.replace(
+        _room_with_one_unresolved_band(), decay_filtering="forward"
+    )
+    text = _fiche_text(res, tmp_path / "forward_note.pdf")
+    assert _FORWARD_RESOLUTION_NOTE in text
+    assert "7.3 NOTE" not in text
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_fiche_explains_a_value_that_was_not_evaluated(
+    tmp_path: Path, language: Language
+) -> None:
+    """A decay time that is NaN is a dash with no letter, and the dash is named."""
+    pytest.importorskip("matplotlib")
+    res = _synthetic_result(
+        np.array([250.0, 500.0, 1000.0]),
+        t30=np.array([np.nan, 1.0, 1.0]),
+        edt=np.ones(3),
+    )
+    text = _fiche_text(res, tmp_path / "nan.pdf", language)
+    assert ("250 — — 1.00" if language == "en" else "250 — — 1,00") in text
+    assert _NOT_EVALUATED_NOTE[language] in text
+    assert _RANGE_NOTE[language] not in text
+
+
+def _flagged_result(
+    *,
+    times: np.ndarray,
+    dynamic_range: np.ndarray,
+    bandwidth: np.ndarray | None = None,
+    early_decay_span: np.ndarray | None = None,
+    decay_filtering: DecayFiltering = "time_reversed",
+) -> room.RoomAcousticsResult:
+    """A result whose three decay times are ``times`` in every band."""
+    n = times.size
+    return room.RoomAcousticsResult(
+        frequencies=125.0 * 2.0 ** np.arange(n),
+        edt=times.copy(),
+        t20=times.copy(),
+        t30=times.copy(),
+        c50=np.zeros(n),
+        c80=np.zeros(n),
+        d50=np.full(n, 0.5),
+        ts=np.full(n, 0.07),
+        dynamic_range=dynamic_range,
+        curvature=np.zeros(n),
+        bandwidth=bandwidth,
+        early_decay_span=early_decay_span,
+        decay_filtering=decay_filtering,
+    )
+
+
+def test_range_letter_sits_at_the_levels_its_footnote_prints() -> None:
+    """The footnote names 35, 46 and 54 dB, and the letter turns on under each.
+
+    The levels are the flags' own, so the footnote is checked against the
+    flags where they turn: a band at each level, and one a thousandth of a
+    decibel under it.
+    """
+    levels = (35.0, 46.0, 54.0)
+    dynamic_range = np.array(
+        [value for level in levels for value in (level, level - 0.001)]
+    )
+    res = _flagged_result(times=np.ones(6), dynamic_range=dynamic_range)
+    marks = _validity_marks(res)
+    assert marks["edt"] == ["", "a", "", "", "", ""]
+    assert marks["t20"] == ["a", "a", "", "a", "", ""]
+    assert marks["t30"] == ["a", "a", "a", "a", "", "a"]
+    # The 500 Hz and 1 kHz bands the box averages are among the marked ones,
+    # so a last footnote says what the letter on the result is.
+    note, on_the_result = _table_notes(res, marks, "en")
+    assert note == "<super>a</super> " + _RANGE_NOTE["en"][2:]
+    assert on_the_result == _LETTERS_NOTE["en"]
+
+
+@pytest.mark.parametrize(
+    ("decay_filtering", "limit", "footnote"),
+    [
+        ("time_reversed", 4.0, _RESOLUTION_NOTE["en"]),
+        ("forward", 16.0, _FORWARD_RESOLUTION_NOTE),
+    ],
+)
+def test_resolution_letter_sits_at_the_limits_its_footnote_prints(
+    decay_filtering: DecayFiltering, limit: float, footnote: str
+) -> None:
+    """The letter is on a value whose B T equals the limit, and off above it.
+
+    ISO 3382-2:2008, 7.3 asks B T "> 16" of forward analysis and its NOTE
+    "BT > 4" of the time-reversal technique, so a product equal to the limit
+    is not above it. For the EDT the product is B times six times the time
+    its first 10 dB take, held to 16 with either technique. A 16 Hz band
+    keeps every product exact; the second band is a thousandth above.
+    """
+    bandwidth = np.full(2, 16.0)
+    at_limit = limit / 16.0
+    times = np.array([at_limit, 1.001 * at_limit])
+    span_at_limit = 16.0 / 16.0 / 6.0
+    spans = np.array([span_at_limit, 1.001 * span_at_limit])
+    assert bandwidth[0] * times[0] == limit
+    assert bandwidth[0] * 6.0 * spans[0] == 16.0
+    res = _flagged_result(
+        times=times,
+        dynamic_range=np.full(2, 60.0),
+        bandwidth=bandwidth,
+        early_decay_span=spans,
+        decay_filtering=decay_filtering,
+    )
+    marks = _validity_marks(res)
+    assert marks == {"edt": ["b", ""], "t20": ["b", ""], "t30": ["b", ""]}
+    # The first band, boxed for want of the mid-frequency ones, is the marked
+    # one, so a last footnote says what the letter on the result is.
+    note, on_the_result = _table_notes(res, marks, "en")
+    assert note == "<super>b</super> " + footnote[2:]
+    assert on_the_result == _LETTERS_NOTE["en"]
+    assert f"B T is not above {limit:g} " in note
+
+
+def test_letters_are_the_flags_of_the_result() -> None:
+    """A value has a letter exactly when it is finite and its flag is false."""
+    res = dataclasses.replace(
+        _room_with_one_unresolved_band(),
+        dynamic_range=np.array([60.0, 40.0, 60.0]),
+        t30=np.array([0.15, 1.0, np.nan]),
+    )
+    marks = _validity_marks(res)
+    for name in ("edt", "t20", "t30"):
+        rejected = np.isfinite(getattr(res, name)) & ~getattr(res, f"{name}_valid")
+        assert [bool(mark) for mark in marks[name]] == rejected.tolist()
+    assert marks["t30"] == ["b", "a", ""]
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_dash_of_an_energy_parameter_has_a_footnote_of_its_own(
+    tmp_path: Path, language: Language
+) -> None:
+    """The dash of C80 is not explained by the range of a decay time.
+
+    An energy parameter is NaN where the band holds no energy above its noise
+    before the time limit or after it, which is another reason than the one
+    that leaves a decay time NaN. With every decay time evaluated, the only
+    footnote under the table is the one of the energy parameters.
+    """
+    pytest.importorskip("matplotlib")
+    res = _synthetic_result(
+        np.array([250.0, 500.0, 1000.0]), t30=np.ones(3), edt=np.ones(3)
+    )
+    res = dataclasses.replace(res, c80=np.array([np.nan, 0.0, 0.0]))
+    text = _fiche_text(res, tmp_path / "energy.pdf", language)
+    assert ("250 1.00 1.00 1.00 0.0 — " if language == "en" else "0,0 — ") in text
+    assert _ENERGY_NOT_EVALUATED_NOTE[language] in text
+    assert _NOT_EVALUATED_NOTE[language] not in text
+    assert ("T30 not evaluated" if language == "en" else "T30 no evaluado") not in text
+
+
+def test_each_dash_footnote_names_its_own_columns() -> None:
+    """One footnote per group of columns that holds a dash, and no other.
+
+    The footnote of the decay times names the non-linearity only under a
+    table that prints it, whose cell is empty wherever no line was fitted.
+    """
+    plain = _synthetic_result(
+        np.array([250.0, 500.0, 1000.0]),
+        t30=np.array([np.nan, 1.0, 1.0]),
+        edt=np.ones(3),
+    )
+    marks = _validity_marks(plain)
+    assert _table_notes(plain, marks, "en") == [_NOT_EVALUATED_NOTE["en"]]
+    both = dataclasses.replace(plain, ts=np.array([0.1, np.nan, 0.1]))
+    assert _table_notes(both, marks, "en") == [
+        _NOT_EVALUATED_NOTE["en"],
+        _ENERGY_NOT_EVALUATED_NOTE["en"],
+    ]
+    with_fits = dataclasses.replace(
+        plain,
+        nonlinearity_t20=np.ones(3),
+        nonlinearity_t30=np.array([np.nan, 1.0, 1.0]),
+    )
+    (note,) = _table_notes(with_fits, marks, "en")
+    assert note == _NOT_EVALUATED_NOTE_WITH_FITS["en"].replace("ξ", "&#958;")
+    for parameter in ("c50", "c80", "d50", "ts"):
+        energy = dataclasses.replace(
+            _synthetic_result(np.array([500.0, 1000.0]), np.ones(2), np.ones(2)),
+            **{parameter: np.array([np.nan, 0.5])},
+        )
+        assert _table_notes(energy, _validity_marks(energy), "en") == [
+            _ENERGY_NOT_EVALUATED_NOTE["en"]
+        ]
+
+
+# --------------------------------------------------------------------------
+# The boxed descriptor carries the letters of the values it rests on
+# --------------------------------------------------------------------------
+@pytest.mark.parametrize(
+    ("language", "box", "edt", "verdict"),
+    [
+        (
+            "en",
+            "Tmid (500-1000 Hz) = 1.00 sa",
+            "EDTmid = 1.00 sa",
+            "Tmid = 1.00 sa, required ≤ 1.30 s → PASS",
+        ),
+        (
+            "es",
+            "Tmid (500-1000 Hz) = 1,00 sa",
+            "EDTmid = 1,00 sa",
+            "Tmid = 1,00 sa, exigido ≤ 1,30 s → CUMPLE",
+        ),
+    ],
+)
+def test_mid_frequency_mean_of_a_rejected_band_carries_its_letter(
+    tmp_path: Path, language: Language, box: str, edt: str, verdict: str
+) -> None:
+    """A T_mid that averages a rejected 500 Hz T30 says so, and so does the verdict.
+
+    The factory's 500 Hz band has 5 dB of dynamic range, so its three decay
+    times carry the letter of that footnote in the table. The box averages
+    that T30 with the one at 1 kHz: printed bare, the mean of a value the
+    table calls unreliable stood in the result box, and under a PASS, as if
+    nothing had been said about it.
+    """
+    pytest.importorskip("matplotlib")
+    res = _room_with_one_invalid_band()
+    assert not res.t30_valid[1]
+    assert res.t30_valid[2]
+    text = _fiche_text(
+        res,
+        tmp_path / "marked_mid.pdf",
+        language,
+        metadata=_full_metadata(requirement=1.30),
+    )
+    assert box in text
+    assert edt in text
+    assert verdict in text
+    assert _LETTERS_NOTE[language] in text
+
+
+def test_descriptor_of_accepted_bands_carries_no_letter(tmp_path: Path) -> None:
+    """Letters elsewhere in the table do not reach a mean that leaves them out.
+
+    The rejected band is the 100 Hz one; the box averages 500 Hz and 1 kHz,
+    which the flags accept, so it is printed bare and says nothing of letters.
+    """
+    pytest.importorskip("matplotlib")
+    res = dataclasses.replace(
+        _room_with_one_unresolved_band(),
+        frequencies=np.array([125.0, 500.0, 1000.0]),
+        bandwidth=0.71 * np.array([125.0, 500.0, 1000.0]),
+        edt=np.array([0.02, 1.0, 1.0]),
+        t20=np.array([0.02, 1.0, 1.0]),
+        t30=np.array([0.02, 1.0, 1.0]),
+        early_decay_span=np.array([0.02, 1.0, 1.0]) / 6.0,
+    )
+    assert _validity_marks(res)["t30"] == ["b", "", ""]
+    text = _fiche_text(
+        res, tmp_path / "clean_mid.pdf", metadata=_full_metadata(requirement=1.30)
+    )
+    assert "Tmid (500-1000 Hz) = 1.00 s EDTmid = 1.00 s" in text
+    assert "Tmid = 1.00 s, required ≤ 1.30 s → PASS" in text
+    assert _LETTERS_NOTE["en"] not in text
+
+
+def test_six_band_mean_carries_every_letter_of_its_bands_once(
+    tmp_path: Path,
+) -> None:
+    """The one-third-octave T_mid gathers the letters of its six bands.
+
+    Of the six bands from 400 Hz to 1250 Hz, the 500 Hz one is short of
+    dynamic range for T30 alone (50 dB: under its 54 dB, over the 35 dB of
+    the EDT) and the 800 Hz and 1 kHz ones are too narrow for their 4 ms.
+    T_mid carries both letters, each once; EDT_mid only that of the band.
+    The 315 Hz band, rejected too, is outside the mean and adds nothing.
+    """
+    pytest.importorskip("matplotlib")
+    freq = np.array([315.0, 400.0, 500.0, 630.0, 800.0, 1000.0, 1250.0])
+    times = np.array([1.0, 1.0, 1.0, 1.0, 0.004, 0.004, 1.0])
+    res = _flagged_result(
+        times=times,
+        dynamic_range=np.array([20.0, 60.0, 50.0, 60.0, 60.0, 60.0, 60.0]),
+        bandwidth=0.23 * freq,
+        early_decay_span=times / 6.0,
+    )
+    res = dataclasses.replace(res, frequencies=freq)
+    marks = _validity_marks(res)
+    assert marks["t30"] == ["a", "", "a", "", "b", "b", ""]
+    assert marks["edt"] == ["a", "", "", "", "b", "b", ""]
+    text = _fiche_text(
+        res, tmp_path / "six.pdf", metadata=_full_metadata(requirement=1.30)
+    )
+    assert "Tmid = 0.67 sa, b " in text
+    assert "EDTmid = 0.67 sb " in text
+    assert "Tmid = 0.67 sa, b, required ≤ 1.30 s → PASS" in text
+    assert _LETTERS_NOTE["en"] in text
+
+
+def test_single_band_that_stands_in_for_the_mean_carries_its_letter(
+    tmp_path: Path,
+) -> None:
+    """The first finite T30, boxed for want of a mean, keeps its own letter."""
+    pytest.importorskip("matplotlib")
+    res = dataclasses.replace(
+        _room_with_one_invalid_band(),
+        frequencies=np.array([2000.0, 4000.0, 8000.0]),
+        dynamic_range=np.array([5.0, 60.0, 60.0]),
+    )
+    text = _fiche_text(
+        res, tmp_path / "single.pdf", metadata=_full_metadata(requirement=0.5)
+    )
+    assert "T30 (2000 Hz) = 1.00 sa" in text
+    assert "EDT (2000 Hz) = 1.00 sa" in text
+    assert "T30 = 1.00 sa, required ≤ 0.50 s → FAIL" in text
+
+
+# --------------------------------------------------------------------------
+# Time zero, found or given
+# --------------------------------------------------------------------------
+def test_time_zero_sentence_holds_when_the_caller_gives_the_onset(
+    tmp_path: Path,
+) -> None:
+    """The fiche does not say the onset was found when the caller gave it.
+
+    The result does not record whether the start of the direct sound was
+    found on the broadband response or passed as ``onset_time_s``, so the
+    sentence states what is true of both: one instant for every band.
+    """
+    pytest.importorskip("matplotlib")
+    silence = np.zeros(round(0.05 * _FS))
+    ir = np.concatenate((silence, _synthetic_ir(3.0)))
+    res = room.room_parameters(ir, _FS, onset_time_s=0.05)
+    text = _fiche_text(res, tmp_path / "given_onset.pdf")
+    assert "t = 0 is the start of the direct sound, the same instant for" in text
+    assert "taken on the broadband response" not in text
+
+
+# --------------------------------------------------------------------------
+# One page, with every footnote the table can carry
+# --------------------------------------------------------------------------
+_THIRD_OCTAVES_100_5000 = (
+    100.0,
+    125.0,
+    160.0,
+    200.0,
+    250.0,
+    315.0,
+    400.0,
+    500.0,
+    630.0,
+    800.0,
+    1000.0,
+    1250.0,
+    1600.0,
+    2000.0,
+    2500.0,
+    3150.0,
+    4000.0,
+    5000.0,
+)
+
+
+def _result_with_every_footnote(
+    frequencies: tuple[float, ...], fraction: int
+) -> room.RoomAcousticsResult:
+    """A result whose fiche carries every footnote and every letter it can.
+
+    Both letters and a decay time not evaluated in the first three rows, an
+    energy parameter not evaluated, and, in the mid-frequency bands the box
+    averages, a 500 Hz band short of dynamic range for all three decay times
+    and a 1 kHz band too narrow for its 4 ms: the boxed descriptor and its
+    EDT term carry both letters, with the sentence that says what they are.
+    """
+    freq = np.asarray(frequencies)
+    n = freq.size
+    times = np.ones(n)
+    times[0] = 0.05
+    times[frequencies.index(1000.0)] = 0.004
+    t30 = times.copy()
+    t30[2] = np.nan
+    dynamic_range = np.full(n, 60.0)
+    dynamic_range[1] = 40.0
+    dynamic_range[frequencies.index(500.0)] = 30.0
+    c80 = np.zeros(n)
+    c80[0] = np.nan
+    return room.RoomAcousticsResult(
+        frequencies=freq,
+        edt=times.copy(),
+        t20=times.copy(),
+        t30=t30,
+        c50=np.zeros(n),
+        c80=c80,
+        d50=np.full(n, 0.5),
+        ts=np.full(n, 0.07),
+        dynamic_range=dynamic_range,
+        curvature=np.zeros(n),
+        truncation_level=np.full(n, -55.0),
+        bandwidth=np.array([room.filter_bandwidth(f, fraction) for f in freq]),
+        early_decay_span=times / 6.0,
+        nonlinearity_t20=np.ones(n),
+        nonlinearity_t30=np.ones(n),
+    )
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+@pytest.mark.parametrize(
+    ("frequencies", "fraction"),
+    [
+        ((63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0), 1),
+        (_THIRD_OCTAVES_100_5000, 3),
+    ],
+    ids=["eight octaves", "eighteen thirds"],
+)
+def test_fullest_fiche_fits_one_page(
+    tmp_path: Path, frequencies: tuple[float, ...], fraction: int, language: Language
+) -> None:
+    """The widest table of each layout fits the page with all it can carry.
+
+    Eight octave bands, the most the roomy layout takes, and the eighteen
+    one-third-octave bands from 100 Hz to 5 kHz of the compact one, each with
+    the full metadata header, a verdict row, the four footnotes, and both
+    letters on the boxed descriptor, on its EDT term and on the verdict.
+    """
+    pytest.importorskip("matplotlib")
+    res = _result_with_every_footnote(frequencies, fraction)
+    text = _fiche_text(
+        res,
+        tmp_path / "fullest.pdf",
+        language,
+        metadata=_full_metadata(requirement=1.30),
+    )
+    assert _RANGE_NOTE[language] in text
+    assert _RESOLUTION_NOTE[language] in text
+    assert _NOT_EVALUATED_NOTE_WITH_FITS[language] in text
+    assert _ENERGY_NOT_EVALUATED_NOTE[language] in text
+    assert _LETTERS_NOTE[language] in text
+    assert "sa, b" in text  # the letters after the unit of the boxed value
+    assert ("PASS" if language == "en" else "CUMPLE") in text
 
 
 # --------------------------------------------------------------------------

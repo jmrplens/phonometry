@@ -356,7 +356,7 @@ envelope with the Schroeder energy-decay curve below: the straight decay
 whose slope becomes the reverberation time in the
 [Room Acoustics guide](room-acoustics.md).
 
-**Video:** [Sweep measurement and deconvolution to the impulse response](https://raw.githubusercontent.com/jmrplens/phonometry-assets/a6e56d3504d9485e4e0402fa87ad71260ed8d924/images/anim_sweep_deconvolution.webm): An exponential sweep crosses a drawn room while the recorded spectrogram builds, with the discrete reflections appearing as delayed copies of the main ridge; the inverse filter then collapses the whole recording into the impulse response.
+**Video:** [Sweep measurement and deconvolution to the impulse response](https://raw.githubusercontent.com/jmrplens/phonometry-assets/41f59e827091f1995cbcc798b52ff56f41f60584/images/anim_sweep_deconvolution.webm): An exponential sweep crosses a drawn room while the recorded spectrogram builds, with the discrete reflections appearing as delayed copies of the main ridge; the inverse filter then collapses the whole recording into the impulse response.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/impulse_response_dark.webp"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/impulse_response.webp" alt="Recovered room impulse response: the normalized waveform with the direct sound and reflections labelled, and below it the log-magnitude envelope in dB with the Schroeder energy-decay curve" width="88%"></picture>
 
@@ -511,7 +511,7 @@ floor reflection reaching the microphone alongside the direct sound comb-filters
 the response, and moving the microphone moves the comb with it. That is the
 mechanism behind the first two mistakes.
 
-**Video:** [Comb filtering from a single floor reflection](https://raw.githubusercontent.com/jmrplens/phonometry-assets/a6e56d3504d9485e4e0402fa87ad71260ed8d924/images/anim_comb_filtering.webm): Direct sound and one floor reflection reach the microphone; as the microphone height changes, the delay between the two paths shifts and the comb filter in the frequency response moves with it, which is why measurement position matters near reflecting surfaces.
+**Video:** [Comb filtering from a single floor reflection](https://raw.githubusercontent.com/jmrplens/phonometry-assets/41f59e827091f1995cbcc798b52ff56f41f60584/images/anim_comb_filtering.webm): Direct sound and one floor reflection reach the microphone; as the microphone height changes, the delay between the two paths shifts and the comb filter in the frequency response moves with it, which is why measurement position matters near reflecting surfaces.
 
 Four placement mistakes bias the mean itself:
 
@@ -540,11 +540,12 @@ Four placement mistakes bias the mean itself:
 The third mistake is the one worth drawing, because it does not look like a
 mistake in the result:
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/source_distance_bias_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/source_distance_bias.svg" alt="Two stacked panels sharing a source-receiver distance axis from 0.6 to 7 metres in the same 10 by 6 by 3.5 metre room as the setup drawings. Above, the 500 to 1000 Hz mean T30 stays between 0.53 and 0.65 seconds across the whole sweep while EDT climbs from 0.18 to about 0.45 seconds; below, clarity C80 falls from 17.6 to about 10.7 decibels. The region inside d_min = 2.0 metres is shaded as excluded and the critical distance of 1.5 metres is marked with a dotted line" width="90%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/source_distance_bias_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/source_distance_bias.svg" alt="Two stacked panels sharing a source-receiver distance axis from 0.6 to 7 metres in the same 10 by 6 by 3.5 metre room as the setup drawings. Above, the 500 to 1000 Hz mean T30 stays between 0.54 and 0.65 seconds across the whole sweep while EDT climbs from about 0.3 to about 0.5 seconds; below, clarity C80 falls from 17.8 to about 10.8 decibels. The region inside d_min = 2.0 metres is shaded as excluded and the critical distance of 1.5 metres is marked with a dotted line" width="90%"></picture>
 
 *EDT, T30 and C80 of the room above against source distance, from synthetic
-impulse responses. Inside $d_\mathrm{min}$, EDT is short by a factor of about 2.5 and
-C80 is 7 dB high, many times the 5 % relative and 1 dB just-noticeable
+impulse responses. Inside $d_\mathrm{min}$, EDT reads 0.25 s to 0.38 s where the
+positions from 3 m outwards read 0.43 s to 0.54 s, 37 % short in the mean, and
+C80 is up to 7 dB high (5 dB in the mean), many times the 5 % relative and 1 dB just-noticeable
 differences of ISO 3382-1 Table A.1, while T30 wanders by 0.12 s over the
 whole sweep with no trend at the close end. That asymmetry is the trap: a
 survey that reports only T30 will not notice that the microphone was too
@@ -574,7 +575,7 @@ for dist in (0.6, 1.0, 2.0, 4.0, 7.0):
         band.append([np.mean(par.edt[mid]), np.mean(par.t30[mid]),
                      np.mean(par.c80[mid])])
     print(dist, np.round(np.mean(band, axis=0), 2))
-# 0.6 [ 0.18  0.53 17.56]  ...  7.0 [ 0.45  0.65 10.72]
+# 0.6 [ 0.32  0.54 17.79]  ...  7.0 [ 0.46  0.65 10.79]
 plt.show()
 ```
 
@@ -665,6 +666,24 @@ harmonic distortion that the exponential sweep pushes to negative arrival
 times is not always discarded: read deliberately, it becomes the THD
 analysis of the
 [swept-sine distortion guide](../../devices/electroacoustics/swept-sine-distortion.md).
+
+**What the record has to hold for the decay analysis.** Two things, and both
+are decided at the measurement. Before the direct sound the record should
+hold the background and nothing else: `room_parameters` finds the start of
+the direct sound once, on the broadband response, as the first sample within
+20 dB of its maximum, and for that the peak has to stand at least 35 dB above
+what comes before it. With less, the start lands early, the windows of C50,
+C80, D50 and the centre time open on noise, and the function says so with a
+`RoomAcousticsWarning`; record more cleanly, or give the start yourself with
+`onset_time_s`. Do not cut the record at the arrival instead: a record that
+starts on the direct sound has no background left to read, and the function
+can no longer tell whether its start is right. After the decay the record
+should run on into the background, because the noise floor is read from its
+last tenth: a record cut during the decay has no floor to subtract and no
+end to truncate at. The Room Acoustics guide shows both cases with numbers, under
+[How the decay is analysed](room-acoustics.md#how-the-decay-is-analysed)
+and
+[How much decay range the noise floor allows](room-acoustics.md#how-much-decay-range-the-noise-floor-allows).
 
 ## What this guide covers
 

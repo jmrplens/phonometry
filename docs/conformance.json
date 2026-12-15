@@ -3,12 +3,12 @@
   "library": "4.1.0",
   "generator": "scripts/conformance_report.py",
   "counts": {
-    "checks": 1905,
-    "passing": 1905,
+    "checks": 2015,
+    "passing": 2015,
     "failing": 0,
-    "domains": 111,
+    "domains": 112,
     "citation_groups": 523,
-    "citations": 1351,
+    "citations": 1365,
     "designations": 230,
     "sources": 121
   },
@@ -92,7 +92,8 @@
     "µH",
     "µT",
     "µm",
-    "µs"
+    "µs",
+    "‰"
   ],
   "domains": [
     {
@@ -128,8 +129,8 @@
     {
       "id": "room-building-acoustics",
       "title": "Room & building acoustics",
-      "checks": 160,
-      "passing": 160
+      "checks": 168,
+      "passing": 168
     },
     {
       "id": "room-acoustics",
@@ -158,8 +159,8 @@
     {
       "id": "speech-transmission-iec-60268-16",
       "title": "Speech transmission (IEC 60268-16)",
-      "checks": 14,
-      "passing": 14
+      "checks": 17,
+      "passing": 17
     },
     {
       "id": "system-measurement-golay-kirkeby-mueller-massarani",
@@ -184,6 +185,12 @@
       "title": "Free-field qualification & reference sound sources",
       "checks": 31,
       "passing": 31
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "title": "Error of the ISO 3382 band analysis against a known decay",
+      "checks": 99,
+      "passing": 99
     },
     {
       "id": "service-equipment-sound-in-buildings-iso-dis-16032-2023",
@@ -8775,14 +8782,14 @@
         "value": 0.5
       },
       "computed": {
-        "value": 0.4998
+        "value": 0.4997
       },
       "tolerance": {
         "mode": "absolute",
         "value": 0.01
       },
       "deviation": {
-        "value": -0.0002
+        "value": -0.0003
       },
       "precision": 4,
       "verdict": "pass"
@@ -8807,14 +8814,14 @@
         "value": 0.7
       },
       "computed": {
-        "value": 0.7002
+        "value": 0.6996
       },
       "tolerance": {
         "mode": "absolute",
         "value": 0.01
       },
       "deviation": {
-        "value": 0.0002
+        "value": -0.0004
       },
       "precision": 4,
       "verdict": "pass"
@@ -8839,16 +8846,120 @@
         "value": 0.5884787288696275
       },
       "computed": {
-        "value": 0.5885
+        "value": 0.5884
       },
       "tolerance": {
         "mode": "absolute",
         "value": 0.005
       },
       "deviation": {
-        "value": -9.67e-06
+        "value": -0.0001
       },
       "precision": 4,
+      "verdict": "pass"
+    },
+    {
+      "id": "speech-transmission-iec-60268-16/iec-60268-16-2020-c-3-3/indirect-method-worst-m-value-of-the-decays-rt60-0-125-s-to-8-s-in-each-octave-band",
+      "domain": "speech-transmission-iec-60268-16",
+      "reference": {
+        "cite": "IEC 60268-16:2020 C.3.3",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "IEC 60268-16",
+            "edition": "2020",
+            "clause": "C.3.3"
+          }
+        ]
+      },
+      "quantity": "Indirect method: worst m-value of the decays RT60 = 0.125 s to 8 s in each octave band",
+      "kind": "mask",
+      "expected": {
+        "label": "every m within 0.05 of Equation (C.3)"
+      },
+      "computed": {
+        "label": "worst of 686 m-values 0.0094 off"
+      },
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.0094
+      },
+      "binding": {
+        "upper": 0.05
+      },
+      "precision": 4,
+      "verdict": "pass"
+    },
+    {
+      "id": "speech-transmission-iec-60268-16/iec-60268-16-2020-a-3-2/analysis-bands-attenuation-at-the-14-band-edges",
+      "domain": "speech-transmission-iec-60268-16",
+      "reference": {
+        "cite": "IEC 60268-16:2020 A.3.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "IEC 60268-16",
+            "edition": "2020",
+            "clause": "A.3.2"
+          }
+        ]
+      },
+      "quantity": "Analysis bands: attenuation at the 14 band edges",
+      "kind": "scalar",
+      "expected": {
+        "value": 3.010299956639812
+      },
+      "computed": {
+        "value": 3.0103
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.05
+      },
+      "deviation": {
+        "value": -1.48e-08
+      },
+      "precision": 4,
+      "verdict": "pass"
+    },
+    {
+      "id": "speech-transmission-iec-60268-16/iec-60268-16-2020-a-3-2/analysis-bands-least-attenuation-at-the-centre-of-an-adjacent-band-48-khz",
+      "domain": "speech-transmission-iec-60268-16",
+      "reference": {
+        "cite": "IEC 60268-16:2020 A.3.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "IEC 60268-16",
+            "edition": "2020",
+            "clause": "A.3.2"
+          }
+        ]
+      },
+      "quantity": "Analysis bands: least attenuation at the centre of an adjacent band, 48 kHz",
+      "kind": "mask",
+      "expected": {
+        "label": "at least 42 dB"
+      },
+      "computed": {
+        "label": "53 dB, the 8000 Hz band at 4000 Hz"
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 52.97
+      },
+      "binding": {
+        "lower": 42.0
+      },
+      "precision": 1,
       "verdict": "pass"
     },
     {
@@ -8868,17 +8979,17 @@
       "quantity": "Filter-bank slope: +41 dB unmodulated tone one octave below 125 Hz",
       "kind": "mask",
       "expected": {
-        "label": "m >= 0.5 (C.4.2 pass criterion)"
+        "label": "m >= 0.5 (C.4.2 pass criterion), read under the limit of 1"
       },
       "computed": {
-        "label": "0.883"
+        "label": "0.9696"
       },
       "tolerance": {
         "mode": "mask",
         "value": 0.0
       },
       "deviation": {
-        "value": 0.883
+        "value": 0.97
       },
       "binding": {
         "lower": 0.5
@@ -8938,14 +9049,14 @@
         "value": 0.9
       },
       "computed": {
-        "value": 0.8981
+        "value": 0.8935
       },
       "tolerance": {
         "mode": "absolute",
         "value": 0.01
       },
       "deviation": {
-        "value": -0.0019
+        "value": -0.0065
       },
       "precision": 4,
       "verdict": "pass"
@@ -14092,7 +14203,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -4.65e-11
+        "value": 0.0
       },
       "precision": 4,
       "verdict": "pass"
@@ -14869,6 +14980,3678 @@
         "value": 0.0
       },
       "precision": 0,
+      "verdict": "pass"
+    },
+    {
+      "id": "room-building-acoustics/iso-3382-2-2008-7-3-note/t20-of-a-damped-mode-at-b-t-5-in-the-125-hz-octave-time-reversed-analysis",
+      "domain": "room-building-acoustics",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of a damped mode at B T = 5 in the 125 Hz octave, time-reversed analysis",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.05593860807917476
+      },
+      "computed": {
+        "value": 0.05648
+      },
+      "unit": "s",
+      "tolerance": {
+        "mode": "relative",
+        "value": 0.015
+      },
+      "deviation": {
+        "value": 0.00054
+      },
+      "precision": 5,
+      "verdict": "pass"
+    },
+    {
+      "id": "room-building-acoustics/iso-3382-1-2009-eq-6/t20-of-a-damped-mode-at-b-t-16-in-the-125-hz-octave-forward-analysis",
+      "domain": "room-building-acoustics",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Eq. (6)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Eq. (6)"
+          }
+        ]
+      },
+      "quantity": "T20 of a damped mode at B T = 16 in the 125 Hz octave, forward analysis",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.1790035458533592
+      },
+      "computed": {
+        "value": 0.18047
+      },
+      "unit": "s",
+      "tolerance": {
+        "mode": "relative",
+        "value": 0.02
+      },
+      "deviation": {
+        "value": 0.00147
+      },
+      "precision": 5,
+      "verdict": "pass"
+    },
+    {
+      "id": "room-building-acoustics/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-a-damped-mode-at-b-t-16-in-the-125-hz-octave",
+      "domain": "room-building-acoustics",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) A.2.2"
+          }
+        ]
+      },
+      "quantity": "EDT of a damped mode at B T = 16 in the 125 Hz octave",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.1790035458533592
+      },
+      "computed": {
+        "value": 0.1791
+      },
+      "unit": "s",
+      "tolerance": {
+        "mode": "relative",
+        "value": 0.01
+      },
+      "deviation": {
+        "value": 0.0001
+      },
+      "precision": 5,
+      "verdict": "pass"
+    },
+    {
+      "id": "room-building-acoustics/iso-3382-1-2009-annex-a-informative-eq-a-10/c80-of-two-impulses-100-ms-apart-in-the-125-hz-octave",
+      "domain": "room-building-acoustics",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)"
+          }
+        ]
+      },
+      "quantity": "C80 of two impulses 100 ms apart in the 125 Hz octave",
+      "kind": "scalar",
+      "expected": {
+        "value": 6.020599913279624
+      },
+      "computed": {
+        "value": 6.0206
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.01
+      },
+      "deviation": {
+        "value": 0.0
+      },
+      "precision": 4,
+      "verdict": "pass"
+    },
+    {
+      "id": "room-building-acoustics/iso-3382-1-2009-annex-a-informative-eq-a-11/d50-of-two-impulses-100-ms-apart-in-the-63-hz-octave",
+      "domain": "room-building-acoustics",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.11)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.11)"
+          }
+        ]
+      },
+      "quantity": "D50 of two impulses 100 ms apart in the 63 Hz octave",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.8
+      },
+      "computed": {
+        "value": 0.8
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.001
+      },
+      "deviation": {
+        "value": 0.0
+      },
+      "precision": 4,
+      "verdict": "pass"
+    },
+    {
+      "id": "room-building-acoustics/iso-3382-1-2009-annex-a-informative-eq-a-13/centre-time-of-two-impulses-100-ms-apart-in-the-125-hz-octave",
+      "domain": "room-building-acoustics",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.13)"
+          }
+        ]
+      },
+      "quantity": "Centre time of two impulses 100 ms apart in the 125 Hz octave",
+      "kind": "scalar",
+      "expected": {
+        "value": 20.0
+      },
+      "computed": {
+        "value": 19.993
+      },
+      "unit": "ms",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.1
+      },
+      "deviation": {
+        "value": -0.007
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "room-building-acoustics/iso-3382-1-2009-annex-c-informative-eq-c-1/early-stage-support-of-one-reflection-at-50-ms-in-the-250-hz-octave",
+      "domain": "room-building-acoustics",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex C (informative) Eq. (C.1)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex C (informative) Eq. (C.1)"
+          }
+        ]
+      },
+      "quantity": "Early stage support of one reflection at 50 ms in the 250 Hz octave",
+      "kind": "scalar",
+      "expected": {
+        "value": -13.979400086720375
+      },
+      "computed": {
+        "value": -13.9794
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.01
+      },
+      "deviation": {
+        "value": 0.0
+      },
+      "precision": 4,
+      "verdict": "pass"
+    },
+    {
+      "id": "room-building-acoustics/iso-3382-2-2008-annex-b-informative-eq-b-3/degree-of-non-linearity-of-an-exponential-decay",
+      "domain": "room-building-acoustics",
+      "reference": {
+        "cite": "ISO 3382-2:2008 Annex B (informative) Eq. (B.3)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "Annex B (informative) Eq. (B.3)"
+          }
+        ]
+      },
+      "quantity": "Degree of non-linearity of an exponential decay",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 2.55e-12
+      },
+      "unit": "‰",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.01
+      },
+      "deviation": {
+        "value": 2.55e-12
+      },
+      "precision": 4,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-125-hz-octave-b-t-4-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 125 Hz octave, B T = 4, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 2.342
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 4.7
+      },
+      "deviation": {
+        "value": 2.342
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-125-hz-octave-b-t-4-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 125 Hz octave, B T = 4, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 2.8 %"
+      },
+      "computed": {
+        "label": "1.367 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 1.367
+      },
+      "binding": {
+        "upper": 2.8
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-125-hz-octave-b-t-5-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 125 Hz octave, B T = 5, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.522
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.1
+      },
+      "deviation": {
+        "value": 0.522
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-125-hz-octave-b-t-5-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 125 Hz octave, B T = 5, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.74 %"
+      },
+      "computed": {
+        "label": "0.366 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.366
+      },
+      "binding": {
+        "upper": 0.74
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-125-hz-octave-b-t-8-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 125 Hz octave, B T = 8, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.269
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.54
+      },
+      "deviation": {
+        "value": 0.269
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-125-hz-octave-b-t-8-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 125 Hz octave, B T = 8, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.28 %"
+      },
+      "computed": {
+        "label": "0.139 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.139
+      },
+      "binding": {
+        "upper": 0.28
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-125-hz-octave-b-t-16-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 125 Hz octave, B T = 16, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.097
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.2
+      },
+      "deviation": {
+        "value": 0.097
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-125-hz-octave-b-t-16-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 125 Hz octave, B T = 16, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.11 %"
+      },
+      "computed": {
+        "label": "0.05 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.05
+      },
+      "binding": {
+        "upper": 0.11
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t30-of-8-damped-modes-125-hz-octave-b-t-5-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T30 of 8 damped modes, 125 Hz octave, B T = 5, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.273
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.55
+      },
+      "deviation": {
+        "value": 0.273
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t30-of-8-damped-modes-125-hz-octave-b-t-5-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T30 of 8 damped modes, 125 Hz octave, B T = 5, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.23 %"
+      },
+      "computed": {
+        "label": "0.113 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.113
+      },
+      "binding": {
+        "upper": 0.23
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t30-of-8-damped-modes-125-hz-octave-b-t-16-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T30 of 8 damped modes, 125 Hz octave, B T = 16, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.031
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.063
+      },
+      "deviation": {
+        "value": 0.031
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t30-of-8-damped-modes-125-hz-octave-b-t-16-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T30 of 8 damped modes, 125 Hz octave, B T = 16, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.05 %"
+      },
+      "computed": {
+        "label": "0.009 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.009
+      },
+      "binding": {
+        "upper": 0.05
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-8-damped-modes-125-hz-octave-b-t-8-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) A.2.2"
+          }
+        ]
+      },
+      "quantity": "EDT of 8 damped modes, 125 Hz octave, B T = 8, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.448
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.9
+      },
+      "deviation": {
+        "value": 0.448
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-8-damped-modes-125-hz-octave-b-t-8-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) A.2.2"
+          }
+        ]
+      },
+      "quantity": "EDT of 8 damped modes, 125 Hz octave, B T = 8, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 1.9 %"
+      },
+      "computed": {
+        "label": "0.902 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.902
+      },
+      "binding": {
+        "upper": 1.9
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-8-damped-modes-125-hz-octave-b-t-16-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) A.2.2"
+          }
+        ]
+      },
+      "quantity": "EDT of 8 damped modes, 125 Hz octave, B T = 16, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.179
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.36
+      },
+      "deviation": {
+        "value": 0.179
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-8-damped-modes-125-hz-octave-b-t-16-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) A.2.2"
+          }
+        ]
+      },
+      "quantity": "EDT of 8 damped modes, 125 Hz octave, B T = 16, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.28 %"
+      },
+      "computed": {
+        "label": "0.135 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.135
+      },
+      "binding": {
+        "upper": 0.28
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-6/t20-of-8-damped-modes-125-hz-octave-b-t-16-forward-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Eq. (6)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Eq. (6)"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 125 Hz octave, B T = 16, forward analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 1.013
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 2.1
+      },
+      "deviation": {
+        "value": 1.013
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-6/t20-of-8-damped-modes-125-hz-octave-b-t-16-forward-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Eq. (6)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Eq. (6)"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 125 Hz octave, B T = 16, forward analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.27 %"
+      },
+      "computed": {
+        "label": "0.132 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.132
+      },
+      "binding": {
+        "upper": 0.27
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-6/t20-of-8-damped-modes-125-hz-octave-b-t-32-forward-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Eq. (6)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Eq. (6)"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 125 Hz octave, B T = 32, forward analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": -0.089
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.18
+      },
+      "deviation": {
+        "value": -0.089
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-6/t20-of-8-damped-modes-125-hz-octave-b-t-32-forward-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Eq. (6)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Eq. (6)"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 125 Hz octave, B T = 32, forward analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.05 %"
+      },
+      "computed": {
+        "label": "0.019 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.019
+      },
+      "binding": {
+        "upper": 0.05
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-eq-4/t20-of-8-damped-modes-125-hz-octave-b-t-5-forward-analysis-under-its-limit-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 Eq. (4)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "Eq. (4)"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 125 Hz octave, B T = 5, forward analysis under its limit: mean error",
+      "kind": "mask",
+      "expected": {
+        "label": "at least 25 %"
+      },
+      "computed": {
+        "label": "45.8 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 45.834
+      },
+      "binding": {
+        "lower": 25.0
+      },
+      "precision": 1,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-100-hz-one-third-octave-b-t-4-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 100 Hz one-third octave, B T = 4, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 1.462
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 3.0
+      },
+      "deviation": {
+        "value": 1.462
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-100-hz-one-third-octave-b-t-4-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 100 Hz one-third octave, B T = 4, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.2 %"
+      },
+      "computed": {
+        "label": "0.099 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.099
+      },
+      "binding": {
+        "upper": 0.2
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-100-hz-one-third-octave-b-t-5-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 100 Hz one-third octave, B T = 5, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.426
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.86
+      },
+      "deviation": {
+        "value": 0.426
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-100-hz-one-third-octave-b-t-5-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 100 Hz one-third octave, B T = 5, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.12 %"
+      },
+      "computed": {
+        "label": "0.056 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.056
+      },
+      "binding": {
+        "upper": 0.12
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-100-hz-one-third-octave-b-t-8-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 100 Hz one-third octave, B T = 8, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.037
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.075
+      },
+      "deviation": {
+        "value": 0.037
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-100-hz-one-third-octave-b-t-8-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 100 Hz one-third octave, B T = 8, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.05 %"
+      },
+      "computed": {
+        "label": "0.014 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.014
+      },
+      "binding": {
+        "upper": 0.05
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-100-hz-one-third-octave-b-t-16-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 100 Hz one-third octave, B T = 16, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.006
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.05
+      },
+      "deviation": {
+        "value": 0.006
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t20-of-8-damped-modes-100-hz-one-third-octave-b-t-16-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 100 Hz one-third octave, B T = 16, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.05 %"
+      },
+      "computed": {
+        "label": "0.003 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.003
+      },
+      "binding": {
+        "upper": 0.05
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t30-of-8-damped-modes-100-hz-one-third-octave-b-t-5-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T30 of 8 damped modes, 100 Hz one-third octave, B T = 5, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.182
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.37
+      },
+      "deviation": {
+        "value": 0.182
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t30-of-8-damped-modes-100-hz-one-third-octave-b-t-5-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T30 of 8 damped modes, 100 Hz one-third octave, B T = 5, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.073 %"
+      },
+      "computed": {
+        "label": "0.036 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.036
+      },
+      "binding": {
+        "upper": 0.073
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t30-of-8-damped-modes-100-hz-one-third-octave-b-t-16-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T30 of 8 damped modes, 100 Hz one-third octave, B T = 16, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.003
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.05
+      },
+      "deviation": {
+        "value": 0.003
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-7-3-note/t30-of-8-damped-modes-100-hz-one-third-octave-b-t-16-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 7.3 NOTE",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "7.3 NOTE"
+          }
+        ]
+      },
+      "quantity": "T30 of 8 damped modes, 100 Hz one-third octave, B T = 16, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.05 %"
+      },
+      "computed": {
+        "label": "0.001 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.001
+      },
+      "binding": {
+        "upper": 0.05
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-8-damped-modes-100-hz-one-third-octave-b-t-8-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) A.2.2"
+          }
+        ]
+      },
+      "quantity": "EDT of 8 damped modes, 100 Hz one-third octave, B T = 8, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.081
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.17
+      },
+      "deviation": {
+        "value": 0.081
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-8-damped-modes-100-hz-one-third-octave-b-t-8-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) A.2.2"
+          }
+        ]
+      },
+      "quantity": "EDT of 8 damped modes, 100 Hz one-third octave, B T = 8, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.12 %"
+      },
+      "computed": {
+        "label": "0.057 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.057
+      },
+      "binding": {
+        "upper": 0.12
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-8-damped-modes-100-hz-one-third-octave-b-t-16-time-reversed-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) A.2.2"
+          }
+        ]
+      },
+      "quantity": "EDT of 8 damped modes, 100 Hz one-third octave, B T = 16, time-reversed analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.014
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.05
+      },
+      "deviation": {
+        "value": 0.014
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-8-damped-modes-100-hz-one-third-octave-b-t-16-time-reversed-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) A.2.2"
+          }
+        ]
+      },
+      "quantity": "EDT of 8 damped modes, 100 Hz one-third octave, B T = 16, time-reversed analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.05 %"
+      },
+      "computed": {
+        "label": "0.023 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.023
+      },
+      "binding": {
+        "upper": 0.05
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-6/t20-of-8-damped-modes-100-hz-one-third-octave-b-t-16-forward-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Eq. (6)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Eq. (6)"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 100 Hz one-third octave, B T = 16, forward analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.497
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.497
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-6/t20-of-8-damped-modes-100-hz-one-third-octave-b-t-16-forward-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Eq. (6)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Eq. (6)"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 100 Hz one-third octave, B T = 16, forward analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.05 %"
+      },
+      "computed": {
+        "label": "0.013 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.013
+      },
+      "binding": {
+        "upper": 0.05
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-6/t20-of-8-damped-modes-100-hz-one-third-octave-b-t-32-forward-analysis-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Eq. (6)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Eq. (6)"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 100 Hz one-third octave, B T = 32, forward analysis: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": -0.019
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.05
+      },
+      "deviation": {
+        "value": -0.019
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-6/t20-of-8-damped-modes-100-hz-one-third-octave-b-t-32-forward-analysis-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Eq. (6)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Eq. (6)"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 100 Hz one-third octave, B T = 32, forward analysis: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.05 %"
+      },
+      "computed": {
+        "label": "0.002 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.002
+      },
+      "binding": {
+        "upper": 0.05
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-eq-4/t20-of-8-damped-modes-100-hz-one-third-octave-b-t-5-forward-analysis-under-its-limit-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-2:2008 Eq. (4)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-2",
+            "edition": "2008",
+            "clause": "Eq. (4)"
+          }
+        ]
+      },
+      "quantity": "T20 of 8 damped modes, 100 Hz one-third octave, B T = 5, forward analysis under its limit: mean error",
+      "kind": "mask",
+      "expected": {
+        "label": "at least 15 %"
+      },
+      "computed": {
+        "label": "28 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 28.047
+      },
+      "binding": {
+        "lower": 15.0
+      },
+      "precision": 1,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-3/t20-of-a-damped-mode-of-1-s-1-khz-octave-dynamic-range-46-db-16-draws-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 5.3.3",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "5.3.3"
+          }
+        ]
+      },
+      "quantity": "T20 of a damped mode of 1 s, 1 kHz octave, dynamic range 46 dB, 16 draws: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.15
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.47
+      },
+      "deviation": {
+        "value": 0.147
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-3/t20-of-a-damped-mode-of-1-s-1-khz-octave-dynamic-range-46-db-16-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 5.3.3",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "5.3.3"
+          }
+        ]
+      },
+      "quantity": "T20 of a damped mode of 1 s, 1 kHz octave, dynamic range 46 dB, 16 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.94 %"
+      },
+      "computed": {
+        "label": "0.62 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.625
+      },
+      "binding": {
+        "upper": 0.94
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-3/t30-of-a-damped-mode-of-1-s-1-khz-octave-dynamic-range-54-db-16-draws-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 5.3.3",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "5.3.3"
+          }
+        ]
+      },
+      "quantity": "T30 of a damped mode of 1 s, 1 kHz octave, dynamic range 54 dB, 16 draws: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.07
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.22
+      },
+      "deviation": {
+        "value": 0.072
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-3/t30-of-a-damped-mode-of-1-s-1-khz-octave-dynamic-range-54-db-16-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 5.3.3",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "5.3.3"
+          }
+        ]
+      },
+      "quantity": "T30 of a damped mode of 1 s, 1 kHz octave, dynamic range 54 dB, 16 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.43 %"
+      },
+      "computed": {
+        "label": "0.28 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.282
+      },
+      "binding": {
+        "upper": 0.43
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-a-damped-mode-of-1-s-1-khz-octave-dynamic-range-35-db-16-draws-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) A.2.2"
+          }
+        ]
+      },
+      "quantity": "EDT of a damped mode of 1 s, 1 kHz octave, dynamic range 35 dB, 16 draws: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.22
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.37
+      },
+      "deviation": {
+        "value": 0.222
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-a-damped-mode-of-1-s-1-khz-octave-dynamic-range-35-db-16-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) A.2.2"
+          }
+        ]
+      },
+      "quantity": "EDT of a damped mode of 1 s, 1 kHz octave, dynamic range 35 dB, 16 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.74 %"
+      },
+      "computed": {
+        "label": "0.49 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.487
+      },
+      "binding": {
+        "upper": 0.74
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-3/t20-of-a-damped-mode-of-1-s-100-hz-one-third-octave-dynamic-range-46-db-16-draws-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 5.3.3",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "5.3.3"
+          }
+        ]
+      },
+      "quantity": "T20 of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 46 dB, 16 draws: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.13
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.7
+      },
+      "deviation": {
+        "value": 0.131
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-3/t20-of-a-damped-mode-of-1-s-100-hz-one-third-octave-dynamic-range-46-db-16-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 5.3.3",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "5.3.3"
+          }
+        ]
+      },
+      "quantity": "T20 of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 46 dB, 16 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 3.3 %"
+      },
+      "computed": {
+        "label": "2.15 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 2.15
+      },
+      "binding": {
+        "upper": 3.3
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-3/t30-of-a-damped-mode-of-1-s-100-hz-one-third-octave-dynamic-range-54-db-16-draws-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 5.3.3",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "5.3.3"
+          }
+        ]
+      },
+      "quantity": "T30 of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 54 dB, 16 draws: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.42
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.99
+      },
+      "deviation": {
+        "value": 0.42
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-3/t30-of-a-damped-mode-of-1-s-100-hz-one-third-octave-dynamic-range-54-db-16-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 5.3.3",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "5.3.3"
+          }
+        ]
+      },
+      "quantity": "T30 of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 54 dB, 16 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 2 %"
+      },
+      "computed": {
+        "label": "1.31 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 1.314
+      },
+      "binding": {
+        "upper": 2.0
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-a-damped-mode-of-1-s-100-hz-one-third-octave-dynamic-range-35-db-16-draws-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) A.2.2"
+          }
+        ]
+      },
+      "quantity": "EDT of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 35 dB, 16 draws: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.13
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.7
+      },
+      "deviation": {
+        "value": 0.134
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-a-damped-mode-of-1-s-100-hz-one-third-octave-dynamic-range-35-db-16-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) A.2.2"
+          }
+        ]
+      },
+      "quantity": "EDT of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 35 dB, 16 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 3.4 %"
+      },
+      "computed": {
+        "label": "2.23 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 2.234
+      },
+      "binding": {
+        "upper": 3.4
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-1/t20-of-decaying-noise-t-1-s-1-khz-octave-b-t-710-32-draws-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Eq. (1)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Eq. (1)"
+          }
+        ]
+      },
+      "quantity": "T20 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.36
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.8
+      },
+      "deviation": {
+        "value": 0.358
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-7-1-eq-4-5-and-7-2/t20-of-decaying-noise-t-1-s-1-khz-octave-b-t-710-32-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "7.1 Eq. (4), (5) and 7.2"
+          }
+        ]
+      },
+      "quantity": "T20 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 3.6 % (Eq. (4) and (5), N = 1, n = 10)"
+      },
+      "computed": {
+        "label": "3.29 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 3.285
+      },
+      "binding": {
+        "upper": 3.6026907002530955
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-1/t30-of-decaying-noise-t-1-s-1-khz-octave-b-t-710-32-draws-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Eq. (1)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Eq. (1)"
+          }
+        ]
+      },
+      "quantity": "T30 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": -0.1
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.1
+      },
+      "deviation": {
+        "value": -0.103
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-7-1-eq-4-5-and-7-2/t30-of-decaying-noise-t-1-s-1-khz-octave-b-t-710-32-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "7.1 Eq. (4), (5) and 7.2"
+          }
+        ]
+      },
+      "quantity": "T30 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 2.22 % (Eq. (4) and (5), N = 1, n = 10)"
+      },
+      "computed": {
+        "label": "1.94 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 1.944
+      },
+      "binding": {
+        "upper": 2.2154387859032596
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-decaying-noise-t-1-s-1-khz-octave-b-t-710-32-draws-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) A.2.2"
+          }
+        ]
+      },
+      "quantity": "EDT of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.54
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 3.1
+      },
+      "deviation": {
+        "value": 0.54
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-decaying-noise-t-1-s-1-khz-octave-b-t-710-32-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) A.2.2"
+          }
+        ]
+      },
+      "quantity": "EDT of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 8.7 %"
+      },
+      "computed": {
+        "label": "5.79 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 5.791
+      },
+      "binding": {
+        "upper": 8.7
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-1/t20-of-decaying-noise-t-2-s-100-hz-one-third-octave-b-t-46-32-draws-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Eq. (1)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Eq. (1)"
+          }
+        ]
+      },
+      "quantity": "T20 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 3.17
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 5.3
+      },
+      "deviation": {
+        "value": 3.171
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-7-1-eq-4-5-and-7-2/t20-of-decaying-noise-t-2-s-100-hz-one-third-octave-b-t-46-32-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "7.1 Eq. (4), (5) and 7.2"
+          }
+        ]
+      },
+      "quantity": "T20 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 14.15 % (Eq. (4) and (5), N = 1, n = 10)"
+      },
+      "computed": {
+        "label": "9.96 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 9.957
+      },
+      "binding": {
+        "upper": 14.153936309150124
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-eq-1/t30-of-decaying-noise-t-2-s-100-hz-one-third-octave-b-t-46-32-draws-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Eq. (1)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Eq. (1)"
+          }
+        ]
+      },
+      "quantity": "T30 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 2.55
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 3.6
+      },
+      "deviation": {
+        "value": 2.547
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-7-1-eq-4-5-and-7-2/t30-of-decaying-noise-t-2-s-100-hz-one-third-octave-b-t-46-32-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "7.1 Eq. (4), (5) and 7.2"
+          }
+        ]
+      },
+      "quantity": "T30 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 8.7 % (Eq. (4) and (5), N = 1, n = 10)"
+      },
+      "computed": {
+        "label": "6.64 %"
+      },
+      "unit": "%",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 6.643
+      },
+      "binding": {
+        "upper": 8.70382224882439
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-10/c80-of-decaying-noise-t-0-3-s-1-khz-octave-b-t-213-60-draws-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)"
+          }
+        ]
+      },
+      "quantity": "C80 of decaying noise, T = 0.3 s, 1 kHz octave, B T = 213, 60 draws: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.08
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.41
+      },
+      "deviation": {
+        "value": 0.085
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-10/c80-of-decaying-noise-t-0-3-s-1-khz-octave-b-t-213-60-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)"
+          }
+        ]
+      },
+      "quantity": "C80 of decaying noise, T = 0.3 s, 1 kHz octave, B T = 213, 60 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 1.6 dB"
+      },
+      "computed": {
+        "label": "1.05 dB"
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 1.053
+      },
+      "binding": {
+        "upper": 1.6
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-10/c80-of-decaying-noise-t-0-3-s-100-hz-one-third-octave-b-t-7-60-draws-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)"
+          }
+        ]
+      },
+      "quantity": "C80 of decaying noise, T = 0.3 s, 100 Hz one-third octave, B T = 7, 60 draws: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.91
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 2.1
+      },
+      "deviation": {
+        "value": 0.913
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-10/c80-of-decaying-noise-t-0-3-s-100-hz-one-third-octave-b-t-7-60-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)"
+          }
+        ]
+      },
+      "quantity": "C80 of decaying noise, T = 0.3 s, 100 Hz one-third octave, B T = 7, 60 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 7.9 dB"
+      },
+      "computed": {
+        "label": "5.22 dB"
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 5.225
+      },
+      "binding": {
+        "upper": 7.9
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-10/c50-of-8-damped-modes-t-0-5-s-100-hz-one-third-octave-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)"
+          }
+        ]
+      },
+      "quantity": "C50 of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": -0.435
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.88
+      },
+      "deviation": {
+        "value": -0.435
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-10/c50-of-8-damped-modes-t-0-5-s-100-hz-one-third-octave-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)"
+          }
+        ]
+      },
+      "quantity": "C50 of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.01 dB"
+      },
+      "computed": {
+        "label": "0.002 dB"
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.002
+      },
+      "binding": {
+        "upper": 0.01
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-10/c80-of-8-damped-modes-t-0-5-s-100-hz-one-third-octave-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)"
+          }
+        ]
+      },
+      "quantity": "C80 of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": -0.108
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.22
+      },
+      "deviation": {
+        "value": -0.108
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-10/c80-of-8-damped-modes-t-0-5-s-100-hz-one-third-octave-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)"
+          }
+        ]
+      },
+      "quantity": "C80 of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.01 dB"
+      },
+      "computed": {
+        "label": "0.001 dB"
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.001
+      },
+      "binding": {
+        "upper": 0.01
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-11/d50-of-8-damped-modes-t-0-5-s-100-hz-one-third-octave-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.11)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.11)"
+          }
+        ]
+      },
+      "quantity": "D50 of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": -0.0193
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.039
+      },
+      "deviation": {
+        "value": -0.0193
+      },
+      "precision": 4,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-11/d50-of-8-damped-modes-t-0-5-s-100-hz-one-third-octave-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.11)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.11)"
+          }
+        ]
+      },
+      "quantity": "D50 of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.001"
+      },
+      "computed": {
+        "label": "0.0001"
+      },
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.0001
+      },
+      "binding": {
+        "upper": 0.001
+      },
+      "precision": 4,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-13/ts-of-8-damped-modes-t-0-5-s-100-hz-one-third-octave-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.13)"
+          }
+        ]
+      },
+      "quantity": "Ts of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": -0.01
+      },
+      "unit": "ms",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.05
+      },
+      "deviation": {
+        "value": -0.01
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-13/ts-of-8-damped-modes-t-0-5-s-100-hz-one-third-octave-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.13)"
+          }
+        ]
+      },
+      "quantity": "Ts of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.05 ms"
+      },
+      "computed": {
+        "label": "0.007 ms"
+      },
+      "unit": "ms",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.007
+      },
+      "binding": {
+        "upper": 0.05
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-10/c50-of-8-damped-modes-t-0-3-s-125-hz-octave-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)"
+          }
+        ]
+      },
+      "quantity": "C50 of 8 damped modes, T = 0.3 s, 125 Hz octave: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": -0.051
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.11
+      },
+      "deviation": {
+        "value": -0.051
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-10/c50-of-8-damped-modes-t-0-3-s-125-hz-octave-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)"
+          }
+        ]
+      },
+      "quantity": "C50 of 8 damped modes, T = 0.3 s, 125 Hz octave: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.01 dB"
+      },
+      "computed": {
+        "label": "0.004 dB"
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.004
+      },
+      "binding": {
+        "upper": 0.01
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-10/c80-of-8-damped-modes-t-0-3-s-125-hz-octave-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)"
+          }
+        ]
+      },
+      "quantity": "C80 of 8 damped modes, T = 0.3 s, 125 Hz octave: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": -0.012
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.025
+      },
+      "deviation": {
+        "value": -0.012
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-10/c80-of-8-damped-modes-t-0-3-s-125-hz-octave-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)"
+          }
+        ]
+      },
+      "quantity": "C80 of 8 damped modes, T = 0.3 s, 125 Hz octave: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.01 dB"
+      },
+      "computed": {
+        "label": "0.001 dB"
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.001
+      },
+      "binding": {
+        "upper": 0.01
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-11/d50-of-8-damped-modes-t-0-3-s-125-hz-octave-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.11)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.11)"
+          }
+        ]
+      },
+      "quantity": "D50 of 8 damped modes, T = 0.3 s, 125 Hz octave: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": -0.0011
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.0022
+      },
+      "deviation": {
+        "value": -0.0011
+      },
+      "precision": 4,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-11/d50-of-8-damped-modes-t-0-3-s-125-hz-octave-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.11)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.11)"
+          }
+        ]
+      },
+      "quantity": "D50 of 8 damped modes, T = 0.3 s, 125 Hz octave: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.001"
+      },
+      "computed": {
+        "label": "0.0001"
+      },
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.0001
+      },
+      "binding": {
+        "upper": 0.001
+      },
+      "precision": 4,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-13/ts-of-8-damped-modes-t-0-3-s-125-hz-octave-mean-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.13)"
+          }
+        ]
+      },
+      "quantity": "Ts of 8 damped modes, T = 0.3 s, 125 Hz octave: mean error",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": -0.01
+      },
+      "unit": "ms",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.05
+      },
+      "deviation": {
+        "value": -0.01
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-13/ts-of-8-damped-modes-t-0-3-s-125-hz-octave-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.13)"
+          }
+        ]
+      },
+      "quantity": "Ts of 8 damped modes, T = 0.3 s, 125 Hz octave: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 0.05 ms"
+      },
+      "computed": {
+        "label": "0.007 ms"
+      },
+      "unit": "ms",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.007
+      },
+      "binding": {
+        "upper": 0.05
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-10/c80-of-two-impulses-100-ms-apart-100-hz-one-third-octave-largest-error-of-8-positions-on-the-sample-grid",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.10)"
+          }
+        ]
+      },
+      "quantity": "C80 of two impulses 100 ms apart, 100 Hz one-third octave: largest error of 8 positions on the sample grid",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 2.08e-06
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.01
+      },
+      "deviation": {
+        "value": 2.08e-06
+      },
+      "precision": 4,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-11/d50-of-two-impulses-100-ms-apart-100-hz-one-third-octave-largest-error-of-8-positions-on-the-sample-grid",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.11)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.11)"
+          }
+        ]
+      },
+      "quantity": "D50 of two impulses 100 ms apart, 100 Hz one-third octave: largest error of 8 positions on the sample grid",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 7.66e-08
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.001
+      },
+      "deviation": {
+        "value": 7.66e-08
+      },
+      "precision": 5,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-13/ts-of-two-impulses-100-ms-apart-100-hz-one-third-octave-largest-error-of-8-positions-on-the-sample-grid",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.13)"
+          }
+        ]
+      },
+      "quantity": "Ts of two impulses 100 ms apart, 100 Hz one-third octave: largest error of 8 positions on the sample grid",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": -0.884
+      },
+      "unit": "ms",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.8
+      },
+      "deviation": {
+        "value": -0.884
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-c-informative-eq-c-1/st-early-of-a-direct-sound-and-decaying-noise-t-1-5-s-63-hz-octave-40-draws-error-of-the-mean-energy",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex C (informative) Eq. (C.1)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex C (informative) Eq. (C.1)"
+          }
+        ]
+      },
+      "quantity": "ST_Early of a direct sound and decaying noise, T = 1.5 s, 63 Hz octave, 40 draws: error of the mean energy",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.07
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1.0
+      },
+      "deviation": {
+        "value": 0.067
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-c-informative-eq-c-1/st-early-of-a-direct-sound-and-decaying-noise-t-1-5-s-63-hz-octave-40-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex C (informative) Eq. (C.1)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex C (informative) Eq. (C.1)"
+          }
+        ]
+      },
+      "quantity": "ST_Early of a direct sound and decaying noise, T = 1.5 s, 63 Hz octave, 40 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 3.2 dB"
+      },
+      "computed": {
+        "label": "2.11 dB"
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 2.107
+      },
+      "binding": {
+        "upper": 3.2
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-c-informative-eq-c-1/st-early-of-a-direct-sound-and-decaying-noise-t-1-5-s-125-hz-octave-40-draws-error-of-the-mean-energy",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex C (informative) Eq. (C.1)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex C (informative) Eq. (C.1)"
+          }
+        ]
+      },
+      "quantity": "ST_Early of a direct sound and decaying noise, T = 1.5 s, 125 Hz octave, 40 draws: error of the mean energy",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": -0.04
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.66
+      },
+      "deviation": {
+        "value": -0.044
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-c-informative-eq-c-1/st-early-of-a-direct-sound-and-decaying-noise-t-1-5-s-125-hz-octave-40-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex C (informative) Eq. (C.1)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex C (informative) Eq. (C.1)"
+          }
+        ]
+      },
+      "quantity": "ST_Early of a direct sound and decaying noise, T = 1.5 s, 125 Hz octave, 40 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 2.1 dB"
+      },
+      "computed": {
+        "label": "1.38 dB"
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 1.382
+      },
+      "binding": {
+        "upper": 2.1
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-c-informative-eq-c-1/st-early-of-a-direct-sound-and-decaying-noise-t-1-5-s-250-hz-octave-40-draws-error-of-the-mean-energy",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex C (informative) Eq. (C.1)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex C (informative) Eq. (C.1)"
+          }
+        ]
+      },
+      "quantity": "ST_Early of a direct sound and decaying noise, T = 1.5 s, 250 Hz octave, 40 draws: error of the mean energy",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": -0.19
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.44
+      },
+      "deviation": {
+        "value": -0.189
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-c-informative-eq-c-1/st-early-of-a-direct-sound-and-decaying-noise-t-1-5-s-250-hz-octave-40-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex C (informative) Eq. (C.1)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex C (informative) Eq. (C.1)"
+          }
+        ]
+      },
+      "quantity": "ST_Early of a direct sound and decaying noise, T = 1.5 s, 250 Hz octave, 40 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 1.4 dB"
+      },
+      "computed": {
+        "label": "0.93 dB"
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.926
+      },
+      "binding": {
+        "upper": 1.4
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-c-informative-eq-c-2/st-late-of-a-direct-sound-and-decaying-noise-t-1-5-s-63-hz-octave-40-draws-error-of-the-mean-energy",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex C (informative) Eq. (C.2)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex C (informative) Eq. (C.2)"
+          }
+        ]
+      },
+      "quantity": "ST_Late of a direct sound and decaying noise, T = 1.5 s, 63 Hz octave, 40 draws: error of the mean energy",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": -0.11
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.64
+      },
+      "deviation": {
+        "value": -0.11
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-c-informative-eq-c-2/st-late-of-a-direct-sound-and-decaying-noise-t-1-5-s-63-hz-octave-40-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex C (informative) Eq. (C.2)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex C (informative) Eq. (C.2)"
+          }
+        ]
+      },
+      "quantity": "ST_Late of a direct sound and decaying noise, T = 1.5 s, 63 Hz octave, 40 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 2.1 dB"
+      },
+      "computed": {
+        "label": "1.34 dB"
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 1.342
+      },
+      "binding": {
+        "upper": 2.1
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-c-informative-eq-c-2/st-late-of-a-direct-sound-and-decaying-noise-t-1-5-s-125-hz-octave-40-draws-error-of-the-mean-energy",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex C (informative) Eq. (C.2)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex C (informative) Eq. (C.2)"
+          }
+        ]
+      },
+      "quantity": "ST_Late of a direct sound and decaying noise, T = 1.5 s, 125 Hz octave, 40 draws: error of the mean energy",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.27
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.43
+      },
+      "deviation": {
+        "value": 0.271
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-c-informative-eq-c-2/st-late-of-a-direct-sound-and-decaying-noise-t-1-5-s-125-hz-octave-40-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex C (informative) Eq. (C.2)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex C (informative) Eq. (C.2)"
+          }
+        ]
+      },
+      "quantity": "ST_Late of a direct sound and decaying noise, T = 1.5 s, 125 Hz octave, 40 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 1.4 dB"
+      },
+      "computed": {
+        "label": "0.89 dB"
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.892
+      },
+      "binding": {
+        "upper": 1.4
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-c-informative-eq-c-2/st-late-of-a-direct-sound-and-decaying-noise-t-1-5-s-250-hz-octave-40-draws-error-of-the-mean-energy",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex C (informative) Eq. (C.2)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex C (informative) Eq. (C.2)"
+          }
+        ]
+      },
+      "quantity": "ST_Late of a direct sound and decaying noise, T = 1.5 s, 250 Hz octave, 40 draws: error of the mean energy",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0
+      },
+      "computed": {
+        "value": 0.03
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.33
+      },
+      "deviation": {
+        "value": 0.033
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-c-informative-eq-c-2/st-late-of-a-direct-sound-and-decaying-noise-t-1-5-s-250-hz-octave-40-draws-standard-deviation-of-the-error",
+      "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex C (informative) Eq. (C.2)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex C (informative) Eq. (C.2)"
+          }
+        ]
+      },
+      "quantity": "ST_Late of a direct sound and decaying noise, T = 1.5 s, 250 Hz octave, 40 draws: standard deviation of the error",
+      "kind": "mask",
+      "expected": {
+        "label": "at most 1.1 dB"
+      },
+      "computed": {
+        "label": "0.68 dB"
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "mask",
+        "value": 0.0
+      },
+      "deviation": {
+        "value": 0.675
+      },
+      "binding": {
+        "upper": 1.1
+      },
+      "precision": 2,
       "verdict": "pass"
     },
     {

@@ -187,7 +187,7 @@ $f$ in Formula (I.1) is taken as the band centre frequency given.
 | Name | Description |
 | :--- | :--- |
 | `l_i_reference` | $L_{I,\mathrm{ref}}$ of the reference specimen per band, in dB re 1 pW/m² (e.g. `rainfall_sound(...).l_i`). |
-| `structural_reverberation_time` | Its structural reverberation time per band, measured to ISO 10140-4, in s. |
+| `structural_reverberation_time` | Its structural reverberation time per band, measured to ISO 10140-4, in s. Clause 4.7 of that standard measures it in accordance with ISO 10848-1, 7.3, which bounds how short it can be in a one-third-octave band (see [`total_loss_factor`](/reference/api/building/flanking-transmission/#total_loss_factor)). |
 | `frequencies` | Band centre frequencies, in Hz, each one of the 18 bands of Table I.1 (100 Hz to 5 000 Hz); `None` takes all 18. |
 
 **Returns:** A [`RainfallReferenceCorrection`](/reference/api/building/rainfall-sound/#rainfallreferencecorrection).
@@ -198,6 +198,12 @@ $f$ in Formula (I.1) is taken as the band centre frequency given.
 | :--- | :--- |
 | ValueError | If the inputs disagree in length, a level is not finite, a time or frequency is not positive, or a band is not in Table I.1. |
 | TypeError | if `frequencies`, `l_i_reference` or `structural_reverberation_time` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| ReverberationTimeWarning | when `structural_reverberation_time` is not above `70/(4 f)` in a band (ISO 10848-1:2017, 7.3.5). |
 
 ## RAINFALL_REFERENCE_INTENSITY_LEVELS
 
@@ -257,7 +263,7 @@ for comparison between laboratories.
 | Name | Description |
 | :--- | :--- |
 | `l_pr` | Room-averaged sound pressure level per band, in dB: `(bands,)` for one position of the rain generator or `(positions, bands)` for several, which are added energetically. |
-| `reverberation_time` | Reverberation time of the test room per band, in s. |
+| `reverberation_time` | Reverberation time of the test room per band, in s. ISO 10140-4:2010, 4.6 measures it as ISO 3382-2 describes, from 5 dB below the initial level over a preferred range of 20 dB; in the 18 bands of the rating, `phonometry.room.decay_time(..., fraction=3, limits=(100.0, 5000.0))`, whose default evaluation range is that T20. |
 | `frequencies` | Band centre frequencies, in Hz. |
 | `volume` | Volume of the test room, in m³. |
 | `excited_area_m2` | Area of the specimen directly excited by the rain, $S_\mathrm{e}$, in m². |
@@ -272,6 +278,12 @@ for comparison between laboratories.
 | :--- | :--- |
 | TypeError | If `l_pr`, `reverberation_time`, `frequencies`, `background_levels` or a per-band `reference_correction` holds an element that is not a number, or `volume` or `excited_area_m2` is not one number. |
 | ValueError | If the shapes disagree, a level is not finite, a time, frequency, volume or area is not positive, or a band has no correction. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| ReverberationTimeWarning | when `reverberation_time` times the bandwidth of its band filter is not above 4 (ISO 3382-2:2008, 7.3, NOTE); the bands are taken for one-third-octave bands unless every step between them is a whole number of octaves. |
 
 ## rainfall_sound_from_intensity
 

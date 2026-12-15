@@ -72,9 +72,12 @@ print(res.strength.round(1))               # [5.9 4.  4.  4.8 4.7 4.9]  dB
 res.plot()      # G against the Table A.1 typical range (needs matplotlib)
 ```
 
-**Time zero is the direct sound, not the start of the file.** The trigger of
-A.3.4 is applied per band to both responses, so any propagation and system
-delay in the recording is removed on both sides and cancels.
+**Time zero is the direct sound, not the start of the file.** The start of
+the direct sound is found once on each broadband response, by the rule of
+A.3.4, and every band counts from it, so any propagation and system delay in
+the recording is removed on both sides and cancels. Each integral opens 1 ms
+before that start, in the background, and is taken on the response windowed
+before it is filtered, with the ring-down of the band filter inside it.
 
 The *upper* limit is the one to watch. A.2.1 asks the integral to reach at
 least the point where the decay curve has fallen 30 dB, and puts no limit on
@@ -88,13 +91,33 @@ Equation (3) prints for this same integral and which
 the same response. A synthetic response with no measurable noise floor is
 integrated whole, so nothing moves for one.
 
-Two things still need saying out loud, and `sound_strength` says them with
-an `AuditoriumWarning`: a room response cut short of the 30 dB A.2.1 asks
-for, and a response of either kind too short for its lowest band's filter
-to ring down. The second catches the reference more often than the room: a
-free-field window of 40 ms after the arrival is 0.04 dB light at 125 Hz, one
-of 20 ms is 0.9 dB light and one of 10 ms is 13 dB light, and nothing about
-the recording says so.
+One thing still needs saying out loud, and `sound_strength` says it with an
+`AuditoriumWarning`: a room response that decays less than 30 dB before it
+meets its noise floor or the record ends, short of the point A.2.1 asks the
+integral to reach. A reference cut close after its arrival is not a problem
+of its own: every record is filtered with silence after it, so the band
+filter rings down inside the integral whatever the length of the file. A
+free-field window that ends 5 ms after the arrival of a click gives the same
+$G$ as one of 300 ms, to 0.01 dB in every octave from 63 Hz, where up to
+4.1.0 a window of 20 ms read 0.7 dB light at 125 Hz and one of 10 ms 11 dB
+light. What the window still has to hold is the response of the source
+itself.
+
+A reference that does not stand clear of its noise is another matter. In a
+band where the free-field record stands less than 30 dB above its
+background, no decay can be fitted to say where the arrival ends, and
+integrated whole the band grows with the length of the record: a short pulse
+with white noise 45 dB under its peak read 1.7 dB high at 125 Hz from a
+record of 0.5 s and 4.9 dB high from one of 2 s. The mean noise power of the
+band is therefore taken out of the whole integral. That removes the growth
+in the mean, which lands within 0.3 dB of the clean pulse at either length
+over 16 records, but each record keeps its own scatter, decibels either way,
+and `sound_strength` and `late_lateral_sound_level` name the reference in an
+`AuditoriumWarning`. From 55 dB the two lengths agree within 0.02 dB record
+by record and nothing is said. The same class of warning says when the start
+of the direct sound of a response could not be told from the background, the
+peak standing less than 35 dB above what precedes it: every integration
+limit is counted from that start.
 
 ## 2. Three printed routes to the reference
 

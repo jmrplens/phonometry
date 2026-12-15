@@ -144,8 +144,8 @@ sti_from_impulse_response(
 Full STI from a room/system impulse response (indirect method).
 
 The impulse response is filtered into the seven octave bands 125 Hz to
-8 kHz (IEC 61260-1 filters) and the modulation transfer function is
-obtained from the Schroeder integral (IEC 60268-16, indirect method):
+8 kHz and the modulation transfer function is obtained from the Schroeder
+integral (IEC 60268-16, indirect method):
 
 $$
 m_k(f_m) = \left| \int h_k^2(t)\, \mathrm{e}^{-j 2\pi f_m t}\, dt \right| \Big/ \int h_k^2(t)\, dt
@@ -162,17 +162,39 @@ auditory masking and the absolute reception threshold corrections are
 skipped (they require absolute band levels), matching the common
 "noise-free indirect measurement" use of the standard.
 
+Each band is filtered forward and backward by a Butterworth band-pass
+whose pair of passes is 3.01 dB down at the band edges, at least 42 dB
+down at the centre of each adjacent band and inside the limits of IEC
+61260-1:2014 class 1, which is what IEC 60268-16:2020, A.3.2 (printed
+p. 51) asks of the analysis filters. The record is taken as silent before
+its first sample and after its last, and what a band rings there is part
+of $h_k$.
+
 :::note
-The indirect method has a small positive MTF bias that grows
-with reverberation time for a finite noise-carrier IR. It stays within
-the IEC 60268-16 Ed.4 A.5.1.2 systematic-error allowance (\<= 0.01 STI) up to
-about T60 = 4 s, reaching ~+0.012 STI only in very reverberant rooms
-(T60 ~ 8 s, STI ~ 0.19). It is a property of the finite IR, not of the
-(exact) Schroeder integration, and does not depend on IR truncation.
-At very short reverberation times (T60 \< 0.25 s) the zero-phase
-analysis bank smears h^2 slightly, biasing individual low-band
-high-modulation-frequency MTF cells by up to ~0.02-0.04 while the
-STI itself stays within ~0.001.
+Measured on 1000 decaying Gaussian noise responses per
+reverberation time $T$ at 48 kHz, against the closed form of an
+exponential decay, $m = 1/\sqrt{1 + (2\pi f_m T/\ln 10^6)^2}$:
+
+- The STI reads 0.001 low at $T$ = 0.1 s, within 0.0005 from
+  0.2 s to 0.5 s, and 0.002, 0.003, 0.006 and 0.011 high at 1 s, 2 s,
+  4 s and 8 s. For scale, IEC 60268-16:2020, C.3.3 allows a
+  systematic error of 0.01 STI. One response scatters around those
+  means with a standard deviation of 0.004 to 0.007.
+- With a long decay the single values of a noise response read high,
+  most in the narrowest band. At 12.5 Hz the mean value is 0.06 to
+  0.085 high in the 125 Hz band from 1 s to 8 s, 0.04 to 0.05 in the
+  250 Hz band and at most 0.014 from 1 kHz up. It comes from taking
+  the modulus of the transform of one finite noise record, not from
+  the integration: the transfer function of the mean intensity of
+  the 1000 responses is within 0.005 of the closed form from 2 s up.
+- With a short decay the analysis pair, whose own response lasts
+  about the reciprocal of its bandwidth, lowers the highest
+  modulation frequencies of the lowest bands. The 12.5 Hz value of
+  the 125 Hz band reads 0.06 low at 0.1 s and 0.125 s, 0.045 at 0.2 s
+  and 0.03 at 0.25 s; that of the 250 Hz band 0.02 low up to 0.125 s;
+  from 500 Hz up no value moves by more than 0.005.
+- One value of one response scatters with a standard deviation of up
+  to 0.16, in the 125 Hz band.
 :::
 
 **Parameters**
@@ -242,7 +264,17 @@ An [`STIWarning`](/reference/api/speech/sti/#stiwarning) is emitted when the rec
 the recommended 15 s (IEC 60268-16 STIPA practice, 15 s to 25 s),
 because the slow modulation components are then averaged over too few
 periods and the recovered modulation depths, and hence the STI, are
-biased low (an ideal loopback gives STI ~0.956 at 5 s vs ~0.998 at 18 s).
+biased low (an ideal loopback of one test signal gives STI 0.952 at 5 s
+and 0.998 at 18 s; over the 40 test signals of seeds 0 to 39, 0.92 to
+0.99 and 0.97 to 1.00).
+
+A recording is a stretch of a signal that does not stop at its ends, and
+where it is cut each analysis filter sees the tones outside its band
+switched. The time a band takes to ring out, 30 times the reciprocal of
+its bandwidth (0.34 s in the 125 Hz band, 5 ms in the 8 kHz band), is
+left off both ends of the band before its envelope is smoothed, so the
+cuts are not read as modulation. The shortest recording accepted is 1.76 s: the 500 Hz band
+must hold one period of its 0.63 Hz modulation between its two ends.
 
 **Parameters**
 
@@ -260,7 +292,7 @@ biased low (an ideal loopback gives STI ~0.956 at 5 s vs ~0.998 at 18 s).
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | for an `x` or a `reference` that is not 1D or is too short to hold one period of every modulation, a rate below 22.5 kHz, a `reference` with no modulation in a band, `ambient` without `levels`, or a band vector of the wrong length. |
+| ValueError | for an `x` or a `reference` that is not 1D or is too short to hold one period of every modulation between the ends left out (1.76 s), a rate below 22.5 kHz, a `reference` with no modulation in a band, `ambient` without `levels`, or a band vector of the wrong length. |
 | TypeError | if `fs` is not a single number, or `ambient` or `levels` holds a text or a value that is not a real number. |
 
 ## stipa_signal

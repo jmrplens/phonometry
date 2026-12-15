@@ -29,7 +29,7 @@ references:
     issue: 6
     pages: "907-915"
     doi: "10.3813/aaa.918574"
-    note: "El análisis de la INR que sustenta la discusión del rango dinámico y los indicadores de validez endurecidos de esta página."
+    note: "El estudio de cómo el rango de decaimiento limita cada parámetro derivado, que sustenta la discusión del rango dinámico de esta página."
   - type: standard
     organization: "International Organization for Standardization"
     year: 2009
@@ -43,7 +43,7 @@ references:
     title: "Acoustics — Measurement of room acoustic parameters — Part 2: Reverberation time in ordinary rooms"
     designation: "ISO 3382-2:2008"
     url: "https://www.iso.org/standard/36201.html"
-    note: "Los grados de exactitud y el criterio de rango dinámico tras el análisis del decaimiento; sus reglas de posiciones se aplican en la guía de medición de la respuesta al impulso."
+    note: "Los grados de exactitud, los límites del apartado 7.3 sobre lo que una banda puede resolver y los indicadores de no linealidad del anexo B; sus reglas de posiciones se aplican en la guía de medición de la respuesta al impulso."
   - type: dataset
     authors: ["Zerwas, M.", "Kayku, S."]
     year: 2026
@@ -89,7 +89,8 @@ obtener su curva de decaimiento de Schroeder y ajusta el rango de evaluación de
 cada parámetro, de modo que `res.edt`, `res.t20` y `res.t30` guardan un tiempo
 de decaimiento en segundos por banda, junto a la claridad `c50` y `c80`, la
 definición `d50` y el tiempo central `ts`. `res.t30_valid` indica, banda a
-banda, si el suelo de ruido dejó al ajuste rango de decaimiento suficiente. En
+banda, si el suelo de ruido dejó al ajuste rango de decaimiento suficiente y
+si la banda es lo bastante ancha para resolver el decaimiento. En
 el ejemplo de abajo, un ruido que decae hace las veces de respuesta medida, y
 los valores por octava de `res.t30` dan una media de `1.21` s. Qué significa que
 EDT, T20 y T30 no coincidan se explica en
@@ -107,9 +108,9 @@ ir = np.random.default_rng(1).standard_normal(t.size) * np.exp(-3 * np.log(10) /
 
 res = room.room_parameters(ir, fs)
 print(res.frequencies.round())        # [ 126.  251.  501. 1000. 1995. 3981.]
-print(res.edt.round(2))               # [1.16 1.29 1.16 1.12 1.19 1.17] s
-print(res.t20.round(2))               # [1.18 1.24 1.21 1.25 1.24 1.2 ] s
-print(res.t30.round(2))               # [1.2  1.19 1.23 1.21 1.21 1.21] s
+print(res.edt.round(2))               # [1.17 1.28 1.15 1.12 1.19 1.17] s
+print(res.t20.round(2))               # [1.17 1.24 1.2  1.25 1.24 1.2 ] s
+print(res.t30.round(2))               # [1.2  1.18 1.23 1.21 1.21 1.21] s
 print(res.t30_valid.all())            # True
 print(round(float(res.t30.mean()), 2))  # 1.21 s
 ```
@@ -127,16 +128,12 @@ $$
 
 La integración *inversa* elimina la fluctuación que afecta a la RI al cuadrado
 en bruto y produce una curva suave cuya pendiente es la tasa de decaimiento.
-El ruido de fondo haría que $E(t)$ se estabilizara, así que la integración se
-trunca donde la recta de decaimiento ajustada cruza el suelo de ruido y la
-cola que falta se compensa suponiendo un decaimiento exponencial.
-
 Los tiempos de reverberación provienen de un ajuste lineal por mínimos
 cuadrados sobre un rango de evaluación, extrapolado a una caída completa de
-60 dB, $T = -60/\text{slope}$: **EDT** de 0 a −10 dB (reverberación
-percibida), **T20** de −5 a −25 dB y **T30** de −5 a −35 dB. Los repartos de
-energía en una frontera temprano/tardío dan la **claridad** y la
-**definición**,
+60 dB, $T = -60/\text{slope}$: **T20** de −5 a −25 dB y **T30** de −5 a
+−35 dB, con el **EDT** sobre los primeros 10 dB (reverberación percibida).
+Los repartos de energía en una frontera temprano/tardío dan la **claridad**
+y la **definición**,
 
 $$
 C_{te} = 10 \log_{10} \frac{\int_0^{te} p^2\ dt}{\int_{te}^{\infty} p^2\ dt}\ \text{dB}, \qquad
@@ -149,23 +146,85 @@ tiene una **diferencia apenas perceptible** (ISO 3382-1 Tabla A.1: EDT 5 %,
 C80 1 dB, D50 0,05, Ts 10 ms) que fija con qué precisión merece la pena
 informarlo.
 
-**Dónde está $t = 0$.** Las tres integrales de energía empiezan en la llegada del
-**sonido directo**, no al principio del archivo. La ISO 3382-1, A.3.4, sitúa ese
-punto donde la respuesta sube por primera vez de forma apreciable por encima del
-fondo estando todavía más de 20 dB por debajo de su máximo, y `room_parameters`
-aplica ese disparo banda a banda antes de integrar, de modo que cualquier retardo
-de propagación y de sistema que arrastre la grabación se elimina automáticamente:
-una RI medida no necesita recorte manual. Importa de forma asimétrica. Los tiempos
-de reverberación usan solo la *pendiente* del decaimiento y les da igual dónde
-empiece, pero C50, C80 y $T_\mathrm{S}$ integran *desde* $t = 0$, así que un origen situado
-un milisegundo tarde deja fuera parte del sonido directo y puede mover C50 y C80
-varios decibelios y $T_\mathrm{S}$ decenas de milisegundos, y dejar T20 y T30 casi
-intactos: el error es invisible en el número que todo el mundo comprueba. El
-detector yerra deliberadamente por el lado temprano, que es la dirección
-inofensiva. De ahí salen dos reglas de trabajo: no recortes nunca una RI a mano
-para quitarle el retardo previo, y desconfía de los C50/C80 de una grabación
-cuyo sonido directo sea débil o venga precedido de resonancias por un procesado
-externo, porque entonces el disparo puede llegar tarde.
+<span id="como-se-analiza-el-decaimiento"></span>
+
+### Cómo se analiza el decaimiento
+
+Entre la respuesta grabada y esas fórmulas median cuatro decisiones, cada una
+tomada de un apartado de la norma.
+
+**El inicio del sonido directo se busca una sola vez, en la respuesta de
+banda ancha.** La ISO 3382-1, A.3.4, lo sitúa «donde la señal sube por
+primera vez de forma significativa por encima del fondo, pero está más de
+20 dB por debajo del máximo». `room_parameters` toma la primera muestra de la
+respuesta de banda ancha al cuadrado que queda a menos de 20 dB de su máximo,
+y todas las bandas cuentan el tiempo desde esa muestra: $t = 0$ es el mismo
+instante a 125 Hz y a 4 kHz. Cualquier retardo de propagación o del sistema
+que arrastre la grabación se elimina, así que una RI medida no necesita
+recorte manual. Cada integral que empieza en $t = 0$ se abre 1 ms antes, para
+que su borde caiga en el fondo y no dentro de la subida del sonido directo.
+
+**Cada banda se filtra con la técnica de inversión temporal.** Un filtro de
+banda sigue resonando después de lo que se le da, durante un tiempo del orden
+del inverso de su anchura de banda, y un decaimiento más corto que esa
+resonancia es el del filtro y no el de la sala. La ISO 3382-1, 4.2.2.3, y la
+NOTA del apartado 7.3 de la ISO 3382-2 responden con una sola pasada del
+filtro sobre la respuesta invertida en el tiempo: la resonancia cae entonces
+*antes* de cada sonido y ya no dentro de su decaimiento. Esa resonancia es
+energía de la banda, así que la integral inversa empieza antes del sonido
+directo, seis inversos de la anchura de banda por delante, y 0 dB es toda la
+energía de la banda. La curva de reverberación de una banda empieza por eso
+en un tiempo negativo y en $t = 0$ ya está un poco por debajo de 0 dB.
+
+**El ruido se resta y la integración se trunca.** El ruido de fondo haría que
+$E(t)$ se estabilizara. La potencia de ruido se toma de la última décima
+parte del registro; se ajusta una recta a la respuesta de banda al cuadrado,
+la integración se detiene donde esa recta cruza el ruido, y la parte cortada
+se repone como una cola exponencial con la tasa de los últimos 10 dB por
+encima del ruido (ISO 3382-1, 5.3.3, ecuación (3)). La potencia de ruido se
+resta además de cada muestra anterior a ese punto; el apartado 5.3.3 no
+prescribe la resta y el apartado 6 la admite («Pueden utilizarse otros
+algoritmos que den resultados similares»). `truncation_level` dice, por
+banda, a cuántos decibelios bajo 0 dB empieza esa cola, y un tiempo de
+decaimiento cuyo rango llega a menos de 10 dB de ella es NaN, no un ajuste
+metido en la cola.
+
+**Las medidas tempranas se enventanan antes de filtrarse.** El EDT, la
+claridad, la definición y el tiempo central dependen de *cuándo* llega la
+energía, y el retardo de un filtro de banda mueve energía a través de
+cualquier frontera que se trace después de él. A.3.4 pide «enventanar en el
+tiempo la respuesta al impulso de banda ancha antes de cualquier filtrado»;
+[el apartado sobre los cocientes de energía](#claridad-definicion-y-tiempo-central-la-ventana-va-antes-que-el-filtro)
+enseña lo que eso cambia.
+
+```python
+# `np`, `fs`, `ir`, `res` y `room` vienen del bloque de arriba.
+curve = room.decay_curve(ir, fs, band=125.0)     # la curva de reverberación de una banda
+print(curve.quantity, round(float(curve.times[0]), 3))
+# reverberation -0.067: seis inversos de la anchura de banda antes del sonido directo
+print(round(float(np.interp(0.0, curve.times, curve.levels)), 2))   # -1.65 dB en t = 0
+
+early = room.decay_curve(ir, fs, band=125.0, quantity="early_decay")  # la curva de la que sale el EDT
+print(early.quantity, res.decay_filtering)       # early_decay time_reversed
+```
+
+**Cuando el inicio no se puede encontrar.** La regla de A.3.4 necesita un
+fondo del que subir. Cuando el máximo de la respuesta está menos de 35 dB por
+encima del ruido grabado antes de él, el inicio no se distingue de ese ruido;
+`room_parameters` lo dice con un `RoomAcousticsWarning`, y las medidas
+tempranas de ese resultado no deben usarse. En una respuesta con 29 dB ahí y
+250 ms de retardo previo, el tiempo central de la octava de 500 Hz dio 322 ms
+donde vale 71 ms. Graba con más limpieza, o da tú el inicio con
+`onset_time_s`, en segundos desde la primera muestra del registro. El error
+es asimétrico: los tiempos de reverberación usan solo la *pendiente* del
+decaimiento y apenas notan dónde empieza, mientras que C50, C80 y
+$T_\mathrm{S}$ integran *desde* $t = 0$, así que un inicio equivocado es
+invisible en el número que todo el mundo comprueba. De ahí sale una regla de
+trabajo: no recortes nunca una RI a mano para quitarle el retardo previo,
+porque el fondo anterior al sonido directo es lo que lee la regla. Un
+registro cortado en la llegada no da ningún aviso, tanto si el corte cayó en
+su sitio como si cayó 50 ms tarde; `onset_time_s` da el mismo inicio y deja
+el registro entero.
 
 <Video
   name="anim_schroeder"
@@ -178,8 +237,9 @@ externo, porque entonces el disparo puede llegar tarde.
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/schroeder_decay.webp" alt="Respuesta al impulso al cuadrado con su curva de decaimiento por integración inversa de Schroeder, y las ventanas de regresión EDT, T20 y T30 marcadas" width="80%" />
 
 *La RI al cuadrado dentada (gris) se integra hasta la curva suave de
-Schroeder (azul); las ventanas EDT, T20 y T30 se ajustan sobre esa curva y
-cada una se extrapola a un decaimiento de 60 dB.*
+Schroeder (azul), que acaba donde la integración se truncó en el ruido; los
+rangos de T20 y T30 se ajustan sobre esa curva, el EDT sobre sus primeros
+10 dB, y cada uno se extrapola a un decaimiento de 60 dB.*
 
 ```python
 import numpy as np
@@ -200,10 +260,14 @@ print(round(float(res.c80[0]), 2))                   # 3.05 dB
 print(round(float(res.d50[0]), 3))                   # 0.499
 print(round(float(res.ts[0]) * 1000, 0))             # 72 ms
 
-# Bandas de octava 125 Hz - 4 kHz (por defecto en ISO 3382-1); usa fraction=3 para tercios
-octaves = room.room_parameters(ir, fs)
-print(octaves.frequencies)                             # ~[126, 251, 501, 1000, 1995, 3981]
-print(octaves.t30_valid)                             # indicadores de rango dinámico por banda
+# Bandas de octava 125 Hz - 4 kHz (por defecto en ISO 3382-1); usa fraction=3 para tercios.
+# Una exponencial suave no tiene decaimiento dentro de una banda, solo la
+# respuesta del filtro a su primera muestra; la sustituye ruido bajo la misma envolvente.
+noisy = np.random.default_rng(3382).standard_normal(t.size) * np.exp(-13.8155 * t / 2.0)
+octaves = room.room_parameters(noisy, fs)
+print(octaves.frequencies.round())                   # [ 126.  251.  501. 1000. 1995. 3981.]
+print(octaves.t30.round(2))                          # [1.02 1.   1.04 1.   1.03 1.  ] s
+print(octaves.t30_valid.all())                       # True
 
 octaves.plot()               # barras EDT/T20/T30 + C50/C80 por banda (requiere matplotlib)
 room.decay_curve(ir, fs).plot()   # curva de Schroeder con los ajustes EDT/T20/T30
@@ -319,6 +383,103 @@ plt.show()
 
 </details>
 
+<span id="claridad-definicion-y-tiempo-central-la-ventana-va-antes-que-el-filtro"></span>
+
+### Claridad, definición y tiempo central: la ventana va antes que el filtro
+
+C50, C80, D50 y $T_\mathrm{S}$ preguntan cuánta energía llega antes de un
+instante. Un filtro de banda retrasa lo que deja pasar, y cuanto más estrecha
+la banda más largo el retardo: el filtro de tercio de octava de 100 Hz mide
+23 Hz de ancho, y su respuesta a un clic llega a 20 dB de su pico 24,5 ms
+después del clic. Si se filtra primero y se divide después, la energía que
+llegó pronto se cuenta como tardía. La ISO 3382-1, A.3.4, nombra el remedio,
+«enventanar en el tiempo la respuesta al impulso de banda ancha antes de
+cualquier filtrado», y su precio: «Las componentes temprana y tardía de la
+respuesta al impulso se filtran por separado, y los periodos de integración
+de las ecuaciones de A.2 se alargan para incluir la energía retrasada por los
+filtros». `room_parameters` hace eso. La parte temprana se corta de la
+respuesta de banda ancha, se filtra sola y se integra con toda su
+resonancia; la energía tardía es la que entrega la banda cuando se le da la
+respuesta desde la frontera en adelante.
+
+Dos impulsos lo demuestran en forma cerrada. Un sonido directo y una
+reflexión con la mitad de su presión 100 ms después tienen cuatro quintos de
+su energía antes de 50 ms y antes de 80 ms, en todas las bandas y con
+cualquier filtro: $D_{50}$ = 0,8 y $C_{50} = C_{80} = 10\lg 4$ = 6,02 dB.
+
+```python
+# `np`, `fs` y `room` son las importaciones del primer bloque.
+pair = np.zeros(int(1.5 * fs))
+pair[2400] = 1.0                          # el sonido directo, tras 50 ms de silencio
+pair[2400 + int(0.1 * fs)] = 0.5          # una reflexión 100 ms después, mitad de presión
+
+two = room.room_parameters(pair, fs, limits=(100.0, 101.0), fraction=3)   # el tercio de 100 Hz
+print(two.c50.round(2), two.c80.round(2), two.d50.round(3))   # [6.02] [6.02] [0.8]
+print(round(10 * np.log10(1.0 / 0.25), 2))                    # 6.02 dB, la forma cerrada
+print((1000 * two.ts).round(1))                               # [19.1] ms, 20 ms en forma cerrada
+```
+
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/window_before_filtering.svg" alt="Dos paneles sobre el mismo eje de tiempo, desde 30 milisegundos antes de un sonido directo hasta 300 milisegundos después, en la banda de tercio de octava de 100 hercios, con el sonido directo en cero y una reflexión con la mitad de presión a 100 milisegundos marcados. Arriba: la señal de banda de la respuesta entera, dividida 50 milisegundos después de su propio inicio en una parte contada como temprana y otra contada como tardía, donde la resonancia del sonido directo entra de lleno en la parte tardía y la claridad da 2,03 decibelios. Abajo: la parte temprana y la tardía cortadas de la respuesta de banda ancha a los 50 milisegundos y filtrada cada una por separado, toda la resonancia del sonido directo contada como temprana, y la claridad da 6,02 decibelios" width="88%" />
+
+*Los mismos dos impulsos en el tercio de octava de 100 Hz. Arriba, la señal
+de banda de la respuesta entera, dividida 50 ms después de su propio inicio
+(la primera muestra a menos de 20 dB de su pico, que es donde lo encuentra un
+análisis que busca el inicio banda a banda): la resonancia del sonido directo
+sigue llegando cuando cae la frontera, parte de ella se cuenta como tardía y
+$C_{50}$ da 2,03 dB. Abajo, la respuesta cortada a los 50 ms antes de
+cualquier filtro y cada parte filtrada sola: todo el sonido directo se queda
+en la parte temprana y $C_{50}$ son los 6,02 dB de la forma cerrada, tal como
+lo devuelve `room_parameters`.*
+
+<details>
+<summary>Mostrar el código de esta figura</summary>
+
+```python
+import matplotlib.pyplot as plt
+from phonometry.filters import OctaveFilterBank
+# `np`, `fs`, `room`, `pair` y `two` vienen del fragmento de arriba.
+
+bank = OctaveFilterBank(fs, fraction=3, order=6, limits=[95.0, 105.0])   # el tercio de 100 Hz
+cut = 2400 + int(0.05 * fs)                    # 50 ms después del sonido directo
+early = np.where(np.arange(pair.size) < cut, pair, 0.0)
+whole = bank.filter(pair, sigbands=True).bands[0]
+parts = [bank.filter(part, sigbands=True).bands[0] for part in (early, pair - early)]
+ms = 1000.0 * (np.arange(pair.size) - 2400) / fs
+
+# Filtrada entera, con los 50 ms contados desde el inicio de la propia señal de banda.
+start = int(np.argmax(whole ** 2 >= 0.01 * np.max(whole ** 2)))
+split = start + int(0.05 * fs)
+by_band = 10 * np.log10(np.sum(whole[start:split] ** 2) / np.sum(whole[split:] ** 2))
+print(round(float(by_band), 2), two.c50.round(2))    # 2.03 [6.02]
+
+fig, (top, bottom) = plt.subplots(2, 1, sharex=True)
+top.plot(ms[start:split], whole[start:split], label="contado como temprano")
+top.plot(ms[split:], whole[split:], label="contado como tardío")
+top.set_title(f"Filtrada entera y luego dividida: C50 = {by_band:.2f} dB")
+bottom.plot(ms, parts[0], label="parte temprana, filtrada sola")
+bottom.plot(ms, parts[1], label="parte tardía, filtrada sola")
+bottom.set_title(f"Cortada a los 50 ms, cada parte filtrada sola: C50 = {two.c50[0]:.2f} dB")
+bottom.set_xlim(-30.0, 300.0)
+bottom.set_xlabel("Tiempo tras el sonido directo [ms]")
+top.legend()
+bottom.legend()
+plt.show()
+```
+
+</details>
+
+El tamaño del efecto sigue a la anchura de banda. Con ruido que decae con un
+tiempo de reverberación de 1 s, buscando el inicio banda a banda y dividiendo
+después del filtro (lo que hacía phonometry hasta la 4.1.0), la media de 400
+registros, tomada en decibelios, quedaba 3,7 dB por debajo del C80 de forma
+cerrada en el tercio de octava de 100 Hz y 1,9 dB por debajo en la octava de
+63 Hz, con el tiempo central 34 ms y 19 ms más largo. Enventanados antes de
+filtrar, los mismos registros quedan 0,5 dB y 0,3 dB por debajo de él en la
+media, con el tiempo central 7 ms y 5 ms más largo. Un registro se dispersa
+en torno a su media unos 4 dB y 3 dB, y unos 24 ms y 18 ms, con cualquiera de
+los dos análisis. Desde 1 kHz hacia arriba los dos análisis coinciden a menos de 0,1 dB en las
+octavas y a menos de 0,4 dB en los tercios de octava.
+
 ### Leer EDT, T20 y T30 unos frente a otros
 
 Los tres tiempos extrapolan el mismo decaimiento de 60 dB desde ventanas
@@ -402,108 +563,407 @@ plt.show()
 
 </details>
 
-<span id="cuanto-rango-de-decaimiento-permite-el-suelo-de-ruido"></span>
+<span id="hasta-donde-fiarse-de-un-tiempo-de-decaimiento"></span>
 
-### Cuánto rango de decaimiento permite el suelo de ruido
+### Hasta dónde fiarse de un tiempo de decaimiento
 
-Una ventana de ajuste
-vale lo que el rango de decaimiento que tiene debajo. La **relación
-impulso-ruido** (INR) es la distancia de nivel entre el pico de la RI
-filtrada en banda y su suelo de ruido; la ventana de ajuste más un margen
-de seguridad debe caber dentro de ella, que es el requisito ISO 3382 de al
-menos 35 dB de rango útil de decaimiento para T20 y 45 dB para T30. Un
-rango escaso sesga el tiempo ajustado hacia arriba, hacia la cola plana que
-el suelo de ruido impone a la curva de decaimiento, y el sesgo crece en
-silencio antes de que el ajuste falle a la vista (Hak, Wenmaekers y van
-Luxemburg, 2012). `room_parameters` declara esa INR por banda como
-`dynamic_range` y endurece los límites de aceptación a 46 dB (T20) y 54 dB (T30)
-antes de
-marcar un valor como válido, de modo que el sesgo residual de truncado y
-compensación de un tiempo marcado válido quede dentro del 5 %: la DAP relativa
-que la Tabla A.1 tabula para el EDT y el valor que por costumbre se aplica a T20
-y T30, para los que la tabla no da ninguna.
-Cuando una banda no supera su indicador, el orden de remedios es: usa T20
-en lugar de T30 (su ventana necesita 10 dB menos de rango según los mínimos
-ISO, 8 dB con los límites endurecidos); sube la INR en la
-adquisición, porque duplicar la longitud del barrido o el número de
-promedios síncronos gana 3 dB cada vez; y solo entonces recurre al EDT,
-nunca a un ajuste estirado dentro del ruido.
+Tres cosas hacen que un tiempo de decaimiento esté mal sin que lo parezca:
+una banda demasiado estrecha para el decaimiento, un suelo de ruido demasiado
+cerca por debajo y un decaimiento que no es una sola recta.
+`room_parameters` mide las tres y las declara.
 
-**De dónde sale el suelo de ruido, y cómo perderlo.** El nivel de fondo se estima
-a partir de la **última décima parte** de la respuesta recortada por el origen,
-así que la grabación tiene que contener de verdad el fondo estacionario de la sala
-*después* de que el decaimiento haya terminado: medio segundo o más. Un archivo
-recortado al decaimiento audible, o un `length=` fijado solo al decaimiento, hace
-que el analizador mida señal en decaimiento como si fuera ruido: el suelo estimado
-queda demasiado alto, el punto de truncado se adelanta, la cola compensada se
-calcula desde el cruce equivocado y las marcas de validez por banda se aplican a
-un rango dinámico ficticio, todo ello sin error ni aviso. Graba silencio después
-de la excitación (el mismo silencio que pide la ISO 18233, 6.2.2.3), consérvalo en
-el archivo y deja que `room_parameters` encuentre el cruce en lugar de recortar a
-ojo. El diagnóstico de este fallo: un `dynamic_range` inverosímilmente grande en
-una banda que debería ser ruidosa, junto con una curvatura cercana a cero, es la
-firma de una cola de ruido ausente.
+**La banda.** Un filtro de anchura de banda $B$ no puede seguir un
+decaimiento mucho más rápido que su propia respuesta, y la ISO 3382-2, 7.3,
+traza la línea con el **producto anchura de banda por tiempo**:
+$B\,T > 16$ para el análisis directo tradicional y, en su NOTA, $B\,T > 4$
+con la técnica de inversión temporal. $B$ es la anchura de la banda en
+hercios, que el resultado lleva como `bandwidth` (0,71 veces la frecuencia
+central en una octava y 0,23 en un tercio de octava, ISO 3382-1, 7.1), y $T$
+el tiempo de reverberación leído en esa banda. La octava de 125 Hz mide
+89 Hz de ancho, así que el análisis directo necesita ahí $T$ > 0,18 s y el de
+inversión temporal 0,045 s; el tercio de octava de 100 Hz, de 23 Hz de ancho,
+necesita 0,70 s y 0,17 s. `room.min_reliable_reverberation_time(B)` devuelve
+el primero de cada par y `time_reversed=True` el segundo.
 
-Todo el balance cabe en un dibujo, y el sesgo que controla también.
+```python
+import warnings
+# `np`, `fs` y `room` son las importaciones del primer bloque.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range.svg" alt="Nivel frente al tiempo de una respuesta al impulso filtrada en una banda: el pico en 0 dB, la respuesta al impulso al cuadrado que cae como una recta, una meseta horizontal de ruido de fondo en menos 55 decibelios, una acotación vertical entre ambos etiquetada INR, el cruce de la recta ajustada con la estimación de ruido marcado como punto de truncado y la región posterior sombreada como cola compensada, y a la derecha una regla apilada con las ventanas de evaluación de EDT, T20 y T30, cada una con una prolongación rayada de margen de 15 decibelios y los umbrales de indicador de 46 y 54 decibelios marcados frente a la acotación de INR" width="92%" />
+# Un modo de sala a 125 Hz cuya energía cae 60 dB en 0,1 s, tras 50 ms de
+# silencio: B T = 9, un decaimiento que el análisis por defecto resuelve y
+# el directo no.
+grid = np.arange(fs) / fs
+mode = np.concatenate([np.zeros(2400),
+                       np.sin(2 * np.pi * 125.0 * grid) * 10.0 ** (-3.0 * grid / 0.1)])
 
-*El balance de niveles de una banda. La INR es todo el espacio vertical del que
-dispones; la ventana de evaluación más el margen de 15 dB del apartado 5.3.3 de la
-ISO 3382-1 tiene que caber dentro, que es de donde salen los 35 dB (T20) y los
-45 dB (T30). La integración se detiene donde la recta ajustada cruza la estimación
-de fondo, y la cola posterior se sustituye por la continuación exponencial del
-ajuste: una compensación cuyo sesgo residual es positivo, y por eso phonometry
-añade otros 11 dB y 9 dB de holgura antes de dar una banda por válida.*
+default = room.room_parameters(mode, fs, limits=(125.0, 126.0))
+print(default.decay_filtering, default.bandwidth.round(1))     # time_reversed [89.4]
+print(default.t20.round(3), default.t20_valid)                 # [0.1] [ True]
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_range_bias.svg" alt="Error porcentual del T20 y del T30 ajustados frente al rango dinámico devuelto, de 25 a 80 decibelios, para un decaimiento sintético de un segundo: ambos errores son positivos y crecen al reducirse el rango dinámico, el T30 sale de la banda sombreada de más menos cinco por ciento por debajo de unos 54 decibelios y el T20 por debajo de unos 46 decibelios, con marcas verticales en los mínimos ISO de 35 y 45 decibelios y la región marcada como no válida rayada" width="88%" />
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    forward = room.room_parameters(mode, fs, limits=(125.0, 126.0), decay_filtering="forward")
+print(forward.t20.round(3), forward.t20_valid)                 # [0.112] [False]
+print(caught[0].category.__name__)                             # RoomAcousticsWarning
+# T20 in the 125 Hz band is 0.11 s, so B T = 10.0: not above the 16 that
+#   ISO 3382-2:2008, 7.3 asks of forward analysis.
+#   decay_filtering='time_reversed' is reliable from B T > 4.
 
-*Un decaimiento sintético de $T$ = 1,0 s con su suelo de ruido barrido, medido con
-`room_parameters`. El sesgo es siempre **positivo**: la cola plana de ruido solo
-puede hacer que el decaimiento ajustado parezca más largo, y crece al reducirse
-el rango: +0,4 % con 70 dB, +1,3 % (T30) con 61 dB, +3,1 % con 55 dB, +6,6 % con
-46 dB y +8,8 % para el T20 con 37 dB, justo por encima del mínimo ISO. Ese es todo
-el argumento a favor de los indicadores endurecidos: con los propios mínimos de la
-ISO de 35 dB y 45 dB el sesgo que sobrevive ya queda fuera de la DAP del 5 %, y
-solo con 46 dB y 54 dB cae dentro. Por debajo de unos 34 dB el ajuste ni siquiera
-converge y los parámetros devuelven NaN, que es el fallo visible al que el sesgo
-se va acercando.*
+width = float(room.filter_bandwidth(125.0, 1))                 # 88.75 Hz para la nominal de 125 Hz
+print(round(room.min_reliable_reverberation_time(width), 3))                      # 0.18 s
+print(round(room.min_reliable_reverberation_time(width, time_reversed=True), 3))  # 0.045 s
+```
+
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_filter_limits.svg" alt="Error del T20 en tanto por ciento sobre un eje logarítmico frente al producto anchura de banda por tiempo, de 2 a 32, para un modo amortiguado en el centro de la octava de 125 hercios y del tercio de octava de 100 hercios, analizado en directo y con la técnica de inversión temporal: las dos curvas del análisis directo bajan desde varios cientos por ciento con un producto de 2 y cruzan la banda sombreada del cinco por ciento entre 8 y 11, las dos de inversión temporal empiezan cerca del treinta por ciento y están dentro de la banda desde un producto de 4, con líneas verticales de puntos en 4 y en 16" width="88%" />
+
+*El error del T20 en un decaimiento conocido en forma cerrada, un modo
+amortiguado en el centro de la banda, frente a $B\,T$: en cada punto, el
+mayor error de las dieciséis fases con las que puede empezar el modo.
+Analizado en directo (rojo), la resonancia del propio filtro se lee como
+reverberación: el T20 sale el doble de largo con $B\,T$ = 4 en la octava y
+todavía un 17 % más largo con 8. Con inversión temporal (azul), la misma banda queda a menos del
+4 % con $B\,T$ = 4 y a menos del 1,2 % desde 5. Las líneas de puntos son los dos
+límites de la ISO 3382-2, 7.3, cada uno donde su curva ya ha entrado con
+margen en la diferencia apenas perceptible del 5 %.*
 
 <details>
 <summary>Mostrar el código de esta figura</summary>
 
 ```python
 import matplotlib.pyplot as plt
-# `np`, `fs` y `room` son las importaciones del bloque de decaimiento de arriba.
+# `np`, `fs`, `room` y `warnings` vienen del fragmento de arriba.
 
-rng = np.random.default_rng(3382)
-grid = np.arange(int(3.0 * fs)) / fs
-clean = rng.standard_normal(grid.size) * np.exp(-3.0 * np.log(10.0) * grid)
-noise = rng.standard_normal(grid.size)
-peak = float(np.max(np.abs(clean)))
 
-ranges, bias20, bias30 = [], [], []
-for inr in range(25, 81, 3):
-    res = room.room_parameters(clean + noise * peak * 10 ** (-inr / 20.0),
-                               fs, limits=None)
-    ranges.append(float(res.dynamic_range[0]))
-    bias20.append(100.0 * (float(res.t20[0]) - 1.0))
-    bias30.append(100.0 * (float(res.t30[0]) - 1.0))
+def worst_error(centre, fraction, product, filtering):
+    """Mayor error del T20, en tanto por ciento, de un modo amortiguado con 16 fases iniciales."""
+    t60 = product / float(room.filter_bandwidth(centre, fraction))
+    span = np.arange(round(max(3.0 * t60, 0.5) * fs)) / fs
+    errors = []
+    for phase in np.arange(16) * np.pi / 16:
+        tone = np.sin(2.0 * np.pi * centre * span + phase) * 10.0 ** (-3.0 * span / t60)
+        record = np.concatenate([np.zeros(round(0.05 * fs)), tone])
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", room.RoomAcousticsWarning)   # por debajo del límite a propósito
+            res = room.room_parameters(record, fs, limits=(0.9 * centre, 1.1 * centre),
+                                       fraction=fraction, decay_filtering=filtering)
+        errors.append(100.0 * abs(float(res.t20[0]) / t60 - 1.0))
+    return max(errors)
 
+
+products = (2.0, 2.5, 3.0, 4.0, 5.0, 6.0, 8.0, 11.0, 16.0, 23.0, 32.0)
+cases = ((125.0, 1, "-o"), (100.0, 3, "--s"))
 fig, ax = plt.subplots()
-ax.plot(ranges, bias20, "-o", label="T20")
-ax.plot(ranges, bias30, "-s", label="T30")
-ax.axhspan(-5.0, 5.0, alpha=0.15)
-for limit, name in ((35.0, "ISO T20"), (45.0, "ISO T30"),
-                    (46.0, "indicador T20"), (54.0, "indicador T30")):
-    ax.axvline(limit, ls=":", alpha=0.6)
-ax.set_xlabel("dynamic_range (INR) [dB]")
-ax.set_ylabel("Error del tiempo de decaimiento ajustado [%]")
+for filtering in ("forward", "time_reversed"):
+    for centre, fraction, style in cases:
+        ax.loglog(products, [worst_error(centre, fraction, each, filtering) for each in products],
+                  style, label=f"{filtering}, {centre:g} Hz, 1/{fraction} de octava")
+ax.axhspan(1e-4, 5.0, alpha=0.15)          # la diferencia apenas perceptible del 5 %
+for limit in (4.0, 16.0):                   # los dos límites de la ISO 3382-2, 7.3
+    ax.axvline(limit, ls=":")
+ax.set_xlabel("Ancho de banda por tiempo de reverberación  B T")
+ax.set_ylabel("Error de T20, con cualquier signo [%]")
 ax.legend()
 plt.show()
+
+# Las filas de la tabla de abajo: directo octava, directo tercio, inversión octava, inversión tercio.
+for product in (4.0, 5.0, 8.0, 16.0):
+    print(product, [round(worst_error(centre, fraction, product, filtering), 2)
+                    for filtering in ("forward", "time_reversed")
+                    for centre, fraction, _ in cases])
+# 4.0 [117.71, 55.62, 3.69, 1.62]
+# 5.0 [62.78, 29.6, 1.11, 0.51]
+# 8.0 [17.08, 9.16, 0.38, 0.05]
+# 16.0 [1.2, 0.51, 0.13, 0.01]
 ```
 
 </details>
+
+| $B\,T$ | Directo, octava de 125 Hz | Directo, tercio de octava de 100 Hz | Inversión temporal, octava de 125 Hz | Inversión temporal, tercio de octava de 100 Hz |
+| :--- | ---: | ---: | ---: | ---: |
+| 4 | +118 % | +56 % | +3,7 % | +1,6 % |
+| 5 | +63 % | +30 % | +1,1 % | +0,5 % |
+| 8 | +17 % | +9,2 % | +0,4 % | +0,05 % |
+| 16 | +1,2 % | +0,5 % | +0,13 % | +0,01 % |
+
+**Los indicadores.** `t20_valid` y `t30_valid` son verdaderos cuando se
+cumplen tres pruebas: el tiempo se pudo evaluar, el rango dinámico llega a
+46 dB (T20) o 54 dB (T30), y `bandwidth` por el tiempo de decaimiento supera
+el límite del análisis usado, 4 por defecto y 16 con
+`decay_filtering="forward"`. `edt_valid` pide 35 dB y toma el producto con
+seis veces `early_decay_span`, el tiempo que tardaron los primeros 10 dB: el
+tiempo de decaimiento de una recta que cae igual de rápido, que debe superar
+16 porque la curva de la que sale el EDT se enventana y no se invierte en el
+tiempo. Una banda que no supera la prueba del apartado 7.3 lanza además un
+`RoomAcousticsWarning` que nombra la banda más baja que no la supera, su
+tiempo de decaimiento y su $B\,T$, como arriba; los indicadores `t20_valid`
+y `t30_valid` señalan las demás.
+
+**La forma.** Un tiempo de reverberación representa un decaimiento entero
+solo si el decaimiento es una recta. El anexo B de la ISO 3382-2 da dos
+indicadores y el resultado lleva los dos. `nonlinearity_t20` y
+`nonlinearity_t30` son $\xi = 1000\,(1 - r^2)$, en tanto por mil, con $r$ el
+coeficiente de correlación de la recta ajustada sobre su rango (ecuación
+(B.3)): los valores típicos van de 0 ‰ a 5 ‰, y por encima de 10 ‰ la curva
+queda lejos de una recta. `curvature` es $C = 100\,(T_{30}/T_{20} - 1)$, en
+tanto por ciento: de 0 % a 5 % es lo típico, y por encima del 10 % no hay una
+sola pendiente.
+
+```python
+# Otra vez la respuesta de ejemplo del primer bloque: ruido que decae en 1,2 s.
+span = np.arange(2 * fs) / fs
+measured = np.random.default_rng(1).standard_normal(span.size) * np.exp(-3 * np.log(10) / 1.2 * span)
+per_band = room.room_parameters(measured, fs)
+
+print((per_band.bandwidth * per_band.t20).round())   # [ 105.  221.  428.  888. 1751. 3397.]  B T
+print(per_band.nonlinearity_t20.round(1))            # [ 3.1 16.5  3.1  2.1  0.8  0.3] por mil
+print(per_band.curvature.round(1))                   # [ 2.2 -4.8  2.1 -2.9 -2.4  0.9] %
+print(per_band.t20_valid.all(), per_band.edt_valid.all())   # True True
+```
+
+La octava de 250 Hz de ese registro da $\xi$ = 16,5 ‰ sobre su rango de T20:
+una sola realización de ruido en una banda de 178 Hz de ancho se aparta tanto
+de una recta, y el T20 (1,24 s) y el T30 (1,18 s) de esa banda discrepan un
+5 %. Una sala medida hace lo mismo en sus bandas bajas, y por eso un tiempo de
+reverberación informado es una media sobre posiciones y el indicador viaja
+con él.
+
+<span id="cuanto-rango-de-decaimiento-permite-el-suelo-de-ruido"></span>
+
+### Cuánto rango de decaimiento permite el suelo de ruido
+
+Una ventana de ajuste vale lo que el rango de decaimiento que tiene debajo.
+La **relación impulso-ruido** (INR) es la distancia de nivel entre el pico de
+la RI filtrada en banda y su suelo de ruido, y `room_parameters` la declara
+por banda como `dynamic_range`. La ISO 3382-1, 5.3.3, da la regla para una
+integración que se detiene en el ruido y no añade nada por la cola que
+cortó: el ruido debe quedar al menos el rango de evaluación más 15 dB por
+debajo del máximo, 35 dB para T20 y 45 dB para T30, para que el tiempo no
+salga más de un 5 % más corto (Hak, Wenmaekers y van Luxemburg, 2012, estudian lo
+que el rango de decaimiento le hace a cada parámetro derivado).
+`room_parameters` compensa esa cola y resta el ruido, así que lo que queda es
+un error de otra clase: pequeño en la media y disperso de un registro a otro.
+Sus indicadores piden **46 dB (T20), 54 dB (T30) y 35 dB (EDT)**, los rangos
+a partir de los cuales el ruido mueve un valor dado por válido menos de un
+2 % de media. Por debajo de su indicador un valor puede devolverse igualmente;
+a menos de 10 dB de la cola compensada es NaN.
+
+Cuando una banda no supera su indicador, el orden de remedios es: usa T20
+en lugar de T30 (necesita 8 dB menos); sube la INR en la adquisición, porque
+duplicar la longitud del barrido o el número de promedios síncronos gana 3 dB
+cada vez; y solo entonces recurre al EDT, nunca a un ajuste estirado dentro
+del ruido.
+
+**De dónde sale el suelo de ruido.** La potencia de ruido es la media de la
+última décima parte del registro, así que la grabación debe contener el fondo
+estacionario de la sala *después* de que el decaimiento haya terminado; la
+ISO 3382-1, 4.2.2.3, recomienda como mínimo cinco segundos más el tiempo de
+reverberación esperado. Un registro cortado durante el decaimiento no tiene
+suelo que leer, porque su última décima parte sigue siendo sonido que decae.
+El análisis integra entonces hasta el final del registro y continúa más allá
+la recta ajustada, y `dynamic_range` dice cuánto decae el propio registro. Un
+decaimiento de 1 s cortado a los 0,8 s declara 51 dB y 54 dB en las octavas
+de 500 Hz y 1 kHz y conserva su T20 (1,02 s y 1,00 s); cortado a los 0,6 s
+declara unos 40 dB y devuelve NaN para T20 y T30; cortado a los 0,4 s los
+cocientes de energía descansan en una cola extrapolada, y un
+`RoomAcousticsWarning` lo dice. El silencio digital añadido a un registro no
+es un fondo: los ceros se dejan fuera y el rango es el del registro.
+
+**Cuando el ruido entierra una banda.** El truncamiento se apoya en una recta
+ajustada a la respuesta desde 5 dB bajo su máximo suavizado hasta 10 dB sobre
+el ruido. Una banda con tan poco margen que la respuesta cae menos de 0,5 dB
+en ese tramo no da recta: T20 y T30 son NaN, `truncation_level` es `inf`, no
+se trunca ni se añade nada, y EDT, C50, C80, D50 y $T_\mathrm{S}$ son los del
+registro entero, ruido incluido. Cuando el registro contiene su fondo antes
+del sonido directo y acaba en él, un `RoomAcousticsWarning` nombra la más
+baja de esas bandas; `truncation_level` es `inf` en todas ellas. En la capilla medida más abajo, con ruido blanco 45 dB bajo el máximo del
+registro, el tercio de octava de 250 Hz conserva 27 dB de rango dinámico y su
+tiempo central da 2,55 s donde el de la sala es 0,26 s: un valor que se
+descarta, como dice el aviso.
+
+Todo el balance cabe en un dibujo, y lo que el ruido sigue moviendo en otro.
+
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range.svg" alt="Nivel frente al tiempo de una respuesta al impulso filtrada en una banda: el pico en 0 dB, la respuesta al impulso al cuadrado cayendo como una recta, una meseta horizontal de ruido de fondo en menos 55 decibelios, una acotación vertical entre ambos etiquetada INR, el cruce de la recta ajustada con la estimación de ruido marcado como punto de truncado y la región posterior sombreada como cola compensada, y a la derecha una regla apilada con las ventanas de evaluación de EDT, T20 y T30, cada una con una prolongación rayada de margen de 15 decibelios y los umbrales de indicador de 35, 46 y 54 decibelios marcados frente a la acotación de INR" width="92%" />
+
+*El balance de niveles de una banda. La INR es todo el espacio vertical del
+que dispones. Las prolongaciones rayadas son los 15 dB que el apartado 5.3.3
+de la ISO 3382-1 pide más allá de cada ventana cuando la cola no se compensa,
+que es de donde salen los 35 dB (T20) y los 45 dB (T30). La integración se
+detiene donde la recta ajustada cruza la estimación de fondo, y la cola
+posterior se sustituye por la continuación exponencial del decaimiento. Las
+líneas verdes son los rangos que phonometry pide antes de dar por válidos el
+EDT, el T20 y el T30.*
+
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_range_bias.svg" alt="Dos paneles con un eje de porcentaje común, la octava de 1 kilohercio y el tercio de octava de 100 hercios, que representan frente al rango dinámico devuelto, de 46 a 73 decibelios, cuánto mueve un suelo de ruido el T20 y el T30 de 24 decaimientos sintéticos de un segundo: las dos líneas de media se mantienen a menos de medio punto porcentual de cero en ambos paneles, mientras que la banda que contiene los 24 registros no se aparta más de un tres por ciento de cero en la octava y llega al once por ciento para el T20 y al ocho por ciento para el T30 en el tercio de octava junto a los indicadores de 46 y 54 decibelios, y se estrecha al crecer el rango" width="92%" />
+
+*Veinticuatro registros de ruido que decae con $T$ = 1,0 s, cada uno
+analizado con y sin suelo de ruido: el eje vertical es lo que movió el ruido
+por sí solo. En la octava de 1 kHz un T20 dado por válido se movió un +0,3 %
+de media y un 2,6 % como máximo con 46,5 dB, y el T30 un −0,1 % y un 1,1 %
+con 54,5 dB. En el tercio de octava de 100 Hz las medias son igual de pequeñas
+(−0,2 % y +0,4 %), pero registros sueltos se movieron hasta un 11 % (T20) y un
+7,7 % (T30) con esos rangos. El indicador acota la media; un solo registro de
+una banda estrecha se queda dentro de la diferencia apenas perceptible del
+5 % a partir de unos 52 dB (T20) y 60 dB (T30).*
+
+<details>
+<summary>Mostrar el código de esta figura</summary>
+
+```python
+import matplotlib.pyplot as plt
+# `np`, `room` y `warnings` vienen de los fragmentos de arriba.
+
+fs_low = 16000                 # suficiente para las dos bandas, y cuatro veces más rápido
+draws = 24
+samples = round(3.0 * fs_low)
+envelope = 10.0 ** (-3.0 * np.arange(samples) / fs_low)        # T = 1,0 s
+targets = np.arange(46.5, 73.0, 2.0)
+
+
+def analysed(record, limits, fraction):
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+        return room.room_parameters(record, fs_low, limits=limits, fraction=fraction)
+
+
+def shifts(centre, fraction):
+    """Rango dinámico medio por nivel de ruido, y el desplazamiento de T20 y T30 por registro."""
+    limits = (0.9 * centre, 1.1 * centre)
+    ranges = np.empty((targets.size, draws))
+    t20 = np.full((targets.size, draws), np.nan)
+    t30 = np.full((targets.size, draws), np.nan)
+    for draw in range(draws):
+        rng = np.random.default_rng(3382 + draw)
+        clean = np.concatenate([np.zeros(round(0.05 * fs_low)),
+                                rng.standard_normal(samples) * envelope])
+        noise = rng.standard_normal(clean.size)
+        peak = float(np.max(np.abs(clean)))
+        quiet = analysed(clean, limits, fraction)
+        # Una pasada con el ruido 60 dB por debajo del pico del registro dice
+        # cuánto se aparta de esa cifra el rango dinámico de la banda.
+        probe = analysed(clean + 1e-3 * peak * noise, limits, fraction)
+        offset = float(probe.dynamic_range[0]) - 60.0
+        for row, target in enumerate(targets):
+            res = analysed(clean + peak * 10.0 ** (-(target - offset) / 20.0) * noise,
+                           limits, fraction)
+            ranges[row, draw] = res.dynamic_range[0]
+            if res.t20_valid[0]:
+                t20[row, draw] = 100.0 * (res.t20[0] / quiet.t20[0] - 1.0)
+            if res.t30_valid[0]:
+                t30[row, draw] = 100.0 * (res.t30[0] / quiet.t30[0] - 1.0)
+    return ranges.mean(axis=1), t20, t30
+
+
+fig, axes = plt.subplots(1, 2, sharey=True, figsize=(12.5, 5.6))
+for ax, (centre, fraction, title) in zip(
+        axes, ((1000.0, 1, "octava de 1 kHz"), (100.0, 3, "tercio de octava de 100 Hz"))):
+    ranges, t20, t30 = shifts(centre, fraction)
+    for values, name in ((t20, "T20"), (t30, "T30")):
+        flagged = np.sum(np.isfinite(values), axis=1) >= draws // 2
+        ax.fill_between(ranges[flagged], np.nanmin(values[flagged], axis=1),
+                        np.nanmax(values[flagged], axis=1), alpha=0.2)
+        ax.plot(ranges[flagged], np.nanmean(values[flagged], axis=1), "-o", label=name)
+        first = int(np.argmax(flagged))
+        print(title, name, round(float(ranges[first]), 1),
+              round(float(np.nanmean(values[first])), 1),
+              round(float(np.nanmax(np.abs(values[first]))), 1))
+    for limit in (46.0, 54.0):               # los indicadores de T20 y T30
+        ax.axvline(limit, ls="--")
+    for jnd in (-5.0, 5.0):
+        ax.axhline(jnd, ls="-.")
+    ax.set_title(title)
+    ax.set_xlabel("dynamic_range [dB]")
+axes[0].set_ylabel("Desplazamiento del tiempo de decaimiento por el ruido [%]")
+axes[1].legend()
+plt.show()
+# octava de 1 kHz T20 46.5 0.3 2.6
+# octava de 1 kHz T30 54.5 -0.1 1.1
+# tercio de octava de 100 Hz T20 46.5 -0.2 11.1
+# tercio de octava de 100 Hz T30 54.5 0.4 7.7
+```
+
+</details>
+
+<span id="otros-rangos-de-evaluacion-decay_time"></span>
+
+### Otros rangos de evaluación: `decay_time`
+
+T20, T30 y EDT son los rangos de la ISO 3382. Otras normas leen la misma
+curva de decaimiento sobre otros rangos, y `room.decay_time` toma el rango
+como argumento: los dos niveles en los que empieza y acaba el ajuste, el más
+alto primero. Devuelve un `DecayTimeResult` con una entrada de `times` por
+banda, el `dynamic_range`, la `bandwidth`, el `truncation_level` y la
+`nonlinearity` de cada una, y un único indicador `valid` que aplica las
+pruebas de los apartados anteriores.
+
+| Norma | Qué pide | Llamada |
+| :--- | :--- | :--- |
+| ISO 10848-1:2017, 7.3.4 | tiempo de reverberación estructural: «El rango de evaluación debe estar entre 5 dB y 15 dB» | `evaluation_range=(-5.0, -15.0)` |
+| ISO 17497-1:2004, 7.5 | coeficiente de dispersión: «Fijar el límite de integración en −30 dB y evaluar el tiempo de reverberación en el rango entre −5 dB y −20 dB» | `evaluation_range=(-5.0, -20.0), integration_limit=-30.0` |
+| ISO 3741:2010, 8.7 | potencia acústica en cámara reverberante: «solo los primeros 10 dB o 15 dB del decaimiento», sin decir dónde empiezan | `evaluation_range=(0.0, -10.0)` o `(0.0, -15.0)` desde el nivel inicial; `(-5.0, -15.0)` o `(-5.0, -20.0)` con el inicio de la ISO 3382-2, 5 dB por debajo de él |
+
+Un rango que empieza por debajo de 0 dB se ajusta sobre la curva de
+reverberación, como el T20; un rango que empieza en 0 dB se ajusta desde el
+inicio del sonido directo sobre la curva de la respuesta enventanada, como el
+EDT. Con `integration_limit` la integración inversa se detiene a ese nivel
+por debajo de la recta de decaimiento ajustada en el sonido directo y no se
+añade cola, cuando eso llega antes que el ruido.
+
+El $B\,T > 4$ del análisis con inversión temporal está enunciado para el T20
+y el T30 (la NOTA del apartado 7.3 de la ISO 3382-2:2008) y, en bandas de
+tercio de octava, para el tiempo de reverberación estructural (ISO
+10848-1:2017, 7.3.5). `valid` y el aviso lo aplican solo donde se ha medido
+que se cumple: en un rango que empieza 5 dB abajo o más y abarca 20 dB o más,
+en cualquier banda, o 10 dB o más en una banda de tercio de octava o más
+estrecha. Cualquier otro rango conserva el $B\,T > 16$ del análisis en
+directo, se use el análisis que se use. En un modo amortiguado con $B\,T$
+justo por encima de 4, con ocho fases de inicio, el T20 sale como mucho un
+3,7 % más largo en una banda de octava y el rango de 5 dB a 15 dB un 5,2 %
+más largo en una de tercio de octava, pero un 10,7 % más largo en una de
+octava. Un rango que empieza 3 dB abajo, que la NOTA del apartado 7.3.4 de
+la ISO 10848-1:2017 da por factible en frecuencias bajas y medias, sale ahí
+hasta un 18 % más largo, y uno que empieza 1 dB abajo hasta un 46 %. Desde
+$B\,T$ = 16 todos quedan a menos de un 1 %.
+
+```python
+# `measured` y `per_band` son la respuesta de ejemplo y su resultado, del
+# apartado sobre hasta dónde fiarse de un tiempo de decaimiento.
+structural = room.decay_time(measured, fs, limits=(100.0, 3150.0), fraction=3,
+                             evaluation_range=(-5.0, -15.0))
+print(type(structural).__name__, structural.times.size)     # DecayTimeResult 16
+print(structural.evaluation_range, structural.valid.all())  # (-5.0, -15.0) True
+
+scattering = room.decay_time(measured, fs, limits=(100.0, 5000.0), fraction=3,
+                             evaluation_range=(-5.0, -20.0), integration_limit=-30.0)
+first_15 = room.decay_time(measured, fs, evaluation_range=(0.0, -15.0))
+print(first_15.times.round(2))                              # [1.13 1.39 1.2  1.17 1.18 1.18] s
+
+# El rango por defecto es el del T20, y devuelve lo mismo que room_parameters.
+print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # True
+```
+
+<span id="lo-que-el-analisis-no-arregla"></span>
+
+### Lo que el análisis no arregla
+
+- **Menos de 30 dB de decaimiento.** Los cocientes de energía y el tiempo
+  central integran hasta el final del decaimiento, y una banda que cae menos
+  de 30 dB antes de su suelo de ruido o del final del registro deja más parte
+  de esa integral a una cola extrapolada de la que el cociente soporta. El
+  aviso nombra la más baja de esas bandas, y un `truncation_level` por encima
+  de −30 dB las señala todas; no hay número que rescatar.
+- **El EDT en bandas estrechas.** Los primeros 10 dB de un decaimiento han
+  pasado antes de que un filtro estrecho tenga mucho que decir de ellos. En
+  registros sueltos de ruido que decae con $T$ = 1 s (60 registros, 70 dB de
+  rango), el EDT del tercio de octava de 100 Hz salió un 10 % más largo de media
+  con una desviación típica del 34 %, donde el T20 se dispersó un 16 % y el
+  T30 un 11 %; en la octava de 1 kHz los tres se dispersan un 5 %, un 3 % y un
+  2 %. `edt_valid` señala las bandas que el filtro no puede resolver; la
+  dispersión no la puede quitar.
+- **La dispersión de un solo registro.** Esas desviaciones típicas son una
+  propiedad del ruido en una banda de esa anchura, no del análisis: el
+  análisis de la 4.1.0 daba las mismas (16 % y 11 % para T20 y T30 en ese
+  tercio de octava). Solo más registros las bajan, que es para lo que sirve
+  [promediar sobre posiciones](#promediar-sobre-posiciones).
 
 ### Por debajo de la frecuencia de Schroeder: modos, no decaimiento
 
@@ -543,28 +1003,41 @@ se organiza en ese patrón nodal (2,1).
 | `fs` | int | Hz | > 0 | Frecuencia de muestreo |
 | `limits` | (float, float) o `None` | Hz | por defecto `(125.0, 4000.0)` | Límites de centros de banda; `None` = banda única de banda ancha |
 | `fraction` | int | — | `1` (octava, por defecto) / `3` (tercio) | Fracción de ancho de banda |
-| `zero_phase` | bool | — | defecto `False` | Filtrado de octava hacia delante y atrás (NOTA de ISO 3382-2, 7.3, que relaja $B\,T > 16$ a $B\,T > 4$); elimina el retardo de grupo del filtro antes de la integración inversa y reduce aproximadamente a la mitad el sesgo de T30 corto a 125 Hz (~+4,9 % → +2,4 % con $T$ = 0,2 s). `decay_curve` también lo acepta |
+| `decay_filtering` | str | — | `"time_reversed"` (por defecto) / `"forward"` | Cómo se filtra cada banda para los tiempos de decaimiento: una pasada sobre la respuesta invertida en el tiempo (ISO 3382-1, 4.2.2.3; NOTA de ISO 3382-2, 7.3), fiable para $B\,T > 4$, o la pasada directa tradicional, fiable para $B\,T > 16$. `room.DECAY_FILTERINGS` guarda los dos valores |
+| `onset_time_s` | float o `None` | s | por defecto `None` | Inicio del sonido directo, desde la primera muestra del registro. `None` lo busca con la regla de la ISO 3382-1, A.3.4, sobre la respuesta de banda ancha |
+| `zero_phase` | bool o `None` | — | por defecto `None` | Obsoleto desde la 4.2.0 y eliminado en la 5.0.0. Ya no tiene efecto: cualquier valor lanza un `DeprecationWarning` y el análisis es el que nombra `decay_filtering` |
 
-$B\,T$ es el **producto anchura de banda por tiempo**: $B$ la anchura de banda de
-la banda de análisis en hercios y $T$ el tiempo de reverberación en esa banda, en
-segundos. Los dos símbolos de esa celda no son el mismo $T$ que el del filtro:
-«$T$ = 0,2 s» se refiere al tiempo de reverberación. La octava de 125 Hz mide unos
-88 Hz de ancho, así que un decaimiento de 0,2 s da $B\,T \approx 18$ y apenas
-supera el umbral de 16 del apartado 7.3 de la ISO 3382-2; reduce el decaimiento a
-la mitad o pasa a tercios de octava y ya no lo supera, que es el régimen para el
-que existe la relajación de la NOTA.
+`decay_curve` y `decay_time` aceptan los mismos `decay_filtering` y
+`onset_time_s`. `decay_curve(ir, fs, band=None, fraction=1,
+quantity="reverberation")` devuelve la curva de decaimiento de una banda o de
+la respuesta de banda ancha, un `DecayCurve` que se lee por nombre como
+`.times` y `.levels`, con el `truncation_level` en el que se compensó;
+`quantity="early_decay"` devuelve la curva de la respuesta enventanada de la
+que sale el EDT (`room.DECAY_CURVE_QUANTITIES` guarda los dos valores).
+
+**Sobre `zero_phase`.** Hasta la 4.1.0, `zero_phase=True` filtraba cada banda
+hacia delante y hacia atrás, y esta página lo presentaba como la técnica de
+la NOTA del apartado 7.3 de la ISO 3382-2. No lo es: la técnica de la NOTA es
+una sola pasada del filtro sobre la respuesta invertida en el tiempo, y dos
+pasadas son otro filtro, con 6 dB de caída en los bordes de la banda donde el
+filtro normalizado tiene 3 dB, que resuena a los dos lados de cada sonido. En
+un modo amortiguado con $B\,T$ = 4 en una banda de tercio de octava daba un
+T20 entre un 31 % y un 32 % más corto y un T30 entre un 42 % y un 46 % más
+largo, según la fase con la que empieza el modo. El análisis por defecto es ahora la
+técnica de la NOTA, así que al argumento no le queda nada que elegir;
+quítalo, o pasa `decay_filtering="forward"` si lo que quieres es el análisis
+directo.
 
 Devuelve un `RoomAcousticsResult`: `frequencies` (centros de banda, o `None` en
 banda ancha), `edt`/`t20`/`t30` (s), `c50`/`c80` (dB), `d50`, `ts` (s),
-`dynamic_range` (dB, la INR por banda: pico filtrado en banda menos suelo de
-ruido), los indicadores `edt_valid`/`t20_valid`/`t30_valid`
-(ISO 3382-1, 5.3.3: ruido ≥ 25 dB por debajo del pico para EDT, endurecido a
-46 dB para T20 y 54 dB para T30 para que el sesgo de compensación de cola de un
-valor marcado como válido quede dentro de la DAP del 5 %) y `curvature`
-$C = 100\ (T_{30}/T_{20} - 1)$ % (valores por encima del 10 % señalan un
-decaimiento no recto). `decay_curve(ir, fs, band=None, fraction=1, zero_phase=False)`
-devuelve solo la curva de decaimiento para una banda o la respuesta de banda ancha, un
-`DecayCurve` que se lee por nombre como `.times` y `.levels`.
+`dynamic_range` (dB, la INR por banda: pico de la señal de banda al cuadrado
+sobre su suelo de ruido), `curvature` (%),
+`nonlinearity_t20`/`nonlinearity_t30` (‰), `truncation_level` (dB, el nivel
+de la cola compensada sobre la curva de reverberación), `bandwidth` (Hz),
+`early_decay_span` (s, el tiempo que tardaron los primeros 10 dB),
+`decay_filtering`, y los indicadores `edt_valid`/`t20_valid`/`t30_valid`
+descritos en
+[Hasta dónde fiarse de un tiempo de decaimiento](#hasta-donde-fiarse-de-un-tiempo-de-decaimiento).
 
 ### Promediar sobre posiciones
 
@@ -599,8 +1072,8 @@ valid = np.array([res.t30_valid for res in results])
 
 mean = np.nanmean(np.where(valid, t30, np.nan), axis=0)
 spread = np.nanstd(np.where(valid, t30, np.nan), axis=0)
-print(np.round(mean, 2))                  # [0.98 1.   1.02 1.02 1.03 1.01] s
-print(np.round(100.0 * spread / mean, 1))  # [4.5 4.3 4.8 5.1 4.9 4.8] %
+print(np.round(mean, 2))                  # [0.99 1.   1.02 1.02 1.03 1.01] s
+print(np.round(100.0 * spread / mean, 1))  # [5.  4.3 4.8 5.1 4.9 4.8] %
 print(int(valid.sum(axis=0).min()))        # 3 posiciones superaron la marca
 ```
 
@@ -678,7 +1151,7 @@ published = {
 computed = {"EDT": chapel.edt, "T20": chapel.t20, "T30": chapel.t30,
             "C50": chapel.c50, "C80": chapel.c80, "D50": chapel.d50, "Ts": chapel.ts}
 print(f"T30 a 1 kHz: {chapel.t30[10]:.2f} s, publicado {published['T30'][10]:.2f} s")
-# T30 a 1 kHz: 4.46 s, publicado 4.44 s
+# T30 a 1 kHz: 4.45 s, publicado 4.44 s
 
 # La Tabla A.1 de ISO 3382-1 da la diferencia apenas perceptible (JND) de EDT,
 #   C80, D50 y Ts; T20, T30 y C50 no tienen fila propia, y el test los somete a
@@ -694,40 +1167,52 @@ for name, values in published.items():
     worst = int(np.argmax(np.abs(in_jnds)))
     print(f"{np.sum(np.abs(in_jnds) <= 1)} de {len(bands)} bandas dentro de una JND para {name}, "
           f"peor {in_jnds[worst]:+.1f} JND a {bands[worst]} Hz")
-# 17 de 18 bandas dentro de una JND para EDT, peor +1.3 JND a 5000 Hz
-# 18 de 18 bandas dentro de una JND para T20, peor +0.5 JND a 250 Hz
-# 18 de 18 bandas dentro de una JND para T30, peor +0.6 JND a 250 Hz
-# 17 de 18 bandas dentro de una JND para C50, peor -1.5 JND a 100 Hz
-# 18 de 18 bandas dentro de una JND para C80, peor -0.9 JND a 100 Hz
-# 17 de 18 bandas dentro de una JND para D50, peor -1.8 JND a 100 Hz
-# 17 de 18 bandas dentro de una JND para Ts, peor +1.3 JND a 250 Hz
+# 15 de 18 bandas dentro de una JND para EDT, peor +1.4 JND a 5000 Hz
+# 18 de 18 bandas dentro de una JND para T20, peor +0.4 JND a 250 Hz
+# 18 de 18 bandas dentro de una JND para T30, peor +0.3 JND a 5000 Hz
+# 18 de 18 bandas dentro de una JND para C50, peor -0.6 JND a 630 Hz
+# 18 de 18 bandas dentro de una JND para C80, peor -0.5 JND a 630 Hz
+# 18 de 18 bandas dentro de una JND para D50, peor -0.7 JND a 630 Hz
+# 13 de 18 bandas dentro de una JND para Ts, peor -2.8 JND a 100 Hz
 ```
 
-T20, T30 y C80 caen sobre el valor publicado dentro de una diferencia
-apenas perceptible en las 18 bandas, EDT, C50, D50 y Ts en 17 de ellas, y el
-T30 a 1 kHz da 4,46 s frente a los 4,44 s publicados. Los cuatro desvíos son
-los dos casos límite que [el test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_room_nikolauskapelle_oracle.py)
-documenta y sujeta a tres JND en lugar de una. EDT a 5 kHz queda en +1,3 JND:
-la absorción del aire acorta el decaimiento en lo alto del rango, así que al
-ajuste de 0 a −10 dB le queda muy poco con lo que trabajar. Y las magnitudes
-que dependen de dónde empieza la respuesta: los cocientes de energía temprana
-a 100 Hz, C50 en −1,5 JND y D50 en −1,8, con C80 justo dentro en −0,9, y el
-tiempo central Ts a 250 Hz, en +1,3 JND. A 100 Hz el retardo de grupo de un
-filtro de tercio de octava es comparable a la división temprana/tardía de
-50 ms y 80 ms, así que dónde pone cada implementación el inicio de la
-respuesta decide buena parte del cociente; Ts es un tiempo contado desde ese
-mismo inicio, así que se mueve con él.
-Que dos implementaciones independientes coincidan tanto en decaimientos tan
-largos es lo más que permiten afirmar las definiciones de los parámetros.
+T20, T30, C50, C80 y D50 caen sobre el valor publicado dentro de una
+diferencia apenas perceptible en las 18 bandas, el EDT en 15 de ellas y el
+tiempo central en 13, y el T30 a 1 kHz da 4,45 s frente a los 4,44 s
+publicados. Los ocho desvíos son las dos familias que
+[el test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_room_nikolauskapelle_oracle.py)
+documenta y sujeta a tres JND en lugar de una.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/room_parameters_chapel.svg" alt="Parámetros ISO 3382 por banda de la capilla de San Nicolás en tercios de octava de 100 Hz a 5 kHz: barras de EDT, T20 y T30 que bajan de unos 4,7 s a 1,5 s, cada una con un marcador hueco en el valor que publica el depósito, sobre un segundo panel en el que las curvas calculadas de C50 y C80 siguen a los valores publicados a menos de un decibelio en todas las bandas salvo una, C50 a 100 Hz" width="92%" />
+El tiempo central sale *más corto* que el del libro de cálculo del depósito
+en 28 ms, 26 ms, 16 ms y 16 ms en las cuatro bandas de 100 Hz a 200 Hz y en 13 ms a
+315 Hz. Eso es el retardo del filtro de banda. Un análisis que toma el inicio
+de cada banda de la señal ya filtrada, como hacía phonometry hasta la 4.1.0,
+cae a menos de 1 ms del libro de cálculo a 100 Hz y a menos de 5 ms en las
+cinco bandas,
+así que los valores publicados llevan dentro ese retardo; `room_parameters`
+enventana la respuesta de banda ancha antes de filtrarla, que es lo que pide
+la ISO 3382-1, A.3.4, para que el retardo se quede fuera. Los dos coinciden
+donde los filtros son rápidos: a menos de 10 ms a 250 Hz y desde 400 Hz hacia
+arriba.
+
+El EDT queda por encima del valor publicado un 6,7 % a 160 Hz, un 5,04 % a
+200 Hz y un 7,1 % a 5 kHz, frente a una JND del 5 %. El EDT se ajusta sobre
+los primeros 10 dB, la parte de la curva a la que más forma dan el sonido
+directo y la elección de su inicio; a 5 kHz, además, la absorción del aire ha
+acortado el decaimiento a 1,2 s, y al ajuste le queda poco con lo que
+trabajar. Que dos implementaciones independientes coincidan en todos los
+cocientes de energía y en todos los tiempos de reverberación de decaimientos
+tan largos, y discrepen donde una de ellas deja dentro el retardo del filtro,
+es lo más que permiten afirmar las definiciones de los parámetros.
+
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/room_parameters_chapel.svg" alt="Parámetros ISO 3382 por banda de la capilla de San Nicolás en tercios de octava de 100 Hz a 5 kHz: barras de EDT, T20 y T30 que bajan de unos 4,7 s a 1,5 s, cada una con un marcador hueco en el valor que publica el depósito, sobre un segundo panel en el que las curvas calculadas de C50 y C80 siguen a los valores publicados a menos de un decibelio en todas las bandas" width="92%" />
 
 *La capilla dibujada por el propio `.plot()` del resultado, con la fila
 publicada del depósito encima como marcadores huecos. Las barras y las curvas
 son lo que `room_parameters` calcula a partir de la respuesta al impulso sola;
 los marcadores son los números de los autores, a menos de una diferencia
-apenas perceptible de las barras y las líneas en todas las bandas salvo las
-que nombran las salidas de arriba.*
+apenas perceptible de las líneas en todas las bandas y de las barras en todas
+salvo las tres del EDT que nombra el texto de arriba.*
 
 <details>
 <summary>Mostrar el código de esta figura</summary>
@@ -776,10 +1261,16 @@ plt.show()
 formato de un informe de medición de acústica de salas (una sala de
 espectáculos según la ISO 3382-1:2009 o una sala ordinaria según la ISO
 3382-2:2008, ambos evaluados por el método de la respuesta al impulso
-integrada): una línea de base normativa, un bloque opcional de metadatos de
-cabecera, la tabla de parámetros por bandas a ancho completo ($T_{20}$,
-$T_{30}$, EDT, $C_{50}$, $C_{80}$, $D_{50}$, $T_\mathrm{S}$) sobre la gráfica
-de tiempos de caída por banda del propio resultado (`.plot()`), el resultado
+integrada): una línea de base normativa que declara el método de evaluación
+que pide el apartado 9.2 k) de la ISO 3382-2 (la técnica de análisis con su
+límite de $B\,T$ y el ajuste por mínimos cuadrados), un bloque opcional de
+metadatos de cabecera, la tabla de parámetros por bandas a ancho completo
+($T_{20}$, $T_{30}$, EDT, $C_{50}$, $C_{80}$, $D_{50}$, $T_\mathrm{S}$ y la
+no linealidad $\xi$ de $T_{20}$ y $T_{30}$), donde un valor que no supera su
+indicador lleva una letra que explica una nota al pie (a: rango dinámico
+insuficiente; b: banda demasiado estrecha para el decaimiento), sobre la
+gráfica de tiempos de caída por banda del propio resultado (`.plot()`), el
+resultado
 enmarcado del tiempo de reverberación de frecuencias medias $T_\text{mid}$ (la
 media de los $T_{30}$ de las octavas de 500 Hz y 1000 Hz, el descriptor
 habitual de la sala) con el EDT de medias al lado, y un pie con el descargo de
@@ -854,7 +1345,7 @@ el repositorio; pulsa la vista previa para abrir el PDF.
 <ReportPreview
 	name="iso3382_room_acoustics_example"
 	title="Informe de ejemplo de parámetros acústicos de salas ISO 3382 (PDF)"
-	description="Ficha de acústica de salas de una página: una cabecera de metadatos (cliente, sala, descripción, volumen de la sala, superficie del suelo, posiciones de fuente y de micrófono, instrumentación, temperatura, humedad y presión), la tabla de parámetros por bandas de octava (T20, T30, EDT, C50, C80, D50 y Ts de 125 Hz a 4 kHz) sobre la gráfica de barras de tiempos de caída por banda, el tiempo de reverberación de medias enmarcado T_mid = 1,15 s con el EDT de medias al lado, y un veredicto CUMPLE frente al objetivo de 1,3 s."
+	description="Ficha de acústica de salas de una página: una cabecera de metadatos (cliente, sala, descripción, volumen de la sala, superficie del suelo, posiciones de fuente y de micrófono, instrumentación, temperatura, humedad y presión), la tabla de parámetros por bandas de octava (T20 y T30, cada uno junto a la no linealidad ξ de su ajuste en tantos por mil, y después EDT, C50, C80, D50 y Ts, de 125 Hz a 4 kHz) sobre la gráfica de barras de tiempos de caída por banda, el tiempo de reverberación de medias enmarcado T_mid = 1,15 s con el EDT de medias al lado, un veredicto CUMPLE frente al objetivo de 1,3 s, y una nota del método: la técnica de inversión temporal, los rangos de evaluación, el inicio del sonido directo y las ventanas cortadas antes de filtrar."
 	caption="Ficha de parámetros acústicos de salas (RoomAcousticsResult.report), T_mid y la tabla por banda."
 />
 
@@ -869,19 +1360,25 @@ trabajo de la ISO 3382-3
 
 <Scope>
 <ScopeClaim status="covered" label="Cubierto">
-La ISO 3382-1:2009 (apartado 5.3.3 de integración inversa y las fórmulas de
-parámetros del anexo A) y la ISO 3382-2:2008 (apartado 6 y el criterio de
-rango dinámico del apartado 5.3.3), calculados por
-`room.room_parameters`/`room.decay_curve`: EDT, T20, T30, C50, C80, D50, Ts y
-las marcas de validez y curvatura por banda, con el filtrado de fase cero
-opcional de la NOTA del apartado 7.3 de ISO 3382-2, y la ficha ISO 3382 de una
-página con `.report()`.
+La ISO 3382-1:2009 (apartado 5.3.3 de integración inversa, el enventanado
+temporal de A.3.4 y las fórmulas de parámetros del anexo A) y la
+ISO 3382-2:2008 (apartado 6, los límites del apartado 7.3 y los indicadores
+del anexo B), calculados por `room.room_parameters`/`room.decay_curve`: EDT,
+T20, T30, C50, C80, D50, Ts, los indicadores de validez por banda, la
+curvatura y la no linealidad, con la técnica de inversión temporal de la NOTA
+del apartado 7.3 de ISO 3382-2 por defecto; cualquier otro rango de
+evaluación con `room.decay_time`; y la ficha ISO 3382 de una página con
+`.report()`.
 </ScopeClaim>
 
 <ScopeClaim status="not-covered" label="No cubierto">
-El anexo A de la ISO 3382-1 también define la fuerza acústica $G$ y los
-parámetros binaurales LF/LFC e IACC; phonometry implementa solo la familia de
-reverberancia y claridad citada arriba (EDT, T20, T30, C50, C80, D50, Ts). La
+El anexo A de la ISO 3382-1 también define la fuerza sonora $G$, las
+fracciones laterales y la correlación cruzada interaural, y el anexo C el
+soporte de escenario; esta guía cubre solo la familia de reverberancia y
+claridad citada arriba (EDT, T20, T30, C50, C80, D50, Ts), y esas tienen
+guías propias, [Fuerza sonora G](/es/buildings/rooms/sound-strength/),
+[Impresión espacial](/es/buildings/rooms/spatial-impression/) y
+[Soporte de escenario e incertidumbre](/es/buildings/rooms/stage-and-uncertainty/). La
 adquisición de la respuesta al impulso (ISO 18233) y las magnitudes de oficina
 diáfana (ISO 3382-3) tienen guías propias, [Medición de la respuesta al
 impulso](/es/buildings/rooms/room-impulse-response/) y [Acústica de
@@ -930,8 +1427,12 @@ sonora](/es/materials/absorbers/absorption-measurement/).
 
 ### ¿Cómo se definen EDT, T20 y T30?
 
-Cada banda de la respuesta al impulso se convierte en una curva de decaimiento mediante la integración inversa de Schroeder de la RI al cuadrado, y una recta ajustada por mínimos cuadrados sobre un rango de evaluación se extrapola a una caída completa de 60 dB, $T = -60/\text{slope}$ (ISO 3382-1/2): EDT de 0 a −10 dB (reverberación percibida), T20 de −5 a −25 dB y T30 de −5 a −35 dB.
+Cada banda de la respuesta al impulso se convierte en una curva de decaimiento mediante la integración inversa de Schroeder de la RI al cuadrado, y una recta ajustada por mínimos cuadrados sobre un rango de evaluación se extrapola a una caída completa de 60 dB, $T = -60/\text{slope}$ (ISO 3382-1/2): EDT de 0 a −10 dB (reverberación percibida), T20 de −5 a −25 dB y T30 de −5 a −35 dB. `room.room_parameters` filtra cada banda con la técnica de inversión temporal de la ISO 3382-2, 7.3, fiable hasta $B\,T > 4$.
 
 ### ¿Cuánto rango de decaimiento necesito para un T20 o T30 válido?
 
-La ventana de ajuste más un margen de seguridad debe caber dentro de la relación impulso-ruido (`res.dynamic_range`), la distancia de nivel entre el pico de la RI filtrada en banda y su suelo de ruido: la ISO 3382 exige al menos 35 dB de rango útil de decaimiento para T20 y 45 dB para T30. Un rango escaso sesga el tiempo ajustado hacia arriba, así que `room_parameters` endurece sus indicadores de validez a 46 dB y 54 dB, manteniendo el sesgo dentro de la DAP del 5 %. El suelo de ruido se estima a partir de la última décima parte de la respuesta, así que la grabación debe contener silencio después del decaimiento.
+La ventana de ajuste más un margen de seguridad debe caber dentro de la relación impulso-ruido (`res.dynamic_range`), la distancia de nivel entre el pico de la RI filtrada en banda y su suelo de ruido. La ISO 3382-1, 5.3.3, pide el rango de evaluación más 15 dB, 35 dB para T20 y 45 dB para T30, cuando la cola cortada en el ruido no se compensa. `room_parameters` la compensa y da por válido el T20 desde 46 dB, el T30 desde 54 dB y el EDT desde 35 dB, los rangos a partir de los cuales el ruido mueve el valor menos de un 2 % de media. El suelo de ruido se estima a partir de la última décima parte del registro, así que la grabación debe contener el fondo posterior al decaimiento.
+
+### ¿Qué tiempo de reverberación mínimo puede resolver una banda?
+
+La ISO 3382-2, 7.3, lo acota con el producto de la anchura de banda $B$ por el tiempo de reverberación $T$: $B\,T > 16$ para el análisis directo y $B\,T > 4$ con la técnica de inversión temporal, que `room_parameters` usa por defecto. La octava de 125 Hz (89 Hz de ancho) resuelve decaimientos desde 0,045 s y el tercio de octava de 100 Hz (23 Hz) desde 0,17 s; en un modo amortiguado con $B\,T$ = 4 el T20 con inversión temporal queda a menos del 4 %, donde el análisis directo lo da hasta el doble de largo. Los indicadores `t20_valid` y `t30_valid` aplican el límite por banda; `edt_valid` pide 16 a la anchura de banda por seis veces el tiempo que tardaron los primeros 10 dB.

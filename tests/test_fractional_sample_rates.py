@@ -97,6 +97,16 @@ _CALLS: dict[str, Callable[[], object]] = {
     ),
     "room.decay_curve": lambda: room.decay_curve(_IR, FS, 1000.0),
     "room.room_parameters": lambda: room.room_parameters(_IR, FS),
+    "room.room_parameters forward": lambda: room.room_parameters(
+        _IR, FS, decay_filtering="forward", onset_time_s=0.0
+    ),
+    "room.decay_curve early_decay": lambda: room.decay_curve(
+        _IR, FS, 1000.0, quantity="early_decay"
+    ),
+    "room.decay_time": lambda: room.decay_time(_IR, FS),
+    "room.decay_time limit": lambda: room.decay_time(
+        _IR, FS, evaluation_range=(-5.0, -20.0), integration_limit=-30.0
+    ),
     "room.sound_pressure_exposure_level": lambda: room.sound_pressure_exposure_level(
         _IR, FS
     ),

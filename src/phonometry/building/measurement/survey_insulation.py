@@ -296,7 +296,10 @@ def reverberation_index(
 ) -> float | NDArray[np.float64]:
     r"""Reverberation index :math:`k = 10 \log_{10}(T/T_0)` (ISO 10052, Cl. 3.3).
 
-    :param t: Receiving-room reverberation time per band, in seconds.
+    :param t: Receiving-room reverberation time per band, in seconds. A
+        measured one follows the survey method of ISO 3382-2:2008, 5.2,
+        in octave bands (6.5); :func:`phonometry.room.decay_time`
+        evaluates the T20 of that standard in octave bands by default.
     :param t0: Reference reverberation time ``T0``, in seconds (Default: 0.5 s).
     :return: The reverberation index ``k`` per band, in dB. A ``float`` for a number, an
         array for a sequence or an array, a zero-dimensional one included.

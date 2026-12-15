@@ -2682,20 +2682,38 @@ _ES_EXACT = {
     "coupled volume": "volumen acoplado",
     "strong early energy": "energía temprana fuerte",
     # decay_range_bias: axes, flags and info box; "indicador" and "rango
-    # útil de decaimiento" as the room-acoustics page words them.
-    "Error of the fitted decay time [%]": "Error del tiempo de decaimiento ajustado [%]",
-    "Usable decay range  dynamic_range (INR) [dB]": "Rango útil de decaimiento  dynamic_range (INR) [dB]",
-    "The bias an undersized decay range leaves behind": "El sesgo que deja un rango de decaimiento escaso",
-    "ISO min. T20": "mín. ISO T20",
-    "ISO min. T30": "mín. ISO T30",
+    # dinámico" as the room-acoustics page words them.
+    "Shift of the decay time by the noise [%]": "Desplazamiento del tiempo de decaimiento por el ruido [%]",
+    "dynamic_range [dB]": "dynamic_range [dB]",
+    "What the noise floor moves in a flagged decay time": "Lo que el suelo de ruido mueve en un tiempo de decaimiento dado por válido",
+    "100 Hz one-third octave": "tercio de octava de 100 Hz",
     "flag T20": "indicador T20",
     "flag T30": "indicador T30",
-    "synthetic single-slope decay, $T$ = 1.0 s\nwhite noise floor swept, "
-    "$f_{\\mathrm{s}}$ = 48 kHz\ngreen band: the 5 % JND\nred band: flagged "
-    "invalid for T20\nbelow ~34 dB the fit returns NaN": "decaimiento sintético de pendiente única, $T$ = 1,0 s\nsuelo de "
-    "ruido blanco barrido, $f_{\\mathrm{s}}$ = 48 kHz\nbanda verde: la "
-    "DAP del 5 %\nbanda roja: marcada no válida para T20\npor debajo de "
-    "~34 dB el ajuste devuelve NaN",
+    "24 records of decaying noise, $T$ = 1.0 s\nline: mean of the flagged; "
+    "band: all of them\ndash-dotted: the 5 % JND": "24 registros de ruido que decae, $T$ = 1,0 s\nlínea: media de los "
+    "válidos; banda: todos ellos\ntrazo y punto: la DAP del 5 %",
+    # decay_filter_limits: "inversión temporal" and "análisis directo" as
+    # the fiche of the room parameters words the two analyses.
+    "Forward, 125 Hz octave": "Directo, octava de 125 Hz",
+    "Forward, 100 Hz one-third octave": "Directo, tercio de octava de 100 Hz",
+    "Time-reversed, 125 Hz octave": "Inversión temporal, octava de 125 Hz",
+    "Time-reversed, 100 Hz one-third octave": "Inversión temporal, tercio de octava de 100 Hz",
+    "$B\\,T$ > 4: time-reversed": "$B\\,T$ > 4: inversión temporal",
+    "$B\\,T$ > 16: forward": "$B\\,T$ > 16: directo",
+    "Bandwidth times reverberation time  $B\\,T$": "Ancho de banda por tiempo de reverberación  $B\\,T$",
+    "Error of T20, either sign [%]": "Error de T20, con cualquier signo [%]",
+    "What the band filter leaves of a short decay": "Lo que el filtro de banda deja de un decaimiento corto",
+    "within the 5 % just noticeable difference": "dentro de la diferencia apenas perceptible del 5 %",
+    # window_before_filtering: legends and axes.
+    "Band signal": "Señal de banda",
+    "counted as early": "contado como temprano",
+    "counted as late": "contado como tardío",
+    "before the start: not counted": "antes del inicio: no se cuenta",
+    "early part, filtered alone: all of it early": "parte temprana, filtrada sola: toda ella temprana",
+    "late part, filtered alone: all of it late": "parte tardía, filtrada sola: toda ella tardía",
+    "direct\nsound": "sonido\ndirecto",
+    "reflection,\nhalf the pressure": "reflexión,\nmitad de presión",
+    "Time after the direct sound [ms]": "Tiempo tras el sonido directo [ms]",
     # reverberation_model_absorption (Sabine against the mean absorption).
     "Model behaviour against the mean absorption": "El comportamiento de los modelos frente a la absorción media",
     r"Mean absorption coefficient $\bar\alpha$": r"Coeficiente de absorción medio $\bar\alpha$",
@@ -2738,8 +2756,10 @@ _ES_EXACT = {
     "Eyring, 0.93 s": "Eyring, 0,93 s",
     "Audible images": "Imágenes audibles",
     "room 7 × 5 × 3 m, $\\alpha$ = 0.12\n$V$ = 105 m³, $S$ = 142 m², "
-    "$f_{\\mathrm{s}}$ = 48 kHz\nshaded: ±10 % around Eyring": "sala de 7 × 5 × 3 m, $\\alpha$ = 0,12\n$V$ = 105 m³, $S$ = 142 m², "
-    "$f_{\\mathrm{s}}$ = 48 kHz\nsombreado: ±10 % alrededor de Eyring",
+    "$f_{\\mathrm{s}}$ = 48 kHz\nshaded: ±10 % around Eyring\n"
+    "under order 18 the response ends less than 45 dB down: no T30": "sala de 7 × 5 × 3 m, $\\alpha$ = 0,12\n$V$ = 105 m³, $S$ = 142 m², "
+    "$f_{\\mathrm{s}}$ = 48 kHz\nsombreado: ±10 % alrededor de Eyring\n"
+    "por debajo del orden 18 la respuesta acaba a menos de 45 dB: sin T30",
     # image_source_anisotropy: "alargamiento" and "especular (fuentes
     # imagen)" as the page's own snippet labels them.
     "Where the specular decay leaves the diffuse-field estimate": "Donde el decaimiento especular abandona la estimación de campo "
@@ -5439,6 +5459,28 @@ _ES_PATTERNS = [
     (
         r"^blind part \$R_\\mathrm\{A\}\$ = (\d+) dBA$",
         r"parte ciega $R_\\mathrm{A}$ = \1 dBA",
+    ),
+    # window_before_filtering panel titles (the two C50 baked in; the
+    # mathtext blocks the decimal-comma pass, so the comma is here).
+    (
+        (
+            r"^Filtered whole, then split 50 ms after the start of the band "
+            r"signal: \$C_\{50\}\$ = (.+)\.(\d+) dB$"
+        ),
+        (
+            r"Filtrada entera y partida 50 ms después del inicio de la señal "
+            r"de banda: $C_{50}$ = \1,\2 dB"
+        ),
+    ),
+    (
+        (
+            r"^Cut at 50 ms on the broadband response, each part filtered "
+            r"alone: \$C_\{50\}\$ = (.+)\.(\d+) dB$"
+        ),
+        (
+            r"Cortada a 50 ms en la respuesta de banda ancha, cada parte "
+            r"filtrada sola: $C_{50}$ = \1,\2 dB"
+        ),
     ),
     # decay_signatures summary boxes (EDT/T20/T30/curvature baked in; the
     # mathtext $C$ blocks the decimal-comma pass, so the commas are here).

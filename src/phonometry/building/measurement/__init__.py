@@ -23,6 +23,7 @@ from ._rainfall_sound import (
 from .flanking_transmission import (
     FlankingImpactLevelResult,
     FlankingLevelDifferenceResult,
+    ReverberationTimeWarning,
     StrongCouplingCheck,
     VibrationReductionResult,
     band_mode_count,
@@ -295,6 +296,7 @@ __all__ = [
     "OctaveBandSpectrum",
     "OperatingCondition",
     "PositionSpreadCheck",
+    "ReverberationTimeWarning",
     "ServiceEquipmentBackgroundResult",
     "ServiceEquipmentPositionCheck",
     "ServiceEquipmentResult",

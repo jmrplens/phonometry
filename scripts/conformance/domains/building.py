@@ -16,13 +16,23 @@ transfer stiffness of resilient elements (ISO 10846), sound power from surface
 vibration (ISO/TS 7849) and structure-borne sound power of building equipment
 (EN 15657, EN 12354-5). Suspended-ceiling plenum flanking is anchored on
 published ASTM E1414 laboratory reports.
+
+The analysis of an impulse response by bands (ISO 3382-1, ISO 3382-2) has a
+second domain of its own. Neither part prints a worked decay time or energy
+ratio, so the error of the analysis is measured against responses whose truth
+is a closed form, and tabulated by quantity, way of filtering, band, product
+B T and dynamic range: the mean of the error and its standard deviation, from
+seeded generators.
 """
 
 from __future__ import annotations
 
+import cmath
+import functools
 import math
 import warnings
-from typing import TYPE_CHECKING, Literal
+from types import MappingProxyType
+from typing import TYPE_CHECKING, Literal, NamedTuple
 
 import numpy as np
 import reference_data as ref
@@ -30,7 +40,16 @@ from scipy import signal as sg
 
 import phonometry as ph
 
-from ..registry import Outcome, count, numeric, record, register, residue_text
+from ..registry import (
+    Outcome,
+    _fmt,
+    count,
+    mask,
+    numeric,
+    record,
+    register,
+    residue_text,
+)
 from .levels import _FS
 
 #: The 18 one-third-octave bands of ISO 10140, 100 Hz to 5000 Hz.
@@ -40,6 +59,8 @@ _LAB_BANDS_18 = [
 ]
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from numpy.typing import ArrayLike
 
     from phonometry.building import InSituElementResult
@@ -566,6 +587,1001 @@ def _nominal_third_octave(centre: float) -> float:
     from phonometry._internal.bands import _nominal_freq_for_band
 
     return float(_nominal_freq_for_band(centre, 3.0))
+
+
+# --- ISO 3382-1 / ISO 3382-2: the analysis of one band of a response --------
+#
+# Neither part prints a worked decay time, clarity or centre time, so each row
+# below takes a response whose answer is a closed form through the whole chain
+# of one band: a damped mode at the band centre decays in the time it was
+# built with, two impulses split their energy as their squares, and an
+# exponential is a straight line in decibels. The bands are those of the
+# default bank, each taken alone by ``limits``, and B is the bandwidth 7.1 of
+# both parts prints: "For an octave filter, B = 0,71 fc, and for
+# one-third-octave filter, B = 0,23 fc".
+
+#: The octave ratio of IEC 61260-1:2014, 5.2.
+_OCTAVE_RATIO = 10.0**0.3
+
+#: Silence before the direct sound of every synthetic response, in seconds.
+_PRE_ROLL_S = 0.05
+
+_Filtering = Literal["time_reversed", "forward"]
+
+
+class _DecayBand(NamedTuple):
+    """One band of the analysis and the ``limits`` that select it alone."""
+
+    name: str
+    fraction: int
+    limits: tuple[float, float]
+    centre: float
+
+    @property
+    def bandwidth(self) -> float:
+        """B of ISO 3382-1:2009, 7.1: 0.71 fc or 0.23 fc."""
+        return (0.71 if self.fraction == 1 else 0.23) * self.centre
+
+    @property
+    def width(self) -> float:
+        """Distance in hertz between the two band edges."""
+        half = 1.0 / (2.0 * self.fraction)
+        return float(self.centre * (_OCTAVE_RATIO**half - _OCTAVE_RATIO**-half))
+
+
+_OCTAVE_63 = _DecayBand("63 Hz octave", 1, (60.0, 66.0), 1000.0 * _OCTAVE_RATIO**-4)
+_OCTAVE_125 = _DecayBand("125 Hz octave", 1, (120.0, 130.0), 1000.0 * _OCTAVE_RATIO**-3)
+_OCTAVE_250 = _DecayBand("250 Hz octave", 1, (240.0, 260.0), 1000.0 * _OCTAVE_RATIO**-2)
+_OCTAVE_1K = _DecayBand("1 kHz octave", 1, (990.0, 1010.0), 1000.0)
+_THIRD_100 = _DecayBand("100 Hz one-third octave", 3, (99.0, 101.0), 100.0)
+
+
+def _damped_mode(
+    band: _DecayBand,
+    decay_time: float,
+    phase: float = 0.5 * math.pi,
+    *,
+    seconds: float = 0.0,
+) -> np.ndarray:
+    """A mode at the band centre that decays 60 dB in ``decay_time``.
+
+    ``sin(2 pi fc t + phase)`` under ``10^(-3 t / T)``, after the silence of
+    :data:`_PRE_ROLL_S`. With the default phase the direct sound starts at its
+    maximum. The record is three decay times long, 180 dB, and at least 0.5 s.
+    """
+    t = np.arange(round(max(seconds, 3.0 * decay_time, 0.5) * _FS)) / _FS
+    mode = np.sin(2.0 * np.pi * band.centre * t + phase) * 10.0 ** (
+        -3.0 * t / decay_time
+    )
+    return np.concatenate([np.zeros(round(_PRE_ROLL_S * _FS)), mode])
+
+
+def _band_parameters(
+    band: _DecayBand,
+    response: np.ndarray,
+    *,
+    decay_filtering: _Filtering = "time_reversed",
+    onset_time_s: float | None = None,
+) -> ph.room.RoomAcousticsResult:
+    """The room parameters of ``response`` in ``band`` alone."""
+    return ph.room.room_parameters(
+        response,
+        _FS,
+        limits=band.limits,
+        fraction=band.fraction,
+        decay_filtering=decay_filtering,
+        onset_time_s=onset_time_s,
+    )
+
+
+def _two_impulses() -> np.ndarray:
+    """A unit impulse and one of half its amplitude 100 ms later."""
+    response = np.zeros(round(1.5 * _FS))
+    first = round(_PRE_ROLL_S * _FS)
+    response[first] = 1.0
+    response[first + round(0.100 * _FS)] = 0.5
+    return response
+
+
+@register(
+    "Room & building acoustics",
+    "ISO 3382-2:2008 7.3 NOTE",
+    "T20 of a damped mode at B T = 5 in the 125 Hz octave, time-reversed analysis",
+)
+def _chk_iso3382_2_time_reversed_limit() -> Outcome:
+    # The NOTE gives the time-reversed analysis its own limit: "the lower
+    # limit conditions for reliable results are BT > 4 and T > Tdet/4". A mode
+    # that decays in 5/B, 56 ms in this band, is inside it and far under the
+    # B T > 16 of a forward analysis, which reads this same response 22 %
+    # long, and 62 % long when the mode starts at zero. The time-reversed
+    # reading is 0.97 % long.
+    decay_time = 5.0 / _OCTAVE_125.bandwidth
+    res = _band_parameters(_OCTAVE_125, _damped_mode(_OCTAVE_125, decay_time))
+    return numeric(decay_time, float(res.t20[0]), 0.015, unit="s", rel=True, places=5)
+
+
+@register(
+    "Room & building acoustics",
+    "ISO 3382-1:2009 Eq. (6)",
+    "T20 of a damped mode at B T = 16 in the 125 Hz octave, forward analysis",
+)
+def _chk_iso3382_1_forward_limit() -> Outcome:
+    # "Using traditional forward analysis, the lower limits for reliable
+    # results shall be according to Equations (6) and (7)", and Equation (6)
+    # is BT > 16. At that limit the filter adds 0.82 % to the decay time of
+    # the mode, 16/B = 179 ms.
+    decay_time = 16.0 / _OCTAVE_125.bandwidth
+    res = _band_parameters(
+        _OCTAVE_125, _damped_mode(_OCTAVE_125, decay_time), decay_filtering="forward"
+    )
+    return numeric(decay_time, float(res.t20[0]), 0.02, unit="s", rel=True, places=5)
+
+
+@register(
+    "Room & building acoustics",
+    "ISO 3382-1:2009 Annex A (informative) A.2.2",
+    "EDT of a damped mode at B T = 16 in the 125 Hz octave",
+)
+def _chk_iso3382_1_early_decay_time() -> Outcome:
+    # A.2.2 takes the early decay time from the "best-fit linear regression
+    # line of the initial 10 dB (between 0 dB and -10 dB) of the decay", which
+    # on a single exponential is the decay time itself. Measured 0.05 % long.
+    decay_time = 16.0 / _OCTAVE_125.bandwidth
+    res = _band_parameters(_OCTAVE_125, _damped_mode(_OCTAVE_125, decay_time))
+    return numeric(decay_time, float(res.edt[0]), 0.01, unit="s", rel=True, places=5)
+
+
+@register(
+    "Room & building acoustics",
+    "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)",
+    "C80 of two impulses 100 ms apart in the 125 Hz octave",
+)
+def _chk_iso3382_1_clarity_band() -> Outcome:
+    # The second impulse has half the amplitude of the first and arrives after
+    # the 80 ms limit, so the early-to-late ratio is 1/0.25 and C80 = 20 lg 2
+    # in any band: by A.3.4 "The early and late components of the impulse
+    # response are filtered separately", and the filter rings the same way
+    # on each.
+    res = _band_parameters(_OCTAVE_125, _two_impulses())
+    return numeric(20.0 * math.log10(2.0), float(res.c80[0]), 0.01, unit="dB", places=4)
+
+
+@register(
+    "Room & building acoustics",
+    "ISO 3382-1:2009 Annex A (informative) Eq. (A.11)",
+    "D50 of two impulses 100 ms apart in the 63 Hz octave",
+)
+def _chk_iso3382_1_definition_band() -> Outcome:
+    # Early energy 1 of a total 1.25: D50 = 0.8, in the 63 Hz octave, the
+    # band of these rows whose filter rings longest.
+    res = _band_parameters(_OCTAVE_63, _two_impulses())
+    return numeric(0.8, float(res.d50[0]), 0.001, places=4)
+
+
+@register(
+    "Room & building acoustics",
+    "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
+    "Centre time of two impulses 100 ms apart in the 125 Hz octave",
+)
+def _chk_iso3382_1_centre_time_band() -> Outcome:
+    # The centre of gravity of energies 1 at 0 and 0.25 at 100 ms is
+    # 0.025/1.25 s = 20 ms after the direct sound. Measured 19.993 ms.
+    res = _band_parameters(_OCTAVE_125, _two_impulses())
+    return numeric(20.0, 1000.0 * float(res.ts[0]), 0.1, unit="ms", places=3)
+
+
+@register(
+    "Room & building acoustics",
+    "ISO 3382-1:2009 Annex C (informative) Eq. (C.1)",
+    "Early stage support of one reflection at 50 ms in the 250 Hz octave",
+)
+def _chk_iso3382_1_stage_support_band() -> Outcome:
+    # The row of Equations (C.1)/(C.2) above is broadband; this is the lowest
+    # band of the default range, where the filter rings longest against the
+    # 10 ms of the direct sound. A reflection of amplitude 0.2 inside the
+    # early window reads 20 lg 0.2 against the unit direct sound.
+    response = np.zeros(round(2.0 * _FS))
+    response[100] = 1.0
+    response[100 + round(0.050 * _FS)] = 0.2
+    res = ph.room.stage_support(
+        response, _FS, limits=_OCTAVE_250.limits, fraction=_OCTAVE_250.fraction
+    )
+    return numeric(
+        20.0 * math.log10(0.2), float(res.early[0]), 0.01, unit="dB", places=4
+    )
+
+
+@register(
+    "Room & building acoustics",
+    "ISO 3382-2:2008 Annex B (informative) Eq. (B.3)",
+    "Degree of non-linearity of an exponential decay",
+)
+def _chk_iso3382_2_nonlinearity() -> Outcome:
+    # Equation (B.3) is 1000 (1 - r²) of the least-squares fit, in permille,
+    # and Annex B reads it so: "Typical values of ξ are 0 ‰ to 5 ‰". A decay
+    # that is exponential is a straight line and has none; the larger of the
+    # T20 and T30 readings is reported.
+    res = ph.room.room_parameters(_exponential_ir(1.0, 3.0), _FS, limits=None)
+    readings = (res.nonlinearity_t20, res.nonlinearity_t30)
+    if readings[0] is None or readings[1] is None:  # pragma: no cover - always set
+        msg = "room_parameters returned no degree of non-linearity"
+        raise AssertionError(msg)
+    worst = max(float(readings[0][0]), float(readings[1][0]), key=abs)
+    return numeric(0.0, worst, 0.01, unit="‰", places=4)
+
+
+# --- The error of that analysis, measured against a known truth -------------
+#
+# The rows above are single responses. The domain below is the error budget of
+# the analysis, a table: for each quantity, way of filtering, band, product
+# B T and dynamic range, the mean of the error over a set of responses whose
+# true value is known, and its standard deviation. Two rows per cell, so that
+# both are data a later build is compared with.
+#
+# Four kinds of response, each with its truth:
+#
+# - a damped mode at the band centre, at eight starting phases k pi/8: it
+#   decays in the T it was built with, and the split of its energy at 50 ms
+#   and 80 ms and its centre of gravity are closed forms (``_tone_truth``);
+# - that mode under stationary Gaussian noise, at a stated dynamic range,
+#   the one the result reports and its validity flags are read from: still T;
+# - two impulses, at eight positions on the sample grid;
+# - exponentially decaying Gaussian noise, whose ensemble decays in T and
+#   splits its energy as the exponential does. One draw of it is not the
+#   ensemble, so its rows state how many draws were averaged.
+#
+# Every generator is seeded and the seeds are written here, so the table is
+# the same on every run. No standard prints a limit for these errors, so each
+# cell has its own, set from the value measured by one of two rules. A cell
+# of modes or impulses holds no draw: its limits are twice the magnitude
+# measured, and not under 0.05 % of a decay time, 0.01 dB, 0.001 of D50 or
+# 0.05 ms, so that an error grown to more than twice its size fails its row
+# wherever the limit is not that floor. A cell of draws: three standard
+# errors of its mean, 3 s / sqrt(n) with s the standard deviation measured
+# over the n draws, and 1.5 s on the spread.
+#
+# The last row of each band of damped modes is the forward analysis under its
+# limit, and it is read the other way: its error against the truth has to be
+# there, and it is the reason 7.3 asks B T > 16 of that analysis.
+
+_DECAY_ERROR = "Error of the ISO 3382 band analysis against a known decay"
+
+#: The starting phases of the damped modes.
+_MODE_PHASES = tuple(k * math.pi / 8.0 for k in range(8))
+
+#: First seed of every ensemble; draw ``d`` uses ``_SEED + d``.
+_SEED = 3382
+
+_A80 = "ISO 3382-1:2009 Annex A (informative) Eq. (A.10)"
+_A11 = "ISO 3382-1:2009 Annex A (informative) Eq. (A.11)"
+_A13 = "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)"
+_EDT = "ISO 3382-1:2009 Annex A (informative) A.2.2"
+
+
+@functools.cache
+def _damped_mode_errors(
+    band: _DecayBand, product: float, filtering: _Filtering
+) -> dict[str, np.ndarray]:
+    """Errors of T20, T30 and EDT over the eight phases, in % of the truth.
+
+    The advisories of 7.3 are kept out of the rows: at B T = 4 the
+    time-reversed analysis is at its own limit, and the forward cells under
+    B T = 16 are there to show what that limit is for.
+    """
+    decay_time = product / band.bandwidth
+    readings = []
+    for phase in _MODE_PHASES:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", ph.room.RoomAcousticsWarning)
+            res = _band_parameters(
+                band,
+                _damped_mode(band, decay_time, phase),
+                decay_filtering=filtering,
+            )
+        readings.append((float(res.t20[0]), float(res.t30[0]), float(res.edt[0])))
+    errors = 100.0 * (np.array(readings) / decay_time - 1.0)
+    return {"T20": errors[:, 0], "T30": errors[:, 1], "EDT": errors[:, 2]}
+
+
+#: Draws of noise of each cell of a damped mode under noise.
+_NOISY_DRAWS = 16
+
+#: Dynamic range of the run that scales the noise of those cells, in dB.
+_SCALING_RANGE_DB = 60.0
+
+#: Most the mean dynamic range of a cell may differ from its name, in dB.
+_RANGE_TOLERANCE_DB = 0.25
+
+
+def _noisy_mode_readings(band: _DecayBand, sigma: float) -> np.ndarray:
+    """T20, T30, EDT and dynamic range of a 1 s mode under noise, by draw.
+
+    White Gaussian noise of standard deviation ``sigma`` on the mode of unit
+    amplitude. The start of the direct sound is given: found on the broadband
+    record, it would be found in noise the band does not have. Shape
+    (draws, 4), the times in seconds and the range in dB.
+    """
+    mode = _damped_mode(band, 1.0, 0.0)
+    readings = []
+    for draw in range(_NOISY_DRAWS):
+        rng = np.random.default_rng(_SEED + draw)
+        res = _band_parameters(
+            band,
+            mode + sigma * rng.standard_normal(mode.size),
+            onset_time_s=_PRE_ROLL_S,
+        )
+        readings.append(
+            (
+                float(res.t20[0]),
+                float(res.t30[0]),
+                float(res.edt[0]),
+                float(res.dynamic_range[0]),
+            )
+        )
+    return np.array(readings)
+
+
+def _nominal_noise(band: _DecayBand) -> float:
+    """Standard deviation of white noise 60 dB under the peak of the mode.
+
+    Its power between the edges of ``band``, against the unit peak of the
+    squared mode.
+    """
+    return math.sqrt(10.0 ** (-_SCALING_RANGE_DB / 10.0) * 0.5 * _FS / band.width)
+
+
+@functools.cache
+def _range_at_nominal_noise(band: _DecayBand) -> float:
+    """Mean dynamic range the 16 draws report under :func:`_nominal_noise`."""
+    return float(np.mean(_noisy_mode_readings(band, _nominal_noise(band))[:, 3]))
+
+
+def _noise_for_range(band: _DecayBand, range_db: float) -> float:
+    """Standard deviation of the noise that leaves ``band`` that dynamic range.
+
+    The range is the one the result reports and its validity flags read, the
+    peak of the squared band signal over its noise. It is not the level of
+    the noise in the band under the peak of the mode: with that level at
+    60 dB the 16 draws report 59.8 dB in the mean in the 1 kHz octave and
+    58.3 dB in the 100 Hz one-third octave. That run measures the difference,
+    and the noise is scaled by it, so that the mean of the 16 ranges is
+    ``range_db``: within 0.01 dB of it from 46 dB up, and 35.13 dB in the
+    octave at 35 dB, where the noise moves the peak.
+    """
+    surplus = _range_at_nominal_noise(band) - range_db
+    return float(_nominal_noise(band) * 10.0 ** (surplus / 20.0))
+
+
+@functools.cache
+def _noisy_mode_errors(band: _DecayBand, range_db: float) -> dict[str, np.ndarray]:
+    """Errors of T20, T30 and EDT of a 1 s mode under noise, 16 draws, in %.
+
+    The noise is that of :func:`_noise_for_range`, so the cell sits at the
+    dynamic range it is named after in the mean of its draws, and about half
+    of them fall under it: 7 to 10 of the 16 are flagged valid. The ranges
+    are returned with the errors.
+    """
+    readings = _noisy_mode_readings(band, _noise_for_range(band, range_db))
+    reported = float(np.mean(readings[:, 3]))
+    if abs(reported - range_db) > _RANGE_TOLERANCE_DB:  # pragma: no cover
+        msg = (
+            f"the {band.name} reports a dynamic range of {reported:.2f} dB "
+            f"in the cell named after {range_db:g} dB"
+        )
+        raise AssertionError(msg)
+    errors = 100.0 * (readings[:, :3] - 1.0)
+    return {
+        "T20": errors[:, 0],
+        "T30": errors[:, 1],
+        "EDT": errors[:, 2],
+        "range": readings[:, 3],
+    }
+
+
+@functools.cache
+def _decaying_noise_errors(
+    band: _DecayBand, decay_time: float, draws: int
+) -> dict[str, np.ndarray]:
+    """Errors of decaying Gaussian noise against the truth of its ensemble.
+
+    T20, T30 and EDT in % of the decay time, and C80 in dB against
+    ``10 lg((1 - r)/r)`` with ``r = 10^(-6 x 0.08/T)``, the share of an
+    exponential that is left after 80 ms. The advisory of 7.3 is kept out of
+    the rows: the decay of 0.3 s is there for its C80, and some draws of it
+    read a T20 at the limit B T = 4 of the one-third octave.
+    """
+    t = np.arange(round(max(3.0 * decay_time, 1.0) * _FS)) / _FS
+    envelope = 10.0 ** (-3.0 * t / decay_time)
+    late = 10.0 ** (-6.0 * 0.080 / decay_time)
+    clarity = 10.0 * math.log10((1.0 - late) / late)
+    silence = np.zeros(round(_PRE_ROLL_S * _FS))
+    readings = []
+    for draw in range(draws):
+        rng = np.random.default_rng(_SEED + draw)
+        noise = rng.standard_normal(t.size) * envelope
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", ph.room.RoomAcousticsWarning)
+            res = _band_parameters(
+                band, np.concatenate([silence, noise]), onset_time_s=_PRE_ROLL_S
+            )
+        readings.append(
+            (
+                100.0 * (float(res.t20[0]) / decay_time - 1.0),
+                100.0 * (float(res.t30[0]) / decay_time - 1.0),
+                100.0 * (float(res.edt[0]) / decay_time - 1.0),
+                float(res.c80[0]) - clarity,
+            )
+        )
+    errors = np.array(readings)
+    return {
+        "T20": errors[:, 0],
+        "T30": errors[:, 1],
+        "EDT": errors[:, 2],
+        "C80": errors[:, 3],
+    }
+
+
+def _tone_energy(
+    band: _DecayBand, decay_time: float, phase: float, until: float | None
+) -> float:
+    """Energy of ``sin^2(w t + phase) e^(-a t)`` from 0 to ``until``, exactly.
+
+    ``until=None`` is the whole energy: the primitive vanishes at infinity.
+    """
+    a, w = _A60 / decay_time, 2.0 * math.pi * band.centre
+
+    def primitive(u: float) -> float:
+        swing = -a * math.cos(2.0 * (w * u + phase)) + 2.0 * w * math.sin(
+            2.0 * (w * u + phase)
+        )
+        return -math.exp(-a * u) * (0.5 / a + 0.5 * swing / (a * a + 4.0 * w * w))
+
+    return (0.0 if until is None else primitive(until)) - primitive(0.0)
+
+
+def _tone_truth(band: _DecayBand, decay_time: float, phase: float) -> dict[str, float]:
+    """C50 and C80 in dB, D50, and the centre time in ms, of a damped mode.
+
+    The centre time is the first moment
+    ``1/(2 a^2) - Re[e^(2 i phase)/(a - 2 i w)^2]/2`` over the whole energy.
+    """
+    a, w = _A60 / decay_time, 2.0 * math.pi * band.centre
+    total = _tone_energy(band, decay_time, phase, None)
+    early_50 = _tone_energy(band, decay_time, phase, 0.050)
+    early_80 = _tone_energy(band, decay_time, phase, 0.080)
+    moment = 0.5 / (a * a) - 0.5 * (cmath.exp(2j * phase) / (a - 2j * w) ** 2).real
+    return {
+        "C50": 10.0 * math.log10(early_50 / (total - early_50)),
+        "C80": 10.0 * math.log10(early_80 / (total - early_80)),
+        "D50": early_50 / total,
+        "Ts": 1000.0 * moment / total,
+    }
+
+
+@functools.cache
+def _tone_errors(band: _DecayBand, decay_time: float) -> dict[str, np.ndarray]:
+    """Errors of C50, C80, D50 and Ts of a damped mode over the eight phases.
+
+    The start of the direct sound is given, so that what is measured is the
+    split of the energy and not where a sine that starts at zero was found.
+    """
+    readings = []
+    for phase in _MODE_PHASES:
+        response = _damped_mode(
+            band, decay_time, phase, seconds=max(3.0 * decay_time, 1.5)
+        )
+        res = _band_parameters(band, response, onset_time_s=_PRE_ROLL_S)
+        truth = _tone_truth(band, decay_time, phase)
+        readings.append(
+            (
+                float(res.c50[0]) - truth["C50"],
+                float(res.c80[0]) - truth["C80"],
+                float(res.d50[0]) - truth["D50"],
+                1000.0 * float(res.ts[0]) - truth["Ts"],
+            )
+        )
+    errors = np.array(readings)
+    return {
+        "C50": errors[:, 0],
+        "C80": errors[:, 1],
+        "D50": errors[:, 2],
+        "Ts": errors[:, 3],
+    }
+
+
+@functools.cache
+def _two_impulse_errors(band: _DecayBand) -> dict[str, np.ndarray]:
+    """Errors of C80, D50 and Ts of two impulses at eight places on the grid.
+
+    The pair of :func:`_two_impulses`, started 1 ms and 50 ms into the record
+    and moved by 0, 1, 5 and 7 samples.
+    """
+    readings = []
+    for start in (48, 2400):
+        for shift in (0, 1, 5, 7):
+            response = np.zeros(round(1.5 * _FS))
+            response[start + shift] = 1.0
+            response[start + shift + round(0.100 * _FS)] = 0.5
+            res = _band_parameters(band, response)
+            readings.append(
+                (
+                    float(res.c80[0]) - 20.0 * math.log10(2.0),
+                    float(res.d50[0]) - 0.8,
+                    1000.0 * float(res.ts[0]) - 20.0,
+                )
+            )
+    errors = np.array(readings)
+    return {"C80": errors[:, 0], "D50": errors[:, 1], "Ts": errors[:, 2]}
+
+
+#: The three octaves of the stage-support ensemble, read in one call.
+_STAGE_BANDS = (_OCTAVE_63, _OCTAVE_125, _OCTAVE_250)
+
+
+@functools.cache
+def _stage_support_levels() -> dict[str, np.ndarray]:
+    """ST_Early and ST_Late of 40 platform responses re the truth, in dB.
+
+    A direct sound and, from 12 ms on, Gaussian noise that decays in 1.5 s:
+    the reflected energy of each window is the integral of the exponential
+    over it, and the direct energy is set 12 dB above that of the early
+    window. Shape (40, 3) each, one column per band of :data:`_STAGE_BANDS`.
+    """
+    a = _A60 / 1.5
+    t = np.arange(round(4.5 * _FS)) / _FS
+
+    def reflected(start: float, stop: float) -> float:
+        return (math.exp(-a * start) - math.exp(-a * stop)) / a
+
+    direct = reflected(0.020, 0.100) * 10.0**1.2
+    early, late = [], []
+    for draw in range(40):
+        rng = np.random.default_rng(_SEED + draw)
+        response = rng.standard_normal(t.size) * np.exp(-0.5 * a * t) / math.sqrt(_FS)
+        response[: round(0.012 * _FS)] = 0.0
+        response[0] = math.sqrt(direct)
+        res = ph.room.stage_support(
+            np.concatenate([np.zeros(round(0.1 * _FS)), response]),
+            _FS,
+            limits=(_STAGE_BANDS[0].limits[0], _STAGE_BANDS[-1].limits[1]),
+            fraction=1,
+        )
+        early.append(np.asarray(res.early, dtype=float))
+        late.append(np.asarray(res.late, dtype=float))
+    return {
+        "ST_Early": np.array(early)
+        - 10.0 * math.log10(reflected(0.020, 0.100) / direct),
+        "ST_Late": np.array(late) - 10.0 * math.log10(reflected(0.100, 1.000) / direct),
+    }
+
+
+def _energy_mean(levels: np.ndarray) -> float:
+    """The level of the mean energy of ``levels``, in dB."""
+    return 10.0 * math.log10(float(np.mean(10.0 ** (levels / 10.0))))
+
+
+def _register_error_cell(
+    standard: str,
+    subject: str,
+    errors: Callable[[], np.ndarray],
+    *,
+    unit: str,
+    mean_limit: float,
+    spread_limit: float,
+    places: int = 2,
+    energetic: bool = False,
+    spread_standard: str | None = None,
+    spread_basis: str = "",
+) -> None:
+    """Two rows of the table: the mean of the errors and their spread.
+
+    :param standard: The clause or equation that defines the quantity.
+    :param subject: Quantity, responses, band and conditions of the cell.
+    :param errors: The errors of the cell, one per response.
+    :param unit: Unit of the errors.
+    :param mean_limit: Limit on the magnitude of the mean error.
+    :param spread_limit: Limit on the standard deviation of the errors.
+    :param places: Decimals both rows are reported at.
+    :param energetic: Average the errors as energies, for levels whose
+        truth is a ratio of mean energies.
+    :param spread_standard: The clause the spread limit comes from, when it
+        is not ``standard``.
+    :param spread_basis: What the spread limit is, said after it.
+    """
+
+    def mean_row() -> Outcome:
+        values = errors()
+        mean = _energy_mean(values) if energetic else float(np.mean(values))
+        return numeric(0.0, mean, mean_limit, unit=unit, places=places)
+
+    def spread_row() -> Outcome:
+        spread = float(np.std(errors()))
+        basis = f" ({spread_basis})" if spread_basis else ""
+        return mask(
+            expected=f"at most {_fmt(spread_limit, unit, places)}{basis}",
+            computed=_fmt(spread, unit, places),
+            deviation=spread,
+            upper=spread_limit,
+            unit=unit,
+            places=places,
+        )
+
+    mean_name = "error of the mean energy" if energetic else "mean error"
+    register(_DECAY_ERROR, standard, f"{subject}: {mean_name}")(mean_row)
+    register(
+        _DECAY_ERROR,
+        spread_standard or standard,
+        f"{subject}: standard deviation of the error",
+    )(spread_row)
+
+
+_NOTE_7_3 = "ISO 3382-2:2008 7.3 NOTE"
+_EQ_6 = "ISO 3382-1:2009 Eq. (6)"
+_NOISE_5_3_3 = "ISO 3382-1:2009 5.3.3"
+
+
+class _ModeCell(NamedTuple):
+    """One cell of damped modes and the limits in % on its mean and spread."""
+
+    quantity: str
+    standard: str
+    filtering: _Filtering
+    product: int
+    mean_limit: float
+    spread_limit: float
+
+
+#: The cells of damped modes of each band, each with its own limits: twice
+#: the magnitude measured, and not under 0.05 %.
+_MODE_CELLS: dict[_DecayBand, tuple[_ModeCell, ...]] = {
+    _OCTAVE_125: (
+        _ModeCell("T20", _NOTE_7_3, "time_reversed", 4, 4.7, 2.8),
+        _ModeCell("T20", _NOTE_7_3, "time_reversed", 5, 1.1, 0.74),
+        _ModeCell("T20", _NOTE_7_3, "time_reversed", 8, 0.54, 0.28),
+        _ModeCell("T20", _NOTE_7_3, "time_reversed", 16, 0.2, 0.11),
+        _ModeCell("T30", _NOTE_7_3, "time_reversed", 5, 0.55, 0.23),
+        _ModeCell("T30", _NOTE_7_3, "time_reversed", 16, 0.063, 0.05),
+        _ModeCell("EDT", _EDT, "time_reversed", 8, 0.9, 1.9),
+        _ModeCell("EDT", _EDT, "time_reversed", 16, 0.36, 0.28),
+        _ModeCell("T20", _EQ_6, "forward", 16, 2.1, 0.27),
+        _ModeCell("T20", _EQ_6, "forward", 32, 0.18, 0.05),
+    ),
+    _THIRD_100: (
+        _ModeCell("T20", _NOTE_7_3, "time_reversed", 4, 3.0, 0.2),
+        _ModeCell("T20", _NOTE_7_3, "time_reversed", 5, 0.86, 0.12),
+        _ModeCell("T20", _NOTE_7_3, "time_reversed", 8, 0.075, 0.05),
+        _ModeCell("T20", _NOTE_7_3, "time_reversed", 16, 0.05, 0.05),
+        _ModeCell("T30", _NOTE_7_3, "time_reversed", 5, 0.37, 0.073),
+        _ModeCell("T30", _NOTE_7_3, "time_reversed", 16, 0.05, 0.05),
+        _ModeCell("EDT", _EDT, "time_reversed", 8, 0.17, 0.12),
+        _ModeCell("EDT", _EDT, "time_reversed", 16, 0.05, 0.05),
+        _ModeCell("T20", _EQ_6, "forward", 16, 1.0, 0.05),
+        _ModeCell("T20", _EQ_6, "forward", 32, 0.05, 0.05),
+    ),
+}
+
+#: Least mean error in % of the forward analysis at B T = 5, by band: a little
+#: over half the 45.8 % and 28.0 % measured.
+_FORWARD_UNDER_LIMIT: dict[_DecayBand, float] = {_OCTAVE_125: 25.0, _THIRD_100: 15.0}
+
+
+def _register_damped_mode_cells() -> None:
+    """Decay times of the damped modes, by band, filtering and B T."""
+    for band, cells in _MODE_CELLS.items():
+        for cell in cells:
+            _register_mode_cell(band, cell)
+        _register_forward_under_limit(band, _FORWARD_UNDER_LIMIT[band])
+
+
+def _register_mode_cell(band: _DecayBand, cell: _ModeCell) -> None:
+    analysis = "time-reversed" if cell.filtering == "time_reversed" else "forward"
+    _register_error_cell(
+        cell.standard,
+        f"{cell.quantity} of 8 damped modes, {band.name}, B T = {cell.product}, "
+        f"{analysis} analysis",
+        lambda: _damped_mode_errors(band, cell.product, cell.filtering)[cell.quantity],
+        unit="%",
+        mean_limit=cell.mean_limit,
+        spread_limit=cell.spread_limit,
+        places=3,
+    )
+
+
+def _register_forward_under_limit(band: _DecayBand, least: float) -> None:
+    """The forward analysis at B T = 5, judged against the truth alone.
+
+    Its error has no closed form, and the row does not ask for a value: it
+    asks that the error be there. ISO 3382-2:2008, 7.3 keeps the forward
+    analysis to B T > 16 because "the decay curve can be influenced by the
+    filter", and a build whose forward analysis read these modes as well as
+    the time-reversed one does, 0.5 % long, would not be running the
+    traditional analysis the option names.
+    """
+
+    def under_limit_row() -> Outcome:
+        mean = float(np.mean(_damped_mode_errors(band, 5, "forward")["T20"]))
+        return mask(
+            expected=f"at least {_fmt(least, '%', 1)}",
+            computed=_fmt(mean, "%", 1),
+            deviation=mean,
+            lower=least,
+            unit="%",
+            places=1,
+        )
+
+    register(
+        _DECAY_ERROR,
+        "ISO 3382-2:2008 Eq. (4)",
+        f"T20 of 8 damped modes, {band.name}, B T = 5, forward analysis "
+        "under its limit: mean error",
+    )(under_limit_row)
+
+
+#: The cells of a damped mode under noise: band, quantity, clause, dynamic
+#: range in dB, and the limits in % on the mean error and on its spread.
+_NOISY_CELLS = (
+    (_OCTAVE_1K, "T20", _NOISE_5_3_3, 46, 0.47, 0.94),
+    (_OCTAVE_1K, "T30", _NOISE_5_3_3, 54, 0.22, 0.43),
+    (_OCTAVE_1K, "EDT", _EDT, 35, 0.37, 0.74),
+    (_THIRD_100, "T20", _NOISE_5_3_3, 46, 1.7, 3.3),
+    (_THIRD_100, "T30", _NOISE_5_3_3, 54, 0.99, 2.0),
+    (_THIRD_100, "EDT", _EDT, 35, 1.7, 3.4),
+)
+
+
+def _register_noisy_mode_cells() -> None:
+    """Decay times of a 1 s mode under stationary noise, by dynamic range.
+
+    Each at the least dynamic range its validity flag asks for: 35 dB for the
+    early decay time, 46 dB for T20 and 54 dB for T30.
+    """
+    for band, quantity, standard, range_db, mean_limit, spread_limit in _NOISY_CELLS:
+        _register_noisy_mode_cell(
+            band, quantity, standard, range_db, mean_limit, spread_limit
+        )
+
+
+def _register_noisy_mode_cell(
+    band: _DecayBand,
+    quantity: str,
+    standard: str,
+    range_db: int,
+    mean_limit: float,
+    spread_limit: float,
+) -> None:
+    _register_error_cell(
+        standard,
+        f"{quantity} of a damped mode of 1 s, {band.name}, dynamic range "
+        f"{range_db} dB, {_NOISY_DRAWS} draws",
+        lambda: _noisy_mode_errors(band, float(range_db))[quantity],
+        unit="%",
+        mean_limit=mean_limit,
+        spread_limit=spread_limit,
+    )
+
+
+#: The coefficients ISO 3382-1:2009, 7.1 prints in Equations (4) and (5),
+#: G and H of sigma = G T sqrt((1 + H/n)/(N B T)), for T20 and T30.
+_EQ_4_5 = MappingProxyType({"T20": (0.88, 1.90), "T30": (0.55, 1.52)})
+
+#: The decays an integrated impulse response is worth for the uncertainty,
+#: ISO 3382-1:2009, 7.2.
+_DECAYS_7_2 = 10
+
+
+def _expected_spread_percent(
+    quantity: str, band: _DecayBand, decay_time: float
+) -> float:
+    """Relative standard deviation of one decay time by Equation (4) or (5).
+
+    One position (N = 1) and the n = 10 that 7.2 gives an integrated impulse
+    response for the evaluation of the uncertainty.
+    """
+    prefactor, decay_term = _EQ_4_5[quantity]
+    product = band.bandwidth * decay_time
+    return 100.0 * prefactor * math.sqrt((1.0 + decay_term / _DECAYS_7_2) / product)
+
+
+def _register_decaying_noise_cells() -> None:
+    """Decaying noise: one draw is not the ensemble, and the rows say so.
+
+    The spread of T20 and T30 is held to the standard deviation that
+    Equations (4) and (5) of ISO 3382-1:2009, 7.1 give one decay time with
+    the n = 10 of 7.2 (3.60 % and 2.22 % in the 1 kHz octave at T = 1 s,
+    14.15 % and 8.70 % in the 100 Hz one-third octave at T = 2 s; with n
+    infinite, 3.30 %, 2.06 %, 12.97 % and 8.11 %). The spread of EDT, which
+    the clause gives no equation for, is held to about 1.5 times what it
+    measures.
+    """
+    for quantity, band, decay_time, mean_limit in (
+        ("T20", _OCTAVE_1K, 1.0, 1.8),
+        ("T30", _OCTAVE_1K, 1.0, 1.1),
+        ("EDT", _OCTAVE_1K, 1.0, 3.1),
+        ("T20", _THIRD_100, 2.0, 5.3),
+        ("T30", _THIRD_100, 2.0, 3.6),
+    ):
+        if quantity == "EDT":
+            _register_decaying_noise_cell(
+                _EDT,
+                quantity,
+                band,
+                decay_time,
+                32,
+                unit="%",
+                mean_limit=mean_limit,
+                spread_limit=8.7,
+            )
+            continue
+        _register_decaying_noise_cell(
+            "ISO 3382-1:2009 Eq. (1)",
+            quantity,
+            band,
+            decay_time,
+            32,
+            unit="%",
+            mean_limit=mean_limit,
+            spread_limit=_expected_spread_percent(quantity, band, decay_time),
+            spread_standard="ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2",
+            spread_basis="Eq. (4) and (5), N = 1, n = 10",
+        )
+    for band, mean_limit, spread_limit in (
+        (_OCTAVE_1K, 0.41, 1.6),
+        (_THIRD_100, 2.1, 7.9),
+    ):
+        _register_decaying_noise_cell(
+            _A80,
+            "C80",
+            band,
+            0.3,
+            60,
+            unit="dB",
+            mean_limit=mean_limit,
+            spread_limit=spread_limit,
+        )
+
+
+def _register_decaying_noise_cell(
+    standard: str,
+    quantity: str,
+    band: _DecayBand,
+    decay_time: float,
+    draws: int,
+    *,
+    unit: str,
+    mean_limit: float,
+    spread_limit: float,
+    spread_standard: str | None = None,
+    spread_basis: str = "",
+) -> None:
+    product = round(band.bandwidth * decay_time)
+    _register_error_cell(
+        standard,
+        f"{quantity} of decaying noise, T = {decay_time:g} s, {band.name}, "
+        f"B T = {product}, {draws} draws",
+        lambda: _decaying_noise_errors(band, decay_time, draws)[quantity],
+        unit=unit,
+        mean_limit=mean_limit,
+        spread_limit=spread_limit,
+        spread_standard=spread_standard,
+        spread_basis=spread_basis,
+    )
+
+
+#: Clause, unit, decimals and the limits on mean and spread of each energy
+#: quantity of a damped mode, in the one-third octave and in the octave:
+#: twice the magnitude measured, and not under 0.01 dB, 0.001 or 0.05 ms.
+_TONE_CELLS = (
+    ("C50", _A80, "dB", 3, (0.88, 0.01), (0.11, 0.01)),
+    ("C80", _A80, "dB", 3, (0.22, 0.01), (0.025, 0.01)),
+    ("D50", _A11, "", 4, (0.039, 0.001), (0.0022, 0.001)),
+    ("Ts", _A13, "ms", 3, (0.05, 0.05), (0.05, 0.05)),
+)
+
+
+def _register_tone_cells() -> None:
+    """Energy ratios and centre time of a damped mode, start given."""
+    for column, (band, decay_time) in enumerate(
+        ((_THIRD_100, 0.5), (_OCTAVE_125, 0.3))
+    ):
+        for quantity, standard, unit, places, *limits in _TONE_CELLS:
+            _register_tone_cell(
+                band, decay_time, quantity, standard, unit, places, limits[column]
+            )
+
+
+def _register_tone_cell(
+    band: _DecayBand,
+    decay_time: float,
+    quantity: str,
+    standard: str,
+    unit: str,
+    places: int,
+    limits: tuple[float, float],
+) -> None:
+    _register_error_cell(
+        standard,
+        f"{quantity} of 8 damped modes, T = {decay_time:g} s, {band.name}",
+        lambda: _tone_errors(band, decay_time)[quantity],
+        unit=unit,
+        mean_limit=limits[0],
+        spread_limit=limits[1],
+        places=places,
+    )
+
+
+def _register_two_impulse_cells() -> None:
+    """Two impulses in the narrowest band: the worst of the eight places.
+
+    The energy ratios are exact to the sixth decimal and their limits are the
+    floors; the centre time reads 0.884 ms short at every one of the eight.
+    """
+    for quantity, standard, unit, limit, places in (
+        ("C80", _A80, "dB", 0.01, 4),
+        ("D50", _A11, "", 0.001, 5),
+        ("Ts", _A13, "ms", 1.8, 3),
+    ):
+        _register_two_impulse_cell(quantity, standard, unit, limit, places)
+
+
+def _register_two_impulse_cell(
+    quantity: str, standard: str, unit: str, limit: float, places: int
+) -> None:
+    def worst_row() -> Outcome:
+        errors = _two_impulse_errors(_THIRD_100)[quantity]
+        worst = float(errors[int(np.argmax(np.abs(errors)))])
+        return numeric(0.0, worst, limit, unit=unit, places=places)
+
+    register(
+        _DECAY_ERROR,
+        standard,
+        f"{quantity} of two impulses 100 ms apart, {_THIRD_100.name}: "
+        "largest error of 8 positions on the sample grid",
+    )(worst_row)
+
+
+def _register_stage_support_cells() -> None:
+    """Stage support of the ensemble, in the bands under the default range."""
+    for quantity, standard, cells in (
+        (
+            "ST_Early",
+            "ISO 3382-1:2009 Annex C (informative) Eq. (C.1)",
+            ((1.0, 3.2), (0.66, 2.1), (0.44, 1.4)),
+        ),
+        (
+            "ST_Late",
+            "ISO 3382-1:2009 Annex C (informative) Eq. (C.2)",
+            ((0.64, 2.1), (0.43, 1.4), (0.33, 1.1)),
+        ),
+    ):
+        for column, (band, limits) in enumerate(zip(_STAGE_BANDS, cells, strict=True)):
+            _register_stage_support_cell(quantity, standard, band, column, limits)
+
+
+def _register_stage_support_cell(
+    quantity: str,
+    standard: str,
+    band: _DecayBand,
+    column: int,
+    limits: tuple[float, float],
+) -> None:
+    _register_error_cell(
+        standard,
+        f"{quantity} of a direct sound and decaying noise, T = 1.5 s, {band.name}, "
+        "40 draws",
+        lambda: _stage_support_levels()[quantity][:, column],
+        unit="dB",
+        mean_limit=limits[0],
+        spread_limit=limits[1],
+        energetic=True,
+    )
+
+
+_register_damped_mode_cells()
+_register_noisy_mode_cells()
+_register_decaying_noise_cells()
+_register_tone_cells()
+_register_two_impulse_cells()
+_register_stage_support_cells()
 
 
 @register(
@@ -1650,9 +2666,14 @@ def _chk_iso10140_5_reference_pane() -> Outcome:
     bands = np.asarray([row[0] for row in ref.ISO10140_5_TABLE_I1])
     eta_ref = 10.0 ** (np.asarray([row[1] for row in ref.ISO10140_5_TABLE_I1]) / 10.0)
     level = np.asarray([row[2] for row in ref.ISO10140_5_TABLE_I1])
-    res = ph.building.rainfall_reference_correction(
-        level, 2.2 / (bands * 2.0 * eta_ref), frequencies=bands
-    )
+    # Half the reference time is f Ts = 11 at 100 Hz, under the 70/(4 f) of
+    # ISO 10848-1:2017, 7.3.5, so the call advises on it; the row is about
+    # the arithmetic of the three formulas, which the advisory leaves alone.
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", ph.building.ReverberationTimeWarning)
+        res = ph.building.rainfall_reference_correction(
+            level, 2.2 / (bands * 2.0 * eta_ref), frequencies=bands
+        )
     target = 10.0 * math.log10(2.0)
     matching = int(np.sum(np.abs(res.correction - target) <= 1e-9))
     return count(matching, bands.size, subject="bands")

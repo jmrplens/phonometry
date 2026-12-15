@@ -19,7 +19,7 @@
 
 ## Numerical conformance report
 
-**1905/1905 conformance checks pass** across 111 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
+**2015/2015 conformance checks pass** across 112 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
 
 <sub><b>&#916;</b> is the difference between the computed value and the one the standard publishes. <b>Used</b> is how much of that clause's published tolerance the difference consumes: 100 % means it sits exactly on the limit, 5 % means it uses a twentieth of the allowance, and a dash means the clause states no two-sided tolerance for the quantity, so there is no budget to spend. It is reported and never used to decide a verdict, which is settled at full precision before any rounding.</sub>
 
@@ -201,7 +201,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 </details>
 
 <details>
-<summary><b>Room &amp; building acoustics</b>: 100% (160/160)</summary>
+<summary><b>Room &amp; building acoustics</b>: 100% (168/168)</summary>
 
 | Standard | Quantity | Expected (norm) | Computed | &#916; | Used | Status |
 |:---|:---|:---|:---|:---|:---:|:---:|
@@ -233,6 +233,14 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 3382-1:2009 Table A.2 | Minimum receiver positions at the three printed hall sizes | 500 seats = 6; 1000 seats = 8; 2000 seats = 10 | 500 seats = 6; 1000 seats = 8; 2000 seats = 10 | exact | 0 % | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 4.2.1 | A gliding directivity survey references the whole-turn energy mean | 1 (+/-1e-09) | 1 | 0 | 0 % | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Clause 9.1 | A one-third-octave fiche averages the six bands, not two of them | band 1 = 400 Hz; band 2 = 500 Hz; band 3 = 630 Hz; band 4 = 800 Hz; band 5 = 1000 Hz; band 6 = 1250 Hz | band 1 = 400 Hz; band 2 = 500 Hz; band 3 = 630 Hz; band 4 = 800 Hz; band 5 = 1000 Hz; band 6 = 1250 Hz | exact | 0 % | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of a damped mode at B T = 5 in the 125 Hz octave, time-reversed analysis | 0.05594 s (+/-1.5%) | 0.05648 s | 0.00054 s | 64 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eq. (6) | T20 of a damped mode at B T = 16 in the 125 Hz octave, forward analysis | 0.179 s (+/-2%) | 0.18047 s | 0.00147 s | 41 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of a damped mode at B T = 16 in the 125 Hz octave | 0.179 s (+/-1%) | 0.1791 s | 0.0001 s | 6 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of two impulses 100 ms apart in the 125 Hz octave | 6.0206 dB (+/-0.01 dB) | 6.0206 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.11) | D50 of two impulses 100 ms apart in the 63 Hz octave | 0.8 (+/-0.001) | 0.8 | 0 | 0 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.13) | Centre time of two impulses 100 ms apart in the 125 Hz octave | 20 ms (+/-0.1 ms) | 19.993 ms | -0.007 ms | 7 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex C (informative) Eq. (C.1) | Early stage support of one reflection at 50 ms in the 250 Hz octave | -13.9794 dB (+/-0.01 dB) | -13.9794 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 Annex B (informative) Eq. (B.3) | Degree of non-linearity of an exponential decay | 0 ‰ (+/-0.01 ‰) | 0 ‰ | 0 ‰ | 0 % | ![Pass][cv-pass] Pass |
 | ISO 18233:2006 (swept-sine method) | Sweep deconvolution recovers a known IIR response | 0 dB in-band error (+/-0.1 dB) | 0.0006 dB | 0.0006 dB | 1 % | ![Pass][cv-pass] Pass |
 | ISO 717-1 Annex C, Table C.1 | Weighted sound reduction index Rw (C;Ctr) | Rw 30 (C -2; Ctr -3) | Rw 30 (C -2; Ctr -3), unfavourable sum 31.8 dB | exact | 0 % | ![Pass][cv-pass] Pass |
 | ISO 717-1:2020 Annex C, Table C.2 | Enlarged range 50-5000 Hz: Rw (C; Ctr; C50-5000; Ctr,50-5000) | Rw 30 (C -2; Ctr -3; C50-5000 -2; Ctr,50-5000 -4) | Rw 30 (C -2; Ctr -3; C50-5000 -2; Ctr,50-5000 -4) | exact | - | ![Pass][cv-pass] Pass |
@@ -509,7 +517,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 </details>
 
 <details>
-<summary><b>Speech transmission (IEC 60268-16)</b>: 100% (14/14)</summary>
+<summary><b>Speech transmission (IEC 60268-16)</b>: 100% (17/17)</summary>
 
 | Standard | Quantity | Expected (norm) | Computed | &#916; | Used | Status |
 |:---|:---|:---|:---|:---|:---:|:---:|
@@ -521,12 +529,15 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC 60268-16:2011 Annex M | Step 3 printed intermediates: the operational condition, row by row | every printed row of step 3 rounds as tabulated | worst row: amf in dB, 0.99 of its last printed place | 0.987 | 99 % | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2011 Annex M | Step 4a printed intermediates: 98 effective signal-to-noise ratios | all 98 printed effective SNRs | worst cell 0.074 dB from its printed value | 0.074 dB | 92 % | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2020 C.3.2 | STIPA direct method, Formula (C.1) signal at m=0.2 | 0.3 (+/-0.01) | 0.2992 | -0.0008 | 8 % | ![Pass][cv-pass] Pass |
-| IEC 60268-16:2020 C.3.2 | STIPA direct method, Formula (C.1) signal at m=0.5 | 0.5 (+/-0.01) | 0.4998 | -0.0002 | 2 % | ![Pass][cv-pass] Pass |
-| IEC 60268-16:2020 C.3.2 | STIPA direct method, Formula (C.1) signal at m=0.8 | 0.7 (+/-0.01) | 0.7002 | 0.0002 | 2 % | ![Pass][cv-pass] Pass |
-| IEC 60268-16:2020 C.3.3 | Indirect method: exponential decay RT60=1 s vs Schroeder MTF | 0.5885 (+/-0.005) | 0.5885 | 0 | 0 % | ![Pass][cv-pass] Pass |
-| IEC 60268-16:2020 C.4.2 | Filter-bank slope: +41 dB unmodulated tone one octave below 125 Hz | m >= 0.5 (C.4.2 pass criterion) | 0.883 | headroom 0.383 | - | ![Pass][cv-pass] Pass |
+| IEC 60268-16:2020 C.3.2 | STIPA direct method, Formula (C.1) signal at m=0.5 | 0.5 (+/-0.01) | 0.4997 | -0.0003 | 3 % | ![Pass][cv-pass] Pass |
+| IEC 60268-16:2020 C.3.2 | STIPA direct method, Formula (C.1) signal at m=0.8 | 0.7 (+/-0.01) | 0.6996 | -0.0004 | 4 % | ![Pass][cv-pass] Pass |
+| IEC 60268-16:2020 C.3.3 | Indirect method: exponential decay RT60=1 s vs Schroeder MTF | 0.5885 (+/-0.005) | 0.5884 | -0.0001 | 2 % | ![Pass][cv-pass] Pass |
+| IEC 60268-16:2020 C.3.3 | Indirect method: worst m-value of the decays RT60 = 0.125 s to 8 s in each octave band | every m within 0.05 of Equation (C.3) | worst of 686 m-values 0.0094 off | headroom 0.0406 | - | ![Pass][cv-pass] Pass |
+| IEC 60268-16:2020 A.3.2 | Analysis bands: attenuation at the 14 band edges | 3.0103 dB (+/-0.05 dB) | 3.0103 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
+| IEC 60268-16:2020 A.3.2 | Analysis bands: least attenuation at the centre of an adjacent band, 48 kHz | at least 42 dB | 53 dB, the 8000 Hz band at 4000 Hz | headroom 10.97 dB | - | ![Pass][cv-pass] Pass |
+| IEC 60268-16:2020 C.4.2 | Filter-bank slope: +41 dB unmodulated tone one octave below 125 Hz | m >= 0.5 (C.4.2 pass criterion), read under the limit of 1 | 0.9696 | headroom 0.47 | - | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2020 A.2.2 (audio path) | Weighting factors: modulated 500 Hz + 1 kHz pair through stipa() | 0.398 (+/-0.005) | 0.398 | 0 | 0 % | ![Pass][cv-pass] Pass |
-| IEC 60268-16:2020 A.3.1.2 (audio path) | Filter-bank phase: half-octave edge carriers at TI=0.9 | 0.9 (+/-0.01) | 0.8981 | -0.0019 | 19 % | ![Pass][cv-pass] Pass |
+| IEC 60268-16:2020 A.3.1.2 (audio path) | Filter-bank phase: half-octave edge carriers at TI=0.9 | 0.9 (+/-0.01) | 0.8935 | -0.0065 | 65 % | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -691,6 +702,113 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 6926:2016 5.2 / ISO 6926:2016 5.5 | A change of 0.30 dB over the declared supply range passes and 0.31 dB fails; a highest directivity index of 6.0 dB passes and 6.1 dB fails | 0.30 dB = 1; 0.31 dB = 0; 6.0 dB = 1; 6.1 dB = 0 | 0.30 dB = 1; 0.31 dB = 0; 6.0 dB = 1; 6.1 dB = 0 | exact | 0 % | ![Pass][cv-pass] Pass |
 | ISO 6926:2016 Formula (2) | L_W of a uniform 80 dB over the 2 m hemisphere at 30 degC and 95 kPa, C1 and the C2 of a source of unknown radiation evaluated by hand, 1 kHz, dB (closed form) | 94.5636 dB (+/-0 dB) | 94.5636 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | ISO 6926:2016 8.4 / ISO 3741:2010 Eq. 21 | A calibration read by an ISO 3741 comparison at 20 degC and 90 kPa: L_W less its own C2 at the test, 0.483 dB for a source of unknown radiation, plus 4 dB and ISO 3741's C2 of 0.452 dB, 1 kHz, dB (closed form) | 97.8454 dB (+/-0 dB) | 97.8454 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
+
+</details>
+
+<details>
+<summary><b>Error of the ISO 3382 band analysis against a known decay</b>: 100% (99/99)</summary>
+
+| Standard | Quantity | Expected (norm) | Computed | &#916; | Used | Status |
+|:---|:---|:---|:---|:---|:---:|:---:|
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 125 Hz octave, B T = 4, time-reversed analysis: mean error | 0 % (+/-4.7 %) | 2.342 % | 2.342 % | 50 % | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 125 Hz octave, B T = 4, time-reversed analysis: standard deviation of the error | at most 2.8 % | 1.367 % | headroom 1.433 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 125 Hz octave, B T = 5, time-reversed analysis: mean error | 0 % (+/-1.1 %) | 0.522 % | 0.522 % | 47 % | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 125 Hz octave, B T = 5, time-reversed analysis: standard deviation of the error | at most 0.74 % | 0.366 % | headroom 0.374 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 125 Hz octave, B T = 8, time-reversed analysis: mean error | 0 % (+/-0.54 %) | 0.269 % | 0.269 % | 50 % | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 125 Hz octave, B T = 8, time-reversed analysis: standard deviation of the error | at most 0.28 % | 0.139 % | headroom 0.141 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 125 Hz octave, B T = 16, time-reversed analysis: mean error | 0 % (+/-0.2 %) | 0.097 % | 0.097 % | 48 % | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 125 Hz octave, B T = 16, time-reversed analysis: standard deviation of the error | at most 0.11 % | 0.05 % | headroom 0.06 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T30 of 8 damped modes, 125 Hz octave, B T = 5, time-reversed analysis: mean error | 0 % (+/-0.55 %) | 0.273 % | 0.273 % | 50 % | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T30 of 8 damped modes, 125 Hz octave, B T = 5, time-reversed analysis: standard deviation of the error | at most 0.23 % | 0.113 % | headroom 0.117 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T30 of 8 damped modes, 125 Hz octave, B T = 16, time-reversed analysis: mean error | 0 % (+/-0.063 %) | 0.031 % | 0.031 % | 49 % | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T30 of 8 damped modes, 125 Hz octave, B T = 16, time-reversed analysis: standard deviation of the error | at most 0.05 % | 0.009 % | headroom 0.041 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of 8 damped modes, 125 Hz octave, B T = 8, time-reversed analysis: mean error | 0 % (+/-0.9 %) | 0.448 % | 0.448 % | 50 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of 8 damped modes, 125 Hz octave, B T = 8, time-reversed analysis: standard deviation of the error | at most 1.9 % | 0.902 % | headroom 0.998 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of 8 damped modes, 125 Hz octave, B T = 16, time-reversed analysis: mean error | 0 % (+/-0.36 %) | 0.179 % | 0.179 % | 50 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of 8 damped modes, 125 Hz octave, B T = 16, time-reversed analysis: standard deviation of the error | at most 0.28 % | 0.135 % | headroom 0.145 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eq. (6) | T20 of 8 damped modes, 125 Hz octave, B T = 16, forward analysis: mean error | 0 % (+/-2.1 %) | 1.013 % | 1.013 % | 48 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eq. (6) | T20 of 8 damped modes, 125 Hz octave, B T = 16, forward analysis: standard deviation of the error | at most 0.27 % | 0.132 % | headroom 0.138 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eq. (6) | T20 of 8 damped modes, 125 Hz octave, B T = 32, forward analysis: mean error | 0 % (+/-0.18 %) | -0.089 % | -0.089 % | 49 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eq. (6) | T20 of 8 damped modes, 125 Hz octave, B T = 32, forward analysis: standard deviation of the error | at most 0.05 % | 0.019 % | headroom 0.031 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 Eq. (4) | T20 of 8 damped modes, 125 Hz octave, B T = 5, forward analysis under its limit: mean error | at least 25 % | 45.8 % | headroom 20.834 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 100 Hz one-third octave, B T = 4, time-reversed analysis: mean error | 0 % (+/-3 %) | 1.462 % | 1.462 % | 49 % | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 100 Hz one-third octave, B T = 4, time-reversed analysis: standard deviation of the error | at most 0.2 % | 0.099 % | headroom 0.101 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 100 Hz one-third octave, B T = 5, time-reversed analysis: mean error | 0 % (+/-0.86 %) | 0.426 % | 0.426 % | 50 % | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 100 Hz one-third octave, B T = 5, time-reversed analysis: standard deviation of the error | at most 0.12 % | 0.056 % | headroom 0.064 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 100 Hz one-third octave, B T = 8, time-reversed analysis: mean error | 0 % (+/-0.075 %) | 0.037 % | 0.037 % | 49 % | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 100 Hz one-third octave, B T = 8, time-reversed analysis: standard deviation of the error | at most 0.05 % | 0.014 % | headroom 0.036 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 100 Hz one-third octave, B T = 16, time-reversed analysis: mean error | 0 % (+/-0.05 %) | 0.006 % | 0.006 % | 12 % | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T20 of 8 damped modes, 100 Hz one-third octave, B T = 16, time-reversed analysis: standard deviation of the error | at most 0.05 % | 0.003 % | headroom 0.047 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T30 of 8 damped modes, 100 Hz one-third octave, B T = 5, time-reversed analysis: mean error | 0 % (+/-0.37 %) | 0.182 % | 0.182 % | 49 % | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T30 of 8 damped modes, 100 Hz one-third octave, B T = 5, time-reversed analysis: standard deviation of the error | at most 0.073 % | 0.036 % | headroom 0.037 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T30 of 8 damped modes, 100 Hz one-third octave, B T = 16, time-reversed analysis: mean error | 0 % (+/-0.05 %) | 0.003 % | 0.003 % | 6 % | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 7.3 NOTE | T30 of 8 damped modes, 100 Hz one-third octave, B T = 16, time-reversed analysis: standard deviation of the error | at most 0.05 % | 0.001 % | headroom 0.049 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of 8 damped modes, 100 Hz one-third octave, B T = 8, time-reversed analysis: mean error | 0 % (+/-0.17 %) | 0.081 % | 0.081 % | 48 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of 8 damped modes, 100 Hz one-third octave, B T = 8, time-reversed analysis: standard deviation of the error | at most 0.12 % | 0.057 % | headroom 0.063 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of 8 damped modes, 100 Hz one-third octave, B T = 16, time-reversed analysis: mean error | 0 % (+/-0.05 %) | 0.014 % | 0.014 % | 28 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of 8 damped modes, 100 Hz one-third octave, B T = 16, time-reversed analysis: standard deviation of the error | at most 0.05 % | 0.023 % | headroom 0.027 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eq. (6) | T20 of 8 damped modes, 100 Hz one-third octave, B T = 16, forward analysis: mean error | 0 % (+/-1 %) | 0.497 % | 0.497 % | 50 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eq. (6) | T20 of 8 damped modes, 100 Hz one-third octave, B T = 16, forward analysis: standard deviation of the error | at most 0.05 % | 0.013 % | headroom 0.037 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eq. (6) | T20 of 8 damped modes, 100 Hz one-third octave, B T = 32, forward analysis: mean error | 0 % (+/-0.05 %) | -0.019 % | -0.019 % | 38 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eq. (6) | T20 of 8 damped modes, 100 Hz one-third octave, B T = 32, forward analysis: standard deviation of the error | at most 0.05 % | 0.002 % | headroom 0.048 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 Eq. (4) | T20 of 8 damped modes, 100 Hz one-third octave, B T = 5, forward analysis under its limit: mean error | at least 15 % | 28 % | headroom 13.047 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 5.3.3 | T20 of a damped mode of 1 s, 1 kHz octave, dynamic range 46 dB, 16 draws: mean error | 0 % (+/-0.47 %) | 0.15 % | 0.147 % | 31 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 5.3.3 | T20 of a damped mode of 1 s, 1 kHz octave, dynamic range 46 dB, 16 draws: standard deviation of the error | at most 0.94 % | 0.62 % | headroom 0.315 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 5.3.3 | T30 of a damped mode of 1 s, 1 kHz octave, dynamic range 54 dB, 16 draws: mean error | 0 % (+/-0.22 %) | 0.07 % | 0.072 % | 33 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 5.3.3 | T30 of a damped mode of 1 s, 1 kHz octave, dynamic range 54 dB, 16 draws: standard deviation of the error | at most 0.43 % | 0.28 % | headroom 0.148 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of a damped mode of 1 s, 1 kHz octave, dynamic range 35 dB, 16 draws: mean error | 0 % (+/-0.37 %) | 0.22 % | 0.222 % | 60 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of a damped mode of 1 s, 1 kHz octave, dynamic range 35 dB, 16 draws: standard deviation of the error | at most 0.74 % | 0.49 % | headroom 0.253 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 5.3.3 | T20 of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 46 dB, 16 draws: mean error | 0 % (+/-1.7 %) | 0.13 % | 0.131 % | 8 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 5.3.3 | T20 of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 46 dB, 16 draws: standard deviation of the error | at most 3.3 % | 2.15 % | headroom 1.15 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 5.3.3 | T30 of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 54 dB, 16 draws: mean error | 0 % (+/-0.99 %) | 0.42 % | 0.42 % | 42 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 5.3.3 | T30 of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 54 dB, 16 draws: standard deviation of the error | at most 2 % | 1.31 % | headroom 0.686 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 35 dB, 16 draws: mean error | 0 % (+/-1.7 %) | 0.13 % | 0.134 % | 8 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 35 dB, 16 draws: standard deviation of the error | at most 3.4 % | 2.23 % | headroom 1.166 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eq. (1) | T20 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: mean error | 0 % (+/-1.8 %) | 0.36 % | 0.358 % | 20 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2 | T20 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: standard deviation of the error | at most 3.6 % (Eq. (4) and (5), N = 1, n = 10) | 3.29 % | headroom 0.318 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eq. (1) | T30 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: mean error | 0 % (+/-1.1 %) | -0.1 % | -0.103 % | 9 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2 | T30 of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: standard deviation of the error | at most 2.22 % (Eq. (4) and (5), N = 1, n = 10) | 1.94 % | headroom 0.271 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: mean error | 0 % (+/-3.1 %) | 0.54 % | 0.54 % | 17 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of decaying noise, T = 1 s, 1 kHz octave, B T = 710, 32 draws: standard deviation of the error | at most 8.7 % | 5.79 % | headroom 2.909 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eq. (1) | T20 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: mean error | 0 % (+/-5.3 %) | 3.17 % | 3.171 % | 60 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2 | T20 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: standard deviation of the error | at most 14.15 % (Eq. (4) and (5), N = 1, n = 10) | 9.96 % | headroom 4.197 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eq. (1) | T30 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: mean error | 0 % (+/-3.6 %) | 2.55 % | 2.547 % | 71 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2 | T30 of decaying noise, T = 2 s, 100 Hz one-third octave, B T = 46, 32 draws: standard deviation of the error | at most 8.7 % (Eq. (4) and (5), N = 1, n = 10) | 6.64 % | headroom 2.061 % | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of decaying noise, T = 0.3 s, 1 kHz octave, B T = 213, 60 draws: mean error | 0 dB (+/-0.41 dB) | 0.08 dB | 0.085 dB | 21 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of decaying noise, T = 0.3 s, 1 kHz octave, B T = 213, 60 draws: standard deviation of the error | at most 1.6 dB | 1.05 dB | headroom 0.547 dB | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of decaying noise, T = 0.3 s, 100 Hz one-third octave, B T = 7, 60 draws: mean error | 0 dB (+/-2.1 dB) | 0.91 dB | 0.913 dB | 43 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of decaying noise, T = 0.3 s, 100 Hz one-third octave, B T = 7, 60 draws: standard deviation of the error | at most 7.9 dB | 5.22 dB | headroom 2.675 dB | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C50 of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: mean error | 0 dB (+/-0.88 dB) | -0.435 dB | -0.435 dB | 49 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C50 of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: standard deviation of the error | at most 0.01 dB | 0.002 dB | headroom 0.008 dB | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: mean error | 0 dB (+/-0.22 dB) | -0.108 dB | -0.108 dB | 49 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: standard deviation of the error | at most 0.01 dB | 0.001 dB | headroom 0.009 dB | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.11) | D50 of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: mean error | 0 (+/-0.039) | -0.0193 | -0.0193 | 49 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.11) | D50 of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: standard deviation of the error | at most 0.001 | 0.0001 | headroom 0.0009 | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.13) | Ts of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: mean error | 0 ms (+/-0.05 ms) | -0.01 ms | -0.01 ms | 20 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.13) | Ts of 8 damped modes, T = 0.5 s, 100 Hz one-third octave: standard deviation of the error | at most 0.05 ms | 0.007 ms | headroom 0.043 ms | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C50 of 8 damped modes, T = 0.3 s, 125 Hz octave: mean error | 0 dB (+/-0.11 dB) | -0.051 dB | -0.051 dB | 46 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C50 of 8 damped modes, T = 0.3 s, 125 Hz octave: standard deviation of the error | at most 0.01 dB | 0.004 dB | headroom 0.006 dB | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of 8 damped modes, T = 0.3 s, 125 Hz octave: mean error | 0 dB (+/-0.025 dB) | -0.012 dB | -0.012 dB | 48 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of 8 damped modes, T = 0.3 s, 125 Hz octave: standard deviation of the error | at most 0.01 dB | 0.001 dB | headroom 0.009 dB | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.11) | D50 of 8 damped modes, T = 0.3 s, 125 Hz octave: mean error | 0 (+/-0.0022) | -0.0011 | -0.0011 | 50 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.11) | D50 of 8 damped modes, T = 0.3 s, 125 Hz octave: standard deviation of the error | at most 0.001 | 0.0001 | headroom 0.0009 | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.13) | Ts of 8 damped modes, T = 0.3 s, 125 Hz octave: mean error | 0 ms (+/-0.05 ms) | -0.01 ms | -0.01 ms | 20 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.13) | Ts of 8 damped modes, T = 0.3 s, 125 Hz octave: standard deviation of the error | at most 0.05 ms | 0.007 ms | headroom 0.043 ms | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of two impulses 100 ms apart, 100 Hz one-third octave: largest error of 8 positions on the sample grid | 0 dB (+/-0.01 dB) | 0 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.11) | D50 of two impulses 100 ms apart, 100 Hz one-third octave: largest error of 8 positions on the sample grid | 0 (+/-0.001) | 0 | 0 | 0 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.13) | Ts of two impulses 100 ms apart, 100 Hz one-third octave: largest error of 8 positions on the sample grid | 0 ms (+/-1.8 ms) | -0.884 ms | -0.884 ms | 49 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex C (informative) Eq. (C.1) | ST_Early of a direct sound and decaying noise, T = 1.5 s, 63 Hz octave, 40 draws: error of the mean energy | 0 dB (+/-1 dB) | 0.07 dB | 0.067 dB | 7 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex C (informative) Eq. (C.1) | ST_Early of a direct sound and decaying noise, T = 1.5 s, 63 Hz octave, 40 draws: standard deviation of the error | at most 3.2 dB | 2.11 dB | headroom 1.093 dB | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex C (informative) Eq. (C.1) | ST_Early of a direct sound and decaying noise, T = 1.5 s, 125 Hz octave, 40 draws: error of the mean energy | 0 dB (+/-0.66 dB) | -0.04 dB | -0.044 dB | 7 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex C (informative) Eq. (C.1) | ST_Early of a direct sound and decaying noise, T = 1.5 s, 125 Hz octave, 40 draws: standard deviation of the error | at most 2.1 dB | 1.38 dB | headroom 0.718 dB | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex C (informative) Eq. (C.1) | ST_Early of a direct sound and decaying noise, T = 1.5 s, 250 Hz octave, 40 draws: error of the mean energy | 0 dB (+/-0.44 dB) | -0.19 dB | -0.189 dB | 43 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex C (informative) Eq. (C.1) | ST_Early of a direct sound and decaying noise, T = 1.5 s, 250 Hz octave, 40 draws: standard deviation of the error | at most 1.4 dB | 0.93 dB | headroom 0.474 dB | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex C (informative) Eq. (C.2) | ST_Late of a direct sound and decaying noise, T = 1.5 s, 63 Hz octave, 40 draws: error of the mean energy | 0 dB (+/-0.64 dB) | -0.11 dB | -0.11 dB | 17 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex C (informative) Eq. (C.2) | ST_Late of a direct sound and decaying noise, T = 1.5 s, 63 Hz octave, 40 draws: standard deviation of the error | at most 2.1 dB | 1.34 dB | headroom 0.758 dB | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex C (informative) Eq. (C.2) | ST_Late of a direct sound and decaying noise, T = 1.5 s, 125 Hz octave, 40 draws: error of the mean energy | 0 dB (+/-0.43 dB) | 0.27 dB | 0.271 dB | 63 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex C (informative) Eq. (C.2) | ST_Late of a direct sound and decaying noise, T = 1.5 s, 125 Hz octave, 40 draws: standard deviation of the error | at most 1.4 dB | 0.89 dB | headroom 0.508 dB | - | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex C (informative) Eq. (C.2) | ST_Late of a direct sound and decaying noise, T = 1.5 s, 250 Hz octave, 40 draws: error of the mean energy | 0 dB (+/-0.33 dB) | 0.03 dB | 0.033 dB | 10 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex C (informative) Eq. (C.2) | ST_Late of a direct sound and decaying noise, T = 1.5 s, 250 Hz octave, 40 draws: standard deviation of the error | at most 1.1 dB | 0.68 dB | headroom 0.425 dB | - | ![Pass][cv-pass] Pass |
 
 </details>
 

@@ -21,6 +21,8 @@ self-consistency):
 
 from __future__ import annotations
 
+import math
+import warnings
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -108,7 +110,7 @@ class TestSoundExposureLevel:
     def test_it_integrates_from_the_direct_sound_and_not_from_sample_zero(
         self,
     ) -> None:
-        # The A.3.4 trigger discards what sits before the direct sound, so a
+        # The integral starts 1 ms before the direct sound (A.3.4), so a
         # response padded with noise ahead of its arrival reports the same
         # level as the unpadded one. Without the trim the padding is
         # integrated and the level rises with the length of the pad.
@@ -130,6 +132,30 @@ class TestSoundExposureLevel:
     def test_it_refuses_a_silent_response(self) -> None:
         with pytest.raises(ValueError, match="silent"):
             room.sound_pressure_exposure_level(np.zeros(1024), FS, limits=None)
+
+    def test_an_overflowing_record_has_no_energy(self) -> None:
+        # Squares past the largest float integrate to NaN, which is no
+        # energy: the band is refused as one that holds none.
+        overflowing = noisy_decay(1.0, 2.0) * 1e200
+        with (
+            np.errstate(over="ignore", invalid="ignore"),
+            pytest.raises(ValueError, match="has no energy"),
+        ):
+            room.sound_pressure_exposure_level(overflowing, FS)
+
+    def test_an_unknown_onset_snr_is_not_warned_of(self) -> None:
+        # A peak and a noise that both overflowed give a NaN ratio, which
+        # says nothing of the background hiding the direct sound.
+        from phonometry.room import _decay, auditorium
+
+        response = auditorium._response(noisy_decay(1.0, 2.0), FS)
+        unknown = response.with_onset(_decay.Onset(0, 0, math.nan))
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            auditorium._warn_onset(unknown, "ir")
+        low = response.with_onset(_decay.Onset(0, 0, 10.0))
+        with pytest.warns(AuditoriumWarning, match="could not be told"):
+            auditorium._warn_onset(low, "ir")
 
 
 class TestSoundStrength:
@@ -227,22 +253,103 @@ class TestSoundStrength:
         )
         assert long == pytest.approx(short, abs=0.01)
 
-    def test_it_warns_when_a_response_cannot_hold_its_lowest_band(self) -> None:
-        # A 5 ms anechoic window stops long before the 125 Hz octave filter
-        # has rung down, so that band's exposure level is 24 dB light.
+    def test_a_short_anechoic_window_holds_every_band_of_its_arrival(self) -> None:
+        # A 6 ms anechoic window stops long before a 125 Hz octave filter has
+        # rung down. The response is filtered with silence behind it, so the
+        # band has the whole energy of the arrival and the reference level is
+        # the one of a window fifty times as long: the same arrival, the same
+        # level. Filtered as it stands the 125 Hz band loses 26 dB.
         room_ir = noisy_decay(1.0, 3.0)
-        reference = anechoic_ir(0.006)
-        with pytest.warns(AuditoriumWarning, match="ring down"):
-            room.sound_strength(room_ir, reference, FS)
+        short = room.sound_strength(room_ir, anechoic_ir(0.006), FS)
+        long = room.sound_strength(room_ir, anechoic_ir(0.3), FS)
+        assert short.reference_level == pytest.approx(long.reference_level, abs=1e-9)
+        assert short.strength == pytest.approx(long.strength, abs=1e-9)
 
-    def test_it_does_not_warn_about_the_free_field_reference(self) -> None:
-        # The reference has no reverberant decay to reach 30 dB of; what
-        # falls away after its peak is the band filter's own ring-down.
+    @pytest.mark.parametrize("seconds", [0.006, 0.3])
+    def test_it_does_not_warn_about_the_free_field_reference(
+        self, seconds: float
+    ) -> None:
+        # The reference has no reverberant decay to reach 30 dB of, and a
+        # short window on it is the gating the annex asks for (A.2.1), not a
+        # response cut short.
         import warnings
 
         with warnings.catch_warnings():
             warnings.simplefilter("error", AuditoriumWarning)
-            room.sound_strength(noisy_decay(1.0, 3.0), anechoic_ir(0.3), FS)
+            room.sound_strength(noisy_decay(1.0, 3.0), anechoic_ir(seconds), FS)
+
+    @pytest.mark.parametrize(
+        ("limits", "fraction", "tolerance"),
+        [(None, 1, 1e-9), ((125.0, 4000.0), 1, 0.003), ((400.0, 5000.0), 3, 0.001)],
+        ids=["broadband", "octaves", "thirds"],
+    )
+    def test_a_complete_response_of_a_few_arrivals_is_not_cut_short(
+        self, limits: tuple[float, float] | None, fraction: int, tolerance: float
+    ) -> None:
+        # Three arrivals, of 1, of 0.5 after 100 ms and of 0.25 after 300 ms,
+        # and silence: the record ends because the response does, and nothing
+        # of it is missing. Against a unit arrival G = 10 lg(1 + 0.25 +
+        # 0.0625) in every band whose filter has rung down between two
+        # arrivals. Measured: 0 broadband, 0.0014 dB in the 125 Hz octave and
+        # 0.00002 dB above it, 0.0004 dB in the 400 Hz third and less above.
+        # The warning is for a decay that the record or the noise stops, not
+        # for a response with no decay to read 30 dB on: a line fitted
+        # through the three arrivals, and a tail continued along it past the
+        # last one, read the 1 kHz octave 1.0 dB high and warned.
+        import warnings
+
+        room_ir = np.zeros(FS)
+        room_ir[[2400, 7200, 16800]] = [1.0, 0.5, 0.25]
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", AuditoriumWarning)
+            result = room.sound_strength(
+                room_ir, anechoic_ir(0.3), FS, limits=limits, fraction=fraction
+            )
+        expected = 10.0 * np.log10(1.0 + 0.25 + 0.0625)
+        assert result.strength == pytest.approx(expected, abs=tolerance)
+
+    def test_digital_silence_after_a_record_says_it_was_recorded_whole(self) -> None:
+        # A decay of 2 s recorded for 0.6 s has fallen 18 dB when the record
+        # ends. With nothing after its last sample the integral is continued
+        # along the fitted decay, to the sum of the whole envelope, and the
+        # warning says the record was cut short of 30 dB. Followed by digital
+        # silence the same samples are a response recorded whole: the
+        # integral is their sum, a finite geometric series, and nothing is
+        # added or warned about. Measured: within 2e-5 dB and 6e-13 dB.
+        import warnings
+
+        samples = round(0.6 * FS)
+        ratio = float(np.exp(-A60 / (2.0 * FS)))
+        recorded = exponential_ir(2.0, 0.6)
+        p0_squared = 4e-10
+        whole_decay = 10.0 * np.log10(1.0 / (1.0 - ratio) / FS / p0_squared)
+        whole_record = 10.0 * np.log10(
+            (1.0 - ratio**samples) / (1.0 - ratio) / FS / p0_squared
+        )
+        with pytest.warns(AuditoriumWarning, match="cut short"):
+            cut = room.sound_strength(recorded, fs=FS, reference_level=0.0, limits=None)
+        padded = np.concatenate([recorded, np.zeros(FS // 2)])
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", AuditoriumWarning)
+            whole = room.sound_strength(padded, fs=FS, reference_level=0.0, limits=None)
+        assert cut.exposure_level[0] == pytest.approx(whole_decay, abs=1e-4)
+        assert whole.exposure_level[0] == pytest.approx(whole_record, abs=1e-9)
+
+    def test_digital_silence_after_a_noise_floor_changes_nothing(self) -> None:
+        # A decay over a noise floor, and the same record with a second of
+        # digital silence behind it. The silence holds no noise: the floor is
+        # still read from the record, taken from each sample and cut where
+        # the decay meets it. Measured: the two are equal to the last digit.
+        rng = np.random.default_rng(3382)
+        t = np.arange(round(3.0 * FS)) / FS
+        event = rng.standard_normal(t.size) * np.exp(-0.5 * A60 * t / 1.2)
+        recorded = event + 3e-3 * rng.standard_normal(t.size)
+        padded = np.concatenate([recorded, np.zeros(FS)])
+        reference = anechoic_ir(0.3)
+        bare = room.sound_strength(recorded, reference, FS).strength
+        assert room.sound_strength(padded, reference, FS).strength == pytest.approx(
+            bare, abs=1e-9
+        )
 
 
 class TestFreeFieldReferenceLevel:

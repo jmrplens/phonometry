@@ -383,6 +383,20 @@ and the decay analysis in
 [Room Acoustics](/buildings/rooms/room-acoustics/). A receiving
 room under 25 m³ changes the three lowest bands, as the next section says.
 
+**A time the band filter cannot resolve.** A band filter rings on after its
+input stops, the longer the narrower it is, and a reverberation time shorter
+than that ringing is the filter's and not the room's. ISO 3382-2, 7.3 puts
+the limit at $B\,T > 16$ for the traditional forward analysis and, in its
+NOTE, at $B\,T > 4$ with the time-reversal technique, where $B = 0.23 f$ for a
+one-third-octave filter: 0.70 s at 100 Hz and 1.39 s at 50 Hz forward, 0.17 s
+and 0.35 s with the technique, which a furnished bedroom does not always
+reach. `room_parameters` applies the technique and flags the bands that stay
+under its limit. The functions of this page cannot know how a time was
+measured, so they judge the lower limit alone: given the band centres in
+`frequencies`, a time at or under $B\,T = 4$ brings a
+`building.ReverberationTimeWarning` that names the band, and the result is
+returned all the same.
+
 ### Small rooms: the low-frequency procedure (Clause 8)
 
 This one is easy to miss and it is **mandatory**. When the source and/or

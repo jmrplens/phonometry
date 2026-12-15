@@ -67,6 +67,21 @@ the corresponding band set is present in the supplied frequencies. For heavy
 junctions (Part 4, Clause 9) bands whose modal overlap factor is below 0.25
 are bracketed and excluded from the single-number mean when the per-band
 ``modal_overlap`` is supplied.
+
+**How short a structural reverberation time can be (Part 1, Clause 7.3.5).**
+The decay of a damped plate is measured through a one-third-octave filter
+that has a decay of its own. ISO 10848-1:2017 asks ``Ts > 70/f`` of the
+traditional forward analysis of the impulse response (Formula (20); the 2006
+edition printed ``Ts > 35/f``), says the time-reversal technique shall be
+applied where that fails, and gives that technique a limit "approximately
+four times lower". Which analysis produced a number is not something the
+number says, so the functions here that take ``Ts`` with its band emit a
+:class:`ReverberationTimeWarning` only at ``Ts <= 70/(4 f)``, where neither
+analysis resolves the decay; a value between the two limits is reliable only
+if it was measured with time reversal.
+:func:`phonometry.room.decay_time` reverses time by default, and
+``evaluation_range=(-5.0, -15.0)`` is the range the 2017 edition prescribes
+for a structural decay (7.3.4).
 """
 
 from __future__ import annotations
@@ -78,6 +93,10 @@ import numpy as np
 
 from ..._internal.bands import _OCTAVE_SPACING_MIN_RATIO
 from ..._internal.boundary import settled
+from ..._internal.decay_limits import (
+    structural_reverberation_time_advisory,
+    warn_unresolved_decay,
+)
 from ..._internal.frozen import OwnsArrays, read_only
 from ..._internal.types import as_float_or_array
 from ..._internal.validation import (
@@ -90,6 +109,7 @@ from ..._internal.validation import (
     require_same_length,
     require_scalar,
 )
+from ..._internal.warnings import PhonometryWarning
 from .ratings import (
     ImpactRatingResult,
     WeightedRatingResult,
@@ -116,6 +136,7 @@ if TYPE_CHECKING:
 __all__ = [
     "FlankingImpactLevelResult",
     "FlankingLevelDifferenceResult",
+    "ReverberationTimeWarning",
     "StrongCouplingCheck",
     "VibrationReductionResult",
     "band_mode_count",
@@ -132,6 +153,24 @@ __all__ = [
     "vibration_reduction_index",
     "vibration_reduction_index_from_flanking",
 ]
+
+
+class ReverberationTimeWarning(PhonometryWarning):
+    """A reverberation time too short for the band filter it was measured through.
+
+    Emitted by the building functions that take a reverberation time, of a
+    room or of a structure, together with the band it belongs to, when the
+    value is at or under the lowest limit its standard gives: ``B T > 4`` for
+    a room (ISO 3382-2:2008, 7.3, NOTE, with the bandwidth ``B`` of 7.1) and
+    ``Ts > 70/(4 f)`` for a structure in a one-third-octave band
+    (ISO 10848-1:2017, 7.3.5). Both are the limits of the time-reversal
+    technique. A value that short is the decay of the filter, whichever
+    analysis produced it, and the result computed from it is returned all the
+    same.
+
+    The higher limits of the forward analysis, ``B T > 16`` and ``Ts > 70/f``,
+    are not judged: a number does not say how it was analysed.
+    """
 
 
 def _validate_report_request(engine: ReportEngine, language: Language) -> None:
@@ -382,6 +421,16 @@ def total_loss_factor(
 ) -> float | NDArray[np.float64]:
     r"""Total loss factor :math:`\eta = 2.2 / (f \, T_\mathrm{s})` (Clause 7.3.1).
 
+    The structural reverberation time is the one of Clause 7.3: evaluated on
+    the backward-integrated impulse response, from 5 dB below the maximum
+    over the 10 dB that follow in the 2017 edition (7.3.4), which
+    ``phonometry.room.decay_time(..., fraction=3, evaluation_range=(-5.0,
+    -15.0))`` evaluates. 7.3.5 of that edition asks :math:`T_\mathrm{s} >
+    70/f` of the forward analysis and a quarter of it of the time-reversal
+    technique; in terms of the result, :math:`\eta < 0.031` and
+    :math:`\eta < 0.126`. A loss factor above the second is not one a
+    one-third-octave decay can show.
+
     :param frequencies: Band centre frequency ``f``, in Hz, per band.
     :param structural_reverberation_time: Structural reverberation time
         ``Ts``, in s, per band (or a single value broadcast to all bands).
@@ -391,11 +440,43 @@ def total_loss_factor(
         counts are incompatible.
     :raises TypeError: if ``frequencies`` or ``structural_reverberation_time`` holds a
         text or a value that is not a real number.
+    :warns ReverberationTimeWarning: when ``structural_reverberation_time`` is
+        not above ``70/(4 f)`` in a band (ISO 10848-1:2017, 7.3.5). The
+        clause is stated for one-third-octave bands, with or without bands
+        missing: bands whole octaves apart, and frequencies of no
+        one-third-octave series, are not judged, and one band alone is.
+    """
+    return as_float_or_array(
+        _advised_loss_factor(
+            structural_reverberation_time,
+            frequencies,
+            argument="structural_reverberation_time",
+        ),
+        like=(frequencies,),
+    )
+
+
+def _advised_loss_factor(
+    structural_reverberation_time: NumericArrayLike,
+    frequencies: NumericArrayLike,
+    *,
+    argument: str,
+) -> NDArray[np.float64]:
+    """The loss factor of Clause 7.3.1, advising under the caller's name for the times.
+
+    EN 15657 writes the same formula for its reception plate and measures the
+    time in accordance with ISO 10848-1, so its function comes here with its
+    own argument name for the advisory; the refusals are worded as
+    :func:`total_loss_factor` words them.
     """
     f = _positive_array(frequencies, "frequencies")
     ts = _positive_array(structural_reverberation_time, "structural_reverberation_time")
     ts = _broadcast(ts, f.size, "structural_reverberation_time")
-    return as_float_or_array(_STRUCTURAL_CONSTANT / (f * ts), like=(frequencies,))
+    warn_unresolved_decay(
+        ReverberationTimeWarning,
+        structural_reverberation_time_advisory(ts, f, name=argument),
+    )
+    return np.asarray(_STRUCTURAL_CONSTANT / (f * ts), dtype=np.float64)
 
 
 @overload
@@ -457,16 +538,61 @@ def equivalent_absorption_length(
     :raises TypeError: if ``area`` or ``speed_of_sound`` is not a single number, or
         ``frequencies`` or ``structural_reverberation_time`` holds a text or a value
         that is not a real number.
+    :warns ReverberationTimeWarning: when ``structural_reverberation_time`` is
+        not above ``70/(4 f)`` in a band (ISO 10848-1:2017, 7.3.5; see
+        :func:`total_loss_factor`).
+    """
+    length, ts, f = _checked_absorption_length(
+        area, structural_reverberation_time, frequencies, speed_of_sound
+    )
+    warn_unresolved_decay(
+        ReverberationTimeWarning,
+        structural_reverberation_time_advisory(
+            ts, f, name="structural_reverberation_time"
+        ),
+    )
+    return as_float_or_array(length, like=(frequencies,))
+
+
+def _checked_absorption_length(
+    area: float,
+    structural_reverberation_time: NumericArrayLike,
+    frequencies: NumericArrayLike,
+    speed_of_sound: float,
+) -> tuple[NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]:
+    """Formula (12) with every check of its arguments and no advisory.
+
+    The route of a time that went through no band filter, the predicted
+    ``Ts,situ`` of ISO 12354-1, which the limit of Clause 7.3.5 does not
+    speak about. Returns the lengths, the times and the frequencies, one per
+    band.
     """
     s = _positive(area, "area")
     c0 = _positive(speed_of_sound, "speed_of_sound")
     f = _positive_array(frequencies, "frequencies")
-    ts = _positive_array(structural_reverberation_time, "structural_reverberation_time")
-    ts = _broadcast(ts, f.size, "structural_reverberation_time")
-    return as_float_or_array(
-        _ABSORPTION_LENGTH_CONSTANT * s / (ts * c0) * np.sqrt(_REFERENCE_FREQUENCY / f),
-        like=(frequencies,),
+    length, ts = _absorption_length(
+        s, structural_reverberation_time, f, c0, "structural_reverberation_time"
     )
+    return length, ts, f
+
+
+def _absorption_length(
+    area: float,
+    structural_reverberation_time: NumericArrayLike,
+    frequencies: NDArray[np.float64],
+    speed_of_sound: float,
+    name: str,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Formula (12) per band, and the times it was given, one per band."""
+    ts = _positive_array(structural_reverberation_time, name)
+    ts = _broadcast(ts, frequencies.size, name)
+    length = (
+        _ABSORPTION_LENGTH_CONSTANT
+        * area
+        / (ts * speed_of_sound)
+        * np.sqrt(_REFERENCE_FREQUENCY / frequencies)
+    )
+    return np.asarray(length, dtype=np.float64), ts
 
 
 def _broadcast(
@@ -783,9 +909,13 @@ def vibration_reduction_index(
     :raises ValueError: On incompatible band counts, non-positive geometry, or
         if only one of the two structural reverberation times is supplied.
     :raises TypeError: if ``area_i``, ``area_j`` or ``junction_length`` is not a single
-        number, or ``frequencies``, ``modal_overlap`` or ``velocity_level_difference``
-        holds a text or a value that is not a real number, or ``speed_of_sound`` is not
-        a single number.
+        number, or ``frequencies``, ``modal_overlap``,
+        ``structural_reverberation_time_i``, ``structural_reverberation_time_j`` or
+        ``velocity_level_difference`` holds a text or a value that is not a real
+        number, or ``speed_of_sound`` is not a single number.
+    :warns ReverberationTimeWarning: when either structural reverberation
+        time is not above ``70/(4 f)`` in a band (ISO 10848-1:2017, 7.3.5; see
+        :func:`total_loss_factor`), once for the two.
     """
     require_scalar(speed_of_sound, "speed_of_sound")
     dv = _as_1d(velocity_level_difference, "velocity_level_difference")
@@ -808,26 +938,39 @@ def vibration_reduction_index(
         msg = "Supply both structural reverberation times (i and j) or neither."
         raise ValueError(msg)
 
-    # Both of the two structural reverberation times.
-    if ts_given == 2:  # noqa: PLR2004
+    advisories: list[str | None] = []
+    if (
+        structural_reverberation_time_i is not None
+        and structural_reverberation_time_j is not None
+    ):
         if freq is None:
             msg = (
                 "'frequencies' is required when structural reverberation times are "
                 "supplied (Formula (12))."
             )
             raise ValueError(msg)
-        a_i = equivalent_absorption_length(
+        c0 = _positive(speed_of_sound, "speed_of_sound")
+        a_i, ts_i = _absorption_length(
             s_i,
-            structural_reverberation_time_i,  # type: ignore[arg-type]
-            frequencies=freq,
-            speed_of_sound=speed_of_sound,
+            structural_reverberation_time_i,
+            freq,
+            c0,
+            "structural_reverberation_time_i",
         )
-        a_j = equivalent_absorption_length(
+        a_j, ts_j = _absorption_length(
             s_j,
-            structural_reverberation_time_j,  # type: ignore[arg-type]
-            frequencies=freq,
-            speed_of_sound=speed_of_sound,
+            structural_reverberation_time_j,
+            freq,
+            c0,
+            "structural_reverberation_time_j",
         )
+        advisories = [
+            structural_reverberation_time_advisory(ts, freq, name=name)
+            for ts, name in (
+                (ts_i, "structural_reverberation_time_i"),
+                (ts_j, "structural_reverberation_time_j"),
+            )
+        ]
     else:
         a_i = np.full(dv.size, s_i / _REFERENCE_LENGTH, dtype=np.float64)
         a_j = np.full(dv.size, s_j / _REFERENCE_LENGTH, dtype=np.float64)
@@ -838,6 +981,8 @@ def vibration_reduction_index(
         m = _broadcast(m, dv.size, "modal_overlap")
 
     k_ij = dv + 10.0 * np.log10(lij / np.sqrt(a_i * a_j))
+    # Every refusal is behind: the advisory of the two times is said once.
+    warn_unresolved_decay(ReverberationTimeWarning, *advisories)
     # The bands bracketed below the 0.25 of ISO 10848-4 Clause 9, the band
     # set of the Annex A range and the Annex A mean are read by the result
     # from the frequencies and the modal overlap it keeps.

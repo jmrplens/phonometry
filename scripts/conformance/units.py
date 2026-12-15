@@ -127,6 +127,7 @@ UNITS: frozenset[str] = frozenset(
         "vacil",
         "vacil_HMS",
         "yr",
+        "‰",
     }
 )
 

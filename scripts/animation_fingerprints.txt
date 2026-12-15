@@ -63,7 +63,7 @@ anim_onset_detection e215d33d96c40666 libsvtav1
 anim_porous_air_gap 6ca3cd77ec8f6c73 libsvtav1
 anim_power_two_rooms 3149057b8beab1f6 libsvtav1
 anim_scattering_average 580e6a7216ade3f1 av1_nvenc
-anim_schroeder ef2a6d71c815cb1d libsvtav1
+anim_schroeder a6e8b6a09f5d7d6d av1_nvenc
 anim_specific_loudness c740d960b7233241 libsvtav1
 anim_standing_wave_tube 79da3db9626df6b1 libsvtav1
 anim_sweep_deconvolution 9093c49d0a865f30 libsvtav1

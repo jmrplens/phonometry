@@ -1033,7 +1033,7 @@ over the integration time of Annex B for an equivalent level.
 | `quantity` | The Table 1 quantity measured: `"Smax"`, `"Fmax"` or `"eq"`. It names the single numbers and nothing else. |
 | `fraction` | The band set, 3 for one-third octaves (default) or 1 for octaves. 6 asks for the weighted values from one-third-octave bands; octave results are optional. One of `1` or `3`. |
 | `background_levels` | Background band levels, in dB, one per band or one row per microphone position (energy-averaged over the positions, as the 2004 edition says in so many words and the draft leaves implicit). |
-| `reverberation_time` | Reverberation time of each band, in s, measured by ISO 3382-2 (Clause 8). Only the bands of the standardization range are read; the others may be `nan`. |
+| `reverberation_time` | Reverberation time of each band, in s, measured by ISO 3382-2 (Clause 8). Only the bands of the standardization range are read; the others may be `nan`. [`phonometry.room.decay_time`](/reference/api/rooms/acoustics/#decay_time) returns the T20 of that standard by default, in the bands its `limits` name: pass `fraction=3, limits=(25.0, 10000.0)` for the whole one-third-octave set of `frequencies`, or `limits=(50.0, 5000.0)` (octaves `fraction=1, limits=(63.0, 4000.0)`) for the standardization range alone, with `nan` in the bands outside it. |
 | `volume` | Room volume, in m³, for the normalized levels. |
 | `reference_reverberation_time_s` | $T_0$ of Formula (5), in s (0.5 s unless a regulation specifies another value). |
 | `a_weighting_range` | `"restricted"` (default: 50 Hz to 5 000 Hz, octave 63 Hz to 4 000 Hz) or `"extended"` (25 Hz to 10 000 Hz, octave 31.5 Hz to 8 000 Hz) for the A-weighted values; the report must say which. The C-weighted values always use the extended range. |
@@ -1046,6 +1046,12 @@ over the integration time of Annex B for an equivalent level.
 | :--- | :--- |
 | ValueError | If a centre is not a nominal band, the bands do not cover the A-weighting range, the shapes disagree, a level is not a finite real number, a reverberation time in the standardization range is not positive, `volume` or `reference_reverberation_time_s` is not one positive number, or `volume` is given without a reverberation time. |
 | TypeError | if `fraction` is not an integer (a word, a flag or a float), or `a_weighting_range` or `quantity` is not a text, or `background_levels`, `frequencies`, `levels`, `reference_reverberation_time_s`, `reverberation_time` or `volume` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| ReverberationTimeWarning | when `reverberation_time` times the bandwidth of its band filter is not above 4 in a band of the standardization range (ISO 3382-2:2008, 7.3, NOTE). |
 
 ## SERVICE_EQUIPMENT_OPERATING_CONDITIONS
 

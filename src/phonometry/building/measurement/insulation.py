@@ -92,6 +92,11 @@ from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast, overload
 
 import numpy as np
 
+from ..._internal.decay_limits import (
+    reverberation_time_advisory,
+    spacing_fraction,
+    warn_unresolved_decay,
+)
 from ..._internal.frozen import OwnsArrays
 from ..._internal.levels_math import energy_mean
 from ..._internal.types import ReportEngine, as_float_if_reduced
@@ -108,10 +113,12 @@ from ..._internal.validation import (
     require_scalar,
 )
 from ..._internal.warnings import advisories_held
+from .flanking_transmission import ReverberationTimeWarning
 from .low_frequency import (
     LowFrequencyProcedure,
+    _low_frequency_result,
+    _octave_time_advisory,
     _warn_when_the_procedure_is_required,
-    apply_low_frequency_procedure,
 )
 from .ratings import (
     _FREQ_THIRD_OCTAVE,
@@ -825,6 +832,39 @@ def _validate_reverberation(t: NDArray[np.float64], t0: float) -> None:
         raise ValueError(msg)
 
 
+def _warn_when_a_filter_outlasts_the_decay(
+    t: NDArray[np.float64],
+    frequencies: NDArray[np.float64] | None,
+    low_frequency: LowFrequencyResult | None,
+) -> None:
+    """Advise on a reverberation time its band filter cannot resolve.
+
+    Every part of ISO 16283 measures the reverberation time as ISO 3382-2
+    describes (Parts 1 and 2, Clause 10.1; Part 3, Clause 8.1), and the
+    limit of that standard's 7.3 is what NOTE 2 of the low-frequency
+    procedure means by a decay "affected by the decay time of the
+    one-third octave band filters". Without the band centres there is no
+    bandwidth and nothing is judged. The three bands the low-frequency
+    procedure answered hold the 63 Hz octave time, which is judged with its
+    own bandwidth and said first, in the same warning: one call advises once.
+    """
+    if frequencies is None:
+        return
+    judged = np.ones(frequencies.shape, dtype=np.bool_)
+    if low_frequency is not None and low_frequency.reverberation_time is not None:
+        judged = ~np.isin(frequencies, low_frequency.low_frequency_bands)
+    warn_unresolved_decay(
+        ReverberationTimeWarning,
+        _octave_time_advisory(low_frequency),
+        reverberation_time_advisory(
+            t[judged],
+            frequencies[judged],
+            fraction=spacing_fraction(frequencies),
+            name="t2",
+        ),
+    )
+
+
 def _checked_frequency_axis(
     frequencies: NumericArrayLike | None, band_count: int, owner: str
 ) -> NDArray[np.float64] | None:
@@ -1028,7 +1068,13 @@ def airborne_insulation(
 
     :param l1: Source-room sound pressure levels, in dB.
     :param l2: Receiving-room sound pressure levels, in dB.
-    :param t2: Receiving-room reverberation time per band, in seconds.
+    :param t2: Receiving-room reverberation time per band, in seconds. Clause 10.1
+        measures it as ISO 3382-2 describes, from 5 dB below the initial
+        level over a preferred range of 20 dB, and 10.3 in the
+        one-third-octave bands from 50 Hz to 5 000 Hz (from 100 Hz in a
+        receiving room under 25 m³):
+        ``phonometry.room.decay_time(..., fraction=3, limits=(50.0, 5000.0))``,
+        whose default evaluation range is that T20.
     :param area: Area ``S`` of the common partition, in m² (optional;
         required together with ``volume`` for ``R'``).
     :param volume: Receiving-room volume ``V``, in m³ (optional; required
@@ -1063,6 +1109,15 @@ def airborne_insulation(
     :warns LowFrequencyWarning: when the receiving room rounds below 25 m³ and
         ``frequencies`` names any of the three bands but no ``receiver_low_frequency``
         answers Clause 8.1.
+    :warns ReverberationTimeWarning: once, when ``frequencies`` is given and
+        ``t2`` times the bandwidth of its band filter is not above 4 in a
+        band (ISO 3382-2:2008, 7.3, NOTE; NOTE 2 of Clause 10.4), or the
+        63 Hz octave time of ``receiver_low_frequency`` is about 0.0894 s or
+        less, the same limit with the bandwidth of that filter
+        (B = 0.71 x 63 Hz). The bandwidth of
+        ``t2`` is read from the spacing of ``frequencies``, a
+        one-third-octave or an octave series with or without bands missing;
+        one band alone, and frequencies of neither series, are not judged.
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -1090,10 +1145,11 @@ def airborne_insulation(
         if source_low_frequency is not None or receiver_low_frequency is not None:
             freqs = _require_frequencies(checked_frequencies, "airborne_insulation")
             if source_low_frequency is not None:
-                source_lf = apply_low_frequency_procedure(
+                source_lf = _low_frequency_result(
                     l1_bands,
                     frequencies=freqs,
                     procedure=source_low_frequency,
+                    reverberation_time=None,
                     room="source",
                 )
                 l1_bands = source_lf.levels
@@ -1101,7 +1157,7 @@ def airborne_insulation(
                 _check_low_frequency_volume(
                     receiver_low_frequency, volume, "airborne_insulation"
                 )
-                receiver_lf = apply_low_frequency_procedure(
+                receiver_lf = _low_frequency_result(
                     l2_bands,
                     frequencies=freqs,
                     procedure=receiver_low_frequency,
@@ -1119,6 +1175,7 @@ def airborne_insulation(
         d = l1_bands - l2_bands
         dnt = d + 10.0 * np.log10(t / t0)
         r_prime = _apparent_reduction_index(d, t, area, volume)
+        _warn_when_a_filter_outlasts_the_decay(t, checked_frequencies, receiver_lf)
 
         # Only the receiving room, because only its volume is an argument here:
         # Clause 8.1 tests the two rooms on their own volumes and a source room
@@ -1188,7 +1245,13 @@ def impact_insulation(
     :class:`~.low_frequency.LowFrequencyWarning` naming the bands it found.
 
     :param li: Energy-average impact sound pressure levels, in dB.
-    :param t2: Receiving-room reverberation time per band, in seconds.
+    :param t2: Receiving-room reverberation time per band, in seconds. Clause 10.1
+        measures it as ISO 3382-2 describes, from 5 dB below the initial
+        level over a preferred range of 20 dB, and 10.3 in the
+        one-third-octave bands from 50 Hz to 5 000 Hz (from 100 Hz in a
+        receiving room under 25 m³):
+        ``phonometry.room.decay_time(..., fraction=3, limits=(50.0, 5000.0))``,
+        whose default evaluation range is that T20.
     :param volume: Receiving-room volume ``V``, in m³ (optional; required
         for ``L'n``).
     :param t0: Reference reverberation time ``T0``, in seconds (default
@@ -1216,6 +1279,15 @@ def impact_insulation(
     :warns LowFrequencyWarning: when ``volume`` rounds below 25 m³ and
         ``frequencies`` names any of the three bands but no ``low_frequency`` answers
         Clause 8.1.
+    :warns ReverberationTimeWarning: once, when ``frequencies`` is given and
+        ``t2`` times the bandwidth of its band filter is not above 4 in a
+        band (ISO 3382-2:2008, 7.3, NOTE; NOTE 2 of Clause 10.4), or the
+        63 Hz octave time of ``low_frequency`` is about 0.0894 s or
+        less, the same limit with the bandwidth of that filter
+        (B = 0.71 x 63 Hz). The bandwidth of
+        ``t2`` is read from the spacing of ``frequencies``, a
+        one-third-octave or an octave series with or without bands missing;
+        one band alone, and frequencies of neither series, are not judged.
     """
     li_bands = _as_band_levels(li, "li")
     t = real_array(t2, "t2")
@@ -1236,7 +1308,7 @@ def impact_insulation(
     if low_frequency is not None:
         freqs = _require_frequencies(checked_frequencies, "impact_insulation")
         _check_low_frequency_volume(low_frequency, volume, "impact_insulation")
-        low_frequency_result = apply_low_frequency_procedure(
+        low_frequency_result = _low_frequency_result(
             li_bands,
             frequencies=freqs,
             procedure=low_frequency,
@@ -1269,6 +1341,7 @@ def impact_insulation(
         owner="impact_insulation",
         argument="low_frequency",
     )
+    _warn_when_a_filter_outlasts_the_decay(t, checked_frequencies, low_frequency_result)
 
     return ImpactInsulationResult(
         l_n_t=l_n_t,
@@ -1375,7 +1448,13 @@ def facade_insulation(
     :param l1_2m: Outdoor sound pressure levels 2 m in front of the façade,
         in dB.
     :param l2: Receiving-room sound pressure levels, in dB.
-    :param t2: Receiving-room reverberation time per band, in seconds.
+    :param t2: Receiving-room reverberation time per band, in seconds. Clause 8.1
+        measures it as ISO 3382-2 describes, from 5 dB below the initial
+        level over a preferred range of 20 dB, and 8.3 in the
+        one-third-octave bands from 50 Hz to 5 000 Hz (from 100 Hz in a
+        receiving room under 25 m³):
+        ``phonometry.room.decay_time(..., fraction=3, limits=(50.0, 5000.0))``,
+        whose default evaluation range is that T20.
     :param area: Area ``S`` of the test element, in m² (optional; required
         with ``volume`` and ``surface_level`` for ``R'``).
     :param volume: Receiving-room volume ``V``, in m³ (optional; required
@@ -1418,6 +1497,15 @@ def facade_insulation(
     :warns LowFrequencyWarning: when a loudspeaker-method ``volume`` rounds
         below 25 m³ and ``frequencies`` names any of the three bands but no
         ``low_frequency`` answers Clause 7.3.1.
+    :warns ReverberationTimeWarning: once, when ``frequencies`` is given and
+        ``t2`` times the bandwidth of its band filter is not above 4 in a
+        band (ISO 3382-2:2008, 7.3, NOTE; NOTE 2 of Clause 8.4), or the
+        63 Hz octave time of ``low_frequency`` is about 0.0894 s or
+        less, the same limit with the bandwidth of that filter
+        (B = 0.71 x 63 Hz). The bandwidth of
+        ``t2`` is read from the spacing of ``frequencies``, a
+        one-third-octave or an octave series with or without bands missing;
+        one band alone, and frequencies of neither series, are not judged.
     """
     require_choice(method, "method", tuple(_FACADE_CORRECTION))
 
@@ -1467,7 +1555,7 @@ def facade_insulation(
             raise ValueError(msg)
         freqs_lf = _require_frequencies(checked_frequencies, "facade_insulation")
         _check_low_frequency_volume(low_frequency, volume, "facade_insulation")
-        low_frequency_result = apply_low_frequency_procedure(
+        low_frequency_result = _low_frequency_result(
             l2_bands,
             frequencies=freqs_lf,
             procedure=low_frequency,
@@ -1514,6 +1602,8 @@ def facade_insulation(
             owner="facade_insulation",
             argument="low_frequency",
         )
+
+    _warn_when_a_filter_outlasts_the_decay(t, checked_frequencies, low_frequency_result)
 
     return FacadeInsulationResult(
         d_2m=d_2m,

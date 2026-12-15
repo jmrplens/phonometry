@@ -230,11 +230,14 @@ describe('on the content of the site', () => {
   });
 
   test('a guide to a document that prints the defect of an entry filed under another is led to it', () => {
-    // ISO 3741:2010 and ISO 3746:2010 print Equation (21) of ISO 3744:2010,
-    // and ANSI S1.11-2004 the summation difference of EN 61260:1995; none has
-    // a page of its own (SHARED_PRINT in scripts/generate_site_reports.py).
+    // ISO 3746:2010 prints Equation (21) of ISO 3744:2010, and ANSI S1.11-2004
+    // the summation difference of EN 61260:1995; neither has a page of its own
+    // (SHARED_PRINT in scripts/generate_site_reports.py). ISO 3741:2010 prints
+    // the same equation but has a page of its own, for a defect of its own, and
+    // that page names the entry of ISO 3744 it shares.
     const led = [
-      ['devices/emission/sound-power-reverberation', 'ISO 3741:2010', 'reference/errata/iso-3744'],
+      ['devices/emission/sound-power-reverberation', 'ISO 3741:2010', 'reference/errata/iso-3741'],
+      ['devices/emission/sound-power-pressure', 'ISO 3746:2010', 'reference/errata/iso-3744'],
       ['devices/emission/sound-power-turbines', 'ISO 3746:2010', 'reference/errata/iso-3744'],
       ['signals/filters/filter-compliance', 'ANSI S1.11-2004', 'reference/errata/iec-61260'],
     ];

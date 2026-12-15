@@ -3785,8 +3785,9 @@ def _d_decay_range(s: SVG, th: Theme) -> None:
     # ===== The three evaluation windows, to the same dB scale =====
     wx = 604.0
     s.text(wx + 100, y0 - 24, "Evaluation windows", 15, th.fg, bold=True)
-    # The library's tightened flags first, so the window boxes overlay them.
-    for flag in (-46.0, -54.0):
+    # The library's flags first, so the window boxes overlay them: the
+    # dynamic range it asks of EDT, T20 and T30.
+    for flag in (-35.0, -46.0, -54.0):
         fy = y_of(flag)
         s.line(wx, fy, wx + 196, fy, th.accent, 1.8, dash="7,4")
         s.text(wx + 202, fy + 5, f"{-flag:.0f} dB", 12, th.accent, anchor="start")
@@ -3819,8 +3820,8 @@ def _d_decay_range(s: SVG, th: Theme) -> None:
     s.text(
         450,
         466,
-        "the library flags at 46 dB and 54 dB instead, where the fit's "
-        "positive bias crosses 5 %",
+        "the library flags at 35 dB, 46 dB and 54 dB instead, where the "
+        "noise moves the time by under 2 % in the mean",
         12,
         th.accent,
     )

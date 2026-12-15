@@ -185,6 +185,47 @@ def test_a_tight_savefig_setting_does_not_reshape_an_embedded_figure() -> None:
     assert (tight.width, tight.height) == pytest.approx((own.width, own.height))
 
 
+@pytest.mark.parametrize("count", [1, 2, 3, 4, 5, 6, 7, 8])
+def test_the_legend_above_a_fiche_figure_reads_row_by_row(count: int) -> None:
+    """The entries read left to right and then down, as the plot listed them.
+
+    The legend is capped at three columns and matplotlib fills it column by
+    column, so four entries came out with the first and the second stacked in
+    the first column: the top row read first, third, fourth, and the room
+    acoustics fiche printed "EDT, T30, Not reliable" over "T20". The entries
+    are read here off the legend matplotlib drew, by where each text landed.
+    """
+    pytest.importorskip("matplotlib")
+    import matplotlib as mpl
+
+    mpl.use("Agg")
+    import matplotlib.pyplot as plt
+
+    from phonometry._report._layout import _row_by_row
+
+    names = [f"entry {index}" for index in range(count)]
+    columns = min(count, 3)
+    order = _row_by_row(count, columns)
+    assert sorted(order) == list(range(count))
+    fig, ax = plt.subplots()
+    try:
+        handles = [ax.plot([0.0, 1.0], [index, index])[0] for index in range(count)]
+        legend = ax.legend(
+            [handles[index] for index in order],
+            [names[index] for index in order],
+            ncol=columns,
+        )
+        fig.canvas.draw()
+        boxes = {
+            text.get_text(): text.get_window_extent() for text in legend.get_texts()
+        }
+    finally:
+        plt.close(fig)
+    # Rows from the top (the y of a text grows upwards), each left to right.
+    read = sorted(boxes, key=lambda name: (-round(boxes[name].y0), boxes[name].x0))
+    assert read == names
+
+
 @pytest.mark.parametrize(
     "centres",
     [[100, 125], [100, 125, 160, 200, 250, 315]],

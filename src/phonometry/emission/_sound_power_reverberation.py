@@ -877,7 +877,16 @@ def sound_power_reverberation(
     :param levels: Mean room SPL per band (1D) or ``(NM, NB)`` per-position
         levels, in decibels.
     :param t60: Reverberation time ``T60`` per band, in seconds (scalar or
-        one value per band).
+        one value per band). Clause 8.7 measures it in accordance with
+        ISO 3382-2, except that only the first 10 dB or 15 dB of the decay
+        are used (``T10f``, ``T15f``), without saying where those start. Read
+        from the initial level, they are ``evaluation_range=(0.0, -10.0)``
+        and ``(0.0, -15.0)`` of :func:`phonometry.room.decay_time`; with the
+        start of ISO 3382-2, 5 dB below the initial level, they are
+        ``(-5.0, -15.0)`` and ``(-5.0, -20.0)``. The
+        shortest time the band filter of ISO 3382-2 resolves is far under
+        the ``V/S`` this function already advises on (5.3), so it is not
+        judged apart.
     :param volume: Reverberation-room volume ``V``, in cubic metres.
     :param surface_area: Total room surface area ``S``, in square metres.
     :param frequencies: One-third-octave (or octave) band mid-frequencies, Hz.
@@ -1280,7 +1289,16 @@ def sound_energy_reverberation(
     :param levels: Single event levels, in decibels, in one of the four forms
         above.
     :param t60: Reverberation time ``T60`` per band, in seconds (scalar or
-        one value per band).
+        one value per band). Clause 8.7 measures it in accordance with
+        ISO 3382-2, except that only the first 10 dB or 15 dB of the decay
+        are used (``T10f``, ``T15f``), without saying where those start. Read
+        from the initial level, they are ``evaluation_range=(0.0, -10.0)``
+        and ``(0.0, -15.0)`` of :func:`phonometry.room.decay_time`; with the
+        start of ISO 3382-2, 5 dB below the initial level, they are
+        ``(-5.0, -15.0)`` and ``(-5.0, -20.0)``. The
+        shortest time the band filter of ISO 3382-2 resolves is far under
+        the ``V/S`` this function already advises on (5.3), so it is not
+        judged apart.
     :param volume: Reverberation-room volume ``V``, in cubic metres.
     :param surface_area: Total room surface area ``S``, in square metres.
     :param frequencies: One-third-octave band mid-frequencies, Hz (required:

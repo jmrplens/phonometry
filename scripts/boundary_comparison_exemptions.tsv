@@ -166,17 +166,14 @@ psychoacoustics/quality/_tonality_ecma.py	_assemble_tonality	t_time_win > _T_GAT
 psychoacoustics/quality/_tone_audibility.py	_is_distinct	lower < _DISTINCT_EDGE_STEEPNESS	quantity through logs, powers, fits or signal analysis; not decimal-reachable (recorded with the fix)
 psychoacoustics/quality/_tone_audibility.py	_is_distinct	upper < _DISTINCT_EDGE_STEEPNESS	quantity through logs, powers, fits or signal analysis; not decimal-reachable (recorded with the fix)
 psychoacoustics/quality/sharpness.py	_moment	n_total <= 0	a sum of specific loudness, which is never negative, zero only when every band is; the guard keeps an empty pattern from dividing by zero and is no verdict
-room/acoustics.py	_band_parameters	late > 0.0	operands are inputs, table rows or continuous branches (recorded with the fix)
-room/acoustics.py	_band_parameters	late > 0.0	operands are inputs, table rows or continuous branches (recorded with the fix)
-room/acoustics.py	_band_parameters	noise > 0.0	operands are inputs, table rows or continuous branches (recorded with the fix)
-room/acoustics.py	_fit_decay_time	float(level.min()) > lower	operands are inputs, table rows or continuous branches (recorded with the fix)
-room/acoustics.py	_fit_decay_time	level <= upper	operands are inputs, table rows or continuous branches (recorded with the fix)
-room/acoustics.py	_fit_decay_time	level >= lower	operands are inputs, table rows or continuous branches (recorded with the fix)
-room/acoustics.py	_fit_decay_time	slope >= 0.0	the fit window must span the whole decay range first, so no near-zero slope reaches it; constant, alternating and palindromic curves were searched (recorded with the fix)
-room/acoustics.py	RoomAcousticsResult.edt_valid	self.dynamic_range >= _EDT_RANGE[1] + _NOISE_MARGIN_DB	dynamic range of a measured impulse response (recorded with the fix)
-room/acoustics.py	RoomAcousticsResult.t20_valid	self.dynamic_range >= needed	operands are inputs, table rows or continuous branches (recorded with the fix)
-room/acoustics.py	RoomAcousticsResult.t30_valid	self.dynamic_range >= needed	operands are inputs, table rows or continuous branches (recorded with the fix)
-room/auditorium.py	_decay_range_is_thin	float(np.max(p2)) / floor < 10.0 ** (_MINIMUM_DECAY_RANGE_DB / 10.0)	quantity through logs, powers, fits or signal analysis; not decimal-reachable (recorded with the fix)
+room/_decay.py	Integration.seen	self.noise_used > 0.0	the noise power the integration subtracted, a mean of squared samples, or the exact zero it stores when it subtracted none
+room/_decay.py	_decay_line	noise > 0.0	a mean of squared samples, zero only when every sample is; it guards a logarithm
+room/_decay.py	_late_slope	excess > 0.0	selects the samples whose logarithm exists; a sample a hair above the noise drags the rate outside its bounds, where the rate of the whole line stands, as it does when the sample is left out
+room/_decay.py	_level_db	power > 0.0	guards a logarithm: the level of a power that is zero or less is not taken, and a power a hair above zero gives a level no range reaches
+room/_decay.py	_truncation_level	total > 0.0	guards a logarithm: the level of a power that is zero or less is not taken, and a power a hair above zero gives a level no range reaches
+room/_decay.py	early_curve	total > 0.0	guards a logarithm: the level of a power that is zero or less is not taken, and a power a hair above zero gives a level no range reaches
+room/_decay.py	integrate	noise > 0.0	a mean of squared samples, zero only when every sample is; it guards a logarithm
+room/_decay.py	integrate	usable < _MIN_BAND_SAMPLES	a count of samples, whole numbers
 room/enclosed_space_absorption.py	equivalent_absorption_area	total < 0.0	guard that raises on a degenerate or invalid derived input, not a printed limit (recorded with the fix)
 room/enclosed_space_absorption.py	object_fraction	psi >= 1.0	guard that raises on a degenerate or invalid derived input, not a printed limit (recorded with the fix)
 room/image_source.py	_image_amplitudes	counts[:, None, :] > 0	reflection counts of the image sources, whole numbers

@@ -1241,18 +1241,16 @@ def in_situ_equivalent_absorption_length(
     :raises TypeError: if ``frequencies`` or ``situ_reverberation_time`` holds a text or
         a value that is not a real number.
     """
-    from ..measurement.flanking_transmission import equivalent_absorption_length
+    from ..measurement.flanking_transmission import _checked_absorption_length
 
     f = require_positive_array(frequencies, "frequencies")
     ts = _band_array(
         situ_reverberation_time, f.size, "situ_reverberation_time", positive=True
     )
-    return as_float_or_array(
-        equivalent_absorption_length(
-            area, ts, frequencies=f, speed_of_sound=speed_of_sound
-        ),
-        like=(frequencies,),
-    )
+    # Formula (12) without the advisory of ISO 10848-1:2017, 7.3.5, which is
+    # about a time measured through a band filter: this one is predicted.
+    length, _, _ = _checked_absorption_length(area, ts, f, speed_of_sound)
+    return as_float_or_array(length, like=(frequencies,))
 
 
 @overload

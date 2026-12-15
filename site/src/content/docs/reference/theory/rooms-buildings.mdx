@@ -47,7 +47,7 @@ references:
     issue: 6
     pages: "907-915"
     doi: "10.3813/aaa.918574"
-    note: "The INR decay-range analysis behind the tightened T20/T30 validity thresholds."
+    note: "The study of how the decay range limits each derived parameter, behind the dynamic-range part of the validity flags."
   - type: article
     authors: ["Beranek, L. L."]
     year: 1957
@@ -360,7 +360,7 @@ $$
 E(t) = \int_t^{\infty} p^2(\tau)\ d\tau = \int_0^{\infty} p^2\ d\tau - \int_0^t p^2\ d\tau , \qquad L(t) = 10 \log_{10} \frac{E(t)}{E(0)}\ \text{dB},
 $$
 
-i.e. a reversed cumulative sum in discrete time. Backward integration cancels the random fluctuation of a single squared IR: for a purely exponential energy decay $p^2(t) = \mathrm{e}^{-a t}$ it gives $E(t) = \mathrm{e}^{-a t}/a$, an exactly straight line $L(t) = -(10 a / \ln 10)\ t$. Background noise flattens $E(t)$, so integration is truncated at the crossing $t_1$ of the fitted decay line with the noise level and the missing tail is compensated by an exponential with the fitted rate; without that term the finite integral systematically **underestimates** $T$.
+i.e. a reversed cumulative sum in discrete time. Backward integration cancels the random fluctuation of a single squared IR: for a purely exponential energy decay $p^2(t) = \mathrm{e}^{-a t}$ it gives $E(t) = \mathrm{e}^{-a t}/a$, an exactly straight line $L(t) = -(10 a / \ln 10)\ t$. Background noise flattens $E(t)$, so the mean noise power is subtracted from the squared response, integration is truncated at the crossing $t_1$ of the fitted decay line with the noise level and the missing tail is compensated by an exponential with the fitted rate; without that term the finite integral systematically **underestimates** $T$. Each band is filtered in one pass over the response reversed in time (the time-reversal technique of ISO 3382-1, 4.2.2.3), so that the filter rings before each sound and not into its decay.
 
 The clip runs that reversed sum: the tail energy fills from the end of the
 record while the decay curve is drawn toward $t = 0$, and the T20 and T30
@@ -380,7 +380,7 @@ regression lines of the next subsection close it.
 
 ### Regression windows and validity (ISO 3382-2, Clause 6, Annex B/C)
 
-Reverberation time is a least-squares fit $L = a + b t$ over a window, extrapolated to 60 dB via $T = -60/b$ (Annex C): **EDT** on 0 to −10 dB, **T20** on −5 to −25 dB, **T30** on −5 to −35 dB. A single-slope decay gives EDT = T20 = T30; a fast early / slow late double slope gives EDT < T30. Validity uses the dynamic-range rule of 5.3.3: the noise must sit at least 25 dB below the IR peak for EDT (evaluation span + 15 dB), tightened to 46 dB for T20 and 54 dB for T30 so the tail-compensation bias of a flagged-valid value stays within the 5 % JND. The **curvature** $C = 100\ (T_{30}/T_{20} - 1)$ % (Annex B) flags a non-straight decay above 10 %.
+Reverberation time is a least-squares fit $L = a + b t$ over a window, extrapolated to 60 dB via $T = -60/b$ (Annex C): **EDT** on 0 to −10 dB, **T20** on −5 to −25 dB, **T30** on −5 to −35 dB. A single-slope decay gives EDT = T20 = T30; a fast early / slow late double slope gives EDT < T30. Validity has two halves. The dynamic range: ISO 3382-1, 5.3.3 asks the noise to lie at least the evaluation range plus 15 dB below the maximum when the truncated tail is not compensated; with the tail compensated and the noise subtracted, the flags ask 35 dB for EDT, 46 dB for T20 and 54 dB for T30, from which the noise moves a flagged value by less than 2 % in the mean. And the band filter (ISO 3382-2, 7.3): a band of width $B$ resolves a decay only when $B\,T > 16$ by forward analysis and $B\,T > 4$ with the time-reversal technique, the default. Annex B then describes the shape: the **non-linearity** $\xi = 1000\ (1 - r^2)$ ‰ of each fit, with $r$ its correlation coefficient, and the **curvature** $C = 100\ (T_{30}/T_{20} - 1)$ %; values above 10 ‰ and 10 % mark a decay that is not a straight line.
 
 The regression is only half of what makes $T$ a property of the room rather than
 of one point in it; the other half is spatial sampling, and ISO 3382-2 grades the
@@ -415,7 +415,7 @@ $$
 C_{t_\mathrm{e}} = 10 \log_{10} \frac{\int_0^{t_\mathrm{e}} p^2\ dt}{\int_{t_\mathrm{e}}^{\infty} p^2\ dt}\ \text{dB}, \qquad D_{50} = \frac{\int_0^{0.05} p^2\ dt}{\int_0^{\infty} p^2\ dt}, \qquad C_{50} = 10 \log_{10} \frac{D_{50}}{1 - D_{50}},
 $$
 
-with $t_\mathrm{e} = 50$ ms (C50, speech) or 80 ms (C80, music), and the **centre time** $T_\mathrm{S} = \int_0^{\infty} t\ p^2\ dt / \int_0^{\infty} p^2\ dt$. For a pure exponential decay these have closed forms $C_{t_\mathrm{e}} = 10 \log_{10}(\mathrm{e}^{a t_\mathrm{e}} - 1)$ and $T_\mathrm{S} = 1/a$; at $T = 1$ s ($a = 13.8155$) they evaluate to C80 = 3.05 dB, C50 = −0.02 dB, D50 = 0.499 and Ts = 72.4 ms, the values the implementation reproduces. Table A.1 JNDs (EDT 5 %, C80 1 dB, D50 0.05, Ts 10 ms) bound how finely each is worth reporting.
+with $t_\mathrm{e} = 50$ ms (C50, speech) or 80 ms (C80, music), and the **centre time** $T_\mathrm{S} = \int_0^{\infty} t\ p^2\ dt / \int_0^{\infty} p^2\ dt$. For a pure exponential decay these have closed forms $C_{t_\mathrm{e}} = 10 \log_{10}(\mathrm{e}^{a t_\mathrm{e}} - 1)$ and $T_\mathrm{S} = 1/a$; at $T = 1$ s ($a = 13.8155$) they evaluate to C80 = 3.05 dB, C50 = −0.02 dB, D50 = 0.499 and Ts = 72.4 ms, the values the implementation reproduces. Table A.1 JNDs (EDT 5 %, C80 1 dB, D50 0.05, Ts 10 ms) bound how finely each is worth reporting. In bands, the early and late parts are cut from the broadband response before any filtering and each is filtered alone (A.3.4): a band filter delays and stretches what passes through it, and a window applied after the filter would count that as early or late sound.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/room_parameters_bands.svg" alt="ISO 3382 per-band parameters of a synthetic room impulse response: grouped EDT, T20 and T30 bars per octave band falling from about 1.4 s at 125 Hz to 0.7 s at 4 kHz, over a second panel where C50 and C80 rise with frequency" width="92%" />
 

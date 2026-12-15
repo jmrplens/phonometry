@@ -390,7 +390,11 @@ NOTE 2 to Clause 6 says plainly that no link has yet been shown between corner
 and central-zone measurements for a *maximum* Fast-weighted level, so there is
 nothing to combine. What does reach $L'_{\mathrm{i,Fmax},V,T}$ from that corner of
 the standard is the 63 Hz octave reverberation time of Clause 10.4, and it
-arrives here as one of the band reverberation times you supply. And the ball's level is **not corrected for background
+arrives here as one of the band reverberation times you supply. With the band
+centres passed in `frequencies`, a time at or under what its band filter can
+resolve ($B\,T \le 4$, the NOTE of ISO 3382-2, 7.3: 0.35 s in the 50 Hz
+one-third-octave band) brings a `building.ReverberationTimeWarning`, and the
+result is returned all the same. And the ball's level is **not corrected for background
 noise** (Clause 9 NOTE), because it cannot be established whether a maximum
 representing the background affected the maximum representing the impact.
 Instead, keep the background low and say so.

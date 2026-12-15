@@ -9,11 +9,19 @@ Validation vectors:
   e.g. (0.5; 0.5), (0.11182; 0.2), tol +/-0.01.
 - Indirect method (Ed.5 C.3.3): exponential-decay IRs vs the analytic
   Schroeder MTF m(F) = 1/sqrt(1 + (2 pi F T/13.8)^2).
+- Analysis filters (Ed.5 A.3.2, printed p. 51): the response each band gives
+  to a unit impulse against the four requirements of that page: the 3 dB
+  crossing at the band edges, 42 dB at the centre of each adjacent band, the
+  class 1 limits of IEC 61260-1:2014 (Table 1, 5.12.2 and 5.16) and the
+  modulation depth test of C.3.3 with Equation (C.2), one carrier per band.
+  No worked example is printed for any of them; the expected values are the
+  limits themselves and the closed form of Equation (C.3).
 - Auditory masking control points (Ed.5 Table A.2): L=60 -> -35 dB;
   65 -> -29.9; 80 -> -19.8; 100 -> -10.
 - Annex F qualification bands: edges 0.36-0.76 in 0.04 steps, U..A+.
 """
 
+import math
 import warnings
 from itertools import pairwise
 from typing import TYPE_CHECKING
@@ -55,7 +63,7 @@ from reference_data import (
     IEC60268_16_ANNEX_M_STI,
 )
 
-from phonometry import speech
+from phonometry import filters, speech
 from phonometry.speech.sti import (
     _ALPHA_MALE,
     _ART_DB,
@@ -66,10 +74,14 @@ from phonometry.speech.sti import (
     _RATING_LETTERS,
     STIResult,
     STIWarning,
+    _analysis_pair,
     _empty_band_advisory,
     _level_correction,
     _LevelCorrection,
     _masking_amdb,
+    _pair_attenuation,
+    _pair_bands,
+    _pair_sections,
     _rating,
     _sti_from_mtf,
     _stipa_modulation_depths,
@@ -243,6 +255,201 @@ def test_level_corrections_reduce_sti() -> None:
 
 
 # ---------------------------------------------------------------------------
+# Analysis filters (Ed.5 A.3.2, printed p. 51)
+# ---------------------------------------------------------------------------
+
+# The octave ratio of IEC 61260-1:2014, 5.2, and the seven bands.
+_G = 10.0**0.3
+_CENTERS = tuple(1000.0 * _G**k for k in range(-3, 4))
+# The lowest rate the functions take, the two common ones and their multiples.
+_PAIR_RATES = (22500.0, 44100.0, 48000.0, 96000.0, 192000.0)
+
+
+def _impulse_bands(fs: float) -> np.ndarray:
+    """What the seven analysis bands make of a unit impulse, shape (7, n).
+
+    The bands as the library applies them, both passes and the silence it
+    adds included, so that the response below is the one a record meets.
+    """
+    return _pair_bands(np.ones(1), fs, ring_down=True)
+
+
+def _level_at(band: np.ndarray, fs: float, frequency: float) -> float:
+    """Level of the transform of ``band`` at one frequency, in dB."""
+    phase = -2j * np.pi * frequency / fs * np.arange(band.size)
+    return 20.0 * math.log10(abs(np.sum(band * np.exp(phase))))
+
+
+def _relative_power(fs: float) -> tuple[np.ndarray, np.ndarray]:
+    """Frequencies in Hz and the power response of each band re its centre.
+
+    On the bins of a transform at most 0.25 Hz apart, the Nyquist bin left
+    out; shape (7, bins). Far from a band its response is smaller than the
+    smallest double and comes out as zero, which is kept off the logarithm.
+    """
+    bands = _impulse_bands(fs)
+    n_fft = 2 ** math.ceil(math.log2(fs / 0.25))
+    frequencies = np.fft.rfftfreq(n_fft, 1.0 / fs)[1:-1]
+    power = np.abs(np.fft.rfft(bands, n_fft, axis=-1)[:, 1:-1]) ** 2
+    for k, center in enumerate(_CENTERS):
+        power[k] /= 10.0 ** (_level_at(bands[k], fs, center) / 10.0)
+    return frequencies, np.maximum(power, np.finfo(np.float64).tiny)
+
+
+@pytest.mark.parametrize("fs", _PAIR_RATES)
+def test_the_analysis_bands_cross_at_their_three_decibel_points(fs: float) -> None:
+    """Adjacent bands "intersect at the -3 dB attenuation points" (p. 51).
+
+    Half the power is 10 lg 2 = 3.0103 dB. Measured 3.0096 dB to 3.0103 dB,
+    the lowest in the 8 kHz band at 22.5 kHz. The order-6 bank filtered
+    forward and backward, which these functions used before, was 6.02 dB down.
+    """
+    bands = _impulse_bands(fs)
+    for k, center in enumerate(_CENTERS):
+        reference = _level_at(bands[k], fs, center)
+        for edge in (center / math.sqrt(_G), center * math.sqrt(_G)):
+            attenuation = reference - _level_at(bands[k], fs, edge)
+            assert attenuation == pytest.approx(10.0 * math.log10(2.0), abs=0.02)
+
+
+@pytest.mark.parametrize("fs", _PAIR_RATES)
+def test_the_analysis_bands_reject_the_centre_of_each_adjacent_band(
+    fs: float,
+) -> None:
+    """ "42 dB minimum attenuation at the centre frequency of each adjacent
+    band" (p. 51), at every adjacent centre under the Nyquist frequency.
+
+    Measured least value 42.3 dB at 22.5 kHz, 52.1 dB at 44.1 kHz, 53.0 dB at
+    48 kHz, 56.5 dB at 96 kHz and 57.4 dB at 192 kHz, each in the 8 kHz band.
+    """
+    bands = _impulse_bands(fs)
+    for k, center in enumerate(_CENTERS):
+        reference = _level_at(bands[k], fs, center)
+        for adjacent in (center / _G, center * _G):
+            if adjacent < 0.5 * fs:
+                assert reference - _level_at(bands[k], fs, adjacent) >= 42.0
+
+
+def test_only_the_top_band_at_a_low_rate_needs_a_higher_order() -> None:
+    """An order-5 pair meets the 42 dB everywhere but in the 8 kHz band under
+    27.1 kHz, where the warped band is too wide: 34.1 dB at 22.5 kHz. There
+    the pair is of order 6, and nowhere else.
+    """
+    orders = {fs: [len(sos) for sos in _analysis_pair(fs)] for fs in _PAIR_RATES}
+    assert orders[22500.0] == [5, 5, 5, 5, 5, 5, 6]
+    for fs in _PAIR_RATES[1:]:
+        assert orders[fs] == [5] * 7
+    # The rule on both sides of the rate it turns at: an order-5 pair leaves
+    # the 4 kHz centre 41.94 dB down at 27.0 kHz and 42.06 dB at 27.1 kHz.
+    assert [len(sos) for sos in _analysis_pair(27000.0)] == [5, 5, 5, 5, 5, 5, 6]
+    assert [len(sos) for sos in _analysis_pair(27100.0)] == [5] * 7
+    top = _CENTERS[-1]
+    fifth = _pair_sections(22500.0, top / math.sqrt(_G), top * math.sqrt(_G), 5)
+    assert _pair_attenuation(fifth, 22500.0, top, top / _G) == pytest.approx(
+        34.05, abs=0.05
+    )
+
+
+@pytest.mark.parametrize("fs", _PAIR_RATES)
+def test_the_analysis_bands_are_inside_class_1(fs: float) -> None:
+    """ "The shape and tolerance limits of the band-pass filters shall comply
+    with IEC 61260-1, class 1" (p. 51): the limits on relative attenuation of
+    IEC 61260-1:2014, Table 1, from four octaves under each centre to four
+    over it. Measured margin 0.40 dB at every rate, at the centre, where the
+    limit is -0.4 dB and the pair has no gain.
+    """
+    frequencies, power = _relative_power(fs)
+    for k, center in enumerate(_CENTERS):
+        omega = frequencies / center
+        inside = (omega >= _G**-4) & (omega <= _G**4)
+        attenuation = -10.0 * np.log10(power[k][inside])
+        least, most = filters.class_limits(1, 1, omega[inside])
+        assert np.all(attenuation >= least)
+        assert np.all(attenuation <= most)
+
+
+@pytest.mark.parametrize("fs", _PAIR_RATES)
+def test_the_analysis_bands_have_the_bandwidth_of_an_octave(fs: float) -> None:
+    """The effective bandwidth deviation of IEC 61260-1:2014, 5.12, Formulas
+    (14) to (16), for which 5.12.2 allows class 1 0.4 dB either way.
+
+    Measured -0.018 dB to -0.008 dB over the five rates; the pair these
+    functions used before was 0.32 dB narrow.
+    """
+    frequencies, power = _relative_power(fs)
+    for k, center in enumerate(_CENTERS):
+        omega = frequencies / center
+        effective = np.trapezoid(power[k] / omega, omega)
+        deviation = 10.0 * math.log10(effective / math.log(_G))
+        assert abs(deviation) <= 0.4
+        assert deviation == pytest.approx(-0.013, abs=0.013)
+
+
+@pytest.mark.parametrize("fs", _PAIR_RATES)
+def test_the_analysis_bands_split_the_input_without_power_loss(fs: float) -> None:
+    """ "The input signal shall be split by the filter bank into output signals
+    without power loss" (p. 51). IEC 61260-1:2014, 5.16 puts the number: for
+    a sinusoid between two consecutive mid-band frequencies the outputs sum
+    to the input within +0.8 dB and -1.8 dB in class 1.
+
+    Measured -0.82 dB to +0.56 dB at 22.5 kHz and -0.19 dB to +0.10 dB at
+    48 kHz; the pair these functions used before summed to -3.03 dB at the
+    band edges.
+    """
+    frequencies, power = _relative_power(fs)
+    between = (frequencies >= _CENTERS[0]) & (frequencies <= _CENTERS[-1])
+    total = 10.0 * np.log10(power[:, between].sum(axis=0))
+    assert total.max() <= 0.8
+    assert total.min() >= -1.8
+
+
+@pytest.mark.parametrize("fs", [22500.0, 48000.0])
+def test_modulation_depth_of_the_indirect_method(fs: float) -> None:
+    """IEC 60268-16:2020, C.3.3: the response of Equation (C.2), a carrier at
+    the band centre that decays 60 dB in RT60, read against Equation (C.3),
+    "for RT60 values of 0,125 s, 0,25 s, 0,5 s, 1 s, 2 s, 4 s and 8 s in each
+    octave band". The standard allows an error of 0.05 on any m.
+
+    Measured worst error 0.0094 at both rates, at 0.125 s in the 125 Hz band;
+    0.0010 or less from 0.25 s up. Each record is 1.2 RT60 long, 72 dB of
+    decay.
+    """
+    worst = 0.0
+    for rt60 in (0.125, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0):
+        t = np.arange(int(1.2 * rt60 * fs)) / fs
+        expected = 1.0 / np.sqrt(
+            1.0 + (2.0 * np.pi * _MOD_FREQS * rt60 / math.log(1.0e6)) ** 2
+        )
+        for k, center in enumerate(_CENTERS):
+            response = np.sin(2.0 * np.pi * center * t) * 1000.0 ** (-t / rt60)
+            mtf = speech.sti_from_impulse_response(response, fs).mtf[k]
+            worst = max(worst, float(np.max(np.abs(mtf - expected))))
+    assert worst <= 0.02
+
+
+@pytest.mark.parametrize("t60", [0.25, 1.0])
+def test_silence_around_an_impulse_response_changes_nothing(t60: float) -> None:
+    """A response that starts at its first sample reads as the same response
+    recorded with silence before and after it.
+
+    The pair filters backward as well as forward, so it needs to know what
+    lies before the record: nothing. Continuing the record there, as
+    ``scipy.signal.sosfiltfilt`` does unless told otherwise, moves the STI of
+    these two responses by 0.0018 and 0.0015 and single values by up to 0.064
+    and 0.117; over twenty responses of each decay the STI rises by 0.005 to
+    0.007 in the mean. As computed, the two readings agree to 1e-13.
+    """
+    ir = _decay_ir(t60, FS)
+    silence = np.zeros(FS // 2)
+    alone = speech.sti_from_impulse_response(ir, FS)
+    padded = speech.sti_from_impulse_response(
+        np.concatenate([silence, ir, silence]), FS
+    )
+    np.testing.assert_allclose(alone.mtf, padded.mtf, rtol=0.0, atol=1e-9)
+    assert alone.sti == pytest.approx(padded.sti, abs=1e-9)
+
+
+# ---------------------------------------------------------------------------
 # Auditory masking function (Ed.5 Table A.2)
 # ---------------------------------------------------------------------------
 
@@ -282,12 +489,129 @@ def stipa_18s_seed1234() -> np.ndarray:
 def test_stipa_loopback_ideal_channel(stipa_18s_seed1234: np.ndarray) -> None:
     x = stipa_18s_seed1234
     result = speech.stipa(x, FS)
-    # Ideal loopback recovers STI 0.998 and min MTF 0.945 at 18 s; lock those
+    # Ideal loopback recovers STI 0.998 and min MTF 0.944 at 18 s; lock those
     # in (was >= 0.95 / > 0.9, several x looser than the achieved accuracy).
     assert result.sti >= 0.99
     assert result.rating == "A+"
     assert result.mtf.shape == (7, 2)
     assert np.all(result.mtf > 0.93)
+
+
+@pytest.mark.parametrize("start_s", [0.0, 0.004, 0.37])
+@pytest.mark.parametrize("tone_over_carrier_db", [41.0, 56.0])
+def test_stipa_reads_its_filter_slope_on_a_record_cut_from_a_tone(
+    tone_over_carrier_db: float, start_s: float
+) -> None:
+    """The cuts of a record are not taken for modulation.
+
+    The signal of IEC 60268-16:2020, C.4.2: a 125 Hz carrier modulated at the
+    two frequencies of its band and a steady tone one octave below, here
+    41 dB and 56 dB above the carrier, cut out of a signal that does not stop
+    and at three points of the tone's period. A band that passes the tone
+    A dB down leaves it 2 x 10^((L - A) / 10) times the mean intensity of the
+    carrier, so both modulation transfer values are 1 / (1 + that): 0.969 and
+    0.500 with the 59.0 dB of the analysis pair at 62.5 Hz. Where the record
+    is cut the band sees the tone switched, and the click of the switch
+    passes it 10 dB to 15 dB under the tone: counted in, the cuts of a record
+    that starts on a zero of the tone read 1.18 and 1.36 at 41 dB and 3.08
+    and 3.04 at 56 dB, all limited to 1. With
+    the time the pair takes to ring out left off each end the readings are
+    within 0.008 of the closed form at 41 dB and within 0.003 at 56 dB.
+    """
+    t = start_s + np.arange(int(16.0 * FS)) / FS
+    envelope = 0.5 * (
+        1.0 + 0.55 * (np.sin(2 * np.pi * 1.60 * t) - np.sin(2 * np.pi * 8.00 * t))
+    )
+    carrier = np.sin(2 * np.pi * 125.0 * t) * np.sqrt(np.maximum(envelope, 0.0))
+    record = 10.0 ** (-tone_over_carrier_db / 20.0) * carrier + np.sin(
+        2 * np.pi * 62.5 * t
+    )
+    tone_down_db = _pair_attenuation(_analysis_pair(FS)[0], FS, _CENTERS[0], 62.5)
+    assert tone_down_db == pytest.approx(59.0, abs=0.05)
+    expected = 1.0 / (
+        1.0 + 2.0 * 10.0 ** ((tone_over_carrier_db - tone_down_db) / 10.0)
+    )
+    with warnings.catch_warnings():
+        # The other six bands hold what leaks of the two tones and nothing
+        # else: some come out without energy and some with m above 1.3, and
+        # the function says both. Those two advisories, and no other, are
+        # let through by their messages.
+        warnings.filterwarnings(
+            "ignore", message="No energy in octave band", category=STIWarning
+        )
+        warnings.filterwarnings(
+            "ignore",
+            message="Modulation transfer values above 1.3 detected",
+            category=STIWarning,
+        )
+        readings = speech.stipa(record, FS).mtf[0]
+    assert np.all(readings < 1.0)
+    assert readings == pytest.approx(expected, abs=0.01)
+
+
+@pytest.mark.parametrize("start_s", [0.0, 0.004, 0.37])
+def test_stipa_leaves_the_cuts_out_before_it_smooths_the_envelope(
+    start_s: float,
+) -> None:
+    """The ends are left off the squared band, not off its smoothed envelope.
+
+    The signal of IEC 60268-16:2020, C.4.2 for the 8 kHz band: a carrier at
+    8 kHz modulated at 2.5 Hz and 12.5 Hz and a steady tone at 4 kHz, 41 dB
+    above it. The pair passes the tone 52.3 dB down, so both modulation
+    transfer values are 1 / (1 + 2 x 10^((41 - 52.3) / 10)) = 0.871. The band
+    rings out in 5 ms, less than the 100 Hz low-pass of the envelope takes,
+    so with the ends taken off after that low-pass it had already spread the
+    click of each cut into what was kept: the three records read 0.880 and
+    0.890, 0.878 and 0.902, and 0.899 and 0.844. With the ends taken off the
+    squared band first they read 0.871 and 0.869 to 0.870 wherever the
+    record is cut.
+    """
+    t = start_s + np.arange(int(16.0 * FS)) / FS
+    envelope = 0.5 * (
+        1.0 + 0.55 * (np.sin(2 * np.pi * 2.50 * t) - np.sin(2 * np.pi * 12.50 * t))
+    )
+    carrier = np.sin(2 * np.pi * 8000.0 * t) * np.sqrt(np.maximum(envelope, 0.0))
+    record = carrier + 10.0 ** (41.0 / 20.0) * np.sin(2 * np.pi * 4000.0 * t)
+    tone_down_db = _pair_attenuation(_analysis_pair(FS)[6], FS, _CENTERS[6], 4000.0)
+    assert tone_down_db == pytest.approx(52.3, abs=0.05)
+    expected = 1.0 / (1.0 + 2.0 * 10.0 ** ((41.0 - tone_down_db) / 10.0))
+    with warnings.catch_warnings():
+        # The other six bands hold what leaks of the two tones and nothing
+        # else: some come out without energy and some with m above 1.3, and
+        # the function says both. Those two advisories, and no other, are
+        # let through by their messages.
+        warnings.filterwarnings(
+            "ignore", message="No energy in octave band", category=STIWarning
+        )
+        warnings.filterwarnings(
+            "ignore",
+            message="Modulation transfer values above 1.3 detected",
+            category=STIWarning,
+        )
+        readings = speech.stipa(record, FS).mtf[6]
+    assert readings == pytest.approx(expected, abs=0.004)
+
+
+def test_stipa_counts_its_periods_between_the_ends_it_leaves_out() -> None:
+    """Each band must hold a period of its modulation besides its two ends.
+
+    The 500 Hz band asks the most: one period of its 0.63 Hz is 1.587 s and
+    its analysis filter takes 0.085 s to ring out (30 reciprocal bandwidths,
+    353.6 Hz wide), so 1.757 s is the least a record can be. 1.75 s of test
+    signal holds the period and is refused, and 1.77 s is analysed.
+    """
+    least = 1.0 / 0.63 + 2.0 * 30.0 / (500.0 * (math.sqrt(2.0) - math.sqrt(0.5)))
+    assert least == pytest.approx(1.757, abs=5e-4)
+    signal_ = speech.stipa_signal(FS, duration_s=18.0, seed=3)
+    with pytest.raises(
+        ValueError,
+        match=r"the 500 Hz band must hold at least one full period of its 0\.63 Hz "
+        r"modulation between the 0\.08 s .* \(>= 1\.76 s",
+    ):
+        speech.stipa(signal_[: int(1.75 * FS)], FS)
+    with pytest.warns(STIWarning, match="shorter than the recommended"):
+        result = speech.stipa(signal_[: int(1.77 * FS)], FS)
+    assert 0.0 <= result.sti <= 1.0
 
 
 def test_stipa_short_recording_warns(stipa_18s_seed1234: np.ndarray) -> None:
@@ -446,7 +770,7 @@ def test_invalid_inputs_raise() -> None:
     # raised, as every refusal comes ahead of an advisory.
     with pytest.raises(
         ValueError,
-        match=r"Signal too short for STIPA: it must contain at least one full period",
+        match=r"Signal too short for STIPA: the 500 Hz band must hold at least one",
     ):
         speech.stipa(half_second_clip, FS)
     # A pure tone: the 4 s clip (correctly) raises the sub-15 s STIPA and the

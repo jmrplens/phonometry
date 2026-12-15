@@ -410,12 +410,16 @@ las bandas del banco lejos de ese régimen:
    de hasta cerca de 1 dB con un tono que empieza de golpe, así que un nivel de
    banda de pico de una señal enventanada debería descartar los primeros
    $5/f_\text{inf}$ segundos. Y `zero_phase=True` recorre la cascada hacia
-   delante y hacia atrás: el retardo de grupo desaparece, que es lo que pide el
-   apartado 7.3 de ISO 3382-2 para una caída, pero la banda de paso efectiva se
-   estrecha y el nivel de banda medido en **banda ancha** baja del orden de 0,2
-   a 0,3 dB por banda (un tono puro dentro de la banda no se ve afectado, porque
-   se sitúa donde ambas pasadas valen ≈ 0 dB), así que un nivel declarado para
-   conformidad debería salir de la pasada única hacia delante.
+   delante y hacia atrás: el retardo de grupo desaparece, pero el módulo queda
+   elevado al cuadrado, así que el par cae 6 dB en los bordes de la banda, la
+   banda de paso efectiva se estrecha y el nivel de banda medido en **banda
+   ancha** baja unos 0,4 dB por banda (un tono puro dentro de la banda no se ve
+   afectado, porque se sitúa donde ambas pasadas valen ≈ 0 dB), así que un
+   nivel declarado para conformidad debería salir de la pasada única hacia
+   delante. El par tampoco es lo que el apartado 7.3 de ISO 3382-2 entiende
+   para una caída: su NOTA nombra la técnica de inversión temporal, una sola
+   pasada sobre la respuesta invertida en el tiempo, que es lo que aplica
+   [`room.room_parameters`](/es/buildings/rooms/room-acoustics/#hasta-donde-fiarse-de-un-tiempo-de-decaimiento).
 
 Consulta la [guía de bancos de
 filtros](/es/signals/filters/filter-banks/) para su uso, la [galería

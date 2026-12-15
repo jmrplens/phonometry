@@ -204,7 +204,7 @@ def analytic_sti(t60):
 
 measured = [speech.sti_from_impulse_response(decay(t), fs).sti
             for t in t60_points]
-print(np.round(measured, 3))     # [0.83  0.738 0.652 0.557 0.436 0.368 0.27 ]
+print(np.round(measured, 3))     # [0.825 0.731 0.644 0.554 0.437 0.368 0.268]
 
 fig, ax = plt.subplots(figsize=(10, 6))
 edges = [0.36, 0.40, 0.44, 0.48, 0.52, 0.56, 0.60, 0.64, 0.68, 0.72, 0.76]
@@ -348,7 +348,7 @@ parte concreta del espectro, no de forma uniforme.
 
 <ThemeImage
   src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/sti_band_mti.svg"
-  alt="Índice de transferencia de modulación por banda de octava de 125 Hz a 8 kHz para una sala con tiempo de reverberación de 0,9 s y relación señal-ruido de habla de 15 dB: las siete barras quedan juntas entre 0,54 y 0,60 aproximadamente, con STI = 0,58 y valoración E del Anexo F"
+  alt="Índice de transferencia de modulación por banda de octava de 125 Hz a 8 kHz para una sala con tiempo de reverberación de 0,9 s y relación señal-ruido de habla de 15 dB: las siete barras quedan juntas entre 0,55 y 0,60 aproximadamente, con STI = 0,58 y valoración E del Anexo F"
   width="88%"
 />
 
@@ -410,8 +410,45 @@ modulación por banda que produce el índice.
 `stipa` emite un `speech.STIWarning` cuando la grabación es más corta que los 15 s
 recomendados (práctica STIPA de IEC 60268-16, de 15 s a 25 s): por debajo de eso
 las componentes de modulación lentas se promedian sobre muy pocos periodos y el
-STI queda sesgado a la baja (un bucle de retorno ideal da STI ≈ 0,956 a 5 s
-frente a ≈ 0,998 a 18 s).
+STI queda sesgado a la baja (un bucle de retorno ideal de una señal de ensayo
+da STI ≈ 0,952 a 5 s y ≈ 0,998 a 18 s; con las 40 señales de ensayo de las
+semillas 0 a 39 da de 0,92 a 0,99 a 5 s y de 0,97 a 1,00 a 18 s).
+
+**Los filtros de análisis.** El apartado A.3.2 de la IEC 60268-16:2020 pide
+cuatro cosas a los siete filtros de banda de octava: la forma de la clase 1
+de la IEC 61260-1, pendientes que «se crucen en los puntos de −3 dB de
+atenuación» para que el banco reparta la señal sin pérdida de potencia,
+«42 dB de atenuación mínima en la frecuencia central de cada banda
+adyacente», y filtrado hacia atrás de la respuesta al impulso, para que el
+establecimiento de los filtros no distorsione la modulación. Un filtro
+aplicado hacia delante y hacia atrás no puede ser un diseño de clase 1 tal
+cual, porque las dos pasadas elevan su respuesta al cuadrado y se cruzan
+6 dB abajo. Por eso el análisis usa un par diseñado como par: cada banda es
+un paso banda Butterworth de orden 5 (orden 6 en la banda de 8 kHz con
+frecuencias de muestreo por debajo de unos 27 kHz), aplicado hacia delante y
+hacia atrás y hecho más ancho que la banda nominal, de modo que las dos
+pasadas juntas caen 3,01 dB en los bordes de la banda. A 48 kHz la menor
+atenuación en el centro de una banda adyacente es de 53,0 dB (52,1 dB a
+44,1 kHz y 42,3 dB a 22,5 kHz), en la banda de 8 kHz a 4 kHz, y los
+decaimientos exponenciales del ensayo de verificación C.3.3 salen a menos de
+0,0094 de su modulación en forma cerrada, frente a los 0,05 que admite el
+ensayo.
+
+**Los extremos de un registro STIPA.** Una grabación es un tramo de una señal
+que ya sonaba y que sigue después, y allí donde se corta cada filtro de
+análisis ve encenderse o apagarse todo tono ajeno a su banda. El chasquido de
+esa conmutación resuena en la banda unas treinta veces el inverso de su
+ancho: 0,34 s en la banda de 125 Hz, 0,17 s en la de 250 Hz y 5 ms en la de
+8 kHz. `stipa` deja ese tiempo fuera en los dos extremos de cada banda antes
+de suavizar la envolvente y sumar la modulación. En la señal del ensayo de
+filtros C.4.2, una portadora de 125 Hz con un tono estacionario 41 dB por
+encima una octava más abajo, los dos valores de transferencia de modulación
+dan 0,970 y 0,977 donde la pendiente del filtro da 0,969; con los dos cortes
+dentro de la suma daban 1,18 y 1,36. La misma señal para la banda de 8 kHz,
+con su tono en 4 kHz, da 0,871 y de 0,869 a 0,870 se corte donde se corte el
+registro, donde la pendiente da 0,871. Un registro de menos de 1,76 s se rechaza: la banda
+de 500 Hz necesita un período de su modulación de 0,63 Hz entre sus dos
+extremos.
 
 La implementación sigue la **Edición 5 (2020)**: el PDF normativo de la
 Edición 4 es la base y cada cambio de la Ed. 5 está atribuido a su fuente en el

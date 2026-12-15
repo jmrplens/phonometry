@@ -27,11 +27,11 @@ def _room_acoustics_example() -> tuple[object, ReportMetadata, str]:
     = T per band (ISO 3382-1:2009, 5.3.3 gives L(t) = -60*t/T dB), which fixes
     the reverberation-time column exactly at the chosen per-band values
     (1.40, 1.30, 1.20, 1.10, 1.00, 0.85 s), a plausible mid-size hall profile
-    falling with frequency. The energy parameters C50/C80/D50/Ts sit slightly
-    below the single-slope closed form because the octave band-pass group delay
-    smears a little early energy past the 50/80 ms limits (documented in the
-    room_acoustics module and its tests); the mid-frequency descriptor is
-    T_mid = (T30@500 + T30@1000)/2 = 1.15 s.
+    falling with frequency. The energy parameters C50/C80/D50/Ts lie within
+    0.15 dB, 0.01 and 1.1 ms of the single-slope closed form, with residuals
+    of either sign; the windows are cut on the broadband response before the
+    bands are filtered (ISO 3382-1:2009, A.3.4). The mid-frequency descriptor
+    is T_mid = (T30@500 + T30@1000)/2 = 1.15 s.
     """
     fs = 48000
     a60 = 6.0 * np.log(10.0)

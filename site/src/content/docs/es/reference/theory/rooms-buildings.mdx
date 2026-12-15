@@ -47,7 +47,7 @@ references:
     issue: 6
     pages: "907-915"
     doi: "10.3813/aaa.918574"
-    note: "El análisis de la INR sobre el rango de decaimiento que sustenta los umbrales de validez endurecidos de T20/T30."
+    note: "El estudio de cómo el rango de decaimiento limita cada parámetro derivado, que sustenta la parte de rango dinámico de los indicadores de validez."
   - type: article
     authors: ["Beranek, L. L."]
     year: 1957
@@ -374,7 +374,7 @@ $$
 E(t) = \int_t^{\infty} p^2(\tau)\ d\tau = \int_0^{\infty} p^2\ d\tau - \int_0^t p^2\ d\tau , \qquad L(t) = 10 \log_{10} \frac{E(t)}{E(0)}\ \text{dB},
 $$
 
-es decir, una suma acumulada invertida en tiempo discreto. La integración inversa cancela la fluctuación aleatoria de una única respuesta al impulso al cuadrado: para un decaimiento de energía puramente exponencial $p^2(t) = \mathrm{e}^{-a t}$ da $E(t) = \mathrm{e}^{-a t}/a$, una recta exactamente $L(t) = -(10 a / \ln 10)\ t$. El ruido de fondo aplana $E(t)$, así que la integración se trunca en el cruce $t_1$ de la recta de decaimiento ajustada con el nivel de ruido y la cola que falta se compensa con una exponencial de la pendiente ajustada; sin ese término la integral finita **subestima** sistemáticamente $T$.
+es decir, una suma acumulada invertida en tiempo discreto. La integración inversa cancela la fluctuación aleatoria de una única respuesta al impulso al cuadrado: para un decaimiento de energía puramente exponencial $p^2(t) = \mathrm{e}^{-a t}$ da $E(t) = \mathrm{e}^{-a t}/a$, una recta exactamente $L(t) = -(10 a / \ln 10)\ t$. El ruido de fondo aplana $E(t)$, así que la potencia media del ruido se resta de la respuesta al cuadrado, la integración se trunca en el cruce $t_1$ de la recta de decaimiento ajustada con el nivel de ruido y la cola que falta se compensa con una exponencial de la pendiente ajustada; sin ese término la integral finita **subestima** sistemáticamente $T$. Cada banda se filtra en una sola pasada sobre la respuesta invertida en el tiempo (la técnica de inversión temporal de la ISO 3382-1, 4.2.2.3), para que el filtro resuene antes de cada sonido y no dentro de su decaimiento.
 
 El clip ejecuta esa suma invertida: la energía de la cola se rellena desde el
 final del registro mientras la curva de decaimiento se traza hacia $t = 0$, y la
@@ -396,7 +396,7 @@ cierran las rectas de regresión T20 y T30 del siguiente apartado.
 
 ### Ventanas de regresión y validez (ISO 3382-2, apartado 6, Anexo B/C)
 
-El tiempo de reverberación es un ajuste por mínimos cuadrados $L = a + b t$ sobre una ventana, extrapolado a 60 dB mediante $T = -60/b$ (Anexo C): **EDT** de 0 a −10 dB, **T20** de −5 a −25 dB, **T30** de −5 a −35 dB. Un decaimiento de una sola pendiente da EDT = T20 = T30; una doble pendiente rápida al principio y lenta al final da EDT < T30. La validez se basa en la regla de rango dinámico de 5.3.3: el ruido debe situarse al menos 25 dB por debajo del pico de la respuesta al impulso para EDT (rango de evaluación + 15 dB), aumentado a 46 dB para T20 y 54 dB para T30 de modo que el sesgo de compensación de cola de un valor marcado como válido se mantenga dentro del 5 % del JND. La **curvatura** $C = 100\ (T_{30}/T_{20} - 1)$ % (Anexo B) señala un decaimiento no recto por encima del 10 %.
+El tiempo de reverberación es un ajuste por mínimos cuadrados $L = a + b t$ sobre una ventana, extrapolado a 60 dB mediante $T = -60/b$ (Anexo C): **EDT** de 0 a −10 dB, **T20** de −5 a −25 dB, **T30** de −5 a −35 dB. Un decaimiento de una sola pendiente da EDT = T20 = T30; una doble pendiente rápida al principio y lenta al final da EDT < T30. La validez tiene dos mitades. El rango dinámico: la ISO 3382-1, 5.3.3, pide que el ruido quede al menos el rango de evaluación más 15 dB por debajo del máximo cuando la cola truncada no se compensa; con la cola compensada y el ruido restado, los indicadores piden 35 dB para el EDT, 46 dB para el T20 y 54 dB para el T30, a partir de los cuales el ruido mueve un valor dado por válido menos de un 2 % de media. Y el filtro de banda (ISO 3382-2, 7.3): una banda de anchura $B$ solo resuelve un decaimiento cuando $B\,T > 16$ con análisis directo y $B\,T > 4$ con la técnica de inversión temporal, la que se usa por defecto. El Anexo B describe después la forma: la **no linealidad** $\xi = 1000\ (1 - r^2)$ ‰ de cada ajuste, con $r$ su coeficiente de correlación, y la **curvatura** $C = 100\ (T_{30}/T_{20} - 1)$ %; valores por encima de 10 ‰ y del 10 % señalan un decaimiento que no es una recta.
 
 La regresión es solo la mitad de lo que convierte a $T$ en una propiedad de la
 sala y no de un punto de ella; la otra mitad es el muestreo espacial, y la
@@ -436,7 +436,7 @@ $$
 C_{t_\mathrm{e}} = 10 \log_{10} \frac{\int_0^{t_\mathrm{e}} p^2\ dt}{\int_{t_\mathrm{e}}^{\infty} p^2\ dt}\ \text{dB}, \qquad D_{50} = \frac{\int_0^{0{,}05} p^2\ dt}{\int_0^{\infty} p^2\ dt}, \qquad C_{50} = 10 \log_{10} \frac{D_{50}}{1 - D_{50}},
 $$
 
-con $t_\mathrm{e} = 50$ ms (C50, habla) o 80 ms (C80, música), y el **tiempo central** $T_\mathrm{S} = \int_0^{\infty} t\ p^2\ dt / \int_0^{\infty} p^2\ dt$. Para un decaimiento puramente exponencial tienen formas cerradas $C_{t_\mathrm{e}} = 10 \log_{10}(\mathrm{e}^{a t_\mathrm{e}} - 1)$ y $T_\mathrm{S} = 1/a$; a $T = 1$ s ($a = 13{,}8155$) evalúan a C80 = 3,05 dB, C50 = −0,02 dB, D50 = 0,499 y Ts = 72,4 ms, los valores que reproduce la implementación. Las JND de la Tabla A.1 (EDT 5 %, C80 1 dB, D50 0,05, Ts 10 ms) acotan con qué finura merece la pena informar cada una.
+con $t_\mathrm{e} = 50$ ms (C50, habla) o 80 ms (C80, música), y el **tiempo central** $T_\mathrm{S} = \int_0^{\infty} t\ p^2\ dt / \int_0^{\infty} p^2\ dt$. Para un decaimiento puramente exponencial tienen formas cerradas $C_{t_\mathrm{e}} = 10 \log_{10}(\mathrm{e}^{a t_\mathrm{e}} - 1)$ y $T_\mathrm{S} = 1/a$; a $T = 1$ s ($a = 13{,}8155$) evalúan a C80 = 3,05 dB, C50 = −0,02 dB, D50 = 0,499 y Ts = 72,4 ms, los valores que reproduce la implementación. Las JND de la Tabla A.1 (EDT 5 %, C80 1 dB, D50 0,05, Ts 10 ms) acotan con qué finura merece la pena informar cada una. En bandas, las partes temprana y tardía se cortan de la respuesta de banda ancha antes de filtrar y cada una se filtra sola (A.3.4): un filtro de banda retrasa y alarga lo que pasa por él, y una ventana aplicada después del filtro lo contaría como sonido temprano o tardío.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/room_parameters_bands.svg" alt="Parámetros por banda de ISO 3382 de una respuesta al impulso de sala sintética: barras agrupadas de EDT, T20 y T30 por banda de octava que caen desde unos 1,4 s a 125 Hz hasta 0,7 s a 4 kHz, sobre un segundo panel donde C50 y C80 crecen con la frecuencia" width="92%" />
 

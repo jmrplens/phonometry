@@ -31,8 +31,8 @@ FS = 48000
 #: 6*ln(10): decay-rate constant so that exp(-A60*t/T) falls 60 dB in T s.
 A60 = 6.0 * np.log(10.0)
 
-#: Sample the direct sound sits at, comfortably inside every band filter's
-#: settling and well before the 5 ms lower limit of Equation (A.14).
+#: Sample the direct sound sits at, with more than the 1 ms the integrals
+#: open before it ahead of it.
 DIRECT = 100
 
 
@@ -400,6 +400,46 @@ class TestPlots:
             float(line.get_ydata()[0]) == pytest.approx(expected, abs=1e-9)
             for line in flat
         )
+        plt.close("all")
+
+    @pytest.mark.parametrize(
+        ("gaps", "average_lines"),
+        [({1: np.nan, 3: -np.inf}, 0), ({4: np.nan, 5: -np.inf}, 1)],
+        ids=["inside the four bands", "above the four bands"],
+    )
+    def test_the_late_lateral_plot_leaves_a_band_with_no_level_as_a_gap(
+        self, gaps: dict[int, float], average_lines: int
+    ) -> None:
+        # L_J is NaN where the lateral band met its noise before 80 ms and
+        # minus infinity where it holds nothing after 80 ms. Either is a gap
+        # in the curve, and Equation (A.17) is drawn only when each of its
+        # four octave bands, 125 Hz to 1 kHz, holds a level.
+        pytest.importorskip("matplotlib")
+        from dataclasses import replace
+
+        import matplotlib as mpl
+        from matplotlib import pyplot as plt
+
+        mpl.use("Agg")
+        omni, lateral, reference = self._responses()
+        measured = room.late_lateral_sound_level(omni, lateral, reference, FS)
+        levels = measured.levels.copy()
+        for band, value in gaps.items():
+            levels[band] = value
+        result = replace(measured, levels=levels)
+        ax = result.plot()
+        curve = next(
+            line for line in ax.get_lines() if np.size(line.get_ydata()) == levels.size
+        )
+        drawn = np.asarray(curve.get_ydata(), dtype=np.float64)
+        assert np.flatnonzero(np.isnan(drawn)).tolist() == sorted(gaps)
+        kept = np.isfinite(levels)
+        assert drawn[kept] == pytest.approx(levels[kept])
+        averages = [line for line in ax.get_lines() if "avg" in line.get_label()]
+        assert len(averages) == average_lines
+        if average_lines:
+            expected = room.late_lateral_average(levels[:4])
+            assert float(averages[0].get_ydata()[0]) == pytest.approx(expected)
         plt.close("all")
 
     def test_the_correlation_plot_draws_one_curve_per_band(self) -> None:

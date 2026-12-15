@@ -93,6 +93,9 @@ class TestStageSupport:
         rng = np.random.default_rng(3382)
         t = np.arange(round(2.0 * FS)) / FS
         response = rng.standard_normal(t.size) * np.exp(-0.5 * A60 * t / 1.6) * 0.02
+        # The reverberation follows the direct sound; before it the record
+        # is silent, as the start of the direct sound must be found.
+        response[:DIRECT] = 0.0
         response[DIRECT] += 1.0
         result = room.stage_support(response, FS)
         assert result.frequencies is not None
@@ -126,6 +129,9 @@ class TestStageSupport:
         rng = np.random.default_rng(11)
         t = np.arange(round(2.0 * FS)) / FS
         response = rng.standard_normal(t.size) * np.exp(-0.5 * A60 * t / 1.6) * 0.02
+        # The reverberation follows the direct sound; before it the record
+        # is silent, as the start of the direct sound must be found.
+        response[:DIRECT] = 0.0
         response[DIRECT] += 1.0
         result = room.stage_support(response, FS)
         ax = result.plot()

@@ -3,12 +3,12 @@
   "library": "4.1.0",
   "generator": "scripts/conformance_report.py",
   "counts": {
-    "checks": 2015,
-    "passing": 2015,
+    "checks": 2022,
+    "passing": 2022,
     "failing": 0,
     "domains": 112,
     "citation_groups": 523,
-    "citations": 1365,
+    "citations": 1372,
     "designations": 230,
     "sources": 121
   },
@@ -153,8 +153,8 @@
     {
       "id": "psychoacoustics",
       "title": "Psychoacoustics",
-      "checks": 24,
-      "passing": 24
+      "checks": 31,
+      "passing": 31
     },
     {
       "id": "speech-transmission-iec-60268-16",
@@ -8141,7 +8141,7 @@
         "value": 1.0
       },
       "computed": {
-        "value": 1.0005
+        "value": 1.0
       },
       "unit": "sone",
       "tolerance": {
@@ -8149,7 +8149,7 @@
         "value": 0.02
       },
       "deviation": {
-        "value": 0.0005
+        "value": -3.22e-06
       },
       "precision": 4,
       "verdict": "pass"
@@ -8174,7 +8174,7 @@
         "value": 28.2
       },
       "computed": {
-        "value": 28.3
+        "value": 28.2
       },
       "unit": "phon",
       "tolerance": {
@@ -8182,9 +8182,248 @@
         "value": 0.2
       },
       "deviation": {
-        "value": 0.096
+        "value": -0.033
       },
       "precision": 1,
+      "verdict": "pass"
+    },
+    {
+      "id": "psychoacoustics/iso-532-3-2023-annex-c-1-example-2/moore-glasberg-schlittenlacher-peak-loudness-level-steady-3-khz-60-db",
+      "domain": "psychoacoustics",
+      "reference": {
+        "cite": "ISO 532-3:2023 Annex C.1, Example 2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 532-3",
+            "edition": "2023",
+            "clause": "Annex C.1, Example 2"
+          }
+        ]
+      },
+      "quantity": "Moore-Glasberg-Schlittenlacher peak loudness level, steady 3 kHz / 60 dB",
+      "kind": "scalar",
+      "expected": {
+        "value": 68.6
+      },
+      "computed": {
+        "value": 68.63
+      },
+      "unit": "phon",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.05
+      },
+      "deviation": {
+        "value": 0.028
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "psychoacoustics/iso-532-3-2023-annex-c-3-example-1/moore-glasberg-schlittenlacher-peak-loudness-level-1-5-1-6-and-1-7-khz-at-60-db",
+      "domain": "psychoacoustics",
+      "reference": {
+        "cite": "ISO 532-3:2023 Annex C.3, Example 1",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 532-3",
+            "edition": "2023",
+            "clause": "Annex C.3, Example 1"
+          }
+        ]
+      },
+      "quantity": "Moore-Glasberg-Schlittenlacher peak loudness level, 1.5, 1.6 and 1.7 kHz at 60 dB",
+      "kind": "scalar",
+      "expected": {
+        "value": 66.7
+      },
+      "computed": {
+        "value": 66.67
+      },
+      "unit": "phon",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.1
+      },
+      "deviation": {
+        "value": -0.027
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "psychoacoustics/iso-532-3-2023-annex-c-3-example-2/moore-glasberg-schlittenlacher-peak-loudness-level-1-1-6-and-2-4-khz-at-60-db",
+      "domain": "psychoacoustics",
+      "reference": {
+        "cite": "ISO 532-3:2023 Annex C.3, Example 2",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 532-3",
+            "edition": "2023",
+            "clause": "Annex C.3, Example 2"
+          }
+        ]
+      },
+      "quantity": "Moore-Glasberg-Schlittenlacher peak loudness level, 1, 1.6 and 2.4 kHz at 60 dB",
+      "kind": "scalar",
+      "expected": {
+        "value": 77.3
+      },
+      "computed": {
+        "value": 77.25
+      },
+      "unit": "phon",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.1
+      },
+      "deviation": {
+        "value": -0.051
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "psychoacoustics/iso-532-3-2023-annex-c-3-example-3/moore-glasberg-schlittenlacher-peak-loudness-level-100-hz-to-1-khz-every-100-hz-at-30-db",
+      "domain": "psychoacoustics",
+      "reference": {
+        "cite": "ISO 532-3:2023 Annex C.3, Example 3",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 532-3",
+            "edition": "2023",
+            "clause": "Annex C.3, Example 3"
+          }
+        ]
+      },
+      "quantity": "Moore-Glasberg-Schlittenlacher peak loudness level, 100 Hz to 1 kHz every 100 Hz at 30 dB",
+      "kind": "scalar",
+      "expected": {
+        "value": 48.5
+      },
+      "computed": {
+        "value": 48.46
+      },
+      "unit": "phon",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.1
+      },
+      "deviation": {
+        "value": -0.043
+      },
+      "precision": 2,
+      "verdict": "pass"
+    },
+    {
+      "id": "psychoacoustics/iso-532-3-2023-clause-7-10/moore-glasberg-schlittenlacher-loudness-level-of-a-1-khz-tone-at-60-db",
+      "domain": "psychoacoustics",
+      "reference": {
+        "cite": "ISO 532-3:2023 Clause 7.10",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 532-3",
+            "edition": "2023",
+            "clause": "Clause 7.10"
+          }
+        ]
+      },
+      "quantity": "Moore-Glasberg-Schlittenlacher loudness level of a 1 kHz tone at 60 dB",
+      "kind": "scalar",
+      "expected": {
+        "value": 60.0
+      },
+      "computed": {
+        "value": 60.001
+      },
+      "unit": "phon",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.05
+      },
+      "deviation": {
+        "value": 0.001
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "psychoacoustics/iso-532-3-2023-clause-7-2-iso-532-2-2017-clause-7-2-6/outer-and-middle-ear-between-two-rows-of-table-1-7-099-30-hz-free-field",
+      "domain": "psychoacoustics",
+      "reference": {
+        "cite": "ISO 532-3:2023 Clause 7.2 / ISO 532-2:2017 Clause 7.2.6",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 532-3",
+            "edition": "2023",
+            "clause": "Clause 7.2"
+          },
+          {
+            "kind": "standard",
+            "designation": "ISO 532-2",
+            "edition": "2017",
+            "clause": "Clause 7.2.6",
+            "lead": " / ",
+            "relation": "corroborates"
+          }
+        ]
+      },
+      "quantity": "Outer and middle ear between two rows of Table 1, 7 099.30 Hz, free field",
+      "kind": "scalar",
+      "expected": {
+        "value": -6.903
+      },
+      "computed": {
+        "value": -6.903
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.01
+      },
+      "deviation": {
+        "value": -0.00016
+      },
+      "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "psychoacoustics/iso-532-3-2023-table-1/outer-and-middle-ear-at-the-row-of-25-hz-free-field",
+      "domain": "psychoacoustics",
+      "reference": {
+        "cite": "ISO 532-3:2023 Table 1",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 532-3",
+            "edition": "2023",
+            "clause": "Table 1"
+          }
+        ]
+      },
+      "quantity": "Outer and middle ear at the row of 25 Hz, free field",
+      "kind": "scalar",
+      "expected": {
+        "value": -32.0
+      },
+      "computed": {
+        "value": -32.0
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.01
+      },
+      "deviation": {
+        "value": -2.29e-07
+      },
+      "precision": 3,
       "verdict": "pass"
     },
     {

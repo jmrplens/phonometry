@@ -183,11 +183,15 @@ def _build(
 
 
 def _assert_sheet(got: np.ndarray, printed: list[int], what: str) -> None:
-    """Compare a computed row with a printed one at the sheet's own rounding."""
-    rounded = np.round(np.asarray(got, dtype=np.float64))
-    deviation = np.abs(rounded - np.asarray(printed, dtype=np.float64))
+    """Compare a computed row with a printed one, within the sheet's 1 dB.
+
+    The computed row is compared as it comes: rounded to whole decibels
+    first, a level 1.5 dB off would round onto the print and pass.
+    """
+    values = np.asarray(got, dtype=np.float64)
+    deviation = np.abs(values - np.asarray(printed, dtype=np.float64))
     assert np.all(deviation <= SHEET_TOLERANCE), (
-        f"{what}: {rounded.tolist()} vs printed {printed}"
+        f"{what}: {np.round(values, 2).tolist()} vs printed {printed}"
     )
 
 

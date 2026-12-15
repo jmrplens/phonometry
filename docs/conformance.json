@@ -59996,7 +59996,7 @@
         "label": "0 dB +/-1 (max |diff| over the 8 bands)"
       },
       "computed": {
-        "value": 1.0
+        "value": 0.5924
       },
       "unit": "dB",
       "tolerance": {
@@ -60004,7 +60004,7 @@
         "value": 1.0
       },
       "deviation": {
-        "value": 1.0
+        "value": 0.5924
       },
       "precision": 4,
       "verdict": "pass"

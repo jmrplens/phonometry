@@ -19,11 +19,14 @@ Tolerances are chosen far below the ISO 3382-1 Table A.1 JNDs
 from __future__ import annotations
 
 import dataclasses
+import math
+import warnings
 
 import numpy as np
 import pytest
 
 from phonometry import room
+from phonometry.room import _decay, acoustics
 
 FS = 48000
 #: 6*ln(10): decay-rate constant so that exp(-A*t/T) falls 60 dB in T seconds.
@@ -371,6 +374,68 @@ def test_non_finite_fraction_is_refused() -> None:
         room.decay_curve(ir, FS, band=1000.0, fraction=float("inf"))
     with pytest.raises(ValueError, match="'fraction' must be positive"):
         room.decay_curve(ir, FS, band=1000.0, fraction=float("nan"))
+
+
+def test_nan_band_is_refused() -> None:
+    # A NaN centre is no positive frequency, though no comparison with zero
+    # says it is not one.
+    ir = exponential_ir(1.0, 1.0)
+    with pytest.raises(ValueError, match="'band' must be positive"):
+        room.decay_curve(ir, FS, band=float("nan"))
+
+
+@pytest.mark.parametrize("energy", [float("nan"), 0.0, -1e-12])
+def test_nan_zero_and_negative_energies_hold_none(energy: float) -> None:
+    # A record whose squares overflow integrates to NaN, which is no energy
+    # for a level to be read from, as zero and what the noise left under it
+    # are not.
+    assert _decay.holds_no_energy(energy)
+
+
+@pytest.mark.parametrize("energy", [1e-300, 1.0, float("inf")])
+def test_positive_energies_hold_some(energy: float) -> None:
+    assert not _decay.holds_no_energy(energy)
+
+
+def test_a_nan_slope_fits_no_line() -> None:
+    # Levels that overflowed to NaN give a NaN slope, which is no decay: the
+    # fit is the empty one, its range NaN as well, not a line at NaN slope
+    # over the samples it was asked for.
+    times = np.arange(10, dtype=np.float64) / FS
+    levels = np.full(10, np.nan)
+    fit = _decay._fit(times, levels, 0, 9)
+    assert math.isnan(fit.start_time)
+    assert math.isnan(fit.stop_time)
+
+
+def test_a_smoothed_response_that_overflowed_has_no_decay_line() -> None:
+    # A peak that overflowed to infinity enters the part the line is fitted
+    # to, and its slope comes out NaN: no line, rather than one at NaN.
+    smoothed = np.array([np.inf, 1e3, 1e2, 1e1, 1.0, 1e-1, 1e-2, 1e-3])
+    with np.errstate(invalid="ignore"):
+        line = _decay._decay_line(smoothed, 1, FS, 1e-6)
+    assert line is None
+
+
+def test_an_unknown_onset_snr_is_not_warned_of() -> None:
+    # A record whose squares overflowed has a peak and a noise that are both
+    # infinite, and their ratio is NaN: nothing says the background hides
+    # the direct sound, so nothing is warned of, as for an infinite one.
+    ir = exponential_ir(1.0, 1.0)
+    record = acoustics._Record(
+        x=ir,
+        fs=FS,
+        onset=_decay.Onset(0, 0, math.nan),
+        bank=None,
+        time_reversed=False,
+        onset_given=False,
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        record.warn_onset()
+    low = dataclasses.replace(record, onset=_decay.Onset(0, 0, 10.0))
+    with pytest.warns(room.RoomAcousticsWarning, match="could not be told"):
+        low.warn_onset()
 
 
 def test_non_finite_limits_are_refused() -> None:

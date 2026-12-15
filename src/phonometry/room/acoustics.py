@@ -829,7 +829,7 @@ class DecayTimeResult(OwnsArrays):
         decay time when it starts at 0 dB.
         """
         upper, lower = self.evaluation_range
-        early = not upper < 0.0
+        early = upper >= 0.0
         margin = _EARLY_DYNAMIC_RANGE_MARGIN_DB if early else _DYNAMIC_RANGE_MARGIN_DB
         needed = _MIN_DYNAMIC_RANGE_DB.get(self.evaluation_range, margin - lower)
         judged = self.times
@@ -899,7 +899,11 @@ class _Record:
     def warn_onset(self) -> None:
         """W1: the automatic onset is not to be trusted against this background."""
         snr = self.onset.snr
-        if self.onset_given or not settled(snr) < _decay.ONSET_MIN_SNR_DB:
+        if (
+            self.onset_given
+            or math.isnan(snr)
+            or settled(snr) >= _decay.ONSET_MIN_SNR_DB
+        ):
             return
         warn_caller(
             "The start of the direct sound could not be told from the "
@@ -1140,7 +1144,7 @@ def decay_curve(
     chosen = require_choice(quantity, "quantity", DECAY_CURVE_QUANTITIES)
     limits = None
     if band is not None:
-        if not band > 0.0:
+        if math.isnan(band) or band <= 0.0:
             msg = "Band centre frequency 'band' must be positive."
             raise ValueError(msg)
         if not np.isfinite(fraction) or fraction <= 0:
@@ -1171,7 +1175,7 @@ def decay_curve(
             energy = analysis.integration.energy
             times = analysis.times(record.fs, record.onset)
             truncation_level = analysis.integration.truncation_level
-        if not float(energy[0]) > 0.0:
+        if _decay.holds_no_energy(float(energy[0])):
             msg = "The selected band has no energy."
             raise ValueError(msg)
         curve = DecayCurve(
@@ -1512,13 +1516,13 @@ def decay_time(
     upper, lower = _evaluation_range(evaluation_range)
     if integration_limit is not None:
         limit = require_finite(integration_limit, "integration_limit")
-        if not limit < lower:
+        if limit >= lower:
             msg = (
                 "'integration_limit' must lie below the lower level of "
                 f"'evaluation_range' ({lower:g} dB); got {limit:g} dB."
             )
             raise ValueError(msg)
-    early = not upper < 0.0
+    early = upper >= 0.0
     with advisories_held():
         record = _record(ir, fs, limits, fraction, decay_filtering, onset_time_s)
         rows = []

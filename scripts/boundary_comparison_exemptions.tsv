@@ -170,10 +170,9 @@ room/_decay.py	Integration.seen	self.noise_used > 0.0	the noise power the integr
 room/_decay.py	_decay_line	noise > 0.0	a mean of squared samples, zero only when every sample is; it guards a logarithm
 room/_decay.py	_late_slope	excess > 0.0	selects the samples whose logarithm exists; a sample a hair above the noise drags the rate outside its bounds, where the rate of the whole line stands, as it does when the sample is left out
 room/_decay.py	_level_db	power > 0.0	guards a logarithm: the level of a power that is zero or less is not taken, and a power a hair above zero gives a level no range reaches
+room/_decay.py	_truncation_level	total > 0.0	guards a logarithm: the level of a power that is zero or less is not taken, and a power a hair above zero gives a level no range reaches
 room/_decay.py	early_curve	total > 0.0	guards a logarithm: the level of a power that is zero or less is not taken, and a power a hair above zero gives a level no range reaches
 room/_decay.py	integrate	noise > 0.0	a mean of squared samples, zero only when every sample is; it guards a logarithm
-room/_decay.py	integrate	tail_energy > 0.0	a power of ten over a positive decay constant, positive or exactly zero when no tail was added
-room/_decay.py	integrate	total > 0.0	guards a logarithm: the level of a power that is zero or less is not taken, and a power a hair above zero gives a level no range reaches
 room/_decay.py	integrate	usable < _MIN_BAND_SAMPLES	a count of samples, whole numbers
 room/enclosed_space_absorption.py	equivalent_absorption_area	total < 0.0	guard that raises on a degenerate or invalid derived input, not a printed limit (recorded with the fix)
 room/enclosed_space_absorption.py	object_fraction	psi >= 1.0	guard that raises on a degenerate or invalid derived input, not a printed limit (recorded with the fix)

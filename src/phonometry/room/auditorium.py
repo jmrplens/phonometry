@@ -315,7 +315,7 @@ def _filtered(
 
 def _energy(signal: NDArray[np.float64], fs: float) -> float:
     """Energy of a band signal: the sum of its squared samples over ``fs``."""
-    return float(np.einsum("i,i->", signal, signal)) / fs
+    return _decay.sum_of_products(signal, signal) / fs
 
 
 def _level(energy: float, reference: float = 1.0) -> float:
@@ -515,7 +515,7 @@ def _warn_onset(response: _Response, name: str) -> None:
     10 ms, 20 ms and 80 ms limits fall where it put them.
     """
     snr = response.onset.snr
-    if not settled(snr) < _decay.ONSET_MIN_SNR_DB:
+    if math.isnan(snr) or settled(snr) >= _decay.ONSET_MIN_SNR_DB:
         return
     warn_caller(
         f"The start of the direct sound of '{name}' could not be told from "
@@ -598,10 +598,10 @@ def _band_exposure_levels(
         integral = _open_integral(response, fs, bank, index)
         energy = float(integral.energy[0])
         thin = thin or integral.cut_short or integral.buried
-        if integral.buried and not energy > 0.0:
-            levels[index] = math.nan
-            continue
-        if not energy > 0.0:
+        if _decay.holds_no_energy(energy):
+            if integral.buried:
+                levels[index] = math.nan
+                continue
             msg = f"Band {index} of '{name}' has no energy."
             raise ValueError(msg)
         levels[index] = _level(energy, _T0 * _P0**2)
@@ -1364,7 +1364,7 @@ def early_lateral_energy_fraction(
         for index in range(fractions.size):
             filtered = _filtered(windows, bank, index)
             total = _energy(filtered[0], fs)
-            if not total > 0.0:
+            if _decay.holds_no_energy(total):
                 msg = f"Band {index} of 'ir' has no energy."
                 raise ValueError(msg)
             if weighting == "squared":
@@ -1408,7 +1408,7 @@ def _late_level(integral: _OpenIntegral, boundary: int) -> float:
     if boundary >= integral.stop:
         return math.nan if integral.noise_met else -math.inf
     energy = float(integral.energy[boundary - integral.start])
-    if integral.noise_met and not energy > 0.0:
+    if integral.noise_met and _decay.holds_no_energy(energy):
         return math.nan
     return _level(energy, _T0 * _P0**2)
 
@@ -1767,22 +1767,7 @@ def interaural_cross_correlation(
             "responses share a time axis."
         )
         raise ValueError(msg)
-    start, stop = window
-    if not math.isfinite(start) or start < 0.0:
-        msg = (
-            "'window' is measured from the direct sound, so it must start "
-            f"at a finite time of zero or more; got {window!r}."
-        )
-        raise ValueError(msg)
-    if stop is not None and not math.isfinite(stop):
-        msg = (
-            "'window' spells the open end B.4 prints as t_2 = infinity with "
-            f"None, not with {stop!r}."
-        )
-        raise ValueError(msg)
-    if stop is not None and stop <= start:
-        msg = f"'window' must run forwards in time, got {window!r}."
-        raise ValueError(msg)
+    start, stop = _correlation_window(window)
     bank = _bands(fs, limits, fraction)
 
     # Time zero from the two channels together: a head turned away from the
@@ -1829,6 +1814,37 @@ def interaural_cross_correlation(
         lag=lags / fs,
         correlation=curves,
     )
+
+
+def _correlation_window(
+    window: tuple[float, float | None],
+) -> tuple[float, float | None]:
+    """The two limits of an interaural correlation window, checked.
+
+    :param window: ``(t_1, t_2)`` in seconds from the direct sound, with
+        ``t_2`` ``None`` for the open end.
+    :return: The two limits.
+    :raises ValueError: if the window starts before the direct sound or at a
+        time that is not finite, closes at a time that is not finite, or does
+        not run forwards.
+    """
+    start, stop = window
+    if not math.isfinite(start) or start < 0.0:
+        msg = (
+            "'window' is measured from the direct sound, so it must start "
+            f"at a finite time of zero or more; got {window!r}."
+        )
+        raise ValueError(msg)
+    if stop is not None and not math.isfinite(stop):
+        msg = (
+            "'window' spells the open end B.4 prints as t_2 = infinity with "
+            f"None, not with {stop!r}."
+        )
+        raise ValueError(msg)
+    if stop is not None and stop <= start:
+        msg = f"'window' must run forwards in time, got {window!r}."
+        raise ValueError(msg)
+    return start, stop
 
 
 def _noise_crossing(
@@ -1881,8 +1897,8 @@ def _correlation_curve(
         return np.full(lags.size, np.nan)
     cuts = np.stack((left[first:last], right[first:last]))
     left_band, right_band = _filtered(cuts, bank, index)
-    energy_left = float(np.einsum("i,i->", left_band, left_band))
-    energy_right = float(np.einsum("i,i->", right_band, right_band))
+    energy_left = _decay.sum_of_products(left_band, left_band)
+    energy_right = _decay.sum_of_products(right_band, right_band)
     if energy_left <= 0.0 or energy_right <= 0.0:
         msg = (
             f"Band {index} has no energy inside the window, so its "
@@ -1896,10 +1912,8 @@ def _correlation_curve(
     for position, lag in enumerate(lags):
         shift = int(lag)
         low, high = max(0, -shift), min(length, length - shift)
-        products[position] = float(
-            np.einsum(
-                "i,i->", left_band[low:high], right_band[low + shift : high + shift]
-            )
+        products[position] = _decay.sum_of_products(
+            left_band[low:high], right_band[low + shift : high + shift]
         )
     return np.asarray(products / np.sqrt(energy_left * energy_right))
 
@@ -2097,7 +2111,7 @@ def stage_support(
         for index in range(early.size):
             filtered = _filtered(windows, bank, index)
             direct = _energy(filtered[0], fs)
-            if not direct > 0.0:
+            if _decay.holds_no_energy(direct):
                 msg = f"Band {index} of 'ir' has no energy."
                 raise ValueError(msg)
             noise = _noise_power(response, fs, bank, index)

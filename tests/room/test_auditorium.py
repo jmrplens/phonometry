@@ -21,6 +21,8 @@ self-consistency):
 
 from __future__ import annotations
 
+import math
+import warnings
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -130,6 +132,30 @@ class TestSoundExposureLevel:
     def test_it_refuses_a_silent_response(self) -> None:
         with pytest.raises(ValueError, match="silent"):
             room.sound_pressure_exposure_level(np.zeros(1024), FS, limits=None)
+
+    def test_an_overflowing_record_has_no_energy(self) -> None:
+        # Squares past the largest float integrate to NaN, which is no
+        # energy: the band is refused as one that holds none.
+        overflowing = noisy_decay(1.0, 2.0) * 1e200
+        with (
+            np.errstate(over="ignore", invalid="ignore"),
+            pytest.raises(ValueError, match="has no energy"),
+        ):
+            room.sound_pressure_exposure_level(overflowing, FS)
+
+    def test_an_unknown_onset_snr_is_not_warned_of(self) -> None:
+        # A peak and a noise that both overflowed give a NaN ratio, which
+        # says nothing of the background hiding the direct sound.
+        from phonometry.room import _decay, auditorium
+
+        response = auditorium._response(noisy_decay(1.0, 2.0), FS)
+        unknown = response.with_onset(_decay.Onset(0, 0, math.nan))
+        with warnings.catch_warnings():
+            warnings.simplefilter("error")
+            auditorium._warn_onset(unknown, "ir")
+        low = response.with_onset(_decay.Onset(0, 0, 10.0))
+        with pytest.warns(AuditoriumWarning, match="could not be told"):
+            auditorium._warn_onset(low, "ir")
 
 
 class TestSoundStrength:

@@ -1261,6 +1261,38 @@ def _legend_key(
     return key
 
 
+def _series_legend_key(
+    ax: Axes,
+    bars: BarContainer,
+    name: str,
+    accepted: NDArray[np.intp],
+    *,
+    color: str,
+    own_colors: bool,
+) -> None:
+    """The legend entry of one decay-time series, a copy of its first accepted bar.
+
+    A series with no accepted bar is entered as its first bar, in the color of
+    the series unless the caller gave the bars colors of their own; a series
+    with no bar at all is entered in the color of the series.
+
+    :param ax: The axes whose legend gets the entry.
+    :param bars: The bars of the series, not hatched yet.
+    :param name: The text of the entry.
+    :param accepted: Indices of the bars a flag accepts.
+    :param color: The color of the series.
+    :param own_colors: Whether the caller gave the bars colors of their own.
+    """
+    if not len(bars.patches):
+        _legend_key(ax, name, facecolor=color)
+        return
+    key = _legend_key(
+        ax, name, like=bars.patches[int(accepted[0]) if accepted.size else 0]
+    )
+    if not accepted.size and not own_colors:
+        key.set_facecolor(color)
+
+
 def _draw_decay_times(
     ax: Axes, positions: NDArray[np.float64], result: RoomAcousticsResult, **kwargs: Any
 ) -> Rectangle | None:
@@ -1308,14 +1340,7 @@ def _draw_decay_times(
         # The entry is made before the hatching, so that the one of a series
         # with no accepted bar copies a bar that is not hatched yet.
         accepted = np.flatnonzero(valid_arr)
-        if len(bars.patches):
-            key = _legend_key(
-                ax, name, like=bars.patches[int(accepted[0]) if accepted.size else 0]
-            )
-            if not accepted.size and not own_colors:
-                key.set_facecolor(color)
-        else:
-            _legend_key(ax, name, facecolor=color)
+        _series_legend_key(ax, bars, name, accepted, color=color, own_colors=own_colors)
         _hatch_invalid(bars, ~valid_arr)
         if rejected is None and accepted.size < len(bars.patches):
             rejected = bars.patches[int(np.flatnonzero(~valid_arr)[0])]

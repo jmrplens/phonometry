@@ -421,7 +421,7 @@ def early_increments(
     return np.asarray(x * ahead, dtype=np.float64)
 
 
-def _dot(a: NDArray[np.float64], b: NDArray[np.float64]) -> float:
+def sum_of_products(a: NDArray[np.float64], b: NDArray[np.float64]) -> float:
     """Sum of the products of two arrays.
 
     Through ``einsum`` and not ``dot``: a threaded BLAS gains nothing on a
@@ -439,11 +439,11 @@ def _line(
     mean_level = float(np.mean(levels))
     centred_times = times - mean_time
     centred_levels = levels - mean_level
-    time_spread = _dot(centred_times, centred_times)
-    level_spread = _dot(centred_levels, centred_levels)
-    if not time_spread > 0.0:
+    time_spread = sum_of_products(centred_times, centred_times)
+    level_spread = sum_of_products(centred_levels, centred_levels)
+    if time_spread <= 0.0:
         return _NAN, _NAN, _NAN
-    covariance = _dot(centred_times, centred_levels)
+    covariance = sum_of_products(centred_times, centred_levels)
     slope = covariance / time_spread
     residual = (
         1.0 - covariance * covariance / (time_spread * level_spread)
@@ -489,7 +489,7 @@ def _decay_line(
         return None
     times = np.asarray((part + peak_index + 0.5 * window) / fs, dtype=np.float64)
     slope, intercept, _ = _line(times, levels[part])
-    if not slope < NO_DECAY_SLOPE_DB_PER_S:
+    if math.isnan(slope) or slope >= NO_DECAY_SLOPE_DB_PER_S:
         return None
     if settled(-slope * float(times[-1] - times[0])) < _MIN_LINE_FALL_DB:
         return None
@@ -608,54 +608,138 @@ def integrate(
         else math.inf
     )
     line = _decay_line(smoothed, window, fs, noise)
-    seen = False
-    limited = False
-    tail_energy = line_power = 0.0
-    decay_constant = _NAN
+    cut = _Truncation(stop, seen=False, limited=False)
     if line is not None:
-        slope, intercept = line
-        crossing_time = (_level_db(noise) - intercept) / slope
-        crossing = start + round(crossing_time * fs)
-        seen = crossing < stop - tail
-        rate = slope
-        if seen:
-            rate = _late_slope(smoothed, window, fs, noise, slope, crossing_time)
-            stop = min(max(crossing, start + 2), stop)
-        decay_constant = -rate * math.log(10.0) / 10.0
-        if integration_limit is not None:
-            first = start if origin is None else origin
-            limit = first + round(integration_limit / slope * fs)
-            if limit < stop:
-                stop = max(limit, start + 2)
-                limited = True
-        line_power = 10.0 ** ((intercept + slope * (stop - start) / fs) / 10.0)
-        if not limited:
-            tail_energy = line_power / decay_constant
+        cut = _truncate(
+            line,
+            smoothed,
+            window,
+            fs,
+            noise,
+            start=start,
+            stop=stop,
+            tail=tail,
+            integration_limit=integration_limit,
+            origin=start if origin is None else origin,
+        )
     del smoothed
-    noise_used = noise if seen else 0.0
-    increments = q[start:stop].copy()
+    noise_used = noise if cut.seen else 0.0
+    increments = q[start : cut.stop].copy()
     increments[max(record_start - start, 0) :] -= noise_used
-    energy = _backward_sum(increments, fs) + tail_energy
-    total = float(energy[0])
-    if line is None:
-        truncation_level = math.inf
-    elif tail_energy > 0.0 and total > 0.0:
-        truncation_level = 10.0 * math.log10(tail_energy / total)
-    else:
-        truncation_level = -math.inf if limited else math.inf
+    energy = _backward_sum(increments, fs) + cut.tail_energy
     return Integration(
         energy=energy,
         start=start,
-        stop=stop,
+        stop=cut.stop,
         record_start=record_start,
         noise=noise,
         noise_used=noise_used,
-        tail_energy=tail_energy,
-        line_power=line_power,
-        decay_constant=decay_constant,
+        tail_energy=cut.tail_energy,
+        line_power=cut.line_power,
+        decay_constant=cut.decay_constant,
         dynamic_range=dynamic_range,
-        truncation_level=truncation_level,
+        truncation_level=_truncation_level(
+            cut, float(energy[0]), fitted=line is not None
+        ),
     )
+
+
+@dataclass(frozen=True)
+class _Truncation:
+    """Where the backward integral of a band stops, and the tail it adds there.
+
+    :ivar stop: The truncation point, one past the last sample integrated.
+    :ivar seen: Whether the decay line crosses the noise inside the record.
+    :ivar limited: Whether the integration stopped at an integration limit.
+    :ivar line_power: Power of the decay line at ``stop``; zero without a line.
+    :ivar tail_energy: The constant C of Equation (3); zero without a line or
+        at an integration limit.
+    :ivar decay_constant: Rate of the tail, in 1/s; NaN without a line.
+    """
+
+    stop: int
+    seen: bool
+    limited: bool
+    line_power: float = 0.0
+    tail_energy: float = 0.0
+    decay_constant: float = _NAN
+
+
+def _truncate(
+    line: tuple[float, float],
+    smoothed: NDArray[np.float64],
+    window: int,
+    fs: float,
+    noise: float,
+    *,
+    start: int,
+    stop: int,
+    tail: int,
+    integration_limit: float | None,
+    origin: int,
+) -> _Truncation:
+    """Truncation point and tail of a band whose decay line was fitted (5.3.3).
+
+    The integration stops where the line crosses the noise, when it does so
+    before the last tenth of the record the noise was measured on, and the
+    tail decays at the rate of the last 10 dB above the noise; otherwise it
+    runs to ``stop`` and the tail continues the line. An integration limit
+    that comes first stops it there instead, and nothing is added.
+
+    :param line: Slope and intercept of the decay line.
+    :param smoothed: The squared band signal smoothed by a moving boxcar.
+    :param window: Length of the boxcar, in samples.
+    :param fs: Sample rate in Hz.
+    :param noise: Power of the background noise.
+    :param start: Sample the integration starts at.
+    :param stop: One past the last usable sample.
+    :param tail: Samples at the end of the usable record the noise is
+        measured on.
+    :param integration_limit: Level under the line at ``origin`` at which the
+        integration stops, in dB, or ``None``.
+    :param origin: Sample the integration limit is counted from.
+    :return: The truncation.
+    """
+    slope, intercept = line
+    crossing_time = (_level_db(noise) - intercept) / slope
+    crossing = start + round(crossing_time * fs)
+    seen = crossing < stop - tail
+    rate = slope
+    if seen:
+        rate = _late_slope(smoothed, window, fs, noise, slope, crossing_time)
+        stop = min(max(crossing, start + 2), stop)
+    decay_constant = -rate * math.log(10.0) / 10.0
+    limited = False
+    if integration_limit is not None:
+        limit = origin + round(integration_limit / slope * fs)
+        if limit < stop:
+            stop = max(limit, start + 2)
+            limited = True
+    line_power = 10.0 ** ((intercept + slope * (stop - start) / fs) / 10.0)
+    return _Truncation(
+        stop,
+        seen=seen,
+        limited=limited,
+        line_power=line_power,
+        tail_energy=0.0 if limited else line_power / decay_constant,
+        decay_constant=decay_constant,
+    )
+
+
+def _truncation_level(cut: _Truncation, total: float, *, fitted: bool) -> float:
+    """Level of the tail under the whole energy of a band, in dB.
+
+    :param cut: The truncation of the band.
+    :param total: The whole energy, tail included.
+    :param fitted: Whether a decay line was fitted to the band.
+    :return: The level; ``+inf`` without a line or a tail, ``-inf`` when the
+        integration stopped at an integration limit.
+    """
+    if not fitted:
+        return math.inf
+    if cut.tail_energy > 0.0 and total > 0.0:
+        return 10.0 * math.log10(cut.tail_energy / total)
+    return -math.inf if cut.limited else math.inf
 
 
 def early_curve(
@@ -704,7 +788,7 @@ def early_curve(
         energy = np.array([tail_energy])
     total = float(energy[0])
     times = (np.arange(onset.start, stop) - onset.index) / fs
-    first_moment = _dot(times, kept) / fs + tail_moment
+    first_moment = sum_of_products(times, kept) / fs + tail_moment
     truncation_level = (
         10.0 * math.log10(tail_energy / total)
         if tail_energy > 0.0 and total > 0.0
@@ -721,6 +805,16 @@ def early_curve(
     )
 
 
+def holds_no_energy(energy: float) -> bool:
+    """Whether an energy is none that can be read: zero, negative or NaN.
+
+    An energy from which the noise power was taken can come out at or under
+    zero, and one of a record whose squares overflowed comes out NaN; neither
+    gives a level.
+    """
+    return math.isnan(energy) or energy <= 0.0
+
+
 def decay_levels(energy: NDArray[np.float64]) -> NDArray[np.float64]:
     """Levels of a decay curve in dB, 0 dB at its first sample.
 
@@ -728,7 +822,7 @@ def decay_levels(energy: NDArray[np.float64]) -> NDArray[np.float64]:
     :return: The levels; NaN throughout when the first sample holds no energy.
     """
     total = float(energy[0])
-    if not total > 0.0:
+    if holds_no_energy(total):
         return np.full(energy.size, np.nan)
     tiny = np.finfo(np.float64).tiny
     return np.asarray(10.0 * np.log10(np.maximum(energy, tiny) / total))
@@ -743,7 +837,7 @@ def _fit(
     slope, intercept, residual = _line(
         times[first : last + 1], levels[first : last + 1]
     )
-    if not slope < NO_DECAY_SLOPE_DB_PER_S:
+    if math.isnan(slope) or slope >= NO_DECAY_SLOPE_DB_PER_S:
         return _NO_FIT
     return DecayFit(
         decay_time=-60.0 / slope,

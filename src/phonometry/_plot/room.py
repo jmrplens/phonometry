@@ -873,11 +873,7 @@ def plot_decay_curve(
     ax.plot(time, level, **kwargs)
 
     if fits:
-        for label, evaluation_range, style, color in _DECAY_FITS[result.quantity]:
-            fit = _fit_segment(time, level, evaluation_range, result.truncation_level)
-            if fit is not None:
-                fit_label = f"ajuste {label}" if language == "es" else f"{label} fit"
-                ax.plot(*fit, style, color=color, lw=1.3, label=fit_label)
+        _draw_decay_fits(ax, result, time, level, language)
 
     ax.set_xlabel(_t(_TIME_LABEL, language))
     ax.set_ylabel(_t("Level re steady state [dB]", language))
@@ -888,7 +884,45 @@ def plot_decay_curve(
         ax.set_ylim(bottom=floor - ax.get_ymargin() * (3.0 - floor))
     if time.size:
         ax.set_xlim(left=float(time[0]), right=float(time[-1]))
-    band = result.band
+    ax.set_title(_decay_curve_title(result.band, language, early=early))
+    ax.grid(visible=True, alpha=0.3)
+    ax.legend(loc="best", fontsize="small")
+    localize_axes(ax, language)
+    return ax
+
+
+def _draw_decay_fits(
+    ax: Axes,
+    result: DecayCurve,
+    time: NDArray[np.float64],
+    level: NDArray[np.float64],
+    language: Language,
+) -> None:
+    """Draw the line of each decay time read from the curve that has one.
+
+    :param ax: The axes of the decay curve.
+    :param result: The decay curve, whose quantity names the decay times
+        read from it and whose truncation level withholds those within 10 dB
+        of its tail.
+    :param time: Times of the curve, in seconds.
+    :param level: Levels of the curve, in dB.
+    :param language: ``"en"`` or ``"es"``.
+    """
+    for label, evaluation_range, style, color in _DECAY_FITS[result.quantity]:
+        fit = _fit_segment(time, level, evaluation_range, result.truncation_level)
+        if fit is not None:
+            fit_label = f"ajuste {label}" if language == "es" else f"{label} fit"
+            ax.plot(*fit, style, color=color, lw=1.3, label=fit_label)
+
+
+def _decay_curve_title(band: float | None, language: Language, *, early: bool) -> str:
+    """Title of a decay curve: which curve it is, and its band when it has one.
+
+    :param band: Band centre frequency in Hz, or ``None`` for a broadband curve.
+    :param language: ``"en"`` or ``"es"``.
+    :param early: Whether it is the curve of the early decay time.
+    :return: The title.
+    """
     title = _t(
         "ISO 3382 decay curve for the EDT"
         if early
@@ -898,11 +932,7 @@ def plot_decay_curve(
     if band is not None:
         fb = _format_freq(float(band), language)
         title += f"  (banda {fb} Hz)" if language == "es" else f"  ({fb} Hz band)"
-    ax.set_title(title)
-    ax.grid(visible=True, alpha=0.3)
-    ax.legend(loc="best", fontsize="small")
-    localize_axes(ax, language)
-    return ax
+    return title
 
 
 @overload

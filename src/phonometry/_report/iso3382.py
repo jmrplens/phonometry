@@ -82,7 +82,7 @@ from ._layout import (
 
 if TYPE_CHECKING:
     import os
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable
 
     from matplotlib.axes import Axes
     from numpy.typing import NDArray
@@ -923,6 +923,71 @@ def _verdict(
     return text, passed
 
 
+def _measurement_basis(metadata: ReportMetadata | None, language: Language) -> str:
+    """The line under the title: the method, and the measurement it was.
+
+    :param metadata: The fiche metadata, whose ``measurement_standard`` names
+        the measurement when given.
+    :param language: Fiche language.
+    :return: The line, its standard escaped for the page.
+    """
+    measurement_standard = (
+        metadata.measurement_standard if metadata is not None else None
+    )
+    if measurement_standard:
+        return t(
+            "{standard} measurement of room acoustic parameters by the "
+            "integrated impulse-response method (ISO 3382-1:2009 / "
+            "ISO 3382-2:2008).",
+            language,
+        ).format(standard=html.escape(measurement_standard))
+    return t(
+        "Room acoustic parameters by the integrated impulse-response "
+        "method (ISO 3382-1:2009 / ISO 3382-2:2008).",
+        language,
+    )
+
+
+def _figure_height(n_bands: int, *, compact: bool) -> float:
+    """Height of the decay-time figure, in inches, for a table of ``n_bands``.
+
+    The compact figure of a one-third-octave range is fixed; the roomy one of
+    an octave range gives up the height of each row the table has past six.
+    """
+    if compact:
+        return _COMPACT_FIGURE_HEIGHT
+    return _ROOMY_FIGURE_HEIGHT - _ROOMY_FIGURE_STEP * max(
+        0, n_bands - _ROOMY_FULL_FIGURE_ROWS
+    )
+
+
+def _plot_drawer(
+    result: RoomAcousticsResult, *, compact: bool
+) -> Callable[[Axes, Language], None]:
+    """The function that draws the result's decay-time plot on the fiche.
+
+    :param result: The result whose own ``plot`` draws the figure.
+    :param compact: Whether the figure is the compact one of a
+        one-third-octave range, whose axes take the symbol for a label.
+    :return: A drawer for :func:`render_figure_drawing`.
+    """
+
+    def draw_plot(ax: Axes, language: Language) -> None:
+        result.plot(ax=ax, language=language)
+        # A pattern fill does not reach the page: a hatched bar, and the
+        # legend entry copied from it, arrived as an empty box. On the fiche
+        # a rejected bar is told by its grey face and its outline alone.
+        for patch in ax.patches:
+            if patch.get_hatch():
+                patch.set_hatch("")
+        if compact:
+            # The axes of the compact figure are shorter than the worded
+            # label, which ran past both ends of them; the symbol fits.
+            ax.set_ylabel("T [s]")
+
+    return draw_plot
+
+
 def render_iso3382_report(
     result: RoomAcousticsResult,
     path: str | os.PathLike[str],
@@ -967,23 +1032,7 @@ def render_iso3382_report(
 
     styles, title_style, basis_style, caption_style = document_styles(accent)
     title = t("Room acoustic parameters", language)
-
-    measurement_standard = (
-        metadata.measurement_standard if metadata is not None else None
-    )
-    if measurement_standard:
-        basis = t(
-            "{standard} measurement of room acoustic parameters by the "
-            "integrated impulse-response method (ISO 3382-1:2009 / "
-            "ISO 3382-2:2008).",
-            language,
-        ).format(standard=html.escape(measurement_standard))
-    else:
-        basis = t(
-            "Room acoustic parameters by the integrated impulse-response "
-            "method (ISO 3382-1:2009 / ISO 3382-2:2008).",
-            language,
-        )
+    basis = _measurement_basis(metadata, language)
 
     # A one-third-octave range makes the stacked table tall; shrink the
     # inter-element gaps and the landscape plot so the table + plot still fit
@@ -994,12 +1043,7 @@ def render_iso3382_report(
     gap = 3 if compact else 8
     marks = _validity_marks(result)
     notes = _table_notes(result, marks, language)
-    fig_height = (
-        _COMPACT_FIGURE_HEIGHT
-        if compact
-        else _ROOMY_FIGURE_HEIGHT
-        - _ROOMY_FIGURE_STEP * max(0, n_bands - _ROOMY_FULL_FIGURE_ROWS)
-    )
+    fig_height = _figure_height(n_bands, compact=compact)
 
     header_pairs = (
         _metadata_pairs(metadata, language)
@@ -1034,21 +1078,8 @@ def render_iso3382_report(
         )
     flow.append(Spacer(1, gap))
 
-    def draw_plot(ax: Axes, language: Language) -> None:
-        result.plot(ax=ax, language=language)
-        # A pattern fill does not reach the page: a hatched bar, and the
-        # legend entry copied from it, arrived as an empty box. On the fiche
-        # a rejected bar is told by its grey face and its outline alone.
-        for patch in ax.patches:
-            if patch.get_hatch():
-                patch.set_hatch("")
-        if compact:
-            # The axes of the compact figure are shorter than the worded
-            # label, which ran past both ends of them; the symbol fits.
-            ax.set_ylabel("T [s]")
-
     plot_drawing = render_figure_drawing(
-        draw_plot,
+        _plot_drawer(result, compact=compact),
         174 * mm,
         y_top=None,
         figsize=(9.2, fig_height),
@@ -1062,10 +1093,9 @@ def render_iso3382_report(
     if metadata is not None and metadata.requirement is not None:
         verdict = _verdict(result, metadata.requirement, marks, language)
         if verdict is not None:
+            text, passed = verdict
             flow.extend(
-                verdict_flow(
-                    text=verdict[0], passed=verdict[1], styles=styles, language=language
-                )
+                verdict_flow(text=text, passed=passed, styles=styles, language=language)
             )
 
     flow.append(

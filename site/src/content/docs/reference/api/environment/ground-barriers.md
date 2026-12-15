@@ -91,8 +91,11 @@ Three levels of screening beyond the ISO 9613-2 `Dz` term are provided:
 * the wave-theoretic insertion loss of a rigid thin screen (half-plane), the
   flat-wedge limit of the MacDonald / Hadden & Pierce solution
   (Attenborough Eqs. (9.19)-(9.20)), obtained from the auxiliary Fresnel
-  functions and correctly giving `6 dB` at the shadow boundary (the field is
-  halved);
+  functions. At the shadow boundary the direct term alone halves the field
+  (`6 dB`) and the image term $A_\mathrm{D}(X_+)$ adds a little to it,
+  the less the larger $X_+$, so the insertion loss sits just under
+  `6 dB`; deep in the shadow it tends to the edge-diffracted asymptote of
+  Eq. (9.13);
 
 * the coherent barrier-on-ground model that combines the four source-image /
   receiver-image diffracted paths with the spherical-wave reflection

@@ -387,8 +387,13 @@ il.plot()                           # pérdida por inserción frente a frecuenci
 inserción por teoría ondulatoria de una pantalla fina rígida: la forma compacta
 en integrales de Fresnel de la solución de MacDonald / Hadden y Pierce
 (Attenborough Ecs. 9.19-9.20), construida con las funciones de Fresnel
-auxiliares. Da 6 dB en el límite de sombra (el campo se reduce a la mitad, el
-límite de cuña plana) y sigue a Kurze-Anderson en la zona de sombra.
+auxiliares. En el límite de sombra el término directo, por sí solo, reduce el
+campo a la mitad, 6 dB, y el término de la imagen de la fuente en la pantalla le
+suma un poco, así que la pérdida queda justo por debajo de 6 dB: 5,86 dB a
+500 Hz con el borde 1 mm por encima de la línea de visión, a mitad de 100 m.
+Tras la pantalla de 4 m de esta página queda entre 2 dB y 3 dB por encima de
+Kurze-Anderson, y en la sombra profunda tiende a la asíntota de difracción por
+el borde de Attenborough Ec. 9.13.
 
 **Barreras gruesas.** Un `thickness_m` (ancho superior $e$) desplaza aguas abajo el
 segundo borde de difracción y alarga el camino difractado a $A + e + B$, el
@@ -396,10 +401,10 @@ número de Fresnel de doble borde $N = (2/\lambda)(A + B + e - d)$ de Bies
 Ec. 5.157. La mejora es monótona, pero es pequeña, y la razón es geométrica: $B$
 se mide ahora desde el borde *lejano*, así que casi todo lo que el ancho superior
 añade lo devuelve también. Sobre la pantalla de 4 m de esta página, un ancho
-superior de 4 m vale **0,08 dB** a 500 Hz y 0,14 dB a 8 kHz; incluso 30 m de
-ancho solo llegan a 1,2 dB.
+superior de 4 m vale **0,11 dB** a 500 Hz y 0,14 dB a 8 kHz; incluso 30 m de
+ancho solo llegan a 1,5 dB a 500 Hz.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/barrier_thickness_gain.svg" alt="Dos paneles sobre lo que compra una barrera gruesa frente a una pantalla delgada de la misma altura, para una barrera de 4 m a 50 m de una fuente a 1 m con el receptor a 1,5 m de altura a 100 m. Izquierda: la ganancia de pérdida por inserción sobre la pantalla delgada frente al ancho superior de 0 a 30 m a 250 Hz, 500 Hz y 1 kHz, que se queda por debajo de 1,5 dB en todo el barrido. Derecha: la misma comparación pasada por el término de apantallamiento de ISO 9613-2, donde el factor de doble difracción C3 añade varios decibelios para los mismos anchos, con la diferencia entre las dos respuestas anotada" width="90%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/barrier_thickness_gain.svg" alt="Dos paneles sobre lo que compra una barrera gruesa frente a una pantalla delgada de la misma altura, para una barrera de 4 m a 50 m de una fuente a 1 m con el receptor a 1,5 m de altura a 100 m. Izquierda: la ganancia de pérdida por inserción sobre la pantalla delgada frente al ancho superior de 0 a 30 m a 250 Hz, 500 Hz y 1 kHz, que se queda por debajo de 2 dB en todo el barrido. Derecha: la misma comparación pasada por el término de apantallamiento de ISO 9613-2, donde el factor de doble difracción C3 añade varios decibelios para los mismos anchos, con la diferencia entre las dos respuestas anotada" width="90%" />
 
 *El efecto de la longitud del camino, por sí solo, vale una fracción de decibelio
 a distancias de tráfico rodado. La ISO 9613-2 concede a un doble borde bien
@@ -455,20 +460,21 @@ il.plot()
 ```
 
 Los tres modelos lado a lado sobre la misma geometría cuentan toda la
-historia: el ajuste de Kurze-Anderson y el semiplano exacto se siguen a menos
-de 1,5 dB a lo largo de dos décadas de número de Fresnel, mientras que el
+historia: el semiplano exacto queda entre 2,0 dB y 2,9 dB por encima del ajuste
+de Kurze-Anderson a lo largo de dos décadas de número de Fresnel, mientras que el
 modelo coherente con suelo oscila decenas de decibelios alrededor de ellos,
 hacia arriba donde la barrera elimina el valle del efecto suelo del camino sin
 apantallar, hacia abajo donde los cuatro caminos difractados interfieren
 destructivamente.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/barrier_insertion_loss_methods.svg" alt="Pérdida por inserción de barrera frente a la frecuencia en eje logarítmico para una pantalla de 4 m entre una fuente a 1 m de altura a 50 m y un receptor a 1,5 m a 100 m. La curva a trazos de Kurze-Anderson y la curva continua del semiplano rígido exacto suben juntas desde unos 6 dB a 50 Hz hasta 19 dB a 5 kHz, sin separarse más de 1,5 dB; la curva coherente de cuatro caminos con suelo oscila alrededor de ellas: supera 45 dB cerca de 230 Hz donde desaparece el valle del efecto suelo sin barrera y cae por debajo de -10 dB cerca de 550 Hz, con la línea punteada del límite rasante de Kurze-Anderson de 5 dB por debajo" width="90%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/barrier_insertion_loss_methods.svg" alt="Pérdida por inserción de barrera frente a la frecuencia en eje logarítmico para una pantalla de 4 m entre una fuente a 1 m de altura a 50 m y un receptor a 1,5 m a 100 m. La curva a trazos de Kurze-Anderson sube desde unos 6 dB a 50 Hz hasta 19 dB a 5 kHz y la curva continua del semiplano rígido exacto va entre 2 y 3 dB por encima, de unos 8 dB a 22 dB; la curva coherente de cuatro caminos con suelo oscila alrededor de ellas: supera 50 dB cerca de 210 Hz donde desaparece el valle del efecto suelo sin barrera y cae por debajo de -8 dB cerca de 545 Hz, con la línea punteada del límite rasante de Kurze-Anderson de 5 dB por debajo" width="90%" />
 
-*Los dos modelos de pantalla delgada nunca se separan más de unos 1,5 dB, así que
-elegir entre ellos apenas importa. La curva coherente con suelo es un objeto de
-otra clase: oscila desde por encima de +45 dB cerca de 230 Hz, donde la barrera
+*Los dos modelos de pantalla delgada quedan entre 2 dB y 3 dB uno del otro, el
+semiplano rígido por encima: Kurze-Anderson es un ajuste a la gráfica de
+Maekawa, no a la solución ondulatoria. La curva coherente con suelo es un objeto de
+otra clase: oscila desde por encima de +50 dB cerca de 210 Hz, donde la barrera
 elimina el propio valle del efecto suelo del camino sin apantallar, hasta por
-debajo de −10 dB cerca de 550 Hz, donde los cuatro caminos difractados se
+debajo de −8 dB cerca de 545 Hz, donde los cuatro caminos difractados se
 cancelan. Los dos extremos son de banda estrecha y ninguno es un valor de
 diseño.*
 
@@ -575,11 +581,12 @@ suelo lanza `ValueError`.
 ### Elegir un modelo, y qué no modela ninguno
 
 **Cuál usar.** Kurze-Anderson para una estimación de ingeniería por bandas de
-octava, donde sus ±1,5 dB frente a la solución exacta quedan muy dentro de la
-incertidumbre de todo lo demás de la cadena. El semiplano rígido exacto cuando
-importa el comportamiento junto a la frontera de sombra (ahí da 6 dB frente a los
-5 dB de Kurze-Anderson, y los 6 dB son el campo reducido a la mitad,
-físicamente correcto). El modelo coherente de cuatro caminos solo cuando la
+octava: sigue la gráfica de Maekawa a menos de unos 1,5 dB y queda entre 2 dB y
+3 dB por debajo del semiplano rígido exacto tras la pantalla de esta página. El
+semiplano rígido exacto cuando la pregunta es la propia solución ondulatoria, o
+el comportamiento junto a la frontera de sombra (ahí queda justo por debajo de
+6 dB frente a los 5 dB de Kurze-Anderson: el término directo, por sí solo,
+reduce el campo a la mitad). El modelo coherente de cuatro caminos solo cuando la
 pregunta es la estructura de interferencia en banda estrecha, nunca en bruto como
 valor de diseño.
 
@@ -587,8 +594,8 @@ valor de diseño.
 resultado coherente, de banda estrecha y completamente determinista. La
 turbulencia atmosférica real descorrelaciona los cuatro caminos, una fuente real
 tiene ancho de banda y un receptor real se mueve; las tres cosas borran los
-extremos. Una pérdida por inserción de +45 dB en banda estrecha no es una barrera
-que quite 45 dB, es una frecuencia en la que el camino *sin apantallar* caía
+extremos. Una pérdida por inserción de +50 dB en banda estrecha no es una barrera
+que quite 50 dB, es una frecuencia en la que el camino *sin apantallar* caía
 justo en su propio valle de efecto suelo. Promedia la curva por bandas, o léela
 como estructura y no como un nivel.
 

@@ -239,14 +239,14 @@ def test_barrier_report_structure_and_numbers(tmp_path: Path) -> None:
     assert _barrier().report(str(out)) == str(out)
     assert_one_page(str(out))
     text = _extract_text(str(out))
-    assert "IL = 12.9 dB" in text  # boxed mean insertion loss
+    assert "IL = 15.0 dB" in text  # boxed mean insertion loss
     assert "prediction" in text
     assert "not a measurement" in text
     # The actual diffraction model is cited, not ISO 9613-2's Dz formula.
     assert "wave-theoretic" in text
     assert "MacDonald" in text
     assert "ISO 9613-2:1996" in text  # named as the complemented term
-    assert "21.0" in text  # IL at 8 kHz from the table
+    assert "24.0" in text  # IL at 8 kHz from the table
 
 
 def test_barrier_verbose_adds_fresnel_number(tmp_path: Path) -> None:
@@ -264,7 +264,7 @@ def test_barrier_verbose_adds_fresnel_number(tmp_path: Path) -> None:
 def test_barrier_requirement_higher_is_better(tmp_path: Path) -> None:
     """The insertion loss passes at or above the required minimum."""
     pytest.importorskip("matplotlib")
-    result = _barrier()  # mean IL = 12.9 dB
+    result = _barrier()  # mean IL = 15.0 dB
     passing = tmp_path / "pass.pdf"
     result.report(str(passing), metadata=ReportMetadata(requirement=8.0))
     assert "PASS" in _extract_text(str(passing))

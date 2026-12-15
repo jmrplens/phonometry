@@ -7,14 +7,17 @@ diffraction models from the Kurze-Anderson engineering curve to the exact
 thin-screen solution.
 
 The oracles are the analytic limits these models are required to collapse to -
-the two-ray interference over a rigid ground, the 6 dB of a half-plane at the
-shadow boundary, the 10 dB per decade of Fresnel number - rather than
-digitized curves.
+the two-ray interference over a rigid ground, the 10 dB per decade of Fresnel
+number - and, for the rigid half-plane, Eq. (9.19) of Attenborough evaluated
+here from its printed angle form, rather than digitized curves.
 """
 
 from __future__ import annotations
 
+import math
 import warnings
+
+from scipy.special import fresnel
 
 import phonometry as ph
 
@@ -103,13 +106,86 @@ def _chk_kurze_anderson_slope() -> Outcome:
     return numeric(10.0, d10 - d1, 0.5, unit="dB")
 
 
+def _half_plane_il_eq_9_19(
+    freq: float, hs: float, xb: float, hb: float, xr: float, hr: float
+) -> float:
+    """Insertion loss of a rigid half-plane from Eqs. (9.19a-e)/(9.20) as printed.
+
+    Attenborough 2e p. 407: the angles are taken round the edge from the screen
+    face on the source side, Eq. (9.19d) is used in its angle form
+    X = -2 sqrt(2 r0 rr / (lambda R')) cos(Theta / 2), and the insertion loss is
+    20 lg |p_free / p_d| with p_free = exp(ikR) / (4 pi R) (Eq. (9.21) without
+    ground). The library works in path lengths instead, so the two routes share
+    only the Fresnel integrals of scipy.
+    """
+    lam = ph.materials.ABSORBER_AIR.speed_of_sound / freq
+    src, rcv = (-xb, hs - hb), (xr - xb, hr - hb)
+    theta_0 = math.atan2(-src[0], -src[1]) % (2.0 * math.pi)
+    theta_r = math.atan2(-rcv[0], -rcv[1]) % (2.0 * math.pi)
+    r_0, r_r = math.hypot(*src), math.hypot(*rcv)
+    r_path = r_0 + r_r
+
+    def x_of(theta: float) -> float:
+        return (
+            -2.0 * math.sqrt(2.0 * r_0 * r_r / (lam * r_path)) * math.cos(theta / 2.0)
+        )
+
+    def a_d(x: float) -> complex:
+        s_x, c_x = fresnel(abs(x))
+        phase = 0.5 * math.pi * x * x
+        f = (0.5 - s_x) * math.cos(phase) - (0.5 - c_x) * math.sin(phase)
+        g = (0.5 - c_x) * math.cos(phase) + (0.5 - s_x) * math.sin(phase)
+        return (1.0 if x >= 0.0 else -1.0) * complex(f, -g)
+
+    x_plus, x_minus = x_of(theta_0 + theta_r), x_of(theta_r - theta_0)
+    ratio = abs((0.5 + 0.5j) * (a_d(x_minus) + a_d(x_plus)))
+    r_direct = math.hypot(xr, hr - hs)
+    return -20.0 * math.log10(ratio * r_direct / r_path)
+
+
+# Both sides evaluate the same closed form in double precision, by two routes,
+# so they differ by rounding alone. It is largest where the library forms
+# R' - R from two 100 m paths rounded to 1e-14 m: 2e-8 m at the shadow
+# boundary below, good to 5e-7 of itself, which leaves about 1e-10 dB. The
+# limit is the six decimals the rows report at, a numerical tolerance and not a
+# reading, and over 1e4 times smaller than what the factor 2 of Eq. (9.19d)
+# moves (0.068 dB at the boundary, 2.46 dB in the deep shadow).
+_EQ_9_19_TOLERANCE_DB = 1e-6
+
+
 @register(
     _GROUND_BARRIERS,
     "Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, shadow boundary)",
-    "Exact thin-screen insertion loss at grazing (field halved, 6 dB)",
+    "Thin-screen insertion loss with the edge 1 mm above the sight line, 500 Hz",
 )
 def _chk_exact_screen_shadow_boundary() -> Outcome:
-    il = ph.environment.barrier_insertion_loss(
-        [500.0], 1.0, 50.0, 1.0 + 1e-3, 100.0, 1.0, method="exact"
+    # The direct term alone halves the field (6.02 dB); the image term A_D(X+)
+    # at X+ = 17.1 adds a little, so Eq. (9.19) gives 5.86 dB here.
+    geometry = (1.0, 50.0, 1.0 + 1e-3, 100.0, 1.0)
+    il = ph.environment.barrier_insertion_loss([500.0], *geometry, method="exact")
+    return numeric(
+        _half_plane_il_eq_9_19(500.0, *geometry),
+        float(il.insertion_loss[0]),
+        _EQ_9_19_TOLERANCE_DB,
+        unit="dB",
+        places=6,
     )
-    return numeric(6.0206, float(il.insertion_loss[0]), 0.6, unit="dB")
+
+
+@register(
+    _GROUND_BARRIERS,
+    "Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, deep shadow)",
+    "Thin-screen insertion loss, 5 m edge midway on a 100 m path, 500 Hz",
+)
+def _chk_exact_screen_deep_shadow() -> Outcome:
+    # Source and receiver 1 m high, 100 m apart, the edge 4 m above the sight
+    # line: X- = 1.36 and X+ = 17.1, well into the shadow.
+    geometry = (1.0, 50.0, 5.0, 100.0, 1.0)
+    il = ph.environment.barrier_insertion_loss([500.0], *geometry, method="exact")
+    return numeric(
+        _half_plane_il_eq_9_19(500.0, *geometry),
+        float(il.insertion_loss[0]),
+        _EQ_9_19_TOLERANCE_DB,
+        unit="dB",
+        places=6,
+    )

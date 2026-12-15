@@ -84,8 +84,11 @@ Three levels of screening beyond the ISO 9613-2 ``Dz`` term are provided:
 * the wave-theoretic insertion loss of a rigid thin screen (half-plane), the
   flat-wedge limit of the MacDonald / Hadden & Pierce solution
   (Attenborough Eqs. (9.19)-(9.20)), obtained from the auxiliary Fresnel
-  functions and correctly giving ``6 dB`` at the shadow boundary (the field is
-  halved);
+  functions. At the shadow boundary the direct term alone halves the field
+  (``6 dB``) and the image term :math:`A_\mathrm{D}(X_+)` adds a little to it,
+  the less the larger :math:`X_+`, so the insertion loss sits just under
+  ``6 dB``; deep in the shadow it tends to the edge-diffracted asymptote of
+  Eq. (9.13);
 
 * the coherent barrier-on-ground model that combines the four source-image /
   receiver-image diffracted paths with the spherical-wave reflection
@@ -713,13 +716,19 @@ def _screen_field(
     ``B`` far edge to receiver; a thin screen has ``near_edge == far_edge``
     and :math:`e = 0`). :math:`X_-` uses the direct source-receiver detour and
     :math:`X_+` the detour of the source image across the near-edge screen
-    plane; the geometry-invariant argument is
-    :math:`X = \operatorname{sgn}(\delta)
-    \sqrt{\delta (R' + R) / (\lambda R')}` with :math:`\delta = R' - R`.
-    Lengthening :math:`R'` by the top width ``e`` reproduces the double-edge
-    Fresnel number of Bies Eq. (5.157), so a thick barrier attenuates
-    monotonically more than the thin screen of the same height. Exact for a
-    rigid half-plane near grazing incidence (the barrier regime).
+    plane. Eq. (9.19d), :math:`X(\Theta) = -2 \sqrt{2 r_0 r_r / (\lambda R')}
+    \cos(\Theta/2)`, is written here in path lengths: since
+    :math:`R'^2 - R^2 = 4 r_0 r_r \cos^2(\Theta/2)` for :math:`R' = r_0 + r_r`,
+    it equals :math:`X = \operatorname{sgn}(\delta)
+    \sqrt{2 \delta (R' + R) / (\lambda R')}` with :math:`\delta = R' - R`.
+    With :math:`N = 2 \delta / \lambda` that is :math:`X^2 = N (R' + R) / R'`,
+    which tends to :math:`2 N` when :math:`\delta \ll R`. Lengthening
+    :math:`R'` by the top width ``e`` makes :math:`\delta = A + B + e - d`,
+    the path difference of the double-edge Fresnel number of Bies
+    Eq. (5.157), so a thick barrier enters :math:`X` through the same ``N`` as
+    the Kurze-Anderson double-edge branch and attenuates monotonically more
+    than the thin screen of the same height. Exact for a rigid half-plane
+    near grazing incidence (the barrier regime).
 
     Coordinates are 2-D ``(horizontal, height)`` with the screen the vertical
     half-plane below the near edge.
@@ -739,7 +748,9 @@ def _screen_field(
 
     def arg(r_geom: float) -> Real:
         delta = r_path - r_geom
-        val = np.sqrt(np.maximum((delta * (r_path + r_geom)) / (lam * r_path), 0.0))
+        val = np.sqrt(
+            np.maximum((2.0 * delta * (r_path + r_geom)) / (lam * r_path), 0.0)
+        )
         return np.asarray(np.sign(delta) * val, dtype=np.float64)
 
     x_minus = arg(r_direct)

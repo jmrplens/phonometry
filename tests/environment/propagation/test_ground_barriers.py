@@ -4,7 +4,7 @@
 Clean-room anchors:
 - Attenborough & Van Renterghem, *Predicting Outdoor Sound* 2e (2021):
   Eq. (2.40a-c) Weyl-Van der Pol Q = Rp + (1 - Rp) F(w); Ch. 9 barrier
-  diffraction (Eqs. (9.19)-(9.20), MacDonald / Hadden & Pierce).
+  diffraction (Eq. (9.13) and Eqs. (9.19)-(9.20), MacDonald / Hadden & Pierce).
 - Salomons, *Computational Atmospheric Acoustics* (2001): Eq. (3.2)/(3.4)
   two-ray field, Eqs. (D.57)-(D.60) numerical distance / Rp / F(w).
 - Bies, Hansen & Howard, *Engineering Noise Control* 5e (2017): Eq. (5.134)
@@ -17,8 +17,10 @@ Primary oracles (analytic limits + published statements):
 - sigma -> inf tends to the hard ground; grazing hs, hr -> 0 gives Rp -> -1;
 - reciprocity (swap source/receiver heights);
 - Kurze-Anderson N -> 0 -> 5 dB (Bies 5.138) and monotone growth in N;
-- the exact rigid half-plane gives ~6 dB at the shadow boundary (field halved)
-  and tracks Kurze-Anderson within ~1.5 dB in the shadow zone (Bies statement);
+- the exact rigid half-plane is Eq. (9.19) as printed, in its angle form; it
+  stays just under 6 dB at the shadow boundary (the direct term halves the
+  field) and tends to the edge-diffracted asymptote of Eq. (9.13) deep in the
+  shadow;
 - a thick barrier attenuates more than the thin screen of the same height;
 - the coherent ground model reduces to the single edge when the ground is hard
   and the geometry removes the ground bounce.
@@ -28,14 +30,16 @@ from __future__ import annotations
 
 import dataclasses
 import inspect
+import math
 
 import numpy as np
 import pytest
+from scipy.special import fresnel
 
 from phonometry import environment
 from phonometry.environment.propagation import ground_barriers
 from phonometry.fluids import Fluid
-from phonometry.materials import delany_bazley
+from phonometry.materials import ABSORBER_AIR, delany_bazley
 
 # The resistivities of real grounds put the lowest bands outside the range the
 # two empirical models were fitted over, and each model says so with a
@@ -302,28 +306,108 @@ def test_kurze_anderson_bright_zone_falls_below_5_db() -> None:
 # --------------------------------------------------------------------------- #
 # B4. Barrier insertion loss (exact half-plane, thick, ground-coherent)
 # --------------------------------------------------------------------------- #
-def test_exact_thin_screen_tracks_kurze_anderson_in_shadow() -> None:
-    ka = environment.barrier_insertion_loss(
-        _BANDS, 1.0, 50.0, 4.0, 100.0, 1.5, method="kurze_anderson"
-    )
-    exact = environment.barrier_insertion_loss(
-        _BANDS, 1.0, 50.0, 4.0, 100.0, 1.5, method="exact"
-    )
-    shadow = ka.fresnel_number > 0.3
-    assert np.all(
-        np.abs(exact.insertion_loss[shadow] - ka.insertion_loss[shadow]) < 2.0
-    )
+def _edge_angles(
+    hs: float, xb: float, hb: float, xr: float, hr: float
+) -> tuple[float, float, float, float]:
+    """``theta_0``, ``theta_r``, ``r_0`` and ``r_r`` of Attenborough Eq. (9.19).
+
+    The angles run round the edge from the screen face on the source side.
+    """
+    src, rcv = (-xb, hs - hb), (xr - xb, hr - hb)
+    theta_0 = math.atan2(-src[0], -src[1]) % (2.0 * math.pi)
+    theta_r = math.atan2(-rcv[0], -rcv[1]) % (2.0 * math.pi)
+    return theta_0, theta_r, math.hypot(*src), math.hypot(*rcv)
 
 
-def test_exact_barrier_at_shadow_boundary_is_about_6_db() -> None:
-    # Edge just on the source-receiver sight line -> N ~ 0, exact half-plane
-    # halves the field (6 dB). Symmetric geometry with a barely-blocking edge.
-    freqs = np.array([500.0])
-    # Source (0,1) and receiver (100,1): sight line at height 1 m at the barrier.
+def _eq_9_19_il(
+    freq: float, hs: float, xb: float, hb: float, xr: float, hr: float
+) -> float:
+    """Eqs. (9.19a-e)/(9.20) with Eq. (9.19d) in its printed angle form."""
+    theta_0, theta_r, r_0, r_r = _edge_angles(hs, xb, hb, xr, hr)
+    lam = ABSORBER_AIR.speed_of_sound / freq
+    r_path = r_0 + r_r
+
+    def a_d(theta: float) -> complex:
+        x = -2.0 * math.sqrt(2.0 * r_0 * r_r / (lam * r_path)) * math.cos(theta / 2.0)
+        s_x, c_x = fresnel(abs(x))
+        phase = 0.5 * math.pi * x * x
+        f = (0.5 - s_x) * math.cos(phase) - (0.5 - c_x) * math.sin(phase)
+        g = (0.5 - c_x) * math.cos(phase) + (0.5 - s_x) * math.sin(phase)
+        return (1.0 if x >= 0.0 else -1.0) * complex(f, -g)
+
+    ratio = abs((0.5 + 0.5j) * (a_d(theta_r - theta_0) + a_d(theta_0 + theta_r)))
+    return -20.0 * math.log10(ratio * math.hypot(xr, hr - hs) / r_path)
+
+
+def _eq_9_13_il(
+    freq: float, hs: float, xb: float, hb: float, xr: float, hr: float
+) -> float:
+    """Insertion loss of the large-Fresnel-number asymptote, Eq. (9.13)."""
+    theta_0, theta_r, r_0, r_r = _edge_angles(hs, xb, hb, xr, hr)
+    k = 2.0 * math.pi * freq / ABSORBER_AIR.speed_of_sound
+    r_path = r_0 + r_r
+    secants = 1.0 / math.cos((theta_0 - theta_r) / 2.0) + 1.0 / math.cos(
+        (theta_0 + theta_r) / 2.0
+    )
+    p_d = abs(secants) / (
+        8.0 * math.pi * math.sqrt(2.0 * math.pi * k * r_path * r_0 * r_r)
+    )
+    return -20.0 * math.log10(4.0 * math.pi * math.hypot(xr, hr - hs) * p_d)
+
+
+_SCREEN_GEOMETRIES = (
+    (1.0, 50.0, 1.0 + 1e-3, 100.0, 1.0),  # edge 1 mm above the sight line
+    (1.0, 50.0, 4.0, 100.0, 1.5),
+    (1.0, 50.0, 5.0, 100.0, 1.0),
+    (1.0, 10.0, 6.0, 20.0, 1.0),
+    (0.5, 2.0, 3.0, 60.0, 2.0),  # source near the screen face
+)
+
+
+@pytest.mark.parametrize("geometry", _SCREEN_GEOMETRIES)
+def test_exact_thin_screen_is_eq_9_19_as_printed(
+    geometry: tuple[float, float, float, float, float],
+) -> None:
+    # The library writes Eq. (9.19d) in path lengths, the book in the angles
+    # round the edge. Both are the same closed form, so they agree to
+    # rounding, which R' - R = 2e-8 m near grazing lifts to about 1e-9 dB.
+    exact = environment.barrier_insertion_loss(_BANDS, *geometry, method="exact")
+    printed = [_eq_9_19_il(float(f), *geometry) for f in _BANDS]
+    np.testing.assert_allclose(exact.insertion_loss, printed, rtol=0.0, atol=1e-8)
+
+
+def test_exact_thin_screen_tends_to_eq_9_13_deep_in_the_shadow() -> None:
+    # Eq. (9.13) is the large-X form of Eq. (9.19): with f(x) ~ 1/(pi x) and
+    # g(x) ~ 1/(pi^2 x^3) the two differ by at most 20 lg(e) 3/(pi^2 X-^4),
+    # since X- <= X+. Here X- >= 3.6, which bounds the gap by 1.6e-2 dB; the
+    # 3 dB of an argument a factor sqrt(2) too small would not hide in it.
+    geometry = (1.0, 10.0, 6.0, 20.0, 1.0)
+    freqs = np.array([500.0, 1000.0, 2000.0, 4000.0, 8000.0])
+    exact = environment.barrier_insertion_loss(freqs, *geometry, method="exact")
+    theta_0, theta_r, r_0, r_r = _edge_angles(*geometry)
+    lam = ABSORBER_AIR.speed_of_sound / freqs
+    x_minus = np.abs(
+        2.0
+        * np.sqrt(2.0 * r_0 * r_r / (lam * (r_0 + r_r)))
+        * np.cos((theta_r - theta_0) / 2.0)
+    )
+    assert np.all(x_minus >= 3.6)
+    bound = 20.0 * np.log10(np.e) * 3.0 / (np.pi**2 * x_minus**4)
+    asymptote = np.array([_eq_9_13_il(float(f), *geometry) for f in freqs])
+    assert np.all(np.abs(exact.insertion_loss - asymptote) <= bound)
+
+
+def test_exact_barrier_at_shadow_boundary_is_just_under_6_db() -> None:
+    # Edge 1 mm above the source-receiver sight line: X- ~ 0, so the direct
+    # term alone halves the field, 20 lg 2 = 6.02 dB. The image term A_D(X+)
+    # adds a little to the field, the less the higher the frequency, so the
+    # loss stays below 6.02 dB and climbs towards it. Its value is held to
+    # Eq. (9.19) by test_exact_thin_screen_is_eq_9_19_as_printed.
     il = environment.barrier_insertion_loss(
-        freqs, 1.0, 50.0, 1.0 + 1e-3, 100.0, 1.0, method="exact"
-    )
-    assert il.insertion_loss[0] == pytest.approx(6.0, abs=0.6)
+        _BANDS, 1.0, 50.0, 1.0 + 1e-3, 100.0, 1.0, method="exact"
+    ).insertion_loss
+    assert np.all(il < 20.0 * np.log10(2.0))
+    assert np.all(np.diff(il) > 0.0)
 
 
 def test_thick_barrier_attenuates_more_than_thin_screen() -> None:

@@ -352,6 +352,20 @@ from a short decay; the upgrading guide lists every one with its size.
 - **The row at 10 lg G = -19.0 of Table 4 in `loudness_moore_glasberg_time` is
   the printed 7.3366.** The parameter A of that row of ISO 532-3 Table 4 was
   held as 7.3360. No result changes at the precision of any output.
+- **`barrier_insertion_loss(method="exact")` takes the argument of
+  Attenborough's Eq. (9.19d) as printed.** The factor 2 under its square root
+  was left out, so the argument of the diffraction integral was a factor
+  sqrt(2) too small and each frequency read the insertion loss that
+  Eq. (9.19) gives one octave lower. The rigid thin screen now agrees with
+  that equation to 1e-9 dB and tends to the edge-diffracted asymptote of
+  Eq. (9.13) deep in the shadow. The insertion loss of a screen with no
+  ground rises: by 0.02 dB to 0.2 dB with the edge on the sight line, and by
+  1 dB to 3 dB in the shadow, where the gap tends to 10 lg 2 = 3.01 dB. For
+  a 4 m screen 50 m from a source 1 m high, the receiver 1.5 m high at 100 m,
+  the octave bands from 63 Hz to 8 kHz rise by 1.0 dB to 3.0 dB and their
+  mean from 12.9 dB to 15.0 dB; with a 4 m top width (`thickness_m`) they
+  move the same, and the coherent four-path model over grassland moves by
+  -2.0 dB to +3.0 dB. The Kurze-Anderson method does not change.
 
 ## [4.1.0] - 2026-12-12
 

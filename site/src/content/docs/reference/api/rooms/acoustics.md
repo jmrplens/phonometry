@@ -285,8 +285,10 @@ what was recorded, with nothing added, and holds `-inf`. A response
 that ends in separate arrivals, with digital silence between them, is
 integrated whole and nothing is added to it; on its reverberation curve
 the level is that of the last arrival alone, or of the tail the decay
-line would add past the end of the record where that is higher, so that
-no range is read under the point where the arrivals stop.
+line would add past the end of the record where that is higher, and on
+its early curve that of the last arrival alone, 0 dB for a single
+impulse, so that no range is read under the point where the arrivals
+stop.
 
 **Attributes**
 
@@ -356,7 +358,8 @@ be fitted, the early curve being then the whole of what was recorded.
 For a range that starts below 0 dB it is `+inf` where no decay line
 could be fitted. A response that ends in separate arrivals is integrated
 whole, as [`RoomAcousticsResult`](/reference/api/rooms/acoustics/#roomacousticsresult) says, and its level is the one
-under which its curve holds no more decay.
+under which its curve holds no more decay; for a range that starts at
+0 dB, the level of its last arrival alone, 0 dB for a single impulse.
 
 `early_decay_span` is the time, in seconds from the start of the direct
 sound, the early curve takes to fall to the lower level of a range that
@@ -655,12 +658,18 @@ noise, and are left out of the analysis.
 A response that ends in separate arrivals, a direct sound and
 reflections with digital silence between them as one computed from image
 sources is, holds no background noise and no decay for 5.3.3 to
-truncate: most samples of its last tenth are exact zeros. Each band is
-then integrated whole, nothing taken out and nothing added, so C50, C80,
-D50 and Ts are those of the record (Clause 6: "Other algorithms that
-provide similar results may be used"). Where digital silence follows its last
-arrival past 50 ms or 80 ms, the late part is none: D50 is 1, and C50 or
-C80, the ratio of the early part to none, is NaN.
+truncate: most samples of its last tenth are exact zeros, and the others
+are not the one-step scatter that a background noise under half a step
+leaves in a record stored on integers, which keeps its noise subtraction
+and its truncation. Each band is then integrated whole, nothing taken
+out and nothing added, so C50, C80, D50 and Ts are those of the record
+(Clause 6: "Other algorithms that provide similar results may be used"),
+and no decay time, EDT included, is read within 10 dB of the energy of
+its last arrival. Where digital silence follows its last arrival past
+50 ms or 80 ms, the late part is none: D50 is 1, and C50 or C80, the
+ratio of the early part to none, is NaN. A record that ends on its last
+arrival before 50 ms or 80 ms says nothing of what follows: D50 and C50,
+or C80, are NaN.
 
 ISO 3382-1:2009, A.2.1 asks the integrals of the sound strength to run
 "greater than or equal to the point at which the decay curve has

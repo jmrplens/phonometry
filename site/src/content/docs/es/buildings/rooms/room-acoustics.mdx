@@ -792,12 +792,19 @@ directo y dejaría fuera las llegadas posteriores. Cada banda de una respuesta
 así se integra entera, sin quitar ni añadir nada, y C50, C80, D50 y
 $T_\mathrm{S}$ son los del registro, en cada banda y con cualquier
 `decay_filtering`, tanto si el registro acaba en su última llegada como si
-le siguen ceros. Un tiempo de decaimiento solo se lee 10 dB por encima de la
-energía de la última llegada y del decaimiento que le falta al registro, así
-que un par no da ninguno, mientras que el tren largo de una respuesta de
-fuentes imagen conserva su T30. Cuando los ceros siguen a la última llegada
-más allá de 50 ms u 80 ms, la parte tardía es nula: $D_{50}$ vale 1, y
-$C_{50}$ o $C_{80}$, el cociente entre la parte temprana y nada, es NaN.
+le siguen ceros. Ningún tiempo de decaimiento, EDT incluido, se lee a menos
+de 10 dB de la energía de la última llegada o del decaimiento que le falta al
+registro, así que un par no da T20 ni T30, ni EDT mientras su reflexión
+quede a menos de 20 dB de la energía total, mientras que el tren largo de una
+respuesta de fuentes imagen conserva su T30. Cuando los ceros siguen a la
+última llegada más allá de 50 ms u 80 ms, la parte tardía es nula: $D_{50}$
+vale 1, y $C_{50}$ o $C_{80}$, el cociente entre la parte temprana y nada, es
+NaN. Un registro que acaba en su última llegada antes de 50 ms u 80 ms no dice
+nada de lo que sigue, y $D_{50}$ y $C_{50}$, o $C_{80}$, son NaN. Una respuesta
+medida y guardada en enteros, cuyo ruido de fondo queda por debajo de medio
+escalón, también redondea a cero la mayor parte de su última décima parte; la
+dispersión de un escalón que queda allí se lee como el ruido que es, se resta
+y se trunca en él.
 
 ```python
 # `np`, `fs` y `room` son las importaciones del primer bloque.

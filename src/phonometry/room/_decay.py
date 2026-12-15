@@ -59,6 +59,7 @@ exponential decay.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -151,6 +152,21 @@ _MIN_LATE_RATE_S = 0.010
 #: A late rate is taken only within a factor of two of the rate of the whole
 #: decay line; outside it the line's own rate stands.
 _LATE_RATE_BOUNDS = (0.5, 2.0)
+
+#: A record is stored on a grid when its smallest non-zero magnitude, the
+#: step, lies at least 40 dB under its largest and every non-zero sample is a
+#: whole number of steps to within this many steps, as an int16, 24-bit, 12-bit
+#: or 10-bit record read as fractions of full scale is.
+_GRID_MAX_STEP_OVER_PEAK = 1e-2
+_GRID_TOLERANCE_STEPS = 1e-6
+
+#: A stretch of a record stored on a grid holds quantised noise, not separate
+#: arrivals, when at least this many of its samples are not zero and their
+#: median magnitude lies under this many steps: a noise under half a step
+#: leaves most samples at zero and nearly all the others one step away, 97 %
+#: of them at 0.6 step rms.
+_QUANTISED_NOISE_MIN_SAMPLES = 10
+_QUANTISED_NOISE_MAX_MEDIAN_STEPS = 1.5
 
 #: Samples a band must hold between the start of its integration and the end
 #: of what can be used of it; fewer and nothing is estimated.
@@ -265,7 +281,10 @@ class EarlyCurve:
     :ivar first_moment: First moment of the energy about the onset, tail
         included: the numerator of the centre time.
     :ivar truncation_level: Level of the tail under the whole energy, in dB;
-        ``-inf`` when no tail was added.
+        ``-inf`` when no tail was added. For a band integrated whole, at
+        least the level of its last arrival alone under the whole energy,
+        which an early decay time keeps clear of as the decay times of the
+        backward integral do.
     """
 
     energy: NDArray[np.float64]
@@ -320,24 +339,73 @@ def live_length(x: NDArray[np.float64]) -> int:
 def mostly_silence(samples: NDArray[np.float64]) -> bool:
     """Whether most samples of a stretch are exact zeros.
 
-    Background noise leaves no sample at zero, bar the few a coarse
-    quantiser rounds there. A stretch that is mostly exact zeros is digital
-    silence with, at most, separate arrivals in it.
+    Background noise leaves no sample at zero, bar those a quantiser rounds
+    there; a noise under half a step of the grid a record is stored on
+    leaves most of them there (:func:`quantised_noise`). A stretch that is
+    mostly exact zeros, and not such noise, is digital silence with, at
+    most, separate arrivals in it (:func:`digital_silence`).
     """
     return bool(2 * np.count_nonzero(samples) < samples.size)
+
+
+def quantised_noise(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> bool:
+    """Whether the non-zero samples of a stretch are noise on a coarse grid.
+
+    A record stored on integers and read as fractions of full scale keeps
+    every sample on a grid whose step is its smallest non-zero magnitude. A
+    background noise under about 0.74 step rms rounds more than half of its
+    samples to zero and most of the others to one step: the stretch is then
+    a dense scatter of one-step samples, which no set of separate arrivals
+    is. A pair has one non-zero sample after its direct sound, and the
+    arrivals of an image-source response each have a height of their own.
+
+    :param x: The record, which sets the grid.
+    :param stretch: Part of the record.
+    :return: Whether the stretch holds background noise quantised on the
+        grid of the record.
+    """
+    nonzero = np.abs(x[x != 0.0])
+    if not nonzero.size:
+        return False
+    step = float(np.min(nonzero))
+    if step > _GRID_MAX_STEP_OVER_PEAK * float(np.max(nonzero)):
+        return False
+    steps = nonzero / step
+    if not np.allclose(steps, np.round(steps), rtol=0.0, atol=_GRID_TOLERANCE_STEPS):
+        return False
+    held = np.abs(stretch[stretch != 0.0])
+    return (
+        held.size >= _QUANTISED_NOISE_MIN_SAMPLES
+        and float(np.median(held)) < _QUANTISED_NOISE_MAX_MEDIAN_STEPS * step
+    )
+
+
+def digital_silence(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> bool:
+    """Whether a stretch of a record holds no background noise.
+
+    True when most of its samples are exact zeros (:func:`mostly_silence`)
+    and the others are not the steps of a background noise quantised on the
+    grid of the record (:func:`quantised_noise`).
+
+    :param x: The record.
+    :param stretch: Part of the record.
+    :return: Whether the stretch is digital silence, with at most separate
+        arrivals in it.
+    """
+    return mostly_silence(stretch) and not quantised_noise(x, stretch)
 
 
 def ends_in_arrivals(x: NDArray[np.float64], onset: Onset) -> bool:
     """Whether a record ends in separate arrivals and not in noise or a decay.
 
-    True when most samples of its last tenth, the stretch the noise of a
-    band is estimated from, counted from the start of the integrals to the
-    last sample that is not zero, are exact zeros (:func:`mostly_silence`):
-    a direct sound and reflections with digital silence between them, as a
-    response computed from image sources is. Such a record holds no
-    background noise to estimate and no decay a line could follow; what a
-    band filter shows in its last tenth is its own ringing around the last
-    arrivals.
+    True when its last tenth, the stretch the noise of a band is estimated
+    from, counted from the start of the integrals to the last sample that is
+    not zero, is digital silence (:func:`digital_silence`): mostly exact
+    zeros, and the rest not the steps of a quantised noise. That is a direct
+    sound and reflections with digital silence between them, as a response
+    computed from image sources is. Such a record holds no background noise
+    to estimate and no decay a line could follow; what a band filter shows
+    in its last tenth is its own ringing around the last arrivals.
 
     :param x: The record, cut at its live length (:func:`live_length`).
     :param onset: Where the direct sound starts.
@@ -345,7 +413,7 @@ def ends_in_arrivals(x: NDArray[np.float64], onset: Onset) -> bool:
     """
     held = x.size - onset.start
     tail = max(1, round(NOISE_TAIL_FRACTION * held))
-    return mostly_silence(x[-tail:])
+    return digital_silence(x, x[-tail:])
 
 
 def broadband_onset(
@@ -1237,8 +1305,8 @@ def analyse_band(
         whole=arrivals,
         last_arrival=_last_arrival(x, fs, bank, index) if arrivals else 0.0,
     )
-    if integration.seen and mostly_silence(
-        x[max(integration.stop - lead, onset.start) :]
+    if integration.seen and digital_silence(
+        x, x[max(integration.stop - lead, onset.start) :]
     ):
         integration = integrate(
             q,
@@ -1255,4 +1323,12 @@ def analyse_band(
     curve = None
     if early:
         curve = early_curve(early_increments(x, kernel), fs, onset, integration)
+        if integration.whole:
+            # The early curve of separate arrivals ends on the ringing of
+            # the filter around the last one, as the backward integral does:
+            # an early decay time keeps clear of it too.
+            floor = _ratio_db(_last_arrival(x, fs, bank, index), float(curve.energy[0]))
+            curve = dataclasses.replace(
+                curve, truncation_level=max(curve.truncation_level, floor)
+            )
     return BandDecay(bandwidth=bandwidth, integration=integration, early=curve)

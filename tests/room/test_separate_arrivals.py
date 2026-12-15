@@ -81,7 +81,12 @@ def test_two_impulses_split_their_energy_as_the_band_filtered_pair(
     D50 0.108 in the 1 kHz octave, where the closed form gives 40 ms and
     0.8; under forward filtering the line meets the ringing of the direct
     sound and the reflection is cut away. Integrated whole, measured: Ts
-    within 6e-11 s, D50 and C at the rounding of a double.
+    within 6e-11 s, D50 and C at the rounding of a double. Two impulses are
+    no decay: no T20 or T30 is read, nor an EDT while the reflection lies
+    within 20 dB of the whole energy, the 10 dB of the range and 10 dB
+    under it (a line through the early curve read 0.0001 s for 0.3). With
+    0.1 the curve falls 20 dB at the direct sound itself, and its EDT is
+    that fall.
     """
     record = _pair(amplitude, spacing_s, padded=True)
     result = room.room_parameters(
@@ -99,6 +104,8 @@ def test_two_impulses_split_their_energy_as_the_band_filtered_pair(
         assert result.d50[index] == pytest.approx(1.0 / (1.0 + square), abs=1e-9)
         for clarity in (result.c50[index], result.c80[index]):
             assert clarity == pytest.approx(-10.0 * math.log10(square), abs=1e-8)
+    if amplitude >= 0.3:
+        assert np.all(np.isnan(result.edt))
     assert np.all(np.isnan(result.t20))
     assert np.all(np.isnan(result.t30))
 
@@ -369,3 +376,52 @@ def test_the_centre_time_lies_inside_the_record(
     assert np.all(result.ts <= held)
     finite = result.d50[np.isfinite(result.d50)]
     assert np.all((finite >= 0.0) & (finite <= 1.0))
+
+
+# ---------------------------------------------------------------------------
+# A record stored on integers keeps its noise
+# ---------------------------------------------------------------------------
+
+
+def _int16_decay(noise_dbfs: float, seed: int) -> tuple[np.ndarray, np.ndarray]:
+    """A decay with T = 1 s, its peak at -30 dBFS, and the same stored as int16.
+
+    The decay runs 2 s after 100 samples of silence, under a Gaussian noise
+    of ``noise_dbfs`` rms re full scale; the int16 record is that one rounded
+    to steps of 1/32768.
+    """
+    rng = np.random.default_rng(seed)
+    t = np.arange(2 * FS) / FS
+    record = np.concatenate(
+        [np.zeros(100), rng.standard_normal(t.size) * np.exp(-3.0 * math.log(10.0) * t)]
+    )
+    record *= 10.0 ** (-30.0 / 20.0) / np.max(np.abs(record))
+    record += 10.0 ** (noise_dbfs / 20.0) * rng.standard_normal(record.size)
+    return record, np.round(record * 32768.0) / 32768.0
+
+
+@pytest.mark.parametrize("seed", range(3))
+@pytest.mark.parametrize("noise_dbfs", [-94.0, -96.0, -98.0, -100.0, -103.0])
+def test_an_int16_record_keeps_a_noise_under_half_a_step(
+    noise_dbfs: float, seed: int
+) -> None:
+    """Rounded to int16, a noise under half a step is still noise.
+
+    A step of int16 lies at -90.3 dBFS, so a noise from -94 to -103 dBFS rms
+    leaves 55 % to 97 % of the last tenth of the record at exact zero, and
+    nearly every other sample there one step away. That scatter is the
+    background noise of the record, not separate arrivals: it is estimated,
+    subtracted and truncated at (ISO 3382-1:2009, 5.3.3) as in the record
+    before rounding. Read as separate arrivals, the bands were integrated
+    whole, the dynamic range was infinite and T30 was NaN, or up to 24 %
+    long. Measured: T30 within 0.7 % of the record before rounding, with the
+    same validity flags.
+    """
+    exact, stored = _int16_decay(noise_dbfs, seed)
+    tail = stored[-stored.size // 10 :]
+    assert np.mean(tail == 0.0) > 0.5
+    before = room.room_parameters(exact, FS, limits=OCTAVES[0])
+    after = room.room_parameters(stored, FS, limits=OCTAVES[0])
+    assert np.all(np.isfinite(after.dynamic_range))
+    np.testing.assert_array_equal(after.t30_valid, before.t30_valid)
+    np.testing.assert_allclose(after.t30, before.t30, rtol=0.015)

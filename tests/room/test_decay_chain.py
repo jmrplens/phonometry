@@ -544,8 +544,9 @@ def test_a_unit_impulse_has_no_decay_time(limits: tuple[float, float] | None) ->
 
     Version 4.1.0 fitted the ringing of its own filters: T20 from 0.12 s in
     the 125 Hz octave to 4 ms at 4 kHz, every flag true. With no decay line
-    the truncation level of the reverberation curve is +inf; the early curve
-    is the whole record with no tail added, which is -inf.
+    the truncation level of the reverberation curve is +inf. The early curve
+    is the whole record with no tail added, and its one arrival, the level
+    it holds no decay under, is all of it: 0 dB.
     """
     ir = np.zeros(FS)
     ir[100] = 1.0
@@ -558,7 +559,7 @@ def test_a_unit_impulse_has_no_decay_time(limits: tuple[float, float] | None) ->
     assert np.all(np.isposinf(result.truncation_level))
     early = room.decay_time(ir, FS, limits=limits, evaluation_range=(0.0, -10.0))
     assert np.all(np.isnan(early.times))
-    assert np.all(np.isneginf(early.truncation_level))
+    np.testing.assert_allclose(early.truncation_level, 0.0, atol=1e-9)
     assert not np.any(early.valid)
 
 

@@ -239,10 +239,13 @@ class _Response:
 
         True when most samples of its last tenth, the stretch the noise of a
         band is estimated from, counted from the direct sound to the last
-        sample that is not zero, are exact zeros. Such a record holds
-        digital silence between its last arrivals: there is no background
-        noise in it to estimate, and no decay a line could follow. What a
-        band filter shows there is its own ringing around each arrival.
+        sample that is not zero, are exact zeros and the others are not the
+        one-step scatter of a noise quantised on the grid of an integer
+        record (:func:`phonometry.room._decay.digital_silence`). Such a
+        record holds digital silence between its last arrivals: there is no
+        background noise in it to estimate, and no decay a line could
+        follow. What a band filter shows there is its own ringing around
+        each arrival.
         """
         return _decay.ends_in_arrivals(self.live, self.onset)
 
@@ -658,7 +661,9 @@ def sound_pressure_exposure_level(
     and nothing is added. One made of separate arrivals with digital silence
     between them has no background noise and no decay to fit: it is
     integrated whole as well, whether it ends in silence or on its last
-    arrival.
+    arrival. A record stored on integers whose background noise lies under
+    half a step also rounds most of its noise to zero; the rest, a dense
+    scatter one step high, is taken for the noise it is.
 
     A band that shows no decay to fit, in a record that ends at the level of
     the noise before its direct sound, is buried in its background, as the

@@ -288,15 +288,23 @@ from a short decay; the upgrading guide lists every one with its size.
   bands whole, nothing taken out and nothing added, as the auditorium
   measures do, and C50, C80, D50 and Ts are those of the record in every
   band and with either `decay_filtering`, whether the record ends on its
-  last arrival or zeros follow it. A direct sound and a reflection of half
-  its pressure 200 ms later read Ts = 40 ms and D50 = 0.8 in every octave
-  band. 4.1.0 read such a response right only with zeros after it: on
-  image-source responses of orders 1 to 5 as `image_source_rir` returns
-  them, its Ts was up to 670 ms off broadband and 4.3 s off in the octave
-  bands. A decay time is read only 10 dB clear of the energy of the last
-  arrival, so a pair gives none, while the long train of an image-source
-  response keeps its T30; where zeros follow the last arrival past 50 ms,
-  D50 is 1.
+  last arrival or zeros follow it, as long as it runs past 50 ms or 80 ms.
+  A direct sound and a reflection of half its pressure 200 ms later read
+  Ts = 40 ms and D50 = 0.8 in every octave band. 4.1.0 read such a response
+  right only with zeros after it: on image-source responses of orders 1 to
+  5 as `image_source_rir` returns them, its Ts was up to 670 ms off
+  broadband and 4.3 s off in the octave bands. No decay time, EDT included,
+  is read within 10 dB of the energy of the last arrival, so a pair gives
+  no T20 or T30, and no EDT while its reflection lies within 20 dB of the
+  whole energy, while the long train of an image-source response keeps
+  its T30.
+  Where zeros follow the last arrival past 50 ms or 80 ms, the late part is
+  none: D50 is 1, and C50 or C80, the ratio of the early part to none, is
+  NaN. A record that ends on its last arrival before 50 ms or 80 ms says
+  nothing of what follows, and D50 and C50, or C80, are NaN. A record
+  stored on integers whose background noise lies under half a step rounds
+  most of its last tenth to zero as well; the one-step scatter left there
+  is read as its noise, which is subtracted and truncated at as before.
 - **`late_lateral_sound_level` truncates its integral at the noise floor.**
   The late lateral energy was integrated to the end of the record, so the
   level grew with the length of the recording. It is truncated where the

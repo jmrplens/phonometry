@@ -758,12 +758,18 @@ sound and cut the later arrivals off. Each band of such a response is
 integrated whole instead, nothing taken out and nothing added, and C50, C80,
 D50 and $T_\mathrm{S}$ are those of the record, in every band and with
 either `decay_filtering`, whether the record ends on its last arrival or
-zeros follow it. A decay time is read only 10 dB clear of the energy of the
-last arrival and of the decay the record lacks, so a pair gives none, while
-the long train of an image-source response keeps its T30. When zeros follow
-the last arrival past 50 ms or 80 ms, the late part there is none: $D_{50}$
-is 1, and $C_{50}$ or $C_{80}$, the ratio of the early part to nothing,
-is NaN.
+zeros follow it. No decay time, EDT included, is read within 10 dB of the
+energy of the last arrival or of the decay the record lacks, so a pair gives
+no T20 or T30, and no EDT while its reflection lies within 20 dB of the
+whole energy, while the long train of an image-source response keeps its
+T30. When
+zeros follow the last arrival past 50 ms or 80 ms, the late part there is
+none: $D_{50}$ is 1, and $C_{50}$ or $C_{80}$, the ratio of the early part
+to nothing, is NaN. A record that ends on its last arrival before 50 ms or
+80 ms says nothing of what follows, and $D_{50}$ and $C_{50}$, or $C_{80}$,
+are NaN. A measured response stored on integers, whose background noise lies
+under half a step, rounds most of its last tenth to zero too; the one-step
+scatter left there is read as the noise it is, subtracted and truncated at.
 
 ```python
 # `np`, `fs` and `room` are the imports of the first block.

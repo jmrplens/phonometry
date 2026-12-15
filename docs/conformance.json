@@ -7977,15 +7977,15 @@
         "value": 1.0
       },
       "computed": {
-        "value": 0.9843
+        "value": 0.9998
       },
       "unit": "sone_HMS",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.03
+        "value": 0.0025
       },
       "deviation": {
-        "value": -0.0157
+        "value": -0.0002
       },
       "precision": 4,
       "verdict": "pass"

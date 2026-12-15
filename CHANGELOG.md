@@ -422,6 +422,18 @@ with its size.
   R1 from its power series up to x = 2: the difference 1 - 2 J1(x)/x lost
   its digits as x shrank, 1.3e-8 of the value at x = 3.66e-4, and came out
   negative at x = 1e-8.
+- **`loudness_ecma` gives the 1 sone_HMS of its calibration tone.** The
+  autocorrelation of each band of ECMA-418-2:2025 was normalized with the
+  constant of Formula (29) under the square root of the two block energies,
+  where the formula adds it to the root. In a quiet band the 1e-12 outweighed
+  the product of energies, so the flanks of a tone lost their tonal loudness:
+  the 1 kHz tone at 40 dB SPL read 0.9845 sone_HMS, 1.55 % short of the value
+  the tabulated c_N is defined to give and outside the 0.25 % footnote 9
+  allows, and now reads 1.0000 (0.99976 for 0.6 s). A 1 kHz tone reads more
+  at every level, the quieter the more: 4.9 % at 20 dB, 2.4 % at 30 dB,
+  1.7 % at 50 dB, 1.5 % at 60 dB, 1.1 % at 70 dB and 0.2 % at 80 dB.
+  `tonality_ecma`, which shares the split, moves by less than 0.01 % on the
+  same tone and on a 1 kHz tone in noise at 50 dB.
 
 ## [4.1.0] - 2026-12-12
 

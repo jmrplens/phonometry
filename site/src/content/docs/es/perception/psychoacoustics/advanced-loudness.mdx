@@ -87,7 +87,7 @@ modelos difieren en sus filtros auditivos y en su suma de sonoridad.
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/loudness_models_comparison.svg" alt="Sonoridad de un tono de 1 kHz en función del nivel para los modelos de Zwicker, Moore-Glasberg y Sottek, que pasan todos cerca de 1 sonio a 40 dB SPL" width="80%" />
 
 *Los tres modelos pasan por aproximadamente 1 sonio en el ancla de 40 dB (el
-front-end de Sottek devuelve ahí 0,9845 sone_HMS) y divergen con el nivel:
+front-end de Sottek devuelve ahí 1,0000 sone_HMS) y divergen con el nivel:
 Zwicker duplica el valor en sonios cada +10 fonios, mientras que el modelo
 de Sottek crece más lentamente (alrededor de 1,65× por cada 10 dB), una
 diferencia intrínseca entre las sumas auditivas, no un error de calibración.*
@@ -704,16 +704,10 @@ externo/medio, un banco de 53 filtros de tipo gammatone sobre la escala Bark_HMS
 con $z = 0{,}5\ ..\ 26{,}5$, rectificación de media onda, RMS de bloque y una no
 linealidad compresiva, Fórmula 23) que **comparten** sus métricas de
 sonoridad, tonalidad y aspereza. La sonoridad $N$ se expresa en **sone_HMS**, y
-la misma ancla de 1 kHz/40 dB calibra el front-end. La implementación de sala
-limpia devuelve 0,9845 sone_HMS para esa ancla en lugar de exactamente 1: el
-residuo del 1,55 % viene del promediado de bandas que impone el apartado 6.2.3
-sobre las bandas que caen en la frontera entre tamaños de bloque y que excita
-el flanco inferior del tono, cerca de 800 a 900 Hz. Sin ningún promediado de
-bandas la cadena da 0,955; con el promediado restringido a las vecinas del
-mismo tamaño de bloque, 0,996; y con el recálculo completo entre grupos que
-exige la norma, 0,9845. La constante de calibración $c_\mathrm{N}$ se conserva en su
-valor tabulado literal en vez de reajustarse, que es la razón de que la
-desviación se vea siquiera; la
+la misma ancla de 1 kHz/40 dB calibra el front-end: con la constante de
+calibración $c_\mathrm{N}$ tabulada, la implementación devuelve 1,0000 sone_HMS para
+un tono de 1,2 s (0,99976 para 0,6 s), dentro del 0,25 % en que la nota 9
+permite a una implementación ajustar $c_\mathrm{N}$. La
 [referencia de la API de `psychoacoustics.loudness.ecma`](/es/reference/api/psychoacoustics/ecma/)
 lleva la explicación completa.
 
@@ -726,7 +720,7 @@ t = np.arange(int(1.2 * fs)) / fs
 x = np.sqrt(2) * 2e-5 * 10 ** (40 / 20) * np.sin(2 * np.pi * 1000 * t)
 
 res = psychoacoustics.loudness_ecma(x, fs, field="free")
-print(f"N = {res.loudness:.4f} sone_HMS")   # 0.9845 sone_HMS
+print(f"N = {res.loudness:.4f} sone_HMS")   # 1.0000 sone_HMS
 print(res.specific_loudness.shape)          # (53,) sonoridad específica media N'(z)
 
 res.plot()   # sonoridad específica media N'(z) + N(l) dependiente del tiempo a 187.5 Hz
@@ -799,9 +793,9 @@ left = amplitude * np.sin(2 * np.pi * 1000 * t)    # 60 dB SPL en el oído izqui
 right = amplitude * np.sin(2 * np.pi * 3000 * t)   # 60 dB SPL en el oído derecho
 
 res = psychoacoustics.loudness_ecma(np.stack([left, right]), fs)
-print(f"N = {res.loudness:.2f} sone_HMS")                  # 4.22 sone_HMS
-print(f"oído izquierdo {res.left_ear.loudness:.2f} sone_HMS")   # 2.75 sone_HMS
-print(f"oído derecho {res.right_ear.loudness:.2f} sone_HMS")  # 3.39 sone_HMS
+print(f"N = {res.loudness:.2f} sone_HMS")                  # 4.24 sone_HMS
+print(f"oído izquierdo {res.left_ear.loudness:.2f} sone_HMS")   # 2.79 sone_HMS
+print(f"oído derecho {res.right_ear.loudness:.2f} sone_HMS")  # 3.41 sone_HMS
 ```
 
 `left_ear` y `right_ear` guardan el resultado completo de cada canal, y
@@ -849,21 +843,21 @@ $l_\text{end}$ contienen el relleno de ceros cuyos resultados elimina el
 apartado 6.2.6, donde un sonido cortado de golpe deja resonando los filtros
 auditivos. Compara con él ese total, no `loudness`, que es la $N$ de la
 fórmula (117), ensamblada a partir de la sonoridad tonal y de ruido del
-apartado 8. Un tono en el límite de la audición puede dejar $N$ por debajo del
-criterio mientras su sonoridad básica lo supera:
+apartado 8. Un tono en el límite de la audición puede dejar $N$ por encima del
+criterio mientras su sonoridad básica queda por debajo:
 
 ```python
 # `np`, `fs`, `t` y `psychoacoustics` vienen del fragmento de arriba.
-# Un tono de 1 kHz a 0 dB SPL, en el límite de la audición.
-quiet = np.sqrt(2) * 2e-5 * 10 ** (0 / 20) * np.sin(2 * np.pi * 1000 * t)
+# Un tono de 1 kHz a -1 dB SPL, en el límite de la audición.
+quiet = np.sqrt(2) * 2e-5 * 10 ** (-1 / 20) * np.sin(2 * np.pi * 1000 * t)
 faint = psychoacoustics.loudness_ecma(quiet, fs, field="free")
 
 # N_basis(l) de los bloques que contienen la señal, l = 0 a l_end (fórmula 40).
 n_basis = faint.basis_loudness_vs_time[: faint.last_evaluated_block + 1]
 audible = n_basis > psychoacoustics.AUDIBILITY_THRESHOLD_SONE_HMS
-print(f"N = {faint.loudness:.4f} sone_HMS")           # 0.0034 sone_HMS: la N de la fórmula 117
-print(f"max N_basis = {n_basis.max():.4f} sone_HMS")  # 0.0118 sone_HMS
-print(audible.any())   # True: supera el criterio en un bloque, la lectura de la biblioteca
+print(f"N = {faint.loudness:.4f} sone_HMS")           # 0.0104 sone_HMS: la N de la fórmula 117
+print(f"max N_basis = {n_basis.max():.4f} sone_HMS")  # 0.0092 sone_HMS
+print(audible.any())   # False: no supera el criterio en ningún bloque, la lectura de la biblioteca
 ```
 
 ## Qué cubre esta guía
@@ -951,7 +945,7 @@ varying = psychoacoustics.loudness_moore_glasberg_time(ears, fs, field="free")
 print(f"ISO 532-3    {varying.n_max:.2f} sonios")        # 6.36 sonios, el máximo de la sonoridad de largo plazo
 
 hearing_model = psychoacoustics.loudness_ecma(ears, fs, field="free")
-print(f"ECMA-418-2   {hearing_model.loudness:.2f} sone_HMS")   # 3.73 sone_HMS
+print(f"ECMA-418-2   {hearing_model.loudness:.2f} sone_HMS")   # 3.77 sone_HMS
 ```
 
 Los niveles de aquí son los del campo libre. Una grabación hecha en los tímpanos

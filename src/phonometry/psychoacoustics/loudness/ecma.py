@@ -28,16 +28,17 @@ and the band-parameter tables) are written to be reused by the later
 tonality and roughness metrics of the same standard without refactoring.
 
 The calibration constant ``c_N`` of Formula (23) is fixed by the standard so
-that a 1 kHz sinusoid at 40 dB SPL yields 1 sone_HMS. With the full
-Clause 6.2.3 averaging this chain computes 0.9845 sone_HMS (-1.55 %,
-outside the +/-0.25 % adjustment the standard allows for c_N; c_N is kept
-at the verbatim tabulated value rather than retuned). The residual is
-driven by the mandated band averaging around the block-size-boundary bands
-excited by the tone's lower flank (~800-900 Hz): without any band
-averaging the chain reads 0.955, with averaging restricted to
-same-block-size neighbours 0.996, and with the full cross-group
-recomputation 0.9845. The block-time smoothing stage and the fade-in/LP
-transient contribute < 0.01 % (the value is signal-length invariant).
+that a 1 kHz sinusoid at 40 dB SPL yields 1 sone_HMS, within the +/-0.25 %
+adjustment of c_N that footnote 9 allows. With the tabulated c_N this chain
+computes 0.99976 sone_HMS for a 0.6 s tone, 0.99996 for 1 s and 1.00004
+for 2 s.
+
+The additive constant of Formula (29) stands outside the square root of the
+two block energies, ``sqrt(sum * sum) + eps``. Inside it, ``sqrt(sum * sum +
+eps)``, the 1e-12 would outweigh the product of energies of a quiet band (a
+1024-sample block at 0 dB SPL holds about 2e-7 Pa^2) and pull its
+normalized ACF at lag 0 far below 1, taking the tonal loudness of the flanks
+of a tone with it.
 
 ECMA-418-2 prints no value of the total basis loudness N_basis for any
 signal (its Annex A is a figure of equal-loudness contours), so the tests
@@ -606,7 +607,9 @@ def _band_acf(
 
     ``rect`` is (n_blocks, s_b). Returns phi_z(m) of shape
     ``(n_blocks, 2*s_b)`` with valid values for 0 <= m < 3/4 s_b.
-    ``energy`` optionally passes a precomputed ``rect**2``.
+    ``energy`` optionally passes a precomputed ``rect**2``. The epsilon of
+    Formula (29) is added to the square root of the two energies, not under
+    it, as the formula prints it.
     """
     n_fft = 2 * s_b
     spec = np.fft.fft(rect, n=n_fft, axis=1)
@@ -628,7 +631,7 @@ def _band_acf(
     left[:, 1:] = total[:, None]
     left[:, 1:] -= csum[:, s_b - m_max + 1 : s_b][:, ::-1]
     right = csum[:, :m_max]
-    denom = np.sqrt(left * right + _EPS)
+    denom = np.sqrt(left * right) + _EPS
     out[:, :m_max] = unscaled[:, :m_max] / denom
     return out
 
@@ -981,9 +984,8 @@ def loudness_ecma(
         text or a value that is not a real number.
 
     The 1 kHz / 40 dB SPL sinusoid defines 1 sone_HMS via the calibration
-    constant of Formula (23); with the full Clause 6.2.3 averaging this
-    chain computes 0.9845 sone_HMS for it (see the module docstring for the
-    residual's origin).
+    constant of Formula (23); with the tabulated value this chain computes
+    0.99976 sone_HMS for it in 0.6 s, inside the +/-0.25 % of footnote 9.
     """
     require_choice(field, "field", ("free", "diffuse"))
     fs = resolve_fs(x, fs, name="x")

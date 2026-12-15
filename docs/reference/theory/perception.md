@@ -156,7 +156,7 @@ ECMA-418-2 builds all three of its metrics on one auditory front-end (Clause 5):
 
 *The divergence stated above, drawn on the one signal all three models are
 calibrated on. They pass together through about 1 sone at 40 dB (the Sottek
-front end returns 0.9845 sone$_\mathrm{HMS}$ there) and then separate: Zwicker's
+front end returns 1.0000 sone$_\mathrm{HMS}$ there) and then separate: Zwicker's
 curve doubles every 10 dB, the Sottek curve rises by about 1.65× over the same
 step. That is a difference between auditory summations, not a calibration error,
 and it is why a sone value without its model attached cannot be compared with

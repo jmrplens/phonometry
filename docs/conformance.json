@@ -8216,7 +8216,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.028
+        "value": 0.0279
       },
       "precision": 2,
       "verdict": "pass"
@@ -8348,7 +8348,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.001
+        "value": 0.0012
       },
       "precision": 3,
       "verdict": "pass"
@@ -8389,7 +8389,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.00016
+        "value": -0.0002
       },
       "precision": 3,
       "verdict": "pass"

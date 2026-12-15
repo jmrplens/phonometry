@@ -19,7 +19,7 @@
 
 ## Numerical conformance report
 
-**2015/2015 conformance checks pass** across 112 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
+**2022/2022 conformance checks pass** across 112 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
 
 <sub><b>&#916;</b> is the difference between the computed value and the one the standard publishes. <b>Used</b> is how much of that clause's published tolerance the difference consumes: 100 % means it sits exactly on the limit, 5 % means it uses a twentieth of the allowance, and a dash means the clause states no two-sided tolerance for the quantity, so there is no budget to spend. It is reported and never used to decide a verdict, which is settled at full precision before any rounding.</sub>
 
@@ -485,7 +485,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 </details>
 
 <details>
-<summary><b>Psychoacoustics</b>: 100% (24/24)</summary>
+<summary><b>Psychoacoustics</b>: 100% (31/31)</summary>
 
 | Standard | Quantity | Expected (norm) | Computed | &#916; | Used | Status |
 |:---|:---|:---|:---|:---|:---:|:---:|
@@ -502,8 +502,15 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ECMA-418-2:2025 Clause 7 | HMS roughness of a 1 kHz / 70 Hz / m=1 / overall 60 dB tone (c_R=0.0180685) | 1 asper (+/-0.01 asper) | 0.9999 asper | -0.0001 asper | 1 % | ![Pass][cv-pass] Pass |
 | ISO 532-2:2017 Clause 3.17 / Annex B.1 | Moore-Glasberg loudness of a 1 kHz / 40 dB tone (C=0.0617) | 1 sone (+/-0.01 sone) | 1.0001 sone | 0.0001 sone | 1 % | ![Pass][cv-pass] Pass |
 | ISO 532-2:2017 Clause 8.1 / Annex C | Moore-Glasberg loudness of 1 kHz in one ear and 3 kHz in the other, 60 dB each | 6.5366 sone (+/-0.002 sone) | 6.5371 sone | 0.00053 sone | 26 % | ![Pass][cv-pass] Pass |
-| ISO 532-3:2023 Annex C.1 | Moore-Glasberg-Schlittenlacher peak LTL, steady 1 kHz / 40 dB | 1 sone (+/-0.02 sone) | 1.0005 sone | 0.0005 sone | 2 % | ![Pass][cv-pass] Pass |
-| ISO 532-3:2023 Annex C.1.4 | Moore-Glasberg-Schlittenlacher peak loudness level, steady 100 Hz / 50 dB | 28.2 phon (+/-0.2 phon) | 28.3 phon | 0.096 phon | 48 % | ![Pass][cv-pass] Pass |
+| ISO 532-3:2023 Annex C.1 | Moore-Glasberg-Schlittenlacher peak LTL, steady 1 kHz / 40 dB | 1 sone (+/-0.02 sone) | 1 sone | 0 sone | 0 % | ![Pass][cv-pass] Pass |
+| ISO 532-3:2023 Annex C.1.4 | Moore-Glasberg-Schlittenlacher peak loudness level, steady 100 Hz / 50 dB | 28.2 phon (+/-0.2 phon) | 28.2 phon | -0.033 phon | 16 % | ![Pass][cv-pass] Pass |
+| ISO 532-3:2023 Annex C.1, Example 2 | Moore-Glasberg-Schlittenlacher peak loudness level, steady 3 kHz / 60 dB | 68.6 phon (+/-0.05 phon) | 68.63 phon | 0.0279 phon | 56 % | ![Pass][cv-pass] Pass |
+| ISO 532-3:2023 Annex C.3, Example 1 | Moore-Glasberg-Schlittenlacher peak loudness level, 1.5, 1.6 and 1.7 kHz at 60 dB | 66.7 phon (+/-0.1 phon) | 66.67 phon | -0.027 phon | 27 % | ![Pass][cv-pass] Pass |
+| ISO 532-3:2023 Annex C.3, Example 2 | Moore-Glasberg-Schlittenlacher peak loudness level, 1, 1.6 and 2.4 kHz at 60 dB | 77.3 phon (+/-0.1 phon) | 77.25 phon | -0.051 phon | 51 % | ![Pass][cv-pass] Pass |
+| ISO 532-3:2023 Annex C.3, Example 3 | Moore-Glasberg-Schlittenlacher peak loudness level, 100 Hz to 1 kHz every 100 Hz at 30 dB | 48.5 phon (+/-0.1 phon) | 48.46 phon | -0.043 phon | 43 % | ![Pass][cv-pass] Pass |
+| ISO 532-3:2023 Clause 7.10 | Moore-Glasberg-Schlittenlacher loudness level of a 1 kHz tone at 60 dB | 60 phon (+/-0.05 phon) | 60.001 phon | 0.0012 phon | 2 % | ![Pass][cv-pass] Pass |
+| ISO 532-3:2023 Clause 7.2 / ISO 532-2:2017 Clause 7.2.6 | Outer and middle ear between two rows of Table 1, 7 099.30 Hz, free field | -6.903 dB (+/-0.01 dB) | -6.903 dB | -0.0002 dB | 2 % | ![Pass][cv-pass] Pass |
+| ISO 532-3:2023 Table 1 | Outer and middle ear at the row of 25 Hz, free field | -32 dB (+/-0.01 dB) | -32 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | ISO 532-3:2023 Clause 7.8 / Annex A | Peak LTL of 0.3 s of 1 kHz in one ear and 3 kHz in the other, 60 dB each | 6.2187 sone (+/-0.03 sone) | 6.2271 sone | 0.0084 sone | 28 % | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 9 | HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone (c_F=0.003840572) | 1 vacil_HMS (+/-0.01 vacil_HMS) | 0.9931 vacil_HMS | -0.0069 vacil_HMS | 69 % | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 8.1.5 (Formula 118) | Binaural loudness with one silent channel, over the diotic value | 0.707107 (+/-0) | 0.707107 | 0 | 0 % | ![Pass][cv-pass] Pass |

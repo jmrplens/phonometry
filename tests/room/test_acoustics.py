@@ -424,6 +424,7 @@ def test_an_unknown_onset_snr_is_not_warned_of() -> None:
     ir = exponential_ir(1.0, 1.0)
     record = acoustics._Record(
         x=ir,
+        size=ir.size,
         fs=FS,
         onset=_decay.Onset(0, 0, math.nan),
         bank=None,

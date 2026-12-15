@@ -25,6 +25,16 @@ noise power is also subtracted from the samples before that point. 5.3.3 does
 not prescribe the subtraction; Clause 6 admits it ("Other algorithms that
 provide similar results may be used").
 
+**A response that ends in separate arrivals**, a direct sound and reflections
+with digital silence between them (:func:`ends_in_arrivals`), holds neither a
+background noise for the truncation to find nor a decay for its line to
+follow: the "noise" of its last tenth is the ringing of the filter around its
+last arrivals, and a line through the ringing of separate arrivals continues
+past the record a decay that is not there, or meets that ringing before the
+later arrivals and cuts them off. Such a band is integrated whole, as
+Equation (1) reads with no noise, and C, D and Ts are then those of the
+record.
+
 **The early curve** follows A.3.4 and A.3.5: "time-window the broadband
 impulse response before any filtering". The energy a band filter delivers
 when it is fed the broadband response from sample j on is
@@ -205,7 +215,15 @@ class Integration:
         in dB.
     :ivar truncation_level: Level of C under the whole energy, in dB;
         ``+inf`` when no line could be fitted, ``-inf`` when the integration
-        was stopped at a limit and nothing was added.
+        was stopped at a limit and nothing was added. For a band integrated
+        whole, the level under the whole energy of what the band holds from
+        the start of the last tenth of the record on, which a decay time
+        keeps clear of as it keeps clear of C.
+    :ivar whole: Whether the band was integrated whole, with no noise
+        estimate, no truncation and no tail (:func:`integrate`): the record
+        ends in separate arrivals (:func:`ends_in_arrivals`), or digital
+        silence follows the point at which its band was said to meet its
+        noise.
     """
 
     energy: NDArray[np.float64]
@@ -219,6 +237,7 @@ class Integration:
     decay_constant: float
     dynamic_range: float
     truncation_level: float
+    whole: bool = False
 
     @property
     def seen(self) -> bool:
@@ -228,7 +247,7 @@ class Integration:
     @property
     def limited(self) -> bool:
         """Whether the integration stopped at an integration limit."""
-        return bool(np.isneginf(self.truncation_level))
+        return not self.whole and bool(np.isneginf(self.truncation_level))
 
 
 @dataclass(frozen=True)
@@ -296,6 +315,37 @@ def live_length(x: NDArray[np.float64]) -> int:
     """
     nonzero = np.flatnonzero(x)
     return int(nonzero[-1]) + 1 if nonzero.size else 0
+
+
+def mostly_silence(samples: NDArray[np.float64]) -> bool:
+    """Whether most samples of a stretch are exact zeros.
+
+    Background noise leaves no sample at zero, bar the few a coarse
+    quantiser rounds there. A stretch that is mostly exact zeros is digital
+    silence with, at most, separate arrivals in it.
+    """
+    return bool(2 * np.count_nonzero(samples) < samples.size)
+
+
+def ends_in_arrivals(x: NDArray[np.float64], onset: Onset) -> bool:
+    """Whether a record ends in separate arrivals and not in noise or a decay.
+
+    True when most samples of its last tenth, the stretch the noise of a
+    band is estimated from, counted from the start of the integrals to the
+    last sample that is not zero, are exact zeros (:func:`mostly_silence`):
+    a direct sound and reflections with digital silence between them, as a
+    response computed from image sources is. Such a record holds no
+    background noise to estimate and no decay a line could follow; what a
+    band filter shows in its last tenth is its own ringing around the last
+    arrivals.
+
+    :param x: The record, cut at its live length (:func:`live_length`).
+    :param onset: Where the direct sound starts.
+    :return: Whether the record ends in arrivals.
+    """
+    held = x.size - onset.start
+    tail = max(1, round(NOISE_TAIL_FRACTION * held))
+    return mostly_silence(x[-tail:])
 
 
 def broadband_onset(
@@ -541,6 +591,8 @@ def integrate(
     smooth: int,
     integration_limit: float | None = None,
     origin: int | None = None,
+    whole: bool = False,
+    last_arrival: float = 0.0,
 ) -> Integration:
     """Backward integral of a squared band signal, truncated and compensated.
 
@@ -558,6 +610,13 @@ def integrate(
     truncation point when the record reaches the noise. 5.3.3 does not
     prescribe that; it is an algorithm in the sense of Clause 6.
 
+    A record that ends in separate arrivals holds no background noise and no
+    decay for a line to follow (:func:`ends_in_arrivals`). Asked to, the
+    band is integrated whole instead, as Equation (1) reads with no noise to
+    compensate: every sample counts, the ringing of the last arrivals
+    included, nothing is subtracted and nothing is added
+    (:func:`_whole_integration`).
+
     :param q: The squared band signal.
     :param fs: Sample rate in Hz.
     :param start: Sample the integration starts at.
@@ -573,11 +632,25 @@ def integrate(
         integration limit is counted from: the integration stops where the
         line has fallen ``integration_limit`` from its level there, whatever
         the length of the smoothing. ``None`` takes ``start``.
+    :param whole: Integrate the band whole, to the last sample of ``q``, with
+        no noise estimate, no line, no truncation and no tail.
+    :param last_arrival: Energy the band holds of the last sample of the
+        record alone, its last arrival; read only with ``whole``.
     :return: The integral and what it was truncated with.
     """
     stop = record_stop - guard
     usable = stop - max(start, record_start)
     if usable < _MIN_BAND_SAMPLES:
+        if whole:
+            return _whole_integration(
+                q,
+                fs,
+                start=start,
+                record_start=record_start,
+                end=stop,
+                cut=None,
+                last_arrival=last_arrival,
+            )
         return Integration(
             energy=_backward_sum(q[start:record_stop], fs),
             start=start,
@@ -619,10 +692,20 @@ def integrate(
             start=start,
             stop=stop,
             tail=tail,
-            integration_limit=integration_limit,
+            integration_limit=None if whole else integration_limit,
             origin=start if origin is None else origin,
         )
     del smoothed
+    if whole:
+        return _whole_integration(
+            q,
+            fs,
+            start=start,
+            record_start=record_start,
+            end=stop - tail,
+            cut=None if line is None else cut,
+            last_arrival=last_arrival,
+        )
     noise_used = noise if cut.seen else 0.0
     increments = q[start : cut.stop].copy()
     increments[max(record_start - start, 0) :] -= noise_used
@@ -642,6 +725,80 @@ def integrate(
             cut, float(energy[0]), fitted=line is not None
         ),
     )
+
+
+def _whole_integration(
+    q: NDArray[np.float64],
+    fs: float,
+    *,
+    start: int,
+    record_start: int,
+    end: int,
+    cut: _Truncation | None,
+    last_arrival: float,
+) -> Integration:
+    """Backward integral of a band whose record holds no noise to estimate.
+
+    Every sample from ``start`` to the last one of ``q`` counts, nothing is
+    subtracted and nothing is added. The curve is the record's own down to
+    its end, but its end is not a decay: the record stops where its arrivals
+    stop, and under the last of them the curve is the ringing of the filter
+    on one impulse. The truncation level, which a decay time keeps 10 dB
+    clear of (:func:`fit_range`), says how far down the curve can be read.
+    With no decay line it is ``+inf``: a single impulse is no decay, and its
+    curve is the ringing of the filter. Otherwise it is the higher of the
+    level of the last arrival alone under the whole energy, which keeps a
+    pair or a few arrivals from giving a decay time, and of how much of a
+    decay the record lacks:
+
+    - with a line that stays above the "noise" of the last tenth to the end
+      of the record, the level of the tail C the line would add there: the
+      record ends before its train of arrivals has decayed, and that tail is
+      the decay it lacks, as for a record cut during its decay;
+    - with a line that meets that "noise" inside the record, the line is the
+      ringing of the filter after one arrival, and the level is that of what
+      the band holds from the start of the last tenth of the record on.
+
+    :param q: The squared band signal.
+    :param fs: Sample rate in Hz.
+    :param start: Sample the integration starts at.
+    :param record_start: First sample of ``q`` that was recorded.
+    :param end: Sample of ``q`` at which the last tenth of the record starts.
+    :param cut: Where the decay line fitted to the band would truncate it,
+        with no integration limit; ``None`` when no line was fitted.
+    :param last_arrival: Energy the band holds of the last arrival alone.
+    :return: The integral, with no noise and an infinite dynamic range.
+    """
+    energy = _backward_sum(q[start:], fs)
+    total = float(energy[0])
+    if cut is None:
+        level = math.inf
+    else:
+        if cut.seen:
+            rest = float(energy[min(max(end - start, 0), energy.size - 1)])
+            lacking = _ratio_db(rest, total)
+        else:
+            lacking = _ratio_db(cut.tail_energy, total + cut.tail_energy)
+        level = max(lacking, _ratio_db(last_arrival, total))
+    return Integration(
+        energy=energy,
+        start=start,
+        stop=q.size,
+        record_start=record_start,
+        noise=0.0,
+        noise_used=0.0,
+        tail_energy=0.0,
+        line_power=0.0,
+        decay_constant=_NAN,
+        dynamic_range=math.inf,
+        truncation_level=level,
+        whole=True,
+    )
+
+
+def _ratio_db(part: float, total: float) -> float:
+    """Level of a part of an energy under the whole, in dB; ``-inf`` for none."""
+    return 10.0 * math.log10(part / total) if part > 0.0 and total > 0.0 else -math.inf
 
 
 @dataclass(frozen=True)
@@ -981,6 +1138,31 @@ def early_times(early: EarlyCurve, fs: float) -> NDArray[np.float64]:
     )
 
 
+def _last_arrival(
+    x: NDArray[np.float64], fs: float, bank: BandBank | None, index: int
+) -> float:
+    """Energy one band holds of the last sample of a record alone.
+
+    :param x: The record, cut at its live length, whose last sample is its
+        last arrival.
+    :param fs: Sample rate in Hz.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param index: Which band.
+    :return: The square of the sample times the energy of the band filter's
+        impulse response, over ``fs``.
+    """
+    if not x.size:
+        return 0.0
+    gain = 1.0
+    if bank is not None:
+        response = bank.filter(
+            index, np.ones(1), lead=bank.pad(index), trail=ring_down(bank, index)
+        )
+        gain = sum_of_products(response, response)
+    return float(x[-1]) ** 2 * gain / fs
+
+
 def analyse_band(
     x: NDArray[np.float64],
     fs: float,
@@ -1004,9 +1186,15 @@ def analyse_band(
         forward. Not read for the broadband response.
     :param early: Whether to compute the early curve as well.
     :param integration_limit: Passed to :func:`integrate`.
-    :return: The analysis of the band.
+    :return: The analysis of the band. Its integral is taken whole
+        (:func:`integrate`) where the record ends in separate arrivals
+        (:func:`ends_in_arrivals`), and where what follows the point at
+        which the band is said to meet its noise is mostly digital silence,
+        which no noise floor is: there the line was fitted to the ringing of
+        the filter, and stopping at it would drop the arrivals after it.
     """
     n = x.size
+    arrivals = ends_in_arrivals(x, onset)
     if bank is None:
         bandwidth = math.inf
         lead = guard = 0
@@ -1029,7 +1217,10 @@ def analyse_band(
         else:
             lead = guard = 0
             start = onset.index
-        band = bank.filter(index, x, lead=lead, reverse=time_reversed)
+        # A forward filter rings after the last arrival, into the digital
+        # silence that follows a record which ends in arrivals.
+        trail = ring_down(bank, index) if arrivals and not time_reversed else 0
+        band = bank.filter(index, x, lead=lead, trail=trail, reverse=time_reversed)
         q = band * band
         del band
         kernel = band_kernel(bank, index) if early else None
@@ -1043,7 +1234,23 @@ def analyse_band(
         smooth=smooth,
         integration_limit=integration_limit,
         origin=lead + onset.index,
+        whole=arrivals,
+        last_arrival=_last_arrival(x, fs, bank, index) if arrivals else 0.0,
     )
+    if integration.seen and mostly_silence(
+        x[max(integration.stop - lead, onset.start) :]
+    ):
+        integration = integrate(
+            q,
+            fs,
+            start=start,
+            record_start=lead,
+            record_stop=lead + n,
+            guard=guard,
+            smooth=smooth,
+            whole=True,
+            last_arrival=_last_arrival(x, fs, bank, index),
+        )
     del q
     curve = None
     if early:

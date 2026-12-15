@@ -3,8 +3,8 @@
   "library": "4.1.0",
   "generator": "scripts/conformance_report.py",
   "counts": {
-    "checks": 2022,
-    "passing": 2022,
+    "checks": 2024,
+    "passing": 2024,
     "failing": 0,
     "domains": 112,
     "citation_groups": 523,
@@ -129,8 +129,8 @@
     {
       "id": "room-building-acoustics",
       "title": "Room & building acoustics",
-      "checks": 168,
-      "passing": 168
+      "checks": 170,
+      "passing": 170
     },
     {
       "id": "room-acoustics",
@@ -15416,6 +15416,71 @@
         "value": -0.007
       },
       "precision": 3,
+      "verdict": "pass"
+    },
+    {
+      "id": "room-building-acoustics/iso-3382-1-2009-annex-a-informative-eq-a-13/centre-time-of-a-reflection-of-half-the-amplitude-200-ms-after-the-direct-sound-in-the-1-khz-octave-the-record-ending-on-it",
+      "domain": "room-building-acoustics",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.13)"
+          }
+        ]
+      },
+      "quantity": "Centre time of a reflection of half the amplitude 200 ms after the direct sound, in the 1 kHz octave, the record ending on it",
+      "kind": "scalar",
+      "expected": {
+        "value": 40.0
+      },
+      "computed": {
+        "value": 40.0
+      },
+      "unit": "ms",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.01
+      },
+      "deviation": {
+        "value": 0.0
+      },
+      "precision": 4,
+      "verdict": "pass"
+    },
+    {
+      "id": "room-building-acoustics/iso-3382-1-2009-annex-a-informative-eq-a-11/d50-of-a-reflection-of-0-3-of-the-amplitude-200-ms-after-the-direct-sound-in-the-1-khz-octave-forward-analysis-the-record-ending-on-it",
+      "domain": "room-building-acoustics",
+      "reference": {
+        "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.11)",
+        "documents": [
+          {
+            "kind": "standard",
+            "designation": "ISO 3382-1",
+            "edition": "2009",
+            "clause": "Annex A (informative) Eq. (A.11)"
+          }
+        ]
+      },
+      "quantity": "D50 of a reflection of 0.3 of the amplitude 200 ms after the direct sound, in the 1 kHz octave, forward analysis, the record ending on it",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.9174311926605504
+      },
+      "computed": {
+        "value": 0.91743
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.0001
+      },
+      "deviation": {
+        "value": 0.0
+      },
+      "precision": 5,
       "verdict": "pass"
     },
     {

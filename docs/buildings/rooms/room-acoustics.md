@@ -683,6 +683,36 @@ the record, the 250 Hz one-third octave keeps 27 dB of dynamic range and its
 centre time reads 2.55 s where the room's is 0.26 s: a value to discard, as
 the warning says.
 
+**When the response is a set of separate arrivals.** A response computed from
+image sources, or a direct sound and a few reflections, holds digital silence
+between its arrivals and after the last one: most of its last tenth is exact
+zeros. There is no background noise in it to estimate and no decay for the
+line to follow, and what a band filter shows in that last tenth is its own
+ringing around the last arrivals. A line through that ringing would continue
+past the record a decay that is not there, or meet the ringing of the direct
+sound and cut the later arrivals off. Each band of such a response is
+integrated whole instead, nothing taken out and nothing added, and C50, C80,
+D50 and $T_\mathrm{S}$ are those of the record, in every band and with
+either `decay_filtering`, whether the record ends on its last arrival or
+zeros follow it. A decay time is read only 10 dB clear of the energy of the
+last arrival and of the decay the record lacks, so a pair gives none, while
+the long train of an image-source response keeps its T30. When zeros follow
+the last arrival past 50 ms or 80 ms, the late part there is none: $D_{50}$
+is 1, and $C_{50}$ or $C_{80}$, the ratio of the early part to nothing,
+is NaN.
+
+```python
+# `np`, `fs` and `room` are the imports of the first block.
+arrivals = np.zeros(int(0.25 * fs))
+arrivals[100] = 1.0                       # the direct sound
+arrivals[100 + int(0.2 * fs)] = 0.5       # one reflection 200 ms later, the end of the record
+
+sparse = room.room_parameters(arrivals, fs, limits=(500.0, 2000.0))
+print((1000 * sparse.ts).round(1))        # [40. 40. 40.] ms: 0.25 x 0.2 s / 1.25
+print(sparse.d50.round(3))                # [0.8 0.8 0.8]
+print(sparse.t20)                         # [nan nan nan]: two impulses are no decay
+```
+
 The whole budget fits in one drawing, and what the noise still moves in a second.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range.svg" alt="Level against time for one band-filtered impulse response: the peak at 0 dB, the squared impulse response falling as a straight line, a horizontal background-noise plateau at minus 55 decibels, a vertical bracket between the two labelled INR, the crossing of the fitted line with the noise estimate marked as the truncation point with the region beyond shaded as the compensated tail, and on the right a stacked ruler of the EDT, T20 and T30 evaluation windows each with a hatched 15 decibel margin extension and the 35, 46 and 54 decibel flag thresholds marked against the INR bracket" width="92%"></picture>

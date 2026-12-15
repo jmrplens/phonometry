@@ -770,6 +770,53 @@ def _chk_iso3382_1_centre_time_band() -> Outcome:
     return numeric(20.0, 1000.0 * float(res.ts[0]), 0.1, unit="ms", places=3)
 
 
+def _reflection_at_200_ms(amplitude: float) -> np.ndarray:
+    """A unit impulse and one reflection 200 ms later, and nothing after it.
+
+    The record ends on the reflection: digital silence between the two
+    arrivals and no background noise anywhere, as in a response computed
+    from image sources.
+    """
+    first = round(_PRE_ROLL_S * _FS)
+    response = np.zeros(first + round(0.200 * _FS) + 1)
+    response[first] = 1.0
+    response[-1] = amplitude
+    return response
+
+
+@register(
+    "Room & building acoustics",
+    "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
+    "Centre time of a reflection of half the amplitude 200 ms after the direct "
+    "sound, in the 1 kHz octave, the record ending on it",
+)
+def _chk_iso3382_1_centre_time_of_separate_arrivals() -> Outcome:
+    # Energies 1 at 0 and 0.25 at 200 ms: Ts = 0.05/1.25 s = 40 ms. A record
+    # that ends in separate arrivals holds no background noise for 5.3.3 to
+    # truncate at and no decay to continue past its end, so the band is
+    # integrated whole. A line fitted through the ringing of the two
+    # impulses and continued past the record read 1016 ms.
+    res = _band_parameters(_OCTAVE_1K, _reflection_at_200_ms(0.5))
+    return numeric(40.0, 1000.0 * float(res.ts[0]), 0.01, unit="ms", places=4)
+
+
+@register(
+    "Room & building acoustics",
+    "ISO 3382-1:2009 Annex A (informative) Eq. (A.11)",
+    "D50 of a reflection of 0.3 of the amplitude 200 ms after the direct "
+    "sound, in the 1 kHz octave, forward analysis, the record ending on it",
+)
+def _chk_iso3382_1_definition_of_separate_arrivals() -> Outcome:
+    # Early energy 1 of a total 1.09: D50 = 0.91743. Filtered forward, the
+    # ringing of the direct sound decays to nothing before the reflection,
+    # and a line fitted to it met that nothing 50 ms after the direct sound
+    # and cut the reflection off, which left no late part to read: NaN.
+    res = _band_parameters(
+        _OCTAVE_1K, _reflection_at_200_ms(0.3), decay_filtering="forward"
+    )
+    return numeric(1.0 / 1.09, float(res.d50[0]), 1e-4, places=5)
+
+
 @register(
     "Room & building acoustics",
     "ISO 3382-1:2009 Annex C (informative) Eq. (C.1)",

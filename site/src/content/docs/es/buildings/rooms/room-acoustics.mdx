@@ -780,6 +780,37 @@ registro, el tercio de octava de 250 Hz conserva 27 dB de rango dinámico y su
 tiempo central da 2,55 s donde el de la sala es 0,26 s: un valor que se
 descarta, como dice el aviso.
 
+**Cuando la respuesta es un conjunto de llegadas separadas.** Una respuesta
+calculada con fuentes imagen, o un sonido directo y unas pocas reflexiones,
+contiene silencio digital entre sus llegadas y tras la última: la mayor parte
+de su última décima parte son ceros exactos. No hay en ella ruido de fondo
+que estimar ni decaimiento que la recta pueda seguir, y lo que un filtro de
+banda muestra en esa última décima parte es su propio repique alrededor de
+las últimas llegadas. Una recta trazada por ese repique continuaría más allá
+del registro un decaimiento que no existe, o cortaría el repique del sonido
+directo y dejaría fuera las llegadas posteriores. Cada banda de una respuesta
+así se integra entera, sin quitar ni añadir nada, y C50, C80, D50 y
+$T_\mathrm{S}$ son los del registro, en cada banda y con cualquier
+`decay_filtering`, tanto si el registro acaba en su última llegada como si
+le siguen ceros. Un tiempo de decaimiento solo se lee 10 dB por encima de la
+energía de la última llegada y del decaimiento que le falta al registro, así
+que un par no da ninguno, mientras que el tren largo de una respuesta de
+fuentes imagen conserva su T30. Cuando los ceros siguen a la última llegada
+más allá de 50 ms u 80 ms, la parte tardía es nula: $D_{50}$ vale 1, y
+$C_{50}$ o $C_{80}$, el cociente entre la parte temprana y nada, es NaN.
+
+```python
+# `np`, `fs` y `room` son las importaciones del primer bloque.
+arrivals = np.zeros(int(0.25 * fs))
+arrivals[100] = 1.0                       # el sonido directo
+arrivals[100 + int(0.2 * fs)] = 0.5       # una reflexión 200 ms después, el final del registro
+
+sparse = room.room_parameters(arrivals, fs, limits=(500.0, 2000.0))
+print((1000 * sparse.ts).round(1))        # [40. 40. 40.] ms: 0,25 x 0,2 s / 1,25
+print(sparse.d50.round(3))                # [0.8 0.8 0.8]
+print(sparse.t20)                         # [nan nan nan]: dos impulsos no son un decaimiento
+```
+
 Todo el balance cabe en un dibujo, y lo que el ruido sigue moviendo en otro.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range.svg" alt="Nivel frente al tiempo de una respuesta al impulso filtrada en una banda: el pico en 0 dB, la respuesta al impulso al cuadrado cayendo como una recta, una meseta horizontal de ruido de fondo en menos 55 decibelios, una acotación vertical entre ambos etiquetada INR, el cruce de la recta ajustada con la estimación de ruido marcado como punto de truncado y la región posterior sombreada como cola compensada, y a la derecha una regla apilada con las ventanas de evaluación de EDT, T20 y T30, cada una con una prolongación rayada de margen de 15 decibelios y los umbrales de indicador de 35, 46 y 54 decibelios marcados frente a la acotación de INR" width="92%" />

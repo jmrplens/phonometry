@@ -70,7 +70,7 @@ from .._internal.validation import (
 from .._internal.warnings import PhonometryWarning, advisories_held, warn_caller
 from ..metrology import REFERENCE_VALUES
 from . import _decay
-from ._shared import NOISE_TAIL_FRACTION, BandBank, validate_ir
+from ._shared import BandBank, validate_ir
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -244,23 +244,11 @@ class _Response:
         noise in it to estimate, and no decay a line could follow. What a
         band filter shows there is its own ringing around each arrival.
         """
-        held = self.live.size - self.onset.start
-        tail = max(1, round(NOISE_TAIL_FRACTION * held))
-        return _mostly_silence(self.live[-tail:])
+        return _decay.ends_in_arrivals(self.live, self.onset)
 
     def with_onset(self, onset: _decay.Onset) -> _Response:
         """The same record timed from the direct sound of another one."""
         return _Response(x=self.x, live=self.live, onset=onset)
-
-
-def _mostly_silence(samples: NDArray[np.float64]) -> bool:
-    """Whether most samples of a stretch are exact zeros.
-
-    Background noise leaves no sample at zero, bar the few a coarse
-    quantiser rounds there. A stretch that is mostly exact zeros is digital
-    silence with, at most, separate arrivals in it.
-    """
-    return bool(2 * np.count_nonzero(samples) < samples.size)
 
 
 def _response(ir: Signal | NumericArrayLike, fs: float) -> _Response:
@@ -359,21 +347,18 @@ def _band_integration(
     reversed filter rings before each arrival, the last tenth of the band
     signal holds the ringing before the last one, and a line through the
     arrivals is not the decay of a room. ``None`` is returned for such a
-    record, told by its exact zeros (:func:`_mostly_silence`): where the
-    record ends in arrivals (:attr:`_Response.ends_in_arrivals`), and where
-    what follows the point at which the band is said to meet its noise is
-    mostly digital silence, which no noise floor is.
+    record, told by its exact zeros: where the record ends in arrivals
+    (:attr:`_Response.ends_in_arrivals`), and where what follows the point at
+    which the band is said to meet its noise is mostly digital silence, which
+    no noise floor is. The decay analysis of the band integrates both
+    whole, and :func:`phonometry.room.room_parameters` reads them so.
     """
     if response.ends_in_arrivals:
         return None
     integration = _decay.analyse_band(
         response.live, fs, response.onset, bank, index, early=False
     ).integration
-    if integration.seen and _mostly_silence(
-        response.live[_crossing(response, integration) :]
-    ):
-        return None
-    return integration
+    return None if integration.whole else integration
 
 
 @dataclass(frozen=True)

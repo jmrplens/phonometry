@@ -323,10 +323,12 @@ def _chk_mg_two_ears() -> Outcome:
 def _annex_c_tone(
     freqs: tuple[float, ...], level: float, seconds: float = 5.0
 ) -> np.ndarray:
-    """Tones of ISO 532-3:2023 Annex C, each at ``level`` dB, at 32 kHz.
+    """Sound pressure in Pa of tones of ISO 532-3:2023 Annex C, at 32 kHz.
 
-    The annex gives every signal as 5 s with raised-cosine rise and fall times
-    of 100 ms each, as clause 7.10 says Table 5 was computed.
+    One tone at each frequency of ``freqs``, in Hz, each at ``level`` in dB re
+    20 µPa, lasting ``seconds``, in s.  The annex gives every signal as 5 s
+    with raised-cosine rise and fall times of 100 ms each, as clause 7.10 says
+    Table 5 was computed.
     """
     fs = 32000.0
     t = np.arange(round(seconds * fs)) / fs
@@ -338,7 +340,11 @@ def _annex_c_tone(
 
 
 def _ear_filter_gain(frequency: float, field: str) -> float:
-    """Gain in dB at ``frequency`` of the ISO 532-3 outer and middle ear at 32 kHz."""
+    """Gain in dB at ``frequency``, in Hz, of the outer and middle ear at 32 kHz.
+
+    The filter of ISO 532-3:2023, 7.2.1, with the magnitude of Table 1 for
+    ``field``.
+    """
     fs = 32000.0
     response = _mgt._ear_filter(fs, field)
     turns = np.exp(-2j * np.pi * frequency * np.arange(response.size) / fs)

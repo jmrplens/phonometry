@@ -424,9 +424,9 @@ def test_a_1_khz_tone_on_straight_lines_through_table_5() -> None:
     levels of Annex B off their last digit, B.1.5 to 12.4 phon for the
     printed 12.5 among them.  ISO 532-3, whose program reads a finer table of
     its own and no straight lines, takes the cubic (``test_moore_glasberg_time``).
-    On straight lines the tone reads its level within 0.194 phon from 5 dB up,
-    the worst at 12.6 dB, and that departure is pinned here so it cannot drift
-    unseen.
+    On straight lines the tone reads its level within 0.194 phon from 5 dB to
+    120 dB, the worst at 12.6 dB, and that departure is pinned here so it
+    cannot drift unseen.  From 120 dB up it reads the 120 phon of the last row.
     """
     levels = np.union1d(np.arange(5.0, 120.01, 1.0), np.arange(10.0, 20.01, 0.1))
     levels = np.round(levels, 1)

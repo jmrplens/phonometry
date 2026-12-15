@@ -1018,10 +1018,10 @@ def _loudness_level(loudness: float) -> float:
     off their last digit is not taken.  Clause 8.2 builds the table from the
     1 kHz tone, binaural in a free field, whose loudness level is its own
     level (clause 3.15); on straight lines through the printed rows such a
-    tone reads its level within 0.194 phon from 5 dB up, the worst at 12.6 dB,
-    and 0.56 phon above it at 0 dB.  ISO 532-3 has no example computed on
-    straight lines, and ``loudness_moore_glasberg_time`` reads its Table 5
-    with a monotone cubic instead.
+    tone reads its level within 0.194 phon from 5 dB to 120 dB, the worst at
+    12.6 dB, and 0.56 phon above it at 0 dB.  ISO 532-3 has no example
+    computed on straight lines, and ``loudness_moore_glasberg_time`` reads its
+    Table 5 with a monotone cubic instead.
 
     NOTE: Table 5 ends at 120 phon and ``np.interp`` extrapolates flat, so
     the returned loudness level saturates silently at 120 phon while the

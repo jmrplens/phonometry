@@ -251,7 +251,8 @@ from a short decay; the upgrading guide lists every one with its size.
   a free field, whose level is its loudness level by the definition of
   clause 7.10, then missed it by up to 0.23 phon at 11.9 dB. The rows are now
   read with a monotone cubic in phon over lg N, which keeps every printed
-  pair: the tone reads its level within 0.09 phon from 5 dB up. A loudness
+  pair: the tone reads its level within 0.09 phon from 5 dB to 120 dB, where
+  the table ends: a louder tone reads 120 phon too. A loudness
   level between two rows moves by up to 0.15 phon from 5 phon up and by up to
   0.05 phon below; the loudness in sone does not move. The program published
   with ISO 532-3 converts with a finer table of its own, so no level the
@@ -260,8 +261,8 @@ from a short decay; the upgrading guide lists every one with its size.
   straight lines through Table 5 of ISO 532-2: the levels its Annex B prints,
   the worked example of that standard, were computed on straight lines, and a
   cubic would take some of them off their last digit, the 12.5 phon of B.1.5
-  to 12.4 among them. There a 1 kHz tone reads its level within 0.19 phon
-  from 5 dB up, at 12.6 dB the worst.
+  to 12.4 among them. There a 1 kHz tone reads its level within 0.194 phon
+  from 5 dB to 120 dB, at 12.6 dB the worst.
 
 ### Deprecated
 

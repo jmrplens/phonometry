@@ -57,8 +57,9 @@ corners of the straight lines between them are sharper than the 128 ms of the
 filter follow, the filter is designed again until it passes through each
 row.  Table 5 is read between its rows by a monotone cubic in phon over lg N,
 so that a 1 kHz tone reads its own level, as clause 7.10 defines the table:
-within 0.09 phon from 5 dB up, where straight lines between the rows missed
-it by up to 0.23 phon.  The program published with the standard converts
+within 0.09 phon from 5 dB to 120 dB, where straight lines between the rows
+missed it by up to 0.23 phon; a louder tone reads the 120 phon of the last
+row.  The program published with the standard converts
 with a finer table of its own, so no level the standard prints was read on
 straight lines through the rows.  ``loudness_moore_glasberg`` keeps straight
 lines through Table 5 of ISO 532-2, whose Annex B, the worked example of that
@@ -329,6 +330,10 @@ _FIR_DESIGN_LENGTHS = 16
 _HELD_BELOW_HZ = 100.0
 _HELD_TOLERANCE_DB = 1e-6  # largest miss at a held row
 _HELD_MAX_DESIGNS = 30  # 7 to 15 designs reach the tolerance with Table 1
+# Complex values held at once to score a design at the rows, 16 MiB: Table 1
+# alone has about 340 frequencies below 100 Hz, scored in one part; the many
+# rows a measured transfer function may hold are scored in parts.
+_HELD_PART_VALUES = 1 << 20
 
 # ---------------------------------------------------------------------------
 # Running short-term spectrum (clause 7.3): six FFTs / windows / ranges
@@ -449,8 +454,9 @@ def _table_5_reading(
     7.10 says.  The rows are read with a monotone piecewise-cubic Hermite
     interpolant (PCHIP) of the loudness level over the logarithm of the
     loudness.  It passes through every printed row, stays monotone, and gives
-    a 1 kHz tone its own level within 0.09 phon from 5 dB up, where a straight
-    line between the rows misses it by up to 0.23 phon (at 11.9 dB).  The
+    a 1 kHz tone its own level within 0.09 phon from 5 dB to 120 dB, where a
+    straight line between the rows misses it by up to 0.23 phon (at 11.9 dB);
+    from 120 dB up the tone reads the 120 phon of the last row.  The
     program published with ISO 532-3 converts with a table of its own, every
     0.1 phon, so no level the standard prints was read on straight lines
     through the printed rows; of the two readings the cubic is the closer to
@@ -885,8 +891,8 @@ def _loudness_level(
 
     Table 5 is read between its rows by the monotone cubic of
     :func:`_table_5_reading`, which gives a 1 kHz tone its own level within
-    0.09 phon from 5 dB up, as clause 7.10 defines the table, and is held at
-    its first and last rows beyond them (:func:`_read_table_5`).
+    0.09 phon from 5 dB to 120 dB, as clause 7.10 defines the table, and is
+    held at its first and last rows beyond them (:func:`_read_table_5`).
     """
     values = real_array(loudness, "loudness")
     return as_float_or_array(_read_table_5(values, _T5_READING), like=(loudness,))
@@ -984,11 +990,10 @@ def _held_filter(
     below = (freqs >= _T1_FREQ[0]) & (freqs < min(_HELD_BELOW_HZ, fs / 2.0))
     points = np.concatenate([rows, freqs[below]])
     target = np.concatenate([wanted, level[below]])
-    turns = np.exp(-2j * np.pi * np.outer(points, np.arange(taps)) / fs)
     response = _minimum_phase(level)[:taps]
     best, best_departure = response, math.inf
     for designs in range(1, _HELD_MAX_DESIGNS + 1):
-        miss = 20.0 * np.log10(np.abs(turns @ response)) - target
+        miss = _gain_db(response, points, fs) - target
         if float(np.max(np.abs(miss[: rows.size]), initial=0.0)) < _HELD_TOLERANCE_DB:
             return np.asarray(response, dtype=np.float64)
         departure = float(np.max(np.abs(miss)))
@@ -1000,6 +1005,36 @@ def _held_filter(
         response = _minimum_phase(level + np.interp(freqs, knots, shift, right=0.0))
         response = response[:taps]
     return np.asarray(best, dtype=np.float64)
+
+
+def _gain_db(
+    response: NDArray[np.float64], points: NDArray[np.float64], fs: float
+) -> NDArray[np.float64]:
+    """Gain in dB of the filter ``response`` at each frequency of ``points`` in Hz.
+
+    The sum over the coefficients ``n = q B + r`` is taken as a sum over ``q``
+    of ``exp(-j 2 pi f q B / fs)`` times a sum over ``r < B``, with ``B`` about
+    the square root of the length: the same products, from two short tables
+    of exponentials per frequency in place of one as long as the filter.  The
+    frequencies are taken in parts of :data:`_HELD_PART_VALUES` values, so a
+    transfer function of many rows never holds them all at once.
+    """
+    taps = response.size
+    block = math.isqrt(taps - 1) + 1
+    count = -(-taps // block)
+    blocks = np.zeros(block * count)
+    blocks[:taps] = response
+    by_block = blocks.reshape(count, block).T
+    within = np.arange(block)
+    across = block * np.arange(count)
+    gain = np.empty(points.size)
+    part = max(1, _HELD_PART_VALUES // (block + 2 * count))
+    for start in range(0, points.size, part):
+        rows = slice(start, start + part)
+        phase = -2j * np.pi * points[rows, np.newaxis] / fs
+        sums = (np.exp(phase * within) @ by_block) * np.exp(phase * across)
+        gain[rows] = 20.0 * np.log10(np.abs(np.sum(sums, axis=1)))
+    return gain
 
 
 def _minimum_phase(level: NDArray[np.float64]) -> NDArray[np.float64]:

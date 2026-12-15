@@ -645,15 +645,16 @@ cuando leía un 3,7 % por debajo.
 La Tabla 5 de ISO 532-3 también imprime filas y ninguna regla entre ellas;
 `loudness_moore_glasberg_time()` las lee con una cúbica monótona del fonio
 sobre lg N, para que un tono de 1 kHz lea su propio nivel, como define la tabla
-el apartado 7.10: a menos de 0,09 fonios desde 5 dB, donde una recta entre las
-filas se desviaba hasta 0,23 fonios. El programa publicado con ISO 532-3
-convierte con una tabla propia más fina, así que ningún nivel que imprime esa
-norma se leyó sobre rectas. `loudness_moore_glasberg()` mantiene las rectas
-entre las filas de la Tabla 5 de ISO 532-2, porque los niveles que imprime su
-Anexo B, el ejemplo resuelto de esa norma, se calcularon sobre ellas: una
-cúbica sacaría algunos de su última cifra, entre ellos los 12,5 fonios de
-B.1.5, que pasarían a 12,4. Ahí un tono de 1 kHz lee su nivel a menos de
-0,19 fonios desde 5 dB.
+el apartado 7.10: a menos de 0,09 fonios de 5 dB a 120 dB, donde una recta
+entre las filas se desviaba hasta 0,23 fonios. La tabla acaba en 120 fonios, y
+un tono más intenso lee también 120 fonios, 10 fonios por debajo de su nivel a
+130 dB. El programa publicado con ISO 532-3 convierte con una tabla propia más
+fina, así que ningún nivel que imprime esa norma se leyó sobre rectas.
+`loudness_moore_glasberg()` mantiene las rectas entre las filas de la Tabla 5
+de ISO 532-2, porque los niveles que imprime su Anexo B, el ejemplo resuelto de
+esa norma, se calcularon sobre ellas: una cúbica sacaría algunos de su última
+cifra, entre ellos los 12,5 fonios de B.1.5, que pasarían a 12,4. Ahí un tono
+de 1 kHz lee su nivel a menos de 0,194 fonios de 5 dB a 120 dB.
 
 :::note[Corregido en la 4.1.0, 12 de diciembre de 2026]
 Recalcula la sonoridad que `loudness_moore_glasberg_time()` haya dado en la

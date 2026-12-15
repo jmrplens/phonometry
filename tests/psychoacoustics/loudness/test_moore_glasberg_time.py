@@ -23,6 +23,7 @@ header and so a tone of 166.7 Hz.
 """
 
 import dataclasses
+import tracemalloc
 from collections.abc import Callable
 from typing import Any
 
@@ -520,6 +521,47 @@ def test_rows_the_filter_cannot_resolve_do_not_spoil_it_between_them(
     assert departure <= np.max(np.abs(_gain_db(first, FS, freqs) - line)) + 1e-9
 
 
+@pytest.mark.parametrize("fs", [32000.0, 48000.0, 192000.0])
+def test_the_design_is_scored_on_the_whole_sum_over_its_coefficients(
+    fs: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The gain that scores each design is the sum over every coefficient.
+
+    Taken in blocks of about the square root of the length, and in parts of a
+    few frequencies at a time, it agrees with the sum taken whole within
+    1e-9 dB (2e-13 dB measured against a sum in extended precision).
+    """
+    ear_filter = mgt._ear_filter(fs, "free")
+    freqs = np.concatenate([np.linspace(20.0, 100.0, 41), [1000.0, 7099.3]])
+    whole = _gain_db(ear_filter, fs, freqs)
+    np.testing.assert_allclose(mgt._gain_db(ear_filter, freqs, fs), whole, atol=1e-9)
+    monkeypatch.setattr(mgt, "_HELD_PART_VALUES", 1000)
+    np.testing.assert_allclose(mgt._gain_db(ear_filter, freqs, fs), whole, atol=1e-9)
+
+
+def test_many_rows_of_a_transfer_function_do_not_hold_the_filter_per_row() -> None:
+    """Rows below 100 Hz cost memory by the part, not by the row times the taps.
+
+    4000 rows from 20 to 100 Hz at 32 kHz: one exponential per row and
+    coefficient would hold 4000 x 4097 complex values, 262 MB, at once (the
+    design peaked at 569 MB so).  Taken in parts it peaks under 64 MB (17 MB
+    measured).
+    """
+    rows = np.column_stack([np.linspace(20.0, 100.0, 4000), np.zeros(4000)])
+    started = not tracemalloc.is_tracing()
+    if started:
+        tracemalloc.start()
+    tracemalloc.reset_peak()
+    base = tracemalloc.get_traced_memory()[0]
+    try:
+        mgt._ear_filter(FS, "eardrum", rows)
+        peak = tracemalloc.get_traced_memory()[1] - base
+    finally:
+        if started:
+            tracemalloc.stop()
+    assert peak < 64e6
+
+
 def test_a_low_tone_is_as_loud_in_the_free_field_as_at_the_eardrum() -> None:
     """Table 1 gives the outer ear 0 dB up to 100 Hz, so the field is immaterial.
 
@@ -666,8 +708,8 @@ def test_a_1_khz_tone_reads_its_own_level_between_the_rows_of_table_5(
     """Clause 7.10 between the rows of Table 5, which prints no rule there.
 
     Read with a monotone cubic in phon over lg N, the tone reads its own level
-    within 0.12 phon from 5 dB up (0.090 measured, at 11.9 dB).  A straight
-    line between the rows missed it by up to 0.23 phon there.
+    within 0.12 phon from 5 dB to 120 dB (0.090 measured, at 11.9 dB).  A
+    straight line between the rows missed it by up to 0.23 phon there.
     """
     assert _one_khz_tone_level(level) == pytest.approx(level, abs=0.12)
 

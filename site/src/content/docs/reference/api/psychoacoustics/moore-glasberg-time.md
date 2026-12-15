@@ -63,8 +63,9 @@ corners of the straight lines between them are sharper than the 128 ms of the
 filter follow, the filter is designed again until it passes through each
 row.  Table 5 is read between its rows by a monotone cubic in phon over lg N,
 so that a 1 kHz tone reads its own level, as clause 7.10 defines the table:
-within 0.09 phon from 5 dB up, where straight lines between the rows missed
-it by up to 0.23 phon.  The program published with the standard converts
+within 0.09 phon from 5 dB to 120 dB, where straight lines between the rows
+missed it by up to 0.23 phon; a louder tone reads the 120 phon of the last
+row.  The program published with the standard converts
 with a finer table of its own, so no level the standard prints was read on
 straight lines through the rows.  `loudness_moore_glasberg` keeps straight
 lines through Table 5 of ISO 532-2, whose Annex B, the worked example of that

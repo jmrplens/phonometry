@@ -329,30 +329,32 @@ def _chk_sabine_rt() -> Outcome:
 @register(
     "Room acoustics",
     "Long, Architectural Acoustics 2e, Table 8.1",
-    "Room modes of a 7 x 5 x 3 m room: its six frequencies at 344 m/s, Hz",
+    "Room modes of a 7 x 5 x 3 m room: the six printed frequencies, Hz",
 )
 def _chk_long_room_modes() -> Outcome:
-    """Eq. (8.43) at the 344 m/s Long gives for air at 20 degC (Table 2.3).
+    """Eq. (8.43) against the six frequencies Table 8.1 prints.
 
-    The table prints 24.6, 34.5, 42.4, 49.2, 57.4 and 60.1 Hz, which Eq.
-    (8.43) gives only with a speed of sound between 344.65 and 344.7 m/s that
-    no page states (docs/ERRATA.md, "Long, Architectural Acoustics 2e (2014),
-    Table 8.1"). At 344 m/s the six read 24.6, 34.4, 42.3, 49.1, 57.3 and
-    60.0 Hz, and each is judged within half its printed tenth.
+    The book prints no speed of sound for Table 8.1 and no temperature for the
+    room. Eq. (8.43) gives all six printed cells, 24.6, 34.5, 42.4, 49.2, 57.4
+    and 60.1 Hz, with any speed between 344.62 m/s, set by the (1,1,0) cell,
+    and 344.7 m/s, set by the (0,0,1) cell, which Eq. (2.43),
+    c0 = 20.05 sqrt(T + 273.2), gives between 22.2 and 22.4 degC. The row
+    runs it at 344.66 m/s, the speed Eq. (2.43) gives at 22.3 degC, inside
+    that interval, and judges each cell within half its printed tenth.
     """
-    at_344 = np.array([24.6, 34.4, 42.3, 49.1, 57.3, 60.0])
-    res = ph.room.room_modes((7.0, 5.0, 3.0), max_frequency=61.0, speed_of_sound=344.0)
+    printed = np.array([24.6, 34.5, 42.4, 49.2, 57.4, 60.1])
+    res = ph.room.room_modes((7.0, 5.0, 3.0), max_frequency=61.0, speed_of_sound=344.66)
     computed = np.asarray(res.frequencies, dtype=float)
-    worst = int(np.argmax(np.abs(computed - at_344)))
+    worst = int(np.argmax(np.abs(computed - printed)))
     return numeric(
-        at_344[worst],
+        printed[worst],
         computed[worst],
         0.05,
         unit="Hz",
         places=2,
         expected_label=(
-            f"{at_344[worst]:.1f} Hz (+/-0.05) at 344 m/s, the worst of six; "
-            "the table prints them at a faster speed, see ERRATA"
+            f"{printed[worst]:.1f} Hz (+/-0.05), the worst of six, at 344.66 m/s; "
+            "the book prints no speed for the table"
         ),
     )
 

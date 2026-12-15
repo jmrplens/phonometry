@@ -382,7 +382,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Standard | Quantity | Expected (norm) | Computed | &#916; | Used | Status |
 |:---|:---|:---|:---|:---|:---:|:---:|
 | Sabine (W. C. Sabine, 1922) | Reverberation time T = k·V/A  (V=120 m³, S=158 m², α=0.2) | 0.611825 s (+/-0.000001 s) | 0.611825 s | 0 s | 0 % | ![Pass][cv-pass] Pass |
-| Long, Architectural Acoustics 2e, Table 8.1 | Room modes of a 7 x 5 x 3 m room: its six frequencies at 344 m/s, Hz | 49.1 Hz (+/-0.05) at 344 m/s, the worst of six; the table prints them at a faster speed, see ERRATA | 49.14 Hz | 0.0429 Hz | 86 % | ![Pass][cv-pass] Pass |
+| Long, Architectural Acoustics 2e, Table 8.1 | Room modes of a 7 x 5 x 3 m room: the six printed frequencies, Hz | 42.4 Hz (+/-0.05), the worst of six, at 344.66 m/s; the book prints no speed for the table | 42.36 Hz | -0.0446 Hz | 89 % | ![Pass][cv-pass] Pass |
 | Long, Architectural Acoustics 2e, Eq. (8.46) | Modal density of a 7 x 5 x 3 m room at 1 kHz = 34 modes/Hz | 34 modes/Hz (+/-0.5 modes/Hz) | 34.32 modes/Hz | 0.32 modes/Hz | 64 % | ![Pass][cv-pass] Pass |
 | Long, Architectural Acoustics 2e, Eq. (17.51) | Restaurant self-noise, 20 talkers over 20 metric sabins = 76 dB | 76 dB (+/-0.05 dB) | 76.021 dB | 0.0206 dB | 41 % | ![Pass][cv-pass] Pass |
 | Long, Architectural Acoustics 2e, Eq. (17.54) | Privacy bound A_tab < 3.16 rt^2 (Q = 2, L_SN = -9 dB) | 3.16 m² (+/-0.005 m²) | 3.164 m² | 0.00402 m² | 80 % | ![Pass][cv-pass] Pass |

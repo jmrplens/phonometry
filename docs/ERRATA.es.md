@@ -5166,37 +5166,6 @@ dos ediciones con las mismas entradas y en el mismo orden.
   y la comprobación de conformidad «Long 2e Eqs. 13.27-13.33».
 - **Estado:** sin notificar (libro, no una norma).
 
-## Long, Architectural Acoustics 2e (2014), Tabla 8.1 (modos de la sala a una velocidad del sonido mayor que la que da el libro)
-
-- **Ubicación:** capítulo 8, Tabla 8.1 «Normal Modes of a Rectangular Room»
-  (p. 325 impresa), los seis primeros modos de la sala de 7 m por 5 m por
-  3 m que el texto presenta en la p. 324 impresa, por la Ec. (8.43).
-- **El impreso:** 24.6, 34.5, 42.4, 49.2, 57.4 y 60.1 Hz para los modos
-  (1,0,0), (0,1,0), (1,1,0), (2,0,0), (0,0,1) y (2,1,0).
-- **El problema:** la Ec. (8.43),
-  $f = (c_0/2)\sqrt{(\ell/l_x)^2 + (m/l_y)^2 + (n/l_z)^2}$, con la velocidad
-  del sonido que el libro da para el aire a 20 °C, $c_0 = 344$ m/s
-  (Tabla 2.3), da 24,57, 34,40, 42,27, 49,14, 57,33 y 59,99 Hz, que a la
-  décima impresa se leen **24,6, 34,4, 42,3, 49,1, 57,3 y 60,0 Hz**: cinco de
-  las seis celdas están una unidad por encima en su última cifra. El texto no
-  da otra velocidad para la tabla ni una temperatura para la sala. Las seis
-  celdas impresas salen de la Ec. (8.43) solo con un $c_0$ entre 344,65 y
-  344,7 m/s, que ninguna página da; la Ec. (2.43),
-  $c_0 = 20{,}05\sqrt{T + 273{,}2}$, da 343,3 m/s a 20 °C y no llega a
-  344,65 m/s hasta los 22,3 °C.
-- **Evidencia:** la Ec. (8.43) evaluada para los seis órdenes. Verificado en
-  la página 329 del PDF (p. 325 impresa), la página 66 del PDF (p. 59
-  impresa) y la página 65 del PDF (p. 58 impresa) de Long, Architectural
-  Acoustics 2e (2014).
-- **Comportamiento de la biblioteca:** `room.room_modes` evalúa la
-  Ec. (8.43) con la velocidad del sonido que se le da. La fila de conformidad
-  de la Tabla 8.1 la ejecuta a 344 m/s y la compara con los valores de arriba
-  dentro de la mitad de la décima impresa, y
-  [`tests/room/test_modes.py`](../tests/room/test_modes.py) fija las dos
-  lecturas: 344 m/s frente a los valores de arriba, y 344,7 m/s frente al
-  impreso.
-- **Estado:** sin notificar (libro de texto, no una norma).
-
 ## Vigran, Building Acoustics (2008), pie de la Figura 8.37 (exponente de la rigidez de la moqueta)
 
 - **Fuente no normativa** (libro).

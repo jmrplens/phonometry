@@ -3499,7 +3499,7 @@
       "verdict": "pass"
     },
     {
-      "id": "room-acoustics/long-architectural-acoustics-2e-table-8-1/room-modes-of-a-7-x-5-x-3-m-room-its-six-frequencies-at-344-m-s-hz",
+      "id": "room-acoustics/long-architectural-acoustics-2e-table-8-1/room-modes-of-a-7-x-5-x-3-m-room-the-six-printed-frequencies-hz",
       "domain": "room-acoustics",
       "reference": {
         "cite": "Long, Architectural Acoustics 2e, Table 8.1",
@@ -3512,14 +3512,14 @@
           }
         ]
       },
-      "quantity": "Room modes of a 7 x 5 x 3 m room: its six frequencies at 344 m/s, Hz",
+      "quantity": "Room modes of a 7 x 5 x 3 m room: the six printed frequencies, Hz",
       "kind": "scalar",
       "expected": {
-        "value": 49.1,
-        "label": "49.1 Hz (+/-0.05) at 344 m/s, the worst of six; the table prints them at a faster speed, see ERRATA"
+        "value": 42.4,
+        "label": "42.4 Hz (+/-0.05), the worst of six, at 344.66 m/s; the book prints no speed for the table"
       },
       "computed": {
-        "value": 49.14
+        "value": 42.36
       },
       "unit": "Hz",
       "tolerance": {
@@ -3527,7 +3527,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": 0.0429
+        "value": -0.0446
       },
       "precision": 2,
       "verdict": "pass"

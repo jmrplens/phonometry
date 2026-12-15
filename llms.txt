@@ -546,7 +546,7 @@ The errata register has one page per document family, each with the defects foun
 - [Errata in ITU-R BS.468](https://phonometry.dev/reference/errata/itu-r-bs-468/): 1 entry
 - [Errata in Jarvis (1996)](https://phonometry.dev/reference/errata/jarvis/): 1 entry
 - [Errata in Jiménez et al. (2017)](https://phonometry.dev/reference/errata/jimenez/): 2 entries
-- [Errata in Long (2014)](https://phonometry.dev/reference/errata/long/): 5 entries
+- [Errata in Long (2014)](https://phonometry.dev/reference/errata/long/): 4 entries
 - [Errata in Maa (1998)](https://phonometry.dev/reference/errata/maa/): 1 entry
 - [Errata in Mechel (2008)](https://phonometry.dev/reference/errata/mechel/): 1 entry
 - [Errata in Medwin & Clay (1998)](https://phonometry.dev/reference/errata/medwin-clay/): 2 entries

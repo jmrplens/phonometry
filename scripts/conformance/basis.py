@@ -28,6 +28,7 @@ NAMES = (
     "simulation",
     "mask",
     "record",
+    "reference-implementation",
 )
 
 
@@ -35,8 +36,9 @@ def basis_text(check: Mapping[str, Any]) -> str:
     """The Basis column of one row.
 
     :param check: One check, as the artefact carries it.
-    :return: The basis in words, with the clause, the number of terms or the
-        number of cells it names; a dash where the row declares none.
+    :return: The basis in words, with the clause, the number of terms, the
+        number of cells or the implementation it names; a dash where the row
+        declares none.
     """
     basis = check.get("basis") or {}
     name = basis.get("name")
@@ -61,6 +63,13 @@ def basis_text(check: Mapping[str, Any]) -> str:
         return f"mask ({clause})" if clause else "mask"
     if name == "record":
         return "record, exact"
+    if name == "reference-implementation":
+        implementation = basis.get("clause")
+        return (
+            f"reference implementation ({implementation})"
+            if implementation
+            else "reference implementation"
+        )
     return "-"
 
 

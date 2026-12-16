@@ -166,6 +166,12 @@ class Basis(enum.StrEnum):
       point.
     * ``RECORD``: a fact compared exactly (a single number the source rounds
       itself, a field, a verdict).
+    * ``REFERENCE_IMPLEMENTATION``: the value a reference implementation
+      computes when run as the source prints it, the program published with
+      the source or an independent implementation of its text, named in
+      :attr:`Check.clause`. The limit is the precision that implementation
+      gives its result to, carried to the row's quantity, or a numerical
+      tolerance where it is read unrounded.
     """
 
     PRINTED_DIGIT = "printed-digit"
@@ -176,6 +182,7 @@ class Basis(enum.StrEnum):
     SIMULATION = "simulation"
     MASK = "mask"
     RECORD = "record"
+    REFERENCE_IMPLEMENTATION = "reference-implementation"
 
 
 #: The largest tolerance, as a fraction of the larger of 1 and the expected
@@ -335,7 +342,8 @@ class Check:
 
     ``basis`` says where the limit the row is judged against comes from;
     ``clause`` names the clause a :attr:`Basis.CLAUSE` tolerance is stated in
-    where it is not the clause the row cites, and ``terms`` is how many
+    where it is not the clause the row cites, or the implementation a
+    :attr:`Basis.REFERENCE_IMPLEMENTATION` row runs, and ``terms`` is how many
     rounded inputs a :attr:`Basis.PROPAGATED` limit is propagated from.
     """
 
@@ -368,7 +376,8 @@ def register(
     :param basis: Where the row's limit comes from. Every row declares one;
         ``scripts/check_conformance_basis.py`` fails a row without it.
     :param clause: The clause a :attr:`Basis.CLAUSE` tolerance is stated in,
-        where it is not the clause the citation names.
+        where it is not the clause the citation names, or the implementation a
+        :attr:`Basis.REFERENCE_IMPLEMENTATION` row runs.
     :param terms: How many rounded printed inputs a :attr:`Basis.PROPAGATED`
         limit is propagated from.
     :return: The decorator.

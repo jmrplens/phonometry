@@ -285,8 +285,9 @@ const conformanceCheck = z
         'simulation',
         'mask',
         'record',
+        'reference-implementation',
       ]),
-      /** The clause a clause tolerance or a mask is stated in. */
+      /** The clause a clause tolerance or a mask is stated in, or the implementation a reference implementation row runs. */
       clause: z.string().min(1).optional(),
       /** How many rounded printed terms a propagated limit comes from. */
       terms: z.number().int().min(1).optional(),

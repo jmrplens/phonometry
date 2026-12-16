@@ -16,7 +16,11 @@ that limit comes from in a closed vocabulary (rule T30 of the style guide):
 * ``simulation``: a simulation or an estimate held to the error of its own
   method (a grid convergence index, a sampling error, an estimator's bias);
 * ``mask``: an acceptance band a clause states;
-* ``record``: a fact compared exactly.
+* ``record``: a fact compared exactly;
+* ``reference-implementation``: the value a reference implementation computes
+  run as the source prints it (the program published with the source, or an
+  independent implementation of its text), at the precision it gives its
+  result to or a numerical tolerance.
 
 A name the row's tolerance contradicts is worse than none, because the report
 prints it as the reason the window is as wide as it is. So the guard holds the
@@ -33,8 +37,8 @@ name to what the row applies, wherever the two can be compared:
   half a unit: its limit is exactly half a unit of the last digit its cells
   print, which the row stores as the spelling of such a cell, or it judges
   the worst cell's share of its own allowance against 1;
-* a ``clause`` row names its clause, and a ``propagated`` row the number of
-  its terms;
+* a ``clause`` row names its clause, a ``reference-implementation`` row the
+  implementation it runs, and a ``propagated`` row the number of its terms;
 * a ``closed-form`` limit is a numerical tolerance: no more than
   ``NUMERICAL_CEILING`` of the larger of 1 and the expected value, and not
   exactly half a unit of the last digit the expected value is written to,
@@ -86,6 +90,7 @@ NAMES = (
     "simulation",
     "mask",
     "record",
+    "reference-implementation",
 )
 
 #: The largest numerical tolerance a closed form may be held to, as a fraction
@@ -278,6 +283,8 @@ def problems_of(check: Mapping[str, Any]) -> list[str]:
         return [f"declares {name!r}, which is not a basis"]
     if name == "clause" and not basis.get("clause"):
         return ["declares a clause tolerance and names no clause"]
+    if name == "reference-implementation" and not basis.get("clause"):
+        return ["declares a reference implementation and names none"]
     if name == "propagated" and not basis.get("terms"):
         return ["declares a propagated limit and no number of terms"]
     problems = _shape(check, name)

@@ -278,7 +278,9 @@ function basisText(check: (typeof checks)[number]) {
 	if (name === 'propagated' && terms !== undefined) return t.propagatedFrom(terms);
 	if (name === 'worst-of-cells' && check.cells !== undefined) return t.worstOf(check.cells);
 	const word = t.bases[name] ?? name;
-	return (name === 'clause' || name === 'mask') && clause ? `${word} (${clause})` : word;
+	return (name === 'clause' || name === 'mask' || name === 'reference-implementation') && clause
+		? `${word} (${clause})`
+		: word;
 }
 
 /**
@@ -414,6 +416,7 @@ const t =
 					simulation: 'simulación o estimación, el error de su método',
 					mask: 'máscara',
 					record: 'registro, exacto',
+					'reference-implementation': 'implementación de referencia',
 				} as Record<string, string>,
 				propagatedFrom: (n: number) =>
 					`propagada de ${n} ${n === 1 ? 'término redondeado' : 'términos redondeados'}`,
@@ -426,7 +429,7 @@ const t =
 				atMost: 'como máximo',
 				closest: 'Las diez comprobaciones más cerca de su límite publicado',
 				closestNote:
-					'Intervalo aceptado es la ventana en la que tiene que caer el valor calculado, escrita con los decimales de su límite; una máscara abierta por un lado muestra su único extremo. La barra la dibuja: la franja es la ventana, la raya su centro y el punto el valor calculado. Consumido es la fracción del límite que gasta la desviación: el 100 % cae justo en el límite y un guion significa que la fila no fija un límite de dos lados, así que no hay margen que gastar. En la peor de N celdas impresas se indica al lado la fracción que gastaría un cálculo exacto, en torno a N/(N+1), y la raya tenue de la barra la marca. Un valor alto no es un fallo: es el margen con el que se cumple, y nunca decide el veredicto, que se resuelve a precisión completa antes de redondear. Base dice de dónde sale el límite: medio dígito de la última cifra impresa, la tolerancia de un apartado, una forma cerrada a una tolerancia numérica, un límite propagado desde términos impresos redondeados, la peor de N celdas impresas, una simulación o una estimación al error de su propio método, una máscara de un apartado o un registro comparado exactamente.',
+					'Intervalo aceptado es la ventana en la que tiene que caer el valor calculado, escrita con los decimales de su límite; una máscara abierta por un lado muestra su único extremo. La barra la dibuja: la franja es la ventana, la raya su centro y el punto el valor calculado. Consumido es la fracción del límite que gasta la desviación: el 100 % cae justo en el límite y un guion significa que la fila no fija un límite de dos lados, así que no hay margen que gastar. En la peor de N celdas impresas se indica al lado la fracción que gastaría un cálculo exacto, en torno a N/(N+1), y la raya tenue de la barra la marca. Un valor alto no es un fallo: es el margen con el que se cumple, y nunca decide el veredicto, que se resuelve a precisión completa antes de redondear. Base dice de dónde sale el límite: medio dígito de la última cifra impresa, la tolerancia de un apartado, una forma cerrada a una tolerancia numérica, un límite propagado desde términos impresos redondeados, la peor de N celdas impresas, una simulación o una estimación al error de su propio método, una máscara de un apartado, un registro comparado exactamente o la precisión de lo que da una implementación de referencia, el programa publicado con la fuente o una implementación independiente de su texto ejecutada tal como se imprime.',
 				search: 'Buscar norma, magnitud o apartado',
 				allDomains: 'Todos los dominios',
 				onlyFailing: 'Solo las que no cumplen',
@@ -491,6 +494,7 @@ const t =
 					simulation: 'simulation or estimate, the error of its method',
 					mask: 'mask',
 					record: 'record, exact',
+					'reference-implementation': 'reference implementation',
 				} as Record<string, string>,
 				propagatedFrom: (n: number) => `propagated from ${n} rounded ${n === 1 ? 'term' : 'terms'}`,
 				worstOf: (n: number) => `worst of ${n} cells`,
@@ -502,7 +506,7 @@ const t =
 				atMost: 'at most',
 				closest: 'The ten checks closest to their published limit',
 				closestNote:
-					'Accepted range is the window the computed value has to fall in, printed at the decimals of its limit; a mask open on one side shows its single bound. The bar draws it: the band is the window, the line its centre and the dot the computed value. Used is the fraction of the limit the deviation consumes: 100 % sits exactly on the limit, and a dash means the row states no two-sided limit, so there is no budget to spend. For the worst of N printed cells the share an exact computation is expected to spend, about N/(N+1), stands beside it, and the faint line on the bar marks it. A high figure is not a failure: it is the room the check passes with, and it never decides the verdict, which is settled at full precision before any rounding. Basis says where the limit comes from: half a unit of the printed digit, a clause tolerance, a closed form at a numerical tolerance, a limit propagated from rounded printed terms, the worst of N printed cells, a simulation or an estimate at the error of its own method, a mask a clause states, or a record compared exactly.',
+					'Accepted range is the window the computed value has to fall in, printed at the decimals of its limit; a mask open on one side shows its single bound. The bar draws it: the band is the window, the line its centre and the dot the computed value. Used is the fraction of the limit the deviation consumes: 100 % sits exactly on the limit, and a dash means the row states no two-sided limit, so there is no budget to spend. For the worst of N printed cells the share an exact computation is expected to spend, about N/(N+1), stands beside it, and the faint line on the bar marks it. A high figure is not a failure: it is the room the check passes with, and it never decides the verdict, which is settled at full precision before any rounding. Basis says where the limit comes from: half a unit of the printed digit, a clause tolerance, a closed form at a numerical tolerance, a limit propagated from rounded printed terms, the worst of N printed cells, a simulation or an estimate at the error of its own method, a mask a clause states, a record compared exactly, or the precision of what a reference implementation gives, the program published with the source or an independent implementation of its text run as printed.',
 				search: 'Search standard, quantity or clause',
 				allDomains: 'All domains',
 				onlyFailing: 'Failing rows only',

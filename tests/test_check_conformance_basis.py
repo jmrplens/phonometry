@@ -223,6 +223,18 @@ def test_a_clause_names_its_clause_and_a_propagation_its_terms() -> None:
     assert ccb.problems_of(_scalar(1.0, 0.1, {"name": "propagated", "terms": 2})) == []
 
 
+def test_a_reference_implementation_names_the_implementation_it_runs() -> None:
+    unnamed = {"name": "reference-implementation"}
+    assert ccb.problems_of(_scalar(0.99579, 1e-5, unnamed)) == [
+        "declares a reference implementation and names none"
+    ]
+    named = {"name": "reference-implementation", "clause": "the program of Annex A"}
+    assert ccb.problems_of(_scalar(0.99579, 1e-5, named)) == []
+    assert words.basis_text({"basis": named}) == (
+        "reference implementation (the program of Annex A)"
+    )
+
+
 def test_a_closed_form_at_the_half_unit_of_its_own_print_is_a_printed_digit() -> None:
     """2500 at 0.05 is a printed figure at its half unit, whatever the row says."""
     problems = ccb.problems_of(_scalar(2500.5, 0.05, {"name": "closed-form"}))

@@ -7985,7 +7985,7 @@
         "value": 0.0025
       },
       "deviation": {
-        "value": -0.0002
+        "value": -0.00024
       },
       "precision": 4,
       "verdict": "pass"
@@ -8461,7 +8461,7 @@
       "verdict": "pass"
     },
     {
-      "id": "psychoacoustics/ecma-418-2-2025-clause-9/hms-fluctuation-strength-of-a-1-khz-4-hz-m-1-overall-60-db-tone-c-f-0-003840572",
+      "id": "psychoacoustics/ecma-418-2-2025-clause-9/hms-fluctuation-strength-of-a-1-khz-4-hz-m-1-overall-60-db-tone-12-s-c-f-0-003840572-outside-the-0-25-of-footnote-47",
       "domain": "psychoacoustics",
       "reference": {
         "cite": "ECMA-418-2:2025 Clause 9",
@@ -8474,13 +8474,13 @@
           }
         ]
       },
-      "quantity": "HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone (c_F=0.003840572)",
+      "quantity": "HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone, 12 s, c_F=0.003840572 (outside the 0.25 % of footnote 47)",
       "kind": "scalar",
       "expected": {
         "value": 1.0
       },
       "computed": {
-        "value": 0.9931
+        "value": 0.9958
       },
       "unit": "vacil_HMS",
       "tolerance": {
@@ -8488,7 +8488,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.0069
+        "value": -0.0042
       },
       "precision": 4,
       "verdict": "pass"
@@ -46438,7 +46438,7 @@
         "value": 0.05
       },
       "deviation": {
-        "value": -0.033
+        "value": -0.0329
       },
       "precision": 3,
       "verdict": "pass"
@@ -46536,7 +46536,7 @@
         "value": 0.005
       },
       "deviation": {
-        "value": 0.0036
+        "value": 0.00359
       },
       "precision": 4,
       "verdict": "pass"

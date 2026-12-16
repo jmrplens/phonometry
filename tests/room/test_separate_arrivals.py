@@ -196,6 +196,43 @@ def test_a_pair_closer_than_the_limits_is_all_early() -> None:
     assert np.all(np.isnan(cut.c80))
 
 
+@pytest.mark.parametrize("decay_filtering", FILTERINGS)
+@pytest.mark.parametrize("limits", [None, OCTAVES[0]], ids=["broadband", "octaves"])
+def test_the_late_part_needs_a_recorded_sample_at_the_limit(
+    limits: tuple[float, float] | None, decay_filtering: str
+) -> None:
+    """The 50 ms sample is the first of the late part; the record must hold it.
+
+    With its direct sound at sample 2400 at 48 kHz, the window of D50 runs to
+    sample 4799 and the late part starts at 4800. A pair whose reflection is
+    sample 4799, the last of the record, says nothing of what follows: D50
+    and C50 are NaN (the record size was taken as the reach, and D50 read 1).
+    One zero more, at sample 4800, is digital silence at the limit: the late
+    part is none and D50 is 1. A reflection at sample 4800 is late.
+    """
+    limit = FIRST + round(0.05 * FS)
+
+    def read(second: int, size: int) -> room.RoomAcousticsResult:
+        record = np.zeros(size)
+        record[FIRST] = 1.0
+        record[second] = 0.5
+        return room.room_parameters(
+            record, FS, limits=limits, decay_filtering=decay_filtering
+        )
+
+    cut = read(limit - 1, limit)
+    assert np.all(np.isnan(cut.d50))
+    assert np.all(np.isnan(cut.c50))
+    silent = read(limit - 1, limit + 1)
+    np.testing.assert_allclose(silent.d50, 1.0, atol=1e-12)
+    assert np.all(np.isnan(silent.c50))
+    late = read(limit, limit + 1)
+    assert np.all(late.d50 < 1.0)
+    assert np.all(np.isfinite(late.c50))
+    if limits is None:
+        np.testing.assert_allclose(late.d50, 0.8, rtol=1e-12)
+
+
 # ---------------------------------------------------------------------------
 # Responses computed from image sources
 # ---------------------------------------------------------------------------

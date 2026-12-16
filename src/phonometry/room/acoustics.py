@@ -1237,13 +1237,14 @@ def _early_energies(
     A band integrated whole (``whole``) holds the response to its last
     arrival. Where the limit falls after that arrival, inside the digital
     silence given after it, the late part is none: the early part is the
-    whole energy of the band and D50 is 1. Where the curve stops before the
-    limit otherwise, or the record given ends before it, the late part is
-    unknown and both are NaN.
+    whole energy of the band and D50 is 1. The sample at the limit is the
+    first of the late part, and the record must hold it: where the curve
+    stops before it otherwise, or the record given ends before it, the late
+    part is unknown and both are NaN.
     """
     onset = record.onset
     stops = [onset.index + round(limit * record.fs) for limit in _EARLY_LIMITS_S]
-    reach = record.size if whole else early.stop - 1
+    reach = (record.size if whole else early.stop) - 1
     kept = [stop for stop in stops if stop <= reach]
     if not kept:
         return [(math.nan, math.nan)] * len(stops)

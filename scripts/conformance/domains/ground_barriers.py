@@ -141,8 +141,10 @@ def _half_plane_il_eq_9_19(
 ) -> float:
     """Insertion loss of a rigid half-plane from Eqs. (9.19a-e)/(9.20) as printed.
 
-    Attenborough 2e p. 407: the angles are taken round the edge from the screen
-    face on the source side, Eq. (9.19d) is used in its angle form
+    Attenborough 2e, Eq. (9.19a) on printed p. 406 (PDF page 425) and
+    Eqs. (9.19b-e) and (9.20) on printed p. 407 (PDF page 426): the angles are
+    taken round the edge from the screen face on the source side, Eq. (9.19d)
+    is used in its angle form
     X = -2 sqrt(2 r0 rr / (lambda R')) cos(Theta / 2), and the insertion loss is
     20 lg |p_free / p_d| with p_free = exp(ikR) / (4 pi R) (Eq. (9.21) without
     ground). The library works in path lengths instead, so the two routes share

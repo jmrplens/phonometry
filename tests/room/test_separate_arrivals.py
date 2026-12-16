@@ -469,8 +469,10 @@ def test_an_int16_record_keeps_a_noise_under_half_a_step(
 def test_a_signed_zero_is_no_step_of_the_grid(zero: float) -> None:
     """Both signed zeros are silence, not the smallest step of the grid.
 
-    Rounding a small negative value to a grid gives -0.0, as storing a noise
-    on int16 does to about half the samples it sends to zero. Were either
+    Rounding a small negative value to a grid in floating point gives -0.0,
+    as rounding a noise to the int16 grid that way does to about half the
+    samples it sends to zero (an int16 itself holds no negative zero). Were
+    either
     zero read as a step, the grid would have a step of nothing and the noise
     on it would read as separate arrivals.
     """

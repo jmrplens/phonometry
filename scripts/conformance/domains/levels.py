@@ -341,9 +341,8 @@ def _chk_long_room_modes() -> Outcome:
     34.5, 42.4, 49.2, 57.4 and 60.1 Hz, with any speed between 344.62 m/s, set
     by the (1,1,0) cell, and 344.7 m/s, set by the (0,0,1) cell, which
     Eq. (2.43), c0 = 20.05 sqrt(T + 273.2), gives between 22.2 and 22.4 degC.
-    The row
-    runs it at 344.66 m/s, the speed Eq. (2.43) gives at 22.3 degC, inside
-    that interval, and judges each cell within half its printed tenth.
+    The row runs it at 344.66 m/s, the speed Eq. (2.43) gives at 22.3 degC,
+    inside that interval, and judges each cell within half its printed tenth.
     """
     printed = np.array([24.6, 34.5, 42.4, 49.2, 57.4, 60.1])
     res = ph.room.room_modes((7.0, 5.0, 3.0), max_frequency=61.0, speed_of_sound=344.66)

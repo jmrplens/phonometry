@@ -15,6 +15,8 @@ anything.
 
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 import reference_data as ref
 
@@ -51,15 +53,11 @@ def _chk_en12354_1_airborne() -> Outcome:
     res = ph.building.predicted_airborne_insulation(
         r_direct=ref.EN12354_1_ANNEX_H3_R_DIRECT, flanking_paths=_annex_h3_paths()
     )
-    expected = ref.EN12354_1_ANNEX_H3_RPRIME_W
     computed = float(res.r_prime_w)
     paths_ok = len(res.paths) == ref.EN12354_1_ANNEX_H3_NUM_PATHS
-    return Outcome(
-        expected=f"R'w {expected} dB ({ref.EN12354_1_ANNEX_H3_NUM_PATHS} paths)",
-        computed=f"R'w {round(computed)} dB ({len(res.paths)} paths, {computed:.2f})",
-        delta=f"{computed - expected:+.2f} dB",
-        passed=paths_ok and round(computed) == expected,
-    )
+    # H.3 prints "R'w = 52,2 = 52 dB": the one-decimal value is the finer print.
+    out = numeric(52.2, computed, 0.05, unit="dB", places=4)
+    return dataclasses.replace(out, passed=out.passed and paths_ok)
 
 
 @register(
@@ -96,18 +94,21 @@ def _chk_en12354_1_dnt_closure() -> Outcome:
     ss = ref.EN12354_1_ANNEX_H3_SEPARATING_AREA
     first = float(ph.building.standardized_level_difference(52.2, v, ss))
     second = float(ph.building.standardized_level_difference(52.7, v, ss))
-    ok = (
-        round(first) == ref.EN12354_1_ANNEX_H3_DNT_W
-        and round(second) == ref.EN12354_1_ANNEX_H3_DNT_W_SECOND
-        # The printed 53.8 dB uses the standard's own V/(3 S) rounding of the
-        # exact 0.32 V/Ss factor (0.18 dB apart).
-        and abs(first - ref.EN12354_1_ANNEX_H3_DNT_W_PRINTED) <= 0.2
+    # H.3 evaluates (5b) as 10 lg[V/(3 Ss)] where the formula prints
+    # 10 lg(0.32 V/Ss), so its 53.8 and 54.3 sit 0.18 dB above (5b); the
+    # rounded 54 dB of both is what (5b) is held to.
+    worst = max(
+        abs(first - ref.EN12354_1_ANNEX_H3_DNT_W),
+        abs(second - ref.EN12354_1_ANNEX_H3_DNT_W_SECOND),
     )
-    return Outcome(
-        expected=f"DnT,w {ref.EN12354_1_ANNEX_H3_DNT_W} dB (printed 53.8/54.3)",
-        computed=f"DnT,w {first:.2f} / {second:.2f} dB",
-        delta=f"{first - ref.EN12354_1_ANNEX_H3_DNT_W_PRINTED:+.2f} dB vs printed",
-        passed=ok,
+    return numeric(
+        0.0,
+        worst,
+        0.5,
+        unit="dB",
+        places=4,
+        expected_label="DnT,w 54 dB in both examples (+/-0.5 dB)",
+        computed_label=f"DnT,w {first:.2f} / {second:.2f} dB",
     )
 
 
@@ -122,16 +123,23 @@ def _chk_en12354_2_impact() -> Outcome:
         ref.EN12354_2_ANNEX_E3_MASS, ref.EN12354_2_ANNEX_E3_FLANKING_MEAN_MASS
     )
     res = ph.building.predicted_impact_insulation(
-        ln_w_eq=round(ln_eq),
+        ln_w_eq=ln_eq,
         delta_l_w=ref.EN12354_2_ANNEX_E3_DELTA_LW,
         k_correction=k,
     )
-    k_ok = int(k) == ref.EN12354_2_ANNEX_E3_K
+    k_ok = abs(float(k) - ref.EN12354_2_ANNEX_E3_K) <= 1e-12
     computed = float(res.l_prime_n_w)
+    # E.3 prints Ln,w,eq = 76,2 = 76 dB and L'n,w = 45 dB.
+    share = max(abs(float(ln_eq) - 76.2) / 0.05, abs(computed - 45.0) / 0.5)
     out = numeric(
-        ref.EN12354_2_ANNEX_E3_LPRIME_N_W, computed, 1e-9, unit="dB", places=6
+        0.0,
+        share,
+        1.0,
+        places=4,
+        expected_label="Ln,w,eq 76.2 dB (+/-0.05), L'n,w 45 dB (+/-0.5), K = 2 dB",
+        computed_label=f"Ln,w,eq {float(ln_eq):.3f} dB, L'n,w {computed:.3f} dB",
     )
-    return Outcome(out.expected, out.computed, out.delta, out.passed and k_ok)
+    return dataclasses.replace(out, passed=out.passed and k_ok)
 
 
 @register(
@@ -143,13 +151,7 @@ def _chk_en12354_2_standardized() -> Outcome:
     # Exact Formula (3): 45 - 10 lg(0.032 x 50) = 42.96 dB. The E.3 chain's own
     # "10 lg(V/30)" rounding gives 42.8 dB; both round to 43 dB.
     lnt = float(ph.building.standardized_impact_level(45.0, 50.0))
-    ok = round(lnt) == 43 and abs(lnt - 42.96) <= 0.01
-    return Outcome(
-        expected="L'nT,w 43 dB (exact 42.96; E.3 prints 42.8)",
-        computed=f"L'nT,w {lnt:.2f} dB",
-        delta=f"{lnt - 42.96:+.3f} dB",
-        passed=ok,
-    )
+    return numeric(43.0, lnt, 0.5, unit="dB", places=4)
 
 
 def _en12354_3_annex_f() -> ph.building.FacadePredictionResult:
@@ -357,20 +359,23 @@ def _chk_iso12999_annex_b_uncertainties() -> Outcome:
         ri - ui, frequencies=ref.ISO12999_1_ANNEX_B_FREQ, one_decimal=True
     ).rating
     u_rw = (float(up) - float(down)) / 2.0
-    ok = (
-        round(u_c, 1) == ref.ISO12999_1_ANNEX_B_U_UNCORR_C
-        and round(u_ctr, 1) == ref.ISO12999_1_ANNEX_B_U_UNCORR_CTR
-        and abs(u_rw - ref.ISO12999_1_ANNEX_B_U_CORR_RW) <= 1e-9
+    worst = max(
+        abs(u_c - ref.ISO12999_1_ANNEX_B_U_UNCORR_C),
+        abs(u_ctr - ref.ISO12999_1_ANNEX_B_U_UNCORR_CTR),
+        abs(u_rw - ref.ISO12999_1_ANNEX_B_U_CORR_RW),
     )
-    return Outcome(
-        expected=(
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=4,
+        expected_label=(
             f"u_uncorr {ref.ISO12999_1_ANNEX_B_U_UNCORR_C} / "
             f"{ref.ISO12999_1_ANNEX_B_U_UNCORR_CTR} dB; "
-            f"u_corr(Rw) {ref.ISO12999_1_ANNEX_B_U_CORR_RW} dB"
+            f"u_corr(Rw) {ref.ISO12999_1_ANNEX_B_U_CORR_RW} dB, each +/-0.05 dB"
         ),
-        computed=f"{u_c:.2f} / {u_ctr:.2f} dB; {u_rw:.2f} dB",
-        delta=f"{u_rw - ref.ISO12999_1_ANNEX_B_U_CORR_RW:+.2f} dB",
-        passed=ok,
+        computed_label=f"{u_c:.4f} / {u_ctr:.4f} dB; {u_rw:.4f} dB",
     )
 
 

@@ -28,6 +28,7 @@ seeded generators.
 from __future__ import annotations
 
 import cmath
+import dataclasses
 import functools
 import math
 import warnings
@@ -333,12 +334,16 @@ def _chk_iso3382_1_interaural_correlation() -> Outcome:
     rng = np.random.default_rng(3382)
     x = rng.standard_normal(t.size) * np.exp(-3.0 * math.log(10.0) * t)
     res = ph.room.interaural_cross_correlation(x, -x, _FS, limits=None)
-    return record(
-        {"IACC": 1.0, "min IACF": -1.0},
-        {
-            "IACC": round(float(res.coefficient[0]), 12),
-            "min IACF": round(float(np.min(res.correlation[0])), 12),
-        },
+    iacc = float(res.coefficient[0])
+    lowest = float(np.min(res.correlation[0]))
+    # Both are exact on paper; the limit is a numerical one.
+    return numeric(
+        0.0,
+        max(abs(iacc - 1.0), abs(lowest + 1.0)),
+        1e-12,
+        places=12,
+        expected_label="IACC 1 and min IACF -1, each +/-1e-12",
+        computed_label=f"IACC {iacc:.12f}, min IACF {lowest:.12f}",
     )
 
 
@@ -356,16 +361,16 @@ def _chk_iso3382_1_stage_support() -> Outcome:
     response[100 + round(0.050 * _FS)] = 0.2
     response[100 + round(0.400 * _FS)] = 0.1
     res = ph.room.stage_support(response, _FS, limits=None)
-    return record(
-        {
-            "ST_Early": round(20.0 * math.log10(0.2), 9),
-            "ST_Late": round(20.0 * math.log10(0.1), 9),
-        },
-        {
-            "ST_Early": round(float(res.early[0]), 9),
-            "ST_Late": round(float(res.late[0]), 9),
-        },
+    early, late = float(res.early[0]), float(res.late[0])
+    # Both are exact on paper; the limit is a numerical one.
+    return numeric(
+        0.0,
+        max(abs(early - 20.0 * math.log10(0.2)), abs(late - 20.0 * math.log10(0.1))),
+        1e-9,
         unit="dB",
+        places=9,
+        expected_label="ST_Early 20 lg 0.2 and ST_Late 20 lg 0.1 dB, each +/-1e-9 dB",
+        computed_label=f"ST_Early {early:.9f} dB, ST_Late {late:.9f} dB",
     )
 
 
@@ -382,11 +387,11 @@ def _chk_iso3382_1_stage_support_uncertainty() -> Outcome:
     naive = ph.room.STAGE_SUPPORT_STANDARD_DEVIATION_DB / math.sqrt(readings)
     return numeric(
         ph.room.STAGE_SUPPORT_SINGLE_NUMBER_STANDARD_DEVIATION_DB,
-        round(naive, 1),
-        1e-12,
+        naive,
+        0.05,
         unit="dB",
         places=4,
-        computed_label=f"1 dB / sqrt({readings}) = {naive:.4f} dB -> 0.3 dB",
+        computed_label=f"1 dB / sqrt({readings}) = {naive:.4f} dB",
     )
 
 
@@ -473,12 +478,8 @@ def _chk_iso3382_1_single_number_bands() -> Outcome:
     return record(
         {"G_m": 0.45, "J_LFm": 0.35},
         {
-            "G_m": round(
-                ph.room.single_number_average("G", values, frequencies=freqs), 12
-            ),
-            "J_LFm": round(
-                ph.room.single_number_average("J_LF", values, frequencies=freqs), 12
-            ),
+            "G_m": ph.room.single_number_average("G", values, frequencies=freqs),
+            "J_LFm": ph.room.single_number_average("J_LF", values, frequencies=freqs),
         },
     )
 
@@ -516,9 +517,7 @@ def _chk_iso3382_1_receiver_positions() -> Outcome:
     return record(
         {"500 seats": 6.0, "1000 seats": 8.0, "2000 seats": 10.0},
         {
-            f"{seats} seats": round(
-                float(np.asarray(ph.room.min_receiver_positions(seats))), 12
-            )
+            f"{seats} seats": float(np.asarray(ph.room.min_receiver_positions(seats)))
             for seats in (500, 1000, 2000)
         },
     )
@@ -575,7 +574,7 @@ def _chk_iso3382_1_third_octave_mid() -> Outcome:
             for index, band in enumerate((400.0, 500.0, 630.0, 800.0, 1000.0, 1250.0))
         },
         {
-            f"band {index + 1}": float(np.round(_nominal_third_octave(centre), 0))
+            f"band {index + 1}": _nominal_third_octave(centre)
             for index, centre in enumerate(picked)
         },
         unit="Hz",
@@ -686,49 +685,58 @@ def _two_impulses() -> np.ndarray:
 @register(
     "Room & building acoustics",
     "ISO 3382-2:2008 7.3 NOTE",
-    "T20 of a damped mode at B T = 5 in the 125 Hz octave, time-reversed analysis",
+    "T20 of a damped mode at B T = 5 in the 125 Hz octave, time-reversed analysis, "
+    "within the 2.5 % of an octave band of ISO 3382-2:2008 4.3.4",
 )
 def _chk_iso3382_2_time_reversed_limit() -> Outcome:
     # The NOTE gives the time-reversed analysis its own limit: "the lower
     # limit conditions for reliable results are BT > 4 and T > Tdet/4". A mode
     # that decays in 5/B, 56 ms in this band, is inside it and far under the
     # B T > 16 of a forward analysis, which reads this same response 22 %
-    # long, and 62 % long when the mode starts at zero. The time-reversed
-    # reading is 0.97 % long.
+    # long, and 62 % long when the mode starts at zero. The NOTE prints no
+    # figure for "reliable"; the one ISO 3382-2 prints for the accuracy of a
+    # decay time is that of the precision method, 4.3.4: "better than 2,5 %
+    # in octave bands". The row compares with the decay time of the mode
+    # itself at that limit.
     decay_time = 5.0 / _OCTAVE_125.bandwidth
     res = _band_parameters(_OCTAVE_125, _damped_mode(_OCTAVE_125, decay_time))
-    return numeric(decay_time, float(res.t20[0]), 0.015, unit="s", rel=True, places=5)
+    return numeric(decay_time, float(res.t20[0]), 0.025, unit="s", rel=True, places=5)
 
 
 @register(
     "Room & building acoustics",
     "ISO 3382-1:2009 Eq. (6)",
-    "T20 of a damped mode at B T = 16 in the 125 Hz octave, forward analysis",
+    "T20 of a damped mode at B T = 16 in the 125 Hz octave, forward analysis, "
+    "within the 2.5 % of an octave band of ISO 3382-2:2008 4.3.4",
 )
 def _chk_iso3382_1_forward_limit() -> Outcome:
     # "Using traditional forward analysis, the lower limits for reliable
     # results shall be according to Equations (6) and (7)", and Equation (6)
-    # is BT > 16. At that limit the filter adds 0.82 % to the decay time of
-    # the mode, 16/B = 179 ms.
+    # is BT > 16. Reliable is held to the accuracy ISO 3382-2:2008 4.3.4
+    # prints for the precision method, "better than 2,5 % in octave bands",
+    # against the decay time of the mode, 16/B = 179 ms.
     decay_time = 16.0 / _OCTAVE_125.bandwidth
     res = _band_parameters(
         _OCTAVE_125, _damped_mode(_OCTAVE_125, decay_time), decay_filtering="forward"
     )
-    return numeric(decay_time, float(res.t20[0]), 0.02, unit="s", rel=True, places=5)
+    return numeric(decay_time, float(res.t20[0]), 0.025, unit="s", rel=True, places=5)
 
 
 @register(
     "Room & building acoustics",
     "ISO 3382-1:2009 Annex A (informative) A.2.2",
-    "EDT of a damped mode at B T = 16 in the 125 Hz octave",
+    "EDT of a damped mode at B T = 16 in the 125 Hz octave, within the "
+    "relative 5 % just noticeable difference of ISO 3382-1:2009 Table A.1",
 )
 def _chk_iso3382_1_early_decay_time() -> Outcome:
     # A.2.2 takes the early decay time from the "best-fit linear regression
     # line of the initial 10 dB (between 0 dB and -10 dB) of the decay", which
-    # on a single exponential is the decay time itself. Measured 0.05 % long.
+    # on a single exponential is the decay time itself. The figure ISO 3382-1
+    # prints for EDT is its just noticeable difference, "Rel. 5 %" in
+    # Table A.1.
     decay_time = 16.0 / _OCTAVE_125.bandwidth
     res = _band_parameters(_OCTAVE_125, _damped_mode(_OCTAVE_125, decay_time))
-    return numeric(decay_time, float(res.edt[0]), 0.01, unit="s", rel=True, places=5)
+    return numeric(decay_time, float(res.edt[0]), 0.05, unit="s", rel=True, places=5)
 
 
 @register(
@@ -834,7 +842,7 @@ def _chk_iso3382_1_stage_support_band() -> Outcome:
         response, _FS, limits=_OCTAVE_250.limits, fraction=_OCTAVE_250.fraction
     )
     return numeric(
-        20.0 * math.log10(0.2), float(res.early[0]), 0.01, unit="dB", places=4
+        20.0 * math.log10(0.2), float(res.early[0]), 1e-10, unit="dB", places=4
     )
 
 
@@ -878,14 +886,23 @@ def _chk_iso3382_2_nonlinearity() -> Outcome:
 #   ensemble, so its rows state how many draws were averaged.
 #
 # Every generator is seeded and the seeds are written here, so the table is
-# the same on every run. No standard prints a limit for these errors, so each
-# cell has its own, set from the value measured by one of two rules. A cell
-# of modes or impulses holds no draw: its limits are twice the magnitude
-# measured, and not under 0.05 % of a decay time, 0.01 dB, 0.001 of D50 or
-# 0.05 ms, so that an error grown to more than twice its size fails its row
-# wherever the limit is not that floor. A cell of draws: three standard
-# errors of its mean, 3 s / sqrt(n) with s the standard deviation measured
-# over the n draws, and 1.5 s on the spread.
+# the same on every run. No standard prints a limit for the error of the band
+# analysis itself, so each cell is held to the figure ISO 3382 prints for the
+# accuracy of its quantity. A cell of modes holds no draw, and its mean and
+# its spread are held to: for T20 and T30, the nominal accuracy of the
+# precision method, "better than 2,5 % in octave bands and better than 5 % in
+# one-third-octave bands" (ISO 3382-2:2008, 4.3.4, stated in Annex A as the
+# coefficient of variation of the decay time); for EDT, C80 and D50, the just
+# noticeable difference of ISO 3382-1:2009, Table A.1 (rel. 5 %, 1 dB and
+# 0.05), C50 borrowing that of C80, the only clarity the table gives; and for
+# the centre time, whose truth is a closed form, one sample period, the bound
+# of the end term of the rectangle rule it is summed with. A cell of draws
+# holds its mean to three standard errors, 3 s / sqrt(n) with s the standard
+# deviation of its n draws, and its spread to the equation the clause gives
+# for it where there is one: Equations (4) and (5) of ISO 3382-1:2009, 7.1
+# for T20 and T30, and Equation (A.4) with Table A.1 of ISO 3382-2:2008 for
+# EDT. The spread of C80 and of stage support has no such equation and no
+# row.
 #
 # The last row of each band of damped modes is the forward analysis under its
 # limit, and it is read the other way: its error against the truth has to be
@@ -1213,8 +1230,8 @@ def _register_error_cell(
     errors: Callable[[], np.ndarray],
     *,
     unit: str,
-    mean_limit: float,
-    spread_limit: float,
+    mean_limit: float | None,
+    spread_limit: float | None,
     places: int = 2,
     energetic: bool = False,
     spread_standard: str | None = None,
@@ -1226,8 +1243,10 @@ def _register_error_cell(
     :param subject: Quantity, responses, band and conditions of the cell.
     :param errors: The errors of the cell, one per response.
     :param unit: Unit of the errors.
-    :param mean_limit: Limit on the magnitude of the mean error.
-    :param spread_limit: Limit on the standard deviation of the errors.
+    :param mean_limit: Limit on the magnitude of the mean error, or ``None``
+        for three standard errors of the mean of the draws.
+    :param spread_limit: Limit on the standard deviation of the errors, or
+        ``None`` where no clause gives one, and the cell has no spread row.
     :param places: Decimals both rows are reported at.
     :param energetic: Average the errors as energies, for levels whose
         truth is a ratio of mean energies.
@@ -1239,22 +1258,32 @@ def _register_error_cell(
     def mean_row() -> Outcome:
         values = errors()
         mean = _energy_mean(values) if energetic else float(np.mean(values))
-        return numeric(0.0, mean, mean_limit, unit=unit, places=places)
+        # A cell of draws: three standard errors of its mean, from the draws.
+        limit = (
+            3.0 * float(np.std(values, ddof=1)) / math.sqrt(values.size)
+            if mean_limit is None
+            else mean_limit
+        )
+        return numeric(0.0, mean, limit, unit=unit, places=places)
+
+    mean_name = "error of the mean energy" if energetic else "mean error"
+    register(_DECAY_ERROR, standard, f"{subject}: {mean_name}")(mean_row)
+    if spread_limit is None:
+        return
+    upper = spread_limit
 
     def spread_row() -> Outcome:
         spread = float(np.std(errors()))
         basis = f" ({spread_basis})" if spread_basis else ""
         return mask(
-            expected=f"at most {_fmt(spread_limit, unit, places)}{basis}",
+            expected=f"at most {_fmt(upper, unit, places)}{basis}",
             computed=_fmt(spread, unit, places),
             deviation=spread,
-            upper=spread_limit,
+            upper=upper,
             unit=unit,
             places=places,
         )
 
-    mean_name = "error of the mean energy" if energetic else "mean error"
-    register(_DECAY_ERROR, standard, f"{subject}: {mean_name}")(mean_row)
     register(
         _DECAY_ERROR,
         spread_standard or standard,
@@ -1267,49 +1296,59 @@ _EQ_6 = "ISO 3382-1:2009 Eq. (6)"
 _NOISE_5_3_3 = "ISO 3382-1:2009 5.3.3"
 
 
+#: Where the limit of a decay time comes from: the nominal accuracy of the
+#: precision method for T20 and T30, and the just noticeable difference for
+#: EDT.
+_PRECISION_METHOD = "ISO 3382-2:2008 4.3.4 and Annex A (informative)"
+_EDT_JND = "ISO 3382-1:2009 Annex A (informative) Table A.1"
+
+#: The nominal accuracy of the precision method, in %, by band: "better than
+#: 2,5 % in octave bands and better than 5 % in one-third-octave bands"
+#: (ISO 3382-2:2008, 4.3.4).
+_PRECISION_ACCURACY: dict[_DecayBand, float] = {
+    _OCTAVE_125: 2.5,
+    _OCTAVE_1K: 2.5,
+    _THIRD_100: 5.0,
+}
+
+#: The just noticeable difference of EDT, "Rel. 5 %" (ISO 3382-1:2009,
+#: Table A.1), in %.
+_EDT_JND_PERCENT = 5.0
+
+
+def _decay_time_limit(quantity: str, band: _DecayBand) -> tuple[float, str]:
+    """The limit in % on the error of a decay time, and where it is printed."""
+    if quantity == "EDT":
+        return _EDT_JND_PERCENT, _EDT_JND
+    return _PRECISION_ACCURACY[band], _PRECISION_METHOD
+
+
 class _ModeCell(NamedTuple):
-    """One cell of damped modes and the limits in % on its mean and spread."""
+    """One cell of damped modes: quantity, clause, filtering and B T."""
 
     quantity: str
     standard: str
     filtering: _Filtering
     product: int
-    mean_limit: float
-    spread_limit: float
 
 
-#: The cells of damped modes of each band, each with its own limits: twice
-#: the magnitude measured, and not under 0.05 %.
+#: The cells of damped modes of each band; each is held to
+#: :func:`_decay_time_limit` on its mean and on its spread.
 _MODE_CELLS: dict[_DecayBand, tuple[_ModeCell, ...]] = {
-    _OCTAVE_125: (
-        _ModeCell("T20", _NOTE_7_3, "time_reversed", 4, 4.7, 2.8),
-        _ModeCell("T20", _NOTE_7_3, "time_reversed", 5, 1.1, 0.74),
-        _ModeCell("T20", _NOTE_7_3, "time_reversed", 8, 0.54, 0.28),
-        _ModeCell("T20", _NOTE_7_3, "time_reversed", 16, 0.2, 0.11),
-        _ModeCell("T30", _NOTE_7_3, "time_reversed", 5, 0.55, 0.23),
-        _ModeCell("T30", _NOTE_7_3, "time_reversed", 16, 0.063, 0.05),
-        _ModeCell("EDT", _EDT, "time_reversed", 8, 0.9, 1.9),
-        _ModeCell("EDT", _EDT, "time_reversed", 16, 0.36, 0.28),
-        _ModeCell("T20", _EQ_6, "forward", 16, 2.1, 0.27),
-        _ModeCell("T20", _EQ_6, "forward", 32, 0.18, 0.05),
-    ),
-    _THIRD_100: (
-        _ModeCell("T20", _NOTE_7_3, "time_reversed", 4, 3.0, 0.2),
-        _ModeCell("T20", _NOTE_7_3, "time_reversed", 5, 0.86, 0.12),
-        _ModeCell("T20", _NOTE_7_3, "time_reversed", 8, 0.075, 0.05),
-        _ModeCell("T20", _NOTE_7_3, "time_reversed", 16, 0.05, 0.05),
-        _ModeCell("T30", _NOTE_7_3, "time_reversed", 5, 0.37, 0.073),
-        _ModeCell("T30", _NOTE_7_3, "time_reversed", 16, 0.05, 0.05),
-        _ModeCell("EDT", _EDT, "time_reversed", 8, 0.17, 0.12),
-        _ModeCell("EDT", _EDT, "time_reversed", 16, 0.05, 0.05),
-        _ModeCell("T20", _EQ_6, "forward", 16, 1.0, 0.05),
-        _ModeCell("T20", _EQ_6, "forward", 32, 0.05, 0.05),
-    ),
+    band: (
+        _ModeCell("T20", _NOTE_7_3, "time_reversed", 4),
+        _ModeCell("T20", _NOTE_7_3, "time_reversed", 5),
+        _ModeCell("T20", _NOTE_7_3, "time_reversed", 8),
+        _ModeCell("T20", _NOTE_7_3, "time_reversed", 16),
+        _ModeCell("T30", _NOTE_7_3, "time_reversed", 5),
+        _ModeCell("T30", _NOTE_7_3, "time_reversed", 16),
+        _ModeCell("EDT", _EDT, "time_reversed", 8),
+        _ModeCell("EDT", _EDT, "time_reversed", 16),
+        _ModeCell("T20", _EQ_6, "forward", 16),
+        _ModeCell("T20", _EQ_6, "forward", 32),
+    )
+    for band in (_OCTAVE_125, _THIRD_100)
 }
-
-#: Least mean error in % of the forward analysis at B T = 5, by band: a little
-#: over half the 45.8 % and 28.0 % measured.
-_FORWARD_UNDER_LIMIT: dict[_DecayBand, float] = {_OCTAVE_125: 25.0, _THIRD_100: 15.0}
 
 
 def _register_damped_mode_cells() -> None:
@@ -1317,20 +1356,22 @@ def _register_damped_mode_cells() -> None:
     for band, cells in _MODE_CELLS.items():
         for cell in cells:
             _register_mode_cell(band, cell)
-        _register_forward_under_limit(band, _FORWARD_UNDER_LIMIT[band])
+        _register_forward_under_limit(band, _PRECISION_ACCURACY[band])
 
 
 def _register_mode_cell(band: _DecayBand, cell: _ModeCell) -> None:
     analysis = "time-reversed" if cell.filtering == "time_reversed" else "forward"
+    limit, basis = _decay_time_limit(cell.quantity, band)
     _register_error_cell(
         cell.standard,
         f"{cell.quantity} of 8 damped modes, {band.name}, B T = {cell.product}, "
-        f"{analysis} analysis",
+        f"{analysis} analysis, within {limit:g} % ({basis})",
         lambda: _damped_mode_errors(band, cell.product, cell.filtering)[cell.quantity],
         unit="%",
-        mean_limit=cell.mean_limit,
-        spread_limit=cell.spread_limit,
+        mean_limit=limit,
+        spread_limit=limit,
         places=3,
+        spread_standard=basis,
     )
 
 
@@ -1342,7 +1383,10 @@ def _register_forward_under_limit(band: _DecayBand, least: float) -> None:
     analysis to B T > 16 because "the decay curve can be influenced by the
     filter", and a build whose forward analysis read these modes as well as
     the time-reversed one does, 0.5 % long, would not be running the
-    traditional analysis the option names.
+    traditional analysis the option names. The row reads the reliability the
+    in-limit rows hold the other way round: the error is at least the
+    accuracy ISO 3382-2:2008, 4.3.4 prints for the precision method in the
+    band, 2.5 % in an octave and 5 % in a one-third octave.
     """
 
     def under_limit_row() -> Outcome:
@@ -1360,19 +1404,20 @@ def _register_forward_under_limit(band: _DecayBand, least: float) -> None:
         _DECAY_ERROR,
         "ISO 3382-2:2008 Eq. (4)",
         f"T20 of 8 damped modes, {band.name}, B T = 5, forward analysis "
-        "under its limit: mean error",
+        f"under its limit: mean error, at least {least:g} % ({_PRECISION_METHOD})",
     )(under_limit_row)
 
 
-#: The cells of a damped mode under noise: band, quantity, clause, dynamic
-#: range in dB, and the limits in % on the mean error and on its spread.
+#: The cells of a damped mode under noise: band, quantity, clause and dynamic
+#: range in dB. The mean is held to three standard errors of its draws and
+#: the spread to :func:`_decay_time_limit`.
 _NOISY_CELLS = (
-    (_OCTAVE_1K, "T20", _NOISE_5_3_3, 46, 0.47, 0.94),
-    (_OCTAVE_1K, "T30", _NOISE_5_3_3, 54, 0.22, 0.43),
-    (_OCTAVE_1K, "EDT", _EDT, 35, 0.37, 0.74),
-    (_THIRD_100, "T20", _NOISE_5_3_3, 46, 1.7, 3.3),
-    (_THIRD_100, "T30", _NOISE_5_3_3, 54, 0.99, 2.0),
-    (_THIRD_100, "EDT", _EDT, 35, 1.7, 3.4),
+    (_OCTAVE_1K, "T20", _NOISE_5_3_3, 46),
+    (_OCTAVE_1K, "T30", _NOISE_5_3_3, 54),
+    (_OCTAVE_1K, "EDT", _EDT, 35),
+    (_THIRD_100, "T20", _NOISE_5_3_3, 46),
+    (_THIRD_100, "T30", _NOISE_5_3_3, 54),
+    (_THIRD_100, "EDT", _EDT, 35),
 )
 
 
@@ -1382,28 +1427,23 @@ def _register_noisy_mode_cells() -> None:
     Each at the least dynamic range its validity flag asks for: 35 dB for the
     early decay time, 46 dB for T20 and 54 dB for T30.
     """
-    for band, quantity, standard, range_db, mean_limit, spread_limit in _NOISY_CELLS:
-        _register_noisy_mode_cell(
-            band, quantity, standard, range_db, mean_limit, spread_limit
-        )
+    for band, quantity, standard, range_db in _NOISY_CELLS:
+        _register_noisy_mode_cell(band, quantity, standard, range_db)
 
 
 def _register_noisy_mode_cell(
-    band: _DecayBand,
-    quantity: str,
-    standard: str,
-    range_db: int,
-    mean_limit: float,
-    spread_limit: float,
+    band: _DecayBand, quantity: str, standard: str, range_db: int
 ) -> None:
+    limit, basis = _decay_time_limit(quantity, band)
     _register_error_cell(
         standard,
         f"{quantity} of a damped mode of 1 s, {band.name}, dynamic range "
         f"{range_db} dB, {_NOISY_DRAWS} draws",
         lambda: _noisy_mode_errors(band, float(range_db))[quantity],
         unit="%",
-        mean_limit=mean_limit,
-        spread_limit=spread_limit,
+        mean_limit=None,
+        spread_limit=limit,
+        spread_standard=basis,
     )
 
 
@@ -1414,6 +1454,10 @@ _EQ_4_5 = MappingProxyType({"T20": (0.88, 1.90), "T30": (0.55, 1.52)})
 #: The decays an integrated impulse response is worth for the uncertainty,
 #: ISO 3382-1:2009, 7.2.
 _DECAYS_7_2 = 10
+
+#: G and H of ISO 3382-2:2008, Equation (A.4), for an evaluation range of
+#: 10 dB, that of EDT, and gamma = 5 (Table A.1): 175 % and 3.32.
+_TABLE_A1_D10 = (1.75, 3.32)
 
 
 def _expected_spread_percent(
@@ -1437,17 +1481,22 @@ def _register_decaying_noise_cells() -> None:
     the n = 10 of 7.2 (3.60 % and 2.22 % in the 1 kHz octave at T = 1 s,
     14.15 % and 8.70 % in the 100 Hz one-third octave at T = 2 s; with n
     infinite, 3.30 %, 2.06 %, 12.97 % and 8.11 %). The spread of EDT, which
-    the clause gives no equation for, is held to about 1.5 times what it
-    measures.
+    ISO 3382-1 gives no equation for, is held to Equation (A.4) of
+    ISO 3382-2:2008 with the G and H its Table A.1 prints for an evaluation
+    range of 10 dB, with N = 1 and the same n = 10: 7.58 % in the 1 kHz
+    octave at T = 1 s. The mean of every cell is held to three standard
+    errors of its draws, and the spread of C80 has no row.
     """
-    for quantity, band, decay_time, mean_limit in (
-        ("T20", _OCTAVE_1K, 1.0, 1.8),
-        ("T30", _OCTAVE_1K, 1.0, 1.1),
-        ("EDT", _OCTAVE_1K, 1.0, 3.1),
-        ("T20", _THIRD_100, 2.0, 5.3),
-        ("T30", _THIRD_100, 2.0, 3.6),
+    for quantity, band, decay_time in (
+        ("T20", _OCTAVE_1K, 1.0),
+        ("T30", _OCTAVE_1K, 1.0),
+        ("EDT", _OCTAVE_1K, 1.0),
+        ("T20", _THIRD_100, 2.0),
+        ("T30", _THIRD_100, 2.0),
     ):
         if quantity == "EDT":
+            prefactor, decay_term = _TABLE_A1_D10
+            product = band.bandwidth * decay_time
             _register_decaying_noise_cell(
                 _EDT,
                 quantity,
@@ -1455,8 +1504,13 @@ def _register_decaying_noise_cells() -> None:
                 decay_time,
                 32,
                 unit="%",
-                mean_limit=mean_limit,
-                spread_limit=8.7,
+                mean_limit=None,
+                spread_limit=100.0
+                * prefactor
+                * math.sqrt((1.0 + decay_term / _DECAYS_7_2) / product),
+                spread_standard="ISO 3382-2:2008 Annex A (informative) Eq. (A.4) "
+                "and Table A.1",
+                spread_basis="Eq. (A.4), D = 10 dB, N = 1, n = 10",
             )
             continue
         _register_decaying_noise_cell(
@@ -1466,24 +1520,14 @@ def _register_decaying_noise_cells() -> None:
             decay_time,
             32,
             unit="%",
-            mean_limit=mean_limit,
+            mean_limit=None,
             spread_limit=_expected_spread_percent(quantity, band, decay_time),
             spread_standard="ISO 3382-1:2009 7.1 Eq. (4), (5) and 7.2",
             spread_basis="Eq. (4) and (5), N = 1, n = 10",
         )
-    for band, mean_limit, spread_limit in (
-        (_OCTAVE_1K, 0.41, 1.6),
-        (_THIRD_100, 2.1, 7.9),
-    ):
+    for band in (_OCTAVE_1K, _THIRD_100):
         _register_decaying_noise_cell(
-            _A80,
-            "C80",
-            band,
-            0.3,
-            60,
-            unit="dB",
-            mean_limit=mean_limit,
-            spread_limit=spread_limit,
+            _A80, "C80", band, 0.3, 60, unit="dB", mean_limit=None, spread_limit=None
         )
 
 
@@ -1495,8 +1539,8 @@ def _register_decaying_noise_cell(
     draws: int,
     *,
     unit: str,
-    mean_limit: float,
-    spread_limit: float,
+    mean_limit: float | None,
+    spread_limit: float | None,
     spread_standard: str | None = None,
     spread_basis: str = "",
 ) -> None:
@@ -1514,25 +1558,29 @@ def _register_decaying_noise_cell(
     )
 
 
-#: Clause, unit, decimals and the limits on mean and spread of each energy
-#: quantity of a damped mode, in the one-third octave and in the octave:
-#: twice the magnitude measured, and not under 0.01 dB, 0.001 or 0.05 ms.
+#: One sample period in ms: the bound of the end term of the rectangle rule
+#: the centre time of a damped mode is summed with, against its closed form.
+_ONE_SAMPLE_MS = 1000.0 / _FS
+
+#: Clause, unit, decimals, the limit on mean and spread of each energy
+#: quantity of a damped mode, and where the limit comes from: the just
+#: noticeable difference of ISO 3382-1:2009, Table A.1 (1 dB for C80, which
+#: C50 borrows as the table prints none for it, and 0.05 for D50) and one
+#: sample period for the centre time.
 _TONE_CELLS = (
-    ("C50", _A80, "dB", 3, (0.88, 0.01), (0.11, 0.01)),
-    ("C80", _A80, "dB", 3, (0.22, 0.01), (0.025, 0.01)),
-    ("D50", _A11, "", 4, (0.039, 0.001), (0.0022, 0.001)),
-    ("Ts", _A13, "ms", 3, (0.05, 0.05), (0.05, 0.05)),
+    ("C50", _A80, "dB", 3, 1.0, "JND of C80, ISO 3382-1:2009 Table A.1; none for C50"),
+    ("C80", _A80, "dB", 3, 1.0, "JND, ISO 3382-1:2009 Table A.1"),
+    ("D50", _A11, "", 4, 0.05, "JND, ISO 3382-1:2009 Table A.1"),
+    ("Ts", _A13, "ms", 4, _ONE_SAMPLE_MS, "one sample period"),
 )
 
 
 def _register_tone_cells() -> None:
     """Energy ratios and centre time of a damped mode, start given."""
-    for column, (band, decay_time) in enumerate(
-        ((_THIRD_100, 0.5), (_OCTAVE_125, 0.3))
-    ):
-        for quantity, standard, unit, places, *limits in _TONE_CELLS:
+    for band, decay_time in ((_THIRD_100, 0.5), (_OCTAVE_125, 0.3)):
+        for quantity, standard, unit, places, limit, basis in _TONE_CELLS:
             _register_tone_cell(
-                band, decay_time, quantity, standard, unit, places, limits[column]
+                band, decay_time, quantity, standard, unit, places, (limit, basis)
             )
 
 
@@ -1543,15 +1591,17 @@ def _register_tone_cell(
     standard: str,
     unit: str,
     places: int,
-    limits: tuple[float, float],
+    limit: tuple[float, str],
 ) -> None:
+    value, basis = limit
     _register_error_cell(
         standard,
-        f"{quantity} of 8 damped modes, T = {decay_time:g} s, {band.name}",
+        f"{quantity} of 8 damped modes, T = {decay_time:g} s, {band.name}, "
+        f"within {_fmt(value, unit, 6)} ({basis})",
         lambda: _tone_errors(band, decay_time)[quantity],
         unit=unit,
-        mean_limit=limits[0],
-        spread_limit=limits[1],
+        mean_limit=value,
+        spread_limit=value,
         places=places,
     )
 
@@ -1588,28 +1638,16 @@ def _register_two_impulse_cell(
 
 def _register_stage_support_cells() -> None:
     """Stage support of the ensemble, in the bands under the default range."""
-    for quantity, standard, cells in (
-        (
-            "ST_Early",
-            "ISO 3382-1:2009 Annex C (informative) Eq. (C.1)",
-            ((1.0, 3.2), (0.66, 2.1), (0.44, 1.4)),
-        ),
-        (
-            "ST_Late",
-            "ISO 3382-1:2009 Annex C (informative) Eq. (C.2)",
-            ((0.64, 2.1), (0.43, 1.4), (0.33, 1.1)),
-        ),
+    for quantity, standard in (
+        ("ST_Early", "ISO 3382-1:2009 Annex C (informative) Eq. (C.1)"),
+        ("ST_Late", "ISO 3382-1:2009 Annex C (informative) Eq. (C.2)"),
     ):
-        for column, (band, limits) in enumerate(zip(_STAGE_BANDS, cells, strict=True)):
-            _register_stage_support_cell(quantity, standard, band, column, limits)
+        for column, band in enumerate(_STAGE_BANDS):
+            _register_stage_support_cell(quantity, standard, band, column)
 
 
 def _register_stage_support_cell(
-    quantity: str,
-    standard: str,
-    band: _DecayBand,
-    column: int,
-    limits: tuple[float, float],
+    quantity: str, standard: str, band: _DecayBand, column: int
 ) -> None:
     _register_error_cell(
         standard,
@@ -1617,8 +1655,8 @@ def _register_stage_support_cell(
         "40 draws",
         lambda: _stage_support_levels()[quantity][:, column],
         unit="dB",
-        mean_limit=limits[0],
-        spread_limit=limits[1],
+        mean_limit=None,
+        spread_limit=None,
         energetic=True,
     )
 
@@ -2426,10 +2464,16 @@ def _chk_iso10140_1_table_k2() -> Outcome:
     # midband frequency of each nominal band (100 Hz is band 20), rounded to
     # 0.1 dB as Table K.2 prints it.
     exact = 10.0 ** (np.arange(20, 38) / 10.0)
-    design = np.round(_analytic_weighting_db("A", exact), 1)
+    design = _analytic_weighting_db("A", exact)
     printed = np.fromiter(ph.building.RAINFALL_A_WEIGHTING.values(), dtype=float)
-    matching = int(np.sum(np.abs(design - printed) <= 1e-9))
-    return count(matching, printed.size, subject="bands")
+    return numeric(
+        0.0,
+        float(np.max(np.abs(design - printed))),
+        0.05,
+        unit="dB",
+        places=4,
+        expected_label="max abs(A(f_exact) - C_j) <= 0.05 dB",
+    )
 
 
 @register(
@@ -2524,15 +2568,22 @@ def _chk_iso10140_1_formula_j2_limit() -> Outcome:
     below = ph.building.laboratory_joint_insulation(
         [50.0], [50.0 + margin - 0.1], frequencies=[1000.0]
     )
-    formula = round(float(at_six.r_s[0]) - 50.0, 1)
+    formula = float(at_six.r_s[0]) - 50.0
     applied = float(below.r_s[0]) - 50.0
     printed = ref.ISO10140_1_J1_LIMIT_CORRECTION_DB
-    ok = math.isclose(formula, printed) and math.isclose(applied, printed)
-    return Outcome(
-        expected=f"{printed} dB at and below a {margin:g} dB margin",
-        computed=f"Formula (J.2) at {margin:g} dB {formula} dB, applied below {applied:.1f} dB",
-        delta="exact" if ok else "differs",
-        passed=ok,
+    out = numeric(
+        printed,
+        formula,
+        0.05,
+        unit="dB",
+        places=4,
+        computed_label=(
+            f"Formula (J.2) at {margin:g} dB {formula:.4f} dB, "
+            f"applied below {applied:.4f} dB"
+        ),
+    )
+    return dataclasses.replace(
+        out, passed=out.passed and abs(applied - printed) <= 1e-12
     )
 
 
@@ -3136,14 +3187,15 @@ def _chk_iso10848_loss_factor() -> Outcome:
 
 @register(
     "Room & building acoustics",
-    "ISO 12354-1:2017 Formula (20) vs Hopkins Eq. 2.201 (6 mm glass)",
+    "ISO 12354-1:2017 B.3 (key of Formula (B.2)) vs Hopkins Eq. 2.201 (6 mm glass)",
     "Flanking critical frequency (c0²/1.8·cL·h) vs plate coincidence "
-    "(c0²/2π · sqrt(m''/B'))",
+    "(c0²/2π · sqrt(m''/B')) times (2π/√12)/1.8",
 )
 def _chk_flanking_critical_frequency() -> Outcome:
-    # The 1.8 constant rounds 2π/√12, so for a plate whose bending stiffness
-    # and mass are mutually consistent the two independent formulas must
-    # agree to within that rounding (< 1 %).
+    # The 1.8 of the key rounds 2π/√12 = 1.8138, so for a plate whose bending
+    # stiffness and mass are mutually consistent the key's frequency is the
+    # coincidence frequency times (2π/√12)/1.8 exactly: compared at a
+    # numerical tolerance, which holds the library to the printed 1.8.
     e, rho, nu, h, c0 = 6.2e10, 2500.0, 0.24, 0.006, 343.0
     c_l = math.sqrt(e / (rho * (1.0 - nu**2)))
     fc_flank = ph.building.critical_frequency(c_l, h, speed_of_sound=c0)
@@ -3152,7 +3204,8 @@ def _chk_flanking_critical_frequency() -> Outcome:
         ph.vibration.plate_bending_stiffness(e, h, nu),
         speed_of_sound=c0,
     )
-    return numeric(fc_coinc, fc_flank, 0.01, rel=True, unit="Hz", places=1)
+    exact = fc_coinc * (2.0 * math.pi / math.sqrt(12.0)) / 1.8
+    return numeric(exact, fc_flank, 1e-12, rel=True, unit="Hz", places=1)
 
 
 # --- Dynamic stiffness of resilient materials (EN 29052-1:1992) ---
@@ -3175,7 +3228,7 @@ def _chk_en29052_apparent() -> Outcome:
 def _chk_en29052_enclosed_gas() -> Outcome:
     # NOTE: s'a = 111/d MN/m3 for d in mm; the closed form gives 100/0.9 = 111.11.
     sa_mn = float(ph.materials.enclosed_gas_stiffness(0.020, 0.9)) / 1e6  # d = 20 mm
-    return numeric(111.111111 / 20.0, sa_mn, 1e-4, unit="MN/m³", places=5)
+    return numeric(111.0 / 20.0, sa_mn, 0.5 / 20.0, unit="MN/m³", places=5)
 
 
 @register(
@@ -3416,12 +3469,15 @@ def _chk_hopkins_wall_tie_resonance() -> Outcome:
     tied = ph.building.mass_spring_mass_resonance(
         140.0, 140.0, 0.075, tie_stiffness_per_area=ties
     )
-    ok = round(untied) == 26 and round(tied) == 50
-    return Outcome(
-        expected="26 Hz (no ties) / 50 Hz (2.5 ties/m2, k = 2 MN/m)",
-        computed=f"{untied:.2f} Hz / {tied:.2f} Hz",
-        delta=f"{untied - 26.0:+.2f} / {tied - 50.0:+.2f} Hz",
-        passed=ok,
+    worst = max(abs(untied - 26.0), abs(tied - 50.0))
+    return numeric(
+        0.0,
+        worst,
+        0.5,
+        unit="Hz",
+        places=3,
+        expected_label="26 Hz (no ties) / 50 Hz (ties), each +/-0.5 Hz",
+        computed_label=f"{untied:.2f} Hz / {tied:.2f} Hz",
     )
 
 
@@ -3481,7 +3537,7 @@ def _chk_iso10846_indirect() -> Outcome:
             frequency=f, transmissibility=t + 0j, blocking_mass=m2
         )
     ).real
-    return numeric(expected, computed, 1e-3, rel=True, unit="N/m", places=1)
+    return numeric(expected, computed, 1e-12, rel=True, unit="N/m", places=1)
 
 
 @register(
@@ -3678,7 +3734,7 @@ def _chk_iso7626_5_pole_shift() -> Outcome:
 )
 def _chk_iso7626_5_formula_a3() -> Outcome:
     zeta, rate = 0.005, 5.0
-    force, response = ref.sdof_gaussian_impact(zeta)
+    force, response = ref.sdof_gaussian_impact(zeta, samples=4 * ref.ISO7626_5_SAMPLES)
     res = ph.vibration.impact_mobility(
         force, response, ref.ISO7626_5_FS_HZ, exponential_decay_rate_per_s=rate
     )
@@ -3693,7 +3749,7 @@ def _chk_iso7626_5_formula_a3() -> Outcome:
     sigma, omega_d = zeta * omega_n, omega_n * math.sqrt(1.0 - zeta**2)
     apparent = (sigma + rate) / math.hypot(sigma + rate, omega_d)
     return numeric(
-        apparent - rate / omega_d, float(correction.damping_ratio[0]), 3e-6, places=7
+        apparent - rate / omega_d, float(correction.damping_ratio[0]), 1e-12, places=7
     )
 
 
@@ -3849,8 +3905,19 @@ def _chk_iso7626_5_end_of_record() -> Outcome:
     end = ref.ISO7626_5_RESPONSE_END_RATIO
     record = np.exp(math.log(end) * t / t[-1]) * np.cos(2.0 * math.pi * 200.0 * t)
     check = ph.vibration.check_response_decay(record, fs)
+    # A segment peak is read off samples of a 200 Hz carrier: up to
+    # 1 - cos(pi f/fs) below the envelope, and up to half a carrier period
+    # after the segment start, 1 - exp(-rate/2f) lower again. end_ratio
+    # carries the last segment peak to the end with weight 1 + k against the
+    # midpoint one, k = (segment - 1)/span.
+    segment = round(n / 10)
+    k = (segment - 1) / (n - segment - n // 2)
+    rate = -math.log(end) / t[-1]
+    bound = (1.0 + k) * (
+        (1.0 - math.cos(math.pi * 200.0 / fs)) + (1.0 - math.exp(-rate / 400.0))
+    )
     return numeric(
-        end, check.end_ratio if check.passes else math.nan, 0.02, rel=True, places=4
+        end, check.end_ratio if check.passes else math.nan, bound, rel=True, places=4
     )
 
 
@@ -3983,13 +4050,20 @@ def _chk_iso10846_linearity() -> Outcome:
             ph.vibration.transfer_stiffness_direct(k * u_b, u_b)
         )
     )
+    # A linear element gives the same level at both drives exactly, so the
+    # difference is held at a numerical tolerance; the 1.5 dB of 7.7 c) is
+    # the criterion a measured element is judged by, not a limit on this
+    # closed form.
     return numeric(
         0.0,
         abs(lk_a - lk_b),
-        ref.ISO10846_LINEARITY_TOL_DB,
+        1e-9,
         unit="dB",
         places=3,
-        expected_label="ΔLk ≤ 1.5 dB (-2 7.7 c), -3 7.6 c))",
+        expected_label=(
+            f"ΔLk = 0 dB (+/-1e-9 dB); 7.7 c) of -2 and 7.6 c) of -3 accept "
+            f"up to {ref.ISO10846_LINEARITY_TOL_DB:g} dB"
+        ),
     )
 
 
@@ -4110,8 +4184,47 @@ def _chk_iso10846_5_upper_limiting_frequency() -> Outcome:
     )
     f_ul = res.upper_limiting_frequency_hz
     return numeric(
-        expected, math.nan if f_ul is None else f_ul, 0.01, unit="Hz", places=3
+        expected,
+        math.nan if f_ul is None else f_ul,
+        _chord_bound(
+            lambda f: (
+                20.0
+                * np.log10(
+                    np.abs(_ISO10846_K - (2.0 * np.pi * f) ** 2 * _ISO10846_5_PLATE_KG)
+                )
+            ),
+            _ISO10846_5_SWEEP_HZ,
+            expected,
+        ),
+        unit="Hz",
+        places=6,
     )
+
+
+def _chord_bound(
+    level: Callable[[np.ndarray], np.ndarray], grid: ArrayLike, crossing: float
+) -> float:
+    """Worst error in Hz of a crossing read off a chord between two grid lines.
+
+    The library finds where a level crosses its threshold on a grid of
+    frequencies and interpolates linearly in ln f between the two lines around
+    it. A chord of a smooth curve is off it by at most (du^2/8) max|M''| over
+    the interval, du its width in ln f; divided by the least slope there,
+    that is the error in ln f of the crossing, and times f the error in Hz.
+
+    :param level: The level against its threshold, as a function of f in Hz.
+    :param grid: The frequencies the library reads the level at.
+    :param crossing: The exact crossing, in Hz.
+    :return: The bound, in Hz.
+    """
+    lines = np.asarray(grid, dtype=float)
+    i = int(np.searchsorted(lines, crossing))
+    u = np.linspace(math.log(lines[i - 1]), math.log(lines[i]), 2001)
+    m = level(np.exp(u))
+    d1 = np.gradient(m, u)
+    d2 = np.gradient(d1, u)
+    du = math.log(lines[i] / lines[i - 1])
+    return float(du**2 / 8.0 * np.max(np.abs(d2)) / np.min(np.abs(d1)) * crossing)
 
 
 @register(
@@ -4221,7 +4334,10 @@ def _chk_iso10846_4_f3() -> Outcome:
         10.0 ** (ref.ISO10846_4_EFFECTIVE_MASS_TOL_DB / 20.0) - 1.0
     )
     f3 = em.upper_frequency_limit_hz
-    return numeric(expected, math.nan if f3 is None else f3, 0.05, unit="Hz", places=2)
+    bound = _chord_bound(
+        lambda x: 1.0 - 20.0 * np.log10(1.0 + (x / fc) ** 2), f, expected
+    )
+    return numeric(expected, math.nan if f3 is None else f3, bound, unit="Hz", places=6)
 
 
 @register(
@@ -4381,10 +4497,11 @@ def _chk_en15657_conversion_chain() -> Outcome:
     return numeric(
         0.0,
         worst,
-        ref.EN12354_5_ANNEX_I_TOL,
+        2.0 * _I_HALF,
         unit="dB",
-        places=3,
-        expected_label="max abs(L_Ws,inst - Table I.8) <= 0.15 dB",
+        places=4,
+        expected_label="max abs(L_Ws,inst - Table I.8) <= 0.05 + 0.05 dB "
+        "(the cell and the measured level it is computed from)",
     )
 
 
@@ -4420,34 +4537,31 @@ def _iso12354_detailed_situ() -> tuple[
     "(21 bands x 5 elements)",
 )
 def _chk_iso12354_annex_l_elements() -> Outcome:
-    # Every quantity is compared on a decibel scale so the reported worst
-    # deviation carries one unit: the two radiation factors and the loss
-    # factor are dimensionless, so they enter as 10 lg of the ratio, and the
-    # absorption length as 10 lg of its ratio to the printed value.
+    # Each cell against half a unit of its own last printed decimal: four
+    # for the two radiation factors and the loss factor, one for the
+    # absorption length and Rsitu. Reported as the largest share of it.
     _bands, situ, _delta = _iso12354_detailed_situ()
-
-    def _ratio_db(computed: ArrayLike, printed: ArrayLike) -> float:
-        return float(
-            np.max(np.abs(10.0 * np.log10(np.asarray(computed) / np.asarray(printed))))
-        )
-
+    tables = (
+        (ref.ISO12354_ANNEX_L2_SIGMA, "radiation_factor", 5e-5),
+        (ref.ISO12354_ANNEX_L2_SIGMA_F, "forced_radiation_factor", 5e-5),
+        (ref.ISO12354_ANNEX_L3_ETA, "total_loss_factor", 5e-5),
+        (ref.ISO12354_ANNEX_L4_ABSORPTION, "absorption_length", 0.05),
+        (ref.ISO12354_ANNEX_L3_R_SITU, "sound_reduction_index", 0.05),
+    )
     worst = 0.0
-    for label, printed in ref.ISO12354_ANNEX_L2_SIGMA.items():
-        worst = max(worst, _ratio_db(situ[label].radiation_factor, printed))
-    for label, printed in ref.ISO12354_ANNEX_L2_SIGMA_F.items():
-        worst = max(worst, _ratio_db(situ[label].forced_radiation_factor, printed))
-    for label, printed in ref.ISO12354_ANNEX_L3_ETA.items():
-        worst = max(worst, _ratio_db(situ[label].total_loss_factor, printed))
-    for label, printed in ref.ISO12354_ANNEX_L4_ABSORPTION.items():
-        worst = max(worst, _ratio_db(situ[label].absorption_length, printed))
-    for label, printed in ref.ISO12354_ANNEX_L3_R_SITU.items():
-        worst = max(
-            worst,
-            float(
-                np.max(np.abs(situ[label].sound_reduction_index - np.asarray(printed)))
-            ),
-        )
-    return numeric(0.0, worst, 0.1, unit="dB", places=3)
+    for table, attribute, half_unit in tables:
+        for label, printed in table.items():
+            computed = np.asarray(getattr(situ[label], attribute))
+            worst = max(
+                worst, float(np.max(np.abs(computed - np.asarray(printed)))) / half_unit
+            )
+    return numeric(
+        0.0,
+        worst,
+        1.0,
+        places=4,
+        expected_label="every cell within half a unit of its last printed decimal",
+    )
 
 
 @register(
@@ -4579,9 +4693,11 @@ def _hopkins_plate(
 )
 def _chk_hopkins_tapping_cut_off() -> Outcome:
     _stiffness, impedance = _hopkins_plate(2200.0, 3800.0, 0.2, 0.14)
-    worst = abs(float(ph.building.hammer_impact_velocity()) / 0.886 - 1.0)
-    printed = ((None, 7000.0), (1.5e11, 2300.0), (2.8e8, 100.0))
-    for modulus_over_thickness, expected in printed:
+    # Half a unit of each printed value's last digit: 0.886 m/s, "≈ 7000 Hz"
+    # (one figure), "≈ 2300 Hz" (two), "= 100 Hz" (to the hertz).
+    worst = abs(float(ph.building.hammer_impact_velocity()) - 0.886) / 0.0005
+    printed = ((None, 7000.0, 500.0), (1.5e11, 2300.0, 50.0), (2.8e8, 100.0, 0.5))
+    for modulus_over_thickness, expected, half_unit in printed:
         if modulus_over_thickness is None:
             stiffness = _stiffness
         else:
@@ -4591,8 +4707,14 @@ def _chk_hopkins_tapping_cut_off() -> Outcome:
                 )
             )
         computed = float(ph.building.tapping_cut_off_frequency(stiffness, impedance))
-        worst = max(worst, abs(computed / expected - 1.0))
-    return numeric(0.0, worst, 0.02, rel=False, places=4)
+        worst = max(worst, abs(computed - expected) / half_unit)
+    return numeric(
+        0.0,
+        worst,
+        1.0,
+        places=4,
+        expected_label="each within half a unit of its last printed digit",
+    )
 
 
 @register(
@@ -4690,16 +4812,25 @@ def _chk_iso12354_1_annex_d() -> Outcome:
 
 
 # --- Installed structure-borne sound from equipment (EN 12354-5) ---
+#: Half a unit of the one-decimal levels of the Annex I tables.
+_I_HALF = 0.05
+
+
+def _worst_share(computed: ArrayLike, printed: ArrayLike, allowance: float) -> float:
+    """Largest deviation of a printed row as a share of its allowance."""
+    return float(np.max(np.abs(np.asarray(computed) - np.asarray(printed))) / allowance)
+
+
 @register(
     "Room & building acoustics",
     "EN 12354-5:2009 Formula (19b/19c)",
     "Coupling term → force-source limit 10 lg(mag(Ys)/Re{Yi}) as mag(Ys) ≫ mag(Yi)",
 )
 def _chk_en12354_5_coupling_limit() -> Outcome:
-    ys, yi = 1e-3 + 0j, 1e-7 + 0j
+    ys, yi = 1e-3 + 0j, 1e-15 + 0j
     dc = float(ph.building.coupling_term(ys, yi))
     limit = float(ph.building.coupling_term_force_source(ys, yi))
-    return numeric(limit, dc, 1e-2, unit="dB", places=3)
+    return numeric(limit, dc, 1e-9, unit="dB", places=12)
 
 
 @register(
@@ -4712,7 +4843,6 @@ def _chk_en12354_5_annex_i9() -> Outcome:
     # formula-restatement checks of Formulae (18a)/(18b), which could not
     # catch a mistranscribed constant): both power components through
     # D_C (Table I.9), Formula (18a) per path and the energetic total.
-    tol = ref.EN12354_5_ANNEX_I_TOL
     inst_wall = ph.building.installed_structure_borne_power_level(
         ref.EN12354_5_I8_WALL_LWSC, ref.EN12354_5_I9_DC_WALL
     )
@@ -4749,25 +4879,37 @@ def _chk_en12354_5_annex_i9() -> Outcome:
             ref.EN12354_5_I9_LNS_FLOOR_WALL,
         ),
     ]
+    # Each path from the four one-decimal operands Table I.9 prints for it
+    # (LWsc, Dc, Dsa, Rij), the cell itself, and the two constants the table
+    # prints rounded beside them, 10 lg(Si/Sref) and 10 lg(Aref/4) = 4,0.
     worst = 0.0
-    rows = []
     for inst, dsa, rij, s_i, expected in paths:
         lns = ph.building.structure_borne_pressure_level_path(inst, dsa, rij, s_i)
-        worst = max(worst, float(np.max(np.abs(lns - np.asarray(expected)))))
-        rows.append(np.asarray(lns))
-    total = ph.building.total_structure_borne_pressure_level(np.vstack(rows))
-    worst = max(
-        worst, float(np.max(np.abs(total - np.asarray(ref.EN12354_5_I9_LNS_TOTAL))))
-    )
+        constants = abs(
+            round(10.0 * math.log10(s_i / 10.0), 1) - 10.0 * math.log10(s_i / 10.0)
+        ) + abs(4.0 - 10.0 * math.log10(10.0 / 4.0))
+        worst = max(worst, _worst_share(lns, expected, 5 * _I_HALF + constants))
+    # The total from the four printed paths: each carries its half unit with
+    # weights that sum to one, and the total its own.
+    printed_paths = np.vstack([np.asarray(row[-1]) for row in paths])
+    total = ph.building.total_structure_borne_pressure_level(printed_paths)
+    worst = max(worst, _worst_share(total, ref.EN12354_5_I9_LNS_TOTAL, 2 * _I_HALF))
     a_weights = np.array([-26.2, -16.1, -8.6, -3.2, 0.0, 1.2])
-    lns_a = float(10.0 * np.log10(np.sum(10.0 ** (0.1 * (total + a_weights)))))
-    ok = worst <= tol and round(lns_a) == ref.EN12354_5_I9_LNS_TOTAL_A
-    return Outcome(
-        expected=f"max path/total dev <= {tol} dB; total "
-        f"{ref.EN12354_5_I9_LNS_TOTAL_A} dB(A)",
-        computed=f"{worst:.3f} dB; {lns_a:.1f} dB(A)",
-        delta=f"{worst:.3f} dB",
-        passed=ok,
+    lns_a = float(
+        10.0
+        * np.log10(
+            np.sum(10.0 ** (0.1 * (np.asarray(ref.EN12354_5_I9_LNS_TOTAL) + a_weights)))
+        )
+    )
+    worst = max(worst, abs(lns_a - ref.EN12354_5_I9_LNS_TOTAL_A) / (0.5 + _I_HALF))
+    return numeric(
+        0.0,
+        worst,
+        1.0,
+        places=4,
+        expected_label="every printed cell within its own half unit and those "
+        "of the printed operands it is computed from",
+        computed_label=f"worst share {worst:.4f}; total {lns_a:.2f} dB(A)",
     )
 
 
@@ -4777,25 +4919,30 @@ def _chk_en12354_5_annex_i9() -> Outcome:
     "Whirlpool floor component: mobility correction + path 11",
 )
 def _chk_en12354_5_annex_i6a() -> Outcome:
-    tol = ref.EN12354_5_ANNEX_I_TOL
     inst = ph.building.installed_power_from_reception_plate(
         ref.EN12354_5_I6A_LWSN_FLOOR, ref.EN12354_5_I6A_Y_FLOOR
     )
-    dev_inst = float(
-        np.max(np.abs(np.asarray(inst) - np.asarray(ref.EN12354_5_I6A_LWSN_INST_FLOOR)))
-    )
+    # Source (installed) from the printed laboratory level; the path from the
+    # three printed operands beside it and the "- 4" the reduced (18a) prints
+    # for 10 lg(Aref/4) = 3.98 dB.
+    share_inst = _worst_share(inst, ref.EN12354_5_I6A_LWSN_INST_FLOOR, 2 * _I_HALF)
     lns = ph.building.structure_borne_pressure_level_path(
-        inst, ref.EN12354_5_I6A_DSA_FLOOR, ref.EN12354_5_I6A_R11, 10.0
+        ref.EN12354_5_I6A_LWSN_INST_FLOOR,
+        ref.EN12354_5_I6A_DSA_FLOOR,
+        ref.EN12354_5_I6A_R11,
+        10.0,
     )
-    dev_path = float(
-        np.max(np.abs(np.asarray(lns) - np.asarray(ref.EN12354_5_I6A_LNS_11)))
+    share_path = _worst_share(
+        lns,
+        ref.EN12354_5_I6A_LNS_11,
+        4 * _I_HALF + (4.0 - 10.0 * math.log10(10.0 / 4.0)),
     )
-    worst = max(dev_inst, dev_path)
+    worst = max(share_inst, share_path)
     return numeric(
         0.0,
         worst,
-        tol,
-        unit="dB",
-        places=3,
-        expected_label="max abs(dev vs Table I.6a) <= 0.15 dB",
+        1.0,
+        places=4,
+        expected_label="every printed cell within its own half unit and those "
+        "of the printed operands it is computed from",
     )

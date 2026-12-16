@@ -42,7 +42,8 @@ def _chk_junction_x_average() -> Outcome:
     avg = ph.vibration.angular_average_transmission_coefficient(
         1.0, 1.0, "X", section="corner"
     )
-    return numeric(1.0 / 12.0, avg, 1e-6)
+    # scipy.integrate.quad's default absolute error target, epsabs = 1.49e-8.
+    return numeric(1.0 / 12.0, avg, 1.49e-8)
 
 
 @register(

@@ -14,6 +14,7 @@ about the same filter.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 from typing import Literal
 
@@ -30,7 +31,7 @@ from phonometry.filters.compliance import (
 from phonometry.filters.core import _decimate_and_filter
 from phonometry.filters.weighting import _runtime_frequency_response
 
-from ..registry import Outcome, count, numeric, register
+from ..registry import Basis, Outcome, count, mask, numeric, register
 from ..render import _snap
 from ..shared import _filter_class, _weighting_deviation
 
@@ -59,6 +60,7 @@ def _filter_class_check(
     "Filters & weightings",
     "IEC 61260-1:2014 Table 1",
     "Octave-band filter class (butterworth, fs=48 kHz)",
+    basis=Basis.MASK,
 )
 def _chk_butter_octave() -> Outcome:
     return _filter_class_check("butter", 1)
@@ -68,6 +70,7 @@ def _chk_butter_octave() -> Outcome:
     "Filters & weightings",
     "IEC 61260-1:2014 Table 1",
     "One-third-octave filter class (butterworth, fs=48 kHz)",
+    basis=Basis.MASK,
 )
 def _chk_butter_third() -> Outcome:
     return _filter_class_check("butter", 3)
@@ -77,6 +80,7 @@ def _chk_butter_third() -> Outcome:
     "Filters & weightings",
     "IEC 61260:1995 / ANSI S1.11-2004 Table 1",
     "Class 0 (strictest) octave-band filter (butterworth, fs=48 kHz)",
+    basis=Basis.MASK,
 )
 def _chk_butter_class0_1995() -> Outcome:
     bank = filters.OctaveFilterBank(
@@ -123,6 +127,7 @@ def _integrated_response_check(fraction: int) -> Outcome:
     "IEC 61260:1995 4.5.3 and 5.4",
     "Octave Butterworth bank (fs=48 kHz, 125 Hz to 4 kHz): largest |Delta B| "
     "of equations (13), (14) and (16) within the class 0 +/-0.15 dB",
+    basis=Basis.MASK,
 )
 def _chk_integrated_response_octave_1995() -> Outcome:
     return _integrated_response_check(1)
@@ -133,6 +138,7 @@ def _chk_integrated_response_octave_1995() -> Outcome:
     "IEC 61260:1995 4.5.3 and 5.4",
     "One-third-octave Butterworth bank (fs=48 kHz, 125 Hz to 4 kHz): largest "
     "|Delta B| of equations (13), (14) and (16) within the class 0 +/-0.15 dB",
+    basis=Basis.MASK,
 )
 def _chk_integrated_response_third_1995() -> Outcome:
     return _integrated_response_check(3)
@@ -160,6 +166,7 @@ def _summation_check(fraction: int) -> Outcome:
     "Octave Butterworth bank (fs=48 kHz, 125 Hz to 4 kHz): summed outputs of "
     "equation (19), lowest to highest mid-band frequency, within the class 0 "
     "+/-1.0 dB",
+    basis=Basis.MASK,
 )
 def _chk_summation_octave_1995() -> Outcome:
     return _summation_check(1)
@@ -171,6 +178,7 @@ def _chk_summation_octave_1995() -> Outcome:
     "One-third-octave Butterworth bank (fs=48 kHz, 125 Hz to 4 kHz): summed "
     "outputs of equation (19), lowest to highest mid-band frequency, within "
     "the class 0 +/-1.0 dB",
+    basis=Basis.MASK,
 )
 def _chk_summation_third_1995() -> Outcome:
     return _summation_check(3)
@@ -181,6 +189,7 @@ def _chk_summation_third_1995() -> Outcome:
     "IEC 61260:1995 equations (9) and (16)",
     "Ideal octave band, S = 24, N = 5S: filter integrated response of the "
     "trapezoidal sum equals its hand sum interval by interval (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ideal_integrated_response_1995() -> Outcome:
     points = 24
@@ -224,6 +233,7 @@ def _chk_ideal_integrated_response_1995() -> Outcome:
     "frequency of the 20 Hz and 200 Hz bands of the default one-third-octave "
     "bank (fs=48 kHz), run through the bank: band output at least the +75 dB "
     "of class 0 below the input",
+    basis=Basis.RECORD,
 )
 def _chk_anti_alias_tones_1995() -> Outcome:
     fs = 48000
@@ -249,6 +259,7 @@ def _chk_anti_alias_tones_1995() -> Outcome:
     "IEC 61260-1:2014 5.15 and Table 1",
     "Default octave bank at fs=16 kHz graded at its input rate, alias images "
     "of the decimated bands included: class 1 on Table 1",
+    basis=Basis.MASK,
 )
 def _chk_alias_images_2014() -> Outcome:
     # The default bank at 16 kHz keeps the bands up to 4 kHz; asking for
@@ -277,9 +288,9 @@ def _weighting_type0_check(
     """
     wf = filters.WeightingFilter(fs, curve)
     result = ph.filters.verify_weighting_class(wf, edition="1979")
-    margin = min(b["margin_class0_db"] for b in result.bands)
-    ok = result.overall_class == 0
-    return Outcome(
+    binding = min(result.bands, key=lambda band: band["margin_class0_db"])
+    margin = float(binding["margin_class0_db"])
+    out = mask(
         expected="Type 0",
         computed=(
             f"Type {result.overall_class}"
@@ -287,15 +298,20 @@ def _weighting_type0_check(
             else "none"
         )
         + f" (margin {margin:+.3f} dB)",
-        delta=f"{margin:+.3f} dB",
-        passed=ok,
+        # The verification reports the headroom to the Type 0 band at each
+        # frequency and not its edges, so the headroom is the deviation.
+        deviation=margin,
+        frequency_hz=float(binding["frequency"]),
+        unit="dB",
     )
+    return dataclasses.replace(out, passed=out.passed and result.overall_class == 0)
 
 
 @register(
     "Filters & weightings",
     "IEC 651:1979 Table V (via BS 5969:1981)",
     "Type 0 (strictest) A-weighting tolerance mask (fs=48 kHz)",
+    basis=Basis.MASK,
 )
 def _chk_a_weighting_type0_1979() -> Outcome:
     return _weighting_type0_check("A", 48000)
@@ -305,6 +321,7 @@ def _chk_a_weighting_type0_1979() -> Outcome:
     "Filters & weightings",
     "IEC 651:1979 Table V (via BS 5969:1981)",
     "Type 0 (strictest) C-weighting tolerance mask (fs=48 kHz)",
+    basis=Basis.MASK,
 )
 def _chk_c_weighting_type0_1979() -> Outcome:
     return _weighting_type0_check("C", 48000)
@@ -314,6 +331,7 @@ def _chk_c_weighting_type0_1979() -> Outcome:
     "Filters & weightings",
     "IEC 61260-1:2014 Table F.1",
     "Formula (9) breakpoint mapping, b=3, Omega at G**(1/2)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_map_breakpoint_table_f1() -> Outcome:
     from phonometry.filters.compliance import _map_breakpoint
@@ -341,6 +359,7 @@ def _weighting_check(
     "Filters & weightings",
     "IEC 61672-1:2013 Table 3",
     "A-weighting deviation vs class-1 limits (fs=48 kHz)",
+    basis=Basis.MASK,
 )
 def _chk_a_weighting() -> Outcome:
     return _weighting_check("A", 48000)
@@ -350,6 +369,7 @@ def _chk_a_weighting() -> Outcome:
     "Filters & weightings",
     "IEC 61672-1:2013 Table 3",
     "C-weighting deviation vs class-1 limits (fs=48 kHz)",
+    basis=Basis.MASK,
 )
 def _chk_c_weighting() -> Outcome:
     return _weighting_check("C", 48000)
@@ -359,6 +379,7 @@ def _chk_c_weighting() -> Outcome:
     "Filters & weightings",
     "ISO 7196:1995 Table 2 / A.3",
     "G-weighting deviation vs +/-1 dB tolerance (fs=48 kHz)",
+    basis=Basis.MASK,
 )
 def _chk_g_weighting() -> Outcome:
     return _weighting_check("G", 48000)
@@ -368,6 +389,7 @@ def _chk_g_weighting() -> Outcome:
     "Filters & weightings",
     "ANSI S1.4-1983 Tables IV/V",
     "B-weighting (historical) deviation vs Type 0 limits (fs=48 kHz)",
+    basis=Basis.MASK,
 )
 def _chk_b_weighting() -> Outcome:
     return _weighting_check("B", 48000)
@@ -377,6 +399,7 @@ def _chk_b_weighting() -> Outcome:
     "Filters & weightings",
     "IEC 61012:1990 Table 1 / 2.2",
     "AU-weighting deviation vs separate-unit tolerances (fs=96 kHz)",
+    basis=Basis.MASK,
 )
 def _chk_au_weighting() -> Outcome:
     # 96 kHz so the 25/31.5/40 kHz rows (exact base-10 frequencies up to
@@ -388,6 +411,7 @@ def _chk_au_weighting() -> Outcome:
     "Filters & weightings",
     "IEC 537:1976 (withdrawn) via NASA CR-3406 Table SLD-I",
     "D-weighting response vs the published tabulated curve (fs=48 kHz)",
+    basis=Basis.MASK,
 )
 def _chk_d_weighting() -> Outcome:
     # IEC 537 is withdrawn and published no surviving tolerance table, so the

@@ -53,7 +53,7 @@ import reference_data as ref
 
 from phonometry import electroacoustics as ea
 
-from ..registry import Outcome, mask, numeric, printed_cell, record, register
+from ..registry import Basis, Outcome, mask, numeric, printed_cell, record, register
 
 _AFILS = "Audio-frequency induction loops (IEC 60118-4:2014+A1, IEC 62489-1:2010+A1)"
 
@@ -79,7 +79,10 @@ def _pass_fail(passes: bool) -> float:  # noqa: FBT001
 
 
 @register(
-    _AFILS, f"{_60118} 3.1", "Level of 400 mA/m, the reference magnetic field strength"
+    _AFILS,
+    f"{_60118} 3.1",
+    "Level of 400 mA/m, the reference magnetic field strength",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_reference() -> Outcome:
     level = float(ea.field_strength_level(ref.IEC60118_4_REFERENCE_A_PER_M))
@@ -87,11 +90,15 @@ def _chk_reference() -> Outcome:
 
 
 @register(
-    _AFILS, f"{_60118} 4.3", "Level of 100 mA/m, the long-term average of 70 dB SPL"
+    _AFILS,
+    f"{_60118} 4.3",
+    "Level of 100 mA/m, the long-term average of 70 dB SPL",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_long_term_level() -> Outcome:
     level = float(ea.field_strength_level(ref.IEC60118_4_LONG_TERM_A_PER_M))
-    return numeric(ref.IEC60118_4_LONG_TERM_LEVEL_DB, level, 0.05, unit="dB", places=2)
+    # 4.3 prints "-12 dB", to the whole decibel: half of it is the limit.
+    return numeric(ref.IEC60118_4_LONG_TERM_LEVEL_DB, level, 0.5, unit="dB", places=3)
 
 
 def _band_limit_row(frequency: float) -> Outcome:
@@ -114,6 +121,7 @@ def _band_limit_row(frequency: float) -> Outcome:
     _AFILS,
     f"{_60118} 6.4 NOTE 2",
     "Third-order Butterworth band limit at 100 Hz (-3 dB at 75 Hz and 6.5 kHz)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_band_limit_100() -> Outcome:
     return _band_limit_row(100.0)
@@ -123,6 +131,7 @@ def _chk_band_limit_100() -> Outcome:
     _AFILS,
     f"{_60118} 6.4 NOTE 2",
     "Third-order Butterworth band limit at 5 kHz (-3 dB at 75 Hz and 6.5 kHz)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_band_limit_5k() -> Outcome:
     return _band_limit_row(5000.0)
@@ -132,6 +141,7 @@ def _chk_band_limit_5k() -> Outcome:
     _AFILS,
     f"{_60118} 6.4",
     "Band-limited pink noise flat within 1 dB from 100 Hz to 5 kHz",
+    basis=Basis.MASK,
 )
 def _chk_band_limit_flatness() -> Outcome:
     f = np.array([100.0, 125.0, 160.0, 200.0, 1000.0, 3150.0, 4000.0, 5000.0])
@@ -152,6 +162,7 @@ def _chk_band_limit_flatness() -> Outcome:
     _AFILS,
     f"{_60118} 6.4",
     "Peak-to-peak over RMS of the pink noise, at least 18 dB (crest factor 4)",
+    basis=Basis.MASK,
 )
 def _chk_pink_noise_crest() -> Outcome:
     x = ea.loop_test_noise(_FS, 30.0, seed=20260925)
@@ -174,7 +185,10 @@ def _combi_parts() -> tuple[np.ndarray, np.ndarray]:
 
 
 @register(
-    _AFILS, f"{_60118} Table 2", "Combi signal: RMS of the pink noise re the sine"
+    _AFILS,
+    f"{_60118} Table 2",
+    "Combi signal: RMS of the pink noise re the sine",
+    basis=Basis.SIMULATION,
 )
 def _chk_combi_noise_level() -> Outcome:
     sine, noise = _combi_parts()
@@ -193,16 +207,18 @@ def _chk_combi_noise_level() -> Outcome:
     _AFILS,
     f"{_60118} Table 2",
     "Combi signal: sine peaks below the maximum peak of the noise",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_combi_peaks() -> Outcome:
     sine, noise = _combi_parts()
     below = -20.0 * math.log10(
         float(np.max(np.abs(sine))) / float(np.max(np.abs(noise)))
     )
+    # Table 2 prints "3 dB below", to the whole decibel.
     return numeric(
         ref.IEC60118_4_COMBI_SINE_PEAK_BELOW_NOISE_PEAK_DB,
         below,
-        0.05,
+        0.5,
         unit="dB",
         places=3,
     )
@@ -212,6 +228,7 @@ def _chk_combi_peaks() -> Outcome:
     _AFILS,
     f"{_60118} 7.2",
     "Reference signal-to-noise ratio classed at 47, 32 and 22 dB",
+    basis=Basis.RECORD,
 )
 def _chk_background_noise_classes() -> Outcome:
     cases = {
@@ -240,7 +257,10 @@ def _window_row(verdict_at: dict[str, tuple[bool, bool]]) -> Outcome:
 
 
 @register(
-    _AFILS, f"{_60118} 8.4.3", "Field strength at every point within 3 dB of 8.2.7"
+    _AFILS,
+    f"{_60118} 8.4.3",
+    "Field strength at every point within 3 dB of 8.2.7",
+    basis=Basis.RECORD,
 )
 def _chk_field_window() -> Outcome:
     tol = ref.IEC60118_4_FIELD_TOL_DB
@@ -270,6 +290,7 @@ def _chk_field_window() -> Outcome:
     _AFILS,
     f"{_60118} 8.2.7",
     "Maximum field of 400 mA/m reached at one point at least",
+    basis=Basis.RECORD,
 )
 def _chk_field_reached() -> Outcome:
     def verdict(levels: list[float], specified: float = 0.0) -> bool:
@@ -296,6 +317,7 @@ def _chk_field_reached() -> Outcome:
     _AFILS,
     f"{_60118} 8.3.7",
     "Frequency response within 3 dB of 1 kHz from 100 Hz to 5 kHz",
+    basis=Basis.RECORD,
 )
 def _chk_response_window() -> Outcome:
     tol = ref.IEC60118_4_RESPONSE_TOL_DB
@@ -340,6 +362,7 @@ def _chk_response_window() -> Outcome:
     _AFILS,
     f"{_60118_A1} 9.5",
     "Small-volume limits: 6 dB range, 0 dB reached, +8 dB area",
+    basis=Basis.RECORD,
 )
 def _chk_small_volume() -> Outcome:
     span = ref.IEC60118_4_A1_SMALL_VOLUME_RANGE_DB
@@ -369,6 +392,7 @@ def _chk_small_volume() -> Outcome:
     _AFILS,
     f"{_60118_A1} Figures 2 and 3",
     "Measurement points of a refuge and a counter, in millimetres",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_measurement_points() -> Outcome:
     small = ea.small_volume_measurement_points("refuge_small")[0]
@@ -385,19 +409,35 @@ def _chk_measurement_points() -> Outcome:
         "3 b) top height": 1e3 * ref.IEC60118_4_A1_COUNTER_HEIGHTS_M[-1],
     }
     computed = {
-        "2 a) inner radius": round(float(radii[1]), 6),
-        "2 a) outer radius": round(float(radii[4]), 6),
-        "2 b) l4": round(float(np.ptp(large[:3, 0])) * 1e3, 6),
-        "2 b) l5": round(float(np.ptp(large[3:, 0])) * 1e3, 6),
-        "3 a) radius": round(float(np.hypot(*counter[0, 0, :2])) * 1e3, 6),
-        "3 a) l4": round(float(counter[0, 2, 0]) * 1e3, 6),
-        "3 b) top height": round(float(counter[-1, 0, 2]) * 1e3, 6),
+        "2 a) inner radius": float(radii[1]),
+        "2 a) outer radius": float(radii[4]),
+        "2 b) l4": float(np.ptp(large[:3, 0])) * 1e3,
+        "2 b) l5": float(np.ptp(large[3:, 0])) * 1e3,
+        "3 a) radius": float(np.hypot(*counter[0, 0, :2])) * 1e3,
+        "3 a) l4": float(counter[0, 2, 0]) * 1e3,
+        "3 b) top height": float(counter[-1, 0, 2]) * 1e3,
     }
-    return record(expected, computed, unit="mm")
+    # The library builds each point from the printed dimension itself, so the
+    # dimension comes back up to the arithmetic of a metre in millimetres.
+    worst = max(abs(computed[name] - value) for name, value in expected.items())
+    return numeric(
+        0.0,
+        worst,
+        1e-9,
+        unit="mm",
+        places=6,
+        expected_label="; ".join(
+            f"{name} = {value:g}" for name, value in expected.items()
+        )
+        + " mm, each +/-1e-9 mm",
+    )
 
 
 @register(
-    _AFILS, f"{_60118_A1} 10.2", "Lower end of the 3 dB commissioning window, mA/m"
+    _AFILS,
+    f"{_60118_A1} 10.2",
+    "Lower end of the 3 dB commissioning window, mA/m",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_commissioning_low() -> Outcome:
     low = float(ea.field_strength(-3.0)) * 1e3
@@ -407,7 +447,10 @@ def _chk_commissioning_low() -> Outcome:
 
 
 @register(
-    _AFILS, f"{_60118_A1} 10.2", "Upper end of the 3 dB commissioning window, mA/m"
+    _AFILS,
+    f"{_60118_A1} 10.2",
+    "Upper end of the 3 dB commissioning window, mA/m",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_commissioning_high() -> Outcome:
     high = float(ea.field_strength(3.0)) * 1e3
@@ -425,7 +468,10 @@ def _chk_commissioning_high() -> Outcome:
 
 
 @register(
-    _AFILS, f"{_60118_A1} Table 4", "Programme material and overload test frequency"
+    _AFILS,
+    f"{_60118_A1} Table 4",
+    "Programme material and overload test frequency",
+    basis=Basis.RECORD,
 )
 def _chk_table4() -> Outcome:
     expected: dict[str, float] = {}
@@ -443,6 +489,7 @@ def _chk_table4() -> Outcome:
     _AFILS,
     f"{_60118_A1} 10.3.2",
     "Overload test current 7 dB below the one for the required field",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_overload_offset() -> Outcome:
     result = ea.verify_amplifier_overload(3.0, ea.loop_impedance(0.69, 109e-6), 20.0)
@@ -456,6 +503,7 @@ def _chk_overload_offset() -> Outcome:
     _AFILS,
     f"{_60118_A1} 10.3.2",
     "Sweep end where the voltage of a 0.69 ohm, 109 uH loop doubles, Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_overload_doubling() -> Outcome:
     resistance, inductance = 0.69, 109e-6
@@ -478,6 +526,7 @@ def _chk_overload_doubling() -> Outcome:
     _AFILS,
     f"{_60118_A1} 10.3.3",
     "No clipping at the Table 4 frequency, judged there when the sweep runs past",
+    basis=Basis.RECORD,
 )
 def _chk_overload_verdict() -> Outcome:
     resistance, inductance = 2.0, 109e-6
@@ -499,7 +548,12 @@ def _chk_overload_verdict() -> Outcome:
     )
 
 
-@register(_AFILS, f"{_60118_A1} 10.4.7", "System noise: -47 dB ceiling or 1 dB rise")
+@register(
+    _AFILS,
+    f"{_60118_A1} 10.4.7",
+    "System noise: -47 dB ceiling or 1 dB rise",
+    basis=Basis.RECORD,
+)
 def _chk_system_noise() -> Outcome:
     ceiling = ref.IEC60118_4_A1_SYSTEM_NOISE_CEILING_DB
     rise = ref.IEC60118_4_A1_SYSTEM_NOISE_RISE_DB
@@ -535,6 +589,7 @@ def _e1_formula(current: float, side: float) -> float:
     _AFILS,
     f"{_60118} E.1",
     "Centre field of a 5 m square loop by Biot-Savart, against 2 sqrt(2) I/(pi d)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_centre_field() -> Outcome:
     side, current = 5.0, 3.0
@@ -550,6 +605,7 @@ def _chk_centre_field() -> Outcome:
     _AFILS,
     f"{_60118} E.1",
     "Centre field of a 10 m by 15 m loop with d = sqrt(d1 d2), as E.1 prints it",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_centre_field_rectangle() -> Outcome:
     d1, d2, current = 10.0, 15.0, 3.0
@@ -564,7 +620,8 @@ def _chk_centre_field_rectangle() -> Outcome:
     )
 
 
-def _figure_e2_row(component: str, position: float) -> Outcome:
+def _figure_e2_level(component: str, position: float) -> float:
+    """The level of one component across the loop's width, re its centre, in dB."""
     length, width, height = ref.IEC60118_4_FIGURE_E2B_LOOP
     y = position / 100.0 * width - width / 2.0
     field = ea.rectangular_loop_field(1.0, length, width, 0.0, y, height)
@@ -572,15 +629,46 @@ def _figure_e2_row(component: str, position: float) -> Outcome:
         ea.rectangular_loop_field(1.0, length, width, 0.0, 0.0, 0.0).h_z_a_per_m
     )
     value = field.h_z_a_per_m if component == "vertical" else field.h_y_a_per_m
-    level = 20.0 * math.log10(abs(float(value)) / centre)
+    return 20.0 * math.log10(abs(float(value)) / centre)
+
+
+#: Below this, in decibels, the slope term of a read of Figure E.2 b) is the
+#: noise of a difference of two equal levels, not a slope.
+_FLAT_DB = 1e-12
+
+
+def _figure_e2_row(component: str, position: float) -> Outcome:
+    """A read of Figure E.2 b) at the precision the drawing allows.
+
+    The curves are drawn by hand on an irregular grid, so a read is good to a
+    tenth of the 2 dB division plus the 0.27 dB that grid moves it by; where
+    the curve is steep, the read of the abscissa, half a percent of the width,
+    moves it by the slope of the curve times that.
+    """
+    level = _figure_e2_level(component, position)
+    step = ref.IEC60118_4_FIGURE_E2B_READ_PERCENT
+    slope = abs(
+        _figure_e2_level(component, position + step)
+        - _figure_e2_level(component, position - step)
+    ) / (2.0 * step)
+    abscissa = slope * step
+    if abscissa < _FLAT_DB:
+        # At the centre of the loop the curve is flat by symmetry, and the
+        # difference of the two levels either side of it is rounding noise.
+        abscissa = 0.0
+    limit = ref.IEC60118_4_FIGURE_E2B_READ_DB + abscissa
     printed = ref.IEC60118_4_FIGURE_E2B_DB[(component, position)]
     return numeric(
         printed,
         level,
-        0.5,
+        limit,
         unit="dB",
         places=2,
-        expected_label=f"{printed:.1f} dB read off the curve (+/-0.5)",
+        expected_label=(
+            f"{printed:.1f} dB read off the curve (+/-{limit:.2f} dB: 0.2 dB of the "
+            f"division, 0.27 dB of the drawn grid, {abscissa:.2f} dB of the "
+            "abscissa)"
+        ),
     )
 
 
@@ -592,6 +680,8 @@ def _register_figure_e2() -> None:
             f"{_60118} Figure E.2 b)",
             f"{component.capitalize()} component of a 15 by 10 loop at 1.2 units, "
             f"{position:g} % across its width",
+            basis=Basis.PROPAGATED,
+            terms=3,
         )(functools.partial(_figure_e2_row, component, position))
 
 
@@ -619,6 +709,8 @@ def _register_figure_h1() -> None:
             f"{_60118} Figure H.1",
             "Current for 400 mA/m 1.4 m above a 10 m loop of aspect ratio "
             + f"{aspect:g}",
+            basis=Basis.PROPAGATED,
+            terms=1,
         )(functools.partial(_figure_h1_row, aspect))
 
 
@@ -629,6 +721,7 @@ _register_figure_h1()
     _AFILS,
     f"{_62489} 5.4.10.2",
     "Loop current for 400 mA/m 1.4 m above a 3-turn 6 m by 2 m loop, by Biot-Savart",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_loop_current_rectangle() -> Outcome:
     height = ref.IEC62489_1_FIELD_HEIGHT_M
@@ -643,15 +736,24 @@ def _chk_loop_current_rectangle() -> Outcome:
     )
 
 
-@register(_AFILS, f"{_60118} E.2", "Telecoil response 45 degrees off axis")
+@register(
+    _AFILS,
+    f"{_60118} E.2",
+    "Telecoil response 45 degrees off axis",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_telecoil_45() -> Outcome:
     computed = float(ea.telecoil_response(45.0))
-    return numeric(
-        ref.IEC60118_4_TELECOIL_DB[45.0], computed, 0.05, unit="dB", places=2
-    )
+    # E.2 prints "reduced by only 3 dB", to the whole decibel.
+    return numeric(ref.IEC60118_4_TELECOIL_DB[45.0], computed, 0.5, unit="dB", places=3)
 
 
-@register(_AFILS, f"{_60118} E.2", "Telecoil response 70 degrees off axis")
+@register(
+    _AFILS,
+    f"{_60118} E.2",
+    "Telecoil response 70 degrees off axis",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_telecoil_70() -> Outcome:
     computed = float(ea.telecoil_response(70.0))
     return numeric(
@@ -663,6 +765,7 @@ def _chk_telecoil_70() -> Outcome:
     _AFILS,
     f"{_60118} E.3",
     "Loop impedance over resistance where the reactance equals it",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_corner_factor() -> Outcome:
     impedance = ea.loop_impedance(0.69, 109e-6)
@@ -673,7 +776,12 @@ def _chk_corner_factor() -> Outcome:
     return numeric(ref.IEC60118_4_E3_CORNER_FACTOR, factor, 0.05, places=3)
 
 
-@register(_AFILS, f"{_60118} E.6", "One oersted in amperes per metre")
+@register(
+    _AFILS,
+    f"{_60118} E.6",
+    "One oersted in amperes per metre",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_oersted() -> Outcome:
     oersted = 1e-4 / float(ea.magnetic_flux_density(1.0))
     return numeric(
@@ -681,16 +789,25 @@ def _chk_oersted() -> Outcome:
     )
 
 
-@register(_AFILS, f"{_60118} E.6", "Flux density of 1 A/m in air, microtesla")
+@register(
+    _AFILS,
+    f"{_60118} E.6",
+    "Flux density of 1 A/m in air, microtesla",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_flux_density() -> Outcome:
     microtesla = float(ea.magnetic_flux_density(1.0)) * 1e6
+    corrected = ref.IEC60118_4_E6_MICROTESLA_PER_A_PER_M_CORRECTED
     return numeric(
-        ref.IEC60118_4_E6_MICROTESLA_PER_A_PER_M,
+        corrected,
         microtesla,
-        0.001,
+        0.0005,
         unit="µT",
         places=4,
-        expected_label="1.256 µT (+/-0.001: the print truncates 1.2566, see ERRATA)",
+        expected_label=(
+            f"{corrected:.3f} µT (+/-0.0005; printed "
+            f"{ref.IEC60118_4_E6_MICROTESLA_PER_A_PER_M:.3f}, see ERRATA)"
+        ),
     )
 
 
@@ -738,6 +855,7 @@ def _register_table_b1() -> None:
             _AFILS,
             f"{_62489} Table B.1",
             f"{name}: resistance, 1/58 ohm mm2/m copper",
+            basis=Basis.PRINTED_DIGIT,
         )(check_r)
 
         if name in ref.IEC62489_1_TABLE_B1_INDUCTANCE_REPRODUCED:
@@ -757,6 +875,7 @@ def _register_table_b1() -> None:
                 _AFILS,
                 f"{_62489} Table B.1",
                 f"{name}: inductance by Grover's Formula (58), no internal term",
+                basis=Basis.PRINTED_DIGIT,
             )(check_l)
 
         for frequency, printed in ((2000.0, z2k), (5000.0, z5k)):
@@ -788,6 +907,8 @@ def _register_table_b1() -> None:
                 _AFILS,
                 f"{_62489} Table B.1",
                 f"{name}: impedance at {frequency / 1000:g} kHz from the printed R and L",
+                basis=Basis.PROPAGATED,
+                terms=3,
             )(check_z)
 
 
@@ -803,6 +924,7 @@ _register_table_b1()
     _AFILS,
     "IEC 60028:1925 clause I",
     "Resistivity of standard annealed copper at 20 degC, from 1 m of 1 mm2",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_copper() -> Outcome:
     # The resistance of one metre of one square millimetre, in ohms, is the
@@ -823,6 +945,7 @@ def _chk_copper() -> Outcome:
     f"{_62489} 5.4.7.2",
     "Maximum output current: the voltage across the resistance over its value "
     "where the THD reaches its rating",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_maximum_output_current() -> Outcome:
     resistance, rated = 0.47, 1.0
@@ -840,6 +963,7 @@ def _chk_maximum_output_current() -> Outcome:
     _AFILS,
     f"{_62489} 5.4.8.2",
     "Compliance voltage of a sine, the average peak over sqrt(2)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_compliance_voltage() -> Outcome:
     t = np.arange(4800) / _FS
@@ -849,7 +973,10 @@ def _chk_compliance_voltage() -> Outcome:
 
 
 @register(
-    _AFILS, f"{_62489} 5.4.14.1", "In-phase part of a quadrature network at 85 degrees"
+    _AFILS,
+    f"{_62489} 5.4.14.1",
+    "In-phase part of a quadrature network at 85 degrees",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_quadrature_cos() -> Outcome:
     error = ea.quadrature_phase_error(
@@ -859,21 +986,37 @@ def _chk_quadrature_cos() -> Outcome:
     return numeric(ref.IEC62489_1_QUADRATURE_EXAMPLE_COS, in_phase, 5e-4, places=4)
 
 
-@register(_AFILS, f"{_62489} 5.4.14.1", "Rise where the fields add at 85 degrees")
+@register(
+    _AFILS,
+    f"{_62489} 5.4.14.1",
+    "Rise where the fields add at 85 degrees",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_quadrature_rise() -> Outcome:
     error = ea.quadrature_phase_error(
         frequencies=[100.0, 1000.0, 5000.0], phase_difference_deg=[90.0, 85.0, 90.0]
     )
+    corrected = ref.IEC62489_1_QUADRATURE_RISE_CORRECTED_DB
     return numeric(
-        ref.IEC62489_1_QUADRATURE_EXAMPLE_DB,
+        corrected,
         error.level_increase,
-        0.01,
+        0.005,
         unit="dB",
-        places=3,
+        places=4,
+        expected_label=(
+            f"{corrected:.2f} dB, 20 lg(1 + cos 85°) (+/-0.005; printed "
+            f"{ref.IEC62489_1_QUADRATURE_EXAMPLE_DB:.2f} from the rounded "
+            f"{ref.IEC62489_1_QUADRATURE_EXAMPLE_COS:g}, see ERRATA)"
+        ),
     )
 
 
-@register(_AFILS, f"{_62489} 5.4.14.1", "Fall where the fields subtract at 85 degrees")
+@register(
+    _AFILS,
+    f"{_62489} 5.4.14.1",
+    "Fall where the fields subtract at 85 degrees",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_quadrature_fall() -> Outcome:
     error = ea.quadrature_phase_error(
         frequencies=[100.0, 1000.0, 5000.0], phase_difference_deg=[90.0, 85.0, 90.0]
@@ -893,6 +1036,7 @@ def _chk_quadrature_fall() -> Outcome:
     _AFILS,
     f"{_A2_DRAFT} Annex D, D.1.2 and D.1.3",
     "Neck-loop types of the draft: DC resistance and input voltage for 400 mA/m",
+    basis=Basis.RECORD,
 )
 def _chk_neck_loop_types() -> Outcome:
     tol = ref.IEC62489_1_A2_DRAFT_TYPE1_TOL_PERCENT / 100.0

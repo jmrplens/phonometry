@@ -36,8 +36,18 @@ from phonometry import building
 if TYPE_CHECKING:
     from phonometry._internal.types import NumericArrayLike
 
-#: Critical frequencies of the three constructions, in hertz.
-FC_FLOOR, FC_EXT, FC_INT = 76.8, 92.6, 128.4
+#: Critical frequencies of the three constructions, in hertz, from the
+#: longitudinal wave speed and thickness of each with c0 = 340 m/s, unrounded:
+#: the annex prints them rounded (76.8, 92.6 and 128.4 Hz), and its tables
+#: read with the unrounded values come within half a unit of every cell.
+FC_FLOOR, FC_EXT, FC_INT = (
+    float(building.critical_frequency(c_l, mass / rho, speed_of_sound=340.0))
+    for c_l, mass, rho in (
+        (3800.0, 484.0, 2200.0),
+        (1900.0, 219.0, 600.0),
+        (2500.0, 360.0, 1800.0),
+    )
+)
 
 #: Mass per unit area of the three constructions, in kg/m².
 M_FLOOR, M_EXT, M_INT = 484.0, 219.0, 360.0
@@ -137,6 +147,11 @@ def perimeter_sums(kij: dict[str, float] | None = None) -> dict[str, float]:
     }
 
 
+def _unrounded_fc(c_l: float, thickness: float) -> float:
+    """The critical frequency of an element with c0 = 340 m/s, unrounded."""
+    return float(building.critical_frequency(c_l, thickness, speed_of_sound=340.0))
+
+
 def elements() -> dict[str, building.HomogeneousElement]:
     """The five elements of the Annex L / Annex G building."""
     sums = perimeter_sums()
@@ -149,7 +164,7 @@ def elements() -> dict[str, building.HomogeneousElement]:
             length1=length1,
             length2=length2,
             mass_per_area=mass,
-            critical_frequency=fc,
+            critical_frequency=_unrounded_fc(c_l, mass / rho),
             internal_loss_factor=eta_int,
             perimeter_absorption=sums[label],
             density=rho,

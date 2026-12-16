@@ -36,7 +36,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.vibration._choices import BuildingClass
@@ -68,15 +68,21 @@ _TABLE_9 = {
     80.0: (0.594, 0.597),
     315.0: (0.071, 0.071),
 }
+#: The cells of Table 9 the rows compare at another value than the one
+#: printed (docs/ERRATA.md): KB_F at 5.6 Hz is printed as the long-term r.m.s.
+#: of the weighted sine, 0.500, where the row above prints the mean of the
+#: indication, 0.499; and KB_Fmax at 5.6 Hz and 80 Hz is printed a unit above
+#: Formula (B.1), 0.527371 and 0.596481. (frequency, column) -> value.
+_TABLE_9_CORRECTED = {(5.6, 0): 0.499, (5.6, 1): 0.527, (80.0, 1): 0.596}
 #: 6.2.3.12: what the 16 Hz reference signal must show.
 _REFERENCE = {"kbf": 0.667, "kbf_max": 0.680}
-#: One unit in the last printed place. Tighter than either allowance the
+#: Half a unit in the last printed place. Tighter than either allowance the
 #: standard itself carries: the KB_F row is printed with a 2 % fluctuation
 #: band, which at 0.5 is 0.010, and Tables 2 and 3 allow the response behind
-#: these numbers 10 %. What is left at this precision is the ripple of a
-#: running r.m.s., whose mean sits a little below the ideal value at the
-#: frequencies where the period and the 0.125 s time constant are comparable.
-_INDICATION_TOLERANCE = 0.001
+#: these numbers 10 %. The indication is averaged over whole periods of its
+#: ripple, so the mean of a running r.m.s. is read without the part of a
+#: period the record happens to end in.
+_INDICATION_TOLERANCE = 0.0005
 
 #: Table 8 as Berichtigung 1 rewrites it: bursts of an 80 Hz sine repeated once
 #: a second, and the KB_Fmax each shows as a percentage of the indication for
@@ -91,10 +97,11 @@ _TABLE_8 = {
     25.0: 42.7,
     12.5: 30.9,
 }
-#: Points of a percentage. The two shortest bursts are one and two cycles of an
-#: 80 Hz sine, where the digital chain and the printed value part company, and
-#: the table prints no tolerance of its own.
-_PULSE_TOLERANCE = 0.7
+#: The 5 % of 6.2.3.11.2, relative to each value of the table. Its values are
+#: those of the time weighting alone; at the two shortest bursts, one and two
+#: cycles of an 80 Hz sine, the frequency weighting the instrument applies
+#: as well moves the indication furthest from them.
+_PULSE_TOLERANCE = 0.05
 
 #: Table E.1 on printed folio 49, read at the two corners of its segments: the
 #: weighting is the guideline curve of DIN 4150-3 Table 1 inverted and
@@ -125,7 +132,9 @@ def _indications(frequency_hz: float) -> tuple[float, float]:
     kbf = ph.vibration.kbf_signal(
         onset * np.sin(2.0 * math.pi * frequency_hz * t), _FS_HZ
     )
-    settled = kbf[int(_SETTLE_S * _FS_HZ) :]
+    start = int(_SETTLE_S * _FS_HZ)
+    periods = int((_RECORD_S - _SETTLE_S) * 2.0 * frequency_hz)
+    settled = kbf[start : start + round(periods / (2.0 * frequency_hz) * _FS_HZ)]
     return float(settled.mean()), float(settled.max())
 
 
@@ -144,31 +153,49 @@ def _burst_indication(duration_ms: float) -> float:
     return shown / float(continuous.mean()) * 100.0
 
 
-def _chk_table_9_kbf(frequency_hz: float) -> Outcome:
-    """The settled KB_F of Table 9 at one test frequency."""
+def _table_9_row(frequency_hz: float, column: int) -> Outcome:
+    """One cell of Table 9 at half a unit of its third decimal.
+
+    A cell :data:`_TABLE_9_CORRECTED` names is compared at its corrected
+    value, and the label says what the page prints.
+    """
+    printed = _TABLE_9[frequency_hz][column]
+    expected = _TABLE_9_CORRECTED.get((frequency_hz, column), printed)
     return numeric(
-        _TABLE_9[frequency_hz][0],
-        _indications(frequency_hz)[0],
+        expected,
+        _indications(frequency_hz)[column],
         _INDICATION_TOLERANCE,
         places=4,
+        printed=f"{expected:.3f}",
+        expected_label=(
+            None
+            if expected == printed
+            else f"{expected:.3f} (+/-0.0005; printed {printed:.3f}, see ERRATA)"
+        ),
     )
+
+
+def _chk_table_9_kbf(frequency_hz: float) -> Outcome:
+    """The settled KB_F of Table 9 at one test frequency."""
+    return _table_9_row(frequency_hz, 0)
 
 
 def _chk_table_9_kbf_max(frequency_hz: float) -> Outcome:
     """The KB_Fmax of Table 9 at one test frequency, ripple included."""
-    return numeric(
-        _TABLE_9[frequency_hz][1],
-        _indications(frequency_hz)[1],
-        _INDICATION_TOLERANCE,
-        places=4,
-    )
+    return _table_9_row(frequency_hz, 1)
 
 
 def _chk_reference(quantity: str) -> Outcome:
     """One of the reference indications of 6.2.3.12, at 16 Hz."""
     kbf, kbf_max = _indications(ph.vibration.KB_REFERENCE_FREQUENCY_HZ)
     computed = kbf if quantity == "kbf" else kbf_max
-    return numeric(_REFERENCE[quantity], computed, _INDICATION_TOLERANCE, places=4)
+    return numeric(
+        _REFERENCE[quantity],
+        computed,
+        _INDICATION_TOLERANCE,
+        places=4,
+        printed=f"{_REFERENCE[quantity]:.3f}",
+    )
 
 
 def _chk_table_8(duration_ms: float) -> Outcome:
@@ -178,6 +205,7 @@ def _chk_table_8(duration_ms: float) -> Outcome:
         _burst_indication(duration_ms),
         _PULSE_TOLERANCE,
         unit="%",
+        rel=True,
         places=3,
     )
 
@@ -189,55 +217,70 @@ def _chk_table_e1(building_class: BuildingClass, frequency_hz: float) -> Outcome
             [frequency_hz], building_class=building_class
         )[0]
     )
-    return numeric(_TABLE_E1[(building_class, frequency_hz)], computed, 5e-5, places=5)
+    return numeric(
+        _TABLE_E1[(building_class, frequency_hz)], computed, 1e-12, places=13
+    )
 
 
 def _chk_table_e2(building_class: BuildingClass) -> Outcome:
-    """One frequency-independent guideline value of Table E.2."""
+    """One frequency-independent guideline value of Table E.2, held as printed."""
     return numeric(
         _TABLE_E2[building_class],
         ph.vibration.ASSESSMENT_GUIDE_VALUES_MM_S[building_class],
-        5e-4,
+        0.0,
         unit="mm/s",
         places=4,
     )
+
+
+#: Formula (5) at either corner: the -3 dB of the corner's own Butterworth
+#: pole pair times the skirt of the other one, (0.8 * 0.8 Hz / 80 Hz)^4 down.
+_CORNER = 1.0 / math.sqrt(2.0 * (1.0 + (0.8 * 0.8 / 80.0) ** 4))
 
 
 @register(
     _IMMISSION,
     f"{_EDITION} 5.2.3.2",
     "Band limitation at the lower corner 0.8 f_u, magnitude",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_lower_corner() -> Outcome:
     """The note under Formula (3) puts the high pass at 0.8 Hz for f_u = 1 Hz."""
     computed = float(abs(ph.vibration.band_limitation_response([0.8])[0]))
-    return numeric(1.0 / math.sqrt(2.0), computed, 5e-5, places=5)
+    return numeric(_CORNER, computed, 1e-12, places=13)
 
 
 @register(
     _IMMISSION,
     f"{_EDITION} 5.2.3.2",
     "Band limitation at the upper corner f_o / 0.8, magnitude",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_upper_corner() -> Outcome:
     """And the low pass at 100 Hz for f_o = 80 Hz, three decibels down."""
     computed = float(abs(ph.vibration.band_limitation_response([100.0])[0]))
-    return numeric(1.0 / math.sqrt(2.0), computed, 5e-5, places=5)
+    return numeric(_CORNER, computed, 1e-12, places=13)
 
 
 @register(
     _IMMISSION,
     f"{_EDITION} 5.2.3.2",
     "KB weighting at its own corner 5.6 Hz, relative to the band limitation",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_kb_corner() -> Outcome:
     """Formula (4) divides by ``1 - j 5.6 Hz / f``, so 5.6 Hz is 3 dB down."""
     band = float(abs(ph.vibration.band_limitation_response([5.6])[0]))
     weighted = float(abs(ph.vibration.kb_weighting_response([5.6])[0]))
-    return numeric(1.0 / math.sqrt(2.0), weighted / band, 5e-5, places=5)
+    return numeric(1.0 / math.sqrt(2.0), weighted / band, 1e-12, places=13)
 
 
-@register(_IMMISSION, f"{_EDITION} Table 2", "Lower limit of F(f) inside the band, %")
+@register(
+    _IMMISSION,
+    f"{_EDITION} Table 2",
+    "Lower limit of F(f) inside the band, %",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_central_lower() -> Outcome:
     """From 1.25 f_u to 0.8 f_o the response may fall 10 % short.
 
@@ -248,14 +291,24 @@ def _chk_central_lower() -> Outcome:
     return numeric(10.0, -float(lower[0]), 1e-9, unit="%", places=3)
 
 
-@register(_IMMISSION, f"{_EDITION} Table 2", "Lower limit of F(f) in the skirt, %")
+@register(
+    _IMMISSION,
+    f"{_EDITION} Table 2",
+    "Lower limit of F(f) in the skirt, %",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_skirt_lower() -> Outcome:
     """Outside that band and inside 0.5 f_u to 2 f_o, twice as much."""
     lower, _ = ph.vibration.response_tolerance_percent([1.0])
     return numeric(20.0, -float(lower[0]), 1e-9, unit="%", places=3)
 
 
-@register(_IMMISSION, f"{_EDITION} Table 3", "Upper limit of F(f) outside the band, %")
+@register(
+    _IMMISSION,
+    f"{_EDITION} Table 3",
+    "Upper limit of F(f) outside the band, %",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_outside_upper() -> Outcome:
     """Table 3 keeps constraining the response from above where Table 2 stops."""
     _, upper = ph.vibration.response_tolerance_percent([200.0])
@@ -269,17 +322,20 @@ def _register_indications() -> None:
             _IMMISSION,
             f"{_EDITION} Table 9",
             f"KB_F of a 1 mm/s sine at {frequency_hz:g} Hz",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_table_9_kbf, frequency_hz))
         register(
             _IMMISSION,
             f"{_EDITION} Table 9",
             f"KB_Fmax of a 1 mm/s sine at {frequency_hz:g} Hz",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_table_9_kbf_max, frequency_hz))
     for quantity, label in (("kbf", "KB_F"), ("kbf_max", "KB_Fmax")):
         register(
             _IMMISSION,
             f"{_EDITION} 6.2.3.12",
             f"{label} under the reference conditions (1 mm/s, 16 Hz)",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_reference, quantity))
 
 
@@ -291,6 +347,7 @@ def _register_pulse_response() -> None:
             _IMMISSION,
             f"{_CORRIGENDUM} Table 8",
             f"KB_Fmax of an 80 Hz burst train, {printed}, % of continuous",
+            basis=Basis.CLAUSE,
         )(functools.partial(_chk_table_8, duration_ms))
 
 
@@ -301,12 +358,14 @@ def _register_annex_e() -> None:
             _IMMISSION,
             f"{_EDITION} Annex E, Table E.1",
             f"Assessment weighting H_vB, {building_class}, at {frequency_hz:g} Hz",
+            basis=Basis.CLOSED_FORM,
         )(functools.partial(_chk_table_e1, building_class, frequency_hz))
     for building_class in _TABLE_E2:
         register(
             _IMMISSION,
             f"{_EDITION} Annex E, Table E.2",
             f"Guideline assessment velocity, {building_class}, mm/s",
+            basis=Basis.RECORD,
         )(functools.partial(_chk_table_e2, building_class))
 
 

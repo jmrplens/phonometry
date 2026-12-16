@@ -18,12 +18,12 @@ in a literal transcription of the print and nowhere else:
   of it, its maths and its tables included, and of an entry a Markdown fence
   shows;
 - the printed column of the conformance report, where a cell gives the
-  printed values as the page prints them: the ``expected`` and ``printed``
-  values of ``scripts/conformance/``, the ``expected`` record of
-  ``docs/conformance.json`` and the ``Expected`` column of
-  ``docs/CONFORMANCE.md``. A sentence of ours in that column takes the point
-  (rule P9); this check cannot tell the two apart there, so the column is a
-  person's to read.
+  printed values as the page prints them: the ``expected``,
+  ``expected_label`` and ``printed`` values of ``scripts/conformance/``, the
+  ``expected`` record of ``docs/conformance.json`` and the ``Accepted range``
+  column of ``docs/CONFORMANCE.md``, which gives the page's words after the window. A
+  sentence of ours in that column takes the point (rule P9); this check
+  cannot tell the two apart there, so the column is a person's to read.
 
 Straight double quotes pair by where they stand: a quote opens after a blank,
 an opening bracket or the start of the text, and closes after a character that
@@ -835,7 +835,7 @@ _PRINT_FIELD = re.compile(r"^(?:The print|As printed|Printed)\b", re.IGNORECASE)
 #: A line that opens an item of a list.
 _ITEM = re.compile(r"^\s*(?:[-*+]|\d{1,9}[.)])(?:\s|$)")
 #: A header of the conformance report's column that transcribes the print.
-_PRINTED_COLUMN = re.compile(r"\b(?:expected|printed)\b", re.IGNORECASE)
+_PRINTED_COLUMN = re.compile(r"\b(?:expected|printed|accepted range)\b", re.IGNORECASE)
 #: How a block quote of ours opens: on an admonition (``[!NOTE]``), a bold
 #: label (``**Note.**``), an emphasised one (``*Tip.*``) or a label word
 #: (``Note:``). A print's own note opens on ``NOTE 1``, in capitals, and stays
@@ -1141,7 +1141,9 @@ _STRING_METHODS = frozenset(
 #: The keywords whose value is a regular expression.
 _PATTERN_KEYWORDS = frozenset({"match", "pattern", "regex"})
 #: The keywords and names of the conformance rows that transcribe the print.
-_PRINTED_NAMES = frozenset({"expected", "printed", "expected_text", "printed_text"})
+_PRINTED_NAMES = frozenset(
+    {"expected", "expected_label", "printed", "expected_text", "printed_text"}
+)
 #: A name that says it holds Spanish.
 _SPANISH_NAME = re.compile(r"(?:^|_)(?:es|ES|spanish|Spanish|SPANISH)(?:_|$)")
 #: The reStructuredText directives whose body is code.

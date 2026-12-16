@@ -45,6 +45,12 @@ import { getEntry } from 'astro:content';
 import type { z } from 'astro/zod';
 import type { conformanceSchema } from '../content.config';
 
+import {
+	barPosition,
+	expectedShare,
+	expectedShareOfWindowPosition,
+	expectedSharePosition,
+} from '../lib/conformance-bar.mjs';
 import { markOf, markStyle } from '../lib/verdict-marks.mjs';
 import { loadContentDates } from '../lib/content-dates.mjs';
 import { isoDay } from '../lib/date-rules.mjs';
@@ -183,11 +189,24 @@ function decimal(value: number, places: number) {
 	return (text === '0' || text === '-0') && value !== 0 ? value.toPrecision(3) : text;
 }
 
-/** A percentage with its floating-point tail trimmed: 0.0001 is 0.01 %, not 0.010000000000000002 %. */
-const percentOf = (fraction: number) => `${Number((fraction * 100).toPrecision(6))}`;
+/**
+ * Decimals the value a check is judged against is printed at: as finely as
+ * the limit beside it, so 0.707107 does not stand beside a limit of 1e-9 its
+ * last digit is coarser than. The same rule as `expected_places` of
+ * `scripts/conformance/registry.py`.
+ */
+function expectedPlaces(check: (typeof checks)[number]): number {
+	const limit = limitOf(check);
+	if (limit === undefined || !Number.isFinite(limit) || limit <= 0) return check.precision;
+	return Math.max(check.precision, deviationPlaces(check));
+}
 
 /** A value with its unit, or the label the check chose to print instead. */
-function sideText(side: { value?: number; label?: string; record?: Record<string, number> }, check: (typeof checks)[number]) {
+function sideText(
+	side: { value?: number; label?: string; record?: Record<string, number> },
+	check: (typeof checks)[number],
+	places: number = check.precision,
+) {
 	if (side.label !== undefined) return side.label;
 	if (side.record !== undefined) {
 		return Object.entries(side.record)
@@ -195,24 +214,7 @@ function sideText(side: { value?: number; label?: string; record?: Record<string
 			.join('; ');
 	}
 	if (side.value === undefined) return '-';
-	return `${decimal(side.value, check.precision)}${check.unit ? ` ${check.unit}` : ''}`;
-}
-
-/** The published limit, spelled out, or a dash where the check declares none. */
-function limitText(check: (typeof checks)[number]) {
-	const tolerance = check.tolerance;
-	if (tolerance === undefined) return '-';
-	if (tolerance.mode === 'relative') return `±${percentOf(tolerance.value ?? 0)}%`;
-	if (tolerance.mode === 'mask') {
-		const { lower, upper } = check.binding ?? {};
-		if (lower === undefined && upper === undefined) return 'mask';
-		const unit = check.unit ? ` ${check.unit}` : '';
-		return `[${lower ?? '-∞'}, ${upper ?? '+∞'}]${unit}`;
-	}
-	const unit = check.unit ? ` ${check.unit}` : '';
-	// At the decimals its deviation prints at, so a 1e-9 limit is not ±0 beside
-	// a nonzero deviation and a share of it.
-	return `±${decimal(tolerance.value ?? 0, deviationPlaces(check))}${unit}`;
+	return `${decimal(side.value, places)}${check.unit ? ` ${check.unit}` : ''}`;
 }
 
 /**
@@ -229,6 +231,113 @@ function deviationText(check: (typeof checks)[number]) {
 	}
 	const unit = check.unit ? ` ${check.unit}` : '';
 	return `${decimal(check.deviation.value, deviationPlaces(check))}${unit}`;
+}
+
+/**
+ * The Accepted range cell's text: the window the computed value has to fall
+ * in, as the artefact prints it at the decimals of its limit, or the expected
+ * side where the row has no window (a record, a count, an exact match, a row
+ * that declares no tolerance). The same text as `range_text` of
+ * scripts/conformance/render.py, whose words the artefact carries.
+ */
+function rangeText(check: (typeof checks)[number]) {
+	if (check.range !== undefined && check.share) return t.shareRange;
+	return check.range?.text ?? sideText(check.expected, check, expectedPlaces(check));
+}
+
+/**
+ * Decimals the point a row's window judges is printed at: those of its
+ * window, never fewer than the check's own, so a value is not printed to its
+ * fourth decimal beside bounds that differ in the ninth. A mask prints its
+ * deviation's decimals and a share its precision. The same rule as
+ * `computed_text` of scripts/conformance/columns.py.
+ */
+function pointPlaces(check: (typeof checks)[number]): number {
+	if (check.tolerance?.mode === 'mask') return deviationPlaces(check);
+	if (check.share || check.range === undefined) return check.precision;
+	return Math.max(check.range.places, check.precision);
+}
+
+/**
+ * The Computed cell: the point the row's window judges, the computed value
+ * plus nothing but the stored deviation, where the row is a scalar with a
+ * window; otherwise the computed side as the check gives it.
+ */
+function computedText(check: (typeof checks)[number]) {
+	const side = check.computed;
+	const value = check.range?.value;
+	if (side.label !== undefined || check.kind !== 'scalar' || check.share || value === undefined) {
+		return sideText(side, check);
+	}
+	return `${decimal(value, pointPlaces(check))}${check.unit ? ` ${check.unit}` : ''}`;
+}
+
+/** Where the row's limit comes from, with its clause, its terms or its cells. */
+function basisText(check: (typeof checks)[number]) {
+	const { name, clause, terms } = check.basis;
+	if (name === 'propagated' && terms !== undefined) return t.propagatedFrom(terms);
+	if (name === 'worst-of-cells' && check.cells !== undefined) return t.worstOf(check.cells);
+	const word = t.bases[name] ?? name;
+	return (name === 'clause' || name === 'mask' || name === 'reference-implementation') && clause
+		? `${word} (${clause})`
+		: word;
+}
+
+/**
+ * The share the worst of N printed cells is expected to spend where the
+ * library is exact, N/(N+1) (src/lib/conformance-bar.mjs); undefined for any
+ * other row.
+ */
+function expectedShareOf(check: (typeof checks)[number]): number | undefined {
+	const cells = check.cells;
+	return check.basis.name === 'worst-of-cells' && cells ? expectedShare(cells) : undefined;
+}
+
+/**
+ * The bar of one row, drawn by CSS alone: the window as a band, its centre as
+ * a line, the computed value as a dot, coloured by the verdict, and for the
+ * worst of N cells a faint line at the share N exact cells are expected to
+ * spend. A mask open on one side draws its bound and the dot. A screen reader
+ * gets the same as words.
+ */
+function barOf(check: (typeof checks)[number], used: number | undefined) {
+	const range = check.range;
+	if (range === undefined || range.value === undefined) return undefined;
+	const twoSided = range.lower !== undefined && range.upper !== undefined;
+	if (twoSided && !((range.upper as number) > (range.lower as number))) return undefined;
+	const { at, clamped } = barPosition(range, range.value);
+	const share = expectedShareOf(check);
+	const style = [`--v:${at.toFixed(1)}%`];
+	if (share !== undefined) {
+		// A share of the allowance has a window of 0 to 1 and no centre, so
+		// its expected share is a point in that window; a worst cell in the
+		// row's unit is drawn out from the centre on the side it fell.
+		const where = check.share
+			? expectedShareOfWindowPosition(check.cells as number)
+			: expectedSharePosition(check.cells as number, range.value - (range.centre ?? range.value));
+		style.push(`--e:${where.toFixed(1)}%`);
+	}
+	const classes = [
+		'cb',
+		twoSided ? '' : 'cb1',
+		check.share ? 'cbs' : '',
+		share !== undefined ? 'cbe' : '',
+		clamped,
+	]
+		.filter(Boolean)
+		.join(' ');
+	const unit = check.unit && !check.share ? ` ${check.unit}` : '';
+	const value = `${decimal(range.value, pointPlaces(check))}${unit}`;
+	const bounds = (check.share ? t.shareRange : range.text)
+		.replace(' ... ', ` ${t.to} `)
+		.replace(/^>= /, `${t.atLeast} `)
+		.replace(/^<= /, `${t.atMost} `);
+	const where = twoSided ? `${value} ${t.within} ${bounds}` : `${value}, ${bounds}`;
+	return {
+		classes,
+		style: style.join(';'),
+		label: used === undefined ? where : `${where}, ${percent(used)}`,
+	};
 }
 
 /**
@@ -298,17 +407,37 @@ const t =
 					supplies: 'resuelto con',
 					mentions: 'nombra además',
 				} as Record<string, string>,
+				bases: {
+					'printed-digit': 'dígito impreso',
+					clause: 'tolerancia del apartado',
+					'closed-form': 'forma cerrada, tolerancia numérica',
+					propagated: 'propagada de términos redondeados',
+					'worst-of-cells': 'peor de las celdas',
+					simulation: 'simulación o estimación, el error de su método',
+					mask: 'máscara',
+					record: 'registro, exacto',
+					'reference-implementation': 'implementación de referencia',
+				} as Record<string, string>,
+				propagatedFrom: (n: number) =>
+					`propagada de ${n} ${n === 1 ? 'término redondeado' : 'términos redondeados'}`,
+				worstOf: (n: number) => `peor de ${n} celdas`,
+				expectedShare: (share: string, n: number) => `se espera en torno al ${share} % con ${n} celdas`,
+				within: 'en',
+				to: 'a',
+				shareRange: '<= 1 del medio dígito de cada celda',
+				atLeast: 'al menos',
+				atMost: 'como máximo',
 				closest: 'Las diez comprobaciones más cerca de su límite publicado',
 				closestNote:
-					'Fracción de la tolerancia publicada que consume cada comprobación. El 100 % cae justo en el límite y un guion significa que el apartado no fija tolerancia de dos lados para esa magnitud, así que no hay margen que gastar. Un valor alto no es un fallo: es el margen con el que se cumple, y nunca decide el veredicto, que se resuelve a precisión completa antes de redondear.',
+					'Intervalo aceptado es la ventana en la que tiene que caer el valor calculado, escrita con los decimales de su límite; una máscara abierta por un lado muestra su único extremo. La barra la dibuja: la franja es la ventana, la raya su centro y el punto el valor calculado. Consumido es la fracción del límite que gasta la desviación: el 100 % cae justo en el límite y un guion significa que la fila no fija un límite de dos lados, así que no hay margen que gastar. En la peor de N celdas impresas se indica al lado la fracción que gastaría un cálculo exacto, en torno a N/(N+1), y la raya tenue de la barra la marca. Un valor alto no es un fallo: es el margen con el que se cumple, y nunca decide el veredicto, que se resuelve a precisión completa antes de redondear. Base dice de dónde sale el límite: medio dígito de la última cifra impresa, la tolerancia de un apartado, una forma cerrada a una tolerancia numérica, un límite propagado desde términos impresos redondeados, la peor de N celdas impresas, una simulación o una estimación al error de su propio método, una máscara de un apartado, un registro comparado exactamente o la precisión de lo que da una implementación de referencia, el programa publicado con la fuente o una implementación independiente de su texto ejecutada tal como se imprime.',
 				search: 'Buscar norma, magnitud o apartado',
 				allDomains: 'Todos los dominios',
 				onlyFailing: 'Solo las que no cumplen',
 				standard: 'Norma',
 				quantity: 'Magnitud',
-				expected: 'Esperado (norma)',
+				range: 'Intervalo aceptado',
 				computed: 'Calculado',
-				limit: 'Límite',
+				basis: 'Base',
 				deviation: 'Desviación',
 				used: 'Consumido',
 				status: 'Estado',
@@ -356,17 +485,36 @@ const t =
 					supplies: 'run with',
 					mentions: 'also names',
 				} as Record<string, string>,
+				bases: {
+					'printed-digit': 'printed digit',
+					clause: 'clause tolerance',
+					'closed-form': 'closed form, numerical tolerance',
+					propagated: 'propagated from rounded terms',
+					'worst-of-cells': 'worst of the cells',
+					simulation: 'simulation or estimate, the error of its method',
+					mask: 'mask',
+					record: 'record, exact',
+					'reference-implementation': 'reference implementation',
+				} as Record<string, string>,
+				propagatedFrom: (n: number) => `propagated from ${n} rounded ${n === 1 ? 'term' : 'terms'}`,
+				worstOf: (n: number) => `worst of ${n} cells`,
+				expectedShare: (share: string, n: number) => `expected about ${share} % for ${n} cells`,
+				within: 'in',
+				to: 'to',
+				shareRange: "<= 1 of each cell's half unit",
+				atLeast: 'at least',
+				atMost: 'at most',
 				closest: 'The ten checks closest to their published limit',
 				closestNote:
-					'The fraction of its published tolerance each check consumes. 100 % sits exactly on the limit, and a dash means the clause states no two-sided tolerance for the quantity, so there is no budget to spend. A high figure is not a failure: it is the room the check passes with, and it never decides the verdict, which is settled at full precision before any rounding.',
+					'Accepted range is the window the computed value has to fall in, printed at the decimals of its limit; a mask open on one side shows its single bound. The bar draws it: the band is the window, the line its centre and the dot the computed value. Used is the fraction of the limit the deviation consumes: 100 % sits exactly on the limit, and a dash means the row states no two-sided limit, so there is no budget to spend. For the worst of N printed cells the share an exact computation is expected to spend, about N/(N+1), stands beside it, and the faint line on the bar marks it. A high figure is not a failure: it is the room the check passes with, and it never decides the verdict, which is settled at full precision before any rounding. Basis says where the limit comes from: half a unit of the printed digit, a clause tolerance, a closed form at a numerical tolerance, a limit propagated from rounded printed terms, the worst of N printed cells, a simulation or an estimate at the error of its own method, a mask a clause states, a record compared exactly, or the precision of what a reference implementation gives, the program published with the source or an independent implementation of its text run as printed.',
 				search: 'Search standard, quantity or clause',
 				allDomains: 'All domains',
 				onlyFailing: 'Failing rows only',
 				standard: 'Standard',
 				quantity: 'Quantity',
-				expected: 'Expected (norm)',
+				range: 'Accepted range',
 				computed: 'Computed',
-				limit: 'Limit',
+				basis: 'Basis',
 				deviation: 'Deviation',
 				used: 'Used',
 				status: 'Status',
@@ -515,9 +663,10 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 					<tr>
 						<th>{t.standard}</th>
 						<th>{t.quantity}</th>
+						<th>{t.range}</th>
 						<th>{t.deviation}</th>
-						<th>{t.limit}</th>
 						<th>{t.used}</th>
+						<th>{t.basis}</th>
 					</tr>
 				</thead>
 				<tbody>
@@ -525,9 +674,10 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 						<tr>
 							<td><a href={`#${row.anchor}`}>{row.check.reference.cite}</a></td>
 							<td>{row.check.quantity}</td>
+							<td class="numeric">{rangeText(row.check)}</td>
 							<td class="numeric">{deviationText(row.check)}</td>
-							<td class="numeric">{limitText(row.check)}</td>
 							<td class="numeric used">{percent(row.used)}</td>
+							<td>{basisText(row.check)}</td>
 						</tr>
 					))}
 				</tbody>
@@ -662,18 +812,20 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 								<th>{t.status}</th>
 								<th>{t.standard}</th>
 								<th>{t.quantity}</th>
-								<th>{t.expected}</th>
+								<th>{t.range}</th>
 								<th>{t.computed}</th>
-								<th>{t.limit}</th>
 								<th>{t.deviation}</th>
 								<th>{t.used}</th>
+								<th>{t.basis}</th>
 							</tr>
 						</thead>
 						<tbody>
 							{/*
 								A row is its anchor, its verdict and its eight cells; the
 								column a cell sits in styles it (see `.conformance-domain`
-								below), so no cell carries a class of its own. The
+								below), so no cell carries a class of its own. The bar in
+								the Accepted range cell is the one element with a class,
+								and its position is the one inline style a row carries. The
 								verdict word is drawn, not hidden: it is the one cell
 								that has to be legible without scrolling, and its mark
 								is a CSS image keyed on `data-verdict`.
@@ -725,11 +877,40 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 										))}
 									</td>
 									<td>{row.check.quantity}</td>
-									<td>{sideText(row.check.expected, row.check)}</td>
-									<td>{sideText(row.check.computed, row.check)}</td>
-									<td>{limitText(row.check)}</td>
+									<td>
+										{rangeText(row.check)}
+										{row.check.range && row.check.expected.label && (
+											<Fragment>
+												{' '}
+												<small>{row.check.expected.label}</small>
+											</Fragment>
+										)}
+										{(() => {
+											const bar = barOf(row.check, row.used);
+											return (
+												bar && (
+													<span class={bar.classes} role="img" aria-label={bar.label} style={bar.style}></span>
+												)
+											);
+										})()}
+									</td>
+									<td>{computedText(row.check)}</td>
 									<td>{deviationText(row.check)}</td>
-									<td>{percent(row.used)}</td>
+									<td>
+										{percent(row.used)}
+										{expectedShareOf(row.check) !== undefined && (
+											<Fragment>
+												{' '}
+												<small>
+													{t.expectedShare(
+														((expectedShareOf(row.check) as number) * 100).toFixed(1),
+														row.check.cells as number,
+													)}
+												</small>
+											</Fragment>
+										)}
+									</td>
+									<td>{basisText(row.check)}</td>
 								</tr>
 							))}
 						</tbody>
@@ -895,15 +1076,108 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 	}
 
 	.conformance td.numeric,
-	.conformance-domain td:nth-child(n + 6) {
+	.conformance-domain td:is(:nth-child(6), :nth-child(7)) {
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 		text-align: end;
 	}
 
 	.conformance td.used,
-	.conformance-domain td:nth-child(8) {
+	.conformance-domain td:nth-child(7) {
 		font-weight: 600;
+	}
+
+	/* The window reads as one run of figures, and the words under it (what
+	   the window is of, or the share the worst of N exact cells would spend)
+	   wrap as prose in a smaller, quieter line of their own. */
+	.conformance-domain td:nth-child(4) {
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.conformance-domain td small {
+		display: block;
+		max-width: 22rem;
+		white-space: normal;
+		font-weight: 400;
+		font-size: 0.85em;
+		color: var(--sl-color-gray-3);
+	}
+
+	/* The bar of a row, CSS alone and one element: four layered backgrounds,
+	   from the top the computed value as a dot at --v, the centre of the
+	   window as a line, the window as a band over the middle three fifths,
+	   and the axis. The band is the pass colour made faint and the dot the
+	   pass colour, or the fail colour on a failing row, the same two fills
+	   the verdict marks and the banner use, which hold 3.5:1 or more on the
+	   cards of both themes. A mask open on one side (cb1) draws its bound and
+	   the dot; the worst of N cells (cbe) adds a faint line at --e, the share
+	   N exact cells are expected to spend; a value past the end of the bar
+	   is held at its edge with an arrow pointing out (lo, hi). */
+	.conformance .cb {
+		--cb-dot: #1f883d;
+		--cb-ink: var(--sl-color-gray-2);
+		position: relative;
+		display: block;
+		width: 7.5rem;
+		height: 0.8rem;
+		margin-top: 0.3rem;
+		background:
+			radial-gradient(circle at var(--v) 50%, var(--cb-dot) 0 0.22rem, transparent 0.24rem),
+			linear-gradient(var(--cb-ink), var(--cb-ink)) 50% 50% / 1px 100% no-repeat,
+			linear-gradient(rgb(31 136 61 / 0.3), rgb(31 136 61 / 0.3)) 50% 50% / 60% 55% no-repeat,
+			linear-gradient(var(--sl-color-gray-4), var(--sl-color-gray-4)) 50% 50% / 100% 1px no-repeat;
+		-webkit-print-color-adjust: exact;
+		print-color-adjust: exact;
+		forced-color-adjust: none;
+	}
+
+	.conformance-domain tr[data-verdict='fail'] .cb {
+		--cb-dot: #da3633;
+	}
+
+	.conformance .cb1 {
+		background:
+			radial-gradient(circle at var(--v) 50%, var(--cb-dot) 0 0.22rem, transparent 0.24rem),
+			linear-gradient(var(--cb-ink), var(--cb-ink)) 50% 50% / 2px 100% no-repeat,
+			linear-gradient(var(--sl-color-gray-4), var(--sl-color-gray-4)) 50% 50% / 100% 1px no-repeat;
+	}
+
+	/* A share of the allowance (cbs) has a window of 0 to 1 and no centre:
+	   the band and the dot, without the centre line. */
+	.conformance .cbs {
+		background:
+			radial-gradient(circle at var(--v) 50%, var(--cb-dot) 0 0.22rem, transparent 0.24rem),
+			linear-gradient(rgb(31 136 61 / 0.3), rgb(31 136 61 / 0.3)) 50% 50% / 60% 55% no-repeat,
+			linear-gradient(var(--sl-color-gray-4), var(--sl-color-gray-4)) 50% 50% / 100% 1px no-repeat;
+	}
+
+	.conformance .cbe::before {
+		content: '';
+		position: absolute;
+		inset-block: 0;
+		left: var(--e);
+		width: 1px;
+		background: var(--cb-ink);
+		opacity: 0.45;
+	}
+
+	.conformance .cb:is(.lo, .hi)::after {
+		content: '';
+		position: absolute;
+		top: 50%;
+		translate: 0 -50%;
+		border-block: 0.25rem solid transparent;
+	}
+
+	.conformance .cb.lo::after {
+		left: -0.35rem;
+		border-right: 0.3rem solid var(--cb-dot);
+	}
+
+	.conformance .cb.hi::after {
+		right: -0.35rem;
+		border-left: 0.3rem solid var(--cb-dot);
 	}
 
 	/* The designation leads, the edition and clause follow it as metadata: the

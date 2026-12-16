@@ -34,7 +34,7 @@ import reference_data as ref
 
 from phonometry import environment
 
-from ..registry import Outcome, count, record, register
+from ..registry import Basis, Outcome, cell_print, count, numeric, record, register
 
 _QA = "Outdoor sound software quality assurance (ISO 17534-1)"
 
@@ -47,6 +47,7 @@ _FORMULA_RANGE = range(51, 1001)
     _QA,
     "ISO 17534-1:2015 Table C.1",
     "Ranking position R(q0.1) of the 0.1-quantile, N = 20 to 50",
+    basis=Basis.RECORD,
 )
 def _chk_table_c1_q01() -> Outcome:
     """The first column of Table C.1, row by row."""
@@ -61,6 +62,7 @@ def _chk_table_c1_q01() -> Outcome:
     _QA,
     "ISO 17534-1:2015 Table C.1",
     "Ranking position R(q0.9) of the 0.9-quantile, N = 20 to 50",
+    basis=Basis.RECORD,
 )
 def _chk_table_c1_q09() -> Outcome:
     """The second column of Table C.1, row by row.
@@ -80,6 +82,7 @@ def _chk_table_c1_q09() -> Outcome:
     _QA,
     "VDI 3723 Blatt 1:1993-05 Tables 5 and 6",
     "Ranking positions of L_x,90 and L_x,10, the source of Table C.1, N = 20 to 50",
+    basis=Basis.RECORD,
 )
 def _chk_vdi_3723_tables_5_and_6() -> Outcome:
     """Table C.1 read against the guideline DIN 45687 F.4 bases it on.
@@ -98,6 +101,7 @@ def _chk_vdi_3723_tables_5_and_6() -> Outcome:
     _QA,
     "ISO 17534-1:2015 Formulas (C.1) and (C.2)",
     "Ranking positions above 50 values, N = 51 to 1000",
+    basis=Basis.RECORD,
 )
 def _chk_formulas_above_fifty() -> Outcome:
     """IP((N + 4)/10) and IP(9N/10) + 1, as printed, for every N from 51."""
@@ -116,6 +120,7 @@ def _example() -> environment.LevelDifferenceQuantiles:
     _QA,
     "ISO 17534-1:2015 C.4, EXAMPLE",
     "Ranking positions of 25 level differences",
+    basis=Basis.RECORD,
 )
 def _chk_example_ranks() -> Outcome:
     """The example prints "R(q0,1) = 2 and R(q0,9) = 24"."""
@@ -131,6 +136,7 @@ def _chk_example_ranks() -> Outcome:
     _QA,
     "ISO 17534-1:2015 C.4, EXAMPLE",
     "Quantiles q0.1 and q0.9 of 25 level differences, dB",
+    basis=Basis.RECORD,
 )
 def _chk_example_quantiles() -> Outcome:
     """The example prints "q0,1 = -1 dB and q0,9 = 3 dB", two values of the sample."""
@@ -157,6 +163,7 @@ def _table_b2() -> environment.CalculationVerification:
     _QA,
     "ISO 17534-1:2015 Table B.2",
     "Result inside tolerances, eight octave bands and the total of test case T XX",
+    basis=Basis.RECORD,
 )
 def _chk_table_b2_inside() -> Outcome:
     """Every row of the worked TRC form answers "yes"."""
@@ -172,17 +179,32 @@ def _chk_table_b2_inside() -> Outcome:
     _QA,
     "ISO 17534-1:2015 Table A.5, note a; Table B.2",
     "Width of each certified interval, twice the 0.05 dB tolerance",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_table_b2_tolerance() -> Outcome:
     """The limits of Table B.2 lie 0.05 dB either side of each certified result.
 
     Read against the tolerance the library publishes for Table A.5, so the
     constant a user builds limits with is the one the printed form was built
-    with. Compared to the hundredth of a decibel the form prints.
+    with. Each width is held to half a unit of the hundredth of a decibel the
+    form prints its limits to.
     """
-    width = round(2.0 * environment.CERTIFIED_RESULT_TOLERANCE_DB, 2)
-    matching = sum(
-        round(upper - lower, 2) == width
-        for _, upper, lower, _ in ref.ISO17534_1_TABLE_B2
+    width = 2.0 * environment.CERTIFIED_RESULT_TOLERANCE_DB
+    worst = max(
+        abs((upper - lower) - width) for _, upper, lower, _ in ref.ISO17534_1_TABLE_B2
     )
-    return count(matching, len(ref.ISO17534_1_TABLE_B2), subject="rows of Table B.2")
+    return numeric(
+        0.0,
+        worst,
+        0.005,
+        unit="dB",
+        places=4,
+        expected_label=(
+            f"{len(ref.ISO17534_1_TABLE_B2)} rows of Table B.2, each "
+            f"{width:g} dB wide within half a unit of the printed hundredth"
+        ),
+        cells=len(ref.ISO17534_1_TABLE_B2),
+        printed=cell_print(
+            [(upper, lower) for _, upper, lower, _ in ref.ISO17534_1_TABLE_B2]
+        ),
+    )

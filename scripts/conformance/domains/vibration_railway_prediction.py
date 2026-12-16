@@ -12,9 +12,13 @@ six tables of level differences into and inside a building, read off their
 pages cell by cell.
 
 The rows compare with the printed values at the decimals they are printed
-with. Three rows of Table C.1 are a tenth off the sum of their printed
-terms, which is what rounding the terms after summing does, and the row
-carries that tenth. The example feeds Formula (9) the unweighted sum of all
+with. A sum of Table C.1 is the sum of the emission and two level
+differences, which the table prints rounded to a tenth after summing: three
+of its 19 sums are a tenth off the sum of their printed terms, in both
+directions (4 Hz and 40 Hz above it, 100 Hz below). The rows of Table C.1
+are held to the printed sum at half a unit of it plus half a unit of each
+of the two rounded differences, 0.15 dB, which admits a sum a tenth either
+way and refuses two tenths. The example feeds Formula (9) the unweighted sum of all
 19 bands, so the chain is held to that; and its assessment severities of
 Formula (11), printed as 0.11 and 0.05, do not follow from any printed
 input, so those rows compare with what the formula gives for the printed
@@ -34,7 +38,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -46,6 +50,10 @@ _EDITION = "E DIN 45672-3:2023-02"
 
 #: Half a unit in the last printed place.
 _TENTH_DB = 0.05
+#: Half a tenth of the printed sum and of each of the two printed level
+#: differences it is computed from, carried through Formula (1): three times
+#: 0.05 dB.
+_TABLE_C1_SUM_DB = 0.15
 _TWO_DECIMALS = 0.005
 _THREE_DECIMALS = 0.0005
 
@@ -115,12 +123,16 @@ def _chk_table_c1(band_hz: float) -> Outcome:
             [emission], ground_level_difference=ground, floor_level_difference=floor
         )[0]
     )
-    # Rounding the terms after summing leaves the print a tenth off in three rows.
-    return numeric(printed, computed, 0.1 + 1e-9, unit="dB", places=2)
+    # The page rounds the terms after summing, which leaves the print a
+    # tenth off the sum of its terms in three of the 19 rows.
+    return numeric(printed, computed, _TABLE_C1_SUM_DB, unit="dB", places=3)
 
 
 @register(
-    _PREDICTION, f"{_EDITION} Annex C, Table C.1", "Sum level of the 19 printed bands"
+    _PREDICTION,
+    f"{_EDITION} Annex C, Table C.1",
+    "Sum level of the 19 printed bands",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_sum_level() -> Outcome:
     return numeric(
@@ -136,13 +148,17 @@ def _chk_sum_level() -> Outcome:
     _PREDICTION,
     f"{_EDITION} Annex C, C.3",
     "KB_FTm,Zug from 78.1 dB by Formula (9), c_T1 = 1",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_kb_ftm() -> Outcome:
     return numeric(0.4, ph.vibration.takt_max_kb([78.1]), 0.05, places=4)
 
 
 @register(
-    _PREDICTION, f"{_EDITION} Annex C, C.3", "KB_Fmax,Zug by Formula (10), 1.5 times it"
+    _PREDICTION,
+    f"{_EDITION} Annex C, C.3",
+    "KB_Fmax,Zug by Formula (10), 1.5 times it",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_kb_fmax() -> Outcome:
     computed = ph.vibration.TRAIN_KB_FMAX_FACTOR * ph.vibration.takt_max_kb([78.1])
@@ -150,7 +166,10 @@ def _chk_kb_fmax() -> Outcome:
 
 
 @register(
-    _PREDICTION, f"{_EDITION} Annex C, C.3", "v_max by Formula (12), 3 times that, mm/s"
+    _PREDICTION,
+    f"{_EDITION} Annex C, C.3",
+    "v_max by Formula (12), 3 times that, mm/s",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_peak_velocity() -> Outcome:
     kb_fmax = ph.vibration.TRAIN_KB_FMAX_FACTOR * ph.vibration.takt_max_kb([78.1])
@@ -168,10 +187,11 @@ def _chk_peak_velocity() -> Outcome:
     f"{_EDITION} Annex C, C.3",
     "KB_FTr of the day by Formula (11), 200 trams at 0.7 (the print's 0.11 puts "
     "alpha under the root once, not squared)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_kb_ftr_day() -> Outcome:
     computed = ph.vibration.train_assessment_severity([0.4], [200], alpha=0.7)
-    return numeric(0.090, computed, _THREE_DECIMALS, places=4)
+    return numeric(0.09, computed, _TWO_DECIMALS, places=4)
 
 
 @register(
@@ -179,12 +199,13 @@ def _chk_kb_ftr_day() -> Outcome:
     f"{_EDITION} Annex C, C.3",
     "KB_FTr of the night by Formula (11), 20 trams at 0.7 (the print's 0.05 puts "
     "alpha under the root once, not squared)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_kb_ftr_night() -> Outcome:
     computed = ph.vibration.train_assessment_severity(
         [0.4], [20], alpha=0.7, time_of_day="night"
     )
-    return numeric(0.040, computed, _THREE_DECIMALS, places=4)
+    return numeric(0.04, computed, _TWO_DECIMALS, places=4)
 
 
 def _chk_table_2(band_hz: float) -> Outcome:
@@ -203,13 +224,18 @@ def _register_rows() -> None:
             _PREDICTION,
             f"{_EDITION} Annex C, Table C.1",
             f"L_v at {band:g} Hz by Formula (1)",
+            basis=Basis.PROPAGATED,
+            terms=3,
         )(functools.partial(_chk_table_c1, band))
     for band in _TABLE_2:
-        register(_PREDICTION, f"{_EDITION} Table 2", f"KB weighting at {band:g} Hz")(
-            functools.partial(_chk_table_2, band)
-        )
+        register(
+            _PREDICTION,
+            f"{_EDITION} Table 2",
+            f"KB weighting at {band:g} Hz",
+            basis=Basis.CLOSED_FORM,
+        )(functools.partial(_chk_table_2, band))
     for label in _ANNEX_A:
-        register(_PREDICTION, f"{_EDITION} Annex A", label)(
+        register(_PREDICTION, f"{_EDITION} Annex A", label, basis=Basis.CLOSED_FORM)(
             functools.partial(_chk_annex_a, label)
         )
 

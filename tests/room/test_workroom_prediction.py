@@ -411,10 +411,12 @@ def test_the_energy_addition_reproduces_table_7_4() -> None:
     page 204) prints the nine contributions and the two totals, and the text
     on printed folio 199 (PDF page 203) prints the 3.7 dB benefit.
 
-    The nine contributions are themselves printed to a tenth of a decibel, so
-    their sum can only be recovered to half a step: 82.45 dB against a printed
-    82.4 dB before the ceiling treatment. The total after it, and the 3.7 dB
-    benefit the text draws from the pair, both round as printed.
+    The nine contributions are themselves printed to a tenth of a decibel, and
+    their energy shares add to one, so their sum is known only to the 0.05 dB
+    that rounding carries: a total lies within half a unit of its own print
+    plus that, 0.10 dB. Before the ceiling treatment the sum is 82.45 dB
+    against a printed 82.4 dB. The total after it, and the 3.7 dB benefit the
+    text draws from the pair, both lie within half a unit of their print.
     """
     before = room.total_workstation_level(list(oracle.VER_BERANEK_TABLE_7_4_BEFORE_DB))
     after = room.total_workstation_level(list(oracle.VER_BERANEK_TABLE_7_4_AFTER_DB))
@@ -424,8 +426,8 @@ def test_the_energy_addition_reproduces_table_7_4() -> None:
     assert before - after == pytest.approx(
         oracle.VER_BERANEK_TREATMENT_BENEFIT_DB, abs=0.05
     )
-    assert round(after, 1) == printed_after
-    assert abs(before - printed_before) <= 0.06
+    assert after == pytest.approx(printed_after, abs=0.05)
+    assert before == pytest.approx(printed_before, abs=0.10)
 
 
 # --- Barron (2003), the field each contribution is read from ----------------

@@ -13,9 +13,11 @@ from __future__ import annotations
 
 import math
 
+from scipy import special
+
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _ELECTROACOUSTICS = "Electroacoustics"
 
@@ -24,13 +26,15 @@ _ELECTROACOUSTICS = "Electroacoustics"
     _ELECTROACOUSTICS,
     "Beranek & Mellow 2e Eq. (13.117)",
     "Piston resistance R1(x) = 1 - 2 J1(x)/x at x = 2ka = 2",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_piston_resistance() -> Outcome:
+    # At x = 2 the form is 1 - J1(2), evaluated unrounded.
     return numeric(
-        0.423275,
+        1.0 - float(special.j1(2.0)),
         float(ph.electroacoustics.piston_resistance(2.0)),
-        1e-5,
-        places=6,
+        1e-9,
+        places=10,
     )
 
 
@@ -38,13 +42,15 @@ def _chk_piston_resistance() -> Outcome:
     _ELECTROACOUSTICS,
     "Beranek & Mellow 2e Eq. (13.118)",
     "Piston reactance X1(x) = 2 H1(x)/x at x = 2ka = 2",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_piston_reactance() -> Outcome:
+    # At x = 2 the form is H1(2), the Struve function, evaluated unrounded.
     return numeric(
-        0.646764,
+        float(special.struve(1, 2.0)),
         float(ph.electroacoustics.piston_reactance(2.0)),
-        1e-5,
-        places=6,
+        1e-9,
+        places=10,
     )
 
 
@@ -52,6 +58,7 @@ def _chk_piston_reactance() -> Outcome:
     _ELECTROACOUSTICS,
     "Beranek & Mellow 2e Eq. (13.117) (low-frequency limit)",
     "R1 -> (ka)^2/2 as ka -> 0 (x = 0.02, ka = 0.01)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_piston_resistance_limit() -> Outcome:
     ka = 0.01
@@ -68,6 +75,7 @@ def _chk_piston_resistance_limit() -> Outcome:
     _ELECTROACOUSTICS,
     "Beranek & Mellow 2e Eq. (4.151)",
     "Radiation mass M = 8 rho a^3 / 3  (a = 0.1 m, rho = 1.206)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_piston_radiation_mass() -> Outcome:
     res = ph.electroacoustics.radiating_piston(0.1, [100.0], density=1.206)
@@ -80,6 +88,7 @@ def _chk_piston_radiation_mass() -> Outcome:
     _ELECTROACOUSTICS,
     "Beranek & Mellow 2e Eq. (13.102), Table 14.1",
     "First directivity null at ka sin(theta) = 3.8317 (first zero of J1)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_piston_directivity_null() -> Outcome:
     # ka sin(theta) = 3.8317 at ka = 3.8317, theta = pi/2.
@@ -102,6 +111,7 @@ _DIRECTIVITY_INDEX_TOLERANCE_DB = 1e-9
     "Beranek & Mellow 2e Eqs. (4.143), (13.117), (A2.71)",
     "Directivity index DI = 10 lg[(ka)^2 / R1(2ka)] at ka = 1.83e-4 "
     "(a = 0.01 m, f = 1 Hz), the half-space 10 lg 2 = 3.01 dB as ka -> 0",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_piston_directivity_index() -> Outcome:
     res = ph.electroacoustics.radiating_piston(0.01, [1.0])
@@ -126,6 +136,7 @@ def _chk_piston_directivity_index() -> Outcome:
     _ELECTROACOUSTICS,
     "Long, Architectural Acoustics 2e, Eq. (18.21)",
     "Omnidirectional mic at Zs = -6 dB: L(H-M) <= L(H-L) - 4 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_feedback_omnidirectional() -> Outcome:
     res = ph.electroacoustics.feedback_stability(-6.0, 76.0, 80.0)
@@ -136,6 +147,7 @@ def _chk_feedback_omnidirectional() -> Outcome:
     _ELECTROACOUSTICS,
     "Long, Architectural Acoustics 2e, Eq. (18.22)",
     "Cardioid mic (DM = -2 dB) at Zs = -6 dB: L(H-M) <= L(H-L) - 2 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_feedback_cardioid() -> Outcome:
     res = ph.electroacoustics.feedback_stability(
@@ -148,6 +160,7 @@ def _chk_feedback_cardioid() -> Outcome:
     _ELECTROACOUSTICS,
     "Long, Architectural Acoustics 2e, Eq. (18.23)",
     "Number-of-open-microphones correction 10 lg Nm at Nm = 4",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_open_microphone_correction() -> Outcome:
     return numeric(

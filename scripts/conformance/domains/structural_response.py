@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.vibration.structural.building_response import PeriodModel
@@ -49,8 +49,9 @@ _K3_ENDS = (0.06, 0.08)
 #: critical.
 _DAMPING_ENDS_PERCENT = (0.5, 2.1)
 
-#: Every number here is printed to two or three figures.
-_TOLERANCE = 5e-4
+#: Every number here is the printed formula or constant worked through the
+#: library's arithmetic, so it is held to a numerical tolerance.
+_TOLERANCE = 1e-9
 
 
 def _chk_fit(height: float) -> Outcome:
@@ -67,6 +68,7 @@ def _register_fit() -> None:
             _BUILDING_RESPONSE,
             "ISO 4866:2010 D.2",
             f"Fundamental frequency of a {height:g} m building, f = 46/h, Hz",
+            basis=Basis.CLOSED_FORM,
         )(functools.partial(_chk_fit, height))
 
 
@@ -77,6 +79,7 @@ _register_fit()
     _BUILDING_RESPONSE,
     "ISO 4866:2010 D.2",
     "The same fit as a period, T = 0.022 h, s",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_fit_period() -> Outcome:
     """D.2 prints the fit twice, and the two printings have to agree."""
@@ -88,6 +91,7 @@ def _chk_fit_period() -> Outcome:
     _BUILDING_RESPONSE,
     "ISO 4866:2010 D.2",
     "Fundamental frequency of a ten-storey building, f = 10/n, Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_storeys() -> Outcome:
     """The storey rule, which DIN 4150-3 6.4 prints in the same words."""
@@ -105,21 +109,23 @@ def _chk_code_period(model: PeriodModel, coefficient: float, printed: float) -> 
         computed = ph.vibration.fundamental_period(
             model, height_m=_TALL_M, width_m=_WIDE_M, coefficient=coefficient
         )
-    return numeric(printed, computed, _TOLERANCE, unit="s", places=4)
+    # The period is worked by hand to fifteen figures; a numerical tolerance.
+    return numeric(printed, computed, 1e-12, unit="s", places=14)
 
 
-#: The period each end of each range produces. Worked by hand from the printed
-#: formula and its printed coefficient, so the row exercises the formula and
+#: The period each end of each range produces. Worked by hand, to fifteen
+#: significant figures, from the printed formula and its printed coefficient,
+#: so the row exercises the formula and
 #: states a period a caller would get rather than repeating a coefficient back
 #: at itself. The heights are 50 m for (D.1) and 60 m by 20 m for the other
 #: two.
 _CODE_CASES: tuple[tuple[PeriodModel, str, float, float], ...] = (
     ("height", "D.1", _K1_ENDS[0], 0.7),
     ("height", "D.1", _K1_ENDS[1], 1.5),
-    ("height_width", "D.2", _K2_ENDS[0], 1.1673),
-    ("height_width", "D.2", _K2_ENDS[1], 1.4625),
-    ("slenderness", "D.3", _K3_ENDS[0], 0.6971),
-    ("slenderness", "D.3", _K3_ENDS[1], 0.9295),
+    ("height_width", "D.2", _K2_ENDS[0], 1.16722748425489),
+    ("height_width", "D.2", _K2_ENDS[1], 1.46238845728486),
+    ("slenderness", "D.3", _K3_ENDS[0], 0.697137002317335),
+    ("slenderness", "D.3", _K3_ENDS[1], 0.92951600308978),
 )
 
 
@@ -130,6 +136,7 @@ def _register_code_periods() -> None:
             _BUILDING_RESPONSE,
             f"ISO 4866:2010 Formula ({formula})",
             f"Fundamental period from the {model} form at k = {coefficient:g}, s",
+            basis=Basis.CLOSED_FORM,
         )(functools.partial(_chk_code_period, model, coefficient, printed))
 
 
@@ -140,6 +147,7 @@ _register_code_periods()
     _BUILDING_RESPONSE,
     "ISO 4866:2010 D.2",
     "Upper end of the error band an empirical prediction carries, Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_band_upper() -> Outcome:
     """The ± 50 % D.2 calls not uncommon, at the top of the band."""
@@ -151,6 +159,7 @@ def _chk_band_upper() -> Outcome:
     _BUILDING_RESPONSE,
     "ISO 4866:2010 D.2",
     "Lower end of the error band an empirical prediction carries, Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_band_lower() -> Outcome:
     """The same band, at the bottom."""
@@ -172,6 +181,7 @@ def _register_damping() -> None:
             _BUILDING_RESPONSE,
             "ISO 4866:2010 D.4",
             f"{end} damping ratio measured on a building, % of critical",
+            basis=Basis.CLOSED_FORM,
         )(functools.partial(_chk_damping, index))
 
 

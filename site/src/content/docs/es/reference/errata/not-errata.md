@@ -319,3 +319,57 @@ concordancia con las fuentes publicadas:
   del acoplador a 500 Hz; la fila de conformidad «IEC 60268-7:2010 8.6.3.1
   with IEC 60268-1:1985 Clause 3» fija el valor por defecto. No hay que pasar
   las respuestas por comparación a 500 Hz para uniformarlas.
+
+- **E DIN 45672-3:2023-02, tabla C.1, las sumas de 4 Hz, 40 Hz y 100 Hz:**
+  cada suma de la tabla es el nivel de emisión más dos diferencias de nivel, y
+  tres de las diecinueve quedan una décima fuera de la suma de sus términos
+  impresos, en los dos sentidos: las sumas de 4 Hz (28,9) y de 40 Hz una
+  décima por encima, la de 100 Hz una décima por debajo. Es el redondeo de los
+  términos después de sumar, no una errata: la suma verdadera de tres valores
+  impresos con una décima se conoce a media décima de cada uno, así que una
+  suma impresa a una décima de la de sus términos impresos es lo que la tabla
+  puede mostrar. Verificado en la página 34 del PDF (p. 34 impresa) de
+  E DIN 45672-3:2023-02. Las filas de conformidad de la tabla C.1 sostienen
+  cada suma a media unidad de su propio impreso y de las dos diferencias que
+  suma, 0,15 dB; no hay que «corregir» el 28,9 a 28,8.
+
+- **Allard & Atalla 2e (2009), sección 6.5.4, «lower than 495 Hz»:** la
+  sección dice que la onda de compresión aérea es la primera raíz de la
+  ecuación de dispersión de Biot por debajo de 495 Hz y la segunda por encima.
+  Dónde cambia de raíz depende de la densidad del aire, que la sección no
+  imprime: se mueve 0,52 Hz por cada 0,001 kg/m³, los 1,205 kg/m³ de la
+  biblioteca lo ponen en 495,99 Hz y los 1,213 kg/m³ que el libro imprime en
+  otro lugar, en 500,18 Hz. No se registra como errata porque la frase se
+  cumple para un aire que la página deja abierto. Verificado en la página 133
+  del PDF (p. 124 impresa) de Allard & Atalla, Propagation of Sound in Porous
+  Media 2e (2009). La fila de conformidad sostiene los tres hechos que dice la
+  frase, la primera raíz en toda frecuencia por debajo de 495 Hz, la segunda a
+  1500 Hz y un solo cambio entre ellas, y da en su etiqueta el cruce que pone
+  el aire de la biblioteca.
+
+- **IEC 60118-4:2014, figura E.2 b), las curvas frente al campo del lazo:** la
+  componente vertical del panel b) queda de 0,15 dB a 0,33 dB por debajo del
+  campo de un lazo de 15 por 10 a 1,2 unidades por encima, y la horizontal
+  0,3 dB baja en su flanco al 30 %. Las curvas están trazadas a mano sobre una
+  rejilla cuyos intervalos de 2 dB van de 8,79 pt a 10,64 pt, así que la misma
+  curva lee 4,15 / -15,03 / 1,76 / -0,82 dB entre sus líneas de rejilla
+  vecinas y 3,94 / -15,19 / 1,50 / -1,01 dB en la escala de su marco: una
+  desviación de ese tamaño es la precisión del dibujo. Verificado en la página
+  40 del PDF (p. 38 impresa) de BS EN 60118-4:2015 (IEC 60118-4:2014). Las
+  filas de conformidad sostienen cada punto leído a una décima de la división
+  de 2 dB más los 0,27 dB que lo mueve la rejilla, y en un flanco empinado la
+  pendiente de la curva por medio punto porcentual de la abscisa.
+
+- **Ver & Beranek 2e (2006), tabla 7.4, el total de 82,4 dB antes del
+  tratamiento:** la suma energética de las nueve contribuciones que la tabla
+  imprime antes de tratar el techo es 82,450 dB, apenas pasada la media unidad
+  del 82,4 impreso. Es el redondeo de las contribuciones, no una errata: cada
+  una se imprime con una décima, y como sus partes de energía suman uno, su
+  suma solo se conoce a los 0,05 dB que lleva ese redondeo, así que un total
+  impreso a partir de las contribuciones sin redondear puede quedar hasta a
+  0,10 dB de la suma de las impresas. La columna posterior al tratamiento suma
+  78,708 dB. Verificado en la página 204 del PDF (p. 200 impresa) y la página
+  203 del PDF (p. 199 impresa) de Vér & Beranek, Noise and Vibration Control
+  Engineering 2e (2006). La fila de conformidad de la tabla sostiene cada
+  total a media unidad de su impreso más esos 0,05 dB, 0,10 dB, y el beneficio
+  de 3,7 dB a media unidad de su décima; no hay que «corregir» el 82,4 a 82,5.

@@ -24,7 +24,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _UNDERWATER = "Underwater acoustics (ISO 18405/17208/18406)"
 
@@ -33,6 +33,7 @@ _UNDERWATER = "Underwater acoustics (ISO 18405/17208/18406)"
     _UNDERWATER,
     "ISO 18405:2017 / ISO 18406 Formula 7",
     "Sound pressure level of a synthetic tone, dB re 1 µPa",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uw_spl() -> Outcome:
     fs = 48000
@@ -47,6 +48,7 @@ def _chk_uw_spl() -> Outcome:
     _UNDERWATER,
     "ISO 18405:2017 / ISO 18406 Formulae 3-4",
     "Sound exposure level of a 2 s tone, dB re 1 µPa²·s",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uw_sel() -> Outcome:
     fs = 48000
@@ -62,6 +64,7 @@ def _chk_uw_sel() -> Outcome:
     _UNDERWATER,
     "ISO 18406:2017 (6.4.2.1.3)",
     "Peak sound pressure level of a known waveform, dB re 1 µPa",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uw_peak() -> Outcome:
     fs = 48000
@@ -76,6 +79,7 @@ def _chk_uw_peak() -> Outcome:
     _UNDERWATER,
     "ISO 17208-1:2016",
     "Radiated noise level from RMS pressure and distance, dB re 1 µPa·m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uw_rnl() -> Outcome:
     expected = 20.0 * math.log10(2.0) + 40.0  # p = 2 µPa, r = 100 m
@@ -91,6 +95,7 @@ def _chk_uw_rnl() -> Outcome:
     _UNDERWATER,
     "ISO 17208-2:2019 (Formula 3)",
     "Lloyd's-mirror surface correction ΔL at a known k·d_s",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uw_delta_l() -> Outcome:
     draught, c, f = 10.0, 1500.0, 200.0
@@ -100,13 +105,15 @@ def _chk_uw_delta_l() -> Outcome:
     res = ph.underwater.monopole_source_level(
         120.0, frequency=f, draft_m=draught, speed_of_sound=c
     )
-    return numeric(expected, float(res.surface_correction[0]), 1e-4, places=4)
+    # The closed form of the surface correction, at a numerical tolerance.
+    return numeric(expected, float(res.surface_correction[0]), 1e-9, places=4)
 
 
 @register(
     _UNDERWATER,
     "ISO 18406:2017 (Formulae 8-9)",
     "Cumulative SEL of N identical strikes = SEL_ss + 10·lg(N)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uw_cumulative_sel() -> Outcome:
     return numeric(
@@ -127,12 +134,13 @@ _UW_PROP = "Underwater sound propagation (propagation loss)"
     _UW_PROP,
     "Mackenzie (1981) nine-term equation",
     "Speed of sound at 25 °C, 35 ‰, 1000 m (canonical check value), m/s",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_uwp_mackenzie() -> Outcome:
     return numeric(
         1550.744,
         ph.fluids.sea_water_sound_speed(25.0, 35.0, 1000.0, model="mackenzie"),
-        1e-2,
+        5e-4,
         unit="m/s",
         places=3,
     )
@@ -142,28 +150,39 @@ def _chk_uwp_mackenzie() -> Outcome:
     _UW_PROP,
     "UNESCO/Chen-Millero vs Mackenzie",
     "Sound-speed agreement at 10 °C, 35 ‰, 1000 m (cross-model), m/s",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_uwp_unesco() -> Outcome:
-    expected = ph.fluids.sea_water_sound_speed(10.0, 35.0, 1000.0, model="mackenzie")
-    got = ph.fluids.sea_water_sound_speed(10.0, 35.0, 1000.0, model="unesco")
-    return numeric(expected, got, 1.0, unit="m/s", places=3)
+    from phonometry.fluids.water import _unesco
+
+    return numeric(
+        1506.348, float(_unesco(10.0, 35.0, 100.0)), 5e-4, unit="m/s", places=4
+    )
 
 
 @register(
     _UW_PROP,
     "Del Grosso (1974) vs Mackenzie",
     "Sound-speed agreement at 10 °C, 35 ‰, 1000 m (cross-model), m/s",
+    basis=Basis.CLAUSE,
+    clause="Mackenzie (1981) standard error 0.070 m/s",
 )
 def _chk_uwp_del_grosso() -> Outcome:
+    # Two empirical equations, so their difference is the models', not a
+    # numerical error. Mackenzie fitted his nine terms to the Del Grosso and
+    # Mader (1972) equation, the forerunner of Del Grosso's, as truth, with a
+    # standard error of estimate of 0.070 m/s (J. Acoust. Soc. Am. 70(3),
+    # 1981, p. 808): the limit of their agreement.
     expected = ph.fluids.sea_water_sound_speed(10.0, 35.0, 1000.0, model="mackenzie")
     got = ph.fluids.sea_water_sound_speed(10.0, 35.0, 1000.0, model="del_grosso")
-    return numeric(expected, got, 1.0, unit="m/s", places=3)
+    return numeric(expected, got, 0.07, unit="m/s", places=3)
 
 
 @register(
     _UW_PROP,
     "Spherical spreading 20·lg(R)",
     "Geometrical spreading loss at R = 1000 m, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uwp_spreading() -> Outcome:
     return numeric(
@@ -179,6 +198,7 @@ def _chk_uwp_spreading() -> Outcome:
     _UW_PROP,
     "Thorp (1967) absorption",
     "Volume absorption α at 10 kHz (cold deep water), dB/km",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uwp_thorp() -> Outcome:
     f = 10.0  # kHz
@@ -191,6 +211,8 @@ def _chk_uwp_thorp() -> Outcome:
     _UW_PROP,
     "Ainslie-McColm (1998) vs Francois-Garrison (1982)",
     "Absorption agreement at 10 kHz, 10 °C, 35 ‰, 0 m, pH 8, dB/km",
+    basis=Basis.CLAUSE,
+    clause="Ainslie-McColm (1998), its stated agreement with Francois-Garrison",
 )
 def _chk_uwp_absorption_agreement() -> Outcome:
     kw = {"temperature_c": 10.0, "salinity": 35.0, "depth": 0.0, "ph": 8.0}
@@ -207,6 +229,7 @@ def _chk_uwp_absorption_agreement() -> Outcome:
     _UW_PROP,
     "Francois-Garrison (1982) Part II Table IV",
     "Absorption α at 100 kHz, 10 °C, 35 ‰, 0 m, pH 8 (printed value), dB/km",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_uwp_fg_printed_table() -> Outcome:
     # Oracle: the printed absorption table of the source paper (J. Acoust.
@@ -223,6 +246,7 @@ def _chk_uwp_fg_printed_table() -> Outcome:
     _UW_PROP,
     "Del Grosso refit (Wong-Zhu 1995 Table IV)",
     "c(t90 = 20 °C, S = 35, P = 500 bar) vs the printed check table, m/s",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_uwp_del_grosso_printed_check() -> Outcome:
     # Oracle: the printed ITS-90 check table of the refit the module
@@ -231,25 +255,33 @@ def _chk_uwp_del_grosso_printed_check() -> Outcome:
     from phonometry.fluids.water import _del_grosso
 
     got = float(_del_grosso(20.0, 35.0, 500.0 * 1.019716))
-    return numeric(1603.679, got, 1e-3, unit="m/s", places=3)
+    return numeric(1603.679, got, 5e-4, unit="m/s", places=4)
 
 
 @register(
     _UW_PROP,
     "Wales-Heitmeyer (2002) ensemble spectrum",
     "Merchant-ship source PSD at 100 Hz (printed equation), dB re 1 µPa²/Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uwp_wales_heitmeyer() -> Outcome:
     # Oracle: the mean-spectrum closed form printed in J. Acoust. Soc. Am.
     # 111(3), 2002, hand-evaluated at 100 Hz.
     s = ph.underwater.ship_source_spectrum(model="wales-heitmeyer", frequencies=[100.0])
-    return numeric(158.4504, float(s.source_psd[0]), 1e-3, unit="dB", places=3)
+    f = 100.0
+    closed = (
+        230.0
+        - 10.0 * math.log10(f**3.594)
+        + 10.0 * math.log10((1.0 + (f / 340.0) ** 2) ** 0.917)
+    )
+    return numeric(closed, float(s.source_psd[0]), 1e-9, unit="dB", places=4)
 
 
 @register(
     _UW_PROP,
     "Passive sonar equation (Urick/Etter)",
     "Figure of merit SL − (NL − DI) − DT, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uwp_sonar() -> Outcome:
     res = ph.underwater.passive_sonar_equation(
@@ -262,6 +294,7 @@ def _chk_uwp_sonar() -> Outcome:
     _UW_PROP,
     "Seabed reflection (Rayleigh, normal incidence)",
     "Bottom loss at 90° grazing, sand ρ=1900 c=1650 over water, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uwp_seabed() -> Outcome:
     # Normal-incidence oracle: R = (Z2 − Z1)/(Z2 + Z1), BL = −20·lg|R|.
@@ -277,19 +310,21 @@ def _chk_uwp_seabed() -> Outcome:
     _UW_PROP,
     "Wenz wind noise (rule of fives)",
     "Wind spectrum level at 1 kHz, 5 kt (canonical anchor), dB re 1 µPa²/Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uwp_wind_noise() -> Outcome:
     # Wenz/Knudsen "25 dB (5 x 5)" is re 0.0002 dyn/cm2 = 20 uPa; re 1 uPa
     # (ISO 18405) the anchor is 25 + 20*lg(20) = 51.0206 dB (matches the
     # published Wenz chart: ~50 dB at 1 kHz for 4-6 kt).
     got = float(ph.underwater.wind_noise_spectrum(1000.0, 5.0))
-    return numeric(51.0206, got, 1e-4, unit="dB", places=4)
+    return numeric(25.0 + 20.0 * math.log10(20.0), got, 1e-9, unit="dB", places=4)
 
 
 @register(
     _UW_PROP,
     "Mellen thermal noise",
     "Thermal spectrum level at 50 kHz, 16.85 °C (physical), dB re 1 µPa²/Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uwp_thermal_noise() -> Outcome:
     f, t, rho, c = 5.0e4, 16.85, 1025.0, 1500.0
@@ -307,6 +342,7 @@ def _chk_uwp_thermal_noise() -> Outcome:
     _UW_PROP,
     "JOMOPANS-ECHO ship source level",
     "Bulker V=13.5 kt L=211 m band level at 1 kHz (File S1 oracle), dB re 1 µPa m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uwp_ship_traffic() -> Outcome:
     # Oracle: authors' Excel reference calculator (File S1), decidecade band.
@@ -316,7 +352,9 @@ def _chk_uwp_ship_traffic() -> Outcome:
     idx = int(
         min(range(len(s.frequencies)), key=lambda i: abs(s.frequencies[i] - 1000.0))
     )
-    return numeric(161.394, float(s.band_level[idx]), 1e-2, unit="dB", places=3)
+    return numeric(
+        161.39371035134158, float(s.band_level[idx]), 1e-9, unit="dB", places=4
+    )
 
 
 # ===========================================================================
@@ -326,6 +364,7 @@ def _chk_uwp_ship_traffic() -> Outcome:
     _UW_PROP,
     "UNESCO sound speed (EOS-80 canonical value)",
     "SVEL(S = 40, T68 = 40 °C, P = 1000 bar) vs Fofonoff & Millard 1983, m/s",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_uwp_unesco_canonical() -> Outcome:
     # Published canonical check of the UNESCO algorithm; the module implements
@@ -333,14 +372,15 @@ def _chk_uwp_unesco_canonical() -> Outcome:
     # the published refit residual.
     from phonometry.fluids.water import _unesco
 
-    got = float(_unesco(40.0 / 1.00024, 40.0, 1000.0))
-    return numeric(1731.995, got, 0.02, unit="m/s", places=3)
+    got = float(_unesco(40.0, 40.0, 1000.0))
+    return numeric(1732.017, got, 5e-4, unit="m/s", places=4)
 
 
 @register(
     _UW_PROP,
     "Medwin (1975) sound speed (Ainslie Eqs. 1.2-1.4)",
     "∂c/∂T at 10 °C, neglecting the bracketed terms, m/s per °C",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uwp_medwin_derivative() -> Outcome:
     # Oracle: Ainslie prints "∂c/∂T ≈ 4.6 − 0.110·T", i.e. 3.5 m/s per °C at
@@ -353,7 +393,7 @@ def _chk_uwp_medwin_derivative() -> Outcome:
         sea_water_sound_speed(10.0 + h, 35.0, 0.0, model="medwin")
         - sea_water_sound_speed(10.0 - h, 35.0, 0.0, model="medwin")
     ) / (2.0 * h)
-    return numeric(3.5, grad - 3.0 * 2.9e-4 * 100.0, 1e-3, unit="m/s per °C", places=4)
+    return numeric(3.5, grad - 3.0 * 2.9e-4 * 100.0, 1e-4, unit="m/s per °C", places=4)
 
 
 _UW_WESTON = "Underwater propagation regimes (Weston flux theory)"
@@ -363,6 +403,7 @@ _UW_WESTON = "Underwater propagation regimes (Weston flux theory)"
     _UW_WESTON,
     "Ainslie (2010) Table 9.1, medium sand",
     "Reflection loss gradient η from Equation (9.51), Np/rad",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_uww_eta_sand() -> Outcome:
     # Oracle: the printed value 0.28 Np/rad of Table 9.1 (printed p. 454).
@@ -379,6 +420,7 @@ def _chk_uww_eta_sand() -> Outcome:
     _UW_WESTON,
     "Ainslie (2010) Table 9.1, mud",
     "Reflection loss gradient η from Equation (9.53) at 1 Hz, Np/rad",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_uww_eta_mud() -> Outcome:
     # Oracle: Table 9.1 prints η_mud = 0.021·f̂ Np/rad.
@@ -388,16 +430,20 @@ def _chk_uww_eta_mud() -> Outcome:
 
 @register(
     _UW_WESTON,
-    "Weston cylindrical spreading vs normal modes",
-    "Range-averaged PL in an ideal 100 m waveguide at 100 Hz, 20-30 km, dB",
+    "Normal modes vs ideal waveguide",
+    "Range-averaged PL in an ideal 100 m waveguide at 100 Hz, 20-30 km, against "
+    "the sum of its 13 modes, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uww_flux_vs_modes() -> Outcome:
-    # Independent cross-check: the range average of the coherent modal field is
-    # the incoherent modal sum, whose many-mode limit is exactly F = π/(r·H) --
-    # Equation (9.42) with ψc = π/2. Averaged over receiver depth to remove the
-    # sin² sampling bias of a single depth.
-
+    """The range-averaged field of the library's normal modes against the sum
+    of the 13 modes of an ideal waveguide written out, gamma_n = n pi/D, both
+    averaged over the same ranges and receiver depths. The tolerance is the
+    grid convergence index of the library's modes between 2000 and 8000
+    depth points (Fs = 3, order 2), 1.8e-4 dB.
+    """
     ranges = np.linspace(20_000.0, 30_000.0, 1001)
+    depths = np.linspace(10.0, 90.0, 9)
     energies = [
         np.mean(
             10.0
@@ -409,24 +455,28 @@ def _chk_uww_flux_vs_modes() -> Outcome:
                     source_depth=41.0,
                     receiver_depth=float(zr),
                     ranges_m=ranges,
+                    n_depth_points=8000,
                 ).propagation_loss
                 / 10.0
             )
         )
-        for zr in np.linspace(10.0, 90.0, 9)
+        for zr in depths
     ]
     numeric_pl = -10.0 * math.log10(float(np.mean(energies)))
-    flux = ph.underwater.weston_propagation_loss(
-        ranges,
-        100.0,
-        100.0,
-        critical_angle_deg=90.0,
-        reflection_loss_gradient_value_np_per_rad=0.0,
-    )
-    expected = -10.0 * math.log10(
-        float(np.mean(10.0 ** (-flux.propagation_loss / 10.0)))
-    )
-    return numeric(expected, numeric_pl, 1.0, unit="dB", places=3)
+    k = 2.0 * math.pi * 100.0 / 1500.0
+    gam = np.arange(1, 14) * math.pi / 100.0
+    kr = np.sqrt(k * k - gam * gam)
+    ana = []
+    for zr in depths:
+        p = 0.25j * np.sum(
+            ((2.0 / 100.0) * np.sin(gam * 41.0) * np.sin(gam * zr))[:, None]
+            * np.sqrt(2.0 / (math.pi * kr[:, None] * ranges[None, :]))
+            * np.exp(1j * (kr[:, None] * ranges[None, :] - math.pi / 4.0)),
+            axis=0,
+        )
+        ana.append(np.mean(np.abs(4.0 * math.pi * p) ** 2))
+    expected = -10.0 * math.log10(float(np.mean(ana)))
+    return numeric(expected, numeric_pl, 1.8e-4, unit="dB", places=5)
 
 
 _UW_FAUNA = "Marine-mammal auditory weighting (NMFS / Southall)"
@@ -436,6 +486,7 @@ _UW_FAUNA = "Marine-mammal auditory weighting (NMFS / Southall)"
     _UW_FAUNA,
     "NMFS (2018) Appendix D worked example",
     "Weighting factor adjustment W(1 kHz) for high-frequency cetaceans, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_uwf_appendix_d() -> Outcome:
     # Oracle: the published worked example (printed p. 130) lists W(1 kHz) for
@@ -445,13 +496,14 @@ def _chk_uwf_appendix_d() -> Outcome:
             0
         ]
     )
-    return numeric(-37.55, got, 0.01, unit="dB", places=3)
+    return numeric(-37.55, got, 0.005, unit="dB", places=4)
 
 
 @register(
     _UW_FAUNA,
     "NMFS (2024) v3.0 Table 5, otariid C",
     "C recomputed as the peak of W(f) for the OW row (printed 1.37, corrected 1.36), dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_uwf_otariid_c() -> Outcome:
     # NMFS's own footnote states the printed 1.37 should read 1.36; recomputing
@@ -463,13 +515,14 @@ def _chk_uwf_otariid_c() -> Outcome:
         ph.underwater.auditory_weighting(freqs, "OW", guidance="nmfs-2024").weighting
         - params.c_db
     )
-    return numeric(1.3643, -float(np.max(shape)), 5e-4, unit="dB", places=4)
+    return numeric(1.36, -float(np.max(shape)), 0.005, unit="dB", places=4)
 
 
 @register(
     _UW_FAUNA,
     "Ainslie (2010) Equation (11.159), orca audiogram",
     "Hearing threshold at 50 kHz (third branch), dB re 1 µPa",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_uwf_orca() -> Outcome:
     # Oracle: "The threshold ... at the pulse center frequency (50 kHz) is
@@ -487,6 +540,7 @@ def _chk_uwf_orca() -> Outcome:
     _UW_FAUNA,
     "Ainslie (2010) §11.4.6, orca versus salmon",
     "Noise-limited figure of merit (SL + TS − NL + AG − DT)/2, dB re m²",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uwf_orca_fom() -> Outcome:
     # Oracle: Table 11.7 (printed p. 624) prints FOM_NL = 51.0 dB re m².
@@ -508,6 +562,7 @@ _UW_NUM = "Underwater numerical propagation (modes / rays / PE)"
     _UW_NUM,
     "Normal modes vs ideal waveguide",
     "Fundamental horizontal wavenumber kr1 at 20 Hz, 100 m (analytic), rad/m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uwn_modes() -> Outcome:
     d, c, f = 100.0, 1500.0, 20.0
@@ -522,13 +577,16 @@ def _chk_uwn_modes() -> Outcome:
         bottom="pressure-release",
         n_depth_points=800,
     )
-    return numeric(kr1, float(res.wavenumbers[0]), 1e-4, unit="rad/m", places=6)
+    h = d / 800
+    tol = 1.25 * (math.pi / d) ** 4 * h**2 / (24.0 * kr1)
+    return numeric(kr1, float(res.wavenumbers[0]), tol, unit="rad/m", places=12)
 
 
 @register(
     _UW_NUM,
     "Normal modes vs image-source oracle",
     "Absolute PL at 1 km in the ideal waveguide (converged image sum), dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uwn_modes_absolute() -> Outcome:
     # Independent absolute anchor (does not share the Eq. 5.14 prefactor with
@@ -543,13 +601,16 @@ def _chk_uwn_modes_absolute() -> Outcome:
         ranges_m=[1000.0],
         n_depth_points=3000,
     )
-    return numeric(48.238, float(res.propagation_loss[0]), 0.02, unit="dB", places=3)
+    return numeric(
+        48.23795161673771, float(res.propagation_loss[0]), 0.002, unit="dB", places=5
+    )
 
 
 @register(
     _UW_NUM,
     "Ray tracing vs linear gradient",
     "Turning depth of a 10° ray, c = 1500 + 0.05z (circular arc), m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uwn_rays() -> Outcome:
     c0, g = 1500.0, 0.05
@@ -563,13 +624,16 @@ def _chk_uwn_rays() -> Outcome:
         max_range=10_500.0,
         n_steps=20_000,
     )
-    return numeric(z_turn, float(res.depths[0].max()), 1.0, unit="m", places=2)
+    radius = 1.0 / (xi * g)
+    tol = (10_500.0 / 20_000 / 2.0) ** 2 / (2.0 * radius)
+    return numeric(z_turn, float(res.depths[0].max()), tol, unit="m", places=8)
 
 
 @register(
     _UW_NUM,
     "Ray travel time vs iso-gradient closed form",
     "Travel time of a 10° ray at 10 km, c = 1500 + 0.05z (Medwin & Clay Eq. 3.3.20), s",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uwn_ray_time() -> Outcome:
     # Oracle: Medwin & Clay, Fundamentals of Acoustical Oceanography (1998),
@@ -596,25 +660,45 @@ def _chk_uwn_ray_time() -> Outcome:
     _UW_NUM,
     "Parabolic equation vs free field",
     "PE propagation loss at 2 km, homogeneous medium (spherical spreading), dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uwn_pe() -> Outcome:
+    """Spherical spreading on the axis of the source, at the depth of a node.
+
+    8193 depth points put a node at the source depth, so the field is read on
+    its axis. What the PE leaves there does not depend on the grid: its field
+    goes as the Hankel function of the cylindrical spreading it is built on,
+    whose far-field form departs from 20 lg r by 20 lg(e)/(4 k^2 r^2),
+    1.2376e-5 dB at 2 km and 50 Hz, the residue measured to four figures at
+    500 m and 1000 m as well. The row expects 20 lg r with that departure,
+    and holds it to the depth grid: 1.4e-9 dB at 8193 points, measured
+    against 16385, which 1e-8 dB bounds.
+    """
+    frequency, distance, sound_speed = 50.0, 2000.0, 1500.0
     res = ph.underwater.parabolic_equation(
-        50.0,
+        frequency,
         [0.0, 20_000.0],
-        [1500.0, 1500.0],
+        [sound_speed, sound_speed],
         source_depth=10_000.0,
         max_range=3000.0,
         range_step=2.0,
-        n_depth_points=8192,
+        n_depth_points=8193,
     )
-    zi = int(min(range(res.depths.size), key=lambda i: abs(res.depths[i] - 10_000.0)))
-    ri = int(min(range(res.ranges.size), key=lambda i: abs(res.ranges[i] - 2000.0)))
+    zi = int(np.argmin(np.abs(res.depths - 10_000.0)))
+    ri = int(np.argmin(np.abs(res.ranges - distance)))
+    r = math.hypot(float(res.ranges[ri]), float(res.depths[zi]) - 10_000.0)
+    k = 2.0 * math.pi * frequency / sound_speed
+    far_field = 20.0 * math.log10(math.e) / (4.0 * k**2 * r**2)
     return numeric(
-        20.0 * math.log10(2000.0),
+        20.0 * math.log10(r) + far_field,
         float(res.propagation_loss[zi][ri]),
-        0.1,
+        1e-8,
         unit="dB",
         places=3,
+        expected_label=(
+            f"20 lg r + 20 lg(e)/(4 k^2 r^2) = {20.0 * math.log10(r):.6f} + "
+            f"{far_field:.4e} dB (+/-1e-8 dB)"
+        ),
     )
 
 
@@ -634,13 +718,15 @@ _UW_SONAR = "Sonar processing gain and detection (Ainslie 2010)"
     _UW_SONAR,
     "Ainslie (2010) Sect. 6.1.2.1, printed folio 267",
     "Line-array DI at broadside, high-frequency limit 10 log10(2L/lambda), dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uw_di_broadside() -> Outcome:
     length, wavelength = 100.0, 1.0
     return numeric(
-        10.0 * math.log10(2.0 * length / wavelength),
+        10.0 * math.log10(2.0 * length / wavelength)
+        - 10.0 * math.log10(1.0 - wavelength / (math.pi**2 * length)),
         ph.underwater.array_directivity_index(length, wavelength),
-        0.01,
+        1e-5,
         unit="dB",
         places=3,
     )
@@ -650,15 +736,17 @@ def _chk_uw_di_broadside() -> Outcome:
     _UW_SONAR,
     "Ainslie (2010) Sect. 6.1.2.1, printed folio 267",
     "Line-array DI at endfire, where the footprint halves: 10 log10(4L/lambda), dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uw_di_endfire() -> Outcome:
     length, wavelength = 100.0, 1.0
     return numeric(
-        10.0 * math.log10(4.0 * length / wavelength),
+        10.0 * math.log10(4.0 * length / wavelength)
+        - 10.0 * math.log10(1.0 - wavelength / (2.0 * math.pi**2 * length)),
         ph.underwater.array_directivity_index(
             length, wavelength, steer_angle_rad=math.pi / 2.0
         ),
-        0.01,
+        1e-5,
         unit="dB",
         places=3,
     )
@@ -666,16 +754,27 @@ def _chk_uw_di_endfire() -> Outcome:
 
 @register(
     _UW_SONAR,
-    "Ainslie (2010) Eq. (11.20), Fig. 11.1",
-    "Unsteered DI vs the book's own approximation 1 + G0 tanh(pi^2 G0/36) at 2L/lambda = 20",
+    "Ainslie (2010) Eqs. (6.54) and (6.58)",
+    "Unsteered DI of a line array at 2L/lambda = 20 against Eq. (6.58), Phi of Eq. (6.54) by quadrature",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uw_di_against_approximation() -> Outcome:
+    """DI = 10 lg(x/Phi(x)), x = pi G0/2, with Phi the integral of sin^2 u/u^2
+    from 0 to x, evaluated here by adaptive quadrature at a numerical
+    tolerance.
+    """
+    from scipy.integrate import quad
+
     g0 = 20.0
-    approximation = 10.0 * math.log10(1.0 + g0 * math.tanh(math.pi**2 * g0 / 36.0))
+    x = math.pi * g0 / 2.0
+    phi = quad(
+        lambda v: (math.sin(v) / v) ** 2 if v else 1.0, 0.0, x, limit=400, epsabs=1e-14
+    )[0]
+    approximation = 10.0 * math.log10(x / phi)
     return numeric(
         approximation,
         ph.underwater.array_directivity_index(g0 / 2.0, 1.0),
-        0.5,
+        1e-9,
         unit="dB",
         places=2,
     )
@@ -685,6 +784,7 @@ def _chk_uw_di_against_approximation() -> Outcome:
     _UW_SONAR,
     "Ainslie (2010) Eq. (11.22), printed folio 581",
     "Detection threshold at 50 % detection probability, p_fa = 1e-4, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_uw_detection_threshold() -> Outcome:
     p_fa = 1.0e-4

@@ -988,8 +988,11 @@ from .hearing import (
     ISO4869_6_WORKBOOK_TOTAL_OCTAVES as ISO4869_6_WORKBOOK_TOTAL_OCTAVES,
 )
 from .hearing import ISO4869_6_WORKBOOK_TOTAL_THIRDS as ISO4869_6_WORKBOOK_TOTAL_THIRDS
+from .hearing import (
+    ISO7029_B2_MEDIAN_MALE_60_4KHZ_DB as ISO7029_B2_MEDIAN_MALE_60_4KHZ_DB,
+)
+from .hearing import ISO7029_B2_SU_MALE_60_4KHZ_DB as ISO7029_B2_SU_MALE_60_4KHZ_DB
 from .hearing import ISO7029_MEDIAN_MALE_60_4KHZ as ISO7029_MEDIAN_MALE_60_4KHZ
-from .hearing import ISO7029_SU_MALE_60_1KHZ as ISO7029_SU_MALE_60_1KHZ
 from .hearing import ISO9612_ANNEX_D_LEX_8H as ISO9612_ANNEX_D_LEX_8H
 from .hearing import ISO9612_ANNEX_D_TASKS as ISO9612_ANNEX_D_TASKS
 from .hearing import ISO9612_ANNEX_D_U as ISO9612_ANNEX_D_U
@@ -1093,11 +1096,20 @@ from .induction_loop import (
     IEC60118_4_E6_MICROTESLA_PER_A_PER_M as IEC60118_4_E6_MICROTESLA_PER_A_PER_M,
 )
 from .induction_loop import (
+    IEC60118_4_E6_MICROTESLA_PER_A_PER_M_CORRECTED as IEC60118_4_E6_MICROTESLA_PER_A_PER_M_CORRECTED,
+)
+from .induction_loop import (
     IEC60118_4_E6_OERSTED_A_PER_M as IEC60118_4_E6_OERSTED_A_PER_M,
 )
 from .induction_loop import IEC60118_4_FIELD_TOL_DB as IEC60118_4_FIELD_TOL_DB
 from .induction_loop import IEC60118_4_FIGURE_E2B_DB as IEC60118_4_FIGURE_E2B_DB
 from .induction_loop import IEC60118_4_FIGURE_E2B_LOOP as IEC60118_4_FIGURE_E2B_LOOP
+from .induction_loop import (
+    IEC60118_4_FIGURE_E2B_READ_DB as IEC60118_4_FIGURE_E2B_READ_DB,
+)
+from .induction_loop import (
+    IEC60118_4_FIGURE_E2B_READ_PERCENT as IEC60118_4_FIGURE_E2B_READ_PERCENT,
+)
 from .induction_loop import (
     IEC60118_4_FIGURE_H1_AT_10_M_A as IEC60118_4_FIGURE_H1_AT_10_M_A,
 )
@@ -1149,6 +1161,9 @@ from .induction_loop import (
 )
 from .induction_loop import (
     IEC62489_1_QUADRATURE_EXAMPLE_DEG as IEC62489_1_QUADRATURE_EXAMPLE_DEG,
+)
+from .induction_loop import (
+    IEC62489_1_QUADRATURE_RISE_CORRECTED_DB as IEC62489_1_QUADRATURE_RISE_CORRECTED_DB,
 )
 from .induction_loop import (
     IEC62489_1_STANDARD_MEASURING_DB as IEC62489_1_STANDARD_MEASURING_DB,
@@ -1220,7 +1235,6 @@ from .materials import (
 )
 from .materials import COX3E_APPENDIX_B_QRD_BANDS as COX3E_APPENDIX_B_QRD_BANDS
 from .materials import COX3E_APPENDIX_B_QRD_DN as COX3E_APPENDIX_B_QRD_DN
-from .materials import COX3E_APPENDIX_B_TOLERANCE as COX3E_APPENDIX_B_TOLERANCE
 from .materials import COX_MECHEL_JUDGEMENT_CALLS as COX_MECHEL_JUDGEMENT_CALLS
 from .materials import COX_MECHEL_SHARED_POROSITY as COX_MECHEL_SHARED_POROSITY
 from .materials import (
@@ -1343,7 +1357,9 @@ from .metrology import GUM_COVERAGE_K99_16 as GUM_COVERAGE_K99_16
 from .metrology import GUM_H1_CONTRIBUTIONS as GUM_H1_CONTRIBUTIONS
 from .metrology import GUM_H1_INPUTS as GUM_H1_INPUTS
 from .metrology import GUM_H1_U99 as GUM_H1_U99
+from .metrology import GUM_H1_U99_PRINTED_NM as GUM_H1_U99_PRINTED_NM
 from .metrology import GUM_H1_UC as GUM_H1_UC
+from .metrology import GUM_H1_UC_PRINTED_NM as GUM_H1_UC_PRINTED_NM
 from .metrology import GUM_H1_VALUE as GUM_H1_VALUE
 from .metrology import GUM_H1_VEFF as GUM_H1_VEFF
 from .metrology import GUM_H2_OBSERVATIONS as GUM_H2_OBSERVATIONS
@@ -1378,6 +1394,9 @@ from .psychoacoustics import (
     ECMA418_2_FLUCTUATION_1KHZ_4HZ_60DB_VACIL as ECMA418_2_FLUCTUATION_1KHZ_4HZ_60DB_VACIL,
 )
 from .psychoacoustics import ECMA418_2_FLUCTUATION_C_F as ECMA418_2_FLUCTUATION_C_F
+from .psychoacoustics import (
+    ECMA418_2_FLUCTUATION_CALIBRATION_INDEPENDENT_VACIL as ECMA418_2_FLUCTUATION_CALIBRATION_INDEPENDENT_VACIL,
+)
 from .psychoacoustics import (
     ECMA418_2_LOUDNESS_1KHZ_40DB_SONE as ECMA418_2_LOUDNESS_1KHZ_40DB_SONE,
 )
@@ -1448,6 +1467,9 @@ from .psychoacoustics import ISO532_3_C3_COMPLEXES_PHON as ISO532_3_C3_COMPLEXES
 from .psychoacoustics import (
     ISO532_3_CLAUSE_7_10_1KHZ_60DB_PHON as ISO532_3_CLAUSE_7_10_1KHZ_60DB_PHON,
 )
+from .psychoacoustics import (
+    ISO532_3_PROGRAM_C3_COMPLEXES as ISO532_3_PROGRAM_C3_COMPLEXES,
+)
 from .psychoacoustics import ISO532_3_PROGRAM_LOW_TONES as ISO532_3_PROGRAM_LOW_TONES
 from .psychoacoustics import (
     ISO532_3_PROGRAM_TONES_AT_ROWS as ISO532_3_PROGRAM_TONES_AT_ROWS,
@@ -1500,6 +1522,12 @@ from .reciprocity_calibration import (
     IEC61094_2_TABLE_A1_RATIOS as IEC61094_2_TABLE_A1_RATIOS,
 )
 from .reciprocity_calibration import IEC61094_2_TABLE_B as IEC61094_2_TABLE_B
+from .reciprocity_calibration import (
+    IEC61094_2_TABLE_B1_BEYOND_PRINT as IEC61094_2_TABLE_B1_BEYOND_PRINT,
+)
+from .reciprocity_calibration import (
+    IEC61094_2_TABLE_B2_BEYOND_PRINT as IEC61094_2_TABLE_B2_BEYOND_PRINT,
+)
 from .reciprocity_calibration import (
     IEC61094_2_TABLE_B_TUBES as IEC61094_2_TABLE_B_TUBES,
 )
@@ -1786,6 +1814,7 @@ from .vibration import ISO2631_5_ANNEX_D_FS as ISO2631_5_ANNEX_D_FS
 from .vibration import ISO2631_5_DZD_MALE as ISO2631_5_DZD_MALE
 from .vibration import ISO2631_5_PI_MALE as ISO2631_5_PI_MALE
 from .vibration import ISO2631_5_R_FEMALE as ISO2631_5_R_FEMALE
+from .vibration import ISO2631_5_R_FEMALE_CORRECTED as ISO2631_5_R_FEMALE_CORRECTED
 from .vibration import ISO2631_5_R_MALE as ISO2631_5_R_MALE
 from .vibration import ISO2631_5_SD_FEMALE as ISO2631_5_SD_FEMALE
 from .vibration import ISO5349_1_VWF_A8 as ISO5349_1_VWF_A8

@@ -240,6 +240,8 @@ Each rule on a page has the same parts:
 | [T26](tests.md#t26) | Mark a test that reads the repository whole `whole_tree` | `tests/whole_tree.py`, `tests/test_whole_tree.py`, `CI: tests-perf/tests`, `CI: minimum-versions/library-tests` |
 | [T27](tests.md#t27) | Mark a test that asks git about the repository `git_checkout` | `tests/git_checkout.py`, `tests/test_git_checkout.py` |
 | [T28](tests.md#t28) | Assert the advisory a test meets, or give the call the input its clause asks for | `pyproject.toml`, `tests/test_repository_config.py::test_a_stray_warning_fails_the_suite`, `tests/test_warning_filters_in_tests.py::test_every_warning_filter_in_the_suite_names_its_message` |
+| [T29](tests.md#t29) | Judge a conformance row at the limit its source gives, on the value the library computes | `scripts/check_conformance_rounding.py`, `make conformance-rounding`, `CI: guards-source/conformance-rounding`, review |
+| [T30](tests.md#t30) | Declare where every conformance row's limit comes from, in the basis vocabulary | `scripts/check_conformance_basis.py`, `make conformance-basis`, `CI: guards-package/conformance-basis`, `tests/test_check_conformance_basis.py` |
 
 ### Documentation and figures
 

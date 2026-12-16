@@ -17,7 +17,7 @@ import math
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _JUNCTION = "Bending-wave plate-junction transmission (Cremer / Craik / Hopkins)"
 
@@ -26,6 +26,7 @@ _JUNCTION = "Bending-wave plate-junction transmission (Cremer / Craik / Hopkins)
     _JUNCTION,
     "Hopkins Eq. 5.12 (identical plates)",
     "X-junction corner tau12(0 deg) = 1/8",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_junction_x_corner_normal() -> Outcome:
     # chi = psi = 1 -> denominator (J2 psi + chi)**2 = 4, numerator 0.5.
@@ -37,18 +38,21 @@ def _chk_junction_x_corner_normal() -> Outcome:
     _JUNCTION,
     "Hopkins Eqs 5.12 + 5.6 (identical plates)",
     "X-junction corner angular average = 1/12",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_junction_x_average() -> Outcome:
     avg = ph.vibration.angular_average_transmission_coefficient(
         1.0, 1.0, "X", section="corner"
     )
-    return numeric(1.0 / 12.0, avg, 1e-6)
+    # scipy.integrate.quad's default absolute error target, epsabs = 1.49e-8.
+    return numeric(1.0 / 12.0, avg, 1.49e-8)
 
 
 @register(
     _JUNCTION,
     "Hopkins Eqs 5.12 + 5.6 (identical plates)",
     "L-junction corner angular average = 1/3",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_junction_l_average() -> Outcome:
     avg = ph.vibration.angular_average_transmission_coefficient(
@@ -61,6 +65,7 @@ def _chk_junction_l_average() -> Outcome:
     _JUNCTION,
     "Hopkins Eq. 5.14 (identical plates)",
     "In-line junction tau12(0 deg) = 1",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_junction_inline_identical() -> Outcome:
     return numeric(1.0, ph.vibration.inline_transmission_coefficient(1.0, 1.0), 1e-9)
@@ -70,6 +75,7 @@ def _chk_junction_inline_identical() -> Outcome:
     _JUNCTION,
     "Hopkins Eq. 5.7 (SEA consistency)",
     "X-junction reciprocity tau_bar_12 / tau_bar_21 = chi",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_junction_reciprocity() -> Outcome:
     chi = 1.5
@@ -86,6 +92,7 @@ def _chk_junction_reciprocity() -> Outcome:
     _JUNCTION,
     "Hopkins Eq. 5.116 (identical plates, fc_j = f_ref)",
     "X-junction vibration reduction index = 10 lg(12)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_junction_kij() -> Outcome:
     # fc_j = f_ref = 1000 Hz cancels the 5 lg(fc_j / f_ref) correction term.

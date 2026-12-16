@@ -37,7 +37,16 @@ if _SCRIPTS not in sys.path:
 
 import check_conformance_artifact as gate
 import conformance_report as cr
-from conformance import artifact, compare, metrics, references, registry, render, units
+from conformance import (
+    artifact,
+    columns,
+    compare,
+    metrics,
+    references,
+    registry,
+    render,
+    units,
+)
 from conformance.domains import headphones, in_situ_measurement
 
 #: A clause that opens with a sheet, part or corrigendum number, which belongs
@@ -220,9 +229,59 @@ def test_a_limit_prints_at_the_decimals_of_its_deviation() -> None:
         1e-9: registry.numeric(0.0, 6e-11, 1e-9, places=6),
         0.0005: registry.numeric(1.0, 1.0002, 0.0005, unit="dB", places=3),
     }
-    texts = {tol: render.expected_text(_written(o)) for tol, o in rows.items()}
+    texts = {tol: columns.expected_text(_written(o)) for tol, o in rows.items()}
     assert texts == {1e-9: "0 (+/-0.000000001)", 0.0005: "1 dB (+/-0.0005 dB)"}
     assert {tol: o.expected for tol, o in rows.items()} == texts
+
+
+def test_an_expected_value_prints_as_finely_as_its_limit() -> None:
+    """A value judged against 1e-9 is not printed to six decimals beside it.
+
+    ECMA-418-2:2025 Formula (118) gives 1/sqrt(2) for one silent channel, and
+    at the check's six decimals the row read 0.707107 (+/-0.000000001): a
+    printed value coarser than the limit it stands beside.
+    """
+    outcome = registry.numeric(2.0**-0.5, 2.0**-0.5, 1e-9, places=6)
+    text = columns.expected_text(_written(outcome))
+    assert text == "0.70710678119 (+/-0.000000001)"
+    assert outcome.expected == text
+    assert registry.expected_places(2, 0.05) == 4
+    assert registry.expected_places(6, None) == 6
+
+
+def test_a_deviation_exactly_on_its_limit_is_a_tie() -> None:
+    """A value on its limit on paper passes, whichever side binary lands it.
+
+    0.125 against a printed 0.1 at a tolerance of 0.025 is a deviation of
+    0.025000000000000008 in binary. The slack that settles it is relative to
+    the limit, applied once in the builder, and the limit the outcome records
+    is the printed one.
+    """
+    outcome = registry.numeric(0.1, 0.125, 0.025)
+    assert outcome.verdict is registry.Verdict.PASS
+    assert outcome.tolerance == registry.Tolerance(
+        registry.ToleranceMode.ABSOLUTE, 0.025
+    )
+    assert registry.numeric(0.1, 0.1251, 0.025).verdict is registry.Verdict.FAIL
+    assert registry.within(1e-12 * (1.0 + 1e-10), 1e-12)
+    assert not registry.within(1e-12 * (1.0 + 1e-8), 1e-12)
+
+
+def test_cells_are_judged_at_half_a_unit_of_their_own_print() -> None:
+    """A row printed at mixed precisions spends the share of its worst cell."""
+    assert registry.half_unit("0.30") == pytest.approx(0.005)
+    assert registry.half_unit("96") == pytest.approx(0.5)
+    assert registry.half_unit("8.8e-4") == pytest.approx(5e-6)
+    outcome = registry.printed_share({"a": "0.30", "b": "96"}, {"a": 0.3025, "b": 96.1})
+    assert outcome.verdict is registry.Verdict.PASS
+    assert outcome.deviation.value == pytest.approx(0.5)
+    on_the_edge = registry.printed_share({"a": "0.30"}, {"a": 0.305})
+    assert on_the_edge.verdict is registry.Verdict.PASS
+    assert registry.printed_share({"a": "0.30"}, {"a": 0.3051}).verdict is (
+        registry.Verdict.FAIL
+    )
+    with pytest.raises(ValueError, match="compares different names"):
+        registry.printed_share({"a": "0.30"}, {"b": 0.3})
 
 
 def test_negative_zero_is_normalised_away(committed: dict) -> None:
@@ -293,7 +352,7 @@ def test_a_failing_row_whose_number_is_not_finite_still_writes(
     assert "record" not in check["computed"]
     assert check["computed"]["label"] == outcome.computed
     assert gate._type_problems(check) == []
-    assert render.computed_text(check) == outcome.computed
+    assert columns.computed_text(check) == outcome.computed
     assert render.deviation_text(check) == outcome.delta
 
 
@@ -1634,7 +1693,7 @@ def test_the_committed_markdown_is_what_the_artefact_renders(committed: dict) ->
 #: renderer is a pure function of the artefact, so it can be exercised on this
 #: instead of only end to end on 554 rows.
 FIXTURE = {
-    "schema": 3,
+    "schema": 4,
     "library": "0.0.0",
     "generator": "test",
     "counts": {
@@ -1713,6 +1772,15 @@ FIXTURE = {
             "deviation": {"value": 0.02},
             "precision": 2,
             "verdict": "pass",
+            "basis": {"name": "printed-digit"},
+            "range": {
+                "lower": 0.95,
+                "upper": 1.05,
+                "centre": 1.0,
+                "value": 1.02,
+                "places": 2,
+                "text": "0.95 ... 1.05 dB",
+            },
         },
         {
             "id": "d/iso-1-2020-table-2/mask",
@@ -1738,6 +1806,15 @@ FIXTURE = {
             "binding": {"frequency_hz": 1000.0, "lower": -1.0, "upper": 1.0},
             "precision": 3,
             "verdict": "pass",
+            "basis": {"name": "mask", "clause": "ISO 1:2020 Table 2"},
+            "range": {
+                "lower": -1.0,
+                "upper": 1.0,
+                "centre": 0.0,
+                "value": 0.1,
+                "places": 0,
+                "text": "-1 ... 1 dB",
+            },
         },
         {
             "id": "d/iso-2-2020-annex-a/record",
@@ -1761,6 +1838,7 @@ FIXTURE = {
             "deviation": {"value": 0.0},
             "precision": 0,
             "verdict": "pass",
+            "basis": {"name": "record"},
         },
     ],
 }
@@ -1852,6 +1930,32 @@ def test_the_renderer_works_on_a_three_check_document() -> None:
     assert "| headroom 0.9 dB |" in markdown  # the mask's headroom, derived
     assert "| exact |" in markdown  # the record's deviation
     assert "ISO 1:2020 Table 1" in markdown
+
+
+def test_the_report_prints_the_accepted_range_and_the_basis() -> None:
+    """The window the value has to fall in, and where its limit comes from."""
+    markdown, _, _ = cr.render_markdown(FIXTURE)
+    assert "| Accepted range | Computed | &#916; | Used | Basis | Status |" in markdown
+    assert "Expected (norm)" not in markdown
+    assert "| 0.95 ... 1.05 dB | 1.02 dB |" in markdown
+    assert "| -1 ... 1 dB (within band) |" in markdown
+    assert "| printed digit |" in markdown
+    assert "| mask (ISO 1:2020 Table 2) |" in markdown
+    # A record has no window and prints its values, compared exactly.
+    assert "| Rw = 52 | Rw = 52 | exact | 0 % | record, exact |" in markdown
+
+
+def test_the_document_carries_the_range_the_numbers_give() -> None:
+    """A range edited by hand, or left stale by a writer, fails the gate."""
+    document = json.loads(json.dumps(FIXTURE))
+    document["checks"][0]["range"]["text"] = "0.9 ... 1.1 dB"
+    problems = [
+        problem
+        for problem in gate.validate(document)
+        if not problem.startswith(gate.OVERRIDES_PATH.name)
+    ]
+    assert len(problems) == 1
+    assert problems[0].startswith("d/iso-1-2020-table-1/scalar.range is ")
 
 
 def test_a_verdict_is_printed_and_never_re_derived() -> None:
@@ -1990,3 +2094,72 @@ def test_the_report_publishes_no_machine_noise(committed: dict) -> None:
             if _NOISE_DIGITS.search(label):
                 noisy.append(f"{check['id']} {side}.label {label!r}")
     assert noisy == []
+
+
+def test_a_passing_point_lies_in_its_window_and_a_failing_one_does_not() -> None:
+    """The window and its point are drawn, so they have to agree with the verdict.
+
+    A passing row whose point the gate finds outside its window reads as a
+    failure on the page; a failing one inside it reads as a pass.
+    """
+    document = json.loads(json.dumps(FIXTURE))
+    scalar = document["checks"][0]
+    assert gate._point_problems(scalar) == []
+    scalar["range"]["value"] = 1.06
+    assert gate._point_problems(scalar) == [
+        "d/iso-1-2020-table-1/scalar passes, but its point 1.06 lies outside its "
+        "window '0.95 ... 1.05 dB'."
+    ]
+    scalar["verdict"] = "fail"
+    assert gate._point_problems(scalar) == []
+    scalar["range"]["value"] = 1.02
+    assert gate._point_problems(scalar) == [
+        "d/iso-1-2020-table-1/scalar fails, but its point 1.02 lies inside its "
+        "window '0.95 ... 1.05 dB'."
+    ]
+
+
+def test_the_committed_points_agree_with_their_verdicts() -> None:
+    """Every row of the committed document, through the gate's own check."""
+    document = artifact.load()
+    assert [
+        problem
+        for check in document["checks"]
+        for problem in gate._point_problems(check)
+    ] == []
+
+
+def test_the_computed_column_prints_the_point_at_the_decimals_of_its_window() -> None:
+    """A value is not printed to its fourth decimal beside bounds in the ninth."""
+    outcome = registry.numeric(
+        10.0 * math.log10(0.5 / 2.0e-5**2), 90.969100130, 1e-9, unit="dB", places=4
+    )
+    check = _written(outcome)
+    assert check["range"]["text"] == "90.969100129 ... 90.969100131 dB"
+    assert columns.computed_text(check) == "90.96910013 dB"
+
+
+def test_a_row_with_no_window_prints_its_expected_side_in_the_range_column() -> None:
+    """The report, the site and the pull-request comment print the same text."""
+    record = FIXTURE["checks"][2]
+    assert "range" not in record
+    assert columns.range_text(record) == "Rw = 52"
+
+
+def test_a_printed_spelling_reaches_the_document() -> None:
+    """The source's own spelling is what the basis guard reads a limit against."""
+    check = _written(registry.numeric(26.0, 26.0206, 0.05, unit="dB", printed="26.0"))
+    assert check["expected"]["printed"] == "26.0"
+    with pytest.raises(ValueError, match="not a finite printed value"):
+        registry.numeric(1.0, 1.0, 0.05, printed="Infinity")
+
+
+def test_a_table_prints_to_the_finest_digit_of_its_cells() -> None:
+    """The floats drop trailing zeros, so the finest cell names the print."""
+    assert registry.shortest_spelling(20.0) == "20"
+    assert registry.shortest_spelling(-14.0) == "-14"
+    assert registry.cell_print([29.0, 57.0, 90.0]) == "29"
+    assert registry.cell_print({"a": [(2.3, None)], "b": [4.55]}) == "4.55"
+    assert registry.spelled_as(2.3, [2.3, 4.55]) == "2.30"
+    with pytest.raises(ValueError, match="at least one printed cell"):
+        registry.cell_print([None])

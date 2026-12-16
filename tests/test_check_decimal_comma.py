@@ -102,7 +102,7 @@ def test_a_comment_in_a_python_fence_is_prose() -> None:
 
 def test_a_computed_column_of_the_conformance_report_is_refused() -> None:
     text = (
-        "| Standard | Quantity | Expected (norm) | Computed |\n"
+        "| Standard | Quantity | Accepted range | Computed |\n"
         "|:---|:---|:---|:---|\n"
         "| ISO 1 | Level at 0,5 m | 2,9 d fails | 2,9 d fails |\n"
     )
@@ -216,13 +216,14 @@ def test_the_print_field_of_an_errata_entry_is_kept() -> None:
 
 def test_the_printed_column_of_the_conformance_report_is_kept() -> None:
     text = (
-        "| Standard | Quantity | Expected (norm) | Computed |\n"
+        "| Standard | Quantity | Accepted range | Computed |\n"
         "|:---|:---|:---|:---|\n"
         "| ISO 1 | Level | 2,9 d fails | 2.9 d fails |\n"
     )
     assert _decimals(text, "docs/CONFORMANCE.md") == []
     source = (
         'Row(quantity="Level", expected="83,5 dB", computed=x)\n'
+        'numeric(0.0, worst, 0.05, expected_label="Lp 36,6 / 28,5 dB")\n'
         'printed_levels = "39,0 / 31,0"\n'
     )
     assert _decimals(source, "scripts/conformance/domains/x.py") == []

@@ -1,6 +1,6 @@
 ---
 title: "Erratas de ECMA-418"
-description: "Erratas de ECMA-418: 11 defectos del texto impreso, con la evidencia y lo que hace phonometry con cada uno."
+description: "Erratas de ECMA-418: 12 defectos del texto impreso, con la evidencia y lo que hace phonometry con cada uno."
 searchTitle: ""
 corrects:
   - "std-ecma-418-1-2024-3-ed"
@@ -9,7 +9,7 @@ corrects:
 
 <!-- Generated from docs/ERRATA.es.md by scripts/generate_site_reports.py (`make site-reports`). Edit the source document, never this page. -->
 
-Estas son las 11 entradas del [registro de erratas](/es/reference/errata/) sobre ECMA-418-1:2024 y ECMA-418-2:2025, en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
+Estas son las 12 entradas del [registro de erratas](/es/reference/errata/) sobre ECMA-418-1:2024 y ECMA-418-2:2025, en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
 <span id="ecma-418-1-2024-3-edicion-nota-2-del-apartado-4-1-1-limite-superior-del-rango-de-tonos-discretos"></span>
 
@@ -277,6 +277,56 @@ Estas son las 11 entradas del [registro de erratas](/es/reference/errata/) sobre
   resolución espectral de $0{,}7324\ \text{Hz}$ y el umbral de fallo.
 - **Comportamiento de la biblioteca:** aplica las constantes como tasas de
   modulación normalizadas.
+- **Estado:** sin notificar.
+
+<span id="ecma-418-2-2025-4-edicion-apartado-9-1-11-formula-163-el-factor-de-calibracion-c-f-no-da-la-calibracion-para-la-que-se-define"></span>
+
+## ECMA-418-2:2025 (4.ª edición), apartado 9.1.11, Fórmula (163) (el factor de calibración $c_F$ no da la calibración para la que se define)
+
+- **Ubicación:** la introducción del apartado 9 (p. 39 impresa), que elige la
+  señal de referencia con $F = 1\ \text{vacil}_\text{HMS}$, y el apartado
+  9.1.11, Fórmula (163) y nota al pie 47 (p. 50 impresa).
+- **El impreso:** «a calibration is performed to ensure that the calibration
+  signal (amplitude modulated sinusoid, 60 dB SPL, 1 kHz carrier frequency,
+  4 Hz modulation rate) results in a fluctuation strength of
+  1 vacil$_\text{HMS}$», con $c_F = 0{,}003840572$, y la nota 47: «The
+  calibration factor $c_F$ can be adjusted within a tolerance of 0,25 % to
+  account for the effects of different implementations.»
+- **El problema:** el método tal como se imprime, con el $c_F$ impreso, da a
+  la señal de calibración $0{,}99579\ \text{vacil}_\text{HMS}$ una vez
+  asentado su valor único, un 0,42 % por debajo del
+  $1\ \text{vacil}_\text{HMS}$ que el factor tiene que dar. Las Fórmulas
+  (163), (168) y (169) y el percentil 90 de 9.1.14 son lineales en $c_F$, así
+  que el 0,25 % de la nota 47 lleva el resultado como mucho a 0,99828: ninguna
+  implementación del texto alcanza su propia calibración dentro de la
+  tolerancia que el texto le da. El factor que la alcanzaría es
+  $c_F = 0{,}0038568$. El fallo es solo de la fuerza de fluctuación: la misma
+  etapa de entrada lleva las señales de calibración de sonoridad, tonalidad y
+  aspereza a menos del 0,03 % de 1 con sus factores impresos.
+- **Evidencia:** dos implementaciones del apartado coinciden, con las
+  Fórmulas (127) y (144) leídas como las corrigen las entradas anteriores y
+  las Fórmulas (152) y (158) y el apartado 9.1.8 tal como se imprimen. La
+  biblioteca y la versión NumPy en PySQA-web de ecma418-torch, cuyo README ya
+  publica 0,99579, dan 0,9957931 y 0,9957938 con la misma señal de 12 s a
+  48 kHz, y la potencia de la envolvente de cada banda crítica a unos
+  $2 \cdot 10^{-6}$ de ella, una vez fijados tres valores por defecto de la
+  versión para seguir el texto: `newton_cap`, `require_fundamental=False` y
+  `eps=MACHINE_EPS`, el épsilon de máquina que imprimen las fórmulas. La
+  versión desciende de ecma418-torch, así que las dos son una lectura del
+  texto comprobada dos veces y no dos lecturas. La implementación abierta de
+  M. Lotinga (sottek-hearing-model), con un épsilon de $10^{-12}$, da 0,99369
+  con una señal de 10 s, y su documento de validación recoge
+  $1{,}003\ \text{vacil}_\text{HMS}$ de HEAD acoustics ArtemiS SUITE v17 con
+  la misma señal, dentro de la nota, y atribuye las diferencias a
+  «interpretational uncertainty in Sections 9.1.5 to 9.1.8»: el programa
+  comercial calibra y el texto no, así que los dos difieren en un paso que el
+  impreso no muestra. Verificado en la página 49 del PDF (p. 39 impresa) y en
+  la página 60 del PDF (p. 50 impresa) de ECMA-418-2:2025 (4.ª edición).
+- **Comportamiento de la biblioteca:** mantiene el $c_F$ impreso y da a la
+  señal de calibración $0{,}99579\ \text{vacil}_\text{HMS}$. La fila de
+  conformidad «ECMA-418-2:2025 Clause 9» la compara con la versión de
+  PySQA-web a una tolerancia numérica de $10^{-5}$ en lugar de con
+  $1\ \text{vacil}_\text{HMS}$.
 - **Estado:** sin notificar.
 
 <span id="ecma-418-2-2025-4-edicion-introduccion-del-apartado-9-referencia-cruzada-rota"></span>

@@ -573,6 +573,17 @@ shared-sources:
 conformance-rows:
 	$(PYTHON) scripts/check_conformance_rows.py
 
+# Refuse a conformance row that rounds the value it judges or adds a slack to
+# its limit (T29).
+conformance-rounding:
+	$(PYTHON) scripts/check_conformance_rounding.py
+
+# Refuse a conformance row that does not say where its limit comes from, or
+# says it in a word its tolerance contradicts (T30). Reads the committed
+# artefact. Stdlib only.
+conformance-basis:
+	$(PYTHON) scripts/check_conformance_basis.py
+
 # The artefact's closed vocabularies (verdict, comparison shape, tolerance
 # mode, document kind, relation) are stated three times: the Python enums that
 # produce them, the Zod schema that validates the artefact into the site, and
@@ -944,6 +955,7 @@ conformance:
 	$(PYTHON) scripts/conformance_badges.py
 	$(PYTHON) scripts/check_conformance_claims.py --write
 	$(PYTHON) scripts/check_conformance_artifact.py
+	$(PYTHON) scripts/check_conformance_basis.py
 	$(PYTHON) scripts/check_conformance_vocabulary.py
 
 # Optional convenience: install a git pre-commit hook that regenerates
@@ -1065,6 +1077,7 @@ guards-prose:
 guards-source:
 	@failed=""; \
 	$(PYTHON) scripts/check_conformance_rows.py || failed="$$failed conformance-rows"; \
+	$(PYTHON) scripts/check_conformance_rounding.py || failed="$$failed conformance-rounding"; \
 	$(PYTHON) scripts/check_reference_values.py || failed="$$failed reference-values"; \
 	$(PYTHON) scripts/check_dead_constants.py || failed="$$failed dead-constants"; \
 	$(PYTHON) scripts/check_raises_blocks.py || failed="$$failed raises-blocks"; \
@@ -1083,6 +1096,7 @@ guards-package:
 	$(PYTHON) scripts/check_solid_agreement.py || failed="$$failed solid-agreement"; \
 	$(PYTHON) scripts/check_published_catalogues_reach_the_page.py || failed="$$failed published-catalogues"; \
 	$(PYTHON) scripts/check_conformance_artifact.py || failed="$$failed conformance-artifact"; \
+	$(PYTHON) scripts/check_conformance_basis.py || failed="$$failed conformance-basis"; \
 	$(PYTHON) scripts/check_conformance_vocabulary.py || failed="$$failed conformance-vocabulary"; \
 	$(PYTHON) scripts/generate_catalogue_schema.py --check || failed="$$failed catalogue-schema"; \
 	$(PYTHON) scripts/generate_catalogue_data.py --check || failed="$$failed catalogue-data"; \
@@ -1106,6 +1120,6 @@ check: lint security test
 	fence-names catalogue-links fence-readers span-readers decimal-comma spanish-accents figure-decimal-point figure-legends figure-tick-clearance \
 	figure-text-clearance figure-minus-sign control-characters hazards dead-constants raises-blocks regular-file-reads real-conversions reference-values \
 	boundary-comparisons array-aliasing record-display return-overloads parameter-annotations bare-array-annotations \
-	conformance-rows conformance-vocabulary parameter-units identifier-spelling choice-literals frozen-constants published-sources \
+	conformance-rows conformance-rounding conformance-basis conformance-vocabulary parameter-units identifier-spelling choice-literals frozen-constants published-sources \
 	solid-agreement shared-sources catalogue-data catalogue-schema published-catalogues \
 	em-dashes quoted-extras errata-evidence api-reference guards-prose guards-source guards-package

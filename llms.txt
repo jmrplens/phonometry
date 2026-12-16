@@ -1,8 +1,8 @@
 # phonometry
 
-> Acoustic measurement, analysis and prediction in Python. Sound level metrology, psychoacoustics, room and building acoustics, materials, vibration, environmental and transport noise, underwater acoustics, electroacoustics and wave simulation, with every metric implemented from the text of its governing standard and 2025 numerical conformance checks enforced in CI, against 230 normative designations and 121 further published sources.
+> Acoustic measurement, analysis and prediction in Python. Sound level metrology, psychoacoustics, room and building acoustics, materials, vibration, environmental and transport noise, underwater acoustics, electroacoustics and wave simulation, with every metric implemented from the text of its governing standard and 2014 numerical conformance checks enforced in CI, against 230 normative designations and 120 further published sources.
 
-phonometry v4.1.0 is a pure-Python library built on NumPy/SciPy (Python >= 3.12). Each result is a typed, frozen dataclass that carries the inputs it was computed from, draws its own figure with a one-line `.plot()` in English or Spanish, and, where a standard defines a reporting format, renders that format as a PDF with `.report()`. The conformance report pins each of the 2025 checks to a standard, a clause or table, the normative expected value and the value the library computes, across 112 domains.
+phonometry v4.1.0 is a pure-Python library built on NumPy/SciPy (Python >= 3.12). Each result is a typed, frozen dataclass that carries the inputs it was computed from, draws its own figure with a one-line `.plot()` in English or Spanish, and, where a standard defines a reporting format, renders that format as a PDF with `.report()`. The conformance report pins each of the 2014 checks to a standard, a clause or table, the normative expected value and the value the library computes, across 112 domains.
 
 Until 20 November 2026 this documentation was published at docs.jmrp.io/phonometry, and every address there now redirects to the same page on phonometry.dev. The project was published as **PyOctaveBand** until version 3.0.0. Third-party references and dependency pins still using that name refer to this library.
 
@@ -469,15 +469,16 @@ The errata register has one page per document family, each with the defects foun
 - [Errata in ASHRAE (2019)](https://phonometry.dev/reference/errata/ashrae/): 1 entry
 - [Errata in Attenborough & Van Renterghem (2021)](https://phonometry.dev/reference/errata/attenborough-van-renterghem/): 3 entries
 - [Errata in Barham, Barrera-Figueroa & Avison (2014)](https://phonometry.dev/reference/errata/barham-barrera-figueroa-avison/): 1 entry
+- [Errata in Bendat & Piersol (2010)](https://phonometry.dev/reference/errata/bendat-piersol/): 1 entry
 - [Errata in Bies, Hansen & Howard (2017)](https://phonometry.dev/reference/errata/bies-hansen-howard/): 4 entries
 - [Errata in Cox & D'Antonio (2017)](https://phonometry.dev/reference/errata/cox-dantonio/): 3 entries
-- [Errata in DIN 4150](https://phonometry.dev/reference/errata/din-4150/): 16 entries
+- [Errata in DIN 4150](https://phonometry.dev/reference/errata/din-4150/): 17 entries
 - [Errata in DIN 45669](https://phonometry.dev/reference/errata/din-45669/): 2 entries
 - [Errata in DIN 45672](https://phonometry.dev/reference/errata/din-45672/): 9 entries
 - [Errata in DIN 45681](https://phonometry.dev/reference/errata/din-45681/): 2 entries
 - [Errata in Directive (EU) 2015/996](https://phonometry.dev/reference/errata/directive-eu-2015-996/): 6 entries
 - [Errata in ECAC Doc 29](https://phonometry.dev/reference/errata/ecac-doc-29/): 5 entries
-- [Errata in ECMA-418](https://phonometry.dev/reference/errata/ecma-418/): 11 entries
+- [Errata in ECMA-418](https://phonometry.dev/reference/errata/ecma-418/): 12 entries
 - [Errata in EN 15461](https://phonometry.dev/reference/errata/en-15461/): 1 entry
 - [Errata in EN 15610](https://phonometry.dev/reference/errata/en-15610/): 2 entries
 - [Errata in EN 15657](https://phonometry.dev/reference/errata/en-15657/): 1 entry
@@ -490,7 +491,7 @@ The errata register has one page per document family, each with the defects foun
 - [Errata in IEC 60268](https://phonometry.dev/reference/errata/iec-60268/): 15 entries
 - [Errata in IEC 60534](https://phonometry.dev/reference/errata/iec-60534/): 11 entries
 - [Errata in IEC 61063](https://phonometry.dev/reference/errata/iec-61063/): 1 entry
-- [Errata in IEC 61094 and EN 61094](https://phonometry.dev/reference/errata/iec-61094/): 9 entries
+- [Errata in IEC 61094 and EN 61094](https://phonometry.dev/reference/errata/iec-61094/): 10 entries
 - [Errata in IEC 61183](https://phonometry.dev/reference/errata/iec-61183/): 1 entry
 - [Errata in IEC 61260 and EN 61260](https://phonometry.dev/reference/errata/iec-61260/): 6 entries
 - [Errata in IEC TS 61400](https://phonometry.dev/reference/errata/iec-61400/): 9 entries
@@ -509,18 +510,18 @@ The errata register has one page per document family, each with the defects foun
 - [Errata in ISO 11819](https://phonometry.dev/reference/errata/iso-11819/): 2 entries
 - [Errata in ISO 11820](https://phonometry.dev/reference/errata/iso-11820/): 1 entry
 - [Errata in ISO 11957](https://phonometry.dev/reference/errata/iso-11957/): 4 entries
-- [Errata in ISO 12354 and EN 12354](https://phonometry.dev/reference/errata/iso-12354/): 17 entries
+- [Errata in ISO 12354 and EN 12354](https://phonometry.dev/reference/errata/iso-12354/): 18 entries
 - [Errata in ISO/TS 12913](https://phonometry.dev/reference/errata/iso-12913/): 7 entries
 - [Errata in ISO 12999](https://phonometry.dev/reference/errata/iso-12999/): 3 entries
 - [Errata in ISO 13474](https://phonometry.dev/reference/errata/iso-13474/): 3 entries
-- [Errata in ISO 14257](https://phonometry.dev/reference/errata/iso-14257/): 4 entries
+- [Errata in ISO 14257](https://phonometry.dev/reference/errata/iso-14257/): 5 entries
 - [Errata in ISO 15186](https://phonometry.dev/reference/errata/iso-15186/): 2 entries
 - [Errata in ISO/DIS 16032](https://phonometry.dev/reference/errata/iso-16032/): 6 entries
 - [Errata in ISO 16283](https://phonometry.dev/reference/errata/iso-16283/): 4 entries
 - [Errata in ISO 17208](https://phonometry.dev/reference/errata/iso-17208/): 1 entry
 - [Errata in ISO/TR 17534](https://phonometry.dev/reference/errata/iso-17534/): 2 entries
 - [Errata in ISO/PAS 1996](https://phonometry.dev/reference/errata/iso-1996/): 1 entry
-- [Errata in ISO/PAS 20065](https://phonometry.dev/reference/errata/iso-20065/): 1 entry
+- [Errata in ISO/PAS 20065](https://phonometry.dev/reference/errata/iso-20065/): 3 entries
 - [Errata in ISO 2631](https://phonometry.dev/reference/errata/iso-2631/): 1 entry
 - [Errata in ISO 3095](https://phonometry.dev/reference/errata/iso-3095/): 3 entries
 - [Errata in ISO 3382](https://phonometry.dev/reference/errata/iso-3382/): 7 entries
@@ -539,7 +540,7 @@ The errata register has one page per document family, each with the defects foun
 - [Errata in ISO 8041](https://phonometry.dev/reference/errata/iso-8041/): 4 entries
 - [Errata in ISO 8253](https://phonometry.dev/reference/errata/iso-8253/): 4 entries
 - [Errata in ISO 8297](https://phonometry.dev/reference/errata/iso-8297/): 4 entries
-- [Errata in ISO 9053](https://phonometry.dev/reference/errata/iso-9053/): 1 entry
+- [Errata in ISO 9053](https://phonometry.dev/reference/errata/iso-9053/): 2 entries
 - [Errata in ISO 9295](https://phonometry.dev/reference/errata/iso-9295/): 2 entries
 - [Errata in ISO 9613](https://phonometry.dev/reference/errata/iso-9613/): 1 entry
 - [Errata in ISO 9614](https://phonometry.dev/reference/errata/iso-9614/): 7 entries
@@ -552,7 +553,7 @@ The errata register has one page per document family, each with the defects foun
 - [Errata in Medwin & Clay (1998)](https://phonometry.dev/reference/errata/medwin-clay/): 2 entries
 - [Errata in NMFS (2024)](https://phonometry.dev/reference/errata/nmfs/): 1 entry
 - [Errata in NORAH2 rotorcraft guidance](https://phonometry.dev/reference/errata/norah2/): 8 entries
-- [Errata in Norton & Karczub (2003)](https://phonometry.dev/reference/errata/norton-karczub/): 5 entries
+- [Errata in Norton & Karczub (2003)](https://phonometry.dev/reference/errata/norton-karczub/): 6 entries
 - [Errata in Osses, García & Kohlrausch (2016)](https://phonometry.dev/reference/errata/osses-garcia-kohlrausch/): 1 entry
 - [Errata in RANDI 3.1 Physics Description](https://phonometry.dev/reference/errata/randi/): 1 entry
 - [Errata in Real Decreto 1367/2007](https://phonometry.dev/reference/errata/real-decreto-1367-2007/): 2 entries
@@ -674,11 +675,12 @@ One file per area, each small enough to fetch whole. An area too long for one fe
 - [Conformance report, part 1 of 3](https://phonometry.dev/llms/llms-conformance-1.txt)
 - [Conformance report, part 2 of 3](https://phonometry.dev/llms/llms-conformance-2.txt)
 - [Conformance report, part 3 of 3](https://phonometry.dev/llms/llms-conformance-3.txt)
-- [Errata in published sources, part 1 of 5](https://phonometry.dev/llms/llms-errata-1.txt)
-- [Errata in published sources, part 2 of 5](https://phonometry.dev/llms/llms-errata-2.txt)
-- [Errata in published sources, part 3 of 5](https://phonometry.dev/llms/llms-errata-3.txt)
-- [Errata in published sources, part 4 of 5](https://phonometry.dev/llms/llms-errata-4.txt)
-- [Errata in published sources, part 5 of 5](https://phonometry.dev/llms/llms-errata-5.txt)
+- [Errata in published sources, part 1 of 6](https://phonometry.dev/llms/llms-errata-1.txt)
+- [Errata in published sources, part 2 of 6](https://phonometry.dev/llms/llms-errata-2.txt)
+- [Errata in published sources, part 3 of 6](https://phonometry.dev/llms/llms-errata-3.txt)
+- [Errata in published sources, part 4 of 6](https://phonometry.dev/llms/llms-errata-4.txt)
+- [Errata in published sources, part 5 of 6](https://phonometry.dev/llms/llms-errata-5.txt)
+- [Errata in published sources, part 6 of 6](https://phonometry.dev/llms/llms-errata-6.txt)
 - [Catalogue of solids](https://phonometry.dev/llms/llms-catalogues-solids.txt)
 - [Catalogue of damping materials](https://phonometry.dev/llms/llms-catalogues-damping-materials.txt)
 - [Catalogue of damping treatments](https://phonometry.dev/llms/llms-catalogues-damping-treatments.txt)

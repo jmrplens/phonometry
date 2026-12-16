@@ -17,18 +17,16 @@ methods of ISO 3745 and ISO 9614-3.
 
 from __future__ import annotations
 
+import dataclasses
 import math
-from typing import TYPE_CHECKING
+import warnings
 
 import numpy as np
 import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
-
-if TYPE_CHECKING:
-    from collections.abc import Callable
+from ..registry import Basis, Outcome, numeric, register
 
 
 def _iso9613_table1(point: tuple[float, float, float, float]) -> Outcome:
@@ -45,8 +43,8 @@ def _iso9613_table1(point: tuple[float, float, float, float]) -> Outcome:
         )
         * 1000.0
     )  # dB/m -> dB/km
-    # Tolerance = 1 in the last printed (3-significant-figure) digit.
-    tol = 10.0 ** (math.floor(math.log10(alpha_km)) - 2)
+    # Half a unit of the last printed (3-significant-figure) digit.
+    tol = 0.5 * 10.0 ** (math.floor(math.log10(alpha_km)) - 2)
     return numeric(alpha_km, computed, tol, unit="dB/km", places=3)
 
 
@@ -54,6 +52,7 @@ def _iso9613_table1(point: tuple[float, float, float, float]) -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9613-1:1993 Table 1",
     "Air attenuation @ 10 degC, 70 %, 1 kHz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso9613_table1_mid() -> Outcome:
     return _iso9613_table1(ref.ISO9613_1_TABLE1_MID)
@@ -63,6 +62,7 @@ def _chk_iso9613_table1_mid() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9613-1:1993 Table 1",
     "Air attenuation @ 0 degC, 20 %, 2 kHz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso9613_table1_corner() -> Outcome:
     return _iso9613_table1(ref.ISO9613_1_TABLE1_CORNER)
@@ -72,6 +72,7 @@ def _chk_iso9613_table1_corner() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9613-2:1996 Table 2",
     "Atmospheric attenuation grid, 6 conditions x 8 octave bands, dB/km",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso9613_2_table2_grid() -> Outcome:
     """Every printed Table 2 cell (exact midbands) to half its last digit.
@@ -81,6 +82,7 @@ def _chk_iso9613_2_table2_grid() -> Outcome:
     (printed 4.1 vs exact-midband 4.151).
     """
     worst = 0.0
+    cells = 0
     for (temp, rh), row in ref.ISO9613_2_TABLE2.items():
         alpha = (
             ph.environment.air_attenuation(
@@ -107,11 +109,16 @@ def _chk_iso9613_2_table2_grid() -> Outcome:
                     passed=False,
                 )
             worst = max(worst, residual)
-    return Outcome(
-        expected="all 48 cells within half a printed digit",
-        computed=f"worst residual {worst:.3f} x tolerance",
-        delta=f"{worst:.3f} x",
-        passed=worst <= 1.0,
+            cells += 1
+    return numeric(
+        0.0,
+        worst,
+        1.0,
+        places=3,
+        expected_label=f"all {cells} cells within half a printed digit",
+        computed_label=f"worst residual {worst:.3f} x tolerance",
+        cells=cells,
+        share=True,
     )
 
 
@@ -119,6 +126,7 @@ def _chk_iso9613_2_table2_grid() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9613-2:1996 Eq. (7)",
     "Geometrical divergence Adiv = 20 lg(d/d0) + 11 at 100 m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9613_2_adiv() -> Outcome:
     computed = ph.environment.geometric_divergence(100.0)
@@ -129,6 +137,7 @@ def _chk_iso9613_2_adiv() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9613-2:1996 Table 3",
     "Ground b'(0) porous limit -> Agr(250 Hz) = 2(-1.5 + 10.1)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9613_2_ground_limit() -> Outcome:
     # Porous ground both sides (Gs = Gr = 1), source and receiver on the ground
@@ -158,6 +167,7 @@ def _chk_iso9613_2_ground_limit() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9613-2:1996 clause 7.4",
     "Single-edge diffraction saturates at the 20 dB cap",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9613_2_barrier_single_cap() -> Outcome:
     b = ph.environment.Barrier(source_to_edge=50.0, edge_to_receiver=50.0)
@@ -177,6 +187,7 @@ def _chk_iso9613_2_barrier_single_cap() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9613-2:1996 clause 7.4",
     "Double-edge diffraction saturates at the 25 dB cap",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9613_2_barrier_double_cap() -> Outcome:
     b = ph.environment.Barrier(
@@ -223,6 +234,7 @@ def _lex_and_u(
     "Outdoor propagation & occupational exposure",
     "ISO 9612:2009 Annex D",
     "Task-based LEX,8h + U (welder day, case a)",
+    basis=Basis.RECORD,
 )
 def _chk_iso9612_annex_d() -> Outcome:
     res = ph.hearing.task_based_exposure(
@@ -242,6 +254,7 @@ def _chk_iso9612_annex_d() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9612:2009 Annex E",
     "Job-based LEX,8h + U (production line, 18 workers)",
+    basis=Basis.RECORD,
 )
 def _chk_iso9612_annex_e() -> Outcome:
     res = ph.hearing.job_based_exposure(
@@ -261,6 +274,7 @@ def _chk_iso9612_annex_e() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9612:2009 Annex F",
     "Full-day LEX,8h + U (forklift drivers)",
+    basis=Basis.RECORD,
 )
 def _chk_iso9612_annex_f() -> Outcome:
     res = ph.hearing.full_day_exposure(
@@ -283,7 +297,10 @@ _MATERIALS = "Materials: absorption, airflow & impedance"
 
 
 @register(
-    _MATERIALS, "ISO 11654:1997 Annex A.1", "Weighted absorption alpha_w (no indicator)"
+    _MATERIALS,
+    "ISO 11654:1997 Annex A.1",
+    "Weighted absorption alpha_w (no indicator)",
+    basis=Basis.RECORD,
 )
 def _chk_iso11654_a1() -> Outcome:
     res = ph.materials.weighted_absorption(list(ref.ISO11654_ANNEX_A1_ALPHA_P))
@@ -306,6 +323,7 @@ def _chk_iso11654_a1() -> Outcome:
     _MATERIALS,
     "ISO 11654:1997 Annex A.2",
     "Weighted absorption alpha_w with M indicator",
+    basis=Basis.RECORD,
 )
 def _chk_iso11654_a2() -> Outcome:
     res = ph.materials.weighted_absorption(list(ref.ISO11654_ANNEX_A2_ALPHA_P))
@@ -330,7 +348,12 @@ def _chk_iso11654_a2() -> Outcome:
 _AIR = ref.ISO9053_2_ANNEX_A_PRINTED_AIR
 
 
-@register(_MATERIALS, "ISO 9053-2:2020 Annex A.3", "Thermal boundary-layer thickness b")
+@register(
+    _MATERIALS,
+    "ISO 9053-2:2020 Annex A.3",
+    "Thermal boundary-layer thickness b",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_iso9053_2_boundary() -> Outcome:
     b = ph.materials.thermal_boundary_layer_thickness(
         frequency=ref.ISO9053_2_ANNEX_A_FREQUENCY,
@@ -346,7 +369,10 @@ def _chk_iso9053_2_boundary() -> Outcome:
 
 
 @register(
-    _MATERIALS, "ISO 9053-2:2020 Annex A.3", "Effective ratio of specific heats kappa'"
+    _MATERIALS,
+    "ISO 9053-2:2020 Annex A.3",
+    "Effective ratio of specific heats kappa'",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso9053_2_kappa() -> Outcome:
     kp = ph.materials.effective_kappa(
@@ -355,13 +381,16 @@ def _chk_iso9053_2_kappa() -> Outcome:
         frequency=ref.ISO9053_2_ANNEX_A_FREQUENCY,
         fluid=_AIR,
     )
-    return numeric(ref.ISO9053_2_ANNEX_A_KAPPA_PRIME, kp, 5e-4, places=3)
+    return numeric(
+        ref.ISO9053_2_ANNEX_A_KAPPA_PRIME, kp, 5e-4, places=3, printed="1.370"
+    )
 
 
 @register(
     _MATERIALS,
     "ISO 10534-1:1996 Eqs (9)/(13)/(14)",
     "Absorption from standing-wave ratio s=3",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso10534_1_swr() -> Outcome:
     alpha = float(ph.materials.standing_wave_absorption(ref.ISO10534_1_SWR))
@@ -377,13 +406,16 @@ def _chk_iso10534_1_swr() -> Outcome:
     # Show both chained values so a |r| failure is visible in the report.
     expected = f"alpha {out.expected}, |r| {ref.ISO10534_1_REFLECTION_MAGNITUDE:g}"
     computed = f"alpha {out.computed}, |r| {r_mag:.4f}"
-    return Outcome(expected, computed, out.delta, out.passed and r_ok)
+    return dataclasses.replace(
+        out, expected=expected, computed=computed, passed=out.passed and r_ok
+    )
 
 
 @register(
     _MATERIALS,
     "ISO 10534-2 Eq. (17) / Annex D",
     "Two-microphone round trip recovers a known reflection factor",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso10534_2_roundtrip() -> Outcome:
     # Synthesise the transfer function H12 of a known complex r via the
@@ -422,7 +454,12 @@ def _chk_iso10534_2_roundtrip() -> Outcome:
 _SCATTERING = "Scattering & diffusion (ISO 17497)"
 
 
-@register(_SCATTERING, "ISO 17497-1:2004 Eq (2)", "Reference speed of sound at 20 C")
+@register(
+    _SCATTERING,
+    "ISO 17497-1:2004 Eq (2)",
+    "Reference speed of sound at 20 C",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_iso17497_1_speed() -> Outcome:
     c = float(ph.materials.speed_of_sound_iso17497(temperature_c=20.0))
     return numeric(ref.ISO17497_1_SPEED_OF_SOUND_20C, c, 1e-6, unit="m/s", places=4)
@@ -432,6 +469,7 @@ def _chk_iso17497_1_speed() -> Outcome:
     _SCATTERING,
     "ISO 17497-1:2004 Eqs (1)/(4)/(5)",
     "Scattering coefficient (synthetic chain)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso17497_1_scattering() -> Outcome:
     t1, t2, t3, t4 = ref.ISO17497_1_CHAIN_T
@@ -448,8 +486,9 @@ def _chk_iso17497_1_scattering() -> Outcome:
 
 @register(
     _SCATTERING,
-    "ISO 17497-1:2004 Annex A.5",
-    "Expanded uncertainty of scattering coefficient",
+    "ISO 17497-1:2004 Annex A.5 Formula (A.5)",
+    "Combined standard uncertainty of the scattering coefficient",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso17497_1_uncertainty() -> Outcome:
     u = float(
@@ -460,43 +499,48 @@ def _chk_iso17497_1_uncertainty() -> Outcome:
             ref.ISO17497_1_A5_U_ALPHA_S,
         ).u_scattering
     )
-    return numeric(ref.ISO17497_1_A5_U_SCATTERING, u, 1e-6, places=5)
+    return numeric(ref.ISO17497_1_A5_U_SCATTERING, u, 1e-12, rel=True, places=5)
 
 
 # The ISO 17497-2 arc levels in ``reference_data`` are generated by the
 # library's own Fraunhofer model for a published geometry (Cox & D'Antonio 3e
 # Appendix B section 7: N = 7 QRD, 6 periods, 3.6 m wide, 0.2 m deep; the
 # commercial QRD of Hargreaves et al. 2000, Table I), so these three rows are
-# arithmetic oracles for Formulas (5)/(7) on committed levels - the external
-# anchor against published third-party BEM data is the Appendix B rows below.
+# arithmetic oracles for Formulas (5)/(7) on committed levels, held at a
+# numerical tolerance. The comparison with the published third-party BEM data
+# of Appendix B is a regression test of the diffuser suite, not a row: its
+# low bands are printed 0.00 to 0.01, below where the diffuser acts.
 @register(
     _SCATTERING,
     "ISO 17497-2:2012 Formula (5)",
     "Directional diffusion coefficient (QRD, model arc)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso17497_2_diffusion_qrd() -> Outcome:
     d = float(
         ph.materials.directional_diffusion_coefficient(list(ref.ISO17497_2_QRD_LEVELS))
     )
-    return numeric(ref.ISO17497_2_QRD_DIFFUSION, d, 1e-6, places=4)
+    return numeric(ref.ISO17497_2_QRD_DIFFUSION, d, 1e-12, rel=True, places=6)
 
 
 @register(
     _SCATTERING,
     "ISO 17497-2:2012 Formula (5)",
     "Directional diffusion coefficient (flat reference)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso17497_2_diffusion_flat() -> Outcome:
     d = float(
         ph.materials.directional_diffusion_coefficient(list(ref.ISO17497_2_FLAT_LEVELS))
     )
-    return numeric(ref.ISO17497_2_FLAT_DIFFUSION, d, 1e-6, places=4)
+    return numeric(ref.ISO17497_2_FLAT_DIFFUSION, d, 1e-12, rel=True, places=6)
 
 
 @register(
     _SCATTERING,
     "ISO 17497-2:2012 Formula (7)",
     "Normalised diffusion coefficient (QRD, model arc)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso17497_2_diffusion_normalized() -> Outcome:
     d_qrd = ph.materials.directional_diffusion_coefficient(
@@ -506,51 +550,27 @@ def _chk_iso17497_2_diffusion_normalized() -> Outcome:
         list(ref.ISO17497_2_FLAT_LEVELS)
     )
     d_n = float(ph.materials.normalized_diffusion_coefficient(d_qrd, d_flat))
-    return numeric(ref.ISO17497_2_NORMALIZED_DIFFUSION, d_n, 1e-6, places=4)
-
-
-# External anchor against published third-party data: Cox & D'Antonio 3e
-# Appendix B (pp. 481-485), section 7, "N = 7 QRD, 6 periods, 0.2 m deep",
-# normal incidence: 2D BEM normalised diffusion coefficients per one-third-
-# octave band. The library's Fraunhofer prediction (band = energy average of
-# seven single-frequency responses, as in section 5.2.5) matches the published
-# 200-400 Hz bands within 0.01. Low-band anchor only: across the full
-# published 100-5000 Hz range the model-vs-BEM mean absolute deviation is
-# ~0.09, because edge diffraction and near-grazing effects are outside the
-# far-field phase-grating model.
-def _make_cox_appendix_b_check(band: float, published: float) -> Callable[[], Outcome]:
-    def check() -> Outcome:
-        from diffuser_prediction import predicted_band_normalized_diffusion
-
-        d_n = predicted_band_normalized_diffusion(band)
-        return numeric(published, d_n, ref.COX3E_APPENDIX_B_TOLERANCE, places=3)
-
-    return check
-
-
-for _band, _published in zip(
-    ref.COX3E_APPENDIX_B_QRD_BANDS, ref.COX3E_APPENDIX_B_QRD_DN, strict=True
-):
-    register(
-        _SCATTERING,
-        "Cox & D'Antonio 3e App. B (2D BEM)",
-        f"Normalised diffusion d_n, N=7 QRD x 6 periods, {_band:g} Hz band "
-        "(low-band anchor)",
-    )(_make_cox_appendix_b_check(_band, _published))
+    return numeric(ref.ISO17497_2_NORMALIZED_DIFFUSION, d_n, 1e-12, rel=True, places=6)
 
 
 @register(
     _SCATTERING,
     "ISO 17497-2:2012 Formula (8)",
     "Zenith area factor (radians convention)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso17497_2_area_factor() -> Outcome:
     n = ph.materials.area_factors([0.0, 30.0, 60.0, 90.0], delta_theta=5.0)
-    return numeric(ref.ISO17497_2_AREA_FACTOR_ZENITH, float(n[0]), 1e-6, places=5)
+    return numeric(
+        ref.ISO17497_2_AREA_FACTOR_ZENITH, float(n[0]), 1e-12, rel=True, places=6
+    )
 
 
 @register(
-    _SCATTERING, "Cox & D'Antonio Eq (10.3)", "QRD deepest well depth (N=7, f0=500 Hz)"
+    _SCATTERING,
+    "Cox & D'Antonio Eq (10.3)",
+    "QRD deepest well depth (N=7, f0=500 Hz)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_diffuser_qrd_depth() -> Outcome:
     d = ph.materials.qrd_well_depths(7, 500.0, speed_of_sound=343.0)
@@ -563,6 +583,7 @@ def _chk_diffuser_qrd_depth() -> Outcome:
     _SCATTERING,
     "Cox & D'Antonio Eq (5.8) + ISO 17497-2 Formula (7)",
     "Flat-panel predicted normalised diffusion (self-reference zero)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_diffuser_flat_normalized() -> Outcome:
     spectrum = ph.materials.predicted_diffusion_spectrum(
@@ -581,6 +602,7 @@ def _chk_diffuser_flat_normalized() -> Outcome:
     _SCATTERING,
     "Cox & D'Antonio Eq (5.8) + ISO 17497-2 Formula (7)",
     "QRD predicted normalised diffusion at 2 kHz (above flat panel)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_diffuser_qrd_normalized() -> Outcome:
     depths = ph.materials.qrd_well_depths(7, 500.0, speed_of_sound=343.0)
@@ -602,26 +624,41 @@ def _chk_diffuser_qrd_normalized() -> Outcome:
 _ROAD = "In-situ road absorption (ISO 13472)"
 
 
-@register(_ROAD, "ISO 13472-1:2002 Clause 4.2", "Geometrical-spreading factor Kr")
+@register(
+    _ROAD,
+    "ISO 13472-1:2002 Clause 4.2",
+    "Geometrical-spreading factor Kr",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_iso13472_1_kr() -> Outcome:
     kr = ph.materials.geometric_spreading_factor()
     return numeric(ref.ISO13472_1_KR, kr, 1e-12, places=4)
 
 
-@register(_ROAD, "ISO 13472-1:2002 Annex A", "Maximum-sampled-area radius")
+@register(
+    _ROAD,
+    "ISO 13472-1:2002 Annex A",
+    "Maximum-sampled-area radius",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_iso13472_1_msa() -> Outcome:
     r = ph.materials.max_sampled_area_radius(ref.ISO13472_1_MSA_WINDOW)
     return numeric(ref.ISO13472_1_MSA_RADIUS, r, 1e-6, unit="m", places=4)
 
 
 @register(
-    _ROAD, "ISO 13472-2:2010 Clause 5.4.1", "Spot-tube upper usable frequency f_u"
+    _ROAD,
+    "ISO 13472-2:2010 Clause 5.4.1",
+    "Spot-tube upper usable frequency f_u",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso13472_2_fu() -> Outcome:
     fu = ph.materials.spot_tube_upper_frequency(
         ref.ISO13472_2_SPOT_DIAMETER, speed_of_sound=ref.ISO13472_2_SPOT_SPEED
     )
-    return numeric(ref.ISO13472_2_SPOT_FU, fu, 0.1, unit="Hz", places=1)
+    # Clause 5.4.1: f_u = 0.58 c / d, in closed form at a numerical tolerance.
+    expected = 0.58 * ref.ISO13472_2_SPOT_SPEED / ref.ISO13472_2_SPOT_DIAMETER
+    return numeric(expected, fu, 1e-12, rel=True, unit="Hz", places=1)
 
 
 # ---------------------------------------------------------------------------
@@ -634,6 +671,7 @@ _PRECISION_POWER = "Precision sound power (ISO 3745 / 9614-3)"
     _PRECISION_POWER,
     "ISO 3745:2012 Clause 10.5 EXAMPLE",
     "Expanded uncertainty U (k=2)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso3745_uncertainty() -> Outcome:
     u = float(
@@ -641,35 +679,50 @@ def _chk_iso3745_uncertainty() -> Outcome:
             ref.ISO3745_U_SIGMA_R0, ref.ISO3745_U_SIGMA_OMC, ref.ISO3745_U_COVERAGE
         )
     )
-    return numeric(ref.ISO3745_U_EXPANDED, u, 1e-3, unit="dB", places=3)
+    # The EXAMPLE prints U = 4.1 dB.
+    return numeric(4.1, u, 0.05, unit="dB", places=3)
 
 
 @register(
-    _PRECISION_POWER, "ISO 3745:2012 Eq (11)", "K1 background floor (6 dB edge band)"
+    _PRECISION_POWER,
+    "ISO 3745:2012 9.4.2",
+    "K1 set to 1.26 dB where the background is 5 dB under the level, 200 Hz band",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso3745_k1_floor() -> Outcome:
-    k1 = ph.emission.precision_background_correction(
-        np.array([[ref.ISO3745_K1_EDGE_LEVEL]]),
-        np.array([[ref.ISO3745_K1_EDGE_BACKGROUND]]),
-        frequencies=np.array([ref.ISO3745_K1_EDGE_FREQUENCY]),
-    )
-    return numeric(
-        ref.ISO3745_K1_EDGE_FLOOR, float(k1[0, 0]), 1e-4, unit="dB", places=4
-    )
+    with warnings.catch_warnings():
+        # The clamp is what 9.4.2 asks for, and so is the advisory that the
+        # band is an upper bound; the row reads the value it clamps to.
+        warnings.filterwarnings(
+            "ignore", message="Background margin below", category=UserWarning
+        )
+        k1 = ph.emission.precision_background_correction(
+            np.array([[ref.ISO3745_K1_EDGE_BACKGROUND + 5.0]]),
+            np.array([[ref.ISO3745_K1_EDGE_BACKGROUND]]),
+            frequencies=np.array([ref.ISO3745_K1_EDGE_FREQUENCY]),
+        )
+    # Below 6 dB in a band of 200 Hz and under, 9.4.2 sets K1 to 1.26 dB.
+    return numeric(1.26, float(k1[0, 0]), 0.005, unit="dB", places=4)
 
 
 @register(
-    _PRECISION_POWER, "ISO 3745:2012 Eq (16)", "Meteorological C1 at 23 C reference"
+    _PRECISION_POWER,
+    "ISO 3745:2012 Eq. (14), C1",
+    "Meteorological C1 at 23 C reference",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3745_c1() -> Outcome:
     c1 = ph.emission.meteorological_corrections(
         temperature_c=23.0, static_pressure_kpa=101.325
     ).c1
-    return numeric(ref.ISO3745_C1_REFERENCE, c1, 1e-4, unit="dB", places=4)
+    return numeric(5.0 * math.log10(296.0 / 314.0), c1, 1e-12, unit="dB", places=6)
 
 
 @register(
-    _PRECISION_POWER, "ISO 9614-3:2002 Eqs (5)/(8)/(9)", "Uniform-intensity LW recovery"
+    _PRECISION_POWER,
+    "ISO 9614-3:2002 Eqs (5)/(8)/(9)",
+    "Uniform-intensity LW recovery",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9614_3_uniform() -> Outcome:
     areas = np.array(ref.ISO9614_3_UNIFORM_AREAS, dtype=float)

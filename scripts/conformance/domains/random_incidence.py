@@ -25,14 +25,12 @@ checks the other 18 and names the two.
 
 from __future__ import annotations
 
-import math
-
 import numpy as np
 import reference_data as ref
 
 from phonometry import metrology
 
-from ..registry import Outcome, count, numeric, register
+from ..registry import Basis, Outcome, cell_print, count, numeric, register
 
 _IEC61183 = "Random-incidence and diffuse-field sensitivity (IEC 61183)"
 
@@ -47,9 +45,10 @@ def _printed_factor_by_angle() -> dict[int, float]:
     _IEC61183,
     "IEC 61183:1994 Formulas (A.1), (A.2), Table A.1",
     "Adjustment factors K(phi) of all 36 angles, 10° steps in two planes",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_table_a1() -> Outcome:
-    """Every angle of a plane rounds to the five decimals its row prints.
+    """Every angle of a plane within half a unit of the five decimals printed.
 
     Table A.1 prints ten values, one for each group of angles that lie on the
     same ring; the row checks the factor of each of the 36 angles against the
@@ -57,35 +56,57 @@ def _chk_table_a1() -> Outcome:
     """
     factors = metrology.adjustment_factors(_STEP)
     printed = _printed_factor_by_angle()
-    matching = sum(
-        1
+    worst = max(
+        abs(float(factors[round(angle / _STEP)]) - value)
         for angle, value in printed.items()
-        if math.isclose(round(float(factors[round(angle / _STEP)]), 5), value)
     )
-    return count(matching, len(printed), subject="angles of Table A.1")
+    return numeric(
+        0.0,
+        worst,
+        5e-6,
+        places=7,
+        expected_label=(
+            f"{len(printed)} angles, each within half a unit of the fifth "
+            "decimal printed"
+        ),
+        cells=len(printed),
+        printed=cell_print(printed),
+    )
 
 
 @register(
     _IEC61183,
     "IEC 61183:1994 A.6 NOTE 2, Table A.1",
     "Four planes at 45° take half the factors of Table A.1",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_four_planes() -> Outcome:
-    """Twice each four-plane factor rounds to the value Table A.1 prints."""
+    """Twice each four-plane factor within half a unit of what Table A.1 prints."""
     factors = metrology.adjustment_factors(_STEP, n_planes=4)
     printed = _printed_factor_by_angle()
-    matching = sum(
-        1
+    worst = max(
+        abs(2.0 * float(factors[round(angle / _STEP)]) - value)
         for angle, value in printed.items()
-        if math.isclose(round(2.0 * float(factors[round(angle / _STEP)]), 5), value)
     )
-    return count(matching, len(printed), subject="halved factors of Table A.1")
+    return numeric(
+        0.0,
+        worst,
+        5e-6,
+        places=7,
+        expected_label=(
+            f"{len(printed)} angles, twice each factor within half a unit of the "
+            "fifth decimal printed"
+        ),
+        cells=len(printed),
+        printed=cell_print(printed),
+    )
 
 
 @register(
     _IEC61183,
     "IEC 61183:1994 A.1.7",
     "Largest of the 70 elements of 10° steps in two planes, about 2.2 % of the sphere",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_largest_element() -> Outcome:
     """The element at 90°, K(90°) = 2.179 %, and below the 3 % of A.1.6."""
@@ -97,6 +118,7 @@ def _chk_largest_element() -> Outcome:
     _IEC61183,
     "IEC 61183:1994 Formula (A.3), Table A.1",
     "The 72 factors of two planes sum to one with the poles in both sums",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_factor_sum() -> Outcome:
     """Each plane's pole factor covers half its cap, so both enter.
@@ -113,6 +135,7 @@ def _chk_factor_sum() -> Outcome:
     _IEC61183,
     "IEC 61183:1994 Formulas (A.3), (1)",
     "An omnidirectional instrument has 10 lg gamma = 0 dB, so G_RI = G_F",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_omnidirectional() -> Outcome:
     """72 equal readings at 10° steps in two planes."""
@@ -124,6 +147,7 @@ def _chk_omnidirectional() -> Outcome:
     _IEC61183,
     "IEC 61183:1994 note to A.1.8",
     "Directions of the 38 equal-area elements, to the 0.1° printed",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_equal_area_angles() -> Outcome:
     """The 20 printed angles of the horizontal plane, less the two errata.
@@ -140,13 +164,19 @@ def _chk_equal_area_angles() -> Outcome:
         for computed, value in zip(horizontal, printed, strict=True)
         if value not in errata
     ]
-    matching = sum(
-        1 for computed, value in checked if math.isclose(round(computed, 1), value)
-    )
-    return count(
-        matching,
-        len(checked),
-        subject="printed angles other than 77.9° and 282.1°",
+    worst = max(abs(computed - value) for computed, value in checked)
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="deg",
+        places=4,
+        expected_label=(
+            f"{len(checked)} printed angles other than 77.9° and 282.1°, each "
+            "within half a unit of the 0.1° printed"
+        ),
+        cells=len(checked),
+        printed=cell_print([value for _, value in checked]),
     )
 
 
@@ -154,6 +184,7 @@ def _chk_equal_area_angles() -> Outcome:
     _IEC61183,
     "IEC 61183:1994 note to A.1.8, Formula (A.5)",
     "Each of the 38 equal-area elements is 2.6 % of the sphere",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_equal_area_element() -> Outcome:
     """The weight of every reading of Formula (A.5), 1/38."""
@@ -173,6 +204,7 @@ def _chk_equal_area_element() -> Outcome:
     _IEC61183,
     "IEC 61183:1994 Formulas (10), (11), Table B.1",
     "Reference corrections of an LS2aP/LS2F microphone, 25 Hz to 20 kHz",
+    basis=Basis.RECORD,
 )
 def _chk_table_b1_defaults() -> Outcome:
     """What the diffuse-field routes take from Table B.1 when not told.

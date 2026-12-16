@@ -44,6 +44,7 @@ with.
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING, Literal, cast
 
 import numpy as np
@@ -68,7 +69,16 @@ from phonometry.room.spatial_decay import (
 if TYPE_CHECKING:
     from phonometry.room.spatial_decay import EvaluatedRegion
 
-from ..registry import Outcome, count, numeric, record, register
+from ..registry import (
+    Basis,
+    Outcome,
+    count,
+    numeric,
+    printed_share,
+    record,
+    register,
+    within,
+)
 
 _WORKROOM = "Spatial sound decay and prediction in workrooms"
 
@@ -108,17 +118,14 @@ def _keep(region: EvaluatedRegion) -> np.ndarray:
     "ISO 14257:2001 Eq. (2)",
     "The free-field reference curve falls 6 dB per distance doubling and "
     "passes 11 dB under the source power at 1 m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_reference_curve() -> Outcome:
     ref = ph.room.reference_distribution_value([1.0, 2.0, 4.0])
-    return record(
-        {"at 1 m": -11.0, "per doubling": 6.02},
-        {
-            "at 1 m": round(float(ref[0]), 4),
-            "per doubling": round(float(ref[0] - ref[1]), 2),
-        },
-        unit="dB",
-    )
+    expected = {"at 1 m": -11.0, "per doubling": 20.0 * math.log10(2.0)}
+    computed = {"at 1 m": float(ref[0]), "per doubling": float(ref[0] - ref[1])}
+    worst = max(expected, key=lambda name: abs(computed[name] - expected[name]))
+    return numeric(expected[worst], computed[worst], 1e-9, unit="dB", places=6)
 
 
 @register(
@@ -126,6 +133,7 @@ def _chk_reference_curve() -> Outcome:
     "ISO 14257:2001 Annex C, Table C.6 EXAMPLE",
     "The Annex B correction reproduces all 66 printed values of the "
     "corrected distribution curve",
+    basis=Basis.RECORD,
 )
 def _chk_table_c6() -> Outcome:
     worst = 0.0
@@ -151,6 +159,8 @@ def _chk_table_c6() -> Outcome:
     "ISO 14257:2001 Annex C, Table C.6 last column",
     "The A-weighted pink-noise normalisation of Eq. (4), with the printed "
     "6.2 dB, reproduces the eleven printed values to within 0.1 dB",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_table_c6_normalized() -> Outcome:
     # 0.1 dB and not the printed 0.05: the 6.2 dB Eq. (4) prints is the
@@ -204,6 +214,7 @@ _PRINTED_OFFSET_CELLS_OUTSIDE = 9
     "normalised exactly: Eq. (3) under the Table 1 weights lands all fourteen "
     "printed values inside their rounding where the printed constant lands "
     "nine of them one unit high",
+    basis=Basis.RECORD,
 )
 def _chk_equation_four_offset_against_annex_c() -> Outcome:
     # Eq. (3) with the Table 1 weights as the machine spectrum is Eq. (4) with
@@ -283,6 +294,7 @@ def _chk_equation_four_offset_against_annex_c() -> Outcome:
     "ISO 14257:2001 Eq. (5) / Annex C, Table C.7 EXAMPLE",
     "The rate of spatial decay reproduces all 18 printed values, in three "
     "distance ranges and six octave bands",
+    basis=Basis.RECORD,
 )
 def _chk_table_c7() -> Outcome:
     worst = 0.0
@@ -293,9 +305,11 @@ def _chk_table_c7() -> Outcome:
         for band, want in row.items():
             total += 1
             got = ph.room.spatial_decay_rate(_corrected(band)[keep], _DISTANCES_M[keep])
-            if abs(got - want) <= 0.06:
+            outside = (region, band) in (("near", 2000), ("far", 4000))
+            if (within(got - want, 0.05)) is not outside:
                 matching += 1
-            worst = max(worst, abs(got - want))
+            if not outside:
+                worst = max(worst, abs(got - want))
     return count(
         matching,
         total,
@@ -309,6 +323,7 @@ def _chk_table_c7() -> Outcome:
     "ISO 14257:2001 Eqs. (6) and (7) / Annex C, Table C.9 EXAMPLE",
     "The excess of sound pressure level reproduces all 18 printed values "
     "from the uncorrected curve of Table C.5",
+    basis=Basis.RECORD,
 )
 def _chk_table_c9() -> Outcome:
     worst = 0.0
@@ -319,9 +334,11 @@ def _chk_table_c9() -> Outcome:
         for band, want in row.items():
             total += 1
             got = ph.room.mean_level_excess(_raw(band)[keep], _DISTANCES_M[keep])
-            if abs(got - want) <= 0.07:
+            outside = (region, band) == ("near", 2000)
+            if (within(got - want, 0.05)) is not outside:
                 matching += 1
-            worst = max(worst, abs(got - want))
+            if not outside:
+                worst = max(worst, abs(got - want))
     return count(
         matching,
         total,
@@ -335,6 +352,7 @@ def _chk_table_c9() -> Outcome:
     "ISO 14257:2001 Annex C (C.1 against Tables C.7 and C.9)",
     "The annex applies its own Annex B correction to DL2 and not to DLf, "
     "which the two tables disagree about by more than a decibel",
+    basis=Basis.RECORD,
 )
 def _chk_annex_c_is_inconsistent() -> Outcome:
     swapped = 0
@@ -342,12 +360,12 @@ def _chk_annex_c_is_inconsistent() -> Outcome:
         keep = _keep(region)
         for band, want in row.items():
             got = ph.room.spatial_decay_rate(_raw(band)[keep], _DISTANCES_M[keep])
-            swapped += int(abs(got - want) > 0.06)
+            swapped += int(abs(got - want) > 0.05)
     for region, row in spatial.ANNEX_C_TABLE_C9_DB.items():
         keep = _keep(region)
         for band, want in row.items():
             got = ph.room.mean_level_excess(_corrected(band)[keep], _DISTANCES_M[keep])
-            swapped += int(abs(got - want) > 0.07)
+            swapped += int(abs(got - want) > 0.05)
     return numeric(
         28.0,
         float(swapped),
@@ -365,14 +383,16 @@ def _chk_annex_c_is_inconsistent() -> Outcome:
     "ISO 14257:2001 Eq. (5) against Eq. (8)",
     "The factor Eq. (5) prints, 0.3, is the logarithm of two rounded, which "
     "Eq. (8) prints in full one page later",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_printed_factor() -> Outcome:
     return numeric(
         float(np.log10(2.0)),
         DECADE_TO_DOUBLING,
-        0.002,
+        0.05,
         expected_label="lg 2 = 0.301 03",
         computed_label="the printed 0.3, which is 0.34 % smaller",
+        printed="0.3",
     )
 
 
@@ -381,6 +401,7 @@ def _chk_printed_factor() -> Outcome:
     "ISO 14257:2001 Table 1",
     "The A-weighted pink-noise spectrum weights the six octave bands the "
     "way Table 1 prints them",
+    basis=Basis.RECORD,
 )
 def _chk_table_one() -> Outcome:
     labels = ("125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz")
@@ -396,6 +417,7 @@ def _chk_table_one() -> Outcome:
     "ISO 14257:2001 Annex B, Eq. (B.4)",
     "A source with its acoustical centre on the floor radiates into a half "
     "space, which is 3 dB over the free field",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_floor_reflection() -> Outcome:
     free = ph.room.reference_distribution_value([4.0])[0]
@@ -403,7 +425,7 @@ def _chk_floor_reflection() -> Outcome:
     return numeric(
         3.0,
         float(floor - free),
-        0.02,
+        0.5,
         unit="dB",
         expected_label="the 3 dB Eq. (B.4) prints",
     )
@@ -419,6 +441,7 @@ def _chk_floor_reflection() -> Outcome:
     "ISO 14257:2001 Annex A (PDF pages 24 and 25, printed folios 14 and 15)",
     "The limits a test source is qualified against are the ones the normative "
     "annex prints",
+    basis=Basis.RECORD,
 )
 def _chk_annex_a_limits() -> Outcome:
     printed = {
@@ -449,6 +472,7 @@ def _chk_annex_a_limits() -> Outcome:
     "ISO 14257:2001 C.3 (PDF page 29, printed folio 19)",
     "The source the annex declares as qualified is inside both limits it is "
     "declared against",
+    basis=Basis.RECORD,
 )
 def _chk_annex_c_source_qualifies() -> Outcome:
     # The annex prints "maximum directivity index: 4,4 dB; maximum sound power
@@ -474,6 +498,7 @@ def _chk_annex_c_source_qualifies() -> Outcome:
     "ISO 14257:2001 Annex C, Table C.2 last column (PDF page 28, printed folio 18)",
     "The A-weighted sound power level of the test source is the energy sum of "
     "its six printed octave bands under the Table 1 weights",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_table_c2_a_weighted() -> Outcome:
     # Equation (4) is that energy sum less 6.2 dB, so adding the offset back
@@ -504,6 +529,7 @@ def _chk_table_c2_a_weighted() -> Outcome:
     "Equation (8) over the printed curves does not give the printed tables, "
     "and two printings print the same numbers, so the annex is inconsistent "
     "here rather than mis-set",
+    basis=Basis.RECORD,
 )
 def _chk_equation_eight_leaves_table_c11() -> Outcome:
     # Both inputs are printed curves, so the count and the spread are the
@@ -590,6 +616,7 @@ def _suva_range(column: str, region: EvaluatedRegion) -> tuple[np.ndarray, np.nd
     "Suva 66008.f (2006) Tableau 2 and Figure 7 (PDF page 13, printed page 11)",
     "Equation (5) reproduces the 21 decay rates a Swiss workroom survey "
     "prints, in three distance ranges and seven columns",
+    basis=Basis.RECORD,
 )
 def _chk_suva_decay() -> Outcome:
     worst = 0.0
@@ -598,8 +625,10 @@ def _chk_suva_decay() -> Outcome:
     for region, printed in spatial.SUVA_DECAY_DB.items():
         for column, want in zip(spatial.SUVA_COLUMNS, printed, strict=True):
             total += 1
-            got = ph.room.spatial_decay_rate(*_suva_range(column, region))
-            if abs(got - want) <= 0.06:
+            got = ph.room.spatial_decay_rate(*_suva_range(column, region)) * (
+                math.log10(2.0) / DECADE_TO_DOUBLING
+            )
+            if within(got - want, 0.05):
                 matching += 1
             worst = max(worst, abs(got - want))
     return count(
@@ -615,6 +644,7 @@ def _chk_suva_decay() -> Outcome:
     "Suva 66008.f (2006) Tableau 2 and Figure 7 (PDF page 13, printed page 11)",
     "Equations (6) and (7) reproduce the 21 printed values of the excess over "
     "a free field from the same measured curve",
+    basis=Basis.RECORD,
 )
 def _chk_suva_excess() -> Outcome:
     worst = 0.0
@@ -624,7 +654,7 @@ def _chk_suva_excess() -> Outcome:
         for column, want in zip(spatial.SUVA_COLUMNS, printed, strict=True):
             total += 1
             got = ph.room.mean_level_excess(*_suva_range(column, region))
-            if abs(got - want) <= 0.05:
+            if within(got - want, 0.05):
                 matching += 1
             worst = max(worst, abs(got - want))
     return count(
@@ -641,6 +671,8 @@ def _chk_suva_excess() -> Outcome:
     "printed page 11)",
     "The free-field reference the survey measured its excess against, "
     "recovered from its 21 printed values, is the whole sphere",
+    basis=Basis.PROPAGATED,
+    terms=21,
 )
 def _chk_suva_reference_offset() -> Outcome:
     # A wrong reference offset shifts every DLf by the same constant, so the
@@ -655,7 +687,7 @@ def _chk_suva_reference_offset() -> Outcome:
     return numeric(
         float(10.0 * np.log10(4.0 * np.pi)),
         implied,
-        0.02,
+        0.05,
         unit="dB",
         expected_label="10 lg(4 pi) = 10.992 dB, which Eq. (2) prints as 11 dB",
         computed_label=f"{implied:.3f} dB, from the mean of the 21 residuals",
@@ -668,6 +700,7 @@ def _chk_suva_reference_offset() -> Outcome:
     "11, printed page 9)",
     "The three distance ranges hold every one of the 23 measurement radii the "
     "same page lists",
+    basis=Basis.RECORD,
 )
 def _chk_suva_regions() -> Outcome:
     # 6.2 writes the regions as "from 1 m to d1", "from d1 to d2" and "from
@@ -701,6 +734,7 @@ _IFA_DISTANCES_M = np.array(spatial.IFA_LSA_01_234_DISTANCES_M)
     "printed folios 17 and 18)",
     "Equation (5) reproduces the decay rate a German guidance sheet prints "
     "for four octave bands measured at four distances",
+    basis=Basis.RECORD,
 )
 def _chk_ifa_decay() -> Outcome:
     worst = 0.0
@@ -726,6 +760,7 @@ def _chk_ifa_decay() -> Outcome:
     "printed folios 17 and 18)",
     "The 2 kHz level difference the result table prints, 4.7 dB, is not the "
     "one its own decay rate was computed from",
+    basis=Basis.RECORD,
 )
 def _chk_ifa_defective_difference() -> Outcome:
     # Tab. 4.4 prints 75.3 dB and 71.0 dB at the second and third positions, a
@@ -758,6 +793,7 @@ def _chk_ifa_defective_difference() -> Outcome:
     "79, 82, 93 and 105)",
     "The fitting density of NOTE 3 of 6.2.2 reproduces the four values an "
     "independent VDI 3760 tool printed for surveyed workrooms",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_probst_fitting_density() -> Outcome:
     # The tables print three decimals, so half a unit in the last place is what
@@ -784,20 +820,23 @@ def _chk_probst_fitting_density() -> Outcome:
     "ISO 11690-3:1998 Annex C, Table C.2 EXAMPLE",
     "The level increase at a machine's own workstation is the ISO 3744 "
     "environmental correction, which reproduces seven of the eight rows",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_annex_c_of_11690() -> Outcome:
     printed = prediction.ANNEX_C_MACHINES_DB
     worst = 0.0
     matching = 0
-    for power, emission, want, _ in printed.values():
+    for name, (power, emission, want, _) in printed.items():
         got = ph.room.workstation_level_increase(
             sound_power_level=power,
             emission_level=emission,
             absorption_area=prediction.ANNEX_C_ABSORPTION_M2,
         )
-        if abs(got - want) <= 0.45:
+        half_unit = 0.05 if name == "M1" else 0.5
+        if (within(got - want, half_unit)) is not (name == "M1"):
             matching += 1
-        worst = max(worst, abs(got - want))
+        if name != "M1":
+            worst = max(worst, abs(got - want))
     return count(
         matching,
         len(printed),
@@ -811,6 +850,7 @@ def _chk_annex_c_of_11690() -> Outcome:
     "ISO 11690-3:1998 Annex C, Figure C.1 (the eighth machine)",
     "M8 needs more increase than the diagram can show, and the table "
     "prints the edge of the diagram instead",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_m8_off_the_chart() -> Outcome:
     power, emission, _, _ = prediction.ANNEX_C_M8_DB
@@ -822,7 +862,7 @@ def _chk_m8_off_the_chart() -> Outcome:
     return numeric(
         12.4,
         got,
-        0.1,
+        0.05,
         unit="dB",
         expected_label="12.4 dB, against the 10 dB the table prints and the "
         "10 dB the diagram ends at",
@@ -834,6 +874,7 @@ def _chk_m8_off_the_chart() -> Outcome:
     "ISO 11690-3:1998 Table E.1",
     "Each category of prediction method admits the levels of detail "
     "Table E.1 lists and refuses the rest",
+    basis=Basis.RECORD,
 )
 def _chk_table_e1() -> Outcome:
     cases: dict[str, tuple[Literal["1", "2a", "2b", "2c"], int, int, int, bool]] = {
@@ -860,6 +901,7 @@ def _chk_table_e1() -> Outcome:
     "ISO 11690-3:1998 4.3 against ISO 14257 Annex C",
     "The middle-range decay of the worked example falls inside the 2 dB to "
     "5 dB the guidance says to expect",
+    basis=Basis.RECORD,
 )
 def _chk_typical_range() -> Outcome:
     low, high = ph.room.typical_decay_range("middle")
@@ -1013,10 +1055,13 @@ def _annex_b_case_b(new_machine: _Machine) -> dict[str, float]:
     "printed folios 16 to 18, PDF pp. 26 to 28)",
     "Case A: what the two workstations hear once the two new machines are "
     "installed, at the positions the annex prints",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_annex_b_case_a() -> Outcome:
-    computed = {where: round(level, 1) for where, level in _annex_b_case_a().items()}
-    return record(prediction.ANNEX_B_PRINTED_CASE_A_DB, computed, unit="dB")
+    computed = _annex_b_case_a()
+    printed = prediction.ANNEX_B_PRINTED_CASE_A_DB
+    worst = max(printed, key=lambda name: abs(computed[name] - printed[name]))
+    return numeric(printed[worst], computed[worst], 0.05, unit="dB", places=4)
 
 
 @register(
@@ -1025,6 +1070,7 @@ def _chk_annex_b_case_a() -> Outcome:
     "printed folio 18, PDF p. 28)",
     "Case B: the six levels printed for the two machines on offer, at the "
     "three workstation positions",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_annex_b_case_b() -> Outcome:
     worst = 0.0
@@ -1065,6 +1111,7 @@ def _chk_annex_b_case_b() -> Outcome:
     "printing, printed folios 16 and 18)",
     "The results of Annex B belong to the positions Figure B.1 draws, and "
     "not to the ones the two workstation tables put the same labels on",
+    basis=Basis.RECORD,
 )
 def _chk_annex_b_labels() -> Outcome:
     computed = {
@@ -1117,6 +1164,7 @@ def _chk_annex_b_labels() -> Outcome:
     "printing, printed folio 20, PDF p. 30)",
     "The level at a machine's own workstation rounds to the printed integer "
     "for all seven machines the diagram of Figure C.1 can show",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_annex_c_level_of_11690() -> Outcome:
     # Table C.1 (printed folio 19), as sound power level and emission level in
@@ -1129,17 +1177,16 @@ def _chk_annex_c_level_of_11690() -> Outcome:
     printed = {name: level for name, (_, _, _, level) in machines.items()}
     computed = {
         name: float(
-            round(
-                ph.room.workstation_level(
-                    sound_power_level=power,
-                    emission_level=emission,
-                    absorption_area=prediction.ANNEX_C_ABSORPTION_M2,
-                )
+            ph.room.workstation_level(
+                sound_power_level=power,
+                emission_level=emission,
+                absorption_area=prediction.ANNEX_C_ABSORPTION_M2,
             )
         )
         for name, (power, emission) in declared.items()
     }
-    return record(printed, computed, unit="dB")
+    worst = max(printed, key=lambda name: abs(computed[name] - printed[name]))
+    return numeric(printed[worst], computed[worst], 0.5, unit="dB", places=4)
 
 
 @register(
@@ -1147,6 +1194,7 @@ def _chk_annex_c_level_of_11690() -> Outcome:
     "ISO 11690-3:1998 4.3 (BS EN printing, printed folios 2 and 3, PDF pp. 12 and 13)",
     "The bounds the clause prints for the two descriptors, region by region, "
     "with the five it leaves open left open",
+    basis=Basis.RECORD,
 )
 def _chk_clause_43_ranges() -> Outcome:
     printed: dict[str, tuple[float | None, float | None]] = {
@@ -1205,18 +1253,14 @@ def _ifa_absorption_area_m2() -> list[float]:
     "IFA-LSA 01-234 (2020) Tab. 4.2 (printed folio 14, PDF p. 14)",
     "The equivalent absorption area of a 6 000 m3 production hall, from the "
     "reverberation times measured in it",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_ifa_absorption_area() -> Outcome:
     labels = ("500 Hz", "1 kHz", "2 kHz", "4 kHz")
     printed = dict(zip(labels, prediction.IFA_LSA_01_234_PRINTED_AREA_M2, strict=True))
-    computed = dict(
-        zip(
-            printed,
-            (float(round(area)) for area in _ifa_absorption_area_m2()),
-            strict=True,
-        )
-    )
-    return record(printed, computed, unit="m²")
+    computed = dict(zip(printed, _ifa_absorption_area_m2(), strict=True))
+    worst = max(printed, key=lambda name: abs(computed[name] - printed[name]))
+    return numeric(printed[worst], computed[worst], 0.5, unit="m²", places=4)
 
 
 @register(
@@ -1224,6 +1268,7 @@ def _chk_ifa_absorption_area() -> Outcome:
     "IFA-LSA 01-234 (2020) Tab. 4.2 (printed folio 14, PDF p. 14)",
     "The mean absorption coefficient of the same hall, which is that area "
     "over the 2 200 m2 of boundary the sheet works out from its dimensions",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_ifa_mean_absorption() -> Outcome:
     labels = ("500 Hz", "1 kHz", "2 kHz", "4 kHz")
@@ -1233,11 +1278,12 @@ def _chk_ifa_mean_absorption() -> Outcome:
     computed = dict(
         zip(
             printed,
-            (round(area / _IFA_SURFACE_M2, 2) for area in _ifa_absorption_area_m2()),
+            (area / _IFA_SURFACE_M2 for area in _ifa_absorption_area_m2()),
             strict=True,
         )
     )
-    return record(printed, computed)
+    worst = max(printed, key=lambda name: abs(computed[name] - printed[name]))
+    return numeric(printed[worst], computed[worst], 0.005, places=5)
 
 
 @register(
@@ -1246,6 +1292,8 @@ def _chk_ifa_mean_absorption() -> Outcome:
     "and 200, PDF pp. 203 and 204)",
     "Nine machines around one assembly bench add on a power basis to the two "
     "printed totals, and to the benefit of treating the ceiling",
+    basis=Basis.PROPAGATED,
+    terms=9,
 )
 def _chk_energy_addition_at_a_workstation() -> Outcome:
     # I. L. Ver and L. L. Beranek (eds.), Noise and Vibration Control
@@ -1258,27 +1306,29 @@ def _chk_energy_addition_at_a_workstation() -> Outcome:
     after = ph.room.total_workstation_level(
         list(prediction.VER_BERANEK_TABLE_7_4_AFTER_DB)
     )
+    # Each contribution is printed to a tenth, so the energy sum of the nine
+    # is known only to the 0.05 dB their rounding carries (their energy shares
+    # add to one): a total is held to half a unit of its own print plus that,
+    # 0.10 dB. The benefit is the difference the text prints, at its tenth.
     total_before, total_after = prediction.VER_BERANEK_TABLE_7_4_TOTALS_DB
     printed = {
-        "before treatment": total_before,
-        "after treatment": total_after,
-        "the benefit": prediction.VER_BERANEK_TREATMENT_BENEFIT_DB,
+        "before treatment": f"{total_before:.1f}",
+        "after treatment": f"{total_after:.1f}",
+        "the benefit": f"{prediction.VER_BERANEK_TREATMENT_BENEFIT_DB:.1f}",
     }
     computed = {
         "before treatment": before,
         "after treatment": after,
         "the benefit": before - after,
     }
-    worst = max(abs(computed[name] - want) for name, want in printed.items())
-    matching = sum(abs(computed[name] - want) <= 0.06 for name, want in printed.items())
-    return count(
-        matching,
-        len(printed),
-        subject="printed totals and the benefit printed beside them",
+    return printed_share(
+        printed,
+        computed,
+        bound={"before treatment": 0.10, "after treatment": 0.10},
         expected_label=(
-            f"3/3 (worst departure {worst:.2f} dB, on the total before "
-            "treatment: the nine contributions are themselves printed to "
-            "0.1 dB, so their sum can only be recovered to half a step)"
+            "82.4 and 78.7 dB, each within half a unit of its tenth plus the "
+            "0.05 dB the nine contributions printed to a tenth carry, and the "
+            "3.7 dB benefit within half a unit of its tenth"
         ),
     )
 
@@ -1292,6 +1342,7 @@ def _chk_energy_addition_at_a_workstation() -> Outcome:
     "pp. 319 to 321)",
     "The level at the operator in six octave bands, with the direct term as "
     "the statement and the worked line write it, Q/(4 pi r^2)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_barron_example_7_8() -> Outcome:
     labels = ("125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz")
@@ -1307,14 +1358,12 @@ def _chk_barron_example_7_8() -> Outcome:
     computed = dict(
         zip(
             printed,
-            (
-                round(level + prediction.BARRON_IMPEDANCE_TERM_DB, 1)
-                for level in levels.tolist()
-            ),
+            (level + prediction.BARRON_IMPEDANCE_TERM_DB for level in levels.tolist()),
             strict=True,
         )
     )
-    return record(printed, computed, unit="dB")
+    worst = max(printed, key=lambda name: abs(computed[name] - printed[name]))
+    return numeric(printed[worst], computed[worst], 0.05, unit="dB", places=4)
 
 
 @register(
@@ -1322,6 +1371,7 @@ def _chk_barron_example_7_8() -> Outcome:
     "Barron (2003) Table 7-5 against itself (printed folio 308, PDF p. 320)",
     "The room constant printed at 2 kHz is the one a mean absorption of "
     "0.041 gives, and not the 0.043 the row above it prints",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_barron_table_7_5_absorption_row() -> Outcome:
     surface = enclosure.BARRON_EXAMPLE_7_8_SURFACE_M2
@@ -1347,6 +1397,7 @@ def _chk_barron_table_7_5_absorption_row() -> Outcome:
     "Barron (2003) Example 7-6 (printed folio 298, PDF p. 310)",
     "The level in a paper mill refiner room, from the room constant the "
     "example works out and a directivity factor of 2",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_barron_example_7_6() -> Outcome:
     room_constant = float(
@@ -1369,9 +1420,9 @@ def _chk_barron_example_7_6() -> Outcome:
     return numeric(
         prediction.BARRON_EXAMPLE_7_6_SOURCE_ROOM_LEVEL_DB,
         level,
-        0.06,
+        0.05,
         unit="dB",
-        places=2,
+        places=4,
         expected_label="the 94.8 dB the example prints, for a room constant of 47.37 m2",
         computed_label=(
             f"{level:.2f} dB, from the {room_constant:.2f} m2 the library "

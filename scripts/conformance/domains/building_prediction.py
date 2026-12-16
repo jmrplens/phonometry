@@ -15,12 +15,14 @@ anything.
 
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, cell_print, numeric, register
 
 
 def _annex_h3_paths() -> list[ph.building.FlankingPath]:
@@ -46,26 +48,24 @@ def _annex_h3_paths() -> list[ph.building.FlankingPath]:
     "Building prediction & uncertainty",
     "EN 12354-1:2000 Annex H.3",
     "Airborne prediction R'w (direct + 12 flanking paths)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_en12354_1_airborne() -> Outcome:
     res = ph.building.predicted_airborne_insulation(
         r_direct=ref.EN12354_1_ANNEX_H3_R_DIRECT, flanking_paths=_annex_h3_paths()
     )
-    expected = ref.EN12354_1_ANNEX_H3_RPRIME_W
     computed = float(res.r_prime_w)
     paths_ok = len(res.paths) == ref.EN12354_1_ANNEX_H3_NUM_PATHS
-    return Outcome(
-        expected=f"R'w {expected} dB ({ref.EN12354_1_ANNEX_H3_NUM_PATHS} paths)",
-        computed=f"R'w {round(computed)} dB ({len(res.paths)} paths, {computed:.2f})",
-        delta=f"{computed - expected:+.2f} dB",
-        passed=paths_ok and round(computed) == expected,
-    )
+    # H.3 prints "R'w = 52,2 = 52 dB": the one-decimal value is the finer print.
+    out = numeric(52.2, computed, 0.05, unit="dB", places=4)
+    return dataclasses.replace(out, passed=out.passed and paths_ok)
 
 
 @register(
     "Building prediction & uncertainty",
     "EN 12354-1:2000 Annex H.3 (paths)",
     "All 12 printed flanking-path values Rij,w",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_en12354_1_h3_paths() -> Outcome:
     res = ph.building.predicted_airborne_insulation(
@@ -83,6 +83,8 @@ def _chk_en12354_1_h3_paths() -> Outcome:
         unit="dB",
         places=3,
         expected_label="max abs(Rij,w - printed) <= 0.05 dB",
+        cells=3 * len(ref.EN12354_1_ANNEX_H3_PATH_RW),
+        printed=cell_print(ref.EN12354_1_ANNEX_H3_PATH_RW),
     )
 
 
@@ -90,24 +92,32 @@ def _chk_en12354_1_h3_paths() -> Outcome:
     "Building prediction & uncertainty",
     "EN 12354-1:2000 Formula (5b) / Annex H.3",
     "DnT,w closure from R'w (both H.3 examples -> 54 dB)",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_en12354_1_dnt_closure() -> Outcome:
     v = ref.EN12354_1_ANNEX_H3_VOLUME
     ss = ref.EN12354_1_ANNEX_H3_SEPARATING_AREA
     first = float(ph.building.standardized_level_difference(52.2, v, ss))
     second = float(ph.building.standardized_level_difference(52.7, v, ss))
-    ok = (
-        round(first) == ref.EN12354_1_ANNEX_H3_DNT_W
-        and round(second) == ref.EN12354_1_ANNEX_H3_DNT_W_SECOND
-        # The printed 53.8 dB uses the standard's own V/(3 S) rounding of the
-        # exact 0.32 V/Ss factor (0.18 dB apart).
-        and abs(first - ref.EN12354_1_ANNEX_H3_DNT_W_PRINTED) <= 0.2
+    # H.3 evaluates (5b) as 10 lg[V/(3 Ss)] where the formula prints
+    # 10 lg(0.32 V/Ss), so its 53.8 and 54.3 sit 0.18 dB above (5b); the
+    # rounded 54 dB of both is what (5b) is held to.
+    worst = max(
+        abs(first - ref.EN12354_1_ANNEX_H3_DNT_W),
+        abs(second - ref.EN12354_1_ANNEX_H3_DNT_W_SECOND),
     )
-    return Outcome(
-        expected=f"DnT,w {ref.EN12354_1_ANNEX_H3_DNT_W} dB (printed 53.8/54.3)",
-        computed=f"DnT,w {first:.2f} / {second:.2f} dB",
-        delta=f"{first - ref.EN12354_1_ANNEX_H3_DNT_W_PRINTED:+.2f} dB vs printed",
-        passed=ok,
+    return numeric(
+        0.0,
+        worst,
+        0.5,
+        unit="dB",
+        places=4,
+        expected_label="DnT,w 54 dB in both examples (+/-0.5 dB)",
+        computed_label=f"DnT,w {first:.2f} / {second:.2f} dB",
+        cells=2,
+        printed=cell_print(
+            ref.EN12354_1_ANNEX_H3_DNT_W, ref.EN12354_1_ANNEX_H3_DNT_W_SECOND
+        ),
     )
 
 
@@ -115,6 +125,7 @@ def _chk_en12354_1_dnt_closure() -> Outcome:
     "Building prediction & uncertainty",
     "EN 12354-2:2000 Annex E.3",
     "Impact prediction L'n,w = Ln,w,eq - dLw + K",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_en12354_2_impact() -> Outcome:
     ln_eq = ph.building.equivalent_impact_level(ref.EN12354_2_ANNEX_E3_MASS)
@@ -122,34 +133,38 @@ def _chk_en12354_2_impact() -> Outcome:
         ref.EN12354_2_ANNEX_E3_MASS, ref.EN12354_2_ANNEX_E3_FLANKING_MEAN_MASS
     )
     res = ph.building.predicted_impact_insulation(
-        ln_w_eq=round(ln_eq),
+        ln_w_eq=ln_eq,
         delta_l_w=ref.EN12354_2_ANNEX_E3_DELTA_LW,
         k_correction=k,
     )
-    k_ok = int(k) == ref.EN12354_2_ANNEX_E3_K
+    k_ok = abs(float(k) - ref.EN12354_2_ANNEX_E3_K) <= 1e-12
     computed = float(res.l_prime_n_w)
+    # E.3 prints Ln,w,eq = 76.2 = 76 dB and L'n,w = 45 dB.
+    share = max(abs(float(ln_eq) - 76.2) / 0.05, abs(computed - 45.0) / 0.5)
     out = numeric(
-        ref.EN12354_2_ANNEX_E3_LPRIME_N_W, computed, 1e-9, unit="dB", places=6
+        0.0,
+        share,
+        1.0,
+        places=4,
+        expected_label="Ln,w,eq 76.2 dB (+/-0.05), L'n,w 45 dB (+/-0.5), K = 2 dB",
+        computed_label=f"Ln,w,eq {float(ln_eq):.3f} dB, L'n,w {computed:.3f} dB",
+        cells=2,
+        share=True,
     )
-    return Outcome(out.expected, out.computed, out.delta, out.passed and k_ok)
+    return dataclasses.replace(out, passed=out.passed and k_ok)
 
 
 @register(
     "Building prediction & uncertainty",
     "EN 12354-2:2000 Formula (3) / Annex E.3",
     "Standardized impact level L'nT,w (exact 0.032 V form -> 43 dB)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_en12354_2_standardized() -> Outcome:
     # Exact Formula (3): 45 - 10 lg(0.032 x 50) = 42.96 dB. The E.3 chain's own
     # "10 lg(V/30)" rounding gives 42.8 dB; both round to 43 dB.
     lnt = float(ph.building.standardized_impact_level(45.0, 50.0))
-    ok = round(lnt) == 43 and abs(lnt - 42.96) <= 0.01
-    return Outcome(
-        expected="L'nT,w 43 dB (exact 42.96; E.3 prints 42.8)",
-        computed=f"L'nT,w {lnt:.2f} dB",
-        delta=f"{lnt - 42.96:+.3f} dB",
-        passed=ok,
-    )
+    return numeric(43.0, lnt, 0.5, unit="dB", places=4)
 
 
 def _en12354_3_annex_f() -> ph.building.FacadePredictionResult:
@@ -174,6 +189,7 @@ def _en12354_3_annex_f() -> ph.building.FacadePredictionResult:
     "Building prediction & uncertainty",
     "EN 12354-3:2000 Annex F",
     "Facade airborne prediction (R'tr,s,w / D2m,nT,w single numbers)",
+    basis=Basis.RECORD,
 )
 def _chk_en12354_3_facade() -> Outcome:
     res = _en12354_3_annex_f()
@@ -201,6 +217,8 @@ def _chk_en12354_3_facade() -> Outcome:
     "Building prediction & uncertainty",
     "EN 12354-4:2000 Annex G / Formula (2)",
     "Radiated LW of a wall+door segment (side 1, low bands)",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_en12354_4_radiated() -> Outcome:
     res = ph.building.radiated_sound_power(
@@ -229,10 +247,10 @@ def _chk_en12354_4_radiated() -> Outcome:
     lw = np.asarray(res.l_w)[:2]
     exp = np.asarray(ref.EN12354_4_ANNEX_G_SIDE1_LW_LOW)
     out = numeric(0.0, float(np.max(np.abs(lw - exp))), 0.1, unit="dB", places=3)
-    return Outcome(
+    return dataclasses.replace(
+        out,
         expected=f"LW 63/125 Hz {ref.EN12354_4_ANNEX_G_SIDE1_LW_LOW} dB (+/-0.1)",
         computed=f"LW {np.round(lw, 1).tolist()} dB",
-        delta=out.delta,
         passed=bool(rp_ok and out.passed),
     )
 
@@ -241,6 +259,7 @@ def _chk_en12354_4_radiated() -> Outcome:
     "Building prediction & uncertainty",
     "EN 12354-4:2000 Annex E / Table G.9",
     "Exterior level of all four Table G.9 reception cells",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_en12354_4_propagation() -> Outcome:
     # (width, height, distance, printed A'tot, side LWA, printed Lp).
@@ -273,11 +292,17 @@ def _chk_en12354_4_propagation() -> Outcome:
         lp = float(ph.building.outdoor_level(lwa, att))
         worst = max(worst, abs(att - a_tot), abs(lp - lp_expected))
         computed_lp.append(lp)
-    return Outcome(
-        expected="Lp 36,6 / 28,5 / 44,6 / 37,3 dB (+/-0.05)",
-        computed="Lp " + " / ".join(f"{v:.1f}" for v in computed_lp) + " dB",
-        delta=f"{worst:.3f} dB",
-        passed=worst <= 0.05,
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label="Lp 36,6 / 28,5 / 44,6 / 37,3 dB (+/-0.05)",
+        computed_label="Lp " + " / ".join(f"{v:.1f}" for v in computed_lp) + " dB",
+        # Each receiver prints its total attenuation and its level.
+        cells=2 * len(cells),
+        printed=cell_print([(cell[3], cell[5]) for cell in cells]),
     )
 
 
@@ -285,6 +310,7 @@ def _chk_en12354_4_propagation() -> Outcome:
     "Building prediction & uncertainty",
     "ISO 12999-1:2020 Table 2",
     "Airborne band uncertainty, situation A @ 1 kHz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso12999_table2_band() -> Outcome:
     res = ph.building.band_uncertainty("airborne", "A")
@@ -299,6 +325,7 @@ def _chk_iso12999_table2_band() -> Outcome:
     "Building prediction & uncertainty",
     "ISO 12999-1:2020 Annex B, Table B.2",
     "One-decimal single numbers Rw / Rw+C50-5000 / Rw+Ctr,50-5000",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso12999_annex_b_values() -> Outcome:
     res = ph.building.weighted_rating_extended(
@@ -311,19 +338,26 @@ def _chk_iso12999_annex_b_values() -> Outcome:
     rw = float(res.rating)
     rw_c = rw + float(res.c_50_5000)
     rw_ctr = rw + float(res.ctr_50_5000)
-    ok = (
-        abs(rw - ref.ISO12999_1_ANNEX_B_RW) <= 1e-9
-        and abs(rw_c - ref.ISO12999_1_ANNEX_B_RW_C50_5000) <= 1e-9
-        and abs(rw_ctr - ref.ISO12999_1_ANNEX_B_RW_CTR50_5000) <= 1e-9
+    printed = (
+        ref.ISO12999_1_ANNEX_B_RW,
+        ref.ISO12999_1_ANNEX_B_RW_C50_5000,
+        ref.ISO12999_1_ANNEX_B_RW_CTR50_5000,
     )
-    return Outcome(
-        expected=(
-            f"{ref.ISO12999_1_ANNEX_B_RW} / {ref.ISO12999_1_ANNEX_B_RW_C50_5000}"
-            f" / {ref.ISO12999_1_ANNEX_B_RW_CTR50_5000} dB"
-        ),
-        computed=f"{rw:.1f} / {rw_c:.1f} / {rw_ctr:.1f} dB",
-        delta=f"{rw - ref.ISO12999_1_ANNEX_B_RW:+.2f} dB",
-        passed=ok,
+    worst = max(
+        abs(got - want) for got, want in zip((rw, rw_c, rw_ctr), printed, strict=True)
+    )
+    # Each of the three single numbers is printed to one decimal, so each is
+    # held to half a unit of it.
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=2,
+        expected_label=" / ".join(f"{v:.1f}" for v in printed) + " dB",
+        computed_label=f"{rw:.1f} / {rw_c:.1f} / {rw_ctr:.1f} dB",
+        cells=len(printed),
+        printed=cell_print(printed),
     )
 
 
@@ -331,6 +365,7 @@ def _chk_iso12999_annex_b_values() -> Outcome:
     "Building prediction & uncertainty",
     "ISO 12999-1:2020 Annex B, Formulae (B.2)/(B.6)",
     "Single-number uncertainties (uncorrelated 0.6/0.8; correlated u(Rw) 1.9)",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso12999_annex_b_uncertainties() -> Outcome:
     from phonometry.building.measurement.ratings import (
@@ -357,20 +392,29 @@ def _chk_iso12999_annex_b_uncertainties() -> Outcome:
         ri - ui, frequencies=ref.ISO12999_1_ANNEX_B_FREQ, one_decimal=True
     ).rating
     u_rw = (float(up) - float(down)) / 2.0
-    ok = (
-        round(u_c, 1) == ref.ISO12999_1_ANNEX_B_U_UNCORR_C
-        and round(u_ctr, 1) == ref.ISO12999_1_ANNEX_B_U_UNCORR_CTR
-        and abs(u_rw - ref.ISO12999_1_ANNEX_B_U_CORR_RW) <= 1e-9
+    worst = max(
+        abs(u_c - ref.ISO12999_1_ANNEX_B_U_UNCORR_C),
+        abs(u_ctr - ref.ISO12999_1_ANNEX_B_U_UNCORR_CTR),
+        abs(u_rw - ref.ISO12999_1_ANNEX_B_U_CORR_RW),
     )
-    return Outcome(
-        expected=(
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=4,
+        expected_label=(
             f"u_uncorr {ref.ISO12999_1_ANNEX_B_U_UNCORR_C} / "
             f"{ref.ISO12999_1_ANNEX_B_U_UNCORR_CTR} dB; "
-            f"u_corr(Rw) {ref.ISO12999_1_ANNEX_B_U_CORR_RW} dB"
+            f"u_corr(Rw) {ref.ISO12999_1_ANNEX_B_U_CORR_RW} dB, each +/-0.05 dB"
         ),
-        computed=f"{u_c:.2f} / {u_ctr:.2f} dB; {u_rw:.2f} dB",
-        delta=f"{u_rw - ref.ISO12999_1_ANNEX_B_U_CORR_RW:+.2f} dB",
-        passed=ok,
+        computed_label=f"{u_c:.4f} / {u_ctr:.4f} dB; {u_rw:.4f} dB",
+        cells=3,
+        printed=cell_print(
+            ref.ISO12999_1_ANNEX_B_U_UNCORR_C,
+            ref.ISO12999_1_ANNEX_B_U_UNCORR_CTR,
+            ref.ISO12999_1_ANNEX_B_U_CORR_RW,
+        ),
     )
 
 
@@ -378,6 +422,7 @@ def _chk_iso12999_annex_b_uncertainties() -> Outcome:
     "Building prediction & uncertainty",
     "ISO 12999-1:2020 Clause 8 / Table 8",
     "Expanded uncertainty U = 1.96 u (95 % two-sided, Rw sit. A)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso12999_expanded() -> Outcome:
     u = ref.ISO12999_1_RW_A_STANDARD_UNCERTAINTY
@@ -390,6 +435,7 @@ def _chk_iso12999_expanded() -> Outcome:
     "Building prediction & uncertainty",
     "ISO 12999-2:2020 Table 4 / Formula (1)",
     "Absorption coefficient +/-U (k=2), reproducibility, 20 x 1/3-oct bands",
+    basis=Basis.RECORD,
 )
 def _chk_iso12999_2_table4() -> Outcome:
     res = ph.materials.sound_absorption_coefficient_uncertainty(
@@ -412,6 +458,7 @@ def _chk_iso12999_2_table4() -> Outcome:
     "Building prediction & uncertainty",
     "ISO 12999-2:2020 Table 5 / Formula (4)",
     "Practical coefficient +/-U (k=2), reproducibility, 5 octave bands",
+    basis=Basis.RECORD,
 )
 def _chk_iso12999_2_table5() -> Outcome:
     res = ph.materials.practical_coefficient_uncertainty(
@@ -432,6 +479,7 @@ def _chk_iso12999_2_table5() -> Outcome:
     "Building prediction & uncertainty",
     "ISO 12999-2:2020 Clause 7, Examples 1/2",
     "Single-number U (k=2): alpha_w and DLalpha,NRD",
+    basis=Basis.RECORD,
 )
 def _chk_iso12999_2_single_numbers() -> Outcome:
     u_aw = float(

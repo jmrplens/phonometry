@@ -19,50 +19,84 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _PANEL = "Panel & aperture sound insulation (Bies / Hopkins / Cremer)"
 
 
-@register(_PANEL, "Bies 5e Eq. 7.40 (mass law)", "6 dB per octave (500 -> 1000 Hz)")
+@register(
+    _PANEL,
+    "Bies 5e Eq. 7.40 (mass law)",
+    "6 dB per octave (500 -> 1000 Hz)",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_mass_law_octave_slope() -> Outcome:
     lo = float(ph.building.mass_law_transmission_loss(500.0, 20.0, incidence="normal"))
     hi = float(ph.building.mass_law_transmission_loss(1000.0, 20.0, incidence="normal"))
-    return numeric(6.0206, hi - lo, 0.01, unit="dB")
-
-
-@register(_PANEL, "Bies 5e Eq. 7.40 (mass law)", "6 dB per doubling of mass")
-def _chk_mass_law_mass_slope() -> Outcome:
-    lo = float(ph.building.mass_law_transmission_loss(500.0, 20.0, incidence="normal"))
-    hi = float(ph.building.mass_law_transmission_loss(500.0, 40.0, incidence="normal"))
-    return numeric(6.0206, hi - lo, 0.01, unit="dB")
+    z0 = ph.materials.ABSORBER_AIR.density * ph.materials.ABSORBER_AIR.speed_of_sound
+    q = math.pi * 500.0 * 20.0 / z0
+    expected = 10.0 * math.log10((1.0 + (2.0 * q) ** 2) / (1.0 + q**2))
+    return numeric(expected, hi - lo, 1e-9, unit="dB", places=6)
 
 
 @register(
-    _PANEL, "Bies 5e Eq. 7.42 (field incidence)", "One-third-octave correction 5.5 dB"
+    _PANEL,
+    "Bies 5e Eq. 7.40 (mass law)",
+    "6 dB per doubling of mass",
+    basis=Basis.CLOSED_FORM,
+)
+def _chk_mass_law_mass_slope() -> Outcome:
+    lo = float(ph.building.mass_law_transmission_loss(500.0, 20.0, incidence="normal"))
+    hi = float(ph.building.mass_law_transmission_loss(500.0, 40.0, incidence="normal"))
+    z0 = ph.materials.ABSORBER_AIR.density * ph.materials.ABSORBER_AIR.speed_of_sound
+    q = math.pi * 500.0 * 20.0 / z0
+    expected = 10.0 * math.log10((1.0 + (2.0 * q) ** 2) / (1.0 + q**2))
+    return numeric(expected, hi - lo, 1e-9, unit="dB", places=6)
+
+
+@register(
+    _PANEL,
+    "Bies 5e Eq. 7.42 (field incidence)",
+    "One-third-octave correction 5.5 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_field_incidence_correction() -> Outcome:
     n = float(ph.building.mass_law_transmission_loss(500.0, 20.0, incidence="normal"))
     fld = float(ph.building.mass_law_transmission_loss(500.0, 20.0, incidence="field"))
-    return numeric(5.5, n - fld, 0.001, unit="dB")
+    return numeric(5.5, n - fld, 1e-4, unit="dB")
 
 
 @register(
-    _PANEL, "Hopkins Eq. 2.201 / Bies Eq. 7.3", "Coincidence frequency, 6 mm glass"
+    _PANEL,
+    "Hopkins Eq. 2.201 / Bies Eq. 7.3",
+    "Coincidence frequency, 6 mm glass",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_coincidence_frequency_glass() -> Outcome:
-    bp = ph.vibration.plate_bending_stiffness(6.2e10, 0.006, 0.24)
+    bp = ph.vibration.plate_bending_stiffness(
+        2500.0 * 5200.0**2 * (1.0 - 0.24**2), 0.006, 0.24
+    )
     fc = ph.vibration.coincidence_frequency(2500.0 * 0.006, bp)
-    return numeric(2079.0, fc, 0.03, rel=True, unit="Hz")
+    return numeric(2079.0, fc, 0.5, unit="Hz", places=4)
 
 
-@register(_PANEL, "Cremer Table 5.1", "Thin-plate point impedance Z = 8 sqrt(B' m'')")
+@register(
+    _PANEL,
+    "Cremer Table 5.1",
+    "Thin-plate point impedance Z = 8 sqrt(B' m'')",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_plate_point_impedance() -> Outcome:
     z = ph.vibration.infinite_plate_impedance(1.0e4, 10.0)
     return numeric(8.0 * math.sqrt(1.0e4 * 10.0), z, 1e-6, unit="N.s/m")
 
 
-@register(_PANEL, "Cremer Table 5.1", "Infinite-beam mobility phase -45 deg")
+@register(
+    _PANEL,
+    "Cremer Table 5.1",
+    "Infinite-beam mobility phase -45 deg",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_beam_mobility_phase() -> Outcome:
     y = complex(ph.vibration.infinite_beam_mobility(137.0, 200.0, 5.0))
     return numeric(-45.0, math.degrees(math.atan2(y.imag, y.real)), 1e-6, unit="deg")
@@ -72,6 +106,7 @@ def _chk_beam_mobility_phase() -> Outcome:
     _PANEL,
     "Hopkins Eq. 2.229 (Leppington/Maidanik)",
     "Radiation efficiency at f = 2 fc",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_radiation_above_coincidence() -> Outcome:
     res = ph.vibration.radiation_efficiency([4000.0], 1.5, 1.25, 2000.0)
@@ -82,15 +117,20 @@ def _chk_radiation_above_coincidence() -> Outcome:
     _PANEL,
     "Bies Eq. 7.62 / Hopkins Eq. 4.73",
     "Mass-air-mass resonance f0, empty cavity",
+    basis=Basis.PROPAGATED,
+    terms=1,
 )
 def _chk_mass_spring_mass() -> Outcome:
     f0 = ph.building.mass_spring_mass_resonance(12.16, 12.16, 0.1)
     expected = 60.0 * math.sqrt((12.16 + 12.16) / (12.16 * 12.16 * 0.1))
-    return numeric(expected, f0, 0.005, rel=True, unit="Hz")
+    return numeric(expected, f0, 0.5 / 60.0, rel=True, unit="Hz")
 
 
 @register(
-    _PANEL, "Bies Eq. 7.64 (double wall)", "Below f0 = mass law of the combined mass"
+    _PANEL,
+    "Bies Eq. 7.64 (double wall)",
+    "Below f0 = mass law of the combined mass",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_double_wall_low_frequency() -> Outcome:
     f0 = ph.building.mass_spring_mass_resonance(12.16, 12.16, 0.1)
@@ -103,16 +143,25 @@ def _chk_double_wall_low_frequency() -> Outcome:
     return numeric(ml, dw, 1e-6, unit="dB")
 
 
-@register(_PANEL, "Hopkins Eq. 4.92 (composite)", "1 % open area caps R at 10 lg(S/Sa)")
+@register(
+    _PANEL,
+    "Hopkins Eq. 4.92 (composite)",
+    "1 % open area caps R at 10 lg(S/Sa)",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_composite_open_area_limit() -> Outcome:
+    # The 60 dB wall around the opening still transmits 0.99e-6 of the power,
+    # which takes 10 lg(1 + 0.99e-4) = 0.0004 dB off the cap: well inside the
+    # numerical tolerance the closed form is held to.
     r = float(ph.building.composite_transmission_loss([0.99, 0.01], [60.0, 0.0]))
-    return numeric(10.0 * math.log10(1.0 / 0.01), r, 0.05, unit="dB")
+    return numeric(10.0 * math.log10(1.0 / 0.01), r, 0.001, unit="dB")
 
 
 @register(
     _PANEL,
     "Vigran Building Acoustics Eq. (3.109), printed p. 96",
     "Flat 1 mm steel plate 1 m x 1 m, f(1,1)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_flat_plate_first_mode() -> Outcome:
     b = ph.vibration.plate_bending_stiffness(2.1e11, 1.0e-3, 0.3)
@@ -133,6 +182,7 @@ def _chk_flat_plate_first_mode() -> Outcome:
     _PANEL,
     "Vigran Eqs. (3.113)/(3.115), printed p. 96",
     "Corrugated 1 mm steel plate (H = 10 mm, L = 100 mm), f(2,2)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_corrugated_plate_mode_22() -> Outcome:
     stiffness = ph.building.corrugated_plate_stiffness(
@@ -172,6 +222,7 @@ _BIES_414_AIR = ph.fluids.Fluid(
     _PANEL,
     "Bies 5e Eq. (7.59) / Vigran Eq. (6.112)",
     "Heckl coincidence-branch constant, dB (rho c = 414)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_heckl_coincidence_constant() -> Outcome:
     f, mass, fc1, fc2 = 800.0, 7.5, 400.0, 4000.0
@@ -192,13 +243,14 @@ def _chk_heckl_coincidence_constant() -> Outcome:
         + 10.0 * math.log10(fc1)
         + 20.0 * math.log10(math.log(4.0 * f / fc1))
     )
-    return numeric(-13.2, constant, 0.02, unit="dB", places=3)
+    return numeric(-13.2, constant, 0.05, unit="dB", places=4)
 
 
 @register(
     _PANEL,
     "Bies 5e Eq. (7.60) / Vigran Eq. (6.112)",
     "Heckl recovery-branch constant, dB (rho c = 414)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_heckl_recovery_constant() -> Outcome:
     f, mass, fc1, fc2 = 12500.0, 7.5, 400.0, 4000.0
@@ -219,13 +271,14 @@ def _chk_heckl_recovery_constant() -> Outcome:
         + 5.0 * math.log10(fc1)
         + 5.0 * math.log10(fc2)
     )
-    return numeric(-23.0, constant, 0.2, unit="dB", places=3)
+    return numeric(-23.0, constant, 0.5, unit="dB", places=4)
 
 
 @register(
     _PANEL,
     "Vigran Eq. (6.111) / Bies Eq. (7.38)",
     "Orthotropic diffuse integral below fc1 vs its exact mass-law form",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_orthotropic_mass_law_integral() -> Outcome:
     mass, f, angle = 7.5, 50.0, 78.0
@@ -248,27 +301,61 @@ def _chk_orthotropic_mass_law_integral() -> Outcome:
     _PANEL,
     "Hopkins Table A2, printed p. 608",
     "h.fc products of 25 building-material rows, worst deviation",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_hopkins_table_a2_products() -> Outcome:
     rho, nu, h = 2500.0, 0.24, 0.01
-    worst = 0.0
-    for c_l, product in ref.HOPKINS_TABLE_A2_H_FC:
-        b = ph.vibration.plate_bending_stiffness(rho * c_l**2 * (1.0 - nu**2), h, nu)
-        worst = max(
-            worst,
-            abs(h * ph.vibration.coincidence_frequency(rho * h, b) - product),
-        )
-    return numeric(0.0, worst, 0.06, unit="m.Hz", places=4)
+    printed = np.array([p for _, p in ref.HOPKINS_TABLE_A2_H_FC])
+    computed = np.array(
+        [
+            h
+            * ph.vibration.coincidence_frequency(
+                rho * h,
+                ph.vibration.plate_bending_stiffness(
+                    rho * c_l**2 * (1.0 - nu**2), h, nu
+                ),
+            )
+            for c_l, _ in ref.HOPKINS_TABLE_A2_H_FC
+        ]
+    )
+    i = int(np.argmax(np.abs(computed - printed)))
+    return numeric(printed[i], computed[i], 0.05, unit="m.Hz", places=5)
 
 
 @register(
     _PANEL,
     "Hopkins Eq. 4.99/4.101 (Gomperts slit)",
     "Transmission maximum at first resonance",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_slit_resonance() -> Outcome:
+    from scipy.optimize import minimize_scalar
+
     fr = float(ph.building.slit_resonance_frequencies(0.1, 0.005, n_orders=1)[0])
-    f = np.linspace(fr - 300.0, fr + 300.0, 601)
-    res = ph.building.slit_transmission_coefficient(f, 0.005, 0.1, field="normal")
-    peak = float(f[int(np.argmax(res.transmission_coefficient))])
-    return numeric(fr, peak, 15.0, unit="Hz")
+    w, d, c0 = 0.005, 0.1, 343.0
+
+    def eq_4_99(f: float) -> float:  # Hopkins Eq. 4.99/4.100, m = 4, n = 1
+        kk = 2.0 * math.pi * f / c0 * w
+        e = (math.log(8.0 / kk) - 0.57722) / math.pi
+        x = d / w
+        den = 2.0 * (
+            math.sin(kk * x + 2 * kk * e) ** 2 / math.cos(kk * e) ** 2
+            + kk**2 / 2.0 * (1.0 + math.cos(kk * x) * math.cos(kk * x + 2 * kk * e))
+        )
+        return 4.0 * kk * math.cos(kk * e) ** 2 / den
+
+    def lib(f: float) -> float:
+        return float(
+            ph.building.slit_transmission_coefficient(
+                [f], w, d, field="normal"
+            ).transmission_coefficient[0]
+        )
+
+    opts = {"xatol": 1e-7}
+    expected = minimize_scalar(
+        lambda f: -eq_4_99(f), bounds=(fr - 50, fr + 50), method="bounded", options=opts
+    ).x
+    peak = minimize_scalar(
+        lambda f: -lib(f), bounds=(fr - 50, fr + 50), method="bounded", options=opts
+    ).x
+    return numeric(expected, peak, 1e-4, unit="Hz", places=6)

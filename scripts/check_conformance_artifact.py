@@ -37,6 +37,7 @@ if str(_SCRIPTS) not in sys.path:
 
 from conformance.artifact import SCHEMA, build_document, load
 from conformance.compare import document_problems
+from conformance.metrics import accepted_range, limit
 from conformance.references import (
     OVERRIDES_PATH,
     Cited,
@@ -48,7 +49,7 @@ from conformance.references import (
     relation_for,
     work_kinds,
 )
-from conformance.registry import Kind, Verdict
+from conformance.registry import TIE_SLACK, Basis, Kind, Verdict, deviation_places
 from conformance.units import UNITS
 
 if TYPE_CHECKING:
@@ -162,7 +163,68 @@ def _vocabulary_problems(check: Mapping[str, Any]) -> list[str]:
         problems.append(f"{check['id']}.kind is {check['kind']!r}.")
     if check["verdict"] not in tuple(Verdict):
         problems.append(f"{check['id']}.verdict is {check['verdict']!r}.")
+    basis = (check.get("basis") or {}).get("name")
+    if basis is not None and basis not in tuple(Basis):
+        problems.append(f"{check['id']}.basis.name is {basis!r}.")
     return problems
+
+
+def _range_problems(check: Mapping[str, Any]) -> list[str]:
+    """The accepted range a check carries is the one its own numbers give.
+
+    The window is derived from the expected value and the limit, or from a
+    mask's band, and is written into the document so that the site and the
+    pull-request comment print one text rather than three formatters. A copy
+    can drift from what it is a copy of, so it is derived again here and the
+    two compared: a hand-edit of either side, or a writer that stopped
+    refreshing one, is caught where the rows are read.
+    """
+    stored = check.get("range")
+    derived = accepted_range(check)
+    if derived is not None:
+        derived = {key: value for key, value in derived.items() if value is not None}
+    if stored != derived:
+        return [f"{check['id']}.range is {stored!r}, its numbers give {derived!r}."]
+    return _point_problems(check)
+
+
+def _point_problems(check: Mapping[str, Any]) -> list[str]:
+    """A passing row's point lies in its window, and a failing row's does not.
+
+    The window and its point are what the report and the site draw, so a
+    passing row whose point lies outside its own window reads as a failure,
+    and a failing one inside it as a pass. The point is the centre plus the
+    stored deviation, which is rounded to a hundredth of the limit, so it may
+    sit half a step of that rounding, or the named tie slack of the limit,
+    past a bound it lies on and still be on it.
+    """
+    window = check.get("range") or {}
+    value = window.get("value")
+    lower, upper = window.get("lower"), window.get("upper")
+    if value is None or check["verdict"] not in (Verdict.PASS, Verdict.FAIL):
+        return []
+    bound = limit(check) or 0.0
+    places = deviation_places(int(check["precision"]), bound)
+    slack = 0.5 * 10.0**-places + TIE_SLACK * bound
+    if check.get("share"):
+        slack = 0.5 * 10.0 ** -int(check["precision"]) + TIE_SLACK
+    above = lower is None or value >= lower - slack
+    below = upper is None or value <= upper + slack
+    inside = above and below
+    strictly = (lower is None or value > lower + slack) and (
+        upper is None or value < upper - slack
+    )
+    if check["verdict"] == Verdict.PASS and not inside:
+        return [
+            f"{check['id']} passes, but its point {value!r} lies outside its "
+            f"window {window['text']!r}."
+        ]
+    if check["verdict"] == Verdict.FAIL and strictly:
+        return [
+            f"{check['id']} fails, but its point {value!r} lies inside its "
+            f"window {window['text']!r}."
+        ]
+    return []
 
 
 def _reference_problems(check: Mapping[str, Any]) -> list[str]:
@@ -343,6 +405,7 @@ def validate(document: Mapping[str, Any]) -> list[str]:
         seen.add(check["id"])
         problems += _type_problems(check)
         problems += _vocabulary_problems(check)
+        problems += _range_problems(check)
         problems += _reference_problems(check)
     problems += _work_kind_problems(document)
     problems += _ratchet_problems(document)

@@ -236,7 +236,7 @@ ISO17497_2_NORMALIZED_DIFFUSION = 0.10549346858814809  # d_theta_n, Formula (7)
 # polar response is the average of seven single-frequency responses -
 # section 5.2.5). Our Fraunhofer model reproduces the published normalised
 # diffusion coefficient d_n in the 200-400 Hz one-third-octave bands within
-# 0.01 (asserted at +/-0.015). CAVEAT: this is a low-band anchor, not
+# 0.01. CAVEAT: this is a low-band anchor, not
 # full-band conformance - across the full published 100-5000 Hz range at
 # normal incidence the model-vs-BEM mean absolute deviation is ~0.09 (the
 # far-field phase-grating model ignores the edge diffraction and near-grazing
@@ -244,7 +244,6 @@ ISO17497_2_NORMALIZED_DIFFUSION = 0.10549346858814809  # d_theta_n, Formula (7)
 # ---------------------------------------------------------------------------
 COX3E_APPENDIX_B_QRD_BANDS: tuple[float, ...] = (200.0, 250.0, 315.0, 400.0)
 COX3E_APPENDIX_B_QRD_DN: tuple[float, ...] = (0.00, 0.01, 0.01, 0.01)
-COX3E_APPENDIX_B_TOLERANCE = 0.015  # |model d_n - published BEM d_n| bound
 # Formula (8) area factors use RADIANS internally, so the zenith weight is
 # N0 = (4*pi/dphi)*sin^2(dtheta/4) / A_min with dtheta = dphi = 5 deg.
 ISO17497_2_AREA_FACTOR_ZENITH = 1.571045588794762  # N0, radians convention

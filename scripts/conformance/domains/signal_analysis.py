@@ -26,7 +26,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _SPECTRA = "Calibrated spectral analysis (Bendat & Piersol)"
 
@@ -45,6 +45,7 @@ def _spectra_white(seed: int, rms: float = 1.0) -> np.ndarray:
     _SPECTRA,
     "Bendat & Piersol, Random Data 4e Eq. (5.67)",
     "White-noise autospectral density = sigma^2/(fs/2)",
+    basis=Basis.SIMULATION,
 )
 def _chk_psd_white_level() -> Outcome:
     fs = _spectra_fs()
@@ -53,13 +54,16 @@ def _chk_psd_white_level() -> Outcome:
     )
     band = (res.frequencies > 200.0) & (res.frequencies < 3800.0)
     expected = 4.0 / (fs / 2.0)
-    return numeric(expected, float(np.mean(res.psd[band])), 0.03, rel=True, places=6)
+    # Sampling spread of the estimate over 160 seeds: bias -0.03 %, sigma
+    # 0.35 %; 1.1 % is |bias| + 3 sigma.
+    return numeric(expected, float(np.mean(res.psd[band])), 0.011, rel=True, places=8)
 
 
 @register(
     _SPECTRA,
     "Bendat & Piersol, Random Data 4e Eq. (8.158)",
     "PSD random error = 1/sqrt(nd) (Monte Carlo, 100 seeded records)",
+    basis=Basis.SIMULATION,
 )
 def _chk_psd_random_error() -> Outcome:
     fs = _spectra_fs()
@@ -73,13 +77,17 @@ def _chk_psd_random_error() -> Outcome:
         nd = res.n_averages
     stack = np.asarray(estimates)
     empirical = float(np.mean(np.std(stack, axis=0) / np.mean(stack, axis=0)))
-    return numeric(1.0 / math.sqrt(nd), empirical, 0.06, rel=True, places=4)
+    # Over 12 x 100 records the estimate of 1/sqrt(nd) has bias -0.89 % (the
+    # standard deviation taken with ddof = 0) and sigma 0.55 %; 2.6 % is
+    # |bias| + 3 sigma.
+    return numeric(1.0 / math.sqrt(nd), empirical, 0.026, rel=True, places=5)
 
 
 @register(
     _SPECTRA,
     "Bendat & Piersol, Random Data 4e Eq. (8.163)",
     "95% chi-square confidence interval coverage (Monte Carlo)",
+    basis=Basis.SIMULATION,
 )
 def _chk_psd_ci_coverage() -> Outcome:
     fs = _spectra_fs()
@@ -92,13 +100,15 @@ def _chk_psd_ci_coverage() -> Outcome:
         for b in (60, 120, 240):
             hits += int(res.confidence_lower[b] <= true_psd <= res.confidence_upper[b])
             total += 1
-    return numeric(0.95, hits / total, 0.025, places=4)
+    # Three standard deviations of a binomial proportion of 0.95 over the trials.
+    return numeric(0.95, hits / total, 3.0 * math.sqrt(0.95 * 0.05 / total), places=4)
 
 
 @register(
     _SPECTRA,
     "Bendat & Piersol, Random Data 4e Eqs. (9.55)/(6.39)",
     "Coherent output spectrum of a known-SNR path: gamma^2 = SNR/(1+SNR)",
+    basis=Basis.SIMULATION,
 )
 def _chk_coherent_output_snr() -> Outcome:
     fs = _spectra_fs()
@@ -107,10 +117,13 @@ def _chk_coherent_output_snr() -> Outcome:
     res = ph.signals.coherent_output_spectrum(x, 0.8 * x + noise, fs, nperseg=1024)
     snr = 0.64 / 0.25
     band = slice(50, 400)
+    # Over 160 seeds the median coherence sits +0.0035 above SNR/(1 + SNR),
+    # the coherence bias at nd ~ 60, with sigma 0.0030; 0.013 is |bias| +
+    # 3 sigma.
     return numeric(
         snr / (1.0 + snr),
         float(np.median(res.coherence[band])),
-        0.03,
+        0.013,
         places=4,
     )
 
@@ -119,6 +132,7 @@ def _chk_coherent_output_snr() -> Outcome:
     _SPECTRA,
     "Closed-form power-law slope (10*lg(2) dB/octave per unit exponent)",
     "Pink-noise PSD slope over 20 Hz - 20 kHz, dB/octave",
+    basis=Basis.SIMULATION,
 )
 def _chk_pink_noise_slope() -> Outcome:
     fs = 48000.0
@@ -128,13 +142,15 @@ def _chk_pink_noise_slope() -> Outcome:
     slope = float(
         np.polyfit(np.log2(res.frequencies[band]), 10.0 * np.log10(res.psd[band]), 1)[0]
     )
-    return numeric(-10.0 * math.log10(2.0), slope, 0.05, unit="dB/oct", places=4)
+    # Over 40 seeds: bias +0.0005 dB/oct, sigma 0.0046; 0.015 is |bias| + 3 sigma.
+    return numeric(-10.0 * math.log10(2.0), slope, 0.015, unit="dB/oct", places=5)
 
 
 @register(
     _SPECTRA,
     "IEC 60268-1:1985 Clause A2.1 / Table AII",
     "5 ms burst of 5 kHz tone at 48 kHz: gate RMS = A/sqrt(2) (integral periods)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_tone_burst_rms() -> Outcome:
     # Clause A2.1: zero-crossing start, integral number of full periods.
@@ -152,6 +168,7 @@ def _chk_tone_burst_rms() -> Outcome:
     _SPECTRA,
     "Harris 1978 closed form (DFT-even Hann)",
     "Hann window ENBW = n*sum(w^2)/sum(w)^2 = 3/2 exactly",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_hann_enbw() -> Outcome:
     res = ph.signals.window_metrics("hann", 1024)
@@ -162,6 +179,7 @@ def _chk_hann_enbw() -> Outcome:
     _SPECTRA,
     "Constant-power 1/n-octave kernel (closed form)",
     "1/3-octave smoothed line level = P*df/(f0*(2^(1/6)-2^(-1/6)))",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_smoothing_line_level() -> Outcome:
     f = np.arange(1.0, 4001.0)
@@ -179,6 +197,7 @@ def _chk_smoothing_line_level() -> Outcome:
     _SPECTRA,
     "Percival & Walden 1993, Table 382",
     "Slepian taper concentration lambda_14(31, 8/31), quadruple-precision table",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_multitaper_dpss_eigenvalue() -> Outcome:
     from scipy.signal.windows import dpss
@@ -191,18 +210,21 @@ def _chk_multitaper_dpss_eigenvalue() -> Outcome:
     _SPECTRA,
     "Percival & Walden 1993, Section 7.2 / Eq. (333)",
     "Multitaper white-noise density = sigma^2/(fs/2), NW=4, K=7 tapers",
+    basis=Basis.SIMULATION,
 )
 def _chk_multitaper_white_level() -> Outcome:
     fs = _spectra_fs()
     res = ph.signals.multitaper_psd(np.asarray(_spectra_white(41, rms=2.0))[:8192], fs)
     expected = 4.0 / (fs / 2.0)
-    return numeric(expected, float(np.mean(res.psd[1:-1])), 0.03, rel=True, places=6)
+    # Over 160 seeds: bias +0.1 %, sigma 1.3 %; 3.9 % is |bias| + 3 sigma.
+    return numeric(expected, float(np.mean(res.psd[1:-1])), 0.039, rel=True, places=8)
 
 
 @register(
     _SPECTRA,
     "Percival & Walden 1993, Eq. (369a) tone calibration",
     "Multitaper 'spectrum' scaling reads a sinusoid peak at A^2/2",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_multitaper_tone_peak() -> Outcome:
     fs = _spectra_fs()
@@ -218,6 +240,7 @@ def _chk_multitaper_tone_peak() -> Outcome:
     _SPECTRA,
     "Percival & Walden 1993, Eq. (370b)",
     "Adaptive multitaper dof -> 2K on white noise (weights -> uniform)",
+    basis=Basis.SIMULATION,
 )
 def _chk_multitaper_adaptive_dof() -> Outcome:
     fs = _spectra_fs()
@@ -263,6 +286,7 @@ def _miso_problem_7_2() -> tuple[float, float, float]:
     _MISO,
     "Bendat & Piersol, Random Data 4e Problem 7.2 / Eqs. (7.86)/(7.94)",
     "Conditioned coherent output of the 2nd input abs(G2y.1)^2/G22.1 = 4/3 exactly",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_miso_problem_7_2_conditioned() -> Outcome:
     _gv1, gv2, _p2 = _miso_problem_7_2()
@@ -273,6 +297,7 @@ def _chk_miso_problem_7_2_conditioned() -> Outcome:
     _MISO,
     "Bendat & Piersol, Random Data 4e Problem 7.2 / Eqs. (7.87)/(7.116)",
     "Partial coherence gamma^2_2y.1 = 2/15 and multiple coherence = 0.7",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_miso_problem_7_2_multiple() -> Outcome:
     gv1, gv2, _p2 = _miso_problem_7_2()
@@ -284,6 +309,7 @@ def _chk_miso_problem_7_2_multiple() -> Outcome:
     _MISO,
     "Bendat & Piersol, Random Data 4e Eq. (7.35) with Eqs. (6.40)/(6.41)",
     "Multiple coherence of a known-SNR system: gamma^2_{y:x} = SNR/(1+SNR)",
+    basis=Basis.SIMULATION,
 )
 def _chk_miso_multiple_snr() -> Outcome:
     fs = _spectra_fs()
@@ -295,10 +321,12 @@ def _chk_miso_multiple_snr() -> Outcome:
     res = ph.signals.miso_coherence([x1, x2], x1 + x2 + noise, fs, nperseg=1024)
     band = (res.frequencies > 200.0) & (res.frequencies < 3800.0)
     snr = 2.0 / 0.25  # Gvv = 2*sigma^2, Gnn = 0.5^2, both flat
+    # Over 160 seeds the median sits +0.0036 above SNR/(1+SNR) (the coherence
+    # bias at nd ~ 60) with sigma 0.0011: 0.007 is |bias| + 3 sigma.
     return numeric(
         snr / (1.0 + snr),
         float(np.median(res.multiple_coherence[band])),
-        0.03,
+        0.007,
         places=4,
     )
 
@@ -307,6 +335,7 @@ def _chk_miso_multiple_snr() -> Outcome:
     _MISO,
     "Bendat & Piersol, Random Data 4e Eq. (7.117)",
     "Uncorrelated inputs: multiple coherence = sum of ordinary coherences",
+    basis=Basis.SIMULATION,
 )
 def _chk_miso_independent_sum() -> Outcome:
     fs = _spectra_fs()
@@ -318,14 +347,16 @@ def _chk_miso_independent_sum() -> Outcome:
     res = ph.signals.miso_coherence([x1, x2], x1 + 0.7 * x2 + noise, fs, nperseg=1024)
     band = (res.frequencies > 200.0) & (res.frequencies < 3800.0)
     diff = (res.multiple_coherence - res.ordinary_coherence.sum(axis=0))[band]
-    # O(q/nd) coherence bias (Section 9.3); nd is a few hundred here.
-    return numeric(0.0, float(np.median(diff)), 0.02, places=4)
+    # O(q/nd) coherence bias (Section 9.3) with nd ~ 60 here: over 160 seeds
+    # the median sits at -0.0071 with sigma 0.0058, and 0.025 is |bias| + 3 sigma.
+    return numeric(0.0, float(np.median(diff)), 0.025, places=5)
 
 
 @register(
     _MISO,
     "Bendat & Piersol, Random Data 4e Eqs. (7.88)/(7.121)",
     "Output-power decomposition Gyy = sum of Gvi + Gnn (exact)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_miso_output_decomposition() -> Outcome:
     fs = _spectra_fs()
@@ -350,6 +381,7 @@ _TIME_FREQ = "Time-frequency analysis (Bendat & Piersol)"
     _TIME_FREQ,
     "Bendat & Piersol, Random Data 4e Eq. (12.173)",
     "Spectrogram of an on-bin tone reads its mean square A^2/2 in every column",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_spectrogram_tone_mean_square() -> Outcome:
     fs = _spectra_fs()
@@ -365,6 +397,7 @@ def _chk_spectrogram_tone_mean_square() -> Outcome:
     _TIME_FREQ,
     "Parseval + COLA identity (Hann taper, 75% overlap)",
     "Time-integrated STFT power = time-domain energy of an interior burst",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_spectrogram_parseval_cola() -> Outcome:
     fs = _spectra_fs()
@@ -386,6 +419,7 @@ def _chk_spectrogram_parseval_cola() -> Outcome:
     _TIME_FREQ,
     "Bendat & Piersol, Random Data 4e Eqs. (11.128)-(11.130)",
     "Zoom FFT tone amplitude = demodulate-decimate-DFT chain, machine precision",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_zoom_fft_demodulation_chain() -> Outcome:
     fs = _spectra_fs()
@@ -429,6 +463,7 @@ def _corr_fractional_pair(seed: int, shift: float) -> tuple[np.ndarray, np.ndarr
     _CORRELATION,
     "Bendat & Piersol, Random Data 4e Eq. (5.21)",
     "Cross-correlation peak of a 16-sample pure delay, samples",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_tde_integer_delay() -> Outcome:
     fs = _corr_fs()
@@ -441,6 +476,7 @@ def _chk_tde_integer_delay() -> Outcome:
     _CORRELATION,
     "Knapp & Carter 1976, Table I (PHAT) + sub-sample interpolation",
     "GCC-PHAT estimate of an exact 12.25-sample fractional delay, samples",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_tde_gcc_phat_fractional() -> Outcome:
     x, y = _corr_fractional_pair(41, 12.25)
@@ -460,17 +496,21 @@ def _chk_tde_gcc_phat_fractional() -> Outcome:
     _CORRELATION,
     "Bendat & Piersol, Random Data 4e Eq. (5.101)",
     "Cross-spectrum phase-slope estimate of the same fractional delay",
+    basis=Basis.SIMULATION,
 )
 def _chk_tde_phase_slope_fractional() -> Outcome:
     x, y = _corr_fractional_pair(41, 12.25)
     res = ph.signals.time_delay(x, y, _corr_fs(), method="phase", nperseg=2048)
-    return numeric(12.25, res.delay_samples, 1e-3, places=4)
+    # Over 160 seeds: bias -3.0e-4 samples, sigma 9.4e-5, from the window's
+    # misalignment with the circular shift; 5.8e-4 is |bias| + 3 sigma.
+    return numeric(12.25, res.delay_samples, 5.8e-4, places=6)
 
 
 @register(
     _CORRELATION,
     "Bendat & Piersol, Random Data 4e Eq. (8.120)",
     "BLWN autocorrelation coefficient at 3 samples vs sin(2piBt)/(2piBt)",
+    basis=Basis.SIMULATION,
 )
 def _chk_blwn_autocorrelation_sinc() -> Outcome:
     fs = _corr_fs()
@@ -482,24 +522,29 @@ def _chk_blwn_autocorrelation_sinc() -> Outcome:
     res = ph.signals.correlation(xb, fs=fs, normalization="coefficient", max_lag=0.005)
     lag = int(np.argmin(np.abs(res.lags))) + 3
     arg = 2.0 * math.pi * bandwidth * res.lags[lag]
-    return numeric(math.sin(arg) / arg, float(res.coefficient[lag]), 0.02, places=4)
+    rho = math.sin(arg) / arg
+    sigma = math.sqrt((1.0 + rho**2) / (2.0 * bandwidth * x.size / fs))
+    return numeric(rho, float(res.coefficient[lag]), 3.0 * sigma, places=5)
 
 
 @register(
     _CORRELATION,
     "Bendat & Piersol, Random Data 4e Example 8.5",
     "Random error of the correlation peak: B=100 Hz, T=5 s, M/S=N/S=10",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_correlation_random_error_example_8_5() -> Outcome:
     # rho_peak = S/sqrt((S+M)(S+N)) = 1/11 (Eq. 8.115); the book gives 0.35.
     eps = ph.signals.correlation_random_error(1.0 / 11.0, 100.0, 5.0)
-    return numeric(0.35, eps, 1e-3, places=4)
+    # The page prints 0.35: half a unit of its last digit.
+    return numeric(0.35, eps, 5e-3, places=5)
 
 
 @register(
     _CORRELATION,
     "Bendat & Piersol, Random Data 4e Table 13.1",
     "Hilbert transform of cos recovers sin: max interior error",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_hilbert_cos_to_sin() -> Outcome:
     fs = _corr_fs()
@@ -520,6 +565,7 @@ def _chk_hilbert_cos_to_sin() -> Outcome:
     _CORRELATION,
     "Bendat & Piersol, Random Data 4e Eq. (13.27)",
     "Envelope of an AM waveform recovers 1 + m*cos(2pi*fm*t) exactly",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_am_envelope_exact() -> Outcome:
     fs = _corr_fs()
@@ -550,6 +596,7 @@ def _cepstrum_echo_signal() -> np.ndarray:
     _CEPSTRUM,
     "Havelock 2008 Ch. 27 Fig. 21 + Mercator series of ln(1+a*e^{-j*theta})",
     "Power-cepstrum height at the echo delay = reflection coefficient a",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_power_cepstrum_echo() -> Outcome:
     res = ph.signals.echo_detection(_cepstrum_echo_signal(), 8192.0)
@@ -562,6 +609,7 @@ def _chk_power_cepstrum_echo() -> Outcome:
     _CEPSTRUM,
     "Havelock 2008 Ch. 87 Eq. (14): complex cepstrum, series term n = 2",
     "Second rahmonic of a reflection a = 0.4 equals -a^2/2",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_complex_cepstrum_rahmonic() -> Outcome:
     res = ph.signals.cepstrum(_cepstrum_echo_signal(), 8192.0, kind="complex")
@@ -572,6 +620,7 @@ def _chk_complex_cepstrum_rahmonic() -> Outcome:
     _CEPSTRUM,
     "Bendat & Piersol, Random Data 4e Sec. 13.3 (Fig. 13.11)",
     "Envelope-spectrum line of an AM tone (A0 = 2, m = 0.35) at fm",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_envelope_spectrum_am_line() -> Outcome:
     fs = 8192.0
@@ -584,7 +633,7 @@ def _chk_envelope_spectrum_am_line() -> Outcome:
     )
     res = ph.signals.envelope_spectrum(x, fs)
     line = float(res.amplitude[round(16.0 * n / fs)])
-    return numeric(0.7, line, 2e-3, places=4)
+    return numeric(0.7, line, 1e-4, places=4)
 
 
 # ===========================================================================
@@ -597,6 +646,7 @@ _TSA = "Time synchronous averaging (McFadden 1987)"
     _TSA,
     r"McFadden 1987 Eq. 8 / Eq. 9: comb filter \|C(f)\| at a harmonic k/T",
     "Comb-filter tooth height at a harmonic equals unity (any N)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_tsa_comb_tooth() -> Outcome:
     period_s = 1.0 / 32.0
@@ -610,6 +660,7 @@ def _chk_tsa_comb_tooth() -> Outcome:
     _TSA,
     "McFadden 1987 Eq. 8: comb filter one quarter-order from a tooth, N = 2",
     "Comb-filter magnitude = 1/sqrt(2) at order 0.25",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_tsa_comb_midbin() -> Outcome:
     period_s = 1.0 / 32.0
@@ -623,6 +674,7 @@ def _chk_tsa_comb_midbin() -> Outcome:
     _TSA,
     "McFadden 1987 Sec. 4 (Fig. 5): node selection, tone at 32.05 orders",
     r"N = 20 places a comb node on 32.05 orders (\|C\| = 0), not the power-of-2 N = 32",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_tsa_node_selection() -> Outcome:
     period_s = 1.0 / 32.0
@@ -639,6 +691,7 @@ def _chk_tsa_node_selection() -> Outcome:
     _TSA,
     "McFadden 1987 Eq. 5: exact recovery, integer samples per period",
     "Noiseless periodic waveform (M = 256) recovered to machine precision",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_tsa_exact_recovery() -> Outcome:
     fs = 8192.0
@@ -655,6 +708,7 @@ def _chk_tsa_exact_recovery() -> Outcome:
     _TSA,
     "McFadden 1987 Sec. 1: asynchronous-noise variance reduced by 1/N",
     "Residual noise std of the average falls as sigma/sqrt(N), N = 64",
+    basis=Basis.SIMULATION,
 )
 def _chk_tsa_sqrt_n_law() -> Outcome:
     fs = 8192.0
@@ -707,6 +761,7 @@ _BP_EXAMPLE_4_4 = [
     _RANDOM_DATA,
     "Bendat & Piersol, Random Data 4e Example 4.4",
     "Reverse arrangements of the 20-observation sequence",
+    basis=Basis.RECORD,
 )
 def _chk_reverse_arrangements_example_4_4() -> Outcome:
     res = ph.metrology.trend_test(_BP_EXAMPLE_4_4)
@@ -719,6 +774,7 @@ def _chk_reverse_arrangements_example_4_4() -> Outcome:
     _RANDOM_DATA,
     "Bendat & Piersol, Random Data 4e Table A.6",
     "Lower percentage point A(20; 0.975) at alpha = 0.05",
+    basis=Basis.RECORD,
 )
 def _chk_table_a6_lower() -> Outcome:
     res = ph.metrology.trend_test(_BP_EXAMPLE_4_4)
@@ -729,6 +785,7 @@ def _chk_table_a6_lower() -> Outcome:
     _RANDOM_DATA,
     "Bendat & Piersol, Random Data 4e Table A.6",
     "Upper percentage point A(20; 0.025) at alpha = 0.05",
+    basis=Basis.RECORD,
 )
 def _chk_table_a6_upper() -> Outcome:
     res = ph.metrology.trend_test(_BP_EXAMPLE_4_4)
@@ -744,6 +801,7 @@ def _runs_reference_result() -> ph.metrology.TrendTestResult:
     _RANDOM_DATA,
     "Wald & Wolfowitz 1940 exact run distribution",
     "Runs acceptance region for n1 = n2 = 10, alpha = 0.05: lower point",
+    basis=Basis.RECORD,
 )
 def _chk_runs_bounds_lower() -> Outcome:
     return numeric(6.0, float(_runs_reference_result().bounds[0]), 0.0, places=0)
@@ -753,6 +811,7 @@ def _chk_runs_bounds_lower() -> Outcome:
     _RANDOM_DATA,
     "Wald & Wolfowitz 1940 exact run distribution",
     "Runs acceptance region for n1 = n2 = 10, alpha = 0.05: upper point",
+    basis=Basis.RECORD,
 )
 def _chk_runs_bounds_upper() -> Outcome:
     return numeric(15.0, float(_runs_reference_result().bounds[1]), 0.0, places=0)
@@ -774,38 +833,50 @@ def _bandlimited_gaussian_record(
     _RANDOM_DATA,
     "Bendat & Piersol, Random Data 4e Example 5.13 / Eq. (5.195)",
     "Zero-crossing rate of bandlimited noise (fc = 1 kHz, B = 400 Hz)",
+    basis=Basis.SIMULATION,
 )
 def _chk_rice_zero_crossings_bandpass() -> Outcome:
     x = _bandlimited_gaussian_record(0, 20480.0, 1 << 19, 800.0, 1200.0)
     res = ph.metrology.level_crossing_rate(x, 20480.0, levels=[0.0])
     expected = 2.0 * float(np.sqrt(1000.0**2 + 400.0**2 / 12.0))
-    return numeric(expected, res.zero_crossing_rate, 0.01, rel=True, places=0)
+    # Sampling spread over 160 seeds: bias -0.03 %, sigma 0.16 %; 0.55 % is
+    # |bias| + 3 sigma.
+    return numeric(expected, res.zero_crossing_rate, 0.0055, rel=True, places=3)
 
 
 @register(
     _RANDOM_DATA,
     "Bendat & Piersol, Random Data 4e Example 5.12",
     "Apparent frequency of low-pass noise (B = 2 kHz) = 0.577 B",
+    basis=Basis.SIMULATION,
 )
 def _chk_rice_apparent_frequency_lowpass() -> Outcome:
     x = _bandlimited_gaussian_record(1, 20480.0, 1 << 19, 0.0, 2000.0)
     res = ph.metrology.level_crossing_rate(x, 20480.0, levels=[0.0])
     expected = 2000.0 / float(np.sqrt(3.0))
-    return numeric(expected, res.apparent_frequency, 0.01, rel=True, places=0)
+    # Over 160 seeds: bias +0.03 %, sigma 0.21 %; 0.66 % is |bias| + 3 sigma.
+    return numeric(expected, res.apparent_frequency, 0.0066, rel=True, places=3)
 
 
 @register(
     _RANDOM_DATA,
     "Bendat & Piersol, Random Data 4e Example 5.14 / Eq. (5.206)",
     "Prob[positive peak > 4 sigma] of a narrow bandwidth record",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_rice_narrowband_peak_exceedance() -> Outcome:
     fs = 8192.0
     t = np.arange(1 << 16) / fs
-    res = ph.metrology.peak_statistics(np.sin(2.0 * np.pi * 60.0 * t), fs)
+    # Welch moments over the whole record: the Hann resolution bias of the
+    # irregularity factor, (2/3)(df/f0)^2 = 2.9e-6 relative at df = 0.125 Hz,
+    # is the only departure from exp(-8); the tolerance bounds it 3.5 times.
+    res = ph.metrology.peak_statistics(
+        np.sin(2.0 * np.pi * 60.0 * t), fs, nperseg=t.size
+    )
     return numeric(
         float(np.exp(-8.0)),
         res.peak_exceedance(4.0),
         1e-5,
-        places=6,
+        rel=True,
+        places=12,
     )

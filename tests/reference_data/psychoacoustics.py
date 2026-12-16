@@ -116,11 +116,24 @@ ECMA418_2_ROUGHNESS_C_R = 0.0180685
 # c_F = 0.003840572 (not reverse-fit) the chain reads 0.99579 vacil_HMS in
 # the steady state, from a 12 s signal on (0.9931 for 5 s and 0.99572 for 8 s,
 # while the 90th percentile is still on the rise of Formula 168): 0.42 % low,
-# outside the 0.25 % footnote 47 allows c_F.
+# outside the 0.25 % footnote 47 allows c_F. The miss is the text's, not the
+# chain's: docs/ERRATA.md records it.
+# An independent implementation of the same text, the NumPy port of
+# ecma418-torch in PySQA-web (backend/psychoacoustics/fluctuation_ecma.py,
+# commit bac9e50), run in December 2026 as the clause prints it (the epsilon of
+# its formulae, Formula (158) among them, the machine epsilon, and the harmonic
+# rule of 9.1.8 as printed; a step cap of 0.2 Hz or 0.3 Hz in Formula (152)
+# leaves it unchanged) on the same 12 s signal at 48 kHz, gives the value
+# below. Its front end filters by a closed-form DTFT where the library runs
+# the IIR filters of Clause 5 in time, and the two agree on the envelope power
+# of every band to about 2e-6 of it. With its default epsilon
+# of 1e-12 Pa^2 it reads 0.99376, the sottek-hearing-model of M. Lotinga with
+# the same epsilon 0.99369.
 # A fluctuation strength is prominent when the single value F exceeds
 # 0.2 vacil_HMS (Clause 9.2, PDF page 61, folio 51).
 ECMA418_2_FLUCTUATION_1KHZ_4HZ_60DB_VACIL = 1.0
 ECMA418_2_FLUCTUATION_C_F = 0.003840572
+ECMA418_2_FLUCTUATION_CALIBRATION_INDEPENDENT_VACIL = 0.9957937835750106
 ECMA418_2_PROMINENT_FLUCTUATION_VACIL = 0.2
 # ISO 532-2:2017 (Moore-Glasberg, stationary). Clause 3.17 / Annex B.1: the
 # sone is defined so a 1 kHz / 40 dB SPL tone (binaural, free field) is
@@ -378,6 +391,19 @@ ISO532_3_C3_COMPLEXES_PHON = (
     ((1000.0, 1600.0, 2400.0), 60.0, 77.3),
     (tuple(float(f) for f in range(100, 1001, 100)), 30.0, 48.5),
 )
+# The same three complexes run through the program published with ISO 532-3
+# (tv2018.m, GNU Octave, December 2026, calibration 94 dB, free field): the
+# peak long-term loudness in sone and its level in phon by the program's own
+# Sone2PhonTV2015, for the signals of the conformance rows (each component
+# sin(2 pi f n/fs) from n = 0, raised-cosine rise and fall of 100 ms, 5 s at
+# 32 kHz). The sounds the program ships for Annex C, whose third complex has
+# random phases, give 66.660, 77.269 and 48.472 phon: the 66.7, 77.3 and
+# 48.5 the annex prints.
+ISO532_3_PROGRAM_C3_COMPLEXES = (
+    (6.362023, 66.659304),
+    (12.810917, 77.266744),
+    (1.880561, 48.494156),
+)
 # Clause 7.10 defines Table 5 by a 1 000 Hz tone, binaural in a free field: its
 # level is its loudness level. A tone at 60 dB is therefore 60 phon.
 ISO532_3_CLAUSE_7_10_1KHZ_60DB_PHON = 60.0
@@ -414,11 +440,11 @@ ECMA418_1_PROX_850HZ = 63.8  # proximity spacing at 850 Hz (Hz)
 # "1 +" of Eq. (16.2) sits OUTSIDE the radical; F&Z 2006, p. 328):
 #   wS  = (2.0 - 1.75) * 0.25 * lg(30 + 10)          = 0.100129
 #   wFR = (2.18 / 30**0.4) * (0.4*0.5 + 0.6*0.3)     = 0.212516
-#   PA  = 30 * (1 + sqrt(wS**2 + wFR**2))            = 37.0478
+#   PA  = 30 * (1 + sqrt(wS**2 + wFR**2))            = 37.047689457926936
 PA_WORKED_INPUT = (30.0, 2.0, 0.5, 0.3)  # (N5, S, F, R)
 PA_WORKED_WS = 0.100129
 PA_WORKED_WFR = 0.212516
-PA_WORKED_VALUE = 37.0478
+PA_WORKED_VALUE = 37.047689457926936
 
 # Fluctuation strength closed form for AM broadband noise (Fastl & Zwicker
 # Eq. 10.2), exact. F(L=60 dB, m=1, fmod=4 Hz):

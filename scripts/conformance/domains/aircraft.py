@@ -24,7 +24,15 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, aircraft_test_data, count, numeric, register
+from ..registry import (
+    Basis,
+    Outcome,
+    aircraft_test_data,
+    count,
+    numeric,
+    register,
+    within_cells,
+)
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -38,17 +46,19 @@ _AIRCRAFT = "Aircraft noise (ICAO Annex 16 / IEC 61265)"
     _AIRCRAFT,
     "ECAC Doc 29 noise fraction (half path)",
     "Finite-segment correction ΔF for a perpendicular foot at the segment start, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ecac_noise_fraction() -> Outcome:
     # A half-infinite segment (Sp at the start) receives half the energy: −3.01 dB.
-    got = float(ph.aircraft.noise_fraction(0.0, 10_000.0, 100.0))
-    return numeric(-10.0 * math.log10(2.0), got, 1e-3, unit="dB", places=4)
+    got = float(ph.aircraft.noise_fraction(0.0, 1.0e9, 100.0))
+    return numeric(-10.0 * math.log10(2.0), got, 1e-9, unit="dB", places=4)
 
 
 @register(
     _AIRCRAFT,
     "ECAC Doc 29 single-event chain",
     "SEL of a long level flyover vs the infinite-path limit LE∞ + ΔI − Λ, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ecac_event_level() -> Outcome:
     # A long straight level segment through the CPA reduces to the infinite-path
@@ -65,7 +75,7 @@ def _chk_ecac_event_level() -> Outcome:
     ]
     vref = 160.0 * 0.514444
 
-    xs = np.linspace(-40000.0, 40000.0, 801)
+    xs = np.linspace(-400000.0, 400000.0, 801)
     path = np.column_stack(
         [
             xs,
@@ -86,13 +96,14 @@ def _chk_ecac_event_level() -> Outcome:
         + ph.aircraft.engine_installation_correction(beta, "wing")
         - ph.aircraft.lateral_attenuation(beta, 300.0)
     )
-    return numeric(expected, float(got), 1e-2, unit="dB", places=3)
+    return numeric(expected, float(got), 1e-9, unit="dB", places=3)
 
 
 @register(
     _AIRCRAFT,
     "ECAC Doc 29 impedance adjustment (standard atmosphere)",
     "Acoustic-impedance adjustment of NPD data at 15 °C / 101.325 kPa (Eq. 4-6/4-7), dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_ecac_impedance() -> Outcome:
     # ECAC Doc 29 Vol 2 §4.2.1 states the standard-atmosphere adjustment is
@@ -110,6 +121,7 @@ def _chk_ecac_impedance() -> Outcome:
     _AIRCRAFT,
     "ECAC Doc 29 reference workbook (segment Λ)",
     "Lateral attenuation of a climbing segment vs the ECAC Vol 3 Part 1 workbook, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ecac_workbook_segment() -> Outcome:
     # ECAC Doc 29 5th ed. Vol 3 Part 1 reference workbook, sheet
@@ -117,41 +129,51 @@ def _chk_ecac_workbook_segment() -> Outcome:
     # workbook lists β = 4.2226°, lateral displacement 81363.28 ft (24799.6 m)
     # and Λ = 6.3769 dB. Here we anchor the Λ(β, ℓ) formula to those reference
     # values (the β/φ geometry itself is validated in tests/test_airport_noise).
-    beta_ref, lateral_m = 4.2225708673, 81363.2829 * 0.3048
+    beta_ref, lateral_m = 4.2225708672848326, 81363.282937365 * 0.3048
     got = float(ph.aircraft.lateral_attenuation(beta_ref, lateral_m))
-    return numeric(6.3768594165, got, 1e-2, unit="dB", places=4)
+    return numeric(6.376859416549976, got, 1e-9, unit="dB", places=4)
 
 
 @register(
     _AIRCRAFT,
     "ECAC Doc 29 start-of-roll directivity (jet)",
     "ΔSOR behind a takeoff ground-roll segment vs the Vol 3 Part 1 workbook, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ecac_start_of_roll() -> Outcome:
     # ECAC Doc 29 5th ed. Vol 3 Part 1 workbook, case JETFDC: at ψ = 112.8895°,
     # dSOR = 217.09 m the turbofan directivity (Eq. 4-24a) is +0.3196 dB.
-    got = float(ph.aircraft.start_of_roll_directivity(112.889545, 217.0934, "jet"))
-    return numeric(0.31961, got, 1e-2, unit="dB", places=4)
+    psi = math.degrees(math.acos(-277.0333103634763 / 712.241184677967))
+    got = float(
+        ph.aircraft.start_of_roll_directivity(psi, 712.2487410040754 * 0.3048, "jet")
+    )
+    return numeric(0.3196123952545804, got, 1e-11, unit="dB", places=4)
 
 
 @register(
     _AIRCRAFT,
     "ECAC Doc 29 start-of-roll directivity (turboprop)",
     "ΔSOR behind a takeoff ground-roll segment (turboprop, Eq. 4-24b), dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ecac_start_of_roll_prop() -> Outcome:
     # Same workbook, case PROPDC: at ψ = 128.1824°, dSOR = 254.44 m the turboprop
     # directivity (Eq. 4-24b) is +1.0943 dB.
     got = float(
-        ph.aircraft.start_of_roll_directivity(128.182381, 254.4361, "turboprop")
+        ph.aircraft.start_of_roll_directivity(
+            math.degrees(math.acos(-516.0232856301305 / 834.7574985665256)),
+            834.7639458694055 * 0.3048,
+            "turboprop",
+        )
     )
-    return numeric(1.09434, got, 1e-2, unit="dB", places=4)
+    return numeric(1.09434433842398, got, 1e-8, unit="dB", places=4)
 
 
 @register(
     _AIRCRAFT,
     "ECAC Doc 29 workbook event assembly (JETFDS/R03, behind SOR)",
     "Energy sum of the reference per-segment SELs vs the B-1 event total, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_doc29_event_assembly() -> Outcome:
     # Doc 29 5th ed. Vol 3 Part 1 workbook, departure case JETFDS receptor R03
@@ -162,7 +184,7 @@ def _chk_doc29_event_assembly() -> Outcome:
     workbook = aircraft_test_data("doc29_workbook_data")
     rows = workbook.SEGMENTS[("JETFDS", "R03")]
     total = 10.0 * math.log10(sum(10.0 ** (r[-1] / 10.0) for r in rows))
-    return numeric(workbook.B1[("JETFDS", "R03")], total, 1e-2, unit="dB", places=3)
+    return numeric(workbook.B1[("JETFDS", "R03")], total, 0.005, unit="dB", places=4)
 
 
 # ARP 5534 §3.2.2 splits the SAE Method at a mid-band attenuation of
@@ -192,36 +214,39 @@ def _arp5534_at_split(offset: float) -> float:
 @register(
     _AIRCRAFT,
     "SAE ARP 5534 low branch at the split (Eq. 7)",
-    "SAE-Method δ_B just below δ_t = 150 dB vs the printed Eq. 8 value there, dB",
+    "SAE-Method δ_B just below δ_t = 150 dB against Eq. 7 written out, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_arp5534_continuity() -> Outcome:
-    # Printed Eq. 8, 9.2 + 0.765 · 150 = 123.95 dB, against the library on its
-    # Eq. 7 branch. The two printed branches do not meet to the digit: Eq. 7
-    # gives 123.953 dB there, a step of 0.003 dB, which is the tolerance's
-    # reason for being 0.01 dB rather than tighter.
-    return numeric(
-        9.2 + 0.765 * 150.0, _arp5534_at_split(-1e-9), 0.01, unit="dB", places=3
-    )
+    # The library on its Eq. 7 branch just below the split, against Eq. 7 with
+    # its printed constants at the same δ_t, at a numerical tolerance. The two
+    # printed branches do not meet to the digit there (123.953 dB against
+    # 123.95 dB), so each is held to its own formula.
+    a, b, c, d, e = 0.867942, 0.111761, 0.95824, 0.008191, 1.6
+    dt = 150.0 * (1.0 - 1e-9)
+    eq7 = a * dt * (1.0 + b * (c - d * dt)) ** e
+    return numeric(eq7, _arp5534_at_split(-1e-9), 1e-9, unit="dB", places=3)
 
 
 @register(
     _AIRCRAFT,
     "SAE ARP 5534 high branch at the split (Eq. 8)",
-    "SAE-Method δ_B just above δ_t = 150 dB vs the printed Eq. 7 value there, dB",
+    "SAE-Method δ_B just above δ_t = 150 dB against Eq. 8 written out, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_arp5534_high_branch() -> Outcome:
-    # The mirror of the row above: printed Eq. 7 at the split against the
-    # library on its Eq. 8 branch, so a wrong constant in either printed
-    # formula has a row that fails on it.
-    a, b, c, d, e = 0.867942, 0.111761, 0.95824, 0.008191, 1.6
-    eq7 = a * 150.0 * (1.0 + b * (c - d * 150.0)) ** e
-    return numeric(eq7, _arp5534_at_split(1e-9), 0.01, unit="dB", places=3)
+    # The mirror of the row above: the library on its Eq. 8 branch against
+    # Eq. 8, so a wrong constant in either printed formula has a row that
+    # fails on it.
+    eq8 = 9.2 + 0.765 * 150.0 * (1.0 + 1e-9)
+    return numeric(eq8, _arp5534_at_split(1e-9), 1e-9, unit="dB", places=3)
 
 
 @register(
     _AIRCRAFT,
     "EASA ANP database round-trip",
     "Interpolated NPD level at a tabulated node vs the published ANP value, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_anp_round_trip() -> Outcome:
     # Independent oracle: the EASA ANP database's own published NPD values
@@ -238,6 +263,7 @@ def _chk_anp_round_trip() -> Outcome:
     _AIRCRAFT,
     "ECAC Doc 29 NPD interpolation",
     "Log-linear NPD level at the log-midpoint distance (Eq. 4-4), dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ecac_npd() -> Outcome:
     # Log-midpoint distance -> arithmetic mean of the bracketing node levels.
@@ -256,6 +282,7 @@ _DOC32_FAR_M = 1500.0
     _ROTORCRAFT,
     "ECAC Doc 32 atmospheric attenuation (Table 4)",
     "ΔLa over a 1 km excess path at 1 kHz vs the NORAH2 guidance Table 4, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_doc32_atmospheric() -> Outcome:
     # NORAH2 guidance Table 4: 6.3 dB/km at 1 kHz (ICAO reference conditions),
@@ -271,6 +298,7 @@ def _chk_doc32_atmospheric() -> Outcome:
     _ROTORCRAFT,
     "ECAC Doc 32 spherical spreading",
     "ΔLs at ten times the 60 m hemisphere reference distance (Eq. 24), dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_doc32_spreading() -> Outcome:
     return numeric(
@@ -286,6 +314,7 @@ def _chk_doc32_spreading() -> Outcome:
     _ROTORCRAFT,
     "ECAC Doc 32 ground effect (rigid limit)",
     "ΔLg over a rigid surface at grazing incidence tends to +6 dB (Eq. 29), dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_doc32_ground() -> Outcome:
     # Over a near-rigid surface (Zs -> inf), coherent reflection at a small path
@@ -296,26 +325,31 @@ def _chk_doc32_ground() -> Outcome:
             [20.0], 50.0, 1.2, 400.0, flow_resistivity="H"
         )[0]
     )
-    return numeric(6.0, got, 1.0, unit="dB", places=2)
+    # Eq. (29) states the limit as +6 dB, a whole decibel.
+    return numeric(6.0, got, 0.5, unit="dB", places=3)
 
 
 @register(
     _ROTORCRAFT,
     "ECAC Doc 32 propagation chain (NORAH2 prototype)",
     "LA history of the R22 approach over hard ground vs the NORAH2 prototype,"
-    " rms deviation over the steps beyond 1.5 km, dB(A)",
+    " worst of the steps beyond 1.5 km, dB(A)",
+    basis=Basis.REFERENCE_IMPLEMENTATION,
+    clause="NORAH2 prototype (EASA.2020.FC.06), LA printed to 0.01 dB",
 )
 def _chk_doc32_chain() -> Outcome:
     # NORAH2 prototype ARP Case 4 (R22_H1_APP_STD2_NE, microphone at the
     # origin, hr = 0.2 m, sigma = 1e6 Pa·s/m2, EASA.2020.FC.06): the .his file
-    # prints LA to a hundredth of a decibel at each step. A chain that
-    # reproduced the prototype's unrounded levels would put every step within
-    # half a hundredth of its print, and so the rms of the steps as well.
-    # Beyond 1.5 km the absorption is the largest term the band mapping and
-    # the A-weighting move: the pure-tone attenuation puts the steps 0.045 dB
-    # above the print, the analytic A-weighting at the nominal frequencies
-    # 0.032 dB below. The 98 nearer steps carry up to 0.021 dB from other
-    # terms and are held in tests/aircraft/test_rotorcraft_norah2.py.
+    # prints LA to a hundredth of a decibel at each step, so each step is
+    # held to half a unit of it, 0.005 dB, plus what the terms the guidance
+    # does not fix to that precision move a step by. Beyond 1.5 km those are
+    # the absorption of each band, which the SAE band mapping and the
+    # A-weighting carry: the pure-tone attenuation at the band centre puts
+    # the steps 0.045 dB above the print, and the analytic A-weighting at the
+    # nominal frequencies in place of the tabulated one 0.032 dB below it. A
+    # reading of either within the text moves a step by up to their sum. The
+    # 98 nearer steps carry up to 0.021 dB from other terms and are held in
+    # tests/aircraft/test_rotorcraft_norah2.py.
     root = nf.committed_release()
     r22 = nf.r22_set(root)
     case = nf.event_case(root / "ARP" / "Case4" / "SE", "R22_H1_APP_STD2_NE", r22)
@@ -333,18 +367,18 @@ def _chk_doc32_chain() -> Outcome:
     )
     far = case.rows[:, 5] >= _DOC32_FAR_M
     dev = np.asarray(res.a_levels)[far] - case.rows[far, 9]
+    worst = float(dev[int(np.argmax(np.abs(dev)))])
     rms = float(np.sqrt(np.mean(dev**2)))
     return numeric(
         0.0,
-        rms,
-        0.005,
+        worst,
+        0.082,  # 0.005 + 0.045 + 0.032
         unit="dB(A)",
         places=4,
-        expected_label="the printed LA at every step beyond 1.5 km (rms +/-0.005 dB(A))",
+        expected_label="the printed LA at every step beyond 1.5 km",
         computed_label=(
-            f"rms deviation {rms:.4f} dB(A) over {int(far.sum())} steps; mean "
-            f"{float(dev.mean()):+.4f} dB(A), worst step {float(np.abs(dev).max()):.4f}"
-            " dB(A)"
+            f"worst step {worst:+.4f} dB(A) over {int(far.sum())} steps; mean "
+            f"{float(dev.mean()):+.4f} dB(A), rms {rms:.4f} dB(A)"
         ),
     )
 
@@ -368,6 +402,7 @@ def _uniform_hemisphere(
     _ROTORCRAFT,
     "NORAH2 guidance §A.3.5 ring derivation (constant φ)",
     "Hemisphere rim bin (φ, θ) = (+90°, 150°) vs the ring level at +150°, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_doc32_hover_ring() -> Outcome:
     # Table 3, Approaches 2/3: the in-ground-hover ring extends to the
@@ -386,6 +421,7 @@ def _chk_doc32_hover_ring() -> Outcome:
     _ROTORCRAFT,
     "NORAH2 guidance §A.3.5 Table 3 (Approach 3 HOGE offset)",
     "Out-of-ground-hover minus in-ground-hover level of a derived bin, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_doc32_hover_offset() -> Outcome:
     # Table 3, Approach 3: LA_HOGE(theta) = LA_HIGE(theta) + 12 dB from the
@@ -408,13 +444,22 @@ def _chk_doc32_hover_offset() -> Outcome:
     _ROTORCRAFT,
     "ECAC Doc 32 flight-condition interpolation (NORAH2 Eq. 8)",
     "Distance-scaled triangle blend of three uniform hemispheres, hand-checked, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_doc32_flight_condition() -> Outcome:
     # Conditions (V, gamma) = (50, 0), (70, 0), (60, 10); query (60, 2.5).
     # Normalised (Eq. 3-6, Ffc = 2, spans 20 kt / 10 deg): points (2.5, 0),
     # (3.5, 0), (3.0, 2), query (3.0, 0.5) -> deltas sqrt(0.5), sqrt(0.5), 1.5
     # (Eq. 7) -> weights 0.404629, 0.404629, 0.190743 (Eq. 8). Uniform levels
-    # 100 / 90 / 95 dB blend to 10*lg(sum w*10^(L/10)) = 97.0367 dB by hand.
+    # 100 / 90 / 95 dB blend to 10*lg(sum w*10^(L/10)) = 97.0364 dB.
+    inverse = (1.0 / math.sqrt(0.5), 1.0 / math.sqrt(0.5), 1.0 / 1.5)
+    weights = [w / sum(inverse) for w in inverse]
+    blend = 10.0 * math.log10(
+        sum(
+            w * 10.0 ** (level / 10.0)
+            for w, level in zip(weights, (100.0, 90.0, 95.0), strict=True)
+        )
+    )
     hems = [
         _uniform_hemisphere(100.0),
         _uniform_hemisphere(90.0),
@@ -425,17 +470,18 @@ def _chk_doc32_flight_condition() -> Outcome:
             hems, [50.0, 70.0, 60.0], [0.0, 0.0, 10.0], 60.0, 2.5, 0.0, 90.0
         )[0]
     )
-    return numeric(97.0367, got, 1e-3, unit="dB", places=4)
+    return numeric(blend, got, 1e-9, unit="dB", places=10)
 
 
 @register(
     _ROTORCRAFT,
     "ECAC Doc 32 flight-path kinematics (Eq. 17)",
     "Airspeed of a straight climbing track, 40 m/s ground speed at a 5° path angle, m/s",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_doc32_kinematics() -> Outcome:
     # Constant-velocity track: Vg = 40 m/s at heading 30 deg, path angle 5 deg
-    # -> VA = 40/cos(5 deg) = 40.152786 m/s (Eq. 16/17), by hand.
+    # -> VA = 40/cos(5 deg) = 40.152794 m/s (Eq. 16/17).
     t = np.arange(0.0, 10.5, 0.5)
     vg, gamma = 40.0, np.radians(5.0)
     heading = np.radians(30.0)
@@ -447,18 +493,21 @@ def _chk_doc32_kinematics() -> Outcome:
         ]
     )
     kin = ph.aircraft.flight_path_kinematics(t, pos)
-    return numeric(40.152786, float(kin.airspeed_m_s[10]), 1e-4, unit="m/s", places=5)
+    return numeric(
+        vg / math.cos(gamma), float(kin.airspeed_m_s[10]), 1e-9, unit="m/s", places=9
+    )
 
 
 @register(
     _ROTORCRAFT,
     "ECAC Doc 32 retarded time (Eq. 22)",
     "Recorded-time delay at 100 m slant distance, r/c with c = 346.1 m/s, s",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_doc32_retarded_time() -> Outcome:
     # Level flyover directly over the receiver: at the closest-approach step the
     # slant distance is 101.2 - (0 + 1.2) = 100.0 m and t_r - t_e = 100/346.1
-    # = 0.288934 s, by hand.
+    # = 0.288934 s.
     t = np.arange(0.0, 20.5, 0.5)
     pos = np.column_stack([np.zeros_like(t), 50.0 * (t - 10.0), np.full_like(t, 101.2)])
     res = ph.aircraft.rotorcraft_event_level(
@@ -474,7 +523,11 @@ def _chk_doc32_retarded_time() -> Outcome:
     )
     k = int(np.argmin(res.distances_m))
     return numeric(
-        0.288934, float(res.times[k] - res.emission_times[k]), 1e-5, unit="s", places=6
+        100.0 / 346.1,
+        float(res.times[k] - res.emission_times[k]),
+        1e-9,
+        unit="s",
+        places=10,
     )
 
 
@@ -482,6 +535,7 @@ def _chk_doc32_retarded_time() -> Outcome:
     _ROTORCRAFT,
     "ECAC Doc 32 single event (Eq. 27)",
     "SEL − LASmax of a constant-speed level flyover, 10·lg(π·d/V) closed form, dB",
+    basis=Basis.SIMULATION,
 )
 def _chk_doc32_event_sel() -> Outcome:
     # Single 31.5 Hz band over class-H ground with a 0.1 m receiver: dLg stays
@@ -511,6 +565,7 @@ def _chk_doc32_event_sel() -> Outcome:
     _ROTORCRAFT,
     "NORAH2 guidance mean ground plane (Eq. 36-40)",
     "Intercept of the plane fitted to a symmetric 20 m roofline, hand-checked, m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_doc32_mean_plane() -> Outcome:
     # Roof (0,0)-(100,20)-(200,0): by symmetry the continuous least-squares
@@ -523,6 +578,7 @@ def _chk_doc32_mean_plane() -> Outcome:
     _ROTORCRAFT,
     "NORAH2 guidance mean flow resistivity (Eq. 41)",
     "Log-average of equal 1e4 and 1e6 Pa·s/m2 halves, hand-checked, Pa·s/m2",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_doc32_mean_sigma() -> Outcome:
     # Equal lengths: sigma_bar = 10^((log 1e4 + log 1e6)/2) = 1e5 by hand.
@@ -534,18 +590,20 @@ def _chk_doc32_mean_sigma() -> Outcome:
     _ROTORCRAFT,
     "NORAH2 guidance diffraction at grazing (Eq. 42)",
     "Pure diffraction with the edge on the line of sight, 10·lg 3, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_doc32_diffraction_grazing() -> Outcome:
     got = float(
         ph.aircraft.diffraction_attenuation([1000.0], 0.0, edge_height_m=10.0)[0]
     )
-    return numeric(4.7712, got, 1e-4, unit="dB", places=4)
+    return numeric(10.0 * math.log10(3.0), got, 1e-9, unit="dB", places=10)
 
 
 @register(
     _ROTORCRAFT,
     "NORAH2 guidance screening path difference (§A.4.5)",
     "Rubber-band delta over a 40 m hill, hand-checked geometry, m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_doc32_screening_delta() -> Outcome:
     # Source (0, 20), receiver (400, 1.2), single edge at (200, 40):
@@ -579,6 +637,7 @@ def _arp5534_saturation_ratio(temperature_k: float) -> float:
     _AIRCRAFT,
     "SAE ARP 5534 pure-tone coefficient (Eqs. 1-6)",
     "Mid-band α at 1 kHz, 25 °C, 70 % RH, 101.325 kPa, dB/m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_arp5534_coefficient() -> Outcome:
     # ARP 5534 §3.1 repeats the ISO 9613-1 coefficient in Eqs. 1-3 and writes
@@ -705,6 +764,7 @@ _ETM_DTR_44 = [
     _AIRCRAFT,
     "ICAO Annex 16 Vol. I App. 2 Table A2-3",
     "Perceived noisiness at SPL(b), 1 kHz band, in noys",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ac_noy() -> Outcome:
     spl = np.full(24, -999.0)
@@ -716,6 +776,7 @@ def _chk_ac_noy() -> Outcome:
     _AIRCRAFT,
     "ICAO Doc 9501 ETM Vol. I Table 3-7",
     "Tone correction of the turbofan example, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ac_tone() -> Outcome:
     return numeric(2.0, ph.aircraft.tone_correction(_ETM_SPL_37), 1e-6, places=4)
@@ -725,18 +786,20 @@ def _chk_ac_tone() -> Outcome:
     _AIRCRAFT,
     "ICAO Doc 9501 ETM Vol. I Table 4-4",
     "Integrated-method reference EPNL, EPNdB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_ac_epnl() -> Outcome:
     epnl = ph.aircraft.epnl_from_pnlt(
         np.array(_ETM_PNLTR_44), np.array(_ETM_DTR_44)
     ).epnl
-    return numeric(92.61892, epnl, 1e-2, unit="EPNdB", places=3)
+    return numeric(92.61892, epnl, 5e-6, unit="EPNdB", places=6)
 
 
 @register(
     _AIRCRAFT,
     "IEC 61265:1995 Table 1",
     "Directional-response tolerance at 4 kHz / 90°, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ac_iec61265() -> Outcome:
     from phonometry.aircraft.measurement_system import (
@@ -801,6 +864,7 @@ def _doc29_reference_jet() -> ph.aircraft.PerformanceAircraft:
     _AIRCRAFT,
     "ECAC Doc 29 Appendix B take-off ground roll",
     "Equivalent take-off distance of reference case 6 (Eq. B-15/B-16), ft",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_doc29_takeoff_roll() -> Outcome:
     # Doc 29 5th ed. Vol 3 Part 2 workbook, sheet D2-(Departure_Results), case 6
@@ -826,6 +890,7 @@ def _chk_doc29_takeoff_roll() -> Outcome:
     _AIRCRAFT,
     "ECAC Doc 29 Appendix B approach thrust",
     "Corrected net thrust at the top of reference case 2A (Eq. B-40/B-48), lb",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_doc29_approach_thrust() -> Outcome:
     # Same workbook, sheet D1-(Arrival_Results), case 2A (JETW, Descend
@@ -912,10 +977,9 @@ def _chk_doc29_approach_thrust() -> Outcome:
 
 #: The atmosphere of the worked example.
 _APPENDIX_D_AIR = {"temperature_c": 10.0, "relative_humidity_percent": 80.0}
-#: Half a unit of the last printed digit of the attenuation and level tables,
-#: with a hair for binary rounding.
-_HALF_MILLI_DB = 0.0005 + 1e-9
-_HALF_DECI_DB = 0.05 + 1e-9
+#: Half a unit of the last printed digit of the attenuation and level tables.
+_HALF_MILLI_DB = 0.0005
+_HALF_DECI_DB = 0.05
 
 
 def _appendix_d_tables() -> ModuleType:
@@ -933,15 +997,20 @@ def _appendix_d_increment(
 
 
 def _cells_within(got: object, printed: object, tolerance: object) -> int:
-    """How many cells of a table sit within their tolerance of the print."""
-    deviation = np.abs(np.asarray(got) - np.asarray(printed))
-    return int(np.count_nonzero(deviation <= np.asarray(tolerance)))
+    """How many cells of a table sit within their tolerance of the print.
+
+    A cell exactly half a unit from its print is a tie, which
+    :func:`~conformance.registry.within_cells` settles as the builders do.
+    """
+    deviation = np.asarray(got, dtype=float) - np.asarray(printed, dtype=float)
+    return int(np.count_nonzero(within_cells(deviation, np.asarray(tolerance))))
 
 
 @register(
     _AIRCRAFT,
     "ECAC Doc 29 Appendix D Table D-2",
     "Spectral classes 103 and 205 corrected back to the source (Eq. D-1), cells",
+    basis=Basis.RECORD,
 )
 def _chk_doc29_table_d2() -> Outcome:
     printed = np.asarray(_appendix_d_tables().TABLE_D2)
@@ -959,6 +1028,7 @@ def _chk_doc29_table_d2() -> Outcome:
     _AIRCRAFT,
     "ECAC Doc 29 Appendix D Table D-3a",
     "SAE AIR-1845 attenuation of Table D-1 over the ten NPD distances, cells",
+    basis=Basis.RECORD,
 )
 def _chk_doc29_table_d3a() -> Outcome:
     printed = np.asarray(_appendix_d_tables().TABLE_D3A)
@@ -971,6 +1041,7 @@ def _chk_doc29_table_d3a() -> Outcome:
     _AIRCRAFT,
     "ECAC Doc 29 Appendix D Table D-3b",
     "SAE ARP 866A attenuation at 10 °C, 80 % over the NPD distances, cells",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_doc29_table_d3b() -> Outcome:
     # ISO 3891:1978 Annex A.2 with eta interpolated linearly in its Table 1.
@@ -999,6 +1070,7 @@ def _chk_doc29_table_d3b() -> Outcome:
     _AIRCRAFT,
     "ECAC Doc 29 Appendix D Table D-3c",
     "SAE ARP 5534 attenuation at 10 °C, 80 %, 101.325 kPa over the NPD distances, cells",
+    basis=Basis.RECORD,
 )
 def _chk_doc29_table_d3c() -> Outcome:
     # Every cell to the last digit, which takes the saturation vapour pressure
@@ -1027,6 +1099,7 @@ def _appendix_d_levels(absorption: Literal["arp5534", "arp866a"]) -> np.ndarray:
     _AIRCRAFT,
     "ECAC Doc 29 Appendix D Table D-4",
     "A-weighted levels and increment ΔL with SAE ARP 5534 (Eq. D-4), cells",
+    basis=Basis.RECORD,
 )
 def _chk_doc29_table_d4() -> Outcome:
     printed = np.asarray(_appendix_d_tables().TABLE_D4)
@@ -1038,6 +1111,7 @@ def _chk_doc29_table_d4() -> Outcome:
     _AIRCRAFT,
     "ECAC Doc 29 Appendix D Table D-5",
     "A-weighted levels and increment ΔL with SAE ARP 866A (Eq. D-4), cells",
+    basis=Basis.RECORD,
 )
 def _chk_doc29_table_d5() -> Outcome:
     printed = np.asarray(_appendix_d_tables().TABLE_D5)
@@ -1081,6 +1155,7 @@ def _appendix_d_revised(
     _AIRCRAFT,
     "ECAC Doc 29 Appendix D Table D-6b",
     "JETW SEL NPD data revised end to end with SAE ARP 5534, cells",
+    basis=Basis.RECORD,
 )
 def _chk_doc29_table_d6b() -> Outcome:
     got, _ = _appendix_d_revised("arp5534")
@@ -1093,6 +1168,7 @@ def _chk_doc29_table_d6b() -> Outcome:
     _AIRCRAFT,
     "ECAC Doc 29 Appendix D Table D-6c",
     "JETW SEL NPD data revised end to end with SAE ARP 866A, cells",
+    basis=Basis.RECORD,
 )
 def _chk_doc29_table_d6c() -> Outcome:
     # The last row (departure, 22 500 lb) is printed as a copy of the last row
@@ -1116,6 +1192,7 @@ def _chk_doc29_table_d6c() -> Outcome:
     _AIRCRAFT,
     "ISO 3891:1978 Annex C",
     "Tone correction worked example: background and excess F in 22 bands, fields",
+    basis=Basis.RECORD,
 )
 def _chk_iso3891_annex_c() -> Outcome:
     # The same spectrum as ICAO ETM Table 3-7, whose row checks the correction
@@ -1141,6 +1218,7 @@ def _chk_iso3891_annex_c() -> Outcome:
     _AIRCRAFT,
     "ISO 3891:1978 Annex A Table 10",
     "SAE ARP 866A coefficient at 80 % from -10 °C to 40 °C, 50 Hz to 10 kHz, cells",
+    basis=Basis.RECORD,
 )
 def _chk_iso3891_table_10() -> Outcome:
     # The formula of A.2 with eta read from Table 1 by the three-point

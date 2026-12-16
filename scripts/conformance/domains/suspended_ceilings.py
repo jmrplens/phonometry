@@ -64,7 +64,7 @@ from phonometry.materials.absorbers.suspended_ceilings import (
     SuspendedCeilingWarning,
 )
 
-from ..registry import Outcome, count, numeric, record, register
+from ..registry import Basis, Outcome, count, numeric, record, register
 
 _CEILINGS = "Suspended ceilings in a reverberation room (EN 16487)"
 
@@ -144,6 +144,7 @@ def _library_correction(
     "EN 16487:2014 Table 1 (BS EN 16487:2014, printed folio 14, PDF page 16)",
     "Reproducibility uncertainty of the absorption coefficient, the six "
     "printed octave bands and the weighted rating",
+    basis=Basis.RECORD,
 )
 def _chk_table_one() -> Outcome:
     """The seven figures of Table 1, plane absorber, type E, 200 mm.
@@ -168,6 +169,7 @@ def _chk_table_one() -> Outcome:
     "Table 3 (printed folio 6)",
     "The coverage factor is the 2.8 of ISO 5725-6 for this test code and the "
     "2.0 of Table 3 at 95 % for the general method",
+    basis=Basis.RECORD,
 )
 def _chk_coverage_factors() -> Outcome:
     """Two printed coverage factors that the library must not confuse.
@@ -195,6 +197,7 @@ def _chk_coverage_factors() -> Outcome:
     "ISO 9613-1:1993 Table 1, sub-tables (i) and (j) (printed folio 9, PDF page 12)",
     "Pure-tone attenuation in dB/km at the four climates the air-absorption "
     "correction of 4.2.1 is exercised at below",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso9613_table1_climates() -> Outcome:
     """Twenty printed cells, each within half of its last printed digit.
@@ -239,6 +242,7 @@ def _chk_iso9613_table1_climates() -> Outcome:
     "Vigran (2008) Eq. (4.41), printed page 122, PDF page 143",
     "The EN ISO 354:2003 8.1.2.1 conversion between alpha and m, printed as "
     "10 lg(e) = 4.343",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_ten_lg_e() -> Outcome:
     """The factor EN ISO 354 prints only as a formula, printed as a number.
@@ -264,6 +268,7 @@ def _chk_ten_lg_e() -> Outcome:
     "Vigran (2008) Eq. (4.42) and the Example, printed page 123, PDF page 144",
     "The factor of four in the air term of 4.2.1, against a printed "
     "air-absorption area of 20 m2",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_four_m_v() -> Outcome:
     """``4mV`` from the printed volume and the printed attenuation.
@@ -300,6 +305,7 @@ def _chk_four_m_v() -> Outcome:
     "Cox & D'Antonio 3e Table 4.2, printed page 104, PDF page 161",
     "The air absorption constant m at 20 degC, over the three humidity rows "
     "4.2.2 admits",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_cox_table_4_2() -> Outcome:
     """A second printed table of the very quantity 4.2.1 consumes.
@@ -345,6 +351,7 @@ def _chk_cox_table_4_2() -> Outcome:
     "Table 1(i) and EN ISO 354:2003 8.1.2.1",
     "The air-absorption correction of a 300 m3 room whose humidity moved from "
     "50 % to 60 %, which the clause reports as over its printed cap",
+    basis=Basis.RECORD,
 )
 def _chk_air_correction_over_the_cap() -> Outcome:
     """The clause failing, on a real room and printed climates.
@@ -376,6 +383,7 @@ def _chk_air_correction_over_the_cap() -> Outcome:
     "Table 1(i) and 1(j)",
     "The same correction in a 200 m3 room at 90 % relative humidity, which "
     "the clause passes in silence as inside its printed cap",
+    basis=Basis.RECORD,
 )
 def _chk_air_correction_inside_the_cap() -> Outcome:
     """The clause passing, so the cap is exercised from both sides.
@@ -434,6 +442,7 @@ def _cap_verdict(
     "and 21 of the EN printing), as EN 16487:2014 4.2.1 uses them",
     "The absorption coefficient of a type E 200 mm ceiling, from the "
     "reverberation times and climates a UKAS certificate prints",
+    basis=Basis.RECORD,
 )
 def _chk_srl_absorption_coefficient() -> Outcome:
     """Printed inputs to a printed output, on an accredited measurement.
@@ -491,6 +500,7 @@ def _chk_srl_absorption_coefficient() -> Outcome:
     "pages 8 and 11)",
     "Four real suspended-ceiling arrangements judged against the printed "
     "10.80 m2 and the printed 200 mm",
+    basis=Basis.RECORD,
 )
 def _chk_real_arrangements() -> Outcome:
     """Specimens nobody here chose, against the two numbers the clauses fix.
@@ -554,6 +564,7 @@ def _chk_real_arrangements() -> Outcome:
     "EN 16487:2014 4.2.2 (printed folio 12, PDF page 14)",
     "The 50 % relative humidity floor against the room climates three "
     "laboratories printed",
+    basis=Basis.RECORD,
 )
 def _chk_humidity_floor() -> Outcome:
     """Which of three real measurements were made in a room dry enough to fail.
@@ -620,6 +631,7 @@ def _chk_humidity_floor() -> Outcome:
     "(printed folios 2 and 3)",
     "The weighted rating and absorption class three laboratories printed for "
     "their own suspended ceilings",
+    basis=Basis.RECORD,
 )
 def _chk_printed_ratings() -> Outcome:
     """The chain footnote b of Table 1 points at, on three real ceilings.

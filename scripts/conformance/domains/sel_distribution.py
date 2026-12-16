@@ -35,7 +35,7 @@ from scipy import integrate
 
 from phonometry import environment
 
-from ..registry import Outcome, count, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _ISO13474 = "Impulsive sound exposure distribution (ISO 13474)"
 
@@ -71,6 +71,7 @@ def _cells_matching(computed: np.ndarray, printed: np.ndarray, places: int) -> i
     _ISO13474,
     "ISO 13474:2009 Equations (10) to (13), Table A.4",
     "Sorted levels and class boundaries of the 27 classes",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_table_a4_boundaries() -> Outcome:
     """The order of the classes and every boundary, from Table A.3 alone.
@@ -81,18 +82,26 @@ def _chk_table_a4_boundaries() -> Outcome:
     nearest inner one about the end level, Equations (12) and (13).
     """
     dist = _annex_a(_PERIOD)
-    matching = (
-        _cells_matching(dist.levels, _table_a4(1), 1)
-        + _cells_matching(dist.lower_bounds_db, _table_a4(3), 2)
-        + _cells_matching(dist.upper_bounds_db, _table_a4(4), 2)
-    )
-    return count(matching, 81, subject="levels and boundaries of Table A.4")
+    used = [
+        (np.abs(np.asarray(c) - p) / h, np.asarray(c), p, h)
+        for c, p, h in (
+            (dist.levels, _table_a4(1), 0.05),
+            (dist.lower_bounds_db, _table_a4(3), 0.005),
+            (dist.upper_bounds_db, _table_a4(4), 0.005),
+        )
+    ]
+    u, c, p, h = max(used, key=lambda item: float(item[0].max()))
+    i = int(np.argmax(u))
+    # The levels print one decimal and the boundaries two.
+    decimals = 1 if h > 0.01 else 2
+    return numeric(p[i], c[i], h, unit="dB", places=6, printed=f"{p[i]:.{decimals}f}")
 
 
 @register(
     _ISO13474,
     "ISO 13474:2009 Equation (14), Table A.4",
     "Probability of each class over 07:00 to 19:00, sorted with its level",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_table_a4_probabilities() -> Outcome:
     """The probability column follows its class through the sort.
@@ -102,14 +111,16 @@ def _chk_table_a4_probabilities() -> Outcome:
     A.4's.
     """
     dist = _annex_a(_PERIOD)
-    matching = _cells_matching(dist.probabilities, _table_a4(2), 4)
-    return count(matching, 27, subject="probabilities of Table A.4")
+    c, p = np.asarray(dist.probabilities), _table_a4(2)
+    i = int(np.argmax(np.abs(c - p)))
+    return numeric(p[i], c[i], 5e-5, places=7, printed=f"{p[i]:.4f}")
 
 
 @register(
     _ISO13474,
     "ISO 13474:2009 Equation (15), Table A.4",
     "Probability density of each class, in 1/dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_table_a4_densities() -> Outcome:
     """All 27 densities to the four printed decimals.
@@ -119,25 +130,30 @@ def _chk_table_a4_densities() -> Outcome:
     and 0.0042 / 0.25 would print 0.0168 where it prints 0.0170.
     """
     dist = _annex_a(_PERIOD)
-    matching = _cells_matching(dist.class_densities_per_db, _table_a4(5), 4)
-    return count(matching, 27, subject="densities of Table A.4")
+    c, p = np.asarray(dist.class_densities_per_db), _table_a4(5)
+    i = int(np.argmax(np.abs(c - p)))
+    return numeric(p[i], c[i], 5e-5, places=7, printed=f"{p[i]:.4f}")
 
 
 @register(
     _ISO13474,
     "ISO 13474:2009 Equation (7), Figure A.3",
     "Long-term average single-event level LT1 of the TOW launcher",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_lt1() -> Outcome:
     """Equation (7) with a single atmospheric-absorption class of probability 1."""
     value = environment.long_term_sel(_LEVELS, _PERIOD)
-    return numeric(ref.ISO13474_FIGURE_A3_LT1_DB, value, 0.05, unit="dB", places=2)
+    return numeric(
+        ref.ISO13474_FIGURE_A3_LT1_DB, value, 0.05, unit="dB", places=2, printed="37.0"
+    )
 
 
 @register(
     _ISO13474,
     "ISO 13474:2009 Equation (A.4), Figure A.3",
     "Long-term level LT2 from the distribution spread with sigma = 5 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_lt2() -> Outcome:
     """Equation (A.4) as printed, integrated over the library's spread density.
@@ -162,13 +178,16 @@ def _chk_lt2() -> Outcome:
         epsrel=1e-12,
     )
     value = 10.0 * math.log10(energy)
-    return numeric(ref.ISO13474_FIGURE_A3_LT2_DB, value, 0.05, unit="dB", places=2)
+    return numeric(
+        ref.ISO13474_FIGURE_A3_LT2_DB, value, 0.05, unit="dB", places=2, printed="37.0"
+    )
 
 
 @register(
     _ISO13474,
     "ISO 13474:2009 Equation (22)",
     "Shift of the Gaussian subclasses at sigma = 5 dB, against the printed integral",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_level_shift() -> Outcome:
     """Equation (22) as printed, integrated numerically, against the closed form.
@@ -200,6 +219,7 @@ def _chk_level_shift() -> Outcome:
     _ISO13474,
     "ISO 13474:2009 Equation (25), Figure A.3",
     "Level exceeded by 50 % of the events, L50",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_l50() -> Outcome:
     """The median of the spread distribution, the root of Equation (25) at 0.5."""

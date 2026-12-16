@@ -26,8 +26,10 @@ import phonometry as ph
 from phonometry._internal.air_absorption import _pure_tone_terms
 
 from ..registry import (
+    Basis,
     Outcome,
     aircraft_test_data,
+    cell_print,
     count,
     numeric,
     printed_cell,
@@ -65,6 +67,7 @@ def _plane_wave_pair(
     "Intensity & sound power",
     "IEC 61043:1993 Clause 5",
     "Plane-wave intensity I = p^2 / (rho c)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_plane_wave_intensity() -> Outcome:
     rho, c, spacing = 1.204, 343.0, 0.012
@@ -72,9 +75,21 @@ def _chk_plane_wave_intensity() -> Outcome:
     res = ph.emission.sound_intensity(
         p1, p2, _FS, spacing_m=spacing, density=rho, speed_of_sound=c
     )
-    expected = float(np.mean(((p1 + p2) / 2.0) ** 2)) / (rho * c)
+    n = p1.size
+    power = np.abs(np.fft.rfft(p1)) ** 2
+    power[1:-1] *= 2.0
+    k_dr = 2.0 * np.pi * np.fft.rfftfreq(n, 1.0 / _FS)[1:] * spacing / c
+    expected = float(
+        np.sum(power[1:] * np.sin(k_dr) / k_dr)
+        / np.sum(power[1:] * np.cos(k_dr / 2.0) ** 2)
+    )
+    mean_square = 10.0 ** (res.total_pressure_level / 10.0) * 4.0e-10
     return numeric(
-        expected, float(res.total_intensity), 0.015, unit="W/m^2", rel=True, places=5
+        expected,
+        float(res.total_intensity) * rho * c / mean_square,
+        1e-4,
+        rel=True,
+        places=7,
     )
 
 
@@ -82,6 +97,7 @@ def _chk_plane_wave_intensity() -> Outcome:
     "Intensity & sound power",
     "ISO 3744:2010 Eq. 18",
     "Monopole hemisphere recovers LW (r=4 m)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_monopole_lw() -> Outcome:
     lw_true, r = 95.0, 4.0
@@ -94,6 +110,7 @@ def _chk_monopole_lw() -> Outcome:
     "Intensity & sound power",
     "ISO 9614-2:1996 Eq. 12",
     "Intensity scan recovers LW of an enclosed source",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_intensity_scan_lw() -> Outcome:
     w = 1.0e-3  # 90 dB re 1 pW
@@ -107,6 +124,7 @@ def _chk_intensity_scan_lw() -> Outcome:
     "Intensity & sound power",
     "IEC 61043:1993 Table 2",
     "Minimum delta_pI0 per band, probe/processor/instrument, class 1/2",
+    basis=Basis.RECORD,
 )
 def _chk_iec61043_table2() -> Outcome:
     """All 22 bands x 3 device kinds x 2 classes against the printed table."""
@@ -143,6 +161,7 @@ def _chk_iec61043_table2() -> Outcome:
     "Intensity & sound power",
     "IEC 61043:1993 Table 2 Note 1",
     "Separation rule +10 lg(x/25) on all six columns of 25 mm minima (x = 50 mm)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iec61043_spacing_rule() -> Outcome:
     # Note 1 applies to every figure in the table, so the check sweeps all
@@ -172,6 +191,7 @@ def _chk_iec61043_spacing_rule() -> Outcome:
     "Intensity & sound power",
     "Fahy, Sound Intensity 2e, 6.8",
     "delta_pI0 = 20 dB is a phase mismatch of 0.26 deg (1 kHz, 25 mm)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iec61043_phase_mismatch() -> Outcome:
     phi = ph.emission.phase_mismatch_from_residual_index(
@@ -188,6 +208,7 @@ def _chk_iec61043_phase_mismatch() -> Outcome:
     "Intensity & sound power",
     "ISO 9614-1:1993 Eqs (A.1)/(A.2)",
     "Temporal variability F1 is the coefficient of variation of M samples",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9614_1_f1() -> Outcome:
     samples = np.array([1.2e-5, 0.9e-5, 1.5e-5, 1.1e-5, 1.3e-5, 1.0e-5])
@@ -209,6 +230,7 @@ def _chk_iso9614_1_f1() -> Outcome:
     "Intensity & sound power",
     "ISO 4871:1996 clause 3.15 / Annex B",
     "Declared L_WAd = L_WA + K_WA (Annex B, L_WA=88, K_WA=2)",
+    basis=Basis.RECORD,
 )
 def _chk_iso4871_declared_value() -> Outcome:
     mode = ph.emission.OperatingModeDeclaration("Operating mode 1", 88.0, 2.0)
@@ -221,6 +243,7 @@ def _chk_iso4871_declared_value() -> Outcome:
     "Intensity & sound power",
     "ISO 4871:1996 clause 6.2",
     "Single-machine verification boundary L_1 <= L_WAd",
+    basis=Basis.RECORD,
 )
 def _chk_iso4871_verification() -> Outcome:
     at_boundary = ph.emission.OperatingModeDeclaration(
@@ -270,6 +293,7 @@ def _reverb_bracket(
     "Intensity & sound power",
     "ISO 3741:2010 Eq. 20",
     "Reverberation-room method inverts to a known LW",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_reverberation_lw() -> Outcome:
     volume, surface = 200.0, 210.0
@@ -295,6 +319,7 @@ def _chk_reverberation_lw() -> Outcome:
     "Intensity & sound power",
     "ISO 3744:2010 Eq. 23 / clause 3.4 NOTE 1",
     "Sound energy level of a source steady over T = 10 s is LW + 10 lg(T/T0)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sound_energy_identity_iso3744() -> Outcome:
     """The 8.3 chain is the 8.2 chain with L_E for L_p, field by field.
@@ -339,6 +364,7 @@ def _chk_sound_energy_identity_iso3744() -> Outcome:
     "Intensity & sound power",
     "ISO 3744:2010 Eq. 20",
     "One measurement encompassing Ne = 5 events is 10 lg 5 above one event",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sound_energy_events_eq20() -> Outcome:
     level = ph.emission.mean_single_event_level(90.0, n_events=5)
@@ -351,6 +377,7 @@ def _chk_sound_energy_events_eq20() -> Outcome:
     "Intensity & sound power",
     "ISO 3741:2010 Eq. 30",
     "Reverberation-room sound energy level inverts to a known LJ",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_reverberation_lj() -> Outcome:
     volume, surface = 200.0, 210.0
@@ -376,6 +403,7 @@ def _chk_reverberation_lj() -> Outcome:
     "Intensity & sound power",
     "ISO 3741:2010 Eq. F.4",
     "Three equal one-third-octave bands sum to an octave level 10 lg 3 higher",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_octave_band_levels_annex_f() -> Outcome:
     octave = ph.emission.octave_band_levels(
@@ -390,16 +418,28 @@ def _chk_octave_band_levels_annex_f() -> Outcome:
     "Intensity & sound power",
     "ISO 3744:2010 Annex G / H.4.2.7",
     "C1 + C2 of Eq. (G.1)/(G.3) vanish at 120 m altitude and 23 C",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_annex_g_zero_at_120m() -> Outcome:
     """H.4.2.7: 'At 120 m altitude and 23 C the correction is zero.'
 
     Eq. (G.2) gives p_s(120 m) = 99.89 kPa, -10 lg(p_s/p_s0) = 0.062 dB in
     each term, and the temperature terms 5 lg(296.15/314) + 15 lg(296.15/296)
-    = -0.124 dB cancel the pair to under 1e-4 dB.
+    = -0.124 dB cancel the pair to 4.6e-5 dB. The clause states the zero at
+    an altitude printed to the metre and a temperature printed to the
+    degree, so the sum is held to what half a unit of each moves it by: the
+    temperature through 20 lg(theta) of the two terms, the altitude through
+    -20 lg(ps) and the power law of Eq. (G.2).
     """
+    a, b = 2.2560e-5, 5.2553  # Eq. (G.2)
+    theta = 273.15 + 23.0
+    per_kelvin = 20.0 / (math.log(10.0) * theta)
+    per_metre = 20.0 * b * a / (math.log(10.0) * (1.0 - a * 120.0))
     corr = ph.emission.reference_atmosphere_correction(23.0, altitude=120.0)
-    return numeric(0.0, float(corr.total), 1e-3, unit="dB", places=5)
+    return numeric(
+        0.0, float(corr.total), 0.5 * per_kelvin + 0.5 * per_metre, unit="dB", places=5
+    )
 
 
 def _iso9614_1_band_cells(
@@ -442,6 +482,7 @@ def _iso9614_1_band_cells(
     "Intensity & sound power",
     "ISO 9614-1:1993 Table B.2",
     "Criterion-2 factor C per band and grade, and the A-weighted grade-3 value",
+    basis=Basis.RECORD,
 )
 def _chk_iso9614_1_table_b2() -> Outcome:
     """Every printed cell of Table B.2, in both frequency columns."""
@@ -470,6 +511,7 @@ def _chk_iso9614_1_table_b2() -> Outcome:
     "Intensity & sound power",
     "ISO 9614-1:1993 Table 2",
     "Standard deviation s of the determination per band and grade",
+    basis=Basis.RECORD,
 )
 def _chk_iso9614_1_table_2() -> Outcome:
     """Every printed cell of Table 2, plus its A-weighted grade-3 value."""
@@ -500,6 +542,7 @@ def _chk_iso9614_1_table_2() -> Outcome:
     "Intensity & sound power",
     "ISO 9614-1:1993 Table B.1",
     "Error factor Delta: 0.20 and 0.29 for all bands, 0.60 A-weighted",
+    basis=Basis.RECORD,
 )
 def _chk_iso9614_1_table_b1() -> Outcome:
     """The three cells Table B.1 fills, and only those three."""
@@ -520,6 +563,7 @@ def _chk_iso9614_1_table_b1() -> Outcome:
     "Intensity & sound power",
     "ISO 9614-1:1993 Eq. (12)",
     "Discrete positions tiling a scanned surface give the same LW",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9614_1_power_sum() -> Outcome:
     """The Part 1 sum over positions and the Part 2 sum over segments agree.
@@ -555,6 +599,7 @@ def _chk_iso9614_1_power_sum() -> Outcome:
     "Intensity & sound power",
     "ISO 9614-1:1993 Table B.3",
     "Five action codes, each reached by the case Figure B.1 routes to it",
+    basis=Basis.RECORD,
 )
 def _chk_iso9614_1_table_b3() -> Outcome:
     """The action codes a determination hands back, case by case.
@@ -616,6 +661,7 @@ def _chk_iso9614_1_table_b3() -> Outcome:
     "Intensity & sound power",
     "ISO 9614-1:1993 Eq. (B.4)",
     "New positions N* on the concentrated subset of the measurement surface",
+    basis=Basis.RECORD,
 )
 def _chk_iso9614_1_additional_positions() -> Outcome:
     """B.1.3 written out beside the library's own reading of it.
@@ -711,6 +757,7 @@ def _no_background_levels() -> Iterator[None]:
     "Intensity & sound power",
     "ISO 3747:2010 9.5 EXAMPLE",
     "Expanded uncertainty U = 2 sqrt(1.5^2 + 2^2) dB, grade 2 with sigma_omc = 2.0 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3747_example_uncertainty() -> Outcome:
     with _no_background_levels():
@@ -722,12 +769,10 @@ def _chk_iso3747_example_uncertainty() -> Outcome:
     return numeric(5.0, float(res.expanded_uncertainty), 1e-12, unit="dB", places=6)
 
 
-@register(
-    "Intensity & sound power",
-    "ISO 3747:2010 Table 2 / Eq. 22",
-    "sigma_R0 by grade: 1.5 dB (grade 2) and 4.0 dB (grade 3), sigma_tot of Table E.1 row 2",
-)
-def _chk_iso3747_table2_and_e1() -> Outcome:
+def _iso3747_grades() -> tuple[
+    ph.emission.InSituSoundPowerResult, ph.emission.InSituSoundPowerResult
+]:
+    """The grade 2 and grade 3 determinations of the ISO 3747 rows."""
     with _no_background_levels():
         grade2 = ph.emission.sound_power_in_situ(
             _ISO3747_ST, _ISO3747_RSS, _ISO3747_LW_RSS, frequencies=_ISO3747_FREQS,
@@ -738,13 +783,22 @@ def _chk_iso3747_table2_and_e1() -> Outcome:
             _ISO3747_ST, _ISO3747_RSS, _ISO3747_LW_RSS, frequencies=_ISO3747_FREQS,
             conditions=ph.emission.GradeConditions(excess_levels=[8.0, 6.9, 7.2, 8.8], directivity_range=3.0)
         )  # fmt: skip
-    # Table E.1, sigma_R0 = 1.5 dB row at sigma_omc = 4 dB: sqrt(18.25) = 4.27 -> 4.3.
+    return grade2, grade3
+
+
+@register(
+    "Intensity & sound power",
+    "ISO 3747:2010 Table 2",
+    "sigma_R0 by grade: 1.5 dB (grade 2) and 4.0 dB (grade 3)",
+    basis=Basis.RECORD,
+)
+def _chk_iso3747_table2() -> Outcome:
+    grade2, grade3 = _iso3747_grades()
     return record(
-        {"sigma_R0 grade 2": 1.5, "sigma_R0 grade 3": 4.0, "sigma_tot (1.5; 4)": 4.3},
+        {"sigma_R0 grade 2": 1.5, "sigma_R0 grade 3": 4.0},
         {
             "sigma_R0 grade 2": float(grade2.sigma_r0),
             "sigma_R0 grade 3": float(grade3.sigma_r0),
-            "sigma_tot (1.5; 4)": round(float(grade2.sigma_tot), 1),
         },
         unit="dB",
     )
@@ -752,8 +806,21 @@ def _chk_iso3747_table2_and_e1() -> Outcome:
 
 @register(
     "Intensity & sound power",
+    "ISO 3747:2010 Eq. 22 / Table E.1",
+    "sigma_tot of Table E.1 row 2, sigma_R0 = 1.5 dB and sigma_omc = 4 dB",
+    basis=Basis.PRINTED_DIGIT,
+)
+def _chk_iso3747_e1() -> Outcome:
+    # sqrt(1.5^2 + 4^2) = 4.27 dB, printed 4.3: half a unit of its tenth.
+    grade2, _grade3 = _iso3747_grades()
+    return numeric(4.3, float(grade2.sigma_tot), 0.05, unit="dB", places=4)
+
+
+@register(
+    "Intensity & sound power",
     "ISO 3747:2010 Eq. 7 / 8.1",
     "K1 at the 6 dB validity margin, -10 lg(1 - 10^-0.6) = 1.2563 dB, and the 1.3 dB cap below it",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3747_k1_margin_and_cap() -> Outcome:
     background = np.full_like(_ISO3747_ST, 40.0)
@@ -785,6 +852,7 @@ def _chk_iso3747_k1_margin_and_cap() -> Outcome:
     "Intensity & sound power",
     "ISO 3747:2010 Eq. 11 vs ISO 3741:2010 Eq. 21",
     "In situ comparison plus C2 equals the reverberation-room comparison (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3747_eq11_vs_iso3741() -> Outcome:
     with warnings.catch_warnings():  # four positions trip the ISO 3741 advisory
@@ -814,6 +882,7 @@ def _chk_iso3747_eq11_vs_iso3741() -> Outcome:
     "Intensity & sound power",
     "ISO 3747:2010 Eq. 12 / Eq. 20",
     "m identical reference-source locations collapse to Eq. 11 / Eq. 19 (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3747_locations_collapse() -> Outcome:
     events = np.repeat(_ISO3747_ST[:, None, :], 5, axis=1)
@@ -849,6 +918,7 @@ def _chk_iso3747_locations_collapse() -> Outcome:
     "Intensity & sound power",
     "ISO 3747:2010 Eq. 15 / Eq. 17",
     "N events one at a time and one measurement over N events agree (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3747_event_forms() -> Outcome:
     n_events = 8
@@ -875,6 +945,7 @@ def _chk_iso3747_event_forms() -> Outcome:
     "Intensity & sound power",
     "ISO 3747:2010 Annex C",
     "C2 at 101.325 kPa and 23.0 degC is 15 lg(296.15/296) = 0.003 300 dB (theta_ref = 296 K)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3747_c2_reference_conditions() -> Outcome:
     with _no_background_levels():
@@ -889,6 +960,7 @@ def _chk_iso3747_c2_reference_conditions() -> Outcome:
     "Intensity & sound power",
     "ISO 3747:2010 Eq. C.2",
     "Static pressure at 500 m, 101.325 (1 - 2.2560e-5 x 500)^5.2553 kPa",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3747_altitude_pressure() -> Outcome:
     expected = 101.325 * (1.0 - 2.2560e-5 * 500.0) ** 5.2553
@@ -900,6 +972,7 @@ def _chk_iso3747_altitude_pressure() -> Outcome:
     "Intensity & sound power",
     "ISO 3747:2010 Table D.1 / Eq. D.1",
     "LWA of a flat 90 dB octave spectrum, 63 Hz to 8 kHz, with the printed Ck",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3747_a_weighted_total() -> Outcome:
     freqs = np.array([63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0])
@@ -917,6 +990,7 @@ def _chk_iso3747_a_weighted_total() -> Outcome:
     "Intensity & sound power",
     "ISO 3747:2010 Eq. A.1",
     "Excess over the spherical free field Lp = LW - 11 - 20 lg(r/r0): a level 7 dB above it reads dLf = 7 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3747_excess_level() -> Outcome:
     lw, r = 92.0, 4.0
@@ -961,7 +1035,7 @@ def _iso9295_at_table_conversion(frequency: float, t: float, rh: float) -> float
     f2, bracket = _pure_tone_terms(
         np.asarray([frequency]), t + ref.ISO9295_TABLE_KELVIN_OFFSET, rh, 101.325
     )
-    return round(float((f2 * bracket)[0]), 4)
+    return float((f2 * bracket)[0])
 
 
 def _iso9295_printed_cells(table: int) -> Outcome:
@@ -971,12 +1045,22 @@ def _iso9295_printed_cells(table: int) -> Outcome:
         for cell in _iso9295_cells(table)
         if (table, *cell[:3]) not in ref.ISO9295_MISPRINTED_CELLS
     ]
-    matching = sum(
-        1
-        for f, t, rh, printed in cells
-        if _iso9295_at_table_conversion(f, t, rh) == printed
+    worst = max(
+        (
+            _iso9295_at_table_conversion(f, t, rh) - printed
+            for f, t, rh, printed in cells
+        ),
+        key=abs,
     )
-    return count(matching, len(cells), subject=f"cells of Table {table}")
+    return numeric(
+        0.0,
+        worst,
+        5e-5,
+        unit="Np/m",
+        places=6,
+        cells=len(cells),
+        printed=cell_print([cell[3] for cell in cells]),
+    )
 
 
 def _iso9295_zero_set_as_digit_before(annex_a: float) -> float | None:
@@ -1012,8 +1096,13 @@ def _iso9295_misprints(table: int) -> Outcome:
     matching = sum(
         1
         for cell, value in printed.items()
-        if _iso9295_zero_set_as_digit_before(_iso9295_at_table_conversion(*cell[1:]))
+        if _iso9295_zero_set_as_digit_before(ref.ISO9295_MISPRINTED_CELLS[cell][1])
         == value
+        and abs(
+            _iso9295_at_table_conversion(*cell[1:])
+            - ref.ISO9295_MISPRINTED_CELLS[cell][1]
+        )
+        <= 5e-5
     )
 
     def name(cell: tuple[int, float, float, float]) -> str:
@@ -1035,6 +1124,7 @@ def _iso9295_misprints(table: int) -> Outcome:
     "Air absorption alpha in Np/m, 18 degC to 22 degC, 40 % to 60 %, 10\u202f000 Hz "
     "to 22\u202f400 Hz: Annex A at theta + 273.16 K, to the four decimals printed, "
     "in the 303 cells the table prints correctly",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso9295_table1() -> Outcome:
     return _iso9295_printed_cells(1)
@@ -1046,6 +1136,7 @@ def _chk_iso9295_table1() -> Outcome:
     "Air absorption alpha in Np/m, 23 degC to 27 degC, 40 % to 60 %, 10\u202f000 Hz "
     "to 22\u202f400 Hz: Annex A at theta + 273.16 K, to the four decimals printed, "
     "in the 278 cells the table prints correctly",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso9295_table2() -> Outcome:
     return _iso9295_printed_cells(2)
@@ -1056,6 +1147,7 @@ def _chk_iso9295_table2() -> Outcome:
     "ISO 9295:2015 Table 1 (UNE-EN ISO 9295:2015, PDF page 15, printed folio 15)",
     "The 9 cells Table 1 misprints (docs/ERRATA.md), as printed: each is Annex A "
     "at theta + 273.16 K with its first trailing 0 set as the digit before it",
+    basis=Basis.RECORD,
 )
 def _chk_iso9295_table1_misprints() -> Outcome:
     return _iso9295_misprints(1)
@@ -1066,6 +1158,7 @@ def _chk_iso9295_table1_misprints() -> Outcome:
     "ISO 9295:2015 Table 2 (UNE-EN ISO 9295:2015, PDF page 16, printed folio 16)",
     "The 34 cells Table 2 misprints (docs/ERRATA.md), as printed: each is Annex A "
     "at theta + 273.16 K with its first trailing 0 set as the digit before it",
+    basis=Basis.RECORD,
 )
 def _chk_iso9295_table2_misprints() -> Outcome:
     return _iso9295_misprints(2)
@@ -1076,6 +1169,7 @@ def _chk_iso9295_table2_misprints() -> Outcome:
     "ISO 9295:2015 Annex A / Tables 1 and 2",
     "The published Annex A at theta + 273.15 K against the 581 correctly printed "
     "cells: within one unit of the fourth decimal",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9295_library_conversion() -> Outcome:
     worst = 0.0
@@ -1090,12 +1184,34 @@ def _chk_iso9295_library_conversion() -> Outcome:
     return numeric(0.0, worst, 1e-4, unit="Np/m", places=6)
 
 
+def _closed_forms(
+    expected: dict[str, float], computed: dict[str, float], *, unit: str = ""
+) -> Outcome:
+    """Named closed forms against the library, at a numerical tolerance.
+
+    The row reports the value of the largest relative departure.
+    """
+    worst = max(expected, key=lambda name: abs(computed[name] / expected[name] - 1.0))
+    return numeric(
+        expected[worst],
+        computed[worst],
+        1e-12,
+        rel=True,
+        unit=unit,
+        places=9,
+        expected_label="; ".join(f"{k} = {v:.9g}" for k, v in expected.items())
+        + " (relative +/-1e-12)",
+        computed_label="; ".join(f"{k} = {v:.9g}" for k, v in computed.items()),
+    )
+
+
 @register(
     "Intensity & sound power",
     "ISO 9295:2015 Formulae (4) and (5)",
     "Room absorption coefficient and room constant from the reverberation time, "
     "V = 200 m3, S = 210 m2, T = 0.70 s: alpha_room = 1 - exp(-0.16 V/(S T)), "
     "R = S alpha_room / (1 - alpha_room) (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9295_eyring_room_constant() -> Outcome:
     volume, surface, time = 200.0, 210.0, 0.70
@@ -1106,15 +1222,12 @@ def _chk_iso9295_eyring_room_constant() -> Outcome:
     room = ph.emission.room_constant_from_reverberation_time(
         time, volume=volume, surface_area=surface
     )
-    return record(
+    return _closed_forms(
         {
-            "alpha_room": round(alpha_room, 9),
-            "R (m2)": round(surface * alpha_room / (1.0 - alpha_room), 6),
+            "alpha_room": alpha_room,
+            "R (m2)": surface * alpha_room / (1.0 - alpha_room),
         },
-        {
-            "alpha_room": round(float(alpha), 9),
-            "R (m2)": round(float(room), 6),
-        },
+        {"alpha_room": float(alpha), "R (m2)": float(room)},
     )
 
 
@@ -1123,6 +1236,7 @@ def _chk_iso9295_eyring_room_constant() -> Outcome:
     "ISO 9295:2015 Formula (7)",
     "Room constant from the air absorption, 8 alpha V / (1 - 8 alpha V / S), "
     "at 16 kHz, 23 degC, 50 %, V = 200 m3, S = 210 m2 (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9295_air_room_constant() -> Outcome:
     alpha = float(
@@ -1147,6 +1261,7 @@ def _chk_iso9295_air_room_constant() -> Outcome:
     "LW = Lp(ST) - 10 lg(4/R) + C1 + C2: R = 40 m2 raises Lp = 60 dB by 10 dB, "
     "plus the C1 and C2 of ISO 3741 at 23 degC and 101.325 kPa and at 30 degC and "
     "90 kPa",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9295_direct_level() -> Outcome:
     def corrections(theta: float, pressure_kpa: float) -> float:
@@ -1157,11 +1272,9 @@ def _chk_iso9295_direct_level() -> Outcome:
         return c1 + c2
 
     cases = {"23 degC, 101.325 kPa": (23.0, 101.325), "30 degC, 90 kPa": (30.0, 90.0)}
-    expected = {
-        name: round(70.0 + corrections(*state), 6) for name, state in cases.items()
-    }
+    expected = {name: 70.0 + corrections(*state) for name, state in cases.items()}
     computed = {
-        name: round(
+        name: (
             float(
                 ph.emission.high_frequency_sound_power(
                     [60.0, 58.0, 55.0],
@@ -1170,12 +1283,12 @@ def _chk_iso9295_direct_level() -> Outcome:
                     temperature_c=theta,
                     static_pressure_kpa=pressure_kpa,
                 ).sound_power_level[0]
-            ),
-            6,
+            )
         )
         for name, (theta, pressure_kpa) in cases.items()
     }
-    return record(expected, computed, unit="dB")
+    worst = max(cases, key=lambda name: abs(computed[name] - expected[name]))
+    return numeric(expected[worst], computed[worst], 1e-9, unit="dB", places=6)
 
 
 @register(
@@ -1183,6 +1296,7 @@ def _chk_iso9295_direct_level() -> Outcome:
     "ISO 9295:2015 Formulae (8) and (9)",
     "Reference source: LW(FAR) - Lp(FAR) + Lp(ST), and 10 lg(Delta F / 1 Hz) "
     "more for a tone read with a 10 Hz noise bandwidth",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9295_comparison() -> Outcome:
     broadband = ph.emission.high_frequency_sound_power_comparison(
@@ -1195,11 +1309,11 @@ def _chk_iso9295_comparison() -> Outcome:
         noise_bandwidth_hz=10.0,
     )  # fmt: skip
     c2 = 15.0 * math.log10(296.15 / 296.0)
-    return record(
-        {"Formula (8)": round(60.0 + c2, 6), "Formula (9)": round(70.0 + c2, 6)},
+    return _closed_forms(
+        {"Formula (8)": 60.0 + c2, "Formula (9)": 70.0 + c2},
         {
-            "Formula (8)": round(float(broadband.sound_power_level[0]), 6),
-            "Formula (9)": round(float(tonal.sound_power_level[0]), 6),
+            "Formula (8)": float(broadband.sound_power_level[0]),
+            "Formula (9)": float(tonal.sound_power_level[0]),
         },
         unit="dB",
     )
@@ -1210,21 +1324,19 @@ def _chk_iso9295_comparison() -> Outcome:
     "ISO 9295:2015 Formulae (2) and (3)",
     "Moving microphone: Delta f = 2 f v / c at 16 kHz, 0.4 m/s, 345 m/s, and "
     "three equal sidebands summing to 10 lg 3 above one",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9295_tone_under_moving_microphone() -> Outcome:
     bandwidth = ph.emission.min_analyzer_bandwidth(
         16000.0, microphone_speed_m_s=0.4, speed_of_sound=345.0
     )
     total = ph.emission.tone_level_from_sidebands([50.0, 50.0, 50.0])
-    return record(
+    return _closed_forms(
         {
-            "Delta f (Hz)": round(2.0 * 16000.0 * 0.4 / 345.0, 6),
-            "Ltot (dB)": round(50.0 + 10.0 * math.log10(3.0), 6),
+            "Delta f (Hz)": 2.0 * 16000.0 * 0.4 / 345.0,
+            "Ltot (dB)": 50.0 + 10.0 * math.log10(3.0),
         },
-        {
-            "Delta f (Hz)": round(float(bandwidth), 6),
-            "Ltot (dB)": round(total, 6),
-        },
+        {"Delta f (Hz)": float(bandwidth), "Ltot (dB)": float(total)},
     )
 
 
@@ -1233,6 +1345,7 @@ def _chk_iso9295_tone_under_moving_microphone() -> Outcome:
     "ISO 9295:2015 Formula (10)",
     "Free-field absorption correction K_alpha = r alpha at r = 4 m, alpha in dB/m "
     "(8.686 times Annex A), and none at r = 2 m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9295_free_field_correction() -> Outcome:
     alpha = ph.emission.air_absorption_np_per_m(
@@ -1295,6 +1408,7 @@ _ISO9295_TABLE_3: tuple[
     "ISO 9295:2015 Table 3 (UNE-EN ISO 9295:2015, PDF page 24, printed folio 24)",
     "The sound power levels to determine for each type of noise: the six rows, "
     "from the A-weighted level alone to the tones within 10 dB of the highest",
+    basis=Basis.RECORD,
 )
 def _chk_iso9295_table3() -> Outcome:
     matching = sum(
@@ -1315,6 +1429,7 @@ def _chk_iso9295_table3() -> Outcome:
     "Intensity & sound power",
     "ISO 5136:2003 Table D.1",
     "C3,4 of the sampling tube for d = 0.5 m at U = +/-5, +/-15, +/-30 m/s, 27 bands",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso5136_table_d1() -> Outcome:
     """All 162 printed cells against Eq. (7) with the Table A.4 coefficients.
@@ -1341,6 +1456,8 @@ def _chk_iso5136_table_d1() -> Outcome:
         places=3,
         expected_label=f"{n} tabulated values reproduced to the printed 0.1 dB",
         computed_label=f"max absolute deviation {worst:.3f} dB",
+        cells=n,
+        printed=cell_print(ref.ISO5136_TABLE_D1),
     )
 
 
@@ -1348,6 +1465,7 @@ def _chk_iso5136_table_d1() -> Outcome:
     "Intensity & sound power",
     "ISO 5136:2003 Eqs (D.2)/(D.3)",
     "Worked example: C3,4 = (1.85 + 0.038 U) dB at 1 kHz, U = +15 and -15 m/s",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso5136_annex_d_example() -> Outcome:
     """The two framed cells of the example, to the exact product.
@@ -1379,6 +1497,7 @@ def _chk_iso5136_annex_d_example() -> Outcome:
     "Intensity & sound power",
     "ISO 5136:2003 Eq. (8)",
     "Nose-cone / foam-ball correction 10 lg[1/(1 - U/c)^2] at U = 20 m/s, c = 340 m/s",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso5136_eq8() -> Outcome:
     """The convective term written out: -20 lg(1 - 20/340) = 0.52658 dB."""
@@ -1395,6 +1514,7 @@ def _chk_iso5136_eq8() -> Outcome:
     "Intensity & sound power",
     "ISO 5136:2003 Eq. (12)",
     "Plane-wave relation LW - Lp = 10 lg(S/S0) - 10 lg(rho c/400), d = 0.5 m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso5136_eq12() -> Outcome:
     """The two terms of Eq. (12) written out against the result's own rho c.
@@ -1435,6 +1555,7 @@ def _chk_iso5136_eq12() -> Outcome:
     "Intensity & sound power",
     "ISO 5136:2003 Table 2 / Table 3",
     "Reproducibility sigma_R per band, 50 Hz to 10 kHz, and the extrapolated 12.5 to 20 kHz",
+    basis=Basis.RECORD,
 )
 def _chk_iso5136_table_2() -> Outcome:
     """Every band of the two tables, the ranges of Table 2 unrolled."""
@@ -1465,6 +1586,7 @@ def _chk_iso5136_table_2() -> Outcome:
     "Intensity & sound power",
     "ISO 5136:2003 Annex C Table C.1",
     "A-weighting C_j of the 27 bands, read back as LWA - LW of one band at a time",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso5136_table_c1() -> Outcome:
     """Eq. (C.1) on a single band is LW + C_j, so the difference is the table."""
@@ -1513,6 +1635,7 @@ _PLANT_OCTAVES = (63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0)
     "weather path of ISO 8297 10.7, through the shared SAE ARP 866A "
     "transcription, against ISO 3891 Table 9 (printed in dB/100 m to one "
     "decimal); ISO 8297 Table 3 prints other values at 125 Hz, 4 kHz and 8 kHz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso8297_air_absorption_iso3891() -> Outcome:
     # Table 3 prints alpha "taken from ISO 3891" and asks for the value at the
@@ -1532,10 +1655,10 @@ def _chk_iso8297_air_absorption_iso3891() -> Outcome:
         _PLANT_OCTAVES, temperature_c=15.0, relative_humidity_percent=70.0
     )
     computed = {
-        f"{f:g} Hz": round(float(a) * 100.0, 1) / 100.0
-        for f, a in zip(_PLANT_OCTAVES, alpha, strict=True)
+        f"{f:g} Hz": float(a) for f, a in zip(_PLANT_OCTAVES, alpha, strict=True)
     }
-    return record(printed, computed, unit="dB/m")
+    worst = max(printed, key=lambda name: abs(computed[name] - printed[name]))
+    return numeric(printed[worst], computed[worst], 5e-4, unit="dB/m", places=5)
 
 
 @register(
@@ -1544,6 +1667,7 @@ def _chk_iso8297_air_absorption_iso3891() -> Outcome:
     "alpha at 15 °C and 70 % by ISO 3891 Annex A, to the printed digit, in the five "
     "rows it reproduces (63 Hz, 250 Hz to 2 kHz; 125 Hz, 4 kHz and 8 kHz are "
     "printed otherwise, see the guide)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso8297_table_3() -> Outcome:
     rows = (63.0, 250.0, 500.0, 1000.0, 2000.0)
@@ -1551,11 +1675,11 @@ def _chk_iso8297_table_3() -> Outcome:
     alpha = ph.emission.plant_air_absorption_db_per_m(
         rows, temperature_c=15.0, relative_humidity_percent=70.0
     )
-    return record(
-        {f"{f:g} Hz": table[f] for f in rows},
-        {f"{f:g} Hz": round(float(a), 3) for f, a in zip(rows, alpha, strict=True)},
-        unit="dB/m",
-    )
+    # Half a unit of each printed cell: 0 at 63 Hz, 0.01 at 2 kHz, three decimals between.
+    half_unit = {63.0: 0.5, 250.0: 5e-4, 500.0: 5e-4, 1000.0: 5e-4, 2000.0: 5e-3}
+    got = dict(zip(rows, (float(a) for a in alpha), strict=True))
+    worst = max(rows, key=lambda f: abs(got[f] - table[f]) / half_unit[f])
+    return numeric(table[worst], got[worst], half_unit[worst], unit="dB/m", places=5)
 
 
 @register(
@@ -1563,6 +1687,7 @@ def _chk_iso8297_table_3() -> Outcome:
     "ISO 8297:1994 10.5 NOTE 11",
     "Proximity term lg(d/(4 sqrt(Sp))) at the two ends 0.5 and 0.05 of 9.1.1 a), "
     "to the printed decimal: -0.9 dB and -1.9 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso8297_note_11() -> Outcome:
     area = 10_000.0
@@ -1573,14 +1698,15 @@ def _chk_iso8297_note_11() -> Outcome:
             contour_length_m=800.0, microphone_height_m=5.0,
             mean_distance_m=ratio * math.sqrt(area), plant_area_m2=area,
         )  # fmt: skip
-        computed[f"d/sqrt(Sp) = {ratio:g}"] = round(res.near_field_term_db, 1)
+        computed[f"d/sqrt(Sp) = {ratio:g}"] = float(res.near_field_term_db)
     expected = {
         f"d/sqrt(Sp) = {ratio:g}": value
         for ratio, value in zip(
             ref.ISO8297_NOTE_11_RATIOS, ref.ISO8297_NOTE_11_DB, strict=True
         )
     }
-    return record(expected, computed, unit="dB")
+    worst = max(expected, key=lambda name: abs(computed[name] - expected[name]))
+    return numeric(expected[worst], computed[worst], 0.05, unit="dB", places=4)
 
 
 @register(
@@ -1588,6 +1714,7 @@ def _chk_iso8297_note_11() -> Outcome:
     "ISO 8297:1994 Table 2",
     "Background correction at differences of 6 to 10 dB and at 12 dB, read through "
     "plant_background_correction",
+    basis=Basis.RECORD,
 )
 def _chk_iso8297_table_2() -> Outcome:
     expected = {f"{d} dB": c for d, c in ref.ISO8297_TABLE_2} | {"12 dB": 0.0}
@@ -1603,6 +1730,7 @@ def _chk_iso8297_table_2() -> Outcome:
     "ISO 8297:1994 Table 1",
     "Uncertainty of the method, 95 % interval (lower, upper), at the four printed "
     "ratios d/sqrt(Sp)",
+    basis=Basis.RECORD,
 )
 def _chk_iso8297_table_1() -> Outcome:
     expected: dict[str, float] = {}
@@ -1620,22 +1748,18 @@ def _chk_iso8297_table_1() -> Outcome:
     "Point source on the ground at the centre of a circular contour: L_W(ISO 8297) "
     "- L_W(source) = 10 lg((R^2 + R h)/(R^2 + h^2)), 0 as h tends to 0 (closed "
     "form, R = 150 m, h = 5 m)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso8297_point_source() -> Outcome:
     source_lw, radius, height = 120.0, 150.0, 5.0
-    angles = np.linspace(0.0, 2.0 * np.pi, 7200, endpoint=False)
-    circle = np.c_[radius * np.cos(angles), radius * np.sin(angles)]
-    area = 0.5 * abs(
-        float(np.sum(circle[:, 0] * np.roll(circle[:, 1], -1)
-                     - np.roll(circle[:, 0], -1) * circle[:, 1]))
-    )  # fmt: skip
-    length = float(np.sum(np.hypot(*(np.roll(circle, -1, axis=0) - circle).T)))
     lp = source_lw - 10.0 * math.log10(2.0 * math.pi * (radius**2 + height**2))
     # d = 4 sqrt(Sp) sets the proximity term to 0 and alpha is 0 at 63 Hz, so
-    # the area term alone carries the level on the rim to the power.
+    # the area term alone carries the level on the rim to the power. The rim
+    # is the circle itself, its area and length in closed form, so the row is
+    # held at a numerical tolerance.
     res = ph.emission.plant_sound_power(
-        np.full((24, 1), lp), frequencies=[63.0], measurement_area_m2=area,
-        contour_length_m=length, microphone_height_m=height,
+        np.full((24, 1), lp), frequencies=[63.0], measurement_area_m2=math.pi * radius**2,
+        contour_length_m=2.0 * math.pi * radius, microphone_height_m=height,
         mean_distance_m=40.0, plant_area_m2=100.0,
     )  # fmt: skip
     expected = 10.0 * math.log10(
@@ -1644,7 +1768,7 @@ def _chk_iso8297_point_source() -> Outcome:
     return numeric(
         expected,
         float(res.sound_power_level[0]) - source_lw,
-        1e-5,
+        1e-9,
         unit="dB",
         places=6,
     )
@@ -1655,6 +1779,7 @@ def _chk_iso8297_point_source() -> Outcome:
     "ISO 8297:1994 9.1.1 b)",
     "Aspect angle of a unit square seen from (0.5; -d): 180 - 2 atan(2 d) degrees at "
     "d = 0.1, 0.5 and 2 (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso8297_aspect_angle() -> Outcome:
     from phonometry.emission.sound_power_plant import _aspect_angle_deg
@@ -1693,6 +1818,7 @@ def _annex_b_example_2_k3() -> float:
     _WORKSTATION,
     "ISO 11200:2014 Table B.2 local environmental correction",
     "K_3A at a work station 1.6 m from the dominating source, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_workstation_k3() -> Outcome:
     return numeric(3.7, _annex_b_example_2_k3(), 0.05, unit="dB", places=3)
@@ -1702,6 +1828,7 @@ def _chk_workstation_k3() -> Outcome:
     _WORKSTATION,
     "ISO 11200:2014 Table B.2 emission sound pressure level",
     "L_pA at the work station, the energy mean less K_3A, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_workstation_level() -> Outcome:
     readings = np.array([77.5, 76.0, 77.2, 77.7, 75.9])
@@ -1716,6 +1843,7 @@ def _chk_workstation_level() -> Outcome:
     _WORKSTATION,
     "ISO 11200:2014 Table B.2 expanded uncertainty",
     "U from sigma_R0 = 1.5 dB and sigma_omc = 1.0 dB at k = 1.6, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_workstation_uncertainty() -> Outcome:
     sigma = ph.emission.total_standard_deviation(1.5, 1.0)
@@ -1728,6 +1856,7 @@ def _chk_workstation_uncertainty() -> Outcome:
     _WORKSTATION,
     "ISO 11200:2014 Table B.3 background-noise correction",
     "K_1A for a 9 dB margin over the background, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_workstation_background() -> Outcome:
     k1 = ph.emission.background_noise_correction_at_workstation(79.0, 70.0).correction
@@ -1738,12 +1867,13 @@ def _chk_workstation_background() -> Outcome:
     _WORKSTATION,
     "ISO 11200:2014 Table B.3 operating standard deviation",
     "sigma_omc of three readings by Equation (C.1), dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_workstation_operating_deviation() -> Outcome:
     # Table B.1 of the same annex divides by N instead and is not reproduced;
     # docs/ERRATA.md records that the two tables disagree.
     got = ph.emission.operating_standard_deviation([79.0, 80.2, 82.9])
-    return numeric(2.0, got, 0.05, unit="dB", places=3)
+    return numeric(2.0, got, 0.05, unit="dB", places=3, printed="2.0")
 
 
 def _annex_b_example_3_k3() -> float:
@@ -1756,6 +1886,7 @@ def _annex_b_example_3_k3() -> float:
     _WORKSTATION,
     "ISO 11200:2014 Table B.3 local environmental correction",
     "K_3A of ISO 11202 method A.2 from K_2A = 6.5 dB and DI*op,approx = 0.7 dB, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_workstation_k3_method_a2() -> Outcome:
     return numeric(4.7, _annex_b_example_3_k3(), 0.05, unit="dB", places=3)
@@ -1765,6 +1896,7 @@ def _chk_workstation_k3_method_a2() -> Outcome:
     _WORKSTATION,
     "ISO 11200:2014 Table B.3 accuracy grade",
     "Grade of the method A.2 result for a machine 3 m in its largest dimension",
+    basis=Basis.RECORD,
 )
 def _chk_workstation_grade_method_a2() -> Outcome:
     # The table prints "therefore a grade 3 result is obtained"; ISO 11202:2010
@@ -1779,6 +1911,7 @@ def _chk_workstation_grade_method_a2() -> Outcome:
     _WORKSTATION,
     "ISO 11204:2010 A.1.2 the two routes to the ratio z",
     "z from K_2 against z from the absorption area, dimensionless",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_workstation_ratio_routes() -> Outcome:
     # A.1.2 states the two rest on the same assumptions; under the ISO 3744

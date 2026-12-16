@@ -28,7 +28,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, mask, numeric, record, register, residue_text
+from ..registry import Basis, Outcome, mask, numeric, record, register, residue_text
 
 _ISO7235 = "Ducted silencer measurement (ISO 7235, ISO 11691)"
 
@@ -39,7 +39,12 @@ _SUBSTITUTION = (88.0, 90.0, 91.0, 92.0, 92.0, 91.0)
 _WITH_OBJECT = (84.0, 83.0, 79.0, 72.0, 66.0, 63.0)
 
 
-@register(_ISO7235, "ISO 11691:1995", "Insertion loss by substitution (Eq. (1))")
+@register(
+    _ISO7235,
+    "ISO 11691:1995",
+    "Insertion loss by substitution (Eq. (1))",
+    basis=Basis.RECORD,
+)
 def _chk_substitution_insertion_loss() -> Outcome:
     """The subtraction, band by band.
 
@@ -64,6 +69,7 @@ def _chk_substitution_insertion_loss() -> Outcome:
     _ISO7235,
     "ISO 7235:2003",
     "Reverberation-time correction of the insertion loss (6.3)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_reverberation_correction() -> Outcome:
     """A receiving room twice as live holds the second level up by 10 lg 2.
@@ -88,7 +94,12 @@ def _chk_reverberation_correction() -> Outcome:
     )
 
 
-@register(_ISO7235, "ISO 11691:1995", "Octave from three one-third octaves (Eq. (2))")
+@register(
+    _ISO7235,
+    "ISO 11691:1995",
+    "Octave from three one-third octaves (Eq. (2))",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_octave_insertion_loss() -> Outcome:
     """Equation (2) averages the transmission, not the decibels.
 
@@ -109,7 +120,12 @@ def _chk_octave_insertion_loss() -> Outcome:
     )
 
 
-@register(_ISO7235, "ISO 11691:1995", "Bounds of the octave insertion loss (Eq. (2))")
+@register(
+    _ISO7235,
+    "ISO 11691:1995",
+    "Bounds of the octave insertion loss (Eq. (2))",
+    basis=Basis.MASK,
+)
 def _chk_octave_bounds() -> Outcome:
     """Equation (2) cannot leave the band it is bracketed by.
 
@@ -133,7 +149,12 @@ def _chk_octave_bounds() -> Outcome:
     )
 
 
-@register(_ISO7235, "ISO 11691:1995", "Reproducibility of the survey method (Table 1)")
+@register(
+    _ISO7235,
+    "ISO 11691:1995",
+    "Reproducibility of the survey method (Table 1)",
+    basis=Basis.RECORD,
+)
 def _chk_survey_reproducibility() -> Outcome:
     """Table 1, both rows.
 
@@ -150,7 +171,12 @@ def _chk_survey_reproducibility() -> Outcome:
     return record(expected, computed, unit="dB")
 
 
-@register(_ISO7235, "ISO 7235:2003", "Microphone position spread limits (Table 6)")
+@register(
+    _ISO7235,
+    "ISO 7235:2003",
+    "Microphone position spread limits (Table 6)",
+    basis=Basis.RECORD,
+)
 def _chk_spread_limits() -> Outcome:
     """Table 6, every printed row.
 
@@ -181,7 +207,12 @@ def _chk_spread_limits() -> Outcome:
     return record(expected, computed, unit="dB")
 
 
-@register(_ISO7235, "ISO 7235:2003", "Three microphone positions, or five (6.2.1)")
+@register(
+    _ISO7235,
+    "ISO 7235:2003",
+    "Three microphone positions, or five (6.2.1)",
+    basis=Basis.RECORD,
+)
 def _chk_positions_required() -> Outcome:
     """The rule Table 6 serves, at the band where it binds.
 
@@ -205,7 +236,10 @@ def _chk_positions_required() -> Outcome:
 
 
 @register(
-    _ISO7235, "ISO 7235:2003", "Reproducibility of the three quantities (Table 7)"
+    _ISO7235,
+    "ISO 7235:2003",
+    "Reproducibility of the three quantities (Table 7)",
+    basis=Basis.RECORD,
 )
 def _chk_reproducibility_table() -> Outcome:
     """Table 7, all three columns at all four band ranges.
@@ -247,7 +281,12 @@ def _chk_reproducibility_table() -> Outcome:
     return record(expected, computed, unit="dB")
 
 
-@register(_ISO7235, "ISO 7235:2003", "Expanded measurement uncertainty (7.9)")
+@register(
+    _ISO7235,
+    "ISO 7235:2003",
+    "Expanded measurement uncertainty (7.9)",
+    basis=Basis.RECORD,
+)
 def _chk_expanded_uncertainty() -> Outcome:
     """Twice the standard deviation of Table 7, for 95 % coverage.
 
@@ -263,7 +302,12 @@ def _chk_expanded_uncertainty() -> Outcome:
     return record(expected, computed, unit="dB")
 
 
-@register(_ISO7235, "ISO 11691:1995", "Test duct against the silencer (4.5)")
+@register(
+    _ISO7235,
+    "ISO 11691:1995",
+    "Test duct against the silencer (4.5)",
+    basis=Basis.RECORD,
+)
 def _chk_area_ratio() -> Outcome:
     """The 0.6 to 1.7 the survey method holds the ducts to.
 
@@ -288,7 +332,10 @@ _BANDS = (63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0)
 
 
 @register(
-    _ISO7235, "ISO 7235:2003", "Open-end transmission loss and reflection (B.3), (B.4)"
+    _ISO7235,
+    "ISO 7235:2003",
+    "Open-end transmission loss and reflection (B.3), (B.4)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_open_end_identity() -> Outcome:
     """The two Annex B equations are the same physics said twice.
@@ -322,7 +369,10 @@ def _chk_open_end_identity() -> Outcome:
 
 
 @register(
-    _ISO7235, "ISO 7235:2003", "Solid angle of radiation at the duct end (Table B.1)"
+    _ISO7235,
+    "ISO 7235:2003",
+    "Solid angle of radiation at the duct end (Table B.1)",
+    basis=Basis.RECORD,
 )
 def _chk_solid_angles() -> Outcome:
     """Table B.1, all five configurations of Figure B.2.
@@ -349,7 +399,12 @@ def _chk_solid_angles() -> Outcome:
     return record(expected, computed, unit="sr")
 
 
-@register(_ISO7235, "ISO 7235:2003", "Rectangular cut-on frequency (Eq. (5))")
+@register(
+    _ISO7235,
+    "ISO 7235:2003",
+    "Rectangular cut-on frequency (Eq. (5))",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_rectangular_cut_on() -> Outcome:
     """Equation (5) is exact, and the library's own eigenvalues say so.
 
@@ -372,7 +427,12 @@ def _chk_rectangular_cut_on() -> Outcome:
     )
 
 
-@register(_ISO7235, "ISO 7235:2003", "Circular cut-on frequency (Eq. (4))")
+@register(
+    _ISO7235,
+    "ISO 7235:2003",
+    "Circular cut-on frequency (Eq. (4))",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_circular_cut_on() -> Outcome:
     """Equation (4) is the same mode with a rounded constant.
 
@@ -395,7 +455,10 @@ def _chk_circular_cut_on() -> Outcome:
 
 
 @register(
-    _ISO7235, "ISO 7235:2003", "Transmission loss of an air-terminal unit (Eq. (6))"
+    _ISO7235,
+    "ISO 7235:2003",
+    "Transmission loss of an air-terminal unit (Eq. (6))",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_measured_transmission_loss() -> Outcome:
     """Equation (6) and the limit that makes it meaningful.
@@ -417,17 +480,20 @@ def _chk_measured_transmission_loss() -> Outcome:
         mouth = 4.0 * math.pi * band * math.sqrt(_DUCT_AREA) / 343.0
         return 10.0 * math.log10(1.0 + 2.0 * math.pi / mouth**2)
 
-    expected = {
-        f"{band:.0f} Hz gap": round(printed(band), 6) for band in (63.0, 2000.0)
-    }
+    expected = {f"{band:.0f} Hz gap": printed(band) for band in (63.0, 2000.0)}
     computed = {
-        "63 Hz gap": round(float(found[0] - insertion[0]), 6),
-        "2000 Hz gap": round(float(found[-1] - insertion[-1]), 6),
+        "63 Hz gap": float(found[0] - insertion[0]),
+        "2000 Hz gap": float(found[-1] - insertion[-1]),
     }
-    return record(expected, computed, unit="dB")
+    return _closed_forms(expected, computed)
 
 
-@register(_ISO7235, "ISO 7235:2003", "Normal air density (Eqs. (10), (21), (22))")
+@register(
+    _ISO7235,
+    "ISO 7235:2003",
+    "Normal air density (Eqs. (10), (21), (22))",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_normal_air_density() -> Outcome:
     """The gas law with the standard's own two constants.
 
@@ -454,7 +520,10 @@ def _chk_normal_air_density() -> Outcome:
 
 
 @register(
-    _ISO7235, "ISO 7235:2003", "Total pressure loss across unequal ducts (Eq. (12))"
+    _ISO7235,
+    "ISO 7235:2003",
+    "Total pressure loss across unequal ducts (Eq. (12))",
+    basis=Basis.RECORD,
 )
 def _chk_total_pressure_loss() -> Outcome:
     """The bracket that keeps an area change out of the answer.
@@ -487,7 +556,10 @@ def _chk_total_pressure_loss() -> Outcome:
 
 
 @register(
-    _ISO7235, "ISO 7235:2003", "Pressure loss coefficient is flow invariant (Eq. (14))"
+    _ISO7235,
+    "ISO 7235:2003",
+    "Pressure loss coefficient is flow invariant (Eq. (14))",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_pressure_loss_coefficient() -> Outcome:
     """The coefficient belongs to the object, not to the test point.
@@ -517,7 +589,12 @@ def _chk_pressure_loss_coefficient() -> Outcome:
     )
 
 
-@register(_ISO7235, "ISO 7235:2003", "Averaged pressure loss coefficient (Eq. (18))")
+@register(
+    _ISO7235,
+    "ISO 7235:2003",
+    "Averaged pressure loss coefficient (Eq. (18))",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_average_pressure_loss_coefficient() -> Outcome:
     """The computational route of 6.5.2.2.3, which is a substitution too.
 
@@ -541,7 +618,12 @@ def _chk_average_pressure_loss_coefficient() -> Outcome:
     )
 
 
-@register(_ISO7235, "ISO 7235:2003", "Upstream straight length (6.5.2.2.1)")
+@register(
+    _ISO7235,
+    "ISO 7235:2003",
+    "Upstream straight length (6.5.2.2.1)",
+    basis=Basis.RECORD,
+)
 def _chk_upstream_length() -> Outcome:
     """Five equivalent diameters or two metres, whichever is greater.
 
@@ -569,6 +651,7 @@ def _chk_upstream_length() -> Outcome:
     _ISO7235,
     "ISO 5135:1999",
     "End reflection loss is ISO 7235 (B.3) written out (Eq. (2))",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso5135_end_reflection() -> Outcome:
     """Two standards, two printings, one formula.
@@ -603,7 +686,36 @@ def _chk_iso5135_end_reflection() -> Outcome:
     )
 
 
-@register(_ISO7235, "ISO 5135:1999", "Sound power level in the duct (Eq. (1))")
+def _shown(value: float) -> str:
+    """A value of a closed-form row as its label shows it: ten decimals at most.
+
+    One digit past the 1e-9 the row holds, so a residue of a few units in the
+    last place of a double, which a second CPU would not reproduce, reads 0.
+    """
+    text = f"{value + 0.0:.10f}".rstrip("0").rstrip(".")
+    return "0" if text == "-0" else text
+
+
+def _closed_forms(expected: dict[str, float], computed: dict[str, float]) -> Outcome:
+    """Values known exactly on paper, held at a numerical tolerance of 1e-9."""
+    worst = max(abs(computed[name] - value) for name, value in expected.items())
+    return numeric(
+        0.0,
+        worst,
+        1e-9,
+        places=9,
+        expected_label="; ".join(f"{k} = {_shown(v)}" for k, v in expected.items())
+        + ", each +/-1e-9",
+        computed_label="; ".join(f"{k} = {_shown(v)}" for k, v in computed.items()),
+    )
+
+
+@register(
+    _ISO7235,
+    "ISO 5135:1999",
+    "Sound power level in the duct (Eq. (1))",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_duct_sound_power() -> Outcome:
     """What the room measured, plus what the duct mouth kept in.
 
@@ -617,17 +729,22 @@ def _chk_duct_sound_power() -> Outcome:
     reflection = ph.noise_control.open_end_transmission_loss(_BANDS, _DUCT_AREA)
     found = ph.noise_control.duct_sound_power_level(room, reflection)
     expected = {
-        f"{band:.0f} Hz": round(60.0 + float(value), 6)
+        f"{band:.0f} Hz": 60.0 + float(value)
         for band, value in zip(_BANDS, reflection, strict=True)
     }
     computed = {
-        f"{band:.0f} Hz": round(float(value), 6)
+        f"{band:.0f} Hz": float(value)
         for band, value in zip(_BANDS, found, strict=True)
     }
-    return record(expected, computed, unit="dB")
+    return _closed_forms(expected, computed)
 
 
-@register(_ISO7235, "ISO 5135:1999", "Least-squares operating line (5.5.2)")
+@register(
+    _ISO7235,
+    "ISO 5135:1999",
+    "Least-squares operating line (5.5.2)",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_operating_line() -> Outcome:
     """The fit, on data whose answer is known before it is fitted.
 
@@ -648,10 +765,10 @@ def _chk_operating_line() -> Outcome:
         "highest readable duty [m³/s]": 1.6,
     }
     computed = {
-        "slope [dB/decade]": round(line.slope, 6),
-        "level at 0.2 m³/s [dB]": round(line.level_at(0.2), 6),
-        "worst deviation [dB]": round(line.max_deviation, 6),
-        "lowest readable duty [m³/s]": round(line.valid_range[0], 6),
-        "highest readable duty [m³/s]": round(line.valid_range[1], 6),
+        "slope [dB/decade]": float(line.slope),
+        "level at 0.2 m³/s [dB]": float(line.level_at(0.2)),
+        "worst deviation [dB]": float(line.max_deviation),
+        "lowest readable duty [m³/s]": float(line.valid_range[0]),
+        "highest readable duty [m³/s]": float(line.valid_range[1]),
     }
-    return record(expected, computed)
+    return _closed_forms(expected, computed)

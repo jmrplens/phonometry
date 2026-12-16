@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.vibration._choices import BuildingClass
@@ -73,8 +73,9 @@ _BILD_1_MIDPOINTS: dict[tuple[BuildingClass, float], float] = {
 }
 
 #: The tables print whole millimetres per second, or one decimal for the
-#: 2.5 of Table 3.
-_TOLERANCE = 0.005
+#: 2.5 of Table 3, and the library holds them as printed: each is a record,
+#: compared exactly.
+_EXACT = 0.0
 
 _CLASS_LABELS: dict[BuildingClass, str] = {
     "commercial": "commercial and industrial buildings",
@@ -88,7 +89,7 @@ def _chk_foundation(building_class: BuildingClass, index: int) -> Outcome:
     frequency = _TABLE_1_FREQUENCIES[index]
     printed = _TABLE_1_FOUNDATION[building_class][index]
     computed = float(ph.vibration.guideline_velocity(building_class, frequency))
-    return numeric(printed, computed, _TOLERANCE, unit="mm/s", places=3)
+    return numeric(printed, computed, _EXACT, unit="mm/s", places=3)
 
 
 def _register_foundation() -> None:
@@ -99,6 +100,7 @@ def _register_foundation() -> None:
                 _STRUCTURAL_DAMAGE,
                 "DIN 4150-3:1999-02 Table 1",
                 f"Short-term guideline vi at the foundation, {label}, {frequency:g} Hz",
+                basis=Basis.RECORD,
             )(functools.partial(_chk_foundation, building_class, index))
 
 
@@ -111,7 +113,7 @@ def _chk_top_floor(building_class: BuildingClass) -> Outcome:
     computed = float(
         ph.vibration.guideline_velocity(building_class, location="top_floor")
     )
-    return numeric(printed, computed, _TOLERANCE, unit="mm/s", places=3)
+    return numeric(printed, computed, _EXACT, unit="mm/s", places=3)
 
 
 def _register_top_floor() -> None:
@@ -121,6 +123,7 @@ def _register_top_floor() -> None:
             _STRUCTURAL_DAMAGE,
             "DIN 4150-3:1999-02 Table 1",
             f"Short-term guideline vi in the topmost floor plane, {label}",
+            basis=Basis.RECORD,
         )(functools.partial(_chk_top_floor, building_class))
 
 
@@ -135,7 +138,7 @@ def _chk_long_term(building_class: BuildingClass) -> Outcome:
             building_class, location="top_floor", duration="long_term"
         )
     )
-    return numeric(printed, computed, _TOLERANCE, unit="mm/s", places=3)
+    return numeric(printed, computed, _EXACT, unit="mm/s", places=3)
 
 
 def _register_long_term() -> None:
@@ -145,6 +148,7 @@ def _register_long_term() -> None:
             _STRUCTURAL_DAMAGE,
             "DIN 4150-3:1999-02 Table 3",
             f"Long-term guideline vi in the topmost floor plane, {label}",
+            basis=Basis.RECORD,
         )(functools.partial(_chk_long_term, building_class))
 
 
@@ -155,7 +159,7 @@ def _chk_pipeline(material: PipelineMaterial) -> Outcome:
     """One row of Table 2."""
     printed = _TABLE_2[material]
     computed = ph.vibration.pipeline_guideline_velocity(material)
-    return numeric(printed, computed, _TOLERANCE, unit="mm/s", places=3)
+    return numeric(printed, computed, _EXACT, unit="mm/s", places=3)
 
 
 _PIPE_LABELS: dict[PipelineMaterial, str] = {
@@ -172,6 +176,7 @@ def _register_pipelines() -> None:
             _STRUCTURAL_DAMAGE,
             "DIN 4150-3:1999-02 Table 2",
             f"Short-term guideline vi on a buried pipeline, {label}",
+            basis=Basis.RECORD,
         )(functools.partial(_chk_pipeline, material))
 
 
@@ -182,6 +187,7 @@ _register_pipelines()
     _STRUCTURAL_DAMAGE,
     "DIN 4150-3:1999-02 Clause 6.3",
     "Long-term reduction of the pipeline guideline values",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_pipeline_long_term() -> Outcome:
     """Clause 6.3: Table 2 reduced to 50 % without further evidence."""
@@ -189,13 +195,14 @@ def _chk_pipeline_long_term() -> Outcome:
     long = ph.vibration.pipeline_guideline_velocity(
         "welded_steel", duration="long_term"
     )
-    return numeric(0.5, long / short, 0.0005, places=4)
+    return numeric(0.5, long / short, 1e-9, places=4)
 
 
 @register(
     _STRUCTURAL_DAMAGE,
     "DIN 4150-3:1999-02 Clause 5.1",
     "Massive engineering structures, factor on the row 1 values",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_massive_factor() -> Outcome:
     """Clause 5.1: row 1 raised to twice its value, recovered as a ratio."""
@@ -203,26 +210,31 @@ def _chk_massive_factor() -> Outcome:
     raised = float(
         ph.vibration.guideline_velocity("commercial", 50.0, massive_structure=True)
     )
-    return numeric(2.0, raised / plain, 0.0005, places=4)
+    return numeric(2.0, raised / plain, 1e-9, places=4)
 
 
 @register(
     _STRUCTURAL_DAMAGE,
     "DIN 4150-3:1999-02 Clause 5.2",
     "Vertical guideline vz for a ceiling or floor, mm/s",
+    basis=Basis.RECORD,
 )
 def _chk_floor_vertical() -> Outcome:
     """Clause 5.2: 20 mm/s vertical at the point of largest vibration."""
     return numeric(
-        20.0, ph.vibration.FLOOR_VERTICAL_MM_S, _TOLERANCE, unit="mm/s", places=3
+        20.0, ph.vibration.FLOOR_VERTICAL_MM_S, _EXACT, unit="mm/s", places=3
     )
 
 
 def _chk_bild_1(building_class: BuildingClass, frequency: float) -> Outcome:
-    """A value inside a band, which only Bild 1 decides."""
+    """A value inside a band, which only Bild 1 decides.
+
+    The midpoint of a straight segment between two printed corners, so the
+    library's line is held to it at a numerical tolerance.
+    """
     printed = _BILD_1_MIDPOINTS[(building_class, frequency)]
     computed = float(ph.vibration.guideline_velocity(building_class, frequency))
-    return numeric(printed, computed, _TOLERANCE, unit="mm/s", places=3)
+    return numeric(printed, computed, 1e-9, unit="mm/s", places=3)
 
 
 def _register_bild_1() -> None:
@@ -233,6 +245,7 @@ def _register_bild_1() -> None:
             "DIN 4150-3:1999-02 Bild 1",
             f"Guideline vi inside a band, {_CLASS_LABELS[building_class]}, "
             f"{frequency:g} Hz",
+            basis=Basis.CLOSED_FORM,
         )(functools.partial(_chk_bild_1, building_class, frequency))
 
 
@@ -243,13 +256,14 @@ _register_bild_1()
     _STRUCTURAL_DAMAGE,
     "DIN 4150-3:1999-02 Clause 6.4",
     "Lowest horizontal natural frequency of a ten-storey building, Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_storey_frequency() -> Outcome:
     """Clause 6.4: ``f_i ~ 10 / n``, at ten storeys."""
     return numeric(
         1.0,
         ph.vibration.story_fundamental_frequency(10),
-        0.0005,
+        1e-9,
         unit="Hz",
         places=4,
     )

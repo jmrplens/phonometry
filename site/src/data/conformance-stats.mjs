@@ -105,10 +105,16 @@ export const checksRatio = `${passingChecks} / ${totalChecks}`;
  * The registry lives beside the conformance report and is transplanted into
  * the site by `scripts/generate_site_reports.py`, so the source document is
  * the one authority for the count. One `##` heading is one entry; the single
- * `#` is the document title. Counted for the same reason the check counts are
- * read rather than typed: "dozens" was the only vague number left on the
- * page that argues nothing should be taken on trust.
+ * `#` is the document title, and the closing `##` heading, the list of source
+ * properties that are not errata, is no entry, as
+ * `scripts/check_errata_evidence.py` and `scripts/generate_site_reports.py`
+ * read it too. Counted for the same reason the check counts are read rather
+ * than typed: "dozens" was the only vague number left on the page that argues
+ * nothing should be taken on trust.
  */
+/** The closing section of the registry, which lists no erratum. */
+const NOT_ERRATA_HEADING = 'Related source properties that are not errata';
+
 function countErrata() {
   const path = join(dirname(ARTIFACT), 'ERRATA.md');
   if (!existsSync(path)) {
@@ -117,8 +123,8 @@ function countErrata() {
         'the reports or fix the path.',
     );
   }
-  const entries = readFileSync(path, 'utf8').match(/^## .+$/gm);
-  return entries ? entries.length : 0;
+  const headings = readFileSync(path, 'utf8').match(/^## .+$/gm) ?? [];
+  return headings.filter((heading) => heading !== `## ${NOT_ERRATA_HEADING}`).length;
 }
 
 /** Confirmed entries in the errata registry. */

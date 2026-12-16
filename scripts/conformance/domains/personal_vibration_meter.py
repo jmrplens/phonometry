@@ -43,7 +43,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, count, numeric, record, register
+from ..registry import Basis, Outcome, count, numeric, record, register
 from .signal_burst import _indications
 
 if TYPE_CHECKING:
@@ -137,6 +137,7 @@ def _register_reproduction() -> None:
             _PVEM,
             f"ISO 8041-2:2021 Table {number} / -1:2017 Table {number}",
             f"Signal-burst response, {application}: every printed cell",
+            basis=Basis.RECORD,
         )(_check)
 
 
@@ -180,6 +181,7 @@ def _register_identity() -> None:
             _PVEM,
             f"ISO 8041-2:2021 Table {number} vs -1:2017 Table {number}",
             f"Printed cells identical to Part 1, {application}",
+            basis=Basis.RECORD,
         )(_check)
 
 
@@ -191,6 +193,7 @@ _register_identity()
     _PVEM,
     "ISO 8041-2:2021 Table 6 vs -1:2017 Table 6",
     "Saw-tooth test signal identical to Part 1, 18 fields",
+    basis=Basis.RECORD,
 )
 def _chk_table_6() -> Outcome:
     """The six fields Table 6 prints per application, against Part 1's.
@@ -230,6 +233,7 @@ def _chk_table_6() -> Outcome:
     _PVEM,
     "ISO 8041-2:2021 Table 2",
     "Tolerances of indication of a PVEM, 2 rows, %",
+    basis=Basis.RECORD,
 )
 def _chk_table_2() -> Outcome:
     """The two rows Part 2 prints, and not the running r.m.s. row.
@@ -257,6 +261,7 @@ def _chk_table_2() -> Outcome:
     _PVEM,
     "ISO 8041-2:2021 12.11",
     "Maximum expanded uncertainties of the frequency-response tests, %",
+    basis=Basis.RECORD,
 )
 def _chk_frequency_response_uncertainties() -> Outcome:
     """12.11.2 (folio 29) 4.5 %, 12.11.3 (folio 30) 3 %, 12.11.4 (folio 31) 5 %."""
@@ -276,6 +281,7 @@ def _chk_frequency_response_uncertainties() -> Outcome:
     _PVEM,
     "ISO 8041-2:2021 Clauses 12 and 13",
     "Maximum expanded uncertainties of measurement, 11 figures over 10 clauses, %",
+    basis=Basis.RECORD,
 )
 def _chk_all_uncertainties() -> Outcome:
     """Every clause of Part 2 that prints a figure, and no other.
@@ -295,6 +301,7 @@ def _chk_all_uncertainties() -> Outcome:
     _PVEM,
     "ISO 8041-2:2021 12.1 and 13.1",
     "Coverage factor of the expanded uncertainty",
+    basis=Basis.RECORD,
 )
 def _chk_coverage_factor() -> Outcome:
     """12.1 prints "no less than 2" (folio 23) and 13.1 ``k = 2`` (folio 37).

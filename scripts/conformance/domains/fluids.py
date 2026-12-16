@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.fluids import Fluid
@@ -83,10 +83,11 @@ def _worst_fraction_of_the_allowance(
     "IEC 61094-2:2009 Table F.1",
     "Set A (23 C, 101 325 Pa, 50 % RH): rho, c0, kappa, eta and alpha_t, as a "
     "fraction of the rounding of the last printed figure",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_annex_f_set_a() -> Outcome:
     used = _worst_fraction_of_the_allowance((23.0, 101325.0, 50.0), _SET_A)
-    return numeric(0.0, used, 1.0, places=3)
+    return numeric(0.0, used, 1.0, places=3, cells=len(_SET_A), share=True)
 
 
 @register(
@@ -94,10 +95,11 @@ def _chk_annex_f_set_a() -> Outcome:
     "IEC 61094-2:2009 Table F.1",
     "Set B (20 C, 80 000 Pa, 65 % RH): rho, c0, kappa, eta and alpha_t, as a "
     "fraction of the rounding of the last printed figure",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_annex_f_set_b() -> Outcome:
     used = _worst_fraction_of_the_allowance((20.0, 80000.0, 65.0), _SET_B)
-    return numeric(0.0, used, 1.0, places=3)
+    return numeric(0.0, used, 1.0, places=3, cells=len(_SET_B), share=True)
 
 
 @register(
@@ -105,6 +107,7 @@ def _chk_annex_f_set_b() -> Outcome:
     "IEC 61094-2:2009 Formula (F.5)",
     "Thermal conductivity and specific heat capacity close the printed thermal "
     "diffusivity, alpha_t = k_a / (rho C_P)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_annex_f_diffusivity_closes() -> Outcome:
     fluid = _air(23.0, 101325.0, 50.0)
@@ -132,6 +135,7 @@ _SURFACE_ABSOLUTE_PA = 101989.16
     _SEA,
     "Ainslie (2010) Eq. (4.6), printed folio 127",
     "Density of the standard ocean: 10 C, salinity 35, at the surface",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_ainslie_standard_ocean() -> Outcome:
     rho = ph.fluids.sea_water_density(
@@ -148,6 +152,7 @@ def _chk_ainslie_standard_ocean() -> Outcome:
     _SEA,
     "Ainslie (2010) Eq. (4.11), printed folio 128",
     "Absolute static pressure at the surface is one atmosphere, not zero",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ainslie_surface_pressure() -> Outcome:
     return numeric(
@@ -164,6 +169,7 @@ def _chk_ainslie_surface_pressure() -> Outcome:
     "Ainslie (2010) Eq. (4.6) vs printed folio 177",
     "The pressure term the book's own folio 177 drops: 4.3e-7 per pascal times "
     "one atmosphere",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ainslie_folio_177_gap() -> Outcome:
     with_pressure = ph.fluids.sea_water_density(

@@ -52,7 +52,8 @@ so a short signal reads less while that percentile still sits on the rise:
 0.9931 for 5 s, 0.99572 for 8 s, and 0.99579 from 12 s on. Footnote 47
 allows a +/-0.25 % adjustment of c_F, which is not used; it moves F by
 about as much, so it would bring the steady state only to 0.99828, and the
-calibration is not met within that allowance.
+calibration is not met within that allowance. The errata registry records
+the miss as a defect of the text.
 
 No departure from the text causes the residual. Two open implementations
 of Clause 9, the ``sottek_hearing_model`` package of Lotinga and another

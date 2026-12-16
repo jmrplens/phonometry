@@ -728,3 +728,80 @@ def test_one_position_reports_no_indicators() -> None:
 **Enforced by:** `pyproject.toml`, `tests/test_repository_config.py::test_a_stray_warning_fails_the_suite`, `tests/test_warning_filters_in_tests.py::test_every_warning_filter_in_the_suite_names_its_message`
 
 **Exceptions.** A filter that lets warnings through by no message stands in `_BY_CLASS` of `tests/test_warning_filters_in_tests.py`, keyed `"path::function"` with its reason: today the recorder `tests/refusal_order.py` opens by hand around a `pytest.raises`, the census of `tests/test_scalar_guards.py` that calls every public function with values chosen for their type and reads only its refusals, the census of number returns in `tests/test_census_of_number_returns.py` (`_first_call`), which calls every public function of numbers the same way and reads only the kind of what it returns, the reading of the documentation's code spans as Python in `tests/test_curated_examples.py`, and the block of `tests/simulation/test_remote_node.py` that serves a job under the filters a node starts with, Python's defaults, whose warnings the node records and sends back. A test helper that takes a logarithm of an exact zero on purpose says so with `np.errstate(divide="ignore")` around that one line. The `DeprecationWarning` Python gives at a fork while another thread lives is filtered in the configuration by its message ([T25](#t25)), because every process the suite forks meets it. pytest's own warning that it cannot write its cache directory, as in a read-only tree, is shown and not raised, by its two messages, since it comes once the last test has run and speaks of none.
+
+<a id="t29"></a>
+### T29. Judge a conformance row at the limit its source gives, on the value the library computes
+
+**Why.** The share of its tolerance a row spends is what the conformance report publishes, and it means something only if the limit is one the source gives and the value judged is the library's own. A row judges at half a unit of the last digit the source prints, at the tolerance its clause states, or at a numerical tolerance derived and said in the row. A limit set just above the worst deviation one build measured reads about 50 % by construction; a value rounded to the print before it is compared reads 0 % whether it lay 0.0001 or 0.49 units off; and `0.1 + 1e-9` publishes a limit no page printed. Before this rule, 122 rows of the report rounded the computed side and more than 400 judged at a limit that was not the print, the clause or a derivation. A value that lies on its limit on paper and lands a few units in the last place past it in binary is a tie, which the builders of `scripts/conformance/registry.py` and its `within`, `within_cells` and `reaches` settle by one slack relative to the limit; a row adds none of its own. A limit is never widened to absorb a defect, and never narrower than the print without a printed reason; a printed value that is wrong goes to the errata registry, and the row compares with the value the entry derives, giving the print in its label, or names the cell as lying beyond its print.
+
+**Do**
+
+```python
+import pathlib
+import sys
+
+import phonometry
+
+checkout = pathlib.Path(phonometry.__file__).resolve().parents[2]
+sys.path.insert(0, str(checkout / "scripts"))  # a script in scripts/ has it already
+from conformance.registry import numeric
+
+# IEC 60268-7:2010 8.7.3.3 NOTE 1 prints the 70 Hz tone at -1.9 dB:
+# the library's level, unrounded, at half a unit of that last digit
+printed = -1.9
+computed = -1.9137
+row = numeric(printed, computed, 0.05, unit="dB", places=2)
+```
+
+**Don't**
+
+```py
+row = numeric(printed, round(computed, 1), 0.05)  # 0 % used anywhere within 0.05
+row = numeric(printed, computed, 0.05 + 1e-9)  # a limit no page printed
+```
+
+**Enforced by:** `scripts/check_conformance_rounding.py`, `make conformance-rounding`, `CI: guards-source/conformance-rounding`, review
+
+**Exceptions.** `EXEMPT` in `scripts/check_conformance_rounding.py`, keyed `'<module>.<check function>'`, each entry with its reason: a row whose clause prescribes the rounding it judges, such as a rating the standard defines on the rounded value. A rounding that only builds an input for the library, an index or a label is not the value judged and is not refused. The guard does not see a limit fitted to a measured worst case, which review holds to the source.
+
+<a id="t30"></a>
+### T30. Declare where every conformance row's limit comes from, in the basis vocabulary
+
+**Why.** The report prints for every row the window its value has to fall in and the share of it the row spends, and neither means anything to a reader who cannot tell a half unit of a printed digit from a clause's tolerance or a numerical one: 100 % used is a defect under a clause and the expected outcome for the worst of 384 printed cells, which spends about N/(N+1) of its allowance where the library is exact. So every row names its basis in `register(..., basis=...)`, from a closed vocabulary (`Basis` of `scripts/conformance/registry.py`): `PRINTED_DIGIT`, half a unit of the last digit the source prints, with `numeric(..., printed="26.0")` where the source writes a trailing zero the float drops; `CLAUSE`, a clause's tolerance, with `clause=` where it is not the clause the citation names; `CLOSED_FORM`, a closed form at a numerical tolerance, at most `NUMERICAL_CEILING` (1e-4) of the larger of 1 and the value (a relative tolerance at most `NUMERICAL_CEILING` itself), its expected value the form evaluated in the row and never a decimal written out by hand; `PROPAGATED`, a limit carried from the half units of `terms=` rounded printed inputs; `WORST_OF_CELLS`, the worst of N printed cells each at half a unit, N counted in the builder (`numeric(..., cells=..., printed=cell_print(table))`, with `share=True` where the deviation is the worst cell's share of its allowance; `printed_share` sets both); `SIMULATION`, a simulation or an estimate at the error of its own method (a grid convergence index, the sampling error of its draws, an estimator's bias); `MASK`, a band a clause states; `RECORD`, a fact compared exactly, which is also what a library constant transcribed from the source is; `REFERENCE_IMPLEMENTATION`, the value a reference implementation computes when run as the source prints it, the program published with the source or an independent implementation of its text, named with `clause=`, at the precision that implementation gives its result to or, read unrounded, at a numerical tolerance. A limit is never fitted to what a run measured: where the source states the value a calibration has to reach and the text as printed misses it, the row compares with an independent implementation of that text, and the miss goes to the errata registry. A name the tolerance contradicts is worse than none, because the report prints it as the reason the window is as wide as it is: a printed digit whose limit is not half a unit of the last digit the source prints, a worst of one cell, a closed form at a limit no numerical error reaches or whose deviation is only the rounding of a hand-written expected value, a clause with no clause, a reference implementation that names none. A row whose basis names a limit publishes it: an `Outcome` built by hand around a `numeric(...)` drops the tolerance the report prints the window from, so a row that adds a condition keeps the outcome and changes its verdict with `dataclasses.replace`.
+
+**Do**
+
+```python
+import pathlib
+import sys
+
+import phonometry
+
+checkout = pathlib.Path(phonometry.__file__).resolve().parents[2]
+sys.path.insert(0, str(checkout / "scripts"))  # a script in scripts/ has it already
+from conformance.registry import Basis, Outcome, numeric, register
+
+
+@register(
+    "Example",
+    "IEC 60268-7:2010 8.7.3.3 NOTE 1",
+    "Level of the 70 Hz tone, dB",
+    basis=Basis.PRINTED_DIGIT,
+)
+def _row() -> Outcome:
+    # -1.9 printed: half a unit of its last digit
+    return numeric(-1.9, -1.9137, 0.05, unit="dB", places=2)
+```
+
+**Don't**
+
+```py
+@register("Example", "ISO 1:2020 Table 1", "Level, dB")  # no basis
+@register("Example", "ISO 1:2020 Table 1", "Level, dB", basis=Basis.PRINTED_DIGIT)
+def _row() -> Outcome:
+    return numeric(-1.93, -1.9137, 0.05, unit="dB")  # 0.05 is no half unit of -1.93
+```
+
+**Enforced by:** `scripts/check_conformance_basis.py`, `make conformance-basis`, `CI: guards-package/conformance-basis`, `tests/test_check_conformance_basis.py`
+
+**Exceptions.** A row whose outcome is words only, with no tolerance, still declares a basis; the guard holds it to the vocabulary, to the shape of its comparison (a mask declares `MASK` and only a mask does) and, for the worst of N cells, to a count of at least two, and has no limit to hold the name to.

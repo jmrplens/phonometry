@@ -29,7 +29,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, mask, numeric, register
 
 _PEOPLE = "Vibration and people in buildings (DIN 4150-2)"
 _EDITION = "DIN 4150-2:1999-06"
@@ -44,6 +44,10 @@ _THREE_DECIMALS = 0.0005
 _CLASS_1 = (0.92, 0.6, 0.9)
 _CLASS_2 = (0.2, 0.24)
 _OCCUPIED = (288, 192)
+#: C.8.3 prints the lower bound of KB_FTr as -0.073, which is 0.0725 rounded
+#: up again: Formulae (A.1) to (A.3) give 0.0724963 (docs/ERRATA.md). The row
+#: compares with the corrected value.
+_EXAMPLE_8_CORRECTED = {"lower": 0.072}
 _EXAMPLE_8 = {
     "kb_ftm_1": 0.82,
     "kb_ftm_2": 0.22,
@@ -65,14 +69,22 @@ _FIGURE_3 = {2: 0.73, 3: 0.67, 4: 0.6, 5: 0.53, 6: 0.47}
 _FIGURE_D1 = {0.05: 7, 0.07: 14}
 
 
-@register(_PEOPLE, f"{_EDITION} Annex C, Example 2", "Admissible exposure at A_r, h")
+@register(
+    _PEOPLE,
+    f"{_EDITION} Annex C, Example 2",
+    "Admissible exposure at A_r, h",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_example_2() -> Outcome:
     hours = ph.vibration.admissible_exposure_s(0.23, 0.07) / _HOUR
     return numeric(1.48, hours, _TWO_DECIMALS, unit="h", places=3)
 
 
 @register(
-    _PEOPLE, f"{_EDITION} Annex C, Example 4", "KB_FTr of two hammers, Formula (4a)"
+    _PEOPLE,
+    f"{_EDITION} Annex C, Example 4",
+    "KB_FTr of two hammers, Formula (4a)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_example_4() -> Outcome:
     computed = ph.vibration.assessment_vibration_severity(
@@ -85,18 +97,20 @@ def _chk_example_4() -> Outcome:
     _PEOPLE,
     f"{_EDITION} Annex C, Example 5",
     "KB_FTr with hammer b) in the rest hours, Formula (5)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_example_5() -> Outcome:
     computed = ph.vibration.assessment_vibration_severity(
         [0.16, 0.39], [6.0 * _HOUR, 1.5 * _HOUR], in_rest_time=[False, True]
     )
-    return numeric(0.20, computed, _TWO_DECIMALS, places=3)
+    return numeric(0.20, computed, _TWO_DECIMALS, places=3, printed="0.20")
 
 
 @register(
     _PEOPLE,
     f"{_EDITION} Annex C, Example 6",
     "KB_FTr of hammer a) over 16 h with 4 h in the rest hours",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_example_6() -> Outcome:
     computed = ph.vibration.assessment_vibration_severity(
@@ -109,6 +123,7 @@ def _chk_example_6() -> Outcome:
     _PEOPLE,
     f"{_EDITION} Annex C, Example 7",
     "KB*_Fmax from 4 mm/s at 14 Hz, Formulae (6) and (7)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_example_7() -> Outcome:
     computed = ph.vibration.kb_fmax_from_peak_velocity(
@@ -141,24 +156,48 @@ def _chk_example_8(quantity: str) -> Outcome:
         "spread_2": (spread[1], _THREE_DECIMALS),
         "kb_ftr": (result.kb_ftr, _THREE_DECIMALS),
         "upper": (upper - result.kb_ftr, _THREE_DECIMALS),
-        # The example carries its rounded intermediates into this one, and
-        # the print sits a unit in the third place from the unrounded chain.
-        "lower": (result.kb_ftr - lower, 0.0015),
+        "lower": (result.kb_ftr - lower, _THREE_DECIMALS),
         "whole_record": (vibration.takt_max_rms(whole), _THREE_DECIMALS),
         "peaks_only": (vibration.takt_max_rms(peaks), _THREE_DECIMALS),
     }
     value, tolerance = computed[quantity]
-    return numeric(_EXAMPLE_8[quantity], value, tolerance, places=4)
+    printed = _EXAMPLE_8[quantity]
+    expected = _EXAMPLE_8_CORRECTED.get(quantity, printed)
+    return numeric(
+        expected,
+        value,
+        tolerance,
+        places=4,
+        expected_label=(
+            None
+            if expected == printed
+            else f"{expected:.3f} (+/-{tolerance:g}; printed {printed:.3f}, see ERRATA)"
+        ),
+    )
 
 
 def _chk_figure_3(days: int) -> Outcome:
     computed = ph.vibration.construction_guide_values(days, stage="I").a_u
-    return numeric(_FIGURE_3[days], computed, _TWO_DECIMALS, places=3)
+    return numeric(
+        _FIGURE_3[days],
+        computed,
+        _TWO_DECIMALS,
+        places=3,
+        printed=f"{_FIGURE_3[days]:.2f}",
+    )
 
 
 def _chk_figure_d1(a_r: float) -> Outcome:
-    computed = math.floor(ph.vibration.admissible_trains_per_hour(0.2, a_r))
-    return numeric(float(_FIGURE_D1[a_r]), float(computed), 1e-9, places=0)
+    computed = ph.vibration.admissible_trains_per_hour(0.2, a_r)
+    whole = float(_FIGURE_D1[a_r])
+    return mask(
+        expected=f"not more than {_FIGURE_D1[a_r]} trains: {whole:g} <= n < {whole + 1:g}",
+        computed=f"{computed:.4f} trains an hour",
+        deviation=computed,
+        lower=whole,
+        upper=math.nextafter(whole + 1.0, 0.0),
+        places=4,
+    )
 
 
 def _register_example_8() -> None:
@@ -174,9 +213,9 @@ def _register_example_8() -> None:
         "peaks_only": "KB_FTm over the record with the passage maxima alone",
     }
     for quantity, label in labels.items():
-        register(_PEOPLE, f"{_EDITION} Annex C, Example 8", label)(
-            functools.partial(_chk_example_8, quantity)
-        )
+        register(
+            _PEOPLE, f"{_EDITION} Annex C, Example 8", label, basis=Basis.PRINTED_DIGIT
+        )(functools.partial(_chk_example_8, quantity))
 
 
 def _register_figures() -> None:
@@ -185,12 +224,14 @@ def _register_figures() -> None:
             _PEOPLE,
             f"{_EDITION} Figure 3",
             f"Stage I A_u interpolated for {days} working days",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_figure_3, days))
     for a_r in _FIGURE_D1:
         register(
             _PEOPLE,
             f"{_EDITION} Annex D, Figure D.1",
             f"Trains an hour at KB_FTm = 0.2 for A_r = {a_r:g}",
+            basis=Basis.MASK,
         )(functools.partial(_chk_figure_d1, a_r))
 
 

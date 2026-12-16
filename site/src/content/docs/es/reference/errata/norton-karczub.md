@@ -1,6 +1,6 @@
 ---
 title: "Erratas de Norton & Karczub (2003)"
-description: "Erratas de Norton & Karczub (2003): 5 defectos del texto impreso, con la evidencia y lo que hace phonometry con cada uno."
+description: "Erratas de Norton & Karczub (2003): 6 defectos del texto impreso, con la evidencia y lo que hace phonometry con cada uno."
 searchTitle: ""
 corrects:
   - "doi-10-1017-cbo9781139163927"
@@ -8,7 +8,7 @@ corrects:
 
 <!-- Generated from docs/ERRATA.es.md by scripts/generate_site_reports.py (`make site-reports`). Edit the source document, never this page. -->
 
-Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre Norton & Karczub (2003), en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
+Estas son las 6 entradas del [registro de erratas](/es/reference/errata/) sobre Norton & Karczub (2003), en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
 ## Norton & Karczub, Fundamentals of Noise and Vibration Analysis for Engineers 2e (2003), Ec. (6.56)
 
@@ -40,6 +40,35 @@ Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre 
   ([`tests/vibration/structural/test_junction_transmission.py`](https://github.com/jmrplens/phonometry/blob/main/tests/vibration/structural/test_junction_transmission.py))
   y una nota junto a la fórmula.
 - **Estado:** sin notificar (libro, no una norma).
+
+<span id="norton-karczub-2e-2003-respuesta-del-problema-4-16-la-perdida-por-transmision-a-4-khz"></span>
+
+## Norton & Karczub 2e (2003), respuesta del problema 4.16 (la pérdida por transmisión a 4 kHz)
+
+*Libro de texto, no una norma.*
+
+- **Ubicación:** respuesta 4.16 (folio impreso 613), frente al problema 4.16
+  (folios impresos 584 y 585).
+- **El impreso:** la pérdida por transmisión que necesita el cerramiento,
+  14.4 / 25.2 / 28.9 / 34.4 / 35.2 / 34.7 / 34.7 / 31.6 dB en las octavas de
+  63 Hz a 8 kHz.
+- **El problema:** la celda de 4 kHz debería decir 34,6. Las octavas de 4 kHz
+  y 8 kHz tienen la misma absorción, 0,80 la lana y 0,03 el hormigón, y
+  pérdidas por inserción separadas exactamente 3 dB, 37 y 34 dB, así que sus
+  pérdidas por transmisión difieren exactamente en 3 dB; el par exacto es
+  34,59 y 31,59 dB, y el 34,7 impreso repite la celda de 2 kHz de al lado. Las
+  celdas de 63 Hz y 125 Hz, 14,4 y 25,2, sólo salen con una absorción media
+  redondeada a tres decimales, que la respuesta no imprime; la cadena exacta
+  da 14,46 y 25,25.
+- **Evidencia:** los datos del problema llevados por la pérdida por
+  transmisión que pide la pérdida por inserción exigida. Verificado en la
+  página 633 del PDF (p. 613 impresa) y las páginas 604 y 605 del PDF
+  (pp. 584 y 585 impresas) de Norton & Karczub, Fundamentals of Noise and
+  Vibration Analysis for Engineers 2e (2003).
+- **Comportamiento de la biblioteca:** la fila de conformidad del problema
+  sostiene las cinco celdas que se reproducen a media unidad de su impreso y
+  nombra las tres que no.
+- **Estado:** sin notificar.
 
 ## Norton & Karczub 2e (2003), respuesta del problema 6.13 (columna eta_21)
 

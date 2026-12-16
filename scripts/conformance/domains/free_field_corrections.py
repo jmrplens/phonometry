@@ -30,13 +30,17 @@ row of Annex E checks with the figure's labels.
 from __future__ import annotations
 
 import math
+from typing import TYPE_CHECKING
 
 import numpy as np
 import reference_data as ref
 
 from phonometry import metrology
 
-from ..registry import Outcome, count, numeric, register
+from ..registry import Basis, Outcome, count, numeric, register
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 _IEC62585 = "Free-field corrections of a sound level meter (IEC 62585)"
 
@@ -80,30 +84,63 @@ def _budget_i3() -> metrology.CorrectionUncertaintyBudget:
     )
 
 
+#: Decimals of the u_i column of Table I.2 (printed folio 38), where it is
+#: not four: "0,03" for a7 and a15, and "0" for the two components "assumed
+#: equal", which are zero exactly.
+_I2_DECIMALS: dict[str, int | None] = {"a6": None, "a7": 2, "a13": None, "a15": 2}
+
+#: Decimals of the four u_i Table I.3 changes (printed folio 39): "0,085",
+#: "0,060 0", "0,060 0" and "0,06".
+_I3_DECIMALS: dict[str, int | None] = {"a7": 3, "a11": 4, "a12": 4, "a15": 2}
+
+
+def _components_against_print[K: str](
+    budget: metrology.CorrectionUncertaintyBudget,
+    printed: Mapping[K, float],
+    decimals: Mapping[str, int | None],
+) -> Outcome:
+    """Each standard uncertainty at half a unit of the digit its table prints.
+
+    A component the table prints as an exact ``0`` is held at a numerical
+    tolerance.
+    """
+    computed = {
+        key: float(budget.standard_uncertainties_db[budget.descriptors.index(key)])
+        for key in printed
+    }
+    allowance = {
+        key: 1e-12 if (places := decimals.get(key, 4)) is None else 0.5 * 10.0**-places
+        for key in printed
+    }
+    shares = {
+        key: abs(computed[key] - printed[key]) / allowance[key] for key in printed
+    }
+    worst = max(shares, key=lambda key: shares[key])
+    return numeric(
+        0.0,
+        shares[worst],
+        1.0,
+        places=3,
+        expected_label="every component within half a unit of its printed digit",
+        computed_label=(
+            f"worst {worst}: {computed[worst]:.6f} dB against {printed[worst]:g} dB, "
+            f"{shares[worst]:.3f} of its allowance"
+        ),
+        cells=len(printed),
+        share=True,
+    )
+
+
 @register(
     _IEC62585,
     "IEC 62585:2012 Table I.2",
     "Standard uncertainty of each of the 15 components at 1 kHz",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_i2_components() -> Outcome:
-    """Each value over its Table I.1 divisor, to the four decimals printed."""
-    budget = _budget_i2()
-    matching = sum(
-        1
-        for key, printed in ref.IEC62585_TABLE_I2_STANDARD_DB.items()
-        if math.isclose(
-            round(
-                float(budget.standard_uncertainties_db[budget.descriptors.index(key)]),
-                4,
-            ),
-            printed,
-            abs_tol=1e-12,
-        )
-    )
-    return count(
-        matching,
-        len(ref.IEC62585_TABLE_I2_STANDARD_DB),
-        subject="components of Table I.2",
+    """Each value over its Table I.1 divisor, at half a unit of its printed digit."""
+    return _components_against_print(
+        _budget_i2(), ref.IEC62585_TABLE_I2_STANDARD_DB, _I2_DECIMALS
     )
 
 
@@ -111,6 +148,7 @@ def _chk_i2_components() -> Outcome:
     _IEC62585,
     "IEC 62585:2012 Table I.2",
     "Combined standard uncertainty of the correction at 1 kHz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_i2_combined() -> Outcome:
     """The 15 components in quadrature, printed 0.059 0 dB."""
@@ -120,6 +158,7 @@ def _chk_i2_combined() -> Outcome:
         0.00005,
         unit="dB",
         places=4,
+        printed="0.0590",
     )
 
 
@@ -127,6 +166,7 @@ def _chk_i2_combined() -> Outcome:
     _IEC62585,
     "IEC 62585:2012 Table I.2",
     "Welch-Satterthwaite effective degrees of freedom at 1 kHz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_i2_dof() -> Outcome:
     """Only the repeatability (a15, 2 degrees of freedom) is finite."""
@@ -142,6 +182,7 @@ def _chk_i2_dof() -> Outcome:
     _IEC62585,
     "IEC 62585:2012 Table I.2, clause 5",
     "Coverage factor for 95 % at the 29.98 degrees of freedom the table prints",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_i2_coverage() -> Outcome:
     """The Student factor at the page's own degrees of freedom.
@@ -163,6 +204,7 @@ def _chk_i2_coverage() -> Outcome:
     _IEC62585,
     "IEC 62585:2012 Table I.2, clause 5",
     "Expanded uncertainty of the correction at 1 kHz, to the printed guard digit",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_i2_expanded() -> Outcome:
     """2.042 times 0.05903 dB is 0.1206 dB, that is 0.12(1).
@@ -186,26 +228,12 @@ def _chk_i2_expanded() -> Outcome:
     _IEC62585,
     "IEC 62585:2012 Table I.3",
     "Standard uncertainty of the four components that change at 8 kHz",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_i3_components() -> Outcome:
-    """a7, a11, a12 and a15, to the four decimals printed."""
-    budget = _budget_i3()
-    matching = sum(
-        1
-        for key, printed in ref.IEC62585_TABLE_I3_STANDARD_DB.items()
-        if math.isclose(
-            round(
-                float(budget.standard_uncertainties_db[budget.descriptors.index(key)]),
-                4,
-            ),
-            printed,
-            abs_tol=1e-12,
-        )
-    )
-    return count(
-        matching,
-        len(ref.IEC62585_TABLE_I3_STANDARD_DB),
-        subject="changed components of Table I.3",
+    """a7, a11, a12 and a15, at half a unit of each printed digit."""
+    return _components_against_print(
+        _budget_i3(), ref.IEC62585_TABLE_I3_STANDARD_DB, _I3_DECIMALS
     )
 
 
@@ -213,6 +241,7 @@ def _chk_i3_components() -> Outcome:
     _IEC62585,
     "IEC 62585:2012 Table I.3",
     "Combined standard uncertainty of the correction at 8 kHz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_i3_combined() -> Outcome:
     """Printed 0.140 dB."""
@@ -222,6 +251,7 @@ def _chk_i3_combined() -> Outcome:
         0.0005,
         unit="dB",
         places=4,
+        printed="0.140",
     )
 
 
@@ -229,18 +259,18 @@ def _chk_i3_combined() -> Outcome:
     _IEC62585,
     "IEC 62585:2012 Table I.3",
     "Coverage factor at 8 kHz, more than 30 effective degrees of freedom",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_i3_coverage() -> Outcome:
     """Printed k = 2; 59 degrees of freedom give 2.001."""
-    return numeric(
-        ref.IEC62585_TABLE_I3_K, _budget_i3().coverage_factor, 0.005, places=3
-    )
+    return numeric(ref.IEC62585_TABLE_I3_K, _budget_i3().coverage_factor, 0.5, places=3)
 
 
 @register(
     _IEC62585,
     "IEC 62585:2012 Table I.3",
     "Expanded uncertainty of the correction at 8 kHz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_i3_expanded() -> Outcome:
     """Printed 0.28 dB."""
@@ -257,27 +287,40 @@ def _chk_i3_expanded() -> Outcome:
     _IEC62585,
     "IEC 62585:2012 Formula (H.1), Table H.1",
     "Exact one-twelfth-octave frequencies from 1 kHz to 10 kHz",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_table_h1() -> Outcome:
-    """The 41 values of the decade, to the seven significant digits printed."""
+    """The 41 values of the decade, to the seven significant digits printed.
+
+    Each value is judged against half a unit of its seventh significant digit,
+    the sixth decimal below 10 kHz and the fifth at it, and the row reports
+    the largest share of that half unit any frequency spends.
+    """
     computed = metrology.exact_frequencies(1000.0, 10000.0)
-    printed = ref.IEC62585_TABLE_H1_KHZ
-    matching = (
-        sum(
-            1
-            for value, expected in zip(computed / 1000.0, printed, strict=True)
-            if math.isclose(round(float(value), 6), expected, abs_tol=1e-12)
-        )
-        if computed.size == len(printed)
-        else 0
+    printed = np.asarray(ref.IEC62585_TABLE_H1_KHZ)
+    if computed.size != printed.size:
+        return count(0, printed.size, subject="frequencies of Table H.1")
+    deviation = np.abs(computed / 1000.0 - printed)
+    half_unit = np.where(printed >= 10.0, 5e-6, 5e-7)
+    return numeric(
+        0.0,
+        float(np.max(deviation / half_unit)),
+        1.0,
+        places=3,
+        expected_label=(
+            f"{printed.size} frequencies, each within half a unit of its seventh "
+            "significant digit"
+        ),
+        cells=printed.size,
+        share=True,
     )
-    return count(matching, len(printed), subject="frequencies of Table H.1")
 
 
 @register(
     _IEC62585,
     "IEC 62585:2012 clauses 9 to 14",
     "Maximum permitted expanded uncertainty either side of each boundary",
+    basis=Basis.RECORD,
 )
 def _chk_maxima() -> Outcome:
     """Each printed maximum at the nominal frequency and its exact one."""
@@ -295,6 +338,7 @@ def _chk_maxima() -> Outcome:
     _IEC62585,
     "IEC 62585:2012 clause 6",
     "Static-pressure component below 97 kPa, up to and above 3 kHz",
+    basis=Basis.RECORD,
 )
 def _chk_static_pressure() -> Outcome:
     """0.15 dB and 0.25 dB, expanded with k = 2, as the budget states them."""
@@ -320,6 +364,7 @@ def _chk_static_pressure() -> Outcome:
     _IEC62585,
     "IEC 62585:2012 Formulas (D.1) to (D.7)",
     "A calibrator's correction from readings built by (D.1) to (D.4)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_formula_d7() -> Outcome:
     """Formula (D.7) gives back the free-field less the pressure response."""
@@ -341,6 +386,7 @@ def _chk_formula_d7() -> Outcome:
     _IEC62585,
     "IEC 62585:2012 Formulas (E.1) to (E.6), Figure E.1",
     "A coupler's correction from readings built by (E.1) to (E.3B)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_formula_e6() -> Outcome:
     """With Figure E.1's labels: L_ind3a is the reference, L_ind3b the meter.
@@ -368,6 +414,7 @@ def _chk_formula_e6() -> Outcome:
     _IEC62585,
     "IEC 62585:2012 Formulas (F.1) to (F.13)",
     "An actuator's normalised correction from readings built by (F.1) to (F.3)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_formula_f13() -> Outcome:
     """Formula (F.13), each term normalised at 1 kHz by (F.5) to (F.12)."""
@@ -394,6 +441,7 @@ def _chk_formula_f13() -> Outcome:
     _IEC62585,
     "IEC 62585:2012 Annex A, Figure A.1",
     "Adjustment value of a response whose fit is known in closed form",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_annex_a() -> Outcome:
     """Delta L = L1 - L4, added to what the adjusted meter reads.

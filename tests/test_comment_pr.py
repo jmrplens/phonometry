@@ -30,6 +30,7 @@ _SCRIPTS = str(_ROOT / "scripts")
 if _SCRIPTS not in sys.path:
     sys.path.insert(0, _SCRIPTS)
 
+from conformance import columns
 from conformance.metrics import limit
 from conformance.registry import deviation_places
 
@@ -324,7 +325,9 @@ def test_a_base_written_to_an_older_schema_is_not_read(
     Read as though it were current, the first check the comment looked at
     would raise inside the workflow job. The comment already knows how to
     manage with no baseline at all, and says so in the body, so an
-    unrecognised schema takes that path.
+    unrecognised schema takes that path. A shape the script names as one it
+    can still diff against (``BASE_SCHEMAS``) is read: three added nothing
+    the comparison uses when four added the range and the basis.
     """
     stale = _copy(head)
     monkeypatch.setenv("GITHUB_BASE_REF", "main")
@@ -335,10 +338,11 @@ def test_a_base_written_to_an_older_schema_is_not_read(
             args, 0, json.dumps(stale).encode("utf8"), b""
         ),
     )
-    stale["schema"] = cpr.SCHEMA - 1
+    stale["schema"] = min(cpr.BASE_SCHEMAS) - 1
     assert cpr.base_document() is None
-    stale["schema"] = cpr.SCHEMA
-    assert cpr.base_document() is not None
+    for schema in cpr.BASE_SCHEMAS:
+        stale["schema"] = schema
+        assert cpr.base_document() is not None
 
 
 def test_the_schema_this_script_reads_is_the_one_the_artefact_writes() -> None:
@@ -351,3 +355,27 @@ def test_the_schema_this_script_reads_is_the_one_the_artefact_writes() -> None:
     from conformance.artifact import SCHEMA
 
     assert cpr.SCHEMA == SCHEMA
+
+
+def test_a_row_prints_its_accepted_range_and_its_basis(head: dict) -> None:
+    """The columns the report prints, the window and where its limit comes from."""
+    check = next(
+        c
+        for c in head["checks"]
+        if c.get("range") and c["basis"]["name"] == "worst-of-cells"
+    )
+    row = cpr._row(check)
+    assert f"| {columns.range_text(check)} |" in row
+    assert check["range"]["text"] in row
+    assert "(expected about " in row
+    assert row.endswith(f"| worst of {check['cells']} cells |")
+    body = cpr.conformance_section(head, None, SHA)
+    assert "| Standard | Quantity | Accepted range | Deviation | Used | Basis |" in body
+
+
+def test_a_row_with_no_window_prints_its_expected_side(head: dict) -> None:
+    """A record has no window, and the comment prints what the report does there."""
+    check = next(c for c in head["checks"] if c.get("range") is None)
+    row = cpr._row(check)
+    assert f"| {columns.range_text(check)} |" in row
+    assert columns.range_text(check) != "-"

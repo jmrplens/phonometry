@@ -29,7 +29,7 @@ from scipy import stats
 
 from phonometry import environment, psychoacoustics, signals
 
-from ..registry import Outcome, count, numeric, register, residue_text
+from ..registry import Basis, Outcome, count, numeric, register, residue_text
 
 if TYPE_CHECKING:
     from phonometry.environment.assessment.soundscape import AffectiveQuality
@@ -64,6 +64,7 @@ def _isd_answers() -> np.ndarray:
     _SOUNDSCAPE,
     "ISO/TS 12913-3:2019 A.2, Table A.1",
     "Scale value of each of the five boxes of the four parts of Method A",
+    basis=Basis.RECORD,
 )
 def _chk_table_a1() -> Outcome:
     """Box positions 1 to 5, left to right, through method_a_scale_values.
@@ -82,6 +83,7 @@ def _chk_table_a1() -> Outcome:
     _SOUNDSCAPE,
     "ISO/TS 12913-3:2019 Formulas (A.1) and (A.2)",
     "Every attribute at one score puts the respondent at the origin",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_origin() -> Outcome:
     """For each score 1 to 5, the largest |P| and |E| of the eight at that score.
@@ -112,6 +114,7 @@ def _chk_origin() -> Outcome:
     _SOUNDSCAPE,
     "ISO/TS 12913-3:2019 A.3",
     "Range of the coordinates, 4 + sqrt(32), printed as 9.66",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_range() -> Outcome:
     """Pleasant, calm and vibrant at 5 and their opposites at 1.
@@ -128,6 +131,7 @@ def _chk_range() -> Outcome:
     _SOUNDSCAPE,
     "ISO/TS 12913-3:2019 A.3",
     "The four extremes of P and E divided by 4 + sqrt(32) are plus and minus 1",
+    basis=Basis.RECORD,
 )
 def _chk_normalised_extremes() -> Outcome:
     """Most and least pleasant, most and least eventful, normalised."""
@@ -177,6 +181,7 @@ def _chk_normalised_extremes() -> Outcome:
     _SOUNDSCAPE,
     "ISO/TS 12913-3:2019 Figure A.1, Formulas (A.1) and (A.2)",
     "Each attribute raised alone moves the point along its own arrow of the figure",
+    basis=Basis.RECORD,
 )
 def _chk_axes_of_figure_a1() -> Outcome:
     """Pleasant at 0 degrees, vibrant 45, eventful 90 ... calm 315, as drawn.
@@ -207,6 +212,7 @@ def _chk_axes_of_figure_a1() -> Outcome:
     _SOUNDSCAPE,
     "ISO/TS 12913-3:2019 Formula (A.3)",
     "Spearman's coefficient without ties is Pearson's coefficient of the ranks",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_spearman_untied() -> Outcome:
     """Twelve untied pairs; the ranks correlated by numpy, independently."""
@@ -221,6 +227,7 @@ def _chk_spearman_untied() -> Outcome:
     _SOUNDSCAPE,
     "ISO/TS 12913-3:2019 Formula (A.4) against scipy.stats.spearmanr",
     "Spearman's coefficient with ties, on 93 real ordinal answers",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_spearman_tied() -> Outcome:
     """Pleasant against annoying at one site of the ISD subset: heavy ties.
@@ -241,6 +248,7 @@ def _chk_spearman_tied() -> Outcome:
     _SOUNDSCAPE,
     "ISO/TS 12913-3:2019 A.4 against scipy.stats.spearmanr",
     "Probability value of Spearman's coefficient, Student t with n - 2 degrees of freedom",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_spearman_p_value() -> Outcome:
     """The same 93 answers, two-sided."""
@@ -257,6 +265,7 @@ def _chk_spearman_p_value() -> Outcome:
     _SOUNDSCAPE,
     "ISO/TS 12913-3:2019 Formulas (B.1) and (B.2) against scipy.stats.pearsonr",
     "Pearson's coefficient with the covariance over n",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_pearson() -> Outcome:
     """Site pleasantness against site LAeq of the 26 ISD locations."""
@@ -280,6 +289,7 @@ def _chk_pearson() -> Outcome:
     _SOUNDSCAPE,
     "ISO/TS 12913-3:2019 B.2 against scipy.stats.t.interval",
     "Upper end of the 95 % confidence interval of a Method B mean",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_method_b_interval() -> Outcome:
     """Six ratings to one decimal; Student t with n - 1 degrees of freedom."""
@@ -297,6 +307,7 @@ def _chk_method_b_interval() -> Outcome:
     _SOUNDSCAPE,
     "ISO/TS 12913-3:2019 Table D.1",
     "Metrics of each parameter and the representative-value rule, as printed",
+    basis=Basis.RECORD,
 )
 def _chk_table_d1() -> Outcome:
     """Six rows: parameter, metrics, whether the average is allowed, reference."""
@@ -316,6 +327,7 @@ def _chk_table_d1() -> Outcome:
     _SOUNDSCAPE,
     "ISO/TS 12913-3:2019 D.2",
     "Representative LAeq,T of two ears 6 dB apart is the louder ear's",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_representative_ear() -> Outcome:
     """The higher of the two channels; the louder one computed alone as oracle."""
@@ -336,6 +348,7 @@ def _chk_representative_ear() -> Outcome:
     _SOUNDSCAPE,
     "ISO/TS 12913-2:2018 Figures C.2 to C.6",
     "Response categories of the four parts of Method A, and the eight attributes",
+    basis=Basis.RECORD,
 )
 def _chk_questionnaire_vocabulary() -> Outcome:
     """The published questionnaire against a second transcription of the page.
@@ -371,6 +384,7 @@ def _chk_questionnaire_vocabulary() -> Outcome:
     _SOUNDSCAPE,
     "ISO/TS 12913-2:2018 A.3 f) with ISO 532-1:2017",
     "Root mean cubed loudness Nrmc of an ear, by the formula of the NOTE",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_root_mean_cubed_loudness() -> Outcome:
     """The cube root of the mean of the cubes of the ISO 532-1 loudness trace.

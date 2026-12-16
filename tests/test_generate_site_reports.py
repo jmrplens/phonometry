@@ -1081,15 +1081,15 @@ def test_a_family_page_names_these_works(
 
 @pytest.mark.whole_tree
 @pytest.mark.parametrize("lang", ["en", "es"])
-def test_the_family_pages_of_a_language_name_140_works(lang: str) -> None:
-    """In each language, 99 family pages name 140 works in all."""
+def test_the_family_pages_of_a_language_name_141_works(lang: str) -> None:
+    """In each language, 100 family pages name 141 works in all."""
     named = {
         slug: works
         for (language, slug), works in _corrects().items()
         if language == lang
     }
-    assert sum(1 for works in named.values() if works) == 99
-    assert sum(len(works) for works in named.values()) == 140
+    assert sum(1 for works in named.values() if works) == 100
+    assert sum(len(works) for works in named.values()) == 141
 
 
 def test_a_shared_print_row_that_names_no_entry_stops_the_run() -> None:

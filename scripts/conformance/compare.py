@@ -60,6 +60,9 @@ _EXACT_CHECK_FIELDS = (
     "unit",
     "precision",
     "verdict",
+    "basis",
+    "cells",
+    "share",
 )
 
 
@@ -174,6 +177,16 @@ def _check_problems(old: Mapping[str, Any], new: Mapping[str, Any]) -> list[str]
         problems += _mapping_problems(
             f"{where}.{field}", old.get(field), new.get(field), precision
         )
+    # The window is the published expected value and limit, or a published
+    # band, so its bounds and its text are compared like the limit they come
+    # from. The point it judges is a copy of the computed value or the
+    # deviation, both compared above at the decimals they are stored at.
+    problems += _mapping_problems(
+        f"{where}.range",
+        _without_point(old.get("range")),
+        _without_point(new.get("range")),
+        precision,
+    )
     # The deviation is printed finer than the check's own precision -- at
     # ``deviation_places``, never below three decimals -- so guarding it at
     # ``precision`` leaves the published digits unguarded. For the 95 checks
@@ -192,6 +205,13 @@ def _check_problems(old: Mapping[str, Any], new: Mapping[str, Any]) -> list[str]
         deviation_places(precision, limit(new)),
     )
     return problems
+
+
+def _without_point(window: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """An accepted range without the point it judges."""
+    if window is None:
+        return None
+    return {key: value for key, value in window.items() if key != "value"}
 
 
 def _roster_problems(old: Mapping[str, Any], new: Mapping[str, Any]) -> list[str]:

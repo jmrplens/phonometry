@@ -16,6 +16,7 @@ modulation-transfer error, and the two are only ever read together.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
@@ -32,7 +33,7 @@ from phonometry.speech.sti import (
     _sti_from_mtf,
 )
 
-from ..registry import Outcome, _fmt, mask, numeric, register
+from ..registry import Basis, Outcome, _fmt, mask, numeric, register
 from .levels import _FS
 
 if TYPE_CHECKING:
@@ -48,29 +49,32 @@ _NUM_MOD_FREQS = 14
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2020 A.2.2",
     "STI weighting-factor pair (500 Hz + 1 kHz bands)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sti_weighting_pair() -> Outcome:
     mtf = np.zeros((_NUM_STI_BANDS, _NUM_MOD_FREQS))
     mtf[[2, 3], :] = 1.0
     computed = float(_sti_from_mtf(mtf).sti)
-    return numeric(0.398, computed, 0.001, places=4)
+    return numeric(0.398, computed, 1e-9, places=4)
 
 
 @register(
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2020 A.3.1.2",
     "Uniform MTF m=0.5 maps to STI=0.5",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sti_uniform() -> Outcome:
     mtf = np.full((_NUM_STI_BANDS, _NUM_MOD_FREQS), 0.5)
     computed = float(_sti_from_mtf(mtf).sti)
-    return numeric(0.5, computed, 0.01, places=4)
+    return numeric(0.5, computed, 1e-4, places=4)
 
 
 @register(
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2011 Annex M",
     "Full-STI worked example: printed MTF + speech/noise spectra -> STI",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_sti_annex_m() -> Outcome:
     """End-to-end A.5.3-A.5.6 chain on the annex's own worked example."""
@@ -82,18 +86,22 @@ def _chk_sti_annex_m() -> Outcome:
     )
     mti_delta = float(
         np.max(
-            np.abs(
-                np.round(result.mti, 2)
-                - np.asarray(ref.IEC60268_16_ANNEX_M_MTI, dtype=float)
-            )
+            np.abs(result.mti - np.asarray(ref.IEC60268_16_ANNEX_M_MTI, dtype=float))
         )
     )
     outcome = numeric(ref.IEC60268_16_ANNEX_M_STI, float(result.sti), 0.005, places=3)
     return Outcome(
         expected=f"STI {ref.IEC60268_16_ANNEX_M_STI} (MTI row of step 4c)",
-        computed=f"STI {result.sti:.3f} (max MTI dev {mti_delta:.2f})",
+        computed=f"STI {result.sti:.3f} (max MTI dev {mti_delta:.5f})",
         delta=outcome.delta,
-        passed=outcome.passed and mti_delta <= 0.01,
+        passed=outcome.passed and mti_delta <= 0.005,
+        kind=outcome.kind,
+        unit=outcome.unit,
+        tolerance=outcome.tolerance,
+        deviation=outcome.deviation,
+        precision=outcome.precision,
+        expected_data=outcome.expected_data,
+        computed_data=outcome.computed_data,
     )
 
 
@@ -107,6 +115,7 @@ _ANNEX_M_MTF_TOL = 0.001
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2011 Annex M",
     "Occupancy-noise adjustment: measured MTF and four level spectra -> STI",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_sti_annex_m_adjustment() -> Outcome:
     """The four steps of Table M.1, from the matrix as measured.
@@ -131,10 +140,10 @@ def _chk_sti_annex_m_adjustment() -> Outcome:
         )
     )
     outcome = numeric(ref.IEC60268_16_ANNEX_M_STI, float(result.sti), 0.005, places=3)
-    return Outcome(
+    return dataclasses.replace(
+        outcome,
         expected=f"STI {ref.IEC60268_16_ANNEX_M_STI} (step 3 matrix, step 4 STI)",
         computed=f"STI {result.sti:.3f} (max MTF dev {mtf_delta:.4f})",
-        delta=outcome.delta,
         passed=outcome.passed and mtf_delta <= _ANNEX_M_MTF_TOL,
     )
 
@@ -225,6 +234,8 @@ def _annex_m_rows_outcome(step: str, rows: Sequence[_PrintedRow]) -> Outcome:
         places=2,
         expected_label=f"every printed row of {step} rounds as tabulated",
         computed_label=f"worst row: {label}, {worst:.2f} of its last printed place",
+        cells=sum(np.size(row.printed) for row in rows),
+        share=True,
     )
 
 
@@ -232,6 +243,7 @@ def _annex_m_rows_outcome(step: str, rows: Sequence[_PrintedRow]) -> Outcome:
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2011 Annex M",
     "Step 2 printed intermediates: the measurement condition, row by row",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_sti_annex_m_step2_rows() -> Outcome:
     """The A.5.3 chain of the measurement condition, as Table M.1 prints it.
@@ -321,6 +333,7 @@ def _chk_sti_annex_m_step2_rows() -> Outcome:
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2011 Annex M",
     "Step 3 printed intermediates: the operational condition, row by row",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_sti_annex_m_step3_rows() -> Outcome:
     """The same chain at the operational speech and occupancy-noise levels.
@@ -414,6 +427,8 @@ _ANNEX_M_SNR_TOL = 0.08
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2011 Annex M",
     "Step 4a printed intermediates: 98 effective signal-to-noise ratios",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_sti_annex_m_step4_effective_snr() -> Outcome:
     """The effective SNRs the annex prints between the MTF and the TIs.
@@ -452,21 +467,12 @@ _STI_CENTERS = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0]
 _STI_F1 = [1.60, 1.00, 0.63, 2.00, 1.25, 0.80, 2.50]
 _STI_F2 = [8.00, 5.00, 3.15, 10.00, 6.25, 4.00, 12.50]
 _STI_LEVELS = [-2.5, 0.5, 0.0, -6.0, -12.0, -18.0, -24.0]
-# m <-> STI staircase of the Ed.5 verification bench (m in 0.1 steps;
-# TI = (10 lg(m/(1-m)) + 15)/30, rounded as published).
-_STI_STAIRCASE = {
-    0.0: 0.00,
-    0.1: 0.18,
-    0.2: 0.30,
-    0.3: 0.38,
-    0.4: 0.44,
-    0.5: 0.50,
-    0.6: 0.56,
-    0.7: 0.62,
-    0.8: 0.70,
-    0.9: 0.82,
-    1.0: 1.00,
-}
+
+
+def _staircase_sti(m: float) -> float:
+    """The STI of a uniform modulation depth m: TI = (10 lg(m/(1 - m)) + 15)/30."""
+    return (10.0 * math.log10(m / (1.0 - m)) + 15.0) / 30.0
+
 
 #: The 14 modulation frequencies of the full STI, 0.63 Hz to 12.5 Hz (A.2.2).
 _STI_MOD_FREQS = np.array(
@@ -529,15 +535,18 @@ def _chk_stipa_staircase(m: float) -> Outcome:
     # must read the published staircase STI through the full stipa()
     # audio path (analysis bands, envelopes, correlation, TI chain). The
     # certified stipa.info WAV bench (same construction) measures a worst
-    # deviation of 0.0037 STI; tolerance +/-0.01.
+    # deviation of 0.0037 STI. The expected value is the transmission index
+    # of a uniform m in closed form, at the +/-0.01 of C.3.2.
     computed = float(ph.speech.stipa(_stipa_sine_signal(m), _FS).sti)
-    return numeric(_STI_STAIRCASE[m], computed, 0.01, places=4)
+    return numeric(_staircase_sti(m), computed, 0.01, places=4)
 
 
 @register(
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2020 C.3.2",
     "STIPA direct method, Formula (C.1) signal at m=0.2",
+    basis=Basis.CLAUSE,
+    clause="IEC 60268-16 C.3.3",
 )
 def _chk_stipa_staircase_m02() -> Outcome:
     return _chk_stipa_staircase(0.2)
@@ -547,6 +556,8 @@ def _chk_stipa_staircase_m02() -> Outcome:
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2020 C.3.2",
     "STIPA direct method, Formula (C.1) signal at m=0.5",
+    basis=Basis.CLAUSE,
+    clause="IEC 60268-16 C.3.3",
 )
 def _chk_stipa_staircase_m05() -> Outcome:
     return _chk_stipa_staircase(0.5)
@@ -556,6 +567,8 @@ def _chk_stipa_staircase_m05() -> Outcome:
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2020 C.3.2",
     "STIPA direct method, Formula (C.1) signal at m=0.8",
+    basis=Basis.CLAUSE,
+    clause="IEC 60268-16 C.3.3",
 )
 def _chk_stipa_staircase_m08() -> Outcome:
     return _chk_stipa_staircase(0.8)
@@ -565,6 +578,8 @@ def _chk_stipa_staircase_m08() -> Outcome:
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2020 C.3.3",
     "Indirect method: exponential decay RT60=1 s vs Schroeder MTF",
+    basis=Basis.CLAUSE,
+    clause="IEC 60268-16 C.3.3",
 )
 def _chk_sti_indirect_expdecay() -> Outcome:
     # Ed.5 indirect-method verification: sine carriers in all seven bands
@@ -582,7 +597,7 @@ def _chk_sti_indirect_expdecay() -> Outcome:
     m_formula = _schroeder_m(rt60)
     expected = float(_sti_from_mtf(np.tile(m_formula, (_NUM_STI_BANDS, 1))).sti)
     computed = float(ph.speech.sti_from_impulse_response(x, _FS).sti)
-    return numeric(expected, computed, 0.005, places=4)
+    return numeric(expected, computed, 0.01, places=4)
 
 
 @register(
@@ -590,6 +605,7 @@ def _chk_sti_indirect_expdecay() -> Outcome:
     "IEC 60268-16:2020 C.3.3",
     "Indirect method: worst m-value of the decays RT60 = 0.125 s to 8 s "
     "in each octave band",
+    basis=Basis.MASK,
 )
 def _chk_sti_indirect_m_values() -> Outcome:
     # The whole of the C.3.3 verification, where the row above is one decay:
@@ -646,6 +662,7 @@ def _pair_attenuations(ratio: float) -> list[tuple[float, int, int]]:
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2020 A.3.2",
     "Analysis bands: attenuation at the 14 band edges",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sti_pair_edges() -> Outcome:
     # A.3.2 on the octave filters of the indirect method: "the roll-offs of
@@ -657,13 +674,14 @@ def _chk_sti_pair_edges() -> Outcome:
     edges = [found[0] for found in _pair_attenuations(math.sqrt(_OCTAVE_RATIO))]
     half_power = 10.0 * math.log10(2.0)
     farthest = max(edges, key=lambda edge: abs(edge - half_power))
-    return numeric(half_power, farthest, 0.05, unit="dB", places=4)
+    return numeric(half_power, farthest, 1e-6, unit="dB", places=9)
 
 
 @register(
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2020 A.3.2",
     "Analysis bands: least attenuation at the centre of an adjacent band, 48 kHz",
+    basis=Basis.MASK,
 )
 def _chk_sti_pair_adjacent_centres() -> Outcome:
     # The same paragraph: the filters shall "provide 42 dB minimum attenuation
@@ -690,6 +708,7 @@ def _chk_sti_pair_adjacent_centres() -> Outcome:
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2020 C.4.2",
     "Filter-bank slope: +41 dB unmodulated tone one octave below 125 Hz",
+    basis=Basis.MASK,
 )
 def _chk_sti_filter_slope() -> Outcome:
     # Ed.5 filter-slope verification: a fully modulated 125 Hz carrier plus
@@ -745,6 +764,8 @@ def _chk_sti_filter_slope() -> Outcome:
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2020 A.2.2 (audio path)",
     "Weighting factors: modulated 500 Hz + 1 kHz pair through stipa()",
+    basis=Basis.CLAUSE,
+    clause="IEC 60268-16 C.3.3",
 )
 def _chk_sti_weighting_pair_audio() -> Outcome:
     # Ed.5 weighting-factor verification through the full audio path:
@@ -753,13 +774,15 @@ def _chk_sti_weighting_pair_audio() -> Outcome:
     # Certified WAV bench worst deviation vs the identity: below 0.00001 STI.
     x = _stipa_sine_signal(1.0, bands=(2, 3), flat_levels=True)
     computed = float(ph.speech.stipa(x, _FS).sti)
-    return numeric(0.398, computed, 0.005, places=4)
+    return numeric(0.398, computed, 0.01, places=4)
 
 
 @register(
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2020 A.3.1.2 (audio path)",
     "Filter-bank phase: half-octave edge carriers at TI=0.9",
+    basis=Basis.CLAUSE,
+    clause="IEC 60268-16 C.3.3",
 )
 def _chk_sti_edge_carriers() -> Outcome:
     # Ed.5 filter-bank phase-distortion verification: two sine carriers
@@ -783,6 +806,7 @@ _SYSMEAS = "System measurement (Golay / Kirkeby / Mueller-Massarani)"
     _SYSMEAS,
     "Havelock 2008 Part I Ch. 6 (Xiang), Eq. (2)",
     "Golay pair: sum of periodic autocorrelations = 2L*delta (L = 4096)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_golay_complementary() -> Outcome:
     a, b = ph.room.golay_pair(12)
@@ -807,6 +831,7 @@ def _chk_golay_complementary() -> Outcome:
     _SYSMEAS,
     "Havelock 2008 Part I Ch. 6 (Xiang), Eq. (4)",
     "Golay chain recovers a delay+gain system IR (noiseless, exact)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_golay_recovery() -> Outcome:
     pair = ph.room.golay_pair(10)
@@ -835,6 +860,7 @@ def _sysmeas_inverse() -> InverseFilterResult:
     _SYSMEAS,
     "Kirkeby & Nelson 1999 Eq. (17) / Mueller-Massarani 2001 Sec. 3.1",
     "In-band equalization residue equals eps/(|H|^2 + eps) bin by bin",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_kirkeby_in_band() -> Outcome:
     res = _sysmeas_inverse()
@@ -852,6 +878,7 @@ def _chk_kirkeby_in_band() -> Outcome:
     _SYSMEAS,
     "Kirkeby & Nelson 1999 (max of x/(x^2+eps) = 1/(2*sqrt(eps)))",
     "Out-of-band inverse-filter gain within the regularization cap",
+    basis=Basis.MASK,
 )
 def _chk_kirkeby_out_of_band() -> Outcome:
     res = _sysmeas_inverse()
@@ -869,6 +896,7 @@ def _chk_kirkeby_out_of_band() -> Outcome:
     _SYSMEAS,
     "Mueller-Massarani 2001 Secs. 4.2-4.3 (group-delay synthesis)",
     "Shaped sweep's Welch spectrum follows the pink target, in-band",
+    basis=Basis.SIMULATION,
 )
 def _chk_shaped_sweep_pink() -> Outcome:
     res = ph.room.shaped_sweep_signal(_FS, 50.0, 5000.0, 2.0, target="pink")

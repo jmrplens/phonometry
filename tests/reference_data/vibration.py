@@ -1166,7 +1166,9 @@ ISO2631_5_R_FEMALE = 0.97  # cumulative stress variable R (Formula C.3).
 # Exact recomputation of NOTE 5 (mz = 0.025, Sage = 0.039, b = 20, n = 20)
 # gives R = 0.9621, which rounds to 0.96; the printed 0.97 is a last-digit
 # inconsistency of the standard's own note (the male path reproduces the
-# printed 1.22 exactly with the identical code). Tolerance 0.01 covers it.
+# printed 1.22 exactly with the identical code), registered in docs/ERRATA.md.
+# Checks compare with the corrected value at half a unit of its last digit.
+ISO2631_5_R_FEMALE_CORRECTED = 0.96
 
 # ISO 2631-5:2018 Annex D, Table D.1: digital-filter realization of the
 # clause 5.2 seat-to-spine transfer function (Formula 1) at fs = 256 Hz,
@@ -1273,6 +1275,7 @@ def sdof_gaussian_impact(
     mass_kg: float = ISO7626_5_MASS_KG,
     peak_n: float = ISO7626_5_PEAK_N,
     pulse_time_s: float = ISO7626_5_PULSE_TIME_S,
+    samples: int = ISO7626_5_SAMPLES,
 ) -> tuple[np.ndarray, np.ndarray]:
     r"""Force and exact response of an SDOF resonator struck by a Gaussian pulse.
 
@@ -1287,9 +1290,12 @@ def sdof_gaussian_impact(
 
     :param damping_ratio: Damping ratio of the resonator, in (0, 1).
     :param quantity: ``"acceleration"``, ``"velocity"`` or ``"displacement"``.
-    :return: ``(force, response)``, one record each of 4096 samples at 4096 Hz.
+    :param samples: Length of each record, 4096 by default; a longer one moves
+        the end of the record further from the decay it truncates.
+    :return: ``(force, response)``, one record each of ``samples`` samples at
+        4096 Hz.
     """
-    fs, n, sigma_t = ISO7626_5_FS_HZ, ISO7626_5_SAMPLES, ISO7626_5_PULSE_SIGMA_S
+    fs, n, sigma_t = ISO7626_5_FS_HZ, samples, ISO7626_5_PULSE_SIGMA_S
     t = np.arange(n) / fs
     omega_n = 2.0 * math.pi * natural_frequency_hz
     pole = complex(

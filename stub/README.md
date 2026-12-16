@@ -2,8 +2,8 @@
 
 Same author, same project, grown well past what the old name described. The
 package you installed for fractional octave-band filtering now runs
-2025 conformance checks across 112 domains, against
-230 normative designations and 121 further published sources, and reaches
+2014 conformance checks across 112 domains, against
+230 normative designations and 120 further published sources, and reaches
 from filters, weighting and sound level metrology to psychoacoustics, rooms
 and buildings, materials, vibration, environmental, aircraft and underwater
 acoustics, electroacoustics and wave simulation. Every metric is implemented

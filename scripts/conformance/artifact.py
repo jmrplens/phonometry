@@ -49,6 +49,7 @@ from .registry import (
     _ROOT,
     CHECKS,
     NOISE_FLOOR,
+    Basis,
     Kind,
     Outcome,
     Verdict,
@@ -69,8 +70,13 @@ if TYPE_CHECKING:
 #: which also changes what ``counts.designations`` and ``counts.sources``
 #: measure. Three since ``counts.standards`` is ``counts.citation_groups``: the
 #: figure counts citation strings, and under its old name it was published as
-#: a count of standards.
-SCHEMA = 3
+#: a count of standards. Four since every check carries the window its value
+#: has to fall in (``range``), where its limit comes from (``basis``) and, for
+#: a row that judges many cells at once, how many (``cells``, with ``share``
+#: where the deviation is the worst cell's share of its allowance), and the
+#: source's spelling of a printed value its limit is half a unit of
+#: (``expected.printed``).
+SCHEMA = 4
 
 #: Where the document is committed. Beside the Markdown it generates, in the
 #: directory the project already declares as the home of its numerical
@@ -214,6 +220,9 @@ def _expected_document(outcome: Outcome) -> dict[str, Any]:
         "value": None if side.value is None else _exact(side.value),
         "label": side.label,
         "record": None if side.record is None else dict(side.record),
+        # The source's own spelling, trailing zeros kept, where the float
+        # cannot say which digit the source prints last.
+        "printed": side.printed,
     }
 
 
@@ -320,6 +329,42 @@ def _binding_document(outcome: Outcome) -> dict[str, Any] | None:
     }
 
 
+def _basis_document(check: Check, reference: Reference) -> dict[str, Any] | None:
+    """Where a check's limit comes from, or ``None`` where it declares nothing.
+
+    The clause of a clause tolerance or a mask is the one the check names, or
+    else the first clause its citation gives, written with its document.
+    """
+    if check.basis is None:
+        return None
+    clause = check.clause
+    if clause is None and check.basis in (Basis.CLAUSE, Basis.MASK):
+        cited = next(
+            (document for document in documents(reference) if document.clause),
+            None,
+        )
+        if cited is not None:
+            edition = f":{cited.edition}" if cited.edition else ""
+            clause = f"{cited.designation}{edition} {cited.clause}"
+    return {"name": str(check.basis), "clause": clause, "terms": check.terms}
+
+
+def _range_document(document: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The accepted range of a check, its bounds stored as the limit made them.
+
+    The bounds come from the published expected value and limit, or from a
+    mask's published band, so they are not rounded; the point judged is the
+    computed value or deviation the document already stores rounded.
+    """
+    window = metrics.accepted_range(document)
+    if window is None:
+        return None
+    for key in ("lower", "upper", "centre"):
+        if window.get(key) is not None:
+            window[key] = _exact(window[key])
+    return window
+
+
 def _check_document(
     check: Check, outcome: Outcome, reference: Reference
 ) -> dict[str, Any]:
@@ -332,6 +377,20 @@ def _check_document(
     }
     places = deviation_places(outcome.precision, metrics.limit(judged))
     value = _written(deviation.value, outcome, lambda number: _rounded(number, places))
+    document = _check_fields(check, outcome, reference, judged, value)
+    document["range"] = _range_document(document)
+    return document
+
+
+def _check_fields(
+    check: Check,
+    outcome: Outcome,
+    reference: Reference,
+    judged: Mapping[str, Any],
+    value: float | None,
+) -> dict[str, Any]:
+    """Every field of one check but its accepted range."""
+    deviation = outcome.deviation
     return {
         "id": check_id(check),
         "domain": slug(check.domain),
@@ -364,6 +423,11 @@ def _check_document(
         "binding": judged["binding"],
         "precision": outcome.precision,
         "verdict": str(outcome.verdict),
+        "basis": _basis_document(check, reference),
+        "cells": outcome.cells,
+        # Written only where it is true: a deviation in the unit of the row
+        # is the default and needs no word.
+        "share": True if outcome.share else None,
     }
 
 

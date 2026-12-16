@@ -35,11 +35,12 @@ from typing import TYPE_CHECKING, Any
 
 from . import marks
 from .artifact import ARTIFACT_PATH, load, write
+from .basis import basis_text, used_text
+from .columns import computed_text, range_text
 from .metrics import limit, utilisation
 from .registry import (
     _ROOT,
     Kind,
-    ToleranceMode,
     Verdict,
     _fmt,
     _headroom,
@@ -124,10 +125,11 @@ def _used(check: Mapping[str, Any]) -> str:
     """How much of its published limit a check's deviation consumes.
 
     Blank where the question has no answer, which is a check that declares no
-    tolerance or a mask bounded on one side only.
+    tolerance or a mask bounded on one side only. For the worst of N printed
+    cells the share an exact computation is expected to spend stands beside
+    it (:func:`~conformance.basis.used_text`).
     """
-    fraction = utilisation(check)
-    return "-" if fraction is None else f"{fraction * 100:.0f} %"
+    return used_text(check)
 
 
 def _cell(text: object) -> str:
@@ -293,13 +295,14 @@ def _closest_section(document: Mapping[str, Any]) -> str:
         "precision before any rounding. These are the rows a change is most "
         "likely to push over.</sub>",
         "",
-        "| Standard | Quantity | Computed | &#916; | Used |",
-        "|:---|:---|:---|:---|:---:|",
+        "| Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis |",
+        "|:---|:---|:---|:---|:---|:---:|:---|",
     ]
     lines += [
         f"| {_cell(check['reference']['cite'])} | {_cell(check['quantity'])} "
+        f"| {_cell(range_text(check))} "
         f"| {_cell(computed_text(check))} | {_cell(deviation_text(check))} "
-        f"| {_used(check)} |"
+        f"| {_used(check)} | {_cell(basis_text(check))} |"
         for check in ranked[:_CLOSEST_ROWS]
     ]
     return "\n".join(lines)
@@ -325,39 +328,6 @@ def _verdict_legend(verdicts: Sequence[str]) -> str:
         "colours do, so a reader who cannot separate the hues can still tell "
         "them apart.</sub>"
     )
-
-
-def expected_text(check: Mapping[str, Any]) -> str:
-    """The Expected column of one row.
-
-    A check that gave its normative side a label prints the label: the label is
-    there precisely because the value alone does not say what the standard
-    requires ("class 1", "m >= 0.5 (C.4.2 pass criterion)"). Everything else
-    prints the value and the limit it is judged against, which is the pairing
-    the whole report exists to show. An absolute limit prints at the decimals
-    its deviation does: at the check's own precision a 1e-9 limit read +/-0
-    beside a deviation of 6e-11 and a share of 6 %, and a 0.0005 limit read
-    +/-0.001.
-    """
-    side, tolerance = check["expected"], check.get("tolerance")
-    if "label" in side:
-        return str(side["label"])
-    unit = check.get("unit", "")
-    value = _fmt(side["value"], unit, check["precision"])
-    if tolerance is None or "value" not in tolerance:
-        return value
-    if tolerance["mode"] == str(ToleranceMode.RELATIVE):
-        return f"{value} (+/-{tolerance['value'] * 100:g}%)"
-    places = deviation_places(check["precision"], limit(check))
-    return f"{value} (+/-{_fmt(tolerance['value'], unit, places)})"
-
-
-def computed_text(check: Mapping[str, Any]) -> str:
-    """The Computed column of one row."""
-    side = check["computed"]
-    if "label" in side:
-        return str(side["label"])
-    return _fmt(side["value"], check.get("unit", ""), check["precision"])
 
 
 def deviation_text(check: Mapping[str, Any]) -> str:
@@ -426,14 +396,23 @@ def render_markdown(document: Mapping[str, Any] | None = None) -> tuple[str, int
         (
             f"{summary}." if not failing else f"{summary} - **{failing} failing**.",
             "",
-            "<sub><b>&#916;</b> is the difference between the computed value and "
-            "the one the standard publishes. <b>Used</b> is how much of that "
-            "clause's published tolerance the difference consumes: 100 % means it "
+            "<sub><b>Accepted range</b> is the window the computed value has to "
+            "fall in, printed at the decimals of its limit; a mask open on one "
+            "side shows its single bound. <b>&#916;</b> is the difference between "
+            "the computed value and the one the standard publishes. <b>Used</b> "
+            "is how much of the limit the difference consumes: 100 % means it "
             "sits exactly on the limit, 5 % means it uses a twentieth of the "
-            "allowance, and a dash means the clause states no two-sided tolerance "
-            "for the quantity, so there is no budget to spend. It is reported and "
-            "never used to decide a verdict, which is settled at full precision "
-            "before any rounding.</sub>",
+            "allowance, and a dash means the row states no two-sided limit, so "
+            "there is no budget to spend. For the worst of N printed cells the "
+            "share an exact computation is expected to spend, about N/(N+1), "
+            "stands beside it. It is reported and never used to decide a verdict, "
+            "which is settled at full precision before any rounding. "
+            "<b>Basis</b> says where the limit comes from: half a unit of the "
+            "printed digit, a clause's tolerance, a closed form at a numerical "
+            "tolerance, a limit propagated from rounded printed terms, the worst "
+            "of N printed cells, a simulation or an estimate at the error of its "
+            "own method, a mask a clause states, or a record compared "
+            "exactly.</sub>",
             "",
             "<sub>Each row pins a standard clause to its expected normative value "
             "and the value the library computes. Every section below is "
@@ -473,16 +452,16 @@ def render_markdown(document: Mapping[str, Any] | None = None) -> tuple[str, int
                 f"<summary><b>{domain_html}</b>: {pct:.0f}% "
                 f"({passed_d}/{total_d}){tail}</summary>",
                 "",
-                "| Standard | Quantity | Expected (norm) | Computed | &#916; | Used | "
-                "Status |",
-                "|:---|:---|:---|:---|:---|:---:|:---:|",
+                "| Standard | Quantity | Accepted range | Computed | &#916; | Used "
+                "| Basis | Status |",
+                "|:---|:---|:---|:---|:---|:---:|:---|:---:|",
             )
         )
         out.extend(
             f"| {_cell(check['reference']['cite'])} | {_cell(check['quantity'])} "
-            f"| {_cell(expected_text(check))} | {_cell(computed_text(check))} "
+            f"| {_cell(range_text(check))} | {_cell(computed_text(check))} "
             f"| {_cell(deviation_text(check))} | {_used(check)} "
-            f"| {_status(check['verdict'])} |"
+            f"| {_cell(basis_text(check))} | {_status(check['verdict'])} |"
             for check in rows
         )
         out.extend(("", "</details>", ""))

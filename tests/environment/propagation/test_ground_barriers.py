@@ -372,6 +372,14 @@ _SCREEN_GEOMETRIES = (
     (1.0, 50.0, 5.0, 100.0, 1.0),
     (1.0, 10.0, 6.0, 20.0, 1.0),
     (0.5, 2.0, 3.0, 60.0, 2.0),  # source near the screen face
+    (1.0, 1.0, 1.0 + 1e-6, 2.0, 1.0),  # edge 1e-6 m above it, midway along 2 m
+)
+
+# The two shadow-boundary values the module docstring quotes, with the
+# frequency and geometry (hs, xb, hb, xr, hr) each is quoted for.
+_DOCSTRING_SHADOW_BOUNDARY = (
+    (500.0, (1.0, 50.0, 1.0 + 1e-3, 100.0, 1.0)),
+    (20.0, (1.0, 1.0, 1.0 + 1e-6, 2.0, 1.0)),
 )
 
 
@@ -421,15 +429,25 @@ def test_exact_barrier_at_shadow_boundary_stays_under_6_db() -> None:
     assert np.all(np.diff(il) > 0.0)
     # The image term is not always small: where X+ is small (20 Hz, edge on
     # the sight line midway along 2 m) the loss is far from 6 dB. Both values
-    # are the ones the module docstring quotes.
-    far = environment.barrier_insertion_loss(
-        [500.0], 1.0, 50.0, 1.0 + 1e-3, 100.0, 1.0, method="exact"
-    ).insertion_loss[0]
-    near = environment.barrier_insertion_loss(
-        [20.0], 1.0, 1.0, 1.0 + 1e-6, 2.0, 1.0, method="exact"
-    ).insertion_loss[0]
-    assert far == pytest.approx(5.86, abs=0.005)
-    assert near == pytest.approx(1.94, abs=0.005)
+    # are held to the printed Eq. (9.19), not to the library.
+    for freq, geometry in _DOCSTRING_SHADOW_BOUNDARY:
+        exact = environment.barrier_insertion_loss(
+            [freq], *geometry, method="exact"
+        ).insertion_loss[0]
+        assert exact == pytest.approx(_eq_9_19_il(freq, *geometry), rel=0.0, abs=1e-8)
+
+
+def test_the_module_docstring_quotes_eq_9_19_at_the_shadow_boundary() -> None:
+    # A documentation pin: the docstring rounds the printed Eq. (9.19) to two
+    # decimals. The library is held to the equation itself above.
+    quoted = [
+        f"{_eq_9_19_il(freq, *geometry):.2f} dB at {freq:.0f} Hz"
+        for freq, geometry in _DOCSTRING_SHADOW_BOUNDARY
+    ]
+    assert quoted == ["5.86 dB at 500 Hz", "1.94 dB at 20 Hz"]
+    docstring = " ".join((ground_barriers.__doc__ or "").split())
+    for text in quoted:
+        assert text in docstring
 
 
 def test_thick_barrier_attenuates_more_than_thin_screen() -> None:

@@ -24,7 +24,14 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, aircraft_test_data, count, numeric, register
+from ..registry import (
+    Outcome,
+    aircraft_test_data,
+    count,
+    numeric,
+    register,
+    within_cells,
+)
 
 if TYPE_CHECKING:
     from types import ModuleType
@@ -41,8 +48,8 @@ _AIRCRAFT = "Aircraft noise (ICAO Annex 16 / IEC 61265)"
 )
 def _chk_ecac_noise_fraction() -> Outcome:
     # A half-infinite segment (Sp at the start) receives half the energy: −3.01 dB.
-    got = float(ph.aircraft.noise_fraction(0.0, 10_000.0, 100.0))
-    return numeric(-10.0 * math.log10(2.0), got, 1e-3, unit="dB", places=4)
+    got = float(ph.aircraft.noise_fraction(0.0, 1.0e9, 100.0))
+    return numeric(-10.0 * math.log10(2.0), got, 1e-9, unit="dB", places=4)
 
 
 @register(
@@ -65,7 +72,7 @@ def _chk_ecac_event_level() -> Outcome:
     ]
     vref = 160.0 * 0.514444
 
-    xs = np.linspace(-40000.0, 40000.0, 801)
+    xs = np.linspace(-400000.0, 400000.0, 801)
     path = np.column_stack(
         [
             xs,
@@ -86,7 +93,7 @@ def _chk_ecac_event_level() -> Outcome:
         + ph.aircraft.engine_installation_correction(beta, "wing")
         - ph.aircraft.lateral_attenuation(beta, 300.0)
     )
-    return numeric(expected, float(got), 1e-2, unit="dB", places=3)
+    return numeric(expected, float(got), 1e-9, unit="dB", places=3)
 
 
 @register(
@@ -117,9 +124,9 @@ def _chk_ecac_workbook_segment() -> Outcome:
     # workbook lists β = 4.2226°, lateral displacement 81363.28 ft (24799.6 m)
     # and Λ = 6.3769 dB. Here we anchor the Λ(β, ℓ) formula to those reference
     # values (the β/φ geometry itself is validated in tests/test_airport_noise).
-    beta_ref, lateral_m = 4.2225708673, 81363.2829 * 0.3048
+    beta_ref, lateral_m = 4.2225708672848326, 81363.282937365 * 0.3048
     got = float(ph.aircraft.lateral_attenuation(beta_ref, lateral_m))
-    return numeric(6.3768594165, got, 1e-2, unit="dB", places=4)
+    return numeric(6.376859416549976, got, 1e-9, unit="dB", places=4)
 
 
 @register(
@@ -130,8 +137,11 @@ def _chk_ecac_workbook_segment() -> Outcome:
 def _chk_ecac_start_of_roll() -> Outcome:
     # ECAC Doc 29 5th ed. Vol 3 Part 1 workbook, case JETFDC: at ψ = 112.8895°,
     # dSOR = 217.09 m the turbofan directivity (Eq. 4-24a) is +0.3196 dB.
-    got = float(ph.aircraft.start_of_roll_directivity(112.889545, 217.0934, "jet"))
-    return numeric(0.31961, got, 1e-2, unit="dB", places=4)
+    psi = math.degrees(math.acos(-277.0333103634763 / 712.241184677967))
+    got = float(
+        ph.aircraft.start_of_roll_directivity(psi, 712.2487410040754 * 0.3048, "jet")
+    )
+    return numeric(0.3196123952545804, got, 1e-11, unit="dB", places=4)
 
 
 @register(
@@ -143,9 +153,13 @@ def _chk_ecac_start_of_roll_prop() -> Outcome:
     # Same workbook, case PROPDC: at ψ = 128.1824°, dSOR = 254.44 m the turboprop
     # directivity (Eq. 4-24b) is +1.0943 dB.
     got = float(
-        ph.aircraft.start_of_roll_directivity(128.182381, 254.4361, "turboprop")
+        ph.aircraft.start_of_roll_directivity(
+            math.degrees(math.acos(-516.0232856301305 / 834.7574985665256)),
+            834.7639458694055 * 0.3048,
+            "turboprop",
+        )
     )
-    return numeric(1.09434, got, 1e-2, unit="dB", places=4)
+    return numeric(1.09434433842398, got, 1e-8, unit="dB", places=4)
 
 
 @register(
@@ -162,7 +176,7 @@ def _chk_doc29_event_assembly() -> Outcome:
     workbook = aircraft_test_data("doc29_workbook_data")
     rows = workbook.SEGMENTS[("JETFDS", "R03")]
     total = 10.0 * math.log10(sum(10.0 ** (r[-1] / 10.0) for r in rows))
-    return numeric(workbook.B1[("JETFDS", "R03")], total, 1e-2, unit="dB", places=3)
+    return numeric(workbook.B1[("JETFDS", "R03")], total, 0.005, unit="dB", places=4)
 
 
 # ARP 5534 §3.2.2 splits the SAE Method at a mid-band attenuation of
@@ -192,30 +206,30 @@ def _arp5534_at_split(offset: float) -> float:
 @register(
     _AIRCRAFT,
     "SAE ARP 5534 low branch at the split (Eq. 7)",
-    "SAE-Method δ_B just below δ_t = 150 dB vs the printed Eq. 8 value there, dB",
+    "SAE-Method δ_B just below δ_t = 150 dB against Eq. 7 written out, dB",
 )
 def _chk_arp5534_continuity() -> Outcome:
-    # Printed Eq. 8, 9.2 + 0.765 · 150 = 123.95 dB, against the library on its
-    # Eq. 7 branch. The two printed branches do not meet to the digit: Eq. 7
-    # gives 123.953 dB there, a step of 0.003 dB, which is the tolerance's
-    # reason for being 0.01 dB rather than tighter.
-    return numeric(
-        9.2 + 0.765 * 150.0, _arp5534_at_split(-1e-9), 0.01, unit="dB", places=3
-    )
+    # The library on its Eq. 7 branch just below the split, against Eq. 7 with
+    # its printed constants at the same δ_t, at a numerical tolerance. The two
+    # printed branches do not meet to the digit there (123.953 dB against
+    # 123.95 dB), so each is held to its own formula.
+    a, b, c, d, e = 0.867942, 0.111761, 0.95824, 0.008191, 1.6
+    dt = 150.0 * (1.0 - 1e-9)
+    eq7 = a * dt * (1.0 + b * (c - d * dt)) ** e
+    return numeric(eq7, _arp5534_at_split(-1e-9), 1e-9, unit="dB", places=3)
 
 
 @register(
     _AIRCRAFT,
     "SAE ARP 5534 high branch at the split (Eq. 8)",
-    "SAE-Method δ_B just above δ_t = 150 dB vs the printed Eq. 7 value there, dB",
+    "SAE-Method δ_B just above δ_t = 150 dB against Eq. 8 written out, dB",
 )
 def _chk_arp5534_high_branch() -> Outcome:
-    # The mirror of the row above: printed Eq. 7 at the split against the
-    # library on its Eq. 8 branch, so a wrong constant in either printed
-    # formula has a row that fails on it.
-    a, b, c, d, e = 0.867942, 0.111761, 0.95824, 0.008191, 1.6
-    eq7 = a * 150.0 * (1.0 + b * (c - d * 150.0)) ** e
-    return numeric(eq7, _arp5534_at_split(1e-9), 0.01, unit="dB", places=3)
+    # The mirror of the row above: the library on its Eq. 8 branch against
+    # Eq. 8, so a wrong constant in either printed formula has a row that
+    # fails on it.
+    eq8 = 9.2 + 0.765 * 150.0 * (1.0 + 1e-9)
+    return numeric(eq8, _arp5534_at_split(1e-9), 1e-9, unit="dB", places=3)
 
 
 @register(
@@ -730,7 +744,7 @@ def _chk_ac_epnl() -> Outcome:
     epnl = ph.aircraft.epnl_from_pnlt(
         np.array(_ETM_PNLTR_44), np.array(_ETM_DTR_44)
     ).epnl
-    return numeric(92.61892, epnl, 1e-2, unit="EPNdB", places=3)
+    return numeric(92.61892, epnl, 5e-6, unit="EPNdB", places=6)
 
 
 @register(
@@ -912,10 +926,9 @@ def _chk_doc29_approach_thrust() -> Outcome:
 
 #: The atmosphere of the worked example.
 _APPENDIX_D_AIR = {"temperature_c": 10.0, "relative_humidity_percent": 80.0}
-#: Half a unit of the last printed digit of the attenuation and level tables,
-#: with a hair for binary rounding.
-_HALF_MILLI_DB = 0.0005 + 1e-9
-_HALF_DECI_DB = 0.05 + 1e-9
+#: Half a unit of the last printed digit of the attenuation and level tables.
+_HALF_MILLI_DB = 0.0005
+_HALF_DECI_DB = 0.05
 
 
 def _appendix_d_tables() -> ModuleType:
@@ -933,9 +946,13 @@ def _appendix_d_increment(
 
 
 def _cells_within(got: object, printed: object, tolerance: object) -> int:
-    """How many cells of a table sit within their tolerance of the print."""
-    deviation = np.abs(np.asarray(got) - np.asarray(printed))
-    return int(np.count_nonzero(deviation <= np.asarray(tolerance)))
+    """How many cells of a table sit within their tolerance of the print.
+
+    A cell exactly half a unit from its print is a tie, which
+    :func:`~conformance.registry.within_cells` settles as the builders do.
+    """
+    deviation = np.asarray(got, dtype=float) - np.asarray(printed, dtype=float)
+    return int(np.count_nonzero(within_cells(deviation, np.asarray(tolerance))))
 
 
 @register(

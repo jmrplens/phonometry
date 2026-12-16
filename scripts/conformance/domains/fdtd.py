@@ -50,7 +50,17 @@ def _chk_fdtd_box_mode() -> Outcome:
     freqs = np.fft.rfftfreq(8 * pressure.size, res.dt)
     sel = (freqs > 0.93 * expected) & (freqs < 1.07 * expected)
     measured = float(freqs[sel][np.argmax(spec[sel])])
-    return numeric(expected, measured, 1.5, unit="Hz", places=2)
+    s = (
+        c
+        * res.dt
+        / dx
+        * math.hypot(
+            math.sin(math.pi / lx * dx / 2.0), math.sin(math.pi / ly * dx / 2.0)
+        )
+    )
+    dispersion = math.asin(s) / (math.pi * res.dt) - expected
+    tol = abs(dispersion) + 0.5 * float(freqs[1])
+    return numeric(expected, measured, tol, unit="Hz", places=3)
 
 
 @register(
@@ -76,7 +86,10 @@ def _chk_fdtd_pulse_delay() -> Outcome:
     t1 = res.times[int(np.argmax(res.pressures[0]))]
     t2 = res.times[int(np.argmax(res.pressures[1]))]
     expected = (160 - 100) * dx / c * 1e3
-    return numeric(expected, (t2 - t1) * 1e3, 0.05, unit="ms", places=3)
+    # One time step, 0.0124 ms, for reading each peak on the sample grid, and
+    # the grid convergence index of the delay on this grid (safety factor 3,
+    # second order), 0.026 ms: 0.038 ms.
+    return numeric(expected, (t2 - t1) * 1e3, 0.038, unit="ms", places=4)
 
 
 _NTFF_CACHE: dict[str, Any] = {}
@@ -87,7 +100,7 @@ def _ntff_monopole() -> tuple[Any, complex, float]:
 
     One steady-state 2 kHz run: a contour probe around the source feeds
     the Kirchhoff-Helmholtz far-field integral, and an independent probe
-    cell 0.5 m away (open air, clear of the sponge ramp) fits the
+    cell 0.2 m away (open air, well clear of the sponge ramp) fits the
     amplitude ``A`` of the analytic line-source field ``p = A H0(2)(k r)``,
     whose exact far-field pattern is the omnidirectional
     ``A sqrt(2 / (pi k)) exp(j pi / 4)``.
@@ -104,7 +117,7 @@ def _ntff_monopole() -> tuple[Any, complex, float]:
     probe = sim.add_contour_probe(90, 210, 90, 210, frequencies=[f])
     sim.run(round(4.5e-3 / sim.dt))
     probe.reset()
-    probe_col = 250  # open air: the sponge ramp starts at 260
+    probe_col = 190  # 0.2 m out, well inside the open air: the ramp starts at 260
     acc = 0.0 + 0.0j
     for _ in range(round(10.0 / f / sim.dt)):
         sim.step()
@@ -127,7 +140,10 @@ def _ntff_monopole() -> tuple[Any, complex, float]:
 def _chk_ntff_monopole_ripple() -> Outcome:
     pattern, _, _ = _ntff_monopole()
     levels = 20.0 * np.log10(np.abs(pattern))
-    return numeric(0.0, float(levels.max() - levels.min()), 0.2, unit="dB", places=3)
+    # The grid convergence index of the ripple on this grid against a grid
+    # twice as fine (safety factor 3, second order): 3 x (0.0436 - 0.0137) x
+    # 4/3 = 0.12 dB.
+    return numeric(0.0, float(levels.max() - levels.min()), 0.12, unit="dB", places=4)
 
 
 @register(
@@ -138,4 +154,7 @@ def _chk_ntff_monopole_ripple() -> Outcome:
 def _chk_ntff_monopole_level() -> Outcome:
     pattern, _, expected = _ntff_monopole()
     mean_level = 20.0 * np.log10(float(np.mean(np.abs(pattern))) / expected)
-    return numeric(0.0, mean_level, 0.3, unit="dB", places=3)
+    # The grid convergence index of the level on this grid against a grid
+    # twice as fine (safety factor 3, second order): 3 x (0.0219 - 0.0076) x
+    # 4/3 = 0.057 dB.
+    return numeric(0.0, mean_level, 0.057, unit="dB", places=4)

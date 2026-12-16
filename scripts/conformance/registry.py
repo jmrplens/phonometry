@@ -57,6 +57,7 @@ if TYPE_CHECKING:
     from types import ModuleType
 
     import numpy as np
+    from numpy.typing import ArrayLike
 
 # The checks do not re-type their expected values: they read the test suite's
 # shared tables (``reference_data``) and its worked-example helpers
@@ -476,6 +477,23 @@ def within(deviation: float, limit: float) -> bool:
         :data:`_TIE_SLACK` of it.
     """
     return abs(deviation) <= limit * (1.0 + _TIE_SLACK)
+
+
+def within_cells(deviation: ArrayLike, limit: ArrayLike) -> np.ndarray:
+    """Which cells of a table lie inside their limit, a decimal tie included.
+
+    The cell-wise form of :func:`within`, for a check that counts the cells of
+    a printed table that agree with the library, each against its own limit.
+
+    :param deviation: The signed deviation of each cell.
+    :param limit: The absolute limit of each cell, or one for all.
+    :return: A boolean array, ``True`` where the cell is within its limit.
+    """
+    import numpy as np  # noqa: PLC0415 - the registry imports numpy lazily
+
+    return np.abs(np.asarray(deviation, dtype=float)) <= np.asarray(
+        limit, dtype=float
+    ) * (1.0 + _TIE_SLACK)
 
 
 def expected_places(precision: int, limit: float | None) -> int:

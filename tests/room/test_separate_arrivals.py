@@ -472,9 +472,8 @@ def test_a_signed_zero_is_no_step_of_the_grid(zero: float) -> None:
     Rounding a small negative value to a grid in floating point gives -0.0,
     as rounding a noise to the int16 grid that way does to about half the
     samples it sends to zero (an int16 itself holds no negative zero). Were
-    either
-    zero read as a step, the grid would have a step of nothing and the noise
-    on it would read as separate arrivals.
+    either zero read as a step, the grid would have a step of nothing and the
+    noise on it would read as separate arrivals.
     """
     step = 1.0 / 32768.0
     record = np.full(400, zero)

@@ -763,9 +763,10 @@ energy of the last arrival or of the decay the record lacks, so a pair gives
 no T20 or T30, and no EDT while its reflection lies within 20 dB of the
 whole energy, while the long train of an image-source response keeps its
 T30. When
-zeros follow the last arrival past 50 ms or 80 ms, the late part there is
-none: $D_{50}$ is 1, and $C_{50}$ or $C_{80}$, the ratio of the early part
-to nothing, is NaN. A record that ends on its last arrival before 50 ms or
+the last arrival comes before 50 ms or 80 ms and the record runs on past
+that limit in zeros, the late part there is none: $D_{50}$ is 1, and
+$C_{50}$ or $C_{80}$, the ratio of the early part to nothing, is NaN; zeros
+after a later arrival leave it in the late part. A record that ends on its last arrival before 50 ms or
 80 ms says nothing of what follows, and $D_{50}$ and $C_{50}$, or $C_{80}$,
 are NaN. A measured response stored on integers, whose background noise lies
 under half a step, rounds most of its last tenth to zero too; the one-step
@@ -775,7 +776,7 @@ scatter left there is read as the noise it is, subtracted and truncated at.
 # `np`, `fs` and `room` are the imports of the first block.
 arrivals = np.zeros(int(0.25 * fs))
 arrivals[100] = 1.0                       # the direct sound
-arrivals[100 + int(0.2 * fs)] = 0.5       # one reflection 200 ms later, the end of the record
+arrivals[100 + int(0.2 * fs)] = 0.5       # one reflection 200 ms later, then 48 ms of zeros
 
 sparse = room.room_parameters(arrivals, fs, limits=(500.0, 2000.0))
 print((1000 * sparse.ts).round(1))        # [40. 40. 40.] ms: 0.25 x 0.2 s / 1.25

@@ -298,9 +298,9 @@ from a short decay; the upgrading guide lists every one with its size.
   no T20 or T30, and no EDT while its reflection lies within 20 dB of the
   whole energy, while the long train of an image-source response keeps
   its T30.
-  Where zeros follow the last arrival past 50 ms or 80 ms, the late part is
-  none: D50 is 1, and C50 or C80, the ratio of the early part to none, is
-  NaN. A record that ends on its last arrival before 50 ms or 80 ms says
+  Where the last arrival comes before 50 ms or 80 ms and zeros follow it
+  past that limit, the late part is none: D50 is 1, and C50 or C80, the
+  ratio of the early part to none, is NaN. A record that ends on its last arrival before 50 ms or 80 ms says
   nothing of what follows, and D50 and C50, or C80, are NaN. A record
   stored on integers whose background noise lies under half a step rounds
   most of its last tenth to zero as well; the one-step scatter left there

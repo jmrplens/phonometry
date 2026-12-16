@@ -33,6 +33,14 @@ import numpy as np
 import pytest
 
 from phonometry import room
+from phonometry.room._decay import (
+    analyse_band,
+    broadband_onset,
+    digital_silence,
+    ends_in_arrivals,
+    mostly_silence,
+    quantised_noise,
+)
 from phonometry.room._shared import BandBank
 
 FS = 48000
@@ -378,6 +386,36 @@ def test_the_centre_time_lies_inside_the_record(
     assert np.all((finite >= 0.0) & (finite <= 1.0))
 
 
+def test_a_forward_filter_rings_past_a_record_integrated_whole() -> None:
+    """The fallback to the whole integral keeps the forward filter's ringing.
+
+    Three bursts of 30 ms, at 1, at 0.5 after 200 ms and at 0.25 after
+    500 ms, end the record inside the last one: its last tenth is no digital
+    silence, but what follows the point where the 160 Hz third is said to
+    meet its noise mostly is, and the band is integrated whole. Filtered
+    forward, the band rings on after the last sample; filtered with that
+    ringing, the integral holds the band's whole energy. Without it, it read
+    0.19 dB low. Measured: 0.000001 dB.
+    """
+    burst = np.random.default_rng(5).standard_normal(1440)
+    burst *= np.exp(-5.0 * np.arange(burst.size) / burst.size)
+    record = np.zeros(FIRST + round(0.5 * FS) + burst.size)
+    for delay, amplitude in [(0.0, 1.0), (0.2, 0.5), (0.5, 0.25)]:
+        start = FIRST + round(delay * FS)
+        record[start : start + burst.size] += amplitude * burst
+    onset = broadband_onset(record, FS)
+    bank = BandBank(FS, (125.0, 200.0), 3)
+    third = 1
+    assert not ends_in_arrivals(record, onset)
+    integration = analyse_band(
+        record, FS, onset, bank, third, time_reversed=False, early=False
+    ).integration
+    assert integration.whole
+    whole = np.convolve(record, _band_impulse(bank, third))
+    oracle = np.sum(whole[onset.index + bank.pad(third) :] ** 2) / FS
+    assert integration.energy[0] == pytest.approx(oracle, rel=1e-6)
+
+
 # ---------------------------------------------------------------------------
 # A record stored on integers keeps its noise
 # ---------------------------------------------------------------------------
@@ -425,3 +463,22 @@ def test_an_int16_record_keeps_a_noise_under_half_a_step(
     assert np.all(np.isfinite(after.dynamic_range))
     np.testing.assert_array_equal(after.t30_valid, before.t30_valid)
     np.testing.assert_allclose(after.t30, before.t30, rtol=0.015)
+
+
+@pytest.mark.parametrize("zero", [0.0, -0.0], ids=["positive", "negative"])
+def test_a_signed_zero_is_no_step_of_the_grid(zero: float) -> None:
+    """Both signed zeros are silence, not the smallest step of the grid.
+
+    Rounding a small negative value to a grid gives -0.0, as storing a noise
+    on int16 does to about half the samples it sends to zero. Were either
+    zero read as a step, the grid would have a step of nothing and the noise
+    on it would read as separate arrivals.
+    """
+    step = 1.0 / 32768.0
+    record = np.full(400, zero)
+    record[0] = 1000.0 * step
+    record[100::3] = step * np.resize([1.0, -1.0, 2.0, -1.0], record[100::3].size)
+    stretch = record[100:]
+    assert mostly_silence(stretch)
+    assert quantised_noise(record, stretch)
+    assert not digital_silence(record, stretch)

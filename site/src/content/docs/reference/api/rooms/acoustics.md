@@ -284,11 +284,12 @@ range is evaluated; the early curve of such a response is the whole of
 what was recorded, with nothing added, and holds `-inf`. A response
 that ends in separate arrivals, with digital silence between them, is
 integrated whole and nothing is added to it; on its reverberation curve
-the level is that of the last arrival alone, or of the tail the decay
-line would add past the end of the record where that is higher, and on
-its early curve that of the last arrival alone, 0 dB for a single
-impulse, so that no range is read under the point where the arrivals
-stop.
+the level is, where a decay line could be fitted, that of the last
+arrival alone, or of the tail that line would add past the end of the
+record where that is higher, and `+inf` where none could, as for a
+single impulse; on its early curve it is that of the last arrival
+alone, 0 dB for a single impulse, so that no range is read under the
+point where the arrivals stop.
 
 **Attributes**
 
@@ -665,9 +666,9 @@ and its truncation. Each band is then integrated whole, nothing taken
 out and nothing added, so C50, C80, D50 and Ts are those of the record
 (Clause 6: "Other algorithms that provide similar results may be used"),
 and no decay time, EDT included, is read within 10 dB of the energy of
-its last arrival. Where digital silence follows its last arrival past
-50 ms or 80 ms, the late part is none: D50 is 1, and C50 or C80, the
-ratio of the early part to none, is NaN. A record that ends on its last
+its last arrival. Where its last arrival comes before 50 ms or 80 ms
+and digital silence follows it past that limit, the late part is none:
+D50 is 1, and C50 or C80, the ratio of the early part to none, is NaN. A record that ends on its last
 arrival before 50 ms or 80 ms says nothing of what follows: D50 and C50,
 or C80, are NaN.
 
@@ -766,11 +767,13 @@ could be fitted. A response that ends in separate arrivals, with digital
 silence between them (one computed from image sources), holds no noise
 and no tail: it is integrated whole, its `dynamic_range` is `inf`,
 and `truncation_level` is the level under which its curve holds no
-more decay, that of its last arrival alone or of the tail the decay line
-would add past its end, whichever is higher. `bandwidth` is the bandwidth of each band in Hz,
-`inf` for a broadband analysis: the value ISO 3382-1:2009, 7.1 prints
-for the octave and one-third-octave filters, the width of the band for
-another fraction. `early_decay_span` is the time, in seconds from the
+more decay: where a decay line could be fitted, that of its last arrival
+alone or of the tail that line would add past its end, whichever is
+higher, and `+inf` where none could, as for a single impulse.
+`bandwidth` is the bandwidth of each band in Hz, `inf` for a
+broadband analysis: the value ISO 3382-1:2009, 7.1 prints for the octave
+and one-third-octave filters, the width of the band for another
+fraction. `early_decay_span` is the time, in seconds from the
 start of the direct sound, the early curve takes to fall its first 10 dB.
 
 **Attributes**

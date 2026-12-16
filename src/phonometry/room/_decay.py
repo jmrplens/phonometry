@@ -68,6 +68,7 @@ import numpy as np
 from scipy import fft, signal
 
 from .._internal.boundary import settled
+from .._internal.validation import exactly_nonzero
 from ._shared import (
     MIN_LINE_FIT_POINTS,
     NO_DECAY_SLOPE_DB_PER_S,
@@ -364,7 +365,7 @@ def quantised_noise(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> boo
     :return: Whether the stretch holds background noise quantised on the
         grid of the record.
     """
-    nonzero = np.abs(x[x != 0.0])
+    nonzero = np.abs(x[exactly_nonzero(x)])
     if not nonzero.size:
         return False
     step = float(np.min(nonzero))
@@ -373,7 +374,7 @@ def quantised_noise(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> boo
     steps = nonzero / step
     if not np.allclose(steps, np.round(steps), rtol=0.0, atol=_GRID_TOLERANCE_STEPS):
         return False
-    held = np.abs(stretch[stretch != 0.0])
+    held = np.abs(stretch[exactly_nonzero(stretch)])
     return (
         held.size >= _QUANTISED_NOISE_MIN_SAMPLES
         and float(np.median(held)) < _QUANTISED_NOISE_MAX_MEDIAN_STEPS * step
@@ -1308,6 +1309,12 @@ def analyse_band(
     if integration.seen and digital_silence(
         x, x[max(integration.stop - lead, onset.start) :]
     ):
+        if bank is not None and not time_reversed and not arrivals:
+            # Integrated whole, the forward filter's ringing after the last
+            # sample counts too, as it does for a record that ends in arrivals.
+            band = bank.filter(index, x, trail=ring_down(bank, index))
+            q = band * band
+            del band
         integration = integrate(
             q,
             fs,

@@ -796,10 +796,11 @@ le siguen ceros. Ningún tiempo de decaimiento, EDT incluido, se lee a menos
 de 10 dB de la energía de la última llegada o del decaimiento que le falta al
 registro, así que un par no da T20 ni T30, ni EDT mientras su reflexión
 quede a menos de 20 dB de la energía total, mientras que el tren largo de una
-respuesta de fuentes imagen conserva su T30. Cuando los ceros siguen a la
-última llegada más allá de 50 ms u 80 ms, la parte tardía es nula: $D_{50}$
-vale 1, y $C_{50}$ o $C_{80}$, el cociente entre la parte temprana y nada, es
-NaN. Un registro que acaba en su última llegada antes de 50 ms u 80 ms no dice
+respuesta de fuentes imagen conserva su T30. Cuando la última llegada
+precede a 50 ms u 80 ms y el registro sigue en ceros más allá de ese límite,
+la parte tardía es nula: $D_{50}$ vale 1, y $C_{50}$ o $C_{80}$, el cociente
+entre la parte temprana y nada, es NaN; los ceros tras una llegada posterior
+la dejan en la parte tardía. Un registro que acaba en su última llegada antes de 50 ms u 80 ms no dice
 nada de lo que sigue, y $D_{50}$ y $C_{50}$, o $C_{80}$, son NaN. Una respuesta
 medida y guardada en enteros, cuyo ruido de fondo queda por debajo de medio
 escalón, también redondea a cero la mayor parte de su última décima parte; la
@@ -810,7 +811,7 @@ y se trunca en él.
 # `np`, `fs` y `room` son las importaciones del primer bloque.
 arrivals = np.zeros(int(0.25 * fs))
 arrivals[100] = 1.0                       # el sonido directo
-arrivals[100 + int(0.2 * fs)] = 0.5       # una reflexión 200 ms después, el final del registro
+arrivals[100 + int(0.2 * fs)] = 0.5       # una reflexión 200 ms después, y 48 ms de ceros
 
 sparse = room.room_parameters(arrivals, fs, limits=(500.0, 2000.0))
 print((1000 * sparse.ts).round(1))        # [40. 40. 40.] ms: 0,25 x 0,2 s / 1,25

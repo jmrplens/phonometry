@@ -1,0 +1,240 @@
+#  Copyright (c) 2026. Jose Manuel Requena Plens
+"""The gate against a conformance row that does not say where its limit comes from.
+
+``scripts/check_conformance_basis.py`` reads the committed artefact and refuses
+a row with no basis, a basis outside the vocabulary, and a basis its tolerance
+contradicts. The tests below hold the committed report to it, every shape it
+refuses, the shapes it lets through, and its copy of the vocabulary to the
+registry's.
+"""
+
+from __future__ import annotations
+
+import json
+import pathlib
+import sys
+from typing import TYPE_CHECKING, Any
+
+import pytest
+
+_SCRIPTS = str(pathlib.Path(__file__).resolve().parent.parent / "scripts")
+if _SCRIPTS not in sys.path:
+    sys.path.insert(0, _SCRIPTS)
+
+import check_conformance_basis as ccb
+from conformance import basis as words
+from conformance import metrics
+from conformance.registry import Basis
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
+
+
+def _scalar(
+    expected: float,
+    tolerance: float,
+    basis: Mapping[str, Any] | None,
+    **fields: Any,
+) -> dict[str, Any]:
+    """One scalar row of the artefact, judged at an absolute *tolerance*."""
+    row: dict[str, Any] = {
+        "id": "d/c/q",
+        "kind": "scalar",
+        "expected": {"value": expected},
+        "computed": {"value": expected},
+        "tolerance": {"mode": "absolute", "value": tolerance},
+        "deviation": {"value": 0.0},
+        "precision": 3,
+        "verdict": "pass",
+    }
+    if basis is not None:
+        row["basis"] = dict(basis)
+    row.update(fields)
+    return row
+
+
+def test_the_committed_report_declares_a_sound_basis_on_every_row() -> None:
+    """The tree as it stands: every row names a basis its tolerance agrees with."""
+    document = json.loads(ccb.ARTIFACT.read_text(encoding="utf-8"))
+    assert ccb.findings(document["checks"]) == []
+
+
+def test_the_guard_spells_the_vocabulary_the_registry_does() -> None:
+    """The guard and the wording module copy the names so they import nothing."""
+    assert tuple(str(name) for name in Basis) == ccb.NAMES == words.NAMES
+
+
+def test_a_row_with_no_basis_is_refused() -> None:
+    """A row that says nothing about its limit is the first thing refused."""
+    assert ccb.problems_of(_scalar(1.2, 0.05, None)) == ["declares no basis"]
+
+
+def test_a_row_of_words_still_declares_a_basis() -> None:
+    """A row with no tolerance has no limit to hold a name to, but needs one."""
+    row = _scalar(1.2, 0.05, None)
+    del row["tolerance"]
+    assert ccb.problems_of(row) == ["declares no basis"]
+    row["basis"] = {"name": "record"}
+    assert ccb.problems_of(row) == []
+
+
+def test_a_basis_outside_the_vocabulary_is_refused() -> None:
+    assert ccb.problems_of(_scalar(1.2, 0.05, {"name": "guess"})) == [
+        "declares 'guess', which is not a basis"
+    ]
+
+
+def test_a_printed_digit_at_half_a_unit_of_its_value_passes() -> None:
+    """1.2 at 0.05, and 1.20 at 0.005: the print may carry trailing zeros."""
+    assert ccb.problems_of(_scalar(1.2, 0.05, {"name": "printed-digit"})) == []
+    assert ccb.problems_of(_scalar(1.2, 0.005, {"name": "printed-digit"})) == []
+    assert ccb.problems_of(_scalar(120.0, 5.0, {"name": "printed-digit"})) == []
+
+
+def test_a_printed_digit_finer_than_its_limit_contradicts_it() -> None:
+    """1.23 printed has a last digit of 0.01, so 0.05 is not half a unit of it."""
+    problems = ccb.problems_of(_scalar(1.23, 0.05, {"name": "printed-digit"}))
+    assert len(problems) == 1
+    assert "has digits below it" in problems[0]
+
+
+def test_a_printed_digit_that_is_no_half_unit_contradicts_it() -> None:
+    problems = ccb.problems_of(_scalar(1.2, 0.03, {"name": "printed-digit"}))
+    assert problems == ["limit 0.03 is not half a unit of a decimal place"]
+
+
+def test_a_relative_printed_digit_contradicts_it() -> None:
+    row = _scalar(1.2, 0.05, {"name": "printed-digit"})
+    row["tolerance"]["mode"] = "relative"
+    assert ccb.problems_of(row) == ["a printed digit is an absolute limit"]
+
+
+def test_the_worst_of_one_cell_contradicts_its_name() -> None:
+    """A worst of N needs N of at least two, counted in the builder."""
+    row = _scalar(0.0, 0.05, {"name": "worst-of-cells"})
+    assert ccb.problems_of(row) == [
+        "counts None cells, and the worst of one is not one"
+    ]
+    assert ccb.problems_of(row | {"cells": 384}) == []
+
+
+def test_a_worst_of_cells_at_no_half_unit_contradicts_it() -> None:
+    row = _scalar(0.0, 0.1, {"name": "worst-of-cells"}, cells=6)
+    assert ccb.problems_of(row) == ["limit 0.1 is not half a unit of a decimal place"]
+
+
+def test_a_worst_share_is_judged_against_one() -> None:
+    """A share of each cell's own allowance is the worst of N at limit 1."""
+    share = _scalar(0.0, 1.0, {"name": "worst-of-cells"}, cells=5, share=True)
+    assert ccb.problems_of(share) == []
+    assert ccb.problems_of(share | {"tolerance": {"mode": "absolute", "value": 2.0}})
+
+
+def test_a_share_of_many_cells_is_not_one_printed_digit() -> None:
+    row = _scalar(0.0, 1.0, {"name": "printed-digit"}, cells=5, share=True)
+    assert ccb.problems_of(row) == [
+        "judges the worst of 5 cells, which is worst-of-cells"
+    ]
+
+
+def test_a_clause_names_its_clause_and_a_propagation_its_terms() -> None:
+    assert ccb.problems_of(_scalar(1.0, 0.1, {"name": "clause"})) == [
+        "declares a clause tolerance and names no clause"
+    ]
+    assert ccb.problems_of(_scalar(1.0, 0.1, {"name": "propagated"})) == [
+        "declares a propagated limit and no number of terms"
+    ]
+    named = {"name": "clause", "clause": "IEC 60268-16 C.3.3"}
+    assert ccb.problems_of(_scalar(1.0, 0.1, named)) == []
+    assert ccb.problems_of(_scalar(1.0, 0.1, {"name": "propagated", "terms": 2})) == []
+
+
+def test_a_closed_form_at_the_half_unit_of_its_own_print_is_a_printed_digit() -> None:
+    """2.5 at 0.05 is a printed figure at its half unit, whatever the row says."""
+    problems = ccb.problems_of(_scalar(2.5, 0.05, {"name": "closed-form"}))
+    assert len(problems) == 1
+    assert "which is a printed figure" in problems[0]
+    assert ccb.problems_of(_scalar(2.5, 1e-9, {"name": "closed-form"})) == []
+
+
+def test_a_mask_and_a_record_keep_to_their_shapes() -> None:
+    """A mask is judged as a mask, and a record compares exactly."""
+    assert ccb.problems_of(_scalar(1.0, 0.1, {"name": "mask"})) == [
+        "a scalar row cannot declare mask"
+    ]
+    assert ccb.problems_of(_scalar(1.0, 0.1, {"name": "record"})) == [
+        "a record compares exactly, not within 0.1"
+    ]
+    assert ccb.problems_of(_scalar(1.0, 0.0, {"name": "record"})) == []
+    masked = _scalar(0.0, 0.0, {"name": "clause", "clause": "Table 1"}, kind="mask")
+    masked["tolerance"]["mode"] = "mask"
+    assert ccb.problems_of(masked) == ["a mask row cannot declare clause"]
+
+
+def test_the_guard_fails_on_an_artefact_with_a_bad_row(tmp_path: pathlib.Path) -> None:
+    """The command exits 1 and names the row; on a sound artefact it exits 0."""
+    path = tmp_path / "conformance.json"
+    path.write_text(json.dumps({"checks": [_scalar(1.2, 0.05, None)]}), "utf-8")
+    assert ccb.main(["--artifact", str(path)]) == 1
+    good = _scalar(1.2, 0.05, {"name": "printed-digit"})
+    path.write_text(json.dumps({"checks": [good]}), "utf-8")
+    assert ccb.main(["--artifact", str(path)]) == 0
+
+
+@pytest.mark.parametrize(
+    ("row", "text"),
+    [
+        (_scalar(0.2, 0.005, {"name": "printed-digit"}), "0.195 ... 0.205 dB"),
+        (_scalar(0.707106781187, 1e-9, {"name": "closed-form"}), None),
+        (_scalar(12.3, 5.0, {"name": "clause", "clause": "X"}), "7.3 ... 17.3 dB"),
+    ],
+)
+def test_the_accepted_range_prints_at_the_decimals_of_its_limit(
+    row: dict[str, Any], text: str | None
+) -> None:
+    """The window prints at the decimals of its limit, never coarser than the value."""
+    row["unit"] = "dB"
+    window = metrics.accepted_range(row)
+    assert window is not None
+    if text is not None:
+        assert window["text"] == text
+    else:
+        assert window["text"] == "0.707106780 ... 0.707106782 dB"
+    assert window["centre"] == row["expected"]["value"]
+
+
+def test_a_one_sided_mask_shows_its_single_bound() -> None:
+    row = {
+        "kind": "mask",
+        "unit": "dB",
+        "tolerance": {"mode": "mask", "value": 0.0},
+        "deviation": {"value": 80.0},
+        "binding": {"lower": 75.0},
+        "precision": 1,
+    }
+    window = metrics.accepted_range(row)
+    assert window is not None
+    assert window["text"] == ">= 75 dB"
+    assert window["centre"] is None
+    assert window["value"] == 80.0
+
+
+def test_the_worst_of_n_cells_is_expected_near_its_limit() -> None:
+    """N/(N+1): 99.7 % of the allowance for 384 cells, beside the share spent."""
+    assert metrics.expected_share(384) == pytest.approx(0.9974, abs=1e-4)
+    row = _scalar(0.0, 0.05, {"name": "worst-of-cells"}, cells=384)
+    row["deviation"]["value"] = 0.05
+    assert words.used_text(row) == "100 % (expected about 99.7 % for 384 cells)"
+    assert words.basis_text(row) == "worst of 384 cells"
+
+
+def test_every_registered_row_declares_a_basis() -> None:
+    """The registry itself, before any row runs: the decorator carries it."""
+    import conformance_report  # noqa: PLC0415  (registers every row)
+
+    missing = [
+        f"{check.domain} / {check.standard} / {check.quantity}"
+        for check in conformance_report.CHECKS
+        if check.basis is None
+    ]
+    assert missing == []

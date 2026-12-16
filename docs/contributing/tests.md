@@ -756,3 +756,38 @@ row = numeric(printed, computed, 0.05 + 1e-9)  # a limit no page printed
 **Enforced by:** `scripts/check_conformance_rounding.py`, `make conformance-rounding`, `CI: guards-source/conformance-rounding`, review
 
 **Exceptions.** `EXEMPT` in `scripts/check_conformance_rounding.py`, keyed `'<module>.<check function>'`, each entry with its reason: a row whose clause prescribes the rounding it judges, such as a rating the standard defines on the rounded value. A rounding that only builds an input for the library, an index or a label is not the value judged and is not refused. The guard does not see a limit fitted to a measured worst case, which review holds to the source.
+
+<a id="t30"></a>
+### T30. Declare where every conformance row's limit comes from, in the basis vocabulary
+
+**Why.** The report prints for every row the window its value has to fall in and the share of it the row spends, and neither means anything to a reader who cannot tell a half unit of a printed digit from a clause's tolerance or a numerical one: 100 % used is a defect under a clause and the expected outcome for the worst of 384 printed cells, which spends about N/(N+1) of its allowance where the library is exact. So every row names its basis in `register(..., basis=...)`, from a closed vocabulary (`Basis` of `scripts/conformance/registry.py`): `PRINTED_DIGIT`, half a unit of the last digit the source prints; `CLAUSE`, a clause's tolerance, with `clause=` where it is not the clause the citation names; `CLOSED_FORM`, a closed form at a numerical tolerance; `PROPAGATED`, a limit carried from the half units of `terms=` rounded printed inputs; `WORST_OF_CELLS`, the worst of N printed cells each at half a unit, N counted in the builder (`numeric(..., cells=...)`, with `share=True` where the deviation is the worst cell's share of its allowance; `printed_share` sets both); `SIMULATION`, a simulation at its grid convergence index; `MASK`, a band a clause states; `RECORD`, a fact compared exactly. A name the tolerance contradicts is worse than none, because the report prints it as the reason the window is as wide as it is: a printed digit whose limit is not half a unit of a digit the value is printed to, a worst of one cell, a clause with no clause.
+
+**Do**
+
+```python
+from conformance.registry import Basis, Outcome, numeric, register
+
+
+@register(
+    "Example",
+    "IEC 60268-7:2010 8.7.3.3 NOTE 1",
+    "Level of the 70 Hz tone, dB",
+    basis=Basis.PRINTED_DIGIT,
+)
+def _row() -> Outcome:
+    # -1.9 printed: half a unit of its last digit
+    return numeric(-1.9, -1.9137, 0.05, unit="dB", places=2)
+```
+
+**Don't**
+
+```py
+@register("Example", "ISO 1:2020 Table 1", "Level, dB")  # no basis
+@register("Example", "ISO 1:2020 Table 1", "Level, dB", basis=Basis.PRINTED_DIGIT)
+def _row() -> Outcome:
+    return numeric(-1.93, -1.9137, 0.05, unit="dB")  # 0.05 is no half unit of -1.93
+```
+
+**Enforced by:** `scripts/check_conformance_basis.py`, `make conformance-basis`, `CI: guards-package/conformance-basis`, `tests/test_check_conformance_basis.py`
+
+**Exceptions.** A row whose outcome is words only, with no tolerance, still declares a basis; the guard holds it to the vocabulary and has no limit to hold the name to.

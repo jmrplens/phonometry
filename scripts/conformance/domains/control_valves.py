@@ -213,7 +213,7 @@ def _chk_style_modifier() -> Outcome:
     Only with the 0.102 m of Equation (8c); the annex prints 0.010 m one row
     above, which would make it 3.0.
     """
-    return numeric(0.30, _style_modifier(), 5e-3, places=3)
+    return numeric(0.30, _style_modifier(), 5e-3, places=3, printed="0.30")
 
 
 @register(

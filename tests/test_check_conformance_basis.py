@@ -23,7 +23,7 @@ if _SCRIPTS not in sys.path:
 
 import check_conformance_basis as ccb
 from conformance import basis as words
-from conformance import metrics
+from conformance import metrics, registry
 from conformance.registry import Basis
 
 if TYPE_CHECKING:
@@ -64,6 +64,11 @@ def test_the_guard_spells_the_vocabulary_the_registry_does() -> None:
     assert tuple(str(name) for name in Basis) == ccb.NAMES == words.NAMES
 
 
+def test_the_guard_holds_a_closed_form_to_the_registry_s_ceiling() -> None:
+    """The ceiling is written out again in the guard, so it is asked."""
+    assert ccb.NUMERICAL_CEILING == registry.NUMERICAL_CEILING
+
+
 def test_a_row_with_no_basis_is_refused() -> None:
     """A row that says nothing about its limit is the first thing refused."""
     assert ccb.problems_of(_scalar(1.2, 0.05, None)) == ["declares no basis"]
@@ -85,17 +90,56 @@ def test_a_basis_outside_the_vocabulary_is_refused() -> None:
 
 
 def test_a_printed_digit_at_half_a_unit_of_its_value_passes() -> None:
-    """1.2 at 0.05, and 1.20 at 0.005: the print may carry trailing zeros."""
+    """1.2 at 0.05, 20 at 0.5; a trailing zero the float drops is spelled out."""
     assert ccb.problems_of(_scalar(1.2, 0.05, {"name": "printed-digit"})) == []
-    assert ccb.problems_of(_scalar(1.2, 0.005, {"name": "printed-digit"})) == []
-    assert ccb.problems_of(_scalar(120.0, 5.0, {"name": "printed-digit"})) == []
+    assert ccb.problems_of(_scalar(20.0, 0.5, {"name": "printed-digit"})) == []
+    spelled = _scalar(1.2, 0.005, {"name": "printed-digit"})
+    spelled["expected"]["printed"] = "1.20"
+    assert ccb.problems_of(spelled) == []
+    tens = _scalar(120.0, 5.0, {"name": "printed-digit"})
+    tens["expected"]["printed"] = "1.2E+2"
+    assert ccb.problems_of(tens) == []
 
 
 def test_a_printed_digit_finer_than_its_limit_contradicts_it() -> None:
     """1.23 printed has a last digit of 0.01, so 0.05 is not half a unit of it."""
     problems = ccb.problems_of(_scalar(1.23, 0.05, {"name": "printed-digit"}))
+    assert problems == [
+        "limit 0.05 is not half a unit of the last digit of the printed '1.23'"
+    ]
+
+
+@pytest.mark.parametrize(
+    ("expected", "limit", "printed"),
+    [(20.0, 0.005, None), (2.3, 0.0005, None), (20.0, 0.005, "20")],
+    ids=["whole-mm-s-at-0.005", "tenths-at-0.0005", "spelled-20-at-0.005"],
+)
+def test_a_printed_digit_coarser_than_its_limit_contradicts_it(
+    expected: float, limit: float, printed: str | None
+) -> None:
+    """A limit finer than the last printed digit is no half unit of it either.
+
+    DIN 4150-3 prints whole millimetres per second, and a row that held its
+    20 mm/s to 0.005 named a printed digit the page does not have.
+    """
+    row = _scalar(expected, limit, {"name": "printed-digit"})
+    if printed is not None:
+        row["expected"]["printed"] = printed
+    problems = ccb.problems_of(row)
     assert len(problems) == 1
-    assert "has digits below it" in problems[0]
+    assert "is not half a unit of the last digit of the printed" in problems[0]
+
+
+def test_a_printed_spelling_belongs_to_a_side_the_row_compares() -> None:
+    """The spelling is the print of the expected value, or of the computed one."""
+    row = _scalar(0.3010299956639812, 0.05, {"name": "printed-digit"})
+    row["computed"]["value"] = 0.3
+    row["expected"]["printed"] = "0.3"
+    assert ccb.problems_of(row) == []
+    row["expected"]["printed"] = "0.7"
+    assert ccb.problems_of(row) == [
+        "stores the printed '0.7', which is neither side it compares"
+    ]
 
 
 def test_a_printed_digit_that_is_no_half_unit_contradicts_it() -> None:
@@ -112,6 +156,7 @@ def test_a_relative_printed_digit_contradicts_it() -> None:
 def test_the_worst_of_one_cell_contradicts_its_name() -> None:
     """A worst of N needs N of at least two, counted in the builder."""
     row = _scalar(0.0, 0.05, {"name": "worst-of-cells"})
+    row["expected"]["printed"] = "2.3"
     assert ccb.problems_of(row) == [
         "counts None cells, and the worst of one is not one"
     ]
@@ -121,6 +166,35 @@ def test_the_worst_of_one_cell_contradicts_its_name() -> None:
 def test_a_worst_of_cells_at_no_half_unit_contradicts_it() -> None:
     row = _scalar(0.0, 0.1, {"name": "worst-of-cells"}, cells=6)
     assert ccb.problems_of(row) == ["limit 0.1 is not half a unit of a decimal place"]
+
+
+def test_a_worst_of_cells_is_held_to_the_half_unit_its_cells_print() -> None:
+    """Cells printed to one decimal at 0.0005 are not each at half a unit.
+
+    ISO 10816-3 prints its zone boundaries to tenths and whole micrometres, and
+    a row that held them to 0.0005 reported the 75 % an exact computation of
+    three such cells spends, of a limit no cell was printed to.
+    """
+    row = _scalar(0.0, 0.0005, {"name": "worst-of-cells"}, cells=3)
+    assert ccb.problems_of(row) == ["names no printed cell to hold its limit to"]
+    row["expected"]["printed"] = "7.1"
+    assert ccb.problems_of(row) == [
+        "limit 0.0005 is not half a unit of the last digit its cells print, as '7.1'"
+    ]
+    row["tolerance"]["value"] = 0.05
+    assert ccb.problems_of(row) == []
+
+
+def test_a_row_with_no_tolerance_still_keeps_to_its_shape() -> None:
+    """A worst of uncounted cells, or a mask on a scalar, is wrong without a limit."""
+    row = _scalar(0.0, 0.05, {"name": "worst-of-cells"})
+    del row["tolerance"]
+    assert ccb.problems_of(row) == [
+        "counts None cells, and the worst of one is not one"
+    ]
+    masked = _scalar(0.0, 0.05, {"name": "mask"})
+    del masked["tolerance"]
+    assert ccb.problems_of(masked) == ["a scalar row cannot declare mask"]
 
 
 def test_a_worst_share_is_judged_against_one() -> None:
@@ -150,11 +224,27 @@ def test_a_clause_names_its_clause_and_a_propagation_its_terms() -> None:
 
 
 def test_a_closed_form_at_the_half_unit_of_its_own_print_is_a_printed_digit() -> None:
-    """2.5 at 0.05 is a printed figure at its half unit, whatever the row says."""
-    problems = ccb.problems_of(_scalar(2.5, 0.05, {"name": "closed-form"}))
+    """2500 at 0.05 is a printed figure at its half unit, whatever the row says."""
+    problems = ccb.problems_of(_scalar(2500.5, 0.05, {"name": "closed-form"}))
     assert len(problems) == 1
     assert "which is a printed figure" in problems[0]
     assert ccb.problems_of(_scalar(2.5, 1e-9, {"name": "closed-form"})) == []
+
+
+@pytest.mark.parametrize(
+    ("expected", "limit"),
+    [(73.2, 0.5), (6.0, 1.0), (0.0, 0.001)],
+    ids=["half-decibel-on-73.2", "decibel-on-6", "permille-on-zero"],
+)
+def test_a_closed_form_is_held_to_a_numerical_tolerance(
+    expected: float, limit: float
+) -> None:
+    """A decibel on 6 dB is no numerical error, whatever the row calls it."""
+    problems = ccb.problems_of(_scalar(expected, limit, {"name": "closed-form"}))
+    assert len(problems) == 1
+    assert "more than the numerical tolerance a closed form is held to" in problems[0]
+    ceiling = ccb.NUMERICAL_CEILING * max(1.0, expected)
+    assert ccb.problems_of(_scalar(expected, ceiling, {"name": "closed-form"})) == []
 
 
 def test_a_mask_and_a_record_keep_to_their_shapes() -> None:
@@ -203,6 +293,50 @@ def test_the_accepted_range_prints_at_the_decimals_of_its_limit(
     assert window["centre"] == row["expected"]["value"]
 
 
+def test_the_point_a_window_judges_is_its_centre_plus_the_deviation() -> None:
+    """Not the computed value, which is stored at the check's precision.
+
+    The Leq of a 1 Pa sine is judged to 1e-9 dB and its computed value stored
+    to four decimals, which put a passing row outside its own window; the
+    deviation is stored finely enough to resolve a hundredth of the limit.
+    """
+    row = _scalar(90.96910013008056, 1e-9, {"name": "closed-form"}, unit="dB")
+    row["computed"]["value"] = 90.9691
+    row["deviation"]["value"] = 0.0
+    window = metrics.accepted_range(row)
+    assert window is not None
+    assert window["lower"] <= window["value"] <= window["upper"]
+    assert window["value"] == row["expected"]["value"]
+
+
+@pytest.mark.parametrize(
+    ("centre", "limit", "deviation"),
+    [(0.596, 0.0005, 0.0005), (-51.1, 0.05, 0.05)],
+    ids=["din-45669-1-table-9", "iec-60534-8-3"],
+)
+def test_a_point_on_its_bound_is_on_it_in_decimal(
+    centre: float, limit: float, deviation: float
+) -> None:
+    """0.596 + 0.0005 is the upper bound, not a float's last place past it."""
+    row = _scalar(centre, limit, {"name": "printed-digit"})
+    row["deviation"]["value"] = deviation
+    window = metrics.accepted_range(row)
+    assert window is not None
+    assert window["value"] == window["upper"]
+
+
+def test_a_share_of_the_allowance_has_the_window_zero_to_one() -> None:
+    """In shares, with no centre and no unit: a share cannot be negative."""
+    row = _scalar(0.0, 1.0, {"name": "worst-of-cells"}, cells=5, share=True)
+    row["unit"] = "dB"
+    row["deviation"]["value"] = 0.873
+    window = metrics.accepted_range(row)
+    assert window is not None
+    assert (window["lower"], window["upper"], window["value"]) == (0.0, 1.0, 0.873)
+    assert window["centre"] is None
+    assert window["text"] == "<= 1 of each cell's half unit"
+
+
 def test_a_one_sided_mask_shows_its_single_bound() -> None:
     row = {
         "kind": "mask",
@@ -230,7 +364,8 @@ def test_the_worst_of_n_cells_is_expected_near_its_limit() -> None:
 
 def test_every_registered_row_declares_a_basis() -> None:
     """The registry itself, before any row runs: the decorator carries it."""
-    import conformance_report  # noqa: PLC0415  (registers every row)
+    # Importing the report registers every row.
+    import conformance_report  # noqa: PLC0415
 
     missing = [
         f"{check.domain} / {check.standard} / {check.quantity}"

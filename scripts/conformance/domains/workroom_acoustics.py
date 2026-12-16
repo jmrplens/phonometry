@@ -392,6 +392,7 @@ def _chk_printed_factor() -> Outcome:
         0.05,
         expected_label="lg 2 = 0.301 03",
         computed_label="the printed 0.3, which is 0.34 % smaller",
+        printed="0.3",
     )
 
 

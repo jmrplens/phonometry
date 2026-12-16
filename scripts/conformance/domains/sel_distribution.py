@@ -92,7 +92,9 @@ def _chk_table_a4_boundaries() -> Outcome:
     ]
     u, c, p, h = max(used, key=lambda item: float(item[0].max()))
     i = int(np.argmax(u))
-    return numeric(p[i], c[i], h, unit="dB", places=6)
+    # The levels print one decimal and the boundaries two.
+    decimals = 1 if h > 0.01 else 2
+    return numeric(p[i], c[i], h, unit="dB", places=6, printed=f"{p[i]:.{decimals}f}")
 
 
 @register(
@@ -111,7 +113,7 @@ def _chk_table_a4_probabilities() -> Outcome:
     dist = _annex_a(_PERIOD)
     c, p = np.asarray(dist.probabilities), _table_a4(2)
     i = int(np.argmax(np.abs(c - p)))
-    return numeric(p[i], c[i], 5e-5, places=7)
+    return numeric(p[i], c[i], 5e-5, places=7, printed=f"{p[i]:.4f}")
 
 
 @register(
@@ -130,7 +132,7 @@ def _chk_table_a4_densities() -> Outcome:
     dist = _annex_a(_PERIOD)
     c, p = np.asarray(dist.class_densities_per_db), _table_a4(5)
     i = int(np.argmax(np.abs(c - p)))
-    return numeric(p[i], c[i], 5e-5, places=7)
+    return numeric(p[i], c[i], 5e-5, places=7, printed=f"{p[i]:.4f}")
 
 
 @register(
@@ -142,7 +144,9 @@ def _chk_table_a4_densities() -> Outcome:
 def _chk_lt1() -> Outcome:
     """Equation (7) with a single atmospheric-absorption class of probability 1."""
     value = environment.long_term_sel(_LEVELS, _PERIOD)
-    return numeric(ref.ISO13474_FIGURE_A3_LT1_DB, value, 0.05, unit="dB", places=2)
+    return numeric(
+        ref.ISO13474_FIGURE_A3_LT1_DB, value, 0.05, unit="dB", places=2, printed="37.0"
+    )
 
 
 @register(
@@ -174,7 +178,9 @@ def _chk_lt2() -> Outcome:
         epsrel=1e-12,
     )
     value = 10.0 * math.log10(energy)
-    return numeric(ref.ISO13474_FIGURE_A3_LT2_DB, value, 0.05, unit="dB", places=2)
+    return numeric(
+        ref.ISO13474_FIGURE_A3_LT2_DB, value, 0.05, unit="dB", places=2, printed="37.0"
+    )
 
 
 @register(

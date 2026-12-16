@@ -8,6 +8,7 @@ import {
   WINDOW_START,
   barPosition,
   expectedShare,
+  expectedShareOfWindowPosition,
   expectedSharePosition,
 } from '../src/lib/conformance-bar.mjs';
 
@@ -40,4 +41,16 @@ test('the worst of N exact cells is expected to spend N/(N+1) of its allowance',
   assert.equal(expectedShare(1), 0.5);
   assert.ok(Math.abs(expectedShare(384) - 0.9974) < 1e-4);
   assert.ok(Math.abs(expectedSharePosition(384) - 79.92) < 0.01);
+});
+
+test('the expected share sits on the side of the centre the worst cell fell', () => {
+  assert.ok(Math.abs(expectedSharePosition(384, -1) - 20.08) < 0.01);
+  assert.equal(expectedSharePosition(3, -5e-5), 50 - (50 - WINDOW_START) * 0.75);
+  assert.equal(expectedSharePosition(3, 0), expectedSharePosition(3));
+});
+
+test('a share of the allowance draws its expected share inside the 0 to 1 window', () => {
+  assert.equal(expectedShareOfWindowPosition(1), 50);
+  assert.ok(Math.abs(expectedShareOfWindowPosition(384) - 79.84) < 0.01);
+  assert.equal(barPosition({ lower: 0, upper: 1 }, 1).at, 100 - WINDOW_START);
 });

@@ -46,6 +46,7 @@ import math
 import pathlib
 import re
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import TYPE_CHECKING
@@ -53,7 +54,7 @@ from typing import TYPE_CHECKING
 from .units import canonical_unit
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Mapping
+    from collections.abc import Callable, Iterator
     from types import ModuleType
 
     import numpy as np
@@ -149,15 +150,18 @@ class Basis(enum.StrEnum):
     * ``CLAUSE``: a tolerance a clause of the source states, named in
       :attr:`Check.clause` or by the clause the row cites.
     * ``CLOSED_FORM``: an expected value computed from a closed form, held to
-      a numerical tolerance (at most :data:`NUMERICAL_CEILING` of it).
+      a numerical tolerance: at most :data:`NUMERICAL_CEILING` of the larger
+      of 1 and the expected value, which ``scripts/check_conformance_basis.py``
+      enforces.
     * ``PROPAGATED``: a limit propagated from the half units of
       :attr:`Check.terms` rounded inputs the source prints.
     * ``WORST_OF_CELLS``: the worst of :attr:`Outcome.cells` printed cells,
       each at half a unit of its last digit. Where the library is exact, the
       deviations are the source's rounding errors, so the worst of N spends
       about N/(N+1) of its allowance.
-    * ``SIMULATION``: a numerical simulation, held to its grid convergence
-      index.
+    * ``SIMULATION``: a simulation or a statistical or signal estimate,
+      held to the error of its own method: a grid convergence index, the
+      sampling error of its draws, or the bias the estimator carries.
     * ``MASK``: an acceptance band a clause states, judged at its binding
       point.
     * ``RECORD``: a fact compared exactly (a single number the source rounds
@@ -215,11 +219,16 @@ class Side:
     set of named ones, never both. ``label`` is prose the report shows in place
     of the formatted number, for a side whose meaning does not survive being
     printed as a figure ("class 1", "bext v2 fields byte-identical").
+    ``printed`` is the source's own spelling of the value, trailing zeros kept
+    (``"26.0"``, ``"20"``), or for the worst of N printed cells the spelling of
+    a cell at the last digit the table prints: what a printed-digit limit is
+    half a unit of, which the float alone cannot say.
     """
 
     value: float | None = None
     label: str | None = None
     record: Mapping[str, float] | None = None
+    printed: str | None = None
 
 
 @dataclass(frozen=True)
@@ -555,7 +564,7 @@ def printed_cell(cell: float | None) -> float:
 #: is applied here and nowhere else, never added to a row's tolerance, so the
 #: limit the artefact publishes stays the printed one (rule X2 of the style
 #: guide).
-_TIE_SLACK = 1e-9
+TIE_SLACK = 1e-9
 
 
 def within(deviation: float, limit: float) -> bool:
@@ -564,9 +573,9 @@ def within(deviation: float, limit: float) -> bool:
     :param deviation: The signed deviation, in the unit of the limit.
     :param limit: The absolute limit, zero or positive.
     :return: ``True`` when ``|deviation|`` is at most the limit, up to
-        :data:`_TIE_SLACK` of it.
+        :data:`TIE_SLACK` of it.
     """
-    return abs(deviation) <= limit * (1.0 + _TIE_SLACK)
+    return abs(deviation) <= limit * (1.0 + TIE_SLACK)
 
 
 def reaches(value: float, target: float) -> bool:
@@ -575,15 +584,15 @@ def reaches(value: float, target: float) -> bool:
     The one-sided form of :func:`within`, for a check that a quantity the
     library reports (how far a verification reached, the frequency a band was
     checked to) gets as far as a target it is computed to meet: a value that
-    falls short of it by no more than :data:`_TIE_SLACK` of the target sits on
+    falls short of it by no more than :data:`TIE_SLACK` of the target sits on
     it.
 
     :param value: The value reached.
     :param target: The target, positive.
     :return: ``True`` when the value is at least the target, up to
-        :data:`_TIE_SLACK` of it.
+        :data:`TIE_SLACK` of it.
     """
-    return value >= target * (1.0 - _TIE_SLACK)
+    return value >= target * (1.0 - TIE_SLACK)
 
 
 def within_cells(deviation: ArrayLike, limit: ArrayLike) -> np.ndarray:
@@ -601,7 +610,7 @@ def within_cells(deviation: ArrayLike, limit: ArrayLike) -> np.ndarray:
 
     return np.abs(np.asarray(deviation, dtype=float)) <= np.asarray(
         limit, dtype=float
-    ) * (1.0 + _TIE_SLACK)
+    ) * (1.0 + TIE_SLACK)
 
 
 def expected_places(precision: int, limit: float | None) -> int:
@@ -632,6 +641,7 @@ def numeric(
     computed_label: str | None = None,
     cells: int | None = None,
     share: bool = False,
+    printed: str | None = None,
 ) -> Outcome:
     """Build an Outcome for ``|computed - expected| <= tol`` (abs or rel).
 
@@ -659,8 +669,16 @@ def numeric(
         row that judges a table at once.
     :param share: The deviation is the worst cell's share of its own
         allowance, judged against a *tol* of 1, rather than a value in *unit*.
+    :param printed: The source's spelling of the expected value, trailing
+        zeros kept, where its shortest spelling is not the print (``"26.0"``
+        for 26.0, ``"1.00000"`` for 1.0); or, for the worst of N printed cells,
+        a cell at the last digit the table prints (:func:`cell_print`). A
+        printed-digit or worst-of-cells limit is held to half a unit of it.
     :return: The outcome, with its verdict decided at full precision.
+    :raises ValueError: If *printed* is not a finite decimal spelling.
     """
+    if printed is not None:
+        half_unit(printed)
     expected, computed, tol = float(expected), float(computed), float(tol)
     delta = computed - expected
     limit = tol * abs(expected) if rel else tol
@@ -686,11 +704,93 @@ def numeric(
         tolerance=Tolerance(mode, tol),
         deviation=Deviation(value=delta),
         precision=places,
-        expected_data=Side(value=expected, label=expected_label),
+        expected_data=Side(value=expected, label=expected_label, printed=printed),
         computed_data=Side(value=computed, label=computed_label),
         cells=None if cells is None else int(cells),
         share=share,
     )
+
+
+def _cells(table: object) -> Iterator[float]:
+    """Every number in a nesting of sequences, arrays and mappings."""
+    if table is None:
+        return
+    if isinstance(table, Mapping):
+        for value in table.values():
+            yield from _cells(value)
+        return
+    if isinstance(table, (str, bytes)):
+        msg = f"a printed table holds numbers, not {table!r}"
+        raise TypeError(msg)
+    try:
+        items = iter(table)  # type: ignore[call-overload]
+    except TypeError:
+        yield float(table)  # type: ignore[arg-type]
+        return
+    for item in items:
+        yield from _cells(item)
+
+
+def shortest_spelling(value: float) -> str:
+    """The shortest decimal spelling of *value*, an integer written without a point.
+
+    ``20.0`` spells ``"20"``, whose last digit is the unit, and ``2.5``
+    spells ``"2.5"``: the spelling a source that prints no trailing zero
+    gives, and the one a printed-digit limit is held to where a row names no
+    other.
+
+    :param value: A finite value.
+    :return: The spelling.
+    """
+    text = repr(float(value))
+    return text.removesuffix(".0")
+
+
+def cell_print(*tables: object) -> str:
+    """The spelling of a printed cell at the last digit a table prints.
+
+    The cells are held as floats, which keep no trailing zero, so the finest
+    shortest spelling among them is the table's last printed digit wherever
+    one cell uses it, which in a table of more than a few cells one does. A
+    table whose every cell ends in a zero the float drops spells its print
+    explicitly instead.
+
+    :param tables: The printed cells, in any nesting of sequences, arrays and
+        mappings (whose values are read); a blank (``None`` or NaN) is
+        skipped.
+    :return: The shortest spelling of the cell with the most decimals.
+    :raises ValueError: If no cell is printed.
+    """
+    spellings = [
+        shortest_spelling(cell) for cell in _cells(tables) if math.isfinite(cell)
+    ]
+    if not spellings:
+        msg = "cell_print takes at least one printed cell."
+        raise ValueError(msg)
+
+    def decimals(text: str) -> int:
+        exponent = Decimal(text).as_tuple().exponent
+        return -exponent if isinstance(exponent, int) else 0
+
+    return max(spellings, key=decimals)
+
+
+def spelled_as(value: float, *tables: object) -> str:
+    """*value* spelled to the last digit its table prints.
+
+    For a row that judges one cell of a printed table, the worst of them or
+    the one it names: the cell keeps the decimals the table prints, which
+    :func:`cell_print` reads off the finest of its cells, where the float
+    alone would drop a trailing zero.
+
+    :param value: The cell, one of the printed values.
+    :param tables: The table it is printed in.
+    :return: The spelling.
+    """
+    exponent = Decimal(cell_print(*tables)).as_tuple().exponent
+    if not isinstance(exponent, int) or exponent >= 0:
+        return shortest_spelling(value)
+    return f"{float(value):.{-exponent}f}"
 
 
 def half_unit(printed: str) -> float:
@@ -721,7 +821,7 @@ def printed_share(
     judged against 1. A row of figures printed at different precisions is
     then one outcome whose utilisation is the share its worst value spent. The
     computed values are compared as they come; nothing is rounded, and a value
-    exactly on its allowance passes by the same :data:`_TIE_SLACK` as
+    exactly on its allowance passes by the same :data:`TIE_SLACK` as
     :func:`numeric` gives.
 
     :param printed: The page's values, as text that keeps the printed digits.

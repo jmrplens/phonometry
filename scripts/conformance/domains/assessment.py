@@ -27,7 +27,16 @@ from scipy import signal as sg
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, count, numeric, record, register, within
+from ..registry import (
+    Basis,
+    Outcome,
+    cell_print,
+    count,
+    numeric,
+    record,
+    register,
+    within,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -452,6 +461,7 @@ def _chk_nihl_annex_c_nipts() -> Outcome:
         expected_label=", ".join(f"{v:.0f}" for v in expected) + " dB, each +/-0.5 dB",
         computed_label=", ".join(f"{v:.3f}" for v in value) + " dB",
         cells=expected.size,
+        printed=cell_print(expected),
     )
 
 
@@ -552,6 +562,7 @@ def _chk_reat_table_a2() -> Outcome:
         places=3,
         expected_label=f"{cells} cells of Table A.2, each +/-0.05 dB",
         cells=cells,
+        printed=cell_print(ref.ISO4869_1_TABLE_A2),
     )
 
 
@@ -574,6 +585,7 @@ def _chk_reat_table_b2() -> Outcome:
         places=3,
         expected_label=f"{cells} cells of Table B.2, each +/-0.05 dB",
         cells=cells,
+        printed=cell_print(ref.ISO4869_1_TABLE_B2),
     )
 
 
@@ -604,6 +616,7 @@ def _chk_reat_table_a3() -> Outcome:
         places=3,
         expected_label="Table A.3 derived rows, 28 cells, each +/-0.05 dB",
         cells=sum(np.size(printed) for _, printed in rows),
+        printed=cell_print([printed for _, printed in rows]),
     )
 
 
@@ -666,6 +679,7 @@ def _chk_reat_table_b1() -> Outcome:
             f"{', '.join(f'{f:g}' for f in significant) or 'none'} Hz"
         ),
         cells=np.size(ref.ISO4869_1_TABLE_B1_CRITERION),
+        printed=cell_print(ref.ISO4869_1_TABLE_B1_CRITERION),
     )
     return dataclasses.replace(
         out,
@@ -705,6 +719,9 @@ def _chk_reat_minimum_differences() -> Outcome:
         places=3,
         expected_label=f"{printed} dB, each +/-0.05 dB",
         cells=len(ref.ISO4869_1_MINIMUM_DIFFERENCES),
+        printed=cell_print(
+            [value for _u95, value in ref.ISO4869_1_MINIMUM_DIFFERENCES.values()]
+        ),
     )
 
 
@@ -767,6 +784,7 @@ def _chk_hpd_annex_a() -> Outcome:
         places=3,
         expected_label="m_f and s_f of Table A.1, all 8 bands, each +/-0.05 dB",
         cells=mean.size + spread.size,
+        printed=cell_print(mean, spread),
     )
 
 
@@ -800,6 +818,7 @@ def _chk_hpd_octave_band() -> Outcome:
             f"reported {result.reported_level} dB"
         ),
         cells=net.size + 1,
+        printed=cell_print(net, ref.ISO4869_2_ANNEX_B_EFFECTIVE),
     )
     return dataclasses.replace(
         out,
@@ -849,6 +868,12 @@ def _chk_hpd_hml() -> Outcome:
                 ref.ISO4869_2_ANNEX_C_L,
                 ref.ISO4869_2_ANNEX_C_PNR_NOISE6,
             )
+        ),
+        printed=cell_print(
+            ref.ISO4869_2_ANNEX_C_H,
+            ref.ISO4869_2_ANNEX_C_M,
+            ref.ISO4869_2_ANNEX_C_L,
+            ref.ISO4869_2_ANNEX_C_PNR_NOISE6,
         ),
     )
     return dataclasses.replace(
@@ -984,6 +1009,7 @@ def _chk_anr_table_a3_spread() -> Outcome:
         places=3,
         expected_label="16 cells of the mean and sigma rows, each +/-0.05 dB",
         cells=16,
+        printed=cell_print(ref.ISO4869_6_TABLE_A3_MEAN, ref.ISO4869_6_TABLE_A3_SIGMA),
     )
 
 
@@ -1024,6 +1050,7 @@ def _chk_anr_table_a3_uncertainty() -> Outcome:
             "forms from its rounded rows read a tenth lower (see ERRATA)"
         ),
         cells=corrected_u.size + corrected_u95.size,
+        printed=cell_print(ref.ISO4869_6_TABLE_A3_U, ref.ISO4869_6_TABLE_A3_U95),
     )
 
 
@@ -1067,6 +1094,7 @@ def _chk_anr_workbook_interpolation() -> Outcome:
         places=3,
         expected_label=f"{workbook.size} cells of rows 182-197, each +/-0.05 dB",
         cells=workbook.size,
+        printed=cell_print(workbook),
     )
 
 
@@ -1101,6 +1129,7 @@ def _chk_anr_workbook_thirds() -> Outcome:
         places=3,
         expected_label="384 cells of rows 206-221, each +/-0.05 dB",
         cells=workbook.size,
+        printed=cell_print(workbook),
     )
 
 
@@ -1176,6 +1205,7 @@ def _chk_anr_workbook_statistics() -> Outcome:
             f"rows within {rows:.4f} dB; APV84 max deviation {worst:.4f} dB"
         ),
         cells=16,
+        printed=cell_print(ref.ISO4869_6_WORKBOOK_MEAN, ref.ISO4869_6_WORKBOOK_SD),
     )
     return dataclasses.replace(
         out, passed=out.passed and worst <= _ANR_OCTAVE_TOLERANCE_DB
@@ -1241,7 +1271,9 @@ def _chk_multiple_shock_female_sd() -> Outcome:
     sd = ph.vibration.compression_dose(
         ph.vibration.dose_from_peaks([40.0] * 5), mz=_MZ_FEMALE
     )
-    return numeric(ref.ISO2631_5_SD_FEMALE, sd, 0.005, unit="MPa", places=3)
+    return numeric(
+        ref.ISO2631_5_SD_FEMALE, sd, 0.005, unit="MPa", places=3, printed="1.40"
+    )
 
 
 @register(
@@ -1277,7 +1309,7 @@ def _chk_multiple_shock_female_r() -> Outcome:
     _MSV,
     "ISO 2631-5:2018 Formula 1 vs Annex D Table D.1",
     "Seat-to-spine transfer vs the 256 Hz digital filter (0.5-80 Hz)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_multiple_shock_annex_d_filter() -> Outcome:
     freqs = np.array([0.5, 2.0, 5.0, 10.0, 20.0, 40.0, 60.0, 80.0])

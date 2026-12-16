@@ -127,6 +127,7 @@ from phonometry.noise_control.silencer_in_situ import (
 from ..registry import (
     Basis,
     Outcome,
+    cell_print,
     count,
     half_unit,
     mask,
@@ -135,6 +136,7 @@ from ..registry import (
     record,
     register,
     residue_text,
+    spelled_as,
 )
 
 _IN_SITU = "In-situ measurement of silencers, screens and barriers"
@@ -210,6 +212,7 @@ def _chk_iso11820_table_against_the_formula() -> Outcome:
             "worst of the six rows (+/-0.5 dB, half the printed decibel)"
         ),
         cells=margins.size,
+        printed=spelled_as(float(table[worst]), table),
     )
 
 
@@ -523,6 +526,7 @@ def _chk_iso14163_octave_levels() -> Outcome:
         "integers allow",
         computed_label=f"worst departure {worst:.3f} dB",
         cells=sum(len(row) for row in oracle.ISO14163_TABLE_B1_OCTAVE_DB.values()),
+        printed=cell_print(oracle.ISO14163_TABLE_B1_OCTAVE_DB),
     )
 
 
@@ -574,6 +578,7 @@ def _chk_holgado_mean_level() -> Outcome:
         expected_label="all 21 bands inside the 0.05 dB the printed tenth allows",
         computed_label=f"worst departure {worst:.3f} dB",
         cells=len(oracle.HOLGADO_TABLE_XL),
+        printed=cell_print([level for _, level in oracle.HOLGADO_TABLE_XL.values()]),
     )
 
 
@@ -622,6 +627,7 @@ def _chk_barron_background_table() -> Outcome:
         expected_label="all 22 rows inside the 0.05 dB the printed tenth allows",
         computed_label=f"worst departure {worst:.3f} dB",
         cells=len(oracle.BARRON_TABLE_3_4_DB),
+        printed=cell_print(oracle.BARRON_TABLE_3_4_DB),
     )
 
 
@@ -944,16 +950,18 @@ def _chk_iso11821_background_window() -> Outcome:
         - float(ph.noise_control.screen_background_corrected_level([80.0], [70.0])[0]),
     }
     worst = max(abs(printed[k] - computed[k]) for k in printed)
+    # Both are printed to the fourth decimal.
     return numeric(
         0.0,
         worst,
-        5e-4,
+        5e-5,
         unit="dB",
         expected_label="1.2563 dB at 6 dB and 0.4576 dB at 10 dB",
         computed_label=(
             f"{computed['margin 6 dB']:.4f} dB and {computed['margin 10 dB']:.4f} dB"
         ),
         cells=len(printed),
+        printed=cell_print(printed),
     )
 
 
@@ -1191,6 +1199,7 @@ def _chk_iso11821_ifa_printed_differences() -> Outcome:
         expected_label=f"{total} cells inside half a tenth",
         computed_label=f"worst departure {residue_text(worst, 'dB')}",
         cells=total,
+        printed=cell_print(spatial_oracle.IFA_LSA_01_234_DIFFERENCES_DB),
     )
 
 
@@ -1257,6 +1266,7 @@ def _chk_iso11821_background_at_the_upper_edge() -> Outcome:
         expected_label="89.5 dB at a 10 dB margin and 85.5 dB at a 6.6 dB one",
         computed_label=f"{corrected[0]:.3f} dB and {corrected[1]:.3f} dB",
         cells=len(printed),
+        printed=cell_print(printed),
     )
 
 
@@ -1311,6 +1321,7 @@ def _chk_iso11821_directivity_mean() -> Outcome:
             f"{computed['ten positions']:.4f} dB and {computed['ring of three']:.4f} dB"
         ),
         cells=len(printed),
+        printed=cell_print(printed),
     )
 
 
@@ -1575,11 +1586,12 @@ def _chk_iso10847_geometry() -> Outcome:
     "ISO 10847:1997 3.10",
     "The far field falls 6 dB per doubling for a point source and 3 dB for "
     "an incoherent line source",
-    basis=Basis.WORST_OF_CELLS,
+    basis=Basis.RECORD,
 )
 def _chk_iso10847_divergence() -> Outcome:
     """3.10 writes the two rates in words, "six decibels" and "three
-    decibels", so they are compared as printed, within half a decibel.
+    decibels", and the library holds them as written: a record, compared
+    exactly.
     """
     printed = {"point": 6.0, "line": 3.0}
     computed = {
@@ -1590,14 +1602,13 @@ def _chk_iso10847_divergence() -> Outcome:
     return numeric(
         0.0,
         worst,
-        0.5,
+        0.0,
         unit="dB",
-        expected_label="six and three decibels per doubling, as printed (+/-0.5 dB)",
+        expected_label="six and three decibels per doubling, as printed",
         computed_label=(
             f"{computed['point']:g} dB and {computed['line']:g} dB; "
             f"largest departure {worst:.3f} dB"
         ),
-        cells=len(printed),
     )
 
 
@@ -1754,6 +1765,9 @@ def _chk_fhwa_worked_example() -> Outcome:
         expected_label="8.8 dB from the 56.2 dB typed, 8.7 dB from the 56.3 dB listed",
         computed_label=f"largest departure {worst:.3f} dB",
         cells=len(barrier_oracle.FHWA_6_6_3_PRINTED_DB),
+        printed=cell_print(
+            [level for _, level in barrier_oracle.FHWA_6_6_3_PRINTED_DB.values()]
+        ),
     )
 
 

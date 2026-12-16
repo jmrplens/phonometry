@@ -186,6 +186,7 @@ def _chk_homogeneous_total(g: float, printed: float, *, a_weighted: bool) -> Out
         _ENVELOPE if a_weighted else _LENGTH_TOLERANCE,
         unit="dB",
         places=4,
+        printed=None if a_weighted else f"{printed:.2f}",
     )
 
 
@@ -424,7 +425,7 @@ def _chk_region_factor(case: str, index: int, printed: float) -> Outcome:
     """One of the three region factors a mixed-ground path averages to."""
     factors = _t04_ground() if case == "T04" else _t06_ground()
     computed = (factors.source, factors.middle, factors.receiver)[index]
-    return numeric(printed, computed, 0.005, places=4)
+    return numeric(printed, computed, 0.005, places=4, printed=f"{printed:.2f}")
 
 
 def _register_region_factors() -> None:
@@ -454,7 +455,9 @@ _register_region_factors()
 )
 def _chk_d3_sloped() -> Outcome:
     """The 10 m the ground gains under the receiver lengthens the ray to 194.60 m."""
-    return numeric(194.60, _D3_SLOPED, _LENGTH_TOLERANCE, unit="m", places=3)
+    return numeric(
+        194.60, _D3_SLOPED, _LENGTH_TOLERANCE, unit="m", places=3, printed="194.60"
+    )
 
 
 @register(
@@ -465,7 +468,9 @@ def _chk_d3_sloped() -> Outcome:
 )
 def _chk_hm_flat() -> Outcome:
     """Half the sum of the two heights, near enough, at this length."""
-    return numeric(_T05_MEAN_HEIGHT, _t05_mean_height(), 0.005, unit="m", places=4)
+    return numeric(
+        _T05_MEAN_HEIGHT, _t05_mean_height(), 0.005, unit="m", places=4, printed="2.50"
+    )
 
 
 @register(

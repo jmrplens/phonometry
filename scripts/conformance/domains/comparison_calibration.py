@@ -98,7 +98,7 @@ from phonometry import metrology
 from phonometry.fluids import Fluid
 from phonometry.metrology import comparison_calibration as cc
 
-from ..registry import Basis, Outcome, count, numeric, register
+from ..registry import Basis, Outcome, cell_print, count, numeric, register
 
 _IEC61094 = "Microphone calibration by comparison (IEC 61094-5, IEC 61094-8)"
 
@@ -152,6 +152,12 @@ def _chk_d1_components() -> Outcome:
             "within half a unit of its third decimal"
         ),
         cells=len(ref.IEC61094_5_TABLE_D1_STATED),
+        printed=cell_print(
+            [
+                ref.IEC61094_5_TABLE_D1_STANDARD_DB[key]
+                for key in ref.IEC61094_5_TABLE_D1_STATED
+            ]
+        ),
     )
     return dataclasses.replace(out, passed=out.passed and stated_as_printed)
 

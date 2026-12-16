@@ -60,13 +60,15 @@ def _chk_leq_sine() -> Outcome:
     "Levels & dosimetry",
     "IEC 61252:1993 (LEX,8h)",
     "8 h exposure to 90 dB(A) noise",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_lex_8h() -> Outcome:
+    # Eight hours at 90 dB(A) are an LEX,8h of 90 dB by definition; the digital
+    # A-weighting at 1 kHz is held to a numerical tolerance.
     rms = 2e-5 * 10 ** (90.0 / 20.0)
     x = math.sqrt(2) * rms * _tone(1000.0, seconds=2.0)
     computed = float(ph.signals.lex_8h(x, _FS, duration_hours=8.0))
-    return numeric(90.0, computed, 0.05, unit="dB", places=3)
+    return numeric(90.0, computed, 0.005, unit="dB", places=3)
 
 
 @register(
@@ -798,4 +800,4 @@ def _chk_iso1683_air_to_water_offset() -> Outcome:
     # The note prints the offset to one decimal ("aproximadamente 26,0 dB");
     # 10 lg 400 = 26.0206, so the tolerance is the half unit of that decimal.
     computed = ph.underwater.in_air_to_underwater_spl(0.0)
-    return numeric(26.0, computed, 0.05, unit="dB", places=2)
+    return numeric(26.0, computed, 0.05, unit="dB", places=2, printed="26.0")

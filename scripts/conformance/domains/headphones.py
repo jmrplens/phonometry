@@ -45,7 +45,16 @@ from phonometry import electroacoustics as ea
 from phonometry.electroacoustics import program_signal as ps
 from phonometry.filters import octave_filter
 
-from ..registry import Basis, Outcome, count, mask, numeric, record, register
+from ..registry import (
+    Basis,
+    Outcome,
+    cell_print,
+    count,
+    mask,
+    numeric,
+    record,
+    register,
+)
 
 _HEADPHONES = "Headphones and the programme signal (IEC 60268-7:2010, IEC 60268-1:1985)"
 
@@ -382,6 +391,7 @@ def _chk_a_weighting_coefficients() -> Outcome:
             "Table 3 prints"
         ),
         cells=frequencies.size,
+        printed=cell_print([table3[f] for f in frequencies]),
     )
 
 
@@ -617,7 +627,14 @@ def _tone_level_db(x: np.ndarray, frequency: float) -> float:
 def _modulation_row(frequency: float) -> Outcome:
     x = ea.headphone_modulation_signal(_FS, 1.0, rated_source_emf_v=1.0)
     printed = ref.IEC60268_7_MODULATION_LEVELS_DB[frequency]
-    return numeric(printed, _tone_level_db(x, frequency), 0.05, unit="dB", places=2)
+    return numeric(
+        printed,
+        _tone_level_db(x, frequency),
+        0.05,
+        unit="dB",
+        places=2,
+        printed=f"{printed:.1f}",
+    )
 
 
 @register(

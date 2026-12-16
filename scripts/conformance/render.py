@@ -36,17 +36,16 @@ from typing import TYPE_CHECKING, Any
 from . import marks
 from .artifact import ARTIFACT_PATH, load, write
 from .basis import basis_text, used_text
+from .columns import computed_text, range_text
 from .metrics import limit, utilisation
 from .registry import (
     _ROOT,
     Kind,
-    ToleranceMode,
     Verdict,
     _fmt,
     _headroom,
     _snap,
     deviation_places,
-    expected_places,
 )
 
 if TYPE_CHECKING:
@@ -331,57 +330,6 @@ def _verdict_legend(verdicts: Sequence[str]) -> str:
     )
 
 
-def expected_text(check: Mapping[str, Any]) -> str:
-    """The Expected column of one row.
-
-    A check that gave its normative side a label prints the label: the label is
-    there precisely because the value alone does not say what the standard
-    requires ("class 1", "m >= 0.5 (C.4.2 pass criterion)"). Everything else
-    prints the value and the limit it is judged against, which is the pairing
-    the whole report exists to show. An absolute limit prints at the decimals
-    its deviation does: at the check's own precision a 1e-9 limit read +/-0
-    beside a deviation of 6e-11 and a share of 6 %, and a 0.0005 limit read
-    +/-0.001. The value prints as finely as its limit, so 0.707107 does not
-    stand beside a limit of 1e-9 its last digit is coarser than.
-    """
-    side, tolerance = check["expected"], check.get("tolerance")
-    if "label" in side:
-        return str(side["label"])
-    unit = check.get("unit", "")
-    value = _fmt(side["value"], unit, expected_places(check["precision"], limit(check)))
-    if tolerance is None or "value" not in tolerance:
-        return value
-    if tolerance["mode"] == str(ToleranceMode.RELATIVE):
-        return f"{value} (+/-{tolerance['value'] * 100:g}%)"
-    places = deviation_places(check["precision"], limit(check))
-    return f"{value} (+/-{_fmt(tolerance['value'], unit, places)})"
-
-
-def range_text(check: Mapping[str, Any]) -> str:
-    """The Accepted range column of one row.
-
-    The window the computed value has to fall in, printed at the decimals of
-    its limit (``0.195 ... 0.205``), or the single bound of a mask open on
-    one side (``>= 75 dB``). A check that words its normative side keeps the
-    words after the window, since they say what the window is of. A row with
-    no window, a record, a count or one that declares no tolerance, prints its
-    expected side as :func:`expected_text` always has.
-    """
-    window = check.get("range")
-    if window is None:
-        return expected_text(check)
-    label = check["expected"].get("label")
-    return f"{window['text']} ({label})" if label else str(window["text"])
-
-
-def computed_text(check: Mapping[str, Any]) -> str:
-    """The Computed column of one row."""
-    side = check["computed"]
-    if "label" in side:
-        return str(side["label"])
-    return _fmt(side["value"], check.get("unit", ""), check["precision"])
-
-
 def deviation_text(check: Mapping[str, Any]) -> str:
     """The delta column of one row.
 
@@ -462,8 +410,9 @@ def render_markdown(document: Mapping[str, Any] | None = None) -> tuple[str, int
             "<b>Basis</b> says where the limit comes from: half a unit of the "
             "printed digit, a clause's tolerance, a closed form at a numerical "
             "tolerance, a limit propagated from rounded printed terms, the worst "
-            "of N printed cells, a simulation at its grid convergence index, a "
-            "mask a clause states, or a record compared exactly.</sub>",
+            "of N printed cells, a simulation or an estimate at the error of its "
+            "own method, a mask a clause states, or a record compared "
+            "exactly.</sub>",
             "",
             "<sub>Each row pins a standard clause to its expected normative value "
             "and the value the library computes. Every section below is "

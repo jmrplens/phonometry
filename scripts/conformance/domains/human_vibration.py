@@ -17,7 +17,14 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import (
+    Basis,
+    Outcome,
+    numeric,
+    printed_share,
+    register,
+    shortest_spelling,
+)
 
 if TYPE_CHECKING:
     from phonometry.vibration.human.exposure import WeightingName
@@ -79,20 +86,20 @@ def _chk_iso8041_wb_annex_b() -> Outcome:
     _HUMAN_VIB,
     "ISO 8041-1:2017 Table B.1",
     "Wb design-goal factors at 1 / 100 Hz",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso8041_wb_annex_b_edges() -> Outcome:
-    worst = max(
-        abs(
-            float(ph.vibration.weighting_factors("Wb", _true_centre(n))) / expected
-            - 1.0
-        )
-        for n, expected in (
-            (0, ref.ISO8041_1_WB_FACTOR_1HZ),
-            (20, ref.ISO8041_1_WB_FACTOR_100HZ),
-        )
+    """Each factor within half a unit of the last digit the table prints it to."""
+    return printed_share(
+        {
+            "1 Hz": shortest_spelling(ref.ISO8041_1_WB_FACTOR_1HZ),
+            "100 Hz": shortest_spelling(ref.ISO8041_1_WB_FACTOR_100HZ),
+        },
+        {
+            "1 Hz": float(ph.vibration.weighting_factors("Wb", _true_centre(0))),
+            "100 Hz": float(ph.vibration.weighting_factors("Wb", _true_centre(20))),
+        },
     )
-    return numeric(0.0, worst, 1e-3, places=6, expected_label="max rel dev ≤ 0.1 %")
 
 
 @register(
@@ -110,17 +117,22 @@ def _chk_iso8041_wc_reference() -> Outcome:
     _HUMAN_VIB,
     "ISO 8041-1:2017 Table 1 + Table B.3",
     "Wd factors at the 100 rad/s reference and 1 Hz",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso8041_wd_reference_and_annex_b() -> Outcome:
-    worst = max(
-        abs(float(ph.vibration.weighting_factors("Wd", freq)) / expected - 1.0)
-        for freq, expected in (
-            (ref.ISO8041_1_WBV_REF_FREQ_HZ, ref.ISO8041_1_WD_REF_FACTOR),
-            (_true_centre(0), ref.ISO8041_1_WD_FACTOR_1HZ),
-        )
+    """Each factor within half a unit of the last digit the table prints it to."""
+    return printed_share(
+        {
+            "100 rad/s": shortest_spelling(ref.ISO8041_1_WD_REF_FACTOR),
+            "1 Hz": shortest_spelling(ref.ISO8041_1_WD_FACTOR_1HZ),
+        },
+        {
+            "100 rad/s": float(
+                ph.vibration.weighting_factors("Wd", ref.ISO8041_1_WBV_REF_FREQ_HZ)
+            ),
+            "1 Hz": float(ph.vibration.weighting_factors("Wd", _true_centre(0))),
+        },
     )
-    return numeric(0.0, worst, 1e-3, places=6, expected_label="max rel dev ≤ 0.1 %")
 
 
 @register(
@@ -138,40 +150,40 @@ def _chk_iso8041_we_annex_b() -> Outcome:
     _HUMAN_VIB,
     "ISO 8041-1:2017 Table B.5",
     "Wf design-goal factors at 0.1585 / 0.1 Hz",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso8041_wf_annex_b() -> Outcome:
-    worst = max(
-        abs(
-            float(ph.vibration.weighting_factors("Wf", _true_centre(n))) / expected
-            - 1.0
-        )
-        for n, expected in (
-            (-8, ref.ISO8041_1_WF_FACTOR_0P1585HZ),
-            (-10, ref.ISO8041_1_WF_FACTOR_0P1HZ),
-        )
+    """Each factor within half a unit of the last digit the table prints it to."""
+    return printed_share(
+        {
+            "0.1585 Hz": shortest_spelling(ref.ISO8041_1_WF_FACTOR_0P1585HZ),
+            "0.1 Hz": shortest_spelling(ref.ISO8041_1_WF_FACTOR_0P1HZ),
+        },
+        {
+            "0.1585 Hz": float(ph.vibration.weighting_factors("Wf", _true_centre(-8))),
+            "0.1 Hz": float(ph.vibration.weighting_factors("Wf", _true_centre(-10))),
+        },
     )
-    return numeric(0.0, worst, 1e-3, places=6, expected_label="max rel dev ≤ 0.1 %")
 
 
 @register(
     _HUMAN_VIB,
     "ISO 8041-1:2017 Table B.7",
     "Wj design-goal factors at 6.31 / 8 Hz",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso8041_wj_annex_b() -> Outcome:
-    worst = max(
-        abs(
-            float(ph.vibration.weighting_factors("Wj", _true_centre(n))) / expected
-            - 1.0
-        )
-        for n, expected in (
-            (8, ref.ISO8041_1_WJ_FACTOR_6P31HZ),
-            (9, ref.ISO8041_1_WJ_FACTOR_8HZ),
-        )
+    """Each factor within half a unit of the last digit the table prints it to."""
+    return printed_share(
+        {
+            "6.31 Hz": shortest_spelling(ref.ISO8041_1_WJ_FACTOR_6P31HZ),
+            "8 Hz": shortest_spelling(ref.ISO8041_1_WJ_FACTOR_8HZ),
+        },
+        {
+            "6.31 Hz": float(ph.vibration.weighting_factors("Wj", _true_centre(8))),
+            "8 Hz": float(ph.vibration.weighting_factors("Wj", _true_centre(9))),
+        },
     )
-    return numeric(0.0, worst, 1e-3, places=6, expected_label="max rel dev ≤ 0.1 %")
 
 
 @register(

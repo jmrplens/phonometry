@@ -188,7 +188,7 @@ def _combi_parts() -> tuple[np.ndarray, np.ndarray]:
     _AFILS,
     f"{_60118} Table 2",
     "Combi signal: RMS of the pink noise re the sine",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_combi_noise_level() -> Outcome:
     sine, noise = _combi_parts()

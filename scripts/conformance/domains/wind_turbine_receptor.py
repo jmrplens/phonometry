@@ -46,7 +46,7 @@ from phonometry._internal import weighting_tables
 from phonometry.environment.assessment import wind_turbine_receptor as wtr
 from phonometry.environment.propagation.air_absorption import air_attenuation
 
-from ..registry import Basis, Outcome, count, numeric, record, register
+from ..registry import Basis, Outcome, count, numeric, record, register, spelled_as
 
 if TYPE_CHECKING:
     from numpy.typing import ArrayLike
@@ -65,7 +65,12 @@ def _worst_cell(
     values = np.asarray(computed, dtype=float).ravel()
     i = int(np.argmax(np.abs(values - cells)))
     return numeric(
-        float(cells[i]), float(values[i]), half_unit, unit=unit, places=places
+        float(cells[i]),
+        float(values[i]),
+        half_unit,
+        unit=unit,
+        places=places,
+        printed=spelled_as(cells[i], cells),
     )
 
 

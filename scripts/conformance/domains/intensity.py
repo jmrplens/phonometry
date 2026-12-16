@@ -29,6 +29,7 @@ from ..registry import (
     Basis,
     Outcome,
     aircraft_test_data,
+    cell_print,
     count,
     numeric,
     printed_cell,
@@ -427,7 +428,7 @@ def _chk_annex_g_zero_at_120m() -> Outcome:
     = -0.124 dB cancel the pair to under 1e-4 dB.
     """
     corr = ph.emission.reference_atmosphere_correction(23.0, altitude=120.0)
-    return numeric(0.0, float(corr.total), 1e-3, unit="dB", places=5)
+    return numeric(0.0, float(corr.total), 1e-4, unit="dB", places=5)
 
 
 def _iso9614_1_band_cells(
@@ -1040,7 +1041,15 @@ def _iso9295_printed_cells(table: int) -> Outcome:
         ),
         key=abs,
     )
-    return numeric(0.0, worst, 5e-5, unit="Np/m", places=6, cells=len(cells))
+    return numeric(
+        0.0,
+        worst,
+        5e-5,
+        unit="Np/m",
+        places=6,
+        cells=len(cells),
+        printed=cell_print([cell[3] for cell in cells]),
+    )
 
 
 def _iso9295_zero_set_as_digit_before(annex_a: float) -> float | None:
@@ -1437,6 +1446,7 @@ def _chk_iso5136_table_d1() -> Outcome:
         expected_label=f"{n} tabulated values reproduced to the printed 0.1 dB",
         computed_label=f"max absolute deviation {worst:.3f} dB",
         cells=n,
+        printed=cell_print(ref.ISO5136_TABLE_D1),
     )
 
 
@@ -1852,7 +1862,7 @@ def _chk_workstation_operating_deviation() -> Outcome:
     # Table B.1 of the same annex divides by N instead and is not reproduced;
     # docs/ERRATA.md records that the two tables disagree.
     got = ph.emission.operating_standard_deviation([79.0, 80.2, 82.9])
-    return numeric(2.0, got, 0.05, unit="dB", places=3)
+    return numeric(2.0, got, 0.05, unit="dB", places=3, printed="2.0")
 
 
 def _annex_b_example_3_k3() -> float:

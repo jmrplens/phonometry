@@ -471,4 +471,6 @@ def _chk_spb_annex_d_reference() -> Outcome:
     printed = np.array([spb.ANNEX_D_AVERAGE_DB[k] for k in keys])
     computed = np.array([averaged[k] for k in keys])
     i = int(np.argmax(np.abs(computed - printed)))
-    return numeric(printed[i], computed[i], 0.05, unit="dB", places=4)
+    return numeric(
+        printed[i], computed[i], 0.05, unit="dB", places=4, printed=f"{printed[i]:.1f}"
+    )

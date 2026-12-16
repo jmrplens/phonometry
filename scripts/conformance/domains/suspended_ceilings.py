@@ -268,7 +268,7 @@ def _chk_ten_lg_e() -> Outcome:
     "Vigran (2008) Eq. (4.42) and the Example, printed page 123, PDF page 144",
     "The factor of four in the air term of 4.2.1, against a printed "
     "air-absorption area of 20 m2",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_four_m_v() -> Outcome:
     """``4mV`` from the printed volume and the printed attenuation.

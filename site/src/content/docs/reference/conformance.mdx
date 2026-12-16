@@ -51,9 +51,12 @@ the committed document the checks write; the same rows as a plain table are in
   carries the half units of N rounded printed inputs; *worst of N cells* is the
   worst of N printed cells, each at half a unit, and since the worst of N exact
   cells is expected to spend about N/(N+1) of its allowance, that share is
-  shown beside **Used** and marked on the bar; *simulation* is held to its grid
-  convergence index; *mask* is an acceptance band a clause states; *record*
-  is a fact compared exactly.
+  shown beside **Used** and marked on the bar; *simulation or estimate* is
+  held to the error of its own method (a grid convergence index, the sampling
+  error of its draws, an estimator's bias); *mask* is an acceptance band a
+  clause states; *record* is a fact compared exactly. A row that judges the
+  worst cell's share of its own half unit has the window 0 to 1, drawn without
+  a centre line.
 
 Every domain section is collapsible and stays collapsed while all of its rows
 pass; a section with any failing row opens automatically. Search and the domain

@@ -515,7 +515,8 @@ def _chk_biot_impedance_peak() -> Outcome:
         method="bounded",
         options={"xatol": 1e-6},
     ).x
-    return numeric(860.0, peak, 5.0, unit="Hz", places=4)
+    # The peak is read to the ten hertz the book gives it to.
+    return numeric(860.0, peak, 5.0, unit="Hz", places=4, printed="8.6E+2")
 
 
 @register(
@@ -597,7 +598,7 @@ def _chk_slow_sound_perfect_absorption() -> Outcome:
     # fails the check outright rather than silently reporting its (imperfect)
     # absorption.
     computed = float(out.absorption[0]) if design.converged else float("nan")
-    return numeric(1.0, computed, 1e-3, places=4)
+    return numeric(1.0, computed, 1e-4, places=4)
 
 
 @register(

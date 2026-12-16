@@ -78,7 +78,10 @@ def _register_table_c1() -> None:
     for k, (printed, _, _) in ref.IEC61260_3_TABLE_C1.items():
 
         def check(k: int = k, printed: float = printed) -> Outcome:
-            return numeric(printed, float(omega[k + 7]), 5e-6, places=5)
+            # The table prints every Omega_k to five decimals, 1.00000 included.
+            return numeric(
+                printed, float(omega[k + 7]), 5e-6, places=5, printed=f"{printed:.5f}"
+            )
 
         source = (
             "IEC 61260-3:2016 Table C.1, C.2"
@@ -376,7 +379,7 @@ def _chk_bank_time_invariance() -> Outcome:
     _FILTER_TESTS,
     "IEC 61260-1:2014 Annex G, G.2.8",
     "Swept deviation of a time-invariant band equals its effective bandwidth deviation",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_annex_g() -> Outcome:
     bank = _third_octave_bank()

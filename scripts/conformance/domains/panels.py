@@ -63,7 +63,7 @@ def _chk_mass_law_mass_slope() -> Outcome:
 def _chk_field_incidence_correction() -> Outcome:
     n = float(ph.building.mass_law_transmission_loss(500.0, 20.0, incidence="normal"))
     fld = float(ph.building.mass_law_transmission_loss(500.0, 20.0, incidence="field"))
-    return numeric(5.5, n - fld, 0.001, unit="dB")
+    return numeric(5.5, n - fld, 1e-4, unit="dB")
 
 
 @register(
@@ -147,11 +147,14 @@ def _chk_double_wall_low_frequency() -> Outcome:
     _PANEL,
     "Hopkins Eq. 4.92 (composite)",
     "1 % open area caps R at 10 lg(S/Sa)",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_composite_open_area_limit() -> Outcome:
+    # The 60 dB wall around the opening still transmits 0.99e-6 of the power,
+    # which takes 10 lg(1 + 0.99e-4) = 0.0004 dB off the cap: well inside the
+    # numerical tolerance the closed form is held to.
     r = float(ph.building.composite_transmission_loss([0.99, 0.01], [60.0, 0.0]))
-    return numeric(10.0 * math.log10(1.0 / 0.01), r, 0.05, unit="dB")
+    return numeric(10.0 * math.log10(1.0 / 0.01), r, 0.001, unit="dB")
 
 
 @register(

@@ -314,7 +314,7 @@ def _chk_doc32_spreading() -> Outcome:
     _ROTORCRAFT,
     "ECAC Doc 32 ground effect (rigid limit)",
     "ΔLg over a rigid surface at grazing incidence tends to +6 dB (Eq. 29), dB",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_doc32_ground() -> Outcome:
     # Over a near-rigid surface (Zs -> inf), coherent reflection at a small path
@@ -325,7 +325,8 @@ def _chk_doc32_ground() -> Outcome:
             [20.0], 50.0, 1.2, 400.0, flow_resistivity="H"
         )[0]
     )
-    return numeric(6.0, got, 1.0, unit="dB", places=2)
+    # Eq. (29) states the limit as +6 dB, a whole decibel.
+    return numeric(6.0, got, 0.5, unit="dB", places=3)
 
 
 @register(
@@ -517,7 +518,7 @@ def _chk_doc32_retarded_time() -> Outcome:
     _ROTORCRAFT,
     "ECAC Doc 32 single event (Eq. 27)",
     "SEL − LASmax of a constant-speed level flyover, 10·lg(π·d/V) closed form, dB",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_doc32_event_sel() -> Outcome:
     # Single 31.5 Hz band over class-H ground with a 0.1 m receiver: dLg stays

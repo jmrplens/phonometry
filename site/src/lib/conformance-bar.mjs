@@ -58,10 +58,24 @@ export function barPosition(range, value) {
 
 /**
  * Where the expected share of the worst of N cells sits on the bar: that
- * share of the half width out from the centre, on the side a worst absolute
- * deviation always falls.
+ * share of the half width out from the centre, on the side of the centre the
+ * row's own worst cell fell, so the line and the dot it is read against are
+ * on one side.
+ *
+ * @param {number} cells
+ * @param {number} [side]  1 where the worst cell lies at or above the centre, -1 below.
+ * @returns {number}
+ */
+export const expectedSharePosition = (cells, side = 1) =>
+  50 + Math.sign(side || 1) * (50 - WINDOW_START) * expectedShare(cells);
+
+/**
+ * Where the expected share of the worst of N cells sits on the bar of a row
+ * that judges the worst cell's share of its own allowance: the window is 0 to
+ * 1 in shares, so the line sits at that share of the window.
  *
  * @param {number} cells
  * @returns {number}
  */
-export const expectedSharePosition = (cells) => 50 + (50 - WINDOW_START) * expectedShare(cells);
+export const expectedShareOfWindowPosition = (cells) =>
+  WINDOW_START + (100 - 2 * WINDOW_START) * expectedShare(cells);

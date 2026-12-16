@@ -14,6 +14,7 @@ about the same filter.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 from typing import Literal
 
@@ -30,7 +31,7 @@ from phonometry.filters.compliance import (
 from phonometry.filters.core import _decimate_and_filter
 from phonometry.filters.weighting import _runtime_frequency_response
 
-from ..registry import Basis, Outcome, count, numeric, register
+from ..registry import Basis, Outcome, count, mask, numeric, register
 from ..render import _snap
 from ..shared import _filter_class, _weighting_deviation
 
@@ -287,9 +288,9 @@ def _weighting_type0_check(
     """
     wf = filters.WeightingFilter(fs, curve)
     result = ph.filters.verify_weighting_class(wf, edition="1979")
-    margin = min(b["margin_class0_db"] for b in result.bands)
-    ok = result.overall_class == 0
-    return Outcome(
+    binding = min(result.bands, key=lambda band: band["margin_class0_db"])
+    margin = float(binding["margin_class0_db"])
+    out = mask(
         expected="Type 0",
         computed=(
             f"Type {result.overall_class}"
@@ -297,9 +298,13 @@ def _weighting_type0_check(
             else "none"
         )
         + f" (margin {margin:+.3f} dB)",
-        delta=f"{margin:+.3f} dB",
-        passed=ok,
+        # The verification reports the headroom to the Type 0 band at each
+        # frequency and not its edges, so the headroom is the deviation.
+        deviation=margin,
+        frequency_hz=float(binding["frequency"]),
+        unit="dB",
     )
+    return dataclasses.replace(out, passed=out.passed and result.overall_class == 0)
 
 
 @register(

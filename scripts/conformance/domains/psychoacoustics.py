@@ -246,7 +246,7 @@ def _am_tone(
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 5.1.8",
     "HMS loudness of a 1 kHz / 40 dB tone (c_N=0.0211964)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_ecma_loudness() -> Outcome:
     # Footnote 9 lets an implementation adjust c_N by 0.25 % to reach the
@@ -269,7 +269,7 @@ def _chk_ecma_loudness() -> Outcome:
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 6.2.8",
     "HMS tonality of a 1 kHz / 40 dB tone (c_T=2.8758615)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.CLAUSE,
 )
 def _chk_ecma_tonality() -> Outcome:
     computed = float(
@@ -278,8 +278,11 @@ def _chk_ecma_tonality() -> Outcome:
     return numeric(
         ref.ECMA418_2_TONALITY_1KHZ_40DB_TU,
         computed,
-        0.03,
+        # The clause lets c_T be adjusted by 0.25 %, which moves the result
+        # by as much.
+        0.0025,
         unit="tu_HMS",
+        rel=True,
         places=4,
     )
 
@@ -288,18 +291,20 @@ def _chk_ecma_tonality() -> Outcome:
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 7",
     "HMS roughness of a 1 kHz / 70 Hz / m=1 / overall 60 dB tone (c_R=0.0180685)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.CLAUSE,
 )
 def _chk_ecma_roughness() -> Outcome:
     # Clause 7 calibration: the reference signal at an overall sound pressure
-    # level of 60 dB SPL is 1 asper (computed: 0.9999 with the tabulated c_R).
+    # level of 60 dB SPL is 1 asper (computed: 0.9999 with the tabulated c_R),
+    # and the clause lets c_R be adjusted by 0.25 %, which moves it as much.
     sig = _am_tone(1000.0, 70.0, 1.0, 60.0, 2.0)
     computed = float(ph.psychoacoustics.roughness_ecma(sig, _FS).roughness)
     return numeric(
         ref.ECMA418_2_ROUGHNESS_1KHZ_70HZ_60DB_ASPER,
         computed,
-        0.01,
+        0.0025,
         unit="asper",
+        rel=True,
         places=4,
     )
 
@@ -308,7 +313,8 @@ def _chk_ecma_roughness() -> Outcome:
     "Psychoacoustics",
     "ISO 532-2:2017 Clause 3.17 / Annex B.1",
     "Moore-Glasberg loudness of a 1 kHz / 40 dB tone (C=0.0617)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.PROPAGATED,
+    terms=1,
 )
 def _chk_mg_loudness() -> Outcome:
     computed = float(
@@ -316,8 +322,15 @@ def _chk_mg_loudness() -> Outcome:
             [(1000.0, 40.0)]
         ).loudness
     )
+    # The loudness is proportional to C, printed to three figures as 0.0617:
+    # half a unit of its last digit carries into the sone it calibrates.
     return numeric(
-        ref.ISO532_2_ANCHOR_1KHZ_40DB_SONE, computed, 0.01, unit="sone", places=4
+        ref.ISO532_2_ANCHOR_1KHZ_40DB_SONE,
+        computed,
+        0.00005 / 0.0617,
+        unit="sone",
+        rel=True,
+        places=5,
     )
 
 
@@ -387,7 +400,7 @@ def _chk_mg_time_loudness() -> Outcome:
         ).n_max
     )
     return numeric(
-        ref.ISO532_3_ANCHOR_1KHZ_40DB_SONE, computed, 0.02, unit="sone", places=4
+        ref.ISO532_3_ANCHOR_1KHZ_40DB_SONE, computed, 1e-4, unit="sone", places=4
     )
 
 
@@ -472,18 +485,19 @@ def _chk_mg_time_complex_3() -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Clause 7.10",
     "Moore-Glasberg-Schlittenlacher loudness level of a 1 kHz tone at 60 dB",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_mg_time_loudness_level_definition() -> Outcome:
     # The level of a 1 kHz tone, binaural in a free field, is its loudness
     # level: the definition Table 5 samples. The tone is the 5 s of Table 5.
+    # The definition is exact, so the model is held to a numerical tolerance.
     result = ph.psychoacoustics.loudness_moore_glasberg_time(
         _annex_c_tone((1000.0,), 60.0), 32000.0
     )
     return numeric(
         ref.ISO532_3_CLAUSE_7_10_1KHZ_60DB_PHON,
         float(result.loudness_level_max),
-        0.05,
+        0.005,
         unit="phon",
         places=3,
     )
@@ -498,11 +512,13 @@ def _chk_mg_time_loudness_level_definition() -> Outcome:
 def _chk_mg_time_ear_filter_between_rows() -> Outcome:
     # ISO 532-3 gives no rule between the rows of Table 1; clause 7.2.1 sends
     # to ISO 532-2:2017, 7.3, whose clause 7.2.6 reads the table linearly in dB
-    # over linear frequency.
+    # over linear frequency: -3.8 dB at 6 300 Hz and -10.4 dB at 8 000 Hz, read
+    # at 7 099.30 Hz, which the reference data rounds to -6.903 dB.
+    between = -3.8 + (-10.4 + 3.8) * (7099.30 - 6300.0) / (8000.0 - 6300.0)
     return numeric(
-        ref.ISO532_3_TABLE_1_FREE_7099HZ_DB,
+        between,
         _ear_filter_gain(7099.30, "free"),
-        0.01,
+        1e-4,
         unit="dB",
         places=3,
     )
@@ -518,7 +534,7 @@ def _chk_mg_time_ear_filter_25_hz() -> Outcome:
     return numeric(
         ref.ISO532_3_TABLE_1_25HZ_DB,
         _ear_filter_gain(25.0, "free"),
-        0.01,
+        1e-3,
         unit="dB",
         places=3,
     )

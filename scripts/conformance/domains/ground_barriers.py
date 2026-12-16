@@ -73,7 +73,7 @@ def _chk_grazing_rp_minus_one() -> Outcome:
     res = ph.environment.ground_effect(
         [500.0], 1e-4, 1e-4, 100.0, impedance=12.0 + 6.0j
     )
-    return numeric(-1.0, float(res.plane_reflection_coefficient[0].real), 1e-3)
+    return numeric(-1.0, float(res.plane_reflection_coefficient[0].real), 1e-4)
 
 
 @register(

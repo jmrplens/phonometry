@@ -22,7 +22,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, cell_print, numeric, register
 
 
 def _annex_h3_paths() -> list[ph.building.FlankingPath]:
@@ -84,6 +84,7 @@ def _chk_en12354_1_h3_paths() -> Outcome:
         places=3,
         expected_label="max abs(Rij,w - printed) <= 0.05 dB",
         cells=3 * len(ref.EN12354_1_ANNEX_H3_PATH_RW),
+        printed=cell_print(ref.EN12354_1_ANNEX_H3_PATH_RW),
     )
 
 
@@ -114,6 +115,9 @@ def _chk_en12354_1_dnt_closure() -> Outcome:
         expected_label="DnT,w 54 dB in both examples (+/-0.5 dB)",
         computed_label=f"DnT,w {first:.2f} / {second:.2f} dB",
         cells=2,
+        printed=cell_print(
+            ref.EN12354_1_ANNEX_H3_DNT_W, ref.EN12354_1_ANNEX_H3_DNT_W_SECOND
+        ),
     )
 
 
@@ -288,11 +292,17 @@ def _chk_en12354_4_propagation() -> Outcome:
         lp = float(ph.building.outdoor_level(lwa, att))
         worst = max(worst, abs(att - a_tot), abs(lp - lp_expected))
         computed_lp.append(lp)
-    return Outcome(
-        expected="Lp 36,6 / 28,5 / 44,6 / 37,3 dB (+/-0.05)",
-        computed="Lp " + " / ".join(f"{v:.1f}" for v in computed_lp) + " dB",
-        delta=f"{worst:.3f} dB",
-        passed=worst <= 0.05,
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label="Lp 36,6 / 28,5 / 44,6 / 37,3 dB (+/-0.05)",
+        computed_label="Lp " + " / ".join(f"{v:.1f}" for v in computed_lp) + " dB",
+        # Each receiver prints its total attenuation and its level.
+        cells=2 * len(cells),
+        printed=cell_print([(cell[3], cell[5]) for cell in cells]),
     )
 
 
@@ -393,6 +403,11 @@ def _chk_iso12999_annex_b_uncertainties() -> Outcome:
         ),
         computed_label=f"{u_c:.4f} / {u_ctr:.4f} dB; {u_rw:.4f} dB",
         cells=3,
+        printed=cell_print(
+            ref.ISO12999_1_ANNEX_B_U_UNCORR_C,
+            ref.ISO12999_1_ANNEX_B_U_UNCORR_CTR,
+            ref.ISO12999_1_ANNEX_B_U_CORR_RW,
+        ),
     )
 
 

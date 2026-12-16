@@ -35,7 +35,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, mask, numeric, register
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -59,11 +59,14 @@ def _window_outcome(stimulus: str) -> Outcome:
     row = _dynamics()[stimulus]
     lower, upper = row["lower_percent"], row["upper_percent"]
     reading = row["reading_percent"]
-    return Outcome(
-        expected=f"{lower:g} to {upper:g} %",
-        computed=f"{reading:.2f} %",
-        delta=f"{row['margin_db']:+.3f} dB",
-        passed=lower <= reading <= upper,
+    return mask(
+        expected="the window the table prints",
+        computed=f"{reading:.2f} % (margin {row['margin_db']:+.3f} dB)",
+        deviation=reading,
+        lower=lower,
+        upper=upper,
+        unit="%",
+        places=2,
     )
 
 

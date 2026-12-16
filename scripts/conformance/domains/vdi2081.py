@@ -53,7 +53,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, cell_print, numeric, register
 
 _VDI2081 = "HVAC noise (VDI 2081)"
 
@@ -94,7 +94,13 @@ def _worst_band(
     """
     deviation = float(np.max(np.abs(np.asarray(printed, dtype=float) - computed)))
     return numeric(
-        0.0, deviation, tolerance, unit=unit, places=4, cells=np.size(printed)
+        0.0,
+        deviation,
+        tolerance,
+        unit=unit,
+        places=4,
+        cells=np.size(printed),
+        printed=cell_print(printed),
     )
 
 
@@ -150,7 +156,9 @@ def _chk_overall_level() -> Outcome:
     strouhal = np.array(_PRINTED_BANDS) * 60.0 / (math.pi * _SPEED_RPM)
     shape = -5.0 - 5.0 * (np.log10(strouhal) + 0.4) ** 2
     recovered = float(np.mean(_fan() - shape - 0.1))
-    return numeric(96.0, recovered, _PRINTED_TOLERANCE, unit="dB", places=3)
+    return numeric(
+        96.0, recovered, _PRINTED_TOLERANCE, unit="dB", places=3, printed="96.0"
+    )
 
 
 @register(
@@ -278,7 +286,9 @@ def _junction_outcome(
     computed = ph.noise_control.split_loss(
         sum(areas), areas, branch=areas.index(fed), model="vdi2081"
     )
-    return numeric(printed, computed, 0.05, unit="dB", places=3)
+    return numeric(
+        printed, computed, 0.05, unit="dB", places=3, printed=f"{printed:.1f}"
+    )
 
 
 def _register_junctions() -> None:
@@ -692,7 +702,12 @@ def _chk_room_total_a_weighted() -> Outcome:
     levels = _room_levels() + np.array(_PRINTED_A_WEIGHTING)
     total = 10.0 * math.log10(float(np.sum(10.0 ** (levels / 10.0))))
     return numeric(
-        _PRINTED_ROOM_TOTAL_A, total, _PRINTED_TOLERANCE, unit="dB", places=3
+        _PRINTED_ROOM_TOTAL_A,
+        total,
+        _PRINTED_TOLERANCE,
+        unit="dB",
+        places=3,
+        printed=f"{_PRINTED_ROOM_TOTAL_A:.1f}",
     )
 
 
@@ -768,7 +783,7 @@ def _chk_section_change_increase_band_count() -> Outcome:
     _VDI2081,
     "VDI 2081 Blatt 1:2001-07 Section 6.3",
     "Ceiling VDI 3733 recommends for a section change, dB",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.RECORD,
 )
 def _chk_section_change_cap() -> Outcome:
     """However far the sections differ, 6.3 says to take no more than 5 dB."""
@@ -778,7 +793,7 @@ def _chk_section_change_cap() -> Outcome:
     return numeric(
         _PRINTED_SECTION_CAP,
         float(np.max(values)),
-        _PRINTED_TOLERANCE,
+        0.0,
         unit="dB",
         places=3,
     )

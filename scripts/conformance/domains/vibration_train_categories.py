@@ -91,9 +91,13 @@ def _chk_table_b1(name: str, quantity: str) -> Outcome:
     maxima, kb_ftm, kb_fmax = _CATEGORIES[name]
     rms = ph.vibration.train_category_rms(maxima)
     if quantity == "kb_ftm":
-        return numeric(kb_ftm, rms, _THREE_DECIMALS, places=4)
+        return numeric(kb_ftm, rms, _THREE_DECIMALS, places=4, printed=f"{kb_ftm:.3f}")
     return numeric(
-        kb_fmax, float(ph.vibration.train_kb_fmax([rms])[0]), _THREE_DECIMALS, places=4
+        kb_fmax,
+        float(ph.vibration.train_kb_fmax([rms])[0]),
+        _THREE_DECIMALS,
+        places=4,
+        printed=f"{kb_fmax:.3f}",
     )
 
 
@@ -129,13 +133,13 @@ def _chk_example_9(case: str, time_of_day: Literal["day", "night"]) -> Outcome:
     _TRAINS,
     f"{_EDITION} Table 1",
     "Night A_u of a mixed area, the one cell that changes",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.RECORD,
 )
 def _chk_table_1() -> Outcome:
     computed = ph.vibration.guide_values(
         "mixed", time_of_day="night", edition="2023"
     ).a_u
-    return numeric(0.1, computed, _FOUR_DECIMALS, places=2)
+    return numeric(0.1, computed, 0.0, places=2)
 
 
 def _chk_table_3(

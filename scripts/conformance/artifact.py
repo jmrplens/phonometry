@@ -73,7 +73,9 @@ if TYPE_CHECKING:
 #: a count of standards. Four since every check carries the window its value
 #: has to fall in (``range``), where its limit comes from (``basis``) and, for
 #: a row that judges many cells at once, how many (``cells``, with ``share``
-#: where the deviation is the worst cell's share of its allowance).
+#: where the deviation is the worst cell's share of its allowance), and the
+#: source's spelling of a printed value its limit is half a unit of
+#: (``expected.printed``).
 SCHEMA = 4
 
 #: Where the document is committed. Beside the Markdown it generates, in the
@@ -218,6 +220,9 @@ def _expected_document(outcome: Outcome) -> dict[str, Any]:
         "value": None if side.value is None else _exact(side.value),
         "label": side.label,
         "record": None if side.record is None else dict(side.record),
+        # The source's own spelling, trailing zeros kept, where the float
+        # cannot say which digit the source prints last.
+        "printed": side.printed,
     }
 
 

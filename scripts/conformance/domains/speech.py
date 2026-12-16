@@ -66,7 +66,7 @@ def _chk_sti_weighting_pair() -> Outcome:
 def _chk_sti_uniform() -> Outcome:
     mtf = np.full((_NUM_STI_BANDS, _NUM_MOD_FREQS), 0.5)
     computed = float(_sti_from_mtf(mtf).sti)
-    return numeric(0.5, computed, 0.01, places=4)
+    return numeric(0.5, computed, 1e-4, places=4)
 
 
 @register(
@@ -895,7 +895,7 @@ def _chk_kirkeby_out_of_band() -> Outcome:
     _SYSMEAS,
     "Mueller-Massarani 2001 Secs. 4.2-4.3 (group-delay synthesis)",
     "Shaped sweep's Welch spectrum follows the pink target, in-band",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_shaped_sweep_pink() -> Outcome:
     res = ph.room.shaped_sweep_signal(_FS, 50.0, 5000.0, 2.0, target="pink")

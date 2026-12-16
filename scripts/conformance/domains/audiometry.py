@@ -48,6 +48,7 @@ from phonometry import hearing
 from ..registry import (
     Basis,
     Outcome,
+    cell_print,
     count,
     numeric,
     printed_share,
@@ -212,6 +213,7 @@ def _chk_a34() -> Outcome:
         expected_label=f"{low:g} dB up to 4 kHz and {high:g} dB above, each +/-0.05 dB",
         computed_label=f"{below:.4f} dB and {above:.4f} dB",
         cells=2,
+        printed=cell_print(ref.ISO8253_1_A34_TRANSDUCER_DB),
     )
 
 

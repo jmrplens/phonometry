@@ -36,7 +36,7 @@ from reference_data import barrier_reflection as ref_reflection
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, record, register
+from ..registry import Basis, Outcome, cell_print, numeric, record, register
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -315,6 +315,7 @@ def _chk_reflection_table_2() -> Outcome:
         places=4,
         expected_label="27 printed cells, each within half a unit of its two decimals",
         cells=sum(len(row) for row in ref_reflection.TABLE_2),
+        printed=cell_print(ref_reflection.TABLE_2),
     )
 
 
@@ -343,6 +344,7 @@ def _chk_reflection_table_3() -> Outcome:
         places=5,
         expected_label="18 printed cells, each within half a millimetre",
         cells=sum(len(row) for row in ref_reflection.TABLE_3),
+        printed=cell_print(ref_reflection.TABLE_3),
     )
 
 
@@ -503,6 +505,7 @@ def _chk_reflection_table_b1() -> Outcome:
         places=4,
         expected_label="18 printed averages, each within half a unit of two decimals",
         cells=len(ref_reflection.TABLE_B1_AVERAGE),
+        printed=cell_print(ref_reflection.TABLE_B1_AVERAGE),
     )
 
 
@@ -571,4 +574,5 @@ def _chk_reflection_band_uncertainty() -> Outcome:
             f"{len(cells)} printed cells, each within half a unit of two decimals"
         ),
         cells=len(cells),
+        printed=cell_print([printed for _, printed in cells]),
     )

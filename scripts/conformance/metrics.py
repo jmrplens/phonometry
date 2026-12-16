@@ -125,21 +125,47 @@ def _limit_decimals(limit_value: float) -> int:
     return _decimals(float(f"{limit_value:.{_LIMIT_FIGURES}g}"))
 
 
-def _bound_text(value: float, places: int) -> str:
+def _bound_text(value: float | Decimal, places: int) -> str:
     """One bound, at *places* decimals, with a negative zero dropped."""
     text = f"{value:.{places}f}"
-    return text[1:] if text.startswith("-") and float(text) == 0.0 else text
+    return text[1:] if text.startswith("-") and not Decimal(text) else text
+
+
+def _exact_decimal(value: float) -> Decimal:
+    """*value* as the decimal its shortest spelling writes, so sums are exact."""
+    return Decimal(repr(float(value)))
+
+
+def _limit_decimal(tolerance: Mapping[str, Any], check: Mapping[str, Any]) -> Decimal:
+    """The absolute limit, in decimal arithmetic, whichever way it was declared."""
+    value = _exact_decimal(float(tolerance.get("value") or 0.0))
+    if tolerance["mode"] == "relative":
+        expected = (check.get("expected") or {}).get("value") or 0.0
+        return value * abs(_exact_decimal(float(expected)))
+    return value
+
+
+#: The Accepted range of a row that judges the worst cell's share of its own
+#: allowance: the window is in shares, not in the row's unit.
+SHARE_RANGE_TEXT = "<= 1 of each cell's half unit"
 
 
 def accepted_range(check: Mapping[str, Any]) -> dict[str, Any] | None:
     """The window a check's value has to fall in, or ``None`` where it has none.
 
     For a scalar it is the expected value plus and minus the absolute limit,
-    the expected value its centre and the computed value the point judged;
-    for a mask it is the band of the deviation at the binding point, its
-    midpoint the centre, and an edge left open where the band has none. A
-    record, a count, an exact match and a row that declares no tolerance
-    compare named facts or words, and have no window.
+    the expected value its centre, and the point judged is the centre plus the
+    stored deviation: the deviation is what the verdict was decided on, and
+    it is stored finely enough to resolve a hundredth of the limit, where the
+    computed value is stored at the check's precision and can fall outside a
+    window narrower than its last digit. The sums are decimal, so a value that
+    sits on a bound on paper sits on it here, not a float's last place outside.
+    For a mask it is the band of the deviation at the binding point, its
+    midpoint the centre, and an edge left open where the band has none. A row
+    that judges the worst cell's share of its own allowance has the window 0
+    to 1 in shares, with no centre. A record, a count, an exact match and a
+    row that declares no tolerance compare named facts or words, and have no
+    window.
 
     The bounds print at the decimals of the limit (three significant digits
     of it), never fewer than the expected value is written to up to the
@@ -158,27 +184,47 @@ def accepted_range(check: Mapping[str, Any]) -> dict[str, Any] | None:
         return _mask_range(check, unit)
     if check.get("kind") != "scalar":
         return None
+    if check.get("share"):
+        return _share_range(check)
     expected = (check.get("expected") or {}).get("value")
     if expected is None:
         return None
-    spent = _limit(tolerance, check)
-    if spent <= 0.0:
+    spent = _limit_decimal(tolerance, check)
+    if spent <= 0:
         return None
-    centre = float(expected)
+    centre = _exact_decimal(float(expected))
     places = max(
-        _limit_decimals(spent),
-        min(_decimals(centre), int(check.get("precision", 4))),
+        _limit_decimals(float(spent)),
+        min(_decimals(float(expected)), int(check.get("precision", 4))),
     )
     places = min(places, _MAX_RANGE_PLACES)
     lower, upper = centre - spent, centre + spent
+    deviation = (check.get("deviation") or {}).get("value")
     text = f"{_bound_text(lower, places)} ... {_bound_text(upper, places)}"
     return {
-        "lower": lower,
-        "upper": upper,
-        "centre": centre,
-        "value": (check.get("computed") or {}).get("value"),
+        "lower": float(lower),
+        "upper": float(upper),
+        "centre": float(centre),
+        "value": (
+            None
+            if deviation is None
+            else float(centre + _exact_decimal(float(deviation)))
+        ),
         "places": places,
         "text": f"{text} {unit}".rstrip(),
+    }
+
+
+def _share_range(check: Mapping[str, Any]) -> dict[str, Any]:
+    """The window of a row that judges the worst cell's share: 0 to 1."""
+    deviation = (check.get("deviation") or {}).get("value")
+    return {
+        "lower": 0.0,
+        "upper": 1.0,
+        "centre": None,
+        "value": None if deviation is None else float(deviation),
+        "places": int(check.get("precision", 3)),
+        "text": SHARE_RANGE_TEXT,
     }
 
 
@@ -196,7 +242,9 @@ def _mask_range(check: Mapping[str, Any], unit: str) -> dict[str, Any] | None:
     centre: float | None = None
     if lower is not None and upper is not None:
         text = f"{_bound_text(lower, places)} ... {_bound_text(upper, places)}"
-        centre = (float(lower) + float(upper)) / 2.0
+        centre = float(
+            (_exact_decimal(float(lower)) + _exact_decimal(float(upper))) / 2
+        )
     elif lower is not None:
         text = f">= {_bound_text(lower, places)}"
     else:

@@ -37,7 +37,7 @@ if str(_SCRIPTS) not in sys.path:
 
 from conformance.artifact import SCHEMA, build_document, load
 from conformance.compare import document_problems
-from conformance.metrics import accepted_range
+from conformance.metrics import accepted_range, limit
 from conformance.references import (
     OVERRIDES_PATH,
     Cited,
@@ -49,7 +49,7 @@ from conformance.references import (
     relation_for,
     work_kinds,
 )
-from conformance.registry import Basis, Kind, Verdict
+from conformance.registry import TIE_SLACK, Basis, Kind, Verdict, deviation_places
 from conformance.units import UNITS
 
 if TYPE_CHECKING:
@@ -183,9 +183,48 @@ def _range_problems(check: Mapping[str, Any]) -> list[str]:
     derived = accepted_range(check)
     if derived is not None:
         derived = {key: value for key, value in derived.items() if value is not None}
-    if stored == derived:
+    if stored != derived:
+        return [f"{check['id']}.range is {stored!r}, its numbers give {derived!r}."]
+    return _point_problems(check)
+
+
+def _point_problems(check: Mapping[str, Any]) -> list[str]:
+    """A passing row's point lies in its window, and a failing row's does not.
+
+    The window and its point are what the report and the site draw, so a
+    passing row whose point lies outside its own window reads as a failure,
+    and a failing one inside it as a pass. The point is the centre plus the
+    stored deviation, which is rounded to a hundredth of the limit, so it may
+    sit half a step of that rounding, or the named tie slack of the limit,
+    past a bound it lies on and still be on it.
+    """
+    window = check.get("range") or {}
+    value = window.get("value")
+    lower, upper = window.get("lower"), window.get("upper")
+    if value is None or check["verdict"] not in (Verdict.PASS, Verdict.FAIL):
         return []
-    return [f"{check['id']}.range is {stored!r}, its numbers give {derived!r}."]
+    bound = limit(check) or 0.0
+    places = deviation_places(int(check["precision"]), bound)
+    slack = 0.5 * 10.0**-places + TIE_SLACK * bound
+    if check.get("share"):
+        slack = 0.5 * 10.0 ** -int(check["precision"]) + TIE_SLACK
+    above = lower is None or value >= lower - slack
+    below = upper is None or value <= upper + slack
+    inside = above and below
+    strictly = (lower is None or value > lower + slack) and (
+        upper is None or value < upper - slack
+    )
+    if check["verdict"] == Verdict.PASS and not inside:
+        return [
+            f"{check['id']} passes, but its point {value!r} lies outside its "
+            f"window {window['text']!r}."
+        ]
+    if check["verdict"] == Verdict.FAIL and strictly:
+        return [
+            f"{check['id']} fails, but its point {value!r} lies inside its "
+            f"window {window['text']!r}."
+        ]
+    return []
 
 
 def _reference_problems(check: Mapping[str, Any]) -> list[str]:

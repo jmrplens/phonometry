@@ -49,8 +49,9 @@ _K3_ENDS = (0.06, 0.08)
 #: critical.
 _DAMPING_ENDS_PERCENT = (0.5, 2.1)
 
-#: Every number here is printed to two or three figures.
-_TOLERANCE = 5e-4
+#: Every number here is the printed formula or constant worked through the
+#: library's arithmetic, so it is held to a numerical tolerance.
+_TOLERANCE = 1e-9
 
 
 def _chk_fit(height: float) -> Outcome:
@@ -67,7 +68,7 @@ def _register_fit() -> None:
             _BUILDING_RESPONSE,
             "ISO 4866:2010 D.2",
             f"Fundamental frequency of a {height:g} m building, f = 46/h, Hz",
-            basis=Basis.PRINTED_DIGIT,
+            basis=Basis.CLOSED_FORM,
         )(functools.partial(_chk_fit, height))
 
 
@@ -78,7 +79,7 @@ _register_fit()
     _BUILDING_RESPONSE,
     "ISO 4866:2010 D.2",
     "The same fit as a period, T = 0.022 h, s",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_fit_period() -> Outcome:
     """D.2 prints the fit twice, and the two printings have to agree."""
@@ -90,7 +91,7 @@ def _chk_fit_period() -> Outcome:
     _BUILDING_RESPONSE,
     "ISO 4866:2010 D.2",
     "Fundamental frequency of a ten-storey building, f = 10/n, Hz",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_storeys() -> Outcome:
     """The storey rule, which DIN 4150-3 6.4 prints in the same words."""
@@ -146,7 +147,7 @@ _register_code_periods()
     _BUILDING_RESPONSE,
     "ISO 4866:2010 D.2",
     "Upper end of the error band an empirical prediction carries, Hz",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_band_upper() -> Outcome:
     """The ± 50 % D.2 calls not uncommon, at the top of the band."""
@@ -158,7 +159,7 @@ def _chk_band_upper() -> Outcome:
     _BUILDING_RESPONSE,
     "ISO 4866:2010 D.2",
     "Lower end of the error band an empirical prediction carries, Hz",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_band_lower() -> Outcome:
     """The same band, at the bottom."""
@@ -180,7 +181,7 @@ def _register_damping() -> None:
             _BUILDING_RESPONSE,
             "ISO 4866:2010 D.4",
             f"{end} damping ratio measured on a building, % of critical",
-            basis=Basis.PRINTED_DIGIT,
+            basis=Basis.CLOSED_FORM,
         )(functools.partial(_chk_damping, index))
 
 

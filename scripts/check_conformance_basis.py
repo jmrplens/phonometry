@@ -13,7 +13,8 @@ that limit comes from in a closed vocabulary (rule T30 of the style guide):
   terms, N declared;
 * ``worst-of-cells``: the worst of N printed cells, each at half a unit, N
   counted from the cells the row reads;
-* ``simulation``: a simulation held to its grid convergence index;
+* ``simulation``: a simulation or an estimate held to the error of its own
+  method (a grid convergence index, a sampling error, an estimator's bias);
 * ``mask``: an acceptance band a clause states;
 * ``record``: a fact compared exactly.
 
@@ -22,22 +23,29 @@ prints it as the reason the window is as wide as it is. So the guard holds the
 name to what the row applies, wherever the two can be compared:
 
 * a row declares a basis, and one of the vocabulary;
-* a ``printed-digit`` limit is half a unit of a decimal place, ``5 x 10^k``,
-  and the expected value (or, where the row holds a printed constant of the
-  library against its exact value, the computed one) has no digit below that
-  place, so the limit is half a unit of a digit the value can be printed to;
+* a ``printed-digit`` limit is exactly half a unit of the last digit the
+  source prints: of the spelling the row stores (``expected.printed``, kept
+  with its trailing zeros, the print of the expected value or, where the row
+  holds a printed constant of the library against its exact value, of the
+  computed one), or else of the expected value's shortest spelling, an
+  integer read to its unit;
 * a ``worst-of-cells`` row counts at least two cells, and each is held to
-  half a unit: its limit is ``5 x 10^k``, or it judges the worst cell's share
-  of its own allowance against 1;
+  half a unit: its limit is exactly half a unit of the last digit its cells
+  print, which the row stores as the spelling of such a cell, or it judges
+  the worst cell's share of its own allowance against 1;
 * a ``clause`` row names its clause, and a ``propagated`` row the number of
   its terms;
-* a ``closed-form`` limit is not exactly half a unit of the last digit the
-  expected value is written to, which would make it a printed figure;
+* a ``closed-form`` limit is a numerical tolerance: no more than
+  ``NUMERICAL_CEILING`` of the larger of 1 and the expected value, and not
+  exactly half a unit of the last digit the expected value is written to,
+  which would make it a printed figure;
 * a ``mask`` is judged as a mask and a mask declares ``mask``; a ``record`` or
   a ``count`` compares exactly and a ``record`` row does too.
 
 Rows that declare no tolerance (their outcome is words only) are held to the
-first rule alone: there is no limit to compare a name with.
+vocabulary, to the shape of their comparison and, for the worst of N cells,
+to a count of at least two: there is no limit to compare a name with, but a
+mask that is not one, or a worst of one cell, is wrong without one.
 
 The guard reads the committed ``docs/conformance.json``, which the
 conformance gate regenerates from the registry on every pull request, so it
@@ -80,6 +88,11 @@ NAMES = (
     "record",
 )
 
+#: The largest numerical tolerance a closed form may be held to, as a fraction
+#: of the larger of 1 and its expected value. ``conformance.registry`` states
+#: it, and ``tests/test_check_conformance_basis.py`` fails if the two differ.
+NUMERICAL_CEILING = 1e-4
+
 #: The bases a count of agreeing cells may declare: the limit each cell was
 #: held to, or none for an exact tally.
 _COUNT_BASES = frozenset(
@@ -100,20 +113,31 @@ def _half_unit_exponent(limit: float) -> int | None:
     return nearest if abs(exponent - nearest) < _EPS else None
 
 
-def _on_place(value: float | None, place: int) -> bool:
-    """Whether *value* has no digit below ``10^place``."""
-    if value is None or not math.isfinite(value):
-        return False
-    quotient = value / 10.0**place
-    return abs(quotient - round(quotient)) < _EPS * max(1.0, abs(quotient))
+def _spelling(value: float) -> str:
+    """The shortest spelling of *value*, an integer written without a point."""
+    return repr(float(value)).removesuffix(".0")
+
+
+def _half_unit(printed: str) -> float | None:
+    """Half a unit of the last digit of a printed spelling, or ``None``."""
+    try:
+        exponent = Decimal(printed).as_tuple().exponent
+    except ArithmeticError:
+        return None
+    if not isinstance(exponent, int):
+        return None
+    return float(Decimal(5) * Decimal(10) ** (exponent - 1))
+
+
+def _same(limit: float, half: float | None) -> bool:
+    """Whether a limit is the half unit, up to the binary spelling of both."""
+    return half is not None and math.isclose(limit, half, rel_tol=_EPS)
 
 
 def _last_half_unit(value: float) -> float:
     """Half a unit of the last digit of *value*'s shortest spelling."""
-    exponent = Decimal(repr(float(value))).normalize().as_tuple().exponent
-    if not isinstance(exponent, int):
-        return math.nan
-    return 5.0 * 10.0 ** (exponent - 1)
+    half = _half_unit(_spelling(value))
+    return math.nan if half is None else half
 
 
 def _limit(check: Mapping[str, Any]) -> float | None:
@@ -129,7 +153,7 @@ def _limit(check: Mapping[str, Any]) -> float | None:
 
 
 def _printed_digit(check: Mapping[str, Any], limit: float | None) -> list[str]:
-    """A printed-digit limit is half a unit of a digit the value is printed to."""
+    """A printed-digit limit is half a unit of the last digit the source prints."""
     if check.get("kind") == "count":
         return []
     if check.get("share"):
@@ -141,40 +165,81 @@ def _printed_digit(check: Mapping[str, Any], limit: float | None) -> list[str]:
         )
     if (check.get("tolerance") or {}).get("mode") != "absolute" or limit is None:
         return ["a printed digit is an absolute limit"]
-    exponent = _half_unit_exponent(limit)
-    if exponent is None:
+    if _half_unit_exponent(limit) is None:
         return [f"limit {limit:g} is not half a unit of a decimal place"]
-    place = exponent + 1
     expected = (check.get("expected") or {}).get("value")
-    computed = (check.get("computed") or {}).get("value")
-    if expected == 0.0 or _on_place(expected, place) or _on_place(computed, place):
+    printed = (check.get("expected") or {}).get("printed")
+    if printed is None:
+        if expected is None:
+            return ["names no printed value to hold its limit to"]
+        printed = _spelling(expected)
+    else:
+        problem = _printed_side(check, printed)
+        if problem:
+            return [problem]
+    if _same(limit, _half_unit(printed)):
         return []
     return [
-        f"limit {limit:g} is half a unit of the digit at 1e{place}, but the "
-        f"expected value {expected!r} has digits below it"
+        f"limit {limit:g} is not half a unit of the last digit of the printed "
+        f"{printed!r}"
     ]
 
 
-def _worst_of_cells(check: Mapping[str, Any], limit: float | None) -> list[str]:
-    """The worst of N printed cells: N >= 2, each at half a unit."""
+def _printed_side(check: Mapping[str, Any], printed: str) -> str | None:
+    """The stored spelling is the print of one of the two sides it compares."""
+    try:
+        value = float(Decimal(printed))
+    except ArithmeticError:
+        return f"stores {printed!r}, which is no printed value"
+    expected = (check.get("expected") or {}).get("value")
+    computed = (check.get("computed") or {}).get("value")
+    stored = 0.5 * 10.0 ** -int(check.get("precision", 0))
+    if expected is not None and math.isclose(value, expected, rel_tol=_EPS):
+        return None
+    if computed is not None and abs(value - computed) <= stored:
+        return None
+    return f"stores the printed {printed!r}, which is neither side it compares"
+
+
+def _counted(check: Mapping[str, Any]) -> bool:
+    """Whether a row counts the two or more cells a worst is taken over."""
     cells = check.get("cells")
-    problems = []
-    if not isinstance(cells, int) or cells < 2:
-        problems.append(f"counts {cells!r} cells, and the worst of one is not one")
+    return isinstance(cells, int) and not isinstance(cells, bool) and cells >= 2
+
+
+def _worst_of_cells(check: Mapping[str, Any], limit: float | None) -> list[str]:
+    """The worst of N printed cells, each at half a unit; N is counted apart."""
+    problems: list[str] = []
     if check.get("share"):
         if limit != 1.0:
             problems.append("judges a share against a limit other than 1")
-    elif limit is None or _half_unit_exponent(limit) is None:
+        return problems
+    if limit is None or _half_unit_exponent(limit) is None:
         problems.append(f"limit {limit!r} is not half a unit of a decimal place")
+        return problems
+    printed = (check.get("expected") or {}).get("printed")
+    if printed is None:
+        problems.append("names no printed cell to hold its limit to")
+    elif not _same(limit, _half_unit(printed)):
+        problems.append(
+            f"limit {limit:g} is not half a unit of the last digit its cells "
+            f"print, as {printed!r}"
+        )
     return problems
 
 
 def _closed_form(check: Mapping[str, Any], limit: float | None) -> list[str]:
-    """A numerical tolerance is not the half unit of the value's own print."""
+    """A numerical tolerance: small, and not the half unit of the value's print."""
     expected = (check.get("expected") or {}).get("value")
-    if limit is None or not expected:
+    if limit is None:
         return []
-    if math.isclose(limit, _last_half_unit(expected), rel_tol=_EPS):
+    ceiling = NUMERICAL_CEILING * max(1.0, abs(expected or 0.0))
+    if limit > ceiling * (1.0 + _EPS):
+        return [
+            f"limit {limit:g} is more than the numerical tolerance a closed form "
+            f"is held to, {ceiling:g}"
+        ]
+    if expected and math.isclose(limit, _last_half_unit(expected), rel_tol=_EPS):
         return [
             f"limit {limit:g} is half a unit of the last digit of {expected!r}, "
             "which is a printed figure"
@@ -215,9 +280,13 @@ def problems_of(check: Mapping[str, Any]) -> list[str]:
         return ["declares a clause tolerance and names no clause"]
     if name == "propagated" and not basis.get("terms"):
         return ["declares a propagated limit and no number of terms"]
-    if check.get("tolerance") is None:
-        return []
     problems = _shape(check, name)
+    if name == "worst-of-cells" and not _counted(check):
+        problems.append(
+            f"counts {check.get('cells')!r} cells, and the worst of one is not one"
+        )
+    if check.get("tolerance") is None:
+        return problems
     limit = _limit(check)
     if name == "printed-digit":
         problems += _printed_digit(check, limit)

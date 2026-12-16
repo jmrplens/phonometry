@@ -48,7 +48,16 @@ from scipy import special
 from phonometry import fluids, metrology
 from phonometry.environment.propagation.air_absorption import air_attenuation
 
-from ..registry import Basis, Outcome, count, numeric, record, register, residue_text
+from ..registry import (
+    Basis,
+    Outcome,
+    cell_print,
+    count,
+    numeric,
+    record,
+    register,
+    residue_text,
+)
 
 _IEC61094 = "Microphone calibration by reciprocity (IEC 61094-2, IEC 61094-3)"
 
@@ -854,6 +863,7 @@ def _chk_table_b1_part_3() -> Outcome:
             "fourth decimal"
         ),
         cells=values.size,
+        printed=cell_print(values),
     )
 
 

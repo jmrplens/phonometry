@@ -370,14 +370,15 @@ def _chk_fluctuation_strength_am_noise() -> Outcome:
     _PA_FS,
     "Fastl & Zwicker Ch. 10 / Osses et al. 2016",
     "Fluctuation-strength calibration: 1 kHz / 60 dB / m=1 / 4 Hz AM tone",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_fluctuation_strength_calibration() -> Outcome:
     # The signal model is anchored (clean-room) so the 1-vacil reference tone
-    # returns 1.00 vacil through its own front-end. No numeric standard exists.
+    # returns 1.00 vacil through its own front-end. No numeric standard exists,
+    # so the calibration is held to a numerical tolerance.
     fs = 48000
     t = np.arange(int(fs * 2.0)) / fs
     tone = (1.0 + np.sin(2.0 * np.pi * 4.0 * t)) * np.sin(2.0 * np.pi * 1000.0 * t)
     tone = tone / np.sqrt(np.mean(tone**2)) * 2e-5 * 10.0 ** (60.0 / 20.0)
     value = ph.psychoacoustics.fluctuation_strength(tone, fs).fluctuation_strength
-    return numeric(ref.FS_CALIBRATION_VACIL, value, 0.05, unit="vacil", places=3)
+    return numeric(ref.FS_CALIBRATION_VACIL, value, 1e-9, unit="vacil", places=3)

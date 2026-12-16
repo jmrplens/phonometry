@@ -51,7 +51,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, count, numeric, record, register
+from ..registry import Basis, Outcome, cell_print, count, numeric, record, register
 
 if TYPE_CHECKING:
     from phonometry.metrology.sound_level_meter import ToneburstResponse
@@ -165,6 +165,13 @@ def _chk_table_4_equations() -> Outcome:
             "unit of the printed tenth"
         ),
         cells=total,
+        printed=cell_print(
+            [
+                row.reference_response_db
+                for key, _ in time_constants
+                for row in ph.metrology.IEC61672_TABLE_4[key]
+            ]
+        ),
     )
 
 

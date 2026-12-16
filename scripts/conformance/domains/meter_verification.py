@@ -40,8 +40,6 @@ if TYPE_CHECKING:
 
 _METER = "Human-vibration meter verification (ISO 8041-1)"
 
-_TOLERANCE = 5e-4
-
 #: Table 4 prints each transition frequency as a power of ten, 10^(n/10) Hz,
 #: with a rounded decimal beside it in parentheses. The exponent is the
 #: definition and the decimal only a reading of it (``1`` and ``10`` are exact
@@ -108,7 +106,12 @@ def _register_table_1() -> None:
         ) -> Outcome:
             built = ph.vibration.REFERENCE_FREQUENCY_HZ[weighting]
             return numeric(
-                float(printed), built, half_unit(printed), unit="Hz", places=6
+                float(printed),
+                built,
+                half_unit(printed),
+                unit="Hz",
+                places=6,
+                printed=printed,
             )
 
         register(
@@ -123,7 +126,12 @@ def _register_table_1() -> None:
         ) -> Outcome:
             computed = ph.vibration.reference_indication(weighting)
             return numeric(
-                float(printed), computed, half_unit(printed), unit="m/s2", places=7
+                float(printed),
+                computed,
+                half_unit(printed),
+                unit="m/s2",
+                places=7,
+                printed=printed,
             )
 
         register(
@@ -142,89 +150,89 @@ _register_table_1()
     _METER,
     "ISO 8041-1:2017 Table 5",
     "Upper magnitude tolerance in the central region, %",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.RECORD,
 )
 def _chk_central_upper() -> Outcome:
     """The ``+12 %`` of the region between ft2 and ft3."""
     _, upper = ph.vibration.weighting_tolerance_percent("Wk", [16.0])
-    return numeric(12.0, float(upper[0]), _TOLERANCE, unit="%", places=4)
+    return numeric(12.0, float(upper[0]), 0.0, unit="%", places=4)
 
 
 @register(
     _METER,
     "ISO 8041-1:2017 Table 5",
     "Lower magnitude tolerance in the central region, %",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.RECORD,
 )
 def _chk_central_lower() -> Outcome:
     """And its ``-11 %``, which is not the mirror of the upper one."""
     lower, _ = ph.vibration.weighting_tolerance_percent("Wk", [16.0])
-    return numeric(-11.0, float(lower[0]), _TOLERANCE, unit="%", places=4)
+    return numeric(-11.0, float(lower[0]), 0.0, unit="%", places=4)
 
 
 @register(
     _METER,
     "ISO 8041-1:2017 Table 5",
     "Upper magnitude tolerance in the skirts, %",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.RECORD,
 )
 def _chk_skirt_upper() -> Outcome:
     """The ``+26 %`` between ft1 and ft2, read just inside the corner."""
     ft1, ft2, _, _ = ph.vibration.TRANSITION_FREQUENCIES_HZ["Wk"]
     _, upper = ph.vibration.weighting_tolerance_percent("Wk", [(ft1 + ft2) / 2.0])
-    return numeric(26.0, float(upper[0]), _TOLERANCE, unit="%", places=4)
+    return numeric(26.0, float(upper[0]), 0.0, unit="%", places=4)
 
 
 @register(
     _METER,
     "ISO 8041-1:2017 Table 5",
     "Lower magnitude tolerance in the skirts, %",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.RECORD,
 )
 def _chk_skirt_lower() -> Outcome:
     """And its ``-21 %``."""
     ft1, ft2, _, _ = ph.vibration.TRANSITION_FREQUENCIES_HZ["Wk"]
     lower, _ = ph.vibration.weighting_tolerance_percent("Wk", [(ft1 + ft2) / 2.0])
-    return numeric(-21.0, float(lower[0]), _TOLERANCE, unit="%", places=4)
+    return numeric(-21.0, float(lower[0]), 0.0, unit="%", places=4)
 
 
 @register(
     _METER,
     "ISO 8041-1:2017 Table 5",
     "Lower magnitude tolerance in the tails, %",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.RECORD,
 )
 def _chk_tail_lower() -> Outcome:
     """The ``-100 %``, which is the absence of a lower limit rather than a wide one."""
     ft1 = ph.vibration.TRANSITION_FREQUENCIES_HZ["Wk"][0]
     lower, _ = ph.vibration.weighting_tolerance_percent("Wk", [ft1 / 2.0])
-    return numeric(-100.0, float(lower[0]), _TOLERANCE, unit="%", places=4)
+    return numeric(-100.0, float(lower[0]), 0.0, unit="%", places=4)
 
 
 @register(
     _METER,
     "ISO 8041-1:2017 Table 5",
     "Characteristic phase deviation in the central region, degrees",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.RECORD,
 )
 def _chk_central_phase() -> Outcome:
     """The ``6 degrees`` of footnote a, for a meter reporting a non-r.m.s. parameter."""
     limits = ph.vibration.phase_tolerance_deg("Wk", [16.0])
-    return numeric(6.0, float(limits[0]), _TOLERANCE, unit="deg", places=4)
+    return numeric(6.0, float(limits[0]), 0.0, unit="deg", places=4)
 
 
 @register(
     _METER,
     "ISO 8041-1:2017 Table 2",
     "Indication tolerance at the reference frequency, %",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.RECORD,
 )
 def _chk_indication() -> Outcome:
     """The ``4 %`` of hand-transmitted and whole-body vibration."""
     return numeric(
         4.0,
         ph.vibration.indication_tolerance_percent("Wk"),
-        _TOLERANCE,
+        0.0,
         unit="%",
         places=4,
     )
@@ -234,14 +242,14 @@ def _chk_indication() -> Outcome:
     _METER,
     "ISO 8041-1:2017 Table 2",
     "Indication tolerance for low-frequency whole-body vibration, %",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.RECORD,
 )
 def _chk_low_frequency_indication() -> Outcome:
     """And the ``5 %`` the low-frequency case is allowed instead."""
     return numeric(
         5.0,
         ph.vibration.indication_tolerance_percent("Wf"),
-        _TOLERANCE,
+        0.0,
         unit="%",
         places=4,
     )
@@ -330,13 +338,11 @@ def _chk_decision_rule_lower() -> Outcome:
     _METER,
     "ISO 8041-1:2017 13.1 and 14.1",
     "Coverage factor of the expanded uncertainty",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.RECORD,
 )
 def _chk_coverage_factor() -> Outcome:
     """Both clauses print ``k = 2``; 12.1 prints "no less than 2"."""
-    return numeric(
-        2.0, ph.vibration.ISO8041_COVERAGE_FACTOR, _TOLERANCE, places=4, unit=""
-    )
+    return numeric(2.0, ph.vibration.ISO8041_COVERAGE_FACTOR, 0.0, places=4, unit="")
 
 
 @register(

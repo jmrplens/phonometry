@@ -158,6 +158,7 @@ def _chk_i2_combined() -> Outcome:
         0.00005,
         unit="dB",
         places=4,
+        printed="0.0590",
     )
 
 
@@ -250,6 +251,7 @@ def _chk_i3_combined() -> Outcome:
         0.0005,
         unit="dB",
         places=4,
+        printed="0.140",
     )
 
 

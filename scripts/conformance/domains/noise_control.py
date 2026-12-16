@@ -20,7 +20,7 @@ from reference_data import workroom_prediction as barron
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, cell_print, numeric, register
 
 _NOISE_CONTROL = "Industrial noise control"
 
@@ -345,6 +345,7 @@ def _chk_rectangular_duct_cut_on() -> Outcome:
         places=3,
         expected_label="0 Hz +/-0.5 (max |diff| over the 3 modes)",
         cells=printed.size,
+        printed=cell_print(printed),
     )
 
 
@@ -401,6 +402,7 @@ def _chk_room_to_room_noise_reduction() -> Outcome:
         unit="dB",
         expected_label="0 dB +/-0.05 (max |diff| over the 6 bands)",
         cells=printed.size,
+        printed=cell_print(printed),
     )
 
 
@@ -526,6 +528,7 @@ def _chk_enclosure_required_transmission_loss() -> Outcome:
         places=3,
         expected_label="0 dB +/-0.05 (max |diff| over the 5 bands that reproduce)",
         cells=int(np.count_nonzero(kept)),
+        printed=cell_print(printed[kept]),
     )
 
 

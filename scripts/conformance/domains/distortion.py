@@ -419,8 +419,7 @@ def _chk_h1_gain() -> Outcome:
     return numeric(
         float(np.abs(h[idx])),
         float(np.abs(res.response[idx])),
-        2.5e-4,
-        rel=True,
+        1e-4,
         places=7,
     )
 
@@ -440,7 +439,7 @@ def _chk_coherence_unity() -> Outcome:
     coh = ph.electroacoustics.coherence(x, y, fs)
     f, g = coh.frequencies, coh.coherence
     band = (f > 100.0) & (f < 5000.0)
-    return numeric(1.0, float(np.mean(g[band])), 1e-3, places=6)
+    return numeric(1.0, float(np.mean(g[band])), 1e-4, places=6)
 
 
 @register(

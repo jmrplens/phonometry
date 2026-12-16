@@ -64,6 +64,7 @@ from phonometry.noise_control.enclosure_insulation import (
 from ..registry import (
     Basis,
     Outcome,
+    cell_print,
     count,
     mask,
     numeric,
@@ -805,6 +806,7 @@ def _chk_barron_a_weighted_totals() -> Outcome:
         )
         + f", worst departure {worst:.3f} dB",
         cells=len(printed),
+        printed=cell_print(printed),
     )
 
 
@@ -991,6 +993,7 @@ def _chk_printed_k1_clamps() -> Outcome:
             "taking the rounded constant the clause writes"
         ),
         cells=correction.size,
+        printed=cell_print(_PRINTED_K1_DB),
     )
 
 
@@ -1036,6 +1039,7 @@ def _chk_printed_k1_reaches_both_clauses() -> Outcome:
         ),
         computed_label=f"worst departure {worst:.4f} dB over the five values",
         cells=printed.size,
+        printed=cell_print(printed),
     )
 
 

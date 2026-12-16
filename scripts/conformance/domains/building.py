@@ -45,6 +45,7 @@ from ..registry import (
     Basis,
     Outcome,
     _fmt,
+    cell_print,
     count,
     mask,
     numeric,
@@ -85,7 +86,7 @@ def _exponential_ir(t60: float, seconds: float) -> np.ndarray:
 def _chk_room_t30() -> Outcome:
     t60 = 1.0
     res = ph.room.room_parameters(_exponential_ir(t60, 3.0 * t60), _FS, limits=None)
-    return numeric(t60, float(res.t30[0]), 0.01, unit="s", rel=True, places=4)
+    return numeric(t60, float(res.t30[0]), 1e-4, unit="s", rel=True, places=4)
 
 
 @register(
@@ -782,7 +783,7 @@ def _chk_iso3382_1_clarity_band() -> Outcome:
     # response are filtered separately", and the filter rings the same way
     # on each.
     res = _band_parameters(_OCTAVE_125, _two_impulses())
-    return numeric(20.0 * math.log10(2.0), float(res.c80[0]), 0.01, unit="dB", places=4)
+    return numeric(20.0 * math.log10(2.0), float(res.c80[0]), 1e-4, unit="dB", places=4)
 
 
 @register(
@@ -795,14 +796,14 @@ def _chk_iso3382_1_definition_band() -> Outcome:
     # Early energy 1 of a total 1.25: D50 = 0.8, in the 63 Hz octave, the
     # band of these rows whose filter rings longest.
     res = _band_parameters(_OCTAVE_63, _two_impulses())
-    return numeric(0.8, float(res.d50[0]), 0.001, places=4)
+    return numeric(0.8, float(res.d50[0]), 1e-4, places=4)
 
 
 @register(
     "Room & building acoustics",
     "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
     "Centre time of two impulses 100 ms apart in the 125 Hz octave",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_iso3382_1_centre_time_band() -> Outcome:
     # The centre of gravity of energies 1 at 0 and 0.25 at 100 ms is
@@ -897,7 +898,7 @@ def _chk_iso3382_2_nonlinearity() -> Outcome:
         msg = "room_parameters returned no degree of non-linearity"
         raise AssertionError(msg)
     worst = max(float(readings[0][0]), float(readings[1][0]), key=abs)
-    return numeric(0.0, worst, 0.01, unit="‰", places=4)
+    return numeric(0.0, worst, 1e-4, unit="‰", places=4)
 
 
 # --- The error of that analysis, measured against a known truth -------------
@@ -1302,13 +1303,13 @@ def _register_error_cell(
         return numeric(0.0, mean, limit, unit=unit, places=places)
 
     mean_name = "error of the mean energy" if energetic else "mean error"
-    # A clause's limit where one is given; otherwise the limit is the
-    # numerical one the draws themselves set.
+    # A clause's limit where one is given; otherwise the limit is the sampling
+    # error the draws themselves set, three standard errors of their mean.
     register(
         _DECAY_ERROR,
         standard,
         f"{subject}: {mean_name}",
-        basis=Basis.CLOSED_FORM if mean_limit is None else Basis.CLAUSE,
+        basis=Basis.SIMULATION if mean_limit is None else Basis.CLAUSE,
     )(mean_row)
     if spread_limit is None:
         return
@@ -1657,8 +1658,8 @@ def _register_two_impulse_cells() -> None:
     floors; the centre time reads 0.884 ms short at every one of the eight.
     """
     for quantity, standard, unit, limit, places in (
-        ("C80", _A80, "dB", 0.01, 4),
-        ("D50", _A11, "", 0.001, 5),
+        ("C80", _A80, "dB", 1e-4, 4),
+        ("D50", _A11, "", 1e-4, 5),
         ("Ts", _A13, "ms", 1.8, 3),
     ):
         _register_two_impulse_cell(quantity, standard, unit, limit, places)
@@ -1677,7 +1678,9 @@ def _register_two_impulse_cell(
         standard,
         f"{quantity} of two impulses 100 ms apart, {_THIRD_100.name}: "
         "largest error of 8 positions on the sample grid",
-        basis=Basis.CLOSED_FORM,
+        # The energy ratios are exact to a numerical tolerance; the centre time
+        # carries the bias of the band filter, which no closed form bounds.
+        basis=Basis.CLOSED_FORM if quantity != "Ts" else Basis.SIMULATION,
     )(worst_row)
 
 
@@ -1718,7 +1721,7 @@ _register_stage_support_cells()
     "Room & building acoustics",
     "ISO 18233:2006 (swept-sine method)",
     "Sweep deconvolution recovers a known IIR response",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_iso18233_sweep_deconvolution() -> Outcome:
     # Closed-form identity: an exponential sweep through a known Butterworth
@@ -2551,6 +2554,7 @@ def _chk_iso10140_1_table_k2() -> Outcome:
         places=4,
         expected_label="max abs(A(f_exact) - C_j) <= 0.05 dB",
         cells=printed.size,
+        printed=cell_print(printed),
     )
 
 
@@ -2986,13 +2990,19 @@ def _chk_intensity_kc_annexb() -> Outcome:
     printed = np.asarray(ref.ISO15186_1_KC_B1_PRINTED, dtype=float)
     worst = float(np.max(np.abs(b2 - printed)))
     delta = float(np.max(np.abs(b1 - b2)))
-    passed = worst <= 0.05 and delta <= 1e-3
-    return Outcome(
-        expected="max abs(Kc - Table B.1) <= 0.05 dB (1 dp print)",
-        computed=f"{worst:.3f} dB (B.1 vs B.2: {delta:.2e} dB)",
-        delta=f"{worst:.3f} dB",
-        passed=passed,
+    out = numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label="max abs(Kc - Table B.1) <= 0.05 dB (1 dp print)",
+        computed_label=f"{worst:.3f} dB (B.1 vs B.2: {delta:.2e} dB)",
+        cells=printed.size,
+        printed=cell_print(printed),
     )
+    # (B.1) has to reduce to (B.2) as well, to a numerical tolerance.
+    return dataclasses.replace(out, passed=out.passed and delta <= 1e-3)
 
 
 @register(
@@ -3016,11 +3026,16 @@ def _chk_low_frequency_limp_panel() -> Outcome:
     )
     printed = np.asarray(ref.ISO15186_3_PLASTER_TABLE_A1, dtype=float)
     worst = float(np.max(np.abs(calculated - printed)))
-    return Outcome(
-        expected="max abs(R - Table A.1) <= 0.05 dB (1 dp print)",
-        computed=f"{worst:.3f} dB over 50 Hz to 160 Hz",
-        delta=f"{worst:.3f} dB",
-        passed=worst <= 0.05,
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label="max abs(R - Table A.1) <= 0.05 dB (1 dp print)",
+        computed_label=f"{worst:.3f} dB over 50 Hz to 160 Hz",
+        cells=printed.size,
+        printed=cell_print(printed),
     )
 
 
@@ -3601,6 +3616,7 @@ def _chk_hopkins_wall_tie_resonance() -> Outcome:
         expected_label="26 Hz (no ties) / 50 Hz (ties), each +/-0.5 Hz",
         computed_label=f"{untied:.2f} Hz / {tied:.2f} Hz",
         cells=2,
+        printed=cell_print((26.0, 50.0)),
     )
 
 
@@ -4040,7 +4056,7 @@ def _chk_iso7626_5_midpoint_check() -> Outcome:
     "Room & building acoustics",
     "ISO 7626-5:2019 8.3, 8.5.2",
     "Response whose envelope ends at 1 %: level at the last sample = 1 %, passes",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_iso7626_5_end_of_record() -> Outcome:
     n, fs = ref.ISO7626_5_SAMPLES, ref.ISO7626_5_FS_HZ
@@ -4961,7 +4977,15 @@ def _chk_iso12354_2_floating_floor() -> Outcome:
     # than folded into the decibel residual reported below.
     if abs(f0 - ref.ISO12354_ANNEX_L_FLOATING_F0) > 0.05:
         worst = float("inf")
-    return numeric(0.0, worst, 0.05, unit="dB", places=3, cells=printed.size + 1)
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        cells=printed.size + 1,
+        printed=cell_print(printed, ref.ISO12354_ANNEX_G10_DELTA_LW),
+    )
 
 
 @register(

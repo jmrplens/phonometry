@@ -30,7 +30,7 @@ import reference_data as ref
 
 from phonometry import metrology
 
-from ..registry import Basis, Outcome, count, numeric, register
+from ..registry import Basis, Outcome, cell_print, count, numeric, register
 
 _IEC61183 = "Random-incidence and diffuse-field sensitivity (IEC 61183)"
 
@@ -70,6 +70,7 @@ def _chk_table_a1() -> Outcome:
             "decimal printed"
         ),
         cells=len(printed),
+        printed=cell_print(printed),
     )
 
 
@@ -97,6 +98,7 @@ def _chk_four_planes() -> Outcome:
             "fifth decimal printed"
         ),
         cells=len(printed),
+        printed=cell_print(printed),
     )
 
 
@@ -174,6 +176,7 @@ def _chk_equal_area_angles() -> Outcome:
             "within half a unit of the 0.1° printed"
         ),
         cells=len(checked),
+        printed=cell_print([value for _, value in checked]),
     )
 
 

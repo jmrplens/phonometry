@@ -197,6 +197,12 @@ const conformanceSide = z.object({
   label: z.string().optional(),
   /** Named values compared exactly, e.g. `{ Rw: 52, C: -1, Ctr: -5 }`. */
   record: z.record(z.string(), z.number()).optional(),
+  /**
+   * The source's spelling of the value, trailing zeros kept ("26.0"), or of a
+   * cell at the last digit its table prints: what a printed-digit limit is
+   * half a unit of.
+   */
+  printed: z.string().min(1).optional(),
 });
 
 const conformanceCited = z.object({

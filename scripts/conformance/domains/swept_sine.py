@@ -51,18 +51,20 @@ def _ss_response_at(res: SweptSineDistortionResult, order: int, freq: float) -> 
     _SWEPT_SINE,
     "Farina 2000 / Novak et al. 2015 (Chebyshev identity)",
     "3rd-harmonic response H3 magnitude of a cubic polynomial, re a3/4",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_swept_sine_h3_magnitude() -> Outcome:
+    # The Chebyshev identity gives a3/4 exactly; the swept-sine estimate of it
+    # is held to a numerical tolerance.
     res = _swept_sine_polynomial()
-    return numeric(_SS_A3 / 4.0, abs(_ss_response_at(res, 3, 3000.0)), 5e-4, places=5)
+    return numeric(_SS_A3 / 4.0, abs(_ss_response_at(res, 3, 3000.0)), 1e-4, places=5)
 
 
 @register(
     _SWEPT_SINE,
     "Novak et al. 2015, JAES 63(10), Eqs. 18/49",
     "Synchronized-sweep phase of H3 (Chebyshev: -sin(3wt)), rad",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_swept_sine_h3_phase() -> Outcome:
     res = _swept_sine_polynomial()
@@ -79,7 +81,7 @@ def _chk_swept_sine_h3_phase() -> Outcome:
     _SWEPT_SINE,
     "Farina 2000, AES 108th Conv. (THD from one sweep)",
     "THD(1 kHz) of the polynomial vs sqrt((a2/2)^2+(a3/4)^2)/(1+3a3/4)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_swept_sine_thd_closed_form() -> Outcome:
     res = _swept_sine_polynomial()
@@ -92,7 +94,7 @@ def _chk_swept_sine_thd_closed_form() -> Outcome:
     _SWEPT_SINE,
     "Farina 2000 (distortion rejected from the linear IR)",
     "THD floor of a purely linear path (gain 0.5), max over 100-2000 Hz",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_swept_sine_linear_floor() -> Outcome:
     # A longer sweep than the polynomial checks: the floor is deconvolution

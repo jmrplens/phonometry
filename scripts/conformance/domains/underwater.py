@@ -387,7 +387,7 @@ def _chk_uwp_medwin_derivative() -> Outcome:
         sea_water_sound_speed(10.0 + h, 35.0, 0.0, model="medwin")
         - sea_water_sound_speed(10.0 - h, 35.0, 0.0, model="medwin")
     ) / (2.0 * h)
-    return numeric(3.5, grad - 3.0 * 2.9e-4 * 100.0, 1e-3, unit="m/s per °C", places=4)
+    return numeric(3.5, grad - 3.0 * 2.9e-4 * 100.0, 1e-4, unit="m/s per °C", places=4)
 
 
 _UW_WESTON = "Underwater propagation regimes (Weston flux theory)"
@@ -596,7 +596,7 @@ def _chk_uwn_modes_absolute() -> Outcome:
         n_depth_points=3000,
     )
     return numeric(
-        48.23795161673771, float(res.propagation_loss[0]), 0.025, unit="dB", places=5
+        48.23795161673771, float(res.propagation_loss[0]), 0.002, unit="dB", places=5
     )
 
 

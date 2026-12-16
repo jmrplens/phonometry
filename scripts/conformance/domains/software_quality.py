@@ -34,7 +34,7 @@ import reference_data as ref
 
 from phonometry import environment
 
-from ..registry import Basis, Outcome, count, numeric, record, register
+from ..registry import Basis, Outcome, cell_print, count, numeric, record, register
 
 _QA = "Outdoor sound software quality assurance (ISO 17534-1)"
 
@@ -204,4 +204,7 @@ def _chk_table_b2_tolerance() -> Outcome:
             f"{width:g} dB wide within half a unit of the printed hundredth"
         ),
         cells=len(ref.ISO17534_1_TABLE_B2),
+        printed=cell_print(
+            [(upper, lower) for _, upper, lower, _ in ref.ISO17534_1_TABLE_B2]
+        ),
     )

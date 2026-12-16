@@ -65,7 +65,7 @@ def _chk_sii_disturbance_quiet() -> Outcome:
     return numeric(
         ref.ANSIS3_5_DISTURBANCE_5000HZ,
         float(result.disturbance[15]),
-        1e-2,
+        1e-3,
         unit="dB",
         places=2,
     )
@@ -135,6 +135,10 @@ def _chk_sii_standard_quiet() -> Outcome:
     return numeric(ref.ANSIS3_5_STANDARD_QUIET, result.sii, 1e-6, places=8)
 
 
+#: Half a unit of the third decimal the DevelopmentKit readme prints the SII to.
+_PRINTED_SII = 5e-4
+
+
 def _sii_official_case(
     method: Literal[
         "critical-band", "equally-contributing", "one-third-octave", "octave"
@@ -145,7 +149,7 @@ def _sii_official_case(
     published: float,
     importance: tuple[float, ...] | None = None,
     *,
-    tolerance: float = 5e-4,
+    tolerance: float = _PRINTED_SII,
     places: int = 3,
 ) -> Outcome:
     """Run one official ASA WG S3-79 ``.TST`` case against its published SII.
@@ -161,7 +165,13 @@ def _sii_official_case(
         method=method,
         band_importance=None if importance is None else np.array(importance),
     )
-    return numeric(published, result.sii, tolerance, places=places)
+    return numeric(
+        published,
+        result.sii,
+        tolerance,
+        places=places,
+        printed=f"{published:.3f}" if tolerance >= _PRINTED_SII else None,
+    )
 
 
 @register(
@@ -333,6 +343,7 @@ def _chk_sii_annex_c1_level_distortion() -> Outcome:
         float(result.level_distortion[4]),
         5e-3,
         places=2,
+        printed="1.00",
     )
 
 

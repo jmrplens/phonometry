@@ -238,7 +238,9 @@ def _chk_table_g1_rows() -> Outcome:
         [ph.metrology.rectangular(0.0, a, n).uncertainty for n, a, _ in rows]
     )
     i = int(np.argmax(np.abs(computed - printed)))
-    return numeric(printed[i], computed[i], 0.005, unit="dB", places=6)
+    return numeric(
+        printed[i], computed[i], 0.005, unit="dB", places=6, printed=f"{printed[i]:.2f}"
+    )
 
 
 @register(

@@ -81,6 +81,7 @@ def _chk_iso9613_2_table2_grid() -> Outcome:
     (printed 4.1 vs exact-midband 4.151).
     """
     worst = 0.0
+    cells = 0
     for (temp, rh), row in ref.ISO9613_2_TABLE2.items():
         alpha = (
             ph.environment.air_attenuation(
@@ -107,11 +108,16 @@ def _chk_iso9613_2_table2_grid() -> Outcome:
                     passed=False,
                 )
             worst = max(worst, residual)
-    return Outcome(
-        expected="all 48 cells within half a printed digit",
-        computed=f"worst residual {worst:.3f} x tolerance",
-        delta=f"{worst:.3f} x",
-        passed=worst <= 1.0,
+            cells += 1
+    return numeric(
+        0.0,
+        worst,
+        1.0,
+        places=3,
+        expected_label=f"all {cells} cells within half a printed digit",
+        computed_label=f"worst residual {worst:.3f} x tolerance",
+        cells=cells,
+        share=True,
     )
 
 
@@ -374,7 +380,9 @@ def _chk_iso9053_2_kappa() -> Outcome:
         frequency=ref.ISO9053_2_ANNEX_A_FREQUENCY,
         fluid=_AIR,
     )
-    return numeric(ref.ISO9053_2_ANNEX_A_KAPPA_PRIME, kp, 5e-4, places=3)
+    return numeric(
+        ref.ISO9053_2_ANNEX_A_KAPPA_PRIME, kp, 5e-4, places=3, printed="1.370"
+    )
 
 
 @register(

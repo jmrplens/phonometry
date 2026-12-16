@@ -166,6 +166,7 @@ def _table_9_row(frequency_hz: float, column: int) -> Outcome:
         _indications(frequency_hz)[column],
         _INDICATION_TOLERANCE,
         places=4,
+        printed=f"{expected:.3f}",
         expected_label=(
             None
             if expected == printed
@@ -188,7 +189,13 @@ def _chk_reference(quantity: str) -> Outcome:
     """One of the reference indications of 6.2.3.12, at 16 Hz."""
     kbf, kbf_max = _indications(ph.vibration.KB_REFERENCE_FREQUENCY_HZ)
     computed = kbf if quantity == "kbf" else kbf_max
-    return numeric(_REFERENCE[quantity], computed, _INDICATION_TOLERANCE, places=4)
+    return numeric(
+        _REFERENCE[quantity],
+        computed,
+        _INDICATION_TOLERANCE,
+        places=4,
+        printed=f"{_REFERENCE[quantity]:.3f}",
+    )
 
 
 def _chk_table_8(duration_ms: float) -> Outcome:
@@ -216,11 +223,11 @@ def _chk_table_e1(building_class: BuildingClass, frequency_hz: float) -> Outcome
 
 
 def _chk_table_e2(building_class: BuildingClass) -> Outcome:
-    """One frequency-independent guideline value of Table E.2."""
+    """One frequency-independent guideline value of Table E.2, held as printed."""
     return numeric(
         _TABLE_E2[building_class],
         ph.vibration.ASSESSMENT_GUIDE_VALUES_MM_S[building_class],
-        5e-4,
+        0.0,
         unit="mm/s",
         places=4,
     )
@@ -358,7 +365,7 @@ def _register_annex_e() -> None:
             _IMMISSION,
             f"{_EDITION} Annex E, Table E.2",
             f"Guideline assessment velocity, {building_class}, mm/s",
-            basis=Basis.PRINTED_DIGIT,
+            basis=Basis.RECORD,
         )(functools.partial(_chk_table_e2, building_class))
 
 

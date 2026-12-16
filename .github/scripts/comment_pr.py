@@ -44,6 +44,7 @@ if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
 from conformance.basis import basis_text, used_text
+from conformance.columns import range_text
 from conformance.marks import banner_picture, outcome_mark
 from conformance.metrics import limit, utilisation
 from conformance.registry import deviation_places
@@ -244,9 +245,12 @@ def _used(check: dict[str, Any]) -> str:
 
 
 def _range(check: dict[str, Any]) -> str:
-    """The window the row's value has to fall in, or a dash where it has none."""
-    window = check.get("range")
-    return "-" if window is None else str(window["text"])
+    """The window the row's value has to fall in, as the report prints it.
+
+    A row with no window (a record, a count, a row that declares no
+    tolerance) prints its expected side there, as the report and the site do.
+    """
+    return range_text(check)
 
 
 def _deviation(check: dict[str, Any]) -> str:

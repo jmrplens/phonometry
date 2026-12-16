@@ -63,7 +63,7 @@ def _chk_psd_white_level() -> Outcome:
     _SPECTRA,
     "Bendat & Piersol, Random Data 4e Eq. (8.158)",
     "PSD random error = 1/sqrt(nd) (Monte Carlo, 100 seeded records)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_psd_random_error() -> Outcome:
     fs = _spectra_fs()
@@ -87,7 +87,7 @@ def _chk_psd_random_error() -> Outcome:
     _SPECTRA,
     "Bendat & Piersol, Random Data 4e Eq. (8.163)",
     "95% chi-square confidence interval coverage (Monte Carlo)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_psd_ci_coverage() -> Outcome:
     fs = _spectra_fs()
@@ -108,7 +108,7 @@ def _chk_psd_ci_coverage() -> Outcome:
     _SPECTRA,
     "Bendat & Piersol, Random Data 4e Eqs. (9.55)/(6.39)",
     "Coherent output spectrum of a known-SNR path: gamma^2 = SNR/(1+SNR)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_coherent_output_snr() -> Outcome:
     fs = _spectra_fs()
@@ -132,7 +132,7 @@ def _chk_coherent_output_snr() -> Outcome:
     _SPECTRA,
     "Closed-form power-law slope (10*lg(2) dB/octave per unit exponent)",
     "Pink-noise PSD slope over 20 Hz - 20 kHz, dB/octave",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_pink_noise_slope() -> Outcome:
     fs = 48000.0
@@ -240,7 +240,7 @@ def _chk_multitaper_tone_peak() -> Outcome:
     _SPECTRA,
     "Percival & Walden 1993, Eq. (370b)",
     "Adaptive multitaper dof -> 2K on white noise (weights -> uniform)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_multitaper_adaptive_dof() -> Outcome:
     fs = _spectra_fs()
@@ -309,7 +309,7 @@ def _chk_miso_problem_7_2_multiple() -> Outcome:
     _MISO,
     "Bendat & Piersol, Random Data 4e Eq. (7.35) with Eqs. (6.40)/(6.41)",
     "Multiple coherence of a known-SNR system: gamma^2_{y:x} = SNR/(1+SNR)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_miso_multiple_snr() -> Outcome:
     fs = _spectra_fs()
@@ -335,7 +335,7 @@ def _chk_miso_multiple_snr() -> Outcome:
     _MISO,
     "Bendat & Piersol, Random Data 4e Eq. (7.117)",
     "Uncorrelated inputs: multiple coherence = sum of ordinary coherences",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_miso_independent_sum() -> Outcome:
     fs = _spectra_fs()
@@ -510,7 +510,7 @@ def _chk_tde_phase_slope_fractional() -> Outcome:
     _CORRELATION,
     "Bendat & Piersol, Random Data 4e Eq. (8.120)",
     "BLWN autocorrelation coefficient at 3 samples vs sin(2piBt)/(2piBt)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_blwn_autocorrelation_sinc() -> Outcome:
     fs = _corr_fs()
@@ -633,7 +633,7 @@ def _chk_envelope_spectrum_am_line() -> Outcome:
     )
     res = ph.signals.envelope_spectrum(x, fs)
     line = float(res.amplitude[round(16.0 * n / fs)])
-    return numeric(0.7, line, 2e-3, places=4)
+    return numeric(0.7, line, 1e-4, places=4)
 
 
 # ===========================================================================
@@ -708,7 +708,7 @@ def _chk_tsa_exact_recovery() -> Outcome:
     _TSA,
     "McFadden 1987 Sec. 1: asynchronous-noise variance reduced by 1/N",
     "Residual noise std of the average falls as sigma/sqrt(N), N = 64",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_tsa_sqrt_n_law() -> Outcome:
     fs = 8192.0
@@ -833,7 +833,7 @@ def _bandlimited_gaussian_record(
     _RANDOM_DATA,
     "Bendat & Piersol, Random Data 4e Example 5.13 / Eq. (5.195)",
     "Zero-crossing rate of bandlimited noise (fc = 1 kHz, B = 400 Hz)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_rice_zero_crossings_bandpass() -> Outcome:
     x = _bandlimited_gaussian_record(0, 20480.0, 1 << 19, 800.0, 1200.0)
@@ -848,7 +848,7 @@ def _chk_rice_zero_crossings_bandpass() -> Outcome:
     _RANDOM_DATA,
     "Bendat & Piersol, Random Data 4e Example 5.12",
     "Apparent frequency of low-pass noise (B = 2 kHz) = 0.577 B",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_rice_apparent_frequency_lowpass() -> Outcome:
     x = _bandlimited_gaussian_record(1, 20480.0, 1 << 19, 0.0, 2000.0)

@@ -55,7 +55,7 @@ def basis_text(check: Mapping[str, Any]) -> str:
     if name == "worst-of-cells":
         return f"worst of {cells} cells" if cells else "worst of the cells"
     if name == "simulation":
-        return "simulation, grid convergence index"
+        return "simulation or estimate, the error of its method"
     if name == "mask":
         clause = basis.get("clause")
         return f"mask ({clause})" if clause else "mask"

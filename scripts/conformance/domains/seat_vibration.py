@@ -38,8 +38,6 @@ _INTENDED_PLATFORM = 1.10
 _RESONANCE_SEAT = 2.4
 _RESONANCE_PLATFORM = 1.2
 
-_TOLERANCE = 5e-4
-
 
 @register(
     _SEAT,
@@ -70,14 +68,14 @@ def _chk_run_mean() -> Outcome:
     _SEAT,
     "ISO 10326-1:2016 Clause 10.2.1",
     "Agreement three consecutive runs must keep, %",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.RECORD,
 )
 def _chk_tolerance() -> Outcome:
     """The ± 5 % of 10.2.1, as the percentage it is printed as."""
     return numeric(
         5.0,
         100.0 * ph.vibration.RUN_AGREEMENT_TOLERANCE,
-        _TOLERANCE,
+        0.0,
         unit="%",
         places=4,
     )
@@ -110,43 +108,39 @@ def _chk_correction() -> Outcome:
     _SEAT,
     "ISO 10326-1:2016 Formula (5)",
     "Transmissibility at resonance of the damping test",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_transmissibility() -> Outcome:
     """The ratio at the resonance frequency, which is the damping verdict."""
     computed = ph.vibration.resonance_transmissibility(
         _RESONANCE_SEAT, _RESONANCE_PLATFORM
     )
-    return numeric(
-        _RESONANCE_SEAT / _RESONANCE_PLATFORM, computed, _TOLERANCE, places=4
-    )
+    return numeric(_RESONANCE_SEAT / _RESONANCE_PLATFORM, computed, 1e-12, places=13)
 
 
 @register(
     _SEAT,
     "ISO 10326-1:2016 Clause 10.3",
     "Inert mass the seat carries for the damping test, kg",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.RECORD,
 )
 def _chk_damping_mass() -> Outcome:
     """75 kg, and the 1 % the same sentence allows around it."""
-    return numeric(
-        75.0, ph.vibration.DAMPING_TEST_MASS_KG, _TOLERANCE, unit="kg", places=4
-    )
+    return numeric(75.0, ph.vibration.DAMPING_TEST_MASS_KG, 0.0, unit="kg", places=4)
 
 
 @register(
     _SEAT,
     "ISO 10326-1:2016 Clause 9.5.1",
     "Reduced test mass for an actively damped suspension, kg",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.RECORD,
 )
 def _chk_active_mass() -> Outcome:
     """The 60 kg the clause reports as having been found appropriate."""
     return numeric(
         60.0,
         ph.vibration.ACTIVE_DAMPING_TEST_MASS_KG,
-        _TOLERANCE,
+        0.0,
         unit="kg",
         places=4,
     )

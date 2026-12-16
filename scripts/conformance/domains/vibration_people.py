@@ -103,7 +103,7 @@ def _chk_example_5() -> Outcome:
     computed = ph.vibration.assessment_vibration_severity(
         [0.16, 0.39], [6.0 * _HOUR, 1.5 * _HOUR], in_rest_time=[False, True]
     )
-    return numeric(0.20, computed, _TWO_DECIMALS, places=3)
+    return numeric(0.20, computed, _TWO_DECIMALS, places=3, printed="0.20")
 
 
 @register(
@@ -178,7 +178,13 @@ def _chk_example_8(quantity: str) -> Outcome:
 
 def _chk_figure_3(days: int) -> Outcome:
     computed = ph.vibration.construction_guide_values(days, stage="I").a_u
-    return numeric(_FIGURE_3[days], computed, _TWO_DECIMALS, places=3)
+    return numeric(
+        _FIGURE_3[days],
+        computed,
+        _TWO_DECIMALS,
+        places=3,
+        printed=f"{_FIGURE_3[days]:.2f}",
+    )
 
 
 def _chk_figure_d1(a_r: float) -> Outcome:

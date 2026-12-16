@@ -30,6 +30,7 @@ _SCRIPTS = str(_ROOT / "scripts")
 if _SCRIPTS not in sys.path:
     sys.path.insert(0, _SCRIPTS)
 
+from conformance import columns
 from conformance.metrics import limit
 from conformance.registry import deviation_places
 
@@ -364,8 +365,17 @@ def test_a_row_prints_its_accepted_range_and_its_basis(head: dict) -> None:
         if c.get("range") and c["basis"]["name"] == "worst-of-cells"
     )
     row = cpr._row(check)
-    assert f"| {check['range']['text']} |" in row
+    assert f"| {columns.range_text(check)} |" in row
+    assert check["range"]["text"] in row
     assert "(expected about " in row
     assert row.endswith(f"| worst of {check['cells']} cells |")
     body = cpr.conformance_section(head, None, SHA)
     assert "| Standard | Quantity | Accepted range | Deviation | Used | Basis |" in body
+
+
+def test_a_row_with_no_window_prints_its_expected_side(head: dict) -> None:
+    """A record has no window, and the comment prints what the report does there."""
+    check = next(c for c in head["checks"] if c.get("range") is None)
+    row = cpr._row(check)
+    assert f"| {columns.range_text(check)} |" in row
+    assert columns.range_text(check) != "-"

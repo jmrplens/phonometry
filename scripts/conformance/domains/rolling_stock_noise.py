@@ -32,7 +32,7 @@ import phonometry as ph
 if TYPE_CHECKING:
     from phonometry.environment.sources.track_decay import Direction
 
-from ..registry import Outcome, count, numeric, register
+from ..registry import Outcome, count, numeric, reaches, register
 
 _ROLLING_STOCK = "Railway rolling stock noise and its reference track (ISO 3095)"
 
@@ -301,7 +301,7 @@ def _chk_method_b_filter_class() -> Outcome:
         )
         if band["class"] == 0
         and int(factor) == 1
-        and band["checked_to_omega"] * float(centre) >= nyquist * (1.0 - 1e-9)
+        and reaches(band["checked_to_omega"] * float(centre), nyquist)
     )
     return count(class_0, bank.n_bands, subject="bands")
 

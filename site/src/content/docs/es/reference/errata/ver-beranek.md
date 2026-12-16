@@ -1,6 +1,6 @@
 ---
 title: "Erratas de Ver & Beranek (2006)"
-description: "Erratas de Ver & Beranek (2006): 5 defectos del texto impreso, con la evidencia y lo que hace phonometry con cada uno."
+description: "Erratas de Ver & Beranek (2006): 4 defectos del texto impreso, con la evidencia y lo que hace phonometry con cada uno."
 searchTitle: ""
 corrects:
   - "doi-10-1002-9780470172568"
@@ -8,31 +8,7 @@ corrects:
 
 <!-- Generated from docs/ERRATA.es.md by scripts/generate_site_reports.py (`make site-reports`). Edit the source document, never this page. -->
 
-Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre Ver & Beranek (2006), en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
-
-## Ver & Beranek 2e (2006), TABLA 7.4 (un total que sus nueve contribuciones no dan)
-
-*Libro de texto, no una norma.*
-
-- **Ubicación:** TABLE 7.4 «Details of Calculation of 1-kHz Noise Levels in
-  Workshop before and after Acoustical Treatment» (p. 200 impresa) y el texto
-  que cita sus totales (p. 199 impresa).
-- **El impreso:** nueve contribuciones de fuentes antes del tratamiento,
-  70.7, 79.1, 71.1, 75.6, 64.2, 69.1, 69.6, 67.6 y 69.0 dB, y un «Total noise
-  level» de 82.4 dB, que el texto repite: «The result is 82.4 dB before
-  treatment and 78.7 dB after».
-- **El problema:** la suma energética de las nueve contribuciones impresas es
-  82,450 dB, que se lee 82,5 con la décima impresa. La tabla no cierra sobre
-  sus propias contribuciones; el libro las sumó sin redondear. La columna
-  posterior al tratamiento sí cierra, en 78,708 dB.
-- **Evidencia:** la suma energética de cada columna impresa. Verificado en la
-  página 204 del PDF (p. 200 impresa) y la página 203 del PDF (p. 199
-  impresa) de Vér & Beranek, Noise and Vibration Control Engineering 2e
-  (2006).
-- **Comportamiento de la biblioteca:** la fila de conformidad de la tabla
-  sostiene cada total a media unidad de su impreso y nombra el total anterior
-  al tratamiento como el que queda fuera.
-- **Estado:** sin notificar.
+Estas son las 4 entradas del [registro de erratas](/es/reference/errata/) sobre Ver & Beranek (2006), en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
 <span id="ver-beranek-2e-2006-tabla-14-1-tres-modulos-con-la-notacion-e-corrompida-en-la-impresion"></span>
 

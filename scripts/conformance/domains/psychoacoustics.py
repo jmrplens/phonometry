@@ -194,7 +194,7 @@ def _chk_sharpness_table_a2() -> Outcome:
         ).loudness
         lo, hi = (mid, hi) if n < 4.0 else (lo, mid)
     computed = float(ph.psychoacoustics.sharpness_din(narrowband((lo + hi) / 2), _FS))
-    return numeric(1.78, computed, 0.05 * 1.78, unit="acum", places=3)
+    return numeric(1.78, computed, 0.05, unit="acum", rel=True, places=3)
 
 
 @register(

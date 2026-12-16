@@ -42,14 +42,21 @@ _METER = "Human-vibration meter verification (ISO 8041-1)"
 
 _TOLERANCE = 5e-4
 
-#: Table 4, as the decimals printed beside the exponents the library builds
-#: the frequencies from, written with the digits the page prints so that each
-#: is judged at half a unit of its own last one.
-_TABLE_4_PRINTED: dict[WeightingName, tuple[str, str, str, str]] = {
-    "Wk": ("0.2512", "0.631", "63.1", "158.5"),
-    "Wf": ("0.05012", "0.1259", "0.3981", "1"),
-    "Wh": ("3.981", "10", "794.3", "1995"),
+#: Table 4 prints each transition frequency as a power of ten, 10^(n/10) Hz,
+#: with a rounded decimal beside it in parentheses. The exponent is the
+#: definition and the decimal only a reading of it (``1`` and ``10`` are exact
+#: powers of ten, printed in a column whose other entries carry four
+#: significant figures), so each corner is held to its exponent: the exponent
+#: in tenths of a decade, then the decimal the page prints.
+_TABLE_4_PRINTED: dict[WeightingName, tuple[tuple[int, str], ...]] = {
+    "Wk": ((-6, "0.2512"), (-2, "0.631"), (18, "63.1"), (22, "158.5")),
+    "Wf": ((-13, "0.05012"), (-9, "0.1259"), (-4, "0.3981"), (0, "1")),
+    "Wh": ((6, "3.981"), (10, "10"), (29, "794.3"), (33, "1995")),
 }
+
+#: Relative tolerance on a corner built as a power of ten: a few units in the
+#: last place of a double.
+_EXACT_POWER_RTOL = 1e-12
 
 #: Table 1: the reference frequency in hertz, and the weighted acceleration a
 #: conforming meter indicates there, with the digits the page prints.
@@ -65,16 +72,23 @@ _TABLE_1_PRINTED: dict[WeightingName, tuple[str, str]] = {
 def _register_table_4() -> None:
     """One row per printed corner of Table 4."""
     for weighting, corners in _TABLE_4_PRINTED.items():
-        for index, printed in enumerate(corners, start=1):
+        for index, (exponent, printed) in enumerate(corners, start=1):
 
             def _check(
                 weighting: WeightingName = weighting,
                 index: int = index,
+                exponent: int = exponent,
                 printed: str = printed,
             ) -> Outcome:
                 built = ph.vibration.TRANSITION_FREQUENCIES_HZ[weighting][index - 1]
                 return numeric(
-                    float(printed), built, half_unit(printed), unit="Hz", places=6
+                    10.0 ** (exponent / 10.0),
+                    built,
+                    _EXACT_POWER_RTOL,
+                    unit="Hz",
+                    rel=True,
+                    places=6,
+                    expected_label=f"10^({exponent}/10) Hz ({printed})",
                 )
 
             register(

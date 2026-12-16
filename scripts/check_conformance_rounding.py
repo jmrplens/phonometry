@@ -31,9 +31,12 @@ an ``Outcome`` built by hand. A rounding call (``round``, ``numpy.round``,
 directly, through a name assigned from it, or through the arithmetic and the
 containers between the two. A rounding that only builds an input for the
 library, an index or a label does not reach it: a call to anything else stops
-the trail. The limit is the third argument of ``numeric`` (or ``tol=``) and
-the right side of a hand-written ``<=`` or ``<``; a constant below 1e-6 added
-to or taken from it is the slack.
+the trail. The limit is the third argument of ``numeric`` (or ``tol=``), the
+second of ``within`` and ``within_cells`` (or ``limit=``), a parameter of a
+module's own helper named for one, the keywords ``lower``, ``upper``,
+``abs_tol``, ``atol``, ``rel_tol``, ``rtol`` and ``tolerance`` of any call,
+and either side of a hand-written ``<=``, ``<``, ``>=`` or ``>``; a constant
+of at most 1e-6 added to or taken from it is the slack.
 
 Usage::
 
@@ -99,6 +102,7 @@ _CARRIERS = {
     "sum",
     "tuple",
     "zip",
+    "math.isclose",
     "np.abs",
     "np.all",
     "np.any",
@@ -111,6 +115,7 @@ _CARRIERS = {
     "np.sum",
     "np.equal",
     "np.isclose",
+    "np.allclose",
     "np.array_equal",
     "np.flatnonzero",
 }
@@ -119,7 +124,7 @@ _NUMPY = {"np", "numpy"}
 _NUMPY_ROUNDING = {"round", "rint", "around", "round_", "fix", "trunc", "floor", "ceil"}
 _MATH_ROUNDING = {"floor", "ceil", "trunc"}
 
-#: Below this a constant added to a limit is a slack, not a tolerance term.
+#: Up to this a constant added to a limit is a slack, not a tolerance term.
 _SLACK_CEILING = 1e-6
 
 
@@ -219,7 +224,8 @@ def _adds_a_half(node: ast.expr) -> bool:
         isinstance(node, ast.BinOp)
         and isinstance(node.op, ast.Add)
         and isinstance(node.right, ast.Constant)
-        and node.right.value == 0.5  # noqa: PLR2004 - the literal half
+        # The literal half of int(x + 0.5).
+        and node.right.value == 0.5  # noqa: PLR2004
     )
 
 
@@ -376,7 +382,7 @@ def _slack(node: ast.expr) -> float | None:
                     isinstance(side, ast.Constant)
                     and isinstance(side.value, int | float)
                     and not isinstance(side.value, bool)
-                    and 0.0 < abs(side.value) < _SLACK_CEILING
+                    and 0.0 < abs(side.value) <= _SLACK_CEILING
                 ):
                     return float(side.value)
     return None
@@ -448,6 +454,31 @@ def _limits_given(call: ast.Call, parameters: dict[str, list[str]]) -> list[ast.
     return given
 
 
+#: The tie helpers of the registry and their kin: the limit is the second
+#: argument or ``limit=``.
+_TIE_HELPERS = {"within", "within_cells", "_within"}
+
+#: Keywords that take a limit in any call: the bounds of ``mask``, the
+#: tolerances of ``math.isclose`` and ``numpy.isclose`` and a helper's own.
+_LIMIT_KEYWORDS = {"lower", "upper", "abs_tol", "atol", "rel_tol", "rtol", "tolerance"}
+
+
+def _limits_of_any_call(call: ast.Call) -> list[ast.expr]:
+    """The limits a call gives by the registry's names, whoever defines it."""
+    given = [
+        keyword.value
+        for keyword in call.keywords
+        if keyword.arg in _LIMIT_KEYWORDS
+        or (
+            keyword.arg == "limit"
+            and _call_name(call).rsplit(".", 1)[-1] in _TIE_HELPERS
+        )
+    ]
+    if _call_name(call).rsplit(".", 1)[-1] in _TIE_HELPERS and len(call.args) > 1:
+        given.append(call.args[1])
+    return given
+
+
 def _scope_name(scope: ast.AST, parents: dict[ast.AST, ast.AST]) -> str:
     """The name of the function a scope is, or encloses a lambda in."""
     node: ast.AST | None = scope
@@ -515,7 +546,13 @@ def scan_source(source: str, module: str) -> list[Finding]:
                                 )
                             )
             if isinstance(node, ast.Call):
-                for limit in _limits_given(node, parameters):
+                own = _limits_given(node, parameters)
+                limits = own + [
+                    limit
+                    for limit in _limits_of_any_call(node)
+                    if all(limit is not other for other in own)
+                ]
+                for limit in limits:
                     slack = _limit_slack(limit, local, module_constants)
                     if slack is not None:
                         findings.append(
@@ -530,9 +567,11 @@ def scan_source(source: str, module: str) -> list[Finding]:
             if (
                 isinstance(node, ast.Compare)
                 and len(node.ops) == 1
-                and isinstance(node.ops[0], ast.LtE | ast.Lt)
+                and isinstance(node.ops[0], ast.LtE | ast.Lt | ast.GtE | ast.Gt)
             ):
-                slack = _limit_slack(node.comparators[0], local, module_constants)
+                slack = _limit_slack(node.left, local, module_constants)
+                if slack is None:
+                    slack = _limit_slack(node.comparators[0], local, module_constants)
                 if slack is not None:
                     findings.append(
                         Finding(

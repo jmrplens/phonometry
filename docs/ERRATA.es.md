@@ -9002,8 +9002,8 @@ dos ediciones con las mismas entradas y en el mismo orden.
 
 ## DIN 4150-2:1999-06, anexo C, C.8.3 (la cota inferior de $KB_\mathrm{FTr}$ redondeada dos veces)
 
-- **Ubicación:** anexo C, ejemplo 8, C.8.3, el resultado de la fórmula (A.3)
-  al pie de la columna derecha (p. 18 impresa).
+- **Ubicación:** anexo C, ejemplo 8, el resultado de la fórmula (A.3) que
+  cierra el C.8.3, en la columna derecha (p. 18 impresa).
 - **El impreso:** «$KB_\mathrm{FTr} = 0{,}325^{\,+0{,}059}_{\,-0{,}073}$».
 - **El problema:** la cota inferior es 0,0725 redondeado hacia arriba una
   segunda vez. Las fórmulas (A.1) a (A.3) con los datos del propio ejemplo dan
@@ -10691,30 +10691,6 @@ dos ediciones con las mismas entradas y en el mismo orden.
   `test_why_a_per_cent_porosity_is_missing_quotes_the_page` de
   [`tests/io/test_catalogue_row_contract.py`](../tests/io/test_catalogue_row_contract.py)
   fijan las seis.
-- **Estado:** sin notificar.
-
-## Ver & Beranek 2e (2006), TABLA 7.4 (un total que sus nueve contribuciones no dan)
-
-*Libro de texto, no una norma.*
-
-- **Ubicación:** TABLE 7.4 «Details of Calculation of 1-kHz Noise Levels in
-  Workshop before and after Acoustical Treatment» (p. 200 impresa) y el texto
-  que cita sus totales (p. 199 impresa).
-- **El impreso:** nueve contribuciones de fuentes antes del tratamiento,
-  70.7, 79.1, 71.1, 75.6, 64.2, 69.1, 69.6, 67.6 y 69.0 dB, y un «Total noise
-  level» de 82.4 dB, que el texto repite: «The result is 82.4 dB before
-  treatment and 78.7 dB after».
-- **El problema:** la suma energética de las nueve contribuciones impresas es
-  82,450 dB, que se lee 82,5 con la décima impresa. La tabla no cierra sobre
-  sus propias contribuciones; el libro las sumó sin redondear. La columna
-  posterior al tratamiento sí cierra, en 78,708 dB.
-- **Evidencia:** la suma energética de cada columna impresa. Verificado en la
-  página 204 del PDF (p. 200 impresa) y la página 203 del PDF (p. 199
-  impresa) de Vér & Beranek, Noise and Vibration Control Engineering 2e
-  (2006).
-- **Comportamiento de la biblioteca:** la fila de conformidad de la tabla
-  sostiene cada total a media unidad de su impreso y nombra el total anterior
-  al tratamiento como el que queda fuera.
 - **Estado:** sin notificar.
 
 ## Ver & Beranek 2e (2006), TABLA 14.1 (tres módulos con la notación e corrompida en la impresión)
@@ -13025,3 +13001,17 @@ concordancia con las fuentes publicadas:
   filas de conformidad sostienen cada punto leído a una décima de la división
   de 2 dB más los 0,27 dB que lo mueve la rejilla, y en un flanco empinado la
   pendiente de la curva por medio punto porcentual de la abscisa.
+
+- **Ver & Beranek 2e (2006), tabla 7.4, el total de 82,4 dB antes del
+  tratamiento:** la suma energética de las nueve contribuciones que la tabla
+  imprime antes de tratar el techo es 82,450 dB, apenas pasada la media unidad
+  del 82,4 impreso. Es el redondeo de las contribuciones, no una errata: cada
+  una se imprime con una décima, y como sus partes de energía suman uno, su
+  suma solo se conoce a los 0,05 dB que lleva ese redondeo, así que un total
+  impreso a partir de las contribuciones sin redondear puede quedar hasta a
+  0,10 dB de la suma de las impresas. La columna posterior al tratamiento suma
+  78,708 dB. Verificado en la página 204 del PDF (p. 200 impresa) y la página
+  203 del PDF (p. 199 impresa) de Vér & Beranek, Noise and Vibration Control
+  Engineering 2e (2006). La fila de conformidad de la tabla sostiene cada
+  total a media unidad de su impreso más esos 0,05 dB, 0,10 dB, y el beneficio
+  de 3,7 dB a media unidad de su décima; no hay que «corregir» el 82,4 a 82,5.

@@ -152,7 +152,8 @@ IEC60118_4_FIGURE_E2B_DB = {
     ("vertical", 50.0): -0.8,
 }
 IEC60118_4_FIGURE_E2B_LOOP = (15.0, 10.0, 1.2)
-IEC60118_4_FIGURE_E2B_READ_DB = 0.2 + 0.27
+#: The read: 0.2 dB of the division plus 0.27 dB of the grid.
+IEC60118_4_FIGURE_E2B_READ_DB = 0.47
 #: Half a percent of the width: the read of the abscissa, which moves a read
 #: on a steep flank by the slope of the curve times it.
 IEC60118_4_FIGURE_E2B_READ_PERCENT = 0.5

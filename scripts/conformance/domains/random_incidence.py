@@ -25,8 +25,6 @@ checks the other 18 and names the two.
 
 from __future__ import annotations
 
-import math
-
 import numpy as np
 import reference_data as ref
 
@@ -49,7 +47,7 @@ def _printed_factor_by_angle() -> dict[int, float]:
     "Adjustment factors K(phi) of all 36 angles, 10° steps in two planes",
 )
 def _chk_table_a1() -> Outcome:
-    """Every angle of a plane rounds to the five decimals its row prints.
+    """Every angle of a plane within half a unit of the five decimals printed.
 
     Table A.1 prints ten values, one for each group of angles that lie on the
     same ring; the row checks the factor of each of the 36 angles against the
@@ -57,12 +55,20 @@ def _chk_table_a1() -> Outcome:
     """
     factors = metrology.adjustment_factors(_STEP)
     printed = _printed_factor_by_angle()
-    matching = sum(
-        1
+    worst = max(
+        abs(float(factors[round(angle / _STEP)]) - value)
         for angle, value in printed.items()
-        if math.isclose(round(float(factors[round(angle / _STEP)]), 5), value)
     )
-    return count(matching, len(printed), subject="angles of Table A.1")
+    return numeric(
+        0.0,
+        worst,
+        5e-6,
+        places=7,
+        expected_label=(
+            f"{len(printed)} angles, each within half a unit of the fifth "
+            "decimal printed"
+        ),
+    )
 
 
 @register(
@@ -71,15 +77,23 @@ def _chk_table_a1() -> Outcome:
     "Four planes at 45° take half the factors of Table A.1",
 )
 def _chk_four_planes() -> Outcome:
-    """Twice each four-plane factor rounds to the value Table A.1 prints."""
+    """Twice each four-plane factor within half a unit of what Table A.1 prints."""
     factors = metrology.adjustment_factors(_STEP, n_planes=4)
     printed = _printed_factor_by_angle()
-    matching = sum(
-        1
+    worst = max(
+        abs(2.0 * float(factors[round(angle / _STEP)]) - value)
         for angle, value in printed.items()
-        if math.isclose(round(2.0 * float(factors[round(angle / _STEP)]), 5), value)
     )
-    return count(matching, len(printed), subject="halved factors of Table A.1")
+    return numeric(
+        0.0,
+        worst,
+        5e-6,
+        places=7,
+        expected_label=(
+            f"{len(printed)} angles, twice each factor within half a unit of the "
+            "fifth decimal printed"
+        ),
+    )
 
 
 @register(

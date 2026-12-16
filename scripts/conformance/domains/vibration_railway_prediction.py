@@ -51,8 +51,9 @@ _EDITION = "E DIN 45672-3:2023-02"
 #: Half a unit in the last printed place.
 _TENTH_DB = 0.05
 #: Half a tenth of the printed sum and of each of the two printed level
-#: differences it is computed from, carried through Formula (1).
-_TABLE_C1_SUM_DB = 3 * _TENTH_DB
+#: differences it is computed from, carried through Formula (1): three times
+#: 0.05 dB.
+_TABLE_C1_SUM_DB = 0.15
 _TWO_DECIMALS = 0.005
 _THREE_DECIMALS = 0.0005
 

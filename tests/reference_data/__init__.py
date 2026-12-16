@@ -988,8 +988,11 @@ from .hearing import (
     ISO4869_6_WORKBOOK_TOTAL_OCTAVES as ISO4869_6_WORKBOOK_TOTAL_OCTAVES,
 )
 from .hearing import ISO4869_6_WORKBOOK_TOTAL_THIRDS as ISO4869_6_WORKBOOK_TOTAL_THIRDS
+from .hearing import (
+    ISO7029_B2_MEDIAN_MALE_60_4KHZ_DB as ISO7029_B2_MEDIAN_MALE_60_4KHZ_DB,
+)
+from .hearing import ISO7029_B2_SU_MALE_60_4KHZ_DB as ISO7029_B2_SU_MALE_60_4KHZ_DB
 from .hearing import ISO7029_MEDIAN_MALE_60_4KHZ as ISO7029_MEDIAN_MALE_60_4KHZ
-from .hearing import ISO7029_SU_MALE_60_1KHZ as ISO7029_SU_MALE_60_1KHZ
 from .hearing import ISO9612_ANNEX_D_LEX_8H as ISO9612_ANNEX_D_LEX_8H
 from .hearing import ISO9612_ANNEX_D_TASKS as ISO9612_ANNEX_D_TASKS
 from .hearing import ISO9612_ANNEX_D_U as ISO9612_ANNEX_D_U
@@ -1354,7 +1357,9 @@ from .metrology import GUM_COVERAGE_K99_16 as GUM_COVERAGE_K99_16
 from .metrology import GUM_H1_CONTRIBUTIONS as GUM_H1_CONTRIBUTIONS
 from .metrology import GUM_H1_INPUTS as GUM_H1_INPUTS
 from .metrology import GUM_H1_U99 as GUM_H1_U99
+from .metrology import GUM_H1_U99_PRINTED_NM as GUM_H1_U99_PRINTED_NM
 from .metrology import GUM_H1_UC as GUM_H1_UC
+from .metrology import GUM_H1_UC_PRINTED_NM as GUM_H1_UC_PRINTED_NM
 from .metrology import GUM_H1_VALUE as GUM_H1_VALUE
 from .metrology import GUM_H1_VEFF as GUM_H1_VEFF
 from .metrology import GUM_H2_OBSERVATIONS as GUM_H2_OBSERVATIONS

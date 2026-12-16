@@ -9,6 +9,7 @@ quantities of ISO 5349-1/-2, and the daily exposure A(8) that Directive
 
 from __future__ import annotations
 
+from decimal import Decimal
 from typing import TYPE_CHECKING, Literal
 
 import numpy as np
@@ -382,11 +383,13 @@ def _register_decay_rates() -> None:
             # so the rate the table prints is that 20 dB over the time the
             # library's running r.m.s. actually takes to get there.
             rate = 20.0 / _measured_decay_time_s(tau, "exponential")
-            centre = (lower + upper) / 2.0
+            # The centre and half width of the printed interval, taken in
+            # decimal so the published limit is the printed one.
+            low, high = Decimal(repr(lower)), Decimal(repr(upper))
             return numeric(
-                centre,
+                float((low + high) / 2),
                 rate,
-                (upper - lower) / 2.0,
+                float((high - low) / 2),
                 unit="dB/s",
                 places=2,
                 expected_label=f"{lower:g} to {upper:g} dB/s",

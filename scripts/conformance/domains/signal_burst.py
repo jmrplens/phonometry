@@ -12,8 +12,9 @@ weighting (or the band-limiting response) applied from rest, and then the
 r.m.s. value, the vibration dose value, the two maximum transient vibration
 values and the motion sickness dose value. Three aggregate rows count how many
 of the printed cells land inside their printed tolerance; the sampled rows
-report single cells against the figure on the page, at a tolerance far tighter
-than the printed one, because that is what the reproduction actually achieves.
+report single cells against the figure on the page, each at the tolerance
+ISO 8041-1 5.9 states for its column, so the share a cell spends shows how
+close the reproduction comes.
 
 Two of the sampled cells are there because they decide a convention the tables
 do not print: the continuous row of Table 7 lands on 0.565 only when it is
@@ -138,27 +139,26 @@ def _register_tables() -> None:
 #: cells that no longer exist.
 _BAND_LIMITING_ROW = ph.vibration.BAND_LIMITING
 
-#: The sampled cells: application, row, burst length, column, the figure on the
-#: page and the relative tolerance the row is judged at.
-_SAMPLED: tuple[
-    tuple[BurstApplication, str, int | None, BurstQuantity, float, float], ...
-] = (
-    ("hand-arm", _BAND_LIMITING_ROW, 1, "rms", 0.0448, 5e-3),
-    ("hand-arm", _BAND_LIMITING_ROW, None, "rms", 0.565, 5e-3),
-    ("hand-arm", "Wh", 16, "rms", 0.0309, 5e-3),
-    ("whole-body", _BAND_LIMITING_ROW, None, "rms", 0.546, 5e-3),
-    ("whole-body", "Wb", 4, "rms", 0.0614, 5e-3),
-    ("whole-body", "Wk", 1, "vdv", 0.323, 5e-3),
-    ("whole-body", "Wk", 16, "mtvv_exponential", 0.289, 5e-3),
-    ("whole-body", "Wk", None, "mtvv_linear", 0.364, 5e-3),
-    ("low-frequency-whole-body", _BAND_LIMITING_ROW, None, "msdv", 21.51, 1e-2),
-    ("low-frequency-whole-body", "Wf", 1, "rms", 0.0197, 5e-3),
+#: The sampled cells: application, row, burst length, column and the figure
+#: on the page. Each is judged at the tolerance ISO 8041-1 5.9 states for its
+#: column, ``BURST_TOLERANCE_PERCENT``.
+_SAMPLED: tuple[tuple[BurstApplication, str, int | None, BurstQuantity, float], ...] = (
+    ("hand-arm", _BAND_LIMITING_ROW, 1, "rms", 0.0448),
+    ("hand-arm", _BAND_LIMITING_ROW, None, "rms", 0.565),
+    ("hand-arm", "Wh", 16, "rms", 0.0309),
+    ("whole-body", _BAND_LIMITING_ROW, None, "rms", 0.546),
+    ("whole-body", "Wb", 4, "rms", 0.0614),
+    ("whole-body", "Wk", 1, "vdv", 0.323),
+    ("whole-body", "Wk", 16, "mtvv_exponential", 0.289),
+    ("whole-body", "Wk", None, "mtvv_linear", 0.364),
+    ("low-frequency-whole-body", _BAND_LIMITING_ROW, None, "msdv", 21.51),
+    ("low-frequency-whole-body", "Wf", 1, "rms", 0.0197),
 )
 
 
 def _register_sampled() -> None:
     """One row per sampled printed cell."""
-    for application, row, cycles, quantity, printed, tolerance in _SAMPLED:
+    for application, row, cycles, quantity, printed in _SAMPLED:
         standard = _TABLES[application][0]
         if cycles is None:
             length = "continuous"
@@ -172,7 +172,6 @@ def _register_sampled() -> None:
             cycles: int | None = cycles,
             quantity: BurstQuantity = quantity,
             printed: float = printed,
-            tolerance: float = tolerance,
         ) -> Outcome:
             computed = _indications(application, row, cycles)[quantity]
             return numeric(

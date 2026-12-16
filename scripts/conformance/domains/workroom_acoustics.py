@@ -69,7 +69,15 @@ from phonometry.room.spatial_decay import (
 if TYPE_CHECKING:
     from phonometry.room.spatial_decay import EvaluatedRegion
 
-from ..registry import Outcome, count, numeric, record, register, within
+from ..registry import (
+    Outcome,
+    count,
+    numeric,
+    printed_share,
+    record,
+    register,
+    within,
+)
 
 _WORKROOM = "Spatial sound decay and prediction in workrooms"
 
@@ -1260,30 +1268,29 @@ def _chk_energy_addition_at_a_workstation() -> Outcome:
     after = ph.room.total_workstation_level(
         list(prediction.VER_BERANEK_TABLE_7_4_AFTER_DB)
     )
+    # Each contribution is printed to a tenth, so the energy sum of the nine
+    # is known only to the 0.05 dB their rounding carries (their energy shares
+    # add to one): a total is held to half a unit of its own print plus that,
+    # 0.10 dB. The benefit is the difference the text prints, at its tenth.
     total_before, total_after = prediction.VER_BERANEK_TABLE_7_4_TOTALS_DB
     printed = {
-        "before treatment": total_before,
-        "after treatment": total_after,
-        "the benefit": prediction.VER_BERANEK_TREATMENT_BENEFIT_DB,
+        "before treatment": f"{total_before:.1f}",
+        "after treatment": f"{total_after:.1f}",
+        "the benefit": f"{prediction.VER_BERANEK_TREATMENT_BENEFIT_DB:.1f}",
     }
     computed = {
         "before treatment": before,
         "after treatment": after,
         "the benefit": before - after,
     }
-    worst = max(abs(computed[name] - want) for name, want in printed.items())
-    matching = sum(
-        (within(computed[name] - want, 0.05)) is not (name == "before treatment")
-        for name, want in printed.items()
-    )
-    return count(
-        matching,
-        len(printed),
-        subject="printed totals and the benefit printed beside them",
+    return printed_share(
+        printed,
+        computed,
+        bound={"before treatment": 0.10, "after treatment": 0.10},
         expected_label=(
-            f"3/3 (worst departure {worst:.2f} dB, on the total before "
-            "treatment: the nine contributions are themselves printed to "
-            "0.1 dB, so their sum can only be recovered to half a step)"
+            "82.4 and 78.7 dB, each within half a unit of its tenth plus the "
+            "0.05 dB the nine contributions printed to a tenth carry, and the "
+            "3.7 dB benefit within half a unit of its tenth"
         ),
     )
 

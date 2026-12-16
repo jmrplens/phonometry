@@ -359,3 +359,17 @@ concordancia con las fuentes publicadas:
   filas de conformidad sostienen cada punto leído a una décima de la división
   de 2 dB más los 0,27 dB que lo mueve la rejilla, y en un flanco empinado la
   pendiente de la curva por medio punto porcentual de la abscisa.
+
+- **Ver & Beranek 2e (2006), tabla 7.4, el total de 82,4 dB antes del
+  tratamiento:** la suma energética de las nueve contribuciones que la tabla
+  imprime antes de tratar el techo es 82,450 dB, apenas pasada la media unidad
+  del 82,4 impreso. Es el redondeo de las contribuciones, no una errata: cada
+  una se imprime con una décima, y como sus partes de energía suman uno, su
+  suma solo se conoce a los 0,05 dB que lleva ese redondeo, así que un total
+  impreso a partir de las contribuciones sin redondear puede quedar hasta a
+  0,10 dB de la suma de las impresas. La columna posterior al tratamiento suma
+  78,708 dB. Verificado en la página 204 del PDF (p. 200 impresa) y la página
+  203 del PDF (p. 199 impresa) de Vér & Beranek, Noise and Vibration Control
+  Engineering 2e (2006). La fila de conformidad de la tabla sostiene cada
+  total a media unidad de su impreso más esos 0,05 dB, 0,10 dB, y el beneficio
+  de 3,7 dB a media unidad de su décima; no hay que «corregir» el 82,4 a 82,5.

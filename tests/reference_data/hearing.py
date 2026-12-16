@@ -50,12 +50,14 @@ ISO9612_ANNEX_F_U = 3.4
 # ---------------------------------------------------------------------------
 # Hearing thresholds - ISO 7029:2017 (age) and ISO 389-7:2005 (reference).
 # The median deviation follows a*(age-18)**b (Table 1); at 4 kHz for a 60-year
-# male it is 20.21 dB. The upper spread su is a degree-5 polynomial (Table 2);
-# at 1 kHz age 60 male it is 10.15 dB. The free-field reference threshold at
-# 1 kHz is 2.4 dB (ISO 389-7 Table 1).
+# male it is 20.2085 dB unrounded, and the worked example of Annex B, B.2 step
+# 2, prints it as 20.21 dB. The upper spread su is a degree-5 polynomial
+# (Table 2); B.2 step 4 prints it at 4 kHz for the same male as 18.22 dB. The
+# free-field reference threshold at 1 kHz is 2.4 dB (ISO 389-7 Table 1).
 # ---------------------------------------------------------------------------
 ISO7029_MEDIAN_MALE_60_4KHZ = 20.2085  # dB, ISO 7029 Table 1 median formula
-ISO7029_SU_MALE_60_1KHZ = 10.1533  # dB, ISO 7029 Table 2 upper spread
+ISO7029_B2_MEDIAN_MALE_60_4KHZ_DB = 20.21  # dB, ISO 7029 B.2 step 2, printed
+ISO7029_B2_SU_MALE_60_4KHZ_DB = 18.22  # dB, ISO 7029 B.2 step 4, printed
 ISO389_7_REF_FREE_1KHZ = 2.4  # dB, ISO 389-7 Table 1 free-field
 
 # ---------------------------------------------------------------------------

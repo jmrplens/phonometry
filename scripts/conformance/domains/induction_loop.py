@@ -591,6 +591,11 @@ def _figure_e2_level(component: str, position: float) -> float:
     return 20.0 * math.log10(abs(float(value)) / centre)
 
 
+#: Below this, in decibels, the slope term of a read of Figure E.2 b) is the
+#: noise of a difference of two equal levels, not a slope.
+_FLAT_DB = 1e-12
+
+
 def _figure_e2_row(component: str, position: float) -> Outcome:
     """A read of Figure E.2 b) at the precision the drawing allows.
 
@@ -605,7 +610,12 @@ def _figure_e2_row(component: str, position: float) -> Outcome:
         _figure_e2_level(component, position + step)
         - _figure_e2_level(component, position - step)
     ) / (2.0 * step)
-    limit = ref.IEC60118_4_FIGURE_E2B_READ_DB + slope * step
+    abscissa = slope * step
+    if abscissa < _FLAT_DB:
+        # At the centre of the loop the curve is flat by symmetry, and the
+        # difference of the two levels either side of it is rounding noise.
+        abscissa = 0.0
+    limit = ref.IEC60118_4_FIGURE_E2B_READ_DB + abscissa
     printed = ref.IEC60118_4_FIGURE_E2B_DB[(component, position)]
     return numeric(
         printed,
@@ -615,7 +625,7 @@ def _figure_e2_row(component: str, position: float) -> Outcome:
         places=2,
         expected_label=(
             f"{printed:.1f} dB read off the curve (+/-{limit:.2f} dB: 0.2 dB of the "
-            f"division, 0.27 dB of the drawn grid, {slope * step:.2f} dB of the "
+            f"division, 0.27 dB of the drawn grid, {abscissa:.2f} dB of the "
             "abscissa)"
         ),
     )

@@ -132,7 +132,9 @@ _HEAR = "Hearing threshold (ISO 7029 / ISO 389-7)"
 def _chk_hearing_median() -> Outcome:
     # B.2 step 2 prints the worked value, 20.21 dB.
     value = float(ph.hearing.age_threshold(60, "male", 0.5).median[8])
-    return numeric(20.21, value, 0.005, unit="dB", places=2)
+    return numeric(
+        ref.ISO7029_B2_MEDIAN_MALE_60_4KHZ_DB, value, 0.005, unit="dB", places=2
+    )
 
 
 @register(
@@ -143,7 +145,7 @@ def _chk_hearing_median() -> Outcome:
 def _chk_hearing_spread() -> Outcome:
     # B.2 step 4 prints the worked value, 18.22 dB.
     value = float(ph.hearing.age_threshold(60, "male", 0.5).spread_upper[8])
-    return numeric(18.22, value, 0.005, unit="dB", places=2)
+    return numeric(ref.ISO7029_B2_SU_MALE_60_4KHZ_DB, value, 0.005, unit="dB", places=2)
 
 
 @register(_HEAR, "ISO 389-7:2005 Table 1", "Free-field reference threshold at 1 kHz")
@@ -252,7 +254,13 @@ def _gum_h1_result() -> UncertaintyResult:
 def _chk_gum_h1_uc() -> Outcome:
     # H.1.4 prints uc = 32 nm.
     result = _gum_h1_result()
-    return numeric(32.0, result.combined_uncertainty, 0.5, unit="nm", places=3)
+    return numeric(
+        ref.GUM_H1_UC_PRINTED_NM,
+        result.combined_uncertainty,
+        0.5,
+        unit="nm",
+        places=3,
+    )
 
 
 @register(
@@ -265,7 +273,7 @@ def _chk_gum_h1_u99() -> Outcome:
     result = _gum_h1_result()
     k = ph.metrology.coverage_factor(0.99, math.floor(result.effective_dof))
     big = result.expanded(0.99, coverage_factor_override=k).expanded_uncertainty
-    return numeric(93.0, big, 0.5, unit="nm", places=3)
+    return numeric(ref.GUM_H1_U99_PRINTED_NM, big, 0.5, unit="nm", places=3)
 
 
 @register(

@@ -276,19 +276,28 @@ def _chk_i3_expanded() -> Outcome:
     "Exact one-twelfth-octave frequencies from 1 kHz to 10 kHz",
 )
 def _chk_table_h1() -> Outcome:
-    """The 41 values of the decade, to the seven significant digits printed."""
+    """The 41 values of the decade, to the seven significant digits printed.
+
+    Each value is judged against half a unit of its seventh significant digit,
+    the sixth decimal below 10 kHz and the fifth at it, and the row reports
+    the largest share of that half unit any frequency spends.
+    """
     computed = metrology.exact_frequencies(1000.0, 10000.0)
-    printed = ref.IEC62585_TABLE_H1_KHZ
-    matching = (
-        sum(
-            1
-            for value, expected in zip(computed / 1000.0, printed, strict=True)
-            if math.isclose(round(float(value), 6), expected, abs_tol=1e-12)
-        )
-        if computed.size == len(printed)
-        else 0
+    printed = np.asarray(ref.IEC62585_TABLE_H1_KHZ)
+    if computed.size != printed.size:
+        return count(0, printed.size, subject="frequencies of Table H.1")
+    deviation = np.abs(computed / 1000.0 - printed)
+    half_unit = np.where(printed >= 10.0, 5e-6, 5e-7)
+    return numeric(
+        0.0,
+        float(np.max(deviation / half_unit)),
+        1.0,
+        places=3,
+        expected_label=(
+            f"{printed.size} frequencies, each within half a unit of its seventh "
+            "significant digit"
+        ),
     )
-    return count(matching, len(printed), subject="frequencies of Table H.1")
 
 
 @register(

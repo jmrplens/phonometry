@@ -64,6 +64,24 @@ def test_a_count_of_cells_that_agree_once_rounded_is_refused() -> None:
     ]
 
 
+def test_a_count_through_isclose_of_a_rounded_value_is_refused() -> None:
+    """``math.isclose(round(x, 1), p)`` and ``np.allclose`` carry the rounding."""
+    findings = _row(
+        "    got = lib()\n"
+        "    return count(int(math.isclose(round(got, 1), 1.2)), 1, subject='cells')"
+    )
+    assert [finding.what for finding in findings] == [
+        "the computed side of count() is rounded: round()"
+    ]
+    findings = _row(
+        "    got = lib()\n"
+        "    return count(int(np.allclose(np.round(got, 1), P)), 1, subject='tables')"
+    )
+    assert [finding.what for finding in findings] == [
+        "the computed side of count() is rounded: np.round()"
+    ]
+
+
 def test_a_hand_built_verdict_on_a_rounded_value_is_refused() -> None:
     """``Outcome(passed=round(x) == 26)`` is a rounded comparison too."""
     findings = _row(
@@ -138,6 +156,42 @@ def test_a_hand_written_limit_with_a_slack_is_refused() -> None:
     assert [finding.what for finding in findings] == [
         "a hand-written limit carries a slack of 1e-09"
     ]
+
+
+def test_a_slack_given_to_a_tie_helper_or_a_tolerance_keyword_is_refused() -> None:
+    """The registry's ties, the bounds of ``mask`` and an isclose tolerance."""
+    for body, callee in (
+        ("    return Outcome('', '', '', within(lib(), 0.05 + 1e-9))", "within"),
+        (
+            "    return count(sum(within_cells(lib(), limit=0.05 + 1e-9)), 9)",
+            "within_cells",
+        ),
+        ("    return mask(computed=lib(), deviation=d, upper=0.05 + 1e-9)", "mask"),
+        (
+            "    return count(int(math.isclose(lib(), P, abs_tol=0.05 + 1e-9)), 1)",
+            "math.isclose",
+        ),
+        (
+            "    return count(int(np.isclose(lib(), P, atol=0.05 + 1e-6).all()), 1)",
+            "np.isclose",
+        ),
+    ):
+        findings = _row(body)
+        assert f"the limit given to {callee}() carries a slack" in " ".join(
+            finding.what for finding in findings
+        ), body
+
+
+def test_a_slack_on_either_side_of_a_hand_written_comparison_is_refused() -> None:
+    """``abs(d) - 1e-9 <= tol`` and ``0.05 + 1e-9 >= abs(d)`` pad the limit too."""
+    for body in (
+        "    return Outcome('', '', '', abs(lib()) - 1e-9 <= 0.05)",
+        "    return Outcome('', '', '', 0.05 + 1e-9 >= abs(lib()))",
+        "    return Outcome('', '', '', abs(lib()) > 0.05 + 1e-9)",
+    ):
+        assert [finding.what for finding in _row(body)] == [
+            "a hand-written limit carries a slack of 1e-09"
+        ], body
 
 
 def test_a_tolerance_of_its_own_size_is_no_slack() -> None:

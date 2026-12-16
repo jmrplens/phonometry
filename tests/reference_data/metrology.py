@@ -45,9 +45,11 @@ GUM_H1_INPUTS = [
 ]
 GUM_H1_VALUE = 50_000_838.0  # nm
 GUM_H1_UC = 31.71  # nm (printed 32)
+GUM_H1_UC_PRINTED_NM = 32.0  # nm, H.1.4 as printed
 GUM_H1_CONTRIBUTIONS = [25.0, 9.7, 0.0, 0.0, 2.9, 16.7]
 GUM_H1_VEFF = 16.66  # (printed truncated to 16)
 GUM_H1_U99 = 92.1  # nm at the untruncated veff (printed 93)
+GUM_H1_U99_PRINTED_NM = 93.0  # nm, H.1.6 as printed, at the truncated veff
 
 # GUM Annex H.2 simultaneous resistance/reactance measurement: the only
 # published numeric oracle of the correlated Equation (16) path. Five

@@ -1,6 +1,6 @@
 ---
 title: "Errata in Ver & Beranek (2006)"
-description: "Errata in Ver & Beranek (2006): 5 defects in the printed text, with the evidence and what phonometry does about each."
+description: "Errata in Ver & Beranek (2006): 4 defects in the printed text, with the evidence and what phonometry does about each."
 searchTitle: ""
 corrects:
   - "doi-10-1002-9780470172568"
@@ -8,30 +8,7 @@ corrects:
 
 <!-- Generated from docs/ERRATA.md by scripts/generate_site_reports.py (`make site-reports`). Edit the source document, never this page. -->
 
-These are the 5 entries of the [errata registry](/reference/errata/) on Ver & Beranek (2006), in the order the registry lists them. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
-
-## Ver & Beranek 2e (2006), TABLE 7.4 (a total that its nine contributions do not give)
-
-*Textbook, not a standard.*
-
-- **Location:** TABLE 7.4 "Details of Calculation of 1-kHz Noise Levels in
-  Workshop before and after Acoustical Treatment" (printed p. 200) and the
-  text that quotes its totals (printed p. 199).
-- **The print:** nine source contributions before treatment, 70.7, 79.1,
-  71.1, 75.6, 64.2, 69.1, 69.6, 67.6 and 69.0 dB, and a "Total noise level" of
-  82.4 dB, which the text repeats: "The result is 82.4 dB before treatment
-  and 78.7 dB after".
-- **The problem:** the energy sum of the nine printed contributions is
-  82.450 dB, which reads 82.5 to the tenth printed. The table does not close
-  on its own contributions; the book summed them unrounded. The column after
-  treatment closes, at 78.708 dB.
-- **Evidence:** the energy sum of each printed column. Verified on PDF page
-  204 (printed p. 200) and PDF page 203 (printed p. 199) of Vér & Beranek,
-  Noise and Vibration Control Engineering 2e (2006).
-- **Library behaviour:** the conformance row on the table holds each total to
-  half a unit of its print and names the total before treatment as the one
-  that lies beyond it.
-- **Status:** unreported.
+These are the 4 entries of the [errata registry](/reference/errata/) on Ver & Beranek (2006), in the order the registry lists them. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
 
 ## Ver & Beranek 2e (2006), TABLE 14.1 (three moduli whose e-notation is corrupted in the printing)
 

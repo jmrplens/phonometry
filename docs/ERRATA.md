@@ -8471,8 +8471,8 @@ in the same order.
 
 ## DIN 4150-2:1999-06, Annex C, C.8.3 (the lower bound of $KB_\mathrm{FTr}$ rounded twice)
 
-- **Location:** Annex C, example 8, C.8.3, the result of Formula (A.3) at the
-  foot of the right column (printed p. 18).
+- **Location:** Annex C, example 8, the result of Formula (A.3) that closes
+  C.8.3, in the right column (printed p. 18).
 - **The print:** "$KB_\mathrm{FTr} = 0{,}325^{\,+0{,}059}_{\,-0{,}073}$".
 - **The problem:** the lower bound is 0.0725 rounded up a second time.
   Formulae (A.1) to (A.3) on the example's own inputs give a lower deviation of
@@ -10083,29 +10083,6 @@ in the same order.
   `test_why_a_per_cent_porosity_is_missing_quotes_the_page` in
   [`tests/io/test_catalogue_row_contract.py`](../tests/io/test_catalogue_row_contract.py)
   pin the six.
-- **Status:** unreported.
-
-## Ver & Beranek 2e (2006), TABLE 7.4 (a total that its nine contributions do not give)
-
-*Textbook, not a standard.*
-
-- **Location:** TABLE 7.4 "Details of Calculation of 1-kHz Noise Levels in
-  Workshop before and after Acoustical Treatment" (printed p. 200) and the
-  text that quotes its totals (printed p. 199).
-- **The print:** nine source contributions before treatment, 70.7, 79.1,
-  71.1, 75.6, 64.2, 69.1, 69.6, 67.6 and 69.0 dB, and a "Total noise level" of
-  82.4 dB, which the text repeats: "The result is 82.4 dB before treatment
-  and 78.7 dB after".
-- **The problem:** the energy sum of the nine printed contributions is
-  82.450 dB, which reads 82.5 to the tenth printed. The table does not close
-  on its own contributions; the book summed them unrounded. The column after
-  treatment closes, at 78.708 dB.
-- **Evidence:** the energy sum of each printed column. Verified on PDF page
-  204 (printed p. 200) and PDF page 203 (printed p. 199) of Vér & Beranek,
-  Noise and Vibration Control Engineering 2e (2006).
-- **Library behaviour:** the conformance row on the table holds each total to
-  half a unit of its print and names the total before treatment as the one
-  that lies beyond it.
 - **Status:** unreported.
 
 ## Ver & Beranek 2e (2006), TABLE 14.1 (three moduli whose e-notation is corrupted in the printing)
@@ -12296,3 +12273,17 @@ published sources:
   each read point to a tenth of the 2 dB division plus the 0.27 dB the grid
   moves it by, and on a steep flank the slope of the curve times half a
   percent of the abscissa.
+
+- **Ver & Beranek 2e (2006), Table 7.4, the total of 82.4 dB before
+  treatment:** the energy sum of the nine contributions the table prints
+  before the ceiling is treated is 82.450 dB, a hair past the half unit of the
+  printed 82.4. That is the rounding of the contributions, not a misprint:
+  each is printed to a tenth, and since their energy shares add to one their
+  sum is known only to the 0.05 dB that rounding carries, so a total printed
+  from the unrounded contributions may lie up to 0.10 dB from the sum of the
+  printed ones. The column after treatment sums to 78.708 dB. Verified on PDF
+  page 204 (printed p. 200) and PDF page 203 (printed p. 199) of Vér &
+  Beranek, Noise and Vibration Control Engineering 2e (2006). The conformance
+  row on the table holds each total to half a unit of its print plus those
+  0.05 dB, 0.10 dB, and the 3.7 dB benefit to half a unit of its tenth; do not
+  "correct" the 82.4 to 82.5.

@@ -336,3 +336,17 @@ published sources:
   each read point to a tenth of the 2 dB division plus the 0.27 dB the grid
   moves it by, and on a steep flank the slope of the curve times half a
   percent of the abscissa.
+
+- **Ver & Beranek 2e (2006), Table 7.4, the total of 82.4 dB before
+  treatment:** the energy sum of the nine contributions the table prints
+  before the ceiling is treated is 82.450 dB, a hair past the half unit of the
+  printed 82.4. That is the rounding of the contributions, not a misprint:
+  each is printed to a tenth, and since their energy shares add to one their
+  sum is known only to the 0.05 dB that rounding carries, so a total printed
+  from the unrounded contributions may lie up to 0.10 dB from the sum of the
+  printed ones. The column after treatment sums to 78.708 dB. Verified on PDF
+  page 204 (printed p. 200) and PDF page 203 (printed p. 199) of Vér &
+  Beranek, Noise and Vibration Control Engineering 2e (2006). The conformance
+  row on the table holds each total to half a unit of its print plus those
+  0.05 dB, 0.10 dB, and the 3.7 dB benefit to half a unit of its tenth; do not
+  "correct" the 82.4 to 82.5.

@@ -479,6 +479,23 @@ def within(deviation: float, limit: float) -> bool:
     return abs(deviation) <= limit * (1.0 + _TIE_SLACK)
 
 
+def reaches(value: float, target: float) -> bool:
+    """Whether a value reaches a positive target, a decimal tie included.
+
+    The one-sided form of :func:`within`, for a check that a quantity the
+    library reports (how far a verification reached, the frequency a band was
+    checked to) gets as far as a target it is computed to meet: a value that
+    falls short of it by no more than :data:`_TIE_SLACK` of the target sits on
+    it.
+
+    :param value: The value reached.
+    :param target: The target, positive.
+    :return: ``True`` when the value is at least the target, up to
+        :data:`_TIE_SLACK` of it.
+    """
+    return value >= target * (1.0 - _TIE_SLACK)
+
+
 def within_cells(deviation: ArrayLike, limit: ArrayLike) -> np.ndarray:
     """Which cells of a table lie inside their limit, a decimal tie included.
 
@@ -489,7 +506,8 @@ def within_cells(deviation: ArrayLike, limit: ArrayLike) -> np.ndarray:
     :param limit: The absolute limit of each cell, or one for all.
     :return: A boolean array, ``True`` where the cell is within its limit.
     """
-    import numpy as np  # noqa: PLC0415 - the registry imports numpy lazily
+    # The registry imports numpy lazily.
+    import numpy as np  # noqa: PLC0415
 
     return np.abs(np.asarray(deviation, dtype=float)) <= np.asarray(
         limit, dtype=float

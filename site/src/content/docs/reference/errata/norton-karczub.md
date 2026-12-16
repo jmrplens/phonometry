@@ -1,6 +1,6 @@
 ---
 title: "Errata in Norton & Karczub (2003)"
-description: "Errata in Norton & Karczub (2003): 5 defects in the printed text, with the evidence and what phonometry does about each."
+description: "Errata in Norton & Karczub (2003): 6 defects in the printed text, with the evidence and what phonometry does about each."
 searchTitle: ""
 corrects:
   - "doi-10-1017-cbo9781139163927"
@@ -8,7 +8,7 @@ corrects:
 
 <!-- Generated from docs/ERRATA.md by scripts/generate_site_reports.py (`make site-reports`). Edit the source document, never this page. -->
 
-These are the 5 entries of the [errata registry](/reference/errata/) on Norton & Karczub (2003), in the order the registry lists them. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
+These are the 6 entries of the [errata registry](/reference/errata/) on Norton & Karczub (2003), in the order the registry lists them. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
 
 ## Norton & Karczub, Fundamentals of Noise and Vibration Analysis for Engineers 2e (2003), Eq. (6.56)
 
@@ -36,6 +36,32 @@ These are the 5 entries of the [errata registry](/reference/errata/) on Norton &
   ([`tests/vibration/structural/test_junction_transmission.py`](https://github.com/jmrplens/phonometry/blob/main/tests/vibration/structural/test_junction_transmission.py))
   and a note at the formula.
 - **Status:** unreported (textbook rather than a standard).
+
+## Norton & Karczub 2e (2003), problem 4.16 answer (the 4 kHz transmission loss)
+
+*Textbook, not a standard.*
+
+- **Location:** answer 4.16 (printed folio 613), against problem 4.16
+  (printed folios 584 and 585).
+- **The print:** the transmission loss the enclosure needs, 14.4 / 25.2 /
+  28.9 / 34.4 / 35.2 / 34.7 / 34.7 / 31.6 dB in the octaves 63 Hz to 8 kHz.
+- **The problem:** the 4 kHz cell should read 34.6. The 4 kHz and 8 kHz
+  octaves have the same absorption, 0.80 for the wool and 0.03 for the
+  concrete, and insertion losses exactly 3 dB apart, 37 and 34 dB, so their
+  transmission losses differ by exactly 3 dB; the exact pair is 34.59 and
+  31.59 dB, and the printed 34.7 repeats the 2 kHz cell beside it. The 63 Hz
+  and 125 Hz cells, 14.4 and 25.2, follow only from a mean absorption rounded
+  to three decimals, which the answer does not print; the exact chain gives
+  14.46 and 25.25.
+- **Evidence:** the problem's data carried through the transmission loss the
+  required insertion loss calls for. Verified on PDF page 633 (printed
+  p. 613) and PDF pages 604 and 605 (printed pp. 584 and 585) of Norton &
+  Karczub, Fundamentals of Noise and Vibration Analysis for Engineers 2e
+  (2003).
+- **Library behaviour:** the conformance row on the problem holds the five
+  cells that reproduce to half a unit of their print and names the three that
+  do not.
+- **Status:** unreported.
 
 ## Norton & Karczub 2e (2003), problem 6.13 answer (eta_21 column)
 

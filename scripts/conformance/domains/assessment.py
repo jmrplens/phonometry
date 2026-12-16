@@ -130,7 +130,7 @@ _HEAR = "Hearing threshold (ISO 7029 / ISO 389-7)"
     "Median threshold, male age 60 at 4 kHz",
 )
 def _chk_hearing_median() -> Outcome:
-    # B.2 step 2 prints the worked value, 20,21 dB.
+    # B.2 step 2 prints the worked value, 20.21 dB.
     value = float(ph.hearing.age_threshold(60, "male", 0.5).median[8])
     return numeric(20.21, value, 0.005, unit="dB", places=2)
 
@@ -141,7 +141,7 @@ def _chk_hearing_median() -> Outcome:
     "Upper spread su, male age 60 at 4 kHz",
 )
 def _chk_hearing_spread() -> Outcome:
-    # B.2 step 4 prints the worked value, 18,22 dB.
+    # B.2 step 4 prints the worked value, 18.22 dB.
     value = float(ph.hearing.age_threshold(60, "male", 0.5).spread_upper[8])
     return numeric(18.22, value, 0.005, unit="dB", places=2)
 

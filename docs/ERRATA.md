@@ -277,8 +277,9 @@ in the same order.
   Verified on PDF pages 23 (printed p. 17), 24 (printed p. 18), 25 (printed p.
   19) and 26 (printed p. 20) of ISO 2631-5:2018.
 - **Library behaviour:** implements Formula (C.3) as written, with
-  $-S_\text{stat}$; the male anchor pins 1.22 and the female test anchor keeps
-  the printed 0.97 with a tolerance that documents the recomputed 0.9621.
+  $-S_\text{stat}$; the male anchor pins 1.22, and the conformance row on the
+  female example compares with 0.96, the recomputed 0.9621 to the printed
+  hundredth, at half a unit, giving the printed 0.97 in its label.
 - **Status:** unreported.
 
 ## ISO 10326-1:2016, 10.2.3, Formula (3) (a correction whose four symbols all carry the asterisk)
@@ -418,6 +419,25 @@ in the same order.
   conformance checks "ISO 9053-2:2020 Annex A.3").
 - **Status:** unreported.
 
+## ISO 9053-2:2020, C.2 (the corrected ratio of specific heats printed as 1.307)
+
+- **Location:** Annex C, C.2 "Calculated example", first sentence (printed
+  p. 18), against Annex A.3 (printed p. 14).
+- **The print:** "the effective ratio of specific heats for air is calculated
+  to be reduced from $\kappa$=1,400 8 to $\kappa'$=1,307, or a reduction of
+  0,031", followed by $u_\kappa/\kappa = 0{,}006\,2/1{,}37 = 0{,}004\,5$.
+- **The problem:** 1.307 transposes the 1.370 Annex A.3 computes, $\kappa' =
+  \kappa \cdot 0.978 = 1.370$. The same sentence and the next formula both
+  need 1.370: $1.4008 - 1.370 = 0.031$, the reduction printed, and the
+  denominator of the uncertainty is 1.37. From 1.307 the reduction would be
+  0.094.
+- **Evidence:** the three printed figures against each other and against
+  Annex A.3. Verified on PDF page 22 (printed p. 18) and PDF page 18 (printed
+  p. 14) of ISO 9053-2:2020.
+- **Library behaviour:** no number of the library depends on C.2; the
+  conformance row on Annex A.3 holds $\kappa'$ to the printed 1.370.
+- **Status:** unreported.
+
 ## EN 12354-1:2000 Formula (E.5) / ISO 12354-1:2017 E.3.4 (K24 clamp misprint)
 
 - **Location:** EN 12354-1:2000, Annex E, the wall-junction-with-flexible-
@@ -473,6 +493,30 @@ in the same order.
   (`junction_vibration_reduction`, mass_ratio = $m'_{\perp,i}/m'_i$ for every
   branch), so the E.7 double-leaf branch takes leaf-over-homogeneous ratios
   below 1/3 and evaluates $3.0 + 14.1 M + 5.7 M^2$.
+- **Status:** unreported.
+
+## EN 12354-1:2000, Formula (5b) vs Annex H.3 (standardized level difference)
+
+- **Location:** Formula [5 b)] in 3.1.4 (printed p. 7) and the two results of
+  the simplified model in H.3 (printed pp. 61 and 62).
+- **The print:** Formula [5 b)] gives
+  $D_{nT} = R' + 10\lg\frac{0{,}16\,V}{T_0\,S_s} = R' + 10\lg\frac{0{,}32\,V}{S_s}$.
+  H.3 evaluates it as "$D_{nT,w}$ = 52,2 + 10 lg [50/(3 x 11,5)] = 52,2 + 1,6
+  = 53,8 ≈ 54 dB", and the second example as "$D_{nT,w}$ = 52,7 + 1,6 =
+  54,3 ≈ 54 dB".
+- **The problem:** the annex writes $10\lg[V/(3 S_s)]$ where the formula
+  reduces to $10\lg(0.32\,V/S_s)$. One third is not 0.32, and the two differ
+  by a constant 0.177 dB: with $V$ = 50 m³ and $S_s$ = 11.5 m² the formula
+  adds 1.43 dB, not 1.6, so 53.63 dB and 54.13 dB where the annex prints
+  53.8 and 54.3. Both still round to the 54 dB the annex concludes.
+- **Evidence:** direct algebra on the printed constants; the twin of the
+  EN 12354-2:2000 entry below, where Annex E.3 writes $V/30$ for the
+  $0.032\,V$ of Formula (3). Verified on PDF page 9 (printed p. 7), PDF page
+  63 (printed p. 61) and PDF page 64 (printed p. 62) of EN 12354-1:2000.
+- **Library behaviour:** `building.standardized_level_difference` implements
+  Formula [5 b)] with $0.32\,V/S_s$. The conformance row "DnT,w closure from
+  R'w (both H.3 examples -> 54 dB)" holds both examples to the 54 dB the
+  annex concludes, at half a unit of it.
 - **Status:** unreported.
 
 ## EN 12354-2:2000, Formula (3) vs Annex E.3 (standardized impact level)
@@ -1857,6 +1901,56 @@ in the same order.
   [`_tone_audibility.py`](../src/phonometry/psychoacoustics/quality/_tone_audibility.py).
 - **Status:** unreported.
 
+## ISO/PAS 20065:2016, Annex E, Step 3, and DIN 45681:2005-03, Beispiel I.2 (a mean audibility of 6.96 dB that Formula (20) does not give)
+
+- **Location:** ISO/PAS 20065:2016, Annex E, Step 3, the sentence under Table
+  E.3 (printed p. 30); DIN 45681:2005-03, Anhang I, Beispiel I.2, 3. Schritt
+  (printed p. 42) and 5. Schritt (printed p. 43).
+- **The print:** "The mean audibility ΔL = 6,96 dB", the energy mean of
+  Formula (20) of the decisive audibilities printed in bold in Table E.3,
+  9,18; 6,04; 7,46; 2,67 and 7,17 dB, which the same paragraph calls "the 8
+  decisive audibilities" of five spectra. DIN 45681 prints "Die mittlere
+  Differenz ergibt sich zu ΔL = 6,96 dB" in its 3. Schritt and computes its
+  tonal adjustment "mit ΔL = 6,98 dB" in its 5. Schritt.
+- **The problem:** Formula (20) of the five bold values gives 6.9776 dB,
+  6.98 to the decimals printed, the value DIN 45681 itself goes on to use.
+  6.96 is the mean with 9.12, the audibility of the other frequency group of
+  the first spectrum at 592.2 Hz, in place of 9.18: 6.9578 dB.
+- **Evidence:** Formula (20) evaluated on the printed values. Verified on PDF
+  page 34 (printed p. 30) of ISO/PAS 20065:2016 and on PDF pages 42 and 43
+  (printed pp. 42 and 43) of DIN 45681:2005-03.
+- **Library behaviour:** `psychoacoustics.mean_audibility` evaluates Formula
+  (20). The conformance row on Step 3 compares with 6.98 dB at half a unit
+  and gives the printed 6.96 in its label.
+- **Status:** unreported.
+
+## ISO/PAS 20065:2016, Table E.2, and DIN 45681:2005-03, Anhang I (expanded uncertainties computed without the line spacing of Formula (27))
+
+- **Location:** ISO/PAS 20065:2016, Annex E, Table E.2 (printed p. 29), and
+  the uncertainties of DIN 45681:2005-03, Anhang I, such as Tabelle I.10
+  (printed p. 46), against the program listing of Anhang J (printed p. 55)
+  and DIN 45681 Berichtigung 2:2006-08.
+- **The print:** Table E.2 gives $U$ = 2,79 dB for the tone $k$ = 2 at
+  137,3 Hz, and Tabelle I.10 gives $u$ = 3,18 dB. The program of
+  Anhang J computes the variance of a tone level as "sigmaPegel ^ 2 + (4.34 /
+  delta_f_c(i)) ^ 2".
+- **The problem:** the third term of Formula (27) carries the line spacing
+  $\Delta f$, which the program leaves out; Berichtigung 2:2006-08 corrects
+  the line to "(4.34 * Linienbreite / delta_f_c(i)) ^ 2". The printed
+  uncertainties are those of the uncorrected program. With Formula (27) as
+  printed, the lines of Table E.1 give 2.7958 dB (2,80) for the first and
+  those of Tabelle I.9 give 3.1854 dB (3,19) for the second; without
+  $\Delta f$ they give 2.7902 and 3.1810 dB, the values printed.
+- **Evidence:** Formula (27) evaluated on the printed levels and line spacing,
+  with and without $\Delta f$. Verified on PDF page 33 (printed p. 29) of
+  ISO/PAS 20065:2016, on PDF pages 46 and 55 (printed pp. 46 and 55) of
+  DIN 45681:2005-03, and in DIN 45681 Berichtigung 2:2006-08.
+- **Library behaviour:** `psychoacoustics.analyze_spectrum` follows Formula
+  (27) as printed. The conformance row on Table E.2 compares with the printed
+  2.79 dB with the omitted term restored, 2.7956 dB, at half a unit of the
+  print plus what the printed levels carry into it.
+- **Status:** unreported.
+
 ## DIN 45681:2005-03, Anhang I, Tabelle I.6, row "6 FG"
 
 - **Location:** Anhang I, Beispiel I.2 (combustion engine, spectrum $j = 1$),
@@ -2566,8 +2660,8 @@ in the same order.
   60118-4:2015, which is IEC 60118-4:2014 unchanged.
 - **Library behaviour:** `electroacoustics.magnetic_flux_density` multiplies
   by $\mu_0 = 4\pi \times 10^{-7}$ H/m; the conformance row on E.6 compares it
-  with the printed 1.256 µT within 0.001 µT and names the print as the
-  erratum.
+  with 1.257 µT, the corrected value, at half a unit of its last digit, and
+  gives the printed 1.256 µT in its label.
 - **Status:** unreported (typographic, no numerical consequence).
 
 ## IEC 60118-4:2014/A1:2017, 8.4 (cross-references to 10.2.7 left behind by the renumbering)
@@ -2711,16 +2805,18 @@ in the same order.
   raises the level by $20\lg(1 + 0.087) = 0.72$ dB where the two add and
   lowers it by $20\lg(1 - 0.087) = -0.79$ dB where they subtract. The two
   are not equal in decibels, so the single 0.72 dB is the rise only. The fall
-  reads **0.79 dB**.
+  reads **0.79 dB**. The rise itself is taken from the cosine already
+  rounded: $20\lg(1 + \cos 85°) = 0.7258$ dB, which reads **0.73 dB** to the
+  hundredth printed, where $20\lg 1.087$ gives the printed 0.72.
 - **Evidence:** both levels evaluated from the printed 0.087. Verified on PDF
   page 17 (printed p. 15) of BS EN 62489-1:2010+A1:2015, the English text of
   EN 62489-1:2010+A1:2015, which is IEC 62489-1:2010 with its Amendment 1:2014
   unchanged.
 - **Library behaviour:** `electroacoustics.QuadraturePhaseError` states the
   rise and the fall apart, as `level_increase` and `level_decrease`;
-  the conformance rows on 5.4.14.1 pin the rise to the printed 0.72 dB and the
-  fall to $20\lg(1 - \cos 85°) = -0.792$ dB, naming the print as the
-  erratum.
+  the conformance rows on 5.4.14.1 compare the rise with 0.73 dB, the
+  $20\lg(1 + \cos 85°)$ of the printed hundredth, and the fall with
+  $20\lg(1 - \cos 85°) = -0.792$ dB, naming the print as the erratum.
 - **Status:** unreported.
 
 ## IEC 62489-1:2010+A1:2014, F.2.3 (the target response cross-referenced to a Figure 1)
@@ -3038,6 +3134,42 @@ in the same order.
   1/6 mm for the columns headed 0.1667 mm and read "2.021" and "–3,89" as the
   numbers they write
   ([`tests/metrology/test_reciprocity_coupler.py`](../tests/metrology/test_reciprocity_coupler.py)).
+- **Status:** unreported.
+
+## IEC 61094-2:2009, Tables B.1 and B.2 (entries the formulas do not give with the air of Table F.1)
+
+- **Location:** Tables B.1 and B.2, the real and imaginary parts of the input
+  impedance of six open capillary tubes at 31 frequencies (printed folios 24
+  and 25), against Formulas (B.1) to (B.3) (printed folio 23) and the air of
+  Table F.1 at the reference conditions (printed folio 40).
+- **The print:** B.1 closes with "The tables are intended to be used when
+  testing a calculation program based upon Equations B.1 to B.3", and the
+  tables give each part to three decimals in GPa·s/m³, "at reference
+  environmental conditions".
+- **The problem:** with the air Table F.1 tabulates for those conditions,
+  36 of the 186 real parts and 69 of the 186 imaginary parts lie more than
+  half a unit of their last decimal from what Formulas (B.1) to (B.3) give,
+  by up to 0.0011 and 0.0018 GPa·s/m³ near the resonances of the tubes. A
+  program written to the formulas therefore cannot be tested on them to the
+  digit. Table B.1 agrees in all 186 entries with a density of 1.186 kg/m³,
+  the 1.186 084 8 of Table F.1 cut to four figures, and the other properties
+  of Table F.1; Table B.2 agrees with no single air: no adjustment of the
+  density, the speed of sound, the ratio of specific heats, the viscosity or
+  the thermal diffusivity brings its entries under 2.4 half units, nor both
+  tables under 2.6.
+- **Evidence:** the formulas evaluated with Bessel functions of complex
+  argument for the printed lengths and radii (1/6 mm for the printed
+  0.166 7 mm, as the entry above sets out) and the Table F.1 air, against the
+  printed entries; the same evaluation, written apart from the library,
+  agrees with it to 1e-15 relative. Verified on PDF page 25 (printed p. 23),
+  PDF pages 26 and 27 (printed pp. 24 and 25) and PDF page 42 (printed p. 40)
+  of BS EN 61094-2:2009.
+- **Library behaviour:** `metrology.capillary_tube_impedance` evaluates
+  Formulas (B.1) to (B.3). One conformance row holds it to the formulas
+  written out at a numerical tolerance; the rows on Tables B.1 and B.2 hold
+  every other entry to half a unit of its print, and these entries,
+  listed in `tests/reference_data/reciprocity_calibration.py`, to lying beyond
+  it.
 - **Status:** unreported.
 
 ## IEC 61094-3:2016, Formulas (8) and (9) (the factor −j of Formula (7) dropped)
@@ -4868,6 +5000,23 @@ in the same order.
   caption.
 - **Status:** unreported.
 
+## Bendat & Piersol, Random Data 4e (2010), Example 5.14 ($e^{-8}$ printed as 0.00033)
+
+*Textbook, not a standard.*
+
+- **Location:** Example 5.14, the answer under Figure 5.12 (printed
+  p. 161).
+- **The print:** "Prob[positive peak > 4] = exp(−8) = 0.00033".
+- **The problem:** $e^{-8} = 0.000335463$, which reads 0.00034 to the two
+  significant figures printed; the print truncates it. Example 5.15 carries
+  the 0.00033 on.
+- **Evidence:** the exponential evaluated directly. Verified on PDF page 179
+  (printed p. 161) of Bendat & Piersol, Random Data: Analysis and Measurement
+  Procedures 4e (2010).
+- **Library behaviour:** the conformance row on Example 5.14 compares
+  `metrology.peak_statistics` with $e^{-8}$ itself, at a numerical tolerance.
+- **Status:** unreported.
+
 ## Norton & Karczub, Fundamentals of Noise and Vibration Analysis for Engineers 2e (2003), Eq. (6.56)
 
 - **Location:** Section 6.6.1, Eq. (6.56), the coupling loss factor of two
@@ -4894,6 +5043,32 @@ in the same order.
   ([`tests/vibration/structural/test_junction_transmission.py`](../tests/vibration/structural/test_junction_transmission.py))
   and a note at the formula.
 - **Status:** unreported (textbook rather than a standard).
+
+## Norton & Karczub 2e (2003), problem 4.16 answer (the 4 kHz transmission loss)
+
+*Textbook, not a standard.*
+
+- **Location:** answer 4.16 (printed folio 613), against problem 4.16
+  (printed folios 584 and 585).
+- **The print:** the transmission loss the enclosure needs, 14.4 / 25.2 /
+  28.9 / 34.4 / 35.2 / 34.7 / 34.7 / 31.6 dB in the octaves 63 Hz to 8 kHz.
+- **The problem:** the 4 kHz cell should read 34.6. The 4 kHz and 8 kHz
+  octaves have the same absorption, 0.80 for the wool and 0.03 for the
+  concrete, and insertion losses exactly 3 dB apart, 37 and 34 dB, so their
+  transmission losses differ by exactly 3 dB; the exact pair is 34.59 and
+  31.59 dB, and the printed 34.7 repeats the 2 kHz cell beside it. The 63 Hz
+  and 125 Hz cells, 14.4 and 25.2, follow only from a mean absorption rounded
+  to three decimals, which the answer does not print; the exact chain gives
+  14.46 and 25.25.
+- **Evidence:** the problem's data carried through the transmission loss the
+  required insertion loss calls for. Verified on PDF page 633 (printed
+  p. 613) and PDF pages 604 and 605 (printed pp. 584 and 585) of Norton &
+  Karczub, Fundamentals of Noise and Vibration Analysis for Engineers 2e
+  (2003).
+- **Library behaviour:** the conformance row on the problem holds the five
+  cells that reproduce to half a unit of their print and names the three that
+  do not.
+- **Status:** unreported.
 
 ## Norton & Karczub 2e (2003), problem 6.13 answer (eta_21 column)
 
@@ -5617,7 +5792,10 @@ in the same order.
 - **Library behaviour:** `biot_waves` computes $\mu_b$ from Eq. (6.71) as
   printed. The conformance row and
   `test_frame_borne_velocity_ratio_matches_the_two_published_values` are
-  written against $\text{Re}(\mu_b)$, and say so.
+  written against $\text{Re}(\mu_b)$, and say so. Read as the real part, the
+  printed 0.82 at 1500 Hz is still a hundredth off at its digit, against the
+  0.811 the model gives there, so the conformance row compares with 0.81 at
+  half a unit and gives the printed 0.82 in its label.
 - **Status:** unreported.
 
 ---
@@ -6866,10 +7044,12 @@ in the same order.
   4869-1:2018 Table A.3 and its NOTE 2, PDF page 19 (printed p. 13).
 - **Library behaviour:** `hearing.active_insertion_loss` returns $u$ and
   $U_{95}$ at full precision from the data, as A.1 and A.2 define them. The
-  conformance row and `tests/hearing/test_active_noise_reduction.py` pin the
-  mean and $\sigma$ rows as printed, reproduce the $u$ and $U_{95}$ rows the
-  way the table forms them, and assert that full precision differs in exactly
-  the seven cells named here, each by 0.1 dB.
+  conformance rows hold the mean and $\sigma$ rows to half a unit of their
+  print, and the library's $u$ and $U_{95}$ to half a unit of the printed
+  rows with the seven cells named here read 0.1 dB lower;
+  `tests/hearing/test_active_noise_reduction.py` reproduces the $u$ and
+  $U_{95}$ rows the way the table forms them and asserts that full precision
+  differs in exactly those seven cells.
 - **Status:** unreported.
 
 ## VDI 2081 Blatt 1:2001-07, Section 6.4 (the English column says the opposite of the German)
@@ -7690,10 +7870,11 @@ in the same order.
   printed beside them. Verified on PDF pages 25 and 26
   (printed pp. 23 and 24) of BS EN 60534-8-4:2005. This entry rests on a
   recomputation as well as on the print.
-- **Library behaviour:** the conformance row "Cavitating transmission loss,
-  examples 2 and 3 (Eq. (17))" carries a tolerance of 0.1 dB and names this
-  entry as the reason; the tests named after it pin what the equations give
-  and record what the annex printed.
+- **Library behaviour:** the tests named after this entry pin what the
+  equations give and record what the annex printed. The conformance report
+  holds no row on the two $TL_{cav}$ cells, which no figure of the annex fixes
+  at its print; the external levels they feed are held at half a unit of
+  their print by the rows on the examples.
 - **Status:** unreported.
 
 ## ISO 7235:2003, Table 6 (the 160 Hz band belongs to no row)
@@ -8161,13 +8342,26 @@ in the same order.
   Berichtigung 1:2012-12 rewrites Table 8 and does not touch Table 9, and the
   reference indications of 6.2.3.12, which are the values the same test signal
   produces at 16 Hz, are reproduced exactly by the formulas.
+- **The two rows below it, and the $KB_\mathrm{F}$ row itself:** the
+  $KB_\mathrm{Fmax}$ and $KB_\mathrm{FTm}$ rows print 0.528 at 5.6 Hz and
+  0.597 at 80 Hz, a unit of their last decimal above what the standard's own
+  Formula (B.1) (printed folio 45) gives with the long-term r.m.s. of the
+  weighted sine, 0.527371 and 0.596481; the 5.6 Hz print matches the
+  first-order form $1 + x/2$ of that formula, 0.52813. And the $KB_\mathrm{F}$
+  row is not one quantity: at 1 Hz its 0.103 is the time mean of the indication
+  (0.10266), whose long-term r.m.s. is 0.1047, while at 5.6 Hz its 0.500 is
+  the long-term r.m.s. (0.49989), whose indication averages 0.49949, 0.499 to
+  three decimals. Verified on PDF page 45 (printed p. 45) for Formula (B.1).
 - **Library behaviour:**
   [`KB_TEST_INDICATIONS`](../src/phonometry/vibration/immission/vibration_meter.py)
-  publishes the three rows of Table 9 that follow the formulas, and the
-  conformance report runs a 1 mm/s sine through the whole chain and reproduces
-  all fifteen of those values to the three decimals they are printed with. The
-  peak row is not published and not checked; the module docstring says why, and
-  the peak a record shows is computed from the record rather than from a table.
+  publishes the three rows of Table 9 that follow the formulas. The
+  conformance report runs a 1 mm/s sine through the whole chain and holds the
+  mean of the indication over whole periods of its ripple, and its maximum, to
+  half a unit of each printed cell; it compares the $KB_\mathrm{F}$ cell at
+  5.6 Hz with 0.499 and the $KB_\mathrm{Fmax}$ cells at 5.6 Hz and 80 Hz with
+  0.527 and 0.596, and gives the printed values in their labels. The peak row
+  is not published and not checked; the module docstring says why, and the
+  peak a record shows is computed from the record rather than from a table.
 - **Status:** unreported.
 
 ## DIN 45672-1:2009-12, Clause 4.5.1, Formulae (1) and (5) (the compression-wave speed of a thin rod, and a radicand short of a factor 2)
@@ -8274,6 +8468,26 @@ in the same order.
   deviation of 5.3.4.1, and its docstring names each by the clause that
   prints it.
 - **Status:** not reported.
+
+## DIN 4150-2:1999-06, Annex C, C.8.3 (the lower bound of $KB_\mathrm{FTr}$ rounded twice)
+
+- **Location:** Annex C, example 8, C.8.3, the result of Formula (A.3) at the
+  foot of the right column (printed p. 18).
+- **The print:** "$KB_\mathrm{FTr} = 0{,}325^{\,+0{,}059}_{\,-0{,}073}$".
+- **The problem:** the lower bound is 0.0725 rounded up a second time.
+  Formulae (A.1) to (A.3) on the example's own inputs give a lower deviation of
+  0.0724963, which reads 0.072 to the three decimals printed; carried through
+  four-decimal intermediates, $0.3251 - 0.2526 = 0.0725$, it rounds up to the
+  printed 0.073. The printed intermediates beside it, $0.672 \pm 0.27$
+  and $0.048\,4 \pm 0.012$, give 0.0721.
+- **Evidence:** Formulae (A.1) to (A.3) evaluated on the two classes of
+  example 8 at full precision and on the printed intermediates. Verified on
+  PDF page 18 (printed p. 18) of DIN 4150-2:1999-06.
+- **Library behaviour:** `vibration.railway_assessment_severity` evaluates
+  the formulas at full precision. The conformance row on the lower bound of
+  example 8 compares with 0.072 at half a unit and gives the printed 0.073 in
+  its label.
+- **Status:** unreported.
 
 ## DIN 4150-2:1999-06, Annex A, Formula (A.1b) (a clock maximum r.m.s. equated to a mean of squares)
 
@@ -9255,6 +9469,29 @@ in the same order.
   holds both numbers so that neither can drift.
 - **Status:** not reported.
 
+## ISO 14257:2001, Annex C, Tables C.7 and C.9 (three results outside the rounding of their tables)
+
+- **Location:** Tables C.7 and C.9 (printed p. 23), against Tables C.5 and
+  C.6 and Equations (6) and (7).
+- **The print:** Table C.7 gives $\mathrm{DL}_2$ = 4,8 dB in the near range
+  at 2 000 Hz and 3,6 dB in the far range at 4 000 Hz; Table C.9 gives
+  $\mathrm{DL}_\mathrm{f}$ = 5,4 dB in the near range at 2 000 Hz.
+- **The problem:** each lies outside half a unit of its printed decimal from
+  what the annex's own chain gives. The corrected curve of Table C.6,
+  computed from the printed levels, gives 4.854 dB and 3.548 dB for the two
+  cells of Table C.7; the uncorrected curve of Table C.5, whose values are
+  exact differences of one-decimal prints, gives 5.459 dB for the cell of
+  Table C.9. Fed the rounded Table C.6 instead, Table C.7 leaves its rounding
+  in four cells rather than two. Every other cell of the two tables lies
+  within half a unit.
+- **Evidence:** Equations (6) and (7) on the printed curves. Verified on PDF
+  page 33 (printed p. 23) of BS EN ISO 14257:2001.
+- **Library behaviour:** `room.spatial_decay_rate` and
+  `room.mean_level_excess` evaluate the equations. The conformance rows on
+  Tables C.7 and C.9 hold every other cell to half a unit of its print and
+  name these three as lying beyond it.
+- **Status:** unreported.
+
 ## ISO 14257:2001, Equation (5) against Equation (8) (a rounded logarithm)
 
 - **Location:** Equation (5) of 6.3 on printed page 9 (PDF page 19) and
@@ -9413,7 +9650,10 @@ in the same order.
   $\Delta L_\mathrm{A} = 10 \lg(1 + 4S/A)$ of ISO 3744 with
   $S/S_0 = 10^{(L_{W\mathrm{A}}-L_{p\mathrm{A}})/10}$, gives 12.4 dB for that row. The same
   expression reproduces the other seven rows of the table within 0.4 dB, which
-  is the half decibel the diagram is drawn to. Verified on PDF pages 29 and 30
+  is the half decibel the diagram is drawn to; the row of M1 prints its reading
+  to a decimal, 9.5 dB, where the curve gives 9.62 dB, 0.12 dB off and
+  outside half a unit of that decimal, which is again the precision of a
+  diagram read to the half decibel. Verified on PDF pages 29 and 30
   (printed pp. 19 and 20) of EN ISO 11690-3:1998 as published in
   BS EN ISO 11690-3:1999.
 - **Consequence for the standard's own tables:** the last column of that one
@@ -9422,7 +9662,9 @@ in the same order.
   [`workstation_level_increase`](../src/phonometry/room/workroom_prediction.py)
   evaluates the expression and has no ceiling, so it returns 12.4 dB where the
   table prints 10. The conformance row "ISO 11690-3:1998 Annex C, Figure C.1
-  (the eighth machine)" pins it.
+  (the eighth machine)" pins it, and the row on the other seven holds the six
+  integer readings to half a decibel and names the reading of M1 as lying
+  beyond the half unit of its decimal.
 - **Status:** not reported.
 
 ## ISO 11690-3:1998, Annex B (two workstations whose positions and results are interchanged)
@@ -9841,6 +10083,29 @@ in the same order.
   `test_why_a_per_cent_porosity_is_missing_quotes_the_page` in
   [`tests/io/test_catalogue_row_contract.py`](../tests/io/test_catalogue_row_contract.py)
   pin the six.
+- **Status:** unreported.
+
+## Ver & Beranek 2e (2006), TABLE 7.4 (a total that its nine contributions do not give)
+
+*Textbook, not a standard.*
+
+- **Location:** TABLE 7.4 "Details of Calculation of 1-kHz Noise Levels in
+  Workshop before and after Acoustical Treatment" (printed p. 200) and the
+  text that quotes its totals (printed p. 199).
+- **The print:** nine source contributions before treatment, 70.7, 79.1,
+  71.1, 75.6, 64.2, 69.1, 69.6, 67.6 and 69.0 dB, and a "Total noise level" of
+  82.4 dB, which the text repeats: "The result is 82.4 dB before treatment
+  and 78.7 dB after".
+- **The problem:** the energy sum of the nine printed contributions is
+  82.450 dB, which reads 82.5 to the tenth printed. The table does not close
+  on its own contributions; the book summed them unrounded. The column after
+  treatment closes, at 78.708 dB.
+- **Evidence:** the energy sum of each printed column. Verified on PDF page
+  204 (printed p. 200) and PDF page 203 (printed p. 199) of Vér & Beranek,
+  Noise and Vibration Control Engineering 2e (2006).
+- **Library behaviour:** the conformance row on the table holds each total to
+  half a unit of its print and names the total before treatment as the one
+  that lies beyond it.
 - **Status:** unreported.
 
 ## Ver & Beranek 2e (2006), TABLE 14.1 (three moduli whose e-notation is corrupted in the printing)
@@ -11993,3 +12258,41 @@ published sources:
   relative response to 500 Hz; the conformance row "IEC 60268-7:2010 8.6.3.1
   with IEC 60268-1:1985 Clause 3" pins the default. Do not move the
   comparison responses to 500 Hz for uniformity.
+
+- **E DIN 45672-3:2023-02, Table C.1, the sums at 4 Hz, 40 Hz and 100 Hz:**
+  each sum of the table is the emission level plus two level differences, and
+  three of the nineteen are a tenth off the sum of their printed terms, in
+  both directions: the sums at 4 Hz (28.9) and at 40 Hz a tenth above it, the
+  sum at 100 Hz a tenth below. That is the rounding of the terms after summing,
+  not a misprint: the true sum of three values printed to a tenth is known to
+  half a tenth of each, so a printed sum a tenth from the sum of its printed
+  terms is what the table can show. Verified on PDF page 34 (printed p. 34)
+  of E DIN 45672-3:2023-02. The conformance rows on Table C.1 hold each sum to
+  half a unit of its own print and of the two differences it adds, 0.15 dB;
+  do not "correct" the 28.9 to 28.8.
+
+- **Allard & Atalla 2e (2009), Sect. 6.5.4, "lower than 495 Hz":** the
+  section says the airborne compressional wave is the first root of the Biot
+  dispersion equation for frequencies lower than 495 Hz and the second above.
+  Where the root changes depends on the density of the air, which the
+  section does not print: it moves 0.52 Hz for every 0.001 kg/m³, the
+  library's 1.205 kg/m³ puts it at 495.99 Hz and the 1.213 kg/m³ the book
+  prints elsewhere at 500.18 Hz. It is not registered as an erratum because
+  the sentence holds for an air the page leaves open. Verified on PDF page 133
+  (printed p. 124) of Allard & Atalla, Propagation of Sound in Porous Media
+  2e (2009). The conformance row holds the three facts the sentence states, the
+  first root at every frequency below 495 Hz, the second at 1500 Hz and one
+  change between, and gives the crossing the library's air puts in its label.
+
+- **IEC 60118-4:2014, Figure E.2 b), the curves against the field of the
+  loop:** the vertical component of panel b) sits 0.15 dB to 0.33 dB below
+  the field of a 15 by 10 loop 1.2 units above it, and the horizontal one is
+  0.3 dB low on its flank at 30 %. The curves are drawn by hand on a grid
+  whose 2 dB intervals run from 8.79 pt to 10.64 pt, so the same curve reads
+  4.15 / -15.03 / 1.76 / -0.82 dB between its neighbouring grid lines and
+  3.94 / -15.19 / 1.50 / -1.01 dB on the scale of its frame: a departure of
+  that size is the precision of the drawing. Verified on PDF page 40 (printed
+  p. 38) of BS EN 60118-4:2015 (IEC 60118-4:2014). The conformance rows hold
+  each read point to a tenth of the 2 dB division plus the 0.27 dB the grid
+  moves it by, and on a steep flank the slope of the curve times half a
+  percent of the abscissa.

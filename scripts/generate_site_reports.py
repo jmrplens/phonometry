@@ -516,6 +516,12 @@ SOURCES: tuple[Source, ...] = (
         corrects=(Work(doi="10.1088/0026-1394/51/3/129"),),
     ),
     _source(
+        "bendat-piersol",
+        r"Bendat & Piersol\b",
+        "Bendat & Piersol (2010)",
+        corrects=(Work(doi="10.1002/9781118032428"),),
+    ),
+    _source(
         "bies-hansen-howard",
         r"Bies\b",
         "Bies, Hansen & Howard (2017)",

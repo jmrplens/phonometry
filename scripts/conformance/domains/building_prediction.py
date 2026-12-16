@@ -129,7 +129,7 @@ def _chk_en12354_2_impact() -> Outcome:
     )
     k_ok = abs(float(k) - ref.EN12354_2_ANNEX_E3_K) <= 1e-12
     computed = float(res.l_prime_n_w)
-    # E.3 prints Ln,w,eq = 76,2 = 76 dB and L'n,w = 45 dB.
+    # E.3 prints Ln,w,eq = 76.2 = 76 dB and L'n,w = 45 dB.
     share = max(abs(float(ln_eq) - 76.2) / 0.05, abs(computed - 45.0) / 0.5)
     out = numeric(
         0.0,

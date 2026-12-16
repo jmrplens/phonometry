@@ -298,9 +298,10 @@ dos ediciones con las mismas entradas y en el mismo orden.
   Verificado en las páginas 23 (p. 17 impresa), 24 (p. 18 impresa), 25 (p. 19
   impresa) y 26 (p. 20 impresa) del PDF de ISO 2631-5:2018.
 - **Comportamiento de la biblioteca:** implementa la Fórmula (C.3) tal como
-  está escrita, con $-S_\text{stat}$; el ancla masculina fija 1,22 y el ancla
-  de test femenina conserva el 0,97 impreso con una tolerancia que documenta
-  el 0,9621 recalculado.
+  está escrita, con $-S_\text{stat}$; el ancla masculina fija 1,22, y la fila
+  de conformidad del ejemplo femenino compara con 0,96, el 0,9621 recalculado
+  con la centésima impresa, a media unidad, y da el 0,97 impreso en su
+  etiqueta.
 - **Estado:** sin notificar.
 
 ## ISO 10326-1:2016, 10.2.3, Fórmula (3) (una corrección cuyos cuatro símbolos llevan todos el asterisco)
@@ -445,6 +446,26 @@ dos ediciones con las mismas entradas y en el mismo orden.
   comprobaciones de conformidad «ISO 9053-2:2020 Annex A.3»).
 - **Estado:** sin comunicar.
 
+## ISO 9053-2:2020, C.2 (la razón de calores específicos corregida impresa como 1,307)
+
+- **Ubicación:** anexo C, C.2 «Calculated example», primera frase (p. 18
+  impresa), frente al anexo A.3 (p. 14 impresa).
+- **El impreso:** «the effective ratio of specific heats for air is calculated
+  to be reduced from $\kappa$=1,400 8 to $\kappa'$=1,307, or a reduction of
+  0,031», seguido de $u_\kappa/\kappa = 0{,}006\,2/1{,}37 = 0{,}004\,5$.
+- **El problema:** 1,307 traspone el 1,370 que calcula el anexo A.3,
+  $\kappa' = \kappa \cdot 0{,}978 = 1{,}370$. La misma frase y la fórmula
+  siguiente necesitan las dos 1,370: $1{,}4008 - 1{,}370 = 0{,}031$, la
+  reducción impresa, y el denominador de la incertidumbre es 1,37. Desde
+  1,307 la reducción sería 0,094.
+- **Evidencia:** las tres cifras impresas entre sí y frente al anexo A.3.
+  Verificado en la página 22 del PDF (p. 18 impresa) y la página 18 del PDF
+  (p. 14 impresa) de ISO 9053-2:2020.
+- **Comportamiento de la biblioteca:** ninguna cifra de la biblioteca depende
+  de C.2; la fila de conformidad del anexo A.3 sostiene $\kappa'$ en el 1,370
+  impreso.
+- **Estado:** sin notificar.
+
 ## EN 12354-1:2000 Fórmula (E.5) / ISO 12354-1:2017 E.3.4 (errata de la acotación de K24)
 
 - **Ubicación:** EN 12354-1:2000, Anexo E, el bloque de uniones de pared con
@@ -505,6 +526,31 @@ dos ediciones con las mismas entradas y en el mismo orden.
   mass_ratio = $m'_{\perp,i}/m'_i$ para todas las ramas), así que la rama de
   doble hoja de E.7 toma relaciones hoja-sobre-homogéneo por debajo de 1/3 y
   evalúa $3{,}0 + 14{,}1 M + 5{,}7 M^2$.
+- **Estado:** sin notificar.
+
+## EN 12354-1:2000, Fórmula (5b) frente al Anexo H.3 (diferencia de niveles estandarizada)
+
+- **Ubicación:** la Fórmula [5 b)] de 3.1.4 (p. 7 impresa) y los dos
+  resultados del modelo simplificado de H.3 (pp. 61 y 62 impresas).
+- **El impreso:** la Fórmula [5 b)] da
+  $D_{nT} = R' + 10\lg\frac{0{,}16\,V}{T_0\,S_s} = R' + 10\lg\frac{0{,}32\,V}{S_s}$.
+  H.3 la evalúa como «$D_{nT,w}$ = 52,2 + 10 lg [50/(3 x 11,5)] = 52,2 + 1,6
+  = 53,8 ≈ 54 dB», y el segundo ejemplo como «$D_{nT,w}$ = 52,7 + 1,6 =
+  54,3 ≈ 54 dB».
+- **El problema:** el anexo escribe $10\lg[V/(3 S_s)]$ donde la fórmula se
+  reduce a $10\lg(0{,}32\,V/S_s)$. Un tercio no es 0,32, y las dos difieren en
+  0,177 dB constantes: con $V$ = 50 m³ y $S_s$ = 11,5 m² la fórmula suma
+  1,43 dB y no 1,6, así que da 53,63 dB y 54,13 dB donde el anexo imprime
+  53,8 y 54,3. Las dos redondean aún a los 54 dB que concluye el anexo.
+- **Evidencia:** álgebra directa sobre las constantes impresas; es la gemela
+  de la entrada de EN 12354-2:2000 que sigue, donde el Anexo E.3 escribe
+  $V/30$ por el $0{,}032\,V$ de la Fórmula (3). Verificado en la página 9 del
+  PDF (p. 7 impresa), la página 63 del PDF (p. 61 impresa) y la página 64 del
+  PDF (p. 62 impresa) de EN 12354-1:2000.
+- **Comportamiento de la biblioteca:** `building.standardized_level_difference`
+  implementa la Fórmula [5 b)] con $0{,}32\,V/S_s$. La fila de conformidad
+  «DnT,w closure from R'w (both H.3 examples -> 54 dB)» sostiene los dos
+  ejemplos en los 54 dB que concluye el anexo, a media unidad de ellos.
 - **Estado:** sin notificar.
 
 ## EN 12354-2:2000, Fórmula (3) frente al Anexo E.3 (nivel de impacto estandarizado)
@@ -1991,6 +2037,58 @@ dos ediciones con las mismas entradas y en el mismo orden.
   [`_tone_audibility.py`](../src/phonometry/psychoacoustics/quality/_tone_audibility.py).
 - **Estado:** sin notificar.
 
+## ISO/PAS 20065:2016, anexo E, paso 3, y DIN 45681:2005-03, Beispiel I.2 (una audibilidad media de 6,96 dB que la fórmula (20) no da)
+
+- **Ubicación:** ISO/PAS 20065:2016, anexo E, paso 3, la frase bajo la tabla
+  E.3 (p. 30 impresa); DIN 45681:2005-03, Anhang I, Beispiel I.2, 3. Schritt
+  (p. 42 impresa) y 5. Schritt (p. 43 impresa).
+- **El impreso:** «The mean audibility ΔL = 6,96 dB», la media energética de
+  la fórmula (20) de las audibilidades decisivas en negrita de la tabla E.3,
+  9,18; 6,04; 7,46; 2,67 y 7,17 dB, que el mismo párrafo llama «the 8
+  decisive audibilities» de cinco espectros. DIN 45681 imprime «Die mittlere
+  Differenz ergibt sich zu ΔL = 6,96 dB» en su 3. Schritt y calcula su
+  corrección por tonalidad «mit ΔL = 6,98 dB» en su 5. Schritt.
+- **El problema:** la fórmula (20) de los cinco valores en negrita da
+  6,9776 dB, 6,98 con los decimales impresos, el valor que la propia DIN 45681
+  usa después. 6,96 es la media con 9,12, la audibilidad del otro grupo de
+  frecuencias del primer espectro a 592,2 Hz, en lugar de 9,18: 6,9578 dB.
+- **Evidencia:** la fórmula (20) evaluada sobre los valores impresos.
+  Verificado en la página 34 del PDF (p. 30 impresa) de ISO/PAS 20065:2016 y
+  en las páginas 42 y 43 del PDF (pp. 42 y 43 impresas) de DIN 45681:2005-03.
+- **Comportamiento de la biblioteca:** `psychoacoustics.mean_audibility`
+  evalúa la fórmula (20). La fila de conformidad del paso 3 compara con
+  6,98 dB a media unidad y da el 6,96 impreso en su etiqueta.
+- **Estado:** sin notificar.
+
+## ISO/PAS 20065:2016, tabla E.2, y DIN 45681:2005-03, Anhang I (incertidumbres expandidas calculadas sin la anchura de línea de la fórmula (27))
+
+- **Ubicación:** ISO/PAS 20065:2016, anexo E, tabla E.2 (p. 29 impresa), y
+  las incertidumbres de DIN 45681:2005-03, Anhang I, como la Tabelle I.10
+  (p. 46 impresa), frente al listado del programa del Anhang J (p. 55
+  impresa) y DIN 45681 Berichtigung 2:2006-08.
+- **El impreso:** la tabla E.2 da $U$ = 2,79 dB para el tono $k$ = 2 a
+  137,3 Hz, y la Tabelle I.10 da $u$ = 3,18 dB. El programa del Anhang J
+  calcula la varianza del nivel de un tono como «sigmaPegel ^ 2 + (4.34 /
+  delta_f_c(i)) ^ 2».
+- **El problema:** el tercer término de la fórmula (27) lleva la anchura de
+  línea $\Delta f$, que el programa deja fuera; la Berichtigung 2:2006-08
+  corrige la línea a «(4.34 * Linienbreite / delta_f_c(i)) ^ 2». Las
+  incertidumbres impresas son las del programa sin corregir. Con la fórmula
+  (27) tal como está impresa, las líneas de la tabla E.1 dan 2,7958 dB (2,80)
+  para la primera y las de la Tabelle I.9 dan 3,1854 dB (3,19) para la
+  segunda; sin $\Delta f$ dan 2,7902 y 3,1810 dB, los valores impresos.
+- **Evidencia:** la fórmula (27) evaluada sobre los niveles y la anchura de
+  línea impresos, con y sin $\Delta f$. Verificado en la página 33 del PDF
+  (p. 29 impresa) de ISO/PAS 20065:2016, en las páginas 46 y 55 del PDF
+  (pp. 46 y 55 impresas) de DIN 45681:2005-03, y en DIN 45681 Berichtigung
+  2:2006-08.
+- **Comportamiento de la biblioteca:** `psychoacoustics.analyze_spectrum`
+  sigue la fórmula (27) tal como está impresa. La fila de conformidad de la
+  tabla E.2 compara con el 2,79 dB impreso con el término omitido restituido,
+  2,7956 dB, a media unidad del impreso más lo que los niveles impresos
+  aportan.
+- **Estado:** sin notificar.
+
 ## DIN 45681:2005-03, Anhang I, Tabelle I.6, fila «6 FG»
 
 - **Ubicación:** Anhang I, Beispiel I.2 (motor de combustión, espectro
@@ -2749,8 +2847,8 @@ dos ediciones con las mismas entradas y en el mismo orden.
 - **Comportamiento de la biblioteca:**
   `electroacoustics.magnetic_flux_density` multiplica por
   $\mu_0 = 4\pi \times 10^{-7}$ H/m; la fila de conformidad de E.6 lo compara
-  con el 1,256 µT impreso con una tolerancia de 0,001 µT y nombra el impreso
-  como la errata.
+  con 1,257 µT, el valor corregido, a media unidad de su última cifra, y da el
+  1,256 µT impreso en su etiqueta.
 - **Estado:** sin notificar (tipográfico, sin consecuencia numérica).
 
 ## IEC 60118-4:2014/A1:2017, 8.4 (remisiones a 10.2.7 que la renumeración deja atrás)
@@ -2907,7 +3005,9 @@ dos ediciones con las mismas entradas y en el mismo orden.
   sube el nivel $20\lg(1 + 0{,}087) = 0{,}72$ dB donde los dos se suman y lo
   baja $20\lg(1 - 0{,}087) = -0{,}79$ dB donde se restan. Las dos cifras no
   son iguales en decibelios, así que el 0,72 dB único es sólo la subida. La
-  caída se lee **0,79 dB**.
+  caída se lee **0,79 dB**. Y la subida misma sale del coseno ya redondeado:
+  $20\lg(1 + \cos 85°) = 0{,}7258$ dB, que se lee **0,73 dB** con la centésima
+  impresa, donde $20\lg 1{,}087$ da el 0,72 impreso.
 - **Evidencia:** los dos niveles evaluados a partir del 0,087 impreso.
   Verificado en la página 17 del PDF (p. 15 impresa) de
   BS EN 62489-1:2010+A1:2015, el texto inglés de EN 62489-1:2010+A1:2015, que
@@ -2915,7 +3015,8 @@ dos ediciones con las mismas entradas y en el mismo orden.
 - **Comportamiento de la biblioteca:**
   `electroacoustics.QuadraturePhaseError` da la subida y la caída por
   separado, como `level_increase` y `level_decrease`; las filas de
-  conformidad de 5.4.14.1 fijan la subida en el 0,72 dB impreso y la caída en
+  conformidad de 5.4.14.1 comparan la subida con 0,73 dB, el
+  $20\lg(1 + \cos 85°)$ de la centésima impresa, y la caída con
   $20\lg(1 - \cos 85°) = -0{,}792$ dB, y nombran el impreso como la errata.
 - **Estado:** sin notificar.
 
@@ -3250,6 +3351,44 @@ dos ediciones con las mismas entradas y en el mismo orden.
   Tablas B.1 y B.2 pasan 1/6 mm para las columnas encabezadas 0,1667 mm y leen
   «2.021» y «–3,89» como los números que escriben
   ([`tests/metrology/test_reciprocity_coupler.py`](../tests/metrology/test_reciprocity_coupler.py)).
+- **Estado:** sin notificar.
+
+## IEC 61094-2:2009, Tablas B.1 y B.2 (entradas que las fórmulas no dan con el aire de la Tabla F.1)
+
+- **Ubicación:** las Tablas B.1 y B.2, las partes real e imaginaria de la
+  impedancia de entrada de seis tubos capilares abiertos a 31 frecuencias
+  (folios impresos 24 y 25), frente a las Fórmulas (B.1) a (B.3) (folio
+  impreso 23) y el aire de la Tabla F.1 en las condiciones de referencia
+  (folio impreso 40).
+- **El impreso:** B.1 termina con «The tables are intended to be used when
+  testing a calculation program based upon Equations B.1 to B.3», y las tablas
+  dan cada parte con tres decimales en GPa·s/m³, «at reference environmental
+  conditions».
+- **El problema:** con el aire que la Tabla F.1 da para esas condiciones, 36
+  de las 186 partes reales y 69 de las 186 imaginarias quedan a más de media
+  unidad de su último decimal de lo que dan las Fórmulas (B.1) a (B.3), hasta
+  0,0011 y 0,0018 GPa·s/m³ cerca de las resonancias de los tubos. Un programa
+  escrito según las fórmulas no puede, por tanto, comprobarse contra ellas
+  hasta la última cifra. La Tabla B.1 coincide en sus 186 entradas con una
+  densidad de 1,186 kg/m³, el 1,186 084 8 de la Tabla F.1 cortado a cuatro
+  cifras, y las demás propiedades de la Tabla F.1; la Tabla B.2 no coincide
+  con ningún aire: ningún ajuste de la densidad, la velocidad del sonido, la
+  razón de calores específicos, la viscosidad o la difusividad térmica deja
+  sus entradas por debajo de 2,4 medias unidades, ni las de las dos tablas por
+  debajo de 2,6.
+- **Evidencia:** las fórmulas evaluadas con funciones de Bessel de argumento
+  complejo para las longitudes y los radios impresos (1/6 mm por el
+  0,166 7 mm impreso, como explica la entrada anterior) y el aire de la Tabla
+  F.1, frente a las entradas impresas; la misma evaluación, escrita aparte de
+  la biblioteca, coincide con ella en 1e-15 relativo. Verificado en la página
+  25 del PDF (p. 23 impresa), las páginas 26 y 27 del PDF (pp. 24 y 25
+  impresas) y la página 42 del PDF (p. 40 impresa) de BS EN 61094-2:2009.
+- **Comportamiento de la biblioteca:** `metrology.capillary_tube_impedance`
+  evalúa las Fórmulas (B.1) a (B.3). Una fila de conformidad la sostiene en
+  las fórmulas escritas aparte a una tolerancia numérica; las filas de las
+  Tablas B.1 y B.2 sostienen todas las demás entradas a media unidad de su
+  impreso y exigen que estas, listadas en
+  `tests/reference_data/reciprocity_calibration.py`, queden fuera de ella.
 - **Estado:** sin notificar.
 
 ## IEC 61094-3:2016, Fórmulas (8) y (9) (el factor −j de la Fórmula (7) perdido)
@@ -5209,6 +5348,24 @@ dos ediciones con las mismas entradas y en el mismo orden.
   que está anclada vienen de Hopkins y no de este pie.
 - **Estado:** sin notificar.
 
+## Bendat & Piersol, Random Data 4e (2010), ejemplo 5.14 ($e^{-8}$ impreso como 0.00033)
+
+*Libro de texto, no una norma.*
+
+- **Ubicación:** ejemplo 5.14, la respuesta bajo la figura 5.12 (p. 161
+  impresa).
+- **El impreso:** «Prob[positive peak > 4] = exp(−8) = 0.00033».
+- **El problema:** $e^{-8} = 0{,}000335463$, que se lee 0,00034 con las dos
+  cifras significativas impresas; el impreso lo trunca. El ejemplo 5.15
+  arrastra el 0,00033.
+- **Evidencia:** la exponencial evaluada directamente. Verificado en la
+  página 179 del PDF (p. 161 impresa) de Bendat & Piersol, Random Data:
+  Analysis and Measurement Procedures 4e (2010).
+- **Comportamiento de la biblioteca:** la fila de conformidad del ejemplo 5.14
+  compara `metrology.peak_statistics` con el propio $e^{-8}$, a una tolerancia
+  numérica.
+- **Estado:** sin notificar.
+
 ## Norton & Karczub, Fundamentals of Noise and Vibration Analysis for Engineers 2e (2003), Ec. (6.56)
 
 - **Ubicación:** sección 6.6.1, Ec. (6.56), el factor de pérdida por
@@ -5239,6 +5396,33 @@ dos ediciones con las mismas entradas y en el mismo orden.
   ([`tests/vibration/structural/test_junction_transmission.py`](../tests/vibration/structural/test_junction_transmission.py))
   y una nota junto a la fórmula.
 - **Estado:** sin notificar (libro, no una norma).
+
+## Norton & Karczub 2e (2003), respuesta del problema 4.16 (la pérdida por transmisión a 4 kHz)
+
+*Libro de texto, no una norma.*
+
+- **Ubicación:** respuesta 4.16 (folio impreso 613), frente al problema 4.16
+  (folios impresos 584 y 585).
+- **El impreso:** la pérdida por transmisión que necesita el cerramiento,
+  14.4 / 25.2 / 28.9 / 34.4 / 35.2 / 34.7 / 34.7 / 31.6 dB en las octavas de
+  63 Hz a 8 kHz.
+- **El problema:** la celda de 4 kHz debería decir 34,6. Las octavas de 4 kHz
+  y 8 kHz tienen la misma absorción, 0,80 la lana y 0,03 el hormigón, y
+  pérdidas por inserción separadas exactamente 3 dB, 37 y 34 dB, así que sus
+  pérdidas por transmisión difieren exactamente en 3 dB; el par exacto es
+  34,59 y 31,59 dB, y el 34,7 impreso repite la celda de 2 kHz de al lado. Las
+  celdas de 63 Hz y 125 Hz, 14,4 y 25,2, sólo salen con una absorción media
+  redondeada a tres decimales, que la respuesta no imprime; la cadena exacta
+  da 14,46 y 25,25.
+- **Evidencia:** los datos del problema llevados por la pérdida por
+  transmisión que pide la pérdida por inserción exigida. Verificado en la
+  página 633 del PDF (p. 613 impresa) y las páginas 604 y 605 del PDF
+  (pp. 584 y 585 impresas) de Norton & Karczub, Fundamentals of Noise and
+  Vibration Analysis for Engineers 2e (2003).
+- **Comportamiento de la biblioteca:** la fila de conformidad del problema
+  sostiene las cinco celdas que se reproducen a media unidad de su impreso y
+  nombra las tres que no.
+- **Estado:** sin notificar.
 
 ## Norton & Karczub 2e (2003), respuesta del problema 6.13 (columna eta_21)
 
@@ -6019,7 +6203,10 @@ dos ediciones con las mismas entradas y en el mismo orden.
 - **Comportamiento de la biblioteca:** `biot_waves` calcula $\mu_b$ desde la
   Ec. (6.71) tal como está impresa. La fila de conformidad y
   `test_frame_borne_velocity_ratio_matches_the_two_published_values` están
-  escritas contra $\text{Re}(\mu_b)$, y lo dicen.
+  escritas contra $\text{Re}(\mu_b)$, y lo dicen. Leído como parte real, el
+  0,82 impreso a 1500 Hz sigue una centésima fuera en su cifra, frente al
+  0,811 que da allí el modelo, así que la fila de conformidad compara con 0,81
+  a media unidad y da el 0,82 impreso en su etiqueta.
 - **Estado:** sin notificar.
 
 ---
@@ -7336,11 +7523,13 @@ dos ediciones con las mismas entradas y en el mismo orden.
   ISO 4869-1:2018 y su NOTA 2, página 19 del PDF (p. 13 impresa).
 - **Comportamiento de la biblioteca:** `hearing.active_insertion_loss`
   devuelve $u$ y $U_{95}$ con precisión completa a partir de los datos, como
-  las definen A.1 y A.2. La fila de conformidad y
-  `tests/hearing/test_active_noise_reduction.py` fijan las filas de la media y
-  de $\sigma$ tal como están impresas, reproducen las de $u$ y $U_{95}$ del modo
-  en que las forma la tabla y comprueban que la precisión completa difiere
-  exactamente en las siete celdas citadas aquí, cada una en 0,1 dB.
+  las definen A.1 y A.2. Las filas de conformidad sostienen las filas de la
+  media y de $\sigma$ a media unidad de su impreso, y la $u$ y la $U_{95}$ de
+  la biblioteca a media unidad de las filas impresas con las siete celdas
+  citadas aquí leídas 0,1 dB más bajas;
+  `tests/hearing/test_active_noise_reduction.py` reproduce las filas de $u$ y
+  $U_{95}$ del modo en que las forma la tabla y comprueba que la precisión
+  completa difiere exactamente en esas siete celdas.
 - **Estado:** sin notificar.
 
 ## VDI 2081 Blatt 1:2001-07, apartado 6.4 (la columna inglesa dice lo contrario que la alemana)
@@ -8180,10 +8369,12 @@ dos ediciones con las mismas entradas y en el mismo orden.
   intermedios impresos a su lado. Verificado en las páginas 25 y 26 del PDF
   (pp. impresas 23 y 24) de BS EN 60534-8-4:2005. Esta entrada se apoya también
   en un recálculo.
-- **Comportamiento de la biblioteca:** la fila de conformidad «Cavitating
-  transmission loss, examples 2 and 3 (Eq. (17))» lleva una tolerancia de
-  0,1 dB y nombra esta entrada como motivo; los tests con su nombre fijan lo
-  que dan las ecuaciones y dejan constancia de lo que imprimió el anexo.
+- **Comportamiento de la biblioteca:** los tests con el nombre de esta
+  entrada fijan lo que dan las ecuaciones y dejan constancia de lo que
+  imprimió el anexo. El informe de conformidad no tiene fila sobre las dos
+  celdas de $TL_{cav}$, que ninguna cifra del anexo fija en su impreso; los
+  niveles exteriores que alimentan se sostienen a media unidad de su impreso
+  en las filas de los ejemplos.
 - **Estado:** sin comunicar.
 
 ## ISO 7235:2003, Tabla 6 (la banda de 160 Hz no pertenece a ninguna fila)
@@ -8677,13 +8868,27 @@ dos ediciones con las mismas entradas y en el mismo orden.
   Berichtigung 1:2012-12 reescribe la Tabla 8 y no toca la Tabla 9, y las
   indicaciones de referencia del 6.2.3.12, que son los valores que produce la
   misma señal de ensayo a 16 Hz, las reproducen exactamente las fórmulas.
+- **Las dos filas de debajo, y la propia fila de $KB_\mathrm{F}$:** las filas
+  $KB_\mathrm{Fmax}$ y $KB_\mathrm{FTm}$ imprimen 0,528 a 5,6 Hz y 0,597 a
+  80 Hz, una unidad de su último decimal por encima de lo que da la propia
+  fórmula (B.1) de la norma (folio impreso 45) con el valor eficaz a largo
+  plazo de la sinusoide ponderada, 0,527371 y 0,596481; el impreso de 5,6 Hz
+  coincide con la forma de primer orden $1 + x/2$ de esa fórmula, 0,52813. Y la
+  fila de $KB_\mathrm{F}$ no es una sola magnitud: a 1 Hz su 0,103 es la media
+  temporal de la indicación (0,10266), cuyo eficaz a largo plazo es 0,1047,
+  mientras que a 5,6 Hz su 0,500 es el eficaz a largo plazo (0,49989), cuya
+  indicación promedia 0,49949, 0,499 con tres decimales. Verificado en la
+  página 45 del PDF (p. 45 impresa) para la fórmula (B.1).
 - **Comportamiento de la biblioteca:**
   [`KB_TEST_INDICATIONS`](../src/phonometry/vibration/immission/vibration_meter.py)
-  publica las tres filas de la Tabla 9 que siguen a las fórmulas, y el informe
-  de conformidad pasa una sinusoide de 1 mm/s por la cadena entera y reproduce los
-  quince valores con los tres decimales con que están impresos. La fila de pico
-  ni se publica ni se comprueba; el docstring del módulo dice por qué, y el pico
-  que muestra un registro se calcula del registro y no de una tabla.
+  publica las tres filas de la Tabla 9 que siguen a las fórmulas. El informe de
+  conformidad pasa una sinusoide de 1 mm/s por la cadena entera y sostiene la
+  media de la indicación sobre periodos enteros de su rizado, y su máximo, a
+  media unidad de cada celda impresa; compara la celda de $KB_\mathrm{F}$ a
+  5,6 Hz con 0,499 y las de $KB_\mathrm{Fmax}$ a 5,6 Hz y 80 Hz con 0,527 y
+  0,596, y da los valores impresos en sus etiquetas. La fila de pico ni se
+  publica ni se comprueba; el docstring del módulo dice por qué, y el pico que
+  muestra un registro se calcula del registro y no de una tabla.
 - **Estado:** sin comunicar.
 
 ## DIN 45672-1:2009-12, apartado 4.5.1, fórmulas (1) y (5) (la velocidad de la onda de compresión en una barra delgada, y un radicando al que le falta un factor 2)
@@ -8794,6 +8999,27 @@ dos ediciones con las mismas entradas y en el mismo orden.
   terreno del 5.3.4.1, y su docstring nombra cada uno por el apartado que lo
   imprime.
 - **Estado:** sin comunicar.
+
+## DIN 4150-2:1999-06, anexo C, C.8.3 (la cota inferior de $KB_\mathrm{FTr}$ redondeada dos veces)
+
+- **Ubicación:** anexo C, ejemplo 8, C.8.3, el resultado de la fórmula (A.3)
+  al pie de la columna derecha (p. 18 impresa).
+- **El impreso:** «$KB_\mathrm{FTr} = 0{,}325^{\,+0{,}059}_{\,-0{,}073}$».
+- **El problema:** la cota inferior es 0,0725 redondeado hacia arriba una
+  segunda vez. Las fórmulas (A.1) a (A.3) con los datos del propio ejemplo dan
+  una desviación inferior de 0,0724963, que se lee 0,072 con los tres
+  decimales impresos; llevada por intermedios de cuatro decimales,
+  $0{,}3251 - 0{,}2526 = 0{,}0725$, redondea hacia arriba al 0,073 impreso.
+  Los intermedios impresos a su lado, $0{,}672 \pm 0{,}27$ y
+  $0{,}048\,4 \pm 0{,}012$, dan 0,0721.
+- **Evidencia:** las fórmulas (A.1) a (A.3) evaluadas sobre las dos clases del
+  ejemplo 8 con precisión completa y sobre los intermedios impresos.
+  Verificado en la página 18 del PDF (p. 18 impresa) de DIN 4150-2:1999-06.
+- **Comportamiento de la biblioteca:** `vibration.railway_assessment_severity`
+  evalúa las fórmulas con precisión completa. La fila de conformidad de la cota
+  inferior del ejemplo 8 compara con 0,072 a media unidad y da el 0,073 impreso
+  en su etiqueta.
+- **Estado:** sin notificar.
 
 ## DIN 4150-2:1999-06, anexo A, fórmula (A.1b) (un eficaz de máximos por intervalo igualado a una media de cuadrados)
 
@@ -9820,6 +10046,29 @@ dos ediciones con las mismas entradas y en el mismo orden.
   guarda los dos números para que ninguno se mueva.
 - **Estado:** no reportada.
 
+## ISO 14257:2001, anexo C, tablas C.7 y C.9 (tres resultados fuera del redondeo de sus tablas)
+
+- **Ubicación:** las tablas C.7 y C.9 (p. 23 impresa), frente a las tablas C.5
+  y C.6 y las ecuaciones (6) y (7).
+- **El impreso:** la tabla C.7 da $\mathrm{DL}_2$ = 4,8 dB en el tramo
+  cercano a 2 000 Hz y 3,6 dB en el lejano a 4 000 Hz; la tabla C.9 da
+  $\mathrm{DL}_\mathrm{f}$ = 5,4 dB en el tramo cercano a 2 000 Hz.
+- **El problema:** cada una queda a más de media unidad de su decimal impreso
+  de lo que da la propia cadena del anexo. La curva corregida de la tabla C.6,
+  calculada desde los niveles impresos, da 4,854 dB y 3,548 dB para las dos
+  celdas de la tabla C.7; la curva sin corregir de la tabla C.5, cuyos valores
+  son diferencias exactas de impresos con un decimal, da 5,459 dB para la
+  celda de la tabla C.9. Alimentada con la tabla C.6 redondeada, la tabla C.7
+  se sale de su redondeo en cuatro celdas y no en dos. Todas las demás celdas
+  de las dos tablas quedan dentro de media unidad.
+- **Evidencia:** las ecuaciones (6) y (7) sobre las curvas impresas.
+  Verificado en la página 33 del PDF (p. 23 impresa) de BS EN ISO 14257:2001.
+- **Comportamiento de la biblioteca:** `room.spatial_decay_rate` y
+  `room.mean_level_excess` evalúan las ecuaciones. Las filas de conformidad de
+  las tablas C.7 y C.9 sostienen todas las demás celdas a media unidad de su
+  impreso y nombran estas tres como las que quedan fuera.
+- **Estado:** sin notificar.
+
 ## ISO 14257:2001, ecuación (5) frente a la ecuación (8) (un logaritmo redondeado)
 
 - **Ubicación:** la ecuación (5) de 6.3 en la página impresa 9 (página 19 del
@@ -9987,7 +10236,10 @@ dos ediciones con las mismas entradas y en el mismo orden.
   $\Delta L_\mathrm{A} = 10 \lg(1 + 4S/A)$ de la ISO 3744 con
   $S/S_0 = 10^{(L_{W\mathrm{A}}-L_{p\mathrm{A}})/10}$, da 12,4 dB para esa fila. Esa misma
   expresión reproduce las otras siete filas de la tabla dentro de 0,4 dB, que es
-  el medio decibelio con el que está dibujado el ábaco. Verificado en las
+  el medio decibelio con el que está dibujado el ábaco; la fila de M1 imprime
+  su lectura con un decimal, 9,5 dB, donde la curva da 9,62 dB, 0,12 dB más y
+  fuera de media unidad de ese decimal, que es de nuevo la precisión de un
+  ábaco leído al medio decibelio. Verificado en las
   páginas 29 y 30 del PDF (páginas impresas 19 y 20) de la EN ISO 11690-3:1998
   publicada como BS EN ISO 11690-3:1999.
 - **Consecuencia para las tablas de la propia norma:** la última columna de esa
@@ -9996,7 +10248,9 @@ dos ediciones con las mismas entradas y en el mismo orden.
   [`workstation_level_increase`](../src/phonometry/room/workroom_prediction.py)
   evalúa la expresión y no tiene techo, así que devuelve 12,4 dB donde la tabla
   imprime 10. La fila de conformidad "ISO 11690-3:1998 Annex C, Figure C.1 (the
-  eighth machine)" lo fija.
+  eighth machine)" lo fija, y la fila de las otras siete sostiene las seis
+  lecturas enteras a medio decibelio y nombra la lectura de M1 como la que
+  queda fuera de media unidad de su decimal.
 - **Estado:** no reportada.
 
 ## ISO 11690-3:1998, anexo B (dos puestos de trabajo con las posiciones y los resultados intercambiados)
@@ -10437,6 +10691,30 @@ dos ediciones con las mismas entradas y en el mismo orden.
   `test_why_a_per_cent_porosity_is_missing_quotes_the_page` de
   [`tests/io/test_catalogue_row_contract.py`](../tests/io/test_catalogue_row_contract.py)
   fijan las seis.
+- **Estado:** sin notificar.
+
+## Ver & Beranek 2e (2006), TABLA 7.4 (un total que sus nueve contribuciones no dan)
+
+*Libro de texto, no una norma.*
+
+- **Ubicación:** TABLE 7.4 «Details of Calculation of 1-kHz Noise Levels in
+  Workshop before and after Acoustical Treatment» (p. 200 impresa) y el texto
+  que cita sus totales (p. 199 impresa).
+- **El impreso:** nueve contribuciones de fuentes antes del tratamiento,
+  70.7, 79.1, 71.1, 75.6, 64.2, 69.1, 69.6, 67.6 y 69.0 dB, y un «Total noise
+  level» de 82.4 dB, que el texto repite: «The result is 82.4 dB before
+  treatment and 78.7 dB after».
+- **El problema:** la suma energética de las nueve contribuciones impresas es
+  82,450 dB, que se lee 82,5 con la décima impresa. La tabla no cierra sobre
+  sus propias contribuciones; el libro las sumó sin redondear. La columna
+  posterior al tratamiento sí cierra, en 78,708 dB.
+- **Evidencia:** la suma energética de cada columna impresa. Verificado en la
+  página 204 del PDF (p. 200 impresa) y la página 203 del PDF (p. 199
+  impresa) de Vér & Beranek, Noise and Vibration Control Engineering 2e
+  (2006).
+- **Comportamiento de la biblioteca:** la fila de conformidad de la tabla
+  sostiene cada total a media unidad de su impreso y nombra el total anterior
+  al tratamiento como el que queda fuera.
 - **Estado:** sin notificar.
 
 ## Ver & Beranek 2e (2006), TABLA 14.1 (tres módulos con la notación e corrompida en la impresión)
@@ -12707,3 +12985,43 @@ concordancia con las fuentes publicadas:
   del acoplador a 500 Hz; la fila de conformidad «IEC 60268-7:2010 8.6.3.1
   with IEC 60268-1:1985 Clause 3» fija el valor por defecto. No hay que pasar
   las respuestas por comparación a 500 Hz para uniformarlas.
+
+- **E DIN 45672-3:2023-02, tabla C.1, las sumas de 4 Hz, 40 Hz y 100 Hz:**
+  cada suma de la tabla es el nivel de emisión más dos diferencias de nivel, y
+  tres de las diecinueve quedan una décima fuera de la suma de sus términos
+  impresos, en los dos sentidos: las sumas de 4 Hz (28,9) y de 40 Hz una
+  décima por encima, la de 100 Hz una décima por debajo. Es el redondeo de los
+  términos después de sumar, no una errata: la suma verdadera de tres valores
+  impresos con una décima se conoce a media décima de cada uno, así que una
+  suma impresa a una décima de la de sus términos impresos es lo que la tabla
+  puede mostrar. Verificado en la página 34 del PDF (p. 34 impresa) de
+  E DIN 45672-3:2023-02. Las filas de conformidad de la tabla C.1 sostienen
+  cada suma a media unidad de su propio impreso y de las dos diferencias que
+  suma, 0,15 dB; no hay que «corregir» el 28,9 a 28,8.
+
+- **Allard & Atalla 2e (2009), sección 6.5.4, «lower than 495 Hz»:** la
+  sección dice que la onda de compresión aérea es la primera raíz de la
+  ecuación de dispersión de Biot por debajo de 495 Hz y la segunda por encima.
+  Dónde cambia de raíz depende de la densidad del aire, que la sección no
+  imprime: se mueve 0,52 Hz por cada 0,001 kg/m³, los 1,205 kg/m³ de la
+  biblioteca lo ponen en 495,99 Hz y los 1,213 kg/m³ que el libro imprime en
+  otro lugar, en 500,18 Hz. No se registra como errata porque la frase se
+  cumple para un aire que la página deja abierto. Verificado en la página 133
+  del PDF (p. 124 impresa) de Allard & Atalla, Propagation of Sound in Porous
+  Media 2e (2009). La fila de conformidad sostiene los tres hechos que dice la
+  frase, la primera raíz en toda frecuencia por debajo de 495 Hz, la segunda a
+  1500 Hz y un solo cambio entre ellas, y da en su etiqueta el cruce que pone
+  el aire de la biblioteca.
+
+- **IEC 60118-4:2014, figura E.2 b), las curvas frente al campo del lazo:** la
+  componente vertical del panel b) queda de 0,15 dB a 0,33 dB por debajo del
+  campo de un lazo de 15 por 10 a 1,2 unidades por encima, y la horizontal
+  0,3 dB baja en su flanco al 30 %. Las curvas están trazadas a mano sobre una
+  rejilla cuyos intervalos de 2 dB van de 8,79 pt a 10,64 pt, así que la misma
+  curva lee 4,15 / -15,03 / 1,76 / -0,82 dB entre sus líneas de rejilla
+  vecinas y 3,94 / -15,19 / 1,50 / -1,01 dB en la escala de su marco: una
+  desviación de ese tamaño es la precisión del dibujo. Verificado en la página
+  40 del PDF (p. 38 impresa) de BS EN 60118-4:2015 (IEC 60118-4:2014). Las
+  filas de conformidad sostienen cada punto leído a una décima de la división
+  de 2 dB más los 0,27 dB que lo mueve la rejilla, y en un flanco empinado la
+  pendiente de la curva por medio punto porcentual de la abscisa.

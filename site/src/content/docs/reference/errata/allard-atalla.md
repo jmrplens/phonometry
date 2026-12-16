@@ -179,7 +179,10 @@ These are the 8 entries of the [errata registry](/reference/errata/) on Allard &
 - **Library behaviour:** `biot_waves` computes $\mu_b$ from Eq. (6.71) as
   printed. The conformance row and
   `test_frame_borne_velocity_ratio_matches_the_two_published_values` are
-  written against $\text{Re}(\mu_b)$, and say so.
+  written against $\text{Re}(\mu_b)$, and say so. Read as the real part, the
+  printed 0.82 at 1500 Hz is still a hundredth off at its digit, against the
+  0.811 the model gives there, so the conformance row compares with 0.81 at
+  half a unit and gives the printed 0.82 in its label.
 - **Status:** unreported.
 
 ## Allard & Atalla 2e (2009), Table 11.7 (the figure its caption names)

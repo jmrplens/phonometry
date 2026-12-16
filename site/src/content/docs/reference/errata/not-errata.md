@@ -298,3 +298,41 @@ published sources:
   relative response to 500 Hz; the conformance row "IEC 60268-7:2010 8.6.3.1
   with IEC 60268-1:1985 Clause 3" pins the default. Do not move the
   comparison responses to 500 Hz for uniformity.
+
+- **E DIN 45672-3:2023-02, Table C.1, the sums at 4 Hz, 40 Hz and 100 Hz:**
+  each sum of the table is the emission level plus two level differences, and
+  three of the nineteen are a tenth off the sum of their printed terms, in
+  both directions: the sums at 4 Hz (28.9) and at 40 Hz a tenth above it, the
+  sum at 100 Hz a tenth below. That is the rounding of the terms after summing,
+  not a misprint: the true sum of three values printed to a tenth is known to
+  half a tenth of each, so a printed sum a tenth from the sum of its printed
+  terms is what the table can show. Verified on PDF page 34 (printed p. 34)
+  of E DIN 45672-3:2023-02. The conformance rows on Table C.1 hold each sum to
+  half a unit of its own print and of the two differences it adds, 0.15 dB;
+  do not "correct" the 28.9 to 28.8.
+
+- **Allard & Atalla 2e (2009), Sect. 6.5.4, "lower than 495 Hz":** the
+  section says the airborne compressional wave is the first root of the Biot
+  dispersion equation for frequencies lower than 495 Hz and the second above.
+  Where the root changes depends on the density of the air, which the
+  section does not print: it moves 0.52 Hz for every 0.001 kg/m³, the
+  library's 1.205 kg/m³ puts it at 495.99 Hz and the 1.213 kg/m³ the book
+  prints elsewhere at 500.18 Hz. It is not registered as an erratum because
+  the sentence holds for an air the page leaves open. Verified on PDF page 133
+  (printed p. 124) of Allard & Atalla, Propagation of Sound in Porous Media
+  2e (2009). The conformance row holds the three facts the sentence states, the
+  first root at every frequency below 495 Hz, the second at 1500 Hz and one
+  change between, and gives the crossing the library's air puts in its label.
+
+- **IEC 60118-4:2014, Figure E.2 b), the curves against the field of the
+  loop:** the vertical component of panel b) sits 0.15 dB to 0.33 dB below
+  the field of a 15 by 10 loop 1.2 units above it, and the horizontal one is
+  0.3 dB low on its flank at 30 %. The curves are drawn by hand on a grid
+  whose 2 dB intervals run from 8.79 pt to 10.64 pt, so the same curve reads
+  4.15 / -15.03 / 1.76 / -0.82 dB between its neighbouring grid lines and
+  3.94 / -15.19 / 1.50 / -1.01 dB on the scale of its frame: a departure of
+  that size is the precision of the drawing. Verified on PDF page 40 (printed
+  p. 38) of BS EN 60118-4:2015 (IEC 60118-4:2014). The conformance rows hold
+  each read point to a tenth of the 2 dB division plus the 0.27 dB the grid
+  moves it by, and on a steep flank the slope of the curve times half a
+  percent of the abscissa.

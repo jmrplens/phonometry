@@ -1600,7 +1600,7 @@ def _chk_iso8297_table_3() -> Outcome:
     alpha = ph.emission.plant_air_absorption_db_per_m(
         rows, temperature_c=15.0, relative_humidity_percent=70.0
     )
-    # Half a unit of each printed cell: 0 at 63 Hz, 0,01 at 2 kHz, three decimals between.
+    # Half a unit of each printed cell: 0 at 63 Hz, 0.01 at 2 kHz, three decimals between.
     half_unit = {63.0: 0.5, 250.0: 5e-4, 500.0: 5e-4, 1000.0: 5e-4, 2000.0: 5e-3}
     got = dict(zip(rows, (float(a) for a in alpha), strict=True))
     worst = max(rows, key=lambda f: abs(got[f] - table[f]) / half_unit[f])

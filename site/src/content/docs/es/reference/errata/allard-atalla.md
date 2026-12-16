@@ -198,7 +198,10 @@ Estas son las 8 entradas del [registro de erratas](/es/reference/errata/) sobre 
 - **Comportamiento de la biblioteca:** `biot_waves` calcula $\mu_b$ desde la
   Ec. (6.71) tal como está impresa. La fila de conformidad y
   `test_frame_borne_velocity_ratio_matches_the_two_published_values` están
-  escritas contra $\text{Re}(\mu_b)$, y lo dicen.
+  escritas contra $\text{Re}(\mu_b)$, y lo dicen. Leído como parte real, el
+  0,82 impreso a 1500 Hz sigue una centésima fuera en su cifra, frente al
+  0,811 que da allí el modelo, así que la fila de conformidad compara con 0,81
+  a media unidad y da el 0,82 impreso en su etiqueta.
 - **Estado:** sin notificar.
 
 ## Allard & Atalla 2e (2009), Tabla 11.7 (la figura que nombra su pie)

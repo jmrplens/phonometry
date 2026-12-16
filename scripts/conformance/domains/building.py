@@ -4881,7 +4881,7 @@ def _chk_en12354_5_annex_i9() -> Outcome:
     ]
     # Each path from the four one-decimal operands Table I.9 prints for it
     # (LWsc, Dc, Dsa, Rij), the cell itself, and the two constants the table
-    # prints rounded beside them, 10 lg(Si/Sref) and 10 lg(Aref/4) = 4,0.
+    # prints rounded beside them, 10 lg(Si/Sref) and 10 lg(Aref/4) = 4.0.
     worst = 0.0
     for inst, dsa, rij, s_i, expected in paths:
         lns = ph.building.structure_borne_pressure_level_path(inst, dsa, rij, s_i)

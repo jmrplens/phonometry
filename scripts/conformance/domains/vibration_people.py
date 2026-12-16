@@ -44,7 +44,7 @@ _THREE_DECIMALS = 0.0005
 _CLASS_1 = (0.92, 0.6, 0.9)
 _CLASS_2 = (0.2, 0.24)
 _OCCUPIED = (288, 192)
-#: C.8.3 prints the lower bound of KB_FTr as -0,073, which is 0.0725 rounded
+#: C.8.3 prints the lower bound of KB_FTr as -0.073, which is 0.0725 rounded
 #: up again: Formulae (A.1) to (A.3) give 0.0724963 (docs/ERRATA.md). The row
 #: compares with the corrected value.
 _EXAMPLE_8_CORRECTED = {"lower": 0.072}

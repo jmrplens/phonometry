@@ -614,14 +614,14 @@ def _chk_iso3745_uncertainty() -> Outcome:
             ref.ISO3745_U_SIGMA_R0, ref.ISO3745_U_SIGMA_OMC, ref.ISO3745_U_COVERAGE
         )
     )
-    # The EXAMPLE prints U = 4,1 dB.
+    # The EXAMPLE prints U = 4.1 dB.
     return numeric(4.1, u, 0.05, unit="dB", places=3)
 
 
 @register(
     _PRECISION_POWER,
     "ISO 3745:2012 9.4.2",
-    "K1 set to 1,26 dB where the background is 5 dB under the level, 200 Hz band",
+    "K1 set to 1.26 dB where the background is 5 dB under the level, 200 Hz band",
 )
 def _chk_iso3745_k1_floor() -> Outcome:
     with warnings.catch_warnings():
@@ -635,7 +635,7 @@ def _chk_iso3745_k1_floor() -> Outcome:
             np.array([[ref.ISO3745_K1_EDGE_BACKGROUND]]),
             frequencies=np.array([ref.ISO3745_K1_EDGE_FREQUENCY]),
         )
-    # Below 6 dB in a band of 200 Hz and under, 9.4.2 sets K1 to 1,26 dB.
+    # Below 6 dB in a band of 200 Hz and under, 9.4.2 sets K1 to 1.26 dB.
     return numeric(1.26, float(k1[0, 0]), 0.005, unit="dB", places=4)
 
 

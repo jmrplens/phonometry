@@ -1,6 +1,6 @@
 ---
 title: "Errata in ECMA-418"
-description: "Errata in ECMA-418: 11 defects in the printed text, with the evidence and what phonometry does about each."
+description: "Errata in ECMA-418: 12 defects in the printed text, with the evidence and what phonometry does about each."
 searchTitle: ""
 corrects:
   - "std-ecma-418-1-2024-3rd-ed"
@@ -9,7 +9,7 @@ corrects:
 
 <!-- Generated from docs/ERRATA.md by scripts/generate_site_reports.py (`make site-reports`). Edit the source document, never this page. -->
 
-These are the 11 entries of the [errata registry](/reference/errata/) on ECMA-418-1:2024 and ECMA-418-2:2025, in the order the registry lists them. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
+These are the 12 entries of the [errata registry](/reference/errata/) on ECMA-418-1:2024 and ECMA-418-2:2025, in the order the registry lists them. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
 
 ## ECMA-418-1:2024 (3rd edition), clause 4.1.1 NOTE 2 (upper limit of the discrete-tone range)
 
@@ -239,6 +239,46 @@ These are the 11 entries of the [errata registry](/reference/errata/) on ECMA-41
 - **Evidence:** dimensional analysis of the printed constants against the
   $0.7324\ \text{Hz}$ spectral resolution and the failure threshold.
 - **Library behaviour:** applies the constants as normalized modulation rates.
+- **Status:** unreported.
+
+## ECMA-418-2:2025 (4th edition), clause 9.1.11, Formula (163) (the calibration factor $c_F$ misses the calibration it is defined to give)
+
+- **Location:** the introduction of clause 9 (printed p. 39), which chooses
+  the reference signal with $F = 1\ \text{vacil}_\text{HMS}$, and clause
+  9.1.11, Formula (163) and footnote 47 (printed p. 50).
+- **The print:** "a calibration is performed to ensure that the calibration
+  signal (amplitude modulated sinusoid, 60 dB SPL, 1 kHz carrier frequency,
+  4 Hz modulation rate) results in a fluctuation strength of
+  1 vacil$_\text{HMS}$", with $c_F = 0{,}003840572$, and footnote 47: "The
+  calibration factor $c_F$ can be adjusted within a tolerance of 0,25 % to
+  account for the effects of different implementations."
+- **The problem:** the method as printed, with the printed $c_F$, gives the
+  calibration signal $0.99579\ \text{vacil}_\text{HMS}$ once its single value
+  has settled, 0.42 % below the $1\ \text{vacil}_\text{HMS}$ the factor is
+  there to give. Formulae (163), (168) and (169) and the 90th percentile of
+  9.1.14 are all linear in $c_F$, so the 0.25 % of footnote 47 moves the
+  result to 0.99828 at most: no implementation of the text reaches its own
+  calibration within the tolerance the text gives it. The factor that would
+  is $c_F = 0.0038568$. The miss is the fluctuation strength's alone: the
+  same front end brings the calibration signals of loudness, tonality and
+  roughness to within 0.03 % of 1 with their printed factors.
+- **Evidence:** two independent implementations of the clause as printed
+  agree. The library and the NumPy port of ecma418-torch in PySQA-web, run
+  with the machine epsilon the formulae print, give 0.9957931 and 0.9957938
+  on the same 12 s signal at 48 kHz, and the envelope power of every critical
+  band to about $2 \cdot 10^{-6}$ of it. The open implementation of
+  M. Lotinga (sottek-hearing-model), with an epsilon of $10^{-12}$, gives
+  0.99369 on a 10 s signal, and its validation document reports
+  $1.003\ \text{vacil}_\text{HMS}$ from HEAD acoustics ArtemiS SUITE v17 on
+  the same signal, within the footnote: the commercial program calibrates and
+  the text does not, so the two differ in a step the print does not show.
+  Verified on PDF page 49 (printed p. 39) and PDF page 60 (printed p. 50) of
+  ECMA-418-2:2025 (4th edition).
+- **Library behaviour:** keeps the printed $c_F$ and gives the calibration
+  signal $0.99579\ \text{vacil}_\text{HMS}$. The conformance row
+  "ECMA-418-2:2025 Clause 9" compares it with the independent implementation
+  at a numerical tolerance of $10^{-5}$ rather than with
+  $1\ \text{vacil}_\text{HMS}$.
 - **Status:** unreported.
 
 ## ECMA-418-2:2025 (4th edition), clause 9 introduction (broken cross-reference)

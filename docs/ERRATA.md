@@ -1638,6 +1638,46 @@ in the same order.
 - **Library behaviour:** applies the constants as normalized modulation rates.
 - **Status:** unreported.
 
+## ECMA-418-2:2025 (4th edition), clause 9.1.11, Formula (163) (the calibration factor $c_F$ misses the calibration it is defined to give)
+
+- **Location:** the introduction of clause 9 (printed p. 39), which chooses
+  the reference signal with $F = 1\ \text{vacil}_\text{HMS}$, and clause
+  9.1.11, Formula (163) and footnote 47 (printed p. 50).
+- **The print:** "a calibration is performed to ensure that the calibration
+  signal (amplitude modulated sinusoid, 60 dB SPL, 1 kHz carrier frequency,
+  4 Hz modulation rate) results in a fluctuation strength of
+  1 vacil$_\text{HMS}$", with $c_F = 0{,}003840572$, and footnote 47: "The
+  calibration factor $c_F$ can be adjusted within a tolerance of 0,25 % to
+  account for the effects of different implementations."
+- **The problem:** the method as printed, with the printed $c_F$, gives the
+  calibration signal $0.99579\ \text{vacil}_\text{HMS}$ once its single value
+  has settled, 0.42 % below the $1\ \text{vacil}_\text{HMS}$ the factor is
+  there to give. Formulae (163), (168) and (169) and the 90th percentile of
+  9.1.14 are all linear in $c_F$, so the 0.25 % of footnote 47 moves the
+  result to 0.99828 at most: no implementation of the text reaches its own
+  calibration within the tolerance the text gives it. The factor that would
+  is $c_F = 0.0038568$. The miss is the fluctuation strength's alone: the
+  same front end brings the calibration signals of loudness, tonality and
+  roughness to within 0.03 % of 1 with their printed factors.
+- **Evidence:** two independent implementations of the clause as printed
+  agree. The library and the NumPy port of ecma418-torch in PySQA-web, run
+  with the machine epsilon the formulae print, give 0.9957931 and 0.9957938
+  on the same 12 s signal at 48 kHz, and the envelope power of every critical
+  band to about $2 \cdot 10^{-6}$ of it. The open implementation of
+  M. Lotinga (sottek-hearing-model), with an epsilon of $10^{-12}$, gives
+  0.99369 on a 10 s signal, and its validation document reports
+  $1.003\ \text{vacil}_\text{HMS}$ from HEAD acoustics ArtemiS SUITE v17 on
+  the same signal, within the footnote: the commercial program calibrates and
+  the text does not, so the two differ in a step the print does not show.
+  Verified on PDF page 49 (printed p. 39) and PDF page 60 (printed p. 50) of
+  ECMA-418-2:2025 (4th edition).
+- **Library behaviour:** keeps the printed $c_F$ and gives the calibration
+  signal $0.99579\ \text{vacil}_\text{HMS}$. The conformance row
+  "ECMA-418-2:2025 Clause 9" compares it with the independent implementation
+  at a numerical tolerance of $10^{-5}$ rather than with
+  $1\ \text{vacil}_\text{HMS}$.
+- **Status:** unreported.
+
 ## ECMA-418-2:2025 (4th edition), clause 9 introduction (broken cross-reference)
 
 - **Location:** clause 9, third paragraph of the introduction, on the

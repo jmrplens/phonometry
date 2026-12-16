@@ -3579,8 +3579,7 @@
       "precision": 3,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the digital A-weighting's response at 1 kHz, -6.1e-4 dB, and its settling on a 2 s tone"
+        "name": "simulation"
       },
       "range": {
         "lower": 89.995,
@@ -9410,8 +9409,7 @@
       "precision": 4,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the model's filter bank and time averaging, which approach the 1 sone of its anchor"
+        "name": "simulation"
       },
       "range": {
         "lower": 0.9999,
@@ -9678,8 +9676,7 @@
       "precision": 3,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the model's filter bank and time averaging, which approach the definition of loudness level"
+        "name": "simulation"
       },
       "range": {
         "lower": 59.995,
@@ -10745,8 +10742,7 @@
       "precision": 9,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the digital octave filters, whose roll-offs are complementary only to their design accuracy"
+        "name": "simulation"
       },
       "range": {
         "lower": 3.010298956639812,
@@ -11192,8 +11188,7 @@
       "precision": 7,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the cross-spectral intensity estimate on a finite sampled record"
+        "name": "simulation"
       },
       "range": {
         "lower": 1.0054010640776336,
@@ -12755,7 +12750,7 @@
       }
     },
     {
-      "id": "intensity-sound-power/iso-9295-2015-annex-a-tables-1-and-2/the-published-annex-a-at-theta-273-15-k-against-the-581-correctly-printed-cells-within-one-unit-of-the-fourth-decimal",
+      "id": "intensity-sound-power/iso-9295-2015-annex-a-tables-1-and-2/the-library-s-air-absorption-at-the-tables-conversion-theta-273-16-k-against-the-581-correctly-printed-cells-each-to-half-a-unit-of-its-fourth-decimal",
       "domain": "intensity-sound-power",
       "reference": {
         "cite": "ISO 9295:2015 Annex A / Tables 1 and 2",
@@ -12768,35 +12763,36 @@
           }
         ]
       },
-      "quantity": "The published Annex A at theta + 273.15 K against the 581 correctly printed cells: within one unit of the fourth decimal",
+      "quantity": "The library's air absorption at the tables' conversion theta + 273.16 K against the 581 correctly printed cells, each to half a unit of its fourth decimal",
       "kind": "scalar",
       "expected": {
-        "value": 0.0
+        "value": 0.0,
+        "printed": "0.0239"
       },
       "computed": {
-        "value": 6.3e-05
+        "value": 5e-05
       },
       "unit": "Np/m",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.0001
+        "value": 5e-05
       },
       "deviation": {
-        "value": 6.3e-05
+        "value": 4.99e-05
       },
       "precision": 6,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the printed tables, which depart from the published Annex A by up to one unit of their fourth decimal"
+        "name": "worst-of-cells"
       },
+      "cells": 581,
       "range": {
-        "lower": -0.0001,
-        "upper": 0.0001,
+        "lower": -5e-05,
+        "upper": 5e-05,
         "centre": 0.0,
-        "value": 6.3e-05,
-        "places": 4,
-        "text": "-0.0001 ... 0.0001 Np/m"
+        "value": 4.99e-05,
+        "places": 5,
+        "text": "-0.00005 ... 0.00005 Np/m"
       }
     },
     {
@@ -22394,8 +22390,7 @@
       "precision": 4,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the band filter's spill of each arrival across the boundary"
+        "name": "simulation"
       },
       "range": {
         "lower": -0.0001,
@@ -22438,8 +22433,7 @@
       "precision": 5,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the band filter's spill of each arrival across the boundary"
+        "name": "simulation"
       },
       "range": {
         "lower": -0.0001,
@@ -25516,15 +25510,15 @@
       "quantity": "Closed-form SDOF static receptance H(0) = 1/k  (k=8000 N/m)",
       "kind": "scalar",
       "expected": {
-        "value": 0.000125
+        "value": 0.00012500000000000122
       },
       "computed": {
         "value": 0.000125
       },
       "unit": "m/N",
       "tolerance": {
-        "mode": "relative",
-        "value": 1e-06
+        "mode": "absolute",
+        "value": 8.88178419700134e-19
       },
       "deviation": {
         "value": 0.0
@@ -25532,16 +25526,16 @@
       "precision": 8,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the first term the static limit neglects, at 1e-6 Hz"
+        "name": "closed-form"
       },
       "range": {
-        "lower": 0.000124999875,
-        "upper": 0.000125000125,
-        "centre": 0.000125,
-        "value": 0.000125,
-        "places": 12,
-        "text": "0.000124999875 ... 0.000125000125 m/N"
+        "lower": 0.00012500000000000033,
+        "upper": 0.00012500000000000212,
+        "centre": 0.00012500000000000122,
+        "value": 0.00012500000000000122,
+        "places": 8,
+        "text": "0.000125 m/N",
+        "exact": true
       }
     },
     {
@@ -25829,24 +25823,28 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.001
+        "value": 0.0004200000009916885
       },
       "deviation": {
-        "value": 0.00041
+        "value": 0.000413
       },
       "precision": 4,
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the attenuation of 1e-5 per metre that the undamped limit neglects"
+        "bound": {
+          "value": 0.00042,
+          "source": "the attenuation the undamped limit neglects, 20 lg(e) a L for a = 1e-5 per metre over the 4.75 m ceiling",
+          "source_es": "la atenuación que desprecia el límite sin amortiguamiento, 20 lg(e) a L para a = 1e-5 por metro sobre el techo de 4.75 m"
+        }
       },
       "range": {
-        "lower": 139.5667484595472,
-        "upper": 139.5687484595472,
+        "lower": 139.56732845954622,
+        "upper": 139.5681684595482,
         "centre": 139.5677484595472,
-        "value": 139.5681584595472,
-        "places": 4,
-        "text": "139.5667 ... 139.5687 dB"
+        "value": 139.5681614595472,
+        "places": 5,
+        "text": "139.56733 ... 139.56817 dB"
       }
     },
     {
@@ -26275,8 +26273,7 @@
       "precision": 7,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the averaged impact estimate of the mobility on a finite record"
+        "name": "simulation"
       },
       "range": {
         "lower": 0.009947182948525066,
@@ -26366,8 +26363,7 @@
       "precision": 4,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the exponential window's truncation of the record"
+        "name": "simulation"
       },
       "range": {
         "lower": -1e-07,
@@ -26410,8 +26406,7 @@
       "precision": 7,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the modal fit of the windowed record"
+        "name": "simulation"
       },
       "range": {
         "lower": 0.004992351906923878,
@@ -26454,8 +26449,7 @@
       "precision": 7,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the modal fit of the windowed record"
+        "name": "simulation"
       },
       "range": {
         "lower": 0.004999995,
@@ -26499,8 +26493,7 @@
       "precision": 5,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the modal fit of the windowed record"
+        "name": "simulation"
       },
       "range": {
         "lower": 0.19894168942808055,
@@ -27332,7 +27325,7 @@
       "unit": "Hz",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.0002470781037346597
+        "value": 0.0002500000003703273
       },
       "deviation": {
         "value": -0.000236
@@ -27341,15 +27334,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the chord between the two sweep lines the crossing falls between"
+        "bound": {
+          "value": 0.00025,
+          "source": "the chord between the two sweep lines the crossing falls between, (du^2/8) max|M''| over the least slope, times f",
+          "source_es": "la cuerda entre las dos líneas del barrido entre las que cae el cruce, (du^2/8) max|M''| entre la menor pendiente, por f"
+        }
       },
       "range": {
-        "lower": 52.11869049035593,
-        "upper": 52.1191846465634,
+        "lower": 52.11868756845929,
+        "upper": 52.119187568460035,
         "centre": 52.118937568459664,
         "value": 52.11870156845966,
         "places": 6,
-        "text": "52.118690 ... 52.119185 Hz"
+        "text": "52.118688 ... 52.119188 Hz"
       }
     },
     {
@@ -27567,7 +27564,7 @@
       "unit": "Hz",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.00034124379344318894
+        "value": 0.00035000000744602036
       },
       "deviation": {
         "value": -0.000235
@@ -27576,15 +27573,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the chord between the two sweep lines the crossing falls between"
+        "bound": {
+          "value": 0.00035,
+          "source": "the chord between the two sweep lines the crossing falls between, (du^2/8) max|M''| over the least slope, times f",
+          "source_es": "la cuerda entre las dos líneas del barrido entre las que cae el cruce, (du^2/8) max|M''| entre la menor pendiente, por f"
+        }
       },
       "range": {
-        "lower": 1047.9338593230505,
-        "upper": 1047.9345418106373,
+        "lower": 1047.9338505668366,
+        "upper": 1047.9345505668514,
         "centre": 1047.9342005668439,
         "value": 1047.9339655668439,
         "places": 6,
-        "text": "1047.933859 ... 1047.934542 Hz"
+        "text": "1047.933851 ... 1047.934551 Hz"
       }
     },
     {
@@ -28349,7 +28350,7 @@
       "quantity": "Coupling term → force-source limit 10 lg(mag(Ys)/Re{Yi}) as mag(Ys) ≫ mag(Yi)",
       "kind": "scalar",
       "expected": {
-        "value": 120.0
+        "value": 120.00000000000868
       },
       "computed": {
         "value": 120.000000000009
@@ -28357,24 +28358,24 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-09
+        "value": 8.526512829121819e-13
       },
       "deviation": {
-        "value": 9e-12
+        "value": 0.0
       },
       "precision": 12,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the first term the force-source limit neglects, 2 (10/ln 10) |Yi/Ys| = 8.7e-12 dB"
+        "name": "closed-form"
       },
       "range": {
-        "lower": 119.999999999,
-        "upper": 120.000000001,
-        "centre": 120.0,
-        "value": 120.000000000009,
-        "places": 9,
-        "text": "119.999999999 ... 120.000000001 dB"
+        "lower": 120.00000000000783,
+        "upper": 120.00000000000954,
+        "centre": 120.00000000000868,
+        "value": 120.00000000000868,
+        "places": 12,
+        "text": "120.000000000009 dB",
+        "exact": true
       }
     },
     {
@@ -51756,7 +51757,7 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-12
+        "value": 4.604510638912051e-13
       },
       "deviation": {
         "value": 0.0
@@ -51765,15 +51766,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "quad's relative target of 1e-13 on the integral, 4.3e-13 dB"
+        "bound": {
+          "value": 4.4e-13,
+          "source": "quad's error on the integral, at its relative target of 1e-13, carried to decibels; the tails past 40 sigma are below e^-800",
+          "source_es": "el error de quad sobre la integral, a su objetivo relativo de 1e-13, llevado a decibelios; las colas más allá de 40 sigma quedan por debajo de e^-800"
+        }
       },
       "range": {
-        "lower": 2.8782313662415584,
-        "upper": 2.8782313662435586,
+        "lower": 2.878231366242098,
+        "upper": 2.878231366243019,
         "centre": 2.8782313662425585,
         "value": 2.8782313662425585,
-        "places": 12,
-        "text": "2.878231366242 ... 2.878231366244 dB"
+        "places": 14,
+        "text": "2.87823136624210 ... 2.87823136624302 dB"
       }
     },
     {
@@ -53065,8 +53070,7 @@
       "precision": 3,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the model's filters and smoothing on its own 1 vacil reference tone"
+        "name": "simulation"
       },
       "range": {
         "lower": 0.999999999,
@@ -53416,7 +53420,7 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-05
+        "value": 8.700000033901504e-06
       },
       "deviation": {
         "value": 1.65e-06
@@ -53425,15 +53429,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the trapezoid rule on a 0.1 degree grid, (b - a) h^2 max|f''|/12 = 8.7e-6 dB"
+        "bound": {
+          "value": 8.7e-06,
+          "source": "the trapezoid rule on a 0.1 degree grid, (b - a) h^2 max|f''|/12",
+          "source_es": "la regla del trapecio en una malla de 0.1 grados, (b - a) h^2 max|f''|/12"
+        }
       },
       "range": {
-        "lower": 4.771202547196624,
-        "upper": 4.771222547196624,
+        "lower": 4.77120384719659,
+        "upper": 4.7712212471966575,
         "centre": 4.771212547196624,
         "value": 4.771214197196624,
         "places": 8,
-        "text": "4.77120255 ... 4.77122255 dB"
+        "text": "4.77120385 ... 4.77122125 dB"
       }
     },
     {
@@ -53595,7 +53603,7 @@
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-12
+        "value": 1.421316282072803e-14
       },
       "deviation": {
         "value": 0.0
@@ -53604,15 +53612,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the rounding of the FFT, log2(N) eta relative to the norm (Higham, Thm 24.2), carried to the bin"
+        "bound": {
+          "value": 1.4e-14,
+          "source": "the rounding of the FFT, L eta of its norm with L = log2 N stages (Higham, Thm 24.2), carried to the bins",
+          "source_es": "el redondeo de la FFT, L eta de su norma con L = log2 N etapas (Higham, teorema 24.2), llevado a los bins"
+        }
       },
       "range": {
-        "lower": 0.029999999999,
-        "upper": 0.030000000001,
+        "lower": 0.029999999999985788,
+        "upper": 0.030000000000014213,
         "centre": 0.03,
         "value": 0.03,
-        "places": 12,
-        "text": "0.029999999999 ... 0.030000000001"
+        "places": 15,
+        "text": "0.029999999999986 ... 0.030000000000014"
       }
     },
     {
@@ -53639,7 +53651,7 @@
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-12
+        "value": 2.728421709430404e-14
       },
       "deviation": {
         "value": 0.0
@@ -53648,15 +53660,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the rounding of the FFT, log2(N) eta relative to the norm (Higham, Thm 24.2), carried to the bin"
+        "bound": {
+          "value": 2.7e-14,
+          "source": "the rounding of the FFT, L eta of its norm with L = log2 N stages (Higham, Thm 24.2), carried to the bins",
+          "source_es": "el redondeo de la FFT, L eta de su norma con L = log2 N etapas (Higham, teorema 24.2), llevado a los bins"
+        }
       },
       "range": {
-        "lower": 0.039999999999,
-        "upper": 0.040000000001,
+        "lower": 0.03999999999997272,
+        "upper": 0.040000000000027285,
         "centre": 0.04,
         "value": 0.04,
-        "places": 12,
-        "text": "0.039999999999 ... 0.040000000001"
+        "places": 15,
+        "text": "0.039999999999973 ... 0.040000000000027"
       }
     },
     {
@@ -53771,7 +53787,7 @@
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-12
+        "value": 4.01199534197563e-13
       },
       "deviation": {
         "value": 0.0
@@ -53780,15 +53796,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the rounding of the FFT, log2(N) eta relative to the norm (Higham, Thm 24.2), carried to the bin"
+        "bound": {
+          "value": 4e-13,
+          "source": "the rounding of the FFT, L eta of its norm with L = log2 N stages (Higham, Thm 24.2), carried to the bins",
+          "source_es": "el redondeo de la FFT, L eta de su norma con L = log2 N etapas (Higham, teorema 24.2), llevado a los bins"
+        }
       },
       "range": {
-        "lower": 0.16881943016034132,
-        "upper": 0.16881943016234133,
+        "lower": 0.16881943016094011,
+        "upper": 0.16881943016174253,
         "centre": 0.16881943016134132,
         "value": 0.16881943016134132,
-        "places": 12,
-        "text": "0.168819430160 ... 0.168819430162"
+        "places": 15,
+        "text": "0.168819430160940 ... 0.168819430161743"
       }
     },
     {
@@ -53864,8 +53884,7 @@
       "precision": 6,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the bias of the coherence estimate over Welch segments"
+        "name": "simulation"
       },
       "range": {
         "lower": 0.9999,
@@ -53954,8 +53973,7 @@
       "precision": 6,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the CCIR-RMS weighting at 2 kHz, -0.0008 dB, which the expected value takes from the library"
+        "name": "simulation"
       },
       "range": {
         "lower": 40.38367546531235,
@@ -54429,8 +54447,7 @@
       "precision": 6,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the multitaper estimate of a tone's peak"
+        "name": "simulation"
       },
       "range": {
         "lower": 4.49955,
@@ -54726,8 +54743,8 @@
         "value": 2.0
       },
       "tolerance": {
-        "mode": "relative",
-        "value": 1e-12
+        "mode": "absolute",
+        "value": 7.6210854715202e-14
       },
       "deviation": {
         "value": 0.0
@@ -54736,15 +54753,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the rounding of 1024-point FFTs, log2(N) eta relative to the norm (Higham, Thm 24.2), carried to the bin and the mean of the frames"
+        "bound": {
+          "value": 6.2e-14,
+          "source": "the rounding of each column's 1024-point FFT, L eta of its norm with L = log2 N stages (Higham, Thm 24.2), carried to the bin and doubled for its square",
+          "source_es": "el redondeo de la FFT de 1024 puntos de cada columna, L eta de su norma con L = log2 N etapas (Higham, teorema 24.2), llevado al bin y duplicado por su cuadrado"
+        }
       },
       "range": {
-        "lower": 1.999999999998,
-        "upper": 2.000000000002,
+        "lower": 1.9999999999999238,
+        "upper": 2.0000000000000764,
         "centre": 2.0,
         "value": 2.0,
-        "places": 12,
-        "text": "1.999999999998 ... 2.000000000002"
+        "places": 15,
+        "text": "1.999999999999924 ... 2.000000000000076"
       }
     },
     {
@@ -54790,7 +54811,7 @@
       }
     },
     {
-      "id": "time-frequency-analysis-bendat-piersol/bendat-piersol-random-data-4e-eqs-11-128-11-130/zoom-fft-tone-amplitude-demodulate-decimate-dft-chain-machine-precision",
+      "id": "time-frequency-analysis-bendat-piersol/bendat-piersol-random-data-4e-eqs-11-128-11-130/zoom-fft-tone-amplitude-demodulate-decimate-dft-chain",
       "domain": "time-frequency-analysis-bendat-piersol",
       "reference": {
         "cite": "Bendat & Piersol, Random Data 4e Eqs. (11.128)-(11.130)",
@@ -54803,7 +54824,7 @@
           }
         ]
       },
-      "quantity": "Zoom FFT tone amplitude = demodulate-decimate-DFT chain, machine precision",
+      "quantity": "Zoom FFT tone amplitude = demodulate-decimate-DFT chain",
       "kind": "scalar",
       "expected": {
         "value": 0.6999999999999972
@@ -54813,7 +54834,7 @@
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 4.973799150320681e-15
+        "value": 7.649737991503207e-13
       },
       "deviation": {
         "value": 0.0
@@ -54821,16 +54842,20 @@
       "precision": 6,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form"
+        "name": "closed-form",
+        "bound": {
+          "value": 7.6e-13,
+          "source": "the rounding of the two chains carried to the bin: the phase of the demodulation, u theta, a direct DFT, gamma_M, and the FFT, L eta of its norm (Higham, Thm 24.2)",
+          "source_es": "el redondeo de las dos cadenas llevado al bin: la fase de la demodulación, u theta, una DFT directa, gamma_M, y la FFT, L eta de su norma (Higham, teorema 24.2)"
+        }
       },
       "range": {
-        "lower": 0.6999999999999922,
-        "upper": 0.7000000000000022,
+        "lower": 0.6999999999992322,
+        "upper": 0.7000000000007621,
         "centre": 0.6999999999999972,
         "value": 0.6999999999999972,
-        "places": 6,
-        "text": "0.7",
-        "exact": true
+        "places": 15,
+        "text": "0.699999999999232 ... 0.700000000000762"
       }
     },
     {
@@ -54865,8 +54890,7 @@
       "precision": 4,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the delay estimator's interpolation of the correlation peak"
+        "name": "simulation"
       },
       "range": {
         "lower": 15.999,
@@ -55081,8 +55105,7 @@
       "precision": 6,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the FFT Hilbert transform of a finite record, read away from its ends"
+        "name": "simulation"
       },
       "range": {
         "lower": -1e-09,
@@ -55125,8 +55148,7 @@
       "precision": 6,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the FFT Hilbert transform of a finite record, read away from its ends"
+        "name": "simulation"
       },
       "range": {
         "lower": -1e-09,
@@ -55783,8 +55805,7 @@
       "precision": 12,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the Hann window's resolution bias of the irregularity factor, (2/3)(df/f0)^2 = 2.9e-6 relative"
+        "name": "simulation"
       },
       "range": {
         "lower": 0.00033545927327623283,
@@ -56773,24 +56794,28 @@
       "unit": "m/s per °C",
       "tolerance": {
         "mode": "absolute",
-        "value": 3.3306719738754696e-08
+        "value": 1.1000000248689958e-06
       },
       "deviation": {
-        "value": -8e-09
+        "value": -1e-08
       },
       "precision": 4,
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the central difference of step h = 1e-5, h^2 |c'''|/6 + eps |c|/h = 3.3e-8"
+        "bound": {
+          "value": 1.1e-06,
+          "source": "the central difference of step h = 1e-5, h^2 |c'''|/6, and machine rounding of the two speeds carried over 2h",
+          "source_es": "la diferencia central de paso h = 1e-5, h^2 |c'''|/6, y el redondeo de máquina de las dos velocidades llevado a 2h"
+        }
       },
       "range": {
-        "lower": 3.4999999666932804,
-        "upper": 3.5000000333067196,
+        "lower": 3.499998899999975,
+        "upper": 3.500001100000025,
         "centre": 3.5,
-        "value": 3.499999992,
-        "places": 10,
-        "text": "3.4999999667 ... 3.5000000333 m/s per °C"
+        "value": 3.49999999,
+        "places": 7,
+        "text": "3.4999989 ... 3.5000011 m/s per °C"
       }
     },
     {
@@ -56904,7 +56929,7 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.00018
+        "value": 0.00018000000041481004
       },
       "deviation": {
         "value": 6.6e-05
@@ -56913,11 +56938,15 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the grid convergence index of the modes between 2000 and 8000 depth points"
+        "bound": {
+          "value": 0.00018,
+          "source": "the grid convergence index of the library's modes between 2000 and 8000 depth points (Fs = 3, order 2)",
+          "source_es": "el índice de convergencia de malla de los modos de la biblioteca entre 2000 y 8000 puntos en profundidad (Fs = 3, orden 2)"
+        }
       },
       "range": {
-        "lower": 58.37914290710932,
-        "upper": 58.37950290710932,
+        "lower": 58.37914290710891,
+        "upper": 58.37950290710973,
         "centre": 58.37932290710932,
         "value": 58.37938890710932,
         "places": 5,
@@ -57124,7 +57153,7 @@
       "unit": "rad/m",
       "tolerance": {
         "mode": "absolute",
-        "value": 1.0207239977224305e-08
+        "value": 8.200000551823468e-09
       },
       "deviation": {
         "value": 8.186e-09
@@ -57133,15 +57162,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the h^2 term of the finite-difference depth grid"
+        "bound": {
+          "value": 8.2e-09,
+          "source": "the three-point depth grid, (pi/D)^4 h^2/(24 kr1), and the eigensolver's rounding of the operator",
+          "source_es": "la malla de tres puntos en profundidad, (pi/D)^4 h^2/(24 kr1), y el redondeo del operador en el cálculo de autovalores"
+        }
       },
       "range": {
-        "lower": 0.07766223874150492,
-        "upper": 0.07766225915598488,
+        "lower": 0.07766224074874435,
+        "upper": 0.07766225714874544,
         "centre": 0.0776622489487449,
         "value": 0.0776622571347449,
         "places": 12,
-        "text": "0.077662238742 ... 0.077662259156 rad/m"
+        "text": "0.077662240749 ... 0.077662257149 rad/m"
       }
     },
     {
@@ -57210,7 +57243,7 @@
       "unit": "m",
       "tolerance": {
         "mode": "absolute",
-        "value": 1.1309901538499576e-06
+        "value": 1.2000032883801037e-06
       },
       "deviation": {
         "value": -4.7e-07
@@ -57219,15 +57252,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the ray step's dr^2/(2R)"
+        "bound": {
+          "value": 1.2e-06,
+          "source": "the ray sampled every dr, its apex within dr/2 of a sample: the sagitta (dr/2)^2/(2R) of the circular arc",
+          "source_es": "el rayo muestreado cada dr, con el vértice a menos de dr/2 de una muestra: la sagita (dr/2)^2/(2R) del arco de circunferencia"
+        }
       },
       "range": {
-        "lower": 462.7983554413624,
-        "upper": 462.7983577033427,
+        "lower": 462.79835537234925,
+        "upper": 462.7983577723558,
         "centre": 462.79835657235253,
         "value": 462.79835610235256,
         "places": 8,
-        "text": "462.79835544 ... 462.79835770 m"
+        "text": "462.79835537 ... 462.79835777 m"
       }
     },
     {
@@ -57289,7 +57326,7 @@
       "kind": "scalar",
       "expected": {
         "value": 66.02061228918834,
-        "label": "20 lg r + 20 lg(e)/(4 k^2 r^2) = 66.020600 + 1.2376e-05 dB (+/-1e-8 dB)"
+        "label": "20 lg r + 20 lg(e)/(4 k^2 r^2) = 66.020600 + 1.2376e-05 dB"
       },
       "computed": {
         "value": 66.021
@@ -57297,24 +57334,28 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-08
+        "value": 5.600469104664725e-09
       },
       "deviation": {
-        "value": 1.4e-09
+        "value": 1.37e-09
       },
       "precision": 3,
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the parabolic equation's depth grid"
+        "bound": {
+          "value": 5.6e-09,
+          "source": "the grid convergence index of the parabolic equation's 8193-point depth grid against 16385 points (Fs = 3, order 2)",
+          "source_es": "el índice de convergencia de malla de la malla en profundidad de 8193 puntos de la ecuación parabólica frente a 16385 puntos (Fs = 3, orden 2)"
+        }
       },
       "range": {
-        "lower": 66.02061227918834,
-        "upper": 66.02061229918834,
+        "lower": 66.02061228358787,
+        "upper": 66.0206122947888,
         "centre": 66.02061228918834,
-        "value": 66.02061229058835,
-        "places": 8,
-        "text": "66.02061228 ... 66.02061230 dB"
+        "value": 66.02061229055835,
+        "places": 10,
+        "text": "66.0206122836 ... 66.0206122948 dB"
       }
     },
     {
@@ -57334,7 +57375,7 @@
       "quantity": "Line-array DI at broadside, high-frequency limit 10 log10(2L/lambda), dB",
       "kind": "scalar",
       "expected": {
-        "value": 23.014702510472045
+        "value": 23.01470248815714
       },
       "computed": {
         "value": 23.015
@@ -57342,24 +57383,28 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-05
+        "value": 2.201635292966864e-10
       },
       "deviation": {
-        "value": -2.23e-08
+        "value": 0.0
       },
       "precision": 3,
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the first term the long-array expansion neglects"
+        "bound": {
+          "value": 2.2e-10,
+          "source": "the rest of the long-array expansion after its terms in 1/x^3, 3/(4x^4)",
+          "source_es": "el resto del desarrollo de la agrupación larga tras sus términos en 1/x^3, 3/(4x^4)"
+        }
       },
       "range": {
-        "lower": 23.014692510472045,
-        "upper": 23.014712510472044,
-        "centre": 23.014702510472045,
-        "value": 23.014702488172045,
-        "places": 5,
-        "text": "23.01469 ... 23.01471 dB"
+        "lower": 23.014702487936976,
+        "upper": 23.014702488377303,
+        "centre": 23.01470248815714,
+        "value": 23.01470248815714,
+        "places": 11,
+        "text": "23.01470248794 ... 23.01470248838 dB"
       }
     },
     {
@@ -57379,7 +57424,7 @@
       "quantity": "Line-array DI at endfire, where the footprint halves: 10 log10(4L/lambda), dB",
       "kind": "scalar",
       "expected": {
-        "value": 26.02280063232314
+        "value": 26.022800629535187
       },
       "computed": {
         "value": 26.023
@@ -57387,24 +57432,28 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-05
+        "value": 1.4184903119514496e-11
       },
       "deviation": {
-        "value": -2.79e-09
+        "value": 0.0
       },
       "precision": 3,
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the first term the long-array expansion neglects"
+        "bound": {
+          "value": 1.4e-11,
+          "source": "the rest of the long-array expansion after its terms in 1/x^3, 3/(4x^4)",
+          "source_es": "el resto del desarrollo de la agrupación larga tras sus términos en 1/x^3, 3/(4x^4)"
+        }
       },
       "range": {
-        "lower": 26.02279063232314,
-        "upper": 26.02281063232314,
-        "centre": 26.02280063232314,
-        "value": 26.02280062953314,
-        "places": 5,
-        "text": "26.02279 ... 26.02281 dB"
+        "lower": 26.022800629521,
+        "upper": 26.022800629549373,
+        "centre": 26.022800629535187,
+        "value": 26.022800629535187,
+        "places": 13,
+        "text": "26.0228006295210 ... 26.0228006295494 dB"
       }
     },
     {
@@ -57432,7 +57481,7 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-12
+        "value": 2.5000092757838212e-08
       },
       "deviation": {
         "value": 0.0
@@ -57441,15 +57490,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "quad's absolute target of 1e-14 on Phi"
+        "bound": {
+          "value": 2.5e-08,
+          "source": "quad's error on Phi, at its absolute target of 1e-14, carried to decibels",
+          "source_es": "el error de quad sobre Phi, a su objetivo absoluto de 1e-14, llevado a decibelios"
+        }
       },
       "range": {
-        "lower": 13.05450517541267,
-        "upper": 13.05450517541467,
+        "lower": 13.054505150413577,
+        "upper": 13.054505200413763,
         "centre": 13.05450517541367,
         "value": 13.05450517541367,
-        "places": 12,
-        "text": "13.054505175413 ... 13.054505175415 dB"
+        "places": 9,
+        "text": "13.054505150 ... 13.054505200 dB"
       }
     },
     {
@@ -57557,7 +57610,7 @@
       "quantity": "SEL of a long level flyover vs the infinite-path limit LE∞ + ΔI − Λ, dB",
       "kind": "scalar",
       "expected": {
-        "value": 83.44404962363527
+        "value": 83.44404962356958
       },
       "computed": {
         "value": 83.444
@@ -57565,24 +57618,24 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-09
+        "value": 5.929056330243269e-13
       },
       "deviation": {
-        "value": -7e-11
+        "value": 0.0
       },
       "precision": 3,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the finite segment, whose finite-segment correction tends to 0"
+        "name": "closed-form"
       },
       "range": {
-        "lower": 83.44404962263528,
-        "upper": 83.44404962463527,
-        "centre": 83.44404962363527,
-        "value": 83.44404962356526,
-        "places": 9,
-        "text": "83.444049623 ... 83.444049625 dB"
+        "lower": 83.44404962356899,
+        "upper": 83.44404962357017,
+        "centre": 83.44404962356958,
+        "value": 83.44404962356958,
+        "places": 3,
+        "text": "83.444 dB",
+        "exact": true
       }
     },
     {
@@ -57688,7 +57741,7 @@
       "quantity": "ΔSOR behind a takeoff ground-roll segment vs the Vol 3 Part 1 workbook, dB",
       "kind": "scalar",
       "expected": {
-        "value": 0.3196
+        "value": 0.3196123952545804
       },
       "computed": {
         "value": 0.3196
@@ -57696,23 +57749,24 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 5e-05
+        "value": 1e-11
       },
       "deviation": {
-        "value": 1.24e-05
+        "value": 0.0
       },
       "precision": 4,
       "verdict": "pass",
       "basis": {
-        "name": "printed-digit"
+        "name": "reference-implementation",
+        "clause": "ECAC Doc 29 5th ed. Vol 3 Part 1 reference workbook, sheet B-2"
       },
       "range": {
-        "lower": 0.31955,
-        "upper": 0.31965,
-        "centre": 0.3196,
-        "value": 0.3196124,
-        "places": 5,
-        "text": "0.31955 ... 0.31965 dB"
+        "lower": 0.3196123952445804,
+        "upper": 0.3196123952645804,
+        "centre": 0.3196123952545804,
+        "value": 0.3196123952545804,
+        "places": 11,
+        "text": "0.31961239524 ... 0.31961239526 dB"
       }
     },
     {
@@ -57731,7 +57785,7 @@
       "quantity": "ΔSOR behind a takeoff ground-roll segment (turboprop, Eq. 4-24b), dB",
       "kind": "scalar",
       "expected": {
-        "value": 1.0943
+        "value": 1.09434433842398
       },
       "computed": {
         "value": 1.0943
@@ -57739,23 +57793,24 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 5e-05
+        "value": 1e-08
       },
       "deviation": {
-        "value": 4.43e-05
+        "value": 1e-10
       },
       "precision": 4,
       "verdict": "pass",
       "basis": {
-        "name": "printed-digit"
+        "name": "reference-implementation",
+        "clause": "ECAC Doc 29 5th ed. Vol 3 Part 1 reference workbook, sheet B-2"
       },
       "range": {
-        "lower": 1.09425,
-        "upper": 1.09435,
-        "centre": 1.0943,
-        "value": 1.0943443,
-        "places": 5,
-        "text": "1.09425 ... 1.09435 dB"
+        "lower": 1.09434432842398,
+        "upper": 1.09434434842398,
+        "centre": 1.09434433842398,
+        "value": 1.09434433852398,
+        "places": 8,
+        "text": "1.09434433 ... 1.09434435 dB"
       }
     },
     {
@@ -61475,32 +61530,32 @@
       "quantity": "JCA static viscous limit j w rho_e -> sigma, Pa s/m2",
       "kind": "scalar",
       "expected": {
-        "value": 20000.0
+        "value": 20000.000000001313
       },
       "computed": {
         "value": 20000.0
       },
       "unit": "Pa·s/m²",
       "tolerance": {
-        "mode": "relative",
-        "value": 1e-09
+        "mode": "absolute",
+        "value": 1.4210854715202937e-10
       },
       "deviation": {
-        "value": 1.31e-09
+        "value": 0.0
       },
       "precision": 6,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the first term the static flow limit neglects at 1e-3 Hz"
+        "name": "closed-form"
       },
       "range": {
-        "lower": 19999.99998,
-        "upper": 20000.00002,
-        "centre": 20000.0,
-        "value": 20000.00000000131,
-        "places": 5,
-        "text": "19999.99998 ... 20000.00002 Pa·s/m²"
+        "lower": 20000.00000000117,
+        "upper": 20000.000000001455,
+        "centre": 20000.000000001313,
+        "value": 20000.000000001313,
+        "places": 6,
+        "text": "20000 Pa·s/m²",
+        "exact": true
       }
     },
     {
@@ -61837,32 +61892,32 @@
       "quantity": "Limp effective density at DC = apparent total density rho_t, kg/m3",
       "kind": "scalar",
       "expected": {
-        "value": 31.1809
+        "value": 31.180899999982824
       },
       "computed": {
         "value": 31.1809
       },
       "unit": "kg/m³",
       "tolerance": {
-        "mode": "relative",
-        "value": 1e-09
+        "mode": "absolute",
+        "value": 2.2155361989449903e-13
       },
       "deviation": {
-        "value": -1.72e-11
+        "value": 0.0
       },
       "precision": 6,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the first term the low-frequency limit neglects"
+        "name": "closed-form"
       },
       "range": {
-        "lower": 31.1808999688191,
-        "upper": 31.1809000311809,
-        "centre": 31.1809,
-        "value": 31.1808999999828,
-        "places": 10,
-        "text": "31.1808999688 ... 31.1809000312 kg/m³"
+        "lower": 31.180899999982604,
+        "upper": 31.180899999983044,
+        "centre": 31.180899999982824,
+        "value": 31.180899999982824,
+        "places": 6,
+        "text": "31.1809 kg/m³",
+        "exact": true
       }
     },
     {
@@ -61889,7 +61944,7 @@
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-05
+        "value": 8.00071054273576e-11
       },
       "deviation": {
         "value": 3.98e-11
@@ -61898,15 +61953,20 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the first term the heavy-frame limit neglects"
+        "bound": {
+          "value": 8e-11,
+          "source": "what the heavy-frame limit neglects: rho_limp/rho_eq is exactly 1 - d, d = (rho_eq - rho0)^2/(rho_eq (rho_t + rho_eq - 2 rho0)), and |sqrt(1 - d) - 1| <= |d|",
+          "source_es": "lo que desprecia el límite de esqueleto pesado: rho_limp/rho_eq es exactamente 1 - d, d = (rho_eq - rho0)^2/(rho_eq (rho_t + rho_eq - 2 rho0)), y |sqrt(1 - d) - 1| <= |d|"
+        }
       },
+      "scale": 1.0,
       "range": {
-        "lower": -1e-05,
-        "upper": 1e-05,
+        "lower": -8.00071054273576e-11,
+        "upper": 8.00071054273576e-11,
         "centre": 0.0,
         "value": 3.98e-11,
-        "places": 5,
-        "text": "-0.00001 ... 0.00001"
+        "places": 11,
+        "text": "-0.00000000008 ... 0.00000000008"
       }
     },
     {
@@ -62159,28 +62219,29 @@
         "value": 0.0
       },
       "computed": {
-        "value": 3.4e-09
+        "value": 0.0
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-07
+        "value": 7.105427357601002e-15
       },
       "deviation": {
-        "value": 3.4e-09
+        "value": 0.0
       },
       "precision": 10,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the first term the rigid-frame limit neglects"
+        "name": "closed-form"
       },
+      "scale": 1.0,
       "range": {
-        "lower": -1e-07,
-        "upper": 1e-07,
+        "lower": -7.105427357601002e-15,
+        "upper": 7.105427357601002e-15,
         "centre": 0.0,
-        "value": 3.4e-09,
-        "places": 7,
-        "text": "-0.0000001 ... 0.0000001"
+        "value": 0.0,
+        "places": 0,
+        "text": "0",
+        "exact": true
       }
     },
     {
@@ -62252,7 +62313,7 @@
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 0.0001
+        "value": 7.105427357601002e-15
       },
       "deviation": {
         "value": 0.0
@@ -62260,16 +62321,16 @@
       "precision": 4,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the design solver's convergence on perfect absorption"
+        "name": "closed-form"
       },
       "range": {
-        "lower": 0.9999,
-        "upper": 1.0001,
+        "lower": 0.9999999999999929,
+        "upper": 1.000000000000007,
         "centre": 1.0,
         "value": 1.0,
-        "places": 4,
-        "text": "0.9999 ... 1.0001"
+        "places": 0,
+        "text": "1",
+        "exact": true
       }
     },
     {
@@ -62287,32 +62348,36 @@
       "quantity": "Slit: j w rho_s -> 12 eta / h^2 as w -> 0 (h = 1.2 mm)",
       "kind": "scalar",
       "expected": {
-        "value": 153.33333333333337
+        "value": 153.33333397421887
       },
       "computed": {
         "value": 153.33333397
       },
       "unit": "Pa·s/m²",
       "tolerance": {
-        "mode": "relative",
-        "value": 3.510938068112919e-05
+        "mode": "absolute",
+        "value": 2.3010894988660526e-09
       },
       "deviation": {
-        "value": 6.4e-07
+        "value": -4e-11
       },
       "precision": 8,
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the first term the Poiseuille limit neglects, (omega rho h^2/eta)^2"
+        "bound": {
+          "value": 2.3e-09,
+          "source": "machine rounding of tanh(l)/l carried through the condition of 1 - tanh(l)/l, 3/|l|^2, with l^2 = j omega rho0 h^2/(4 eta)",
+          "source_es": "el redondeo de máquina de tanh(l)/l llevado a través del condicionamiento de 1 - tanh(l)/l, 3/|l|^2, con l^2 = j omega rho0 h^2/(4 eta)"
+        }
       },
       "range": {
-        "lower": 153.32794989496227,
-        "upper": 153.33871677170447,
-        "centre": 153.33333333333337,
-        "value": 153.33333397333337,
-        "places": 8,
-        "text": "153.32794989 ... 153.33871677 Pa·s/m²"
+        "lower": 153.33333397191777,
+        "upper": 153.33333397651995,
+        "centre": 153.33333397421887,
+        "value": 153.33333397417886,
+        "places": 10,
+        "text": "153.3333339719 ... 153.3333339765 Pa·s/m²"
       }
     },
     {
@@ -63949,8 +64014,7 @@
       "precision": 5,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the swept-sine estimate of the third harmonic"
+        "name": "simulation"
       },
       "range": {
         "lower": 0.0499,
@@ -64152,31 +64216,35 @@
       "quantity": "Group delay of the a = 0.5 allpass at w = pi/2, samples",
       "kind": "scalar",
       "expected": {
-        "value": 0.6
+        "value": 0.6000000752991058
       },
       "computed": {
         "value": 0.6
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-05
+        "value": 3.600426325694959e-11
       },
       "deviation": {
-        "value": 1e-07
+        "value": 0.0
       },
       "precision": 5,
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the finite difference of the phase on its frequency grid"
+        "bound": {
+          "value": 3.6e-11,
+          "source": "the central difference of the phase on its grid h = pi/4096 past its h^2 term: h^4 max|tau^(4)|/120 by a Cauchy estimate, and machine rounding of the phase carried over 2h",
+          "source_es": "la diferencia central de la fase en su malla h = pi/4096 tras su término en h^2: h^4 max|tau^(4)|/120 por una estimación de Cauchy, y el redondeo de máquina de la fase llevado a 2h"
+        }
       },
       "range": {
-        "lower": 0.59999,
-        "upper": 0.60001,
-        "centre": 0.6,
-        "value": 0.6000001,
-        "places": 5,
-        "text": "0.59999 ... 0.60001"
+        "lower": 0.6000000752631015,
+        "upper": 0.60000007533511,
+        "centre": 0.6000000752991058,
+        "value": 0.6000000752991058,
+        "places": 12,
+        "text": "0.600000075263 ... 0.600000075335"
       }
     },
     {
@@ -64201,7 +64269,7 @@
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-06
+        "value": 9.000051514348342e-09
       },
       "deviation": {
         "value": 0.0
@@ -64210,15 +64278,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the finite difference of the phase on its frequency grid"
+        "bound": {
+          "value": 9e-09,
+          "source": "the rounding of the phases carried over the 2h of the central difference, h = pi/4096: machine rounding of the delayed phase and the FFTs of the minimum-phase cepstrum (Higham, Thm 24.2); the delay's linear phase has no h^2 term",
+          "source_es": "el redondeo de las fases llevado a los 2h de la diferencia central, h = pi/4096: el redondeo de máquina de la fase retardada y las FFT del cepstro de fase mínima (Higham, teorema 24.2); la fase lineal del retardo no tiene término en h^2"
+        }
       },
       "range": {
-        "lower": 7.249999,
-        "upper": 7.250001,
+        "lower": 7.249999990999949,
+        "upper": 7.250000009000051,
         "centre": 7.25,
         "value": 7.25,
-        "places": 6,
-        "text": "7.249999 ... 7.250001"
+        "places": 9,
+        "text": "7.249999991 ... 7.250000009"
       }
     },
     {
@@ -64245,24 +64317,24 @@
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-06
+        "value": 7.105427357601002e-15
       },
       "deviation": {
-        "value": -2.82e-11
+        "value": 0.0
       },
       "precision": 6,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the first term the hard-ground limit neglects at an impedance of 1e12"
+        "name": "closed-form"
       },
       "range": {
-        "lower": 0.999999,
-        "upper": 1.000001,
+        "lower": 0.9999999999999929,
+        "upper": 1.000000000000007,
         "centre": 1.0,
-        "value": 0.9999999999718,
-        "places": 6,
-        "text": "0.999999 ... 1.000001"
+        "value": 1.0,
+        "places": 0,
+        "text": "1",
+        "exact": true
       }
     },
     {
@@ -64290,24 +64362,24 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-06
+        "value": 4.2778533554083184e-14
       },
       "deviation": {
-        "value": -8.26e-11
+        "value": 0.0
       },
       "precision": 6,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "1 - Rp ~ 2/(Z cos theta) = 4e-10 at an impedance of 1e12, about 3e-9 dB"
+        "name": "closed-form"
       },
       "range": {
-        "lower": 6.02054236792579,
-        "upper": 6.02054436792579,
+        "lower": 6.020543367925748,
+        "upper": 6.020543367925833,
         "centre": 6.02054336792579,
-        "value": 6.02054336784319,
+        "value": 6.02054336792579,
         "places": 6,
-        "text": "6.020542 ... 6.020544 dB"
+        "text": "6.020543 dB",
+        "exact": true
       }
     },
     {
@@ -64327,31 +64399,35 @@
       "quantity": "Re(Rp) at grazing (hs, hr -> 0, cos(theta) -> 0 so Rp -> -1)",
       "kind": "scalar",
       "expected": {
-        "value": -1.0
+        "value": -0.9999520000000001
       },
       "computed": {
-        "value": -1.0
+        "value": -0.999952
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 0.0001
+        "value": 1.5000071050862972e-09
       },
       "deviation": {
-        "value": 4.8e-05
+        "value": -8.6e-10
       },
-      "precision": 4,
+      "precision": 6,
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the first term the grazing limit neglects at an angle of 1e-4, 4.8e-5"
+        "bound": {
+          "value": 1.5e-09,
+          "source": "what the grazing limit neglects past its first term: Rp + 1 - 2 Z cos(theta) is exactly -2 (Z cos(theta))^2/(1 + Z cos(theta))",
+          "source_es": "lo que desprecia el límite rasante tras su primer término: Rp + 1 - 2 Z cos(theta) es exactamente -2 (Z cos(theta))^2/(1 + Z cos(theta))"
+        }
       },
       "range": {
-        "lower": -1.0001,
-        "upper": -0.9999,
-        "centre": -1.0,
-        "value": -0.999952,
-        "places": 4,
-        "text": "-1.0001 ... -0.9999"
+        "lower": -0.9999520015000072,
+        "upper": -0.999951998499993,
+        "centre": -0.9999520000000001,
+        "value": -0.9999520008600001,
+        "places": 10,
+        "text": "-0.9999520015 ... -0.9999519985"
       }
     },
     {
@@ -64513,7 +64589,7 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-06
+        "value": 1.1000004164775335e-07
       },
       "deviation": {
         "value": 1.18e-10
@@ -64522,15 +64598,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "rounding times the condition of R' - R from two 100 m paths, about 1e-10 dB"
+        "bound": {
+          "value": 1.1e-07,
+          "source": "machine rounding of the two 100 m paths whose difference R' - R the library forms, carried through X- to the insertion loss",
+          "source_es": "el redondeo de máquina de los dos caminos de 100 m cuya diferencia R' - R forma la biblioteca, llevado a través de X- a la pérdida por inserción"
+        }
       },
       "range": {
-        "lower": 5.861399201358007,
-        "upper": 5.861401201358007,
+        "lower": 5.861400091357965,
+        "upper": 5.861400311358048,
         "centre": 5.861400201358007,
         "value": 5.861400201476007,
-        "places": 6,
-        "text": "5.861399 ... 5.861401 dB"
+        "places": 8,
+        "text": "5.86140009 ... 5.86140031 dB"
       }
     },
     {
@@ -65205,8 +65285,7 @@
       "precision": 4,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the time window and band filters of the reflection index"
+        "name": "simulation"
       },
       "range": {
         "lower": -1e-06,
@@ -65250,8 +65329,7 @@
       "precision": 4,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the time window and band filters of the reflection index"
+        "name": "simulation"
       },
       "range": {
         "lower": -1e-05,
@@ -65295,8 +65373,7 @@
       "precision": 4,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the time window and band filters of the reflection index"
+        "name": "simulation"
       },
       "range": {
         "lower": -1e-06,
@@ -65340,8 +65417,7 @@
       "precision": 4,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the time window and band filters of the reflection index"
+        "name": "simulation"
       },
       "range": {
         "lower": -1e-09,
@@ -66004,7 +66080,7 @@
       "quantity": "1 % open area caps R at 10 lg(S/Sa)",
       "kind": "scalar",
       "expected": {
-        "value": 20.0
+        "value": 19.999570069744113
       },
       "computed": {
         "value": 19.9996
@@ -66012,24 +66088,24 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.001
+        "value": 1.42105492313818e-13
       },
       "deviation": {
-        "value": -0.00043
+        "value": 0.0
       },
       "precision": 4,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the first term the limit neglects, 10 lg(1 + 0.99e-4) = 4.3e-4 dB"
+        "name": "closed-form"
       },
       "range": {
-        "lower": 19.999,
-        "upper": 20.001,
-        "centre": 20.0,
-        "value": 19.99957,
-        "places": 3,
-        "text": "19.999 ... 20.001 dB"
+        "lower": 19.99957006974397,
+        "upper": 19.999570069744255,
+        "centre": 19.999570069744113,
+        "value": 19.999570069744113,
+        "places": 4,
+        "text": "19.9996 dB",
+        "exact": true
       }
     },
     {
@@ -66251,24 +66327,28 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-06
+        "value": 5.90000044676959e-07
       },
       "deviation": {
-        "value": -1e-08
+        "value": -1.4e-08
       },
       "precision": 6,
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the numerical integration over the angle of incidence"
+        "bound": {
+          "value": 5.9e-07,
+          "source": "the stiffness the mass-law form neglects, at most 2 (f/fc1)^2 of tau, and quad's default absolute targets of 1.49e-8 on the two nested integrals, carried to decibels",
+          "source_es": "la rigidez que desprecia la forma de la ley de masa, a lo sumo 2 (f/fc1)^2 de tau, y los objetivos absolutos por defecto de quad, 1.49e-8, sobre las dos integrales anidadas, llevados a decibelios"
+        }
       },
       "range": {
-        "lower": 6.287722006945454,
-        "upper": 6.287724006945454,
+        "lower": 6.287722416945409,
+        "upper": 6.287723596945499,
         "centre": 6.287723006945454,
-        "value": 6.287722996945454,
-        "places": 6,
-        "text": "6.287722 ... 6.287724 dB"
+        "value": 6.287722992945454,
+        "places": 8,
+        "text": "6.28772242 ... 6.28772360 dB"
       }
     },
     {
@@ -66338,7 +66418,7 @@
       "unit": "Hz",
       "tolerance": {
         "mode": "absolute",
-        "value": 2e-07
+        "value": 9.200001096089289e-05
       },
       "deviation": {
         "value": -7.96e-12
@@ -66347,15 +66427,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the bounded minimiser's xatol of 1e-7 Hz, on both sides"
+        "bound": {
+          "value": 9.2e-05,
+          "source": "the bounded minimiser's stopping rule on both sides, within 2 (sqrt(eps) |f| + xatol/3) of each maximum, xatol = 1e-7 Hz",
+          "source_es": "la regla de parada del minimizador acotado en los dos lados, a menos de 2 (sqrt(eps) |f| + xatol/3) de cada máximo, xatol = 1e-7 Hz"
+        }
       },
       "range": {
-        "lower": 1542.608535748748,
-        "upper": 1542.608536148748,
+        "lower": 1542.608443948737,
+        "upper": 1542.608627948759,
         "centre": 1542.608535948748,
         "value": 1542.60853594874,
-        "places": 7,
-        "text": "1542.6085357 ... 1542.6085361 Hz"
+        "places": 6,
+        "text": "1542.608444 ... 1542.608628 Hz"
       }
     },
     {
@@ -66424,7 +66508,7 @@
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1.49e-08
+        "value": 1.5000000592118946e-08
       },
       "deviation": {
         "value": 0.0
@@ -66433,15 +66517,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "quad's default absolute error target, 1.49e-8"
+        "bound": {
+          "value": 1.5e-08,
+          "source": "quad's default target on the average, an error of 1.49e-8 absolute or relative, whichever is larger",
+          "source_es": "el objetivo por defecto de quad sobre el promedio, un error de 1.49e-8 absoluto o relativo, el mayor de los dos"
+        }
       },
       "range": {
-        "lower": 0.08333331843333333,
-        "upper": 0.08333334823333333,
+        "lower": 0.08333331833333274,
+        "upper": 0.08333334833333392,
         "centre": 0.08333333333333333,
         "value": 0.08333333333333333,
-        "places": 10,
-        "text": "0.0833333184 ... 0.0833333482"
+        "places": 9,
+        "text": "0.083333318 ... 0.083333348"
       }
     },
     {
@@ -66467,7 +66555,7 @@
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-06
+        "value": 1.5000002368475786e-08
       },
       "deviation": {
         "value": 0.0
@@ -66476,15 +66564,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the quadrature of the average over the angle of incidence"
+        "bound": {
+          "value": 1.5e-08,
+          "source": "quad's default target on the average, an error of 1.49e-8 absolute or relative, whichever is larger",
+          "source_es": "el objetivo por defecto de quad sobre el promedio, un error de 1.49e-8 absoluto o relativo, el mayor de los dos"
+        }
       },
       "range": {
-        "lower": 0.3333323333333333,
-        "upper": 0.3333343333333333,
+        "lower": 0.3333333183333309,
+        "upper": 0.33333334833333567,
         "centre": 0.3333333333333333,
         "value": 0.3333333333333333,
-        "places": 6,
-        "text": "0.333332 ... 0.333334"
+        "places": 9,
+        "text": "0.333333318 ... 0.333333348"
       }
     },
     {
@@ -66553,7 +66645,7 @@
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-06
+        "value": 6.700000106581411e-07
       },
       "deviation": {
         "value": 0.0
@@ -66562,15 +66654,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the quadrature of the two averages over the angle of incidence"
+        "bound": {
+          "value": 6.7e-07,
+          "source": "quad's default target on each of the two averages, 1.49e-8 absolute or relative, carried to their ratio",
+          "source_es": "el objetivo por defecto de quad sobre cada uno de los dos promedios, 1.49e-8 absoluto o relativo, llevado a su cociente"
+        }
       },
       "range": {
-        "lower": 1.499999,
-        "upper": 1.500001,
+        "lower": 1.4999993299999894,
+        "upper": 1.5000006700000106,
         "centre": 1.5,
         "value": 1.5,
-        "places": 6,
-        "text": "1.499999 ... 1.500001"
+        "places": 8,
+        "text": "1.49999933 ... 1.50000067"
       }
     },
     {
@@ -66634,7 +66730,7 @@
       "kind": "scalar",
       "expected": {
         "value": 26.45663899029364,
-        "label": "26.4566 m apex; arc at sample 26.456638990 m (+/-1e-9 m)"
+        "label": "26.4566 m apex; arc at sample 26.456638990 m"
       },
       "computed": {
         "value": 26.45663899
@@ -66642,7 +66738,7 @@
       "unit": "m",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-09
+        "value": 1.6001879857264718e-09
       },
       "deviation": {
         "value": 0.0
@@ -66651,15 +66747,19 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the RK4 tracer and rounding, 1e-12 m"
+        "bound": {
+          "value": 1.6e-09,
+          "source": "the march of 8000 RK4 steps: machine rounding of the height at every step, and the truncation L h^4 15/Rc^4 of a circular arc",
+          "source_es": "la marcha de 8000 pasos de RK4: el redondeo de máquina de la altura en cada paso, y el truncamiento L h^4 15/Rc^4 de un arco de circunferencia"
+        }
       },
       "range": {
-        "lower": 26.45663898929364,
-        "upper": 26.45663899129364,
+        "lower": 26.456638988693452,
+        "upper": 26.45663899189383,
         "centre": 26.45663899029364,
         "value": 26.45663899029364,
-        "places": 9,
-        "text": "26.456638989 ... 26.456638991 m"
+        "places": 10,
+        "text": "26.4566389887 ... 26.4566389919 m"
       }
     },
     {
@@ -66853,31 +66953,31 @@
       "quantity": "R1 -> (ka)^2/2 as ka -> 0 (x = 0.02, ka = 0.01)",
       "kind": "scalar",
       "expected": {
-        "value": 5e-05
+        "value": 4.999916667361111e-05
       },
       "computed": {
         "value": 5e-05
       },
       "tolerance": {
-        "mode": "relative",
-        "value": 0.0001
+        "mode": "absolute",
+        "value": 3.5526544673992867e-19
       },
       "deviation": {
-        "value": -8.3e-10
+        "value": 0.0
       },
       "precision": 8,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the first term the low-frequency limit neglects, x^4/192 = 8.3e-10"
+        "name": "closed-form"
       },
       "range": {
-        "lower": 4.9995e-05,
-        "upper": 5.0005e-05,
-        "centre": 5e-05,
-        "value": 4.999917e-05,
-        "places": 9,
-        "text": "0.000049995 ... 0.000050005"
+        "lower": 4.999916667361075e-05,
+        "upper": 4.999916667361146e-05,
+        "centre": 4.999916667361111e-05,
+        "value": 4.999916667361111e-05,
+        "places": 8,
+        "text": "0.00005",
+        "exact": true
       }
     },
     {
@@ -69714,8 +69814,7 @@
       "precision": 6,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the stepped-sine record's frequency step and its time window"
+        "name": "simulation"
       },
       "range": {
         "lower": -0.0001,
@@ -70306,32 +70405,33 @@
       "kind": "scalar",
       "expected": {
         "value": 0.0,
-        "label": "the compliances of the line, rho c**2, to (k l0)**2"
+        "label": "the compliances of the line, rho c**2, with its (k l0)**2 terms"
       },
       "computed": {
-        "value": 3.39e-06,
-        "label": "relative deviation 3.39e-06"
+        "value": 0.0,
+        "label": "relative deviation below 1e-12"
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-05
+        "value": 7.105427357601002e-15
       },
       "deviation": {
-        "value": 3.39e-06
+        "value": 0.0
       },
       "precision": 8,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the losses and the (k l0)^2 = 7.6e-6 the lossless limit neglects at 20 Hz"
+        "name": "closed-form"
       },
+      "scale": 1.0,
       "range": {
-        "lower": -1e-05,
-        "upper": 1e-05,
+        "lower": -7.105427357601002e-15,
+        "upper": 7.105427357601002e-15,
         "centre": 0.0,
-        "value": 3.39e-06,
-        "places": 5,
-        "text": "-0.00001 ... 0.00001"
+        "value": 0.0,
+        "places": 0,
+        "text": "0",
+        "exact": true
       }
     },
     {
@@ -70352,32 +70452,33 @@
       "kind": "scalar",
       "expected": {
         "value": 0.0,
-        "label": "kappa at 1e-6 Hz; Formulas (A.1) and (A.2) at 1 MHz; relative +/-1e-9"
+        "label": "kappa at 1e-12 Hz; Formulas (A.1) and (A.2) at 100 MHz"
       },
       "computed": {
-        "value": 2.2e-12,
-        "label": "max relative deviation 2.20e-12"
+        "value": 0.0,
+        "label": "max relative deviation below 1e-12"
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-09
+        "value": 7.105427357601002e-15
       },
       "deviation": {
-        "value": 2.2e-12
+        "value": 0.0
       },
       "precision": 13,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the next term of the series, of order 1e-11 at 1 MHz"
+        "name": "closed-form"
       },
+      "scale": 1.0,
       "range": {
-        "lower": -1e-09,
-        "upper": 1e-09,
+        "lower": -7.105427357601002e-15,
+        "upper": 7.105427357601002e-15,
         "centre": 0.0,
-        "value": 2.2e-12,
-        "places": 9,
-        "text": "-0.000000001 ... 0.000000001"
+        "value": 0.0,
+        "places": 0,
+        "text": "0",
+        "exact": true
       }
     },
     {
@@ -71669,7 +71770,7 @@
       "unit": "Hz",
       "tolerance": {
         "mode": "absolute",
-        "value": 1.8859705054201944e-11
+        "value": 3.7188597050542018e-09
       },
       "deviation": {
         "value": 0.0
@@ -71677,16 +71778,20 @@
       "precision": 3,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form"
+        "name": "closed-form",
+        "bound": {
+          "value": 3.7e-09,
+          "source": "brentq's stopping tolerance on the crossing the library finds, xtol 1e-9 Hz plus rtol 1e-12 of the frequency",
+          "source_es": "la tolerancia de parada de brentq sobre el cruce que encuentra la biblioteca, xtol 1e-9 Hz más rtol 1e-12 de la frecuencia"
+        }
       },
       "range": {
-        "lower": 2654.267520450648,
-        "upper": 2654.267520450686,
+        "lower": 2654.2675204469483,
+        "upper": 2654.2675204543857,
         "centre": 2654.267520450667,
         "value": 2654.267520450667,
-        "places": 3,
-        "text": "2654.268 Hz",
-        "exact": true
+        "places": 11,
+        "text": "2654.26752044695 ... 2654.26752045439 Hz"
       }
     },
     {
@@ -74012,7 +74117,7 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-06
+        "value": 7.001534772309242e-10
       },
       "deviation": {
         "value": 5.68e-10
@@ -74021,15 +74126,20 @@
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "quad's error on the band integrals of the density"
+        "bound": {
+          "value": 7e-10,
+          "source": "the fit of the nodes, stopped at 1e-10 dB, the trapezoid rule's h^2 (k m)^2/12 on each exponential half-band, and the sum of its 20 001 points, carried to decibels",
+          "source_es": "el ajuste de los nodos, detenido a 1e-10 dB, el h^2 (k m)^2/12 de la regla del trapecio en cada media banda exponencial, y la suma de sus 20 001 puntos, llevados a decibelios"
+        }
       },
+      "scale": 21.6,
       "range": {
-        "lower": -1e-06,
-        "upper": 1e-06,
+        "lower": -7.001534772309242e-10,
+        "upper": 7.001534772309242e-10,
         "centre": 0.0,
         "value": 5.68e-10,
-        "places": 6,
-        "text": "-0.000001 ... 0.000001 dB"
+        "places": 10,
+        "text": "-0.0000000007 ... 0.0000000007 dB"
       }
     },
     {
@@ -75869,7 +75979,7 @@
       "quantity": "Enclosure correction C -> 10 lg 0.3 = -5.23 dB as alpha_i -> 1",
       "kind": "scalar",
       "expected": {
-        "value": -5.228787452803376
+        "value": -5.228787452786005
       },
       "computed": {
         "value": -5.228787452786
@@ -75877,24 +75987,24 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-09
+        "value": 3.7152769414106535e-14
       },
       "deviation": {
-        "value": 1.7e-11
+        "value": 0.0
       },
       "precision": 12,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form",
-        "bound": "the first term the limit neglects, 1.7e-11 dB at alpha_i = 1 - 1e-12"
+        "name": "closed-form"
       },
       "range": {
-        "lower": -5.228787453803376,
-        "upper": -5.228787451803376,
-        "centre": -5.228787452803376,
-        "value": -5.228787452786376,
+        "lower": -5.228787452786042,
+        "upper": -5.2287874527859675,
+        "centre": -5.228787452786005,
+        "value": -5.228787452786005,
         "places": 12,
-        "text": "-5.228787453803 ... -5.228787451803 dB"
+        "text": "-5.228787452786 dB",
+        "exact": true
       }
     },
     {
@@ -89547,32 +89657,36 @@
       "quantity": "Decay rate of a response A(0) exp(-βx) sampled every millimetre over 150 m, against 20 lg e^β, dB/m",
       "kind": "scalar",
       "expected": {
-        "value": 1.9977800000000001
+        "value": 1.9977799647724803
       },
       "computed": {
         "value": 1.9978
       },
       "unit": "dB/m",
       "tolerance": {
-        "mode": "relative",
-        "value": 1e-06
+        "mode": "absolute",
+        "value": 3.401419508041616e-11
       },
       "deviation": {
-        "value": -4e-08
+        "value": 0.0
       },
       "precision": 4,
       "verdict": "pass",
       "basis": {
         "name": "closed-form",
-        "bound": "the decay sampled every 1 mm and fitted, against its rate"
+        "bound": {
+          "value": 3.4e-11,
+          "source": "the rounding of Formula 1's sum of 150 000 positive terms, gamma_n of itself (Higham, Eq. 4.4)",
+          "source_es": "el redondeo de la suma de 150 000 términos positivos de la fórmula 1, gamma_n de sí misma (Higham, ec. 4.4)"
+        }
       },
       "range": {
-        "lower": 1.99777800222,
-        "upper": 1.9977819977800002,
-        "centre": 1.9977800000000001,
-        "value": 1.9977799600000001,
-        "places": 6,
-        "text": "1.997778 ... 1.997782 dB/m"
+        "lower": 1.9977799647384662,
+        "upper": 1.9977799648064944,
+        "centre": 1.9977799647724803,
+        "value": 1.9977799647724803,
+        "places": 12,
+        "text": "1.997779964738 ... 1.997779964806 dB/m"
       }
     },
     {

@@ -400,8 +400,7 @@ def _chk_reflection_windows() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 Formula (1) (a perfect flat reflector)",
     "RI = 1 in all eighteen bands once Cgeo,k restores the longer path",
-    basis=Basis.CLOSED_FORM,
-    bound="the time window and band filters of the reflection index",
+    basis=Basis.SIMULATION,
 )
 def _chk_reflection_perfect() -> Outcome:
     front, free = _reflector_records(reflection=1.0)
@@ -413,8 +412,7 @@ def _chk_reflection_perfect() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 Formulas (1) and (4) (a gain change between configurations)",
     "a reflection of amplitude 0.5 rates RI = 0.25 whatever the gain did",
-    basis=Basis.CLOSED_FORM,
-    bound="the time window and band filters of the reflection index",
+    basis=Basis.SIMULATION,
 )
 def _chk_reflection_gain() -> Outcome:
     front, free = _reflector_records(reflection=0.5, gain=1.08, shift=0.4)
@@ -426,8 +424,7 @@ def _chk_reflection_gain() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 Formula (1) (the one-third octave bands of a comb)",
     "two impulses 0.5 ms apart: 0.25 (2 + 2 cos 2 pi f tau) averaged over each band's base-ten edges",
-    basis=Basis.CLOSED_FORM,
-    bound="the time window and band filters of the reflection index",
+    basis=Basis.SIMULATION,
 )
 def _chk_reflection_comb() -> Outcome:
     fs, delay = 48000.0, 24
@@ -453,8 +450,7 @@ def _chk_reflection_comb() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 5.5.5 (which window serves which bands)",
     "an impulse 6 ms after the reflection moves 100 Hz to 160 Hz and no band from 200 Hz",
-    basis=Basis.CLOSED_FORM,
-    bound="the time window and band filters of the reflection index",
+    basis=Basis.SIMULATION,
 )
 def _chk_reflection_window_bands() -> Outcome:
     front, free = _impulse_records(late_s=6.0e-3)

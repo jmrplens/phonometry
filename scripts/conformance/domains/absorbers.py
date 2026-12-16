@@ -17,6 +17,7 @@ vanishes.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 from typing import TYPE_CHECKING
 
@@ -25,7 +26,16 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, exact, numeric, record, register
+from ..registry import (
+    Basis,
+    Outcome,
+    bounded,
+    exact,
+    machine_rounding,
+    numeric,
+    record,
+    register,
+)
 
 if TYPE_CHECKING:
     from phonometry.materials import (
@@ -90,7 +100,6 @@ def _chk_porous_miki() -> Outcome:
     "Johnson et al. 1987 / Cox & D'Antonio 3e Eq. (6.19)",
     "JCA static viscous limit j w rho_e -> sigma, Pa s/m2",
     basis=Basis.CLOSED_FORM,
-    bound="the first term the static flow limit neglects at 1e-3 Hz",
 )
 def _chk_porous_jca_dc() -> Outcome:
     f = np.array([1e-3])
@@ -104,7 +113,22 @@ def _chk_porous_jca_dc() -> Outcome:
         fluid=ph.materials.ABSORBER_AIR,
     )
     value = float((1j * 2.0 * math.pi * f * res.effective_density)[0].real)
-    return numeric(_PA_SIGMA, value, 1e-9, rel=True, unit="Pa s/m2", places=6)
+    # The real part of j w rho_e is sigma Re sqrt(1 + j e), with
+    # e = 4 alpha^2 eta rho0 w/(sigma^2 Lambda^2 phi^2) = 7.2e-7 at 1e-3 Hz:
+    # sigma (1 + e^2/8 - 5 e^4/128 + ...). The term in e^2 is kept, and the
+    # rest, 5 e^4/128 of sigma, is 2e-25 Pa s/m2, far below machine rounding.
+    air = ph.materials.ABSORBER_AIR
+    e = (
+        4.0
+        * 1.3**2
+        * air.viscosity
+        * air.density
+        * 2.0
+        * math.pi
+        * float(f[0])
+        / (_PA_SIGMA**2 * 6e-5**2 * 0.95**2)
+    )
+    return exact(_PA_SIGMA * (1.0 + e**2 / 8.0), value, unit="Pa s/m2", places=6)
 
 
 @register(
@@ -293,18 +317,22 @@ def _chk_limp_decoupling_frequency() -> Outcome:
     "Allard & Atalla 2e Eq. (11.55), printed p. 253 (prose limit)",
     "Limp effective density at DC = apparent total density rho_t, kg/m3",
     basis=Basis.CLOSED_FORM,
-    bound="the first term the low-frequency limit neglects",
 )
 def _chk_limp_low_frequency_limit() -> Outcome:
+    # (rho_t rho_eq - rho0^2)/(rho_t + rho_eq - 2 rho0) is exactly
+    # rho_t - (rho_t - rho0)^2/(rho_t + rho_eq - 2 rho0): the limit rho_t and
+    # the term it neglects, which at 1e-4 Hz moves the real part by 1.7e-11
+    # kg/m3 and is kept here, so the row holds the identity at machine
+    # rounding rather than the limit at a tolerance.
     rigid = _SOFT_FIBROUS.medium(np.array([1.0e-4]))
     rho1 = _SOFT_FIBROUS_FRAME_DENSITY
     limp = ph.materials.limp_frame(rigid, rho1, porosity=_SOFT_FIBROUS_POROSITY)
-    expected = rho1 + _SOFT_FIBROUS_POROSITY * _PA_RHO0
-    return numeric(
-        expected,
+    total = rho1 + _SOFT_FIBROUS_POROSITY * _PA_RHO0
+    rho_eq = complex(rigid.effective_density[0])
+    neglected = (total - _PA_RHO0) ** 2 / (total + rho_eq - 2.0 * _PA_RHO0)
+    return exact(
+        total - neglected.real,
         float(np.real(limp.effective_density[0])),
-        1e-9,
-        rel=True,
         unit="kg/m3",
         places=6,
     )
@@ -315,18 +343,31 @@ def _chk_limp_low_frequency_limit() -> Outcome:
     "Allard & Atalla 2e Eq. (11.55), printed p. 253 (prose limit)",
     "Heavy frame recovers the rigid-frame Zc (relative deviation)",
     basis=Basis.CLOSED_FORM,
-    bound="the first term the heavy-frame limit neglects",
+    bound=(
+        "what the heavy-frame limit neglects: rho_limp/rho_eq is exactly 1 - d, "
+        "d = (rho_eq - rho0)^2/(rho_eq (rho_t + rho_eq - 2 rho0)), and "
+        "|sqrt(1 - d) - 1| <= |d|"
+    ),
+    bound_es=(
+        "lo que desprecia el límite de esqueleto pesado: rho_limp/rho_eq es "
+        "exactamente 1 - d, d = (rho_eq - rho0)^2/(rho_eq (rho_t + rho_eq - 2 rho0)), "
+        "y |sqrt(1 - d) - 1| <= |d|"
+    ),
 )
 def _chk_limp_heavy_frame_limit() -> Outcome:
     f = np.array([50.0, 125.0, 500.0, 2000.0])
     rigid = _SOFT_FIBROUS.medium(f)
-    limp = ph.materials.limp_frame(rigid, 1.0e12, porosity=_SOFT_FIBROUS_POROSITY)
+    frame = 1.0e12
+    limp = ph.materials.limp_frame(rigid, frame, porosity=_SOFT_FIBROUS_POROSITY)
     deviation = float(
         np.max(
             np.abs(limp.characteristic_impedance / rigid.characteristic_impedance - 1.0)
         )
     )
-    return numeric(0.0, deviation, 1e-5, places=8)
+    rho_eq = np.asarray(rigid.effective_density)
+    total = frame + _SOFT_FIBROUS_POROSITY * _PA_RHO0
+    d = (rho_eq - _PA_RHO0) ** 2 / (rho_eq * (total + rho_eq - 2.0 * _PA_RHO0))
+    return bounded(0.0, deviation, bound=float(np.max(np.abs(d))), scale=1.0, places=8)
 
 
 @register(
@@ -521,9 +562,13 @@ def _chk_biot_impedance_peak() -> Outcome:
     "Allard & Atalla 2e Sect. 11.3.4 (rigid-frame limit)",
     "Stiff, heavy frame recovers the JCA layer (max rel deviation)",
     basis=Basis.CLOSED_FORM,
-    bound="the first term the rigid-frame limit neglects",
 )
 def _chk_biot_rigid_frame_limit() -> Outcome:
+    # The frame's share of the motion falls as 1/s with the scale s of its
+    # density and shear modulus: 3.3859e-7 at s = 1e6, 3.3859e-9 at 1e8,
+    # 3.3858e-11 at 1e10 and 3.3839e-13 at 1e12. At s = 1e16 what the
+    # rigid-frame limit neglects is about 3.4e-17, below machine rounding, and
+    # the deviation is the rounding of the two assemblies alone.
     frequency = np.geomspace(50.0, 5000.0, 40)
     medium = _GLASS_WOOL.medium(frequency)
     reference = ph.materials.layered_absorber(
@@ -533,11 +578,11 @@ def _chk_biot_rigid_frame_limit() -> Outcome:
     ).surface_impedance
     frozen = ph.materials.layered_absorber(
         frequency,
-        [_aa_glass_wool_layer(medium, 0.05, 1e8)],
+        [_aa_glass_wool_layer(medium, 0.05, 1e16)],
         angle_rad=math.pi / 4.0,
     ).surface_impedance
     deviation = float(np.max(np.abs(frozen / reference - 1.0)))
-    return numeric(0.0, deviation, 1e-7, places=10)
+    return exact(0.0, deviation, scale=1.0, places=10)
 
 
 @register(
@@ -568,7 +613,6 @@ _SLOW_SOUND = "Slow-sound perfect absorbers (Jimenez et al. Appl. Sci. 2017)"
     "Jimenez et al. Appl. Sci. 2017 Eq. (9)",
     "Critical coupling: alpha at the design frequency (300 Hz, normal)",
     basis=Basis.CLOSED_FORM,
-    bound="the design solver's convergence on perfect absorption",
 )
 def _chk_slow_sound_perfect_absorption() -> Outcome:
     res = ph.materials.HelmholtzResonator(
@@ -585,19 +629,34 @@ def _chk_slow_sound_perfect_absorption() -> Outcome:
         period_m=5.0e-2,
         fluid=air,
     )
-    out = ph.materials.slit_helmholtz_absorber(
-        np.array([300.0]),
-        design.resonator,
-        slit_height_m=design.slit_height_m,
-        lattice_step_m=3.0e-2,
-        period_m=5.0e-2,
-        fluid=air,
-    )
+
+    def absorption(cavity: float, slit: float) -> float:
+        out = ph.materials.slit_helmholtz_absorber(
+            np.array([300.0]),
+            dataclasses.replace(design.resonator, cavity_length_m=cavity),
+            slit_height_m=slit,
+            lattice_step_m=3.0e-2,
+            period_m=5.0e-2,
+            fluid=air,
+        )
+        return float(out.absorption[0])
+
     # The check requires the solver to have converged: a non-converged design
     # fails the check outright rather than silently reporting its (imperfect)
-    # absorption.
-    computed = float(out.absorption[0]) if design.converged else float("nan")
-    return numeric(1.0, computed, 1e-4, places=4)
+    # absorption. The solver stops within a relative 1e-10 of the geometry
+    # that absorbs perfectly, and 1 - alpha = |R|^2 is quadratic in the
+    # distance from it, so the row reads alpha at the design and at the design
+    # moved by that tolerance either way in each of its two lengths: the worst
+    # of them still reads 1 to machine rounding, so the iteration leaves no
+    # error of its own.
+    cavity, slit = design.resonator.cavity_length_m, design.slit_height_m
+    readings = [absorption(cavity, slit)] + [
+        absorption(cavity * (1.0 + a), slit * (1.0 + b))
+        for a, b in ((1e-10, 0.0), (-1e-10, 0.0), (0.0, 1e-10), (0.0, -1e-10))
+    ]
+    worst = max(readings, key=lambda value: abs(value - 1.0))
+    computed = worst if design.converged else float("nan")
+    return exact(1.0, computed, places=4)
 
 
 @register(
@@ -605,7 +664,14 @@ def _chk_slow_sound_perfect_absorption() -> Outcome:
     "Poiseuille limit (Stinson 1991)",
     "Slit: j w rho_s -> 12 eta / h^2 as w -> 0 (h = 1.2 mm)",
     basis=Basis.CLOSED_FORM,
-    bound="the first term the Poiseuille limit neglects, (omega rho h^2/eta)^2",
+    bound=(
+        "machine rounding of tanh(l)/l carried through the condition of "
+        "1 - tanh(l)/l, 3/|l|^2, with l^2 = j omega rho0 h^2/(4 eta)"
+    ),
+    bound_es=(
+        "el redondeo de máquina de tanh(l)/l llevado a través del "
+        "condicionamiento de 1 - tanh(l)/l, 3/|l|^2, con l^2 = j omega rho0 h^2/(4 eta)"
+    ),
 )
 def _chk_slow_sound_slit_resistivity() -> Outcome:
     air = ph.materials.ABSORBER_AIR
@@ -618,8 +684,21 @@ def _chk_slow_sound_slit_resistivity() -> Outcome:
         fluid=air,
     ).effective_density
     sigma = float((1j * 2.0 * math.pi * f * rho_s)[0].real)
-    bound = (2.0 * math.pi * float(f[0]) * air.density * h**2 / eta) ** 2
-    return numeric(12.0 * eta / h**2, sigma, bound, rel=True, unit="Pa s/m2", places=8)
+    # rho_s = rho0/(1 - tanh(l)/l), l^2 = j e with e = omega rho0 h^2/(4 eta),
+    # so j omega rho_s = (12 eta/h^2)(1 + 2 j e/5 + e^2/525 + ...): the term
+    # in e^2 is kept and the rest is 2e-17 of the value. What is left is the
+    # library's own rounding: tanh(l)/l is 1 to within 5e-4 here, and the
+    # subtraction from 1 multiplies its rounding by 3/|l|^2.
+    e = 2.0 * math.pi * float(f[0]) * air.density * h**2 / (4.0 * eta)
+    poiseuille = 12.0 * eta / h**2
+    condition = 3.0 / e
+    return bounded(
+        poiseuille * (1.0 + e**2 / 525.0),
+        sigma,
+        bound=poiseuille * condition * machine_rounding(1.0),
+        unit="Pa s/m2",
+        places=8,
+    )
 
 
 @register(

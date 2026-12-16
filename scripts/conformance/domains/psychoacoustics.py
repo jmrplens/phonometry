@@ -393,8 +393,7 @@ def _ear_filter_gain(frequency: float, field: str) -> float:
     "Psychoacoustics",
     "ISO 532-3:2023 Annex C.1",
     "Moore-Glasberg-Schlittenlacher peak LTL, steady 1 kHz / 40 dB",
-    basis=Basis.CLOSED_FORM,
-    bound="the model's filter bank and time averaging, which approach the 1 sone of its anchor",
+    basis=Basis.SIMULATION,
 )
 def _chk_mg_time_loudness() -> Outcome:
     computed = float(
@@ -497,13 +496,13 @@ def _chk_mg_time_complex_3() -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Clause 7.10",
     "Moore-Glasberg-Schlittenlacher loudness level of a 1 kHz tone at 60 dB",
-    basis=Basis.CLOSED_FORM,
-    bound="the model's filter bank and time averaging, which approach the definition of loudness level",
+    basis=Basis.SIMULATION,
 )
 def _chk_mg_time_loudness_level_definition() -> Outcome:
     # The level of a 1 kHz tone, binaural in a free field, is its loudness
     # level: the definition Table 5 samples. The tone is the 5 s of Table 5.
-    # The definition is exact, so the model is held to a numerical tolerance.
+    # The definition is exact, and the model reaches it through its filter
+    # bank and time averaging, an estimate at the error of its method.
     result = ph.psychoacoustics.loudness_moore_glasberg_time(
         _annex_c_tone((1000.0,), 60.0), 32000.0
     )

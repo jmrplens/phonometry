@@ -606,7 +606,6 @@ def _chk_formula_8() -> Outcome:
     "IEC 61094-2:2009 Formula (4)",
     "The lossless plane-wave line at 20 Hz is the compliance of its gas (stiffness rho c^2), the excess front-cavity volumes and the equivalent volumes",
     basis=Basis.CLOSED_FORM,
-    bound="the losses and the (k l0)^2 = 7.6e-6 the lossless limit neglects at 20 Hz",
 )
 def _chk_formula_3_4() -> Outcome:
     """Formula (4) with no losses at 20 Hz against the compliances it tends
@@ -614,7 +613,14 @@ def _chk_formula_3_4() -> Outcome:
     Z_a,0 = rho c/S_0, the excess volumes of the front cavities (kappa p_s)
     and the two equivalent volumes (kappa_r p_s,r). It is not Formula (3) as
     printed, which holds the gas by kappa p_s: for the air of Annex F rho c0**2
-    and kappa p_s differ by 3.4e-4, 30 times this tolerance.
+    and kappa p_s differ by 3.4e-4.
+
+    With a_i = omega Z_a,0 C_i for the lumped compliances C_i of each end and
+    a line of length l, lossless Formula (4) is exactly
+    Z_a,0/(j[(a_1 + a_2) cos kl + (1 - a_1 a_2) sin kl]), which tends to
+    1/(j omega (C_1 + C_2 + S l/(rho c^2))) as kl goes to 0. The row keeps the
+    terms in (kl)^2 that limit neglects, 3.4e-6 of the value at 20 Hz, so it
+    holds the line at machine rounding.
     """
     mics = _microphones()
     coupler = metrology.PlaneWaveCoupler(length_m=7.5e-3, diameter_m=18.6e-3)
@@ -625,23 +631,36 @@ def _chk_formula_3_4() -> Outcome:
     area = math.pi * 0.0093**2
     depth = mics[0].front_cavity_depth_m
     kappa_r = gas.heat_capacity_ratio
-    compliance = (
-        area * (7.5e-3 + 2 * depth) / (gas.density * gas.speed_of_sound**2)
-        + 2
-        * (mics[0].front_cavity_volume_m3 - area * depth)
-        / (gas.heat_capacity_ratio * _CONDITIONS["static_pressure_pa"])
-        + (_equivalent_volume(mics[0], 20.0) + _equivalent_volume(mics[1], 20.0))
-        / (kappa_r * _CONDITIONS["static_pressure_pa"])
+    static = _CONDITIONS["static_pressure_pa"]
+    omega = 2.0 * math.pi * 20.0
+    line = 7.5e-3 + 2 * depth
+    kl = omega / gas.speed_of_sound * line
+    z0 = gas.density * gas.speed_of_sound / area
+    ends = [
+        omega
+        * z0
+        * (
+            (mic.front_cavity_volume_m3 - area * depth)
+            / (gas.heat_capacity_ratio * static)
+            + _equivalent_volume(mic, 20.0) / (kappa_r * static)
+        )
+        for mic in mics[:2]
+    ]
+    expected = z0 / (
+        1j
+        * (
+            (ends[0] + ends[1]) * math.cos(kl)
+            + (1.0 - ends[0] * ends[1]) * math.sin(kl)
+        )
     )
-    expected = 1.0 / (2j * math.pi * 20.0 * compliance)
     deviation = abs(complex(z.adiabatic_impedance_pa_s_m3[0]) / expected - 1.0)
-    return numeric(
+    return exact(
         0.0,
         deviation,
-        1e-5,
+        scale=1.0,
         places=8,
-        expected_label="the compliances of the line, rho c**2, to (k l0)**2",
-        computed_label=f"relative deviation {deviation:.2e}",
+        expected_label="the compliances of the line, rho c**2, with its (k l0)**2 terms",
+        computed_label=f"relative deviation {residue_text(deviation, spec='.2e')}",
     )
 
 
@@ -650,18 +669,23 @@ def _chk_formula_3_4() -> Outcome:
     "IEC 61094-2:2009 Formula (A.1)",
     "Heat-conduction factor from isothermal (kappa) to adiabatic (1) in the large-volume coupler of Table C.2",
     basis=Basis.CLOSED_FORM,
-    bound="the next term of the series, of order 1e-11 at 1 MHz",
 )
 def _chk_formula_a1() -> Outcome:
-    """At 1e-6 Hz the cavity is isothermal and Delta_H = kappa; at 1 MHz it
+    """At 1e-12 Hz the cavity is isothermal and Delta_H = kappa; at 100 MHz it
     tends to adiabatic, where Formula (A.1) is evaluated here with E_V from
-    Formula (A.2), the series in S = (1 - j)/(2 sqrt(pi X)) whose next term
-    is of order 1e-11 there. Both are held at a numerical tolerance.
+    Formula (A.2), the series in S = (1 - j)/(2 sqrt(pi X)).
+
+    What either limit neglects is below machine rounding there. Re E_V falls
+    as X^2 and Im E_V as X (4.8e-12 and 1.9e-6 at 1e-6 Hz), and the modulus
+    of Delta_H/kappa takes the first to first order and the second squared,
+    so at 1e-12 Hz both leave a term near 1e-24. The series of (A.2) stops at
+    S^3, and its next term goes as |S|^4 = 1/(2 pi X)^2: it moves Delta_H by
+    3.1e-15 at 1 MHz and by 1e4 times less at 100 MHz.
     """
     coupler = _large_volume()
     gas = _air()
     heat = metrology.heat_conduction_correction(
-        [1.0e-6, 1.0e6],
+        [1.0e-12, 1.0e8],
         volume_m3=coupler.cavity_volume_m3,
         surface_area_m2=coupler.cavity_surface_m2,
         length_to_diameter_ratio=coupler.length_m / coupler.diameter_m,
@@ -670,7 +694,7 @@ def _chk_formula_a1() -> Outcome:
     kappa = gas.heat_capacity_ratio
     ratio = coupler.length_m / coupler.diameter_m
     length = coupler.cavity_volume_m3 / coupler.cavity_surface_m2
-    x = 1.0e6 * length**2 / (kappa * gas.thermal_diffusivity)
+    x = 1.0e8 * length**2 / (kappa * gas.thermal_diffusivity)
     s = (1.0 - 1.0j) / (2.0 * math.sqrt(math.pi * x))
     d1 = (math.pi * ratio**2 + 8.0 * ratio) / (math.pi * (2.0 * ratio + 1.0) ** 2)
     d2 = (ratio**3 - 6.0 * ratio**2) / (
@@ -681,14 +705,12 @@ def _chk_formula_a1() -> Outcome:
     low = abs(complex(heat.volume_factor[0])) / kappa - 1.0
     high = abs(complex(heat.volume_factor[1]) / adiabatic - 1.0)
     worst = max(abs(low), high)
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=1.0,
         places=13,
-        expected_label=(
-            "kappa at 1e-6 Hz; Formulas (A.1) and (A.2) at 1 MHz; relative +/-1e-9"
-        ),
+        expected_label="kappa at 1e-12 Hz; Formulas (A.1) and (A.2) at 100 MHz",
         computed_label=f"max relative deviation {residue_text(worst, spec='.2e')}",
     )
 

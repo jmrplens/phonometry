@@ -23,10 +23,20 @@ from __future__ import annotations
 import math
 
 import numpy as np
+import scipy.signal as sg
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, exact, numeric, register
+from ..registry import (
+    MACHINE_EPSILON,
+    Basis,
+    Outcome,
+    bounded,
+    exact,
+    fft_rounding,
+    numeric,
+    register,
+)
 
 _SPECTRA = "Calibrated spectral analysis (Bendat & Piersol)"
 
@@ -224,8 +234,7 @@ def _chk_multitaper_white_level() -> Outcome:
     _SPECTRA,
     "Percival & Walden 1993, Eq. (369a) tone calibration",
     "Multitaper 'spectrum' scaling reads a sinusoid peak at A^2/2",
-    basis=Basis.CLOSED_FORM,
-    bound="the multitaper estimate of a tone's peak",
+    basis=Basis.SIMULATION,
 )
 def _chk_multitaper_tone_peak() -> Outcome:
     fs = _spectra_fs()
@@ -383,16 +392,39 @@ _TIME_FREQ = "Time-frequency analysis (Bendat & Piersol)"
     "Bendat & Piersol, Random Data 4e Eq. (12.173)",
     "Spectrogram of an on-bin tone reads its mean square A^2/2 in every column",
     basis=Basis.CLOSED_FORM,
-    bound="the rounding of 1024-point FFTs, log2(N) eta relative to the norm (Higham, Thm 24.2), carried to the bin and the mean of the frames",
+    bound=(
+        "the rounding of each column's 1024-point FFT, L eta of its norm with "
+        "L = log2 N stages (Higham, Thm 24.2), carried to the bin and doubled "
+        "for its square"
+    ),
+    bound_es=(
+        "el redondeo de la FFT de 1024 puntos de cada columna, L eta de su norma "
+        "con L = log2 N etapas (Higham, teorema 24.2), llevado al bin y duplicado "
+        "por su cuadrado"
+    ),
 )
 def _chk_spectrogram_tone_mean_square() -> Outcome:
     fs = _spectra_fs()
-    t = np.arange(int(4 * fs)) / fs
-    x = 2.0 * np.cos(2.0 * np.pi * 1024.0 * t)  # bin 128 of a 1024-segment
+    samples = np.arange(int(4 * fs))
+    # Bin 128 of a 1024-segment. The phase is reduced to a turn exactly,
+    # 1024 n mod fs over fs, so the tone carries no rounding of an argument
+    # of 2.6e4 rad.
+    x = 2.0 * np.cos(2.0 * np.pi * (np.mod(1024.0 * samples, fs) / fs))
     res = ph.signals.spectrogram(x, fs, nperseg=1024, scaling="spectrum")
     b = int(np.argmin(np.abs(res.frequencies - 1024.0)))
     worst = res.power[b][int(np.argmax(np.abs(res.power[b] - 2.0)))]
-    return numeric(2.0, float(worst), 1e-12, rel=True, places=6)
+    # A column is the FFT of a Hann-tapered segment w x of the amplitude-2
+    # tone: its bin holds 2 sum(w)/2 and its norm is sqrt(N) ||w x||, the
+    # taper and the synthesis counted as two more stages; the square doubles
+    # the share.
+    window = sg.get_window("hann", 1024)
+    share = (
+        fft_rounding(1024, stages=2)
+        * math.sqrt(1024.0)
+        * float(np.linalg.norm(window * x[:1024]))
+        / float(np.sum(window))
+    )
+    return bounded(2.0, float(worst), bound=2.0 * 2.0 * share, places=6)
 
 
 @register(
@@ -414,8 +446,18 @@ def _chk_spectrogram_parseval_cola() -> Outcome:
 @register(
     _TIME_FREQ,
     "Bendat & Piersol, Random Data 4e Eqs. (11.128)-(11.130)",
-    "Zoom FFT tone amplitude = demodulate-decimate-DFT chain, machine precision",
+    "Zoom FFT tone amplitude = demodulate-decimate-DFT chain",
     basis=Basis.CLOSED_FORM,
+    bound=(
+        "the rounding of the two chains carried to the bin: the phase of the "
+        "demodulation, u theta, a direct DFT, gamma_M, and the FFT, L eta of "
+        "its norm (Higham, Thm 24.2)"
+    ),
+    bound_es=(
+        "el redondeo de las dos cadenas llevado al bin: la fase de la "
+        "demodulación, u theta, una DFT directa, gamma_M, y la FFT, L eta de su "
+        "norma (Higham, teorema 24.2)"
+    ),
 )
 def _chk_zoom_fft_demodulation_chain() -> Outcome:
     fs = _spectra_fs()
@@ -434,7 +476,21 @@ def _chk_zoom_fft_demodulation_chain() -> Outcome:
     m = np.arange(v.size)
     bin50 = np.sum(v * np.exp(-2j * np.pi * 50.0 * m / v.size))
     amp_bp = 2.0 * abs(bin50) / v.size
-    return exact(amp_bp, float(res.amplitude[peak]), places=6)
+    # Both chains carry, relative to the norm of the decimated transform, the
+    # rounding of the demodulating phase, up to u theta at theta = 2 pi 1000
+    # (n - 1)/fs = 3141 rad on each side; this side's direct DFT of M = 256
+    # points, gamma_M plus u times its largest phase, 313 rad; and the
+    # library's FFT, L eta. The bin of the tone holds amp M/2 of a norm
+    # sqrt(M) ||v||.
+    u = MACHINE_EPSILON / 2.0
+    size = v.size
+    demodulation = 2.0 * u * 2.0 * math.pi * 1000.0 * (n - 1) / fs
+    direct = size * u / (1.0 - size * u) + u * 2.0 * math.pi * 50.0 * (size - 1) / size
+    relative = demodulation + direct + fft_rounding(size, stages=1)
+    carried = (
+        relative * math.sqrt(size) * float(np.linalg.norm(v)) / (amp_bp * size / 2.0)
+    )
+    return bounded(amp_bp, float(res.amplitude[peak]), bound=amp_bp * carried, places=6)
 
 
 # ===========================================================================
@@ -459,8 +515,7 @@ def _corr_fractional_pair(seed: int, shift: float) -> tuple[np.ndarray, np.ndarr
     _CORRELATION,
     "Bendat & Piersol, Random Data 4e Eq. (5.21)",
     "Cross-correlation peak of a 16-sample pure delay, samples",
-    basis=Basis.CLOSED_FORM,
-    bound="the delay estimator's interpolation of the correlation peak",
+    basis=Basis.SIMULATION,
 )
 def _chk_tde_integer_delay() -> Outcome:
     fs = _corr_fs()
@@ -541,8 +596,7 @@ def _chk_correlation_random_error_example_8_5() -> Outcome:
     _CORRELATION,
     "Bendat & Piersol, Random Data 4e Table 13.1",
     "Hilbert transform of cos recovers sin: max interior error",
-    basis=Basis.CLOSED_FORM,
-    bound="the FFT Hilbert transform of a finite record, read away from its ends",
+    basis=Basis.SIMULATION,
 )
 def _chk_hilbert_cos_to_sin() -> Outcome:
     fs = _corr_fs()
@@ -563,8 +617,7 @@ def _chk_hilbert_cos_to_sin() -> Outcome:
     _CORRELATION,
     "Bendat & Piersol, Random Data 4e Eq. (13.27)",
     "Envelope of an AM waveform recovers 1 + m*cos(2pi*fm*t) exactly",
-    basis=Basis.CLOSED_FORM,
-    bound="the FFT Hilbert transform of a finite record, read away from its ends",
+    basis=Basis.SIMULATION,
 )
 def _chk_am_envelope_exact() -> Outcome:
     fs = _corr_fs()
@@ -862,15 +915,15 @@ def _chk_rice_apparent_frequency_lowpass() -> Outcome:
     _RANDOM_DATA,
     "Bendat & Piersol, Random Data 4e Example 5.14 / Eq. (5.206)",
     "Prob[positive peak > 4 sigma] of a narrow bandwidth record",
-    basis=Basis.CLOSED_FORM,
-    bound="the Hann window's resolution bias of the irregularity factor, (2/3)(df/f0)^2 = 2.9e-6 relative",
+    basis=Basis.SIMULATION,
 )
 def _chk_rice_narrowband_peak_exceedance() -> Outcome:
     fs = 8192.0
     t = np.arange(1 << 16) / fs
     # Welch moments over the whole record: the Hann resolution bias of the
     # irregularity factor, (2/3)(df/f0)^2 = 2.9e-6 relative at df = 0.125 Hz,
-    # is the only departure from exp(-8); the tolerance bounds it 3.5 times.
+    # is the only departure from exp(-8): an estimator's bias, which the
+    # tolerance bounds 3.5 times.
     res = ph.metrology.peak_statistics(
         np.sin(2.0 * np.pi * 60.0 * t), fs, nperseg=t.size
     )

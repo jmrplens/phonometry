@@ -46,6 +46,7 @@ from ..registry import (
     Basis,
     Outcome,
     _fmt,
+    bounded,
     cell_print,
     count,
     exact,
@@ -1682,15 +1683,11 @@ def _register_two_impulse_cell(
         standard,
         f"{quantity} of two impulses 100 ms apart, {_THIRD_100.name}: "
         "largest error of 8 positions on the sample grid",
-        # The energy ratios are exact on paper and the band filter spills a
-        # little of each arrival across the boundary; the centre time carries
-        # the bias of the band filter, which no closed form bounds.
-        basis=Basis.CLOSED_FORM if quantity != "Ts" else Basis.SIMULATION,
-        bound=(
-            "the band filter's spill of each arrival across the boundary"
-            if quantity != "Ts"
-            else None
-        ),
+        # The energy ratios are exact on paper, but the band filter spills a
+        # little of each arrival across the boundary, and the centre time
+        # carries the filter's bias: estimates through a filter, which no
+        # closed form bounds.
+        basis=Basis.SIMULATION,
     )(worst_row)
 
 
@@ -3399,11 +3396,16 @@ def _chk_iso7626_mobility_peak() -> Outcome:
     "ISO 7626-1:2011 Table 1 / 3.1.2",
     "Closed-form SDOF static receptance H(0) = 1/k  (k=8000 N/m)",
     basis=Basis.CLOSED_FORM,
-    bound="the first term the static limit neglects, at 1e-6 Hz",
 )
 def _chk_iso7626_static_receptance() -> Outcome:
+    # Re H = (1/k)(1 - x)/((1 - x)^2 + y^2) with x = m w^2/k and y = c w/k,
+    # which is (1/k)(1 + x - y^2 + ...): at 1e-6 Hz the terms in x and y^2,
+    # 1e-14 and 1.5e-20 of 1/k, are kept, and the rest, of order x^2, is
+    # far below machine rounding.
+    omega = 2.0 * math.pi * 1e-6
+    x, y = _MOB_M * omega**2 / _MOB_K, _MOB_C * omega / _MOB_K
     h = complex(ph.vibration.sdof_receptance(1e-6, _MOB_M, _MOB_K, _MOB_C))
-    return numeric(1.0 / _MOB_K, h.real, 1e-6, unit="m/N", rel=True, places=8)
+    return exact((1.0 + x - y**2) / _MOB_K, h.real, unit="m/N", places=8)
 
 
 @register(
@@ -3573,7 +3575,14 @@ def _chk_iso140_9_normalization() -> Outcome:
     "Vigran (2008) Eqs. (9.18)-(9.20)",
     "Plenum model: Eq. (9.18) converges to Eq. (9.20) as the damping vanishes",
     basis=Basis.CLOSED_FORM,
-    bound="the attenuation of 1e-5 per metre that the undamped limit neglects",
+    bound=(
+        "the attenuation the undamped limit neglects, 20 lg(e) a L for "
+        "a = 1e-5 per metre over the 4.75 m ceiling"
+    ),
+    bound_es=(
+        "la atenuación que desprecia el límite sin amortiguamiento, 20 lg(e) a L "
+        "para a = 1e-5 por metro sobre el techo de 4.75 m"
+    ),
 )
 def _chk_vigran_plenum_convergence() -> Outcome:
     # Vigran prints the geometry of his own example (LS = LR = 4.75 m,
@@ -3585,18 +3594,22 @@ def _chk_vigran_plenum_convergence() -> Outcome:
     undamped = ph.building.plenum_flanking_reduction_index(
         [50.0], [100.0], ceiling_length=4.75, plenum_height_m=0.43
     )
+    attenuation = 1e-5
     attenuated = ph.building.plenum_flanking_reduction_index(
         [50.0],
         [100.0],
         ceiling_length=4.75,
         plenum_height_m=0.43,
-        attenuation_source_per_m=[1e-5],
-        attenuation_receiving_per_m=[1e-5],
+        attenuation_source_per_m=[attenuation],
+        attenuation_receiving_per_m=[attenuation],
     )
-    return numeric(
+    # The attenuation raises the index by 20 lg(e) a L to first order, 4.1e-4
+    # dB, and the second-order term lowers it: the first-order term bounds
+    # what the limit neglects.
+    return bounded(
         float(undamped.reduction_index[0]),
         float(attenuated.reduction_index[0]),
-        1e-3,
+        bound=20.0 / math.log(10.0) * attenuation * 4.75,
         unit="dB",
         places=4,
         expected_label="Eq. (9.20) value, reproduced by Eq. (9.18)",
@@ -3806,8 +3819,7 @@ def _iso7626_5_sdof(zeta: float) -> tuple[float, float, float]:
     "Room & building acoustics",
     "ISO 7626-5:2019 8.6",
     "Averaged impact estimate of a 10 % resonator: mag(Y) at 40 Hz = closed form",
-    basis=Basis.CLOSED_FORM,
-    bound="the averaged impact estimate of the mobility on a finite record",
+    basis=Basis.SIMULATION,
 )
 def _chk_iso7626_5_averaged_estimate() -> Outcome:
     force, response = ref.sdof_gaussian_impact(0.1)
@@ -3857,8 +3869,7 @@ def _chk_iso7626_5_averaging_definition() -> Outcome:
     "Room & building acoustics",
     "ISO 7626-5:2019 Annex A Formula (A.2)",
     "Exponential window on force and response: windowed accelerance = A(s + a)",
-    basis=Basis.CLOSED_FORM,
-    bound="the exponential window's truncation of the record",
+    basis=Basis.SIMULATION,
 )
 def _chk_iso7626_5_pole_shift() -> Outcome:
     zeta, rate = 0.005, 20.0
@@ -3886,8 +3897,7 @@ def _chk_iso7626_5_pole_shift() -> Outcome:
     "Room & building acoustics",
     "ISO 7626-5:2019 Annex A Formula (A.3)",
     "Damping of a 0.5 % resonator after a 5 1/s window, corrected by (A.3) as printed",
-    basis=Basis.CLOSED_FORM,
-    bound="the modal fit of the windowed record",
+    basis=Basis.SIMULATION,
 )
 def _chk_iso7626_5_formula_a3() -> Outcome:
     zeta, rate = 0.005, 5.0
@@ -3914,8 +3924,7 @@ def _chk_iso7626_5_formula_a3() -> Outcome:
     "Room & building acoustics",
     "ISO 7626-5:2019 Annex A",
     "Damping back from a 20 1/s window, the pole moved back by a: 0.5 %",
-    basis=Basis.CLOSED_FORM,
-    bound="the modal fit of the windowed record",
+    basis=Basis.SIMULATION,
 )
 def _chk_iso7626_5_exact_damping() -> Outcome:
     force, response = ref.sdof_gaussian_impact(0.005)
@@ -3932,8 +3941,7 @@ def _chk_iso7626_5_exact_damping() -> Outcome:
     "Room & building acoustics",
     "ISO 7626-5:2019 Annex A",
     "Corrected mobility peak of a 0.5 % resonator after a 20 1/s window = 1/c",
-    basis=Basis.CLOSED_FORM,
-    bound="the modal fit of the windowed record",
+    basis=Basis.SIMULATION,
 )
 def _chk_iso7626_5_corrected_peak() -> Outcome:
     zeta = 0.005
@@ -4323,7 +4331,14 @@ def _chk_iso10846_5_massless_spring() -> Outcome:
     "ISO 10846-5:2008 6.2",
     "f_UL of a 1 MN/m spring under a 2 kg plate: 2 dB below the 1 Hz to 20 Hz value (closed form)",
     basis=Basis.CLOSED_FORM,
-    bound="the chord between the two sweep lines the crossing falls between",
+    bound=(
+        "the chord between the two sweep lines the crossing falls between, "
+        "(du^2/8) max|M''| over the least slope, times f"
+    ),
+    bound_es=(
+        "la cuerda entre las dos líneas del barrido entre las que cae el cruce, "
+        "(du^2/8) max|M''| entre la menor pendiente, por f"
+    ),
 )
 def _chk_iso10846_5_upper_limiting_frequency() -> Outcome:
     res = _iso10846_5_mass_loaded()
@@ -4335,10 +4350,10 @@ def _chk_iso10846_5_upper_limiting_frequency() -> Outcome:
         2.0 * math.pi
     )
     f_ul = res.upper_limiting_frequency_hz
-    return numeric(
+    return bounded(
         expected,
         math.nan if f_ul is None else f_ul,
-        _chord_bound(
+        bound=_chord_bound(
             lambda f: (
                 20.0
                 * np.log10(
@@ -4472,7 +4487,14 @@ def _chk_iso10846_4_rigid_block() -> Outcome:
     "ISO 10846-4:2003 Inequality (5) / ISO 10846-3:2002 Inequality (3)",
     "f3 of m2,eff = m2(1 + (f/3 kHz)²): the 1 dB crossing, 3000·√(10^(1/20) - 1) Hz",
     basis=Basis.CLOSED_FORM,
-    bound="the chord between the two sweep lines the crossing falls between",
+    bound=(
+        "the chord between the two sweep lines the crossing falls between, "
+        "(du^2/8) max|M''| over the least slope, times f"
+    ),
+    bound_es=(
+        "la cuerda entre las dos líneas del barrido entre las que cae el cruce, "
+        "(du^2/8) max|M''| entre la menor pendiente, por f"
+    ),
 )
 def _chk_iso10846_4_f3() -> Outcome:
     fc, m2 = 3000.0, 20.0
@@ -4493,7 +4515,9 @@ def _chk_iso10846_4_f3() -> Outcome:
     bound = _chord_bound(
         lambda x: 1.0 - 20.0 * np.log10(1.0 + (x / fc) ** 2), f, expected
     )
-    return numeric(expected, math.nan if f3 is None else f3, bound, unit="Hz", places=6)
+    return bounded(
+        expected, math.nan if f3 is None else f3, bound=bound, unit="Hz", places=6
+    )
 
 
 @register(
@@ -5017,13 +5041,16 @@ def _worst_share(computed: ArrayLike, printed: ArrayLike, allowance: float) -> f
     "EN 12354-5:2009 Formula (19b/19c)",
     "Coupling term → force-source limit 10 lg(mag(Ys)/Re{Yi}) as mag(Ys) ≫ mag(Yi)",
     basis=Basis.CLOSED_FORM,
-    bound="the first term the force-source limit neglects, 2 (10/ln 10) |Yi/Ys| = 8.7e-12 dB",
 )
 def _chk_en12354_5_coupling_limit() -> Outcome:
+    # 10 lg(|Ys + Yi|^2/(|Ys| Re{Yi})) is the limit 10 lg(|Ys|/Re{Yi}) plus
+    # 20 lg|1 + Yi/Ys| exactly, the term the limit neglects (8.7e-12 dB
+    # here), which the row keeps.
     ys, yi = 1e-3 + 0j, 1e-15 + 0j
     dc = float(ph.building.coupling_term(ys, yi))
     limit = float(ph.building.coupling_term_force_source(ys, yi))
-    return numeric(limit, dc, 1e-9, unit="dB", places=12)
+    neglected = 20.0 / math.log(10.0) * math.log1p((yi / ys).real)
+    return exact(limit + neglected, dc, unit="dB", places=12)
 
 
 @register(

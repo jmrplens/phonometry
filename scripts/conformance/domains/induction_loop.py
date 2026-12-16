@@ -57,6 +57,7 @@ from ..registry import (
     LEVEL_SCALE,
     Basis,
     Outcome,
+    bounded,
     exact,
     mask,
     numeric,
@@ -512,6 +513,14 @@ def _chk_overload_offset() -> Outcome:
     f"{_60118_A1} 10.3.2",
     "Sweep end where the voltage of a 0.69 ohm, 109 uH loop doubles, Hz",
     basis=Basis.CLOSED_FORM,
+    bound=(
+        "brentq's stopping tolerance on the crossing the library finds, "
+        "xtol 1e-9 Hz plus rtol 1e-12 of the frequency"
+    ),
+    bound_es=(
+        "la tolerancia de parada de brentq sobre el cruce que encuentra la "
+        "biblioteca, xtol 1e-9 Hz más rtol 1e-12 de la frecuencia"
+    ),
 )
 def _chk_overload_doubling() -> Outcome:
     resistance, inductance = 0.69, 109e-6
@@ -520,9 +529,13 @@ def _chk_overload_doubling() -> Outcome:
     )
     w1 = 2.0 * math.pi * 1000.0 * inductance
     closed = math.sqrt(3.0 * resistance**2 + 4.0 * w1**2) / (2.0 * math.pi * inductance)
-    return exact(
+    # The library finds the crossing with brentq(xtol=1e-9, rtol=1e-12), an
+    # iteration that stops within xtol + rtol |f| of the root.
+    xtol, rtol = 1e-9, 1e-12
+    return bounded(
         closed,
         result.doubling_frequency_hz,
+        bound=xtol + rtol * closed,
         unit="Hz",
         places=3,
         expected_label=f"{closed:.3f} Hz, where |Z| is twice its 1 kHz value",

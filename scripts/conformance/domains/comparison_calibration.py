@@ -1305,8 +1305,7 @@ def _chk_stepped_sine_large_room() -> Outcome:
     _IEC61094,
     "IEC 61094-8:2012 B.2.1, Formulas (B.2) and (B.3); 8.6",
     "A reflection removed by the time window, on data simulated with and without it, 6 frequencies",
-    basis=Basis.CLOSED_FORM,
-    bound="the stepped-sine record's frequency step and its time window",
+    basis=Basis.SIMULATION,
 )
 def _chk_time_selective() -> Outcome:
     """8.6: "a target response can be simulated with and without the

@@ -17,7 +17,7 @@ from scipy import special
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, exact, numeric, register
+from ..registry import Basis, Outcome, exact, register
 
 _ELECTROACOUSTICS = "Electroacoustics"
 
@@ -57,15 +57,17 @@ def _chk_piston_reactance() -> Outcome:
     "Beranek & Mellow 2e Eq. (13.117) (low-frequency limit)",
     "R1 -> (ka)^2/2 as ka -> 0 (x = 0.02, ka = 0.01)",
     basis=Basis.CLOSED_FORM,
-    bound="the first term the low-frequency limit neglects, x^4/192 = 8.3e-10",
 )
 def _chk_piston_resistance_limit() -> Outcome:
+    # R1(x) = 1 - 2 J1(x)/x = x^2/8 - x^4/192 + x^6/9216 - x^8/737280 + ...,
+    # an alternating series of falling terms: the limit (ka)^2/2 = x^2/8 and
+    # the two terms after it are kept, and the rest, at most
+    # x^8/737280 = 3.5e-20, is below machine rounding of 5e-5.
     ka = 0.01
-    return numeric(
-        ka**2 / 2.0,
-        float(ph.electroacoustics.piston_resistance(2.0 * ka)),
-        1e-4,
-        rel=True,
+    x = 2.0 * ka
+    return exact(
+        x**2 / 8.0 - x**4 / 192.0 + x**6 / 9216.0,
+        float(ph.electroacoustics.piston_resistance(x)),
         places=8,
     )
 

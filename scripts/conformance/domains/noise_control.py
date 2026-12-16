@@ -356,14 +356,21 @@ def _chk_rectangular_duct_cut_on() -> Outcome:
     "Bies 5e Eqs. (7.103), (7.111) (enclosure, fully absorbing limit)",
     "Enclosure correction C -> 10 lg 0.3 = -5.23 dB as alpha_i -> 1",
     basis=Basis.CLOSED_FORM,
-    bound="the first term the limit neglects, 1.7e-11 dB at alpha_i = 1 - 1e-12",
 )
 def _chk_enclosure_floor() -> Outcome:
-    # alpha_i = 1 - 1e-12: the term the limit drops, 10 lg(1 + S_E (1 - a) /
-    # (0.3 S_i a)), is then 1.7e-11 dB, under the numerical tolerance.
-    res = ph.noise_control.enclosure_insertion_loss([40.0], 6.0, 5.0, 1.0 - 1e-12)
-    return numeric(
-        10.0 * math.log10(0.3), float(res.correction[0]), 1e-9, unit="dB", places=12
+    # alpha_i = 1 - 1e-12: the correction is the limit 10 lg 0.3 plus exactly
+    # the term it drops, 10 lg(1 + S_E (1 - a)/(0.3 S_i a)), 1.7e-11 dB here,
+    # which the row keeps.
+    alpha = 1.0 - 1e-12
+    res = ph.noise_control.enclosure_insertion_loss([40.0], 6.0, 5.0, alpha)
+    neglected = (
+        10.0 / math.log(10.0) * math.log1p(6.0 * (1.0 - alpha) / (0.3 * 5.0 * alpha))
+    )
+    return exact(
+        10.0 * math.log10(0.3) + neglected,
+        float(res.correction[0]),
+        unit="dB",
+        places=12,
     )
 
 

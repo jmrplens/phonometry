@@ -58,12 +58,12 @@ def _chk_leq_sine() -> Outcome:
     "Levels & dosimetry",
     "IEC 61252:1993 (LEX,8h)",
     "8 h exposure to 90 dB(A) noise",
-    basis=Basis.CLOSED_FORM,
-    bound="the digital A-weighting's response at 1 kHz, -6.1e-4 dB, and its settling on a 2 s tone",
+    basis=Basis.SIMULATION,
 )
 def _chk_lex_8h() -> Outcome:
-    # Eight hours at 90 dB(A) are an LEX,8h of 90 dB by definition; the digital
-    # A-weighting at 1 kHz is held to a numerical tolerance.
+    # Eight hours at 90 dB(A) are an LEX,8h of 90 dB by definition; the record
+    # is read through the digital A-weighting, whose response at 1 kHz
+    # (-6.1e-4 dB) and settling on a 2 s tone make it an estimate.
     rms = 2e-5 * 10 ** (90.0 / 20.0)
     x = math.sqrt(2) * rms * _tone(1000.0, seconds=2.0)
     computed = float(ph.signals.lex_8h(x, _FS, duration_hours=8.0))

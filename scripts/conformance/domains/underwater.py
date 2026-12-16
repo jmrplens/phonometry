@@ -19,13 +19,20 @@ mistake.
 from __future__ import annotations
 
 import math
-import sys
 
 import numpy as np
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, exact, numeric, register
+from ..registry import (
+    Basis,
+    Outcome,
+    bounded,
+    exact,
+    machine_rounding,
+    numeric,
+    register,
+)
 
 _UNDERWATER = "Underwater acoustics (ISO 18405/17208/18406)"
 
@@ -373,7 +380,14 @@ def _chk_uwp_unesco_canonical() -> Outcome:
     "Medwin (1975) sound speed (Ainslie Eqs. 1.2-1.4)",
     "∂c/∂T at 10 °C, neglecting the bracketed terms, m/s per °C",
     basis=Basis.CLOSED_FORM,
-    bound="the central difference of step h = 1e-5, h^2 |c'''|/6 + eps |c|/h = 3.3e-8",
+    bound=(
+        "the central difference of step h = 1e-5, h^2 |c'''|/6, and machine "
+        "rounding of the two speeds carried over 2h"
+    ),
+    bound_es=(
+        "la diferencia central de paso h = 1e-5, h^2 |c'''|/6, y el redondeo de "
+        "máquina de las dos velocidades llevado a 2h"
+    ),
 )
 def _chk_uwp_medwin_derivative() -> Outcome:
     # Oracle: Ainslie prints "∂c/∂T ≈ 4.6 − 0.110·T", i.e. 3.5 m/s per °C at
@@ -386,10 +400,14 @@ def _chk_uwp_medwin_derivative() -> Outcome:
         sea_water_sound_speed(10.0 + h, 35.0, 0.0, model="medwin")
         - sea_water_sound_speed(10.0 - h, 35.0, 0.0, model="medwin")
     ) / (2.0 * h)
-    # h^2 |c'''|/6 is 2.9e-14 here; the rounding of the two speeds over 2h,
-    # eps |c|/h, is 3.3e-8 and is the whole bound.
-    bound = h**2 * 6.0 * 2.9e-4 / 6.0 + sys.float_info.epsilon * 1500.0 / h
-    return numeric(3.5, grad - 3.0 * 2.9e-4 * 100.0, bound, unit="m/s per °C", places=4)
+    # h^2 |c'''|/6 is 2.9e-14 here. Each speed is a direct evaluation, exact
+    # to machine rounding of its 1490 m/s, and the two roundings carried over
+    # 2h are the rest of the bound, 1.1e-6.
+    speed = sea_water_sound_speed(10.0, 35.0, 0.0, model="medwin")
+    bound = h**2 * 6.0 * 2.9e-4 / 6.0 + 2.0 * machine_rounding(speed) / (2.0 * h)
+    return bounded(
+        3.5, grad - 3.0 * 2.9e-4 * 100.0, bound=bound, unit="m/s per °C", places=4
+    )
 
 
 _UW_WESTON = "Underwater propagation regimes (Weston flux theory)"
@@ -430,7 +448,14 @@ def _chk_uww_eta_mud() -> Outcome:
     "Range-averaged PL in an ideal 100 m waveguide at 100 Hz, 20-30 km, against "
     "the sum of its 13 modes, dB",
     basis=Basis.CLOSED_FORM,
-    bound="the grid convergence index of the modes between 2000 and 8000 depth points",
+    bound=(
+        "the grid convergence index of the library's modes between 2000 and "
+        "8000 depth points (Fs = 3, order 2)"
+    ),
+    bound_es=(
+        "el índice de convergencia de malla de los modos de la biblioteca entre "
+        "2000 y 8000 puntos en profundidad (Fs = 3, orden 2)"
+    ),
 )
 def _chk_uww_flux_vs_modes() -> Outcome:
     """The range-averaged field of the library's normal modes against the sum
@@ -473,7 +498,7 @@ def _chk_uww_flux_vs_modes() -> Outcome:
         )
         ana.append(np.mean(np.abs(4.0 * math.pi * p) ** 2))
     expected = -10.0 * math.log10(float(np.mean(ana)))
-    return numeric(expected, numeric_pl, 1.8e-4, unit="dB", places=5)
+    return bounded(expected, numeric_pl, bound=1.8e-4, unit="dB", places=5)
 
 
 _UW_FAUNA = "Marine-mammal auditory weighting (NMFS / Southall)"
@@ -560,7 +585,14 @@ _UW_NUM = "Underwater numerical propagation (modes / rays / PE)"
     "Normal modes vs ideal waveguide",
     "Fundamental horizontal wavenumber kr1 at 20 Hz, 100 m (analytic), rad/m",
     basis=Basis.CLOSED_FORM,
-    bound="the h^2 term of the finite-difference depth grid",
+    bound=(
+        "the three-point depth grid, (pi/D)^4 h^2/(24 kr1), and the eigensolver's "
+        "rounding of the operator"
+    ),
+    bound_es=(
+        "la malla de tres puntos en profundidad, (pi/D)^4 h^2/(24 kr1), y el "
+        "redondeo del operador en el cálculo de autovalores"
+    ),
 )
 def _chk_uwn_modes() -> Outcome:
     d, c, f = 100.0, 1500.0, 20.0
@@ -575,9 +607,18 @@ def _chk_uwn_modes() -> Outcome:
         bottom="pressure-release",
         n_depth_points=800,
     )
-    h = d / 800
-    tol = 1.25 * (math.pi / d) ** 4 * h**2 / (24.0 * kr1)
-    return numeric(kr1, float(res.wavenumbers[0]), tol, unit="rad/m", places=12)
+    # 800 points from the surface to the bottom: 799 steps. The three-point
+    # depth operator has the eigenvalue (2/h)^2 sin^2(gamma h/2) for the
+    # gamma = pi/D of the continuum, short of gamma^2 by at most
+    # gamma^4 h^2/12, so kr moves up by at most gamma^4 h^2/(24 kr1). The
+    # tridiagonal eigensolver adds machine rounding of the operator's norm,
+    # 4/h^2 + k^2, carried to kr through 1/(2 kr1).
+    h = d / 799
+    grid = (math.pi / d) ** 4 * h**2 / (24.0 * kr1)
+    solver = machine_rounding(4.0 / h**2 + k**2) / (2.0 * kr1)
+    return bounded(
+        kr1, float(res.wavenumbers[0]), bound=grid + solver, unit="rad/m", places=12
+    )
 
 
 @register(
@@ -610,7 +651,14 @@ def _chk_uwn_modes_absolute() -> Outcome:
     "Ray tracing vs linear gradient",
     "Turning depth of a 10° ray, c = 1500 + 0.05z (circular arc), m",
     basis=Basis.CLOSED_FORM,
-    bound="the ray step's dr^2/(2R)",
+    bound=(
+        "the ray sampled every dr, its apex within dr/2 of a sample: the "
+        "sagitta (dr/2)^2/(2R) of the circular arc"
+    ),
+    bound_es=(
+        "el rayo muestreado cada dr, con el vértice a menos de dr/2 de una "
+        "muestra: la sagita (dr/2)^2/(2R) del arco de circunferencia"
+    ),
 )
 def _chk_uwn_rays() -> Outcome:
     c0, g = 1500.0, 0.05
@@ -626,7 +674,7 @@ def _chk_uwn_rays() -> Outcome:
     )
     radius = 1.0 / (xi * g)
     tol = (10_500.0 / 20_000 / 2.0) ** 2 / (2.0 * radius)
-    return numeric(z_turn, float(res.depths[0].max()), tol, unit="m", places=8)
+    return bounded(z_turn, float(res.depths[0].max()), bound=tol, unit="m", places=8)
 
 
 @register(
@@ -661,7 +709,14 @@ def _chk_uwn_ray_time() -> Outcome:
     "Parabolic equation vs free field",
     "PE propagation loss at 2 km, homogeneous medium (spherical spreading), dB",
     basis=Basis.CLOSED_FORM,
-    bound="the parabolic equation's depth grid",
+    bound=(
+        "the grid convergence index of the parabolic equation's 8193-point "
+        "depth grid against 16385 points (Fs = 3, order 2)"
+    ),
+    bound_es=(
+        "el índice de convergencia de malla de la malla en profundidad de 8193 "
+        "puntos de la ecuación parabólica frente a 16385 puntos (Fs = 3, orden 2)"
+    ),
 )
 def _chk_uwn_pe() -> Outcome:
     """Spherical spreading on the axis of the source, at the depth of a node.
@@ -672,8 +727,11 @@ def _chk_uwn_pe() -> Outcome:
     whose far-field form departs from 20 lg r by 20 lg(e)/(4 k^2 r^2),
     1.2376e-5 dB at 2 km and 50 Hz, the residue measured to four figures at
     500 m and 1000 m as well. The row expects 20 lg r with that departure,
-    and holds it to the depth grid: 1.4e-9 dB at 8193 points, measured
-    against 16385, which 1e-8 dB bounds.
+    and holds it to the depth grid: 8193 points read 1.40e-9 dB from 16385,
+    whose own residue is 3.3e-11 dB, and the grid convergence index of the
+    coarser grid, Fs |e| r^p/(r^p - 1) with Fs = 3, r = 2 and p = 2, is
+    5.6e-9 dB. The grid converges faster than second order (4097 points read
+    2.3e-3 dB), so the index overstates the error rather than understating it.
     """
     frequency, distance, sound_speed = 50.0, 2000.0, 1500.0
     res = ph.underwater.parabolic_equation(
@@ -690,15 +748,17 @@ def _chk_uwn_pe() -> Outcome:
     r = math.hypot(float(res.ranges[ri]), float(res.depths[zi]) - 10_000.0)
     k = 2.0 * math.pi * frequency / sound_speed
     far_field = 20.0 * math.log10(math.e) / (4.0 * k**2 * r**2)
-    return numeric(
+    refined = 1.40e-9
+    gci = 3.0 * refined * 2.0**2 / (2.0**2 - 1.0)
+    return bounded(
         20.0 * math.log10(r) + far_field,
         float(res.propagation_loss[zi][ri]),
-        1e-8,
+        bound=gci,
         unit="dB",
         places=3,
         expected_label=(
             f"20 lg r + 20 lg(e)/(4 k^2 r^2) = {20.0 * math.log10(r):.6f} + "
-            f"{far_field:.4e} dB (+/-1e-8 dB)"
+            f"{far_field:.4e} dB"
         ),
     )
 
@@ -715,20 +775,42 @@ def _chk_uwn_pe() -> Outcome:
 _UW_SONAR = "Sonar processing gain and detection (Ainslie 2010)"
 
 
+def _long_array_di(x: float) -> tuple[float, float]:
+    """The long-array expansion of DI = 10 lg(x/Phi(x)) and the bound of its rest.
+
+    Phi(x), the integral of sin^2 u/u^2 from 0 to x, is pi/2 less the tail
+    from x on, which integrating by parts three times writes as 1/(2x) +
+    sin(2x)/(4x^2) - cos(2x)/(4x^3), with a rest no larger than 3/(4x^4). The
+    first two terms are the limit 10 lg(2x/pi) and the correction
+    -10 lg(1 - 1/(pi x)) the book gives; the next two are kept here, so the
+    rest is what the row is held to, carried to decibels.
+    """
+    phi = (
+        math.pi / 2.0
+        - 1.0 / (2.0 * x)
+        - math.sin(2.0 * x) / (4.0 * x**2)
+        + math.cos(2.0 * x) / (4.0 * x**3)
+    )
+    rest = 3.0 / (4.0 * x**4)
+    return 10.0 * math.log10(x / phi), 10.0 / math.log(10.0) * rest / (phi - rest)
+
+
 @register(
     _UW_SONAR,
     "Ainslie (2010) Sect. 6.1.2.1, printed folio 267",
     "Line-array DI at broadside, high-frequency limit 10 log10(2L/lambda), dB",
     basis=Basis.CLOSED_FORM,
-    bound="the first term the long-array expansion neglects",
+    bound="the rest of the long-array expansion after its terms in 1/x^3, 3/(4x^4)",
+    bound_es="el resto del desarrollo de la agrupación larga tras sus términos en 1/x^3, 3/(4x^4)",
 )
 def _chk_uw_di_broadside() -> Outcome:
+    # x = pi L/lambda, so 10 lg(2x/pi) is 10 lg(2L/lambda).
     length, wavelength = 100.0, 1.0
-    return numeric(
-        10.0 * math.log10(2.0 * length / wavelength)
-        - 10.0 * math.log10(1.0 - wavelength / (math.pi**2 * length)),
+    expected, rest = _long_array_di(math.pi * length / wavelength)
+    return bounded(
+        expected,
         ph.underwater.array_directivity_index(length, wavelength),
-        1e-5,
+        bound=rest,
         unit="dB",
         places=3,
     )
@@ -739,17 +821,20 @@ def _chk_uw_di_broadside() -> Outcome:
     "Ainslie (2010) Sect. 6.1.2.1, printed folio 267",
     "Line-array DI at endfire, where the footprint halves: 10 log10(4L/lambda), dB",
     basis=Basis.CLOSED_FORM,
-    bound="the first term the long-array expansion neglects",
+    bound="the rest of the long-array expansion after its terms in 1/x^3, 3/(4x^4)",
+    bound_es="el resto del desarrollo de la agrupación larga tras sus términos en 1/x^3, 3/(4x^4)",
 )
 def _chk_uw_di_endfire() -> Outcome:
+    # Endfire doubles the argument, x = 2 pi L/lambda, so the limit
+    # 10 lg(2x/pi) is 10 lg(4L/lambda).
     length, wavelength = 100.0, 1.0
-    return numeric(
-        10.0 * math.log10(4.0 * length / wavelength)
-        - 10.0 * math.log10(1.0 - wavelength / (2.0 * math.pi**2 * length)),
+    expected, rest = _long_array_di(2.0 * math.pi * length / wavelength)
+    return bounded(
+        expected,
         ph.underwater.array_directivity_index(
             length, wavelength, steer_angle_rad=math.pi / 2.0
         ),
-        1e-5,
+        bound=rest,
         unit="dB",
         places=3,
     )
@@ -760,7 +845,11 @@ def _chk_uw_di_endfire() -> Outcome:
     "Ainslie (2010) Eqs. (6.54) and (6.58)",
     "Unsteered DI of a line array at 2L/lambda = 20 against Eq. (6.58), Phi of Eq. (6.54) by quadrature",
     basis=Basis.CLOSED_FORM,
-    bound="quad's absolute target of 1e-14 on Phi",
+    bound="quad's error on Phi, at its absolute target of 1e-14, carried to decibels",
+    bound_es=(
+        "el error de quad sobre Phi, a su objetivo absoluto de 1e-14, llevado a "
+        "decibelios"
+    ),
 )
 def _chk_uw_di_against_approximation() -> Outcome:
     """DI = 10 lg(x/Phi(x)), x = pi G0/2, with Phi the integral of sin^2 u/u^2
@@ -771,14 +860,14 @@ def _chk_uw_di_against_approximation() -> Outcome:
 
     g0 = 20.0
     x = math.pi * g0 / 2.0
-    phi = quad(
+    phi, error = quad(
         lambda v: (math.sin(v) / v) ** 2 if v else 1.0, 0.0, x, limit=400, epsabs=1e-14
-    )[0]
+    )
     approximation = 10.0 * math.log10(x / phi)
-    return numeric(
+    return bounded(
         approximation,
         ph.underwater.array_directivity_index(g0 / 2.0, 1.0),
-        1e-12,
+        bound=10.0 / math.log(10.0) * max(error, 1e-14) / phi,
         unit="dB",
         places=2,
     )

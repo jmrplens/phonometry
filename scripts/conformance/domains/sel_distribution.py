@@ -35,7 +35,7 @@ from scipy import integrate
 
 from phonometry import environment
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, bounded, numeric, register
 
 _ISO13474 = "Impulsive sound exposure distribution (ISO 13474)"
 
@@ -188,7 +188,15 @@ def _chk_lt2() -> Outcome:
     "ISO 13474:2009 Equation (22)",
     "Shift of the Gaussian subclasses at sigma = 5 dB, against the printed integral",
     basis=Basis.CLOSED_FORM,
-    bound="quad's relative target of 1e-13 on the integral, 4.3e-13 dB",
+    bound=(
+        "quad's error on the integral, at its relative target of 1e-13, carried "
+        "to decibels; the tails past 40 sigma are below e^-800"
+    ),
+    bound_es=(
+        "el error de quad sobre la integral, a su objetivo relativo de 1e-13, "
+        "llevado a decibelios; las colas más allá de 40 sigma quedan por debajo "
+        "de e^-800"
+    ),
 )
 def _chk_level_shift() -> Outcome:
     """Equation (22) as printed, integrated numerically, against the closed form.
@@ -202,7 +210,7 @@ def _chk_level_shift() -> Outcome:
     sigma = ref.ISO13474_ANNEX_A_SIGMA_DB
     ln10 = math.log(10.0)
     peak = 0.1 * ln10 * sigma * sigma
-    integral, _ = integrate.quad(
+    integral, error = integrate.quad(
         lambda x: math.exp(0.1 * ln10 * x - x * x / (2.0 * sigma * sigma)),
         peak - 40.0 * sigma,
         peak + 40.0 * sigma,
@@ -213,7 +221,8 @@ def _chk_level_shift() -> Outcome:
     )
     expected = 10.0 * math.log10(integral / (sigma * math.sqrt(2.0 * math.pi)))
     value = environment.turbulence_level_shift(sigma)
-    return numeric(expected, value, 1e-12, unit="dB", places=9)
+    relative = max(error / integral, 1e-13)
+    return bounded(expected, value, bound=10.0 / ln10 * relative, unit="dB", places=9)
 
 
 @register(

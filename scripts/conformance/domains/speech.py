@@ -662,8 +662,7 @@ def _pair_attenuations(ratio: float) -> list[tuple[float, int, int]]:
     "Speech transmission (IEC 60268-16)",
     "IEC 60268-16:2020 A.3.2",
     "Analysis bands: attenuation at the 14 band edges",
-    basis=Basis.CLOSED_FORM,
-    bound="the digital octave filters, whose roll-offs are complementary only to their design accuracy",
+    basis=Basis.SIMULATION,
 )
 def _chk_sti_pair_edges() -> Outcome:
     # A.3.2 on the octave filters of the indirect method: "the roll-offs of

@@ -32,7 +32,17 @@ import phonometry as ph
 if TYPE_CHECKING:
     from phonometry.environment.sources.track_decay import Direction
 
-from ..registry import Basis, Outcome, count, exact, numeric, reaches, register
+from ..registry import (
+    MACHINE_EPSILON,
+    Basis,
+    Outcome,
+    bounded,
+    count,
+    exact,
+    numeric,
+    reaches,
+    register,
+)
 
 _ROLLING_STOCK = "Railway rolling stock noise and its reference track (ISO 3095)"
 
@@ -499,7 +509,14 @@ def _chk_curvature_pit() -> Outcome:
     "Decay rate of a response A(0) exp(-βx) sampled every millimetre over "
     "150 m, against 20 lg e^β, dB/m",
     basis=Basis.CLOSED_FORM,
-    bound="the decay sampled every 1 mm and fitted, against its rate",
+    bound=(
+        "the rounding of Formula 1's sum of 150\u202f000 positive terms, "
+        "gamma_n of itself (Higham, Eq. 4.4)"
+    ),
+    bound_es=(
+        "el redondeo de la suma de 150\u202f000 términos positivos de la fórmula 1, "
+        "gamma_n de sí misma (Higham, ec. 4.4)"
+    ),
 )
 def _chk_exponential_decay() -> Outcome:
     distances = np.arange(0.0, 150.0, 1.0e-3)
@@ -509,12 +526,22 @@ def _chk_exponential_decay() -> Outcome:
         frequencies=[500.0],
         distances=distances,
     )
-    expected = 4.343 * 2.0 * beta
-    return numeric(
+    # Formula 1 sums |A(x_n)|^2 dx_n with dx_n = h inside and h/2 at the
+    # direct response, which for exp(-2 beta x) is (h/2) coth(beta h) to
+    # within exp(-2 beta 150 m) = 1e-30, rather than the 1/(2 beta) of the
+    # integral A.1: the rate is 4.343 (2 beta) tanh(beta h)/(beta h), 1.8e-8 of
+    # itself below 20 lg e^beta's 4.343 (2 beta). A sum of n positive terms,
+    # each rounded, is good to gamma_(n+3) = (n + 3) u/(1 - (n + 3) u) of
+    # itself.
+    step = 1.0e-3
+    expected = 4.343 * 2.0 * beta * math.tanh(beta * step) / (beta * step)
+    terms = distances.size + 3
+    unit_roundoff = MACHINE_EPSILON / 2.0
+    gamma = terms * unit_roundoff / (1.0 - terms * unit_roundoff)
+    return bounded(
         expected,
         float(rate.decay_rates_db_per_m[0]),
-        1e-6,
-        rel=True,
+        bound=expected * gamma,
         unit="dB/m",
         places=4,
     )

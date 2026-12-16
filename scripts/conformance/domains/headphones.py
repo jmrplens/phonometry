@@ -46,8 +46,10 @@ from phonometry.electroacoustics import program_signal as ps
 from phonometry.filters import octave_filter
 
 from ..registry import (
+    MACHINE_EPSILON,
     Basis,
     Outcome,
+    bounded,
     cell_print,
     count,
     exact,
@@ -196,16 +198,38 @@ def _table_band_levels_by_quadrature() -> np.ndarray:
     f"{_60268_1} Table II",
     "Band levels of the generator's Table II density, integrated numerically",
     basis=Basis.CLOSED_FORM,
-    bound="quad's error on the band integrals of the density",
+    bound=(
+        "the fit of the nodes, stopped at 1e-10 dB, the trapezoid rule's "
+        "h^2 (k m)^2/12 on each exponential half-band, and the sum of its "
+        "20\u202f001 points, carried to decibels"
+    ),
+    bound_es=(
+        "el ajuste de los nodos, detenido a 1e-10 dB, el h^2 (k m)^2/12 de la "
+        "regla del trapecio en cada media banda exponencial, y la suma de sus "
+        "20\u202f001 puntos, llevados a decibelios"
+    ),
 )
 def _chk_generator_nodes() -> Outcome:
     _, levels = _table_ii()
     bands = _table_band_levels_by_quadrature()
     worst = float(np.max(np.abs(bands - levels)))
-    return numeric(
+    # The density is exp(k m x) on each half of a band, k = ln 10/10 and m
+    # the slope in dB per unit of lg f, so the trapezoid rule of step
+    # h = 0.1/20000 errs by at most h^2 (k m)^2/12 of the integral; the
+    # library fits its nodes to the printed levels until they move by less
+    # than 1e-10 dB, and a sum of n terms is good to n u of itself.
+    nodes = np.asarray(ps._table_nodes_db())
+    steepest = float(np.max(np.abs(np.diff(nodes)))) / 0.1
+    step = 0.1 / 20000
+    trapezoid = step**2 * (math.log(10.0) / 10.0 * steepest) ** 2 / 12.0
+    summation = 20001 * MACHINE_EPSILON / 2.0
+    fit = 1e-10
+    bound = fit + 10.0 / math.log(10.0) * (trapezoid + summation)
+    return bounded(
         0.0,
         worst,
-        1e-6,
+        bound=bound,
+        scale=float(np.max(np.abs(levels))),
         unit="dB",
         places=6,
         expected_label="0 dB from every printed level",

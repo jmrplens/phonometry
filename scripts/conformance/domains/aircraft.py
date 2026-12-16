@@ -60,7 +60,6 @@ def _chk_ecac_noise_fraction() -> Outcome:
     "ECAC Doc 29 single-event chain",
     "SEL of a long level flyover vs the infinite-path limit LE∞ + ΔI − Λ, dB",
     basis=Basis.CLOSED_FORM,
-    bound="the finite segment, whose finite-segment correction tends to 0",
 )
 def _chk_ecac_event_level() -> Outcome:
     # A long straight level segment through the CPA reduces to the infinite-path
@@ -98,7 +97,20 @@ def _chk_ecac_event_level() -> Outcome:
         + ph.aircraft.engine_installation_correction(beta, "wing")
         - ph.aircraft.lateral_attenuation(beta, 300.0)
     )
-    return numeric(expected, float(got), 1e-9, unit="dB", places=3)
+    # The path ends 400 km either side of the CPA, so the finite-segment
+    # correction the limit neglects is 10 lg((F(a) - F(-a))/pi) with
+    # F(a) = a/(1 + a^2) + atan(a), a = 400 km over the scaled distance
+    # d0 10^((SEL - LAmax)/10), d0 = (2/pi) Vref t0 and t0 = 1 s: -6.6e-11 dB,
+    # which the row keeps. The energy sum over the 800 segments is good to
+    # gamma_800 = 800 u of itself, 3.9e-13 dB, inside machine rounding.
+    scaled = 2.0 / math.pi * vref * 1.0 * 10.0 ** ((98.0 - 94.0) / 10.0)
+    end = 400000.0 / scaled
+
+    def segment(a: float) -> float:
+        return a / (1.0 + a * a) + math.atan(a)
+
+    finite = 10.0 * math.log10((segment(end) - segment(-end)) / math.pi)
+    return exact(expected + finite, float(got), unit="dB", places=3)
 
 
 @register(
@@ -140,27 +152,31 @@ def _chk_ecac_workbook_segment() -> Outcome:
     _AIRCRAFT,
     "ECAC Doc 29 start-of-roll directivity (jet)",
     "ΔSOR behind a takeoff ground-roll segment vs the Vol 3 Part 1 workbook, dB",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.REFERENCE_IMPLEMENTATION,
+    clause="ECAC Doc 29 5th ed. Vol 3 Part 1 reference workbook, sheet B-2",
 )
 def _chk_ecac_start_of_roll() -> Outcome:
     # ECAC Doc 29 5th ed. Vol 3 Part 1 workbook, case JETFDC: at ψ = 112.8895°,
-    # dSOR = 217.09 m the turbofan directivity (Eq. 4-24a) is +0.3196 dB.
+    # dSOR = 217.09 m the turbofan directivity (Eq. 4-24a) is +0.3196 dB. The
+    # workbook's cell, read unrounded, is 0.3196123952545804 dB.
     psi = math.degrees(math.acos(-277.0333103634763 / 712.241184677967))
     got = float(
         ph.aircraft.start_of_roll_directivity(psi, 712.2487410040754 * 0.3048, "jet")
     )
-    return numeric(0.3196, got, 5e-5, unit="dB", places=4)
+    return numeric(0.3196123952545804, got, 1e-11, unit="dB", places=4)
 
 
 @register(
     _AIRCRAFT,
     "ECAC Doc 29 start-of-roll directivity (turboprop)",
     "ΔSOR behind a takeoff ground-roll segment (turboprop, Eq. 4-24b), dB",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.REFERENCE_IMPLEMENTATION,
+    clause="ECAC Doc 29 5th ed. Vol 3 Part 1 reference workbook, sheet B-2",
 )
 def _chk_ecac_start_of_roll_prop() -> Outcome:
     # Same workbook, case PROPDC: at ψ = 128.1824°, dSOR = 254.44 m the turboprop
-    # directivity (Eq. 4-24b) is +1.0943 dB.
+    # directivity (Eq. 4-24b) is +1.0943 dB; the workbook's cell, read
+    # unrounded, is 1.09434433842398 dB.
     got = float(
         ph.aircraft.start_of_roll_directivity(
             math.degrees(math.acos(-516.0232856301305 / 834.7574985665256)),
@@ -168,7 +184,7 @@ def _chk_ecac_start_of_roll_prop() -> Outcome:
             "turboprop",
         )
     )
-    return numeric(1.0943, got, 5e-5, unit="dB", places=4)
+    return numeric(1.09434433842398, got, 1e-8, unit="dB", places=4)
 
 
 @register(

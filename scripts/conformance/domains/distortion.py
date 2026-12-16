@@ -22,7 +22,7 @@ from scipy import signal as sg
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, exact, numeric, register
+from ..registry import Basis, Outcome, bounded, exact, fft_rounding, numeric, register
 
 _ELECTRO = "Electroacoustics: distortion & frequency response"
 
@@ -32,8 +32,39 @@ def _electro_fs() -> int:
 
 
 def _electro_tone(t: np.ndarray, freq: float, amp: float) -> np.ndarray:
-    """A single sine of amplitude ``amp`` at ``freq`` over the time base ``t``."""
-    return amp * np.sin(2.0 * np.pi * freq * t)
+    """A single sine of amplitude ``amp`` at ``freq`` over the time base ``t``.
+
+    The phase is reduced to within a turn before the sine is taken: for the
+    integer frequencies and the sample times ``n / fs`` of every row, ``f n``
+    modulo ``fs`` is an exact integer, so the argument of the sine stays below
+    2 pi and rounds as such. ``2 pi f t`` itself reaches 1e5 rad over a
+    second, where its rounding, 1e-11 rad, would put a phase error into the
+    tone far above the rounding of the transform the rows judge.
+    """
+    fs = _electro_fs()
+    samples = np.rint(np.asarray(t) * fs)
+    return amp * np.sin(2.0 * np.pi * (np.mod(freq * samples, fs) / fs))
+
+
+def _bin_rounding(record: np.ndarray, *groups: tuple[float, ...]) -> float:
+    """The FFT's rounding carried to a ratio of tone amplitudes read off bins.
+
+    A tone of amplitude ``a`` on an exact bin of an N-point record has
+    ``|y_k| = a N/2``, and ``||y|| = sqrt(N) ||x||`` (Parseval), so its bin
+    carries :func:`~conformance.registry.fft_rounding` times
+    ``2 ||x|| / (a sqrt(N))`` of itself, the synthesis of the record counted
+    as one more stage. A sum or a root sum of squares of amplitudes is good to
+    the worst share of its terms, and a ratio to the sum of the two.
+
+    :param record: The record the library transforms.
+    :param groups: The amplitudes of each sum the quantity is a ratio of.
+    :return: The bound, a fraction of the quantity.
+    """
+    n = record.size
+    share = (
+        fft_rounding(n, stages=1) * 2.0 * float(np.linalg.norm(record)) / math.sqrt(n)
+    )
+    return sum(share / min(group) for group in groups)
 
 
 def _electro_harmonic_signal() -> np.ndarray:
@@ -202,7 +233,8 @@ def _chk_microphone_effective_range() -> Outcome:
     "IEC 60268-4:2014 (13.2.2)",
     "Directivity index of the ideal cardioid, 10 lg 3 dB (11.2.2 a integral)",
     basis=Basis.CLOSED_FORM,
-    bound="the trapezoid rule on a 0.1 degree grid, (b - a) h^2 max|f''|/12 = 8.7e-6 dB",
+    bound="the trapezoid rule on a 0.1 degree grid, (b - a) h^2 max|f''|/12",
+    bound_es="la regla del trapecio en una malla de 0.1 grados, (b - a) h^2 max|f''|/12",
 )
 def _chk_microphone_cardioid_di() -> Outcome:
     f, rel = _microphone_flat_response()
@@ -222,8 +254,8 @@ def _chk_microphone_cardioid_di() -> Outcome:
         )
     # Closed form: D = 10 lg 3 = 4.771213 dB.
     # The library integrates on a 0.1 degree grid by the trapezoid rule, whose
-    # error bound (b - a) h^2 max|f''|/12 is 8.7e-6 dB here; 1e-5 dB rounds it up.
-    return numeric(10.0 * math.log10(3.0), di, 1e-5, unit="dB", places=8)
+    # error bound (b - a) h^2 max|f''|/12 is 8.7e-6 dB here.
+    return bounded(10.0 * math.log10(3.0), di, bound=8.7e-6, unit="dB", places=8)
 
 
 @register(
@@ -311,7 +343,14 @@ def _electro_dfd_signal() -> tuple[np.ndarray, float, float]:
     "IEC 60268-3:2013 (14.12.8.1 a)",
     "Difference-frequency distortion d_d,2 (over U_2,ref = 2 U_2,f2)",
     basis=Basis.CLOSED_FORM,
-    bound="the rounding of the FFT, log2(N) eta relative to the norm (Higham, Thm 24.2), carried to the bin",
+    bound=(
+        "the rounding of the FFT, L eta of its norm with L = log2 N stages "
+        "(Higham, Thm 24.2), carried to the bins"
+    ),
+    bound_es=(
+        "el redondeo de la FFT, L eta de su norma con L = log2 N etapas "
+        "(Higham, teorema 24.2), llevado a los bins"
+    ),
 )
 def _chk_dfd_d2() -> Outcome:
     x, f1, f2 = _electro_dfd_signal()
@@ -319,7 +358,9 @@ def _chk_dfd_d2() -> Outcome:
     value = ph.electroacoustics.difference_frequency_distortion(
         x, _electro_fs(), f1=f1, f2=f2, order=2
     )
-    return numeric(0.03, value, 1e-12, places=6)
+    return bounded(
+        0.03, value, bound=0.03 * _bin_rounding(x, (0.03,), (0.5, 0.5)), places=6
+    )
 
 
 @register(
@@ -327,7 +368,14 @@ def _chk_dfd_d2() -> Outcome:
     "IEC 60268-3:2013 (14.12.8.1 b)",
     "Difference-frequency distortion d_d,3 (arithmetic product sum)",
     basis=Basis.CLOSED_FORM,
-    bound="the rounding of the FFT, log2(N) eta relative to the norm (Higham, Thm 24.2), carried to the bin",
+    bound=(
+        "the rounding of the FFT, L eta of its norm with L = log2 N stages "
+        "(Higham, Thm 24.2), carried to the bins"
+    ),
+    bound_es=(
+        "el redondeo de la FFT, L eta de su norma con L = log2 N etapas "
+        "(Higham, teorema 24.2), llevado a los bins"
+    ),
 )
 def _chk_dfd_d3() -> Outcome:
     x, f1, f2 = _electro_dfd_signal()
@@ -335,7 +383,9 @@ def _chk_dfd_d3() -> Outcome:
     value = ph.electroacoustics.difference_frequency_distortion(
         x, _electro_fs(), f1=f1, f2=f2, order=3
     )
-    return numeric(0.04, value, 1e-12, places=6)
+    return bounded(
+        0.04, value, bound=0.04 * _bin_rounding(x, (0.02, 0.02), (0.5, 0.5)), places=6
+    )
 
 
 @register(
@@ -379,7 +429,14 @@ def _chk_itu_468_peak() -> Outcome:
     "IEC 60268-3:2013 (14.12.9)",
     "DIM of the 15 kHz / 3.15 kHz signal (Table 2, 9 products)",
     basis=Basis.CLOSED_FORM,
-    bound="the rounding of the FFT, log2(N) eta relative to the norm (Higham, Thm 24.2), carried to the bin",
+    bound=(
+        "the rounding of the FFT, L eta of its norm with L = log2 N stages "
+        "(Higham, Thm 24.2), carried to the bins"
+    ),
+    bound_es=(
+        "el redondeo de la FFT, L eta de su norma con L = log2 N etapas "
+        "(Higham, teorema 24.2), llevado a los bins"
+    ),
 )
 def _chk_dim() -> Outcome:
     fs = _electro_fs()
@@ -396,10 +453,10 @@ def _chk_dim() -> Outcome:
     for c, a in zip(comps, amps, strict=True):
         x = x + _electro_tone(t, c, a)
     expected = math.sqrt(sum(a**2 for a in amps))
-    return numeric(
+    return bounded(
         expected,
         ph.electroacoustics.dynamic_intermodulation_distortion(x, fs),
-        1e-12,
+        bound=expected * _bin_rounding(x, tuple(amps), (1.0,)),
         places=6,
     )
 
@@ -434,8 +491,7 @@ def _chk_h1_gain() -> Outcome:
     _ELECTRO,
     "Bendat & Piersol, Random Data 4e",
     "Ordinary coherence = 1 for a noiseless LTI path",
-    basis=Basis.CLOSED_FORM,
-    bound="the bias of the coherence estimate over Welch segments",
+    basis=Basis.SIMULATION,
 )
 def _chk_coherence_unity() -> Outcome:
     fs = _electro_fs()
@@ -470,8 +526,7 @@ def _chk_aes17_idle_noise() -> Outcome:
     _ELECTRO,
     "AES17-2015 (6.4.1)",
     "Dynamic range, full-scale reference over a -40 dBFS residual at 2 kHz",
-    basis=Basis.CLOSED_FORM,
-    bound="the CCIR-RMS weighting at 2 kHz, -0.0008 dB, which the expected value takes from the library",
+    basis=Basis.SIMULATION,
 )
 def _chk_aes17_dynamic_range() -> Outcome:
     fs = _electro_fs()
@@ -482,8 +537,9 @@ def _chk_aes17_dynamic_range() -> Outcome:
     # residual twice, 0.38 dB, and what CCIR-RMS weighting does at 2 kHz,
     # W468(2000) - 5.63 = -0.0008 dB. That last term comes from the library's
     # own weighting_bs468, so this row does not test the weighting (the
-    # ITU-R 468 rows do), and it is the size of the 1e-3 dB tolerance, which
-    # is numerical: the record weighted by Parseval reads 2e-5 dB off.
+    # ITU-R 468 rows do). The library weights the notched record through its
+    # filters, an estimate on a finite record that reads 2e-5 dB off, which no
+    # closed form bounds.
     sig = _electro_tone(t, 997.0, 10.0 ** (-60.0 / 20.0))
     sig = sig + _electro_tone(t, 2000.0, 10.0 ** (-40.0 / 20.0))
     b, a = sg.iirnotch(997.0, 2.0 * math.sqrt(1.0 + math.sqrt(2.0)), fs)

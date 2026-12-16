@@ -70,8 +70,7 @@ def _plane_wave_pair(
     "Intensity & sound power",
     "IEC 61043:1993 Clause 5",
     "Plane-wave intensity I = p^2 / (rho c)",
-    basis=Basis.CLOSED_FORM,
-    bound="the cross-spectral intensity estimate on a finite sampled record",
+    basis=Basis.SIMULATION,
 )
 def _chk_plane_wave_intensity() -> Outcome:
     rho, c, spacing = 1.204, 343.0, 0.012
@@ -1185,22 +1184,38 @@ def _chk_iso9295_table2_misprints() -> Outcome:
 @register(
     "Intensity & sound power",
     "ISO 9295:2015 Annex A / Tables 1 and 2",
-    "The published Annex A at theta + 273.15 K against the 581 correctly printed "
-    "cells: within one unit of the fourth decimal",
-    basis=Basis.CLOSED_FORM,
-    bound="the printed tables, which depart from the published Annex A by up to one unit of their fourth decimal",
+    "The library's air absorption at the tables' conversion theta + 273.16 K "
+    "against the 581 correctly printed cells, each to half a unit of its fourth "
+    "decimal",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso9295_library_conversion() -> Outcome:
+    # The library converts with theta + 273.15 K, so it is asked for the
+    # temperature 0.01 degC above each column to stand at the 273.16 K the
+    # tables were computed with (docs/ERRATA.md); at its own conversion 61 of
+    # the 581 cells move by one unit of the fourth decimal and none by more
+    # than 6.3e-5 Np/m, a property of the tables rather than of Annex A.
+    offset = ref.ISO9295_TABLE_KELVIN_OFFSET - 273.15
     worst = 0.0
+    cells = []
     for table in _ISO9295_TABLES:
         for f, t, rh, printed in _iso9295_cells(table):
             if (table, f, t, rh) in ref.ISO9295_MISPRINTED_CELLS:
                 continue
             alpha = ph.emission.air_absorption_np_per_m(
-                f, temperature_c=t, relative_humidity_percent=rh
+                f, temperature_c=t + offset, relative_humidity_percent=rh
             )
-            worst = max(worst, abs(float(alpha) - printed))
-    return numeric(0.0, worst, 1e-4, unit="Np/m", places=6)
+            cells.append(printed)
+            worst = max(worst, float(alpha) - printed, key=abs)
+    return numeric(
+        0.0,
+        worst,
+        5e-5,
+        unit="Np/m",
+        places=6,
+        cells=len(cells),
+        printed=cell_print(cells),
+    )
 
 
 def _closed_forms(

@@ -576,12 +576,13 @@ una señal más corta da menos mientras ese percentil sigue en la subida:
 0,9931 con 5 s, y 0,9957 con los 8 s del ejemplo de abajo.
 
 El residuo no es un apartamiento del texto. Comparada etapa a etapa con una
-adaptación abierta del apartado 9 que usa las mismas constantes, la potencia
-de cada banda, las amplitudes de los pares de líneas espectrales y la
-sonoridad específica de cada banda coinciden con un error relativo de unos
-$2 \times 10^{-6}$, y las dos dan 0,99579. Las implementaciones abiertas, entre
-ellas el paquete `sottek_hearing_model` de Lotinga, dan en cambio de 0,9937 a
-0,9938, por un único motivo: el centro de gravedad de la fórmula (158) suma
+adaptación abierta del apartado 9, ejecutada con el épsilon de la máquina en
+la fórmula (158) en lugar de su $10^{-12}$, la potencia de cada banda, las
+amplitudes de los pares de líneas espectrales y la sonoridad específica de
+cada banda coinciden con un error relativo de unos $2 \times 10^{-6}$, y las
+dos dan 0,99579. Tal como se publican, las implementaciones abiertas, esa
+adaptación y el paquete `sottek_hearing_model` de Lotinga, dan de 0,9937 a
+0,9938 por un único motivo: el centro de gravedad de la fórmula (158) suma
 $10^{-12}$ a la suma de las amplitudes, donde el texto imprime $\epsilon_0$, el
 épsilon de la máquina. En las bandas débiles eso aparta el centro de
 gravedad de la tasa dominante, la ponderación de ancho de banda sube y $F$

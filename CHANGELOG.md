@@ -16,9 +16,10 @@ each time window is cut before it is filtered. No name was removed or renamed.
 
 Some numbers change. Recompute anything read in a band below about 500 Hz or
 from a short decay, any insertion loss of
-`barrier_insertion_loss(method="exact")` and any level of
-`atmospheric_parabolic_equation`; the upgrading guide lists every one with its
-size.
+`barrier_insertion_loss(method="exact")`, any level of
+`atmospheric_parabolic_equation`, any loudness of `loudness_ecma` and any
+level of the rotorcraft chain, whose `atmospheric_method` now defaults to
+`"sae"`; the upgrading guide lists every one with its size.
 
 - T20 and T30 from `room_parameters`: lower wherever B T is under 16. A damped
   mode with B T = 5 read T20 up to 63 % long in an octave band and up to 30 %

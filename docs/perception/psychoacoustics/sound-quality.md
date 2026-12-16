@@ -501,11 +501,12 @@ signal reads less while that percentile still sits on the rise: 0.9931 for
 5 s, and 0.9957 for the 8 s of the example below.
 
 The residual is not a departure from the text. Compared stage by stage with
-an open port of Clause 9 run with the same constants, the band powers, the
-amplitudes of the spectral line pairs and the specific loudness of every
-band agree to about $2 \times 10^{-6}$ relative, and both give 0.99579. The
-open implementations, the `sottek_hearing_model` package of Lotinga among
-them, read 0.9937 to 0.9938 instead, for a single reason: the centre of
+an open port of Clause 9, run with the machine epsilon in Formula (158) in
+place of its $10^{-12}$, the band powers, the amplitudes of the spectral line
+pairs and the specific loudness of every band agree to about
+$2 \times 10^{-6}$ relative, and both give 0.99579. As published, the open
+implementations, that port and the `sottek_hearing_model` package of Lotinga,
+read 0.9937 to 0.9938, for a single reason: the centre of
 gravity of Formula (158) adds $10^{-12}$ to the summed amplitudes, where the
 text prints $\epsilon_0$, the machine epsilon. In the weak bands that pulls
 the centre of gravity off the dominant rate, the bandwidth weighting rises

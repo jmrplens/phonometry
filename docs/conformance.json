@@ -8461,7 +8461,7 @@
       "verdict": "pass"
     },
     {
-      "id": "psychoacoustics/ecma-418-2-2025-clause-9/hms-fluctuation-strength-of-a-1-khz-4-hz-m-1-overall-60-db-tone-12-s-c-f-0-003840572-outside-the-0-25-of-footnote-47",
+      "id": "psychoacoustics/ecma-418-2-2025-clause-9/hms-fluctuation-strength-of-a-1-khz-4-hz-m-1-overall-60-db-tone-12-s-tabulated-c-f-0-003840572-0-42-low-beyond-the-0-25-footnote-47-lets-c-f-absorb",
       "domain": "psychoacoustics",
       "reference": {
         "cite": "ECMA-418-2:2025 Clause 9",
@@ -8474,7 +8474,7 @@
           }
         ]
       },
-      "quantity": "HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone, 12 s, c_F=0.003840572 (outside the 0.25 % of footnote 47)",
+      "quantity": "HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone, 12 s, tabulated c_F=0.003840572: 0.42 % low, beyond the 0.25 % footnote 47 lets c_F absorb",
       "kind": "scalar",
       "expected": {
         "value": 1.0

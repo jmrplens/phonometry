@@ -15,8 +15,9 @@ four change a number without raising anything. Moving to 4.1.0 or later changes 
 few more, again with nothing raised, because it corrected them: the
 Moore-Glasberg loudness above all, as
 [the section on 4.1.0](#what-410-corrected) says. 4.2 recomputes the decay
-analysis of an impulse response, the exact barrier and the parabolic equation
-of the atmosphere, each in a section of its own at the end of the page.
+analysis of an impulse response, the exact barrier, the parabolic equation of
+the atmosphere, the ECMA-418-2 loudness and the atmospheric term of the
+rotorcraft chain, each in a section of its own at the end of the page.
 
 ## The one rule: imports move down one level
 
@@ -3264,3 +3265,35 @@ says what the method rests on.
 | --- | --- | --- |
 | `environment.atmospheric_parabolic_equation` | at 500 Hz, source and receiver 2 m high, the level at 500 m over a rigid ground ($Z = 10^6$) read 0.40 dB low with a 150 m grid and 2.18 dB low with a 20 m one; over $Z = 100 + 100i$ it read 4.8 dB low with a 40 m grid, and over $Z = 1000 + 1000i$ it grew without bound, to 187 dB, with a 150 m grid; at 343 Hz with a 150 m grid a ground of $Z = 3$ read 34 dB high at 250 m | within 0.01 dB of the closed form in all five |
 | `AtmosphericPEResult.level_at_height` and `heights_m` | the field was kept at about 400 heights and the level was that of the nearest: with a 600 m grid at 250 Hz, a receiver at 1 m read the level at 1.44 m, 0.34 dB off | every height of the grid is kept and the level between two is interpolated in amplitude. `relative_level` grows with it, and on the default grid, whose steps follow the wavelength, with the square of the frequency: about 70 MB at 1 kHz, where it held 10 MB, and 1.1 GB at 4 kHz and 4.4 GB at 8 kHz, where it held 75 MB. A smaller `max_range` or `max_height_m` bounds it |
+
+## After 4.0: the ECMA-418-2 loudness of 4.2
+
+`psychoacoustics.loudness_ecma` normalized the autocorrelation of each band with
+the constant of ECMA-418-2:2025, Formula (29), under the square root of the
+two block energies, where the formula adds it to the root. In a quiet band
+that constant outweighed the product of energies, so the flanks of a tone
+lost their tonal loudness. 4.2 adds it where the formula does. The sizes
+below are measured, 4.1.0 against 4.2, and the
+[advanced loudness guide](/perception/psychoacoustics/advanced-loudness/)
+says what the method rests on.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `psychoacoustics.loudness_ecma` | the 1 kHz tone at 40 dB SPL, the calibration tone of the standard, read 0.9845 sone_HMS, 1.55 % short of the 1 its tabulated c_N is defined to give and outside the 0.25 % its footnote 9 allows | 1.0000 sone_HMS. A 1 kHz tone reads more at every level, most at low levels: 4.9 % more at 20 dB, 2.4 % at 30 dB, 1.6 % at 40 dB, 1.7 % at 50 dB, 1.5 % at 60 dB, 1.1 % at 70 dB and 0.2 % at 80 dB |
+| `psychoacoustics.tonality_ecma` | shares the split of each band into tonal and noise parts | moves by less than 0.01 % on the same tone and on a 1 kHz tone in noise at 50 dB |
+
+## After 4.0: the rotorcraft atmosphere of 4.2
+
+The rotorcraft chain of ECAC Doc 32 took the pure-tone attenuation of the
+excess path, α(f) (r − 60) of Doc 32 Eq. 15, as the attenuation of each band.
+Its Section 5.2 infers the band attenuation from it by the SAE method of
+ARP 5534, which 4.2 applies, and the A-weighting of Eq. 25 now takes the
+values of IEC 61672-1 Table 3. The sizes below are measured, 4.1.0 against
+4.2, and the [rotorcraft noise guide](/aircraft/rotorcraft-noise/) says what
+the method rests on.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `aircraft.RotorcraftAtmosphere.atmospheric_method` | `"iso9613"` by default, the pure tone; `"sae"` took the difference of the mapping over r and over 60 m | `"sae"` by default, which maps the attenuation of the excess path; `atmospheric_method="iso9613"` keeps the pure tone |
+| `aircraft.atmospheric_adjustment` and the event chain | over a 1 km excess path, 6.19 dB at 1 kHz and 98.9 dB at 10 kHz | 6.27 dB at 1 kHz and 88.2 dB at 10 kHz |
+| the R22 approach over hard ground of the NORAH2 verification cases, beyond 1.5 km | 0.011 dB above its printed history on average | 0.001 dB above, with an rms of 0.004 dB, against levels printed to 0.01 dB |

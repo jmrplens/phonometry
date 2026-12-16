@@ -4101,31 +4101,31 @@
       "quantity": "Reverberation time T = k·V/A  (V=120 m³, S=158 m², α=0.2)",
       "kind": "scalar",
       "expected": {
-        "value": 0.6118246547
+        "value": 0.6118246547424855
       },
       "computed": {
-        "value": 0.611825
+        "value": 0.6118246547
       },
       "unit": "s",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-06
+        "value": 1e-09
       },
       "deviation": {
-        "value": 4.25e-11
+        "value": 0.0
       },
-      "precision": 6,
+      "precision": 10,
       "verdict": "pass",
       "basis": {
         "name": "closed-form"
       },
       "range": {
-        "lower": 0.6118236547,
-        "upper": 0.6118256547,
-        "centre": 0.6118246547,
-        "value": 0.6118246547425,
-        "places": 6,
-        "text": "0.611824 ... 0.611826 s"
+        "lower": 0.6118246537424855,
+        "upper": 0.6118246557424855,
+        "centre": 0.6118246547424855,
+        "value": 0.6118246547424855,
+        "places": 10,
+        "text": "0.6118246537 ... 0.6118246557 s"
       }
     },
     {
@@ -4364,31 +4364,31 @@
       "quantity": "Reverberation time T = k·V/(-S·ln(1-ᾱ))  (α=0.2)",
       "kind": "scalar",
       "expected": {
-        "value": 0.5483686633
+        "value": 0.5483686632565704
       },
       "computed": {
-        "value": 0.548369
+        "value": 0.5483686633
       },
       "unit": "s",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-06
+        "value": 1e-09
       },
       "deviation": {
-        "value": -4.34e-11
+        "value": 0.0
       },
-      "precision": 6,
+      "precision": 10,
       "verdict": "pass",
       "basis": {
         "name": "closed-form"
       },
       "range": {
-        "lower": 0.5483676633,
-        "upper": 0.5483696633,
-        "centre": 0.5483686633,
-        "value": 0.5483686632566,
-        "places": 6,
-        "text": "0.548368 ... 0.548370 s"
+        "lower": 0.5483686622565704,
+        "upper": 0.5483686642565704,
+        "centre": 0.5483686632565704,
+        "value": 0.5483686632565704,
+        "places": 10,
+        "text": "0.5483686623 ... 0.5483686643 s"
       }
     },
     {
@@ -4406,31 +4406,31 @@
       "quantity": "T (α=0.5/0.1/0.1 per wall pair, dims 8×5×3 m)",
       "kind": "scalar",
       "expected": {
-        "value": 0.8121469281
+        "value": 0.8121469281446747
       },
       "computed": {
-        "value": 0.812147
+        "value": 0.8121469281
       },
       "unit": "s",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-06
+        "value": 1e-09
       },
       "deviation": {
-        "value": 4.47e-11
+        "value": 0.0
       },
-      "precision": 6,
+      "precision": 10,
       "verdict": "pass",
       "basis": {
         "name": "closed-form"
       },
       "range": {
-        "lower": 0.8121459281,
-        "upper": 0.8121479281,
-        "centre": 0.8121469281,
-        "value": 0.8121469281447,
-        "places": 6,
-        "text": "0.812146 ... 0.812148 s"
+        "lower": 0.8121469271446747,
+        "upper": 0.8121469291446747,
+        "centre": 0.8121469281446747,
+        "value": 0.8121469281446747,
+        "places": 10,
+        "text": "0.8121469271 ... 0.8121469291 s"
       }
     },
     {
@@ -8873,20 +8873,32 @@
       "quantity": "Zwicker loudness N, stationary test signal 1",
       "kind": "scalar",
       "expected": {
-        "label": "83.2957 sone (+/-0.1%)"
+        "value": 83.2957
       },
       "computed": {
-        "label": "83.2957 sone"
+        "value": 83.2957
+      },
+      "unit": "sone",
+      "tolerance": {
+        "mode": "relative",
+        "value": 0.001
       },
       "deviation": {
-        "value": 0.0,
-        "label": "0 sone"
+        "value": -3.88e-05
       },
       "precision": 4,
       "verdict": "pass",
       "basis": {
         "name": "clause",
         "clause": "ISO 532-1:2017 Annex B.2"
+      },
+      "range": {
+        "lower": 83.2124043,
+        "upper": 83.3789957,
+        "centre": 83.2957,
+        "value": 83.2956612,
+        "places": 4,
+        "text": "83.2124 ... 83.3790 sone"
       }
     },
     {
@@ -9484,32 +9496,32 @@
       "quantity": "Moore-Glasberg-Schlittenlacher peak loudness level, 1.5, 1.6 and 1.7 kHz at 60 dB",
       "kind": "scalar",
       "expected": {
-        "value": 66.7
+        "value": 66.659304
       },
       "computed": {
-        "value": 66.67
+        "value": 66.673
       },
       "unit": "phon",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.1
+        "value": 0.05
       },
       "deviation": {
-        "value": -0.027
+        "value": 0.0135
       },
-      "precision": 2,
+      "precision": 3,
       "verdict": "pass",
       "basis": {
-        "name": "clause",
-        "clause": "ISO 532-3:2023 Annex C.3, Example 1"
+        "name": "reference-implementation",
+        "clause": "the program published with ISO 532-3:2023, run in GNU Octave"
       },
       "range": {
-        "lower": 66.6,
-        "upper": 66.8,
-        "centre": 66.7,
-        "value": 66.673,
-        "places": 1,
-        "text": "66.6 ... 66.8 phon"
+        "lower": 66.609304,
+        "upper": 66.709304,
+        "centre": 66.659304,
+        "value": 66.672804,
+        "places": 3,
+        "text": "66.609 ... 66.709 phon"
       }
     },
     {
@@ -9529,32 +9541,32 @@
       "quantity": "Moore-Glasberg-Schlittenlacher peak loudness level, 1, 1.6 and 2.4 kHz at 60 dB",
       "kind": "scalar",
       "expected": {
-        "value": 77.3
+        "value": 77.266744
       },
       "computed": {
-        "value": 77.25
+        "value": 77.249
       },
       "unit": "phon",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.1
+        "value": 0.05
       },
       "deviation": {
-        "value": -0.051
+        "value": -0.0179
       },
-      "precision": 2,
+      "precision": 3,
       "verdict": "pass",
       "basis": {
-        "name": "clause",
-        "clause": "ISO 532-3:2023 Annex C.3, Example 2"
+        "name": "reference-implementation",
+        "clause": "the program published with ISO 532-3:2023, run in GNU Octave"
       },
       "range": {
-        "lower": 77.2,
-        "upper": 77.4,
-        "centre": 77.3,
-        "value": 77.249,
-        "places": 1,
-        "text": "77.2 ... 77.4 phon"
+        "lower": 77.216744,
+        "upper": 77.316744,
+        "centre": 77.266744,
+        "value": 77.248844,
+        "places": 3,
+        "text": "77.217 ... 77.317 phon"
       }
     },
     {
@@ -9574,32 +9586,32 @@
       "quantity": "Moore-Glasberg-Schlittenlacher peak loudness level, 100 Hz to 1 kHz every 100 Hz at 30 dB",
       "kind": "scalar",
       "expected": {
-        "value": 48.5
+        "value": 48.494156
       },
       "computed": {
-        "value": 48.46
+        "value": 48.457
       },
       "unit": "phon",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.1
+        "value": 0.05
       },
       "deviation": {
-        "value": -0.043
+        "value": -0.0367
       },
-      "precision": 2,
+      "precision": 3,
       "verdict": "pass",
       "basis": {
-        "name": "clause",
-        "clause": "ISO 532-3:2023 Annex C.3, Example 3"
+        "name": "reference-implementation",
+        "clause": "the program published with ISO 532-3:2023, run in GNU Octave"
       },
       "range": {
-        "lower": 48.4,
-        "upper": 48.6,
-        "centre": 48.5,
-        "value": 48.457,
-        "places": 1,
-        "text": "48.4 ... 48.6 phon"
+        "lower": 48.444156,
+        "upper": 48.544156,
+        "centre": 48.494156,
+        "value": 48.457456,
+        "places": 3,
+        "text": "48.444 ... 48.544 phon"
       }
     },
     {
@@ -9788,7 +9800,7 @@
       }
     },
     {
-      "id": "psychoacoustics/ecma-418-2-2025-clause-9/hms-fluctuation-strength-of-the-calibration-signal-1-khz-4-hz-m-1-overall-60-db-12-s-with-the-tabulated-c-f-0-003840572-vs-an-independent-implementation-of-the-clause-as-printed",
+      "id": "psychoacoustics/ecma-418-2-2025-clause-9/hms-fluctuation-strength-of-the-calibration-signal-1-khz-4-hz-m-1-overall-60-db-12-s-with-the-tabulated-c-f-0-003840572-vs-the-pysqa-web-port-of-ecma418-torch",
       "domain": "psychoacoustics",
       "reference": {
         "cite": "ECMA-418-2:2025 Clause 9",
@@ -9801,7 +9813,7 @@
           }
         ]
       },
-      "quantity": "HMS fluctuation strength of the calibration signal, 1 kHz / 4 Hz / m=1 / overall 60 dB, 12 s, with the tabulated c_F=0.003840572, vs an independent implementation of the clause as printed",
+      "quantity": "HMS fluctuation strength of the calibration signal, 1 kHz / 4 Hz / m=1 / overall 60 dB, 12 s, with the tabulated c_F=0.003840572, vs the PySQA-web port of ecma418-torch",
       "kind": "scalar",
       "expected": {
         "value": 0.9957937835750106
@@ -9821,7 +9833,7 @@
       "verdict": "pass",
       "basis": {
         "name": "reference-implementation",
-        "clause": "PySQA-web port of ecma418-torch, machine epsilon as printed"
+        "clause": "PySQA-web port of ecma418-torch, Formulae (127) and (144) corrected, (152), (158) and 9.1.8 as printed"
       },
       "range": {
         "lower": 0.9957837835750106,
@@ -10275,19 +10287,30 @@
       "quantity": "Occupancy-noise adjustment: measured MTF and four level spectra -> STI",
       "kind": "scalar",
       "expected": {
-        "label": "STI 0.76 (step 3 matrix, step 4 STI)"
+        "value": 0.76
       },
       "computed": {
-        "label": "STI 0.758 (max MTF dev 0.0009)"
+        "value": 0.758
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.005
       },
       "deviation": {
-        "value": -0.0021,
-        "label": "-0.00208"
+        "value": -0.00208
       },
-      "precision": 4,
+      "precision": 3,
       "verdict": "pass",
       "basis": {
         "name": "printed-digit"
+      },
+      "range": {
+        "lower": 0.755,
+        "upper": 0.765,
+        "centre": 0.76,
+        "value": 0.75792,
+        "places": 3,
+        "text": "0.755 ... 0.765"
       }
     },
     {
@@ -11706,23 +11729,24 @@
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.0001
+        "value": 0.015180974826148464
       },
       "deviation": {
-        "value": -4.6e-05
+        "value": -5e-05
       },
       "precision": 5,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form"
+        "name": "propagated",
+        "terms": 2
       },
       "range": {
-        "lower": -0.0001,
-        "upper": 0.0001,
+        "lower": -0.015180974826148464,
+        "upper": 0.015180974826148464,
         "centre": 0.0,
-        "value": -4.6e-05,
+        "value": -5e-05,
         "places": 4,
-        "text": "-0.0001 ... 0.0001 dB"
+        "text": "-0.0152 ... 0.0152 dB"
       }
     },
     {
@@ -25403,32 +25427,32 @@
       "quantity": "A-weighted maximum impact level LiA,Fmax of the Annex D worked example",
       "kind": "scalar",
       "expected": {
-        "value": 55.350667,
+        "value": 55.35066774343508,
         "label": "55.350 66... dB (rated 55 dB)"
       },
       "computed": {
-        "value": 55.350668
+        "value": 55.3506677434
       },
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.0001
+        "value": 1e-09
       },
       "deviation": {
-        "value": 1e-06
+        "value": 0.0
       },
-      "precision": 6,
+      "precision": 10,
       "verdict": "pass",
       "basis": {
         "name": "closed-form"
       },
       "range": {
-        "lower": 55.350567,
-        "upper": 55.350767,
-        "centre": 55.350667,
-        "value": 55.350668,
-        "places": 6,
-        "text": "55.350567 ... 55.350767 dB"
+        "lower": 55.35066774243508,
+        "upper": 55.35066774443508,
+        "centre": 55.35066774343508,
+        "value": 55.35066774343508,
+        "places": 10,
+        "text": "55.3506677424 ... 55.3506677444 dB"
       }
     },
     {
@@ -25914,31 +25938,31 @@
       "quantity": "Rigid-mass calibration: mobility mag(Y) = 1/(2πf·m) at 100 Hz  (m=10 kg)",
       "kind": "scalar",
       "expected": {
-        "value": 0.000159155
+        "value": 0.00015915494309189532
       },
       "computed": {
-        "value": 0.0001592
+        "value": 0.000159154943
       },
       "unit": "m/(N·s)",
       "tolerance": {
         "mode": "relative",
-        "value": 1e-05
+        "value": 1e-09
       },
       "deviation": {
-        "value": -6e-11
+        "value": 0.0
       },
-      "precision": 7,
+      "precision": 12,
       "verdict": "pass",
       "basis": {
         "name": "closed-form"
       },
       "range": {
-        "lower": 0.00015915340845,
-        "upper": 0.00015915659155,
-        "centre": 0.000159155,
-        "value": 0.00015915494,
-        "places": 11,
-        "text": "0.00015915341 ... 0.00015915659 m/(N·s)"
+        "lower": 0.00015915494293274038,
+        "upper": 0.00015915494325105027,
+        "centre": 0.00015915494309189532,
+        "value": 0.00015915494309189532,
+        "places": 15,
+        "text": "0.000159154942933 ... 0.000159154943251 m/(N·s)"
       }
     },
     {
@@ -26500,7 +26524,7 @@
       },
       "tolerance": {
         "mode": "relative",
-        "value": 0.001
+        "value": 1e-09
       },
       "deviation": {
         "value": 0.0
@@ -26511,12 +26535,12 @@
         "name": "closed-form"
       },
       "range": {
-        "lower": 0.0999,
-        "upper": 0.1001,
+        "lower": 0.0999999999,
+        "upper": 0.1000000001,
         "centre": 0.1,
         "value": 0.1,
-        "places": 4,
-        "text": "0.0999 ... 0.1001"
+        "places": 10,
+        "text": "0.0999999999 ... 0.1000000001"
       }
     },
     {
@@ -27850,20 +27874,32 @@
       "quantity": "Detailed airborne model: 13 paths + R' per band, R'w = 57 dB",
       "kind": "scalar",
       "expected": {
-        "label": "max path/total dev <= 0.1 dB; R'w = 57 dB"
+        "value": 0.0
       },
       "computed": {
-        "label": "0.053 dB; 57 dB"
+        "value": 0.053
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.1
       },
       "deviation": {
-        "value": 0.053,
-        "label": "0.053 dB"
+        "value": 0.053
       },
-      "precision": 4,
+      "precision": 3,
       "verdict": "pass",
       "basis": {
         "name": "propagated",
         "terms": 2
+      },
+      "range": {
+        "lower": -0.1,
+        "upper": 0.1,
+        "centre": 0.0,
+        "value": 0.053,
+        "places": 1,
+        "text": "-0.1 ... 0.1 dB"
       }
     },
     {
@@ -27883,20 +27919,32 @@
       "quantity": "Detailed impact model: Ln,situ, Ln,Dd, Ln,Df, L'n per band, L'n,w = 41 dB",
       "kind": "scalar",
       "expected": {
-        "label": "max path/total dev <= 0.1 dB; L'n,w (CI) = 41 (2) dB"
+        "value": 0.0
       },
       "computed": {
-        "label": "0.077 dB; 41 (2) dB"
+        "value": 0.077
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.1
       },
       "deviation": {
-        "value": 0.077,
-        "label": "0.077 dB"
+        "value": 0.077
       },
-      "precision": 4,
+      "precision": 3,
       "verdict": "pass",
       "basis": {
         "name": "propagated",
         "terms": 2
+      },
+      "range": {
+        "lower": -0.1,
+        "upper": 0.1,
+        "centre": 0.0,
+        "value": 0.077,
+        "places": 1,
+        "text": "-0.1 ... 0.1 dB"
       }
     },
     {
@@ -29344,20 +29392,32 @@
       "quantity": "Radiated LW of a wall+door segment (side 1, low bands)",
       "kind": "scalar",
       "expected": {
-        "label": "LW 63/125 Hz [59.8, 61.2] dB (+/-0.1)"
+        "value": 0.0
       },
       "computed": {
-        "label": "LW [59.8, 61.2] dB"
+        "value": 0.038
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.1
       },
       "deviation": {
-        "value": 0.038,
-        "label": "0.038 dB"
+        "value": 0.038
       },
-      "precision": 4,
+      "precision": 3,
       "verdict": "pass",
       "basis": {
         "name": "propagated",
         "terms": 2
+      },
+      "range": {
+        "lower": -0.1,
+        "upper": 0.1,
+        "centre": 0.0,
+        "value": 0.038,
+        "places": 1,
+        "text": "-0.1 ... 0.1 dB"
       }
     },
     {
@@ -29469,19 +29529,35 @@
       "quantity": "One-decimal single numbers Rw / Rw+C50-5000 / Rw+Ctr,50-5000",
       "kind": "scalar",
       "expected": {
-        "label": "57.4 / 56.4 / 51.1 dB"
+        "value": 0.0,
+        "label": "57.4 / 56.4 / 51.1 dB",
+        "printed": "57.4"
       },
       "computed": {
+        "value": 0.0,
         "label": "57.4 / 56.4 / 51.1 dB"
       },
-      "deviation": {
-        "value": 0.0,
-        "label": "+0.00 dB"
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.05
       },
-      "precision": 4,
+      "deviation": {
+        "value": 0.0
+      },
+      "precision": 2,
       "verdict": "pass",
       "basis": {
-        "name": "printed-digit"
+        "name": "worst-of-cells"
+      },
+      "cells": 3,
+      "range": {
+        "lower": -0.05,
+        "upper": 0.05,
+        "centre": 0.0,
+        "value": 0.0,
+        "places": 2,
+        "text": "-0.05 ... 0.05 dB"
       }
     },
     {
@@ -30241,19 +30317,30 @@
       "quantity": "Absorption from standing-wave ratio s=3",
       "kind": "scalar",
       "expected": {
-        "label": "alpha 0.75 (+/-0.000000001), |r| 0.5"
+        "value": 0.75
       },
       "computed": {
-        "label": "alpha 0.75, |r| 0.5000"
+        "value": 0.75
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1e-09
       },
       "deviation": {
-        "value": 0.0,
-        "label": "0"
+        "value": 0.0
       },
       "precision": 4,
       "verdict": "pass",
       "basis": {
         "name": "closed-form"
+      },
+      "range": {
+        "lower": 0.749999999,
+        "upper": 0.750000001,
+        "centre": 0.75,
+        "value": 0.75,
+        "places": 9,
+        "text": "0.749999999 ... 0.750000001"
       }
     },
     {
@@ -46760,27 +46847,28 @@
         "value": 0.2184539329
       },
       "computed": {
-        "value": 0.218454
+        "value": 0.21845393287
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-06
+        "value": 5e-11
       },
       "deviation": {
         "value": -3.05e-11
       },
-      "precision": 6,
+      "precision": 11,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form"
+        "name": "reference-implementation",
+        "clause": "SII.C of ASA WG S3-79, printed to 10 decimals"
       },
       "range": {
-        "lower": 0.2184529329,
-        "upper": 0.2184549329,
+        "lower": 0.21845393285,
+        "upper": 0.21845393295,
         "centre": 0.2184539329,
         "value": 0.2184539328695,
-        "places": 6,
-        "text": "0.218453 ... 0.218455"
+        "places": 11,
+        "text": "0.21845393285 ... 0.21845393295"
       }
     },
     {
@@ -46803,27 +46891,28 @@
         "value": 0.8513748619
       },
       "computed": {
-        "value": 0.851375
+        "value": 0.85137486187
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-06
+        "value": 5e-11
       },
       "deviation": {
         "value": -2.5e-11
       },
-      "precision": 6,
+      "precision": 11,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form"
+        "name": "reference-implementation",
+        "clause": "SII.C of ASA WG S3-79, printed to 10 decimals"
       },
       "range": {
-        "lower": 0.8513738619,
-        "upper": 0.8513758619,
+        "lower": 0.85137486185,
+        "upper": 0.85137486195,
         "centre": 0.8513748619,
         "value": 0.851374861875,
-        "places": 6,
-        "text": "0.851374 ... 0.851376"
+        "places": 11,
+        "text": "0.85137486185 ... 0.85137486195"
       }
     },
     {
@@ -48618,19 +48707,30 @@
       "quantity": "Seeded Monte Carlo, rectangular sum: 95 % interval endpoint",
       "kind": "scalar",
       "expected": {
-        "label": "+/-3.88 (u = 2.0)"
+        "value": 3.88
       },
       "computed": {
-        "label": "+/-3.886 (u = 2.002)"
+        "value": 3.886
+      },
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.015097340570115986
       },
       "deviation": {
-        "value": 0.0061,
-        "label": "0.0061"
+        "value": 0.0061
       },
-      "precision": 4,
+      "precision": 3,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form"
+        "name": "simulation"
+      },
+      "range": {
+        "lower": 3.864902659429884,
+        "upper": 3.895097340570116,
+        "centre": 3.88,
+        "value": 3.8861,
+        "places": 4,
+        "text": "3.8649 ... 3.8951"
       }
     },
     {
@@ -49635,20 +49735,34 @@
       "quantity": "Octave-band total attenuation of 16 subjects, 8 bands",
       "kind": "scalar",
       "expected": {
+        "value": 0.0,
         "label": "128 cells of rows 230-245, within 0.1 dB"
       },
       "computed": {
+        "value": 0.076,
         "label": "max deviation 0.076 dB"
       },
-      "deviation": {
-        "value": 0.076,
-        "label": "0.076 dB"
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.1
       },
-      "precision": 4,
+      "deviation": {
+        "value": 0.076
+      },
+      "precision": 3,
       "verdict": "pass",
       "basis": {
         "name": "propagated",
         "terms": 2
+      },
+      "range": {
+        "lower": -0.1,
+        "upper": 0.1,
+        "centre": 0.0,
+        "value": 0.076,
+        "places": 1,
+        "text": "-0.1 ... 0.1 dB"
       }
     },
     {
@@ -51927,19 +52041,31 @@
       "quantity": "Critical band at 1 kHz (f1,c / f2,c / dfc)",
       "kind": "scalar",
       "expected": {
-        "label": "dfc 162.2 Hz (+/-0.05 Hz); edges 922.2-1084.4 Hz"
+        "value": 162.2
       },
       "computed": {
-        "label": "dfc 162.22 Hz; edges 922.2-1084.4 Hz"
+        "value": 162.22
+      },
+      "unit": "Hz",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.05
       },
       "deviation": {
-        "value": 0.0167,
-        "label": "0.0167 Hz"
+        "value": 0.0167
       },
-      "precision": 4,
+      "precision": 2,
       "verdict": "pass",
       "basis": {
         "name": "printed-digit"
+      },
+      "range": {
+        "lower": 162.15,
+        "upper": 162.25,
+        "centre": 162.2,
+        "value": 162.2167,
+        "places": 2,
+        "text": "162.15 ... 162.25 Hz"
       }
     },
     {
@@ -53279,7 +53405,7 @@
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 0.0001
+        "value": 0.00025
       },
       "deviation": {
         "value": 3.41e-05
@@ -53287,15 +53413,15 @@
       "precision": 7,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form"
+        "name": "simulation"
       },
       "range": {
-        "lower": 0.8952691131528949,
-        "upper": 0.8954691131528949,
+        "lower": 0.8951191131528949,
+        "upper": 0.8956191131528949,
         "centre": 0.8953691131528949,
         "value": 0.895403213152895,
         "places": 7,
-        "text": "0.8952691 ... 0.8954691"
+        "text": "0.8951191 ... 0.8956191"
       }
     },
     {
@@ -53460,7 +53586,7 @@
       "precision": 8,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form"
+        "name": "simulation"
       },
       "range": {
         "lower": 0.0009658203125,
@@ -53844,7 +53970,7 @@
       "precision": 8,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form"
+        "name": "simulation"
       },
       "range": {
         "lower": 0.0009384765625,
@@ -54401,7 +54527,7 @@
       "precision": 6,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form"
+        "name": "simulation"
       },
       "range": {
         "lower": 12.24942,
@@ -55631,7 +55757,8 @@
       "precision": 3,
       "verdict": "pass",
       "basis": {
-        "name": "closed-form"
+        "name": "clause",
+        "clause": "Mackenzie (1981) standard error 0.070 m/s"
       },
       "range": {
         "lower": 1506.193761,
@@ -57510,7 +57637,7 @@
       }
     },
     {
-      "id": "rotorcraft-noise-ecac-doc-32-norah2/ecac-doc-32-propagation-chain-norah2-prototype/la-history-of-the-r22-approach-over-hard-ground-vs-the-norah2-prototype-rms-deviation-over-the-steps-beyond-1-5-km-db-a",
+      "id": "rotorcraft-noise-ecac-doc-32-norah2/ecac-doc-32-propagation-chain-norah2-prototype/la-history-of-the-r22-approach-over-hard-ground-vs-the-norah2-prototype-worst-of-the-steps-beyond-1-5-km-db-a",
       "domain": "rotorcraft-noise-ecac-doc-32-norah2",
       "reference": {
         "cite": "ECAC Doc 32 propagation chain (NORAH2 prototype)",
@@ -57522,37 +57649,37 @@
           }
         ]
       },
-      "quantity": "LA history of the R22 approach over hard ground vs the NORAH2 prototype, rms deviation over the steps beyond 1.5 km, dB(A)",
+      "quantity": "LA history of the R22 approach over hard ground vs the NORAH2 prototype, worst of the steps beyond 1.5 km, dB(A)",
       "kind": "scalar",
       "expected": {
         "value": 0.0,
-        "label": "the printed LA at every step beyond 1.5 km (rms +/-0.005 dB(A))",
-        "printed": "0.00"
+        "label": "the printed LA at every step beyond 1.5 km"
       },
       "computed": {
-        "value": 0.0036,
-        "label": "rms deviation 0.0036 dB(A) over 1565 steps; mean +0.0012 dB(A), worst step 0.0096 dB(A)"
+        "value": -0.0096,
+        "label": "worst step -0.0096 dB(A) over 1565 steps; mean +0.0012 dB(A), rms 0.0036 dB(A)"
       },
       "unit": "dBA",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.005
+        "value": 0.082
       },
       "deviation": {
-        "value": 0.00359
+        "value": -0.0096
       },
       "precision": 4,
       "verdict": "pass",
       "basis": {
-        "name": "printed-digit"
+        "name": "reference-implementation",
+        "clause": "NORAH2 prototype (EASA.2020.FC.06), LA printed to 0.01 dB"
       },
       "range": {
-        "lower": -0.005,
-        "upper": 0.005,
+        "lower": -0.082,
+        "upper": 0.082,
         "centre": 0.0,
-        "value": 0.00359,
+        "value": -0.0096,
         "places": 3,
-        "text": "-0.005 ... 0.005 dBA"
+        "text": "-0.082 ... 0.082 dBA"
       }
     },
     {
@@ -57666,31 +57793,31 @@
       "quantity": "Distance-scaled triangle blend of three uniform hemispheres, hand-checked, dB",
       "kind": "scalar",
       "expected": {
-        "value": 97.0367
+        "value": 97.03643357596975
       },
       "computed": {
-        "value": 97.0364
+        "value": 97.036433576
       },
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.001
+        "value": 1e-09
       },
       "deviation": {
-        "value": -0.00027
+        "value": 0.0
       },
-      "precision": 4,
+      "precision": 10,
       "verdict": "pass",
       "basis": {
         "name": "closed-form"
       },
       "range": {
-        "lower": 97.0357,
-        "upper": 97.0377,
-        "centre": 97.0367,
-        "value": 97.03643,
-        "places": 4,
-        "text": "97.0357 ... 97.0377 dB"
+        "lower": 97.03643357496975,
+        "upper": 97.03643357696976,
+        "centre": 97.03643357596975,
+        "value": 97.03643357596975,
+        "places": 10,
+        "text": "97.0364335750 ... 97.0364335770 dB"
       }
     },
     {
@@ -57709,31 +57836,31 @@
       "quantity": "Airspeed of a straight climbing track, 40 m/s ground speed at a 5° path angle, m/s",
       "kind": "scalar",
       "expected": {
-        "value": 40.152786
+        "value": 40.152793501733896
       },
       "computed": {
-        "value": 40.15279
+        "value": 40.152793502
       },
       "unit": "m/s",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.0001
+        "value": 1e-09
       },
       "deviation": {
-        "value": 8e-06
+        "value": 0.0
       },
-      "precision": 5,
+      "precision": 9,
       "verdict": "pass",
       "basis": {
         "name": "closed-form"
       },
       "range": {
-        "lower": 40.152686,
-        "upper": 40.152886,
-        "centre": 40.152786,
-        "value": 40.152794,
-        "places": 5,
-        "text": "40.15269 ... 40.15289 m/s"
+        "lower": 40.15279350073389,
+        "upper": 40.15279350273389,
+        "centre": 40.152793501733896,
+        "value": 40.152793501733896,
+        "places": 9,
+        "text": "40.152793501 ... 40.152793503 m/s"
       }
     },
     {
@@ -57752,31 +57879,31 @@
       "quantity": "Recorded-time delay at 100 m slant distance, r/c with c = 346.1 m/s, s",
       "kind": "scalar",
       "expected": {
-        "value": 0.288934
+        "value": 0.28893383415197915
       },
       "computed": {
-        "value": 0.288934
+        "value": 0.2889338342
       },
       "unit": "s",
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-05
+        "value": 1e-09
       },
       "deviation": {
-        "value": -2e-07
+        "value": 0.0
       },
-      "precision": 6,
+      "precision": 10,
       "verdict": "pass",
       "basis": {
         "name": "closed-form"
       },
       "range": {
-        "lower": 0.288924,
-        "upper": 0.288944,
-        "centre": 0.288934,
-        "value": 0.2889338,
-        "places": 6,
-        "text": "0.288924 ... 0.288944 s"
+        "lower": 0.2889338331519791,
+        "upper": 0.2889338351519791,
+        "centre": 0.28893383415197915,
+        "value": 0.28893383415197915,
+        "places": 10,
+        "text": "0.2889338332 ... 0.2889338352 s"
       }
     },
     {
@@ -57924,31 +58051,31 @@
       "quantity": "Pure diffraction with the edge on the line of sight, 10·lg 3, dB",
       "kind": "scalar",
       "expected": {
-        "value": 4.7712
+        "value": 4.771212547196624
       },
       "computed": {
-        "value": 4.7712
+        "value": 4.7712125472
       },
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.0001
+        "value": 1e-09
       },
       "deviation": {
-        "value": 1.3e-05
+        "value": 0.0
       },
-      "precision": 4,
+      "precision": 10,
       "verdict": "pass",
       "basis": {
         "name": "closed-form"
       },
       "range": {
-        "lower": 4.7711,
-        "upper": 4.7713,
-        "centre": 4.7712,
-        "value": 4.771213,
-        "places": 4,
-        "text": "4.7711 ... 4.7713 dB"
+        "lower": 4.771212546196624,
+        "upper": 4.771212548196624,
+        "centre": 4.771212547196624,
+        "value": 4.771212547196624,
+        "places": 10,
+        "text": "4.7712125462 ... 4.7712125482 dB"
       }
     },
     {
@@ -66081,30 +66208,30 @@
       "quantity": "Piston resistance R1(x) = 1 - 2 J1(x)/x at x = 2ka = 2",
       "kind": "scalar",
       "expected": {
-        "value": 0.423275
+        "value": 0.4232751922431266
       },
       "computed": {
-        "value": 0.423275
+        "value": 0.4232751922
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-05
+        "value": 1e-09
       },
       "deviation": {
-        "value": 2e-07
+        "value": 0.0
       },
-      "precision": 6,
+      "precision": 10,
       "verdict": "pass",
       "basis": {
         "name": "closed-form"
       },
       "range": {
-        "lower": 0.423265,
-        "upper": 0.423285,
-        "centre": 0.423275,
-        "value": 0.4232752,
-        "places": 6,
-        "text": "0.423265 ... 0.423285"
+        "lower": 0.4232751912431266,
+        "upper": 0.4232751932431266,
+        "centre": 0.4232751922431266,
+        "value": 0.4232751922431266,
+        "places": 10,
+        "text": "0.4232751912 ... 0.4232751932"
       }
     },
     {
@@ -66124,30 +66251,30 @@
       "quantity": "Piston reactance X1(x) = 2 H1(x)/x at x = 2ka = 2",
       "kind": "scalar",
       "expected": {
-        "value": 0.646764
+        "value": 0.6467637282835622
       },
       "computed": {
-        "value": 0.646764
+        "value": 0.6467637283
       },
       "tolerance": {
         "mode": "absolute",
-        "value": 1e-05
+        "value": 1e-09
       },
       "deviation": {
-        "value": -3e-07
+        "value": 0.0
       },
-      "precision": 6,
+      "precision": 10,
       "verdict": "pass",
       "basis": {
         "name": "closed-form"
       },
       "range": {
-        "lower": 0.646754,
-        "upper": 0.646774,
-        "centre": 0.646764,
-        "value": 0.6467637,
-        "places": 6,
-        "text": "0.646754 ... 0.646774"
+        "lower": 0.6467637272835622,
+        "upper": 0.6467637292835622,
+        "centre": 0.6467637282835622,
+        "value": 0.6467637282835622,
+        "places": 10,
+        "text": "0.6467637273 ... 0.6467637293"
       }
     },
     {

@@ -44,7 +44,8 @@ if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
 from conformance.marks import banner_picture, outcome_mark
-from conformance.metrics import utilisation
+from conformance.metrics import limit, utilisation
+from conformance.registry import deviation_places
 
 #: Hard ceiling on the body, asserted before the file is written. The API's
 #: documented maximum is 65 536 characters; failing here names the problem,
@@ -224,7 +225,7 @@ def _moved(before: dict[str, Any], after: dict[str, Any]) -> bool:
     new = after["deviation"].get("value")
     if old is None or new is None:
         return bool(old != new)
-    quantum = 10.0 ** -max(int(after["precision"]), 3)
+    quantum = 10.0 ** -deviation_places(int(after["precision"]), limit(after))
     return bool(abs(new - old) > quantum)
 
 
@@ -243,7 +244,7 @@ def _deviation(check: dict[str, Any]) -> str:
     value = check["deviation"].get("value")
     if value is None:
         return check["deviation"].get("label") or "-"
-    places = max(int(check["precision"]), 3)
+    places = deviation_places(int(check["precision"]), limit(check))
     text = f"{value:.{places}f}".rstrip("0").rstrip(".")
     if text in ("", "0", "-0") and value != 0:
         text = f"{value:.3g}"

@@ -486,7 +486,7 @@ The errata register has one page per document family, each with the defects foun
 - [Errata in EN 61043](https://phonometry.dev/reference/errata/en-61043/): 1 entry
 - [Errata in Harris (1995)](https://phonometry.dev/reference/errata/harris/): 2 entries
 - [Errata in ICAO Annex 16](https://phonometry.dev/reference/errata/icao-annex-16/): 1 entry
-- [Errata in IEC 60118](https://phonometry.dev/reference/errata/iec-60118/): 9 entries
+- [Errata in IEC 60118](https://phonometry.dev/reference/errata/iec-60118/): 10 entries
 - [Errata in IEC 60268](https://phonometry.dev/reference/errata/iec-60268/): 15 entries
 - [Errata in IEC 60534](https://phonometry.dev/reference/errata/iec-60534/): 11 entries
 - [Errata in IEC 61063](https://phonometry.dev/reference/errata/iec-61063/): 1 entry

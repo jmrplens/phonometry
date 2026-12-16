@@ -167,21 +167,35 @@ def _chk_iso11820_table_one() -> Outcome:
 @register(
     _IN_SITU,
     "ISO 11820:1996 Table 1",
-    "The printed table is a rounded version of the logarithmic subtraction "
-    "and departs from it by under 0.35 dB",
+    "The rows printed in whole decibels, 3 dB to 8 dB, are the logarithmic "
+    "subtraction to the nearest decibel",
 )
 def _chk_iso11820_table_against_the_formula() -> Outcome:
-    margins = np.arange(3, 11, dtype=float)
+    """Each whole-decibel cell against the subtraction, at half its printed unit.
+
+    The table prints no formula and no tolerance. Its cells for 3 dB to 8 dB
+    are whole decibels, so each is judged against the exact subtraction within
+    the half decibel its print carries, and the worst is reported. The two
+    cells of 0.5 dB, at 9 dB and 10 dB, are a half step the table sets, not
+    the subtraction rounded to the tenth they are printed to (at 9 dB it gives
+    0.58 dB, which reads 0.6), so no tolerance is put on them here: the row of
+    the stepped correction pins them as printed.
+    """
+    margins = np.arange(3, 9, dtype=float)
     table = ph.noise_control.silencer_background_correction(margins)
     exact = -10.0 * np.log10(1.0 - 10.0 ** (-0.1 * margins))
-    worst = float(np.max(np.abs(table - exact)))
+    departures = np.abs(table - exact)
+    worst = int(np.argmax(departures))
     return numeric(
-        0.0,
-        worst,
-        0.35,
+        float(exact[worst]),
+        float(table[worst]),
+        0.5,
         unit="dB",
-        expected_label="under 0.35 dB over the eight rows",
-        computed_label=f"largest departure {worst:.3f} dB",
+        places=3,
+        expected_label=(
+            f"{exact[worst]:.3f} dB at a margin of {margins[worst]:.0f} dB, the "
+            "worst of the six rows (+/-0.5 dB, half the printed decibel)"
+        ),
     )
 
 
@@ -1477,7 +1491,10 @@ def _chk_iso10847_geometry() -> Outcome:
     "an incoherent line source",
 )
 def _chk_iso10847_divergence() -> Outcome:
-    printed = {"point": 20.0 * math.log10(2.0), "line": 10.0 * math.log10(2.0)}
+    """3.10 writes the two rates in words, "six decibels" and "three
+    decibels", so they are compared as printed, within half a decibel.
+    """
+    printed = {"point": 6.0, "line": 3.0}
     computed = {
         "point": ph.environment.POINT_SOURCE_DIVERGENCE_DB,
         "line": ph.environment.LINE_SOURCE_DIVERGENCE_DB,
@@ -1486,10 +1503,13 @@ def _chk_iso10847_divergence() -> Outcome:
     return numeric(
         0.0,
         worst,
-        0.021,
+        0.5,
         unit="dB",
-        expected_label="6.02 dB and 3.01 dB, printed rounded to 6 and 3",
-        computed_label="6 dB and 3 dB",
+        expected_label="six and three decibels per doubling, as printed (+/-0.5 dB)",
+        computed_label=(
+            f"{computed['point']:g} dB and {computed['line']:g} dB; "
+            f"largest departure {worst:.3f} dB"
+        ),
     )
 
 

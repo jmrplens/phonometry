@@ -30,6 +30,9 @@ _SCRIPTS = str(_ROOT / "scripts")
 if _SCRIPTS not in sys.path:
     sys.path.insert(0, _SCRIPTS)
 
+from conformance.metrics import limit
+from conformance.registry import deviation_places
+
 
 def _load_comment_pr() -> object:
     """Import the workflow script, which is not on any import path."""
@@ -90,7 +93,8 @@ def test_a_move_within_the_display_quantum_is_not_reported(head: dict) -> None:
     """Otherwise every BLAS build would be a row in the comment."""
     base = _copy(head)
     check = next(c for c in base["checks"] if c["deviation"].get("value") is not None)
-    check["deviation"]["value"] += 10.0 ** -max(int(check["precision"]), 3) / 10
+    quantum = 10.0 ** -deviation_places(int(check["precision"]), limit(check))
+    check["deviation"]["value"] += quantum / 10
     body = cpr.conformance_section(head, base, SHA)
     assert "Moved beyond their display precision" not in body
 
@@ -101,6 +105,37 @@ def test_a_move_beyond_the_display_quantum_is_reported(head: dict) -> None:
     check["deviation"]["value"] += 1000.0
     body = cpr.conformance_section(head, base, SHA)
     assert "Moved beyond their display precision (1)" in body
+
+
+def _fine_limit_check(document: dict) -> dict:
+    """A check printed to three decimals and judged against 0.005 m.
+
+    The shape of the ground-projected path length of ISO/TR 17534-3 Table 3:
+    its limit is finer than three decimals can resolve a hundredth of, so its
+    deviation is stored, printed and compared to five.
+    """
+    check = next(
+        c for c in document["checks"] if c["deviation"].get("value") is not None
+    )
+    check["precision"] = 3
+    check["tolerance"] = {"mode": "absolute", "value": 0.005}
+    check["deviation"]["value"] = 0.00488
+    check["unit"] = "m"
+    return check
+
+
+def test_the_deviation_prints_as_the_report_prints_it(head: dict) -> None:
+    """Not rounded to the limit beside a share below 100 %."""
+    check = _fine_limit_check(_copy(head))
+    assert "| 0.00488 m | 98 % |" in cpr._row(check)
+
+
+def test_a_move_a_display_quantum_of_its_limit_resolves_is_reported(head: dict) -> None:
+    """The drift gate rewrites a move of a tenth of the limit; so does the comment."""
+    before = _fine_limit_check(_copy(head))
+    after = _copy(before)
+    after["deviation"]["value"] = 0.0045
+    assert cpr._moved(before, after)
 
 
 def test_the_closest_to_their_limit_run_even_when_nothing_moved(head: dict) -> None:

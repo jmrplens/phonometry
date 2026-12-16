@@ -2813,6 +2813,36 @@ dos ediciones con las mismas entradas y en el mismo orden.
   en su docstring.
 - **Estado:** sin notificar.
 
+## IEC 60118-4:2014, 10.4, e IEC 60118-4:2014/A1:2017, 10.2 (566 mA/m para 3 dB sobre 400 mA/m)
+
+- **Ubicación:** 10.4 «Requirements» de IEC 60118-4:2014 (folio impreso 26),
+  y 10.2 «Requisitos» de la Modificación 1:2017, que lleva la misma frase
+  tras la renumeración (folio impreso 11 de la edición española).
+- **El impreso:** 10.4: «the system should usually achieve ±3 dB ref
+  400 mA/m (283 mA/m to **566 mA/m**)». El 10.2 de la modificación: «el
+  sistema debería alcanzar ±3 dB ref 400 mA/m (283 mA/m a **566 mA/m**)», y
+  en el párrafo siguiente «Si una intensidad de campo de 400 mA/m ± 3 dB no
+  se alcanza».
+- **El problema:** 3 dB por encima de 400 mA/m son
+  $400 \times 10^{3/20} = 565{,}0$ mA/m, que con el miliamperio por metro
+  entero que se imprime se lee **565 mA/m**. 566 mA/m es
+  $400\sqrt{2} = 565{,}7$ mA/m, el campo del doble de potencia, que está
+  3,01 dB por encima de 400 mA/m. El extremo inferior no distingue los dos:
+  $400 \times 10^{-3/20} = 283{,}2$ mA/m y $400/\sqrt{2} = 282{,}8$ mA/m se
+  leen ambos 283 mA/m. El requisito es el ±3 dB que enuncian los dos
+  párrafos, y su extremo superior se lee **565 mA/m**.
+- **Evidencia:** $400 \times 10^{\pm 3/20}$ y $400\sqrt{2}$ evaluados.
+  Verificado en la página 28 del PDF (p. 26 impresa) de BS EN 60118-4:2015,
+  el texto inglés de EN 60118-4:2015, que es IEC 60118-4:2014 sin cambios, y
+  en la página 11 del PDF (p. 11 impresa) de UNE-EN IEC 60118-4:2016/A1:2018,
+  la edición española de IEC 60118-4:2014/A1:2017.
+- **Comportamiento de la biblioteca:** `electroacoustics.field_strength`
+  convierte un nivel re 400 mA/m con $10^{L/20}$, así que +3 dB da
+  565,0 mA/m; la fila de conformidad de 10.2 lo compara con 565 mA/m con una
+  tolerancia de 0,5 mA/m y nombra el 566 mA/m impreso como la errata.
+- **Estado:** sin notificar (sin consecuencia numérica más allá de la última
+  cifra impresa).
+
 ## IEC 62489-1:2010, Tabla B.1 (el perímetro del bucle de mostrador)
 
 - **Ubicación:** Anexo B, Tabla B.1 «Typical loop characteristics» (folio

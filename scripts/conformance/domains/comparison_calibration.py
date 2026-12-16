@@ -904,8 +904,12 @@ def _chk_jarvis_ratio() -> Outcome:
 def _chk_jarvis_volume() -> Outcome:
     """The compliance of the series impedance is that of half of v, the
     volume the folio prints as 2.534e-7 m^3, to the four figures printed;
-    recovered from the impedance the library returns at 1 Hz by solving
-    Z_x = Z_L + Z_L Z_c/(Z_L + Z_c) for Z_c.
+    recovered from the impedance the library returns at 20 kHz, the top of
+    the range folio 27 states, by solving Z_x = Z_L + Z_L Z_c/(Z_L + Z_c)
+    for Z_c. Not at a low frequency: at 1 Hz |Z_c/Z_L| is about 1.8e10, the
+    difference Z_L - (Z_x - Z_L) that Z_c is read from is that many times
+    smaller than either term and keeps only their last digits, and the
+    volume recovered from it is off by 4e-6 of itself.
     """
     density, kappa, pressure = ref.JARVIS_1996_AIR
     length, radius = ref.JARVIS_1996_TUBE
@@ -917,7 +921,7 @@ def _chk_jarvis_volume() -> Outcome:
         validity="this row",
         properties={"density": density, "heat_capacity_ratio": kappa},
     )
-    frequency = 1.0
+    frequency = 20000.0
     omega = 2.0 * math.pi * frequency
     series = complex(
         metrology.air_gap_series_impedance_pa_s_m3(

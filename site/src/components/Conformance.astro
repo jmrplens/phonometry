@@ -120,13 +120,43 @@ function utilisation(check: (typeof checks)[number]): number | undefined {
 		const half = (upper - lower) / 2;
 		return half > 0 ? Math.abs(deviation - (upper + lower) / 2) / half : undefined;
 	}
-	const limit =
-		tolerance.mode === 'relative'
-			? (tolerance.value ?? 0) * Math.abs(check.expected.value ?? 0)
-			: (tolerance.value ?? 0);
-	if (limit > 0) return Math.abs(deviation) / limit;
+	const spent = limitOf(check) ?? 0;
+	if (spent > 0) return Math.abs(deviation) / spent;
 	// A limit of zero is an exact-match check: it is either spent or it is not.
 	return deviation === 0 ? 0 : 1;
+}
+
+/**
+ * The absolute limit a check's deviation is judged against: the tolerance, the
+ * tolerance times the expected value where it is relative, or half the width
+ * of a mask's band. Undefined where the check declares none, or its mask is
+ * bounded on one side only. The same figure as `limit` of
+ * `scripts/conformance/metrics.py`.
+ */
+function limitOf(check: (typeof checks)[number]): number | undefined {
+	const tolerance = check.tolerance;
+	if (tolerance === undefined) return undefined;
+	if (tolerance.mode === 'mask') {
+		const { lower, upper } = check.binding ?? {};
+		return lower === undefined || upper === undefined ? undefined : (upper - lower) / 2;
+	}
+	return tolerance.mode === 'relative'
+		? (tolerance.value ?? 0) * Math.abs(check.expected.value ?? 0)
+		: (tolerance.value ?? 0);
+}
+
+/**
+ * Decimals a deviation is printed at: the check's precision, never fewer than
+ * three, and never so few that one step of the last decimal is more than a
+ * hundredth of the limit, so the deviation shown resolves the share beside it.
+ * The same rule as `deviation_places` of `scripts/conformance/registry.py`,
+ * which stores the deviation at these decimals.
+ */
+function deviationPlaces(check: (typeof checks)[number]): number {
+	const places = Math.max(check.precision, 3);
+	const limit = limitOf(check);
+	if (limit === undefined || !Number.isFinite(limit) || limit <= 0) return places;
+	return Math.max(places, Math.ceil(-Math.log10(limit / 100) - 1e-9));
 }
 
 /**
@@ -180,7 +210,9 @@ function limitText(check: (typeof checks)[number]) {
 		return `[${lower ?? '-∞'}, ${upper ?? '+∞'}]${unit}`;
 	}
 	const unit = check.unit ? ` ${check.unit}` : '';
-	return `±${decimal(tolerance.value ?? 0, check.precision)}${unit}`;
+	// At the decimals its deviation prints at, so a 1e-9 limit is not ±0 beside
+	// a nonzero deviation and a share of it.
+	return `±${decimal(tolerance.value ?? 0, deviationPlaces(check))}${unit}`;
 }
 
 /**
@@ -196,7 +228,7 @@ function deviationText(check: (typeof checks)[number]) {
 		return check.deviation.label ?? '-';
 	}
 	const unit = check.unit ? ` ${check.unit}` : '';
-	return `${decimal(check.deviation.value, Math.max(check.precision, 3))}${unit}`;
+	return `${decimal(check.deviation.value, deviationPlaces(check))}${unit}`;
 }
 
 /**

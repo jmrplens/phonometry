@@ -54,17 +54,19 @@ def test_table_one_reproduces_its_printed_rows() -> None:
 
 
 def test_the_table_is_not_the_logarithmic_subtraction() -> None:
-    margins = np.arange(3, 11, dtype=float)
+    margins = np.arange(3, 9, dtype=float)
     table = noise_control.silencer_background_correction(margins)
     exact = -10.0 * np.log10(1.0 - 10.0 ** (-0.1 * margins))
-    # The table is a rounded version of the formula and it departs from it in
-    # both directions: at 5 dB it takes off 2.0 where the formula takes off
-    # 1.65, and at 6 dB it takes off 1.0 where the formula takes off 1.26. The
-    # largest departure over the printed rows is under four tenths of a
-    # decibel.
+    # The rows printed in whole decibels, 3 dB to 8 dB, are the formula to the
+    # nearest decibel, so they depart from it in both directions: at 5 dB the
+    # table takes off 2 where the formula takes off 1.65, and at 6 dB it takes
+    # off 1 where the formula takes off 1.26. Each is within the half decibel
+    # its print carries. The 0.5 dB rows at 9 dB and 10 dB are a half step the
+    # table sets (at 9 dB the formula gives 0.58, which reads 0.6 to the
+    # printed tenth), and the test above pins them as printed.
     assert table[2] > exact[2]
     assert table[3] < exact[3]
-    assert float(np.max(np.abs(table - exact))) < 0.35
+    assert np.all(np.abs(table - exact) <= 0.5)
 
 
 def test_a_margin_under_three_decibels_is_refused() -> None:

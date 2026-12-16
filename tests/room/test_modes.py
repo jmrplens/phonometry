@@ -5,7 +5,9 @@ Oracles, all independent of this implementation:
 
 * **Long, Architectural Acoustics 2nd ed., Table 8.1** (printed p. 325, room
   7 x 5 x 3 m): the first six modes, their orders and their frequencies as
-  printed, 24.6 / 34.5 / 42.4 / 49.2 / 57.4 / 60.1 Hz.
+  printed, 24.6 / 34.5 / 42.4 / 49.2 / 57.4 / 60.1 Hz, which Equation (8.43)
+  (PDF page 327, printed p. 323) gives at a speed of sound between 344.62 and
+  344.7 m/s.
 * **Long, printed p. 326**: "For the room dimensions given in Fig. 8.8, at
   1000 Hz, the modal density is 34 modes per Hertz" (Equation (8.46)).
 * the closed forms of Equations (8.43), (8.45) and (8.46) themselves, which
@@ -26,7 +28,8 @@ from phonometry import room
 #: Long's example room, printed p. 324 (7 x 5 x 3 m high).
 LONG_ROOM = (7.0, 5.0, 3.0)
 
-#: Speed of sound of Long's Table 2.1 for air at 20 degC, printed p. 59.
+#: Speed of sound of Long's Table 2.3 for air at 20 degC, PDF page 66
+#: (printed p. 59).
 LONG_C0 = 344.0
 
 #: Long, Table 8.1 (printed p. 325): (nx, ny, nz) -> f_n [Hz], in the printed
@@ -41,33 +44,63 @@ LONG_TABLE_8_1 = (
 )
 
 
-def test_long_table_8_1_orders_and_frequencies() -> None:
+#: A speed of sound that gives Table 8.1, PDF page 329 (printed p. 325). The
+#: book prints none for the table; Eq. (8.43), PDF page 327 (printed p. 323),
+#: gives all six printed cells with any speed between 344.62 m/s, set by the
+#: (1,1,0) cell, and 344.7 m/s, set by the (0,0,1) cell. This one is what
+#: Long's Eq. (2.43), c0 = 20.05 sqrt(T + 273.2), PDF page 65 (printed p. 58),
+#: gives at 22.3 degC.
+LONG_TABLE_8_1_C0 = 344.66
+
+
+def test_long_table_8_1_orders() -> None:
     """Long Table 8.1: the first six modes of the 7 x 5 x 3 m room.
 
-    The orders and their ordering must match digit for digit. The printed
-    frequencies are reproduced to better than 0.13 Hz: Long's Chapter 2 quotes
-    c0 = 344 m/s for air at 20 degC (Table 2.1, printed p. 59), while the table
-    itself is consistent with c0 = 344.7 m/s, so each printed value sits
-    slightly above the c0 = 344 m/s closed form (see the next test).
+    The orders and their ordering must match digit for digit, at the
+    c0 = 344 m/s Long gives for air at 20 degC as at the speed that gives the
+    printed frequencies.
     """
-    result = room.room_modes(LONG_ROOM, max_frequency=61.0, speed_of_sound=LONG_C0)
-    assert len(result.frequencies) == len(LONG_TABLE_8_1)
-    for row, (orders, _) in zip(result.orders, LONG_TABLE_8_1, strict=True):
-        assert tuple(int(v) for v in row) == orders
+    for c0 in (LONG_C0, LONG_TABLE_8_1_C0):
+        result = room.room_modes(LONG_ROOM, max_frequency=61.0, speed_of_sound=c0)
+        assert len(result.frequencies) == len(LONG_TABLE_8_1)
+        for row, (orders, _) in zip(result.orders, LONG_TABLE_8_1, strict=True):
+            assert tuple(int(v) for v in row) == orders
+
+
+def test_long_table_8_1_frequencies() -> None:
+    """Every printed frequency of Table 8.1 within half its printed tenth."""
+    result = room.room_modes(
+        LONG_ROOM, max_frequency=61.0, speed_of_sound=LONG_TABLE_8_1_C0
+    )
     for computed, (_, printed) in zip(result.frequencies, LONG_TABLE_8_1, strict=True):
-        assert float(computed) == pytest.approx(printed, abs=0.13)
+        assert float(computed) == pytest.approx(printed, abs=0.05)
 
 
-def test_long_table_8_1_is_reproduced_exactly_at_344_7() -> None:
-    """The printed table rounds exactly with c0 = 344.7 m/s.
+def _cells_within_half_a_tenth(c0: float) -> list[bool]:
+    """Whether each printed cell of Table 8.1 follows from Eq. (8.43) at c0."""
+    return [
+        abs(
+            float(room.room_mode_frequency(orders, LONG_ROOM, speed_of_sound=c0))
+            - printed
+        )
+        <= 0.05
+        for orders, printed in LONG_TABLE_8_1
+    ]
 
-    A one-parameter check that the discrepancy of the previous test is Long's
-    speed of sound and nothing else: at 344.7 m/s every printed value of
-    Table 8.1 is recovered to its printed precision.
+
+@pytest.mark.parametrize("c0", [344.62, 344.66, 344.69])
+def test_long_table_8_1_follows_from_a_speed_inside_its_interval(c0: float) -> None:
+    """Table 8.1 follows from Eq. (8.43) at any speed from 344.62 to 344.7 m/s.
+
+    The speeds tested keep clear of the two ends of the interval.
     """
-    for orders, printed in LONG_TABLE_8_1:
-        f = room.room_mode_frequency(orders, LONG_ROOM, speed_of_sound=344.7)
-        assert float(f) == pytest.approx(printed, abs=0.05)
+    assert all(_cells_within_half_a_tenth(c0))
+
+
+@pytest.mark.parametrize("c0", [344.60, 344.72])
+def test_long_table_8_1_does_not_follow_from_a_speed_outside_it(c0: float) -> None:
+    """Below, the (1,1,0) cell reads 42.3 Hz; above, the (0,0,1) cell 57.5 Hz."""
+    assert not all(_cells_within_half_a_tenth(c0))
 
 
 def test_mode_frequency_closed_form() -> None:

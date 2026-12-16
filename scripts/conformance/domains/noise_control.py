@@ -241,9 +241,14 @@ def _chk_duct_path_table_14_9() -> Outcome:
         room_effect=[6, 6, 5, 5, 6, 7, 6, 6],
     )
     printed = np.array([52, 42, 30, 18, 9, -2, -2, -1], dtype=float)
-    worst = float(np.max(np.abs(np.round(res.received_level) - printed)))
-    # The printed sheet carries whole decibels and its own rounding is not
-    # always self-consistent, so 1 dB is the published resolution.
+    # The computed levels are compared as they come: rounded to whole
+    # decibels first, the departure could only read 0 or 1 dB, and a level
+    # 1.5 dB off would round onto the print and pass. The sheet carries whole
+    # decibels and adds element rows it has already rounded (supply row 3
+    # prints a Sum of 49 dB at 500 Hz where 76 - 28 = 48, docs/ERRATA.md,
+    # "Long Table 14.9 element rows"), so the comparison runs at the 1 dB the
+    # sheet carries; at 4000 Hz the exact cascade gives -2.59 dB.
+    worst = float(np.max(np.abs(res.received_level - printed)))
     return numeric(
         0.0,
         worst,

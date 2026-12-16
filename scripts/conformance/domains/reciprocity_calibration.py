@@ -166,7 +166,7 @@ def _worst_relative(computed: np.ndarray, true: np.ndarray) -> float:
     "IEC 61094-2:2009 Table A.1",
     "Gerber's E_V by the full solution, 96 entries at R = 0.2, 0.5 and 1, X = 1 to 800",
     basis=Basis.CLAUSE,
-    clause="IEC 61094-2:2009 Annex A, Table A.1 to 0.000 01",
+    clause="IEC 61094-2:2009 Annex A, Table A.1 to 0.000 01",
 )
 def _chk_table_a1() -> Outcome:
     """The real and imaginary parts at 16 values of X and three ratios, to the
@@ -698,7 +698,7 @@ def _chk_formula_a1() -> Outcome:
     "IEC 61094-2:2009 Formulas (3) and (A.1) with Table A.1",
     "Heat-conducting transfer impedance of a large-volume coupler of R = 0.5 at the X = 2 and X = 20 of Table A.1, at 23 °C and at 20 °C, 95 kPa",
     basis=Basis.CLAUSE,
-    clause="IEC 61094-2:2009 Annex A, Table A.1 to 0.000 01",
+    clause="IEC 61094-2:2009 Annex A, Table A.1 to 0.000 01",
 )
 def _chk_large_volume_heat() -> Outcome:
     """Z''_a,12 against Formula (3) with Delta_H = kappa/(1 + (kappa - 1) E_V)

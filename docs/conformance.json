@@ -69806,7 +69806,7 @@
       "verdict": "pass",
       "basis": {
         "name": "clause",
-        "clause": "IEC 61094-2:2009 Annex A, Table A.1 to 0.000 01"
+        "clause": "IEC 61094-2:2009 Annex A, Table A.1 to 0.000 01"
       },
       "range": {
         "lower": -1e-05,
@@ -70415,7 +70415,7 @@
       "verdict": "pass",
       "basis": {
         "name": "clause",
-        "clause": "IEC 61094-2:2009 Annex A, Table A.1 to 0.000 01"
+        "clause": "IEC 61094-2:2009 Annex A, Table A.1 to 0.000 01"
       },
       "range": {
         "lower": -1e-05,

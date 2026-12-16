@@ -15,9 +15,10 @@ the start of the direct sound is found once, on the broadband response, and
 each time window is cut before it is filtered. No name was removed or renamed.
 
 Some numbers change. Recompute anything read in a band below about 500 Hz or
-from a short decay, and any insertion loss of
-`barrier_insertion_loss(method="exact")`; the upgrading guide lists every one
-with its size.
+from a short decay, any insertion loss of
+`barrier_insertion_loss(method="exact")` and any level of
+`atmospheric_parabolic_equation`; the upgrading guide lists every one with its
+size.
 
 - T20 and T30 from `room_parameters`: lower wherever B T is under 16. A damped
   mode with B T = 5 read T20 up to 63 % long in an octave band and up to 30 %
@@ -351,6 +352,34 @@ with its size.
   filter leaves the table there: it falls steeply below its first row and
   stands 0.37 dB above the straight line at 22.5 Hz, which the old miss of
   0.35 dB at 20 Hz imitated by accident.
+- **The row at 10 lg G = -19.0 of Table 4 in `loudness_moore_glasberg_time` is
+  the printed 7.3366.** The parameter A of that row of ISO 532-3 Table 4 was
+  held as 7.3360. No result changes at the precision of any output.
+- **`barrier_insertion_loss(method="exact")` takes the argument of
+  Attenborough's Eq. (9.19d) as printed.** The factor 2 under its square root
+  was left out, so the argument of the diffraction integral was a factor
+  sqrt(2) too small and each frequency read the insertion loss that
+  Eq. (9.19) gives one octave lower. The rigid thin screen now agrees with
+  that equation to 1e-9 dB and tends to the edge-diffracted asymptote of
+  Eq. (9.13) deep in the shadow. The insertion loss of a screen with no
+  ground rises, the more the deeper the receiver is in the shadow, towards
+  10 lg 2 = 3.01 dB: with the edge 1 mm above the sight line midway along
+  100 m it rises by 0.02 dB to 0.2 dB in the octave bands from 63 Hz to
+  8 kHz. For a 4 m screen 50 m from a source 1 m high, the receiver 1.5 m
+  high at 100 m, the octave bands from 63 Hz to 8 kHz rise by 1.0 dB to
+  3.0 dB and their mean from 12.9 dB to 15.0 dB; with a 4 m top width
+  (`thickness_m`) they move the same, and the coherent four-path model over
+  grassland moves by -2.0 dB to +3.0 dB. The Kurze-Anderson method does not
+  change.
+- **The directivity index of `radiating_piston` is the closed form of Beranek
+  & Mellow.** It was integrated over the hemisphere on a grid of 2001 angles,
+  which read 2.2e-7 dB high at low ka and 1.1e-3 dB high at ka = 100. It is
+  now Q = (ka)^2 / R1(2ka), Eq. (4.143) with the radiation resistance of
+  Eq. (13.117), and agrees with an adaptive quadrature of the hemisphere
+  integral within 4e-13 dB from ka = 1.8e-4 to 100. `piston_resistance` sums
+  R1 from its power series up to x = 2: the difference 1 - 2 J1(x)/x lost
+  its digits as x shrank, 1.3e-8 of the value at x = 3.66e-4, and came out
+  negative at x = 1e-8.
 - **`atmospheric_parabolic_equation` integrates the pole of the ground
   reflection.** The pole of the reflection coefficient
   R(kz) = (kz Z - k0)/(kz Z + k0) of Salomons Eq. (H.28) was sampled with the
@@ -394,34 +423,6 @@ with its size.
   average, and either fix alone would have moved it to 0.045 dB above or
   0.032 dB below. With both it reads 0.001 dB above, with an rms of 0.004 dB,
   against levels printed to 0.01 dB.
-- **The row at 10 lg G = -19.0 of Table 4 in `loudness_moore_glasberg_time` is
-  the printed 7.3366.** The parameter A of that row of ISO 532-3 Table 4 was
-  held as 7.3360. No result changes at the precision of any output.
-- **`barrier_insertion_loss(method="exact")` takes the argument of
-  Attenborough's Eq. (9.19d) as printed.** The factor 2 under its square root
-  was left out, so the argument of the diffraction integral was a factor
-  sqrt(2) too small and each frequency read the insertion loss that
-  Eq. (9.19) gives one octave lower. The rigid thin screen now agrees with
-  that equation to 1e-9 dB and tends to the edge-diffracted asymptote of
-  Eq. (9.13) deep in the shadow. The insertion loss of a screen with no
-  ground rises, the more the deeper the receiver is in the shadow, towards
-  10 lg 2 = 3.01 dB: with the edge 1 mm above the sight line midway along
-  100 m it rises by 0.02 dB to 0.2 dB in the octave bands from 63 Hz to
-  8 kHz. For a 4 m screen 50 m from a source 1 m high, the receiver 1.5 m
-  high at 100 m, the octave bands from 63 Hz to 8 kHz rise by 1.0 dB to
-  3.0 dB and their mean from 12.9 dB to 15.0 dB; with a 4 m top width
-  (`thickness_m`) they move the same, and the coherent four-path model over
-  grassland moves by -2.0 dB to +3.0 dB. The Kurze-Anderson method does not
-  change.
-- **The directivity index of `radiating_piston` is the closed form of Beranek
-  & Mellow.** It was integrated over the hemisphere on a grid of 2001 angles,
-  which read 2.2e-7 dB high at low ka and 1.1e-3 dB high at ka = 100. It is
-  now Q = (ka)^2 / R1(2ka), Eq. (4.143) with the radiation resistance of
-  Eq. (13.117), and agrees with an adaptive quadrature of the hemisphere
-  integral within 4e-13 dB from ka = 1.8e-4 to 100. `piston_resistance` sums
-  R1 from its power series up to x = 2: the difference 1 - 2 J1(x)/x lost
-  its digits as x shrank, 1.3e-8 of the value at x = 3.66e-4, and came out
-  negative at x = 1e-8.
 - **`loudness_ecma` gives the 1 sone_HMS of its calibration tone.** The
   autocorrelation of each band of ECMA-418-2:2025 was normalized with the
   constant of Formula (29) under the square root of the two block energies,

@@ -14,7 +14,9 @@ written against 4.0.0rc1, the obvious fix is the wrong one, and three of those
 four change a number without raising anything. Moving to 4.1.0 or later changes a
 few more, again with nothing raised, because it corrected them: the
 Moore-Glasberg loudness above all, as
-[the last section](#what-410-corrected) says.
+[the section on 4.1.0](#what-410-corrected) says. 4.2 recomputes the decay
+analysis of an impulse response, the exact barrier and the parabolic equation
+of the atmosphere, each in a section of its own at the end of the page.
 
 ## The one rule: imports move down one level
 
@@ -3253,7 +3255,10 @@ says what the method rests on.
 `environment.atmospheric_parabolic_equation` takes the pole of the ground
 reflection coefficient in closed form, so the level no longer depends on how
 the wavenumber grid samples that pole, which moved it most over a hard ground,
-and its result keeps every height of the grid.
+and its result keeps every height of the grid. The sizes below are measured,
+4.1.0 against 4.2, and the
+[atmospheric refraction guide](/environment/propagation/atmospheric-refraction/)
+says what the method rests on.
 
 | What moved | 4.1.0 | 4.2 |
 | --- | --- | --- |

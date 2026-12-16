@@ -424,7 +424,7 @@ in the same order.
 - **Location:** Annex C, C.2 "Calculated example", first sentence (printed
   p. 18), against Annex A.3 (printed p. 14).
 - **The print:** "the effective ratio of specific heats for air is calculated
-  to be reduced from $\kappa$=1,400 8 to $\kappa'$=1,307, or a reduction of
+  to be reduced from $\kappa$=1,400 8 to $\kappa'$=1,307, or a reduction of
   0,031", followed by $u_\kappa/\kappa = 0{,}006\,2/1{,}37 = 0{,}004\,5$.
 - **The problem:** 1.307 transposes the 1.370 Annex A.3 computes, $\kappa' =
   \kappa \cdot 0.978 = 1.370$. The same sentence and the next formula both
@@ -3152,14 +3152,14 @@ in the same order.
   by up to 0.0011 and 0.0018 GPa·s/m³ near the resonances of the tubes. A
   program written to the formulas therefore cannot be tested on them to the
   digit. Table B.1 agrees in all 186 entries with a density of 1.186 kg/m³,
-  the 1.186 084 8 of Table F.1 cut to four figures, and the other properties
+  the 1.186 084 8 of Table F.1 cut to four figures, and the other properties
   of Table F.1; Table B.2 agrees with no single air: no adjustment of the
   density, the speed of sound, the ratio of specific heats, the viscosity or
   the thermal diffusivity brings its entries under 2.4 half units, nor both
   tables under 2.6.
 - **Evidence:** the formulas evaluated with Bessel functions of complex
   argument for the printed lengths and radii (1/6 mm for the printed
-  0.166 7 mm, as the entry above sets out) and the Table F.1 air, against the
+  0.166 7 mm, as the entry above sets out) and the Table F.1 air, against the
   printed entries; the same evaluation, written apart from the library,
   agrees with it to 1e-15 relative. Verified on PDF page 25 (printed p. 23),
   PDF pages 26 and 27 (printed pp. 24 and 25) and PDF page 42 (printed p. 40)
@@ -5000,21 +5000,21 @@ in the same order.
   caption.
 - **Status:** unreported.
 
-## Bendat & Piersol, Random Data 4e (2010), Example 5.14 ($e^{-8}$ printed as 0.00033)
+## Bendat & Piersol, Random Data 4e (2010), Example 5.14 ($\mathrm{e}^{-8}$ printed as 0.00033)
 
 *Textbook, not a standard.*
 
 - **Location:** Example 5.14, the answer under Figure 5.12 (printed
   p. 161).
 - **The print:** "Prob[positive peak > 4] = exp(−8) = 0.00033".
-- **The problem:** $e^{-8} = 0.000335463$, which reads 0.00034 to the two
+- **The problem:** $\mathrm{e}^{-8} = 0.000335463$, which reads 0.00034 to the two
   significant figures printed; the print truncates it. Example 5.15 carries
   the 0.00033 on.
 - **Evidence:** the exponential evaluated directly. Verified on PDF page 179
   (printed p. 161) of Bendat & Piersol, Random Data: Analysis and Measurement
   Procedures 4e (2010).
 - **Library behaviour:** the conformance row on Example 5.14 compares
-  `metrology.peak_statistics` with $e^{-8}$ itself, at a numerical tolerance.
+  `metrology.peak_statistics` with $\mathrm{e}^{-8}$ itself, at a numerical tolerance.
 - **Status:** unreported.
 
 ## Norton & Karczub, Fundamentals of Noise and Vibration Analysis for Engineers 2e (2003), Eq. (6.56)
@@ -9474,8 +9474,8 @@ in the same order.
 - **Location:** Tables C.7 and C.9 (printed p. 23), against Tables C.5 and
   C.6 and Equations (6) and (7).
 - **The print:** Table C.7 gives $\mathrm{DL}_2$ = 4,8 dB in the near range
-  at 2 000 Hz and 3,6 dB in the far range at 4 000 Hz; Table C.9 gives
-  $\mathrm{DL}_\mathrm{f}$ = 5,4 dB in the near range at 2 000 Hz.
+  at 2 000 Hz and 3,6 dB in the far range at 4 000 Hz; Table C.9 gives
+  $\mathrm{DL}_\mathrm{f}$ = 5,4 dB in the near range at 2 000 Hz.
 - **The problem:** each lies outside half a unit of its printed decimal from
   what the annex's own chain gives. The corrected curve of Table C.6,
   computed from the printed levels, gives 4.854 dB and 3.548 dB for the two

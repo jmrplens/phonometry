@@ -451,7 +451,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
 - **Ubicación:** anexo C, C.2 «Calculated example», primera frase (p. 18
   impresa), frente al anexo A.3 (p. 14 impresa).
 - **El impreso:** «the effective ratio of specific heats for air is calculated
-  to be reduced from $\kappa$=1,400 8 to $\kappa'$=1,307, or a reduction of
+  to be reduced from $\kappa$=1,400 8 to $\kappa'$=1,307, or a reduction of
   0,031», seguido de $u_\kappa/\kappa = 0{,}006\,2/1{,}37 = 0{,}004\,5$.
 - **El problema:** 1,307 traspone el 1,370 que calcula el anexo A.3,
   $\kappa' = \kappa \cdot 0{,}978 = 1{,}370$. La misma frase y la fórmula
@@ -3370,7 +3370,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   0,0011 y 0,0018 GPa·s/m³ cerca de las resonancias de los tubos. Un programa
   escrito según las fórmulas no puede, por tanto, comprobarse contra ellas
   hasta la última cifra. La Tabla B.1 coincide en sus 186 entradas con una
-  densidad de 1,186 kg/m³, el 1,186 084 8 de la Tabla F.1 cortado a cuatro
+  densidad de 1,186 kg/m³, el 1,186 084 8 de la Tabla F.1 cortado a cuatro
   cifras, y las demás propiedades de la Tabla F.1; la Tabla B.2 no coincide
   con ningún aire: ningún ajuste de la densidad, la velocidad del sonido, la
   razón de calores específicos, la viscosidad o la difusividad térmica deja
@@ -3378,7 +3378,7 @@ dos ediciones con las mismas entradas y en el mismo orden.
   debajo de 2,6.
 - **Evidencia:** las fórmulas evaluadas con funciones de Bessel de argumento
   complejo para las longitudes y los radios impresos (1/6 mm por el
-  0,166 7 mm impreso, como explica la entrada anterior) y el aire de la Tabla
+  0,166 7 mm impreso, como explica la entrada anterior) y el aire de la Tabla
   F.1, frente a las entradas impresas; la misma evaluación, escrita aparte de
   la biblioteca, coincide con ella en 1e-15 relativo. Verificado en la página
   25 del PDF (p. 23 impresa), las páginas 26 y 27 del PDF (pp. 24 y 25
@@ -5348,21 +5348,21 @@ dos ediciones con las mismas entradas y en el mismo orden.
   que está anclada vienen de Hopkins y no de este pie.
 - **Estado:** sin notificar.
 
-## Bendat & Piersol, Random Data 4e (2010), ejemplo 5.14 ($e^{-8}$ impreso como 0.00033)
+## Bendat & Piersol, Random Data 4e (2010), ejemplo 5.14 ($\mathrm{e}^{-8}$ impreso como 0.00033)
 
 *Libro de texto, no una norma.*
 
 - **Ubicación:** ejemplo 5.14, la respuesta bajo la figura 5.12 (p. 161
   impresa).
 - **El impreso:** «Prob[positive peak > 4] = exp(−8) = 0.00033».
-- **El problema:** $e^{-8} = 0{,}000335463$, que se lee 0,00034 con las dos
+- **El problema:** $\mathrm{e}^{-8} = 0{,}000335463$, que se lee 0,00034 con las dos
   cifras significativas impresas; el impreso lo trunca. El ejemplo 5.15
   arrastra el 0,00033.
 - **Evidencia:** la exponencial evaluada directamente. Verificado en la
   página 179 del PDF (p. 161 impresa) de Bendat & Piersol, Random Data:
   Analysis and Measurement Procedures 4e (2010).
 - **Comportamiento de la biblioteca:** la fila de conformidad del ejemplo 5.14
-  compara `metrology.peak_statistics` con el propio $e^{-8}$, a una tolerancia
+  compara `metrology.peak_statistics` con el propio $\mathrm{e}^{-8}$, a una tolerancia
   numérica.
 - **Estado:** sin notificar.
 
@@ -10051,8 +10051,8 @@ dos ediciones con las mismas entradas y en el mismo orden.
 - **Ubicación:** las tablas C.7 y C.9 (p. 23 impresa), frente a las tablas C.5
   y C.6 y las ecuaciones (6) y (7).
 - **El impreso:** la tabla C.7 da $\mathrm{DL}_2$ = 4,8 dB en el tramo
-  cercano a 2 000 Hz y 3,6 dB en el lejano a 4 000 Hz; la tabla C.9 da
-  $\mathrm{DL}_\mathrm{f}$ = 5,4 dB en el tramo cercano a 2 000 Hz.
+  cercano a 2 000 Hz y 3,6 dB en el lejano a 4 000 Hz; la tabla C.9 da
+  $\mathrm{DL}_\mathrm{f}$ = 5,4 dB en el tramo cercano a 2 000 Hz.
 - **El problema:** cada una queda a más de media unidad de su decimal impreso
   de lo que da la propia cadena del anexo. La curva corregida de la tabla C.6,
   calculada desde los niveles impresos, da 4,854 dB y 3,548 dB para las dos

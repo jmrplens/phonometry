@@ -90,7 +90,7 @@ def _budget_i3() -> metrology.CorrectionUncertaintyBudget:
 _I2_DECIMALS: dict[str, int | None] = {"a6": None, "a7": 2, "a13": None, "a15": 2}
 
 #: Decimals of the four u_i Table I.3 changes (printed folio 39): "0,085",
-#: "0,060 0", "0,060 0" and "0,06".
+#: "0,060 0", "0,060 0" and "0,06".
 _I3_DECIMALS: dict[str, int | None] = {"a7": 3, "a11": 4, "a12": 4, "a15": 2}
 
 

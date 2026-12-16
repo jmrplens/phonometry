@@ -601,6 +601,16 @@ def _chk_iso5135_end_reflection() -> Outcome:
     )
 
 
+def _shown(value: float) -> str:
+    """A value of a closed-form row as its label shows it: ten decimals at most.
+
+    One digit past the 1e-9 the row holds, so a residue of a few units in the
+    last place of a double, which a second CPU would not reproduce, reads 0.
+    """
+    text = f"{value + 0.0:.10f}".rstrip("0").rstrip(".")
+    return "0" if text == "-0" else text
+
+
 def _closed_forms(expected: dict[str, float], computed: dict[str, float]) -> Outcome:
     """Values known exactly on paper, held at a numerical tolerance of 1e-9."""
     worst = max(abs(computed[name] - value) for name, value in expected.items())
@@ -609,9 +619,9 @@ def _closed_forms(expected: dict[str, float], computed: dict[str, float]) -> Out
         worst,
         1e-9,
         places=9,
-        expected_label="; ".join(f"{k} = {v:.9g}" for k, v in expected.items())
+        expected_label="; ".join(f"{k} = {_shown(v)}" for k, v in expected.items())
         + ", each +/-1e-9",
-        computed_label="; ".join(f"{k} = {v:.9g}" for k, v in computed.items()),
+        computed_label="; ".join(f"{k} = {_shown(v)}" for k, v in computed.items()),
     )
 
 

@@ -737,17 +737,20 @@ def test_one_position_reports_no_indicators() -> None:
 **Do**
 
 ```python
+from conformance.registry import numeric
+
 # IEC 60268-7:2010 8.7.3.3 NOTE 1 prints the 70 Hz tone at -1.9 dB:
-# half a unit of its last digit
-printed = ref.IEC60268_7_MODULATION_LEVELS_DB[70.0]
-return numeric(printed, _tone_level_db(x, 70.0), 0.05, unit="dB", places=2)
+# the library's level, unrounded, at half a unit of that last digit
+printed = -1.9
+computed = -1.9137
+row = numeric(printed, computed, 0.05, unit="dB", places=2)
 ```
 
 **Don't**
 
 ```py
-return numeric(printed, round(_tone_level_db(x, 70.0), 1), 0.05)  # 0 % used within 0.05
-return numeric(printed, _tone_level_db(x, 70.0), 0.05 + 1e-9)  # a limit no page printed
+row = numeric(printed, round(computed, 1), 0.05)  # 0 % used anywhere within 0.05
+row = numeric(printed, computed, 0.05 + 1e-9)  # a limit no page printed
 ```
 
 **Enforced by:** `scripts/check_conformance_rounding.py`, `make conformance-rounding`, `CI: guards-source/conformance-rounding`, review

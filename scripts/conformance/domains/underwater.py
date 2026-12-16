@@ -631,7 +631,7 @@ def _chk_uwn_pe() -> Outcome:
     1.2376e-5 dB at 2 km and 50 Hz, the residue measured to four figures at
     500 m and 1000 m as well. The row expects 20 lg r with that departure,
     and holds it to the depth grid: 1.4e-9 dB at 8193 points, measured
-    against 16 385, which 1e-8 dB bounds.
+    against 16385, which 1e-8 dB bounds.
     """
     frequency, distance, sound_speed = 50.0, 2000.0, 1500.0
     res = ph.underwater.parabolic_equation(

@@ -543,10 +543,29 @@ the DFT bin width, using envelope-dependent analysis windows that skip
 quieter periods, then weights the dominant harmonic complex and scales it
 with an HSA-based specific loudness. The reference sound (1 kHz carrier,
 100 % amplitude-modulated at 4 Hz, overall level 60 dB SPL) is defined as
-1 vacil_HMS; this clean-room implementation converges to 0.9958 vacil_HMS
-by 12 s with the tabulated calibration constant $c_\mathrm{F}$ (Formula 163) used
-**without** reverse-fitting to the target (the 8 s example below prints
-0.9957). A signal whose single value $F$ exceeds 0.2 vacil_HMS,
+1 vacil_HMS. With the tabulated calibration constant $c_\mathrm{F}$ (Formula 163),
+used **without** reverse-fitting to the target, this clean-room
+implementation gives it 0.99579 vacil_HMS once the single value settles,
+from a 12 s signal on: 0.42 % low, more than the 0.25 % by which footnote 47
+lets an implementation adjust $c_\mathrm{F}$, an adjustment that would bring it only
+to 0.99828. The single value is the 90th percentile of $F(l_{50})$ after the
+smoothing of Formula (168), whose time constant is 0.75 s, so a shorter
+signal reads less while that percentile still sits on the rise: 0.9931 for
+5 s, and 0.9957 for the 8 s of the example below.
+
+The residual is not a departure from the text. Compared stage by stage with
+an open port of Clause 9 run with the same constants, the band powers, the
+amplitudes of the spectral line pairs and the specific loudness of every
+band agree to about $2 \times 10^{-6}$ relative, and both give 0.99579. The
+open implementations, the `sottek_hearing_model` package of Lotinga among
+them, read 0.9937 to 0.9938 instead, for a single reason: the centre of
+gravity of Formula (158) adds $10^{-12}$ to the summed amplitudes, where the
+text prints $\epsilon_0$, the machine epsilon. In the weak bands that pulls
+the centre of gravity off the dominant rate, the bandwidth weighting rises
+and $F$ falls by 0.2 %; with $10^{-12}$ in that one place this implementation
+reads 0.99376 as well.
+
+A signal whose single value $F$ exceeds 0.2 vacil_HMS,
 `psychoacoustics.PROMINENT_FLUCTUATION_STRENGTH_VACIL_HMS`, has a *prominent*
 fluctuation strength (Clause 9.2); no function applies the criterion, and it
 holds for this metric only, not for the Osses `fluctuation_strength()` in

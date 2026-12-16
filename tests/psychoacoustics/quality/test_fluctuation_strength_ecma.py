@@ -70,13 +70,15 @@ def ref_calibration() -> psychoacoustics.EcmaFluctuationStrength:
 def test_calibration_1khz_4hz_is_one_vacil(
     ref_calibration: psychoacoustics.EcmaFluctuationStrength,
 ) -> None:
-    """The Clause 9 reference signal computes 1 vacil_HMS.
+    """The Clause 9 reference signal computes 1 vacil_HMS within 0.01.
 
     A 1 kHz carrier, 100 % amplitude-modulated at 4 Hz, with an overall
     sound pressure level of 60 dB SPL is defined as 1 vacil_HMS; footnote 47
     allows c_F to be adjusted by at most +/-0.25 %. With the tabulated
     c_F = 0.003840572 (not reverse-fit) this chain computes 0.9931 vacil_HMS
-    for the 5 s fixture signal (0.9957 at 8 s, converged 0.9958 by 12 s).
+    for the 5 s fixture signal, whose 90th percentile is still on the rise of
+    Formula (168), and 0.99579 in the steady state from 12 s on: 0.42 % low,
+    outside that allowance, as the text prints the chain.
     """
     assert ref_calibration.fluctuation_strength == pytest.approx(1.0, abs=0.01)
 

@@ -266,6 +266,17 @@ size.
   cubic would take some of them off their last digit, the 12.5 phon of B.1.5
   to 12.4 among them. There a 1 kHz tone reads its level within 0.194 phon
   from 5 dB to 120 dB, at 12.6 dB the worst.
+- **The calibration of `fluctuation_strength_ecma` is judged in its steady
+  state, and its residual is stated.** The conformance report read the
+  Clause 9 reference sound of ECMA-418-2:2025 on 5 s, where the 90th
+  percentile still sits on the rise of the smoothing of Formula (168) and
+  reads 0.9931 vacil_HMS. It now reads 12 s, 0.99579 vacil_HMS against the
+  defined 1: 0.42 % low, outside the 0.25 % by which footnote 47 lets an
+  implementation adjust c_F, which the row says. No step departs from the
+  text. Other open implementations read 0.9937 because they add 1e-12 to the
+  denominator of the centre of gravity of Formula (158), where the text
+  prints the machine epsilon; the module and the sound quality guide say so.
+  No result changes.
 
 ### Deprecated
 

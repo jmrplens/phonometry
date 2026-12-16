@@ -11,6 +11,7 @@ registry's.
 from __future__ import annotations
 
 import json
+import math
 import pathlib
 import sys
 from typing import TYPE_CHECKING, Any
@@ -53,8 +54,19 @@ def _scalar(
     return row
 
 
-#: The bound a closed form with an error of method states, as the tests write it.
-_BOUND = {"name": "closed-form", "bound": "the first term the limit neglects"}
+#: The source of the bound a closed form with an error of method states, as
+#: the tests write it, in English and in Spanish.
+_SOURCE = {
+    "source": "the first term the limit neglects",
+    "source_es": "el primer término que desprecia el límite",
+}
+
+
+def _bounded(expected: float, size: float, **fields: Any) -> dict[str, Any]:
+    """One closed form with an error of method, as ``registry.bounded`` writes it."""
+    limit = size + registry.machine_rounding(expected, fields.get("scale"))
+    basis = {"name": "closed-form", "bound": {"value": size, **_SOURCE}}
+    return _scalar(expected, limit, basis, **fields)
 
 
 def _exact(
@@ -233,15 +245,13 @@ def test_a_numerical_deviation_with_no_tolerance_is_refused(name: str) -> None:
     assert ccb.problems_of(row) == []
 
 
-def test_a_relative_closed_form_is_held_to_the_ceiling_itself() -> None:
-    """1.1 % of 9.77e-4 is 1.07e-5 in absolute terms, and still no numerical error."""
-    row = _scalar(9.765625e-4, 0.011, _BOUND)
-    row["tolerance"] = {"mode": "relative", "value": 0.011}
+def test_a_stated_bound_is_an_absolute_tolerance() -> None:
+    """A bound is a size in the row's unit: a relative limit beside it is another."""
+    row = _bounded(9.765625e-4, 1e-9)
+    row["tolerance"] = {"mode": "relative", "value": 1e-6}
     problems = ccb.problems_of(row)
     assert len(problems) == 1
-    assert "relative limit 0.011 is more than the numerical tolerance" in problems[0]
-    row["tolerance"] = {"mode": "relative", "value": 1e-6}
-    assert ccb.problems_of(row) == []
+    assert "is not the bound it states" in problems[0]
 
 
 @pytest.mark.parametrize(
@@ -253,7 +263,7 @@ def test_a_closed_form_written_out_by_hand_is_refused(
     expected: float, deviation: float
 ) -> None:
     """The deviation of a rounded literal is the literal's rounding, not evidence."""
-    row = _scalar(expected, 1e-4, _BOUND, deviation={"value": deviation})
+    row = _bounded(expected, 1e-4, deviation={"value": deviation})
     problems = ccb.problems_of(row)
     assert len(problems) == 1
     assert "is the form written out to its last digit" in problems[0]
@@ -268,7 +278,7 @@ def test_an_exact_or_full_precision_closed_form_passes(
     expected: float, deviation: float
 ) -> None:
     """An exact value leaves a numerical error far below its own last digit."""
-    row = _scalar(expected, 1e-4, _BOUND, deviation={"value": deviation})
+    row = _bounded(expected, 1e-4, deviation={"value": deviation})
     assert ccb.problems_of(row) == []
 
 
@@ -294,7 +304,7 @@ def test_a_hand_picked_tolerance_with_no_source_is_refused(limit: float) -> None
     problems = ccb.problems_of(_scalar(0.1, limit, {"name": "closed-form"}))
     assert len(problems) == 1
     assert f"limit {limit:g} is a tolerance with no stated source" in problems[0]
-    assert ccb.problems_of(_scalar(0.1, max(limit, 1e-12), _BOUND)) == []
+    assert ccb.problems_of(_bounded(0.1, max(limit, 1e-12))) == []
 
 
 def test_a_closed_form_at_machine_rounding_states_its_operands_scale() -> None:
@@ -313,21 +323,55 @@ def test_a_closed_form_at_machine_rounding_states_its_operands_scale() -> None:
     assert "is a tolerance with no stated source" in ccb.problems_of(relative)[0]
 
 
-def test_a_stated_bound_is_no_tighter_than_machine_rounding() -> None:
-    """No error of method goes under the rounding of the value it is an error of."""
-    problems = ccb.problems_of(_scalar(1000.0, 1e-15, _BOUND))
+def test_the_limit_of_a_stated_bound_is_that_bound_plus_machine_rounding() -> None:
+    """The size a row states is the size it is judged at, never a limit beside it.
+
+    The Bies enclosure row stated a first neglected term of 1.7e-11 dB and was
+    held to 1e-9 dB; a sentence with no size at all passed too, so the defect
+    of a hand-picked tolerance came back under words.
+    """
+    stated = _bounded(-5.228787452803376, 1.7e-11)
+    assert ccb.problems_of(stated) == []
+    beside = stated | {"tolerance": {"mode": "absolute", "value": 1e-9}}
+    problems = ccb.problems_of(beside)
     assert len(problems) == 1
-    assert "below machine rounding of its value" in problems[0]
-    assert ccb.problems_of(_scalar(1000.0, 1e-9, _BOUND)) == []
+    assert "is not the bound it states, 1.7e-11, plus machine rounding" in problems[0]
+    words_only = _scalar(
+        0.1, 1e-12, {"name": "closed-form", "bound": "it seemed right"}
+    )
+    assert ccb.problems_of(words_only) == [
+        "states a bound that is not a size with its source"
+    ]
 
 
-def test_only_a_closed_form_states_a_bound_in_words() -> None:
-    printed = _scalar(1.2, 0.05, {"name": "printed-digit", "bound": "a quadrature"})
-    blank = _scalar(1.2, 1e-9, {"name": "closed-form", "bound": " "})
-    for row in (printed, blank):
+@pytest.mark.parametrize("size", [0.0, -1e-9, math.inf, True, None])
+def test_a_stated_bound_has_a_positive_size(size: object) -> None:
+    row = _bounded(1.0, 1e-9)
+    row["basis"]["bound"]["value"] = size
+    problems = ccb.problems_of(row)
+    assert len(problems) == 1
+    assert "an error of method has a positive size" in problems[0]
+
+
+@pytest.mark.parametrize(
+    ("key", "language"), [("source", "English"), ("source_es", "Spanish")]
+)
+def test_a_stated_bound_names_its_source_in_both_languages(
+    key: str, language: str
+) -> None:
+    """The site sets the source inside a Spanish sentence, so it needs its own."""
+    for words_given in (None, " "):
+        row = _bounded(1.0, 1e-9)
+        row["basis"]["bound"][key] = words_given
         assert ccb.problems_of(row) == [
-            "states a bound, which only a closed form does, in words"
+            f"states no source of its bound in {language} ({key})"
         ]
+
+
+def test_only_a_closed_form_states_a_bound() -> None:
+    printed = _bounded(1.2, 0.05)
+    printed["basis"]["name"] = "printed-digit"
+    assert ccb.problems_of(printed) == ["states a bound, which only a closed form does"]
 
 
 def test_the_registry_builds_a_closed_form_at_machine_rounding() -> None:
@@ -351,10 +395,41 @@ def test_the_registry_builds_a_closed_form_at_machine_rounding() -> None:
 
 
 def test_the_registry_refuses_a_bound_on_another_basis() -> None:
-    with pytest.raises(ValueError, match="states the error of method of a closed"):
-        registry.register("d", "s", "q", basis=Basis.PRINTED_DIGIT, bound="a sum")
-    with pytest.raises(ValueError, match="states the error of method of a closed"):
+    match = "bound= and bound_es= state, in English and in Spanish"
+    with pytest.raises(ValueError, match=match):
+        registry.register(
+            "d", "s", "q", basis=Basis.PRINTED_DIGIT, bound="a sum", bound_es="una suma"
+        )
+    with pytest.raises(ValueError, match=match):
         registry.register("d", "s", "q", basis=Basis.CLOSED_FORM, bound="  ")
+    with pytest.raises(ValueError, match=match):
+        registry.register("d", "s", "q", basis=Basis.CLOSED_FORM, bound="a sum")
+
+
+def test_the_registry_builds_a_closed_form_at_its_stated_bound() -> None:
+    """``bounded`` rounds the bound up to two digits and adds machine rounding."""
+    outcome = registry.bounded(0.5, 0.5 + 2.5e-7, bound=1.234e-6, unit="dB")
+    assert outcome.passed
+    assert outcome.bound == 1.3e-6
+    assert outcome.tolerance is not None
+    assert outcome.tolerance.value == 1.3e-6 + registry.machine_rounding(0.5)
+    assert not registry.bounded(0.5, 0.5 + 2e-6, bound=1.234e-6).passed
+    for size in (0.0, -1.0, math.nan, math.inf):
+        with pytest.raises(ValueError, match="is the size of an error, positive"):
+            registry.bounded(0.5, 0.5, bound=size)
+    with pytest.raises(ValueError, match=r"at least \|expected\|"):
+        registry.bounded(40.0, 40.0, bound=1e-9, scale=4.0)
+
+
+def test_the_fft_rounding_is_higham_s_bound() -> None:
+    """L eta/(1 - L eta), eta = u + gamma_4 (sqrt(2) + u), L = log2 N rounded up."""
+    u = registry.MACHINE_EPSILON / 2.0
+    eta = u + 4.0 * u / (1.0 - 4.0 * u) * (math.sqrt(2.0) + u)
+    assert registry.fft_rounding(1024) == pytest.approx(10 * eta / (1 - 10 * eta))
+    assert registry.fft_rounding(48000) == pytest.approx(16 * eta / (1 - 16 * eta))
+    assert registry.fft_rounding(1024, stages=2) == pytest.approx(
+        12 * eta / (1 - 12 * eta)
+    )
 
 
 def test_a_worst_share_is_judged_against_one() -> None:
@@ -397,10 +472,10 @@ def test_a_reference_implementation_names_the_implementation_it_runs() -> None:
 
 def test_a_closed_form_at_the_half_unit_of_its_own_print_is_a_printed_digit() -> None:
     """2500 at 0.05 is a printed figure at its half unit, whatever the row says."""
-    problems = ccb.problems_of(_scalar(2500.5, 0.05, _BOUND))
+    problems = ccb.problems_of(_bounded(2500.5, 0.05))
     assert len(problems) == 1
     assert "which is a printed figure" in problems[0]
-    assert ccb.problems_of(_scalar(2.5, 1e-9, _BOUND)) == []
+    assert ccb.problems_of(_bounded(2.5, 1e-9)) == []
 
 
 @pytest.mark.parametrize(
@@ -412,11 +487,11 @@ def test_a_closed_form_is_held_to_a_numerical_tolerance(
     expected: float, limit: float
 ) -> None:
     """A decibel on 6 dB is no numerical error, whatever the row calls it."""
-    problems = ccb.problems_of(_scalar(expected, limit, _BOUND))
+    problems = ccb.problems_of(_bounded(expected, limit))
     assert len(problems) == 1
     assert "more than the numerical tolerance a closed form is held to" in problems[0]
     ceiling = ccb.NUMERICAL_CEILING * max(1.0, expected)
-    assert ccb.problems_of(_scalar(expected, ceiling, _BOUND)) == []
+    assert ccb.problems_of(_bounded(expected, ceiling)) == []
 
 
 def test_a_mask_and_a_record_keep_to_their_shapes() -> None:
@@ -447,7 +522,7 @@ def test_the_guard_fails_on_an_artefact_with_a_bad_row(tmp_path: pathlib.Path) -
     ("row", "text"),
     [
         (_scalar(0.2, 0.005, {"name": "printed-digit"}), "0.195 ... 0.205 dB"),
-        (_scalar(0.707106781187, 1e-9, _BOUND), None),
+        (_bounded(0.707106781187, 1e-9), None),
         (_scalar(12.3, 5.0, {"name": "clause", "clause": "X"}), "7.3 ... 17.3 dB"),
     ],
 )
@@ -472,7 +547,7 @@ def test_the_point_a_window_judges_is_its_centre_plus_the_deviation() -> None:
     to four decimals, which put a passing row outside its own window; the
     deviation is stored finely enough to resolve a hundredth of the limit.
     """
-    row = _scalar(90.96910013008056, 1e-9, _BOUND, unit="dB")
+    row = _bounded(90.96910013008056, 1e-9, unit="dB")
     row["computed"]["value"] = 90.9691
     row["deviation"]["value"] = 0.0
     window = metrics.accepted_range(row)
@@ -503,12 +578,13 @@ def test_a_closed_form_exact_to_machine_rounding_shows_its_value_alone() -> None
 
 def test_a_closed_form_with_an_error_of_method_names_its_bound() -> None:
     """The bound and its source are printed, and the row spends a budget."""
-    row = _scalar(0.5, 1e-6, _BOUND, unit="dB", deviation={"value": 2.5e-7})
+    row = _bounded(0.5, 1e-6, unit="dB", deviation={"value": 2.5e-7})
     assert not metrics.is_exact(row)
     assert words.basis_text(row) == (
         "closed form, numerical tolerance of 1e-06 dB from the first term the "
         "limit neglects"
     )
+    assert words.bound_words(row) == "1e-06 dB"
     assert words.used_text(row) == "25 %"
     failing = _exact(0.1) | {"verdict": "fail"}
     assert not metrics.is_exact(failing)

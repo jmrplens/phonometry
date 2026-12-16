@@ -185,6 +185,16 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   which carries the range, the basis with the bound of a closed form, the
   operand scale of an exact one, the number of cells a row judges at once
   and the source's spelling of a printed value.
+- **A closed form with an error of method is held to the bound it states.**
+  The row derives the size of that bound (the term a limit neglects, the next
+  term of a series, the target of a quadrature, the stopping rule of a
+  solver, the rounding of an FFT by Higham's Theorem 24.2) and is judged at
+  that size plus machine rounding, so no tolerance stands beside a bound that
+  says otherwise; the basis prints the size and its source, in Spanish on the
+  Spanish site. Where the term a limit neglects has a closed form, the row
+  keeps it and reads exact, and an estimate through a window, a filter or a
+  model is a simulation. An exact row prints the closed-form value as its
+  computed value too, as its range does.
 - **Every example fiche says where it is explained.** The PDF examples of
   `.report()` named phonometry and gave no address, so one opened on its own led
   nowhere. Each links the guide that shows it at the foot of the page, and

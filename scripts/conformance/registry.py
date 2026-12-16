@@ -48,7 +48,7 @@ import re
 import sys
 from collections.abc import Mapping
 from dataclasses import dataclass, field, replace
-from decimal import Decimal
+from decimal import ROUND_CEILING, Decimal
 from typing import TYPE_CHECKING
 
 from .units import canonical_unit
@@ -155,10 +155,11 @@ class Basis(enum.StrEnum):
       of the larger of the expected value and the operands' scale; where it
       has one (a limit taken at a finite parameter, a truncated series, a
       quadrature, grid or time step, a finite difference, an iteration
-      stopped on a tolerance, an estimator or a window), the row states the
-      bound of that error in :attr:`Check.bound`, which is no tighter than
-      machine rounding and at most :data:`NUMERICAL_CEILING` of the larger of
-      1 and the expected value. ``scripts/check_conformance_basis.py``
+      stopped on a tolerance), the row is built by :func:`bounded` with the
+      size of that error's bound, and states where the bound comes from in
+      :attr:`Check.bound` and :attr:`Check.bound_es`; its tolerance is the
+      bound plus machine rounding, at most :data:`NUMERICAL_CEILING` of the
+      larger of 1 and the expected value. ``scripts/check_conformance_basis.py``
       enforces both.
     * ``PROPAGATED``: a limit propagated from the half units of
       :attr:`Check.terms` rounded inputs the source prints.
@@ -236,6 +237,31 @@ def machine_rounding(expected: float, scale: float | None = None) -> float:
         ``S = max(|expected|, scale)``.
     """
     return ROUNDING_MULTIPLE * MACHINE_EPSILON * max(abs(float(expected)), scale or 0.0)
+
+
+def fft_rounding(points: int, stages: int = 0) -> float:
+    """Higham's bound on the rounding of a computed FFT, relative to its norm.
+
+    *Accuracy and Stability of Numerical Algorithms*, 2nd ed., Theorem 24.2:
+    the computed transform y of an N-point record satisfies
+    ``||y - y_exact|| / ||y_exact|| <= L eta / (1 - L eta)`` with ``L`` the
+    number of butterfly stages, ``log2 N`` rounded up, and
+    ``eta = mu + gamma_4 (sqrt(2) + mu)``, ``gamma_n = n u / (1 - n u)``,
+    ``u = MACHINE_EPSILON / 2`` and ``mu`` the error of the computed weights,
+    which pocketfft computes to within ``u``. A bin ``k`` carries it as
+    ``||y|| / |y_k|`` times this, and a squared quantity twice.
+
+    :param points: N, the length of the transform.
+    :param stages: Stages to count beyond ``log2 N``: one for the rounding of
+        each sample of a synthesised record, which enters the transform as one
+        more relative error of its norm.
+    :return: The bound, a fraction of the norm of the transform.
+    """
+    u = MACHINE_EPSILON / 2.0
+    mu = u
+    eta = mu + 4.0 * u / (1.0 - 4.0 * u) * (math.sqrt(2.0) + mu)
+    depth = (math.ceil(math.log2(points)) + stages) * eta
+    return depth / (1.0 - depth)
 
 
 @dataclass(frozen=True)
@@ -320,8 +346,10 @@ class Outcome:
     deviation is the worst of them; ``share`` says the deviation is that worst
     cell's share of its own allowance, judged against 1, rather than a value
     in the row's unit. ``scale`` is the magnitude of the operands a closed
-    form built by :func:`exact` subtracts or compares, where it exceeds the
-    expected value.
+    form built by :func:`exact` or :func:`bounded` subtracts or compares,
+    where it exceeds the expected value, and ``bound`` the size of the error
+    of method a closed form built by :func:`bounded` is held to, before
+    machine rounding is added.
     """
 
     expected: str
@@ -339,6 +367,7 @@ class Outcome:
     cells: int | None = None
     share: bool = False
     scale: float | None = None
+    bound: float | None = None
 
     if TYPE_CHECKING:
 
@@ -361,6 +390,7 @@ class Outcome:
             cells: int | None = None,
             share: bool = False,  # noqa: FBT001, FBT002
             scale: float | None = None,
+            bound: float | None = None,
         ) -> None: ...
 
     def __post_init__(self) -> None:
@@ -396,9 +426,11 @@ class Check:
     where it is not the clause the row cites, or the implementation a
     :attr:`Basis.REFERENCE_IMPLEMENTATION` row runs, ``terms`` is how many
     rounded inputs a :attr:`Basis.PROPAGATED` limit is propagated from, and
-    ``bound`` says where the numerical tolerance of a :attr:`Basis.CLOSED_FORM`
-    row whose computation has an error of method comes from (the first
-    neglected term, the quadrature's error, the solver's tolerance).
+    ``bound`` says where the bound of the error of method of a
+    :attr:`Basis.CLOSED_FORM` row comes from (the first neglected term, the
+    quadrature's error, the solver's tolerance), in English, and
+    ``bound_es`` in Spanish, since the site sets it inside a Spanish
+    sentence.
     """
 
     domain: str
@@ -409,6 +441,7 @@ class Check:
     clause: str | None = None
     terms: int | None = None
     bound: str | None = None
+    bound_es: str | None = None
 
 
 CHECKS: list[Check] = []
@@ -423,6 +456,7 @@ def register(
     clause: str | None = None,
     terms: int | None = None,
     bound: str | None = None,
+    bound_es: str | None = None,
 ) -> Callable[[Callable[[], Outcome]], Callable[[], Outcome]]:
     """Register a check callable under a domain / standard / quantity.
 
@@ -436,17 +470,26 @@ def register(
         :attr:`Basis.REFERENCE_IMPLEMENTATION` row runs.
     :param terms: How many rounded printed inputs a :attr:`Basis.PROPAGATED`
         limit is propagated from.
-    :param bound: Where the numerical tolerance of a :attr:`Basis.CLOSED_FORM`
-        row with an error of method comes from, in a few words the report
-        prints. A closed form without one is exact to machine rounding and
+    :param bound: Where the bound of the error of method of a
+        :attr:`Basis.CLOSED_FORM` row comes from, in a few English words the
+        report prints after "from"; the row builds its outcome with
+        :func:`bounded`, which carries the bound's size. A closed form without
+        an error of method is exact to machine rounding, states none and
         builds its outcome with :func:`exact`.
+    :param bound_es: The same source in Spanish, which the site prints after
+        "según".
     :return: The decorator.
     :raises ValueError: If *bound* is given to a row that is not a closed
-        form, or is empty.
+        form, or is empty, or comes without its Spanish.
     """
-    if bound is not None and (basis is not Basis.CLOSED_FORM or not bound.strip()):
-        msg = "bound= states the error of method of a closed form, in words."
-        raise ValueError(msg)
+    if bound is not None or bound_es is not None:
+        stated = bool(bound and bound.strip()) and bool(bound_es and bound_es.strip())
+        if basis is not Basis.CLOSED_FORM or not stated:
+            msg = (
+                "bound= and bound_es= state, in English and in Spanish, where the "
+                "bound of a closed form's error of method comes from."
+            )
+            raise ValueError(msg)
 
     def deco(fn: Callable[[], Outcome]) -> Callable[[], Outcome]:
         # Checks are deterministic and argument-free, so the outcome is
@@ -462,6 +505,7 @@ def register(
                 clause=clause,
                 terms=terms,
                 bound=bound,
+                bound_es=bound_es,
             )
         )
         return fn
@@ -863,6 +907,76 @@ def exact(
         expected=expected_label or _fmt(expected, unit, places),
         delta=EXACT_TEXT,
     )
+
+
+def _significant_ceiling(value: float, digits: int = 2) -> float:
+    """*value* rounded up to *digits* significant digits, so a bound stays one."""
+    number = Decimal(repr(float(value)))
+    quantum = Decimal(1).scaleb(number.adjusted() - digits + 1)
+    return float((number / quantum).to_integral_value(rounding=ROUND_CEILING) * quantum)
+
+
+def bounded(
+    expected: float,
+    computed: float,
+    *,
+    bound: float,
+    scale: float | None = None,
+    unit: str = "",
+    places: int = 4,
+    expected_label: str | None = None,
+    computed_label: str | None = None,
+    cells: int | None = None,
+) -> Outcome:
+    """Build an Outcome for a closed form with an error of method of its own.
+
+    For a row whose computation takes a limit at a finite parameter,
+    truncates a series, integrates on a grid or a time step, differences
+    finitely or stops an iteration on a tolerance. The row derives the size of
+    that error's bound (the first neglected term, the quadrature's error, the
+    solver's stopping tolerance) and states where it comes from in
+    ``register(..., bound=..., bound_es=...)``. The limit is that bound,
+    rounded up to two significant digits so the report can print it whole,
+    plus :func:`machine_rounding` of the two evaluations, as an absolute
+    tolerance: the tolerance is derived, never chosen.
+
+    :param expected: The closed form evaluated in the row.
+    :param computed: The value the library computes.
+    :param bound: The size of the error of method's bound, in *unit*: a
+        positive, finite number.
+    :param scale: The magnitude of the operands the row subtracts or
+        compares, where it exceeds the expected value.
+    :param unit: Unit of both values.
+    :param places: Decimals this check reports at.
+    :param expected_label: Prose to print instead of the expected value.
+    :param computed_label: Prose to print instead of the computed value.
+    :param cells: How many values the deviation is the worst of.
+    :return: The outcome, its verdict decided at full precision.
+    :raises ValueError: If *bound* is not positive and finite, or *scale* is
+        below ``|expected|``.
+    """
+    bound = float(bound)
+    if not math.isfinite(bound) or bound <= 0.0:
+        msg = f"bounded(..., bound={bound!r}) is the size of an error, positive."
+        raise ValueError(msg)
+    if scale is not None and (not math.isfinite(scale) or scale < abs(float(expected))):
+        msg = (
+            f"bounded(..., scale={scale!r}) is the magnitude of the operands, "
+            f"at least |expected| = {abs(float(expected))!r}."
+        )
+        raise ValueError(msg)
+    stated = _significant_ceiling(bound)
+    outcome = numeric(
+        expected,
+        computed,
+        stated + machine_rounding(expected, scale),
+        unit=unit,
+        places=places,
+        expected_label=expected_label,
+        computed_label=computed_label,
+        cells=cells,
+    )
+    return replace(outcome, scale=None if scale is None else float(scale), bound=stated)
 
 
 def _cells(table: object) -> Iterator[float]:

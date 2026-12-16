@@ -413,8 +413,13 @@ def conformance_section(
         "to spend; for the worst of N printed cells the share an exact "
         "computation is expected to spend, about N/(N+1), stands beside it. It "
         "is reported and never used to decide a verdict, which is settled at "
-        "full precision before any rounding. <b>Basis</b> says where the limit "
-        "comes from.</sub>",
+        "full precision before any rounding. A closed form whose computation "
+        "has no error of method is judged at machine rounding, 32 times the "
+        "spacing of doubles at the size of its operands: within it the range "
+        "is the closed-form value alone, the deviation reads exact (machine "
+        "rounding) and Used is blank. One with an error of method is judged at "
+        "the bound of that error, whose size and source the basis names, plus "
+        "machine rounding. <b>Basis</b> says where the limit comes from.</sub>",
         "",
     ]
     lines += _changes(head, base)

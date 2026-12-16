@@ -292,11 +292,18 @@ const conformanceCheck = z
       /** How many rounded printed terms a propagated limit comes from. */
       terms: z.number().int().min(1).optional(),
       /**
-       * Where the numerical tolerance of a closed form with an error of
-       * method comes from; a closed form without one is exact to machine
-       * rounding and states none.
+       * The bound of a closed form's error of method: its size in the row's
+       * unit, to which machine rounding is added to make the tolerance, and
+       * where it comes from in English and in Spanish. A closed form without
+       * one is exact to machine rounding and states none.
        */
-      bound: z.string().min(1).optional(),
+      bound: z
+        .object({
+          value: z.number().positive(),
+          source: z.string().min(1),
+          source_es: z.string().min(1),
+        })
+        .optional(),
     }),
     /**
      * The magnitude of the operands a closed form at machine rounding

@@ -264,6 +264,50 @@ const conformanceCheck = z
       .optional(),
     precision: z.number().int().min(0),
     verdict: z.enum(['pass', 'fail', 'by-design', 'not-applicable']),
+    /**
+     * Where the limit comes from, in the closed vocabulary of
+     * scripts/conformance/registry.py (Basis); every row declares one, and
+     * scripts/check_conformance_basis.py holds it to the row's tolerance.
+     */
+    basis: z.object({
+      name: z.enum([
+        'printed-digit',
+        'clause',
+        'closed-form',
+        'propagated',
+        'worst-of-cells',
+        'simulation',
+        'mask',
+        'record',
+      ]),
+      /** The clause a clause tolerance or a mask is stated in. */
+      clause: z.string().min(1).optional(),
+      /** How many rounded printed terms a propagated limit comes from. */
+      terms: z.number().int().min(1).optional(),
+    }),
+    /** How many printed cells the deviation is the worst of. */
+    cells: z.number().int().min(1).optional(),
+    /** The deviation is the worst cell's share of its own allowance, judged against 1. */
+    share: z.literal(true).optional(),
+    /**
+     * The window the value has to fall in: the expected value plus and minus
+     * its limit, or a mask's band at its binding point, one edge open where
+     * the band has none. Absent on a record, a count, an exact match and a row
+     * that declares no tolerance.
+     */
+    range: z
+      .object({
+        lower: z.number().optional(),
+        upper: z.number().optional(),
+        centre: z.number().optional(),
+        /** The point judged: the computed value, or a mask's deviation. */
+        value: z.number().optional(),
+        /** Decimals the bounds are printed at: those of the limit. */
+        places: z.number().int().min(0),
+        /** The bounds as the report prints them, with the unit. */
+        text: z.string().min(1),
+      })
+      .optional(),
   })
   .superRefine((check, ctx) => {
     for (const side of ['expected', 'computed'] as const) {
@@ -279,7 +323,7 @@ const conformanceCheck = z
 
 export const conformanceSchema = z.object({
   /** Bumped only on a shape change a reader cannot ignore. */
-  schema: z.literal(3),
+  schema: z.literal(4),
   library: z.string().min(1),
   generator: z.string().min(1),
   counts: z.object({

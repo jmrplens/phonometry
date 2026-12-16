@@ -33,10 +33,27 @@ the committed document the checks write; the same rows as a plain table are in
   with, and it is the number a tolerance table is really asking about.
 - **One conformance table per domain** (levels, psychoacoustics, room and
   building acoustics, sound power, materials, vibration, uncertainty, ...):
-  the standard and clause, the quantity, the normative value, the value the
-  library computes, the published limit, the deviation and how much of the
-  limit it uses. Expected values come from the standards' own worked examples
-  or from closed forms synthesized to a known result.
+  the standard and clause, the quantity, the accepted range the computed value
+  has to fall in, the value the library computes, the deviation, how much of
+  the limit it uses and the basis of that limit. Expected values come from the
+  standards' own worked examples or from closed forms synthesized to a known
+  result.
+- **Accepted range and its bar**: the range is the expected value plus and
+  minus its limit, printed at the decimals of the limit (`0.195 ... 0.205`), or
+  the single bound of a mask open on one side (`>= 75 dB`). The bar under it
+  draws the window as a band, its centre as a line and the computed value as a
+  dot, green on a passing row and red on a failing one; a value far past the window is held at
+  the edge of the bar with an arrow. Screen readers read the same as words.
+- **Basis**: where the limit comes from. *Printed digit* is half a unit of the
+  last digit the source prints; *clause tolerance* is a tolerance a named
+  clause states; *closed form, numerical tolerance* is a value computed from a
+  formula and held to a numerical tolerance; *propagated from N rounded terms*
+  carries the half units of N rounded printed inputs; *worst of N cells* is the
+  worst of N printed cells, each at half a unit, and since the worst of N exact
+  cells is expected to spend about N/(N+1) of its allowance, that share is
+  shown beside **Used** and marked on the bar; *simulation* is held to its grid
+  convergence index; *mask* is an acceptance band a clause states; *record*
+  is a fact compared exactly.
 
 Every domain section is collapsible and stays collapsed while all of its rows
 pass; a section with any failing row opens automatically. Search and the domain

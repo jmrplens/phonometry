@@ -2,13 +2,13 @@
 """Keep the site's vocabularies equal to the ones a check can produce.
 
 ``docs/conformance.json`` is written by the checks and read by the site, and
-five of its fields are closed vocabularies: the verdict of a check, the shape
-of its comparison, how its tolerance applies, what sort of document a citation
-names, and why a citation names a further one. Python owns all five as string
-enums, and the site restates them twice: once in the Zod schema that validates
-the artefact on its way into the content collection
-(``site/src/content.config.ts``), and once in the label maps that give each
-value a word in English and in Spanish
+six of its fields are closed vocabularies: the verdict of a check, the shape
+of its comparison, how its tolerance applies, where its limit comes from, what
+sort of document a citation names, and why a citation names a further one.
+Python owns all six as string enums, and the site restates them twice: once in
+the Zod schema that validates the artefact on its way into the content
+collection (``site/src/content.config.ts``), and once in the label maps that
+give each value a word in English and in Spanish
 (``site/src/components/Conformance.astro``).
 
 Nothing compared the restatements with the original, and they drifted. Reading
@@ -62,7 +62,7 @@ if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
 from conformance.references import ReferenceKind, Relation
-from conformance.registry import Kind, ToleranceMode, Verdict
+from conformance.registry import Basis, Kind, ToleranceMode, Verdict
 
 if TYPE_CHECKING:
     import enum
@@ -120,6 +120,15 @@ def _check_values(document: Mapping[str, Any], field: str) -> collections.Counte
     """What the committed artefact writes in ``field`` on a check."""
     return collections.Counter(
         check[field] for check in document["checks"] if check.get(field) is not None
+    )
+
+
+def _bases(document: Mapping[str, Any]) -> collections.Counter[str]:
+    """Where the committed artefact says each row's limit comes from."""
+    return collections.Counter(
+        check["basis"]["name"]
+        for check in document["checks"]
+        if check.get("basis") is not None
     )
 
 
@@ -192,6 +201,13 @@ VOCABULARIES: tuple[Vocabulary, ...] = (
         ("conformanceCheck", "verdict"),
         "verdicts",
         functools.partial(_check_values, field="verdict"),
+    ),
+    Vocabulary(
+        "basis",
+        Basis,
+        ("conformanceCheck", "name"),
+        "bases",
+        _bases,
     ),
 )
 

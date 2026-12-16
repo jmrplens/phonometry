@@ -45,11 +45,30 @@ sola vez, es la de la [página en inglés](/reference/conformance/).
   en realidad.
 - **Una tabla de conformidad por dominio** (niveles, psicoacústica, acústica
   de salas y de la edificación, potencia acústica, materiales, vibración,
-  incertidumbre, ...): la norma y el apartado, la magnitud, el valor normativo,
-  el valor que calcula la biblioteca, el límite publicado, la desviación y qué
-  parte del límite consume. Los valores esperados provienen de los ejemplos
-  resueltos de las propias normas o de expresiones en forma cerrada sintetizadas
-  a un resultado conocido.
+  incertidumbre, ...): la norma y el apartado, la magnitud, el intervalo
+  aceptado en el que tiene que caer el valor calculado, el valor que calcula la
+  biblioteca, la desviación, qué parte del límite consume y la base de ese
+  límite. Los valores esperados provienen de los ejemplos resueltos de las
+  propias normas o de expresiones en forma cerrada sintetizadas a un resultado
+  conocido.
+- **Intervalo aceptado y su barra**: el intervalo es el valor esperado más y
+  menos su límite, escrito con los decimales del límite (`0.195 ... 0.205`), o
+  el único extremo de una máscara abierta por un lado (`>= 75 dB`). La barra de
+  debajo dibuja la ventana como una franja, su centro como una raya y el valor
+  calculado como un punto, verde en una fila que cumple y rojo en una que no;
+  un valor muy fuera de la ventana se queda en el borde de la barra con una
+  flecha. Los lectores de pantalla leen lo mismo en palabras.
+- **Base**: de dónde sale el límite. *Dígito impreso* es medio dígito de la
+  última cifra que imprime la fuente; *tolerancia del apartado* es una
+  tolerancia que fija un apartado con nombre; *forma cerrada, tolerancia
+  numérica* es un valor calculado con una fórmula y sujeto a una tolerancia
+  numérica; *propagada de N términos redondeados* arrastra los medios dígitos
+  de N datos impresos redondeados; *peor de N celdas* es la peor de N celdas
+  impresas, cada una a medio dígito, y como se espera que la peor de N celdas
+  exactas gaste en torno a N/(N+1) de su margen, esa fracción aparece junto a
+  **Consumido** y marcada en la barra; *simulación* se sujeta a su índice de
+  convergencia de malla; *máscara* es una banda de aceptación que fija un
+  apartado; *registro* es un dato comparado exactamente.
 
 Cada sección de dominio es plegable y permanece plegada mientras todas sus
 filas pasan; una sección con alguna fila fallida se abre sola. Cada guía cuyas

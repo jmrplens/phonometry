@@ -18,10 +18,10 @@ in a literal transcription of the print and nowhere else:
   of it, its maths and its tables included, and of an entry a Markdown fence
   shows;
 - the printed column of the conformance report, where a cell gives the
-  printed values as the page prints them: the ``expected`` and ``printed``
-  values of ``scripts/conformance/``, the ``expected`` record of
-  ``docs/conformance.json`` and the ``Accepted range`` column of
-  ``docs/CONFORMANCE.md``, which gives the page's words after the window. A
+  printed values as the page prints them: the ``expected``,
+  ``expected_label`` and ``printed`` values of ``scripts/conformance/``, the
+  ``expected`` record of ``docs/conformance.json`` and the ``Accepted range``
+  column of ``docs/CONFORMANCE.md``, which gives the page's words after the window. A
   sentence of ours in that column takes the point (rule P9); this check
   cannot tell the two apart there, so the column is a person's to read.
 
@@ -1141,7 +1141,9 @@ _STRING_METHODS = frozenset(
 #: The keywords whose value is a regular expression.
 _PATTERN_KEYWORDS = frozenset({"match", "pattern", "regex"})
 #: The keywords and names of the conformance rows that transcribe the print.
-_PRINTED_NAMES = frozenset({"expected", "printed", "expected_text", "printed_text"})
+_PRINTED_NAMES = frozenset(
+    {"expected", "expected_label", "printed", "expected_text", "printed_text"}
+)
 #: A name that says it holds Spanish.
 _SPANISH_NAME = re.compile(r"(?:^|_)(?:es|ES|spanish|Spanish|SPANISH)(?:_|$)")
 #: The reStructuredText directives whose body is code.

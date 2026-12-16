@@ -223,6 +223,7 @@ def test_the_printed_column_of_the_conformance_report_is_kept() -> None:
     assert _decimals(text, "docs/CONFORMANCE.md") == []
     source = (
         'Row(quantity="Level", expected="83,5 dB", computed=x)\n'
+        'numeric(0.0, worst, 0.05, expected_label="Lp 36,6 / 28,5 dB")\n'
         'printed_levels = "39,0 / 31,0"\n'
     )
     assert _decimals(source, "scripts/conformance/domains/x.py") == []

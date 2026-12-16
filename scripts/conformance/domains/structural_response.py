@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.vibration.structural.building_response import PeriodModel
@@ -67,6 +67,7 @@ def _register_fit() -> None:
             _BUILDING_RESPONSE,
             "ISO 4866:2010 D.2",
             f"Fundamental frequency of a {height:g} m building, f = 46/h, Hz",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_fit, height))
 
 
@@ -77,6 +78,7 @@ _register_fit()
     _BUILDING_RESPONSE,
     "ISO 4866:2010 D.2",
     "The same fit as a period, T = 0.022 h, s",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_fit_period() -> Outcome:
     """D.2 prints the fit twice, and the two printings have to agree."""
@@ -88,6 +90,7 @@ def _chk_fit_period() -> Outcome:
     _BUILDING_RESPONSE,
     "ISO 4866:2010 D.2",
     "Fundamental frequency of a ten-storey building, f = 10/n, Hz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_storeys() -> Outcome:
     """The storey rule, which DIN 4150-3 6.4 prints in the same words."""
@@ -132,6 +135,7 @@ def _register_code_periods() -> None:
             _BUILDING_RESPONSE,
             f"ISO 4866:2010 Formula ({formula})",
             f"Fundamental period from the {model} form at k = {coefficient:g}, s",
+            basis=Basis.CLOSED_FORM,
         )(functools.partial(_chk_code_period, model, coefficient, printed))
 
 
@@ -142,6 +146,7 @@ _register_code_periods()
     _BUILDING_RESPONSE,
     "ISO 4866:2010 D.2",
     "Upper end of the error band an empirical prediction carries, Hz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_band_upper() -> Outcome:
     """The ± 50 % D.2 calls not uncommon, at the top of the band."""
@@ -153,6 +158,7 @@ def _chk_band_upper() -> Outcome:
     _BUILDING_RESPONSE,
     "ISO 4866:2010 D.2",
     "Lower end of the error band an empirical prediction carries, Hz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_band_lower() -> Outcome:
     """The same band, at the bottom."""
@@ -174,6 +180,7 @@ def _register_damping() -> None:
             _BUILDING_RESPONSE,
             "ISO 4866:2010 D.4",
             f"{end} damping ratio measured on a building, % of critical",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_damping, index))
 
 

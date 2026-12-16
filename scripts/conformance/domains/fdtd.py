@@ -19,7 +19,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _FDTD = "2D FDTD wave simulation (Attenborough & Van Renterghem 2021, Ch. 4)"
 
@@ -28,6 +28,7 @@ _FDTD = "2D FDTD wave simulation (Attenborough & Van Renterghem 2021, Ch. 4)"
     _FDTD,
     "Rigid rectangular box eigenfrequency",
     "Mode (1,1) of a 1.0 x 0.7 m rigid box, f = (c/2)*sqrt(1/lx^2 + 1/ly^2), Hz",
+    basis=Basis.SIMULATION,
 )
 def _chk_fdtd_box_mode() -> Outcome:
     lx, ly, dx, c = 1.0, 0.7, 0.02, 343.0
@@ -67,6 +68,7 @@ def _chk_fdtd_box_mode() -> Outcome:
     _FDTD,
     "Free-field pulse arrival delay",
     "Probe-to-probe delay of a pulse over 0.6 m of air, (r2 - r1)/c, ms",
+    basis=Basis.SIMULATION,
 )
 def _chk_fdtd_pulse_delay() -> Outcome:
     c, dx = 343.0, 0.01
@@ -136,6 +138,7 @@ def _ntff_monopole() -> tuple[Any, complex, float]:
     _FDTD,
     "2D Kirchhoff-Helmholtz NTFF: monopole directivity",
     "Far-field pattern ripple of an enclosed line source, dB",
+    basis=Basis.SIMULATION,
 )
 def _chk_ntff_monopole_ripple() -> Outcome:
     pattern, _, _ = _ntff_monopole()
@@ -150,6 +153,7 @@ def _chk_ntff_monopole_ripple() -> Outcome:
     _FDTD,
     "2D Kirchhoff-Helmholtz NTFF: monopole level",
     "NTFF far-field level vs the 2D Green function A sqrt(2/(pi k)), dB",
+    basis=Basis.SIMULATION,
 )
 def _chk_ntff_monopole_level() -> Outcome:
     pattern, _, expected = _ntff_monopole()

@@ -35,7 +35,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, printed_share, record, register
+from ..registry import Basis, Outcome, numeric, printed_share, record, register
 
 _IEC60534 = "Control valve noise (IEC 60534-8-3)"
 
@@ -183,7 +183,12 @@ def _example(
         )
 
 
-@register(_IEC60534, "IEC 60534-8-3:2010", "Regime, examples 1 to 6 (Table A.1)")
+@register(
+    _IEC60534,
+    "IEC 60534-8-3:2010",
+    "Regime, examples 1 to 6 (Table A.1)",
+    basis=Basis.RECORD,
+)
 def _chk_regimes() -> Outcome:
     """Every column lands in the regime the annex prints for it.
 
@@ -197,7 +202,10 @@ def _chk_regimes() -> Outcome:
 
 
 @register(
-    _IEC60534, "IEC 60534-8-3:2010", "Valve style modifier F_d (Eqs. (8a) to (8c))"
+    _IEC60534,
+    "IEC 60534-8-3:2010",
+    "Valve style modifier F_d (Eqs. (8a) to (8c))",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_style_modifier() -> Outcome:
     """The cage of A.2 gives the printed 0.30.
@@ -208,7 +216,12 @@ def _chk_style_modifier() -> Outcome:
     return numeric(0.30, _style_modifier(), 5e-3, places=3)
 
 
-@register(_IEC60534, "IEC 60534-8-3:2010", "Jet diameter D_j, example 1 (Eq. (9))")
+@register(
+    _IEC60534,
+    "IEC 60534-8-3:2010",
+    "Jet diameter D_j, example 1 (Eq. (9))",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_jet_diameter() -> Outcome:
     """Equation (9) on the first column."""
     return numeric(0.012, _example(1).jet_diameter_m, 5e-4, unit="m", places=4)
@@ -218,6 +231,7 @@ def _chk_jet_diameter() -> Outcome:
     _IEC60534,
     "IEC 60534-8-3:2010",
     "Vena contracta pressure, examples 1 to 6 (Eq. (2))",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_vena_contracta() -> Outcome:
     """Equation (2) across the six columns, including the two negative ones."""
@@ -240,7 +254,10 @@ def _chk_vena_contracta() -> Outcome:
 
 
 @register(
-    _IEC60534, "IEC 60534-8-3:2010", "Sound power W_a, examples 1 to 6 (Eq. (11))"
+    _IEC60534,
+    "IEC 60534-8-3:2010",
+    "Sound power W_a, examples 1 to 6 (Eq. (11))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_sound_power() -> Outcome:
     """Equation (11) across the six columns, one per regime.
@@ -257,6 +274,7 @@ def _chk_sound_power() -> Outcome:
     _IEC60534,
     "IEC 60534-8-3:2010",
     "Internal level at the pipe wall, examples 1 to 6 (Eq. (18))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_internal_level() -> Outcome:
     """Equation (18) across the six columns.
@@ -274,6 +292,7 @@ def _chk_internal_level() -> Outcome:
     _IEC60534,
     "IEC 60534-8-3:2010",
     "Ring and coincidence frequencies, example 7 (Eqs. (21) to (23))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_pipe_frequencies() -> Outcome:
     """The three frequencies that shape the pipe transmission loss."""
@@ -291,6 +310,7 @@ def _chk_pipe_frequencies() -> Outcome:
     _IEC60534,
     "IEC 60534-8-3:2010",
     "Pipe transmission loss, example 7, 33 bands (Eq. (20a))",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_transmission_loss() -> Outcome:
     """Equation (20a) across all 33 bands the annex prints.
@@ -320,6 +340,7 @@ def _chk_transmission_loss() -> Outcome:
     _IEC60534,
     "IEC 60534-8-3:2010",
     "A-weighted level 1 m from the pipe wall, examples 1 to 5 (Eq. (25))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_external_level() -> Outcome:
     """The end of the chain, on the five columns that end there.
@@ -340,6 +361,7 @@ def _chk_external_level() -> Outcome:
     _IEC60534,
     "IEC 60534-8-3:2010",
     "Expander chain of Clause 7, example 6 (Eqs. (34) to (41))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_expander() -> Outcome:
     """Every printed intermediate of the one column the annex works it for.
@@ -379,6 +401,7 @@ def _chk_expander() -> Outcome:
     _IEC60534,
     "IEC 60534-8-3:2010",
     "A-weighted level with the expander, example 6 (Eqs. (43) and (25))",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_external_with_expander() -> Outcome:
     """The sixth column, closed.
@@ -491,6 +514,7 @@ def _example_seven() -> ph.noise_control.AerodynamicValveNoise:
     _IEC60534,
     "IEC 60534-8-3:2010",
     "Multistage trim substitution, example 7 (Eqs. (27) to (29))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_multistage_conditions() -> Outcome:
     """What Clause 6 hands Clause 5 in place of the valve inlet.
@@ -532,6 +556,7 @@ def _chk_multistage_conditions() -> Outcome:
     _IEC60534,
     "IEC 60534-8-3:2010",
     "Multipath multistage trim, example 7 (Table A.2)",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_example_seven() -> Outcome:
     """Every printed intermediate of the seventh example.

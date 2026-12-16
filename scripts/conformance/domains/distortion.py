@@ -22,7 +22,7 @@ from scipy import signal as sg
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _ELECTRO = "Electroacoustics: distortion & frequency response"
 
@@ -53,6 +53,7 @@ def _electro_harmonic_signal() -> np.ndarray:
     _ELECTRO,
     "IEC 60268-3:2013 (14.12.3.2)",
     "THD (rel. total RMS, the R convention the clause defines)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_thd_r() -> Outcome:
     value = ph.electroacoustics.thd(
@@ -65,6 +66,7 @@ def _chk_thd_r() -> Outcome:
     _ELECTRO,
     "Closed-form harmonic synthesis (THD_F convention)",
     "THD (rel. fundamental, the widespread datasheet convention)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_thd_f() -> Outcome:
     value = ph.electroacoustics.thd(
@@ -90,6 +92,7 @@ def _loudspeaker_flat_response() -> tuple[np.ndarray, np.ndarray]:
     _ELECTRO,
     "IEC 60268-5:2003 (20.3/20.4)",
     "Characteristic sensitivity level, 1 W into 8 ohm at 1 m (flat 90 dB)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_loudspeaker_sensitivity() -> Outcome:
     f, spl = _loudspeaker_flat_response()
@@ -108,6 +111,7 @@ def _chk_loudspeaker_sensitivity() -> Outcome:
     _ELECTRO,
     "IEC 60268-5:2003 (21.2)",
     "Effective frequency range = -10 dB crossings (50 Hz / 18 kHz)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_loudspeaker_effective_range() -> Outcome:
     f, spl = _loudspeaker_flat_response()
@@ -133,6 +137,7 @@ def _chk_loudspeaker_effective_range() -> Outcome:
     _ELECTRO,
     "IEC 60268-3:2013 (14.12.5)",
     "2nd-order harmonic distortion d2 (rel. total)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_harmonic_d2() -> Outcome:
     value = ph.electroacoustics.harmonic_distortion(
@@ -156,6 +161,7 @@ def _microphone_flat_response() -> tuple[np.ndarray, np.ndarray]:
     _ELECTRO,
     "IEC 60268-4:2014 (11.1/11.3)",
     "Microphone sensitivity level, 12.5 mV/Pa -> 20 lg 0.0125 dB re 1 V/Pa",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_microphone_sensitivity_level() -> Outcome:
     f, rel = _microphone_flat_response()
@@ -170,6 +176,7 @@ def _chk_microphone_sensitivity_level() -> Outcome:
     _ELECTRO,
     "IEC 60268-4:2014 (12.2)",
     "Effective frequency range = +/-3 dB tolerance crossings (40 Hz / 18 kHz)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_microphone_effective_range() -> Outcome:
     f, rel = _microphone_flat_response()
@@ -192,6 +199,7 @@ def _chk_microphone_effective_range() -> Outcome:
     _ELECTRO,
     "IEC 60268-4:2014 (13.2.2)",
     "Directivity index of the ideal cardioid, 10 lg 3 dB (11.2.2 a integral)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_microphone_cardioid_di() -> Outcome:
     f, rel = _microphone_flat_response()
@@ -219,6 +227,7 @@ def _chk_microphone_cardioid_di() -> Outcome:
     _ELECTRO,
     "IEC 60268-4:2014 (17.2)",
     "Equivalent noise level, 2.5 uV over 12.5 mV/Pa -> 200 uPa = 20 dB SPL",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_microphone_equivalent_noise() -> Outcome:
     f, rel = _microphone_flat_response()
@@ -254,6 +263,7 @@ def _electro_smpte_signal() -> tuple[np.ndarray, float, float]:
     _ELECTRO,
     "IEC 60268-3:2013 (14.12.7.2 g)",
     "Modulation distortion d_m,2 (arithmetic sideband sum over U_2,f2)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_modulation_d2() -> Outcome:
     x, fl, fh = _electro_smpte_signal()
@@ -268,6 +278,7 @@ def _chk_modulation_d2() -> Outcome:
     _ELECTRO,
     "IEC 60268-3:2013 (14.12.7.2 h)",
     "Modulation distortion d_m,3 (arithmetic sideband sum over U_2,f2)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_modulation_d3() -> Outcome:
     x, fl, fh = _electro_smpte_signal()
@@ -296,6 +307,7 @@ def _electro_dfd_signal() -> tuple[np.ndarray, float, float]:
     _ELECTRO,
     "IEC 60268-3:2013 (14.12.8.1 a)",
     "Difference-frequency distortion d_d,2 (over U_2,ref = 2 U_2,f2)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_dfd_d2() -> Outcome:
     x, f1, f2 = _electro_dfd_signal()
@@ -310,6 +322,7 @@ def _chk_dfd_d2() -> Outcome:
     _ELECTRO,
     "IEC 60268-3:2013 (14.12.8.1 b)",
     "Difference-frequency distortion d_d,3 (arithmetic product sum)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_dfd_d3() -> Outcome:
     x, f1, f2 = _electro_dfd_signal()
@@ -324,6 +337,7 @@ def _chk_dfd_d3() -> Outcome:
     _ELECTRO,
     "IEC 60268-3:2013 (14.12.10)",
     "Total difference-frequency distortion (8 kHz / 11.95 kHz tones)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_tdfd() -> Outcome:
     fs = _electro_fs()
@@ -345,6 +359,7 @@ def _chk_tdfd() -> Outcome:
     _ELECTRO,
     "ITU-R BS.468-4 Table 1",
     "Weighting network response at the 6.3 kHz peak (14.12.11 network)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_itu_468_peak() -> Outcome:
     # Table 1 prints +12.2 dB here; the Fig. 1a network the row samples reads
@@ -358,6 +373,7 @@ def _chk_itu_468_peak() -> Outcome:
     _ELECTRO,
     "IEC 60268-3:2013 (14.12.9)",
     "DIM of the 15 kHz / 3.15 kHz signal (Table 2, 9 products)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_dim() -> Outcome:
     fs = _electro_fs()
@@ -386,6 +402,7 @@ def _chk_dim() -> Outcome:
     _ELECTRO,
     "Bendat & Piersol, Random Data 4e",
     "H1 recovers a known first-order IIR gain at 1 kHz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_h1_gain() -> Outcome:
     fs = _electro_fs()
@@ -412,6 +429,7 @@ def _chk_h1_gain() -> Outcome:
     _ELECTRO,
     "Bendat & Piersol, Random Data 4e",
     "Ordinary coherence = 1 for a noiseless LTI path",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_coherence_unity() -> Outcome:
     fs = _electro_fs()
@@ -429,6 +447,7 @@ def _chk_coherence_unity() -> Outcome:
     _ELECTRO,
     "AES17-2015 (6.4.2 / 5.2.7)",
     "Idle channel noise, 1 kHz -20 dBFS tone (CCIR-RMS -5.63 dB offset)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_aes17_idle_noise() -> Outcome:
     fs = _electro_fs()
@@ -449,6 +468,7 @@ def _chk_aes17_idle_noise() -> Outcome:
     _ELECTRO,
     "AES17-2015 (6.4.1)",
     "Dynamic range, full-scale reference over a -40 dBFS residual at 2 kHz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_aes17_dynamic_range() -> Outcome:
     fs = _electro_fs()

@@ -21,7 +21,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _TONES = "Prominent discrete tones (ECMA-418-1)"
 
@@ -30,6 +30,7 @@ _TONES = "Prominent discrete tones (ECMA-418-1)"
     _TONES,
     "ECMA-418-1:2024 Clause 10 Formula (2)",
     "Critical band at 1 kHz (f1,c / f2,c / dfc)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_ecma418_1_critical_band() -> Outcome:
     from phonometry.psychoacoustics.quality.tonality import _critical_band
@@ -57,6 +58,7 @@ def _chk_ecma418_1_critical_band() -> Outcome:
     _TONES,
     "ECMA-418-1:2024 Clause 11.6 Formula (14)",
     "Proximity spacing dfprox at 150 / 850 Hz",
+    basis=Basis.RECORD,
 )
 def _chk_ecma418_1_proximity_spacing() -> Outcome:
     from phonometry.psychoacoustics.quality.tonality import _proximity_spacing
@@ -90,6 +92,8 @@ _TONE_AUD = "Tonal audibility (ISO/PAS 20065)"
     _TONE_AUD,
     "ISO/PAS 20065:2016 Formulae (12)-(14)",
     "Audibility at 137.3 Hz, Annex E spectrum 1",
+    basis=Basis.PROPAGATED,
+    terms=4,
 )
 def _chk_iso20065_audibility() -> Outcome:
     fT, ls, lt, expected = ref.ISO20065_ANNEX_E_TONES[1]  # 137.3 Hz tone
@@ -102,7 +106,10 @@ def _chk_iso20065_audibility() -> Outcome:
 
 
 @register(
-    _TONE_AUD, "ISO/PAS 20065:2016 Formula (13)", "Masking index av at 137.3 / 592.2 Hz"
+    _TONE_AUD,
+    "ISO/PAS 20065:2016 Formula (13)",
+    "Masking index av at 137.3 / 592.2 Hz",
+    basis=Basis.RECORD,
 )
 def _chk_iso20065_masking_index() -> Outcome:
     av137 = ph.psychoacoustics.masking_index(137.3)
@@ -125,6 +132,7 @@ def _chk_iso20065_masking_index() -> Outcome:
     _TONE_AUD,
     "ISO/PAS 20065:2016 Formula (20)",
     "Mean audibility of the five spectra, Annex E",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso20065_mean_audibility() -> Outcome:
     value = ph.psychoacoustics.mean_audibility(ref.ISO20065_DECISIVE_AUDIBILITIES)
@@ -146,6 +154,8 @@ def _chk_iso20065_mean_audibility() -> Outcome:
     _TONE_AUD,
     "ISO/PAS 20065:2016 Formula (6)",
     "Mean narrow-band level LS from spectrum, Table E.1",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_iso20065_mean_narrowband_level() -> Outcome:
     value = ph.psychoacoustics.mean_narrowband_level(
@@ -161,6 +171,8 @@ def _chk_iso20065_mean_narrowband_level() -> Outcome:
     _TONE_AUD,
     "ISO/PAS 20065:2016 Clause 6",
     "Extended uncertainty U of the 137.3 Hz tone, Table E.2",
+    basis=Basis.PROPAGATED,
+    terms=3,
 )
 def _chk_iso20065_uncertainty() -> Outcome:
     res = ph.psychoacoustics.analyze_spectrum(
@@ -201,6 +213,8 @@ def _chk_iso20065_uncertainty() -> Outcome:
     _TONE_AUD,
     "ISO/PAS 20065:2016 Formulae (28)-(29)",
     "Extended uncertainty of the mean audibility, Annex E Step 4",
+    basis=Basis.PROPAGATED,
+    terms=3,
 )
 def _chk_iso20065_mean_uncertainty() -> Outcome:
     u_j = [row[6] for row in ref.ISO20065_E4_DECISIVE_ROWS]
@@ -214,6 +228,8 @@ def _chk_iso20065_mean_uncertainty() -> Outcome:
     _TONE_AUD,
     "ISO/PAS 20065:2016 Formula (8)",
     "Tone level LT from spectrum, Table E.1",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_iso20065_tone_level() -> Outcome:
     ls = ph.psychoacoustics.mean_narrowband_level(
@@ -234,6 +250,7 @@ def _chk_iso20065_tone_level() -> Outcome:
     _TONE_AUD,
     "ISO/PAS 20065:2016 Clause 5.3.8",
     "Tone detection over the spectrum, Table E.1",
+    basis=Basis.RECORD,
 )
 def _chk_iso20065_peak_detection() -> Outcome:
     result = ph.psychoacoustics.analyze_spectrum(
@@ -258,6 +275,8 @@ def _chk_iso20065_peak_detection() -> Outcome:
     _TONE_AUD,
     "ISO/PAS 20065:2016 Clause 5.3.8 Step 3",
     "Same-band FG combination inside analyze_spectrum, Table E.2 row 2 FG",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_iso20065_step3_fg() -> Outcome:
     result = ph.psychoacoustics.analyze_spectrum(
@@ -272,7 +291,11 @@ def _chk_iso20065_step3_fg() -> Outcome:
 
 
 @register(
-    _TONE_AUD, "ISO/PAS 20065:2016 Formula (17)", "Multi-tone FG combination, Table E.1"
+    _TONE_AUD,
+    "ISO/PAS 20065:2016 Formula (17)",
+    "Multi-tone FG combination, Table E.1",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_iso20065_fg_combination() -> Outcome:
     value = ph.psychoacoustics.combined_tone_level(
@@ -288,6 +311,7 @@ def _chk_iso20065_fg_combination() -> Outcome:
     _TONE_AUD,
     "ISO/PAS 20065:2016 Formulae (18)/(19)",
     "Two-tone separation fD (DIN 45681 Annex J), 137.3 / 212 Hz",
+    basis=Basis.RECORD,
 )
 def _chk_iso20065_two_tone_separation() -> Outcome:
     fd_137 = ph.psychoacoustics.two_tone_separation_frequency(137.3)
@@ -323,6 +347,7 @@ _PA_FS = "Psychoacoustic annoyance & fluctuation strength (Fastl & Zwicker)"
     _PA_FS,
     "Fastl & Zwicker Eqs (16.2)-(16.4)",
     "Psychoacoustic annoyance, worked (N5,S,F,R) tuple",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_psychoacoustic_annoyance() -> Outcome:
     n5, s, f, r = ref.PA_WORKED_INPUT
@@ -334,6 +359,7 @@ def _chk_psychoacoustic_annoyance() -> Outcome:
     _PA_FS,
     "Fastl & Zwicker Eq (10.2)",
     "Fluctuation strength of AM broadband noise (60 dB, m=1, 4 Hz)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_fluctuation_strength_am_noise() -> Outcome:
     value = ph.psychoacoustics.fluctuation_strength_am_noise(60.0, 1.0, 4.0)
@@ -344,6 +370,7 @@ def _chk_fluctuation_strength_am_noise() -> Outcome:
     _PA_FS,
     "Fastl & Zwicker Ch. 10 / Osses et al. 2016",
     "Fluctuation-strength calibration: 1 kHz / 60 dB / m=1 / 4 Hz AM tone",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_fluctuation_strength_calibration() -> Outcome:
     # The signal model is anchored (clean-room) so the 1-vacil reference tone

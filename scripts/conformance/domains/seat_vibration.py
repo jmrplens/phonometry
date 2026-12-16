@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _SEAT = "Seat vibration transmission (ISO 10326-1)"
 
@@ -41,7 +41,12 @@ _RESONANCE_PLATFORM = 1.2
 _TOLERANCE = 5e-4
 
 
-@register(_SEAT, "ISO 10326-1:2016 Formula (2)", "SEAT factor of one test")
+@register(
+    _SEAT,
+    "ISO 10326-1:2016 Formula (2)",
+    "SEAT factor of one test",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_seat_factor() -> Outcome:
     """The ratio of the two means, which is the whole verdict."""
     result = ph.vibration.seat_transmission(_SEAT_RUNS, _PLATFORM_RUNS)
@@ -53,6 +58,7 @@ def _chk_seat_factor() -> Outcome:
     _SEAT,
     "ISO 10326-1:2016 Clause 10.2.1",
     "Mean of three agreeing runs at the platform, m/s2",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_run_mean() -> Outcome:
     """The arithmetic mean 10.2.1 records, from runs inside its tolerance."""
@@ -64,6 +70,7 @@ def _chk_run_mean() -> Outcome:
     _SEAT,
     "ISO 10326-1:2016 Clause 10.2.1",
     "Agreement three consecutive runs must keep, %",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_tolerance() -> Outcome:
     """The ± 5 % of 10.2.1, as the percentage it is printed as."""
@@ -80,6 +87,7 @@ def _chk_tolerance() -> Outcome:
     _SEAT,
     "ISO 10326-1:2016 Formula (4)",
     "Corrected magnitude on the seat, m/s2",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_correction() -> Outcome:
     """Formula (4), against the reading the prose of 10.2.3 asks for.
@@ -102,6 +110,7 @@ def _chk_correction() -> Outcome:
     _SEAT,
     "ISO 10326-1:2016 Formula (5)",
     "Transmissibility at resonance of the damping test",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_transmissibility() -> Outcome:
     """The ratio at the resonance frequency, which is the damping verdict."""
@@ -117,6 +126,7 @@ def _chk_transmissibility() -> Outcome:
     _SEAT,
     "ISO 10326-1:2016 Clause 10.3",
     "Inert mass the seat carries for the damping test, kg",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_damping_mass() -> Outcome:
     """75 kg, and the 1 % the same sentence allows around it."""
@@ -129,6 +139,7 @@ def _chk_damping_mass() -> Outcome:
     _SEAT,
     "ISO 10326-1:2016 Clause 9.5.1",
     "Reduced test mass for an actively damped suspension, kg",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_active_mass() -> Outcome:
     """The 60 kg the clause reports as having been found appropriate."""

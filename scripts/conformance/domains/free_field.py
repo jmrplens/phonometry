@@ -37,7 +37,7 @@ import numpy as np
 
 from phonometry import emission
 
-from ..registry import Outcome, count, numeric, record, register
+from ..registry import Basis, Outcome, count, numeric, record, register
 
 _DOMAIN = "Free-field qualification & reference sound sources"
 _GRID = (
@@ -76,6 +76,7 @@ def _cells(frequencies: tuple[float, ...], values: np.ndarray) -> dict[str, floa
     "ISO 26101:2017 Table A.1 / ISO 3745:2012/Amd.1:2017 Table A.1",
     "Allowable deviation from the inverse square law, anechoic room, at "
     "630, 800, 5\u202f000 and 6\u202f300 Hz, dB",
+    basis=Basis.RECORD,
 )
 def _chk_table_a1_anechoic() -> Outcome:
     freqs = (630.0, 800.0, 5000.0, 6300.0)
@@ -91,6 +92,7 @@ def _chk_table_a1_anechoic() -> Outcome:
     "ISO 26101:2017 Table A.1 / ISO 3745:2012/Amd.1:2017 Table A.1",
     "Allowable deviation from the inverse square law, hemi-anechoic room, at "
     "630, 800, 5\u202f000 and 6\u202f300 Hz, dB",
+    basis=Basis.RECORD,
 )
 def _chk_table_a1_hemi() -> Outcome:
     freqs = (630.0, 800.0, 5000.0, 6300.0)
@@ -108,6 +110,7 @@ def _chk_table_a1_hemi() -> Outcome:
     "ISO 26101:2017 Table B.1",
     "Allowable deviation in directionality of the test source, anechoic and "
     "hemi-anechoic, at 630, 800, 6\u202f300 and 12\u202f500 Hz, dB",
+    basis=Basis.RECORD,
 )
 def _chk_table_b1() -> Outcome:
     freqs = (630.0, 800.0, 6300.0, 12500.0)
@@ -131,6 +134,7 @@ def _chk_table_b1() -> Outcome:
     "ISO 3745:2012/Amd.1:2017 A.2.3",
     "Frequencies evaluated from 100 Hz to 10\u202f000 Hz: one-third octaves below "
     "125 Hz and above 4\u202f000 Hz, octave mid-bands between",
+    basis=Basis.RECORD,
 )
 def _chk_a23_frequencies() -> Outcome:
     got = emission.qualification_frequencies()
@@ -160,6 +164,7 @@ def _free_field_fit(distances: np.ndarray) -> emission.InverseSquareLawResult:
     "ISO 26101:2017 Formulae (2) and (4)",
     "An exact inverse-square field, six traverses 0.30 m to 3.00 m: the "
     "qualified radius is the end of the traverses, m (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_exact_field_radius() -> Outcome:
     d = np.arange(0.30, 3.0001, 0.02)
@@ -172,6 +177,7 @@ def _chk_exact_field_radius() -> Outcome:
     "ISO 26101:2017 Formulae (2) and (4)",
     "The same field: the largest deviation from the inverse square law, dB "
     "(closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_exact_field_deviation() -> Outcome:
     fit = _free_field_fit(np.arange(0.30, 3.0001, 0.02))
@@ -185,6 +191,7 @@ def _chk_exact_field_deviation() -> Outcome:
     "ISO 26101:2017 Formula (3)",
     "Starting value of b for L_pi = 85.0 / 80.5 / 76.0 / 73.5 dB at 0.5 / 1.0 / "
     "1.5 / 2.0 m, the mean of 20 lg(r_i/r0) + L_pi, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_formula_3() -> Outcome:
     d = np.array([0.5, 1.0, 1.5, 2.0])
@@ -215,6 +222,7 @@ def _reflection() -> tuple[np.ndarray, np.ndarray, float]:
     "One incoherent reflection, rho^2 = 1 from a wall 2.5 m ahead, 1 kHz in "
     "an anechoic room: the qualified distance is the last point before "
     "D(r) - D(r1) = 2 dB, m (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_reflection_radius() -> Outcome:
     d, excess, limit = _reflection()
@@ -235,6 +243,7 @@ def _chk_reflection_radius() -> Outcome:
     "ISO 26101:2017 Formulae (2) and (4)",
     "The same reflection: the spread of the deviations within the qualified "
     "distance equals the spread of the excess D(r), dB (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_reflection_spread() -> Outcome:
     d, excess, limit = _reflection()
@@ -255,6 +264,7 @@ def _chk_reflection_spread() -> Outcome:
     "ISO 26101:2017 Formula (1)",
     "A source drifting by 0 to 0.8 dB along the traverse, seen by the monitor "
     "microphone: the largest deviation left after the correction, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_formula_1() -> Outcome:
     d = np.arange(0.3, 2.0, 0.1)
@@ -277,6 +287,7 @@ def _chk_formula_1() -> Outcome:
     "ISO 6926:2016 Table 1",
     "Largest standard deviation under repeatability conditions at 80, 160 and "
     "200 Hz, read as the limit of a 3-repetition check, dB",
+    basis=Basis.RECORD,
 )
 def _chk_6926_table_1() -> Outcome:
     freqs = (80.0, 160.0, 200.0)
@@ -302,6 +313,7 @@ def _chk_6926_table_1() -> Outcome:
     _DOMAIN,
     "ISO 6926:2016 Formula (1)",
     "sigma_r of 80.0 / 80.2 / 79.9 dB about their energy average, dB (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_6926_formula_1() -> Outcome:
     levels = np.array([80.0, 80.2, 79.9])
@@ -316,6 +328,7 @@ def _chk_6926_formula_1() -> Outcome:
     "ISO 6926:2016 Table 2",
     "Standard deviation of reproducibility, one-third octave rows, three "
     "columns, 15 cells",
+    basis=Basis.RECORD,
 )
 def _chk_6926_table_2() -> Outcome:
     printed = {
@@ -351,6 +364,7 @@ def _chk_6926_table_2() -> Outcome:
     "ISO 6926:2016 Annex A, Formulae (A.2) to (A.5)",
     "C2 at 30 degC and 95 kPa for a monopole below and above its knee, an "
     "aerodynamic dipole and a source of unknown radiation, dB (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_6926_annex_a() -> Outcome:
     pressure = -10.0 * math.log10(95.0 / 101.325)
@@ -397,6 +411,7 @@ def _chk_6926_annex_a() -> Outcome:
     "ISO 6926:2016 Formula (2)",
     "L_W of a uniform 80 dB over the 2 m hemisphere at the reference "
     "conditions, with a(f) = 0.01 dB/m, 1 kHz, dB (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_6926_formula_2() -> Outcome:
     calibration = emission.reference_source_calibration(
@@ -433,6 +448,7 @@ def _spectrum_verdict(lw: np.ndarray, freqs: tuple[float, ...]) -> bool:
     "12.5 dB and 3.1 dB fail; extended to 50 Hz, steps of 4.0 dB pass and one "
     "of 4.1 dB fails, and with every step within 4 dB a 16.0 dB range passes "
     "and 16.5 dB fails",
+    basis=Basis.RECORD,
 )
 def _chk_6926_spectrum() -> Outcome:
     n = len(_THIRDS)
@@ -476,6 +492,7 @@ def _chk_6926_spectrum() -> Outcome:
     _DOMAIN,
     "ISO 6926:2016 5.6.3",
     "Recalibration limit, 2.83 times Table 1, at 80, 125 and 1\u202f000 Hz, dB",
+    basis=Basis.RECORD,
 )
 def _chk_6926_drift() -> Outcome:
     freqs = (80.0, 125.0, 1000.0)
@@ -525,6 +542,7 @@ def _steady_enough(bands: tuple[float, ...], band: float, sigma_db: float) -> fl
     "At the edge of every row: three repetitions whose sigma_r of Formula (1) "
     "equals the limit pass and 0.01 dB more fail, at 80 Hz (0.8 dB), 160 Hz "
     "(0.4 dB) and 200 Hz (0.2 dB)",
+    basis=Basis.RECORD,
 )
 def _chk_6926_table_1_edges() -> Outcome:
     extended = (50.0, 63.0, 80.0)
@@ -546,6 +564,7 @@ def _chk_6926_table_1_edges() -> Outcome:
     "At the edge of every row of Table 1: a change of exactly 2.83 times it "
     "calls for no recalibration and 0.01 dB more does, at 80 Hz (2.264 dB), "
     "125 Hz (1.132 dB) and 1\u202f000 Hz (0.566 dB)",
+    basis=Basis.RECORD,
 )
 def _chk_6926_drift_edges() -> Outcome:
     freqs = (80.0, 125.0, 1000.0)
@@ -613,6 +632,7 @@ _TRAVERSE = np.arange(0.30, 3.0001, 0.02)
     "surface passes and 0.74 m fails, the 0.75 m binding over the 0.686 m "
     "quarter wavelength; with 100 Hz the lowest, the quarter wavelength of "
     "0.857\u202f5 m binds, and 0.857\u202f5 m passes and 0.857\u202f4 m fails",
+    basis=Basis.RECORD,
 )
 def _chk_a25_plane() -> Outcome:
     def plane(freqs: tuple[float, ...], absorption: float, margin: float) -> float:
@@ -646,6 +666,7 @@ def _chk_a25_plane() -> Outcome:
     "Traverse paths: four fail, five and eight pass, nine fail; in a "
     "hemi-anechoic room a path 20 deg and 80 deg from the vertical passes, "
     "19.9 deg and 80.1 deg fail",
+    basis=Basis.RECORD,
 )
 def _chk_a33_paths() -> Outcome:
     freqs = (1000.0,)
@@ -718,6 +739,7 @@ def _spacing_met(step_m: float, frequency: float, *, iso26101: bool) -> float:
     "(50 in all) pass and four of 13, 12, 12 and 12 (49 in all) fail; the "
     "spacing at 500 Hz, 100 mm passes and 101 mm fails, and at 125 Hz a tenth "
     "of a wavelength, 274.4 mm, passes and 274.5 mm fails",
+    basis=Basis.RECORD,
 )
 def _chk_a43_points_and_spacing() -> Outcome:
     expected = {
@@ -750,6 +772,7 @@ def _chk_a43_points_and_spacing() -> Outcome:
     "ISO 26101:2017 A.4.3",
     "Spatial resolution: at 2 kHz, 25 mm passes and 26 mm fails; at 500 Hz, a "
     "tenth of a wavelength, 68.6 mm, passes and 68.7 mm fails",
+    basis=Basis.RECORD,
 )
 def _chk_26101_resolution() -> Outcome:
     expected = {
@@ -773,6 +796,7 @@ def _chk_26101_resolution() -> Outcome:
     "Traverse length at 100 Hz, a quarter wavelength of 0.857\u202f5 m: a start at "
     "0.857\u202f5 m passes and 0.857\u202f6 m fails; a run of 0.857\u202f5 m "
     "passes and 0.857\u202f4 m fails",
+    basis=Basis.RECORD,
 )
 def _chk_26101_length() -> Outcome:
     freqs = (100.0,)
@@ -796,6 +820,7 @@ def _chk_26101_length() -> Outcome:
     _DOMAIN,
     "ISO 26101:2017 5.1.2.2 c)",
     "Levels 6.0 dB above the background at every point pass, 5.9 dB fail",
+    basis=Basis.RECORD,
 )
 def _chk_26101_background() -> Outcome:
     freqs = (1000.0,)
@@ -835,6 +860,7 @@ def _qualifies_to_the_end(frequency: float, room: str, rise_db: float) -> float:
     "either way qualifies to its last point, and 0.005 dB past it ends one "
     "point short; anechoic and hemi-anechoic, at 500 Hz, 1\u202f000 Hz and "
     "8\u202f000 Hz",
+    basis=Basis.RECORD,
 )
 def _chk_table_a1_edges() -> Outcome:
     expected: dict[str, float] = {}
@@ -875,6 +901,7 @@ def _uniform_within(room: str, frequency: float, deviation_db: float) -> float:
     "the allowable deviation either way is uniform enough, and 0.01 dB past it "
     "is not; anechoic and hemi-anechoic, at 630, 800, 6\u202f300 and "
     "12\u202f500 Hz",
+    basis=Basis.RECORD,
 )
 def _chk_table_b1_edges() -> Outcome:
     expected: dict[str, float] = {}
@@ -903,6 +930,7 @@ def _chk_table_b1_edges() -> Outcome:
     "ISO 6926:2016 Table B.1",
     "Pressure and intensity sound power levels at the edges of the tolerance: "
     "4.0 dB apart at 50 Hz and 1.0 dB at 315 Hz agree, 4.1 dB and 1.1 dB do not",
+    basis=Basis.RECORD,
 )
 def _chk_6926_table_b1() -> Outcome:
     freqs = (50.0, 63.0, 80.0, *_THIRDS)
@@ -938,6 +966,7 @@ def _chk_6926_table_b1() -> Outcome:
     "ISO 6926:2016 5.2 / ISO 6926:2016 5.5",
     "A change of 0.30 dB over the declared supply range passes and 0.31 dB "
     "fails; a highest directivity index of 6.0 dB passes and 6.1 dB fails",
+    basis=Basis.RECORD,
 )
 def _chk_6926_supply_and_directivity() -> Outcome:
     lw = np.full(len(_THIRDS), 90.0)
@@ -968,6 +997,7 @@ def _chk_6926_supply_and_directivity() -> Outcome:
     "L_W of a uniform 80 dB over the 2 m hemisphere at 30 degC and 95 kPa, "
     "C1 and the C2 of a source of unknown radiation evaluated by hand, 1 kHz, "
     "dB (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_6926_formula_2_meteorology() -> Outcome:
     calibration = emission.reference_source_calibration(
@@ -997,6 +1027,7 @@ def _chk_6926_formula_2_meteorology() -> Outcome:
     "A calibration read by an ISO 3741 comparison at 20 degC and 90 kPa: L_W "
     "less its own C2 at the test, 0.483 dB for a source of unknown radiation, "
     "plus 4 dB and ISO 3741's C2 of 0.452 dB, 1 kHz, dB (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_6926_calibration_at_the_test() -> Outcome:
     calibration = emission.reference_source_calibration(

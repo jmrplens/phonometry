@@ -36,7 +36,7 @@ from reference_data import barrier_reflection as ref_reflection
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, record, register
+from ..registry import Basis, Outcome, numeric, record, register
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -62,6 +62,7 @@ def _ladder(printed: Mapping[int, str], computed: Mapping[int, str | None]) -> O
     _ROAD_DEVICES,
     "EN 1793-3:1997 Table 1 (normalised traffic noise spectrum)",
     "the eighteen printed levels, 100 Hz to 5 kHz",
+    basis=Basis.RECORD,
 )
 def _chk_traffic_spectrum() -> Outcome:
     printed = {
@@ -88,6 +89,7 @@ def _chk_traffic_spectrum() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-1:2012 Clause 5 (DLalpha, constant absorption)",
     "a device absorbing 0.50 in every band rates -10 lg(1 - 0.50)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_absorption_constant() -> Outcome:
     got = ph.environment.sound_absorption_rating(np.full(_BANDS, 0.5))
@@ -99,6 +101,7 @@ def _chk_absorption_constant() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-1:2012 Clause 5 (DLalpha, the 0.99 ratio limit)",
     "a perfect absorber is capped at -10 lg(1 - 0.99) = 20 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_absorption_cap() -> Outcome:
     with warnings.catch_warnings():
@@ -111,6 +114,7 @@ def _chk_absorption_cap() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-1:2012 Table A.1 (categories of absorptive performance)",
     "the four boundaries A2/A3/A4/A5 read off the reported integer",
+    basis=Basis.RECORD,
 )
 def _chk_absorption_categories() -> Outcome:
     printed = {4: "A2", 8: "A3", 12: "A4", 16: "A5"}
@@ -127,6 +131,7 @@ def _chk_absorption_categories() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-2:2012 Clause 5.2 (DLR, constant sound reduction index)",
     "a wall with R = 32 dB in every band rates 32 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_insulation_constant() -> Outcome:
     got = ph.environment.airborne_insulation_rating(np.full(_BANDS, 32.0))
@@ -137,6 +142,7 @@ def _chk_insulation_constant() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-2:2012 Clause 5.2 (DLR, spectrum weighting)",
     "one 10 dB band costs more at the 1 kHz peak than at the 100 Hz end",
+    basis=Basis.RECORD,
 )
 def _chk_insulation_weighting() -> Outcome:
     loud, quiet = np.full(_BANDS, 40.0), np.full(_BANDS, 40.0)
@@ -156,6 +162,7 @@ def _chk_insulation_weighting() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-2:2012 Table A.1 (categories of airborne sound insulation)",
     "the three boundaries B2/B3/B4 read off the reported integer",
+    basis=Basis.RECORD,
 )
 def _chk_insulation_categories() -> Outcome:
     printed = {15: "B2", 25: "B3", 35: "B4"}
@@ -172,6 +179,7 @@ def _chk_insulation_categories() -> Outcome:
     _RAIL_DEVICES,
     "EN 16272-3-1:2012 Table 1 (normalised railway noise spectrum)",
     "the printed levels at the ends and on the plateau",
+    basis=Basis.RECORD,
 )
 def _chk_railway_spectrum() -> Outcome:
     levels = dict(
@@ -194,6 +202,7 @@ def _chk_railway_spectrum() -> Outcome:
     _RAIL_DEVICES,
     "EN 16272-3-1:2012 Clause 6 (DLR on the railway spectrum)",
     "a wall with R = 26 dB in every band rates 26 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_railway_insulation() -> Outcome:
     got = ph.environment.airborne_insulation_rating(
@@ -206,6 +215,7 @@ def _chk_railway_insulation() -> Outcome:
     _RAIL_DEVICES,
     "EN 16272-3-1:2012 Clause 5 (DLalpha on the railway spectrum)",
     "the same absorber rates higher against rolling noise than against a road",
+    basis=Basis.RECORD,
 )
 def _chk_railway_absorption() -> Outcome:
     alpha = np.linspace(0.2, 0.9, _BANDS)
@@ -284,6 +294,7 @@ def _reflection(front: np.ndarray, free: np.ndarray) -> np.ndarray:
     _ROAD_DEVICES,
     "EN 1793-5:2016 Table 2 (paths and Cgeo,k of the nine microphones)",
     "dS = 1.50 m, dM = 0.25 m and s = 0.40 m give the printed two decimals",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_reflection_table_2() -> Outcome:
     paths = ph.environment.reflection_grid_paths_m()
@@ -303,6 +314,7 @@ def _chk_reflection_table_2() -> Outcome:
         0.005,
         places=4,
         expected_label="27 printed cells, each within half a unit of its two decimals",
+        cells=sum(len(row) for row in ref_reflection.TABLE_2),
     )
 
 
@@ -310,6 +322,7 @@ def _chk_reflection_table_2() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 Table 3 (nominal path differences of the position checks)",
     "the direct-to-microphone-5 and direct-to-reflected differences, to the millimetre",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_reflection_table_3() -> Outcome:
     paths = ph.environment.reflection_grid_paths_m()
@@ -329,6 +342,7 @@ def _chk_reflection_table_3() -> Outcome:
         unit="m",
         places=5,
         expected_label="18 printed cells, each within half a millimetre",
+        cells=sum(len(row) for row in ref_reflection.TABLE_3),
     )
 
 
@@ -336,6 +350,7 @@ def _chk_reflection_table_3() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 5.6.1 NOTE 1 (maximum sampled area, Formula (8))",
     "a 4 m by 4 m sample, the 7.9 ms window and 340 m/s give 1.96 m",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_reflection_sampled_area() -> Outcome:
     radius = ph.environment.reflection_sampled_area_radius_m(
@@ -349,6 +364,7 @@ def _chk_reflection_sampled_area() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 5.5.5 and 5.5.1 (the three Adrienne windows)",
     "leading edge, flat part and trailing edge of the 7.9 ms, 6.0 ms and 1.3 ms windows",
+    basis=Basis.RECORD,
 )
 def _chk_reflection_windows() -> Outcome:
     fs = 100_000.0
@@ -382,6 +398,7 @@ def _chk_reflection_windows() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 Formula (1) (a perfect flat reflector)",
     "RI = 1 in all eighteen bands once Cgeo,k restores the longer path",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_reflection_perfect() -> Outcome:
     front, free = _reflector_records(reflection=1.0)
@@ -393,6 +410,7 @@ def _chk_reflection_perfect() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 Formulas (1) and (4) (a gain change between configurations)",
     "a reflection of amplitude 0.5 rates RI = 0.25 whatever the gain did",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_reflection_gain() -> Outcome:
     front, free = _reflector_records(reflection=0.5, gain=1.08, shift=0.4)
@@ -404,6 +422,7 @@ def _chk_reflection_gain() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 Formula (1) (the one-third octave bands of a comb)",
     "two impulses 0.5 ms apart: 0.25 (2 + 2 cos 2 pi f tau) averaged over each band's base-ten edges",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_reflection_comb() -> Outcome:
     fs, delay = 48000.0, 24
@@ -429,6 +448,7 @@ def _chk_reflection_comb() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 5.5.5 (which window serves which bands)",
     "an impulse 6 ms after the reflection moves 100 Hz to 160 Hz and no band from 200 Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_reflection_window_bands() -> Outcome:
     front, free = _impulse_records(late_s=6.0e-3)
@@ -449,6 +469,7 @@ def _chk_reflection_window_bands() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 5.5.4 (subtraction to a fiftieth of a sample)",
     "a free-field record 0.36 samples late is found 0.36 samples late",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_reflection_subtraction() -> Outcome:
     front, free = _reflector_records(reflection=0.5, shift=0.36)
@@ -460,6 +481,7 @@ def _chk_reflection_subtraction() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 Table B.1 (average of twelve grid positions)",
     "the printed average of every band, two of them exact ties at the half",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_reflection_table_b1() -> Outcome:
     positions = np.asarray(ref_reflection.TABLE_B1_POSITIONS).T
@@ -480,6 +502,7 @@ def _chk_reflection_table_b1() -> Outcome:
         0.005,
         places=4,
         expected_label="18 printed averages, each within half a unit of two decimals",
+        cells=len(ref_reflection.TABLE_B1_AVERAGE),
     )
 
 
@@ -487,6 +510,7 @@ def _chk_reflection_table_b1() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 Table B.2 (DLRI before rounding) and Table B.1 (DLRI = 8 dB)",
     "Formula (12) on the printed averages from the 200 Hz band",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_reflection_rating() -> Outcome:
     rating = ph.environment.sound_reflection_rating(
@@ -507,6 +531,7 @@ def _chk_reflection_rating() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 Table B.2 (expanded uncertainty of DLRI)",
     "1.96 times the high reproducibility of Table A.1, 0.81 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_reflection_rating_uncertainty() -> Outcome:
     expanded = ph.environment.reflection_index_expanded_uncertainty().rating_expanded_uncertainty_db
@@ -519,6 +544,7 @@ def _chk_reflection_rating_uncertainty() -> Outcome:
     _ROAD_DEVICES,
     "EN 1793-5:2016 Table B.2 (expanded uncertainty per band)",
     "the eleven cells 1.96 times the printed sR gives; the other seven are a hundredth lower, as unrounded sR would give",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_reflection_band_uncertainty() -> Outcome:
     per_band = (
@@ -544,4 +570,5 @@ def _chk_reflection_band_uncertainty() -> Outcome:
         expected_label=(
             f"{len(cells)} printed cells, each within half a unit of two decimals"
         ),
+        cells=len(cells),
     )

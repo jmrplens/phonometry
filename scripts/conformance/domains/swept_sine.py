@@ -22,7 +22,7 @@ from scipy import signal as sg
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.electroacoustics import SweptSineDistortionResult
@@ -51,6 +51,7 @@ def _ss_response_at(res: SweptSineDistortionResult, order: int, freq: float) -> 
     _SWEPT_SINE,
     "Farina 2000 / Novak et al. 2015 (Chebyshev identity)",
     "3rd-harmonic response H3 magnitude of a cubic polynomial, re a3/4",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_swept_sine_h3_magnitude() -> Outcome:
     res = _swept_sine_polynomial()
@@ -61,6 +62,7 @@ def _chk_swept_sine_h3_magnitude() -> Outcome:
     _SWEPT_SINE,
     "Novak et al. 2015, JAES 63(10), Eqs. 18/49",
     "Synchronized-sweep phase of H3 (Chebyshev: -sin(3wt)), rad",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_swept_sine_h3_phase() -> Outcome:
     res = _swept_sine_polynomial()
@@ -77,6 +79,7 @@ def _chk_swept_sine_h3_phase() -> Outcome:
     _SWEPT_SINE,
     "Farina 2000, AES 108th Conv. (THD from one sweep)",
     "THD(1 kHz) of the polynomial vs sqrt((a2/2)^2+(a3/4)^2)/(1+3a3/4)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_swept_sine_thd_closed_form() -> Outcome:
     res = _swept_sine_polynomial()
@@ -89,6 +92,7 @@ def _chk_swept_sine_thd_closed_form() -> Outcome:
     _SWEPT_SINE,
     "Farina 2000 (distortion rejected from the linear IR)",
     "THD floor of a purely linear path (gain 0.5), max over 100-2000 Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_swept_sine_linear_floor() -> Outcome:
     # A longer sweep than the polynomial checks: the floor is deconvolution
@@ -106,6 +110,7 @@ def _chk_swept_sine_linear_floor() -> Outcome:
     _SWEPT_SINE,
     "Bendat & Piersol, Random Data 4e Sec. 13.1.4 (Hilbert relation)",
     "Min-phase reconstruction of a strictly min-phase biquad, max err, rad",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_minimum_phase_biquad() -> Outcome:
     w0, q, gain = 0.3 * math.pi, 1.5, 10.0 ** (6.0 / 40.0)
@@ -122,6 +127,7 @@ def _chk_minimum_phase_biquad() -> Outcome:
     _SWEPT_SINE,
     "First-order allpass closed form (1-a^2)/(1+2a cos w+a^2)",
     "Group delay of the a = 0.5 allpass at w = pi/2, samples",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_group_delay_allpass() -> Outcome:
     a_coef = 0.5
@@ -137,6 +143,7 @@ def _chk_group_delay_allpass() -> Outcome:
     _SWEPT_SINE,
     "All-pass decomposition of a pure latency (B&P Sec. 13.1.4)",
     "Excess group delay of a biquad delayed 7.25 samples, samples",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_excess_group_delay() -> Outcome:
     w0, q, gain = 0.3 * math.pi, 1.5, 10.0 ** (6.0 / 40.0)

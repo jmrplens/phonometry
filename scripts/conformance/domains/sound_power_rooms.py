@@ -22,7 +22,7 @@ import numpy as np
 import phonometry as ph
 from phonometry.noise_control.enclosure_insulation import TEST_ENVIRONMENT_REQUIREMENTS
 
-from ..registry import Outcome, count, numeric, record, register
+from ..registry import Basis, Outcome, count, numeric, record, register
 from ..registry import within as _within
 
 _DOMAIN = "Intensity & sound power"
@@ -87,6 +87,7 @@ def _special_direct(**kwargs: object) -> ph.emission.SpecialRoomSoundPowerResult
     _DOMAIN,
     "ISO 3743-1:2010 9.5 EXAMPLE",
     "Expanded uncertainty U = 2 sqrt(1.5^2 + 2^2) dB = 5 dB, sigma_omc = 2.0 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3743_1_example() -> Outcome:
     res = _hard_walled(sigma_omc_db=2.0)
@@ -97,6 +98,7 @@ def _chk_iso3743_1_example() -> Outcome:
     _DOMAIN,
     "ISO 3743-1:2010 Table 3",
     "Typical upper bounds of sigma_R0 per octave band and A-weighted (the '400 to 5 000' row read as 500 Hz to 4 kHz)",
+    basis=Basis.RECORD,
 )
 def _chk_iso3743_1_table3() -> Outcome:
     res = _hard_walled()
@@ -111,6 +113,7 @@ def _chk_iso3743_1_table3() -> Outcome:
     _DOMAIN,
     "ISO 3743-1:2010 Table C.1",
     "Total standard deviation of the grade 2 row, sigma_R0 = 1.5 dB, for sigma_omc = 0.5, 2 and 4 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso3743_1_table_c1() -> Outcome:
     printed = {"sigma_omc 0.5": 1.6, "sigma_omc 2": 2.5, "sigma_omc 4": 4.3}
@@ -126,6 +129,7 @@ def _chk_iso3743_1_table_c1() -> Outcome:
     _DOMAIN,
     "ISO 3743-1:2010 Eq. 13 / 8.1.3",
     "K1 at the 6 dB margin is -10 lg(1 - 10^-0.6) = 1.2563 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3743_1_k1_rules() -> Outcome:
     # Eq. (13) in closed form at the margin, at a numerical tolerance.
@@ -143,6 +147,7 @@ def _chk_iso3743_1_k1_rules() -> Outcome:
     _DOMAIN,
     "ISO 3743-1:2010 8.1.3",
     "K1 is 1.3 dB below the 6 dB margin and 0 above 15 dB",
+    basis=Basis.RECORD,
 )
 def _chk_iso3743_1_k1_limits() -> Outcome:
     res = _k1_bands()
@@ -174,6 +179,7 @@ def _k1_bands() -> ph.emission.HardWalledSoundPowerResult:
     _DOMAIN,
     "ISO 3743-1:2010 Eq. 14 vs ISO 3747:2010 Eq. 11",
     "The hard-walled comparison and the in situ comparison give the same LW with the background negligible (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3743_1_vs_iso3747() -> Outcome:
     part1 = _hard_walled()
@@ -192,6 +198,7 @@ def _chk_iso3743_1_vs_iso3747() -> Outcome:
     _DOMAIN,
     "ISO 3743-1:2010 Eq. 20 / clause 3.4 NOTE 1",
     "A source steady over T = 10 s: LJ = LW + 10 lg(T/T0) band for band, background carried over the same T",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3743_1_energy_identity() -> Outcome:
     t = 10.0
@@ -214,6 +221,7 @@ def _chk_iso3743_1_energy_identity() -> Outcome:
     _DOMAIN,
     "ISO 3743-1:2010 Eq. 15 / Eq. 16",
     "Ne events one at a time and one measurement over Ne events agree (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3743_1_event_forms() -> Outcome:
     n_events = 8
@@ -239,6 +247,7 @@ def _chk_iso3743_1_event_forms() -> Outcome:
     _DOMAIN,
     "ISO 3743-1:2010 Annex A",
     "C2 at 500 m and 23.0 degC from Eq. (A.2): 0.26 dB (not the 0.4 dB of C.4.2.5)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso3743_1_annex_a() -> Outcome:
     ps = ph.emission.static_pressure_from_altitude(500.0)
@@ -250,6 +259,7 @@ def _chk_iso3743_1_annex_a() -> Outcome:
     _DOMAIN,
     "ISO 3743-1:2010 Table B.1 / Eq. B.1",
     "LWA of a flat 90 dB octave spectrum, 63 Hz to 8 kHz, with the printed Ck",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3743_1_table_b1() -> Outcome:
     freqs = np.array([63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0])
@@ -267,6 +277,7 @@ def _chk_iso3743_1_table_b1() -> Outcome:
     _DOMAIN,
     "ISO 3743-1:2010 4.2",
     "Room volume and reference box: 40 m3 and 40 boxes; 1.0 m up to 100 m3, 2.0 m above",
+    basis=Basis.RECORD,
 )
 def _chk_iso3743_1_room_size() -> Outcome:
     orientations = 80.0 + np.linspace(0.0, 1.0, 8)[:, None] * np.ones((1, 7))
@@ -291,6 +302,7 @@ def _chk_iso3743_1_room_size() -> Outcome:
     _DOMAIN,
     "ISO 3743-1:2010 Table 2",
     "Source locations from sM: 1 up to 2.5 dB, 2 up to 4.0 dB, 2 plus 2 in another room above",
+    basis=Basis.RECORD,
 )
 def _chk_iso3743_1_table2() -> Outcome:
     # Deviations whose sums of squares over n - 1 are 6.25 and 16 exactly, so
@@ -316,6 +328,7 @@ def _chk_iso3743_1_table2() -> Outcome:
     _DOMAIN,
     "ISO 3743-1:2010 Eq. 24 / ISO 3743-2:2018 Formula 14",
     "sigma'_R0 = sqrt(sigma'_tot^2 - sigma'_omc^2) = 2.0 dB for 2.5 dB and 1.5 dB (the minus of Part 1; Part 2 prints a plus)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3743_round_robin() -> Outcome:
     return numeric(
@@ -328,6 +341,7 @@ def _chk_iso3743_round_robin() -> Outcome:
     _DOMAIN,
     "ISO 3743-1:2010 4.5 vs ISO 11546-2:1995 Table C.1",
     "The 6 dB background margin the determination holds to is the one ISO 11546-2 tabulates for ISO 3743-1",
+    basis=Basis.RECORD,
 )
 def _chk_iso3743_1_background_vs_iso11546() -> Outcome:
     mean_st = _energy_mean(_ST)
@@ -360,6 +374,7 @@ def _chk_iso3743_1_background_vs_iso11546() -> Outcome:
     _DOMAIN,
     "ISO 3743-2:2018 11.5 EXAMPLE",
     "Expanded uncertainty U = 2 sqrt(2^2 + 2^2) dB = 5.7 dB, sigma_omc = 2.0 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso3743_2_example() -> Outcome:
     res = _special_direct(sigma_omc_db=2.0)
@@ -370,6 +385,7 @@ def _chk_iso3743_2_example() -> Outcome:
     _DOMAIN,
     "ISO 3743-2:2018 Table 5",
     "Typical upper bounds of sigma_R0 per octave band and A-weighted",
+    basis=Basis.RECORD,
 )
 def _chk_iso3743_2_table5() -> Outcome:
     res = _special_direct()
@@ -384,6 +400,7 @@ def _chk_iso3743_2_table5() -> Outcome:
     _DOMAIN,
     "ISO 3743-2:2018 Table D.1",
     "Total standard deviation of the grade 2 row, sigma_R0 = 2 dB, for sigma_omc = 0.5, 2.0 and 4.0 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso3743_2_table_d1() -> Outcome:
     printed = {"sigma_omc 0.5": 2.1, "sigma_omc 2.0": 2.8, "sigma_omc 4.0": 4.5}
@@ -399,6 +416,7 @@ def _chk_iso3743_2_table_d1() -> Outcome:
     _DOMAIN,
     "ISO 3743-2:2018 Formula 1 / Formula B.2",
     "R at 1 000 Hz for a 70 m3 room is the 1.06 of Formula (B.2)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso3743_2_formula1() -> Outcome:
     r = float(ph.emission.reverberation_parameter([1000.0], 70.0)[0])
@@ -409,6 +427,7 @@ def _chk_iso3743_2_formula1() -> Outcome:
     _DOMAIN,
     "ISO 3743-2:2018 Formula B.2",
     "A room that follows the curve exactly centres on Tnom = T1000 / R(1 000 Hz) (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3743_2_centring() -> Outcome:
     r = ph.emission.reverberation_parameter(_THIRDS, 70.0)
@@ -439,6 +458,7 @@ _FIGURE_B4 = np.array(
     "ISO 3743-2:2018 B.5 EXAMPLE",
     "T1000 = 0.8 s on the curve of Figure B.4: the printed T/Tnom = 1.09 is the midpoint of the extreme ratios against 0.9 and 1.1 alone (within 0.015), "
     "and as Tnom = 0.73 s it puts 250 Hz above 1.1 R; the library's centring qualifies the room at 0.76 s, a departure of 0.17 dB in LW (see the errata)",
+    basis=Basis.RECORD,
 )
 def _chk_iso3743_2_b5_example() -> Outcome:
     t = 0.8 * _FIGURE_B4
@@ -464,6 +484,7 @@ def _chk_iso3743_2_b5_example() -> Outcome:
     _DOMAIN,
     "ISO 3743-2:2018 Clause 5",
     "The noise source should not exceed 1 % of the room: 0.7 m3 in the minimum 70 m3 room is within the recommendation, 0.71 m3 is not, and neither moves the verdict",
+    basis=Basis.RECORD,
 )
 def _chk_iso3743_2_source_size() -> Outcome:
     r = ph.emission.reverberation_parameter(_THIRDS, 70.0)
@@ -486,6 +507,7 @@ def _chk_iso3743_2_source_size() -> Outcome:
     _DOMAIN,
     "ISO 3743-2:2018 6.3",
     "Limiting curves 0.9 and 1.1 times R Tnom up to 6.3 kHz, 0.8 and 1.2 above",
+    basis=Basis.RECORD,
 )
 def _chk_iso3743_2_limits() -> Outcome:
     check = ph.emission.check_special_room_reverberation(
@@ -509,6 +531,7 @@ def _chk_iso3743_2_limits() -> Outcome:
     _DOMAIN,
     "ISO 3743-2:2018 Table 1",
     "Maximum permitted differences of the reference-source evaluation of 6.7",
+    basis=Basis.RECORD,
 )
 def _chk_iso3743_2_table1() -> Outcome:
     check = ph.emission.check_special_room_suitability(
@@ -525,6 +548,7 @@ def _chk_iso3743_2_table1() -> Outcome:
     _DOMAIN,
     "ISO 3743-2:2018 6.7 / Table 1",
     "Each band is suitable at its Table 1 difference read high or low, and not 0.1 dB beyond it on either side",
+    basis=Basis.RECORD,
 )
 def _chk_iso3743_2_suitability_verdicts() -> Outcome:
     limits = np.array([5.0, 3.0, 3.0, 3.0, 3.0, 3.0, 4.0])
@@ -600,6 +624,7 @@ def _unequal_calibration() -> ph.emission.ReferenceSourceCalibration:
     "one-third octaves of 76, 80 and 83 dB over the 2 m hemisphere, the 1 kHz "
     "octave their energy sum less the calibration's own C2 of 0.483 dB for a "
     "source of unknown radiation, dB (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3743_2_suitability_calibration() -> Outcome:
     check = ph.emission.check_special_room_suitability(
@@ -625,6 +650,7 @@ def _chk_iso3743_2_suitability_calibration() -> Outcome:
     "Table 1 difference below the calibration and not 0.1 dB beyond it; with the "
     "calibration read at the default 23.0 degC and 101.325 kPa instead, 0.482 dB "
     "higher, the band at its limit is not",
+    basis=Basis.RECORD,
 )
 def _chk_iso3743_2_suitability_calibration_verdicts() -> Outcome:
     calibration = _uniform_calibration()
@@ -663,6 +689,7 @@ def _chk_iso3743_2_suitability_calibration_verdicts() -> Outcome:
     "less its own C2 of 0.483 dB, plus the 4 dB the source under test is louder, "
     "and carried to the reference conditions by the 0.452 dB C2 of Annex A "
     "(Part 1) and Annex E (Part 2), dB (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3743_comparison_calibration() -> Outcome:
     calibration = _uniform_calibration()
@@ -732,6 +759,7 @@ _SURVEYS = {
     _DOMAIN,
     "ISO 3743-2:2018 Table 3",
     "Minimum number of source locations for 3, 6 and 12 microphone positions, every band row and the A-weighted row",
+    basis=Basis.RECORD,
 )
 def _chk_iso3743_2_table3() -> Outcome:
     agree = total = 0
@@ -761,6 +789,7 @@ def _chk_iso3743_2_table3() -> Outcome:
     _DOMAIN,
     "ISO 3743-2:2018 Table 4",
     "Background corrections: 2, 2, 1, 1, 1, 0.5, 0.5 dB for 4 dB to 10 dB, 0 above",
+    basis=Basis.RECORD,
 )
 def _chk_iso3743_2_table4() -> Outcome:
     margins = [4.0, 5.0, 6.0, 7.0, 8.0, 9.0, 10.0, 11.0]
@@ -783,6 +812,7 @@ def _chk_iso3743_2_table4() -> Outcome:
     _DOMAIN,
     "ISO 3743-2:2018 Formula 9",
     "Direct method LW = Lp - 10 lg(Tnom/T0) + 10 lg(V/V0) - 13 dB in a 70 m3 room, Tnom = 0.73 s (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3743_2_formula9() -> Outcome:
     res = _special_direct()
@@ -799,6 +829,7 @@ def _chk_iso3743_2_formula9() -> Outcome:
     _DOMAIN,
     "ISO 3743-2:2018 Formula 10 vs ISO 3743-1:2010 Eq. 14",
     "The comparison methods of the two parts agree with the background negligible (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3743_2_formula10() -> Outcome:
     part2 = ph.emission.sound_power_special_room_comparison(
@@ -816,6 +847,7 @@ def _chk_iso3743_2_formula10() -> Outcome:
     _DOMAIN,
     "ISO 3743-2:2018 10.3 a) / Table 4",
     "The reference levels take Table 4 before Formula (10): ST 75 dB, RSS 80 dB, LWr 90 dB and a 5 dB reference margin give Lpr 78 dB and LW 87 dB (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3743_2_reference_background() -> Outcome:
     res = ph.emission.sound_power_special_room_comparison(
@@ -833,6 +865,7 @@ def _chk_iso3743_2_reference_background() -> Outcome:
     _DOMAIN,
     "ISO 3743-2:2018 Formula 2",
     "H (theta + 5 degC) within +/-10 % of its value during the reverberation measurement: +10 % passes, +12 % fails, and 80 % at 10 degC passes against 50 % at 20 degC only through the 5 degC",
+    basis=Basis.RECORD,
 )
 def _chk_iso3743_2_climate() -> Outcome:
     r = ph.emission.reverberation_parameter(_THIRDS, 70.0)

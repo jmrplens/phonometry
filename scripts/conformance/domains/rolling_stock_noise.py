@@ -32,7 +32,7 @@ import phonometry as ph
 if TYPE_CHECKING:
     from phonometry.environment.sources.track_decay import Direction
 
-from ..registry import Outcome, count, numeric, reaches, register
+from ..registry import Basis, Outcome, count, numeric, reaches, register
 
 _ROLLING_STOCK = "Railway rolling stock noise and its reference track (ISO 3095)"
 
@@ -63,6 +63,7 @@ def _table_g2() -> ph.environment.PassByUncertainty:
     "ISO 3095:2013 Figure 2",
     "Default upper limit of the one-third octave band rail roughness, the 22 "
     "levels printed beside the points, 40 cm to 0.315 cm, dB re 1 µm",
+    basis=Basis.RECORD,
 )
 def _chk_roughness_limit() -> Outcome:
     published = ph.environment.REFERENCE_TRACK_ROUGHNESS_LIMIT_DB
@@ -80,6 +81,7 @@ def _chk_roughness_limit() -> Outcome:
     "EN 15610:2009 Annex B.9.2",
     "The roughness limit as the listing types it, 22 wavelengths and levels, "
     "against the published Figure 2 limit, dB re 1 µm",
+    basis=Basis.RECORD,
 )
 def _chk_roughness_limit_listing() -> Outcome:
     published = ph.environment.REFERENCE_TRACK_ROUGHNESS_LIMIT_DB
@@ -104,6 +106,7 @@ def _chk_roughness_limit_listing() -> Outcome:
     "ISO 3095:2013 Figure 3",
     "Default lower limits of the vertical and lateral track decay rates, the "
     "table beside the curves, 250 Hz to 5 kHz, dB/m",
+    basis=Basis.RECORD,
 )
 def _chk_decay_limits() -> Outcome:
     published = ph.environment.REFERENCE_TRACK_DECAY_LIMITS_DB_PER_M
@@ -125,6 +128,7 @@ def _chk_decay_limits() -> Outcome:
     "ISO 3095:2013 7.5.1.1, Figure 10",
     "Microphone positions of the maximum level starting test for the 42, 54, "
     "87 and 108 m units drawn, m behind the front of the unit",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_starting_positions() -> Outcome:
     expected = {
@@ -153,6 +157,7 @@ def _chk_starting_positions() -> Outcome:
     _ROLLING_STOCK,
     "ISO 3095:2013 Table G.2",
     "Result of the standstill budget, the reading plus the mean value corrections, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_table_g2_level() -> Outcome:
     return numeric(ref.TABLE_G2_LEVEL_DB, _table_g2().level, 0.005, unit="dB", places=3)
@@ -162,6 +167,7 @@ def _chk_table_g2_level() -> Outcome:
     _ROLLING_STOCK,
     "ISO 3095:2013 Table G.2",
     "Combined standard uncertainty of the standstill budget, Formula G.5, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_table_g2_combined() -> Outcome:
     return numeric(
@@ -177,6 +183,7 @@ def _chk_table_g2_combined() -> Outcome:
     _ROLLING_STOCK,
     "ISO 3095:2013 Table G.2",
     "Expanded uncertainty of the standstill budget, k = 2, Formula G.6, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_table_g2_expanded() -> Outcome:
     return numeric(
@@ -194,6 +201,7 @@ def _chk_table_g2_expanded() -> Outcome:
     "Order of the bars by share of the variance: the nine distinct shares of "
     "the thirteen inputs, largest first, each with its inputs (seven inputs tie "
     "in three groups, which the figure draws in Table G.2 order)",
+    basis=Basis.RECORD,
 )
 def _chk_figure_g1_order() -> Outcome:
     shares = _table_g2().variance_ratios
@@ -221,6 +229,7 @@ def _chk_figure_g1_order() -> Outcome:
     "ISO 3095:2013 Table G.1",
     "Standard uncertainty a/√3 (Formula G.2) of the eighteen rectangular rows "
     "whose print it gives, to the printed two decimals, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_table_g1_rows() -> Outcome:
     rows = ref.TABLE_G1_RECTANGULAR_ROWS
@@ -237,6 +246,7 @@ def _chk_table_g1_rows() -> Outcome:
     "ISO 3095:2005 3.14, Formulae 9 and 10",
     "Transit exposure level of a 12 s record at 84 dB over a 5 s pass-by: "
     "SEL + 10 lg(T0/Tp) against the library's L_Aeq,T + 10 lg(T/Tp), dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_transit_exposure_level() -> Outcome:
     level, duration, passing = 84.0, 12.0, 5.0
@@ -253,6 +263,7 @@ def _chk_transit_exposure_level() -> Outcome:
     "ISO 3095:2013 3.14 and 6.5",
     "L_pAeq,T of a steady 1 kHz tone of 1 Pa amplitude, where A-weighting is "
     "0 dB: 10 lg(1/2/p0²), dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_tone_level() -> Outcome:
     fs = 48000
@@ -269,6 +280,7 @@ def _chk_tone_level() -> Outcome:
     "EN 15610:2009 3.3 and 7.4.2",
     "Band level of a 3 µm sinusoidal roughness of 1 cm wavelength on a Fourier "
     "line, Method A: 10 lg(A²/2), dB re 1 µm",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sinusoid_roughness() -> Outcome:
     x = np.arange(0.0, 15.0, 1.0e-3)
@@ -289,6 +301,7 @@ def _chk_sinusoid_roughness() -> Outcome:
     "Bands of the Method B filter bank at 1 mm sampling within the class 0 "
     "limits of Table 1 on relative attenuation, graded up to the Nyquist "
     "wavenumber of the record, 0.5 m to 2.5 mm",
+    basis=Basis.RECORD,
 )
 def _chk_method_b_filter_class() -> Outcome:
     bank = ph.environment.roughness_filter_bank(sample_spacing_m=1.0e-3)
@@ -314,6 +327,7 @@ def _chk_method_b_filter_class() -> Outcome:
     "(equation 10) about every band and at the two wavenumbers a decimated "
     "bank lets through (74.773 and 88.202 per metre): band outputs at and "
     "beyond them at least the +75 dB of class 0 below the midband tone",
+    basis=Basis.RECORD,
 )
 def _chk_method_b_alias_rejection() -> Outcome:
     bank = ph.environment.roughness_filter_bank(sample_spacing_m=1.0e-3)
@@ -357,6 +371,7 @@ def _chk_method_b_alias_rejection() -> Outcome:
     "EN 15610:2009 Annex B.9.2",
     "Bands Method B reports on a 19 m record sampled every millimetre, against "
     "wl_d, the 24 band centres the listing filters, 0.5 m to 2.5 mm",
+    basis=Basis.RECORD,
 )
 def _chk_method_b_bands() -> Outcome:
     x = np.arange(0.0, 19.0, 1.0e-3)
@@ -381,6 +396,7 @@ def _chk_method_b_bands() -> Outcome:
     "EN 15610:2009 7.4.3 and EN 61260:1995 Table 1",
     "Band level of a 3 µm sinusoidal roughness at the 1 cm band centre, Method B: "
     "10 lg(A²/2) within the ±0.15 dB of class 0 at the midband, dB re 1 µm",
+    basis=Basis.CLAUSE,
 )
 def _chk_method_b_sinusoid() -> Outcome:
     x = np.arange(0.0, 20.0, 1.0e-3)
@@ -400,6 +416,7 @@ def _chk_method_b_sinusoid() -> Outcome:
     "EN 15610:2009 7.4.3",
     "Length analysed by Method B in a 20 m record, once 2 m are discarded at "
     "either end after filtering: 20 - 2 × 2, m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_method_b_length() -> Outcome:
     x = np.arange(0.0, 20.0, 1.0e-3)
@@ -415,6 +432,7 @@ def _chk_method_b_length() -> Outcome:
     "EN 15610:2009 7.4.3 NOTE 1",
     "The shortest record Method B analyses, 5 m: a 5 m record is analysed and "
     "one a millimetre shorter is refused",
+    basis=Basis.RECORD,
 )
 def _chk_method_b_shortest_record() -> Outcome:
     shortest = ref.EN15610_SHORTEST_FILTERED_RECORD_M
@@ -437,6 +455,7 @@ def _chk_method_b_shortest_record() -> Outcome:
     "EN 15610:2009 7.4.3",
     "A line analysed by Method B needs 15 m of record once 2 m are discarded at "
     "either end of each: a 15 m line holds, a 14.9 m one does not",
+    basis=Basis.RECORD,
 )
 def _chk_method_b_total_length() -> Outcome:
     limit = ph.environment.REFERENCE_TRACK_ROUGHNESS_LIMIT_DB
@@ -461,6 +480,7 @@ def _chk_method_b_total_length() -> Outcome:
     "EN 15610:2009 7.3",
     "Curvature processing of an 11 mm pit 50 µm deep: the 0.375 m circle rests "
     "on its rims 6 mm from its middle, µm",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_curvature_pit() -> Outcome:
     record_ = np.zeros(2001)
@@ -478,6 +498,7 @@ def _chk_curvature_pit() -> Outcome:
     "EN 15461:2008+A1:2010 Formula 1 and Annex A",
     "Decay rate of a response A(0) exp(-βx) sampled every millimetre over "
     "150 m, against 20 lg e^β, dB/m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_exponential_decay() -> Outcome:
     distances = np.arange(0.0, 150.0, 1.0e-3)
@@ -503,6 +524,7 @@ def _chk_exponential_decay() -> Outcome:
     "ISO 3095:2013 Annex C",
     "Effect of a 3 dB exceedance in the 4 cm band at 36 km/h, carried whole "
     "onto 250 Hz, on a flat 25-band spectrum: 10 lg 25 - 10 lg(24 + 10^-0.3), dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_annex_c() -> Outcome:
     limit = ph.environment.REFERENCE_TRACK_ROUGHNESS_LIMIT_DB
@@ -526,6 +548,7 @@ def _chk_annex_c() -> Outcome:
     _ROLLING_STOCK,
     "ISO 3095:2013 Annex D, Formula D.1",
     "Level increase of 60 dB measured over a 55 dB background, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_background() -> Outcome:
     expected = 60.0 - 10.0 * math.log10(10.0**6.0 - 10.0**5.5)

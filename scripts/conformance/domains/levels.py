@@ -29,7 +29,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, record, register
+from ..registry import Basis, Outcome, numeric, record, register
 
 if TYPE_CHECKING:
     from phonometry.metrology.reference_values import Medium
@@ -46,6 +46,7 @@ def _tone(freq: float, seconds: float = 1.0, amp: float = 1.0) -> np.ndarray:
     "Levels & dosimetry",
     "IEC 61672-1:2013 (Leq)",
     "Leq of a 1 Pa 1 kHz sine",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_leq_sine() -> Outcome:
     # 20*log10((1/sqrt2) / 20e-6) = 90.97 dB.
@@ -59,6 +60,7 @@ def _chk_leq_sine() -> Outcome:
     "Levels & dosimetry",
     "IEC 61252:1993 (LEX,8h)",
     "8 h exposure to 90 dB(A) noise",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_lex_8h() -> Outcome:
     rms = 2e-5 * 10 ** (90.0 / 20.0)
@@ -71,6 +73,7 @@ def _chk_lex_8h() -> Outcome:
     "Levels & dosimetry",
     "ISO 1996-1:2016 3.6.4",
     "Lden, constant 60 dB in day/evening/night",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_lden() -> Outcome:
     offset = 10.0 * math.log10((12 + 4 * 10**0.5 + 8 * 10) / 24)
@@ -82,6 +85,7 @@ def _chk_lden() -> Outcome:
     "Levels & dosimetry",
     "ISO 1996-2:2007 Annex C.5 Example 1",
     "Tonal audibility ΔLta (Formula C.3), 4 kHz tone",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso1996_2_tonal_audibility() -> Outcome:
     lpt, lpn, fc, delta_expected, _kt = ref.ISO1996_2_TONAL_EXAMPLES[0]
@@ -93,6 +97,7 @@ def _chk_iso1996_2_tonal_audibility() -> Outcome:
     "Levels & dosimetry",
     "ISO 1996-2:2007 Annex C.5 Example 1",
     "Tonal adjustment Kt (Formulae C.4-C.6)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso1996_2_tonal_adjustment() -> Outcome:
     lpt, lpn, fc, _delta, kt_expected = ref.ISO1996_2_TONAL_EXAMPLES[0]
@@ -106,6 +111,7 @@ def _chk_iso1996_2_tonal_adjustment() -> Outcome:
     "Levels & dosimetry",
     "ISO 1996-2:2017 Annex G.2",
     "Combined measurement uncertainty u = √(Σ(cj·uj)²)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso1996_2_uncertainty() -> Outcome:
     computed = ph.metrology.combined_standard_uncertainty(
@@ -156,6 +162,7 @@ _DBHR_R_PRIME = [
     "Levels & dosimetry",
     "RD 1367/2007 Annex IV A.3.4.2 b",
     "Corrected period level LKeq,d (Manual Ejemplo 3.1: 3 noise phases, 12 h)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_rd1367_period_level() -> Outcome:
     phases = [
@@ -175,6 +182,7 @@ def _chk_rd1367_period_level() -> Outcome:
     "Levels & dosimetry",
     "RD 1367/2007 Annex I A.2 d",
     "Long-term level LK,d (Manual Ejemplo 3.2: 303 operating days of 365)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_rd1367_long_term_level() -> Outcome:
     level = ph.environment.long_term_corrected_level([57.0, 0.0], weights=[303.0, 62.0])
@@ -190,6 +198,7 @@ def _chk_rd1367_long_term_level() -> Outcome:
     "Levels & dosimetry",
     "RD 1367/2007 Annex III Table B1, Article 25",
     "Activity verdict (Manual Ejemplo 3.3: area type a, LK,d 56 dB over 55 dB)",
+    basis=Basis.RECORD,
 )
 def _chk_rd1367_activity_verdict() -> Outcome:
     day = [
@@ -229,6 +238,7 @@ def _chk_rd1367_activity_verdict() -> Outcome:
     "Room & building acoustics",
     "CTE DB-HR Annex A, Formula (A.14)",
     "Global index R'A for pink noise (Manual Ejemplo 7.2)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_dbhr_ra() -> Outcome:
     computed = ph.building.ra(_DBHR_R_PRIME).intermediate
@@ -239,6 +249,7 @@ def _chk_dbhr_ra() -> Outcome:
     "Room & building acoustics",
     "CTE DB-HR Annex A, Formula (A.6)",
     "Global index D2m,nT,Atr for road traffic (Manual Ejercicio 7.1)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_dbhr_d2m_nt_atr() -> Outcome:
     values = [
@@ -269,6 +280,7 @@ def _chk_dbhr_d2m_nt_atr() -> Outcome:
     "Room & building acoustics",
     "Manual de acústica ambiental y arquitectónica, Ejemplo 7.1",
     "Reported R'A of the field-test wall (printed 51 dBA = R'w 52 + C -1)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_dbhr_route_agreement() -> Outcome:
     # The book prints the pink-noise figure as 51 dBA, so 51 is the oracle;
@@ -283,6 +295,7 @@ def _chk_dbhr_route_agreement() -> Outcome:
     "Room & building acoustics",
     "Manual de acústica ambiental y arquitectónica, Ejemplo 7.1",
     "Reported R'A,tr of the same wall (printed 47 dBA = R'w 52 + Ctr -5)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_dbhr_ra_tr() -> Outcome:
     computed = float(ph.building.ra_tr(_DBHR_R_PRIME).reported)
@@ -293,6 +306,7 @@ def _chk_dbhr_ra_tr() -> Outcome:
     "Room & building acoustics",
     "CTE Catálogo de Elementos Constructivos",
     "Window size correction of RA (Manual Ejemplo 7.4: 4 m2 window, -2 dB)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_dbhr_window_correction() -> Outcome:
     computed = 26.0 + ph.building.window_size_correction(4.0)
@@ -322,6 +336,7 @@ _RT_SURFACES = [
     "Room acoustics",
     "Sabine (W. C. Sabine, 1922)",
     "Reverberation time T = k·V/A  (V=120 m³, S=158 m², α=0.2)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sabine_rt() -> Outcome:
     computed = float(ph.room.sabine_reverberation_time(_RT_VOLUME, _RT_SURFACES))
@@ -332,6 +347,7 @@ def _chk_sabine_rt() -> Outcome:
     "Room acoustics",
     "Long, Architectural Acoustics 2e, Table 8.1",
     "Room modes of a 7 x 5 x 3 m room: the six printed frequencies, Hz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_long_room_modes() -> Outcome:
     """Eq. (8.43) against the six frequencies Table 8.1 prints.
@@ -367,6 +383,7 @@ def _chk_long_room_modes() -> Outcome:
     "Room acoustics",
     "Long, Architectural Acoustics 2e, Eq. (8.46)",
     "Modal density of a 7 x 5 x 3 m room at 1 kHz = 34 modes/Hz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_long_modal_density() -> Outcome:
     density = float(
@@ -383,6 +400,7 @@ def _chk_long_modal_density() -> Outcome:
     "Room acoustics",
     "Long, Architectural Acoustics 2e, Eq. (17.51)",
     "Restaurant self-noise, 20 talkers over 20 metric sabins = 76 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_long_restaurant_self_noise() -> Outcome:
     level = float(np.asarray(ph.room.crowd_noise_level(20, 20.0))[()])
@@ -393,6 +411,7 @@ def _chk_long_restaurant_self_noise() -> Outcome:
     "Room acoustics",
     "Long, Architectural Acoustics 2e, Eq. (17.54)",
     "Privacy bound A_tab < 3.16 rt^2 (Q = 2, L_SN = -9 dB)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_long_privacy_bound() -> Outcome:
     a_tab = float(np.asarray(ph.room.absorption_per_table(1.0, -9.0))[()])
@@ -403,6 +422,7 @@ def _chk_long_privacy_bound() -> Outcome:
     "Room acoustics",
     "Everest, Master Handbook of Acoustics 4th ed, Fig. 7-22",
     "Sabine RT, worked Example 1 @ 1 kHz (untreated 23.3×16×10 ft room, SI)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_sabine_everest() -> Outcome:
     surfaces = [
@@ -423,6 +443,7 @@ def _chk_sabine_everest() -> Outcome:
     "Room acoustics",
     "Eyring (Norris-Eyring, 1930)",
     "Reverberation time T = k·V/(-S·ln(1-ᾱ))  (α=0.2)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_eyring_rt() -> Outcome:
     computed = float(ph.room.eyring_reverberation_time(_RT_VOLUME, _RT_SURFACES))
@@ -433,6 +454,7 @@ def _chk_eyring_rt() -> Outcome:
     "Room acoustics",
     "Arau-Puchades (Acustica 65, 1988, Formula 18)",
     "T (α=0.5/0.1/0.1 per wall pair, dims 8×5×3 m)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_arau_rt() -> Outcome:
     computed = float(
@@ -445,6 +467,7 @@ def _chk_arau_rt() -> Outcome:
     "Room acoustics",
     "Model identity (uniform absorption)",
     "Arau-Puchades ≡ Eyring when ᾱ is uniform",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_arau_eyring_identity() -> Outcome:
     eyring = float(ph.room.eyring_reverberation_time(_RT_VOLUME, _RT_SURFACES))
@@ -463,6 +486,7 @@ def _chk_arau_eyring_identity() -> Outcome:
     "Room acoustics",
     "Vorlander Auralization 2e, Eq. (11.38)-(11.39)",
     "Image-source direct-sound amplitude 1/(4πr) and delay r/c (r = 4 m)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_image_source_direct() -> Outcome:
     res = ph.room.image_source_rir(
@@ -476,6 +500,7 @@ def _chk_image_source_direct() -> Outcome:
     "Room acoustics",
     "Kuttruff Room Acoustics 6e, Eq. (9.23)",
     "Audible shoebox image count up to order 10 (= 1560)",
+    basis=Basis.RECORD,
 )
 def _chk_image_source_count() -> Outcome:
     computed = float(ph.room.audible_image_count(10))
@@ -486,6 +511,7 @@ def _chk_image_source_count() -> Outcome:
     "Room acoustics",
     "Kuttruff Room Acoustics 6e, Eq. (4.6)",
     "Temporal reflection density dN/dt = 4πc³t²/V (t = 0.1 s, V = 120 m³)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_reflection_density() -> Outcome:
     computed = float(ph.room.reflection_density(0.1, 120.0))
@@ -497,6 +523,7 @@ def _chk_reflection_density() -> Outcome:
     "Room acoustics",
     "Bies 5e Eq. (6.44)",
     "Room constant R = Sᾱ/(1-ᾱ)  (S = 100 m², ᾱ = 0.2 → 25 m²)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_room_constant() -> Outcome:
     return numeric(
@@ -508,6 +535,7 @@ def _chk_room_constant() -> Outcome:
     "Room acoustics",
     "Bies 5e Eq. (6.43)",
     "Critical distance rc: direct field = reverberant field (R = 25, Q = 1)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_critical_distance_crossover() -> Outcome:
     rc = float(ph.room.critical_distance(25.0))
@@ -526,6 +554,7 @@ def _chk_critical_distance_crossover() -> Outcome:
     "Room acoustics",
     "Kuttruff Room Acoustics 6e, Eq. (3.44)",
     "Schroeder frequency f_s = 2000√(T/V)  (V = 200 m³, T = 1 s)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_schroeder_frequency() -> Outcome:
     computed = float(ph.room.schroeder_frequency(1.0, 200.0))
@@ -536,6 +565,7 @@ def _chk_schroeder_frequency() -> Outcome:
     "Room acoustics",
     "Bies 5e Eq. (6.43)",
     "Steady-state SPL Lp = Lw + 10lg(Q/4πr² + 4/R)  (Lw=90, r=1, R=25, Q=1)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_steady_state_spl() -> Outcome:
     computed = float(ph.room.steady_state_spl(90.0, 1.0, 25.0))
@@ -572,6 +602,7 @@ def _iso1683_value(
     "Levels & dosimetry",
     "ISO 1683:2015 Table 1",
     "Reference sound pressure, air and other gases (20 µPa)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_gas_sound_pressure() -> Outcome:
     return _iso1683_value("gas", "sound_pressure", 20e-6, "20 µPa", "Pa")
@@ -581,6 +612,7 @@ def _chk_iso1683_gas_sound_pressure() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 1",
     "Reference sound exposure, air and other gases ((20 µPa)² s)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_gas_sound_exposure() -> Outcome:
     return _iso1683_value("gas", "sound_exposure", 4e-10, "(20 µPa)² s", "Pa²·s")
@@ -590,6 +622,7 @@ def _chk_iso1683_gas_sound_exposure() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 1",
     "Reference sound power, air and other gases (1 pW)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_gas_sound_power() -> Outcome:
     return _iso1683_value("gas", "sound_power", 1e-12, "1 pW", "W")
@@ -599,6 +632,7 @@ def _chk_iso1683_gas_sound_power() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 1",
     "Reference sound energy, air and other gases (1 pJ)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_gas_sound_energy() -> Outcome:
     return _iso1683_value("gas", "sound_energy", 1e-12, "1 pJ", "J")
@@ -608,6 +642,7 @@ def _chk_iso1683_gas_sound_energy() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 1",
     "Reference sound intensity, air and other gases (1 pW/m²)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_gas_sound_intensity() -> Outcome:
     return _iso1683_value("gas", "sound_intensity", 1e-12, "1 pW/m²", "W/m²")
@@ -617,6 +652,7 @@ def _chk_iso1683_gas_sound_intensity() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 2",
     "Reference sound pressure, water and other liquids (1 µPa)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_liquid_sound_pressure() -> Outcome:
     return _iso1683_value("liquid", "sound_pressure", 1e-6, "1 µPa", "Pa")
@@ -626,6 +662,7 @@ def _chk_iso1683_liquid_sound_pressure() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 2",
     "Reference sound exposure, water and other liquids (1 µPa² s)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_liquid_sound_exposure() -> Outcome:
     return _iso1683_value("liquid", "sound_exposure", 1e-12, "1 µPa² s", "Pa²·s")
@@ -635,6 +672,7 @@ def _chk_iso1683_liquid_sound_exposure() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 2",
     "Reference sound power, water and other liquids (1 pW)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_liquid_sound_power() -> Outcome:
     return _iso1683_value("liquid", "sound_power", 1e-12, "1 pW", "W")
@@ -644,6 +682,7 @@ def _chk_iso1683_liquid_sound_power() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 2",
     "Reference sound energy, water and other liquids (1 pJ)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_liquid_sound_energy() -> Outcome:
     return _iso1683_value("liquid", "sound_energy", 1e-12, "1 pJ", "J")
@@ -653,6 +692,7 @@ def _chk_iso1683_liquid_sound_energy() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 2",
     "Reference sound intensity, water and other liquids (1 pW/m²)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_liquid_sound_intensity() -> Outcome:
     return _iso1683_value("liquid", "sound_intensity", 1e-12, "1 pW/m²", "W/m²")
@@ -662,6 +702,7 @@ def _chk_iso1683_liquid_sound_intensity() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 2",
     "Reference sound particle displacement, liquids (1 pm)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_liquid_particle_displacement() -> Outcome:
     return _iso1683_value("liquid", "particle_displacement", 1e-12, "1 pm", "m")
@@ -671,6 +712,7 @@ def _chk_iso1683_liquid_particle_displacement() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 2",
     "Reference sound particle velocity, liquids (1 nm/s)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_liquid_particle_velocity() -> Outcome:
     return _iso1683_value("liquid", "particle_velocity", 1e-9, "1 nm/s", "m/s")
@@ -680,6 +722,7 @@ def _chk_iso1683_liquid_particle_velocity() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 2",
     "Reference sound particle acceleration, liquids (1 µm/s²)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_liquid_particle_acceleration() -> Outcome:
     return _iso1683_value("liquid", "particle_acceleration", 1e-6, "1 µm/s²", "m/s²")
@@ -689,6 +732,7 @@ def _chk_iso1683_liquid_particle_acceleration() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 2",
     "Reference distance for compound quantities, liquids (1 m)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_liquid_distance() -> Outcome:
     return _iso1683_value("liquid", "distance", 1.0, "1 m", "m")
@@ -698,6 +742,7 @@ def _chk_iso1683_liquid_distance() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 3",
     "Reference vibratory displacement (1 pm)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_solid_displacement() -> Outcome:
     return _iso1683_value("solid", "displacement", 1e-12, "1 pm", "m")
@@ -707,6 +752,7 @@ def _chk_iso1683_solid_displacement() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 3",
     "Reference vibratory velocity (1 nm/s)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_solid_velocity() -> Outcome:
     return _iso1683_value("solid", "velocity", 1e-9, "1 nm/s", "m/s")
@@ -716,6 +762,7 @@ def _chk_iso1683_solid_velocity() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 3",
     "Reference vibratory acceleration (1 µm/s²)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_solid_acceleration() -> Outcome:
     return _iso1683_value("solid", "acceleration", 1e-6, "1 µm/s²", "m/s²")
@@ -725,6 +772,7 @@ def _chk_iso1683_solid_acceleration() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 3",
     "Reference vibratory force (1 µN)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_solid_force() -> Outcome:
     return _iso1683_value("solid", "force", 1e-6, "1 µN", "N")
@@ -734,6 +782,7 @@ def _chk_iso1683_solid_force() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 3, note b",
     "Alternative vibratory velocity for structure-borne sound (50 nm/s)",
+    basis=Basis.RECORD,
 )
 def _chk_iso1683_solid_velocity_alternative() -> Outcome:
     return _iso1683_value("solid", "velocity_alternative", 50e-9, "50 nm/s", "m/s")
@@ -743,6 +792,7 @@ def _chk_iso1683_solid_velocity_alternative() -> Outcome:
     "Levels & dosimetry",
     "ISO 1683:2015 Table 2, note b",
     "Level re 1 µPa minus level re 20 µPa, 10 lg(20²/1²), printed ≈ 26.0 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso1683_air_to_water_offset() -> Outcome:
     # The note prints the offset to one decimal ("aproximadamente 26,0 dB");

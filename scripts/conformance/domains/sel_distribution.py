@@ -35,7 +35,7 @@ from scipy import integrate
 
 from phonometry import environment
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _ISO13474 = "Impulsive sound exposure distribution (ISO 13474)"
 
@@ -71,6 +71,7 @@ def _cells_matching(computed: np.ndarray, printed: np.ndarray, places: int) -> i
     _ISO13474,
     "ISO 13474:2009 Equations (10) to (13), Table A.4",
     "Sorted levels and class boundaries of the 27 classes",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_table_a4_boundaries() -> Outcome:
     """The order of the classes and every boundary, from Table A.3 alone.
@@ -98,6 +99,7 @@ def _chk_table_a4_boundaries() -> Outcome:
     _ISO13474,
     "ISO 13474:2009 Equation (14), Table A.4",
     "Probability of each class over 07:00 to 19:00, sorted with its level",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_table_a4_probabilities() -> Outcome:
     """The probability column follows its class through the sort.
@@ -116,6 +118,7 @@ def _chk_table_a4_probabilities() -> Outcome:
     _ISO13474,
     "ISO 13474:2009 Equation (15), Table A.4",
     "Probability density of each class, in 1/dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_table_a4_densities() -> Outcome:
     """All 27 densities to the four printed decimals.
@@ -134,6 +137,7 @@ def _chk_table_a4_densities() -> Outcome:
     _ISO13474,
     "ISO 13474:2009 Equation (7), Figure A.3",
     "Long-term average single-event level LT1 of the TOW launcher",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_lt1() -> Outcome:
     """Equation (7) with a single atmospheric-absorption class of probability 1."""
@@ -145,6 +149,7 @@ def _chk_lt1() -> Outcome:
     _ISO13474,
     "ISO 13474:2009 Equation (A.4), Figure A.3",
     "Long-term level LT2 from the distribution spread with sigma = 5 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_lt2() -> Outcome:
     """Equation (A.4) as printed, integrated over the library's spread density.
@@ -176,6 +181,7 @@ def _chk_lt2() -> Outcome:
     _ISO13474,
     "ISO 13474:2009 Equation (22)",
     "Shift of the Gaussian subclasses at sigma = 5 dB, against the printed integral",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_level_shift() -> Outcome:
     """Equation (22) as printed, integrated numerically, against the closed form.
@@ -207,6 +213,7 @@ def _chk_level_shift() -> Outcome:
     _ISO13474,
     "ISO 13474:2009 Equation (25), Figure A.3",
     "Level exceeded by 50 % of the events, L50",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_l50() -> Outcome:
     """The median of the spread distribution, the root of Equation (25) at 0.5."""

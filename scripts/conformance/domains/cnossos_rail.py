@@ -21,7 +21,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, count, numeric, register
+from ..registry import Basis, Outcome, count, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.environment import RailwayEmissionResult
@@ -116,6 +116,8 @@ def _cnossos_rail_case(case: dict[str, str]) -> RailwayEmissionResult:
     _CNOSSOS_RAIL,
     "CIRCABC CNOSSOS-EU railway emission test set",
     "Line power of the 123 committed cases of the published test set, both source heights, 8 octave bands each, dB re 1 pW/m",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_cnossos_rail_workbook() -> Outcome:
     """Worst per-band deviation from the published test workbook."""
@@ -140,6 +142,7 @@ def _chk_cnossos_rail_workbook() -> Outcome:
     _CNOSSOS_RAIL,
     "Appendix G Tables G-1a and G-1b (roughness)",
     "Wheel roughness by brake type (3 x 32) and rail roughness by class (2 x 35), dB",
+    basis=Basis.RECORD,
 )
 def _chk_cnossos_rail_roughness_tables() -> Outcome:
     bad = 0
@@ -170,6 +173,7 @@ def _chk_cnossos_rail_roughness_tables() -> Outcome:
     _CNOSSOS_RAIL,
     "Directive (EU) 2021/1226 Annex pt (20)(b), Table G-2",
     "Contact filter A3 for 5 wheel load and diameter combinations x 35 wavelengths, dB",
+    basis=Basis.RECORD,
 )
 def _chk_cnossos_rail_table_g2() -> Outcome:
     bad = 0
@@ -188,6 +192,7 @@ def _chk_cnossos_rail_table_g2() -> Outcome:
     _CNOSSOS_RAIL,
     "Appendix G Table G-3 (transfer functions)",
     "Track transfer (8 x 24), wheel transfer (4 x 24) and superstructure transfer (24), dB per axle",
+    basis=Basis.RECORD,
 )
 def _chk_cnossos_rail_table_g3() -> Outcome:
     bad = 0
@@ -226,6 +231,7 @@ def _chk_cnossos_rail_table_g3() -> Outcome:
     _CNOSSOS_RAIL,
     "Appendix G Tables G-4 to G-7",
     "Impact roughness (35), traction (5 x 2 x 24), aerodynamic (2 x 24) and bridge (2 x 24), dB",
+    basis=Basis.RECORD,
 )
 def _chk_cnossos_rail_source_tables() -> Outcome:
     bad = 0
@@ -262,6 +268,7 @@ def _chk_cnossos_rail_source_tables() -> Outcome:
     _CNOSSOS_RAIL,
     "Annex II 2.3.2, formula (2.3.15)",
     "Horizontal dipole directivity along the track: 10 lg(0.01) at phi = 0",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_cnossos_rail_horizontal_directivity() -> Outcome:
     got = float(ph.environment.horizontal_directivity(0.0)[0])
@@ -272,6 +279,7 @@ def _chk_cnossos_rail_horizontal_directivity() -> Outcome:
     _CNOSSOS_RAIL,
     "Annex II 2.3.2, formulae (2.3.13) and (2.3.14)",
     "Aerodynamic speed law at v0 = 300 km/h reduces to Table G-6 verbatim",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_cnossos_rail_aerodynamic_law() -> Outcome:
     power = ph.environment.aerodynamic_sound_power(600.0)
@@ -301,6 +309,7 @@ def _chk_cnossos_rail_aerodynamic_law() -> Outcome:
     _CNOSSOS_RAIL,
     "Annex II 2.3.2, formula (2.3.12)",
     "Impact roughness at the tabulated joint density n_l = 0.01 per m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_cnossos_rail_joint_density() -> Outcome:
     single = ph.environment.impact_roughness_single().levels

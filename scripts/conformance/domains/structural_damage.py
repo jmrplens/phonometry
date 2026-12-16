@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.vibration._choices import BuildingClass
@@ -99,6 +99,7 @@ def _register_foundation() -> None:
                 _STRUCTURAL_DAMAGE,
                 "DIN 4150-3:1999-02 Table 1",
                 f"Short-term guideline vi at the foundation, {label}, {frequency:g} Hz",
+                basis=Basis.PRINTED_DIGIT,
             )(functools.partial(_chk_foundation, building_class, index))
 
 
@@ -121,6 +122,7 @@ def _register_top_floor() -> None:
             _STRUCTURAL_DAMAGE,
             "DIN 4150-3:1999-02 Table 1",
             f"Short-term guideline vi in the topmost floor plane, {label}",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_top_floor, building_class))
 
 
@@ -145,6 +147,7 @@ def _register_long_term() -> None:
             _STRUCTURAL_DAMAGE,
             "DIN 4150-3:1999-02 Table 3",
             f"Long-term guideline vi in the topmost floor plane, {label}",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_long_term, building_class))
 
 
@@ -172,6 +175,7 @@ def _register_pipelines() -> None:
             _STRUCTURAL_DAMAGE,
             "DIN 4150-3:1999-02 Table 2",
             f"Short-term guideline vi on a buried pipeline, {label}",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_pipeline, material))
 
 
@@ -182,6 +186,7 @@ _register_pipelines()
     _STRUCTURAL_DAMAGE,
     "DIN 4150-3:1999-02 Clause 6.3",
     "Long-term reduction of the pipeline guideline values",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_pipeline_long_term() -> Outcome:
     """Clause 6.3: Table 2 reduced to 50 % without further evidence."""
@@ -196,6 +201,7 @@ def _chk_pipeline_long_term() -> Outcome:
     _STRUCTURAL_DAMAGE,
     "DIN 4150-3:1999-02 Clause 5.1",
     "Massive engineering structures, factor on the row 1 values",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_massive_factor() -> Outcome:
     """Clause 5.1: row 1 raised to twice its value, recovered as a ratio."""
@@ -210,6 +216,7 @@ def _chk_massive_factor() -> Outcome:
     _STRUCTURAL_DAMAGE,
     "DIN 4150-3:1999-02 Clause 5.2",
     "Vertical guideline vz for a ceiling or floor, mm/s",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_floor_vertical() -> Outcome:
     """Clause 5.2: 20 mm/s vertical at the point of largest vibration."""
@@ -233,6 +240,7 @@ def _register_bild_1() -> None:
             "DIN 4150-3:1999-02 Bild 1",
             f"Guideline vi inside a band, {_CLASS_LABELS[building_class]}, "
             f"{frequency:g} Hz",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_bild_1, building_class, frequency))
 
 
@@ -243,6 +251,7 @@ _register_bild_1()
     _STRUCTURAL_DAMAGE,
     "DIN 4150-3:1999-02 Clause 6.4",
     "Lowest horizontal natural frequency of a ten-storey building, Hz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_storey_frequency() -> Outcome:
     """Clause 6.4: ``f_i ~ 10 / n``, at ten storeys."""

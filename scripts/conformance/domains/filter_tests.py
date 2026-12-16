@@ -53,7 +53,7 @@ from phonometry.filters.compliance import (
     _test_frequencies,
 )
 
-from ..registry import Outcome, count, numeric, record, register, residue_text
+from ..registry import Basis, Outcome, count, numeric, record, register, residue_text
 
 _FILTER_TESTS = (
     "Band-filter pattern evaluation and periodic tests (IEC 61260-2, IEC 61260-3)"
@@ -91,6 +91,7 @@ def _register_table_c1() -> None:
             source,
             f"One-third-octave test frequency Omega_k, k = {k_label} "
             f"({_SIDE[(k > 0) - (k < 0)]}, Formulas (1), (2))",
+            basis=Basis.PRINTED_DIGIT,
         )(check)
 
 
@@ -101,6 +102,7 @@ _register_table_c1()
     _FILTER_TESTS,
     "IEC 61260-3:2016 Table 1",
     "Acceptance limits on relative attenuation, 8 frequency parameters x 2 classes",
+    basis=Basis.RECORD,
 )
 def _chk_periodic_table_1() -> Outcome:
     matching = total = 0
@@ -161,6 +163,7 @@ def _register_61260_1_table_c1() -> None:
             "IEC 61260-1:2014 Table C.1",
             f"Example {example}: deviation {deviation:+.1f} dB, U {uncertainty:.1f} dB "
             f"against +{upper:.1f}; {lower:.1f} dB and {maximum:.1f} dB",
+            basis=Basis.RECORD,
         )(check)
 
 
@@ -174,6 +177,7 @@ _register_61260_1_table_c1()
     _FILTER_TESTS,
     "IEC 61260-2:2016 / IEC 61260-3:2016 Annex B, Formula (B.5)",
     "Swept output level L_c of a one-third-octave filter (Formula (17) of IEC 61260-1)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_annex_b() -> Outcome:
     example = ref.IEC61260_B5
@@ -212,6 +216,7 @@ def _a35(*, display: bool) -> float:
     _FILTER_TESTS,
     "IEC 61260-2:2016 / IEC 61260-3:2016 A.3.5, Formula (A.2)",
     "Standard uncertainty u_Lc of the swept output level",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_annex_a_standard() -> Outcome:
     return numeric(
@@ -227,6 +232,7 @@ def _chk_annex_a_standard() -> Outcome:
     _FILTER_TESTS,
     "IEC 61260-2:2016 / IEC 61260-3:2016 A.3.5",
     "Expanded uncertainty of the test signal (k = 2)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_annex_a_expanded() -> Outcome:
     return numeric(
@@ -242,6 +248,7 @@ def _chk_annex_a_expanded() -> Outcome:
     _FILTER_TESTS,
     "IEC 61260-2:2016 / IEC 61260-3:2016 A.3.5",
     "Expanded uncertainty read on a 0.1 dB display (k = 2)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_annex_a_display() -> Outcome:
     return numeric(
@@ -260,6 +267,7 @@ def _chk_annex_a_display() -> Outcome:
     _FILTER_TESTS,
     "IEC 61260-2:2016 Formula (2) / IEC 61260-1:2014 Formulas (15), (16)",
     "Ideal octave band: Delta B = 10 lg(tanh(x/2)/(x/2)), x = ln G / (bS), S = 24 (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ideal_bandwidth() -> Outcome:
     fraction, points = 1, 24
@@ -281,6 +289,7 @@ def _chk_ideal_bandwidth() -> Outcome:
     _FILTER_TESTS,
     "IEC 61260-2:2016 Formula (3)",
     "Ideal bank: summed outputs restore the input inside a band and on its edges (closed form)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ideal_summation() -> Outcome:
     inside = _summation_deviation(np.array([[math.inf], [0.0], [math.inf]]))[0]
@@ -310,6 +319,7 @@ def _third_octave_bank() -> ph.filters.OctaveFilterBank:
     _FILTER_TESTS,
     "IEC 61260-1:2014 5.12.2 / IEC 61260-2:2016 7.2.3",
     "One-third-octave Butterworth bank (fs=48 kHz): largest |Delta B| within the class 1 +/-0.4 dB",
+    basis=Basis.MASK,
 )
 def _chk_bank_bandwidth() -> Outcome:
     result = ph.filters.verify_filter_class(_third_octave_bank())
@@ -328,6 +338,7 @@ def _chk_bank_bandwidth() -> Outcome:
     _FILTER_TESTS,
     "IEC 61260-1:2014 5.16 / IEC 61260-2:2016 7.2.4",
     "One-third-octave Butterworth bank (fs=48 kHz): summed outputs within the class 1 +0.8/-1.8 dB",
+    basis=Basis.MASK,
 )
 def _chk_bank_summation() -> Outcome:
     result = ph.filters.verify_filter_class(_third_octave_bank())
@@ -348,6 +359,7 @@ def _chk_bank_summation() -> Outcome:
     _FILTER_TESTS,
     "IEC 61260-1:2014 5.14.3 / IEC 61260-2:2016 7.4",
     "One-third-octave multirate bank swept at 2 and 5 s per decade: |L_out - L_c| within class 1 +/-0.4 dB",
+    basis=Basis.MASK,
 )
 def _chk_bank_time_invariance() -> Outcome:
     result = ph.filters.verify_time_invariance(_third_octave_bank())
@@ -364,6 +376,7 @@ def _chk_bank_time_invariance() -> Outcome:
     _FILTER_TESTS,
     "IEC 61260-1:2014 Annex G, G.2.8",
     "Swept deviation of a time-invariant band equals its effective bandwidth deviation",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_annex_g() -> Outcome:
     bank = _third_octave_bank()

@@ -30,7 +30,7 @@ import functools
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _PREDICTION = "Predicting vibration before it is measured (DIN 4150-1)"
 _EDITION = "DIN 4150-1:2001-06"
@@ -49,6 +49,7 @@ _A18 = {20: 0.77, 60: 1.02, 100: 1.27}
     _PREDICTION,
     f"{_EDITION} Annex A, Figure A.19",
     "alpha from D = 0.01 and lambda = 12.5 m, as printed, 1/m",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_alpha() -> Outcome:
     computed = ph.vibration.attenuation_coefficient_per_m(0.01, wavelength_m=12.5)
@@ -96,18 +97,24 @@ def _register_rows() -> None:
             _PREDICTION,
             f"{_EDITION} Annex A, Figure A.19",
             f"v at 80 m by Formula (2) with n = {exponent:g}, as drawn, mm/s",
+            basis=Basis.PROPAGATED,
+            terms=1,
         )(functools.partial(_chk_a19, exponent))
     for frequency in _FIGURE_2:
         register(
             _PREDICTION,
             f"{_EDITION} Figure 2",
             f"Damping factor at 100 m and {frequency:g} Hz, as drawn",
+            basis=Basis.PROPAGATED,
+            terms=1,
         )(functools.partial(_chk_figure_2, frequency))
     for machines in _A18:
         register(
             _PREDICTION,
             f"{_EDITION} Annex A, Figure A.18",
             f"v_N for {machines} machines by Formula (7) with chi of Figure 3, as drawn, mm/s",
+            basis=Basis.PROPAGATED,
+            terms=2,
         )(functools.partial(_chk_a18, machines))
 
 

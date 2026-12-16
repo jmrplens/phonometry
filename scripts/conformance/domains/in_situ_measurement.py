@@ -125,6 +125,7 @@ from phonometry.noise_control.silencer_in_situ import (
 )
 
 from ..registry import (
+    Basis,
     Outcome,
     count,
     half_unit,
@@ -153,6 +154,7 @@ def _english(label: str) -> str:
     _IN_SITU,
     "ISO 11820:1996 Table 1",
     "The stepped background correction, dB to subtract, over the eight printed rows",
+    basis=Basis.RECORD,
 )
 def _chk_iso11820_table_one() -> Outcome:
     printed = {
@@ -179,6 +181,7 @@ def _chk_iso11820_table_one() -> Outcome:
     "ISO 11820:1996 Table 1",
     "The rows printed in whole decibels, 3 dB to 8 dB, are the logarithmic "
     "subtraction to the nearest decibel",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso11820_table_against_the_formula() -> Outcome:
     """Each whole-decibel cell against the subtraction, at half its printed unit.
@@ -206,6 +209,7 @@ def _chk_iso11820_table_against_the_formula() -> Outcome:
             f"{exact[worst]:.3f} dB at a margin of {margins[worst]:.0f} dB, the "
             "worst of the six rows (+/-0.5 dB, half the printed decibel)"
         ),
+        cells=margins.size,
     )
 
 
@@ -214,6 +218,7 @@ def _chk_iso11820_table_against_the_formula() -> Outcome:
     "ISO 11820:1996 Eq. (19)",
     "The transmission loss is unmoved by a level shift common to both sides "
     "of the silencer",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso11820_level_shift_invariance() -> Outcome:
     plain = ph.noise_control.in_situ_transmission_loss(
@@ -237,6 +242,7 @@ def _chk_iso11820_level_shift_invariance() -> Outcome:
     "ISO 11820:1996 Eqs. (20) and (22)",
     "The temperature field correction is 5 lg of the ratio of the two "
     "absolute temperatures, and vanishes when they agree",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso11820_temperature_correction() -> Outcome:
     printed = {
@@ -260,6 +266,7 @@ def _chk_iso11820_temperature_correction() -> Outcome:
     "ISO 11820:1996 Eqs. (6), (10) and (12)",
     "A quarter of the Sabine absorption as an area, 6 ln 10 V / (c T), at "
     "the printed c = 340 m/s",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso11820_sabine_area() -> Outcome:
     volume, time = 300.0, 1.2
@@ -273,6 +280,7 @@ def _chk_iso11820_sabine_area() -> Outcome:
     "ISO 11820:1996 Eqs. (15) and (16)",
     "The upstream distance is 1.5 equivalent diameters and the downstream "
     "one is 12 sqrt(S_d) less 10 sqrt(S_f)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso11820_measurement_distances() -> Outcome:
     printed = {
@@ -295,6 +303,7 @@ def _chk_iso11820_measurement_distances() -> Outcome:
     _IN_SITU,
     "ISO 11820:1996 Eq. (29)",
     "The gas density with the printed R/M = 287 for air and p_amb = 100 kPa",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso11820_gas_density() -> Outcome:
     expected = 100_000.0 / (287.0 * 293.0)
@@ -307,6 +316,7 @@ def _chk_iso11820_gas_density() -> Outcome:
     "ISO 11820:1996 Figure 1 and 9.1.3",
     "The twenty installations, sixteen for transmission and four for "
     "insertion, with the area rule each of them takes",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso11820_installation_cases() -> Outcome:
     matches = 0
@@ -340,6 +350,7 @@ def _chk_iso11820_installation_cases() -> Outcome:
     "ISO 11820:1996 9.1.5",
     "The permitted conversion folds three one-third-octave levels into "
     "their octave on the energy, and is not the fold of a level difference",
+    basis=Basis.RECORD,
 )
 def _chk_iso11820_octave_fold() -> Outcome:
     thirds = [30.0, 30.0, 5.0]
@@ -495,6 +506,7 @@ def _sabine_absorption_m2(volume_m3: float, time_s: float, speed_m_s: float) -> 
     "ISO 11820:1996 9.1.5 / ISO 14163:1998 Table B.1, PDF page 47, folio 47",
     "The three spectra of the sister standard's worked conversion fold to the "
     "63 Hz octave levels it prints",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso14163_octave_levels() -> Outcome:
     worst = 0.0
@@ -510,6 +522,7 @@ def _chk_iso14163_octave_levels() -> Outcome:
         expected_label="six octave levels inside the half decibel the printed "
         "integers allow",
         computed_label=f"worst departure {worst:.3f} dB",
+        cells=sum(len(row) for row in oracle.ISO14163_TABLE_B1_OCTAVE_DB.values()),
     )
 
 
@@ -518,6 +531,8 @@ def _chk_iso14163_octave_levels() -> Outcome:
     "ISO 11820:1996 9.1.5 / ISO 14163:1998 Table B.1, PDF page 47, folio 47",
     "The printed octave attenuation of each spectrum, which is the difference "
     "of the two folded levels and not the fold of the difference",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_iso14163_octave_attenuation() -> Outcome:
     # The three spectra share one one-third-octave attenuation, 3, 12 and
@@ -544,6 +559,7 @@ def _chk_iso14163_octave_attenuation() -> Outcome:
     "folio 121",
     "The energy mean of six microphone positions, over the twenty-one bands "
     "of a measured silencer test",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_holgado_mean_level() -> Outcome:
     worst = 0.0
@@ -557,6 +573,7 @@ def _chk_holgado_mean_level() -> Outcome:
         unit="dB",
         expected_label="all 21 bands inside the 0.05 dB the printed tenth allows",
         computed_label=f"worst departure {worst:.3f} dB",
+        cells=len(oracle.HOLGADO_TABLE_XL),
     )
 
 
@@ -566,6 +583,8 @@ def _chk_holgado_mean_level() -> Outcome:
     "PDF pages 173, 176 and 178, folios 145, 148 and 150",
     "The insertion loss of three silencers measured in place, sixty-three "
     "bands of the level difference and the area term",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_holgado_insertion_loss() -> Outcome:
     worst = max(
@@ -588,6 +607,7 @@ def _chk_holgado_insertion_loss() -> Outcome:
     "folio 72",
     "The energy subtraction at one measuring point, over the twenty-two "
     "printed margins from 1 dB to 20 dB",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_barron_background_table() -> Outcome:
     worst = max(
@@ -601,6 +621,7 @@ def _chk_barron_background_table() -> Outcome:
         unit="dB",
         expected_label="all 22 rows inside the 0.05 dB the printed tenth allows",
         computed_label=f"worst departure {worst:.3f} dB",
+        cells=len(oracle.BARRON_TABLE_3_4_DB),
     )
 
 
@@ -611,6 +632,7 @@ def _chk_barron_background_table() -> Outcome:
     "PDF page 85, folio 73",
     "Two worked background subtractions at a single point, each printed to "
     "the tenth of a decibel",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_worked_background_subtractions() -> Outcome:
     printed = {
@@ -631,6 +653,7 @@ def _chk_worked_background_subtractions() -> Outcome:
     "PDF pages 77 and 78, folios 65 and 66",
     "The energy mean of nine levels on a measurement surface, and the "
     "10 lg (S/S0) of the 24.56 m2 that surface encloses",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_barron_mean_and_area_term() -> Outcome:
     mean_label = "mean of nine levels"
@@ -658,6 +681,7 @@ def _chk_barron_mean_and_area_term() -> Outcome:
     "folios 60 to 62",
     "A sound power from a mean level, a measurement area and a field "
     "correction, all three terms together",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_barron_sound_power() -> Outcome:
     mean = ph.noise_control.silencer_mean_sound_pressure_level(
@@ -686,6 +710,7 @@ def _chk_barron_sound_power() -> Outcome:
     "Example 4.2, PDF pages 95 and 96, folios 90 and 91",
     "The printed Sabine absorption area of a 200 m3 room at 21.4 C, where "
     "the speed of sound is 344 m/s",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_ver_beranek_absorption_area() -> Outcome:
     absorption = _sabine_absorption_m2(
@@ -708,6 +733,7 @@ def _chk_ver_beranek_absorption_area() -> Outcome:
     "PDF page 96, folio 91",
     "The decibel term that absorption area becomes, printed as the first of "
     "the five the example adds",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_ver_beranek_area_term() -> Outcome:
     absorption = _sabine_absorption_m2(
@@ -729,6 +755,8 @@ def _chk_ver_beranek_area_term() -> Outcome:
     "PDF pages 297 to 299, folios 285 to 287",
     "The same area at another room and another speed of sound, against two "
     "absorption areas the example reaches by two unrelated routes",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_barron_absorption_area() -> Outcome:
     worst = max(
@@ -765,6 +793,7 @@ def _chk_barron_absorption_area() -> Outcome:
     "PDF pages 399 and 392, folios 387 and 380",
     "The density of the air flowing through a muffler, at two temperatures "
     "and two ambient pressures away from the defaults",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_barron_gas_density() -> Outcome:
     printed = {
@@ -785,6 +814,7 @@ def _chk_barron_gas_density() -> Outcome:
     "ISO 11820:1996 Eq. (28) / INSHT NTP 668 (2004) Ec. 2 and Ec. 3, PDF pages 3 and 4",
     "The flow velocity a velocity pressure stands for, against the two "
     "coefficients a national guide prints for it",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_ntp668_flow_velocity() -> Outcome:
     # The keys transcribe the guide's labels ("Ec. 3, air at 20 C, 1,2 kg/m3");
@@ -810,6 +840,7 @@ def _chk_ntp668_flow_velocity() -> Outcome:
     "PDF page 12, folio 12",
     "The mean velocity in the passages of a splitter silencer carrying "
     "16 000 m3/h, from the face velocity and the area ratio",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_vdi2081_gap_velocity() -> Outcome:
     face_velocity = (
@@ -839,6 +870,7 @@ def _chk_vdi2081_gap_velocity() -> Outcome:
     "ISO 11820:1996 Eq. (31) / Fuchs (2013) Table 13.4, PDF page 588, folio 574",
     "Twelve printed airway velocities of two splitter designs, at three flow "
     "rates and three housing cross-sections",
+    basis=Basis.MASK,
 )
 def _chk_fuchs_airway_velocity() -> Outcome:
     ratios = tuple(oracle.FUCHS_BLOCKAGE_RATIOS.values())
@@ -871,6 +903,8 @@ def _chk_fuchs_airway_velocity() -> Outcome:
     "ISO 11820:1996 Eq. (15) / Barron (2003) Example 5-7, PDF page 215, folio 203",
     "The area-equivalent diameter inside the upstream distance, for the "
     "0.810 m2 cross-section of a 900 mm square duct",
+    basis=Basis.PROPAGATED,
+    terms=4,
 )
 def _chk_barron_equivalent_diameter() -> Outcome:
     distance = ph.noise_control.measurement_distance_upstream_m(
@@ -899,6 +933,7 @@ def _chk_barron_equivalent_diameter() -> Outcome:
     _IN_SITU,
     "ISO 11821:1997 5.7",
     "The background correction at the two ends of the 6 dB to 10 dB window",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso11821_background_window() -> Outcome:
     printed = {"margin 6 dB": 1.2563, "margin 10 dB": 0.4576}
@@ -918,6 +953,7 @@ def _chk_iso11821_background_window() -> Outcome:
         computed_label=(
             f"{computed['margin 6 dB']:.4f} dB and {computed['margin 10 dB']:.4f} dB"
         ),
+        cells=len(printed),
     )
 
 
@@ -926,6 +962,7 @@ def _chk_iso11821_background_window() -> Outcome:
     "ISO 11821:1997 5.5.2",
     "The four microphone distances are a quarter, a half, once and twice "
     "the screen height, with a floor of 1 m",
+    basis=Basis.RECORD,
 )
 def _chk_iso11821_microphone_distances() -> Outcome:
     printed = {"h/4": 2.0, "h/2": 4.0, "h": 8.0, "2h": 16.0}
@@ -940,6 +977,7 @@ def _chk_iso11821_microphone_distances() -> Outcome:
     "ISO 11821:1997 3.10 and 5.2.2",
     "The directivity index is the logarithmic mean of twelve positions less "
     "the position, so a position under the mean reads positive",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso11821_directivity_index() -> Outcome:
     levels = np.full(12, 80.0)
@@ -954,6 +992,7 @@ def _chk_iso11821_directivity_index() -> Outcome:
     _IN_SITU,
     "ISO 11821:1997 5.6.2.1 and clause 6",
     "The impulse repeat rules and the one uncertainty number the document prints",
+    basis=Basis.RECORD,
 )
 def _chk_iso11821_thresholds() -> Outcome:
     printed = {"repeats": 3.0, "repeat again": 3.0, "invalid": 5.0, "deviation": 2.0}
@@ -986,6 +1025,7 @@ _BARRON_TABLE_3_4_WINDOW_DB = tuple(
     "ISO 11821:1997 5.8 / Barron (2003) Table 7-6, PDF page 328, folio 316",
     "D_p from a printed level pair, at the two octave bands the worked "
     "example prints a reduction for",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso11821_printed_band_pair() -> Outcome:
     result = ph.noise_control.screen_attenuation(
@@ -1017,6 +1057,7 @@ def _chk_iso11821_printed_band_pair() -> Outcome:
     "folios 315 and 317",
     "D_pA from the printed A-weighted pair, 69.6 dBA without the barrier and "
     "55.3 dBA with it",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso11821_printed_a_weighted_pair() -> Outcome:
     unscreened, screened = screen_oracle.BARRON_EXAMPLE_7_9_A_WEIGHTED_DB
@@ -1046,6 +1087,7 @@ def _chk_iso11821_printed_a_weighted_pair() -> Outcome:
     "folios 319 to 321",
     "D_p for a screen standing indoors: 92.3 dB falls to 84.0 dB in the "
     "1000 Hz octave at the operator position",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso11821_indoor_screen_pair() -> Outcome:
     # The barrier stands 1.00 m from the machine and the operator 3.00 m from
@@ -1067,6 +1109,7 @@ def _chk_iso11821_indoor_screen_pair() -> Outcome:
     "ISO 11821:1997 5.8 / Hansen (2005) Example 6.23, PDF pages 325 and 326, "
     "folios 317 and 318",
     "D_p over three octave bands, rounded to the whole decibel 7.4 c) reports it in",
+    basis=Basis.RECORD,
 )
 def _chk_iso11821_printed_rounded_reductions() -> Outcome:
     result = ph.noise_control.screen_attenuation(
@@ -1097,6 +1140,7 @@ def _chk_iso11821_printed_rounded_reductions() -> Outcome:
     "ISO 11821:1997 5.8 / Noise Control in Industry 3e (1991), PDF page 188, folio 177",
     "D_p from the 80 dB / 71 dB pair the worked example prints, and from the "
     "three single-path levels printed beside it",
+    basis=Basis.RECORD,
 )
 def _chk_iso11821_path_level_pair() -> Outcome:
     # The 71 dB is the book's own decibel-addition rule of thumb rather than
@@ -1116,6 +1160,7 @@ def _chk_iso11821_path_level_pair() -> Outcome:
     "ISO 11821:1997 5.8 / IFA-LSA 01-234 (2020) Tab. 4.5, PDF page 18, folio 18",
     "The differences printed between neighbouring positions, band by band, "
     "less the one cell the document misprints",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso11821_ifa_printed_differences() -> Outcome:
     levels = spatial_oracle.IFA_LSA_01_234_LEVELS_DB
@@ -1145,6 +1190,7 @@ def _chk_iso11821_ifa_printed_differences() -> Outcome:
         places=3,
         expected_label=f"{total} cells inside half a tenth",
         computed_label=f"worst departure {residue_text(worst, 'dB')}",
+        cells=total,
     )
 
 
@@ -1153,6 +1199,7 @@ def _chk_iso11821_ifa_printed_differences() -> Outcome:
     "ISO 11821:1997 5.7 / Barron (2003) Example 3-6, PDF page 85, folio 73",
     "The corrected level at the lower edge of the window: 83 dB measured over "
     "a 77 dB background",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso11821_background_worked_example() -> Outcome:
     level, background, printed = oracle.BARRON_EXAMPLE_3_6_DB
@@ -1167,6 +1214,7 @@ def _chk_iso11821_background_worked_example() -> Outcome:
     "ISO 11821:1997 5.7 / Barron (2003) Table 3-4, PDF page 84, folio 72",
     "The seven rows of the printed correction table that fall inside the 6 dB "
     "to 10 dB window, to the 0.1 dB the table prints",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso11821_background_printed_table() -> Outcome:
     printed = {
@@ -1189,6 +1237,7 @@ def _chk_iso11821_background_printed_table() -> Outcome:
     "folios 146 and 147",
     "The corrected level at a margin of exactly 10 dB, the upper edge of the "
     "window, and at a 6.6 dB one",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso11821_background_at_the_upper_edge() -> Outcome:
     rows = screen_oracle.HANSEN_EXAMPLE_3_25_DB
@@ -1207,6 +1256,7 @@ def _chk_iso11821_background_at_the_upper_edge() -> Outcome:
         unit="dB",
         expected_label="89.5 dB at a 10 dB margin and 85.5 dB at a 6.6 dB one",
         computed_label=f"{corrected[0]:.3f} dB and {corrected[1]:.3f} dB",
+        cells=len(printed),
     )
 
 
@@ -1215,6 +1265,7 @@ def _chk_iso11821_background_at_the_upper_edge() -> Outcome:
     "ISO 11821:1997 5.7 / ISO 140-3:1995 6.5, PDF page 13, folio 7",
     "The 1.3 dB that ISO 140-3 and ISO 3744:2010 8.2.3 both print for a 6 dB "
     "margin, which is where the window of 5.7 opens",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso11821_background_sibling_value() -> Outcome:
     # Neither sibling reads the margin the way 5.7 does: both apply 1.3 dB as
@@ -1236,6 +1287,7 @@ def _chk_iso11821_background_sibling_value() -> Outcome:
     "folios 68 and 69",
     "The logarithmic mean under the directivity index: 80.6 dB over ten "
     "printed levels and 81.8 dB over three of them",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso11821_directivity_mean() -> Outcome:
     # Ten positions on a hemisphere, where 3.10 reads twelve on a horizontal
@@ -1258,6 +1310,7 @@ def _chk_iso11821_directivity_mean() -> Outcome:
         computed_label=(
             f"{computed['ten positions']:.4f} dB and {computed['ring of three']:.4f} dB"
         ),
+        cells=len(printed),
     )
 
 
@@ -1265,6 +1318,7 @@ def _chk_iso11821_directivity_mean() -> Outcome:
     _IN_SITU,
     "ISO 10847:1997 Table 3",
     "The background correction to add, over the two printed rows",
+    basis=Basis.RECORD,
 )
 def _chk_iso10847_table_three() -> Outcome:
     printed = {
@@ -1289,6 +1343,7 @@ def _chk_iso10847_table_three() -> Outcome:
     "ISO 11820:1996 Table 1 / ISO 10847:1997 Table 3",
     "The two stepped tables disagree at a 9 dB margin, so they are two "
     "tables and not one helper",
+    basis=Basis.RECORD,
 )
 def _chk_two_background_tables() -> Outcome:
     silencer = float(ph.noise_control.silencer_background_correction([9.0])[0])
@@ -1303,6 +1358,7 @@ def _chk_two_background_tables() -> Outcome:
     "ISO 10847:1997 8.2.1 and 8.2.2",
     "The indirect method returns exactly what the direct one returns when "
     "the receiver is of the same kind in both campaigns",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso10847_methods_agree() -> Outcome:
     reference_before = np.array([70.0, 72.0, 74.0, 73.0, 70.0, 66.0])
@@ -1341,6 +1397,7 @@ def _chk_iso10847_methods_agree() -> Outcome:
     "ISO 10847:1997 8.2.2",
     "Mixing a hemi-free-field receiver with a facade one moves the answer "
     "by exactly the 6 dB of the pressure doubling",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso10847_receiver_correction() -> Outcome:
     reference = np.array([70.0, 72.0, 74.0])
@@ -1373,6 +1430,7 @@ def _chk_iso10847_receiver_correction() -> Outcome:
     "ISO 10847:1997 8.2.1",
     "A source that changed output between the two campaigns is normalised "
     "away by the reference position",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso10847_source_normalisation() -> Outcome:
     reference_before = np.array([70.0, 72.0, 74.0])
@@ -1405,6 +1463,7 @@ def _chk_iso10847_source_normalisation() -> Outcome:
     "ISO 10847:1997 Table 1",
     "The wind classes, with the upwind one existing only over short "
     "distances and read as negative",
+    basis=Basis.RECORD,
 )
 def _chk_iso10847_wind_classes() -> Outcome:
     readings = {
@@ -1428,6 +1487,7 @@ def _chk_iso10847_wind_classes() -> Outcome:
     "ISO 10847:1997 6.3.1",
     "The short-distance ratio is strict at 0.1, the after case needs both "
     "of its two inequalities, and a geometry past 0.1 on every ratio is short",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso10847_short_distance() -> Outcome:
     at_the_ratio = ph.environment.check_short_distance(
@@ -1472,6 +1532,7 @@ def _chk_iso10847_short_distance() -> Outcome:
     "ISO 10847:1997 7.2.2 and 8.1.2 a)",
     "The reference microphone stands at least 1.5 m above the top edge, and "
     "higher where the 10 degree rule of the NOTE asks for more",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso10847_geometry() -> Outcome:
     # What 7.2.2 and 8.1.2 a) print is a clearance of 1.5 m, an increment of
@@ -1514,6 +1575,7 @@ def _chk_iso10847_geometry() -> Outcome:
     "ISO 10847:1997 3.10",
     "The far field falls 6 dB per doubling for a point source and 3 dB for "
     "an incoherent line source",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso10847_divergence() -> Outcome:
     """3.10 writes the two rates in words, "six decibels" and "three
@@ -1535,6 +1597,7 @@ def _chk_iso10847_divergence() -> Outcome:
             f"{computed['point']:g} dB and {computed['line']:g} dB; "
             f"largest departure {worst:.3f} dB"
         ),
+        cells=len(printed),
     )
 
 
@@ -1567,6 +1630,7 @@ def _cordero(case: str) -> tuple[float, int]:
     "Cordero et al. (2010) Tablas 1 and 2, printed folios 5 and 6 (PDF pages 5 and 6)",
     "A campaign that prints all four levels: the two insertion losses it "
     "reports to the nearest decibel, 13 dBA and 10 dBA",
+    basis=Basis.RECORD,
 )
 def _chk_cordero_reported_insertion_loss() -> Outcome:
     computed = {
@@ -1583,6 +1647,7 @@ def _chk_cordero_reported_insertion_loss() -> Outcome:
     "Cordero et al. (2010) Tablas 1 and 2, printed folios 5 and 6 (PDF pages 5 and 6)",
     "The one value that campaign prints before rounding, 9.5 dBA, for the "
     "case with the background raised at the receiver alone",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_cordero_before_rounding() -> Outcome:
     return numeric(
@@ -1598,6 +1663,7 @@ def _chk_cordero_before_rounding() -> Outcome:
     "Lindeman (1985) Table 8, printed folio 39 (PDF page 7)",
     "A barrier measured before it stood and after, by the direct method: the "
     "runs whose four levels are printed give the printed insertion loss",
+    basis=Basis.RECORD,
 )
 def _chk_lindeman_direct() -> Outcome:
     matching = 0
@@ -1630,6 +1696,7 @@ def _chk_lindeman_direct() -> Outcome:
     "Lindeman (1985) Tables 12 and 13, printed folio 41 (PDF page 9)",
     "The same barrier by the indirect method, five runs against an equivalent "
     "site, and the mean insertion loss of 7.0 dBA the table reports",
+    basis=Basis.RECORD,
 )
 def _chk_lindeman_indirect() -> Outcome:
     levels = barrier_oracle.LINDEMAN_TABLE_13_DBA
@@ -1662,6 +1729,7 @@ def _chk_lindeman_indirect() -> Outcome:
     "FHWA-PD-96-046 clause 6.6.3, printed folio 84 (PDF page 101)",
     "The insertion loss worked through with every level printed, 8.8 dB and "
     "8.7 dB, once the off-model edge adjustment is applied outside",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_fhwa_worked_example() -> Outcome:
     worst = 0.0
@@ -1685,6 +1753,7 @@ def _chk_fhwa_worked_example() -> Outcome:
         unit="dB",
         expected_label="8.8 dB from the 56.2 dB typed, 8.7 dB from the 56.3 dB listed",
         computed_label=f"largest departure {worst:.3f} dB",
+        cells=len(barrier_oracle.FHWA_6_6_3_PRINTED_DB),
     )
 
 
@@ -1693,6 +1762,7 @@ def _chk_fhwa_worked_example() -> Outcome:
     "ISO 80000-1:2009 Annex B, B.3 Rule A, printed folios 35 and 36 (PDF pages 43 and 44)",
     "The tie-break clause 10 c) of ISO 10847 leaves open: an exact half is "
     "reported as the even whole decibel, the rule Annex B calls preferable",
+    basis=Basis.RECORD,
 )
 def _chk_iso10847_rounding_tie_break() -> Outcome:
     # Annex B prints its ties at a rounding range of 10, where 1 225.0 becomes
@@ -1732,6 +1802,7 @@ def _chk_iso10847_rounding_tie_break() -> Outcome:
     "FHWA-PD-96-046 Table 3, printed folio 35 (PDF page 52)",
     "A second document classing the wind the same way, with the upwind class "
     "printed as an interval running from -1 m/s to -5 m/s",
+    basis=Basis.RECORD,
 )
 def _chk_fhwa_wind_classes() -> Outcome:
     matching = 0
@@ -1763,6 +1834,7 @@ def _refuses_a_margin_under_four() -> bool:
     "CEN/TS 16272-7:2015 Table 4 and 7.3.7, printed folio 14 (PDF page 15)",
     "A second committee reprinting the same background correction: the two "
     "grouped rows, the 4 dB floor and the 10 dB margin its prose asks for",
+    basis=Basis.RECORD,
 )
 def _chk_cen_ts_background_table() -> Outcome:
     # The table prints two rows and not six: "4 and 5" against -2 dB, then
@@ -1792,6 +1864,7 @@ _JAGNIATINSKIS_SPLITS_DB = (0.0, 6.0, -13.25)
     "(PDF pages 5 and 6)",
     "Three insertion losses from a highway campaign that prints its before "
     "difference as one number, read at three unrelated splits of it",
+    basis=Basis.RECORD,
 )
 def _chk_jagniatinskis_campaign() -> Outcome:
     matching = 0
@@ -1830,6 +1903,7 @@ def _chk_jagniatinskis_campaign() -> Outcome:
     "Rodiño & Masson (2015) Tabla 2, printed folio 7 (PDF page 7)",
     "Six printed insertion losses of a screen measured with no reference "
     "microphone, where 8.2.1 degenerates to the plain level difference",
+    basis=Basis.RECORD,
 )
 def _chk_rodino_degenerate_case() -> Outcome:
     matching = 0
@@ -1856,6 +1930,7 @@ def _chk_rodino_degenerate_case() -> Outcome:
     "Bies 5e §4.9.2 (printed folio 201, PDF page 230)",
     "The 6 dB of C'_r read off a page outside the standard: the pressure "
     "doubling at a receiver held against a reflecting surface",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso10847_receiver_correction_is_a_pressure_doubling() -> Outcome:
     reference = np.array([70.0, 72.0, 74.0])
@@ -1895,6 +1970,7 @@ _TEN_DEGREE_GEOMETRIES_M = ((5.0, 4.0), (10.0, 4.0), (12.0, 2.5), (14.999, 5.0))
     "ISO 10847:1997 7.2.2, NOTE",
     "The close-source height puts the reference microphone 10 degrees above "
     "the angle to the barrier top, and not 10 degrees above the ground",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso10847_ten_degree_increment() -> Outcome:
     # No document prints the height this yields, so what can be checked is the

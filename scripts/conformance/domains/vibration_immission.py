@@ -36,7 +36,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.vibration._choices import BuildingClass
@@ -235,6 +235,7 @@ _CORNER = 1.0 / math.sqrt(2.0 * (1.0 + (0.8 * 0.8 / 80.0) ** 4))
     _IMMISSION,
     f"{_EDITION} 5.2.3.2",
     "Band limitation at the lower corner 0.8 f_u, magnitude",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_lower_corner() -> Outcome:
     """The note under Formula (3) puts the high pass at 0.8 Hz for f_u = 1 Hz."""
@@ -246,6 +247,7 @@ def _chk_lower_corner() -> Outcome:
     _IMMISSION,
     f"{_EDITION} 5.2.3.2",
     "Band limitation at the upper corner f_o / 0.8, magnitude",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_upper_corner() -> Outcome:
     """And the low pass at 100 Hz for f_o = 80 Hz, three decibels down."""
@@ -257,6 +259,7 @@ def _chk_upper_corner() -> Outcome:
     _IMMISSION,
     f"{_EDITION} 5.2.3.2",
     "KB weighting at its own corner 5.6 Hz, relative to the band limitation",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_kb_corner() -> Outcome:
     """Formula (4) divides by ``1 - j 5.6 Hz / f``, so 5.6 Hz is 3 dB down."""
@@ -265,7 +268,12 @@ def _chk_kb_corner() -> Outcome:
     return numeric(1.0 / math.sqrt(2.0), weighted / band, 1e-12, places=13)
 
 
-@register(_IMMISSION, f"{_EDITION} Table 2", "Lower limit of F(f) inside the band, %")
+@register(
+    _IMMISSION,
+    f"{_EDITION} Table 2",
+    "Lower limit of F(f) inside the band, %",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_central_lower() -> Outcome:
     """From 1.25 f_u to 0.8 f_o the response may fall 10 % short.
 
@@ -276,14 +284,24 @@ def _chk_central_lower() -> Outcome:
     return numeric(10.0, -float(lower[0]), 1e-9, unit="%", places=3)
 
 
-@register(_IMMISSION, f"{_EDITION} Table 2", "Lower limit of F(f) in the skirt, %")
+@register(
+    _IMMISSION,
+    f"{_EDITION} Table 2",
+    "Lower limit of F(f) in the skirt, %",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_skirt_lower() -> Outcome:
     """Outside that band and inside 0.5 f_u to 2 f_o, twice as much."""
     lower, _ = ph.vibration.response_tolerance_percent([1.0])
     return numeric(20.0, -float(lower[0]), 1e-9, unit="%", places=3)
 
 
-@register(_IMMISSION, f"{_EDITION} Table 3", "Upper limit of F(f) outside the band, %")
+@register(
+    _IMMISSION,
+    f"{_EDITION} Table 3",
+    "Upper limit of F(f) outside the band, %",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_outside_upper() -> Outcome:
     """Table 3 keeps constraining the response from above where Table 2 stops."""
     _, upper = ph.vibration.response_tolerance_percent([200.0])
@@ -297,17 +315,20 @@ def _register_indications() -> None:
             _IMMISSION,
             f"{_EDITION} Table 9",
             f"KB_F of a 1 mm/s sine at {frequency_hz:g} Hz",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_table_9_kbf, frequency_hz))
         register(
             _IMMISSION,
             f"{_EDITION} Table 9",
             f"KB_Fmax of a 1 mm/s sine at {frequency_hz:g} Hz",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_table_9_kbf_max, frequency_hz))
     for quantity, label in (("kbf", "KB_F"), ("kbf_max", "KB_Fmax")):
         register(
             _IMMISSION,
             f"{_EDITION} 6.2.3.12",
             f"{label} under the reference conditions (1 mm/s, 16 Hz)",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_reference, quantity))
 
 
@@ -319,6 +340,7 @@ def _register_pulse_response() -> None:
             _IMMISSION,
             f"{_CORRIGENDUM} Table 8",
             f"KB_Fmax of an 80 Hz burst train, {printed}, % of continuous",
+            basis=Basis.CLAUSE,
         )(functools.partial(_chk_table_8, duration_ms))
 
 
@@ -329,12 +351,14 @@ def _register_annex_e() -> None:
             _IMMISSION,
             f"{_EDITION} Annex E, Table E.1",
             f"Assessment weighting H_vB, {building_class}, at {frequency_hz:g} Hz",
+            basis=Basis.CLOSED_FORM,
         )(functools.partial(_chk_table_e1, building_class, frequency_hz))
     for building_class in _TABLE_E2:
         register(
             _IMMISSION,
             f"{_EDITION} Annex E, Table E.2",
             f"Guideline assessment velocity, {building_class}, mm/s",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_table_e2, building_class))
 
 

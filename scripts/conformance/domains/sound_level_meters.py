@@ -51,7 +51,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, count, numeric, record, register
+from ..registry import Basis, Outcome, count, numeric, record, register
 
 if TYPE_CHECKING:
     from phonometry.metrology.sound_level_meter import ToneburstResponse
@@ -84,6 +84,7 @@ def _limits(text: str) -> tuple[float, float]:
     _SLM,
     "IEC 61672-1:2013 Table 4",
     "Reference responses and limits of LAFmax - LA and LAE - LA, 12 durations",
+    basis=Basis.RECORD,
 )
 def _chk_table_4_f_and_e() -> Outcome:
     matching = total = 0
@@ -110,6 +111,7 @@ def _chk_table_4_f_and_e() -> Outcome:
     _SLM,
     "IEC 61672-1:2013 Table 4",
     "Reference responses and limits of LASmax - LA, 9 durations",
+    basis=Basis.RECORD,
 )
 def _chk_table_4_s() -> Outcome:
     matching = total = 0
@@ -131,6 +133,7 @@ def _chk_table_4_s() -> Outcome:
     _SLM,
     "IEC 61672-1:2013 Table 4, Equations (7) and (8)",
     "Reference toneburst responses against 10 lg(1 - exp(-Tb/tau)) and 10 lg(Tb/T0)",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_table_4_equations() -> Outcome:
     """The 33 reference responses, at half a unit of the tenth the page prints."""
@@ -161,6 +164,7 @@ def _chk_table_4_equations() -> Outcome:
             f"{total} reference responses, Equations (7) and (8) within half a "
             "unit of the printed tenth"
         ),
+        cells=total,
     )
 
 
@@ -168,6 +172,7 @@ def _chk_table_4_equations() -> Outcome:
     _SLM,
     "IEC 61672-1:2013 Table 5",
     "Reference differences LCpeak - LC and limits, 5 test signals",
+    basis=Basis.RECORD,
 )
 def _chk_table_5() -> Outcome:
     signals = {"one": "one cycle"}
@@ -191,6 +196,7 @@ def _chk_table_5() -> Outcome:
     _SLM,
     "IEC 61672-1:2013 Table B.1",
     "Maximum-permitted uncertainties, 31 printed rows (the F and S decay rates in two)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_table_b1() -> Outcome:
     printed: list[tuple[str, str, float, str]] = []
@@ -699,7 +705,7 @@ def _register_flips() -> None:
         ) -> Outcome:
             return _flip(name, meter_class, fields, limit, outward)
 
-        register(_SLM, source, quantity)(check)
+        register(_SLM, source, quantity, basis=Basis.RECORD)(check)
 
 
 _register_flips()
@@ -729,6 +735,7 @@ def _b1(requirement: str, frequency_hz: float | None = None) -> float:
     _SLM,
     "IEC 61672-3:2013 4.3 with IEC 61672-1:2013 Table B.1",
     "The maximum of every requirement: conforms at its value, unusable 0.01 dB above",
+    basis=Basis.RECORD,
 )
 def _chk_maxima() -> Outcome:
     weighting = "Frequency weightings A, C, Z"
@@ -873,6 +880,7 @@ def _chk_maxima() -> Outcome:
     _SLM,
     "IEC 61672-3:2013 4.4 with IEC 61672-1:2013 Table B.1",
     "Over the maximum only by the correction data: did not conform, and unusable past it",
+    basis=Basis.RECORD,
 )
 def _chk_correction_data() -> Outcome:
     """The 8 kHz result of Clause 12, 0.15 dB over its maximum in total.
@@ -916,6 +924,7 @@ def _chk_correction_data() -> Outcome:
     _SLM,
     "IEC 61672-3:2013 8.1 with IEC 61672-1:2013 5.1.10",
     "A class 2 meter with C-weighted peak owes C in 11.2, 13 and 14.2",
+    basis=Basis.RECORD,
 )
 def _chk_c_from_peak() -> Outcome:
     record_a = _class_2(
@@ -939,6 +948,7 @@ def _chk_c_from_peak() -> Outcome:
     _SLM,
     "IEC 61672-3:2013 8.1, 14.1 and 20.1",
     "S tonebursts and an overload test show the displays 14.3 compares with F",
+    basis=Basis.RECORD,
 )
 def _chk_displays_shown() -> Outcome:
     verify = ph.metrology.verify_sound_level_meter_periodic
@@ -970,6 +980,7 @@ def _chk_displays_shown() -> Outcome:
     "IEC 61672-3:2013 16.3, 17.3 and 17.4",
     "Steps short of 16.3, or a level range left out of 17.4, the reference one "
     "included, leave the test open",
+    basis=Basis.RECORD,
 )
 def _chk_linearity_extent() -> Outcome:
     """The extent the procedures of Clauses 16 and 17 give their readings.
@@ -1036,6 +1047,7 @@ def _statement_outcome(printed: str, built: str) -> Outcome:
     _SLM,
     "IEC 61672-3:2013 22 r)",
     "Statement of a pass with public pattern approval, class 1",
+    basis=Basis.RECORD,
 )
 def _chk_statement_r() -> Outcome:
     result = ph.metrology.verify_sound_level_meter_periodic(
@@ -1052,6 +1064,7 @@ def _chk_statement_r() -> Outcome:
     _SLM,
     "IEC 61672-3:2013 22 s)",
     "Statement of a pass without public pattern approval, class 2",
+    basis=Basis.RECORD,
 )
 def _chk_statement_s() -> Outcome:
     result = ph.metrology.verify_sound_level_meter_periodic(
@@ -1060,7 +1073,12 @@ def _chk_statement_s() -> Outcome:
     return _statement_outcome(_filled(ref.IEC61672_3_STATEMENT_S, 2), result.statement)
 
 
-@register(_SLM, "IEC 61672-3:2013 22 t)", "Statement of a failure, class 1")
+@register(
+    _SLM,
+    "IEC 61672-3:2013 22 t)",
+    "Statement of a failure, class 1",
+    basis=Basis.RECORD,
+)
 def _chk_statement_t() -> Outcome:
     result = ph.metrology.verify_sound_level_meter_periodic(
         1, _record(overload_difference=1.6), pattern_approval_public=True

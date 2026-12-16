@@ -61,7 +61,16 @@ from phonometry.noise_control.enclosure_insulation import (
     TEST_ENVIRONMENT_REQUIREMENTS,
 )
 
-from ..registry import Outcome, count, mask, numeric, record, register, residue_text
+from ..registry import (
+    Basis,
+    Outcome,
+    count,
+    mask,
+    numeric,
+    record,
+    register,
+    residue_text,
+)
 
 _ENCLOSURES = "Enclosure and cabin insulation"
 
@@ -98,6 +107,7 @@ _SOURCE = np.linspace(95.0, 80.0, _BANDS.size)
     "ISO 11546-1:1995 Eq. (1) / ISO 11546-2:1995 Eq. (1)",
     "D_W is the difference of the two sound power determinations, "
     "and a level shift common to both leaves it alone",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sound_power_insulation_is_a_difference() -> Outcome:
     with_enclosure = _SOURCE - np.linspace(10.0, 30.0, _BANDS.size)
@@ -122,6 +132,7 @@ def _chk_sound_power_insulation_is_a_difference() -> Outcome:
     "ISO 11546-1:1995 Annex C / ISO 11546-2:1995 Annex D",
     "D_WA,e of the annex equals the difference of the two A-weighted totals "
     "computed from the same assumed spectrum",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_estimated_insulation_identity() -> Outcome:
     insulation = np.linspace(5.0, 35.0, _BANDS.size)
@@ -140,6 +151,7 @@ def _chk_estimated_insulation_identity() -> Outcome:
     "ISO 11546-1:1995 Annex C / ISO 11546-2:1995 Annex D",
     "An enclosure of no insulation at all estimates exactly 0 dB, "
     "which is the sign test of the A-weighting term A_i",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_estimated_insulation_zero() -> Outcome:
     estimate = ph.noise_control.estimated_a_weighted_enclosure_insulation(
@@ -153,6 +165,7 @@ def _chk_estimated_insulation_zero() -> Outcome:
     "ISO 11546-2:1995 Figure C.1",
     "The area ratio S_V/S the closed form returns puts K_2 back on the "
     "Table C.1 limit, at every absorption coefficient of Table C.2",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_figure_c1_closed_form() -> Outcome:
     surface = 14.1
@@ -190,6 +203,7 @@ def _chk_figure_c1_closed_form() -> Outcome:
     _ENCLOSURES,
     "ISO 11546-2:1995 Table C.1",
     "Environmental correction ceiling K_2 and background margin dL of the nine columns",
+    basis=Basis.RECORD,
 )
 def _chk_table_c1() -> Outcome:
     printed: dict[str, float] = {}
@@ -212,6 +226,7 @@ def _chk_table_c1() -> Outcome:
     "ISO 11546-2:1995 Table C.2",
     "The seven room descriptions, word for word, under the mean absorption "
     "coefficient each of them is printed against",
+    basis=Basis.RECORD,
 )
 def _chk_table_c2() -> Outcome:
     matching = sum(
@@ -227,6 +242,7 @@ def _chk_table_c2() -> Outcome:
     "ISO 11546-2:1995 Table 1",
     "The survey methods give an A-weighted value only, so no band "
     "quantity may be declared from them",
+    basis=Basis.RECORD,
 )
 def _chk_table_one_band_values() -> Outcome:
     rows = {
@@ -250,6 +266,7 @@ def _chk_table_one_band_values() -> Outcome:
     "ISO 11546-1:1995 Table 1",
     "The laboratory table carries no survey-grade row, and its footnote 2 "
     "excludes the grade 3 variant of ISO 9614-1 and ISO 11204",
+    basis=Basis.RECORD,
 )
 def _chk_table_one_laboratory_rows() -> Outcome:
     laboratory = ph.noise_control.applicable_methods(condition="laboratory")
@@ -273,6 +290,7 @@ def _chk_table_one_laboratory_rows() -> Outcome:
     "ISO 11957:1996 Eq. (1) and Eq. (2)",
     "D_p and D'_p are the same subtraction, and only the method decides "
     "whether the answer carries the prime",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_cabin_equations_agree() -> Outcome:
     room = np.linspace(88.0, 80.0, _BANDS.size)
@@ -302,6 +320,7 @@ def _chk_cabin_equations_agree() -> Outcome:
     "ISO 11957:1996 Annex A",
     "D_pA,e of the annex equals the difference of the two A-weighted totals, "
     "the same identity as the enclosure annexes",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_cabin_estimate_identity() -> Outcome:
     insulation = np.linspace(8.0, 40.0, _BANDS.size)
@@ -319,6 +338,7 @@ def _chk_cabin_estimate_identity() -> Outcome:
     "ISO 11957:1996 6.2",
     "Cabin clearance: half a wavelength at 100 Hz is 1.715 m at 343 m/s, "
     "and the 50 Hz to 80 Hz range takes a flat 2 m",
+    basis=Basis.RECORD,
 )
 def _chk_cabin_clearance() -> Outcome:
     printed = {"100 Hz": 1.715, "80 Hz": 2.0, "63 Hz": 2.0, "50 Hz": 2.0}
@@ -334,6 +354,7 @@ def _chk_cabin_clearance() -> Outcome:
     "ISO 11957:1996 6.4 and 7.2.1",
     "Source-spectrum flatness: 6 dB in the 125 Hz octave, 5 dB in the "
     "250 Hz octave and 4 dB above",
+    basis=Basis.RECORD,
 )
 def _chk_band_flatness_limits() -> Outcome:
     levels = np.array([80.0, 80.0, 80.0, 70.0, 70.0, 70.0, 60.0, 60.0, 60.0])
@@ -356,6 +377,7 @@ def _chk_band_flatness_limits() -> Outcome:
     "ISO 11957:1996 7.2.1",
     "Source positions: at least the largest deviation of D'_p between any "
     "two positions in octave bands, three at least and six at most",
+    basis=Basis.RECORD,
 )
 def _chk_source_position_criterion() -> Outcome:
     base = np.full(6, 30.0)
@@ -379,6 +401,7 @@ def _chk_source_position_criterion() -> Outcome:
     "ISO 11957:1996 6.7",
     "The internal noise level is corrected for the background only while "
     "the margin lies between 6 dB and 10 dB",
+    basis=Basis.RECORD,
 )
 def _chk_internal_noise_window() -> Outcome:
     inside = ph.noise_control.internal_noise_level(
@@ -398,6 +421,7 @@ def _chk_internal_noise_window() -> Outcome:
     "ISO 11957:1996 clause 10",
     "The stated uncertainty needs a room at least 20 times the volume of "
     "the cabin, and the loudspeaker method in situ adds about 2 dB",
+    basis=Basis.RECORD,
 )
 def _chk_uncertainty_conditions() -> Outcome:
     laboratory = ph.noise_control.uncertainty_conditions(
@@ -439,6 +463,7 @@ def _chk_uncertainty_conditions() -> Outcome:
     "The environmental correction taken from a room's printed volume and "
     "A-weighted reverberation time reproduces all 17 values measured in five "
     "real rooms",
+    basis=Basis.RECORD,
 )
 def _chk_npl_reverberation_k2a() -> Outcome:
     # A tenth of a decibel, not a twentieth: the study prints its answers to
@@ -476,6 +501,7 @@ def _chk_npl_reverberation_k2a() -> Outcome:
     "Annex C calls a room fit for ISO 3746 exactly where the measured "
     "environmental correction stays under the 7 dB of Table C.1, in all 17 "
     "configurations",
+    basis=Basis.RECORD,
 )
 def _chk_npl_annex_c_against_the_measurement() -> Outcome:
     ceiling = TEST_ENVIRONMENT_REQUIREMENTS["ISO 3746"][0]
@@ -509,6 +535,7 @@ def _chk_npl_annex_c_against_the_measurement() -> Outcome:
     "At the 2 dB ceiling ISO 3744 is given, the annex agrees with 13 of the "
     "same 17 measurements, and the four it refuses are the hemi-anechoic room "
     "the report says the table of room descriptions cannot reach",
+    basis=Basis.RECORD,
 )
 def _chk_npl_annex_c_at_the_precision_ceiling() -> Outcome:
     ceiling = TEST_ENVIRONMENT_REQUIREMENTS["ISO 3744"][0]
@@ -545,6 +572,7 @@ def _chk_npl_annex_c_at_the_precision_ceiling() -> Outcome:
     "Room E is printed with two different boundary areas, and only the one "
     "Table 9 pairs with the volume and the reverberation time puts the annex "
     "back on the measurement",
+    basis=Basis.RECORD,
 )
 def _chk_npl_room_e_area_conflict() -> Outcome:
     measured = oracle.NPL_MEASURED_K2A["E"]
@@ -585,6 +613,7 @@ def _chk_npl_room_e_area_conflict() -> Outcome:
     "The estimated room absorption column of the study does not follow the "
     "study's own Eq. (3): every one of its 17 cells sits more than 0.4 dB "
     "away from it, so that column is no oracle for this library",
+    basis=Basis.RECORD,
 )
 def _chk_npl_estimated_absorption_drops_the_factor_four() -> Outcome:
     # The column follows 10 lg (1 + S/(alpha S_V)) instead, the factor 4
@@ -629,6 +658,7 @@ def _chk_npl_estimated_absorption_drops_the_factor_four() -> Outcome:
     "The environmental correction from a mean absorption coefficient and a "
     "boundary area reproduces the six values three test engineers reached for "
     "one workroom",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_baua_estimated_environment() -> Outcome:
     worst = 0.0
@@ -669,6 +699,7 @@ def _chk_baua_estimated_environment() -> Outcome:
     "Annex C puts the same workroom outside ISO 11202 on the first two "
     "assessments and inside it on the third, which is where their printed "
     "K_2A falls against the 7 dB of Table C.1",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_baua_applicability_verdict() -> Outcome:
     ceiling = TEST_ENVIRONMENT_REQUIREMENTS["ISO 11202"][0]
@@ -708,6 +739,7 @@ def _chk_baua_applicability_verdict() -> Outcome:
     "The environmental correction taken from an absorption area measured with "
     "a reference sound source reproduces all six printed values, in two rooms "
     "and on three measurement surfaces",
+    basis=Basis.RECORD,
 )
 def _chk_baua_measured_absorption_area() -> Outcome:
     worst = 0.0
@@ -739,6 +771,7 @@ def _chk_baua_measured_absorption_area() -> Outcome:
     "The two A-weighted totals of that example on their own, 108.4 dBA "
     "without the enclosure and 89.8 dBA with it, which is where the "
     "weighting table shows and the difference of the two hides it",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_barron_a_weighted_totals() -> Outcome:
     # The rows above take the difference of these two totals, and a difference
@@ -771,6 +804,7 @@ def _chk_barron_a_weighted_totals() -> Outcome:
             f"{name} {value:.2f} dBA" for name, value in computed.items()
         )
         + f", worst departure {worst:.3f} dB",
+        cells=len(printed),
     )
 
 
@@ -781,6 +815,7 @@ def _chk_barron_a_weighted_totals() -> Outcome:
     "One enclosure, one measured band attenuation, two source spectra: the "
     "Annex D estimate gives 14 dBA against one machine and 27 dBA against the "
     "other, which is why the annex calls it an estimate",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_smith_estimate_follows_the_spectrum() -> Outcome:
     computed = {
@@ -815,6 +850,7 @@ def _chk_smith_estimate_follows_the_spectrum() -> Outcome:
     "enclosure with a 0.25 m2 opening in 95.75 m2 of wall, taken over the "
     "interior surface with the opening counted in, against the printed "
     "q = 2.6e-3",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_schirmer_leak_ratio() -> Outcome:
     # Definition 3.14 of part 2 is definition 3.16 of part 1 word for word, so
@@ -841,6 +877,7 @@ def _chk_schirmer_leak_ratio() -> Outcome:
     "The A-weighted insulation of two enclosures measured where they stand, "
     "at a punching machine and at an emery machine, which pins the order of "
     "the subtraction against real installations",
+    basis=Basis.RECORD,
 )
 def _chk_ifa_installed_enclosures() -> Outcome:
     computed: dict[str, float] = {}
@@ -931,6 +968,7 @@ _CK_THIRD_DB = np.array(oracle.ISO3744_TABLE_E1_CK_DB)
     "(PDF pp. 28 and 29, printed folios 19 and 20)",
     "The background correction 6.4 delegates, at the two clamp points "
     "ISO 3741 prints: 1.26 dB for a 6 dB margin and 0.46 dB for a 10 dB one",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_printed_k1_clamps() -> Outcome:
     levels = np.full(_K1_CLAMP_BANDS_HZ.size, _K1_SIGNAL_DB)
@@ -952,6 +990,7 @@ def _chk_printed_k1_clamps() -> Outcome:
             "re-evaluate Equation (14) at the clamped margin instead of "
             "taking the rounded constant the clause writes"
         ),
+        cells=correction.size,
     )
 
 
@@ -960,6 +999,7 @@ def _chk_printed_k1_clamps() -> Outcome:
     "ISO 11957:1996 6.4 and 6.7 with ISO 3741:2010 9.1.2 (PDF p. 29, printed folio 20)",
     "The two clauses that spend that correction: the internal noise level at "
     "the two edges of its 6 dB to 10 dB window, and the insulation of 6.4",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_printed_k1_reaches_both_clauses() -> Outcome:
     # The window of 6.7 and the band thresholds of ISO 3741 share the numbers
@@ -995,6 +1035,7 @@ def _chk_printed_k1_reaches_both_clauses() -> Outcome:
             "for D_p (+/-0.005 dB, half of the last digit printed)"
         ),
         computed_label=f"worst departure {worst:.4f} dB over the five values",
+        cells=printed.size,
     )
 
 
@@ -1004,6 +1045,7 @@ def _chk_printed_k1_reaches_both_clauses() -> Outcome:
     "(PDF p. 24, printed folio 16)",
     "Clause 8 is ISO 717-1 with D_p written where that standard writes R, so "
     "its printed example rates 30 (-2; -3) dB on an unfavourable sum of 31.8 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_clause_eight_on_the_iso717_example() -> Outcome:
     printed = ref.ISO717_1_ANNEX_C_EXPECTED
@@ -1039,6 +1081,7 @@ def _chk_clause_eight_on_the_iso717_example() -> Outcome:
     "(PDF p. 24, printed folio 16)",
     "The summation term of the Annex A estimate against the two printed "
     "sums, 28.308 dB and 26.859 dB, over sixteen bands each",
+    basis=Basis.MASK,
 )
 def _chk_annex_a_on_the_printed_sums() -> Outcome:
     # The table truncates, so the acceptance band is one-sided: a correct
@@ -1087,6 +1130,7 @@ def _chk_annex_a_on_the_printed_sums() -> Outcome:
     "PDF p. 3, printed folio 3 of 4",
     "A meeting pod measured in a 200 m3 reverberation room and rated by the "
     "issuing laboratory at D_p,w = 32 dB",
+    basis=Basis.RECORD,
 )
 def _chk_sgs_pod_rating() -> Outcome:
     # The report prints the rating and nothing else of the single-number set,
@@ -1110,6 +1154,7 @@ def _chk_sgs_pod_rating() -> Outcome:
     "ISO 11957:1996 clause 8 in AGH report 5.5.130. (2023), PDF p. 10, printed folio 10 of 10",
     "An acoustic booth measured in a 180.4 m3 reverberation room and rated "
     "by the issuing laboratory at D_p,w = 22 dB",
+    basis=Basis.RECORD,
 )
 def _chk_agh_booth_rating() -> Outcome:
     rating = ph.noise_control.weighted_cabin_insulation(
@@ -1134,6 +1179,7 @@ def _chk_agh_booth_rating() -> Outcome:
     "printed folio 11 of 12",
     "A telephone booth whose insulation is tabulated to whole decibels, "
     "rated by the issuing laboratory at D_p,w = 30 dB",
+    basis=Basis.RECORD,
 )
 def _chk_euronova_booth_rating() -> Outcome:
     # The plotted curve on the same card carries finer values than the table,
@@ -1162,6 +1208,8 @@ def _chk_euronova_booth_rating() -> Outcome:
     "PDF pp. 319 to 323, printed folios 307 to 311",
     "The A-weighted estimate over six octave bands: the two totals the "
     "example prints, 108.4 dBA and 89.8 dBA, are 18.6 dB apart",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_annex_a_on_barron_example() -> Outcome:
     # A machine enclosure predicted by the book's own model rather than a cabin
@@ -1226,6 +1274,7 @@ _BARRON_POWER_BANDS = _BOOK_OCTAVES_HZ != oracle.BARRON_TABLE_7_5_INCONSISTENT_B
     "Barron (2003) Table 7-5, PDF p. 320, printed folio 308",
     "ISO 11546-1:1995 Eq. (3): D_p band by band from the two printed sound "
     "pressure spectra, against the printed insertion loss row",
+    basis=Basis.RECORD,
 )
 def _chk_barron_pressure_bands() -> Outcome:
     result = ph.noise_control.enclosure_sound_pressure_insulation(
@@ -1250,6 +1299,8 @@ def _chk_barron_pressure_bands() -> Outcome:
     "Barron (2003) Example 7-8, PDF pp. 321 and 323, printed folios 309 and 311",
     "ISO 11546-1:1995 Eq. (4): D_pA from the same two band spectra, against "
     "the difference of the printed 108.4 dBA and 89.8 dBA",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_barron_a_weighted_insulation() -> Outcome:
     result = ph.noise_control.enclosure_sound_pressure_insulation(
@@ -1278,6 +1329,8 @@ def _chk_barron_a_weighted_insulation() -> Outcome:
     "ISO 11546-1:1995 Annex C: the estimate formed from the unenclosed "
     "spectrum and the printed insertion loss lands on the same printed "
     "difference of A-weighted levels",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_barron_annex_c_estimate() -> Outcome:
     estimate = ph.noise_control.estimated_a_weighted_enclosure_insulation(
@@ -1301,6 +1354,7 @@ def _chk_barron_annex_c_estimate() -> Outcome:
     "ISO 11546-1:1995 Eq. (1): D_W from the printed sound power levels with "
     "and without the enclosure, in the five bands where the table closes on "
     "itself",
+    basis=Basis.RECORD,
 )
 def _chk_barron_power_bands() -> Outcome:
     keep = _BARRON_POWER_BANDS
@@ -1327,6 +1381,7 @@ def _chk_barron_power_bands() -> Outcome:
     "printed folios 125 and 131",
     "ISO 11546-1:1995 Annex C: the A-weighted reduction of four enclosure "
     "cases, within the decibel the book's own pairwise addition costs",
+    basis=Basis.RECORD,
 )
 def _chk_harris_estimated_reduction() -> Outcome:
     worst = 0.0
@@ -1353,6 +1408,7 @@ def _chk_harris_estimated_reduction() -> Outcome:
     "ISO 717-1:2020 Annex C, Table C.1, PDF p. 23, printed folio 17",
     "ISO 11546-1:1995 7.4 rates D_W the way ISO 717-1 rates R, and the "
     "printed calculation example reads through that pass-through unchanged",
+    basis=Basis.RECORD,
 )
 def _chk_iso717_pass_through() -> Outcome:
     rated = ph.noise_control.weighted_enclosure_insulation(
@@ -1376,6 +1432,7 @@ def _chk_iso717_pass_through() -> Outcome:
     "ISO 11546-1:1995 9.4 states every result rounded to the nearest integer "
     "and names no rule; the rule this rounding follows is Rule A, the even "
     "multiple, which the annex calls generally preferable",
+    basis=Basis.RECORD,
 )
 def _chk_iso80000_rounding() -> Outcome:
     examples = rounding.ISO80000_1_ANNEX_B_ROUNDINGS.values()
@@ -1400,6 +1457,7 @@ def _chk_iso80000_rounding() -> Outcome:
     "ISO 11546-1:1995 Eq. (2): the A-weighted total of an octave sound power "
     "spectrum, read as the insulation against a reference that carries its "
     "energy in the 1 kHz band alone",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_suva_a_weighted_total() -> Outcome:
     # The A-weighting correction is zero at 1 kHz by definition, so a

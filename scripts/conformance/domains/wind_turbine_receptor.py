@@ -46,7 +46,7 @@ from phonometry._internal import weighting_tables
 from phonometry.environment.assessment import wind_turbine_receptor as wtr
 from phonometry.environment.propagation.air_absorption import air_attenuation
 
-from ..registry import Outcome, count, numeric, record, register
+from ..registry import Basis, Outcome, count, numeric, record, register
 
 if TYPE_CHECKING:
     from numpy.typing import ArrayLike
@@ -77,7 +77,10 @@ _AM = "Wind turbine amplitude modulation (IEC TS 61400-11-2 clause 13)"
 # Annex K
 # ---------------------------------------------------------------------------
 @register(
-    _WT, "IEC TS 61400-11-2:2024 Table K.1", "Wind speed at 10 m from 120 m, every cell"
+    _WT,
+    "IEC TS 61400-11-2:2024 Table K.1",
+    "Wind speed at 10 m from 120 m, every cell",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_k1() -> Outcome:
     computed = [
@@ -96,6 +99,7 @@ def _chk_k1() -> Outcome:
     _WT,
     "IEC TS 61400-11-2:2024 Table K.2",
     "Shear exponent from 10 m and 120 m, every cell and every blank",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_k2() -> Outcome:
     low, high = env.TYPICAL_WIND_SHEAR_EXPONENT_RANGE
@@ -128,7 +132,10 @@ def _chk_k2() -> Outcome:
 
 
 @register(
-    _WT, "IEC TS 61400-11-2:2024 Table K.3", "Roughness length of four terrains, m"
+    _WT,
+    "IEC TS 61400-11-2:2024 Table K.3",
+    "Roughness length of four terrains, m",
+    basis=Basis.RECORD,
 )
 def _chk_k3() -> Outcome:
     return record(
@@ -140,6 +147,7 @@ def _chk_k3() -> Outcome:
     _WT,
     "IEC TS 61400-11-2:2024 9.3.2.1 with IEC 61400-11:2012 Equation (29)",
     "Hub-height wind speed brought back to 10 m over z0ref = 0.05 m, m/s",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_log_profile() -> Outcome:
     v_hub = 6.0 * math.log(120.0 / 0.05) / math.log(10.0 / 0.05)
@@ -158,6 +166,7 @@ _TYPE_B = np.array([0.3, 0.4, 0.5])
     _WT,
     "IEC TS 61400-11-2:2024 Equations (1) to (5)",
     "Combined uncertainty of an energy-averaged bin of three intervals, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_bin_uncertainty() -> Outcome:
     binned = env.bin_sound_levels(
@@ -179,6 +188,7 @@ def _chk_bin_uncertainty() -> Outcome:
     _WT,
     "IEC TS 61400-11-2:2024 Equations (6) and (7)",
     "Turbine level and its uncertainty 5 dB over the background, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_background() -> Outcome:
     result = env.turbine_sound_levels(
@@ -208,6 +218,7 @@ def _chk_background() -> Outcome:
     _WT,
     "IEC TS 61400-11-2:2024 11.7",
     "Turbine level of a total 2 dB over the background: the suggested 3 dB correction, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_three_db_rule() -> Outcome:
     result = env.turbine_sound_levels([42.0], [40.0])
@@ -218,6 +229,7 @@ def _chk_three_db_rule() -> Outcome:
     _WT,
     "IEC TS 61400-11-2:2024 Table 3",
     "Type B uncertainty examples: typical range and standard uncertainty, dB",
+    basis=Basis.RECORD,
 )
 def _chk_table3() -> Outcome:
     published = env.EXAMPLE_TYPE_B_UNCERTAINTIES_DB
@@ -241,6 +253,7 @@ def _chk_table3() -> Outcome:
     _WT,
     "IEC TS 61400-11-2:2024 Equations (10) and (11)",
     "Combined uncertainty of a prediction over three turbines, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_prediction() -> Outcome:
     levels = np.array([35.0, 32.0, 28.0])
@@ -256,6 +269,7 @@ def _chk_prediction() -> Outcome:
     _WT,
     "IEC TS 61400-11-2:2024 9.3.2.3",
     "Sound relevant turbines of six at 35, 33, 32, 25, 20 and 18 dB",
+    basis=Basis.RECORD,
 )
 def _chk_relevant() -> Outcome:
     result = env.sound_relevant_turbines([35.0, 33.0, 32.0, 25.0, 20.0, 18.0])
@@ -288,6 +302,7 @@ def _iso_9613_1_db_per_km(humidity: float) -> np.ndarray:
     _WT,
     "IEC TS 61400-11-2:2024 Table C.1",
     "Impedance classes A to H: flow resistivity, Nordtest classes and ground",
+    basis=Basis.RECORD,
 )
 def _chk_table_c1() -> Outcome:
     published = env.LOW_FREQUENCY_GROUND_IMPEDANCE_CLASSES
@@ -315,6 +330,7 @@ def _chk_table_c1() -> Outcome:
     _WT,
     "IEC TS 61400-11-2:2024 Tables C.2, C.3 and C.5",
     "Ground correction, air attenuation, facade insulation and the Swedish curve",
+    basis=Basis.RECORD,
 )
 def _chk_c_tables() -> Outcome:
     pairs: list[tuple[object, tuple[float, ...]]] = [
@@ -339,6 +355,7 @@ def _chk_c_tables() -> Outcome:
     "IEC TS 61400-11-2:2024 Table C.2 with ISO 9613-1",
     "Air attenuation at 125 Hz to 200 Hz: ISO 9613-1 at 10 degrees C and 70 % "
     "at the nominal band centres",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_c2_iso_70() -> Outcome:
     return _worst_cell(
@@ -354,6 +371,7 @@ def _chk_c2_iso_70() -> Outcome:
     "IEC TS 61400-11-2:2024 Table C.2 with BEK nr. 135:2019 Table 1.4",
     "Air attenuation at 10 Hz to 100 Hz: the cells of Table C.2 are those of the "
     "Danish order's Table 1.4, 10 degC and 80 %",
+    basis=Basis.RECORD,
 )
 def _chk_c2_iso_80() -> Outcome:
     """The 10 Hz to 100 Hz cells of Table C.2 are the Danish order's.
@@ -377,6 +395,7 @@ def _chk_c2_iso_80() -> Outcome:
     _WT,
     "IEC TS 61400-11-2:2024 Table C.4",
     "A-weighting row, 10 Hz to 200 Hz, against IEC 61672-1:2013 Table 3",
+    basis=Basis.RECORD,
 )
 def _chk_c4_a_weighting() -> Outcome:
     table = {row[0]: row[1] for row in weighting_tables.WEIGHTING_TABLE3}
@@ -396,6 +415,7 @@ def _chk_c4_a_weighting() -> Outcome:
     _WT,
     "IEC TS 61400-11-2:2024 Equation (C.1)",
     "Indoor A-weighted 63 Hz level of 95 dB at 500 m from a 100 m hub, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_c1() -> Outcome:
     slant = math.hypot(500.0, 100.0)
@@ -427,6 +447,7 @@ def _chk_c1() -> Outcome:
     _WT,
     "IEC TS 61400-11-2:2024 Equation (J.1)",
     "Emergence of a 44.5 dB ambient over 41 dB, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_emergence() -> Outcome:
     result = env.sound_emergence([44.5], [41.0])
@@ -437,6 +458,7 @@ def _chk_emergence() -> Outcome:
     _WT,
     "IEC TS 61400-11-2:2024 Figure A.1",
     "Amplitude modulation adjustment at the grid points the curve meets",
+    basis=Basis.RECORD,
 )
 def _chk_figure_a1() -> Outcome:
     matching = sum(
@@ -456,6 +478,7 @@ def _chk_figure_a1() -> Outcome:
     _WT,
     "IEC TS 61400-11-2:2024 Table A.1 and A.2",
     "Tonal adjustment at each limit of the mean audibility, both step sizes",
+    basis=Basis.RECORD,
 )
 def _chk_table_a1() -> Outcome:
     checks = [
@@ -475,6 +498,7 @@ def _chk_table_a1() -> Outcome:
     _WT,
     "IEC TS 61400-11-2:2024 A.1",
     "Rating level with the most severe adjustment alone, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_rating() -> Outcome:
     result = env.wind_turbine_rating_level(
@@ -498,6 +522,7 @@ def _search_khz(distance: float, temperature: float, humidity: float) -> float:
     _WT,
     "IEC TS 61400-11-2:2024 Table 7",
     "Upper tone search frequency, the four rows printed at their own atmosphere",
+    basis=Basis.RECORD,
 )
 def _chk_table7() -> Outcome:
     matching = total = 0
@@ -516,6 +541,7 @@ def _chk_table7() -> Outcome:
     _WT,
     "IEC TS 61400-11-2:2024 Table 7, fourth row",
     "The row printed at 10 degrees C and 80 %, reproduced at -10 degrees C",
+    basis=Basis.RECORD,
 )
 def _chk_table7_misprint() -> Outcome:
     _, humidity, row = oracle.WT_TABLE7_ROWS[oracle.WT_TABLE7_MISPRINTED_ROW]
@@ -551,6 +577,7 @@ def _sample_row(band: int) -> Outcome:
     _AM,
     "IOA AMWG reference code v1.4, sample Sample-50_200Hz",
     "Prominence, fundamental modulation frequency and 10 s AM of band 1",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_sample_1() -> Outcome:
     return _sample_row(1)
@@ -560,6 +587,7 @@ def _chk_sample_1() -> Outcome:
     _AM,
     "IOA AMWG reference code v1.4, sample Sample-100_400Hz",
     "Prominence, fundamental modulation frequency and 10 s AM of band 2",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_sample_2() -> Outcome:
     return _sample_row(2)
@@ -569,6 +597,7 @@ def _chk_sample_2() -> Outcome:
     _AM,
     "IOA AMWG reference code v1.4, sample Sample-200_800Hz",
     "Prominence, fundamental modulation frequency and 10 s AM of band 3",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_sample_3() -> Outcome:
     return _sample_row(3)
@@ -578,6 +607,7 @@ def _chk_sample_3() -> Outcome:
     _AM,
     "IOA AMWG sample band filtering workbook",
     "A-weighted sums of seven one-third-octave bands, rounded to 0.1 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_band_sums() -> Outcome:
     levels = np.asarray(oracle.IOA_BAND_EXAMPLE_UNWEIGHTED_TENTHS_DB) / 10.0
@@ -601,6 +631,7 @@ def _chk_band_sums() -> Outcome:
     _AM,
     "IOA AMWG reference code v1.4, synthetic 10 s blocks",
     "Status, prominence, fundamental and depth of nine designed blocks",
+    basis=Basis.RECORD,
 )
 def _chk_synthetic_blocks() -> Outcome:
     matching = 0
@@ -649,6 +680,7 @@ def _period(index: int) -> env.ModulationPeriod:
     _AM,
     "IOA AMWG reference code v1.4, 10 min rating",
     "90th percentile of 36 valid 10 s blocks, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_period_36() -> Outcome:
     rating = oracle.IOA_PERIOD_CASES[0][3]
@@ -659,6 +691,7 @@ def _chk_period_36() -> Outcome:
     _AM,
     "IOA AMWG reference code v1.4 with IEC TS 61400-11-2:2024 13.6.2.2",
     "A period of exactly 30 valid blocks is rated, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_period_30() -> Outcome:
     rating = oracle.IOA_PERIOD_CASES[1][3]
@@ -669,6 +702,7 @@ def _chk_period_30() -> Outcome:
     _AM,
     "IEC TS 61400-11-2:2024 13.6.3 (the IOA code discards the period)",
     "A period of 29 valid blocks is rated 0 dB and kept, dB",
+    basis=Basis.RECORD,
 )
 def _chk_period_29() -> Outcome:
     period = _period(2)
@@ -684,6 +718,7 @@ def _chk_period_29() -> Outcome:
     _AM,
     "IOA AMWG reference code v1.4 with IEC TS 61400-11-2:2024 13.6.3",
     "Mean and mode fundamental of a rated period, 20 of 36 valid blocks at 0.7 Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_period_frequencies() -> Outcome:
     indices, _, _, mean, mode = oracle.IOA_PERIOD_FREQUENCY_CASE

@@ -70,6 +70,7 @@ if TYPE_CHECKING:
     from phonometry.room.spatial_decay import EvaluatedRegion
 
 from ..registry import (
+    Basis,
     Outcome,
     count,
     numeric,
@@ -117,6 +118,7 @@ def _keep(region: EvaluatedRegion) -> np.ndarray:
     "ISO 14257:2001 Eq. (2)",
     "The free-field reference curve falls 6 dB per distance doubling and "
     "passes 11 dB under the source power at 1 m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_reference_curve() -> Outcome:
     ref = ph.room.reference_distribution_value([1.0, 2.0, 4.0])
@@ -131,6 +133,7 @@ def _chk_reference_curve() -> Outcome:
     "ISO 14257:2001 Annex C, Table C.6 EXAMPLE",
     "The Annex B correction reproduces all 66 printed values of the "
     "corrected distribution curve",
+    basis=Basis.RECORD,
 )
 def _chk_table_c6() -> Outcome:
     worst = 0.0
@@ -156,6 +159,8 @@ def _chk_table_c6() -> Outcome:
     "ISO 14257:2001 Annex C, Table C.6 last column",
     "The A-weighted pink-noise normalisation of Eq. (4), with the printed "
     "6.2 dB, reproduces the eleven printed values to within 0.1 dB",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_table_c6_normalized() -> Outcome:
     # 0.1 dB and not the printed 0.05: the 6.2 dB Eq. (4) prints is the
@@ -209,6 +214,7 @@ _PRINTED_OFFSET_CELLS_OUTSIDE = 9
     "normalised exactly: Eq. (3) under the Table 1 weights lands all fourteen "
     "printed values inside their rounding where the printed constant lands "
     "nine of them one unit high",
+    basis=Basis.RECORD,
 )
 def _chk_equation_four_offset_against_annex_c() -> Outcome:
     # Eq. (3) with the Table 1 weights as the machine spectrum is Eq. (4) with
@@ -288,6 +294,7 @@ def _chk_equation_four_offset_against_annex_c() -> Outcome:
     "ISO 14257:2001 Eq. (5) / Annex C, Table C.7 EXAMPLE",
     "The rate of spatial decay reproduces all 18 printed values, in three "
     "distance ranges and six octave bands",
+    basis=Basis.RECORD,
 )
 def _chk_table_c7() -> Outcome:
     worst = 0.0
@@ -316,6 +323,7 @@ def _chk_table_c7() -> Outcome:
     "ISO 14257:2001 Eqs. (6) and (7) / Annex C, Table C.9 EXAMPLE",
     "The excess of sound pressure level reproduces all 18 printed values "
     "from the uncorrected curve of Table C.5",
+    basis=Basis.RECORD,
 )
 def _chk_table_c9() -> Outcome:
     worst = 0.0
@@ -344,6 +352,7 @@ def _chk_table_c9() -> Outcome:
     "ISO 14257:2001 Annex C (C.1 against Tables C.7 and C.9)",
     "The annex applies its own Annex B correction to DL2 and not to DLf, "
     "which the two tables disagree about by more than a decibel",
+    basis=Basis.RECORD,
 )
 def _chk_annex_c_is_inconsistent() -> Outcome:
     swapped = 0
@@ -374,6 +383,7 @@ def _chk_annex_c_is_inconsistent() -> Outcome:
     "ISO 14257:2001 Eq. (5) against Eq. (8)",
     "The factor Eq. (5) prints, 0.3, is the logarithm of two rounded, which "
     "Eq. (8) prints in full one page later",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_printed_factor() -> Outcome:
     return numeric(
@@ -390,6 +400,7 @@ def _chk_printed_factor() -> Outcome:
     "ISO 14257:2001 Table 1",
     "The A-weighted pink-noise spectrum weights the six octave bands the "
     "way Table 1 prints them",
+    basis=Basis.RECORD,
 )
 def _chk_table_one() -> Outcome:
     labels = ("125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz")
@@ -405,6 +416,7 @@ def _chk_table_one() -> Outcome:
     "ISO 14257:2001 Annex B, Eq. (B.4)",
     "A source with its acoustical centre on the floor radiates into a half "
     "space, which is 3 dB over the free field",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_floor_reflection() -> Outcome:
     free = ph.room.reference_distribution_value([4.0])[0]
@@ -428,6 +440,7 @@ def _chk_floor_reflection() -> Outcome:
     "ISO 14257:2001 Annex A (PDF pages 24 and 25, printed folios 14 and 15)",
     "The limits a test source is qualified against are the ones the normative "
     "annex prints",
+    basis=Basis.RECORD,
 )
 def _chk_annex_a_limits() -> Outcome:
     printed = {
@@ -458,6 +471,7 @@ def _chk_annex_a_limits() -> Outcome:
     "ISO 14257:2001 C.3 (PDF page 29, printed folio 19)",
     "The source the annex declares as qualified is inside both limits it is "
     "declared against",
+    basis=Basis.RECORD,
 )
 def _chk_annex_c_source_qualifies() -> Outcome:
     # The annex prints "maximum directivity index: 4,4 dB; maximum sound power
@@ -483,6 +497,7 @@ def _chk_annex_c_source_qualifies() -> Outcome:
     "ISO 14257:2001 Annex C, Table C.2 last column (PDF page 28, printed folio 18)",
     "The A-weighted sound power level of the test source is the energy sum of "
     "its six printed octave bands under the Table 1 weights",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_table_c2_a_weighted() -> Outcome:
     # Equation (4) is that energy sum less 6.2 dB, so adding the offset back
@@ -513,6 +528,7 @@ def _chk_table_c2_a_weighted() -> Outcome:
     "Equation (8) over the printed curves does not give the printed tables, "
     "and two printings print the same numbers, so the annex is inconsistent "
     "here rather than mis-set",
+    basis=Basis.RECORD,
 )
 def _chk_equation_eight_leaves_table_c11() -> Outcome:
     # Both inputs are printed curves, so the count and the spread are the
@@ -599,6 +615,7 @@ def _suva_range(column: str, region: EvaluatedRegion) -> tuple[np.ndarray, np.nd
     "Suva 66008.f (2006) Tableau 2 and Figure 7 (PDF page 13, printed page 11)",
     "Equation (5) reproduces the 21 decay rates a Swiss workroom survey "
     "prints, in three distance ranges and seven columns",
+    basis=Basis.RECORD,
 )
 def _chk_suva_decay() -> Outcome:
     worst = 0.0
@@ -626,6 +643,7 @@ def _chk_suva_decay() -> Outcome:
     "Suva 66008.f (2006) Tableau 2 and Figure 7 (PDF page 13, printed page 11)",
     "Equations (6) and (7) reproduce the 21 printed values of the excess over "
     "a free field from the same measured curve",
+    basis=Basis.RECORD,
 )
 def _chk_suva_excess() -> Outcome:
     worst = 0.0
@@ -652,6 +670,8 @@ def _chk_suva_excess() -> Outcome:
     "printed page 11)",
     "The free-field reference the survey measured its excess against, "
     "recovered from its 21 printed values, is the whole sphere",
+    basis=Basis.PROPAGATED,
+    terms=21,
 )
 def _chk_suva_reference_offset() -> Outcome:
     # A wrong reference offset shifts every DLf by the same constant, so the
@@ -679,6 +699,7 @@ def _chk_suva_reference_offset() -> Outcome:
     "11, printed page 9)",
     "The three distance ranges hold every one of the 23 measurement radii the "
     "same page lists",
+    basis=Basis.RECORD,
 )
 def _chk_suva_regions() -> Outcome:
     # 6.2 writes the regions as "from 1 m to d1", "from d1 to d2" and "from
@@ -712,6 +733,7 @@ _IFA_DISTANCES_M = np.array(spatial.IFA_LSA_01_234_DISTANCES_M)
     "printed folios 17 and 18)",
     "Equation (5) reproduces the decay rate a German guidance sheet prints "
     "for four octave bands measured at four distances",
+    basis=Basis.RECORD,
 )
 def _chk_ifa_decay() -> Outcome:
     worst = 0.0
@@ -737,6 +759,7 @@ def _chk_ifa_decay() -> Outcome:
     "printed folios 17 and 18)",
     "The 2 kHz level difference the result table prints, 4.7 dB, is not the "
     "one its own decay rate was computed from",
+    basis=Basis.RECORD,
 )
 def _chk_ifa_defective_difference() -> Outcome:
     # Tab. 4.4 prints 75.3 dB and 71.0 dB at the second and third positions, a
@@ -769,6 +792,7 @@ def _chk_ifa_defective_difference() -> Outcome:
     "79, 82, 93 and 105)",
     "The fitting density of NOTE 3 of 6.2.2 reproduces the four values an "
     "independent VDI 3760 tool printed for surveyed workrooms",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_probst_fitting_density() -> Outcome:
     # The tables print three decimals, so half a unit in the last place is what
@@ -795,6 +819,7 @@ def _chk_probst_fitting_density() -> Outcome:
     "ISO 11690-3:1998 Annex C, Table C.2 EXAMPLE",
     "The level increase at a machine's own workstation is the ISO 3744 "
     "environmental correction, which reproduces seven of the eight rows",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_annex_c_of_11690() -> Outcome:
     printed = prediction.ANNEX_C_MACHINES_DB
@@ -824,6 +849,7 @@ def _chk_annex_c_of_11690() -> Outcome:
     "ISO 11690-3:1998 Annex C, Figure C.1 (the eighth machine)",
     "M8 needs more increase than the diagram can show, and the table "
     "prints the edge of the diagram instead",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_m8_off_the_chart() -> Outcome:
     power, emission, _, _ = prediction.ANNEX_C_M8_DB
@@ -847,6 +873,7 @@ def _chk_m8_off_the_chart() -> Outcome:
     "ISO 11690-3:1998 Table E.1",
     "Each category of prediction method admits the levels of detail "
     "Table E.1 lists and refuses the rest",
+    basis=Basis.RECORD,
 )
 def _chk_table_e1() -> Outcome:
     cases: dict[str, tuple[Literal["1", "2a", "2b", "2c"], int, int, int, bool]] = {
@@ -873,6 +900,7 @@ def _chk_table_e1() -> Outcome:
     "ISO 11690-3:1998 4.3 against ISO 14257 Annex C",
     "The middle-range decay of the worked example falls inside the 2 dB to "
     "5 dB the guidance says to expect",
+    basis=Basis.RECORD,
 )
 def _chk_typical_range() -> Outcome:
     low, high = ph.room.typical_decay_range("middle")
@@ -1026,6 +1054,7 @@ def _annex_b_case_b(new_machine: _Machine) -> dict[str, float]:
     "printed folios 16 to 18, PDF pp. 26 to 28)",
     "Case A: what the two workstations hear once the two new machines are "
     "installed, at the positions the annex prints",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_annex_b_case_a() -> Outcome:
     computed = _annex_b_case_a()
@@ -1040,6 +1069,7 @@ def _chk_annex_b_case_a() -> Outcome:
     "printed folio 18, PDF p. 28)",
     "Case B: the six levels printed for the two machines on offer, at the "
     "three workstation positions",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_annex_b_case_b() -> Outcome:
     worst = 0.0
@@ -1080,6 +1110,7 @@ def _chk_annex_b_case_b() -> Outcome:
     "printing, printed folios 16 and 18)",
     "The results of Annex B belong to the positions Figure B.1 draws, and "
     "not to the ones the two workstation tables put the same labels on",
+    basis=Basis.RECORD,
 )
 def _chk_annex_b_labels() -> Outcome:
     computed = {
@@ -1132,6 +1163,7 @@ def _chk_annex_b_labels() -> Outcome:
     "printing, printed folio 20, PDF p. 30)",
     "The level at a machine's own workstation rounds to the printed integer "
     "for all seven machines the diagram of Figure C.1 can show",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_annex_c_level_of_11690() -> Outcome:
     # Table C.1 (printed folio 19), as sound power level and emission level in
@@ -1161,6 +1193,7 @@ def _chk_annex_c_level_of_11690() -> Outcome:
     "ISO 11690-3:1998 4.3 (BS EN printing, printed folios 2 and 3, PDF pp. 12 and 13)",
     "The bounds the clause prints for the two descriptors, region by region, "
     "with the five it leaves open left open",
+    basis=Basis.RECORD,
 )
 def _chk_clause_43_ranges() -> Outcome:
     printed: dict[str, tuple[float | None, float | None]] = {
@@ -1219,6 +1252,7 @@ def _ifa_absorption_area_m2() -> list[float]:
     "IFA-LSA 01-234 (2020) Tab. 4.2 (printed folio 14, PDF p. 14)",
     "The equivalent absorption area of a 6 000 m3 production hall, from the "
     "reverberation times measured in it",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_ifa_absorption_area() -> Outcome:
     labels = ("500 Hz", "1 kHz", "2 kHz", "4 kHz")
@@ -1233,6 +1267,7 @@ def _chk_ifa_absorption_area() -> Outcome:
     "IFA-LSA 01-234 (2020) Tab. 4.2 (printed folio 14, PDF p. 14)",
     "The mean absorption coefficient of the same hall, which is that area "
     "over the 2 200 m2 of boundary the sheet works out from its dimensions",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_ifa_mean_absorption() -> Outcome:
     labels = ("500 Hz", "1 kHz", "2 kHz", "4 kHz")
@@ -1256,6 +1291,8 @@ def _chk_ifa_mean_absorption() -> Outcome:
     "and 200, PDF pp. 203 and 204)",
     "Nine machines around one assembly bench add on a power basis to the two "
     "printed totals, and to the benefit of treating the ceiling",
+    basis=Basis.PROPAGATED,
+    terms=9,
 )
 def _chk_energy_addition_at_a_workstation() -> Outcome:
     # I. L. Ver and L. L. Beranek (eds.), Noise and Vibration Control
@@ -1304,6 +1341,7 @@ def _chk_energy_addition_at_a_workstation() -> Outcome:
     "pp. 319 to 321)",
     "The level at the operator in six octave bands, with the direct term as "
     "the statement and the worked line write it, Q/(4 pi r^2)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_barron_example_7_8() -> Outcome:
     labels = ("125 Hz", "250 Hz", "500 Hz", "1 kHz", "2 kHz", "4 kHz")
@@ -1332,6 +1370,7 @@ def _chk_barron_example_7_8() -> Outcome:
     "Barron (2003) Table 7-5 against itself (printed folio 308, PDF p. 320)",
     "The room constant printed at 2 kHz is the one a mean absorption of "
     "0.041 gives, and not the 0.043 the row above it prints",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_barron_table_7_5_absorption_row() -> Outcome:
     surface = enclosure.BARRON_EXAMPLE_7_8_SURFACE_M2
@@ -1357,6 +1396,7 @@ def _chk_barron_table_7_5_absorption_row() -> Outcome:
     "Barron (2003) Example 7-6 (printed folio 298, PDF p. 310)",
     "The level in a paper mill refiner room, from the room constant the "
     "example works out and a directivity factor of 2",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_barron_example_7_6() -> Outcome:
     room_constant = float(

@@ -46,6 +46,7 @@ import reference_data as ref
 from phonometry import hearing
 
 from ..registry import (
+    Basis,
     Outcome,
     count,
     numeric,
@@ -108,6 +109,7 @@ def _table[K](
     _ISO8253,
     "ISO 8253-1:2010 Table 2",
     "Maximum permissible ambient levels for air conduction, three test ranges",
+    basis=Basis.RECORD,
 )
 def _chk_table_2() -> Outcome:
     """25 bands from 31.5 Hz to 8 kHz for 125 Hz, 250 Hz and 500 Hz."""
@@ -122,6 +124,7 @@ def _chk_table_2() -> Outcome:
     _ISO8253,
     "ISO 8253-1:2010 Table 3",
     "Average sound attenuation of the supra-aural, ER-3A and HDA 200 earphones",
+    basis=Basis.RECORD,
 )
 def _chk_table_3() -> Outcome:
     """72 printed cells and the three dashes of the HDA 200 below 63 Hz."""
@@ -134,6 +137,7 @@ def _chk_table_3() -> Outcome:
     _ISO8253,
     "ISO 8253-1:2010 Table 4",
     "Maximum permissible ambient levels for bone conduction, two test ranges",
+    basis=Basis.RECORD,
 )
 def _chk_table_4() -> Outcome:
     """25 bands from 31.5 Hz to 8 kHz for 125 Hz and 250 Hz."""
@@ -148,6 +152,7 @@ def _chk_table_4() -> Outcome:
     _ISO8253,
     "ISO 8253-1:2010 11.1",
     "The limit at 1 kHz with each adjustment of 11.1 and the NOTE to Table 2",
+    basis=Basis.RECORD,
 )
 def _chk_adjustments() -> Outcome:
     """23 dB; + (37 - 15) dB for the ER-3A; + 8 dB for +5 dB; + 10 dB of HL."""
@@ -173,6 +178,7 @@ def _chk_adjustments() -> Outcome:
     _ISO8253,
     "ISO 8253-1:2010 A.3.3",
     "Audiometer standard uncertainty, air conduction up to 4 kHz, 5 dB steps",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_a33() -> Outcome:
     """sqrt((3/sqrt 3)^2 + (2.5/sqrt 3)^2) dB, which A.3.3 prints as 2.3 dB."""
@@ -190,6 +196,7 @@ def _chk_a33() -> Outcome:
     _ISO8253,
     "ISO 8253-1:2010 A.3.4",
     "Transducer standard uncertainty up to and above 4 kHz",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_a34() -> Outcome:
     """sqrt(1.5^2 + 2.5^2) = 2.9 dB and sqrt(2.5^2 + 3^2) = 3.9 dB, each +/-0.05."""
@@ -204,6 +211,7 @@ def _chk_a34() -> Outcome:
         places=3,
         expected_label=f"{low:g} dB up to 4 kHz and {high:g} dB above, each +/-0.05 dB",
         computed_label=f"{below:.4f} dB and {above:.4f} dB",
+        cells=2,
     )
 
 
@@ -212,6 +220,7 @@ def _chk_a34() -> Outcome:
     "ISO 8253-1:2010 Table A.2",
     "The four components, combined and expanded uncertainty, air conduction "
     "below 4 kHz, no masking",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_table_a2() -> Outcome:
     """2.5, 2.3, 2.9 and 2.0 dB; u = 4.9 dB and U = 10 dB, rounded to the
@@ -242,6 +251,7 @@ def _chk_table_a2() -> Outcome:
     _ISO8253,
     "ISO 8253-1:2010 6.2.4.2",
     "Ascending method: three responses at one level out of five ascents",
+    basis=Basis.RECORD,
 )
 def _chk_ascending() -> Outcome:
     """Ascents ending at 35, 30, 30, 35 and 30 dB: 30 dB, answered 3 times of 5."""
@@ -253,6 +263,7 @@ def _chk_ascending() -> Outcome:
     _ISO8253,
     "ISO 8253-1:2010 6.2.4.3",
     "Bracketing method: mean of the two averages to the nearest 5 dB step",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_bracketing() -> Outcome:
     """Ascents 30, 30, 35 dB and descents 35, 35, 35 dB: averages 31.67 dB and
@@ -281,6 +292,7 @@ def _chk_bracketing() -> Outcome:
     _ISO8253,
     "ISO 8253-1:2010 6.3.5",
     "Automatic recording: first reversal and small excursions dropped, rounded up",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_automatic() -> Outcome:
     """Peaks 31, 30.5, 30 dB and valleys 20 dB: 25.25 dB, rounded up to 26 dB.
@@ -321,6 +333,7 @@ def _chk_automatic() -> Outcome:
     _ISO8253,
     "ISO 8253-1:2010 7.5",
     "Sweep-frequency audiometry: three nearest peaks and valleys, rounded",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sweep() -> Outcome:
     """Peaks at 30.6 dB and valleys at 20 dB about 1 kHz: 25.3 dB, then 25 dB."""
@@ -349,6 +362,7 @@ def _chk_sweep() -> Outcome:
     _ISO8253,
     "ISO 8253-1:2010 6.2.3.2, Step 3",
     "Repeat at 1 kHz: 5 dB or less agrees, 10 dB or more retests further",
+    basis=Basis.RECORD,
 )
 def _chk_retest() -> Outcome:
     """25 dB against 30 and 20 dB agrees; against 35 and 15 dB it retests."""
@@ -373,6 +387,7 @@ def _chk_retest() -> Outcome:
     _ISO8253,
     "ISO 8253-1:2010 6.2.3.2",
     "Cross-hearing: a hearing level of 40 dB or more calls for caution",
+    basis=Basis.RECORD,
 )
 def _chk_cross_hearing() -> Outcome:
     """35 dB is below it; 40 dB and 45 dB are 40 dB or more."""
@@ -392,6 +407,7 @@ def _chk_cross_hearing() -> Outcome:
     _ISO8253,
     "ISO 8253-1:2010 8.4",
     "Average vibrotactile threshold, mastoid and forehead placement",
+    basis=Basis.RECORD,
 )
 def _chk_vibrotactile() -> Outcome:
     """40, 60 and 70 dB at 250 Hz, 500 Hz and 1 kHz; about 10 dB lower forehead.
@@ -424,6 +440,7 @@ def _chk_vibrotactile() -> Outcome:
     _ISO8253,
     "ISO 8253-2:2009 Table 2",
     "Maximum permissible ambient levels for sound field audiometry, to 12.5 kHz",
+    basis=Basis.RECORD,
 )
 def _chk_sound_field_table_2() -> Outcome:
     """27 bands from 31.5 Hz to 12.5 kHz for 125 Hz and 250 Hz."""
@@ -439,6 +456,7 @@ def _chk_sound_field_table_2() -> Outcome:
     "ISO 8253-2:2009 Table 2, footnote a",
     "Derived from ISO 8253-1 for binaural listening; the cells equal Table 4 "
     "less 3 dB, an offset the library reads off the two tables",
+    basis=Basis.RECORD,
 )
 def _chk_binaural_derivation() -> Outcome:
     """Every shared cell, 31.5 Hz to 8 kHz, is the bone-conduction limit less 3 dB.
@@ -463,6 +481,7 @@ def _chk_binaural_derivation() -> Outcome:
     _ISO8253,
     "ISO 8253-2:2009 Table B.1",
     "Increase at the nearer ear at 45 and 90 degrees, 125 Hz to 12.5 kHz",
+    basis=Basis.RECORD,
 )
 def _chk_table_b1() -> Outcome:
     """24 rows, the first two below the 200 Hz the text announces (an erratum)."""
@@ -486,6 +505,7 @@ def _chk_table_b1() -> Outcome:
     _ISO8253,
     "ISO 8253-2:2009 Table 1",
     "Allowable field variation by the microphone's front-to-random index",
+    basis=Basis.RECORD,
 )
 def _chk_diffuse_table_1() -> Outcome:
     """5 dB and more allow 5 dB, 4.5 dB allows 4.5 dB, 4 dB allows 4 dB."""
@@ -515,6 +535,7 @@ def _chk_diffuse_table_1() -> Outcome:
     "ISO 8253-2:2009 5.2 c) and 5.4 c)",
     "Axial level difference the inverse distance law gives at 1 m (closed "
     "form; the standard prints no value)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_inverse_distance() -> Outcome:
     """20 lg(1.15/0.85) = 2.626 dB at 0.15 m, 20 lg(1.1/0.9) = 1.743 dB at 0.10 m.
@@ -561,6 +582,7 @@ def _chk_inverse_distance() -> Outcome:
     _ISO4869_3,
     "ISO 4869-3:2007 Table B.1 and B.4",
     "Combined and expanded uncertainty of the typical budget",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_4869_3_budget() -> Outcome:
     """u = sqrt(0.25 + 1 + 0.09 + 0.25 + 0.04) = 1.3 dB, U = 2u = 2.6 dB.
@@ -587,6 +609,7 @@ def _chk_4869_3_budget() -> Outcome:
     _ISO4869_3,
     "ISO 4869-3:2007 5.2.2, Table 1",
     "Allowable field variation, read with the text for an index of 5 dB",
+    basis=Basis.RECORD,
 )
 def _chk_4869_3_table_1() -> Outcome:
     """5 dB allows 5 dB (the text's 'at least 5 dB'), 4.5 dB allows 4 dB."""
@@ -616,6 +639,7 @@ def _chk_4869_3_table_1() -> Outcome:
     _ISO4869_3,
     "ISO 4869-3:2007 Table A.1",
     "Front-to-random index of the fixture, and the bands it may test itself",
+    basis=Basis.RECORD,
 )
 def _chk_4869_3_table_a1() -> Outcome:
     """13 cells; at least 4 dB at 1.25 kHz to 3.15 kHz, 6.3 kHz and 8 kHz."""
@@ -637,6 +661,7 @@ def _chk_4869_3_table_a1() -> Outcome:
     _ISO4869_3,
     "ISO 4869-3:2007 5.1.4",
     "Least acoustic isolation of the fixture in each band, 63 Hz to 8 kHz",
+    basis=Basis.RECORD,
 )
 def _chk_4869_3_isolation() -> Outcome:
     """50 dB to 250 Hz, 65 dB from 315 Hz to 4 kHz, 55 dB above."""

@@ -17,7 +17,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, _fmt, mask, numeric, register
+from ..registry import Basis, Outcome, _fmt, mask, numeric, register
 
 _PROGRAM_LOUDNESS = "Program loudness (ITU-R BS.1770 / EBU R 128)"
 _EBU_FS = 48000
@@ -39,6 +39,7 @@ def _ebu_stereo_steps(segments: tuple[tuple[float, float], ...]) -> np.ndarray:
     _PROGRAM_LOUDNESS,
     "ITU-R BS.1770-5 Annex 1",
     "997 Hz sine at 0 dB FS on the left channel, LKFS",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_bs1770_anchor() -> Outcome:
     x = np.vstack([_ebu_tone(0.0, 10.0, freq=997.0), np.zeros(10 * _EBU_FS)])
@@ -50,6 +51,7 @@ def _chk_bs1770_anchor() -> Outcome:
     _PROGRAM_LOUDNESS,
     "EBU Tech 3341:2023 Table 1 case 1",
     "Integrated loudness of the -23 dBFS stereo sine, LUFS",
+    basis=Basis.CLAUSE,
 )
 def _chk_tech3341_case1() -> Outcome:
     _, segments, expected = ref.EBU_TECH3341_INTEGRATED_CASES[0]
@@ -61,6 +63,7 @@ def _chk_tech3341_case1() -> Outcome:
     _PROGRAM_LOUDNESS,
     "EBU Tech 3341:2023 Table 1 case 5",
     "Gated integrated loudness of the -26/-20/-26 dBFS steps, LUFS",
+    basis=Basis.CLAUSE,
 )
 def _chk_tech3341_case5() -> Outcome:
     _, segments, expected = ref.EBU_TECH3341_INTEGRATED_CASES[4]
@@ -72,6 +75,7 @@ def _chk_tech3341_case5() -> Outcome:
     _PROGRAM_LOUDNESS,
     "EBU Tech 3341:2023 Table 1 case 6",
     "Integrated loudness of the 5.0-channel sine (Table 3 weights), LUFS",
+    basis=Basis.CLAUSE,
 )
 def _chk_tech3341_case6() -> Outcome:
     x = np.vstack([_ebu_tone(lvl, 20.0) for lvl in ref.EBU_TECH3341_CASE6_LEVELS])
@@ -124,6 +128,7 @@ def _true_peak_outcome(expected: float, computed: float) -> Outcome:
     _PROGRAM_LOUDNESS,
     "EBU Tech 3341:2023 Table 1 case 15",
     "True-peak level of the fs/4 sine at 0.5 FFS, dBTP",
+    basis=Basis.MASK,
 )
 def _chk_tech3341_case15() -> Outcome:
     return _true_peak_outcome(*_ebu_true_peak_case(0))
@@ -133,6 +138,7 @@ def _chk_tech3341_case15() -> Outcome:
     _PROGRAM_LOUDNESS,
     "EBU Tech 3341:2023 Table 1 case 19",
     "True-peak level of the fs/4 sine at 1.41 FFS, dBTP",
+    basis=Basis.MASK,
 )
 def _chk_tech3341_case19() -> Outcome:
     return _true_peak_outcome(*_ebu_true_peak_case(4))
@@ -142,6 +148,7 @@ def _chk_tech3341_case19() -> Outcome:
     _PROGRAM_LOUDNESS,
     "EBU Tech 3342:2023 Table 1 case 1",
     "Loudness range of the -20/-30 dBFS tone steps, LU",
+    basis=Basis.CLAUSE,
 )
 def _chk_tech3342_case1() -> Outcome:
     _, levels, expected = ref.EBU_TECH3342_LRA_CASES[0]
@@ -156,6 +163,7 @@ def _chk_tech3342_case1() -> Outcome:
     _PROGRAM_LOUDNESS,
     "EBU Tech 3342:2023 Table 1 case 3",
     "Loudness range of the -40/-20 dBFS tone steps, LU",
+    basis=Basis.CLAUSE,
 )
 def _chk_tech3342_case3() -> Outcome:
     _, levels, expected = ref.EBU_TECH3342_LRA_CASES[2]

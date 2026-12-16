@@ -23,7 +23,7 @@ from scipy.special import fresnel
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _GROUND_BARRIERS = "Spherical ground & barriers (Attenborough / Salomons / Bies)"
 
@@ -32,6 +32,7 @@ _GROUND_BARRIERS = "Spherical ground & barriers (Attenborough / Salomons / Bies)
     _GROUND_BARRIERS,
     "Attenborough 2e Eq. (2.40c) (spherical Q, hard-ground limit)",
     "abs(Q) as Z grows large (Rp -> 1 so (1 - Rp) -> 0 and Q -> 1)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_hard_ground_q_unity() -> Outcome:
     q = ph.environment.spherical_reflection_coefficient(
@@ -48,6 +49,7 @@ def _chk_hard_ground_q_unity() -> Outcome:
     _GROUND_BARRIERS,
     "Salomons 2001 Sec. 3.4 (two-ray field over a rigid ground)",
     "dL enhancement at small path difference (constructive, +6 dB)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_hard_ground_6db() -> Outcome:
     freq, hs, hr, r = 31.5, 0.5, 0.5, 200.0
@@ -65,6 +67,7 @@ def _chk_hard_ground_6db() -> Outcome:
     _GROUND_BARRIERS,
     "Salomons 2001 Eq. (D.59) (plane-wave Rp, grazing incidence)",
     "Re(Rp) at grazing (hs, hr -> 0, cos(theta) -> 0 so Rp -> -1)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_grazing_rp_minus_one() -> Outcome:
     res = ph.environment.ground_effect(
@@ -77,6 +80,8 @@ def _chk_grazing_rp_minus_one() -> Outcome:
     _GROUND_BARRIERS,
     "Salomons 2001 Fig. D.3 (grassland ground dip, sigma = 200 kPa s/m2)",
     "Minimum dL for hs = hr = 2 m, r = 100 m (dip near 395 Hz), dB",
+    basis=Basis.PROPAGATED,
+    terms=1,
 )
 def _chk_salomons_fig_d3_dip() -> Outcome:
     freqs = np.arange(300.0, 500.0, 0.5)
@@ -108,6 +113,7 @@ def _chk_salomons_fig_d3_dip() -> Outcome:
     _GROUND_BARRIERS,
     "Bies 5e Eq. (5.138) (Kurze-Anderson, N -> 0)",
     "Barrier attenuation at the shadow boundary N = 0",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_kurze_anderson_zero() -> Outcome:
     return numeric(
@@ -122,6 +128,7 @@ def _chk_kurze_anderson_zero() -> Outcome:
     _GROUND_BARRIERS,
     "Bies 5e Eq. (5.138) (Kurze-Anderson, large-N slope)",
     "Delta(N=10) - Delta(N=1) vs the 10 lg(10) = 10 dB decade growth",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_kurze_anderson_slope() -> Outcome:
     d1 = float(ph.environment.kurze_anderson_attenuation(1.0))
@@ -180,6 +187,7 @@ _EQ_9_19_TOLERANCE_DB = 1e-6
     _GROUND_BARRIERS,
     "Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, shadow boundary)",
     "Thin-screen insertion loss with the edge 1 mm above the sight line, 500 Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_exact_screen_shadow_boundary() -> Outcome:
     # The direct term alone halves the field (6.02 dB); the image term A_D(X+)
@@ -199,6 +207,7 @@ def _chk_exact_screen_shadow_boundary() -> Outcome:
     _GROUND_BARRIERS,
     "Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, deep shadow)",
     "Thin-screen insertion loss, 5 m edge midway on a 100 m path, 500 Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_exact_screen_deep_shadow() -> Outcome:
     # Source and receiver 1 m high, 100 m apart, the edge 4 m above the sight

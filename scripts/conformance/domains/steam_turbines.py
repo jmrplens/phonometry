@@ -36,7 +36,7 @@ from reference_data import steam_turbines as oracle
 
 from phonometry import emission
 
-from ..registry import Outcome, numeric, record, register
+from ..registry import Basis, Outcome, numeric, record, register
 
 _TURBINES = "Steam turbine sets (IEC 61063)"
 
@@ -56,6 +56,7 @@ _LARGE_SET = (
     "IEC 61063:1991 Table 2 (BS EN 61063:1996, printed folio 8, PDF page 14)",
     "Correction for background noise, the nine printed rows from a difference "
     "of 3 dB to one above 10 dB",
+    basis=Basis.RECORD,
 )
 def _chk_table_two() -> Outcome:
     """Every row of the stepped table, read at the difference it is printed at.
@@ -86,6 +87,7 @@ def _chk_table_two() -> Outcome:
     "IEC 61063:1991 Table 1 (BS EN 61063:1996, printed folio 4, PDF page 10)",
     "Standard deviation of the A-weighted sound power level by the survey "
     "method, with and without prominent discrete tones",
+    basis=Basis.RECORD,
 )
 def _chk_table_one() -> Outcome:
     """The two rows of Table 1, as the report of clause 10 carries them."""
@@ -114,6 +116,7 @@ def _chk_table_one() -> Outcome:
     "IEC 61063:1991 7.1 (BS EN 61063:1996, printed folio 7, PDF page 13)",
     "The measurement surface stands 1 m from the reference box on every side "
     "but the floor",
+    basis=Basis.RECORD,
 )
 def _chk_measurement_distance() -> Outcome:
     """A single box grows by d at each end, on each side and on top."""
@@ -134,6 +137,7 @@ def _chk_measurement_distance() -> Outcome:
     "IEC 61063:1991 Equation (1) (BS EN 61063:1996, printed folio 7, PDF page 13)",
     "Area of the measurement surface around the large set of Figure 2 b "
     "against the exact area of the stepped surface",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_equation_one() -> Outcome:
     """Equation (1) is the exact area when the sections nest, as drawn.
@@ -174,6 +178,7 @@ def _chk_equation_one() -> Outcome:
     "IEC 61063:1991 Figure A.3 (BS EN 61063:1996, printed folio 12, PDF page 18)",
     "The environmental correction against the formula the figure prints, "
     "K = 10 lg[1 + 4/(A/S)], across the A/S it labels",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_figure_a3() -> Outcome:
     """K from the room absorption against the printed formula, written out here.
@@ -209,6 +214,7 @@ def _chk_figure_a3() -> Outcome:
     "12 and 13, PDF pages 18 and 19)",
     "The A/S at which the environmental correction reaches the 7 dB limit, "
     "against the A/S of 1 the clause restates the limit as",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_ratio_at_limit() -> Outcome:
     """Bisect the library's Figure A.3 for K = 7 dB and compare with A/S = 1.
@@ -237,6 +243,7 @@ def _chk_ratio_at_limit() -> Outcome:
     "IEC 61063:1991 8.3 NOTE (BS EN 61063:1996, printed folio 9, PDF page 15)",
     "Largest gap between the arithmetic average and Equation (2) for levels "
     "spanning 5 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_arithmetic_note() -> Outcome:
     """The worst set of levels within the 5 dB the NOTE allows.
@@ -269,6 +276,7 @@ def _chk_arithmetic_note() -> Outcome:
     "5, 6, 8 and 12)",
     "The background, wind, overhead and environmental limits, judged at the "
     "printed value and just past it",
+    basis=Basis.RECORD,
 )
 def _chk_printed_limits() -> Outcome:
     """Each limit holds at the printed number and fails a hair beyond it.

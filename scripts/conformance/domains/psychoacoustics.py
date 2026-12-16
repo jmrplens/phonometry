@@ -25,7 +25,7 @@ import phonometry as ph
 from phonometry.psychoacoustics.loudness import moore_glasberg_time as _mgt
 from phonometry.psychoacoustics.quality.sharpness import _reference_sound
 
-from ..registry import _DATA, Outcome, numeric, record, register
+from ..registry import _DATA, Basis, Outcome, numeric, record, register
 from .levels import _FS
 
 
@@ -51,6 +51,7 @@ def _iso532_levels() -> np.ndarray:
     "Psychoacoustics",
     "Moore, Psychology of Hearing 6e, p. 77 (Glasberg & Moore 1990)",
     "ERB_N number of 1000 Hz = 15.59 Cam",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_cam_of_1_khz() -> Outcome:
     cam = float(np.asarray(ph.psychoacoustics.cam_from_frequency(1000.0))[()])
@@ -61,6 +62,8 @@ def _chk_cam_of_1_khz() -> Outcome:
     "Psychoacoustics",
     "Moore, Psychology of Hearing 6e, p. 76 (Glasberg & Moore 1990)",
     "ERB_N at 1 kHz vs the printed 24.7(4.37F + 1), Hz",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_erb_bandwidth_1_khz() -> Outcome:
     published = 24.7 * (4.37 * 1.0 + 1.0)
@@ -74,6 +77,7 @@ def _chk_erb_bandwidth_1_khz() -> Outcome:
     "Psychoacoustics",
     "ISO 532-1:2017 Annex B.2",
     "Zwicker loudness N, stationary test signal 1",
+    basis=Basis.CLAUSE,
 )
 def _chk_iso532_stationary() -> Outcome:
     expected_n, nmin, nmax = _iso532_stationary_expected()
@@ -136,6 +140,7 @@ def _iso532_b5_signal(
     "Psychoacoustics",
     "ISO 532-1:2017 Annex B.5",
     "Time-varying loudness Nmax, technical signal 14 (aircraft, free field)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso532_b5_free() -> Outcome:
     signal, fs, nmax, field = _iso532_b5_signal(14)
@@ -148,6 +153,7 @@ def _chk_iso532_b5_free() -> Outcome:
     "Psychoacoustics",
     "ISO 532-1:2017 Annex B.5",
     "Time-varying loudness Nmax, technical signal 15 (vehicle interior, diffuse field)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso532_b5_diffuse() -> Outcome:
     signal, fs, nmax, field = _iso532_b5_signal(15)
@@ -160,6 +166,7 @@ def _chk_iso532_b5_diffuse() -> Outcome:
     "Psychoacoustics",
     "DIN 45692:2009-08 Clause 6",
     "Sharpness of the standard 1 kHz reference signal",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sharpness_reference() -> Outcome:
     # Definitional: the clause 5.2 constant k is derived so this very signal
@@ -172,6 +179,7 @@ def _chk_sharpness_reference() -> Outcome:
     "Psychoacoustics",
     "DIN 45692:2009-08 Table A.2",
     "Sharpness of critical-band noise at 2.5 kHz (2320-2700 Hz, 4 sone)",
+    basis=Basis.CLAUSE,
 )
 def _chk_sharpness_table_a2() -> Outcome:
     # Independent (non-definitional) oracle: the hearing-test Sollwert for
@@ -201,6 +209,7 @@ def _chk_sharpness_table_a2() -> Outcome:
     "Psychoacoustics",
     "ISO 226:2023 Table B.1",
     "Equal-loudness contour, 60 phon @ 100 Hz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso226_contour() -> Outcome:
     # Anchored off 1 kHz (where SPL == phon is a trivial identity) at a
@@ -237,6 +246,7 @@ def _am_tone(
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 5.1.8",
     "HMS loudness of a 1 kHz / 40 dB tone (c_N=0.0211964)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ecma_loudness() -> Outcome:
     # Footnote 9 lets an implementation adjust c_N by 0.25 % to reach the
@@ -259,6 +269,7 @@ def _chk_ecma_loudness() -> Outcome:
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 6.2.8",
     "HMS tonality of a 1 kHz / 40 dB tone (c_T=2.8758615)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ecma_tonality() -> Outcome:
     computed = float(
@@ -277,6 +288,7 @@ def _chk_ecma_tonality() -> Outcome:
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 7",
     "HMS roughness of a 1 kHz / 70 Hz / m=1 / overall 60 dB tone (c_R=0.0180685)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ecma_roughness() -> Outcome:
     # Clause 7 calibration: the reference signal at an overall sound pressure
@@ -296,6 +308,7 @@ def _chk_ecma_roughness() -> Outcome:
     "Psychoacoustics",
     "ISO 532-2:2017 Clause 3.17 / Annex B.1",
     "Moore-Glasberg loudness of a 1 kHz / 40 dB tone (C=0.0617)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_mg_loudness() -> Outcome:
     computed = float(
@@ -312,6 +325,8 @@ def _chk_mg_loudness() -> Outcome:
     "Psychoacoustics",
     "ISO 532-2:2017 Clause 8.1 / Annex C",
     "Moore-Glasberg loudness of 1 kHz in one ear and 3 kHz in the other, 60 dB each",
+    basis=Basis.PROPAGATED,
+    terms=1,
 )
 def _chk_mg_two_ears() -> Outcome:
     # No example of the standard has a different sound at each ear; the
@@ -363,6 +378,7 @@ def _ear_filter_gain(frequency: float, field: str) -> float:
     "Psychoacoustics",
     "ISO 532-3:2023 Annex C.1",
     "Moore-Glasberg-Schlittenlacher peak LTL, steady 1 kHz / 40 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_mg_time_loudness() -> Outcome:
     computed = float(
@@ -379,6 +395,7 @@ def _chk_mg_time_loudness() -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Annex C.1.4",
     "Moore-Glasberg-Schlittenlacher peak loudness level, steady 100 Hz / 50 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_mg_time_low_tone() -> Outcome:
     result = ph.psychoacoustics.loudness_moore_glasberg_time(
@@ -398,6 +415,7 @@ def _chk_mg_time_low_tone() -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Annex C.1, Example 2",
     "Moore-Glasberg-Schlittenlacher peak loudness level, steady 3 kHz / 60 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_mg_time_3_khz_tone() -> Outcome:
     result = ph.psychoacoustics.loudness_moore_glasberg_time(
@@ -424,6 +442,7 @@ def _chk_mg_time_complex(index: int) -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Annex C.3, Example 1",
     "Moore-Glasberg-Schlittenlacher peak loudness level, 1.5, 1.6 and 1.7 kHz at 60 dB",
+    basis=Basis.CLAUSE,
 )
 def _chk_mg_time_complex_1() -> Outcome:
     return _chk_mg_time_complex(0)
@@ -433,6 +452,7 @@ def _chk_mg_time_complex_1() -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Annex C.3, Example 2",
     "Moore-Glasberg-Schlittenlacher peak loudness level, 1, 1.6 and 2.4 kHz at 60 dB",
+    basis=Basis.CLAUSE,
 )
 def _chk_mg_time_complex_2() -> Outcome:
     return _chk_mg_time_complex(1)
@@ -442,6 +462,7 @@ def _chk_mg_time_complex_2() -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Annex C.3, Example 3",
     "Moore-Glasberg-Schlittenlacher peak loudness level, 100 Hz to 1 kHz every 100 Hz at 30 dB",
+    basis=Basis.CLAUSE,
 )
 def _chk_mg_time_complex_3() -> Outcome:
     return _chk_mg_time_complex(2)
@@ -451,6 +472,7 @@ def _chk_mg_time_complex_3() -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Clause 7.10",
     "Moore-Glasberg-Schlittenlacher loudness level of a 1 kHz tone at 60 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_mg_time_loudness_level_definition() -> Outcome:
     # The level of a 1 kHz tone, binaural in a free field, is its loudness
@@ -471,6 +493,7 @@ def _chk_mg_time_loudness_level_definition() -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Clause 7.2 / ISO 532-2:2017 Clause 7.2.6",
     "Outer and middle ear between two rows of Table 1, 7 099.30 Hz, free field",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_mg_time_ear_filter_between_rows() -> Outcome:
     # ISO 532-3 gives no rule between the rows of Table 1; clause 7.2.1 sends
@@ -489,6 +512,7 @@ def _chk_mg_time_ear_filter_between_rows() -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Table 1",
     "Outer and middle ear at the row of 25 Hz, free field",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_mg_time_ear_filter_25_hz() -> Outcome:
     return numeric(
@@ -504,6 +528,8 @@ def _chk_mg_time_ear_filter_25_hz() -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Clause 7.8 / Annex A",
     "Peak LTL of 0.3 s of 1 kHz in one ear and 3 kHz in the other, 60 dB each",
+    basis=Basis.PROPAGATED,
+    terms=1,
 )
 def _chk_mg_time_two_ears() -> Outcome:
     # As above: the expected value is computed by the program published with
@@ -536,6 +562,7 @@ def _chk_mg_time_two_ears() -> Outcome:
     "HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone, 12 s, "
     "tabulated c_F=0.003840572: 0.42 % low, beyond the 0.25 % footnote 47 lets "
     "c_F absorb",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ecma_fluctuation_strength() -> Outcome:
     """The Clause 9 calibration signal in its steady state, against 1 vacil_HMS.
@@ -580,6 +607,7 @@ def _one_silent_channel(metric: str, sig: np.ndarray) -> Outcome:
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 8.1.5 (Formula 118)",
     "Binaural loudness with one silent channel, over the diotic value",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ecma_binaural_loudness() -> Outcome:
     return _one_silent_channel("loudness", _spl_tone(1000.0, 60.0, 0.6))
@@ -589,6 +617,7 @@ def _chk_ecma_binaural_loudness() -> Outcome:
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 7.1.11 (Formula 112)",
     "Binaural roughness with one silent channel, over the diotic value",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ecma_binaural_roughness() -> Outcome:
     return _one_silent_channel("roughness", _am_tone(1000.0, 70.0, 1.0, 60.0, 1.0))
@@ -598,6 +627,7 @@ def _chk_ecma_binaural_roughness() -> Outcome:
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 9.1.15 (Formula 170)",
     "Binaural fluctuation strength with one silent channel, over the diotic value",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_ecma_binaural_fluctuation_strength() -> Outcome:
     return _one_silent_channel(
@@ -628,6 +658,7 @@ def _ecma_criterion(name: str, expected: float, held: float, unit: str) -> Outco
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 5.1.9",
     "Audibility criterion on the total basis loudness (0.01 sone_HMS)",
+    basis=Basis.RECORD,
 )
 def _chk_ecma_audibility_criterion() -> Outcome:
     return _ecma_criterion(
@@ -642,6 +673,7 @@ def _chk_ecma_audibility_criterion() -> Outcome:
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 6.3",
     "Prominent tonality criterion (0.4 tu_HMS)",
+    basis=Basis.RECORD,
 )
 def _chk_ecma_prominent_tonality() -> Outcome:
     return _ecma_criterion(
@@ -656,6 +688,7 @@ def _chk_ecma_prominent_tonality() -> Outcome:
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 7.2",
     "Prominent roughness criterion (0.2 asper)",
+    basis=Basis.RECORD,
 )
 def _chk_ecma_prominent_roughness() -> Outcome:
     return _ecma_criterion(
@@ -670,6 +703,7 @@ def _chk_ecma_prominent_roughness() -> Outcome:
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 9.2",
     "Prominent fluctuation strength criterion (0.2 vacil_HMS)",
+    basis=Basis.RECORD,
 )
 def _chk_ecma_prominent_fluctuation_strength() -> Outcome:
     return _ecma_criterion(

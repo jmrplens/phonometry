@@ -48,7 +48,7 @@ from scipy import special
 from phonometry import fluids, metrology
 from phonometry.environment.propagation.air_absorption import air_attenuation
 
-from ..registry import Outcome, count, numeric, record, register, residue_text
+from ..registry import Basis, Outcome, count, numeric, record, register, residue_text
 
 _IEC61094 = "Microphone calibration by reciprocity (IEC 61094-2, IEC 61094-3)"
 
@@ -155,6 +155,7 @@ def _worst_relative(computed: np.ndarray, true: np.ndarray) -> float:
     _IEC61094,
     "IEC 61094-2:2009 Table A.1",
     "Gerber's E_V by the full solution, 96 entries at R = 0.2, 0.5 and 1, X = 1 to 800",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_table_a1() -> Outcome:
     """The real and imaginary parts at 16 values of X and three ratios, to the
@@ -181,6 +182,7 @@ def _chk_table_a1() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 Formula (A.2)",
     "Modulus of the approximation against Table A.1 where A.2 states 0.01 %, X > 5",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_approximation() -> Outcome:
     """The three-term series, at the 33 entries with X above 5."""
@@ -209,6 +211,7 @@ def _chk_approximation() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 A.3",
     "Lowest whole frequency at which check_coupler holds Formulas (A.3) and (A.4) valid, LS1P and LS2aP plane-wave couplers of Table C.1",
+    basis=Basis.RECORD,
 )
 def _chk_a3() -> Outcome:
     """omega rho a**2 > 100 eta holds from 2.83 Hz and 11.34 Hz, which A.3
@@ -274,6 +277,7 @@ def _capillary_grid() -> tuple[
     _IEC61094,
     "IEC 61094-2:2009 Formulas (B.1) to (B.3)",
     "Input impedance of the six open capillary tubes of Tables B.1 and B.2, 20 Hz to 20 kHz, against the formulas written out",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_capillary_formulas() -> Outcome:
     """Z_a,C = Z_a,t tanh(gamma l_C), with gamma Z_a,t and gamma/Z_a,t from
@@ -367,6 +371,8 @@ def _beyond_print_row(part: str, registered: tuple[tuple[float, int], ...]) -> O
             f"worst share {worst:.3f}; the named entries "
             f"{'all' if still_beyond else 'not all'} beyond their print"
         ),
+        cells=shares.size - len(registered),
+        share=True,
     )
     return dataclasses.replace(out, passed=out.passed and still_beyond)
 
@@ -375,6 +381,7 @@ def _beyond_print_row(part: str, registered: tuple[tuple[float, int], ...]) -> O
     _IEC61094,
     "IEC 61094-2:2009 Table B.1",
     "Real part of the input impedance of six open capillary tubes, 20 Hz to 20 kHz, 186 entries, at half a unit of each",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_table_b1() -> Outcome:
     """The real parts at half a unit of their third decimal.
@@ -391,6 +398,7 @@ def _chk_table_b1() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 Table B.2",
     "Imaginary part of the input impedance of six open capillary tubes, 20 Hz to 20 kHz, 186 entries, at half a unit of each",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_table_b2() -> Outcome:
     """The imaginary parts at half a unit of their last decimal.
@@ -411,6 +419,7 @@ def _chk_table_b2() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 Table C.1",
     "Nominal dimensions of the plane-wave couplers of LS1P, LS2aP and LS2bP microphones",
+    basis=Basis.RECORD,
 )
 def _chk_table_c1() -> Outcome:
     """Eighteen cells: A, B, C, D and the two ends of E for three types."""
@@ -435,6 +444,7 @@ def _chk_table_c1() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 Table C.2",
     "Nominal dimensions and tolerance of the large-volume couplers of LS1P, LS2aP and LS2bP microphones",
+    basis=Basis.RECORD,
 )
 def _chk_table_c2() -> Outcome:
     """Eighteen cells, A to F for three types, and the ± 0.03 mm on C, E, F."""
@@ -463,6 +473,7 @@ def _chk_table_c2() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 Table C.3",
     "Wave-motion corrections of the air-filled large-volume coupler for LS1P microphones",
+    basis=Basis.RECORD,
 )
 def _chk_table_c3() -> Outcome:
     """The six rows, from 0 dB up to 800 Hz to -0.087 dB at 2.5 kHz."""
@@ -479,6 +490,7 @@ def _chk_table_c3() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 Table 1",
     "The 35 uncertainty components and the subclauses each is referred to",
+    basis=Basis.RECORD,
 )
 def _chk_table_1_part_2() -> Outcome:
     """Each measured quantity as printed, with its subclauses."""
@@ -525,6 +537,7 @@ def _pressure_triad(
     _IEC61094,
     "IEC 61094-2:2009 Formulas (2) and (7)",
     "Three LS1P microphones through the plane-wave coupler give their sensitivities back",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_formula_7() -> Outcome:
     """Electrical transfer impedances built by Formula (2) from known complex
@@ -552,6 +565,7 @@ def _chk_formula_7() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 Formula (8)",
     "Two microphones and the ratio from an auxiliary source give their sensitivities back",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_formula_8() -> Outcome:
     """The pair 1-2 in the large-volume coupler, with M1/M2 as the source
@@ -579,6 +593,7 @@ def _chk_formula_8() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 Formula (4)",
     "The lossless plane-wave line at 20 Hz is the compliance of its gas (stiffness rho c^2), the excess front-cavity volumes and the equivalent volumes",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_formula_3_4() -> Outcome:
     """Formula (4) with no losses at 20 Hz against the compliances it tends
@@ -621,6 +636,7 @@ def _chk_formula_3_4() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 Formula (A.1)",
     "Heat-conduction factor from isothermal (kappa) to adiabatic (1) in the large-volume coupler of Table C.2",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_formula_a1() -> Outcome:
     """At 1e-6 Hz the cavity is isothermal and Delta_H = kappa; at 1 MHz it
@@ -667,6 +683,7 @@ def _chk_formula_a1() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 Formulas (3) and (A.1) with Table A.1",
     "Heat-conducting transfer impedance of a large-volume coupler of R = 0.5 at the X = 2 and X = 20 of Table A.1, at 23 °C and at 20 °C, 95 kPa",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_large_volume_heat() -> Outcome:
     """Z''_a,12 against Formula (3) with Delta_H = kappa/(1 + (kappa - 1) E_V)
@@ -730,6 +747,7 @@ def _chk_large_volume_heat() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 Formulas (4) and (A.3) to (A.5)",
     "Heat-conducting and viscous transfer impedance of the LS1P plane-wave coupler at 250 Hz, 1 kHz and 8 kHz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_plane_wave_losses() -> Outcome:
     """Z''_a,12 against Formula (4) with gamma of (A.3), Z_a,0 of (A.4) and
@@ -799,6 +817,7 @@ def _table_b1_part_3() -> tuple[np.ndarray, np.ndarray]:
     _IEC61094,
     "IEC 61094-3:2016 Table B.1",
     "Attenuation of sound pressure in air by ISO 9613-1, 1 kHz to 50 kHz at nine conditions, 162 entries",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_table_b1_part_3() -> Outcome:
     """The table says it was "calculated according to ISO 9613-1"; the
@@ -834,6 +853,7 @@ def _chk_table_b1_part_3() -> Outcome:
             f"{values.size} entries of Table B.1, each within half a unit of its "
             "fourth decimal"
         ),
+        cells=values.size,
     )
 
 
@@ -841,6 +861,7 @@ def _chk_table_b1_part_3() -> Outcome:
     _IEC61094,
     "IEC 61094-3:2016 B.2",
     "Attenuation by the five steps of B.2 against Table B.1, within the ±10 % B.2 states",
+    basis=Basis.CLAUSE,
 )
 def _chk_b2() -> Outcome:
     """The procedure the calibration uses adjusts ISO 9613-1 to the quantities
@@ -880,6 +901,7 @@ def _chk_b2() -> Outcome:
     _IEC61094,
     "IEC 61094-3:2016 B.2 Step 1 vs IEC 61094-2:2009 Table F.2",
     "Water vapour mole fraction at 23 °C, 101.325 kPa, 50 % with the saturation pressure of Table F.2",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_step_1() -> Outcome:
     """Step 1 refers to F.2 of IEC 61094-2 and prints its last coefficient as
@@ -945,6 +967,7 @@ def _free_field_electrical(true: np.ndarray) -> list[np.ndarray]:
     _IEC61094,
     "IEC 61094-3:2016 Formulas (7), (8) and (D.1)",
     "Three microphones at 0.20 m to 0.30 m give their complex free-field sensitivities back",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_formula_8_free_field() -> Outcome:
     """Electrical transfer impedances written out by Formula (D.1), with the
@@ -976,6 +999,7 @@ def _chk_formula_8_free_field() -> Outcome:
     _IEC61094,
     "IEC 61094-3:2016 Formula (9)",
     "Two microphones and the ratio from an auxiliary source give their complex sensitivities back, as COR1 makes the formula",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_formula_9_free_field() -> Outcome:
     """COR1 makes Formula (9) the complex sensitivity."""
@@ -1004,6 +1028,7 @@ def _chk_formula_9_free_field() -> Outcome:
     _IEC61094,
     "IEC 61094-3:2016 6.5",
     "Acoustic centre where the inverse of the pressure, corrected for attenuation, crosses the axis",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_acoustic_centre() -> Outcome:
     """A source whose pressure falls as exp(-alpha r)/(r - 4 mm), measured at
@@ -1020,6 +1045,7 @@ def _chk_acoustic_centre() -> Outcome:
     _IEC61094,
     "IEC 61094-3:2016 Table 1",
     "The 23 uncertainty components and the subclauses each is referred to",
+    basis=Basis.RECORD,
 )
 def _chk_table_1_part_3() -> Outcome:
     """Each measured quantity as printed, with its subclauses."""

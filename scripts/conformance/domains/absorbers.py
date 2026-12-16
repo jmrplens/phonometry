@@ -25,7 +25,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, record, register
+from ..registry import Basis, Outcome, numeric, record, register
 
 if TYPE_CHECKING:
     from phonometry.materials import (
@@ -47,6 +47,7 @@ _PA_C0 = 343.0
     _POROUS,
     "Bies 5e App. D Table D.1 / Mechel 2e G.11 (2)",
     "Delany-Bazley normalised Zc at X = 0.1, real part",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_porous_db_real() -> Outcome:
     f = np.array([0.1 * _PA_SIGMA / _PA_RHO0])
@@ -62,6 +63,7 @@ def _chk_porous_db_real() -> Outcome:
     _POROUS,
     "Bies 5e App. D Table D.1 / Mechel 2e G.11 (2)",
     "Delany-Bazley normalised Zc at X = 0.1, imaginary part",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_porous_db_imag() -> Outcome:
     f = np.array([0.1 * _PA_SIGMA / _PA_RHO0])
@@ -77,6 +79,7 @@ def _chk_porous_db_imag() -> Outcome:
     _POROUS,
     "Miki 1990 Eqs. (30)-(34)",
     "Miki normalised wavenumber at f/sigma = 0.1, real part",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_porous_miki() -> Outcome:
     f = np.array([0.1 * _PA_SIGMA])
@@ -92,6 +95,7 @@ def _chk_porous_miki() -> Outcome:
     _POROUS,
     "Johnson et al. 1987 / Cox & D'Antonio 3e Eq. (6.19)",
     "JCA static viscous limit j w rho_e -> sigma, Pa s/m2",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_porous_jca_dc() -> Outcome:
     f = np.array([1e-3])
@@ -112,6 +116,7 @@ def _chk_porous_jca_dc() -> Outcome:
     _POROUS,
     "Mechel 2e Sect. D.3 Eq. (1)",
     "Hard-backed layer: TMM vs -j Zc cot(kd), max rel deviation",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_porous_rigid_backed() -> Outcome:
     f = np.linspace(200.0, 4000.0, 200)
@@ -130,6 +135,7 @@ def _chk_porous_rigid_backed() -> Outcome:
     _POROUS,
     "Lossless-layer limit (Mechel 2e Sect. D.3-D.4)",
     "Air cavity over a rigid wall at lambda/4: alpha",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_porous_air_cavity() -> Outcome:
     d = 0.1
@@ -146,6 +152,7 @@ def _chk_porous_air_cavity() -> Outcome:
     _POROUS,
     "Mechel 2e Sect. D.5",
     "Maximum statistical absorption of a locally reacting plane",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_porous_statistical_max() -> Outcome:
     z = np.linspace(1.0, 3.0, 2001).astype(complex)
@@ -157,6 +164,8 @@ def _chk_porous_statistical_max() -> Outcome:
     _POROUS,
     "Cox & D'Antonio 3e Eq. (7.9)",
     "Membrane resonance 60/sqrt(m d), m = 5 kg/m2, d = 5 cm, Hz",
+    basis=Basis.PROPAGATED,
+    terms=1,
 )
 def _chk_porous_membrane_resonance() -> Outcome:
     value = ph.materials.membrane_resonance_frequency(
@@ -173,6 +182,8 @@ def _chk_porous_membrane_resonance() -> Outcome:
     _POROUS,
     "Maa 1998 Fig. 5 / Cox & D'Antonio 3e Fig. 7.28",
     "Microperforated panel (d=t=0.2 mm, b=2.5 mm, D=6 cm): peak alpha",
+    basis=Basis.PROPAGATED,
+    terms=1,
 )
 def _chk_porous_mpp_peak() -> Outcome:
     eps = (math.pi / 4.0) * (ref.MAA_FIG5_DIAMETER / ref.MAA_FIG5_SEPARATION) ** 2
@@ -196,6 +207,7 @@ def _chk_porous_mpp_peak() -> Outcome:
     _POROUS,
     "Maa 1998 Eqs. (5a)/(10)",
     "MPP peak absorption vs 4r/(1+r)^2 with Maa's printed resistance",
+    basis=Basis.CLAUSE,
 )
 def _chk_porous_maa_peak_closed_form() -> Outcome:
     # Independent expected value: the relative resistance r comes from
@@ -270,6 +282,7 @@ _SOFT_FIBROUS_FRAME_DENSITY = _SOFT_FIBROUS.printed("frame_density_kg_m3")
     _POROUS,
     "Allard & Atalla 2e Sect. 11.3.4 (Eq. 6.90), Table 6.1 glass wool",
     "Zwikker-Kosten decoupling frequency Fd, Hz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_limp_decoupling_frequency() -> Outcome:
     fd = ph.materials.decoupling_frequency(
@@ -284,6 +297,7 @@ def _chk_limp_decoupling_frequency() -> Outcome:
     _POROUS,
     "Allard & Atalla 2e Eq. (11.55), printed p. 253 (prose limit)",
     "Limp effective density at DC = apparent total density rho_t, kg/m3",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_limp_low_frequency_limit() -> Outcome:
     rigid = _SOFT_FIBROUS.medium(np.array([1.0e-4]))
@@ -304,6 +318,7 @@ def _chk_limp_low_frequency_limit() -> Outcome:
     _POROUS,
     "Allard & Atalla 2e Eq. (11.55), printed p. 253 (prose limit)",
     "Heavy frame recovers the rigid-frame Zc (relative deviation)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_limp_heavy_frame_limit() -> Outcome:
     f = np.array([50.0, 125.0, 500.0, 2000.0])
@@ -321,6 +336,7 @@ def _chk_limp_heavy_frame_limit() -> Outcome:
     _POROUS,
     "Allard & Atalla 2e printed p. 254 (Doutres et al. 2007)",
     "Limp-frame bulk-modulus limit for air, kPa",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_limp_frame_criterion_limit() -> Outcome:
     # The book states "lower than 20 kPa" for |Kc/Kf| < 0.2 with Kf = P0, a
@@ -380,6 +396,7 @@ def _aa_glass_wool_layer(
     _POROUS,
     "Allard & Atalla 2e Eq. (6.110), Table 6.1 glass wool",
     "Frame lambda/4 resonance of a 10 cm layer, Hz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_biot_frame_resonance() -> Outcome:
     value = ph.materials.frame_quarter_wave_resonance(
@@ -413,6 +430,7 @@ def _airborne_root_crossing() -> float:
     "Allard & Atalla 2e Sect. 6.5.4 (Biot model output), pp. 124-125",
     "Airborne compressional wave on root 1 below 495 Hz and on root 2 at 1500 Hz, "
     "changing once",
+    basis=Basis.RECORD,
 )
 def _chk_biot_branch_crossing() -> Outcome:
     """The three facts the sentence states, as a record.
@@ -456,6 +474,7 @@ def _chk_biot_branch_crossing() -> Outcome:
     _POROUS,
     "Allard & Atalla 2e Sect. 6.5.4 (Biot model output), pp. 124-125",
     "Frame-borne velocity ratio Re(mu_b) at 1500 Hz (see ERRATA)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_biot_frame_borne_ratio() -> Outcome:
     waves = _aa_glass_wool_waves(np.array([1500.0]))
@@ -476,6 +495,7 @@ def _chk_biot_frame_borne_ratio() -> Outcome:
     _POROUS,
     "Allard & Atalla 2e Sect. 6.6.3 (Biot model output), p. 129",
     "Surface-impedance peak of a 5.6 cm layer, Hz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_biot_impedance_peak() -> Outcome:
     from scipy.optimize import minimize_scalar
@@ -502,6 +522,7 @@ def _chk_biot_impedance_peak() -> Outcome:
     _POROUS,
     "Allard & Atalla 2e Sect. 11.3.4 (rigid-frame limit)",
     "Stiff, heavy frame recovers the JCA layer (max rel deviation)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_biot_rigid_frame_limit() -> Outcome:
     frequency = np.geomspace(50.0, 5000.0, 40)
@@ -524,6 +545,7 @@ def _chk_biot_rigid_frame_limit() -> Outcome:
     _POROUS,
     "Allard & Atalla 2e Eq. (6.107) vs Sect. 11.5 assembly",
     "Two independent derivations of Zs (max rel deviation)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_biot_assembly_vs_closed_form() -> Outcome:
     frequency = np.geomspace(20.0, 5000.0, 80)
@@ -546,6 +568,7 @@ _SLOW_SOUND = "Slow-sound perfect absorbers (Jimenez et al. Appl. Sci. 2017)"
     _SLOW_SOUND,
     "Jimenez et al. Appl. Sci. 2017 Eq. (9)",
     "Critical coupling: alpha at the design frequency (300 Hz, normal)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_slow_sound_perfect_absorption() -> Outcome:
     res = ph.materials.HelmholtzResonator(
@@ -581,6 +604,7 @@ def _chk_slow_sound_perfect_absorption() -> Outcome:
     _SLOW_SOUND,
     "Poiseuille limit (Stinson 1991)",
     "Slit: j w rho_s -> 12 eta / h^2 as w -> 0 (h = 1.2 mm)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_slow_sound_slit_resistivity() -> Outcome:
     air = ph.materials.ABSORBER_AIR
@@ -601,6 +625,7 @@ def _chk_slow_sound_slit_resistivity() -> Outcome:
     _SLOW_SOUND,
     "Poiseuille limit (Stinson 1991)",
     "Square duct: j w rho -> 28.454 eta / w^2 as w -> 0 (w = 3 mm)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_slow_sound_duct_resistivity() -> Outcome:
     air = ph.materials.ABSORBER_AIR

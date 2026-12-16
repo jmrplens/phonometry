@@ -36,7 +36,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, count, record, register
+from ..registry import Basis, Outcome, count, record, register
 
 if TYPE_CHECKING:
     from collections.abc import Mapping, Sequence
@@ -103,6 +103,7 @@ def _register_table_e1() -> None:
             "IEC 60942:2017 Table E.1",
             f"Example {example}: |deviation| {deviation:.2f} dB, U {uncertainty:.2f} dB "
             f"against {limit:.2f} dB and {maximum:.2f} dB",
+            basis=Basis.RECORD,
         )(check)
 
 
@@ -136,6 +137,7 @@ def _register_table_c1() -> None:
             "IEC 61672-1:2013 Table C.1",
             f"Example {example}: deviation {deviation:+.1f} dB, U {uncertainty:.1f} dB "
             f"against +{upper:.1f}; {lower:.1f} dB and {maximum:.1f} dB",
+            basis=Basis.RECORD,
         )(check)
 
 
@@ -206,6 +208,7 @@ def _per_class_matches(
     _CALIBRATORS,
     "IEC 60942:2017 Table 2",
     "Level and short-term fluctuation limits, dashes and ranges, by class",
+    basis=Basis.RECORD,
 )
 def _chk_table_2() -> Outcome:
     level = _banded_matches(
@@ -225,6 +228,7 @@ def _chk_table_2() -> Outcome:
     _CALIBRATORS,
     "IEC 60942:2017 Tables 3, 4 and 6",
     "Supply-voltage, frequency and environmental-frequency limits, by class",
+    basis=Basis.RECORD,
 )
 def _chk_tables_3_4_6() -> Outcome:
     pairs = (
@@ -245,6 +249,7 @@ def _chk_tables_3_4_6() -> Outcome:
     _CALIBRATORS,
     "IEC 60942:2017 Tables 5 and 7",
     "Environmental level and total distortion + noise limits, by class",
+    basis=Basis.RECORD,
 )
 def _chk_tables_5_7() -> Outcome:
     level = _banded_matches(
@@ -262,6 +267,7 @@ def _chk_tables_5_7() -> Outcome:
     _CALIBRATORS,
     "IEC 60942:2017 Tables A.1, A.3 and A.4",
     "Maximum-permitted uncertainties keyed by frequency, by class",
+    basis=Basis.RECORD,
 )
 def _chk_tables_a1_a3_a4() -> Outcome:
     tallies = [
@@ -289,6 +295,7 @@ def _chk_tables_a1_a3_a4() -> Outcome:
     _CALIBRATORS,
     "IEC 60942:2017 Tables A.2 and A.5, A.5.5.7",
     "Maximum-permitted uncertainties of the frequency and the supply-voltage effect",
+    basis=Basis.RECORD,
 )
 def _chk_tables_a2_a5() -> Outcome:
     pairs = (
@@ -312,6 +319,7 @@ def _chk_tables_a2_a5() -> Outcome:
     _CALIBRATORS,
     "IEC 60942:2017 5.9.4.2 and A.7.4.8",
     "Level change in a power- or radio-frequency field and its maximum uncertainty",
+    basis=Basis.RECORD,
 )
 def _chk_field_immunity() -> Outcome:
     limits = _per_class_matches(
@@ -328,6 +336,7 @@ def _chk_field_immunity() -> Outcome:
     _CALIBRATORS,
     "IEC 60942:2017 A.6.4.7",
     "Reduced limits of the abbreviated environmental test",
+    basis=Basis.RECORD,
 )
 def _chk_abbreviated_limits() -> Outcome:
     reductions = _per_class_matches(
@@ -349,6 +358,7 @@ def _chk_abbreviated_limits() -> Outcome:
     _CALIBRATORS,
     "IEC 60942:2017 5.1.15 with Tables 2 and A.1",
     "Table E.1 examples 1 to 7 as a class 1 level at 1 kHz, 7 verdicts",
+    basis=Basis.RECORD,
 )
 def _chk_e1_through_the_calibrator() -> Outcome:
     """Examples 1 to 7 use 0.25 dB and 0.15 dB, the class 1 figures at 1 kHz.
@@ -378,6 +388,7 @@ def _chk_e1_through_the_calibrator() -> Outcome:
     _CALIBRATORS,
     "IEC 60942:2017 A.6.4.7",
     "0.22 dB conforms to Table 5 and not to the abbreviated test, 2 verdicts",
+    basis=Basis.RECORD,
 )
 def _chk_abbreviated_verdict() -> Outcome:
     """Class 1 at 1 kHz: 0.25 dB in Table 5, reduced to 0.20 dB by A.6.4.7."""
@@ -405,6 +416,7 @@ def _chk_abbreviated_verdict() -> Outcome:
     "IEC 60942:2017 5.5 and A.6.2.4 with Tables 2, 5, A.4 and A.5",
     "Class 1 at 2 kHz: 0.33 dB out of the band and in it, -0.5 % with U 0.25 %, "
     "3 verdicts",
+    basis=Basis.RECORD,
 )
 def _chk_environmental_at_2_khz() -> Outcome:
     """Where Table 2 and Table 5 part: class 1 at 2 kHz, 0.35 dB against 0.30 dB.

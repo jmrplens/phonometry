@@ -25,7 +25,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 
 def _iso9613_table1(point: tuple[float, float, float, float]) -> Outcome:
@@ -51,6 +51,7 @@ def _iso9613_table1(point: tuple[float, float, float, float]) -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9613-1:1993 Table 1",
     "Air attenuation @ 10 degC, 70 %, 1 kHz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso9613_table1_mid() -> Outcome:
     return _iso9613_table1(ref.ISO9613_1_TABLE1_MID)
@@ -60,6 +61,7 @@ def _chk_iso9613_table1_mid() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9613-1:1993 Table 1",
     "Air attenuation @ 0 degC, 20 %, 2 kHz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso9613_table1_corner() -> Outcome:
     return _iso9613_table1(ref.ISO9613_1_TABLE1_CORNER)
@@ -69,6 +71,7 @@ def _chk_iso9613_table1_corner() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9613-2:1996 Table 2",
     "Atmospheric attenuation grid, 6 conditions x 8 octave bands, dB/km",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso9613_2_table2_grid() -> Outcome:
     """Every printed Table 2 cell (exact midbands) to half its last digit.
@@ -116,6 +119,7 @@ def _chk_iso9613_2_table2_grid() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9613-2:1996 Eq. (7)",
     "Geometrical divergence Adiv = 20 lg(d/d0) + 11 at 100 m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9613_2_adiv() -> Outcome:
     computed = ph.environment.geometric_divergence(100.0)
@@ -126,6 +130,7 @@ def _chk_iso9613_2_adiv() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9613-2:1996 Table 3",
     "Ground b'(0) porous limit -> Agr(250 Hz) = 2(-1.5 + 10.1)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9613_2_ground_limit() -> Outcome:
     # Porous ground both sides (Gs = Gr = 1), source and receiver on the ground
@@ -155,6 +160,7 @@ def _chk_iso9613_2_ground_limit() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9613-2:1996 clause 7.4",
     "Single-edge diffraction saturates at the 20 dB cap",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9613_2_barrier_single_cap() -> Outcome:
     b = ph.environment.Barrier(source_to_edge=50.0, edge_to_receiver=50.0)
@@ -174,6 +180,7 @@ def _chk_iso9613_2_barrier_single_cap() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9613-2:1996 clause 7.4",
     "Double-edge diffraction saturates at the 25 dB cap",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9613_2_barrier_double_cap() -> Outcome:
     b = ph.environment.Barrier(
@@ -220,6 +227,7 @@ def _lex_and_u(
     "Outdoor propagation & occupational exposure",
     "ISO 9612:2009 Annex D",
     "Task-based LEX,8h + U (welder day, case a)",
+    basis=Basis.RECORD,
 )
 def _chk_iso9612_annex_d() -> Outcome:
     res = ph.hearing.task_based_exposure(
@@ -239,6 +247,7 @@ def _chk_iso9612_annex_d() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9612:2009 Annex E",
     "Job-based LEX,8h + U (production line, 18 workers)",
+    basis=Basis.RECORD,
 )
 def _chk_iso9612_annex_e() -> Outcome:
     res = ph.hearing.job_based_exposure(
@@ -258,6 +267,7 @@ def _chk_iso9612_annex_e() -> Outcome:
     "Outdoor propagation & occupational exposure",
     "ISO 9612:2009 Annex F",
     "Full-day LEX,8h + U (forklift drivers)",
+    basis=Basis.RECORD,
 )
 def _chk_iso9612_annex_f() -> Outcome:
     res = ph.hearing.full_day_exposure(
@@ -280,7 +290,10 @@ _MATERIALS = "Materials: absorption, airflow & impedance"
 
 
 @register(
-    _MATERIALS, "ISO 11654:1997 Annex A.1", "Weighted absorption alpha_w (no indicator)"
+    _MATERIALS,
+    "ISO 11654:1997 Annex A.1",
+    "Weighted absorption alpha_w (no indicator)",
+    basis=Basis.RECORD,
 )
 def _chk_iso11654_a1() -> Outcome:
     res = ph.materials.weighted_absorption(list(ref.ISO11654_ANNEX_A1_ALPHA_P))
@@ -303,6 +316,7 @@ def _chk_iso11654_a1() -> Outcome:
     _MATERIALS,
     "ISO 11654:1997 Annex A.2",
     "Weighted absorption alpha_w with M indicator",
+    basis=Basis.RECORD,
 )
 def _chk_iso11654_a2() -> Outcome:
     res = ph.materials.weighted_absorption(list(ref.ISO11654_ANNEX_A2_ALPHA_P))
@@ -327,7 +341,12 @@ def _chk_iso11654_a2() -> Outcome:
 _AIR = ref.ISO9053_2_ANNEX_A_PRINTED_AIR
 
 
-@register(_MATERIALS, "ISO 9053-2:2020 Annex A.3", "Thermal boundary-layer thickness b")
+@register(
+    _MATERIALS,
+    "ISO 9053-2:2020 Annex A.3",
+    "Thermal boundary-layer thickness b",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_iso9053_2_boundary() -> Outcome:
     b = ph.materials.thermal_boundary_layer_thickness(
         frequency=ref.ISO9053_2_ANNEX_A_FREQUENCY,
@@ -343,7 +362,10 @@ def _chk_iso9053_2_boundary() -> Outcome:
 
 
 @register(
-    _MATERIALS, "ISO 9053-2:2020 Annex A.3", "Effective ratio of specific heats kappa'"
+    _MATERIALS,
+    "ISO 9053-2:2020 Annex A.3",
+    "Effective ratio of specific heats kappa'",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso9053_2_kappa() -> Outcome:
     kp = ph.materials.effective_kappa(
@@ -359,6 +381,7 @@ def _chk_iso9053_2_kappa() -> Outcome:
     _MATERIALS,
     "ISO 10534-1:1996 Eqs (9)/(13)/(14)",
     "Absorption from standing-wave ratio s=3",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso10534_1_swr() -> Outcome:
     alpha = float(ph.materials.standing_wave_absorption(ref.ISO10534_1_SWR))
@@ -381,6 +404,7 @@ def _chk_iso10534_1_swr() -> Outcome:
     _MATERIALS,
     "ISO 10534-2 Eq. (17) / Annex D",
     "Two-microphone round trip recovers a known reflection factor",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso10534_2_roundtrip() -> Outcome:
     # Synthesise the transfer function H12 of a known complex r via the
@@ -419,7 +443,12 @@ def _chk_iso10534_2_roundtrip() -> Outcome:
 _SCATTERING = "Scattering & diffusion (ISO 17497)"
 
 
-@register(_SCATTERING, "ISO 17497-1:2004 Eq (2)", "Reference speed of sound at 20 C")
+@register(
+    _SCATTERING,
+    "ISO 17497-1:2004 Eq (2)",
+    "Reference speed of sound at 20 C",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_iso17497_1_speed() -> Outcome:
     c = float(ph.materials.speed_of_sound_iso17497(temperature_c=20.0))
     return numeric(ref.ISO17497_1_SPEED_OF_SOUND_20C, c, 1e-6, unit="m/s", places=4)
@@ -429,6 +458,7 @@ def _chk_iso17497_1_speed() -> Outcome:
     _SCATTERING,
     "ISO 17497-1:2004 Eqs (1)/(4)/(5)",
     "Scattering coefficient (synthetic chain)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso17497_1_scattering() -> Outcome:
     t1, t2, t3, t4 = ref.ISO17497_1_CHAIN_T
@@ -447,6 +477,7 @@ def _chk_iso17497_1_scattering() -> Outcome:
     _SCATTERING,
     "ISO 17497-1:2004 Annex A.5 Formula (A.5)",
     "Combined standard uncertainty of the scattering coefficient",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso17497_1_uncertainty() -> Outcome:
     u = float(
@@ -472,6 +503,7 @@ def _chk_iso17497_1_uncertainty() -> Outcome:
     _SCATTERING,
     "ISO 17497-2:2012 Formula (5)",
     "Directional diffusion coefficient (QRD, model arc)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso17497_2_diffusion_qrd() -> Outcome:
     d = float(
@@ -484,6 +516,7 @@ def _chk_iso17497_2_diffusion_qrd() -> Outcome:
     _SCATTERING,
     "ISO 17497-2:2012 Formula (5)",
     "Directional diffusion coefficient (flat reference)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso17497_2_diffusion_flat() -> Outcome:
     d = float(
@@ -496,6 +529,7 @@ def _chk_iso17497_2_diffusion_flat() -> Outcome:
     _SCATTERING,
     "ISO 17497-2:2012 Formula (7)",
     "Normalised diffusion coefficient (QRD, model arc)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso17497_2_diffusion_normalized() -> Outcome:
     d_qrd = ph.materials.directional_diffusion_coefficient(
@@ -512,6 +546,7 @@ def _chk_iso17497_2_diffusion_normalized() -> Outcome:
     _SCATTERING,
     "ISO 17497-2:2012 Formula (8)",
     "Zenith area factor (radians convention)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso17497_2_area_factor() -> Outcome:
     n = ph.materials.area_factors([0.0, 30.0, 60.0, 90.0], delta_theta=5.0)
@@ -521,7 +556,10 @@ def _chk_iso17497_2_area_factor() -> Outcome:
 
 
 @register(
-    _SCATTERING, "Cox & D'Antonio Eq (10.3)", "QRD deepest well depth (N=7, f0=500 Hz)"
+    _SCATTERING,
+    "Cox & D'Antonio Eq (10.3)",
+    "QRD deepest well depth (N=7, f0=500 Hz)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_diffuser_qrd_depth() -> Outcome:
     d = ph.materials.qrd_well_depths(7, 500.0, speed_of_sound=343.0)
@@ -534,6 +572,7 @@ def _chk_diffuser_qrd_depth() -> Outcome:
     _SCATTERING,
     "Cox & D'Antonio Eq (5.8) + ISO 17497-2 Formula (7)",
     "Flat-panel predicted normalised diffusion (self-reference zero)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_diffuser_flat_normalized() -> Outcome:
     spectrum = ph.materials.predicted_diffusion_spectrum(
@@ -552,6 +591,7 @@ def _chk_diffuser_flat_normalized() -> Outcome:
     _SCATTERING,
     "Cox & D'Antonio Eq (5.8) + ISO 17497-2 Formula (7)",
     "QRD predicted normalised diffusion at 2 kHz (above flat panel)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_diffuser_qrd_normalized() -> Outcome:
     depths = ph.materials.qrd_well_depths(7, 500.0, speed_of_sound=343.0)
@@ -573,20 +613,33 @@ def _chk_diffuser_qrd_normalized() -> Outcome:
 _ROAD = "In-situ road absorption (ISO 13472)"
 
 
-@register(_ROAD, "ISO 13472-1:2002 Clause 4.2", "Geometrical-spreading factor Kr")
+@register(
+    _ROAD,
+    "ISO 13472-1:2002 Clause 4.2",
+    "Geometrical-spreading factor Kr",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_iso13472_1_kr() -> Outcome:
     kr = ph.materials.geometric_spreading_factor()
     return numeric(ref.ISO13472_1_KR, kr, 1e-12, places=4)
 
 
-@register(_ROAD, "ISO 13472-1:2002 Annex A", "Maximum-sampled-area radius")
+@register(
+    _ROAD,
+    "ISO 13472-1:2002 Annex A",
+    "Maximum-sampled-area radius",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_iso13472_1_msa() -> Outcome:
     r = ph.materials.max_sampled_area_radius(ref.ISO13472_1_MSA_WINDOW)
     return numeric(ref.ISO13472_1_MSA_RADIUS, r, 1e-6, unit="m", places=4)
 
 
 @register(
-    _ROAD, "ISO 13472-2:2010 Clause 5.4.1", "Spot-tube upper usable frequency f_u"
+    _ROAD,
+    "ISO 13472-2:2010 Clause 5.4.1",
+    "Spot-tube upper usable frequency f_u",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso13472_2_fu() -> Outcome:
     fu = ph.materials.spot_tube_upper_frequency(
@@ -607,6 +660,7 @@ _PRECISION_POWER = "Precision sound power (ISO 3745 / 9614-3)"
     _PRECISION_POWER,
     "ISO 3745:2012 Clause 10.5 EXAMPLE",
     "Expanded uncertainty U (k=2)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso3745_uncertainty() -> Outcome:
     u = float(
@@ -622,6 +676,7 @@ def _chk_iso3745_uncertainty() -> Outcome:
     _PRECISION_POWER,
     "ISO 3745:2012 9.4.2",
     "K1 set to 1.26 dB where the background is 5 dB under the level, 200 Hz band",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso3745_k1_floor() -> Outcome:
     with warnings.catch_warnings():
@@ -643,6 +698,7 @@ def _chk_iso3745_k1_floor() -> Outcome:
     _PRECISION_POWER,
     "ISO 3745:2012 Eq. (14), C1",
     "Meteorological C1 at 23 C reference",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3745_c1() -> Outcome:
     c1 = ph.emission.meteorological_corrections(
@@ -652,7 +708,10 @@ def _chk_iso3745_c1() -> Outcome:
 
 
 @register(
-    _PRECISION_POWER, "ISO 9614-3:2002 Eqs (5)/(8)/(9)", "Uniform-intensity LW recovery"
+    _PRECISION_POWER,
+    "ISO 9614-3:2002 Eqs (5)/(8)/(9)",
+    "Uniform-intensity LW recovery",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso9614_3_uniform() -> Outcome:
     areas = np.array(ref.ISO9614_3_UNIFORM_AREAS, dtype=float)

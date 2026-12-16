@@ -29,7 +29,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, mask, numeric, register
+from ..registry import Basis, Outcome, mask, numeric, register
 
 _PEOPLE = "Vibration and people in buildings (DIN 4150-2)"
 _EDITION = "DIN 4150-2:1999-06"
@@ -69,14 +69,22 @@ _FIGURE_3 = {2: 0.73, 3: 0.67, 4: 0.6, 5: 0.53, 6: 0.47}
 _FIGURE_D1 = {0.05: 7, 0.07: 14}
 
 
-@register(_PEOPLE, f"{_EDITION} Annex C, Example 2", "Admissible exposure at A_r, h")
+@register(
+    _PEOPLE,
+    f"{_EDITION} Annex C, Example 2",
+    "Admissible exposure at A_r, h",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_example_2() -> Outcome:
     hours = ph.vibration.admissible_exposure_s(0.23, 0.07) / _HOUR
     return numeric(1.48, hours, _TWO_DECIMALS, unit="h", places=3)
 
 
 @register(
-    _PEOPLE, f"{_EDITION} Annex C, Example 4", "KB_FTr of two hammers, Formula (4a)"
+    _PEOPLE,
+    f"{_EDITION} Annex C, Example 4",
+    "KB_FTr of two hammers, Formula (4a)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_example_4() -> Outcome:
     computed = ph.vibration.assessment_vibration_severity(
@@ -89,6 +97,7 @@ def _chk_example_4() -> Outcome:
     _PEOPLE,
     f"{_EDITION} Annex C, Example 5",
     "KB_FTr with hammer b) in the rest hours, Formula (5)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_example_5() -> Outcome:
     computed = ph.vibration.assessment_vibration_severity(
@@ -101,6 +110,7 @@ def _chk_example_5() -> Outcome:
     _PEOPLE,
     f"{_EDITION} Annex C, Example 6",
     "KB_FTr of hammer a) over 16 h with 4 h in the rest hours",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_example_6() -> Outcome:
     computed = ph.vibration.assessment_vibration_severity(
@@ -113,6 +123,7 @@ def _chk_example_6() -> Outcome:
     _PEOPLE,
     f"{_EDITION} Annex C, Example 7",
     "KB*_Fmax from 4 mm/s at 14 Hz, Formulae (6) and (7)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_example_7() -> Outcome:
     computed = ph.vibration.kb_fmax_from_peak_velocity(
@@ -196,9 +207,9 @@ def _register_example_8() -> None:
         "peaks_only": "KB_FTm over the record with the passage maxima alone",
     }
     for quantity, label in labels.items():
-        register(_PEOPLE, f"{_EDITION} Annex C, Example 8", label)(
-            functools.partial(_chk_example_8, quantity)
-        )
+        register(
+            _PEOPLE, f"{_EDITION} Annex C, Example 8", label, basis=Basis.PRINTED_DIGIT
+        )(functools.partial(_chk_example_8, quantity))
 
 
 def _register_figures() -> None:
@@ -207,12 +218,14 @@ def _register_figures() -> None:
             _PEOPLE,
             f"{_EDITION} Figure 3",
             f"Stage I A_u interpolated for {days} working days",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_figure_3, days))
     for a_r in _FIGURE_D1:
         register(
             _PEOPLE,
             f"{_EDITION} Annex D, Figure D.1",
             f"Trains an hour at KB_FTm = 0.2 for A_r = {a_r:g}",
+            basis=Basis.MASK,
         )(functools.partial(_chk_figure_d1, a_r))
 
 

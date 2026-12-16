@@ -35,7 +35,7 @@ import reference_data as ref
 from phonometry.io import BroadcastMetadata, info, read, write
 from phonometry.io._write import build_wav_header
 
-from ..registry import Outcome, register
+from ..registry import Basis, Outcome, register
 
 _BWF = "Broadcast Wave metadata (EBU Tech 3285 / ITU-R BS.2088)"
 
@@ -180,6 +180,7 @@ def _expected_fixed_part() -> dict[str, bytes]:
     _BWF,
     "EBU Tech 3285:2011 (2.3)",
     "bext fixed part: every field at its cumulative offset, 602 bytes",
+    basis=Basis.RECORD,
 )
 def _chk_bext_layout() -> Outcome:
     payload, _ = _canonical()
@@ -209,6 +210,7 @@ def _chk_bext_layout() -> Outcome:
     _BWF,
     "EBU Tech 3285:2011 (2.3)",
     "bext round trip: written metadata returns identically through the reader",
+    basis=Basis.RECORD,
 )
 def _chk_bext_round_trip() -> Outcome:
     _, reread = _canonical()
@@ -282,6 +284,7 @@ def _loudness_examples_outcome(
     _BWF,
     "EBU Tech 3285:2011 (2.4)",
     "Loudness int16 = 100 x value, ties away from zero: negative examples",
+    basis=Basis.RECORD,
 )
 def _chk_loudness_examples_negative() -> Outcome:
     return _loudness_examples_outcome(
@@ -294,6 +297,7 @@ def _chk_loudness_examples_negative() -> Outcome:
     _BWF,
     "EBU Tech 3285:2011 (2.4)",
     "Loudness int16 = 100 x value, ties away from zero: positive examples",
+    basis=Basis.RECORD,
 )
 def _chk_loudness_examples_positive() -> Outcome:
     return _loudness_examples_outcome(
@@ -306,6 +310,7 @@ def _chk_loudness_examples_positive() -> Outcome:
     _BWF,
     "EBU Tech 3285:2011 (2.4)",
     "Unused loudness parameters: 7FFFh on disk, None through the reader",
+    basis=Basis.RECORD,
 )
 def _chk_loudness_unset_sentinel() -> Outcome:
     payload, reread = _write_and_capture(
@@ -348,6 +353,7 @@ def _chk_loudness_unset_sentinel() -> Outcome:
     _BWF,
     "EBU Tech 3285:2011 (2.4)",
     "Out-of-range loudness clamps to 7FFEh/8000h, never the 7FFFh sentinel",
+    basis=Basis.RECORD,
 )
 def _chk_loudness_clamp() -> Outcome:
     # 327.9 dBTP would encode above int16; digital silence measures
@@ -381,6 +387,7 @@ def _chk_loudness_clamp() -> Outcome:
     _BWF,
     "EBU Tech 3285:2011 (2.3)",
     "TimeReference: 64-bit first-sample count split low/high at 338/342",
+    basis=Basis.RECORD,
 )
 def _chk_time_reference_64_bit() -> Outcome:
     payload, reread = _canonical()
@@ -414,6 +421,7 @@ def _r98_history() -> tuple[bytes, BroadcastMetadata]:
     _BWF,
     "EBU Tech 3285:2011 (2.3): CodingHistory row per EBU R 98 Appendix 1",
     "Appended row is A=PCM,F=48000,W=16,M=stereo,T=... + CR/LF (Example 1)",
+    basis=Basis.RECORD,
 )
 def _chk_coding_history_grammar() -> Outcome:
     payload, reread = _r98_history()
@@ -441,6 +449,7 @@ def _chk_coding_history_grammar() -> Outcome:
     _BWF,
     "EBU Tech 3285:2011 (2.3): CodingHistory row per EBU R 98 Appendix 1",
     "Prior coding row preserved verbatim, new row added beneath it",
+    basis=Basis.RECORD,
 )
 def _chk_coding_history_appends() -> Outcome:
     _, reread = _r98_history()
@@ -493,6 +502,7 @@ def _refused(**overrides: object) -> bool:
     _BWF,
     "EBU Tech 3285:2011 (1.1/2.3)",
     "UMID exists from v1 (64 of the 254 reserved bytes): v0 refused, v1 at 348",
+    basis=Basis.RECORD,
 )
 def _chk_umid_version_gate() -> Outcome:
     refused_v0 = _refused(
@@ -523,6 +533,7 @@ def _chk_umid_version_gate() -> Outcome:
     _BWF,
     "EBU Tech 3285:2011 (1.1/2.3)",
     "Loudness exists from v2 (10 of the 190 reserved bytes): v1 refused/zeroed",
+    basis=Basis.RECORD,
 )
 def _chk_loudness_version_gate() -> Outcome:
     refused_v1 = _refused(version=1)
@@ -580,6 +591,7 @@ def _ds64_u64(payload: bytes, low_field: str) -> int:
     _BWF,
     "ITU-R BS.2088-2 Annex 1 (4.1/4.2)",
     "ds64 first after WAVE: bw64Size/dataSize u64 pairs at 0/8, table at 24",
+    basis=Basis.RECORD,
 )
 def _chk_ds64_geometry() -> Outcome:
     header = _promoted_header()
@@ -618,6 +630,7 @@ def _chk_ds64_geometry() -> Outcome:
     _BWF,
     "ITU-R BS.2088-2 Annex 1 (3.2/2.4)",
     "Promoted header: FFFFFFFFh sentinel in the outer and data size fields",
+    basis=Basis.RECORD,
 )
 def _chk_size_sentinels() -> Outcome:
     header = _promoted_header()
@@ -673,6 +686,7 @@ def _sixty_four_bit_file(fourcc: bytes) -> bytes:
     _BWF,
     "ITU-R BS.2088-2 Annex 1 (2.4/3.1)",
     "Reader resolves the data size through ds64; BW64 and RF64 fourccs alike",
+    basis=Basis.RECORD,
 )
 def _chk_reader_ds64_resolution() -> Outcome:
     results: dict[str, tuple[str, int]] = {}

@@ -33,7 +33,7 @@ from typing import TYPE_CHECKING
 
 import phonometry as ph
 
-from ..registry import Outcome, count, numeric, register
+from ..registry import Basis, Outcome, count, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.vibration.human.signal_burst import (
@@ -130,6 +130,7 @@ def _register_tables() -> None:
             _BURST,
             standard,
             f"Signal-burst response, {application}: every printed cell",
+            basis=Basis.RECORD,
         )(_check)
 
 
@@ -187,6 +188,7 @@ def _register_sampled() -> None:
             _BURST,
             standard,
             f"{row}, {length}, {column}, {_UNITS[quantity]}",
+            basis=Basis.CLAUSE,
         )(_check)
 
 
@@ -198,6 +200,7 @@ _register_sampled()
     _BURST,
     "ISO 8041-1:2017 Table 6",
     "Saw-tooth frequency of the whole-body burst, Hz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_whole_body_frequency() -> Outcome:
     """100 rad/s, printed beside it as 15.915 Hz."""
@@ -214,6 +217,7 @@ def _chk_whole_body_frequency() -> Outcome:
     _BURST,
     "ISO 8041-1:2017 Table 6",
     "Saw-tooth frequency of the hand-arm burst, Hz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_hand_arm_frequency() -> Outcome:
     """500 rad/s, printed beside it as 79.58 Hz."""
@@ -230,6 +234,7 @@ def _chk_hand_arm_frequency() -> Outcome:
     _BURST,
     "ISO 8041-1:2017 Table 6",
     "Saw-tooth frequency of the low-frequency whole-body burst, Hz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_low_frequency_frequency() -> Outcome:
     """2.5 rad/s, printed beside it as 0.3979 Hz."""
@@ -246,6 +251,7 @@ def _chk_low_frequency_frequency() -> Outcome:
     _BURST,
     "ISO 8041-1:2017 12.13",
     "Largest fall time of the whole-body saw-tooth generator, s",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_fall_time() -> Outcome:
     """The 1/(5 f2) of 12.13, which is 2 ms for the 100 Hz upper corner."""

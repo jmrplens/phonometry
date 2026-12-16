@@ -27,7 +27,7 @@ from scipy import signal as sg
 
 import phonometry as ph
 
-from ..registry import Outcome, count, numeric, record, register, within
+from ..registry import Basis, Outcome, count, numeric, record, register, within
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -40,7 +40,10 @@ _NTA = "Impulsive-sound prominence (NT ACOU 112)"
 
 
 @register(
-    _NTA, "NT ACOU 112:2002 Formula 1", "Predicted prominence, OR=1000 dB/s, LD=30 dB"
+    _NTA,
+    "NT ACOU 112:2002 Formula 1",
+    "Predicted prominence, OR=1000 dB/s, LD=30 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_impulse_prominence() -> Outcome:
     value = float(ph.environment.predicted_prominence(1000.0, 30.0))
@@ -51,7 +54,10 @@ def _chk_impulse_prominence() -> Outcome:
 
 
 @register(
-    _NTA, "NT ACOU 112:2002 Formula 2", "Adjustment KI to LAeq at prominence P=10"
+    _NTA,
+    "NT ACOU 112:2002 Formula 2",
+    "Adjustment KI to LAeq at prominence P=10",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_impulse_adjustment() -> Outcome:
     value = float(ph.environment.impulse_adjustment(10.0))
@@ -73,7 +79,10 @@ def _iso1996_3_ramp_onset() -> ImpulseOnset:
 
 
 @register(
-    _ISO1996_3, "ISO/PAS 1996-3:2022 3.5", "Onset rate of a 30 dB ramp over 0.30 s"
+    _ISO1996_3,
+    "ISO/PAS 1996-3:2022 3.5",
+    "Onset rate of a 30 dB ramp over 0.30 s",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso1996_3_onset_rate() -> Outcome:
     return numeric(
@@ -85,7 +94,10 @@ def _chk_iso1996_3_onset_rate() -> Outcome:
 
 
 @register(
-    _ISO1996_3, "ISO/PAS 1996-3:2022 Formula 3", "Adjustment KI of the ramp onset"
+    _ISO1996_3,
+    "ISO/PAS 1996-3:2022 Formula 3",
+    "Adjustment KI of the ramp onset",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso1996_3_adjustment() -> Outcome:
     value = float(ph.environment.impulse_adjustment(_iso1996_3_ramp_onset().prominence))
@@ -95,13 +107,23 @@ def _chk_iso1996_3_adjustment() -> Outcome:
 _RN = "Room noise (ANSI S12.2-2019)"
 
 
-@register(_RN, "ANSI S12.2-2019 Table 1", "NC-40 curve, tangency self-consistency")
+@register(
+    _RN,
+    "ANSI S12.2-2019 Table 1",
+    "NC-40 curve, tangency self-consistency",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_rn_nc_self() -> Outcome:
     rating = ph.room.noise_criterion(ph.room.nc_curve(40.0)).tangency_rating
     return numeric(ref.ANSIS12_2_NC40_SELF, rating, 1e-9, places=3)
 
 
-@register(_RN, "ANSI S12.2-2019 Table D.1", "RC-31 Mark II curve, 63 Hz level")
+@register(
+    _RN,
+    "ANSI S12.2-2019 Table D.1",
+    "RC-31 Mark II curve, 63 Hz level",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_rn_rc_curve() -> Outcome:
     return numeric(
         ref.ANSIS12_2_RC31_63HZ,
@@ -111,7 +133,12 @@ def _chk_rn_rc_curve() -> Outcome:
     )
 
 
-@register(_RN, "ANSI S12.2-2019 clause D.4", "RC-35 curve, mid-frequency average LMF")
+@register(
+    _RN,
+    "ANSI S12.2-2019 clause D.4",
+    "RC-35 curve, mid-frequency average LMF",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_rn_rc_lmf() -> Outcome:
     return numeric(
         ref.ANSIS12_2_RC35_LMF,
@@ -128,6 +155,7 @@ _HEAR = "Hearing threshold (ISO 7029 / ISO 389-7)"
     _HEAR,
     "ISO 7029:2017 Table 1, Annex B, B.2 step 2",
     "Median threshold, male age 60 at 4 kHz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_hearing_median() -> Outcome:
     # B.2 step 2 prints the worked value, 20.21 dB.
@@ -141,6 +169,7 @@ def _chk_hearing_median() -> Outcome:
     _HEAR,
     "ISO 7029:2017 Table 2, Annex B, B.2 step 4",
     "Upper spread su, male age 60 at 4 kHz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_hearing_spread() -> Outcome:
     # B.2 step 4 prints the worked value, 18.22 dB.
@@ -148,7 +177,12 @@ def _chk_hearing_spread() -> Outcome:
     return numeric(ref.ISO7029_B2_SU_MALE_60_4KHZ_DB, value, 0.005, unit="dB", places=2)
 
 
-@register(_HEAR, "ISO 389-7:2005 Table 1", "Free-field reference threshold at 1 kHz")
+@register(
+    _HEAR,
+    "ISO 389-7:2005 Table 1",
+    "Free-field reference threshold at 1 kHz",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_hearing_reference() -> Outcome:
     value = float(ph.hearing.reference_threshold("free")[4])
     return numeric(ref.ISO389_7_REF_FREE_1KHZ, value, 1e-9, unit="dB", places=3)
@@ -158,6 +192,7 @@ def _chk_hearing_reference() -> Outcome:
     _HEAR,
     "ISO 389-1:1998 Table 1 (coupler, IEC 60303)",
     "RETSPL of the two named earphones at 1 kHz, and the TDH 39 at 125 Hz",
+    basis=Basis.RECORD,
 )
 def _chk_earphone_coupler() -> Outcome:
     printed = {
@@ -183,6 +218,7 @@ def _chk_earphone_coupler() -> Outcome:
     _HEAR,
     "ISO 389-1:1998 Table 2 (artificial ear, IEC 60318)",
     "RETSPL of any other supra-aural earphone at 6.3 kHz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_earphone_artificial_ear() -> Outcome:
     value = float(ph.hearing.earphone_reference_level("other supra-aural", [6300.0])[0])
@@ -193,6 +229,7 @@ def _chk_earphone_artificial_ear() -> Outcome:
     _HEAR,
     "ISO 389-1:1998 Clause 3.7 (hearing level against the audiometric zero)",
     "40 dB HL at 4 kHz on a TDH 39 is the reference level plus 40 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_hearing_level_definition() -> Outcome:
     reference = float(ph.hearing.earphone_reference_level("TDH 39", [4000.0])[0])
@@ -208,7 +245,10 @@ _GUM = "Measurement uncertainty (GUM / Supplement 1)"
 
 
 @register(
-    _GUM, "ISO/IEC Guide 98-3-1 clause 9.2", "Combined uncertainty, additive model"
+    _GUM,
+    "ISO/IEC Guide 98-3-1 clause 9.2",
+    "Combined uncertainty, additive model",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_gum_additive() -> Outcome:
     quantities = [ph.metrology.Quantity(value=0.0, uncertainty=1.0) for _ in range(4)]
@@ -218,14 +258,24 @@ def _chk_gum_additive() -> Outcome:
     return numeric(ref.GUM_ADDITIVE_UC, result.combined_uncertainty, 1e-9, places=4)
 
 
-@register(_GUM, "ISO/IEC Guide 98-3 Table G.2", "Coverage factor, p=0.99, v=16")
+@register(
+    _GUM,
+    "ISO/IEC Guide 98-3 Table G.2",
+    "Coverage factor, p=0.99, v=16",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_gum_coverage() -> Outcome:
     from phonometry.metrology.uncertainty import coverage_factor
 
     return numeric(ref.GUM_COVERAGE_K99_16, coverage_factor(0.99, 16), 5e-3, places=3)
 
 
-@register(_GUM, "ISO/IEC Guide 98-3 Annex G.4", "Welch-Satterthwaite effective dof")
+@register(
+    _GUM,
+    "ISO/IEC Guide 98-3 Annex G.4",
+    "Welch-Satterthwaite effective dof",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_gum_welch() -> Outcome:
     quantities = [
         ph.metrology.Quantity(value=0.0, uncertainty=1.0, dof=10) for _ in range(4)
@@ -250,7 +300,12 @@ def _gum_h1_result() -> UncertaintyResult:
         )
 
 
-@register(_GUM, "ISO/IEC Guide 98-3 Annex H.1", "End-gauge combined uncertainty uc, nm")
+@register(
+    _GUM,
+    "ISO/IEC Guide 98-3 Annex H.1",
+    "End-gauge combined uncertainty uc, nm",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_gum_h1_uc() -> Outcome:
     # H.1.4 prints uc = 32 nm.
     result = _gum_h1_result()
@@ -264,7 +319,10 @@ def _chk_gum_h1_uc() -> Outcome:
 
 
 @register(
-    _GUM, "ISO/IEC Guide 98-3 Annex H.1", "End-gauge expanded uncertainty U99, nm"
+    _GUM,
+    "ISO/IEC Guide 98-3 Annex H.1",
+    "End-gauge expanded uncertainty U99, nm",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_gum_h1_u99() -> Outcome:
     # H.1.6 truncates veff to the next lower integer before it reads
@@ -280,6 +338,7 @@ def _chk_gum_h1_u99() -> Outcome:
     _GUM,
     "ISO/IEC Guide 98-3 Annex H.2 (Table H.3)",
     "Correlated V/I/phi budget: uc(R), ohm",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_gum_h2_correlated() -> Outcome:
     obs = np.array(ref.GUM_H2_OBSERVATIONS)
@@ -307,6 +366,7 @@ def _chk_gum_h2_correlated() -> Outcome:
     _GUM,
     "ISO/IEC Guide 98-3-1 Table 3 (clause 9.2.3)",
     "Seeded Monte Carlo, rectangular sum: 95 % interval endpoint",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_gum_s1_table3_monte_carlo() -> Outcome:
     quantities = [
@@ -334,19 +394,34 @@ def _chk_gum_s1_table3_monte_carlo() -> Outcome:
 _NIHL = "Noise-induced hearing loss (ISO 1999)"
 
 
-@register(_NIHL, "ISO 1999:2013 Table D.2", "Median NIPTS, 4 kHz, 90 dB, 20 yr")
+@register(
+    _NIHL,
+    "ISO 1999:2013 Table D.2",
+    "Median NIPTS, 4 kHz, 90 dB, 20 yr",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_nihl_median() -> Outcome:
     value = float(ph.hearing.nipts(90.0, 20.0, 0.5).value[4])
     return numeric(ref.ISO1999_N50_4K_90_20, value, 0.5, unit="dB", places=1)
 
 
-@register(_NIHL, "ISO 1999:2013 Table D.2", "Worst-10 % NIPTS, 4 kHz, 90 dB, 20 yr")
+@register(
+    _NIHL,
+    "ISO 1999:2013 Table D.2",
+    "Worst-10 % NIPTS, 4 kHz, 90 dB, 20 yr",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_nihl_fractile() -> Outcome:
     value = float(ph.hearing.nipts(90.0, 20.0, 0.9).value[4])
     return numeric(ref.ISO1999_N10_4K_90_20, value, 0.5, unit="dB", places=1)
 
 
-@register(_NIHL, "ISO 1999:2013 Table D.4", "Worst-10 % NIPTS, 3 kHz, 100 dB, 40 yr")
+@register(
+    _NIHL,
+    "ISO 1999:2013 Table D.4",
+    "Worst-10 % NIPTS, 3 kHz, 100 dB, 40 yr",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_nihl_high() -> Outcome:
     value = float(ph.hearing.nipts(100.0, 40.0, 0.9).value[3])
     return numeric(ref.ISO1999_N10_3K_100_40, value, 0.5, unit="dB", places=1)
@@ -356,6 +431,7 @@ def _chk_nihl_high() -> Outcome:
     _NIHL,
     "ISO 1999:2013 Annex C, Formulae (C.6) to (C.8)",
     "NIPTS at 1/2/4 kHz, 90 dB, 30 yr, Q = 10 % (annex inputs)",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_nihl_annex_c_nipts() -> Outcome:
     """The Table D.2 shifts the Annex C example takes as its noise input.
@@ -375,6 +451,7 @@ def _chk_nihl_annex_c_nipts() -> Outcome:
         places=3,
         expected_label=", ".join(f"{v:.0f}" for v in expected) + " dB, each +/-0.5 dB",
         computed_label=", ".join(f"{v:.3f}" for v in value) + " dB",
+        cells=expected.size,
     )
 
 
@@ -382,6 +459,7 @@ def _chk_nihl_annex_c_nipts() -> Outcome:
     _NIHL,
     "ISO 1999:2013 Annex C, Formula (C.5)",
     "Compressed 4 kHz shift, Formula (1) with the annex's H = 36 dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_nihl_annex_c_compression() -> Outcome:
     """The annex reduces the 19 dB shift at 4 kHz by the H*N/120 term."""
@@ -398,6 +476,7 @@ def _chk_nihl_annex_c_compression() -> Outcome:
     _NIHL,
     "ISO 1999:2013 Annex C, Formula (C.11)",
     "Hearing threshold level with age and noise, 1/2/4 kHz mean, Q = 10 %",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_nihl_annex_c_htlan() -> Outcome:
     """The end of the annex chain: the mean H plus the mean compressed shift.
@@ -458,6 +537,7 @@ def _reat_budget_mismatches(
     _REAT,
     "ISO 4869-1:2018 Annex A, Table A.2",
     "Within-laboratory budget: u and U95 from the three components",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_reat_table_a2() -> Outcome:
     """Table A.2 from its components, earplug and earmuff, three ranges each."""
@@ -471,6 +551,7 @@ def _chk_reat_table_a2() -> Outcome:
         unit="dB",
         places=3,
         expected_label=f"{cells} cells of Table A.2, each +/-0.05 dB",
+        cells=cells,
     )
 
 
@@ -478,6 +559,7 @@ def _chk_reat_table_a2() -> Outcome:
     _REAT,
     "ISO 4869-1:2018 Annex B, Table B.2",
     "Between-laboratory budget: u and U95 from the three components",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_reat_table_b2() -> Outcome:
     """Table B.2 the same way: every cell against its printed decimal."""
@@ -491,6 +573,7 @@ def _chk_reat_table_b2() -> Outcome:
         unit="dB",
         places=3,
         expected_label=f"{cells} cells of Table B.2, each +/-0.05 dB",
+        cells=cells,
     )
 
 
@@ -498,6 +581,7 @@ def _chk_reat_table_b2() -> Outcome:
     _REAT,
     "ISO 4869-1:2018 Annex A, Table A.3",
     "Earmuff on 16 subjects: mean, sigma, u = sigma/4 and U95, 7 bands",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_reat_table_a3() -> Outcome:
     """All 28 derived cells at full precision, against the one decimal of NOTE 2."""
@@ -519,6 +603,7 @@ def _chk_reat_table_a3() -> Outcome:
         unit="dB",
         places=3,
         expected_label="Table A.3 derived rows, 28 cells, each +/-0.05 dB",
+        cells=sum(np.size(printed) for _, printed in rows),
     )
 
 
@@ -533,6 +618,7 @@ _REAT_B1_DIFFERENCE_TOLERANCE_DB = 0.1
     _REAT,
     "ISO 4869-1:2018 Annex B, Table B.1",
     "Two tests of one earmuff: criterion row, difference row and verdict",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_reat_table_b1() -> Outcome:
     """The criterion row, the difference row and 'significant at 8 kHz only'.
@@ -579,6 +665,7 @@ def _chk_reat_table_b1() -> Outcome:
             f"{difference:.4f} dB; significant at "
             f"{', '.join(f'{f:g}' for f in significant) or 'none'} Hz"
         ),
+        cells=np.size(ref.ISO4869_1_TABLE_B1_CRITERION),
     )
     return dataclasses.replace(
         out,
@@ -592,6 +679,7 @@ def _chk_reat_table_b1() -> Outcome:
     _REAT,
     "ISO 4869-1:2018 B.1.1 and B.2",
     "Minimum significant difference sqrt(2) x U95, 250 Hz to 4 kHz",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_reat_minimum_differences() -> Outcome:
     """3.3 and 2.3 dB within, 9.3 and 6.9 dB between laboratories.
@@ -616,6 +704,7 @@ def _chk_reat_minimum_differences() -> Outcome:
         unit="dB",
         places=3,
         expected_label=f"{printed} dB, each +/-0.05 dB",
+        cells=len(ref.ISO4869_1_MINIMUM_DIFFERENCES),
     )
 
 
@@ -623,6 +712,7 @@ def _chk_reat_minimum_differences() -> Outcome:
     _REAT,
     "ISO 4869-1:2018 Table 1",
     "Allowable sound-field variation by microphone free-field rejection",
+    basis=Basis.RECORD,
 )
 def _chk_reat_table_1() -> Outcome:
     """Each row read at its lower edge, and the 10 dB floor below which none fits."""
@@ -651,6 +741,7 @@ _HPD = "Hearing protectors (ISO 4869-2)"
     _HPD,
     "ISO 4869-2:2018 Annex A, Table A.1",
     "Assumed protection: mean and spread over 16 subjects, 8 bands",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_hpd_annex_a() -> Outcome:
     """Formula (1) against the printed distribution of the worked example.
@@ -675,6 +766,7 @@ def _chk_hpd_annex_a() -> Outcome:
         unit="dB",
         places=3,
         expected_label="m_f and s_f of Table A.1, all 8 bands, each +/-0.05 dB",
+        cells=mean.size + spread.size,
     )
 
 
@@ -682,6 +774,7 @@ def _chk_hpd_annex_a() -> Outcome:
     _HPD,
     "ISO 4869-2:2018 Formula (2), Annex B",
     "Octave-band method: Table B.1 net levels and L'p,A84",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_hpd_octave_band() -> Outcome:
     """The most faithful of the three methods, on the annex's own spectrum."""
@@ -706,6 +799,7 @@ def _chk_hpd_octave_band() -> Outcome:
             f"rows within {band_worst:.4f} dB; {level:.4f} dB; "
             f"reported {result.reported_level} dB"
         ),
+        cells=net.size + 1,
     )
     return dataclasses.replace(
         out,
@@ -717,6 +811,7 @@ def _chk_hpd_octave_band() -> Outcome:
     _HPD,
     "ISO 4869-2:2018 Formulae (12) to (15), Annex C",
     "HML method: 16 subject triples, statistics and H84/M84/L84",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_hpd_hml() -> Outcome:
     """All 48 printed per-subject values plus the six statistics they reduce to.
@@ -746,6 +841,15 @@ def _chk_hpd_hml() -> Outcome:
             f"{ref.ISO4869_2_ANNEX_C_HML84} dB"
         ),
         computed_label=f"within {per_subject:.4f} dB; {rating.reported} dB",
+        cells=sum(
+            np.size(table)
+            for table in (
+                ref.ISO4869_2_ANNEX_C_H,
+                ref.ISO4869_2_ANNEX_C_M,
+                ref.ISO4869_2_ANNEX_C_L,
+                ref.ISO4869_2_ANNEX_C_PNR_NOISE6,
+            )
+        ),
     )
     return dataclasses.replace(
         out, passed=out.passed and rating.reported == ref.ISO4869_2_ANNEX_C_HML84
@@ -756,6 +860,7 @@ def _chk_hpd_hml() -> Outcome:
     _HPD,
     "ISO 4869-2:2018 Formulae (16) to (24)",
     "HML and SNR applications land on the annexes' 82 dB",
+    basis=Basis.RECORD,
 )
 def _chk_hpd_applications() -> Outcome:
     """The same protector in the same noise, by the two rating methods.
@@ -819,6 +924,7 @@ def _anr_workbook_total() -> ph.hearing.ANRTotalAttenuationResult:
     _ANR,
     "ISO 4869-6:2019 Annex A, Table A.2",
     "Within-laboratory budget of the mean active insertion loss",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_anr_table_a2() -> Outcome:
     """u = 0.78 dB and U95 = 1.6 dB, derived from the three components.
@@ -847,6 +953,7 @@ def _chk_anr_table_a2() -> Outcome:
     _ANR,
     "ISO 4869-6:2019 Annex A, Table A.3",
     "Active insertion loss of 16 subjects: mean and sigma, 8 bands",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_anr_table_a3_spread() -> Outcome:
     """The mean and sigma rows, at full precision against their printed decimal."""
@@ -876,6 +983,7 @@ def _chk_anr_table_a3_spread() -> Outcome:
         unit="dB",
         places=3,
         expected_label="16 cells of the mean and sigma rows, each +/-0.05 dB",
+        cells=16,
     )
 
 
@@ -883,6 +991,7 @@ def _chk_anr_table_a3_spread() -> Outcome:
     _ANR,
     "ISO 4869-6:2019 Annex A, Table A.3",
     "u = sigma/4 and U95 = 2u, as the table forms them from its rounded rows",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_anr_table_a3_uncertainty() -> Outcome:
     """The u and U95 rows of the library against the table, corrected.
@@ -914,6 +1023,7 @@ def _chk_anr_table_a3_uncertainty() -> Outcome:
             "16 cells of the u and U95 rows, each +/-0.05 dB, the 7 the table "
             "forms from its rounded rows read a tenth lower (see ERRATA)"
         ),
+        cells=corrected_u.size + corrected_u95.size,
     )
 
 
@@ -921,6 +1031,7 @@ def _chk_anr_table_a3_uncertainty() -> Outcome:
     _ANR,
     "ISO 4869-6:2019 5.5 b), calculation example",
     "Lower-ear active insertion loss from the MIRE levels, 16 x 24 cells",
+    basis=Basis.RECORD,
 )
 def _chk_anr_workbook_lower_ear() -> Outcome:
     """Passive minus active per ear, and the lower ear per band (rows 134-149)."""
@@ -934,6 +1045,7 @@ def _chk_anr_workbook_lower_ear() -> Outcome:
     _ANR,
     "ISO 4869-6:2019 5.5 a), calculation example",
     "REAT interpolated linearly in hertz into 24 one-third octaves",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_anr_workbook_interpolation() -> Outcome:
     """Rows 182-197, which the workbook rounds to 0.1 dB, at half a unit.
@@ -954,6 +1066,7 @@ def _chk_anr_workbook_interpolation() -> Outcome:
         unit="dB",
         places=3,
         expected_label=f"{workbook.size} cells of rows 182-197, each +/-0.05 dB",
+        cells=workbook.size,
     )
 
 
@@ -968,6 +1081,7 @@ _ANR_OCTAVE_TOLERANCE_DB = 0.1
     _ANR,
     "ISO 4869-6:2019 5.5 c), calculation example",
     "Total attenuation per one-third octave, 16 x 24 cells",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_anr_workbook_thirds() -> Outcome:
     """Rows 206-221 within the 0.05 dB the workbook's rounding of a) leaves.
@@ -986,6 +1100,7 @@ def _chk_anr_workbook_thirds() -> Outcome:
         unit="dB",
         places=3,
         expected_label="384 cells of rows 206-221, each +/-0.05 dB",
+        cells=workbook.size,
     )
 
 
@@ -993,6 +1108,8 @@ def _chk_anr_workbook_thirds() -> Outcome:
     _ANR,
     "ISO 4869-6:2019 Formula (1), calculation example",
     "Octave-band total attenuation of 16 subjects, 8 bands",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_anr_workbook_octaves() -> Outcome:
     """Rows 230-245 within the 0.1 dB the workbook's two roundings leave.
@@ -1015,6 +1132,7 @@ def _chk_anr_workbook_octaves() -> Outcome:
     _ANR,
     "ISO 4869-6:2019 5.5 e), calculation example",
     "Mean, SD and APV84 of the octave totals",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_anr_workbook_statistics() -> Outcome:
     """Rows 247-248 to half a unit of 0.1 dB, and APV84 against row 249.
@@ -1057,6 +1175,7 @@ def _chk_anr_workbook_statistics() -> Outcome:
         computed_label=(
             f"rows within {rows:.4f} dB; APV84 max deviation {worst:.4f} dB"
         ),
+        cells=16,
     )
     return dataclasses.replace(
         out, passed=out.passed and worst <= _ANR_OCTAVE_TOLERANCE_DB
@@ -1067,7 +1186,10 @@ _MSV = "Multiple-shock whole-body vibration (ISO 2631-5)"
 
 
 @register(
-    _MSV, "ISO 2631-5:2018 Formula 3", "Daily acceleration dose, 5 x 40 m/s2 peaks"
+    _MSV,
+    "ISO 2631-5:2018 Formula 3",
+    "Daily acceleration dose, 5 x 40 m/s2 peaks",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_multiple_shock_dose() -> Outcome:
     value = ph.vibration.dose_from_peaks([40.0] * 5)
@@ -1075,7 +1197,10 @@ def _chk_multiple_shock_dose() -> Outcome:
 
 
 @register(
-    _MSV, "ISO 2631-5:2018 Formula C.3", "Stress variable R, Annex C male example"
+    _MSV,
+    "ISO 2631-5:2018 Formula C.3",
+    "Stress variable R, Annex C male example",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_multiple_shock_risk() -> Outcome:
     sd = ph.vibration.compression_dose(ph.vibration.dose_from_peaks([40.0] * 5))
@@ -1086,7 +1211,10 @@ def _chk_multiple_shock_risk() -> Outcome:
 
 
 @register(
-    _MSV, "ISO 2631-5:2018 Formula C.5", "Injury probability, Annex C male example"
+    _MSV,
+    "ISO 2631-5:2018 Formula C.5",
+    "Injury probability, Annex C male example",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_multiple_shock_probability() -> Outcome:
     sd = ph.vibration.compression_dose(ph.vibration.dose_from_peaks([40.0] * 5))
@@ -1102,7 +1230,10 @@ def _chk_multiple_shock_probability() -> Outcome:
 
 
 @register(
-    _MSV, "ISO 2631-5:2018 Annex C NOTE 5", "Compressive stress Sd, female example"
+    _MSV,
+    "ISO 2631-5:2018 Annex C NOTE 5",
+    "Compressive stress Sd, female example",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_multiple_shock_female_sd() -> Outcome:
     from phonometry.vibration.human.multiple_shock import _MZ_FEMALE
@@ -1113,7 +1244,12 @@ def _chk_multiple_shock_female_sd() -> Outcome:
     return numeric(ref.ISO2631_5_SD_FEMALE, sd, 0.005, unit="MPa", places=3)
 
 
-@register(_MSV, "ISO 2631-5:2018 Annex C NOTE 5", "Stress variable R, female example")
+@register(
+    _MSV,
+    "ISO 2631-5:2018 Annex C NOTE 5",
+    "Stress variable R, female example",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_multiple_shock_female_r() -> Outcome:
     from phonometry.vibration.human.multiple_shock import _MZ_FEMALE
 
@@ -1141,6 +1277,7 @@ def _chk_multiple_shock_female_r() -> Outcome:
     _MSV,
     "ISO 2631-5:2018 Formula 1 vs Annex D Table D.1",
     "Seat-to-spine transfer vs the 256 Hz digital filter (0.5-80 Hz)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_multiple_shock_annex_d_filter() -> Outcome:
     freqs = np.array([0.5, 2.0, 5.0, 10.0, 20.0, 40.0, 60.0, 80.0])
@@ -1164,7 +1301,10 @@ _ABS = "Sound absorption in enclosed spaces (EN 12354-6)"
 
 
 @register(
-    _ABS, "EN 12354-6:2003 Formula 1", "Equivalent absorption area, Annex E bare room"
+    _ABS,
+    "EN 12354-6:2003 Formula 1",
+    "Equivalent absorption area, Annex E bare room",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_enclosed_space_area() -> Outcome:
     value = float(
@@ -1173,7 +1313,12 @@ def _chk_enclosed_space_area() -> Outcome:
     return numeric(ref.EN12354_6_A_BARE, value, 0.005, unit="m2", places=3)
 
 
-@register(_ABS, "EN 12354-6:2003 Formula 5", "Reverberation time, Annex E bare room")
+@register(
+    _ABS,
+    "EN 12354-6:2003 Formula 5",
+    "Reverberation time, Annex E bare room",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_enclosed_space_rt() -> Outcome:
     area = ph.room.equivalent_absorption_area(ref.EN12354_6_ANNEX_E_BARE_SURFACES)
     value = float(ph.room.reverberation_time(area, ref.EN12354_6_ANNEX_E_VOLUME))

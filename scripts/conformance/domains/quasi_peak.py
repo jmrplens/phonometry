@@ -35,7 +35,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -75,6 +75,7 @@ def _register_single_bursts() -> None:
             "ITU-R BS.468-4 Table 2",
             f"Single {duration_ms:g} ms 5 kHz burst ({cycles} periods), "
             "% of the steady reading",
+            basis=Basis.MASK,
         )(functools.partial(_window_outcome, f"{duration_ms:g} ms"))
 
 
@@ -85,6 +86,7 @@ def _register_burst_trains() -> None:
             _QUASI_PEAK,
             "ITU-R BS.468-4 Table 3",
             f"5 ms 5 kHz bursts at {rate:g} per second, % of the steady reading",
+            basis=Basis.MASK,
         )(functools.partial(_window_outcome, f"{rate:g} bursts/s"))
 
 
@@ -96,6 +98,7 @@ _register_burst_trains()
     _QUASI_PEAK,
     "ITU-R BS.468-4 clause 2.6",
     "Steady 1 kHz sine at 0.775 V r.m.s., dBqps",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_calibration() -> Outcome:
     """Clause 2.6 fixes the scale of the whole instrument, as an equality."""

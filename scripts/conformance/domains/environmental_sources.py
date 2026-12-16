@@ -30,7 +30,7 @@ from reference_data import statistical_pass_by as spb
 
 import phonometry as ph
 
-from ..registry import Outcome, count, numeric, record, register
+from ..registry import Basis, Outcome, count, numeric, record, register
 
 _CNOSSOS_ROAD = "CNOSSOS-EU road source (Directive 2002/49/EC Annex II)"
 
@@ -51,6 +51,8 @@ def _cnossos_road_2015_inputs() -> tuple[Any, dict[str, Any]]:
     _CNOSSOS_ROAD,
     "CIRCABC CNOSSOS-EU road emission test set",
     "Line power of the 60 committed cases of the 4 875-case published test set, 8 octave bands each, dB re 1 pW/m",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_cnossos_road_workbook() -> Outcome:
     """Worst per-band deviation from the published test workbook.
@@ -100,6 +102,7 @@ def _chk_cnossos_road_workbook() -> Outcome:
     _CNOSSOS_ROAD,
     "Directive (EU) 2021/1226 Annex pt (19)(a), Table F-1",
     "Rolling and propulsion coefficients, 5 categories x 4 rows x 8 bands",
+    basis=Basis.RECORD,
 )
 def _chk_cnossos_road_table_f1() -> Outcome:
     bad = 0
@@ -137,6 +140,7 @@ def _chk_cnossos_road_table_f1() -> Outcome:
     _CNOSSOS_ROAD,
     "Directive (EU) 2021/1226 Annex pt (19)(b), Table F-4",
     "Road-surface coefficients, 15 surfaces x 5 categories x (8 alpha + beta)",
+    basis=Basis.RECORD,
 )
 def _chk_cnossos_road_table_f4() -> Outcome:
     bad = 0
@@ -163,6 +167,7 @@ def _chk_cnossos_road_table_f4() -> Outcome:
     _CNOSSOS_ROAD,
     "Directive (EU) 2015/996 Appendix F, Tables F-2 and F-3",
     "Studded-tyre and junction coefficients, unchanged since 2015",
+    basis=Basis.RECORD,
 )
 def _chk_cnossos_road_tables_f2_f3() -> Outcome:
     bad = sum(
@@ -197,6 +202,7 @@ def _chk_cnossos_road_tables_f2_f3() -> Outcome:
     _CNOSSOS_ROAD,
     "Directive (EU) 2015/996 Annex II 2.2.4 / 2.2.11",
     "Sound power at v_ref = 70 km/h under reference conditions, dB re 1 pW",
+    basis=Basis.RECORD,
 )
 def _chk_cnossos_road_reference_conditions() -> Outcome:
     """At the reference conditions every correction vanishes identically, so
@@ -230,6 +236,7 @@ def _chk_cnossos_road_reference_conditions() -> Outcome:
     _CNOSSOS_ROAD,
     "Directive (EU) 2021/1226 Annex pt (8)(b)",
     "Octave-band A-weighting AWC_f,i prescribed by 2.5.5, dB",
+    basis=Basis.RECORD,
 )
 def _chk_cnossos_a_weighting() -> Outcome:
     bad = sum(
@@ -259,6 +266,7 @@ _WIND_TURBINE = "Wind-turbine noise (IEC 61400-11)"
     _WIND_TURBINE,
     "IEC 61400-11:2012 Formula 30",
     "Critical bandwidth about a 500 Hz tone, Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_wt_critical_bandwidth() -> Outcome:
     from phonometry.environment.sources.wind_turbine import _critical_bandwidth
@@ -271,6 +279,7 @@ def _chk_wt_critical_bandwidth() -> Outcome:
     _WIND_TURBINE,
     "IEC 61400-11:2012 Formula 26",
     "Apparent sound power level of a single band, dB re 1 pW",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_wt_apparent_power() -> Outcome:
     r1 = 150.0
@@ -288,6 +297,7 @@ def _chk_wt_apparent_power() -> Outcome:
     _WIND_TURBINE,
     "IEC 61400-11:2012 Formulae 31-34",
     "Tonal audibility of a synthetic clean tone, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_wt_tonal_audibility() -> Outcome:
     df = 2.0
@@ -340,6 +350,7 @@ def _spb_annex_e(**options: Any) -> ph.environment.StatisticalPassByResult:
     "ISO 11819-1:1997 Table 1",
     "Reference speeds and weighting factors, 3 road speed categories x 3 "
     "vehicle categories x 2",
+    basis=Basis.RECORD,
 )
 def _chk_spb_table_1() -> Outcome:
     printed = [
@@ -361,6 +372,7 @@ def _chk_spb_table_1() -> Outcome:
     "ISO 11819-1:1997 Table 2",
     "Expected random errors: standard deviation of individual vehicles and "
     "95 % confidence interval around L_veh, 3 vehicle categories, dB",
+    basis=Basis.RECORD,
 )
 def _chk_spb_table_2() -> Outcome:
     printed = {
@@ -382,6 +394,7 @@ def _chk_spb_table_2() -> Outcome:
     "ISO 11819-1:1997 Annex E, regression data",
     "L_veh of cars, dual-axle and multi-axle heavy vehicles at 80 and 70 km/h, "
     "from pass-bys on the printed regression lines, reported to one decimal, dB",
+    basis=Basis.RECORD,
 )
 def _chk_spb_annex_e_vehicle_levels() -> Outcome:
     result = _spb_annex_e()
@@ -397,6 +410,7 @@ def _chk_spb_annex_e_vehicle_levels() -> Outcome:
     "ISO 11819-1:1997 9.2, 9.5 and Annex E",
     "SPBI not corrected for temperature, from pass-bys on the printed "
     "regression lines through the L_veh of 9.2 to one decimal, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_spb_annex_e_index() -> Outcome:
     return numeric(
@@ -408,6 +422,7 @@ def _chk_spb_annex_e_index() -> Outcome:
     _ROAD_SURFACE,
     "ISO 11819-1:1997 9.5 and Annex E",
     "SPBI corrected for temperature, from the corrected L_veh Annex E prints, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_spb_annex_e_corrected_index() -> Outcome:
     result = _spb_annex_e(
@@ -427,6 +442,7 @@ def _chk_spb_annex_e_corrected_index() -> Outcome:
     "ISO 11819-1:1997 clause 10 and Annex E",
     "Difference of the temperature-corrected SPBI from the 77.3 dB of the "
     "reference surface, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_spb_annex_e_difference() -> Outcome:
     result = _spb_annex_e(
@@ -447,6 +463,7 @@ def _chk_spb_annex_e_difference() -> Outcome:
     "ISO 11819-1:1997 10.2 and Annex D",
     "L_veh of the normalized reference surface for the medium speed range, "
     "the average of the seven surfaces printed, to one decimal, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_spb_annex_d_reference() -> Outcome:
     averaged = ph.environment.normalized_reference_levels(spb.ANNEX_D_SURFACES_DB)

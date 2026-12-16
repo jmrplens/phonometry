@@ -136,6 +136,50 @@ class ToleranceMode(enum.StrEnum):
     MASK = "mask"
 
 
+class Basis(enum.StrEnum):
+    """Where the limit a row is judged against comes from.
+
+    A closed vocabulary, one name per origin a limit can have, so a reader of
+    the report learns from the row itself why its window is as wide as it is,
+    and a guard (``scripts/check_conformance_basis.py``) can hold the name to
+    the tolerance the row applies.
+
+    * ``PRINTED_DIGIT``: half a unit of the last digit the source prints the
+      expected value to.
+    * ``CLAUSE``: a tolerance a clause of the source states, named in
+      :attr:`Check.clause` or by the clause the row cites.
+    * ``CLOSED_FORM``: an expected value computed from a closed form, held to
+      a numerical tolerance (at most :data:`NUMERICAL_CEILING` of it).
+    * ``PROPAGATED``: a limit propagated from the half units of
+      :attr:`Check.terms` rounded inputs the source prints.
+    * ``WORST_OF_CELLS``: the worst of :attr:`Outcome.cells` printed cells,
+      each at half a unit of its last digit. Where the library is exact, the
+      deviations are the source's rounding errors, so the worst of N spends
+      about N/(N+1) of its allowance.
+    * ``SIMULATION``: a numerical simulation, held to its grid convergence
+      index.
+    * ``MASK``: an acceptance band a clause states, judged at its binding
+      point.
+    * ``RECORD``: a fact compared exactly (a single number the source rounds
+      itself, a field, a verdict).
+    """
+
+    PRINTED_DIGIT = "printed-digit"
+    CLAUSE = "clause"
+    CLOSED_FORM = "closed-form"
+    PROPAGATED = "propagated"
+    WORST_OF_CELLS = "worst-of-cells"
+    SIMULATION = "simulation"
+    MASK = "mask"
+    RECORD = "record"
+
+
+#: The largest tolerance, as a fraction of the larger of 1 and the expected
+#: value, that is a numerical tolerance on a closed form rather than a printed
+#: or stated one.
+NUMERICAL_CEILING = 1e-4
+
+
 @dataclass(frozen=True)
 class Tolerance:
     """The published limit a deviation is judged against.
@@ -208,6 +252,11 @@ class Outcome:
     A deviation left out, or given empty, is read back from ``delta``, so
     every outcome holds one; a verdict given as ``numpy.bool_`` is stored as
     the ``bool`` it is.
+
+    ``cells`` is how many printed cells a row judges at once, where its
+    deviation is the worst of them; ``share`` says the deviation is that worst
+    cell's share of its own allowance, judged against 1, rather than a value
+    in the row's unit.
     """
 
     expected: str
@@ -222,6 +271,8 @@ class Outcome:
     expected_data: Side = field(default_factory=Side)
     computed_data: Side = field(default_factory=Side)
     binding: Binding | None = None
+    cells: int | None = None
+    share: bool = False
 
     if TYPE_CHECKING:
 
@@ -241,6 +292,8 @@ class Outcome:
             expected_data: Side = ...,
             computed_data: Side = ...,
             binding: Binding | None = None,
+            cells: int | None = None,
+            share: bool = False,  # noqa: FBT001, FBT002
         ) -> None: ...
 
     def __post_init__(self) -> None:
@@ -269,27 +322,64 @@ class Outcome:
 
 @dataclass(frozen=True)
 class Check:
-    """A registered (standard, quantity) conformance check."""
+    """A registered (standard, quantity) conformance check.
+
+    ``basis`` says where the limit the row is judged against comes from;
+    ``clause`` names the clause a :attr:`Basis.CLAUSE` tolerance is stated in
+    where it is not the clause the row cites, and ``terms`` is how many
+    rounded inputs a :attr:`Basis.PROPAGATED` limit is propagated from.
+    """
 
     domain: str
     standard: str
     quantity: str
     run: Callable[[], Outcome]
+    basis: Basis | None = None
+    clause: str | None = None
+    terms: int | None = None
 
 
 CHECKS: list[Check] = []
 
 
 def register(
-    domain: str, standard: str, quantity: str
+    domain: str,
+    standard: str,
+    quantity: str,
+    *,
+    basis: Basis | None = None,
+    clause: str | None = None,
+    terms: int | None = None,
 ) -> Callable[[Callable[[], Outcome]], Callable[[], Outcome]]:
-    """Register a check callable under a domain / standard / quantity."""
+    """Register a check callable under a domain / standard / quantity.
+
+    :param domain: The report section the row belongs to.
+    :param standard: The citation, designation and clause.
+    :param quantity: What the row compares.
+    :param basis: Where the row's limit comes from. Every row declares one;
+        ``scripts/check_conformance_basis.py`` fails a row without it.
+    :param clause: The clause a :attr:`Basis.CLAUSE` tolerance is stated in,
+        where it is not the clause the citation names.
+    :param terms: How many rounded printed inputs a :attr:`Basis.PROPAGATED`
+        limit is propagated from.
+    :return: The decorator.
+    """
 
     def deco(fn: Callable[[], Outcome]) -> Callable[[], Outcome]:
         # Checks are deterministic and argument-free, so the outcome is
         # cached per process: rendering the full report and re-running an
         # individual check in the same process computes the check once.
-        CHECKS.append(Check(domain, standard, quantity, functools.cache(fn)))
+        CHECKS.append(
+            Check(
+                domain,
+                standard,
+                quantity,
+                functools.cache(fn),
+                basis=basis,
+                clause=clause,
+                terms=terms,
+            )
+        )
         return fn
 
     return deco
@@ -540,6 +630,8 @@ def numeric(
     places: int = 4,
     expected_label: str | None = None,
     computed_label: str | None = None,
+    cells: int | None = None,
+    share: bool = False,
 ) -> Outcome:
     """Build an Outcome for ``|computed - expected| <= tol`` (abs or rel).
 
@@ -563,6 +655,10 @@ def numeric(
     :param computed_label: Prose to print instead of the formatted computed
         value, for a check whose result reads as a sentence ("max absolute
         deviation 0.000 dB"); the value itself is still recorded.
+    :param cells: How many printed cells the deviation is the worst of, for a
+        row that judges a table at once.
+    :param share: The deviation is the worst cell's share of its own
+        allowance, judged against a *tol* of 1, rather than a value in *unit*.
     :return: The outcome, with its verdict decided at full precision.
     """
     expected, computed, tol = float(expected), float(computed), float(tol)
@@ -592,6 +688,8 @@ def numeric(
         precision=places,
         expected_data=Side(value=expected, label=expected_label),
         computed_data=Side(value=computed, label=computed_label),
+        cells=None if cells is None else int(cells),
+        share=share,
     )
 
 
@@ -664,6 +762,8 @@ def printed_share(
             f"worst {worst}: {float(computed[worst]):.6g} against "
             f"{printed[worst]}, {shares[worst]:.3f} of its allowance"
         ),
+        cells=len(printed),
+        share=True,
     )
 
 

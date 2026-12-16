@@ -23,12 +23,17 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _SII = "Speech intelligibility (ANSI S3.5-1997)"
 
 
-@register(_SII, "ANSI S3.5-1997 Table 3", "Band-importance function normalisation")
+@register(
+    _SII,
+    "ANSI S3.5-1997 Table 3",
+    "Band-importance function normalisation",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_sii_band_importance_sum() -> Outcome:
     total = float(ph.speech.sii_procedure("one-third-octave").band_importance.sum())
     return numeric(ref.ANSIS3_5_BAND_IMPORTANCE_SUM, total, 1e-9, places=6)
@@ -38,6 +43,7 @@ def _chk_sii_band_importance_sum() -> Outcome:
     _SII,
     "ASA WG S3-79 SII.C (clause 5.4)",
     "Equivalent masking spectrum level at 200 Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sii_masking() -> Outcome:
     result = ph.speech.speech_intelligibility_index("normal")
@@ -47,7 +53,10 @@ def _chk_sii_masking() -> Outcome:
 
 
 @register(
-    _SII, "ANSI S3.5-1997 clause 5.6", "Equivalent disturbance in quiet at 5000 Hz"
+    _SII,
+    "ANSI S3.5-1997 clause 5.6",
+    "Equivalent disturbance in quiet at 5000 Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sii_disturbance_quiet() -> Outcome:
     # In quiet Di = max(Zi, Xi') = Xi' = -23.6 dB (Table 3) at 5000 Hz; an
@@ -63,7 +72,10 @@ def _chk_sii_disturbance_quiet() -> Outcome:
 
 
 @register(
-    _SII, "ASA WG S3-79 SII.C (clause 6)", "SII, noise 30 dB plus hearing loss 40 dB"
+    _SII,
+    "ASA WG S3-79 SII.C (clause 6)",
+    "SII, noise 30 dB plus hearing loss 40 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sii_noise_plus_loss() -> Outcome:
     result = ph.speech.sii.speech_intelligibility_index(
@@ -75,7 +87,10 @@ def _chk_sii_noise_plus_loss() -> Outcome:
 
 
 @register(
-    _SII, "ANSI S3.5-1997 Annex C.2", "Worked example (SII.C / R CRAN, errata applied)"
+    _SII,
+    "ANSI S3.5-1997 Annex C.2",
+    "Worked example (SII.C / R CRAN, errata applied)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sii_annex_c2() -> Outcome:
     result = ph.speech.sii.speech_intelligibility_index(
@@ -90,6 +105,7 @@ def _chk_sii_annex_c2() -> Outcome:
     _SII,
     "ANSI S3.5-1997 Table C.2 (errata)",
     "Masking Zi at 200 Hz, corrected worksheet",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_sii_annex_c2_masking() -> Outcome:
     # The officially corrected first-row slope Ci = -46.59 (WG S3-79 errata;
@@ -112,6 +128,7 @@ def _chk_sii_annex_c2_masking() -> Outcome:
     _SII,
     "ASA WG S3-79 SII.C (clause 6)",
     "SII, standard speech in quiet, normal hearing",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sii_standard_quiet() -> Outcome:
     result = ph.speech.speech_intelligibility_index("normal")
@@ -147,7 +164,12 @@ def _sii_official_case(
     return numeric(published, result.sii, tolerance, places=places)
 
 
-@register(_SII, "ASA WG S3-79 TO.TST", "Official one-third-octave test case")
+@register(
+    _SII,
+    "ASA WG S3-79 TO.TST",
+    "Official one-third-octave test case",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_sii_wg_to_tst() -> Outcome:
     return _sii_official_case(
         "one-third-octave",
@@ -158,7 +180,12 @@ def _chk_sii_wg_to_tst() -> Outcome:
     )
 
 
-@register(_SII, "ASA WG S3-79 TO_1.TST", "Official test case, alternative importance")
+@register(
+    _SII,
+    "ASA WG S3-79 TO_1.TST",
+    "Official test case, alternative importance",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_sii_wg_to1_tst() -> Outcome:
     return _sii_official_case(
         "one-third-octave",
@@ -170,7 +197,12 @@ def _chk_sii_wg_to1_tst() -> Outcome:
     )
 
 
-@register(_SII, "ASA WG S3-79 CB.TST", "Official critical-band test case")
+@register(
+    _SII,
+    "ASA WG S3-79 CB.TST",
+    "Official critical-band test case",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_sii_wg_cb_tst() -> Outcome:
     return _sii_official_case(
         "critical-band",
@@ -181,7 +213,12 @@ def _chk_sii_wg_cb_tst() -> Outcome:
     )
 
 
-@register(_SII, "ASA WG S3-79 CB_1.TST", "Critical band, alternative importance")
+@register(
+    _SII,
+    "ASA WG S3-79 CB_1.TST",
+    "Critical band, alternative importance",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_sii_wg_cb1_tst() -> Outcome:
     return _sii_official_case(
         "critical-band",
@@ -193,7 +230,12 @@ def _chk_sii_wg_cb1_tst() -> Outcome:
     )
 
 
-@register(_SII, "ASA WG S3-79 ECB.TST", "Official equally-contributing test case")
+@register(
+    _SII,
+    "ASA WG S3-79 ECB.TST",
+    "Official equally-contributing test case",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_sii_wg_ecb_tst() -> Outcome:
     return _sii_official_case(
         "equally-contributing",
@@ -205,7 +247,10 @@ def _chk_sii_wg_ecb_tst() -> Outcome:
 
 
 @register(
-    _SII, "ASA WG S3-79 ECB_1.TST", "Equally contributing, alternative importance"
+    _SII,
+    "ASA WG S3-79 ECB_1.TST",
+    "Equally contributing, alternative importance",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_sii_wg_ecb1_tst() -> Outcome:
     return _sii_official_case(
@@ -218,7 +263,12 @@ def _chk_sii_wg_ecb1_tst() -> Outcome:
     )
 
 
-@register(_SII, "ASA WG S3-79 OCTAVE.TST", "Official octave-band test case")
+@register(
+    _SII,
+    "ASA WG S3-79 OCTAVE.TST",
+    "Official octave-band test case",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_sii_wg_octave_tst() -> Outcome:
     return _sii_official_case(
         "octave",
@@ -229,7 +279,12 @@ def _chk_sii_wg_octave_tst() -> Outcome:
     )
 
 
-@register(_SII, "ASA WG S3-79 OCTAVE_1.TST", "Octave band, alternative importance")
+@register(
+    _SII,
+    "ASA WG S3-79 OCTAVE_1.TST",
+    "Octave band, alternative importance",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_sii_wg_octave1_tst() -> Outcome:
     return _sii_official_case(
         "octave",
@@ -241,7 +296,12 @@ def _chk_sii_wg_octave1_tst() -> Outcome:
     )
 
 
-@register(_SII, "ANSI S3.5-1997 Annex C.1", "Octave-band worked example (SII.C)")
+@register(
+    _SII,
+    "ANSI S3.5-1997 Annex C.1",
+    "Octave-band worked example (SII.C)",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_sii_annex_c1() -> Outcome:
     return _sii_official_case(
         "octave",
@@ -254,7 +314,12 @@ def _chk_sii_annex_c1() -> Outcome:
     )
 
 
-@register(_SII, "ANSI S3.5-1997 Table C.1 (errata)", "Level distortion Li, row i = 5")
+@register(
+    _SII,
+    "ANSI S3.5-1997 Table C.1 (errata)",
+    "Level distortion Li, row i = 5",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_sii_annex_c1_level_distortion() -> Outcome:
     # Table C.1's Li column with the official WG S3-79 erratum applied (the
     # printed 0.10 should be 1.00); clause 5.7 gives 0.99581 for that row.
@@ -271,27 +336,45 @@ def _chk_sii_annex_c1_level_distortion() -> Outcome:
     )
 
 
-@register(_SII, "ANSI S3.5-1997 Table 1", "Critical-band importance normalisation")
+@register(
+    _SII,
+    "ANSI S3.5-1997 Table 1",
+    "Critical-band importance normalisation",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_sii_critical_importance_sum() -> Outcome:
     total = float(ph.speech.sii_procedure("critical-band").band_importance.sum())
     return numeric(ref.ANSIS3_5_CRITICAL_IMPORTANCE_SUM, total, 1e-9, places=6)
 
 
 @register(
-    _SII, "ANSI S3.5-1997 Table 2", "Equally-contributing importance, 17 x 0.0588"
+    _SII,
+    "ANSI S3.5-1997 Table 2",
+    "Equally-contributing importance, 17 x 0.0588",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sii_equal_importance_sum() -> Outcome:
     total = float(ph.speech.sii_procedure("equally-contributing").band_importance.sum())
     return numeric(ref.ANSIS3_5_EQUAL_IMPORTANCE_SUM, total, 1e-9, places=6)
 
 
-@register(_SII, "ANSI S3.5-1997 Table 4", "Octave-band importance normalisation")
+@register(
+    _SII,
+    "ANSI S3.5-1997 Table 4",
+    "Octave-band importance normalisation",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_sii_octave_importance_sum() -> Outcome:
     total = float(ph.speech.sii_procedure("octave").band_importance.sum())
     return numeric(ref.ANSIS3_5_OCTAVE_IMPORTANCE_SUM, total, 1e-9, places=6)
 
 
-@register(_SII, "ANSI S3.5-1997 Table 4", "Octave-band Ui and Xi equal Table 3's")
+@register(
+    _SII,
+    "ANSI S3.5-1997 Table 4",
+    "Octave-band Ui and Xi equal Table 3's",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_sii_octave_matches_table3() -> Outcome:
     # Both are spectrum (per-hertz) levels, so Table 4 repeats Table 3's Ui and
     # Xi at all six shared centre frequencies. Reported as the largest
@@ -312,7 +395,12 @@ def _chk_sii_octave_matches_table3() -> Outcome:
     return numeric(0.0, worst, 1e-9, unit="dB", places=2)
 
 
-@register(_SII, "ANSI S3.5-1997 Table 1", "Critical-band table, all 21 rows")
+@register(
+    _SII,
+    "ANSI S3.5-1997 Table 1",
+    "Critical-band table, all 21 rows",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_sii_critical_table1() -> Outcome:
     # Every cell of Table 1 as shipped: centre, both limits, Ii, Ui and Xi.
     # Reported as the largest absolute disagreement over the 126 cells.
@@ -332,7 +420,10 @@ def _chk_sii_critical_table1() -> Outcome:
 
 
 @register(
-    _SII, "ASA WG S3-79 SII.C (clause 6)", "Flat-input cases, all four procedures"
+    _SII,
+    "ASA WG S3-79 SII.C (clause 6)",
+    "Flat-input cases, all four procedures",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_sii_flat_cases() -> Outcome:
     # Flat speech/noise inputs that bring every band's Ui (loud regime) and Xi
@@ -363,7 +454,12 @@ def _chk_sii_flat_cases() -> Outcome:
     return numeric(0.0, worst, 1e-12, places=16)
 
 
-@register(_SII, "ANSI S3.5-1997 Table 3", "Loud-effort speech spectrum level at 1 kHz")
+@register(
+    _SII,
+    "ANSI S3.5-1997 Table 3",
+    "Loud-effort speech spectrum level at 1 kHz",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_sii_loud_spectrum() -> Outcome:
     from phonometry.speech.sii import standard_speech_spectrum
 
@@ -398,6 +494,7 @@ def _stoi_speech_like(seed: int) -> np.ndarray:
     _STOI,
     "Taal et al. 2011 (Eq. 6, degenerate)",
     "STOI of a signal against itself = 1 (perfect correlation)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_stoi_identity() -> Outcome:
     x = _stoi_speech_like(1)
@@ -413,6 +510,7 @@ def _chk_stoi_identity() -> Outcome:
     _STOI,
     "Jensen & Taal 2016 (Eq. 8, degenerate)",
     "ESTOI of a signal against itself = 1 (perfect spectral correlation)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_estoi_identity() -> Outcome:
     x = _stoi_speech_like(1)
@@ -424,6 +522,7 @@ def _chk_estoi_identity() -> Outcome:
     _STOI,
     "Taal et al. 2011 (monotonicity with SNR)",
     "STOI rises from -15 dB to +25 dB SNR speech-shaped noise",
+    basis=Basis.RECORD,
 )
 def _chk_stoi_monotonic() -> Outcome:
     fs = ph.speech.objective_intelligibility._SAMPLE_RATE

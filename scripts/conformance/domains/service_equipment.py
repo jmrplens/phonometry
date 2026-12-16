@@ -41,7 +41,7 @@ from reference_data import service_equipment as ref
 from phonometry import building
 from phonometry._internal.weighting_tables import WEIGHTING_TABLE3
 
-from ..registry import Outcome, count, numeric, register
+from ..registry import Basis, Outcome, count, numeric, register
 
 _DOMAIN = "Service-equipment sound in buildings (ISO/DIS 16032:2023)"
 _DRAFT = "ISO/DIS 16032:2023"
@@ -54,7 +54,12 @@ def _flat(level: float) -> np.ndarray:
     return np.full((3, _THIRD.size), level)
 
 
-@register(_DOMAIN, f"{_DRAFT} Clause 9", "Correction for a background 4 dB below")
+@register(
+    _DOMAIN,
+    f"{_DRAFT} Clause 9",
+    "Correction for a background 4 dB below",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_background_four_db() -> Outcome:
     # "A difference of 4 dB corresponds to a correction value of 2,2 dB."
     difference, printed = ref.ISO16032_BACKGROUND_LIMIT_DB
@@ -62,7 +67,12 @@ def _chk_background_four_db() -> Outcome:
     return numeric(printed, float(res.correction[0]), 0.05, unit="dB", places=2)
 
 
-@register(_DOMAIN, f"{_DRAFT} Clause 9", "Correction held at 2.2 dB below 4 dB")
+@register(
+    _DOMAIN,
+    f"{_DRAFT} Clause 9",
+    "Correction held at 2.2 dB below 4 dB",
+    basis=Basis.RECORD,
+)
 def _chk_background_limited() -> Outcome:
     # Below 4 dB the correction "shall be limited to 2,2 dB": a background 1 dB
     # below, level with and 5 dB above the measured band all take 2.2 dB.
@@ -74,7 +84,10 @@ def _chk_background_limited() -> Outcome:
 
 
 @register(
-    _DOMAIN, f"{_DRAFT} Clause 9", "Thresholds of 10 dB and 4 dB met by decimal levels"
+    _DOMAIN,
+    f"{_DRAFT} Clause 9",
+    "Thresholds of 10 dB and 4 dB met by decimal levels",
+    basis=Basis.RECORD,
 )
 def _chk_background_thresholds() -> Outcome:
     # A band 10.0 dB above its background is not corrected ("10 dB or more
@@ -93,6 +106,7 @@ def _chk_background_thresholds() -> Outcome:
     _DOMAIN,
     f"{_DRAFT} Clause 9, Formulae (7) to (9)",
     "Correction from 4 dB to 10 dB is the energy subtraction",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_background_formula() -> Outcome:
     # L = L1 - K with K = -10 lg(1 - 10^(-0.1 dL)) is 10 lg(10^(L1/10) -
@@ -107,7 +121,10 @@ def _chk_background_formula() -> Outcome:
 
 
 @register(
-    _DOMAIN, f"{_DRAFT} Annex A, Table A.1", "A-weighting, one-third-octave and octave"
+    _DOMAIN,
+    f"{_DRAFT} Annex A, Table A.1",
+    "A-weighting, one-third-octave and octave",
+    basis=Basis.RECORD,
 )
 def _chk_table_a1_a() -> Outcome:
     table = building.SERVICE_EQUIPMENT_WEIGHTING
@@ -124,6 +141,7 @@ def _chk_table_a1_a() -> Outcome:
     _DOMAIN,
     f"{_DRAFT} Annex A, Table A.1 against IEC 61672-1:2013 Table 3",
     "C-weighting: printed cells kept, misprinted cells from IEC 61672-1",
+    basis=Basis.RECORD,
 )
 def _chk_table_a1_c() -> Outcome:
     table = building.SERVICE_EQUIPMENT_WEIGHTING
@@ -148,7 +166,10 @@ def _chk_table_a1_c() -> Outcome:
 
 
 @register(
-    _DOMAIN, f"{_DRAFT} Clause 10, Table 2", "Reproducibility standard deviations"
+    _DOMAIN,
+    f"{_DRAFT} Clause 10, Table 2",
+    "Reproducibility standard deviations",
+    basis=Basis.RECORD,
 )
 def _chk_table_2() -> Outcome:
     band_table = building.SERVICE_EQUIPMENT_REPRODUCIBILITY
@@ -173,6 +194,7 @@ def _chk_table_2() -> Outcome:
     _DOMAIN,
     f"{_DRAFT} Formula (1) and 7.5",
     "Band average of three readings, to 0.1 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_average() -> Outcome:
     readings = np.repeat(np.array([[40.0], [43.0], [46.0]]), _THIRD.size, axis=1)
@@ -191,6 +213,7 @@ def _chk_average() -> Outcome:
     _DOMAIN,
     f"{_DRAFT} Formula (5) and 7.7",
     "Standardization by T = 2 T0 in 50 Hz to 5 000 Hz (octaves 63 Hz to 4 000 Hz) only",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_standardization() -> Outcome:
     # 10 lg 2 off the bands 7.7 standardizes, nothing off the others, in
@@ -220,6 +243,7 @@ def _chk_standardization() -> Outcome:
     _DOMAIN,
     f"{_DRAFT} Formula (6)",
     "Normalization of an equivalent absorption area of 16 m² to A0 = 10 m² at 1 kHz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_normalization() -> Outcome:
     # T = 0.5 s in V = 50 m³ is A = 0.16 V / T = 16 m², so Formula (6),
@@ -241,6 +265,7 @@ def _chk_normalization() -> Outcome:
     _DOMAIN,
     f"{_DRAFT} Formula (2) and 7.8",
     "LA,eq of a flat 40 dB spectrum over 50 Hz to 5 000 Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_a_weighted() -> Outcome:
     res = building.service_equipment_level(
@@ -256,6 +281,7 @@ def _chk_a_weighted() -> Outcome:
     _DOMAIN,
     f"{_DRAFT} Formula (3) and 7.8",
     "LC,eq of a flat 40 dB spectrum over 25 Hz to 10 000 Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_c_weighted() -> Outcome:
     res = building.service_equipment_level(
@@ -266,7 +292,12 @@ def _chk_c_weighted() -> Outcome:
     return numeric(expected, res.unrounded_ratings["LC,eq"], 1e-9, unit="dB", places=4)
 
 
-@register(_DOMAIN, f"{_DRAFT} 7.8", "Single numbers rounded to whole decibels")
+@register(
+    _DOMAIN,
+    f"{_DRAFT} 7.8",
+    "Single numbers rounded to whole decibels",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_rounding() -> Outcome:
     # "rounded to integer numbers": the flat 40 dB spectrum gives
     # LA,eq = 51.000 4 dB and LC,eq = 53.550 7 dB, which read 51 and 54 dB;
@@ -285,7 +316,9 @@ def _chk_rounding() -> Outcome:
     return count(matching, 3, subject="single numbers rounded as 7.8 reads")
 
 
-@register(_DOMAIN, f"{_DRAFT} 7.4.1", "Position ladder at its thresholds")
+@register(
+    _DOMAIN, f"{_DRAFT} 7.4.1", "Position ladder at its thresholds", basis=Basis.RECORD
+)
 def _chk_ladder() -> Outcome:
     # Three readings 3.0 dB apart proceed (inclusive); 3.1 dB adds positions 4
     # and 5; six under 6.0 dB proceed and at 6.0 dB add 6 and 7; nine under
@@ -313,6 +346,7 @@ def _chk_ladder() -> Outcome:
     _DOMAIN,
     f"{_DRAFT} 7.2 and 7.3",
     "Distances and heights of the positions at each limit",
+    basis=Basis.RECORD,
 )
 def _chk_positions() -> Outcome:
     # Each limit met exactly and missed by 0.01 m in a 5 m x 4 m x 2.6 m room:
@@ -395,7 +429,12 @@ def _chk_positions() -> Outcome:
     return count(matching, len(cases), subject="limits decided as 7.2 and 7.3 read")
 
 
-@register(_DOMAIN, f"{_DRAFT} 7.9", "Additional position for a source in the room")
+@register(
+    _DOMAIN,
+    f"{_DRAFT} 7.9",
+    "Additional position for a source in the room",
+    basis=Basis.RECORD,
+)
 def _chk_additional_position() -> Outcome:
     # "For noise sources in the wall a position is chosen 1 m in front of the
     # source and 1,5 m above floor level. For a noise source in the ceiling, the
@@ -417,7 +456,10 @@ def _chk_additional_position() -> Outcome:
 
 
 @register(
-    _DOMAIN, f"{_DRAFT} 7.2", "Corner microphone at least 0.2 m from any obstacle"
+    _DOMAIN,
+    f"{_DRAFT} 7.2",
+    "Corner microphone at least 0.2 m from any obstacle",
+    basis=Basis.RECORD,
 )
 def _chk_obstacle() -> Outcome:
     # "The microphone position shall be at least 0,2 m away from any obstacle"
@@ -438,7 +480,12 @@ def _chk_obstacle() -> Outcome:
     return count(matching, len(cases), subject="obstacle distances judged as 7.2 reads")
 
 
-@register(_DOMAIN, f"{_DRAFT} Clause 5", "Calibration deviating by more than 0.5 dB")
+@register(
+    _DOMAIN,
+    f"{_DRAFT} Clause 5",
+    "Calibration deviating by more than 0.5 dB",
+    basis=Basis.RECORD,
+)
 def _chk_calibration() -> Outcome:
     # "If the calibration measurement deviates from previous calibrations by
     # more than 0,5 dB, do not use this equipment" (folio 5, PDF page 43).
@@ -461,7 +508,12 @@ def _chk_calibration() -> Outcome:
     return count(matching, len(cases), subject="calibrations judged as Clause 5 reads")
 
 
-@register(_DOMAIN, f"{_DRAFT} 7.6", "Background measured over approximately 30 s")
+@register(
+    _DOMAIN,
+    f"{_DRAFT} 7.6",
+    "Background measured over approximately 30 s",
+    basis=Basis.RECORD,
+)
 def _chk_background_duration() -> Outcome:
     # "over a period of approximately 30 s" (folio 8, PDF page 46). The 30 s
     # is printed and "approximately" is not given a number, so the tolerance
@@ -498,6 +550,7 @@ def _chk_background_duration() -> Outcome:
     _DOMAIN,
     f"{_DRAFT} Clause 9, NOTE",
     "Varying background: maximum over 10 min to 15 min, 10 dB or more below",
+    basis=Basis.RECORD,
 )
 def _chk_varying_background() -> Outcome:
     # "the maximum sound pressure levels of the background noise could be
@@ -532,6 +585,7 @@ def _chk_varying_background() -> Outcome:
     _DOMAIN,
     f"{_DRAFT} Clause 9",
     "Maximum less than 5 dB above the equivalent level in each period",
+    basis=Basis.RECORD,
 )
 def _chk_disturbance() -> Outcome:
     # "for many stable sources this difference should be less than 5 dB to
@@ -554,6 +608,7 @@ def _chk_disturbance() -> Outcome:
     _DOMAIN,
     f"{_DRAFT} 7.8, NOTE",
     "Calculated single numbers within 2 dB of the instrument",
+    basis=Basis.RECORD,
 )
 def _chk_instrument_agreement() -> Outcome:
     # "If the difference is more than 2 dB, the calculations should be

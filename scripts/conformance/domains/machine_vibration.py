@@ -27,7 +27,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, count, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.vibration.machinery.evaluation import (
@@ -72,6 +72,7 @@ _CORNER_HIGH = 1000.0
     _MACHINE_VIB,
     "ISO 20816-1:2016 Annex D.2",
     "Vector change between two steady states, mm/s",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_vector_change() -> Outcome:
     """The whole point of Criterion II, in one printed number.
@@ -89,6 +90,7 @@ def _chk_vector_change() -> Outcome:
     _MACHINE_VIB,
     "ISO 20816-1:2016 Annex D.2",
     "Change a magnitude comparison would report, mm/s",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_magnitude_change() -> Outcome:
     """The number the annex prints to argue against: 2.5 minus 3.0."""
@@ -132,6 +134,7 @@ def _register_zone_factors() -> None:
             _MACHINE_VIB,
             "ISO 20816-1:2016 Annex C.2",
             f"Zone {zone} limit factor Zbound of Formula (C.1)",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_zone_factor, zone))
 
 
@@ -153,6 +156,7 @@ def _register_ranges() -> None:
                 _MACHINE_VIB,
                 "ISO 20816-1:2016 Table C.1",
                 f"Typical zone {boundary} boundary, {end} end of the range, mm/s",
+                basis=Basis.PRINTED_DIGIT,
             )(functools.partial(_chk_range, boundary, index))
 
 
@@ -163,11 +167,12 @@ _register_ranges()
     _MACHINE_VIB,
     "ISO 20816-1:2016 Table C.1",
     "Every range end is a rung of the printed ladder",
+    basis=Basis.RECORD,
 )
 def _chk_ranges_sit_on_the_ladder() -> Outcome:
     """The six range ends are drawn from the fourteen printed magnitudes.
 
-    Reported as the count of ends that miss the ladder, which is nought.
+    Reported as the count of ends that sit on the ladder, which is all of them.
     """
     ladder = set(ph.vibration.TYPICAL_BOUNDARY_LADDER_MM_S)
     ends = [
@@ -175,14 +180,15 @@ def _chk_ranges_sit_on_the_ladder() -> Outcome:
         for span in ph.vibration.TYPICAL_ZONE_BOUNDARY_RANGES_MM_S.values()
         for end in span
     ]
-    missing = sum(1 for end in ends if end not in ladder)
-    return numeric(0.0, float(missing), 0.5, places=1)
+    on_ladder = sum(1 for end in ends if end in ladder)
+    return count(on_ladder, len(ends), subject="range ends on the printed ladder")
 
 
 @register(
     _MACHINE_VIB,
     "ISO 20816-1:2016 Figure 9",
     "Criterion is flat between the corner frequencies, worst deviation, mm/s",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_criterion_plateau() -> Outcome:
     """Both bracketed factors of Formula (C.1) are unity between the corners."""
@@ -202,6 +208,7 @@ def _chk_criterion_plateau() -> Outcome:
     _MACHINE_VIB,
     "ISO 20816-1:2016 Figure 9",
     "Constant-displacement slope below the lower corner, dB per octave",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_low_slope() -> Outcome:
     """With k = 1 the allowable velocity halves per octave down, which is 6 dB."""
@@ -222,6 +229,7 @@ def _chk_low_slope() -> Outcome:
     _MACHINE_VIB,
     "ISO 20816-1:2016 Figure 9",
     "Constant-acceleration slope above the upper corner, dB per octave",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_high_slope() -> Outcome:
     """With m = 1 it halves per octave up, the same 6 dB the other way."""
@@ -270,7 +278,7 @@ def _chk_industrial_row(
         np.max(np.abs(np.array(printed) - np.array(published, dtype=float)))
     )
     unit = ("um", "mm/s")[quantity]
-    return numeric(0.0, deviation, 0.0005, unit=unit, places=4)
+    return numeric(0.0, deviation, 0.0005, unit=unit, places=4, cells=len(printed))
 
 
 def _register_industrial_rows() -> None:
@@ -284,6 +292,7 @@ def _register_industrial_rows() -> None:
                 f"ISO 10816-3:2009 {table}",
                 f"Zone boundaries, {labels[group]} on {support} supports, "
                 f"{name}, worst deviation",
+                basis=Basis.WORST_OF_CELLS,
             )(functools.partial(_chk_industrial_row, group, support, quantity))
 
 
@@ -294,6 +303,7 @@ _register_industrial_rows()
     _MACHINE_VIB,
     "ISO 10816-3:2009 5.2.3",
     "The more restrictive of the two quantities decides the zone",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_most_restrictive() -> Outcome:
     """A large rigid machine reading zone A on velocity and D on displacement.
@@ -312,6 +322,7 @@ def _chk_most_restrictive() -> Outcome:
     _MACHINE_VIB,
     "ISO 10816-3:2009 5.4.1",
     "ALARM above a baseline, as a fraction of the zone B/C boundary",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_alarm_offset() -> Outcome:
     """The clause sets it a quarter of the upper limit of zone B above."""
@@ -324,6 +335,7 @@ def _chk_alarm_offset() -> Outcome:
     _MACHINE_VIB,
     "ISO 10816-3:2009 5.4.1",
     "ALARM ceiling, as a multiple of the zone B/C boundary",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_alarm_ceiling() -> Outcome:
     """However high the baseline climbs, 1.25 times the limit is the cap."""
@@ -336,6 +348,7 @@ def _chk_alarm_ceiling() -> Outcome:
     _MACHINE_VIB,
     "ISO 10816-3:2009 5.4.2",
     "TRIP ceiling, as a multiple of the zone C/D boundary",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_trip_ceiling() -> Outcome:
     """5.4.2 gives no absolute value and gives this ceiling instead."""
@@ -349,6 +362,7 @@ def _chk_trip_ceiling() -> Outcome:
     _MACHINE_VIB,
     "ISO 10816-3:2009 5.3",
     "Threshold of a significant change, as a fraction of the zone B/C boundary",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_significant_change() -> Outcome:
     """Bisected out of the predicate rather than read off the constant.
@@ -449,7 +463,9 @@ def _chk_gear_zone_row(
     deviation = float(
         np.max(np.abs(np.array(rows[rating]) - np.array(published, dtype=float)))
     )
-    return numeric(0.0, deviation, _GEAR_TOLERANCE, unit=unit, places=4)
+    return numeric(
+        0.0, deviation, _GEAR_TOLERANCE, unit=unit, places=4, cells=len(rows[rating])
+    )
 
 
 def _register_gear_zone_rows() -> None:
@@ -466,6 +482,7 @@ def _register_gear_zone_rows() -> None:
                 f"ISO 20816-9:2020 {table_of[quantity]}",
                 f"Gear-unit {quantity} zone boundaries at a rating of "
                 f"{rating:g}, worst deviation",
+                basis=Basis.WORST_OF_CELLS,
             )(functools.partial(_chk_gear_zone_row, quantity, rating))
 
 
@@ -490,7 +507,9 @@ def _chk_gear_class_row(gear_class: str, subclass: str) -> Outcome:
             deviations.append(0.0 if want is None and got is None else 1.0)
         else:
             deviations.append(abs(want - got))
-    return numeric(0.0, max(deviations), _GEAR_TOLERANCE, places=4)
+    return numeric(
+        0.0, max(deviations), _GEAR_TOLERANCE, places=4, cells=len(deviations)
+    )
 
 
 def _register_gear_class_rows() -> None:
@@ -506,6 +525,7 @@ def _register_gear_class_rows() -> None:
             "ISO 20816-9:2020 Table 5",
             f"Gear-unit ratings for class {gear_class}, {label[subclass]}, "
             f"worst deviation",
+            basis=Basis.WORST_OF_CELLS,
         )(functools.partial(_chk_gear_class_row, gear_class, subclass))
 
 
@@ -516,6 +536,7 @@ _register_gear_class_rows()
     _MACHINE_VIB,
     "ISO 20816-9:2020 Figure A.1",
     "Fall of the displacement rating curve a decade above its corner, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_gear_displacement_slope() -> Outcome:
     """The note prints 10 dB per decade above 50 Hz."""
@@ -530,6 +551,7 @@ def _chk_gear_displacement_slope() -> Outcome:
     _MACHINE_VIB,
     "ISO 20816-9:2020 Figure A.1",
     "Displacement rating curve below its corner, worst deviation from DR, µm",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_gear_displacement_plateau() -> Outcome:
     """The rating number is the displacement of the curve up to 50 Hz."""
@@ -544,6 +566,7 @@ def _chk_gear_displacement_plateau() -> Outcome:
         _GEAR_TOLERANCE,
         unit="um",
         places=4,
+        cells=freqs.size,
     )
 
 
@@ -551,6 +574,7 @@ def _chk_gear_displacement_plateau() -> Outcome:
     _MACHINE_VIB,
     "ISO 20816-9:2020 Figure A.2",
     "Fall of the velocity rating curve a decade outside each corner, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_gear_velocity_slope() -> Outcome:
     """The note prints 14 dB per decade below 45 Hz and above 1590 Hz."""
@@ -569,6 +593,7 @@ def _chk_gear_velocity_slope() -> Outcome:
     _MACHINE_VIB,
     "ISO 20816-9:2020 Figure A.2",
     "Velocity rating curve between its corners, worst deviation from VR, mm/s",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_gear_velocity_plateau() -> Outcome:
     """The rating number is the velocity of the curve from 45 Hz to 1590 Hz."""
@@ -581,6 +606,7 @@ def _chk_gear_velocity_plateau() -> Outcome:
         _GEAR_TOLERANCE,
         unit="mm/s",
         places=4,
+        cells=freqs.size,
     )
 
 
@@ -593,6 +619,7 @@ _GEAR_CONVERSION_HZ = 280.0
     _MACHINE_VIB,
     "ISO 20816-9:2020 Table 4, note",
     "Velocity rungs carried onto acceleration rungs at 280 Hz, worst error, dB",
+    basis=Basis.CLAUSE,
 )
 def _chk_gear_acceleration_conversion() -> Outcome:
     r"""The two ladders against the conversion the note says produced one of them.

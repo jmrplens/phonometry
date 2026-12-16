@@ -33,7 +33,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _QA = "Outdoor propagation quality assurance (ISO/TR 17534-3)"
 
@@ -95,7 +95,7 @@ def _worst_band(printed: tuple[float, ...], computed: np.ndarray) -> Outcome:
     implementations these tables exist to catch.
     """
     deviation = float(np.max(np.abs(np.asarray(printed, dtype=float) - computed)))
-    return numeric(0.0, deviation, _ENVELOPE, unit="dB", places=4)
+    return numeric(0.0, deviation, _ENVELOPE, unit="dB", places=4, cells=len(printed))
 
 
 def _total(levels: np.ndarray, *, a_weighted: bool = False) -> float:
@@ -193,33 +193,57 @@ def _register_homogeneous() -> None:
     """Register the three flat-ground cases, three rows each."""
     for case, g, levels, (total, total_a) in _HOMOGENEOUS:
         standard = f"ISO/TR 17534-3:2015 {case}"
-        register(_QA, standard, f"Receiver band levels over ground G = {g:g}, dB")(
-            functools.partial(_chk_homogeneous_spectrum, g, levels)
-        )
-        register(_QA, standard, f"Receiver total level over ground G = {g:g}, dB")(
-            functools.partial(_chk_homogeneous_total, g, total, a_weighted=False)
-        )
-        register(_QA, standard, f"Receiver A-weighted level over ground G = {g:g}, dB")(
-            functools.partial(_chk_homogeneous_total, g, total_a, a_weighted=True)
-        )
+        register(
+            _QA,
+            standard,
+            f"Receiver band levels over ground G = {g:g}, dB",
+            basis=Basis.CLAUSE,
+        )(functools.partial(_chk_homogeneous_spectrum, g, levels))
+        register(
+            _QA,
+            standard,
+            f"Receiver total level over ground G = {g:g}, dB",
+            basis=Basis.PRINTED_DIGIT,
+        )(functools.partial(_chk_homogeneous_total, g, total, a_weighted=False))
+        register(
+            _QA,
+            standard,
+            f"Receiver A-weighted level over ground G = {g:g}, dB",
+            basis=Basis.CLAUSE,
+        )(functools.partial(_chk_homogeneous_total, g, total_a, a_weighted=True))
 
 
 _register_homogeneous()
 
 
-@register(_QA, "ISO/TR 17534-3:2015 Table 3", "Ground-projected path length dp, m")
+@register(
+    _QA,
+    "ISO/TR 17534-3:2015 Table 3",
+    "Ground-projected path length dp, m",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_dp() -> Outcome:
     """The horizontal leg of every case, printed as 194.16 m."""
     return numeric(194.16, _DP, _LENGTH_TOLERANCE, unit="m", places=3)
 
 
-@register(_QA, "ISO/TR 17534-3:2015 Table 3", "Straight-line path length d3, m")
+@register(
+    _QA,
+    "ISO/TR 17534-3:2015 Table 3",
+    "Straight-line path length d3, m",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_d3() -> Outcome:
     """Over flat ground the ray rises only the 3 m between source and receiver."""
     return numeric(194.19, _D3_FLAT, _LENGTH_TOLERANCE, unit="m", places=3)
 
 
-@register(_QA, "ISO/TR 17534-3:2015 Table 3", "Geometrical divergence Adiv, dB")
+@register(
+    _QA,
+    "ISO/TR 17534-3:2015 Table 3",
+    "Geometrical divergence Adiv, dB",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_adiv() -> Outcome:
     """``Adiv = 20 lg(d/d0) + 11``, printed as 56.76 dB."""
     return numeric(
@@ -235,6 +259,7 @@ def _chk_adiv() -> Outcome:
     _QA,
     "ISO/TR 17534-3:2015 Table 3",
     "Middle-region overlap factor q (ISO 9613-2 Table 3, note 2)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_q() -> Outcome:
     """``q = 1 - 30 (hs + hr) / dp`` once the two outer regions leave room."""
@@ -361,15 +386,28 @@ def _register_case(
     """Register the three rows of one case."""
     standard = f"ISO/TR 17534-3:2015 {case}"
     method = "general" if general else "alternative"
-    register(_QA, standard, f"Receiver band levels, {note}, {method} method, dB")(
-        functools.partial(_chk_case_spectrum, case, levels, general=general)
-    )
-    register(_QA, standard, f"Receiver total level, {note}, {method} method, dB")(
+    register(
+        _QA,
+        standard,
+        f"Receiver band levels, {note}, {method} method, dB",
+        basis=Basis.CLAUSE,
+    )(functools.partial(_chk_case_spectrum, case, levels, general=general))
+    register(
+        _QA,
+        standard,
+        f"Receiver total level, {note}, {method} method, dB",
+        basis=Basis.PRINTED_DIGIT,
+    )(
         functools.partial(
             _chk_case_total, case, totals[0], general=general, a_weighted=False
         )
     )
-    register(_QA, standard, f"Receiver A-weighted level, {note}, {method} method, dB")(
+    register(
+        _QA,
+        standard,
+        f"Receiver A-weighted level, {note}, {method} method, dB",
+        basis=Basis.CLAUSE,
+    )(
         functools.partial(
             _chk_case_total, case, totals[1], general=general, a_weighted=True
         )
@@ -401,20 +439,29 @@ def _register_region_factors() -> None:
                 _QA,
                 f"ISO/TR 17534-3:2015 {table} ({case})",
                 f"Region ground factor {name} over three areas",
+                basis=Basis.PRINTED_DIGIT,
             )(functools.partial(_chk_region_factor, case, index, printed[index]))
 
 
 _register_region_factors()
 
 
-@register(_QA, "ISO/TR 17534-3:2015 Table 14 (T06)", "Straight-line path length d3, m")
+@register(
+    _QA,
+    "ISO/TR 17534-3:2015 Table 14 (T06)",
+    "Straight-line path length d3, m",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_d3_sloped() -> Outcome:
     """The 10 m the ground gains under the receiver lengthens the ray to 194.60 m."""
     return numeric(194.60, _D3_SLOPED, _LENGTH_TOLERANCE, unit="m", places=3)
 
 
 @register(
-    _QA, "ISO/TR 17534-3:2015 Table 17 (T05)", "Mean path height hm over flat ground, m"
+    _QA,
+    "ISO/TR 17534-3:2015 Table 17 (T05)",
+    "Mean path height hm over flat ground, m",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_hm_flat() -> Outcome:
     """Half the sum of the two heights, near enough, at this length."""
@@ -422,7 +469,10 @@ def _chk_hm_flat() -> Outcome:
 
 
 @register(
-    _QA, "ISO/TR 17534-3:2015 Table 17 (T07)", "Mean path height hm over a slope, m"
+    _QA,
+    "ISO/TR 17534-3:2015 Table 17 (T07)",
+    "Mean path height hm over a slope, m",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_hm_sloped() -> Outcome:
     """The area between the ray and the profile Table 12 cuts, over d3."""

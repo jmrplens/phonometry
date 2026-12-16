@@ -53,7 +53,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _VDI2081 = "HVAC noise (VDI 2081)"
 
@@ -93,7 +93,9 @@ def _worst_band(
     over the bands is one number that no such error survives.
     """
     deviation = float(np.max(np.abs(np.asarray(printed, dtype=float) - computed)))
-    return numeric(0.0, deviation, tolerance, unit=unit, places=4)
+    return numeric(
+        0.0, deviation, tolerance, unit=unit, places=4, cells=np.size(printed)
+    )
 
 
 def _fan() -> np.ndarray:
@@ -125,6 +127,7 @@ def _register_fan_spectrum() -> None:
             _VDI2081,
             "VDI 2081 Blatt 2:2005-05 Table 1, element 1",
             f"Supply fan sound power at {band:g} Hz, dB",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_band_outcome, index))
 
 
@@ -135,6 +138,7 @@ _register_fan_spectrum()
     _VDI2081,
     "VDI 2081 Blatt 1:2001-07 Eq. (13)",
     "Fan sound power level L_W4 from the duty, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_overall_level() -> Outcome:
     """``L_W4 = L_WSM + 10 lg V + 20 lg dp_t`` with the 34 dB of assembly RR.
@@ -153,6 +157,7 @@ def _chk_overall_level() -> Outcome:
     _VDI2081,
     "VDI 2081 Blatt 2:2005-05 Table 1, element 1",
     "Supply fan total sound power level, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_total() -> Outcome:
     """The unweighted sum of the eight octaves, printed as 94.1 dB."""
@@ -164,6 +169,7 @@ def _chk_total() -> Outcome:
     _VDI2081,
     "VDI 2081 Blatt 2:2005-05 Table 1, element 1",
     "Supply fan A-weighted sound power level, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_total_a_weighted() -> Outcome:
     """The A-weighted sum, printed as 84.5 dB.
@@ -196,6 +202,7 @@ _PRINTED_BEND = (0.0, 0.0, 0.0, 1.0, 2.0, 3.0, 3.0, 3.0)
     _VDI2081,
     "VDI 2081 Blatt 2:2005-05 Table 1, element 5",
     "Rectangular duct 500 x 400 mm over 4 m, worst octave deviation, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_rectangular_run() -> Outcome:
     """Table 5 read by the largest side, which is what puts 250 Hz at 0.3 dB/m."""
@@ -210,6 +217,7 @@ def _chk_rectangular_run() -> Outcome:
     _VDI2081,
     "VDI 2081 Blatt 2:2005-05 Table 1, element 13",
     "Round duct 160 mm over 1 m, worst octave deviation, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_round_run() -> Outcome:
     """The round rows of Table 5, which do depend on the bore."""
@@ -223,6 +231,7 @@ def _chk_round_run() -> Outcome:
     _VDI2081,
     "VDI 2081 Blatt 1:2001-07 Eq. (34)",
     "Limit frequency of a 160 mm round duct, Hz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_limit_frequency() -> Outcome:
     """``f_G = 0.586 c / d``, printed beside element 14 as 1245 Hz.
@@ -247,6 +256,7 @@ def _chk_limit_frequency() -> Outcome:
     _VDI2081,
     "VDI 2081 Blatt 2:2005-05 Table 1, element 14",
     "Round bend 160 mm, Table 7 shifted onto its limit frequency, worst octave deviation, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_bend() -> Outcome:
     """Table 7 carried three octaves up, since f_G lands in the 1 kHz octave."""
@@ -283,6 +293,7 @@ def _register_junctions() -> None:
             _VDI2081,
             f"VDI 2081 Blatt 2:2005-05 Table 1, element {element}",
             f"Junction into {fed:g} m2 of {sum(branches):g} m2 total, dB",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_junction_outcome, fed, branches, printed))
 
 
@@ -312,6 +323,7 @@ _PRINTED_BEND_NOISE = (26.9, 23.0, 18.1, 12.5, 6.5, -0.1, -7.0, -14.4)
     _VDI2081,
     "VDI 2081 Blatt 1:2001-07 Eq. (16)",
     "Flow noise of a straight duct, overall sound power level, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_straight_flow_noise() -> Outcome:
     """Element 5 of Table 1, printed as 38 dB."""
@@ -325,6 +337,7 @@ def _chk_straight_flow_noise() -> Outcome:
     _VDI2081,
     "VDI 2081 Blatt 1:2001-07 Eq. (17)",
     "Flow noise of a straight duct, A-weighted sound power level, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_straight_flow_noise_a() -> Outcome:
     """The same element, printed as 22 dB."""
@@ -362,6 +375,7 @@ def _register_junction_flow_noise() -> None:
             _VDI2081,
             "VDI 2081 Blatt 2:2005-05 Table 1, element 3",
             f"Junction flow noise at {band:g} Hz, dB",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_flow_noise_outcome, index))
 
 
@@ -372,6 +386,7 @@ _register_junction_flow_noise()
     _VDI2081,
     "VDI 2081 Blatt 2:2005-05 Table 1, element 14",
     "Bend flow noise, worst octave deviation, dB",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_bend_flow_noise() -> Outcome:
     """A bend is Equation (18) with the two velocities equal and no ``K``."""
@@ -406,6 +421,7 @@ _PRINTED_NOZZLE = (15.8, 10.2, 5.3, 2.1, 0.7, 0.2, 0.1, 0.1)
     _VDI2081,
     "VDI 2081 Blatt 1:2001-07 Eq. (49)",
     "Splitter silencer self-noise, A-weighted sound power level, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_silencer_a_weighted() -> Outcome:
     """Element 2 of Table 1, printed as 52 dB.
@@ -458,6 +474,7 @@ def _register_silencer_noise() -> None:
             _VDI2081,
             "VDI 2081 Blatt 2:2005-05 Table 1, element 2",
             f"Splitter silencer self-noise at {band:g} Hz, dB",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_silencer_outcome, index))
 
 
@@ -468,6 +485,7 @@ _register_silencer_noise()
     _VDI2081,
     "VDI 2081 Blatt 2:2005-05 Table 2, element 18",
     "End reflection of a 200 mm nozzle in a ceiling, worst octave deviation, dB",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_end_reflection() -> Outcome:
     """Figure 28 in closed form, before the 15 dB ceiling of Section 6.6."""
@@ -497,6 +515,7 @@ _SILENCER_ATTENUATION = (6.0, 17.0, 42.0, 41.0, 47.0, 33.0, 20.0, 18.0)
     _VDI2081,
     "VDI 2081 Blatt 2:2005-05 Section 1.1",
     "Spectral assessment correction K_A, worst octave deviation, dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_assessment_curve() -> Outcome:
     """``K_A = -A - 5``, the inverse A-weighting less the eight-band allowance."""
@@ -507,6 +526,8 @@ def _chk_assessment_curve() -> Outcome:
     _VDI2081,
     "VDI 2081 Blatt 2:2005-05 Table 1, elements 1 to 3",
     "Chained level after fan, silencer and junction, worst octave deviation, dB",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_chain() -> Outcome:
     """Three models composed, which is what the worked example exists to check.
@@ -602,6 +623,7 @@ def _room_levels() -> np.ndarray:
     _VDI2081,
     "VDI 2081 Blatt 2:2005-05 Table 1, element 20",
     "Room attenuation of a ceiling diffuser, worst octave deviation, dB",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_room_attenuation() -> Outcome:
     """``L_W - L_p = -10 lg[Q/(4 pi r^2) + 4/A]`` over the eight octaves."""
@@ -614,6 +636,7 @@ def _chk_room_attenuation() -> Outcome:
     _VDI2081,
     "VDI 2081 Blatt 1:2001-07 Eq. (36)",
     "Room attenuation of a hemispherical outlet, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_room_attenuation_hemispherical() -> Outcome:
     """The single 5.7 dB printed beside the row, which no octave of it equals.
@@ -638,6 +661,7 @@ def _chk_room_attenuation_hemispherical() -> Outcome:
     _VDI2081,
     "VDI 2081 Blatt 2:2005-05 Table 1, element 20",
     "Sound pressure level in room 102, worst octave deviation, dB",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_room_levels() -> Outcome:
     """The row is printed whole, so a band is met when it rounds onto it."""
@@ -648,6 +672,7 @@ def _chk_room_levels() -> Outcome:
     _VDI2081,
     "VDI 2081 Blatt 2:2005-05 Table 1, element 20",
     "Total sound pressure level in room 102, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_room_total() -> Outcome:
     """The unweighted sum of the eight octaves, printed as 51.4 dB."""
@@ -660,6 +685,7 @@ def _chk_room_total() -> Outcome:
     _VDI2081,
     "VDI 2081 Blatt 2:2005-05 Table 1, element 20",
     "A-weighted sound pressure level in room 102, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_room_total_a_weighted() -> Outcome:
     """The A-weighted sum, printed as 40.0 dB, against the table's own weighting."""
@@ -709,6 +735,7 @@ def _register_section_change() -> None:
             _VDI2081,
             "VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26",
             f"Reflection at a section change of ratio {ratio:g}, dB",
+            basis=Basis.CLOSED_FORM,
         )(functools.partial(_chk_section_change_ratio, ratio))
 
 
@@ -719,6 +746,7 @@ _register_section_change()
     _VDI2081,
     "VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26",
     "Bands a sudden increase still reflects in, of eight",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_section_change_increase_band_count() -> Outcome:
     """Above the limit frequency of the upstream duct the figure prints nought.
@@ -740,6 +768,7 @@ def _chk_section_change_increase_band_count() -> Outcome:
     _VDI2081,
     "VDI 2081 Blatt 1:2001-07 Section 6.3",
     "Ceiling VDI 3733 recommends for a section change, dB",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_section_change_cap() -> Outcome:
     """However far the sections differ, 6.3 says to take no more than 5 dB."""

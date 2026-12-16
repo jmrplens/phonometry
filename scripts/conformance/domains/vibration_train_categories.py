@@ -31,7 +31,7 @@ from typing import Literal
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _TRAINS = "Railway vibration by category of train (E DIN 4150-2:2023-08)"
 _EDITION = "E DIN 4150-2:2023-08"
@@ -103,6 +103,7 @@ def _chk_table_b1(name: str, quantity: str) -> Outcome:
     "KB_FTr of the day by Formula (6), 144 metros at 1.0 and 80 trams at 0.7 a track "
     "(the print says 0.099 8, which its three-decimal r.m.s. give; its four-decimal "
     "inputs give 0.099 7)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_example_8_kb_ftr() -> Outcome:
     kb_ftm = [ph.vibration.train_category_rms(c[0]) for c in _CATEGORIES.values()]
@@ -128,6 +129,7 @@ def _chk_example_9(case: str, time_of_day: Literal["day", "night"]) -> Outcome:
     _TRAINS,
     f"{_EDITION} Table 1",
     "Night A_u of a mixed area, the one cell that changes",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_table_1() -> Outcome:
     computed = ph.vibration.guide_values(
@@ -151,11 +153,13 @@ def _register_rows() -> None:
             _TRAINS,
             f"{_EDITION} Annex B, Table B.1",
             f"KB_FTm,Zug of the {name} by Formula (5)",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_table_b1, name, "kb_ftm"))
         register(
             _TRAINS,
             f"{_EDITION} Annex B, Table B.1",
             f"KB_Fmax,Zug of the {name} by Formula (7)",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_table_b1, name, "kb_fmax"))
     for case, time_of_day in _EXAMPLE_9:
         note = (
@@ -169,6 +173,7 @@ def _register_rows() -> None:
             _TRAINS,
             f"{_EDITION} Annex B, Example 9",
             f"KB_FTr of the {case} by {time_of_day}, Formula (6) with N_r = {ph.vibration.ASSESSMENT_TAKT_COUNT[time_of_day]}{note}",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_example_9, case, time_of_day))
     for stage, days, a_u, a_r in _TABLE_3:
         for which in ("A_u", "A_r"):
@@ -176,6 +181,7 @@ def _register_rows() -> None:
                 _TRAINS,
                 f"{_EDITION} Table 3",
                 f"{which} of stage {stage} for {days} working days, as printed",
+                basis=Basis.PRINTED_DIGIT,
             )(functools.partial(_chk_table_3, stage, days, a_u, a_r, which))
 
 

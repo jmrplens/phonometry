@@ -45,7 +45,7 @@ from phonometry import electroacoustics as ea
 from phonometry.electroacoustics import program_signal as ps
 from phonometry.filters import octave_filter
 
-from ..registry import Outcome, count, mask, numeric, record, register
+from ..registry import Basis, Outcome, count, mask, numeric, record, register
 
 _HEADPHONES = "Headphones and the programme signal (IEC 60268-7:2010, IEC 60268-1:1985)"
 
@@ -84,6 +84,7 @@ def _table_ii() -> tuple[np.ndarray, np.ndarray]:
     _HEADPHONES,
     f"{_60268_1} Table II",
     "The 31 bands of the simulated programme signal, as published",
+    basis=Basis.RECORD,
 )
 def _chk_table_ii() -> Outcome:
     frequencies, levels = _table_ii()
@@ -102,6 +103,8 @@ def _chk_table_ii() -> Outcome:
     _HEADPHONES,
     f"{_60268_1} Clause 7 Note",
     "Power over the full range above the 0 dB of one band",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_full_range() -> Outcome:
     levels = np.array(
@@ -143,6 +146,7 @@ def _figure_2_band_levels() -> np.ndarray:
     _HEADPHONES,
     f"{_60268_1} Figure 2",
     "Pink noise through the filter of Figure 2 inside every tolerance of Table II",
+    basis=Basis.MASK,
 )
 def _chk_figure_2() -> Outcome:
     frequencies, _ = _table_ii()
@@ -179,6 +183,7 @@ def _table_band_levels_by_quadrature() -> np.ndarray:
     _HEADPHONES,
     f"{_60268_1} Table II",
     "Band levels of the generator's Table II density, integrated numerically",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_generator_nodes() -> Outcome:
     _, levels = _table_ii()
@@ -199,6 +204,7 @@ def _chk_generator_nodes() -> Outcome:
     _HEADPHONES,
     f"{_60268_1} Clause 7",
     "A 60 s record of the generator judged in one-third-octave bands",
+    basis=Basis.MASK,
 )
 def _chk_generator_record() -> Outcome:
     x = ea.simulated_program_signal(_FS, 60.0, seed=1)
@@ -225,6 +231,7 @@ def _chk_generator_record() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} Clause 4",
     "Impedance in mantissa and exponent form: 8, 32 and 600 ohm both ways",
+    basis=Basis.RECORD,
 )
 def _chk_impedance_codes() -> Outcome:
     printed = ref.IEC60268_7_IMPEDANCE_CODES
@@ -252,6 +259,7 @@ def _chk_impedance_codes() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.2.1 b)",
     "Lowest modulus in the rated range at 80 % and at 79.9 % of the rated value",
+    basis=Basis.RECORD,
 )
 def _chk_rated_impedance() -> Outcome:
     f = np.array([20.0, 100.0, 1000.0, 20000.0])
@@ -280,6 +288,7 @@ def _chk_rated_impedance() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.3.3",
     "Characteristic voltage from 100 dB at 0.1 V: the e.m.f. for 94 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_characteristic_voltage() -> Outcome:
     voltage = ea.characteristic_voltage(0.1, 100.0)
@@ -291,6 +300,7 @@ def _chk_characteristic_voltage() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.5.2 b) with 7.1 NOTE",
     "Source e.m.f. for 1 mW in 32 ohm through the 120 ohm of IEC 61938",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_working_emf() -> Outcome:
     emf = ea.headphone_source_emf(
@@ -306,6 +316,7 @@ def _chk_working_emf() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.5.2 b) and 8.5.3 c)",
     "Working level of a 32 ohm headphone that is 40 ohm at 500 Hz, on 120 ohm",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_working_level_method() -> Outcome:
     impedances = {
@@ -332,6 +343,7 @@ def _chk_working_level_method() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.4 with 8.3.1 NOTE 2",
     "Power of the 5 V rated source e.m.f. in 32 ohm through 120 ohm",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_rated_power() -> Outcome:
     power = ea.headphone_input_power(
@@ -347,6 +359,7 @@ def _chk_rated_power() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} Figure 3 NOTE with IEC 61672-1:2013 Table 3",
     "A-weighting coefficient of each band of Table II in the power summation",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_a_weighting_coefficients() -> Outcome:
     table3 = {float(row[0]): float(row[1]) for row in ref.IEC61672_TABLE3}
@@ -368,6 +381,7 @@ def _chk_a_weighting_coefficients() -> Outcome:
             f"{frequencies.size} bands, each within half a unit of the tenth "
             "Table 3 prints"
         ),
+        cells=frequencies.size,
     )
 
 
@@ -375,6 +389,7 @@ def _chk_a_weighting_coefficients() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.3.4, Figure 3 NOTE",
     "Programme characteristic voltage of a flat headphone, 21 bands at 80 dB from 0.1 V",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_programme_voltage() -> Outcome:
     result = ea.program_characteristic_voltage(
@@ -389,6 +404,7 @@ def _chk_programme_voltage() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.3.5 g)",
     "Corrected characteristic voltage, the mean e.m.f. of three fittings",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_fittings_mean() -> Outcome:
     offsets = np.array([0.0, 1.0, -1.0])
@@ -405,6 +421,7 @@ def _chk_fittings_mean() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.3.2.2 b)",
     "Clipped programme signal at the two ends of the 1.8 to 2.2 window",
+    basis=Basis.RECORD,
 )
 def _chk_limiting_signal() -> Outcome:
     verdicts = {}
@@ -425,6 +442,7 @@ def _chk_limiting_signal() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.3.6.2 b)",
     "Protection voltage where the sensitivity has changed 1 dB",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_protection_voltage() -> Outcome:
     emf = np.array([0.1, 0.2, 0.4, 0.8, 1.6])
@@ -446,6 +464,7 @@ def _chk_protection_voltage() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.6.3.2 d), 8.6.3.3",
     "Panel sizes: eight persons for a measurement, 16 for a reference",
+    basis=Basis.RECORD,
 )
 def _chk_panel_sizes() -> Outcome:
     flags = {}
@@ -473,6 +492,7 @@ def _chk_panel_sizes() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.6.3.1 with {_60268_1} Clause 3",
     "Comparison response referred to the standard reference frequency of 1 000 Hz",
+    basis=Basis.RECORD,
 )
 def _chk_standard_reference_frequency() -> Outcome:
     emf = 0.05 * 10.0 ** (-np.linspace(0.0, 4.0, _BANDS.size)[None, :] / 20.0)
@@ -501,6 +521,7 @@ def _chk_standard_reference_frequency() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.6.5.3 with 8.6.5.2 h)",
     "Ear canal panel: eight persons for a measurement, 16 to calibrate a reference",
+    basis=Basis.RECORD,
 )
 def _chk_ear_canal_panel() -> Outcome:
     flags = {}
@@ -528,6 +549,7 @@ def _chk_ear_canal_panel() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.6.5.2 g), Formula (1)",
     "Ear canal response of a headphone 3 dB up at 2 kHz and level elsewhere",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_formula_1() -> Outcome:
     field = np.full((1, 2, _BANDS.size), 70.0)
@@ -548,6 +570,7 @@ def _chk_formula_1() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.6.5.2 c) and f)",
     "Fittings 2.5 dB apart and a 500 Hz band 3 dB off, inclusive",
+    basis=Basis.RECORD,
 )
 def _chk_ear_canal_limits() -> Outcome:
     # Four persons: the first two refit 2.5 dB and 2.6 dB apart in one band,
@@ -601,6 +624,7 @@ def _modulation_row(frequency: float) -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.7.3.3 NOTE 1",
     "Level of the 70 Hz tone re the rated input voltage",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_modulation_70() -> Outcome:
     return _modulation_row(70.0)
@@ -610,6 +634,7 @@ def _chk_modulation_70() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.7.3.3 NOTE 1",
     "Level of the 600 Hz tone re the rated input voltage",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_modulation_600() -> Outcome:
     return _modulation_row(600.0)
@@ -619,6 +644,7 @@ def _chk_modulation_600() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.7.3.3 b) and Formula (3)",
     "Modulation products read at 530, 670, 460 and 740 Hz",
+    basis=Basis.RECORD,
 )
 def _chk_modulation_products() -> Outcome:
     x = ea.headphone_modulation_signal(_FS, 1.0, rated_source_emf_v=1.0)
@@ -639,6 +665,7 @@ def _chk_modulation_products() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} 8.7.4.1",
     "Each tone of the difference-frequency signal at half the rated voltage",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_difference_frequency() -> Outcome:
     x = ea.headphone_difference_frequency_signal(
@@ -665,6 +692,7 @@ def _chk_difference_frequency() -> Outcome:
     _HEADPHONES,
     f"{_60268_7} Annex B a) to e)",
     "A probe microphone on each printed limit",
+    basis=Basis.RECORD,
 )
 def _chk_annex_b() -> Outcome:
     limits = ref.IEC60268_7_ANNEX_B

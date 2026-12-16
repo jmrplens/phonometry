@@ -98,7 +98,7 @@ from phonometry import metrology
 from phonometry.fluids import Fluid
 from phonometry.metrology import comparison_calibration as cc
 
-from ..registry import Outcome, count, numeric, register
+from ..registry import Basis, Outcome, count, numeric, register
 
 _IEC61094 = "Microphone calibration by comparison (IEC 61094-5, IEC 61094-8)"
 
@@ -119,6 +119,7 @@ def _budget_d1() -> metrology.ComparisonUncertaintyBudget:
     _IEC61094,
     "IEC 61094-5:2016 Table D.1",
     "Standard uncertainty at 2 kHz of the 7 components whose row states a value",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_d1_components() -> Outcome:
     """Each semi-range over the square root of 3 and the reference's expanded
@@ -150,6 +151,7 @@ def _chk_d1_components() -> Outcome:
             f"{len(ref.IEC61094_5_TABLE_D1_STATED)} components of Table D.1, each "
             "within half a unit of its third decimal"
         ),
+        cells=len(ref.IEC61094_5_TABLE_D1_STATED),
     )
     return dataclasses.replace(out, passed=out.passed and stated_as_printed)
 
@@ -158,6 +160,7 @@ def _chk_d1_components() -> Outcome:
     _IEC61094,
     "IEC 61094-5:2016 D.3",
     "Combined standard uncertainty of the example budget at 2 kHz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_d3_combined() -> Outcome:
     """The root-sum-square of the printed column, 0.043 67 dB.
@@ -180,6 +183,7 @@ def _chk_d3_combined() -> Outcome:
     _IEC61094,
     "IEC 61094-5:2016 D.2, D.3",
     "Expanded uncertainty (k = 2) of the example budget at 2 kHz",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_d3_expanded() -> Outcome:
     """Twice 0.043 67 dB is 0.087 dB; D.3 prints 0.08 dB (docs/ERRATA.md)."""
@@ -197,6 +201,7 @@ def _chk_d3_expanded() -> Outcome:
     _IEC61094,
     "IEC 61094-5:2016 D.3",
     "Combined standard uncertainty by the strict calculation in linear form",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_d3_linear() -> Outcome:
     """D.3: "a strict calculation would require each component to be converted
@@ -227,6 +232,7 @@ def _chk_d3_linear() -> Outcome:
     _IEC61094,
     "IEC 61094-5:2016 Table A.1",
     "Correction of a WS3 microphone against an LS2aP in the jig of Figure A.4, 14 frequencies",
+    basis=Basis.RECORD,
 )
 def _chk_table_a1() -> Outcome:
     """Each of the 14 corrections from 1 kHz to 20 kHz, to the thousandth of a
@@ -246,6 +252,7 @@ def _chk_table_a1() -> Outcome:
     _IEC61094,
     "IEC 61094-5:2016 Table A.1 NOTE",
     "Expanded uncertainty of the correction at 20 kHz, a tenth of its value",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_table_a1_uncertainty() -> Outcome:
     """A tenth of 1.443 dB."""
@@ -282,6 +289,7 @@ def _ws3_model(
     _IEC61094,
     "IEC 61094-5:2016 6.5, Table A.1; Barham et al. (2014) Formulas (1) to (5), Tables 1 and 2",
     "Correction of a WS3 microphone by the model of [1] from the inputs of its Table 1, 14 frequencies",
+    basis=Basis.RECORD,
 )
 def _chk_diameter_model_table_a1() -> Outcome:
     """6.5 refers microphones of different diameters to "a theoretical model
@@ -315,6 +323,7 @@ def _chk_diameter_model_table_a1() -> Outcome:
     _IEC61094,
     "IEC 61094-5:2016 6.5, Table A.1 and its NOTE; Barham et al. (2014) Table 1",
     "Largest share of its NOTE's 10 % the model at the reference air of clause 4 spends against a row of Table A.1",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_diameter_model_reference_air() -> Outcome:
     """At 23.0 °C, 101.325 kPa and 50 % the speed of sound of the
@@ -345,6 +354,7 @@ def _chk_diameter_model_reference_air() -> Outcome:
     _IEC61094,
     "IEC 61094-5:2016 A.2, Table A.1 NOTE; Barham et al. (2014) Formulas (1) to (5)",
     "Correction at twice the separation, the change A.2 names, against the model evaluated at twice the distance, 14 frequencies",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_diameter_doubling() -> Outcome:
     """A.2: "The expanded uncertainty on the corrections is estimated to be
@@ -398,6 +408,7 @@ def _chk_diameter_doubling() -> Outcome:
     _IEC61094,
     "IEC 61094-5:2016 Formulas (C.1) to (C.3)",
     "Sensitivity level of the test microphone through the interchange, whatever the channel gains, source drift and field asymmetry",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_annex_c() -> Outcome:
     """Readings built by (C.1) and (C.2) with channel gains of +0.7 dB and
@@ -431,6 +442,7 @@ def _chk_annex_c() -> Outcome:
     _IEC61094,
     "IEC 61094-5:2016 D.2",
     "M_test = M_ref x R_V / R_P in linear form against the level form",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_d2() -> Outcome:
     """The sensitivity in mV/Pa from the level model against the product of
@@ -462,6 +474,7 @@ def _chk_d2() -> Outcome:
     _IEC61094,
     "IEC 61094-8:2012 A.2",
     "Monitor ratios cancel a source that drifts between the two measurements",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_monitor() -> Outcome:
     """The field changes by up to 0.4 dB between the reference and the test
@@ -497,6 +510,7 @@ def _chk_monitor() -> Outcome:
     _IEC61094,
     "IEC 61094-8:2012 Table 1",
     "Typical expanded uncertainty of the 5 reference calibration options at 1 kHz and 10 kHz",
+    basis=Basis.RECORD,
 )
 def _chk_table_1() -> Outcome:
     """Ten cells, from 0.10 dB for primary free-field reciprocity at 10 kHz to
@@ -521,6 +535,7 @@ def _chk_table_1() -> Outcome:
     _IEC61094,
     "IEC 61094-8:2012 Table 2",
     "Source of uncertainty and subclause references of the 12 typical components",
+    basis=Basis.RECORD,
 )
 def _chk_table_2() -> Outcome:
     """Each component as printed and the subclauses the table refers it to."""
@@ -540,6 +555,7 @@ def _chk_table_2() -> Outcome:
     _IEC61094,
     "IEC 61094-8:2012 Formula (B.1), Figure B.1",
     "A reflection from the boundary of the effective free-field region arrives at the end of a 5 ms window",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_region() -> Outcome:
     """A plane parallel to the axis at the semi-minor axis of the spheroid
@@ -566,6 +582,7 @@ _PHI_TEST = np.array([-0.9, -2.8, -5.7, -11.9, -25.5])
     _IEC61094,
     "IEC 61094-5:2016 5.1.1, Formulas (C.1) to (C.3)",
     "Phase of the test microphone through the interchange, whatever the channel phase shifts (one inverting) and field asymmetry",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_annex_c_phase() -> Outcome:
     """The phase form of (C.1) and (C.2): channels shifting by +4° and -7°, a
@@ -616,6 +633,7 @@ def _chk_annex_c_phase() -> Outcome:
     _IEC61094,
     "IEC 61094-8:2012 5.1, A.2",
     "Monitor phases cancel a source that drifts in phase between the two measurements",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_monitor_phase() -> Outcome:
     """The quotient of the two ratios to the monitor written for the phases:
@@ -691,6 +709,7 @@ def _lumped_volume(volume_m3: float, resonance_hz: float, loss: float) -> np.nda
     _IEC61094,
     "IEC 61094-5:2016 Table D.1 (Microphone impedance)",
     "A semi-range of 0.005 dB of the impedance effect as a standard uncertainty",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_impedance_semi_range() -> Outcome:
     """Table D.1: "At 2 kHz, the semi-range of this component is 0,005 dB
@@ -721,6 +740,7 @@ def _chk_impedance_semi_range() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 Formula (3); IEC 61094-5:2016 7.4",
     "Pressure ratio of a substitution in a closed coupler against the admittance sums of Formula (3), 7 frequencies",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_coupler_ratio() -> Outcome:
     """A WS2F-like microphone of 30 mm³, 16 kHz and loss factor 0.5 takes the
@@ -768,6 +788,7 @@ def _chk_coupler_ratio() -> Outcome:
     _IEC61094,
     "IEC 61094-5:2016 Table D.1 (Microphone impedance), 7.4",
     "Pressure on each microphone behind the air between them, in series, 7 frequencies",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_series_ratio() -> Outcome:
     """Table D.1: "The acoustical impedance of the microphone acts in series
@@ -806,6 +827,7 @@ def _chk_series_ratio() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 E.4; IEC 61094-1:2000 6.2.2",
     "Lumped equivalent volume: no imaginary impedance at the resonance, and the loss factor r_a 2 pi f0 c_a",
+    basis=Basis.RECORD,
 )
 def _chk_lumped_volume() -> Outcome:
     """E.4: "The resonance frequency is the frequency at which the imaginary
@@ -879,6 +901,7 @@ _F_JARVIS = np.arange(100.0, 20000.0 + 50.0, 100.0)
     _IEC61094,
     "IEC 61094-5:2016 Table D.1 (Microphone impedance), 7.4; Jarvis (1996) NPL CIRA(EXT) 010 Appendix B",
     "Ratio of the pressures on an LS2P and a high sensitivity WS2P in the coupler of [2], against the ladder it prints, 200 frequencies",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_jarvis_ratio() -> Outcome:
     """Appendix B, folio 26: R = Z_s1 Z_m1 Z_o2 (Z_L + Z_m2) /
@@ -915,6 +938,7 @@ def _chk_jarvis_ratio() -> Outcome:
     _IEC61094,
     "Jarvis (1996) NPL CIRA(EXT) 010 Appendix B, folio 26",
     "Volume of the coupler of the example, v = pi r^2 L",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_jarvis_volume() -> Outcome:
     """The compliance of the series impedance is that of half of v, the
@@ -963,6 +987,7 @@ def _chk_jarvis_volume() -> Outcome:
     _IEC61094,
     "Jarvis (1996) NPL CIRA(EXT) 010 Appendix B, graph on folio 27",
     "Dip and value at 20 kHz of the error in level, and peak and value at 20 kHz of the error in phase, read off the printed graphs",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_jarvis_graph() -> Outcome:
     """The two graphs of x = 20 lg|R| and arg R from 100 Hz to 20 kHz: a dip
@@ -1002,6 +1027,7 @@ def _chk_jarvis_graph() -> Outcome:
     _IEC61094,
     "IEC 61094-5:2016 6.7",
     "A jig validated against a reciprocity calibration on a grid of its own: agreement within the root-sum-square of the two expanded uncertainties, 5 frequencies",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_validation() -> Outcome:
     """6.7 asks for the validation "by comparison" and prints no criterion;
@@ -1068,6 +1094,7 @@ def _chk_validation() -> Outcome:
     _IEC61094,
     "IEC 61094-5:2016 6.7; ISO/IEC Guide 98-3 F.1.2.3, Example 2",
     "Correlation of two calibrations against the same standard of 10^-4, for comparisons of 100, 10 and 1 x 10^-6, as printed",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_validation_correlation() -> Outcome:
     """Example 2 of F.1.2.3: resistors calibrated against the same standard
@@ -1104,6 +1131,8 @@ def _chk_validation_correlation() -> Outcome:
         places=3,
         expected_label="0.5, 0.990 and 1.000, each within half a unit of its last digit",
         computed_label=f"worst at {worst}: {shares[worst]:.3f} of its allowance",
+        cells=len(shares),
+        share=True,
     )
 
 
@@ -1111,6 +1140,7 @@ def _chk_validation_correlation() -> Outcome:
     _IEC61094,
     "IEC 61094-5:2016 6.7, Table D.1; ISO/IEC Guide 98-3 5.2.2",
     "Expanded uncertainty of the difference of two calibrations against the same LS2P, each with the budget of Table D.1",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_validation_shared_reference() -> Outcome:
     """Two calibrations against the same reference, each with the eight rows
@@ -1163,6 +1193,7 @@ def _chk_validation_shared_reference() -> Outcome:
     _IEC61094,
     "IEC 61094-8:2012 B.6.1, Formula (B.10)",
     "Spectrum of a rectangular pulse of a = 10 V and b = 2.5 µs at 6 frequencies, as printed",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_pulse_spectrum() -> Outcome:
     """X(f) = 2ab sin(2 pi f b)/(2 pi f b) evaluated as printed, against the
@@ -1188,6 +1219,7 @@ def _chk_pulse_spectrum() -> Outcome:
     _IEC61094,
     "IEC 61094-8:2012 B.6.1",
     "First zero of the pulse spectrum, f = 1/(2b), for b = 2.5 µs",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_pulse_first_zero() -> Outcome:
     """B.6.1: "The first zero in the spectrum is at f = 1/(2b)", 200 kHz."""
@@ -1199,6 +1231,7 @@ def _chk_pulse_first_zero() -> Outcome:
     _IEC61094,
     "IEC 61094-8:2012 B.6.1",
     "Half-duration b for a first zero an order of magnitude above 20 kHz, 'just a few microseconds'",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_pulse_duration() -> Outcome:
     """A first zero ten times 20 kHz, 200 kHz, asks for 2b = 5 µs."""
@@ -1219,6 +1252,7 @@ def _chk_pulse_duration() -> Outcome:
     _IEC61094,
     "IEC 61094-8:2012 B.2.2",
     "Length of the impulse response of a 120 Hz step, against the 8 ms of the primary reflections",
+    basis=Basis.RECORD,
 )
 def _chk_stepped_sine_small_room() -> Outcome:
     """B.2.2: "the length of the impulse response will be the inverse of the
@@ -1245,6 +1279,7 @@ def _chk_stepped_sine_small_room() -> Outcome:
     _IEC61094,
     "IEC 61094-8:2012 B.2.2",
     "Length of the impulse response of the 30 Hz step of a large free-field room",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_stepped_sine_large_room() -> Outcome:
     """B.2.2: "a frequency resolution of approximately 30 Hz is appropriate",
@@ -1264,6 +1299,7 @@ def _chk_stepped_sine_large_room() -> Outcome:
     _IEC61094,
     "IEC 61094-8:2012 B.2.1, Formulas (B.2) and (B.3); 8.6",
     "A reflection removed by the time window, on data simulated with and without it, 6 frequencies",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_time_selective() -> Outcome:
     """8.6: "a target response can be simulated with and without the
@@ -1307,6 +1343,7 @@ def _chk_time_selective() -> Outcome:
     _IEC61094,
     "IEC 61094-8:2012 Formula (B.1), B.1.3 a)",
     "The longest window for a reflected path of 2.2 m at 1 m puts that path on the boundary of the region",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_reflection_window() -> Outcome:
     """tau = (L - d)/c, and the region of Formula (B.1) for it has the major

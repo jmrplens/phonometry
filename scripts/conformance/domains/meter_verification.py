@@ -33,7 +33,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, count, half_unit, numeric, record, register
+from ..registry import Basis, Outcome, count, half_unit, numeric, record, register
 
 if TYPE_CHECKING:
     from phonometry.vibration.human.exposure import WeightingName
@@ -95,6 +95,7 @@ def _register_table_4() -> None:
                 _METER,
                 "ISO 8041-1:2017 Table 4",
                 f"{weighting} transition frequency ft{index}, Hz",
+                basis=Basis.CLOSED_FORM,
             )(_check)
 
 
@@ -114,6 +115,7 @@ def _register_table_1() -> None:
             _METER,
             "ISO 8041-1:2017 Table 1",
             f"{weighting} reference frequency, Hz",
+            basis=Basis.PRINTED_DIGIT,
         )(_check_frequency)
 
         def _check_indication(
@@ -128,6 +130,7 @@ def _register_table_1() -> None:
             _METER,
             "ISO 8041-1:2017 Table 1",
             f"{weighting} weighted indication at the reference, m/s2",
+            basis=Basis.PRINTED_DIGIT,
         )(_check_indication)
 
 
@@ -139,6 +142,7 @@ _register_table_1()
     _METER,
     "ISO 8041-1:2017 Table 5",
     "Upper magnitude tolerance in the central region, %",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_central_upper() -> Outcome:
     """The ``+12 %`` of the region between ft2 and ft3."""
@@ -150,6 +154,7 @@ def _chk_central_upper() -> Outcome:
     _METER,
     "ISO 8041-1:2017 Table 5",
     "Lower magnitude tolerance in the central region, %",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_central_lower() -> Outcome:
     """And its ``-11 %``, which is not the mirror of the upper one."""
@@ -161,6 +166,7 @@ def _chk_central_lower() -> Outcome:
     _METER,
     "ISO 8041-1:2017 Table 5",
     "Upper magnitude tolerance in the skirts, %",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_skirt_upper() -> Outcome:
     """The ``+26 %`` between ft1 and ft2, read just inside the corner."""
@@ -173,6 +179,7 @@ def _chk_skirt_upper() -> Outcome:
     _METER,
     "ISO 8041-1:2017 Table 5",
     "Lower magnitude tolerance in the skirts, %",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_skirt_lower() -> Outcome:
     """And its ``-21 %``."""
@@ -185,6 +192,7 @@ def _chk_skirt_lower() -> Outcome:
     _METER,
     "ISO 8041-1:2017 Table 5",
     "Lower magnitude tolerance in the tails, %",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_tail_lower() -> Outcome:
     """The ``-100 %``, which is the absence of a lower limit rather than a wide one."""
@@ -197,6 +205,7 @@ def _chk_tail_lower() -> Outcome:
     _METER,
     "ISO 8041-1:2017 Table 5",
     "Characteristic phase deviation in the central region, degrees",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_central_phase() -> Outcome:
     """The ``6 degrees`` of footnote a, for a meter reporting a non-r.m.s. parameter."""
@@ -208,6 +217,7 @@ def _chk_central_phase() -> Outcome:
     _METER,
     "ISO 8041-1:2017 Table 2",
     "Indication tolerance at the reference frequency, %",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_indication() -> Outcome:
     """The ``4 %`` of hand-transmitted and whole-body vibration."""
@@ -224,6 +234,7 @@ def _chk_indication() -> Outcome:
     _METER,
     "ISO 8041-1:2017 Table 2",
     "Indication tolerance for low-frequency whole-body vibration, %",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_low_frequency_indication() -> Outcome:
     """And the ``5 %`` the low-frequency case is allowed instead."""
@@ -250,6 +261,7 @@ def _deviating_measurement(
     _METER,
     "ISO 8041-1:2017 13.1 and 14.1",
     "Decision rule at the upper tolerance limit, 2 verdicts",
+    basis=Basis.RECORD,
 )
 def _chk_decision_rule_upper() -> Outcome:
     """The sentence 13.1 and 14.1 print word for word.
@@ -286,6 +298,7 @@ def _chk_decision_rule_upper() -> Outcome:
     _METER,
     "ISO 8041-1:2017 13.1 and 14.1",
     "Decision rule at the lower tolerance limit, 2 verdicts",
+    basis=Basis.RECORD,
 )
 def _chk_decision_rule_lower() -> Outcome:
     """And the same sentence read downwards, where the limit is -11 %.
@@ -317,6 +330,7 @@ def _chk_decision_rule_lower() -> Outcome:
     _METER,
     "ISO 8041-1:2017 13.1 and 14.1",
     "Coverage factor of the expanded uncertainty",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_coverage_factor() -> Outcome:
     """Both clauses print ``k = 2``; 12.1 prints "no less than 2"."""
@@ -329,6 +343,7 @@ def _chk_coverage_factor() -> Outcome:
     _METER,
     "ISO 8041-1:2017 12.11 and 12.13",
     "Maximum permitted expanded uncertainties of measurement, %",
+    basis=Basis.RECORD,
 )
 def _chk_max_expanded_uncertainties() -> Outcome:
     """The figures the frequency-response and signal-burst tests print.
@@ -351,6 +366,7 @@ def _chk_max_expanded_uncertainties() -> Outcome:
     _METER,
     "ISO 8041-1:2017 Table 1",
     "Nominal frequency range, 9 weightings",
+    basis=Basis.RECORD,
 )
 def _chk_nominal_frequency_ranges() -> Outcome:
     """The column of Table 1 that 5.7, 5.10 and 12.11 are written against.
@@ -390,6 +406,7 @@ def _chk_nominal_frequency_ranges() -> Outcome:
     _METER,
     "ISO 8041-1:2017 Table 1",
     "Nominal frequency range of the three applications, Hz",
+    basis=Basis.RECORD,
 )
 def _chk_nominal_range_bounds() -> Outcome:
     """The four bounds that are not shared: the two extremes of each end."""
@@ -413,6 +430,7 @@ def _chk_nominal_range_bounds() -> Outcome:
     _METER,
     "ISO 8041-1:2017 Formula (H.4)",
     "Peak-value deviation at 12 degrees of characteristic phase deviation, %",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_peak_deviation_at_twelve_degrees() -> Outcome:
     """The only worked number in the phase argument.
@@ -488,6 +506,7 @@ def _register_annex_b_phase_cells() -> None:
             _METER,
             "ISO 8041-1:2017 Annex B",
             f"{weighting} design-goal phase at {frequency:.4g} Hz, degrees",
+            basis=Basis.PRINTED_DIGIT,
         )(_check)
 
 
@@ -498,6 +517,7 @@ _register_annex_b_phase_cells()
     _METER,
     "ISO 8041-1:2017 Annex B",
     "Design-goal phase columns of Tables B.1 to B.9, 318 cells",
+    basis=Basis.RECORD,
 )
 def _chk_annex_b_phase_columns() -> Outcome:
     """Every printed phase cell of the annex, against Formula (H.1).
@@ -527,6 +547,7 @@ def _chk_annex_b_phase_columns() -> Outcome:
     _METER,
     "ISO 8041-1:2017 Table 5",
     "Printed phase columns judged by Formula (6), 9 weightings",
+    basis=Basis.RECORD,
 )
 def _chk_annex_b_phase_columns_conform() -> Outcome:
     """The printed columns, fed back as a measurement, conform to Table 5.
@@ -557,6 +578,7 @@ def _chk_annex_b_phase_columns_conform() -> Outcome:
     _METER,
     "ISO 8041-1:2017 H.2.3.4 n)",
     "Characteristic phase deviation of a constant group delay, degrees",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_constant_group_delay() -> Outcome:
     """What the criterion is built to ignore.

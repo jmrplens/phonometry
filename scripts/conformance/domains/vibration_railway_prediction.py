@@ -38,7 +38,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -129,7 +129,10 @@ def _chk_table_c1(band_hz: float) -> Outcome:
 
 
 @register(
-    _PREDICTION, f"{_EDITION} Annex C, Table C.1", "Sum level of the 19 printed bands"
+    _PREDICTION,
+    f"{_EDITION} Annex C, Table C.1",
+    "Sum level of the 19 printed bands",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_sum_level() -> Outcome:
     return numeric(
@@ -145,13 +148,17 @@ def _chk_sum_level() -> Outcome:
     _PREDICTION,
     f"{_EDITION} Annex C, C.3",
     "KB_FTm,Zug from 78.1 dB by Formula (9), c_T1 = 1",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_kb_ftm() -> Outcome:
     return numeric(0.4, ph.vibration.takt_max_kb([78.1]), 0.05, places=4)
 
 
 @register(
-    _PREDICTION, f"{_EDITION} Annex C, C.3", "KB_Fmax,Zug by Formula (10), 1.5 times it"
+    _PREDICTION,
+    f"{_EDITION} Annex C, C.3",
+    "KB_Fmax,Zug by Formula (10), 1.5 times it",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_kb_fmax() -> Outcome:
     computed = ph.vibration.TRAIN_KB_FMAX_FACTOR * ph.vibration.takt_max_kb([78.1])
@@ -159,7 +166,10 @@ def _chk_kb_fmax() -> Outcome:
 
 
 @register(
-    _PREDICTION, f"{_EDITION} Annex C, C.3", "v_max by Formula (12), 3 times that, mm/s"
+    _PREDICTION,
+    f"{_EDITION} Annex C, C.3",
+    "v_max by Formula (12), 3 times that, mm/s",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_peak_velocity() -> Outcome:
     kb_fmax = ph.vibration.TRAIN_KB_FMAX_FACTOR * ph.vibration.takt_max_kb([78.1])
@@ -177,6 +187,7 @@ def _chk_peak_velocity() -> Outcome:
     f"{_EDITION} Annex C, C.3",
     "KB_FTr of the day by Formula (11), 200 trams at 0.7 (the print's 0.11 puts "
     "alpha under the root once, not squared)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_kb_ftr_day() -> Outcome:
     computed = ph.vibration.train_assessment_severity([0.4], [200], alpha=0.7)
@@ -188,6 +199,7 @@ def _chk_kb_ftr_day() -> Outcome:
     f"{_EDITION} Annex C, C.3",
     "KB_FTr of the night by Formula (11), 20 trams at 0.7 (the print's 0.05 puts "
     "alpha under the root once, not squared)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_kb_ftr_night() -> Outcome:
     computed = ph.vibration.train_assessment_severity(
@@ -212,13 +224,18 @@ def _register_rows() -> None:
             _PREDICTION,
             f"{_EDITION} Annex C, Table C.1",
             f"L_v at {band:g} Hz by Formula (1)",
+            basis=Basis.PROPAGATED,
+            terms=3,
         )(functools.partial(_chk_table_c1, band))
     for band in _TABLE_2:
-        register(_PREDICTION, f"{_EDITION} Table 2", f"KB weighting at {band:g} Hz")(
-            functools.partial(_chk_table_2, band)
-        )
+        register(
+            _PREDICTION,
+            f"{_EDITION} Table 2",
+            f"KB weighting at {band:g} Hz",
+            basis=Basis.CLOSED_FORM,
+        )(functools.partial(_chk_table_2, band))
     for label in _ANNEX_A:
-        register(_PREDICTION, f"{_EDITION} Annex A", label)(
+        register(_PREDICTION, f"{_EDITION} Annex A", label, basis=Basis.CLOSED_FORM)(
             functools.partial(_chk_annex_a, label)
         )
 

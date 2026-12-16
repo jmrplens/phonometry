@@ -17,7 +17,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.vibration.human.exposure import WeightingName
@@ -30,32 +30,56 @@ def _true_centre(n: int) -> float:
     return float(10.0 ** (n / 10.0))
 
 
-@register(_HUMAN_VIB, "ISO 8041-1:2017 Table B.8", "Wk design-goal factor at 6.31 Hz")
+@register(
+    _HUMAN_VIB,
+    "ISO 8041-1:2017 Table B.8",
+    "Wk design-goal factor at 6.31 Hz",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_iso8041_wk_annex_b() -> Outcome:
     factor = float(ph.vibration.weighting_factors("Wk", _true_centre(8)))
     return numeric(ref.ISO8041_1_WK_FACTOR_6P31HZ, factor, 5e-4, places=6)
 
 
-@register(_HUMAN_VIB, "ISO 8041-1:2017 Table B.9", "Wm design-goal factor at 1.585 Hz")
+@register(
+    _HUMAN_VIB,
+    "ISO 8041-1:2017 Table B.9",
+    "Wm design-goal factor at 1.585 Hz",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_iso8041_wm_annex_b() -> Outcome:
     factor = float(ph.vibration.weighting_factors("Wm", _true_centre(2)))
     return numeric(ref.ISO8041_1_WM_FACTOR_1P585HZ, factor, 5e-5, places=6)
 
 
-@register(_HUMAN_VIB, "ISO 8041-1:2017 Table 1", "Wh factor at the 500 rad/s reference")
+@register(
+    _HUMAN_VIB,
+    "ISO 8041-1:2017 Table 1",
+    "Wh factor at the 500 rad/s reference",
+    basis=Basis.PROPAGATED,
+    terms=1,
+)
 def _chk_iso8041_wh_reference() -> Outcome:
     factor = float(ph.vibration.weighting_factors("Wh", ref.ISO8041_1_WH_REF_FREQ_HZ))
     return numeric(ref.ISO8041_1_WH_REF_FACTOR, factor, 1.5e-3, rel=True, places=4)
 
 
-@register(_HUMAN_VIB, "ISO 8041-1:2017 Table B.1", "Wb design-goal factor at 6.31 Hz")
+@register(
+    _HUMAN_VIB,
+    "ISO 8041-1:2017 Table B.1",
+    "Wb design-goal factor at 6.31 Hz",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_iso8041_wb_annex_b() -> Outcome:
     factor = float(ph.vibration.weighting_factors("Wb", _true_centre(8)))
     return numeric(ref.ISO8041_1_WB_FACTOR_6P31HZ, factor, 5e-4, places=6)
 
 
 @register(
-    _HUMAN_VIB, "ISO 8041-1:2017 Table B.1", "Wb design-goal factors at 1 / 100 Hz"
+    _HUMAN_VIB,
+    "ISO 8041-1:2017 Table B.1",
+    "Wb design-goal factors at 1 / 100 Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso8041_wb_annex_b_edges() -> Outcome:
     worst = max(
@@ -71,7 +95,12 @@ def _chk_iso8041_wb_annex_b_edges() -> Outcome:
     return numeric(0.0, worst, 1e-3, places=6, expected_label="max rel dev ≤ 0.1 %")
 
 
-@register(_HUMAN_VIB, "ISO 8041-1:2017 Table 1", "Wc factor at the 100 rad/s reference")
+@register(
+    _HUMAN_VIB,
+    "ISO 8041-1:2017 Table 1",
+    "Wc factor at the 100 rad/s reference",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_iso8041_wc_reference() -> Outcome:
     factor = float(ph.vibration.weighting_factors("Wc", ref.ISO8041_1_WBV_REF_FREQ_HZ))
     return numeric(ref.ISO8041_1_WC_REF_FACTOR, factor, 5e-5, places=6)
@@ -81,6 +110,7 @@ def _chk_iso8041_wc_reference() -> Outcome:
     _HUMAN_VIB,
     "ISO 8041-1:2017 Table 1 + Table B.3",
     "Wd factors at the 100 rad/s reference and 1 Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso8041_wd_reference_and_annex_b() -> Outcome:
     worst = max(
@@ -93,14 +123,22 @@ def _chk_iso8041_wd_reference_and_annex_b() -> Outcome:
     return numeric(0.0, worst, 1e-3, places=6, expected_label="max rel dev ≤ 0.1 %")
 
 
-@register(_HUMAN_VIB, "ISO 8041-1:2017 Table B.4", "We design-goal factor at 8 Hz")
+@register(
+    _HUMAN_VIB,
+    "ISO 8041-1:2017 Table B.4",
+    "We design-goal factor at 8 Hz",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_iso8041_we_annex_b() -> Outcome:
     factor = float(ph.vibration.weighting_factors("We", _true_centre(9)))
     return numeric(ref.ISO8041_1_WE_FACTOR_8HZ, factor, 5e-5, places=6)
 
 
 @register(
-    _HUMAN_VIB, "ISO 8041-1:2017 Table B.5", "Wf design-goal factors at 0.1585 / 0.1 Hz"
+    _HUMAN_VIB,
+    "ISO 8041-1:2017 Table B.5",
+    "Wf design-goal factors at 0.1585 / 0.1 Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso8041_wf_annex_b() -> Outcome:
     worst = max(
@@ -117,7 +155,10 @@ def _chk_iso8041_wf_annex_b() -> Outcome:
 
 
 @register(
-    _HUMAN_VIB, "ISO 8041-1:2017 Table B.7", "Wj design-goal factors at 6.31 / 8 Hz"
+    _HUMAN_VIB,
+    "ISO 8041-1:2017 Table B.7",
+    "Wj design-goal factors at 6.31 / 8 Hz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso8041_wj_annex_b() -> Outcome:
     worst = max(
@@ -137,6 +178,7 @@ def _chk_iso8041_wj_annex_b() -> Outcome:
     _HUMAN_VIB,
     "ISO 8041-1:2017 Table 5 + Annex B",
     "All nine weightings inside the tolerance envelope (318 printed bands)",
+    basis=Basis.RECORD,
 )
 def _chk_iso8041_table5_envelope() -> Outcome:
     violations = 0
@@ -168,14 +210,22 @@ def _chk_iso8041_table5_envelope() -> Outcome:
 
 
 @register(
-    _HUMAN_VIB, "ISO 5349-2:2001 Example E.2.1", "Single-tool daily exposure A(8)"
+    _HUMAN_VIB,
+    "ISO 5349-2:2001 Example E.2.1",
+    "Single-tool daily exposure A(8)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso5349_e21() -> Outcome:
     a8 = ph.vibration.daily_exposure(7.4, 2.5 * 3600.0)
     return numeric(ref.ISO5349_2_E21_A8, a8, 0.05, unit="m/s^2", places=2)
 
 
-@register(_HUMAN_VIB, "ISO 5349-2:2001 Example E.3", "Forestry three-task A(8)")
+@register(
+    _HUMAN_VIB,
+    "ISO 5349-2:2001 Example E.3",
+    "Forestry three-task A(8)",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_iso5349_e3() -> Outcome:
     a8 = ph.vibration.hav_daily_exposure(
         [4.6, 6.0, 3.6], [2 * 3600.0, 1 * 3600.0, 2 * 3600.0]
@@ -183,7 +233,12 @@ def _chk_iso5349_e3() -> Outcome:
     return numeric(ref.ISO5349_2_E3_A8, a8, 0.05, unit="m/s^2", places=2)
 
 
-@register(_HUMAN_VIB, "ISO 5349-1:2001 Eq. (C.1)", "VWF 10 % lifetime Dy at A(8)=7")
+@register(
+    _HUMAN_VIB,
+    "ISO 5349-1:2001 Eq. (C.1)",
+    "VWF 10 % lifetime Dy at A(8)=7",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_iso5349_vwf() -> Outcome:
     from scipy.optimize import brentq
 
@@ -197,7 +252,12 @@ def _chk_iso5349_vwf() -> Outcome:
     return numeric(ref.ISO5349_1_VWF_A8, a8, 0.5, unit="m/s^2", places=3)
 
 
-@register(_HUMAN_VIB, "Directive 2002/44/EC Art. 3", "HAV/WBV action & limit values")
+@register(
+    _HUMAN_VIB,
+    "Directive 2002/44/EC Art. 3",
+    "HAV/WBV action & limit values",
+    basis=Basis.RECORD,
+)
 def _chk_directive_2002_44() -> Outcome:
     hav = ph.vibration.exposure_assessment(1.0, kind="hav")
     wbv = ph.vibration.exposure_assessment(0.1, kind="wbv")
@@ -237,6 +297,7 @@ _BAND_LIMITING_SAMPLES: tuple[tuple[WeightingName, int, str, float], ...] = (
     _HUMAN_VIB,
     "ISO 8041-1:2017 5.6.6 + Annex B",
     "All nine band-limiting responses inside the Table 5 envelope (318 bands)",
+    basis=Basis.RECORD,
 )
 def _chk_iso8041_band_limiting_envelope() -> Outcome:
     violations = 0
@@ -285,6 +346,7 @@ def _register_band_limiting_samples() -> None:
             _HUMAN_VIB,
             "ISO 8041-1:2017 Annex B",
             f"{weighting} band-limiting factor at {label} Hz",
+            basis=Basis.PRINTED_DIGIT,
         )(_check)
 
 
@@ -295,6 +357,7 @@ _register_band_limiting_samples()
     _HUMAN_VIB,
     "ISO 8041-1:2017 Table B.5",
     "Wf design-goal factor at 0.3981 Hz, the cell Table 2 row 2 turns on",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso8041_wf_annex_b_reference_band() -> Outcome:
     factor = float(ph.vibration.weighting_factors("Wf", _true_centre(-4)))
@@ -366,6 +429,7 @@ def _register_decay_times() -> None:
                 _HUMAN_VIB,
                 f"ISO 8041-1:2017 {table}",
                 f"Running r.m.s. decay to 10 %, {method} averaging, tau = {tau:g} s",
+                basis=Basis.CLAUSE,
             )(_check)
 
 
@@ -399,6 +463,7 @@ def _register_decay_rates() -> None:
             _HUMAN_VIB,
             "ISO 8041-1:2017 Table 11",
             f"Equivalent decay rate, exponential averaging, tau = {tau:g} s",
+            basis=Basis.CLAUSE,
         )(_check)
 
 

@@ -36,7 +36,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, printed_share, record, register
+from ..registry import Basis, Outcome, numeric, printed_share, record, register
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
     from phonometry.noise_control import HydrodynamicValveNoise
@@ -118,6 +118,7 @@ def _at_band(index: int, attribute: str) -> float:
     _IEC60534_8_4,
     "IEC 60534-8-4:2005",
     "Flow conditions, examples 1 to 3 (5.1)",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_regimes() -> Outcome:
     """Each column lands in the regime the annex prints for it.
@@ -152,6 +153,7 @@ def _chk_regimes() -> Outcome:
     _IEC60534_8_4,
     "IEC 60534-8-4:2005",
     "Characteristic pressure ratio x_Fz and x_Fzp1 (Eqs. (3a), (3c))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_incipient_ratios() -> Outcome:
     """The threshold, estimated and then corrected to the inlet pressure."""
@@ -164,7 +166,12 @@ def _chk_incipient_ratios() -> Outcome:
     return printed_share(printed, computed)
 
 
-@register(_IEC60534_8_4, "IEC 60534-8-4:2005", "Jet diameter D_j (Eq. (4))")
+@register(
+    _IEC60534_8_4,
+    "IEC 60534-8-4:2005",
+    "Jet diameter D_j (Eq. (4))",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_jet_diameter() -> Outcome:
     """Equation (4), the same in all three columns."""
     return numeric(0.01758, _example(1).jet_diameter_m, 5e-6, unit="m", places=5)
@@ -174,6 +181,7 @@ def _chk_jet_diameter() -> Outcome:
     _IEC60534_8_4,
     "IEC 60534-8-4:2005",
     "Vena contracta velocity and stream power (Eqs. (5), (6))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_velocity_and_power() -> Outcome:
     """Equations (5) and (6) across the three columns.
@@ -200,6 +208,7 @@ def _chk_velocity_and_power() -> Outcome:
     _IEC60534_8_4,
     "IEC 60534-8-4:2005",
     "Acoustical efficiencies (Eqs. (8), (9))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_efficiencies() -> Outcome:
     """The turbulent efficiency in all three columns and the cavitating one
@@ -234,6 +243,7 @@ def _chk_efficiencies() -> Outcome:
     _IEC60534_8_4,
     "IEC 60534-8-4:2005",
     "Sound power W_a, examples 1 to 3 (Eqs. (7a), (7b))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_sound_power() -> Outcome:
     """The turbulent branch in column 1 and the cavitating one in 2 and 3.
@@ -250,6 +260,7 @@ def _chk_sound_power() -> Outcome:
     _IEC60534_8_4,
     "IEC 60534-8-4:2005",
     "Internal level at the pipe wall, examples 1 to 3 (Eq. (10))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_internal_level() -> Outcome:
     """Equation (10) across the three columns.
@@ -266,6 +277,7 @@ def _chk_internal_level() -> Outcome:
     _IEC60534_8_4,
     "IEC 60534-8-4:2005",
     "Strouhal number and turbulent peak (Eqs. (11), (12))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_turbulent_peak() -> Outcome:
     """Equation (12) in the form Table A.1 prints it, then Equation (11).
@@ -293,6 +305,7 @@ def _chk_turbulent_peak() -> Outcome:
     _IEC60534_8_4,
     "IEC 60534-8-4:2005",
     "Cavitating peak frequency (Eq. (13))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_cavitation_peak() -> Outcome:
     """Equation (13) in the two cavitating columns.
@@ -312,6 +325,7 @@ def _chk_cavitation_peak() -> Outcome:
     _IEC60534_8_4,
     "IEC 60534-8-4:2005",
     "Ring frequency and its transmission loss (Eqs. (14), (15))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_pipe() -> Outcome:
     """The two properties of the pipe, shared by the three columns."""
@@ -327,6 +341,8 @@ def _chk_pipe() -> Outcome:
     _IEC60534_8_4,
     "IEC 60534-8-4:2005",
     "Turbulent transmission loss, examples 1 to 3 (Eqs. (16a), (16b))",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_turbulent_loss() -> Outcome:
     """Equation (16b) at each column's peak frequency, added to (15).
@@ -358,6 +374,7 @@ def _chk_turbulent_loss() -> Outcome:
     _IEC60534_8_4,
     "IEC 60534-8-4:2005",
     "Level 1 m from the pipe wall, examples 1 to 3 (Eqs. (18a), (18b))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_external_level() -> Outcome:
     """The end of the method in all three columns.
@@ -375,6 +392,7 @@ def _chk_external_level() -> Outcome:
     _IEC60534_8_4,
     "IEC 60534-8-4:2005",
     "Frequency route at 8 kHz, examples 1 to 3 (Eqs. (19) to (22))",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_band_route() -> Outcome:
     """The whole band route of 5.4, at the one band Table A.1 evaluates.

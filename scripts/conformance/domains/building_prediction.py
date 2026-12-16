@@ -22,7 +22,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 
 def _annex_h3_paths() -> list[ph.building.FlankingPath]:
@@ -48,6 +48,7 @@ def _annex_h3_paths() -> list[ph.building.FlankingPath]:
     "Building prediction & uncertainty",
     "EN 12354-1:2000 Annex H.3",
     "Airborne prediction R'w (direct + 12 flanking paths)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_en12354_1_airborne() -> Outcome:
     res = ph.building.predicted_airborne_insulation(
@@ -64,6 +65,7 @@ def _chk_en12354_1_airborne() -> Outcome:
     "Building prediction & uncertainty",
     "EN 12354-1:2000 Annex H.3 (paths)",
     "All 12 printed flanking-path values Rij,w",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_en12354_1_h3_paths() -> Outcome:
     res = ph.building.predicted_airborne_insulation(
@@ -81,6 +83,7 @@ def _chk_en12354_1_h3_paths() -> Outcome:
         unit="dB",
         places=3,
         expected_label="max abs(Rij,w - printed) <= 0.05 dB",
+        cells=3 * len(ref.EN12354_1_ANNEX_H3_PATH_RW),
     )
 
 
@@ -88,6 +91,7 @@ def _chk_en12354_1_h3_paths() -> Outcome:
     "Building prediction & uncertainty",
     "EN 12354-1:2000 Formula (5b) / Annex H.3",
     "DnT,w closure from R'w (both H.3 examples -> 54 dB)",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_en12354_1_dnt_closure() -> Outcome:
     v = ref.EN12354_1_ANNEX_H3_VOLUME
@@ -109,6 +113,7 @@ def _chk_en12354_1_dnt_closure() -> Outcome:
         places=4,
         expected_label="DnT,w 54 dB in both examples (+/-0.5 dB)",
         computed_label=f"DnT,w {first:.2f} / {second:.2f} dB",
+        cells=2,
     )
 
 
@@ -116,6 +121,7 @@ def _chk_en12354_1_dnt_closure() -> Outcome:
     "Building prediction & uncertainty",
     "EN 12354-2:2000 Annex E.3",
     "Impact prediction L'n,w = Ln,w,eq - dLw + K",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_en12354_2_impact() -> Outcome:
     ln_eq = ph.building.equivalent_impact_level(ref.EN12354_2_ANNEX_E3_MASS)
@@ -138,6 +144,8 @@ def _chk_en12354_2_impact() -> Outcome:
         places=4,
         expected_label="Ln,w,eq 76.2 dB (+/-0.05), L'n,w 45 dB (+/-0.5), K = 2 dB",
         computed_label=f"Ln,w,eq {float(ln_eq):.3f} dB, L'n,w {computed:.3f} dB",
+        cells=2,
+        share=True,
     )
     return dataclasses.replace(out, passed=out.passed and k_ok)
 
@@ -146,6 +154,7 @@ def _chk_en12354_2_impact() -> Outcome:
     "Building prediction & uncertainty",
     "EN 12354-2:2000 Formula (3) / Annex E.3",
     "Standardized impact level L'nT,w (exact 0.032 V form -> 43 dB)",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_en12354_2_standardized() -> Outcome:
     # Exact Formula (3): 45 - 10 lg(0.032 x 50) = 42.96 dB. The E.3 chain's own
@@ -176,6 +185,7 @@ def _en12354_3_annex_f() -> ph.building.FacadePredictionResult:
     "Building prediction & uncertainty",
     "EN 12354-3:2000 Annex F",
     "Facade airborne prediction (R'tr,s,w / D2m,nT,w single numbers)",
+    basis=Basis.RECORD,
 )
 def _chk_en12354_3_facade() -> Outcome:
     res = _en12354_3_annex_f()
@@ -203,6 +213,8 @@ def _chk_en12354_3_facade() -> Outcome:
     "Building prediction & uncertainty",
     "EN 12354-4:2000 Annex G / Formula (2)",
     "Radiated LW of a wall+door segment (side 1, low bands)",
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_en12354_4_radiated() -> Outcome:
     res = ph.building.radiated_sound_power(
@@ -243,6 +255,7 @@ def _chk_en12354_4_radiated() -> Outcome:
     "Building prediction & uncertainty",
     "EN 12354-4:2000 Annex E / Table G.9",
     "Exterior level of all four Table G.9 reception cells",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_en12354_4_propagation() -> Outcome:
     # (width, height, distance, printed A'tot, side LWA, printed Lp).
@@ -287,6 +300,7 @@ def _chk_en12354_4_propagation() -> Outcome:
     "Building prediction & uncertainty",
     "ISO 12999-1:2020 Table 2",
     "Airborne band uncertainty, situation A @ 1 kHz",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso12999_table2_band() -> Outcome:
     res = ph.building.band_uncertainty("airborne", "A")
@@ -301,6 +315,7 @@ def _chk_iso12999_table2_band() -> Outcome:
     "Building prediction & uncertainty",
     "ISO 12999-1:2020 Annex B, Table B.2",
     "One-decimal single numbers Rw / Rw+C50-5000 / Rw+Ctr,50-5000",
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_iso12999_annex_b_values() -> Outcome:
     res = ph.building.weighted_rating_extended(
@@ -333,6 +348,7 @@ def _chk_iso12999_annex_b_values() -> Outcome:
     "Building prediction & uncertainty",
     "ISO 12999-1:2020 Annex B, Formulae (B.2)/(B.6)",
     "Single-number uncertainties (uncorrelated 0.6/0.8; correlated u(Rw) 1.9)",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso12999_annex_b_uncertainties() -> Outcome:
     from phonometry.building.measurement.ratings import (
@@ -376,6 +392,7 @@ def _chk_iso12999_annex_b_uncertainties() -> Outcome:
             f"u_corr(Rw) {ref.ISO12999_1_ANNEX_B_U_CORR_RW} dB, each +/-0.05 dB"
         ),
         computed_label=f"{u_c:.4f} / {u_ctr:.4f} dB; {u_rw:.4f} dB",
+        cells=3,
     )
 
 
@@ -383,6 +400,7 @@ def _chk_iso12999_annex_b_uncertainties() -> Outcome:
     "Building prediction & uncertainty",
     "ISO 12999-1:2020 Clause 8 / Table 8",
     "Expanded uncertainty U = 1.96 u (95 % two-sided, Rw sit. A)",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso12999_expanded() -> Outcome:
     u = ref.ISO12999_1_RW_A_STANDARD_UNCERTAINTY
@@ -395,6 +413,7 @@ def _chk_iso12999_expanded() -> Outcome:
     "Building prediction & uncertainty",
     "ISO 12999-2:2020 Table 4 / Formula (1)",
     "Absorption coefficient +/-U (k=2), reproducibility, 20 x 1/3-oct bands",
+    basis=Basis.RECORD,
 )
 def _chk_iso12999_2_table4() -> Outcome:
     res = ph.materials.sound_absorption_coefficient_uncertainty(
@@ -417,6 +436,7 @@ def _chk_iso12999_2_table4() -> Outcome:
     "Building prediction & uncertainty",
     "ISO 12999-2:2020 Table 5 / Formula (4)",
     "Practical coefficient +/-U (k=2), reproducibility, 5 octave bands",
+    basis=Basis.RECORD,
 )
 def _chk_iso12999_2_table5() -> Outcome:
     res = ph.materials.practical_coefficient_uncertainty(
@@ -437,6 +457,7 @@ def _chk_iso12999_2_table5() -> Outcome:
     "Building prediction & uncertainty",
     "ISO 12999-2:2020 Clause 7, Examples 1/2",
     "Single-number U (k=2): alpha_w and DLalpha,NRD",
+    basis=Basis.RECORD,
 )
 def _chk_iso12999_2_single_numbers() -> Outcome:
     u_aw = float(

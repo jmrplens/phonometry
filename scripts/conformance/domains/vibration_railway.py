@@ -40,7 +40,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _RAILWAY = "Railway vibration evaluation (DIN 45672)"
 _EDITION = "DIN 45672-2:1995-07"
@@ -71,14 +71,24 @@ def _chk_clause_4(multiple: float) -> Outcome:
     )
 
 
-@register(_RAILWAY, f"{_EDITION} 7.3.2", "Block length at 1.25 Hz resolution, s")
+@register(
+    _RAILWAY,
+    f"{_EDITION} 7.3.2",
+    "Block length at 1.25 Hz resolution, s",
+    basis=Basis.CLOSED_FORM,
+)
 def _chk_block_length() -> Outcome:
     t = np.arange(round(4.0 * _FS_HZ)) / _FS_HZ
     spectrum = ph.vibration.narrowband_psd(np.sin(2.0 * math.pi * 40.0 * t), _FS_HZ)
     return numeric(0.8, spectrum.nperseg / _FS_HZ, 1e-12, unit="s", places=3)
 
 
-@register(_RAILWAY, f"{_EDITION} 7.1", "Relative bandwidth of a third octave, %")
+@register(
+    _RAILWAY,
+    f"{_EDITION} 7.1",
+    "Relative bandwidth of a third octave, %",
+    basis=Basis.PRINTED_DIGIT,
+)
 def _chk_bandwidth() -> Outcome:
     bank = ph.filters.OctaveFilterBank(2048, fraction=3, limits=[4.0, 315.0])
     width = (np.asarray(bank.upper_edges) - np.asarray(bank.lower_edges)) / np.asarray(
@@ -93,6 +103,7 @@ def _register_clause_4() -> None:
             _RAILWAY,
             f"{_EDITION} Clause 4",
             f"Shortfall of the running mean square after {multiple:g} tau, %",
+            basis=Basis.PRINTED_DIGIT,
         )(functools.partial(_chk_clause_4, multiple))
 
 

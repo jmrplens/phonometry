@@ -16,7 +16,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Basis, Outcome, numeric, register
 
 _ATM_REFRACTION = "Atmospheric refraction (Salomons rays / GFPE)"
 
@@ -37,6 +37,7 @@ _PE_CONVERGED_TOL_DB = 0.01
     _ATM_REFRACTION,
     "Salomons Sec. 4.4 (ray turning height, linear profile)",
     "Turning height of a 10 deg ray vs Rc(1 - cos theta0) (circular arc), m",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_atm_ray_turning() -> Outcome:
     c0, gradient, angle = 343.0, 0.2, 10.0
@@ -75,6 +76,7 @@ def _chk_atm_ray_turning() -> Outcome:
     _ATM_REFRACTION,
     "Salomons Eq. (3.4) (GFPE vs spherical-wave ground effect, homogeneous)",
     "PE relative level at 500 m over grassland vs Weyl-Van der Pol, dB",
+    basis=Basis.SIMULATION,
 )
 def _chk_atm_pe_ground_effect() -> Outcome:
     freq, zs, zr, z = 250.0, 1.0, 1.0, 11.0 + 8.0j
@@ -108,6 +110,7 @@ def _chk_atm_pe_ground_effect() -> Outcome:
     _ATM_REFRACTION,
     "Salomons Eq. (3.4) (GFPE hard ground vs two-ray, homogeneous)",
     "PE relative level at 500 m over a rigid ground vs the coherent two-ray, dB",
+    basis=Basis.SIMULATION,
 )
 def _chk_atm_pe_hard_ground() -> Outcome:
     freq, zs, zr = 500.0, 2.0, 2.0

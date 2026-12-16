@@ -14,9 +14,11 @@ here from its printed angle form, rather than digitized curves.
 
 from __future__ import annotations
 
+import cmath
+import dataclasses
 import math
-import warnings
 
+import numpy as np
 from scipy.special import fresnel
 
 import phonometry as ph
@@ -48,8 +50,15 @@ def _chk_hard_ground_q_unity() -> Outcome:
     "dL enhancement at small path difference (constructive, +6 dB)",
 )
 def _chk_hard_ground_6db() -> Outcome:
-    res = ph.environment.ground_effect([31.5], 0.5, 0.5, 200.0, impedance=1e12)
-    return numeric(6.0206, float(res.excess_attenuation[0]), 0.1, unit="dB")
+    freq, hs, hr, r = 31.5, 0.5, 0.5, 200.0
+    res = ph.environment.ground_effect([freq], hs, hr, r, impedance=1e12)
+    # Eq. (3.7) with Q = 1 at the same geometry: the "~ 6 dB" of Sec. 3.4 is its
+    # R1 ~ R2 limit, which this geometry approaches but does not reach.
+    r1, r2 = math.hypot(r, hs - hr), math.hypot(r, hs + hr)
+    k = 2.0 * math.pi * freq / ph.materials.ABSORBER_AIR.speed_of_sound
+    two_ray = 20.0 * math.log10(abs(1.0 + (r1 / r2) * cmath.exp(1j * k * (r2 - r1))))
+    # Z = 1e12 leaves 1 - Rp ~ 2/(Z cos theta) = 4e-10, about 3e-9 dB.
+    return numeric(two_ray, float(res.excess_attenuation[0]), 1e-6, unit="dB", places=6)
 
 
 @register(
@@ -70,15 +79,29 @@ def _chk_grazing_rp_minus_one() -> Outcome:
     "Minimum dL for hs = hr = 2 m, r = 100 m (dip near 395 Hz), dB",
 )
 def _chk_salomons_fig_d3_dip() -> Outcome:
-    freqs = [float(f) for f in range(380, 411)]
-    with warnings.catch_warnings():
-        # The bands sit below the Delany-Bazley published fit range for this
-        # sigma; the model extrapolates there by design (Salomons Sec. 3.1).
-        warnings.simplefilter("ignore")
-        res = ph.environment.ground_effect(
-            freqs, 2.0, 2.0, 100.0, flow_resistivity_pa_s_m2=2e5
+    freqs = np.arange(300.0, 500.0, 0.5)
+    # Sec. C.4 / Eqs. (C.12)-(C.13): Attenborough's four-parameter model with the
+    # book's parameters, g = 0.5, Omega = 0.3, Npr = 0.7, sf^2/rho = 0.75^2/1.19.
+    c0, rho, omega_p, g, npr, gamma, sf = 340.0, 1.19, 0.3, 0.5, 0.7, 1.4, 0.75
+    w = 2.0 * np.pi * freqs
+    q2 = omega_p ** (-g)
+    k = (
+        (w / c0)
+        * np.sqrt(gamma * omega_p)
+        * np.sqrt(
+            (4.0 / 3.0 - (gamma - 1.0) / gamma * npr) * q2 / omega_p
+            + 1j * sf**2 * 2e5 / (rho * w)
         )
-    return numeric(-12.7, float(res.excess_attenuation.min()), 0.3, unit="dB", places=2)
+    )
+    z = (4.0 * q2 / (3.0 * omega_p) + 1j * sf**2 * 2e5 / (rho * w)) * (w / c0) / k
+    air = dataclasses.replace(
+        ph.materials.ABSORBER_AIR,
+        properties={**ph.materials.ABSORBER_AIR.properties, "speed_of_sound": c0},
+    )
+    res = ph.environment.ground_effect(freqs, 2.0, 2.0, 100.0, impedance=z, fluid=air)
+    # Read off the local-reaction line at 300 dpi: bottom of the line 9.81 dB
+    # below 0 (41.9 px/dB, a 3 px line), so +/-0.1 dB.
+    return numeric(-9.8, float(res.excess_attenuation.min()), 0.1, unit="dB", places=2)
 
 
 @register(

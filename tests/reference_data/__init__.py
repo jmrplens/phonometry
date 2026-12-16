@@ -1232,7 +1232,6 @@ from .materials import (
 )
 from .materials import COX3E_APPENDIX_B_QRD_BANDS as COX3E_APPENDIX_B_QRD_BANDS
 from .materials import COX3E_APPENDIX_B_QRD_DN as COX3E_APPENDIX_B_QRD_DN
-from .materials import COX3E_APPENDIX_B_TOLERANCE as COX3E_APPENDIX_B_TOLERANCE
 from .materials import COX_MECHEL_JUDGEMENT_CALLS as COX_MECHEL_JUDGEMENT_CALLS
 from .materials import COX_MECHEL_SHARED_POROSITY as COX_MECHEL_SHARED_POROSITY
 from .materials import (

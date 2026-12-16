@@ -56,7 +56,9 @@ _HUMIDITY = 70.0
 #: in frequency bands and for the total level are considered to be correct if
 #: the deviation does not exceed +/-0,05 dB."
 _ENVELOPE = 0.05
-#: Tables 3, 8 and 14 print two decimals of a length.
+#: Half a unit of the two decimals the tables print a length, a divergence
+#: and an unweighted level to; the +/-0.05 dB envelope stays for the
+#: A-weighted totals it is declared for.
 _LENGTH_TOLERANCE = 0.005
 
 #: Ground projection of the path, m: Table 3, and the same in every case.
@@ -181,9 +183,9 @@ def _chk_homogeneous_total(g: float, printed: float, *, a_weighted: bool) -> Out
     return numeric(
         printed,
         _total(_homogeneous_levels(g), a_weighted=a_weighted),
-        _ENVELOPE,
+        _ENVELOPE if a_weighted else _LENGTH_TOLERANCE,
         unit="dB",
-        places=3,
+        places=4,
     )
 
 
@@ -223,9 +225,9 @@ def _chk_adiv() -> Outcome:
     return numeric(
         56.76,
         ph.environment.geometric_divergence(_D3_FLAT),
-        _ENVELOPE,
+        _LENGTH_TOLERANCE,
         unit="dB",
-        places=3,
+        places=4,
     )
 
 
@@ -342,9 +344,9 @@ def _chk_case_total(
     return numeric(
         printed,
         _total(computed, a_weighted=a_weighted),
-        _ENVELOPE,
+        _ENVELOPE if a_weighted else _LENGTH_TOLERANCE,
         unit="dB",
-        places=3,
+        places=4,
     )
 
 

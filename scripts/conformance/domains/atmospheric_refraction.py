@@ -12,6 +12,8 @@ from __future__ import annotations
 import cmath
 import math
 
+import numpy as np
+
 import phonometry as ph
 
 from ..registry import Outcome, numeric, register
@@ -50,7 +52,23 @@ def _chk_atm_ray_turning() -> Outcome:
         max_range=600.0,
         n_steps=8000,
     )
-    return numeric(turn, float(res.heights_m[0].max()), 0.1, unit="m", places=3)
+    heights, ranges = res.heights_m[0], res.ranges[0]
+    i = int(np.argmax(heights))
+    # The closed-form arc at the very range the ray was sampled at: the sampled
+    # maximum misses the apex by up to dr^2 / (8 Rc), 4e-7 m here, which is
+    # geometry and not the tracer. Left over is RK4 and rounding, 1e-12 m.
+    x_apex = rc * math.sin(math.radians(angle))
+    arc = math.sqrt(rc**2 - (float(ranges[i]) - x_apex) ** 2) - rc * math.cos(
+        math.radians(angle)
+    )
+    return numeric(
+        arc,
+        float(heights[i]),
+        1e-9,
+        unit="m",
+        places=9,
+        expected_label=f"{turn:.4f} m apex; arc at sample {arc:.9f} m (+/-1e-9 m)",
+    )
 
 
 @register(

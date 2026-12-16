@@ -435,23 +435,24 @@ def test_predicted_band_dn_matches_cox_appendix_b() -> None:
     # section 7, row "N = 7 QRD, 6 periods, 0.2 m deep", normal incidence:
     # 2D BEM normalised diffusion coefficients in one-third-octave bands.
     # The library's Fraunhofer model reproduces the published 200-400 Hz
-    # bands within 0.01 (asserted at +/-0.015). Low-band anchor only: across
-    # the full published 100-5000 Hz range the model-vs-BEM mean absolute
-    # deviation is ~0.09 (edge diffraction is outside the Fraunhofer model).
+    # bands within 0.01. Low-band anchor only, kept as a regression of the
+    # model and not as a conformance row: the 2D BEM and the far-field model
+    # are different models, d_n is zero for a flat surface by Formula (7), and
+    # these bands, printed 0.00 to 0.01, lie below where the diffuser acts, so
+    # a model that said "flat" would pass. Across the full published
+    # 100-5000 Hz range the model-vs-BEM mean absolute deviation is ~0.09
+    # (edge diffraction is outside the Fraunhofer model). The bound is this
+    # test's own: the 0.01 the model reaches, with room for the 0.005 the
+    # print can hide.
     from diffuser_prediction import predicted_band_normalized_diffusion
-    from reference_data import (
-        COX3E_APPENDIX_B_QRD_BANDS,
-        COX3E_APPENDIX_B_QRD_DN,
-        COX3E_APPENDIX_B_TOLERANCE,
-    )
+    from reference_data import COX3E_APPENDIX_B_QRD_BANDS, COX3E_APPENDIX_B_QRD_DN
 
+    bound = 0.015
     for band, published in zip(
         COX3E_APPENDIX_B_QRD_BANDS, COX3E_APPENDIX_B_QRD_DN, strict=True
     ):
         predicted = predicted_band_normalized_diffusion(band)
-        assert predicted == pytest.approx(published, abs=COX3E_APPENDIX_B_TOLERANCE), (
-            f"{band} Hz band"
-        )
+        assert predicted == pytest.approx(published, abs=bound), f"{band} Hz band"
 
 
 def test_diffusion_qrd_arc_independent_energy_recompute() -> None:

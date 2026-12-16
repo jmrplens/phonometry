@@ -334,11 +334,14 @@ def _chk_sabine_rt() -> Outcome:
 def _chk_long_room_modes() -> Outcome:
     """Eq. (8.43) against the six frequencies Table 8.1 prints.
 
-    The book prints no speed of sound for Table 8.1 and no temperature for the
-    room. Eq. (8.43) gives all six printed cells, 24.6, 34.5, 42.4, 49.2, 57.4
-    and 60.1 Hz, with any speed between 344.62 m/s, set by the (1,1,0) cell,
-    and 344.7 m/s, set by the (0,0,1) cell, which Eq. (2.43),
-    c0 = 20.05 sqrt(T + 273.2), gives between 22.2 and 22.4 degC. The row
+    Long, Architectural Acoustics 2e: Eq. (8.43), PDF page 327 (printed
+    p. 323); Table 8.1, PDF page 329 (printed p. 325); Eq. (2.43), PDF page 65
+    (printed p. 58). The book prints no speed of sound for Table 8.1 and no
+    temperature for the room. Eq. (8.43) gives all six printed cells, 24.6,
+    34.5, 42.4, 49.2, 57.4 and 60.1 Hz, with any speed between 344.62 m/s, set
+    by the (1,1,0) cell, and 344.7 m/s, set by the (0,0,1) cell, which
+    Eq. (2.43), c0 = 20.05 sqrt(T + 273.2), gives between 22.2 and 22.4 degC.
+    The row
     runs it at 344.66 m/s, the speed Eq. (2.43) gives at 22.3 degC, inside
     that interval, and judges each cell within half its printed tenth.
     """

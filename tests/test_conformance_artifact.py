@@ -197,9 +197,9 @@ def test_a_deviation_resolves_a_hundredth_of_its_limit() -> None:
 
     Stored at the decimal the value is printed to, every deviation from 90 % of
     such a limit up was stored as the limit itself, and the share read back
-    from it was 100 %: ISO/TR 17534-3 prints dp = 194.16 m, the exact
-    hypot(190, 40) is 194.164878 m, and a deviation of 0.0048784 m against
-    0.005 m was stored as 0.005.
+    from it was 100 %: ISO/TR 17534-3:2015 Table 3 prints dp = 194.16 m, the
+    exact hypot(190, 40) is 194.164878 m, and a deviation of 0.0048784 m
+    against 0.005 m was stored as 0.005.
     """
     assert registry.deviation_places(2, 0.005) == 5
     assert registry.deviation_places(1, 0.05) == 4
@@ -208,6 +208,21 @@ def test_a_deviation_resolves_a_hundredth_of_its_limit() -> None:
     assert registry.deviation_places(2, 0.0) == 3
     outcome = registry.numeric(194.16, 194.164878, 0.005, unit="m", places=2)
     assert outcome.delta == "0.00488 m"
+
+
+def test_a_limit_prints_at_the_decimals_of_its_deviation() -> None:
+    """A limit finer than the check's precision is printed, not rounded away.
+
+    At the check's own decimals a 1e-9 limit read +/-0 beside a deviation of
+    6e-11 and a share of 6 %, and a 0.0005 limit read +/-0.001, twice itself.
+    """
+    rows = {
+        1e-9: registry.numeric(0.0, 6e-11, 1e-9, places=6),
+        0.0005: registry.numeric(1.0, 1.0002, 0.0005, unit="dB", places=3),
+    }
+    texts = {tol: render.expected_text(_written(o)) for tol, o in rows.items()}
+    assert texts == {1e-9: "0 (+/-0.000000001)", 0.0005: "1 dB (+/-0.0005 dB)"}
+    assert {tol: o.expected for tol, o in rows.items()} == texts
 
 
 def test_negative_zero_is_normalised_away(committed: dict) -> None:

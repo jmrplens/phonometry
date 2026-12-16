@@ -334,7 +334,10 @@ def expected_text(check: Mapping[str, Any]) -> str:
     there precisely because the value alone does not say what the standard
     requires ("class 1", "m >= 0.5 (C.4.2 pass criterion)"). Everything else
     prints the value and the limit it is judged against, which is the pairing
-    the whole report exists to show.
+    the whole report exists to show. An absolute limit prints at the decimals
+    its deviation does: at the check's own precision a 1e-9 limit read +/-0
+    beside a deviation of 6e-11 and a share of 6 %, and a 0.0005 limit read
+    +/-0.001.
     """
     side, tolerance = check["expected"], check.get("tolerance")
     if "label" in side:
@@ -345,7 +348,8 @@ def expected_text(check: Mapping[str, Any]) -> str:
         return value
     if tolerance["mode"] == str(ToleranceMode.RELATIVE):
         return f"{value} (+/-{tolerance['value'] * 100:g}%)"
-    return f"{value} (+/-{_fmt(tolerance['value'], unit, check['precision'])})"
+    places = deviation_places(check["precision"], limit(check))
+    return f"{value} (+/-{_fmt(tolerance['value'], unit, places)})"
 
 
 def computed_text(check: Mapping[str, Any]) -> str:

@@ -210,7 +210,9 @@ function limitText(check: (typeof checks)[number]) {
 		return `[${lower ?? '-∞'}, ${upper ?? '+∞'}]${unit}`;
 	}
 	const unit = check.unit ? ` ${check.unit}` : '';
-	return `±${decimal(tolerance.value ?? 0, check.precision)}${unit}`;
+	// At the decimals its deviation prints at, so a 1e-9 limit is not ±0 beside
+	// a nonzero deviation and a share of it.
+	return `±${decimal(tolerance.value ?? 0, deviationPlaces(check))}${unit}`;
 }
 
 /**

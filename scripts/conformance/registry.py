@@ -491,7 +491,9 @@ def numeric(
     delta = computed - expected
     limit = tol * abs(expected) if rel else tol
     passed = abs(delta) <= limit
-    tol_txt = f"{tol * 100:g}%" if rel else _fmt(tol, unit, places)
+    tol_txt = (
+        f"{tol * 100:g}%" if rel else _fmt(tol, unit, deviation_places(places, tol))
+    )
     exp_txt = expected_label or _fmt(expected, unit, places)
     mode = ToleranceMode.RELATIVE if rel else ToleranceMode.ABSOLUTE
     return Outcome(

@@ -24292,7 +24292,7 @@
       "quantity": "Impact prediction L'n,w = Ln,w,eq - dLw + K",
       "kind": "scalar",
       "expected": {
-        "label": "45 dB (+/-0 dB)"
+        "label": "45 dB (+/-0.000000001 dB)"
       },
       "computed": {
         "label": "45 dB"
@@ -25079,7 +25079,7 @@
       "quantity": "Absorption from standing-wave ratio s=3",
       "kind": "scalar",
       "expected": {
-        "label": "alpha 0.75 (+/-0), |r| 0.5"
+        "label": "alpha 0.75 (+/-0.000000001), |r| 0.5"
       },
       "computed": {
         "label": "alpha 0.75, |r| 0.5000"

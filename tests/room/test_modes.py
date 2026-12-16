@@ -6,7 +6,8 @@ Oracles, all independent of this implementation:
 * **Long, Architectural Acoustics 2nd ed., Table 8.1** (printed p. 325, room
   7 x 5 x 3 m): the first six modes, their orders and their frequencies as
   printed, 24.6 / 34.5 / 42.4 / 49.2 / 57.4 / 60.1 Hz, which Equation (8.43)
-  gives at a speed of sound between 344.62 and 344.7 m/s.
+  (PDF page 327, printed p. 323) gives at a speed of sound between 344.62 and
+  344.7 m/s.
 * **Long, printed p. 326**: "For the room dimensions given in Fig. 8.8, at
   1000 Hz, the modal density is 34 modes per Hertz" (Equation (8.46)).
 * the closed forms of Equations (8.43), (8.45) and (8.46) themselves, which
@@ -27,7 +28,8 @@ from phonometry import room
 #: Long's example room, printed p. 324 (7 x 5 x 3 m high).
 LONG_ROOM = (7.0, 5.0, 3.0)
 
-#: Speed of sound of Long's Table 2.3 for air at 20 degC, printed p. 59.
+#: Speed of sound of Long's Table 2.3 for air at 20 degC, PDF page 66
+#: (printed p. 59).
 LONG_C0 = 344.0
 
 #: Long, Table 8.1 (printed p. 325): (nx, ny, nz) -> f_n [Hz], in the printed
@@ -42,10 +44,12 @@ LONG_TABLE_8_1 = (
 )
 
 
-#: A speed of sound that gives Table 8.1. The book prints none for the table;
-#: Eq. (8.43) gives all six printed cells with any speed between 344.62 m/s,
-#: set by the (1,1,0) cell, and 344.7 m/s, set by the (0,0,1) cell. This one
-#: is what Long's Eq. (2.43), c0 = 20.05 sqrt(T + 273.2), gives at 22.3 degC.
+#: A speed of sound that gives Table 8.1, PDF page 329 (printed p. 325). The
+#: book prints none for the table; Eq. (8.43), PDF page 327 (printed p. 323),
+#: gives all six printed cells with any speed between 344.62 m/s, set by the
+#: (1,1,0) cell, and 344.7 m/s, set by the (0,0,1) cell. This one is what
+#: Long's Eq. (2.43), c0 = 20.05 sqrt(T + 273.2), PDF page 65 (printed p. 58),
+#: gives at 22.3 degC.
 LONG_TABLE_8_1_C0 = 344.66
 
 

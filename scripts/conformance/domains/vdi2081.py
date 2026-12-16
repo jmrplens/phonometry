@@ -53,7 +53,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, cell_print, numeric, register
+from ..registry import LEVEL_SCALE, Basis, Outcome, cell_print, exact, numeric, register
 
 _VDI2081 = "HVAC noise (VDI 2081)"
 
@@ -81,7 +81,7 @@ _PRINTED_TOLERANCE = 0.05
 def _worst_band(
     printed: tuple[float, ...] | np.ndarray,
     computed: np.ndarray,
-    tolerance: float,
+    tolerance: float | None,
     *,
     unit: str = "dB",
 ) -> Outcome:
@@ -90,9 +90,21 @@ def _worst_band(
     A sum is blind to the shape: any pair of compensating errors passes it, and
     for a correction curve running from +21 to -6 dB a swapped pair or a
     flipped sign leaves the total where it was. The largest absolute deviation
-    over the bands is one number that no such error survives.
+    over the bands is one number that no such error survives. A *tolerance*
+    of ``None`` holds a table the library reads or evaluates exactly to
+    machine rounding of its largest band.
     """
-    deviation = float(np.max(np.abs(np.asarray(printed, dtype=float) - computed)))
+    table = np.asarray(printed, dtype=float)
+    deviation = float(np.max(np.abs(table - computed)))
+    if tolerance is None:
+        return exact(
+            0.0,
+            deviation,
+            scale=float(np.max(np.abs(np.concatenate([table, computed])))),
+            unit=unit,
+            places=4,
+            cells=np.size(printed),
+        )
     return numeric(
         0.0,
         deviation,
@@ -218,7 +230,7 @@ def _chk_rectangular_run() -> Outcome:
     values = ph.noise_control.unlined_rectangular_duct_attenuation(
         np.array(_PRINTED_BANDS), width, height, length, model="vdi2081"
     ).values
-    return _worst_band(_PRINTED_RECT, values, 1e-6)
+    return _worst_band(_PRINTED_RECT, values, None)
 
 
 @register(
@@ -232,7 +244,7 @@ def _chk_round_run() -> Outcome:
     values = ph.noise_control.unlined_circular_duct_attenuation(
         np.array(_PRINTED_BANDS), 1.000, diameter_m=0.160, model="vdi2081"
     ).values
-    return _worst_band(_PRINTED_ROUND, values, 1e-6)
+    return _worst_band(_PRINTED_ROUND, values, None)
 
 
 @register(
@@ -275,7 +287,7 @@ def _chk_bend() -> Outcome:
         speed_of_sound=_EXAMPLE_SPEED,
         model="vdi2081",
     ).values
-    return _worst_band(_PRINTED_BEND, values, 1e-6)
+    return _worst_band(_PRINTED_BEND, values, None)
 
 
 def _junction_outcome(
@@ -529,7 +541,7 @@ _SILENCER_ATTENUATION = (6.0, 17.0, 42.0, 41.0, 47.0, 33.0, 20.0, 18.0)
 )
 def _chk_assessment_curve() -> Outcome:
     """``K_A = -A - 5``, the inverse A-weighting less the eight-band allowance."""
-    return _worst_band(_PRINTED_KA, ph.noise_control.SPECTRAL_CORRECTION, 1e-9)
+    return _worst_band(_PRINTED_KA, ph.noise_control.SPECTRAL_CORRECTION, None)
 
 
 @register(
@@ -739,8 +751,8 @@ def _chk_section_change_ratio(ratio: float) -> Outcome:
         ).values[0]
     )
     # Figure 26's own expression against the library's: a closed form, so the
-    # tolerance is numerical and not the tenth Table 1 prints.
-    return numeric(printed, computed, 1e-12, unit="dB", places=12)
+    # limit is machine rounding and not the tenth Table 1 prints.
+    return exact(printed, computed, scale=LEVEL_SCALE, unit="dB", places=12)
 
 
 def _register_section_change() -> None:

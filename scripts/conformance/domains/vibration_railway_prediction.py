@@ -38,7 +38,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import LEVEL_SCALE, Basis, Outcome, exact, numeric, register
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -210,12 +210,12 @@ def _chk_kb_ftr_night() -> Outcome:
 
 def _chk_table_2(band_hz: float) -> Outcome:
     computed = float(ph.vibration.kb_weighted_levels([0.0], frequencies=[band_hz])[0])
-    return numeric(_TABLE_2[band_hz], computed, 1e-9, unit="dB", places=1)
+    return exact(_TABLE_2[band_hz], computed, scale=LEVEL_SCALE, unit="dB", places=1)
 
 
 def _chk_annex_a(label: str) -> Outcome:
     expected, getter = _ANNEX_A[label]
-    return numeric(expected, float(np.asarray(getter())), 1e-9, unit="dB", places=2)
+    return exact(expected, float(np.asarray(getter())), unit="dB", places=2)
 
 
 def _register_rows() -> None:

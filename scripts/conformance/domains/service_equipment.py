@@ -41,7 +41,7 @@ from reference_data import service_equipment as ref
 from phonometry import building
 from phonometry._internal.weighting_tables import WEIGHTING_TABLE3
 
-from ..registry import Basis, Outcome, count, numeric, register
+from ..registry import LEVEL_SCALE, Basis, Outcome, count, exact, numeric, register
 
 _DOMAIN = "Service-equipment sound in buildings (ISO/DIS 16032:2023)"
 _DRAFT = "ISO/DIS 16032:2023"
@@ -117,7 +117,7 @@ def _chk_background_formula() -> Outcome:
     subtracted = 10.0 * np.log10(10.0 ** (0.1 * l1) - 10.0 ** (0.1 * l2))
     expected = np.where(l1 - l2 >= 10.0, l1, subtracted)
     worst = float(np.max(np.abs(res.corrected_levels - expected)))
-    return numeric(0.0, worst, 1e-9, unit="dB", places=6)
+    return exact(0.0, worst, scale=LEVEL_SCALE, unit="dB", places=6)
 
 
 @register(
@@ -199,11 +199,10 @@ def _chk_table_2() -> Outcome:
 def _chk_average() -> Outcome:
     readings = np.repeat(np.array([[40.0], [43.0], [46.0]]), _THIRD.size, axis=1)
     res = building.service_equipment_level(readings, frequencies=_THIRD, quantity="eq")
-    exact = 10.0 * math.log10((10.0**4.0 + 10.0**4.3 + 10.0**4.6) / 3.0)
-    return numeric(
-        math.floor(exact * 10.0 + 0.5) / 10.0,
+    exact_value = 10.0 * math.log10((10.0**4.0 + 10.0**4.3 + 10.0**4.6) / 3.0)
+    return exact(
+        math.floor(exact_value * 10.0 + 0.5) / 10.0,
         float(res.average_levels[0]),
-        1e-9,
         unit="dB",
         places=2,
     )
@@ -236,7 +235,7 @@ def _chk_standardization() -> Outcome:
         inside = (freqs >= low) & (freqs <= high)
         expected = np.where(inside, 40.0 - 10.0 * math.log10(2.0), 40.0)
         worst = max(worst, float(np.max(np.abs(res.standardized_levels - expected))))
-    return numeric(0.0, worst, 1e-9, unit="dB", places=6)
+    return exact(0.0, worst, scale=LEVEL_SCALE, unit="dB", places=6)
 
 
 @register(
@@ -274,7 +273,7 @@ def _chk_a_weighted() -> Outcome:
     a = building.SERVICE_EQUIPMENT_WEIGHTING[3]["A"]
     bands = [f for f in _THIRD if 50.0 <= f <= 5000.0]
     expected = 10.0 * math.log10(sum(10.0 ** (0.1 * (40.0 + a[f])) for f in bands))
-    return numeric(expected, res.unrounded_ratings["LA,eq"], 1e-9, unit="dB", places=4)
+    return exact(expected, res.unrounded_ratings["LA,eq"], unit="dB", places=4)
 
 
 @register(
@@ -289,7 +288,7 @@ def _chk_c_weighted() -> Outcome:
     )
     c = building.SERVICE_EQUIPMENT_WEIGHTING[3]["C"]
     expected = 10.0 * math.log10(sum(10.0 ** (0.1 * (40.0 + c[f])) for f in _THIRD))
-    return numeric(expected, res.unrounded_ratings["LC,eq"], 1e-9, unit="dB", places=4)
+    return exact(expected, res.unrounded_ratings["LC,eq"], unit="dB", places=4)
 
 
 @register(

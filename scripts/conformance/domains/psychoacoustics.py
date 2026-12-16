@@ -26,7 +26,7 @@ import phonometry as ph
 from phonometry.psychoacoustics.loudness import moore_glasberg_time as _mgt
 from phonometry.psychoacoustics.quality.sharpness import _reference_sound
 
-from ..registry import _DATA, Basis, Outcome, numeric, record, register
+from ..registry import _DATA, Basis, Outcome, exact, numeric, record, register
 from .levels import _FS
 
 
@@ -173,7 +173,7 @@ def _chk_sharpness_reference() -> Outcome:
     # Definitional: the clause 5.2 constant k is derived so this very signal
     # reads 1.00 acum. The independent Table A.2 oracle is checked below.
     computed = float(ph.psychoacoustics.sharpness_din(_reference_sound(), _FS))
-    return numeric(1.0, computed, 1e-9, unit="acum", places=6)
+    return exact(1.0, computed, unit="acum", places=6)
 
 
 @register(
@@ -394,6 +394,7 @@ def _ear_filter_gain(frequency: float, field: str) -> float:
     "ISO 532-3:2023 Annex C.1",
     "Moore-Glasberg-Schlittenlacher peak LTL, steady 1 kHz / 40 dB",
     basis=Basis.CLOSED_FORM,
+    bound="the model's filter bank and time averaging, which approach the 1 sone of its anchor",
 )
 def _chk_mg_time_loudness() -> Outcome:
     computed = float(
@@ -497,6 +498,7 @@ def _chk_mg_time_complex_3() -> Outcome:
     "ISO 532-3:2023 Clause 7.10",
     "Moore-Glasberg-Schlittenlacher loudness level of a 1 kHz tone at 60 dB",
     basis=Basis.CLOSED_FORM,
+    bound="the model's filter bank and time averaging, which approach the definition of loudness level",
 )
 def _chk_mg_time_loudness_level_definition() -> Outcome:
     # The level of a 1 kHz tone, binaural in a free field, is its loudness
@@ -518,18 +520,21 @@ def _chk_mg_time_loudness_level_definition() -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Clause 7.2 / ISO 532-2:2017 Clause 7.2.6",
     "Outer and middle ear between two rows of Table 1, 7 099.30 Hz, free field",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_mg_time_ear_filter_between_rows() -> Outcome:
     # ISO 532-3 gives no rule between the rows of Table 1; clause 7.2.1 sends
     # to ISO 532-2:2017, 7.3, whose clause 7.2.6 reads the table linearly in dB
     # over linear frequency: -3.8 dB at 6 300 Hz and -10.4 dB at 8 000 Hz, read
     # at 7 099.30 Hz, which the reference data rounds to -6.903 dB.
+    # The two printed rows are each good to half a unit of their tenth of a
+    # decibel, and their weights sum to 1, so the reading is good to 0.05 dB.
     between = -3.8 + (-10.4 + 3.8) * (7099.30 - 6300.0) / (8000.0 - 6300.0)
     return numeric(
         between,
         _ear_filter_gain(7099.30, "free"),
-        1e-4,
+        0.05,
         unit="dB",
         places=3,
     )
@@ -539,15 +544,16 @@ def _chk_mg_time_ear_filter_between_rows() -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Table 1",
     "Outer and middle ear at the row of 25 Hz, free field",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_mg_time_ear_filter_25_hz() -> Outcome:
     return numeric(
         ref.ISO532_3_TABLE_1_25HZ_DB,
         _ear_filter_gain(25.0, "free"),
-        1e-3,
+        0.05,
         unit="dB",
         places=3,
+        printed="-32.0",
     )
 
 
@@ -643,7 +649,7 @@ def _one_silent_channel(metric: str, sig: np.ndarray) -> Outcome:
     one_ear = getattr(analyze(np.stack([sig, np.zeros_like(sig)]), _FS), metric)
     # The clause prints the value itself: "√0,5 lower than that of the diotic
     # presentation", for a channel that is negligible.
-    return numeric(math.sqrt(0.5), one_ear / diotic, 1e-9, places=6)
+    return exact(math.sqrt(0.5), one_ear / diotic, places=6)
 
 
 @register(

@@ -26,7 +26,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, exact, numeric, register
 
 _SPECTRA = "Calibrated spectral analysis (Bendat & Piersol)"
 
@@ -159,9 +159,9 @@ def _chk_tone_burst_rms() -> Outcome:
     # precision.
     res = ph.signals.tone_burst(48000.0, 5000.0, 25, amplitude=1.0)
     if res.burst_samples != 240:  # 5 ms at 48 kHz, from Table AII
-        return numeric(240.0, float(res.burst_samples), 0.0, places=0)
+        return exact(240.0, float(res.burst_samples), places=0)
     rms = float(np.sqrt(np.mean(res.signal[:240] ** 2)))
-    return numeric(1.0 / math.sqrt(2.0), rms, 1e-12, places=6)
+    return exact(1.0 / math.sqrt(2.0), rms, places=6)
 
 
 @register(
@@ -172,7 +172,7 @@ def _chk_tone_burst_rms() -> Outcome:
 )
 def _chk_hann_enbw() -> Outcome:
     res = ph.signals.window_metrics("hann", 1024)
-    return numeric(1.5, float(res.enbw_bins), 1e-12, places=6)
+    return exact(1.5, float(res.enbw_bins), places=6)
 
 
 @register(
@@ -190,7 +190,7 @@ def _chk_smoothing_line_level() -> Outcome:
         frequencies=f, values=power, fraction=3.0
     )
     width = 1000.0 * (2.0 ** (1.0 / 6.0) - 2.0 ** (-1.0 / 6.0))
-    return numeric(5.0 / width, float(out[i0]), 1e-9, rel=True, places=6)
+    return exact(5.0 / width, float(out[i0]), places=6)
 
 
 @register(
@@ -203,7 +203,7 @@ def _chk_multitaper_dpss_eigenvalue() -> Outcome:
     from scipy.signal.windows import dpss
 
     _, ratios = dpss(31, 8.0, Kmax=15, return_ratios=True)
-    return numeric(0.929438220819848052, float(ratios[14]), 1e-12, places=12)
+    return exact(0.929438220819848052, float(ratios[14]), places=12)
 
 
 @register(
@@ -225,6 +225,7 @@ def _chk_multitaper_white_level() -> Outcome:
     "Percival & Walden 1993, Eq. (369a) tone calibration",
     "Multitaper 'spectrum' scaling reads a sinusoid peak at A^2/2",
     basis=Basis.CLOSED_FORM,
+    bound="the multitaper estimate of a tone's peak",
 )
 def _chk_multitaper_tone_peak() -> Outcome:
     fs = _spectra_fs()
@@ -290,7 +291,7 @@ def _miso_problem_7_2() -> tuple[float, float, float]:
 )
 def _chk_miso_problem_7_2_conditioned() -> Outcome:
     _gv1, gv2, _p2 = _miso_problem_7_2()
-    return numeric(4.0 / 3.0, gv2, 1e-12, places=9)
+    return exact(4.0 / 3.0, gv2, places=9)
 
 
 @register(
@@ -302,7 +303,7 @@ def _chk_miso_problem_7_2_conditioned() -> Outcome:
 def _chk_miso_problem_7_2_multiple() -> Outcome:
     gv1, gv2, _p2 = _miso_problem_7_2()
     # gamma^2_{y:x} = (Gv1 + Gv2)/Gyy = (17/3 + 4/3)/10 = 0.7 (Eq. 7.116).
-    return numeric(0.7, (gv1 + gv2) / 10.0, 1e-12, places=9)
+    return exact(0.7, (gv1 + gv2) / 10.0, places=9)
 
 
 @register(
@@ -368,7 +369,7 @@ def _chk_miso_output_decomposition() -> Outcome:
     res = ph.signals.miso_coherence([x1, x2], x1 + x2 + noise, fs, nperseg=1024)
     reconstructed = res.coherent_output_spectra.sum(axis=0) + res.noise_psd
     resid = float(np.max(np.abs(reconstructed - res.output_psd)))
-    return numeric(0.0, resid, 1e-12, places=12)
+    return exact(0.0, resid, scale=1.0, places=12)
 
 
 # ===========================================================================
@@ -382,6 +383,7 @@ _TIME_FREQ = "Time-frequency analysis (Bendat & Piersol)"
     "Bendat & Piersol, Random Data 4e Eq. (12.173)",
     "Spectrogram of an on-bin tone reads its mean square A^2/2 in every column",
     basis=Basis.CLOSED_FORM,
+    bound="the rounding of 1024-point FFTs, log2(N) eta relative to the norm (Higham, Thm 24.2), carried to the bin and the mean of the frames",
 )
 def _chk_spectrogram_tone_mean_square() -> Outcome:
     fs = _spectra_fs()
@@ -390,7 +392,7 @@ def _chk_spectrogram_tone_mean_square() -> Outcome:
     res = ph.signals.spectrogram(x, fs, nperseg=1024, scaling="spectrum")
     b = int(np.argmin(np.abs(res.frequencies - 1024.0)))
     worst = res.power[b][int(np.argmax(np.abs(res.power[b] - 2.0)))]
-    return numeric(2.0, float(worst), 1e-9, rel=True, places=6)
+    return numeric(2.0, float(worst), 1e-12, rel=True, places=6)
 
 
 @register(
@@ -406,13 +408,7 @@ def _chk_spectrogram_parseval_cola() -> Outcome:
     res = ph.signals.spectrogram(x, fs, nperseg=256, overlap=0.75)
     df = float(res.frequencies[1] - res.frequencies[0])
     stft_energy = (res.hop / fs) * float(np.sum(res.power)) * df
-    return numeric(
-        float(np.sum(x**2)) / fs,
-        stft_energy,
-        1e-12,
-        rel=True,
-        places=6,
-    )
+    return exact(float(np.sum(x**2)) / fs, stft_energy, places=6)
 
 
 @register(
@@ -438,7 +434,7 @@ def _chk_zoom_fft_demodulation_chain() -> Outcome:
     m = np.arange(v.size)
     bin50 = np.sum(v * np.exp(-2j * np.pi * 50.0 * m / v.size))
     amp_bp = 2.0 * abs(bin50) / v.size
-    return numeric(amp_bp, float(res.amplitude[peak]), 1e-12, rel=True, places=6)
+    return exact(amp_bp, float(res.amplitude[peak]), places=6)
 
 
 # ===========================================================================
@@ -464,6 +460,7 @@ def _corr_fractional_pair(seed: int, shift: float) -> tuple[np.ndarray, np.ndarr
     "Bendat & Piersol, Random Data 4e Eq. (5.21)",
     "Cross-correlation peak of a 16-sample pure delay, samples",
     basis=Basis.CLOSED_FORM,
+    bound="the delay estimator's interpolation of the correlation peak",
 )
 def _chk_tde_integer_delay() -> Outcome:
     fs = _corr_fs()
@@ -545,6 +542,7 @@ def _chk_correlation_random_error_example_8_5() -> Outcome:
     "Bendat & Piersol, Random Data 4e Table 13.1",
     "Hilbert transform of cos recovers sin: max interior error",
     basis=Basis.CLOSED_FORM,
+    bound="the FFT Hilbert transform of a finite record, read away from its ends",
 )
 def _chk_hilbert_cos_to_sin() -> Outcome:
     fs = _corr_fs()
@@ -566,15 +564,16 @@ def _chk_hilbert_cos_to_sin() -> Outcome:
     "Bendat & Piersol, Random Data 4e Eq. (13.27)",
     "Envelope of an AM waveform recovers 1 + m*cos(2pi*fm*t) exactly",
     basis=Basis.CLOSED_FORM,
+    bound="the FFT Hilbert transform of a finite record, read away from its ends",
 )
 def _chk_am_envelope_exact() -> Outcome:
     fs = _corr_fs()
     n = 16384
     t = np.arange(n) / fs
-    exact = 1.0 + 0.5 * np.cos(2.0 * np.pi * 10.0 * t)
-    res = ph.signals.envelope(exact * np.cos(2.0 * np.pi * 1000.0 * t), fs)
+    exact_value = 1.0 + 0.5 * np.cos(2.0 * np.pi * 10.0 * t)
+    res = ph.signals.envelope(exact_value * np.cos(2.0 * np.pi * 1000.0 * t), fs)
     interior = slice(1024, n - 1024)
-    err = float(np.max(np.abs(res.envelope[interior] - exact[interior])))
+    err = float(np.max(np.abs(res.envelope[interior] - exact_value[interior])))
     return numeric(0.0, err, 1e-9, places=6)
 
 
@@ -601,8 +600,8 @@ def _cepstrum_echo_signal() -> np.ndarray:
 def _chk_power_cepstrum_echo() -> Outcome:
     res = ph.signals.echo_detection(_cepstrum_echo_signal(), 8192.0)
     if res.delay_samples != 313:
-        return numeric(313.0, float(res.delay_samples), 0.5, places=0)
-    return numeric(0.4, res.reflection_coefficient, 1e-10, places=6)
+        return exact(313.0, float(res.delay_samples), places=0)
+    return exact(0.4, res.reflection_coefficient, places=6)
 
 
 @register(
@@ -613,7 +612,7 @@ def _chk_power_cepstrum_echo() -> Outcome:
 )
 def _chk_complex_cepstrum_rahmonic() -> Outcome:
     res = ph.signals.cepstrum(_cepstrum_echo_signal(), 8192.0, kind="complex")
-    return numeric(-0.08, float(res.cepstrum[2 * 313]), 1e-10, places=6)
+    return exact(-0.08, float(res.cepstrum[2 * 313]), places=6)
 
 
 @register(
@@ -633,7 +632,7 @@ def _chk_envelope_spectrum_am_line() -> Outcome:
     )
     res = ph.signals.envelope_spectrum(x, fs)
     line = float(res.amplitude[round(16.0 * n / fs)])
-    return numeric(0.7, line, 1e-4, places=4)
+    return exact(0.7, line, places=4)
 
 
 # ===========================================================================
@@ -653,7 +652,7 @@ def _chk_tsa_comb_tooth() -> Outcome:
     value = float(
         ph.signals.comb_filter_response(np.array([16.0 / period_s]), period_s, 8)[0]
     )
-    return numeric(1.0, value, 1e-10, places=8)
+    return exact(1.0, value, places=8)
 
 
 @register(
@@ -667,7 +666,7 @@ def _chk_tsa_comb_midbin() -> Outcome:
     value = float(
         ph.signals.comb_filter_response(np.array([0.25 / period_s]), period_s, 2)[0]
     )
-    return numeric(1.0 / math.sqrt(2.0), value, 1e-10, places=8)
+    return exact(1.0 / math.sqrt(2.0), value, places=8)
 
 
 @register(
@@ -683,8 +682,9 @@ def _chk_tsa_node_selection() -> Outcome:
     c32 = float(ph.signals.comb_filter_response(freq, period_s, 32)[0])
     # Sanity: the power-of-two choice does not reject it (a NaN fails too).
     if math.isnan(c32) or c32 <= 0.15:
-        return numeric(0.0, c32, 0.0, places=8)
-    return numeric(0.0, c20, 1e-10, places=10)
+        return exact(0.0, c32, scale=20.0, places=8)
+    # A node of the comb is a sum of 20 unit phasors that cancels.
+    return exact(0.0, c20, scale=20.0, places=10)
 
 
 @register(
@@ -701,7 +701,7 @@ def _chk_tsa_exact_recovery() -> Outcome:
     one = np.cos(2.0 * np.pi * phase) + 0.5 * np.cos(2.0 * np.pi * 3.0 * phase + 0.4)
     res = ph.signals.time_synchronous_average(np.tile(one, 24), fs, period_s=period_s)
     err = float(np.max(np.abs(res.period_waveform - one)))
-    return numeric(0.0, err, 1e-10, places=12)
+    return exact(0.0, err, scale=1.0, places=12)
 
 
 @register(
@@ -863,6 +863,7 @@ def _chk_rice_apparent_frequency_lowpass() -> Outcome:
     "Bendat & Piersol, Random Data 4e Example 5.14 / Eq. (5.206)",
     "Prob[positive peak > 4 sigma] of a narrow bandwidth record",
     basis=Basis.CLOSED_FORM,
+    bound="the Hann window's resolution bias of the irregularity factor, (2/3)(df/f0)^2 = 2.9e-6 relative",
 )
 def _chk_rice_narrowband_peak_exceedance() -> Outcome:
     fs = 8192.0

@@ -50,6 +50,7 @@ from ..registry import (
     Outcome,
     cell_print,
     count,
+    exact,
     mask,
     numeric,
     record,
@@ -141,10 +142,12 @@ def _chk_full_range() -> Outcome:
 def _figure_2_band_levels() -> np.ndarray:
     """Pink noise through Figure 2 in ideal one-third-octave bands, in dB."""
     frequencies, _ = _table_ii()
-    exact = 1000.0 * 10.0 ** (np.round(10.0 * np.log10(frequencies / 1000.0)) / 10.0)
+    exact_value = 1000.0 * 10.0 ** (
+        np.round(10.0 * np.log10(frequencies / 1000.0)) / 10.0
+    )
     edge = 10.0 ** (1.0 / 20.0)
     levels = []
-    for centre in exact:
+    for centre in exact_value:
         f = np.geomspace(centre / edge, centre * edge, 4001)
         power = np.abs(ea.program_signal_filter(f)) ** 2 / f
         levels.append(10.0 * np.log10(np.trapezoid(power, f) / math.log(edge**2)))
@@ -193,6 +196,7 @@ def _table_band_levels_by_quadrature() -> np.ndarray:
     f"{_60268_1} Table II",
     "Band levels of the generator's Table II density, integrated numerically",
     basis=Basis.CLOSED_FORM,
+    bound="quad's error on the band integrals of the density",
 )
 def _chk_generator_nodes() -> Outcome:
     _, levels = _table_ii()
@@ -302,7 +306,7 @@ def _chk_rated_impedance() -> Outcome:
 def _chk_characteristic_voltage() -> Outcome:
     voltage = ea.characteristic_voltage(0.1, 100.0)
     expected = 0.1 * 10.0 ** ((ref.IEC60268_7_STANDARD_LEVEL_DB - 100.0) / 20.0)
-    return numeric(expected, voltage, 1e-12, unit="V", places=6)
+    return exact(expected, voltage, unit="V", places=6)
 
 
 @register(
@@ -318,7 +322,7 @@ def _chk_working_emf() -> Outcome:
         rated_source_impedance_ohm=ref.IEC60268_7_IEC61938_SOURCE_IMPEDANCE_OHM,
     )
     expected = math.sqrt(1e-3 * 32.0) * (32.0 + 120.0) / 32.0
-    return numeric(expected, emf, 1e-12, unit="V", places=6)
+    return exact(expected, emf, unit="V", places=6)
 
 
 @register(
@@ -338,10 +342,10 @@ def _chk_working_level_method() -> Outcome:
     )
     # 8.5.2 b): E = sqrt(PR)(R + Rs)/R; 8.5.3 c): E = sqrt(PR)|Z + Rs|/|Z|.
     expected = 20.0 * math.log10((152.0 / 32.0) / (160.0 / 40.0))
-    return numeric(
+    return exact(
         expected,
         by_definition - by_method,
-        1e-12,
+        scale=100.0,
         unit="dB",
         places=4,
         expected_label="20 lg(4.75/4) = 1.4927 dB below the definition",
@@ -361,7 +365,7 @@ def _chk_rated_power() -> Outcome:
         rated_source_impedance_ohm=ref.IEC60268_7_IEC61938_SOURCE_IMPEDANCE_OHM,
     )
     expected = 5.0**2 * 32.0 / (32.0 + 120.0) ** 2
-    return numeric(expected, power, 1e-12, unit="W", places=6)
+    return exact(expected, power, unit="W", places=6)
 
 
 @register(
@@ -407,7 +411,7 @@ def _chk_programme_voltage() -> Outcome:
     )
     total = 80.0 + 10.0 * math.log10(_BANDS.size)
     expected = 0.1 * 10.0 ** ((94.0 - total) / 20.0)
-    return numeric(expected, result.characteristic_voltage_v, 1e-12, unit="V", places=6)
+    return exact(expected, result.characteristic_voltage_v, unit="V", places=6)
 
 
 @register(
@@ -424,7 +428,7 @@ def _chk_fittings_mean() -> Outcome:
     )
     total = 80.0 + 10.0 * math.log10(_BANDS.size) + offsets
     expected = float(np.mean(0.1 * 10.0 ** ((94.0 - total) / 20.0)))
-    return numeric(expected, result.characteristic_voltage_v, 1e-12, unit="V", places=6)
+    return exact(expected, result.characteristic_voltage_v, unit="V", places=6)
 
 
 @register(
@@ -462,7 +466,7 @@ def _chk_protection_voltage() -> Outcome:
     # The 1 dB falls a third of the way from 0.5 dB at 0.8 V to 2 dB at 1.6 V.
     expected = 0.8 * 2.0 ** (1.0 / 3.0)
     computed = result.protection_voltage_v or float("nan")
-    return numeric(expected, computed, 1e-12, unit="V", places=6)
+    return exact(expected, computed, unit="V", places=6)
 
 
 # ---------------------------------------------------------------------------
@@ -568,11 +572,8 @@ def _chk_formula_1() -> Outcome:
     result = ea.ear_canal_frequency_response(
         frequencies=_BANDS, earphone_levels=earphone, sound_field_levels=field
     )
-    return numeric(
-        3.0,
-        float(result.mean_response_db[list(_BANDS).index(2000.0)]),
-        1e-12,
-        unit="dB",
+    return exact(
+        3.0, float(result.mean_response_db[list(_BANDS).index(2000.0)]), unit="dB"
     )
 
 
@@ -690,10 +691,9 @@ def _chk_difference_frequency() -> Outcome:
     )
     lower = 1000.0 - ref.IEC60268_7_DIFFERENCE_FREQUENCY_HZ
     levels = [_tone_level_db(x, f) for f in (lower, 1000.0)]
-    return numeric(
+    return exact(
         20.0 * math.log10(0.5),
         max(levels, key=lambda level: abs(level - 20.0 * math.log10(0.5))),
-        1e-9,
         unit="dB",
         places=3,
         expected_label="-6.021 dB each, 80 Hz apart",

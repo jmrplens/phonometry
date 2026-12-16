@@ -31,7 +31,7 @@ from phonometry.filters.compliance import (
 from phonometry.filters.core import _decimate_and_filter
 from phonometry.filters.weighting import _runtime_frequency_response
 
-from ..registry import Basis, Outcome, count, mask, numeric, register
+from ..registry import Basis, Outcome, count, exact, mask, numeric, register
 from ..render import _snap
 from ..shared import _filter_class, _weighting_deviation
 
@@ -217,10 +217,10 @@ def _chk_ideal_integrated_response_1995() -> Outcome:
     computed = 10.0 * math.log10(
         _effective_bandwidth_1995(omega, delta_a) / _reference_bandwidth_1995(1)
     )
-    return numeric(
+    return exact(
         10.0 * math.log10(by_hand / reference_by_hand),
         computed,
-        1e-12,
+        scale=4.3429448190325175,
         unit="dB",
         places=6,
     )

@@ -30,7 +30,16 @@ import reference_data as ref
 
 from phonometry import metrology
 
-from ..registry import Basis, Outcome, cell_print, count, numeric, register
+from ..registry import (
+    LEVEL_SCALE,
+    Basis,
+    Outcome,
+    cell_print,
+    count,
+    exact,
+    numeric,
+    register,
+)
 
 _IEC61183 = "Random-incidence and diffuse-field sensitivity (IEC 61183)"
 
@@ -128,7 +137,7 @@ def _chk_factor_sum() -> Outcome:
     0.008 dB high, and a directional one's by more.
     """
     total = 2.0 * float(np.sum(metrology.adjustment_factors(_STEP)))
-    return numeric(1.0, total, 1e-12, places=6)
+    return exact(1.0, total, places=6)
 
 
 @register(
@@ -140,7 +149,7 @@ def _chk_factor_sum() -> Outcome:
 def _chk_omnidirectional() -> Outcome:
     """72 equal readings at 10° steps in two planes."""
     result = metrology.directivity_factor(np.full((2, 36), 94.0))
-    return numeric(0.0, result.directivity_index, 1e-9, unit="dB", places=6)
+    return exact(0.0, result.directivity_index, scale=LEVEL_SCALE, unit="dB", places=6)
 
 
 @register(

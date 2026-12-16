@@ -17,7 +17,7 @@ import math
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, exact, numeric, register
 
 _JUNCTION = "Bending-wave plate-junction transmission (Cremer / Craik / Hopkins)"
 
@@ -31,7 +31,7 @@ _JUNCTION = "Bending-wave plate-junction transmission (Cremer / Craik / Hopkins)
 def _chk_junction_x_corner_normal() -> Outcome:
     # chi = psi = 1 -> denominator (J2 psi + chi)**2 = 4, numerator 0.5.
     tau = float(ph.vibration.corner_transmission_coefficient(0.0, 1.0, 1.0, "X"))
-    return numeric(0.125, tau, 1e-9)
+    return exact(0.125, tau)
 
 
 @register(
@@ -39,6 +39,7 @@ def _chk_junction_x_corner_normal() -> Outcome:
     "Hopkins Eqs 5.12 + 5.6 (identical plates)",
     "X-junction corner angular average = 1/12",
     basis=Basis.CLOSED_FORM,
+    bound="quad's default absolute error target, 1.49e-8",
 )
 def _chk_junction_x_average() -> Outcome:
     avg = ph.vibration.angular_average_transmission_coefficient(
@@ -53,6 +54,7 @@ def _chk_junction_x_average() -> Outcome:
     "Hopkins Eqs 5.12 + 5.6 (identical plates)",
     "L-junction corner angular average = 1/3",
     basis=Basis.CLOSED_FORM,
+    bound="the quadrature of the average over the angle of incidence",
 )
 def _chk_junction_l_average() -> Outcome:
     avg = ph.vibration.angular_average_transmission_coefficient(
@@ -68,7 +70,7 @@ def _chk_junction_l_average() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_junction_inline_identical() -> Outcome:
-    return numeric(1.0, ph.vibration.inline_transmission_coefficient(1.0, 1.0), 1e-9)
+    return exact(1.0, ph.vibration.inline_transmission_coefficient(1.0, 1.0))
 
 
 @register(
@@ -76,6 +78,7 @@ def _chk_junction_inline_identical() -> Outcome:
     "Hopkins Eq. 5.7 (SEA consistency)",
     "X-junction reciprocity tau_bar_12 / tau_bar_21 = chi",
     basis=Basis.CLOSED_FORM,
+    bound="the quadrature of the two averages over the angle of incidence",
 )
 def _chk_junction_reciprocity() -> Outcome:
     chi = 1.5
@@ -97,4 +100,4 @@ def _chk_junction_reciprocity() -> Outcome:
 def _chk_junction_kij() -> Outcome:
     # fc_j = f_ref = 1000 Hz cancels the 5 lg(fc_j / f_ref) correction term.
     kij = float(ph.vibration.wave_vibration_reduction_index(1.0 / 12.0, 1000.0))
-    return numeric(10.0 * math.log10(12.0), kij, 1e-6, unit="dB")
+    return exact(10.0 * math.log10(12.0), kij, unit="dB")

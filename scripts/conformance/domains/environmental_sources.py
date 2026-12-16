@@ -30,7 +30,7 @@ from reference_data import statistical_pass_by as spb
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, count, numeric, record, register
+from ..registry import Basis, Outcome, count, exact, numeric, record, register
 
 _CNOSSOS_ROAD = "CNOSSOS-EU road source (Directive 2002/49/EC Annex II)"
 
@@ -272,7 +272,7 @@ def _chk_wt_critical_bandwidth() -> Outcome:
     from phonometry.environment.sources.wind_turbine import _critical_bandwidth
 
     expected = 25.0 + 75.0 * (1.0 + 1.4 * (500.0 / 1000.0) ** 2) ** 0.69
-    return numeric(expected, _critical_bandwidth(500.0), 1e-6, unit="Hz", places=3)
+    return exact(expected, _critical_bandwidth(500.0), unit="Hz", places=3)
 
 
 @register(
@@ -284,10 +284,9 @@ def _chk_wt_critical_bandwidth() -> Outcome:
 def _chk_wt_apparent_power() -> Outcome:
     r1 = 150.0
     expected = 100.0 - 6.0 + 10.0 * math.log10(4.0 * math.pi * r1**2)
-    return numeric(
+    return exact(
         expected,
         ph.environment.apparent_sound_power_level([100.0], r1),
-        1e-4,
         unit="dB",
         places=4,
     )
@@ -309,7 +308,7 @@ def _chk_wt_tonal_audibility() -> Outcome:
     masking = 30.0 + 10.0 * math.log10(cbw / (1.5 * df))
     criterion = -2.0 - math.log10(1.0 + (500.0 / 502.0) ** 2.5)
     expected = 60.0 - masking - criterion
-    return numeric(expected, res.tonal_audibility, 1e-9, unit="dB", places=6)
+    return exact(expected, res.tonal_audibility, unit="dB", places=6)
 
 
 # ===========================================================================

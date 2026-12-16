@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, exact, numeric, register
 
 _SEAT = "Seat vibration transmission (ISO 10326-1)"
 
@@ -49,7 +49,7 @@ def _chk_seat_factor() -> Outcome:
     """The ratio of the two means, which is the whole verdict."""
     result = ph.vibration.seat_transmission(_SEAT_RUNS, _PLATFORM_RUNS)
     printed = (sum(_SEAT_RUNS) / 3.0) / (sum(_PLATFORM_RUNS) / 3.0)
-    return numeric(printed, result.seat_factor, 1e-12, places=13)
+    return exact(printed, result.seat_factor, places=13)
 
 
 @register(
@@ -61,7 +61,7 @@ def _chk_seat_factor() -> Outcome:
 def _chk_run_mean() -> Outcome:
     """The arithmetic mean 10.2.1 records, from runs inside its tolerance."""
     computed = ph.vibration.mean_of_test_runs(_PLATFORM_RUNS)
-    return numeric(sum(_PLATFORM_RUNS) / 3.0, computed, 1e-12, unit="m/s2", places=13)
+    return exact(sum(_PLATFORM_RUNS) / 3.0, computed, unit="m/s2", places=13)
 
 
 @register(
@@ -101,7 +101,7 @@ def _chk_correction() -> Outcome:
     computed = ph.vibration.corrected_seat_acceleration(
         seat, platform, _INTENDED_PLATFORM
     )
-    return numeric(printed, computed, 1e-12, unit="m/s2", places=13)
+    return exact(printed, computed, unit="m/s2", places=13)
 
 
 @register(
@@ -115,7 +115,7 @@ def _chk_transmissibility() -> Outcome:
     computed = ph.vibration.resonance_transmissibility(
         _RESONANCE_SEAT, _RESONANCE_PLATFORM
     )
-    return numeric(_RESONANCE_SEAT / _RESONANCE_PLATFORM, computed, 1e-12, places=13)
+    return exact(_RESONANCE_SEAT / _RESONANCE_PLATFORM, computed, places=13)
 
 
 @register(

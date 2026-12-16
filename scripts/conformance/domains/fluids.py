@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, exact, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.fluids import Fluid
@@ -112,14 +112,7 @@ def _chk_annex_f_set_b() -> Outcome:
 def _chk_annex_f_diffusivity_closes() -> Outcome:
     fluid = _air(23.0, 101325.0, 50.0)
     closed = fluid.thermal_conductivity / (fluid.density * fluid.specific_heat_capacity)
-    return numeric(
-        float(fluid.thermal_diffusivity),
-        float(closed),
-        1e-12,
-        rel=True,
-        unit="m2/s",
-        places=9,
-    )
+    return exact(float(fluid.thermal_diffusivity), float(closed), unit="m2/s", places=9)
 
 
 # ---------------------------------------------------------------------------
@@ -155,10 +148,9 @@ def _chk_ainslie_standard_ocean() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_ainslie_surface_pressure() -> Outcome:
-    return numeric(
+    return exact(
         _SURFACE_ABSOLUTE_PA,
         float(ph.fluids.depth_to_absolute_pressure_pa(depth_m=0.0)),
-        1e-6,
         unit="Pa",
         places=2,
     )
@@ -182,10 +174,10 @@ def _chk_ainslie_folio_177_gap() -> Outcome:
     # expected value is that product rather than a rounded quotation of it, so
     # the row measures the implementation and not the rounding.
     expected = 4.3e-7 * (_SURFACE_ABSOLUTE_PA - 1.0)
-    return numeric(
+    return exact(
         expected,
         float(with_pressure) - float(without_pressure),
-        1e-12,
+        scale=1024.0,
         unit="kg/m3",
         places=7,
     )

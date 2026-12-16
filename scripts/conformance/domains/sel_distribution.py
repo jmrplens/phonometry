@@ -188,6 +188,7 @@ def _chk_lt2() -> Outcome:
     "ISO 13474:2009 Equation (22)",
     "Shift of the Gaussian subclasses at sigma = 5 dB, against the printed integral",
     basis=Basis.CLOSED_FORM,
+    bound="quad's relative target of 1e-13 on the integral, 4.3e-13 dB",
 )
 def _chk_level_shift() -> Outcome:
     """Equation (22) as printed, integrated numerically, against the closed form.
@@ -212,7 +213,7 @@ def _chk_level_shift() -> Outcome:
     )
     expected = 10.0 * math.log10(integral / (sigma * math.sqrt(2.0 * math.pi)))
     value = environment.turbulence_level_shift(sigma)
-    return numeric(expected, value, 1e-9, unit="dB", places=9)
+    return numeric(expected, value, 1e-12, unit="dB", places=9)
 
 
 @register(

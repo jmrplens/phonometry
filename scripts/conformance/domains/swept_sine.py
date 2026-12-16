@@ -22,7 +22,7 @@ from scipy import signal as sg
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, exact, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.electroacoustics import SweptSineDistortionResult
@@ -52,6 +52,7 @@ def _ss_response_at(res: SweptSineDistortionResult, order: int, freq: float) -> 
     "Farina 2000 / Novak et al. 2015 (Chebyshev identity)",
     "3rd-harmonic response H3 magnitude of a cubic polynomial, re a3/4",
     basis=Basis.CLOSED_FORM,
+    bound="the swept-sine estimate of the third harmonic",
 )
 def _chk_swept_sine_h3_magnitude() -> Outcome:
     # The Chebyshev identity gives a3/4 exactly; the swept-sine estimate of it
@@ -122,7 +123,7 @@ def _chk_minimum_phase_biquad() -> Outcome:
     _, resp = sg.freqz(b, a, worN=np.linspace(0.0, math.pi, 4097))
     rec = ph.signals.min_phase(resp)
     err = float(np.max(np.abs(np.angle(rec) - np.angle(resp))))
-    return numeric(0.0, err, 1e-9, unit="rad", places=6)
+    return exact(0.0, err, scale=1.0, unit="rad", places=6)
 
 
 @register(
@@ -130,6 +131,7 @@ def _chk_minimum_phase_biquad() -> Outcome:
     "First-order allpass closed form (1-a^2)/(1+2a cos w+a^2)",
     "Group delay of the a = 0.5 allpass at w = pi/2, samples",
     basis=Basis.CLOSED_FORM,
+    bound="the finite difference of the phase on its frequency grid",
 )
 def _chk_group_delay_allpass() -> Outcome:
     a_coef = 0.5
@@ -146,6 +148,7 @@ def _chk_group_delay_allpass() -> Outcome:
     "All-pass decomposition of a pure latency (B&P Sec. 13.1.4)",
     "Excess group delay of a biquad delayed 7.25 samples, samples",
     basis=Basis.CLOSED_FORM,
+    bound="the finite difference of the phase on its frequency grid",
 )
 def _chk_excess_group_delay() -> Outcome:
     w0, q, gain = 0.3 * math.pi, 1.5, 10.0 ** (6.0 / 40.0)

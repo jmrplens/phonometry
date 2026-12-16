@@ -23,7 +23,7 @@ from scipy.special import fresnel
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, exact, numeric, register
 
 _GROUND_BARRIERS = "Spherical ground & barriers (Attenborough / Salomons / Bies)"
 
@@ -33,6 +33,7 @@ _GROUND_BARRIERS = "Spherical ground & barriers (Attenborough / Salomons / Bies)
     "Attenborough 2e Eq. (2.40c) (spherical Q, hard-ground limit)",
     "abs(Q) as Z grows large (Rp -> 1 so (1 - Rp) -> 0 and Q -> 1)",
     basis=Basis.CLOSED_FORM,
+    bound="the first term the hard-ground limit neglects at an impedance of 1e12",
 )
 def _chk_hard_ground_q_unity() -> Outcome:
     q = ph.environment.spherical_reflection_coefficient(
@@ -50,6 +51,7 @@ def _chk_hard_ground_q_unity() -> Outcome:
     "Salomons 2001 Sec. 3.4 (two-ray field over a rigid ground)",
     "dL enhancement at small path difference (constructive, +6 dB)",
     basis=Basis.CLOSED_FORM,
+    bound="1 - Rp ~ 2/(Z cos theta) = 4e-10 at an impedance of 1e12, about 3e-9 dB",
 )
 def _chk_hard_ground_6db() -> Outcome:
     freq, hs, hr, r = 31.5, 0.5, 0.5, 200.0
@@ -68,6 +70,7 @@ def _chk_hard_ground_6db() -> Outcome:
     "Salomons 2001 Eq. (D.59) (plane-wave Rp, grazing incidence)",
     "Re(Rp) at grazing (hs, hr -> 0, cos(theta) -> 0 so Rp -> -1)",
     basis=Basis.CLOSED_FORM,
+    bound="the first term the grazing limit neglects at an angle of 1e-4, 4.8e-5",
 )
 def _chk_grazing_rp_minus_one() -> Outcome:
     res = ph.environment.ground_effect(
@@ -116,12 +119,7 @@ def _chk_salomons_fig_d3_dip() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_kurze_anderson_zero() -> Outcome:
-    return numeric(
-        5.0,
-        float(ph.environment.kurze_anderson_attenuation(0.0)),
-        1e-9,
-        unit="dB",
-    )
+    return exact(5.0, float(ph.environment.kurze_anderson_attenuation(0.0)), unit="dB")
 
 
 @register(
@@ -190,6 +188,7 @@ _EQ_9_19_TOLERANCE_DB = 1e-6
     "Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, shadow boundary)",
     "Thin-screen insertion loss with the edge 1 mm above the sight line, 500 Hz",
     basis=Basis.CLOSED_FORM,
+    bound="rounding times the condition of R' - R from two 100 m paths, about 1e-10 dB",
 )
 def _chk_exact_screen_shadow_boundary() -> Outcome:
     # The direct term alone halves the field (6.02 dB); the image term A_D(X+)
@@ -216,10 +215,9 @@ def _chk_exact_screen_deep_shadow() -> Outcome:
     # line: X- = 1.36 and X+ = 17.1, well into the shadow.
     geometry = (1.0, 50.0, 5.0, 100.0, 1.0)
     il = ph.environment.barrier_insertion_loss([500.0], *geometry, method="exact")
-    return numeric(
+    return exact(
         _half_plane_il_eq_9_19(500.0, *geometry),
         float(il.insertion_loss[0]),
-        _EQ_9_19_TOLERANCE_DB,
         unit="dB",
         places=6,
     )

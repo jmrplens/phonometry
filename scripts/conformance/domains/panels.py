@@ -19,7 +19,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, exact, numeric, register
 
 _PANEL = "Panel & aperture sound insulation (Bies / Hopkins / Cremer)"
 
@@ -36,7 +36,7 @@ def _chk_mass_law_octave_slope() -> Outcome:
     z0 = ph.materials.ABSORBER_AIR.density * ph.materials.ABSORBER_AIR.speed_of_sound
     q = math.pi * 500.0 * 20.0 / z0
     expected = 10.0 * math.log10((1.0 + (2.0 * q) ** 2) / (1.0 + q**2))
-    return numeric(expected, hi - lo, 1e-9, unit="dB", places=6)
+    return exact(expected, hi - lo, unit="dB", places=6)
 
 
 @register(
@@ -51,7 +51,7 @@ def _chk_mass_law_mass_slope() -> Outcome:
     z0 = ph.materials.ABSORBER_AIR.density * ph.materials.ABSORBER_AIR.speed_of_sound
     q = math.pi * 500.0 * 20.0 / z0
     expected = 10.0 * math.log10((1.0 + (2.0 * q) ** 2) / (1.0 + q**2))
-    return numeric(expected, hi - lo, 1e-9, unit="dB", places=6)
+    return exact(expected, hi - lo, unit="dB", places=6)
 
 
 @register(
@@ -63,7 +63,7 @@ def _chk_mass_law_mass_slope() -> Outcome:
 def _chk_field_incidence_correction() -> Outcome:
     n = float(ph.building.mass_law_transmission_loss(500.0, 20.0, incidence="normal"))
     fld = float(ph.building.mass_law_transmission_loss(500.0, 20.0, incidence="field"))
-    return numeric(5.5, n - fld, 1e-4, unit="dB")
+    return exact(5.5, n - fld, unit="dB")
 
 
 @register(
@@ -88,7 +88,7 @@ def _chk_coincidence_frequency_glass() -> Outcome:
 )
 def _chk_plate_point_impedance() -> Outcome:
     z = ph.vibration.infinite_plate_impedance(1.0e4, 10.0)
-    return numeric(8.0 * math.sqrt(1.0e4 * 10.0), z, 1e-6, unit="N.s/m")
+    return exact(8.0 * math.sqrt(1.0e4 * 10.0), z, unit="N.s/m")
 
 
 @register(
@@ -99,7 +99,7 @@ def _chk_plate_point_impedance() -> Outcome:
 )
 def _chk_beam_mobility_phase() -> Outcome:
     y = complex(ph.vibration.infinite_beam_mobility(137.0, 200.0, 5.0))
-    return numeric(-45.0, math.degrees(math.atan2(y.imag, y.real)), 1e-6, unit="deg")
+    return exact(-45.0, math.degrees(math.atan2(y.imag, y.real)), unit="deg")
 
 
 @register(
@@ -110,7 +110,7 @@ def _chk_beam_mobility_phase() -> Outcome:
 )
 def _chk_radiation_above_coincidence() -> Outcome:
     res = ph.vibration.radiation_efficiency([4000.0], 1.5, 1.25, 2000.0)
-    return numeric(1.0 / math.sqrt(1.0 - 0.5), float(res.radiation_efficiency[0]), 1e-9)
+    return exact(1.0 / math.sqrt(1.0 - 0.5), float(res.radiation_efficiency[0]))
 
 
 @register(
@@ -140,7 +140,7 @@ def _chk_double_wall_low_frequency() -> Outcome:
         ).transmission_loss[0]
     )
     ml = float(ph.building.mass_law_transmission_loss(0.5 * f0, 24.32))
-    return numeric(ml, dw, 1e-6, unit="dB")
+    return exact(ml, dw, unit="dB")
 
 
 @register(
@@ -148,6 +148,7 @@ def _chk_double_wall_low_frequency() -> Outcome:
     "Hopkins Eq. 4.92 (composite)",
     "1 % open area caps R at 10 lg(S/Sa)",
     basis=Basis.CLOSED_FORM,
+    bound="the first term the limit neglects, 10 lg(1 + 0.99e-4) = 4.3e-4 dB",
 )
 def _chk_composite_open_area_limit() -> Outcome:
     # The 60 dB wall around the opening still transmits 0.99e-6 of the power,
@@ -279,6 +280,7 @@ def _chk_heckl_recovery_constant() -> Outcome:
     "Vigran Eq. (6.111) / Bies Eq. (7.38)",
     "Orthotropic diffuse integral below fc1 vs its exact mass-law form",
     basis=Basis.CLOSED_FORM,
+    bound="the numerical integration over the angle of incidence",
 )
 def _chk_orthotropic_mass_law_integral() -> Outcome:
     mass, f, angle = 7.5, 50.0, 78.0
@@ -327,6 +329,7 @@ def _chk_hopkins_table_a2_products() -> Outcome:
     "Hopkins Eq. 4.99/4.101 (Gomperts slit)",
     "Transmission maximum at first resonance",
     basis=Basis.CLOSED_FORM,
+    bound="the bounded minimiser's xatol of 1e-7 Hz, on both sides",
 )
 def _chk_slit_resonance() -> Outcome:
     from scipy.optimize import minimize_scalar
@@ -358,4 +361,4 @@ def _chk_slit_resonance() -> Outcome:
     peak = minimize_scalar(
         lambda f: -lib(f), bounds=(fr - 50, fr + 50), method="bounded", options=opts
     ).x
-    return numeric(expected, peak, 1e-4, unit="Hz", places=6)
+    return numeric(expected, peak, 2e-7, unit="Hz", places=6)

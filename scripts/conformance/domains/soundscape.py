@@ -29,7 +29,7 @@ from scipy import stats
 
 from phonometry import environment, psychoacoustics, signals
 
-from ..registry import Basis, Outcome, count, numeric, register, residue_text
+from ..registry import Basis, Outcome, count, exact, numeric, register, residue_text
 
 if TYPE_CHECKING:
     from phonometry.environment.assessment.soundscape import AffectiveQuality
@@ -101,10 +101,10 @@ def _chk_origin() -> Outcome:
             abs(float(result.pleasantness[0])),
             abs(float(result.eventfulness[0])),
         )
-    return numeric(
+    return exact(
         0.0,
         largest,
-        1e-12,
+        scale=1.0,
         places=12,
         computed_label=f"max |P|, |E| {residue_text(largest, spec='.1e')}",
     )
@@ -220,7 +220,7 @@ def _chk_spearman_untied() -> Outcome:
     y = np.array([2.2, 1.0, 4.9, 6.1, 3.3, 5.5, 8.8, 7.7, 9.1, 0.9, 12.4, 10.0])
     result = environment.spearman_rank_correlation(x, y)
     expected = float(np.corrcoef(stats.rankdata(x), stats.rankdata(y))[0, 1])
-    return numeric(expected, result.coefficient, 1e-12, places=10)
+    return exact(expected, result.coefficient, places=10)
 
 
 @register(
@@ -239,9 +239,7 @@ def _chk_spearman_tied() -> Outcome:
     rows = ~np.isnan(answers[:, 0]) & ~np.isnan(answers[:, 5])
     x, y = answers[rows, 0], answers[rows, 5]
     result = environment.spearman_rank_correlation(x, y)
-    return numeric(
-        float(stats.spearmanr(x, y).statistic), result.coefficient, 1e-12, places=10
-    )
+    return exact(float(stats.spearmanr(x, y).statistic), result.coefficient, places=10)
 
 
 @register(
@@ -256,9 +254,7 @@ def _chk_spearman_p_value() -> Outcome:
     rows = ~np.isnan(answers[:, 0]) & ~np.isnan(answers[:, 5])
     x, y = answers[rows, 0], answers[rows, 5]
     result = environment.spearman_rank_correlation(x, y)
-    return numeric(
-        float(stats.spearmanr(x, y).pvalue), result.p_value, 1e-9, rel=True, places=8
-    )
+    return exact(float(stats.spearmanr(x, y).pvalue), result.p_value, places=8)
 
 
 @register(
@@ -277,10 +273,9 @@ def _chk_pearson() -> Outcome:
         medians
     ).respondent_pleasantness
     result = environment.pearson_correlation(pleasantness, laeq)
-    return numeric(
+    return exact(
         float(stats.pearsonr(pleasantness, laeq).statistic),
         result.coefficient,
-        1e-12,
         places=10,
     )
 
@@ -298,9 +293,7 @@ def _chk_method_b_interval() -> Outcome:
     _, upper = stats.t.interval(
         0.95, ratings.size - 1, loc=ratings.mean(), scale=stats.sem(ratings)
     )
-    return numeric(
-        float(upper), float(summary.confidence_upper[0, 0]), 1e-12, places=10
-    )
+    return exact(float(upper), float(summary.confidence_upper[0, 0]), places=10)
 
 
 @register(
@@ -341,7 +334,7 @@ def _chk_representative_ear() -> Outcome:
             np.vstack([0.5 * left, left]), 48_000, parameters="sound_pressure_level"
         )
     expected = float(signals.laeq(left, 48_000))
-    return numeric(expected, result.representative("LAeq,T"), 1e-9, unit="dB", places=4)
+    return exact(expected, result.representative("LAeq,T"), unit="dB", places=4)
 
 
 @register(
@@ -408,4 +401,4 @@ def _chk_root_mean_cubed_loudness() -> Outcome:
         )
     trace = np.asarray(psychoacoustics.loudness_zwicker(ear, 48_000).loudness_vs_time)
     expected = float(np.mean(trace**3)) ** (1.0 / 3.0)
-    return numeric(expected, result.metrics["Nrmc"].left, 1e-12, rel=True, places=6)
+    return exact(expected, result.metrics["Nrmc"].left, places=6)

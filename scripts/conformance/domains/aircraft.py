@@ -29,6 +29,7 @@ from ..registry import (
     Outcome,
     aircraft_test_data,
     count,
+    exact,
     numeric,
     register,
     within_cells,
@@ -51,7 +52,7 @@ _AIRCRAFT = "Aircraft noise (ICAO Annex 16 / IEC 61265)"
 def _chk_ecac_noise_fraction() -> Outcome:
     # A half-infinite segment (Sp at the start) receives half the energy: −3.01 dB.
     got = float(ph.aircraft.noise_fraction(0.0, 1.0e9, 100.0))
-    return numeric(-10.0 * math.log10(2.0), got, 1e-9, unit="dB", places=4)
+    return exact(-10.0 * math.log10(2.0), got, unit="dB", places=4)
 
 
 @register(
@@ -59,6 +60,7 @@ def _chk_ecac_noise_fraction() -> Outcome:
     "ECAC Doc 29 single-event chain",
     "SEL of a long level flyover vs the infinite-path limit LE∞ + ΔI − Λ, dB",
     basis=Basis.CLOSED_FORM,
+    bound="the finite segment, whose finite-segment correction tends to 0",
 )
 def _chk_ecac_event_level() -> Outcome:
     # A long straight level segment through the CPA reduces to the infinite-path
@@ -131,14 +133,14 @@ def _chk_ecac_workbook_segment() -> Outcome:
     # values (the β/φ geometry itself is validated in tests/test_airport_noise).
     beta_ref, lateral_m = 4.2225708672848326, 81363.282937365 * 0.3048
     got = float(ph.aircraft.lateral_attenuation(beta_ref, lateral_m))
-    return numeric(6.376859416549976, got, 1e-9, unit="dB", places=4)
+    return exact(6.376859416549976, got, unit="dB", places=4)
 
 
 @register(
     _AIRCRAFT,
     "ECAC Doc 29 start-of-roll directivity (jet)",
     "ΔSOR behind a takeoff ground-roll segment vs the Vol 3 Part 1 workbook, dB",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_ecac_start_of_roll() -> Outcome:
     # ECAC Doc 29 5th ed. Vol 3 Part 1 workbook, case JETFDC: at ψ = 112.8895°,
@@ -147,14 +149,14 @@ def _chk_ecac_start_of_roll() -> Outcome:
     got = float(
         ph.aircraft.start_of_roll_directivity(psi, 712.2487410040754 * 0.3048, "jet")
     )
-    return numeric(0.3196123952545804, got, 1e-11, unit="dB", places=4)
+    return numeric(0.3196, got, 5e-5, unit="dB", places=4)
 
 
 @register(
     _AIRCRAFT,
     "ECAC Doc 29 start-of-roll directivity (turboprop)",
     "ΔSOR behind a takeoff ground-roll segment (turboprop, Eq. 4-24b), dB",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.PRINTED_DIGIT,
 )
 def _chk_ecac_start_of_roll_prop() -> Outcome:
     # Same workbook, case PROPDC: at ψ = 128.1824°, dSOR = 254.44 m the turboprop
@@ -166,7 +168,7 @@ def _chk_ecac_start_of_roll_prop() -> Outcome:
             "turboprop",
         )
     )
-    return numeric(1.09434433842398, got, 1e-8, unit="dB", places=4)
+    return numeric(1.0943, got, 5e-5, unit="dB", places=4)
 
 
 @register(
@@ -219,13 +221,13 @@ def _arp5534_at_split(offset: float) -> float:
 )
 def _chk_arp5534_continuity() -> Outcome:
     # The library on its Eq. 7 branch just below the split, against Eq. 7 with
-    # its printed constants at the same δ_t, at a numerical tolerance. The two
+    # its printed constants at the same δ_t, exact to machine rounding. The two
     # printed branches do not meet to the digit there (123.953 dB against
     # 123.95 dB), so each is held to its own formula.
     a, b, c, d, e = 0.867942, 0.111761, 0.95824, 0.008191, 1.6
     dt = 150.0 * (1.0 - 1e-9)
     eq7 = a * dt * (1.0 + b * (c - d * dt)) ** e
-    return numeric(eq7, _arp5534_at_split(-1e-9), 1e-9, unit="dB", places=3)
+    return exact(eq7, _arp5534_at_split(-1e-9), unit="dB", places=3)
 
 
 @register(
@@ -239,7 +241,7 @@ def _chk_arp5534_high_branch() -> Outcome:
     # Eq. 8, so a wrong constant in either printed formula has a row that
     # fails on it.
     eq8 = 9.2 + 0.765 * 150.0 * (1.0 + 1e-9)
-    return numeric(eq8, _arp5534_at_split(1e-9), 1e-9, unit="dB", places=3)
+    return exact(eq8, _arp5534_at_split(1e-9), unit="dB", places=3)
 
 
 @register(
@@ -256,7 +258,7 @@ def _chk_anp_round_trip() -> Outcome:
     # 28000 lb corrected net thrust, 2000 ft slant distance = 98.8 dB.
     curves = ph.aircraft.load_anp_database().npd_curves("747100", "departure", "SEL")
     got = curves.level(28000.0, 2000.0 * 0.3048)
-    return numeric(98.8, got, 1e-9, unit="dB", places=4)
+    return exact(98.8, got, unit="dB", places=4)
 
 
 @register(
@@ -270,7 +272,7 @@ def _chk_ecac_npd() -> Outcome:
     p, d = [1000.0, 2000.0], [200.0, 400.0, 800.0, 1600.0]
     lv = [[100.0, 94.0, 88.0, 82.0], [110.0, 104.0, 98.0, 92.0]]
     got = ph.aircraft.npd_level(p, d, lv, 1000.0, math.sqrt(200.0 * 400.0))
-    return numeric(97.0, got, 1e-9, unit="dB", places=4)
+    return exact(97.0, got, unit="dB", places=4)
 
 
 _ROTORCRAFT = "Rotorcraft noise (ECAC Doc 32 / NORAH2)"
@@ -301,10 +303,9 @@ def _chk_doc32_atmospheric() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_doc32_spreading() -> Outcome:
-    return numeric(
+    return exact(
         -20.0,
         float(ph.aircraft.spherical_spreading_adjustment(600.0)),
-        1e-9,
         unit="dB",
         places=3,
     )
@@ -414,7 +415,7 @@ def _chk_doc32_hover_ring() -> Outcome:
         frequencies=[500.0], bearings=brg, levels=(60.0 + brg / 10.0)[:, None]
     )
     got = float(ph.aircraft.hemisphere_source_level(h, 90.0, 150.0)[0])
-    return numeric(75.0, got, 1e-9, unit="dB", places=3)
+    return exact(75.0, got, unit="dB", places=3)
 
 
 @register(
@@ -437,7 +438,7 @@ def _chk_doc32_hover_offset() -> Outcome:
         ph.aircraft.hemisphere_source_level(hoge, 0.0, 90.0)[0]
         - ph.aircraft.hemisphere_source_level(hige, 0.0, 90.0)[0]
     )
-    return numeric(12.0, got, 1e-9, unit="dB", places=3)
+    return exact(12.0, got, unit="dB", places=3)
 
 
 @register(
@@ -470,7 +471,7 @@ def _chk_doc32_flight_condition() -> Outcome:
             hems, [50.0, 70.0, 60.0], [0.0, 0.0, 10.0], 60.0, 2.5, 0.0, 90.0
         )[0]
     )
-    return numeric(blend, got, 1e-9, unit="dB", places=10)
+    return exact(blend, got, unit="dB", places=10)
 
 
 @register(
@@ -493,8 +494,8 @@ def _chk_doc32_kinematics() -> Outcome:
         ]
     )
     kin = ph.aircraft.flight_path_kinematics(t, pos)
-    return numeric(
-        vg / math.cos(gamma), float(kin.airspeed_m_s[10]), 1e-9, unit="m/s", places=9
+    return exact(
+        vg / math.cos(gamma), float(kin.airspeed_m_s[10]), unit="m/s", places=9
     )
 
 
@@ -522,10 +523,10 @@ def _chk_doc32_retarded_time() -> Outcome:
         ),
     )
     k = int(np.argmin(res.distances_m))
-    return numeric(
+    return exact(
         100.0 / 346.1,
         float(res.times[k] - res.emission_times[k]),
-        1e-9,
+        scale=100.0,
         unit="s",
         places=10,
     )
@@ -571,7 +572,7 @@ def _chk_doc32_mean_plane() -> Outcome:
     # Roof (0,0)-(100,20)-(200,0): by symmetry the continuous least-squares
     # line is horizontal at the mean height, area/span = 2000/200 = 10 m.
     res = ph.aircraft.mean_ground_plane([0.0, 100.0, 200.0], [0.0, 20.0, 0.0])
-    return numeric(10.0, res.intercept, 1e-6, unit="m", places=4)
+    return exact(10.0, res.intercept, unit="m", places=4)
 
 
 @register(
@@ -583,7 +584,7 @@ def _chk_doc32_mean_plane() -> Outcome:
 def _chk_doc32_mean_sigma() -> Outcome:
     # Equal lengths: sigma_bar = 10^((log 1e4 + log 1e6)/2) = 1e5 by hand.
     got = ph.aircraft.mean_flow_resistivity([120.0, 120.0], [1.0e4, 1.0e6])
-    return numeric(1.0e5, got, 1e-3, unit="Pa·s/m²", places=1)
+    return exact(1.0e5, got, unit="Pa·s/m²", places=1)
 
 
 @register(
@@ -596,7 +597,7 @@ def _chk_doc32_diffraction_grazing() -> Outcome:
     got = float(
         ph.aircraft.diffraction_attenuation([1000.0], 0.0, edge_height_m=10.0)[0]
     )
-    return numeric(10.0 * math.log10(3.0), got, 1e-9, unit="dB", places=10)
+    return exact(10.0 * math.log10(3.0), got, unit="dB", places=10)
 
 
 @register(
@@ -617,7 +618,7 @@ def _chk_doc32_screening_delta() -> Outcome:
         heights_m=[0.0, 0.0, 40.0, 0.0, 0.0],
     )
     expected = np.hypot(200.0, 20.0) + np.hypot(200.0, 38.8) - np.hypot(400.0, 18.8)
-    return numeric(float(expected), res.path_difference, 1e-9, unit="m", places=5)
+    return exact(float(expected), res.path_difference, scale=400.0, unit="m", places=5)
 
 
 def _arp5534_saturation_ratio(temperature_k: float) -> float:
@@ -659,9 +660,7 @@ def _chk_arp5534_coefficient() -> Outcome:
     res = ph.aircraft.band_attenuation_arp5534(
         [1000.0], 1000.0, temperature_c=25.0, relative_humidity_percent=70.0
     )
-    return numeric(
-        expected, float(res.coefficient_db_per_m[0]), 1e-9, unit="dB/m", places=6
-    )
+    return exact(expected, float(res.coefficient_db_per_m[0]), unit="dB/m", places=6)
 
 
 # ICAO Doc 9501 ETM Vol. I (2018) Table 3-7 turbofan spectrum (bands 1-2 blank).
@@ -769,7 +768,7 @@ _ETM_DTR_44 = [
 def _chk_ac_noy() -> Outcome:
     spl = np.full(24, -999.0)
     spl[13] = 40.0  # 1000 Hz, SPL(b) -> n = 1
-    return numeric(1.0, float(ph.aircraft.perceived_noisiness(spl)[13]), 1e-6, places=4)
+    return exact(1.0, float(ph.aircraft.perceived_noisiness(spl)[13]), places=4)
 
 
 @register(
@@ -779,7 +778,7 @@ def _chk_ac_noy() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_ac_tone() -> Outcome:
-    return numeric(2.0, ph.aircraft.tone_correction(_ETM_SPL_37), 1e-6, places=4)
+    return exact(2.0, ph.aircraft.tone_correction(_ETM_SPL_37), places=4)
 
 
 @register(
@@ -806,9 +805,7 @@ def _chk_ac_iec61265() -> Outcome:
         _iec61265_directional_limit,
     )
 
-    return numeric(
-        2.0, _iec61265_directional_limit(4000.0, 90.0), 1e-9, unit="dB", places=1
-    )
+    return exact(2.0, _iec61265_directional_limit(4000.0, 90.0), unit="dB", places=1)
 
 
 def _doc29_reference_jet() -> ph.aircraft.PerformanceAircraft:

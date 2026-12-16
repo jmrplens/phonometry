@@ -21,7 +21,7 @@ from typing import TYPE_CHECKING
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, exact, register
 
 if TYPE_CHECKING:
     from phonometry.vibration.structural.building_response import PeriodModel
@@ -49,16 +49,12 @@ _K3_ENDS = (0.06, 0.08)
 #: critical.
 _DAMPING_ENDS_PERCENT = (0.5, 2.1)
 
-#: Every number here is the printed formula or constant worked through the
-#: library's arithmetic, so it is held to a numerical tolerance.
-_TOLERANCE = 1e-9
-
 
 def _chk_fit(height: float) -> Outcome:
     """The ``f = 46/h`` fit at one height."""
     printed = 46.0 / height
     computed = float(ph.vibration.height_fundamental_frequency(height))
-    return numeric(printed, computed, _TOLERANCE, unit="Hz", places=4)
+    return exact(printed, computed, unit="Hz", places=4)
 
 
 def _register_fit() -> None:
@@ -84,7 +80,7 @@ _register_fit()
 def _chk_fit_period() -> Outcome:
     """D.2 prints the fit twice, and the two printings have to agree."""
     computed = ph.vibration.HEIGHT_PERIOD_COEFFICIENT_S_PER_M * _HEIGHT_M
-    return numeric(1.1, computed, _TOLERANCE, unit="s", places=4)
+    return exact(1.1, computed, unit="s", places=4)
 
 
 @register(
@@ -96,7 +92,7 @@ def _chk_fit_period() -> Outcome:
 def _chk_storeys() -> Outcome:
     """The storey rule, which DIN 4150-3 6.4 prints in the same words."""
     computed = ph.vibration.fundamental_frequency("stories", n_stories=10)
-    return numeric(1.0, computed, _TOLERANCE, unit="Hz", places=4)
+    return exact(1.0, computed, unit="Hz", places=4)
 
 
 def _chk_code_period(model: PeriodModel, coefficient: float, printed: float) -> Outcome:
@@ -109,8 +105,8 @@ def _chk_code_period(model: PeriodModel, coefficient: float, printed: float) -> 
         computed = ph.vibration.fundamental_period(
             model, height_m=_TALL_M, width_m=_WIDE_M, coefficient=coefficient
         )
-    # The period is worked by hand to fifteen figures; a numerical tolerance.
-    return numeric(printed, computed, 1e-12, unit="s", places=14)
+    # The period is worked by hand to fifteen figures, held to machine rounding.
+    return exact(printed, computed, unit="s", places=14)
 
 
 #: The period each end of each range produces. Worked by hand, to fifteen
@@ -152,7 +148,7 @@ _register_code_periods()
 def _chk_band_upper() -> Outcome:
     """The ± 50 % D.2 calls not uncommon, at the top of the band."""
     _, upper = ph.vibration.empirical_frequency_bounds(2.0)
-    return numeric(3.0, upper, _TOLERANCE, unit="Hz", places=4)
+    return exact(3.0, upper, unit="Hz", places=4)
 
 
 @register(
@@ -164,14 +160,14 @@ def _chk_band_upper() -> Outcome:
 def _chk_band_lower() -> Outcome:
     """The same band, at the bottom."""
     lower, _ = ph.vibration.empirical_frequency_bounds(2.0)
-    return numeric(1.0, lower, _TOLERANCE, unit="Hz", places=4)
+    return exact(1.0, lower, unit="Hz", places=4)
 
 
 def _chk_damping(index: int) -> Outcome:
     """One end of the damping range of D.4, as a percentage of critical."""
     printed = _DAMPING_ENDS_PERCENT[index]
     computed = 100.0 * ph.vibration.DAMPING_RATIO_RANGE[index]
-    return numeric(printed, computed, _TOLERANCE, unit="%", places=4)
+    return exact(printed, computed, unit="%", places=4)
 
 
 def _register_damping() -> None:

@@ -24,7 +24,7 @@ from typing import TYPE_CHECKING
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, exact, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.vibration._choices import BuildingClass
@@ -195,7 +195,7 @@ def _chk_pipeline_long_term() -> Outcome:
     long = ph.vibration.pipeline_guideline_velocity(
         "welded_steel", duration="long_term"
     )
-    return numeric(0.5, long / short, 1e-9, places=4)
+    return exact(0.5, long / short, places=4)
 
 
 @register(
@@ -210,7 +210,7 @@ def _chk_massive_factor() -> Outcome:
     raised = float(
         ph.vibration.guideline_velocity("commercial", 50.0, massive_structure=True)
     )
-    return numeric(2.0, raised / plain, 1e-9, places=4)
+    return exact(2.0, raised / plain, places=4)
 
 
 @register(
@@ -230,11 +230,11 @@ def _chk_bild_1(building_class: BuildingClass, frequency: float) -> Outcome:
     """A value inside a band, which only Bild 1 decides.
 
     The midpoint of a straight segment between two printed corners, so the
-    library's line is held to it at a numerical tolerance.
+    library's line is held to it at machine rounding.
     """
     printed = _BILD_1_MIDPOINTS[(building_class, frequency)]
     computed = float(ph.vibration.guideline_velocity(building_class, frequency))
-    return numeric(printed, computed, 1e-9, unit="mm/s", places=3)
+    return exact(printed, computed, unit="mm/s", places=3)
 
 
 def _register_bild_1() -> None:
@@ -260,10 +260,4 @@ _register_bild_1()
 )
 def _chk_storey_frequency() -> Outcome:
     """Clause 6.4: ``f_i ~ 10 / n``, at ten storeys."""
-    return numeric(
-        1.0,
-        ph.vibration.story_fundamental_frequency(10),
-        1e-9,
-        unit="Hz",
-        places=4,
-    )
+    return exact(1.0, ph.vibration.story_fundamental_frequency(10), unit="Hz", places=4)

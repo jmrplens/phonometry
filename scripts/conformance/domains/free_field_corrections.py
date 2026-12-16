@@ -37,7 +37,7 @@ import reference_data as ref
 
 from phonometry import metrology
 
-from ..registry import Basis, Outcome, count, numeric, register
+from ..registry import LEVEL_SCALE, Basis, Outcome, count, exact, numeric, register
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -379,7 +379,7 @@ def _chk_formula_d7() -> Outcome:
         calibrator_level_difference=_ON_SLM - _ON_RM,
     )
     error = float(np.max(np.abs(result.correction - (_SLM_FREE - _SLM_PRESSURE))))
-    return numeric(0.0, error, 1e-12, unit="dB", places=12)
+    return exact(0.0, error, scale=LEVEL_SCALE, unit="dB", places=12)
 
 
 @register(
@@ -407,7 +407,7 @@ def _chk_formula_e6() -> Outcome:
         coupler_level_difference=_ON_SLM - _ON_RM,
     )
     error = float(np.max(np.abs(result.correction - (_SLM_FREE - _SLM_PRESSURE))))
-    return numeric(0.0, error, 1e-12, unit="dB", places=12)
+    return exact(0.0, error, scale=LEVEL_SCALE, unit="dB", places=12)
 
 
 @register(
@@ -434,7 +434,7 @@ def _chk_formula_f13() -> Outcome:
     )
     absolute = _SLM_FREE - slm_actuator
     error = float(np.max(np.abs(result.correction - (absolute - absolute[1]))))
-    return numeric(0.0, error, 1e-12, unit="dB", places=12)
+    return exact(0.0, error, scale=LEVEL_SCALE, unit="dB", places=12)
 
 
 @register(
@@ -457,10 +457,10 @@ def _chk_annex_a() -> Outcome:
         calibrator_indicated_level_before=93.7,
         calibrator_level=94.0,
     )
-    return numeric(
+    return exact(
         0.2,
         result.adjustment,
-        1e-12,
+        scale=94.0,
         unit="dB",
         places=3,
         expected_label="0.2 dB (closed form)",

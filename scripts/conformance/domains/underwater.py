@@ -19,12 +19,13 @@ mistake.
 from __future__ import annotations
 
 import math
+import sys
 
 import numpy as np
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, exact, numeric, register
 
 _UNDERWATER = "Underwater acoustics (ISO 18405/17208/18406)"
 
@@ -41,7 +42,7 @@ def _chk_uw_spl() -> Outcome:
     amp = 2.0  # Pa
     x = amp * np.sin(2.0 * np.pi * 500.0 * t)
     expected = 20.0 * math.log10((amp / math.sqrt(2.0)) / 1e-6)
-    return numeric(expected, ph.underwater.sound_pressure_level(x), 1e-4, places=4)
+    return exact(expected, ph.underwater.sound_pressure_level(x), places=4)
 
 
 @register(
@@ -57,7 +58,7 @@ def _chk_uw_sel() -> Outcome:
     x = amp * np.sin(2.0 * np.pi * 500.0 * t)
     spl = 20.0 * math.log10((amp / math.sqrt(2.0)) / 1e-6)
     expected = spl + 10.0 * math.log10(2.0)
-    return numeric(expected, ph.underwater.sound_exposure_level(x, fs), 1e-3, places=4)
+    return exact(expected, ph.underwater.sound_exposure_level(x, fs), places=4)
 
 
 @register(
@@ -72,7 +73,7 @@ def _chk_uw_peak() -> Outcome:
     amp = 3.0
     x = amp * np.sin(2.0 * np.pi * 500.0 * t)
     expected = 20.0 * math.log10(amp / 1e-6)
-    return numeric(expected, ph.underwater.peak_sound_pressure_level(x), 1e-4, places=4)
+    return exact(expected, ph.underwater.peak_sound_pressure_level(x), places=4)
 
 
 @register(
@@ -83,12 +84,7 @@ def _chk_uw_peak() -> Outcome:
 )
 def _chk_uw_rnl() -> Outcome:
     expected = 20.0 * math.log10(2.0) + 40.0  # p = 2 µPa, r = 100 m
-    return numeric(
-        expected,
-        ph.underwater.radiated_noise_level(2e-6, 100.0),
-        1e-4,
-        places=4,
-    )
+    return exact(expected, ph.underwater.radiated_noise_level(2e-6, 100.0), places=4)
 
 
 @register(
@@ -105,8 +101,8 @@ def _chk_uw_delta_l() -> Outcome:
     res = ph.underwater.monopole_source_level(
         120.0, frequency=f, draft_m=draught, speed_of_sound=c
     )
-    # The closed form of the surface correction, at a numerical tolerance.
-    return numeric(expected, float(res.surface_correction[0]), 1e-9, places=4)
+    # The closed form of the surface correction, exact to machine rounding.
+    return exact(expected, float(res.surface_correction[0]), places=4)
 
 
 @register(
@@ -116,10 +112,9 @@ def _chk_uw_delta_l() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_uw_cumulative_sel() -> Outcome:
-    return numeric(
+    return exact(
         180.0 + 10.0 * math.log10(50),
         ph.underwater.cumulative_sel_identical(180.0, 50),
-        1e-6,
         places=4,
     )
 
@@ -185,10 +180,9 @@ def _chk_uwp_del_grosso() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_uwp_spreading() -> Outcome:
-    return numeric(
+    return exact(
         20.0 * math.log10(1000.0),
         float(ph.underwater.spreading_loss([1000.0], law="spherical")[0]),
-        1e-9,
         unit="dB",
         places=4,
     )
@@ -204,7 +198,7 @@ def _chk_uwp_thorp() -> Outcome:
     f = 10.0  # kHz
     expected = 1.0936 * (0.1 * f**2 / (1 + f**2) + 40 * f**2 / (4100 + f**2))
     got = float(ph.underwater.seawater_absorption(10_000.0, model="thorp"))
-    return numeric(expected, got, 1e-6, unit="dB/km", places=4)
+    return exact(expected, got, unit="dB/km", places=4)
 
 
 @register(
@@ -274,7 +268,7 @@ def _chk_uwp_wales_heitmeyer() -> Outcome:
         - 10.0 * math.log10(f**3.594)
         + 10.0 * math.log10((1.0 + (f / 340.0) ** 2) ** 0.917)
     )
-    return numeric(closed, float(s.source_psd[0]), 1e-9, unit="dB", places=4)
+    return exact(closed, float(s.source_psd[0]), unit="dB", places=4)
 
 
 @register(
@@ -287,7 +281,7 @@ def _chk_uwp_sonar() -> Outcome:
     res = ph.underwater.passive_sonar_equation(
         140.0, 80.0, 60.0, directivity_index=10.0, detection_threshold=5.0
     )
-    return numeric(85.0, res.figure_of_merit, 1e-9, unit="dB", places=4)
+    return exact(85.0, res.figure_of_merit, unit="dB", places=4)
 
 
 @register(
@@ -303,7 +297,7 @@ def _chk_uwp_seabed() -> Outcome:
     res = ph.underwater.bottom_reflection_loss(
         90.0, rho1=1000.0, c1=1500.0, rho2=1900.0, c2=1650.0
     )
-    return numeric(expected, float(res.reflection_loss[0]), 1e-6, unit="dB", places=4)
+    return exact(expected, float(res.reflection_loss[0]), unit="dB", places=4)
 
 
 @register(
@@ -317,7 +311,7 @@ def _chk_uwp_wind_noise() -> Outcome:
     # (ISO 18405) the anchor is 25 + 20*lg(20) = 51.0206 dB (matches the
     # published Wenz chart: ~50 dB at 1 kHz for 4-6 kt).
     got = float(ph.underwater.wind_noise_spectrum(1000.0, 5.0))
-    return numeric(25.0 + 20.0 * math.log10(20.0), got, 1e-9, unit="dB", places=4)
+    return exact(25.0 + 20.0 * math.log10(20.0), got, unit="dB", places=4)
 
 
 @register(
@@ -335,7 +329,7 @@ def _chk_uwp_thermal_noise() -> Outcome:
             f, temperature_c=t, density=rho, speed_of_sound=c
         )
     )
-    return numeric(expected, got, 1e-6, unit="dB", places=4)
+    return exact(expected, got, unit="dB", places=4)
 
 
 @register(
@@ -352,9 +346,7 @@ def _chk_uwp_ship_traffic() -> Outcome:
     idx = int(
         min(range(len(s.frequencies)), key=lambda i: abs(s.frequencies[i] - 1000.0))
     )
-    return numeric(
-        161.39371035134158, float(s.band_level[idx]), 1e-9, unit="dB", places=4
-    )
+    return exact(161.39371035134158, float(s.band_level[idx]), unit="dB", places=4)
 
 
 # ===========================================================================
@@ -381,6 +373,7 @@ def _chk_uwp_unesco_canonical() -> Outcome:
     "Medwin (1975) sound speed (Ainslie Eqs. 1.2-1.4)",
     "∂c/∂T at 10 °C, neglecting the bracketed terms, m/s per °C",
     basis=Basis.CLOSED_FORM,
+    bound="the central difference of step h = 1e-5, h^2 |c'''|/6 + eps |c|/h = 3.3e-8",
 )
 def _chk_uwp_medwin_derivative() -> Outcome:
     # Oracle: Ainslie prints "∂c/∂T ≈ 4.6 − 0.110·T", i.e. 3.5 m/s per °C at
@@ -393,7 +386,10 @@ def _chk_uwp_medwin_derivative() -> Outcome:
         sea_water_sound_speed(10.0 + h, 35.0, 0.0, model="medwin")
         - sea_water_sound_speed(10.0 - h, 35.0, 0.0, model="medwin")
     ) / (2.0 * h)
-    return numeric(3.5, grad - 3.0 * 2.9e-4 * 100.0, 1e-4, unit="m/s per °C", places=4)
+    # h^2 |c'''|/6 is 2.9e-14 here; the rounding of the two speeds over 2h,
+    # eps |c|/h, is 3.3e-8 and is the whole bound.
+    bound = h**2 * 6.0 * 2.9e-4 / 6.0 + sys.float_info.epsilon * 1500.0 / h
+    return numeric(3.5, grad - 3.0 * 2.9e-4 * 100.0, bound, unit="m/s per °C", places=4)
 
 
 _UW_WESTON = "Underwater propagation regimes (Weston flux theory)"
@@ -434,6 +430,7 @@ def _chk_uww_eta_mud() -> Outcome:
     "Range-averaged PL in an ideal 100 m waveguide at 100 Hz, 20-30 km, against "
     "the sum of its 13 modes, dB",
     basis=Basis.CLOSED_FORM,
+    bound="the grid convergence index of the modes between 2000 and 8000 depth points",
 )
 def _chk_uww_flux_vs_modes() -> Outcome:
     """The range-averaged field of the library's normal modes against the sum
@@ -552,7 +549,7 @@ def _chk_uwf_orca_fom() -> Outcome:
         directivity_index=16.5,
         detection_threshold=8.7,
     )
-    return numeric(51.0, res.figure_of_merit, 1e-6, unit="dB", places=3)
+    return exact(51.0, res.figure_of_merit, unit="dB", places=3)
 
 
 _UW_NUM = "Underwater numerical propagation (modes / rays / PE)"
@@ -563,6 +560,7 @@ _UW_NUM = "Underwater numerical propagation (modes / rays / PE)"
     "Normal modes vs ideal waveguide",
     "Fundamental horizontal wavenumber kr1 at 20 Hz, 100 m (analytic), rad/m",
     basis=Basis.CLOSED_FORM,
+    bound="the h^2 term of the finite-difference depth grid",
 )
 def _chk_uwn_modes() -> Outcome:
     d, c, f = 100.0, 1500.0, 20.0
@@ -586,7 +584,8 @@ def _chk_uwn_modes() -> Outcome:
     _UW_NUM,
     "Normal modes vs image-source oracle",
     "Absolute PL at 1 km in the ideal waveguide (converged image sum), dB",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.REFERENCE_IMPLEMENTATION,
+    clause="a converged image-source sum, at the truncation of the mode sum",
 )
 def _chk_uwn_modes_absolute() -> Outcome:
     # Independent absolute anchor (does not share the Eq. 5.14 prefactor with
@@ -611,6 +610,7 @@ def _chk_uwn_modes_absolute() -> Outcome:
     "Ray tracing vs linear gradient",
     "Turning depth of a 10° ray, c = 1500 + 0.05z (circular arc), m",
     basis=Basis.CLOSED_FORM,
+    bound="the ray step's dr^2/(2R)",
 )
 def _chk_uwn_rays() -> Outcome:
     c0, g = 1500.0, 0.05
@@ -653,7 +653,7 @@ def _chk_uwn_ray_time() -> Outcome:
         max_range=10_000.0,
         n_steps=20_001,
     )
-    return numeric(t, float(res.travel_times[0, -1]), 1e-6, unit="s", places=6)
+    return exact(t, float(res.travel_times[0, -1]), unit="s", places=6)
 
 
 @register(
@@ -661,6 +661,7 @@ def _chk_uwn_ray_time() -> Outcome:
     "Parabolic equation vs free field",
     "PE propagation loss at 2 km, homogeneous medium (spherical spreading), dB",
     basis=Basis.CLOSED_FORM,
+    bound="the parabolic equation's depth grid",
 )
 def _chk_uwn_pe() -> Outcome:
     """Spherical spreading on the axis of the source, at the depth of a node.
@@ -719,6 +720,7 @@ _UW_SONAR = "Sonar processing gain and detection (Ainslie 2010)"
     "Ainslie (2010) Sect. 6.1.2.1, printed folio 267",
     "Line-array DI at broadside, high-frequency limit 10 log10(2L/lambda), dB",
     basis=Basis.CLOSED_FORM,
+    bound="the first term the long-array expansion neglects",
 )
 def _chk_uw_di_broadside() -> Outcome:
     length, wavelength = 100.0, 1.0
@@ -737,6 +739,7 @@ def _chk_uw_di_broadside() -> Outcome:
     "Ainslie (2010) Sect. 6.1.2.1, printed folio 267",
     "Line-array DI at endfire, where the footprint halves: 10 log10(4L/lambda), dB",
     basis=Basis.CLOSED_FORM,
+    bound="the first term the long-array expansion neglects",
 )
 def _chk_uw_di_endfire() -> Outcome:
     length, wavelength = 100.0, 1.0
@@ -757,11 +760,12 @@ def _chk_uw_di_endfire() -> Outcome:
     "Ainslie (2010) Eqs. (6.54) and (6.58)",
     "Unsteered DI of a line array at 2L/lambda = 20 against Eq. (6.58), Phi of Eq. (6.54) by quadrature",
     basis=Basis.CLOSED_FORM,
+    bound="quad's absolute target of 1e-14 on Phi",
 )
 def _chk_uw_di_against_approximation() -> Outcome:
     """DI = 10 lg(x/Phi(x)), x = pi G0/2, with Phi the integral of sin^2 u/u^2
-    from 0 to x, evaluated here by adaptive quadrature at a numerical
-    tolerance.
+    from 0 to x, evaluated here by adaptive quadrature to an absolute
+    target of 1e-14.
     """
     from scipy.integrate import quad
 
@@ -774,7 +778,7 @@ def _chk_uw_di_against_approximation() -> Outcome:
     return numeric(
         approximation,
         ph.underwater.array_directivity_index(g0 / 2.0, 1.0),
-        1e-9,
+        1e-12,
         unit="dB",
         places=2,
     )
@@ -788,10 +792,9 @@ def _chk_uw_di_against_approximation() -> Outcome:
 )
 def _chk_uw_detection_threshold() -> Outcome:
     p_fa = 1.0e-4
-    return numeric(
+    return exact(
         10.0 * math.log10(math.log2(1.0 / (2.0 * p_fa))) - 0.8,
         ph.underwater.detection_threshold(p_fa),
-        1e-9,
         unit="dB",
         places=4,
     )

@@ -147,12 +147,12 @@ def _chk_table_4_equations() -> Outcome:
     for key, tau_s in time_constants:
         for row in ph.metrology.IEC61672_TABLE_4[key]:
             seconds = row.duration_ms / 1000.0
-            exact = (
+            exact_value = (
                 10.0 * math.log10(seconds)
                 if tau_s is None
                 else 10.0 * math.log10(1.0 - math.exp(-seconds / tau_s))
             )
-            worst = max(worst, abs(exact - row.reference_response_db))
+            worst = max(worst, abs(exact_value - row.reference_response_db))
             total += 1
     return numeric(
         0.0,

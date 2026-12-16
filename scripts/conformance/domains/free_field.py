@@ -37,7 +37,15 @@ import numpy as np
 
 from phonometry import emission
 
-from ..registry import Basis, Outcome, count, numeric, record, register
+from ..registry import (
+    LEVEL_SCALE,
+    Basis,
+    Outcome,
+    count,
+    exact,
+    record,
+    register,
+)
 
 _DOMAIN = "Free-field qualification & reference sound sources"
 _GRID = (
@@ -169,7 +177,7 @@ def _free_field_fit(distances: np.ndarray) -> emission.InverseSquareLawResult:
 def _chk_exact_field_radius() -> Outcome:
     d = np.arange(0.30, 3.0001, 0.02)
     fit = _free_field_fit(d)
-    return numeric(float(d[-1]), fit.max_qualified_radius_m, 1e-9, unit="m", places=4)
+    return exact(float(d[-1]), fit.max_qualified_radius_m, unit="m", places=4)
 
 
 @register(
@@ -181,8 +189,12 @@ def _chk_exact_field_radius() -> Outcome:
 )
 def _chk_exact_field_deviation() -> Outcome:
     fit = _free_field_fit(np.arange(0.30, 3.0001, 0.02))
-    return numeric(
-        0.0, float(np.max(fit.largest_deviation_db)), 1e-9, unit="dB", places=4
+    return exact(
+        0.0,
+        float(np.max(fit.largest_deviation_db)),
+        scale=LEVEL_SCALE,
+        unit="dB",
+        places=4,
     )
 
 
@@ -202,8 +214,7 @@ def _chk_formula_3() -> Outcome:
         room="anechoic",
     )
     expected = (np.sum(20.0 * np.log10(d)) + np.sum(levels)) / d.size
-    return numeric(float(expected), float(fit.initial_source_strength_db[0, 0]), 1e-9,
-                   unit="dB", places=4)  # fmt: skip
+    return exact(float(expected), float(fit.initial_source_strength_db[0, 0]), unit="dB", places=4)  # fmt: skip
 
 
 def _reflection() -> tuple[np.ndarray, np.ndarray, float]:
@@ -233,9 +244,7 @@ def _chk_reflection_radius() -> Outcome:
         [traverse], frequencies=[1000.0], room="anechoic"
     )
     expected = float(d[d <= limit][-1])
-    return numeric(
-        expected, float(fit.traverse_radius_m[0, 0]), 1e-9, unit="m", places=4
-    )
+    return exact(expected, float(fit.traverse_radius_m[0, 0]), unit="m", places=4)
 
 
 @register(
@@ -254,9 +263,7 @@ def _chk_reflection_spread() -> Outcome:
         [traverse], frequencies=[1000.0], room="anechoic"
     )
     inside = d <= limit
-    return numeric(float(np.ptp(excess[inside])),
-                   float(np.ptp(fit.deviations_db[0][inside, 0])), 1e-9,
-                   unit="dB", places=4)  # fmt: skip
+    return exact(float(np.ptp(excess[inside])), float(np.ptp(fit.deviations_db[0][inside, 0])), unit="dB", places=4)  # fmt: skip
 
 
 @register(
@@ -278,8 +285,7 @@ def _chk_formula_1() -> Outcome:
     fit = emission.inverse_square_law_deviations(
         [traverse], frequencies=[1000.0], room="anechoic"
     )
-    return numeric(0.0, float(np.max(np.abs(fit.deviations_db[0]))), 1e-9, unit="dB",
-                   places=4)  # fmt: skip
+    return exact(0.0, float(np.max(np.abs(fit.deviations_db[0]))), scale=LEVEL_SCALE, unit="dB", places=4)  # fmt: skip
 
 
 @register(
@@ -320,7 +326,7 @@ def _chk_6926_formula_1() -> Outcome:
     mean = 10.0 * math.log10(float(np.mean(10.0 ** (levels / 10.0))))
     expected = math.sqrt(float(np.sum((levels - mean) ** 2)) / 2.0)
     got = float(emission.repeatability_standard_deviation(levels)[0])
-    return numeric(expected, got, 1e-12, unit="dB", places=5)
+    return exact(expected, got, unit="dB", places=5)
 
 
 @register(
@@ -392,16 +398,15 @@ def _chk_6926_annex_a() -> Outcome:
         "(A.4)": float(dipole[0]),
         "(A.5)": float(unknown),
     }
-    # Four closed forms, held at a numerical tolerance.
+    # Four closed forms, held to machine rounding.
     worst = max(abs(computed[name] - value) for name, value in expected.items())
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=9,
-        expected_label="; ".join(f"{k} = {v:.9f}" for k, v in expected.items())
-        + " dB, each +/-1e-9 dB",
+        expected_label="; ".join(f"{k} = {v:.9f}" for k, v in expected.items()) + " dB",
         computed_label="; ".join(f"{k} = {v:.9f}" for k, v in computed.items()) + " dB",
     )
 
@@ -429,7 +434,7 @@ def _chk_6926_formula_2() -> Outcome:
         + a0 * (1.0053 - 0.0012 * a0) ** 1.6
     )
     got = float(calibration.sound_power_level[_THIRDS.index(1000.0)])
-    return numeric(expected, got, 1e-9, unit="dB", places=4)
+    return exact(expected, got, unit="dB", places=4)
 
 
 def _spectrum_verdict(lw: np.ndarray, freqs: tuple[float, ...]) -> bool:
@@ -1018,7 +1023,7 @@ def _chk_6926_formula_2_meteorology() -> Outcome:
         + 7.5 * math.log10(303.15 / 296.0)
     )
     got = float(calibration.sound_power_level[_THIRDS.index(1000.0)])
-    return numeric(expected, got, 1e-9, unit="dB", places=4)
+    return exact(expected, got, unit="dB", places=4)
 
 
 @register(
@@ -1051,5 +1056,4 @@ def _chk_6926_calibration_at_the_test() -> Outcome:
         + 4.0
         + (pressure + 15.0 * ratio)
     )
-    return numeric(expected, float(result.sound_power_level[at]), 1e-9, unit="dB",
-                   places=4)  # fmt: skip
+    return exact(expected, float(result.sound_power_level[at]), unit="dB", places=4)  # fmt: skip

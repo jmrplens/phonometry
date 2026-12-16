@@ -28,7 +28,16 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, mask, numeric, record, register, residue_text
+from ..registry import (
+    LEVEL_SCALE,
+    Basis,
+    Outcome,
+    exact,
+    mask,
+    record,
+    register,
+    residue_text,
+)
 
 _ISO7235 = "Ducted silencer measurement (ISO 7235, ISO 11691)"
 
@@ -84,10 +93,9 @@ def _chk_reverberation_correction() -> Outcome:
     corrected = ph.noise_control.substitution_insertion_loss(
         90.0, 65.0, reverberation_times=(1.0, 2.0)
     )
-    return numeric(
+    return exact(
         10.0 * math.log10(2.0),
         float(corrected - plain),
-        1e-12,
         unit="dB",
         places=6,
         expected_label="10 lg 2 = 3.010300 dB",
@@ -110,10 +118,9 @@ def _chk_octave_insertion_loss() -> Outcome:
     """
     found = ph.noise_control.octave_insertion_loss((30.0, 30.0, 5.0))
     energy = (10.0 ** (-3.0) + 10.0 ** (-3.0) + 10.0 ** (-0.5)) / 3.0
-    return numeric(
+    return exact(
         -10.0 * math.log10(energy),
         float(found[0]),
-        1e-12,
         unit="dB",
         places=6,
         expected_label="-10 lg[(10^-3 + 10^-3 + 10^-0.5)/3] = 9.744 dB",
@@ -357,10 +364,10 @@ def _chk_open_end_identity() -> Outcome:
         )
         closed = -10.0 * np.log10(1.0 - reflected**2)
         worst = max(worst, float(np.max(np.abs(loss - closed))))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=12,
         expected_label="D_td = -10 lg(1 - r^2) at all 30 pairs",
@@ -413,14 +420,13 @@ def _chk_rectangular_cut_on() -> Outcome:
     ``0.5 c / H`` NOTE 2 prints. The independent route through Norton &
     Karczub's eigenvalues has to give the same number to the last bit.
     """
-    exact = ph.noise_control.rectangular_duct_cut_on(
+    exact_value = ph.noise_control.rectangular_duct_cut_on(
         0.5, 0.2, speed_of_sound=343.0, n_modes=1
     )
     found = ph.noise_control.modal_filter_cut_on(larger_dimension=0.5)
-    return numeric(
-        float(exact.cut_on_no_flow[0]),
+    return exact(
+        float(exact_value.cut_on_no_flow[0]),
         found,
-        1e-9,
         unit="Hz",
         places=6,
         expected_label="343.000000 Hz from the (1, 0) eigenvalue",
@@ -443,12 +449,13 @@ def _chk_circular_cut_on() -> Outcome:
     a frequency the modal filter requirement steps at. The row pins the
     ratio, which is the part that does not depend on the duct.
     """
-    exact = ph.noise_control.circular_duct_cut_on(0.4, speed_of_sound=343.0, n_modes=1)
+    exact_value = ph.noise_control.circular_duct_cut_on(
+        0.4, speed_of_sound=343.0, n_modes=1
+    )
     found = ph.noise_control.modal_filter_cut_on(diameter_m=0.4)
-    return numeric(
+    return exact(
         0.59 / (1.8412 / math.pi),
-        found / float(exact.cut_on_no_flow[0]),
-        1e-9,
+        found / float(exact_value.cut_on_no_flow[0]),
         places=6,
         expected_label="0.59 / (1.8412 / pi) = 1.006701",
     )
@@ -509,10 +516,9 @@ def _chk_normal_air_density() -> Outcome:
     """
     found = ph.noise_control.normal_air_density(200.0, 101325.0, 20.0)
     printed = (101325.0 + 200.0) / (287.0 * (20.0 + 273.0))
-    return numeric(
+    return exact(
         printed,
         found,
-        1e-12,
         unit="kg/m3",
         places=6,
         expected_label="(101 325 + 200) / (287 x 293) = 1.207323 kg/m³",
@@ -579,10 +585,9 @@ def _chk_pressure_loss_coefficient() -> Outcome:
     fast = ph.noise_control.pressure_loss_coefficient(
         4.0 * 45.0, ph.noise_control.dynamic_pressure(2.0, 0.1, 1.2)
     )
-    return numeric(
+    return exact(
         slow,
         fast,
-        1e-12,
         places=6,
         expected_label=f"zeta = {slow:.6f} at 1 m³/s",
         computed_label=f"{fast:.6f} at 2 m³/s",
@@ -609,13 +614,7 @@ def _chk_average_pressure_loss_coefficient() -> Outcome:
     found = ph.noise_control.average_pressure_loss_coefficient(
         2.5 * first, first, 0.4 * second, second
     )
-    return numeric(
-        2.1,
-        found,
-        1e-12,
-        places=6,
-        expected_label="2.5 - 0.4 = 2.100000",
-    )
+    return exact(2.1, found, places=6, expected_label="2.5 - 0.4 = 2.100000")
 
 
 @register(
@@ -675,10 +674,10 @@ def _chk_iso5135_end_reflection() -> Outcome:
             _BANDS, _DUCT_AREA, solid_angle_sr=angle
         )
         worst = max(worst, float(np.max(np.abs(iso5135 - iso7235))))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=12,
         expected_label="ISO 5135 (2) = ISO 7235 (B.3) at all 30 pairs",
@@ -697,15 +696,18 @@ def _shown(value: float) -> str:
 
 
 def _closed_forms(expected: dict[str, float], computed: dict[str, float]) -> Outcome:
-    """Values known exactly on paper, held at a numerical tolerance of 1e-9."""
+    """Values known exactly on paper, held at machine rounding of the largest.
+
+    The deviation is the largest absolute departure, so its scale is the
+    magnitude of the largest value the row compares.
+    """
     worst = max(abs(computed[name] - value) for name, value in expected.items())
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=max(abs(value) for value in (*expected.values(), *computed.values())),
         places=9,
-        expected_label="; ".join(f"{k} = {_shown(v)}" for k, v in expected.items())
-        + ", each +/-1e-9",
+        expected_label="; ".join(f"{k} = {_shown(v)}" for k, v in expected.items()),
         computed_label="; ".join(f"{k} = {_shown(v)}" for k, v in computed.items()),
     )
 

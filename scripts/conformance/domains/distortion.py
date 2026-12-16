@@ -22,7 +22,7 @@ from scipy import signal as sg
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, exact, numeric, register
 
 _ELECTRO = "Electroacoustics: distortion & frequency response"
 
@@ -59,7 +59,7 @@ def _chk_thd_r() -> Outcome:
     value = ph.electroacoustics.thd(
         _electro_harmonic_signal(), _electro_fs(), 1000.0, kind="R"
     )
-    return numeric(ref.DISTORTION_THD_R, value, 1e-12, places=6)
+    return exact(ref.DISTORTION_THD_R, value, places=6)
 
 
 @register(
@@ -72,7 +72,7 @@ def _chk_thd_f() -> Outcome:
     value = ph.electroacoustics.thd(
         _electro_harmonic_signal(), _electro_fs(), 1000.0, kind="F"
     )
-    return numeric(ref.DISTORTION_THD_F, value, 1e-12, places=6)
+    return exact(ref.DISTORTION_THD_F, value, places=6)
 
 
 def _loudspeaker_flat_response() -> tuple[np.ndarray, np.ndarray]:
@@ -104,7 +104,7 @@ def _chk_loudspeaker_sensitivity() -> Outcome:
     )
     # A flat 90 dB response driven at sqrt(8) V (1 W) at 1 m has a
     # characteristic sensitivity level of 90 dB exactly (the corrections vanish).
-    return numeric(90.0, result.sensitivity_level, 1e-6, unit="dB", places=6)
+    return exact(90.0, result.sensitivity_level, unit="dB", places=6)
 
 
 @register(
@@ -123,12 +123,12 @@ def _chk_loudspeaker_effective_range() -> Outcome:
     )
     lo, hi = result.effective_range
     worst = max(abs(lo / 50.0 - 1.0), abs(hi / 18000.0 - 1.0))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=1.0,
         places=15,
-        expected_label="50 Hz / 18000 Hz, max rel dev <= 1e-12",
+        expected_label="50 Hz / 18000 Hz, max rel dev",
         computed_label=f"{lo:.6f} Hz / {hi:.6f} Hz",
     )
 
@@ -143,7 +143,7 @@ def _chk_harmonic_d2() -> Outcome:
     value = ph.electroacoustics.harmonic_distortion(
         _electro_harmonic_signal(), _electro_fs(), fundamental=1000.0, order=2
     )
-    return numeric(ref.DISTORTION_D2, value, 1e-12, places=6)
+    return exact(ref.DISTORTION_D2, value, places=6)
 
 
 def _microphone_flat_response() -> tuple[np.ndarray, np.ndarray]:
@@ -168,8 +168,10 @@ def _chk_microphone_sensitivity_level() -> Outcome:
     result = ph.electroacoustics.microphone_characteristics(
         frequencies=f, response_db=rel, sensitivity_mv_per_pa=12.5, tolerance_db=3.0
     )
-    # Hand-computed: 20 lg 0.0125 = -38.061800 dB re 1 V/Pa.
-    return numeric(-38.061800, result.sensitivity_level, 1e-5, unit="dB", places=6)
+    # 12.5 mV/Pa is 20 lg 0.0125 = -38.0618 dB re 1 V/Pa.
+    return exact(
+        20.0 * math.log10(0.0125), result.sensitivity_level, unit="dB", places=6
+    )
 
 
 @register(
@@ -185,12 +187,12 @@ def _chk_microphone_effective_range() -> Outcome:
     )
     lo, hi = result.effective_range
     worst = max(abs(lo / 40.0 - 1.0), abs(hi / 18000.0 - 1.0))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=1.0,
         places=15,
-        expected_label="40 Hz / 18000 Hz, max rel dev <= 1e-12",
+        expected_label="40 Hz / 18000 Hz, max rel dev",
         computed_label=f"{lo:.6f} Hz / {hi:.6f} Hz",
     )
 
@@ -200,6 +202,7 @@ def _chk_microphone_effective_range() -> Outcome:
     "IEC 60268-4:2014 (13.2.2)",
     "Directivity index of the ideal cardioid, 10 lg 3 dB (11.2.2 a integral)",
     basis=Basis.CLOSED_FORM,
+    bound="the trapezoid rule on a 0.1 degree grid, (b - a) h^2 max|f''|/12 = 8.7e-6 dB",
 )
 def _chk_microphone_cardioid_di() -> Outcome:
     f, rel = _microphone_flat_response()
@@ -241,7 +244,7 @@ def _chk_microphone_equivalent_noise() -> Outcome:
     noise = result.equivalent_noise_level
     if noise is None:
         return Outcome(expected="20 dB SPL", computed="None", delta="n/a", passed=False)
-    return numeric(20.0, noise, 1e-9, unit="dB SPL", places=6)
+    return exact(20.0, noise, unit="dB SPL", places=6)
 
 
 def _electro_smpte_signal() -> tuple[np.ndarray, float, float]:
@@ -271,7 +274,7 @@ def _chk_modulation_d2() -> Outcome:
     value = ph.electroacoustics.modulation_distortion(
         x, _electro_fs(), f_low=fl, f_high=fh
     ).d2
-    return numeric(0.16, value, 1e-4, places=6)
+    return exact(0.16, value, scale=1.0, places=6)
 
 
 @register(
@@ -286,7 +289,7 @@ def _chk_modulation_d3() -> Outcome:
     value = ph.electroacoustics.modulation_distortion(
         x, _electro_fs(), f_low=fl, f_high=fh
     ).d3
-    return numeric(0.08, value, 1e-4, places=6)
+    return exact(0.08, value, scale=1.0, places=6)
 
 
 def _electro_dfd_signal() -> tuple[np.ndarray, float, float]:
@@ -308,6 +311,7 @@ def _electro_dfd_signal() -> tuple[np.ndarray, float, float]:
     "IEC 60268-3:2013 (14.12.8.1 a)",
     "Difference-frequency distortion d_d,2 (over U_2,ref = 2 U_2,f2)",
     basis=Basis.CLOSED_FORM,
+    bound="the rounding of the FFT, log2(N) eta relative to the norm (Higham, Thm 24.2), carried to the bin",
 )
 def _chk_dfd_d2() -> Outcome:
     x, f1, f2 = _electro_dfd_signal()
@@ -315,7 +319,7 @@ def _chk_dfd_d2() -> Outcome:
     value = ph.electroacoustics.difference_frequency_distortion(
         x, _electro_fs(), f1=f1, f2=f2, order=2
     )
-    return numeric(0.03, value, 1e-4, places=6)
+    return numeric(0.03, value, 1e-12, places=6)
 
 
 @register(
@@ -323,6 +327,7 @@ def _chk_dfd_d2() -> Outcome:
     "IEC 60268-3:2013 (14.12.8.1 b)",
     "Difference-frequency distortion d_d,3 (arithmetic product sum)",
     basis=Basis.CLOSED_FORM,
+    bound="the rounding of the FFT, log2(N) eta relative to the norm (Higham, Thm 24.2), carried to the bin",
 )
 def _chk_dfd_d3() -> Outcome:
     x, f1, f2 = _electro_dfd_signal()
@@ -330,7 +335,7 @@ def _chk_dfd_d3() -> Outcome:
     value = ph.electroacoustics.difference_frequency_distortion(
         x, _electro_fs(), f1=f1, f2=f2, order=3
     )
-    return numeric(0.04, value, 1e-4, places=6)
+    return numeric(0.04, value, 1e-12, places=6)
 
 
 @register(
@@ -352,7 +357,7 @@ def _chk_tdfd() -> Outcome:
     # Only the in-band products at f0 -/+ delta (3950/4050 Hz) enter:
     # d_TDFD = sqrt(0.02^2 + 0.03^2) / (0.5 + 0.5) = sqrt(0.0013).
     value = ph.electroacoustics.total_difference_frequency_distortion(x, fs)
-    return numeric(math.sqrt(0.0013), value, 1e-12, places=8)
+    return exact(math.sqrt(0.0013), value, scale=1.0, places=8)
 
 
 @register(
@@ -374,6 +379,7 @@ def _chk_itu_468_peak() -> Outcome:
     "IEC 60268-3:2013 (14.12.9)",
     "DIM of the 15 kHz / 3.15 kHz signal (Table 2, 9 products)",
     basis=Basis.CLOSED_FORM,
+    bound="the rounding of the FFT, log2(N) eta relative to the norm (Higham, Thm 24.2), carried to the bin",
 )
 def _chk_dim() -> Outcome:
     fs = _electro_fs()
@@ -429,6 +435,7 @@ def _chk_h1_gain() -> Outcome:
     "Bendat & Piersol, Random Data 4e",
     "Ordinary coherence = 1 for a noiseless LTI path",
     basis=Basis.CLOSED_FORM,
+    bound="the bias of the coherence estimate over Welch segments",
 )
 def _chk_coherence_unity() -> Outcome:
     fs = _electro_fs()
@@ -454,12 +461,8 @@ def _chk_aes17_idle_noise() -> Outcome:
     # 468 is 0 dB at 1 kHz, so CCIR-RMS reads -5.63 dB there: a -20 dBFS tone
     # measures -25.63 dBFS CCIR-RMS in closed form.
     sig = _electro_tone(t, 1000.0, 10.0 ** (-20.0 / 20.0))
-    return numeric(
-        -25.63,
-        ph.electroacoustics.idle_channel_noise(sig, fs),
-        1e-9,
-        unit="dB",
-        places=6,
+    return exact(
+        -25.63, ph.electroacoustics.idle_channel_noise(sig, fs), unit="dB", places=6
     )
 
 
@@ -468,6 +471,7 @@ def _chk_aes17_idle_noise() -> Outcome:
     "AES17-2015 (6.4.1)",
     "Dynamic range, full-scale reference over a -40 dBFS residual at 2 kHz",
     basis=Basis.CLOSED_FORM,
+    bound="the CCIR-RMS weighting at 2 kHz, -0.0008 dB, which the expected value takes from the library",
 )
 def _chk_aes17_dynamic_range() -> Outcome:
     fs = _electro_fs()

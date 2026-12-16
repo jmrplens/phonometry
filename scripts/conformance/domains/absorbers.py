@@ -25,7 +25,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, record, register
+from ..registry import Basis, Outcome, exact, numeric, record, register
 
 if TYPE_CHECKING:
     from phonometry.materials import (
@@ -52,10 +52,8 @@ _PA_C0 = 343.0
 def _chk_porous_db_real() -> Outcome:
     f = np.array([0.1 * _PA_SIGMA / _PA_RHO0])
     res = ph.materials.delany_bazley(f, _PA_SIGMA, fluid=ph.materials.ABSORBER_AIR)
-    return numeric(
-        ref.POROUS_DB_ZC_EXPECTED.real,
-        float(res.normalized_impedance[0].real),
-        1e-9,
+    return exact(
+        ref.POROUS_DB_ZC_EXPECTED.real, float(res.normalized_impedance[0].real)
     )
 
 
@@ -68,10 +66,8 @@ def _chk_porous_db_real() -> Outcome:
 def _chk_porous_db_imag() -> Outcome:
     f = np.array([0.1 * _PA_SIGMA / _PA_RHO0])
     res = ph.materials.delany_bazley(f, _PA_SIGMA, fluid=ph.materials.ABSORBER_AIR)
-    return numeric(
-        ref.POROUS_DB_ZC_EXPECTED.imag,
-        float(res.normalized_impedance[0].imag),
-        1e-9,
+    return exact(
+        ref.POROUS_DB_ZC_EXPECTED.imag, float(res.normalized_impedance[0].imag)
     )
 
 
@@ -84,10 +80,8 @@ def _chk_porous_db_imag() -> Outcome:
 def _chk_porous_miki() -> Outcome:
     f = np.array([0.1 * _PA_SIGMA])
     res = ph.materials.miki(f, _PA_SIGMA, fluid=ph.materials.ABSORBER_AIR)
-    return numeric(
-        ref.POROUS_MIKI_K_EXPECTED.real,
-        float(res.normalized_wavenumber[0].real),
-        1e-9,
+    return exact(
+        ref.POROUS_MIKI_K_EXPECTED.real, float(res.normalized_wavenumber[0].real)
     )
 
 
@@ -96,6 +90,7 @@ def _chk_porous_miki() -> Outcome:
     "Johnson et al. 1987 / Cox & D'Antonio 3e Eq. (6.19)",
     "JCA static viscous limit j w rho_e -> sigma, Pa s/m2",
     basis=Basis.CLOSED_FORM,
+    bound="the first term the static flow limit neglects at 1e-3 Hz",
 )
 def _chk_porous_jca_dc() -> Outcome:
     f = np.array([1e-3])
@@ -128,7 +123,7 @@ def _chk_porous_rigid_backed() -> Outcome:
     )
     zs_ref = -1j * med.characteristic_impedance / np.tan(med.wavenumber * 0.05)
     dev = float(np.max(np.abs(res.surface_impedance - zs_ref) / np.abs(zs_ref)))
-    return numeric(0.0, dev, 1e-10, places=4)
+    return exact(0.0, dev, scale=1.0, places=4)
 
 
 @register(
@@ -145,7 +140,7 @@ def _chk_porous_air_cavity() -> Outcome:
         [ph.materials.AirLayer(thickness_m=d)],
         fluid=ph.materials.ABSORBER_AIR,
     )
-    return numeric(0.0, float(res.absorption[0]), 1e-12, places=4)
+    return exact(0.0, float(res.absorption[0]), scale=1.0, places=4)
 
 
 @register(
@@ -298,6 +293,7 @@ def _chk_limp_decoupling_frequency() -> Outcome:
     "Allard & Atalla 2e Eq. (11.55), printed p. 253 (prose limit)",
     "Limp effective density at DC = apparent total density rho_t, kg/m3",
     basis=Basis.CLOSED_FORM,
+    bound="the first term the low-frequency limit neglects",
 )
 def _chk_limp_low_frequency_limit() -> Outcome:
     rigid = _SOFT_FIBROUS.medium(np.array([1.0e-4]))
@@ -319,6 +315,7 @@ def _chk_limp_low_frequency_limit() -> Outcome:
     "Allard & Atalla 2e Eq. (11.55), printed p. 253 (prose limit)",
     "Heavy frame recovers the rigid-frame Zc (relative deviation)",
     basis=Basis.CLOSED_FORM,
+    bound="the first term the heavy-frame limit neglects",
 )
 def _chk_limp_heavy_frame_limit() -> Outcome:
     f = np.array([50.0, 125.0, 500.0, 2000.0])
@@ -524,6 +521,7 @@ def _chk_biot_impedance_peak() -> Outcome:
     "Allard & Atalla 2e Sect. 11.3.4 (rigid-frame limit)",
     "Stiff, heavy frame recovers the JCA layer (max rel deviation)",
     basis=Basis.CLOSED_FORM,
+    bound="the first term the rigid-frame limit neglects",
 )
 def _chk_biot_rigid_frame_limit() -> Outcome:
     frequency = np.geomspace(50.0, 5000.0, 40)
@@ -556,7 +554,7 @@ def _chk_biot_assembly_vs_closed_form() -> Outcome:
         frequency, [_aa_glass_wool_layer(medium, 0.10)]
     ).surface_impedance
     deviation = float(np.max(np.abs(assembled / closed - 1.0)))
-    return numeric(0.0, deviation, 1e-10, places=12)
+    return exact(0.0, deviation, scale=1.0, places=12)
 
 
 # ===========================================================================
@@ -570,6 +568,7 @@ _SLOW_SOUND = "Slow-sound perfect absorbers (Jimenez et al. Appl. Sci. 2017)"
     "Jimenez et al. Appl. Sci. 2017 Eq. (9)",
     "Critical coupling: alpha at the design frequency (300 Hz, normal)",
     basis=Basis.CLOSED_FORM,
+    bound="the design solver's convergence on perfect absorption",
 )
 def _chk_slow_sound_perfect_absorption() -> Outcome:
     res = ph.materials.HelmholtzResonator(
@@ -606,6 +605,7 @@ def _chk_slow_sound_perfect_absorption() -> Outcome:
     "Poiseuille limit (Stinson 1991)",
     "Slit: j w rho_s -> 12 eta / h^2 as w -> 0 (h = 1.2 mm)",
     basis=Basis.CLOSED_FORM,
+    bound="the first term the Poiseuille limit neglects, (omega rho h^2/eta)^2",
 )
 def _chk_slow_sound_slit_resistivity() -> Outcome:
     air = ph.materials.ABSORBER_AIR
@@ -626,7 +626,8 @@ def _chk_slow_sound_slit_resistivity() -> Outcome:
     _SLOW_SOUND,
     "Poiseuille limit (Stinson 1991)",
     "Square duct: j w rho -> 28.454 eta / w^2 as w -> 0 (w = 3 mm)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.PROPAGATED,
+    terms=1,
 )
 def _chk_slow_sound_duct_resistivity() -> Outcome:
     air = ph.materials.ABSORBER_AIR

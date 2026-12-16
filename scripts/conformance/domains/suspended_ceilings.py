@@ -64,7 +64,7 @@ from phonometry.materials.absorbers.suspended_ceilings import (
     SuspendedCeilingWarning,
 )
 
-from ..registry import Basis, Outcome, count, numeric, record, register
+from ..registry import Basis, Outcome, count, exact, numeric, record, register
 
 _CEILINGS = "Suspended ceilings in a reverberation room (EN 16487)"
 
@@ -291,10 +291,9 @@ def _chk_four_m_v() -> Outcome:
             attenuation_with_per_m=[oracle.VIGRAN_EXAMPLE_M_PER_M],
             attenuation_empty_per_m=[0.0],
         )
-    return numeric(
+    return exact(
         oracle.VIGRAN_EXAMPLE_AIR_ABSORPTION_M2,
         float(correction[0]) * TARGET_SPECIMEN_AREA_M2,
-        5e-9,
         unit="m2",
         expected_label="20 m2 of air absorption, from V = 100 m3 and m = 0.05 1/m",
     )

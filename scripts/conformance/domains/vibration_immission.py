@@ -36,7 +36,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, exact, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.vibration._choices import BuildingClass
@@ -217,9 +217,7 @@ def _chk_table_e1(building_class: BuildingClass, frequency_hz: float) -> Outcome
             [frequency_hz], building_class=building_class
         )[0]
     )
-    return numeric(
-        _TABLE_E1[(building_class, frequency_hz)], computed, 1e-12, places=13
-    )
+    return exact(_TABLE_E1[(building_class, frequency_hz)], computed, places=13)
 
 
 def _chk_table_e2(building_class: BuildingClass) -> Outcome:
@@ -247,7 +245,7 @@ _CORNER = 1.0 / math.sqrt(2.0 * (1.0 + (0.8 * 0.8 / 80.0) ** 4))
 def _chk_lower_corner() -> Outcome:
     """The note under Formula (3) puts the high pass at 0.8 Hz for f_u = 1 Hz."""
     computed = float(abs(ph.vibration.band_limitation_response([0.8])[0]))
-    return numeric(_CORNER, computed, 1e-12, places=13)
+    return exact(_CORNER, computed, places=13)
 
 
 @register(
@@ -259,7 +257,7 @@ def _chk_lower_corner() -> Outcome:
 def _chk_upper_corner() -> Outcome:
     """And the low pass at 100 Hz for f_o = 80 Hz, three decibels down."""
     computed = float(abs(ph.vibration.band_limitation_response([100.0])[0]))
-    return numeric(_CORNER, computed, 1e-12, places=13)
+    return exact(_CORNER, computed, places=13)
 
 
 @register(
@@ -272,7 +270,7 @@ def _chk_kb_corner() -> Outcome:
     """Formula (4) divides by ``1 - j 5.6 Hz / f``, so 5.6 Hz is 3 dB down."""
     band = float(abs(ph.vibration.band_limitation_response([5.6])[0]))
     weighted = float(abs(ph.vibration.kb_weighting_response([5.6])[0]))
-    return numeric(1.0 / math.sqrt(2.0), weighted / band, 1e-12, places=13)
+    return exact(1.0 / math.sqrt(2.0), weighted / band, places=13)
 
 
 @register(
@@ -288,7 +286,7 @@ def _chk_central_lower() -> Outcome:
     ``-G_u`` that F(f) is compared with.
     """
     lower, _ = ph.vibration.response_tolerance_percent([16.0])
-    return numeric(10.0, -float(lower[0]), 1e-9, unit="%", places=3)
+    return exact(10.0, -float(lower[0]), unit="%", places=3)
 
 
 @register(
@@ -300,7 +298,7 @@ def _chk_central_lower() -> Outcome:
 def _chk_skirt_lower() -> Outcome:
     """Outside that band and inside 0.5 f_u to 2 f_o, twice as much."""
     lower, _ = ph.vibration.response_tolerance_percent([1.0])
-    return numeric(20.0, -float(lower[0]), 1e-9, unit="%", places=3)
+    return exact(20.0, -float(lower[0]), unit="%", places=3)
 
 
 @register(
@@ -312,7 +310,7 @@ def _chk_skirt_lower() -> Outcome:
 def _chk_outside_upper() -> Outcome:
     """Table 3 keeps constraining the response from above where Table 2 stops."""
     _, upper = ph.vibration.response_tolerance_percent([200.0])
-    return numeric(20.0, float(upper[0]), 1e-9, unit="%", places=3)
+    return exact(20.0, float(upper[0]), unit="%", places=3)
 
 
 def _register_indications() -> None:

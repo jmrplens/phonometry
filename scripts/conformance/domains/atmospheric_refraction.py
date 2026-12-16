@@ -38,6 +38,7 @@ _PE_CONVERGED_TOL_DB = 0.01
     "Salomons Sec. 4.4 (ray turning height, linear profile)",
     "Turning height of a 10 deg ray vs Rc(1 - cos theta0) (circular arc), m",
     basis=Basis.CLOSED_FORM,
+    bound="the RK4 tracer and rounding, 1e-12 m",
 )
 def _chk_atm_ray_turning() -> Outcome:
     c0, gradient, angle = 343.0, 0.2, 10.0

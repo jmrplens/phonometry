@@ -42,11 +42,13 @@ from scipy import signal as sg
 import phonometry as ph
 
 from ..registry import (
+    LEVEL_SCALE,
     Basis,
     Outcome,
     _fmt,
     cell_print,
     count,
+    exact,
     mask,
     numeric,
     record,
@@ -86,7 +88,7 @@ def _exponential_ir(t60: float, seconds: float) -> np.ndarray:
 def _chk_room_t30() -> Outcome:
     t60 = 1.0
     res = ph.room.room_parameters(_exponential_ir(t60, 3.0 * t60), _FS, limits=None)
-    return numeric(t60, float(res.t30[0]), 1e-4, unit="s", rel=True, places=4)
+    return exact(t60, float(res.t30[0]), unit="s", places=4)
 
 
 @register(
@@ -102,9 +104,7 @@ def _chk_iso3382_1_sound_strength_ratio() -> Outcome:
     reference = np.zeros(round(0.2 * _FS))
     reference[round(0.01 * _FS)] = 1.0
     res = ph.room.sound_strength(2.0 * reference, reference, _FS, limits=None)
-    return numeric(
-        20.0 * math.log10(2.0), float(res.strength[0]), 1e-9, unit="dB", places=6
-    )
+    return exact(20.0 * math.log10(2.0), float(res.strength[0]), unit="dB", places=6)
 
 
 @register(
@@ -120,7 +120,7 @@ def _chk_iso3382_1_exposure_level() -> Outcome:
     computed = float(
         np.asarray(ph.room.sound_pressure_exposure_level(burst, _FS, limits=None))[()]
     )
-    return numeric(expected, computed, 1e-9, unit="dB", places=6)
+    return exact(expected, computed, unit="dB", places=6)
 
 
 @register(
@@ -143,13 +143,13 @@ def _chk_iso3382_1_shared_calibration() -> Outcome:
     plain = ph.room.sound_strength(room_ir, reference, _FS)
     gained = ph.room.sound_strength(7.5 * room_ir, 7.5 * reference, _FS)
     worst = float(np.max(np.abs(gained.strength - plain.strength)))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=6,
-        expected_label="0 dB shift (+/-1e-09 dB)",
+        expected_label="0 dB shift",
         computed_label=f"max shift over 6 bands {residue_text(worst, 'dB')}",
     )
 
@@ -163,7 +163,7 @@ def _chk_iso3382_1_shared_calibration() -> Outcome:
 def _chk_iso3382_1_free_field_reference() -> Outcome:
     expected = 20.0 * math.log10(0.5)
     computed = float(np.asarray(ph.room.free_field_reference_level(0.0, 5.0))[()])
-    return numeric(expected, computed, 1e-12, unit="dB", places=6)
+    return exact(expected, computed, unit="dB", places=6)
 
 
 @register(
@@ -180,7 +180,7 @@ def _chk_iso3382_1_reverberation_room_reference() -> Outcome:
     computed = float(
         np.asarray(ph.room.reverberation_room_reference_level(80.0, area))[()]
     )
-    return numeric(53.0, computed, 1e-12, unit="dB", places=6)
+    return exact(53.0, computed, unit="dB", places=6)
 
 
 @register(
@@ -209,10 +209,10 @@ def _chk_iso3382_1_route_closure() -> Outcome:
     via_power = float(
         np.asarray(ph.room.sound_strength_from_power(pressure_level, power_level))[()]
     )
-    return numeric(
+    return exact(
         10.0 * math.log10(4.0) - 6.0,
         via_power - via_room,
-        1e-12,
+        scale=100.0,
         unit="dB",
         places=6,
     )
@@ -231,10 +231,9 @@ def _chk_iso3382_1_directivity_energy_mean() -> Outcome:
     bearings = 29
     angles = np.arange(bearings) * 2.0 * np.pi / bearings
     levels = 20.0 * np.log10(np.abs(np.cos(angles)) + 1e-300)
-    return numeric(
+    return exact(
         10.0 * math.log10(0.5),
         float(np.asarray(ph.room.directivity_energy_average(levels))),
-        1e-12,
         unit="dB",
         places=6,
     )
@@ -272,7 +271,7 @@ def _chk_iso3382_1_lateral_fraction() -> Outcome:
     omni, lateral = _lateral_pair([45.0], [0.5], [0.020])
     expected = 0.25 * math.cos(math.radians(45.0)) ** 2 / 1.25
     res = ph.room.early_lateral_energy_fraction(omni, lateral, _FS, limits=None)
-    return numeric(expected, float(res.energy_fraction[0]), 1e-12, places=6)
+    return exact(expected, float(res.energy_fraction[0]), places=6)
 
 
 @register(
@@ -291,7 +290,7 @@ def _chk_iso3382_1_lateral_fraction_cosine() -> Outcome:
     res = ph.room.early_lateral_energy_fraction(
         omni, lateral, _FS, weighting="cosine", limits=None
     )
-    return numeric(expected, float(res.energy_fraction[0]), 1e-12, places=6)
+    return exact(expected, float(res.energy_fraction[0]), places=6)
 
 
 @register(
@@ -310,9 +309,7 @@ def _chk_iso3382_1_late_lateral_level() -> Outcome:
     reference = np.zeros(round(0.2 * _FS))
     reference[480] = 1.0
     res = ph.room.late_lateral_sound_level(omni, lateral, reference, _FS, limits=None)
-    return numeric(
-        20.0 * math.log10(0.25), float(res.levels[0]), 1e-9, unit="dB", places=6
-    )
+    return exact(20.0 * math.log10(0.25), float(res.levels[0]), unit="dB", places=6)
 
 
 @register(
@@ -326,10 +323,9 @@ def _chk_iso3382_1_late_lateral_average() -> Outcome:
     # their sum is 1.75 and the average is 10 lg 1.75. The arithmetic mean
     # of the same four values is 1.5051 dB, which the check separates from.
     levels = [0.0, 0.0, 0.0, 20.0 * math.log10(2.0)]
-    return numeric(
+    return exact(
         10.0 * math.log10(1.75),
         ph.room.late_lateral_average(levels),
-        1e-12,
         unit="dB",
         places=6,
     )
@@ -351,13 +347,13 @@ def _chk_iso3382_1_interaural_correlation() -> Outcome:
     res = ph.room.interaural_cross_correlation(x, -x, _FS, limits=None)
     iacc = float(res.coefficient[0])
     lowest = float(np.min(res.correlation[0]))
-    # Both are exact on paper; the limit is a numerical one.
-    return numeric(
+    # Both are exact on paper; the limit is machine rounding.
+    return exact(
         0.0,
         max(abs(iacc - 1.0), abs(lowest + 1.0)),
-        1e-12,
+        scale=1.0,
         places=12,
-        expected_label="IACC 1 and min IACF -1, each +/-1e-12",
+        expected_label="IACC 1 and min IACF -1",
         computed_label=f"IACC {iacc:.12f}, min IACF {lowest:.12f}",
     )
 
@@ -378,14 +374,14 @@ def _chk_iso3382_1_stage_support() -> Outcome:
     response[100 + round(0.400 * _FS)] = 0.1
     res = ph.room.stage_support(response, _FS, limits=None)
     early, late = float(res.early[0]), float(res.late[0])
-    # Both are exact on paper; the limit is a numerical one.
-    return numeric(
+    # Both are exact on paper; the limit is machine rounding.
+    return exact(
         0.0,
         max(abs(early - 20.0 * math.log10(0.2)), abs(late - 20.0 * math.log10(0.1))),
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=9,
-        expected_label="ST_Early 20 lg 0.2 and ST_Late 20 lg 0.1 dB, each +/-1e-9 dB",
+        expected_label="ST_Early 20 lg 0.2 and ST_Late 20 lg 0.1 dB",
         computed_label=f"ST_Early {early:.9f} dB, ST_Late {late:.9f} dB",
     )
 
@@ -431,7 +427,7 @@ def _chk_iso3382_1_decay_uncertainty() -> Outcome:
             )
         )
     )
-    return numeric(expected, computed, 1e-12, unit="s", places=8)
+    return exact(expected, computed, unit="s", places=8)
 
 
 @register(
@@ -464,7 +460,7 @@ def _chk_iso3382_1_decay_uncertainty_ratio() -> Outcome:
             )
         )
     )
-    return numeric(1.6 * math.sqrt(1.19 / 1.152), wide / narrow, 1e-12, places=8)
+    return exact(1.6 * math.sqrt(1.19 / 1.152), wide / narrow, places=8)
 
 
 @register(
@@ -480,7 +476,7 @@ def _chk_iso3382_1_reliable_limit() -> Outcome:
     computed = float(
         np.asarray(ph.room.min_reliable_reverberation_time(bandwidth, 0.02))
     )
-    return numeric(16.0 / 88.75, computed, 1e-12, unit="s", places=6)
+    return exact(16.0 / 88.75, computed, unit="s", places=6)
 
 
 @register(
@@ -518,15 +514,12 @@ def _chk_iso3382_1_energy_average_exception() -> Outcome:
     freqs = np.array([125.0, 250.0, 500.0, 1000.0])
     values = np.array([-14.0, -8.0, -5.0, 1.0])
     energetic = ph.room.single_number_average("L_J", values, frequencies=freqs)
-    return numeric(
+    return exact(
         10.0 * math.log10(0.25 * float(np.sum(10.0 ** (values / 10.0)))),
         energetic,
-        1e-12,
         unit="dB",
         places=6,
-        computed_label=(
-            f"{energetic:.4f} dB, against {float(np.mean(values)):.4f} dB arithmetic"
-        ),
+        computed_label=f"{energetic:.4f} dB, against {float(np.mean(values)):.4f} dB arithmetic",
     )
 
 
@@ -560,12 +553,11 @@ def _chk_iso3382_1_directivity_reference() -> Outcome:
     angles = np.arange(bearings) * 2.0 * math.pi / bearings
     levels = 20.0 * np.log10(np.abs(np.cos(angles)) + 1e-9)
     deviations = ph.room.gliding_directivity_deviation(levels)
-    return numeric(
+    return exact(
         1.0,
         float(np.mean(10.0 ** (deviations / 10.0))),
-        1e-9,
         places=9,
-        expected_label="1 (+/-1e-09)",
+        expected_label="1",
     )
 
 
@@ -783,7 +775,7 @@ def _chk_iso3382_1_clarity_band() -> Outcome:
     # response are filtered separately", and the filter rings the same way
     # on each.
     res = _band_parameters(_OCTAVE_125, _two_impulses())
-    return numeric(20.0 * math.log10(2.0), float(res.c80[0]), 1e-4, unit="dB", places=4)
+    return exact(20.0 * math.log10(2.0), float(res.c80[0]), unit="dB", places=4)
 
 
 @register(
@@ -796,7 +788,7 @@ def _chk_iso3382_1_definition_band() -> Outcome:
     # Early energy 1 of a total 1.25: D50 = 0.8, in the 63 Hz octave, the
     # band of these rows whose filter rings longest.
     res = _band_parameters(_OCTAVE_63, _two_impulses())
-    return numeric(0.8, float(res.d50[0]), 1e-4, places=4)
+    return exact(0.8, float(res.d50[0]), places=4)
 
 
 @register(
@@ -818,12 +810,10 @@ def _chk_iso3382_1_centre_time_band() -> Outcome:
     return numeric(20.0, 1000.0 * float(res.ts[0]), 10.0, unit="ms", places=3)
 
 
-#: Relative numerical tolerance of the two rows below. A band integrated
-#: whole holds all the energy the filter passes of each arrival, so the ratio
-#: of the two is the ratio of their squared amplitudes whatever the filter,
-#: and the library meets it to a few units of 1e-16 of the value: rounding.
-#: 1e-9 of the value keeps six orders above that, a numerical tolerance.
-_WHOLE_BAND_TOLERANCE = 1e-9
+# A band integrated whole holds all the energy the filter passes of each
+# arrival, so the ratio of the two below is the ratio of their squared
+# amplitudes whatever the filter, and the library meets it to machine
+# rounding.
 
 
 def _reflection_at_200_ms(amplitude: float) -> np.ndarray:
@@ -854,13 +844,7 @@ def _chk_iso3382_1_centre_time_of_separate_arrivals() -> Outcome:
     # integrated whole. A line fitted through the ringing of the two
     # impulses and continued past the record read 1016 ms.
     res = _band_parameters(_OCTAVE_1K, _reflection_at_200_ms(0.5))
-    return numeric(
-        40.0,
-        1000.0 * float(res.ts[0]),
-        _WHOLE_BAND_TOLERANCE * 40.0,
-        unit="ms",
-        places=4,
-    )
+    return exact(40.0, 1000.0 * float(res.ts[0]), unit="ms", places=4)
 
 
 @register(
@@ -878,7 +862,7 @@ def _chk_iso3382_1_definition_of_separate_arrivals() -> Outcome:
     res = _band_parameters(
         _OCTAVE_1K, _reflection_at_200_ms(0.3), decay_filtering="forward"
     )
-    return numeric(1.0 / 1.09, float(res.d50[0]), _WHOLE_BAND_TOLERANCE, places=5)
+    return exact(1.0 / 1.09, float(res.d50[0]), places=5)
 
 
 @register(
@@ -898,9 +882,7 @@ def _chk_iso3382_1_stage_support_band() -> Outcome:
     res = ph.room.stage_support(
         response, _FS, limits=_OCTAVE_250.limits, fraction=_OCTAVE_250.fraction
     )
-    return numeric(
-        20.0 * math.log10(0.2), float(res.early[0]), 1e-10, unit="dB", places=4
-    )
+    return exact(20.0 * math.log10(0.2), float(res.early[0]), unit="dB", places=4)
 
 
 @register(
@@ -920,7 +902,7 @@ def _chk_iso3382_2_nonlinearity() -> Outcome:
         msg = "room_parameters returned no degree of non-linearity"
         raise AssertionError(msg)
     worst = max(float(readings[0][0]), float(readings[1][0]), key=abs)
-    return numeric(0.0, worst, 1e-4, unit="‰", places=4)
+    return exact(0.0, worst, scale=1000.0, unit="‰", places=4)
 
 
 # --- The error of that analysis, measured against a known truth -------------
@@ -1700,9 +1682,15 @@ def _register_two_impulse_cell(
         standard,
         f"{quantity} of two impulses 100 ms apart, {_THIRD_100.name}: "
         "largest error of 8 positions on the sample grid",
-        # The energy ratios are exact to a numerical tolerance; the centre time
-        # carries the bias of the band filter, which no closed form bounds.
+        # The energy ratios are exact on paper and the band filter spills a
+        # little of each arrival across the boundary; the centre time carries
+        # the bias of the band filter, which no closed form bounds.
         basis=Basis.CLOSED_FORM if quantity != "Ts" else Basis.SIMULATION,
+        bound=(
+            "the band filter's spill of each arrival across the boundary"
+            if quantity != "Ts"
+            else None
+        ),
     )(worst_row)
 
 
@@ -1940,7 +1928,7 @@ def _chk_iso354_absorption() -> Outcome:
     computed = float(
         np.asarray(ph.materials.absorption_area(t, v, speed_of_sound=c))[()]
     )
-    return numeric(expected, computed, 1e-9, unit="m^2", places=6)
+    return exact(expected, computed, unit="m^2", places=6)
 
 
 @register(
@@ -1954,7 +1942,7 @@ def _chk_open_plan_d2s() -> Outcome:
     lp = 70.0 - 6.0 * np.log2(r)
     sti = 0.6 - 0.02 * r
     res = ph.room.open_plan_metrics(r, lp, sti)
-    return numeric(6.0, float(res.d2s), 1e-9, unit="dB", places=6)
+    return exact(6.0, float(res.d2s), unit="dB", places=6)
 
 
 @register(
@@ -1984,7 +1972,7 @@ def _chk_facade_r45() -> Outcome:
     )
     assert expected == ref.ISO16283_3_R45_EXPECTED_DB
     computed = float(np.asarray(res.r_prime)[0])
-    return numeric(expected, computed, 1e-9, unit="dB", places=6)
+    return exact(expected, computed, unit="dB", places=6)
 
 
 # --- ISO 16283 low-frequency procedure (Clause 8 / 7.3 and Clause 10.4 / 8.4)
@@ -2058,10 +2046,10 @@ def _chk_iso16283_corner_level() -> Outcome:
         (10.0 ** (0.1 * maxima) + 10.0 ** (0.1 * (maxima + 6.0))) / 2.0
     )
     worst = float(np.max(np.abs(computed - expected)))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=9,
         expected_label="Formula (12) over q = 2 positions (closed form)",
@@ -2086,10 +2074,10 @@ def _chk_iso16283_low_frequency_level() -> Outcome:
         )
     ]
     worst = float(np.max(np.abs(np.asarray(computed) - np.asarray(expected))))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=9,
         expected_label="the printed Formula (13) (closed form)",
@@ -2109,10 +2097,10 @@ def _chk_iso16283_low_frequency_degenerate() -> Outcome:
     level = np.asarray(ref.ISO16283_LF_DEFAULT_LEVELS, dtype=float)
     computed = ph.building.low_frequency_level(level, level)
     worst = float(np.max(np.abs(computed - level)))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=12,
         expected_label="L_LF = L for L_Corner = L (closed form)",
@@ -2132,13 +2120,12 @@ def _chk_iso16283_low_frequency_floor() -> Outcome:
     default = 50.0
     floor_db = 10.0 * math.log10(2.0 / 3.0) + default
     computed = float(ph.building.low_frequency_level([default], [-200.0])[0])
-    return numeric(
+    return exact(
         floor_db,
         computed,
-        1e-9,
         unit="dB",
         places=6,
-        expected_label=f"{floor_db:.6f} dB (+/-1e-09 dB, closed form)",
+        expected_label=f"{floor_db:.6f} dB (closed form)",
     )
 
 
@@ -2565,8 +2552,8 @@ def _chk_iso10140_1_table_k2() -> Outcome:
     # The library's IEC 61672-1:2013 Annex E design goal at the exact base-ten
     # midband frequency of each nominal band (100 Hz is band 20), rounded to
     # 0.1 dB as Table K.2 prints it.
-    exact = 10.0 ** (np.arange(20, 38) / 10.0)
-    design = _analytic_weighting_db("A", exact)
+    exact_value = 10.0 ** (np.arange(20, 38) / 10.0)
+    design = _analytic_weighting_db("A", exact_value)
     printed = np.fromiter(ph.building.RAINFALL_A_WEIGHTING.values(), dtype=float)
     return numeric(
         0.0,
@@ -2606,7 +2593,7 @@ def _chk_iso10140_1_formula_k2() -> Outcome:
             delta="differs",
             passed=False,
         )
-    return numeric(expected, res.l_ia, 1e-12, unit="dB", places=6)
+    return exact(expected, res.l_ia, unit="dB", places=6)
 
 
 @register(
@@ -2625,7 +2612,7 @@ def _chk_iso10140_1_formula_k1() -> Outcome:
     res = ph.building.rainfall_sound(
         [60.0], [2.0], frequencies=[1000.0], volume=100.0, excited_area_m2=4.0
     )
-    return numeric(expected, float(res.l_i[0]), 1e-12, unit="dB", places=6)
+    return exact(expected, float(res.l_i[0]), unit="dB", places=6)
 
 
 @register(
@@ -2638,9 +2625,7 @@ def _chk_iso10140_1_formula_k4() -> Outcome:
     res = ph.building.rainfall_sound_from_intensity(
         [50.0], frequencies=[1000.0], measuring_area_m2=4.0, excited_area_m2=1.0
     )
-    return numeric(
-        50.0 + 10.0 * math.log10(4.0), float(res.l_i[0]), 1e-12, unit="dB", places=6
-    )
+    return exact(50.0 + 10.0 * math.log10(4.0), float(res.l_i[0]), unit="dB", places=6)
 
 
 @register(
@@ -2656,7 +2641,7 @@ def _chk_iso10140_1_formula_j1() -> Outcome:
     got = ph.building.joint_sound_reduction_index(
         [92.0], [55.0], [8.0], joint_length_m=5.4
     )
-    return numeric(expected, float(got[0]), 1e-12, unit="dB", places=6)
+    return exact(expected, float(got[0]), unit="dB", places=6)
 
 
 @register(
@@ -3151,7 +3136,7 @@ def _chk_survey_rprime_area_rule() -> Outcome:
     assert res.r_prime is not None
     s_eff = v / 7.5
     expected = d + 10.0 * np.log10(s_eff * 0.5 / (0.16 * v))
-    return numeric(expected, float(res.r_prime[0]), 1e-9, unit="dB", places=6)
+    return exact(expected, float(res.r_prime[0]), unit="dB", places=6)
 
 
 @register(
@@ -3165,7 +3150,7 @@ def _chk_survey_service_equipment() -> Outcome:
     levels = [35.0, 30.0, 32.0]
     res = ph.building.survey_service_equipment_level(levels, 3.0, volume=50.0)
     expected = 10.0 * np.log10(sum(10.0 ** (0.1 * x) for x in levels) / 3.0)
-    return numeric(expected, float(np.asarray(res.l_xy)[()]), 1e-9, unit="dB", places=6)
+    return exact(expected, float(np.asarray(res.l_xy)[()]), unit="dB", places=6)
 
 
 @register(
@@ -3339,8 +3324,8 @@ def _chk_iso10848_loss_factor() -> Outcome:
 def _chk_flanking_critical_frequency() -> Outcome:
     # The 1.8 of the key rounds 2π/√12 = 1.8138, so for a plate whose bending
     # stiffness and mass are mutually consistent the key's frequency is the
-    # coincidence frequency times (2π/√12)/1.8 exactly: compared at a
-    # numerical tolerance, which holds the library to the printed 1.8.
+    # coincidence frequency times (2π/√12)/1.8 exactly: held to machine
+    # rounding, which holds the library to the printed 1.8.
     e, rho, nu, h, c0 = 6.2e10, 2500.0, 0.24, 0.006, 343.0
     c_l = math.sqrt(e / (rho * (1.0 - nu**2)))
     fc_flank = ph.building.critical_frequency(c_l, h, speed_of_sound=c0)
@@ -3349,8 +3334,8 @@ def _chk_flanking_critical_frequency() -> Outcome:
         ph.vibration.plate_bending_stiffness(e, h, nu),
         speed_of_sound=c0,
     )
-    exact = fc_coinc * (2.0 * math.pi / math.sqrt(12.0)) / 1.8
-    return numeric(exact, fc_flank, 1e-12, rel=True, unit="Hz", places=1)
+    exact_value = fc_coinc * (2.0 * math.pi / math.sqrt(12.0)) / 1.8
+    return exact(exact_value, fc_flank, unit="Hz", places=1)
 
 
 # --- Dynamic stiffness of resilient materials (EN 29052-1:1992) ---
@@ -3363,7 +3348,7 @@ def _chk_flanking_critical_frequency() -> Outcome:
 def _chk_en29052_apparent() -> Outcome:
     computed = float(ph.materials.apparent_dynamic_stiffness(25.0, 200.0)) / 1e6
     expected = 4.0 * math.pi**2 * 200.0 * 25.0**2 / 1e6
-    return numeric(expected, computed, 1e-6, unit="MN/m³", places=6)
+    return exact(expected, computed, unit="MN/m³", places=6)
 
 
 @register(
@@ -3388,7 +3373,7 @@ def _chk_en29052_enclosed_gas() -> Outcome:
 def _chk_en29052_resonance() -> Outcome:
     computed = float(ph.materials.natural_frequency(10.0e6, 100.0))
     expected = math.sqrt(10.0e6 / 100.0) / (2.0 * math.pi)
-    return numeric(expected, computed, 1e-6, unit="Hz", places=5)
+    return exact(expected, computed, unit="Hz", places=5)
 
 
 # --- Mechanical mobility (ISO 7626-1:2011) ---
@@ -3406,7 +3391,7 @@ _MOB_F0 = math.sqrt(_MOB_K / _MOB_M) / (2.0 * math.pi)
 )
 def _chk_iso7626_mobility_peak() -> Outcome:
     y0 = complex(ph.vibration.sdof_mobility(_MOB_F0, _MOB_M, _MOB_K, _MOB_C))
-    return numeric(1.0 / _MOB_C, abs(y0), 1e-6, unit="m/(N·s)", places=6)
+    return exact(1.0 / _MOB_C, abs(y0), unit="m/(N·s)", places=6)
 
 
 @register(
@@ -3414,6 +3399,7 @@ def _chk_iso7626_mobility_peak() -> Outcome:
     "ISO 7626-1:2011 Table 1 / 3.1.2",
     "Closed-form SDOF static receptance H(0) = 1/k  (k=8000 N/m)",
     basis=Basis.CLOSED_FORM,
+    bound="the first term the static limit neglects, at 1e-6 Hz",
 )
 def _chk_iso7626_static_receptance() -> Outcome:
     h = complex(ph.vibration.sdof_receptance(1e-6, _MOB_M, _MOB_K, _MOB_C))
@@ -3433,7 +3419,7 @@ def _chk_iso7626_reciprocity() -> Outcome:
             y, frequency=37.0, source="mobility", target="impedance"
         )
     )
-    return numeric(1.0, abs(z * y), 1e-9, expected_label="1 (= Z·Y)")
+    return exact(1.0, abs(z * y), expected_label="1 (= Z·Y)")
 
 
 # --- Heavy and soft impact sources (ISO 16283-2 / JIS A 1418-2 / ISO 717-2) ---
@@ -3463,10 +3449,9 @@ def _chk_iso717_2_annex_d_rating() -> Outcome:
             )
         )
     )
-    out = numeric(
+    out = exact(
         expected,
         res.unrounded,
-        1e-9,
         unit="dB",
         places=10,
         expected_label="55.350 66... dB (rated 55 dB)",
@@ -3511,10 +3496,9 @@ def _chk_iso16283_2_standardization_identity() -> Outcome:
     # Li,Fmax = 70 dB in a 100 m3 room at the reference T0 = 0.5 s: the Fast
     # correction term is identically zero, leaving 10 lg(100/50) = 3.0103 dB.
     res = ph.building.standardized_max_impact_level([70.0], 100.0, 0.5)
-    return numeric(
+    return exact(
         70.0 + 10.0 * math.log10(2.0),
         float(res.standardized[0]),
-        1e-9,
         unit="dB",
         places=6,
         expected_label="73.0103 dB (= 70 + 10 lg(100/50))",
@@ -3581,7 +3565,7 @@ def _chk_astm_e413_cac() -> Outcome:
 )
 def _chk_iso140_9_normalization() -> Outcome:
     dnc = ph.building.normalized_ceiling_attenuation([90.0], [50.0], 5.0)
-    return numeric(40.0 + 10.0 * math.log10(2.0), float(dnc[0]), 1e-9, unit="dB")
+    return exact(40.0 + 10.0 * math.log10(2.0), float(dnc[0]), unit="dB")
 
 
 @register(
@@ -3589,6 +3573,7 @@ def _chk_iso140_9_normalization() -> Outcome:
     "Vigran (2008) Eqs. (9.18)-(9.20)",
     "Plenum model: Eq. (9.18) converges to Eq. (9.20) as the damping vanishes",
     basis=Basis.CLOSED_FORM,
+    bound="the attenuation of 1e-5 per metre that the undamped limit neglects",
 )
 def _chk_vigran_plenum_convergence() -> Outcome:
     # Vigran prints the geometry of his own example (LS = LR = 4.75 m,
@@ -3689,7 +3674,7 @@ def _chk_hopkins_wall_tie_table() -> Outcome:
 )
 def _chk_iso10846_level() -> Outcome:
     lk = float(ph.vibration.transfer_stiffness_level(1.0e6))
-    return numeric(120.0, lk, 1e-6, unit="dB")
+    return exact(120.0, lk, unit="dB")
 
 
 @register(
@@ -3706,7 +3691,7 @@ def _chk_iso10846_indirect() -> Outcome:
             frequency=f, transmissibility=t + 0j, blocking_mass=m2
         )
     ).real
-    return numeric(expected, computed, 1e-12, rel=True, unit="N/m", places=1)
+    return exact(expected, computed, unit="N/m", places=1)
 
 
 @register(
@@ -3724,7 +3709,7 @@ def _chk_iso10846_stiffness_impedance() -> Outcome:
             k, frequency=f, source="dynamic_stiffness", target="impedance"
         )
     )
-    return numeric(abs(k), abs(1j * w * z), 1e-6, rel=True, unit="N/m", places=1)
+    return exact(abs(k), abs(1j * w * z), unit="N/m", places=1)
 
 
 @register(
@@ -3740,7 +3725,7 @@ def _chk_iso7626_2_rigid_mass_accelerance() -> Outcome:
         mass=ref.ISO7626_2_CAL_MASS_KG,
     )
     value = float(res.expected[0]) if res.passes else math.nan
-    return numeric(ref.ISO7626_2_CAL_ACCELERANCE, value, 1e-9, unit="1/kg", places=3)
+    return exact(ref.ISO7626_2_CAL_ACCELERANCE, value, unit="1/kg", places=3)
 
 
 @register(
@@ -3757,11 +3742,9 @@ def _chk_iso7626_2_rigid_mass_mobility() -> Outcome:
         quantity="mobility",
     )
     value = float(res.expected[0]) if res.passes else math.nan
-    return numeric(
+    return exact(
         1.0 / (2.0 * math.pi * 100.0 * ref.ISO7626_2_CAL_MASS_KG),
         value,
-        1e-9,
-        rel=True,
         unit="m/(N·s)",
         places=12,
     )
@@ -3801,13 +3784,8 @@ def _chk_iso7626_decade_identity() -> Outcome:
         )
     )
     ok = abs(h - ref.ISO7626_1_DECADE_COMPLIANCE) <= 1e-15
-    return numeric(
-        ref.ISO7626_1_DECADE_MOBILITY,
-        y if ok else math.nan,
-        1e-9,
-        rel=True,
-        unit="m/(N·s)",
-        places=4,
+    return exact(
+        ref.ISO7626_1_DECADE_MOBILITY, y if ok else math.nan, unit="m/(N·s)", places=4
     )
 
 
@@ -3829,6 +3807,7 @@ def _iso7626_5_sdof(zeta: float) -> tuple[float, float, float]:
     "ISO 7626-5:2019 8.6",
     "Averaged impact estimate of a 10 % resonator: mag(Y) at 40 Hz = closed form",
     basis=Basis.CLOSED_FORM,
+    bound="the averaged impact estimate of the mobility on a finite record",
 )
 def _chk_iso7626_5_averaged_estimate() -> Outcome:
     force, response = ref.sdof_gaussian_impact(0.1)
@@ -3871,9 +3850,7 @@ def _chk_iso7626_5_averaging_definition() -> Outcome:
     )
     expected = abs(complex(accelerance / (2j * math.pi * freqs[k])))
     index = int(np.argmin(np.abs(res.frequencies - 40.0)))
-    return numeric(
-        expected, float(res.magnitude[index]), 1e-9, rel=True, unit="m/(N·s)", places=7
-    )
+    return exact(expected, float(res.magnitude[index]), unit="m/(N·s)", places=7)
 
 
 @register(
@@ -3881,6 +3858,7 @@ def _chk_iso7626_5_averaging_definition() -> Outcome:
     "ISO 7626-5:2019 Annex A Formula (A.2)",
     "Exponential window on force and response: windowed accelerance = A(s + a)",
     basis=Basis.CLOSED_FORM,
+    bound="the exponential window's truncation of the record",
 )
 def _chk_iso7626_5_pole_shift() -> Outcome:
     zeta, rate = 0.005, 20.0
@@ -3909,6 +3887,7 @@ def _chk_iso7626_5_pole_shift() -> Outcome:
     "ISO 7626-5:2019 Annex A Formula (A.3)",
     "Damping of a 0.5 % resonator after a 5 1/s window, corrected by (A.3) as printed",
     basis=Basis.CLOSED_FORM,
+    bound="the modal fit of the windowed record",
 )
 def _chk_iso7626_5_formula_a3() -> Outcome:
     zeta, rate = 0.005, 5.0
@@ -3936,6 +3915,7 @@ def _chk_iso7626_5_formula_a3() -> Outcome:
     "ISO 7626-5:2019 Annex A",
     "Damping back from a 20 1/s window, the pole moved back by a: 0.5 %",
     basis=Basis.CLOSED_FORM,
+    bound="the modal fit of the windowed record",
 )
 def _chk_iso7626_5_exact_damping() -> Outcome:
     force, response = ref.sdof_gaussian_impact(0.005)
@@ -3953,6 +3933,7 @@ def _chk_iso7626_5_exact_damping() -> Outcome:
     "ISO 7626-5:2019 Annex A",
     "Corrected mobility peak of a 0.5 % resonator after a 20 1/s window = 1/c",
     basis=Basis.CLOSED_FORM,
+    bound="the modal fit of the windowed record",
 )
 def _chk_iso7626_5_corrected_peak() -> Outcome:
     zeta = 0.005
@@ -3987,8 +3968,8 @@ def _chk_iso7626_5_double_hit_notches() -> Outcome:
     zeros = bool(np.all(esd[notches] <= 1e-20 * single[notches]))
     check = ph.vibration.check_double_hit(double, fs)
     spacing = check.notch_spacing_hz if (zeros and not check.passes) else None
-    return numeric(
-        fs / shift, math.nan if spacing is None else spacing, 1e-9, unit="Hz", places=3
+    return exact(
+        fs / shift, math.nan if spacing is None else spacing, unit="Hz", places=3
     )
 
 
@@ -4003,9 +3984,7 @@ def _chk_iso7626_5_double_hit_ripple() -> Outcome:
     check = ph.vibration.check_double_hit(
         force + 0.6 * np.roll(force, 245), ref.ISO7626_5_FS_HZ
     )
-    return numeric(
-        20.0 * math.log10(1.6 / 0.4), check.ripple_db, 1e-6, unit="dB", places=3
-    )
+    return exact(20.0 * math.log10(1.6 / 0.4), check.ripple_db, unit="dB", places=3)
 
 
 @register(
@@ -4030,13 +4009,8 @@ def _chk_iso7626_5_rigid_block() -> Outcome:
         accelerance, frequencies=res.frequencies[band], mass=block_kg
     )
     worst = float(accelerance[int(np.argmax(np.abs(accelerance - 1.0 / block_kg)))])
-    return numeric(
-        1.0 / block_kg,
-        worst if check.passes else math.nan,
-        1e-12,
-        rel=True,
-        unit="1/kg",
-        places=4,
+    return exact(
+        1.0 / block_kg, worst if check.passes else math.nan, unit="1/kg", places=4
     )
 
 
@@ -4052,9 +4026,7 @@ def _chk_iso7626_5_window_end_value() -> Outcome:
         n, fs, final_value=ref.ISO7626_5_FIGURE10_FINAL_VALUE
     )
     window = ph.vibration.exponential_window(n, fs, decay_rate_per_s=rate)
-    return numeric(
-        ref.ISO7626_5_FIGURE10_FINAL_VALUE, float(window[-1]), 1e-12, places=4
-    )
+    return exact(ref.ISO7626_5_FIGURE10_FINAL_VALUE, float(window[-1]), places=4)
 
 
 @register(
@@ -4070,13 +4042,7 @@ def _chk_iso7626_5_midpoint_check() -> Outcome:
         2.0 * math.pi * 200.0 * t
     )
     check = ph.vibration.check_response_decay(record, fs, segment_s=0.01)
-    return numeric(
-        ref.ISO7626_5_RESPONSE_MIDPOINT_RATIO,
-        check.midpoint_ratio,
-        1e-9,
-        rel=True,
-        places=4,
-    )
+    return exact(ref.ISO7626_5_RESPONSE_MIDPOINT_RATIO, check.midpoint_ratio, places=4)
 
 
 @register(
@@ -4120,7 +4086,7 @@ def _chk_iso7626_5_force_spectrum_drop() -> Outcome:
     )
     sigma = ref.ISO7626_5_PULSE_SIGMA_S
     expected = 10.0 * (2.0 * math.pi * sigma) ** 2 * (500.0**2 - 1.0) / math.log(10.0)
-    return numeric(expected, check.drop_db, 1e-8, rel=True, unit="dB", places=4)
+    return exact(expected, check.drop_db, unit="dB", places=4)
 
 
 @register(
@@ -4139,7 +4105,7 @@ def _chk_iso7626_5_coherence() -> Outcome:
     )
     check = ph.vibration.check_coherence(res, frequency_range_hz=(1.0, 500.0))
     lowest = float(np.min(check.coherence)) if check.passes else math.nan
-    return numeric(1.0, lowest, 1e-9, places=6)
+    return exact(1.0, lowest, places=6)
 
 
 @register(
@@ -4178,7 +4144,7 @@ def _chk_iso7626_5_printed_limits() -> Outcome:
 )
 def _chk_iso10846_3_validity_threshold() -> Outcome:
     delta_l = 20.0 * math.log10(1.0 / ph.vibration.TRANSMISSIBILITY_LIMIT)
-    return numeric(ref.ISO10846_3_LIMIT_DELTA_L_DB, delta_l, 1e-9, unit="dB", places=1)
+    return exact(ref.ISO10846_3_LIMIT_DELTA_L_DB, delta_l, unit="dB", places=1)
 
 
 @register(
@@ -4204,12 +4170,8 @@ def _chk_iso10846_3_validity_bias() -> Outcome:
         20.0 * math.log10(ratio) <= ref.ISO10846_3_ACCURACY_DB
         and ratio - 1.0 <= ref.ISO10846_3_ACCURACY_FRACTION
     )
-    return numeric(
-        ref.ISO10846_3_LIMIT_BIAS_RATIO,
-        ratio if bias_ok else math.nan,
-        1e-9,
-        rel=True,
-        places=4,
+    return exact(
+        ref.ISO10846_3_LIMIT_BIAS_RATIO, ratio if bias_ok else math.nan, places=4
     )
 
 
@@ -4221,7 +4183,7 @@ def _chk_iso10846_3_validity_bias() -> Outcome:
 )
 def _chk_iso10846_1_blocking_force() -> Outcome:
     value = abs(complex(ph.vibration.blocking_force_ratio(1.0e5, 1.0e6)))
-    return numeric(ref.ISO10846_1_EQ6_FORCE_RATIO, value, 1e-9, places=4)
+    return exact(ref.ISO10846_1_EQ6_FORCE_RATIO, value, places=4)
 
 
 @register(
@@ -4244,19 +4206,17 @@ def _chk_iso10846_linearity() -> Outcome:
         )
     )
     # A linear element gives the same level at both drives exactly, so the
-    # difference is held at a numerical tolerance; the 1.5 dB of 7.7 c) is
+    # difference is held to machine rounding; the 1.5 dB of 7.7 c) is
     # the criterion a measured element is judged by, not a limit on this
     # closed form.
-    return numeric(
+    return exact(
         0.0,
         abs(lk_a - lk_b),
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=3,
-        expected_label=(
-            f"ΔLk = 0 dB (+/-1e-9 dB); 7.7 c) of -2 and 7.6 c) of -3 accept "
-            f"up to {ref.ISO10846_LINEARITY_TOL_DB:g} dB"
-        ),
+        expected_label=f"ΔLk = 0 dB; 7.7 c) of -2 and 7.6 c) of -3 accept "
+        f"up to {ref.ISO10846_LINEARITY_TOL_DB:g} dB",
     )
 
 
@@ -4298,9 +4258,7 @@ def _chk_iso10846_band_average_identity() -> Outcome:
     bands = ph.vibration.band_averaged_stiffness(
         frequencies=f, stiffness=np.full(f.size, _ISO10846_K + 0j)
     )
-    return numeric(
-        _ISO10846_K, float(bands.stiffness[0]), 1e-9, rel=True, unit="N/m", places=1
-    )
+    return exact(_ISO10846_K, float(bands.stiffness[0]), unit="N/m", places=1)
 
 
 @register(
@@ -4313,13 +4271,8 @@ def _chk_iso10846_band_average_rms() -> Outcome:
     f = np.array([900.0, 950.0, 1000.0, 1050.0, 1100.0])
     k = 1.0e6 * np.array([1.0, 2.0j, -3.0, 4.0, 5.0]) * np.exp(0.3j)
     bands = ph.vibration.band_averaged_stiffness(frequencies=f, stiffness=k)
-    return numeric(
-        math.sqrt(11.0) * 1.0e6,
-        float(bands.stiffness[0]),
-        1e-12,
-        rel=True,
-        unit="N/m",
-        places=1,
+    return exact(
+        math.sqrt(11.0) * 1.0e6, float(bands.stiffness[0]), unit="N/m", places=1
     )
 
 
@@ -4355,10 +4308,10 @@ def _chk_iso10846_5_massless_spring() -> Outcome:
     res = _iso10846_5_driven(np.full(_ISO10846_5_SWEEP_HZ.size, _ISO10846_K + 0j))
     deviation = float(np.max(np.abs(res.magnitude - _ISO10846_K)))
     reached = res.upper_limiting_frequency_hz is not None
-    return numeric(
+    return exact(
         0.0,
         math.inf if reached else deviation,
-        1e-6,
+        scale=1000000.0,
         unit="N/m",
         places=6,
         expected_label="0 N/m (flat |k|, no f_UL)",
@@ -4370,6 +4323,7 @@ def _chk_iso10846_5_massless_spring() -> Outcome:
     "ISO 10846-5:2008 6.2",
     "f_UL of a 1 MN/m spring under a 2 kg plate: 2 dB below the 1 Hz to 20 Hz value (closed form)",
     basis=Basis.CLOSED_FORM,
+    bound="the chord between the two sweep lines the crossing falls between",
 )
 def _chk_iso10846_5_upper_limiting_frequency() -> Outcome:
     res = _iso10846_5_mass_loaded()
@@ -4460,9 +4414,7 @@ def _chk_iso10846_4_output_mass_limit() -> Outcome:
         output_acceleration_level=[100.0],
     )
     expected = ref.ISO10846_4_OUTPUT_MASS_FACTOR * 10.0 ** ((120.0 - 100.0) / 20.0)
-    return numeric(
-        expected, float(check.mass_limit_kg[0]), 1e-12, rel=True, unit="kg", places=3
-    )
+    return exact(expected, float(check.mass_limit_kg[0]), unit="kg", places=3)
 
 
 @register(
@@ -4512,7 +4464,7 @@ def _chk_iso10846_4_rigid_block() -> Outcome:
         blocking_mass=25.0,
     )
     worst = float(np.max(np.abs(em.effective_mass_kg - 25.0)))
-    return numeric(0.0, worst, 1e-12, unit="kg", places=6)
+    return exact(0.0, worst, scale=1.0, unit="kg", places=6)
 
 
 @register(
@@ -4520,6 +4472,7 @@ def _chk_iso10846_4_rigid_block() -> Outcome:
     "ISO 10846-4:2003 Inequality (5) / ISO 10846-3:2002 Inequality (3)",
     "f3 of m2,eff = m2(1 + (f/3 kHz)²): the 1 dB crossing, 3000·√(10^(1/20) - 1) Hz",
     basis=Basis.CLOSED_FORM,
+    bound="the chord between the two sweep lines the crossing falls between",
 )
 def _chk_iso10846_4_f3() -> Outcome:
     fc, m2 = 3000.0, 20.0
@@ -4589,7 +4542,7 @@ def _chk_iso10846_5_budget() -> Outcome:
         1.5 / (2.0 * math.sqrt(3.0)),
     ]
     expected = ref.ISO10846_5_COVERAGE_FACTOR * math.sqrt(sum(t * t for t in terms))
-    return numeric(expected, budget.expanded_uncertainty_db, 1e-9, unit="dB", places=4)
+    return exact(expected, budget.expanded_uncertainty_db, unit="dB", places=4)
 
 
 @register(
@@ -4610,7 +4563,7 @@ def _chk_iso10846_5_table_b1() -> Outcome:
         linearity_uncertainty_db=lin,
     )
     expected = math.sqrt(sum(u * u for u in ref.ISO10846_5_TABLE_B1_U_DB))
-    return numeric(expected, budget.combined_uncertainty_db, 1e-9, unit="dB", places=4)
+    return exact(expected, budget.combined_uncertainty_db, unit="dB", places=4)
 
 
 # --- Sound power from surface vibration (ISO/TS 7849-1/-2) ---
@@ -4636,7 +4589,7 @@ def _chk_iso7849_power_round_trip() -> Outcome:
     eps = float(ph.emission.radiation_factor(p, s, v2))
     lv = float(ph.emission.velocity_level(math.sqrt(v2)))
     lw = float(ph.emission.radiated_sound_power_level(lv, s, radiation_factor=eps))
-    return numeric(10.0 * math.log10(p / 1e-12), lw, 1e-6, unit="dB", places=3)
+    return exact(10.0 * math.log10(p / 1e-12), lw, unit="dB", places=3)
 
 
 @register(
@@ -4647,7 +4600,7 @@ def _chk_iso7849_power_round_trip() -> Outcome:
 )
 def _chk_iso7849_impedance_term() -> Outcome:
     lw = float(ph.emission.radiated_sound_power_level(80.0, 1.0))
-    return numeric(10.0 * math.log10(411.0 / 400.0), lw - 80.0, 1e-9, unit="dB")
+    return exact(10.0 * math.log10(411.0 / 400.0), lw - 80.0, scale=80.0, unit="dB")
 
 
 # --- Structure-borne sound power of building equipment (EN 15657) ---
@@ -4666,7 +4619,7 @@ def _chk_en15657_power_balance() -> Outcome:
     )
     v2 = (1e-9) ** 2 * 10.0 ** (0.1 * lv)
     p = 2.0 * math.pi * f * eta * (m * s) * v2
-    return numeric(10.0 * math.log10(p / 1e-12), lw, 1e-6, unit="dB", places=3)
+    return exact(10.0 * math.log10(p / 1e-12), lw, unit="dB", places=3)
 
 
 @register(
@@ -4679,7 +4632,7 @@ def _chk_en15657_loss_factor() -> Outcome:
     eta = float(
         ph.building.plate_loss_factor(frequency=[1000.0], reverberation_time=0.3)[0]
     )
-    return numeric(2.2 / (1000.0 * 0.3), eta, 1e-9)
+    return exact(2.2 / (1000.0 * 0.3), eta)
 
 
 @register(
@@ -4726,7 +4679,7 @@ def _chk_en15657_conversion_chain() -> Outcome:
 )
 def _chk_iso9611_mean_velocity() -> Outcome:
     computed = float(ph.building.mean_free_velocity_level(ref.ISO9611_MEAN_LEVELS))
-    return numeric(ref.ISO9611_MEAN_EXPECTED, computed, 1e-9, unit="dB", places=4)
+    return exact(ref.ISO9611_MEAN_EXPECTED, computed, unit="dB", places=4)
 
 
 # --- Detailed per-band building prediction (ISO 12354-1/-2:2017) ---
@@ -5064,6 +5017,7 @@ def _worst_share(computed: ArrayLike, printed: ArrayLike, allowance: float) -> f
     "EN 12354-5:2009 Formula (19b/19c)",
     "Coupling term → force-source limit 10 lg(mag(Ys)/Re{Yi}) as mag(Ys) ≫ mag(Yi)",
     basis=Basis.CLOSED_FORM,
+    bound="the first term the force-source limit neglects, 2 (10/ln 10) |Yi/Ys| = 8.7e-12 dB",
 )
 def _chk_en12354_5_coupling_limit() -> Outcome:
     ys, yi = 1e-3 + 0j, 1e-15 + 0j

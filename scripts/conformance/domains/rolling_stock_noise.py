@@ -32,7 +32,7 @@ import phonometry as ph
 if TYPE_CHECKING:
     from phonometry.environment.sources.track_decay import Direction
 
-from ..registry import Basis, Outcome, count, numeric, reaches, register
+from ..registry import Basis, Outcome, count, exact, numeric, reaches, register
 
 _ROLLING_STOCK = "Railway rolling stock noise and its reference track (ISO 3095)"
 
@@ -141,15 +141,15 @@ def _chk_starting_positions() -> Outcome:
         for i, value in enumerate(ph.environment.acceleration_test_positions(length)):
             computed[f"{length:g} m, position {i + 1}"] = float(value)
     # The positions are fractions of the train length the figure dimensions
-    # exactly, so they are held at a numerical tolerance.
+    # exactly, so they are held to machine rounding.
     worst = max(abs(computed[name] - value) for name, value in expected.items())
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=1.0,
         unit="m",
         places=6,
-        expected_label=f"{len(expected)} positions of Figure 10, each +/-1e-9 m",
+        expected_label=f"{len(expected)} positions of Figure 10",
     )
 
 
@@ -257,7 +257,7 @@ def _chk_transit_exposure_level() -> Outcome:
     computed = ph.environment.transit_exposure_level(
         level, measurement_time_s=duration, pass_by_time_s=passing
     )
-    return numeric(expected, computed, 1e-12, unit="dB", places=6)
+    return exact(expected, computed, unit="dB", places=6)
 
 
 @register(
@@ -274,7 +274,7 @@ def _chk_tone_level() -> Outcome:
         np.sin(2.0 * np.pi * 1000.0 * t), fs, start_s=2.0, end_s=8.0
     )
     expected = 10.0 * math.log10(0.5 / 2.0e-5**2)
-    return numeric(expected, record_.equivalent_level, 1e-9, unit="dB", places=6)
+    return exact(expected, record_.equivalent_level, unit="dB", places=6)
 
 
 @register(
@@ -292,9 +292,7 @@ def _chk_sinusoid_roughness() -> Outcome:
         spike_removal=False,
         curvature_processing=False,
     )
-    return numeric(
-        10.0 * math.log10(4.5), spectrum.level_at(0.01), 1e-9, unit="dB", places=6
-    )
+    return exact(10.0 * math.log10(4.5), spectrum.level_at(0.01), unit="dB", places=6)
 
 
 @register(
@@ -426,7 +424,7 @@ def _chk_method_b_length() -> Outcome:
         np.cos(2.0 * np.pi * 40.0 * x), sample_spacing_m=1.0e-3
     )
     expected = 20.0 - 2.0 * ref.EN15610_FILTER_TRANSIENT_M
-    return numeric(expected, float(spectrum.record_length_m or 0.0), 1e-9, unit="m")
+    return exact(expected, float(spectrum.record_length_m or 0.0), unit="m")
 
 
 @register(
@@ -492,7 +490,7 @@ def _chk_curvature_pit() -> Outcome:
     )
     radius_um = 0.375e6
     expected = -(radius_um - math.sqrt(radius_um**2 - 6.0e3**2))
-    return numeric(expected, float(processed[1000]), 1e-9, unit="µm", places=6)
+    return exact(expected, float(processed[1000]), unit="µm", places=6)
 
 
 @register(
@@ -501,6 +499,7 @@ def _chk_curvature_pit() -> Outcome:
     "Decay rate of a response A(0) exp(-βx) sampled every millimetre over "
     "150 m, against 20 lg e^β, dB/m",
     basis=Basis.CLOSED_FORM,
+    bound="the decay sampled every 1 mm and fitted, against its rate",
 )
 def _chk_exponential_decay() -> Outcome:
     distances = np.arange(0.0, 150.0, 1.0e-3)
@@ -543,7 +542,7 @@ def _chk_annex_c() -> Outcome:
     )
     bands = len(_NOISE_BANDS_HZ)
     expected = 10.0 * math.log10(bands) - 10.0 * math.log10(bands - 1 + 10.0**-0.3)
-    return numeric(expected, verdict.level_increase, 1e-9, unit="dB", places=6)
+    return exact(expected, verdict.level_increase, scale=70.0, unit="dB", places=6)
 
 
 @register(
@@ -555,4 +554,4 @@ def _chk_annex_c() -> Outcome:
 def _chk_background() -> Outcome:
     expected = 60.0 - 10.0 * math.log10(10.0**6.0 - 10.0**5.5)
     computed = float(ph.environment.background_level_increase(60.0, 55.0))
-    return numeric(expected, computed, 1e-12, unit="dB", places=6)
+    return exact(expected, computed, unit="dB", places=6)

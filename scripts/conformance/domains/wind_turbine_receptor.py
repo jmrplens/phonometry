@@ -46,7 +46,17 @@ from phonometry._internal import weighting_tables
 from phonometry.environment.assessment import wind_turbine_receptor as wtr
 from phonometry.environment.propagation.air_absorption import air_attenuation
 
-from ..registry import Basis, Outcome, count, numeric, record, register, spelled_as
+from ..registry import (
+    LEVEL_SCALE,
+    Basis,
+    Outcome,
+    count,
+    exact,
+    numeric,
+    record,
+    register,
+    spelled_as,
+)
 
 if TYPE_CHECKING:
     from numpy.typing import ArrayLike
@@ -157,7 +167,7 @@ def _chk_k3() -> Outcome:
 def _chk_log_profile() -> Outcome:
     v_hub = 6.0 * math.log(120.0 / 0.05) / math.log(10.0 / 0.05)
     back = env.logarithmic_wind_speed(v_hub, height_m=10.0, reference_height_m=120.0)
-    return numeric(6.0, float(back), 1e-6, unit="m/s", places=6)
+    return exact(6.0, float(back), unit="m/s", places=6)
 
 
 # ---------------------------------------------------------------------------
@@ -180,12 +190,8 @@ def _chk_bin_uncertainty() -> Outcome:
     mean = 10.0 * math.log10(float(np.mean(10.0 ** (_LEVELS / 10.0))))
     s = math.sqrt(float(np.sum((_LEVELS - mean) ** 2)) / 6.0)
     u = math.sqrt(float(np.mean(_TYPE_B**2)))
-    return numeric(
-        math.hypot(s, u),
-        float(binned.combined_uncertainty_db[0]),
-        1e-6,
-        unit="dB",
-        places=6,
+    return exact(
+        math.hypot(s, u), float(binned.combined_uncertainty_db[0]), unit="dB", places=6
     )
 
 
@@ -209,10 +215,10 @@ def _chk_background() -> Outcome:
         "u_c": float(result.turbine_uncertainty_db[0]),
     }
     worst = max(abs(computed[k] - expected[k]) for k in expected)
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-6,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=6,
         computed_label=f"worst deviation {worst:.2e} dB",
@@ -227,7 +233,7 @@ def _chk_background() -> Outcome:
 )
 def _chk_three_db_rule() -> Outcome:
     result = env.turbine_sound_levels([42.0], [40.0])
-    return numeric(39.0, float(result.turbine_levels[0]), 1e-6, unit="dB", places=6)
+    return exact(39.0, float(result.turbine_levels[0]), unit="dB", places=6)
 
 
 @register(
@@ -267,7 +273,7 @@ def _chk_prediction() -> Outcome:
     propagated = float(np.sum(u_w * weights) / np.sum(weights))
     expected = math.sqrt(propagated**2 + 2.0**2 + 0.5**2)
     result = env.predicted_receptor_level(levels, u_w)
-    return numeric(expected, result.combined_uncertainty_db, 1e-6, unit="dB", places=6)
+    return exact(expected, result.combined_uncertainty_db, unit="dB", places=6)
 
 
 @register(
@@ -442,7 +448,7 @@ def _chk_c1() -> Outcome:
     )
     indoor = result.indoor_levels
     computed = math.nan if indoor is None else float(indoor[0])
-    return numeric(expected, computed, 1e-6, unit="dB", places=6)
+    return exact(expected, computed, unit="dB", places=6)
 
 
 # ---------------------------------------------------------------------------
@@ -456,7 +462,7 @@ def _chk_c1() -> Outcome:
 )
 def _chk_emergence() -> Outcome:
     result = env.sound_emergence([44.5], [41.0])
-    return numeric(3.5, float(result.emergence[0]), 1e-6, unit="dB", places=6)
+    return exact(3.5, float(result.emergence[0]), unit="dB", places=6)
 
 
 @register(
@@ -512,7 +518,7 @@ def _chk_rating() -> Outcome:
         amplitude_modulation_adjustment=4.0,
         impulsive_adjustment=1.8,
     )
-    return numeric(44.0, result.rating_level, 1e-6, unit="dB", places=6)
+    return exact(44.0, result.rating_level, unit="dB", places=6)
 
 
 def _search_khz(distance: float, temperature: float, humidity: float) -> float:
@@ -689,7 +695,7 @@ def _period(index: int) -> env.ModulationPeriod:
 )
 def _chk_period_36() -> Outcome:
     rating = oracle.IOA_PERIOD_CASES[0][3]
-    return numeric(rating or math.nan, _period(0).rating_db, 1e-6, unit="dB", places=6)
+    return exact(rating or math.nan, _period(0).rating_db, unit="dB", places=6)
 
 
 @register(
@@ -700,7 +706,7 @@ def _chk_period_36() -> Outcome:
 )
 def _chk_period_30() -> Outcome:
     rating = oracle.IOA_PERIOD_CASES[1][3]
-    return numeric(rating or math.nan, _period(1).rating_db, 1e-6, unit="dB", places=6)
+    return exact(rating or math.nan, _period(1).rating_db, unit="dB", places=6)
 
 
 @register(
@@ -740,16 +746,14 @@ def _chk_period_frequencies() -> Outcome:
         if got_mean is None or got_mode is None
         else max(abs(got_mean - mean), abs(got_mode - mode))
     )
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=1.0,
         unit="Hz",
         places=9,
         expected_label=f"mean {mean:.4f} Hz, mode {mode:.2f} Hz",
-        computed_label=(
-            "not rated"
-            if got_mean is None or got_mode is None
-            else f"mean {got_mean:.4f} Hz, mode {got_mode:.2f} Hz"
-        ),
+        computed_label="not rated"
+        if got_mean is None or got_mode is None
+        else f"mean {got_mean:.4f} Hz, mode {got_mode:.2f} Hz",
     )

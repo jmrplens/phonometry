@@ -33,7 +33,7 @@ from phonometry.speech.sti import (
     _sti_from_mtf,
 )
 
-from ..registry import Basis, Outcome, _fmt, mask, numeric, register
+from ..registry import Basis, Outcome, _fmt, exact, mask, numeric, register
 from .levels import _FS
 
 if TYPE_CHECKING:
@@ -55,7 +55,7 @@ def _chk_sti_weighting_pair() -> Outcome:
     mtf = np.zeros((_NUM_STI_BANDS, _NUM_MOD_FREQS))
     mtf[[2, 3], :] = 1.0
     computed = float(_sti_from_mtf(mtf).sti)
-    return numeric(0.398, computed, 1e-9, places=4)
+    return exact(0.398, computed, places=4)
 
 
 @register(
@@ -67,7 +67,7 @@ def _chk_sti_weighting_pair() -> Outcome:
 def _chk_sti_uniform() -> Outcome:
     mtf = np.full((_NUM_STI_BANDS, _NUM_MOD_FREQS), 0.5)
     computed = float(_sti_from_mtf(mtf).sti)
-    return numeric(0.5, computed, 1e-4, places=4)
+    return exact(0.5, computed, places=4)
 
 
 @register(
@@ -663,6 +663,7 @@ def _pair_attenuations(ratio: float) -> list[tuple[float, int, int]]:
     "IEC 60268-16:2020 A.3.2",
     "Analysis bands: attenuation at the 14 band edges",
     basis=Basis.CLOSED_FORM,
+    bound="the digital octave filters, whose roll-offs are complementary only to their design accuracy",
 )
 def _chk_sti_pair_edges() -> Outcome:
     # A.3.2 on the octave filters of the indirect method: "the roll-offs of
@@ -814,16 +815,16 @@ def _chk_golay_complementary() -> Outcome:
     acorr = np.fft.irfft(
         np.abs(np.fft.rfft(a)) ** 2 + np.abs(np.fft.rfft(b)) ** 2, length
     )
-    peak_ok = abs(acorr[0] - 2.0 * length) <= 1e-8
-    sidelobe = float(np.max(np.abs(acorr[1:])))
-    if not peak_ok:
-        return numeric(2.0 * length, float(acorr[0]), 1e-8, places=4)
-    return numeric(
+    peak = exact(2.0 * length, float(acorr[0]), places=4)
+    if not peak.passed:
+        return peak
+    # The sidelobes are differences of products of the peak's size, 2L.
+    return exact(
         0.0,
-        sidelobe,
-        1e-10,
+        float(np.max(np.abs(acorr[1:]))),
+        scale=2.0 * length,
         places=6,
-        expected_label="0 (algebraic identity, +/-1e-10)",
+        expected_label="0 (algebraic identity)",
     )
 
 
@@ -842,9 +843,7 @@ def _chk_golay_recovery() -> Outcome:
     expected = np.zeros(pair[0].size)
     expected[delay] = gain
     err = float(np.max(np.abs(np.asarray(res) - expected)))
-    return numeric(
-        0.0, err, 1e-13, places=6, expected_label="0 (machine precision, +/-1e-13)"
-    )
+    return exact(0.0, err, scale=1.0, places=6, expected_label="0 (machine precision)")
 
 
 def _sysmeas_inverse() -> InverseFilterResult:
@@ -869,9 +868,7 @@ def _chk_kirkeby_in_band() -> Outcome:
     power = np.abs(res.response_spectrum[band]) ** 2
     residue = res.regularization[band] / (power + res.regularization[band])
     err = float(np.max(np.abs((1.0 - product) - residue)))
-    return numeric(
-        0.0, err, 1e-12, places=6, expected_label="0 (closed form, +/-1e-12)"
-    )
+    return exact(0.0, err, scale=1.0, places=6, expected_label="0 (closed form)")
 
 
 @register(

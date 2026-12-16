@@ -33,7 +33,16 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, count, half_unit, numeric, record, register
+from ..registry import (
+    Basis,
+    Outcome,
+    count,
+    exact,
+    half_unit,
+    numeric,
+    record,
+    register,
+)
 
 if TYPE_CHECKING:
     from phonometry.vibration.human.exposure import WeightingName
@@ -79,12 +88,10 @@ def _register_table_4() -> None:
                 printed: str = printed,
             ) -> Outcome:
                 built = ph.vibration.TRANSITION_FREQUENCIES_HZ[weighting][index - 1]
-                return numeric(
+                return exact(
                     10.0 ** (exponent / 10.0),
                     built,
-                    _EXACT_POWER_RTOL,
                     unit="Hz",
-                    rel=True,
                     places=6,
                     expected_label=f"10^({exponent}/10) Hz ({printed})",
                 )
@@ -603,10 +610,10 @@ def _chk_constant_group_delay() -> Outcome:
     computed = ph.vibration.characteristic_phase_deviation(
         frequencies=frequencies, phase_deviation_deg=deviation
     )
-    return numeric(
+    return exact(
         0.0,
         float(np.max(np.abs(computed))),
-        1e-9,
+        scale=1433.0,
         unit="deg",
         places=9,
         expected_label="0 deg for any constant delay",

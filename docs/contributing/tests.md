@@ -767,11 +767,12 @@ row = numeric(printed, computed, 0.05 + 1e-9)  # a limit no page printed
 <a id="t30"></a>
 ### T30. Declare where every conformance row's limit comes from, in the basis vocabulary
 
-**Why.** The report prints for every row the window its value has to fall in and the share of it the row spends, and neither means anything to a reader who cannot tell a half unit of a printed digit from a clause's tolerance or a numerical one: 100 % used is a defect under a clause and the expected outcome for the worst of 384 printed cells, which spends about N/(N+1) of its allowance where the library is exact. So every row names its basis in `register(..., basis=...)`, from a closed vocabulary (`Basis` of `scripts/conformance/registry.py`): `PRINTED_DIGIT`, half a unit of the last digit the source prints, with `numeric(..., printed="26.0")` where the source writes a trailing zero the float drops; `CLAUSE`, a clause's tolerance, with `clause=` where it is not the clause the citation names; `CLOSED_FORM`, a closed form at a numerical tolerance, at most `NUMERICAL_CEILING` (1e-4) of the larger of 1 and the value (a relative tolerance at most `NUMERICAL_CEILING` itself), its expected value the form evaluated in the row and never a decimal written out by hand; `PROPAGATED`, a limit carried from the half units of `terms=` rounded printed inputs; `WORST_OF_CELLS`, the worst of N printed cells each at half a unit, N counted in the builder (`numeric(..., cells=..., printed=cell_print(table))`, with `share=True` where the deviation is the worst cell's share of its allowance; `printed_share` sets both); `SIMULATION`, a simulation or an estimate at the error of its own method (a grid convergence index, the sampling error of its draws, an estimator's bias); `MASK`, a band a clause states; `RECORD`, a fact compared exactly, which is also what a library constant transcribed from the source is; `REFERENCE_IMPLEMENTATION`, the value a reference implementation computes when run as the source prints it, the program published with the source or an independent implementation of its text, named with `clause=`, at the precision that implementation gives its result to or, read unrounded, at a numerical tolerance. A limit is never fitted to what a run measured: where the source states the value a calibration has to reach and the text as printed misses it, the row compares with an independent implementation of that text, and the miss goes to the errata registry. A name the tolerance contradicts is worse than none, because the report prints it as the reason the window is as wide as it is: a printed digit whose limit is not half a unit of the last digit the source prints, a worst of one cell, a closed form at a limit no numerical error reaches or whose deviation is only the rounding of a hand-written expected value, a clause with no clause, a reference implementation that names none. A row whose basis names a limit publishes it: an `Outcome` built by hand around a `numeric(...)` drops the tolerance the report prints the window from, so a row that adds a condition keeps the outcome and changes its verdict with `dataclasses.replace`.
+**Why.** The report prints for every row the window its value has to fall in and the share of it the row spends, and neither means anything to a reader who cannot tell a half unit of a printed digit from a clause's tolerance or a numerical one: 100 % used is a defect under a clause and the expected outcome for the worst of 384 printed cells, which spends about N/(N+1) of its allowance where the library is exact. So every row names its basis in `register(..., basis=...)`, from a closed vocabulary (`Basis` of `scripts/conformance/registry.py`): `PRINTED_DIGIT`, half a unit of the last digit the source prints, with `numeric(..., printed="26.0")` where the source writes a trailing zero the float drops; `CLAUSE`, a clause's tolerance, with `clause=` where it is not the clause the citation names; `CLOSED_FORM`, a closed form, its expected value the form evaluated in the row and never a decimal written out by hand, whose limit is derived rather than chosen: where the computation has no error of method of its own (no limit taken at a finite parameter, truncated series, quadrature, grid, time step, finite difference, iteration stopped on a tolerance, estimator or window), the row is built with `exact(expected, computed)` and judged at machine rounding, `ROUNDING_MULTIPLE` (32) times `MACHINE_EPSILON` of `S = max(|expected|, scale)`, with `scale=` the magnitude of the operands it subtracts or compares wherever the expected value is 0 or a small difference of larger quantities (`LEVEL_SCALE` for levels in decibels), and the report shows it exact (machine rounding); where the computation has an error of method, the row states its bound and where the bound comes from with `register(..., bound=...)` (the first neglected term, the next term of a series or its grid convergence index, the trapezoid h^2 term or the quadrature's error estimate, h^2 f'''/6 + eps f/h of a finite difference, the solver's tolerance on both sides, an estimator's bias or a filter's response, the rounding of an FFT carried to its bin, rounding times the condition number), at a tolerance no tighter than machine rounding and at most `NUMERICAL_CEILING` (1e-4) of the larger of 1 and the value (a relative tolerance at most `NUMERICAL_CEILING` itself); `PROPAGATED`, a limit carried from the half units of `terms=` rounded printed inputs; `WORST_OF_CELLS`, the worst of N printed cells each at half a unit, N counted in the builder (`numeric(..., cells=..., printed=cell_print(table))`, with `share=True` where the deviation is the worst cell's share of its allowance; `printed_share` sets both); `SIMULATION`, a simulation or an estimate at the error of its own method (a grid convergence index, the sampling error of its draws, an estimator's bias); `MASK`, a band a clause states; `RECORD`, a fact compared exactly, which is also what a library constant transcribed from the source is; `REFERENCE_IMPLEMENTATION`, the value a reference implementation computes when run as the source prints it, the program published with the source or an independent implementation of its text, named with `clause=`, at the precision that implementation gives its result to or, read unrounded, at a numerical tolerance. A limit is never fitted to what a run measured: where the source states the value a calibration has to reach and the text as printed misses it, the row compares with an independent implementation of that text, and the miss goes to the errata registry. A name the tolerance contradicts is worse than none, because the report prints it as the reason the window is as wide as it is: a printed digit whose limit is not half a unit of the last digit the source prints, a worst of one cell, a closed form at a tolerance chosen by hand with no stated bound, at a stated bound below machine rounding or above any numerical error, or whose deviation is only the rounding of a hand-written expected value, a clause with no clause, a reference implementation that names none. A row whose basis names a limit publishes it: an `Outcome` built by hand around a `numeric(...)` drops the tolerance the report prints the window from, so a row that adds a condition keeps the outcome and changes its verdict with `dataclasses.replace`.
 
 **Do**
 
 ```python
+import math
 import pathlib
 import sys
 
@@ -779,7 +780,7 @@ import phonometry
 
 checkout = pathlib.Path(phonometry.__file__).resolve().parents[2]
 sys.path.insert(0, str(checkout / "scripts"))  # a script in scripts/ has it already
-from conformance.registry import Basis, Outcome, numeric, register
+from conformance.registry import Basis, Outcome, exact, numeric, register
 
 
 @register(
@@ -791,6 +792,19 @@ from conformance.registry import Basis, Outcome, numeric, register
 def _row() -> Outcome:
     # -1.9 printed: half a unit of its last digit
     return numeric(-1.9, -1.9137, 0.05, unit="dB", places=2)
+
+
+@register(
+    "Example",
+    "ISO 3382-1:2009 Annex A (informative) Eq. (A.14)",
+    "Early lateral energy fraction of one reflection at 45 degrees",
+    basis=Basis.CLOSED_FORM,
+)
+def _exact_row() -> Outcome:
+    # Early energy 1 + 0.25, its lateral share 0.25 cos^2(45 deg); no error
+    # of method, so the limit is machine rounding and no tolerance is chosen
+    expected = 0.25 * math.cos(math.radians(45.0)) ** 2 / 1.25
+    return exact(expected, 0.1, places=6)
 ```
 
 **Don't**
@@ -800,6 +814,11 @@ def _row() -> Outcome:
 @register("Example", "ISO 1:2020 Table 1", "Level, dB", basis=Basis.PRINTED_DIGIT)
 def _row() -> Outcome:
     return numeric(-1.93, -1.9137, 0.05, unit="dB")  # 0.05 is no half unit of -1.93
+
+
+@register("Example", "ISO 1:2020 Eq. (1)", "Ratio", basis=Basis.CLOSED_FORM)
+def _closed_row() -> Outcome:
+    return numeric(0.1, ratio(), 1e-12)  # 1e-12 chosen by hand, from no bound
 ```
 
 **Enforced by:** `scripts/check_conformance_basis.py`, `make conformance-basis`, `CI: guards-package/conformance-basis`, `tests/test_check_conformance_basis.py`

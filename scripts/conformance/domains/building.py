@@ -802,14 +802,28 @@ def _chk_iso3382_1_definition_band() -> Outcome:
 @register(
     "Room & building acoustics",
     "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
-    "Centre time of two impulses 100 ms apart in the 125 Hz octave",
-    basis=Basis.SIMULATION,
+    "Centre time of two impulses 100 ms apart in the 125 Hz octave, within the "
+    "10 ms just noticeable difference of ISO 3382-1:2009 Table A.1",
+    basis=Basis.CLAUSE,
+    clause="ISO 3382-1:2009 Table A.1",
 )
 def _chk_iso3382_1_centre_time_band() -> Outcome:
     # The centre of gravity of energies 1 at 0 and 0.25 at 100 ms is
-    # 0.025/1.25 s = 20 ms after the direct sound. Measured 19.993 ms.
+    # 0.025/1.25 s = 20 ms after the direct sound. The octave filter rings on
+    # both impulses and moves the centre by how it rings, which the standard
+    # does not fix, as in the decay time rows above; the figure ISO 3382-1
+    # prints for the centre time is its just noticeable difference, 10 ms in
+    # Table A.1.
     res = _band_parameters(_OCTAVE_125, _two_impulses())
-    return numeric(20.0, 1000.0 * float(res.ts[0]), 0.1, unit="ms", places=3)
+    return numeric(20.0, 1000.0 * float(res.ts[0]), 10.0, unit="ms", places=3)
+
+
+#: Relative numerical tolerance of the two rows below. A band integrated
+#: whole holds all the energy the filter passes of each arrival, so the ratio
+#: of the two is the ratio of their squared amplitudes whatever the filter,
+#: and the library meets it to a few units of 1e-16 of the value: rounding.
+#: 1e-9 of the value keeps six orders above that, a numerical tolerance.
+_WHOLE_BAND_TOLERANCE = 1e-9
 
 
 def _reflection_at_200_ms(amplitude: float) -> np.ndarray:
@@ -831,6 +845,7 @@ def _reflection_at_200_ms(amplitude: float) -> np.ndarray:
     "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
     "Centre time of a reflection of half the amplitude 200 ms after the direct "
     "sound, in the 1 kHz octave, the record ending on it",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3382_1_centre_time_of_separate_arrivals() -> Outcome:
     # Energies 1 at 0 and 0.25 at 200 ms: Ts = 0.05/1.25 s = 40 ms. A record
@@ -839,7 +854,13 @@ def _chk_iso3382_1_centre_time_of_separate_arrivals() -> Outcome:
     # integrated whole. A line fitted through the ringing of the two
     # impulses and continued past the record read 1016 ms.
     res = _band_parameters(_OCTAVE_1K, _reflection_at_200_ms(0.5))
-    return numeric(40.0, 1000.0 * float(res.ts[0]), 0.01, unit="ms", places=4)
+    return numeric(
+        40.0,
+        1000.0 * float(res.ts[0]),
+        _WHOLE_BAND_TOLERANCE * 40.0,
+        unit="ms",
+        places=4,
+    )
 
 
 @register(
@@ -847,6 +868,7 @@ def _chk_iso3382_1_centre_time_of_separate_arrivals() -> Outcome:
     "ISO 3382-1:2009 Annex A (informative) Eq. (A.11)",
     "D50 of a reflection of 0.3 of the amplitude 200 ms after the direct "
     "sound, in the 1 kHz octave, forward analysis, the record ending on it",
+    basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3382_1_definition_of_separate_arrivals() -> Outcome:
     # Early energy 1 of a total 1.09: D50 = 0.91743. Filtered forward, the
@@ -856,7 +878,7 @@ def _chk_iso3382_1_definition_of_separate_arrivals() -> Outcome:
     res = _band_parameters(
         _OCTAVE_1K, _reflection_at_200_ms(0.3), decay_filtering="forward"
     )
-    return numeric(1.0 / 1.09, float(res.d50[0]), 1e-4, places=5)
+    return numeric(1.0 / 1.09, float(res.d50[0]), _WHOLE_BAND_TOLERANCE, places=5)
 
 
 @register(

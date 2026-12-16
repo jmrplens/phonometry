@@ -411,13 +411,13 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   field was thinned to about 400 heights and the level was that of the
   nearest one: with a 600 m grid at 250 Hz a receiver at 1 m read the level
   at 1.44 m, 0.34 dB off. Every height of the grid is kept, and between two
-  the pressure amplitude is interpolated; over grassland at 250 Hz and 500 m
-  the level is within 0.01 dB of Weyl-Van der Pol for grid tops from 80 m to
-  1200 m. The field takes more memory with it, and on the default grid, whose
-  steps follow the wavelength, the memory grows with the square of the
-  frequency: about 70 MB at 1 kHz where it took 10 MB, 1.1 GB at 4 kHz and
-  4.4 GB at 8 kHz where it took 75 MB. A smaller `max_range` or
-  `max_height_m` bounds it.
+  the relative amplitude, the pressure over the free-field pressure, is
+  interpolated; over grassland at 250 Hz and 500 m the level is within
+  0.01 dB of Weyl-Van der Pol for grid tops from 80 m to 1200 m. The field
+  takes more memory with it, and on the default grid, whose steps follow the
+  wavelength, the memory grows with the square of the frequency: about 70 MB
+  at 1 kHz where it took 10 MB, 1.1 GB at 4 kHz and 4.4 GB at 8 kHz where it
+  took 75 MB. A smaller `max_range` or `max_height_m` bounds it.
 - **The rotorcraft chain attenuates each band by the SAE method and weights it
   with the A values of IEC 61672-1 Table 3, as ECAC Doc 32 states.**
   `atmospheric_adjustment` and the event chain took the pure-tone attenuation

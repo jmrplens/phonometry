@@ -476,6 +476,33 @@ def test_pe_real_impedance_ground() -> None:
     assert pe.level_at_height(2.0)[i] == pytest.approx(oracle, abs=0.01)
 
 
+@pytest.mark.parametrize("impedance", [complex(0.004, 0.004), complex(0.005, 0.005)])
+def test_pe_very_soft_ground(impedance: complex) -> None:
+    # A ground of very low impedance puts beta = k0/Z far from the grid: at
+    # Z = 0.004 + 0.004i on the default range step, P(beta) underflows to zero
+    # while e^u overflows, and taking the reflected term as its u = 0 limit
+    # turned R(0) = -1 into +1, a near pressure-release ground into a rigid
+    # one (+5.9 dB at 200 m where Z = 0.005 + 0.005i reads -12.0 dB).
+    pe = atmospheric_parabolic_equation(
+        343.0,
+        _flat_profile(),
+        source_height_m=2.0,
+        impedance=impedance,
+        max_range=300.0,
+        max_height_m=150.0,
+    )
+    i = int(np.argmin(np.abs(pe.ranges - 250.0)))
+    oracle = ground_effect(
+        np.array([343.0]),
+        2.0,
+        2.0,
+        float(pe.ranges[i]),
+        impedance=impedance,
+        fluid=ABSORBER_AIR,
+    ).excess_attenuation[0]
+    assert pe.level_at_height(2.0)[i] == pytest.approx(oracle, abs=0.01)
+
+
 def test_pe_level_at_receiver_height_on_a_tall_grid() -> None:
     # Every node is stored, and the level between two is interpolated: on a
     # 600 m grid the stored rows stood 1.37 m apart and the level at 1 m was

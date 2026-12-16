@@ -233,11 +233,12 @@ AtmosphericPEResult.level_at_height(height_m: float) -> NDArray[np.float64]
 
 Relative sound level versus range at the height `height_m`.
 
-Between two heights of the grid the pressure amplitude is interpolated
-linearly and the level read from it; at a height of the grid the level
-is the one stored there. Below the lowest height of the grid (half a
-step above the ground) and above the highest, the level is that of the
-nearest one.
+Between two heights of the grid the relative amplitude
+$10^{L/20}$, the pressure over the free-field pressure at each
+of the two heights, is interpolated linearly and the level read from
+it; at a height of the grid the level is the one stored there. Below
+the lowest height of the grid (half a step above the ground) and above
+the highest, the level is that of the nearest one.
 
 **Parameters**
 

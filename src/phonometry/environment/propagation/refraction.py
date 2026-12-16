@@ -694,11 +694,12 @@ class AtmosphericPEResult(OwnsArrays):
     def level_at_height(self, height_m: float) -> NDArray[np.float64]:
         """Relative sound level versus range at the height ``height_m``.
 
-        Between two heights of the grid the pressure amplitude is interpolated
-        linearly and the level read from it; at a height of the grid the level
-        is the one stored there. Below the lowest height of the grid (half a
-        step above the ground) and above the highest, the level is that of the
-        nearest one.
+        Between two heights of the grid the relative amplitude
+        :math:`10^{L/20}`, the pressure over the free-field pressure at each
+        of the two heights, is interpolated linearly and the level read from
+        it; at a height of the grid the level is the one stored there. Below
+        the lowest height of the grid (half a step above the ground) and above
+        the highest, the level is that of the nearest one.
 
         :param height_m: Height above the ground, in metres.
         :return: The relative level at each range, in dB re free field.
@@ -1034,13 +1035,24 @@ def _reflected_propagator(
         # left out rather than made infinite.
         q = np.where(np.isfinite(q), q, 0.0)
         u = 1j * dr * q * near
-        # expm1(u)/u is accurate down to the smallest u; at u = 0 it is 1.
-        phi = np.expm1(u) / u
+        # The product form only earns its keep near the pole, where P(kz) and
+        # P(beta) agree to many digits; there |u| <= 1, and expm1(u)/u is
+        # accurate down to the smallest u (at u = 0 it is 1). Away from the
+        # pole the difference is taken as it stands: on a ground of very low
+        # impedance P(beta) underflows to zero while e^u overflows, and the
+        # product of the two is the whole reflected term, not its u = 0 limit.
+        close = np.abs(u) <= 1.0
+        u_close = np.where(close, u, 1.0)
+        phi = np.expm1(u_close) / u_close
         phi = np.where(np.isfinite(phi), phi, 1.0)
-    return np.asarray(
-        np.exp(1j * dr * (sq - ka)) - 2.0 * beta * p_beta * phi * 1j * dr * q,
-        dtype=np.complex128,
-    )
+        near_far = np.where(close, 1.0, near)
+        propagator = np.exp(1j * dr * (sq - ka))
+        divided = np.where(
+            close,
+            p_beta * phi * 1j * dr * q,
+            (propagator - p_beta) / near_far,
+        )
+    return np.asarray(propagator - 2.0 * beta * divided, dtype=np.complex128)
 
 
 def _absorbing_strength(frequency: float) -> float:

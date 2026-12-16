@@ -135,18 +135,18 @@ concordancia con las fuentes publicadas:
   la atenuación «por km»:** la tabla, titulada «Tabulated values of one-third
   octave band atmospheric attenuation per km propagation distance», sigue a la
   frase que deduce la atenuación de banda con «the SAE method by Rickley et
-  al.», y cada una de sus 31 celdas es $1.021376$ veces la Ec. (27) en la
+  al.», y cada una de sus 31 celdas es $1{,}021376$ veces la Ec. (27) en la
   frecuencia nominal de la banda, por km, redondeada a la décima. Ese factor,
-  $0.867942\,(1 + 0.111761 \cdot 0.95824)^{1.6}$, es la pendiente con atenuación
-  nula de la asignación SAE de SAE ARP 5534, Ec. (7). La asignación no es
+  $0{,}867942\,(1 + 0{,}111761 \cdot 0{,}95824)^{1{,}6}$, es la pendiente con
+  atenuación nula de la asignación SAE de SAE ARP 5534, Ec. (7). La asignación no es
   proporcional a la distancia, así que su pendiente es el único valor por km
-  que tiene; en un trayecto de 1 km, sobre la misma Ec. (27), da 6.27 dB a
-  1 kHz, que el 6.3 impreso cubre, y 88.1 dB a 10 kHz, donde la tabla imprime
-  101.0. Aplicada de forma lineal a lo largo del trayecto, la tabla deja la
+  que tiene; en un trayecto de 1 km, sobre la misma Ec. (27), da 6,27 dB a
+  1 kHz, que el 6,3 impreso cubre, y 88,1 dB a 10 kHz, donde la tabla imprime
+  101,0. Aplicada de forma lineal a lo largo del trayecto, la tabla deja la
   aproximación del R22 sobre suelo duro de los casos de verificación NORAH2
-  0.053 dB por debajo de su historial impreso en media más allá de 1.5 km, y
-  la pendiente por el coeficiente de ISO 9613-1, 0.035 dB por debajo; la
-  asignación aplicada al trayecto en exceso la deja 0.001 dB por encima. Sin
+  0,053 dB por debajo de su historial impreso en media más allá de 1,5 km, y
+  la pendiente por el coeficiente de ISO 9613-1, 0,035 dB por debajo; la
+  asignación aplicada al trayecto en exceso la deja 0,001 dB por encima. Sin
   registrar como errata porque la cifra por km de una asignación que no
   escala con la distancia solo puede ser su pendiente, y la Figura 5 dibuja la
   curva de banda de la tabla por encima de la tonal, con final cerca de

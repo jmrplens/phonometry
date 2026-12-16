@@ -187,7 +187,7 @@
         "site/src/content/docs/es/start/why-phonometry.mdx"
       ],
       "sources": [".github/badges/conformance-summary.svg", "site/src/data/conformance-stats.mjs"],
-      "counts": { "errataEntries": { "file": "docs/ERRATA.md", "lines": "^## .+$" } }
+      "counts": { "errataEntries": { "file": "docs/ERRATA.md", "lines": "^## (?!Related source properties that are not errata$).+$" } }
     },
     {
       "_why": "The glossary is its data module, rendered.",

@@ -34,7 +34,7 @@ import reference_data as ref
 
 from phonometry import environment
 
-from ..registry import Outcome, count, record, register
+from ..registry import Outcome, count, numeric, record, register
 
 _QA = "Outdoor sound software quality assurance (ISO 17534-1)"
 
@@ -178,11 +178,21 @@ def _chk_table_b2_tolerance() -> Outcome:
 
     Read against the tolerance the library publishes for Table A.5, so the
     constant a user builds limits with is the one the printed form was built
-    with. Compared to the hundredth of a decibel the form prints.
+    with. Each width is held to half a unit of the hundredth of a decibel the
+    form prints its limits to.
     """
-    width = round(2.0 * environment.CERTIFIED_RESULT_TOLERANCE_DB, 2)
-    matching = sum(
-        round(upper - lower, 2) == width
-        for _, upper, lower, _ in ref.ISO17534_1_TABLE_B2
+    width = 2.0 * environment.CERTIFIED_RESULT_TOLERANCE_DB
+    worst = max(
+        abs((upper - lower) - width) for _, upper, lower, _ in ref.ISO17534_1_TABLE_B2
     )
-    return count(matching, len(ref.ISO17534_1_TABLE_B2), subject="rows of Table B.2")
+    return numeric(
+        0.0,
+        worst,
+        0.005,
+        unit="dB",
+        places=4,
+        expected_label=(
+            f"{len(ref.ISO17534_1_TABLE_B2)} rows of Table B.2, each "
+            f"{width:g} dB wide within half a unit of the printed hundredth"
+        ),
+    )

@@ -88,6 +88,7 @@ printed graphs need.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 
 import numpy as np
@@ -121,32 +122,36 @@ def _budget_d1() -> metrology.ComparisonUncertaintyBudget:
 )
 def _chk_d1_components() -> Outcome:
     """Each semi-range over the square root of 3 and the reference's expanded
-    uncertainty over 2, to the three decimals the table prints. The eighth
-    row, the repeatability, states no value and prints its standard
-    uncertainty alone, so there is nothing to derive it from.
+    uncertainty over 2, against half a unit of the three decimals the table
+    prints. The eighth row, the repeatability, states no value and prints its
+    standard uncertainty alone, so there is nothing to derive it from. The
+    stated values and divisors are the table's own and are held exactly.
     """
     table = metrology.IEC61094_5_TABLE_D1
-    matching = 0
+    worst = 0.0
+    stated_as_printed = True
     for key, (stated, divisor) in ref.IEC61094_5_TABLE_D1_STATED.items():
         row = table[key]
         printed = ref.IEC61094_5_TABLE_D1_STANDARD_DB[key]
         if row.stated_uncertainty_db is None or row.divisor is None:
+            stated_as_printed = False
             continue
-        if (
-            math.isclose(row.stated_uncertainty_db, stated, rel_tol=1e-12)
-            and math.isclose(row.divisor, divisor, rel_tol=1e-12)
-            and math.isclose(
-                round(row.stated_uncertainty_db / row.divisor, 3),
-                printed,
-                abs_tol=1e-12,
-            )
-        ):
-            matching += 1
-    return count(
-        matching,
-        len(ref.IEC61094_5_TABLE_D1_STATED),
-        subject="components of Table D.1",
+        stated_as_printed &= math.isclose(
+            row.stated_uncertainty_db, stated, rel_tol=1e-12
+        ) and math.isclose(row.divisor, divisor, rel_tol=1e-12)
+        worst = max(worst, abs(row.stated_uncertainty_db / row.divisor - printed))
+    out = numeric(
+        0.0,
+        worst,
+        0.0005,
+        unit="dB",
+        places=5,
+        expected_label=(
+            f"{len(ref.IEC61094_5_TABLE_D1_STATED)} components of Table D.1, each "
+            "within half a unit of its third decimal"
+        ),
     )
+    return dataclasses.replace(out, passed=out.passed and stated_as_printed)
 
 
 @register(
@@ -199,15 +204,22 @@ def _chk_d3_linear() -> Outcome:
     values are very small, the result would be essentially the same". The
     page prints no value for it; the printed column, each component taken to
     10**(u/20) - 1, combined in quadrature and taken back by 20 lg(1 + r),
-    gives 0.043 614 dB, 0.000 055 dB below the combination in decibels.
+    gives 0.043 614 dB, 0.000 055 dB below the combination in decibels. The
+    row evaluates that closed form on the printed column and holds the
+    library to it at a numerical tolerance.
     """
+    linear = math.sqrt(
+        sum(
+            (10.0 ** (u / 20.0) - 1.0) ** 2
+            for u in ref.IEC61094_5_TABLE_D1_STANDARD_DB.values()
+        )
+    )
     return numeric(
-        ref.IEC61094_5_D3_LINEAR_COMBINED_DB,
+        20.0 * math.log10(1.0 + linear),
         _budget_d1().linear_combined_uncertainty_db,
-        0.000001,
+        1e-12,
         unit="dB",
         places=6,
-        expected_label="0.043614 dB (0.043669 dB in decibels)",
     )
 
 
@@ -302,28 +314,30 @@ def _chk_diameter_model_table_a1() -> Outcome:
 @register(
     _IEC61094,
     "IEC 61094-5:2016 6.5, Table A.1 and its NOTE; Barham et al. (2014) Table 1",
-    "Largest deviation of the model at the reference air of clause 4 from Table A.1, against a tenth of the 10 % its NOTE allows",
+    "Largest share of its NOTE's 10 % the model at the reference air of clause 4 spends against a row of Table A.1",
 )
 def _chk_diameter_model_reference_air() -> Outcome:
     """At 23.0 °C, 101.325 kPa and 50 % the speed of sound of the
-    IEC 61094-2 Annex F air is 345.87 m/s; the model is then within
-    0.0093 dB of every row of Table A.1, at 20 kHz, inside 0.014 dB, a tenth
-    of the expanded uncertainty the NOTE gives the largest correction.
+    IEC 61094-2 Annex F air is 345.87 m/s. Each row of Table A.1 is held to
+    the expanded uncertainty its NOTE gives it, 10 % of the correction, and
+    never narrower than half a unit of the printed thousandth; the row
+    reports the one that spends the largest share.
     """
     printed = {1000.0 * khz: value for khz, value in ref.IEC61094_5_TABLE_A1_DB.items()}
     result = _ws3_model(list(printed))
-    worst = float(
-        np.max(np.abs(np.asarray(result.correction) - np.array(list(printed.values()))))
+    table = np.array(list(printed.values()))
+    model = np.asarray(result.correction)
+    limits = np.maximum(
+        ref.IEC61094_5_TABLE_A1_RELATIVE_EXPANDED * np.abs(table), 0.0005
     )
-    limit = 0.1 * ref.IEC61094_5_TABLE_A1_RELATIVE_EXPANDED * 1.443
+    i = int(np.argmax(np.abs(model - table) / limits))
     return numeric(
-        0.0,
-        worst,
-        limit,
+        float(table[i]),
+        float(model[i]),
+        float(limits[i]),
         unit="dB",
         places=4,
-        expected_label="Table A.1, within 0.0144 dB (a tenth of 10 % of 1.443 dB)",
-        computed_label=f"max deviation {worst:.4f} dB",
+        computed_label=f"{float(model[i]):.4f} dB at {list(printed)[i]:g} Hz",
     )
 
 
@@ -682,7 +696,8 @@ def _chk_impedance_semi_range() -> Outcome:
     """Table D.1: "At 2 kHz, the semi-range of this component is 0,005 dB
     with a rectangular distribution. This is equivalent to a standard
     uncertainty of 0,005/sqrt(3) dB = 0,003 dB": a pressure ratio of
-    0.005 dB, as the library carries it, to the three decimals printed.
+    0.005 dB, as the library carries it, against half a unit of the three
+    decimals printed.
     """
     stated, divisor = ref.IEC61094_5_TABLE_D1_STATED["impedance"]
     ratio = cc.ImpedancePressureRatio(
@@ -694,10 +709,10 @@ def _chk_impedance_semi_range() -> Outcome:
     computed = float(ratio.standard_uncertainty_db[0])
     return numeric(
         ref.IEC61094_5_TABLE_D1_STANDARD_DB["impedance"],
-        round(computed, 3),
-        1e-12,
+        computed,
+        0.0005,
         unit="dB",
-        places=3,
+        places=4,
         expected_label=f"0.003 dB ({stated:g}/{divisor:.4f}, printed)",
     )
 
@@ -1061,12 +1076,12 @@ def _chk_validation_correlation() -> Outcome:
     comparisons of 100, 10 and 1 x 10^-6. In levels each calibration
     carries sqrt(u(alpha)^2 + (u(R_S)/R_S)^2) and the two share u(R_S)/R_S,
     all scaled by the same 20/ln 10 dB per neper; the verification's
-    correlation coefficient has to give the printed values to the decimals
-    printed.
+    correlation coefficient has to give the printed values within half a
+    unit of the decimals printed; the row reports the largest share.
     """
     scale = 20.0 / math.log(10.0)
     standard = ref.GUM_F123_EXAMPLE_2_STANDARD_RELATIVE
-    matching = 0
+    shares: dict[str, float] = {}
     for comparison, (printed, decimals) in ref.GUM_F123_EXAMPLE_2_CORRELATION.items():
         expanded = 2.0 * scale * math.hypot(comparison, standard)
         result = cc.JigCouplerVerification(
@@ -1079,10 +1094,16 @@ def _chk_validation_correlation() -> Outcome:
             unvalidated_frequencies_hz=np.array([]),
             shared_standard_uncertainty_db=np.array([scale * standard]),
         )
-        coefficient = round(float(result.correlation_coefficient[0]), decimals)
-        matching += int(math.isclose(coefficient, printed, abs_tol=1e-12))
-    return count(
-        matching, len(ref.GUM_F123_EXAMPLE_2_CORRELATION), subject="coefficients"
+        coefficient = float(result.correlation_coefficient[0])
+        shares[f"{comparison:g}"] = abs(coefficient - printed) / (0.5 * 10.0**-decimals)
+    worst = max(shares, key=lambda name: shares[name])
+    return numeric(
+        0.0,
+        shares[worst],
+        1.0,
+        places=3,
+        expected_label="0.5, 0.990 and 1.000, each within half a unit of its last digit",
+        computed_label=f"worst at {worst}: {shares[worst]:.3f} of its allowance",
     )
 
 

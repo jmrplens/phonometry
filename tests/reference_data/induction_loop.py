@@ -139,9 +139,12 @@ IEC60118_4_TELECOIL_DB = {45.0: -3.0, 70.0: -9.3}
 #: units above it, against the position in percent of the loop dimension.
 #: (component, position in percent) -> dB. The curves are the traverse across
 #: the 10-unit width, as E.1 describes them; panel a) of the figure draws the
-#: vertical-field line along the 15-unit length (see docs/ERRATA.md). Read to
-#: about 0.1 dB where the curve is flat; the vertical curve sits some 0.2 dB
-#: to 0.3 dB below a filament's field throughout.
+#: vertical-field line along the 15-unit length (see docs/ERRATA.md). The
+#: curves are drawn by hand on an irregular grid: its 2 dB intervals run from
+#: 8.79 pt to 10.64 pt, so the same curve reads 4.15, -15.03, 1.76 and -0.82 dB
+#: between its neighbouring grid lines and 3.94, -15.19, 1.50 and -1.01 dB on
+#: the scale of the frame. A read is good to a tenth of the 2 dB division,
+#: 0.2 dB, plus the 0.27 dB that irregularity moves it by.
 IEC60118_4_FIGURE_E2B_DB = {
     ("horizontal", 2.5): 4.2,
     ("horizontal", 30.0): -15.0,
@@ -149,6 +152,10 @@ IEC60118_4_FIGURE_E2B_DB = {
     ("vertical", 50.0): -0.8,
 }
 IEC60118_4_FIGURE_E2B_LOOP = (15.0, 10.0, 1.2)
+IEC60118_4_FIGURE_E2B_READ_DB = 0.2 + 0.27
+#: Half a percent of the width: the read of the abscissa, which moves a read
+#: on a steep flank by the slope of the curve times it.
+IEC60118_4_FIGURE_E2B_READ_PERCENT = 0.5
 
 #: IEC 60118-4:2014 Figure H.1 (PDF page 51, folio 49), read off the ends of
 #: the curves at a shorter side of 10 m: the loop current in amperes that gives
@@ -159,6 +166,9 @@ IEC60118_4_E3_INDUCTANCE_UH_PER_M_SIDE = 8.0
 IEC60118_4_E3_CORNER_FACTOR = 1.4
 IEC60118_4_E6_OERSTED_A_PER_M = 79.58
 IEC60118_4_E6_MICROTESLA_PER_A_PER_M = 1.256
+#: mu0 x 1 A/m = 1.25664 uT, which reads 1.257 to the four figures E.6 prints;
+#: the printed 1.256 truncates it (docs/ERRATA.md).
+IEC60118_4_E6_MICROTESLA_PER_A_PER_M_CORRECTED = 1.257
 
 # ---------------------------------------------------------------------------
 # IEC 62489-1:2010+A1:2014. 5.2.2 (folio 9): standard measuring conditions at
@@ -175,6 +185,10 @@ IEC62489_1_AGC_OUTPUT_CHANGE_DB = 3.0
 IEC62489_1_QUADRATURE_EXAMPLE_DEG = 85.0
 IEC62489_1_QUADRATURE_EXAMPLE_COS = 0.087
 IEC62489_1_QUADRATURE_EXAMPLE_DB = 0.72
+#: 20 lg(1 + cos 85 degrees) = 0.7258 dB, 0.73 dB to the hundredth printed; the
+#: printed 0.72 is 20 lg 1.087, taken from the cosine already rounded
+#: (docs/ERRATA.md).
+IEC62489_1_QUADRATURE_RISE_CORRECTED_DB = 0.73
 
 # ---------------------------------------------------------------------------
 # IEC 62489-1:2010 Table B.1 (folio 22), "Typical loop characteristics":

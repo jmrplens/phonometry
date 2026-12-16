@@ -33,7 +33,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, count, numeric, record, register
+from ..registry import Outcome, count, half_unit, numeric, record, register
 
 if TYPE_CHECKING:
     from phonometry.vibration.human.exposure import WeightingName
@@ -43,21 +43,22 @@ _METER = "Human-vibration meter verification (ISO 8041-1)"
 _TOLERANCE = 5e-4
 
 #: Table 4, as the decimals printed beside the exponents the library builds
-#: the frequencies from.
-_TABLE_4_PRINTED: dict[WeightingName, tuple[float, float, float, float]] = {
-    "Wk": (0.2512, 0.631, 63.1, 158.5),
-    "Wf": (0.05012, 0.1259, 0.3981, 1.0),
-    "Wh": (3.981, 10.0, 794.3, 1995.0),
+#: the frequencies from, written with the digits the page prints so that each
+#: is judged at half a unit of its own last one.
+_TABLE_4_PRINTED: dict[WeightingName, tuple[str, str, str, str]] = {
+    "Wk": ("0.2512", "0.631", "63.1", "158.5"),
+    "Wf": ("0.05012", "0.1259", "0.3981", "1"),
+    "Wh": ("3.981", "10", "794.3", "1995"),
 }
 
 #: Table 1: the reference frequency in hertz, and the weighted acceleration a
-#: conforming meter indicates there.
-_TABLE_1_PRINTED: dict[WeightingName, tuple[float, float]] = {
-    "Wb": (15.915, 0.8126),
-    "Wd": (15.915, 0.1261),
-    "Wh": (79.58, 2.020),
-    "Wk": (15.915, 0.7718),
-    "Wf": (0.3979, 0.03888),
+#: conforming meter indicates there, with the digits the page prints.
+_TABLE_1_PRINTED: dict[WeightingName, tuple[str, str]] = {
+    "Wb": ("15.915", "0.8126"),
+    "Wd": ("15.915", "0.1261"),
+    "Wh": ("79.58", "2.020"),
+    "Wk": ("15.915", "0.7718"),
+    "Wf": ("0.3979", "0.03888"),
 }
 
 
@@ -69,10 +70,12 @@ def _register_table_4() -> None:
             def _check(
                 weighting: WeightingName = weighting,
                 index: int = index,
-                printed: float = printed,
+                printed: str = printed,
             ) -> Outcome:
                 built = ph.vibration.TRANSITION_FREQUENCIES_HZ[weighting][index - 1]
-                return numeric(printed, built, 2e-4, unit="Hz", places=5, rel=True)
+                return numeric(
+                    float(printed), built, half_unit(printed), unit="Hz", places=6
+                )
 
             register(
                 _METER,
@@ -86,10 +89,12 @@ def _register_table_1() -> None:
     for weighting, (frequency, indication) in _TABLE_1_PRINTED.items():
 
         def _check_frequency(
-            weighting: WeightingName = weighting, printed: float = frequency
+            weighting: WeightingName = weighting, printed: str = frequency
         ) -> Outcome:
             built = ph.vibration.REFERENCE_FREQUENCY_HZ[weighting]
-            return numeric(printed, built, 1e-4, unit="Hz", places=4, rel=True)
+            return numeric(
+                float(printed), built, half_unit(printed), unit="Hz", places=6
+            )
 
         register(
             _METER,
@@ -98,10 +103,12 @@ def _register_table_1() -> None:
         )(_check_frequency)
 
         def _check_indication(
-            weighting: WeightingName = weighting, printed: float = indication
+            weighting: WeightingName = weighting, printed: str = indication
         ) -> Outcome:
             computed = ph.vibration.reference_indication(weighting)
-            return numeric(printed, computed, 1e-3, unit="m/s2", places=5, rel=True)
+            return numeric(
+                float(printed), computed, half_unit(printed), unit="m/s2", places=7
+            )
 
         register(
             _METER,
@@ -398,13 +405,13 @@ def _chk_peak_deviation_at_twelve_degrees() -> Outcome:
 
     Annex H prints, right under Formula (H.4): "For the maximum characteristic
     phase deviations of 12°, the maximum peak value deviation is approximately
-    10 %". The tolerance is the word "approximately": 0.48 sin 12 degrees is
-    9.98 %, which is 10 % to the two significant figures printed.
+    10 %": two significant figures, so half a unit of the last is 0.5 %, and
+    0.48 sin 12 degrees is 9.98 %.
     """
     return numeric(
         10.0,
         ph.vibration.peak_deviation_percent(12.0),
-        0.05,
+        0.5,
         unit="%",
         places=4,
     )
@@ -432,12 +439,13 @@ def _annex_b_design_phase_deg(
 _PHASE_ROUNDING_DEG = 0.05
 
 #: The sampled Annex B phase cells, one per printed table: weighting, band
-#: number, and the phase the table prints in degrees.
-_ANNEX_B_PHASE_CELLS: tuple[tuple[WeightingName, int, float], ...] = (
-    ("Wh", 22, -93.75),  # Table B.6, 158.5 Hz
-    ("Wb", 0, 42.42),  # Table B.1, 1 Hz
-    ("Wk", 12, -61.84),  # Table B.8, 15.85 Hz
-    ("Wf", -4, -162.1),  # Table B.5, 0.3981 Hz
+#: number, and the phase the table prints in degrees, with its digits, each
+#: judged at half a unit of its own last one.
+_ANNEX_B_PHASE_CELLS: tuple[tuple[WeightingName, int, str], ...] = (
+    ("Wh", 22, "-93.75"),  # Table B.6, 158.5 Hz
+    ("Wb", 0, "42.42"),  # Table B.1, 1 Hz
+    ("Wk", 12, "-61.84"),  # Table B.8, 15.85 Hz
+    ("Wf", -4, "-162.1"),  # Table B.5, 0.3981 Hz
 )
 
 
@@ -451,13 +459,13 @@ def _register_annex_b_phase_cells() -> None:
         def _check(
             weighting: WeightingName = weighting,
             index: int = index,
-            printed: float = printed,
+            printed: str = printed,
         ) -> Outcome:
             _, design = _annex_b_design_phase_deg(weighting)
             return numeric(
-                printed,
+                float(printed),
                 float(design[index]),
-                _PHASE_ROUNDING_DEG,
+                half_unit(printed),
                 unit="deg",
                 places=4,
             )

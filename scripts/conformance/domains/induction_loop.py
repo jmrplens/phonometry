@@ -91,7 +91,8 @@ def _chk_reference() -> Outcome:
 )
 def _chk_long_term_level() -> Outcome:
     level = float(ea.field_strength_level(ref.IEC60118_4_LONG_TERM_A_PER_M))
-    return numeric(ref.IEC60118_4_LONG_TERM_LEVEL_DB, level, 0.05, unit="dB", places=2)
+    # 4.3 prints "-12 dB", to the whole decibel: half of it is the limit.
+    return numeric(ref.IEC60118_4_LONG_TERM_LEVEL_DB, level, 0.5, unit="dB", places=3)
 
 
 def _band_limit_row(frequency: float) -> Outcome:
@@ -199,10 +200,11 @@ def _chk_combi_peaks() -> Outcome:
     below = -20.0 * math.log10(
         float(np.max(np.abs(sine))) / float(np.max(np.abs(noise)))
     )
+    # Table 2 prints "3 dB below", to the whole decibel.
     return numeric(
         ref.IEC60118_4_COMBI_SINE_PEAK_BELOW_NOISE_PEAK_DB,
         below,
-        0.05,
+        0.5,
         unit="dB",
         places=3,
     )
@@ -385,15 +387,28 @@ def _chk_measurement_points() -> Outcome:
         "3 b) top height": 1e3 * ref.IEC60118_4_A1_COUNTER_HEIGHTS_M[-1],
     }
     computed = {
-        "2 a) inner radius": round(float(radii[1]), 6),
-        "2 a) outer radius": round(float(radii[4]), 6),
-        "2 b) l4": round(float(np.ptp(large[:3, 0])) * 1e3, 6),
-        "2 b) l5": round(float(np.ptp(large[3:, 0])) * 1e3, 6),
-        "3 a) radius": round(float(np.hypot(*counter[0, 0, :2])) * 1e3, 6),
-        "3 a) l4": round(float(counter[0, 2, 0]) * 1e3, 6),
-        "3 b) top height": round(float(counter[-1, 0, 2]) * 1e3, 6),
+        "2 a) inner radius": float(radii[1]),
+        "2 a) outer radius": float(radii[4]),
+        "2 b) l4": float(np.ptp(large[:3, 0])) * 1e3,
+        "2 b) l5": float(np.ptp(large[3:, 0])) * 1e3,
+        "3 a) radius": float(np.hypot(*counter[0, 0, :2])) * 1e3,
+        "3 a) l4": float(counter[0, 2, 0]) * 1e3,
+        "3 b) top height": float(counter[-1, 0, 2]) * 1e3,
     }
-    return record(expected, computed, unit="mm")
+    # The library builds each point from the printed dimension itself, so the
+    # dimension comes back up to the arithmetic of a metre in millimetres.
+    worst = max(abs(computed[name] - value) for name, value in expected.items())
+    return numeric(
+        0.0,
+        worst,
+        1e-9,
+        unit="mm",
+        places=6,
+        expected_label="; ".join(
+            f"{name} = {value:g}" for name, value in expected.items()
+        )
+        + " mm, each +/-1e-9 mm",
+    )
 
 
 @register(
@@ -564,7 +579,8 @@ def _chk_centre_field_rectangle() -> Outcome:
     )
 
 
-def _figure_e2_row(component: str, position: float) -> Outcome:
+def _figure_e2_level(component: str, position: float) -> float:
+    """The level of one component across the loop's width, re its centre, in dB."""
     length, width, height = ref.IEC60118_4_FIGURE_E2B_LOOP
     y = position / 100.0 * width - width / 2.0
     field = ea.rectangular_loop_field(1.0, length, width, 0.0, y, height)
@@ -572,15 +588,36 @@ def _figure_e2_row(component: str, position: float) -> Outcome:
         ea.rectangular_loop_field(1.0, length, width, 0.0, 0.0, 0.0).h_z_a_per_m
     )
     value = field.h_z_a_per_m if component == "vertical" else field.h_y_a_per_m
-    level = 20.0 * math.log10(abs(float(value)) / centre)
+    return 20.0 * math.log10(abs(float(value)) / centre)
+
+
+def _figure_e2_row(component: str, position: float) -> Outcome:
+    """A read of Figure E.2 b) at the precision the drawing allows.
+
+    The curves are drawn by hand on an irregular grid, so a read is good to a
+    tenth of the 2 dB division plus the 0.27 dB that grid moves it by; where
+    the curve is steep, the read of the abscissa, half a percent of the width,
+    moves it by the slope of the curve times that.
+    """
+    level = _figure_e2_level(component, position)
+    step = ref.IEC60118_4_FIGURE_E2B_READ_PERCENT
+    slope = abs(
+        _figure_e2_level(component, position + step)
+        - _figure_e2_level(component, position - step)
+    ) / (2.0 * step)
+    limit = ref.IEC60118_4_FIGURE_E2B_READ_DB + slope * step
     printed = ref.IEC60118_4_FIGURE_E2B_DB[(component, position)]
     return numeric(
         printed,
         level,
-        0.5,
+        limit,
         unit="dB",
         places=2,
-        expected_label=f"{printed:.1f} dB read off the curve (+/-0.5)",
+        expected_label=(
+            f"{printed:.1f} dB read off the curve (+/-{limit:.2f} dB: 0.2 dB of the "
+            f"division, 0.27 dB of the drawn grid, {slope * step:.2f} dB of the "
+            "abscissa)"
+        ),
     )
 
 
@@ -646,9 +683,8 @@ def _chk_loop_current_rectangle() -> Outcome:
 @register(_AFILS, f"{_60118} E.2", "Telecoil response 45 degrees off axis")
 def _chk_telecoil_45() -> Outcome:
     computed = float(ea.telecoil_response(45.0))
-    return numeric(
-        ref.IEC60118_4_TELECOIL_DB[45.0], computed, 0.05, unit="dB", places=2
-    )
+    # E.2 prints "reduced by only 3 dB", to the whole decibel.
+    return numeric(ref.IEC60118_4_TELECOIL_DB[45.0], computed, 0.5, unit="dB", places=3)
 
 
 @register(_AFILS, f"{_60118} E.2", "Telecoil response 70 degrees off axis")
@@ -684,13 +720,17 @@ def _chk_oersted() -> Outcome:
 @register(_AFILS, f"{_60118} E.6", "Flux density of 1 A/m in air, microtesla")
 def _chk_flux_density() -> Outcome:
     microtesla = float(ea.magnetic_flux_density(1.0)) * 1e6
+    corrected = ref.IEC60118_4_E6_MICROTESLA_PER_A_PER_M_CORRECTED
     return numeric(
-        ref.IEC60118_4_E6_MICROTESLA_PER_A_PER_M,
+        corrected,
         microtesla,
-        0.001,
+        0.0005,
         unit="µT",
         places=4,
-        expected_label="1.256 µT (+/-0.001: the print truncates 1.2566, see ERRATA)",
+        expected_label=(
+            f"{corrected:.3f} µT (+/-0.0005; printed "
+            f"{ref.IEC60118_4_E6_MICROTESLA_PER_A_PER_M:.3f}, see ERRATA)"
+        ),
     )
 
 
@@ -864,12 +904,18 @@ def _chk_quadrature_rise() -> Outcome:
     error = ea.quadrature_phase_error(
         frequencies=[100.0, 1000.0, 5000.0], phase_difference_deg=[90.0, 85.0, 90.0]
     )
+    corrected = ref.IEC62489_1_QUADRATURE_RISE_CORRECTED_DB
     return numeric(
-        ref.IEC62489_1_QUADRATURE_EXAMPLE_DB,
+        corrected,
         error.level_increase,
-        0.01,
+        0.005,
         unit="dB",
-        places=3,
+        places=4,
+        expected_label=(
+            f"{corrected:.2f} dB, 20 lg(1 + cos 85°) (+/-0.005; printed "
+            f"{ref.IEC62489_1_QUADRATURE_EXAMPLE_DB:.2f} from the rounded "
+            f"{ref.IEC62489_1_QUADRATURE_EXAMPLE_COS:g}, see ERRATA)"
+        ),
     )
 
 

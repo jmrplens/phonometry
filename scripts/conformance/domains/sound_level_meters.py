@@ -51,7 +51,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, count, record, register
+from ..registry import Outcome, count, numeric, record, register
 
 if TYPE_CHECKING:
     from phonometry.metrology.sound_level_meter import ToneburstResponse
@@ -133,8 +133,9 @@ def _chk_table_4_s() -> Outcome:
     "Reference toneburst responses against 10 lg(1 - exp(-Tb/tau)) and 10 lg(Tb/T0)",
 )
 def _chk_table_4_equations() -> Outcome:
-    """The 33 reference responses, rounded to a tenth as the page rounds them."""
-    matching = total = 0
+    """The 33 reference responses, at half a unit of the tenth the page prints."""
+    worst = 0.0
+    total = 0
     time_constants: tuple[tuple[ToneburstResponse, float | None], ...] = (
         ("F", 0.125),
         ("S", 1.0),
@@ -148,11 +149,19 @@ def _chk_table_4_equations() -> Outcome:
                 if tau_s is None
                 else 10.0 * math.log10(1.0 - math.exp(-seconds / tau_s))
             )
-            matching += math.isclose(
-                round(exact, 1), row.reference_response_db, abs_tol=1e-9
-            )
+            worst = max(worst, abs(exact - row.reference_response_db))
             total += 1
-    return count(matching, total, subject="reference responses")
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=4,
+        expected_label=(
+            f"{total} reference responses, Equations (7) and (8) within half a "
+            "unit of the printed tenth"
+        ),
+    )
 
 
 @register(

@@ -43,6 +43,7 @@ from typing import TypedDict
 
 import numpy as np
 import reference_data as ref
+from scipy import special
 
 from phonometry import fluids, metrology
 from phonometry.environment.propagation.air_absorption import air_attenuation
@@ -238,79 +239,167 @@ def _chk_a3() -> Outcome:
 # ---------------------------------------------------------------------------
 
 
-def _capillary_deviation(part: str) -> tuple[float, float]:
-    """The largest deviation from Table B.1 (real) or B.2 (imaginary) over all
-    186 entries, and over the 72 at 20 Hz to 250 Hz.
+def _capillary_grid() -> tuple[
+    np.ndarray, np.ndarray, np.ndarray, list[tuple[float, float]]
+]:
+    """Frequencies, printed and computed impedances of Tables B.1 and B.2.
+
+    :return: The frequencies in Hz, the printed and the library's impedances
+        in GPa s/m3 (frequency by tube), and each tube's (length, radius) in m.
     """
     frequencies = np.array([row[0] for row in ref.IEC61094_2_TABLE_B])
     printed = np.array(
         [[complex(re, im) for re, im in row[1]] for row in ref.IEC61094_2_TABLE_B]
     )
-    low = frequencies <= 250.0
-    worst = worst_low = 0.0
-    for column, (length, radius) in enumerate(ref.IEC61094_2_TABLE_B_TUBES):
-        radius_mm = _SIXTH_MM if math.isclose(radius, 0.1667) else radius
-        tube = metrology.capillary_tube_impedance(
-            frequencies,
-            length_m=length / 1000.0,
-            radius_m=radius_mm / 1000.0,
-            gas=_air(),
+    tubes = [
+        (
+            length / 1000.0,
+            (_SIXTH_MM if math.isclose(radius, 0.1667) else radius) / 1000.0,
         )
-        computed = tube.impedance_pa_s_m3 / 1e9
-        values = computed.real if part == "real" else computed.imag
-        expected = (
-            printed[:, column].real if part == "real" else printed[:, column].imag
+        for length, radius in ref.IEC61094_2_TABLE_B_TUBES
+    ]
+    computed = np.array(
+        [
+            metrology.capillary_tube_impedance(
+                frequencies, length_m=length, radius_m=radius, gas=_air()
+            ).impedance_pa_s_m3
+            / 1e9
+            for length, radius in tubes
+        ]
+    ).T
+    return frequencies, printed, computed, tubes
+
+
+@register(
+    _IEC61094,
+    "IEC 61094-2:2009 Formulas (B.1) to (B.3)",
+    "Input impedance of the six open capillary tubes of Tables B.1 and B.2, 20 Hz to 20 kHz, against the formulas written out",
+)
+def _chk_capillary_formulas() -> Outcome:
+    """Z_a,C = Z_a,t tanh(gamma l_C), with gamma Z_a,t and gamma/Z_a,t from
+    (B.2) and (B.3) and the Bessel functions of complex argument, evaluated
+    here with the same Annex F air and compared at a numerical tolerance.
+    """
+    frequencies, _printed, computed, tubes = _capillary_grid()
+    gas = _air()
+    rho, c = gas.density, gas.speed_of_sound
+    eta, alpha_t, kappa = (
+        gas.viscosity,
+        gas.thermal_diffusivity,
+        gas.heat_capacity_ratio,
+    )
+    omega = 2.0 * math.pi * frequencies
+    k = np.sqrt(-1j * omega * rho / eta)
+    b = math.sqrt(eta / (rho * alpha_t))
+    worst = 0.0
+    for column, (length, radius) in enumerate(tubes):
+        ka = k * radius
+        series = (
+            1j
+            * omega
+            * rho
+            / (math.pi * radius**2)
+            / (1.0 - 2.0 * special.jv(1, ka) / (ka * special.jv(0, ka)))
         )
-        deviation = np.abs(values - expected)
-        worst = max(worst, float(deviation.max()))
-        worst_low = max(worst_low, float(deviation[low].max()))
-    return worst, worst_low
+        shunt = (
+            1j
+            * omega
+            * math.pi
+            * radius**2
+            / (rho * c**2)
+            * (
+                1.0
+                + 2.0
+                / (b * ka)
+                * (kappa - 1.0)
+                * special.jv(1, b * ka)
+                / special.jv(0, b * ka)
+            )
+        )
+        formula = (
+            np.sqrt(series / shunt) * np.tanh(np.sqrt(series * shunt) * length) / 1e9
+        )
+        worst = max(
+            worst,
+            float(np.max(np.abs(computed[:, column] - formula) / np.abs(formula))),
+        )
+    return numeric(
+        0.0,
+        worst,
+        1e-12,
+        places=3,
+        expected_label="Formulas (B.1) to (B.3), 186 x 6 entries, relative +/-1e-12",
+        computed_label=f"max relative deviation {residue_text(worst, spec='.2e')}",
+    )
+
+
+def _beyond_print_row(part: str, registered: tuple[tuple[float, int], ...]) -> Outcome:
+    """The printed table at half a unit of each entry, its errata named.
+
+    Every entry is held to half a unit of its last printed decimal, but for
+    the entries the erratum registers, which the formulas with Table F.1 air
+    do not reproduce to that digit; those have to stay beyond it, so the
+    registration cannot outlive the defect.
+    """
+    frequencies, printed, computed, _tubes = _capillary_grid()
+    values = computed.real if part == "real" else computed.imag
+    expected = printed.real if part == "real" else printed.imag
+    half = np.full(values.shape, 0.0005)
+    if part == "imag":
+        # Table B.2 prints "-3,89" at 800 Hz for the 100 mm tube of 1/6 mm.
+        half[list(frequencies).index(800.0), 3] = 0.005
+    shares = np.abs(values - expected) / half
+    named = np.zeros(shares.shape, dtype=bool)
+    for frequency, column in registered:
+        named[list(frequencies).index(frequency), column] = True
+    worst = float(np.max(shares[~named]))
+    still_beyond = bool(np.all(shares[named] > 1.0))
+    out = numeric(
+        0.0,
+        worst,
+        1.0,
+        places=3,
+        expected_label=(
+            f"{shares.size - len(registered)} entries within half a unit of their "
+            f"print; the {len(registered)} the erratum names beyond it"
+        ),
+        computed_label=(
+            f"worst share {worst:.3f}; the named entries "
+            f"{'all' if still_beyond else 'not all'} beyond their print"
+        ),
+    )
+    return dataclasses.replace(out, passed=out.passed and still_beyond)
 
 
 @register(
     _IEC61094,
     "IEC 61094-2:2009 Table B.1",
-    "Real part of the input impedance of six open capillary tubes, 20 Hz to 20 kHz, 186 entries",
+    "Real part of the input impedance of six open capillary tubes, 20 Hz to 20 kHz, 186 entries, at half a unit of each",
 )
 def _chk_table_b1() -> Outcome:
-    """Within 0.002 GPa s/m3 everywhere, and the 72 entries from 20 Hz to
-    250 Hz within 0.000 51, a hair over the printed half-unit. The table was
-    not computed with Annex F air to the fifth figure, and near the tube
-    resonances the residue reaches 0.0011 in the real part.
+    """The real parts at half a unit of their third decimal.
+
+    With the air of Table F.1 at the reference conditions, 36 of the 186
+    printed entries are beyond half a unit of Formulas (B.1) to (B.3), up to
+    0.0011 GPa s/m3 near the tube resonances (docs/ERRATA.md); they are named
+    and held beyond it.
     """
-    worst, worst_low = _capillary_deviation("real")
-    return numeric(
-        0.0,
-        worst,
-        0.002,
-        unit="GPa·s/m³",
-        places=4,
-        expected_label="all 186 entries within 0.002 GPa·s/m³",
-        computed_label=f"max deviation {worst:.4f} (20 Hz to 250 Hz: {worst_low:.4f})",
-    )
+    return _beyond_print_row("real", ref.IEC61094_2_TABLE_B1_BEYOND_PRINT)
 
 
 @register(
     _IEC61094,
     "IEC 61094-2:2009 Table B.2",
-    "Imaginary part of the input impedance of six open capillary tubes, 20 Hz to 20 kHz, 186 entries",
+    "Imaginary part of the input impedance of six open capillary tubes, 20 Hz to 20 kHz, 186 entries, at half a unit of each",
 )
 def _chk_table_b2() -> Outcome:
-    """Within 0.002 GPa s/m3 everywhere; the residue reaches 0.0018 at the
-    resonances and 0.0007 from 20 Hz to 250 Hz, beyond the printed half-unit:
-    the imaginary part is reproduced to the 0.002 of the real one, not to its
-    last printed figure.
+    """The imaginary parts at half a unit of their last decimal.
+
+    69 of the 186 printed entries are beyond half a unit of the formulas
+    with Table F.1 air, up to 0.0018 GPa s/m3 (docs/ERRATA.md); they are
+    named and held beyond it.
     """
-    worst, worst_low = _capillary_deviation("imag")
-    return numeric(
-        0.0,
-        worst,
-        0.002,
-        unit="GPa·s/m³",
-        places=4,
-        expected_label="all 186 entries within 0.002 GPa·s/m³",
-        computed_label=f"max deviation {worst:.4f} (20 Hz to 250 Hz: {worst_low:.4f})",
-    )
+    return _beyond_print_row("imag", ref.IEC61094_2_TABLE_B2_BEYOND_PRINT)
 
 
 # ---------------------------------------------------------------------------
@@ -534,27 +623,42 @@ def _chk_formula_3_4() -> Outcome:
     "Heat-conduction factor from isothermal (kappa) to adiabatic (1) in the large-volume coupler of Table C.2",
 )
 def _chk_formula_a1() -> Outcome:
-    """At 0.01 Hz the cavity is isothermal and Delta_H = kappa; at 1 MHz it is
-    adiabatic and Delta_H = 1.
+    """At 1e-6 Hz the cavity is isothermal and Delta_H = kappa; at 1 MHz it
+    tends to adiabatic, where Formula (A.1) is evaluated here with E_V from
+    Formula (A.2), the series in S = (1 - j)/(2 sqrt(pi X)) whose next term
+    is of order 1e-11 there. Both are held at a numerical tolerance.
     """
     coupler = _large_volume()
+    gas = _air()
     heat = metrology.heat_conduction_correction(
-        [0.01, 1.0e6],
+        [1.0e-6, 1.0e6],
         volume_m3=coupler.cavity_volume_m3,
         surface_area_m2=coupler.cavity_surface_m2,
         length_to_diameter_ratio=coupler.length_m / coupler.diameter_m,
-        gas=_air(),
+        gas=gas,
     )
-    kappa = _air().heat_capacity_ratio
+    kappa = gas.heat_capacity_ratio
+    ratio = coupler.length_m / coupler.diameter_m
+    length = coupler.cavity_volume_m3 / coupler.cavity_surface_m2
+    x = 1.0e6 * length**2 / (kappa * gas.thermal_diffusivity)
+    s = (1.0 - 1.0j) / (2.0 * math.sqrt(math.pi * x))
+    d1 = (math.pi * ratio**2 + 8.0 * ratio) / (math.pi * (2.0 * ratio + 1.0) ** 2)
+    d2 = (ratio**3 - 6.0 * ratio**2) / (
+        3.0 * math.sqrt(math.pi) * (2.0 * ratio + 1.0) ** 3
+    )
+    e_v = 1.0 - s + d1 * s**2 + 0.75 * math.sqrt(math.pi) * d2 * s**3
+    adiabatic = kappa / (1.0 + (kappa - 1.0) * e_v)
     low = abs(complex(heat.volume_factor[0])) / kappa - 1.0
-    high = abs(complex(heat.volume_factor[1])) - 1.0
-    worst = max(abs(low), abs(high))
+    high = abs(complex(heat.volume_factor[1]) / adiabatic - 1.0)
+    worst = max(abs(low), high)
     return numeric(
         0.0,
         worst,
-        2e-3,
-        places=5,
-        expected_label="kappa at 0.01 Hz, 1 at 1 MHz",
+        1e-9,
+        places=13,
+        expected_label=(
+            "kappa at 1e-6 Hz; Formulas (A.1) and (A.2) at 1 MHz; relative +/-1e-9"
+        ),
         computed_label=f"max relative deviation {residue_text(worst, spec='.2e')}",
     )
 
@@ -698,15 +802,15 @@ def _table_b1_part_3() -> tuple[np.ndarray, np.ndarray]:
 )
 def _chk_table_b1_part_3() -> Outcome:
     """The table says it was "calculated according to ISO 9613-1"; the
-    library's ISO 9613-1 at the nominal frequencies gives each entry to the
-    fourth decimal it prints.
+    library's ISO 9613-1 at the nominal frequencies is held to half a unit of
+    the fourth decimal each entry prints, and the row reports the worst.
     """
     import warnings
 
     from phonometry.environment import AtmosphericAbsorptionWarning
 
     frequencies, values = _table_b1_part_3()
-    matching = 0
+    worst = 0.0
     for column, (temperature, humidity) in enumerate(
         ref.IEC61094_3_TABLE_B1_CONDITIONS
     ):
@@ -719,8 +823,18 @@ def _chk_table_b1_part_3() -> Outcome:
                 temperature_c=temperature,
                 relative_humidity_percent=humidity,
             )
-        matching += int(np.sum(np.abs(np.round(alpha, 4) - values[:, column]) < 1e-9))
-    return count(matching, values.size, subject="entries of Table B.1")
+        worst = max(worst, float(np.max(np.abs(alpha - values[:, column]))))
+    return numeric(
+        0.0,
+        worst,
+        0.00005,
+        unit="dB/m",
+        places=6,
+        expected_label=(
+            f"{values.size} entries of Table B.1, each within half a unit of its "
+            "fourth decimal"
+        ),
+    )
 
 
 @register(

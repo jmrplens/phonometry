@@ -1093,11 +1093,20 @@ from .induction_loop import (
     IEC60118_4_E6_MICROTESLA_PER_A_PER_M as IEC60118_4_E6_MICROTESLA_PER_A_PER_M,
 )
 from .induction_loop import (
+    IEC60118_4_E6_MICROTESLA_PER_A_PER_M_CORRECTED as IEC60118_4_E6_MICROTESLA_PER_A_PER_M_CORRECTED,
+)
+from .induction_loop import (
     IEC60118_4_E6_OERSTED_A_PER_M as IEC60118_4_E6_OERSTED_A_PER_M,
 )
 from .induction_loop import IEC60118_4_FIELD_TOL_DB as IEC60118_4_FIELD_TOL_DB
 from .induction_loop import IEC60118_4_FIGURE_E2B_DB as IEC60118_4_FIGURE_E2B_DB
 from .induction_loop import IEC60118_4_FIGURE_E2B_LOOP as IEC60118_4_FIGURE_E2B_LOOP
+from .induction_loop import (
+    IEC60118_4_FIGURE_E2B_READ_DB as IEC60118_4_FIGURE_E2B_READ_DB,
+)
+from .induction_loop import (
+    IEC60118_4_FIGURE_E2B_READ_PERCENT as IEC60118_4_FIGURE_E2B_READ_PERCENT,
+)
 from .induction_loop import (
     IEC60118_4_FIGURE_H1_AT_10_M_A as IEC60118_4_FIGURE_H1_AT_10_M_A,
 )
@@ -1149,6 +1158,9 @@ from .induction_loop import (
 )
 from .induction_loop import (
     IEC62489_1_QUADRATURE_EXAMPLE_DEG as IEC62489_1_QUADRATURE_EXAMPLE_DEG,
+)
+from .induction_loop import (
+    IEC62489_1_QUADRATURE_RISE_CORRECTED_DB as IEC62489_1_QUADRATURE_RISE_CORRECTED_DB,
 )
 from .induction_loop import (
     IEC62489_1_STANDARD_MEASURING_DB as IEC62489_1_STANDARD_MEASURING_DB,
@@ -1500,6 +1512,12 @@ from .reciprocity_calibration import (
     IEC61094_2_TABLE_A1_RATIOS as IEC61094_2_TABLE_A1_RATIOS,
 )
 from .reciprocity_calibration import IEC61094_2_TABLE_B as IEC61094_2_TABLE_B
+from .reciprocity_calibration import (
+    IEC61094_2_TABLE_B1_BEYOND_PRINT as IEC61094_2_TABLE_B1_BEYOND_PRINT,
+)
+from .reciprocity_calibration import (
+    IEC61094_2_TABLE_B2_BEYOND_PRINT as IEC61094_2_TABLE_B2_BEYOND_PRINT,
+)
 from .reciprocity_calibration import (
     IEC61094_2_TABLE_B_TUBES as IEC61094_2_TABLE_B_TUBES,
 )

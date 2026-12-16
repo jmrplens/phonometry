@@ -17,6 +17,7 @@ methods of ISO 3745 and ISO 9614-3.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import warnings
 
@@ -405,7 +406,9 @@ def _chk_iso10534_1_swr() -> Outcome:
     # Show both chained values so a |r| failure is visible in the report.
     expected = f"alpha {out.expected}, |r| {ref.ISO10534_1_REFLECTION_MAGNITUDE:g}"
     computed = f"alpha {out.computed}, |r| {r_mag:.4f}"
-    return Outcome(expected, computed, out.delta, out.passed and r_ok)
+    return dataclasses.replace(
+        out, expected=expected, computed=computed, passed=out.passed and r_ok
+    )
 
 
 @register(

@@ -391,6 +391,19 @@ ISO532_3_C3_COMPLEXES_PHON = (
     ((1000.0, 1600.0, 2400.0), 60.0, 77.3),
     (tuple(float(f) for f in range(100, 1001, 100)), 30.0, 48.5),
 )
+# The same three complexes run through the program published with ISO 532-3
+# (tv2018.m, GNU Octave, December 2026, calibration 94 dB, free field): the
+# peak long-term loudness in sone and its level in phon by the program's own
+# Sone2PhonTV2015, for the signals of the conformance rows (each component
+# sin(2 pi f n/fs) from n = 0, raised-cosine rise and fall of 100 ms, 5 s at
+# 32 kHz). The sounds the program ships for Annex C, whose third complex has
+# random phases, give 66.660, 77.269 and 48.472 phon: the 66.7, 77.3 and
+# 48.5 the annex prints.
+ISO532_3_PROGRAM_C3_COMPLEXES = (
+    (6.362023, 66.659304),
+    (12.810917, 77.266744),
+    (1.880561, 48.494156),
+)
 # Clause 7.10 defines Table 5 by a 1 000 Hz tone, binaural in a free field: its
 # level is its loudness level. A tone at 60 dB is therefore 60 phon.
 ISO532_3_CLAUSE_7_10_1KHZ_60DB_PHON = 60.0

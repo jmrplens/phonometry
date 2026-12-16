@@ -247,10 +247,10 @@ def _chk_en12354_4_radiated() -> Outcome:
     lw = np.asarray(res.l_w)[:2]
     exp = np.asarray(ref.EN12354_4_ANNEX_G_SIDE1_LW_LOW)
     out = numeric(0.0, float(np.max(np.abs(lw - exp))), 0.1, unit="dB", places=3)
-    return Outcome(
+    return dataclasses.replace(
+        out,
         expected=f"LW 63/125 Hz {ref.EN12354_4_ANNEX_G_SIDE1_LW_LOW} dB (+/-0.1)",
         computed=f"LW {np.round(lw, 1).tolist()} dB",
-        delta=out.delta,
         passed=bool(rp_ok and out.passed),
     )
 
@@ -325,7 +325,7 @@ def _chk_iso12999_table2_band() -> Outcome:
     "Building prediction & uncertainty",
     "ISO 12999-1:2020 Annex B, Table B.2",
     "One-decimal single numbers Rw / Rw+C50-5000 / Rw+Ctr,50-5000",
-    basis=Basis.PRINTED_DIGIT,
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso12999_annex_b_values() -> Outcome:
     res = ph.building.weighted_rating_extended(
@@ -338,19 +338,26 @@ def _chk_iso12999_annex_b_values() -> Outcome:
     rw = float(res.rating)
     rw_c = rw + float(res.c_50_5000)
     rw_ctr = rw + float(res.ctr_50_5000)
-    ok = (
-        abs(rw - ref.ISO12999_1_ANNEX_B_RW) <= 1e-9
-        and abs(rw_c - ref.ISO12999_1_ANNEX_B_RW_C50_5000) <= 1e-9
-        and abs(rw_ctr - ref.ISO12999_1_ANNEX_B_RW_CTR50_5000) <= 1e-9
+    printed = (
+        ref.ISO12999_1_ANNEX_B_RW,
+        ref.ISO12999_1_ANNEX_B_RW_C50_5000,
+        ref.ISO12999_1_ANNEX_B_RW_CTR50_5000,
     )
-    return Outcome(
-        expected=(
-            f"{ref.ISO12999_1_ANNEX_B_RW} / {ref.ISO12999_1_ANNEX_B_RW_C50_5000}"
-            f" / {ref.ISO12999_1_ANNEX_B_RW_CTR50_5000} dB"
-        ),
-        computed=f"{rw:.1f} / {rw_c:.1f} / {rw_ctr:.1f} dB",
-        delta=f"{rw - ref.ISO12999_1_ANNEX_B_RW:+.2f} dB",
-        passed=ok,
+    worst = max(
+        abs(got - want) for got, want in zip((rw, rw_c, rw_ctr), printed, strict=True)
+    )
+    # Each of the three single numbers is printed to one decimal, so each is
+    # held to half a unit of it.
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=2,
+        expected_label=" / ".join(f"{v:.1f}" for v in printed) + " dB",
+        computed_label=f"{rw:.1f} / {rw_c:.1f} / {rw_ctr:.1f} dB",
+        cells=len(printed),
+        printed=cell_print(printed),
     )
 
 

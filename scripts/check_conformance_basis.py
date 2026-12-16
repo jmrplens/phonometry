@@ -40,16 +40,21 @@ name to what the row applies, wherever the two can be compared:
 * a ``clause`` row names its clause, a ``reference-implementation`` row the
   implementation it runs, and a ``propagated`` row the number of its terms;
 * a ``closed-form`` limit is a numerical tolerance: no more than
-  ``NUMERICAL_CEILING`` of the larger of 1 and the expected value, and not
-  exactly half a unit of the last digit the expected value is written to,
-  which would make it a printed figure;
+  ``NUMERICAL_CEILING`` of the larger of 1 and the expected value (a relative
+  limit no more than ``NUMERICAL_CEILING`` itself), and not exactly half a
+  unit of the last digit the expected value is written to, which would make
+  it a printed figure; and its expected value is the form evaluated, not a
+  decimal written out by hand whose rounding is all the deviation reports;
 * a ``mask`` is judged as a mask and a mask declares ``mask``; a ``record`` or
   a ``count`` compares exactly and a ``record`` row does too.
 
-Rows that declare no tolerance (their outcome is words only) are held to the
-vocabulary, to the shape of their comparison and, for the worst of N cells,
-to a count of at least two: there is no limit to compare a name with, but a
-mask that is not one, or a worst of one cell, is wrong without one.
+A row whose basis names a limit and that reports a numerical deviation
+publishes the tolerance it was judged against, so the report can print its
+window. Rows that declare no tolerance (their outcome is words only) are
+held to the vocabulary, to the shape of their comparison and, for the worst
+of N cells, to a count of at least two: there is no limit to compare a name
+with, but a mask that is not one, or a worst of one cell, is wrong without
+one.
 
 The guard reads the committed ``docs/conformance.json``, which the
 conformance gate regenerates from the registry on every pull request, so it
@@ -107,6 +112,20 @@ _COUNT_BASES = frozenset(
 #: How close a quotient has to sit to an integer to be one, and a limit to
 #: ``5 x 10^k`` to be a half unit: the values are decimals stored in binary.
 _EPS = 1e-6
+
+#: A deviation below this fraction of the larger of 1 and the expected value
+#: is the noise of a float, not the rounding of a literal.
+_FLOAT_NOISE = 1e-12
+
+#: The band, in half units of the last digit of a closed form's expected
+#: value, in which a deviation is that value's own rounding or a slip in
+#: writing it out: from a hundredth of a half unit to ten units.
+_HAND_LOW = 0.01
+_HAND_HIGH = 20.0
+
+#: The bases whose limit is a number: a row that declares one and reports a
+#: numerical deviation publishes the tolerance it was judged against.
+_LIMITED = frozenset(NAMES) - {"record", "mask"}
 
 
 def _half_unit_exponent(limit: float) -> int | None:
@@ -238,16 +257,53 @@ def _closed_form(check: Mapping[str, Any], limit: float | None) -> list[str]:
     expected = (check.get("expected") or {}).get("value")
     if limit is None:
         return []
-    ceiling = NUMERICAL_CEILING * max(1.0, abs(expected or 0.0))
-    if limit > ceiling * (1.0 + _EPS):
-        return [
-            f"limit {limit:g} is more than the numerical tolerance a closed form "
-            f"is held to, {ceiling:g}"
-        ]
+    tolerance = check.get("tolerance") or {}
+    if tolerance.get("mode") == "relative":
+        if float(tolerance["value"]) > NUMERICAL_CEILING * (1.0 + _EPS):
+            return [
+                f"relative limit {float(tolerance['value']):g} is more than the "
+                f"numerical tolerance a closed form is held to, {NUMERICAL_CEILING:g}"
+            ]
+    else:
+        ceiling = NUMERICAL_CEILING * max(1.0, abs(expected or 0.0))
+        if limit > ceiling * (1.0 + _EPS):
+            return [
+                f"limit {limit:g} is more than the numerical tolerance a closed "
+                f"form is held to, {ceiling:g}"
+            ]
     if expected and math.isclose(limit, _last_half_unit(expected), rel_tol=_EPS):
         return [
             f"limit {limit:g} is half a unit of the last digit of {expected!r}, "
             "which is a printed figure"
+        ]
+    return _hand_rounded(check)
+
+
+def _hand_rounded(check: Mapping[str, Any]) -> list[str]:
+    """A closed form's expected value is the form evaluated, not a decimal.
+
+    A value written out by hand to a few digits stands for the form only to
+    its last digit, so a library that computes the form exactly deviates
+    from it by the literal's own rounding, and the row reports that rounding
+    as its evidence. Such a deviation sits between a hundredth of a half unit
+    of the literal's last digit, above the noise of a float, and ten units of
+    it, where a slip in the hand calculation ends: an exact value (0, 20,
+    12.25) leaves a deviation far below that band, and a full-precision one
+    has no digit left for a deviation to be the rounding of.
+    """
+    expected = (check.get("expected") or {}).get("value")
+    deviation = (check.get("deviation") or {}).get("value")
+    if expected is None or not isinstance(deviation, (int, float)):
+        return []
+    half = _last_half_unit(expected)
+    size = abs(float(deviation))
+    if not math.isfinite(half) or size <= _FLOAT_NOISE * max(1.0, abs(expected)):
+        return []
+    if _HAND_LOW * half < size <= _HAND_HIGH * half:
+        return [
+            f"expected {_spelling(expected)} is the form written out to its last "
+            f"digit, and the deviation {deviation:g} is that digit's rounding; "
+            "write the expression"
         ]
     return []
 
@@ -293,6 +349,15 @@ def problems_of(check: Mapping[str, Any]) -> list[str]:
             f"counts {check.get('cells')!r} cells, and the worst of one is not one"
         )
     if check.get("tolerance") is None:
+        if (
+            name in _LIMITED
+            and check.get("kind") == "scalar"
+            and isinstance((check.get("deviation") or {}).get("value"), (int, float))
+        ):
+            problems.append(
+                "reports a numerical deviation and publishes no tolerance to "
+                "judge it against; build it with numeric(...)"
+            )
         return problems
     limit = _limit(check)
     if name == "printed-digit":

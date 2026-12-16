@@ -164,9 +164,15 @@ def _chk_uwp_unesco() -> Outcome:
     _UW_PROP,
     "Del Grosso (1974) vs Mackenzie",
     "Sound-speed agreement at 10 °C, 35 ‰, 1000 m (cross-model), m/s",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.CLAUSE,
+    clause="Mackenzie (1981) standard error 0.070 m/s",
 )
 def _chk_uwp_del_grosso() -> Outcome:
+    # Two empirical equations, so their difference is the models', not a
+    # numerical error. Mackenzie fitted his nine terms to the Del Grosso and
+    # Mader (1972) equation, the forerunner of Del Grosso's, as truth, with a
+    # standard error of estimate of 0.070 m/s (J. Acoust. Soc. Am. 70(3),
+    # 1981, p. 808): the limit of their agreement.
     expected = ph.fluids.sea_water_sound_speed(10.0, 35.0, 1000.0, model="mackenzie")
     got = ph.fluids.sea_water_sound_speed(10.0, 35.0, 1000.0, model="del_grosso")
     return numeric(expected, got, 0.07, unit="m/s", places=3)

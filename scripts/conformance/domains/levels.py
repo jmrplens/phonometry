@@ -342,7 +342,9 @@ _RT_SURFACES = [
 )
 def _chk_sabine_rt() -> Outcome:
     computed = float(ph.room.sabine_reverberation_time(_RT_VOLUME, _RT_SURFACES))
-    return numeric(0.6118246547, computed, 1e-6, unit="s", places=6)
+    # k = 24 ln 10 / c with the library's c = 343 m/s; A = 158 m² x 0.2.
+    expected = 24.0 * math.log(10.0) / 343.0 * _RT_VOLUME / (158.0 * 0.2)
+    return numeric(expected, computed, 1e-9, unit="s", places=10)
 
 
 @register(
@@ -449,7 +451,10 @@ def _chk_sabine_everest() -> Outcome:
 )
 def _chk_eyring_rt() -> Outcome:
     computed = float(ph.room.eyring_reverberation_time(_RT_VOLUME, _RT_SURFACES))
-    return numeric(0.5483686633, computed, 1e-6, unit="s", places=6)
+    expected = (
+        24.0 * math.log(10.0) / 343.0 * _RT_VOLUME / (-158.0 * math.log(1.0 - 0.2))
+    )
+    return numeric(expected, computed, 1e-9, unit="s", places=10)
 
 
 @register(
@@ -462,7 +467,17 @@ def _chk_arau_rt() -> Outcome:
     computed = float(
         ph.room.arau_puchades_reverberation_time(_RT_DIMS, (0.5, 0.1, 0.1))
     )
-    return numeric(0.8121469281, computed, 1e-6, unit="s", places=6)
+    # Formula (18): the Eyring time of each pair of opposite walls, raised to
+    # the share of the boundary that pair takes, and multiplied together.
+    lx, ly, lz = _RT_DIMS
+    pairs = ((2.0 * ly * lz, 0.5), (2.0 * lx * lz, 0.1), (2.0 * lx * ly, 0.1))
+    total = sum(area for area, _ in pairs)
+    expected = math.prod(
+        (24.0 * math.log(10.0) / 343.0 * _RT_VOLUME / (-total * math.log(1.0 - alpha)))
+        ** (area / total)
+        for area, alpha in pairs
+    )
+    return numeric(expected, computed, 1e-9, unit="s", places=10)
 
 
 @register(

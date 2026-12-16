@@ -14,6 +14,7 @@ rather than a number typed out of the text.
 
 from __future__ import annotations
 
+import dataclasses
 import json
 import math
 from typing import Literal, cast
@@ -87,7 +88,7 @@ def _chk_iso532_stationary() -> Outcome:
     computed = float(res.loudness)
     out = numeric(expected_n, computed, 0.001, unit="sone", rel=True, places=4)
     within_band = nmin <= computed <= nmax
-    return Outcome(out.expected, out.computed, out.delta, out.passed and within_band)
+    return dataclasses.replace(out, passed=out.passed and within_band)
 
 
 def _iso532_b5_signal(
@@ -445,18 +446,25 @@ def _chk_mg_time_3_khz_tone() -> Outcome:
 
 
 def _chk_mg_time_complex(index: int) -> Outcome:
-    freqs, level, phon = ref.ISO532_3_C3_COMPLEXES_PHON[index]
+    # Annex C.3 prints the three levels to a tenth of a phon and no tolerance.
+    # The program published with the standard computes them, and run on the
+    # same signal it gives the value the print rounds: the row compares with
+    # it, held to half a unit of the tenth of a phon its Annex C script prints
+    # a level to, as the two-ear row of clause 7.8 is.
+    freqs, level, _ = ref.ISO532_3_C3_COMPLEXES_PHON[index]
+    _, phon = ref.ISO532_3_PROGRAM_C3_COMPLEXES[index]
     result = ph.psychoacoustics.loudness_moore_glasberg_time(
         _annex_c_tone(freqs, level), 32000.0
     )
-    return numeric(phon, float(result.loudness_level_max), 0.1, unit="phon", places=2)
+    return numeric(phon, float(result.loudness_level_max), 0.05, unit="phon", places=3)
 
 
 @register(
     "Psychoacoustics",
     "ISO 532-3:2023 Annex C.3, Example 1",
     "Moore-Glasberg-Schlittenlacher peak loudness level, 1.5, 1.6 and 1.7 kHz at 60 dB",
-    basis=Basis.CLAUSE,
+    basis=Basis.REFERENCE_IMPLEMENTATION,
+    clause="the program published with ISO 532-3:2023, run in GNU Octave",
 )
 def _chk_mg_time_complex_1() -> Outcome:
     return _chk_mg_time_complex(0)
@@ -466,7 +474,8 @@ def _chk_mg_time_complex_1() -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Annex C.3, Example 2",
     "Moore-Glasberg-Schlittenlacher peak loudness level, 1, 1.6 and 2.4 kHz at 60 dB",
-    basis=Basis.CLAUSE,
+    basis=Basis.REFERENCE_IMPLEMENTATION,
+    clause="the program published with ISO 532-3:2023, run in GNU Octave",
 )
 def _chk_mg_time_complex_2() -> Outcome:
     return _chk_mg_time_complex(1)
@@ -476,7 +485,8 @@ def _chk_mg_time_complex_2() -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Annex C.3, Example 3",
     "Moore-Glasberg-Schlittenlacher peak loudness level, 100 Hz to 1 kHz every 100 Hz at 30 dB",
-    basis=Basis.CLAUSE,
+    basis=Basis.REFERENCE_IMPLEMENTATION,
+    clause="the program published with ISO 532-3:2023, run in GNU Octave",
 )
 def _chk_mg_time_complex_3() -> Outcome:
     return _chk_mg_time_complex(2)
@@ -574,7 +584,7 @@ def _chk_mg_time_two_ears() -> Outcome:
 
 
 #: Numerical tolerance of the fluctuation strength row, vacil_HMS. The row
-#: compares with an independent implementation of Clause 9 run as printed, on
+#: compares with the PySQA-web port of ecma418-torch run as the text reads, on
 #: the same signal: the two front ends agree on the envelope power of every
 #: band to about 2e-6 of it, and the single values differ by 6.5e-7. 1e-5
 #: keeps fifteen times that and sits far inside the 0.2 % an epsilon of
@@ -587,10 +597,13 @@ _ECMA_FLUCTUATION_TOLERANCE = 1e-5
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 9",
     "HMS fluctuation strength of the calibration signal, 1 kHz / 4 Hz / m=1 / "
-    "overall 60 dB, 12 s, with the tabulated c_F=0.003840572, vs an independent "
-    "implementation of the clause as printed",
+    "overall 60 dB, 12 s, with the tabulated c_F=0.003840572, vs the PySQA-web "
+    "port of ecma418-torch",
     basis=Basis.REFERENCE_IMPLEMENTATION,
-    clause="PySQA-web port of ecma418-torch, machine epsilon as printed",
+    clause=(
+        "PySQA-web port of ecma418-torch, Formulae (127) and (144) corrected, "
+        "(152), (158) and 9.1.8 as printed"
+    ),
 )
 def _chk_ecma_fluctuation_strength() -> Outcome:
     """The Clause 9 calibration signal in its steady state.
@@ -603,8 +616,12 @@ def _chk_ecma_fluctuation_strength() -> Outcome:
     text as printed with the tabulated c_F gives 0.99579, 0.42 % low, beyond
     the 0.25 % footnote 47 lets an implementation adjust c_F by: the errata
     registry records the miss. No limit round 1 vacil_HMS is a figure of the
-    standard, so the row holds the library to what an independent
-    implementation of the same text gives on the same signal.
+    standard, so the row holds the library to what another implementation of
+    the same text gives on the same signal: the PySQA-web port of
+    ecma418-torch, with Formulae (127) and (144) as the errata registry
+    corrects them, Formulae (152), (158) and clause 9.1.8 as printed, and
+    three of its defaults set to follow the text (newton_cap,
+    require_fundamental=False and eps=MACHINE_EPS).
     """
     sig = _am_tone(1000.0, 4.0, 1.0, 60.0, 12.0)
     computed = float(

@@ -75,7 +75,8 @@ def _chk_sii_disturbance_quiet() -> Outcome:
     _SII,
     "ASA WG S3-79 SII.C (clause 6)",
     "SII, noise 30 dB plus hearing loss 40 dB",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.REFERENCE_IMPLEMENTATION,
+    clause="SII.C of ASA WG S3-79, printed to 10 decimals",
 )
 def _chk_sii_noise_plus_loss() -> Outcome:
     result = ph.speech.sii.speech_intelligibility_index(
@@ -83,14 +84,16 @@ def _chk_sii_noise_plus_loss() -> Outcome:
         noise_spectrum=np.full(18, 30.0),
         threshold=np.full(18, 40.0),
     )
-    return numeric(ref.ANSIS3_5_NOISE_PLUS_LOSS, result.sii, 1e-6, places=6)
+    # Half a unit of the tenth decimal SII.C prints.
+    return numeric(ref.ANSIS3_5_NOISE_PLUS_LOSS, result.sii, 5e-11, places=11)
 
 
 @register(
     _SII,
     "ANSI S3.5-1997 Annex C.2",
     "Worked example (SII.C / R CRAN, errata applied)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.REFERENCE_IMPLEMENTATION,
+    clause="SII.C of ASA WG S3-79, printed to 10 decimals",
 )
 def _chk_sii_annex_c2() -> Outcome:
     result = ph.speech.sii.speech_intelligibility_index(
@@ -98,7 +101,8 @@ def _chk_sii_annex_c2() -> Outcome:
         np.array([40.0, 30.0, 20.0] + [0.0] * 15),
         threshold=np.zeros(18),
     )
-    return numeric(ref.ANSIS3_5_ANNEX_C2, result.sii, 1e-6, places=6)
+    # Half a unit of the tenth decimal SII.C prints.
+    return numeric(ref.ANSIS3_5_ANNEX_C2, result.sii, 5e-11, places=11)
 
 
 @register(

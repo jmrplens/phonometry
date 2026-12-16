@@ -14,6 +14,7 @@ checks anchor on the reference conditions the textbook defines the units by
 
 from __future__ import annotations
 
+import dataclasses
 import math
 
 import numpy as np
@@ -43,13 +44,13 @@ def _chk_ecma418_1_critical_band() -> Outcome:
         abs(float(f1) - ref.ECMA418_1_F1_1KHZ) <= 0.05
         and abs(float(f2) - ref.ECMA418_1_F2_1KHZ) <= 0.05
     )
-    return Outcome(
+    return dataclasses.replace(
+        out,
         expected=(
             f"dfc {out.expected}; edges {ref.ECMA418_1_F1_1KHZ:g}"
             f"-{ref.ECMA418_1_F2_1KHZ:g} Hz"
         ),
         computed=f"dfc {out.computed}; edges {float(f1):.1f}-{float(f2):.1f} Hz",
-        delta=out.delta,
         passed=out.passed and edges_ok,
     )
 

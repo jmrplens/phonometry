@@ -1659,22 +1659,29 @@ in the same order.
   is $c_F = 0.0038568$. The miss is the fluctuation strength's alone: the
   same front end brings the calibration signals of loudness, tonality and
   roughness to within 0.03 % of 1 with their printed factors.
-- **Evidence:** two independent implementations of the clause as printed
-  agree. The library and the NumPy port of ecma418-torch in PySQA-web, run
-  with the machine epsilon the formulae print, give 0.9957931 and 0.9957938
-  on the same 12 s signal at 48 kHz, and the envelope power of every critical
-  band to about $2 \cdot 10^{-6}$ of it. The open implementation of
-  M. Lotinga (sottek-hearing-model), with an epsilon of $10^{-12}$, gives
-  0.99369 on a 10 s signal, and its validation document reports
-  $1.003\ \text{vacil}_\text{HMS}$ from HEAD acoustics ArtemiS SUITE v17 on
-  the same signal, within the footnote: the commercial program calibrates and
-  the text does not, so the two differ in a step the print does not show.
+- **Evidence:** two implementations of the clause agree, with Formulae (127)
+  and (144) read as the entries above correct them and Formulae (152), (158)
+  and clause 9.1.8 as printed. The library and the NumPy port in PySQA-web of
+  ecma418-torch, whose README already publishes 0.99579, give 0.9957931 and
+  0.9957938 on the same 12 s signal at 48 kHz, and the envelope power of
+  every critical band to about $2 \cdot 10^{-6}$ of it, once three defaults
+  of the port are set to follow the text: `newton_cap`,
+  `require_fundamental=False` and `eps=MACHINE_EPS`, the machine epsilon the
+  formulae print. The port descends from ecma418-torch, so the two are one
+  reading of the text checked twice rather than two readings. The open
+  implementation of M. Lotinga (sottek-hearing-model), with an epsilon of
+  $10^{-12}$, gives 0.99369 on a 10 s signal, and its validation document
+  reports $1.003\ \text{vacil}_\text{HMS}$ from HEAD acoustics ArtemiS SUITE
+  v17 on the same signal, within the footnote, and puts the differences down
+  to "interpretational uncertainty in Sections 9.1.5 to 9.1.8": the
+  commercial program calibrates and the text does not, so the two differ in a
+  step the print does not show.
   Verified on PDF page 49 (printed p. 39) and PDF page 60 (printed p. 50) of
   ECMA-418-2:2025 (4th edition).
 - **Library behaviour:** keeps the printed $c_F$ and gives the calibration
   signal $0.99579\ \text{vacil}_\text{HMS}$. The conformance row
-  "ECMA-418-2:2025 Clause 9" compares it with the independent implementation
-  at a numerical tolerance of $10^{-5}$ rather than with
+  "ECMA-418-2:2025 Clause 9" compares it with the PySQA-web port at a
+  numerical tolerance of $10^{-5}$ rather than with
   $1\ \text{vacil}_\text{HMS}$.
 - **Status:** unreported.
 

@@ -333,26 +333,23 @@ def _chk_doc32_ground() -> Outcome:
     _ROTORCRAFT,
     "ECAC Doc 32 propagation chain (NORAH2 prototype)",
     "LA history of the R22 approach over hard ground vs the NORAH2 prototype,"
-    " rms deviation over the steps beyond 1.5 km, dB(A)",
-    basis=Basis.PRINTED_DIGIT,
+    " worst of the steps beyond 1.5 km, dB(A)",
+    basis=Basis.REFERENCE_IMPLEMENTATION,
+    clause="NORAH2 prototype (EASA.2020.FC.06), LA printed to 0.01 dB",
 )
 def _chk_doc32_chain() -> Outcome:
     # NORAH2 prototype ARP Case 4 (R22_H1_APP_STD2_NE, microphone at the
     # origin, hr = 0.2 m, sigma = 1e6 Pa·s/m2, EASA.2020.FC.06): the .his file
-    # prints LA to a hundredth of a decibel at each step. A chain that
-    # reproduced the prototype's unrounded levels would put every step within
-    # half a hundredth of its print, and so the rms of the steps as well:
-    # rounding alone leaves 0.01/sqrt(12) = 0.0029 dB rms. The library does
-    # not meet the half unit step by step: 297 of the 1565 steps beyond 1.5 km
-    # lie outside it, the worst 0.0096 dB off, so a worst of the cells at the
-    # printed digit would fail on terms the text does not fix to that
-    # precision, and the row holds the rms of the deviations to that half
-    # unit instead, as the deviation from the printed levels "0.00".
-    # Beyond 1.5 km the absorption is the largest term the band mapping and
-    # the A-weighting move: the pure-tone attenuation puts the steps 0.045 dB
-    # above the print, the analytic A-weighting at the nominal frequencies
-    # 0.032 dB below. The 98 nearer steps carry up to 0.021 dB from other
-    # terms and are held in tests/aircraft/test_rotorcraft_norah2.py.
+    # prints LA to a hundredth of a decibel at each step, so each step is
+    # held to half a unit of it, 0.005 dB, plus what the terms the guidance
+    # does not fix to that precision move a step by. Beyond 1.5 km those are
+    # the absorption of each band, which the SAE band mapping and the
+    # A-weighting carry: the pure-tone attenuation at the band centre puts
+    # the steps 0.045 dB above the print, and the analytic A-weighting at the
+    # nominal frequencies in place of the tabulated one 0.032 dB below it. A
+    # reading of either within the text moves a step by up to their sum. The
+    # 98 nearer steps carry up to 0.021 dB from other terms and are held in
+    # tests/aircraft/test_rotorcraft_norah2.py.
     root = nf.committed_release()
     r22 = nf.r22_set(root)
     case = nf.event_case(root / "ARP" / "Case4" / "SE", "R22_H1_APP_STD2_NE", r22)
@@ -370,19 +367,18 @@ def _chk_doc32_chain() -> Outcome:
     )
     far = case.rows[:, 5] >= _DOC32_FAR_M
     dev = np.asarray(res.a_levels)[far] - case.rows[far, 9]
+    worst = float(dev[int(np.argmax(np.abs(dev)))])
     rms = float(np.sqrt(np.mean(dev**2)))
     return numeric(
         0.0,
-        rms,
-        0.005,
+        worst,
+        0.082,  # 0.005 + 0.045 + 0.032
         unit="dB(A)",
         places=4,
-        printed="0.00",
-        expected_label="the printed LA at every step beyond 1.5 km (rms +/-0.005 dB(A))",
+        expected_label="the printed LA at every step beyond 1.5 km",
         computed_label=(
-            f"rms deviation {rms:.4f} dB(A) over {int(far.sum())} steps; mean "
-            f"{float(dev.mean()):+.4f} dB(A), worst step {float(np.abs(dev).max()):.4f}"
-            " dB(A)"
+            f"worst step {worst:+.4f} dB(A) over {int(far.sum())} steps; mean "
+            f"{float(dev.mean()):+.4f} dB(A), rms {rms:.4f} dB(A)"
         ),
     )
 
@@ -455,7 +451,15 @@ def _chk_doc32_flight_condition() -> Outcome:
     # Normalised (Eq. 3-6, Ffc = 2, spans 20 kt / 10 deg): points (2.5, 0),
     # (3.5, 0), (3.0, 2), query (3.0, 0.5) -> deltas sqrt(0.5), sqrt(0.5), 1.5
     # (Eq. 7) -> weights 0.404629, 0.404629, 0.190743 (Eq. 8). Uniform levels
-    # 100 / 90 / 95 dB blend to 10*lg(sum w*10^(L/10)) = 97.0367 dB by hand.
+    # 100 / 90 / 95 dB blend to 10*lg(sum w*10^(L/10)) = 97.0364 dB.
+    inverse = (1.0 / math.sqrt(0.5), 1.0 / math.sqrt(0.5), 1.0 / 1.5)
+    weights = [w / sum(inverse) for w in inverse]
+    blend = 10.0 * math.log10(
+        sum(
+            w * 10.0 ** (level / 10.0)
+            for w, level in zip(weights, (100.0, 90.0, 95.0), strict=True)
+        )
+    )
     hems = [
         _uniform_hemisphere(100.0),
         _uniform_hemisphere(90.0),
@@ -466,7 +470,7 @@ def _chk_doc32_flight_condition() -> Outcome:
             hems, [50.0, 70.0, 60.0], [0.0, 0.0, 10.0], 60.0, 2.5, 0.0, 90.0
         )[0]
     )
-    return numeric(97.0367, got, 1e-3, unit="dB", places=4)
+    return numeric(blend, got, 1e-9, unit="dB", places=10)
 
 
 @register(
@@ -477,7 +481,7 @@ def _chk_doc32_flight_condition() -> Outcome:
 )
 def _chk_doc32_kinematics() -> Outcome:
     # Constant-velocity track: Vg = 40 m/s at heading 30 deg, path angle 5 deg
-    # -> VA = 40/cos(5 deg) = 40.152786 m/s (Eq. 16/17), by hand.
+    # -> VA = 40/cos(5 deg) = 40.152794 m/s (Eq. 16/17).
     t = np.arange(0.0, 10.5, 0.5)
     vg, gamma = 40.0, np.radians(5.0)
     heading = np.radians(30.0)
@@ -489,7 +493,9 @@ def _chk_doc32_kinematics() -> Outcome:
         ]
     )
     kin = ph.aircraft.flight_path_kinematics(t, pos)
-    return numeric(40.152786, float(kin.airspeed_m_s[10]), 1e-4, unit="m/s", places=5)
+    return numeric(
+        vg / math.cos(gamma), float(kin.airspeed_m_s[10]), 1e-9, unit="m/s", places=9
+    )
 
 
 @register(
@@ -501,7 +507,7 @@ def _chk_doc32_kinematics() -> Outcome:
 def _chk_doc32_retarded_time() -> Outcome:
     # Level flyover directly over the receiver: at the closest-approach step the
     # slant distance is 101.2 - (0 + 1.2) = 100.0 m and t_r - t_e = 100/346.1
-    # = 0.288934 s, by hand.
+    # = 0.288934 s.
     t = np.arange(0.0, 20.5, 0.5)
     pos = np.column_stack([np.zeros_like(t), 50.0 * (t - 10.0), np.full_like(t, 101.2)])
     res = ph.aircraft.rotorcraft_event_level(
@@ -517,7 +523,11 @@ def _chk_doc32_retarded_time() -> Outcome:
     )
     k = int(np.argmin(res.distances_m))
     return numeric(
-        0.288934, float(res.times[k] - res.emission_times[k]), 1e-5, unit="s", places=6
+        100.0 / 346.1,
+        float(res.times[k] - res.emission_times[k]),
+        1e-9,
+        unit="s",
+        places=10,
     )
 
 
@@ -586,7 +596,7 @@ def _chk_doc32_diffraction_grazing() -> Outcome:
     got = float(
         ph.aircraft.diffraction_attenuation([1000.0], 0.0, edge_height_m=10.0)[0]
     )
-    return numeric(4.7712, got, 1e-4, unit="dB", places=4)
+    return numeric(10.0 * math.log10(3.0), got, 1e-9, unit="dB", places=10)
 
 
 @register(

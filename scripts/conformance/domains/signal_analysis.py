@@ -45,7 +45,7 @@ def _spectra_white(seed: int, rms: float = 1.0) -> np.ndarray:
     _SPECTRA,
     "Bendat & Piersol, Random Data 4e Eq. (5.67)",
     "White-noise autospectral density = sigma^2/(fs/2)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_psd_white_level() -> Outcome:
     fs = _spectra_fs()
@@ -210,7 +210,7 @@ def _chk_multitaper_dpss_eigenvalue() -> Outcome:
     _SPECTRA,
     "Percival & Walden 1993, Section 7.2 / Eq. (333)",
     "Multitaper white-noise density = sigma^2/(fs/2), NW=4, K=7 tapers",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_multitaper_white_level() -> Outcome:
     fs = _spectra_fs()
@@ -496,7 +496,7 @@ def _chk_tde_gcc_phat_fractional() -> Outcome:
     _CORRELATION,
     "Bendat & Piersol, Random Data 4e Eq. (5.101)",
     "Cross-spectrum phase-slope estimate of the same fractional delay",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_tde_phase_slope_fractional() -> Outcome:
     x, y = _corr_fractional_pair(41, 12.25)

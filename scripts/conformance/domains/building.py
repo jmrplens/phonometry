@@ -3440,6 +3440,9 @@ def _chk_iso7626_reciprocity() -> Outcome:
 #: ISO 717-2:2020 Table D.4 (printed p. 22): a field measurement in octave
 #: bands, Li,Fmax at 63/125/250/500 Hz, rated LiA,Fmax = 55.350 66... = 55 dB.
 _ISO717_2_D4_LEVELS = (65.3, 64.5, 58.0, 55.8)
+#: ISO 717-2:2020 Table D.3 (printed p. 21): the A-weighting Aj of the octave
+#: bands 63 Hz to 500 Hz, dB.
+_ISO717_2_D3_OCTAVE_A = (-26.2, -16.2, -8.7, -3.2)
 
 
 @register(
@@ -3450,23 +3453,25 @@ _ISO717_2_D4_LEVELS = (65.3, 64.5, 58.0, 55.8)
 )
 def _chk_iso717_2_annex_d_rating() -> Outcome:
     res = ph.building.a_weighted_max_impact_level(_ISO717_2_D4_LEVELS)
-    return (
-        numeric(
-            55.350_667,
-            res.unrounded,
-            1e-4,
-            unit="dB",
-            places=6,
-            expected_label="55.350 66... dB (rated 55 dB)",
-        )
-        if res.rating == 55
-        else Outcome(
-            expected="55.350 66... dB (rated 55 dB)",
-            computed=f"{res.unrounded:.6f} dB (rated {res.rating} dB)",
-            delta=f"{res.unrounded - 55.350_667:+.3f} dB",
-            passed=False,
+    # Formula (D.1) on the printed levels and weights; the table prints the
+    # sum cut short and rates it 55 dB.
+    expected = 10.0 * math.log10(
+        sum(
+            10.0 ** ((level + weight) / 10.0)
+            for level, weight in zip(
+                _ISO717_2_D4_LEVELS, _ISO717_2_D3_OCTAVE_A, strict=True
+            )
         )
     )
+    out = numeric(
+        expected,
+        res.unrounded,
+        1e-9,
+        unit="dB",
+        places=10,
+        expected_label="55.350 66... dB (rated 55 dB)",
+    )
+    return dataclasses.replace(out, passed=out.passed and res.rating == 55)
 
 
 @register(
@@ -3753,12 +3758,12 @@ def _chk_iso7626_2_rigid_mass_mobility() -> Outcome:
     )
     value = float(res.expected[0]) if res.passes else math.nan
     return numeric(
-        ref.ISO7626_2_CAL_MOBILITY_100HZ,
+        1.0 / (2.0 * math.pi * 100.0 * ref.ISO7626_2_CAL_MASS_KG),
         value,
-        1e-5,
+        1e-9,
         rel=True,
         unit="m/(N·s)",
-        places=7,
+        places=12,
     )
 
 
@@ -4068,7 +4073,7 @@ def _chk_iso7626_5_midpoint_check() -> Outcome:
     return numeric(
         ref.ISO7626_5_RESPONSE_MIDPOINT_RATIO,
         check.midpoint_ratio,
-        1e-3,
+        1e-9,
         rel=True,
         places=4,
     )
@@ -4809,13 +4814,13 @@ def _chk_iso12354_annex_l1() -> Outcome:
         ),
     )
     rating = result.rating.rating if result.rating is not None else None
-    ok = worst <= 0.1 and rating == ref.ISO12354_ANNEX_L1_R_PRIME_W
-    return Outcome(
+    out = numeric(0.0, worst, 0.1, unit="dB", places=3)
+    return dataclasses.replace(
+        out,
         expected=f"max path/total dev <= 0.1 dB; R'w = "
         f"{ref.ISO12354_ANNEX_L1_R_PRIME_W} dB",
         computed=f"{worst:.3f} dB; {rating} dB",
-        delta=f"{worst:.3f} dB",
-        passed=ok,
+        passed=out.passed and rating == ref.ISO12354_ANNEX_L1_R_PRIME_W,
     )
 
 
@@ -4869,18 +4874,19 @@ def _chk_iso12354_annex_g1() -> Outcome:
         ),
     )
     rating = result.rating
+    out = numeric(0.0, worst, 0.1, unit="dB", places=3)
     ok = (
-        worst <= 0.1
+        out.passed
         and rating is not None
         and rating.rating == ref.ISO12354_ANNEX_G1_L_PRIME_N_W
         and rating.ci == ref.ISO12354_ANNEX_G1_CI
     )
     printed = f"{ref.ISO12354_ANNEX_G1_L_PRIME_N_W} ({ref.ISO12354_ANNEX_G1_CI})"
     got = "n/a" if rating is None else f"{rating.rating} ({rating.ci})"
-    return Outcome(
+    return dataclasses.replace(
+        out,
         expected=f"max path/total dev <= 0.1 dB; L'n,w (CI) = {printed} dB",
         computed=f"{worst:.3f} dB; {got} dB",
-        delta=f"{worst:.3f} dB",
         passed=ok,
     )
 

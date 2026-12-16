@@ -375,9 +375,10 @@ def _chk_gum_h2_correlated() -> Outcome:
     _GUM,
     "ISO/IEC Guide 98-3-1 Table 3 (clause 9.2.3)",
     "Seeded Monte Carlo, rectangular sum: 95 % interval endpoint",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_gum_s1_table3_monte_carlo() -> Outcome:
+    trials = 1_000_000
     quantities = [
         ph.metrology.Quantity(value=0.0, uncertainty=1.0, distribution="rectangular")
         for _ in range(4)
@@ -385,17 +386,36 @@ def _chk_gum_s1_table3_monte_carlo() -> Outcome:
     mc = ph.metrology.monte_carlo(
         lambda a, b, c, d: a + b + c + d,
         quantities,
-        n_trials=1_000_000,
+        n_trials=trials,
         coverage=0.95,
         seed=1996,
     )
     endpoint = 0.5 * (mc.interval[1] - mc.interval[0])
-    ok_u = abs(mc.standard_uncertainty - ref.GUMS1_TABLE3_U) <= 0.01
-    outcome = numeric(ref.GUMS1_TABLE3_INTERVAL_95, endpoint, 0.03, places=3)
-    return Outcome(
+    # Each limit is half a unit of the hundredth Table 3 prints plus three
+    # standard errors of what the draws estimate. The sum of four rectangular
+    # inputs of unit standard deviation is 2 sqrt(3) (S - 2), S an Irwin-Hall
+    # variable of order 4, whose upper tail is (4 - S)^4 / 24: the 97.5 %
+    # point lies where 4 - S = 0.6^(1/4), the density there is
+    # (4 - S)^3 / 6 / (2 sqrt(3)) = 0.0328, and the sampling error of a
+    # quantile, sqrt(p (1 - p) / M) over that density, is 4.8e-3. The
+    # endpoint is half the width between two such quantiles, so 3.4e-3. The
+    # standard deviation of M draws errs by u sqrt((kappa - 1) / (4 M)), with
+    # kappa = 3 - 1.2 / 4 the kurtosis of the sum: 1.3e-3.
+    tail = 0.6**0.25
+    density = tail**3 / 6.0 / (2.0 * math.sqrt(3.0))
+    endpoint_error = math.sqrt(0.025 * 0.975 / (2.0 * trials)) / density
+    u_error = ref.GUMS1_TABLE3_U * math.sqrt((3.0 - 1.2 / 4.0 - 1.0) / (4.0 * trials))
+    ok_u = abs(mc.standard_uncertainty - ref.GUMS1_TABLE3_U) <= 0.005 + 3.0 * u_error
+    outcome = numeric(
+        ref.GUMS1_TABLE3_INTERVAL_95,
+        endpoint,
+        0.005 + 3.0 * endpoint_error,
+        places=3,
+    )
+    return dataclasses.replace(
+        outcome,
         expected=f"+/-{ref.GUMS1_TABLE3_INTERVAL_95} (u = {ref.GUMS1_TABLE3_U})",
         computed=f"+/-{endpoint:.3f} (u = {mc.standard_uncertainty:.3f})",
-        delta=outcome.delta,
         passed=outcome.passed and ok_u,
     )
 
@@ -1149,11 +1169,14 @@ def _chk_anr_workbook_octaves() -> Outcome:
     result = _anr_workbook_total()
     workbook = np.asarray(ref.ISO4869_6_WORKBOOK_TOTAL_OCTAVES)
     worst = float(np.max(np.abs(result.total_octave_attenuation - workbook)))
-    return Outcome(
-        expected="128 cells of rows 230-245, within 0.1 dB",
-        computed=f"max deviation {worst:.3f} dB",
-        delta=f"{worst:.3f} dB",
-        passed=worst <= _ANR_OCTAVE_TOLERANCE_DB,
+    return numeric(
+        0.0,
+        worst,
+        _ANR_OCTAVE_TOLERANCE_DB,
+        unit="dB",
+        places=3,
+        expected_label="128 cells of rows 230-245, within 0.1 dB",
+        computed_label=f"max deviation {worst:.3f} dB",
     )
 
 

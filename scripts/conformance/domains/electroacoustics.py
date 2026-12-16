@@ -13,6 +13,8 @@ from __future__ import annotations
 
 import math
 
+from scipy import special
+
 import phonometry as ph
 
 from ..registry import Basis, Outcome, numeric, register
@@ -27,11 +29,12 @@ _ELECTROACOUSTICS = "Electroacoustics"
     basis=Basis.CLOSED_FORM,
 )
 def _chk_piston_resistance() -> Outcome:
+    # At x = 2 the form is 1 - J1(2), evaluated unrounded.
     return numeric(
-        0.423275,
+        1.0 - float(special.j1(2.0)),
         float(ph.electroacoustics.piston_resistance(2.0)),
-        1e-5,
-        places=6,
+        1e-9,
+        places=10,
     )
 
 
@@ -42,11 +45,12 @@ def _chk_piston_resistance() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_piston_reactance() -> Outcome:
+    # At x = 2 the form is H1(2), the Struve function, evaluated unrounded.
     return numeric(
-        0.646764,
+        float(special.struve(1, 2.0)),
         float(ph.electroacoustics.piston_reactance(2.0)),
-        1e-5,
-        places=6,
+        1e-9,
+        places=10,
     )
 
 

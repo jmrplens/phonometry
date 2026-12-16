@@ -65,7 +65,7 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   another standard asks for.
 - **Flags that test the filter too.** `t20_valid`, `t30_valid` and `edt_valid`
   hold a decay time to the limit of 7.3 as well as to its dynamic range.
-- **Five more defects of standards** are recorded in the errata registry.
+- **Fifteen more defects of standards** are recorded in the errata registry.
 
 ### Added
 
@@ -150,9 +150,34 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   closed forms in each band, the spread of T20 and T30 on decaying noise to
   Equations (4) and (5) of ISO 3382-1:2009, 7.1, and the STI to the Schroeder
   modulation transfer function of IEC 60268-16.
+- **Ten more entries in the errata registry**, in English and Spanish: C.2 of
+  ISO 9053-2:2020, which prints the corrected ratio of specific heats as
+  1.307; Formula (5b) of EN 12354-1:2000 against its Annex H.3; Formula (163)
+  of ECMA-418-2:2025, whose calibration factor leaves the fluctuation
+  strength of the reference sound 0.42 % below the 1 vacil_HMS it defines;
+  the mean audibility of Annex E, Step 3 of ISO/PAS 20065:2016 and the
+  expanded uncertainties of its Table E.2, both shared with DIN 45681:2005-03;
+  entries of Tables B.1 and B.2 of IEC 61094-2:2009 that the formulas do not
+  give with the air of Table F.1; Example 5.14 of Bendat and Piersol, Random
+  Data 4e, which prints e^-8 as 0.00033; the 4 kHz transmission loss of
+  problem 4.16 of Norton and Karczub 2e; the lower bound of KB_FTr in C.8.3 of
+  DIN 4150-2:1999-06, rounded twice; and three results of Tables C.7 and C.9
+  of ISO 14257:2001 outside the rounding of their tables. Eight entries
+  already there are amended.
 
 ### Changed
 
+- **Every row of the conformance report says how wide its window is and
+  why.** Each row prints the range its value has to fall in, the share of it
+  the row spends, as a figure and as a bar, and its basis: half a unit of the
+  last digit the source prints, a tolerance a clause states, a closed form at
+  a numerical tolerance, a limit propagated from rounded printed inputs, the
+  worst of so many printed cells, a simulation at the error of its method, a
+  mask, a record, or a reference implementation, which the row names. Every
+  limit is one of these; none is set to what a run measured. The report on
+  the site shows the same in English and Spanish, and `docs/conformance.json`
+  moves to schema 4, which carries the range, the basis, the number of cells
+  a row judges at once and the source's spelling of a printed value.
 - **Every example fiche says where it is explained.** The PDF examples of
   `.report()` named phonometry and gave no address, so one opened on its own led
   nowhere. Each links the guide that shows it at the foot of the page, and

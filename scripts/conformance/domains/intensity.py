@@ -418,17 +418,28 @@ def _chk_octave_band_levels_annex_f() -> Outcome:
     "Intensity & sound power",
     "ISO 3744:2010 Annex G / H.4.2.7",
     "C1 + C2 of Eq. (G.1)/(G.3) vanish at 120 m altitude and 23 C",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.PROPAGATED,
+    terms=2,
 )
 def _chk_annex_g_zero_at_120m() -> Outcome:
     """H.4.2.7: 'At 120 m altitude and 23 C the correction is zero.'
 
     Eq. (G.2) gives p_s(120 m) = 99.89 kPa, -10 lg(p_s/p_s0) = 0.062 dB in
     each term, and the temperature terms 5 lg(296.15/314) + 15 lg(296.15/296)
-    = -0.124 dB cancel the pair to under 1e-4 dB.
+    = -0.124 dB cancel the pair to 4.6e-5 dB. The clause states the zero at
+    an altitude printed to the metre and a temperature printed to the
+    degree, so the sum is held to what half a unit of each moves it by: the
+    temperature through 20 lg(theta) of the two terms, the altitude through
+    -20 lg(ps) and the power law of Eq. (G.2).
     """
+    a, b = 2.2560e-5, 5.2553  # Eq. (G.2)
+    theta = 273.15 + 23.0
+    per_kelvin = 20.0 / (math.log(10.0) * theta)
+    per_metre = 20.0 * b * a / (math.log(10.0) * (1.0 - a * 120.0))
     corr = ph.emission.reference_atmosphere_correction(23.0, altitude=120.0)
-    return numeric(0.0, float(corr.total), 1e-4, unit="dB", places=5)
+    return numeric(
+        0.0, float(corr.total), 0.5 * per_kelvin + 0.5 * per_metre, unit="dB", places=5
+    )
 
 
 def _iso9614_1_band_cells(

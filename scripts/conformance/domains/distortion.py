@@ -402,7 +402,7 @@ def _chk_dim() -> Outcome:
     _ELECTRO,
     "Bendat & Piersol, Random Data 4e",
     "H1 recovers a known first-order IIR gain at 1 kHz",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_h1_gain() -> Outcome:
     fs = _electro_fs()
@@ -419,7 +419,7 @@ def _chk_h1_gain() -> Outcome:
     return numeric(
         float(np.abs(h[idx])),
         float(np.abs(res.response[idx])),
-        1e-4,
+        2.5e-4,
         places=7,
     )
 

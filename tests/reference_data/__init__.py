@@ -1467,6 +1467,9 @@ from .psychoacoustics import ISO532_3_C3_COMPLEXES_PHON as ISO532_3_C3_COMPLEXES
 from .psychoacoustics import (
     ISO532_3_CLAUSE_7_10_1KHZ_60DB_PHON as ISO532_3_CLAUSE_7_10_1KHZ_60DB_PHON,
 )
+from .psychoacoustics import (
+    ISO532_3_PROGRAM_C3_COMPLEXES as ISO532_3_PROGRAM_C3_COMPLEXES,
+)
 from .psychoacoustics import ISO532_3_PROGRAM_LOW_TONES as ISO532_3_PROGRAM_LOW_TONES
 from .psychoacoustics import (
     ISO532_3_PROGRAM_TONES_AT_ROWS as ISO532_3_PROGRAM_TONES_AT_ROWS,

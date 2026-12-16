@@ -78,7 +78,7 @@ GUM_H2_RESULTS = {  # measurand: (value / ohm, uc / ohm)
 # probabilistically symmetric coverage intervals. Table 2 (standard Gaussian
 # inputs): +/-3.92 (analytic; GUF identical). Table 3 (rectangular inputs of
 # unit standard deviation): u(y) = 2.00 and +/-3.88, analytically
-# 2*sqrt(3)*(2 - (3/5)^(1/4)) = 3.8807 (Annex E).
+# 2*sqrt(3)*(2 - (3/5)^(1/4)) = 3.8794 (Annex E).
 GUMS1_TABLE2_INTERVAL_95 = 3.92
 GUMS1_TABLE3_INTERVAL_95 = 3.88
 GUMS1_TABLE3_U = 2.00

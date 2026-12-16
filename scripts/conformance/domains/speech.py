@@ -16,6 +16,7 @@ modulation-transfer error, and the two are only ever read together.
 
 from __future__ import annotations
 
+import dataclasses
 import math
 import warnings
 from typing import TYPE_CHECKING, NamedTuple
@@ -139,10 +140,10 @@ def _chk_sti_annex_m_adjustment() -> Outcome:
         )
     )
     outcome = numeric(ref.IEC60268_16_ANNEX_M_STI, float(result.sti), 0.005, places=3)
-    return Outcome(
+    return dataclasses.replace(
+        outcome,
         expected=f"STI {ref.IEC60268_16_ANNEX_M_STI} (step 3 matrix, step 4 STI)",
         computed=f"STI {result.sti:.3f} (max MTF dev {mtf_delta:.4f})",
-        delta=outcome.delta,
         passed=outcome.passed and mtf_delta <= _ANNEX_M_MTF_TOL,
     )
 

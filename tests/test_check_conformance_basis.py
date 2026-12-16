@@ -187,14 +187,72 @@ def test_a_worst_of_cells_is_held_to_the_half_unit_its_cells_print() -> None:
 
 def test_a_row_with_no_tolerance_still_keeps_to_its_shape() -> None:
     """A worst of uncounted cells, or a mask on a scalar, is wrong without a limit."""
-    row = _scalar(0.0, 0.05, {"name": "worst-of-cells"})
+    row = _scalar(0.0, 0.05, {"name": "worst-of-cells"}, deviation={"label": "-"})
     del row["tolerance"]
     assert ccb.problems_of(row) == [
         "counts None cells, and the worst of one is not one"
     ]
-    masked = _scalar(0.0, 0.05, {"name": "mask"})
+    masked = _scalar(0.0, 0.05, {"name": "mask"}, deviation={"label": "-"})
     del masked["tolerance"]
     assert ccb.problems_of(masked) == ["a scalar row cannot declare mask"]
+
+
+@pytest.mark.parametrize(
+    "name", ["printed-digit", "closed-form", "propagated", "simulation"]
+)
+def test_a_numerical_deviation_with_no_tolerance_is_refused(name: str) -> None:
+    """A limit kept inside the check is one the report cannot print."""
+    row = _scalar(3.88, 0.005, {"name": name, "terms": 2}, deviation={"value": 0.0061})
+    del row["tolerance"]
+    assert ccb.problems_of(row) == [
+        "reports a numerical deviation and publishes no tolerance to judge it "
+        "against; build it with numeric(...)"
+    ]
+    row["deviation"] = {"label": "words only"}
+    assert ccb.problems_of(row) == []
+
+
+def test_a_relative_closed_form_is_held_to_the_ceiling_itself() -> None:
+    """1.1 % of 9.77e-4 is 1.07e-5 in absolute terms, and still no numerical error."""
+    row = _scalar(9.765625e-4, 0.011, {"name": "closed-form"})
+    row["tolerance"] = {"mode": "relative", "value": 0.011}
+    problems = ccb.problems_of(row)
+    assert len(problems) == 1
+    assert "relative limit 0.011 is more than the numerical tolerance" in problems[0]
+    row["tolerance"] = {"mode": "relative", "value": 1e-6}
+    assert ccb.problems_of(row) == []
+
+
+@pytest.mark.parametrize(
+    ("expected", "deviation"),
+    [(0.423275, 2e-7), (4.7712, 1.3e-5), (40.152786, 8e-6), (0.6118246547, 4.25e-11)],
+    ids=["piston-resistance", "ten-lg-three", "hand-slip", "ten-decimals"],
+)
+def test_a_closed_form_written_out_by_hand_is_refused(
+    expected: float, deviation: float
+) -> None:
+    """The deviation of a rounded literal is the literal's rounding, not evidence."""
+    row = _scalar(
+        expected, 1e-4, {"name": "closed-form"}, deviation={"value": deviation}
+    )
+    problems = ccb.problems_of(row)
+    assert len(problems) == 1
+    assert "is the form written out to its last digit" in problems[0]
+
+
+@pytest.mark.parametrize(
+    ("expected", "deviation"),
+    [(0.0, 4.6e-5), (20.0, -4.3e-4), (12.25, 3e-9), (4.771212547196624, 1.65e-6)],
+    ids=["zero", "exact-twenty", "exact-quarter", "full-precision"],
+)
+def test_an_exact_or_full_precision_closed_form_passes(
+    expected: float, deviation: float
+) -> None:
+    """An exact value leaves a numerical error far below its own last digit."""
+    row = _scalar(
+        expected, 1e-4, {"name": "closed-form"}, deviation={"value": deviation}
+    )
+    assert ccb.problems_of(row) == []
 
 
 def test_a_worst_share_is_judged_against_one() -> None:

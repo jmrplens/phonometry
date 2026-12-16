@@ -414,11 +414,11 @@ ECMA418_1_PROX_850HZ = 63.8  # proximity spacing at 850 Hz (Hz)
 # "1 +" of Eq. (16.2) sits OUTSIDE the radical; F&Z 2006, p. 328):
 #   wS  = (2.0 - 1.75) * 0.25 * lg(30 + 10)          = 0.100129
 #   wFR = (2.18 / 30**0.4) * (0.4*0.5 + 0.6*0.3)     = 0.212516
-#   PA  = 30 * (1 + sqrt(wS**2 + wFR**2))            = 37.0478
+#   PA  = 30 * (1 + sqrt(wS**2 + wFR**2))            = 37.047689457926936
 PA_WORKED_INPUT = (30.0, 2.0, 0.5, 0.3)  # (N5, S, F, R)
 PA_WORKED_WS = 0.100129
 PA_WORKED_WFR = 0.212516
-PA_WORKED_VALUE = 37.0478
+PA_WORKED_VALUE = 37.047689457926936
 
 # Fluctuation strength closed form for AM broadband noise (Fastl & Zwicker
 # Eq. 10.2), exact. F(L=60 dB, m=1, fmod=4 Hz):

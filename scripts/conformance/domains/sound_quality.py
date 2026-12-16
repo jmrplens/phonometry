@@ -14,6 +14,8 @@ checks anchor on the reference conditions the textbook defines the units by
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import reference_data as ref
 
@@ -92,8 +94,11 @@ _TONE_AUD = "Tonal audibility (ISO/PAS 20065)"
 def _chk_iso20065_audibility() -> Outcome:
     fT, ls, lt, expected = ref.ISO20065_ANNEX_E_TONES[1]  # 137.3 Hz tone
     value = ph.psychoacoustics.tone_audibility(lt, ls, fT, ref.ISO20065_LINE_SPACING)
-    # 0.05 dB absorbs the standard's 2-decimal table rounding of LS/LT/LG/av.
-    return numeric(expected, value, 0.05, unit="dB", places=2)
+    # Half a unit of the printed 4.99 plus the printed inputs' own half units
+    # carried through Formulae (12)-(14): 0.005 (LT) + 0.005 (LS) + 10 lg e x
+    # 0.05/2.7 (the line spacing, printed "2,7 Hz") = 0.0954 dB.
+    tol = 0.005 + 0.005 + 0.005 + 10.0 / np.log(10.0) * 0.05 / ref.ISO20065_LINE_SPACING
+    return numeric(expected, value, tol, unit="dB", places=4)
 
 
 @register(
@@ -123,8 +128,18 @@ def _chk_iso20065_masking_index() -> Outcome:
 )
 def _chk_iso20065_mean_audibility() -> Outcome:
     value = ph.psychoacoustics.mean_audibility(ref.ISO20065_DECISIVE_AUDIBILITIES)
-    # 0.05 dB absorbs the 2-decimal rounding of the tabulated decisive values.
-    return numeric(ref.ISO20065_MEAN_AUDIBILITY, value, 0.05, unit="dB", places=2)
+    # Formula (20) of the five decisive audibilities printed in bold gives
+    # 6.98 dB; the printed 6.96 is the mean with 9.12 in place of 9.18 (see
+    # ERRATA). The row compares with the corrected value.
+    printed = ref.ISO20065_MEAN_AUDIBILITY
+    return numeric(
+        6.98,
+        value,
+        0.005,
+        unit="dB",
+        places=4,
+        expected_label=f"6.98 dB (+/-0.005; printed {printed:.2f}, see ERRATA)",
+    )
 
 
 @register(
@@ -138,8 +153,8 @@ def _chk_iso20065_mean_narrowband_level() -> Outcome:
         frequencies=ref.ISO20065_E1_FREQUENCIES,
         tone_frequency=137.3,
     )
-    # Iterative Formula (6) with Hanning correction; 0.02 dB absorbs rounding.
-    return numeric(ref.ISO20065_E1_LS, value, 0.02, unit="dB", places=2)
+    # Half a unit of 49.22 plus the half unit of the Table E.1 levels.
+    return numeric(ref.ISO20065_E1_LS, value, 0.01, unit="dB", places=4)
 
 
 @register(
@@ -155,9 +170,30 @@ def _chk_iso20065_uncertainty() -> Outcome:
     )
     assert res.extended_uncertainties is not None
     by_freq = dict(zip(res.tone_frequencies, res.extended_uncertainties, strict=True))
-    # Table E.2, run index k = 2: U = 2.79 dB (90 % bilateral coverage).
+    # Table E.2, run index k = 2, prints U = 2.79 dB (90 % bilateral
+    # coverage), computed without the line spacing in the third term of
+    # Formula (27) (see ERRATA). The printed value with that term restored:
+    # its variance gains (1.645 x 4.34/delta_fc)^2 (delta_f^2 - 1), where
+    # delta_fc = 25 + 75 (1 + 1.4 (f/kHz)^2)^0.69 = 101.36 Hz at 137.3 Hz.
+    # The limit is half a unit of the print, 0.005 dB, plus what the levels of
+    # Table E.1 and the line spacing carry into U at half a unit each,
+    # 0.0013 dB and 0.0002 dB, rounded up to 0.0066 dB.
+    printed = ref.ISO20065_E2_U[1]
+    spacing = ref.ISO20065_LINE_SPACING
+    critical = 25.0 + 75.0 * (1.0 + 1.4 * 0.1373**2) ** 0.69
+    restored = math.sqrt(
+        printed**2 + (1.645 * 4.34 / critical) ** 2 * (spacing**2 - 1.0)
+    )
     return numeric(
-        ref.ISO20065_E2_U[1], float(by_freq[137.3]), 0.02, unit="dB", places=2
+        restored,
+        float(by_freq[137.3]),
+        0.0066,
+        unit="dB",
+        places=4,
+        expected_label=(
+            f"{restored:.5f} dB (+/-0.0066; printed {printed:.2f} without the line "
+            "spacing in Formula (27), see ERRATA)"
+        ),
     )
 
 
@@ -171,7 +207,7 @@ def _chk_iso20065_mean_uncertainty() -> Outcome:
     value = ph.psychoacoustics.mean_audibility_uncertainty(
         ref.ISO20065_DECISIVE_AUDIBILITIES, u_j
     )
-    return numeric(ref.ISO20065_E4_MEAN_UNCERTAINTY, value, 0.01, unit="dB", places=2)
+    return numeric(ref.ISO20065_E4_MEAN_UNCERTAINTY, value, 0.0083, unit="dB", places=4)
 
 
 @register(
@@ -191,7 +227,7 @@ def _chk_iso20065_tone_level() -> Outcome:
         tone_frequency=137.3,
         mean_narrowband_level=ls,
     )
-    return numeric(ref.ISO20065_E1_LT, value, 0.02, unit="dB", places=2)
+    return numeric(ref.ISO20065_E1_LT, value, 0.01, unit="dB", places=4)
 
 
 @register(
@@ -207,7 +243,7 @@ def _chk_iso20065_peak_detection() -> Outcome:
     )
     assert result.group_sizes is not None
     singles = result.group_sizes == 1
-    found = sorted(round(float(f), 1) for f in result.tone_frequencies[singles])
+    found = sorted(float(f) for f in result.tone_frequencies[singles])
     expected = sorted(ref.ISO20065_E1_TONE_FREQUENCIES)
     ok = found == expected
     return Outcome(
@@ -232,7 +268,7 @@ def _chk_iso20065_step3_fg() -> Outcome:
     assert result.group_sizes is not None
     fg = result.group_sizes > 1
     value = float(result.tone_levels[fg][0]) if int(fg.sum()) == 1 else float("nan")
-    return numeric(ref.ISO20065_E1_LT_FG, value, 0.02, unit="dB", places=2)
+    return numeric(ref.ISO20065_E1_LT_FG, value, 0.01, unit="dB", places=4)
 
 
 @register(
@@ -245,7 +281,7 @@ def _chk_iso20065_fg_combination() -> Outcome:
         tone_frequencies=ref.ISO20065_E1_TONE_FREQUENCIES,
         mean_narrowband_levels=ref.ISO20065_E1_TONE_LS,
     )
-    return numeric(ref.ISO20065_E1_LT_FG, value, 0.02, unit="dB", places=2)
+    return numeric(ref.ISO20065_E1_LT_FG, value, 0.01, unit="dB", places=4)
 
 
 @register(
@@ -261,11 +297,8 @@ def _chk_iso20065_two_tone_separation() -> Outcome:
     annex_e_combined = not ph.psychoacoustics.resolve_tones_separately(
         118.4, 137.3, 4.0, 5.0
     )
-    ok = (
-        round(fd_137, 2) == ref.ISO20065_FD_137
-        and round(fd_212, 2) == ref.ISO20065_FD_212
-        and annex_e_combined
-    )
+    worst = max(abs(fd_137 - 24.090405123239485), abs(fd_212 - 21.0))
+    ok = worst <= 1e-9 and annex_e_combined
     return Outcome(
         expected=(
             f"fD(137.3)={ref.ISO20065_FD_137}, fD(212)={ref.ISO20065_FD_212} Hz; "
@@ -294,7 +327,7 @@ _PA_FS = "Psychoacoustic annoyance & fluctuation strength (Fastl & Zwicker)"
 def _chk_psychoacoustic_annoyance() -> Outcome:
     n5, s, f, r = ref.PA_WORKED_INPUT
     value = ph.psychoacoustics.psychoacoustic_annoyance(n5, s, f, r).annoyance
-    return numeric(ref.PA_WORKED_VALUE, value, 1e-3, places=4)
+    return numeric(ref.PA_WORKED_VALUE, value, 1e-9, places=10)
 
 
 @register(
@@ -304,7 +337,7 @@ def _chk_psychoacoustic_annoyance() -> Outcome:
 )
 def _chk_fluctuation_strength_am_noise() -> Outcome:
     value = ph.psychoacoustics.fluctuation_strength_am_noise(60.0, 1.0, 4.0)
-    return numeric(ref.FS_BBN_60_1_4, value, 1e-3, unit="vacil", places=4)
+    return numeric(11.6 / 3.14, value, 1e-9, unit="vacil", places=10)
 
 
 @register(

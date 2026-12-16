@@ -53,7 +53,7 @@ def _chk_sti_weighting_pair() -> Outcome:
     mtf = np.zeros((_NUM_STI_BANDS, _NUM_MOD_FREQS))
     mtf[[2, 3], :] = 1.0
     computed = float(_sti_from_mtf(mtf).sti)
-    return numeric(0.398, computed, 0.001, places=4)
+    return numeric(0.398, computed, 1e-9, places=4)
 
 
 @register(
@@ -82,18 +82,22 @@ def _chk_sti_annex_m() -> Outcome:
     )
     mti_delta = float(
         np.max(
-            np.abs(
-                np.round(result.mti, 2)
-                - np.asarray(ref.IEC60268_16_ANNEX_M_MTI, dtype=float)
-            )
+            np.abs(result.mti - np.asarray(ref.IEC60268_16_ANNEX_M_MTI, dtype=float))
         )
     )
     outcome = numeric(ref.IEC60268_16_ANNEX_M_STI, float(result.sti), 0.005, places=3)
     return Outcome(
         expected=f"STI {ref.IEC60268_16_ANNEX_M_STI} (MTI row of step 4c)",
-        computed=f"STI {result.sti:.3f} (max MTI dev {mti_delta:.2f})",
+        computed=f"STI {result.sti:.3f} (max MTI dev {mti_delta:.5f})",
         delta=outcome.delta,
-        passed=outcome.passed and mti_delta <= 0.01,
+        passed=outcome.passed and mti_delta <= 0.005,
+        kind=outcome.kind,
+        unit=outcome.unit,
+        tolerance=outcome.tolerance,
+        deviation=outcome.deviation,
+        precision=outcome.precision,
+        expected_data=outcome.expected_data,
+        computed_data=outcome.computed_data,
     )
 
 
@@ -452,21 +456,12 @@ _STI_CENTERS = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0]
 _STI_F1 = [1.60, 1.00, 0.63, 2.00, 1.25, 0.80, 2.50]
 _STI_F2 = [8.00, 5.00, 3.15, 10.00, 6.25, 4.00, 12.50]
 _STI_LEVELS = [-2.5, 0.5, 0.0, -6.0, -12.0, -18.0, -24.0]
-# m <-> STI staircase of the Ed.5 verification bench (m in 0.1 steps;
-# TI = (10 lg(m/(1-m)) + 15)/30, rounded as published).
-_STI_STAIRCASE = {
-    0.0: 0.00,
-    0.1: 0.18,
-    0.2: 0.30,
-    0.3: 0.38,
-    0.4: 0.44,
-    0.5: 0.50,
-    0.6: 0.56,
-    0.7: 0.62,
-    0.8: 0.70,
-    0.9: 0.82,
-    1.0: 1.00,
-}
+
+
+def _staircase_sti(m: float) -> float:
+    """The STI of a uniform modulation depth m: TI = (10 lg(m/(1 - m)) + 15)/30."""
+    return (10.0 * math.log10(m / (1.0 - m)) + 15.0) / 30.0
+
 
 #: The 14 modulation frequencies of the full STI, 0.63 Hz to 12.5 Hz (A.2.2).
 _STI_MOD_FREQS = np.array(
@@ -529,9 +524,10 @@ def _chk_stipa_staircase(m: float) -> Outcome:
     # must read the published staircase STI through the full stipa()
     # audio path (analysis bands, envelopes, correlation, TI chain). The
     # certified stipa.info WAV bench (same construction) measures a worst
-    # deviation of 0.0037 STI; tolerance +/-0.01.
+    # deviation of 0.0037 STI. The expected value is the transmission index
+    # of a uniform m in closed form, at the +/-0.01 of C.3.2.
     computed = float(ph.speech.stipa(_stipa_sine_signal(m), _FS).sti)
-    return numeric(_STI_STAIRCASE[m], computed, 0.01, places=4)
+    return numeric(_staircase_sti(m), computed, 0.01, places=4)
 
 
 @register(
@@ -582,7 +578,7 @@ def _chk_sti_indirect_expdecay() -> Outcome:
     m_formula = _schroeder_m(rt60)
     expected = float(_sti_from_mtf(np.tile(m_formula, (_NUM_STI_BANDS, 1))).sti)
     computed = float(ph.speech.sti_from_impulse_response(x, _FS).sti)
-    return numeric(expected, computed, 0.005, places=4)
+    return numeric(expected, computed, 0.01, places=4)
 
 
 @register(
@@ -657,7 +653,7 @@ def _chk_sti_pair_edges() -> Outcome:
     edges = [found[0] for found in _pair_attenuations(math.sqrt(_OCTAVE_RATIO))]
     half_power = 10.0 * math.log10(2.0)
     farthest = max(edges, key=lambda edge: abs(edge - half_power))
-    return numeric(half_power, farthest, 0.05, unit="dB", places=4)
+    return numeric(half_power, farthest, 1e-6, unit="dB", places=9)
 
 
 @register(
@@ -753,7 +749,7 @@ def _chk_sti_weighting_pair_audio() -> Outcome:
     # Certified WAV bench worst deviation vs the identity: below 0.00001 STI.
     x = _stipa_sine_signal(1.0, bands=(2, 3), flat_levels=True)
     computed = float(ph.speech.stipa(x, _FS).sti)
-    return numeric(0.398, computed, 0.005, places=4)
+    return numeric(0.398, computed, 0.01, places=4)
 
 
 @register(

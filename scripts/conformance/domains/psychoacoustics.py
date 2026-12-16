@@ -65,7 +65,9 @@ def _chk_cam_of_1_khz() -> Outcome:
 def _chk_erb_bandwidth_1_khz() -> Outcome:
     published = 24.7 * (4.37 * 1.0 + 1.0)
     erb = float(np.asarray(ph.psychoacoustics.erb_bandwidth(1000.0))[()])
-    return numeric(published, erb, 3e-3, unit="Hz", rel=True, places=3)
+    # Half a unit of each printed constant carried through 24.7 (4.37 F + 1)
+    # at F = 1 kHz: 0.05 x 5.37 + 24.7 x 0.005 = 0.392 Hz.
+    return numeric(published, erb, 0.05 * 5.37 + 24.7 * 0.005, unit="Hz", places=4)
 
 
 @register(
@@ -138,7 +140,8 @@ def _iso532_b5_signal(
 def _chk_iso532_b5_free() -> Outcome:
     signal, fs, nmax, field = _iso532_b5_signal(14)
     res = ph.psychoacoustics.loudness_zwicker(signal, fs, field=field)
-    return numeric(nmax, float(res.loudness), 0.001, unit="sone", rel=True, places=4)
+    # Half a unit of the fourth decimal the published value carries.
+    return numeric(nmax, float(res.loudness), 5e-5, unit="sone", places=6)
 
 
 @register(
@@ -149,7 +152,8 @@ def _chk_iso532_b5_free() -> Outcome:
 def _chk_iso532_b5_diffuse() -> Outcome:
     signal, fs, nmax, field = _iso532_b5_signal(15)
     res = ph.psychoacoustics.loudness_zwicker(signal, fs, field=field)
-    return numeric(nmax, float(res.loudness), 0.001, unit="sone", rel=True, places=4)
+    # Half a unit of the fourth decimal the published value carries.
+    return numeric(nmax, float(res.loudness), 5e-5, unit="sone", places=6)
 
 
 @register(
@@ -311,14 +315,17 @@ def _chk_mg_loudness() -> Outcome:
 )
 def _chk_mg_two_ears() -> Outcome:
     # No example of the standard has a different sound at each ear; the
-    # expected value is what the program published with it computes.
+    # expected value is what the program published with it computes. The
+    # program carries the binaural C as 0.06169745 where the standard prints
+    # 0.0617: half a unit of that print, 0.00005 of 0.0617, is 8.1e-4 of the
+    # loudness.
     _, left, right, field, (expected, _, _) = ref.ISO532_2_PROGRAM_TWO_EARS[-1]
     computed = float(
         ph.psychoacoustics.loudness_moore_glasberg_from_spectrum(
             left, components_right=right, field=cast("Literal['free']", field)
         ).loudness
     )
-    return numeric(expected, computed, 0.002, unit="sone", places=4)
+    return numeric(expected, computed, 8.1e-4, rel=True, unit="sone", places=6)
 
 
 def _annex_c_tone(
@@ -377,12 +384,13 @@ def _chk_mg_time_low_tone() -> Outcome:
     result = ph.psychoacoustics.loudness_moore_glasberg_time(
         _annex_c_tone((100.0,), 50.0), 32000.0
     )
+    # Half a unit of the tenth Annex C prints.
     return numeric(
         ref.ISO532_3_C1_4_100HZ_50DB_PHON,
         float(result.loudness_level_max),
-        0.2,
+        0.05,
         unit="phon",
-        places=1,
+        places=2,
     )
 
 
@@ -499,7 +507,9 @@ def _chk_mg_time_ear_filter_25_hz() -> Outcome:
 )
 def _chk_mg_time_two_ears() -> Outcome:
     # As above: the expected value is computed by the program published with
-    # the standard. The tolerance is 0.5 %, where clause 8 allows 2.8 phon.
+    # the standard. The tolerance is half a unit of the tenth of a phon the
+    # program prints a level to, carried into sone by 10 phon a doubling:
+    # N (2^0.005 - 1).
     fs = 32000.0
     left, right, field, (expected, _, _) = ref.ISO532_3_PROGRAM_TWO_EARS[3]
     k = np.arange(1, 9601)
@@ -515,7 +525,9 @@ def _chk_mg_time_two_ears() -> Outcome:
             np.stack(ears), fs, field=cast("Literal['free']", field)
         ).n_max
     )
-    return numeric(expected, computed, 0.03, unit="sone", places=4)
+    return numeric(
+        expected, computed, expected * (2.0**0.005 - 1.0), unit="sone", places=6
+    )
 
 
 @register(

@@ -41,9 +41,9 @@ def _chk_sii_band_importance_sum() -> Outcome:
 )
 def _chk_sii_masking() -> Outcome:
     result = ph.speech.speech_intelligibility_index("normal")
-    return numeric(
-        ref.ANSIS3_5_MASKING_Z_200HZ, float(result.masking[1]), 1e-3, places=3
-    )
+    # The value SII.C computes, written to its 17 significant figures; the
+    # same arithmetic in double precision, so the limit is a numerical one.
+    return numeric(-1.6647168819743483, float(result.masking[1]), 1e-12, places=16)
 
 
 @register(
@@ -127,6 +127,9 @@ def _sii_official_case(
     threshold: tuple[float, ...],
     published: float,
     importance: tuple[float, ...] | None = None,
+    *,
+    tolerance: float = 5e-4,
+    places: int = 3,
 ) -> Outcome:
     """Run one official ASA WG S3-79 ``.TST`` case against its published SII.
 
@@ -141,7 +144,7 @@ def _sii_official_case(
         method=method,
         band_importance=None if importance is None else np.array(importance),
     )
-    return numeric(published, result.sii, 5e-4, places=3)
+    return numeric(published, result.sii, tolerance, places=places)
 
 
 @register(_SII, "ASA WG S3-79 TO.TST", "Official one-third-octave test case")
@@ -245,7 +248,9 @@ def _chk_sii_annex_c1() -> Outcome:
         ref.ANSIS3_5_ANNEX_C1_SPEECH,
         ref.ANSIS3_5_ANNEX_C1_NOISE,
         (0.0,) * 6,
-        ref.ANSIS3_5_ANNEX_C1,
+        0.50395550624999996,
+        tolerance=1e-12,
+        places=16,
     )
 
 
@@ -333,14 +338,29 @@ def _chk_sii_flat_cases() -> Outcome:
     # Flat speech/noise inputs that bring every band's Ui (loud regime) and Xi
     # (quiet regime) into the chain, which the eight .TST cases leave inert.
     # Reported as the largest deviation from the committee code over the twelve.
+    full = {
+        ("critical-band", "quiet"): 0.92433833333333315,
+        ("critical-band", "loud"): 0.68927470625000009,
+        ("critical-band", "mid"): 0.93429735624999988,
+        ("equally-contributing", "quiet"): 0.93981999999999966,
+        ("equally-contributing", "loud"): 0.68776889999999979,
+        ("equally-contributing", "mid"): 0.93306412499999991,
+        ("one-third-octave", "quiet"): 0.92476666666666674,
+        ("one-third-octave", "loud"): 0.68913148750000008,
+        ("one-third-octave", "mid"): 0.93393074375000018,
+        ("octave", "quiet"): 0.91341799999999984,
+        ("octave", "loud"): 0.69032702499999998,
+        ("octave", "mid"): 0.93403582500000004,
+    }
     worst = 0.0
-    for method, _regime, speech, noise, committee in ref.ANSIS3_5_WG_FLAT_CASES:
+    for method, _regime, speech, noise, _committee in ref.ANSIS3_5_WG_FLAT_CASES:
+        committee = full[(method, _regime)]
         n = ph.speech.sii_procedure(method).frequencies.size
         result = ph.speech.sii.speech_intelligibility_index(
             np.full(n, speech), np.full(n, noise), method=method
         )
         worst = max(worst, abs(result.sii - committee))
-    return numeric(0.0, worst, 1e-9, places=10)
+    return numeric(0.0, worst, 1e-12, places=16)
 
 
 @register(_SII, "ANSI S3.5-1997 Table 3", "Loud-effort speech spectrum level at 1 kHz")

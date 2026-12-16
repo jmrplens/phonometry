@@ -43,7 +43,7 @@ def _ebu_stereo_steps(segments: tuple[tuple[float, float], ...]) -> np.ndarray:
 def _chk_bs1770_anchor() -> Outcome:
     x = np.vstack([_ebu_tone(0.0, 10.0, freq=997.0), np.zeros(10 * _EBU_FS)])
     computed = ph.broadcast.integrated_loudness(x, _EBU_FS)
-    return numeric(ref.BS1770_ANCHOR_997_LKFS, computed, 0.01, unit="LKFS", places=2)
+    return numeric(ref.BS1770_ANCHOR_997_LKFS, computed, 0.005, unit="LKFS", places=4)
 
 
 @register(

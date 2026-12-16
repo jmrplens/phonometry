@@ -51,14 +51,33 @@ Formula (170) (Clause 9.1.15), taken on the time-dependent specific
 fluctuation strength F'(l50, z) of each channel before the aggregation.
 
 The calibration constant `c_F` of Formula (163) is the standard's tabulated
-value (not reverse-fit), and the chain reproduces the Clause 9 reference
-point: a 1 kHz carrier 100 %-amplitude-modulated at 4 Hz with an overall
-sound pressure level of 60 dB SPL converges to 0.9958 vacil_HMS against the
-defined 1 vacil_HMS as the 90th percentile settles (0.9931 for a 5 s signal,
-0.9957 at 8 s, 0.9958 by 12 s). Footnote 47 allows a +/-0.25 % adjustment
-of c_F, which is not used. The level convention follows Clause 7/9 as
-established for the roughness metric: the stated 60 dB is the overall RMS
-level of the modulated signal, not the carrier level.
+value (not reverse-fit). Clause 9 defines its reference sound, a 1 kHz
+carrier 100 %-amplitude-modulated at 4 Hz with an overall sound pressure
+level of 60 dB SPL, as 1 vacil_HMS; the chain gives it 0.99579 vacil_HMS in
+the steady state, 0.42 % low. The single value is the 90th percentile of
+F(l50) after the smoothing of Formula (168), whose time constant is 0.75 s,
+so a short signal reads less while that percentile still sits on the rise:
+0.9931 for 5 s, 0.99572 for 8 s, and 0.99579 from 12 s on. Footnote 47
+allows a +/-0.25 % adjustment of c_F, which is not used; it moves F by
+about as much, so it would bring the steady state only to 0.99828, and the
+calibration is not met within that allowance.
+
+No departure from the text causes the residual. Two open implementations
+of Clause 9, the `sottek_hearing_model` package of Lotinga and another
+port, read 0.99369 and 0.99376 on the same signal, and differ from this one
+in a single place: the centre of gravity of Formula (158) divides by the
+summed amplitudes plus 1e-12, where the text prints epsilon_0, the machine
+epsilon. At the Pa^2 scale of those amplitudes 1e-12 pulls the centre of
+gravity off the dominant rate in the weak bands, the bandwidth weighting
+w_bw rises (to 1.026 in the bands at the edges of the excitation) and F
+falls by 0.2 %. Run with the machine epsilon, the second agrees with this
+chain stage by stage (band powers, line-pair amplitudes and the HSA-based
+specific loudness of every band) to about 2e-6 relative and gives the same
+0.99579; with 1e-12 in that one place, this chain reads 0.99376 too.
+
+The level convention follows Clause 7/9 as established for the roughness
+metric: the stated 60 dB is the overall RMS level of the modulated signal,
+not the carrier level.
 
 Clause 9 interpretation notes (all resolved by internal consistency and
 pinned by the calibration signal; the confirmed defects are recorded in
@@ -196,9 +215,10 @@ Psychoacoustic fluctuation strength per ECMA-418-2:2025 (Clause 9).
 | TypeError | if `fs` is not a single number, `field` is not a text, or `x` is a list of [`Signal`](/reference/api/io/io/#signal) or holds a text or a value that is not a real number. |
 
 A 1 kHz carrier 100 %-amplitude-modulated at 4 Hz with an overall level
-of 60 dB SPL yields 1 vacil_HMS (Clause 9 calibration; reproduced to
-0.9958 vacil_HMS with the tabulated c_F of Formula (163) once the 90th
-percentile settles, by a 12 s signal).
+of 60 dB SPL is 1 vacil_HMS by definition (Clause 9 calibration). With
+the tabulated c_F of Formula (163) it reads 0.99579 vacil_HMS once the
+90th percentile settles, by a 12 s signal: 0.42 % low, outside the
+0.25 % footnote 47 allows the constant, as the text prints the chain.
 
 ## PROMINENT_FLUCTUATION_STRENGTH_VACIL_HMS
 

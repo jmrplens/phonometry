@@ -737,6 +737,13 @@ def test_one_position_reports_no_indicators() -> None:
 **Do**
 
 ```python
+import pathlib
+import sys
+
+import phonometry
+
+checkout = pathlib.Path(phonometry.__file__).resolve().parents[2]
+sys.path.insert(0, str(checkout / "scripts"))  # a script in scripts/ has it already
 from conformance.registry import numeric
 
 # IEC 60268-7:2010 8.7.3.3 NOTE 1 prints the 70 Hz tone at -1.9 dB:
@@ -765,6 +772,13 @@ row = numeric(printed, computed, 0.05 + 1e-9)  # a limit no page printed
 **Do**
 
 ```python
+import pathlib
+import sys
+
+import phonometry
+
+checkout = pathlib.Path(phonometry.__file__).resolve().parents[2]
+sys.path.insert(0, str(checkout / "scripts"))  # a script in scripts/ has it already
 from conformance.registry import Basis, Outcome, numeric, register
 
 

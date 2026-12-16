@@ -32,7 +32,11 @@ and Clause 6 admits it ("Other algorithms that provide similar results may be
 used"). The reverberation times are least-squares line fits (ISO 3382-2:2008,
 Clause 6 and Annex C): T20 over -5 dB to -25 dB and T30 over -5 dB to -35 dB,
 each extrapolated to a 60 dB decay (T = -60/slope). The traditional forward
-analysis stays available (`decay_filtering="forward"`).
+analysis stays available (`decay_filtering="forward"`). A response that
+ends in separate arrivals, with digital silence between them, has no
+background noise to truncate at and no decay to continue: it is integrated
+whole, and a range is read only 10 dB clear of its last arrival and of
+the decay the record lacks.
 
 **Early decay time and energy ratios.** A.3.4 asks to "time-window the
 broadband impulse response before any filtering", and A.3.5 lets the other
@@ -211,7 +215,7 @@ on a damped mode at the centre of an octave and of a one-third octave.
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default octave bands 125 Hz to 4 kHz. `None` analyses the broadband response as a single band (`frequencies` is then `None`). |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). Default 1. |
 | `evaluation_range` | The two levels the fit starts and ends at, in dB re the start of the decay curve, the higher one first as the standards print a range: `(-5.0, -25.0)` by default. The first is 0 dB or below and the second below the first. |
-| `integration_limit` | Level, in dB below the fitted decay line at the start of the direct sound, at which the backward integration stops with no tail added; negative and below the lower level of `evaluation_range`. `None` (default) truncates at the noise and compensates the tail (ISO 3382-1:2009, 5.3.3). |
+| `integration_limit` | Level, in dB below the fitted decay line at the start of the direct sound, at which the backward integration stops with no tail added; negative and below the lower level of `evaluation_range`. `None` (default) truncates at the noise and compensates the tail (ISO 3382-1:2009, 5.3.3). A response that ends in separate arrivals is integrated whole with or without it, as [`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) says: there is no decay line to stop under. |
 | `decay_filtering` | How each band is filtered: `"time_reversed"` (default), one pass of the filter over the response reversed in time (ISO 3382-1:2009, 4.2.2.3; ISO 10848-1:2017, 7.3.5), or `"forward"`, the traditional analysis, reliable for B T > 16. The time-reversed analysis is reliable for B T > 4 over a range that starts at -5 dB or below and spans 20 dB or more, and in bands no wider than a one-third octave over one that starts at -5 dB or below and spans 10 dB or more; over any other range it needs B T > 16 as well (see [`DecayTimeResult.valid`](/reference/api/rooms/acoustics/#decaytimeresultvalid)). |
 | `onset_time_s` | Start of the direct sound, in seconds from the first sample of the record. `None` finds it: the first sample of the squared broadband response within 20 dB of its maximum. |
 
@@ -276,8 +280,19 @@ the integration was compensated with (5.3.3, the C of Equation (3)). A
 decay range that reaches within 10 dB of it is extrapolation and is not
 evaluated. `-inf`, the default, says nothing was added. On the
 reverberation curve `+inf` says no decay line could be fitted, so no
-range is evaluated; the early curve of such a response is the whole of
-what was recorded, with nothing added, and holds `-inf`.
+range is evaluated; the early curve of such a response, unless it ends
+in separate arrivals, is the whole of what was recorded, with nothing
+added, and holds `-inf`. A response
+that ends in separate arrivals, with digital silence between them, is
+integrated whole and nothing is added to it; on its reverberation curve
+the level is `+inf` where no decay line could be fitted, as for a
+single impulse, and where one could, the higher of that of the last
+arrival alone and, if the line stays above the noise of the last tenth
+to the end, that of the tail it would add past the end of the record,
+or, if it meets that noise inside the record, that of what the band
+holds from the start of its last tenth on; on its early curve it is that of the last arrival
+alone, 0 dB for a single impulse, so that no range is read under the
+point where the arrivals stop.
 
 **Attributes**
 
@@ -345,7 +360,10 @@ ISO 3382-2:2008, Equation (B.3), in permille. `truncation_level` is
 integration limit, or the range starts at 0 dB and no decay line could
 be fitted, the early curve being then the whole of what was recorded.
 For a range that starts below 0 dB it is `+inf` where no decay line
-could be fitted.
+could be fitted. A response that ends in separate arrivals is integrated
+whole, as [`RoomAcousticsResult`](/reference/api/rooms/acoustics/#roomacousticsresult) says, and its level is the one
+under which its curve holds no more decay; for a range that starts at
+0 dB, the level of its last arrival alone, 0 dB for a single impulse.
 
 `early_decay_span` is the time, in seconds from the start of the direct
 sound, the early curve takes to fall to the lower level of a range that
@@ -641,6 +659,24 @@ ISO 3382-1:2009, Table A.1 is 5 %), and for the limit of 7.3. Zeros after the
 last non-zero sample of the record are digital silence, not background
 noise, and are left out of the analysis.
 
+A response that ends in separate arrivals, a direct sound and
+reflections with digital silence between them as one computed from image
+sources is, holds no background noise and no decay for 5.3.3 to
+truncate: most samples of its last tenth are exact zeros, and the others
+are not the one-step scatter that a background noise under half a step
+leaves in a record stored on integers, which keeps its noise subtraction
+and its truncation. Each band is then integrated whole, nothing taken
+out and nothing added, so C50, C80, D50 and Ts are those of the record
+(Clause 6: "Other algorithms that provide similar results may be used"),
+and no decay time, EDT included, is read within 10 dB of the energy of
+its last arrival. Where its last arrival comes before 50 ms and digital
+silence follows it past 50 ms, the late part of D50 and C50 is none: D50
+is 1 and C50, the ratio of the early part to none, is NaN; where it
+comes before 80 ms and silence follows past 80 ms, C80 is NaN for the
+same reason. A last arrival at 60 ms is late for D50 and C50 and early
+for C80. A record that ends on its last arrival before 50 ms says nothing
+of what follows: D50 and C50 are NaN, and C80 too before 80 ms.
+
 ISO 3382-1:2009, A.2.1 asks the integrals of the sound strength to run
 "greater than or equal to the point at which the decay curve has
 decreased by 30 dB"; A.2.3 prints no such bound for C, D and Ts, and this
@@ -732,10 +768,20 @@ straight line. `truncation_level` is the level, in dB re the start of
 the decay curve, of the tail the integration was compensated with
 (ISO 3382-1:2009, 5.3.3, the C of Equation (3)); a decay time whose range
 reaches within 10 dB of it is NaN, and it is `+inf` where no decay line
-could be fitted. `bandwidth` is the bandwidth of each band in Hz,
-`inf` for a broadband analysis: the value ISO 3382-1:2009, 7.1 prints
-for the octave and one-third-octave filters, the width of the band for
-another fraction. `early_decay_span` is the time, in seconds from the
+could be fitted. A response that ends in separate arrivals, with digital
+silence between them (one computed from image sources), holds no noise
+and no tail: it is integrated whole, its `dynamic_range` is `inf`,
+and `truncation_level` is the level under which its curve holds no
+more decay: `+inf` where no decay line could be fitted, as for a single
+impulse; where one could, the higher of the level of its last arrival
+alone and, if the line stays above the noise of the last tenth to the
+end, the level of the tail it would add past the end, or, if it meets
+that noise inside the record, the level of what the band holds from the
+start of its last tenth on.
+`bandwidth` is the bandwidth of each band in Hz, `inf` for a
+broadband analysis: the value ISO 3382-1:2009, 7.1 prints for the octave
+and one-third-octave filters, the width of the band for another
+fraction. `early_decay_span` is the time, in seconds from the
 start of the direct sound, the early curve takes to fall its first 10 dB.
 
 **Attributes**

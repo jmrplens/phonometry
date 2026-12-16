@@ -19,7 +19,7 @@
 
 ## Numerical conformance report
 
-**2022/2022 conformance checks pass** across 112 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
+**2024/2024 conformance checks pass** across 112 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
 
 <sub><b>&#916;</b> is the difference between the computed value and the one the standard publishes. <b>Used</b> is how much of that clause's published tolerance the difference consumes: 100 % means it sits exactly on the limit, 5 % means it uses a twentieth of the allowance, and a dash means the clause states no two-sided tolerance for the quantity, so there is no budget to spend. It is reported and never used to decide a verdict, which is settled at full precision before any rounding.</sub>
 
@@ -201,7 +201,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 </details>
 
 <details>
-<summary><b>Room &amp; building acoustics</b>: 100% (168/168)</summary>
+<summary><b>Room &amp; building acoustics</b>: 100% (170/170)</summary>
 
 | Standard | Quantity | Expected (norm) | Computed | &#916; | Used | Status |
 |:---|:---|:---|:---|:---|:---:|:---:|
@@ -239,6 +239,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of two impulses 100 ms apart in the 125 Hz octave | 6.0206 dB (+/-0.01 dB) | 6.0206 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Annex A (informative) Eq. (A.11) | D50 of two impulses 100 ms apart in the 63 Hz octave | 0.8 (+/-0.001) | 0.8 | 0 | 0 % | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Annex A (informative) Eq. (A.13) | Centre time of two impulses 100 ms apart in the 125 Hz octave | 20 ms (+/-0.1 ms) | 19.993 ms | -0.007 ms | 7 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.13) | Centre time of a reflection of half the amplitude 200 ms after the direct sound, in the 1 kHz octave, the record ending on it | 40 ms (+/-0.01 ms) | 40 ms | 0 ms | 0 % | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.11) | D50 of a reflection of 0.3 of the amplitude 200 ms after the direct sound, in the 1 kHz octave, forward analysis, the record ending on it | 0.91743 (+/-0.0001) | 0.91743 | 0 | 0 % | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Annex C (informative) Eq. (C.1) | Early stage support of one reflection at 50 ms in the 250 Hz octave | -13.9794 dB (+/-0.01 dB) | -13.9794 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | ISO 3382-2:2008 Annex B (informative) Eq. (B.3) | Degree of non-linearity of an exponential decay | 0 ‰ (+/-0.01 ‰) | 0 ‰ | 0 ‰ | 0 % | ![Pass][cv-pass] Pass |
 | ISO 18233:2006 (swept-sine method) | Sweep deconvolution recovers a known IIR response | 0 dB in-band error (+/-0.1 dB) | 0.0006 dB | 0.0006 dB | 1 % | ![Pass][cv-pass] Pass |

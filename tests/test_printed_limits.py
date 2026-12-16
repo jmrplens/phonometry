@@ -640,6 +640,11 @@ _CONVERGENCE = (
     "without it is refused"
 )
 _ROW = "a column of a published table row, as the table prints it"
+_SILENT_RECORD = (
+    "whether the record a band was integrated from ends in separate arrivals "
+    "with digital silence between them, a fact of that record the integral "
+    "does not hold, judged against no limit"
+)
 _RECORD = "one row of a generic requirement record, beside the limit it is judged by"
 _DERIVED_ROW = (
     "a row a verdict's read-only property builds from the verdict's own fields "
@@ -768,6 +773,7 @@ _STATED_FLAGS = {
     "phonometry.noise_control.enclosure_insulation.MethodEntry."
     "survey_grade_excluded": _ROW,
     "phonometry.noise_control.silencer_in_situ.InstallationCase.source_area_rule": _ROW,
+    "phonometry.room._decay.Integration.whole": _SILENT_RECORD,
     "phonometry.room.auditorium.AuditoriumQuantity.energy_averaged": _ROW,
     "phonometry.room.auditorium.AuditoriumQuantity.relative_jnd": _ROW,
     "phonometry.signals._envelope.EnvelopeResult.antialias": _CALLER,

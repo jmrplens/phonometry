@@ -26,7 +26,11 @@ and Clause 6 admits it ("Other algorithms that provide similar results may be
 used"). The reverberation times are least-squares line fits (ISO 3382-2:2008,
 Clause 6 and Annex C): T20 over -5 dB to -25 dB and T30 over -5 dB to -35 dB,
 each extrapolated to a 60 dB decay (T = -60/slope). The traditional forward
-analysis stays available (``decay_filtering="forward"``).
+analysis stays available (``decay_filtering="forward"``). A response that
+ends in separate arrivals, with digital silence between them, has no
+background noise to truncate at and no decay to continue: it is integrated
+whole, and a range is read only 10 dB clear of its last arrival and of
+the decay the record lacks.
 
 **Early decay time and energy ratios.** A.3.4 asks to "time-window the
 broadband impulse response before any filtering", and A.3.5 lets the other
@@ -337,10 +341,20 @@ class RoomAcousticsResult(OwnsArrays):
     the decay curve, of the tail the integration was compensated with
     (ISO 3382-1:2009, 5.3.3, the C of Equation (3)); a decay time whose range
     reaches within 10 dB of it is NaN, and it is ``+inf`` where no decay line
-    could be fitted. ``bandwidth`` is the bandwidth of each band in Hz,
-    ``inf`` for a broadband analysis: the value ISO 3382-1:2009, 7.1 prints
-    for the octave and one-third-octave filters, the width of the band for
-    another fraction. ``early_decay_span`` is the time, in seconds from the
+    could be fitted. A response that ends in separate arrivals, with digital
+    silence between them (one computed from image sources), holds no noise
+    and no tail: it is integrated whole, its ``dynamic_range`` is ``inf``,
+    and ``truncation_level`` is the level under which its curve holds no
+    more decay: ``+inf`` where no decay line could be fitted, as for a single
+    impulse; where one could, the higher of the level of its last arrival
+    alone and, if the line stays above the noise of the last tenth to the
+    end, the level of the tail it would add past the end, or, if it meets
+    that noise inside the record, the level of what the band holds from the
+    start of its last tenth on.
+    ``bandwidth`` is the bandwidth of each band in Hz, ``inf`` for a
+    broadband analysis: the value ISO 3382-1:2009, 7.1 prints for the octave
+    and one-third-octave filters, the width of the band for another
+    fraction. ``early_decay_span`` is the time, in seconds from the
     start of the direct sound, the early curve takes to fall its first 10 dB.
 
     :ivar decay_filtering: The analysis ``t20`` and ``t30`` come from:
@@ -619,8 +633,19 @@ class DecayCurve(OwnsArrays):
     decay range that reaches within 10 dB of it is extrapolation and is not
     evaluated. ``-inf``, the default, says nothing was added. On the
     reverberation curve ``+inf`` says no decay line could be fitted, so no
-    range is evaluated; the early curve of such a response is the whole of
-    what was recorded, with nothing added, and holds ``-inf``.
+    range is evaluated; the early curve of such a response, unless it ends
+    in separate arrivals, is the whole of what was recorded, with nothing
+    added, and holds ``-inf``. A response
+    that ends in separate arrivals, with digital silence between them, is
+    integrated whole and nothing is added to it; on its reverberation curve
+    the level is ``+inf`` where no decay line could be fitted, as for a
+    single impulse, and where one could, the higher of that of the last
+    arrival alone and, if the line stays above the noise of the last tenth
+    to the end, that of the tail it would add past the end of the record,
+    or, if it meets that noise inside the record, that of what the band
+    holds from the start of its last tenth on; on its early curve it is that of the last arrival
+    alone, 0 dB for a single impulse, so that no range is read under the
+    point where the arrivals stop.
 
     :ivar quantity: Which curve it is: ``"reverberation"``, the backward
         integral of the squared band signal, or ``"early_decay"``, the curve
@@ -720,7 +745,10 @@ class DecayTimeResult(OwnsArrays):
     integration limit, or the range starts at 0 dB and no decay line could
     be fitted, the early curve being then the whole of what was recorded.
     For a range that starts below 0 dB it is ``+inf`` where no decay line
-    could be fitted.
+    could be fitted. A response that ends in separate arrivals is integrated
+    whole, as :class:`RoomAcousticsResult` says, and its level is the one
+    under which its curve holds no more decay; for a range that starts at
+    0 dB, the level of its last arrival alone, 0 dB for a single impulse.
 
     ``early_decay_span`` is the time, in seconds from the start of the direct
     sound, the early curve takes to fall to the lower level of a range that
@@ -858,9 +886,14 @@ def _band_label(label: str | None) -> str:
 
 @dataclass(frozen=True)
 class _Record:
-    """A response ready for its bands: the live samples, the onset, the bank."""
+    """A response ready for its bands: the live samples, the onset, the bank.
+
+    ``size`` counts the samples given, the digital silence after the last
+    non-zero one included.
+    """
 
     x: NDArray[np.float64]
+    size: int
     fs: float
     onset: _decay.Onset
     bank: BandBank | None
@@ -1033,6 +1066,7 @@ def _record(
     fs = resolve_fs(ir, fs, name="ir")
     x = validate_ir(ir, fs)
     choice = require_choice(decay_filtering, "decay_filtering", DECAY_FILTERINGS)
+    size = x.size
     x = x[: _decay.live_length(x)]
     index = None
     if onset_time_s is not None:
@@ -1048,6 +1082,7 @@ def _record(
     bank = None if limits is None else BandBank(fs, limits, fraction)
     return _Record(
         x=x,
+        size=size,
         fs=fs,
         onset=_decay.broadband_onset(x, fs, index=index),
         bank=bank,
@@ -1191,22 +1226,32 @@ def decay_curve(
 
 
 def _early_energies(
-    record: _Record, index: int, early: _decay.EarlyCurve
+    record: _Record, index: int, early: _decay.EarlyCurve, *, whole: bool
 ) -> list[tuple[float, float]]:
-    """Early and late energy at 50 ms and 80 ms (NaN where the late part is empty).
+    """Early and late energy at 50 ms and 80 ms (NaN where the late part is unknown).
 
     The early part is cut from the broadband response, from the start of the
     integrals to the limit, and filtered alone with its ring-down
     (ISO 3382-1:2009, A.3.4); the late part is the early curve at the limit.
+
+    A band integrated whole (``whole``) holds the response to its last
+    arrival. Where the limit falls after that arrival, inside the digital
+    silence given after it, the late part is none: the early part is the
+    whole energy of the band and D50 is 1. The sample at the limit is the
+    first of the late part, and the record must hold it: where the curve
+    stops before it otherwise, or the record given ends before it, the late
+    part is unknown and both are NaN.
     """
     onset = record.onset
     stops = [onset.index + round(limit * record.fs) for limit in _EARLY_LIMITS_S]
-    kept = [stop for stop in stops if stop < early.stop]
+    reach = (record.size if whole else early.stop) - 1
+    kept = [stop for stop in stops if stop <= reach]
     if not kept:
         return [(math.nan, math.nan)] * len(stops)
     windows = np.zeros((len(kept), kept[-1] - onset.start))
     for row, stop in enumerate(kept):
-        windows[row, : stop - onset.start] = record.x[onset.start : stop]
+        held = record.x[onset.start : stop]
+        windows[row, : held.size] = held
     energies = _decay.window_energy(windows, record.fs, record.bank, index)
     pairs = []
     for row, stop in enumerate(stops):
@@ -1214,9 +1259,8 @@ def _early_energies(
             pairs.append((math.nan, math.nan))
             continue
         noise = early.noise_used * (stop - onset.start) / record.fs
-        pairs.append(
-            (float(energies[row]) - noise, float(early.energy[stop - early.start]))
-        )
+        late = float(early.energy[stop - early.start]) if stop < early.stop else 0.0
+        pairs.append((float(energies[row]) - noise, late))
     return pairs
 
 
@@ -1240,7 +1284,9 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
     :return: ``(edt, t20, t30, c50, c80, d50, ts, dynamic_range,
         truncation_level, bandwidth, early_decay_span, nonlinearity_t20,
         nonlinearity_t30, early_truncation_level)``; the last is ``-inf``
-        where the early curve carries no extrapolated tail.
+        where the early curve carries no extrapolated tail, as a band
+        integrated whole never does: its C, D and Ts are those of the
+        record.
     """
     analysis = record.analyse(index)
     integration = analysis.integration
@@ -1257,7 +1303,9 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         early.truncation_level,
         lower=_EDT_RANGE[1],
     )
-    (early_50, late_50), (early_80, late_80) = _early_energies(record, index, early)
+    (early_50, late_50), (early_80, late_80) = _early_energies(
+        record, index, early, whole=integration.whole
+    )
     total = float(early.energy[0])
     return (
         edt.decay_time,
@@ -1273,7 +1321,7 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         edt.stop_time,
         t20.nonlinearity,
         t30.nonlinearity,
-        early.truncation_level,
+        -math.inf if integration.whole else early.truncation_level,
     )
 
 
@@ -1320,6 +1368,24 @@ def room_parameters(
     ISO 3382-1:2009, Table A.1 is 5 %), and for the limit of 7.3. Zeros after the
     last non-zero sample of the record are digital silence, not background
     noise, and are left out of the analysis.
+
+    A response that ends in separate arrivals, a direct sound and
+    reflections with digital silence between them as one computed from image
+    sources is, holds no background noise and no decay for 5.3.3 to
+    truncate: most samples of its last tenth are exact zeros, and the others
+    are not the one-step scatter that a background noise under half a step
+    leaves in a record stored on integers, which keeps its noise subtraction
+    and its truncation. Each band is then integrated whole, nothing taken
+    out and nothing added, so C50, C80, D50 and Ts are those of the record
+    (Clause 6: "Other algorithms that provide similar results may be used"),
+    and no decay time, EDT included, is read within 10 dB of the energy of
+    its last arrival. Where its last arrival comes before 50 ms and digital
+    silence follows it past 50 ms, the late part of D50 and C50 is none: D50
+    is 1 and C50, the ratio of the early part to none, is NaN; where it
+    comes before 80 ms and silence follows past 80 ms, C80 is NaN for the
+    same reason. A last arrival at 60 ms is late for D50 and C50 and early
+    for C80. A record that ends on its last arrival before 50 ms says nothing
+    of what follows: D50 and C50 are NaN, and C80 too before 80 ms.
 
     ISO 3382-1:2009, A.2.1 asks the integrals of the sound strength to run
     "greater than or equal to the point at which the decay curve has
@@ -1485,7 +1551,9 @@ def decay_time(
         start of the direct sound, at which the backward integration stops
         with no tail added; negative and below the lower level of
         ``evaluation_range``. ``None`` (default) truncates at the noise and
-        compensates the tail (ISO 3382-1:2009, 5.3.3).
+        compensates the tail (ISO 3382-1:2009, 5.3.3). A response that ends
+        in separate arrivals is integrated whole with or without it, as
+        :func:`room_parameters` says: there is no decay line to stop under.
     :param decay_filtering: How each band is filtered: ``"time_reversed"``
         (default), one pass of the filter over the response reversed in time
         (ISO 3382-1:2009, 4.2.2.3; ISO 10848-1:2017, 7.3.5), or

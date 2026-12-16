@@ -1192,7 +1192,9 @@ its band meets no noise floor, the integral is the energy of its samples
 and nothing is added. One made of separate arrivals with digital silence
 between them has no background noise and no decay to fit: it is
 integrated whole as well, whether it ends in silence or on its last
-arrival.
+arrival. A record stored on integers whose background noise lies under
+half a step also rounds most of its noise to zero; the rest, a dense
+scatter one step high, is taken for the noise it is.
 
 A band that shows no decay to fit, in a record that ends at the level of
 the noise before its direct sound, is buried in its background, as the

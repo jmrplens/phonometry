@@ -96,6 +96,17 @@ def test_a_rounding_in_a_label_or_an_index_passes() -> None:
     assert findings == []
 
 
+def test_the_decade_of_a_printed_value_is_no_rounding() -> None:
+    """``floor(log10(x))`` places a printed digit; it rounds no value."""
+    findings = _row(
+        "    got = lib()\n"
+        "    limit = 10.0 ** (math.floor(math.log10(abs(P))) - 2) / 2.0\n"
+        "    share = abs(got - P) / limit\n"
+        "    return numeric(0.0, share, 1.0)"
+    )
+    assert findings == []
+
+
 def test_a_slack_added_to_a_limit_is_refused() -> None:
     """``0.1 + 1e-9`` is a limit the source never printed."""
     findings = _row("    return numeric(28.9, lib(), 0.1 + 1e-9)")

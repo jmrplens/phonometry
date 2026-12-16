@@ -175,12 +175,21 @@ def _is_rounding(node: ast.Call, helpers: set[str]) -> str | None:
         if head in _NUMPY and func.attr in _NUMPY_ROUNDING:
             return f"{_short(name)}()"
         if head == "math" and func.attr in _MATH_ROUNDING:
+            if node.args and _is_log10(node.args[0]):
+                # The decade of a value, which places its last printed digit;
+                # it rounds no value.
+                return None
             return f"{name}()"
         if func.attr == "round" and head not in _NUMPY:
             return ".round()"
         if func.attr == "quantize":
             return ".quantize()"
     return None
+
+
+def _is_log10(node: ast.expr) -> bool:
+    """Whether an expression is a call to ``log10`` (of math or numpy)."""
+    return isinstance(node, ast.Call) and _call_name(node).rsplit(".", 1)[-1] == "log10"
 
 
 def _formats(node: ast.expr) -> bool:

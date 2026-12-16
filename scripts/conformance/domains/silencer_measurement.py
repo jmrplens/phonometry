@@ -417,14 +417,12 @@ def _chk_measured_transmission_loss() -> Outcome:
         mouth = 4.0 * math.pi * band * math.sqrt(_DUCT_AREA) / 343.0
         return 10.0 * math.log10(1.0 + 2.0 * math.pi / mouth**2)
 
-    expected = {
-        f"{band:.0f} Hz gap": round(printed(band), 6) for band in (63.0, 2000.0)
-    }
+    expected = {f"{band:.0f} Hz gap": printed(band) for band in (63.0, 2000.0)}
     computed = {
-        "63 Hz gap": round(float(found[0] - insertion[0]), 6),
-        "2000 Hz gap": round(float(found[-1] - insertion[-1]), 6),
+        "63 Hz gap": float(found[0] - insertion[0]),
+        "2000 Hz gap": float(found[-1] - insertion[-1]),
     }
-    return record(expected, computed, unit="dB")
+    return _closed_forms(expected, computed)
 
 
 @register(_ISO7235, "ISO 7235:2003", "Normal air density (Eqs. (10), (21), (22))")
@@ -603,6 +601,20 @@ def _chk_iso5135_end_reflection() -> Outcome:
     )
 
 
+def _closed_forms(expected: dict[str, float], computed: dict[str, float]) -> Outcome:
+    """Values known exactly on paper, held at a numerical tolerance of 1e-9."""
+    worst = max(abs(computed[name] - value) for name, value in expected.items())
+    return numeric(
+        0.0,
+        worst,
+        1e-9,
+        places=9,
+        expected_label="; ".join(f"{k} = {v:.9g}" for k, v in expected.items())
+        + ", each +/-1e-9",
+        computed_label="; ".join(f"{k} = {v:.9g}" for k, v in computed.items()),
+    )
+
+
 @register(_ISO7235, "ISO 5135:1999", "Sound power level in the duct (Eq. (1))")
 def _chk_duct_sound_power() -> Outcome:
     """What the room measured, plus what the duct mouth kept in.
@@ -617,14 +629,14 @@ def _chk_duct_sound_power() -> Outcome:
     reflection = ph.noise_control.open_end_transmission_loss(_BANDS, _DUCT_AREA)
     found = ph.noise_control.duct_sound_power_level(room, reflection)
     expected = {
-        f"{band:.0f} Hz": round(60.0 + float(value), 6)
+        f"{band:.0f} Hz": 60.0 + float(value)
         for band, value in zip(_BANDS, reflection, strict=True)
     }
     computed = {
-        f"{band:.0f} Hz": round(float(value), 6)
+        f"{band:.0f} Hz": float(value)
         for band, value in zip(_BANDS, found, strict=True)
     }
-    return record(expected, computed, unit="dB")
+    return _closed_forms(expected, computed)
 
 
 @register(_ISO7235, "ISO 5135:1999", "Least-squares operating line (5.5.2)")
@@ -648,10 +660,10 @@ def _chk_operating_line() -> Outcome:
         "highest readable duty [m³/s]": 1.6,
     }
     computed = {
-        "slope [dB/decade]": round(line.slope, 6),
-        "level at 0.2 m³/s [dB]": round(line.level_at(0.2), 6),
-        "worst deviation [dB]": round(line.max_deviation, 6),
-        "lowest readable duty [m³/s]": round(line.valid_range[0], 6),
-        "highest readable duty [m³/s]": round(line.valid_range[1], 6),
+        "slope [dB/decade]": float(line.slope),
+        "level at 0.2 m³/s [dB]": float(line.level_at(0.2)),
+        "worst deviation [dB]": float(line.max_deviation),
+        "lowest readable duty [m³/s]": float(line.valid_range[0]),
+        "highest readable duty [m³/s]": float(line.valid_range[1]),
     }
-    return record(expected, computed)
+    return _closed_forms(expected, computed)

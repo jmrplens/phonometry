@@ -367,18 +367,29 @@ def _chk_6926_annex_a() -> Outcome:
         temperature_c=30.0, static_pressure_kpa=95.0
     )
     expected = {
-        "(A.2)": round(pressure + 15.0 * ratio, 9),
-        "(A.3)": round(pressure + 5.0 * ratio, 9),
-        "(A.4)": round(pressure + 25.0 * ratio, 9),
-        "(A.5)": round(pressure + 7.5 * ratio, 9),
+        "(A.2)": pressure + 15.0 * ratio,
+        "(A.3)": pressure + 5.0 * ratio,
+        "(A.4)": pressure + 25.0 * ratio,
+        "(A.5)": pressure + 7.5 * ratio,
     }
     computed = {
-        "(A.2)": round(float(monopole[0]), 9),
-        "(A.3)": round(float(monopole[1]), 9),
-        "(A.4)": round(float(dipole[0]), 9),
-        "(A.5)": round(unknown, 9),
+        "(A.2)": float(monopole[0]),
+        "(A.3)": float(monopole[1]),
+        "(A.4)": float(dipole[0]),
+        "(A.5)": float(unknown),
     }
-    return record(expected, computed, unit="dB")
+    # Four closed forms, held at a numerical tolerance.
+    worst = max(abs(computed[name] - value) for name, value in expected.items())
+    return numeric(
+        0.0,
+        worst,
+        1e-9,
+        unit="dB",
+        places=9,
+        expected_label="; ".join(f"{k} = {v:.9f}" for k, v in expected.items())
+        + " dB, each +/-1e-9 dB",
+        computed_label="; ".join(f"{k} = {v:.9f}" for k, v in computed.items()) + " dB",
+    )
 
 
 @register(

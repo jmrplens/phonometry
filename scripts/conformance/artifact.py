@@ -75,8 +75,11 @@ if TYPE_CHECKING:
 #: a row that judges many cells at once, how many (``cells``, with ``share``
 #: where the deviation is the worst cell's share of its allowance), and the
 #: source's spelling of a printed value its limit is half a unit of
-#: (``expected.printed``).
-SCHEMA = 4
+#: (``expected.printed``). Five since a closed form with an error of method
+#: says where its tolerance comes from (``basis.bound``), one without is
+#: judged at machine rounding of the operands' scale (``scale``) and its
+#: window says so (``range.exact``).
+SCHEMA = 5
 
 #: Where the document is committed. Beside the Markdown it generates, in the
 #: directory the project already declares as the home of its numerical
@@ -346,7 +349,12 @@ def _basis_document(check: Check, reference: Reference) -> dict[str, Any] | None
         if cited is not None:
             edition = f":{cited.edition}" if cited.edition else ""
             clause = f"{cited.designation}{edition} {cited.clause}"
-    return {"name": str(check.basis), "clause": clause, "terms": check.terms}
+    return {
+        "name": str(check.basis),
+        "clause": clause,
+        "terms": check.terms,
+        "bound": check.bound,
+    }
 
 
 def _range_document(document: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -428,6 +436,9 @@ def _check_fields(
         # Written only where it is true: a deviation in the unit of the row
         # is the default and needs no word.
         "share": True if outcome.share else None,
+        # The magnitude of the operands a closed form at machine rounding
+        # subtracts or compares, where it exceeds the expected value.
+        "scale": None if outcome.scale is None else _exact(outcome.scale),
     }
 
 

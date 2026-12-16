@@ -47,7 +47,7 @@ import pathlib
 import re
 import sys
 from collections.abc import Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from decimal import Decimal
 from typing import TYPE_CHECKING
 
@@ -149,10 +149,17 @@ class Basis(enum.StrEnum):
       expected value to.
     * ``CLAUSE``: a tolerance a clause of the source states, named in
       :attr:`Check.clause` or by the clause the row cites.
-    * ``CLOSED_FORM``: an expected value computed from a closed form, held to
-      a numerical tolerance: at most :data:`NUMERICAL_CEILING` of the larger
-      of 1 and the expected value, which ``scripts/check_conformance_basis.py``
-      enforces.
+    * ``CLOSED_FORM``: an expected value computed from a closed form. Where
+      the computation has no error of method of its own, the row is built by
+      :func:`exact` and judged at machine rounding, :func:`machine_rounding`
+      of the larger of the expected value and the operands' scale; where it
+      has one (a limit taken at a finite parameter, a truncated series, a
+      quadrature, grid or time step, a finite difference, an iteration
+      stopped on a tolerance, an estimator or a window), the row states the
+      bound of that error in :attr:`Check.bound`, which is no tighter than
+      machine rounding and at most :data:`NUMERICAL_CEILING` of the larger of
+      1 and the expected value. ``scripts/check_conformance_basis.py``
+      enforces both.
     * ``PROPAGATED``: a limit propagated from the half units of
       :attr:`Check.terms` rounded inputs the source prints.
     * ``WORST_OF_CELLS``: the worst of :attr:`Outcome.cells` printed cells,
@@ -189,6 +196,46 @@ class Basis(enum.StrEnum):
 #: value, that is a numerical tolerance on a closed form rather than a printed
 #: or stated one.
 NUMERICAL_CEILING = 1e-4
+
+#: The spacing of doubles at 1, 2.220446049250313e-16.
+MACHINE_EPSILON = sys.float_info.epsilon
+
+#: How many times ``MACHINE_EPSILON`` of its scale a closed form with no
+#: error of method may deviate and still be exact to machine rounding. Not a
+#: count of the operations on each path, which would overstate the error by
+#: orders of magnitude, but measured: over every closed-form row of the
+#: report, evaluated on glibc and on musl, at the oldest NumPy and SciPy the
+#: package supports, without the JIT and under AVX512, the worst deviation of
+#: a direct evaluation is 23.4 eps S and the largest move of one row between
+#: those builds 8 eps S. Their sum, 31.4, is under the next power of two. A
+#: row that has no error of method and deviates by more fails, because its
+#: evaluation is then less accurate than the arithmetic allows.
+ROUNDING_MULTIPLE = 32
+
+
+#: The operand scale of a row that subtracts or compares sound levels in
+#: decibels: the levels of the report lie below 128 dB, whose ulp is
+#: 2.8e-14 dB, so a residue of such levels is held to machine rounding of
+#: 128 dB rather than of its own 0.
+LEVEL_SCALE = 128.0
+
+#: The operand scale of a row that subtracts or compares angles in degrees,
+#: which lie within a turn.
+ANGLE_SCALE = 360.0
+
+
+def machine_rounding(expected: float, scale: float | None = None) -> float:
+    """The machine rounding a closed form is exact to, as an absolute limit.
+
+    :param expected: The closed form evaluated.
+    :param scale: The magnitude of the operands the row subtracts or compares,
+        where it exceeds the expected value: a residue or an identity that
+        expects 0, or a small difference of larger quantities. One ulp of a
+        level of 100 dB is 1.4e-14 dB, whatever the difference is.
+    :return: ``ROUNDING_MULTIPLE * MACHINE_EPSILON * S`` with
+        ``S = max(|expected|, scale)``.
+    """
+    return ROUNDING_MULTIPLE * MACHINE_EPSILON * max(abs(float(expected)), scale or 0.0)
 
 
 @dataclass(frozen=True)
@@ -272,7 +319,9 @@ class Outcome:
     ``cells`` is how many printed cells a row judges at once, where its
     deviation is the worst of them; ``share`` says the deviation is that worst
     cell's share of its own allowance, judged against 1, rather than a value
-    in the row's unit.
+    in the row's unit. ``scale`` is the magnitude of the operands a closed
+    form built by :func:`exact` subtracts or compares, where it exceeds the
+    expected value.
     """
 
     expected: str
@@ -289,6 +338,7 @@ class Outcome:
     binding: Binding | None = None
     cells: int | None = None
     share: bool = False
+    scale: float | None = None
 
     if TYPE_CHECKING:
 
@@ -310,6 +360,7 @@ class Outcome:
             binding: Binding | None = None,
             cells: int | None = None,
             share: bool = False,  # noqa: FBT001, FBT002
+            scale: float | None = None,
         ) -> None: ...
 
     def __post_init__(self) -> None:
@@ -343,8 +394,11 @@ class Check:
     ``basis`` says where the limit the row is judged against comes from;
     ``clause`` names the clause a :attr:`Basis.CLAUSE` tolerance is stated in
     where it is not the clause the row cites, or the implementation a
-    :attr:`Basis.REFERENCE_IMPLEMENTATION` row runs, and ``terms`` is how many
-    rounded inputs a :attr:`Basis.PROPAGATED` limit is propagated from.
+    :attr:`Basis.REFERENCE_IMPLEMENTATION` row runs, ``terms`` is how many
+    rounded inputs a :attr:`Basis.PROPAGATED` limit is propagated from, and
+    ``bound`` says where the numerical tolerance of a :attr:`Basis.CLOSED_FORM`
+    row whose computation has an error of method comes from (the first
+    neglected term, the quadrature's error, the solver's tolerance).
     """
 
     domain: str
@@ -354,6 +408,7 @@ class Check:
     basis: Basis | None = None
     clause: str | None = None
     terms: int | None = None
+    bound: str | None = None
 
 
 CHECKS: list[Check] = []
@@ -367,6 +422,7 @@ def register(
     basis: Basis | None = None,
     clause: str | None = None,
     terms: int | None = None,
+    bound: str | None = None,
 ) -> Callable[[Callable[[], Outcome]], Callable[[], Outcome]]:
     """Register a check callable under a domain / standard / quantity.
 
@@ -380,8 +436,17 @@ def register(
         :attr:`Basis.REFERENCE_IMPLEMENTATION` row runs.
     :param terms: How many rounded printed inputs a :attr:`Basis.PROPAGATED`
         limit is propagated from.
+    :param bound: Where the numerical tolerance of a :attr:`Basis.CLOSED_FORM`
+        row with an error of method comes from, in a few words the report
+        prints. A closed form without one is exact to machine rounding and
+        builds its outcome with :func:`exact`.
     :return: The decorator.
+    :raises ValueError: If *bound* is given to a row that is not a closed
+        form, or is empty.
     """
+    if bound is not None and (basis is not Basis.CLOSED_FORM or not bound.strip()):
+        msg = "bound= states the error of method of a closed form, in words."
+        raise ValueError(msg)
 
     def deco(fn: Callable[[], Outcome]) -> Callable[[], Outcome]:
         # Checks are deterministic and argument-free, so the outcome is
@@ -396,6 +461,7 @@ def register(
                 basis=basis,
                 clause=clause,
                 terms=terms,
+                bound=bound,
             )
         )
         return fn
@@ -717,6 +783,85 @@ def numeric(
         computed_data=Side(value=computed, label=computed_label),
         cells=None if cells is None else int(cells),
         share=share,
+    )
+
+
+#: The deviation of a closed form within machine rounding, as the report
+#: prints it in place of the digits, which are the CPU's and not the
+#: library's.
+EXACT_TEXT = "exact (machine rounding)"
+
+
+def exact(
+    expected: float,
+    computed: float,
+    *,
+    scale: float | None = None,
+    unit: str = "",
+    places: int = 4,
+    expected_label: str | None = None,
+    computed_label: str | None = None,
+    cells: int | None = None,
+) -> Outcome:
+    """Build an Outcome for a closed form judged at machine rounding.
+
+    For a row whose computation has no error of method of its own: no limit
+    taken at a finite parameter, truncated series, quadrature, grid, time
+    step, finite difference, iteration stopped on a tolerance, estimator or
+    window. Its deviation is then the rounding of two evaluations of one
+    form, and the limit is :func:`machine_rounding`, not a tolerance chosen
+    for it. A deviation beyond it fails: the evaluation is less accurate
+    than the arithmetic allows, or the expected value is a decimal written
+    out by hand.
+
+    :param expected: The closed form evaluated in the row.
+    :param computed: The value the library computes.
+    :param scale: The magnitude of the operands the row subtracts or
+        compares, required where the expected value is 0 or a small
+        difference of larger quantities, and at least ``|expected|``.
+    :param unit: Unit of both values.
+    :param places: Decimals this check reports at.
+    :param expected_label: Prose to print instead of the expected value.
+    :param computed_label: Prose to print instead of the computed value.
+    :param cells: How many values the deviation is the worst of, for a row
+        that judges a table of evaluations at once.
+    :return: The outcome, its verdict decided at full precision.
+    :raises ValueError: If *scale* is below ``|expected|`` or not finite, or
+        the expected value is 0 and no scale is given.
+    """
+    expected = float(expected)
+    if scale is not None:
+        scale = float(scale)
+        if not math.isfinite(scale) or scale < abs(expected):
+            msg = (
+                f"exact(..., scale={scale!r}) is the magnitude of the operands, "
+                f"at least |expected| = {abs(expected)!r}."
+            )
+            raise ValueError(msg)
+    limit = machine_rounding(expected, scale)
+    if limit <= 0.0:
+        msg = (
+            "exact(...) of an expected 0 states the magnitude of the operands "
+            "it subtracts or compares with scale=."
+        )
+        raise ValueError(msg)
+    outcome = numeric(
+        expected,
+        computed,
+        limit,
+        unit=unit,
+        places=places,
+        expected_label=expected_label,
+        computed_label=computed_label,
+        cells=cells,
+    )
+    if not outcome.passed:
+        return replace(outcome, scale=scale)
+    return replace(
+        outcome,
+        scale=scale,
+        expected=expected_label or _fmt(expected, unit, places),
+        delta=EXACT_TEXT,
     )
 
 

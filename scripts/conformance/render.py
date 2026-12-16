@@ -37,9 +37,10 @@ from . import marks
 from .artifact import ARTIFACT_PATH, load, write
 from .basis import basis_text, used_text
 from .columns import computed_text, range_text
-from .metrics import limit, utilisation
+from .metrics import is_exact, limit, utilisation
 from .registry import (
     _ROOT,
+    EXACT_TEXT,
     Kind,
     Verdict,
     _fmt,
@@ -342,6 +343,8 @@ def deviation_text(check: Mapping[str, Any]) -> str:
     """
     deviation, unit = check["deviation"], check.get("unit", "")
     kind, value = check["kind"], deviation.get("value")
+    if is_exact(check):
+        return EXACT_TEXT
     if "tolerance" not in check or value is None:
         return str(deviation.get("label", "-"))
     if kind in (str(Kind.RECORD), str(Kind.COUNT)):
@@ -403,13 +406,18 @@ def render_markdown(document: Mapping[str, Any] | None = None) -> tuple[str, int
             "is how much of the limit the difference consumes: 100 % means it "
             "sits exactly on the limit, 5 % means it uses a twentieth of the "
             "allowance, and a dash means the row states no two-sided limit, so "
-            "there is no budget to spend. For the worst of N printed cells the "
+            "there is no budget to spend. A closed form whose computation has "
+            "no error of method is judged at machine rounding, 32 times the "
+            "spacing of doubles at the size of its operands: within it the "
+            "range is the closed-form value alone, the deviation reads exact "
+            "(machine rounding) and Used is blank. For the worst of N printed cells the "
             "share an exact computation is expected to spend, about N/(N+1), "
             "stands beside it. It is reported and never used to decide a verdict, "
             "which is settled at full precision before any rounding. "
             "<b>Basis</b> says where the limit comes from: half a unit of the "
-            "printed digit, a clause's tolerance, a closed form at a numerical "
-            "tolerance, a limit propagated from rounded printed terms, the worst "
+            "printed digit, a clause's tolerance, a closed form exact to machine "
+            "rounding or at a numerical tolerance whose source it names, a "
+            "limit propagated from rounded printed terms, the worst "
             "of N printed cells, a simulation or an estimate at the error of its "
             "own method, a mask a clause states, or a record compared "
             "exactly.</sub>",

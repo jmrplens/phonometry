@@ -27,6 +27,28 @@ if TYPE_CHECKING:
     from collections.abc import Mapping
 
 
+def is_exact(check: Mapping[str, Any]) -> bool:
+    """Whether a row is a closed form that came out exact to machine rounding.
+
+    A closed form that states no bound for an error of method is judged at
+    machine rounding of its operands' scale, and one that passes there has no
+    deviation worth a digit: the digits it has are the CPU's, not the
+    library's. Its window is the closed-form value alone and it spends no
+    budget.
+
+    :param check: One check, as the artefact carries it.
+    :return: ``True`` for a passing closed form with no stated bound.
+    """
+    basis = check.get("basis") or {}
+    return (
+        basis.get("name") == "closed-form"
+        and not basis.get("bound")
+        and check.get("kind") == "scalar"
+        and check.get("verdict") == "pass"
+        and (check.get("tolerance") or {}).get("mode") == "absolute"
+    )
+
+
 def utilisation(check: Mapping[str, Any]) -> float | None:
     """The fraction of its published limit a check's deviation consumes.
 
@@ -38,11 +60,13 @@ def utilisation(check: Mapping[str, Any]) -> float | None:
     :param check: One check, as the artefact carries it.
     :return: The fraction, where ``1.0`` means the deviation sits exactly on the
         limit; ``None`` where the question has no answer, which is a check that
-        declares no tolerance or a mask bounded on only one side.
+        declares no tolerance, a mask bounded on only one side, or a closed
+        form exact to machine rounding (:func:`is_exact`), whose limit is no
+        budget a change could spend.
     """
     stored = check["deviation"].get("value")
     tolerance = check.get("tolerance")
-    if stored is None or tolerance is None:
+    if stored is None or tolerance is None or is_exact(check):
         return None
     deviation = float(stored)
     if tolerance["mode"] == "mask":
@@ -192,6 +216,8 @@ def accepted_range(check: Mapping[str, Any]) -> dict[str, Any] | None:
     spent = _limit_decimal(tolerance, check)
     if spent <= 0:
         return None
+    if is_exact(check):
+        return _exact_range(check, float(expected), spent, unit)
     centre = _exact_decimal(float(expected))
     places = max(
         _limit_decimals(float(spent)),
@@ -212,6 +238,38 @@ def accepted_range(check: Mapping[str, Any]) -> dict[str, Any] | None:
         ),
         "places": places,
         "text": f"{text} {unit}".rstrip(),
+    }
+
+
+def _exact_range(
+    check: Mapping[str, Any], expected: float, spent: Decimal, unit: str
+) -> dict[str, Any]:
+    """The window of a closed form exact to machine rounding: its value alone.
+
+    The bounds are kept as data, the expected value plus and minus machine
+    rounding of its scale, but the text is the closed-form value at the
+    check's precision with its trailing zeros dropped, since a window a few
+    units in the last place wide has no other digits to print.
+    """
+    centre = _exact_decimal(expected)
+    places = min(_decimals(expected), int(check.get("precision", 4)))
+    text = _bound_text(centre, places)
+    if "." in text:
+        text = text.rstrip("0").rstrip(".")
+    text = "0" if text in ("", "-0") else text
+    deviation = (check.get("deviation") or {}).get("value")
+    return {
+        "lower": float(centre - spent),
+        "upper": float(centre + spent),
+        "centre": float(centre),
+        "value": (
+            None
+            if deviation is None
+            else float(centre + _exact_decimal(float(deviation)))
+        ),
+        "places": places,
+        "text": f"{text} {unit}".rstrip(),
+        "exact": True,
     }
 
 

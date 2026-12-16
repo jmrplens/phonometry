@@ -7,8 +7,9 @@ that limit comes from in a closed vocabulary (rule T30 of the style guide):
 
 * ``printed-digit``: half a unit of the last digit the source prints;
 * ``clause``: a tolerance a clause states, which the row names;
-* ``closed-form``: a value computed from a closed form, at a numerical
-  tolerance;
+* ``closed-form``: a value computed from a closed form, exact to machine
+  rounding or, where its computation has an error of method, at a numerical
+  tolerance whose source the row states;
 * ``propagated``: a limit propagated from the half units of N rounded printed
   terms, N declared;
 * ``worst-of-cells``: the worst of N printed cells, each at half a unit, N
@@ -39,12 +40,21 @@ name to what the row applies, wherever the two can be compared:
   the worst cell's share of its own allowance against 1;
 * a ``clause`` row names its clause, a ``reference-implementation`` row the
   implementation it runs, and a ``propagated`` row the number of its terms;
-* a ``closed-form`` limit is a numerical tolerance: no more than
+* a ``closed-form`` row that states no bound is exact to machine rounding:
+  its limit is ``ROUNDING_MULTIPLE`` times ``MACHINE_EPSILON`` of
+  ``S = max(|expected|, scale)``, an absolute limit, where the operand scale
+  it states is at least ``|expected|`` and is stated wherever the expected
+  value is 0, so a tolerance chosen by hand with no source fails;
+* a ``closed-form`` row that states the bound of its error of method, and
+  where it comes from (``basis.bound``), is held to a numerical tolerance:
+  no tighter than machine rounding of its value, no more than
   ``NUMERICAL_CEILING`` of the larger of 1 and the expected value (a relative
   limit no more than ``NUMERICAL_CEILING`` itself), and not exactly half a
   unit of the last digit the expected value is written to, which would make
-  it a printed figure; and its expected value is the form evaluated, not a
-  decimal written out by hand whose rounding is all the deviation reports;
+  it a printed figure;
+* the expected value of a closed form is the form evaluated, not a decimal
+  written out by hand whose rounding is all the deviation reports;
+* only a closed form states a bound, and only in words;
 * a ``mask`` is judged as a mask and a mask declares ``mask``; a ``record`` or
   a ``count`` compares exactly and a ``record`` row does too.
 
@@ -102,6 +112,18 @@ NAMES = (
 #: of the larger of 1 and its expected value. ``conformance.registry`` states
 #: it, and ``tests/test_check_conformance_basis.py`` fails if the two differ.
 NUMERICAL_CEILING = 1e-4
+
+#: The spacing of doubles at 1, and how many of it a closed form with no
+#: error of method may deviate by, of its scale: machine rounding.
+#: ``conformance.registry`` states both, and
+#: ``tests/test_check_conformance_basis.py`` fails if they differ.
+MACHINE_EPSILON = sys.float_info.epsilon
+ROUNDING_MULTIPLE = 32
+
+#: How closely a stored limit has to equal machine rounding of the scale the
+#: row stores: both are written from one evaluation, and a float's shortest
+#: spelling round-trips, so the slack only absorbs the product's last bit.
+_MACHINE_SLACK = 1e-9
 
 #: The bases a count of agreeing cells may declare: the limit each cell was
 #: held to, or none for an exact tally.
@@ -252,11 +274,53 @@ def _worst_of_cells(check: Mapping[str, Any], limit: float | None) -> list[str]:
     return problems
 
 
+def _machine_rounding(check: Mapping[str, Any]) -> float | None:
+    """Machine rounding of a row's scale, or ``None`` where it has no value."""
+    expected = (check.get("expected") or {}).get("value")
+    if expected is None:
+        return None
+    scale = max(abs(float(expected)), float(check.get("scale") or 0.0))
+    return ROUNDING_MULTIPLE * MACHINE_EPSILON * scale
+
+
+def _exact_closed_form(check: Mapping[str, Any], limit: float | None) -> list[str]:
+    """A closed form that states no bound is judged at machine rounding."""
+    expected = (check.get("expected") or {}).get("value")
+    scale = check.get("scale")
+    if expected is None or limit is None:
+        return []
+    if scale is not None and float(scale) < abs(float(expected)):
+        return [f"states an operand scale {scale!r} below |expected| {expected!r}"]
+    machine = _machine_rounding(check) or 0.0
+    if machine <= 0.0:
+        return [
+            "expects 0 and states no operand scale: build it with "
+            "exact(..., scale=) or state the bound of its error of method"
+        ]
+    mode = (check.get("tolerance") or {}).get("mode")
+    if mode != "absolute" or not math.isclose(limit, machine, rel_tol=_MACHINE_SLACK):
+        return [
+            f"limit {limit:g} is a tolerance with no stated source: a closed "
+            f"form with no error of method is exact to machine rounding, "
+            f"{machine:.3g} here (build it with exact(...)), and one with an "
+            "error of method states its bound with register(..., bound=...)"
+        ]
+    return _hand_rounded(check)
+
+
 def _closed_form(check: Mapping[str, Any], limit: float | None) -> list[str]:
-    """A numerical tolerance: small, and not the half unit of the value's print."""
+    """Machine rounding, or a stated bound: small, sourced, and no printed digit."""
+    if not (check.get("basis") or {}).get("bound"):
+        return _exact_closed_form(check, limit)
     expected = (check.get("expected") or {}).get("value")
     if limit is None:
         return []
+    machine = _machine_rounding(check)
+    if machine is not None and limit < machine * (1.0 - _MACHINE_SLACK):
+        return [
+            f"states a bound of {limit:g}, below machine rounding of its value "
+            f"({machine:.3g}), which no error of method goes under"
+        ]
     tolerance = check.get("tolerance") or {}
     if tolerance.get("mode") == "relative":
         if float(tolerance["value"]) > NUMERICAL_CEILING * (1.0 + _EPS):
@@ -343,6 +407,9 @@ def problems_of(check: Mapping[str, Any]) -> list[str]:
         return ["declares a reference implementation and names none"]
     if name == "propagated" and not basis.get("terms"):
         return ["declares a propagated limit and no number of terms"]
+    bound = basis.get("bound")
+    if bound is not None and (name != "closed-form" or not str(bound).strip()):
+        return ["states a bound, which only a closed form does, in words"]
     problems = _shape(check, name)
     if name == "worst-of-cells" and not _counted(check):
         problems.append(

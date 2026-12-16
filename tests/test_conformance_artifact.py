@@ -1693,7 +1693,7 @@ def test_the_committed_markdown_is_what_the_artefact_renders(committed: dict) ->
 #: renderer is a pure function of the artefact, so it can be exercised on this
 #: instead of only end to end on 554 rows.
 FIXTURE = {
-    "schema": 4,
+    "schema": 5,
     "library": "0.0.0",
     "generator": "test",
     "counts": {

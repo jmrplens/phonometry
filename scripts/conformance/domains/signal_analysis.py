@@ -53,7 +53,9 @@ def _chk_psd_white_level() -> Outcome:
     )
     band = (res.frequencies > 200.0) & (res.frequencies < 3800.0)
     expected = 4.0 / (fs / 2.0)
-    return numeric(expected, float(np.mean(res.psd[band])), 0.03, rel=True, places=6)
+    # Sampling spread of the estimate over 160 seeds: bias -0.03 %, sigma
+    # 0.35 %; 1.1 % is |bias| + 3 sigma.
+    return numeric(expected, float(np.mean(res.psd[band])), 0.011, rel=True, places=8)
 
 
 @register(
@@ -73,7 +75,10 @@ def _chk_psd_random_error() -> Outcome:
         nd = res.n_averages
     stack = np.asarray(estimates)
     empirical = float(np.mean(np.std(stack, axis=0) / np.mean(stack, axis=0)))
-    return numeric(1.0 / math.sqrt(nd), empirical, 0.06, rel=True, places=4)
+    # Over 12 x 100 records the estimate of 1/sqrt(nd) has bias -0.89 % (the
+    # standard deviation taken with ddof = 0) and sigma 0.55 %; 2.6 % is
+    # |bias| + 3 sigma.
+    return numeric(1.0 / math.sqrt(nd), empirical, 0.026, rel=True, places=5)
 
 
 @register(
@@ -92,7 +97,8 @@ def _chk_psd_ci_coverage() -> Outcome:
         for b in (60, 120, 240):
             hits += int(res.confidence_lower[b] <= true_psd <= res.confidence_upper[b])
             total += 1
-    return numeric(0.95, hits / total, 0.025, places=4)
+    # Three standard deviations of a binomial proportion of 0.95 over the trials.
+    return numeric(0.95, hits / total, 3.0 * math.sqrt(0.95 * 0.05 / total), places=4)
 
 
 @register(
@@ -107,10 +113,13 @@ def _chk_coherent_output_snr() -> Outcome:
     res = ph.signals.coherent_output_spectrum(x, 0.8 * x + noise, fs, nperseg=1024)
     snr = 0.64 / 0.25
     band = slice(50, 400)
+    # Over 160 seeds the median coherence sits +0.0035 above SNR/(1 + SNR),
+    # the coherence bias at nd ~ 60, with sigma 0.0030; 0.013 is |bias| +
+    # 3 sigma.
     return numeric(
         snr / (1.0 + snr),
         float(np.median(res.coherence[band])),
-        0.03,
+        0.013,
         places=4,
     )
 
@@ -128,7 +137,8 @@ def _chk_pink_noise_slope() -> Outcome:
     slope = float(
         np.polyfit(np.log2(res.frequencies[band]), 10.0 * np.log10(res.psd[band]), 1)[0]
     )
-    return numeric(-10.0 * math.log10(2.0), slope, 0.05, unit="dB/oct", places=4)
+    # Over 40 seeds: bias +0.0005 dB/oct, sigma 0.0046; 0.015 is |bias| + 3 sigma.
+    return numeric(-10.0 * math.log10(2.0), slope, 0.015, unit="dB/oct", places=5)
 
 
 @register(
@@ -196,7 +206,8 @@ def _chk_multitaper_white_level() -> Outcome:
     fs = _spectra_fs()
     res = ph.signals.multitaper_psd(np.asarray(_spectra_white(41, rms=2.0))[:8192], fs)
     expected = 4.0 / (fs / 2.0)
-    return numeric(expected, float(np.mean(res.psd[1:-1])), 0.03, rel=True, places=6)
+    # Over 160 seeds: bias +0.1 %, sigma 1.3 %; 3.9 % is |bias| + 3 sigma.
+    return numeric(expected, float(np.mean(res.psd[1:-1])), 0.039, rel=True, places=8)
 
 
 @register(
@@ -295,10 +306,12 @@ def _chk_miso_multiple_snr() -> Outcome:
     res = ph.signals.miso_coherence([x1, x2], x1 + x2 + noise, fs, nperseg=1024)
     band = (res.frequencies > 200.0) & (res.frequencies < 3800.0)
     snr = 2.0 / 0.25  # Gvv = 2*sigma^2, Gnn = 0.5^2, both flat
+    # Over 160 seeds the median sits +0.0036 above SNR/(1+SNR) (the coherence
+    # bias at nd ~ 60) with sigma 0.0011: 0.007 is |bias| + 3 sigma.
     return numeric(
         snr / (1.0 + snr),
         float(np.median(res.multiple_coherence[band])),
-        0.03,
+        0.007,
         places=4,
     )
 
@@ -318,8 +331,9 @@ def _chk_miso_independent_sum() -> Outcome:
     res = ph.signals.miso_coherence([x1, x2], x1 + 0.7 * x2 + noise, fs, nperseg=1024)
     band = (res.frequencies > 200.0) & (res.frequencies < 3800.0)
     diff = (res.multiple_coherence - res.ordinary_coherence.sum(axis=0))[band]
-    # O(q/nd) coherence bias (Section 9.3); nd is a few hundred here.
-    return numeric(0.0, float(np.median(diff)), 0.02, places=4)
+    # O(q/nd) coherence bias (Section 9.3) with nd ~ 60 here: over 160 seeds
+    # the median sits at -0.0071 with sigma 0.0058, and 0.025 is |bias| + 3 sigma.
+    return numeric(0.0, float(np.median(diff)), 0.025, places=5)
 
 
 @register(
@@ -464,7 +478,9 @@ def _chk_tde_gcc_phat_fractional() -> Outcome:
 def _chk_tde_phase_slope_fractional() -> Outcome:
     x, y = _corr_fractional_pair(41, 12.25)
     res = ph.signals.time_delay(x, y, _corr_fs(), method="phase", nperseg=2048)
-    return numeric(12.25, res.delay_samples, 1e-3, places=4)
+    # Over 160 seeds: bias -3.0e-4 samples, sigma 9.4e-5, from the window's
+    # misalignment with the circular shift; 5.8e-4 is |bias| + 3 sigma.
+    return numeric(12.25, res.delay_samples, 5.8e-4, places=6)
 
 
 @register(
@@ -482,7 +498,9 @@ def _chk_blwn_autocorrelation_sinc() -> Outcome:
     res = ph.signals.correlation(xb, fs=fs, normalization="coefficient", max_lag=0.005)
     lag = int(np.argmin(np.abs(res.lags))) + 3
     arg = 2.0 * math.pi * bandwidth * res.lags[lag]
-    return numeric(math.sin(arg) / arg, float(res.coefficient[lag]), 0.02, places=4)
+    rho = math.sin(arg) / arg
+    sigma = math.sqrt((1.0 + rho**2) / (2.0 * bandwidth * x.size / fs))
+    return numeric(rho, float(res.coefficient[lag]), 3.0 * sigma, places=5)
 
 
 @register(
@@ -493,7 +511,8 @@ def _chk_blwn_autocorrelation_sinc() -> Outcome:
 def _chk_correlation_random_error_example_8_5() -> Outcome:
     # rho_peak = S/sqrt((S+M)(S+N)) = 1/11 (Eq. 8.115); the book gives 0.35.
     eps = ph.signals.correlation_random_error(1.0 / 11.0, 100.0, 5.0)
-    return numeric(0.35, eps, 1e-3, places=4)
+    # The page prints 0.35: half a unit of its last digit.
+    return numeric(0.35, eps, 5e-3, places=5)
 
 
 @register(
@@ -779,7 +798,9 @@ def _chk_rice_zero_crossings_bandpass() -> Outcome:
     x = _bandlimited_gaussian_record(0, 20480.0, 1 << 19, 800.0, 1200.0)
     res = ph.metrology.level_crossing_rate(x, 20480.0, levels=[0.0])
     expected = 2.0 * float(np.sqrt(1000.0**2 + 400.0**2 / 12.0))
-    return numeric(expected, res.zero_crossing_rate, 0.01, rel=True, places=0)
+    # Sampling spread over 160 seeds: bias -0.03 %, sigma 0.16 %; 0.55 % is
+    # |bias| + 3 sigma.
+    return numeric(expected, res.zero_crossing_rate, 0.0055, rel=True, places=3)
 
 
 @register(
@@ -791,7 +812,8 @@ def _chk_rice_apparent_frequency_lowpass() -> Outcome:
     x = _bandlimited_gaussian_record(1, 20480.0, 1 << 19, 0.0, 2000.0)
     res = ph.metrology.level_crossing_rate(x, 20480.0, levels=[0.0])
     expected = 2000.0 / float(np.sqrt(3.0))
-    return numeric(expected, res.apparent_frequency, 0.01, rel=True, places=0)
+    # Over 160 seeds: bias +0.03 %, sigma 0.21 %; 0.66 % is |bias| + 3 sigma.
+    return numeric(expected, res.apparent_frequency, 0.0066, rel=True, places=3)
 
 
 @register(
@@ -802,10 +824,16 @@ def _chk_rice_apparent_frequency_lowpass() -> Outcome:
 def _chk_rice_narrowband_peak_exceedance() -> Outcome:
     fs = 8192.0
     t = np.arange(1 << 16) / fs
-    res = ph.metrology.peak_statistics(np.sin(2.0 * np.pi * 60.0 * t), fs)
+    # Welch moments over the whole record: the Hann resolution bias of the
+    # irregularity factor, (2/3)(df/f0)^2 = 2.9e-6 relative at df = 0.125 Hz,
+    # is the only departure from exp(-8); the tolerance bounds it 3.5 times.
+    res = ph.metrology.peak_statistics(
+        np.sin(2.0 * np.pi * 60.0 * t), fs, nperseg=t.size
+    )
     return numeric(
         float(np.exp(-8.0)),
         res.peak_exceedance(4.0),
         1e-5,
-        places=6,
+        rel=True,
+        places=12,
     )

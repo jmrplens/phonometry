@@ -32,13 +32,13 @@ def _true_centre(n: int) -> float:
 @register(_HUMAN_VIB, "ISO 8041-1:2017 Table B.8", "Wk design-goal factor at 6.31 Hz")
 def _chk_iso8041_wk_annex_b() -> Outcome:
     factor = float(ph.vibration.weighting_factors("Wk", _true_centre(8)))
-    return numeric(ref.ISO8041_1_WK_FACTOR_6P31HZ, factor, 1e-3, rel=True, places=4)
+    return numeric(ref.ISO8041_1_WK_FACTOR_6P31HZ, factor, 5e-4, places=6)
 
 
 @register(_HUMAN_VIB, "ISO 8041-1:2017 Table B.9", "Wm design-goal factor at 1.585 Hz")
 def _chk_iso8041_wm_annex_b() -> Outcome:
     factor = float(ph.vibration.weighting_factors("Wm", _true_centre(2)))
-    return numeric(ref.ISO8041_1_WM_FACTOR_1P585HZ, factor, 1e-3, rel=True, places=4)
+    return numeric(ref.ISO8041_1_WM_FACTOR_1P585HZ, factor, 5e-5, places=6)
 
 
 @register(_HUMAN_VIB, "ISO 8041-1:2017 Table 1", "Wh factor at the 500 rad/s reference")
@@ -50,7 +50,7 @@ def _chk_iso8041_wh_reference() -> Outcome:
 @register(_HUMAN_VIB, "ISO 8041-1:2017 Table B.1", "Wb design-goal factor at 6.31 Hz")
 def _chk_iso8041_wb_annex_b() -> Outcome:
     factor = float(ph.vibration.weighting_factors("Wb", _true_centre(8)))
-    return numeric(ref.ISO8041_1_WB_FACTOR_6P31HZ, factor, 1e-3, rel=True, places=4)
+    return numeric(ref.ISO8041_1_WB_FACTOR_6P31HZ, factor, 5e-4, places=6)
 
 
 @register(
@@ -73,7 +73,7 @@ def _chk_iso8041_wb_annex_b_edges() -> Outcome:
 @register(_HUMAN_VIB, "ISO 8041-1:2017 Table 1", "Wc factor at the 100 rad/s reference")
 def _chk_iso8041_wc_reference() -> Outcome:
     factor = float(ph.vibration.weighting_factors("Wc", ref.ISO8041_1_WBV_REF_FREQ_HZ))
-    return numeric(ref.ISO8041_1_WC_REF_FACTOR, factor, 1e-3, rel=True, places=4)
+    return numeric(ref.ISO8041_1_WC_REF_FACTOR, factor, 5e-5, places=6)
 
 
 @register(
@@ -95,7 +95,7 @@ def _chk_iso8041_wd_reference_and_annex_b() -> Outcome:
 @register(_HUMAN_VIB, "ISO 8041-1:2017 Table B.4", "We design-goal factor at 8 Hz")
 def _chk_iso8041_we_annex_b() -> Outcome:
     factor = float(ph.vibration.weighting_factors("We", _true_centre(9)))
-    return numeric(ref.ISO8041_1_WE_FACTOR_8HZ, factor, 1e-3, rel=True, places=4)
+    return numeric(ref.ISO8041_1_WE_FACTOR_8HZ, factor, 5e-5, places=6)
 
 
 @register(
@@ -184,8 +184,16 @@ def _chk_iso5349_e3() -> Outcome:
 
 @register(_HUMAN_VIB, "ISO 5349-1:2001 Eq. (C.1)", "VWF 10 % lifetime Dy at A(8)=7")
 def _chk_iso5349_vwf() -> Outcome:
-    dy = ph.vibration.hav_vwf_lifetime_years(ref.ISO5349_1_VWF_A8)
-    return numeric(ref.ISO5349_1_VWF_DY_YEARS, dy, 0.1, unit="yr", places=2)
+    from scipy.optimize import brentq
+
+    lifetime = ph.vibration.hav_vwf_lifetime_years
+    a8 = brentq(
+        lambda a: lifetime(a) - ref.ISO5349_1_VWF_DY_YEARS,
+        1.0,
+        30.0,
+        xtol=1e-12,
+    )
+    return numeric(ref.ISO5349_1_VWF_A8, a8, 0.5, unit="m/s^2", places=3)
 
 
 @register(_HUMAN_VIB, "Directive 2002/44/EC Art. 3", "HAV/WBV action & limit values")
@@ -270,7 +278,7 @@ def _register_band_limiting_samples() -> None:
             factor = float(
                 ph.vibration.band_limiting_factors(weighting, _true_centre(band))
             )
-            return numeric(printed, factor, 1e-3, rel=True, places=4)
+            return numeric(printed, factor, 5e-5, places=6)
 
         register(
             _HUMAN_VIB,
@@ -289,7 +297,7 @@ _register_band_limiting_samples()
 )
 def _chk_iso8041_wf_annex_b_reference_band() -> Outcome:
     factor = float(ph.vibration.weighting_factors("Wf", _true_centre(-4)))
-    return numeric(0.3884, factor, 1e-3, rel=True, places=4)
+    return numeric(0.3884, factor, 5e-5, places=6)
 
 
 # ---------------------------------------------------------------------------

@@ -58,7 +58,7 @@ def _chk_thd_r() -> Outcome:
     value = ph.electroacoustics.thd(
         _electro_harmonic_signal(), _electro_fs(), 1000.0, kind="R"
     )
-    return numeric(ref.DISTORTION_THD_R, value, 1e-4, places=6)
+    return numeric(ref.DISTORTION_THD_R, value, 1e-12, places=6)
 
 
 @register(
@@ -70,7 +70,7 @@ def _chk_thd_f() -> Outcome:
     value = ph.electroacoustics.thd(
         _electro_harmonic_signal(), _electro_fs(), 1000.0, kind="F"
     )
-    return numeric(ref.DISTORTION_THD_F, value, 1e-4, places=6)
+    return numeric(ref.DISTORTION_THD_F, value, 1e-12, places=6)
 
 
 def _loudspeaker_flat_response() -> tuple[np.ndarray, np.ndarray]:
@@ -118,12 +118,14 @@ def _chk_loudspeaker_effective_range() -> Outcome:
         sensitivity_band=(200.0, 4000.0),
     )
     lo, hi = result.effective_range
-    ok = abs(lo - 50.0) <= 5e-3 and abs(hi - 18000.0) <= 2.0
-    return Outcome(
-        expected="50 Hz / 18000 Hz (ref -10 dB crossings)",
-        computed=f"{lo:.3f} Hz / {hi:.1f} Hz",
-        delta=f"{lo - 50.0:.3f} / {hi - 18000.0:.3f} Hz",
-        passed=ok,
+    worst = max(abs(lo / 50.0 - 1.0), abs(hi / 18000.0 - 1.0))
+    return numeric(
+        0.0,
+        worst,
+        1e-12,
+        places=15,
+        expected_label="50 Hz / 18000 Hz, max rel dev <= 1e-12",
+        computed_label=f"{lo:.6f} Hz / {hi:.6f} Hz",
     )
 
 
@@ -136,7 +138,7 @@ def _chk_harmonic_d2() -> Outcome:
     value = ph.electroacoustics.harmonic_distortion(
         _electro_harmonic_signal(), _electro_fs(), fundamental=1000.0, order=2
     )
-    return numeric(ref.DISTORTION_D2, value, 1e-4, places=6)
+    return numeric(ref.DISTORTION_D2, value, 1e-12, places=6)
 
 
 def _microphone_flat_response() -> tuple[np.ndarray, np.ndarray]:
@@ -175,12 +177,14 @@ def _chk_microphone_effective_range() -> Outcome:
         frequencies=f, response_db=rel, sensitivity_mv_per_pa=12.5, tolerance_db=3.0
     )
     lo, hi = result.effective_range
-    ok = abs(lo - 40.0) <= 5e-3 and abs(hi - 18000.0) <= 2.0
-    return Outcome(
-        expected="40 Hz / 18000 Hz (+/-3 dB tolerance crossings)",
-        computed=f"{lo:.3f} Hz / {hi:.1f} Hz",
-        delta=f"{lo - 40.0:.3f} / {hi - 18000.0:.3f} Hz",
-        passed=ok,
+    worst = max(abs(lo / 40.0 - 1.0), abs(hi / 18000.0 - 1.0))
+    return numeric(
+        0.0,
+        worst,
+        1e-12,
+        places=15,
+        expected_label="40 Hz / 18000 Hz, max rel dev <= 1e-12",
+        computed_label=f"{lo:.6f} Hz / {hi:.6f} Hz",
     )
 
 
@@ -206,7 +210,9 @@ def _chk_microphone_cardioid_di() -> Outcome:
             expected="4.771213 dB", computed="None", delta="n/a", passed=False
         )
     # Closed form: D = 10 lg 3 = 4.771213 dB.
-    return numeric(4.771213, di, 5e-3, unit="dB", places=6)
+    # The library integrates on a 0.1 degree grid by the trapezoid rule, whose
+    # error bound (b - a) h^2 max|f''|/12 is 8.7e-6 dB here; 1e-5 dB rounds it up.
+    return numeric(10.0 * math.log10(3.0), di, 1e-5, unit="dB", places=8)
 
 
 @register(
@@ -332,7 +338,7 @@ def _chk_tdfd() -> Outcome:
     # Only the in-band products at f0 -/+ delta (3950/4050 Hz) enter:
     # d_TDFD = sqrt(0.02^2 + 0.03^2) / (0.5 + 0.5) = sqrt(0.0013).
     value = ph.electroacoustics.total_difference_frequency_distortion(x, fs)
-    return numeric(0.03605551275463989, value, 1e-4, places=8)
+    return numeric(math.sqrt(0.0013), value, 1e-12, places=8)
 
 
 @register(
@@ -371,7 +377,7 @@ def _chk_dim() -> Outcome:
     return numeric(
         expected,
         ph.electroacoustics.dynamic_intermodulation_distortion(x, fs),
-        1e-4,
+        1e-12,
         places=6,
     )
 
@@ -390,12 +396,15 @@ def _chk_h1_gain() -> Outcome:
     res = ph.electroacoustics.transfer_function(x, y, fs, estimator="H1")
     _, h = sg.freqz(b, a, worN=res.frequencies, fs=fs)
     idx = int(np.argmin(np.abs(res.frequencies - 1000.0)))
+    # The path is noiseless: the random error of |H1| is the B&P
+    # sqrt(1 - g^2)/(|g| sqrt(2 nd)), about 8.6e-5; over 20 seeds the bias is
+    # -2.1e-5 and sigma 7.7e-5, and 2.5e-4 is |bias| + 3 sigma.
     return numeric(
         float(np.abs(h[idx])),
         float(np.abs(res.response[idx])),
-        0.02,
+        2.5e-4,
         rel=True,
-        places=4,
+        places=7,
     )
 
 
@@ -430,9 +439,9 @@ def _chk_aes17_idle_noise() -> Outcome:
     return numeric(
         -25.63,
         ph.electroacoustics.idle_channel_noise(sig, fs),
-        1e-2,
+        1e-9,
         unit="dB",
-        places=2,
+        places=6,
     )
 
 
@@ -444,16 +453,24 @@ def _chk_aes17_idle_noise() -> Outcome:
 def _chk_aes17_dynamic_range() -> Outcome:
     fs = _electro_fs()
     t = np.arange(fs) / fs
-    # 997 Hz test tone at -60 dBFS plus a lone 2 kHz residual at -40 dBFS: the
-    # CCIR-RMS filter is unity at 2 kHz and the 997 Hz notch is negligible
-    # there, so the ratio of the full-scale sine to the residual is ~40 dB
-    # (a small notch lift aside).
+    # 997 Hz test tone at -60 dBFS plus a lone 2 kHz residual at -40 dBFS.
+    # The full-scale sine over the residual is 40 dB, less what the 997 Hz
+    # notch (effective Q of 2 through a forward-backward pass) takes from the
+    # residual twice, 0.38 dB, and what CCIR-RMS weighting does at 2 kHz,
+    # W468(2000) - 5.63 = -0.0008 dB. That last term comes from the library's
+    # own weighting_bs468, so this row does not test the weighting (the
+    # ITU-R 468 rows do), and it is the size of the 1e-3 dB tolerance, which
+    # is numerical: the record weighted by Parseval reads 2e-5 dB off.
     sig = _electro_tone(t, 997.0, 10.0 ** (-60.0 / 20.0))
     sig = sig + _electro_tone(t, 2000.0, 10.0 ** (-40.0 / 20.0))
+    b, a = sg.iirnotch(997.0, 2.0 * math.sqrt(1.0 + math.sqrt(2.0)), fs)
+    _, notch = sg.freqz(b, a, worN=[2000.0], fs=fs)
+    ccir_2k = float(ph.electroacoustics.weighting_bs468([2000.0])[0]) - 5.63
+    expected = 40.0 - 40.0 * math.log10(abs(notch[0])) - ccir_2k
     return numeric(
-        40.0,
+        expected,
         ph.electroacoustics.dynamic_range(sig, fs, 997.0),
-        0.6,
+        1e-3,
         unit="dB",
-        places=2,
+        places=6,
     )

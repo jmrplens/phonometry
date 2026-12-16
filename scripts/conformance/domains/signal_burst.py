@@ -178,7 +178,7 @@ def _register_sampled() -> None:
             return numeric(
                 printed,
                 computed,
-                tolerance,
+                ph.vibration.BURST_TOLERANCE_PERCENT[quantity] / 100.0,
                 unit=_UNITS[quantity],
                 places=5,
                 rel=True,
@@ -205,10 +205,9 @@ def _chk_whole_body_frequency() -> Outcome:
     return numeric(
         15.915,
         ph.vibration.SAWTOOTH_BURST_TESTS["whole-body"].frequency_hz,
-        1e-4,
+        5e-4,
         unit="Hz",
-        places=4,
-        rel=True,
+        places=6,
     )
 
 
@@ -222,10 +221,9 @@ def _chk_hand_arm_frequency() -> Outcome:
     return numeric(
         79.58,
         ph.vibration.SAWTOOTH_BURST_TESTS["hand-arm"].frequency_hz,
-        1e-4,
+        5e-3,
         unit="Hz",
-        places=4,
-        rel=True,
+        places=6,
     )
 
 
@@ -239,10 +237,9 @@ def _chk_low_frequency_frequency() -> Outcome:
     return numeric(
         0.3979,
         ph.vibration.SAWTOOTH_BURST_TESTS["low-frequency-whole-body"].frequency_hz,
-        1e-4,
+        5e-5,
         unit="Hz",
-        places=4,
-        rel=True,
+        places=6,
     )
 
 

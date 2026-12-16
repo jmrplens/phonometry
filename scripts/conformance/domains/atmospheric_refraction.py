@@ -18,6 +18,18 @@ from ..registry import Outcome, numeric, register
 
 _ATM_REFRACTION = "Atmospheric refraction (Salomons rays / GFPE)"
 
+# The two GFPE rows compare a numerical solution with a closed form, so their
+# tolerance is the numerical one of a convergence study of the two cases (no
+# print carries one). Over grid tops of 80 m to 1200 m, range steps of one to a
+# quarter wavelength and height steps of a tenth to a twentieth of one, with
+# the receiver on a node of the grid or between two, the level at 500 m stays
+# within -0.0015 dB to +0.0072 dB of Weyl-Van der Pol over grassland and within
+# -0.0052 dB to +0.0082 dB of the two-ray sum over a rigid ground; 0.01 dB
+# bounds both. A top of 40 m is not converged over grassland (-0.014 dB), nor
+# one of 20 m (+0.28 dB), so the rows use 150 m, inside the converged range.
+_PE_CONVERGED_HEIGHT_M = 150.0
+_PE_CONVERGED_TOL_DB = 0.01
+
 
 @register(
     _ATM_REFRACTION,
@@ -57,7 +69,7 @@ def _chk_atm_pe_ground_effect() -> Outcome:
         source_height_m=zs,
         impedance=z,
         max_range=520.0,
-        max_height_m=40.0,
+        max_height_m=_PE_CONVERGED_HEIGHT_M,
     )
     i = int(min(range(pe.ranges.size), key=lambda k: abs(pe.ranges[k] - 500.0)))
     got = float(pe.level_at_height(zr)[i])
@@ -71,7 +83,7 @@ def _chk_atm_pe_ground_effect() -> Outcome:
             fluid=ph.materials.ABSORBER_AIR,
         ).excess_attenuation[0]
     )
-    return numeric(oracle, got, 0.5, unit="dB", places=3)
+    return numeric(oracle, got, _PE_CONVERGED_TOL_DB, unit="dB", places=4)
 
 
 @register(
@@ -90,11 +102,17 @@ def _chk_atm_pe_hard_ground() -> Outcome:
         source_height_m=zs,
         impedance=1e6 + 0j,
         max_range=520.0,
-        max_height_m=150.0,
+        max_height_m=_PE_CONVERGED_HEIGHT_M,
     )
     i = int(min(range(pe.ranges.size), key=lambda k: abs(pe.ranges[k] - 500.0)))
     r = float(pe.ranges[i])
     r1, r2 = math.hypot(r, zs - zr), math.hypot(r, zs + zr)
     k = 2.0 * math.pi * freq / 343.0
     two_ray = 20.0 * math.log10(abs(1.0 + (r1 / r2) * cmath.exp(1j * k * (r2 - r1))))
-    return numeric(two_ray, float(pe.level_at_height(zr)[i]), 0.6, unit="dB", places=3)
+    return numeric(
+        two_ray,
+        float(pe.level_at_height(zr)[i]),
+        _PE_CONVERGED_TOL_DB,
+        unit="dB",
+        places=4,
+    )

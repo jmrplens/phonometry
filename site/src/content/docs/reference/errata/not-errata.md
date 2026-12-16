@@ -124,6 +124,31 @@ published sources:
   0.5 s records differs from the exact $-10\log_{10}(T_0)$ form by 0.0103 dB;
   the library uses the exact form, which the ETM's integrated reference
   reproduces to five decimals.
+- **NORAH2 rotorcraft guidance SC01.D1.5d (EASA.2020.FC.06), Table 4, the
+  attenuation "per km":** the table, captioned "Tabulated values of one-third
+  octave band atmospheric attenuation per km propagation distance", follows
+  the sentence that infers the band attenuation by "the SAE method by Rickley
+  et al.", and each of its 31 cells is $1.021376$ times Eq. (27) at the
+  nominal band frequency, per km, rounded to a tenth. That factor,
+  $0.867942\,(1 + 0.111761 \cdot 0.95824)^{1.6}$, is the slope at zero
+  attenuation of the SAE mapping of SAE ARP 5534, Eq. (7). The mapping is not
+  proportional to distance, so its slope is the one value per km it has; over
+  a 1 km path, on the same Eq. (27), it gives 6.27 dB at 1 kHz, which the
+  printed 6.3 covers, and 88.1 dB at 10 kHz, where the table prints 101.0. Applied linearly over the
+  path, the table puts the hard-ground R22 approach of the NORAH2 verification
+  cases 0.053 dB below its printed history on average beyond 1.5 km, and the
+  slope times the ISO 9613-1 coefficient 0.035 dB below it; the mapping
+  applied to the excess path puts it 0.001 dB above. Not registered as an
+  erratum because a per-km figure of a mapping that does not scale with
+  distance can only be its slope, and Figure 5 draws the band curve of the
+  table above the tonal one, ending near 101 dB at 10 kHz. Verified on PDF
+  pages 20 and 21 (printed pp. 21 and 22) of NORAH2 SC01.D1.5d
+  (EASA.2020.FC.06):2024. Registered here so that Table 4 is read neither as
+  the attenuation of a 1 km path nor as a rate to apply over the path:
+  [`atmospheric_adjustment`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/aircraft/rotorcraft_propagation.py)
+  applies the mapping to the attenuation of the excess path, and the
+  conformance rows "ECAC Doc 32 atmospheric attenuation (Table 4)" and "ECAC
+  Doc 32 propagation chain (NORAH2 prototype)" pin it.
 - **Long Table 14.9 element rows:** the worked duct-borne sheet of Chapter 14
   was produced by a commercial program, as the text introducing it states, and
   several of its element rows do not follow from the tables printed beside

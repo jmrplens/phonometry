@@ -33,8 +33,11 @@ Measured deviations on which the tolerances rest (see the module docstring of
   c from the temperature, 346.19 m/s, where Doc 32 5.1 states the constant
   346.1 m/s).
 - Hard-ground events (Case 4, sigma 1e6, 0.2 m microphone; radar-track event)
-  reproduce every step level to 0.08 dB out to 19 km and SEL/LASmax to
-  0.03 dB.
+  reproduce SEL/LASmax to 0.03 dB. The Case 4 approach holds every step to
+  0.021 dB out to 18 km and, beyond 1.5 km, to the half hundredth the history
+  prints: mean +0.0012 dB and rms 0.0036 dB over 1565 steps, with the SAE band
+  mapping of Doc 32 5.2 on the excess path and the IEC 61672-1 Table 3
+  A-weighting of Eq. 25.
 - Soft-ground events (Case 2, sigma 2e5, 1.2 m microphone) reproduce LASmax to
   0.02 dB and SEL to 0.4 dB; individual far steps diverge by up to 4.9 dB
   because the prototype damps the coherent two-ray interference of guidance
@@ -52,15 +55,14 @@ Measured deviations on which the tolerances rest (see the module docstring of
 
 from __future__ import annotations
 
-import re
 import zipfile
 
 import matplotlib as mpl
 
 mpl.use("Agg")
-import contextlib
 from typing import TYPE_CHECKING
 
+import norah2_files as nf
 import numpy as np
 import oracle_data
 import pytest
@@ -81,24 +83,15 @@ from phonometry.aircraft.rotorcraft_noise import (
 if TYPE_CHECKING:
     import pathlib
 
+    from phonometry.aircraft.rotorcraft_noise import RotorcraftEventResult
+
 # Resolution order (tests/oracle_data.py): NORAH2_DATA pointing at an existing
 # extraction root, then the full archive in the gitignored tests/data-local/,
 # then the committed verification subset (see tests/data/norah2/README.md),
 # which is what CI runs.
 _RELEASE = oracle_data.resolve(oracle_data.NORAH2_RELEASE)
-_EXTRACT = oracle_data.DATA / "norah2" / "norah2_arp_extract.zip"
-
-_PREFIXES = (
-    "NORAH2_V2.0.74_public/Hemispheres/R22_",
-    "NORAH2_V2.0.74_public/ARP/Case2/SE/R22_H1_DEP_STD1_NE",
-    "NORAH2_V2.0.74_public/ARP/Case2/SE/R22_H1_APP_STD1_NE",
-    "NORAH2_V2.0.74_public/ARP/Case2/SE/A600_H1_APP_STD1_NE",
-    "NORAH2_V2.0.74_public/ARP/Case2/SE/A600_APP_RT1",
-    "NORAH2_V2.0.74_public/ARP/Case3/SE/CH7_H1_APP_STD1_NE",
-    "NORAH2_V2.0.74_public/ARP/Case3/SE/A600_H1_APP_STD2_NE",
-    "NORAH2_V2.0.74_public/ARP/Case4/SE/R22_H1_APP_STD2_NE",
-    "NORAH2_V2.0.74_public/ARP/Case4/SE/R22_DEP_RT2",
-)
+#: Half the hundredth of a decibel the .his histories print L_A to.
+_HALF_HUNDREDTH = 0.005
 
 
 @pytest.fixture(scope="session")
@@ -111,262 +104,26 @@ def norah_root(tmp_path_factory: pytest.TempPathFactory) -> pathlib.Path:
     source = (
         _RELEASE.path / oracle_data.NORAH2_ARCHIVE
         if _RELEASE.path is not None
-        else _EXTRACT
+        else nf.COMMITTED_EXTRACT
     )
     root = tmp_path_factory.mktemp("norah2")
     with zipfile.ZipFile(source) as zf:
-        members = [m for m in zf.namelist() if m.startswith(_PREFIXES)]
+        members = [m for m in zf.namelist() if m.startswith(nf.PREFIXES)]
         assert members, "unexpected zip layout"
         zf.extractall(root, members=members)
     return root / "NORAH2_V2.0.74_public"
 
 
-# --------------------------------------------------------------------------- #
-# NORAH/HELENA format parsers (test-side plumbing, not library API)
-# --------------------------------------------------------------------------- #
-
-
-def _parse_hem(path: pathlib.Path) -> tuple[np.ndarray, ...]:
-    """Azimuth, polar, band and level arrays of a .hem hemisphere file."""
-    lines = path.read_text(errors="replace").splitlines()
-    theta = phi = freqs = None
-    i = 0
-    while i < len(lines):
-        ln = lines[i]
-        if ln.startswith("THETAOBSAC"):
-            theta = np.array([float(v) for v in lines[i + 1].split()])
-            i += 2
-            continue
-        if ln.startswith("PHIOBSAC") and "=" not in ln:
-            phi = np.array([float(v) for v in lines[i + 1].split()])
-            i += 2
-            continue
-        if ln.startswith("NFREQ"):
-            freqs = np.array([float(v) for v in lines[i + 1].split()])
-            i += 2
-            break
-        i += 1
-    assert phi is not None, path
-    assert theta is not None, path
-    assert freqs is not None, path
-    levels = np.full((phi.size, theta.size, freqs.size), np.nan)
-    row_ix = None
-    for ln in lines[i:]:
-        m = re.match(r"\s*PHIOBSAC\s*=\s*(-?[\d.]+)", ln)
-        if m:
-            row_ix = int(np.argmin(np.abs(phi - float(m.group(1)))))
-            continue
-        parts = ln.split()
-        if row_ix is not None and len(parts) == freqs.size + 1:
-            col_ix = int(np.argmin(np.abs(theta - float(parts[0]))))
-            row = np.array([float(v) for v in parts[1:]])
-            row[row <= -998.0] = np.nan
-            levels[row_ix, col_ix, :] = row
-    return phi, theta, freqs, levels
-
-
-def _parse_ring(path: pathlib.Path) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
-    """Bearings, bands, band levels and polar distance of a ring-format .hem.
-
-    The hover-disk format carries a single ``PHIOBSEC`` bearing axis instead
-    of the hemisphere's two angle axes; each data row is the bearing followed
-    by the band levels (and derived summary columns, not read here).
-    """
-    lines = path.read_text(errors="replace").splitlines()
-    dist = bearings = freqs = None
-    i = 0
-    while i < len(lines):
-        ln = lines[i]
-        if ln.startswith("POLDIST"):
-            dist = float(ln.split()[1])
-        if ln.startswith("PHIOBSEC") and bearings is None and len(ln.split()) > 1:
-            bearings = np.array([float(v) for v in lines[i + 1].split()])
-            i += 2
-            continue
-        if ln.startswith("NFREQ"):
-            freqs = np.array([float(v) for v in lines[i + 1].split()])
-            i += 2
-            break
-        i += 1
-    assert dist is not None, path
-    assert bearings is not None, path
-    assert freqs is not None, path
-    levels = np.full((bearings.size, freqs.size), np.nan)
-    for ln in lines[i:]:
-        parts = ln.split()
-        if len(parts) > freqs.size:
-            try:
-                bearing = float(parts[0])
-            except ValueError:
-                continue
-            row = np.array([float(v) for v in parts[1 : freqs.size + 1]])
-            levels[int(np.argmin(np.abs(bearings - bearing)))] = row
-    assert np.all(np.isfinite(levels)), path
-    return bearings, freqs, levels, dist
-
-
-def _parse_int(
-    path: pathlib.Path,
-) -> tuple[list[tuple[int, float, float, str]], list[tuple[int, ...]]]:
-    """Hemisphere table and triangulation of a *_triangulation.int file."""
-    txt = path.read_text()
-    hems = [
-        (int(m.group(1)), float(m.group(2)), float(m.group(3)), m.group(4))
-        for m in re.finditer(
-            r"^(\d+)\t([\d.+-]+)\t([\d.+-]+)\t(\S+\.hem)", txt, re.MULTILINE
-        )
-    ]
-    tris: list[tuple[int, ...]] = []
-    in_tri = False
-    for line in txt.splitlines():
-        if line.startswith("iTri"):
-            in_tri = True
-            continue
-        if in_tri:
-            parts = line.split()
-            if len(parts) == 4 and parts[0].isdigit():
-                tris.append(tuple(int(v) for v in parts[1:]))
-            elif parts and not parts[0].isdigit():
-                break
-    return hems, tris
-
-
-def _parse_inp(path: pathlib.Path) -> dict:
-    """Constants and the time-dependent flight-path table of an .inp file."""
-    txt = path.read_text()
-    rows = []
-    started = False
-    for line in txt.splitlines():
-        parts = line.split()
-        if started and len(parts) >= 10:
-            with contextlib.suppress(ValueError):
-                rows.append(
-                    [float(parts[i]) for i in (0, 1, 2, 3)]
-                    + [float(parts[i]) for i in (5, 6, 7, 8, 9)]
-                )
-        if line.strip().startswith("sec"):
-            started = True
-    arr = np.asarray(rows)
-    heli = re.search(r"HELIHEM\s*=\s*(\S+)", txt)
-    assert heli is not None
-    return {
-        "heli": heli.group(1),
-        "times": arr[:, 0],
-        "positions": arr[:, 1:4],
-        "speed": arr[:, 4],
-        "vang": arr[:, 5],
-        "heading": arr[:, 6],
-        "roll": arr[:, 7],
-        "ddb": arr[:, 8],
-    }
-
-
-def _parse_his(path: pathlib.Path) -> tuple[dict, np.ndarray]:
-    """The first-microphone header metrics and history rows of a .his file."""
-    lines = path.read_text().splitlines()
-    header: dict | None = None
-    rows = []
-    for i, line in enumerate(lines):
-        if line.strip().startswith("m          m          m"):
-            vals = [float(v) for v in lines[i + 1].split()]
-            keys = [
-                "XMICM",
-                "YMICM",
-                "ZMIC",
-                "HMIC",
-                "SIGMA",
-                "LAE",
-                "LAMAX",
-                "PNLTM",
-                "EPNL",
-                "SELA",
-                "T1pnlt",
-                "T2pnlt",
-                "I10db",
-            ]
-            # Every .his header of the public release carries exactly these
-            # thirteen metrics, in the committed extract and in the full
-            # archive alike, so a file that carries another count is a change
-            # of format worth failing on rather than absorbing.
-            header = dict(zip(keys, vals, strict=True))
-            continue
-        parts = line.split()
-        if header is not None and len(parts) == 12:
-            with contextlib.suppress(ValueError):
-                rows.append([float(v) for v in parts])
-    assert header is not None, path
-    return header, np.asarray(rows)
-
-
-def _parse_onl(path: pathlib.Path) -> np.ndarray:
-    """Per-microphone metric rows of a SingleEvt .onl file."""
-    rows = []
-    for line in path.read_text().splitlines():
-        parts = line.split()
-        if len(parts) == 12 and parts[0].isdigit():
-            rows.append([float(v) for v in parts[1:]])
-    return np.asarray(
-        rows
-    )  # XMICM YMICM ZMIC HMIC SIGMA EPNL PNLTM LAE LAMAX SELA I10db
-
-
 @pytest.fixture(scope="session")
-def r22_set(norah_root: pathlib.Path) -> dict:
+def r22_set(norah_root: pathlib.Path) -> nf.HemisphereSet:
     """The R22 hemisphere set with the shipped triangulation lookup."""
-    hems, tris = _parse_int(norah_root / "Hemispheres" / "R22_triangulation.int")
-    objs, speeds, angles, ids = [], [], [], []
-    for ih, spd, ang, fname in hems:
-        if spd <= 0.0:
-            continue  # the hover disk uses a different (ring) format
-        phi, theta, freqs, lv = _parse_hem(norah_root / "Hemispheres" / fname)
-        objs.append(
-            RotorcraftHemisphere(
-                frequencies=freqs, azimuth_deg=phi, polar_deg=theta, levels=lv
-            )
-        )
-        speeds.append(spd)
-        angles.append(ang)
-        ids.append(ih)
-    id2pos = {ih: i for i, ih in enumerate(ids)}
-    triangles = [
-        [id2pos[a], id2pos[b], id2pos[c]]
-        for a, b, c in tris
-        if a in id2pos and b in id2pos and c in id2pos
-    ]
-    return {
-        "hemispheres": objs,
-        "airspeeds": np.array(speeds),
-        "path_angles_deg": np.array(angles),
-        "triangles": np.array(triangles),
-    }
+    return nf.r22_set(norah_root)
 
 
-def _run_event(case: pathlib.Path, r22: dict) -> tuple[dict, np.ndarray, object]:
-    header, rows = _parse_his(case.with_suffix(".his"))
-    inp = _parse_inp(case.with_suffix(".inp"))
-    res = rotorcraft_event_level(
-        r22["hemispheres"],
-        r22["airspeeds"],
-        r22["path_angles_deg"],
-        inp["times"],
-        inp["positions"],
-        (header["XMICM"], header["YMICM"]),
-        level_offset=inp["ddb"],
-        ground=RotorcraftGround(
-            receiver_height_m=header["HMIC"],
-            ground_elevation=header["ZMIC"],
-            flow_resistivity=header["SIGMA"],
-        ),
-        track_state=RotorcraftTrackState(
-            airspeed=inp["speed"],
-            path_angle_deg=inp["vang"],
-            heading=inp["heading"],
-            bank_angle_deg=inp["roll"],
-        ),
-        interpolation=FlightConditionInterpolation(triangles=r22["triangles"]),
-        atmosphere=RotorcraftAtmosphere(atmospheric_method="sae"),
-    )
-    return header, rows, res
+def _run_event(
+    case: pathlib.Path, r22: nf.HemisphereSet
+) -> tuple[dict[str, float], np.ndarray, RotorcraftEventResult]:
+    return nf.run_case(case.parent, case.name, r22)
 
 
 def _assert_geometry(rows: np.ndarray, res: object) -> None:
@@ -381,14 +138,29 @@ def _assert_geometry(rows: np.ndarray, res: object) -> None:
     assert np.max(np.abs(res.times - ref_trec)) < 0.02
 
 
-def test_case4_hard_ground_event(norah_root: pathlib.Path, r22_set: dict) -> None:
+def test_case4_hard_ground_event(
+    norah_root: pathlib.Path, r22_set: nf.HemisphereSet
+) -> None:
     # R22 approach, microphone at the origin on sigma = 1e6 ground (hr 0.2 m):
     # the full chain reproduces every step out to 18 km.
     case = norah_root / "ARP" / "Case4" / "SE" / "R22_H1_APP_STD2_NE"
     header, rows, res = _run_event(case, r22_set)
     _assert_geometry(rows, res)
     d_la = res.a_levels - rows[:, 9]
-    assert np.max(np.abs(d_la)) < 0.08
+    # Beyond 1.5 km (1565 steps) the history is held to the half hundredth the
+    # .his prints L_A to: were every step the prototype's unrounded level, the
+    # mean and the rms of the deviations could not exceed it. Measured: mean
+    # +0.0012, rms 0.0036 dB. The pure-tone absorption without the SAE band
+    # mapping gives mean +0.0445, the analytic A-weighting in place of the
+    # IEC 61672-1 Table 3 values -0.0323: either fails here.
+    far = rows[:, 5] >= 1500.0
+    assert far.sum() == 1565
+    assert abs(np.mean(d_la[far])) <= _HALF_HUNDREDTH
+    assert np.sqrt(np.mean(d_la[far] ** 2)) <= _HALF_HUNDREDTH
+    # The 98 nearer steps carry up to 0.021 dB from terms other than the
+    # absorption and the weighting, bounded here at 0.03; the assertions on
+    # the far steps above are the ones that see those two terms.
+    assert np.max(np.abs(d_la)) < 0.03
     assert res.la_max == pytest.approx(header["LAMAX"], abs=0.03)
     assert res.sel == pytest.approx(header["SELA"], abs=0.05)
     # PNLT wherever both sides define it; the prototype prints -999 when its
@@ -407,7 +179,7 @@ def test_hover_ring_rim_reproduces_ring_rows(norah_root: pathlib.Path) -> None:
     # 13 bearings every 30 deg, 31 bands): every ring bearing meets the
     # hemisphere rim at (phi, theta) = (+-90, |bearing|), band for band, and
     # a hover event over the derived hemisphere runs finite.
-    bearings, freqs, levels, dist = _parse_ring(
+    bearings, freqs, levels, dist = nf.parse_ring(
         norah_root / "Hemispheres" / "R22_Ingroundhover_0kts_0deg_test.hem"
     )
     assert dist == 70.0
@@ -445,7 +217,7 @@ def test_case4_hover_ogh_event(norah_root: pathlib.Path) -> None:
     # ring by the horizontal bearing of the emission direction and applies its
     # own database correction, +8 dB in the shipped .int files where the
     # guidance's Table 3 publishes +12, so both are passed explicitly here.
-    bearings, freqs, levels, dist = _parse_ring(
+    bearings, freqs, levels, dist = nf.parse_ring(
         norah_root / "Hemispheres" / "R22_Ingroundhover_0kts_0deg_test.hem"
     )
     hige = hover_ring_hemisphere(
@@ -457,9 +229,9 @@ def test_case4_hover_ogh_event(norah_root: pathlib.Path) -> None:
     )
     hoge = hover_derived_hemisphere(hige, "out_of_ground_hover", offset_db=8.0)
     case = norah_root / "ARP" / "Case4" / "SE" / "R22_DEP_RT2"
-    inp = _parse_inp(case.with_suffix(".inp"))
-    header, rows = _parse_his(case.with_suffix(".his"))
-    mics = _parse_onl(case.with_suffix(".onl"))
+    inp = nf.parse_inp(case.with_suffix(".inp"))
+    header, rows = nf.parse_his(case.with_suffix(".his"))
+    mics = nf.parse_onl(case.with_suffix(".onl"))
     assert mics.shape[0] == 8
     # The single .inp step held for one second: the event needs two track
     # points, and a constant 1 s history leaves SEL equal to LA.
@@ -516,7 +288,9 @@ def test_case4_hover_ogh_event(norah_root: pathlib.Path) -> None:
     assert nadir.pnltm == pytest.approx(header["PNLTM"], abs=0.5)
 
 
-def test_case2_soft_ground_event(norah_root: pathlib.Path, r22_set: dict) -> None:
+def test_case2_soft_ground_event(
+    norah_root: pathlib.Path, r22_set: nf.HemisphereSet
+) -> None:
     # R22 departure over sigma = 2e5 ground (hr 1.2 m): metrics reproduce;
     # far steps carry the prototype's undocumented interference damping
     # (bounded here so a regression in this implementation cannot hide).
@@ -534,7 +308,9 @@ def test_case2_soft_ground_event(norah_root: pathlib.Path, r22_set: dict) -> Non
     assert res.epnl == pytest.approx(header["EPNL"], abs=0.6)
 
 
-def test_case2_approach_event(norah_root: pathlib.Path, r22_set: dict) -> None:
+def test_case2_approach_event(
+    norah_root: pathlib.Path, r22_set: nf.HemisphereSet
+) -> None:
     case = norah_root / "ARP" / "Case2" / "SE" / "R22_H1_APP_STD1_NE"
     header, rows, res = _run_event(case, r22_set)
     _assert_geometry(rows, res)
@@ -544,7 +320,9 @@ def test_case2_approach_event(norah_root: pathlib.Path, r22_set: dict) -> None:
     assert res.sel == pytest.approx(header["SELA"], abs=0.4)
 
 
-def test_case2_class_offset_event(norah_root: pathlib.Path, r22_set: dict) -> None:
+def test_case2_class_offset_event(
+    norah_root: pathlib.Path, r22_set: nf.HemisphereSet
+) -> None:
     # The A600 flies the same profile on the R22 hemispheres with the Eq. 2
     # certification offset per flight condition (+2 dB on the level segments,
     # 0 dB on the approach), carried by the per-point level_offset.
@@ -552,7 +330,7 @@ def test_case2_class_offset_event(norah_root: pathlib.Path, r22_set: dict) -> No
     r22c = norah_root / "ARP" / "Case2" / "SE" / "R22_H1_APP_STD1_NE"
     header_a, rows_a, res_a = _run_event(a600, r22_set)
     _, rows_r, _ = _run_event(r22c, r22_set)
-    inp = _parse_inp(a600.with_suffix(".inp"))
+    inp = nf.parse_inp(a600.with_suffix(".inp"))
     assert set(np.unique(inp["ddb"])) == {0.0, 2.0}
     # The prototype's own histories differ by exactly the ddB column.
     assert np.allclose(rows_a[:, 9] - rows_r[:, 9], inp["ddb"], atol=0.011)
@@ -562,7 +340,7 @@ def test_case2_class_offset_event(norah_root: pathlib.Path, r22_set: dict) -> No
     assert res_a.sel == pytest.approx(header_a["SELA"], abs=0.4)
 
 
-def test_radar_track_event(norah_root: pathlib.Path, r22_set: dict) -> None:
+def test_radar_track_event(norah_root: pathlib.Path, r22_set: nf.HemisphereSet) -> None:
     # Radar-track operation (curved approach, 120-128 kt, above the R22
     # envelope: nearest-neighbour selection throughout) on hard ground.
     case = norah_root / "ARP" / "Case2" / "SE" / "A600_APP_RT1"
@@ -575,13 +353,15 @@ def test_radar_track_event(norah_root: pathlib.Path, r22_set: dict) -> None:
     assert res.epnl == pytest.approx(header["EPNL"], abs=0.2)
 
 
-def test_case2_contour_grid(norah_root: pathlib.Path, r22_set: dict) -> None:
+def test_case2_contour_grid(
+    norah_root: pathlib.Path, r22_set: nf.HemisphereSet
+) -> None:
     # The 11 x 17 microphone grid of the Case 2 departure .onl, per ground
     # class (the prototype grid mixes sigma = 2e5 and 8e5 microphones; the
     # contour takes one ground per run).
     case = norah_root / "ARP" / "Case2" / "SE" / "R22_H1_DEP_STD1_NE"
-    mics = _parse_onl(case.with_suffix(".onl"))
-    inp = _parse_inp(case.with_suffix(".inp"))
+    mics = nf.parse_onl(case.with_suffix(".onl"))
+    inp = nf.parse_inp(case.with_suffix(".inp"))
     xs, ys = np.unique(mics[:, 0]), np.unique(mics[:, 1])
     assert xs.size == 11
     assert ys.size == 17
@@ -639,12 +419,12 @@ def test_case2_contour_grid(norah_root: pathlib.Path, r22_set: dict) -> None:
 
 
 def test_reference_hemisphere_node_lookup(
-    norah_root: pathlib.Path, r22_set: dict
+    norah_root: pathlib.Path, r22_set: nf.HemisphereSet
 ) -> None:
     # The parsed database reproduces the factual node values baked into the
     # synthetic suite (test_rotorcraft_noise._A109-style checks use inline
     # copies; here the real file feeds the same lookup).
-    phi, theta, freqs, levels = _parse_hem(
+    phi, theta, freqs, levels = nf.parse_hem(
         norah_root / "Hemispheres" / "R22_Flyover_55kts_0deg.hem"
     )
     h = RotorcraftHemisphere(
@@ -662,7 +442,7 @@ def test_reference_hemisphere_node_lookup(
 
 
 def test_case3_elevated_receiver_events(
-    norah_root: pathlib.Path, r22_set: dict
+    norah_root: pathlib.Path, r22_set: nf.HemisphereSet
 ) -> None:
     # Case 3 places every microphone on its own ground elevation (an explicit
     # per-receiver ZMIC ramp) over sigma = 1e5 ground, with the track
@@ -680,13 +460,13 @@ def test_case3_elevated_receiver_events(
 
 
 def test_case3_contour_with_elevation_grid(
-    norah_root: pathlib.Path, r22_set: dict
+    norah_root: pathlib.Path, r22_set: nf.HemisphereSet
 ) -> None:
     # One contour call with the per-receiver ground-elevation array of the
     # Case 3 grid file reproduces every microphone of the .onl.
     case = norah_root / "ARP" / "Case3" / "SE" / "CH7_H1_APP_STD1_NE"
-    mics = _parse_onl(case.with_suffix(".onl"))
-    inp = _parse_inp(case.with_suffix(".inp"))
+    mics = nf.parse_onl(case.with_suffix(".onl"))
+    inp = nf.parse_inp(case.with_suffix(".inp"))
     xs, ys = np.unique(mics[:, 0]), np.unique(mics[:, 1])
     elevation = np.full((ys.size, xs.size), np.nan)
     ref_sel = np.full_like(elevation, np.nan)
@@ -740,15 +520,15 @@ def test_case3_contour_with_elevation_grid(
 
 
 def test_case2_contour_single_call_with_sigma_map(
-    norah_root: pathlib.Path, r22_set: dict
+    norah_root: pathlib.Path, r22_set: nf.HemisphereSet
 ) -> None:
     # The Case 2 grid mixes two ground classes across its microphones; one
     # contour call with the per-receiver flow-resistivity array reproduces
     # the whole .onl (the per-class scalar runs of the PR-2-era test remain
     # as the reference for each subset).
     case = norah_root / "ARP" / "Case2" / "SE" / "R22_H1_DEP_STD1_NE"
-    mics = _parse_onl(case.with_suffix(".onl"))
-    inp = _parse_inp(case.with_suffix(".inp"))
+    mics = nf.parse_onl(case.with_suffix(".onl"))
+    inp = nf.parse_inp(case.with_suffix(".inp"))
     xs, ys = np.unique(mics[:, 0]), np.unique(mics[:, 1])
     sigma = np.full((ys.size, xs.size), np.nan)
     ref_sel = np.full_like(sigma, np.nan)

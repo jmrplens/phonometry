@@ -19,7 +19,7 @@
 
 ## Numerical conformance report
 
-**2024/2024 conformance checks pass** across 112 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
+**2025/2025 conformance checks pass** across 112 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
 
 <sub><b>&#916;</b> is the difference between the computed value and the one the standard publishes. <b>Used</b> is how much of that clause's published tolerance the difference consumes: 100 % means it sits exactly on the limit, 5 % means it uses a twentieth of the allowance, and a dash means the clause states no two-sided tolerance for the quantity, so there is no budget to spend. It is reported and never used to decide a verdict, which is settled at full precision before any rounding.</sub>
 
@@ -499,7 +499,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | DIN 45692:2009-08 Clause 6 | Sharpness of the standard 1 kHz reference signal | 1 acum (+/-0.000000001 acum) | 1 acum | 0 acum | 0 % | ![Pass][cv-pass] Pass |
 | DIN 45692:2009-08 Table A.2 | Sharpness of critical-band noise at 2.5 kHz (2320-2700 Hz, 4 sone) | 1.78 acum (+/-0.089 acum) | 1.747 acum | -0.0329 acum | 37 % | ![Pass][cv-pass] Pass |
 | ISO 226:2023 Table B.1 | Equal-loudness contour, 60 phon @ 100 Hz | 78.5 dB SPL (+/-0.05 dB SPL) | 78.504 dB SPL | 0.004 dB SPL | 8 % | ![Pass][cv-pass] Pass |
-| ECMA-418-2:2025 Clause 5.1.8 | HMS loudness of a 1 kHz / 40 dB tone (c_N=0.0211964) | 1 sone_HMS (+/-0.03 sone_HMS) | 0.9843 sone_HMS | -0.0157 sone_HMS | 52 % | ![Pass][cv-pass] Pass |
+| ECMA-418-2:2025 Clause 5.1.8 | HMS loudness of a 1 kHz / 40 dB tone (c_N=0.0211964) | 1 sone_HMS (+/-0.0025 sone_HMS) | 0.9998 sone_HMS | -0.00024 sone_HMS | 10 % | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 6.2.8 | HMS tonality of a 1 kHz / 40 dB tone (c_T=2.8758615) | 1 tu_HMS (+/-0.03 tu_HMS) | 0.9998 tu_HMS | -0.0002 tu_HMS | 1 % | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 7 | HMS roughness of a 1 kHz / 70 Hz / m=1 / overall 60 dB tone (c_R=0.0180685) | 1 asper (+/-0.01 asper) | 0.9999 asper | -0.0001 asper | 1 % | ![Pass][cv-pass] Pass |
 | ISO 532-2:2017 Clause 3.17 / Annex B.1 | Moore-Glasberg loudness of a 1 kHz / 40 dB tone (C=0.0617) | 1 sone (+/-0.01 sone) | 1.0001 sone | 0.0001 sone | 1 % | ![Pass][cv-pass] Pass |
@@ -514,7 +514,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 532-3:2023 Clause 7.2 / ISO 532-2:2017 Clause 7.2.6 | Outer and middle ear between two rows of Table 1, 7 099.30 Hz, free field | -6.903 dB (+/-0.01 dB) | -6.903 dB | -0.0002 dB | 2 % | ![Pass][cv-pass] Pass |
 | ISO 532-3:2023 Table 1 | Outer and middle ear at the row of 25 Hz, free field | -32 dB (+/-0.01 dB) | -32 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | ISO 532-3:2023 Clause 7.8 / Annex A | Peak LTL of 0.3 s of 1 kHz in one ear and 3 kHz in the other, 60 dB each | 6.2187 sone (+/-0.03 sone) | 6.2271 sone | 0.0084 sone | 28 % | ![Pass][cv-pass] Pass |
-| ECMA-418-2:2025 Clause 9 | HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone (c_F=0.003840572) | 1 vacil_HMS (+/-0.01 vacil_HMS) | 0.9931 vacil_HMS | -0.0069 vacil_HMS | 69 % | ![Pass][cv-pass] Pass |
+| ECMA-418-2:2025 Clause 9 | HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone, 12 s, tabulated c_F=0.003840572: 0.42 % low, beyond the 0.25 % footnote 47 lets c_F absorb | 1 vacil_HMS (+/-0.01 vacil_HMS) | 0.9958 vacil_HMS | -0.0042 vacil_HMS | 42 % | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 8.1.5 (Formula 118) | Binaural loudness with one silent channel, over the diotic value | 0.707107 (+/-0.000000001) | 0.707107 | 0 | 0 % | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 7.1.11 (Formula 112) | Binaural roughness with one silent channel, over the diotic value | 0.707107 (+/-0.000000001) | 0.707107 | 0 | 0 % | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 9.1.15 (Formula 170) | Binaural fluctuation strength with one silent channel, over the diotic value | 0.707107 (+/-0.000000001) | 0.707107 | 0 | 0 % | ![Pass][cv-pass] Pass |
@@ -2002,10 +2002,10 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Expected (norm) | Computed | &#916; | Used | Status |
 |:---|:---|:---|:---|:---|:---:|:---:|
-| ECAC Doc 32 atmospheric attenuation (Table 4) | ΔLa over a 1 km excess path at 1 kHz vs the NORAH2 guidance Table 4, dB | 6.3 dB (+/-0.2 dB) | 6.186 dB | -0.114 dB | 57 % | ![Pass][cv-pass] Pass |
+| ECAC Doc 32 atmospheric attenuation (Table 4) | ΔLa over a 1 km excess path at 1 kHz vs the NORAH2 guidance Table 4, dB | 6.3 dB (+/-0.05 dB) | 6.267 dB | -0.0329 dB | 66 % | ![Pass][cv-pass] Pass |
 | ECAC Doc 32 spherical spreading | ΔLs at ten times the 60 m hemisphere reference distance (Eq. 24), dB | -20 dB (+/-0.000000001 dB) | -20 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | ECAC Doc 32 ground effect (rigid limit) | ΔLg over a rigid surface at grazing incidence tends to +6 dB (Eq. 29), dB | 6 dB (+/-1 dB) | 6 dB | 0.002 dB | 0 % | ![Pass][cv-pass] Pass |
-| ECAC Doc 32 propagation chain (NORAH2 prototype) | LA of a single-hemisphere emission vs the NORAH2 prototype single-event history (R22 approach, 223.66 m slant), dB(A) | 55.87 dBA (+/-0.1 dBA) | 55.886 dBA | 0.016 dBA | 16 % | ![Pass][cv-pass] Pass |
+| ECAC Doc 32 propagation chain (NORAH2 prototype) | LA history of the R22 approach over hard ground vs the NORAH2 prototype, rms deviation over the steps beyond 1.5 km, dB(A) | the printed LA at every step beyond 1.5 km (rms +/-0.005 dB(A)) | rms deviation 0.0036 dB(A) over 1565 steps; mean +0.0012 dB(A), worst step 0.0096 dB(A) | 0.00359 dBA | 72 % | ![Pass][cv-pass] Pass |
 | NORAH2 guidance §A.3.5 ring derivation (constant φ) | Hemisphere rim bin (φ, θ) = (+90°, 150°) vs the ring level at +150°, dB | 75 dB (+/-0.000000001 dB) | 75 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | NORAH2 guidance §A.3.5 Table 3 (Approach 3 HOGE offset) | Out-of-ground-hover minus in-ground-hover level of a derived bin, dB | 12 dB (+/-0.000000001 dB) | 12 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | ECAC Doc 32 flight-condition interpolation (NORAH2 Eq. 8) | Distance-scaled triangle blend of three uniform hemispheres, hand-checked, dB | 97.0367 dB (+/-0.001 dB) | 97.0364 dB | -0.00027 dB | 27 % | ![Pass][cv-pass] Pass |
@@ -2232,7 +2232,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 </details>
 
 <details>
-<summary><b>Spherical ground &amp; barriers (Attenborough / Salomons / Bies)</b>: 100% (7/7)</summary>
+<summary><b>Spherical ground &amp; barriers (Attenborough / Salomons / Bies)</b>: 100% (8/8)</summary>
 
 | Standard | Quantity | Expected (norm) | Computed | &#916; | Used | Status |
 |:---|:---|:---|:---|:---|:---:|:---:|
@@ -2242,7 +2242,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Salomons 2001 Fig. D.3 (grassland ground dip, sigma = 200 kPa s/m2) | Minimum dL for hs = hr = 2 m, r = 100 m (dip near 395 Hz), dB | -12.7 dB (+/-0.3 dB) | -12.72 dB | -0.022 dB | 7 % | ![Pass][cv-pass] Pass |
 | Bies 5e Eq. (5.138) (Kurze-Anderson, N -> 0) | Barrier attenuation at the shadow boundary N = 0 | 5 dB (+/-0.000000001 dB) | 5 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | Bies 5e Eq. (5.138) (Kurze-Anderson, large-N slope) | Delta(N=10) - Delta(N=1) vs the 10 lg(10) = 10 dB decade growth | 10 dB (+/-0.5 dB) | 9.8845 dB | -0.1155 dB | 23 % | ![Pass][cv-pass] Pass |
-| Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, shadow boundary) | Exact thin-screen insertion loss at grazing (field halved, 6 dB) | 6.0206 dB (+/-0.6 dB) | 5.7932 dB | -0.2274 dB | 38 % | ![Pass][cv-pass] Pass |
+| Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, shadow boundary) | Thin-screen insertion loss with the edge 1 mm above the sight line, 500 Hz | 5.8614 dB (+/-0.000001 dB) | 5.8614 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
+| Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, deep shadow) | Thin-screen insertion loss, 5 m edge midway on a 100 m path, 500 Hz | 15.387154 dB (+/-0.000001 dB) | 15.387154 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2330,8 +2331,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Standard | Quantity | Expected (norm) | Computed | &#916; | Used | Status |
 |:---|:---|:---|:---|:---|:---:|:---:|
 | Salomons Sec. 4.4 (ray turning height, linear profile) | Turning height of a 10 deg ray vs Rc(1 - cos theta0) (circular arc), m | 26.457 m (+/-0.1 m) | 26.457 m | 0 m | 0 % | ![Pass][cv-pass] Pass |
-| Salomons Eq. (3.4) (GFPE vs spherical-wave ground effect, homogeneous) | PE relative level at 500 m over grassland vs Weyl-Van der Pol, dB | -16.368 dB (+/-0.5 dB) | -16.402 dB | -0.035 dB | 7 % | ![Pass][cv-pass] Pass |
-| Salomons Eq. (3.4) (GFPE hard ground vs two-ray, homogeneous) | PE relative level at 500 m over a rigid ground vs the coherent two-ray, dB | 5.997 dB (+/-0.6 dB) | 5.593 dB | -0.405 dB | 68 % | ![Pass][cv-pass] Pass |
+| Salomons Eq. (3.4) (GFPE vs spherical-wave ground effect, homogeneous) | PE relative level at 500 m over grassland vs Weyl-Van der Pol, dB | -16.3675 dB (+/-0.01 dB) | -16.3604 dB | 0.0071 dB | 71 % | ![Pass][cv-pass] Pass |
+| Salomons Eq. (3.4) (GFPE hard ground vs two-ray, homogeneous) | PE relative level at 500 m over a rigid ground vs the coherent two-ray, dB | 5.9971 dB (+/-0.01 dB) | 5.9964 dB | -0.0007 dB | 7 % | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2345,7 +2346,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Beranek & Mellow 2e Eq. (13.117) (low-frequency limit) | R1 -> (ka)^2/2 as ka -> 0 (x = 0.02, ka = 0.01) | 0.00005 (+/-0.01%) | 0.00005 | -0.00000000083 | 17 % | ![Pass][cv-pass] Pass |
 | Beranek & Mellow 2e Eq. (4.151) | Radiation mass M = 8 rho a^3 / 3  (a = 0.1 m, rho = 1.206) | 0.003216 kg (+/-0.000000001 kg) | 0.003216 kg | 0 kg | 0 % | ![Pass][cv-pass] Pass |
 | Beranek & Mellow 2e Eq. (13.102), Table 14.1 | First directivity null at ka sin(theta) = 3.8317 (first zero of J1) | 0 (+/-0.000001) | 0 | 0 | 0 % | ![Pass][cv-pass] Pass |
-| Beranek & Mellow 2e §4.19 (half-space baffle) | Directivity index DI -> 10 lg 2 = 3.01 dB as ka -> 0 | 3.0103 dB (+/-0.001 dB) | 3.0103 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
+| Beranek & Mellow 2e Eqs. (4.143), (13.117), (A2.71) | Directivity index DI = 10 lg[(ka)^2 / R1(2ka)] at ka = 1.83e-4 (a = 0.01 m, f = 1 Hz), the half-space 10 lg 2 = 3.01 dB as ka -> 0 | 3.0102999809 dB (+/-0.000000001 dB) | 3.0102999809 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | Long, Architectural Acoustics 2e, Eq. (18.21) | Omnidirectional mic at Zs = -6 dB: L(H-M) <= L(H-L) - 4 dB | 76 dB (+/-0.000000001 dB) | 76 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | Long, Architectural Acoustics 2e, Eq. (18.22) | Cardioid mic (DM = -2 dB) at Zs = -6 dB: L(H-M) <= L(H-L) - 2 dB | 78 dB (+/-0.000000001 dB) | 78 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | Long, Architectural Acoustics 2e, Eq. (18.23) | Number-of-open-microphones correction 10 lg Nm at Nm = 4 | 6.0206 dB (+/-0.000000000001 dB) | 6.0206 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |

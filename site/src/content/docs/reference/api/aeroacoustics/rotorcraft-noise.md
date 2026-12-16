@@ -554,7 +554,7 @@ RotorcraftAtmosphere(
     temperature_c: float = 25.0,
     relative_humidity_percent: float = 70.0,
     static_pressure_kpa: float = 101.325,
-    atmospheric_method: Literal['iso9613', 'sae'] = 'iso9613',
+    atmospheric_method: Literal['iso9613', 'sae'] = 'sae',
 )
 ```
 
@@ -575,7 +575,7 @@ method about, and at a different reference temperature.
 | `temperature_c` | Air temperature, in °C (default 25, ICAO reference). |
 | `relative_humidity_percent` | Relative humidity, in % (default 70). |
 | `static_pressure_kpa` | Ambient pressure, in kPa (default 101.325). |
-| `atmospheric_method` | `"iso9613"` for the pure-tone Eq. 26/27 term (the guidance text), or `"sae"` for the SAE ARP 5534 band-integrated mapping used by the NORAH2 reference implementation (they agree to ~0.05 dB below 3.15 kHz). |
+| `atmospheric_method` | `"sae"` (the default) for the band attenuation Doc 32 §5.2 prescribes: the SAE method of Rickley et al. (ARP 5534) applied to the pure-tone attenuation $\alpha(f) \cdot (r - r_h)$ of the excess path, as [`atmospheric_adjustment`](/reference/api/aeroacoustics/rotorcraft-propagation/#atmospheric_adjustment) computes it. `"iso9613"` keeps that pure-tone attenuation as the band's, without the mapping; it is not the method of the text, and it puts a hard-ground event 0.04 dB above the NORAH2 reference implementation beyond 1.5 km. |
 
 ## RotorcraftEventResult
 

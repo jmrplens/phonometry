@@ -15,7 +15,11 @@ the start of the direct sound is found once, on the broadband response, and
 each time window is cut before it is filtered. No name was removed or renamed.
 
 Some numbers change. Recompute anything read in a band below about 500 Hz or
-from a short decay; the upgrading guide lists every one with its size.
+from a short decay, any insertion loss of
+`barrier_insertion_loss(method="exact")`, any level of
+`atmospheric_parabolic_equation`, any loudness of `loudness_ecma` and any
+level of the rotorcraft chain, whose `atmospheric_method` now defaults to
+`"sae"`; the upgrading guide lists every one with its size.
 
 - T20 and T30 from `room_parameters`: lower wherever B T is under 16. A damped
   mode with B T = 5 read T20 up to 63 % long in an octave band and up to 30 %
@@ -263,6 +267,17 @@ from a short decay; the upgrading guide lists every one with its size.
   cubic would take some of them off their last digit, the 12.5 phon of B.1.5
   to 12.4 among them. There a 1 kHz tone reads its level within 0.194 phon
   from 5 dB to 120 dB, at 12.6 dB the worst.
+- **The calibration of `fluctuation_strength_ecma` is judged in its steady
+  state, and its residual is stated.** The conformance report read the
+  Clause 9 reference sound of ECMA-418-2:2025 on 5 s, where the 90th
+  percentile still sits on the rise of the smoothing of Formula (168) and
+  reads 0.9931 vacil_HMS. It now reads 12 s, 0.99579 vacil_HMS against the
+  defined 1: 0.42 % low, outside the 0.25 % by which footnote 47 lets an
+  implementation adjust c_F, which the row says. No step departs from the
+  text. Other open implementations read 0.9937 because they add 1e-12 to the
+  denominator of the centre of gravity of Formula (158), where the text
+  prints the machine epsilon; the module and the sound quality guide say so.
+  No result changes.
 
 ### Deprecated
 
@@ -352,6 +367,87 @@ from a short decay; the upgrading guide lists every one with its size.
 - **The row at 10 lg G = -19.0 of Table 4 in `loudness_moore_glasberg_time` is
   the printed 7.3366.** The parameter A of that row of ISO 532-3 Table 4 was
   held as 7.3360. No result changes at the precision of any output.
+- **`barrier_insertion_loss(method="exact")` takes the argument of
+  Attenborough's Eq. (9.19d) as printed.** The factor 2 under its square root
+  was left out, so the argument of the diffraction integral was a factor
+  sqrt(2) too small and each frequency read the insertion loss that
+  Eq. (9.19) gives one octave lower. The rigid thin screen now agrees with
+  that equation to 1e-9 dB and tends to the edge-diffracted asymptote of
+  Eq. (9.13) deep in the shadow. The insertion loss of a screen with no
+  ground rises, the more the deeper the receiver is in the shadow, towards
+  10 lg 2 = 3.01 dB: with the edge 1 mm above the sight line midway along
+  100 m it rises by 0.02 dB to 0.2 dB in the octave bands from 63 Hz to
+  8 kHz. For a 4 m screen 50 m from a source 1 m high, the receiver 1.5 m
+  high at 100 m, the octave bands from 63 Hz to 8 kHz rise by 1.0 dB to
+  3.0 dB and their mean from 12.9 dB to 15.0 dB; with a 4 m top width
+  (`thickness_m`) they move the same, and the coherent four-path model over
+  grassland moves by -2.0 dB to +3.0 dB. The Kurze-Anderson method does not
+  change.
+- **The directivity index of `radiating_piston` is the closed form of Beranek
+  & Mellow.** It was integrated over the hemisphere on a grid of 2001 angles,
+  which read 2.2e-7 dB high at low ka and 1.1e-3 dB high at ka = 100. It is
+  now Q = (ka)^2 / R1(2ka), Eq. (4.143) with the radiation resistance of
+  Eq. (13.117), and agrees with an adaptive quadrature of the hemisphere
+  integral within 4e-13 dB from ka = 1.8e-4 to 100. `piston_resistance` sums
+  R1 from its power series up to x = 2: the difference 1 - 2 J1(x)/x lost
+  its digits as x shrank, 1.3e-8 of the value at x = 3.66e-4, and came out
+  negative at x = 1e-8.
+- **`atmospheric_parabolic_equation` integrates the pole of the ground
+  reflection.** The pole of the reflection coefficient
+  R(kz) = (kz Z - k0)/(kz Z + k0) of Salomons Eq. (H.28) was sampled with the
+  rest of it, and R(0) = -1 for any finite impedance: wherever the pole came
+  near the spacing of the wavenumber grid, that sample and its neighbours
+  moved the level, more with every step. At 500 Hz, source and receiver 2 m
+  high, the level at 500 m over a rigid ground (Z = 10^6) read 0.40 dB low
+  with a 150 m grid and 2.18 dB low with a 20 m one, over Z = 100 + 100i
+  4.8 dB low with a 40 m grid, and over Z = 1000 + 1000i it grew without
+  bound, to 187 dB; at 343 Hz with a 150 m grid a ground of Z = 3 read 34 dB
+  high at 250 m. The pole is now integrated in closed form by the residue
+  theorem of Eqs. (H.32) to (H.37), where it cancels the surface wave of
+  Eq. (H.49), and the transform integrates what is left, which has no pole:
+  the first four read within 0.01 dB of the closed form, the range step no
+  longer moves them, and the last reads within 0.01 dB of Weyl-Van der Pol.
+- **`AtmosphericPEResult.level_at_height` reads the height it is given.** The
+  field was thinned to about 400 heights and the level was that of the
+  nearest one: with a 600 m grid at 250 Hz a receiver at 1 m read the level
+  at 1.44 m, 0.34 dB off. Every height of the grid is kept, and between two
+  the relative amplitude, the pressure over the free-field pressure, is
+  interpolated; over grassland at 250 Hz and 500 m the level is within
+  0.01 dB of Weyl-Van der Pol for grid tops from 80 m to 1200 m. The field
+  takes more memory with it, and on the default grid, whose steps follow the
+  wavelength, the memory grows with the square of the frequency: about 70 MB
+  at 1 kHz where it took 10 MB, 1.1 GB at 4 kHz and 4.4 GB at 8 kHz where it
+  took 75 MB. A smaller `max_range` or `max_height_m` bounds it.
+- **The rotorcraft chain attenuates each band by the SAE method and weights it
+  with the A values of IEC 61672-1 Table 3, as ECAC Doc 32 states.**
+  `atmospheric_adjustment` and the event chain took the pure-tone attenuation
+  of the excess path, α(f) (r − 60) of Doc 32 Eq. 15, as the attenuation of
+  the band. Section 5.2 infers the band attenuation from it by the SAE method
+  of Rickley et al. (ARP 5534), and both now apply it: over 1 km at 1 kHz the
+  attenuation goes from 6.19 dB to 6.27 dB, and at 10 kHz from 98.9 dB to
+  88.2 dB. `RotorcraftAtmosphere(atmospheric_method="sae")` is now the
+  default and maps the attenuation of the excess path, where it took the
+  difference of the mapping over r and over 60 m; `"iso9613"` keeps the pure
+  tone. The A-weighting of Eq. 25 was the analytic curve at the nominal band
+  frequency, up to 0.28 dB from the Table 3 value (at 16 Hz). The two errors
+  almost cancelled: beyond 1.5 km, the R22 approach over hard ground of the
+  NORAH2 verification cases read 0.011 dB above its printed history on
+  average, and either fix alone would have moved it to 0.045 dB above or
+  0.032 dB below. With both it reads 0.001 dB above, with an rms of 0.004 dB,
+  against levels printed to 0.01 dB.
+- **`loudness_ecma` gives the 1 sone_HMS of its calibration tone.** The
+  autocorrelation of each band of ECMA-418-2:2025 was normalized with the
+  constant of Formula (29) under the square root of the two block energies,
+  where the formula adds it to the root. In a quiet band the 1e-12 outweighed
+  the product of energies, so the flanks of a tone lost their tonal loudness:
+  the 1 kHz tone at 40 dB SPL read 0.9845 sone_HMS, 1.55 % short of the value
+  the tabulated c_N is defined to give and outside the 0.25 % footnote 9
+  allows, and now reads 1.0000 (0.99976 for 0.6 s). A 1 kHz tone reads more
+  at every level, most at low levels: 4.9 % more at 20 dB, 2.4 % at 30 dB,
+  1.6 % at 40 dB, 1.7 % at 50 dB, 1.5 % at 60 dB, 1.1 % at 70 dB and 0.2 %
+  at 80 dB.
+  `tonality_ecma`, which shares the split, moves by less than 0.01 % on the
+  same tone and on a 1 kHz tone in noise at 50 dB.
 
 ## [4.1.0] - 2026-12-12
 

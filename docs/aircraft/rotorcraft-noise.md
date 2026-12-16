@@ -174,9 +174,10 @@ plt.show()
 
 The 60 m hemisphere level is carried to the receiver by three adjustments
 (§A.4): `spherical_spreading_adjustment` ($\Delta L_\mathrm{s} = -20\log_{10}(r/60)$,
-Eq. 24), `atmospheric_adjustment` ($\Delta L_\mathrm{a} = -\alpha(f)\,(r - 60)$ with
-the ISO 9613-1 pure-tone coefficient at the exact band centre (Eq. 26/27), which
-the library's `air_attenuation` computes), and `ground_effect_adjustment` (direct/reflected interference over an
+Eq. 24), `atmospheric_adjustment` (the attenuation of the band that the SAE
+method of Rickley et al. infers from the pure-tone $\alpha(f)\,(r - 60)$, with
+the ISO 9613-1 coefficient at the exact band centre (Eq. 26/27), which the
+library's `air_attenuation` computes), and `ground_effect_adjustment` (direct/reflected interference over an
 impedance plane, Chien-Soroka Eq. 28-35, with the Delany-Bazley impedance and the
 CNOSSOS flow-resistivity classes `"A"`-`"H"`).
 
@@ -274,12 +275,22 @@ path defaults to those same reference conditions (25 °C, 70 % RH, 101.325 kPa)
 unless a `RotorcraftAtmosphere` is passed. The difference is largest exactly
 where a helicopter spectrum still carries energy (the upper third-octave bands
 over long slant paths), so a cold, dry or high-altitude site needs the argument.
-`atmospheric_method` selects `"iso9613"` (the default) or `"sae"`; the two agree
-to about 0.05 dB below 3.15 kHz. The guidance's Table 4 tabulates, in dB/km, an
-alternative per-band mapping, the SAE method of Rickley et al.; the tests hold
-the default pure-tone coefficient to it within 0.1 dB/km up to 630 Hz, within
-0.3 dB/km up to 3.15 kHz, 1.0 dB/km up to 6.3 kHz and 2.5 dB/km at 8 and
-10 kHz, the bands where the two part most.
+
+Doc 32 5.2 takes the pure-tone attenuation of the excess path,
+$\alpha(f)\,(r - 60)$, and infers the attenuation of the band from it by the
+SAE method of Rickley et al., the band mapping of SAE ARP 5534. That is what
+`atmospheric_adjustment` returns and what the event chain applies under the
+default `atmospheric_method="sae"`; `"iso9613"` keeps the pure-tone
+attenuation as the band's, which is not the method of the text. The mapping
+attenuates a little more than the pure tone over short paths and less over
+long ones, where the lower part of the band, absorbed less than its centre,
+carries most of what is left: over 1 km it gives 6.27 dB at 1 kHz against 6.19 dB,
+and 88.2 dB at 10 kHz against 98.9 dB. The guidance's Table 4 lists, per km,
+the slope of the mapping at zero attenuation, 1.021376 times Eq. 27 at the
+nominal band frequency, in all 31 bands. Over 1 km that slope is the band
+attenuation only while the attenuation stays small: the two agree within the
+half tenth the table prints up to 1 kHz and part above it, by 12.8 dB at
+10 kHz, so Table 4 is not applied linearly over a path.
 
 ## Flight conditions: interpolating between hemispheres
 
@@ -568,8 +579,10 @@ per track point the flight condition selects (or blends) the hemispheres, the
 emission angles address the source level (the frame is oriented by the heading
 and tilted by the bank angle in turns; pitch attitude is implicit in the
 hemispheres), and the received one-third-octave history is expressed at
-recorded time $t_\mathrm{r} = t_\mathrm{e} + r/c$ (Eq. 22, $c = 346.1\ \text{m/s}$) and
-integrated:
+recorded time $t_\mathrm{r} = t_\mathrm{e} + r/c$ (Eq. 22, $c = 346.1\ \text{m/s}$),
+weighted band by band with the $A_i$ of IEC 61672-1 Table 3, the tabulated
+value of each band rather than the analytic curve at its frequency, summed
+into $L_\mathrm{A}(t)$ (Doc 32 Eq. 25-26) and integrated:
 `LASmax`, `SEL` over the full history and over the certification 10 dB-down
 window (Doc 32 Eq. 27), and `EPNL` per ICAO Annex 16 (Doc 32 Eq. 28), which
 the library's `epnl_from_pnlt` computes.
@@ -912,7 +925,7 @@ res = aircraft.rotorcraft_event_level(
 
 ## Validation
 
-The implementation is anchored on the NORAH2 guidance Table 4 (all 31 bands),
+The implementation is anchored on the NORAH2 guidance Table 4,
 the closed-form inverse-square spreading, the analytic rigid-ground and grazing
 limits of the ground effect, off-node bilinear lookups on the reference
 hemispheres of all eleven rotorcraft types, hand-checked interpolation
@@ -922,10 +935,12 @@ NORAH2 prototype's ARP verification cases:
 
 | Quantity | Oracle | Agreement |
 |---|---|---|
-| Atmospheric attenuation, 31 bands | NORAH2 guidance Table 4 | 0.1 dB/km to 630 Hz, 0.3 to 3.15 kHz, 1.0 to 6.3 kHz, 2.5 above |
+| Atmospheric attenuation over 1 km, bands to 1 kHz | NORAH2 guidance Table 4 | 0.05 dB, half the printed tenth |
+| Slope of the band mapping, 31 bands | same | 0.05 dB/km |
 | Emission angles | NORAH2 prototype, ARP cases | 0.01° |
 | Retarded time | same | 0.02 s |
-| Per-step level, hard ground, to 18 km | same | 0.08 dB(A) |
+| Per-step level, hard ground, to 18 km | same | 0.021 dB(A) |
+| Per-step level, hard ground, 1565 steps beyond 1.5 km | same | mean 0.001 dB(A), rms 0.004 dB(A), against a print to 0.01 |
 | $L_\mathrm{ASmax}$ | same | 0.03 dB |
 | `SEL` | same | 0.05 dB hard ground, 0.4 dB soft |
 | Contour grid, 187 microphones | ARP Case 3 | 0.7 dB worst case |
@@ -1024,9 +1039,13 @@ itself rests on the closed-form anchors and its CNOSSOS-EU lineage.
   The standard rotorcraft contour method whose hemisphere source model and propagation adjustments this page implements. The linked PDF is the free download; the document is catalogued on the ECAC documents page (<https://www.ecac-ceac.org/documents/ecac-documents-and-international-agreements>).
 - **International Civil Aviation Organization. (2017).** [*Annex 16 to the Convention on International Civil Aviation: Environmental protection — Volume I: Aircraft noise*](https://store.icao.int/en/annex-16-environmental-protection-volume-i-aircraft-noise) (ICAO Annex 16, Vol. I, 8th ed.).
   The Appendix 2 EPNL, which the single-event term of Doc 32 Eq. 28 computes through epnl_from_pnlt (implemented in the aircraft noise guide), and the Chapter 8 helicopter overflight the certification diagram shows.
+- **International Electrotechnical Commission. (2013).** [*Electroacoustics — Sound level meters — Part 1: Specifications*](https://webstore.iec.ch/en/publication/5708) (IEC 61672-1:2013).
+  The Table 3 A-weighting of each band that Doc 32 Eq. 25 adds; the weightings are implemented in the frequency weighting guide.
 - **International Organization for Standardization. (1993).** [*Acoustics — Attenuation of sound during propagation outdoors — Part 1: Calculation of the absorption of sound by the atmosphere*](https://www.iso.org/standard/17426.html) (ISO 9613-1:1993).
-  The pure-tone attenuation coefficient the atmospheric adjustment takes at the exact band centres (Eq. 26/27); the model itself is implemented in the outdoor propagation guide.
+  The pure-tone attenuation coefficient the atmospheric adjustment takes at the exact band centres (Eq. 26/27), before the SAE band mapping; the model itself is implemented in the outdoor propagation guide.
 - **Kephalopoulos, S., Paviotti, M., & Anfosso-Lédée, F. (2012).** [*Common noise assessment methods in Europe (CNOSSOS-EU)*](https://publications.jrc.ec.europa.eu/repository/handle/JRC72550) (EUR 25379 EN). Publications Office of the European Union. <https://doi.org/10.2788/31776>
   The flow-resistivity ground classes 'A'-'H' accepted by ground_effect_adjustment.
 - **Olsen, H., Tuinstra, M., & van Oosten, N. (2024).** [*Rotorcraft noise modelling guidance*](https://www.easa.europa.eu/en/downloads/132005/en) (Research Project NOISE SC01, deliverable D1.5d, contract EASA.2020.FC.06). European Union Aviation Safety Agency.
-  The equation-level guidance (Eq. 13-35) behind the implementation, with the Table 4 attenuation values and the reference hemispheres used as oracles. Implemented scope (§A.3-A.5): the noise hemisphere, spherical spreading, atmospheric attenuation (ISO 9613-1, Table 4), the Chien-Soroka ground effect (Delany-Bazley impedance, CNOSSOS flow resistivity), the flight-condition interpolation (Eq. 3-10), the flight-path kinematics (Eq. 16-21 / Doc 32 Eq. 8-10), recorded time (Eq. 22), the single-event metrics SEL/LASmax and EPNL (Doc 32 Eq. 27/28, ICAO Annex 16 App. 2), the mean ground plane and equivalent heights (Eq. 36-40), the log-mean flow resistivity (Eq. 41), the terrain screening chain (Eq. 42-47 with the guidance's noise-path appendices; CNOSSOS-EU lineage) and the hover/idle source derivation of §A.3.5 Table 3 (ring-to-hemisphere constant-φ extension, Approach 2/3 offsets, taxi selection). Only §A.3.5's no-hover-data fallback (two side-line microphones corrected to the 150 m hover circle by the ICAO Annex 16 integrated method) remains outside the implementation. The linked PDF is the free download; the project is catalogued on the EASA project page (<https://www.easa.europa.eu/en/research-projects/environmental-research-rotorcraft-noise>).
+  The equation-level guidance (Eq. 13-35) behind the implementation, with the Table 4 attenuation values and the reference hemispheres used as oracles. Implemented scope (§A.3-A.5): the noise hemisphere, spherical spreading, atmospheric attenuation (ISO 9613-1 with the SAE band mapping, Table 4), the Chien-Soroka ground effect (Delany-Bazley impedance, CNOSSOS flow resistivity), the flight-condition interpolation (Eq. 3-10), the flight-path kinematics (Eq. 16-21 / Doc 32 Eq. 8-10), recorded time (Eq. 22), the single-event metrics SEL/LASmax and EPNL (Doc 32 Eq. 27/28, ICAO Annex 16 App. 2), the mean ground plane and equivalent heights (Eq. 36-40), the log-mean flow resistivity (Eq. 41), the terrain screening chain (Eq. 42-47 with the guidance's noise-path appendices; CNOSSOS-EU lineage) and the hover/idle source derivation of §A.3.5 Table 3 (ring-to-hemisphere constant-φ extension, Approach 2/3 offsets, taxi selection). Only §A.3.5's no-hover-data fallback (two side-line microphones corrected to the 150 m hover circle by the ICAO Annex 16 integrated method) remains outside the implementation. The linked PDF is the free download; the project is catalogued on the EASA project page (<https://www.easa.europa.eu/en/research-projects/environmental-research-rotorcraft-noise>).
+- **SAE International. (2013).** [*Application of pure-tone atmospheric absorption losses to one-third octave-band data*](https://www.sae.org/standards/arp5534-application-pure-tone-atmospheric-absorption-losses-one-third-octave-band-data/) (SAE ARP 5534, reaffirmed 2021).
+  The SAE method of Rickley et al. (Eqs. 7-8) that Doc 32 5.2 applies to the pure-tone attenuation of the excess path to give the attenuation of the band; implemented in the aircraft noise guide.

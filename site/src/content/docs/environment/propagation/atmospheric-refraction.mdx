@@ -331,10 +331,12 @@ step transforms the field to the vertical-wavenumber domain (an FFT),
 applies the free-space propagator
 $\exp(i\,\Delta r\,(\sqrt{k_a^2 - k_z^2} - k_a))$ together with the
 finite-impedance ground reflection
-$R(k_z) = (k_z Z - k_0)/(k_z Z + k_0)$ (Salomons Eq. H.28), transforms back,
-adds the surface-wave residue of the reflection pole at $k_z = -k_0/Z$ (the
-third term of Eq. H.49, present for a passive ground,
-$\operatorname{Im}(Z) > 0$) and applies the refraction phase screen
+$R(k_z) = (k_z Z - k_0)/(k_z Z + k_0)$ (Salomons Eq. H.28) and the surface
+wave of its pole at $k_z = -k_0/Z$ (the third term of Eq. H.49, present for a
+passive ground, $\operatorname{Im}(Z) > 0$). The pole is integrated in closed
+form, by the residue theorem of Eqs. H.32 to H.37, where it cancels the surface
+wave, so the transform integrates a factor without a pole. The step then
+transforms back and applies the refraction phase screen
 $\exp(i\,\Delta r\,(k(z) - k_a))$ (Eq. H.58). The source is a **Gaussian
 starter** with its ground image (Eqs. G.64, G.76) and an **absorbing layer**
 at the top of the grid (Salomons Sec. G.9) suppresses top-boundary reflections.
@@ -432,10 +434,12 @@ The models are anchored by independent oracles, pinned numerically in the
 refraction"):
 
 - **Homogeneous limit → spherical ground effect.** With a zero gradient the
-  GFPE field reproduces the exact Weyl-Van der Pol
-  [`ground_effect`](/environment/propagation/ground-barriers/) at every range, to a
-  few tenths of a dB over grassland on the default grid, and to the coherent
-  **+6 dB** two-ray enhancement over a rigid ground.
+  GFPE field reproduces the Weyl-Van der Pol
+  [`ground_effect`](/environment/propagation/ground-barriers/): within
+  **0.01 dB** at 500 m over grassland and over a rigid ground (the coherent
+  **+6 dB** two-ray enhancement), for any grid top from 80 m to 1200 m, and
+  within a few tenths of a dB from 50 m on, past the interference nulls, on
+  the default grid.
 - **Exact ray geometry.** For a linear profile the traced ray is a circular arc
   whose fitted radius matches `ray_curvature_radius` to machine precision.
 - **Reciprocity.** Swapping the source and receiver heights leaves the PE level
@@ -446,15 +450,15 @@ refraction"):
 The first two are worth seeing rather than trusting, because they are what
 licenses every other number the solver produces.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/refraction_homogeneous_check.svg" alt="Two stacked panels against range to 520 m for a 500 Hz source and receiver both 2 m above a rigid ground with the sound-speed gradient switched off. Top: the GFPE relative level drawn on top of the coherent two-ray closed form, the two curves following the same interference pattern through a deep null near 45 m and settling together on the plus 6 dB coherent sum by 500 m. Bottom: the residual between solver and closed form, inside 0.6 dB everywhere beyond the null and reaching 17 dB inside it, where the closed form itself passes through minus 31 dB" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/refraction_homogeneous_check.svg" alt="Two stacked panels against range to 520 m for a 500 Hz source and receiver both 2 m above a rigid ground with the sound-speed gradient switched off. Top: the GFPE relative level drawn on top of the coherent two-ray closed form, the two curves following the same interference pattern through a deep null near 23 m and settling together on the plus 6 dB coherent sum by 500 m. Bottom: the residual between solver and closed form, within 0.7 dB beyond the null, within 0.2 dB from 28 m and under 0.03 dB from 100 m, and reaching 4.3 dB inside the null, where the closed form itself passes through minus 31 dB" width="88%" />
 
 *With the gradient switched off the PE has nothing left to do but reproduce the
 closed form, and beyond the last interference null it does: the residual stays
-inside **0.6 dB** and both curves settle on the coherent +6 dB (PE 5.59 dB
-against 6.00 dB at 500 m, the pair pinned in the conformance report). Inside the
-null the residual reaches 17 dB, which is not a solver failure but what a
-−31 dB null does to any comparison expressed in decibels: the same trap as a
-narrowband barrier curve.*
+within 0.7 dB, within **0.2 dB** from 28 m and under 0.03 dB from 100 m, and
+both curves settle on the coherent +6 dB (PE 5.9964 dB against 5.9971 dB at 500 m, the pair pinned in the
+conformance report). Inside the null the residual reaches 4.3 dB, which is not a
+solver failure but what a −31 dB null does to any comparison expressed in
+decibels: the same trap as a narrowband barrier curve.*
 
 <details>
 <summary>Show the code for this figure</summary>
@@ -505,8 +509,8 @@ The ray model (Runge-Kutta integration of Snell's law,
 Green's Function parabolic equation (`atmospheric_parabolic_equation`,
 Salomons Appendices G and H): the Gaussian starter, the finite-impedance
 ground reflection, the refraction phase screen and the absorbing top layer.
-Validated by the homogeneous limit against the exact spherical ground effect
-(a few tenths of a dB, and the +6 dB rigid-ground enhancement), exact ray
+Validated by the homogeneous limit against the spherical ground effect
+(0.01 dB at 500 m on a converged grid, and the +6 dB rigid-ground enhancement), exact ray
 geometry to machine precision, reciprocity and the shadow-zone collapse.
 </ScopeClaim>
 

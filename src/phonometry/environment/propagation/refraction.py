@@ -24,16 +24,17 @@ ocean solvers in :mod:`phonometry.underwater.propagation.numerical`:
   Eq. (G.64)), an absorbing layer at the top of the grid (Salomons Sec. G.9)
   and a finite-impedance ground condition through the plane-wave reflection
   coefficient :math:`R(k_z) = (k_z Z - k_0)/(k_z Z + k_0)` plus the
-  surface-wave residue of its pole (Salomons Eqs. (H.28), (H.49)). It returns
-  the relative sound level (dB re free field) over the range-height plane.
+  surface-wave residue of its pole (Salomons Eqs. (H.28), (H.49)); the pole
+  is integrated in closed form, so the step stays accurate on a ground too
+  hard for the wavenumber grid to resolve. It returns the relative sound
+  level (dB re free field) over the range-height plane.
 
 For a linear effective sound-speed profile the ray paths are exact circular
 arcs of radius :func:`ray_curvature_radius`, and an upward-refracting linear
 profile has a closed-form :func:`shadow_zone_distance`; both anchor the ray
-model. The PE is anchored against the exact spherical-wave ground effect
+model. The PE is anchored against the spherical-wave ground effect
 (:func:`phonometry.environment.ground_effect`) in the homogeneous limit
-(gradient zero), which it reproduces to a few tenths of a dB on the default
-grid (finer ``height_step_m`` converges it further).
+(gradient zero).
 
 The ground impedance is taken in the :math:`\mathrm{e}^{-i \omega t}` convention of
 Salomons (a passive ground has :math:`\operatorname{Im}(Z) > 0`), shared with
@@ -673,24 +674,51 @@ class AtmosphericPEResult(OwnsArrays):
         grids, from the first range to the last and the first height to the
         last, so a field of the wrong shape draws without complaint and every
         level in the picture is read off at a range and a height that are not
-        its own. :meth:`level_at_height` fails the same quiet way: it picks a
-        row by searching ``heights_m`` and returns that row of the field, which
-        for a mismatched pair is an ordinary-looking level-versus-range curve
-        taken at some other height than the one asked for.
+        its own. :meth:`level_at_height` fails the same quiet way: it finds
+        the rows around a height by searching ``heights_m`` and reads the
+        field between them, which for a mismatched pair is an
+        ordinary-looking level-versus-range curve taken at some other height
+        than the one asked for. The search takes the heights in increasing
+        order, so a grid that is not would read the same wrong rows.
 
-        :raises ValueError: if the field disagrees with either grid.
+        :raises ValueError: if the field disagrees with either grid, or the
+            heights do not increase strictly.
         """
         require_ranks(self, ranges=1, heights_m=1, relative_level=2)
         require_same_length(self, "heights_m", "relative_level", axis="height")
         require_same_length(self, "ranges", ("relative_level", 1), axis="range")
+        if not np.all(np.diff(self.heights_m) > 0.0):
+            msg = "'heights_m' must increase strictly."
+            raise ValueError(msg)
 
     def level_at_height(self, height_m: float) -> NDArray[np.float64]:
-        """Relative sound level versus range at the grid height nearest ``height_m``.
+        """Relative sound level versus range at the height ``height_m``.
 
+        Between two heights of the grid the relative amplitude
+        :math:`10^{L/20}`, the pressure over the free-field pressure at each
+        of the two heights, is interpolated linearly and the level read from
+        it; at a height of the grid the level is the one stored there. Below
+        the lowest height of the grid (half a step above the ground) and above
+        the highest, the level is that of the nearest one.
+
+        :param height_m: Height above the ground, in metres.
+        :return: The relative level at each range, in dB re free field.
         :raises TypeError: if ``height_m`` is not one real number.
         """
-        i = int(np.argmin(np.abs(self.heights_m - real_number(height_m, "height_m"))))
-        return np.asarray(self.relative_level[i], dtype=np.float64)
+        z = self.heights_m
+        h = real_number(height_m, "height_m")
+        upper = int(np.clip(np.searchsorted(z, h), 1, max(z.size - 1, 1)))
+        lower = upper - 1
+        if z.size < _MIN_POLYLINE_NODES or h <= z[lower]:
+            return np.asarray(self.relative_level[lower], dtype=np.float64)
+        if h >= z[upper]:
+            return np.asarray(self.relative_level[upper], dtype=np.float64)
+        weight = (h - z[lower]) / (z[upper] - z[lower])
+        with np.errstate(divide="ignore"):
+            amplitude = (1.0 - weight) * 10.0 ** (
+                self.relative_level[lower] / 20.0
+            ) + weight * 10.0 ** (self.relative_level[upper] / 20.0)
+            return np.asarray(20.0 * np.log10(amplitude), dtype=np.float64)
 
     def plot(
         self, ax: Axes | None = None, *, language: Language = "en", **kwargs: Any
@@ -743,21 +771,42 @@ def atmospheric_parabolic_equation(
     vertical-wavenumber domain, applies the free-space propagator
     :math:`\exp\!\left[ i \, dr \left( \sqrt{k_a^2 - k_z^2} - k_a \right)
     \right]` together with the ground reflection
-    :math:`R(k_z) = (k_z Z - k_0)/(k_z Z + k_0)` (Eq. (H.28)), transforms
-    back, adds the surface-wave residue of the reflection pole at
-    :math:`k_z = -k_0/Z` (the third term of Eq. (H.49), present for a passive
-    ground, :math:`\operatorname{Im}(Z) > 0`) and applies the refraction phase
-    screen :math:`\exp\!\left[ i \, dr \left( k(z) - k_a \right) \right]`
+    :math:`R(k_z) = (k_z Z - k_0)/(k_z Z + k_0)` (Eq. (H.28)) and the
+    surface wave of its pole at :math:`k_z = -k_0/Z` (the third term of
+    Eq. (H.49), present for a passive ground, :math:`\operatorname{Im}(Z) > 0`),
+    transforms back and applies the refraction phase screen
+    :math:`\exp\!\left[ i \, dr \left( k(z) - k_a \right) \right]`
     (Eq. (H.58)). The source is a Gaussian starter with its ground image
     (Eqs. (G.64), (G.76)) and an absorbing layer at the top of the grid
     (Sec. G.9) suppresses top-boundary reflections. The reference wavenumber
     :math:`k_a = k_0` is taken at the ground.
 
+    The pole of :math:`R(k_z)` is integrated in closed form, by the residue
+    theorem of Eqs. (H.32)-(H.37), where it cancels the surface wave; the
+    discrete transform of Eq. (H.76) integrates what is left, which has no
+    pole. Sampled with the rest, the pole would not be: :math:`R(0) = -1` for
+    any finite impedance, and on a ground hard enough for :math:`|k_0/Z|` to
+    come near the spacing :math:`\pi/z_\mathrm{top}` of the wavenumber grid
+    (:math:`z_\mathrm{top}` the top of the grid, absorbing layer included) the
+    samples near it would move the level by tenths of a dB or more, more with
+    every step.
+
     The relative sound level re the free field is
     :math:`\Delta L(z, r) = 20 \log_{10}(|p(z, r)| \, R_1)` with :math:`R_1` the
     direct source-receiver distance (Salomons Eq. (3.6)); in a homogeneous
     atmosphere it reproduces the spherical-wave ground effect of
-    :func:`ground_effect`.
+    :func:`ground_effect`. With source and receiver 1 m to 2 m high and
+    500 m apart, at 250 Hz over grassland (:math:`Z = 11 + 8i`) and at 500 Hz
+    over a rigid ground, a ``max_height_m`` of 80 m to 1200 m, with range
+    steps of one to a quarter wavelength and height steps of a tenth to a
+    twentieth of one, gives the level within 0.01 dB of the closed form; a
+    top of 40 m reads up to 0.014 dB off over grassland and one of 20 m 0.28 dB.
+
+    The field is kept at every height of the grid up to ``max_height_m``,
+    which takes ``8 * n_heights * n_ranges`` bytes. On the default grid, whose
+    steps follow the wavelength, that grows with the square of the frequency:
+    about 70 MB at 1 kHz, 1.1 GB at 4 kHz and 4.4 GB at 8 kHz. A smaller
+    ``max_range`` or ``max_height_m`` bounds it.
 
     The ground surface impedance is either supplied through ``impedance`` (a
     normalized complex value/array, or a
@@ -861,23 +910,12 @@ def atmospheric_parabolic_equation(
     sq = np.sqrt(ka**2 - kz**2 + 0j)
     sq = np.where(sq.imag < 0.0, -sq, sq)  # decaying (evanescent) branch
     propagator = np.exp(1j * dr * (sq - ka))
-    reflection = (kz * z_imp - k0) / (kz * z_imp + k0)
     refraction = np.exp(1j * dr * (kprof - ka))
-
-    # Surface-wave term of the GFPE step (third term of Salomons Eq. (H.40)/
-    # (H.49)): the residue of the reflection pole at kz = -beta, beta = k0/Z.
-    # The contour of Eq. (H.31) encloses that pole only for Im(Z) > 0 (a
-    # passive ground in the e^{-i omega t} convention), where exp(-i beta z)
-    # decays with height; otherwise the term is absent.
-    beta = k0 / z_imp
-    has_surface_wave = beta.imag < 0.0
-    if has_surface_wave:
-        sw_sq = np.sqrt(ka**2 - beta**2 + 0j)
-        if sw_sq.imag < 0.0:
-            sw_sq = -sw_sq  # decaying branch, as for the spectral propagator
-        sw_propagator = np.exp(1j * dr * (sw_sq - ka))
-        sw_profile = np.exp(-1j * beta * z)
-        sw_profile[m:] = 0.0
+    # The ground-reflected wave and the surface wave of Eq. (H.49), with the
+    # pole of R(kz) = (kz - beta)/(kz + beta), beta = k0/Z, taken in closed
+    # form (see _reflected_propagator): what multiplies Psi(r, -kz) has no
+    # pole left, and the step carries no separate surface-wave term.
+    reflected = _reflected_propagator(kz, sq, k0 / z_imp, ka=ka, dr=dr)
 
     # Gaussian starter with the ground image (Eqs. (G.64), (G.76)); the normal-
     # incidence plane-wave reflection coefficient weights the image (Eq. (G.77)).
@@ -890,11 +928,11 @@ def atmospheric_parabolic_equation(
 
     n_r = int(np.ceil(rmax / dr)) + 1
     ranges = np.arange(n_r) * dr
-    # Output only the physical height band [0, zmax], decimated to keep the
-    # stored field light while resolving the interference structure.
+    # Output the physical height band [0, zmax] at every node of the grid: a
+    # level read between two stored heights is interpolated, and a coarser
+    # store would read the field near the ground off a height metres away.
     phys = int(np.searchsorted(z, zmax))
-    stride = max(1, phys // 400)
-    out_idx = np.arange(0, phys, stride)
+    out_idx = np.arange(phys)
     out_heights = z[out_idx]
     field = np.zeros((out_idx.size, n_r), dtype=np.float64)
 
@@ -910,24 +948,15 @@ def atmospheric_parabolic_equation(
             r1 = np.hypot(r, out_heights - zs)
             with np.errstate(divide="ignore"):
                 field[:, step] = 20.0 * np.log10(np.abs(psi[out_idx]) * r1 / np.sqrt(r))
-        # One GFPE step: forward transform, direct + ground-reflected spectrum,
-        # inverse transform, plus the surface-wave residue (Eq. (H.49)), then
-        # the refraction phase screen and discard of the wrap-around.
+        # One GFPE step (Eq. (H.49)): forward transform, direct and
+        # ground-reflected spectrum (the surface wave inside the latter),
+        # inverse transform, then the refraction phase screen and discard of
+        # the wrap-around.
         spec = dz * mid_fwd * np.fft.fft(psi)
         spec_neg = np.empty_like(spec)
         spec_neg[0] = spec[0]
         spec_neg[1:] = spec[1:][::-1]
-        if has_surface_wave:
-            # Psi(r, beta) = int_0^inf exp(-i beta z') psi(r, z') dz'
-            # (Eq. (H.50) evaluated at the pole), on the same midpoint grid.
-            phi = dz * np.sum(psi * sw_profile)
-            surface = 2j * beta * phi * sw_propagator * sw_profile
-        else:
-            surface = 0.0
-        psi = (
-            np.fft.ifft((spec + reflection * spec_neg) * propagator * mid_inv) / dz
-            + surface
-        )
+        psi = np.fft.ifft((spec * propagator + spec_neg * reflected) * mid_inv) / dz
         psi = refraction * psi
         psi[m:] = 0.0
 
@@ -940,6 +969,90 @@ def atmospheric_parabolic_equation(
         source_height_m=zs,
         normalized_impedance=z_imp,
     )
+
+
+def _reflected_propagator(
+    kz: NDArray[np.float64],
+    sq: NDArray[np.complex128],
+    beta: complex,
+    *,
+    ka: float,
+    dr: float,
+) -> NDArray[np.complex128]:
+    r"""Factor of :math:`\Psi(r, -k_z)` in one GFPE step, surface wave included.
+
+    The second and third terms of Salomons Eq. (H.49) are the wave reflected
+    with :math:`R(k_z) = (k_z - \beta)/(k_z + \beta)`, :math:`\beta = k_0/Z`
+    (Eq. (H.28)), and the surface wave
+    :math:`2 i \beta \, \Psi(r, \beta) P(\beta) \mathrm{e}^{-i \beta z}`, with
+    :math:`P(k_z) = \exp(i \Delta r [\sqrt{k_a^2 - k_z^2} - k_a])`. Writing
+    :math:`R P = P - 2 \beta [P(k_z) - P(\beta)]/(k_z + \beta) -
+    2 \beta P(\beta)/(k_z + \beta)`, the last part integrates over :math:`k_z`
+    in closed form, by the residue theorem as in Eqs. (H.32)-(H.37):
+    :math:`(1/2\pi) \int \mathrm{e}^{i k_z x}/(k_z + \beta) \, dk_z = i
+    \mathrm{e}^{-i \beta x}` for :math:`x = z + z' > 0` when the pole
+    :math:`k_z = -\beta` lies above the path (:math:`\operatorname{Im} \beta < 0`,
+    a passive ground), which is minus the surface wave, and zero when it lies
+    below, where Eq. (H.49) has no surface wave. Either way the two terms are
+
+    .. math::
+
+       \frac{1}{2\pi} \int \Psi(r, -k_z) \left[ P(k_z) - 2 \beta
+       \frac{P(k_z) - P(\beta)}{k_z + \beta} \right] \mathrm{e}^{i k_z z} \, dk_z,
+
+    whose factor has no pole. Sampled at the wavenumbers of Eq. (H.74), the
+    pole is what the discrete sum cannot integrate: with :math:`|\beta|`
+    below the spacing :math:`\Delta k`, the sample :math:`R(0) = -1` would
+    stand for a cell where :math:`R` is close to +1.
+
+    :param kz: Vertical wavenumbers of the transform (Eq. (H.74)), in rad/m.
+    :param sq: :math:`\sqrt{k_a^2 - k_z^2}` on its decaying branch, in rad/m.
+    :param beta: :math:`\beta = k_0/Z`, in rad/m.
+    :param ka: Reference wavenumber :math:`k_a`, in rad/m.
+    :param dr: Range step, in metres.
+    :return: The factor in square brackets at each ``kz``.
+    """
+    sb = complex(np.sqrt(ka**2 - beta**2 + 0j))
+    if sb.imag < 0.0:
+        sb = -sb  # decaying branch, as for the spectral propagator
+    p_beta = np.exp(1j * dr * (sb - ka))
+    near = kz + beta
+    with np.errstate(divide="ignore", invalid="ignore"):
+        # [P(kz) - P(beta)]/(kz + beta) = P(beta) expm1(u)/u * i dr q, with
+        # u = i dr q (kz + beta) and q = [sqrt(ka^2 - kz^2) - sb]/(kz + beta).
+        # Near the pole the difference of the roots cancels, and q is taken as
+        # (beta - kz)/(sqrt(ka^2 - kz^2) + sb); where the sum of the roots is
+        # the smaller, away from the pole, as the quotient itself.
+        total = sq + sb
+        difference = sq - sb
+        q = np.where(
+            np.abs(total) >= np.abs(difference),
+            (beta - kz) / total,
+            difference / near,
+        )
+        # Both roots vanish together only at kz = +-ka on a ground of Z = +-1,
+        # a branch point the integral passes without weight: that sample is
+        # left out rather than made infinite.
+        q = np.where(np.isfinite(q), q, 0.0)
+        u = 1j * dr * q * near
+        # The product form only earns its keep near the pole, where P(kz) and
+        # P(beta) agree to many digits; there |u| <= 1, and expm1(u)/u is
+        # accurate down to the smallest u (at u = 0 it is 1). Away from the
+        # pole the difference is taken as it stands: on a ground of very low
+        # impedance P(beta) underflows to zero while e^u overflows, and the
+        # product of the two is the whole reflected term, not its u = 0 limit.
+        close = np.abs(u) <= 1.0
+        u_close = np.where(close, u, 1.0)
+        phi = np.expm1(u_close) / u_close
+        phi = np.where(np.isfinite(phi), phi, 1.0)
+        near_far = np.where(close, 1.0, near)
+        propagator = np.exp(1j * dr * (sq - ka))
+        divided = np.where(
+            close,
+            p_beta * phi * 1j * dr * q,
+            (propagator - p_beta) / near_far,
+        )
+    return np.asarray(propagator - 2.0 * beta * divided, dtype=np.complex128)
 
 
 def _absorbing_strength(frequency: float) -> float:

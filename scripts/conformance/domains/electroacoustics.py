@@ -87,15 +87,38 @@ def _chk_piston_directivity_null() -> Outcome:
     return numeric(0.0, d, 1e-6, places=8)
 
 
+#: Tolerance of the directivity-index row, dB. The book prints no figure for
+#: it but "Q = 2, DI = 3 dB" below ka = 0.5 (Section 4.16), so the row holds
+#: the library to Eq. (4.143) evaluated here, and the limit is numerical: the
+#: series below sums to within a few roundings of 1/2, which is about 1e-15
+#: dB once it is a level, and 1e-9 dB keeps six orders above that while a
+#: hemisphere quadrature on a 2001-point grid, 2.2e-7 dB high at this ka,
+#: falls 220 times outside it.
+_DIRECTIVITY_INDEX_TOLERANCE_DB = 1e-9
+
+
 @register(
     _ELECTROACOUSTICS,
-    "Beranek & Mellow 2e §4.19 (half-space baffle)",
-    "Directivity index DI -> 10 lg 2 = 3.01 dB as ka -> 0",
+    "Beranek & Mellow 2e Eqs. (4.143), (13.117), (A2.71)",
+    "Directivity index DI = 10 lg[(ka)^2 / R1(2ka)] at ka = 1.83e-4 "
+    "(a = 0.01 m, f = 1 Hz), the half-space 10 lg 2 = 3.01 dB as ka -> 0",
 )
 def _chk_piston_directivity_index() -> Outcome:
     res = ph.electroacoustics.radiating_piston(0.01, [1.0])
+    ka = float(res.ka[0])
+    # R1(2ka) / (ka)^2 from the series of J1, Eq. (A2.71) with nu = 1:
+    # sum over m >= 0 of (-1)^m (ka)^(2m) / ((m + 1)! (m + 2)!). At this ka
+    # the third term is already 1e-17 of the first; six terms are exact.
+    ratio = math.fsum(
+        (-1.0) ** m * ka ** (2 * m) / (math.factorial(m + 1) * math.factorial(m + 2))
+        for m in range(6)
+    )
     return numeric(
-        10.0 * math.log10(2.0), float(res.directivity_index[0]), 1e-3, unit="dB"
+        -10.0 * math.log10(ratio),
+        float(res.directivity_index[0]),
+        _DIRECTIVITY_INDEX_TOLERANCE_DB,
+        unit="dB",
+        places=10,
     )
 
 

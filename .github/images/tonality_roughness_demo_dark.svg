@@ -347,9 +347,9 @@ Q 1172 3844 1172 3481
 z
 " transform="scale(0.015625)"/></defs><use xlink:href="#DejaVuSans-13"/><use xlink:href="#DejaVuSans-11" transform="translate(63.62 0)"/><use xlink:href="#DejaVuSans-1b" transform="translate(95.41 0)"/></g></g></g><g id="ytick_6"><g id="line2d_29"><path d="M 44.11 146.44 
 L 705.58 146.44 
-" clip-path="url(#pde9d340988)" style="fill: none; stroke-dasharray: 2.96,1.28; stroke-dashoffset: 0; stroke: #ffffff; stroke-opacity: 0.5; stroke-width: 0.8"/></g><g id="line2d_30"><g><use xlink:href="#m5e07181663" x="44.11" y="146.44" style="fill: #ffffff; stroke: #ffffff; stroke-width: 0.8"/></g></g><g id="text_16"><!-- 1.0 --><g style="fill: #ffffff" transform="translate(21.2 150.24) scale(0.1 -0.1)"><use xlink:href="#DejaVuSans-14"/><use xlink:href="#DejaVuSans-11" transform="translate(63.62 0)"/><use xlink:href="#DejaVuSans-13" transform="translate(95.41 0)"/></g></g></g><g id="ytick_7"><g id="line2d_31"><path d="M 44.11 118.6 
-L 705.58 118.6 
-" clip-path="url(#pde9d340988)" style="fill: none; stroke-dasharray: 2.96,1.28; stroke-dashoffset: 0; stroke: #ffffff; stroke-opacity: 0.5; stroke-width: 0.8"/></g><g id="line2d_32"><g><use xlink:href="#m5e07181663" x="44.11" y="118.6" style="fill: #ffffff; stroke: #ffffff; stroke-width: 0.8"/></g></g><g id="text_17"><!-- 1.2 --><g style="fill: #ffffff" transform="translate(21.2 122.39) scale(0.1 -0.1)"><use xlink:href="#DejaVuSans-14"/><use xlink:href="#DejaVuSans-11" transform="translate(63.62 0)"/><use xlink:href="#DejaVuSans-15" transform="translate(95.41 0)"/></g></g></g><g id="ytick_8"><g id="line2d_33"><path d="M 44.11 90.75 
+" clip-path="url(#pde9d340988)" style="fill: none; stroke-dasharray: 2.96,1.28; stroke-dashoffset: 0; stroke: #ffffff; stroke-opacity: 0.5; stroke-width: 0.8"/></g><g id="line2d_30"><g><use xlink:href="#m5e07181663" x="44.11" y="146.44" style="fill: #ffffff; stroke: #ffffff; stroke-width: 0.8"/></g></g><g id="text_16"><!-- 1.0 --><g style="fill: #ffffff" transform="translate(21.2 150.24) scale(0.1 -0.1)"><use xlink:href="#DejaVuSans-14"/><use xlink:href="#DejaVuSans-11" transform="translate(63.62 0)"/><use xlink:href="#DejaVuSans-13" transform="translate(95.41 0)"/></g></g></g><g id="ytick_7"><g id="line2d_31"><path d="M 44.11 118.59 
+L 705.58 118.59 
+" clip-path="url(#pde9d340988)" style="fill: none; stroke-dasharray: 2.96,1.28; stroke-dashoffset: 0; stroke: #ffffff; stroke-opacity: 0.5; stroke-width: 0.8"/></g><g id="line2d_32"><g><use xlink:href="#m5e07181663" x="44.11" y="118.59" style="fill: #ffffff; stroke: #ffffff; stroke-width: 0.8"/></g></g><g id="text_17"><!-- 1.2 --><g style="fill: #ffffff" transform="translate(21.2 122.39) scale(0.1 -0.1)"><use xlink:href="#DejaVuSans-14"/><use xlink:href="#DejaVuSans-11" transform="translate(63.62 0)"/><use xlink:href="#DejaVuSans-15" transform="translate(95.41 0)"/></g></g></g><g id="ytick_8"><g id="line2d_33"><path d="M 44.11 90.75 
 L 705.58 90.75 
 " clip-path="url(#pde9d340988)" style="fill: none; stroke-dasharray: 2.96,1.28; stroke-dashoffset: 0; stroke: #ffffff; stroke-opacity: 0.5; stroke-width: 0.8"/></g><g id="line2d_34"><g><use xlink:href="#m5e07181663" x="44.11" y="90.75" style="fill: #ffffff; stroke: #ffffff; stroke-width: 0.8"/></g></g><g id="text_18"><!-- 1.4 --><g style="fill: #ffffff" transform="translate(21.2 94.55) scale(0.1 -0.1)"><use xlink:href="#DejaVuSans-14"/><use xlink:href="#DejaVuSans-11" transform="translate(63.62 0)"/><use xlink:href="#DejaVuSans-17" transform="translate(95.41 0)"/></g></g></g><g id="text_19"><!-- Tonality $T$ [$\mathrm{tu}_{\mathrm{HMS}}$] --><g style="fill: #ffffff" transform="translate(14.8 219) rotate(-90) scale(0.1 -0.1)"><defs><path id="DejaVuSans-52" d="M 1959 3097 
 Q 1497 3097 1228 2736 
@@ -554,42 +554,41 @@ Q 2388 4750 2728 4690
 Q 3069 4631 3425 4513 
 z
 " transform="scale(0.015625)"/></defs><use xlink:href="#DejaVuSans-37" transform="translate(0 0.02)"/><use xlink:href="#DejaVuSans-52" transform="translate(44.08 0.02)"/><use xlink:href="#DejaVuSans-51" transform="translate(105.27 0.02)"/><use xlink:href="#DejaVuSans-44" transform="translate(168.64 0.02)"/><use xlink:href="#DejaVuSans-4f" transform="translate(229.92 0.02)"/><use xlink:href="#DejaVuSans-4c" transform="translate(257.71 0.02)"/><use xlink:href="#DejaVuSans-57" transform="translate(285.49 0.02)"/><use xlink:href="#DejaVuSans-5c" transform="translate(324.7 0.02)"/><use xlink:href="#DejaVuSans-3" transform="translate(383.88 0.02)"/><use xlink:href="#DejaVuSans-Oblique-37" transform="translate(415.67 0.02)"/><use xlink:href="#DejaVuSans-3" transform="translate(476.75 0.02)"/><use xlink:href="#DejaVuSans-3e" transform="translate(508.54 0.02)"/><use xlink:href="#DejaVuSans-57" transform="translate(547.55 0.02)"/><use xlink:href="#DejaVuSans-58" transform="translate(586.76 0.02)"/><use xlink:href="#DejaVuSans-2b" transform="translate(651.1 -14.98) scale(0.7)"/><use xlink:href="#DejaVuSans-30" transform="translate(703.73 -14.98) scale(0.7)"/><use xlink:href="#DejaVuSans-36" transform="translate(764.13 -14.98) scale(0.7)"/><use xlink:href="#DejaVuSans-40" transform="translate(811.3 0.02)"/></g></g></g><g id="line2d_35"><path d="M 44.11 285.66 
-L 53.83 285.66 
-L 55.45 285.53 
-L 57.08 285.11 
-L 58.7 283.73 
-L 61.94 268.03 
-L 63.56 261.75 
-L 65.18 254.75 
-L 68.42 238.98 
-L 76.53 197.46 
-L 79.77 182.48 
-L 81.39 175.67 
-L 83.02 169.35 
-L 84.64 163.58 
-L 86.26 158.32 
-L 87.88 153.61 
-L 89.5 149.42 
-L 91.12 145.72 
-L 92.74 142.51 
-L 94.36 139.74 
-L 95.99 137.36 
-L 97.61 135.28 
-L 99.23 133.46 
-L 100.85 131.86 
-L 102.47 130.41 
-L 105.71 127.95 
-L 108.96 125.91 
-L 112.2 124.22 
-L 115.44 122.92 
-L 118.68 122.04 
-L 121.93 121.55 
-L 126.79 121.11 
-L 141.38 120.36 
-L 146.25 120.25 
-L 151.11 120.39 
-L 160.84 120.87 
-L 167.32 121 
+L 50.59 285.66 
+L 52.21 284.31 
+L 53.83 281.46 
+L 55.45 277.71 
+L 57.08 273.57 
+L 58.7 268.87 
+L 60.32 263.5 
+L 61.94 257.42 
+L 63.56 250.71 
+L 66.8 235.74 
+L 74.91 196.32 
+L 78.15 181.91 
+L 81.39 169.12 
+L 83.02 163.42 
+L 84.64 158.23 
+L 86.26 153.54 
+L 87.88 149.34 
+L 89.5 145.62 
+L 91.12 142.35 
+L 92.74 139.53 
+L 94.36 137.12 
+L 95.99 135.05 
+L 97.61 133.26 
+L 99.23 131.69 
+L 102.47 129.07 
+L 105.71 126.94 
+L 108.96 125.15 
+L 112.2 123.65 
+L 115.44 122.5 
+L 118.68 121.73 
+L 121.93 121.32 
+L 126.79 120.97 
+L 144.62 120.24 
+L 149.49 120.3 
+L 165.7 120.98 
 L 177.05 121.17 
 L 190.02 121.55 
 L 194.88 121.31 
@@ -659,26 +658,27 @@ L 642.35 118.93
 L 655.32 119.88 
 L 656.95 120.05 
 L 658.57 120.39 
-L 660.19 121.05 
-L 661.81 122.2 
-L 663.43 124.04 
-L 665.05 126.8 
-L 666.67 130.68 
-L 668.29 135.77 
-L 669.92 141.99 
-L 671.54 149.2 
-L 674.78 165.5 
-L 682.89 208.44 
-L 684.51 216.24 
-L 686.13 221.38 
-L 689.37 228.32 
-L 699.1 250.52 
-L 702.34 257.04 
-L 705.58 262.71 
-L 705.58 262.71 
+L 660.19 120.95 
+L 661.81 121.86 
+L 663.43 123.43 
+L 665.05 125.95 
+L 666.67 129.62 
+L 668.29 134.52 
+L 669.92 140.59 
+L 671.54 147.68 
+L 673.16 155.6 
+L 676.4 172.92 
+L 681.26 199.18 
+L 684.51 215.23 
+L 686.13 221.31 
+L 689.37 228.09 
+L 700.72 253.18 
+L 703.96 259.29 
+L 705.58 262.04 
+L 705.58 262.04 
 " clip-path="url(#pde9d340988)" style="fill: none; stroke: #1f77b4; stroke-width: 1.8; stroke-linecap: square"/></g><g id="line2d_36"><path d="M 44.11 285.66 
-L 104.09 285.63 
-L 108.96 285.11 
+L 104.09 285.62 
+L 108.96 285.1 
 L 110.58 284.83 
 L 115.44 282.93 
 L 117.06 282.42 
@@ -771,16 +771,16 @@ L 637.49 282.23
 L 640.73 282.54 
 L 643.97 282.86 
 L 653.7 283.4 
-L 661.81 284.76 
-L 666.67 284.7 
-L 671.54 284.6 
-L 679.64 284.93 
-L 686.13 285.5 
-L 692.61 285.2 
-L 697.48 285.17 
-L 703.96 285.36 
-L 705.58 285.43 
-L 705.58 285.43 
+L 660.19 284.44 
+L 666.67 284.79 
+L 671.54 284.69 
+L 674.78 284.69 
+L 679.64 285.01 
+L 686.13 285.54 
+L 694.23 285.06 
+L 700.72 285.02 
+L 705.58 285.1 
+L 705.58 285.1 
 " clip-path="url(#pde9d340988)" style="fill: none; stroke: #d62728; stroke-width: 1.8; stroke-linecap: square"/></g><g id="patch_3"><path d="M 44.11 285.66 
 L 44.11 67.24 
 " style="fill: none; stroke: #ffffff; stroke-width: 0.8; stroke-linejoin: miter; stroke-linecap: square"/></g><g id="patch_4"><path d="M 705.58 285.66 

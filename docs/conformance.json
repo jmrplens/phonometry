@@ -3,12 +3,12 @@
   "library": "4.1.0",
   "generator": "scripts/conformance_report.py",
   "counts": {
-    "checks": 2024,
-    "passing": 2024,
+    "checks": 2025,
+    "passing": 2025,
     "failing": 0,
     "domains": 112,
-    "citation_groups": 523,
-    "citations": 1372,
+    "citation_groups": 524,
+    "citations": 1373,
     "designations": 230,
     "sources": 121
   },
@@ -621,8 +621,8 @@
     {
       "id": "spherical-ground-barriers-attenborough-salomons-bies",
       "title": "Spherical ground & barriers (Attenborough / Salomons / Bies)",
-      "checks": 7,
-      "passing": 7
+      "checks": 8,
+      "passing": 8
     },
     {
       "id": "road-traffic-noise-reducing-devices-en-1793",
@@ -7977,15 +7977,15 @@
         "value": 1.0
       },
       "computed": {
-        "value": 0.9843
+        "value": 0.9998
       },
       "unit": "sone_HMS",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.03
+        "value": 0.0025
       },
       "deviation": {
-        "value": -0.0157
+        "value": -0.00024
       },
       "precision": 4,
       "verdict": "pass"
@@ -8461,7 +8461,7 @@
       "verdict": "pass"
     },
     {
-      "id": "psychoacoustics/ecma-418-2-2025-clause-9/hms-fluctuation-strength-of-a-1-khz-4-hz-m-1-overall-60-db-tone-c-f-0-003840572",
+      "id": "psychoacoustics/ecma-418-2-2025-clause-9/hms-fluctuation-strength-of-a-1-khz-4-hz-m-1-overall-60-db-tone-12-s-tabulated-c-f-0-003840572-0-42-low-beyond-the-0-25-footnote-47-lets-c-f-absorb",
       "domain": "psychoacoustics",
       "reference": {
         "cite": "ECMA-418-2:2025 Clause 9",
@@ -8474,13 +8474,13 @@
           }
         ]
       },
-      "quantity": "HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone (c_F=0.003840572)",
+      "quantity": "HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone, 12 s, tabulated c_F=0.003840572: 0.42 % low, beyond the 0.25 % footnote 47 lets c_F absorb",
       "kind": "scalar",
       "expected": {
         "value": 1.0
       },
       "computed": {
-        "value": 0.9931
+        "value": 0.9958
       },
       "unit": "vacil_HMS",
       "tolerance": {
@@ -8488,7 +8488,7 @@
         "value": 0.01
       },
       "deviation": {
-        "value": -0.0069
+        "value": -0.0042
       },
       "precision": 4,
       "verdict": "pass"
@@ -46430,15 +46430,15 @@
         "value": 6.3
       },
       "computed": {
-        "value": 6.186
+        "value": 6.267
       },
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.2
+        "value": 0.05
       },
       "deviation": {
-        "value": -0.114
+        "value": -0.0329
       },
       "precision": 3,
       "verdict": "pass"
@@ -46508,7 +46508,7 @@
       "verdict": "pass"
     },
     {
-      "id": "rotorcraft-noise-ecac-doc-32-norah2/ecac-doc-32-propagation-chain-norah2-prototype/la-of-a-single-hemisphere-emission-vs-the-norah2-prototype-single-event-history-r22-approach-223-66-m-slant-db-a",
+      "id": "rotorcraft-noise-ecac-doc-32-norah2/ecac-doc-32-propagation-chain-norah2-prototype/la-history-of-the-r22-approach-over-hard-ground-vs-the-norah2-prototype-rms-deviation-over-the-steps-beyond-1-5-km-db-a",
       "domain": "rotorcraft-noise-ecac-doc-32-norah2",
       "reference": {
         "cite": "ECAC Doc 32 propagation chain (NORAH2 prototype)",
@@ -46520,23 +46520,25 @@
           }
         ]
       },
-      "quantity": "LA of a single-hemisphere emission vs the NORAH2 prototype single-event history (R22 approach, 223.66 m slant), dB(A)",
+      "quantity": "LA history of the R22 approach over hard ground vs the NORAH2 prototype, rms deviation over the steps beyond 1.5 km, dB(A)",
       "kind": "scalar",
       "expected": {
-        "value": 55.87
+        "value": 0.0,
+        "label": "the printed LA at every step beyond 1.5 km (rms +/-0.005 dB(A))"
       },
       "computed": {
-        "value": 55.886
+        "value": 0.0036,
+        "label": "rms deviation 0.0036 dB(A) over 1565 steps; mean +0.0012 dB(A), worst step 0.0096 dB(A)"
       },
       "unit": "dBA",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.1
+        "value": 0.005
       },
       "deviation": {
-        "value": 0.016
+        "value": 0.00359
       },
-      "precision": 3,
+      "precision": 4,
       "verdict": "pass"
     },
     {
@@ -51499,7 +51501,7 @@
       "verdict": "pass"
     },
     {
-      "id": "spherical-ground-barriers-attenborough-salomons-bies/attenborough-2e-eqs-9-19-9-20-rigid-half-plane-shadow-boundary/exact-thin-screen-insertion-loss-at-grazing-field-halved-6-db",
+      "id": "spherical-ground-barriers-attenborough-salomons-bies/attenborough-2e-eqs-9-19-9-20-rigid-half-plane-shadow-boundary/thin-screen-insertion-loss-with-the-edge-1-mm-above-the-sight-line-500-hz",
       "domain": "spherical-ground-barriers-attenborough-salomons-bies",
       "reference": {
         "cite": "Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, shadow boundary)",
@@ -51512,23 +51514,56 @@
           }
         ]
       },
-      "quantity": "Exact thin-screen insertion loss at grazing (field halved, 6 dB)",
+      "quantity": "Thin-screen insertion loss with the edge 1 mm above the sight line, 500 Hz",
       "kind": "scalar",
       "expected": {
-        "value": 6.0206
+        "value": 5.861400201358007
       },
       "computed": {
-        "value": 5.7932
+        "value": 5.8614
       },
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.6
+        "value": 1e-06
       },
       "deviation": {
-        "value": -0.2274
+        "value": 1.18e-10
       },
-      "precision": 4,
+      "precision": 6,
+      "verdict": "pass"
+    },
+    {
+      "id": "spherical-ground-barriers-attenborough-salomons-bies/attenborough-2e-eqs-9-19-9-20-rigid-half-plane-deep-shadow/thin-screen-insertion-loss-5-m-edge-midway-on-a-100-m-path-500-hz",
+      "domain": "spherical-ground-barriers-attenborough-salomons-bies",
+      "reference": {
+        "cite": "Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, deep shadow)",
+        "documents": [
+          {
+            "kind": "book",
+            "designation": "Attenborough",
+            "edition": "2e",
+            "clause": "Eqs. (9.19)-(9.20) (rigid half-plane, deep shadow)"
+          }
+        ]
+      },
+      "quantity": "Thin-screen insertion loss, 5 m edge midway on a 100 m path, 500 Hz",
+      "kind": "scalar",
+      "expected": {
+        "value": 15.387154394700097
+      },
+      "computed": {
+        "value": 15.387154
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1e-06
+      },
+      "deviation": {
+        "value": 0.0
+      },
+      "precision": 6,
       "verdict": "pass"
     },
     {
@@ -53140,17 +53175,17 @@
         "value": -16.3675441886296
       },
       "computed": {
-        "value": -16.402
+        "value": -16.3604
       },
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.5
+        "value": 0.01
       },
       "deviation": {
-        "value": -0.035
+        "value": 0.0071
       },
-      "precision": 3,
+      "precision": 4,
       "verdict": "pass"
     },
     {
@@ -53172,17 +53207,17 @@
         "value": 5.9971324620353474
       },
       "computed": {
-        "value": 5.593
+        "value": 5.9964
       },
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.6
+        "value": 0.01
       },
       "deviation": {
-        "value": -0.405
+        "value": -0.0007
       },
-      "precision": 3,
+      "precision": 4,
       "verdict": "pass"
     },
     {
@@ -53347,36 +53382,36 @@
       "verdict": "pass"
     },
     {
-      "id": "electroacoustics/beranek-mellow-2e-4-19-half-space-baffle/directivity-index-di-10-lg-2-3-01-db-as-ka-0",
+      "id": "electroacoustics/beranek-mellow-2e-eqs-4-143-13-117-a2-71/directivity-index-di-10-lg-ka-2-r1-2ka-at-ka-1-83e-4-a-0-01-m-f-1-hz-the-half-space-10-lg-2-3-01-db-as-ka-0",
       "domain": "electroacoustics",
       "reference": {
-        "cite": "Beranek & Mellow 2e §4.19 (half-space baffle)",
+        "cite": "Beranek & Mellow 2e Eqs. (4.143), (13.117), (A2.71)",
         "documents": [
           {
             "kind": "book",
             "designation": "Beranek & Mellow",
             "edition": "2e",
-            "clause": "§4.19 (half-space baffle)"
+            "clause": "Eqs. (4.143), (13.117), (A2.71)"
           }
         ]
       },
-      "quantity": "Directivity index DI -> 10 lg 2 = 3.01 dB as ka -> 0",
+      "quantity": "Directivity index DI = 10 lg[(ka)^2 / R1(2ka)] at ka = 1.83e-4 (a = 0.01 m, f = 1 Hz), the half-space 10 lg 2 = 3.01 dB as ka -> 0",
       "kind": "scalar",
       "expected": {
-        "value": 3.010299956639812
+        "value": 3.010299980928528
       },
       "computed": {
-        "value": 3.0103
+        "value": 3.0102999809
       },
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.001
+        "value": 1e-09
       },
       "deviation": {
-        "value": 2.48e-07
+        "value": 0.0
       },
-      "precision": 4,
+      "precision": 10,
       "verdict": "pass"
     },
     {

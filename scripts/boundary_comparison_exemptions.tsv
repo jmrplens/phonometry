@@ -62,6 +62,8 @@ electroacoustics/headphones.py	check_limiting_test_signal	centre * _THIRD_OCTAVE
 electroacoustics/induction_loop_components.py	_crossings	y0 < 0.0	zero crossings of a response less a level, interpolated: a sample on the level gives the crossing at that sample from either side
 electroacoustics/induction_loop_components.py	_crossings	y1 < 0.0	zero crossings of a response less a level, interpolated: a sample on the level gives the crossing at that sample from either side
 electroacoustics/microphone.py	_resolve_polar	float(np.max(_fold_angles_deg(p_ang))) >= _MIN_POLAR_SPAN_DEG	numerical algorithm or signal-analysis internal (solver, bracket, grid, interpolation, band selection) (recorded with the fix)
+electroacoustics/piston.py	piston_resistance	ka <= _SERIES_KA_LIMIT	the switch between the power series of R1(2ka) / (ka)^2 and 1 - 2 J1(x)/x, not a printed limit: both agree within one rounding at ka = 1, so a ka on it reads the same either side
+electroacoustics/piston.py	_directivity_index	ka <= _SERIES_KA_LIMIT	the switch between the power series of R1(2ka) / (ka)^2 and 1 - 2 J1(x)/x, not a printed limit: both agree within one rounding at ka = 1, so a ka on it reads the same either side
 electroacoustics/program_signal.py	_nominal_band	1.0 / _BAND_MATCH_RATIO < ratio < _BAND_MATCH_RATIO	the limit is a power of 2^(1/n), irrational, which no decimal quantity can equal (2^(1/24) either side of a nominal centre)
 emission/free_field_qualification.py	_equally_spaced	step <= 0.0	operands are inputs, table rows or continuous branches (recorded with the fix)
 emission/free_field_qualification.py	_search_origin	float(step.max()) < _ORIGIN_RESOLUTION_M	numerical algorithm internal (a search, a bracket, a series switch, a degenerate fit), no verdict

@@ -90,9 +90,15 @@ Three levels of screening beyond the ISO 9613-2 `Dz` term are provided:
 
 * the wave-theoretic insertion loss of a rigid thin screen (half-plane), the
   flat-wedge limit of the MacDonald / Hadden & Pierce solution
-  (Attenborough Eqs. (9.19)-(9.20)), obtained from the auxiliary Fresnel
-  functions and correctly giving `6 dB` at the shadow boundary (the field is
-  halved);
+  (Attenborough Eqs. (9.19)-(9.20), PDF pages 425-426, printed pp. 406-407),
+  obtained from the auxiliary Fresnel functions. At the shadow boundary the
+  direct term alone halves the field (`6 dB`) and the image term
+  $A_\mathrm{D}(X_+)$ adds to it, the less the larger $X_+$, so
+  the insertion loss stays under `6 dB` and approaches it as $X_+$
+  grows: 5.86 dB at 500 Hz with the edge 1 mm above the sight line midway
+  along 100 m, but 1.94 dB at 20 Hz midway along 2 m, where $X_+$ is
+  small; deep in the shadow it tends to the edge-diffracted asymptote of
+  Eq. (9.13), PDF page 423, printed p. 404;
 
 * the coherent barrier-on-ground model that combines the four source-image /
   receiver-image diffracted paths with the spherical-wave reflection
@@ -100,7 +106,8 @@ Three levels of screening beyond the ISO 9613-2 `Dz` term are provided:
   ground-barrier interference structure a purely energetic sum cannot.
 
 Thick barriers (or two parallel thin screens) are handled by the double-edge
-Fresnel number $N = (2/\lambda)(A + B + e - d)$ (Bies Eq. (5.157)).
+Fresnel number $N = (2/\lambda)(A + B + e - d)$ (Bies Eq. (5.157), PDF page
+299, printed p. 270).
 
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 

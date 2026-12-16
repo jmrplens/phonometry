@@ -388,8 +388,160 @@ def test_pe_hard_ground_enhancement() -> None:
         ]
     )
     band = (ranges[1:] >= 100.0) & (ranges[1:] <= 600.0)
-    assert np.max(np.abs(level[1:][band] - oracle[band])) < 0.6
+    # 0.025 dB at most from 100 m to 600 m; the step read the wavenumber
+    # kz = 0 with R = -1 and stood 0.40 dB low at 500 m.
+    assert np.max(np.abs(level[1:][band] - oracle[band])) < 0.05
     assert level[np.argmin(np.abs(ranges - 500.0))] > 5.0  # near +6 dB
+
+
+def _level_at_500_m(
+    freq: float,
+    zs: float,
+    zr: float,
+    impedance: complex,
+    max_height_m: float,
+    range_step: float | None = None,
+) -> tuple[float, float]:
+    """GFPE level at the step nearest 500 m and Weyl-Van der Pol at that range."""
+    pe = atmospheric_parabolic_equation(
+        freq,
+        _flat_profile(),
+        source_height_m=zs,
+        impedance=impedance,
+        max_range=520.0,
+        max_height_m=max_height_m,
+        range_step=range_step,
+    )
+    i = int(np.argmin(np.abs(pe.ranges - 500.0)))
+    oracle = ground_effect(
+        np.array([freq]),
+        zs,
+        zr,
+        float(pe.ranges[i]),
+        impedance=impedance,
+        fluid=ABSORBER_AIR,
+    ).excess_attenuation[0]
+    return float(pe.level_at_height(zr)[i]), float(oracle)
+
+
+@pytest.mark.parametrize("max_height_m", [20.0, 150.0])
+def test_pe_hard_ground_does_not_depend_on_the_grid_top(max_height_m: float) -> None:
+    # Z = 1e6 leaves the pole of R(kz) far inside the first cell of the
+    # wavenumber grid. Sampled there, R(0) = -1 pulled the level at 500 m
+    # 2.18 dB low with a 20 m top and 0.40 dB low with a 150 m one.
+    got, oracle = _level_at_500_m(500.0, 2.0, 2.0, complex(1e6, 0.0), max_height_m)
+    assert got == pytest.approx(oracle, abs=0.01)
+
+
+def test_pe_hard_ground_does_not_depend_on_the_range_step() -> None:
+    lam = C0 / 500.0
+    a, _ = _level_at_500_m(500.0, 2.0, 2.0, complex(1e6, 0.0), 40.0, lam)
+    b, _ = _level_at_500_m(500.0, 2.0, 2.0, complex(1e6, 0.0), 40.0, lam / 4.0)
+    assert a == pytest.approx(b, abs=1e-3)
+
+
+@pytest.mark.parametrize(
+    ("impedance", "max_height_m"),
+    [(complex(1000.0, 1000.0), 150.0), (complex(100.0, 100.0), 40.0)],
+)
+def test_pe_moderately_hard_ground(impedance: complex, max_height_m: float) -> None:
+    # A passive ground whose pole lies near the first cells of the grid: the
+    # sampled pole and the separate surface wave grew without bound at
+    # Z = 1000 + 1000i (187 dB at 500 m) and read 4.8 dB low at Z = 100 + 100i.
+    got, oracle = _level_at_500_m(500.0, 2.0, 2.0, impedance, max_height_m)
+    assert got == pytest.approx(oracle, abs=0.01)
+
+
+def test_pe_real_impedance_ground() -> None:
+    # A lossless ground puts the pole on the real axis: Z = 3 read 34 dB high
+    # at 250 m on a 150 m grid, and reads 0.002 dB off now. The tolerance is
+    # the 0.01 dB the solver converges to on a grid this tall.
+    pe = atmospheric_parabolic_equation(
+        343.0,
+        _flat_profile(),
+        source_height_m=2.0,
+        impedance=complex(3.0, 0.0),
+        max_range=300.0,
+        max_height_m=150.0,
+    )
+    i = int(np.argmin(np.abs(pe.ranges - 250.0)))
+    oracle = ground_effect(
+        np.array([343.0]),
+        2.0,
+        2.0,
+        float(pe.ranges[i]),
+        impedance=complex(3.0, 0.0),
+        fluid=ABSORBER_AIR,
+    ).excess_attenuation[0]
+    assert pe.level_at_height(2.0)[i] == pytest.approx(oracle, abs=0.01)
+
+
+@pytest.mark.parametrize("impedance", [complex(0.004, 0.004), complex(0.005, 0.005)])
+def test_pe_very_soft_ground(impedance: complex) -> None:
+    # A ground of very low impedance puts beta = k0/Z far from the grid: at
+    # Z = 0.004 + 0.004i on the default range step, P(beta) underflows to zero
+    # while e^u overflows, and taking the reflected term as its u = 0 limit
+    # turned R(0) = -1 into +1, a near pressure-release ground into a rigid
+    # one (+5.9 dB at 200 m where Z = 0.005 + 0.005i reads -12.0 dB).
+    pe = atmospheric_parabolic_equation(
+        343.0,
+        _flat_profile(),
+        source_height_m=2.0,
+        impedance=impedance,
+        max_range=300.0,
+        max_height_m=150.0,
+    )
+    i = int(np.argmin(np.abs(pe.ranges - 250.0)))
+    oracle = ground_effect(
+        np.array([343.0]),
+        2.0,
+        2.0,
+        float(pe.ranges[i]),
+        impedance=impedance,
+        fluid=ABSORBER_AIR,
+    ).excess_attenuation[0]
+    assert pe.level_at_height(2.0)[i] == pytest.approx(oracle, abs=0.01)
+
+
+def test_pe_level_at_receiver_height_on_a_tall_grid() -> None:
+    # Every node is stored, and the level between two is interpolated: on a
+    # 600 m grid the stored rows stood 1.37 m apart and the level at 1 m was
+    # read at 1.44 m, 0.34 dB off.
+    got, oracle = _level_at_500_m(250.0, 1.0, 1.0, Z_GRASS, 600.0)
+    assert got == pytest.approx(oracle, abs=0.01)
+
+
+def test_level_at_height_interpolates_the_amplitude() -> None:
+    levels = np.array([[0.0, -6.0], [-20.0, 6.0], [-40.0, 0.0]])
+    pe = AtmosphericPEResult(
+        frequency=100.0,
+        ranges=np.array([10.0, 20.0]),
+        heights_m=np.array([1.0, 2.0, 3.0]),
+        relative_level=levels,
+        source_height_m=1.0,
+        normalized_impedance=complex(10.0, 10.0),
+    )
+    np.testing.assert_array_equal(pe.level_at_height(2.0), levels[1])
+    np.testing.assert_array_equal(pe.level_at_height(0.2), levels[0])
+    np.testing.assert_array_equal(pe.level_at_height(7.0), levels[2])
+    amplitude = 0.25 * 10.0 ** (levels[1] / 20.0) + 0.75 * 10.0 ** (levels[2] / 20.0)
+    np.testing.assert_allclose(
+        pe.level_at_height(2.75), 20.0 * np.log10(amplitude), rtol=0, atol=1e-12
+    )
+
+
+def test_pe_result_refuses_heights_out_of_order() -> None:
+    # level_at_height searches the heights in increasing order: a descending
+    # grid would read the row at 1 m for a receiver at 3 m.
+    with pytest.raises(ValueError, match="'heights_m' must increase strictly"):
+        AtmosphericPEResult(
+            frequency=100.0,
+            ranges=np.array([10.0, 20.0]),
+            heights_m=np.array([3.0, 2.0, 1.0]),
+            relative_level=np.zeros((3, 2)),
+            source_height_m=1.0,
+            normalized_impedance=complex(10.0, 10.0),
+        )
 
 
 def test_pe_finite_ground_shows_dip_below_hard_ground() -> None:

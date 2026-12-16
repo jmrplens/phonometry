@@ -235,16 +235,17 @@ def _am_tone(
     "HMS loudness of a 1 kHz / 40 dB tone (c_N=0.0211964)",
 )
 def _chk_ecma_loudness() -> Outcome:
-    # With the full Clause 6.2.3 band averaging the chain computes 0.9845
-    # sone_HMS for the calibration tone; the residual's origin is documented
-    # in the loudness_ecma module docstring (c_N stays the verbatim value).
+    # Footnote 9 lets an implementation adjust c_N by 0.25 % to reach the
+    # 1 sone_HMS of the calibration tone; with the tabulated c_N the result
+    # must therefore lie within 0.25 % of it (0.25 % of c_N moves this
+    # tone's loudness by 0.27 %, so 0.25 % of N is the stricter reading).
     computed = float(
         ph.psychoacoustics.loudness_ecma(_spl_tone(1000.0, 40.0, 0.6), _FS).loudness
     )
     return numeric(
         ref.ECMA418_2_LOUDNESS_1KHZ_40DB_SONE,
         computed,
-        0.03,
+        0.0025,
         unit="sone_HMS",
         places=4,
     )
@@ -520,13 +521,27 @@ def _chk_mg_time_two_ears() -> Outcome:
 @register(
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 9",
-    "HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone (c_F=0.003840572)",
+    "HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone, 12 s, "
+    "tabulated c_F=0.003840572: 0.42 % low, beyond the 0.25 % footnote 47 lets "
+    "c_F absorb",
 )
 def _chk_ecma_fluctuation_strength() -> Outcome:
-    # Clause 9 calibration: the reference signal at an overall sound pressure
-    # level of 60 dB SPL is 1 vacil_HMS (computed: 0.9931 for this 5 s signal
-    # with the tabulated c_F; 0.9958 converged for longer signals).
-    sig = _am_tone(1000.0, 4.0, 1.0, 60.0, 5.0)
+    """The Clause 9 calibration signal in its steady state, against 1 vacil_HMS.
+
+    The signal is 12 s long because the single value is the 90th percentile
+    of F(l50) after the smoothing of Formula (168), whose time constant is
+    0.75 s: on 5 s that percentile still sits on the rise and reads 0.9931,
+    on 8 s 0.99572, and from 12 s on the steady 0.99579, which 20 s moves by
+    1.5e-6. The text as printed, with the tabulated c_F,
+    settles there, 0.42 % low; footnote 47 lets an implementation adjust c_F
+    by 0.25 %, which moves F by about as much and would bring it only to
+    0.9983, so the calibration this row checks is not met within that
+    allowance and the label says so. The 0.01 vacil_HMS the row holds is not
+    a figure of the standard: it is the bound the roughness calibration of
+    Clause 7 is held to, kept so that the row fails once the chain falls
+    another 0.58 % below 1 vacil_HMS.
+    """
+    sig = _am_tone(1000.0, 4.0, 1.0, 60.0, 12.0)
     computed = float(
         ph.psychoacoustics.fluctuation_strength_ecma(sig, _FS).fluctuation_strength
     )

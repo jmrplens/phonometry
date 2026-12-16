@@ -27,7 +27,8 @@ $$
 where $k = \omega / c$ is the wavenumber, $\rho c$ the
 characteristic
 impedance of air and `S` the piston area. The dimensionless **piston
-resistance** and **reactance** functions are (Beranek & Mellow Eq. (4.30))
+resistance** and **reactance** functions are (Beranek & Mellow Eqs. (13.117),
+(13.118), PDF page 635, printed p. 635)
 
 $$
 R_1(x) = 1 - \frac{2 J_1(x)}{x}, \qquad X_1(x) = \frac{2 H_1(x)}{x}
@@ -42,7 +43,8 @@ function, both of order one, evaluated at $x = 2ka$.
   mass-like,
   $X_\mathrm{r} = \rho c S X_1 = \omega M_\mathrm{r}$ with the **radiation (accreted)
   mass** $M_\mathrm{r} = 8 \rho a^3 / 3$
-  (Beranek & Mellow Eq. (4.32)): the piston drags an extra
+  (Beranek & Mellow Eq. (4.151), PDF page 205, printed p. 200): the piston
+  drags an extra
   $8 \rho a^3 / 3$ of
   air, equivalent to a layer $8a / 3\pi$ thick over its face.
 * **High frequency** ($ka \gg 1$): $R_1 \to 1$ and
@@ -52,7 +54,8 @@ function, both of order one, evaluated at $x = 2ka$.
   air loads it purely resistively.
 
 **Directivity.** The far-field pressure of the baffled piston varies with the
-polar angle `theta` from the axis as (Beranek & Mellow Eq. (4.42))
+polar angle `theta` from the axis as (Beranek & Mellow Eq. (13.102), PDF
+page 628, printed p. 628)
 
 $$
 D(\theta) = \frac{2 J_1(ka \sin\theta)}{ka \sin\theta}, \qquad D(0) = 1
@@ -65,16 +68,30 @@ $ka > 3.8317$. The **directivity factor** `Q` (on-axis intensity over
 the
 intensity of a point source of equal power radiating into the full sphere) and
 the **directivity index** $DI = 10 \log_{10} Q$ follow from integrating
-$|D|^2$ over the radiating hemisphere,
+$|D|^2$ over the radiating hemisphere (Beranek & Mellow Eq. (4.142), PDF
+page 197, printed p. 192),
 
 $$
-Q = \frac{2}{\int_0^{\pi/2} |D(\theta)|^2 \sin\theta \, d\theta}
+Q = \frac{2}{\int_0^{\pi/2} |D(\theta)|^2 \sin\theta \, d\theta} = \frac{(ka)^2}{R_1(2ka)}
 $$
 
-which tends to $Q = 2$ ($DI = 3.01$ dB, the half-space baffle
-gain) at low
-`ka` and to $Q \sim (ka)^2$ ($DI \sim 20 \log_{10} ka$) at
-high `ka`.
+The integral is the power the piston radiates, so it closes on the radiation
+resistance: the right-hand side is Eq. (4.143), on the same page, with
+$D(0) = 1$ and the specific radiation resistance
+$\rho c R_1(2ka)$ of Eq. (13.117). The
+library evaluates that closed form, with no quadrature. Below $ka = 1$
+the ratio $R_1(2ka) / (ka)^2$ is summed from its power series, which the
+series of $J_1$ (Eq. (A2.71), PDF page 842, printed p. 844) gives term
+by term,
+
+$$
+\frac{R_1(2ka)}{(ka)^2} = \sum_{m=0}^{\infty} \frac{(-1)^m (ka)^{2m}}{(m+1)!\,(m+2)!} = \frac{1}{2} - \frac{(ka)^2}{12} + \frac{(ka)^4}{144} - \dots
+$$
+
+because $1 - 2 J_1(x)/x$ subtracts two nearly equal numbers there and
+loses digits as $x^2$ shrinks. `Q` tends to 2 ($DI = 3.01$ dB,
+the half-space baffle gain) at low `ka` and to $(ka)^2$
+($DI \sim 20 \log_{10} ka$) at high `ka`.
 
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 
@@ -105,7 +122,8 @@ piston_directivity(
 Far-field directivity $D = 2 J_1(ka \sin\theta) / (ka \sin\theta)$.
 
 The pressure amplitude of a baffled circular piston relative to its
-on-axis value (Beranek & Mellow Eq. (4.42)), normalized so
+on-axis value (Beranek & Mellow Eq. (13.102), PDF page 628, printed
+p. 628), normalized so
 $D(0) = 1$.
 
 **Parameters**
@@ -137,7 +155,8 @@ Far-field directivity pattern of one or more baffled circular pistons.
 
 Samples the directivity
 $D(\theta) = 2 J_1(ka \sin\theta) / (ka \sin\theta)$
-(Beranek & Mellow Eq. (4.42)) at every `ka` over a polar-angle grid and
+(Beranek & Mellow Eq. (13.102), PDF page 628, printed p. 628) at every
+`ka` over a polar-angle grid and
 bundles it into a [`PistonDirectivity`](/reference/api/electroacoustics/piston/#pistondirectivity) that exposes `.plot()`. The
 main lobe narrows as `ka` grows; its first null appears once `ka` passes
 the first zero of `J1` ($ka \sin\theta = 3.8317$).
@@ -173,7 +192,8 @@ Piston reactance function $X_1(x) = 2 H_1(x) / x$ (`H1` Struve
 order 1).
 
 The imaginary part of the normalized radiation impedance of a baffled
-circular piston (Beranek & Mellow Eq. (4.30)). It rises as
+circular piston (Beranek & Mellow Eq. (13.118), PDF page 635, printed
+p. 635). It rises as
 $(8 / 3\pi) ka$ (mass-like) at low $x = 2ka$ and decays to 0
 at high `x`.
 
@@ -206,9 +226,13 @@ piston_resistance(x: NumericArrayLike) -> float | NDArray[np.float64]
 Piston resistance function $R_1(x) = 1 - 2 J_1(x) / x$.
 
 The real part of the normalized radiation impedance of a baffled circular
-piston, as a function of $x = 2ka$ (Beranek & Mellow Eq. (4.30)).
+piston, as a function of $x = 2ka$ (Beranek & Mellow Eq. (13.117),
+PDF page 635, printed p. 635).
 It rises as $x^2 / 8 = (ka)^2 / 2$ at low `x` and tends to 1 at
-high `x`.
+high `x`. Up to $x = 2$ it is summed from its power series
+(Beranek & Mellow Eq. (A2.71), PDF page 842, printed p. 844), because the
+difference
+$1 - 2 J_1(x) / x$ loses its digits as `x` shrinks.
 
 **Parameters**
 
@@ -239,8 +263,8 @@ Far-field directivity pattern of a baffled circular piston.
 
 Bundles the far-field directivity
 $D(\theta) = 2 J_1(ka \sin\theta) / (ka \sin\theta)$ (Beranek &
-Mellow
-Eq. (4.42)) of one or more baffled circular pistons over a shared
+Mellow Eq. (13.102), PDF page 628, printed p. 628) of one or more baffled
+circular pistons over a shared
 polar-angle grid, so the classic beam pattern can be drawn with
 `plot`. The maths is [`piston_directivity`](/reference/api/electroacoustics/piston/#piston_directivity); this is a thin,
 plottable bundle around it.
@@ -413,7 +437,7 @@ Radiation impedance and directivity of a baffled circular piston.
 | `radiation_resistance` | Mechanical radiation resistance $\rho c S R_1$, N s/m. |
 | `radiation_reactance` | Mechanical radiation reactance $\rho c S X_1$, N s/m. |
 | `radiation_mass` | Low-frequency accreted air mass $M_\mathrm{r} = 8 \rho a^3/3$, kg (a single value; the mass limit of `radiation_reactance / omega`). |
-| `directivity_index` | Directivity index $DI = 10 \log_{10} Q$, dB. |
+| `directivity_index` | Directivity index $DI = 10 \log_{10} Q$, dB, with $Q = (ka)^2 / R_1(2ka)$. |
 | `angles_rad` | Polar angles of `directivity`, rad, or `None` if not requested. |
 | `directivity` | Far-field directivity $D(\theta)$ as a `(n_freq, n_angle)` array, or `None` if `angles_rad` was not given. |
 | `radius` | Piston radius `a`, m. |

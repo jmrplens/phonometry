@@ -295,19 +295,23 @@ il.plot()                           # insertion loss vs frequency
 **Exact rigid half-plane.** With `method="exact"` the wave-theoretic insertion
 loss of a rigid thin screen is used: the compact Fresnel-integral form of the
 MacDonald / Hadden & Pierce solution (Attenborough Eqs. 9.19-9.20), built from
-the auxiliary Fresnel functions. It gives 6 dB at the shadow boundary (the
-field is exactly halved, the flat-wedge limit) and tracks Kurze-Anderson through
-the shadow zone.
+the auxiliary Fresnel functions. At the shadow boundary the direct term alone
+halves the field, 6 dB, and the term of the source's image in the screen adds
+to it, the less the farther source and receiver are from the edge and the
+higher the frequency, so the loss sits under 6 dB: 5.86 dB at 500 Hz with the
+edge 1 mm above the sight line midway along 100 m. Behind the 4 m screen of this page
+it runs 2 dB to 3 dB above Kurze-Anderson, and deep in the shadow it tends to
+the edge-diffracted asymptote of Attenborough Eq. 9.13.
 
 **Thick barriers.** A `thickness_m` (top width $e$) moves the second diffraction
 edge downstream and lengthens the diffracted path to $A + e + B$, the double-edge
 Fresnel number $N = (2/\lambda)(A + B + e - d)$ of Bies Eq. 5.157. The
 improvement is monotone but it is small, and the reason is geometric: $B$ is now
 measured from the *far* edge, so most of what the top width adds it also gives
-back. On the 4 m screen of this page, a 4 m top width is worth **0.08 dB** at
-500 Hz and 0.14 dB at 8 kHz; even 30 m of width only reaches 1.2 dB.
+back. On the 4 m screen of this page, a 4 m top width is worth **0.11 dB** at
+500 Hz and 0.14 dB at 8 kHz; even 30 m of width only reaches 1.5 dB at 500 Hz.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/barrier_thickness_gain_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/barrier_thickness_gain.svg" alt="Two panels on what a thick barrier buys over a thin screen of the same height, for a 4 m barrier 50 m from a 1 m source with the receiver 1.5 m high at 100 m. Left: the insertion-loss gain over the thin screen against top width from 0 to 30 m at 250 Hz, 500 Hz and 1 kHz, staying below 1.5 dB across the whole sweep. Right: the same comparison run through the ISO 9613-2 screening term, where the double-diffraction factor C3 adds several decibels for the same widths, with the difference between the two answers annotated" width="90%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/barrier_thickness_gain_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/barrier_thickness_gain.svg" alt="Two panels on what a thick barrier buys over a thin screen of the same height, for a 4 m barrier 50 m from a 1 m source with the receiver 1.5 m high at 100 m. Left: the insertion-loss gain over the thin screen against top width from 0 to 30 m at 250 Hz, 500 Hz and 1 kHz, staying below 2 dB across the whole sweep. Right: the same comparison run through the ISO 9613-2 screening term, where the double-diffraction factor C3 adds several decibels for the same widths, with the difference between the two answers annotated" width="90%"></picture>
 
 *The path-length effect alone is worth a fraction of a decibel at road-traffic
 distances. ISO 9613-2 credits a well-separated double edge with a separate
@@ -362,18 +366,19 @@ il.plot()
 ```
 
 The three models side by side on the same geometry tell the whole story: the
-Kurze-Anderson fit and the exact half-plane track each other to within about
-1.5 dB across two decades of Fresnel number, while the coherent ground model
+exact half-plane runs 2.0 dB to 2.9 dB above the Kurze-Anderson fit across two
+decades of Fresnel number, while the coherent ground model
 swings tens of decibels around them, up where the barrier removes the
 ground-effect dip of the unscreened path, down where the four diffracted paths
 interfere destructively.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/barrier_insertion_loss_methods_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/barrier_insertion_loss_methods.svg" alt="Barrier insertion loss against frequency on a log axis for a 4 m screen between a 1 m source at 50 m and a 1.5 m receiver at 100 m. The dashed Kurze-Anderson curve and the solid exact rigid half-plane curve rise together from about 6 dB at 50 Hz to 19 dB at 5 kHz, never more than about 1.5 dB apart; the coherent four-path ground curve oscillates around them, peaking above 45 dB near 230 Hz where the unscreened ground dip is removed and falling below minus 10 dB near 550 Hz, with the dotted Kurze-Anderson 5 dB grazing-limit line underneath" width="90%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/barrier_insertion_loss_methods_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/barrier_insertion_loss_methods.svg" alt="Barrier insertion loss against frequency on a log axis for a 4 m screen between a 1 m source at 50 m and a 1.5 m receiver at 100 m. The dashed Kurze-Anderson curve rises from about 6 dB at 50 Hz to 19 dB at 5 kHz and the solid exact rigid half-plane curve runs 2 to 3 dB above it, from about 8 dB to 22 dB; the coherent four-path ground curve oscillates around them, peaking above 50 dB near 210 Hz where the unscreened ground dip is removed and falling below minus 8 dB near 545 Hz, with the dotted Kurze-Anderson 5 dB grazing-limit line underneath" width="90%"></picture>
 
-*The two thin-screen models never separate by more than about 1.5 dB, so the
-choice between them barely matters. The coherent ground curve is a different
-kind of object: it swings from above +45 dB near 230 Hz, where the barrier
-removes the unscreened path's own ground dip, to below −10 dB near 550 Hz, where
+*The two thin-screen models stay 2 dB to 3 dB apart, the rigid half-plane
+above: Kurze-Anderson is a fit to Maekawa's chart, not to the wave solution.
+The coherent ground curve is a different
+kind of object: it swings from above +50 dB near 210 Hz, where the barrier
+removes the unscreened path's own ground dip, to below −8 dB near 545 Hz, where
 the four diffracted paths cancel. Both extremes are narrowband and neither is a
 design value.*
 
@@ -478,19 +483,20 @@ ground raises `ValueError`.
 
 ### Choosing a model, and what none of them models
 
-**Which one to use.** Kurze-Anderson for an octave-band engineering estimate,
-where its ±1.5 dB against the exact solution is far inside the uncertainty of
-everything else in the chain. The exact rigid half-plane when the behaviour near
-the shadow boundary matters (it gives 6 dB there against Kurze-Anderson's 5 dB,
-and the 6 dB is the physically correct halved field). The coherent four-path
+**Which one to use.** Kurze-Anderson for an octave-band engineering estimate:
+it follows Maekawa's chart within about 1.5 dB, and runs 2 dB to 3 dB under
+the exact rigid half-plane behind the screen of this page. The exact rigid half-plane when the wave
+solution itself is the question, or the behaviour near the shadow boundary
+(under 6 dB there against Kurze-Anderson's 5 dB, the direct term alone
+halving the field). The coherent four-path
 model only when the narrowband interference structure is the question: never
 raw as a design value.
 
 **The coherent curve must be averaged before it means anything.** It is a
 coherent, narrowband, fully deterministic result. Real atmospheric turbulence
 decorrelates the four paths, a real source has bandwidth, and a real receiver
-moves; all three wash out the extremes. A +45 dB narrowband insertion loss is
-not a barrier that removes 45 dB, it is a frequency at which the *unscreened*
+moves; all three wash out the extremes. A +50 dB narrowband insertion loss is
+not a barrier that removes 50 dB, it is a frequency at which the *unscreened*
 path happened to sit in its own ground dip. Band-average the curve, or read it
 as structure rather than as a level.
 

@@ -113,8 +113,10 @@ ECMA418_2_ROUGHNESS_C_R = 0.0180685
 # Fluctuation strength: Clause 9 defines the reference as a 1 kHz carrier,
 # 100 % AM at 4 Hz, with "a sound pressure level of 60 dB" -- the OVERALL RMS
 # level, same convention as roughness -> 1.0 vacil_HMS. With the tabulated
-# c_F = 0.003840572 (not reverse-fit) the chain reproduces this anchor to
-# 0.9931 vacil_HMS for a 5 s signal (0.9957 at 8 s, converged 0.9958 by 12 s).
+# c_F = 0.003840572 (not reverse-fit) the chain reads 0.99579 vacil_HMS in
+# the steady state, from a 12 s signal on (0.9931 for 5 s and 0.99572 for 8 s,
+# while the 90th percentile is still on the rise of Formula 168): 0.42 % low,
+# outside the 0.25 % footnote 47 allows c_F.
 # A fluctuation strength is prominent when the single value F exceeds
 # 0.2 vacil_HMS (Clause 9.2, PDF page 61, folio 51).
 ECMA418_2_FLUCTUATION_1KHZ_4HZ_60DB_VACIL = 1.0

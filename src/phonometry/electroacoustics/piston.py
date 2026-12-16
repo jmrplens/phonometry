@@ -22,7 +22,8 @@ Bies, Hansen & Howard, *Engineering Noise Control* 5th ed.).
 where :math:`k = \omega / c` is the wavenumber, :math:`\rho c` the
 characteristic
 impedance of air and ``S`` the piston area. The dimensionless **piston
-resistance** and **reactance** functions are (Beranek & Mellow Eq. (4.30))
+resistance** and **reactance** functions are (Beranek & Mellow Eqs. (13.117),
+(13.118), PDF page 635, printed p. 635)
 
 .. math::
 
@@ -38,7 +39,8 @@ function, both of order one, evaluated at :math:`x = 2ka`.
   mass-like,
   :math:`X_\mathrm{r} = \rho c S X_1 = \omega M_\mathrm{r}` with the **radiation (accreted)
   mass** :math:`M_\mathrm{r} = 8 \rho a^3 / 3`
-  (Beranek & Mellow Eq. (4.32)): the piston drags an extra
+  (Beranek & Mellow Eq. (4.151), PDF page 205, printed p. 200): the piston
+  drags an extra
   :math:`8 \rho a^3 / 3` of
   air, equivalent to a layer :math:`8a / 3\pi` thick over its face.
 * **High frequency** (:math:`ka \gg 1`): :math:`R_1 \to 1` and
@@ -48,7 +50,8 @@ function, both of order one, evaluated at :math:`x = 2ka`.
   air loads it purely resistively.
 
 **Directivity.** The far-field pressure of the baffled piston varies with the
-polar angle ``theta`` from the axis as (Beranek & Mellow Eq. (4.42))
+polar angle ``theta`` from the axis as (Beranek & Mellow Eq. (13.102), PDF
+page 628, printed p. 628)
 
 .. math::
 
@@ -62,20 +65,38 @@ once
 the
 intensity of a point source of equal power radiating into the full sphere) and
 the **directivity index** :math:`DI = 10 \log_{10} Q` follow from integrating
-:math:`|D|^2` over the radiating hemisphere,
+:math:`|D|^2` over the radiating hemisphere (Beranek & Mellow Eq. (4.142), PDF
+page 197, printed p. 192),
 
 .. math::
 
    Q = \frac{2}{\int_0^{\pi/2} |D(\theta)|^2 \sin\theta \, d\theta}
+     = \frac{(ka)^2}{R_1(2ka)}
 
-which tends to :math:`Q = 2` (:math:`DI = 3.01` dB, the half-space baffle
-gain) at low
-``ka`` and to :math:`Q \sim (ka)^2` (:math:`DI \sim 20 \log_{10} ka`) at
-high ``ka``.
+The integral is the power the piston radiates, so it closes on the radiation
+resistance: the right-hand side is Eq. (4.143), on the same page, with
+:math:`D(0) = 1` and the specific radiation resistance
+:math:`\rho c R_1(2ka)` of Eq. (13.117). The
+library evaluates that closed form, with no quadrature. Below :math:`ka = 1`
+the ratio :math:`R_1(2ka) / (ka)^2` is summed from its power series, which the
+series of :math:`J_1` (Eq. (A2.71), PDF page 842, printed p. 844) gives term
+by term,
+
+.. math::
+
+   \frac{R_1(2ka)}{(ka)^2}
+     = \sum_{m=0}^{\infty} \frac{(-1)^m (ka)^{2m}}{(m+1)!\,(m+2)!}
+     = \frac{1}{2} - \frac{(ka)^2}{12} + \frac{(ka)^4}{144} - \dots
+
+because :math:`1 - 2 J_1(x)/x` subtracts two nearly equal numbers there and
+loses digits as :math:`x^2` shrinks. ``Q`` tends to 2 (:math:`DI = 3.01` dB,
+the half-space baffle gain) at low ``ka`` and to :math:`(ka)^2`
+(:math:`DI \sim 20 \log_{10} ka`) at high ``ka``.
 """
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, overload
 
@@ -114,6 +135,37 @@ __all__ = [
 _RHO_AIR = 1.206
 _C_AIR = 343.0
 
+#: Upper end of the ``ka`` range over which :math:`R_1(2ka)` and the
+#: directivity factor are summed from the power series of
+#: :math:`R_1(2ka) / (ka)^2` rather than from :math:`1 - 2 J_1(x) / x`. The
+#: subtraction loses about :math:`8 \varepsilon / x^2` of relative accuracy, so
+#: it is already 1e-8 off at ``x = 2ka = 3.7e-4`` and has no correct digit
+#: left below ``x = 3e-8``; at ``ka = 1`` both forms are within one rounding of
+#: each other, and the alternating series has no cancellation to speak of there.
+_SERIES_KA_LIMIT = 1.0
+
+#: Coefficients :math:`(-1)^m / ((m+1)!\,(m+2)!)` of the power series of
+#: :math:`R_1(2ka) / (ka)^2` in :math:`(ka)^2`, from the series of
+#: :math:`J_1` (Beranek & Mellow Eq. (A2.71), PDF page 842, printed p. 844),
+#: lowest order first. Twelve
+#: terms: on the range the series serves, :math:`(ka)^2 \le 1`, the first term
+#: left out is below :math:`1 / (13!\,14!) = 1.8 \times 10^{-21}`, far under
+#: the rounding of the leading :math:`1/2`.
+_RESISTANCE_SERIES = tuple(
+    (-1.0) ** m / (math.factorial(m + 1) * math.factorial(m + 2)) for m in range(12)
+)
+
+
+def _resistance_over_ka_squared(ka: NDArray[np.float64]) -> NDArray[np.float64]:
+    r""":math:`R_1(2ka) / (ka)^2` by its power series, for :math:`0 \le ka \le 1`.
+
+    The ratio tends to 1/2 as ``ka`` tends to 0, where :math:`R_1` itself
+    vanishes, so it is exact at ``ka = 0`` and never divides.
+    """
+    return np.asarray(
+        np.polynomial.polynomial.polyval(ka * ka, _RESISTANCE_SERIES), dtype=np.float64
+    )
+
 
 @overload
 def piston_resistance[S: RealScalar](x: S) -> float: ...
@@ -131,9 +183,13 @@ def piston_resistance(x: NumericArrayLike) -> float | NDArray[np.float64]:
     r"""Piston resistance function :math:`R_1(x) = 1 - 2 J_1(x) / x`.
 
     The real part of the normalized radiation impedance of a baffled circular
-    piston, as a function of :math:`x = 2ka` (Beranek & Mellow Eq. (4.30)).
+    piston, as a function of :math:`x = 2ka` (Beranek & Mellow Eq. (13.117),
+    PDF page 635, printed p. 635).
     It rises as :math:`x^2 / 8 = (ka)^2 / 2` at low ``x`` and tends to 1 at
-    high ``x``.
+    high ``x``. Up to :math:`x = 2` it is summed from its power series
+    (Beranek & Mellow Eq. (A2.71), PDF page 842, printed p. 844), because the
+    difference
+    :math:`1 - 2 J_1(x) / x` loses its digits as ``x`` shrinks.
 
     :param x: Argument :math:`x = 2ka` (scalar or array), dimensionless.
     :return: ``R1(x)``; a ``float`` for a number; an array for a sequence or an array, a
@@ -144,11 +200,16 @@ def piston_resistance(x: NumericArrayLike) -> float | NDArray[np.float64]:
     if np.any(arr < 0.0) or not np.all(np.isfinite(arr)):
         msg = "'x' must be non-negative and finite."
         raise ValueError(msg)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        out = 1.0 - 2.0 * special.j1(arr) / arr
-    # J1(x)/x -> 1/2 as x -> 0, so R1 -> 0; the input is validated finite, so
-    # the 0/0 at x = 0 is the only non-finite point and is set to that limit.
-    out = np.where(np.isfinite(out), out, 0.0)
+    ka = 0.5 * arr
+    small = ka <= _SERIES_KA_LIMIT
+    # Each branch is evaluated on the whole array, so the other branch's
+    # points are moved to a harmless argument first: the closed form never
+    # sees x = 0 and the series never sees a ka it does not converge fast at.
+    series_ka = np.where(small, ka, 0.0)
+    closed_x = np.where(small, 1.0, arr)
+    series = series_ka * series_ka * _resistance_over_ka_squared(series_ka)
+    closed = 1.0 - 2.0 * special.j1(closed_x) / closed_x
+    out = np.where(small, series, closed)
     return as_float_or_array(out, like=(x,))
 
 
@@ -169,7 +230,8 @@ def piston_reactance(x: NumericArrayLike) -> float | NDArray[np.float64]:
     order 1).
 
     The imaginary part of the normalized radiation impedance of a baffled
-    circular piston (Beranek & Mellow Eq. (4.30)). It rises as
+    circular piston (Beranek & Mellow Eq. (13.118), PDF page 635, printed
+    p. 635). It rises as
     :math:`(8 / 3\pi) ka` (mass-like) at low :math:`x = 2ka` and decays to 0
     at high ``x``.
 
@@ -218,7 +280,8 @@ def piston_directivity(
     r"""Far-field directivity :math:`D = 2 J_1(ka \sin\theta) / (ka \sin\theta)`.
 
     The pressure amplitude of a baffled circular piston relative to its
-    on-axis value (Beranek & Mellow Eq. (4.42)), normalized so
+    on-axis value (Beranek & Mellow Eq. (13.102), PDF page 628, printed
+    p. 628), normalized so
     :math:`D(0) = 1`.
 
     :param ka: Wavenumber-radius product ``ka`` (scalar or array).
@@ -268,8 +331,8 @@ class PistonDirectivity(OwnsArrays):
 
     Bundles the far-field directivity
     :math:`D(\theta) = 2 J_1(ka \sin\theta) / (ka \sin\theta)` (Beranek &
-    Mellow
-    Eq. (4.42)) of one or more baffled circular pistons over a shared
+    Mellow Eq. (13.102), PDF page 628, printed p. 628) of one or more baffled
+    circular pistons over a shared
     polar-angle grid, so the classic beam pattern can be drawn with
     :meth:`plot`. The maths is :func:`piston_directivity`; this is a thin,
     plottable bundle around it.
@@ -351,7 +414,8 @@ def piston_directivity_pattern(
 
     Samples the directivity
     :math:`D(\theta) = 2 J_1(ka \sin\theta) / (ka \sin\theta)`
-    (Beranek & Mellow Eq. (4.42)) at every ``ka`` over a polar-angle grid and
+    (Beranek & Mellow Eq. (13.102), PDF page 628, printed p. 628) at every
+    ``ka`` over a polar-angle grid and
     bundles it into a :class:`PistonDirectivity` that exposes ``.plot()``. The
     main lobe narrows as ``ka`` grows; its first null appears once ``ka`` passes
     the first zero of ``J1`` (:math:`ka \sin\theta = 3.8317`).
@@ -399,21 +463,27 @@ def piston_directivity_pattern(
 
 
 def _directivity_index(ka: NDArray[np.float64]) -> NDArray[np.float64]:
-    r"""Directivity index :math:`DI = 10 \log_{10} Q` per ``ka`` by
-    hemisphere quadrature.
+    r"""Directivity index :math:`DI = 10 \log_{10} Q` per ``ka``, in closed form.
 
-    :math:`Q = 2 / \int_0^{\pi/2} \lvert D \rvert^2 \sin\theta \,
-    d\theta` (radiation into the half-space in front of the baffle). Uses
-    a fine trapezoid grid; :math:`ka \to 0` gives the half-space baffle
-    gain :math:`DI = 10 \log_{10} 2 = 3.01` dB and high ``ka`` tends to
-    :math:`Q = (ka)^2` (:math:`DI = 20 \log_{10} ka`).
+    :math:`Q = (ka)^2 / R_1(2ka)` (Beranek & Mellow Eq. (4.143), PDF page 197,
+    printed p. 192, with the specific radiation resistance of Eq. (13.117),
+    PDF page 635, printed p. 635), which equals the hemisphere integral
+    :math:`2 / \int_0^{\pi/2} \lvert D \rvert^2 \sin\theta \, d\theta` of
+    Eq. (4.142) on the same page as Eq. (4.143). Up to :math:`ka = 1` the ratio
+    :math:`R_1(2ka) / (ka)^2` comes from its power series, so ``Q`` is 2 at
+    ``ka = 0`` exactly (:math:`DI = 10 \log_{10} 2 = 3.01` dB, the half-space
+    baffle gain) and keeps every digit just above it. Beyond it
+    :math:`DI = 20 \log_{10} ka - 10 \log_{10} R_1(2ka)`, which tends to
+    :math:`20 \log_{10} ka` as :math:`R_1 \to 1`.
     """
-    theta = np.linspace(0.0, 0.5 * np.pi, 2001)
-    sin_t = np.sin(theta)
-    d = np.asarray(piston_directivity(ka[:, None], theta[None, :]), dtype=np.float64)
-    integrand = d**2 * sin_t[None, :]
-    integral = np.trapezoid(integrand, theta, axis=-1)
-    return np.asarray(10.0 * np.log10(2.0 / integral), dtype=np.float64)
+    small = ka <= _SERIES_KA_LIMIT
+    series_ka = np.where(small, ka, 0.0)
+    closed_ka = np.where(small, 1.0, ka)
+    series = -10.0 * np.log10(_resistance_over_ka_squared(series_ka))
+    closed = 20.0 * np.log10(closed_ka) - 10.0 * np.log10(
+        np.asarray(piston_resistance(2.0 * closed_ka), dtype=np.float64)
+    )
+    return np.asarray(np.where(small, series, closed), dtype=np.float64)
 
 
 @dataclass(frozen=True)
@@ -434,7 +504,7 @@ class RadiatingPistonResult(OwnsArrays):
         :math:`M_\mathrm{r} = 8 \rho a^3/3`, kg (a single value; the mass limit of
         ``radiation_reactance / omega``).
     :ivar directivity_index: Directivity index
-        :math:`DI = 10 \log_{10} Q`, dB.
+        :math:`DI = 10 \log_{10} Q`, dB, with :math:`Q = (ka)^2 / R_1(2ka)`.
     :ivar angles_rad: Polar angles of ``directivity``, rad, or ``None`` if not
         requested.
     :ivar directivity: Far-field directivity :math:`D(\theta)` as a

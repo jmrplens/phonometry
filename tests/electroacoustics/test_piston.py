@@ -3,10 +3,14 @@
 
 Oracles are the exact closed forms (``R1 = 1 - 2 J1(x)/x``, ``X1 = 2 H1(x)/x``
 with ``x = 2ka``), their low- and high-frequency limits (Eqs. (13.117),
-(13.118), radiation mass Eq. (4.151)), the first directivity null at the first
-zero of ``J1`` (3.8317), and the half-space baffle directivity index of 3.01 dB
-at ``ka -> 0``. Point values were cross-checked against scipy in the source
-extraction.
+(13.118), PDF page 635, printed p. 635; radiation mass Eq. (4.151), PDF page
+205, printed p. 200), the first directivity null at the first zero of ``J1``
+(3.8317), and the half-space baffle directivity index of 3.01 dB at
+``ka -> 0``. Point values were cross-checked against scipy in the source
+extraction. The directivity index, which the library takes in closed form from
+Eq. (4.143), is held to the hemisphere integral of Eq. (4.142), both on PDF
+page 197, printed p. 192, summed by an adaptive quadrature that shares no code
+with it.
 """
 
 from __future__ import annotations
@@ -16,7 +20,7 @@ import math
 
 import numpy as np
 import pytest
-from scipy import special
+from scipy import integrate, special
 
 from phonometry import electroacoustics
 
@@ -104,6 +108,66 @@ def test_directivity_index_half_space_limit() -> None:
     # DI -> 10 log10(2) = 3.01 dB as ka -> 0 (radiation into the half-space).
     res = electroacoustics.radiating_piston(0.01, [1.0])
     assert res.directivity_index[0] == pytest.approx(3.0103, abs=1e-3)
+
+
+def test_directivity_index_matches_the_hemisphere_integral() -> None:
+    # Eq. (4.142) of Beranek & Mellow 2e: Q = 2 / int_0^(pi/2) D^2 sin(theta),
+    # summed by QUADPACK on its own Bessel calls, against the closed form
+    # Q = (ka)^2 / R1(2ka) of Eq. (4.143) the library evaluates. The range runs
+    # from the ka of the conformance row (a = 0.01 m at 1 Hz) to ka = 100,
+    # where the main lobe is 2.2 degrees wide.
+    c, a = 343.0, 0.01
+    ka = np.geomspace(1.8e-4, 100.0, 40)
+    result = electroacoustics.radiating_piston(
+        a, ka * c / (2.0 * math.pi * a), speed_of_sound=c
+    )
+
+    def integrand(theta: float, ka_value: float) -> float:
+        u = ka_value * math.sin(theta)
+        d = 2.0 * special.j1(u) / u if u > 0.0 else 1.0
+        return d * d * math.sin(theta)
+
+    for i, ka_value in enumerate(result.ka):
+        integral, abserr = integrate.quad(
+            integrand,
+            0.0,
+            0.5 * math.pi,
+            args=(ka_value,),
+            epsabs=0.0,
+            epsrel=1e-13,
+            limit=400,
+        )
+        expected = 10.0 * math.log10(2.0 / integral)
+        # The quadrature's own error bound carried into dB, plus eight
+        # roundings of the level itself: at most 4e-13 dB over this range,
+        # where a 2001-point trapezoid is 2.2e-7 dB high at the smallest ka
+        # and 1.1e-3 dB high at the largest.
+        tolerance = 10.0 * math.log10(math.e) * abserr / integral + 8.0 * float(
+            np.spacing(expected)
+        )
+        assert abs(result.directivity_index[i] - expected) <= tolerance, ka_value
+
+
+def test_directivity_index_is_exactly_the_half_space_value_at_vanishing_ka() -> None:
+    # Q = 2 at ka = 0: the series of R1(2ka) / (ka)^2 starts at 1/2, so a ka
+    # whose square vanishes beside 1/2 gives 10 lg 2 with no quotient 0 / 0.
+    result = electroacoustics.radiating_piston(1e-12, [1e-3, 1.0])
+    assert np.all(np.isfinite(result.directivity_index))
+    np.testing.assert_allclose(
+        result.directivity_index, 10.0 * math.log10(2.0), rtol=0.0, atol=1e-15
+    )
+
+
+def test_resistance_keeps_its_digits_at_small_argument() -> None:
+    # R1(x) = x^2/8 - x^4/192 + x^6/9216 - ..., the series of J1 in
+    # Eq. (A2.71). At x <= 3.7e-4 the third term is below 2e-17 of the first,
+    # so the two-term sum is R1 to the last bit; 1 - 2 J1(x)/x was 1.3e-8 off
+    # at x = 3.66e-4 and came out negative at x = 1e-8.
+    x = np.array([1e-8, 1e-6, 1e-4, 3.66e-4])
+    expected = x**2 / 8.0 - x**4 / 192.0
+    np.testing.assert_allclose(
+        electroacoustics.piston_resistance(x), expected, rtol=4e-16, atol=0.0
+    )
 
 
 def test_directivity_index_high_ka() -> None:

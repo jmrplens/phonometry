@@ -3215,7 +3215,7 @@ _ES_EXACT = {
     "Coherent two-ray closed form": "Forma cerrada coherente de dos rayos",
     "+6 dB (coherent sum)": "+6 dB (suma coherente)",
     "Residual [dB]": "Residuo [dB]",
-    "dotted lines: ±0.6 dB": "líneas de puntos: ±0,6 dB",
+    "dotted lines: ±0.2 dB": "líneas de puntos: ±0,2 dB",
     # CNOSSOS-EU road corrections, gradient, surfaces and rail figures (FL3).
     "Air temperature (2.2.10)": "Temperatura del aire (2.2.10)",
     r"Air temperature $\tau$ [°C]": r"Temperatura del aire $\tau$ [°C]",

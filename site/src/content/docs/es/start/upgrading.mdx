@@ -15,7 +15,11 @@ contra la 4.0.0rc1, el arreglo evidente es el equivocado, y tres de esos cuatro
 cambian un número sin levantar nada. Pasar a la 4.1.0 o a una posterior cambia
 unos cuantos más, también sin levantar nada, porque los corrigió: sobre todo la
 sonoridad de Moore-Glasberg, como cuenta
-[la última sección](#lo-que-corrigio-la-410).
+[la sección de la 4.1.0](#lo-que-corrigio-la-410). La 4.2 recalcula el análisis
+del decaimiento de una respuesta al impulso, la barrera exacta, la ecuación
+parabólica de la atmósfera, la sonoridad ECMA-418-2 y el término atmosférico
+de la cadena de rotorcraft, cada uno en una sección propia al final de la
+página.
 
 ## La regla única: los imports bajan un nivel
 
@@ -3332,3 +3336,67 @@ que decae menos de 30 dB y por una cuyo decaimiento no se distingue de su
 ruido; `room.AuditoriumWarning` se emite por un inicio del sonido directo
 que no se pudo encontrar y por una referencia de campo libre a menos de
 30 dB de su ruido.
+
+## Después de la 4.0: la barrera exacta de la 4.2
+
+La barrera exacta de pantalla fina de la 4.1.0 omitía el factor 2 bajo la
+raíz cuadrada de la Ec. (9.19d) de Attenborough, así que cada frecuencia leía
+la pérdida por inserción que la Ec. (9.19) da una octava más abajo. La 4.2
+toma el argumento tal como está impreso. Los tamaños de abajo están medidos,
+la 4.1.0 frente a la 4.2, y la
+[guía de efecto suelo y barreras](/es/environment/propagation/ground-barriers/)
+dice en qué se apoya el método.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `environment.barrier_insertion_loss(method="exact")` | en cada frecuencia, lo que la Ec. (9.19) de Attenborough da una octava más abajo | sin suelo, más alta hasta en 10 lg 2 = 3,01 dB, tanto más cuanto más metido en la sombra está el receptor: entre 0,02 dB y 0,2 dB en las bandas de octava de 63 Hz a 8 kHz con el borde 1 mm por encima de la línea de visión, a mitad de 100 m, y entre 1,0 dB y 3,0 dB tras la pantalla de 4 m de la guía (fuente a 1 m de altura, pantalla a 50 m, receptor a 1,5 m de altura a 100 m), cuya media en esas bandas sube de 12,9 dB a 15,0 dB. Lo mismo con un ancho superior de 4 m (`thickness_m`); sobre pradera (`ground_flow_resistivity_pa_s_m2=2e5`) las bandas se mueven entre −2,0 dB y +3,0 dB |
+
+`method="kurze_anderson"` no se mueve.
+
+## Después de la 4.0: la ecuación parabólica de la atmósfera de la 4.2
+
+`environment.atmospheric_parabolic_equation` toma el polo del coeficiente de
+reflexión del suelo en forma cerrada, de modo que el nivel ya no depende de
+cómo muestrea ese polo la malla de números de onda, que donde más lo movía era
+sobre un suelo duro, y su resultado guarda todas las alturas de la malla. Los
+tamaños de abajo están medidos, la 4.1.0 frente a la 4.2, y la
+[guía de refracción atmosférica](/es/environment/propagation/atmospheric-refraction/)
+dice en qué se apoya el método.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `environment.atmospheric_parabolic_equation` | a 500 Hz, con fuente y receptor a 2 m, el nivel a 500 m sobre un suelo rígido ($Z = 10^6$) quedaba 0,40 dB bajo con una malla de 150 m y 2,18 dB bajo con una de 20 m; sobre $Z = 100 + 100i$ quedaba 4,8 dB bajo con una malla de 40 m, y sobre $Z = 1000 + 1000i$ crecía sin límite, hasta 187 dB, con una malla de 150 m; a 343 Hz con una malla de 150 m, un suelo de $Z = 3$ quedaba 34 dB alto a 250 m | a 0,01 dB de la forma cerrada en los cinco |
+| `AtmosphericPEResult.level_at_height` y `heights_m` | el campo se guardaba en unas 400 alturas y el nivel era el de la más cercana: con una malla de 600 m a 250 Hz, un receptor a 1 m leía el nivel a 1,44 m, 0,34 dB fuera | se guardan todas las alturas de la malla y el nivel entre dos se interpola en amplitud relativa, la presión sobre la presión en campo libre. `relative_level` crece con ello, y en la malla por defecto, cuyos pasos siguen a la longitud de onda, con el cuadrado de la frecuencia: unos 70 MB a 1 kHz, donde ocupaba 10 MB, y 1,1 GB a 4 kHz y 4,4 GB a 8 kHz, donde ocupaba 75 MB. Un `max_range` o un `max_height_m` menores lo acotan |
+
+## Después de la 4.0: la sonoridad ECMA-418-2 de la 4.2
+
+`psychoacoustics.loudness_ecma` normalizaba la autocorrelación de cada banda con la
+constante de la fórmula (29) de ECMA-418-2:2025 bajo la raíz cuadrada de las
+energías de los dos bloques, donde la fórmula la suma a la raíz. En una banda
+silenciosa esa constante pesaba más que el producto de las energías, así que
+los flancos de un tono perdían su sonoridad tonal. La 4.2 la suma donde lo hace
+la fórmula. Los tamaños de abajo están medidos, la 4.1.0 frente a la 4.2, y la
+[guía de sonoridad avanzada](/es/perception/psychoacoustics/advanced-loudness/)
+dice en qué se apoya el método.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `psychoacoustics.loudness_ecma` | el tono de 1 kHz a 40 dB SPL, el tono de calibración de la norma, daba 0,9845 sone_HMS, un 1,55 % por debajo del 1 que su c_N tabulado está definido para dar y fuera del 0,25 % que permite su nota 9 | 1,0000 sone_HMS. Un tono de 1 kHz da más a todos los niveles, sobre todo a los bajos: un 4,9 % más a 20 dB, un 2,4 % a 30 dB, un 1,6 % a 40 dB, un 1,7 % a 50 dB, un 1,5 % a 60 dB, un 1,1 % a 70 dB y un 0,2 % a 80 dB |
+| `psychoacoustics.tonality_ecma` | comparte la separación de cada banda en parte tonal y parte de ruido | se mueve menos de un 0,01 % en el mismo tono y en un tono de 1 kHz en ruido a 50 dB |
+
+## Después de la 4.0: la atmósfera del rotorcraft de la 4.2
+
+La cadena de rotorcraft de ECAC Doc 32 tomaba la atenuación de tono puro del
+camino en exceso, α(f) (r − 60) de la Ec. 15 de Doc 32, como la atenuación de
+cada banda. Su apartado 5.2 deduce de ella la atenuación de la banda por el
+método SAE de ARP 5534, que la 4.2 aplica, y la ponderación A de la Ec. 25 toma
+ahora los valores de la tabla 3 de IEC 61672-1. Los tamaños de abajo están
+medidos, la 4.1.0 frente a la 4.2, y la
+[guía de ruido de rotorcraft](/es/aircraft/rotorcraft-noise/) dice en qué se
+apoya el método.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `aircraft.RotorcraftAtmosphere.atmospheric_method` | `"iso9613"` por defecto, el tono puro; `"sae"` tomaba la diferencia del mapeo sobre r y sobre 60 m | `"sae"` por defecto, que mapea la atenuación del camino en exceso; `atmospheric_method="iso9613"` conserva el tono puro |
+| `aircraft.atmospheric_adjustment` y la cadena del evento | sobre un camino en exceso de 1 km, 6,19 dB a 1 kHz y 98,9 dB a 10 kHz | 6,27 dB a 1 kHz y 88,2 dB a 10 kHz |
+| la aproximación del R22 sobre suelo duro de los casos de verificación de NORAH2, más allá de 1,5 km | 0,011 dB por encima de su historia impresa, de media | 0,001 dB por encima, con un valor eficaz de 0,004 dB, frente a niveles impresos a 0,01 dB |

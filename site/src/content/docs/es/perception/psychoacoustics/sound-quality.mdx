@@ -565,10 +565,31 @@ ventanas de análisis dependientes de la envolvente que omiten los periodos
 más silenciosos, y después pondera el complejo armónico dominante y lo
 escala con una sonoridad específica basada en el HSA. El sonido de
 referencia (portadora de 1 kHz, modulada en amplitud al 100 % a 4 Hz, nivel
-global de 60 dB SPL) se define como 1 vacil_HMS; esta implementación de
-sala limpia converge a 0,9958 vacil_HMS a los 12 s con la constante de
-calibración tabulada $c_\mathrm{F}$ (fórmula 163) usada **sin** reajustarla al objetivo
-(el ejemplo de 8 s de abajo imprime 0,9957). Una señal cuyo valor único $F$
+global de 60 dB SPL) se define como 1 vacil_HMS. Con la constante de
+calibración tabulada $c_\mathrm{F}$ (fórmula 163), usada **sin** reajustarla al
+objetivo, esta implementación de sala limpia le da 0,99579 vacil_HMS una vez
+asentado el valor único, a partir de una señal de 12 s: un 0,42 % por debajo,
+más que el 0,25 % en que la nota 47 deja ajustar $c_\mathrm{F}$, un ajuste que solo
+la llevaría a 0,99828. El valor único es el percentil 90 de $F(l_{50})$ tras
+el suavizado de la fórmula (168), cuya constante de tiempo es 0,75 s, así que
+una señal más corta da menos mientras ese percentil sigue en la subida:
+0,9931 con 5 s, y 0,9957 con los 8 s del ejemplo de abajo.
+
+El residuo no es un apartamiento del texto. Comparada etapa a etapa con una
+adaptación abierta del apartado 9, ejecutada con el épsilon de la máquina en
+la fórmula (158) en lugar de su $10^{-12}$, la potencia de cada banda, las
+amplitudes de los pares de líneas espectrales y la sonoridad específica de
+cada banda coinciden con un error relativo de unos $2 \times 10^{-6}$, y las
+dos dan 0,99579. Tal como se publican, las implementaciones abiertas, esa
+adaptación y el paquete `sottek_hearing_model` de Lotinga, dan de 0,9937 a
+0,9938 por un único motivo: el centro de gravedad de la fórmula (158) suma
+$10^{-12}$ a la suma de las amplitudes, donde el texto imprime $\epsilon_0$, el
+épsilon de la máquina. En las bandas débiles eso aparta el centro de
+gravedad de la tasa dominante, la ponderación de ancho de banda sube y $F$
+baja un 0,2 %; con $10^{-12}$ en ese único sitio, esta implementación también
+da 0,99376.
+
+Una señal cuyo valor único $F$
 supera 0,2 vacil_HMS, `psychoacoustics.PROMINENT_FLUCTUATION_STRENGTH_VACIL_HMS`,
 tiene una intensidad de fluctuación *prominente* (apartado 9.2); ninguna
 función aplica el criterio, que vale solo para esta métrica y no para la

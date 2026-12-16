@@ -30,16 +30,17 @@ ocean solvers in [`phonometry.underwater.propagation.numerical`](/reference/api/
   Eq. (G.64)), an absorbing layer at the top of the grid (Salomons Sec. G.9)
   and a finite-impedance ground condition through the plane-wave reflection
   coefficient $R(k_z) = (k_z Z - k_0)/(k_z Z + k_0)$ plus the
-  surface-wave residue of its pole (Salomons Eqs. (H.28), (H.49)). It returns
-  the relative sound level (dB re free field) over the range-height plane.
+  surface-wave residue of its pole (Salomons Eqs. (H.28), (H.49)); the pole
+  is integrated in closed form, so the step stays accurate on a ground too
+  hard for the wavenumber grid to resolve. It returns the relative sound
+  level (dB re free field) over the range-height plane.
 
 For a linear effective sound-speed profile the ray paths are exact circular
 arcs of radius [`ray_curvature_radius`](/reference/api/environment/refraction/#ray_curvature_radius), and an upward-refracting linear
 profile has a closed-form [`shadow_zone_distance`](/reference/api/environment/refraction/#shadow_zone_distance); both anchor the ray
-model. The PE is anchored against the exact spherical-wave ground effect
+model. The PE is anchored against the spherical-wave ground effect
 ([`phonometry.environment.ground_effect`](/reference/api/environment/ground-barriers/#ground_effect)) in the homogeneous limit
-(gradient zero), which it reproduces to a few tenths of a dB on the default
-grid (finer `height_step_m` converges it further).
+(gradient zero).
 
 The ground impedance is taken in the $\mathrm{e}^{-i \omega t}$ convention of
 Salomons (a passive ground has $\operatorname{Im}(Z) > 0$), shared with
@@ -78,21 +79,42 @@ Marches the split-step Fourier solution of the one-way wave equation
 (Salomons Appendix H) in range. Each step transforms the field to the
 vertical-wavenumber domain, applies the free-space propagator
 $\exp\!\left[ i \, dr \left( \sqrt{k_a^2 - k_z^2} - k_a \right) \right]$ together with the ground reflection
-$R(k_z) = (k_z Z - k_0)/(k_z Z + k_0)$ (Eq. (H.28)), transforms
-back, adds the surface-wave residue of the reflection pole at
-$k_z = -k_0/Z$ (the third term of Eq. (H.49), present for a passive
-ground, $\operatorname{Im}(Z) > 0$) and applies the refraction phase
-screen $\exp\!\left[ i \, dr \left( k(z) - k_a \right) \right]$
+$R(k_z) = (k_z Z - k_0)/(k_z Z + k_0)$ (Eq. (H.28)) and the
+surface wave of its pole at $k_z = -k_0/Z$ (the third term of
+Eq. (H.49), present for a passive ground, $\operatorname{Im}(Z) > 0$),
+transforms back and applies the refraction phase screen
+$\exp\!\left[ i \, dr \left( k(z) - k_a \right) \right]$
 (Eq. (H.58)). The source is a Gaussian starter with its ground image
 (Eqs. (G.64), (G.76)) and an absorbing layer at the top of the grid
 (Sec. G.9) suppresses top-boundary reflections. The reference wavenumber
 $k_a = k_0$ is taken at the ground.
 
+The pole of $R(k_z)$ is integrated in closed form, by the residue
+theorem of Eqs. (H.32)-(H.37), where it cancels the surface wave; the
+discrete transform of Eq. (H.76) integrates what is left, which has no
+pole. Sampled with the rest, the pole would not be: $R(0) = -1$ for
+any finite impedance, and on a ground hard enough for $|k_0/Z|$ to
+come near the spacing $\pi/z_\mathrm{top}$ of the wavenumber grid
+($z_\mathrm{top}$ the top of the grid, absorbing layer included) the
+samples near it would move the level by tenths of a dB or more, more with
+every step.
+
 The relative sound level re the free field is
 $\Delta L(z, r) = 20 \log_{10}(|p(z, r)| \, R_1)$ with $R_1$ the
 direct source-receiver distance (Salomons Eq. (3.6)); in a homogeneous
 atmosphere it reproduces the spherical-wave ground effect of
-[`ground_effect`](/reference/api/environment/ground-barriers/#ground_effect).
+[`ground_effect`](/reference/api/environment/ground-barriers/#ground_effect). With source and receiver 1 m to 2 m high and
+500 m apart, at 250 Hz over grassland ($Z = 11 + 8i$) and at 500 Hz
+over a rigid ground, a `max_height_m` of 80 m to 1200 m, with range
+steps of one to a quarter wavelength and height steps of a tenth to a
+twentieth of one, gives the level within 0.01 dB of the closed form; a
+top of 40 m reads up to 0.014 dB off over grassland and one of 20 m 0.28 dB.
+
+The field is kept at every height of the grid up to `max_height_m`,
+which takes `8 * n_heights * n_ranges` bytes. On the default grid, whose
+steps follow the wavelength, that grows with the square of the frequency:
+about 70 MB at 1 kHz, 1.1 GB at 4 kHz and 4.4 GB at 8 kHz. A smaller
+`max_range` or `max_height_m` bounds it.
 
 The ground surface impedance is either supplied through `impedance` (a
 normalized complex value/array, or a
@@ -209,7 +231,22 @@ Parabolic-equation relative-level field in a refracting atmosphere.
 AtmosphericPEResult.level_at_height(height_m: float) -> NDArray[np.float64]
 ```
 
-Relative sound level versus range at the grid height nearest `height_m`.
+Relative sound level versus range at the height `height_m`.
+
+Between two heights of the grid the relative amplitude
+$10^{L/20}$, the pressure over the free-field pressure at each
+of the two heights, is interpolated linearly and the level read from
+it; at a height of the grid the level is the one stored there. Below
+the lowest height of the grid (half a step above the ground) and above
+the highest, the level is that of the nearest one.
+
+**Parameters**
+
+| Name | Description |
+| :--- | :--- |
+| `height_m` | Height above the ground, in metres. |
+
+**Returns:** The relative level at each range, in dB re free field.
 
 **Raises**
 

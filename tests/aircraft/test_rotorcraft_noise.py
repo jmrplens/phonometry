@@ -22,6 +22,7 @@ import matplotlib as mpl
 mpl.use("Agg")
 import numpy as np
 import pytest
+from reference_data.filters import IEC61672_TABLE3
 
 from phonometry.aircraft.rotorcraft_noise import (
     RotorcraftEventResult,
@@ -35,12 +36,13 @@ from phonometry.aircraft.rotorcraft_propagation import (
 )
 
 # NORAH2 guidance Table 4, complete: one-third-octave atmospheric attenuation per
-# km (dB) at ICAO reference conditions (25 °C, 70 % RH, 101.325 kPa). Independent
-# oracle. Per-band tolerance: the module implements the guidance Eq. 27 pure-tone
-# coefficient (which the NORAH2 prototype uses), while Table 4 tabulates the SAE
-# (Rickley) band mapping; both agree to ~0.05 dB/km below 800 Hz and to
-# ~0.3 dB/km up to 3.15 kHz, then drift apart towards 8-10 kHz (up to
-# 2.2 dB/km), which the wider high-band tolerances make explicit.
+# km (dB) at ICAO reference conditions (25 °C, 70 % RH, 101.325 kPa), printed to
+# a tenth. Independent oracle. Every cell is the slope of the SAE band mapping at
+# zero attenuation, 0.867942 (1 + 0.111761 x 0.95824)^1.6 = 1.021376 (ARP 5534
+# Eq. 7), times the guidance Eq. 27 at the nominal band frequency, per km. The
+# mapping over a 1 km path, which is what the band attenuation of Doc 32 5.2
+# is, bends below that slope as the attenuation grows: within the half tenth up
+# to 1 kHz, 12.8 dB below it at 10 kHz.
 _TABLE4 = {
     10: 0.0,
     12.5: 0.0,
@@ -76,14 +78,34 @@ _TABLE4 = {
 }
 
 
-def _table4_tolerance(freq: float) -> float:
-    if freq <= 630.0:
-        return 0.1
-    if freq <= 3150.0:
-        return 0.3
-    if freq <= 6300.0:
-        return 1.0
-    return 2.5
+#: ARP 5534 Eq. 7 coefficients of the SAE band mapping, transcribed apart from
+#: the library: ``δB = A δt (1 + B (C - D δt))^E`` below 150 dB, and
+#: ``δB = 9.2 + 0.765 δt`` from there (Eq. 8).
+_SAE = (0.867942, 0.111761, 0.95824, 0.008191, 1.6)
+#: Half the tenth of a decibel Table 4 prints its cells to.
+_TABLE4_HALF_UNIT = 0.05
+
+
+def _eq27_db_per_m(frequency: float) -> float:
+    """Guidance Eq. 27, with 6.6928e-6 on the oxygen relaxation frequency."""
+    fr_o, fr_n = 75692.0, 630.7
+    f2 = frequency**2
+    return (
+        8.686
+        * f2
+        * (
+            1.8556e-11
+            + 6.6928e-6 * fr_o / (fr_o**2 + f2)
+            + 1.3415e-6 * fr_n / (fr_n**2 + f2)
+        )
+    )
+
+
+def _sae_band_db(delta_t: float) -> float:
+    a, b, c, d, e = _SAE
+    if delta_t >= 150.0:
+        return 9.2 + 0.765 * delta_t
+    return a * delta_t * (1.0 + b * (c - d * delta_t)) ** e
 
 
 def test_spherical_spreading_matches_inverse_square() -> None:
@@ -94,11 +116,50 @@ def test_spherical_spreading_matches_inverse_square() -> None:
         spherical_spreading_adjustment(0.0)
 
 
-@pytest.mark.parametrize("freq", list(_TABLE4))
+@pytest.mark.parametrize("freq", [f for f in _TABLE4 if f <= 1000])
 def test_atmospheric_matches_table4(freq: float) -> None:
-    # ΔLa over a 1 km excess path (r = 1060 m) against Table 4, all 31 bands.
+    # ΔLa over a 1 km excess path (r = 1060 m) against Table 4, to the half
+    # tenth the table prints, in every band up to 1 kHz: there the band
+    # mapping over 1 km stays within that half tenth of the table's slope.
     la = atmospheric_adjustment([float(freq)], 1000.0 + 60.0)[0]
-    assert la == pytest.approx(-_TABLE4[freq], abs=_table4_tolerance(freq))
+    assert la == pytest.approx(-_TABLE4[freq], abs=_TABLE4_HALF_UNIT)
+
+
+@pytest.mark.parametrize("freq", list(_TABLE4))
+def test_table4_is_the_slope_of_the_band_mapping(freq: float) -> None:
+    # Every cell rounds from 1.021376 times Eq. 27 at the nominal frequency,
+    # per km: the slope of the SAE mapping at zero attenuation. The library's
+    # mapping has that slope.
+    from phonometry.aircraft.atmospheric_absorption import _sae_band
+
+    a, b, c, _, e = _SAE
+    slope = float(_sae_band(np.array([1e-9]))[0]) / 1e-9
+    assert slope == pytest.approx(a * (1.0 + b * c) ** e, rel=1e-6)
+    per_km = slope * _eq27_db_per_m(float(freq)) * 1000.0
+    assert per_km == pytest.approx(_TABLE4[freq], abs=_TABLE4_HALF_UNIT)
+
+
+@pytest.mark.parametrize("freq", [1250.0, 2500.0, 5000.0, 10000.0])
+def test_atmospheric_maps_the_excess_path_to_the_band(freq: float) -> None:
+    # Doc 32 5.2: the pure-tone attenuation of the excess path, alpha (r - rh),
+    # goes through the SAE mapping. With the ISO 9613-1 alpha of the exact band
+    # centre that is 88.2 dB at 10 kHz over 1 km, where Table 4 read linearly
+    # would give 101.0 dB. From 1.25 kHz up the mapping over 1 km falls below
+    # the table by more than its half tenth.
+    from phonometry.environment import air_attenuation
+
+    alpha = float(
+        air_attenuation(
+            [freq],
+            temperature_c=25.0,
+            relative_humidity_percent=70.0,
+            static_pressure_kpa=101.325,
+            exact_midband=True,
+        )[0]
+    )
+    la = atmospheric_adjustment([freq], 1060.0)[0]
+    assert la == pytest.approx(-_sae_band_db(alpha * 1000.0), rel=1e-12)
+    assert -la < _TABLE4[freq] - _TABLE4_HALF_UNIT
 
 
 def test_atmospheric_low_bands_do_not_warn() -> None:
@@ -846,16 +907,9 @@ _CHAIN_ROWS = [
 
 
 def _a_weighting_db(frequencies: np.ndarray) -> np.ndarray:
-    # IEC 61672-1 analytic A-weighting at the exact band centres.
-    f = np.asarray(frequencies, dtype=np.float64)
-    f1, f2, f3, f4 = 20.598997, 107.65265, 737.86223, 12194.217
-
-    def ra(x: np.ndarray) -> np.ndarray:
-        return (f4**2 * x**4) / (
-            (x**2 + f1**2) * np.sqrt((x**2 + f2**2) * (x**2 + f3**2)) * (x**2 + f4**2)
-        )
-
-    return 20.0 * np.log10(ra(f) / ra(np.array(1000.0)))
+    # Doc 32 Eq. 25: the A_i of IEC 61672-1 Table 3, band by band.
+    table = {row[0]: row[1] for row in IEC61672_TABLE3}
+    return np.array([table[float(f)] for f in frequencies])
 
 
 @pytest.mark.parametrize(
@@ -1444,10 +1498,10 @@ def test_event_lamax_assembles_the_propagation_chain() -> None:
         + atmospheric_adjustment(freqs, 100.0)[0]
         + ground_effect_adjustment(freqs, 100.1, 0.1, 1e-6, flow_resistivity="H")[0]
     )
-    a31 = -39.525  # IEC 61672-1 analytic A-weighting at 31.5 Hz
-    assert res.a_levels[k] == pytest.approx(expected + a31, abs=2e-3)
+    a31 = -39.4  # IEC 61672-1 Table 3 at 31.5 Hz (Doc 32 Eq. 25)
+    assert res.a_levels[k] == pytest.approx(expected + a31, abs=1e-9)
     assert res.la_max == pytest.approx(res.a_levels[k])
-    assert res.band_levels[k, 0] == pytest.approx(expected, abs=2e-3)
+    assert res.band_levels[k, 0] == pytest.approx(expected, abs=1e-9)
 
 
 def test_event_sel_matches_lorentzian_closed_form() -> None:
@@ -1529,6 +1583,55 @@ def test_event_atmospheric_methods_agree_at_low_frequency() -> None:
     )
     assert sae.la_max == pytest.approx(iso.la_max, abs=0.05)
     assert sae.sel == pytest.approx(iso.sel, abs=0.05)
+
+
+def test_event_a_weighting_reads_iec61672_table3() -> None:
+    # Doc 32 Eq. 25 takes A_i of IEC 61672-1 Table 3 band by band; the
+    # analytic weighting at the band frequency departs from it by up to
+    # 0.28 dB at the nominal frequencies and 0.05 dB at the exact ones.
+    from phonometry.aircraft.rotorcraft_noise import _a_weighting_db as lib_a
+
+    nominal = np.array([row[0] for row in IEC61672_TABLE3], dtype=float)
+    expected = np.array([row[1] for row in IEC61672_TABLE3])
+    exact = 10.0 ** (np.round(10.0 * np.log10(nominal)) / 10.0)
+    assert np.array_equal(lib_a(nominal), expected)
+    assert np.array_equal(lib_a(exact), expected)
+    for outside in (7.0, 25000.0):
+        with pytest.raises(ValueError, match=r"no A-weighting in IEC 61672-1 Table 3"):
+            lib_a(np.array([outside]))
+
+
+def test_event_atmosphere_defaults_to_the_band_mapping() -> None:
+    # Doc 32 5.2 infers the band attenuation by the SAE method; the event
+    # chain applies it by default, to the excess path alpha (r - rh), as
+    # atmospheric_adjustment does.
+    assert RotorcraftAtmosphere().atmospheric_method == "sae"
+    _, _, default = _flyover(bands=[8000.0], span=4000.0)
+    _, _, mapped = _flyover(
+        bands=[8000.0],
+        span=4000.0,
+        atmosphere=RotorcraftAtmosphere(atmospheric_method="sae"),
+    )
+    _, _, pure = _flyover(
+        bands=[8000.0],
+        span=4000.0,
+        atmosphere=RotorcraftAtmosphere(atmospheric_method="iso9613"),
+    )
+    assert np.array_equal(default.a_levels, mapped.a_levels)
+    from phonometry.environment import air_attenuation
+
+    alpha = float(
+        air_attenuation(
+            [8000.0],
+            temperature_c=25.0,
+            relative_humidity_percent=70.0,
+            static_pressure_kpa=101.325,
+            exact_midband=True,
+        )[0]
+    )
+    delta_t = alpha * (default.distances_m - 60.0)
+    mapping = np.array([_sae_band_db(d) for d in delta_t])
+    assert np.allclose(pure.a_levels - default.a_levels, mapping - delta_t, atol=1e-9)
 
 
 def test_event_validation() -> None:

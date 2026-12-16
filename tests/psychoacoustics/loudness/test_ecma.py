@@ -63,14 +63,30 @@ def ref_1k_40() -> psychoacoustics.EcmaLoudness:
 def test_calibration_1khz_40db_is_one_sone(
     ref_1k_40: psychoacoustics.EcmaLoudness,
 ) -> None:
-    # c_N is defined so the 1 kHz / 40 dB tone gives 1 sone_HMS. With the
-    # full Clause 6.2.3 band averaging this chain computes 0.9845 sone_HMS;
-    # the -1.55 % residual (outside the +/-0.25 % c_N allowance) comes from
-    # the mandated averaging around the block-size-boundary bands and is
-    # documented in the module docstring -- c_N stays the verbatim constant.
-    assert ref_1k_40.loudness == pytest.approx(1.0, abs=0.03)
-    # Regression pin of the deterministic chain value (not a standard target).
-    assert ref_1k_40.loudness == pytest.approx(0.9845, abs=0.005)
+    # c_N is defined so the 1 kHz / 40 dB tone gives 1 sone_HMS, and
+    # footnote 9 lets an implementation adjust it by 0.25 %. A change of
+    # 0.25 % in c_N moves the loudness of this tone by 0.27 %, so holding
+    # the tabulated c_N to 0.25 % of 1 sone_HMS is the stricter reading.
+    assert ref_1k_40.loudness == pytest.approx(1.0, abs=0.0025)
+
+
+def test_the_epsilon_of_formula_29_is_outside_the_root() -> None:
+    # At lag 0 both sums of Formula (29) are the energy E of the block, so
+    # phi(0) = E / (sqrt(E * E) + eps) = E / (E + eps). For a band at the
+    # level of the flank of the calibration tone (0 dB SPL, E of about
+    # 2e-7 Pa^2 in a 1024-sample block) that is 1 to within 5e-6; under the
+    # root the 1e-12 outweighs E * E = 4e-14 and phi(0) falls to about 0.2.
+    from phonometry.psychoacoustics.loudness.ecma import _band_acf
+
+    s_b = 1024
+    n = np.arange(s_b)
+    block = np.sqrt(2.0) * 2e-5 * np.sin(2.0 * np.pi * 1000.0 * n / FS)
+    rect = np.where(block > 0.0, block, 0.0)[None, :]
+    energy = float(np.sum(rect**2))
+    assert 1e-7 < energy < 3e-7
+    phi0 = float(_band_acf(rect, s_b)[0, 0])
+    assert phi0 == pytest.approx(energy / (energy + 1e-12), rel=1e-12)
+    assert phi0 > 0.99999
 
 
 def test_calibration_constant_is_the_tabulated_c_n() -> None:
@@ -280,7 +296,7 @@ def _reference_band_acf(rect: np.ndarray, s_b: int) -> np.ndarray:
     for m in range(m_max):
         left = total[:, 0] - (csum[:, s_b - m] if (s_b - m) < s_b else 0.0)
         right = csum[:, m] if m < s_b else 0.0
-        denom = np.sqrt(left * right + _EPS)
+        denom = np.sqrt(left * right) + _EPS
         out[:, m] = unscaled[:, m] / denom
     return out
 
@@ -579,20 +595,22 @@ def test_the_blocks_after_l_end_leave_the_audibility_reading() -> None:
 
 
 def test_a_tone_at_the_edge_of_hearing_has_a_loudness() -> None:
-    """Formula 113 gives a 1 kHz tone at 0 dB SPL a loudness above zero.
+    """Formula 113 gives a 1 kHz tone at -4 dB SPL a loudness above zero.
 
-    There the exponent of Formula 114 passes a hundred, and the power of a
+    There the exponent of Formula 114 passes 130, and the power of a
     specific loudness of a few thousandths falls below the smallest double:
-    evaluated as printed, Formula 113 would read zero, whereas its value is
-    at least the larger of its two terms. The loudness stays below the
-    audibility criterion while N_basis clears it.
+    evaluated as printed, Formula 113 would read zero in every block, whereas
+    its value is at least the larger of its two terms. Both the loudness and
+    N_basis stay below the audibility criterion.
     """
     criterion = psychoacoustics.AUDIBILITY_THRESHOLD_SONE_HMS
-    result = psychoacoustics.loudness_ecma(_tone(1000.0, 0.0, seconds=0.6), FS)
-    assert result.loudness == pytest.approx(0.00345, rel=2e-2)
+    result = psychoacoustics.loudness_ecma(_tone(1000.0, -4.0, seconds=0.6), FS)
+    assert result.loudness == pytest.approx(0.00381, rel=2e-2)
     assert result.loudness < criterion
-    evaluated = result.basis_loudness_vs_time[: result.last_evaluated_block + 1]
-    assert evaluated.max() > criterion
+    evaluated = result.loudness_vs_time[: result.last_evaluated_block + 1]
+    assert evaluated[57:].min() > 0.0
+    basis = result.basis_loudness_vs_time[: result.last_evaluated_block + 1]
+    assert basis.max() < criterion
 
 
 def test_every_band_starts_on_the_block_that_first_holds_the_sound(

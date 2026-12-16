@@ -16,7 +16,7 @@ references:
     number: "Research Project NOISE SC01, entregable D1.5d, contrato EASA.2020.FC.06"
     institution: "European Union Aviation Safety Agency"
     url: "https://www.easa.europa.eu/en/downloads/132005/en"
-    note: "La guía a nivel de ecuación (Ec. 13-35) que sustenta la implementación, con los valores de atenuación de la Tabla 4 y los hemisferios de referencia usados como oráculos. Alcance implementado (§A.3-A.5): el hemisferio de ruido, la divergencia esférica, la atenuación atmosférica (ISO 9613-1, Tabla 4), el efecto de suelo de Chien-Soroka (impedancia de Delany-Bazley, resistividad de flujo CNOSSOS), la interpolación entre condiciones de vuelo (Ec. 3-10), la cinemática de la trayectoria (Ec. 16-21 / Doc 32 Ec. 8-10), el tiempo registrado (Ec. 22), las métricas de evento único SEL/LASmax y EPNL (Doc 32 Ec. 27/28, Anexo 16 de la OACI Ap. 2), el plano medio del suelo y las alturas equivalentes (Ec. 36-40), la resistividad de flujo media logarítmica (Ec. 41), la cadena de apantallamiento por terreno (Ec. 42-47 con los apéndices de caminos de ruido de la guía; filiación CNOSSOS-EU) y la derivación de fuente de estacionario y ralentí de la Tabla 3 del §A.3.5 (extensión anillo-hemisferio con φ constante, desplazamientos de los Enfoques 2/3, selección de rodaje). Solo queda fuera de la implementación el recurso del §A.3.5 sin datos de estacionario (dos micrófonos laterales corregidos al círculo de estacionario de 150 m por el método integrado del Anexo 16 de la OACI). El PDF enlazado es la descarga gratuita; el proyecto está catalogado en la página del proyecto en EASA (https://www.easa.europa.eu/en/research-projects/environmental-research-rotorcraft-noise)."
+    note: "La guía a nivel de ecuación (Ec. 13-35) que sustenta la implementación, con los valores de atenuación de la Tabla 4 y los hemisferios de referencia usados como oráculos. Alcance implementado (§A.3-A.5): el hemisferio de ruido, la divergencia esférica, la atenuación atmosférica (ISO 9613-1 con la asignación por bandas SAE, Tabla 4), el efecto de suelo de Chien-Soroka (impedancia de Delany-Bazley, resistividad de flujo CNOSSOS), la interpolación entre condiciones de vuelo (Ec. 3-10), la cinemática de la trayectoria (Ec. 16-21 / Doc 32 Ec. 8-10), el tiempo registrado (Ec. 22), las métricas de evento único SEL/LASmax y EPNL (Doc 32 Ec. 27/28, Anexo 16 de la OACI Ap. 2), el plano medio del suelo y las alturas equivalentes (Ec. 36-40), la resistividad de flujo media logarítmica (Ec. 41), la cadena de apantallamiento por terreno (Ec. 42-47 con los apéndices de caminos de ruido de la guía; filiación CNOSSOS-EU) y la derivación de fuente de estacionario y ralentí de la Tabla 3 del §A.3.5 (extensión anillo-hemisferio con φ constante, desplazamientos de los Enfoques 2/3, selección de rodaje). Solo queda fuera de la implementación el recurso del §A.3.5 sin datos de estacionario (dos micrófonos laterales corregidos al círculo de estacionario de 150 m por el método integrado del Anexo 16 de la OACI). El PDF enlazado es la descarga gratuita; el proyecto está catalogado en la página del proyecto en EASA (https://www.easa.europa.eu/en/research-projects/environmental-research-rotorcraft-noise)."
   - type: article
     authors: ["Chien, C. F.", "Soroka, W. W."]
     year: 1975
@@ -54,7 +54,23 @@ references:
     designation: "ISO 9613-1:1993"
     implemented: false
     url: "https://www.iso.org/standard/17426.html"
-    note: "El coeficiente de atenuación de tono puro que el ajuste atmosférico toma en las frecuencias centrales exactas de las bandas (Ec. 26/27); el modelo en sí está implementado en la guía de propagación en exteriores."
+    note: "El coeficiente de atenuación de tono puro que el ajuste atmosférico toma en las frecuencias centrales exactas de las bandas (Ec. 26/27), antes de la asignación por bandas SAE; el modelo en sí está implementado en la guía de propagación en exteriores."
+  - type: standard
+    organization: "SAE International"
+    year: 2013
+    title: "Application of pure-tone atmospheric absorption losses to one-third octave-band data"
+    designation: "SAE ARP 5534, reafirmada en 2021"
+    implemented: false
+    url: "https://www.sae.org/standards/arp5534-application-pure-tone-atmospheric-absorption-losses-one-third-octave-band-data/"
+    note: "El método SAE de Rickley et al. (ecuaciones 7-8) que el apartado 5.2 de la Doc 32 aplica a la atenuación de tono puro del trayecto en exceso para dar la atenuación de la banda; implementado en la guía de ruido de aeronaves."
+  - type: standard
+    organization: "International Electrotechnical Commission"
+    year: 2013
+    title: "Electroacoustics — Sound level meters — Part 1: Specifications"
+    designation: "IEC 61672-1:2013"
+    implemented: false
+    url: "https://webstore.iec.ch/en/publication/5708"
+    note: "La ponderación A de la Tabla 3 para cada banda, que suma la Ec. 25 de la Doc 32; las ponderaciones están implementadas en la guía de ponderación frecuencial."
   - type: standard
     organization: "International Civil Aviation Organization"
     year: 2017
@@ -247,9 +263,10 @@ plt.show()
 
 El nivel del hemisferio a 60 m se lleva al receptor con tres ajustes (§A.4):
 `spherical_spreading_adjustment` ($\Delta L_\mathrm{s} = -20\log_{10}(r/60)$, Ec. 24),
-`atmospheric_adjustment` ($\Delta L_\mathrm{a} = -\alpha(f)\,(r - 60)$ con el
-coeficiente de tono puro de ISO 9613-1 en la frecuencia central exacta de la
-banda (Ec. 26/27), que calcula `air_attenuation` de la biblioteca) y `ground_effect_adjustment` (interferencia directo/
+`atmospheric_adjustment` (la atenuación de la banda que el método SAE de
+Rickley et al. deduce del tono puro $\alpha(f)\,(r - 60)$, con el coeficiente de
+ISO 9613-1 en la frecuencia central exacta de la banda (Ec. 26/27), que calcula
+`air_attenuation` de la biblioteca) y `ground_effect_adjustment` (interferencia directo/
 reflejado sobre un plano de impedancia, Chien-Soroka Ec. 28-35, con la impedancia
 de Delany-Bazley y las clases de resistividad de flujo CNOSSOS `"A"`-`"H"`).
 
@@ -350,12 +367,23 @@ ese trayecto en exceso vale por defecto esas mismas condiciones de referencia
 diferencia es mayor justo donde un espectro de helicóptero todavía lleva energía,
 las bandas de tercio de octava altas sobre trayectos oblicuos largos, así que un
 emplazamiento frío, seco o de gran altitud necesita el argumento.
-`atmospheric_method` elige `"iso9613"` (el valor por defecto) o `"sae"`; los dos
-coinciden en unos 0,05 dB por debajo de 3,15 kHz. La Tabla 4 de la guía tabula
-en dB/km otra asignación por bandas, el método SAE de Rickley et al.; los tests
-sujetan a ella el coeficiente de tono puro por defecto con 0,1 dB/km hasta
-630 Hz, 0,3 dB/km hasta 3,15 kHz, 1,0 dB/km hasta 6,3 kHz y 2,5 dB/km en 8 y
-10 kHz, las bandas en las que más se separan.
+
+El apartado 5.2 de la Doc 32 toma la atenuación de tono puro del trayecto en
+exceso, $\alpha(f)\,(r - 60)$, y deduce de ella la atenuación de la banda con el
+método SAE de Rickley et al., la asignación por bandas de SAE ARP 5534. Eso es
+lo que devuelve `atmospheric_adjustment` y lo que aplica la cadena del evento
+con el valor por defecto `atmospheric_method="sae"`; `"iso9613"` conserva la
+atenuación de tono puro como la de la banda, que no es el método del texto. La
+asignación atenúa algo más que el tono puro en trayectos cortos y menos en los
+largos, donde la parte baja de la banda, menos absorbida que su centro, lleva
+casi todo lo que queda: en 1 km da 6,27 dB a 1 kHz frente a 6,19 dB, y 88,2 dB
+a 10 kHz frente a 98,9 dB. La Tabla 4 de la guía da, por km, la pendiente de la
+asignación con atenuación nula, 1,021376 veces la Ec. 27 en la frecuencia
+nominal de la banda, en las 31 bandas. En 1 km esa pendiente solo es la
+atenuación de la banda mientras la atenuación es pequeña: las dos coinciden
+dentro de la media décima a la que se imprime la tabla hasta 1 kHz y se
+separan por encima, 12,8 dB a 10 kHz, así que la Tabla 4 no se aplica de forma
+lineal a lo largo de un trayecto.
 
 ## Condiciones de vuelo: interpolar entre hemisferios
 
@@ -652,7 +680,9 @@ los hemisferios, los ángulos de emisión direccionan el nivel de fuente (el
 marco se orienta con el rumbo y se inclina con el alabeo en virajes; la actitud
 de cabeceo está implícita en los hemisferios), y el historial recibido en
 tercios de octava se expresa en tiempo registrado $t_\mathrm{r} = t_\mathrm{e} + r/c$ (Ec. 22,
-$c = 346{,}1\ \text{m/s}$) y se integra: `LASmax`, `SEL` sobre el historial
+$c = 346{,}1\ \text{m/s}$), se pondera banda a banda con las $A_i$ de la Tabla 3 de
+IEC 61672-1, el valor tabulado de cada banda y no la curva analítica en su
+frecuencia, se suma en $L_\mathrm{A}(t)$ (Doc 32 Ec. 25-26) y se integra: `LASmax`, `SEL` sobre el historial
 completo y
 sobre la ventana de certificación de 10 dB por debajo (Doc 32 Ec. 27), y `EPNL`
 según Anexo 16 de la OACI (Doc 32 Ec. 28), que calcula `epnl_from_pnlt` de la
@@ -1006,7 +1036,7 @@ res = aircraft.rotorcraft_event_level(
 
 ## Validación
 
-La implementación está anclada en la Tabla 4 de la guía NORAH2 (las 31 bandas),
+La implementación está anclada en la Tabla 4 de la guía NORAH2,
 la divergencia inversa al cuadrado de forma cerrada, los límites analíticos de
 suelo rígido y rasante del efecto de suelo, consultas bilineales fuera de nodo
 sobre los hemisferios de referencia de los once tipos de helicóptero, símplices
@@ -1016,10 +1046,12 @@ reproduce los casos ARP de verificación del prototipo NORAH2:
 
 | Magnitud | Oráculo | Coincidencia |
 |---|---|---|
-| Atenuación atmosférica, 31 bandas | Tabla 4 de la guía NORAH2 | 0,1 dB/km hasta 630 Hz, 0,3 hasta 3,15 kHz, 1,0 hasta 6,3 kHz, 2,5 por encima |
+| Atenuación atmosférica en 1 km, bandas hasta 1 kHz | Tabla 4 de la guía NORAH2 | 0,05 dB, la mitad de la décima impresa |
+| Pendiente de la asignación por bandas, 31 bandas | la misma | 0,05 dB/km |
 | Ángulos de emisión | prototipo NORAH2, casos ARP | 0,01° |
 | Tiempo retardado | el mismo | 0,02 s |
-| Nivel por paso, suelo duro, hasta 18 km | el mismo | 0,08 dB(A) |
+| Nivel por paso, suelo duro, hasta 18 km | el mismo | 0,021 dB(A) |
+| Nivel por paso, suelo duro, 1565 pasos más allá de 1,5 km | el mismo | media 0,001 dB(A), rms 0,004 dB(A), frente a una impresión a 0,01 |
 | $L_\mathrm{ASmax}$ | el mismo | 0,03 dB |
 | `SEL` | el mismo | 0,05 dB en suelo duro, 0,4 dB en blando |
 | Malla de contorno, 187 micrófonos | caso 3 ARP | 0,7 dB en el peor caso |

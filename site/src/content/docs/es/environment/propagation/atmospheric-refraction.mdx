@@ -347,10 +347,13 @@ Cada paso en distancia transforma el campo al dominio del número de onda
 vertical (una FFT), aplica el propagador de espacio libre
 $\exp(i\,\Delta r\,(\sqrt{k_a^2 - k_z^2} - k_a))$ junto con la reflexión
 del suelo de impedancia finita $R(k_z) = (k_z Z - k_0)/(k_z Z + k_0)$
-(Salomons Ec. H.28), transforma de vuelta, añade el residuo de onda de
-superficie del polo de la reflexión en $k_z = -k_0/Z$ (el tercer término de la
-Ec. H.49, presente para un suelo pasivo, $\operatorname{Im}(Z) > 0$) y aplica la pantalla
-de fase de refracción $\exp(i\,\Delta r\,(k(z) - k_a))$ (Ec. H.58). La fuente
+(Salomons Ec. H.28) y la onda de superficie de su polo en $k_z = -k_0/Z$ (el
+tercer término de la Ec. H.49, presente para un suelo pasivo,
+$\operatorname{Im}(Z) > 0$). El polo se integra en forma cerrada, por el
+teorema de los residuos de las Ecs. H.32 a H.37, donde cancela la onda de
+superficie, de modo que la transformada integra un factor sin polo. Después el
+paso transforma de vuelta y aplica la pantalla de fase de refracción
+$\exp(i\,\Delta r\,(k(z) - k_a))$ (Ec. H.58). La fuente
 es un **arranque gaussiano** con su imagen en el suelo (Ecs. G.64, G.76) y una
 **capa absorbente** en la parte superior de la malla (Salomons Sec. G.9)
 suprime las reflexiones del contorno superior. El resultado es el **nivel
@@ -453,9 +456,10 @@ el [informe de conformidad](/es/reference/conformance/) (sección
 
 - **Límite homogéneo → efecto suelo esférico.** Con gradiente nulo el campo
   GFPE reproduce el [`ground_effect`](/es/environment/propagation/ground-barriers/)
-  exacto de Weyl-Van der Pol a cualquier distancia, con unas décimas de dB
-  sobre pradera en la malla por defecto, y el refuerzo coherente de **+6 dB** de
-  los dos rayos sobre un suelo rígido.
+  de Weyl-Van der Pol: dentro de **0,01 dB** a 500 m sobre pradera y sobre un
+  suelo rígido (el refuerzo coherente de **+6 dB** de los dos rayos), con
+  cualquier techo de malla de 80 m a 1200 m, y dentro de unas décimas de dB
+  desde 50 m, pasados los ceros de interferencia, en la malla por defecto.
 - **Geometría de rayos exacta.** Para un perfil lineal el rayo trazado es un
   arco de círculo cuyo radio ajustado coincide con `ray_curvature_radius` con
   precisión de máquina.
@@ -467,13 +471,14 @@ el [informe de conformidad](/es/reference/conformance/) (sección
 Las dos primeras merecen verse en vez de creerse, porque son las que autorizan
 todos los demás números que produce el método.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/refraction_homogeneous_check.svg" alt="Dos paneles apilados frente a la distancia hasta 520 m para una fuente de 500 Hz y un receptor ambos a 2 m sobre suelo rígido con el gradiente de velocidad del sonido desactivado. Arriba: el nivel relativo GFPE dibujado sobre la forma cerrada coherente de dos rayos, con las dos curvas siguiendo el mismo patrón de interferencia a través de un cero profundo cerca de 45 m y asentándose juntas en la suma coherente de más 6 dB hacia los 500 m. Abajo: el residuo entre el método y la forma cerrada, dentro de 0,6 dB en todas partes más allá del cero y que llega a 17 dB dentro de él, donde la propia forma cerrada pasa por menos 31 dB" width="88%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/refraction_homogeneous_check.svg" alt="Dos paneles apilados frente a la distancia hasta 520 m para una fuente de 500 Hz y un receptor ambos a 2 m sobre suelo rígido con el gradiente de velocidad del sonido desactivado. Arriba: el nivel relativo GFPE dibujado sobre la forma cerrada coherente de dos rayos, con las dos curvas siguiendo el mismo patrón de interferencia a través de un cero profundo cerca de 23 m y asentándose juntas en la suma coherente de más 6 dB hacia los 500 m. Abajo: el residuo entre el método y la forma cerrada, dentro de 0,7 dB más allá del cero, de 0,2 dB desde 28 m y por debajo de 0,03 dB desde 100 m, y que llega a 4,3 dB dentro del cero, donde la propia forma cerrada pasa por menos 31 dB" width="88%" />
 
 *Con el gradiente desactivado, a la PE no le queda nada que hacer salvo
 reproducir la forma cerrada, y más allá del último cero de interferencia lo
-hace: el residuo se mantiene dentro de **0,6 dB** y las dos curvas se asientan en
-los +6 dB coherentes (5,59 dB de la PE frente a 6,00 dB a 500 m, el par fijado en
-el informe de conformidad). Dentro del cero el residuo llega a 17 dB, que no es
+hace: el residuo se mantiene dentro de 0,7 dB, de **0,2 dB** desde 28 m y por
+debajo de 0,03 dB desde 100 m, y las dos curvas se asientan en los +6 dB coherentes (5,9964 dB de la PE
+frente a 5,9971 dB a 500 m, el par fijado en el informe de conformidad). Dentro
+del cero el residuo llega a 4,3 dB, que no es
 un fallo del método sino lo que un cero de −31 dB le hace a cualquier comparación
 expresada en decibelios: la misma trampa que una curva de barrera en banda
 estrecha.*
@@ -528,7 +533,7 @@ ecuación parabólica de la función de Green (`atmospheric_parabolic_equation`,
 Salomons apéndices G y H): el arranque gaussiano, la reflexión de impedancia
 finita en el suelo, la pantalla de fase de refracción y la capa absorbente
 superior. Validado por el límite homogéneo frente al efecto suelo esférico
-exacto (a unas décimas de dB, y al refuerzo de +6 dB sobre suelo rígido), la
+(0,01 dB a 500 m en una malla convergida, y el refuerzo de +6 dB sobre suelo rígido), la
 geometría de rayo exacta a precisión de máquina, la reciprocidad y el desplome
 del nivel en la zona de sombra.
 </ScopeClaim>

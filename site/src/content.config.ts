@@ -291,7 +291,18 @@ const conformanceCheck = z
       clause: z.string().min(1).optional(),
       /** How many rounded printed terms a propagated limit comes from. */
       terms: z.number().int().min(1).optional(),
+      /**
+       * Where the numerical tolerance of a closed form with an error of
+       * method comes from; a closed form without one is exact to machine
+       * rounding and states none.
+       */
+      bound: z.string().min(1).optional(),
     }),
+    /**
+     * The magnitude of the operands a closed form at machine rounding
+     * subtracts or compares, where it exceeds the expected value.
+     */
+    scale: z.number().positive().optional(),
     /** How many printed cells the deviation is the worst of. */
     cells: z.number().int().min(1).optional(),
     /** The deviation is the worst cell's share of its own allowance, judged against 1. */
@@ -313,6 +324,11 @@ const conformanceCheck = z
         places: z.number().int().min(0),
         /** The bounds as the report prints them, with the unit. */
         text: z.string().min(1),
+        /**
+         * A closed form exact to machine rounding: the text is its value
+         * alone, and the bounds are machine rounding either side of it.
+         */
+        exact: z.literal(true).optional(),
       })
       .optional(),
   })
@@ -330,7 +346,7 @@ const conformanceCheck = z
 
 export const conformanceSchema = z.object({
   /** Bumped only on a shape change a reader cannot ignore. */
-  schema: z.literal(4),
+  schema: z.literal(5),
   library: z.string().min(1),
   generator: z.string().min(1),
   counts: z.object({

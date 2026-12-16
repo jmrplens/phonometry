@@ -105,11 +105,22 @@ const longDate = (day: string) =>
 	}).format(new Date(`${day}T00:00:00Z`));
 
 /**
+ * Whether a row is a closed form that came out exact to machine rounding: no
+ * error of method, and a deviation within 32 times the spacing of doubles at
+ * the size of its operands. Its digits are the CPU's, not the library's, so
+ * the page shows its value alone, the word, a single point and no share. The
+ * artefact says so on its window, as `is_exact` of
+ * scripts/conformance/metrics.py decides it.
+ */
+const isExact = (check: (typeof checks)[number]) => check.range?.exact === true;
+
+/**
  * How much of its published tolerance a check consumes, as a fraction of one.
  *
  * The figure the Markdown report could not show. Undefined where the question
  * has no answer: a check with no declared tolerance, or a mask whose band is
- * one-sided, has nothing to be a fraction of.
+ * one-sided, has nothing to be a fraction of, and a closed form exact to
+ * machine rounding has no budget to spend.
  *
  * Never used to decide a verdict. The stored verdict was decided at full
  * precision before anything was rounded, and a deviation one quantum below its
@@ -119,7 +130,7 @@ const longDate = (day: string) =>
 function utilisation(check: (typeof checks)[number]): number | undefined {
 	const deviation = check.deviation.value;
 	const tolerance = check.tolerance;
-	if (deviation === undefined || tolerance === undefined) return undefined;
+	if (deviation === undefined || tolerance === undefined || isExact(check)) return undefined;
 	if (tolerance.mode === 'mask') {
 		const { lower, upper } = check.binding ?? {};
 		if (lower === undefined || upper === undefined) return undefined;
@@ -226,6 +237,7 @@ function sideText(
  * applies the same rule.
  */
 function deviationText(check: (typeof checks)[number]) {
+	if (isExact(check)) return t.exact;
 	if (check.tolerance === undefined || check.deviation.value === undefined) {
 		return check.deviation.label ?? '-';
 	}
@@ -272,9 +284,37 @@ function computedText(check: (typeof checks)[number]) {
 	return `${decimal(value, pointPlaces(check))}${check.unit ? ` ${check.unit}` : ''}`;
 }
 
+/**
+ * A number as Python's `{:g}` writes it: six significant digits, trailing
+ * zeros dropped, an exponent of at least two digits below 1e-4 or from 1e6,
+ * so a tolerance reads as the Markdown report prints it.
+ */
+function general(value: number): string {
+	if (value === 0) return '0';
+	const [mantissa, power] = value.toExponential(5).split('e');
+	const exponent = Number(power);
+	if (exponent < -4 || exponent >= 6) {
+		const digits = String(Math.abs(exponent)).padStart(2, '0');
+		return `${mantissa.replace(/\.?0+$/, '')}e${exponent < 0 ? '-' : '+'}${digits}`;
+	}
+	return value.toFixed(5 - exponent).replace(/(\.\d*?)0+$/, '$1').replace(/\.$/, '');
+}
+
+/**
+ * A row's tolerance in words: `1e-06 dB`, or `1e-06 of the value`. The same
+ * words as `tolerance_words` of scripts/conformance/basis.py.
+ */
+function toleranceWords(check: (typeof checks)[number]): string {
+	const value = check.tolerance?.value;
+	if (value === undefined) return '';
+	if (check.tolerance?.mode === 'relative') return `${general(value)} ${t.ofTheValue}`;
+	return `${general(value)}${check.unit ? ` ${check.unit}` : ''}`;
+}
+
 /** Where the row's limit comes from, with its clause, its terms or its cells. */
 function basisText(check: (typeof checks)[number]) {
-	const { name, clause, terms } = check.basis;
+	const { name, clause, terms, bound } = check.basis;
+	if (name === 'closed-form' && bound !== undefined) return t.closedFormBound(toleranceWords(check), bound);
 	if (name === 'propagated' && terms !== undefined) return t.propagatedFrom(terms);
 	if (name === 'worst-of-cells' && check.cells !== undefined) return t.worstOf(check.cells);
 	const word = t.bases[name] ?? name;
@@ -297,12 +337,18 @@ function expectedShareOf(check: (typeof checks)[number]): number | undefined {
  * The bar of one row, drawn by CSS alone: the window as a band, its centre as
  * a line, the computed value as a dot, coloured by the verdict, and for the
  * worst of N cells a faint line at the share N exact cells are expected to
- * spend. A mask open on one side draws its bound and the dot. A screen reader
- * gets the same as words.
+ * spend. A mask open on one side draws its bound and the dot, and a closed
+ * form exact to machine rounding a single point. A screen reader gets the
+ * same as words.
  */
 function barOf(check: (typeof checks)[number], used: number | undefined) {
 	const range = check.range;
 	if (range === undefined || range.value === undefined) return undefined;
+	if (range.exact) {
+		// Exact to machine rounding: a window a few units in the last place
+		// wide is the value itself, so the bar is a single point at its centre.
+		return { classes: 'cb cbx', style: undefined, label: `${range.text}, ${t.exact}` };
+	}
 	const twoSided = range.lower !== undefined && range.upper !== undefined;
 	if (twoSided && !((range.upper as number) > (range.lower as number))) return undefined;
 	const { at, clamped } = barPosition(range, range.value);
@@ -410,7 +456,7 @@ const t =
 				bases: {
 					'printed-digit': 'dígito impreso',
 					clause: 'tolerancia del apartado',
-					'closed-form': 'forma cerrada, tolerancia numérica',
+					'closed-form': 'forma cerrada, exacta hasta el redondeo de máquina',
 					propagated: 'propagada de términos redondeados',
 					'worst-of-cells': 'peor de las celdas',
 					simulation: 'simulación o estimación, el error de su método',
@@ -418,6 +464,10 @@ const t =
 					record: 'registro, exacto',
 					'reference-implementation': 'implementación de referencia',
 				} as Record<string, string>,
+				closedFormBound: (tolerance: string, bound: string) =>
+					`forma cerrada, tolerancia numérica de ${tolerance} según ${bound}`,
+				ofTheValue: 'del valor',
+				exact: 'exacto (redondeo de máquina)',
 				propagatedFrom: (n: number) =>
 					`propagada de ${n} ${n === 1 ? 'término redondeado' : 'términos redondeados'}`,
 				worstOf: (n: number) => `peor de ${n} celdas`,
@@ -429,7 +479,7 @@ const t =
 				atMost: 'como máximo',
 				closest: 'Las diez comprobaciones más cerca de su límite publicado',
 				closestNote:
-					'Intervalo aceptado es la ventana en la que tiene que caer el valor calculado, escrita con los decimales de su límite; una máscara abierta por un lado muestra su único extremo. La barra la dibuja: la franja es la ventana, la raya su centro y el punto el valor calculado. Consumido es la fracción del límite que gasta la desviación: el 100 % cae justo en el límite y un guion significa que la fila no fija un límite de dos lados, así que no hay margen que gastar. En la peor de N celdas impresas se indica al lado la fracción que gastaría un cálculo exacto, en torno a N/(N+1), y la raya tenue de la barra la marca. Un valor alto no es un fallo: es el margen con el que se cumple, y nunca decide el veredicto, que se resuelve a precisión completa antes de redondear. Base dice de dónde sale el límite: medio dígito de la última cifra impresa, la tolerancia de un apartado, una forma cerrada a una tolerancia numérica, un límite propagado desde términos impresos redondeados, la peor de N celdas impresas, una simulación o una estimación al error de su propio método, una máscara de un apartado, un registro comparado exactamente o la precisión de lo que da una implementación de referencia, el programa publicado con la fuente o una implementación independiente de su texto ejecutada tal como se imprime.',
+					'Intervalo aceptado es la ventana en la que tiene que caer el valor calculado, escrita con los decimales de su límite; una máscara abierta por un lado muestra su único extremo. La barra la dibuja: la franja es la ventana, la raya su centro y el punto el valor calculado. Consumido es la fracción del límite que gasta la desviación: el 100 % cae justo en el límite y un guion significa que la fila no fija un límite de dos lados, así que no hay margen que gastar. En la peor de N celdas impresas se indica al lado la fracción que gastaría un cálculo exacto, en torno a N/(N+1), y la raya tenue de la barra la marca. Un valor alto no es un fallo: es el margen con el que se cumple, y nunca decide el veredicto, que se resuelve a precisión completa antes de redondear. Una forma cerrada cuyo cálculo no tiene error de método propio se juzga al redondeo de máquina, 32 veces la separación entre dobles al tamaño de sus operandos: dentro de él el intervalo es el valor de la forma cerrada, la desviación dice exacto (redondeo de máquina), la barra es un solo punto y Consumido queda en blanco. Base dice de dónde sale el límite: medio dígito de la última cifra impresa, la tolerancia de un apartado, una forma cerrada exacta hasta el redondeo de máquina o a una tolerancia numérica cuya fuente nombra, un límite propagado desde términos impresos redondeados, la peor de N celdas impresas, una simulación o una estimación al error de su propio método, una máscara de un apartado, un registro comparado exactamente o la precisión de lo que da una implementación de referencia, el programa publicado con la fuente o una implementación independiente de su texto ejecutada tal como se imprime.',
 				search: 'Buscar norma, magnitud o apartado',
 				allDomains: 'Todos los dominios',
 				onlyFailing: 'Solo las que no cumplen',
@@ -488,7 +538,7 @@ const t =
 				bases: {
 					'printed-digit': 'printed digit',
 					clause: 'clause tolerance',
-					'closed-form': 'closed form, numerical tolerance',
+					'closed-form': 'closed form, exact to machine rounding',
 					propagated: 'propagated from rounded terms',
 					'worst-of-cells': 'worst of the cells',
 					simulation: 'simulation or estimate, the error of its method',
@@ -496,6 +546,10 @@ const t =
 					record: 'record, exact',
 					'reference-implementation': 'reference implementation',
 				} as Record<string, string>,
+				closedFormBound: (tolerance: string, bound: string) =>
+					`closed form, numerical tolerance of ${tolerance} from ${bound}`,
+				ofTheValue: 'of the value',
+				exact: 'exact (machine rounding)',
 				propagatedFrom: (n: number) => `propagated from ${n} rounded ${n === 1 ? 'term' : 'terms'}`,
 				worstOf: (n: number) => `worst of ${n} cells`,
 				expectedShare: (share: string, n: number) => `expected about ${share} % for ${n} cells`,
@@ -506,7 +560,7 @@ const t =
 				atMost: 'at most',
 				closest: 'The ten checks closest to their published limit',
 				closestNote:
-					'Accepted range is the window the computed value has to fall in, printed at the decimals of its limit; a mask open on one side shows its single bound. The bar draws it: the band is the window, the line its centre and the dot the computed value. Used is the fraction of the limit the deviation consumes: 100 % sits exactly on the limit, and a dash means the row states no two-sided limit, so there is no budget to spend. For the worst of N printed cells the share an exact computation is expected to spend, about N/(N+1), stands beside it, and the faint line on the bar marks it. A high figure is not a failure: it is the room the check passes with, and it never decides the verdict, which is settled at full precision before any rounding. Basis says where the limit comes from: half a unit of the printed digit, a clause tolerance, a closed form at a numerical tolerance, a limit propagated from rounded printed terms, the worst of N printed cells, a simulation or an estimate at the error of its own method, a mask a clause states, a record compared exactly, or the precision of what a reference implementation gives, the program published with the source or an independent implementation of its text run as printed.',
+					'Accepted range is the window the computed value has to fall in, printed at the decimals of its limit; a mask open on one side shows its single bound. The bar draws it: the band is the window, the line its centre and the dot the computed value. Used is the fraction of the limit the deviation consumes: 100 % sits exactly on the limit, and a dash means the row states no two-sided limit, so there is no budget to spend. For the worst of N printed cells the share an exact computation is expected to spend, about N/(N+1), stands beside it, and the faint line on the bar marks it. A high figure is not a failure: it is the room the check passes with, and it never decides the verdict, which is settled at full precision before any rounding. A closed form whose computation has no error of method is judged at machine rounding, 32 times the spacing of doubles at the size of its operands: within it the range is the closed-form value alone, the deviation reads exact (machine rounding), the bar is a single point and Used is blank. Basis says where the limit comes from: half a unit of the printed digit, a clause tolerance, a closed form exact to machine rounding or at a numerical tolerance whose source it names, a limit propagated from rounded printed terms, the worst of N printed cells, a simulation or an estimate at the error of its own method, a mask a clause states, a record compared exactly, or the precision of what a reference implementation gives, the program published with the source or an independent implementation of its text run as printed.',
 				search: 'Search standard, quantity or clause',
 				allDomains: 'All domains',
 				onlyFailing: 'Failing rows only',
@@ -676,7 +730,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 							<td>{row.check.quantity}</td>
 							<td class="numeric">{rangeText(row.check)}</td>
 							<td class="numeric">{deviationText(row.check)}</td>
-							<td class="numeric used">{percent(row.used)}</td>
+							<td class="numeric used">{isExact(row.check) ? '' : percent(row.used)}</td>
 							<td>{basisText(row.check)}</td>
 						</tr>
 					))}
@@ -897,7 +951,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 									<td>{computedText(row.check)}</td>
 									<td>{deviationText(row.check)}</td>
 									<td>
-										{percent(row.used)}
+										{isExact(row.check) ? '' : percent(row.used)}
 										{expectedShareOf(row.check) !== undefined && (
 											<Fragment>
 												{' '}
@@ -1140,6 +1194,14 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		background:
 			radial-gradient(circle at var(--v) 50%, var(--cb-dot) 0 0.22rem, transparent 0.24rem),
 			linear-gradient(var(--cb-ink), var(--cb-ink)) 50% 50% / 2px 100% no-repeat,
+			linear-gradient(var(--sl-color-gray-4), var(--sl-color-gray-4)) 50% 50% / 100% 1px no-repeat;
+	}
+
+	/* A closed form exact to machine rounding (cbx) has a window a few units
+	   in the last place wide: the value itself, a single point on the axis. */
+	.conformance .cbx {
+		background:
+			radial-gradient(circle at 50% 50%, var(--cb-dot) 0 0.22rem, transparent 0.24rem),
 			linear-gradient(var(--sl-color-gray-4), var(--sl-color-gray-4)) 50% 50% / 100% 1px no-repeat;
 	}
 

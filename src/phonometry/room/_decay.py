@@ -59,7 +59,6 @@ exponential decay.
 
 from __future__ import annotations
 
-import dataclasses
 import math
 from dataclasses import dataclass
 from typing import TYPE_CHECKING
@@ -1321,8 +1320,14 @@ def _whole_early_curve(
     backward integral does: an early decay time keeps clear of it too.
     """
     floor = _ratio_db(_last_arrival(x, fs, bank, index), float(curve.energy[0]))
-    return dataclasses.replace(
-        curve, truncation_level=max(curve.truncation_level, floor)
+    return EarlyCurve(
+        energy=curve.energy,
+        start=curve.start,
+        stop=curve.stop,
+        onset=curve.onset,
+        noise_used=curve.noise_used,
+        first_moment=curve.first_moment,
+        truncation_level=max(curve.truncation_level, floor),
     )
 
 

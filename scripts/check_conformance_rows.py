@@ -72,6 +72,12 @@ ORACLE_ONLY: dict[str, str] = {
         "pins which of the two footnotes of ISO 9613-2 Table 3 the printed "
         "value comes from, which is the errata entry's evidence"
     ),
+    "wind_turbine_receptor._chk_c2_iso_80": (
+        "the 10 Hz to 100 Hz cells of IEC TS 61400-11-2 Table C.2 against those "
+        "of the Danish order they are taken from: two printed tables held to "
+        "each other, which says which atmosphere the cells are; the library's "
+        "ISO 9613-1 is judged against the cells above 100 Hz by the row beside it"
+    ),
     "aircraft._chk_doc29_event_assembly": (
         "the printed B-1 total against the energy sum of the 29 printed "
         "segment SELs: the oracle checked for self-consistency before it is "

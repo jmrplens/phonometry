@@ -28,14 +28,20 @@ _PANEL = "Panel & aperture sound insulation (Bies / Hopkins / Cremer)"
 def _chk_mass_law_octave_slope() -> Outcome:
     lo = float(ph.building.mass_law_transmission_loss(500.0, 20.0, incidence="normal"))
     hi = float(ph.building.mass_law_transmission_loss(1000.0, 20.0, incidence="normal"))
-    return numeric(6.0206, hi - lo, 0.01, unit="dB")
+    z0 = ph.materials.ABSORBER_AIR.density * ph.materials.ABSORBER_AIR.speed_of_sound
+    q = math.pi * 500.0 * 20.0 / z0
+    expected = 10.0 * math.log10((1.0 + (2.0 * q) ** 2) / (1.0 + q**2))
+    return numeric(expected, hi - lo, 1e-9, unit="dB", places=6)
 
 
 @register(_PANEL, "Bies 5e Eq. 7.40 (mass law)", "6 dB per doubling of mass")
 def _chk_mass_law_mass_slope() -> Outcome:
     lo = float(ph.building.mass_law_transmission_loss(500.0, 20.0, incidence="normal"))
     hi = float(ph.building.mass_law_transmission_loss(500.0, 40.0, incidence="normal"))
-    return numeric(6.0206, hi - lo, 0.01, unit="dB")
+    z0 = ph.materials.ABSORBER_AIR.density * ph.materials.ABSORBER_AIR.speed_of_sound
+    q = math.pi * 500.0 * 20.0 / z0
+    expected = 10.0 * math.log10((1.0 + (2.0 * q) ** 2) / (1.0 + q**2))
+    return numeric(expected, hi - lo, 1e-9, unit="dB", places=6)
 
 
 @register(
@@ -51,9 +57,11 @@ def _chk_field_incidence_correction() -> Outcome:
     _PANEL, "Hopkins Eq. 2.201 / Bies Eq. 7.3", "Coincidence frequency, 6 mm glass"
 )
 def _chk_coincidence_frequency_glass() -> Outcome:
-    bp = ph.vibration.plate_bending_stiffness(6.2e10, 0.006, 0.24)
+    bp = ph.vibration.plate_bending_stiffness(
+        2500.0 * 5200.0**2 * (1.0 - 0.24**2), 0.006, 0.24
+    )
     fc = ph.vibration.coincidence_frequency(2500.0 * 0.006, bp)
-    return numeric(2079.0, fc, 0.03, rel=True, unit="Hz")
+    return numeric(2079.0, fc, 0.5, unit="Hz", places=4)
 
 
 @register(_PANEL, "Cremer Table 5.1", "Thin-plate point impedance Z = 8 sqrt(B' m'')")
@@ -86,7 +94,7 @@ def _chk_radiation_above_coincidence() -> Outcome:
 def _chk_mass_spring_mass() -> Outcome:
     f0 = ph.building.mass_spring_mass_resonance(12.16, 12.16, 0.1)
     expected = 60.0 * math.sqrt((12.16 + 12.16) / (12.16 * 12.16 * 0.1))
-    return numeric(expected, f0, 0.005, rel=True, unit="Hz")
+    return numeric(expected, f0, 0.5 / 60.0, rel=True, unit="Hz")
 
 
 @register(
@@ -192,7 +200,7 @@ def _chk_heckl_coincidence_constant() -> Outcome:
         + 10.0 * math.log10(fc1)
         + 20.0 * math.log10(math.log(4.0 * f / fc1))
     )
-    return numeric(-13.2, constant, 0.02, unit="dB", places=3)
+    return numeric(-13.2, constant, 0.05, unit="dB", places=4)
 
 
 @register(
@@ -219,7 +227,7 @@ def _chk_heckl_recovery_constant() -> Outcome:
         + 5.0 * math.log10(fc1)
         + 5.0 * math.log10(fc2)
     )
-    return numeric(-23.0, constant, 0.2, unit="dB", places=3)
+    return numeric(-23.0, constant, 0.5, unit="dB", places=4)
 
 
 @register(
@@ -251,14 +259,21 @@ def _chk_orthotropic_mass_law_integral() -> Outcome:
 )
 def _chk_hopkins_table_a2_products() -> Outcome:
     rho, nu, h = 2500.0, 0.24, 0.01
-    worst = 0.0
-    for c_l, product in ref.HOPKINS_TABLE_A2_H_FC:
-        b = ph.vibration.plate_bending_stiffness(rho * c_l**2 * (1.0 - nu**2), h, nu)
-        worst = max(
-            worst,
-            abs(h * ph.vibration.coincidence_frequency(rho * h, b) - product),
-        )
-    return numeric(0.0, worst, 0.06, unit="m.Hz", places=4)
+    printed = np.array([p for _, p in ref.HOPKINS_TABLE_A2_H_FC])
+    computed = np.array(
+        [
+            h
+            * ph.vibration.coincidence_frequency(
+                rho * h,
+                ph.vibration.plate_bending_stiffness(
+                    rho * c_l**2 * (1.0 - nu**2), h, nu
+                ),
+            )
+            for c_l, _ in ref.HOPKINS_TABLE_A2_H_FC
+        ]
+    )
+    i = int(np.argmax(np.abs(computed - printed)))
+    return numeric(printed[i], computed[i], 0.05, unit="m.Hz", places=5)
 
 
 @register(
@@ -267,8 +282,33 @@ def _chk_hopkins_table_a2_products() -> Outcome:
     "Transmission maximum at first resonance",
 )
 def _chk_slit_resonance() -> Outcome:
+    from scipy.optimize import minimize_scalar
+
     fr = float(ph.building.slit_resonance_frequencies(0.1, 0.005, n_orders=1)[0])
-    f = np.linspace(fr - 300.0, fr + 300.0, 601)
-    res = ph.building.slit_transmission_coefficient(f, 0.005, 0.1, field="normal")
-    peak = float(f[int(np.argmax(res.transmission_coefficient))])
-    return numeric(fr, peak, 15.0, unit="Hz")
+    w, d, c0 = 0.005, 0.1, 343.0
+
+    def eq_4_99(f: float) -> float:  # Hopkins Eq. 4.99/4.100, m = 4, n = 1
+        kk = 2.0 * math.pi * f / c0 * w
+        e = (math.log(8.0 / kk) - 0.57722) / math.pi
+        x = d / w
+        den = 2.0 * (
+            math.sin(kk * x + 2 * kk * e) ** 2 / math.cos(kk * e) ** 2
+            + kk**2 / 2.0 * (1.0 + math.cos(kk * x) * math.cos(kk * x + 2 * kk * e))
+        )
+        return 4.0 * kk * math.cos(kk * e) ** 2 / den
+
+    def lib(f: float) -> float:
+        return float(
+            ph.building.slit_transmission_coefficient(
+                [f], w, d, field="normal"
+            ).transmission_coefficient[0]
+        )
+
+    opts = {"xatol": 1e-7}
+    expected = minimize_scalar(
+        lambda f: -eq_4_99(f), bounds=(fr - 50, fr + 50), method="bounded", options=opts
+    ).x
+    peak = minimize_scalar(
+        lambda f: -lib(f), bounds=(fr - 50, fr + 50), method="bounded", options=opts
+    ).x
+    return numeric(expected, peak, 1e-4, unit="Hz", places=6)

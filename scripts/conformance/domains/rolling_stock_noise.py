@@ -32,7 +32,7 @@ import phonometry as ph
 if TYPE_CHECKING:
     from phonometry.environment.sources.track_decay import Direction
 
-from ..registry import Outcome, count, numeric, record, register
+from ..registry import Outcome, count, numeric, register
 
 _ROLLING_STOCK = "Railway rolling stock noise and its reference track (ISO 3095)"
 
@@ -135,8 +135,18 @@ def _chk_starting_positions() -> Outcome:
     computed: dict[str, float] = {}
     for length in ref.FIGURE_10_POSITIONS_M:
         for i, value in enumerate(ph.environment.acceleration_test_positions(length)):
-            computed[f"{length:g} m, position {i + 1}"] = round(float(value), 6)
-    return record(expected, computed, unit="m")
+            computed[f"{length:g} m, position {i + 1}"] = float(value)
+    # The positions are fractions of the train length the figure dimensions
+    # exactly, so they are held at a numerical tolerance.
+    worst = max(abs(computed[name] - value) for name, value in expected.items())
+    return numeric(
+        0.0,
+        worst,
+        1e-9,
+        unit="m",
+        places=6,
+        expected_label=f"{len(expected)} positions of Figure 10, each +/-1e-9 m",
+    )
 
 
 @register(
@@ -213,15 +223,13 @@ def _chk_figure_g1_order() -> Outcome:
     "whose print it gives, to the printed two decimals, dB",
 )
 def _chk_table_g1_rows() -> Outcome:
-    matching = sum(
-        1
-        for name, half_width, printed in ref.TABLE_G1_RECTANGULAR_ROWS
-        if math.isclose(
-            round(ph.metrology.rectangular(0.0, half_width, name).uncertainty, 2),
-            printed,
-        )
+    rows = ref.TABLE_G1_RECTANGULAR_ROWS
+    printed = np.array([p for _, _, p in rows])
+    computed = np.array(
+        [ph.metrology.rectangular(0.0, a, n).uncertainty for n, a, _ in rows]
     )
-    return count(matching, len(ref.TABLE_G1_RECTANGULAR_ROWS), subject="rows")
+    i = int(np.argmax(np.abs(computed - printed)))
+    return numeric(printed[i], computed[i], 0.005, unit="dB", places=6)
 
 
 @register(
@@ -253,7 +261,7 @@ def _chk_tone_level() -> Outcome:
         np.sin(2.0 * np.pi * 1000.0 * t), fs, start_s=2.0, end_s=8.0
     )
     expected = 10.0 * math.log10(0.5 / 2.0e-5**2)
-    return numeric(expected, record_.equivalent_level, 0.02, unit="dB", places=3)
+    return numeric(expected, record_.equivalent_level, 1e-9, unit="dB", places=6)
 
 
 @register(
@@ -479,11 +487,11 @@ def _chk_exponential_decay() -> Outcome:
         frequencies=[500.0],
         distances=distances,
     )
-    expected = 20.0 * math.log10(math.e) * beta
+    expected = 4.343 * 2.0 * beta
     return numeric(
         expected,
         float(rate.decay_rates_db_per_m[0]),
-        2e-4,
+        1e-6,
         rel=True,
         unit="dB/m",
         places=4,

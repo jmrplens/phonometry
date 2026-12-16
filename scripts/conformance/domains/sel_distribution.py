@@ -35,7 +35,7 @@ from scipy import integrate
 
 from phonometry import environment
 
-from ..registry import Outcome, count, numeric, register
+from ..registry import Outcome, numeric, register
 
 _ISO13474 = "Impulsive sound exposure distribution (ISO 13474)"
 
@@ -81,12 +81,17 @@ def _chk_table_a4_boundaries() -> Outcome:
     nearest inner one about the end level, Equations (12) and (13).
     """
     dist = _annex_a(_PERIOD)
-    matching = (
-        _cells_matching(dist.levels, _table_a4(1), 1)
-        + _cells_matching(dist.lower_bounds_db, _table_a4(3), 2)
-        + _cells_matching(dist.upper_bounds_db, _table_a4(4), 2)
-    )
-    return count(matching, 81, subject="levels and boundaries of Table A.4")
+    used = [
+        (np.abs(np.asarray(c) - p) / h, np.asarray(c), p, h)
+        for c, p, h in (
+            (dist.levels, _table_a4(1), 0.05),
+            (dist.lower_bounds_db, _table_a4(3), 0.005),
+            (dist.upper_bounds_db, _table_a4(4), 0.005),
+        )
+    ]
+    u, c, p, h = max(used, key=lambda item: float(item[0].max()))
+    i = int(np.argmax(u))
+    return numeric(p[i], c[i], h, unit="dB", places=6)
 
 
 @register(
@@ -102,8 +107,9 @@ def _chk_table_a4_probabilities() -> Outcome:
     A.4's.
     """
     dist = _annex_a(_PERIOD)
-    matching = _cells_matching(dist.probabilities, _table_a4(2), 4)
-    return count(matching, 27, subject="probabilities of Table A.4")
+    c, p = np.asarray(dist.probabilities), _table_a4(2)
+    i = int(np.argmax(np.abs(c - p)))
+    return numeric(p[i], c[i], 5e-5, places=7)
 
 
 @register(
@@ -119,8 +125,9 @@ def _chk_table_a4_densities() -> Outcome:
     and 0.0042 / 0.25 would print 0.0168 where it prints 0.0170.
     """
     dist = _annex_a(_PERIOD)
-    matching = _cells_matching(dist.class_densities_per_db, _table_a4(5), 4)
-    return count(matching, 27, subject="densities of Table A.4")
+    c, p = np.asarray(dist.class_densities_per_db), _table_a4(5)
+    i = int(np.argmax(np.abs(c - p)))
+    return numeric(p[i], c[i], 5e-5, places=7)
 
 
 @register(

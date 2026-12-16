@@ -295,7 +295,11 @@ def _chk_wt_tonal_audibility() -> Outcome:
     levels = np.full(freqs.size, 30.0)
     levels[int(np.argmin(np.abs(freqs - 500.0)))] = 60.0
     res = ph.environment.wind_turbine_tonality(levels, frequencies=freqs)
-    return numeric(16.38, res.tonal_audibility, 6e-2, unit="dB", places=2)
+    cbw = 25.0 + 75.0 * (1.0 + 1.4 * (500.0 / 1000.0) ** 2) ** 0.69
+    masking = 30.0 + 10.0 * math.log10(cbw / (1.5 * df))
+    criterion = -2.0 - math.log10(1.0 + (500.0 / 502.0) ** 2.5)
+    expected = 60.0 - masking - criterion
+    return numeric(expected, res.tonal_audibility, 1e-9, unit="dB", places=6)
 
 
 # ===========================================================================
@@ -446,8 +450,8 @@ def _chk_spb_annex_e_difference() -> Outcome:
 )
 def _chk_spb_annex_d_reference() -> Outcome:
     averaged = ph.environment.normalized_reference_levels(spb.ANNEX_D_SURFACES_DB)
-    return record(
-        spb.ANNEX_D_AVERAGE_DB,
-        {key: round(value, 1) for key, value in averaged.items()},
-        unit="dB",
-    )
+    keys = list(spb.ANNEX_D_AVERAGE_DB)
+    printed = np.array([spb.ANNEX_D_AVERAGE_DB[k] for k in keys])
+    computed = np.array([averaged[k] for k in keys])
+    i = int(np.argmax(np.abs(computed - printed)))
+    return numeric(printed[i], computed[i], 0.05, unit="dB", places=4)

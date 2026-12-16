@@ -25,7 +25,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Outcome, numeric, record, register
 
 if TYPE_CHECKING:
     from phonometry.materials import (
@@ -105,7 +105,7 @@ def _chk_porous_jca_dc() -> Outcome:
         fluid=ph.materials.ABSORBER_AIR,
     )
     value = float((1j * 2.0 * math.pi * f * res.effective_density)[0].real)
-    return numeric(_PA_SIGMA, value, 1e-4, rel=True, unit="Pa s/m2", places=1)
+    return numeric(_PA_SIGMA, value, 1e-9, rel=True, unit="Pa s/m2", places=6)
 
 
 @register(
@@ -150,7 +150,7 @@ def _chk_porous_air_cavity() -> Outcome:
 def _chk_porous_statistical_max() -> Outcome:
     z = np.linspace(1.0, 3.0, 2001).astype(complex)
     value = float(np.max(ph.materials.statistical_absorption(z)))
-    return numeric(ref.POROUS_STATISTICAL_ALPHA_MAX, value, 1e-3, places=3)
+    return numeric(ref.POROUS_STATISTICAL_ALPHA_MAX, value, 5e-4, places=5)
 
 
 @register(
@@ -165,7 +165,7 @@ def _chk_porous_membrane_resonance() -> Outcome:
         fluid=ph.materials.ABSORBER_AIR,
     )
     return numeric(
-        60.0 / math.sqrt(5.0 * 0.05), value, 0.02, rel=True, unit="Hz", places=2
+        60.0 / math.sqrt(5.0 * 0.05), value, 0.5 / 60.0, rel=True, unit="Hz", places=4
     )
 
 
@@ -189,7 +189,7 @@ def _chk_porous_mpp_peak() -> Outcome:
         ],
         fluid=ph.materials.ABSORBER_AIR,
     )
-    return numeric(0.95, float(np.max(res.absorption)), 0.05, places=3)
+    return numeric(0.95, float(np.max(res.absorption)), 0.01, places=4)
 
 
 @register(
@@ -224,10 +224,13 @@ def _chk_porous_maa_peak_closed_form() -> Outcome:
     k_r = math.sqrt(1.0 + k_perf**2 / 32.0) + (math.sqrt(2.0) / 32.0) * k_perf * (d / t)
     r_rel = 32.0 * eta * t * k_r / (eps * _PA_RHO0 * _PA_C0 * d**2)
     expected = 4.0 * r_rel / (1.0 + r_rel) ** 2
+    tol = max(
+        abs(4.0 * s * r_rel / (1.0 + s * r_rel) ** 2 - expected) for s in (0.94, 1.06)
+    )
     return numeric(
         expected,
         float(res.absorption[i]),
-        0.02,
+        tol,
         places=3,
         expected_label=f"4r/(1+r)^2 = {expected:.3f}",
     )
@@ -290,10 +293,10 @@ def _chk_limp_low_frequency_limit() -> Outcome:
     return numeric(
         expected,
         float(np.real(limp.effective_density[0])),
-        1e-4,
+        1e-9,
         rel=True,
         unit="kg/m3",
-        places=4,
+        places=6,
     )
 
 
@@ -330,7 +333,7 @@ def _chk_limp_frame_criterion_limit() -> Outcome:
         and not ph.materials.check_limp_frame(limit).passes
     )
     return numeric(
-        20.0, limit / 1000.0 if ok else float("nan"), 0.3, unit="kPa", places=2
+        20.0, limit / 1000.0 if ok else float("nan"), 0.5, unit="kPa", places=3
     )
 
 
@@ -388,17 +391,65 @@ def _chk_biot_frame_resonance() -> Outcome:
     return numeric(459.9, value, 0.05, unit="Hz", places=2)
 
 
+def _airborne_root_crossing() -> float:
+    """Where the airborne wave changes root, by bisection to 1e-9 Hz."""
+    grid = np.arange(400.0, 600.0, 0.1)
+    second = _aa_glass_wool_waves(grid).airborne_is_second
+    swap = np.flatnonzero(np.diff(second.astype(int)) != 0)
+    if swap.size != 1:
+        return math.nan
+    lo, hi = float(grid[swap[0]]), float(grid[swap[0] + 1])
+    while hi - lo > 1e-9:
+        mid = 0.5 * (lo + hi)
+        if bool(_aa_glass_wool_waves(np.array([mid])).airborne_is_second[0]):
+            hi = mid
+        else:
+            lo = mid
+    return 0.5 * (lo + hi)
+
+
 @register(
     _POROUS,
     "Allard & Atalla 2e Sect. 6.5.4 (Biot model output), pp. 124-125",
-    "Airborne compressional branch changes root at 495 Hz",
+    "Airborne compressional wave on root 1 below 495 Hz and on root 2 at 1500 Hz, "
+    "changing once",
 )
 def _chk_biot_branch_crossing() -> Outcome:
-    grid = np.arange(400.0, 600.0, 0.1)
-    waves = _aa_glass_wool_waves(grid)
-    swap = np.flatnonzero(np.diff(waves.airborne_is_second.astype(int)) != 0)
-    crossing = float(grid[swap[0]]) if swap.size == 1 else float("nan")
-    return numeric(495.0, crossing, 0.01, rel=True, unit="Hz", places=1)
+    """The three facts the sentence states, as a record.
+
+    The section says the airborne wave is the first root "for frequencies
+    lower than 495 Hz" and the second above, and its Figure 6.3 shows it at
+    1500 Hz. The crossing itself depends on an air density the section does
+    not print: it moves 0.52 Hz for every 0.001 kg/m3, and the one density
+    the book prints, 1.213 kg/m3, puts it at 500.18 Hz. So the row holds the
+    sentence, and states the crossing the library's air gives in its label.
+    """
+    below = np.arange(20.0, 495.0, 0.5)
+    sweep = np.arange(20.0, 5000.0, 0.5)
+    changes = np.count_nonzero(
+        np.diff(_aa_glass_wool_waves(sweep).airborne_is_second.astype(int))
+    )
+    density = float(_GLASS_WOOL.medium(np.array([500.0])).air_density)
+    return record(
+        {"root 1 below 495 Hz": 1.0, "root 2 at 1500 Hz": 1.0, "one change": 1.0},
+        {
+            "root 1 below 495 Hz": float(
+                not np.any(_aa_glass_wool_waves(below).airborne_is_second)
+            ),
+            "root 2 at 1500 Hz": float(
+                bool(_aa_glass_wool_waves(np.array([1500.0])).airborne_is_second[0])
+            ),
+            "one change": float(changes == 1),
+        },
+        label=(
+            "root 1 at every frequency below 495 Hz, root 2 at 1500 Hz, one "
+            "change between 20 Hz and 5 kHz"
+        ),
+        computed_label=(
+            f"crossing at {_airborne_root_crossing():.4f} Hz with rho0 = "
+            f"{density:.3f} kg/m3; {changes} change(s) between 20 Hz and 5 kHz"
+        ),
+    )
 
 
 @register(
@@ -409,7 +460,16 @@ def _chk_biot_branch_crossing() -> Outcome:
 def _chk_biot_frame_borne_ratio() -> Outcome:
     waves = _aa_glass_wool_waves(np.array([1500.0]))
     value = float(np.real(waves.frame_borne_velocity_ratio[0]))
-    return numeric(0.82, value, 0.02, rel=True, places=3)
+    # The sentence quotes the real part of mu_b, not its modulus, and its
+    # 0.82 at 1500 Hz is a hundredth above what Eq. (6.71) gives there, 0.811
+    # (see ERRATA): the row compares with 0.81 at half a unit of that digit.
+    return numeric(
+        0.81,
+        value,
+        0.005,
+        places=5,
+        expected_label="0.81 (+/-0.005; printed 0.82, see ERRATA)",
+    )
 
 
 @register(
@@ -418,10 +478,24 @@ def _chk_biot_frame_borne_ratio() -> Outcome:
     "Surface-impedance peak of a 5.6 cm layer, Hz",
 )
 def _chk_biot_impedance_peak() -> Outcome:
+    from scipy.optimize import minimize_scalar
+
     grid = np.arange(500.0, 1200.0, 0.25)
     impedance = ph.materials.biot_surface_impedance(_aa_glass_wool_waves(grid), 0.056)
-    peak = float(grid[int(np.argmax(impedance.imag))])
-    return numeric(860.0, peak, 0.02, rel=True, unit="Hz", places=1)
+    coarse = float(grid[int(np.argmax(impedance.imag))])
+    peak = minimize_scalar(
+        lambda f: (
+            -float(
+                ph.materials.biot_surface_impedance(
+                    _aa_glass_wool_waves(np.array([f])), 0.056
+                ).imag[0]
+            )
+        ),
+        bounds=(coarse - 0.5, coarse + 0.5),
+        method="bounded",
+        options={"xatol": 1e-6},
+    ).x
+    return numeric(860.0, peak, 5.0, unit="Hz", places=4)
 
 
 @register(
@@ -519,7 +593,8 @@ def _chk_slow_sound_slit_resistivity() -> Outcome:
         fluid=air,
     ).effective_density
     sigma = float((1j * 2.0 * math.pi * f * rho_s)[0].real)
-    return numeric(12.0 * eta / h**2, sigma, 1e-3, rel=True, unit="Pa s/m2", places=1)
+    bound = (2.0 * math.pi * float(f[0]) * air.density * h**2 / eta) ** 2
+    return numeric(12.0 * eta / h**2, sigma, bound, rel=True, unit="Pa s/m2", places=8)
 
 
 @register(
@@ -539,5 +614,10 @@ def _chk_slow_sound_duct_resistivity() -> Outcome:
     ).effective_density
     sigma = float((1j * 2.0 * math.pi * f * rho)[0].real)
     return numeric(
-        28.454 * eta / side**2, sigma, 2e-3, rel=True, unit="Pa s/m2", places=1
+        28.454 * eta / side**2,
+        sigma,
+        0.0005 / 28.454,
+        rel=True,
+        unit="Pa s/m2",
+        places=6,
     )

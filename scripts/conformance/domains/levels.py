@@ -50,7 +50,9 @@ def _tone(freq: float, seconds: float = 1.0, amp: float = 1.0) -> np.ndarray:
 def _chk_leq_sine() -> Outcome:
     # 20*log10((1/sqrt2) / 20e-6) = 90.97 dB.
     computed = float(ph.signals.leq(_tone(1000.0)))
-    return numeric(90.97, computed, 0.05, unit="dB", places=3)
+    return numeric(
+        10.0 * math.log10(0.5 / 2.0e-5**2), computed, 1e-9, unit="dB", places=6
+    )
 
 
 @register(
@@ -109,7 +111,7 @@ def _chk_iso1996_2_uncertainty() -> Outcome:
     computed = ph.metrology.combined_standard_uncertainty(
         ref.ISO1996_2_G2_CONTRIBUTIONS
     )
-    return numeric(ref.ISO1996_2_G2_COMBINED, computed, 0.01, unit="dB", places=2)
+    return numeric(ref.ISO1996_2_G2_COMBINED, computed, 0.005, unit="dB", places=4)
 
 
 # ---------------------------------------------------------------------------
@@ -384,7 +386,7 @@ def _chk_long_modal_density() -> Outcome:
 )
 def _chk_long_restaurant_self_noise() -> Outcome:
     level = float(np.asarray(ph.room.crowd_noise_level(20, 20.0))[()])
-    return numeric(76.0, level, 0.05, unit="dB", places=3)
+    return numeric(76.0, level, 0.5, unit="dB", places=3)
 
 
 @register(
@@ -407,10 +409,14 @@ def _chk_sabine_everest() -> Outcome:
         (ref.EVEREST_EX1_FLOOR_AREA, ref.EVEREST_EX1_FLOOR_ALPHA[3]),
         (ref.EVEREST_EX1_SHELL_AREA, ref.EVEREST_EX1_SHELL_ALPHA[3]),
     ]
+    # Everest's RT60 = 0.049 V / Sa (ft) is k = 24 ln10 / c with this c.
+    c_everest = 24.0 * math.log(10.0) * 0.3048 / 0.049
     computed = float(
-        ph.room.sabine_reverberation_time(ref.EVEREST_EX1_VOLUME, surfaces)
+        ph.room.sabine_reverberation_time(
+            ref.EVEREST_EX1_VOLUME, surfaces, speed_of_sound=c_everest
+        )
     )
-    return numeric(ref.EVEREST_EX1_RT[3], computed, 0.02, unit="s", places=3)
+    return numeric(ref.EVEREST_EX1_RT[3], computed, 0.005, unit="s", places=4)
 
 
 @register(

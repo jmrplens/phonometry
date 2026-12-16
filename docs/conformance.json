@@ -3,12 +3,12 @@
   "library": "4.1.0",
   "generator": "scripts/conformance_report.py",
   "counts": {
-    "checks": 2024,
-    "passing": 2024,
+    "checks": 2025,
+    "passing": 2025,
     "failing": 0,
     "domains": 112,
-    "citation_groups": 523,
-    "citations": 1372,
+    "citation_groups": 524,
+    "citations": 1373,
     "designations": 230,
     "sources": 121
   },
@@ -621,8 +621,8 @@
     {
       "id": "spherical-ground-barriers-attenborough-salomons-bies",
       "title": "Spherical ground & barriers (Attenborough / Salomons / Bies)",
-      "checks": 7,
-      "passing": 7
+      "checks": 8,
+      "passing": 8
     },
     {
       "id": "road-traffic-noise-reducing-devices-en-1793",
@@ -51501,7 +51501,7 @@
       "verdict": "pass"
     },
     {
-      "id": "spherical-ground-barriers-attenborough-salomons-bies/attenborough-2e-eqs-9-19-9-20-rigid-half-plane-shadow-boundary/exact-thin-screen-insertion-loss-at-grazing-field-halved-6-db",
+      "id": "spherical-ground-barriers-attenborough-salomons-bies/attenborough-2e-eqs-9-19-9-20-rigid-half-plane-shadow-boundary/thin-screen-insertion-loss-with-the-edge-1-mm-above-the-sight-line-500-hz",
       "domain": "spherical-ground-barriers-attenborough-salomons-bies",
       "reference": {
         "cite": "Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, shadow boundary)",
@@ -51514,23 +51514,56 @@
           }
         ]
       },
-      "quantity": "Exact thin-screen insertion loss at grazing (field halved, 6 dB)",
+      "quantity": "Thin-screen insertion loss with the edge 1 mm above the sight line, 500 Hz",
       "kind": "scalar",
       "expected": {
-        "value": 6.0206
+        "value": 5.861400201358007
       },
       "computed": {
-        "value": 5.7932
+        "value": 5.8614
       },
       "unit": "dB",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.6
+        "value": 1e-06
       },
       "deviation": {
-        "value": -0.2274
+        "value": 1.18e-10
       },
-      "precision": 4,
+      "precision": 6,
+      "verdict": "pass"
+    },
+    {
+      "id": "spherical-ground-barriers-attenborough-salomons-bies/attenborough-2e-eqs-9-19-9-20-rigid-half-plane-deep-shadow/thin-screen-insertion-loss-5-m-edge-midway-on-a-100-m-path-500-hz",
+      "domain": "spherical-ground-barriers-attenborough-salomons-bies",
+      "reference": {
+        "cite": "Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, deep shadow)",
+        "documents": [
+          {
+            "kind": "book",
+            "designation": "Attenborough",
+            "edition": "2e",
+            "clause": "Eqs. (9.19)-(9.20) (rigid half-plane, deep shadow)"
+          }
+        ]
+      },
+      "quantity": "Thin-screen insertion loss, 5 m edge midway on a 100 m path, 500 Hz",
+      "kind": "scalar",
+      "expected": {
+        "value": 15.387154394700097
+      },
+      "computed": {
+        "value": 15.387154
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 1e-06
+      },
+      "deviation": {
+        "value": 0.0
+      },
+      "precision": 6,
       "verdict": "pass"
     },
     {

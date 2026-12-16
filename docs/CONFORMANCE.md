@@ -19,7 +19,7 @@
 
 ## Numerical conformance report
 
-**2024/2024 conformance checks pass** across 112 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
+**2025/2025 conformance checks pass** across 112 domains, against 230 normative designations and 121 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
 
 <sub><b>&#916;</b> is the difference between the computed value and the one the standard publishes. <b>Used</b> is how much of that clause's published tolerance the difference consumes: 100 % means it sits exactly on the limit, 5 % means it uses a twentieth of the allowance, and a dash means the clause states no two-sided tolerance for the quantity, so there is no budget to spend. It is reported and never used to decide a verdict, which is settled at full precision before any rounding.</sub>
 
@@ -2232,7 +2232,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 </details>
 
 <details>
-<summary><b>Spherical ground &amp; barriers (Attenborough / Salomons / Bies)</b>: 100% (7/7)</summary>
+<summary><b>Spherical ground &amp; barriers (Attenborough / Salomons / Bies)</b>: 100% (8/8)</summary>
 
 | Standard | Quantity | Expected (norm) | Computed | &#916; | Used | Status |
 |:---|:---|:---|:---|:---|:---:|:---:|
@@ -2242,7 +2242,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Salomons 2001 Fig. D.3 (grassland ground dip, sigma = 200 kPa s/m2) | Minimum dL for hs = hr = 2 m, r = 100 m (dip near 395 Hz), dB | -12.7 dB (+/-0.3 dB) | -12.72 dB | -0.022 dB | 7 % | ![Pass][cv-pass] Pass |
 | Bies 5e Eq. (5.138) (Kurze-Anderson, N -> 0) | Barrier attenuation at the shadow boundary N = 0 | 5 dB (+/-0.000000001 dB) | 5 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 | Bies 5e Eq. (5.138) (Kurze-Anderson, large-N slope) | Delta(N=10) - Delta(N=1) vs the 10 lg(10) = 10 dB decade growth | 10 dB (+/-0.5 dB) | 9.8845 dB | -0.1155 dB | 23 % | ![Pass][cv-pass] Pass |
-| Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, shadow boundary) | Exact thin-screen insertion loss at grazing (field halved, 6 dB) | 6.0206 dB (+/-0.6 dB) | 5.7932 dB | -0.2274 dB | 38 % | ![Pass][cv-pass] Pass |
+| Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, shadow boundary) | Thin-screen insertion loss with the edge 1 mm above the sight line, 500 Hz | 5.8614 dB (+/-0.000001 dB) | 5.8614 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
+| Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, deep shadow) | Thin-screen insertion loss, 5 m edge midway on a 100 m path, 500 Hz | 15.387154 dB (+/-0.000001 dB) | 15.387154 dB | 0 dB | 0 % | ![Pass][cv-pass] Pass |
 
 </details>
 

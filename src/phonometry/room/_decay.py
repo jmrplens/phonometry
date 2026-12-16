@@ -1233,6 +1233,99 @@ def _last_arrival(
     return float(x[-1]) ** 2 * gain / fs
 
 
+@dataclass(frozen=True)
+class _BandSetup:
+    """Where the backward integral of one band of a record starts.
+
+    :ivar bandwidth: Bandwidth of the band in Hz; infinite for the broadband
+        response.
+    :ivar lead: Samples of filter lead before the first sample of the record.
+    :ivar guard: Samples kept clear of the end of the record.
+    :ivar start: Sample of the squared band the backward integral starts at.
+    :ivar smooth: Samples of the smoothing window.
+    :ivar kernel: The band kernel of the early curve, or ``None`` where it is
+        not asked for or the response is broadband.
+    """
+
+    bandwidth: float
+    lead: int
+    guard: int
+    start: int
+    smooth: int
+    kernel: NDArray[np.float64] | None
+
+
+def _band_energy(
+    x: NDArray[np.float64],
+    fs: float,
+    onset: Onset,
+    bank: BandBank | None,
+    index: int,
+    *,
+    time_reversed: bool,
+    early: bool,
+    arrivals: bool,
+) -> tuple[_BandSetup, NDArray[np.float64]]:
+    """Filter and square one band of a record (see :func:`analyse_band`).
+
+    :return: Where its integral starts, and the squared band, ``lead``
+        samples of filter lead first.
+    """
+    if bank is None:
+        setup = _BandSetup(
+            bandwidth=math.inf,
+            lead=0,
+            guard=0,
+            start=onset.index,
+            smooth=round(MIN_SMOOTH_S * fs),
+            kernel=None,
+        )
+        return setup, x * x
+    bandwidth = float(bank.bandwidths[index])
+    lead = guard = 0
+    start = onset.index
+    if time_reversed:
+        lead = math.ceil(REVERSED_LEAD_BANDWIDTHS / bandwidth * fs)
+        guard = round(END_GUARD_BANDWIDTHS / bandwidth * fs)
+        start = max(
+            lead + onset.index - round(INTEGRATION_LEAD_BANDWIDTHS / bandwidth * fs),
+            0,
+        )
+    # A forward filter rings after the last arrival, into the digital
+    # silence that follows a record which ends in arrivals.
+    trail = 0
+    if arrivals and not time_reversed:
+        trail = ring_down(bank, index)
+    band = bank.filter(index, x, lead=lead, trail=trail, reverse=time_reversed)
+    setup = _BandSetup(
+        bandwidth=bandwidth,
+        lead=lead,
+        guard=guard,
+        start=start,
+        smooth=round(max(MIN_SMOOTH_S, SMOOTH_BANDWIDTHS / bandwidth) * fs),
+        kernel=band_kernel(bank, index) if early else None,
+    )
+    return setup, band * band
+
+
+def _whole_early_curve(
+    curve: EarlyCurve,
+    x: NDArray[np.float64],
+    fs: float,
+    bank: BandBank | None,
+    index: int,
+) -> EarlyCurve:
+    """The early curve of separate arrivals, kept clear of the last one.
+
+    It ends on the ringing of the filter around the last arrival, as the
+    backward integral does: an early decay time keeps clear of it too.
+    """
+    floor = _ratio_db(_last_arrival(x, fs, bank, index), float(curve.energy[0]))
+    return dataclasses.replace(
+        curve, truncation_level=max(curve.truncation_level, floor)
+    )
+
+
 def analyse_band(
     x: NDArray[np.float64],
     fs: float,
@@ -1265,43 +1358,25 @@ def analyse_band(
     """
     n = x.size
     arrivals = ends_in_arrivals(x, onset)
-    if bank is None:
-        bandwidth = math.inf
-        lead = guard = 0
-        start = onset.index
-        smooth = round(MIN_SMOOTH_S * fs)
-        q = x * x
-        kernel = None
-    else:
-        bandwidth = float(bank.bandwidths[index])
-        smooth = round(max(MIN_SMOOTH_S, SMOOTH_BANDWIDTHS / bandwidth) * fs)
-        if time_reversed:
-            lead = math.ceil(REVERSED_LEAD_BANDWIDTHS / bandwidth * fs)
-            guard = round(END_GUARD_BANDWIDTHS / bandwidth * fs)
-            start = max(
-                lead
-                + onset.index
-                - round(INTEGRATION_LEAD_BANDWIDTHS / bandwidth * fs),
-                0,
-            )
-        else:
-            lead = guard = 0
-            start = onset.index
-        # A forward filter rings after the last arrival, into the digital
-        # silence that follows a record which ends in arrivals.
-        trail = ring_down(bank, index) if arrivals and not time_reversed else 0
-        band = bank.filter(index, x, lead=lead, trail=trail, reverse=time_reversed)
-        q = band * band
-        del band
-        kernel = band_kernel(bank, index) if early else None
+    setup, q = _band_energy(
+        x,
+        fs,
+        onset,
+        bank,
+        index,
+        time_reversed=time_reversed,
+        early=early,
+        arrivals=arrivals,
+    )
+    lead = setup.lead
     integration = integrate(
         q,
         fs,
-        start=start,
+        start=setup.start,
         record_start=lead,
         record_stop=lead + n,
-        guard=guard,
-        smooth=smooth,
+        guard=setup.guard,
+        smooth=setup.smooth,
         integration_limit=integration_limit,
         origin=lead + onset.index,
         whole=arrivals,
@@ -1319,24 +1394,18 @@ def analyse_band(
         integration = integrate(
             q,
             fs,
-            start=start,
+            start=setup.start,
             record_start=lead,
             record_stop=lead + n,
-            guard=guard,
-            smooth=smooth,
+            guard=setup.guard,
+            smooth=setup.smooth,
             whole=True,
             last_arrival=_last_arrival(x, fs, bank, index),
         )
     del q
     curve = None
     if early:
-        curve = early_curve(early_increments(x, kernel), fs, onset, integration)
+        curve = early_curve(early_increments(x, setup.kernel), fs, onset, integration)
         if integration.whole:
-            # The early curve of separate arrivals ends on the ringing of
-            # the filter around the last one, as the backward integral does:
-            # an early decay time keeps clear of it too.
-            floor = _ratio_db(_last_arrival(x, fs, bank, index), float(curve.energy[0]))
-            curve = dataclasses.replace(
-                curve, truncation_level=max(curve.truncation_level, floor)
-            )
-    return BandDecay(bandwidth=bandwidth, integration=integration, early=curve)
+            curve = _whole_early_curve(curve, x, fs, bank, index)
+    return BandDecay(bandwidth=setup.bandwidth, integration=integration, early=curve)

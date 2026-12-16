@@ -246,7 +246,8 @@ def _am_tone(
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 5.1.8",
     "HMS loudness of a 1 kHz / 40 dB tone (c_N=0.0211964)",
-    basis=Basis.SIMULATION,
+    basis=Basis.CLAUSE,
+    clause="ECMA-418-2:2025 5.1.8 footnote 9",
 )
 def _chk_ecma_loudness() -> Outcome:
     # Footnote 9 lets an implementation adjust c_N by 0.25 % to reach the
@@ -544,14 +545,14 @@ def _chk_mg_time_ear_filter_25_hz() -> Outcome:
     "Psychoacoustics",
     "ISO 532-3:2023 Clause 7.8 / Annex A",
     "Peak LTL of 0.3 s of 1 kHz in one ear and 3 kHz in the other, 60 dB each",
-    basis=Basis.PROPAGATED,
-    terms=1,
+    basis=Basis.REFERENCE_IMPLEMENTATION,
+    clause="the program published with ISO 532-3:2023, run in GNU Octave",
 )
 def _chk_mg_time_two_ears() -> Outcome:
-    # As above: the expected value is computed by the program published with
-    # the standard. The tolerance is half a unit of the tenth of a phon the
-    # program prints a level to, carried into sone by 10 phon a doubling:
-    # N (2^0.005 - 1).
+    # No example of the standard has a different sound at each ear: the
+    # expected value is computed by the program published with it. The
+    # tolerance is half a unit of the tenth of a phon the program prints a
+    # level to, carried into sone by 10 phon a doubling: N (2^0.005 - 1).
     fs = 32000.0
     left, right, field, (expected, _, _) = ref.ISO532_3_PROGRAM_TWO_EARS[3]
     k = np.arange(1, 9601)
@@ -572,40 +573,49 @@ def _chk_mg_time_two_ears() -> Outcome:
     )
 
 
+#: Numerical tolerance of the fluctuation strength row, vacil_HMS. The row
+#: compares with an independent implementation of Clause 9 run as printed, on
+#: the same signal: the two front ends agree on the envelope power of every
+#: band to about 2e-6 of it, and the single values differ by 6.5e-7. 1e-5
+#: keeps fifteen times that and sits far inside the 0.2 % an epsilon of
+#: 1e-12 in place of the printed machine epsilon moves the value, and the
+#: 0.42 % by which the text misses its calibration.
+_ECMA_FLUCTUATION_TOLERANCE = 1e-5
+
+
 @register(
     "Psychoacoustics",
     "ECMA-418-2:2025 Clause 9",
-    "HMS fluctuation strength of a 1 kHz / 4 Hz / m=1 / overall 60 dB tone, 12 s, "
-    "tabulated c_F=0.003840572: 0.42 % low, beyond the 0.25 % footnote 47 lets "
-    "c_F absorb",
-    basis=Basis.CLOSED_FORM,
+    "HMS fluctuation strength of the calibration signal, 1 kHz / 4 Hz / m=1 / "
+    "overall 60 dB, 12 s, with the tabulated c_F=0.003840572, vs an independent "
+    "implementation of the clause as printed",
+    basis=Basis.REFERENCE_IMPLEMENTATION,
+    clause="PySQA-web port of ecma418-torch, machine epsilon as printed",
 )
 def _chk_ecma_fluctuation_strength() -> Outcome:
-    """The Clause 9 calibration signal in its steady state, against 1 vacil_HMS.
+    """The Clause 9 calibration signal in its steady state.
 
     The signal is 12 s long because the single value is the 90th percentile
     of F(l50) after the smoothing of Formula (168), whose time constant is
     0.75 s: on 5 s that percentile still sits on the rise and reads 0.9931,
     on 8 s 0.99572, and from 12 s on the steady 0.99579, which 20 s moves by
-    1.5e-6. The text as printed, with the tabulated c_F,
-    settles there, 0.42 % low; footnote 47 lets an implementation adjust c_F
-    by 0.25 %, which moves F by about as much and would bring it only to
-    0.9983, so the calibration this row checks is not met within that
-    allowance and the label says so. The 0.01 vacil_HMS the row holds is not
-    a figure of the standard: it is the bound the roughness calibration of
-    Clause 7 is held to, kept so that the row fails once the chain falls
-    another 0.58 % below 1 vacil_HMS.
+    1.5e-6. Clause 9.1.11 says c_F brings this signal to 1 vacil_HMS, and the
+    text as printed with the tabulated c_F gives 0.99579, 0.42 % low, beyond
+    the 0.25 % footnote 47 lets an implementation adjust c_F by: the errata
+    registry records the miss. No limit round 1 vacil_HMS is a figure of the
+    standard, so the row holds the library to what an independent
+    implementation of the same text gives on the same signal.
     """
     sig = _am_tone(1000.0, 4.0, 1.0, 60.0, 12.0)
     computed = float(
         ph.psychoacoustics.fluctuation_strength_ecma(sig, _FS).fluctuation_strength
     )
     return numeric(
-        ref.ECMA418_2_FLUCTUATION_1KHZ_4HZ_60DB_VACIL,
+        ref.ECMA418_2_FLUCTUATION_CALIBRATION_INDEPENDENT_VACIL,
         computed,
-        0.01,
+        _ECMA_FLUCTUATION_TOLERANCE,
         unit="vacil_HMS",
-        places=4,
+        places=7,
     )
 
 

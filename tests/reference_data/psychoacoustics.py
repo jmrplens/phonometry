@@ -116,11 +116,24 @@ ECMA418_2_ROUGHNESS_C_R = 0.0180685
 # c_F = 0.003840572 (not reverse-fit) the chain reads 0.99579 vacil_HMS in
 # the steady state, from a 12 s signal on (0.9931 for 5 s and 0.99572 for 8 s,
 # while the 90th percentile is still on the rise of Formula 168): 0.42 % low,
-# outside the 0.25 % footnote 47 allows c_F.
+# outside the 0.25 % footnote 47 allows c_F. The miss is the text's, not the
+# chain's: docs/ERRATA.md records it.
+# An independent implementation of the same text, the NumPy port of
+# ecma418-torch in PySQA-web (backend/psychoacoustics/fluctuation_ecma.py,
+# commit bac9e50), run in December 2026 as the clause prints it (the epsilon of
+# its formulae, Formula (158) among them, the machine epsilon, and the harmonic
+# rule of 9.1.8 as printed; a step cap of 0.2 Hz or 0.3 Hz in Formula (152)
+# leaves it unchanged) on the same 12 s signal at 48 kHz, gives the value
+# below. Its front end filters by a closed-form DTFT where the library runs
+# the IIR filters of Clause 5 in time, and the two agree on the envelope power
+# of every band to about 2e-6 of it. With its default epsilon
+# of 1e-12 Pa^2 it reads 0.99376, the sottek-hearing-model of M. Lotinga with
+# the same epsilon 0.99369.
 # A fluctuation strength is prominent when the single value F exceeds
 # 0.2 vacil_HMS (Clause 9.2, PDF page 61, folio 51).
 ECMA418_2_FLUCTUATION_1KHZ_4HZ_60DB_VACIL = 1.0
 ECMA418_2_FLUCTUATION_C_F = 0.003840572
+ECMA418_2_FLUCTUATION_CALIBRATION_INDEPENDENT_VACIL = 0.9957937835750106
 ECMA418_2_PROMINENT_FLUCTUATION_VACIL = 0.2
 # ISO 532-2:2017 (Moore-Glasberg, stationary). Clause 3.17 / Annex B.1: the
 # sone is defined so a 1 kHz / 40 dB SPL tone (binaural, free field) is

@@ -1395,6 +1395,9 @@ from .psychoacoustics import (
 )
 from .psychoacoustics import ECMA418_2_FLUCTUATION_C_F as ECMA418_2_FLUCTUATION_C_F
 from .psychoacoustics import (
+    ECMA418_2_FLUCTUATION_CALIBRATION_INDEPENDENT_VACIL as ECMA418_2_FLUCTUATION_CALIBRATION_INDEPENDENT_VACIL,
+)
+from .psychoacoustics import (
     ECMA418_2_LOUDNESS_1KHZ_40DB_SONE as ECMA418_2_LOUDNESS_1KHZ_40DB_SONE,
 )
 from .psychoacoustics import ECMA418_2_LOUDNESS_C_N as ECMA418_2_LOUDNESS_C_N

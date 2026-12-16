@@ -35,7 +35,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, record, register
+from ..registry import Outcome, numeric, printed_share, record, register
 
 _IEC60534 = "Control valve noise (IEC 60534-8-3)"
 
@@ -232,7 +232,7 @@ def _chk_vena_contracta() -> Outcome:
     return numeric(
         _PRINTED_VENA_CONTRACTA[index],
         _example(index).vena_contracta_pressure_pa,
-        2.0,
+        0.5,
         unit="Pa",
         places=0,
         expected_label=f"example {index}, the worst of the six",
@@ -248,9 +248,9 @@ def _chk_sound_power() -> Outcome:
     The acoustical efficiency changes form in every regime, so agreeing on
     all six is agreeing on the whole of Table 3.
     """
-    computed = {f"example {i}": round(_example(i).sound_power, 1) for i in _EXAMPLES}
-    expected = {f"example {i}": v for i, v in _PRINTED_SOUND_POWER.items()}
-    return record(expected, computed, unit="W")
+    printed = {f"example {i}": f"{v:.1f}" for i, v in _PRINTED_SOUND_POWER.items()}
+    computed = {f"example {i}": _example(i).sound_power for i in _EXAMPLES}
+    return printed_share(printed, computed)
 
 
 @register(
@@ -265,9 +265,9 @@ def _chk_internal_level() -> Outcome:
     the pipe. Example 6 exercises the 0.3 limit NOTE 2 puts on the pipe Mach
     number, which its printed 0.4 would otherwise breach.
     """
-    computed = {f"example {i}": round(_example(i).internal_level, 1) for i in _EXAMPLES}
-    expected = {f"example {i}": v for i, v in _PRINTED_INTERNAL_LEVEL.items()}
-    return record(expected, computed, unit="dB")
+    printed = {f"example {i}": f"{v:.1f}" for i, v in _PRINTED_INTERNAL_LEVEL.items()}
+    computed = {f"example {i}": _example(i).internal_level for i in _EXAMPLES}
+    return printed_share(printed, computed)
 
 
 @register(
@@ -277,18 +277,14 @@ def _chk_internal_level() -> Outcome:
 )
 def _chk_pipe_frequencies() -> Outcome:
     """The three frequencies that shape the pipe transmission loss."""
-    pipe = ph.noise_control.coincidence_frequencies(0.200, 0.008, 408.0)
+    pipe = _example_seven().pipe_frequencies
     computed = {
-        "f_r": round(pipe.ring),
-        "f_o": round(pipe.internal_coincidence),
-        "f_g": round(pipe.external_coincidence),
+        "f_r": pipe.ring,
+        "f_o": pipe.internal_coincidence,
+        "f_g": pipe.external_coincidence,
     }
-    expected = {
-        "f_r": 7958.0,
-        "f_o": 2366.0,  # the annex prints 2365, from its rounded c_2 of 408
-        "f_g": 1622.0,
-    }
-    return record(expected, computed, unit="Hz")
+    printed = {"f_r": "7958", "f_o": "2365", "f_g": "1622"}
+    return printed_share(printed, computed)
 
 
 @register(
@@ -302,8 +298,9 @@ def _chk_transmission_loss() -> Outcome:
     The loss depends on the pipe and on the fluid leaving the valve, not on
     the trim, so this row runs example 7's pipe without example 7's valve.
     """
-    bands = np.asarray(_example(1).frequencies, dtype=np.float64)
-    loss = ph.noise_control.pipe_transmission_loss(bands, **_EXAMPLE_7_PIPE)
+    found = _example_seven()
+    bands = np.asarray(found.frequencies, dtype=np.float64)
+    loss = np.asarray(found.band_transmission_loss, dtype=np.float64)
     deltas = [
         abs(float(loss[i]) - expected)
         for i, expected in enumerate(_PRINTED_TRANSMISSION_LOSS)
@@ -312,7 +309,7 @@ def _chk_transmission_loss() -> Outcome:
     return numeric(
         _PRINTED_TRANSMISSION_LOSS[index],
         float(loss[index]),
-        0.1,
+        0.05,
         unit="dB",
         places=2,
         expected_label=f"band {index + 1} at {bands[index]:g} Hz, the worst of 33",
@@ -333,11 +330,10 @@ def _chk_external_level() -> Outcome:
     annex prints it to the decibel.
     """
     computed = {
-        f"example {i}": round(_example(i).external_level)
-        for i in _PRINTED_EXTERNAL_LEVEL
+        f"example {i}": _example(i).external_level for i in _PRINTED_EXTERNAL_LEVEL
     }
-    expected = {f"example {i}": v for i, v in _PRINTED_EXTERNAL_LEVEL.items()}
-    return record(expected, computed, unit="dB")
+    printed = {f"example {i}": f"{v:.0f}" for i, v in _PRINTED_EXTERNAL_LEVEL.items()}
+    return printed_share(printed, computed)
 
 
 @register(
@@ -357,18 +353,26 @@ def _chk_expander() -> Outcome:
         msg = "the expander was not computed"
         raise RuntimeError(msg)
     computed = {
-        "U_p": round(found.pipe_velocity),
-        "U_R": round(found.inlet_velocity),
-        "M_R": round(found.mach, 2),
-        "W_mR": round(found.stream_power),
-        "eta_R": round(found.acoustical_efficiency, 5),
-        "W_aR": round(found.sound_power, 1),
-        "f_pR": round(found.peak_frequency),
-        "L_piR": round(found.internal_level),
+        "U_p": found.pipe_velocity,
+        "U_R": found.inlet_velocity,
+        "M_R": found.mach,
+        "W_mR": found.stream_power,
+        "eta_R": found.acoustical_efficiency,
+        "W_aR": found.sound_power,
+        "f_pR": found.peak_frequency,
+        "L_piR": found.internal_level,
     }
-    expected = dict(_PRINTED_EXPANDER)
-    expected["eta_R"] = round(expected["eta_R"], 5)
-    return record(expected, computed)
+    printed = {
+        "U_p": "190",
+        "U_R": "460",
+        "M_R": "0.96",
+        "W_mR": "47854",
+        "eta_R": "8.8e-4",
+        "W_aR": "42.0",
+        "f_pR": "920",
+        "L_piR": "151",
+    }
+    return printed_share(printed, computed)
 
 
 @register(
@@ -385,8 +389,8 @@ def _chk_external_with_expander() -> Outcome:
     """
     return numeric(
         _PRINTED_EXTERNAL_LEVEL_WITH_EXPANDER,
-        round(_example(6, expander=True).external_level),
-        0.0,
+        _example(6, expander=True).external_level,
+        0.5,
         unit="dB",
         places=0,
         expected_label="94 dB(A), where the trim alone gives 93",
@@ -506,24 +510,18 @@ def _chk_multistage_conditions() -> Outcome:
             _EXAMPLE_7["last_stage_area"]
         ),
     )
+    if conditions.equation != "28a":
+        return record({"(28a)": 1.0}, {"(28a)": 0.0})
     computed = {
-        "C_n": round(conditions.flow_coefficient),
-        "p_n (x1e6 Pa)": round(conditions.stagnation_pressure_pa / 1.0e6, 1),
-        "p_n/p_2": round(
-            conditions.stagnation_pressure_pa / _EXAMPLE_7["outlet_pressure_pa"], 1
-        ),
-        "(28a) rather than (28b)": float(conditions.equation == "28a"),
+        "C_n": conditions.flow_coefficient,
+        "p_n (x1e6 Pa)": conditions.stagnation_pressure_pa / 1.0e6,
+        "p_n/p_2": conditions.stagnation_pressure_pa / _EXAMPLE_7["outlet_pressure_pa"],
     }
-    expected = {
-        "C_n": _PRINTED_EXAMPLE_7["C_n"],
-        "p_n (x1e6 Pa)": 2.1,
-        "p_n/p_2": 1.5,
-        "(28a) rather than (28b)": 1.0,
-    }
-    return record(
-        expected,
+    printed = {"C_n": "315", "p_n (x1e6 Pa)": "2.1", "p_n/p_2": "1.5"}
+    return printed_share(
+        printed,
         computed,
-        label=(
+        expected_label=(
             "C_n = 315 from Equation (27); p_n = 2.1 x 1e6 Pa from (28a), "
             "which NOTE 3 selects because p_1/p_2 = 5 and p_n/p_2 = 1.5"
         ),
@@ -544,15 +542,21 @@ def _chk_example_seven() -> Outcome:
     """
     found = _example_seven()
     computed = {
-        "x": round(found.pressure_ratio, 3),
-        "p_vc": round(found.vena_contracta_pressure_pa),
-        "F_d": round(_example_seven_modifier(), 3),
-        "W_a": round(found.sound_power, 1),
-        "L_pi": round(found.internal_level, 1),
-        "f_p": round(found.peak_frequency),
-        "L_pAe": round(found.external_level),
+        "x": found.pressure_ratio,
+        "p_vc": found.vena_contracta_pressure_pa,
+        "F_d": _example_seven_modifier(),
+        "W_a": found.sound_power,
+        "L_pi": found.internal_level,
+        "f_p": found.peak_frequency,
+        "L_pAe": found.external_level,
     }
-    expected = {
-        name: value for name, value in _PRINTED_EXAMPLE_7.items() if name in computed
+    printed = {
+        "x": "0.334",
+        "p_vc": "1371038",
+        "F_d": "0.028",
+        "W_a": "10.3",
+        "L_pi": "156.9",
+        "f_p": "14381",
+        "L_pAe": "89",
     }
-    return record(expected, computed)
+    return printed_share(printed, computed)

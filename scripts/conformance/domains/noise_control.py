@@ -65,7 +65,7 @@ def _chk_quarter_wave_tuning() -> Outcome:
         [100.0], area, 1.516, area, speed_of_sound=343.24
     )
     assert res.resonances is not None
-    return numeric(56.6, float(res.resonances[0]), 0.1, unit="Hz", places=2)
+    return numeric(56.6, float(res.resonances[0]), 0.05, unit="Hz", places=3)
 
 
 @register(
@@ -316,9 +316,14 @@ def _chk_rectangular_duct_cut_on() -> Outcome:
         0.65, 0.4, flow_velocity=15.0, n_modes=3
     )
     printed = np.array([264.0, 428.0, 503.0])
-    worst = float(np.max(np.abs(np.round(res.cut_on) - printed)))
+    worst = float(np.max(np.abs(res.cut_on - printed)))
     return numeric(
-        0.0, worst, 1e-9, unit="Hz", expected_label="0 Hz (max |diff| over the 3 modes)"
+        0.0,
+        worst,
+        0.5,
+        unit="Hz",
+        places=3,
+        expected_label="0 Hz +/-0.5 (max |diff| over the 3 modes)",
     )
 
 
@@ -328,8 +333,12 @@ def _chk_rectangular_duct_cut_on() -> Outcome:
     "Enclosure correction C -> 10 lg 0.3 = -5.23 dB as alpha_i -> 1",
 )
 def _chk_enclosure_floor() -> Outcome:
-    res = ph.noise_control.enclosure_insertion_loss([40.0], 6.0, 5.0, 0.999999)
-    return numeric(10.0 * math.log10(0.3), float(res.correction[0]), 1e-3, unit="dB")
+    # alpha_i = 1 - 1e-12: the term the limit drops, 10 lg(1 + S_E (1 - a) /
+    # (0.3 S_i a)), is then 1.7e-11 dB, under the numerical tolerance.
+    res = ph.noise_control.enclosure_insertion_loss([40.0], 6.0, 5.0, 1.0 - 1e-12)
+    return numeric(
+        10.0 * math.log10(0.3), float(res.correction[0]), 1e-9, unit="dB", places=12
+    )
 
 
 # --- Room-to-room chain (Norton & Karczub 2e Chapter 4; Barron 2003, 7.5.2) ---
@@ -476,13 +485,18 @@ def _chk_enclosure_required_transmission_loss() -> Outcome:
         model="norton",
     )
     printed = np.array([14.4, 25.2, 28.9, 34.4, 35.2, 34.7, 34.7, 31.6])
-    worst = float(np.max(np.abs(res.panel_transmission_loss - printed)))
+    # 63, 125 and 4000 Hz are the three cells the answer does not reproduce
+    # (docs/ERRATA.md): 4000 and 8000 Hz share one absorption and an insertion
+    # loss 3 dB apart, so their transmission losses are 3 dB apart, not 3.1.
+    kept = np.array([False, False, True, True, True, True, False, True])
+    worst = float(np.max(np.abs(res.panel_transmission_loss - printed)[kept]))
     return numeric(
         0.0,
         worst,
-        0.15,
+        0.05,
         unit="dB",
-        expected_label="0 dB +/-0.15 (max |diff| over the 8 bands)",
+        places=3,
+        expected_label="0 dB +/-0.05 (max |diff| over the 5 bands that reproduce)",
     )
 
 

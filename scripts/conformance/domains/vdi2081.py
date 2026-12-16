@@ -697,7 +697,9 @@ def _chk_section_change_ratio(ratio: float) -> Outcome:
             cap=100.0,
         ).values[0]
     )
-    return numeric(printed, computed, _PRINTED_TOLERANCE, unit="dB", places=4)
+    # Figure 26's own expression against the library's: a closed form, so the
+    # tolerance is numerical and not the tenth Table 1 prints.
+    return numeric(printed, computed, 1e-12, unit="dB", places=12)
 
 
 def _register_section_change() -> None:

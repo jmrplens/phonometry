@@ -124,7 +124,17 @@ from phonometry.noise_control.silencer_in_situ import (
     SABINE_AREA_COEFFICIENT,
 )
 
-from ..registry import Outcome, count, numeric, record, register, residue_text
+from ..registry import (
+    Outcome,
+    count,
+    half_unit,
+    mask,
+    numeric,
+    printed_share,
+    record,
+    register,
+    residue_text,
+)
 
 _IN_SITU = "In-situ measurement of silencers, screens and barriers"
 
@@ -463,7 +473,13 @@ def _holgado_insertion_loss(table: dict[float, oracle.HolgadoRow]) -> float:
         case=18,
     )
     printed = np.array([row[4] for row in rows], dtype=np.float64)
-    return float(np.max(np.abs(result.loss - printed)))
+    # Each band's allowance is what its printed figures propagate to: half a
+    # tenth on each of the two levels and on the loss itself, and half a
+    # hundredth of a second on each reverberation time, through the
+    # 10 lg (T_with / T_without) of the area term.
+    times = np.array([[row[0], row[2]] for row in rows], dtype=np.float64)
+    allowance = 0.15 + (10.0 / math.log(10.0)) * np.sum(0.005 / times, axis=1)
+    return float(np.max(np.abs(result.loss - printed) / allowance))
 
 
 def _sabine_absorption_m2(volume_m3: float, time_s: float, speed_m_s: float) -> float:
@@ -509,12 +525,17 @@ def _chk_iso14163_octave_attenuation() -> Outcome:
     # answers 7 dB for all three. Folding the levels on each side first and
     # subtracting afterwards, which is what the clause permits, gives 7, 12
     # and 5 dB. That gap is the whole reason the prohibition exists.
+    # The printed attenuation is the difference of the two octave levels the
+    # table prints as integers, so it carries the half decibel of each.
     computed = {}
     for name, sides in oracle.ISO14163_TABLE_B1_THIRD_OCTAVE_DB.items():
-        source, attenuated = (round(_folded_octave_level(side)) for side in sides)
-        computed[name] = float(source - attenuated)
-    printed = dict(oracle.ISO14163_TABLE_B1_OCTAVE_ATTENUATION_DB)
-    return record(printed, computed, unit="dB")
+        source, attenuated = (_folded_octave_level(side) for side in sides)
+        computed[name] = source - attenuated
+    printed = {
+        name: f"{value:.0f}"
+        for name, value in oracle.ISO14163_TABLE_B1_OCTAVE_ATTENUATION_DB.items()
+    }
+    return printed_share(printed, computed, bound=dict.fromkeys(printed, 1.0))
 
 
 @register(
@@ -551,18 +572,13 @@ def _chk_holgado_insertion_loss() -> Outcome:
         _holgado_insertion_loss(table)
         for table in oracle.HOLGADO_INSERTION_TESTS.values()
     )
-    # Not the 0.05 dB the printed tenth would suggest. The thesis computed
-    # its insertion loss from unrounded position means and printed the inputs
-    # rounded to 0.1 dB and 0.01 s, and that rounding alone reaches about
-    # 0.13 dB. The three silencers are one campaign in one room, so this is
-    # one oracle of sixty-three bands rather than three of twenty-one.
     return numeric(
         0.0,
         worst,
-        0.15,
-        unit="dB",
+        1.0,
+        places=3,
         expected_label="all 63 bands inside the rounding of the printed inputs",
-        computed_label=f"worst departure {worst:.3f} dB",
+        computed_label=f"worst band spends {worst:.3f} of its allowance",
     )
 
 
@@ -597,17 +613,16 @@ def _chk_barron_background_table() -> Outcome:
     "the tenth of a decibel",
 )
 def _chk_worked_background_subtractions() -> Outcome:
-    printed = {name: values[2] for name, values in _WORKED_SUBTRACTIONS.items()}
+    printed = {
+        name: f"{values[2]:.1f}" for name, values in _WORKED_SUBTRACTIONS.items()
+    }
     computed = {
-        name: round(
-            ph.noise_control.extraneous_corrected_mean_level(
-                [values[0]], [values[1]]
-            ).corrected_level,
-            1,
-        )
+        name: ph.noise_control.extraneous_corrected_mean_level(
+            [values[0]], [values[1]]
+        ).corrected_level
         for name, values in _WORKED_SUBTRACTIONS.items()
     }
-    return record(printed, computed, unit="dB")
+    return printed_share(printed, computed)
 
 
 @register(
@@ -621,26 +636,20 @@ def _chk_barron_mean_and_area_term() -> Outcome:
     mean_label = "mean of nine levels"
     area_label = "10 lg (S/S0) at 24.56 m2"
     printed = {
-        mean_label: oracle.BARRON_EXAMPLE_3_4_MEAN_DB,
-        area_label: oracle.BARRON_EXAMPLE_3_4_AREA_TERM_DB,
+        mean_label: f"{oracle.BARRON_EXAMPLE_3_4_MEAN_DB:.1f}",
+        area_label: f"{oracle.BARRON_EXAMPLE_3_4_AREA_TERM_DB:.2f}",
     }
     computed = {
-        mean_label: round(
-            ph.noise_control.silencer_mean_sound_pressure_level(
-                oracle.BARRON_EXAMPLE_3_4_LEVELS_DB
-            ),
-            1,
+        mean_label: ph.noise_control.silencer_mean_sound_pressure_level(
+            oracle.BARRON_EXAMPLE_3_4_LEVELS_DB
         ),
-        area_label: round(
-            float(
-                ph.noise_control.silencer_sound_power_level(
-                    [0.0], area=[oracle.BARRON_EXAMPLE_3_4_AREA_M2]
-                )[0]
-            ),
-            2,
+        area_label: float(
+            ph.noise_control.silencer_sound_power_level(
+                [0.0], area=[oracle.BARRON_EXAMPLE_3_4_AREA_M2]
+            )[0]
         ),
     }
-    return record(printed, computed, unit="dB")
+    return printed_share(printed, computed)
 
 
 @register(
@@ -731,6 +740,9 @@ def _chk_barron_absorption_area() -> Outcome:
             )
             - printed
         )
+        # Each area's allowance: its own half hundredth, plus what the half
+        # millisecond of the printed time propagates to through a ~ 1/T.
+        / (half_unit(f"{printed:.2f}") + printed * half_unit(f"{time_s:.3f}") / time_s)
         for time_s, printed in oracle.BARRON_EXAMPLE_7_2_ABSORPTION_M2.items()
     )
     # The example prints its reverberation times to three figures and its
@@ -740,10 +752,10 @@ def _chk_barron_absorption_area() -> Outcome:
     return numeric(
         0.0,
         worst,
-        0.03,
-        unit="m2",
+        1.0,
+        places=3,
         expected_label="both areas inside the rounding of the printed time",
-        computed_label=f"worst departure {worst:.4f} m2",
+        computed_label=f"worst area spends {worst:.3f} of its allowance",
     )
 
 
@@ -756,18 +768,16 @@ def _chk_barron_absorption_area() -> Outcome:
 )
 def _chk_barron_gas_density() -> Outcome:
     printed = {
-        name: values[2] for name, values in oracle.BARRON_MUFFLER_GAS_DENSITY.items()
+        name: f"{values[2]:.3f}"
+        for name, values in oracle.BARRON_MUFFLER_GAS_DENSITY.items()
     }
     computed = {
-        name: round(
-            ph.noise_control.gas_density_kg_m3(
-                temperature_c=values[0], atmospheric_pressure_pa=values[1]
-            ),
-            3,
+        name: ph.noise_control.gas_density_kg_m3(
+            temperature_c=values[0], atmospheric_pressure_pa=values[1]
         )
         for name, values in oracle.BARRON_MUFFLER_GAS_DENSITY.items()
     }
-    return record(printed, computed, unit="kg/m3")
+    return printed_share(printed, computed)
 
 
 @register(
@@ -780,21 +790,18 @@ def _chk_ntp668_flow_velocity() -> Outcome:
     # The keys transcribe the guide's labels ("Ec. 3, air at 20 C, 1,2 kg/m3");
     # the row names them with the decimal point of English text.
     printed = {
-        _english(name): values[1]
+        _english(name): f"{values[1]:.2f}"
         for name, values in oracle.NTP668_VELOCITY_COEFFICIENTS.items()
     }
     computed = {
-        _english(name): round(
-            float(
-                ph.noise_control.flow_velocity_m_s(
-                    [oracle.MILLIMETRE_WATER_COLUMN_PA], values[0]
-                )[0]
-            ),
-            2,
+        _english(name): float(
+            ph.noise_control.flow_velocity_m_s(
+                [oracle.MILLIMETRE_WATER_COLUMN_PA], values[0]
+            )[0]
         )
         for name, values in oracle.NTP668_VELOCITY_COEFFICIENTS.items()
     }
-    return record(printed, computed, unit="m/s")
+    return printed_share(printed, computed)
 
 
 @register(
@@ -834,22 +841,29 @@ def _chk_vdi2081_gap_velocity() -> Outcome:
     "rates and three housing cross-sections",
 )
 def _chk_fuchs_airway_velocity() -> Outcome:
-    matching = 0
-    total = 0
     ratios = tuple(oracle.FUCHS_BLOCKAGE_RATIOS.values())
+    excess: list[float] = []
     for flow_m3_h, housing_m2, *velocities in oracle.FUCHS_TABLE_13_4:
         for printed, ratio in zip(velocities, ratios, strict=True):
-            total += 1
             free_m2 = housing_m2 / (1.0 + ratio)
             computed = ph.noise_control.silencer_flow_velocity_m_s(
                 flow_m3_h / 3600.0 / housing_m2,
                 upstream_area=housing_m2,
                 free_area_m2=free_m2,
             )
-            # The table truncates towards zero rather than rounding, which is
-            # visible where 66.67 m/s prints as 66 and 16.67 m/s as 16.
-            matching += int(math.floor(computed) == printed)
-    return count(matching, total, subject="printed airway velocities")
+            excess.append(float(computed) - printed)
+    # The table truncates towards zero rather than rounding, which is visible
+    # where 66.67 m/s prints as 66 and 16.67 m/s as 16: a printed figure is
+    # met when the velocity lies in the metre per second above it.
+    deviation = max(excess, key=lambda value: abs(value - 0.5))
+    return mask(
+        expected="every velocity in the metre per second above its printed figure",
+        computed=f"{len(excess)} cells, excess {min(excess):.3f} to {max(excess):.3f} m/s",
+        deviation=deviation,
+        lower=0.0,
+        upper=1.0,
+        unit="m/s",
+    )
 
 
 @register(
@@ -1106,7 +1120,7 @@ def _chk_iso11821_path_level_pair() -> Outcome:
 def _chk_iso11821_ifa_printed_differences() -> Outcome:
     levels = spatial_oracle.IFA_LSA_01_234_LEVELS_DB
     bands = tuple(levels)
-    matching, total = 0, 0
+    worst, total = 0.0, 0
     for step, (row, printed) in enumerate(
         spatial_oracle.IFA_LSA_01_234_DIFFERENCES_DB.items()
     ):
@@ -1122,8 +1136,16 @@ def _chk_iso11821_ifa_printed_differences() -> Outcome:
             if (row, band) == spatial_oracle.IFA_LSA_01_234_MISPRINT:
                 continue
             total += 1
-            matching += int(round(float(value), 1) == published)
-    return count(matching, total, subject="cells of Tab. 4.5")
+            worst = max(worst, abs(float(value) - published))
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label=f"{total} cells inside half a tenth",
+        computed_label=f"worst departure {residue_text(worst, 'dB')}",
+    )
 
 
 @register(
@@ -1147,15 +1169,18 @@ def _chk_iso11821_background_worked_example() -> Outcome:
     "to 10 dB window, to the 0.1 dB the table prints",
 )
 def _chk_iso11821_background_printed_table() -> Outcome:
-    printed = {f"{margin:g} dB": value for margin, value in _BARRON_TABLE_3_4_WINDOW_DB}
+    printed = {
+        f"{margin:g} dB": f"{value:.1f}"
+        for margin, value in _BARRON_TABLE_3_4_WINDOW_DB
+    }
     computed: dict[str, float] = {}
     for margin, _ in _BARRON_TABLE_3_4_WINDOW_DB:
         level = 83.0
         corrected = ph.noise_control.screen_background_corrected_level(
             [level], [level - margin]
         )
-        computed[f"{margin:g} dB"] = round(level - float(corrected[0]), 1)
-    return record(printed, computed, unit="dB")
+        computed[f"{margin:g} dB"] = level - float(corrected[0])
+    return printed_share(printed, computed)
 
 
 @register(

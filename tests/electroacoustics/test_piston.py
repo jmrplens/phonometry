@@ -3,12 +3,14 @@
 
 Oracles are the exact closed forms (``R1 = 1 - 2 J1(x)/x``, ``X1 = 2 H1(x)/x``
 with ``x = 2ka``), their low- and high-frequency limits (Eqs. (13.117),
-(13.118), radiation mass Eq. (4.151)), the first directivity null at the first
-zero of ``J1`` (3.8317), and the half-space baffle directivity index of 3.01 dB
-at ``ka -> 0``. Point values were cross-checked against scipy in the source
+(13.118), PDF page 635, printed p. 635; radiation mass Eq. (4.151), PDF page
+205, printed p. 200), the first directivity null at the first zero of ``J1``
+(3.8317), and the half-space baffle directivity index of 3.01 dB at
+``ka -> 0``. Point values were cross-checked against scipy in the source
 extraction. The directivity index, which the library takes in closed form from
-Eq. (4.143), is held to the hemisphere integral of Eq. (4.142) summed by an
-adaptive quadrature that shares no code with it.
+Eq. (4.143), is held to the hemisphere integral of Eq. (4.142), both on PDF
+page 197, printed p. 192, summed by an adaptive quadrature that shares no code
+with it.
 """
 
 from __future__ import annotations

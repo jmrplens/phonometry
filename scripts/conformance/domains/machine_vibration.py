@@ -215,7 +215,7 @@ def _chk_low_slope() -> Outcome:
         )
     )
     slope = 20.0 * np.log10(values[1] / values[0])
-    return numeric(6.0206, float(slope), 0.001, unit="dB", places=4)
+    return numeric(20.0 * math.log10(2.0), float(slope), 1e-12, unit="dB", places=13)
 
 
 @register(
@@ -235,7 +235,7 @@ def _chk_high_slope() -> Outcome:
         )
     )
     slope = 20.0 * np.log10(values[0] / values[1])
-    return numeric(6.0206, float(slope), 0.001, unit="dB", places=4)
+    return numeric(20.0 * math.log10(2.0), float(slope), 1e-12, unit="dB", places=13)
 
 
 # ---------------------------------------------------------------------------
@@ -592,14 +592,16 @@ _GEAR_CONVERSION_HZ = 280.0
 @register(
     _MACHINE_VIB,
     "ISO 20816-9:2020 Table 4, note",
-    "Velocity rungs carried onto acceleration rungs at 280 Hz, worst error, %",
+    "Velocity rungs carried onto acceleration rungs at 280 Hz, worst error, dB",
 )
 def _chk_gear_acceleration_conversion() -> Outcome:
     r"""The two ladders against the conversion the note says produced one of them.
 
     A true peak acceleration is :math:`\\sqrt{2}\\,\\omega` times an r.m.s.
     velocity, so each velocity rung lands on an acceleration rung to within
-    the rounding of a preferred number. It checks the two tables against each
+    the rounding of a preferred number: half the 4 dB step of the R5 series,
+    2 dB, past which a converted rung would round to its neighbour. It checks
+    the two tables against each
     other rather than against a third source, which is what makes it worth a
     row: a transcription slip in either ladder breaks it.
     """
@@ -609,5 +611,5 @@ def _chk_gear_acceleration_conversion() -> Outcome:
     for velocity in sorted(ph.vibration.GEAR_UNIT_ZONES["velocity"]):
         converted = factor * velocity
         nearest = min(rungs, key=lambda rung: abs(rung - converted))
-        worst = max(worst, abs(converted - nearest) / nearest)
-    return numeric(0.0, 100.0 * worst, 3.0, unit="%", places=3)
+        worst = max(worst, abs(20.0 * math.log10(converted / nearest)))
+    return numeric(0.0, worst, 2.0, unit="dB", places=3)

@@ -29,7 +29,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Outcome, numeric, register
+from ..registry import Outcome, mask, numeric, register
 
 _PEOPLE = "Vibration and people in buildings (DIN 4150-2)"
 _EDITION = "DIN 4150-2:1999-06"
@@ -44,6 +44,10 @@ _THREE_DECIMALS = 0.0005
 _CLASS_1 = (0.92, 0.6, 0.9)
 _CLASS_2 = (0.2, 0.24)
 _OCCUPIED = (288, 192)
+#: C.8.3 prints the lower bound of KB_FTr as -0,073, which is 0.0725 rounded
+#: up again: Formulae (A.1) to (A.3) give 0.0724963 (docs/ERRATA.md). The row
+#: compares with the corrected value.
+_EXAMPLE_8_CORRECTED = {"lower": 0.072}
 _EXAMPLE_8 = {
     "kb_ftm_1": 0.82,
     "kb_ftm_2": 0.22,
@@ -141,14 +145,24 @@ def _chk_example_8(quantity: str) -> Outcome:
         "spread_2": (spread[1], _THREE_DECIMALS),
         "kb_ftr": (result.kb_ftr, _THREE_DECIMALS),
         "upper": (upper - result.kb_ftr, _THREE_DECIMALS),
-        # The example carries its rounded intermediates into this one, and
-        # the print sits a unit in the third place from the unrounded chain.
-        "lower": (result.kb_ftr - lower, 0.0015),
+        "lower": (result.kb_ftr - lower, _THREE_DECIMALS),
         "whole_record": (vibration.takt_max_rms(whole), _THREE_DECIMALS),
         "peaks_only": (vibration.takt_max_rms(peaks), _THREE_DECIMALS),
     }
     value, tolerance = computed[quantity]
-    return numeric(_EXAMPLE_8[quantity], value, tolerance, places=4)
+    printed = _EXAMPLE_8[quantity]
+    expected = _EXAMPLE_8_CORRECTED.get(quantity, printed)
+    return numeric(
+        expected,
+        value,
+        tolerance,
+        places=4,
+        expected_label=(
+            None
+            if expected == printed
+            else f"{expected:.3f} (+/-{tolerance:g}; printed {printed:.3f}, see ERRATA)"
+        ),
+    )
 
 
 def _chk_figure_3(days: int) -> Outcome:
@@ -157,8 +171,16 @@ def _chk_figure_3(days: int) -> Outcome:
 
 
 def _chk_figure_d1(a_r: float) -> Outcome:
-    computed = math.floor(ph.vibration.admissible_trains_per_hour(0.2, a_r))
-    return numeric(float(_FIGURE_D1[a_r]), float(computed), 1e-9, places=0)
+    computed = ph.vibration.admissible_trains_per_hour(0.2, a_r)
+    whole = float(_FIGURE_D1[a_r])
+    return mask(
+        expected=f"not more than {_FIGURE_D1[a_r]} trains: {whole:g} <= n < {whole + 1:g}",
+        computed=f"{computed:.4f} trains an hour",
+        deviation=computed,
+        lower=whole,
+        upper=math.nextafter(whole + 1.0, 0.0),
+        places=4,
+    )
 
 
 def _register_example_8() -> None:

@@ -105,21 +105,23 @@ def _chk_code_period(model: PeriodModel, coefficient: float, printed: float) -> 
         computed = ph.vibration.fundamental_period(
             model, height_m=_TALL_M, width_m=_WIDE_M, coefficient=coefficient
         )
-    return numeric(printed, computed, _TOLERANCE, unit="s", places=4)
+    # The period is worked by hand to fifteen figures; a numerical tolerance.
+    return numeric(printed, computed, 1e-12, unit="s", places=14)
 
 
-#: The period each end of each range produces. Worked by hand from the printed
-#: formula and its printed coefficient, so the row exercises the formula and
+#: The period each end of each range produces. Worked by hand, to fifteen
+#: significant figures, from the printed formula and its printed coefficient,
+#: so the row exercises the formula and
 #: states a period a caller would get rather than repeating a coefficient back
 #: at itself. The heights are 50 m for (D.1) and 60 m by 20 m for the other
 #: two.
 _CODE_CASES: tuple[tuple[PeriodModel, str, float, float], ...] = (
     ("height", "D.1", _K1_ENDS[0], 0.7),
     ("height", "D.1", _K1_ENDS[1], 1.5),
-    ("height_width", "D.2", _K2_ENDS[0], 1.1673),
-    ("height_width", "D.2", _K2_ENDS[1], 1.4625),
-    ("slenderness", "D.3", _K3_ENDS[0], 0.6971),
-    ("slenderness", "D.3", _K3_ENDS[1], 0.9295),
+    ("height_width", "D.2", _K2_ENDS[0], 1.16722748425489),
+    ("height_width", "D.2", _K2_ENDS[1], 1.46238845728486),
+    ("slenderness", "D.3", _K3_ENDS[0], 0.697137002317335),
+    ("slenderness", "D.3", _K3_ENDS[1], 0.92951600308978),
 )
 
 

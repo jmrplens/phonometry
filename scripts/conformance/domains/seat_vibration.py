@@ -46,7 +46,7 @@ def _chk_seat_factor() -> Outcome:
     """The ratio of the two means, which is the whole verdict."""
     result = ph.vibration.seat_transmission(_SEAT_RUNS, _PLATFORM_RUNS)
     printed = (sum(_SEAT_RUNS) / 3.0) / (sum(_PLATFORM_RUNS) / 3.0)
-    return numeric(printed, result.seat_factor, _TOLERANCE, places=4)
+    return numeric(printed, result.seat_factor, 1e-12, places=13)
 
 
 @register(
@@ -57,9 +57,7 @@ def _chk_seat_factor() -> Outcome:
 def _chk_run_mean() -> Outcome:
     """The arithmetic mean 10.2.1 records, from runs inside its tolerance."""
     computed = ph.vibration.mean_of_test_runs(_PLATFORM_RUNS)
-    return numeric(
-        sum(_PLATFORM_RUNS) / 3.0, computed, _TOLERANCE, unit="m/s2", places=4
-    )
+    return numeric(sum(_PLATFORM_RUNS) / 3.0, computed, 1e-12, unit="m/s2", places=13)
 
 
 @register(
@@ -97,7 +95,7 @@ def _chk_correction() -> Outcome:
     computed = ph.vibration.corrected_seat_acceleration(
         seat, platform, _INTENDED_PLATFORM
     )
-    return numeric(printed, computed, _TOLERANCE, unit="m/s2", places=4)
+    return numeric(printed, computed, 1e-12, unit="m/s2", places=13)
 
 
 @register(

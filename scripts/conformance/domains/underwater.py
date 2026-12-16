@@ -100,7 +100,8 @@ def _chk_uw_delta_l() -> Outcome:
     res = ph.underwater.monopole_source_level(
         120.0, frequency=f, draft_m=draught, speed_of_sound=c
     )
-    return numeric(expected, float(res.surface_correction[0]), 1e-4, places=4)
+    # The closed form of the surface correction, at a numerical tolerance.
+    return numeric(expected, float(res.surface_correction[0]), 1e-9, places=4)
 
 
 @register(

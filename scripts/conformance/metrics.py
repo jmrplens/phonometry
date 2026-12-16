@@ -19,6 +19,8 @@ short, it is stated in both places, and the fixtures in
 
 from __future__ import annotations
 
+import math
+from decimal import Decimal
 from typing import TYPE_CHECKING, Any
 
 if TYPE_CHECKING:
@@ -99,3 +101,126 @@ def _mask_utilisation(deviation: float, binding: Mapping[str, Any]) -> float | N
     if half <= 0:
         return None
     return abs(deviation - (upper + lower) / 2.0) / half
+
+
+#: The most decimals a bound of an accepted range is printed to.
+_MAX_RANGE_PLACES = 15
+
+#: Significant digits a limit keeps when it sets the decimals of its range.
+_LIMIT_FIGURES = 3
+
+
+def _decimals(value: float, cap: int = _MAX_RANGE_PLACES) -> int:
+    """Decimals of the shortest spelling of *value*, at most *cap*."""
+    exponent = Decimal(repr(float(value))).normalize().as_tuple().exponent
+    if not isinstance(exponent, int):
+        return 0
+    return max(0, min(-exponent, cap))
+
+
+def _limit_decimals(limit_value: float) -> int:
+    """Decimals that print a limit to its first three significant digits."""
+    if limit_value <= 0.0 or not math.isfinite(limit_value):
+        return 0
+    return _decimals(float(f"{limit_value:.{_LIMIT_FIGURES}g}"))
+
+
+def _bound_text(value: float, places: int) -> str:
+    """One bound, at *places* decimals, with a negative zero dropped."""
+    text = f"{value:.{places}f}"
+    return text[1:] if text.startswith("-") and float(text) == 0.0 else text
+
+
+def accepted_range(check: Mapping[str, Any]) -> dict[str, Any] | None:
+    """The window a check's value has to fall in, or ``None`` where it has none.
+
+    For a scalar it is the expected value plus and minus the absolute limit,
+    the expected value its centre and the computed value the point judged;
+    for a mask it is the band of the deviation at the binding point, its
+    midpoint the centre, and an edge left open where the band has none. A
+    record, a count, an exact match and a row that declares no tolerance
+    compare named facts or words, and have no window.
+
+    The bounds print at the decimals of the limit (three significant digits
+    of it), never fewer than the expected value is written to up to the
+    check's own precision, so 0.2 at a limit of 0.005 reads ``0.195 ...
+    0.205`` and a closed form at 1e-9 reads to its ninth decimal.
+
+    :param check: One check, as the artefact carries it.
+    :return: ``lower``, ``upper`` and ``centre`` (each absent where the window
+        has none), ``value`` (the point judged), ``places`` and ``text``.
+    """
+    tolerance = check.get("tolerance")
+    if tolerance is None:
+        return None
+    unit = check.get("unit") or ""
+    if tolerance["mode"] == "mask":
+        return _mask_range(check, unit)
+    if check.get("kind") != "scalar":
+        return None
+    expected = (check.get("expected") or {}).get("value")
+    if expected is None:
+        return None
+    spent = _limit(tolerance, check)
+    if spent <= 0.0:
+        return None
+    centre = float(expected)
+    places = max(
+        _limit_decimals(spent),
+        min(_decimals(centre), int(check.get("precision", 4))),
+    )
+    places = min(places, _MAX_RANGE_PLACES)
+    lower, upper = centre - spent, centre + spent
+    text = f"{_bound_text(lower, places)} ... {_bound_text(upper, places)}"
+    return {
+        "lower": lower,
+        "upper": upper,
+        "centre": centre,
+        "value": (check.get("computed") or {}).get("value"),
+        "places": places,
+        "text": f"{text} {unit}".rstrip(),
+    }
+
+
+def _mask_range(check: Mapping[str, Any], unit: str) -> dict[str, Any] | None:
+    """The band of a mask at its binding point, one edge open where it is."""
+    binding = check.get("binding") or {}
+    lower, upper = binding.get("lower"), binding.get("upper")
+    if lower is None and upper is None:
+        return None
+    edges = [float(edge) for edge in (lower, upper) if edge is not None]
+    places = min(
+        max(_decimals(edge, int(check.get("precision", 3)) + 3) for edge in edges),
+        _MAX_RANGE_PLACES,
+    )
+    centre: float | None = None
+    if lower is not None and upper is not None:
+        text = f"{_bound_text(lower, places)} ... {_bound_text(upper, places)}"
+        centre = (float(lower) + float(upper)) / 2.0
+    elif lower is not None:
+        text = f">= {_bound_text(lower, places)}"
+    else:
+        text = f"<= {_bound_text(edges[0], places)}"
+    return {
+        "lower": None if lower is None else float(lower),
+        "upper": None if upper is None else float(upper),
+        "centre": centre,
+        "value": (check.get("deviation") or {}).get("value"),
+        "places": places,
+        "text": f"{text} {unit}".rstrip(),
+    }
+
+
+def expected_share(cells: int) -> float:
+    """The share of its allowance the worst of *cells* printed cells spends.
+
+    Where the library is exact, each cell's deviation is the rounding error
+    of its print, spread evenly over half a unit either side, so the share
+    one cell spends is uniform on 0 to 1 and the largest of N such shares has
+    the mean N/(N+1): about 99.7 % of the allowance for 384 cells. A worst
+    cell near the limit is what an exact computation looks like there.
+
+    :param cells: How many cells the worst is taken over, at least one.
+    :return: The expected share, below 1.
+    """
+    return cells / (cells + 1.0)

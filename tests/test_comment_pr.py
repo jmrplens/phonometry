@@ -324,7 +324,9 @@ def test_a_base_written_to_an_older_schema_is_not_read(
     Read as though it were current, the first check the comment looked at
     would raise inside the workflow job. The comment already knows how to
     manage with no baseline at all, and says so in the body, so an
-    unrecognised schema takes that path.
+    unrecognised schema takes that path. A shape the script names as one it
+    can still diff against (``BASE_SCHEMAS``) is read: three added nothing
+    the comparison uses when four added the range and the basis.
     """
     stale = _copy(head)
     monkeypatch.setenv("GITHUB_BASE_REF", "main")
@@ -335,10 +337,11 @@ def test_a_base_written_to_an_older_schema_is_not_read(
             args, 0, json.dumps(stale).encode("utf8"), b""
         ),
     )
-    stale["schema"] = cpr.SCHEMA - 1
+    stale["schema"] = min(cpr.BASE_SCHEMAS) - 1
     assert cpr.base_document() is None
-    stale["schema"] = cpr.SCHEMA
-    assert cpr.base_document() is not None
+    for schema in cpr.BASE_SCHEMAS:
+        stale["schema"] = schema
+        assert cpr.base_document() is not None
 
 
 def test_the_schema_this_script_reads_is_the_one_the_artefact_writes() -> None:
@@ -351,3 +354,18 @@ def test_the_schema_this_script_reads_is_the_one_the_artefact_writes() -> None:
     from conformance.artifact import SCHEMA
 
     assert cpr.SCHEMA == SCHEMA
+
+
+def test_a_row_prints_its_accepted_range_and_its_basis(head: dict) -> None:
+    """The columns the report prints, the window and where its limit comes from."""
+    check = next(
+        c
+        for c in head["checks"]
+        if c.get("range") and c["basis"]["name"] == "worst-of-cells"
+    )
+    row = cpr._row(check)
+    assert f"| {check['range']['text']} |" in row
+    assert "(expected about " in row
+    assert row.endswith(f"| worst of {check['cells']} cells |")
+    body = cpr.conformance_section(head, None, SHA)
+    assert "| Standard | Quantity | Accepted range | Deviation | Used | Basis |" in body

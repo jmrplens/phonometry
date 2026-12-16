@@ -43,6 +43,7 @@ _SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
+from conformance.basis import basis_text, used_text
 from conformance.marks import banner_picture, outcome_mark
 from conformance.metrics import limit, utilisation
 from conformance.registry import deviation_places
@@ -65,7 +66,15 @@ ARTIFACT = "docs/conformance.json"
 #: imported: this job has no pip step, and importing that module would pull the
 #: whole scientific stack in behind it. ``tests/test_comment_pr.py`` fails if
 #: the two ever disagree.
-SCHEMA = 3
+SCHEMA = 4
+
+#: The artefact shapes a base branch may carry that this script can still
+#: diff against. Four added the accepted range, the basis and the cell count
+#: of every check and changed nothing this comparison reads (the ids, the
+#: verdicts, the deviations and the citations), so a pull request that moves
+#: the shape from three to four is still compared with its base rather than
+#: reported as totals only.
+BASE_SCHEMAS = (3, SCHEMA)
 
 
 def parse_test_results(test_dir: str, ref: str) -> tuple[str, int, int]:
@@ -191,7 +200,7 @@ def base_document() -> dict[str, Any] | None:
                 document: dict[str, Any] = json.loads(result.stdout.decode("utf-8"))
             except ValueError:
                 return None
-            return document if document.get("schema") == SCHEMA else None
+            return document if document.get("schema") in BASE_SCHEMAS else None
     return None
 
 
@@ -230,8 +239,14 @@ def _moved(before: dict[str, Any], after: dict[str, Any]) -> bool:
 
 
 def _used(check: dict[str, Any]) -> str:
-    fraction = utilisation(check)
-    return "-" if fraction is None else f"{fraction * 100:.0f} %"
+    """The share of its limit a row spends, as the report prints it."""
+    return used_text(check)
+
+
+def _range(check: dict[str, Any]) -> str:
+    """The window the row's value has to fall in, or a dash where it has none."""
+    window = check.get("range")
+    return "-" if window is None else str(window["text"])
 
 
 def _deviation(check: dict[str, Any]) -> str:
@@ -254,9 +269,15 @@ def _deviation(check: dict[str, Any]) -> str:
 
 def _row(check: dict[str, Any]) -> str:
     return (
-        f"| {check['reference']['cite']} | {check['quantity']} "
-        f"| {_deviation(check)} | {_used(check)} |"
+        f"| {check['reference']['cite']} | {check['quantity']} | {_range(check)} "
+        f"| {_deviation(check)} | {_used(check)} | {basis_text(check)} |"
     )
+
+
+#: The columns every table of checks in the comment prints, as the report
+#: names them.
+_HEADER = "| Standard | Quantity | Accepted range | Deviation | Used | Basis |"
+_RULE = "|---|---|---|---|---|---|"
 
 
 def _table(title: str, checks: list[dict[str, Any]]) -> list[str]:
@@ -266,12 +287,12 @@ def _table(title: str, checks: list[dict[str, Any]]) -> list[str]:
     lines = [
         f"**{title} ({len(checks)})**",
         "",
-        "| Standard | Quantity | Deviation | Used |",
-        "|---|---|---|---|",
+        _HEADER,
+        _RULE,
     ]
     lines += [_row(check) for check in checks[:BUCKET_ROWS]]
     if len(checks) > BUCKET_ROWS:
-        lines.append(f"| … | {len(checks) - BUCKET_ROWS} more | | |")
+        lines.append(f"| … | {len(checks) - BUCKET_ROWS} more | | | | |")
     lines.append("")
     return lines
 
@@ -374,12 +395,16 @@ def conformance_section(
         f"normative designations and {counts['sources']} further published "
         "sources.",
         "",
-        "<sub><b>Used</b> in the tables below is how much of that clause's "
-        "published tolerance the deviation consumes: 100 % sits exactly on the "
-        "limit, 5 % uses a twentieth of the allowance, and a dash means the "
-        "clause states no two-sided tolerance for the quantity, so there is no "
-        "budget to spend. It is reported and never used to decide a verdict, "
-        "which is settled at full precision before any rounding.</sub>",
+        "<sub><b>Accepted range</b> in the tables below is the window the "
+        "computed value has to fall in, at the decimals of its limit. "
+        "<b>Used</b> is how much of the limit the deviation consumes: 100 % "
+        "sits exactly on the limit, 5 % uses a twentieth of the allowance, and "
+        "a dash means the row states no two-sided limit, so there is no budget "
+        "to spend; for the worst of N printed cells the share an exact "
+        "computation is expected to spend, about N/(N+1), stands beside it. It "
+        "is reported and never used to decide a verdict, which is settled at "
+        "full precision before any rounding. <b>Basis</b> says where the limit "
+        "comes from.</sub>",
         "",
     ]
     lines += _changes(head, base)
@@ -434,8 +459,8 @@ def _closest(head: dict[str, Any]) -> list[str]:
         "_The rows with the least room left, so the ones a change is most "
         "likely to push over._",
         "",
-        "| Standard | Quantity | Deviation | Used |",
-        "|---|---|---|---|",
+        _HEADER,
+        _RULE,
     ]
     lines += [_row(check) for check in ranked[:CLOSEST_ROWS]]
     lines.append("")

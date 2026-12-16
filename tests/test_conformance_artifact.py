@@ -1684,7 +1684,7 @@ def test_the_committed_markdown_is_what_the_artefact_renders(committed: dict) ->
 #: renderer is a pure function of the artefact, so it can be exercised on this
 #: instead of only end to end on 554 rows.
 FIXTURE = {
-    "schema": 3,
+    "schema": 4,
     "library": "0.0.0",
     "generator": "test",
     "counts": {
@@ -1763,6 +1763,15 @@ FIXTURE = {
             "deviation": {"value": 0.02},
             "precision": 2,
             "verdict": "pass",
+            "basis": {"name": "printed-digit"},
+            "range": {
+                "lower": 0.95,
+                "upper": 1.05,
+                "centre": 1.0,
+                "value": 1.02,
+                "places": 2,
+                "text": "0.95 ... 1.05 dB",
+            },
         },
         {
             "id": "d/iso-1-2020-table-2/mask",
@@ -1788,6 +1797,15 @@ FIXTURE = {
             "binding": {"frequency_hz": 1000.0, "lower": -1.0, "upper": 1.0},
             "precision": 3,
             "verdict": "pass",
+            "basis": {"name": "mask", "clause": "ISO 1:2020 Table 2"},
+            "range": {
+                "lower": -1.0,
+                "upper": 1.0,
+                "centre": 0.0,
+                "value": 0.1,
+                "places": 0,
+                "text": "-1 ... 1 dB",
+            },
         },
         {
             "id": "d/iso-2-2020-annex-a/record",
@@ -1811,6 +1829,7 @@ FIXTURE = {
             "deviation": {"value": 0.0},
             "precision": 0,
             "verdict": "pass",
+            "basis": {"name": "record"},
         },
     ],
 }
@@ -1902,6 +1921,32 @@ def test_the_renderer_works_on_a_three_check_document() -> None:
     assert "| headroom 0.9 dB |" in markdown  # the mask's headroom, derived
     assert "| exact |" in markdown  # the record's deviation
     assert "ISO 1:2020 Table 1" in markdown
+
+
+def test_the_report_prints_the_accepted_range_and_the_basis() -> None:
+    """The window the value has to fall in, and where its limit comes from."""
+    markdown, _, _ = cr.render_markdown(FIXTURE)
+    assert "| Accepted range | Computed | &#916; | Used | Basis | Status |" in markdown
+    assert "Expected (norm)" not in markdown
+    assert "| 0.95 ... 1.05 dB | 1.02 dB |" in markdown
+    assert "| -1 ... 1 dB (within band) |" in markdown
+    assert "| printed digit |" in markdown
+    assert "| mask (ISO 1:2020 Table 2) |" in markdown
+    # A record has no window and prints its values, compared exactly.
+    assert "| Rw = 52 | Rw = 52 | exact | 0 % | record, exact |" in markdown
+
+
+def test_the_document_carries_the_range_the_numbers_give() -> None:
+    """A range edited by hand, or left stale by a writer, fails the gate."""
+    document = json.loads(json.dumps(FIXTURE))
+    document["checks"][0]["range"]["text"] = "0.9 ... 1.1 dB"
+    problems = [
+        problem
+        for problem in gate.validate(document)
+        if not problem.startswith(gate.OVERRIDES_PATH.name)
+    ]
+    assert len(problems) == 1
+    assert problems[0].startswith("d/iso-1-2020-table-1/scalar.range is ")
 
 
 def test_a_verdict_is_printed_and_never_re_derived() -> None:

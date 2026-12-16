@@ -37,6 +37,7 @@ if str(_SCRIPTS) not in sys.path:
 
 from conformance.artifact import SCHEMA, build_document, load
 from conformance.compare import document_problems
+from conformance.metrics import accepted_range
 from conformance.references import (
     OVERRIDES_PATH,
     Cited,
@@ -48,7 +49,7 @@ from conformance.references import (
     relation_for,
     work_kinds,
 )
-from conformance.registry import Kind, Verdict
+from conformance.registry import Basis, Kind, Verdict
 from conformance.units import UNITS
 
 if TYPE_CHECKING:
@@ -162,7 +163,29 @@ def _vocabulary_problems(check: Mapping[str, Any]) -> list[str]:
         problems.append(f"{check['id']}.kind is {check['kind']!r}.")
     if check["verdict"] not in tuple(Verdict):
         problems.append(f"{check['id']}.verdict is {check['verdict']!r}.")
+    basis = (check.get("basis") or {}).get("name")
+    if basis is not None and basis not in tuple(Basis):
+        problems.append(f"{check['id']}.basis.name is {basis!r}.")
     return problems
+
+
+def _range_problems(check: Mapping[str, Any]) -> list[str]:
+    """The accepted range a check carries is the one its own numbers give.
+
+    The window is derived from the expected value and the limit, or from a
+    mask's band, and is written into the document so that the site and the
+    pull-request comment print one text rather than three formatters. A copy
+    can drift from what it is a copy of, so it is derived again here and the
+    two compared: a hand-edit of either side, or a writer that stopped
+    refreshing one, is caught where the rows are read.
+    """
+    stored = check.get("range")
+    derived = accepted_range(check)
+    if derived is not None:
+        derived = {key: value for key, value in derived.items() if value is not None}
+    if stored == derived:
+        return []
+    return [f"{check['id']}.range is {stored!r}, its numbers give {derived!r}."]
 
 
 def _reference_problems(check: Mapping[str, Any]) -> list[str]:
@@ -343,6 +366,7 @@ def validate(document: Mapping[str, Any]) -> list[str]:
         seen.add(check["id"])
         problems += _type_problems(check)
         problems += _vocabulary_problems(check)
+        problems += _range_problems(check)
         problems += _reference_problems(check)
     problems += _work_kind_problems(document)
     problems += _ratchet_problems(document)

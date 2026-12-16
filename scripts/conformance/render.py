@@ -45,6 +45,7 @@ from .registry import (
     _headroom,
     _snap,
     deviation_places,
+    expected_places,
 )
 
 if TYPE_CHECKING:
@@ -337,13 +338,14 @@ def expected_text(check: Mapping[str, Any]) -> str:
     the whole report exists to show. An absolute limit prints at the decimals
     its deviation does: at the check's own precision a 1e-9 limit read +/-0
     beside a deviation of 6e-11 and a share of 6 %, and a 0.0005 limit read
-    +/-0.001.
+    +/-0.001. The value prints as finely as its limit, so 0.707107 does not
+    stand beside a limit of 1e-9 its last digit is coarser than.
     """
     side, tolerance = check["expected"], check.get("tolerance")
     if "label" in side:
         return str(side["label"])
     unit = check.get("unit", "")
-    value = _fmt(side["value"], unit, check["precision"])
+    value = _fmt(side["value"], unit, expected_places(check["precision"], limit(check)))
     if tolerance is None or "value" not in tolerance:
         return value
     if tolerance["mode"] == str(ToleranceMode.RELATIVE):

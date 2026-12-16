@@ -186,8 +186,24 @@ function decimal(value: number, places: number) {
 /** A percentage with its floating-point tail trimmed: 0.0001 is 0.01 %, not 0.010000000000000002 %. */
 const percentOf = (fraction: number) => `${Number((fraction * 100).toPrecision(6))}`;
 
+/**
+ * Decimals the value a check is judged against is printed at: as finely as
+ * the limit beside it, so 0.707107 does not stand beside a limit of 1e-9 its
+ * last digit is coarser than. The same rule as `expected_places` of
+ * `scripts/conformance/registry.py`.
+ */
+function expectedPlaces(check: (typeof checks)[number]): number {
+	const limit = limitOf(check);
+	if (limit === undefined || !Number.isFinite(limit) || limit <= 0) return check.precision;
+	return Math.max(check.precision, deviationPlaces(check));
+}
+
 /** A value with its unit, or the label the check chose to print instead. */
-function sideText(side: { value?: number; label?: string; record?: Record<string, number> }, check: (typeof checks)[number]) {
+function sideText(
+	side: { value?: number; label?: string; record?: Record<string, number> },
+	check: (typeof checks)[number],
+	places: number = check.precision,
+) {
 	if (side.label !== undefined) return side.label;
 	if (side.record !== undefined) {
 		return Object.entries(side.record)
@@ -195,7 +211,7 @@ function sideText(side: { value?: number; label?: string; record?: Record<string
 			.join('; ');
 	}
 	if (side.value === undefined) return '-';
-	return `${decimal(side.value, check.precision)}${check.unit ? ` ${check.unit}` : ''}`;
+	return `${decimal(side.value, places)}${check.unit ? ` ${check.unit}` : ''}`;
 }
 
 /** The published limit, spelled out, or a dash where the check declares none. */
@@ -725,7 +741,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 										))}
 									</td>
 									<td>{row.check.quantity}</td>
-									<td>{sideText(row.check.expected, row.check)}</td>
+									<td>{sideText(row.check.expected, row.check, expectedPlaces(row.check))}</td>
 									<td>{sideText(row.check.computed, row.check)}</td>
 									<td>{limitText(row.check)}</td>
 									<td>{deviationText(row.check)}</td>

@@ -573,6 +573,11 @@ shared-sources:
 conformance-rows:
 	$(PYTHON) scripts/check_conformance_rows.py
 
+# Refuse a conformance row that rounds the value it judges or adds a slack to
+# its limit (T29).
+conformance-rounding:
+	$(PYTHON) scripts/check_conformance_rounding.py
+
 # The artefact's closed vocabularies (verdict, comparison shape, tolerance
 # mode, document kind, relation) are stated three times: the Python enums that
 # produce them, the Zod schema that validates the artefact into the site, and
@@ -1065,6 +1070,7 @@ guards-prose:
 guards-source:
 	@failed=""; \
 	$(PYTHON) scripts/check_conformance_rows.py || failed="$$failed conformance-rows"; \
+	$(PYTHON) scripts/check_conformance_rounding.py || failed="$$failed conformance-rounding"; \
 	$(PYTHON) scripts/check_reference_values.py || failed="$$failed reference-values"; \
 	$(PYTHON) scripts/check_dead_constants.py || failed="$$failed dead-constants"; \
 	$(PYTHON) scripts/check_raises_blocks.py || failed="$$failed raises-blocks"; \
@@ -1106,6 +1112,6 @@ check: lint security test
 	fence-names catalogue-links fence-readers span-readers decimal-comma spanish-accents figure-decimal-point figure-legends figure-tick-clearance \
 	figure-text-clearance figure-minus-sign control-characters hazards dead-constants raises-blocks regular-file-reads real-conversions reference-values \
 	boundary-comparisons array-aliasing record-display return-overloads parameter-annotations bare-array-annotations \
-	conformance-rows conformance-vocabulary parameter-units identifier-spelling choice-literals frozen-constants published-sources \
+	conformance-rows conformance-rounding conformance-vocabulary parameter-units identifier-spelling choice-literals frozen-constants published-sources \
 	solid-agreement shared-sources catalogue-data catalogue-schema published-catalogues \
 	em-dashes quoted-extras errata-evidence api-reference guards-prose guards-source guards-package

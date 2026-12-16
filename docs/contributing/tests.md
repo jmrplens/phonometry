@@ -728,3 +728,28 @@ def test_one_position_reports_no_indicators() -> None:
 **Enforced by:** `pyproject.toml`, `tests/test_repository_config.py::test_a_stray_warning_fails_the_suite`, `tests/test_warning_filters_in_tests.py::test_every_warning_filter_in_the_suite_names_its_message`
 
 **Exceptions.** A filter that lets warnings through by no message stands in `_BY_CLASS` of `tests/test_warning_filters_in_tests.py`, keyed `"path::function"` with its reason: today the recorder `tests/refusal_order.py` opens by hand around a `pytest.raises`, the census of `tests/test_scalar_guards.py` that calls every public function with values chosen for their type and reads only its refusals, the census of number returns in `tests/test_census_of_number_returns.py` (`_first_call`), which calls every public function of numbers the same way and reads only the kind of what it returns, the reading of the documentation's code spans as Python in `tests/test_curated_examples.py`, and the block of `tests/simulation/test_remote_node.py` that serves a job under the filters a node starts with, Python's defaults, whose warnings the node records and sends back. A test helper that takes a logarithm of an exact zero on purpose says so with `np.errstate(divide="ignore")` around that one line. The `DeprecationWarning` Python gives at a fork while another thread lives is filtered in the configuration by its message ([T25](#t25)), because every process the suite forks meets it. pytest's own warning that it cannot write its cache directory, as in a read-only tree, is shown and not raised, by its two messages, since it comes once the last test has run and speaks of none.
+
+<a id="t29"></a>
+### T29. Judge a conformance row at the limit its source gives, on the value the library computes
+
+**Why.** The share of its tolerance a row spends is what the conformance report publishes, and it means something only if the limit is one the source gives and the value judged is the library's own. A row judges at half a unit of the last digit the source prints, at the tolerance its clause states, or at a numerical tolerance derived and said in the row. A limit set just above the worst deviation one build measured reads about 50 % by construction; a value rounded to the print before it is compared reads 0 % whether it lay 0.0001 or 0.49 units off; and `0.1 + 1e-9` publishes a limit no page printed. Before this rule, 122 rows of the report rounded the computed side and more than 400 judged at a limit that was not the print, the clause or a derivation. A value that lies on its limit on paper and lands a few units in the last place past it in binary is a tie, which `numeric` and `printed_share` of `scripts/conformance/registry.py` settle by one slack relative to the limit; a row adds none of its own. A limit is never widened to absorb a defect, and never narrower than the print without a printed reason; a printed value that is wrong goes to the errata registry, and the row compares with what the source prints.
+
+**Do**
+
+```python
+# IEC 60268-7:2010 8.7.3.3 NOTE 1 prints the 70 Hz tone at -1.9 dB:
+# half a unit of its last digit
+printed = ref.IEC60268_7_MODULATION_LEVELS_DB[70.0]
+return numeric(printed, _tone_level_db(x, 70.0), 0.05, unit="dB", places=2)
+```
+
+**Don't**
+
+```py
+return numeric(printed, round(_tone_level_db(x, 70.0), 1), 0.05)  # 0 % used within 0.05
+return numeric(printed, _tone_level_db(x, 70.0), 0.05 + 1e-9)  # a limit no page printed
+```
+
+**Enforced by:** `scripts/check_conformance_rounding.py`, `make conformance-rounding`, `CI: guards-source/conformance-rounding`, review
+
+**Exceptions.** `EXEMPT` in `scripts/check_conformance_rounding.py`, keyed `'<module>.<check function>'`, each entry with its reason: a row whose clause prescribes the rounding it judges, such as a rating the standard defines on the rounded value. A rounding that only builds an input for the library, an index or a label is not the value judged and is not refused. The guard does not see a limit fitted to a measured worst case, which review holds to the source.

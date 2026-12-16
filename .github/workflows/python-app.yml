@@ -764,6 +764,10 @@ jobs:
       id: conformance-rows
       if: ${{ !cancelled() && steps.python.outcome == 'success' }}
       run: python scripts/check_conformance_rows.py
+    - name: No conformance row rounds what it judges or pads its limit
+      id: conformance-rounding
+      if: ${{ !cancelled() && steps.python.outcome == 'success' }}
+      run: python scripts/check_conformance_rounding.py
     - name: Every reference value points at ISO 1683 or names its source
       id: reference-values
       if: ${{ !cancelled() && steps.python.outcome == 'success' }}

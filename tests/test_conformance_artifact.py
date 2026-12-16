@@ -225,6 +225,56 @@ def test_a_limit_prints_at_the_decimals_of_its_deviation() -> None:
     assert {tol: o.expected for tol, o in rows.items()} == texts
 
 
+def test_an_expected_value_prints_as_finely_as_its_limit() -> None:
+    """A value judged against 1e-9 is not printed to six decimals beside it.
+
+    ECMA-418-2:2025 Formula (118) gives 1/sqrt(2) for one silent channel, and
+    at the check's six decimals the row read 0.707107 (+/-0.000000001): a
+    printed value coarser than the limit it stands beside.
+    """
+    outcome = registry.numeric(2.0**-0.5, 2.0**-0.5, 1e-9, places=6)
+    text = render.expected_text(_written(outcome))
+    assert text == "0.70710678119 (+/-0.000000001)"
+    assert outcome.expected == text
+    assert registry.expected_places(2, 0.05) == 4
+    assert registry.expected_places(6, None) == 6
+
+
+def test_a_deviation_exactly_on_its_limit_is_a_tie() -> None:
+    """A value on its limit on paper passes, whichever side binary lands it.
+
+    0.125 against a printed 0.1 at a tolerance of 0.025 is a deviation of
+    0.025000000000000008 in binary. The slack that settles it is relative to
+    the limit, applied once in the builder, and the limit the outcome records
+    is the printed one.
+    """
+    outcome = registry.numeric(0.1, 0.125, 0.025)
+    assert outcome.verdict is registry.Verdict.PASS
+    assert outcome.tolerance == registry.Tolerance(
+        registry.ToleranceMode.ABSOLUTE, 0.025
+    )
+    assert registry.numeric(0.1, 0.1251, 0.025).verdict is registry.Verdict.FAIL
+    assert registry.within(1e-12 * (1.0 + 1e-10), 1e-12)
+    assert not registry.within(1e-12 * (1.0 + 1e-8), 1e-12)
+
+
+def test_cells_are_judged_at_half_a_unit_of_their_own_print() -> None:
+    """A row printed at mixed precisions spends the share of its worst cell."""
+    assert registry.half_unit("0.30") == pytest.approx(0.005)
+    assert registry.half_unit("96") == pytest.approx(0.5)
+    assert registry.half_unit("8.8e-4") == pytest.approx(5e-6)
+    outcome = registry.printed_share({"a": "0.30", "b": "96"}, {"a": 0.3025, "b": 96.1})
+    assert outcome.verdict is registry.Verdict.PASS
+    assert outcome.deviation.value == pytest.approx(0.5)
+    on_the_edge = registry.printed_share({"a": "0.30"}, {"a": 0.305})
+    assert on_the_edge.verdict is registry.Verdict.PASS
+    assert registry.printed_share({"a": "0.30"}, {"a": 0.3051}).verdict is (
+        registry.Verdict.FAIL
+    )
+    with pytest.raises(ValueError, match="compares different names"):
+        registry.printed_share({"a": "0.30"}, {"b": 0.3})
+
+
 def test_negative_zero_is_normalised_away(committed: dict) -> None:
     """A rounded-down negative is ``-0.0``, which is not ``0.0`` to a byte diff.
 

@@ -47,6 +47,7 @@ import pathlib
 import re
 import sys
 from dataclasses import dataclass, field
+from decimal import Decimal
 from typing import TYPE_CHECKING
 
 from .units import canonical_unit
@@ -452,6 +453,47 @@ def printed_cell(cell: float | None) -> float:
     return cell
 
 
+#: The share of its own limit a deviation may exceed it by and still sit on
+#: it. A limit is a printed decimal and a deviation is a difference of binary
+#: floats, so a value that lies exactly on the limit on paper (a computed 0.125
+#: against a printed 0.1 at a tolerance of 0.025, a cell half a unit from its
+#: print) lands a few units in the last place either side of it and passes or
+#: fails on the machine. The slack is relative because the limit is: a check
+#: that judges a share of its allowance against 1 has lost the magnitude of the
+#: cells, and an absolute slack would mean a different thing in each row. It
+#: is applied here and nowhere else, never added to a row's tolerance, so the
+#: limit the artefact publishes stays the printed one (rule X2 of the style
+#: guide).
+_TIE_SLACK = 1e-9
+
+
+def within(deviation: float, limit: float) -> bool:
+    """Whether a deviation lies inside its limit, a decimal tie included.
+
+    :param deviation: The signed deviation, in the unit of the limit.
+    :param limit: The absolute limit, zero or positive.
+    :return: ``True`` when ``|deviation|`` is at most the limit, up to
+        :data:`_TIE_SLACK` of it.
+    """
+    return abs(deviation) <= limit * (1.0 + _TIE_SLACK)
+
+
+def expected_places(precision: int, limit: float | None) -> int:
+    """Decimals an expected value is printed at beside its limit.
+
+    The value a check is judged against is printed as finely as the limit
+    beside it, so a value read to six decimals never stands beside a limit of
+    1e-9 that its last printed digit is coarser than.
+
+    :param precision: Decimals the check reports its values at.
+    :param limit: The absolute limit, or ``None`` where there is none.
+    :return: The decimals.
+    """
+    if limit is None or not math.isfinite(limit) or limit <= 0.0:
+        return precision
+    return max(precision, deviation_places(precision, limit))
+
+
 def numeric(
     expected: float,
     computed: float,
@@ -490,11 +532,11 @@ def numeric(
     expected, computed, tol = float(expected), float(computed), float(tol)
     delta = computed - expected
     limit = tol * abs(expected) if rel else tol
-    passed = abs(delta) <= limit
+    passed = within(delta, limit)
     tol_txt = (
         f"{tol * 100:g}%" if rel else _fmt(tol, unit, deviation_places(places, tol))
     )
-    exp_txt = expected_label or _fmt(expected, unit, places)
+    exp_txt = expected_label or _fmt(expected, unit, expected_places(places, limit))
     mode = ToleranceMode.RELATIVE if rel else ToleranceMode.ABSOLUTE
     return Outcome(
         expected=f"{exp_txt} (+/-{tol_txt})" if not expected_label else exp_txt,
@@ -514,6 +556,78 @@ def numeric(
         precision=places,
         expected_data=Side(value=expected, label=expected_label),
         computed_data=Side(value=computed, label=computed_label),
+    )
+
+
+def half_unit(printed: str) -> float:
+    """Half a unit in the last place of a value as the page prints it.
+
+    :param printed: The value as printed, in a decimal spelling that keeps its
+        trailing zeros (``"0.30"``, ``"96.0"``, ``"8.8e-4"``).
+    :return: The absolute bound the print allows.
+    """
+    exponent = Decimal(printed).as_tuple().exponent
+    if not isinstance(exponent, int):
+        msg = f"{printed!r} is not a finite printed value"
+        raise ValueError(msg)
+    return float(Decimal(5) * Decimal(10) ** (exponent - 1))
+
+
+def printed_share(
+    printed: Mapping[str, str],
+    computed: Mapping[str, float],
+    *,
+    bound: Mapping[str, float] | None = None,
+    expected_label: str | None = None,
+) -> Outcome:
+    """Judge named values each against its own printed figure.
+
+    Each value spends a share of its allowance, half a unit of its printed
+    figure or the bound given for it, and the worst share is the deviation,
+    judged against 1. A row of figures printed at different precisions is
+    then one outcome whose utilisation is the share its worst value spent. The
+    computed values are compared as they come; nothing is rounded, and a value
+    exactly on its allowance passes by the same :data:`_TIE_SLACK` as
+    :func:`numeric` gives.
+
+    :param printed: The page's values, as text that keeps the printed digits.
+    :param computed: The library's values under the same names.
+    :param bound: An absolute allowance per name where it is not half a unit
+        of the printed figure, such as one propagated from printed inputs.
+    :param expected_label: Prose for the expected side.
+    :return: The outcome.
+    :raises ValueError: If the two sides do not carry the same names, or a
+        bound is not positive.
+    """
+    if set(printed) != set(computed):
+        msg = (
+            f"printed_share compares different names: printed {sorted(printed)}, "
+            f"computed {sorted(computed)}."
+        )
+        raise ValueError(msg)
+    allowance = {
+        name: (bound or {}).get(name) or half_unit(text)
+        for name, text in printed.items()
+    }
+    if any(value <= 0.0 for value in allowance.values()):
+        msg = "printed_share takes positive allowances."
+        raise ValueError(msg)
+    shares = {
+        name: abs(float(computed[name]) - float(Decimal(text))) / allowance[name]
+        for name, text in printed.items()
+    }
+    worst = max(shares, key=lambda name: shares[name])
+    return numeric(
+        0.0,
+        shares[worst],
+        1.0,
+        places=3,
+        expected_label=expected_label
+        or "every value inside half a unit of its printed figure",
+        computed_label=(
+            f"worst {worst}: {float(computed[worst]):.6g} against "
+            f"{printed[worst]}, {shares[worst]:.3f} of its allowance"
+        ),
     )
 
 

@@ -364,6 +364,7 @@ def quantised_noise(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> boo
     :param stretch: Part of the record.
     :return: Whether the stretch holds background noise quantised on the
         grid of the record.
+    :raises TypeError: if *x* or *stretch* is not an array of ``float64``.
     """
     nonzero = np.abs(x[exactly_nonzero(x)])
     if not nonzero.size:

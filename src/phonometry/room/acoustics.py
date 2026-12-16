@@ -345,9 +345,12 @@ class RoomAcousticsResult(OwnsArrays):
     silence between them (one computed from image sources), holds no noise
     and no tail: it is integrated whole, its ``dynamic_range`` is ``inf``,
     and ``truncation_level`` is the level under which its curve holds no
-    more decay: where a decay line could be fitted, that of its last arrival
-    alone or of the tail that line would add past its end, whichever is
-    higher, and ``+inf`` where none could, as for a single impulse.
+    more decay: ``+inf`` where no decay line could be fitted, as for a single
+    impulse; where one could, the higher of the level of its last arrival
+    alone and, if the line stays above the noise of the last tenth to the
+    end, the level of the tail it would add past the end, or, if it meets
+    that noise inside the record, the level of what the band holds from the
+    start of its last tenth on.
     ``bandwidth`` is the bandwidth of each band in Hz, ``inf`` for a
     broadband analysis: the value ISO 3382-1:2009, 7.1 prints for the octave
     and one-third-octave filters, the width of the band for another
@@ -630,14 +633,17 @@ class DecayCurve(OwnsArrays):
     decay range that reaches within 10 dB of it is extrapolation and is not
     evaluated. ``-inf``, the default, says nothing was added. On the
     reverberation curve ``+inf`` says no decay line could be fitted, so no
-    range is evaluated; the early curve of such a response is the whole of
-    what was recorded, with nothing added, and holds ``-inf``. A response
+    range is evaluated; the early curve of such a response, unless it ends
+    in separate arrivals, is the whole of what was recorded, with nothing
+    added, and holds ``-inf``. A response
     that ends in separate arrivals, with digital silence between them, is
     integrated whole and nothing is added to it; on its reverberation curve
-    the level is, where a decay line could be fitted, that of the last
-    arrival alone, or of the tail that line would add past the end of the
-    record where that is higher, and ``+inf`` where none could, as for a
-    single impulse; on its early curve it is that of the last arrival
+    the level is ``+inf`` where no decay line could be fitted, as for a
+    single impulse, and where one could, the higher of that of the last
+    arrival alone and, if the line stays above the noise of the last tenth
+    to the end, that of the tail it would add past the end of the record,
+    or, if it meets that noise inside the record, that of what the band
+    holds from the start of its last tenth on; on its early curve it is that of the last arrival
     alone, 0 dB for a single impulse, so that no range is read under the
     point where the arrivals stop.
 
@@ -1372,11 +1378,13 @@ def room_parameters(
     out and nothing added, so C50, C80, D50 and Ts are those of the record
     (Clause 6: "Other algorithms that provide similar results may be used"),
     and no decay time, EDT included, is read within 10 dB of the energy of
-    its last arrival. Where its last arrival comes before 50 ms or 80 ms
-    and digital silence follows it past that limit, the late part is none:
-    D50 is 1, and C50 or C80, the ratio of the early part to none, is NaN. A record that ends on its last
-    arrival before 50 ms or 80 ms says nothing of what follows: D50 and C50,
-    or C80, are NaN.
+    its last arrival. Where its last arrival comes before 50 ms and digital
+    silence follows it past 50 ms, the late part of D50 and C50 is none: D50
+    is 1 and C50, the ratio of the early part to none, is NaN; where it
+    comes before 80 ms and silence follows past 80 ms, C80 is NaN for the
+    same reason. A last arrival at 60 ms is late for D50 and C50 and early
+    for C80. A record that ends on its last arrival before 50 ms says nothing
+    of what follows: D50 and C50 are NaN, and C80 too before 80 ms.
 
     ISO 3382-1:2009, A.2.1 asks the integrals of the sound strength to run
     "greater than or equal to the point at which the decay curve has

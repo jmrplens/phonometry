@@ -27,6 +27,7 @@ three lowest bands and none of the others.
 
 from __future__ import annotations
 
+import math
 import warnings
 from typing import TYPE_CHECKING
 
@@ -35,7 +36,7 @@ from reference_data import barrier_reflection as ref_reflection
 
 import phonometry as ph
 
-from ..registry import Outcome, count, numeric, record, register
+from ..registry import Outcome, numeric, record, register
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -90,7 +91,8 @@ def _chk_traffic_spectrum() -> Outcome:
 )
 def _chk_absorption_constant() -> Outcome:
     got = ph.environment.sound_absorption_rating(np.full(_BANDS, 0.5))
-    return numeric(3.0103, got.rating, 1e-4, unit="dB")
+    # -10 lg(1 - 0.50) in closed form, at a numerical tolerance.
+    return numeric(-10.0 * math.log10(1.0 - 0.5), got.rating, 1e-9, unit="dB")
 
 
 @register(
@@ -286,17 +288,22 @@ def _reflection(front: np.ndarray, free: np.ndarray) -> np.ndarray:
 def _chk_reflection_table_2() -> Outcome:
     paths = ph.environment.reflection_grid_paths_m()
     corrections = ph.environment.geometric_divergence_corrections()
-    matching = 0
-    for k, (d_i, d_r, c_geo) in enumerate(ref_reflection.TABLE_2):
-        computed = (
-            round(float(paths[k, 0]), 2),
-            round(float(paths[k, 1]), 2),
-            round(float(corrections[k]), 2),
+    worst = max(
+        abs(got - printed)
+        for k, row in enumerate(ref_reflection.TABLE_2)
+        for got, printed in zip(
+            (float(paths[k, 0]), float(paths[k, 1]), float(corrections[k])),
+            row,
+            strict=True,
         )
-        matching += sum(
-            abs(a - b) < 1e-9 for a, b in zip(computed, (d_i, d_r, c_geo), strict=True)
-        )
-    return count(matching, 27, subject="printed cells")
+    )
+    return numeric(
+        0.0,
+        worst,
+        0.005,
+        places=4,
+        expected_label="27 printed cells, each within half a unit of its two decimals",
+    )
 
 
 @register(
@@ -306,16 +313,23 @@ def _chk_reflection_table_2() -> Outcome:
 )
 def _chk_reflection_table_3() -> Outcome:
     paths = ph.environment.reflection_grid_paths_m()
-    matching = 0
-    for k, (dk5, dk) in enumerate(ref_reflection.TABLE_3):
-        computed = (
-            round(float(paths[k, 0] - paths[4, 0]), 3),
-            round(float(paths[k, 1] - paths[k, 0]), 3),
+    worst = max(
+        abs(got - printed)
+        for k, row in enumerate(ref_reflection.TABLE_3)
+        for got, printed in zip(
+            (float(paths[k, 0] - paths[4, 0]), float(paths[k, 1] - paths[k, 0])),
+            row,
+            strict=True,
         )
-        matching += sum(
-            abs(a - b) < 1e-9 for a, b in zip(computed, (dk5, dk), strict=True)
-        )
-    return count(matching, 18, subject="printed cells")
+    )
+    return numeric(
+        0.0,
+        worst,
+        0.0005,
+        unit="m",
+        places=5,
+        expected_label="18 printed cells, each within half a millimetre",
+    )
 
 
 @register(
@@ -342,16 +356,26 @@ def _chk_reflection_windows() -> Outcome:
     computed: dict[str, float] = {}
     for length, parts in ref_reflection.WINDOW_PARTS_S.items():
         window = ph.environment.adrienne_reflection_window(fs, window_length_s=length)
-        lead = round(parts[0] * fs)
+        # Each part measured off the window, in samples: the leading edge up
+        # to the first sample at 1, the flat part the samples at 1, and the
+        # trailing edge the rest. The printed durations are whole samples at
+        # this rate.
+        lead = int(np.flatnonzero(window >= 1.0)[0])
         flat = int(np.sum(window >= 1.0))
         trail = window.size - lead - flat
         for name, value, got in zip(
             ("lead", "flat", "trail"), parts, (lead, flat, trail), strict=True
         ):
             key = f"{length * 1e3:.1f} ms {name}"
-            printed[key] = round(value * 1e3, 2)
-            computed[key] = round(got / fs * 1e3, 2)
-    return record(printed, computed, unit="ms")
+            printed[key] = float(round(value * fs))
+            computed[key] = float(got)
+    return record(
+        printed,
+        computed,
+        label="; ".join(
+            f"{key} = {value:g} samples at 100 kHz" for key, value in printed.items()
+        ),
+    )
 
 
 @register(
@@ -440,18 +464,23 @@ def _chk_reflection_subtraction() -> Outcome:
 def _chk_reflection_table_b1() -> Outcome:
     positions = np.asarray(ref_reflection.TABLE_B1_POSITIONS).T
     result = ph.environment.reflection_index_from_positions(positions)
-    matching = 0
-    for band, mean, printed in zip(
-        ref_reflection.TABLE_B1_BANDS_HZ,
-        result.reflection_index,
-        ref_reflection.TABLE_B1_AVERAGE,
-        strict=True,
-    ):
-        if band in ref_reflection.TABLE_B1_TIED_BANDS_HZ:
-            matching += abs(abs(float(mean) - printed) - 0.005) < 1e-9
-        else:
-            matching += abs(round(float(mean), 2) - printed) < 1e-9
-    return count(matching, 18, subject="printed averages")
+    worst = float(
+        np.max(
+            np.abs(
+                np.asarray(result.reflection_index)
+                - np.asarray(ref_reflection.TABLE_B1_AVERAGE)
+            )
+        )
+    )
+    # The two tied bands sit exactly half a unit from their print; the
+    # builder settles a tie.
+    return numeric(
+        0.0,
+        worst,
+        0.005,
+        places=4,
+        expected_label="18 printed averages, each within half a unit of two decimals",
+    )
 
 
 @register(
@@ -505,5 +534,14 @@ def _chk_reflection_band_uncertainty() -> Outcome:
         )
         if band not in ref_reflection.TABLE_B2_LOW_CELLS_HZ
     ]
-    matching = sum(abs(round(float(v), 2) - p) < 1e-9 for v, p in cells)
-    return count(matching, len(cells), subject="printed cells")
+    worst = max(abs(float(v) - p) for v, p in cells)
+    return numeric(
+        0.0,
+        worst,
+        0.005,
+        unit="dB",
+        places=4,
+        expected_label=(
+            f"{len(cells)} printed cells, each within half a unit of two decimals"
+        ),
+    )

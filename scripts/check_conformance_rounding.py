@@ -62,7 +62,13 @@ DOMAINS = ROOT / "scripts" / "conformance" / "domains"
 #: Rows whose rounding is what the source prescribes, keyed
 #: ``'<module>.<function>'`` with the reason. A row that no longer rounds
 #: fails, so the list cannot rot.
-EXEMPT: dict[str, str] = {}
+EXEMPT: dict[str, str] = {
+    "noise_reducing_devices._chk_reflection_comb": (
+        "np.round builds the base-ten band centres of the expected comb, "
+        "1000 x 10^(n/10), which the deviation is taken from; the library's "
+        "reflection index reaches the builder unrounded"
+    ),
+}
 
 #: The builders and where each takes its computed side: a position, a keyword,
 #: or both.

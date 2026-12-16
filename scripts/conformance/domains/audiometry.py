@@ -36,6 +36,7 @@ and prints its rows from 125 Hz, and ISO 4869-3 Table 1 writes "> 5" where
 
 from __future__ import annotations
 
+import dataclasses
 import math
 from typing import TYPE_CHECKING, Literal
 
@@ -44,7 +45,15 @@ import reference_data as ref
 
 from phonometry import hearing
 
-from ..registry import Outcome, count, record, register
+from ..registry import (
+    Outcome,
+    count,
+    numeric,
+    printed_share,
+    record,
+    register,
+    within,
+)
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -168,10 +177,12 @@ def _chk_adjustments() -> Outcome:
 def _chk_a33() -> Outcome:
     """sqrt((3/sqrt 3)^2 + (2.5/sqrt 3)^2) dB, which A.3.3 prints as 2.3 dB."""
     budget = hearing.audiometric_uncertainty(1000.0)
-    return record(
-        {"u(delta_eq)": ref.ISO8253_1_A33_EQUIPMENT_DB},
-        {"u(delta_eq)": round(budget.equipment_uncertainty_db, 1)},
+    return numeric(
+        ref.ISO8253_1_A33_EQUIPMENT_DB,
+        budget.equipment_uncertainty_db,
+        0.05,
         unit="dB",
+        places=3,
     )
 
 
@@ -181,19 +192,18 @@ def _chk_a33() -> Outcome:
     "Transducer standard uncertainty up to and above 4 kHz",
 )
 def _chk_a34() -> Outcome:
-    """sqrt(1.5^2 + 2.5^2) = 2.9 dB and sqrt(2.5^2 + 3^2) = 3.9 dB."""
+    """sqrt(1.5^2 + 2.5^2) = 2.9 dB and sqrt(2.5^2 + 3^2) = 3.9 dB, each +/-0.05."""
     low, high = ref.ISO8253_1_A34_TRANSDUCER_DB
-    return record(
-        {"up to 4 kHz": low, "above 4 kHz": high},
-        {
-            "up to 4 kHz": round(
-                hearing.audiometric_uncertainty(4000.0).transducer_uncertainty_db, 1
-            ),
-            "above 4 kHz": round(
-                hearing.audiometric_uncertainty(8000.0).transducer_uncertainty_db, 1
-            ),
-        },
+    below = hearing.audiometric_uncertainty(4000.0).transducer_uncertainty_db
+    above = hearing.audiometric_uncertainty(8000.0).transducer_uncertainty_db
+    return numeric(
+        0.0,
+        max(abs(below - low), abs(above - high)),
+        0.05,
         unit="dB",
+        places=3,
+        expected_label=f"{low:g} dB up to 4 kHz and {high:g} dB above, each +/-0.05 dB",
+        computed_label=f"{below:.4f} dB and {above:.4f} dB",
     )
 
 
@@ -206,23 +216,26 @@ def _chk_a34() -> Outcome:
 def _chk_table_a2() -> Outcome:
     """2.5, 2.3, 2.9 and 2.0 dB; u = 4.9 dB and U = 10 dB, rounded to the
     nearest full decibel (A.6).
+
+    Each against half a unit of the decimal it is printed to: a tenth for the
+    components and u, a whole decibel for U.
     """
     budget = hearing.audiometric_uncertainty(1000.0)
     names = ("u1 L'_HT", "u2 delta_eq", "u3 delta_tr", "u4 delta_n")
-    expected = dict(zip(names, ref.ISO8253_1_TABLE_A2_COMPONENTS_DB, strict=True))
-    computed = {
-        name: round(value, 1)
-        for name, value in zip(names, budget.standard_uncertainties_db[:4], strict=True)
+    printed = {
+        name: f"{value:.1f}"
+        for name, value in zip(names, ref.ISO8253_1_TABLE_A2_COMPONENTS_DB, strict=True)
     }
-    expected |= {
-        "u": ref.ISO8253_1_TABLE_A2_U_DB,
-        "U": ref.ISO8253_1_TABLE_A2_EXPANDED_DB,
+    printed |= {
+        "u": f"{ref.ISO8253_1_TABLE_A2_U_DB:.1f}",
+        "U": f"{ref.ISO8253_1_TABLE_A2_EXPANDED_DB:.0f}",
     }
+    computed = dict(zip(names, budget.standard_uncertainties_db[:4], strict=True))
     computed |= {
-        "u": round(budget.combined_uncertainty_db, 1),
-        "U": float(round(budget.expanded_uncertainty_db)),
+        "u": budget.combined_uncertainty_db,
+        "U": budget.expanded_uncertainty_db,
     }
-    return record(expected, computed, unit="dB")
+    return printed_share(printed, computed)
 
 
 @register(
@@ -244,13 +257,23 @@ def _chk_ascending() -> Outcome:
 def _chk_bracketing() -> Outcome:
     """Ascents 30, 30, 35 dB and descents 35, 35, 35 dB: averages 31.67 dB and
     35 dB, mean 33.33 dB, whose nearest 5 dB step is 35 dB. The mean is clear
-    of a tie, so the answer needs no rule the clause does not give.
+    of a tie, so the answer needs no rule the clause does not give. The mean
+    is the closed form 100/3 dB, held at a numerical tolerance, and the step
+    is exact.
     """
     result = hearing.bracketing_method_threshold([30, 30, 35], [35, 35, 35])
-    return record(
-        {"mean": 33.333, "threshold": 35.0},
-        {"mean": round(result.mean_level, 3), "threshold": result.threshold_level},
+    out = numeric(
+        100.0 / 3.0,
+        result.mean_level,
+        1e-9,
         unit="dB",
+        places=3,
+        computed_label=(
+            f"mean {result.mean_level:.6f} dB, threshold {result.threshold_level:g} dB"
+        ),
+    )
+    return dataclasses.replace(
+        out, passed=out.passed and result.threshold_level == 35.0
     )
 
 
@@ -270,15 +293,27 @@ def _chk_automatic() -> Outcome:
     result = hearing.automatic_audiometry_threshold(
         [30, 20, 31, 20, 30.5, 20, 30, 20, 31, 30, 31, 20]
     )
-    return record(
-        {"peaks": 30.5, "valleys": 20.0, "mean": 25.25, "threshold": 26.0},
-        {
-            "peaks": round(float(np.mean(result.peak_levels)), 9),
-            "valleys": round(float(np.mean(result.valley_levels)), 9),
-            "mean": round(result.mean_level, 9),
-            "threshold": result.threshold_level,
-        },
+    # The means are exact on paper; they are held at a numerical tolerance
+    # and the threshold, a whole decibel, exactly.
+    means = {
+        "peaks": (30.5, float(np.mean(result.peak_levels))),
+        "valleys": (20.0, float(np.mean(result.valley_levels))),
+        "mean": (25.25, float(result.mean_level)),
+    }
+    out = numeric(
+        0.0,
+        max(abs(got - want) for want, got in means.values()),
+        1e-9,
         unit="dB",
+        places=3,
+        expected_label="peaks 30.5, valleys 20, mean 25.25 dB (+/-1e-9 dB); threshold 26 dB",
+        computed_label=(
+            "; ".join(f"{name} {got:.9g}" for name, (_want, got) in means.items())
+            + f" dB; threshold {result.threshold_level:g} dB"
+        ),
+    )
+    return dataclasses.replace(
+        out, passed=out.passed and result.threshold_level == 26.0
     )
 
 
@@ -294,13 +329,19 @@ def _chk_sweep() -> Outcome:
     result = hearing.sweep_audiometry_threshold(
         levels, reversal_frequencies=freqs, frequencies=[1000.0]
     )
-    return record(
-        {"mean": 25.3, "threshold": 25.0},
-        {
-            "mean": round(float(result.mean_level[0]), 9),
-            "threshold": result.threshold_level[0],
-        },
+    # The mean of 30.6 and 20 dB is exact on paper; it is held at a
+    # numerical tolerance and the threshold, a whole decibel, exactly.
+    mean = float(result.mean_level[0])
+    out = numeric(
+        25.3,
+        mean,
+        1e-9,
         unit="dB",
+        places=3,
+        computed_label=f"mean {mean:.9g} dB, threshold {result.threshold_level[0]:g} dB",
+    )
+    return dataclasses.replace(
+        out, passed=out.passed and result.threshold_level[0] == 25.0
     )
 
 
@@ -479,7 +520,7 @@ def _chk_inverse_distance() -> Outcome:
     """20 lg(1.15/0.85) = 2.626 dB at 0.15 m, 20 lg(1.1/0.9) = 1.743 dB at 0.10 m.
 
     5.2 c) and 5.4 c) name the law and print no number, so the expected side
-    is the two values worked out by hand from it, to 0.001 dB.
+    is the two closed forms, held at a numerical tolerance.
     """
     four: dict[LateralPosition, list[float]] = dict.fromkeys(
         ("left", "right", "up", "down"), [0.0]
@@ -495,13 +536,24 @@ def _chk_inverse_distance() -> Outcome:
     quasi = hearing.check_quasi_free_sound_field(
         four, [0.0], loudspeaker_distance_m=1.0, **common
     )
-    return record(
-        {"free": 2.626, "quasi-free": 1.743},
-        {
-            "free": round(free.inverse_distance_difference, 3),
-            "quasi-free": round(quasi.inverse_distance_difference, 3),
-        },
+    free_db = 20.0 * math.log10(1.15 / 0.85)
+    quasi_db = 20.0 * math.log10(1.1 / 0.9)
+    return numeric(
+        0.0,
+        max(
+            abs(free.inverse_distance_difference - free_db),
+            abs(quasi.inverse_distance_difference - quasi_db),
+        ),
+        1e-9,
         unit="dB",
+        places=3,
+        expected_label=(
+            f"free {free_db:.6f} dB, quasi-free {quasi_db:.6f} dB, each +/-1e-9 dB"
+        ),
+        computed_label=(
+            f"free {free.inverse_distance_difference:.6f} dB, quasi-free "
+            f"{quasi.inverse_distance_difference:.6f} dB"
+        ),
     )
 
 
@@ -511,15 +563,23 @@ def _chk_inverse_distance() -> Outcome:
     "Combined and expanded uncertainty of the typical budget",
 )
 def _chk_4869_3_budget() -> Outcome:
-    """u = sqrt(0.25 + 1 + 0.09 + 0.25 + 0.04) = 1.3 dB, U = 2u = 2.6 dB."""
+    """u = sqrt(0.25 + 1 + 0.09 + 0.25 + 0.04) = 1.3 dB, U = 2u = 2.6 dB.
+
+    Both against half a unit of the tenth they are printed to; the row
+    reports U, which spends the larger share.
+    """
     budget = hearing.EARMUFF_INSERTION_LOSS_UNCERTAINTY
-    return record(
-        {"u": ref.ISO4869_3_TABLE_B1_U_DB, "U": ref.ISO4869_3_B4_EXPANDED_DB},
-        {
-            "u": round(budget.combined_uncertainty_db, 1),
-            "U": round(budget.expanded_uncertainty_db, 1),
-        },
+    out = numeric(
+        ref.ISO4869_3_B4_EXPANDED_DB,
+        budget.expanded_uncertainty_db,
+        0.05,
         unit="dB",
+        places=3,
+    )
+    return dataclasses.replace(
+        out,
+        passed=out.passed
+        and within(budget.combined_uncertainty_db - ref.ISO4869_3_TABLE_B1_U_DB, 0.05),
     )
 
 

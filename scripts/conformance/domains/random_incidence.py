@@ -140,13 +140,17 @@ def _chk_equal_area_angles() -> Outcome:
         for computed, value in zip(horizontal, printed, strict=True)
         if value not in errata
     ]
-    matching = sum(
-        1 for computed, value in checked if math.isclose(round(computed, 1), value)
-    )
-    return count(
-        matching,
-        len(checked),
-        subject="printed angles other than 77.9° and 282.1°",
+    worst = max(abs(computed - value) for computed, value in checked)
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="deg",
+        places=4,
+        expected_label=(
+            f"{len(checked)} printed angles other than 77.9° and 282.1°, each "
+            "within half a unit of the 0.1° printed"
+        ),
     )
 
 

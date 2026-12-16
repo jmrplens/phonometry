@@ -30,6 +30,7 @@ row of Annex E checks with the figure's labels.
 from __future__ import annotations
 
 import math
+from typing import TYPE_CHECKING
 
 import numpy as np
 import reference_data as ref
@@ -37,6 +38,9 @@ import reference_data as ref
 from phonometry import metrology
 
 from ..registry import Outcome, count, numeric, register
+
+if TYPE_CHECKING:
+    from collections.abc import Mapping
 
 _IEC62585 = "Free-field corrections of a sound level meter (IEC 62585)"
 
@@ -80,30 +84,60 @@ def _budget_i3() -> metrology.CorrectionUncertaintyBudget:
     )
 
 
+#: Decimals of the u_i column of Table I.2 (printed folio 38), where it is
+#: not four: "0,03" for a7 and a15, and "0" for the two components "assumed
+#: equal", which are zero exactly.
+_I2_DECIMALS: dict[str, int | None] = {"a6": None, "a7": 2, "a13": None, "a15": 2}
+
+#: Decimals of the four u_i Table I.3 changes (printed folio 39): "0,085",
+#: "0,060 0", "0,060 0" and "0,06".
+_I3_DECIMALS: dict[str, int | None] = {"a7": 3, "a11": 4, "a12": 4, "a15": 2}
+
+
+def _components_against_print[K: str](
+    budget: metrology.CorrectionUncertaintyBudget,
+    printed: Mapping[K, float],
+    decimals: Mapping[str, int | None],
+) -> Outcome:
+    """Each standard uncertainty at half a unit of the digit its table prints.
+
+    A component the table prints as an exact ``0`` is held at a numerical
+    tolerance.
+    """
+    computed = {
+        key: float(budget.standard_uncertainties_db[budget.descriptors.index(key)])
+        for key in printed
+    }
+    allowance = {
+        key: 1e-12 if (places := decimals.get(key, 4)) is None else 0.5 * 10.0**-places
+        for key in printed
+    }
+    shares = {
+        key: abs(computed[key] - printed[key]) / allowance[key] for key in printed
+    }
+    worst = max(shares, key=lambda key: shares[key])
+    return numeric(
+        0.0,
+        shares[worst],
+        1.0,
+        places=3,
+        expected_label="every component within half a unit of its printed digit",
+        computed_label=(
+            f"worst {worst}: {computed[worst]:.6f} dB against {printed[worst]:g} dB, "
+            f"{shares[worst]:.3f} of its allowance"
+        ),
+    )
+
+
 @register(
     _IEC62585,
     "IEC 62585:2012 Table I.2",
     "Standard uncertainty of each of the 15 components at 1 kHz",
 )
 def _chk_i2_components() -> Outcome:
-    """Each value over its Table I.1 divisor, to the four decimals printed."""
-    budget = _budget_i2()
-    matching = sum(
-        1
-        for key, printed in ref.IEC62585_TABLE_I2_STANDARD_DB.items()
-        if math.isclose(
-            round(
-                float(budget.standard_uncertainties_db[budget.descriptors.index(key)]),
-                4,
-            ),
-            printed,
-            abs_tol=1e-12,
-        )
-    )
-    return count(
-        matching,
-        len(ref.IEC62585_TABLE_I2_STANDARD_DB),
-        subject="components of Table I.2",
+    """Each value over its Table I.1 divisor, at half a unit of its printed digit."""
+    return _components_against_print(
+        _budget_i2(), ref.IEC62585_TABLE_I2_STANDARD_DB, _I2_DECIMALS
     )
 
 
@@ -188,24 +222,9 @@ def _chk_i2_expanded() -> Outcome:
     "Standard uncertainty of the four components that change at 8 kHz",
 )
 def _chk_i3_components() -> Outcome:
-    """a7, a11, a12 and a15, to the four decimals printed."""
-    budget = _budget_i3()
-    matching = sum(
-        1
-        for key, printed in ref.IEC62585_TABLE_I3_STANDARD_DB.items()
-        if math.isclose(
-            round(
-                float(budget.standard_uncertainties_db[budget.descriptors.index(key)]),
-                4,
-            ),
-            printed,
-            abs_tol=1e-12,
-        )
-    )
-    return count(
-        matching,
-        len(ref.IEC62585_TABLE_I3_STANDARD_DB),
-        subject="changed components of Table I.3",
+    """a7, a11, a12 and a15, at half a unit of each printed digit."""
+    return _components_against_print(
+        _budget_i3(), ref.IEC62585_TABLE_I3_STANDARD_DB, _I3_DECIMALS
     )
 
 
@@ -232,9 +251,7 @@ def _chk_i3_combined() -> Outcome:
 )
 def _chk_i3_coverage() -> Outcome:
     """Printed k = 2; 59 degrees of freedom give 2.001."""
-    return numeric(
-        ref.IEC62585_TABLE_I3_K, _budget_i3().coverage_factor, 0.005, places=3
-    )
+    return numeric(ref.IEC62585_TABLE_I3_K, _budget_i3().coverage_factor, 0.5, places=3)
 
 
 @register(

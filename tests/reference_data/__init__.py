@@ -1786,6 +1786,7 @@ from .vibration import ISO2631_5_ANNEX_D_FS as ISO2631_5_ANNEX_D_FS
 from .vibration import ISO2631_5_DZD_MALE as ISO2631_5_DZD_MALE
 from .vibration import ISO2631_5_PI_MALE as ISO2631_5_PI_MALE
 from .vibration import ISO2631_5_R_FEMALE as ISO2631_5_R_FEMALE
+from .vibration import ISO2631_5_R_FEMALE_CORRECTED as ISO2631_5_R_FEMALE_CORRECTED
 from .vibration import ISO2631_5_R_MALE as ISO2631_5_R_MALE
 from .vibration import ISO2631_5_SD_FEMALE as ISO2631_5_SD_FEMALE
 from .vibration import ISO5349_1_VWF_A8 as ISO5349_1_VWF_A8

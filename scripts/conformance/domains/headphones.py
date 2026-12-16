@@ -108,13 +108,21 @@ def _chk_full_range() -> Outcome:
         [band.relative_level for band in ea.SIMULATED_PROGRAM_SPECTRUM.values()]
     )
     excess = 10.0 * math.log10(float(np.sum(10.0 ** (levels / 10.0))))
+    # The Note prints "approximately 12.5 dB", half a unit of which is
+    # 0.05 dB. The sum it states is of the band levels of Table II, which the
+    # table prints to a tenth, so the true sum of the printed bands is known
+    # to 0.05 dB more: 0.10 dB in all. The edges of Table II are no limit
+    # here, since the nominal sum lies inside them for any table.
     return numeric(
         ref.IEC60268_1_FULL_RANGE_EXCESS_DB,
         excess,
-        0.1,
+        0.05 + 0.05,
         unit="dB",
-        places=2,
-        expected_label="approximately 12.5 dB",
+        places=3,
+        expected_label=(
+            "approximately 12.5 dB (+/-0.1 dB: half a unit of the Note and of "
+            "the tenth Table II prints its levels to)"
+        ),
     )
 
 
@@ -343,16 +351,24 @@ def _chk_rated_power() -> Outcome:
 def _chk_a_weighting_coefficients() -> Outcome:
     table3 = {float(row[0]): float(row[1]) for row in ref.IEC61672_TABLE3}
     frequencies, _ = _table_ii()
-    matching = sum(
-        1
-        for f in frequencies
-        if round(
-            ea.program_signal_level(frequencies=[f], band_levels=[0.0], weighting="A"),
-            1,
+    worst = max(
+        abs(
+            ea.program_signal_level(frequencies=[f], band_levels=[0.0], weighting="A")
+            - table3[f]
         )
-        == table3[f]
+        for f in frequencies
     )
-    return count(matching, frequencies.size, subject="bands matching Table 3")
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label=(
+            f"{frequencies.size} bands, each within half a unit of the tenth "
+            "Table 3 prints"
+        ),
+    )
 
 
 @register(

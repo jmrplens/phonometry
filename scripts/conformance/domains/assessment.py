@@ -16,7 +16,7 @@ here in the order the report reads them.
 
 from __future__ import annotations
 
-import decimal
+import dataclasses
 import math
 import warnings
 from typing import TYPE_CHECKING
@@ -27,7 +27,7 @@ from scipy import signal as sg
 
 import phonometry as ph
 
-from ..registry import Outcome, count, numeric, record, register
+from ..registry import Outcome, count, numeric, record, register, within
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -44,7 +44,10 @@ _NTA = "Impulsive-sound prominence (NT ACOU 112)"
 )
 def _chk_impulse_prominence() -> Outcome:
     value = float(ph.environment.predicted_prominence(1000.0, 30.0))
-    return numeric(ref.NTACOU112_PROMINENCE, value, 1e-4, places=4)
+    # Formula 1 in closed form, P = 3 lg OR + 2 lg LD: compared at a
+    # numerical tolerance.
+    closed = 3.0 * math.log10(1000.0) + 2.0 * math.log10(30.0)
+    return numeric(closed, value, 1e-9, places=4)
 
 
 @register(
@@ -121,16 +124,26 @@ def _chk_rn_rc_lmf() -> Outcome:
 _HEAR = "Hearing threshold (ISO 7029 / ISO 389-7)"
 
 
-@register(_HEAR, "ISO 7029:2017 Table 1", "Median threshold, male age 60 at 4 kHz")
+@register(
+    _HEAR,
+    "ISO 7029:2017 Table 1, Annex B, B.2 step 2",
+    "Median threshold, male age 60 at 4 kHz",
+)
 def _chk_hearing_median() -> Outcome:
+    # B.2 step 2 prints the worked value, 20,21 dB.
     value = float(ph.hearing.age_threshold(60, "male", 0.5).median[8])
-    return numeric(ref.ISO7029_MEDIAN_MALE_60_4KHZ, value, 1e-3, unit="dB", places=3)
+    return numeric(20.21, value, 0.005, unit="dB", places=2)
 
 
-@register(_HEAR, "ISO 7029:2017 Table 2", "Upper spread su, male age 60 at 1 kHz")
+@register(
+    _HEAR,
+    "ISO 7029:2017 Table 2, Annex B, B.2 step 4",
+    "Upper spread su, male age 60 at 4 kHz",
+)
 def _chk_hearing_spread() -> Outcome:
-    value = float(ph.hearing.age_threshold(60, "male", 0.5).spread_upper[4])
-    return numeric(ref.ISO7029_SU_MALE_60_1KHZ, value, 1e-3, unit="dB", places=3)
+    # B.2 step 4 prints the worked value, 18,22 dB.
+    value = float(ph.hearing.age_threshold(60, "male", 0.5).spread_upper[8])
+    return numeric(18.22, value, 0.005, unit="dB", places=2)
 
 
 @register(_HEAR, "ISO 389-7:2005 Table 1", "Free-field reference threshold at 1 kHz")
@@ -237,19 +250,22 @@ def _gum_h1_result() -> UncertaintyResult:
 
 @register(_GUM, "ISO/IEC Guide 98-3 Annex H.1", "End-gauge combined uncertainty uc, nm")
 def _chk_gum_h1_uc() -> Outcome:
+    # H.1.4 prints uc = 32 nm.
     result = _gum_h1_result()
-    return numeric(
-        ref.GUM_H1_UC, result.combined_uncertainty, 0.01, unit="nm", places=2
-    )
+    return numeric(32.0, result.combined_uncertainty, 0.5, unit="nm", places=3)
 
 
 @register(
     _GUM, "ISO/IEC Guide 98-3 Annex H.1", "End-gauge expanded uncertainty U99, nm"
 )
 def _chk_gum_h1_u99() -> Outcome:
+    # H.1.6 truncates veff to the next lower integer before it reads
+    # t99(veff) from Table G.2, and prints U99 = 93 nm; the row follows that
+    # path through the library.
     result = _gum_h1_result()
-    big = result.expanded(0.99).expanded_uncertainty
-    return numeric(ref.GUM_H1_U99, big, 0.1, unit="nm", places=1)
+    k = ph.metrology.coverage_factor(0.99, math.floor(result.effective_dof))
+    big = result.expanded(0.99, coverage_factor_override=k).expanded_uncertainty
+    return numeric(93.0, big, 0.5, unit="nm", places=3)
 
 
 @register(
@@ -273,7 +289,7 @@ def _chk_gum_h2_correlated() -> Outcome:
     return numeric(
         ref.GUM_H2_RESULTS["R"][1],
         result.combined_uncertainty,
-        1e-3,
+        5e-4,
         unit="ohm",
         places=3,
     )
@@ -334,17 +350,23 @@ def _chk_nihl_high() -> Outcome:
     "NIPTS at 1/2/4 kHz, 90 dB, 30 yr, Q = 10 % (annex inputs)",
 )
 def _chk_nihl_annex_c_nipts() -> Outcome:
-    """The Table D.2 shifts the Annex C example takes as its noise input."""
-    value = np.round(
-        ph.hearing.nipts(90.0, 30.0, 0.9, frequencies=[1000.0, 2000.0, 4000.0]).value
+    """The Table D.2 shifts the Annex C example takes as its noise input.
+
+    The annex prints them as integers, so each is held to half a decibel.
+    """
+    value = np.asarray(
+        ph.hearing.nipts(90.0, 30.0, 0.9, frequencies=[1000.0, 2000.0, 4000.0]).value,
+        dtype=float,
     )
     expected = np.asarray(ref.ISO1999_ANNEX_C_N, dtype=float)
-    delta = float(np.max(np.abs(value - expected)))
-    return Outcome(
-        expected=", ".join(f"{v:.0f}" for v in expected) + " dB",
-        computed=", ".join(f"{v:.0f}" for v in value) + " dB",
-        delta=f"{delta:.0f} dB",
-        passed=delta <= 0.0,
+    return numeric(
+        0.0,
+        float(np.max(np.abs(value - expected))),
+        0.5,
+        unit="dB",
+        places=3,
+        expected_label=", ".join(f"{v:.0f}" for v in expected) + " dB, each +/-0.5 dB",
+        computed_label=", ".join(f"{v:.3f}" for v in value) + " dB",
     )
 
 
@@ -396,16 +418,17 @@ def _reat_budget_mismatches(
         Protector, Mapping[FrequencyRange, ph.hearing.ProtectorUncertaintyBudget]
     ],
     printed: Mapping[Protector, list[tuple[float, float, float, float, float]]],
-) -> tuple[int, int]:
-    """Cells of Table A.2 or B.2 the library's budgets do not reproduce.
+) -> tuple[float, int]:
+    """Largest deviation of the library's budgets from Table A.2 or B.2.
 
     The components are compared as transcribed, and the combined and expanded
-    rows as the table prints them: computed at full precision from the three
-    components and rounded to one decimal last (the NOTE under each table).
+    rows at full precision against the one decimal the table prints them to
+    (the NOTE under each table).
 
-    :return: ``(mismatches, cells)``.
+    :return: ``(worst deviation in dB, cells)``.
     """
-    mismatches = cells = 0
+    worst = 0.0
+    cells = 0
     for protector, columns in printed.items():
         for name, (meth, eq, env, u, u95) in zip(
             ph.hearing.REAT_FREQUENCY_RANGES, columns, strict=True
@@ -415,12 +438,12 @@ def _reat_budget_mismatches(
                 (budget.method_uncertainty_db, meth),
                 (budget.equipment_uncertainty_db, eq),
                 (budget.environment_uncertainty_db, env),
-                (round(budget.combined_uncertainty_db, 1), u),
-                (round(budget.expanded_uncertainty_db, 1), u95),
+                (budget.combined_uncertainty_db, u),
+                (budget.expanded_uncertainty_db, u95),
             )
             cells += len(pairs)
-            mismatches += sum(abs(got - want) > 1e-9 for got, want in pairs)
-    return mismatches, cells
+            worst = max(worst, *(abs(got - want) for got, want in pairs))
+    return worst, cells
 
 
 @register(
@@ -430,10 +453,17 @@ def _reat_budget_mismatches(
 )
 def _chk_reat_table_a2() -> Outcome:
     """Table A.2 from its components, earplug and earmuff, three ranges each."""
-    mismatches, cells = _reat_budget_mismatches(
+    worst, cells = _reat_budget_mismatches(
         ph.hearing.REAT_WITHIN_LABORATORY_UNCERTAINTY, ref.ISO4869_1_TABLE_A2
     )
-    return count(cells - mismatches, cells, subject="cells of Table A.2")
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label=f"{cells} cells of Table A.2, each +/-0.05 dB",
+    )
 
 
 @register(
@@ -442,11 +472,18 @@ def _chk_reat_table_a2() -> Outcome:
     "Between-laboratory budget: u and U95 from the three components",
 )
 def _chk_reat_table_b2() -> Outcome:
-    """Table B.2 the same way: every combined and expanded cell, rounded last."""
-    mismatches, cells = _reat_budget_mismatches(
+    """Table B.2 the same way: every cell against its printed decimal."""
+    worst, cells = _reat_budget_mismatches(
         ph.hearing.REAT_BETWEEN_LABORATORY_UNCERTAINTY, ref.ISO4869_1_TABLE_B2
     )
-    return count(cells - mismatches, cells, subject="cells of Table B.2")
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label=f"{cells} cells of Table B.2, each +/-0.05 dB",
+    )
 
 
 @register(
@@ -455,7 +492,7 @@ def _chk_reat_table_b2() -> Outcome:
     "Earmuff on 16 subjects: mean, sigma, u = sigma/4 and U95, 7 bands",
 )
 def _chk_reat_table_a3() -> Outcome:
-    """All 28 derived cells, at full precision and rounded last (NOTE 2)."""
+    """All 28 derived cells at full precision, against the one decimal of NOTE 2."""
     result = ph.hearing.real_ear_attenuation(ref.ISO4869_1_TABLE_A3)
     rows = (
         (result.mean_attenuation, ref.ISO4869_1_TABLE_A3_MEAN),
@@ -464,14 +501,16 @@ def _chk_reat_table_a3() -> Outcome:
         (result.expanded_uncertainty_db, ref.ISO4869_1_TABLE_A3_U95),
     )
     worst = max(
-        float(np.max(np.abs(np.round(values, 1) - np.asarray(printed))))
+        float(np.max(np.abs(np.asarray(values) - np.asarray(printed))))
         for values, printed in rows
     )
-    return Outcome(
-        expected="Table A.3 derived rows at 1 dp, 28 cells",
-        computed=f"max deviation {worst:.3f} dB",
-        delta=f"{worst:.3f} dB",
-        passed=worst <= 1e-9,
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label="Table A.3 derived rows, 28 cells, each +/-0.05 dB",
     )
 
 
@@ -488,11 +527,12 @@ _REAT_B1_DIFFERENCE_TOLERANCE_DB = 0.1
     "Two tests of one earmuff: criterion row, difference row and verdict",
 )
 def _chk_reat_table_b1() -> Outcome:
-    """The criterion row to 1 dp, the difference row and 'significant at 8 kHz only'.
+    """The criterion row, the difference row and 'significant at 8 kHz only'.
 
     Test 2 is printed rounded, so its mean and U95 enter as printed; test 1 is
-    Table A.3 at full precision. The criterion row reproduces all seven cells
-    to the printed decimal. The difference row can only agree within 0.1 dB:
+    Table A.3 at full precision. The criterion row is held to half a unit of
+    the printed decimal, and the difference row and the verdict gate the row.
+    The difference row can only agree within 0.1 dB:
     six cells round to the print, and at 8 kHz the full-precision m1 of
     34.956 dB against the printed m2 of 38.9 dB gives 3.944 dB where the table
     prints 4.0, 0.056 dB off because m2 is printed rounded.
@@ -505,7 +545,7 @@ def _chk_reat_table_b1() -> Outcome:
     worst = float(
         np.max(
             np.abs(
-                np.round(result.significance_limit_db, 1)
+                np.asarray(result.significance_limit_db)
                 - np.asarray(ref.ISO4869_1_TABLE_B1_CRITERION)
             )
         )
@@ -516,23 +556,27 @@ def _chk_reat_table_b1() -> Outcome:
         )
     )
     significant = result.significant_frequencies.tolist()
-    passed = (
-        worst <= 1e-9
-        and difference <= _REAT_B1_DIFFERENCE_TOLERANCE_DB
-        and significant == ref.ISO4869_1_TABLE_B1_SIGNIFICANT
-    )
-    return Outcome(
-        expected=(
-            "criterion row at 1 dp; difference row within 0.1 dB of the "
+    out = numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label=(
+            "criterion row +/-0.05 dB; difference row within 0.1 dB of the "
             "rounded m2; significant at 8000 Hz only"
         ),
-        computed=(
-            f"criterion max deviation {worst:.3f} dB; difference max deviation "
-            f"{difference:.3f} dB; significant at "
+        computed_label=(
+            f"criterion max deviation {worst:.4f} dB; difference max deviation "
+            f"{difference:.4f} dB; significant at "
             f"{', '.join(f'{f:g}' for f in significant) or 'none'} Hz"
         ),
-        delta=f"{max(worst, difference):.3f} dB",
-        passed=passed,
+    )
+    return dataclasses.replace(
+        out,
+        passed=out.passed
+        and difference <= _REAT_B1_DIFFERENCE_TOLERANCE_DB
+        and significant == ref.ISO4869_1_TABLE_B1_SIGNIFICANT,
     )
 
 
@@ -546,26 +590,25 @@ def _chk_reat_minimum_differences() -> Outcome:
 
     The text evaluates the rule on the U95 its tables print rounded, and writes
     that input out ("sqrt(2) x 2,3 dB = 3,3 dB"), so the rounded U95 is what
-    goes in here. From the unrounded budgets the earplug values would be
-    3.21 dB and 9.37 dB; the earmuff ones round the same either way.
+    goes in here, and each result is held to half a unit of its printed
+    decimal. From the unrounded budgets the earplug values would be 3.21 dB
+    and 9.37 dB; the earmuff ones round the same either way.
     """
-    computed = {
-        f"{table} {protector}": round(
-            float(ph.hearing.min_significant_difference(u95)), 1
-        )
-        for (table, protector), (
-            u95,
-            _printed,
-        ) in ref.ISO4869_1_MINIMUM_DIFFERENCES.items()
-    }
-    expected = {
-        f"{table} {protector}": printed
-        for (table, protector), (
-            _u95,
-            printed,
-        ) in ref.ISO4869_1_MINIMUM_DIFFERENCES.items()
-    }
-    return record(expected, computed, unit="dB")
+    worst = max(
+        abs(float(ph.hearing.min_significant_difference(u95)) - printed)
+        for u95, printed in ref.ISO4869_1_MINIMUM_DIFFERENCES.values()
+    )
+    printed = ", ".join(
+        f"{value:g}" for _u95, value in ref.ISO4869_1_MINIMUM_DIFFERENCES.values()
+    )
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label=f"{printed} dB, each +/-0.05 dB",
+    )
 
 
 @register(
@@ -607,20 +650,23 @@ def _chk_hpd_annex_a() -> Outcome:
     The annex's own ``APV`` row is the difference of the rounded ``m_f`` and
     ``s_f`` it displays, which is 0.1 dB from Formula (1) applied to the
     attenuations in three of the eight bands, so what is pinned here is the
-    pair the annex computes from, band for band.
+    pair the annex computes from, band for band, each at full precision
+    against half a unit of its printed decimal.
     """
     result = ph.hearing.assumed_protection_value(ref.ISO4869_2_ATTENUATION)
     mean = np.asarray(ref.ISO4869_2_MEAN, dtype=float)
     spread = np.asarray(ref.ISO4869_2_STANDARD_DEVIATION, dtype=float)
     worst = max(
-        float(np.max(np.abs(np.round(result.mean_attenuation, 1) - mean))),
-        float(np.max(np.abs(np.round(result.standard_deviation, 1) - spread))),
+        float(np.max(np.abs(np.asarray(result.mean_attenuation) - mean))),
+        float(np.max(np.abs(np.asarray(result.standard_deviation) - spread))),
     )
-    return Outcome(
-        expected="m_f and s_f equal to Table A.1 at 1 dp, all 8 bands",
-        computed=f"max deviation {worst:.3f} dB",
-        delta=f"{worst:.3f} dB",
-        passed=worst <= 1e-9,
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label="m_f and s_f of Table A.1, all 8 bands, each +/-0.05 dB",
     )
 
 
@@ -636,18 +682,26 @@ def _chk_hpd_octave_band() -> Outcome:
     )
     assert result.band_levels is not None
     net = np.asarray(ref.ISO4869_2_ANNEX_B_NET, dtype=float)
-    band_worst = float(np.max(np.abs(np.round(result.band_levels, 1) - net)))
+    band_worst = float(np.max(np.abs(np.asarray(result.band_levels) - net)))
     level = float(result.effective_level)
-    passed = (
-        band_worst <= 1e-9
-        and abs(level - ref.ISO4869_2_ANNEX_B_EFFECTIVE) <= 0.05
-        and result.reported_level == ref.ISO4869_2_ANNEX_B_REPORTED
+    out = numeric(
+        0.0,
+        max(band_worst, abs(level - ref.ISO4869_2_ANNEX_B_EFFECTIVE)),
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label=(
+            f"Table B.1 rows and L'p,A84 = {ref.ISO4869_2_ANNEX_B_EFFECTIVE} dB, "
+            f"each +/-0.05 dB; reported {ref.ISO4869_2_ANNEX_B_REPORTED} dB"
+        ),
+        computed_label=(
+            f"rows within {band_worst:.4f} dB; {level:.4f} dB; "
+            f"reported {result.reported_level} dB"
+        ),
     )
-    return Outcome(
-        expected=f"Table B.1 rows exact; L'p,A84 = {ref.ISO4869_2_ANNEX_B_EFFECTIVE} dB",
-        computed=f"rows within {band_worst:.3f} dB; {level:.1f} dB",
-        delta=f"{level - ref.ISO4869_2_ANNEX_B_EFFECTIVE:+.3f} dB",
-        passed=passed,
+    return dataclasses.replace(
+        out,
+        passed=out.passed and result.reported_level == ref.ISO4869_2_ANNEX_B_REPORTED,
     )
 
 
@@ -665,7 +719,7 @@ def _chk_hpd_hml() -> Outcome:
     """
     rating = ph.hearing.hml_rating(ref.ISO4869_2_ATTENUATION)
     per_subject = max(
-        float(np.max(np.abs(np.round(values, 1) - np.asarray(printed, dtype=float))))
+        float(np.max(np.abs(np.asarray(values) - np.asarray(printed, dtype=float))))
         for values, printed in (
             (rating.subject_high, ref.ISO4869_2_ANNEX_C_H),
             (rating.subject_medium, ref.ISO4869_2_ANNEX_C_M),
@@ -673,12 +727,20 @@ def _chk_hpd_hml() -> Outcome:
             (rating.predicted_reduction[:, 5], ref.ISO4869_2_ANNEX_C_PNR_NOISE6),
         )
     )
-    passed = per_subject <= 1e-9 and rating.reported == ref.ISO4869_2_ANNEX_C_HML84
-    return Outcome(
-        expected=f"Table C.2 exact; H84/M84/L84 = {ref.ISO4869_2_ANNEX_C_HML84} dB",
-        computed=f"within {per_subject:.3f} dB; {rating.reported} dB",
-        delta=f"{per_subject:.3f} dB",
-        passed=passed,
+    out = numeric(
+        0.0,
+        per_subject,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label=(
+            f"Table C.2, each +/-0.05 dB; H84/M84/L84 = "
+            f"{ref.ISO4869_2_ANNEX_C_HML84} dB"
+        ),
+        computed_label=f"within {per_subject:.4f} dB; {rating.reported} dB",
+    )
+    return dataclasses.replace(
+        out, passed=out.passed and rating.reported == ref.ISO4869_2_ANNEX_C_HML84
     )
 
 
@@ -732,23 +794,6 @@ def _chk_hpd_applications() -> Outcome:
 _ANR = "Active noise reduction earmuffs (ISO 4869-6)"
 
 
-def _half_up(values: np.ndarray) -> np.ndarray:
-    """Round to one decimal with halves away from zero, as a spreadsheet ROUND does.
-
-    Through the shortest decimal that represents each double, so a value such
-    as 12.85 rounds the way it is written and not the way it is stored.
-    """
-
-    def one(value: float) -> float:
-        exact = decimal.Decimal(repr(round(float(value), 9)))
-        return float(
-            exact.quantize(decimal.Decimal("0.1"), rounding=decimal.ROUND_HALF_UP)
-        )
-
-    flat = [one(value) for value in np.asarray(values, dtype=float).ravel()]
-    return np.asarray(flat, dtype=float).reshape(np.shape(values))
-
-
 def _anr_workbook_insertion_loss() -> ph.hearing.ActiveInsertionLossResult:
     return ph.hearing.active_insertion_loss(
         passive_levels=ref.ISO4869_6_WORKBOOK_PASSIVE_LEVELS,
@@ -768,20 +813,26 @@ def _anr_workbook_total() -> ph.hearing.ANRTotalAttenuationResult:
     "Within-laboratory budget of the mean active insertion loss",
 )
 def _chk_anr_table_a2() -> Outcome:
-    """u = 0.78 dB and U95 = 1.6 dB, derived from the three components."""
+    """u = 0.78 dB and U95 = 1.6 dB, derived from the three components.
+
+    The components are the printed inputs and are held exactly; u and U95 at
+    full precision against half a unit of the decimals the table prints
+    them to, and the row reports U95, which spends the larger share.
+    """
     budget = ph.hearing.ANR_WITHIN_LABORATORY_UNCERTAINTY
     meth, eq, env, u, u95 = ref.ISO4869_6_TABLE_A2
-    matching = sum(
-        abs(got - want) <= 1e-9
-        for got, want in (
-            (budget.method_uncertainty_db, meth),
-            (budget.equipment_uncertainty_db, eq),
-            (budget.environment_uncertainty_db, env),
-            (round(budget.combined_uncertainty_db, 2), u),
-            (round(budget.expanded_uncertainty_db, 1), u95),
-        )
+    components = (
+        budget.method_uncertainty_db == meth
+        and budget.equipment_uncertainty_db == eq
+        and budget.environment_uncertainty_db == env
     )
-    return count(matching, 5, subject="cells of Table A.2")
+    out = numeric(u95, budget.expanded_uncertainty_db, 0.05, unit="dB", places=3)
+    return dataclasses.replace(
+        out,
+        passed=out.passed
+        and components
+        and within(budget.combined_uncertainty_db - u, 0.005),
+    )
 
 
 @register(
@@ -790,19 +841,34 @@ def _chk_anr_table_a2() -> Outcome:
     "Active insertion loss of 16 subjects: mean and sigma, 8 bands",
 )
 def _chk_anr_table_a3_spread() -> Outcome:
-    """The mean and sigma rows, at full precision and rounded once."""
+    """The mean and sigma rows, at full precision against their printed decimal."""
     result = ph.hearing.active_insertion_loss(ref.ISO4869_6_TABLE_A3)
-    matching = int(
-        np.sum(
-            _half_up(result.mean_insertion_loss)
-            == np.asarray(ref.ISO4869_6_TABLE_A3_MEAN)
-        )
-        + np.sum(
-            _half_up(result.standard_deviation_db)
-            == np.asarray(ref.ISO4869_6_TABLE_A3_SIGMA)
-        )
+    worst = max(
+        float(
+            np.max(
+                np.abs(
+                    np.asarray(result.mean_insertion_loss)
+                    - np.asarray(ref.ISO4869_6_TABLE_A3_MEAN)
+                )
+            )
+        ),
+        float(
+            np.max(
+                np.abs(
+                    np.asarray(result.standard_deviation_db)
+                    - np.asarray(ref.ISO4869_6_TABLE_A3_SIGMA)
+                )
+            )
+        ),
     )
-    return count(matching, 16, subject="cells of the mean and sigma rows")
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label="16 cells of the mean and sigma rows, each +/-0.05 dB",
+    )
 
 
 @register(
@@ -811,36 +877,35 @@ def _chk_anr_table_a3_spread() -> Outcome:
     "u = sigma/4 and U95 = 2u, as the table forms them from its rounded rows",
 )
 def _chk_anr_table_a3_uncertainty() -> Outcome:
-    """The u and U95 rows, and the seven cells full precision moves.
+    """The u and U95 rows of the library against the table, corrected.
 
     The table forms u from the sigma it prints and U95 from the u it prints,
     which no note says; at full precision, as A.1 and A.2 define them, one u
     cell and six U95 cells are a tenth lower (see docs/ERRATA.md). The library
-    returns full precision; this row pins both readings.
+    returns full precision, and is held to half a unit of each printed cell,
+    the seven registered cells read a tenth lower.
     """
     result = ph.hearing.active_insertion_loss(ref.ISO4869_6_TABLE_A3)
-    printed_u = np.asarray(ref.ISO4869_6_TABLE_A3_U)
-    printed_u95 = np.asarray(ref.ISO4869_6_TABLE_A3_U95)
-    chained_u = _half_up(_half_up(result.standard_deviation_db) / 4.0)
-    chained_u95 = _half_up(2.0 * chained_u)
-    matching = int(np.sum(chained_u == printed_u) + np.sum(chained_u95 == printed_u95))
-    moved_u = tuple(
-        int(i)
-        for i in np.flatnonzero(_half_up(result.standard_uncertainty_db) != printed_u)
+    corrected_u = np.asarray(ref.ISO4869_6_TABLE_A3_U, dtype=float)
+    corrected_u[list(ref.ISO4869_6_TABLE_A3_U_ROUNDED_FROM_SIGMA)] -= 0.1
+    corrected_u95 = np.asarray(ref.ISO4869_6_TABLE_A3_U95, dtype=float)
+    corrected_u95[list(ref.ISO4869_6_TABLE_A3_U95_ROUNDED_FROM_U)] -= 0.1
+    worst = max(
+        float(np.max(np.abs(np.asarray(result.standard_uncertainty_db) - corrected_u))),
+        float(
+            np.max(np.abs(np.asarray(result.expanded_uncertainty_db) - corrected_u95))
+        ),
     )
-    moved_u95 = tuple(
-        int(i)
-        for i in np.flatnonzero(_half_up(result.expanded_uncertainty_db) != printed_u95)
-    )
-    registered = (
-        moved_u == ref.ISO4869_6_TABLE_A3_U_ROUNDED_FROM_SIGMA
-        and moved_u95 == ref.ISO4869_6_TABLE_A3_U95_ROUNDED_FROM_U
-    )
-    return count(
-        matching if registered else 0,
-        16,
-        subject="cells of the u and U95 rows",
-        expected_label="16/16 cells from the rounded rows; 7 moved at full precision",
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label=(
+            "16 cells of the u and U95 rows, each +/-0.05 dB, the 7 the table "
+            "forms from its rounded rows read a tenth lower (see ERRATA)"
+        ),
     )
 
 
@@ -863,11 +928,25 @@ def _chk_anr_workbook_lower_ear() -> Outcome:
     "REAT interpolated linearly in hertz into 24 one-third octaves",
 )
 def _chk_anr_workbook_interpolation() -> Outcome:
-    """Rows 182-197, once rounded to 0.1 dB the way the workbook rounds them."""
+    """Rows 182-197, which the workbook rounds to 0.1 dB, at half a unit.
+
+    23 of the 384 cells sit exactly half a unit from the library's value,
+    where the workbook's ROUND took the half up; they are ties, which the
+    builder settles.
+    """
     result = _anr_workbook_total()
     workbook = np.asarray(ref.ISO4869_6_WORKBOOK_REAT_THIRDS)
-    matching = int(np.sum(_half_up(result.reat_third_octave_attenuation) == workbook))
-    return count(matching, workbook.size, subject="cells of rows 182-197")
+    worst = float(
+        np.max(np.abs(np.asarray(result.reat_third_octave_attenuation) - workbook))
+    )
+    return numeric(
+        0.0,
+        worst,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label=f"{workbook.size} cells of rows 182-197, each +/-0.05 dB",
+    )
 
 
 #: 5.5 c): the workbook adds its rounded interpolation (rows 182-197) to the
@@ -892,11 +971,13 @@ def _chk_anr_workbook_thirds() -> Outcome:
     result = _anr_workbook_total()
     workbook = np.asarray(ref.ISO4869_6_WORKBOOK_TOTAL_THIRDS)
     worst = float(np.max(np.abs(result.total_third_octave_attenuation - workbook)))
-    return Outcome(
-        expected="384 cells of rows 206-221, within 0.05 dB",
-        computed=f"max deviation {worst:.3f} dB",
-        delta=f"{worst:.3f} dB",
-        passed=worst <= _ANR_THIRDS_TOLERANCE_DB + 1e-9,
+    return numeric(
+        0.0,
+        worst,
+        _ANR_THIRDS_TOLERANCE_DB,
+        unit="dB",
+        places=3,
+        expected_label="384 cells of rows 206-221, each +/-0.05 dB",
     )
 
 
@@ -928,29 +1009,49 @@ def _chk_anr_workbook_octaves() -> Outcome:
     "Mean, SD and APV84 of the octave totals",
 )
 def _chk_anr_workbook_statistics() -> Outcome:
-    """Rows 247-248 to 0.1 dB, and the library's own APV84 against row 249.
+    """Rows 247-248 to half a unit of 0.1 dB, and APV84 against row 249.
 
-    The mean and SD rows round the library's values the way the workbook's
-    ROUND does and match cell for cell. Row 249 is the rounded mean less the
-    rounded SD (=D247-D248), which carries both roundings; the library's
-    APV84 is Formula (1) of ISO 4869-2 at full precision and is held to
-    0.1 dB of it (63 Hz: 31.62 dB against the row's 31.7).
+    The mean and SD rows are the library's values at full precision against
+    the one decimal the workbook rounds them to. Row 249 is the rounded mean
+    less the rounded SD (=D247-D248), which carries both roundings; the
+    library's APV84 is Formula (1) of ISO 4869-2 at full precision and is held
+    to 0.1 dB of it (63 Hz: 31.62 dB against the row's 31.7), as a gate.
     """
     apv = _anr_workbook_total().assumed_protection
-    matching = int(
-        np.sum(
-            _half_up(apv.mean_attenuation) == np.asarray(ref.ISO4869_6_WORKBOOK_MEAN)
-        )
-        + np.sum(
-            _half_up(apv.standard_deviation) == np.asarray(ref.ISO4869_6_WORKBOOK_SD)
-        )
+    rows = max(
+        float(
+            np.max(
+                np.abs(
+                    np.asarray(apv.mean_attenuation)
+                    - np.asarray(ref.ISO4869_6_WORKBOOK_MEAN)
+                )
+            )
+        ),
+        float(
+            np.max(
+                np.abs(
+                    np.asarray(apv.standard_deviation)
+                    - np.asarray(ref.ISO4869_6_WORKBOOK_SD)
+                )
+            )
+        ),
     )
     worst = float(np.max(np.abs(apv.apv - np.asarray(ref.ISO4869_6_WORKBOOK_APV84))))
-    return Outcome(
-        expected="16/16 cells of rows 247-248; APV84 within 0.1 dB of row 249",
-        computed=f"{matching}/16 cells; APV84 max deviation {worst:.3f} dB",
-        delta=f"{worst:.3f} dB",
-        passed=matching == 16 and worst <= _ANR_OCTAVE_TOLERANCE_DB,
+    out = numeric(
+        0.0,
+        rows,
+        0.05,
+        unit="dB",
+        places=3,
+        expected_label=(
+            "16 cells of rows 247-248, each +/-0.05 dB; APV84 within 0.1 dB of row 249"
+        ),
+        computed_label=(
+            f"rows within {rows:.4f} dB; APV84 max deviation {worst:.4f} dB"
+        ),
+    )
+    return dataclasses.replace(
+        out, passed=out.passed and worst <= _ANR_OCTAVE_TOLERANCE_DB
     )
 
 
@@ -962,7 +1063,7 @@ _MSV = "Multiple-shock whole-body vibration (ISO 2631-5)"
 )
 def _chk_multiple_shock_dose() -> Outcome:
     value = ph.vibration.dose_from_peaks([40.0] * 5)
-    return numeric(ref.ISO2631_5_DZD_MALE, value, 0.01, unit="m/s2", places=2)
+    return numeric(ref.ISO2631_5_DZD_MALE, value, 0.005, unit="m/s2", places=3)
 
 
 @register(
@@ -973,7 +1074,7 @@ def _chk_multiple_shock_risk() -> Outcome:
     value = ph.vibration.injury_risk(
         sd, start_age=20, exposure_duration_years=20, days_per_year=120, sex="male"
     )
-    return numeric(ref.ISO2631_5_R_MALE, value, 0.01, places=2)
+    return numeric(ref.ISO2631_5_R_MALE, value, 0.005, places=3)
 
 
 @register(
@@ -987,8 +1088,8 @@ def _chk_multiple_shock_probability() -> Outcome:
     return numeric(
         ref.ISO2631_5_PI_MALE,
         float(ph.vibration.injury_probability(r)),
-        0.01,
-        places=2,
+        0.005,
+        places=3,
     )
 
 
@@ -1001,7 +1102,7 @@ def _chk_multiple_shock_female_sd() -> Outcome:
     sd = ph.vibration.compression_dose(
         ph.vibration.dose_from_peaks([40.0] * 5), mz=_MZ_FEMALE
     )
-    return numeric(ref.ISO2631_5_SD_FEMALE, sd, 0.01, unit="MPa", places=2)
+    return numeric(ref.ISO2631_5_SD_FEMALE, sd, 0.005, unit="MPa", places=3)
 
 
 @register(_MSV, "ISO 2631-5:2018 Annex C NOTE 5", "Stress variable R, female example")
@@ -1014,7 +1115,18 @@ def _chk_multiple_shock_female_r() -> Outcome:
     r = ph.vibration.injury_risk(
         sd, start_age=20, exposure_duration_years=20, days_per_year=120, sex="female"
     )
-    return numeric(ref.ISO2631_5_R_FEMALE, r, 0.01, places=2)
+    # NOTE 5 prints 0.97, one unit of its last digit above Formula (C.3) on
+    # its own inputs (see ERRATA); the row compares with the corrected 0.96.
+    return numeric(
+        ref.ISO2631_5_R_FEMALE_CORRECTED,
+        r,
+        0.005,
+        places=3,
+        expected_label=(
+            f"{ref.ISO2631_5_R_FEMALE_CORRECTED:.2f} (+/-0.005; printed "
+            f"{ref.ISO2631_5_R_FEMALE:.2f}, see ERRATA)"
+        ),
+    )
 
 
 @register(
@@ -1050,7 +1162,7 @@ def _chk_enclosed_space_area() -> Outcome:
     value = float(
         ph.room.equivalent_absorption_area(ref.EN12354_6_ANNEX_E_BARE_SURFACES)
     )
-    return numeric(ref.EN12354_6_A_BARE, value, 0.01, unit="m2", places=2)
+    return numeric(ref.EN12354_6_A_BARE, value, 0.005, unit="m2", places=3)
 
 
 @register(_ABS, "EN 12354-6:2003 Formula 5", "Reverberation time, Annex E bare room")

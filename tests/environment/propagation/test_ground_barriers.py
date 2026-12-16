@@ -4,11 +4,14 @@
 Clean-room anchors:
 - Attenborough & Van Renterghem, *Predicting Outdoor Sound* 2e (2021):
   Eq. (2.40a-c) Weyl-Van der Pol Q = Rp + (1 - Rp) F(w); Ch. 9 barrier
-  diffraction (Eq. (9.13) and Eqs. (9.19)-(9.20), MacDonald / Hadden & Pierce).
+  diffraction (Eq. (9.13), PDF page 423, printed p. 404; Eqs. (9.19)-(9.20),
+  PDF pages 425-426, printed pp. 406-407; MacDonald / Hadden & Pierce).
 - Salomons, *Computational Atmospheric Acoustics* (2001): Eq. (3.2)/(3.4)
   two-ray field, Eqs. (D.57)-(D.60) numerical distance / Rp / F(w).
 - Bies, Hansen & Howard, *Engineering Noise Control* 5e (2017): Eq. (5.134)
-  Fresnel number, Eq. (5.138) Kurze-Anderson, Eq. (5.157) double diffraction.
+  Fresnel number (PDF page 293, printed p. 264), Eq. (5.138) Kurze-Anderson
+  (PDF page 294, printed p. 265), Eq. (5.157) double diffraction (PDF page 299,
+  printed p. 270).
 
 Primary oracles (analytic limits + published statements):
 - hard ground |Z| -> inf: |Q| = 1 exactly, dL -> +6 dB in phase (Salomons 3.4);
@@ -311,6 +314,8 @@ def _edge_angles(
 ) -> tuple[float, float, float, float]:
     """``theta_0``, ``theta_r``, ``r_0`` and ``r_r`` of Attenborough Eq. (9.19).
 
+    Attenborough & Van Renterghem 2e, PDF pages 425-426, printed pp. 406-407.
+
     The angles run round the edge from the screen face on the source side.
     """
     src, rcv = (-xb, hs - hb), (xr - xb, hr - hb)
@@ -322,7 +327,10 @@ def _edge_angles(
 def _eq_9_19_il(
     freq: float, hs: float, xb: float, hb: float, xr: float, hr: float
 ) -> float:
-    """Eqs. (9.19a-e)/(9.20) with Eq. (9.19d) in its printed angle form."""
+    """Eqs. (9.19a-e)/(9.20) with Eq. (9.19d) in its printed angle form.
+
+    Attenborough & Van Renterghem 2e, PDF pages 425-426, printed pp. 406-407.
+    """
     theta_0, theta_r, r_0, r_r = _edge_angles(hs, xb, hb, xr, hr)
     lam = ABSORBER_AIR.speed_of_sound / freq
     r_path = r_0 + r_r
@@ -342,7 +350,10 @@ def _eq_9_19_il(
 def _eq_9_13_il(
     freq: float, hs: float, xb: float, hb: float, xr: float, hr: float
 ) -> float:
-    """Insertion loss of the large-Fresnel-number asymptote, Eq. (9.13)."""
+    """Insertion loss of the large-Fresnel-number asymptote, Eq. (9.13).
+
+    Attenborough & Van Renterghem 2e, PDF page 423, printed p. 404.
+    """
     theta_0, theta_r, r_0, r_r = _edge_angles(hs, xb, hb, xr, hr)
     k = 2.0 * math.pi * freq / ABSORBER_AIR.speed_of_sound
     r_path = r_0 + r_r
@@ -397,10 +408,10 @@ def test_exact_thin_screen_tends_to_eq_9_13_deep_in_the_shadow() -> None:
     assert np.all(np.abs(exact.insertion_loss - asymptote) <= bound)
 
 
-def test_exact_barrier_at_shadow_boundary_is_just_under_6_db() -> None:
+def test_exact_barrier_at_shadow_boundary_stays_under_6_db() -> None:
     # Edge 1 mm above the source-receiver sight line: X- ~ 0, so the direct
     # term alone halves the field, 20 lg 2 = 6.02 dB. The image term A_D(X+)
-    # adds a little to the field, the less the higher the frequency, so the
+    # adds to the field, the less the higher the frequency, so the
     # loss stays below 6.02 dB and climbs towards it. Its value is held to
     # Eq. (9.19) by test_exact_thin_screen_is_eq_9_19_as_printed.
     il = environment.barrier_insertion_loss(
@@ -408,6 +419,17 @@ def test_exact_barrier_at_shadow_boundary_is_just_under_6_db() -> None:
     ).insertion_loss
     assert np.all(il < 20.0 * np.log10(2.0))
     assert np.all(np.diff(il) > 0.0)
+    # The image term is not always small: where X+ is small (20 Hz, edge on
+    # the sight line midway along 2 m) the loss is far from 6 dB. Both values
+    # are the ones the module docstring quotes.
+    far = environment.barrier_insertion_loss(
+        [500.0], 1.0, 50.0, 1.0 + 1e-3, 100.0, 1.0, method="exact"
+    ).insertion_loss[0]
+    near = environment.barrier_insertion_loss(
+        [20.0], 1.0, 1.0, 1.0 + 1e-6, 2.0, 1.0, method="exact"
+    ).insertion_loss[0]
+    assert far == pytest.approx(5.86, abs=0.005)
+    assert near == pytest.approx(1.94, abs=0.005)
 
 
 def test_thick_barrier_attenuates_more_than_thin_screen() -> None:

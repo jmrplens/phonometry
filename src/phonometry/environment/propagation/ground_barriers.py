@@ -83,12 +83,15 @@ Three levels of screening beyond the ISO 9613-2 ``Dz`` term are provided:
 
 * the wave-theoretic insertion loss of a rigid thin screen (half-plane), the
   flat-wedge limit of the MacDonald / Hadden & Pierce solution
-  (Attenborough Eqs. (9.19)-(9.20)), obtained from the auxiliary Fresnel
-  functions. At the shadow boundary the direct term alone halves the field
-  (``6 dB``) and the image term :math:`A_\mathrm{D}(X_+)` adds a little to it,
-  the less the larger :math:`X_+`, so the insertion loss sits just under
-  ``6 dB``; deep in the shadow it tends to the edge-diffracted asymptote of
-  Eq. (9.13);
+  (Attenborough Eqs. (9.19)-(9.20), PDF pages 425-426, printed pp. 406-407),
+  obtained from the auxiliary Fresnel functions. At the shadow boundary the
+  direct term alone halves the field (``6 dB``) and the image term
+  :math:`A_\mathrm{D}(X_+)` adds to it, the less the larger :math:`X_+`, so
+  the insertion loss stays under ``6 dB`` and approaches it as :math:`X_+`
+  grows: 5.86 dB at 500 Hz with the edge 1 mm above the sight line midway
+  along 100 m, but 1.94 dB at 20 Hz midway along 2 m, where :math:`X_+` is
+  small; deep in the shadow it tends to the edge-diffracted asymptote of
+  Eq. (9.13), PDF page 423, printed p. 404;
 
 * the coherent barrier-on-ground model that combines the four source-image /
   receiver-image diffracted paths with the spherical-wave reflection
@@ -96,7 +99,8 @@ Three levels of screening beyond the ISO 9613-2 ``Dz`` term are provided:
   ground-barrier interference structure a purely energetic sum cannot.
 
 Thick barriers (or two parallel thin screens) are handled by the double-edge
-Fresnel number :math:`N = (2/\lambda)(A + B + e - d)` (Bies Eq. (5.157)).
+Fresnel number :math:`N = (2/\lambda)(A + B + e - d)` (Bies Eq. (5.157), PDF page
+299, printed p. 270).
 """
 
 from __future__ import annotations
@@ -667,6 +671,8 @@ def kurze_anderson_attenuation(
 def _auxiliary_fresnel(x: Real) -> tuple[Real, Real]:
     r"""Auxiliary Fresnel functions ``f(x)``, ``g(x)`` (Attenborough Eq. (9.20)).
 
+    Attenborough & Van Renterghem 2e, PDF page 426, printed p. 407.
+
     :math:`f = (1/2 - S) \cos(\pi x^2/2) - (1/2 - C) \sin(\pi x^2/2)` and
     :math:`g = (1/2 - C) \cos(\pi x^2/2) + (1/2 - S) \sin(\pi x^2/2)` with
     ``C``, ``S`` the Fresnel integrals of Eq. (9.11) (the :math:`\pi/2`
@@ -704,7 +710,8 @@ def _screen_field(
     r"""Complex diffracted field of a rigid thin or thick barrier (flat-wedge limit).
 
     Uses the compact Fresnel-integral form of the MacDonald / Hadden & Pierce
-    solution (Attenborough Eq. (9.19)):
+    solution (Attenborough Eq. (9.19), PDF pages 425-426, printed
+    pp. 406-407):
 
     .. math::
 
@@ -716,8 +723,9 @@ def _screen_field(
     ``B`` far edge to receiver; a thin screen has ``near_edge == far_edge``
     and :math:`e = 0`). :math:`X_-` uses the direct source-receiver detour and
     :math:`X_+` the detour of the source image across the near-edge screen
-    plane. Eq. (9.19d), :math:`X(\Theta) = -2 \sqrt{2 r_0 r_r / (\lambda R')}
-    \cos(\Theta/2)`, is written here in path lengths: since
+    plane. Eq. (9.19d) (PDF page 426, printed p. 407),
+    :math:`X(\Theta) = -2 \sqrt{2 r_0 r_r / (\lambda R')} \cos(\Theta/2)`,
+    is written here in path lengths: since
     :math:`R'^2 - R^2 = 4 r_0 r_r \cos^2(\Theta/2)` for :math:`R' = r_0 + r_r`,
     it equals :math:`X = \operatorname{sgn}(\delta)
     \sqrt{2 \delta (R' + R) / (\lambda R')}` with :math:`\delta = R' - R`.
@@ -725,10 +733,11 @@ def _screen_field(
     which tends to :math:`2 N` when :math:`\delta \ll R`. Lengthening
     :math:`R'` by the top width ``e`` makes :math:`\delta = A + B + e - d`,
     the path difference of the double-edge Fresnel number of Bies
-    Eq. (5.157), so a thick barrier enters :math:`X` through the same ``N`` as
-    the Kurze-Anderson double-edge branch and attenuates monotonically more
-    than the thin screen of the same height. Exact for a rigid half-plane
-    near grazing incidence (the barrier regime).
+    Eq. (5.157) (PDF page 299, printed p. 270), so a thick barrier enters
+    :math:`X` through the same ``N`` as the Kurze-Anderson double-edge branch
+    and attenuates monotonically more than the thin screen of the same
+    height. Exact for a rigid half-plane near grazing incidence (the barrier
+    regime).
 
     Coordinates are 2-D ``(horizontal, height)`` with the screen the vertical
     half-plane below the near edge.

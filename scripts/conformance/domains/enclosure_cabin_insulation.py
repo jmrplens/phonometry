@@ -48,6 +48,8 @@ equation.
 
 from __future__ import annotations
 
+import dataclasses
+
 import numpy as np
 import reference_data as ref
 from reference_data import enclosure_cabin_insulation as oracle
@@ -792,10 +794,13 @@ def _chk_smith_estimate_follows_the_spectrum() -> Outcome:
     printed = {
         name: want for name, (_, want) in oracle.SMITH_EXAMPLE_1_13_MACHINES.items()
     }
-    return record(
-        printed,
-        {name: float(round(value)) for name, value in computed.items()},
+    worst = max(printed, key=lambda name: abs(computed[name] - printed[name]))
+    return numeric(
+        printed[worst],
+        float(computed[worst]),
+        0.5,
         unit="dBA",
+        places=4,
         computed_label=", ".join(
             f"{name} = {value:.2f} dBA" for name, value in computed.items()
         )
@@ -1003,21 +1008,29 @@ def _chk_printed_k1_reaches_both_clauses() -> Outcome:
 def _chk_clause_eight_on_the_iso717_example() -> Outcome:
     printed = ref.ISO717_1_ANNEX_C_EXPECTED
     rating = ph.noise_control.weighted_cabin_insulation(ref.ISO717_1_ANNEX_C_R)
-    return record(
-        {
-            "D_p,w": printed["rw"],
-            "C": printed["c"],
-            "Ctr": printed["ctr"],
-            "unfavourable sum": printed["unfavorable_sum"],
-        },
-        {
-            "D_p,w": rating.rating,
-            "C": rating.c,
-            "Ctr": rating.ctr,
-            "unfavourable sum": round(rating.unfavorable_sum, 1),
-        },
+    # The three integers of the rating are exact; the sum, printed to a
+    # tenth, is held to half a unit of it.
+    out = numeric(
+        printed["unfavorable_sum"],
+        rating.unfavorable_sum,
+        0.05,
         unit="dB",
+        places=4,
+        expected_label=(
+            f"{printed['rw']:g} ({printed['c']:g}; {printed['ctr']:g}) dB on an "
+            f"unfavourable sum of {printed['unfavorable_sum']:g} dB (+/-0.05 dB)"
+        ),
+        computed_label=(
+            f"{rating.rating:g} ({rating.c:g}; {rating.ctr:g}) dB on "
+            f"{rating.unfavorable_sum:.4f} dB"
+        ),
     )
+    rated = (rating.rating, rating.c, rating.ctr) == (
+        printed["rw"],
+        printed["c"],
+        printed["ctr"],
+    )
+    return dataclasses.replace(out, passed=out.passed and rated)
 
 
 @register(

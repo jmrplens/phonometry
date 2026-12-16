@@ -23,6 +23,7 @@ import phonometry as ph
 from phonometry.noise_control.enclosure_insulation import TEST_ENVIRONMENT_REQUIREMENTS
 
 from ..registry import Outcome, count, numeric, record, register
+from ..registry import within as _within
 
 _DOMAIN = "Intensity & sound power"
 _FREQS = np.array([125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0])
@@ -114,18 +115,49 @@ def _chk_iso3743_1_table3() -> Outcome:
 def _chk_iso3743_1_table_c1() -> Outcome:
     printed = {"sigma_omc 0.5": 1.6, "sigma_omc 2": 2.5, "sigma_omc 4": 4.3}
     computed = {
-        name: round(_hard_walled(sigma_omc_db=omc).sigma_tot_a, 1)
+        name: float(_hard_walled(sigma_omc_db=omc).sigma_tot_a)
         for name, omc in zip(printed, (0.5, 2.0, 4.0), strict=True)
     }
-    return record(printed, computed, unit="dB")
+    worst = max(printed, key=lambda name: abs(computed[name] - printed[name]))
+    return numeric(printed[worst], computed[worst], 0.05, unit="dB", places=4)
 
 
 @register(
     _DOMAIN,
     "ISO 3743-1:2010 Eq. 13 / 8.1.3",
-    "K1 at the 6 dB margin is -10 lg(1 - 10^-0.6) = 1.2563 dB, 1.3 dB below it and 0 above 15 dB",
+    "K1 at the 6 dB margin is -10 lg(1 - 10^-0.6) = 1.2563 dB",
 )
 def _chk_iso3743_1_k1_rules() -> Outcome:
+    # Eq. (13) in closed form at the margin, at a numerical tolerance.
+    res = _k1_bands()
+    return numeric(
+        -10.0 * math.log10(1.0 - 10.0**-0.6),
+        float(res.background_correction[1]),
+        1e-9,
+        unit="dB",
+        places=6,
+    )
+
+
+@register(
+    _DOMAIN,
+    "ISO 3743-1:2010 8.1.3",
+    "K1 is 1.3 dB below the 6 dB margin and 0 above 15 dB",
+)
+def _chk_iso3743_1_k1_limits() -> Outcome:
+    res = _k1_bands()
+    return record(
+        {"K1(4 dB)": 1.3, "K1(15.5 dB)": 0.0},
+        {
+            "K1(4 dB)": float(res.background_correction[2]),
+            "K1(15.5 dB)": float(res.background_correction[3]),
+        },
+        unit="dB",
+    )
+
+
+def _k1_bands() -> ph.emission.HardWalledSoundPowerResult:
+    """Background 6, 4 and 15.5 dB under the level in bands 1 to 3."""
     mean_st = _energy_mean(_ST)
     background = _BACKGROUND.copy()
     background[1] = mean_st[1] - 6.0
@@ -133,16 +165,9 @@ def _chk_iso3743_1_k1_rules() -> Outcome:
     background[3] = mean_st[3] - 15.5
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", ph.emission.SoundPowerWarning)
-        res = _hard_walled(
+        return _hard_walled(
             background_levels=background, reference_background_levels=_BACKGROUND
         )
-    expected = {"K1(6 dB)": 1.2563, "K1(4 dB)": 1.3, "K1(15.5 dB)": 0.0}
-    computed = {
-        "K1(6 dB)": round(float(res.background_correction[1]), 4),
-        "K1(4 dB)": float(res.background_correction[2]),
-        "K1(15.5 dB)": float(res.background_correction[3]),
-    }
-    return record(expected, computed, unit="dB")
 
 
 @register(
@@ -363,10 +388,11 @@ def _chk_iso3743_2_table5() -> Outcome:
 def _chk_iso3743_2_table_d1() -> Outcome:
     printed = {"sigma_omc 0.5": 2.1, "sigma_omc 2.0": 2.8, "sigma_omc 4.0": 4.5}
     computed = {
-        name: round(_special_direct(sigma_omc_db=omc).sigma_tot_a, 1)
+        name: float(_special_direct(sigma_omc_db=omc).sigma_tot_a)
         for name, omc in zip(printed, (0.5, 2.0, 4.0), strict=True)
     }
-    return record(printed, computed, unit="dB")
+    worst = max(printed, key=lambda name: abs(computed[name] - printed[name]))
+    return numeric(printed[worst], computed[worst], 0.05, unit="dB", places=4)
 
 
 @register(
@@ -426,10 +452,10 @@ def _chk_iso3743_2_b5_example() -> Outcome:
     )
     departure = 10.0 * math.log10(centred.nominal_reverberation_time_s / 0.73)
     facts = (
-        abs(midpoint - 1.09) <= 0.015,
+        _within(midpoint - 1.09, 0.005),
         not bool(printed.band_within[4]),
-        centred.passes and abs(centred.nominal_reverberation_time_s - 0.76) <= 0.01,
-        abs(departure - 0.17) <= 0.05,
+        centred.passes and _within(centred.nominal_reverberation_time_s - 0.76, 0.005),
+        _within(departure - 0.17, 0.005),
     )
     return count(sum(facts), len(facts), subject="B.5 readings")
 
@@ -662,22 +688,19 @@ def _chk_iso3743_comparison_calibration() -> Outcome:
     )
     at_test = _OCTAVE_AS_CALIBRATED - _C2_UNKNOWN + 4.0
     expected = {
-        "ISO 3743-1 LW": round(at_test, 9),
-        "ISO 3743-1 LW ref": round(at_test + _C2_3743, 9),
-        "ISO 3743-2 LW": round(at_test, 9),
-        "ISO 3743-2 LW ref": round(at_test + _C2_3743, 9),
+        "ISO 3743-1 LW": at_test,
+        "ISO 3743-1 LW ref": at_test + _C2_3743,
+        "ISO 3743-2 LW": at_test,
+        "ISO 3743-2 LW ref": at_test + _C2_3743,
     }
     computed = {
-        "ISO 3743-1 LW": round(float(part1.sound_power_level[3]), 9),
-        "ISO 3743-1 LW ref": round(
-            float(part1.sound_power_level_at_reference_conditions[3]), 9
-        ),
-        "ISO 3743-2 LW": round(float(part2.sound_power_level[3]), 9),
-        "ISO 3743-2 LW ref": round(
-            float(part2.sound_power_level_at_reference_conditions[3]), 9
-        ),
+        "ISO 3743-1 LW": float(part1.sound_power_level[3]),
+        "ISO 3743-1 LW ref": float(part1.sound_power_level_at_reference_conditions[3]),
+        "ISO 3743-2 LW": float(part2.sound_power_level[3]),
+        "ISO 3743-2 LW ref": float(part2.sound_power_level_at_reference_conditions[3]),
     }
-    return record(expected, computed, unit="dB")
+    worst = max(expected, key=lambda name: abs(computed[name] - expected[name]))
+    return numeric(expected[worst], computed[worst], 1e-9, unit="dB", places=9)
 
 
 #: Table 3 of ISO 3743-2:2018 typed in from the printed page: (band, class)

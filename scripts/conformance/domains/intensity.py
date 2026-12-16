@@ -72,9 +72,21 @@ def _chk_plane_wave_intensity() -> Outcome:
     res = ph.emission.sound_intensity(
         p1, p2, _FS, spacing_m=spacing, density=rho, speed_of_sound=c
     )
-    expected = float(np.mean(((p1 + p2) / 2.0) ** 2)) / (rho * c)
+    n = p1.size
+    power = np.abs(np.fft.rfft(p1)) ** 2
+    power[1:-1] *= 2.0
+    k_dr = 2.0 * np.pi * np.fft.rfftfreq(n, 1.0 / _FS)[1:] * spacing / c
+    expected = float(
+        np.sum(power[1:] * np.sin(k_dr) / k_dr)
+        / np.sum(power[1:] * np.cos(k_dr / 2.0) ** 2)
+    )
+    mean_square = 10.0 ** (res.total_pressure_level / 10.0) * 4.0e-10
     return numeric(
-        expected, float(res.total_intensity), 0.015, unit="W/m^2", rel=True, places=5
+        expected,
+        float(res.total_intensity) * rho * c / mean_square,
+        1e-4,
+        rel=True,
+        places=7,
     )
 
 
@@ -722,12 +734,10 @@ def _chk_iso3747_example_uncertainty() -> Outcome:
     return numeric(5.0, float(res.expanded_uncertainty), 1e-12, unit="dB", places=6)
 
 
-@register(
-    "Intensity & sound power",
-    "ISO 3747:2010 Table 2 / Eq. 22",
-    "sigma_R0 by grade: 1.5 dB (grade 2) and 4.0 dB (grade 3), sigma_tot of Table E.1 row 2",
-)
-def _chk_iso3747_table2_and_e1() -> Outcome:
+def _iso3747_grades() -> tuple[
+    ph.emission.InSituSoundPowerResult, ph.emission.InSituSoundPowerResult
+]:
+    """The grade 2 and grade 3 determinations of the ISO 3747 rows."""
     with _no_background_levels():
         grade2 = ph.emission.sound_power_in_situ(
             _ISO3747_ST, _ISO3747_RSS, _ISO3747_LW_RSS, frequencies=_ISO3747_FREQS,
@@ -738,16 +748,35 @@ def _chk_iso3747_table2_and_e1() -> Outcome:
             _ISO3747_ST, _ISO3747_RSS, _ISO3747_LW_RSS, frequencies=_ISO3747_FREQS,
             conditions=ph.emission.GradeConditions(excess_levels=[8.0, 6.9, 7.2, 8.8], directivity_range=3.0)
         )  # fmt: skip
-    # Table E.1, sigma_R0 = 1.5 dB row at sigma_omc = 4 dB: sqrt(18.25) = 4.27 -> 4.3.
+    return grade2, grade3
+
+
+@register(
+    "Intensity & sound power",
+    "ISO 3747:2010 Table 2",
+    "sigma_R0 by grade: 1.5 dB (grade 2) and 4.0 dB (grade 3)",
+)
+def _chk_iso3747_table2() -> Outcome:
+    grade2, grade3 = _iso3747_grades()
     return record(
-        {"sigma_R0 grade 2": 1.5, "sigma_R0 grade 3": 4.0, "sigma_tot (1.5; 4)": 4.3},
+        {"sigma_R0 grade 2": 1.5, "sigma_R0 grade 3": 4.0},
         {
             "sigma_R0 grade 2": float(grade2.sigma_r0),
             "sigma_R0 grade 3": float(grade3.sigma_r0),
-            "sigma_tot (1.5; 4)": round(float(grade2.sigma_tot), 1),
         },
         unit="dB",
     )
+
+
+@register(
+    "Intensity & sound power",
+    "ISO 3747:2010 Eq. 22 / Table E.1",
+    "sigma_tot of Table E.1 row 2, sigma_R0 = 1.5 dB and sigma_omc = 4 dB",
+)
+def _chk_iso3747_e1() -> Outcome:
+    # sqrt(1.5^2 + 4^2) = 4.27 dB, printed 4.3: half a unit of its tenth.
+    grade2, _grade3 = _iso3747_grades()
+    return numeric(4.3, float(grade2.sigma_tot), 0.05, unit="dB", places=4)
 
 
 @register(
@@ -961,7 +990,7 @@ def _iso9295_at_table_conversion(frequency: float, t: float, rh: float) -> float
     f2, bracket = _pure_tone_terms(
         np.asarray([frequency]), t + ref.ISO9295_TABLE_KELVIN_OFFSET, rh, 101.325
     )
-    return round(float((f2 * bracket)[0]), 4)
+    return float((f2 * bracket)[0])
 
 
 def _iso9295_printed_cells(table: int) -> Outcome:
@@ -971,12 +1000,14 @@ def _iso9295_printed_cells(table: int) -> Outcome:
         for cell in _iso9295_cells(table)
         if (table, *cell[:3]) not in ref.ISO9295_MISPRINTED_CELLS
     ]
-    matching = sum(
-        1
-        for f, t, rh, printed in cells
-        if _iso9295_at_table_conversion(f, t, rh) == printed
+    worst = max(
+        (
+            _iso9295_at_table_conversion(f, t, rh) - printed
+            for f, t, rh, printed in cells
+        ),
+        key=abs,
     )
-    return count(matching, len(cells), subject=f"cells of Table {table}")
+    return numeric(0.0, worst, 5e-5, unit="Np/m", places=6)
 
 
 def _iso9295_zero_set_as_digit_before(annex_a: float) -> float | None:
@@ -1012,8 +1043,13 @@ def _iso9295_misprints(table: int) -> Outcome:
     matching = sum(
         1
         for cell, value in printed.items()
-        if _iso9295_zero_set_as_digit_before(_iso9295_at_table_conversion(*cell[1:]))
+        if _iso9295_zero_set_as_digit_before(ref.ISO9295_MISPRINTED_CELLS[cell][1])
         == value
+        and abs(
+            _iso9295_at_table_conversion(*cell[1:])
+            - ref.ISO9295_MISPRINTED_CELLS[cell][1]
+        )
+        <= 5e-5
     )
 
     def name(cell: tuple[int, float, float, float]) -> str:
@@ -1090,6 +1126,27 @@ def _chk_iso9295_library_conversion() -> Outcome:
     return numeric(0.0, worst, 1e-4, unit="Np/m", places=6)
 
 
+def _closed_forms(
+    expected: dict[str, float], computed: dict[str, float], *, unit: str = ""
+) -> Outcome:
+    """Named closed forms against the library, at a numerical tolerance.
+
+    The row reports the value of the largest relative departure.
+    """
+    worst = max(expected, key=lambda name: abs(computed[name] / expected[name] - 1.0))
+    return numeric(
+        expected[worst],
+        computed[worst],
+        1e-12,
+        rel=True,
+        unit=unit,
+        places=9,
+        expected_label="; ".join(f"{k} = {v:.9g}" for k, v in expected.items())
+        + " (relative +/-1e-12)",
+        computed_label="; ".join(f"{k} = {v:.9g}" for k, v in computed.items()),
+    )
+
+
 @register(
     "Intensity & sound power",
     "ISO 9295:2015 Formulae (4) and (5)",
@@ -1106,15 +1163,12 @@ def _chk_iso9295_eyring_room_constant() -> Outcome:
     room = ph.emission.room_constant_from_reverberation_time(
         time, volume=volume, surface_area=surface
     )
-    return record(
+    return _closed_forms(
         {
-            "alpha_room": round(alpha_room, 9),
-            "R (m2)": round(surface * alpha_room / (1.0 - alpha_room), 6),
+            "alpha_room": alpha_room,
+            "R (m2)": surface * alpha_room / (1.0 - alpha_room),
         },
-        {
-            "alpha_room": round(float(alpha), 9),
-            "R (m2)": round(float(room), 6),
-        },
+        {"alpha_room": float(alpha), "R (m2)": float(room)},
     )
 
 
@@ -1157,11 +1211,9 @@ def _chk_iso9295_direct_level() -> Outcome:
         return c1 + c2
 
     cases = {"23 degC, 101.325 kPa": (23.0, 101.325), "30 degC, 90 kPa": (30.0, 90.0)}
-    expected = {
-        name: round(70.0 + corrections(*state), 6) for name, state in cases.items()
-    }
+    expected = {name: 70.0 + corrections(*state) for name, state in cases.items()}
     computed = {
-        name: round(
+        name: (
             float(
                 ph.emission.high_frequency_sound_power(
                     [60.0, 58.0, 55.0],
@@ -1170,12 +1222,12 @@ def _chk_iso9295_direct_level() -> Outcome:
                     temperature_c=theta,
                     static_pressure_kpa=pressure_kpa,
                 ).sound_power_level[0]
-            ),
-            6,
+            )
         )
         for name, (theta, pressure_kpa) in cases.items()
     }
-    return record(expected, computed, unit="dB")
+    worst = max(cases, key=lambda name: abs(computed[name] - expected[name]))
+    return numeric(expected[worst], computed[worst], 1e-9, unit="dB", places=6)
 
 
 @register(
@@ -1195,11 +1247,11 @@ def _chk_iso9295_comparison() -> Outcome:
         noise_bandwidth_hz=10.0,
     )  # fmt: skip
     c2 = 15.0 * math.log10(296.15 / 296.0)
-    return record(
-        {"Formula (8)": round(60.0 + c2, 6), "Formula (9)": round(70.0 + c2, 6)},
+    return _closed_forms(
+        {"Formula (8)": 60.0 + c2, "Formula (9)": 70.0 + c2},
         {
-            "Formula (8)": round(float(broadband.sound_power_level[0]), 6),
-            "Formula (9)": round(float(tonal.sound_power_level[0]), 6),
+            "Formula (8)": float(broadband.sound_power_level[0]),
+            "Formula (9)": float(tonal.sound_power_level[0]),
         },
         unit="dB",
     )
@@ -1216,15 +1268,12 @@ def _chk_iso9295_tone_under_moving_microphone() -> Outcome:
         16000.0, microphone_speed_m_s=0.4, speed_of_sound=345.0
     )
     total = ph.emission.tone_level_from_sidebands([50.0, 50.0, 50.0])
-    return record(
+    return _closed_forms(
         {
-            "Delta f (Hz)": round(2.0 * 16000.0 * 0.4 / 345.0, 6),
-            "Ltot (dB)": round(50.0 + 10.0 * math.log10(3.0), 6),
+            "Delta f (Hz)": 2.0 * 16000.0 * 0.4 / 345.0,
+            "Ltot (dB)": 50.0 + 10.0 * math.log10(3.0),
         },
-        {
-            "Delta f (Hz)": round(float(bandwidth), 6),
-            "Ltot (dB)": round(total, 6),
-        },
+        {"Delta f (Hz)": float(bandwidth), "Ltot (dB)": float(total)},
     )
 
 
@@ -1532,10 +1581,10 @@ def _chk_iso8297_air_absorption_iso3891() -> Outcome:
         _PLANT_OCTAVES, temperature_c=15.0, relative_humidity_percent=70.0
     )
     computed = {
-        f"{f:g} Hz": round(float(a) * 100.0, 1) / 100.0
-        for f, a in zip(_PLANT_OCTAVES, alpha, strict=True)
+        f"{f:g} Hz": float(a) for f, a in zip(_PLANT_OCTAVES, alpha, strict=True)
     }
-    return record(printed, computed, unit="dB/m")
+    worst = max(printed, key=lambda name: abs(computed[name] - printed[name]))
+    return numeric(printed[worst], computed[worst], 5e-4, unit="dB/m", places=5)
 
 
 @register(
@@ -1551,11 +1600,11 @@ def _chk_iso8297_table_3() -> Outcome:
     alpha = ph.emission.plant_air_absorption_db_per_m(
         rows, temperature_c=15.0, relative_humidity_percent=70.0
     )
-    return record(
-        {f"{f:g} Hz": table[f] for f in rows},
-        {f"{f:g} Hz": round(float(a), 3) for f, a in zip(rows, alpha, strict=True)},
-        unit="dB/m",
-    )
+    # Half a unit of each printed cell: 0 at 63 Hz, 0,01 at 2 kHz, three decimals between.
+    half_unit = {63.0: 0.5, 250.0: 5e-4, 500.0: 5e-4, 1000.0: 5e-4, 2000.0: 5e-3}
+    got = dict(zip(rows, (float(a) for a in alpha), strict=True))
+    worst = max(rows, key=lambda f: abs(got[f] - table[f]) / half_unit[f])
+    return numeric(table[worst], got[worst], half_unit[worst], unit="dB/m", places=5)
 
 
 @register(
@@ -1573,14 +1622,15 @@ def _chk_iso8297_note_11() -> Outcome:
             contour_length_m=800.0, microphone_height_m=5.0,
             mean_distance_m=ratio * math.sqrt(area), plant_area_m2=area,
         )  # fmt: skip
-        computed[f"d/sqrt(Sp) = {ratio:g}"] = round(res.near_field_term_db, 1)
+        computed[f"d/sqrt(Sp) = {ratio:g}"] = float(res.near_field_term_db)
     expected = {
         f"d/sqrt(Sp) = {ratio:g}": value
         for ratio, value in zip(
             ref.ISO8297_NOTE_11_RATIOS, ref.ISO8297_NOTE_11_DB, strict=True
         )
     }
-    return record(expected, computed, unit="dB")
+    worst = max(expected, key=lambda name: abs(computed[name] - expected[name]))
+    return numeric(expected[worst], computed[worst], 0.05, unit="dB", places=4)
 
 
 @register(
@@ -1623,19 +1673,14 @@ def _chk_iso8297_table_1() -> Outcome:
 )
 def _chk_iso8297_point_source() -> Outcome:
     source_lw, radius, height = 120.0, 150.0, 5.0
-    angles = np.linspace(0.0, 2.0 * np.pi, 7200, endpoint=False)
-    circle = np.c_[radius * np.cos(angles), radius * np.sin(angles)]
-    area = 0.5 * abs(
-        float(np.sum(circle[:, 0] * np.roll(circle[:, 1], -1)
-                     - np.roll(circle[:, 0], -1) * circle[:, 1]))
-    )  # fmt: skip
-    length = float(np.sum(np.hypot(*(np.roll(circle, -1, axis=0) - circle).T)))
     lp = source_lw - 10.0 * math.log10(2.0 * math.pi * (radius**2 + height**2))
     # d = 4 sqrt(Sp) sets the proximity term to 0 and alpha is 0 at 63 Hz, so
-    # the area term alone carries the level on the rim to the power.
+    # the area term alone carries the level on the rim to the power. The rim
+    # is the circle itself, its area and length in closed form, so the row is
+    # held at a numerical tolerance.
     res = ph.emission.plant_sound_power(
-        np.full((24, 1), lp), frequencies=[63.0], measurement_area_m2=area,
-        contour_length_m=length, microphone_height_m=height,
+        np.full((24, 1), lp), frequencies=[63.0], measurement_area_m2=math.pi * radius**2,
+        contour_length_m=2.0 * math.pi * radius, microphone_height_m=height,
         mean_distance_m=40.0, plant_area_m2=100.0,
     )  # fmt: skip
     expected = 10.0 * math.log10(
@@ -1644,7 +1689,7 @@ def _chk_iso8297_point_source() -> Outcome:
     return numeric(
         expected,
         float(res.sound_power_level[0]) - source_lw,
-        1e-5,
+        1e-9,
         unit="dB",
         places=6,
     )

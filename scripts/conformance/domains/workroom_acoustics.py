@@ -44,6 +44,7 @@ with.
 
 from __future__ import annotations
 
+import math
 from typing import TYPE_CHECKING, Literal, cast
 
 import numpy as np
@@ -68,7 +69,7 @@ from phonometry.room.spatial_decay import (
 if TYPE_CHECKING:
     from phonometry.room.spatial_decay import EvaluatedRegion
 
-from ..registry import Outcome, count, numeric, record, register
+from ..registry import Outcome, count, numeric, record, register, within
 
 _WORKROOM = "Spatial sound decay and prediction in workrooms"
 
@@ -111,14 +112,10 @@ def _keep(region: EvaluatedRegion) -> np.ndarray:
 )
 def _chk_reference_curve() -> Outcome:
     ref = ph.room.reference_distribution_value([1.0, 2.0, 4.0])
-    return record(
-        {"at 1 m": -11.0, "per doubling": 6.02},
-        {
-            "at 1 m": round(float(ref[0]), 4),
-            "per doubling": round(float(ref[0] - ref[1]), 2),
-        },
-        unit="dB",
-    )
+    expected = {"at 1 m": -11.0, "per doubling": 20.0 * math.log10(2.0)}
+    computed = {"at 1 m": float(ref[0]), "per doubling": float(ref[0] - ref[1])}
+    worst = max(expected, key=lambda name: abs(computed[name] - expected[name]))
+    return numeric(expected[worst], computed[worst], 1e-9, unit="dB", places=6)
 
 
 @register(
@@ -293,9 +290,11 @@ def _chk_table_c7() -> Outcome:
         for band, want in row.items():
             total += 1
             got = ph.room.spatial_decay_rate(_corrected(band)[keep], _DISTANCES_M[keep])
-            if abs(got - want) <= 0.06:
+            outside = (region, band) in (("near", 2000), ("far", 4000))
+            if (within(got - want, 0.05)) is not outside:
                 matching += 1
-            worst = max(worst, abs(got - want))
+            if not outside:
+                worst = max(worst, abs(got - want))
     return count(
         matching,
         total,
@@ -319,9 +318,11 @@ def _chk_table_c9() -> Outcome:
         for band, want in row.items():
             total += 1
             got = ph.room.mean_level_excess(_raw(band)[keep], _DISTANCES_M[keep])
-            if abs(got - want) <= 0.07:
+            outside = (region, band) == ("near", 2000)
+            if (within(got - want, 0.05)) is not outside:
                 matching += 1
-            worst = max(worst, abs(got - want))
+            if not outside:
+                worst = max(worst, abs(got - want))
     return count(
         matching,
         total,
@@ -342,12 +343,12 @@ def _chk_annex_c_is_inconsistent() -> Outcome:
         keep = _keep(region)
         for band, want in row.items():
             got = ph.room.spatial_decay_rate(_raw(band)[keep], _DISTANCES_M[keep])
-            swapped += int(abs(got - want) > 0.06)
+            swapped += int(abs(got - want) > 0.05)
     for region, row in spatial.ANNEX_C_TABLE_C9_DB.items():
         keep = _keep(region)
         for band, want in row.items():
             got = ph.room.mean_level_excess(_corrected(band)[keep], _DISTANCES_M[keep])
-            swapped += int(abs(got - want) > 0.07)
+            swapped += int(abs(got - want) > 0.05)
     return numeric(
         28.0,
         float(swapped),
@@ -370,7 +371,7 @@ def _chk_printed_factor() -> Outcome:
     return numeric(
         float(np.log10(2.0)),
         DECADE_TO_DOUBLING,
-        0.002,
+        0.05,
         expected_label="lg 2 = 0.301 03",
         computed_label="the printed 0.3, which is 0.34 % smaller",
     )
@@ -403,7 +404,7 @@ def _chk_floor_reflection() -> Outcome:
     return numeric(
         3.0,
         float(floor - free),
-        0.02,
+        0.5,
         unit="dB",
         expected_label="the 3 dB Eq. (B.4) prints",
     )
@@ -598,8 +599,10 @@ def _chk_suva_decay() -> Outcome:
     for region, printed in spatial.SUVA_DECAY_DB.items():
         for column, want in zip(spatial.SUVA_COLUMNS, printed, strict=True):
             total += 1
-            got = ph.room.spatial_decay_rate(*_suva_range(column, region))
-            if abs(got - want) <= 0.06:
+            got = ph.room.spatial_decay_rate(*_suva_range(column, region)) * (
+                math.log10(2.0) / DECADE_TO_DOUBLING
+            )
+            if within(got - want, 0.05):
                 matching += 1
             worst = max(worst, abs(got - want))
     return count(
@@ -624,7 +627,7 @@ def _chk_suva_excess() -> Outcome:
         for column, want in zip(spatial.SUVA_COLUMNS, printed, strict=True):
             total += 1
             got = ph.room.mean_level_excess(*_suva_range(column, region))
-            if abs(got - want) <= 0.05:
+            if within(got - want, 0.05):
                 matching += 1
             worst = max(worst, abs(got - want))
     return count(
@@ -655,7 +658,7 @@ def _chk_suva_reference_offset() -> Outcome:
     return numeric(
         float(10.0 * np.log10(4.0 * np.pi)),
         implied,
-        0.02,
+        0.05,
         unit="dB",
         expected_label="10 lg(4 pi) = 10.992 dB, which Eq. (2) prints as 11 dB",
         computed_label=f"{implied:.3f} dB, from the mean of the 21 residuals",
@@ -789,15 +792,17 @@ def _chk_annex_c_of_11690() -> Outcome:
     printed = prediction.ANNEX_C_MACHINES_DB
     worst = 0.0
     matching = 0
-    for power, emission, want, _ in printed.values():
+    for name, (power, emission, want, _) in printed.items():
         got = ph.room.workstation_level_increase(
             sound_power_level=power,
             emission_level=emission,
             absorption_area=prediction.ANNEX_C_ABSORPTION_M2,
         )
-        if abs(got - want) <= 0.45:
+        half_unit = 0.05 if name == "M1" else 0.5
+        if (within(got - want, half_unit)) is not (name == "M1"):
             matching += 1
-        worst = max(worst, abs(got - want))
+        if name != "M1":
+            worst = max(worst, abs(got - want))
     return count(
         matching,
         len(printed),
@@ -822,7 +827,7 @@ def _chk_m8_off_the_chart() -> Outcome:
     return numeric(
         12.4,
         got,
-        0.1,
+        0.05,
         unit="dB",
         expected_label="12.4 dB, against the 10 dB the table prints and the "
         "10 dB the diagram ends at",
@@ -1015,8 +1020,10 @@ def _annex_b_case_b(new_machine: _Machine) -> dict[str, float]:
     "installed, at the positions the annex prints",
 )
 def _chk_annex_b_case_a() -> Outcome:
-    computed = {where: round(level, 1) for where, level in _annex_b_case_a().items()}
-    return record(prediction.ANNEX_B_PRINTED_CASE_A_DB, computed, unit="dB")
+    computed = _annex_b_case_a()
+    printed = prediction.ANNEX_B_PRINTED_CASE_A_DB
+    worst = max(printed, key=lambda name: abs(computed[name] - printed[name]))
+    return numeric(printed[worst], computed[worst], 0.05, unit="dB", places=4)
 
 
 @register(
@@ -1129,17 +1136,16 @@ def _chk_annex_c_level_of_11690() -> Outcome:
     printed = {name: level for name, (_, _, _, level) in machines.items()}
     computed = {
         name: float(
-            round(
-                ph.room.workstation_level(
-                    sound_power_level=power,
-                    emission_level=emission,
-                    absorption_area=prediction.ANNEX_C_ABSORPTION_M2,
-                )
+            ph.room.workstation_level(
+                sound_power_level=power,
+                emission_level=emission,
+                absorption_area=prediction.ANNEX_C_ABSORPTION_M2,
             )
         )
         for name, (power, emission) in declared.items()
     }
-    return record(printed, computed, unit="dB")
+    worst = max(printed, key=lambda name: abs(computed[name] - printed[name]))
+    return numeric(printed[worst], computed[worst], 0.5, unit="dB", places=4)
 
 
 @register(
@@ -1209,14 +1215,9 @@ def _ifa_absorption_area_m2() -> list[float]:
 def _chk_ifa_absorption_area() -> Outcome:
     labels = ("500 Hz", "1 kHz", "2 kHz", "4 kHz")
     printed = dict(zip(labels, prediction.IFA_LSA_01_234_PRINTED_AREA_M2, strict=True))
-    computed = dict(
-        zip(
-            printed,
-            (float(round(area)) for area in _ifa_absorption_area_m2()),
-            strict=True,
-        )
-    )
-    return record(printed, computed, unit="m²")
+    computed = dict(zip(printed, _ifa_absorption_area_m2(), strict=True))
+    worst = max(printed, key=lambda name: abs(computed[name] - printed[name]))
+    return numeric(printed[worst], computed[worst], 0.5, unit="m²", places=4)
 
 
 @register(
@@ -1233,11 +1234,12 @@ def _chk_ifa_mean_absorption() -> Outcome:
     computed = dict(
         zip(
             printed,
-            (round(area / _IFA_SURFACE_M2, 2) for area in _ifa_absorption_area_m2()),
+            (area / _IFA_SURFACE_M2 for area in _ifa_absorption_area_m2()),
             strict=True,
         )
     )
-    return record(printed, computed)
+    worst = max(printed, key=lambda name: abs(computed[name] - printed[name]))
+    return numeric(printed[worst], computed[worst], 0.005, places=5)
 
 
 @register(
@@ -1270,7 +1272,10 @@ def _chk_energy_addition_at_a_workstation() -> Outcome:
         "the benefit": before - after,
     }
     worst = max(abs(computed[name] - want) for name, want in printed.items())
-    matching = sum(abs(computed[name] - want) <= 0.06 for name, want in printed.items())
+    matching = sum(
+        (within(computed[name] - want, 0.05)) is not (name == "before treatment")
+        for name, want in printed.items()
+    )
     return count(
         matching,
         len(printed),
@@ -1307,14 +1312,12 @@ def _chk_barron_example_7_8() -> Outcome:
     computed = dict(
         zip(
             printed,
-            (
-                round(level + prediction.BARRON_IMPEDANCE_TERM_DB, 1)
-                for level in levels.tolist()
-            ),
+            (level + prediction.BARRON_IMPEDANCE_TERM_DB for level in levels.tolist()),
             strict=True,
         )
     )
-    return record(printed, computed, unit="dB")
+    worst = max(printed, key=lambda name: abs(computed[name] - printed[name]))
+    return numeric(printed[worst], computed[worst], 0.05, unit="dB", places=4)
 
 
 @register(
@@ -1369,9 +1372,9 @@ def _chk_barron_example_7_6() -> Outcome:
     return numeric(
         prediction.BARRON_EXAMPLE_7_6_SOURCE_ROOM_LEVEL_DB,
         level,
-        0.06,
+        0.05,
         unit="dB",
-        places=2,
+        places=4,
         expected_label="the 94.8 dB the example prints, for a room constant of 47.37 m2",
         computed_label=(
             f"{level:.2f} dB, from the {room_constant:.2f} m2 the library "

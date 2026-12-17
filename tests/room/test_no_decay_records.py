@@ -1338,6 +1338,23 @@ def test_a_direct_sound_before_a_gap_is_no_earlier_decay(
     assert_same(result, as_one_decay)
 
 
+def test_a_direct_sound_that_rings_past_the_window_is_an_earlier_sound() -> None:
+    """A direct sound that rings longer than the window and meets the background.
+
+    A response of T = 1 s through a 40 Hz to 16 kHz band-pass, 80 ms of
+    zeros after its direct sound, over a background 80 dB down: the direct
+    sound rings for longer than the window and meets the background before
+    the tail arrives, so the tail, the sound with the most energy, starts
+    after an earlier sound has decayed along its own line. It sounds again
+    and reads no decay time, where 4.1.0 read broadband T20 1.02 s.
+    """
+    x = measured_like(1.0, 80.0, -80.0)
+    for analysis in (OCTAVES, BROADBAND):
+        result, advisories = analysed(x, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, RESOUNDS), advisories
+
+
 def test_a_stretch_between_arrivals_is_told_by_its_median() -> None:
     """Most samples at the background, and the energy elsewhere: separate arrivals.
 
@@ -1581,6 +1598,24 @@ def test_decays_closer_than_a_window_read_no_decay_time(
     t60: float, gap_ms: float, floor_db: float
 ) -> None:
     x = with_floor(held_decays(t60, gap_ms), floor_db)
+    for analysis in (OCTAVES, BROADBAND):
+        result, _ = analysed(x, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Known limit: a response that stands too little over its background "
+        "to fall through the part a 5.3.3 line is fitted to is not told from "
+        "the early part of a louder sound after it. 8 orders of image sources "
+        "followed 0.3 s to 1.2 s later by a burst 15 dB louder, over a "
+        "background 50 dB under the burst, read broadband EDT 26 s to 394 s "
+        "and T20 0.042 s, flagged valid."
+    ),
+)
+def test_a_weak_response_before_a_louder_burst_reads_no_decay_time() -> None:
+    x = with_floor(image_then_burst(15.0, 0.8), -50.0)
     for analysis in (OCTAVES, BROADBAND):
         result, _ = analysed(x, analysis)
         assert np.all(np.isnan(decay_times(result)))

@@ -942,10 +942,19 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   a later sound when it starts after an earlier sound, falling for longer
   than the window, has decayed along its own line into the background: the
   record cannot tell which of the two is the response, whichever is
-  louder. A response followed 0.3 s to 1.2 s later by a burst as loud as
-  it or 20 dB louder reads no decay time, where 4.1.0 read broadband EDT
-  10 s to 400 s, flagged valid; followed by a burst 20 dB under it, a
-  response of $T$ = 0.3 s still reads its EDT, 0.32 s broadband.
+  louder. A response that stands 50 dB or more over its background,
+  followed 0.3 s to 1.2 s later, once it has met that background, by a
+  burst as loud as it or up to 15 dB louder, reads no decay time, where
+  4.1.0 read broadband EDT 10 s to 400 s, flagged valid; followed by a
+  burst 20 dB under it, a response of $T$ = 0.3 s still reads its EDT,
+  0.32 s broadband. A burst 20 dB or more louder can be taken for the
+  direct sound, the first sample within 20 dB of the maximum, and the
+  response before it for the background: the burst's own decay is read
+  then. The direct sound is itself such an earlier sound when it rings for
+  longer than the window and meets the background before the tail
+  arrives: a response of $T$ = 1 s through a 40 Hz to 16 kHz band-pass,
+  with 80 ms of silence after its direct sound, over a background 80 dB
+  down, reads no decay time, where 4.1.0 read T20 1.02 s.
 - **A decay that stops above its background.** Its sound stops while its
   line still stands 10 dB or more over the background: a gate or an
   interruption. Nothing sounds between the stop and where the line meets
@@ -1016,8 +1025,13 @@ same pair measured with a background 80 dB under its peak is read as
 separate arrivals. A single arrival seen through a band filter reads as a
 decay too: a direct sound held flat for 2 ms to 30 ms before a decay of
 $T$ = 1 s reads T20 and T30 as short as 0.13 s and 0.12 s in the 125 Hz
-and 250 Hz octaves, flagged valid. Two classes of record, not single
-records, are read as a decay, or as a decay that stops. A response of
+and 250 Hz octaves, flagged valid. A response that stands too little over
+its background to fall through the part a 5.3.3 line is fitted to is not
+told from the early part of a louder sound after it: 8 orders of image
+sources followed 0.3 s to 1.2 s later by a burst 15 dB louder, over a
+background 50 dB under the burst and 35 dB under the response's peak, read
+broadband EDT 26 s to 394 s and T20 0.042 s, flagged valid. Two classes of
+record, not single records, are read as a decay, or as a decay that stops. A response of
 separate impulses repeated and stopped is one: 18 of 24 responses of 3, 4
 and 6 orders of image sources, repeated every 3 ms or 5 ms for 0.1 s or
 0.3 s over a background 60 dB or 80 dB down, read decay times flagged valid.

@@ -1647,8 +1647,16 @@ def room_parameters(
       sound that holds the most energy, and it is itself such a later
       sound when it starts after an earlier sound, falling for longer than
       the window, has decayed along its own line into the background: a
-      response followed 0.3 s to 1.2 s later by a burst as loud as it or
-      louder reads no decay time;
+      response that stands 50 dB or more over its background, followed
+      0.3 s to 1.2 s later, once it has met that background, by a burst as
+      loud as it or up to 15 dB louder, reads no decay time. A burst 20 dB
+      or more louder can be taken for the direct sound, and its own decay
+      is read then. The direct sound is itself such an earlier sound when
+      it rings for longer than the window and meets the background before
+      the tail arrives: a response of T = 1 s through a 40 Hz to 16 kHz
+      band-pass, with 80 ms of silence after its direct sound, over a
+      background 80 dB down, reads no decay time, where 4.1.0 read T20
+      1.02 s;
     - a decay that stops while its line still stands 10 dB or more over the
       background, gated or interrupted, is read as a record that ends where
       it stops: its integral runs to the stop less the noise, and the tail
@@ -1676,18 +1684,22 @@ def room_parameters(
     tell one arrival seen through a band filter from a decay: a direct sound
     held flat for 2 ms to 30 ms before a decay of T = 1 s reads T20 and T30
     as short as 0.13 s and 0.12 s in the 125 Hz and 250 Hz octaves, flagged
-    valid. Two classes of record, not single records, read as a decay, or
-    as a decay that stops. A response of separate impulses repeated and
-    stopped is one: 18 of 24
-    responses of image sources repeated every 3 ms or 5 ms read decay times
-    flagged valid, and 4 orders repeated every 3 ms for 0.3 s over a
-    background 60 dB down read EDT 1.98 s, T20 0.370 s and T30 0.277 s
-    broadband. Decays of noise of T = 15 ms to 40 ms that follow one
-    another 20 ms to 50 ms apart are the other: less than one 10 ms window
-    of background separates them, and 24 of 40 such records read decay
-    times flagged valid; four
-    of T = 40 ms, 20 ms apart, over a background 80 dB down read EDT
-    0.392 s, T20 0.109 s and T30 0.079 s broadband.
+    valid. A response that stands too little over its background to fall
+    through the part a 5.3.3 line is fitted to is not told from the early
+    part of a louder sound after it: 8 orders of image sources followed
+    0.3 s to 1.2 s later by a burst 15 dB louder, over a background 50 dB
+    under the burst, read broadband EDT 26 s to 394 s and T20 0.042 s,
+    flagged valid. Two classes of record, not single records, read as a
+    decay, or as a decay that stops. A response of separate impulses
+    repeated and stopped is one: 18 of 24 responses of image sources
+    repeated every 3 ms or 5 ms read decay times flagged valid, and 4
+    orders repeated every 3 ms for 0.3 s over a background 60 dB down read
+    EDT 1.98 s, T20 0.370 s and T30 0.277 s broadband. Decays of noise of
+    T = 15 ms to 40 ms that follow one another 20 ms to 50 ms apart are the
+    other: less than one 10 ms window of background separates them, and 24
+    of 40 such records read decay times flagged valid; four of T = 40 ms,
+    20 ms apart, over a background 80 dB down read EDT 0.392 s, T20 0.109 s
+    and T30 0.079 s broadband.
 
     ISO 3382-1:2009, A.2.1 asks the integrals of the sound strength to run
     "greater than or equal to the point at which the decay curve has

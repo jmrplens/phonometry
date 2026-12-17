@@ -994,11 +994,21 @@ ancha y frente al ruido de su última décima parte, y un
   después de que un sonido anterior, que cae durante más tiempo que la
   ventana, haya decaído a lo largo de su propia recta hasta el fondo: el
   registro no puede saber cuál de los dos es la respuesta, sea cual sea el
-  más fuerte. Una respuesta seguida, de 0,3 s a 1,2 s después, de una
-  ráfaga tan fuerte como ella o 20 dB más fuerte no da ningún tiempo de
-  decaimiento, donde 4.1.0 daba en banda ancha EDT de 10 s a 400 s,
-  marcados válidos; seguida de una ráfaga 20 dB por debajo, una respuesta
-  de $T$ = 0,3 s sigue dando su EDT, 0,32 s en banda ancha.
+  más fuerte. Una respuesta que sobresale 50 dB o más de su fondo,
+  seguida, de 0,3 s a 1,2 s después y una vez alcanzado ese fondo, de una
+  ráfaga tan fuerte como ella o hasta 15 dB más fuerte, no da ningún
+  tiempo de decaimiento, donde 4.1.0 daba en banda ancha EDT de 10 s a
+  400 s, marcados válidos; seguida de una ráfaga 20 dB por debajo, una
+  respuesta de $T$ = 0,3 s sigue dando su EDT, 0,32 s en banda ancha. Una
+  ráfaga 20 dB o más fuerte puede tomarse por el sonido directo, la
+  primera muestra a menos de 20 dB del máximo, y la respuesta anterior
+  por el fondo: entonces se lee el decaimiento de la propia ráfaga. El
+  propio sonido directo es ese sonido anterior cuando resuena durante más
+  tiempo que la ventana y alcanza el fondo antes de que llegue la cola:
+  una respuesta de $T$ = 1 s a través de un paso banda de 40 Hz a 16 kHz,
+  con 80 ms de silencio tras su sonido directo, sobre un fondo 80 dB por
+  debajo, no da ningún tiempo de decaimiento, donde 4.1.0 daba un T20 de
+  1,02 s.
 - **Un decaimiento que se detiene por encima de su fondo.** Su sonido se
   detiene cuando su recta aún está 10 dB o más por encima del fondo: una
   puerta o una interrupción. Entre el corte y el punto en que la recta
@@ -1073,8 +1083,14 @@ se lee como un decaimiento. El mismo par medido con un fondo
 través de un filtro de banda se lee también como un decaimiento: un sonido
 directo plano durante 2 ms a 30 ms antes de un decaimiento de $T$ = 1 s da
 en las octavas de 125 Hz y 250 Hz un T20 y un T30 de solo 0,13 s y 0,12 s,
-marcados válidos. Dos clases de registro, no registros sueltos, se leen como
-un decaimiento, o como un decaimiento que se detiene. Una de ellas es una
+marcados válidos. Una respuesta que sobresale demasiado poco de su fondo
+para caer a lo largo de la parte a la que se ajusta una recta de 5.3.3 no se
+distingue de la parte temprana de un sonido más fuerte que la sigue: 8
+órdenes de fuentes imagen seguidos, de 0,3 s a 1,2 s después, de una ráfaga
+15 dB más fuerte, sobre un fondo 50 dB por debajo de la ráfaga y 35 dB por
+debajo del pico de la respuesta, dan en banda ancha EDT de 26 s a 394 s y
+T20 0,042 s, marcados válidos. Dos clases de registro, no registros sueltos,
+se leen como un decaimiento, o como un decaimiento que se detiene. Una de ellas es una
 respuesta de impulsos separados repetida y detenida: 18 de 24 respuestas de
 3, 4 y 6 órdenes de fuentes imagen, repetidas cada 3 ms o 5 ms durante 0,1 s
 o 0,3 s sobre un fondo 60 dB u 80 dB por debajo, dan tiempos de decaimiento

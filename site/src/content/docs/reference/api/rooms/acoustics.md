@@ -717,19 +717,23 @@ says, once for all bands, whether the record holds one, and a
   to 10 dB down is better described by the curve of a constant power
   that stops than by a straight line (3.1 and Clause 6), reads no decay
   time in any band: T20 and T30 start 5 dB down, inside the fall of that
-  sound, and the early decay time is its stop. An image-source response
-  of up to 12 orders heard over a background can read as one: of 12
-  orders over a background 80 dB down it reads no decay time, where
-  without the background it reads EDT 0.552 s, T20 0.286 s and T30
-  0.275 s broadband;
+  sound, and the early decay time is its stop. A train of separate
+  arrivals that goes on to decay is no such sound: the reflections of a
+  response computed from image sources hold their level for a while
+  but leave the record at its background between them, and 12 orders of
+  them over a background 80 dB down read EDT 0.552 s, T20 0.286 s and
+  T30 0.275 s broadband, as without the background;
 - separate arrivals that stand 25 dB or more over their background,
-  none of which falls for longer than the 10 ms window around it, read
-  none either, and no tail is added to them. A decay that falls from
-  5 dB under its peak to 10 dB over its background within those 10 ms
-  reads as arrivals: T of 10 ms to 20 ms over a background 60 dB down,
-  30 ms over one 40 dB down, and a damped mode with B T up to 8 in the
-  1 kHz octave over one 60 dB down read no decay time, where T = 10 ms
-  read as a decay gives EDT 0.0096 s and T20 0.0100 s broadband;
+  none of which falls for longer than the 10 ms window it is smoothed
+  over, read none either, and no tail is added to them. One sound
+  alone that falls within that window and keeps its rate, the line
+  fitted to its fall within a factor of two of its first 5 dB, is a
+  decay however short, and is read: T = 10 ms over a background 60 dB
+  down gives EDT 0.0103 s, T20 0.0102 s and T30 0.0101 s broadband. A
+  sound that keeps its level and stops, and an arrival with what rings
+  after it, keep no rate. Of 400 records of noise falling 60 dB in
+  5 ms, 6 to 8 fall their first 5 dB over twice as fast as the rest by
+  chance and read as arrivals; of T = 12 ms one, from 20 ms none;
 - a sound that starts again after the decay has met its background, or
   digital silence, cannot be told from part of the response: no decay
   time is read within 10 dB of the energy it holds;

@@ -885,29 +885,49 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   its level; pass `onset_time_s` then. So does a start found at the first
   sample because the broadband response stands less than 35 dB over its
   noise, as a decay in a narrow band heard in broadband noise does; with
-  `onset_time_s` it reads its decay. An image-source response of up to 12
-  orders heard over a background can read as one too: of 12 orders over a
-  background 80 dB down, it reads no decay time, where without the
-  background it reads EDT 0.552 s, T20 0.286 s and T30 0.275 s broadband.
+  `onset_time_s` it reads its decay. A train of separate arrivals that
+  goes on to decay is no steady sound: the reflections of a response
+  computed from image sources hold their level for a while, as a steady
+  sound does, but leave the record at its background between them, where a
+  steady sound fills every sample. Twelve orders of image sources over a
+  background 80 dB down read EDT 0.552 s, T20 0.286 s and T30 0.275 s
+  broadband, as without the background. A train that holds its level and
+  stops within the 10 ms window, a buzz, stays a steady sound.
   Bursts set apart by digital silence are each read the same way. The curve
   is not asked where the record ends in a background that holds more than
   1 % of it, as a decay in a narrow band of white noise does: there the
   curve is the background's.
 - **Separate arrivals.** The response stands 25 dB or more over its
-  background, room for a 5.3.3 line, and none of it falls for longer than
-  the 10 ms window around an arrival. No decay time is read, and no tail is
-  added. A decay that falls from 5 dB under its peak to 10 dB over its
-  background within those 10 ms is read the same way, and reads no decay
-  time: $T$ of 10 ms to 20 ms over a background 60 dB down, 30 ms over one
-  40 dB down, and a damped mode with $B\,T$ up to 8 in the 1 kHz octave
-  over one 60 dB down. Read as a decay, $T$ = 10 ms over a background
-  60 dB down gives EDT 0.0096 s and T20 0.0100 s broadband.
+  background, room for a 5.3.3 line, no part of it falls for longer than
+  the 10 ms window it is smoothed over, and it is not one decay. No decay
+  time is read, and no tail is added. Where nothing falls at all, each
+  arrival is one sample and offers no line; two sounds or more with the
+  background between them hold no decay from one to the next, whatever
+  each of them is. One sound alone that falls within the window is asked
+  whether it keeps its rate. The window averages the samples ahead of it,
+  and the mean of an exponential over a window is the same exponential: a
+  decay falls under it at its own rate however short, and the line fitted
+  to its fall has the rate of its first 5 dB, within a factor of two. It is
+  read: $T$ = 10 ms over a background 60 dB down gives EDT 0.0103 s, T20
+  0.0102 s and T30 0.0101 s broadband, and a damped mode with $B\,T$ = 4.2
+  in the 1 kHz octave, $T$ = 5.9 ms, reads T20 6.0 ms there. A sound that
+  keeps its level and stops falls its first 5 dB late and the rest at
+  once, and an arrival with what rings after it falls them in a sample and
+  the rest many times slower: neither keeps a rate, and neither is read.
+  One record of noise falling 60 dB in 5 ms can fall its first 5 dB more
+  than twice as fast as the rest by chance: of 400 such records 6 to 8
+  read as arrivals, of $T$ = 12 ms one, and from 20 ms none. Two arrivals
+  of like height inside one window that ring as one sound are not told
+  from a decay of that length.
 - **A sound after the decay.** A sound, of more than one sample, that starts
   after the decay's 5.3.3 line has met the background, or after digital
   silence that the record resumes from 10 dB higher. The record cannot tell
   whether it belongs to the response, so no decay time is read within 10 dB
   of the energy it holds. A click of one sample is one arrival and moves
-  nothing.
+  nothing. The echoes of a long room are read the same way where the
+  record meets its background between them: the image-source response of
+  a corridor of 20 m by 2.5 m by 3 m, whose end walls send the sound back
+  every 117 ms, reads no T20 and no T30 over a background 70 dB down.
 - **A decay that stops above its background.** Its sound stops while its
   line still stands 10 dB or more over the background: a gate or an
   interruption. The record is read as one that ends there: the integral of
@@ -932,8 +952,10 @@ band still follows its line where the record ends, not where its last
 window lies 10 dB or more under it, which has stopped decaying along it.
 Sound decays read as they did: a dropout of exact zeros that the record
 resumes from within 10 dB, gaps between early reflections, clicks of one
-sample and the long train of an image-source response of more than 12
-orders leave every decay time in place.
+sample, a decay shorter than the window and the reflections of an
+image-source response that come closer than the window, 2 to 20 orders of
+a room of 7 m by 5 m by 3 m heard over a background or without one, leave
+every decay time in place.
 
 ```python
 import warnings

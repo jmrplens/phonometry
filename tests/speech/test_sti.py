@@ -259,9 +259,9 @@ def test_level_corrections_reduce_sti() -> None:
 def test_a_response_shorter_than_the_standard_asks_is_advised() -> None:
     """IEC 60268-16:2011, 6.2 b): "at least 1,6 s".
 
-    Decaying noise with T = 2 s reads 0.437 whole and 0.502 cut at 0.3 s, two
-    just noticeable differences of 0.03 higher, with nothing in the number to
-    show for it.
+    Decaying noise with T = 2 s reads 0.437 whole and 0.502 cut at 0.3 s,
+    twice the 0.03 by which repeated STIPA measurements differ (clause 5.4),
+    with nothing in the number to show for it.
     """
     whole = _decay_ir(2.0, FS)
     full = speech.sti_from_impulse_response(whole, FS)

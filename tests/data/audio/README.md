@@ -17,7 +17,7 @@ do. The general rules for committed oracle data are in `tests/data/README.md`.
 | `xl2/passby_*.wav` (5 files) | bit-exact 4 s extracts | `tests/signals/test_xl2_passby_oracle.py`; the guide `perception/psychoacoustics/loudness` |
 | `sounddevices/A101_3.WAV` | byte-identical | `tests/io/test_io_real_bwf.py` |
 | `libbw64/rect_24bit_rf64.wav` | byte-identical | `tests/io/test_io_real_rf64.py` |
-| `nikolauskapelle/s1_do_r1_w.npz` | derived (one channel) | `tests/room/test_room_nikolauskapelle_oracle.py`; the guide `buildings/rooms/room-acoustics` and its figure `room_parameters_chapel` |
+| `nikolauskapelle/s1_do_r1_w.npz` | derived (one channel) | `tests/room/test_room_nikolauskapelle_oracle.py`; `tests/speech/test_sti_nikolauskapelle_oracle.py`; the guide `buildings/rooms/room-acoustics` and its figure `room_parameters_chapel` |
 | `dublin/dcc_laeq_5min_2015.npz` | derived (level series) | `tests/environment/assessment/test_dublin_dcc_oracle.py`; the guide `environment/assessment/environmental-levels` |
 
 A guide is named by its route: the English page is
@@ -136,8 +136,9 @@ file: one channel of four extracted and repackaged as npz; sample data
 unmodified.** Published values: the deposit's workbook
 `Nikolauskapelle_Source1_Results_20260205.xlsx` tabulates the ISO 3382-1
 room acoustic parameters (EDT, T20, T30, C80, C50, D50, Ts) of this
-source-receiver pair per one-third-octave band; the rows used are
-transcribed in the consuming test and the guide.
+source-receiver pair per one-third-octave band, and its sheet "Speech" the STI
+for the male and the female voice and the STIPA(IR) of the pair; the rows used
+are transcribed in the consuming tests and the guide.
 
 ### `dublin/`: DCC Ambient Sound Monitoring Network (CC BY 4.0)
 

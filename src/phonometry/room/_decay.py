@@ -25,6 +25,22 @@ noise power is also subtracted from the samples before that point. 5.3.3 does
 not prescribe the subtraction; Clause 6 admits it ("Other algorithms that
 provide similar results may be used").
 
+**A constant offset of the background**, the DC a microphone or an
+interface adds, is a step where a reversed filter starts: the filter starts
+from rest on the last sample of the record. In the 100 Hz one-third octave,
+with the offset 40 dB under the peak, the response of the filter to that
+step stands 12 dB under the maximum of the band at the end of the record,
+past :data:`END_GUARD_BANDWIDTHS`; the noise of the last tenth reads 14 dB
+high, the line fitted to the decay never crosses it, and the tail C
+continues a line of T = 231 s that holds 47 % of the energy. A record that
+ends in its background (:func:`ends_in_its_background`), with nothing of its
+own in its last tenth over the offset, has the mean of that last tenth taken
+from every sample whose energy is measured (:func:`background_offset`). A
+record that ends in sound is left as it is: the mean of its end is sound,
+not offset. The tests that read the record itself, where it ends, where its
+sound starts and whether a stretch is digital silence, read it as it was
+given.
+
 **A response that ends in separate arrivals**, a direct sound and reflections
 with digital silence between them (:func:`ends_in_arrivals`), holds neither a
 background noise for the truncation to find nor a decay for its line to
@@ -159,6 +175,9 @@ _LATE_RATE_BOUNDS = (0.5, 2.0)
 #: or 10-bit record read as fractions of full scale is.
 _GRID_MAX_STEP_OVER_PEAK = 1e-2
 _GRID_TOLERANCE_STEPS = 1e-6
+#: The spacing of doubles near one: a span of more steps than the tolerance
+#: over it cannot be told a whole number of them.
+_DOUBLE_EPSILON = float(np.finfo(np.float64).eps)
 
 #: A stretch of a record stored on a grid holds quantised noise, not separate
 #: arrivals, when at least this many of its samples are not zero and their
@@ -348,16 +367,41 @@ def mostly_silence(samples: NDArray[np.float64]) -> bool:
     return bool(2 * np.count_nonzero(samples) < samples.size)
 
 
+def _grid_step(x: NDArray[np.float64]) -> float:
+    """The step of the grid a record is stored on; ``0.0`` if it is on none.
+
+    A record stored on integers and read as fractions of full scale keeps
+    every sample on a grid whose step is its smallest non-zero magnitude: it
+    is on a grid when that magnitude lies at least 40 dB under its largest
+    and every non-zero sample is a whole number of steps.
+
+    :param x: The record.
+    :return: The step, or ``0.0`` for a record that is not on a grid or
+        holds only zeros.
+    :raises TypeError: if *x* is not an array of ``float64``.
+    """
+    nonzero = np.abs(x[exactly_nonzero(x)])
+    if not nonzero.size:
+        return 0.0
+    step = float(np.min(nonzero))
+    if step > _GRID_MAX_STEP_OVER_PEAK * float(np.max(nonzero)):
+        return 0.0
+    steps = nonzero / step
+    if not np.allclose(steps, np.round(steps), rtol=0.0, atol=_GRID_TOLERANCE_STEPS):
+        return 0.0
+    return step
+
+
 def quantised_noise(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> bool:
     """Whether the non-zero samples of a stretch are noise on a coarse grid.
 
-    A record stored on integers and read as fractions of full scale keeps
-    every sample on a grid whose step is its smallest non-zero magnitude. A
-    background noise under about 0.74 step rms rounds more than half of its
-    samples to zero and most of the others to one step: the stretch is then
-    a dense scatter of one-step samples, which no set of separate arrivals
-    is. A pair has one non-zero sample after its direct sound, and the
-    arrivals of an image-source response each have a height of their own.
+    A record stored on a grid (:func:`_grid_step`) keeps every sample a whole
+    number of steps from zero. A background noise under about 0.74 step rms
+    rounds more than half of its samples to zero and most of the others to
+    one step: the stretch is then a dense scatter of one-step samples, which
+    no set of separate arrivals is. A pair has one non-zero sample after its
+    direct sound, and the arrivals of an image-source response each have a
+    height of their own.
 
     :param x: The record, which sets the grid.
     :param stretch: Part of the record.
@@ -365,14 +409,8 @@ def quantised_noise(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> boo
         grid of the record.
     :raises TypeError: if *x* or *stretch* is not an array of ``float64``.
     """
-    nonzero = np.abs(x[exactly_nonzero(x)])
-    if not nonzero.size:
-        return False
-    step = float(np.min(nonzero))
-    if step > _GRID_MAX_STEP_OVER_PEAK * float(np.max(nonzero)):
-        return False
-    steps = nonzero / step
-    if not np.allclose(steps, np.round(steps), rtol=0.0, atol=_GRID_TOLERANCE_STEPS):
+    step = _grid_step(x)
+    if step <= 0.0:
         return False
     held = np.abs(stretch[exactly_nonzero(stretch)])
     return (
@@ -487,6 +525,148 @@ def ends_in_its_background(x: NDArray[np.float64], fs: float, onset: Onset) -> b
     return bool(tail <= background * 10.0 ** (_BACKGROUND_OVER_TAIL_DB / 10.0))
 
 
+def background_offset(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
+    """The constant offset of the background a record ends in.
+
+    The mean of the last :data:`~phonometry.room._shared.NOISE_TAIL_FRACTION`
+    of the record when it ends in its background
+    (:func:`ends_in_its_background`), and exactly ``0.0`` otherwise. A
+    record that ends in sound holds sound there, whose mean is no offset: a
+    decay cut 80 ms after its direct sound, with the mean of its last tenth
+    taken off, read the early decay time of its 100 Hz one-third octave 74 %
+    long. The mean of the whole record holds the sound too, and is no offset
+    either. An offset on a record that holds no background before its sound
+    is not told from that sound and stays. So does an offset within about
+    20 dB of the peak: :func:`broadband_onset` reads the raw record and can
+    take the offset for the direct sound, and with the onset on the first
+    samples the record holds no background before its sound to end in. An
+    offset 20 dB under the peak of a decay with noise 45 dB under it stays;
+    one 26 dB under it is taken off.
+
+    The offset counts in the power :func:`ends_in_its_background` compares
+    on both sides, and a sound that rides on it can pass that test: 50 ms
+    of an offset of 0.01 before a 100 Hz tone of amplitude 0.1 decaying
+    60 dB per second on that offset, cut 80 ms later, ends with a tone of
+    0.043 rms over its offset, and the mean of its last tenth is 0.00045,
+    the tone's mean and not the offset. So the last tenth must also hold no
+    sound of its own besides the offset (:func:`_holds_only_its_offset`);
+    the same decay followed for 6 s, long enough to fall into its offset,
+    gives the offset 0.0100.
+
+    :param x: The record, cut at its live length (:func:`live_length`).
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    :return: The offset to take from every sample whose energy is measured.
+    :raises TypeError: if *x* is not an array of ``float64``.
+    """
+    if not ends_in_its_background(x, fs, onset):
+        return 0.0
+    tail = x[-max(1, round(NOISE_TAIL_FRACTION * x.size)) :]
+    if not _holds_only_its_offset(x, fs, onset, tail):
+        return 0.0
+    return float(np.mean(tail))
+
+
+def _holds_only_its_offset(
+    x: NDArray[np.float64],
+    fs: float,
+    onset: Onset,
+    tail: NDArray[np.float64],
+) -> bool:
+    """Whether the end of a record holds its offset and its noise and no sound.
+
+    The offset is the median of the samples up to 1 ms before the onset,
+    exact zeros left out, and the noise their power about it, from the
+    median of their squared distances to it as :func:`broadband_onset` reads
+    a noise (zero when they are the offset alone). On a background stored on
+    a grid (:func:`_background_step`) the noise is read no lower than one
+    step of it. The median is zero there whenever more than half of the
+    samples round onto the offset, which a noise up to 0.74 step rms does,
+    and up to 1.01 step rms with the offset one step from zero, whose
+    samples one step under it are exact zeros and left out. The power such
+    a noise leaves on the grid, the mean squared distance of its rounded
+    samples to the offset, is then at most 1.10 square step: read as one
+    square step, it lies within the margin the end is allowed over it. Read
+    as zero, the end of the record is taken for sound and the offset stays.
+    The grid is read from the background, where the noise lives, and not
+    from the whole record (:func:`_grid_step`), which tells no grid where
+    the peak stands less than 40 dB over the step.
+
+    What the last tenth holds besides the offset is its power about that
+    same offset: a decay still running there, and a mean of its own. It is
+    the background's when it lies within :data:`_BACKGROUND_OVER_TAIL_DB`
+    of the noise, the margin of :func:`ends_in_its_background` with the
+    offset out of both sides, or at least that margin under the power of
+    the offset: the mean of the last tenth then differs from the offset by
+    no more than the root mean square of what it holds, a third of the
+    offset, and taking it off still takes the offset 10 dB down.
+
+    :param x: The record, cut at its live length (:func:`live_length`).
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    :param tail: The last tenth of the record.
+    :return: Whether the last tenth is the background of the record.
+    """
+    guard = round(ONSET_GUARD_S * fs)
+    stretch = x[: max(onset.index - guard, 0)]
+    before = stretch[exactly_nonzero(stretch)]
+    if not before.size:
+        return False
+    offset = float(np.median(before))
+    noise = max(
+        float(np.median((before - offset) ** 2)) / _MEDIAN_OVER_MEAN_OF_SQUARE,
+        _background_step(x, stretch) ** 2,
+    )
+    held = float(np.mean((tail - offset) ** 2))
+    margin = 10.0 ** (_BACKGROUND_OVER_TAIL_DB / 10.0)
+    return bool(held <= margin * noise or margin * held <= offset * offset)
+
+
+def _background_step(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> float:
+    """The step of the grid a record is stored on, read from its background.
+
+    The smallest distance between two distinct values of the stretch before
+    the direct sound, its exact zeros among them, when every sample of the
+    record that is not zero lies a whole number of that distance from them,
+    to within :data:`_GRID_TOLERANCE_STEPS`. The background shows the step
+    wherever the peak of the record stands: a quantised noise holds its
+    offset and the steps around it, and the zeros it rounds there are steps
+    of the grid too, though they hold no noise to measure. A background of
+    one value, the offset alone, holds no noise and shows no step. The
+    exact zeros that open the stretch are left out: they are digital
+    silence put before the record, no value of its background, and with an
+    offset of 0.01 behind them they made the two values of a step of 0.01
+    that held no noise, under which a tone still decaying on that offset
+    passed for its noise. A
+    background that is not quantised holds values no whole number of their
+    smallest distance apart, and a click on an offset is two values whose
+    distance the rest of the record is not stored on. Nor does a record
+    whose samples span more steps than a double resolves to that tolerance
+    show a step, since every value would be a whole number of them.
+
+    :param x: The record.
+    :param stretch: The samples before its direct sound.
+    :return: The step, or ``0.0`` for a record that is not on the grid of
+        its background, or whose background is digital silence.
+    """
+    held = np.flatnonzero(exactly_nonzero(stretch))
+    if not held.size:
+        return 0.0
+    values = np.unique(stretch[held[0] :])
+    distances = np.diff(values)
+    if not distances.size:
+        return 0.0
+    step = float(np.min(distances))
+    samples = x[exactly_nonzero(x)]
+    steps = (samples - values[0]) / step
+    span = float(np.max(steps) - np.min(steps))
+    if span * _DOUBLE_EPSILON > _GRID_TOLERANCE_STEPS:
+        return 0.0
+    if not np.allclose(steps, np.round(steps), rtol=0.0, atol=_GRID_TOLERANCE_STEPS):
+        return 0.0
+    return step
+
+
 def _median_power(power: NDArray[np.float64]) -> float | None:
     """Mean power of a stretch of noise, from its median; ``None`` if too short.
 
@@ -529,7 +709,8 @@ def early_increments(
     The sum of the increments from sample j on is the energy the band filter
     delivers when it is fed the response from j on.
 
-    :param x: The record, cut at its live length.
+    :param x: The record, cut at its live length, with its background
+        offset taken off (:func:`background_offset`).
     :param kernel: The band's kernel (:func:`band_kernel`), or ``None`` for
         the broadband response, whose increments are its squared samples.
     :return: One increment per sample of ``x``.
@@ -1267,6 +1448,8 @@ def _band_energy(
 ) -> tuple[_BandSetup, NDArray[np.float64]]:
     """Filter and square one band of a record (see :func:`analyse_band`).
 
+    :param x: The record, cut at its live length, with its background offset
+        taken off (:func:`background_offset`).
     :return: Where its integral starts, and the squared band, ``lead``
         samples of filter lead first.
     """
@@ -1341,10 +1524,13 @@ def analyse_band(
     time_reversed: bool = True,
     early: bool = True,
     integration_limit: float | None = None,
+    offset: float = 0.0,
 ) -> BandDecay:
     """Backward integral and early curve of one band of a record.
 
-    :param x: The record, cut at its live length (:func:`live_length`).
+    :param x: The record, cut at its live length (:func:`live_length`), as
+        it was given: where it ends and whether a stretch of it is digital
+        silence are read from it.
     :param fs: Sample rate in Hz.
     :param onset: Where the direct sound starts (:func:`broadband_onset`).
     :param bank: The bands of the analysis, or ``None`` for the broadband
@@ -1354,6 +1540,9 @@ def analyse_band(
         forward. Not read for the broadband response.
     :param early: Whether to compute the early curve as well.
     :param integration_limit: Passed to :func:`integrate`.
+    :param offset: The offset of the background of the record
+        (:func:`background_offset`), taken from every sample before its
+        energy is measured.
     :return: The analysis of the band. Its integral is taken whole
         (:func:`integrate`) where the record ends in separate arrivals
         (:func:`ends_in_arrivals`), and where what follows the point at
@@ -1363,8 +1552,9 @@ def analyse_band(
     """
     n = x.size
     arrivals = ends_in_arrivals(x, onset)
+    centred = x - offset
     setup, q = _band_energy(
-        x,
+        centred,
         fs,
         onset,
         bank,
@@ -1385,7 +1575,7 @@ def analyse_band(
         integration_limit=integration_limit,
         origin=lead + onset.index,
         whole=arrivals,
-        last_arrival=_last_arrival(x, fs, bank, index) if arrivals else 0.0,
+        last_arrival=_last_arrival(centred, fs, bank, index) if arrivals else 0.0,
     )
     if integration.seen and digital_silence(
         x, x[max(integration.stop - lead, onset.start) :]
@@ -1393,7 +1583,7 @@ def analyse_band(
         if bank is not None and not time_reversed and not arrivals:
             # Integrated whole, the forward filter's ringing after the last
             # sample counts too, as it does for a record that ends in arrivals.
-            band = bank.filter(index, x, trail=ring_down(bank, index))
+            band = bank.filter(index, centred, trail=ring_down(bank, index))
             q = band * band
             del band
         integration = integrate(
@@ -1405,12 +1595,14 @@ def analyse_band(
             guard=setup.guard,
             smooth=setup.smooth,
             whole=True,
-            last_arrival=_last_arrival(x, fs, bank, index),
+            last_arrival=_last_arrival(centred, fs, bank, index),
         )
     del q
     curve = None
     if early:
-        curve = early_curve(early_increments(x, setup.kernel), fs, onset, integration)
+        curve = early_curve(
+            early_increments(centred, setup.kernel), fs, onset, integration
+        )
         if integration.whole:
-            curve = _whole_early_curve(curve, x, fs, bank, index)
+            curve = _whole_early_curve(curve, centred, fs, bank, index)
     return BandDecay(bandwidth=setup.bandwidth, integration=integration, early=curve)

@@ -218,11 +218,19 @@ class _Response:
     :ivar onset: The start of the direct sound, found on the broadband
         response (ISO 3382-1:2009, A.3.4), and the start of the integrals
         from t = 0, 1 ms earlier.
+    :ivar offset: The constant offset of the background the record ends in
+        (:func:`phonometry.room._decay.background_offset`), its background
+        read up to the direct sound of ``onset``.
+    :ivar centred: The record as it was given with ``offset`` taken from its
+        live samples: what every energy is measured on. The digital silence
+        after them stays zero.
     """
 
     x: NDArray[np.float64]
     live: NDArray[np.float64]
     onset: _decay.Onset
+    offset: float
+    centred: NDArray[np.float64]
 
     def sample(self, seconds: float, fs: float) -> int:
         """Sample of the record that lies ``seconds`` after the direct sound."""
@@ -249,16 +257,40 @@ class _Response:
         """
         return _decay.ends_in_arrivals(self.live, self.onset)
 
-    def with_onset(self, onset: _decay.Onset) -> _Response:
-        """The same record timed from the direct sound of another one."""
-        return _Response(x=self.x, live=self.live, onset=onset)
+    def with_onset(self, onset: _decay.Onset, fs: float) -> _Response:
+        """The same record timed from the direct sound of another one.
+
+        Its offset is found again up to that direct sound: what comes before
+        it is the background of the event both records hold. A lateral
+        microphone turns its null to the source, and the direct sound it
+        finds on its own record can be a late reflection, with sound before
+        it: a lateral record of random sign and magnitude 0.05 from 150 ms
+        to 1 s, a peak at 1 s and 0.02 after it, read against its own peak,
+        ends in that sound and gave an offset of 0.02, which made J_LF with
+        the cosine weighting of an omnidirectional peak at 50 ms 0.195 where
+        it is 0.00001, and IACC 0.71 where it is 5e-7.
+        """
+        return _timed(self.x, self.live, onset, fs)
+
+
+def _timed(
+    x: NDArray[np.float64],
+    live: NDArray[np.float64],
+    onset: _decay.Onset,
+    fs: float,
+) -> _Response:
+    """A record timed from a direct sound, with the offset it ends in."""
+    offset = _decay.background_offset(live, fs, onset)
+    centred = x.copy()
+    centred[: live.size] -= offset
+    return _Response(x=x, live=live, onset=onset, offset=offset, centred=centred)
 
 
 def _response(ir: Signal | NumericArrayLike, fs: float) -> _Response:
-    """Accept a response and find the start of its direct sound."""
+    """Accept a response, find the start of its direct sound and its offset."""
     x = validate_ir(ir, fs)
     live = x[: _decay.live_length(x)]
-    return _Response(x=x, live=live, onset=_decay.broadband_onset(live, fs))
+    return _timed(x, live, _decay.broadband_onset(live, fs), fs)
 
 
 def _bands(
@@ -359,7 +391,13 @@ def _band_integration(
     if response.ends_in_arrivals:
         return None
     integration = _decay.analyse_band(
-        response.live, fs, response.onset, bank, index, early=False
+        response.live,
+        fs,
+        response.onset,
+        bank,
+        index,
+        early=False,
+        offset=response.offset,
     ).integration
     return None if integration.whole else integration
 
@@ -439,7 +477,7 @@ def _open_integral(
     """
     onset = response.onset
     kernel = None if bank is None else _decay.band_kernel(bank, index)
-    increments = _decay.early_increments(response.live, kernel)
+    increments = _decay.early_increments(response.centred[: response.live.size], kernel)
     integration = _band_integration(response, fs, bank, index)
     if integration is None or (response.complete and not integration.seen):
         held = increments[onset.start :]
@@ -1342,14 +1380,14 @@ def early_lateral_energy_fraction(
         closes = omni.sample(EARLY_ENERGY_LIMIT_S, fs)
         # One time axis for the three windows, from where the denominator
         # opens: the product of (A.15) is taken sample by sample.
+        lateral = lateral.with_onset(omni.onset, fs)
         windows = np.zeros((3, max(last, closes) - opens), dtype=np.float64)
-        windows[0, : closes - opens] = omni.x[opens:closes]
-        windows[1, first - opens : last - opens] = lateral.x[first:last]
-        windows[2, first - opens : last - opens] = omni.x[first:last]
+        windows[0, : closes - opens] = omni.centred[opens:closes]
+        windows[1, first - opens : last - opens] = lateral.centred[first:last]
+        windows[2, first - opens : last - opens] = omni.centred[first:last]
         if weighting == "squared":
             windows = windows[:2]
 
-        lateral = lateral.with_onset(omni.onset)
         fractions = np.empty(_n_bands(bank), dtype=np.float64)
         for index in range(fractions.size):
             filtered = _filtered(windows, bank, index)
@@ -1545,7 +1583,7 @@ def late_lateral_sound_level(
             )
             raise ValueError(msg)
 
-        lateral = lateral.with_onset(omni.onset)
+        lateral = lateral.with_onset(omni.onset, fs)
         levels = np.empty(_n_bands(bank), dtype=np.float64)
         for index in range(levels.size):
             levels[index] = _late_level(
@@ -1765,7 +1803,10 @@ def interaural_cross_correlation(
     # window must not follow the ear that happens to be farther.
     onset = min(left_ear.onset, right_ear.onset, key=lambda found: found.index)
     first_ear = "left" if onset is left_ear.onset else "right"
-    left_ear, right_ear = left_ear.with_onset(onset), right_ear.with_onset(onset)
+    left_ear, right_ear = (
+        left_ear.with_onset(onset, fs),
+        right_ear.with_onset(onset, fs),
+    )
     delay = round(start * fs)
     first = onset.index + delay if delay else onset.start
     size = left_ear.x.size
@@ -1790,7 +1831,7 @@ def interaural_cross_correlation(
                 _noise_crossing(right_ear, fs, bank, index),
             )
         curves[index] = _correlation_curve(
-            left_ear.x, right_ear.x, (first, closes), lags, bank, index
+            left_ear.centred, right_ear.centred, (first, closes), lags, bank, index
         )
 
     peak = np.argmax(np.abs(curves), axis=1)
@@ -1872,8 +1913,9 @@ def _correlation_curve(
     root are then those of the two signals the numerator multiplies, which
     is what bounds the function by one at every lag.
 
-    :param left: The left-ear record.
-    :param right: The right-ear record, of the same length.
+    :param left: The left-ear record, its background offset taken off.
+    :param right: The right-ear record, of the same length, its background
+        offset taken off.
     :param window: First sample of the window and one past its last.
     :param lags: The lags of the search window, in samples.
     :param bank: The bands of the analysis, or ``None`` for the broadband
@@ -2082,12 +2124,12 @@ def stage_support(
         closes = response.sample(LATE_SUPPORT_WINDOW_S[1], fs)
         windows = np.zeros((3, closes - opens), dtype=np.float64)
         direct_stop = response.sample(STAGE_DIRECT_WINDOW_S[1], fs)
-        windows[0, : direct_stop - opens] = response.x[opens:direct_stop]
+        windows[0, : direct_stop - opens] = response.centred[opens:direct_stop]
         for row, (start, stop) in enumerate(
             (EARLY_SUPPORT_WINDOW_S, LATE_SUPPORT_WINDOW_S), start=1
         ):
             first, last = response.sample(start, fs), response.sample(stop, fs)
-            windows[row, first - opens : last - opens] = response.x[first:last]
+            windows[row, first - opens : last - opens] = response.centred[first:last]
 
         spans = [
             (direct_stop - opens) / fs,

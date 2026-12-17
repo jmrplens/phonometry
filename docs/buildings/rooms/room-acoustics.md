@@ -671,6 +671,57 @@ the 500 Hz and 1 kHz octaves and keeps its T20 (1.02 s and 1.00 s); cut after
 `RoomAcousticsWarning` says so. Digital silence appended to a record is not
 a background: the zeros are left out and the range is that of the record.
 
+**When the background carries an offset.** A microphone or an interface can
+add a constant offset to every sample. The time-reversed filter starts from
+rest on the last sample of the record, where that offset is a step, and the
+response of the band filter to the step stands over the noise the truncation
+reads from the last tenth: on a 1 s decay with an offset 40 dB under its peak
+and noise 80 dB under it, the 100 Hz one-third octave read with the offset
+left in would give a centre time of 8.4 s where the record without it gives
+0.030 s, and the broadband EDT would read 16.1 s for 1.00 s. A record that
+ends in its background, its last tenth within 10 dB of the noise before the
+direct sound, has the mean of that last tenth taken from every sample before
+its energy is measured, in each band, broadband and in the auditorium
+measures, and reads as it would without the offset. The offset counts on both
+sides of that comparison, so the last tenth must also hold nothing of its own
+over the offset: its power about the offset measured before the direct sound
+lies within 10 dB of the noise there, or at least 10 dB under the power of the
+offset. On a record stored on a grid, as a 16-bit file is, that noise is read
+no lower than one step rms, the step being the smallest distance between the
+values before the direct sound when the whole record lies on a grid of that
+step, however few steps the peak stands over it: up to that noise more than
+half of the samples before the direct sound can sit on an offset of one step,
+and their median alone would read no noise at all. A stretch that holds the
+offset alone shows no step, and its noise is read as zero. Exact zeros put
+before the record are no value of its background and are left out. A tone still
+decaying on the offset, 13 dB over it in the last tenth, has a mean of its own
+and not the offset's, and nothing is taken. A lateral record, and each ear of a
+binaural one, reads its background up to the direct sound of the
+omnidirectional record, or of the ear that hears it first: the peak a
+figure-of-eight microphone finds on its own record can be a late reflection
+with sound before it. A record that ends in sound is read as it was given,
+because the mean of its end is sound and not an offset; so is a record that
+starts on its sound, or on digital silence, which has no background to compare
+its end with. An offset on such a record stays in, and so does an offset within
+about 20 dB of the peak, which can be taken for the direct sound: on that decay
+with noise 45 dB under its peak, an offset 20 dB under it stays, and one 26 dB
+under it is taken off.
+
+```python
+# `np`, `fs` and `room` come from the first block. A decay of 1 s with 50 ms
+# of background before it, the background running on to the end of the record.
+generator = np.random.default_rng(2)
+fade = np.arange(int(2.5 * fs)) / fs
+faded = generator.standard_normal(fade.size) * np.exp(-3 * np.log(10) * fade)
+recorded = np.concatenate([np.zeros(fs // 20), faded / np.abs(faded).max()])
+recorded += 1e-4 * generator.standard_normal(recorded.size)   # 80 dB under the peak
+
+plain = room.room_parameters(recorded, fs, limits=(50.0, 5000.0), fraction=3)
+shifted = room.room_parameters(recorded + 0.01, fs, limits=(50.0, 5000.0), fraction=3)
+print(round(float(shifted.ts[3]), 3), round(float(plain.ts[3]), 3))  # 0.102 0.102 s at 100 Hz
+print(np.allclose(shifted.t20, plain.t20))                            # True
+```
+
 **When the noise buries a band.** The truncation rests on a line fitted to
 the response from 5 dB under its smoothed peak to 10 dB over the noise. A
 band with so little room that the response falls less than 0.5 dB over that

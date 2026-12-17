@@ -507,7 +507,16 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   modes with B T from 4 to 16 in the 1 kHz octave and one-third octave, and
   image-source responses of 2 and 4 to 20 orders over backgrounds 40 dB to
   100 dB down keep every decay time flagged valid, and clicks of uneven
-  heights held for 0.3 s read none. Of 400 records of noise falling
+  heights held for 0.3 s read none. A part of the response that stands
+  25 dB or more over its background and offers no 5.3.3 line is separate
+  arrivals, as a decay that stands that far over its noise always offers
+  one: clicks of uneven heights every 7 ms or 10 ms, held for 50 ms or
+  100 ms, read broadband EDT 0.29 s to 0.79 s in 4.1.0, flagged valid, and
+  now read none. The sound that holds the most energy is itself a later
+  sound when it starts after an earlier sound has decayed along its own
+  line into the background: a response followed 0.3 s to 1.2 s later by a
+  burst as loud as it or 20 dB louder read broadband EDT 10 s to 400 s in
+  4.1.0, flagged valid, and now reads none. Of 400 records of noise falling
   60 dB in 5 ms, 6 to 8 fall their first 5 dB over twice as fast as the rest
   and read as separate arrivals. `decay_curve` gives on its early curve
   the level the early decay time keeps clear of. Some records are still read
@@ -517,12 +526,15 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   like a decay; and a single arrival seen through a band filter reads as a
   decay, as a direct sound held flat for 2 ms to 30 ms before a decay of T =
   1 s does in the 125 Hz and 250 Hz octaves, where T20 and T30 read as
-  short as 0.13 s and 0.12 s, flagged valid; a sound held and stopped whose
-  own fall is a decay reads that decay, as a response of 4 orders of image
-  sources repeated every 3 ms for 0.3 s does, EDT 1.98 s and T20 0.370 s
-  broadband; and decays of noise of T = 20 ms that follow one another 30 ms
-  apart read as one, EDT up to 1.6 s and T20 up to 0.53 s in one-third
-  octaves, flagged valid.
+  short as 0.13 s and 0.12 s, flagged valid; and two classes of record, not
+  single records, still read as a decay, or as a decay that stops: a
+  response of separate impulses repeated and stopped, as 18 of 24 responses
+  of image sources repeated every 3 ms or 5 ms do, 4 orders every 3 ms for
+  0.3 s reading EDT 1.98 s and T20 0.370 s broadband; and decays of noise of
+  T = 15 ms to 40 ms that follow one another 20 ms to 50 ms apart, with less
+  than one 10 ms window of background between them, as 24 of 40 such records
+  do, four of T = 40 ms 20 ms apart reading EDT 0.392 s and T20 0.109 s
+  broadband, flagged valid.
 - **A response made of separate arrivals reads its own energy ratios.** A
   response computed from image sources, or a direct sound and a few
   reflections with digital silence between them and after the last, holds

@@ -1021,6 +1021,12 @@ class Verdict:
     :ivar stops: Seconds from the direct sound at which its sound stops
         while its decay line still stands 10 dB over the noise; NaN where it
         does not.
+    :ivar decay_over_noise: Power of the smoothed maximum of the stretch
+        read as the decay, the sound that holds the most energy over the
+        noise, over the noise; 0 where none was read.
+    :ivar decay_slope: Slope, in dB per second, of the 5.3.3 line through
+        that stretch (:func:`_decay_line`); NaN where it offers none, or
+        where none was read.
     """
 
     steadiness: float = -math.inf
@@ -1033,6 +1039,8 @@ class Verdict:
     resumes: float = math.nan
     lacking: float = -math.inf
     stops: float = math.nan
+    decay_over_noise: float = 0.0
+    decay_slope: float = math.nan
 
     @property
     def kind(self) -> _VerdictKind:
@@ -1043,7 +1051,9 @@ class Verdict:
           over the noise, none falls for longer than the window, and they
           are not one sound that falls as a decay does: none falls at all,
           two or more do, or the one that does keeps no rate
-          (:func:`_keeps_its_rate`);
+          (:func:`_keeps_its_rate`). Or the stretch read as the decay
+          stands that far over the noise and offers no 5.3.3 line: a decay
+          that does always offers one;
         - ``"resounds"``: a sound starts after the decay has met its
           background;
         - ``"stopped"``: its sound stops above its background;
@@ -1057,6 +1067,10 @@ class Verdict:
             >= _ARRIVALS_OVER_NOISE_DB
             and self.longest_fall <= self.window
             and not one_decay
+        ) or (
+            10.0 * math.log10(max(self.decay_over_noise, _TINY))
+            >= _ARRIVALS_OVER_NOISE_DB
+            and math.isnan(self.decay_slope)
         ):
             return "arrivals"
         if self.spans:
@@ -1585,7 +1599,14 @@ def record_verdict(
       decay from one to the next. One alone is asked whether it keeps the
       rate it starts with (:func:`_rate_kept`): a decay does, however
       short, and is read, T = 10 ms as T = 1 s; a sound that stops does
-      not, nor an arrival and what rings after it;
+      not, nor an arrival and what rings after it. Arrivals too where the
+      stretch read as the decay (next item) stands
+      :data:`_ARRIVALS_OVER_NOISE_DB` over the noise and offers no 5.3.3
+      line: a decay that stands that far over its noise has the 5 dB start,
+      the 10 dB of fall and the 10 dB of clearance a line needs, so it
+      always offers one. A train of uneven arrivals held and stopped offers
+      none after its maximum, yet falls 5 dB at its first low arrival and
+      so for longer than the window;
     - **resounds**: of the stretches that are sounds, the decay is the one
       that holds the most energy over the noise, and its 5.3.3 line meets
       the noise at t1; a sound that starts after t1 is a later sound, which
@@ -1593,7 +1614,13 @@ def record_verdict(
       at the background most of the time from the start of its sound and
       falls within the window is not taken for the decay: it is a direct
       sound with the reflections next to it, and a line through it follows
-      the edge of the window around the last of them;
+      the edge of the window around the last of them. Where the record ends
+      in its background, the decay is itself a later sound when it starts
+      after an earlier stretch that falls for longer than the window has
+      met the noise along its own line: a response followed by a louder
+      sound would otherwise read that sound as the decay and the response
+      as its early part, and the record cannot tell which of the two is
+      the response either way;
     - **stopped**: where the record ends in its background, the decay falls
       over more than the window, its line still stands 10 dB or more over
       the noise where the stretch ends, and nothing sounds between that end
@@ -1697,6 +1724,13 @@ def record_verdict(
         return found
     decay = max(sounds, key=lambda part: part.excess)
     line = _decay_line(smoothed[: decay.stop], window, fs, noise, first=decay.peak)
+    found = replace(
+        found,
+        decay_over_noise=float(smoothed[decay.peak]) / noise,
+        decay_slope=math.nan if line is None else line[0],
+    )
+    if found.kind == "arrivals":
+        return found
     t1 = decay.stop
     lacking, stops = -math.inf, math.nan
     if line is not None:
@@ -1715,6 +1749,23 @@ def record_verdict(
             total = float(np.sum(segment - noise)) / fs
             lacking, stops = _ratio_db(lost, total + lost), decay.stop / fs
     later = [part for part in parts if part.start >= t1 and part.sound]
+    if background and not later:
+        for part in sounds:
+            if part.start >= decay.start or _fall(part, smoothed, noise) <= window:
+                continue
+            earlier = _decay_line(
+                smoothed[: part.stop], window, fs, noise, first=part.peak
+            )
+            if earlier is None:
+                continue
+            met = max(
+                part.stop,
+                math.ceil((_level_db(noise) - earlier[1]) / earlier[0] * fs),
+            )
+            if decay.start >= met:
+                later = [other for other in parts if other.start >= met and other.sound]
+                lacking, stops = -math.inf, math.nan
+                break
     return replace(
         found,
         spans=tuple(

@@ -147,6 +147,13 @@ def calibrator() -> np.ndarray:
     return np.asarray(data[: 2 * FS], dtype=np.float64)
 
 
+def passing_van() -> np.ndarray:
+    """A van passing a microphone at 60 km/h, recorded: no decay at all."""
+    sf = pytest.importorskip("soundfile")
+    data, _ = sf.read(XL2 / "passby_0566_van_60kmh.wav")
+    return np.asarray(data, dtype=np.float64)
+
+
 def chapel() -> tuple[np.ndarray, int]:
     """The omnidirectional response of a measured chapel."""
     data = np.load(CHAPEL / "s1_do_r1_w.npz")
@@ -266,6 +273,7 @@ NO_DECAY = {
         STEADY,
     ),
     "a calibrator tone": (calibrator, STEADY),
+    "a van passing by": (passing_van, RESOUNDS),
 }
 
 

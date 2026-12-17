@@ -353,7 +353,8 @@ class RoomAcousticsResult(OwnsArrays):
     (:func:`room_parameters`), it is the level the reading of its broadband
     response sets: ``+inf`` for a steady sound or separate arrivals, and the
     level of the decay a record that stops lacks, or of the energy a later
-    sound holds, where that lies above the tail. A response that ends in
+    sound holds, where that lies above the tail, and ``+inf`` in a band that
+    shows no decay line before the later sound. A response that ends in
     separate arrivals, with digital silence between them (one computed from
     image sources), holds no noise
     and no tail: it is integrated whole, its ``dynamic_range`` is ``inf``,
@@ -648,20 +649,22 @@ class DecayCurve(OwnsArrays):
     of a band that a window cut before its background (:func:`decay_curve`)
     adds nothing either, and holds the level of the tail it would otherwise
     have been given, re the energy of the samples it holds, under which no
-    range is read. On the reverberation curve ``+inf`` says no decay line
-    could be fitted, so no range is evaluated; the early curve of such a
-    response, unless it ends in separate arrivals, is the whole of what was
-    recorded, with nothing added, and holds the level of what it holds from
-    the start of the last tenth of the record on, where 5.3.3 measures the
-    noise: nothing told a decay from what the record ends on. Where the
-    response holds no decay to read (:func:`room_parameters`), the level is
-    the one its verdict sets on both curves: ``+inf`` for a steady sound
-    that stops or separate arrivals, and for a sound that stops above its
-    background or sounds again after its decay, the higher of the tail and
-    the level of the decay it lacks or of the energy the later sound holds. A
-    response that ends in separate arrivals, with digital silence between
-    them, is integrated whole and nothing is added to it; on its reverberation
-    curve the level is ``+inf`` where no decay line could be fitted, as for a
+    range is read. On the
+    reverberation curve ``+inf`` says no decay line could be fitted, so no
+    range is evaluated; the early curve of such a response, unless it ends
+    in separate arrivals, is the whole of what was recorded, with nothing
+    added, and holds the level of what it holds from the start of the last
+    tenth of the record on, where 5.3.3 measures the noise: nothing told a
+    decay from what the record ends on. Where the response holds no decay to
+    read (:func:`room_parameters`), the level is the one its verdict sets on
+    both curves: ``+inf`` for a steady sound that stops or separate
+    arrivals, and for a sound that stops above its background or sounds
+    again after its decay, the higher of the tail and the level of the decay
+    it lacks or of the energy the later sound holds, and ``+inf`` in a band
+    that shows no decay line before the later sound. A response
+    that ends in separate arrivals, with digital silence between them, is
+    integrated whole and nothing is added to it; on its reverberation curve
+    the level is ``+inf`` where no decay line could be fitted, as for a
     single impulse, and where one could, the higher of that of the last
     arrival alone and, if the line stays above the noise of the last tenth
     to the end, that of the tail it would add past the end of the record,

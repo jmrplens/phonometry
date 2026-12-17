@@ -35,7 +35,7 @@ if _SCRIPTS not in sys.path:
 
 from generated_assets import NumericTolerance, numbers_within_tolerance
 
-from .metrics import limit
+from .metrics import is_exact, limit
 from .registry import Kind, deviation_places
 
 if TYPE_CHECKING:
@@ -198,13 +198,32 @@ def _check_problems(old: Mapping[str, Any], new: Mapping[str, Any]) -> list[str]
     # stored at coarser decimals than the writer now keeps differs from a fresh
     # one by more than a step and is rewritten, rather than kept because its
     # coarse step swallowed the move.
-    problems += _mapping_problems(
+    problems += _deviation_problems(where, old, new, precision)
+    problem = _number_problem(
+        f"{where}.scale", old.get("scale"), new.get("scale"), precision
+    )
+    if problem is not None:
+        problems.append(problem)
+    return problems
+
+
+def _deviation_problems(
+    where: str, old: Mapping[str, Any], new: Mapping[str, Any], precision: int
+) -> list[str]:
+    """Compare the deviation of one check at the precision it is shown at.
+
+    A closed form exact to machine rounding on both sides shows no digits of
+    its deviation, which are the CPU's: it holds while both deviations lie
+    within the limit, and only the word is published.
+    """
+    if is_exact(old) and is_exact(new):
+        return []
+    return _mapping_problems(
         f"{where}.deviation",
         old.get("deviation"),
         new.get("deviation"),
         deviation_places(precision, limit(new)),
     )
-    return problems
 
 
 def _without_point(window: Mapping[str, Any] | None) -> dict[str, Any] | None:

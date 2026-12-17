@@ -23,7 +23,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import LEVEL_SCALE, Basis, Outcome, exact, numeric, register
 
 _SII = "Speech intelligibility (ANSI S3.5-1997)"
 
@@ -36,7 +36,7 @@ _SII = "Speech intelligibility (ANSI S3.5-1997)"
 )
 def _chk_sii_band_importance_sum() -> Outcome:
     total = float(ph.speech.sii_procedure("one-third-octave").band_importance.sum())
-    return numeric(ref.ANSIS3_5_BAND_IMPORTANCE_SUM, total, 1e-9, places=6)
+    return exact(ref.ANSIS3_5_BAND_IMPORTANCE_SUM, total, places=6)
 
 
 @register(
@@ -48,8 +48,8 @@ def _chk_sii_band_importance_sum() -> Outcome:
 def _chk_sii_masking() -> Outcome:
     result = ph.speech.speech_intelligibility_index("normal")
     # The value SII.C computes, written to its 17 significant figures; the
-    # same arithmetic in double precision, so the limit is a numerical one.
-    return numeric(-1.6647168819743483, float(result.masking[1]), 1e-12, places=16)
+    # same arithmetic in double precision, so the limit is machine rounding.
+    return exact(-1.6647168819743483, float(result.masking[1]), places=16)
 
 
 @register(
@@ -62,10 +62,9 @@ def _chk_sii_disturbance_quiet() -> Outcome:
     # In quiet Di = max(Zi, Xi') = Xi' = -23.6 dB (Table 3) at 5000 Hz; an
     # energy-sum disturbance would read above the reference internal noise.
     result = ph.speech.sii.speech_intelligibility_index("normal")
-    return numeric(
+    return exact(
         ref.ANSIS3_5_DISTURBANCE_5000HZ,
         float(result.disturbance[15]),
-        1e-3,
         unit="dB",
         places=2,
     )
@@ -136,7 +135,7 @@ def _chk_sii_annex_c2_masking() -> Outcome:
 )
 def _chk_sii_standard_quiet() -> Outcome:
     result = ph.speech.speech_intelligibility_index("normal")
-    return numeric(ref.ANSIS3_5_STANDARD_QUIET, result.sii, 1e-6, places=8)
+    return exact(ref.ANSIS3_5_STANDARD_QUIET, result.sii, places=8)
 
 
 #: Half a unit of the third decimal the DevelopmentKit readme prints the SII to.
@@ -153,14 +152,15 @@ def _sii_official_case(
     published: float,
     importance: tuple[float, ...] | None = None,
     *,
-    tolerance: float = _PRINTED_SII,
+    tolerance: float | None = _PRINTED_SII,
     places: int = 3,
 ) -> Outcome:
     """Run one official ASA WG S3-79 ``.TST`` case against its published SII.
 
     The published results are printed to three decimals in the DevelopmentKit
     readme, hence the 5e-4 tolerance; the tests pin the same eight cases to the
-    full precision of the committee code.
+    full precision of the committee code. A *tolerance* of ``None`` judges a
+    value the row evaluates exactly at machine rounding.
     """
     result = ph.speech.sii.speech_intelligibility_index(
         np.array(speech),
@@ -169,6 +169,8 @@ def _sii_official_case(
         method=method,
         band_importance=None if importance is None else np.array(importance),
     )
+    if tolerance is None:
+        return exact(published, result.sii, places=places)
     return numeric(
         published,
         result.sii,
@@ -323,7 +325,7 @@ def _chk_sii_annex_c1() -> Outcome:
         ref.ANSIS3_5_ANNEX_C1_NOISE,
         (0.0,) * 6,
         0.50395550624999996,
-        tolerance=1e-12,
+        tolerance=None,
         places=16,
     )
 
@@ -359,7 +361,7 @@ def _chk_sii_annex_c1_level_distortion() -> Outcome:
 )
 def _chk_sii_critical_importance_sum() -> Outcome:
     total = float(ph.speech.sii_procedure("critical-band").band_importance.sum())
-    return numeric(ref.ANSIS3_5_CRITICAL_IMPORTANCE_SUM, total, 1e-9, places=6)
+    return exact(ref.ANSIS3_5_CRITICAL_IMPORTANCE_SUM, total, places=6)
 
 
 @register(
@@ -370,7 +372,7 @@ def _chk_sii_critical_importance_sum() -> Outcome:
 )
 def _chk_sii_equal_importance_sum() -> Outcome:
     total = float(ph.speech.sii_procedure("equally-contributing").band_importance.sum())
-    return numeric(ref.ANSIS3_5_EQUAL_IMPORTANCE_SUM, total, 1e-9, places=6)
+    return exact(ref.ANSIS3_5_EQUAL_IMPORTANCE_SUM, total, places=6)
 
 
 @register(
@@ -381,7 +383,7 @@ def _chk_sii_equal_importance_sum() -> Outcome:
 )
 def _chk_sii_octave_importance_sum() -> Outcome:
     total = float(ph.speech.sii_procedure("octave").band_importance.sum())
-    return numeric(ref.ANSIS3_5_OCTAVE_IMPORTANCE_SUM, total, 1e-9, places=6)
+    return exact(ref.ANSIS3_5_OCTAVE_IMPORTANCE_SUM, total, places=6)
 
 
 @register(
@@ -407,7 +409,7 @@ def _chk_sii_octave_matches_table3() -> Outcome:
             abs(float(octave.speech_spectrum[k]) - float(third.speech_spectrum[j])),
             abs(float(octave.internal_noise[k]) - float(third.internal_noise[j])),
         )
-    return numeric(0.0, worst, 1e-9, unit="dB", places=2)
+    return exact(0.0, worst, scale=LEVEL_SCALE, unit="dB", places=2)
 
 
 @register(
@@ -431,7 +433,7 @@ def _chk_sii_critical_table1() -> Outcome:
             abs(float(proc.speech_spectrum[i]) - speech),
             abs(float(proc.internal_noise[i]) - noise),
         )
-    return numeric(0.0, worst, 1e-9, places=4)
+    return exact(0.0, worst, scale=1.0, places=4)
 
 
 @register(
@@ -466,7 +468,7 @@ def _chk_sii_flat_cases() -> Outcome:
             np.full(n, speech), np.full(n, noise), method=method
         )
         worst = max(worst, abs(result.sii - committee))
-    return numeric(0.0, worst, 1e-12, places=16)
+    return exact(0.0, worst, scale=1.0, places=16)
 
 
 @register(
@@ -479,7 +481,7 @@ def _chk_sii_loud_spectrum() -> Outcome:
     from phonometry.speech.sii import standard_speech_spectrum
 
     value = float(standard_speech_spectrum("loud")[8])
-    return numeric(ref.ANSIS3_5_LOUD_1KHZ, value, 1e-9, unit="dB", places=2)
+    return exact(ref.ANSIS3_5_LOUD_1KHZ, value, unit="dB", places=2)
 
 
 # ---------------------------------------------------------------------------
@@ -513,10 +515,9 @@ def _stoi_speech_like(seed: int) -> np.ndarray:
 )
 def _chk_stoi_identity() -> Outcome:
     x = _stoi_speech_like(1)
-    return numeric(
+    return exact(
         1.0,
         ph.speech.stoi(x, x, ph.speech.objective_intelligibility._SAMPLE_RATE).value,
-        1e-6,
         places=6,
     )
 
@@ -530,7 +531,7 @@ def _chk_stoi_identity() -> Outcome:
 def _chk_estoi_identity() -> Outcome:
     x = _stoi_speech_like(1)
     fs = ph.speech.objective_intelligibility._SAMPLE_RATE
-    return numeric(1.0, ph.speech.stoi(x, x, fs, extended=True).value, 1e-6, places=6)
+    return exact(1.0, ph.speech.stoi(x, x, fs, extended=True).value, places=6)
 
 
 @register(

@@ -33,7 +33,7 @@ from typing import TYPE_CHECKING
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, count, numeric, register
+from ..registry import Basis, Outcome, count, exact, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.vibration.human.signal_burst import (
@@ -255,10 +255,9 @@ def _chk_low_frequency_frequency() -> Outcome:
 )
 def _chk_fall_time() -> Outcome:
     """The 1/(5 f2) of 12.13, which is 2 ms for the 100 Hz upper corner."""
-    return numeric(
+    return exact(
         2e-3,
         ph.vibration.SAWTOOTH_BURST_TESTS["whole-body"].max_fall_time_s,
-        1e-6,
         unit="s",
         places=6,
     )

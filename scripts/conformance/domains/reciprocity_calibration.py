@@ -53,6 +53,7 @@ from ..registry import (
     Outcome,
     cell_print,
     count,
+    exact,
     numeric,
     record,
     register,
@@ -164,7 +165,8 @@ def _worst_relative(computed: np.ndarray, true: np.ndarray) -> float:
     _IEC61094,
     "IEC 61094-2:2009 Table A.1",
     "Gerber's E_V by the full solution, 96 entries at R = 0.2, 0.5 and 1, X = 1 to 800",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.CLAUSE,
+    clause="IEC 61094-2:2009 Annex A, Table A.1 to 0.000 01",
 )
 def _chk_table_a1() -> Outcome:
     """The real and imaginary parts at 16 values of X and three ratios, to the
@@ -191,7 +193,8 @@ def _chk_table_a1() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 Formula (A.2)",
     "Modulus of the approximation against Table A.1 where A.2 states 0.01 %, X > 5",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.CLAUSE,
+    clause="IEC 61094-2:2009 Formula (A.2), 0.01 %",
 )
 def _chk_approximation() -> Outcome:
     """The three-term series, at the 33 entries with X above 5."""
@@ -291,7 +294,7 @@ def _capillary_grid() -> tuple[
 def _chk_capillary_formulas() -> Outcome:
     """Z_a,C = Z_a,t tanh(gamma l_C), with gamma Z_a,t and gamma/Z_a,t from
     (B.2) and (B.3) and the Bessel functions of complex argument, evaluated
-    here with the same Annex F air and compared at a numerical tolerance.
+    here with the same Annex F air and compared at machine rounding.
     """
     frequencies, _printed, computed, tubes = _capillary_grid()
     gas = _air()
@@ -336,12 +339,12 @@ def _chk_capillary_formulas() -> Outcome:
             worst,
             float(np.max(np.abs(computed[:, column] - formula) / np.abs(formula))),
         )
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=1.0,
         places=3,
-        expected_label="Formulas (B.1) to (B.3), 186 x 6 entries, relative +/-1e-12",
+        expected_label="Formulas (B.1) to (B.3), 186 x 6 entries",
         computed_label=f"max relative deviation {residue_text(worst, spec='.2e')}",
     )
 
@@ -560,10 +563,10 @@ def _chk_formula_7() -> Outcome:
         acoustic_transfer_impedances=acoustic,
     )
     worst = _worst_relative(result.sensitivity_v_per_pa, true)
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=1.0,
         places=12,
         expected_label="the three sensitivities at all 8 frequencies",
         computed_label=f"max relative deviation {residue_text(worst, spec='.2e')}",
@@ -588,10 +591,10 @@ def _chk_formula_8() -> Outcome:
         sensitivity_ratio=true[0] / true[1],
     )
     worst = _worst_relative(result.sensitivity_v_per_pa, true[:2])
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=1.0,
         places=12,
         expected_label="both sensitivities at all 8 frequencies",
         computed_label=f"max relative deviation {residue_text(worst, spec='.2e')}",
@@ -610,7 +613,14 @@ def _chk_formula_3_4() -> Outcome:
     Z_a,0 = rho c/S_0, the excess volumes of the front cavities (kappa p_s)
     and the two equivalent volumes (kappa_r p_s,r). It is not Formula (3) as
     printed, which holds the gas by kappa p_s: for the air of Annex F rho c0**2
-    and kappa p_s differ by 3.4e-4, 30 times this tolerance.
+    and kappa p_s differ by 3.4e-4.
+
+    With a_i = omega Z_a,0 C_i for the lumped compliances C_i of each end and
+    a line of length l, lossless Formula (4) is exactly
+    Z_a,0/(j[(a_1 + a_2) cos kl + (1 - a_1 a_2) sin kl]), which tends to
+    1/(j omega (C_1 + C_2 + S l/(rho c^2))) as kl goes to 0. The row keeps the
+    terms in (kl)^2 that limit neglects, 3.4e-6 of the value at 20 Hz, so it
+    holds the line at machine rounding.
     """
     mics = _microphones()
     coupler = metrology.PlaneWaveCoupler(length_m=7.5e-3, diameter_m=18.6e-3)
@@ -621,23 +631,36 @@ def _chk_formula_3_4() -> Outcome:
     area = math.pi * 0.0093**2
     depth = mics[0].front_cavity_depth_m
     kappa_r = gas.heat_capacity_ratio
-    compliance = (
-        area * (7.5e-3 + 2 * depth) / (gas.density * gas.speed_of_sound**2)
-        + 2
-        * (mics[0].front_cavity_volume_m3 - area * depth)
-        / (gas.heat_capacity_ratio * _CONDITIONS["static_pressure_pa"])
-        + (_equivalent_volume(mics[0], 20.0) + _equivalent_volume(mics[1], 20.0))
-        / (kappa_r * _CONDITIONS["static_pressure_pa"])
+    static = _CONDITIONS["static_pressure_pa"]
+    omega = 2.0 * math.pi * 20.0
+    line = 7.5e-3 + 2 * depth
+    kl = omega / gas.speed_of_sound * line
+    z0 = gas.density * gas.speed_of_sound / area
+    ends = [
+        omega
+        * z0
+        * (
+            (mic.front_cavity_volume_m3 - area * depth)
+            / (gas.heat_capacity_ratio * static)
+            + _equivalent_volume(mic, 20.0) / (kappa_r * static)
+        )
+        for mic in mics[:2]
+    ]
+    expected = z0 / (
+        1j
+        * (
+            (ends[0] + ends[1]) * math.cos(kl)
+            + (1.0 - ends[0] * ends[1]) * math.sin(kl)
+        )
     )
-    expected = 1.0 / (2j * math.pi * 20.0 * compliance)
     deviation = abs(complex(z.adiabatic_impedance_pa_s_m3[0]) / expected - 1.0)
-    return numeric(
+    return exact(
         0.0,
         deviation,
-        1e-5,
+        scale=1.0,
         places=8,
-        expected_label="the compliances of the line, rho c**2, to (k l0)**2",
-        computed_label=f"relative deviation {deviation:.2e}",
+        expected_label="the compliances of the line, rho c**2, with its (k l0)**2 terms",
+        computed_label=f"relative deviation {residue_text(deviation, spec='.2e')}",
     )
 
 
@@ -648,15 +671,21 @@ def _chk_formula_3_4() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_formula_a1() -> Outcome:
-    """At 1e-6 Hz the cavity is isothermal and Delta_H = kappa; at 1 MHz it
+    """At 1e-12 Hz the cavity is isothermal and Delta_H = kappa; at 100 MHz it
     tends to adiabatic, where Formula (A.1) is evaluated here with E_V from
-    Formula (A.2), the series in S = (1 - j)/(2 sqrt(pi X)) whose next term
-    is of order 1e-11 there. Both are held at a numerical tolerance.
+    Formula (A.2), the series in S = (1 - j)/(2 sqrt(pi X)).
+
+    What either limit neglects is below machine rounding there. Re E_V falls
+    as X^2 and Im E_V as X (4.8e-12 and 1.9e-6 at 1e-6 Hz), and the modulus
+    of Delta_H/kappa takes the first to first order and the second squared,
+    so at 1e-12 Hz both leave a term near 1e-24. The series of (A.2) stops at
+    S^3, and its next term goes as |S|^4 = 1/(2 pi X)^2: it moves Delta_H by
+    3.1e-15 at 1 MHz and by 1e4 times less at 100 MHz.
     """
     coupler = _large_volume()
     gas = _air()
     heat = metrology.heat_conduction_correction(
-        [1.0e-6, 1.0e6],
+        [1.0e-12, 1.0e8],
         volume_m3=coupler.cavity_volume_m3,
         surface_area_m2=coupler.cavity_surface_m2,
         length_to_diameter_ratio=coupler.length_m / coupler.diameter_m,
@@ -665,7 +694,7 @@ def _chk_formula_a1() -> Outcome:
     kappa = gas.heat_capacity_ratio
     ratio = coupler.length_m / coupler.diameter_m
     length = coupler.cavity_volume_m3 / coupler.cavity_surface_m2
-    x = 1.0e6 * length**2 / (kappa * gas.thermal_diffusivity)
+    x = 1.0e8 * length**2 / (kappa * gas.thermal_diffusivity)
     s = (1.0 - 1.0j) / (2.0 * math.sqrt(math.pi * x))
     d1 = (math.pi * ratio**2 + 8.0 * ratio) / (math.pi * (2.0 * ratio + 1.0) ** 2)
     d2 = (ratio**3 - 6.0 * ratio**2) / (
@@ -676,14 +705,12 @@ def _chk_formula_a1() -> Outcome:
     low = abs(complex(heat.volume_factor[0])) / kappa - 1.0
     high = abs(complex(heat.volume_factor[1]) / adiabatic - 1.0)
     worst = max(abs(low), high)
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=1.0,
         places=13,
-        expected_label=(
-            "kappa at 1e-6 Hz; Formulas (A.1) and (A.2) at 1 MHz; relative +/-1e-9"
-        ),
+        expected_label="kappa at 1e-12 Hz; Formulas (A.1) and (A.2) at 100 MHz",
         computed_label=f"max relative deviation {residue_text(worst, spec='.2e')}",
     )
 
@@ -692,7 +719,8 @@ def _chk_formula_a1() -> Outcome:
     _IEC61094,
     "IEC 61094-2:2009 Formulas (3) and (A.1) with Table A.1",
     "Heat-conducting transfer impedance of a large-volume coupler of R = 0.5 at the X = 2 and X = 20 of Table A.1, at 23 °C and at 20 °C, 95 kPa",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.CLAUSE,
+    clause="IEC 61094-2:2009 Annex A, Table A.1 to 0.000 01",
 )
 def _chk_large_volume_heat() -> Outcome:
     """Z''_a,12 against Formula (3) with Delta_H = kappa/(1 + (kappa - 1) E_V)
@@ -801,10 +829,10 @@ def _chk_plane_wave_losses() -> Outcome:
         worst = max(
             worst, abs(complex(z.heat_conducting_impedance_pa_s_m3[0]) * inverse - 1.0)
         )
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=1.0,
         places=12,
         expected_label="Formulas (4), (A.3), (A.4) and (A.5) at 3 frequencies",
         computed_label=f"max relative deviation {residue_text(worst, spec='.2e')}",
@@ -920,11 +948,9 @@ def _chk_step_1() -> Outcome:
     """
     attenuation = metrology.reciprocity_air_attenuation([1000.0], **_CONDITIONS)
     expected = float(_air().composition["water_vapor_mole_fraction"])
-    return numeric(
+    return exact(
         expected,
         attenuation.water_vapor_mole_fraction,
-        1e-12,
-        rel=True,
         places=8,
         expected_label=f"{expected:.8f}, the x_w of IEC 61094-2 Annex F",
     )
@@ -995,10 +1021,10 @@ def _chk_formula_8_free_field() -> Outcome:
         **_CONDITIONS,
     )
     worst = _worst_relative(result.sensitivity_v_per_pa, true)
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=1.0,
         places=12,
         expected_label="the three complex sensitivities at all 6 frequencies",
         computed_label=f"max relative deviation {residue_text(worst, spec='.2e')}",
@@ -1024,10 +1050,10 @@ def _chk_formula_9_free_field() -> Outcome:
         **_CONDITIONS,
     )
     worst = _worst_relative(result.sensitivity_v_per_pa, true[:2])
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=1.0,
         places=12,
         expected_label="both complex sensitivities at all 6 frequencies",
         computed_label=f"max relative deviation {residue_text(worst, spec='.2e')}",
@@ -1048,7 +1074,7 @@ def _chk_acoustic_centre() -> Outcome:
     alpha = 0.05
     pressures = np.exp(-alpha * distances) / (distances - 0.004)
     centre = metrology.acoustic_center(distances, pressures, attenuation_np_per_m=alpha)
-    return numeric(4.0, 1000.0 * centre.position_m, 1e-9, unit="mm", places=6)
+    return exact(4.0, 1000.0 * centre.position_m, scale=500.0, unit="mm", places=6)
 
 
 @register(

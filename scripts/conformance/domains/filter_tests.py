@@ -53,7 +53,17 @@ from phonometry.filters.compliance import (
     _test_frequencies,
 )
 
-from ..registry import Basis, Outcome, count, numeric, record, register, residue_text
+from ..registry import (
+    LEVEL_SCALE,
+    Basis,
+    Outcome,
+    count,
+    exact,
+    numeric,
+    record,
+    register,
+    residue_text,
+)
 
 _FILTER_TESTS = (
     "Band-filter pattern evaluation and periodic tests (IEC 61260-2, IEC 61260-3)"
@@ -285,7 +295,7 @@ def _chk_ideal_bandwidth() -> Outcome:
     computed = 10.0 * math.log10(b_e / _reference_bandwidth(fraction))
     x = math.log(_G) / (fraction * points)
     expected = 10.0 * math.log10(math.tanh(x / 2.0) / (x / 2.0))
-    return numeric(expected, computed, 1e-12, unit="dB", places=6)
+    return exact(expected, computed, scale=4.3429448190325175, unit="dB", places=6)
 
 
 @register(
@@ -299,15 +309,13 @@ def _chk_ideal_summation() -> Outcome:
     edge = _summation_deviation(
         np.array([[math.inf], [_HALF_POWER_DB], [_HALF_POWER_DB]])
     )[0]
-    return numeric(
+    return exact(
         0.0,
         max(abs(inside), abs(edge)),
-        1e-12,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=6,
-        computed_label=(
-            f"max |Delta P| {residue_text(max(abs(inside), abs(edge)), 'dB', '.1e')}"
-        ),
+        computed_label=f"max |Delta P| {residue_text(max(abs(inside), abs(edge)), 'dB', '.1e')}",
     )
 
 

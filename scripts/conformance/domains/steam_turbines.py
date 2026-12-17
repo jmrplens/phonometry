@@ -36,7 +36,7 @@ from reference_data import steam_turbines as oracle
 
 from phonometry import emission
 
-from ..registry import Basis, Outcome, numeric, record, register
+from ..registry import LEVEL_SCALE, Basis, Outcome, exact, numeric, record, register
 
 _TURBINES = "Steam turbine sets (IEC 61063)"
 
@@ -170,7 +170,7 @@ def _chk_equation_one() -> Outcome:
             for length, width, height in _LARGE_SET
         ]
     )
-    return numeric(faces + ends + steps, surface.area, 1e-9, unit="m2", places=3)
+    return exact(faces + ends + steps, surface.area, unit="m2", places=3)
 
 
 @register(
@@ -198,13 +198,13 @@ def _chk_figure_a3() -> Outcome:
         )
         for ratio in ratios
     )
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=3,
-        expected_label="max abs(K - 10 lg[1 + 4/(A/S)]) <= 1e-9 dB at 9 values of A/S",
+        expected_label="max abs(K - 10 lg[1 + 4/(A/S)]) at 9 values of A/S",
     )
 
 
@@ -323,7 +323,7 @@ def _chk_printed_limits() -> Outcome:
     k = oracle.IEC61063_K_LIMIT_DB
     effect = oracle.IEC61063_OVERHEAD_EFFECT_DB
     check = emission.check_turbine_test_environment
-    exact = overhead(at_effect(effect))
+    exact_value = overhead(at_effect(effect))
     beyond = overhead(at_effect(effect + tiny))
     judged = {
         "4.2 at 3 dB": not upper(criterion),
@@ -336,11 +336,11 @@ def _chk_printed_limits() -> Outcome:
         ).wind_ok,
         "A.3.3 at 7 dB": check(environmental_correction=k).passes,
         "A.3.3 above 7 dB": not check(environmental_correction=k + tiny).passes,
-        "7.2.2 at 1.0 dB": exact.overhead_level_difference is not None
+        "7.2.2 at 1.0 dB": exact_value.overhead_level_difference is not None
         and math.isclose(
-            exact.overhead_level_difference, effect, rel_tol=0.0, abs_tol=1e-12
+            exact_value.overhead_level_difference, effect, rel_tol=0.0, abs_tol=1e-12
         )
-        and bool(exact.overhead_may_be_deleted),
+        and bool(exact_value.overhead_may_be_deleted),
         "7.2.2 above 1.0 dB": not beyond.overhead_may_be_deleted,
     }
     printed = dict.fromkeys(judged, 1.0)

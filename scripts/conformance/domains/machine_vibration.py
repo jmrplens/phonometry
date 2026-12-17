@@ -27,7 +27,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, count, numeric, register
+from ..registry import Basis, Outcome, count, exact, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.vibration.machinery.evaluation import (
@@ -124,7 +124,7 @@ def _chk_zone_factor(zone: BoundedZone) -> Outcome:
             **common,
         )
     )
-    return numeric(_PRINTED_FACTORS[zone], limit / reference, 1e-9, places=4)
+    return exact(_PRINTED_FACTORS[zone], limit / reference, places=4)
 
 
 def _register_zone_factors() -> None:
@@ -201,7 +201,7 @@ def _chk_criterion_plateau() -> Outcome:
         )
     )
     deviation = float(np.max(np.abs(values - _V_A)))
-    return numeric(0.0, deviation, 1e-9, unit="mm/s", places=12)
+    return exact(0.0, deviation, scale=1.0, unit="mm/s", places=12)
 
 
 @register(
@@ -222,7 +222,7 @@ def _chk_low_slope() -> Outcome:
         )
     )
     slope = 20.0 * np.log10(values[1] / values[0])
-    return numeric(20.0 * math.log10(2.0), float(slope), 1e-12, unit="dB", places=13)
+    return exact(20.0 * math.log10(2.0), float(slope), unit="dB", places=13)
 
 
 @register(
@@ -243,7 +243,7 @@ def _chk_high_slope() -> Outcome:
         )
     )
     slope = 20.0 * np.log10(values[0] / values[1])
-    return numeric(20.0 * math.log10(2.0), float(slope), 1e-12, unit="dB", places=13)
+    return exact(20.0 * math.log10(2.0), float(slope), unit="dB", places=13)
 
 
 # ---------------------------------------------------------------------------
@@ -328,7 +328,7 @@ def _chk_alarm_offset() -> Outcome:
     """The clause sets it a quarter of the upper limit of zone B above."""
     upper = 4.5
     offset = ph.vibration.alarm_limit(1.0, upper) - 1.0
-    return numeric(_PRINTED_CHANGE_FRACTION, offset / upper, 1e-9, places=4)
+    return exact(_PRINTED_CHANGE_FRACTION, offset / upper, places=4)
 
 
 @register(
@@ -341,7 +341,7 @@ def _chk_alarm_ceiling() -> Outcome:
     """However high the baseline climbs, 1.25 times the limit is the cap."""
     upper = 4.5
     capped = ph.vibration.alarm_limit(1000.0, upper)
-    return numeric(_PRINTED_HEADROOM, capped / upper, 1e-9, places=4)
+    return exact(_PRINTED_HEADROOM, capped / upper, places=4)
 
 
 @register(
@@ -353,9 +353,7 @@ def _chk_alarm_ceiling() -> Outcome:
 def _chk_trip_ceiling() -> Outcome:
     """5.4.2 gives no absolute value and gives this ceiling instead."""
     upper = 7.1
-    return numeric(
-        _PRINTED_HEADROOM, ph.vibration.trip_limit(upper) / upper, 1e-9, places=4
-    )
+    return exact(_PRINTED_HEADROOM, ph.vibration.trip_limit(upper) / upper, places=4)
 
 
 @register(
@@ -377,7 +375,7 @@ def _chk_significant_change() -> Outcome:
             high = middle
         else:
             low = middle
-    return numeric(_PRINTED_CHANGE_FRACTION, high, 1e-9, places=4)
+    return exact(_PRINTED_CHANGE_FRACTION, high, places=4)
 
 
 # ---------------------------------------------------------------------------
@@ -448,10 +446,6 @@ _PRINTED_GEAR_CLASSES: dict[tuple[str, str], tuple[float, float, float | None]] 
     ("IV", "b_low"): (125.0, 12.5, None),
     ("IV", "b_high"): (200.0, 20.0, None),
 }
-
-#: The plateaus of the rating curves are the rating number itself, which the
-#: library's curve reproduces to a numerical tolerance.
-_GEAR_TOLERANCE = 1e-9
 
 
 def _chk_gear_zone_row(
@@ -540,7 +534,7 @@ def _chk_gear_displacement_slope() -> Outcome:
     at_corner = ph.vibration.gear_shaft_displacement_limit(corner, rating=80.0)
     a_decade_up = ph.vibration.gear_shaft_displacement_limit(10.0 * corner, rating=80.0)
     fall = 20.0 * math.log10(float(at_corner) / float(a_decade_up))
-    return numeric(10.0, fall, 1e-9, unit="dB", places=4)
+    return exact(10.0, fall, unit="dB", places=4)
 
 
 @register(
@@ -556,12 +550,8 @@ def _chk_gear_displacement_plateau() -> Outcome:
     values = np.asarray(
         ph.vibration.gear_shaft_displacement_limit(freqs, rating=rating)
     )
-    return numeric(
-        0.0,
-        float(np.max(np.abs(values - rating))),
-        _GEAR_TOLERANCE,
-        unit="um",
-        places=4,
+    return exact(
+        0.0, float(np.max(np.abs(values - rating))), scale=1.0, unit="um", places=4
     )
 
 
@@ -581,7 +571,7 @@ def _chk_gear_velocity_slope() -> Outcome:
         20.0 * math.log10(rating / float(below)),
         20.0 * math.log10(rating / float(above)),
     ]
-    return numeric(14.0, max(falls), 1e-9, unit="dB", places=4)
+    return exact(14.0, max(falls), unit="dB", places=4)
 
 
 @register(
@@ -595,12 +585,8 @@ def _chk_gear_velocity_plateau() -> Outcome:
     rating = 12.5
     freqs = np.array([45.0, 100.0, 500.0, 1000.0, 1590.0])
     values = np.asarray(ph.vibration.gear_housing_velocity_limit(freqs, rating=rating))
-    return numeric(
-        0.0,
-        float(np.max(np.abs(values - rating))),
-        _GEAR_TOLERANCE,
-        unit="mm/s",
-        places=4,
+    return exact(
+        0.0, float(np.max(np.abs(values - rating))), scale=1.0, unit="mm/s", places=4
     )
 
 

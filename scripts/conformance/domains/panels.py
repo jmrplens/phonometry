@@ -19,7 +19,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, bounded, exact, numeric, register
 
 _PANEL = "Panel & aperture sound insulation (Bies / Hopkins / Cremer)"
 
@@ -36,7 +36,7 @@ def _chk_mass_law_octave_slope() -> Outcome:
     z0 = ph.materials.ABSORBER_AIR.density * ph.materials.ABSORBER_AIR.speed_of_sound
     q = math.pi * 500.0 * 20.0 / z0
     expected = 10.0 * math.log10((1.0 + (2.0 * q) ** 2) / (1.0 + q**2))
-    return numeric(expected, hi - lo, 1e-9, unit="dB", places=6)
+    return exact(expected, hi - lo, unit="dB", places=6)
 
 
 @register(
@@ -51,7 +51,7 @@ def _chk_mass_law_mass_slope() -> Outcome:
     z0 = ph.materials.ABSORBER_AIR.density * ph.materials.ABSORBER_AIR.speed_of_sound
     q = math.pi * 500.0 * 20.0 / z0
     expected = 10.0 * math.log10((1.0 + (2.0 * q) ** 2) / (1.0 + q**2))
-    return numeric(expected, hi - lo, 1e-9, unit="dB", places=6)
+    return exact(expected, hi - lo, unit="dB", places=6)
 
 
 @register(
@@ -63,7 +63,7 @@ def _chk_mass_law_mass_slope() -> Outcome:
 def _chk_field_incidence_correction() -> Outcome:
     n = float(ph.building.mass_law_transmission_loss(500.0, 20.0, incidence="normal"))
     fld = float(ph.building.mass_law_transmission_loss(500.0, 20.0, incidence="field"))
-    return numeric(5.5, n - fld, 1e-4, unit="dB")
+    return exact(5.5, n - fld, unit="dB")
 
 
 @register(
@@ -88,7 +88,7 @@ def _chk_coincidence_frequency_glass() -> Outcome:
 )
 def _chk_plate_point_impedance() -> Outcome:
     z = ph.vibration.infinite_plate_impedance(1.0e4, 10.0)
-    return numeric(8.0 * math.sqrt(1.0e4 * 10.0), z, 1e-6, unit="N.s/m")
+    return exact(8.0 * math.sqrt(1.0e4 * 10.0), z, unit="N.s/m")
 
 
 @register(
@@ -99,7 +99,7 @@ def _chk_plate_point_impedance() -> Outcome:
 )
 def _chk_beam_mobility_phase() -> Outcome:
     y = complex(ph.vibration.infinite_beam_mobility(137.0, 200.0, 5.0))
-    return numeric(-45.0, math.degrees(math.atan2(y.imag, y.real)), 1e-6, unit="deg")
+    return exact(-45.0, math.degrees(math.atan2(y.imag, y.real)), unit="deg")
 
 
 @register(
@@ -110,7 +110,7 @@ def _chk_beam_mobility_phase() -> Outcome:
 )
 def _chk_radiation_above_coincidence() -> Outcome:
     res = ph.vibration.radiation_efficiency([4000.0], 1.5, 1.25, 2000.0)
-    return numeric(1.0 / math.sqrt(1.0 - 0.5), float(res.radiation_efficiency[0]), 1e-9)
+    return exact(1.0 / math.sqrt(1.0 - 0.5), float(res.radiation_efficiency[0]))
 
 
 @register(
@@ -140,7 +140,7 @@ def _chk_double_wall_low_frequency() -> Outcome:
         ).transmission_loss[0]
     )
     ml = float(ph.building.mass_law_transmission_loss(0.5 * f0, 24.32))
-    return numeric(ml, dw, 1e-6, unit="dB")
+    return exact(ml, dw, unit="dB")
 
 
 @register(
@@ -151,10 +151,11 @@ def _chk_double_wall_low_frequency() -> Outcome:
 )
 def _chk_composite_open_area_limit() -> Outcome:
     # The 60 dB wall around the opening still transmits 0.99e-6 of the power,
-    # which takes 10 lg(1 + 0.99e-4) = 0.0004 dB off the cap: well inside the
-    # numerical tolerance the closed form is held to.
+    # which takes exactly 10 lg(1 + 0.99e-4) = 0.0004 dB off the cap
+    # 10 lg(S/Sa); the row keeps that term.
     r = float(ph.building.composite_transmission_loss([0.99, 0.01], [60.0, 0.0]))
-    return numeric(10.0 * math.log10(1.0 / 0.01), r, 0.001, unit="dB")
+    neglected = 10.0 / math.log(10.0) * math.log1p(0.99e-6 / 0.01)
+    return exact(10.0 * math.log10(1.0 / 0.01) - neglected, r, unit="dB")
 
 
 @register(
@@ -279,6 +280,16 @@ def _chk_heckl_recovery_constant() -> Outcome:
     "Vigran Eq. (6.111) / Bies Eq. (7.38)",
     "Orthotropic diffuse integral below fc1 vs its exact mass-law form",
     basis=Basis.CLOSED_FORM,
+    bound=(
+        "the stiffness the mass-law form neglects, at most 2 (f/fc1)^2 of tau, "
+        "and quad's default absolute targets of 1.49e-8 on the two nested "
+        "integrals, carried to decibels"
+    ),
+    bound_es=(
+        "la rigidez que desprecia la forma de la ley de masa, a lo sumo "
+        "2 (f/fc1)^2 de tau, y los objetivos absolutos por defecto de quad, "
+        "1.49e-8, sobre las dos integrales anidadas, llevados a decibelios"
+    ),
 )
 def _chk_orthotropic_mass_law_integral() -> Outcome:
     mass, f, angle = 7.5, 50.0, 78.0
@@ -294,7 +305,20 @@ def _chk_orthotropic_mass_law_integral() -> Outcome:
     q = 2.0 * math.pi * f * mass / (2.0 * 1.205 * 343.0)
     u = math.sin(math.radians(angle)) ** 2
     tau = math.log((1.0 + q**2) / (1.0 + q**2 * (1.0 - u))) / q**2
-    return numeric(-10.0 * math.log10(tau), tl, 1e-6, unit="dB", places=6)
+    # The wall impedance keeps 1 - (f/fc)^2 x^2 of its mass term, which moves
+    # tau by at most 2 (f/fc1)^2 of itself. The library integrates the inner
+    # angle for every azimuth and then the azimuth, each to quad's default
+    # absolute target of 1.49e-8, so tau = (2/pi) times the outer integral is
+    # good to 1.49e-8 (1 + 2/pi).
+    stiffness = 2.0 * (f / 4.0e5) ** 2
+    quadrature = 1.49e-8 * (1.0 + 2.0 / math.pi) / tau
+    return bounded(
+        -10.0 * math.log10(tau),
+        tl,
+        bound=10.0 / math.log(10.0) * (stiffness + quadrature),
+        unit="dB",
+        places=6,
+    )
 
 
 @register(
@@ -327,6 +351,14 @@ def _chk_hopkins_table_a2_products() -> Outcome:
     "Hopkins Eq. 4.99/4.101 (Gomperts slit)",
     "Transmission maximum at first resonance",
     basis=Basis.CLOSED_FORM,
+    bound=(
+        "the bounded minimiser's stopping rule on both sides, within "
+        "2 (sqrt(eps) |f| + xatol/3) of each maximum, xatol = 1e-7 Hz"
+    ),
+    bound_es=(
+        "la regla de parada del minimizador acotado en los dos lados, a menos "
+        "de 2 (sqrt(eps) |f| + xatol/3) de cada máximo, xatol = 1e-7 Hz"
+    ),
 )
 def _chk_slit_resonance() -> Outcome:
     from scipy.optimize import minimize_scalar
@@ -358,4 +390,8 @@ def _chk_slit_resonance() -> Outcome:
     peak = minimize_scalar(
         lambda f: -lib(f), bounds=(fr - 50, fr + 50), method="bounded", options=opts
     ).x
-    return numeric(expected, peak, 1e-4, unit="Hz", places=6)
+    # The bounded minimiser stops once its bracket lies within
+    # 2 (sqrt(2.2e-16) |f| + xatol/3) of its best point, and each side stops
+    # on its own.
+    stop = 2.0 * (math.sqrt(2.2e-16) * abs(expected) + opts["xatol"] / 3.0)
+    return bounded(expected, peak, bound=2.0 * stop, unit="Hz", places=6)

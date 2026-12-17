@@ -17,7 +17,7 @@ from scipy import special
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, exact, register
 
 _ELECTROACOUSTICS = "Electroacoustics"
 
@@ -30,10 +30,9 @@ _ELECTROACOUSTICS = "Electroacoustics"
 )
 def _chk_piston_resistance() -> Outcome:
     # At x = 2 the form is 1 - J1(2), evaluated unrounded.
-    return numeric(
+    return exact(
         1.0 - float(special.j1(2.0)),
         float(ph.electroacoustics.piston_resistance(2.0)),
-        1e-9,
         places=10,
     )
 
@@ -46,10 +45,9 @@ def _chk_piston_resistance() -> Outcome:
 )
 def _chk_piston_reactance() -> Outcome:
     # At x = 2 the form is H1(2), the Struve function, evaluated unrounded.
-    return numeric(
+    return exact(
         float(special.struve(1, 2.0)),
         float(ph.electroacoustics.piston_reactance(2.0)),
-        1e-9,
         places=10,
     )
 
@@ -61,12 +59,15 @@ def _chk_piston_reactance() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_piston_resistance_limit() -> Outcome:
+    # R1(x) = 1 - 2 J1(x)/x = x^2/8 - x^4/192 + x^6/9216 - x^8/737280 + ...,
+    # an alternating series of falling terms: the limit (ka)^2/2 = x^2/8 and
+    # the two terms after it are kept, and the rest, at most
+    # x^8/737280 = 3.5e-20, is below machine rounding of 5e-5.
     ka = 0.01
-    return numeric(
-        ka**2 / 2.0,
-        float(ph.electroacoustics.piston_resistance(2.0 * ka)),
-        1e-4,
-        rel=True,
+    x = 2.0 * ka
+    return exact(
+        x**2 / 8.0 - x**4 / 192.0 + x**6 / 9216.0,
+        float(ph.electroacoustics.piston_resistance(x)),
         places=8,
     )
 
@@ -79,9 +80,7 @@ def _chk_piston_resistance_limit() -> Outcome:
 )
 def _chk_piston_radiation_mass() -> Outcome:
     res = ph.electroacoustics.radiating_piston(0.1, [100.0], density=1.206)
-    return numeric(
-        8.0 * 1.206 * 0.1**3 / 3.0, res.radiation_mass, 1e-9, unit="kg", places=8
-    )
+    return exact(8.0 * 1.206 * 0.1**3 / 3.0, res.radiation_mass, unit="kg", places=8)
 
 
 @register(
@@ -93,7 +92,7 @@ def _chk_piston_radiation_mass() -> Outcome:
 def _chk_piston_directivity_null() -> Outcome:
     # ka sin(theta) = 3.8317 at ka = 3.8317, theta = pi/2.
     d = float(ph.electroacoustics.piston_directivity(3.8317059702075125, math.pi / 2.0))
-    return numeric(0.0, d, 1e-6, places=8)
+    return exact(0.0, d, scale=1.0, places=8)
 
 
 #: Tolerance of the directivity-index row, dB. The book prints no figure for
@@ -123,12 +122,8 @@ def _chk_piston_directivity_index() -> Outcome:
         (-1.0) ** m * ka ** (2 * m) / (math.factorial(m + 1) * math.factorial(m + 2))
         for m in range(6)
     )
-    return numeric(
-        -10.0 * math.log10(ratio),
-        float(res.directivity_index[0]),
-        _DIRECTIVITY_INDEX_TOLERANCE_DB,
-        unit="dB",
-        places=10,
+    return exact(
+        -10.0 * math.log10(ratio), float(res.directivity_index[0]), unit="dB", places=10
     )
 
 
@@ -140,7 +135,7 @@ def _chk_piston_directivity_index() -> Outcome:
 )
 def _chk_feedback_omnidirectional() -> Outcome:
     res = ph.electroacoustics.feedback_stability(-6.0, 76.0, 80.0)
-    return numeric(80.0 - 4.0, res.max_level_at_microphone, 1e-9, unit="dB", places=6)
+    return exact(80.0 - 4.0, res.max_level_at_microphone, unit="dB", places=6)
 
 
 @register(
@@ -153,7 +148,7 @@ def _chk_feedback_cardioid() -> Outcome:
     res = ph.electroacoustics.feedback_stability(
         -6.0, 78.0, 80.0, microphone_directivity=-2.0
     )
-    return numeric(80.0 - 2.0, res.max_level_at_microphone, 1e-9, unit="dB", places=6)
+    return exact(80.0 - 2.0, res.max_level_at_microphone, unit="dB", places=6)
 
 
 @register(
@@ -163,10 +158,9 @@ def _chk_feedback_cardioid() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_open_microphone_correction() -> Outcome:
-    return numeric(
+    return exact(
         10.0 * math.log10(4.0),
         ph.electroacoustics.open_microphone_correction(4),
-        1e-12,
         unit="dB",
         places=6,
     )

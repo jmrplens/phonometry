@@ -62,10 +62,12 @@ from phonometry.noise_control.enclosure_insulation import (
 )
 
 from ..registry import (
+    LEVEL_SCALE,
     Basis,
     Outcome,
     cell_print,
     count,
+    exact,
     mask,
     numeric,
     record,
@@ -119,10 +121,10 @@ def _chk_sound_power_insulation_is_a_difference() -> Outcome:
         _SOURCE + 7.5, with_enclosure + 7.5, frequencies=_BANDS
     )
     worst = float(np.max(np.abs(plain.insulation - shifted.insulation)))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=LEVEL_SCALE,
         unit="dB",
         computed_label=f"max absolute difference {worst:.3f} dB over 18 bands",
     )
@@ -144,7 +146,7 @@ def _chk_estimated_insulation_identity() -> Outcome:
         _SOURCE, _SOURCE - insulation, frequencies=_BANDS
     )
     assert res.a_weighted_insulation is not None
-    return numeric(res.a_weighted_insulation, estimate, 1e-9, unit="dB")
+    return exact(res.a_weighted_insulation, estimate, unit="dB")
 
 
 @register(
@@ -158,7 +160,7 @@ def _chk_estimated_insulation_zero() -> Outcome:
     estimate = ph.noise_control.estimated_a_weighted_enclosure_insulation(
         _SOURCE, np.zeros(_BANDS.size), frequencies=_BANDS
     )
-    return numeric(0.0, estimate, 1e-12, unit="dB")
+    return exact(0.0, estimate, scale=LEVEL_SCALE, unit="dB")
 
 
 @register(
@@ -189,14 +191,12 @@ def _chk_figure_c1_closed_form() -> Outcome:
             )
         )
         worst = max(worst, abs(k2 - limit))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
-        computed_label=(
-            f"max deviation {residue_text(worst, 'dB', '.2e')} over the 7 rows of Table C.2"
-        ),
+        computed_label=f"max deviation {residue_text(worst, 'dB', '.2e')} over the 7 rows of Table C.2",
     )
 
 
@@ -304,15 +304,13 @@ def _chk_cabin_equations_agree() -> Outcome:
     )
     worst = float(np.max(np.abs(laboratory.insulation - in_situ.insulation)))
     symbols = laboratory.symbol == "D_p" and in_situ.symbol == "D'_p"
-    return numeric(
+    return exact(
         0.0,
         worst if symbols else 1.0,
-        1e-12,
+        scale=LEVEL_SCALE,
         unit="dB",
-        computed_label=(
-            f"max absolute difference {worst:.3f} dB, "
-            f"{laboratory.symbol} and {in_situ.symbol}"
-        ),
+        computed_label=f"max absolute difference {worst:.3f} dB, "
+        f"{laboratory.symbol} and {in_situ.symbol}",
     )
 
 
@@ -331,7 +329,7 @@ def _chk_cabin_estimate_identity() -> Outcome:
     enclosure = ph.noise_control.estimated_a_weighted_enclosure_insulation(
         _SOURCE, insulation, frequencies=_BANDS
     )
-    return numeric(enclosure, cabin, 1e-12, unit="dB")
+    return exact(enclosure, cabin, unit="dB")
 
 
 @register(

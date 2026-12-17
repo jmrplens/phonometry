@@ -75,8 +75,12 @@ if TYPE_CHECKING:
 #: a row that judges many cells at once, how many (``cells``, with ``share``
 #: where the deviation is the worst cell's share of its allowance), and the
 #: source's spelling of a printed value its limit is half a unit of
-#: (``expected.printed``).
-SCHEMA = 4
+#: (``expected.printed``). Five since a closed form with an error of method
+#: states the size of its bound and where it comes from, in English and in
+#: Spanish (``basis.bound``: ``value``, ``source``, ``source_es``), one without is
+#: judged at machine rounding of the operands' scale (``scale``) and its
+#: window says so (``range.exact``).
+SCHEMA = 5
 
 #: Where the document is committed. Beside the Markdown it generates, in the
 #: directory the project already declares as the home of its numerical
@@ -329,11 +333,16 @@ def _binding_document(outcome: Outcome) -> dict[str, Any] | None:
     }
 
 
-def _basis_document(check: Check, reference: Reference) -> dict[str, Any] | None:
+def _basis_document(
+    check: Check, outcome: Outcome, reference: Reference
+) -> dict[str, Any] | None:
     """Where a check's limit comes from, or ``None`` where it declares nothing.
 
     The clause of a clause tolerance or a mask is the one the check names, or
-    else the first clause its citation gives, written with its document.
+    else the first clause its citation gives, written with its document. The
+    bound of a closed form's error of method is its size, which the outcome
+    carries, and its source in English and in Spanish, which the check
+    states.
     """
     if check.basis is None:
         return None
@@ -346,7 +355,23 @@ def _basis_document(check: Check, reference: Reference) -> dict[str, Any] | None
         if cited is not None:
             edition = f":{cited.edition}" if cited.edition else ""
             clause = f"{cited.designation}{edition} {cited.clause}"
-    return {"name": str(check.basis), "clause": clause, "terms": check.terms}
+    return {
+        "name": str(check.basis),
+        "clause": clause,
+        "terms": check.terms,
+        "bound": _bound_document(check, outcome),
+    }
+
+
+def _bound_document(check: Check, outcome: Outcome) -> dict[str, Any] | None:
+    """The bound of a closed form's error of method: its size and its source."""
+    if check.bound is None and outcome.bound is None:
+        return None
+    return {
+        "value": None if outcome.bound is None else _exact(outcome.bound),
+        "source": check.bound,
+        "source_es": check.bound_es,
+    }
 
 
 def _range_document(document: Mapping[str, Any]) -> dict[str, Any] | None:
@@ -423,11 +448,14 @@ def _check_fields(
         "binding": judged["binding"],
         "precision": outcome.precision,
         "verdict": str(outcome.verdict),
-        "basis": _basis_document(check, reference),
+        "basis": _basis_document(check, outcome, reference),
         "cells": outcome.cells,
         # Written only where it is true: a deviation in the unit of the row
         # is the default and needs no word.
         "share": True if outcome.share else None,
+        # The magnitude of the operands a closed form at machine rounding
+        # subtracts or compares, where it exceeds the expected value.
+        "scale": None if outcome.scale is None else _exact(outcome.scale),
     }
 
 

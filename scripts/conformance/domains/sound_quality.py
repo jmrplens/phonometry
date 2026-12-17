@@ -22,7 +22,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, exact, numeric, register
 
 _TONES = "Prominent discrete tones (ECMA-418-1)"
 
@@ -353,7 +353,7 @@ _PA_FS = "Psychoacoustic annoyance & fluctuation strength (Fastl & Zwicker)"
 def _chk_psychoacoustic_annoyance() -> Outcome:
     n5, s, f, r = ref.PA_WORKED_INPUT
     value = ph.psychoacoustics.psychoacoustic_annoyance(n5, s, f, r).annoyance
-    return numeric(ref.PA_WORKED_VALUE, value, 1e-9, places=10)
+    return exact(ref.PA_WORKED_VALUE, value, places=10)
 
 
 @register(
@@ -364,19 +364,20 @@ def _chk_psychoacoustic_annoyance() -> Outcome:
 )
 def _chk_fluctuation_strength_am_noise() -> Outcome:
     value = ph.psychoacoustics.fluctuation_strength_am_noise(60.0, 1.0, 4.0)
-    return numeric(11.6 / 3.14, value, 1e-9, unit="vacil", places=10)
+    return exact(11.6 / 3.14, value, unit="vacil", places=10)
 
 
 @register(
     _PA_FS,
     "Fastl & Zwicker Ch. 10 / Osses et al. 2016",
     "Fluctuation-strength calibration: 1 kHz / 60 dB / m=1 / 4 Hz AM tone",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_fluctuation_strength_calibration() -> Outcome:
     # The signal model is anchored (clean-room) so the 1-vacil reference tone
     # returns 1.00 vacil through its own front-end. No numeric standard exists,
-    # so the calibration is held to a numerical tolerance.
+    # so the calibration is held to the error of the model's filters and
+    # smoothing.
     fs = 48000
     t = np.arange(int(fs * 2.0)) / fs
     tone = (1.0 + np.sin(2.0 * np.pi * 4.0 * t)) * np.sin(2.0 * np.pi * 1000.0 * t)

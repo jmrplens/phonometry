@@ -22,7 +22,16 @@ import numpy as np
 import phonometry as ph
 from phonometry.noise_control.enclosure_insulation import TEST_ENVIRONMENT_REQUIREMENTS
 
-from ..registry import Basis, Outcome, count, numeric, record, register
+from ..registry import (
+    LEVEL_SCALE,
+    Basis,
+    Outcome,
+    count,
+    exact,
+    numeric,
+    record,
+    register,
+)
 from ..registry import within as _within
 
 _DOMAIN = "Intensity & sound power"
@@ -91,7 +100,7 @@ def _special_direct(**kwargs: object) -> ph.emission.SpecialRoomSoundPowerResult
 )
 def _chk_iso3743_1_example() -> Outcome:
     res = _hard_walled(sigma_omc_db=2.0)
-    return numeric(5.0, res.expanded_uncertainty_a, 1e-12, unit="dB", places=6)
+    return exact(5.0, res.expanded_uncertainty_a, unit="dB", places=6)
 
 
 @register(
@@ -132,12 +141,11 @@ def _chk_iso3743_1_table_c1() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3743_1_k1_rules() -> Outcome:
-    # Eq. (13) in closed form at the margin, at a numerical tolerance.
+    # Eq. (13) in closed form at the margin, exact to machine rounding.
     res = _k1_bands()
-    return numeric(
+    return exact(
         -10.0 * math.log10(1.0 - 10.0**-0.6),
         float(res.background_correction[1]),
-        1e-9,
         unit="dB",
         places=6,
     )
@@ -189,8 +197,13 @@ def _chk_iso3743_1_vs_iso3747() -> Outcome:
             _ST, _RSS, _LW_RSS, frequencies=_FREQS, background_levels=_BACKGROUND
         )
     worst = float(np.max(np.abs(part1.sound_power_level - in_situ.sound_power_level)))
-    return numeric(
-        0.0, worst, 1e-9, unit="dB", places=9, expected_label="0 dB difference"
+    return exact(
+        0.0,
+        worst,
+        scale=LEVEL_SCALE,
+        unit="dB",
+        places=9,
+        expected_label="0 dB difference",
     )
 
 
@@ -212,8 +225,13 @@ def _chk_iso3743_1_energy_identity() -> Outcome:
     worst = float(
         np.max(np.abs(energy.sound_energy_level - power.sound_power_level - 10.0))
     )
-    return numeric(
-        0.0, worst, 1e-9, unit="dB", places=9, expected_label="0 dB difference"
+    return exact(
+        0.0,
+        worst,
+        scale=LEVEL_SCALE,
+        unit="dB",
+        places=9,
+        expected_label="0 dB difference",
     )
 
 
@@ -238,8 +256,13 @@ def _chk_iso3743_1_event_forms() -> Outcome:
             np.abs(encompassing.sound_energy_level - one_at_a_time.sound_energy_level)
         )
     )
-    return numeric(
-        0.0, worst, 1e-9, unit="dB", places=9, expected_label="0 dB difference"
+    return exact(
+        0.0,
+        worst,
+        scale=LEVEL_SCALE,
+        unit="dB",
+        places=9,
+        expected_label="0 dB difference",
     )
 
 
@@ -270,7 +293,7 @@ def _chk_iso3743_1_table_b1() -> Outcome:
         background_levels=np.full(freqs.size, 50.0),
     )  # fmt: skip
     expected = 90.0 + 10.0 * math.log10(float(np.sum(10.0 ** (0.1 * ck))))
-    return numeric(expected, res.sound_power_level_a, 1e-9, unit="dB", places=4)
+    return exact(expected, res.sound_power_level_a, unit="dB", places=4)
 
 
 @register(
@@ -331,10 +354,7 @@ def _chk_iso3743_1_table2() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_iso3743_round_robin() -> Outcome:
-    return numeric(
-        2.0, ph.emission.reproducibility_from_round_robin(2.5, 1.5), 1e-12,
-        unit="dB", places=6,
-    )  # fmt: skip
+    return exact(2.0, ph.emission.reproducibility_from_round_robin(2.5, 1.5), unit="dB", places=6)  # fmt: skip
 
 
 @register(
@@ -435,12 +455,8 @@ def _chk_iso3743_2_centring() -> Outcome:
     check = ph.emission.check_special_room_reverberation(
         t, frequencies=_THIRDS, volume=70.0
     )
-    return numeric(
-        0.8 / float(r[10]),
-        check.nominal_reverberation_time_s,
-        1e-12,
-        unit="s",
-        places=6,
+    return exact(
+        0.8 / float(r[10]), check.nominal_reverberation_time_s, unit="s", places=6
     )
 
 
@@ -634,10 +650,9 @@ def _chk_iso3743_2_suitability_calibration() -> Outcome:
         temperature_c=_TEST_C,
         static_pressure_kpa=_TEST_KPA,
     )
-    return numeric(
+    return exact(
         _UNEQUAL_OCTAVE_AS_CALIBRATED - _C2_UNKNOWN,
         float(check.calibrated_power_level[3]),
-        1e-9,
         unit="dB",
         places=4,
     )
@@ -727,7 +742,7 @@ def _chk_iso3743_comparison_calibration() -> Outcome:
         "ISO 3743-2 LW ref": float(part2.sound_power_level_at_reference_conditions[3]),
     }
     worst = max(expected, key=lambda name: abs(computed[name] - expected[name]))
-    return numeric(expected[worst], computed[worst], 1e-9, unit="dB", places=9)
+    return exact(expected[worst], computed[worst], unit="dB", places=9)
 
 
 #: Table 3 of ISO 3743-2:2018 typed in from the printed page: (band, class)
@@ -820,8 +835,13 @@ def _chk_iso3743_2_formula9() -> Outcome:
         _energy_mean(_ST) - 10.0 * math.log10(0.73) + 10.0 * math.log10(70.0) - 13.0
     )
     worst = float(np.max(np.abs(res.sound_power_level - expected)))
-    return numeric(
-        0.0, worst, 1e-9, unit="dB", places=9, expected_label="0 dB difference"
+    return exact(
+        0.0,
+        worst,
+        scale=LEVEL_SCALE,
+        unit="dB",
+        places=9,
+        expected_label="0 dB difference",
     )
 
 
@@ -838,8 +858,13 @@ def _chk_iso3743_2_formula10() -> Outcome:
     worst = float(
         np.max(np.abs(part2.sound_power_level - _hard_walled().sound_power_level))
     )
-    return numeric(
-        0.0, worst, 1e-9, unit="dB", places=9, expected_label="0 dB difference"
+    return exact(
+        0.0,
+        worst,
+        scale=LEVEL_SCALE,
+        unit="dB",
+        places=9,
+        expected_label="0 dB difference",
     )
 
 
@@ -858,7 +883,7 @@ def _chk_iso3743_2_reference_background() -> Outcome:
         background_levels=[50.0],
         reference_background_levels=[75.0],
     )
-    return numeric(87.0, float(res.sound_power_level[0]), 1e-9, unit="dB", places=9)
+    return exact(87.0, float(res.sound_power_level[0]), unit="dB", places=9)
 
 
 @register(

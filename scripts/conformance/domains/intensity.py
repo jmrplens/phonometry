@@ -26,11 +26,14 @@ import phonometry as ph
 from phonometry._internal.air_absorption import _pure_tone_terms
 
 from ..registry import (
+    ANGLE_SCALE,
+    LEVEL_SCALE,
     Basis,
     Outcome,
     aircraft_test_data,
     cell_print,
     count,
+    exact,
     numeric,
     printed_cell,
     record,
@@ -67,7 +70,7 @@ def _plane_wave_pair(
     "Intensity & sound power",
     "IEC 61043:1993 Clause 5",
     "Plane-wave intensity I = p^2 / (rho c)",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_plane_wave_intensity() -> Outcome:
     rho, c, spacing = 1.204, 343.0, 0.012
@@ -103,7 +106,7 @@ def _chk_monopole_lw() -> Outcome:
     lw_true, r = 95.0, 4.0
     lp = lw_true - 10.0 * math.log10(2.0 * math.pi * r**2)
     res = ph.emission.sound_power_pressure(np.full((10, 1), lp), "hemisphere", radius=r)
-    return numeric(lw_true, float(res.sound_power_level[0]), 1e-9, unit="dB", places=6)
+    return exact(lw_true, float(res.sound_power_level[0]), unit="dB", places=6)
 
 
 @register(
@@ -117,7 +120,7 @@ def _chk_intensity_scan_lw() -> Outcome:
     areas = np.array([0.5, 0.5, 0.5, 0.5])
     intensity = np.full((4, 1), w / areas.sum())
     res = ph.emission.sound_power_intensity(intensity, areas)
-    return numeric(90.0, float(res.sound_power_level[0]), 1e-6, unit="dB", places=6)
+    return exact(90.0, float(res.sound_power_level[0]), unit="dB", places=6)
 
 
 @register(
@@ -184,7 +187,7 @@ def _chk_iec61043_spacing_rule() -> Outcome:
     # Report the single offset furthest from the rule, so one column that
     # failed to shift cannot average out against five that did.
     worst = max(offsets, key=lambda v: abs(v - expected))
-    return numeric(expected, float(worst), 1e-12, unit="dB", places=6)
+    return exact(expected, float(worst), unit="dB", places=6)
 
 
 @register(
@@ -218,11 +221,8 @@ def _chk_iso9614_1_f1() -> Outcome:
     expected = (
         math.sqrt(float(np.sum((samples - mean) ** 2)) / (samples.size - 1)) / mean
     )
-    return numeric(
-        expected,
-        float(ph.emission.temporal_variability_indicator(samples)),
-        1e-12,
-        places=6,
+    return exact(
+        expected, float(ph.emission.temporal_variability_indicator(samples)), places=6
     )
 
 
@@ -312,7 +312,9 @@ def _chk_reverberation_lw() -> Outcome:
         static_pressure_kpa=ps,
     )
     worst = float(np.max(np.abs(np.asarray(res.sound_power_level) - lw_target)))
-    return numeric(0.0, worst, 1e-9, unit="dB", places=9, expected_label="0 dB error")
+    return exact(
+        0.0, worst, scale=LEVEL_SCALE, unit="dB", places=9, expected_label="0 dB error"
+    )
 
 
 @register(
@@ -350,10 +352,10 @@ def _chk_sound_energy_identity_iso3744() -> Outcome:
     worst = float(
         np.max(np.abs(np.asarray(lj.sound_energy_level) - lw.sound_power_level - 10.0))
     )
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=9,
         expected_label="LJ - LW = 10 dB, 0 dB error",
@@ -368,9 +370,7 @@ def _chk_sound_energy_identity_iso3744() -> Outcome:
 )
 def _chk_sound_energy_events_eq20() -> Outcome:
     level = ph.emission.mean_single_event_level(90.0, n_events=5)
-    return numeric(
-        10.0 * math.log10(5.0), 90.0 - float(level), 1e-12, unit="dB", places=6
-    )
+    return exact(10.0 * math.log10(5.0), 90.0 - float(level), unit="dB", places=6)
 
 
 @register(
@@ -396,7 +396,9 @@ def _chk_reverberation_lj() -> Outcome:
         static_pressure_kpa=ps,
     )
     worst = float(np.max(np.abs(np.asarray(res.sound_energy_level) - lj_target)))
-    return numeric(0.0, worst, 1e-9, unit="dB", places=9, expected_label="0 dB error")
+    return exact(
+        0.0, worst, scale=LEVEL_SCALE, unit="dB", places=9, expected_label="0 dB error"
+    )
 
 
 @register(
@@ -409,9 +411,7 @@ def _chk_octave_band_levels_annex_f() -> Outcome:
     octave = ph.emission.octave_band_levels(
         np.full(3, 90.0), frequencies=np.array([800.0, 1000.0, 1250.0])
     ).levels
-    return numeric(
-        10.0 * math.log10(3.0), float(octave[0]) - 90.0, 1e-12, unit="dB", places=6
-    )
+    return exact(10.0 * math.log10(3.0), float(octave[0]) - 90.0, unit="dB", places=6)
 
 
 @register(
@@ -592,7 +592,9 @@ def _chk_iso9614_1_power_sum() -> Outcome:
     worst = float(
         np.max(np.abs(np.asarray(points.sound_power_level) - scan.sound_power_level))
     )
-    return numeric(0.0, worst, 1e-12, unit="dB", places=12, expected_label="0 dB error")
+    return exact(
+        0.0, worst, scale=LEVEL_SCALE, unit="dB", places=12, expected_label="0 dB error"
+    )
 
 
 @register(
@@ -766,7 +768,7 @@ def _chk_iso3747_example_uncertainty() -> Outcome:
             sigma_omc_db=2.0,
             conditions=ph.emission.GradeConditions(excess_levels=_ISO3747_EXCESS_GRADE2, directivity_range=_ISO3747_DIRECTIVITY_GRADE2),
         )  # fmt: skip
-    return numeric(5.0, float(res.expanded_uncertainty), 1e-12, unit="dB", places=6)
+    return exact(5.0, float(res.expanded_uncertainty), unit="dB", places=6)
 
 
 def _iso3747_grades() -> tuple[
@@ -838,10 +840,10 @@ def _chk_iso3747_k1_margin_and_cap() -> Outcome:
     flagged = not bool(res.background_requirement_met[5]) and bool(
         res.background_requirement_met[3]
     )
-    return numeric(
+    return exact(
         0.0,
         worst if flagged else float("inf"),
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=9,
         expected_label="K1(6 dB) = 1.2563 dB, K1(2 dB) = 1.3 dB, 4 kHz flagged",
@@ -873,8 +875,13 @@ def _chk_iso3747_eq11_vs_iso3741() -> Outcome:
             )
         )
     )
-    return numeric(
-        0.0, worst, 1e-9, unit="dB", places=9, expected_label="0 dB difference"
+    return exact(
+        0.0,
+        worst,
+        scale=LEVEL_SCALE,
+        unit="dB",
+        places=9,
+        expected_label="0 dB difference",
     )
 
 
@@ -909,8 +916,13 @@ def _chk_iso3747_locations_collapse() -> Outcome:
         float(np.max(np.abs(three.sound_power_level - one.sound_power_level))),
         float(np.max(np.abs(two_j.sound_energy_level - one_j.sound_energy_level))),
     )
-    return numeric(
-        0.0, worst, 1e-9, unit="dB", places=9, expected_label="0 dB difference"
+    return exact(
+        0.0,
+        worst,
+        scale=LEVEL_SCALE,
+        unit="dB",
+        places=9,
+        expected_label="0 dB difference",
     )
 
 
@@ -936,8 +948,13 @@ def _chk_iso3747_event_forms() -> Outcome:
             np.abs(encompassing.sound_energy_level - one_at_a_time.sound_energy_level)
         )
     )
-    return numeric(
-        0.0, worst, 1e-9, unit="dB", places=9, expected_label="0 dB difference"
+    return exact(
+        0.0,
+        worst,
+        scale=LEVEL_SCALE,
+        unit="dB",
+        places=9,
+        expected_label="0 dB difference",
     )
 
 
@@ -953,7 +970,7 @@ def _chk_iso3747_c2_reference_conditions() -> Outcome:
             _ISO3747_ST, _ISO3747_RSS, _ISO3747_LW_RSS, frequencies=_ISO3747_FREQS
         )
     expected = 15.0 * math.log10(296.15 / 296.0)
-    return numeric(expected, float(res.c2), 1e-9, unit="dB", places=6)
+    return exact(expected, float(res.c2), unit="dB", places=6)
 
 
 @register(
@@ -965,7 +982,7 @@ def _chk_iso3747_c2_reference_conditions() -> Outcome:
 def _chk_iso3747_altitude_pressure() -> Outcome:
     expected = 101.325 * (1.0 - 2.2560e-5 * 500.0) ** 5.2553
     computed = ph.emission.static_pressure_from_altitude(500.0)
-    return numeric(expected, computed, 1e-9, unit="kPa", places=4)
+    return exact(expected, computed, unit="kPa", places=4)
 
 
 @register(
@@ -983,7 +1000,7 @@ def _chk_iso3747_a_weighted_total() -> Outcome:
     with _no_background_levels():
         res = ph.emission.sound_power_in_situ(flat, flat, lw_rss, frequencies=freqs)
     expected = 90.0 + 10.0 * math.log10(float(np.sum(10.0 ** (0.1 * ck))))
-    return numeric(expected, float(res.sound_power_level_a), 1e-9, unit="dB", places=4)
+    return exact(expected, float(res.sound_power_level_a), unit="dB", places=4)
 
 
 @register(
@@ -996,7 +1013,7 @@ def _chk_iso3747_excess_level() -> Outcome:
     lw, r = 92.0, 4.0
     free = lw - 11.0 - 20.0 * math.log10(r)
     computed = ph.emission.excess_sound_pressure_level(free + 7.0, lw, r)
-    return numeric(7.0, float(computed), 1e-12, unit="dB", places=6)
+    return exact(7.0, float(computed), unit="dB", places=6)
 
 
 # ---------------------------------------------------------------------------
@@ -1167,40 +1184,55 @@ def _chk_iso9295_table2_misprints() -> Outcome:
 @register(
     "Intensity & sound power",
     "ISO 9295:2015 Annex A / Tables 1 and 2",
-    "The published Annex A at theta + 273.15 K against the 581 correctly printed "
-    "cells: within one unit of the fourth decimal",
-    basis=Basis.CLOSED_FORM,
+    "The library's air absorption at the tables' conversion theta + 273.16 K "
+    "against the 581 correctly printed cells, each to half a unit of its fourth "
+    "decimal",
+    basis=Basis.WORST_OF_CELLS,
 )
 def _chk_iso9295_library_conversion() -> Outcome:
+    # The library converts with theta + 273.15 K, so it is asked for the
+    # temperature 0.01 degC above each column to stand at the 273.16 K the
+    # tables were computed with (docs/ERRATA.md); at its own conversion 61 of
+    # the 581 cells move by one unit of the fourth decimal and none by more
+    # than 6.3e-5 Np/m, a property of the tables rather than of Annex A.
+    offset = ref.ISO9295_TABLE_KELVIN_OFFSET - 273.15
     worst = 0.0
+    cells = []
     for table in _ISO9295_TABLES:
         for f, t, rh, printed in _iso9295_cells(table):
             if (table, f, t, rh) in ref.ISO9295_MISPRINTED_CELLS:
                 continue
             alpha = ph.emission.air_absorption_np_per_m(
-                f, temperature_c=t, relative_humidity_percent=rh
+                f, temperature_c=t + offset, relative_humidity_percent=rh
             )
-            worst = max(worst, abs(float(alpha) - printed))
-    return numeric(0.0, worst, 1e-4, unit="Np/m", places=6)
+            cells.append(printed)
+            worst = max(worst, float(alpha) - printed, key=abs)
+    return numeric(
+        0.0,
+        worst,
+        5e-5,
+        unit="Np/m",
+        places=6,
+        cells=len(cells),
+        printed=cell_print(cells),
+    )
 
 
 def _closed_forms(
     expected: dict[str, float], computed: dict[str, float], *, unit: str = ""
 ) -> Outcome:
-    """Named closed forms against the library, at a numerical tolerance.
+    """Named closed forms against the library, at machine rounding.
 
-    The row reports the value of the largest relative departure.
+    The row reports the value of the largest relative departure, judged at
+    machine rounding of its own expected value.
     """
     worst = max(expected, key=lambda name: abs(computed[name] / expected[name] - 1.0))
-    return numeric(
+    return exact(
         expected[worst],
         computed[worst],
-        1e-12,
-        rel=True,
         unit=unit,
         places=9,
-        expected_label="; ".join(f"{k} = {v:.9g}" for k, v in expected.items())
-        + " (relative +/-1e-12)",
+        expected_label="; ".join(f"{k} = {v:.9g}" for k, v in expected.items()),
         computed_label="; ".join(f"{k} = {v:.9g}" for k, v in computed.items()),
     )
 
@@ -1252,7 +1284,7 @@ def _chk_iso9295_air_room_constant() -> Outcome:
         temperature_c=23.0,
         relative_humidity_percent=50.0,
     )
-    return numeric(expected, float(room[0]), 1e-9, unit="m2", places=4)
+    return exact(expected, float(room[0]), unit="m2", places=4)
 
 
 @register(
@@ -1288,7 +1320,7 @@ def _chk_iso9295_direct_level() -> Outcome:
         for name, (theta, pressure_kpa) in cases.items()
     }
     worst = max(cases, key=lambda name: abs(computed[name] - expected[name]))
-    return numeric(expected[worst], computed[worst], 1e-9, unit="dB", places=6)
+    return exact(expected[worst], computed[worst], unit="dB", places=6)
 
 
 @register(
@@ -1367,8 +1399,13 @@ def _chk_iso9295_free_field_correction() -> Outcome:
         float(np.max(np.abs(beyond - 4.0 * 8.686 * alpha))),
         float(np.max(np.abs(at_two))),
     )
-    return numeric(
-        0.0, worst, 1e-12, unit="dB", places=9, expected_label="0 dB difference"
+    return exact(
+        0.0,
+        worst,
+        scale=LEVEL_SCALE,
+        unit="dB",
+        places=9,
+        expected_label="0 dB difference",
     )
 
 
@@ -1475,17 +1512,17 @@ def _chk_iso5136_annex_d_example() -> Outcome:
     """
     worst = 0.0
     for velocity, _printed in (ref.ISO5136_ANNEX_D_OUTLET, ref.ISO5136_ANNEX_D_INLET):
-        exact = ref.ISO5136_ANNEX_D_A0 + ref.ISO5136_ANNEX_D_A1 * velocity
+        exact_value = ref.ISO5136_ANNEX_D_A0 + ref.ISO5136_ANNEX_D_A1 * velocity
         computed = float(
             ph.emission.flow_modal_correction(
                 [ref.ISO5136_ANNEX_D_FREQUENCY], velocity, ref.ISO5136_ANNEX_D_DIAMETER
             )[0]
         )
-        worst = max(worst, abs(computed - exact))
-    return numeric(
+        worst = max(worst, abs(computed - exact_value))
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=9,
         expected_label="2.42 dB at +15 m/s and 1.28 dB at -15 m/s reproduced",
@@ -1507,7 +1544,7 @@ def _chk_iso5136_eq8() -> Outcome:
             [1000.0], 20.0, ref.ISO5136_ANNEX_D_DIAMETER, shield="nose-cone"
         )[0]
     )
-    return numeric(expected, computed, 1e-9, unit="dB", places=5)
+    return exact(expected, computed, unit="dB", places=5)
 
 
 @register(
@@ -1548,7 +1585,7 @@ def _chk_iso5136_eq12() -> Outcome:
         rho * c / ref.ISO5136_RHO_C_0
     )
     computed = float(res.sound_power_level[0] - res.corrected_pressure_level[0])
-    return numeric(expected, computed, 1e-6, unit="dB", places=4)
+    return exact(expected, computed, unit="dB", places=4)
 
 
 @register(
@@ -1601,10 +1638,10 @@ def _chk_iso5136_table_c1() -> Outcome:
         worst = max(
             worst, abs(res.sound_power_level_a - float(res.sound_power_level[0]) - cj)
         )
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=9,
         expected_label=f"{len(ref.ISO5136_TABLE_C1)} tabulated values of C_j reproduced",
@@ -1756,7 +1793,7 @@ def _chk_iso8297_point_source() -> Outcome:
     # d = 4 sqrt(Sp) sets the proximity term to 0 and alpha is 0 at 63 Hz, so
     # the area term alone carries the level on the rim to the power. The rim
     # is the circle itself, its area and length in closed form, so the row is
-    # held at a numerical tolerance.
+    # held to machine rounding.
     res = ph.emission.plant_sound_power(
         np.full((24, 1), lp), frequencies=[63.0], measurement_area_m2=math.pi * radius**2,
         contour_length_m=2.0 * math.pi * radius, microphone_height_m=height,
@@ -1765,10 +1802,10 @@ def _chk_iso8297_point_source() -> Outcome:
     expected = 10.0 * math.log10(
         (radius**2 + radius * height) / (radius**2 + height**2)
     )
-    return numeric(
+    return exact(
         expected,
         float(res.sound_power_level[0]) - source_lw,
-        1e-9,
+        scale=120.0,
         unit="dB",
         places=6,
     )
@@ -1792,7 +1829,9 @@ def _chk_iso8297_aspect_angle() -> Outcome:
         )
         for depth in (0.1, 0.5, 2.0)
     )
-    return numeric(0.0, worst, 1e-9, unit="deg", places=9, expected_label="0 deg")
+    return exact(
+        0.0, worst, scale=ANGLE_SCALE, unit="deg", places=9, expected_label="0 deg"
+    )
 
 
 # ---------------------------------------------------------------------------
@@ -1918,9 +1957,8 @@ def _chk_workstation_ratio_routes() -> Outcome:
     # definition of K_2 they are identically equal, and this is that identity.
     absorption, surface = 47.0, 16.0
     k2 = 10.0 * math.log10(1.0 + 4.0 * surface / absorption)
-    return numeric(
+    return exact(
         float(ph.emission.environmental_ratio_from_absorption(absorption, surface)),
         float(ph.emission.environmental_ratio_from_k2(k2)),
-        1e-12,
         places=9,
     )

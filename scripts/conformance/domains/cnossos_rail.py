@@ -21,7 +21,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, count, numeric, register
+from ..registry import LEVEL_SCALE, Basis, Outcome, count, exact, numeric, register
 
 if TYPE_CHECKING:
     from phonometry.environment import RailwayEmissionResult
@@ -272,7 +272,7 @@ def _chk_cnossos_rail_source_tables() -> Outcome:
 )
 def _chk_cnossos_rail_horizontal_directivity() -> Outcome:
     got = float(ph.environment.horizontal_directivity(0.0)[0])
-    return numeric(10.0 * math.log10(0.01), got, 1e-12, unit="dB")
+    return exact(10.0 * math.log10(0.01), got, unit="dB")
 
 
 @register(
@@ -295,10 +295,10 @@ def _chk_cnossos_rail_aerodynamic_law() -> Outcome:
             for a, b in zip(high, ref.CNOSSOS_RAIL_G6_B, strict=True)
         ),
     )
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=6,
         expected_label="50 lg 2 = 15.051 dB on every band",
@@ -316,6 +316,11 @@ def _chk_cnossos_rail_joint_density() -> Outcome:
     frequency_grid = np.asarray(single[:24])
     got = ph.environment.impact_roughness(frequency_grid, 0.01)
     worst = float(np.max(np.abs(got - frequency_grid)))
-    return numeric(
-        0.0, worst, 1e-12, unit="dB", places=6, expected_label="Table G-4 verbatim"
+    return exact(
+        0.0,
+        worst,
+        scale=LEVEL_SCALE,
+        unit="dB",
+        places=6,
+        expected_label="Table G-4 verbatim",
     )

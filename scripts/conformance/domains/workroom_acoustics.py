@@ -73,6 +73,7 @@ from ..registry import (
     Basis,
     Outcome,
     count,
+    exact,
     numeric,
     printed_share,
     record,
@@ -125,7 +126,7 @@ def _chk_reference_curve() -> Outcome:
     expected = {"at 1 m": -11.0, "per doubling": 20.0 * math.log10(2.0)}
     computed = {"at 1 m": float(ref[0]), "per doubling": float(ref[0] - ref[1])}
     worst = max(expected, key=lambda name: abs(computed[name] - expected[name]))
-    return numeric(expected[worst], computed[worst], 1e-9, unit="dB", places=6)
+    return exact(expected[worst], computed[worst], unit="dB", places=6)
 
 
 @register(

@@ -22,7 +22,16 @@ from scipy import signal as sg
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import (
+    Basis,
+    Outcome,
+    bounded,
+    exact,
+    fft_rounding,
+    machine_rounding,
+    numeric,
+    register,
+)
 
 if TYPE_CHECKING:
     from phonometry.electroacoustics import SweptSineDistortionResult
@@ -51,11 +60,11 @@ def _ss_response_at(res: SweptSineDistortionResult, order: int, freq: float) -> 
     _SWEPT_SINE,
     "Farina 2000 / Novak et al. 2015 (Chebyshev identity)",
     "3rd-harmonic response H3 magnitude of a cubic polynomial, re a3/4",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_swept_sine_h3_magnitude() -> Outcome:
     # The Chebyshev identity gives a3/4 exactly; the swept-sine estimate of it
-    # is held to a numerical tolerance.
+    # is held to the error of its method.
     res = _swept_sine_polynomial()
     return numeric(_SS_A3 / 4.0, abs(_ss_response_at(res, 3, 3000.0)), 1e-4, places=5)
 
@@ -122,7 +131,7 @@ def _chk_minimum_phase_biquad() -> Outcome:
     _, resp = sg.freqz(b, a, worN=np.linspace(0.0, math.pi, 4097))
     rec = ph.signals.min_phase(resp)
     err = float(np.max(np.abs(np.angle(rec) - np.angle(resp))))
-    return numeric(0.0, err, 1e-9, unit="rad", places=6)
+    return exact(0.0, err, scale=1.0, unit="rad", places=6)
 
 
 @register(
@@ -130,6 +139,16 @@ def _chk_minimum_phase_biquad() -> Outcome:
     "First-order allpass closed form (1-a^2)/(1+2a cos w+a^2)",
     "Group delay of the a = 0.5 allpass at w = pi/2, samples",
     basis=Basis.CLOSED_FORM,
+    bound=(
+        "the central difference of the phase on its grid h = pi/4096 past its "
+        "h^2 term: h^4 max|tau^(4)|/120 by a Cauchy estimate, and machine "
+        "rounding of the phase carried over 2h"
+    ),
+    bound_es=(
+        "la diferencia central de la fase en su malla h = pi/4096 tras su "
+        "término en h^2: h^4 max|tau^(4)|/120 por una estimación de Cauchy, y "
+        "el redondeo de máquina de la fase llevado a 2h"
+    ),
 )
 def _chk_group_delay_allpass() -> Outcome:
     a_coef = 0.5
@@ -137,8 +156,25 @@ def _chk_group_delay_allpass() -> Outcome:
     _, resp = sg.freqz([a_coef, 1.0], [1.0, a_coef], worN=grid)
     tau = ph.signals.group_delay(resp, 1.0)  # fs = 1 -> samples
     idx = int(np.argmin(np.abs(grid - math.pi / 2.0)))
-    expected = (1.0 - a_coef**2) / (1.0 + a_coef**2)
-    return numeric(expected, float(tau[idx]), 1e-5, places=5)
+    # tau(w) = (1 - a^2)/(1 + a^2 + 2a cos w), and the library's central
+    # difference of the phase reads tau + h^2 tau^(2)/6 + h^4 tau^(4)/120 +...
+    # The h^2 term is kept (7.5e-8 here). On the strip |Im w| <= 1/2 the
+    # denominator stays above 1 + a^2 - 2a cosh(1/2), so Cauchy's estimate
+    # bounds tau^(4) by 4! max|tau|/(1/2)^4, and each phase is exact to
+    # machine rounding of pi.
+    w, h = float(grid[idx]), float(grid[1] - grid[0])
+    den = 1.0 + a_coef**2 + 2.0 * a_coef * math.cos(w)
+    curvature = (
+        (1.0 - a_coef**2)
+        * 2.0
+        * a_coef
+        * (math.cos(w) / den**2 + 4.0 * a_coef * math.sin(w) ** 2 / den**3)
+    )
+    expected = (1.0 - a_coef**2) / den + h**2 * curvature / 6.0
+    strip = (1.0 - a_coef**2) / (1.0 + a_coef**2 - 2.0 * a_coef * math.cosh(0.5))
+    rest = h**4 * 24.0 * strip / 0.5**4 / 120.0
+    rounding = 2.0 * machine_rounding(math.pi) / (2.0 * h)
+    return bounded(expected, float(tau[idx]), bound=rest + rounding, places=5)
 
 
 @register(
@@ -146,6 +182,18 @@ def _chk_group_delay_allpass() -> Outcome:
     "All-pass decomposition of a pure latency (B&P Sec. 13.1.4)",
     "Excess group delay of a biquad delayed 7.25 samples, samples",
     basis=Basis.CLOSED_FORM,
+    bound=(
+        "the rounding of the phases carried over the 2h of the central "
+        "difference, h = pi/4096: machine rounding of the delayed phase and the "
+        "FFTs of the minimum-phase cepstrum (Higham, Thm 24.2); the delay's "
+        "linear phase has no h^2 term"
+    ),
+    bound_es=(
+        "el redondeo de las fases llevado a los 2h de la diferencia central, "
+        "h = pi/4096: el redondeo de máquina de la fase retardada y las FFT del "
+        "cepstro de fase mínima (Higham, teorema 24.2); la fase lineal del "
+        "retardo no tiene término en h^2"
+    ),
 )
 def _chk_excess_group_delay() -> Outcome:
     w0, q, gain = 0.3 * math.pi, 1.5, 10.0 ** (6.0 / 40.0)
@@ -156,4 +204,15 @@ def _chk_excess_group_delay() -> Outcome:
     _, resp = sg.freqz(b, a, worN=grid)
     delayed = resp * np.exp(-1j * grid * 7.25)
     res = ph.signals.phase_decomposition(delayed, 1.0)  # fs = 1 -> samples
-    return numeric(7.25, float(res.excess_group_delay[2048]), 1e-6, places=5)
+    # The excess phase of a pure delay is linear in w, so its central
+    # difference has no truncation term. What is left is rounding: of the
+    # delayed phase, up to 7.25 pi plus the biquad's, and of the two
+    # 8192-point FFTs of the cepstrum behind the minimum phase, each good to
+    # fft_rounding of the norm of the log spectrum, which no element exceeds
+    # sqrt(N) times the largest. Both are carried over 2h.
+    h = float(grid[1] - grid[0])
+    phase = float(np.max(np.abs(np.unwrap(np.angle(delayed)))))
+    log_spectrum = float(np.max(np.abs(np.log(np.abs(resp)))) + math.pi)
+    cepstrum = 2.0 * fft_rounding(8192) * math.sqrt(8192.0) * log_spectrum
+    bound = 2.0 * (machine_rounding(phase) + cepstrum) / (2.0 * h)
+    return bounded(7.25, float(res.excess_group_delay[2048]), bound=bound, places=5)

@@ -125,10 +125,13 @@ from phonometry.noise_control.silencer_in_situ import (
 )
 
 from ..registry import (
+    ANGLE_SCALE,
+    LEVEL_SCALE,
     Basis,
     Outcome,
     cell_print,
     count,
+    exact,
     half_unit,
     mask,
     numeric,
@@ -198,17 +201,17 @@ def _chk_iso11820_table_against_the_formula() -> Outcome:
     """
     margins = np.arange(3, 9, dtype=float)
     table = ph.noise_control.silencer_background_correction(margins)
-    exact = -10.0 * np.log10(1.0 - 10.0 ** (-0.1 * margins))
-    departures = np.abs(table - exact)
+    exact_value = -10.0 * np.log10(1.0 - 10.0 ** (-0.1 * margins))
+    departures = np.abs(table - exact_value)
     worst = int(np.argmax(departures))
     return numeric(
-        float(exact[worst]),
+        float(exact_value[worst]),
         float(table[worst]),
         0.5,
         unit="dB",
         places=3,
         expected_label=(
-            f"{exact[worst]:.3f} dB at a margin of {margins[worst]:.0f} dB, the "
+            f"{exact_value[worst]:.3f} dB at a margin of {margins[worst]:.0f} dB, the "
             "worst of the six rows (+/-0.5 dB, half the printed decibel)"
         ),
         cells=margins.size,
@@ -231,10 +234,10 @@ def _chk_iso11820_level_shift_invariance() -> Outcome:
         _SOURCE + 6.5, _RECEIVER + 6.5, source_area_m2=2.0, receiver_area_m2=1.0
     )
     worst = float(np.max(np.abs(plain.loss - shifted.loss)))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=LEVEL_SCALE,
         unit="dB",
         computed_label=f"max absolute difference {worst:.3f} dB over 6 bands",
     )
@@ -261,7 +264,7 @@ def _chk_iso11820_temperature_correction() -> Outcome:
         ),
     }
     worst = max(abs(printed[k] - computed[k]) for k in printed)
-    return numeric(0.0, worst, 1e-12, unit="dB")
+    return exact(0.0, worst, scale=LEVEL_SCALE, unit="dB")
 
 
 @register(
@@ -275,7 +278,7 @@ def _chk_iso11820_sabine_area() -> Outcome:
     volume, time = 300.0, 1.2
     expected = SABINE_AREA_COEFFICIENT * volume / (ISO11820_SPEED_OF_SOUND_M_S * time)
     computed = float(ph.noise_control.reverberant_surface_area_m2(volume, [time])[0])
-    return numeric(expected, computed, 1e-9, unit="m2", places=4)
+    return exact(expected, computed, unit="m2", places=4)
 
 
 @register(
@@ -299,7 +302,7 @@ def _chk_iso11820_measurement_distances() -> Outcome:
         ),
     }
     worst = max(abs(printed[k] - computed[k]) for k in printed)
-    return numeric(0.0, worst, 1e-9, unit="m")
+    return exact(0.0, worst, scale=1.0, unit="m")
 
 
 @register(
@@ -311,7 +314,7 @@ def _chk_iso11820_measurement_distances() -> Outcome:
 def _chk_iso11820_gas_density() -> Outcome:
     expected = 100_000.0 / (287.0 * 293.0)
     computed = ph.noise_control.gas_density_kg_m3(temperature_c=20.0)
-    return numeric(expected, computed, 1e-9, unit="kg/m3", places=4)
+    return exact(expected, computed, unit="kg/m3", places=4)
 
 
 @register(
@@ -993,7 +996,7 @@ def _chk_iso11821_directivity_index() -> Outcome:
     index = ph.noise_control.screen_source_directivity_index(levels)
     mean = 10.0 * math.log10((11.0 * 10.0**8.0 + 10.0**7.0) / 12.0)
     expected = mean - 70.0
-    return numeric(expected, float(index[0]), 1e-9, unit="dB")
+    return exact(expected, float(index[0]), unit="dB")
 
 
 @register(
@@ -1049,13 +1052,13 @@ def _chk_iso11821_printed_band_pair() -> Outcome:
     }
     printed = screen_oracle.BARRON_EXAMPLE_7_9_PRINTED_REDUCTIONS_DB
     worst = max(abs(printed[key] - computed[key]) for key in computed)
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=LEVEL_SCALE,
         unit="dB",
         expected_label="7.6 dB at 63 Hz and 24.2 dB at 8000 Hz",
-        computed_label=(f"{computed['63 Hz']:.1f} dB and {computed['8000 Hz']:.1f} dB"),
+        computed_label=f"{computed['63 Hz']:.1f} dB and {computed['8000 Hz']:.1f} dB",
     )
 
 
@@ -1080,12 +1083,8 @@ def _chk_iso11821_printed_a_weighted_pair() -> Outcome:
     )
     weighted = result.a_weighted_attenuation
     computed = math.nan if weighted is None else float(weighted)
-    return numeric(
-        screen_oracle.BARRON_EXAMPLE_7_9_A_REDUCTION_DB,
-        computed,
-        1e-12,
-        unit="dBA",
-        places=1,
+    return exact(
+        screen_oracle.BARRON_EXAMPLE_7_9_A_REDUCTION_DB, computed, unit="dBA", places=1
     )
 
 
@@ -1109,7 +1108,7 @@ def _chk_iso11821_indoor_screen_pair() -> Outcome:
         source_kind="actual",
         distance=screen_oracle.BARRON_EXAMPLE_7_10_SCREEN_DISTANCE_M,
     )
-    return numeric(printed, float(result.attenuation[0]), 1e-12, unit="dB", places=1)
+    return exact(printed, float(result.attenuation[0]), unit="dB", places=1)
 
 
 @register(
@@ -1394,10 +1393,10 @@ def _chk_iso10847_methods_agree() -> Outcome:
             worst,
             float(np.max(np.abs(indirect.insertion_loss - direct.insertion_loss))),
         )
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=LEVEL_SCALE,
         unit="dB",
         computed_label=f"max absolute difference {worst:.3f} dB over both receiver kinds",
     )
@@ -1423,16 +1422,14 @@ def _chk_iso10847_receiver_correction() -> Outcome:
     correction = RECEIVER_CORRECTIONS["reflecting_surface"]
     shifts = mixed.insertion_loss - direct.insertion_loss
     worst = float(np.max(np.abs(shifts - correction)))
-    return numeric(
+    return exact(
         0.0,
         worst if advised else float("inf"),
-        1e-12,
+        scale=LEVEL_SCALE,
         unit="dB",
         expected_label=f"{correction:g} dB in every band, and the NOTE's advisory",
-        computed_label=(
-            f"max absolute departure {worst:.3f} dB over the three bands"
-            + ("" if advised else ", with no advisory")
-        ),
+        computed_label=f"max absolute departure {worst:.3f} dB over the three bands"
+        + ("" if advised else ", with no advisory"),
     )
 
 
@@ -1460,10 +1457,10 @@ def _chk_iso10847_source_normalisation() -> Outcome:
         receiver_before - attenuation + 4.0,
     )
     worst = float(np.max(np.abs(plain.insertion_loss - louder.insertion_loss)))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=LEVEL_SCALE,
         unit="dB",
         computed_label=f"max absolute difference {worst:.3f} dB for a 4 dB source gain",
     )
@@ -1578,7 +1575,7 @@ def _chk_iso10847_geometry() -> Outcome:
     worst = max(
         abs(from_the_printed_rules[k] - computed[k]) for k in from_the_printed_rules
     )
-    return numeric(0.0, worst, 1e-9, unit="m")
+    return exact(0.0, worst, scale=1.0, unit="m")
 
 
 @register(
@@ -1957,19 +1954,15 @@ def _chk_iso10847_receiver_correction_is_a_pressure_doubling() -> Outcome:
     # reaching one band and not the other two cannot be read as the doubling.
     shifts = facade.insertion_loss - open_field.insertion_loss
     worst = float(np.max(np.abs(shifts - _PRESSURE_DOUBLING_DB)))
-    return numeric(
+    return exact(
         0.0,
         worst if advised else float("inf"),
-        1e-12,
+        scale=LEVEL_SCALE,
         unit="dB",
-        expected_label=(
-            "6 dB in every band, the 20 lg 2 of a pressure doubling as the "
-            "page prints it, and the advisory of the NOTE to ISO 10847 8.2.2"
-        ),
-        computed_label=(
-            f"max absolute departure {worst:.3f} dB over the three bands"
-            + ("" if advised else ", with no advisory")
-        ),
+        expected_label="6 dB in every band, the 20 lg 2 of a pressure doubling as the "
+        "page prints it, and the advisory of the NOTE to ISO 10847 8.2.2",
+        computed_label=f"max absolute departure {worst:.3f} dB over the three bands"
+        + ("" if advised else ", with no advisory"),
     )
 
 
@@ -2002,10 +1995,10 @@ def _chk_iso10847_ten_degree_increment() -> Outcome:
         to_the_top = math.degrees(math.atan(barrier / distance))
         to_the_microphone = math.degrees(math.atan(height / distance))
         worst = max(worst, abs((to_the_microphone - to_the_top) - 10.0))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=ANGLE_SCALE,
         unit="deg",
         expected_label="10 degrees over the angle to the top, at four geometries",
         computed_label=f"largest departure {residue_text(worst, 'deg', '.2e')}",

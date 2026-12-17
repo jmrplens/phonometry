@@ -98,7 +98,17 @@ from phonometry import metrology
 from phonometry.fluids import Fluid
 from phonometry.metrology import comparison_calibration as cc
 
-from ..registry import Basis, Outcome, cell_print, count, numeric, register
+from ..registry import (
+    ANGLE_SCALE,
+    LEVEL_SCALE,
+    Basis,
+    Outcome,
+    cell_print,
+    count,
+    exact,
+    numeric,
+    register,
+)
 
 _IEC61094 = "Microphone calibration by comparison (IEC 61094-5, IEC 61094-8)"
 
@@ -217,7 +227,7 @@ def _chk_d3_linear() -> Outcome:
     10**(u/20) - 1, combined in quadrature and taken back by 20 lg(1 + r),
     gives 0.043 614 dB, 0.000 055 dB below the combination in decibels. The
     row evaluates that closed form on the printed column and holds the
-    library to it at a numerical tolerance.
+    library to it at machine rounding.
     """
     linear = math.sqrt(
         sum(
@@ -225,10 +235,9 @@ def _chk_d3_linear() -> Outcome:
             for u in ref.IEC61094_5_TABLE_D1_STANDARD_DB.values()
         )
     )
-    return numeric(
+    return exact(
         20.0 * math.log10(1.0 + linear),
         _budget_d1().linear_combined_uncertainty_db,
-        1e-12,
         unit="dB",
         places=6,
     )
@@ -263,10 +272,9 @@ def _chk_table_a1() -> Outcome:
 def _chk_table_a1_uncertainty() -> Outcome:
     """A tenth of 1.443 dB."""
     jig = metrology.jig_diameter_correction([20000.0])
-    return numeric(
+    return exact(
         ref.IEC61094_5_TABLE_A1_RELATIVE_EXPANDED * 1.443,
         float(jig.expanded_uncertainty_db[0]),
-        1e-12,
         unit="dB",
         places=4,
     )
@@ -395,18 +403,16 @@ def _chk_diameter_doubling() -> Outcome:
     )
     share = np.asarray(result.separation_change_db) / np.abs(result.correction)
     observed = 100.0 * ref.IEC61094_5_TABLE_A1_RELATIVE_EXPANDED
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=12,
         expected_label="the model at L = 1.0 mm, every row",
-        computed_label=(
-            f"max deviation {worst:.12f} dB; the change is {100.0 * share.min():.1f} % "
-            f"to {100.0 * share.max():.1f} % of each correction, where A.2 observed "
-            f"approximately {observed:g} %"
-        ),
+        computed_label=f"max deviation {worst:.12f} dB; the change is {100.0 * share.min():.1f} % "
+        f"to {100.0 * share.max():.1f} % of each correction, where A.2 observed "
+        f"approximately {observed:g} %",
     )
 
 
@@ -433,10 +439,10 @@ def _chk_annex_c() -> Outcome:
         interchanged_channel_difference=second,
     )
     worst = float(np.max(np.abs(result.sensitivity_level - _L_TEST)))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=6,
         expected_label="the test microphone's level at all 5 frequencies",
@@ -466,10 +472,10 @@ def _chk_d2() -> Outcome:
     )
     expected = 1000.0 * m_ref * r_v / r_p
     worst = float(np.max(np.abs(result.sensitivity_mv_per_pa / expected - 1.0)))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=1.0,
         places=12,
         expected_label="M_ref x R_V / R_P at all 5 frequencies",
         computed_label=f"max relative deviation {worst:.12f}",
@@ -501,10 +507,10 @@ def _chk_monitor() -> Outcome:
         field="free",
     )
     worst = float(np.max(np.abs(result.sensitivity_level - _L_TEST)))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=6,
         expected_label="the test microphone's level at all 5 frequencies",
@@ -571,7 +577,7 @@ def _chk_region() -> Outcome:
     region = metrology.free_field_region(1.0, 0.005)
     reflected = math.hypot(region.source_distance_m, 2.0 * region.semi_minor_axis_m)
     delay_ms = 1000.0 * (reflected - region.source_distance_m) / region.speed_of_sound
-    return numeric(5.0, delay_ms, 1e-9, unit="ms", places=6)
+    return exact(5.0, delay_ms, unit="ms", places=6)
 
 
 # ---------------------------------------------------------------------------
@@ -624,10 +630,10 @@ def _chk_annex_c_phase() -> Outcome:
         )
         phase = np.asarray(result.sensitivity_phase_deg, dtype=np.float64)
         worst = max(worst, float(np.max(np.abs(phase - _PHI_TEST))))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=ANGLE_SCALE,
         unit="deg",
         places=6,
         expected_label="the test microphone's phase at all 5 frequencies, both channel pairs",
@@ -668,10 +674,10 @@ def _chk_monitor_phase() -> Outcome:
     )
     phase = np.asarray(result.sensitivity_phase_deg, dtype=np.float64)
     worst = float(np.max(np.abs(phase - _PHI_TEST)))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=ANGLE_SCALE,
         unit="deg",
         places=6,
         expected_label="the test microphone's phase at all 5 frequencies",
@@ -780,10 +786,10 @@ def _chk_coupler_ratio() -> Outcome:
         coupling_equivalent_volume_m3=load,
     )
     worst = float(np.max(np.abs(np.asarray(result.ratio) / expected - 1.0)))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=1.0,
         places=12,
         expected_label="the ratio of the two sums of Formula (3) at all 7 frequencies",
         computed_label=f"max relative deviation {worst:.12f}",
@@ -819,10 +825,10 @@ def _chk_series_ratio() -> Outcome:
         coupling_impedance_pa_s_m3=series,
     )
     worst = float(np.max(np.abs(np.asarray(result.ratio) / expected - 1.0)))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=1.0,
         places=12,
         expected_label="p0 Z_a/(Z_a + Z_x) for each microphone, at all 7 frequencies",
         computed_label=f"max relative deviation {worst:.12f}",
@@ -930,10 +936,10 @@ def _chk_jarvis_ratio() -> Outcome:
         zs1 * zm1 / ((zl + zs1) * (zl + zm1)) * (zl + zs2) * (zl + zm2) / (zs2 * zm2)
     )
     worst = float(np.max(np.abs(printed * _jarvis_library_ratio(_F_JARVIS) - 1.0)))
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-12,
+        scale=1.0,
         places=12,
         expected_label="P1/P2 of Appendix B at all 200 frequencies",
         computed_label=f"max relative deviation {worst:.12f}",
@@ -1176,16 +1182,13 @@ def _chk_validation_shared_reference() -> Outcome:
     )
     computed = result.expanded_uncertainty_db
     worst = float(computed[np.argmax(np.abs(computed - expected))])
-    return numeric(
+    return exact(
         expected,
         worst,
-        1e-9,
         unit="dB",
         places=9,
-        expected_label=(
-            f"{expected:.9f} dB, the reference row cancelling "
-            "(0.123515181 dB as independent)"
-        ),
+        expected_label=f"{expected:.9f} dB, the reference row cancelling "
+        "(0.123515181 dB as independent)",
         computed_label=f"{worst:.9f} dB at the worst of {computed.size} frequencies",
     )
 
@@ -1211,10 +1214,10 @@ def _chk_pulse_spectrum() -> Outcome:
     printed = 2.0 * amplitude * half * np.sin(argument) / argument
     pulse = metrology.rectangular_pulse(2.0 * half, amplitude_v=amplitude)
     worst = float(np.max(np.abs(pulse.spectrum_at(frequencies) - printed)))
-    return numeric(
+    return exact(
         0.0,
         worst / (2.0 * amplitude * half),
-        1e-12,
+        scale=1.0,
         places=12,
         expected_label="Formula (B.10) at all 6 frequencies",
         computed_label=f"max deviation {worst / (2.0 * amplitude * half):.12f} of 2ab",
@@ -1230,7 +1233,7 @@ def _chk_pulse_spectrum() -> Outcome:
 def _chk_pulse_first_zero() -> Outcome:
     """B.6.1: "The first zero in the spectrum is at f = 1/(2b)", 200 kHz."""
     pulse = metrology.rectangular_pulse(5e-6)
-    return numeric(1.0 / (2.0 * 2.5e-6), pulse.first_zero_hz, 1e-6, unit="Hz", places=3)
+    return exact(1.0 / (2.0 * 2.5e-6), pulse.first_zero_hz, unit="Hz", places=3)
 
 
 @register(
@@ -1244,10 +1247,9 @@ def _chk_pulse_duration() -> Outcome:
     duration = metrology.rectangular_pulse_duration_s(
         20000.0, zero_ratio=ref.IEC61094_8_B61_ZERO_RATIO
     )
-    return numeric(
+    return exact(
         2.5,
         1e6 * metrology.rectangular_pulse(duration).half_duration_s,
-        1e-9,
         unit="µs",
         places=3,
         expected_label="2.5 µs ('just a few microseconds')",
@@ -1296,16 +1298,14 @@ def _chk_stepped_sine_large_room() -> Outcome:
     impulse = metrology.stepped_sine_impulse_response(
         frequencies=frequencies, response=np.ones(frequencies.size)
     )
-    return numeric(
-        1000.0 / step, 1000.0 * impulse.duration_s, 1e-9, unit="ms", places=3
-    )
+    return exact(1000.0 / step, 1000.0 * impulse.duration_s, unit="ms", places=3)
 
 
 @register(
     _IEC61094,
     "IEC 61094-8:2012 B.2.1, Formulas (B.2) and (B.3); 8.6",
     "A reflection removed by the time window, on data simulated with and without it, 6 frequencies",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_time_selective() -> Outcome:
     """8.6: "a target response can be simulated with and without the
@@ -1357,4 +1357,4 @@ def _chk_reflection_window() -> Outcome:
     """
     window = metrology.reflection_free_window_s(1.0, 2.2)
     region = metrology.free_field_region(1.0, window)
-    return numeric(2.2, region.major_axis_m, 1e-12, unit="m", places=6)
+    return exact(2.2, region.major_axis_m, unit="m", places=6)

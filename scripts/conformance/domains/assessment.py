@@ -32,6 +32,7 @@ from ..registry import (
     Outcome,
     cell_print,
     count,
+    exact,
     numeric,
     record,
     register,
@@ -56,10 +57,10 @@ _NTA = "Impulsive-sound prominence (NT ACOU 112)"
 )
 def _chk_impulse_prominence() -> Outcome:
     value = float(ph.environment.predicted_prominence(1000.0, 30.0))
-    # Formula 1 in closed form, P = 3 lg OR + 2 lg LD: compared at a
-    # numerical tolerance.
+    # Formula 1 in closed form, P = 3 lg OR + 2 lg LD: exact to machine
+    # rounding.
     closed = 3.0 * math.log10(1000.0) + 2.0 * math.log10(30.0)
-    return numeric(closed, value, 1e-9, places=4)
+    return exact(closed, value, places=4)
 
 
 @register(
@@ -70,7 +71,7 @@ def _chk_impulse_prominence() -> Outcome:
 )
 def _chk_impulse_adjustment() -> Outcome:
     value = float(ph.environment.impulse_adjustment(10.0))
-    return numeric(ref.NTACOU112_ADJUSTMENT_P10, value, 1e-9, unit="dB", places=3)
+    return exact(ref.NTACOU112_ADJUSTMENT_P10, value, unit="dB", places=3)
 
 
 _ISO1996_3 = "Impulsive-sound prominence (ISO/PAS 1996-3)"
@@ -94,11 +95,8 @@ def _iso1996_3_ramp_onset() -> ImpulseOnset:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_iso1996_3_onset_rate() -> Outcome:
-    return numeric(
-        ref.ISO1996_3_RAMP_ONSET_RATE,
-        _iso1996_3_ramp_onset().onset_rate,
-        1e-6,
-        unit="dB/s",
+    return exact(
+        ref.ISO1996_3_RAMP_ONSET_RATE, _iso1996_3_ramp_onset().onset_rate, unit="dB/s"
     )
 
 
@@ -110,7 +108,7 @@ def _chk_iso1996_3_onset_rate() -> Outcome:
 )
 def _chk_iso1996_3_adjustment() -> Outcome:
     value = float(ph.environment.impulse_adjustment(_iso1996_3_ramp_onset().prominence))
-    return numeric(ref.ISO1996_3_RAMP_ADJUSTMENT, value, 1e-6, unit="dB", places=4)
+    return exact(ref.ISO1996_3_RAMP_ADJUSTMENT, value, unit="dB", places=4)
 
 
 _RN = "Room noise (ANSI S12.2-2019)"
@@ -124,7 +122,7 @@ _RN = "Room noise (ANSI S12.2-2019)"
 )
 def _chk_rn_nc_self() -> Outcome:
     rating = ph.room.noise_criterion(ph.room.nc_curve(40.0)).tangency_rating
-    return numeric(ref.ANSIS12_2_NC40_SELF, rating, 1e-9, places=3)
+    return exact(ref.ANSIS12_2_NC40_SELF, rating, places=3)
 
 
 @register(
@@ -134,12 +132,7 @@ def _chk_rn_nc_self() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_rn_rc_curve() -> Outcome:
-    return numeric(
-        ref.ANSIS12_2_RC31_63HZ,
-        float(ph.room.rc_curve(31.0)[2]),
-        1e-9,
-        places=3,
-    )
+    return exact(ref.ANSIS12_2_RC31_63HZ, float(ph.room.rc_curve(31.0)[2]), places=3)
 
 
 @register(
@@ -149,10 +142,9 @@ def _chk_rn_rc_curve() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_rn_rc_lmf() -> Outcome:
-    return numeric(
+    return exact(
         ref.ANSIS12_2_RC35_LMF,
         ph.room.room_criterion(ph.room.rc_curve(35.0)).lmf,
-        1e-9,
         places=3,
     )
 
@@ -194,7 +186,7 @@ def _chk_hearing_spread() -> Outcome:
 )
 def _chk_hearing_reference() -> Outcome:
     value = float(ph.hearing.reference_threshold("free")[4])
-    return numeric(ref.ISO389_7_REF_FREE_1KHZ, value, 1e-9, unit="dB", places=3)
+    return exact(ref.ISO389_7_REF_FREE_1KHZ, value, unit="dB", places=3)
 
 
 @register(
@@ -231,7 +223,7 @@ def _chk_earphone_coupler() -> Outcome:
 )
 def _chk_earphone_artificial_ear() -> Outcome:
     value = float(ph.hearing.earphone_reference_level("other supra-aural", [6300.0])[0])
-    return numeric(ref.ISO389_1_OTHER_6300HZ, value, 1e-9, unit="dB", places=3)
+    return exact(ref.ISO389_1_OTHER_6300HZ, value, unit="dB", places=3)
 
 
 @register(
@@ -247,7 +239,7 @@ def _chk_hearing_level_definition() -> Outcome:
             0
         ]
     )
-    return numeric(reference + 40.0, value, 1e-9, unit="dB", places=3)
+    return exact(reference + 40.0, value, unit="dB", places=3)
 
 
 _GUM = "Measurement uncertainty (GUM / Supplement 1)"
@@ -264,7 +256,7 @@ def _chk_gum_additive() -> Outcome:
     result = ph.metrology.uncertainty_propagation(
         lambda a, b, c, d: a + b + c + d, quantities
     )
-    return numeric(ref.GUM_ADDITIVE_UC, result.combined_uncertainty, 1e-9, places=4)
+    return exact(ref.GUM_ADDITIVE_UC, result.combined_uncertainty, places=4)
 
 
 @register(
@@ -292,7 +284,7 @@ def _chk_gum_welch() -> Outcome:
     result = ph.metrology.uncertainty_propagation(
         lambda a, b, c, d: a + b + c + d, quantities
     )
-    return numeric(ref.GUM_WELCH_VEFF, result.effective_dof, 1e-6, places=3)
+    return exact(ref.GUM_WELCH_VEFF, result.effective_dof, places=3)
 
 
 def _gum_h1_result() -> UncertaintyResult:

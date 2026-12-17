@@ -20,7 +20,7 @@ from reference_data import workroom_prediction as barron
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, cell_print, numeric, register
+from ..registry import LEVEL_SCALE, Basis, Outcome, cell_print, exact, numeric, register
 
 _NOISE_CONTROL = "Industrial noise control"
 
@@ -38,7 +38,7 @@ def _chk_expansion_chamber_peak() -> Outcome:
         f, length, 4.0 * s_duct, s_duct, speed_of_sound=c
     )
     expected = 10.0 * math.log10(1.0 + 0.25 * (4.0 - 0.25) ** 2)
-    return numeric(expected, float(res.transmission_loss[0]), 1e-6, unit="dB")
+    return exact(expected, float(res.transmission_loss[0]), unit="dB")
 
 
 @register(
@@ -53,7 +53,7 @@ def _chk_expansion_chamber_trough() -> Outcome:
     res = ph.noise_control.expansion_chamber(
         f, length, 4.0 * s_duct, s_duct, speed_of_sound=c
     )
-    return numeric(0.0, float(res.transmission_loss[0]), 1e-9, unit="dB")
+    return exact(0.0, float(res.transmission_loss[0]), scale=LEVEL_SCALE, unit="dB")
 
 
 @register(
@@ -84,7 +84,7 @@ def _chk_helmholtz_resonance() -> Outcome:
     )
     assert res.resonances is not None
     expected = c / (2.0 * math.pi) * math.sqrt(1e-4 / (0.02 * 1e-3))
-    return numeric(expected, float(res.resonances[0]), 1e-6, unit="Hz", places=3)
+    return exact(expected, float(res.resonances[0]), unit="Hz", places=3)
 
 
 @register(
@@ -103,7 +103,7 @@ def _chk_side_branch_closed_form() -> Outcome:
         np.asarray(_sl.transmission_loss(t, inlet_area=0.01, outlet_area=0.01))[0]
     )
     closed = 20.0 * math.log10(abs(1.0 + 1.206 * 343.0 / (2.0 * 0.01 * zb[0])))
-    return numeric(closed, tl, 1e-9, unit="dB")
+    return exact(closed, tl, unit="dB")
 
 
 @register(
@@ -123,7 +123,7 @@ def _chk_insertion_loss_equals_tl() -> Outcome:
     il = float(
         np.asarray(_sl.insertion_loss(t, source_impedance=z, radiation_impedance=z))[0]
     )
-    return numeric(tl, il, 1e-9, unit="dB", expected_label=f"{tl:.4f} dB (= TL)")
+    return exact(tl, il, unit="dB", expected_label=f"{tl:.4f} dB (= TL)")
 
 
 @register(
@@ -137,7 +137,7 @@ def _chk_plenum_wells() -> Outcome:
     direct = 1.0 / (math.pi * 1.0**2)
     reverb = (1.0 - 0.2) / (20.0 * 0.2)
     expected = -10.0 * math.log10(0.1 * (direct + reverb))
-    return numeric(expected, tl, 1e-6, unit="dB")
+    return exact(expected, tl, unit="dB")
 
 
 @register(
@@ -148,7 +148,7 @@ def _chk_plenum_wells() -> Outcome:
 )
 def _chk_end_reflection_table() -> Outcome:
     res = ph.noise_control.end_reflection_loss([125.0], 0.200, termination="flush")
-    return numeric(10.0, float(res.values[0]), 1e-6, unit="dB")
+    return exact(10.0, float(res.values[0]), unit="dB")
 
 
 @register(
@@ -166,7 +166,7 @@ def _chk_fan_sound_power_reference_point() -> Outcome:
     )
     # Table 13.5 forward-curved 500 Hz entry (36 dB) plus the Table 13.7
     # blade frequency increment of the 500 Hz octave (2 dB).
-    return numeric(38.0, float(res.values[3]), 1e-9, unit="dB")
+    return exact(38.0, float(res.values[3]), unit="dB")
 
 
 @register(
@@ -180,7 +180,7 @@ def _chk_lined_rectangular_duct() -> Outcome:
         None, 18.0 * 0.0254, 12.0 * 0.0254, 6.0 * 0.3048, 0.0254
     )
     expected = 1.7700 * (10.0 / 3.0) ** 0.695 * 6.0
-    return numeric(expected, float(res.values[4]), 1e-9, unit="dB")
+    return exact(expected, float(res.values[4]), unit="dB")
 
 
 @register(
@@ -195,8 +195,12 @@ def _chk_flexible_duct_table() -> Outcome:
     )
     printed = np.array([6, 8, 16, 25, 28, 28, 18], dtype=float)
     worst = float(np.max(np.abs(res.values - printed)))
-    return numeric(
-        0.0, worst, 1e-9, unit="dB", expected_label="0 dB (max |diff| over the 7 bands)"
+    return exact(
+        0.0,
+        worst,
+        scale=LEVEL_SCALE,
+        unit="dB",
+        expected_label="0 dB (max |diff| over the 7 bands)",
     )
 
 
@@ -208,7 +212,7 @@ def _chk_flexible_duct_table() -> Outcome:
 )
 def _chk_split_loss() -> Outcome:
     loss = ph.noise_control.split_loss(0.6, [0.15, 0.15, 0.15, 0.15], branch=0)
-    return numeric(-10.0 * math.log10(0.25), loss, 1e-9, unit="dB")
+    return exact(-10.0 * math.log10(0.25), loss, unit="dB")
 
 
 @register(
@@ -302,9 +306,7 @@ def _chk_diffuser_sound_power() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_air_terminal_velocity() -> Outcome:
-    return numeric(
-        2.2, ph.noise_control.air_terminal_velocity_limit(30), 1e-9, unit="m/s"
-    )
+    return exact(2.2, ph.noise_control.air_terminal_velocity_limit(30), unit="m/s")
 
 
 @register(
@@ -356,11 +358,19 @@ def _chk_rectangular_duct_cut_on() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_enclosure_floor() -> Outcome:
-    # alpha_i = 1 - 1e-12: the term the limit drops, 10 lg(1 + S_E (1 - a) /
-    # (0.3 S_i a)), is then 1.7e-11 dB, under the numerical tolerance.
-    res = ph.noise_control.enclosure_insertion_loss([40.0], 6.0, 5.0, 1.0 - 1e-12)
-    return numeric(
-        10.0 * math.log10(0.3), float(res.correction[0]), 1e-9, unit="dB", places=12
+    # alpha_i = 1 - 1e-12: the correction is the limit 10 lg 0.3 plus exactly
+    # the term it drops, 10 lg(1 + S_E (1 - a)/(0.3 S_i a)), 1.7e-11 dB here,
+    # which the row keeps.
+    alpha = 1.0 - 1e-12
+    res = ph.noise_control.enclosure_insertion_loss([40.0], 6.0, 5.0, alpha)
+    neglected = (
+        10.0 / math.log(10.0) * math.log1p(6.0 * (1.0 - alpha) / (0.3 * 5.0 * alpha))
+    )
+    return exact(
+        10.0 * math.log10(0.3) + neglected,
+        float(res.correction[0]),
+        unit="dB",
+        places=12,
     )
 
 
@@ -545,4 +555,4 @@ def _chk_constant_volume_source_model() -> Outcome:
             100.0, None, 40.0, directivity=4.0, source_model="constant_volume"
         )
     )
-    return numeric(10.0 * math.log10(4.0), raised - base, 1e-9, unit="dB")
+    return exact(10.0 * math.log10(4.0), raised - base, unit="dB")

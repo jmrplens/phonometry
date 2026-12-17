@@ -184,6 +184,30 @@ def test_a_deviation_below_its_precision_keeps_its_digits(head: dict) -> None:
     )
 
 
+def _exact_check(document: dict) -> dict:
+    """A committed closed form judged at machine rounding."""
+    return next(
+        c
+        for c in document["checks"]
+        if (c.get("range") or {}).get("exact") and c["deviation"].get("value")
+    )
+
+
+def test_a_closed_form_exact_to_machine_rounding_reads_exact(head: dict) -> None:
+    """Its digits are the CPU's: the comment prints the word, and no share."""
+    check = _exact_check(_copy(head))
+    assert cpr._deviation(check) == "exact (machine rounding)"
+    assert "| exact (machine rounding) |  |" in cpr._row(check)
+
+
+def test_a_closed_form_that_stays_exact_has_not_moved(head: dict) -> None:
+    """Another BLAS moves the last bits of an exact row, which is no change."""
+    before = _exact_check(_copy(head))
+    after = _copy(before)
+    after["deviation"]["value"] = -before["deviation"]["value"]
+    assert not cpr._moved(before, after)
+
+
 # --------------------------------------------------------------------------
 # The indicators: this branch's numbers, and no emoji
 # --------------------------------------------------------------------------

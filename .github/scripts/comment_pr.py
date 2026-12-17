@@ -46,8 +46,8 @@ if str(_SCRIPTS) not in sys.path:
 from conformance.basis import basis_text, used_text
 from conformance.columns import range_text
 from conformance.marks import banner_picture, outcome_mark
-from conformance.metrics import limit, utilisation
-from conformance.registry import deviation_places
+from conformance.metrics import is_exact, limit, utilisation
+from conformance.registry import EXACT_TEXT, deviation_places
 
 #: Hard ceiling on the body, asserted before the file is written. The API's
 #: documented maximum is 65 536 characters; failing here names the problem,
@@ -67,15 +67,16 @@ ARTIFACT = "docs/conformance.json"
 #: imported: this job has no pip step, and importing that module would pull the
 #: whole scientific stack in behind it. ``tests/test_comment_pr.py`` fails if
 #: the two ever disagree.
-SCHEMA = 4
+SCHEMA = 5
 
 #: The artefact shapes a base branch may carry that this script can still
 #: diff against. Four added the accepted range, the basis and the cell count
-#: of every check and changed nothing this comparison reads (the ids, the
+#: of every check, and five the bound of a closed form, its operand scale and
+#: the exact window; neither changed what this comparison reads (the ids, the
 #: verdicts, the deviations and the citations), so a pull request that moves
-#: the shape from three to four is still compared with its base rather than
-#: reported as totals only.
-BASE_SCHEMAS = (3, SCHEMA)
+#: the shape on is still compared with its base rather than reported as
+#: totals only.
+BASE_SCHEMAS = (3, 4, SCHEMA)
 
 
 def parse_test_results(test_dir: str, ref: str) -> tuple[str, int, int]:
@@ -231,6 +232,9 @@ def _moved(before: dict[str, Any], after: dict[str, Any]) -> bool:
     Anything smaller is the last digit of a number the check does not print,
     and reporting it would make every BLAS build a comment row.
     """
+    if is_exact(before) and is_exact(after):
+        # Both within machine rounding: the digits that moved are the CPU's.
+        return False
     old = before["deviation"].get("value")
     new = after["deviation"].get("value")
     if old is None or new is None:
@@ -260,6 +264,8 @@ def _deviation(check: dict[str, Any]) -> str:
     digits rather than printing as a row of zeros beside a utilisation of 97 %,
     which is the pair that makes a reader distrust both numbers.
     """
+    if is_exact(check):
+        return EXACT_TEXT
     value = check["deviation"].get("value")
     if value is None:
         return check["deviation"].get("label") or "-"
@@ -407,8 +413,13 @@ def conformance_section(
         "to spend; for the worst of N printed cells the share an exact "
         "computation is expected to spend, about N/(N+1), stands beside it. It "
         "is reported and never used to decide a verdict, which is settled at "
-        "full precision before any rounding. <b>Basis</b> says where the limit "
-        "comes from.</sub>",
+        "full precision before any rounding. A closed form whose computation "
+        "has no error of method is judged at machine rounding, 32 times the "
+        "spacing of doubles at the size of its operands: within it the range "
+        "is the closed-form value alone, the deviation reads exact (machine "
+        "rounding) and Used is blank. One with an error of method is judged at "
+        "the bound of that error, whose size and source the basis names, plus "
+        "machine rounding. <b>Basis</b> says where the limit comes from.</sub>",
         "",
     ]
     lines += _changes(head, base)

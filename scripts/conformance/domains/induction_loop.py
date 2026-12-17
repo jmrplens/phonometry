@@ -53,7 +53,18 @@ import reference_data as ref
 
 from phonometry import electroacoustics as ea
 
-from ..registry import Basis, Outcome, mask, numeric, printed_cell, record, register
+from ..registry import (
+    LEVEL_SCALE,
+    Basis,
+    Outcome,
+    bounded,
+    exact,
+    mask,
+    numeric,
+    printed_cell,
+    record,
+    register,
+)
 
 _AFILS = "Audio-frequency induction loops (IEC 60118-4:2014+A1, IEC 62489-1:2010+A1)"
 
@@ -86,7 +97,7 @@ def _pass_fail(passes: bool) -> float:  # noqa: FBT001
 )
 def _chk_reference() -> Outcome:
     level = float(ea.field_strength_level(ref.IEC60118_4_REFERENCE_A_PER_M))
-    return numeric(0.0, level, 1e-12, unit="dB", places=3)
+    return exact(0.0, level, scale=LEVEL_SCALE, unit="dB", places=3)
 
 
 @register(
@@ -420,16 +431,16 @@ def _chk_measurement_points() -> Outcome:
     # The library builds each point from the printed dimension itself, so the
     # dimension comes back up to the arithmetic of a metre in millimetres.
     worst = max(abs(computed[name] - value) for name, value in expected.items())
-    return numeric(
+    return exact(
         0.0,
         worst,
-        1e-9,
+        scale=1000.0,
         unit="mm",
         places=6,
         expected_label="; ".join(
             f"{name} = {value:g}" for name, value in expected.items()
         )
-        + " mm, each +/-1e-9 mm",
+        + " mm",
     )
 
 
@@ -494,9 +505,7 @@ def _chk_table4() -> Outcome:
 def _chk_overload_offset() -> Outcome:
     result = ea.verify_amplifier_overload(3.0, ea.loop_impedance(0.69, 109e-6), 20.0)
     offset = 20.0 * math.log10(result.test_current_a / 3.0)
-    return numeric(
-        ref.IEC60118_4_A1_OVERLOAD_OFFSET_DB, offset, 1e-9, unit="dB", places=3
-    )
+    return exact(ref.IEC60118_4_A1_OVERLOAD_OFFSET_DB, offset, unit="dB", places=3)
 
 
 @register(
@@ -504,6 +513,14 @@ def _chk_overload_offset() -> Outcome:
     f"{_60118_A1} 10.3.2",
     "Sweep end where the voltage of a 0.69 ohm, 109 uH loop doubles, Hz",
     basis=Basis.CLOSED_FORM,
+    bound=(
+        "brentq's stopping tolerance on the crossing the library finds, "
+        "xtol 1e-9 Hz plus rtol 1e-12 of the frequency"
+    ),
+    bound_es=(
+        "la tolerancia de parada de brentq sobre el cruce que encuentra la "
+        "biblioteca, xtol 1e-9 Hz más rtol 1e-12 de la frecuencia"
+    ),
 )
 def _chk_overload_doubling() -> Outcome:
     resistance, inductance = 0.69, 109e-6
@@ -512,10 +529,13 @@ def _chk_overload_doubling() -> Outcome:
     )
     w1 = 2.0 * math.pi * 1000.0 * inductance
     closed = math.sqrt(3.0 * resistance**2 + 4.0 * w1**2) / (2.0 * math.pi * inductance)
-    return numeric(
+    # The library finds the crossing with brentq(xtol=1e-9, rtol=1e-12), an
+    # iteration that stops within xtol + rtol |f| of the root.
+    xtol, rtol = 1e-9, 1e-12
+    return bounded(
         closed,
         result.doubling_frequency_hz,
-        1e-6,
+        bound=xtol + rtol * closed,
         unit="Hz",
         places=3,
         expected_label=f"{closed:.3f} Hz, where |Z| is twice its 1 kHz value",
@@ -593,12 +613,10 @@ def _e1_formula(current: float, side: float) -> float:
 )
 def _chk_centre_field() -> Outcome:
     side, current = 5.0, 3.0
-    exact = float(
+    exact_value = float(
         ea.rectangular_loop_field(current, side, side, 0.0, 0.0, 0.0).h_z_a_per_m
     )
-    return numeric(
-        _e1_formula(current, side), exact, 1e-12, rel=True, unit="A/m", places=6
-    )
+    return exact(_e1_formula(current, side), exact_value, unit="A/m", places=6)
 
 
 @register(
@@ -610,13 +628,8 @@ def _chk_centre_field() -> Outcome:
 def _chk_centre_field_rectangle() -> Outcome:
     d1, d2, current = 10.0, 15.0, 3.0
     computed = ea.loop_center_field(current, d1, width_m=d2)
-    return numeric(
-        _e1_formula(current, math.sqrt(d1 * d2)),
-        computed,
-        1e-12,
-        rel=True,
-        unit="A/m",
-        places=6,
+    return exact(
+        _e1_formula(current, math.sqrt(d1 * d2)), computed, unit="A/m", places=6
     )
 
 
@@ -731,9 +744,7 @@ def _chk_loop_current_rectangle() -> Outcome:
             current, 6.0, 2.0, 0.0, 0.0, height, n_turns=3
         ).h_z_a_per_m
     )
-    return numeric(
-        ref.IEC60118_4_REFERENCE_A_PER_M, field, 1e-12, rel=True, unit="A/m", places=6
-    )
+    return exact(ref.IEC60118_4_REFERENCE_A_PER_M, field, unit="A/m", places=6)
 
 
 @register(
@@ -930,13 +941,8 @@ def _chk_copper() -> Outcome:
     # The resistance of one metre of one square millimetre, in ohms, is the
     # resistivity in ohm mm2/m.
     per_metre = ea.loop_resistance(1.0, 1.0)
-    return numeric(
-        ref.IEC60028_COPPER_OHM_MM2_PER_M,
-        per_metre,
-        1e-12,
-        rel=True,
-        unit="ohm·mm²/m",
-        places=6,
+    return exact(
+        ref.IEC60028_COPPER_OHM_MM2_PER_M, per_metre, unit="ohm·mm²/m", places=6
     )
 
 
@@ -956,7 +962,7 @@ def _chk_maximum_output_current() -> Outcome:
     )
     # 1 % lies a quarter of the way from 0.8 % at 3 V to 1.6 % at 3.5 V.
     closed = (3.0 + 0.25 * 0.5) / resistance
-    return numeric(closed, result.max_current_a, 1e-12, rel=True, unit="A", places=4)
+    return exact(closed, result.max_current_a, unit="A", places=4)
 
 
 @register(
@@ -969,7 +975,7 @@ def _chk_compliance_voltage() -> Outcome:
     t = np.arange(4800) / _FS
     amplitude = 14.0
     voltage = ea.compliance_voltage(amplitude * np.sin(2.0 * np.pi * 1000.0 * t))
-    return numeric(amplitude / math.sqrt(2.0), voltage, 1e-9, unit="V", places=4)
+    return exact(amplitude / math.sqrt(2.0), voltage, unit="V", places=4)
 
 
 @register(
@@ -1022,10 +1028,9 @@ def _chk_quadrature_fall() -> Outcome:
         frequencies=[100.0, 1000.0, 5000.0], phase_difference_deg=[90.0, 85.0, 90.0]
     )
     closed = 20.0 * math.log10(1.0 - math.cos(math.radians(85.0)))
-    return numeric(
+    return exact(
         closed,
         error.level_decrease,
-        1e-9,
         unit="dB",
         places=3,
         expected_label=f"{closed:.3f} dB, 20 lg(1 - cos 85) (printed as 0.72 dB, see ERRATA)",

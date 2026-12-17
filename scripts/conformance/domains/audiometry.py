@@ -46,10 +46,12 @@ import reference_data as ref
 from phonometry import hearing
 
 from ..registry import (
+    LEVEL_SCALE,
     Basis,
     Outcome,
     cell_print,
     count,
+    exact,
     numeric,
     printed_share,
     record,
@@ -271,19 +273,16 @@ def _chk_bracketing() -> Outcome:
     """Ascents 30, 30, 35 dB and descents 35, 35, 35 dB: averages 31.67 dB and
     35 dB, mean 33.33 dB, whose nearest 5 dB step is 35 dB. The mean is clear
     of a tie, so the answer needs no rule the clause does not give. The mean
-    is the closed form 100/3 dB, held at a numerical tolerance, and the step
+    is the closed form 100/3 dB, exact to machine rounding, and the step
     is exact.
     """
     result = hearing.bracketing_method_threshold([30, 30, 35], [35, 35, 35])
-    out = numeric(
+    out = exact(
         100.0 / 3.0,
         result.mean_level,
-        1e-9,
         unit="dB",
         places=3,
-        computed_label=(
-            f"mean {result.mean_level:.6f} dB, threshold {result.threshold_level:g} dB"
-        ),
+        computed_label=f"mean {result.mean_level:.6f} dB, threshold {result.threshold_level:g} dB",
     )
     return dataclasses.replace(
         out, passed=out.passed and result.threshold_level == 35.0
@@ -307,24 +306,24 @@ def _chk_automatic() -> Outcome:
     result = hearing.automatic_audiometry_threshold(
         [30, 20, 31, 20, 30.5, 20, 30, 20, 31, 30, 31, 20]
     )
-    # The means are exact on paper; they are held at a numerical tolerance
-    # and the threshold, a whole decibel, exactly.
+    # The means are exact on paper; they are held to machine rounding and
+    # the threshold, a whole decibel, exactly.
     means = {
         "peaks": (30.5, float(np.mean(result.peak_levels))),
         "valleys": (20.0, float(np.mean(result.valley_levels))),
         "mean": (25.25, float(result.mean_level)),
     }
-    out = numeric(
+    out = exact(
         0.0,
         max(abs(got - want) for want, got in means.values()),
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=3,
-        expected_label="peaks 30.5, valleys 20, mean 25.25 dB (+/-1e-9 dB); threshold 26 dB",
-        computed_label=(
-            "; ".join(f"{name} {got:.9g}" for name, (_want, got) in means.items())
-            + f" dB; threshold {result.threshold_level:g} dB"
-        ),
+        expected_label="peaks 30.5, valleys 20, mean 25.25 dB; threshold 26 dB",
+        computed_label="; ".join(
+            f"{name} {got:.9g}" for name, (_want, got) in means.items()
+        )
+        + f" dB; threshold {result.threshold_level:g} dB",
     )
     return dataclasses.replace(
         out, passed=out.passed and result.threshold_level == 26.0
@@ -344,13 +343,12 @@ def _chk_sweep() -> Outcome:
     result = hearing.sweep_audiometry_threshold(
         levels, reversal_frequencies=freqs, frequencies=[1000.0]
     )
-    # The mean of 30.6 and 20 dB is exact on paper; it is held at a
-    # numerical tolerance and the threshold, a whole decibel, exactly.
+    # The mean of 30.6 and 20 dB is exact on paper; it is held to machine
+    # rounding and the threshold, a whole decibel, exactly.
     mean = float(result.mean_level[0])
-    out = numeric(
+    out = exact(
         25.3,
         mean,
-        1e-9,
         unit="dB",
         places=3,
         computed_label=f"mean {mean:.9g} dB, threshold {result.threshold_level[0]:g} dB",
@@ -543,7 +541,7 @@ def _chk_inverse_distance() -> Outcome:
     """20 lg(1.15/0.85) = 2.626 dB at 0.15 m, 20 lg(1.1/0.9) = 1.743 dB at 0.10 m.
 
     5.2 c) and 5.4 c) name the law and print no number, so the expected side
-    is the two closed forms, held at a numerical tolerance.
+    is the two closed forms, exact to machine rounding.
     """
     four: dict[LateralPosition, list[float]] = dict.fromkeys(
         ("left", "right", "up", "down"), [0.0]
@@ -561,22 +559,18 @@ def _chk_inverse_distance() -> Outcome:
     )
     free_db = 20.0 * math.log10(1.15 / 0.85)
     quasi_db = 20.0 * math.log10(1.1 / 0.9)
-    return numeric(
+    return exact(
         0.0,
         max(
             abs(free.inverse_distance_difference - free_db),
             abs(quasi.inverse_distance_difference - quasi_db),
         ),
-        1e-9,
+        scale=LEVEL_SCALE,
         unit="dB",
         places=3,
-        expected_label=(
-            f"free {free_db:.6f} dB, quasi-free {quasi_db:.6f} dB, each +/-1e-9 dB"
-        ),
-        computed_label=(
-            f"free {free.inverse_distance_difference:.6f} dB, quasi-free "
-            f"{quasi.inverse_distance_difference:.6f} dB"
-        ),
+        expected_label=f"free {free_db:.6f} dB, quasi-free {quasi_db:.6f} dB",
+        computed_label=f"free {free.inverse_distance_difference:.6f} dB, quasi-free "
+        f"{quasi.inverse_distance_difference:.6f} dB",
     )
 
 

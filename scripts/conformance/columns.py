@@ -12,7 +12,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, Any
 
-from .metrics import limit
+from .metrics import is_exact, limit
 from .registry import ToleranceMode, _fmt, deviation_places, expected_places
 
 if TYPE_CHECKING:
@@ -75,7 +75,9 @@ def computed_text(check: Mapping[str, Any]) -> str:
     the window is printed to, so a value read to the ninth decimal of a
     closed form is not printed to the fourth beside bounds that differ only
     in the ninth, which read as a value outside its window. Every other row
-    prints the computed value at the check's precision, or its label.
+    prints the computed value at the check's precision, or its label. A
+    closed form exact to machine rounding prints the closed-form value, as its
+    window does.
 
     :param check: One check, as the artefact carries it.
     :return: The text.
@@ -85,6 +87,10 @@ def computed_text(check: Mapping[str, Any]) -> str:
         return str(side["label"])
     unit = check.get("unit", "")
     window = check.get("range") or {}
+    if is_exact(check) and window.get("text"):
+        # Exact to machine rounding: the digits past the closed-form value are
+        # the CPU's, so the column prints the value the window prints.
+        return str(window["text"])
     if (
         check.get("kind") == "scalar"
         and not check.get("share")

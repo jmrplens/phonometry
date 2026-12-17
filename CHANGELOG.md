@@ -170,14 +170,31 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
 - **Every row of the conformance report says how wide its window is and
   why.** Each row prints the range its value has to fall in, the share of it
   the row spends, as a figure and as a bar, and its basis: half a unit of the
-  last digit the source prints, a tolerance a clause states, a closed form at
-  a numerical tolerance, a limit propagated from rounded printed inputs, the
-  worst of so many printed cells, a simulation at the error of its method, a
-  mask, a record, or a reference implementation, which the row names. Every
-  limit is one of these; none is set to what a run measured. The report on
-  the site shows the same in English and Spanish, and `docs/conformance.json`
-  moves to schema 4, which carries the range, the basis, the number of cells
-  a row judges at once and the source's spelling of a printed value.
+  last digit the source prints, a tolerance a clause states, a closed form,
+  a limit propagated from rounded printed inputs, the worst of so many
+  printed cells, a simulation at the error of its method, a mask, a record,
+  or a reference implementation, which the row names. Every limit is one of
+  these; none is set to what a run measured. A closed form whose computation
+  has no error of method is held to machine rounding, 32 times the spacing
+  of doubles at the size of its operands, instead of a tolerance such as
+  1e-12 that no derivation gives, and reads exact (machine rounding) with
+  its value alone as the range; one with an error of method (a quadrature, a
+  truncated series, a limit taken at a finite parameter, an estimator) states
+  its bound and where the bound comes from. The report on the site shows the
+  same in English and Spanish, and `docs/conformance.json` moves to schema 5,
+  which carries the range, the basis with the bound of a closed form, the
+  operand scale of an exact one, the number of cells a row judges at once
+  and the source's spelling of a printed value.
+- **A closed form with an error of method is held to the bound it states.**
+  The row derives the size of that bound (the term a limit neglects, the next
+  term of a series, the target of a quadrature, the stopping rule of a
+  solver, the rounding of an FFT by Higham's Theorem 24.2) and is judged at
+  that size plus machine rounding, so no tolerance stands beside a bound that
+  says otherwise; the basis prints the size and its source, in Spanish on the
+  Spanish site. Where the term a limit neglects has a closed form, the row
+  keeps it and reads exact, and an estimate through a window, a filter or a
+  model is a simulation. An exact row prints the closed-form value as its
+  computed value too, as its range does.
 - **Every example fiche says where it is explained.** The PDF examples of
   `.report()` named phonometry and gave no address, so one opened on its own led
   nowhere. Each links the guide that shows it at the foot of the page, and

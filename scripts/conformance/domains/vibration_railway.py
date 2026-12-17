@@ -40,7 +40,7 @@ import numpy as np
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, register
+from ..registry import Basis, Outcome, exact, numeric, register
 
 _RAILWAY = "Railway vibration evaluation (DIN 45672)"
 _EDITION = "DIN 45672-2:1995-07"
@@ -80,7 +80,7 @@ def _chk_clause_4(multiple: float) -> Outcome:
 def _chk_block_length() -> Outcome:
     t = np.arange(round(4.0 * _FS_HZ)) / _FS_HZ
     spectrum = ph.vibration.narrowband_psd(np.sin(2.0 * math.pi * 40.0 * t), _FS_HZ)
-    return numeric(0.8, spectrum.nperseg / _FS_HZ, 1e-12, unit="s", places=3)
+    return exact(0.8, spectrum.nperseg / _FS_HZ, unit="s", places=3)
 
 
 @register(

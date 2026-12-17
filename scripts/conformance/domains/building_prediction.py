@@ -22,7 +22,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, cell_print, numeric, register
+from ..registry import Basis, Outcome, cell_print, exact, numeric, register
 
 
 def _annex_h3_paths() -> list[ph.building.FlankingPath]:
@@ -316,9 +316,7 @@ def _chk_iso12999_table2_band() -> Outcome:
     res = ph.building.band_uncertainty("airborne", "A")
     idx = list(res.frequencies).index(1000)
     computed = float(res.uncertainties[idx])
-    return numeric(
-        ref.ISO12999_1_TABLE2_AIRBORNE_A_1000HZ, computed, 1e-9, unit="dB", places=3
-    )
+    return exact(ref.ISO12999_1_TABLE2_AIRBORNE_A_1000HZ, computed, unit="dB", places=3)
 
 
 @register(
@@ -428,7 +426,7 @@ def _chk_iso12999_expanded() -> Outcome:
     u = ref.ISO12999_1_RW_A_STANDARD_UNCERTAINTY
     expected = ref.ISO12999_1_COVERAGE_K_95 * u
     computed = float(ph.building.insulation_expanded_uncertainty(u, coverage=0.95))
-    return numeric(expected, computed, 1e-9, unit="dB", places=6)
+    return exact(expected, computed, unit="dB", places=6)
 
 
 @register(

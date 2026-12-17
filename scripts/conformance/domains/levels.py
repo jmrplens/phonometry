@@ -29,7 +29,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, numeric, record, register
+from ..registry import Basis, Outcome, exact, numeric, record, register
 
 if TYPE_CHECKING:
     from phonometry.metrology.reference_values import Medium
@@ -51,20 +51,19 @@ def _tone(freq: float, seconds: float = 1.0, amp: float = 1.0) -> np.ndarray:
 def _chk_leq_sine() -> Outcome:
     # 20*log10((1/sqrt2) / 20e-6) = 90.97 dB.
     computed = float(ph.signals.leq(_tone(1000.0)))
-    return numeric(
-        10.0 * math.log10(0.5 / 2.0e-5**2), computed, 1e-9, unit="dB", places=6
-    )
+    return exact(10.0 * math.log10(0.5 / 2.0e-5**2), computed, unit="dB", places=6)
 
 
 @register(
     "Levels & dosimetry",
     "IEC 61252:1993 (LEX,8h)",
     "8 h exposure to 90 dB(A) noise",
-    basis=Basis.CLOSED_FORM,
+    basis=Basis.SIMULATION,
 )
 def _chk_lex_8h() -> Outcome:
-    # Eight hours at 90 dB(A) are an LEX,8h of 90 dB by definition; the digital
-    # A-weighting at 1 kHz is held to a numerical tolerance.
+    # Eight hours at 90 dB(A) are an LEX,8h of 90 dB by definition; the record
+    # is read through the digital A-weighting, whose response at 1 kHz
+    # (-6.1e-4 dB) and settling on a 2 s tone make it an estimate.
     rms = 2e-5 * 10 ** (90.0 / 20.0)
     x = math.sqrt(2) * rms * _tone(1000.0, seconds=2.0)
     computed = float(ph.signals.lex_8h(x, _FS, duration_hours=8.0))
@@ -80,7 +79,7 @@ def _chk_lex_8h() -> Outcome:
 def _chk_lden() -> Outcome:
     offset = 10.0 * math.log10((12 + 4 * 10**0.5 + 8 * 10) / 24)
     computed = float(ph.environment.lden(60.0, 60.0, 60.0))
-    return numeric(60.0 + offset, computed, 1e-6, unit="dB", places=4)
+    return exact(60.0 + offset, computed, unit="dB", places=4)
 
 
 @register(
@@ -106,7 +105,7 @@ def _chk_iso1996_2_tonal_adjustment() -> Outcome:
     computed = ph.environment.tonal_adjustment(
         ph.environment.tonal_audibility(lpt, lpn, fc)
     )
-    return numeric(kt_expected, computed, 1e-9, unit="dB", places=2)
+    return exact(kt_expected, computed, unit="dB", places=2)
 
 
 @register(
@@ -172,12 +171,7 @@ def _chk_rd1367_period_level() -> Outcome:
         for hours, laeq, kt, kf in _RD1367_DAY_PHASES
     ]
     level = ph.environment.evaluation_period_level(phases, duration_hours=12.0)
-    return numeric(
-        57.0,
-        float(ph.environment.round_reported_level(level)),
-        1e-9,
-        unit="dB",
-    )
+    return exact(57.0, float(ph.environment.round_reported_level(level)), unit="dB")
 
 
 @register(
@@ -188,12 +182,7 @@ def _chk_rd1367_period_level() -> Outcome:
 )
 def _chk_rd1367_long_term_level() -> Outcome:
     level = ph.environment.long_term_corrected_level([57.0, 0.0], weights=[303.0, 62.0])
-    return numeric(
-        56.0,
-        float(ph.environment.round_reported_level(level)),
-        1e-9,
-        unit="dB",
-    )
+    return exact(56.0, float(ph.environment.round_reported_level(level)), unit="dB")
 
 
 @register(
@@ -290,7 +279,7 @@ def _chk_dbhr_route_agreement() -> Outcome:
     # would be a self-consistency check, not an external validation. The unit
     # test pins R'w = 52 and C = -1 against the same printed example.
     computed = float(ph.building.ra(_DBHR_R_PRIME).reported)
-    return numeric(51.0, computed, 1e-9, unit="dBA", places=1)
+    return exact(51.0, computed, unit="dBA", places=1)
 
 
 @register(
@@ -301,7 +290,7 @@ def _chk_dbhr_route_agreement() -> Outcome:
 )
 def _chk_dbhr_ra_tr() -> Outcome:
     computed = float(ph.building.ra_tr(_DBHR_R_PRIME).reported)
-    return numeric(47.0, computed, 1e-9, unit="dBA", places=1)
+    return exact(47.0, computed, unit="dBA", places=1)
 
 
 @register(
@@ -312,7 +301,7 @@ def _chk_dbhr_ra_tr() -> Outcome:
 )
 def _chk_dbhr_window_correction() -> Outcome:
     computed = 26.0 + ph.building.window_size_correction(4.0)
-    return numeric(24.0, float(computed), 1e-9, unit="dBA", places=1)
+    return exact(24.0, float(computed), unit="dBA", places=1)
 
 
 # ---------------------------------------------------------------------------
@@ -344,7 +333,7 @@ def _chk_sabine_rt() -> Outcome:
     computed = float(ph.room.sabine_reverberation_time(_RT_VOLUME, _RT_SURFACES))
     # k = 24 ln 10 / c with the library's c = 343 m/s; A = 158 m² x 0.2.
     expected = 24.0 * math.log(10.0) / 343.0 * _RT_VOLUME / (158.0 * 0.2)
-    return numeric(expected, computed, 1e-9, unit="s", places=10)
+    return exact(expected, computed, unit="s", places=10)
 
 
 @register(
@@ -454,7 +443,7 @@ def _chk_eyring_rt() -> Outcome:
     expected = (
         24.0 * math.log(10.0) / 343.0 * _RT_VOLUME / (-158.0 * math.log(1.0 - 0.2))
     )
-    return numeric(expected, computed, 1e-9, unit="s", places=10)
+    return exact(expected, computed, unit="s", places=10)
 
 
 @register(
@@ -477,7 +466,7 @@ def _chk_arau_rt() -> Outcome:
         ** (area / total)
         for area, alpha in pairs
     )
-    return numeric(expected, computed, 1e-9, unit="s", places=10)
+    return exact(expected, computed, unit="s", places=10)
 
 
 @register(
@@ -489,13 +478,8 @@ def _chk_arau_rt() -> Outcome:
 def _chk_arau_eyring_identity() -> Outcome:
     eyring = float(ph.room.eyring_reverberation_time(_RT_VOLUME, _RT_SURFACES))
     arau = float(ph.room.arau_puchades_reverberation_time(_RT_DIMS, (0.2, 0.2, 0.2)))
-    return numeric(
-        eyring,
-        arau,
-        1e-9,
-        unit="s",
-        places=6,
-        expected_label=f"{eyring:.6f} s (= Eyring)",
+    return exact(
+        eyring, arau, unit="s", places=6, expected_label=f"{eyring:.6f} s (= Eyring)"
     )
 
 
@@ -510,7 +494,7 @@ def _chk_image_source_direct() -> Outcome:
         (8.0, 5.0, 3.0), (2.0, 2.5, 1.5), (6.0, 2.5, 1.5), 0.2, fs=48000, max_order=2
     )
     amp = float(np.atleast_1d(res.amplitudes)[0])
-    return numeric(1.0 / (4.0 * math.pi * 4.0), amp, 1e-9, places=7)
+    return exact(1.0 / (4.0 * math.pi * 4.0), amp, places=7)
 
 
 @register(
@@ -533,7 +517,7 @@ def _chk_image_source_count() -> Outcome:
 def _chk_reflection_density() -> Outcome:
     computed = float(ph.room.reflection_density(0.1, 120.0))
     expected = 4.0 * math.pi * 343.0**3 * 0.1**2 / 120.0
-    return numeric(expected, computed, 1e-6, unit="1/s", places=2)
+    return exact(expected, computed, unit="1/s", places=2)
 
 
 @register(
@@ -543,9 +527,7 @@ def _chk_reflection_density() -> Outcome:
     basis=Basis.CLOSED_FORM,
 )
 def _chk_room_constant() -> Outcome:
-    return numeric(
-        25.0, float(ph.room.room_constant(100.0, 0.2)), 1e-9, unit="m²", places=6
-    )
+    return exact(25.0, float(ph.room.room_constant(100.0, 0.2)), unit="m²", places=6)
 
 
 @register(
@@ -558,10 +540,9 @@ def _chk_critical_distance_crossover() -> Outcome:
     rc = float(ph.room.critical_distance(25.0))
     direct = 1.0 / (4.0 * math.pi * rc**2)
     reverberant = 4.0 / 25.0
-    return numeric(
+    return exact(
         reverberant,
         direct,
-        1e-9,
         places=6,
         expected_label=f"{reverberant:.6f} (= reverberant term)",
     )
@@ -575,7 +556,7 @@ def _chk_critical_distance_crossover() -> Outcome:
 )
 def _chk_schroeder_frequency() -> Outcome:
     computed = float(ph.room.schroeder_frequency(1.0, 200.0))
-    return numeric(2000.0 * math.sqrt(1.0 / 200.0), computed, 1e-6, unit="Hz", places=3)
+    return exact(2000.0 * math.sqrt(1.0 / 200.0), computed, unit="Hz", places=3)
 
 
 @register(
@@ -587,7 +568,7 @@ def _chk_schroeder_frequency() -> Outcome:
 def _chk_steady_state_spl() -> Outcome:
     computed = float(ph.room.steady_state_spl(90.0, 1.0, 25.0))
     expected = 90.0 + 10.0 * math.log10(1.0 / (4.0 * math.pi) + 4.0 / 25.0)
-    return numeric(expected, computed, 1e-6, unit="dB", places=4)
+    return exact(expected, computed, unit="dB", places=4)
 
 
 # ---------------------------------------------------------------------------

@@ -35,7 +35,7 @@ import reference_data as ref
 
 import phonometry as ph
 
-from ..registry import Basis, Outcome, mask, numeric, register
+from ..registry import LEVEL_SCALE, Basis, Outcome, exact, mask, register
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -108,4 +108,4 @@ def _chk_calibration() -> Outcome:
     t = np.arange(round(3.0 * _FS)) / _FS
     tone = math.sqrt(2.0) * ref.BS468_CALIBRATION_V * np.sin(2.0 * math.pi * 1000.0 * t)
     computed = ph.broadcast.quasi_peak_meter(tone, _FS).level
-    return numeric(0.0, computed, 1e-6, unit="dBqps", places=6)
+    return exact(0.0, computed, scale=LEVEL_SCALE, unit="dBqps", places=6)

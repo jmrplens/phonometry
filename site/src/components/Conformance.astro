@@ -1582,6 +1582,21 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			).observe(sentinel);
 		}
 
+		// Printing opens every domain the filter leaves on the page, so the
+		// paper holds the rows the reader chose and not only the headings of
+		// closed sections, and closes again what it opened once the print is
+		// done.
+		let opened: HTMLDetailsElement[] = [];
+		window.addEventListener('beforeprint', () => {
+			opened = sections.filter((section) => !section.hidden && !section.open);
+			for (const section of opened) section.open = true;
+		});
+		window.addEventListener('afterprint', () => {
+			for (const section of opened) section.open = false;
+			opened = [];
+			label();
+		});
+
 		// A link to one row has to open the section holding it, or the browser
 		// scrolls to an element inside a closed <details> and lands nowhere.
 		//
@@ -2747,5 +2762,71 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		overflow: hidden;
 		clip-path: inset(50%);
 		white-space: nowrap;
+	}
+
+	/* Printed, a topic page is a document of its own: landscape A4, the
+	   table at 7.5 pt with its heading repeated on every sheet, no row cut
+	   between two sheets, and nothing of the controls, which do nothing on
+	   paper. The script opens, before the print, every domain the filter
+	   leaves on the page and closes them again after it, so what is printed
+	   is what the reader chose to see, whole. */
+	@page conformance-topic {
+		size: A4 landscape;
+		margin: 12mm 10mm;
+	}
+
+	@media print {
+		/* On the root: Chrome gives a page name only to a box in block flow,
+		   and the report sits inside the layout's flex and grid boxes, so
+		   the whole document of a topic page takes the landscape sheet. */
+		:root:has([data-conformance-topic]) {
+			page: conformance-topic;
+		}
+
+		.conformance :is(.conformance-controls, .topic-finder, .conformance-back),
+		.conformance .conformance-key:not([open]) {
+			display: none !important;
+		}
+
+		.conformance-domain table {
+			table-layout: fixed;
+			font-size: 7.5pt;
+			line-height: 1.35;
+		}
+
+		.conformance-domain thead {
+			display: table-header-group;
+		}
+
+		.conformance-domain :is(th, td) {
+			padding-block: 0.15rem;
+		}
+
+		.conformance-domain .cb {
+			margin-block: 0.15rem 0.05rem;
+		}
+
+		.conformance-domain thead th {
+			position: static;
+			box-shadow: none;
+			border-bottom: 1px solid #7d8991;
+		}
+
+		.conformance-domain tbody tr {
+			break-inside: avoid;
+		}
+
+		.conformance-domain tbody tr:hover > td {
+			background: none;
+		}
+
+		.sl-markdown-content .conformance-domain[open] > summary {
+			background: none;
+			break-after: avoid;
+		}
+
+		.conformance-domain > summary small {
+			font-size: 7pt;
+		}
 	}
 </style>

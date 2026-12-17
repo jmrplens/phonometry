@@ -35,7 +35,10 @@
 // checks read, that document asked for with its edition first included. A
 // link to a row the query hides opens the row, and the counter counts it.
 // A figure is never cut between two of its characters. And no paragraph of
-// either runs past 80 words.
+// either runs past 80 words. Printed, a topic page opens every domain the
+// filter leaves and its key, drops its controls and the page actions, fits
+// its tables to a landscape sheet, and keeps the light theme's text colours
+// when it is printed from the dark one.
 //
 // The errata registry became an index and one page per document family. A
 // link written against the old single page, `/reference/errata/#<entry>`,
@@ -887,6 +890,49 @@ for (const prefix of ['', '/es']) {
 	});
 	expect(`${path} at 390 px: every name of a closest card starts inside the card`, outside, { cards: true, outside: [] });
 	await page.close();
+}
+
+// Printed, a topic page is the rows the reader chose, whole: every domain the
+// filter leaves opens before the print and closes after it, the controls are
+// left off the paper, no table is wider than the sheet, and a page printed
+// from the dark theme is printed in the light theme's text colours, since
+// paper is white whatever the screen was.
+{
+	const path = '/reference/conformance/buildings/';
+	const colours = {};
+	for (const theme of ['light', 'dark']) {
+		const page = await browser.newPage();
+		await page.setViewport({ width: 1047, height: 740 });
+		await page.evaluateOnNewDocument((value) => localStorage.setItem('starlight-theme', value), theme);
+		await page.goto(`${BASE}${BASE_PATH}${path}`, { waitUntil: 'networkidle0', timeout: 90000 });
+		await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+		await page.emulateMediaType('print');
+		const got = await page.evaluate(() => {
+			const sections = [...document.querySelectorAll('details[data-domain-section]')];
+			const tables = [...document.querySelectorAll('details[data-domain-section] table')];
+			const sheet = document.querySelector('[data-conformance-topic]').getBoundingClientRect().right;
+			return {
+				open: sections.every((section) => section.open),
+				controls: getComputedStyle(document.querySelector('[data-controls]')).display,
+				clipped: tables.filter((table) => table.scrollWidth > table.clientWidth + 1 || table.getBoundingClientRect().right > sheet + 1).length,
+				text: getComputedStyle(document.querySelector('tr[data-verdict] > td:nth-child(3)')).color,
+				page: getComputedStyle(document.documentElement).page,
+			};
+		});
+		await page.emulateMediaType('screen');
+		await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+		const closedAgain = await page.evaluate(() =>
+			[...document.querySelectorAll('details[data-domain-section]')].every((section) => !section.open),
+		);
+		await page.close();
+		colours[theme] = got.text;
+		const { text, ...rest } = got;
+		expect(`${path} printed from the ${theme} theme: every domain open, no control, no table past the sheet, landscape, and closed again after`, {
+			...rest,
+			closedAgain,
+		}, { open: true, controls: 'none', clipped: 0, page: 'conformance-topic', closedAgain: true });
+	}
+	expect(`${path}: printed from the dark theme, the text is the colour it is printed in from the light one`, colours.dark, colours.light);
 }
 
 // --- The line under a guide's title ------------------------------------------

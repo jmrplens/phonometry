@@ -734,10 +734,20 @@ says, once for all bands, whether the record holds one, and a
   sound that keeps its level and stops, and an arrival with what rings
   after it, keep no rate. Of 400 records of noise falling 60 dB in
   5 ms, 6 to 8 fall their first 5 dB over twice as fast as the rest by
-  chance and read as arrivals; of T = 12 ms one, from 20 ms none;
+  chance and read as arrivals; of T = 12 ms one, from 20 ms none. A
+  train whose part with the most energy stands 25 dB or more over its
+  background and shows no fall a 5.3.3 line can be fitted to is
+  separate arrivals too, as a decay that stands that far over its
+  noise always offers one: clicks of uneven heights every 7 ms or
+  10 ms, held for 50 ms or 100 ms, read no decay time;
 - a sound that starts again after the decay has met its background, or
   digital silence, cannot be told from part of the response: no decay
-  time is read within 10 dB of the energy it holds;
+  time is read within 10 dB of the energy it holds. The decay is the
+  sound that holds the most energy, and it is itself such a later
+  sound when it starts after an earlier sound, falling for longer than
+  the window, has decayed along its own line into the background: a
+  response followed 0.3 s to 1.2 s later by a burst as loud as it or
+  louder reads no decay time;
 - a decay that stops while its line still stands 10 dB or more over the
   background, gated or interrupted, is read as a record that ends where
   it stops: its integral runs to the stop less the noise, and the tail
@@ -765,13 +775,18 @@ decay times, flagged valid, that are not those of a room. Nor does it
 tell one arrival seen through a band filter from a decay: a direct sound
 held flat for 2 ms to 30 ms before a decay of T = 1 s reads T20 and T30
 as short as 0.13 s and 0.12 s in the 125 Hz and 250 Hz octaves, flagged
-valid. A sound held and stopped whose own fall is a decay reads that
-decay: a response of 4 orders of image sources repeated every 3 ms for
-0.3 s over a background 60 dB down reads EDT 1.98 s, T20 0.370 s and
-T30 0.277 s broadband, flagged valid. Nor are decays of noise of T =
-20 ms, 30 ms apart, told from one decay: four of them over a background
-60 dB down read EDT up to 1.6 s and T20 up to 0.53 s in one-third
-octaves, flagged valid.
+valid. Two classes of record, not single records, read as a decay, or
+as a decay that stops. A response of separate impulses repeated and
+stopped is one: 18 of 24
+responses of image sources repeated every 3 ms or 5 ms read decay times
+flagged valid, and 4 orders repeated every 3 ms for 0.3 s over a
+background 60 dB down read EDT 1.98 s, T20 0.370 s and T30 0.277 s
+broadband. Decays of noise of T = 15 ms to 40 ms that follow one
+another 20 ms to 50 ms apart are the other: less than one 10 ms window
+of background separates them, and 24 of 40 such records read decay
+times flagged valid; four
+of T = 40 ms, 20 ms apart, over a background 80 dB down read EDT
+0.392 s, T20 0.109 s and T30 0.079 s broadband.
 
 ISO 3382-1:2009, A.2.1 asks the integrals of the sound strength to run
 "greater than or equal to the point at which the decay curve has

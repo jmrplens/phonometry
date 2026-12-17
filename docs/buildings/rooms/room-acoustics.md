@@ -856,7 +856,15 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   than twice as fast as the rest by chance: of 400 such records 6 to 8
   read as arrivals, of $T$ = 12 ms one, and from 20 ms none. Two arrivals
   of like height inside one window that ring as one sound are not told
-  from a decay of that length.
+  from a decay of that length. A train is separate arrivals too where the
+  part of it that holds the most energy stands 25 dB or more over the
+  background and shows no fall a 5.3.3 line can be fitted to: a decay that
+  stands that far over its noise has room for the 5 dB start, the 10 dB of
+  fall and the 10 dB of clearance of a line, and always offers one. Clicks
+  of heights 0.5 to 1.5 every 7 ms or 10 ms, held for 50 ms or 100 ms, keep
+  their level after their tallest click and stop, and fall 5 dB at their
+  first low click long before they stop: they read no decay time, where
+  4.1.0 read broadband EDT 0.29 s to 0.79 s, flagged valid.
 - **A sound after the decay.** A sound, of more than one sample, that starts
   after the decay's 5.3.3 line has met the background, or after digital
   silence that the record resumes from 10 dB higher. The record cannot tell
@@ -865,7 +873,15 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   nothing. The echoes of a long room are read the same way where the
   record meets its background between them: the image-source response of
   a corridor of 20 m by 2.5 m by 3 m, whose end walls send the sound back
-  every 117 ms, reads no T20 and no T30 over a background 70 dB down.
+  every 117 ms, reads no T20 and no T30 over a background 70 dB down. The
+  decay is the sound that holds the most energy, and that sound is itself
+  a later sound when it starts after an earlier sound, falling for longer
+  than the window, has decayed along its own line into the background: the
+  record cannot tell which of the two is the response, whichever is
+  louder. A response followed 0.3 s to 1.2 s later by a burst as loud as
+  it or 20 dB louder reads no decay time, where 4.1.0 read broadband EDT
+  10 s to 400 s, flagged valid; followed by a burst 20 dB under it, a
+  response of $T$ = 0.3 s still reads its EDT, 0.32 s broadband.
 - **A decay that stops above its background.** Its sound stops while its
   line still stands 10 dB or more over the background: a gate or an
   interruption. Nothing sounds between the stop and where the line meets
@@ -936,13 +952,23 @@ same pair measured with a background 80 dB under its peak is read as
 separate arrivals. A single arrival seen through a band filter reads as a
 decay too: a direct sound held flat for 2 ms to 30 ms before a decay of
 $T$ = 1 s reads T20 and T30 as short as 0.13 s and 0.12 s in the 125 Hz
-and 250 Hz octaves, flagged valid. A sound held and stopped whose own fall
-is a decay reads that decay: a response of 4 orders of image sources
-repeated every 3 ms for 0.3 s, over a background 60 dB down, reads EDT
-1.98 s, T20 0.370 s and T30 0.277 s broadband, flagged valid. Nor are
-decays of noise of $T$ = 20 ms that follow one another 30 ms apart told
-from one decay: four of them over a background 60 dB down read EDT up to
-1.6 s and T20 up to 0.53 s in one-third octaves, flagged valid.
+and 250 Hz octaves, flagged valid. Two classes of record, not single
+records, are read as a decay, or as a decay that stops. A response of
+separate impulses repeated and stopped is one: 18 of 24 responses of 3, 4
+and 6 orders of image sources, repeated every 3 ms or 5 ms for 0.1 s or
+0.3 s over a background 60 dB or 80 dB down, read decay times flagged valid.
+Their first 10 dB are a plateau at the background between the impulses, as
+those of an image-source response that goes on to decay are, and nothing
+measured tells the two apart without a threshold fitted to them; a sound
+that fills its samples reads as the steady sound it is. Four orders repeated
+every 3 ms for 0.3 s, over a background 60 dB down, read EDT 1.98 s, T20
+0.370 s and T30 0.277 s broadband. Short decays that follow one another
+closer than a window are the other: four decays of noise of $T$ = 15 ms to
+40 ms, 20 ms to 50 ms apart, read as one decay, or as a decay that stops,
+because less than one 10 ms window of background separates them, and 24 of
+40 such records read decay times flagged valid. Four of $T$ = 40 ms, 20 ms
+apart, over a background 80 dB down read EDT 0.392 s, T20 0.109 s and T30
+0.079 s broadband.
 
 The whole budget fits in one drawing, and what the noise still moves in a second.
 

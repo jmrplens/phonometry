@@ -14,7 +14,7 @@ references:
     year: 2011
     title: "Sound system equipment — Part 16: Objective rating of speech intelligibility by speech transmission index"
     designation: "IEC 60268-16:2011"
-    note: "The fourth edition, whose normative text the implementation is built on beside the fifth. The errata registry records three defects of its Annex M worked example, Table M.1. Clause 7.10 gives the best-ear rule for an artificial head."
+    note: "The fourth edition, whose normative text the implementation is built on beside the fifth. The errata registry records three defects of its Annex M worked example, Table M.1. Clause 7.10 gives the best-ear rule for an artificial head, and clauses 6.2 b) and 8.3 a) the length an impulse response needs."
   - type: article
     authors: ["Houtgast, T.", "Steeneken, H. J. M."]
     year: 1985
@@ -143,7 +143,7 @@ MOD_FREQS = np.array([0.63, 0.80, 1.00, 1.25, 1.60, 2.00, 2.50,
 
 
 def decay(t60):
-    n = np.arange(int(2.5 * t60 * fs))
+    n = np.arange(int(max(1.6, 2.5 * t60) * fs))
     return rng.standard_normal(n.size) * np.exp(-6.9078 * n / fs / t60)
 
 
@@ -197,7 +197,7 @@ def analytic_sti(t60):
 
 measured = [speech.sti_from_impulse_response(decay(t), fs).sti
             for t in t60_points]
-print(np.round(measured, 3))     # [0.825 0.731 0.644 0.554 0.437 0.368 0.268]
+print(np.round(measured, 3))     # [0.834 0.732 0.642 0.549 0.435 0.371 0.276]
 
 fig, ax = plt.subplots(figsize=(10, 6))
 edges = [0.36, 0.40, 0.44, 0.48, 0.52, 0.56, 0.60, 0.64, 0.68, 0.72, 0.76]
@@ -277,7 +277,8 @@ from phonometry import speech
 
 fs = 48000
 # A measured room impulse response (synthesized decay so the example runs)
-ir = np.random.default_rng(0).standard_normal(fs) * np.exp(-6.9 * np.arange(fs) / fs / 0.5)
+t = np.arange(2 * fs) / fs
+ir = np.random.default_rng(0).standard_normal(t.size) * np.exp(-6.9 * t / 0.5)
 
 # Indirect method: from a measured room impulse response
 res = speech.sti_from_impulse_response(ir, fs, snr=25.0)
@@ -289,6 +290,33 @@ recording = test                       # in practice, the microphone signal afte
 res = speech.stipa(recording, fs)
 res.plot()   # per-band modulation transfer index (MTI) bars, STI + rating in the title
 ```
+
+**How long the impulse response has to be.** Clause 6.2 b) of IEC
+60268-16:2011 asks that it "shall be at least 1,6 s and not less than half of
+the reverberation time of the room", and clause 8.3 a) asks the same of a
+simulated one. The 1.6 s are one period of the slowest modulation, 0.63 Hz. A
+response cut while it still decays has lost the tail that fills the gaps of
+speech, so it reads high:
+
+```python
+# A hall with 2 s of reverberation, recorded whole and cut at 0.3 s.
+t = np.arange(3 * fs) / fs
+hall = np.random.default_rng(0).standard_normal(t.size) * np.exp(-6.9078 * t / 2.0)
+whole = speech.sti_from_impulse_response(hall, fs)
+cut = speech.sti_from_impulse_response(hall[: int(0.3 * fs)], fs)   # STIWarning
+print(f"{whole.sti:.3f} {cut.sti:.3f}")   # 0.437 0.502
+```
+
+`sti_from_impulse_response` gives a `speech.STIWarning` when the record is
+shorter than 1.6 s. If the response had already died out before the record
+ended, as it does outdoors or in a small damped room, the length does not
+matter and the value stands. Two things the function cannot see are yours to
+check. It does not know the reverberation time, so it does not check the half
+of it: with more than 3.2 s of reverberation, 1.6 s is not enough for the
+clause. And a response that was cut and then filled with zeros has the length
+and not the decay, so it gets no warning. The 2020 edition keeps both clauses
+in its table of contents, as 6.2 and 9.3, but their text was not available
+here, so the requirement is cited from the 2011 edition.
 
 **With an artificial head, keep the best ear.** The STI models listening with
 one ear. Clause 7.10 of IEC 60268-16:2011 says so and warns that the index may
@@ -353,8 +381,8 @@ from phonometry import speech
 # ratio: a synthesized exponential decay stands in for the measured IR.
 fs = 48000
 rng = np.random.default_rng(0)
-n = np.arange(fs)
-ir = rng.standard_normal(fs) * np.exp(-6.9078 * n / fs / 0.9)
+n = np.arange(2 * fs)
+ir = rng.standard_normal(n.size) * np.exp(-6.9078 * n / fs / 0.9)
 res = speech.sti_from_impulse_response(ir, fs, snr=15.0)
 print(round(res.sti, 3), res.rating)      # 0.584 E
 
@@ -590,7 +618,7 @@ plt.show()
 
 | Parameter | Type | Units | Range / default | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `ir` / `x` | 1D array | any / Pa | non-empty | IR (indirect) or STIPA recording (direct) |
+| `ir` / `x` | 1D array | any / Pa | `ir` ≥ 1.6 s and half of $T$; `x` 15 s to 25 s | IR (indirect) or STIPA recording (direct) |
 | `fs` | int | Hz | > 0 | |
 | `snr` | float or 7-vector, optional | dB | default `None` | Adds steady-noise degradation |
 | `levels` | 7-vector, optional | dB SPL | default `None` | Enables auditory masking + reception threshold (Tables A.2/A.3) |
@@ -703,7 +731,8 @@ from phonometry import speech
 # 48 kHz stands in for the measured impulse response.
 fs = 48000
 rng = np.random.default_rng(0)
-ir = rng.standard_normal(fs) * np.exp(-6.9078 * np.arange(fs) / fs / 0.9)
+t = np.arange(2 * fs) / fs
+ir = rng.standard_normal(t.size) * np.exp(-6.9078 * t / 0.9)
 
 # The Ed.5 male speech spectrum of clause A.6.1 at 68 dB overall, and the
 # empty hall's own ventilation noise, both in dB SPL per octave band.
@@ -764,8 +793,8 @@ from phonometry import speech
 
 fs = 48000
 rng = np.random.default_rng(0)
-n = np.arange(fs)
-ir = rng.standard_normal(fs) * np.exp(-6.9078 * n / fs / 0.9)
+n = np.arange(2 * fs)
+ir = rng.standard_normal(n.size) * np.exp(-6.9078 * n / fs / 0.9)
 
 shape = np.array([-2.5, 0.5, 0.0, -6.0, -12.0, -18.0, -24.0])
 talker = shape - 10 * np.log10(np.sum(10 ** (shape / 10))) + 68.0

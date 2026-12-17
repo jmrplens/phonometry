@@ -614,12 +614,13 @@ def _chk_sti_indirect_m_values() -> Outcome:
     # each octave band", against Equation (C.3): "The absolute value of the
     # error between the derived and the theoretical m-value shall not exceed
     # 0,05". One carrier per record, as Equation (C.2) is one function per
-    # band: 49 records of 1.2 RT60, 72 dB of decay, and 14 m-values of each.
+    # band: 49 records of 1.2 RT60, 72 dB of decay, and of the 1.6 s the
+    # method asks for at the least, and 14 m-values of each.
     # The worst of the 686 is the 12.5 Hz value of the 125 Hz band at
     # 0.125 s, 0.0094; from 0.25 s up none is 0.0011 off.
     worst = 0.0
     for rt60 in (0.125, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0):
-        t = np.arange(int(1.2 * rt60 * _FS)) / _FS
+        t = np.arange(int(max(1.2 * rt60, 1.6) * _FS)) / _FS
         expected = _schroeder_m(rt60)
         for k, center in enumerate(_PAIR_CENTERS):
             decay = np.sin(2.0 * np.pi * center * t) * 1000.0 ** (-t / rt60)

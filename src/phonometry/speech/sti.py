@@ -30,6 +30,13 @@ recommends using "the STI results for the best ear". Each ear is therefore a
 call of its own here, and the higher of the two STI is the one to keep. In
 Ed.5 the subject is clause 8.11, known here by its title alone, "Binaural STI
 measurements": its text could not be obtained.
+
+The length an impulse response needs is cited from Ed.4 (2011) for the same
+reason. Its clause 6.2 b) says that it "shall be at least 1,6 s and not less
+than half of the reverberation time of the room", and clause 8.3 a) asks the
+same of a simulated response. Ed.5 keeps both clauses in its table of
+contents, as 6.2 "Application" and 9.3 "Prediction from simulated impulse
+response", and their text could not be obtained.
 """
 
 from __future__ import annotations
@@ -139,6 +146,11 @@ _AMDB_SATURATION_DB = 100.0
 # Modulation-transfer validity ceiling: a value above 1.3 means the
 # measurement is likely invalid (Ed.4 A.5.3 NOTE 1; the same rule in Ed.5).
 _MTF_INVALID_ABOVE = 1.3
+
+#: Shortest impulse response the indirect method asks for (Ed.4 6.2 b) and
+#: 8.3 a), the latter "to ensure a reliable calculation of the modulation
+#: indices for the lowest modulation frequency of 0,63 Hz", whose period it is.
+_IR_MIN_SECONDS = 1.6
 
 # STIPA modulation frequency pairs per octave band (Table B.1, unchanged
 # between Ed.4 and Ed.5) and the source modulation index per component.
@@ -971,7 +983,8 @@ def sti_from_impulse_response(
        - One value of one response scatters with a standard deviation of up
          to 0.16, in the 125 Hz band.
 
-    :param ir: Impulse response (1D). An artificial head gives one per ear:
+    :param ir: Impulse response (1D), at least 1.6 s and half of the
+        reverberation time long. An artificial head gives one per ear:
         rate each and keep the higher STI, the best ear that IEC
         60268-16:2011 clause 7.10 recommends using. Accepts a
         :class:`phonometry.io.Signal`, whose calibration is applied to the
@@ -1001,6 +1014,7 @@ def sti_from_impulse_response(
         of the wrong length.
     :raises TypeError: if ``fs`` is not a single number, or ``ambient``, ``levels`` or
         ``snr`` holds a text or a value that is not a real number.
+    :warns STIWarning: when ``ir`` is shorter than 1.6 s.
     """
     require_scalar(fs, "fs")
     fs = resolve_fs(ir, fs, name="ir")
@@ -1038,7 +1052,18 @@ def sti_from_impulse_response(
     for j, fm in enumerate(_MOD_FREQS):
         kernel = np.exp(-2j * np.pi * fm * t)
         mtf[:, j] = np.abs(p_bands @ kernel) / denom
-    return _sti_from_mtf(mtf, snr=snr, level=levels, ambient=ambient)
+    result = _sti_from_mtf(mtf, snr=snr, level=levels, ambient=ambient)
+    if ir_proc.size < round(_IR_MIN_SECONDS * fs):
+        warn_caller(
+            f"The impulse response lasts {ir_proc.size / fs:.2f} s, and the "
+            f"indirect method asks for at least {_IR_MIN_SECONDS} s and for no "
+            "less than half of the reverberation time of the room (IEC "
+            "60268-16:2011, Edition 4, 6.2 b) and 8.3 a)). A response cut "
+            "while it still decays reads a high STI; if it had already died "
+            "out before the end of the record, its length does not matter.",
+            STIWarning,
+        )
+    return result
 
 
 def _intensity_envelopes(

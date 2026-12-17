@@ -184,6 +184,15 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
 
 ### Changed
 
+- **`sti_from_impulse_response` warns of a response shorter than 1.6 s.** IEC
+  60268-16:2011 (Edition 4), 6.2 b) and 8.3 a), asks for an impulse response
+  of at least 1.6 s and of no less than half of the reverberation time. A
+  response cut while it still decays reads high, 0.502 for 0.437 with a
+  reverberation time of 2 s cut at 0.3 s, and nothing said so. It now comes
+  with a `speech.STIWarning`, which does not matter if the response had
+  already died out before the end of the record. The half of the
+  reverberation time is for the caller to check, as the function does not know
+  it. No value changes.
 - **Every row of the conformance report says how wide its window is and
   why.** Each row prints the range its value has to fall in, the share of it
   the row spends, as a figure and as a bar, and its basis: half a unit of the

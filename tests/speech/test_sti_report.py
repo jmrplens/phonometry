@@ -43,7 +43,7 @@ def _uniform_result(m: float) -> STIResult:
 def _decay_result(t60: float, fs: int = 48000, seed: int = 0) -> STIResult:
     """A deterministic full-STI indirect result from an exponential decay IR."""
     rng = np.random.default_rng(seed)
-    n = int(2.0 * t60 * fs)
+    n = int(max(2.0 * t60, 1.6) * fs)
     t = np.arange(n) / fs
     ir = rng.standard_normal(n) * np.exp(-3.0 * np.log(10.0) * t / t60)
     return sti_from_impulse_response(ir, fs)

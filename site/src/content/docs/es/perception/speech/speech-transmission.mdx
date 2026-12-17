@@ -14,7 +14,7 @@ references:
     year: 2011
     title: "Sound system equipment — Part 16: Objective rating of speech intelligibility by speech transmission index"
     designation: "IEC 60268-16:2011"
-    note: "La cuarta edición, cuyo texto normativo es la base de la implementación junto a la quinta. El registro de erratas recoge tres defectos de su ejemplo resuelto del Anexo M, la Tabla M.1. El apartado 7.10 da la regla del mejor oído para una cabeza artificial."
+    note: "La cuarta edición, cuyo texto normativo es la base de la implementación junto a la quinta. El registro de erratas recoge tres defectos de su ejemplo resuelto del Anexo M, la Tabla M.1. El apartado 7.10 da la regla del mejor oído para una cabeza artificial, y los apartados 6.2 b) y 8.3 a) la duración que necesita una respuesta al impulso."
   - type: article
     authors: ["Houtgast, T.", "Steeneken, H. J. M."]
     year: 1985
@@ -149,7 +149,7 @@ MOD_FREQS = np.array([0.63, 0.80, 1.00, 1.25, 1.60, 2.00, 2.50,
 
 
 def decay(t60):
-    n = np.arange(int(2.5 * t60 * fs))
+    n = np.arange(int(max(1.6, 2.5 * t60) * fs))
     return rng.standard_normal(n.size) * np.exp(-6.9078 * n / fs / t60)
 
 
@@ -204,7 +204,7 @@ def analytic_sti(t60):
 
 measured = [speech.sti_from_impulse_response(decay(t), fs).sti
             for t in t60_points]
-print(np.round(measured, 3))     # [0.825 0.731 0.644 0.554 0.437 0.368 0.268]
+print(np.round(measured, 3))     # [0.834 0.732 0.642 0.549 0.435 0.371 0.276]
 
 fig, ax = plt.subplots(figsize=(10, 6))
 edges = [0.36, 0.40, 0.44, 0.48, 0.52, 0.56, 0.60, 0.64, 0.68, 0.72, 0.76]
@@ -288,7 +288,8 @@ from phonometry import speech
 
 fs = 48000
 # Una respuesta al impulso medida en la sala (decaimiento sintetizado para que el ejemplo funcione)
-ir = np.random.default_rng(0).standard_normal(fs) * np.exp(-6.9 * np.arange(fs) / fs / 0.5)
+t = np.arange(2 * fs) / fs
+ir = np.random.default_rng(0).standard_normal(t.size) * np.exp(-6.9 * t / 0.5)
 
 # Método indirecto: desde una respuesta al impulso medida en la sala
 res = speech.sti_from_impulse_response(ir, fs, snr=25.0)
@@ -300,6 +301,33 @@ recording = test                       # en la práctica, la señal del micrófo
 res = speech.stipa(recording, fs)
 res.plot()   # barras del índice de transferencia de modulación (MTI) por banda; STI y valoración en el título
 ```
+
+**Cuánto tiene que durar la respuesta al impulso.** El apartado 6.2 b) de la
+IEC 60268-16:2011 pide que dure al menos 1,6 s y no menos de la mitad del tiempo
+de reverberación de la sala, y el apartado 8.3 a) pide lo mismo a una simulada.
+Los 1,6 s son un periodo de la modulación más lenta, la de 0,63 Hz. Una
+respuesta cortada cuando todavía decae ha perdido la cola que rellena los
+huecos del habla, así que da un valor alto:
+
+```python
+# Una sala con 2 s de reverberación, grabada entera y cortada a 0.3 s.
+t = np.arange(3 * fs) / fs
+hall = np.random.default_rng(0).standard_normal(t.size) * np.exp(-6.9078 * t / 2.0)
+whole = speech.sti_from_impulse_response(hall, fs)
+cut = speech.sti_from_impulse_response(hall[: int(0.3 * fs)], fs)   # STIWarning
+print(f"{whole.sti:.3f} {cut.sti:.3f}")   # 0.437 0.502
+```
+
+`sti_from_impulse_response` emite un `speech.STIWarning` cuando el registro dura
+menos de 1,6 s. Si la respuesta ya se había extinguido antes de que acabara el
+registro, como ocurre al aire libre o en una sala pequeña y absorbente, la
+duración no importa y el valor es bueno. Hay dos cosas que la función no puede
+ver y que te toca comprobar. No conoce el tiempo de reverberación, así que no
+comprueba su mitad: con más de 3,2 s de reverberación, 1,6 s no bastan para el
+apartado. Y una respuesta cortada y rellenada después con ceros tiene la
+duración pero no el decaimiento, así que no recibe ningún aviso. La edición de
+2020 conserva los dos apartados en su índice, como 6.2 y 9.3, pero aquí no se
+disponía de su texto, así que el requisito se cita por la edición de 2011.
 
 **Con una cabeza artificial, quédate con el mejor oído.** El STI modela la
 escucha con un solo oído. El apartado 7.10 de IEC 60268-16:2011 lo dice y avisa
@@ -365,8 +393,8 @@ from phonometry import speech
 # impulso medida.
 fs = 48000
 rng = np.random.default_rng(0)
-n = np.arange(fs)
-ir = rng.standard_normal(fs) * np.exp(-6.9078 * n / fs / 0.9)
+n = np.arange(2 * fs)
+ir = rng.standard_normal(n.size) * np.exp(-6.9078 * n / fs / 0.9)
 res = speech.sti_from_impulse_response(ir, fs, snr=15.0)
 print(round(res.sti, 3), res.rating)      # 0.584 E
 
@@ -617,7 +645,7 @@ plt.show()
 
 | Parámetro | Tipo | Unidades | Rango / valor por defecto | Notas |
 | :--- | :--- | :--- | :--- | :--- |
-| `ir` / `x` | array 1D | cualquiera / Pa | no vacío | Respuesta al impulso (indirecto) o grabación STIPA (directo) |
+| `ir` / `x` | array 1D | cualquiera / Pa | `ir` ≥ 1,6 s y la mitad de $T$; `x` de 15 s a 25 s | Respuesta al impulso (indirecto) o grabación STIPA (directo) |
 | `fs` | int | Hz | > 0 | |
 | `snr` | float o vector de 7, opcional | dB | por defecto `None` | Añade la degradación por ruido estacionario |
 | `levels` | vector de 7, opcional | dB SPL | por defecto `None` | Activa el enmascaramiento auditivo + umbral de recepción (Tablas A.2/A.3) |
@@ -736,7 +764,8 @@ from phonometry import speech
 # 48 kHz hace de respuesta al impulso medida.
 fs = 48000
 rng = np.random.default_rng(0)
-ir = rng.standard_normal(fs) * np.exp(-6.9078 * np.arange(fs) / fs / 0.9)
+t = np.arange(2 * fs) / fs
+ir = rng.standard_normal(t.size) * np.exp(-6.9078 * t / 0.9)
 
 # El espectro de habla masculina de la Ed.5 del apartado A.6.1 a 68 dB
 # globales, y el ruido de la propia ventilación de la sala vacía, ambos en
@@ -798,8 +827,8 @@ from phonometry import speech
 
 fs = 48000
 rng = np.random.default_rng(0)
-n = np.arange(fs)
-ir = rng.standard_normal(fs) * np.exp(-6.9078 * n / fs / 0.9)
+n = np.arange(2 * fs)
+ir = rng.standard_normal(n.size) * np.exp(-6.9078 * n / fs / 0.9)
 
 shape = np.array([-2.5, 0.5, 0.0, -6.0, -12.0, -18.0, -24.0])
 talker = shape - 10 * np.log10(np.sum(10 ** (shape / 10))) + 68.0

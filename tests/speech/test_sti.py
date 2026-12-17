@@ -100,10 +100,11 @@ def _uniform_mtf(m: float) -> np.ndarray:
 
 def _decay_ir(t60: float, fs: int, seed: int = 0) -> np.ndarray:
     """Noise-carrier impulse response with exponential energy decay:
-    p(t) ~ e^(-13.8 t / T60), i.e. -60 dB at t = T60.
+    p(t) ~ e^(-13.8 t / T60), i.e. -60 dB at t = T60, over two decays and no
+    less than the 1.6 s the indirect method asks for.
     """
     rng = np.random.default_rng(seed)
-    n = int(2.0 * t60 * fs)
+    n = int(max(2.0 * t60, 1.6) * fs)
     t = np.arange(n) / fs
     return rng.standard_normal(n) * np.exp(-3.0 * np.log(10.0) * t / t60)
 
@@ -194,7 +195,7 @@ def test_alpha_beta_artifact_truncated_to_one() -> None:
 
 
 def test_delta_impulse_response_is_perfect_transmission() -> None:
-    ir = np.zeros(FS // 2)
+    ir = np.zeros(2 * FS)
     ir[100] = 1.0
     result = speech.sti_from_impulse_response(ir, FS)
     # The residual error is the analysis filter bank's own MTF; the
@@ -252,6 +253,30 @@ def test_level_corrections_reduce_sti() -> None:
         ir, fs, levels=[62, 62, 59, 53, 47, 41, 35], ambient=[55] * 7
     )
     assert noisy.sti < comfortable.sti
+
+
+def test_a_response_shorter_than_the_standard_asks_is_advised() -> None:
+    """IEC 60268-16:2011, 6.2 b): "at least 1,6 s".
+
+    Decaying noise with T = 2 s reads 0.437 whole and 0.502 cut at 0.3 s, two
+    just noticeable differences of 0.03 higher, with nothing in the number to
+    show for it.
+    """
+    whole = _decay_ir(2.0, FS)
+    full = speech.sti_from_impulse_response(whole, FS)
+    with pytest.warns(STIWarning, match=r"lasts 0\.30 s, .* at least 1\.6 s .*6\.2 b"):
+        cut = speech.sti_from_impulse_response(whole[: int(0.3 * FS)], FS)
+    assert cut.sti > full.sti + 0.06
+
+
+@pytest.mark.parametrize("fs", [22500, 44100, 48000, 96000])
+def test_a_response_of_exactly_1_6_s_is_long_enough(fs: int) -> None:
+    """The limit is inclusive, and no rate rounds it up by a sample."""
+    ir = _decay_ir(0.5, fs)
+    assert ir.size == 16 * fs // 10
+    speech.sti_from_impulse_response(ir, fs)
+    with pytest.warns(STIWarning, match=r"at least 1\.6 s"):
+        speech.sti_from_impulse_response(ir[:-1], fs)
 
 
 # ---------------------------------------------------------------------------
@@ -412,11 +437,11 @@ def test_modulation_depth_of_the_indirect_method(fs: float) -> None:
 
     Measured worst error 0.0094 at both rates, at 0.125 s in the 125 Hz band;
     0.0010 or less from 0.25 s up. Each record is 1.2 RT60 long, 72 dB of
-    decay.
+    decay, and 1.6 s at the least.
     """
     worst = 0.0
     for rt60 in (0.125, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0):
-        t = np.arange(int(1.2 * rt60 * fs)) / fs
+        t = np.arange(int(max(1.2 * rt60, 1.6) * fs)) / fs
         expected = 1.0 / np.sqrt(
             1.0 + (2.0 * np.pi * _MOD_FREQS * rt60 / math.log(1.0e6)) ** 2
         )
@@ -1324,7 +1349,7 @@ def test_an_sti_result_refuses_a_bare_number_for_a_band_column() -> None:
     """
     import dataclasses
 
-    ir = np.zeros(FS // 2)
+    ir = np.zeros(2 * FS)
     ir[100] = 1.0
     result = speech.sti_from_impulse_response(ir, FS)
     with pytest.raises(ValueError, match="'mti' must have one axis; got 0"):

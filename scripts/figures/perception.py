@@ -1550,6 +1550,10 @@ def generate_sti_curve(output_dir: str) -> None:
     for t60 in t60_points:
         t = np.arange(int(2 * t60 * fs)) / fs
         ir = rng.standard_normal(t.size) * np.exp(-6.9077 * t / t60)
+        # 120 dB down at its end: silence up to the 1.6 s of the method
+        # changes nothing in it.
+        silence = np.zeros(max(0, int(1.6 * fs) - ir.size))
+        ir = np.concatenate([ir, silence])
         measured.append(speech.sti_from_impulse_response(ir, fs).sti)
 
     t_dense = np.logspace(np.log10(0.25), np.log10(6.0), 200)
@@ -3927,7 +3931,7 @@ def generate_sii_octave_masking_blindness(output_dir: str) -> None:
 def _sti_decay(t60: float, fs: int = 48000) -> np.ndarray:
     """White noise under an exponential decay: the guide's own test channel."""
     rng = np.random.default_rng(0)
-    n = np.arange(int(max(1.0, 2.5 * t60) * fs))
+    n = np.arange(int(max(1.6, 2.5 * t60) * fs))
     return rng.standard_normal(n.size) * np.exp(-6.9078 * n / fs / t60)
 
 
@@ -4458,8 +4462,8 @@ def generate_sti_band_mti(output_dir: str) -> None:
     # the per-band MTI bars behind the single STI number and its rating.
     fs = 48000
     rng = np.random.default_rng(0)
-    n = np.arange(fs)
-    ir = rng.standard_normal(fs) * np.exp(-6.9078 * n / fs / 0.9)
+    n = np.arange(2 * fs)
+    ir = rng.standard_normal(n.size) * np.exp(-6.9078 * n / fs / 0.9)
     res = speech.sti_from_impulse_response(ir, fs, snr=15.0)
 
     _fig, ax = plt.subplots(figsize=(10, 6))
@@ -4478,8 +4482,8 @@ def generate_sti_occupancy_adjustment(output_dir: str) -> None:
     # test-signal spectrum of A.6.1 at 68 dB overall against the ventilation.
     fs = 48000
     rng = np.random.default_rng(0)
-    n = np.arange(fs)
-    ir = rng.standard_normal(fs) * np.exp(-6.9078 * n / fs / 0.9)
+    n = np.arange(2 * fs)
+    ir = rng.standard_normal(n.size) * np.exp(-6.9078 * n / fs / 0.9)
     shape = np.asarray(_SPEECH_SPECTRUM_ED5)
     talker = shape - 10.0 * np.log10(np.sum(10.0 ** (shape / 10.0))) + 68.0
     empty_noise = np.array([42.0, 36.0, 31.0, 28.0, 25.0, 23.0, 21.0])

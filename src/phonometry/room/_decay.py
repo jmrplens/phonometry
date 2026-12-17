@@ -942,6 +942,16 @@ _ARRIVALS_OVER_NOISE_DB = _LINE_START_BELOW_PEAK_DB + 2.0 * TRUST_MARGIN_DB
 _STEADY_STOP_SPAN = (1e-6, 1e3)
 _STEADY_STOP_POINTS = 61
 
+#: The share of the broadband curve, in dB under its whole energy, that the
+#: background of a record ending in it may hold for the first 10 dB of that
+#: curve to say whether they are a steady sound: those 10 dB, and the 10 dB
+#: a reading keeps clear of what is not the sound. The background floors the
+#: backward integral most at its start, by the noise power of the last tenth
+#: times the span of the record. A decay in a narrow band of white noise
+#: stands a few decibels over that noise in broadband, and its broadband
+#: curve is the background, which keeps its level to the end of the record.
+_STEADY_CURVE_CLEAR_DB = _EDT_LOWER_DB - TRUST_MARGIN_DB
+
 #: Samples a part of a curve must hold to be asked whether a steady sound
 #: describes it better than a line: one more than the two the line has
 #: free, as the steady sound has one.
@@ -1191,6 +1201,9 @@ def _curve_steadiness(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
     record and none of the fluctuation of a narrow band, so a decay leaves
     the steady sound no chance there.
 
+    :param x: The record, its offset taken off.
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
     :return: The gain of :func:`_steady_gain`; ``-inf`` where the curve does
         not fall 10 dB over three samples or more.
     """
@@ -1363,7 +1376,10 @@ def record_verdict(
       filled for this reading with the mean power of its two sides;
     - **steady**: the broadband curve from the direct sound to its first
       sample 10 dB down is better described by a steady sound that stops
-      than by a line (:func:`_curve_steadiness`);
+      than by a line (:func:`_curve_steadiness`). Not asked where the record
+      ends in a background that holds more than
+      :data:`_STEADY_CURVE_CLEAR_DB` of that curve: the curve is then the
+      background's;
     - **arrivals**: a stretch stands :data:`_ARRIVALS_OVER_NOISE_DB` over
       the noise, so that 5.3.3 has 10 dB of fall to fit its line to, and
       none falls over that part for longer than the window: every fall is
@@ -1408,12 +1424,15 @@ def record_verdict(
         last = _last_separate_sound(segment, silent, window)
         if last is not None:
             return Verdict(spans=((onset.index + last, x.size),), resumes=last / fs)
-    steadiness = _curve_steadiness(held, fs, onset)
-    if steadiness > 0.0:
-        return Verdict(steadiness=steadiness)
     segment = _closed_dropouts(segment, silent, window)
     tail = max(1, round(NOISE_TAIL_FRACTION * segment.size))
     noise = float(np.mean(segment[-tail:]))
+    steadiness = -math.inf
+    buried = _ratio_db(noise * segment.size, float(np.sum(segment)))
+    if not (background and buried > _STEADY_CURVE_CLEAR_DB):
+        steadiness = _curve_steadiness(held, fs, onset)
+        if steadiness > 0.0:
+            return Verdict(steadiness=steadiness)
     running = np.concatenate((np.cumsum(segment[::-1])[::-1], [0.0]))
     smoothed = (running[:-window] - running[window:]) / window
     parts = _sound_parts(smoothed, segment, window, fs, noise, segment.size - tail)

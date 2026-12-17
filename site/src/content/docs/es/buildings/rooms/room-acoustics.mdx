@@ -929,6 +929,9 @@ ancha y frente al ruido de su última décima parte, y un
   encontrado en un artefacto anterior al sonido directo cuando lo que hay
   entre ambos mantiene su nivel; en ese caso, pasa `onset_time_s`. Las
   ráfagas que separa el silencio digital se leen cada una del mismo modo.
+  A la curva no se le pregunta nada cuando el registro termina en un fondo
+  que contiene más del 1 % de ella, como ocurre con un decaimiento en una
+  banda estrecha de ruido blanco: ahí la curva es la del fondo.
 - **Llegadas separadas.** La respuesta sobresale 25 dB o más de su fondo,
   sitio para una recta de 5.3.3, y ninguna parte cae durante más tiempo
   que la ventana de 10 ms en torno a una llegada, donde un decaimiento que

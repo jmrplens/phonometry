@@ -615,6 +615,26 @@ def test_a_sound_decay_reads_as_one_decay(
     assert_same(result, as_one_decay)
 
 
+@pytest.mark.parametrize("seed", range(4))
+def test_a_decay_in_a_narrow_band_of_white_noise_is_a_decay(seed: int) -> None:
+    """A mode buried in broadband white noise is read in its band.
+
+    A mode of T = 1 s at 100 Hz under white noise of 0.47 of its amplitude
+    stands 35 dB over the noise in its one-third octave and a few decibels
+    over it in broadband, where its curve is the background, which keeps its
+    level to the end of the record. That background holds more of the
+    broadband curve than its first 10 dB can be read clear of, so the curve
+    is not asked whether it is a steady sound: the band reads its early
+    decay time.
+    """
+    t = np.arange(3 * FS) / FS
+    mode = np.concatenate([np.zeros(PRE), np.sin(2.0 * np.pi * 100.0 * t) * 10.0**-t])
+    x = mode + 0.47 * np.random.default_rng(seed).standard_normal(mode.size)
+    result, advisories = analysed(x, ((99.0, 101.0), 3), onset_time_s=PRE / FS)
+    assert not said(advisories, STEADY), advisories
+    assert np.isfinite(result.edt[0])
+
+
 def test_a_short_decay_reads_its_decay_time() -> None:
     """A decay of T = 30 ms, which the 10 ms window resolves, is no arrival."""
     result, _ = analysed(short_decay(), BROADBAND)

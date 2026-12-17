@@ -58,6 +58,7 @@ import { releases } from '../data/releases.mjs';
 import { basePath } from '../data/site.mjs';
 import { conformanceTopicIds } from '../data/topics.mjs';
 import { designationsOf as designationsIn, topicGroups as groupsByTopic } from '../lib/conformance-topics.mjs';
+import ConformanceKey from './ConformanceKey.astro';
 import DatasetLicence from './DatasetLicence.astro';
 import PhIcon from './PhIcon.astro';
 
@@ -640,9 +641,17 @@ const t =
 				atLeast: 'al menos',
 				atMost: 'como máximo',
 				closest: 'Las diez comprobaciones más cerca de su límite publicado',
-				closestNote:
-					'Intervalo aceptado es la ventana en la que tiene que caer el valor calculado, escrita con los decimales de su límite; una máscara abierta por un lado muestra su único extremo. La barra la dibuja: la franja es la ventana, la raya su centro y el punto el valor calculado. Consumido es la fracción del límite que gasta la desviación: el 100 % cae justo en el límite y un guion significa que la fila no fija un límite de dos lados, así que no hay margen que gastar. En la peor de N celdas impresas se indica al lado la fracción que gastaría un cálculo exacto, en torno a N/(N+1), y la raya tenue de la barra la marca. Un valor alto no es un fallo: es el margen con el que se cumple, y nunca decide el veredicto, que se resuelve a precisión completa antes de redondear. Una forma cerrada cuyo cálculo no tiene error de método propio se juzga al redondeo de máquina, 32 veces la separación entre dobles al tamaño de sus operandos: dentro de él el intervalo y el valor calculado son el valor de la forma cerrada, la desviación dice exacto, la barra es un solo punto y Consumido queda en blanco. Una con error de método se juzga a la cota de ese error, cuyo tamaño y fuente nombra la base, más el redondeo de máquina. Base dice de dónde sale el límite: medio dígito de la última cifra impresa, la tolerancia de un apartado, una forma cerrada exacta hasta el redondeo de máquina o a una tolerancia numérica cuya fuente nombra, un límite propagado desde términos impresos redondeados, la peor de N celdas impresas, una simulación o una estimación al error de su propio método, una máscara de un apartado, un registro comparado exactamente o la precisión de lo que da una implementación de referencia, el programa publicado con la fuente o una implementación independiente de su texto ejecutada tal como se imprime.',
 				search: 'Buscar norma, magnitud o apartado',
+				countMany: '{shown} de {total} en {domains} dominios',
+				countOne: '{shown} de {total} en 1 dominio',
+				countNone: 'Ninguna comprobación de esta página coincide.',
+				countElsewhere: 'Buscar en todos los temas',
+				linkCopied: 'Enlace a esta comprobación copiado.',
+				expandAll: 'Abrir todos',
+				collapseAll: 'Plegar todos',
+				findDomain: 'Buscar un dominio o una norma',
+				findMany: '{domains} de {total} dominios',
+				findNone: 'Ningún dominio coincide.',
 				allDomains: 'Todos los dominios',
 				onlyFailing: 'Solo las que no cumplen',
 				standard: 'Norma',
@@ -731,9 +740,17 @@ const t =
 				atLeast: 'at least',
 				atMost: 'at most',
 				closest: 'The ten checks closest to their published limit',
-				closestNote:
-					'Accepted range is the window the computed value has to fall in, printed at the decimals of its limit; a mask open on one side shows its single bound. The bar draws it: the band is the window, the line its centre and the dot the computed value. Used is the fraction of the limit the deviation consumes: 100 % sits exactly on the limit, and a dash means the row states no two-sided limit, so there is no budget to spend. For the worst of N printed cells the share an exact computation is expected to spend, about N/(N+1), stands beside it, and the faint line on the bar marks it. A high figure is not a failure: it is the room the check passes with, and it never decides the verdict, which is settled at full precision before any rounding. A closed form whose computation has no error of method is judged at machine rounding, 32 times the spacing of doubles at the size of its operands: within it the range and the computed value are the closed-form value alone, the deviation reads exact, the bar is a single point and Used is blank. One with an error of method is judged at the bound of that error, whose size and source the basis names, plus machine rounding. Basis says where the limit comes from: half a unit of the printed digit, a clause tolerance, a closed form exact to machine rounding or at a numerical tolerance whose source it names, a limit propagated from rounded printed terms, the worst of N printed cells, a simulation or an estimate at the error of its own method, a mask a clause states, a record compared exactly, or the precision of what a reference implementation gives, the program published with the source or an independent implementation of its text run as printed.',
 				search: 'Search standard, quantity or clause',
+				countMany: '{shown} of {total} in {domains} domains',
+				countOne: '{shown} of {total} in 1 domain',
+				countNone: 'No check of this page matches.',
+				countElsewhere: 'Search every topic',
+				linkCopied: 'Link to this check copied.',
+				expandAll: 'Expand all',
+				collapseAll: 'Collapse all',
+				findDomain: 'Find a domain or a standard',
+				findMany: '{domains} of {total} domains',
+				findNone: 'No domain matches.',
 				allDomains: 'All domains',
 				onlyFailing: 'Failing rows only',
 				standard: 'Standard',
@@ -890,7 +907,27 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 )}
 
 {part === 'topics' && (
-	<div class="conformance conformance-topics" style={rootStyle}>
+	<div class="conformance conformance-topics" data-topic-index style={rootStyle}>
+		{/*
+			The finder narrows the topics to the domains whose title or
+			documents answer it, opens the topics that hold them, and hands the
+			query on to the page each link leads to (`?q=`), which opens with its
+			own search already filled in. Hidden until the script runs.
+		*/}
+		<div class="topic-finder" data-finder hidden>
+			<label class="control-search">
+				<span class="visually-hidden">{t.findDomain}</span>
+				<input type="search" data-find placeholder={t.findDomain} autocomplete="off" />
+			</label>
+			<p
+				class="control-count"
+				role="status"
+				data-find-count
+				data-find-many={t.findMany}
+				data-find-none={t.findNone}
+			>
+			</p>
+		</div>
 		{/*
 			The map of the report: one collapsible group per topic, in the order
 			the sidebar lists them, folded so that the twelve fit one screen, and
@@ -1077,21 +1114,23 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 
 {part === 'key' && (
 	<div class="conformance" style={rootStyle}>
-		<p class="note used-note">{t.closestNote}</p>
+		<ConformanceKey lang={lang} open bases={t.bases} />
 	</div>
 )}
 
 {topic !== undefined && pageGroup && (
 	<div class="conformance" data-conformance data-conformance-topic={topic} style={rootStyle}>
 		{/*
-			The topic's own tally, and the way back to the index, where every
-			other topic is.
+			The topic's own tally. Then the controls, the first thing of the
+			report a keyboard reaches, held under the site's bar while the rows
+			scroll; the key, folded; the domains; and at the end the way back to
+			the index, where every other topic is. The controls are hidden until
+			the script runs, so nothing offers a filter that would not work.
 		*/}
 		<p class="conformance-tally">
 			<span data-mark={pageGroup.passing === pageGroup.checks ? 'pass' : 'fail'}></span>
 			<b>{pageGroup.passing}/{pageGroup.checks}</b>{' '}
-			<span>{t.topicTally(pageDomains.length)}</span>{' '}
-			<a href={indexHref}>{t.backToIndex}</a>
+			<span>{t.topicTally(pageDomains.length)}</span>
 		</p>
 
 		<p class="conformance-legend">
@@ -1102,29 +1141,56 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		</p>
 
 		<div class="conformance-controls" data-controls hidden>
-			<label class="control-search">
-				<span class="visually-hidden">{t.search}</span>
-				<input type="search" data-search placeholder={t.search} autocomplete="off" />
-			</label>
-			<label class="control-domain">
-				<span class="visually-hidden">{t.allDomains}</span>
-				<select data-domain>
-					<option value="">{t.allDomains}</option>
-					{pageDomains.map((domain) => (
-						<option value={domain.id}>{domain.title}</option>
-					))}
-				</select>
-			</label>
-			<label class="control-failing">
-				<input type="checkbox" data-failing />
-				{t.onlyFailing}
-			</label>
+			<div class="controls-main">
+				<label class="control-search">
+					<span class="visually-hidden">{t.search}</span>
+					<input type="search" data-search placeholder={t.search} autocomplete="off" />
+				</label>
+				<p
+					class="control-count"
+					role="status"
+					data-count
+					data-count-one={t.countOne}
+					data-count-many={t.countMany}
+					data-count-none={t.countNone}
+					data-count-elsewhere={t.countElsewhere}
+					data-copied={t.linkCopied}
+					data-index={indexHref}
+				>
+				</p>
+			</div>
+			<div class="controls-more">
+				{/* A list of three domains is read at a glance; a select earns its place from four. */}
+				{pageDomains.length >= 4 && (
+					<label class="control-domain">
+						<span class="visually-hidden">{t.allDomains}</span>
+						<select data-domain>
+							<option value="">{t.allDomains}</option>
+							{pageDomains.map((domain) => (
+								<option value={domain.id} lang={english}>{domain.title}</option>
+							))}
+						</select>
+					</label>
+				)}
+				{/* Offered only while something fails: with every row passing it would always empty the page. */}
+				{pageGroup.passing < pageGroup.checks && (
+					<label class="control-failing">
+						<input type="checkbox" data-failing />
+						{t.onlyFailing}
+					</label>
+				)}
+				<button type="button" class="control-toggle" data-toggle-all data-expand={t.expandAll} data-collapse={t.collapseAll}>
+					{t.expandAll}
+				</button>
+			</div>
 		</div>
-		<p class="conformance-empty" data-empty hidden>{t.noMatches}</p>
+
+		<ConformanceKey lang={lang} bases={t.bases} />
 
 		{pageDomains.map((domain) => {
 			const domainRows = byDomain.get(domain.id) ?? [];
 			const green = domain.passing === domain.checks;
+			const named = designationsOf(domain);
 			return (
 				<details class="conformance-domain" id={domain.id} data-domain-section={domain.id} open={!green}>
 					{/*
@@ -1135,11 +1201,20 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 						when the section opens, and the chevron is gone.
 					*/}
 					<summary>
-						<span data-mark={green ? 'pass' : 'fail'}></span>
-						<b lang={english}>{domain.title}</b>{' '}
+						<span data-mark={green ? 'pass' : 'fail'}></span>{' '}
+						<h2 lang={english}>{domain.title}</h2>{' '}
 						<span class="tally">
 							{domain.passing}/{domain.checks}
 						</span>
+						{named.shown.length > 0 && (
+							<Fragment>
+								{' '}
+								<small>
+									{named.shown.join(' · ')}
+									{named.more > 0 && ` ${t.andMore(named.more)}`}
+								</small>
+							</Fragment>
+						)}
 					</summary>
 				<table>
 					<caption class="visually-hidden" lang={english}>{domain.title}</caption>
@@ -1196,7 +1271,9 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 									data-verdict={row.check.verdict}
 									data-cite={row.check.reference.documents.length > 1 ? row.check.reference.cite : undefined}
 								>
-									<td>{verdictWord(row.check.verdict)}</td>
+									<td>
+										<a href={`#${row.anchor}`} tabindex="-1">{verdictWord(row.check.verdict)}</a>
+									</td>
 									<td>
 										{row.check.reference.documents.map((document) => (
 											<span class="document">
@@ -1249,6 +1326,10 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			</details>
 		);
 	})}
+
+		<p class="conformance-back">
+			<a href={indexHref}>{t.backToIndex}</a>
+		</p>
 	</div>
 )}
 
@@ -1257,43 +1338,61 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 	// reader without JavaScript, and Pagefind's crawler, both see the whole
 	// report. The controls are hidden until this runs, so nothing offers a
 	// filter that would not work.
-	const root = document.querySelector('[data-conformance]');
-	if (root) {
-		const controls = root.querySelector('[data-controls]') as HTMLElement | null;
-		const search = root.querySelector('[data-search]') as HTMLInputElement | null;
-		const domain = root.querySelector('[data-domain]') as HTMLSelectElement | null;
-		const failing = root.querySelector('[data-failing]') as HTMLInputElement | null;
-		const empty = root.querySelector('[data-empty]') as HTMLElement | null;
-		const sections = [...root.querySelectorAll('[data-domain-section]')] as HTMLDetailsElement[];
-		const rows = [...root.querySelectorAll('tr[data-verdict]')] as HTMLTableRowElement[];
-		controls?.removeAttribute('hidden');
 
-		/**
-		 * The text a search is matched against, folded the same way on both
-		 * sides: lower case, and commas, colons and the hyphen before a year
-		 * read as spaces. Within one document those three are the punctuation
-		 * a citation and the row disagree on: "ANSI S1.11-2004" in a citation
-		 * is "ANSI S1.11:2004" in the row, "Long, Architectural Acoustics 2e"
-		 * is "Long, Architectural Acoustics:2e", so folding them lets either
-		 * form find the row. Between documents they also disagree on the
-		 * connector, which the row writes as words, and that is why a row of
-		 * several documents keeps its citation in `data-cite`. A hyphen inside
-		 * a designation stays a hyphen, which is what keeps "IEC 61260-1" from
-		 * matching "IEC 61260:1995". The signs the page sets in its figures
-		 * (a minus, a bound, the ellipsis of a window) read as the ASCII the
-		 * report writes, so "<= 0.5" and "-0.05" find what they always found.
-		 */
-		const fold = (text: string) =>
-			text
-				.replaceAll('\u2212', '-')
-				.replaceAll('\u2026', '...')
-				.replaceAll('\u2264', '<=')
-				.replaceAll('\u2265', '>=')
-				.toLowerCase()
-				.replace(/-(?=(?:19|20)\d\d\b)/g, ' ')
-				.replace(/[,:]/g, ' ')
-				.replace(/\s+/g, ' ')
-				.trim();
+	/**
+	 * The text a search is matched against, folded the same way on both
+	 * sides: lower case, and commas, colons and the hyphen before a year read
+	 * as spaces. Within one document those three are the punctuation a
+	 * citation and the row disagree on: "ANSI S1.11-2004" in a citation is
+	 * "ANSI S1.11:2004" in the row, "Long, Architectural Acoustics 2e" is
+	 * "Long, Architectural Acoustics:2e", so folding them lets either form
+	 * find the row. Between documents they also disagree on the connector,
+	 * which the row writes as words, and that is why a row of several
+	 * documents keeps its citation in `data-cite`. A hyphen inside a
+	 * designation stays a hyphen, which is what keeps "IEC 61260-1" from
+	 * matching "IEC 61260:1995". The signs the page sets in its figures (a
+	 * minus, a bound, the ellipsis of a window) read as the ASCII the report
+	 * writes, so "<= 0.5" and "-0.05" find what they always found.
+	 */
+	const fold = (text: string) =>
+		text
+			.replaceAll('−', '-')
+			.replaceAll('…', '...')
+			.replaceAll('≤', '<=')
+			.replaceAll('≥', '>=')
+			.toLowerCase()
+			.replace(/-(?=(?:19|20)\d\d\b)/g, ' ')
+			.replace(/[,:]/g, ' ')
+			.replace(/\s+/g, ' ')
+			.trim();
+
+	/** A template of the page's words with its `{name}` slots filled. */
+	const fill = (template: string, values: Record<string, string | number>) =>
+		template.replace(/\{(\w+)\}/g, (slot, name: string) => String(values[name] ?? slot));
+
+	/** The query an address carries, `?q=`, which a link of the index hands on. */
+	const queryOf = (address: string | URL) => new URL(address, location.href).searchParams.get('q') ?? '';
+
+	/** An address with the query set on it, or taken off when there is none. */
+	const withQuery = (href: string, query: string) => {
+		const url = new URL(href, location.href);
+		if (query) url.searchParams.set('q', query);
+		else url.searchParams.delete('q');
+		return url.pathname + url.search + url.hash;
+	};
+
+	// --- A topic page -------------------------------------------------------
+	const root = document.querySelector<HTMLElement>('[data-conformance-topic]');
+	if (root) {
+		const controls = root.querySelector<HTMLElement>('[data-controls]');
+		const search = root.querySelector<HTMLInputElement>('[data-search]');
+		const domain = root.querySelector<HTMLSelectElement>('[data-domain]');
+		const failing = root.querySelector<HTMLInputElement>('[data-failing]');
+		const toggle = root.querySelector<HTMLButtonElement>('[data-toggle-all]');
+		const count = root.querySelector<HTMLElement>('[data-count]');
+		const sections = [...root.querySelectorAll<HTMLDetailsElement>('[data-domain-section]')];
+		const rows = [...root.querySelectorAll<HTMLTableRowElement>('tr[data-verdict]')];
+		controls?.removeAttribute('hidden');
 
 		// Everything a row shows but its verdict word: the documents and the
 		// place in each, the quantity, and the values with their units. Read
@@ -1303,65 +1402,188 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		const haystacks = new Map(
 			rows.map((row) => [
 				row,
-				fold(
-					[row.dataset.cite ?? '', ...[...row.cells].slice(1).map((cell) => cell.textContent ?? '')].join(
-						' ',
-					),
-				),
+				fold([row.dataset.cite ?? '', ...[...row.cells].slice(1).map((cell) => cell.textContent ?? '')].join(' ')),
 			]),
 		);
+
+		/** What the counter says: how many rows are shown, of how many, in how many domains. */
+		const tell = (shown: number, inDomains: number) => {
+			if (!count) return;
+			count.replaceChildren();
+			if (shown === 0) {
+				// The empty answer, with the way to the same question asked of
+				// every topic.
+				const link = document.createElement('a');
+				link.href = withQuery(count.dataset.index ?? '', search?.value.trim() ?? '');
+				link.textContent = count.dataset.countElsewhere ?? '';
+				count.append(`${count.dataset.countNone ?? ''} `, link);
+				return;
+			}
+			const template = inDomains === 1 ? count.dataset.countOne : count.dataset.countMany;
+			count.textContent = fill(template ?? '', { shown, total: rows.length, domains: inDomains });
+		};
+
+		/** Whether every section the filter leaves is open, which the button reverses. */
+		const allOpen = () => sections.filter((section) => !section.hidden).every((section) => section.open);
+		const label = () => {
+			if (toggle) toggle.textContent = (allOpen() ? toggle.dataset.collapse : toggle.dataset.expand) ?? '';
+		};
 
 		const apply = () => {
 			const needle = fold(search?.value ?? '');
 			const wanted = domain?.value ?? '';
 			const onlyFailing = failing?.checked ?? false;
 			let shown = 0;
+			let inDomains = 0;
 			for (const row of rows) {
-				const text = haystacks.get(row) ?? '';
 				// "Failing" means the verdict `fail`, and not "anything that is
-				// not a pass". A `by-design` row is an architecture excluded
-				// from a class mask on purpose; listing it under a control
-				// labelled "failing rows only" is the same mistake the status
-				// cell used to make when it drew everything but a pass in red.
+				// not a pass". A `by-design` row is an architecture excluded from
+				// a class mask on purpose; listing it under a control labelled
+				// "failing rows only" is the same mistake the status cell used to
+				// make when it drew everything but a pass in red.
 				const visible =
-					(!needle || text.includes(needle)) &&
+					(!needle || (haystacks.get(row) ?? '').includes(needle)) &&
 					(!onlyFailing || row.dataset.verdict === 'fail');
 				row.hidden = !visible;
-				if (visible) shown += 1;
 			}
 			for (const section of sections) {
 				const id = section.dataset.domainSection ?? '';
 				const inDomain = !wanted || wanted === id;
-				const visibleRows = [...section.querySelectorAll('tr[data-verdict]')].filter(
-					(row) => !(row as HTMLElement).hidden,
-				).length;
-				section.hidden = !inDomain || visibleRows === 0;
+				const visibleRows = inDomain
+					? [...section.querySelectorAll<HTMLElement>('tr[data-verdict]')].filter((row) => !row.hidden).length
+					: 0;
+				section.hidden = visibleRows === 0;
+				shown += visibleRows;
+				if (visibleRows > 0) inDomains += 1;
 				// A filter is a question, so open what answers it; with no filter
 				// on, fall back to the report's own rule of opening only what fails.
 				if (!section.hidden && (needle || onlyFailing || wanted)) section.open = true;
 			}
-			const anyVisible = sections.some((section) => !section.hidden);
-			if (empty) empty.hidden = anyVisible;
-			// Keep the count honest for a screen reader reading the controls.
-			controls?.setAttribute('data-shown', String(shown));
+			tell(shown, inDomains);
+			label();
 		};
 
-		search?.addEventListener('input', apply);
+		search?.addEventListener('input', () => {
+			apply();
+			// The query stays in the address, so the page can be shared or
+			// reloaded with it, and the index's link back carries it.
+			history.replaceState(history.state, '', withQuery(location.href, search.value.trim()));
+		});
 		domain?.addEventListener('change', apply);
 		failing?.addEventListener('change', apply);
+		toggle?.addEventListener('click', () => {
+			const open = !allOpen();
+			for (const section of sections) if (!section.hidden) section.open = open;
+			label();
+		});
+		for (const section of sections) section.addEventListener('toggle', label);
+
+		// The query a link of the index handed on.
+		const handed = queryOf(location.href);
+		if (search && handed) search.value = handed;
+		apply();
+
+		// The verdict word of a row is a link to the row, out of the tab
+		// order: a click follows it as any link does and also copies its
+		// address, and the counter says so.
+		root.addEventListener('click', (event) => {
+			const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('tr[data-verdict] > td:first-child > a');
+			if (!link || !count) return;
+			const address = new URL(link.getAttribute('href') ?? '', location.href);
+			address.search = '';
+			navigator.clipboard?.writeText(address.href).then(
+				() => {
+					count.textContent = count.dataset.copied ?? '';
+					setTimeout(apply, 2500);
+				},
+				() => {},
+			);
+		});
+
+		// The heading of each table stays under the site's bar and the
+		// controls, whose height the browser knows and the stylesheet does not.
+		// On a narrow page only the search and the counter stay pinned: the
+		// rest of the controls fold away once the bar is stuck, and come back
+		// with it where it began.
+		if (controls) {
+			const header = document.querySelector<HTMLElement>('header.header');
+			const pin = () => {
+				const top = (header?.offsetHeight ?? 0) + controls.offsetHeight;
+				root.style.setProperty('--conformance-sticky-top', `${top}px`);
+			};
+			new ResizeObserver(pin).observe(controls);
+			pin();
+			const sentinel = document.createElement('div');
+			sentinel.setAttribute('aria-hidden', 'true');
+			controls.before(sentinel);
+			new IntersectionObserver(
+				([entry]) => {
+					controls.toggleAttribute('data-stuck', !entry.isIntersecting);
+				},
+				{ rootMargin: `-${(header?.offsetHeight ?? 0) + 1}px 0px 0px 0px` },
+			).observe(sentinel);
+		}
 
 		// A link to one row has to open the section holding it, or the browser
 		// scrolls to an element inside a closed <details> and lands nowhere.
 		const reveal = () => {
-			const target = location.hash ? document.getElementById(location.hash.slice(1)) : null;
+			const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
 			const section = target?.closest('details');
-			if (section) {
+			if (target && section) {
+				section.hidden = false;
+				const row = target.closest('tr');
+				if (row) row.hidden = false;
 				section.open = true;
-				target?.scrollIntoView({ block: 'center' });
+				target.scrollIntoView({ block: 'center' });
 			}
 		};
 		window.addEventListener('hashchange', reveal);
 		reveal();
+	}
+
+	// --- The index ----------------------------------------------------------
+	const index = document.querySelector<HTMLElement>('[data-topic-index]');
+	if (index) {
+		const finder = index.querySelector<HTMLElement>('[data-finder]');
+		const input = index.querySelector<HTMLInputElement>('[data-find]');
+		const count = index.querySelector<HTMLElement>('[data-find-count]');
+		const groups = [...index.querySelectorAll<HTMLDetailsElement>('[data-topic-group]')];
+		const items = groups.flatMap((group) => [...group.querySelectorAll<HTMLLIElement>('.topic-domains li')]);
+		const haystacks = new Map(items.map((item) => [item, fold(item.textContent ?? '')]));
+		const links = [...index.querySelectorAll<HTMLAnchorElement>('[data-topic-group] a')];
+		const initiallyOpen = new Map(groups.map((group) => [group, group.open]));
+		finder?.removeAttribute('hidden');
+
+		const apply = () => {
+			const query = input?.value.trim() ?? '';
+			const needle = fold(query);
+			let shown = 0;
+			for (const item of items) {
+				item.hidden = !!needle && !(haystacks.get(item) ?? '').includes(needle);
+				if (!item.hidden) shown += 1;
+			}
+			for (const group of groups) {
+				const answers = [...group.querySelectorAll<HTMLLIElement>('.topic-domains li')].some((item) => !item.hidden);
+				group.hidden = !answers;
+				group.open = needle ? answers : (initiallyOpen.get(group) ?? false);
+			}
+			for (const link of links) link.setAttribute('href', withQuery(link.getAttribute('href') ?? '', query));
+			if (count) {
+				count.textContent = !needle
+					? ''
+					: shown === 0
+						? (count.dataset.findNone ?? '')
+						: fill(count.dataset.findMany ?? '', { domains: shown, total: items.length });
+			}
+		};
+
+		input?.addEventListener('input', () => {
+			apply();
+			history.replaceState(history.state, '', withQuery(location.href, input.value.trim()));
+		});
+		const handed = queryOf(location.href);
+		if (input && handed) input.value = handed;
+		apply();
 	}
 </script>
 
@@ -1370,11 +1592,6 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 	   this component uses) instead. A scoped stylesheet would stamp its hash
 	   class on every element of the template, and the template has about
 	   thirty thousand of them, so the scoping alone was 565 kB of the page. */
-	.conformance .note {
-		font-size: var(--sl-text-sm);
-		color: var(--sl-color-gray-3);
-		margin-block: 0.25rem 0.75rem;
-	}
 
 	/* A topic page is a table of up to six hundred rows and has no table of
 	   contents beside it: its own list of domains is its navigation. So its
@@ -2010,25 +2227,80 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		color: var(--sl-color-gray-3);
 	}
 
+	/* The controls of a topic page: one bar held under the site's own while
+	   the rows scroll, the search and the counter first. Under 50rem the
+	   select, the failing filter and the button fold away once the bar is
+	   stuck (the script marks it `data-stuck`), so a phone keeps the search
+	   and the count in view and the rows the rest of the screen. */
 	.conformance-controls {
+		position: sticky;
+		top: var(--sl-nav-height);
+		z-index: 3;
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem 1rem;
 		align-items: center;
-		margin-block: 1.5rem 1rem;
-		padding: 0.6rem 0.8rem;
-		border: 1px solid var(--sl-color-gray-5);
-		border-radius: 0.5rem;
+		margin-block: 1rem 0.75rem;
+		padding-block: 0.5rem;
+		background: var(--sl-color-bg);
+		border-bottom: 1px solid var(--sl-color-gray-5);
 	}
 
-	.conformance-controls input[type='search'],
-	.conformance-controls select {
+	.conformance .controls-main,
+	.conformance .controls-more {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1rem;
+		align-items: center;
+		min-width: 0;
+		margin: 0;
+	}
+
+	.conformance .controls-main {
+		flex: 1 1 24rem;
+	}
+
+	@container report (max-width: 49.99rem) {
+		.conformance-controls[data-stuck] .controls-more {
+			display: none;
+		}
+	}
+
+	.conformance :is(.conformance-controls, .topic-finder) :is(input[type='search'], select, button) {
+		box-sizing: border-box;
+		height: 2.5rem;
 		font: inherit;
-		padding: 0.25rem 0.5rem;
-		border: 1px solid var(--sl-color-gray-5);
+		font-size: var(--sl-text-sm);
+		padding: 0 0.6rem;
+		border: 1px solid var(--sl-color-gray-4);
 		border-radius: 0.3rem;
-		background: var(--sl-color-black);
+		background: var(--sl-color-bg);
 		color: var(--sl-color-white);
+	}
+
+	.conformance :is(.conformance-controls, .topic-finder) input[type='search']::placeholder {
+		color: var(--sl-color-gray-3);
+		opacity: 1;
+	}
+
+	.conformance .control-toggle {
+		cursor: pointer;
+		white-space: nowrap;
+	}
+
+	.conformance .control-toggle:hover {
+		border-color: var(--sl-color-gray-2);
+	}
+
+	/* The counter is the page's one live region: what the filter leaves, the
+	   empty answer with the way to every topic, and that a row's link was
+	   copied. */
+	.conformance .control-count {
+		flex: 0 1 auto;
+		margin: 0;
+		color: var(--sl-color-gray-2);
+		font-size: var(--sl-text-sm);
+		font-variant-numeric: tabular-nums;
 	}
 
 	/* Both controls need `min-width: 0`, and the reason is the one that makes
@@ -2040,8 +2312,9 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 	   asks for 521 px inside a 374 px row. Measured at a 390 px viewport, that
 	   one element took the document to 542 px; with these rules it is 390. */
 	.conformance .control-search {
-		flex: 1 1 16rem;
+		flex: 1 1 14rem;
 		min-width: 0;
+		margin: 0;
 	}
 
 	.conformance .control-search input {
@@ -2051,6 +2324,8 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 	.conformance .control-domain {
 		flex: 1 1 12rem;
 		min-width: 0;
+		max-width: 22rem;
+		margin: 0;
 	}
 
 	.conformance .control-domain select {
@@ -2062,25 +2337,166 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		display: flex;
 		align-items: center;
 		gap: 0.35rem;
+		margin: 0;
 		font-size: var(--sl-text-sm);
 	}
 
-	.conformance-domain {
-		border-top: 1px solid var(--sl-color-gray-5);
-		padding-block: 0.4rem;
+	/* The finder of the index, above its topics. */
+	.conformance .topic-finder {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem 1rem;
+		align-items: center;
+		margin-block: 0 0.75rem;
 	}
 
-	.conformance-domain summary {
-		cursor: pointer;
-		display: flex;
+	/* A domain of a topic page. Closed, it is one line of the page's table of
+	   contents: the chevron, which never shrinks, the mark, the title as a
+	   heading and the tally in a column of its own on the right, always in
+	   the same place, with the documents its checks are judged against on a
+	   quieter line under the title. Starlight's border down the side and the
+	   gap between siblings are undone: the domains are a list, about 60 px a
+	   row with two lines. Open, the line takes a faint ground and a rule
+	   under it, so it reads as the head of what follows. */
+	.sl-markdown-content .conformance-domain {
+		border: 0;
+		border-bottom: 1px solid var(--sl-color-gray-5);
+		padding: 0;
+		margin: 0;
+	}
+
+	.sl-markdown-content .conformance-domain > summary {
+		display: grid;
+		grid-template-columns: auto auto minmax(0, 1fr) auto;
 		align-items: baseline;
-		gap: 0.5rem;
+		column-gap: 0.5rem;
+		margin: 0;
+		padding: 0.55rem 0.35rem 0.55rem 0.5rem;
+		font-weight: 400;
+	}
+
+	.sl-markdown-content .conformance-domain > summary::before {
+		align-self: center;
+		margin: 0;
+	}
+
+	.sl-markdown-content .conformance-domain > summary h2 {
+		margin: 0;
+		font-size: var(--sl-text-base);
+		font-weight: 600;
+		line-height: 1.35;
+		color: var(--sl-color-white);
+	}
+
+	.conformance-domain > summary .tally {
+		justify-self: end;
+		color: var(--sl-color-gray-2);
+		font-variant-numeric: tabular-nums;
+		font-size: var(--sl-text-sm);
+		white-space: nowrap;
+	}
+
+	.conformance-domain > summary small {
+		grid-column: 3 / -1;
+		margin-top: 0.1rem;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-xs);
+		line-height: 1.4;
+	}
+
+	.sl-markdown-content .conformance-domain[open] > summary {
+		margin: 0;
+		background: var(--sl-color-gray-7, var(--sl-color-gray-6));
+		border-bottom: 1px solid var(--sl-color-gray-5);
+	}
+
+	.sl-markdown-content .conformance-domain + .conformance-domain {
+		margin-top: 0;
+	}
+
+	.conformance-domain > table {
+		margin-block: 0 1rem;
+	}
+
+	/* The verdict word is the row's own link, in the colour of the word. */
+	.conformance-domain tbody td:first-child > a {
+		color: inherit;
+		text-decoration: none;
+	}
+
+	.conformance-domain tbody td:first-child > a:hover {
+		text-decoration: underline;
+	}
+
+	/* The key: the bar as the rows draw it, then one definition per column,
+	   then the bases under their own fold. */
+	.sl-markdown-content .conformance-key {
+		margin-block: 0.75rem 1rem;
+	}
+
+	.sl-markdown-content .conformance-key > summary {
 		font-size: var(--sl-text-base);
 	}
 
-	.conformance-domain .tally {
-		color: var(--sl-color-gray-3);
-		font-variant-numeric: tabular-nums;
+	.conformance-key .key-figures {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+		gap: 0.75rem 1.25rem;
+		margin-block: 0.5rem 1rem;
+	}
+
+	.conformance-key figure {
+		margin: 0;
+	}
+
+	.conformance-key figure .cb {
+		max-width: 11rem;
+		margin-block: 0.4rem 0.35rem;
+	}
+
+	.conformance-key figcaption {
+		margin: 0;
+		color: var(--sl-color-gray-2);
+		font-size: var(--sl-text-sm);
+		line-height: 1.45;
+	}
+
+	.conformance-key dl {
+		display: grid;
+		gap: 0.45rem;
+		margin: 0 0 0.75rem;
+		font-size: var(--sl-text-sm);
+	}
+
+	.conformance-key dl > div {
+		display: grid;
+		grid-template-columns: minmax(8rem, 13rem) minmax(0, 1fr);
+		gap: 0 1rem;
+		margin: 0;
+	}
+
+	@container report (max-width: 36rem) {
+		.conformance-key dl > div {
+			grid-template-columns: minmax(0, 1fr);
+		}
+	}
+
+	.conformance-key dt {
+		font-weight: 600;
+		margin: 0;
+	}
+
+	.conformance-key dd {
+		margin: 0;
+		color: var(--sl-color-gray-2);
+	}
+
+	.sl-markdown-content .conformance-key .key-bases > summary {
+		font-size: var(--sl-text-sm);
+	}
+
+	.conformance-back {
+		margin-block: 1.25rem 0;
 		font-size: var(--sl-text-sm);
 	}
 
@@ -2161,6 +2577,10 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		margin-block: 0.35rem 0;
 	}
 
+	.sl-markdown-content .conformance-topic ul.topic-domains li > * {
+		margin: 0;
+	}
+
 	.conformance-topic .topic-domains .tally {
 		color: var(--sl-color-gray-3);
 		font-size: var(--sl-text-sm);
@@ -2186,10 +2606,6 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		font-variant-numeric: tabular-nums;
 	}
 
-	.conformance-tally a {
-		margin-inline-start: auto;
-		font-size: var(--sl-text-sm);
-	}
 
 	/* The anchor target gets a moment of colour, so a reader who followed a
 	   link to one check can see which row answered. */

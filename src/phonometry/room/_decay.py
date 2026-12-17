@@ -302,7 +302,9 @@ class Integration:
         its verdict sets: ``+inf`` for a steady sound or separate arrivals,
         and for a sound that stops above its background or sounds again
         after its decay, the higher of C and the level of the decay the
-        record lacks or of the energy the later sounds hold.
+        record lacks or of the energy the later sounds hold; ``+inf`` where
+        a band that sounds again shows no decay line before the later sound
+        (:func:`_decays_before`).
     :ivar whole: Whether the band was integrated whole, with no noise
         estimate, no truncation and no tail (:func:`integrate`): the record
         ends in separate arrivals (:func:`ends_in_arrivals`), or digital
@@ -1628,6 +1630,11 @@ def integrate(
         else _decay_line(smoothed, window, fs, noise)
     )
     if kind in {"steady", "resounds"} or (kind == "arrivals" and line is None):
+        level = math.inf if verdict is None else verdict.level
+        if verdict is not None and kind == "resounds":
+            resume = (start if origin is None else origin) + round(verdict.time * fs)
+            if not _decays_before(smoothed, window, fs, noise, resume - start):
+                level = math.inf
         return _held_integration(
             q,
             fs,
@@ -1638,7 +1645,7 @@ def integrate(
             noise=noise if background else 0.0,
             measured_noise=noise,
             dynamic_range=dynamic_range,
-            level=math.inf if verdict is None else verdict.level,
+            level=level,
         )
     cut = _Truncation(stop, seen=False, limited=False)
     if line is not None:
@@ -1688,6 +1695,35 @@ def integrate(
             cut, float(energy[0]), fitted=line is not None and cut.supported
         ),
     )
+
+
+def _decays_before(
+    smoothed: NDArray[np.float64],
+    window: int,
+    fs: float,
+    noise: float,
+    resume: int,
+) -> bool:
+    """Whether a band holds a decay line before the record sounds again.
+
+    The 5.3.3 line (:func:`_decay_line`) fitted only to the smoothed windows
+    that end before the later sound starts, ``resume`` samples after the
+    start of the integration. A band that holds none has no decay before the
+    later sound for a decay time to read, whatever the later sound holds of
+    the band: its energy over the later sounds can be nil, and the floor it
+    sets with it would be none.
+
+    :param smoothed: The smoothed squared band signal from the start of the
+        integration.
+    :param window: Samples of the smoothing window.
+    :param fs: Sample rate in Hz.
+    :param noise: The noise power of the last tenth.
+    :param resume: Samples from the start of the integration to the later
+        sound.
+    :return: Whether a line can be fitted there.
+    """
+    head = smoothed[: max(resume - window + 1, 1)]
+    return _decay_line(head, window, fs, noise) is not None
 
 
 def _held_integration(
@@ -2727,6 +2763,7 @@ def analyse_band(
                     curve.floor,
                     reading.level,
                     _ratio_db(later, float(curve.energy[0])),
+                    integration.truncation_level if kind == "resounds" else -math.inf,
                 ),
             )
     return BandDecay(

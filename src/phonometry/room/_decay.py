@@ -1951,11 +1951,9 @@ def _truncate(
             stop = max(limit, start + 2)
             limited = True
     line_power = 10.0 ** ((intercept + slope * (stop - start) / fs) / 10.0)
-    supported = True
-    last = stop - start - window
-    if not (seen or limited) and 0 <= last < smoothed.size:
-        under_line = intercept + slope * (last + 0.5 * window) / fs - TRUST_MARGIN_DB
-        supported = _level_db(float(smoothed[last])) > under_line
+    supported = (
+        seen or limited or _follows_line(line, smoothed, window, fs, stop - start)
+    )
     return _Truncation(
         stop,
         seen=seen,
@@ -1965,6 +1963,33 @@ def _truncate(
         decay_constant=decay_constant,
         supported=supported,
     )
+
+
+def _follows_line(
+    line: tuple[float, float],
+    smoothed: NDArray[np.float64],
+    window: int,
+    fs: float,
+    end: int,
+) -> bool:
+    """Whether a band still follows its decay line where its record ends.
+
+    True unless its last smoothed window lies 10 dB or more under the line
+    there (:func:`_truncate`).
+
+    :param line: Slope and intercept of the decay line.
+    :param smoothed: The squared band signal smoothed by a moving boxcar.
+    :param window: Length of the boxcar, in samples.
+    :param fs: Sample rate in Hz.
+    :param end: Samples from the start of the integration to the end of the
+        usable record.
+    """
+    slope, intercept = line
+    last = end - window
+    if not 0 <= last < smoothed.size:
+        return True
+    under_line = intercept + slope * (last + 0.5 * window) / fs - TRUST_MARGIN_DB
+    return _level_db(float(smoothed[last])) > under_line
 
 
 def _truncation_level(cut: _Truncation, total: float, *, fitted: bool) -> float:
@@ -2044,11 +2069,7 @@ def early_curve(
     )
     floor = -math.inf
     if not integration.whole and np.isposinf(integration.truncation_level):
-        held = n - onset.start
-        end = n - max(1, round(NOISE_TAIL_FRACTION * held))
-        floor = _ratio_db(
-            float(energy[min(max(end - onset.start, 0), energy.size - 1)]), total
-        )
+        floor = _last_tenth_level(energy, n - onset.start)
     return EarlyCurve(
         energy=energy,
         start=onset.start,
@@ -2059,6 +2080,18 @@ def early_curve(
         truncation_level=truncation_level,
         floor=floor,
     )
+
+
+def _last_tenth_level(energy: NDArray[np.float64], held: int) -> float:
+    """Level, under the whole energy, of what a curve holds in its last tenth.
+
+    :param energy: The curve, from its first sample to the end of the record.
+    :param held: Samples of the record the curve spans.
+    :return: The level in dB of the energy from the start of the last tenth
+        of those samples on, where 5.3.3 measures the noise.
+    """
+    end = held - max(1, round(NOISE_TAIL_FRACTION * held))
+    return _ratio_db(float(energy[min(max(end, 0), energy.size - 1)]), float(energy[0]))
 
 
 def holds_no_energy(energy: float) -> bool:

@@ -566,3 +566,48 @@ def test_plot_excitation_rejects_unknown_kind() -> None:
     mls = room.mls_signal(12).astype(float)
     with pytest.raises(ValueError, match="'kind' must be one of"):
         room.plot_excitation(mls, FS, kind="msl")
+
+
+def test_noise_below_the_sweep_stays_in_the_broadband_tail_of_the_division() -> None:
+    """The default regularization lets a frequency the sweep left empty rise
+    by up to 1 / (2 sqrt(1e-6)), 54 dB over the strongest one, and the noise
+    of a room is strongest there (ISO 18233:2006, B.5).
+
+    A 15 s sweep from 20 Hz to 20 kHz through a decay of T = 0.5 s, with
+    brownian noise 60 dB under the recording. Relative to the peak, the tail
+    from 1.5 s to 1.9 s reads -68 dB broadband by the spectral division and
+    -124 dB by the Farina filter, and -127 dB by both from 88 Hz to 11.3 kHz.
+    """
+    sweep = room.sweep_signal(FS, 20.0, 20000.0, 15.0)
+    rng = np.random.default_rng(0)
+    decay = rng.standard_normal(FS) * 1000.0 ** (-np.arange(FS) / FS / 0.5)
+    n = sweep.size + 2 * FS
+    clean = np.zeros(n)
+    played = signal.fftconvolve(sweep, decay)
+    clean[: played.size] = played
+    frequencies = np.maximum(np.fft.rfftfreq(n, 1.0 / FS), 1.0)
+    noise = np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) / frequencies, n)
+    noise *= 1e-3 * np.std(clean) / np.std(noise)
+    recorded = clean + noise
+
+    band = signal.butter(4, [88.0, 11300.0], "bandpass", fs=FS, output="sos")
+
+    def tails(ir: np.ndarray) -> tuple[float, float]:
+        peak = np.max(np.abs(ir))
+        stretch = slice(3 * FS // 2, 19 * FS // 10)
+        broadband, banded = ir[stretch], signal.sosfiltfilt(band, ir)[stretch]
+        return (
+            20.0 * float(np.log10(np.std(broadband) / peak)),
+            20.0 * float(np.log10(np.std(banded) / peak)),
+        )
+
+    spectral = tails(np.asarray(room.impulse_response(recorded, sweep, FS)))
+    farina = tails(
+        np.asarray(
+            room.impulse_response(
+                recorded, sweep, FS, method="farina", f_range=(20.0, 20000.0)
+            )
+        )
+    )
+    assert spectral[0] > farina[0] + 40.0
+    assert spectral[1] == pytest.approx(farina[1], abs=0.5)

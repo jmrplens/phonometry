@@ -343,6 +343,14 @@ def stoi(
     resampled internally to 10 kHz, split into one-third-octave short-time
     envelopes, and compared over 384 ms segments.
 
+    The two signals must be aligned in time, and the function does not align
+    them: it compares the envelopes sample by sample, so a delay alone reads
+    as degradation. On noise modulated at 4 Hz, a copy delayed by 10 ms and
+    otherwise untouched scores 0.78 instead of 1.0. Speech played through a
+    room or a device arrives late; speech convolved with an impulse response
+    arrives by the delay of its direct sound. Take that delay off ``degraded``
+    first, and trim both to the stretch they share.
+
     :param clean: The clean reference speech (1-D). Accepts a
         :class:`phonometry.io.Signal`; STOI normalises every band of every
         segment before correlating them, so a calibration factor on either
@@ -350,7 +358,7 @@ def stoi(
         anyway, so that the samples entering the computation are the same
         ones every other surface on this contract would see.
     :param degraded: The degraded/processed speech (1-D, same length as
-        ``clean``, same sample rate).
+        ``clean``, same sample rate, aligned in time with it).
     :param fs: Sample rate of both signals, in hertz. Required when both
         records are bare arrays; either may be a
         :class:`~phonometry.io.Signal` and supply it, and two Signals

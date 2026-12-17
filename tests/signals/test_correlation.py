@@ -669,3 +669,19 @@ def test_alignment_plot_two_lines() -> None:
     _fig, ext = plt.subplots()
     assert res.plot(ax=ext) is ext
     plt.close("all")
+
+
+def test_the_delay_of_a_response_is_its_strongest_arrival() -> None:
+    """Not the direct sound, when a reflection stands above it.
+
+    The direct sound is at sample 100, 10 dB under a reflection at sample 600.
+    The start of the response, where it first comes within 20 dB of its peak
+    (ISO 3382-1:2009, A.3.4), is the direct sound.
+    """
+    ir = np.zeros(4800)
+    ir[100] = 0.3
+    ir[600] = 1.0
+    peak = ph.signals.impulse_response_delay(ir, FS) * FS
+    assert peak == pytest.approx(600.0, abs=1e-3)
+    start = int(np.argmax(np.abs(ir) >= 0.1 * np.max(np.abs(ir))))
+    assert start == 100

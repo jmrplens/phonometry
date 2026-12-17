@@ -36,7 +36,10 @@ reason. Its clause 6.2 b) says that it "shall be at least 1,6 s and not less
 than half of the reverberation time of the room", and clause 8.3 a) asks the
 same of a simulated response. Ed.5 keeps both clauses in its table of
 contents, as 6.2 "Application" and 9.3 "Prediction from simulated impulse
-response", and their text could not be obtained.
+response", and their text could not be obtained. Hak, King and Vertegaal
+(STIPA: a comparison between direct and indirect measuring methods, DAGA
+2024), who work from the 2020 edition, give the same two lengths for the
+indirect method.
 """
 
 from __future__ import annotations

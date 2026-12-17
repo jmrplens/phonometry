@@ -81,6 +81,29 @@ def test_monotonic_with_snr(*, extended: bool) -> None:
     assert values[-1] > values[0] + 0.2  # a clear spread, not a flat line
 
 
+@pytest.mark.parametrize(("extended", "delayed"), [(False, 0.78), (True, 0.37)])
+def test_a_delay_alone_reads_as_degradation(*, extended: bool, delayed: float) -> None:
+    """The two signals are compared sample by sample and never aligned.
+
+    Noise from 200 Hz to 4 kHz under a 4 Hz envelope, against itself 10 ms
+    later. Taken back to the start of the direct sound it scores 1 again, less
+    the 10 ms of the end it has lost.
+    """
+    fs = 16000
+    n = 4 * fs
+    spectrum = np.fft.rfft(np.random.default_rng(0).standard_normal(n))
+    frequencies = np.fft.rfftfreq(n, 1.0 / fs)
+    spectrum[(frequencies < 200.0) | (frequencies > 4000.0)] = 0.0
+    envelope = np.sin(4.0 * np.pi * np.arange(n) / fs) ** 2
+    clean = np.fft.irfft(spectrum, n) * envelope
+    late = np.zeros(n)
+    late[160:] = clean[:-160]
+    score = speech.stoi(clean, late, fs, extended=extended).value
+    assert score == pytest.approx(delayed, abs=0.02)
+    aligned = speech.stoi(clean[:-160], late[160:], fs, extended=extended).value
+    assert aligned == pytest.approx(1.0, abs=1e-9)
+
+
 def test_scale_invariance() -> None:
     # A global gain on the degraded signal is normalised out (Taal Eq. 3).
     x = _speech_like(3)

@@ -133,14 +133,20 @@ en el resultado lo distingue de una degradación genuina. Ambas medidas
 correlacionan envolventes de corto plazo dentro de segmentos de 384 ms, así que
 un retardo constante las descorrelaciona directamente. Sobre el par de arriba,
 desplazar la señal degradada 20 ms lleva la puntuación de 0,708 a 0,329; sobre un
-par *perfecto*, esos mismos 20 ms llevan el 1,0 a 0,459 y 50 ms lo vuelven
+par *perfecto*, 10 ms llevan el 1,0 a 0,696, 20 ms a 0,459 y 50 ms lo vuelven
 negativo. Media sílaba basta para convertir un buen realce en uno malo sobre el
 papel.
 
 La biblioteca impone la igualdad de longitud y nada más: no alinea, así que es
 quien llama el que compensa antes cualquier latencia algorítmica. Correlaciona
 las envolventes de banda ancha (o antepón un chirp corto de marca), desplaza y
-recorta luego ambas al tramo común. Si las dos señales pasaron por relojes de
+recorta luego ambas al tramo común. Una auralización es el caso que se pasa por
+alto: el habla convolucionada con la respuesta al impulso de una sala llega tarde
+por el tiempo de viaje del sonido directo, 10 ms por cada 3,4 m, y puntuarla
+contra el archivo seco le carga ese viaje a la sala. Adelanta la señal degradada
+lo que tarda en empezar el sonido directo en la respuesta antes de puntuarla (la
+[guía de correlación y retardo](/es/signals/spectra/correlation-delay/#3-retardo-y-alineacion-de-respuestas-al-impulso)
+muestra cómo encontrarlo). Si las dos señales pasaron por relojes de
 reproducción y de captura distintos, vigila además la *deriva*: un desplazamiento
 fijo no puede corregir una diferencia de frecuencia de muestreo, así que
 remuestrea al reloj de referencia o graba a través de un solo equipo. La

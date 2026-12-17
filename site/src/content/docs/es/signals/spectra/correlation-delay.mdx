@@ -342,7 +342,7 @@ Monte Carlo con semilla de la batería de tests observa la dispersión real
 
 La correlación cruzada de una respuesta al impulso con un impulso unidad
 ideal es la propia RI, así que la localización submuestral del pico de su
-magnitud es su tiempo de llegada. `impulse_response_delay` aplica
+magnitud es el instante de su llegada más fuerte. `impulse_response_delay` aplica
 exactamente el mismo refinamiento que el pico de la TDE (sobremuestreo
 local de banda limitada, ×8 por defecto, más la parábola), y con una RI de
 `reference` mide el retardo entre el par a partir de su correlación cruzada
@@ -366,6 +366,23 @@ dt = signals.impulse_response_delay(ir_b, fs, reference=ir_a)   # retardo del pa
 
 res = signals.align_impulse_responses(ir_b, ir_a, fs)  # elimina el retardo estimado
 res.plot()                       # superposición referencia frente a alineada
+```
+
+La llegada más fuerte es el sonido directo en un bucle de retorno o en una
+respuesta anecoica, y en una sala puede no serlo: una reflexión puede quedar por
+encima, y detrás de una columna o de una balaustrada el sonido directo es débil.
+Si lo que buscas es la llegada del sonido directo, busca dónde empieza la
+respuesta. El apartado A.3.4 de la ISO 3382-1 pone ese comienzo donde la
+respuesta se acerca por primera vez a 20 dB de su pico, y
+`room.room_parameters` cuenta desde ahí sus ventanas de tiempo:
+
+```python
+room_ir = np.zeros(4800)
+room_ir[100] = 0.3                             # sonido directo, en parte tapado
+room_ir[600] = 1.0                             # una reflexión más fuerte
+peak_s = signals.impulse_response_delay(room_ir, fs)
+start_s = np.argmax(np.abs(room_ir) >= 0.1 * np.abs(room_ir).max()) / fs
+print(round(1e3 * peak_s, 2), round(1e3 * start_s, 2))   # 12.5 2.08
 ```
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/ir_alignment.svg" alt="Un pulso de referencia de banda limitada en 5 milisegundos, una copia medida retardada 7,37 muestras dibujada a trazos y visiblemente desplazada a la derecha, y la respuesta alineada dibujada con puntos exactamente encima de la referencia, con una nota que dice retardo estimado eliminado 7,36 muestras" width="86%" />

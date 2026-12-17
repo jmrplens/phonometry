@@ -200,6 +200,16 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   already died out before the end of the record. The half of the
   reverberation time is for the caller to check, as the function does not know
   it. No value changes.
+- **The documentation says what three functions leave to the caller.** `stoi`
+  compares its two signals sample by sample and does not align them: a delay of
+  10 ms and nothing else takes 1.0 to 0.78, so speech convolved with a room
+  response is advanced to its direct sound first. `impulse_response_delay`
+  without a reference gives the strongest arrival, which in a room may be a
+  reflection, and its page shows how to find the start of the direct sound. The
+  spectral division of `impulse_response` leaves, at its default
+  `regularization`, the noise below the start of the sweep in the broadband
+  tail, 56 dB above the Farina filter in the example of its page, while the
+  octave bands agree.
 - **Every row of the conformance report says how wide its window is and
   why.** Each row prints the range its value has to fall in, the share of it
   the row spends, as a figure and as a bar, and its basis: half a unit of the

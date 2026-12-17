@@ -323,8 +323,8 @@ Carlo in the test suite observes the actual scatter *below* the prediction.
 ## 3. Impulse-response delay and alignment
 
 The cross-correlation of an impulse response with an ideal unit impulse is
-the IR itself, so the sub-sample location of its peak magnitude is its
-arrival time. `impulse_response_delay` applies exactly the same refinement
+the IR itself, so the sub-sample location of its peak magnitude is the time of
+its strongest arrival. `impulse_response_delay` applies exactly the same refinement
 as the TDE peak (local band-limited upsampling, default ×8, plus the
 parabola), and with a `reference` IR it measures the delay between the pair
 from their full-record cross-correlation (one-shot transients are not
@@ -347,6 +347,22 @@ dt = signals.impulse_response_delay(ir_b, fs, reference=ir_a)   # pair delay
 
 res = signals.align_impulse_responses(ir_b, ir_a, fs)  # remove the estimated delay
 res.plot()                                     # reference vs aligned overlay
+```
+
+The strongest arrival is the direct sound in a loopback or an anechoic
+response, and need not be in a room: a reflection can stand above it, and behind
+a column or a balustrade the direct sound is weak. When what you want is the
+arrival of the direct sound, look for where the response starts. ISO 3382-1,
+A.3.4 sets that start where the response first comes within 20 dB of its peak,
+and `room.room_parameters` counts its time windows from there:
+
+```python
+room_ir = np.zeros(4800)
+room_ir[100] = 0.3                             # direct sound, partly screened
+room_ir[600] = 1.0                             # a stronger reflection
+peak_s = signals.impulse_response_delay(room_ir, fs)
+start_s = np.argmax(np.abs(room_ir) >= 0.1 * np.abs(room_ir).max()) / fs
+print(round(1e3 * peak_s, 2), round(1e3 * start_s, 2))   # 12.5 2.08
 ```
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/ir_alignment.svg" alt="A band-limited reference pulse at 5 milliseconds, a measured copy delayed by 7.37 samples drawn dashed and visibly shifted right, and the aligned response drawn dotted lying exactly on top of the reference, with a note reading estimated delay removed 7.36 samples" width="86%" />

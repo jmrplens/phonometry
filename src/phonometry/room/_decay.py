@@ -70,8 +70,8 @@ steady sound that stops, whose curve keeps its level and then falls, and
 separate arrivals with no decay between them read no decay time in any band.
 One sound that falls within the smoothing window and keeps its rate is a
 decay as short as that, and the reflections of a response computed from
-image sources, heard over a background, are neither a steady sound nor a
-decay that stops.
+image sources, heard over a background, are no steady sound, nor a decay
+that stops while more of them follow.
 A sound that starts again after the decay has met its background, and a
 decay that stops above its background, read decay times only 10 dB clear of
 what the later sound holds or of the decay the record lacks; the second is
@@ -939,6 +939,15 @@ _VerdictKind = Literal["decay", "steady", "arrivals", "resounds", "stopped"]
 #: clear of the noise. Under it no line could be fitted to tell a decay by.
 _ARRIVALS_OVER_NOISE_DB = _LINE_START_BELOW_PEAK_DB + 2.0 * TRUST_MARGIN_DB
 
+#: Standard deviations of its own sum that what a background holds over its
+#: mean may reach between the end of a decay and where the decay's line meets
+#: the noise, for the record to hold nothing there: the normal quantile of
+#: P = 8.2e-26, the chance that the smoothed power of a noise stands 10 dB
+#: over its mean (:func:`_sound_parts`, 16 degrees of freedom at least). The
+#: squared samples of a Gaussian background vary by twice the square of their
+#: mean, so n of them sum to n N within N (2 n)^(1/2) per standard deviation.
+_NOTHING_AFTER_STOP_Z = 10.44
+
 #: Where a steady sound that stops is searched for its stop, after the last
 #: sample of the curve it is set against, as a share of the span of that
 #: curve: from a millionth of it, a stop at the last sample, to a thousand
@@ -1163,6 +1172,24 @@ def _fall(part: _Part, smoothed: NDArray[np.float64], noise: float) -> int:
     return int(fitted[-1] - fitted[0]) if fitted.size else -1
 
 
+def _held_fall(part: _Part, smoothed: NDArray[np.float64], noise: float) -> int:
+    """Samples over which a stretch falls after it last holds its level.
+
+    From the last sample within 5 dB of its maximum to the last 10 dB over
+    the noise; ``-1`` where none stands that far over it. :func:`_fall`
+    counts from the first sample 5 dB down, which a held train of uneven
+    arrivals meets at its first dip; a sound that holds its level and stops
+    falls within the window after its last sample near the top, and a
+    decay falls for as long as it lasts.
+    """
+    levels = 10.0 * np.log10(np.maximum(smoothed[part.start : part.stop], _TINY))
+    near = np.flatnonzero(levels >= float(np.max(levels)) - _LINE_START_BELOW_PEAK_DB)
+    over = np.flatnonzero(levels >= _level_db(noise) + TRUST_MARGIN_DB)
+    if not (near.size and over.size):
+        return -1
+    return int(over[-1] - near[-1])
+
+
 def _sound_start(part: _Part, segment: NDArray[np.float64], window: int) -> int:
     """Sample at which the sound of a stretch starts.
 
@@ -1266,6 +1293,23 @@ def _between_arrivals(power: NDArray[np.float64], noise: float) -> bool:
     typical = float(np.median(power)) / _MEDIAN_OVER_MEAN_OF_SQUARE
     mean = float(np.mean(power))
     return bool(typical < noise * margin and mean >= typical * margin)
+
+
+def _holds_nothing(power: NDArray[np.float64], noise: float) -> bool:
+    """Whether squared samples hold nothing over a background of that power.
+
+    What they hold over it sums to no more than
+    :data:`_NOTHING_AFTER_STOP_Z` standard deviations of the sum of as many
+    samples of the background: a gate leaves only the background after it,
+    where reflections too few in a window to stand 10 dB over it, or a
+    decay sunk under those 10 dB, still add their energy to it.
+
+    :param power: The squared samples.
+    :param noise: Noise power of the record.
+    :return: Whether they are the background alone; so are no samples.
+    """
+    excess = float(np.sum(power - noise))
+    return bool(excess <= _NOTHING_AFTER_STOP_Z * noise * math.sqrt(2.0 * power.size))
 
 
 def _steady_gain(
@@ -1525,11 +1569,13 @@ def record_verdict(
       background most of the time over those 10 dB
       (:func:`_between_arrivals`), the smoothed response never meets that
       background inside them, and the stretch they lie in falls for longer
-      than the window or keeps its rate (:func:`_rate_kept`). A train that
-      holds its level and stops within the window, a buzz, stays a steady
-      sound; and where the smoothed response meets the background inside
-      those 10 dB nothing sounds between the start that was found and the
-      response, which is why the curve keeps its level;
+      than the window after it last stands near its top
+      (:func:`_held_fall`) or keeps its rate (:func:`_rate_kept`). A train
+      that holds its level and stops within the window, a buzz, stays a
+      steady sound, however uneven its arrivals; and where the smoothed
+      response meets the background inside those 10 dB nothing sounds
+      between the start that was found and the response, which is why the
+      curve keeps its level;
     - **arrivals**: a stretch stands :data:`_ARRIVALS_OVER_NOISE_DB` over
       the noise, so that 5.3.3 has 10 dB of fall to fit its line to, none
       falls over that part for longer than the window, and they are not one
@@ -1552,11 +1598,13 @@ def record_verdict(
       over more than the window, its line still stands 10 dB or more over
       the noise where the stretch ends, and nothing sounds between that end
       and t1: the record is gated or interrupted there, and lacks the decay
-      the line would have continued. Not asked of a decay that is at the
-      background most of the time: the smoothed power of separate arrivals
-      is that of the few a window holds, not the mean over the 16 degrees
-      of freedom the 10 dB stand on, and where the arrivals end the record
-      falls to its background as it does between any two of them.
+      the line would have continued. Nothing sounds there when the record
+      holds no more than its background from that end to t1
+      (:func:`_holds_nothing`): a gate leaves the background alone, where
+      the reflections of a response that goes on, too few in a window to
+      stand 10 dB over the background, still add their energy to it. A
+      response of image sources that ends on its last reflection far over
+      the background stops there too.
 
     :param x: The record, cut at its live length, as it was given: its
         exact zeros, where it ends and whether it is quantised are read
@@ -1614,7 +1662,10 @@ def record_verdict(
             and parts[0].start == 0
             and parts[0].stop + window - 1 >= span
             and _between_arrivals(segment[:span], noise)
-            and (falls[0] > window or _keeps_its_rate(rate_kept(parts[0])))
+            and (
+                _held_fall(parts[0], smoothed, noise) > window
+                or _keeps_its_rate(rate_kept(parts[0]))
+            )
         ):
             steadiness = -math.inf
         if steadiness > 0.0:
@@ -1657,7 +1708,7 @@ def record_verdict(
             and _fall(decay, smoothed, noise) > window
             and stand >= _level_db(noise) + TRUST_MARGIN_DB
             and not any(decay.stop <= part.start < t1 for part in parts)
-            and not between_arrivals(decay)
+            and _holds_nothing(segment[decay.stop : t1], noise)
         ):
             rate = -slope * math.log(10.0) / 10.0
             lost = 10.0 ** (stand / 10.0) / rate

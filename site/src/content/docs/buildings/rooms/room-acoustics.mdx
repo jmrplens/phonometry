@@ -892,7 +892,9 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   steady sound fills every sample. Twelve orders of image sources over a
   background 80 dB down read EDT 0.552 s, T20 0.286 s and T30 0.275 s
   broadband, as without the background. A train that holds its level and
-  stops within the 10 ms window, a buzz, stays a steady sound.
+  stops within the 10 ms window, a buzz, stays a steady sound, however
+  uneven its clicks: clicks of heights 0.5 to 1.5 every 1 ms to 7 ms, held
+  for 0.3 s, read no decay time.
   Bursts set apart by digital silence are each read the same way. The curve
   is not asked where the record ends in a background that holds more than
   1 % of it, as a decay in a narrow band of white noise does: there the
@@ -930,7 +932,11 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   every 117 ms, reads no T20 and no T30 over a background 70 dB down.
 - **A decay that stops above its background.** Its sound stops while its
   line still stands 10 dB or more over the background: a gate or an
-  interruption. The record is read as one that ends there: the integral of
+  interruption. Nothing sounds between the stop and where the line meets
+  the background: a gate leaves the background alone there, where the
+  reflections of a response that goes on, too few in one window to stand
+  10 dB over it, still add their energy. The record is read as one that
+  ends there: the integral of
   each band runs to the stop less the noise, and the tail of 5.3.3
   continues the band's own line from the stop. Background after the stop
   then changes nothing. No decay time is read within 10 dB of the decay
@@ -940,7 +946,15 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   The warning comes only where that holds a decay time back or a band
   rests on an extrapolated tail. A band that shows no decay line before
   the stop is integrated to the stop with nothing added, and can read
-  decay times far too short, flagged invalid.
+  decay times far too short, flagged invalid. Twelve orders of image
+  sources gated 120 ms after the direct sound, over a background 70 dB or
+  90 dB down, read no T20 and no T30, where read as one decay they gave
+  T20 0.193 s and T30 0.174 s broadband for the 0.286 s and 0.275 s of the
+  response never gated. A response of 3 orders ends on its last reflection
+  far over its background, and stops there too: over a background 60 dB
+  to 100 dB down it reads its early decay time and no T20 or T30
+  broadband, as it does without the background, where 4.1.0 read T20
+  0.110 s and T30 0.108 s, flagged valid.
 
 C50, C80, D50 and $T_\mathrm{S}$ are the record's own integrals in each
 case, Equations (A.10), (A.11) and (A.13), which need no decay, with the
@@ -953,9 +967,9 @@ window lies 10 dB or more under it, which has stopped decaying along it.
 Sound decays read as they did: a dropout of exact zeros that the record
 resumes from within 10 dB, gaps between early reflections, clicks of one
 sample, a decay shorter than the window and the reflections of an
-image-source response that come closer than the window, 2 to 20 orders of
-a room of 7 m by 5 m by 3 m heard over a background or without one, leave
-every decay time in place.
+image-source response that come closer than the window, 2 and 4 to 20
+orders of a room of 7 m by 5 m by 3 m heard over a background or without
+one, leave every decay time in place.
 
 ```python
 import warnings
@@ -986,7 +1000,13 @@ same pair measured with a background 80 dB under its peak is read as
 separate arrivals. A single arrival seen through a band filter reads as a
 decay too: a direct sound held flat for 2 ms to 30 ms before a decay of
 $T$ = 1 s reads T20 and T30 as short as 0.13 s and 0.12 s in the 125 Hz
-and 250 Hz octaves, flagged valid.
+and 250 Hz octaves, flagged valid. A sound held and stopped whose own fall
+is a decay reads that decay: a response of 4 orders of image sources
+repeated every 3 ms for 0.3 s, over a background 60 dB down, reads EDT
+1.98 s, T20 0.370 s and T30 0.277 s broadband, flagged valid. Nor are
+decays of noise of $T$ = 20 ms that follow one another 30 ms apart told
+from one decay: four of them over a background 60 dB down read EDT up to
+1.6 s and T20 up to 0.53 s in one-third octaves, flagged valid.
 
 The whole budget fits in one drawing, and what the noise still moves in a second.
 

@@ -484,22 +484,30 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   NaN. They do take decay times flagged valid from some sound decays, which
   now read none: the broadband T20 and T30 of a direct sound held flat for
   12 ms, and those of a decay whose start was found on an artefact before
-  its direct sound; and T20 of a decay gated less than 35 dB down and T30 of
-  one gated less than 50 dB down. A decay shorter than the 10 ms the
+  its direct sound; T20 of a decay gated less than 35 dB down and T30 of one
+  gated less than 50 dB down; and T20 and T30 of a response of 3 orders of
+  image sources heard over a background, which ends on its last reflection
+  far over it and is read as a decay that stops: 4.1.0 read T20 0.110 s and
+  T30 0.108 s broadband, flagged valid, with the background or without it,
+  and 4.2.0 reads neither in either case. A decay shorter than the 10 ms the
   broadband response is smoothed over is no set of separate arrivals: one
   sound that falls within that window and keeps its rate, the line fitted to
   its fall within a factor of two of its first 5 dB, is read, so T = 10 ms
   over a background 60 dB down reads EDT 0.0103 s, T20 0.0102 s and T30
   0.0101 s broadband, and a damped mode with B T = 4.2 in the 1 kHz octave
   reads T20 6.0 ms for its 5.9 ms. Nor are the reflections of a response
-  computed from image sources a steady sound, or a decay that stops, when
-  they are heard over a background: they leave the record at that background
-  between them, and 12 orders over a background 80 dB down read EDT 0.552 s,
-  T20 0.286 s and T30 0.275 s broadband, as without it and as in 4.1.0.
+  computed from image sources a steady sound, or a decay that stops while
+  more of them follow, when they are heard over a background: they leave
+  the record at that background between them, and 12 orders over a
+  background 80 dB down read EDT 0.552 s, T20 0.286 s and T30 0.275 s
+  broadband, as without it and as in 4.1.0. A gate leaves the background
+  alone after it, and 12 orders gated 120 ms after the direct sound read no
+  T20 and no T30, where read as one decay they gave 0.193 s and 0.174 s.
   Decays of T = 10 ms to 50 ms over backgrounds 40 dB to 80 dB down, damped
   modes with B T from 4 to 16 in the 1 kHz octave and one-third octave, and
-  image-source responses of 2 to 20 orders over backgrounds 40 dB to 100 dB
-  down keep every decay time flagged valid. Of 400 records of noise falling
+  image-source responses of 2 and 4 to 20 orders over backgrounds 40 dB to
+  100 dB down keep every decay time flagged valid, and clicks of uneven
+  heights held for 0.3 s read none. Of 400 records of noise falling
   60 dB in 5 ms, 6 to 8 fall their first 5 dB over twice as fast as the rest
   and read as separate arrivals. `decay_curve` gives on its early curve
   the level the early decay time keeps clear of. Some records are still read
@@ -509,7 +517,12 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   like a decay; and a single arrival seen through a band filter reads as a
   decay, as a direct sound held flat for 2 ms to 30 ms before a decay of T =
   1 s does in the 125 Hz and 250 Hz octaves, where T20 and T30 read as
-  short as 0.13 s and 0.12 s, flagged valid.
+  short as 0.13 s and 0.12 s, flagged valid; a sound held and stopped whose
+  own fall is a decay reads that decay, as a response of 4 orders of image
+  sources repeated every 3 ms for 0.3 s does, EDT 1.98 s and T20 0.370 s
+  broadband; and decays of noise of T = 20 ms that follow one another 30 ms
+  apart read as one, EDT up to 1.6 s and T20 up to 0.53 s in one-third
+  octaves, flagged valid.
 - **A response made of separate arrivals reads its own energy ratios.** A
   response computed from image sources, or a direct sound and a few
   reflections with digital silence between them and after the last, holds

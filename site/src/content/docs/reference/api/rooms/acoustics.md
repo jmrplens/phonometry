@@ -199,7 +199,10 @@ below its upper level to the first at or below its lower level. A range
 that starts at 0 dB is fitted on the curve of the response windowed
 before it is filtered (A.3.5), from the start of the direct sound to the
 first sample at or below its lower level, as the early decay time is
-(A.2.2). The time is extrapolated to a 60 dB decay in both cases.
+(A.2.2). The time is extrapolated to a 60 dB decay in both cases. A
+response that holds no decay to read is read as [`room_parameters`](/reference/api/rooms/acoustics/#room_parameters)
+reads it: no decay time where it holds none, and none within 10 dB of
+what a later sound holds or of the decay a record that stops lacks.
 
 ISO 17497-1:2004, 7.5 asks to "set the integration limit at -30 dB". The
 clause does not say what the limit is counted from; this function counts
@@ -239,7 +242,7 @@ on a damped mode at the centre of an octave and of a one-third octave.
 
 | Warning | When |
 | :--- | :--- |
-| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its decay time over a range that starts below 0 dB (ISO 3382-2:2008, 7.3). |
+| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its decay time over a range that starts below 0 dB (ISO 3382-2:2008, 7.3); when the response holds no decay to read, with the cause, or a band's own range, or the T20 and T30 ranges, holds a steady sound that stops, as [`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) reads them. |
 
 ## DECAY_UNCERTAINTY_COEFFICIENTS
 
@@ -289,10 +292,17 @@ evaluated. `-inf`, the default, says nothing was added. The early curve
 of a band that a window cut before its background ([`decay_curve`](/reference/api/rooms/acoustics/#decay_curve))
 adds nothing either, and holds the level of the tail it would otherwise
 have been given, re the energy of the samples it holds, under which no
-range is read. On the reverberation curve
-`+inf` says no decay line could be fitted, so no range is evaluated; the
-early curve of such a response, unless it ends in separate arrivals, is
-the whole of what was recorded, with nothing added, and holds `-inf`. A
+range is read. On the reverberation curve `+inf` says no decay line
+could be fitted, so no range is evaluated; the early curve of such a
+response, unless it ends in separate arrivals, is the whole of what was
+recorded, with nothing added, and holds the level of what it holds from
+the start of the last tenth of the record on, where 5.3.3 measures the
+noise: nothing told a decay from what the record ends on. Where the
+response holds no decay to read ([`room_parameters`](/reference/api/rooms/acoustics/#room_parameters)), the level is
+the one its verdict sets on both curves: `+inf` for a steady sound
+that stops or separate arrivals, and for a sound that stops above its
+background or sounds again after its decay, the higher of the tail and
+the level of the decay it lacks or of the energy the later sound holds. A
 response that ends in separate arrivals, with digital silence between
 them, is integrated whole and nothing is added to it; on its reverberation
 curve the level is `+inf` where no decay line could be fitted, as for a
@@ -695,6 +705,42 @@ same reason. A last arrival at 60 ms is late for D50 and C50 and early
 for C80. A record that ends on its last arrival before 50 ms says nothing
 of what follows: D50 and C50 are NaN, and C80 too before 80 ms.
 
+A decay curve is the decay "after the sound source has stopped"
+(ISO 3382-1:2009, 3.1), and the record runs on into "the final
+background level following the decay" (4.2.2.3). The broadband response
+says, once for all bands, whether the record holds one, and a
+`RoomAcousticsWarning` names the cause where it does not:
+
+- a steady sound that stops, whose broadband curve from the direct sound
+  to 10 dB down is better described by the curve of a constant power
+  that stops than by a straight line (3.1 and Clause 6), reads no decay
+  time in any band: T20 and T30 start 5 dB down, inside the fall of that
+  sound, and the early decay time is its stop;
+- separate arrivals that stand 25 dB or more over their background,
+  none of which falls for longer than the 10 ms window around it, read
+  none either, and no tail is added to them;
+- a sound that starts again after the decay has met its background, or
+  digital silence, cannot be told from part of the response: no decay
+  time is read within 10 dB of the energy it holds;
+- a decay that stops while its line still stands 10 dB or more over the
+  background, gated or interrupted, is read as a record that ends where
+  it stops: its integral runs to the stop less the noise, and the tail
+  of 5.3.3 continues the line of each band from there. No decay time is
+  read within 10 dB of the decay the whole record lacks after the stop,
+  and the warning is given only where that holds a decay time back or a
+  band rests on an extrapolated tail.
+
+C50, C80, D50 and Ts are the record's own integrals in each case,
+Equations (A.10), (A.11) and (A.13), which need no decay; a steady
+sound reads C80 = -10.6 dB. Each band also asks whether its own T20 or
+T30 range is better described by a steady sound that stops than by a
+line, and reads no decay time where it is. A tail is added only where a
+band still follows its decay line where the record ends, not where it
+lies 10 dB or more under it. The analysis cannot tell a decay from the
+regularisation of a deconvolution so exact that the response it returns
+falls 100 dB and more after its last arrival: such a response reads
+decay times, flagged valid, that are not those of a room.
+
 ISO 3382-1:2009, A.2.1 asks the integrals of the sound strength to run
 "greater than or equal to the point at which the decay curve has
 decreased by 30 dB"; A.2.3 prints no such bound for C, D and Ts, and this
@@ -725,7 +771,7 @@ function holds them to the same one, with a warning.
 
 | Warning | When |
 | :--- | :--- |
-| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its T20 or T30 (ISO 3382-2:2008, 7.3); when a band decays less than 30 dB before its noise, so that C, D and Ts rest on an extrapolated tail; when no decay can be told from the background noise of a band, so that nothing is truncated or added there and EDT, C, D and Ts hold the noise of the whole record. |
+| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its T20 or T30 (ISO 3382-2:2008, 7.3); when a band decays less than 30 dB before its noise, so that C, D and Ts rest on an extrapolated tail; when no decay can be told from the background noise of a band, so that nothing is truncated or added there and EDT, C, D and Ts hold the noise of the whole record, or so that its noise was taken from every sample; when the response holds no decay to read, with the cause; when a band's own T20 or T30 range holds a steady sound that stops. |
 | DeprecationWarning | when `zero_phase` is given. |
 
 ## RoomAcousticsResult
@@ -786,8 +832,13 @@ straight line. `truncation_level` is the level, in dB re the start of
 the decay curve, of the tail the integration was compensated with
 (ISO 3382-1:2009, 5.3.3, the C of Equation (3)); a decay time whose range
 reaches within 10 dB of it is NaN, and it is `+inf` where no decay line
-could be fitted. A response that ends in separate arrivals, with digital
-silence between them (one computed from image sources), holds no noise
+could be fitted. Where the response holds no decay to read
+([`room_parameters`](/reference/api/rooms/acoustics/#room_parameters)), it is the level the reading of its broadband
+response sets: `+inf` for a steady sound or separate arrivals, and the
+level of the decay a record that stops lacks, or of the energy a later
+sound holds, where that lies above the tail. A response that ends in
+separate arrivals, with digital silence between them (one computed from
+image sources), holds no noise
 and no tail: it is integrated whole, its `dynamic_range` is `inf`,
 and `truncation_level` is the level under which its curve holds no
 more decay: `+inf` where no decay line could be fitted, as for a single

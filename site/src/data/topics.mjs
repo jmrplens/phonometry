@@ -78,6 +78,38 @@ export const catalogueSlugs = [
   'air-attenuation',
 ].map((slug) => `reference/catalogues/${slug}`);
 
+/**
+ * The topics the conformance report has a page for, in the order the sidebar
+ * lists them: every topic that teaches and has a domain of checks.
+ *
+ * The report was one page, and at 1.56 MB of HTML in Spanish it was within a
+ * fifth of the size past which a search engine stops reading. It is an index
+ * and one page per topic now, at `/reference/conformance/<topic>/`, the same
+ * word in both languages, so a domain sits on the page of the guides that
+ * document the functions it checks. Which topic a domain belongs to is
+ * declared beside the checks (scripts/conformance/topics.py) and travels in
+ * docs/conformance.json; Conformance.astro stops the build on a topic with
+ * domains that has no page here, and on a page here whose topic has none.
+ * `solids` has no domain, and no page.
+ */
+export const conformanceTopicIds = [
+  'signals',
+  'fluids',
+  'io',
+  'perception',
+  'buildings',
+  'materials',
+  'vibration',
+  'environment',
+  'aircraft',
+  'underwater',
+  'devices',
+  'simulation',
+];
+
+/** The route of each topic page of the conformance report, in sidebar order. */
+export const conformanceSlugs = conformanceTopicIds.map((id) => `reference/conformance/${id}`);
+
 export const topics = [
   {
     id: 'start',
@@ -612,7 +644,17 @@ export const topics = [
           'reference/theory/vibration',
         ],
       },
-      'reference/conformance',
+      // The report as an index and one page per topic, under the index that
+      // says what it is and which topics are closest to their limits.
+      {
+        label: 'Conformance report',
+        translations: { es: 'Informe de conformidad' },
+        collapsed: true,
+        items: [
+          { slug: 'reference/conformance', label: 'Overview', translations: { es: 'Resumen' } },
+          ...conformanceSlugs,
+        ],
+      },
       // Next to the conformance report on purpose: the two pages are the same
       // evidence story seen from both sides, what the library computes against
       // the standard, and where the printed standard is the thing that is

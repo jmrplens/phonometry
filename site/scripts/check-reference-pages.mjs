@@ -15,6 +15,14 @@
 // reads it: a sentence, with a space before each domain it links and counts
 // that add up. So is the line that joins a page to the errata registry.
 //
+// The report itself became an index and one page per topic, so those cases
+// are read on the topic page that holds the rows they are about, and the
+// index is held to what the split must not lose: a link written against the
+// single page, to a domain, a row or one of its three tables, lands where
+// that is now, with the section open; every topic links its page and lists
+// its domains with the standards they are judged against; and no page of the
+// report is over half the size cap.
+//
 // The errata registry became an index and one page per document family. A
 // link written against the old single page, `/reference/errata/#<entry>`,
 // has to land on the entry's new page, and a fragment the index holds itself
@@ -59,7 +67,19 @@ async function open(path) {
 
 // --- The conformance report ------------------------------------------------
 
-for (const path of ['/reference/conformance/', '/es/reference/conformance/']) {
+// The report is an index and one page per topic. The search, the filters and
+// the anchors are a topic page's, so they are read on the page that holds the
+// rows each case is about: the room acoustics rows on buildings, the filter
+// standards on signals, the sound power citations on devices.
+const TOPIC_CASES = [
+	{ topic: 'buildings', queries: ['ISO 3382-1'] },
+	{ topic: 'signals', queries: ['ANSI S1.11-2004', 'ANSI S1.11:2004', 'IEC 61260-1'] },
+	{ topic: 'devices', queries: [], cite: 'ISO 3747:2010 Eq. 11 vs ISO 3741:2010 Eq. 21' },
+];
+
+for (const { path, queries, cite: fixedCite } of TOPIC_CASES.flatMap((entry) =>
+	['', '/es'].map((prefix) => ({ ...entry, path: `${prefix}/reference/conformance/${entry.topic}/` })),
+)) {
 	const page = await open(path);
 
 	const controls = await page.evaluate(() => {
@@ -98,7 +118,7 @@ for (const path of ['/reference/conformance/', '/es/reference/conformance/']) {
 	};
 
 	// A designation finds its rows and only rows that name it.
-	{
+	if (queries.includes('ISO 3382-1')) {
 		const got = await search('ISO 3382-1');
 		expect(
 			`${path}: searching "ISO 3382-1" narrows the report to rows that name it`,
@@ -113,7 +133,7 @@ for (const path of ['/reference/conformance/', '/es/reference/conformance/']) {
 
 	// The citation as the source writes it. ANSI prints its edition after a
 	// hyphen, and the row shows it after a colon; both find the row.
-	for (const query of ['ANSI S1.11-2004', 'ANSI S1.11:2004']) {
+	for (const query of ['ANSI S1.11-2004', 'ANSI S1.11:2004'].filter((query) => queries.includes(query))) {
 		const got = await search(query);
 		expect(
 			`${path}: searching "${query}" finds the rows that cite ANSI S1.11-2004`,
@@ -129,7 +149,7 @@ for (const path of ['/reference/conformance/', '/es/reference/conformance/']) {
 	// find the rows of IEC 61260:1995. A row may name part 1 outside its
 	// citation (a quantity "of IEC 61260-1"), and the search reads that too,
 	// so the row is judged on all it shows.
-	{
+	if (queries.includes('IEC 61260-1')) {
 		const got = await search('IEC 61260-1');
 		expect(
 			`${path}: searching "IEC 61260-1" finds no row of IEC 61260:1995 alone`,
@@ -157,7 +177,7 @@ for (const path of ['/reference/conformance/', '/es/reference/conformance/']) {
 			};
 		});
 		expect(`${path}: rows of several documents carry their citation`, samples.count > 0, true);
-		for (const cite of new Set(['ISO 3747:2010 Eq. 11 vs ISO 3741:2010 Eq. 21', ...samples.picked])) {
+		for (const cite of new Set([...(fixedCite ? [fixedCite] : []), ...samples.picked])) {
 			if (!cite) continue;
 			const got = await search(cite);
 			expect(`${path}: searching the whole citation "${cite}" finds its row`, got.cites.includes(cite), true);
@@ -325,6 +345,119 @@ for (const path of ['/reference/conformance/', '/es/reference/conformance/']) {
 			onScreen: true,
 		});
 		await page.close();
+	}
+}
+
+// The index of the report. A link written against the single page it used to
+// be has to land on the page that holds its domain or its row now, with the
+// section open, in both languages: `#<domain>` (what every guide's "Verified
+// by" line gave), `#<domain>--<row>` (what a review comment gave) and the ids
+// the three tables above the domains had. The index lists every domain with
+// the documents its checks are judged against, so the browser's own search
+// finds a domain by a standard its title does not name. And no page of the
+// report comes near the size at which a search engine stops reading: half of
+// the cap check-page-size.mjs holds every page to, so a topic that grows is
+// seen coming long before it is cut.
+const REPORT_PAGE_CEILING = 900_000;
+
+for (const prefix of ['', '/es']) {
+	const index = `${prefix}/reference/conformance/`;
+	const buildings = `${index}buildings/`;
+	const probe = await open(buildings);
+	const sample = await probe.evaluate(() => {
+		const section = [...document.querySelectorAll('details[data-domain-section]')].find((details) => !details.open);
+		return { domain: section?.id ?? null, row: section?.querySelector('tr[data-verdict]')?.id ?? null };
+	});
+	await probe.close();
+
+	/** Where the browser ends up from `from`, and whether what it names is open on screen. */
+	const follow = async (from) => {
+		const page = await open(from);
+		await page.waitForFunction((start) => location.pathname !== start, { timeout: 5000 }, `${BASE_PATH}${index}`).catch(() => {});
+		await new Promise((resolve) => setTimeout(resolve, 400));
+		const got = await page.evaluate(() => {
+			const id = decodeURIComponent(location.hash.slice(1));
+			const element = id ? document.getElementById(id) : null;
+			const box = element?.getBoundingClientRect();
+			return {
+				path: location.pathname,
+				hash: id,
+				open: !!element && (element.matches('details') ? element.open : !!element.closest('details')?.open),
+				onScreen: !!box && box.top < innerHeight && box.bottom > 0,
+			};
+		});
+		await page.close();
+		return got;
+	};
+
+	{
+		const got = await follow(`${index}#${sample.domain}`);
+		expect(`${index}#${sample.domain}: an old link to a domain lands on its topic page, the section open`, got, {
+			path: `${BASE_PATH}${buildings}`,
+			hash: sample.domain,
+			open: true,
+			onScreen: true,
+		});
+	}
+	{
+		const got = await follow(`${index}#${sample.domain}--${sample.row}`);
+		expect(`${index}#${sample.domain}--<row>: an old link to a row lands on that row of its topic page, open`, got, {
+			path: `${BASE_PATH}${buildings}`,
+			hash: sample.row,
+			open: true,
+			onScreen: true,
+		});
+	}
+	{
+		const page = await open(`${index}#closest-to-limit`);
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		const got = await page.evaluate(() => {
+			const heading = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+			return { path: location.pathname, heading: heading?.tagName ?? null, table: !!heading?.parentElement?.nextElementSibling?.querySelector?.('table') || !!document.querySelector('.conformance-closest table') };
+		});
+		await page.close();
+		expect(`${index}#closest-to-limit: the old id of the closest table lands on the heading that holds it now`, got, {
+			path: `${BASE_PATH}${index}`,
+			heading: 'H2',
+			table: true,
+		});
+	}
+	{
+		const page = await open(index);
+		const got = await page.evaluate(() => {
+			const groups = [...document.querySelectorAll('details[data-topic-group]')];
+			const items = groups.flatMap((group) => [...group.querySelectorAll('.topic-domains li')]);
+			const unnamed = items.filter((item) => {
+				const title = item.querySelector('a')?.textContent?.toLowerCase() ?? '';
+				const line = item.querySelector('small')?.textContent ?? '';
+				return line.split(/ · | (?:and|y) \d+ (?:more|más)$/).some((name) => name && !title.includes(name.toLowerCase()));
+			});
+			return {
+				topics: groups.length,
+				eachLinksItsPage: groups.every((group) => group.querySelector('.topic-page a')?.getAttribute('href')?.endsWith(`/${group.dataset.topicGroup}/`)),
+				domains: items.length,
+				findsByDesignation: unnamed.length > 0,
+			};
+		});
+		await page.close();
+		expect(`${index}: every topic links its page, and a domain is listed by a standard its title does not name`, {
+			...got,
+			domains: got.domains > 0,
+		}, { topics: got.topics > 0 ? got.topics : -1, eachLinksItsPage: true, domains: true, findsByDesignation: true });
+	}
+	{
+		const pages = [index, ...(await (async () => {
+			const page = await open(index);
+			const hrefs = await page.$$eval('[data-topic-group] .topic-page a', (links) => links.map((link) => link.pathname));
+			await page.close();
+			return hrefs.map((href) => href.slice(BASE_PATH.length));
+		})())];
+		const heavy = [];
+		for (const path of pages) {
+			const bytes = (await (await fetch(`${BASE}${BASE_PATH}${path}`)).arrayBuffer()).byteLength;
+			if (bytes > REPORT_PAGE_CEILING) heavy.push(`${path} ${bytes} B`);
+		}
+		expect(`${index}: no page of the report is over ${REPORT_PAGE_CEILING} bytes (${pages.length} pages)`, heavy, []);
 	}
 }
 

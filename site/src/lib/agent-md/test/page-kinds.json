@@ -19,6 +19,8 @@
     "es/reference/errata/iec": "errata-family",
     "reference/errata/iec/notes": "guide",
     "reference/conformance": "guide",
+    "reference/conformance/buildings": "guide",
+    "es/reference/conformance/buildings": "guide",
     "reference/glossary": "guide",
     "start/upgrading": "guide",
     "signals/levels/levels": "guide",

@@ -308,6 +308,7 @@ test('the writers are exactly the components the pages import', () => {
       'CatalogueRouter',
       'Catalogues',
       'Conformance',
+      'ConformanceRouter',
       'ErrataFamily',
       'ErrataRouter',
       'Glossary',

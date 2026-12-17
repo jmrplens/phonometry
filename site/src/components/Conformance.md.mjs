@@ -1,45 +1,54 @@
 /**
- * Conformance: the report's rows, as the plain table of record.
+ * Conformance: the report's rows, as the plain table of record, cut the way
+ * the pages cut it.
  *
- * Kept, on the English page: every section and every row of the report, in
- * the report's order, with every verdict in words. They are the body of
- * docs/CONFORMANCE.md, which scripts/conformance/render.py writes from the
- * same docs/conformance.json the component renders, so the copy and the page
- * read one document. Its collapsible sections become sections of the copy:
- * each `<details>` turns into an `## <summary>` heading, because a reader
- * without a viewport reads every section whole, and because a heading is
- * where a long copy can be cut into parts (the report runs to several hundred
- * kilobytes). The small print loses its `<sub>`, `<b>` turns bold, and the
- * character references the generator writes (`&#916;`, `&ge;`, `&amp;`) are
- * written as the characters they stand for. A link the file writes relative
- * to docs/, as it links docs/conformance.json so that a copy read at a commit
- * links that commit's data, is written as its whole address on GitHub: the
- * copy is read away from docs/, at the site's address and in the llms files,
- * where a relative link resolves to nothing the site serves. Any other HTML
- * tag in the file is reported: the generator would have grown a construct
- * this writer does not know.
+ * The report is an index and one page per topic of the site. Both kinds read
+ * docs/CONFORMANCE.md, which scripts/conformance/render.py writes from the same
+ * docs/conformance.json the component renders, so every copy reads one
+ * document; the file itself stays whole and in its order, since it is also
+ * the pull request comment and the destination of the badges.
  *
- * Kept in both languages: the line of the page's banner that says under which
- * licence the report is published, ahead of everything else.
+ * Kept, on an English topic page: the sections of the topic's domains, each
+ * `<details>` turned into an `## <summary>` heading, because a reader without
+ * a viewport reads every section whole and a heading is where a long copy can
+ * be cut into parts. The small print loses its `<sub>`, `<b>` turns bold, and
+ * the character references the generator writes (`&#916;`, `&ge;`, `&amp;`)
+ * are written as the characters they stand for. A link the file writes
+ * relative to docs/, as it links docs/conformance.json so that a copy read at
+ * a commit links that commit's data, is written as its whole address on
+ * GitHub. Any other HTML tag in the file is reported: the generator would have
+ * grown a construct this writer does not know.
+ *
+ * Kept, on the English index, part by part as the page renders them: the line
+ * that says under which licence the report is published and the file's
+ * opening, with the headline and how to read a row (`summary`); every topic,
+ * linked to its copy, with its tally and its domains, each with the documents
+ * it is judged against (`topics`, the one list src/lib/conformance-topics.mjs
+ * makes for the page as well); the table of the checks closest to their
+ * limit (`closest`); and the two showcase panels (`panels`). The note the
+ * page prints under "How to read it" (`key`) says in other words what the
+ * opening already carries, so it is not written twice.
+ *
+ * Spanish: the licence line, the topic list with the Spanish labels, linked
+ * to the Spanish copies, and, where the English copy holds rows, one sentence
+ * pointing to it. The page translates the column headings and verdicts but
+ * not the designations, clauses, quantities and units, and it says itself
+ * that the plain-text rows are the English page's.
  *
  * Dropped: the verdict marks (`![Pass][cv-pass]`), together with the image
  * references they point to, because every mark travels beside its verdict in
  * words; and the generator's header comment, addressed to contributors.
- *
- * Spanish: that line, one paragraph pointing to the English copy, and the rows
- * dropped. The page translates the column headings and verdicts but not the
- * designations, clauses, quantities and units, and it says itself that the
- * plain-text rows are the English page's; a second copy of 400 kB of English
- * rows would say nothing the first does not.
  */
 import { join, posix } from 'node:path';
 
 import { inlineSpans } from '../../scripts/shared/markdown-spans.mjs';
 
 import { datasetLicenceMarkdown } from '../data/dataset-licence.mjs';
+import { report } from '../data/conformance-stats.mjs';
 import { repositoryUrl } from '../data/site.mjs';
+import { designationsOf, topicGroups } from '../lib/conformance-topics.mjs';
 
-import { line } from '../lib/agent-md/markdown-table.mjs';
+import { line, literalText } from '../lib/agent-md/markdown-table.mjs';
 import { REPO_DIR } from '../lib/agent-md/render.mjs';
 import { readCommittedText } from '../lib/line-ends.mjs';
 import { markdownFor } from '../lib/agent-md/types.mjs';
@@ -138,28 +147,121 @@ export function conformanceMarkdown(text, report = () => {}) {
     .trim();
 }
 
+/** Where a section of the file opens: `<details>` and the bold title of its summary. */
+const SECTION = /^<details>\n<summary><b>([\s\S]*?)<\/b>/gmu;
+
+/** The paragraph that opens the table of the checks closest to their limit. */
+const CLOSEST = /^\*\*The \d+ checks closest to their published limit\*\*$/mu;
+
 /**
- * What the Spanish copy says instead of the rows: a sentence that links the
- * English copy by its words, so that its full stop is no part of an address.
+ * docs/CONFORMANCE.md cut where the pages cut the report: its opening, the
+ * table of the checks closest to their limit, the showcase panels and one
+ * section per domain, by the domain's title.
+ *
+ * @param {string} text  The file.
+ * @returns {{ opening: string, closest: string, panels: string, domains: Map<string, string> }}
+ * @throws {Error}  When the file has no table of the closest checks or no section.
  */
-const POINTER = {
-  es: (url) =>
-    'Las filas del informe, con sus designaciones de norma, apartados, magnitudes y unidades tal como las ' +
-    `ejecuta el registro de comprobaciones, están en texto plano en la [copia en Markdown de la página en ` +
-    `inglés](${url}).`,
-};
+export function reportParts(text) {
+  const closestAt = text.search(CLOSEST);
+  const starts = [...text.matchAll(SECTION)].map((match) => ({ at: match.index, title: decodeEntities(match[1]) }));
+  if (closestAt === -1 || starts.length === 0 || starts[0].at < closestAt) {
+    throw new Error('docs/CONFORMANCE.md no longer opens with the closest checks before its sections');
+  }
+  const sections = starts.map((start, i) => ({
+    title: start.title,
+    text: text.slice(start.at, i + 1 < starts.length ? starts[i + 1].at : text.length).trim(),
+  }));
+  const [showcase, ...rest] = sections;
+  return {
+    opening: text.slice(0, closestAt).trim(),
+    closest: text.slice(closestAt, starts[0].at).trim(),
+    panels: showcase.text.replace(/^<details>\n<summary>[\s\S]*?<\/summary>\n/u, '').replace(/<\/details>\s*$/u, '').trim(),
+    domains: new Map(rest.map((section) => [section.title, section.text])),
+  };
+}
+
+/** The topic list of the index, each topic linked to its copy, with its domains under it. */
+function topicList(lang, url) {
+  const words =
+    lang === 'es'
+      ? { pass: 'superadas', domains: (n) => `${n} ${n === 1 ? 'dominio' : 'dominios'}`, more: (n) => `y ${n} más` }
+      : { pass: 'pass', domains: (n) => `${n} ${n === 1 ? 'domain' : 'domains'}`, more: (n) => `and ${n} more` };
+  return topicGroups(report, lang)
+    .map((group) => {
+      const page = url(`/${lang === 'es' ? 'es/' : ''}reference/conformance/${group.id}/index.md`);
+      const head = `- [${literalText(group.label)}](${page}): ${group.passing}/${group.checks} ${words.pass}, ${words.domains(group.domains.length)}`;
+      const items = group.domains.map((domain) => {
+        const named = designationsOf(report, domain);
+        const documents = named.shown.length > 0 ? `; ${named.shown.join(', ')}${named.more > 0 ? ` ${words.more(named.more)}` : ''}` : '';
+        return `  - ${literalText(domain.title)}: ${domain.passing}/${domain.checks}${documents}`;
+      });
+      return [head, ...items].join('\n');
+    })
+    .join('\n');
+}
+
+/**
+ * What a Spanish copy says where the English one holds rows: a sentence that
+ * links the English copy by its words, so that its full stop is no part of an
+ * address.
+ */
+const POINTER = (url) =>
+  'Las filas del informe, con sus designaciones de norma, apartados, magnitudes y unidades tal como las ' +
+  `ejecuta el registro de comprobaciones, están en texto plano en la [copia en Markdown de la página en ` +
+  `inglés](${url}).`;
+
+const PARTS = new Set(['summary', 'topics', 'closest', 'panels', 'key']);
 
 export default markdownFor({
   tag: 'Conformance',
-  props: ['lang'],
+  props: ['lang', 'part', 'topic'],
   toMarkdown(node, ctx) {
     const lang = ctx.attr(node, 'lang') === 'es' ? 'es' : 'en';
     if (lang !== ctx.lang) ctx.issue(node, `Conformance lang="${lang}" on a page in ${ctx.lang}`);
-    const licence = datasetLicenceMarkdown('report', lang);
-    if (lang === 'es') {
-      return `${licence}\n\n${POINTER.es(ctx.site.url('/reference/conformance/index.md'))}`;
+    const part = ctx.attr(node, 'part');
+    const topic = ctx.attr(node, 'topic');
+    if ((part === undefined) === (topic === undefined) || (part !== undefined && !PARTS.has(part))) {
+      ctx.issue(node, 'Conformance renders one part of the index (part="...") or one topic page (topic="...")');
+      return '';
     }
-    const text = readCommittedText(join(REPO_DIR, 'docs', 'CONFORMANCE.md'));
-    return `${licence}\n\n${conformanceMarkdown(text, (message) => ctx.issue(node, message))}`;
+    const url = (path) => ctx.site.url(path);
+    const english = (path) => url(`/reference/conformance/${path}index.md`);
+    const report_ = (message) => ctx.issue(node, message);
+    let parts;
+    try {
+      parts = reportParts(readCommittedText(join(REPO_DIR, 'docs', 'CONFORMANCE.md')));
+    } catch (error) {
+      ctx.issue(node, error.message);
+      return '';
+    }
+    if (topic !== undefined) {
+      if (lang === 'es') return POINTER(english(`${topic}/`));
+      const group = topicGroups(report, lang).find((entry) => entry.id === topic);
+      if (!group) {
+        ctx.issue(node, `Conformance topic="${topic}" is no topic the report has a page for`);
+        return '';
+      }
+      const sections = group.domains.map((domain) => {
+        const section = parts.domains.get(domain.title);
+        if (section === undefined) ctx.issue(node, `docs/CONFORMANCE.md has no section for the domain ${domain.title}`);
+        return section ?? '';
+      });
+      return conformanceMarkdown(sections.join('\n\n'), report_);
+    }
+    switch (part) {
+      case 'summary': {
+        const licence = datasetLicenceMarkdown('report', lang);
+        return lang === 'es' ? `${licence}\n\n${POINTER(english(''))}` : `${licence}\n\n${conformanceMarkdown(parts.opening, report_)}`;
+      }
+      case 'topics':
+        return topicList(lang, url);
+      case 'closest':
+        return lang === 'es' ? POINTER(english('')) : conformanceMarkdown(parts.closest, report_);
+      case 'panels':
+        return lang === 'es' ? POINTER(english('')) : conformanceMarkdown(parts.panels, report_);
+      default:
+        return '';
+    }
   },
 });

@@ -173,8 +173,9 @@ UPGRADING_TITLE = "Upgrading from 3.3 to 4.0"
 #: The glossary page, which has a shard of its own (see :func:`_shard_plan`).
 GLOSSARY_ROUTE = "reference/glossary"
 
-#: The conformance report, which has a shard of its own: at more than 400 kB
-#: it is cut into parts at its sections, one per domain.
+#: The index of the conformance report, which opens the report's shard; one
+#: page per topic follows it, in the order the index lists them, and the shard
+#: is cut into parts between the pages and at their sections, one per domain.
 CONFORMANCE_ROUTE = "reference/conformance"
 
 #: The index of the errata register, which opens the register's shard.
@@ -2491,6 +2492,9 @@ def _shard_plan() -> list[tuple[str, str, list[str]]]:
     # families, cut between them.
     pages = _dump()
     own = {GLOSSARY_ROUTE, BIBLIOGRAPHY_ROUTE, CONFORMANCE_ROUTE, ERRATA_ROUTE}
+    report_topics = [
+        route for route in carried if route.startswith(f"{CONFORMANCE_ROUTE}/")
+    ]
     reference = [
         route
         for route in carried
@@ -2498,6 +2502,7 @@ def _shard_plan() -> list[tuple[str, str, list[str]]]:
         and not route.startswith("reference/theory")
         and pages[route].kind == "guide"
         and route not in own
+        and route not in report_topics
     ]
     if reference:
         plan.append(("reference", "Reference", reference))
@@ -2505,9 +2510,18 @@ def _shard_plan() -> list[tuple[str, str, list[str]]]:
         plan.append(("bibliography", "Bibliography", [BIBLIOGRAPHY_ROUTE]))
     if GLOSSARY_ROUTE in carried:
         plan.append(("glossary", "Glossary of quantities", [GLOSSARY_ROUTE]))
-    if CONFORMANCE_ROUTE in carried:
+    if CONFORMANCE_ROUTE in carried or report_topics:
         plan.append(
-            ("conformance", _page_title(CONFORMANCE_ROUTE), [CONFORMANCE_ROUTE])
+            (
+                "conformance",
+                _page_title(CONFORMANCE_ROUTE)
+                if CONFORMANCE_ROUTE in carried
+                else "Conformance report",
+                [
+                    *([CONFORMANCE_ROUTE] if CONFORMANCE_ROUTE in carried else []),
+                    *_index_order(CONFORMANCE_ROUTE, report_topics),
+                ],
+            )
         )
     families = [route for route in carried if pages[route].kind == "errata-family"]
     if ERRATA_ROUTE in carried or families:

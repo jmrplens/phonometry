@@ -46,6 +46,7 @@ import remarkMath from 'remark-math';
 import remarkParse from 'remark-parse';
 import { unified } from 'unified';
 
+import { conformanceSlugs } from '../../data/topics.mjs';
 import { readCommittedText } from '../line-ends.mjs';
 import { TRANSPLANTED, pageKind, routeOf } from '../page-markdown.mjs';
 import { pageFiles } from './content.mjs';
@@ -64,6 +65,10 @@ import { CONTENT_DIR, SITE } from './render.mjs';
 export const EDITION_LEFT_OUT = Object.freeze({
   'start/guides': 'docs/README.md is its GitHub copy: the guides index, kept by hand as the front door of docs/',
   'reference/conformance': 'docs/CONFORMANCE.md is its GitHub copy, written from docs/conformance.json',
+  // The topic pages of the report: their rows are sections of the same file.
+  ...Object.fromEntries(
+    conformanceSlugs.map((route) => [route, 'docs/CONFORMANCE.md holds its sections, written from docs/conformance.json']),
+  ),
   'reference/errata': 'docs/ERRATA.md is its GitHub copy, the register every family page is generated from',
   reference: 'the reference hub, whose entries are the API, catalogue and errata pages the edition does not hold',
   'reference/catalogues': 'the index of the published catalogues, which the site alone publishes',
@@ -77,6 +82,7 @@ export const EDITION_LEFT_OUT = Object.freeze({
  */
 export const EDITION_DOCUMENTS = Object.freeze({
   'start/guides': 'README.md',
+  ...Object.fromEntries(conformanceSlugs.map((route) => [route, 'CONFORMANCE.md'])),
   ...Object.fromEntries(
     Object.entries(TRANSPLANTED)
       .filter(([, route]) => !route.startsWith('es/'))

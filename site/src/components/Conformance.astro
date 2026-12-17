@@ -55,13 +55,34 @@ import { markOf, markStyle } from '../lib/verdict-marks.mjs';
 import { loadContentDates } from '../lib/content-dates.mjs';
 import { isoDay } from '../lib/date-rules.mjs';
 import { releases } from '../data/releases.mjs';
+import { basePath } from '../data/site.mjs';
+import { conformanceTopicIds } from '../data/topics.mjs';
+import { designationsOf as designationsIn, topicGroups as groupsByTopic } from '../lib/conformance-topics.mjs';
 import DatasetLicence from './DatasetLicence.astro';
+import PhIcon from './PhIcon.astro';
+
+/**
+ * The report is an index and one page per topic of the site. The index
+ * renders it in parts, each under a heading its page writes, so that the
+ * headings reach the page's table of contents: the summary card, the topics
+ * with their domains, the checks closest to their limit, the two showcase
+ * panels and the note on how to read a row. A topic page renders its domains,
+ * one collapsible section each, with the filters over them.
+ */
+type Part = 'summary' | 'topics' | 'closest' | 'panels' | 'key';
 
 interface Props {
 	/** Locale of the page the report is rendered on. */
 	lang?: 'en' | 'es';
+	/** The part of the index to render; give this or `topic`. */
+	part?: Part;
+	/** The topic whose page this is, as src/data/topics.mjs names it; give this or `part`. */
+	topic?: string;
 }
-const { lang = 'en' } = Astro.props;
+const { lang = 'en', part, topic } = Astro.props;
+if ((part === undefined) === (topic === undefined)) {
+	throw new Error('<Conformance> renders a part of the index (part="...") or a topic page (topic="..."), one of the two.');
+}
 
 /**
  * The shape of `docs/conformance.json`, read off the zod schema that validates
@@ -398,13 +419,32 @@ function barOf(check: (typeof checks)[number], used: number | undefined) {
 const signed = (value: number, places: number) =>
 	`${value >= 0 ? '+' : ''}${value.toFixed(places)}`;
 
-/** An anchor a review comment can link to. Ids carry slashes; hrefs may not. */
-const anchorOf = (id: string) => id.replaceAll('/', '--');
+/**
+ * The anchor of a row on its topic page: its id without the domain it opens
+ * with, since the page is the domain's already, and with `--` where the id
+ * has a slash, which an address may not carry in a fragment.
+ *
+ * The report was one page, where a row's anchor had to carry its domain to be
+ * unique, and every link written against it did: `#<domain>--<rest>`. Those
+ * links land through ConformanceRouter.astro on the index, which knows a
+ * domain id never contains `--`, so the part before the first one names the
+ * domain and the rest the row on its page.
+ */
+function anchorOf(check: (typeof checks)[number]): string {
+	const prefix = `${check.domain}/`;
+	if (!check.id.startsWith(prefix) || check.domain.includes('--')) {
+		throw new Error(
+			`[Conformance] the check ${check.id} does not open with its domain ${check.domain}/, or the domain ` +
+				'carries "--"; the anchors of the rows and the routes of the old ones both rest on it.',
+		);
+	}
+	return check.id.slice(prefix.length).replaceAll('/', '--');
+}
 
 const rows = checks.map((check) => ({
 	check,
 	used: utilisation(check),
-	anchor: anchorOf(check.id),
+	anchor: anchorOf(check),
 }));
 
 const byDomain = new Map<string, typeof rows>();
@@ -412,6 +452,50 @@ for (const row of rows) {
 	const bucket = byDomain.get(row.check.domain) ?? [];
 	bucket.push(row);
 	byDomain.set(row.check.domain, bucket);
+}
+
+/*
+ * Where each topic's page is, and which topic each domain is filed under. The
+ * topics with a page are the ones src/data/topics.mjs lists for the report,
+ * and src/lib/conformance-topics.mjs holds that list to the data both ways: a
+ * topic with domains and no page would leave its rows unpublished, and a page
+ * with no domain would be an empty one.
+ */
+const indexHref = `${basePath}${lang === 'es' ? '/es' : ''}/reference/conformance/`;
+const topicHref = (id: string) => `${indexHref}${id}/`;
+if (topic !== undefined && !conformanceTopicIds.includes(topic)) {
+	throw new Error(`[Conformance] topic="${topic}" is no topic the report has a page for.`);
+}
+const topicOf = new Map(domains.map((domain) => [domain.id, domain.topic as string]));
+
+/** The address of a row on its topic page, from anywhere on the site. */
+const rowHref = (row: (typeof rows)[number]) => `${topicHref(topicOf.get(row.check.domain) ?? '')}#${row.anchor}`;
+
+/** Each topic with its domains, in the sidebar's order and, inside a topic, the registry's. */
+const topicGroups = groupsByTopic(report, lang);
+
+/** The documents a domain's checks are judged against (src/lib/conformance-topics.mjs). */
+const designationsOf = (domain: (typeof domains)[number]) => designationsIn(report, domain);
+
+/** The domains of this topic page, in the registry's order. */
+const pageDomains = topic === undefined ? [] : domains.filter((domain) => domain.topic === topic);
+const pageGroup = topicGroups.find((group) => group.id === topic);
+
+/* Two rows with one anchor on one page would make a link to either land on
+   the first. Measured unique across the whole report when the domain was
+   dropped from them; this keeps it so. */
+{
+	const seen = new Set<string>();
+	for (const domain of pageDomains) {
+		if (seen.has(domain.id)) throw new Error(`[Conformance] two elements of the ${topic} page carry the id ${domain.id}.`);
+		seen.add(domain.id);
+		for (const row of byDomain.get(domain.id) ?? []) {
+			if (seen.has(row.anchor)) {
+				throw new Error(`[Conformance] two elements of the ${topic} page carry the id ${row.anchor}; reword one quantity.`);
+			}
+			seen.add(row.anchor);
+		}
+	}
 }
 
 /** The ten checks sitting closest to their published limit. */
@@ -430,6 +514,13 @@ const t =
 	lang === 'es'
 		? {
 				bannerCaption: 'comprobaciones de conformidad superadas',
+				topicDomains: (n: number) => `${n} ${n === 1 ? 'dominio' : 'dominios'}`,
+				topicLink: (label: string, n: number, d: number) =>
+					`${label}: ${n} ${n === 1 ? 'comprobación' : 'comprobaciones'} en ${d} ${d === 1 ? 'dominio' : 'dominios'}`,
+				andMore: (n: number) => `y ${n} más`,
+				topicTally: (d: number) => `superadas en ${d} ${d === 1 ? 'dominio' : 'dominios'}`,
+				backToIndex: 'Todos los temas del informe de conformidad',
+				domainsOf: (label: string) => `Dominios de ${label}`,
 				bannerFailing: (n: number) => `, ${n} sin superar`,
 				bannerDomains: (n: number) => `${n} ${n === 1 ? 'dominio' : 'dominios'}`,
 				bannerDesignations: (n: number) =>
@@ -511,6 +602,13 @@ const t =
 			}
 		: {
 				bannerCaption: 'conformance checks pass',
+				topicDomains: (n: number) => `${n} ${n === 1 ? 'domain' : 'domains'}`,
+				topicLink: (label: string, n: number, d: number) =>
+					`${label}: ${n} ${n === 1 ? 'check' : 'checks'} in ${d} ${d === 1 ? 'domain' : 'domains'}`,
+				andMore: (n: number) => `and ${n} more`,
+				topicTally: (d: number) => `pass in ${d} ${d === 1 ? 'domain' : 'domains'}`,
+				backToIndex: 'All topics of the conformance report',
+				domainsOf: (label: string) => `Domains of ${label}`,
 				bannerFailing: (n: number) => `, ${n} failing`,
 				bannerDomains: (n: number) => `${n} ${n === 1 ? 'domain' : 'domains'}`,
 				bannerDesignations: (n: number) =>
@@ -636,246 +734,333 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 
 ---
 
-<div class="conformance" data-conformance style={markStyle}>
-	{/*
-		The summary card. Its committed twin under .github/badges is a picture of
-		English words, which is right for GitHub and wrong for the Spanish page
-		and for a reader who wants to select a number; here the same lockup is
-		markup, so it translates, scales with the reader's text size and costs no
-		request.
-	*/}
-	<section class="conformance-banner">
-		<p class="banner-headline">
-			{/* The headline is a flex row, which draws no space between its two
-			    parts; this one is for a reader with no stylesheet, who would
-			    otherwise read "1897/1897conformance checks pass". The domain
-			    summaries below write theirs for the same reason. */}
-			<b>{counts.passing}/{counts.checks}</b>{' '}
-			<span>
-				{t.bannerCaption}
-				{counts.failing > 0 && t.bannerFailing(counts.failing)}
-			</span>
-		</p>
-		<p class="banner-stats">
-			{t.bannerDomains(counts.domains)} · {t.bannerDesignations(counts.designations)} · {t.bannerSources(counts.sources)}
-		</p>
-		<div class="banner-bar" aria-hidden="true">
-			<span class="bar-pass" style={`width:${passedShare}%`}></span>
-			{counts.failing > 0 && (
-				<span class="bar-fail" style={`width:${100 - passedShare}%`}></span>
-			)}
-		</div>
+{part === 'summary' && (
+	<div class="conformance" style={markStyle}>
 		{/*
-			Which code the report was generated from, and that commit's day. The
-			words sit beside the values, each in an element of its own, and the
-			spaces between them are text, so a reader with no style still reads
-			them apart.
+			The summary card. Its committed twin under .github/badges is a picture of
+			English words, which is right for GitHub and wrong for the Spanish page
+			and for a reader who wants to select a number; here the same lockup is
+			markup, so it translates, scales with the reader's text size and costs no
+			request.
 		*/}
-		<p class="banner-provenance" data-report-provenance>
-			{t.generatedFor} <b data-report-library>{report.library}</b>{t.generatedCommit}{' '}
-			<a href={commitUrl}><code data-report-commit={generated.sha}>{generated.sha.slice(0, 9)}</code></a>{t.generatedOn}{' '}
-			<time datetime={generatedDay}>{longDate(generatedDay)}</time>.
-		</p>
-		{releases.length > 0 && (
-			<p class="banner-provenance">
-				{t.archived}{' '}
-				{releases.map((release, i) => (
-					<Fragment>
-						{i > 0 && ', '}
-						<a href={`https://doi.org/${release.doi}`}>{t.archivedFor(release.version)}</a>{' '}
-						(<time datetime={release.date}>{longDate(release.date)}</time>)
-					</Fragment>
-				))}
+		<section class="conformance-banner">
+			<p class="banner-headline">
+				{/* The headline is a flex row, which draws no space between its two
+				    parts; this one is for a reader with no stylesheet, who would
+				    otherwise read "1897/1897conformance checks pass". The domain
+				    summaries below write theirs for the same reason. */}
+				<b>{counts.passing}/{counts.checks}</b>{' '}
+				<span>
+					{t.bannerCaption}
+					{counts.failing > 0 && t.bannerFailing(counts.failing)}
+				</span>
 			</p>
-		)}
-		{/*
-			Under which licence the report is published, in the words its Dataset
-			says as a field (src/data/dataset-licence.mjs).
-		*/}
-		<DatasetLicence data="report" lang={lang} class="banner-provenance" />
-	</section>
-
-	{/*
-		Every verdict mark on the page is a CSS image beside a word, keyed on a
-		`data-mark` attribute here and on the row's own `data-verdict` in the
-		tables below. The word is the verdict; the mark only repeats it, so it is
-		never in the accessibility tree.
-	*/}
-	<p class="conformance-legend">
-		<b>{t.legend}.</b>
-		{legendVerdicts.map((verdict) => (
-			<span class="legend-entry" data-mark={markOf(verdict)}>{verdictWord(verdict)}</span>
-		))}
-		<span class="legend-note">{t.legendNote}</span>
-	</p>
-
-	<p class="note used-note">{t.closestNote}</p>
-
-	<section class="conformance-closest">
-		<h2 id="closest-to-limit">{t.closest}</h2>
-		<div class="table-scroll">
-			<table>
-				<thead>
-					<tr>
-						<th>{t.standard}</th>
-						<th>{t.quantity}</th>
-						<th>{t.range}</th>
-						<th>{t.deviation}</th>
-						<th>{t.used}</th>
-						<th>{t.basis}</th>
-					</tr>
-				</thead>
-				<tbody>
-					{closest.map((row) => (
-						<tr>
-							<td><a href={`#${row.anchor}`}>{row.check.reference.cite}</a></td>
-							<td>{row.check.quantity}</td>
-							<td class="numeric">{rangeText(row.check)}</td>
-							<td class="numeric">{deviationText(row.check)}</td>
-							<td class="numeric used">{isExact(row.check) ? '' : percent(row.used)}</td>
-							<td>{basisText(row.check)}</td>
-						</tr>
+			<p class="banner-stats">
+				{t.bannerDomains(counts.domains)} · {t.bannerDesignations(counts.designations)} · {t.bannerSources(counts.sources)}
+			</p>
+			<div class="banner-bar" aria-hidden="true">
+				<span class="bar-pass" style={`width:${passedShare}%`}></span>
+				{counts.failing > 0 && (
+					<span class="bar-fail" style={`width:${100 - passedShare}%`}></span>
+				)}
+			</div>
+			{/*
+				Which code the report was generated from, and that commit's day. The
+				words sit beside the values, each in an element of its own, and the
+				spaces between them are text, so a reader with no style still reads
+				them apart.
+			*/}
+			<p class="banner-provenance" data-report-provenance>
+				{t.generatedFor} <b data-report-library>{report.library}</b>{t.generatedCommit}{' '}
+				<a href={commitUrl}><code data-report-commit={generated.sha}>{generated.sha.slice(0, 9)}</code></a>{t.generatedOn}{' '}
+				<time datetime={generatedDay}>{longDate(generatedDay)}</time>.
+			</p>
+			{releases.length > 0 && (
+				<p class="banner-provenance">
+					{t.archived}{' '}
+					{releases.map((release, i) => (
+						<Fragment>
+							{i > 0 && ', '}
+							<a href={`https://doi.org/${release.doi}`}>{t.archivedFor(release.version)}</a>{' '}
+							(<time datetime={release.date}>{longDate(release.date)}</time>)
+						</Fragment>
 					))}
-				</tbody>
-			</table>
-		</div>
-	</section>
-
-	{filterPanel && (
-		<section class="conformance-panel">
-			<h2 id="filter-class">{filterPanel.title}</h2>
-			<div class="table-scroll">
-				<table>
-					<thead>
-						<tr>
-							<th>{t.architecture}</th>
-							<th>{t.verdict}</th>
-							<th>{t.bindingBand}</th>
-							<th>{t.measured}</th>
-							<th>{t.class1Limit}</th>
-							<th>{t.margin1}</th>
-							<th>{t.margin2}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{filterPanel.rows.map((row: Record<string, any>) => (
-							<tr>
-								<td>{row.architecture}</td>
-								<td data-mark={markOf(row.verdict)}>
-									{row.verdict === 'by-design'
-										? `${verdictWord('by-design')} (${row.reason})`
-										: row.class === undefined
-											? 'not compliant'
-											: `Class ${row.class}`}
-								</td>
-								<td class="numeric">{row.binding.frequency_hz} Hz</td>
-								<td class="numeric">{signed(row.binding.measured, 2)} dB</td>
-								<td class="numeric">
-									{row.binding.side === 'ceil' ? '≤' : '≥'} {signed(row.binding.limit, 2)} dB
-								</td>
-								<td class="numeric">{signed(row.margin_class1, 3)} dB</td>
-								<td class="numeric">{signed(row.margin_class2, 3)} dB</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
+				</p>
+			)}
+			{/*
+				Under which licence the report is published, in the words its Dataset
+				says as a field (src/data/dataset-licence.mjs).
+			*/}
+			<DatasetLicence data="report" lang={lang} class="banner-provenance" />
 		</section>
-	)}
 
-	{weightingPanel && (
-		<section class="conformance-panel">
-			<h2 id="weighting-deviation">{weightingPanel.title}</h2>
-			<div class="table-scroll">
-				<table>
-					<thead>
-						<tr>
-							<th>{t.curve}</th>
-							<th>fs</th>
-							<th>{t.worst}</th>
-							<th>{t.bindingFreq}</th>
-							<th>{t.deviationThere}</th>
-							<th>{t.band}</th>
-							<th>{t.headroom}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{weightingPanel.rows.map((row: Record<string, any>) => (
-							<tr>
-								<td>{row.curve}</td>
-								<td class="numeric">{row.fs_hz / 1000} kHz</td>
-								<td class="numeric">
-									{signed(row.worst.deviation, 3)} dB @ {row.worst.frequency_hz} Hz
-								</td>
-								<td class="numeric">{row.binding.frequency_hz} Hz</td>
-								<td class="numeric">{signed(row.binding.deviation, 3)} dB</td>
-								<td class="numeric">
-									[{signed(row.binding.lower, 2)}, {signed(row.binding.upper, 2)}] dB
-								</td>
-								<td class="numeric">{signed(row.headroom, 3)} dB</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
-		</section>
-	)}
-
-	<div class="conformance-controls" data-controls hidden>
-		<label class="control-search">
-			<span class="visually-hidden">{t.search}</span>
-			<input type="search" data-search placeholder={t.search} autocomplete="off" />
-		</label>
-		<label class="control-domain">
-			<span class="visually-hidden">{t.allDomains}</span>
-			<select data-domain>
-				<option value="">{t.allDomains}</option>
-				{domains.map((domain) => (
-					<option value={domain.id}>{domain.title}</option>
-				))}
-			</select>
-		</label>
-		<label class="control-failing">
-			<input type="checkbox" data-failing />
-			{t.onlyFailing}
-		</label>
+		{/*
+			Every verdict mark on the page is a CSS image beside a word, keyed on a
+			`data-mark` attribute here and on the row's own `data-verdict` in the
+			tables of the topic pages. The word is the verdict; the mark only
+			repeats it, so it is never in the accessibility tree.
+		*/}
+		<p class="conformance-legend">
+			<b>{t.legend}.</b>
+			{legendVerdicts.map((verdict) => (
+				<span class="legend-entry" data-mark={markOf(verdict)}>{verdictWord(verdict)}</span>
+			))}
+			<span class="legend-note">{t.legendNote}</span>
+		</p>
 	</div>
-	<p class="conformance-empty" data-empty hidden>{t.noMatches}</p>
+)}
 
-	{domains.map((domain) => {
-		const domainRows = byDomain.get(domain.id) ?? [];
-		const green = domain.passing === domain.checks;
-		return (
-			<details class="conformance-domain" id={domain.id} data-domain-section={domain.id} open={!green}>
-				{/*
-					Decorative mark: the tally beside it already says how many
-					passed. It is an empty child of its own and not the summary's
-					own `::before`, which Starlight draws the disclosure chevron
-					with: a mark there takes the chevron's mask and turns with it
-					when the section opens, and the chevron is gone.
-				*/}
-				<summary>
-					<span data-mark={green ? 'pass' : 'fail'}></span>
-					<b>{domain.title}</b>{' '}
-					<span class="tally">
-						{domain.passing}/{domain.checks}
-					</span>
-				</summary>
+{part === 'topics' && (
+	<div class="conformance conformance-topics" style={markStyle}>
+		{/*
+			The map of the report: one collapsible group per topic, in the order
+			the sidebar lists them, folded so that the twelve fit one screen, and
+			open where something fails. The summary holds no link, since a click
+			on it opens the group; the group's first link is the topic's page,
+			and each domain links its own section there, with the documents its
+			checks are judged against beside it.
+		*/}
+		{topicGroups.map((group) => {
+			const green = group.passing === group.checks;
+			return (
+				<details class="conformance-topic" data-topic-group={group.id} open={!green}>
+					<summary>
+						<PhIcon name={group.id} class="topic-icon" />
+						<h3>{group.label}</h3>{' '}
+						<span class="topic-count">{t.topicDomains(group.domains.length)}</span>{' '}
+						<span class="tally" data-mark={green ? 'pass' : 'fail'}>
+							{group.passing}/{group.checks}
+						</span>
+					</summary>
+					<p class="topic-page">
+						<a href={topicHref(group.id)}>{t.topicLink(group.label, group.checks, group.domains.length)}</a>
+					</p>
+					<ul class="topic-domains" aria-label={t.domainsOf(group.label)}>
+						{group.domains.map((domain) => {
+							const named = designationsOf(domain);
+							return (
+								<li>
+									<a href={`${topicHref(group.id)}#${domain.id}`}>{domain.title}</a>{' '}
+									<span class="tally">
+										{domain.passing}/{domain.checks}
+									</span>
+									{named.shown.length > 0 && (
+										<Fragment>
+											{' '}
+											<small>
+												{named.shown.join(' · ')}
+												{named.more > 0 && ` ${t.andMore(named.more)}`}
+											</small>
+										</Fragment>
+									)}
+								</li>
+							);
+						})}
+					</ul>
+				</details>
+			);
+		})}
+	</div>
+)}
+
+{part === 'closest' && (
+	<div class="conformance" style={markStyle}>
+		<section class="conformance-closest">
+			<div class="table-scroll">
+				<table>
+					<thead>
+						<tr>
+							<th>{t.standard}</th>
+							<th>{t.quantity}</th>
+							<th>{t.range}</th>
+							<th>{t.deviation}</th>
+							<th>{t.used}</th>
+							<th>{t.basis}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{closest.map((row) => (
+							<tr>
+								<td><a href={rowHref(row)}>{row.check.reference.cite}</a></td>
+								<td>{row.check.quantity}</td>
+								<td class="numeric">{rangeText(row.check)}</td>
+								<td class="numeric">{deviationText(row.check)}</td>
+								<td class="numeric used">{isExact(row.check) ? '' : percent(row.used)}</td>
+								<td>{basisText(row.check)}</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+		</section>
+	</div>
+)}
+
+{part === 'panels' && (
+	<div class="conformance" style={markStyle}>
+		{filterPanel && (
+			<section class="conformance-panel">
+				<h3>{filterPanel.title}</h3>
 				<div class="table-scroll">
 					<table>
 						<thead>
 							<tr>
-								<th>{t.status}</th>
-								<th>{t.standard}</th>
-								<th>{t.quantity}</th>
-								<th>{t.range}</th>
-								<th>{t.computed}</th>
-								<th>{t.deviation}</th>
-								<th>{t.used}</th>
-								<th>{t.basis}</th>
+								<th>{t.architecture}</th>
+								<th>{t.verdict}</th>
+								<th>{t.bindingBand}</th>
+								<th>{t.measured}</th>
+								<th>{t.class1Limit}</th>
+								<th>{t.margin1}</th>
+								<th>{t.margin2}</th>
 							</tr>
 						</thead>
 						<tbody>
+							{filterPanel.rows.map((row: Record<string, any>) => (
+								<tr>
+									<td>{row.architecture}</td>
+									<td data-mark={markOf(row.verdict)}>
+										{row.verdict === 'by-design'
+											? `${verdictWord('by-design')} (${row.reason})`
+											: row.class === undefined
+												? 'not compliant'
+												: `Class ${row.class}`}
+									</td>
+									<td class="numeric">{row.binding.frequency_hz} Hz</td>
+									<td class="numeric">{signed(row.binding.measured, 2)} dB</td>
+									<td class="numeric">
+										{row.binding.side === 'ceil' ? '≤' : '≥'} {signed(row.binding.limit, 2)} dB
+									</td>
+									<td class="numeric">{signed(row.margin_class1, 3)} dB</td>
+									<td class="numeric">{signed(row.margin_class2, 3)} dB</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			</section>
+		)}
+
+		{weightingPanel && (
+			<section class="conformance-panel">
+				<h3>{weightingPanel.title}</h3>
+				<div class="table-scroll">
+					<table>
+						<thead>
+							<tr>
+								<th>{t.curve}</th>
+								<th>fs</th>
+								<th>{t.worst}</th>
+								<th>{t.bindingFreq}</th>
+								<th>{t.deviationThere}</th>
+								<th>{t.band}</th>
+								<th>{t.headroom}</th>
+							</tr>
+						</thead>
+						<tbody>
+							{weightingPanel.rows.map((row: Record<string, any>) => (
+								<tr>
+									<td>{row.curve}</td>
+									<td class="numeric">{row.fs_hz / 1000} kHz</td>
+									<td class="numeric">
+										{signed(row.worst.deviation, 3)} dB @ {row.worst.frequency_hz} Hz
+									</td>
+									<td class="numeric">{row.binding.frequency_hz} Hz</td>
+									<td class="numeric">{signed(row.binding.deviation, 3)} dB</td>
+									<td class="numeric">
+										[{signed(row.binding.lower, 2)}, {signed(row.binding.upper, 2)}] dB
+									</td>
+									<td class="numeric">{signed(row.headroom, 3)} dB</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			</section>
+		)}
+	</div>
+)}
+
+{part === 'key' && (
+	<div class="conformance" style={markStyle}>
+		<p class="note used-note">{t.closestNote}</p>
+	</div>
+)}
+
+{topic !== undefined && pageGroup && (
+	<div class="conformance" data-conformance data-conformance-topic={topic} style={markStyle}>
+		{/*
+			The topic's own tally, and the way back to the index, where every
+			other topic is.
+		*/}
+		<p class="conformance-tally">
+			<span data-mark={pageGroup.passing === pageGroup.checks ? 'pass' : 'fail'}></span>
+			<b>{pageGroup.passing}/{pageGroup.checks}</b>{' '}
+			<span>{t.topicTally(pageDomains.length)}</span>{' '}
+			<a href={indexHref}>{t.backToIndex}</a>
+		</p>
+
+		<p class="conformance-legend">
+			<b>{t.legend}.</b>
+			{legendVerdicts.map((verdict) => (
+				<span class="legend-entry" data-mark={markOf(verdict)}>{verdictWord(verdict)}</span>
+			))}
+		</p>
+
+		<div class="conformance-controls" data-controls hidden>
+			<label class="control-search">
+				<span class="visually-hidden">{t.search}</span>
+				<input type="search" data-search placeholder={t.search} autocomplete="off" />
+			</label>
+			<label class="control-domain">
+				<span class="visually-hidden">{t.allDomains}</span>
+				<select data-domain>
+					<option value="">{t.allDomains}</option>
+					{pageDomains.map((domain) => (
+						<option value={domain.id}>{domain.title}</option>
+					))}
+				</select>
+			</label>
+			<label class="control-failing">
+				<input type="checkbox" data-failing />
+				{t.onlyFailing}
+			</label>
+		</div>
+		<p class="conformance-empty" data-empty hidden>{t.noMatches}</p>
+
+		{pageDomains.map((domain) => {
+			const domainRows = byDomain.get(domain.id) ?? [];
+			const green = domain.passing === domain.checks;
+			return (
+				<details class="conformance-domain" id={domain.id} data-domain-section={domain.id} open={!green}>
+					{/*
+						Decorative mark: the tally beside it already says how many
+						passed. It is an empty child of its own and not the summary's
+						own `::before`, which Starlight draws the disclosure chevron
+						with: a mark there takes the chevron's mask and turns with it
+						when the section opens, and the chevron is gone.
+					*/}
+					<summary>
+						<span data-mark={green ? 'pass' : 'fail'}></span>
+						<b>{domain.title}</b>{' '}
+						<span class="tally">
+							{domain.passing}/{domain.checks}
+						</span>
+					</summary>
+					<div class="table-scroll">
+						<table>
+							<thead>
+								<tr>
+									<th>{t.status}</th>
+									<th>{t.standard}</th>
+									<th>{t.quantity}</th>
+									<th>{t.range}</th>
+									<th>{t.computed}</th>
+									<th>{t.deviation}</th>
+									<th>{t.used}</th>
+									<th>{t.basis}</th>
+								</tr>
+							</thead>
+							<tbody>
 							{/*
 								A row is its anchor, its verdict and its eight cells; the
 								column a cell sits in styles it (see `.conformance-domain`
@@ -975,7 +1160,8 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			</details>
 		);
 	})}
-</div>
+	</div>
+)}
 
 <script>
 	// Progressive enhancement only: every row is already in the document, so a
@@ -1518,6 +1704,113 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 	.conformance-domain .tally {
 		color: var(--sl-color-gray-3);
 		font-variant-numeric: tabular-nums;
+		font-size: var(--sl-text-sm);
+	}
+
+	/* The map of the report on its index: one row per topic, the topic's icon,
+	   its name as a heading, how many domains it holds and its tally in a
+	   column of its own on the right, so the twelve read down one edge. Open,
+	   a topic lists its domains as links, each with the documents its checks
+	   are judged against in a quieter line under it. Starlight's border and
+	   the gap it puts between siblings are undone: the rows are a list. */
+	.conformance-topics {
+		border-bottom: 1px solid var(--sl-color-gray-5);
+		margin-block: 0.75rem 1.5rem;
+	}
+
+	.sl-markdown-content .conformance-topic {
+		border: 0;
+		border-top: 1px solid var(--sl-color-gray-5);
+		padding: 0;
+		margin: 0;
+	}
+
+	.conformance-topic > summary {
+		display: flex;
+		align-items: center;
+		gap: 0.6rem;
+		padding-block: 0.55rem;
+		cursor: pointer;
+	}
+
+	.sl-markdown-content .conformance-topic > summary h3 {
+		flex: 1 1 auto;
+		margin: 0;
+		font-size: var(--sl-text-base);
+		font-weight: 600;
+		line-height: 1.3;
+	}
+
+	.conformance-topic .topic-icon {
+		flex: none;
+		width: 1.25rem;
+		height: 1.25rem;
+		color: var(--sl-color-gray-3);
+	}
+
+	.conformance-topic .topic-count {
+		flex: none;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+		white-space: nowrap;
+	}
+
+	.conformance-topic > summary .tally {
+		flex: none;
+		display: inline-flex;
+		align-items: center;
+		justify-content: flex-end;
+		gap: 0.3rem;
+		min-width: 6.5rem;
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+
+	.sl-markdown-content .conformance-topic > :not(summary) {
+		margin: 0 0 0 1.85rem;
+	}
+
+	.conformance-topic .topic-page {
+		padding-block: 0.15rem 0.35rem;
+		font-weight: 600;
+	}
+
+	.sl-markdown-content .conformance-topic ul.topic-domains {
+		list-style: none;
+		padding: 0 0 0.75rem;
+	}
+
+	.sl-markdown-content .conformance-topic ul.topic-domains li {
+		margin-block: 0.35rem 0;
+	}
+
+	.conformance-topic .topic-domains .tally {
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-sm);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.conformance-topic .topic-domains small {
+		display: block;
+		color: var(--sl-color-gray-3);
+		font-size: var(--sl-text-xs);
+	}
+
+	/* The tally of a topic page, with the way back to the index beside it. */
+	.conformance-tally {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.4rem 0.6rem;
+	}
+
+	.conformance-tally b {
+		font-size: var(--sl-text-xl);
+		font-variant-numeric: tabular-nums;
+	}
+
+	.conformance-tally a {
+		margin-inline-start: auto;
 		font-size: var(--sl-text-sm);
 	}
 

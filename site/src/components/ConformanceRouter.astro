@@ -1,0 +1,97 @@
+---
+/**
+ * Sends a link written against the old single conformance page to the page
+ * that holds its domain or its row now.
+ *
+ * The report was one page, `/reference/conformance/`, and a domain was linked
+ * as `#<domain>` (every guide's "Verified by" line did), a row as
+ * `#<domain>--<standard>--<quantity>` and the three tables above the domains
+ * as `#closest-to-limit`, `#filter-class` and `#weighting-deviation`. It is an
+ * index and one page per topic now, and those links are in issues, reviews,
+ * search results and other people's pages, which a static host cannot
+ * redirect, because the fragment never reaches the server. So the index does
+ * it: when the address names a fragment that no element of the index carries,
+ *
+ * - a domain is sent where the index's own link to that domain points, which
+ *   Conformance.astro wrote from the topic the domain is filed under;
+ * - a row is sent to the page of the domain its fragment opens with, at the
+ *   row's own anchor there, which is the rest of the fragment: a domain id
+ *   never holds `--` (Conformance.astro stops the build on one that does), so
+ *   the first `--` ends it;
+ * - one of the three tables is sent to the heading of the index that holds it
+ *   now, in the page's language.
+ *
+ * `location.replace` rather than an assignment, so the dead address does not
+ * stay in the history for the back button to return to. A fragment the index
+ * holds itself is left alone, and so is one nothing had, which then scrolls
+ * nowhere, as any unknown fragment does.
+ */
+interface Props {
+	/** Locale of the page it is rendered on. */
+	lang?: 'en' | 'es';
+}
+const { lang = 'en' } = Astro.props;
+
+/** The three tables the single page gave an id of their own, to the heading that holds each now. */
+const SECTIONS: Record<'en' | 'es', Record<string, string>> = {
+	en: {
+		'closest-to-limit': 'closest-to-their-published-limit',
+		'filter-class': 'filter-classes-and-frequency-weightings',
+		'weighting-deviation': 'filter-classes-and-frequency-weightings',
+	},
+	es: {
+		'closest-to-limit': 'las-más-cercanas-a-su-límite-publicado',
+		'filter-class': 'clases-de-filtro-y-ponderaciones-frecuenciales',
+		'weighting-deviation': 'clases-de-filtro-y-ponderaciones-frecuenciales',
+	},
+};
+/* JSON in a script element: `<` is escaped so that no value can close it. */
+const json = JSON.stringify(SECTIONS[lang]).replace(/</g, '\\u003c');
+---
+
+<script is:inline type="application/json" data-conformance-routes set:html={json} />
+
+<script>
+	/** The fragment of a URL or of the address bar, as the id it names. */
+	const fragmentOf = (hash: string) => {
+		try {
+			return decodeURIComponent(hash.replace(/^#/, ''));
+		} catch {
+			// A fragment nobody can decode names nothing.
+			return '';
+		}
+	};
+
+	const sections: Record<string, string> = JSON.parse(
+		document.querySelector('[data-conformance-routes]')?.textContent ?? '{}',
+	);
+
+	/** The index's own link to a domain, which knows the page it is on. */
+	const domainLink = (id: string) =>
+		[...document.querySelectorAll<HTMLAnchorElement>('[data-topic-group] a[href*="#"]')].find(
+			(link) => fragmentOf(new URL(link.href).hash) === id,
+		);
+
+	const route = () => {
+		const wanted = fragmentOf(location.hash);
+		if (!wanted || document.getElementById(wanted)) return;
+		const domain = domainLink(wanted);
+		if (domain) {
+			location.replace(domain.href);
+			return;
+		}
+		const cut = wanted.indexOf('--');
+		const holder = cut > 0 ? domainLink(wanted.slice(0, cut)) : undefined;
+		if (holder) {
+			const target = new URL(holder.href);
+			target.hash = `#${wanted.slice(cut + 2)}`;
+			location.replace(target.href);
+			return;
+		}
+		const heading = sections[wanted];
+		if (heading && document.getElementById(heading)) location.replace(`#${heading}`);
+	};
+
+	route();
+	window.addEventListener('hashchange', route);
+</script>

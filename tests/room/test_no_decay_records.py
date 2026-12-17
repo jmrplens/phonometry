@@ -536,6 +536,23 @@ def test_bursts_that_stop_above_their_background_read_no_decay_time() -> None:
         assert said(advisories, STOPPED)
 
 
+def test_a_band_with_no_line_before_the_stop_names_the_stop() -> None:
+    """A band of a gated burst that shows no decay before the stop names the stop.
+
+    A burst of noise falling 43 dB over 30 ms, gated there into a floor
+    60 dB down. A band with no decay line before the stop is integrated to
+    the stop with nothing added, and its curve falls to nothing there as
+    the curve of a steady sound does, whatever the band holds. Its decay
+    times stay NaN, and the warning names the stop: the 250 Hz one-third
+    octave read forward, that said it held a steady sound, holds a burst.
+    """
+    x = with_floor(train(noise_burst(30.0), [(0.0, 1.0)]), -60.0)
+    result, advisories = analysed(x, THIRDS, decay_filtering="forward")
+    assert math.isnan(float(result.t20[7]))
+    assert said(advisories, STOPPED)
+    assert not said(advisories, STEADY_BAND)
+
+
 # ---------------------------------------------------------------------------
 # Sound decays that must not move
 # ---------------------------------------------------------------------------

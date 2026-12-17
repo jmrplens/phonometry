@@ -919,7 +919,8 @@ class _Causes:
     :ivar steady: Bands whose own T20 or T30 range holds a steady sound
         that stops (:func:`phonometry.room._decay.holds_steady_sound`).
     :ivar withheld: Bands where the decay a record that stops lacks held
-        back a decay time that its own tail would have left.
+        back a decay time that its own tail would have left, or where a band
+        with no decay line before the stop reads as a steady sound.
     """
 
     applied: list[int] = field(default_factory=list)
@@ -997,7 +998,11 @@ class _Record:
         A band whose own T20 or T30 range holds a steady sound that stops
         reads none. Where the record stops above its background, the band
         notes whether the decay the record lacks held back a decay time that
-        its own tail alone would have left.
+        its own tail alone would have left. A band of such a record that
+        shows no decay line before the stop is integrated to the stop with
+        nothing added, and its curve falls to nothing there as the curve of
+        a steady sound does, whatever the band holds: where it reads as one,
+        the stop is named as the cause, not a steady sound.
 
         :param index: Which band.
         :param analysis: Its analysis.
@@ -1009,16 +1014,16 @@ class _Record:
         whole = analysis.integration.whole
         if not whole:
             self.causes.applied.append(index)
+        stopped = self.verdict.kind == "stopped" and not whole
         if steady:
-            self.causes.steady.append(index)
+            if stopped and math.isnan(analysis.integration.decay_constant):
+                self.causes.withheld.append(index)
+            else:
+                self.causes.steady.append(index)
             return [_NO_FIT] * len(fits)
-        if (
-            self.verdict.kind == "stopped"
-            and not whole
-            and any(
-                math.isnan(fit.decay_time) and not math.isnan(free.decay_time)
-                for fit, free in zip(fits, own, strict=True)
-            )
+        if stopped and any(
+            math.isnan(fit.decay_time) and not math.isnan(free.decay_time)
+            for fit, free in zip(fits, own, strict=True)
         ):
             self.causes.withheld.append(index)
         return list(fits)

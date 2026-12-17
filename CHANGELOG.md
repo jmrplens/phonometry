@@ -53,6 +53,10 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   the noise of the signal: on ideal loopbacks of `stipa_signal` with seeds 0
   to 19, by 0.026 down to 0.007 up at 5 s (0.005 down in the mean) and by
   0.010 down to 0.003 up at 10 s (0.001 down in the mean).
+- Any measure of `room` on a record with a constant offset that ends in its
+  background: the offset is taken off, and the record reads as it does
+  without it. With an offset 40 dB under the peak of a 1 s decay, 4.1.0 read
+  its broadband EDT 16.1 s, flagged valid, for 1.00 s.
 
 ### Highlights
 
@@ -65,6 +69,9 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   another standard asks for.
 - **Flags that test the filter too.** `t20_valid`, `t30_valid` and `edt_valid`
   hold a decay time to the limit of 7.3 as well as to its dynamic range.
+- **An offset of the background is taken off.** A record that ends in its
+  background has the constant offset of that background removed before any
+  energy is measured.
 - **Fifteen more defects of standards** are recorded in the errata registry.
 
 ### Added

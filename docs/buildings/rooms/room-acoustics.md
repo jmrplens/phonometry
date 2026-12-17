@@ -678,26 +678,29 @@ response of the band filter to the step stands over the noise the truncation
 reads from the last tenth: on a 1 s decay with an offset 40 dB under its peak
 and noise 80 dB under it, the 100 Hz one-third octave read with the offset
 left in would give a centre time of 8.4 s where the record without it gives
-0.030 s, and the broadband EDT would read 16.1 s for 1.00 s. A record that ends
-in its background, its last tenth within 10 dB of the noise before the
+0.030 s, and the broadband EDT would read 16.1 s for 1.00 s. A record that
+ends in its background, its last tenth within 10 dB of the noise before the
 direct sound, has the mean of that last tenth taken from every sample before
 its energy is measured, in each band, broadband and in the auditorium
-measures, and reads as it would without the offset. The offset counts on
-both sides of that comparison, so the last tenth must also hold nothing of its
-own over the offset: its power about the offset measured before the direct
-sound lies within 10 dB of the noise there, or at least 10 dB under the power
-of the offset. A tone still decaying on the offset, 13 dB over it in the last
-tenth, has a mean of its own and not the offset's, and nothing is taken. A
-lateral record, and each ear of a binaural one, reads its background up to
-the direct sound of the omnidirectional record, or of the ear that hears it
-first: the peak a figure-of-eight microphone finds on its own record can be a
-late reflection with sound before it. A record that ends in sound is read as
-it was given, because the mean of its end is sound and not an offset; so is
-a record that starts on its sound, or on digital silence, which has no
-background to compare its end with. An offset on such a record
-stays in, and so does an offset within about 20 dB of the peak, which can be
-taken for the direct sound: on that decay with noise 45 dB under its peak, an
-offset 20 dB under it stays, and one 26 dB under it is taken off.
+measures, and reads as it would without the offset. The offset counts on both
+sides of that comparison, so the last tenth must also hold nothing of its own
+over the offset: its power about the offset measured before the direct sound
+lies within 10 dB of the noise there, or at least 10 dB under the power of the
+offset. On a record stored on a grid, as a 16-bit file is, that noise is read
+no lower than one step rms: up to that noise more than half of the samples
+before the direct sound can sit on an offset of one step, and their median
+alone would read no noise at all. A tone still decaying on the offset, 13 dB
+over it in the last tenth, has a mean of its own and not the offset's, and
+nothing is taken. A lateral record, and each ear of a binaural one, reads its
+background up to the direct sound of the omnidirectional record, or of the ear
+that hears it first: the peak a figure-of-eight microphone finds on its own
+record can be a late reflection with sound before it. A record that ends in
+sound is read as it was given, because the mean of its end is sound and not an
+offset; so is a record that starts on its sound, or on digital silence, which
+has no background to compare its end with. An offset on such a record stays
+in, and so does an offset within about 20 dB of the peak, which can be taken
+for the direct sound: on that decay with noise 45 dB under its peak, an offset
+20 dB under it stays, and one 26 dB under it is taken off.
 
 ```python
 # `np`, `fs` and `room` come from the first block. A decay of 1 s with 50 ms

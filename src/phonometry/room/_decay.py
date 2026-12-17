@@ -364,16 +364,41 @@ def mostly_silence(samples: NDArray[np.float64]) -> bool:
     return bool(2 * np.count_nonzero(samples) < samples.size)
 
 
+def grid_step(x: NDArray[np.float64]) -> float:
+    """The step of the grid a record is stored on; ``0.0`` if it is on none.
+
+    A record stored on integers and read as fractions of full scale keeps
+    every sample on a grid whose step is its smallest non-zero magnitude: it
+    is on a grid when that magnitude lies at least 40 dB under its largest
+    and every non-zero sample is a whole number of steps.
+
+    :param x: The record.
+    :return: The step, or ``0.0`` for a record that is not on a grid or
+        holds only zeros.
+    :raises TypeError: if *x* is not an array of ``float64``.
+    """
+    nonzero = np.abs(x[exactly_nonzero(x)])
+    if not nonzero.size:
+        return 0.0
+    step = float(np.min(nonzero))
+    if step > _GRID_MAX_STEP_OVER_PEAK * float(np.max(nonzero)):
+        return 0.0
+    steps = nonzero / step
+    if not np.allclose(steps, np.round(steps), rtol=0.0, atol=_GRID_TOLERANCE_STEPS):
+        return 0.0
+    return step
+
+
 def quantised_noise(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> bool:
     """Whether the non-zero samples of a stretch are noise on a coarse grid.
 
-    A record stored on integers and read as fractions of full scale keeps
-    every sample on a grid whose step is its smallest non-zero magnitude. A
-    background noise under about 0.74 step rms rounds more than half of its
-    samples to zero and most of the others to one step: the stretch is then
-    a dense scatter of one-step samples, which no set of separate arrivals
-    is. A pair has one non-zero sample after its direct sound, and the
-    arrivals of an image-source response each have a height of their own.
+    A record stored on a grid (:func:`grid_step`) keeps every sample a whole
+    number of steps from zero. A background noise under about 0.74 step rms
+    rounds more than half of its samples to zero and most of the others to
+    one step: the stretch is then a dense scatter of one-step samples, which
+    no set of separate arrivals is. A pair has one non-zero sample after its
+    direct sound, and the arrivals of an image-source response each have a
+    height of their own.
 
     :param x: The record, which sets the grid.
     :param stretch: Part of the record.
@@ -381,14 +406,8 @@ def quantised_noise(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> boo
         grid of the record.
     :raises TypeError: if *x* or *stretch* is not an array of ``float64``.
     """
-    nonzero = np.abs(x[exactly_nonzero(x)])
-    if not nonzero.size:
-        return False
-    step = float(np.min(nonzero))
-    if step > _GRID_MAX_STEP_OVER_PEAK * float(np.max(nonzero)):
-        return False
-    steps = nonzero / step
-    if not np.allclose(steps, np.round(steps), rtol=0.0, atol=_GRID_TOLERANCE_STEPS):
+    step = grid_step(x)
+    if step <= 0.0:
         return False
     held = np.abs(stretch[exactly_nonzero(stretch)])
     return (
@@ -554,16 +573,27 @@ def _holds_only_its_offset(
 
     The offset is the median of the samples up to 1 ms before the onset,
     exact zeros left out, and the noise their power about it, from the
-    median of their squared distances to it as :func:`broadband_onset`
-    reads a noise (zero when they are the offset alone). What the last
-    tenth holds besides the offset is its power about that same offset: a
-    decay still running there, and a mean of its own. It is the background's when it lies within
-    :data:`_BACKGROUND_OVER_TAIL_DB` of the noise, the margin of
-    :func:`ends_in_its_background` with the offset out of both sides, or at
-    least that margin under the power of the offset: the mean of the last
-    tenth then differs from the offset by no more than the root mean square
-    of what it holds, a third of the offset, and taking it off still takes
-    the offset 10 dB down.
+    median of their squared distances to it as :func:`broadband_onset` reads
+    a noise (zero when they are the offset alone). On a record stored on a
+    grid (:func:`grid_step`) the noise is read no lower than one step rms.
+    The median is zero there whenever more than half of the samples round
+    onto the offset, which a noise up to one step rms does with the offset
+    one step from zero (the samples one step under it are exact zeros and
+    left out): a 16-bit record of a 1 s decay 100 steps high at its peak,
+    with 0.45 step rms of noise and an offset of one step, read its noise as
+    zero, kept its offset, and read T20 of its broadband decay NaN where the
+    same record without the offset reads 1.000 s. One step is the most that
+    a median of zero hides, the scatter :func:`quantised_noise` reads as
+    noise.
+
+    What the last tenth holds besides the offset is its power about that
+    same offset: a decay still running there, and a mean of its own. It is
+    the background's when it lies within :data:`_BACKGROUND_OVER_TAIL_DB`
+    of the noise, the margin of :func:`ends_in_its_background` with the
+    offset out of both sides, or at least that margin under the power of
+    the offset: the mean of the last tenth then differs from the offset by
+    no more than the root mean square of what it holds, a third of the
+    offset, and taking it off still takes the offset 10 dB down.
 
     :param x: The record, cut at its live length (:func:`live_length`).
     :param fs: Sample rate in Hz.
@@ -577,7 +607,10 @@ def _holds_only_its_offset(
     if not before.size:
         return False
     offset = float(np.median(before))
-    noise = float(np.median((before - offset) ** 2)) / _MEDIAN_OVER_MEAN_OF_SQUARE
+    noise = max(
+        float(np.median((before - offset) ** 2)) / _MEDIAN_OVER_MEAN_OF_SQUARE,
+        grid_step(x) ** 2,
+    )
     held = float(np.mean((tail - offset) ** 2))
     margin = 10.0 ** (_BACKGROUND_OVER_TAIL_DB / 10.0)
     return bool(held <= margin * noise or margin * held <= offset * offset)

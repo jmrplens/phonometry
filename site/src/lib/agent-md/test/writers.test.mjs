@@ -333,6 +333,20 @@ describe('Conformance', () => {
     assert.match(es, /^\*\*Cómo leer una fila\*\*\n/u);
   });
 
+  test('the key of a copy defines the columns of the table under it, in its order, and names a basis as its rows do', () => {
+    const { markdown } = write('<Conformance lang="en" topic="signals" />\n');
+    const head = markdown.match(/^\| Standard \|.*\|$/mu)[0].split('|').map((cell) => cell.trim()).filter(Boolean);
+    const defined = [...markdown.matchAll(/^- \*\*([^*]+)\*\*: /gmu)].map(([, term]) => term);
+    assert.deepEqual(defined, head);
+    // The page's columns and its bar are no part of a copy, which has neither.
+    assert.doesNotMatch(markdown, /Accepted range, computed|Deviation, used|hairline|in bold/u);
+    assert.match(markdown, /^- \*closed form, machine rounding\*: /mu);
+    assert.match(markdown, /\| closed form, machine rounding \|/u);
+    const { markdown: es } = write('<Conformance lang="es" topic="signals" />\n', { lang: 'es' });
+    assert.deepEqual([...es.matchAll(/^- \*\*([^*]+)\*\*: /gmu)].map(([, term]) => term), head);
+    assert.match(es, /^- \*closed form, machine rounding\*: /mu);
+  });
+
   test('a tag that names both a part and a topic, or neither, is reported', () => {
     assert.ok(write('<Conformance lang="en" />\n').issues.length > 0);
     assert.ok(write('<Conformance lang="en" part="topics" topic="buildings" />\n').issues.length > 0);

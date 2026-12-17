@@ -12,6 +12,12 @@
  *
  * The figures the key draws are the bar itself (`.cb` in Conformance.astro),
  * so the legend cannot show a mark the rows do not.
+ *
+ * A copy holds another table: the rows as docs/CONFORMANCE.md prints them,
+ * with the window, the computed value, the deviation and the share in
+ * columns of their own and no bar. Its key defines those columns
+ * (`copyColumns`), each named as the table's head names it, in English on
+ * either copy, since the table is the English one.
  */
 
 /** @typedef {{ term: string, text: string }} Entry */
@@ -21,6 +27,7 @@
  *   summary: string,
  *   figures: { window: string, worst: string, bound: string, past: string },
  *   columns: Entry[],
+ *   copyColumns: Entry[],
  *   basesSummary: string,
  *   names: Record<string, string>,
  *   bases: Record<string, string>,
@@ -52,6 +59,25 @@ export const KEY = {
         text: 'The computed value minus the published one, and in bold the share of the limit it spends: 100 % sits on the limit, and a dash means the row states no two-sided limit. A high share is the room the check passes with, never a failure, and it never decides the verdict.',
       },
       { term: 'Basis', text: 'Where the limit comes from, one of the nine bases below.' },
+    ],
+    copyColumns: [
+      {
+        term: 'Standard',
+        text: 'The document, its edition and the clause, table or equation the expected value is read from, as the citation writes them.',
+      },
+      { term: 'Quantity', text: 'What is computed, in the words of the check.' },
+      {
+        term: 'Accepted range',
+        text: 'The window the computed value has to fall in, at the decimals of its limit, or the one bound of a mask open on one side. A closed form at machine rounding prints its value alone.',
+      },
+      { term: 'Computed', text: 'The value the library computes.' },
+      { term: 'Δ', text: 'The computed value minus the published one; exact for a closed form at machine rounding.' },
+      {
+        term: 'Used',
+        text: 'The share of the limit the deviation spends: 100 % sits on the limit, and a dash means the row states no two-sided limit. A high share is the room the check passes with, never a failure, and it never decides the verdict.',
+      },
+      { term: 'Basis', text: 'Where the limit comes from, one of the nine bases below.' },
+      { term: 'Status', text: 'The verdict, decided at full precision before any rounding.' },
     ],
     basesSummary: 'The nine bases of a limit',
     // The words the rows print in their Basis column (Conformance.astro,
@@ -108,6 +134,25 @@ export const KEY = {
       },
       { term: 'Base', text: 'De dónde sale el límite, una de las nueve bases de abajo.' },
     ],
+    copyColumns: [
+      {
+        term: 'Standard',
+        text: 'El documento, su edición y el apartado, la tabla o la ecuación de la que se lee el valor esperado, como los escribe la cita.',
+      },
+      { term: 'Quantity', text: 'Lo que se calcula, con las palabras de la comprobación.' },
+      {
+        term: 'Accepted range',
+        text: 'La ventana en la que tiene que caer el valor calculado, con los decimales de su límite, o el único extremo de una máscara abierta por un lado. Una forma cerrada al redondeo de máquina escribe solo su valor.',
+      },
+      { term: 'Computed', text: 'El valor que calcula la biblioteca.' },
+      { term: 'Δ', text: 'El valor calculado menos el publicado; exact en una forma cerrada al redondeo de máquina.' },
+      {
+        term: 'Used',
+        text: 'La fracción del límite que gasta la desviación: el 100 % cae justo en el límite, y un guion significa que la fila no fija un límite de dos lados. Una fracción alta es el margen con el que cumple, nunca un fallo, y nunca decide el veredicto.',
+      },
+      { term: 'Basis', text: 'De dónde sale el límite, una de las nueve bases de abajo, con el nombre en inglés de la tabla.' },
+      { term: 'Status', text: 'El veredicto, decidido a precisión completa antes de redondear.' },
+    ],
     basesSummary: 'Las nueve bases de un límite',
     names: {
       'printed-digit': 'dígito impreso',
@@ -138,16 +183,17 @@ export const KEY = {
 };
 
 /**
- * The key as Markdown, for a copy: the columns as a list of definitions, what
- * the bar draws, then the bases, each named as the rows name it.
+ * The key as Markdown, for a copy: the columns of the copy's own table as a
+ * list of definitions, then the bases, each named as the rows of that table
+ * name it. The copy draws no bar, so the key says nothing of one.
  *
  * @param {'en' | 'es'} lang
  * @returns {string}
  */
 export function keyMarkdown(lang) {
   const key = KEY[lang];
-  const columns = key.columns.map(({ term, text }) => `- **${term}**: ${text}`);
-  const figures = Object.values(key.figures).map((text) => `- ${text}`);
-  const bases = Object.entries(key.bases).map(([name, text]) => `- *${key.names[name] ?? name}*: ${text}`);
-  return [`**${key.summary}**`, '', ...columns, '', ...figures, '', `**${key.basesSummary}**`, '', ...bases].join('\n');
+  const columns = key.copyColumns.map(({ term, text }) => `- **${term}**: ${text}`);
+  const names = KEY.en.names;
+  const bases = Object.entries(key.bases).map(([name, text]) => `- *${names[name] ?? name}*: ${text}`);
+  return [`**${key.summary}**`, '', ...columns, '', `**${key.basesSummary}**`, '', ...bases].join('\n');
 }

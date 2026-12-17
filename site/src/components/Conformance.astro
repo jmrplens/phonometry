@@ -955,7 +955,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 						{group.domains.map((domain) => {
 							const named = designationsOf(domain);
 							return (
-								<li>
+								<li data-find={named.all.join(' ')}>
 									<a href={`${topicHref(group.id)}#${domain.id}`} lang={english}>{domain.title}</a>{' '}
 									<span class="tally">
 										{domain.passing}/{domain.checks}
@@ -1352,7 +1352,8 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 	 * designation stays a hyphen, which is what keeps "IEC 61260-1" from
 	 * matching "IEC 61260:1995". The signs the page sets in its figures (a
 	 * minus, a bound, the ellipsis of a window) read as the ASCII the report
-	 * writes, so "<= 0.5" and "-0.05" find what they always found.
+	 * writes, so "<= 0.5" and "-0.05" find what they always found. An accent
+	 * is read off its letter, so "edificacion" finds "edificación".
 	 */
 	const fold = (text: string) =>
 		text
@@ -1361,6 +1362,8 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			.replaceAll('≤', '<=')
 			.replaceAll('≥', '>=')
 			.toLowerCase()
+			.normalize('NFD')
+			.replace(/\p{M}/gu, '')
 			.replace(/-(?=(?:19|20)\d\d\b)/g, ' ')
 			.replace(/[,:]/g, ' ')
 			.replace(/\s+/g, ' ')
@@ -1516,9 +1519,23 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			const sentinel = document.createElement('div');
 			sentinel.setAttribute('aria-hidden', 'true');
 			controls.before(sentinel);
+			// On a narrow page the bar is shorter once stuck, and it is in the
+			// flow: what it sheds would pull the page up under the reader by as
+			// much. Its margin takes that height back while it is stuck.
 			new IntersectionObserver(
 				([entry]) => {
-					controls.toggleAttribute('data-stuck', !entry.isIntersecting);
+					const stuck = !entry.isIntersecting;
+					if (stuck === controls.hasAttribute('data-stuck')) return;
+					if (!stuck) {
+						controls.style.removeProperty('margin-block-end');
+						controls.removeAttribute('data-stuck');
+						return;
+					}
+					const before = controls.offsetHeight;
+					const margin = parseFloat(getComputedStyle(controls).marginBlockEnd) || 0;
+					controls.setAttribute('data-stuck', '');
+					const shed = before - controls.offsetHeight;
+					if (shed > 0) controls.style.marginBlockEnd = `${margin + shed}px`;
 				},
 				{ rootMargin: `-${(header?.offsetHeight ?? 0) + 1}px 0px 0px 0px` },
 			).observe(sentinel);
@@ -1526,7 +1543,13 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 
 		// A link to one row has to open the section holding it, or the browser
 		// scrolls to an element inside a closed <details> and lands nowhere.
-		const reveal = () => {
+		//
+		// It lands a row in the middle of the screen and a domain at its top,
+		// below the bars held over it (the scroll margins in the styles). On
+		// a page opened at the link the browser makes its own scroll to the
+		// fragment after this has run, so it lands again two frames on and
+		// once the page has loaded.
+		const reveal = (opening = false) => {
 			const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
 			const section = target?.closest('details');
 			if (target && section) {
@@ -1534,11 +1557,18 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 				const row = target.closest('tr');
 				if (row) row.hidden = false;
 				section.open = true;
-				target.scrollIntoView({ block: 'center' });
+				const land = () => target.scrollIntoView({ block: row ? 'center' : 'start' });
+				land();
+				if (opening) {
+					requestAnimationFrame(() => requestAnimationFrame(land));
+					if (document.readyState !== 'complete') {
+						window.addEventListener('load', () => requestAnimationFrame(land), { once: true });
+					}
+				}
 			}
 		};
-		window.addEventListener('hashchange', reveal);
-		reveal();
+		window.addEventListener('hashchange', () => reveal());
+		reveal(true);
 	}
 
 	// --- The index ----------------------------------------------------------
@@ -1549,7 +1579,18 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		const count = index.querySelector<HTMLElement>('[data-find-count]');
 		const groups = [...index.querySelectorAll<HTMLDetailsElement>('[data-topic-group]')];
 		const items = groups.flatMap((group) => [...group.querySelectorAll<HTMLLIElement>('.topic-domains li')]);
-		const haystacks = new Map(items.map((item) => [item, fold(item.textContent ?? '')]));
+		// What the finder reads of a domain: the name of its topic, so a topic
+		// asked for by name shows all of it in either language; the line itself;
+		// and every document its checks read, with each edition, which the line
+		// cuts to its first few (`data-find`).
+		const haystacks = new Map(
+			groups.flatMap((group) => {
+				const topicName = group.querySelector('summary h3')?.textContent ?? '';
+				return [...group.querySelectorAll<HTMLLIElement>('.topic-domains li')].map(
+					(item) => [item, fold(`${topicName} ${item.textContent ?? ''} ${item.dataset.find ?? ''}`)] as const,
+				);
+			}),
+		);
 		const links = [...index.querySelectorAll<HTMLAnchorElement>('[data-topic-group] a')];
 		const initiallyOpen = new Map(groups.map((group) => [group, group.open]));
 		finder?.removeAttribute('hidden');
@@ -1557,9 +1598,14 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		const apply = () => {
 			const query = input?.value.trim() ?? '';
 			const needle = fold(query);
+			// Each word of the query has to be found, not the query whole, so a
+			// designation asked for with words the line writes apart ("ISO 717-1
+			// 2020", "buildings ISO 3382") still finds it.
+			const words = needle.split(' ').filter(Boolean);
 			let shown = 0;
 			for (const item of items) {
-				item.hidden = !!needle && !(haystacks.get(item) ?? '').includes(needle);
+				const haystack = haystacks.get(item) ?? '';
+				item.hidden = words.length > 0 && !words.every((word) => haystack.includes(word));
 				if (!item.hidden) shown += 1;
 			}
 			for (const group of groups) {
@@ -2258,6 +2304,12 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 
 	.conformance .controls-main {
 		flex: 1 1 24rem;
+	}
+
+	/* Starlight spaces a block of prose from the one before it, which put the
+	   button half a line under the select beside it. */
+	.conformance :is(.controls-main, .controls-more, .topic-finder) > * {
+		margin: 0;
 	}
 
 	@container report (max-width: 49.99rem) {

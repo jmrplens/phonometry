@@ -19,16 +19,19 @@
 // are read on the topic page that holds the rows they are about, and the
 // index is held to what the split must not lose: a link written against the
 // single page, to a domain, a row or one of its three tables, lands where
-// that is now, with the section open; every topic links its page and lists
+// that is now, with the section open and clear of the bars held over the
+// page, on a desktop and on a phone; every topic links its page and lists
 // its domains with the standards they are judged against; and no page of the
 // report is over half the size cap. A topic page's controls are read as a
 // reader meets them: its search is the first thing of the report a keyboard
 // reaches, its counter is a live region that says what is left, the failing
 // filter is there only while something fails, and the verdict word of a row
 // is the row's own link, out of the tab order, that copies its address. The
-// finder of the index finds a domain by a standard its title does not name
-// and hands its query to the topic page and back. And no paragraph of either
-// runs past 80 words.
+// finder of the index finds a domain by a standard its title does not name,
+// by one its line leaves in "and N more", with or without its edition, and
+// by the name of its topic, and hands its query to the topic page and back.
+// A figure is never cut between two of its characters. And no paragraph of
+// either runs past 80 words.
 //
 // The errata registry became an index and one page per document family. A
 // link written against the old single page, `/reference/errata/#<entry>`,
@@ -441,43 +444,56 @@ for (const prefix of ['', '/es']) {
 	});
 	await probe.close();
 
-	/** Where the browser ends up from `from`, and whether what it names is open on screen. */
-	const follow = async (from) => {
-		const page = await open(from);
+	/**
+	 * Where the browser ends up from `from`, at a width, whether what it names
+	 * is open on screen, and whether it is clear of the bars held over the
+	 * page: the point just inside its top left corner is the target's own,
+	 * not the site's bar, the controls or the heading of a table.
+	 */
+	const follow = async (from, width = 1280) => {
+		const page = await browser.newPage();
+		await page.setViewport(width < 600 ? { width, height: 844, isMobile: true, hasTouch: true } : { width, height: 900 });
+		await page.goto(`${BASE}${BASE_PATH}${from}`, { waitUntil: 'networkidle0', timeout: 90000 });
 		await page.waitForFunction((start) => location.pathname !== start, { timeout: 5000 }, `${BASE_PATH}${index}`).catch(() => {});
-		await new Promise((resolve) => setTimeout(resolve, 400));
+		await new Promise((resolve) => setTimeout(resolve, 600));
 		const got = await page.evaluate(() => {
 			const id = decodeURIComponent(location.hash.slice(1));
 			const element = id ? document.getElementById(id) : null;
 			const box = element?.getBoundingClientRect();
+			const hit = box ? document.elementFromPoint(box.left + 10, box.top + 10) : null;
 			return {
 				path: location.pathname,
 				hash: id,
 				open: !!element && (element.matches('details') ? element.open : !!element.closest('details')?.open),
 				onScreen: !!box && box.top < innerHeight && box.bottom > 0,
+				clear: !!hit && element.contains(hit),
 			};
 		});
 		await page.close();
 		return got;
 	};
 
-	{
-		const got = await follow(`${index}#${sample.domain}`);
-		expect(`${index}#${sample.domain}: an old link to a domain lands on its topic page, the section open`, got, {
-			path: `${BASE_PATH}${buildings}`,
-			hash: sample.domain,
-			open: true,
-			onScreen: true,
-		});
-	}
-	{
-		const got = await follow(`${index}#${sample.domain}--${sample.row}`);
-		expect(`${index}#${sample.domain}--<row>: an old link to a row lands on that row of its topic page, open`, got, {
-			path: `${BASE_PATH}${buildings}`,
-			hash: sample.row,
-			open: true,
-			onScreen: true,
-		});
+	for (const width of [1440, 390]) {
+		{
+			const got = await follow(`${index}#${sample.domain}`, width);
+			expect(`${index}#${sample.domain} at ${width} px: an old link to a domain lands on its topic page, the section open and clear of the bars over it`, got, {
+				path: `${BASE_PATH}${buildings}`,
+				hash: sample.domain,
+				open: true,
+				onScreen: true,
+				clear: true,
+			});
+		}
+		{
+			const got = await follow(`${index}#${sample.domain}--${sample.row}`, width);
+			expect(`${index}#${sample.domain}--<row> at ${width} px: an old link to a row lands on that row of its topic page, open and clear of the bars over it`, got, {
+				path: `${BASE_PATH}${buildings}`,
+				hash: sample.row,
+				open: true,
+				onScreen: true,
+				clear: true,
+			});
+		}
 	}
 	{
 		const page = await open(`${index}#closest-to-limit`);
@@ -540,7 +556,7 @@ for (const prefix of ['', '/es']) {
 			const link = shown[0]?.querySelector('a');
 			return {
 				found: shown.length > 0,
-				eachNames: shown.every((item) => item.textContent.includes(query)),
+				eachNames: shown.every((item) => `${item.textContent} ${item.dataset.find ?? ''}`.includes(query)),
 				open: shown.every((item) => item.closest('details').open),
 				status: document.querySelector('[data-find-count]')?.getAttribute('role') ?? null,
 				href: link?.href ?? '',
@@ -578,6 +594,54 @@ for (const prefix of ['', '/es']) {
 		const returned = await home.$eval('[data-find]', (input) => input.value);
 		await home.close();
 		expect(`${index}: the empty answer of a topic page leads back to the index with its query in the finder`, returned, 'zzzz-no-such-standard');
+	}
+
+	// The finder reads more than a line shows. A document that falls in a
+	// domain's "and N more" is found, asked for alone and with its edition
+	// (which a designation in the line never carries); and the name of a
+	// topic, in the page's language, shows every domain of that topic.
+	{
+		const page = await open(index);
+		const asked = await page.evaluate(() => {
+			const items = [...document.querySelectorAll('[data-topic-group] .topic-domains li')];
+			const lines = items.map((item) => item.textContent.toLowerCase()).join(' ');
+			const tail = items
+				.flatMap((item) => (item.dataset.find ?? '').split(' '))
+				.find((entry) => entry.includes(':') && !lines.includes(entry.split(':')[0].toLowerCase()));
+			const group = document.querySelector('details[data-topic-group="buildings"]');
+			return {
+				designation: tail?.split(':')[0] ?? null,
+				edition: tail ?? null,
+				topic: group?.querySelector('summary h3')?.textContent ?? null,
+				topicId: group?.dataset.topicGroup ?? null,
+				topicDomains: group?.querySelectorAll('.topic-domains li').length ?? 0,
+			};
+		});
+		/** What the finder leaves after `query`: the domains shown, and the topics that hold them. */
+		const ask = async (query) => {
+			await page.$eval('[data-find]', (input) => {
+				input.value = '';
+			});
+			await page.type('[data-find]', query);
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			return page.evaluate(() => {
+				const shown = [...document.querySelectorAll('[data-topic-group] .topic-domains li')].filter(
+					(item) => !item.hidden && !item.closest('details').hidden,
+				);
+				return { domains: shown.length, topics: [...new Set(shown.map((item) => item.closest('details').dataset.topicGroup))] };
+			});
+		};
+		expect(`${index}: some document is named only past a domain's "and N more"`, !!asked.edition, true);
+		if (asked.edition) {
+			expect(`${index}: the finder finds "${asked.designation}", named in no line`, (await ask(asked.designation)).domains > 0, true);
+			expect(`${index}: the finder finds "${asked.edition}", asked for with its edition`, (await ask(asked.edition)).domains > 0, true);
+		}
+		const byTopic = await ask(asked.topic ?? '');
+		expect(`${index}: the finder shows every domain of "${asked.topic}" asked for by its name`, byTopic, {
+			domains: asked.topicDomains,
+			topics: [asked.topicId],
+		});
+		await page.close();
 	}
 
 	// No paragraph of the report runs past 80 words: the explanation that

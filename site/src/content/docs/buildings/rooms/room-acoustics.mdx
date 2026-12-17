@@ -883,7 +883,9 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   sound held flat for 12 ms reads as one too, and so does a start found on
   an artefact before the direct sound when what lies between them keeps
   its level; pass `onset_time_s` then. Bursts set apart by digital silence
-  are each read the same way.
+  are each read the same way. The curve is not asked where the record ends
+  in a background that holds more than 1 % of it, as a decay in a narrow
+  band of white noise does: there the curve is the background's.
 - **Separate arrivals.** The response stands 25 dB or more over its
   background, room for a 5.3.3 line, and none of it falls for longer than
   the 10 ms window around an arrival, where a decay that window can show

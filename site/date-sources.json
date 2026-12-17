@@ -161,6 +161,7 @@
         "docs/conformance.json",
         "site/src/components/Conformance.astro",
         "site/src/lib/conformance-topics.mjs",
+        "site/src/lib/conformance-key.mjs",
         "site/src/data/dataset-licence.mjs",
         "site/src/data/releases.mjs"
       ],

@@ -25,59 +25,30 @@ and fails if it drifts from the code; the same rows as a plain table are in
 
 ## Closest to their published limit
 
+The ten checks that spend the largest share of their published limit. A high
+share is not a failure: it is the room the check passes with, and it never
+decides the verdict.
+
 <Conformance lang="en" part="closest" />
 
 ## Filter classes and frequency weightings
+
+The IEC 61260-1:2014 class of each filter architecture at its governing band,
+against the class 1 limit it has to clear, and the A, C and G weightings
+judged at their governing frequency against the tolerance that applies there.
 
 <Conformance lang="en" part="panels" />
 
 ## How to read it
 
-- **Filter classes**: the IEC 61260-1:2014 class verdict per filter
-  architecture, with the measured relative attenuation at the *governing* band,
-  the class-1 limit it must clear and the margin in dB.
-- **Frequency weightings**: A/C (IEC 61672-1 Table 3) and G (ISO 7196 A.3)
-  deviations from the nominal curves, judged at the governing frequency with the
-  applicable tolerance band and headroom.
-- **Closest to their published limit**: every check knows the limit it is
-  judged against, so the ten that consume the largest fraction of theirs are
-  listed first. A high figure is not a failure; it is the room the check passes
-  with, and it is the number a tolerance table is really asking about.
-- **One conformance table per domain** (levels, psychoacoustics, room and
-  building acoustics, sound power, materials, vibration, uncertainty, ...):
-  the standard and clause, the quantity, the accepted range the computed value
-  has to fall in, the value the library computes, the deviation, how much of
-  the limit it uses and the basis of that limit. Expected values come from the
-  standards' own worked examples or from closed forms synthesized to a known
-  result.
-- **Accepted range and its bar**: the range is the expected value plus and
-  minus its limit, printed at the decimals of the limit (`0.195 ... 0.205`), or
-  the single bound of a mask open on one side (`>= 75 dB`). The bar under it
-  draws the window as a band, its centre as a line and the computed value as a
-  dot, green on a passing row and red on a failing one; a value far past the window is held at
-  the edge of the bar with an arrow. Screen readers read the same as words.
-- **Basis**: where the limit comes from. *Printed digit* is half a unit of the
-  last digit the source prints; *clause tolerance* is a tolerance a named
-  clause states; *closed form, numerical tolerance* is a value computed from a
-  formula and held to a numerical tolerance; *propagated from N rounded terms*
-  carries the half units of N rounded printed inputs; *worst of N cells* is the
-  worst of N printed cells, each at half a unit, and since the worst of N exact
-  cells is expected to spend about N/(N+1) of its allowance, that share is
-  shown beside **Used** and marked on the bar; *simulation or estimate* is
-  held to the error of its own method (a grid convergence index, the sampling
-  error of its draws, an estimator's bias); *mask* is an acceptance band a
-  clause states; *record* is a fact compared exactly. A row that judges the
-  worst cell's share of its own half unit has the window 0 to 1, drawn without
-  a centre line.
+Each topic has a page of its own, with one collapsible section per domain,
+folded while all of its rows pass and open where one fails. Its search, its
+filters and its button open whatever answers them, and the key at its top is
+the one below.
 
-Each topic has a page of its own, with one collapsible section per domain
-that stays collapsed while all of its rows pass; a section with any failing
-row opens automatically. Search and the domain filter of a topic page open
-whatever answers them. Every row has its own anchor, so a single check can be
-linked to directly, and so has every domain section: each guide whose
-standards a domain checks links that domain's section from the line under its
-title, with how many checks verify it, and the link opens the section. On
-narrow screens the wide tables scroll sideways inside their own box.
+Every row and every domain has an anchor. The verdict word of a row links to
+it, and each guide whose standards a domain checks links that domain from the
+line under its title, with how many checks verify it.
 
 <Conformance lang="en" part="key" />
 
@@ -88,9 +59,10 @@ The registry of checks lives in
 and is run locally with `make conformance`, which writes
 `docs/conformance.json` and renders `docs/CONFORMANCE.md` from it. Expected
 values are single-sourced from the same reference tables the test suite
-enforces, so the report and the tests cannot disagree silently. This page reads
-the committed document and never generates it, and CI fails if the document
-drifts from a fresh run of the checks.
+enforces, so the report and the tests cannot disagree silently.
+
+This page reads the committed document and never generates it, and CI fails if
+the document drifts from a fresh run of the checks.
 
 For the design philosophy behind this approach, and a worked case study on
 IEC 61672-1 time weighting, see
@@ -102,17 +74,20 @@ clauses, misprinted constants, broken cross-references. Every confirmed case,
 with its evidence and what the library does about it, is recorded in the
 [errata registry](/reference/errata/).
 
-**Field data.** The rows of this report check the library against a standard's own
-published values. Three guides take it one step further, onto measured data that its authors
-published together with the results their own software computed from it:
-[a chapel's impulse response](/buildings/rooms/room-acoustics/#a-measured-chapel-against-its-published-parameters)
-against the room parameters of ISO 3382-1 its authors published,
-[a year of two Dublin noise monitors](/environment/assessment/environmental-levels/#a-year-of-city-noise-against-its-published-period-levels)
-against the annual period levels and Lden of the council's report, and
-[five road pass-bys recorded by a class 1 meter](/perception/psychoacoustics/loudness/#road-pass-bys-recorded-by-a-class-1-meter)
-against the levels and the loudness their deposit lists. They are not rows of
-this report, since what they are compared with is another program's output
-and not a standard's text, but each runs in CI twice: as an oracle test, and
-as a guide snippet whose printed values the documentation gate holds. Each
-guide states where the two programs part and gives the data's attribution and
-licence.
+**Field data.** The rows of this report check the library against a
+standard's own published values. Three guides take it one step further, onto
+measured data that its authors published together with the results their own
+software computed from it:
+
+- [a chapel's impulse response](/buildings/rooms/room-acoustics/#a-measured-chapel-against-its-published-parameters)
+  against the room parameters of ISO 3382-1 its authors published;
+- [a year of two Dublin noise monitors](/environment/assessment/environmental-levels/#a-year-of-city-noise-against-its-published-period-levels)
+  against the annual period levels and Lden of the council's report;
+- [five road pass-bys recorded by a class 1 meter](/perception/psychoacoustics/loudness/#road-pass-bys-recorded-by-a-class-1-meter)
+  against the levels and the loudness their deposit lists.
+
+They are not rows of this report, since what they are compared with is another
+program's output and not a standard's text, but each runs in CI twice: as an
+oracle test, and as a guide snippet whose printed values the documentation gate
+holds. Each guide states where the two programs part and gives the data's
+attribution and licence.

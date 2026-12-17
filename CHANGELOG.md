@@ -355,16 +355,18 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   3.1 dB high and G 1.0 dB low at 125 Hz. Each now reads as the record
   without the offset, in every band. A record that ends in sound, or holds
   no background before its sound, is read as it was given: the mean of its
-  end is sound there, and an offset is not told from it. A record with no
-  offset loses the mean of the noise of its last tenth, which is small but
-  not zero: over 438 analyses of decays of 0.3 s to 2.5 s, with noise
-  25 dB to 80 dB under their peak or none, and of a measured chapel, decay
-  times flagged valid move by less than 0.07 %, Ts by up to 0.9 %, and C50
-  and C80 by up to 0.30 dB, by more than 0.05 dB only in bands with no more
-  than 35 dB of dynamic range. On a decay with a 50 Hz hum 40 dB under its
-  peak, whose mean over the last tenth is not zero, EDT moves by up to 12 %
-  either way in a one-third octave, and its mean error by less than half a
-  percentage point.
+  end is sound there, and an offset is not told from it. So is an offset
+  within about 20 dB of the peak, which can be taken for the direct sound,
+  and stays. A record with no offset loses the mean of the noise of its last
+  tenth, which is small but not zero: over 438 analyses of decays of 0.3 s
+  to 2.5 s, with noise 25 dB to 80 dB under their peak or none, and of a
+  measured chapel, decay times flagged valid read within 0.07 % of what they
+  read without the subtraction, Ts within 0.9 %, and C50 and C80 within
+  0.30 dB, more than 0.05 dB off only in bands with no more than 35.1 dB of
+  dynamic range. On a decay with a 50 Hz hum 40 dB under its peak, whose
+  mean over the last tenth is not zero, EDT reads up to 12 % either way from
+  what it reads without the subtraction in a one-third octave, and its mean
+  error moves by less than half a percentage point.
 - **A response made of separate arrivals reads its own energy ratios.** A
   response computed from image sources, or a direct sound and a few
   reflections with digital silence between them and after the last, holds

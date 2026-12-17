@@ -677,8 +677,8 @@ rest on the last sample of the record, where that offset is a step, and the
 response of the band filter to the step stands over the noise the truncation
 reads from the last tenth: on a 1 s decay with an offset 40 dB under its peak
 and noise 80 dB under it, the 100 Hz one-third octave read with the offset
-left in gives a centre time of 8.4 s where the record without it gives
-0.030 s, and the broadband EDT reads 16.1 s for 1.00 s. A record that ends
+left in would give a centre time of 8.4 s where the record without it gives
+0.030 s, and the broadband EDT would read 16.1 s for 1.00 s. A record that ends
 in its background, its last tenth within 10 dB of the noise before the
 direct sound, has the mean of that last tenth taken from every sample before
 its energy is measured, in each band, broadband and in the auditorium
@@ -686,7 +686,9 @@ measures, and reads as it would without the offset. A record that ends in
 sound is read as it was given, because the mean of its end is sound and not
 an offset; so is a record that starts on its sound, or on digital silence,
 which has no background to compare its end with. An offset on such a record
-stays in.
+stays in, and so does an offset within about 20 dB of the peak, which can be
+taken for the direct sound: on that decay with noise 45 dB under its peak, an
+offset 20 dB under it stays, and one 26 dB under it is taken off.
 
 ```python
 # `np`, `fs` and `room` come from the first block. A decay of 1 s with 50 ms

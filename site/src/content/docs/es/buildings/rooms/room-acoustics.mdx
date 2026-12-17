@@ -774,9 +774,9 @@ invertido en el tiempo arranca en reposo sobre la última muestra del
 registro, donde ese offset es un escalón, y la respuesta del filtro de banda al escalón queda por encima
 del ruido que el truncamiento lee en la última décima parte: en un
 decaimiento de 1 s con un offset 40 dB bajo su pico y ruido 80 dB bajo él,
-el tercio de octava de 100 Hz leído con el offset dentro da un tiempo
+el tercio de octava de 100 Hz leído con el offset dentro daría un tiempo
 central de 8,4 s donde el registro sin él da 0,030 s, y el EDT de banda
-ancha da 16,1 s por 1,00 s. A un registro que acaba en su fondo, con su
+ancha daría 16,1 s por 1,00 s. A un registro que acaba en su fondo, con su
 última décima parte a menos de 10 dB del ruido anterior al sonido directo,
 se le resta la media de esa última décima parte de cada muestra antes de
 medir su energía, en cada banda, en banda ancha y en las medidas de
@@ -784,7 +784,9 @@ auditorio, y se lee como se leería sin el offset. Un registro que acaba en
 sonido se lee tal como llega, porque la media de su final es sonido y no un
 offset; también uno que empieza en su sonido, o en silencio digital, que no
 tiene fondo con el que comparar su final. El offset de un registro así se
-queda.
+queda, y también un offset a menos de unos 20 dB del pico, que puede tomarse
+por el sonido directo: en ese decaimiento con ruido 45 dB bajo su pico, un
+offset 20 dB bajo él se queda, y uno 26 dB bajo él se resta.
 
 ```python
 # `np`, `fs` y `room` vienen del primer bloque. Un decaimiento de 1 s con 50 ms

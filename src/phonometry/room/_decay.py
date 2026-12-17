@@ -513,7 +513,12 @@ def background_offset(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
     taken off, read the early decay time of its 100 Hz one-third octave 74 %
     long. The mean of the whole record holds the sound too, and is no offset
     either. An offset on a record that holds no background before its sound
-    is not told from that sound and stays.
+    is not told from that sound and stays. So does an offset within about
+    20 dB of the peak: :func:`broadband_onset` reads the raw record and can
+    take the offset for the direct sound, and with the onset on the first
+    samples the record holds no background before its sound to end in. An
+    offset 20 dB under the peak of a decay with noise 45 dB under it stays;
+    one 26 dB under it is taken off.
 
     :param x: The record, cut at its live length (:func:`live_length`).
     :param fs: Sample rate in Hz.

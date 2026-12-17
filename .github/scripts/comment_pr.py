@@ -67,16 +67,16 @@ ARTIFACT = "docs/conformance.json"
 #: imported: this job has no pip step, and importing that module would pull the
 #: whole scientific stack in behind it. ``tests/test_comment_pr.py`` fails if
 #: the two ever disagree.
-SCHEMA = 5
+SCHEMA = 6
 
 #: The artefact shapes a base branch may carry that this script can still
 #: diff against. Four added the accepted range, the basis and the cell count
 #: of every check, and five the bound of a closed form, its operand scale and
-#: the exact window; neither changed what this comparison reads (the ids, the
-#: verdicts, the deviations and the citations), so a pull request that moves
-#: the shape on is still compared with its base rather than reported as
-#: totals only.
-BASE_SCHEMAS = (3, 4, SCHEMA)
+#: the exact window, and six the topic of every domain; none changed what this
+#: comparison reads (the ids, the verdicts, the deviations and the citations),
+#: so a pull request that moves the shape on is still compared with its base
+#: rather than reported as totals only.
+BASE_SCHEMAS = (3, 4, 5, SCHEMA)
 
 
 def parse_test_results(test_dir: str, ref: str) -> tuple[str, int, int]:

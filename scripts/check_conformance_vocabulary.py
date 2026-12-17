@@ -63,6 +63,7 @@ if str(_SCRIPTS) not in sys.path:
 
 from conformance.references import ReferenceKind, Relation
 from conformance.registry import Basis, Kind, ToleranceMode, Verdict
+from conformance.topics import Topic
 
 if TYPE_CHECKING:
     import enum
@@ -72,6 +73,14 @@ ROOT = _SCRIPTS.parent
 ARTEFACT = ROOT / "docs" / "conformance.json"
 SCHEMA_FILE = ROOT / "site" / "src" / "content.config.ts"
 PAGE_FILE = ROOT / "site" / "src" / "components" / "Conformance.astro"
+TOPICS_FILE = ROOT / "site" / "src" / "data" / "topics.mjs"
+
+#: One topic of the site's navigation: an object of the exported ``topics``
+#: array opens with its id, indented one level inside the array.
+_TOPIC_ID_RE = re.compile(r"^  \{\n    id: '(?P<id>[a-z]+)',$", re.MULTILINE)
+
+#: The topics that teach nothing: ``NOT_A_DOMAIN = new Set([...])``.
+_NOT_A_DOMAIN_RE = re.compile(r"NOT_A_DOMAIN = new Set\(\[(?P<values>[^\]]*)\]\)")
 
 #: Where a top-level declaration starts. The file holds several schemas, and
 #: the field name alone does not identify a vocabulary: ``kind`` is the sort of
@@ -129,6 +138,13 @@ def _bases(document: Mapping[str, Any]) -> collections.Counter[str]:
         check["basis"]["name"]
         for check in document["checks"]
         if check.get("basis") is not None
+    )
+
+
+def _topics(document: Mapping[str, Any]) -> collections.Counter[str]:
+    """Which topic the committed artefact files each domain under."""
+    return collections.Counter(
+        domain["topic"] for domain in document["domains"] if domain.get("topic")
     )
 
 
@@ -209,7 +225,52 @@ VOCABULARIES: tuple[Vocabulary, ...] = (
         "bases",
         _bases,
     ),
+    # Worded by the site's own navigation, which names every topic in both
+    # languages; the page reads the label from there.
+    Vocabulary(
+        "topic",
+        Topic,
+        ("conformanceDomain", "topic"),
+        None,
+        _topics,
+    ),
 )
+
+
+def site_topics(source: str) -> frozenset[str]:
+    """The content topics of the site's navigation.
+
+    :param source: The text of ``site/src/data/topics.mjs``.
+    :return: The id of every topic that is a domain of acoustics, which is
+        every topic but the ones ``NOT_A_DOMAIN`` lists.
+    :raises LookupError: If the file no longer writes either in the shape
+        this reads, which is a defect in this gate and not in the file.
+    """
+    ids = frozenset(match["id"] for match in _TOPIC_ID_RE.finditer(source))
+    excluded = _NOT_A_DOMAIN_RE.search(source)
+    if not ids or excluded is None:
+        msg = (
+            f"{TOPICS_FILE.name} no longer writes its topics as objects that "
+            f"open with `id: '...'`, or no longer lists NOT_A_DOMAIN, so this "
+            f"gate cannot read which topics a domain may name."
+        )
+        raise LookupError(msg)
+    return ids - frozenset(_STRING_RE.findall(excluded["values"]))
+
+
+def _topic_problems(navigation: frozenset[str]) -> list[str]:
+    """The topic vocabulary against the content topics of the navigation."""
+    expected = frozenset(str(topic) for topic in Topic)
+    return [
+        f"{TOPICS_FILE.name} has no content topic {value!r}, which "
+        f"scripts/conformance/topics.py can file a domain under; its page "
+        f"would have no place in the site."
+        for value in sorted(expected - navigation)
+    ] + [
+        f"{TOPICS_FILE.name} has the content topic {value!r}, which "
+        f"conformance.topics.Topic does not define; add it there."
+        for value in sorted(navigation - expected)
+    ]
 
 
 def schema_enums(source: str) -> dict[tuple[str, str], frozenset[str]]:
@@ -343,6 +404,7 @@ def problems() -> list[str]:
         found += _artefact_problems(vocabulary, counts)
         found += _schema_problems(vocabulary, enums, counts)
         found += _label_problems(vocabulary, labels, languages)
+    found += _topic_problems(site_topics(TOPICS_FILE.read_text(encoding="utf8")))
     return found
 
 

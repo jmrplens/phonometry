@@ -409,6 +409,52 @@ def test_a_tone_still_decaying_on_its_offset_keeps_it(
     assert background_offset(clicked) == 0.0
 
 
+def tone_on_a_grid(padding: int) -> np.ndarray:
+    """50 ms of an offset of 0.01, then a tone on it, stored on a grid of 0.01.
+
+    The tone is the 100 Hz one of :func:`tone_on_its_offset` at amplitude
+    0.05, rounded to steps of 0.01 and cut 80 ms after it starts, with a
+    direct sound of 1.0 on its first sample, and ``padding`` exact zeros
+    before the record.
+    """
+    t = np.arange(round(0.080 * FS)) / FS
+    tone = np.round(5.0 * 10.0 ** (-3.0 * t) * np.sin(2.0 * np.pi * 100.0 * t))
+    tone = (tone + 1.0) * 0.01
+    tone[0] = 1.0
+    x = np.concatenate([np.full(PRE, 0.01), tone])
+    return np.concatenate([np.zeros(padding), x])
+
+
+@pytest.mark.parametrize("padding", [0, PRE], ids=["as recorded", "padded"])
+def test_digital_silence_before_the_background_shows_no_step(
+    monkeypatch: pytest.MonkeyPatch, padding: int
+) -> None:
+    """Exact zeros put before the background are no value of it, and no step.
+
+    The background of the tone on a grid holds the offset alone, which
+    shows no step, and the tone 6.9 dB over it in the last tenth is sound:
+    nothing is taken. With 50 ms of exact zeros before the record, the
+    zeros and the offset were two values one step apart, the background was
+    read on a grid of 0.01 with noise of one step rms, the tone passed for
+    noise and 0.0083 was taken off: the broadband C50 read 6.38 dB where the
+    record read as given reads 5.96 dB. Digital silence at the start of the
+    stretch before the direct sound is left out of the values the step is
+    read from, and the padded record keeps its end as the other does.
+    """
+    x = tone_on_a_grid(padding)
+    onset = _decay.broadband_onset(x, FS)
+    assert _decay.ends_in_its_background(x, FS, onset)
+    before = x[: onset.index - round(_decay.ONSET_GUARD_S * FS)]
+    assert _decay._background_step(x, before) == 0.0
+    assert background_offset(x) == 0.0
+    analysis = (None, 1, "time_reversed")
+    result, advisories = analysed(x, analysis)
+    monkeypatch.setattr(_decay, "background_offset", lambda *_: 0.0)
+    as_given, as_given_advisories = analysed(x, analysis)
+    assert_same(result, as_given)
+    assert advisories == as_given_advisories
+
+
 def damped_mode_125() -> np.ndarray:
     """A 125 Hz tone falling 60 dB in 0.2 s, after 50 ms of exact zeros."""
     t = np.arange(round(0.7 * FS)) / FS
@@ -551,21 +597,19 @@ def test_a_lateral_record_reads_its_background_up_to_the_direct_sound(
     assert background_offset(lateral) == pytest.approx(0.02)
 
     def measures() -> list[np.ndarray]:
-        with warnings.catch_warnings():
-            warnings.simplefilter("ignore")
-            return [
-                room.early_lateral_energy_fraction(
-                    omni, lateral, FS, weighting=weighting, limits=None
-                ).energy_fraction
-                for weighting in ("cosine", "squared")
-            ] + [
-                room.late_lateral_sound_level(
-                    omni, lateral, fs=FS, reference_level=0.0, limits=None
-                ).levels,
-                room.interaural_cross_correlation(
-                    omni, lateral, FS, limits=None
-                ).coefficient,
-            ]
+        return [
+            room.early_lateral_energy_fraction(
+                omni, lateral, FS, weighting=weighting, limits=None
+            ).energy_fraction
+            for weighting in ("cosine", "squared")
+        ] + [
+            room.late_lateral_sound_level(
+                omni, lateral, fs=FS, reference_level=0.0, limits=None
+            ).levels,
+            room.interaural_cross_correlation(
+                omni, lateral, FS, limits=None
+            ).coefficient,
+        ]
 
     found = measures()
     monkeypatch.setattr(_decay, "background_offset", lambda *_: 0.0)

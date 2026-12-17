@@ -756,7 +756,8 @@ values before the direct sound when the whole record lies on a grid of that
 step, however few steps the peak stands over it: up to that noise more than
 half of the samples before the direct sound can sit on an offset of one step,
 and their median alone would read no noise at all. A stretch that holds the
-offset alone shows no step, and its noise is read as zero. A tone still
+offset alone shows no step, and its noise is read as zero. Exact zeros put
+before the record are no value of its background and are left out. A tone still
 decaying on the offset, 13 dB over it in the last tenth, has a mean of its own
 and not the offset's, and nothing is taken. A lateral record, and each ear of a
 binaural one, reads its background up to the direct sound of the

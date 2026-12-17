@@ -367,7 +367,7 @@ def mostly_silence(samples: NDArray[np.float64]) -> bool:
     return bool(2 * np.count_nonzero(samples) < samples.size)
 
 
-def grid_step(x: NDArray[np.float64]) -> float:
+def _grid_step(x: NDArray[np.float64]) -> float:
     """The step of the grid a record is stored on; ``0.0`` if it is on none.
 
     A record stored on integers and read as fractions of full scale keeps
@@ -395,7 +395,7 @@ def grid_step(x: NDArray[np.float64]) -> float:
 def quantised_noise(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> bool:
     """Whether the non-zero samples of a stretch are noise on a coarse grid.
 
-    A record stored on a grid (:func:`grid_step`) keeps every sample a whole
+    A record stored on a grid (:func:`_grid_step`) keeps every sample a whole
     number of steps from zero. A background noise under about 0.74 step rms
     rounds more than half of its samples to zero and most of the others to
     one step: the stretch is then a dense scatter of one-step samples, which
@@ -409,7 +409,7 @@ def quantised_noise(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> boo
         grid of the record.
     :raises TypeError: if *x* or *stretch* is not an array of ``float64``.
     """
-    step = grid_step(x)
+    step = _grid_step(x)
     if step <= 0.0:
         return False
     held = np.abs(stretch[exactly_nonzero(stretch)])
@@ -557,6 +557,7 @@ def background_offset(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
     :param fs: Sample rate in Hz.
     :param onset: Where the direct sound starts.
     :return: The offset to take from every sample whose energy is measured.
+    :raises TypeError: if *x* is not an array of ``float64``.
     """
     if not ends_in_its_background(x, fs, onset):
         return 0.0
@@ -588,7 +589,7 @@ def _holds_only_its_offset(
     square step, it lies within the margin the end is allowed over it. Read
     as zero, the end of the record is taken for sound and the offset stays.
     The grid is read from the background, where the noise lives, and not
-    from the whole record (:func:`grid_step`), which tells no grid where
+    from the whole record (:func:`_grid_step`), which tells no grid where
     the peak stands less than 40 dB over the step.
 
     What the last tenth holds besides the offset is its power about that
@@ -631,7 +632,12 @@ def _background_step(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> fl
     wherever the peak of the record stands: a quantised noise holds its
     offset and the steps around it, and the zeros it rounds there are steps
     of the grid too, though they hold no noise to measure. A background of
-    one value, the offset alone, holds no noise and shows no step. A
+    one value, the offset alone, holds no noise and shows no step. The
+    exact zeros that open the stretch are left out: they are digital
+    silence put before the record, no value of its background, and with an
+    offset of 0.01 behind them they made the two values of a step of 0.01
+    that held no noise, under which a tone still decaying on that offset
+    passed for its noise. A
     background that is not quantised holds values no whole number of their
     smallest distance apart, and a click on an offset is two values whose
     distance the rest of the record is not stored on. Nor does a record
@@ -641,9 +647,12 @@ def _background_step(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> fl
     :param x: The record.
     :param stretch: The samples before its direct sound.
     :return: The step, or ``0.0`` for a record that is not on the grid of
-        its background.
+        its background, or whose background is digital silence.
     """
-    values = np.unique(stretch)
+    held = np.flatnonzero(exactly_nonzero(stretch))
+    if not held.size:
+        return 0.0
+    values = np.unique(stretch[held[0] :])
     distances = np.diff(values)
     if not distances.size:
         return 0.0

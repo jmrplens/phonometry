@@ -791,7 +791,9 @@ directo si todo el registro cae en una rejilla de ese paso, por pocos pasos que
 el pico se alce sobre él: hasta ese ruido, más de la mitad de las muestras
 anteriores al sonido directo pueden caer sobre un offset de un paso, y su
 mediana sola no leería ruido alguno. Un tramo que solo guarda el offset no
-muestra paso alguno, y su ruido se lee nulo. Un tono que aún decae sobre el
+muestra paso alguno, y su ruido se lee nulo. Los ceros exactos puestos antes
+del registro no son valores de su fondo y se dejan fuera. Un tono que aún
+decae sobre el
 offset, 13 dB por encima de él en la última décima parte, tiene una media
 propia y no la del offset, y no se resta nada. Un registro lateral, y cada oído
 de uno binaural, lee su fondo hasta el sonido directo del registro

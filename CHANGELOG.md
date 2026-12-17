@@ -363,6 +363,8 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   it: up to that noise, more than half of the samples there can sit on an
   offset of one step, and a noise read as zero left the offset in. A stretch
   that holds the offset alone shows no step, and its noise is read as zero.
+  Exact zeros put before the record are no value of its background and are
+  left out.
   With an offset 40 dB under the peak of a 1 s decay and noise 80 dB under it,
   4.1.0 read the broadband EDT 16.1 s, flagged valid, where the same record
   without the offset reads 1.00 s, and Ts 0.882 s where it reads 0.066 s; in

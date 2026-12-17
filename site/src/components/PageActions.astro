@@ -221,6 +221,13 @@ const menuId = `page-actions-menu-${variant}`;
 }
 
 <style>
+  /* The actions copy and open a page; on paper they do neither. */
+  @media print {
+    .page-actions {
+      display: none !important;
+    }
+  }
+
   .page-actions {
     position: relative;
     margin-bottom: 1rem;

@@ -1584,12 +1584,14 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 
 		// Printing opens every domain the filter leaves on the page, so the
 		// paper holds the rows the reader chose and not only the headings of
-		// closed sections, and closes again what it opened once the print is
-		// done.
+		// closed sections, and the key with its bases, so the bars on paper
+		// are explained there too; and it closes again what it opened once
+		// the print is done.
+		const key = [...root.querySelectorAll<HTMLDetailsElement>('details.conformance-key, details.key-bases')];
 		let opened: HTMLDetailsElement[] = [];
 		window.addEventListener('beforeprint', () => {
-			opened = sections.filter((section) => !section.hidden && !section.open);
-			for (const section of opened) section.open = true;
+			opened = [...key, ...sections.filter((section) => !section.hidden)].filter((details) => !details.open);
+			for (const details of opened) details.open = true;
 		});
 		window.addEventListener('afterprint', () => {
 			for (const section of opened) section.open = false;
@@ -2783,8 +2785,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			page: conformance-topic;
 		}
 
-		.conformance :is(.conformance-controls, .topic-finder, .conformance-back),
-		.conformance .conformance-key:not([open]) {
+		.conformance :is(.conformance-controls, .topic-finder, .conformance-back) {
 			display: none !important;
 		}
 

@@ -893,8 +893,9 @@ for (const prefix of ['', '/es']) {
 }
 
 // Printed, a topic page is the rows the reader chose, whole: every domain the
-// filter leaves opens before the print and closes after it, the controls are
-// left off the paper, no table is wider than the sheet, and a page printed
+// filter leaves opens before the print and closes after it, and so does the
+// key that explains their bars, the controls and the page actions are left
+// off the paper, no table is wider than the sheet, and a page printed
 // from the dark theme is printed in the light theme's text colours, since
 // paper is white whatever the screen was.
 {
@@ -913,7 +914,9 @@ for (const prefix of ['', '/es']) {
 			const sheet = document.querySelector('[data-conformance-topic]').getBoundingClientRect().right;
 			return {
 				open: sections.every((section) => section.open),
+				key: [...document.querySelectorAll('details.conformance-key, details.key-bases')].map((details) => details.open && getComputedStyle(details).display !== 'none'),
 				controls: getComputedStyle(document.querySelector('[data-controls]')).display,
+				actions: [...document.querySelectorAll('.page-actions')].map((actions) => getComputedStyle(actions).display),
 				clipped: tables.filter((table) => table.scrollWidth > table.clientWidth + 1 || table.getBoundingClientRect().right > sheet + 1).length,
 				text: getComputedStyle(document.querySelector('tr[data-verdict] > td:nth-child(3)')).color,
 				page: getComputedStyle(document.documentElement).page,
@@ -922,15 +925,16 @@ for (const prefix of ['', '/es']) {
 		await page.emulateMediaType('screen');
 		await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
 		const closedAgain = await page.evaluate(() =>
-			[...document.querySelectorAll('details[data-domain-section]')].every((section) => !section.open),
+			[...document.querySelectorAll('details[data-domain-section], details.conformance-key, details.key-bases')].every((section) => !section.open),
 		);
 		await page.close();
 		colours[theme] = got.text;
 		const { text, ...rest } = got;
-		expect(`${path} printed from the ${theme} theme: every domain open, no control, no table past the sheet, landscape, and closed again after`, {
+		expect(`${path} printed from the ${theme} theme: every domain and the key open, no control or page action, no table past the sheet, landscape, and closed again after`, {
 			...rest,
+			actions: [...new Set(rest.actions)],
 			closedAgain,
-		}, { open: true, controls: 'none', clipped: 0, page: 'conformance-topic', closedAgain: true });
+		}, { open: true, key: [true, true], controls: 'none', actions: ['none'], clipped: 0, page: 'conformance-topic', closedAgain: true });
 	}
 	expect(`${path}: printed from the dark theme, the text is the colour it is printed in from the light one`, colours.dark, colours.light);
 }

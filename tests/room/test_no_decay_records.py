@@ -851,7 +851,9 @@ def test_the_strength_of_a_gated_decay_is_that_of_the_decay(depth_db: float) -> 
     """
     x, _, never_gated = gated(depth_db)
     with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
+        # A gate 20 dB down leaves less than the 30 dB of decay A.2.1 asks
+        # the integral to reach, which the strength says.
+        warnings.filterwarnings("ignore", message="'ir' has a band that decays less")
         strength = room.sound_strength(x, fs=FS, reference_level=0.0, limits=None)
         reference = room.sound_strength(
             never_gated, fs=FS, reference_level=0.0, limits=None

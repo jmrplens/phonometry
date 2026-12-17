@@ -1405,6 +1405,7 @@ def record_verdict(
     :return: What was measured, with its verdict; one decay for a record
         that ends in separate arrivals (:func:`ends_in_arrivals`), which
         :func:`integrate` reads whole.
+    :raises TypeError: if *x* is not an array of ``float64``.
     """
     if ends_in_arrivals(x, onset):
         return Verdict()

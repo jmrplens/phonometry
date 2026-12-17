@@ -475,16 +475,17 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   Each band also reads no decay time where its own T20 or T30
   range is that of a steady sound that stops, and the tail of 5.3.3 is added
   only where the band still follows its decay line where the record ends. A
-  direct sound held flat, or a start found on an artefact before the direct
-  sound, reads as a steady sound; the warning asks for `onset_time_s`. Over
+  direct sound held flat reads as a steady sound. A start found on an
+  artefact before the direct sound reads, as in 4.1.0, as the direct sound
+  of a hall whose first reflections come that much later, which the record
+  cannot tell it from: pass `onset_time_s`. Over
   438 analyses of decays of 0.3 s to 2.5 s with noise from 25 dB to 80 dB
   under their peak or none, cut decays, damped modes and image-source
   responses with no background, and a measured chapel, these rules leave
   every decay time flagged valid as it was and turn 156 flagged invalid into
   NaN. They do take decay times flagged valid from some sound decays, which
   now read none: the broadband T20 and T30 of a direct sound held flat for
-  12 ms, and those of a decay whose start was found on an artefact before
-  its direct sound; T20 of a decay gated less than 35 dB down and T30 of one
+  12 ms; T20 of a decay gated less than 35 dB down and T30 of one
   gated less than 50 dB down; and T20 and T30 of a response of 3 orders of
   image sources heard over a background, which ends on its last reflection
   far over it and is read as a decay that stops: 4.1.0 read T20 0.110 s and
@@ -519,12 +520,27 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   background, by a burst as loud as it or up to 15 dB louder read
   broadband EDT 10 s to 400 s in 4.1.0, flagged valid, and now reads none.
   A burst 20 dB or more louder can be taken for the direct sound, and its
-  own decay is read then. The direct sound is itself such an earlier sound
-  when it rings for longer than the window and meets the background before
-  the tail arrives: a response of T = 1 s through a 40 Hz to 16 kHz
+  own decay is read then. The direct sound of a hall, the 10 ms to 200 ms
+  before its first reflections and its reverberation are one response. A
+  measuring chain leaves the direct sound ringing at
+  its own rate, 60 dB in 72 ms for the 40 Hz edge of a band-pass of the
+  fourth order, and over a background 70 dB or more down that ring meets
+  the background before the first reflections arrive; it is told from a
+  decay by its 5.3.3 line, which passes 10 dB or more under its maximum
+  and falls over twice as fast as the decay that follows, the factor of
+  ISO 3382-1:2009, 7.3. A response of T = 1 s through a 40 Hz to 16 kHz
   band-pass, with 80 ms of silence after its direct sound, over a
-  background 80 dB down, reads no decay time, where 4.1.0 read T20 1.02 s.
-  Of 400 records of noise falling
+  background 80 dB down, reads T20 1.02 s broadband, as 4.1.0 did. The gap
+  is no steady
+  sound either: where the record falls silent inside the first 10 dB of
+  its curve, the question is asked of the sound that follows the silence.
+  Nor is the reverberation of a hall heard 10 dB to 15 dB over its
+  background after a strong direct sound a set of separate arrivals. Of
+  960 responses of T = 0.5 s to 3 s with 10 ms to 200 ms between the direct
+  sound and a tail that holds a tenth to a hundred times its energy,
+  through that band-pass or not, over backgrounds 50 dB to 90 dB down,
+  each reads every decay time as without the reading of its broadband
+  response. Of 400 records of noise falling
   60 dB in 5 ms, 6 to 8 fall their first 5 dB over twice as fast as the rest
   and read as separate arrivals. `decay_curve` gives on its early curve
   the level the early decay time keeps clear of. Some records are still read
@@ -539,7 +555,13 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   fitted to is not told from the early part of a louder sound after it, as
   8 orders of image sources followed 0.3 s to 1.2 s later by a burst 15 dB
   louder, over a background 50 dB under the burst, show, reading broadband
-  EDT 26 s to 394 s and T20 0.042 s, flagged valid; and two classes of record, not
+  EDT 26 s to 394 s and T20 0.042 s, flagged valid; a response whose
+  direct sound stands 10 dB or more over what follows it within the window,
+  followed once it has met its background by a sound that falls over twice
+  as slowly, is not told from the direct sound of that sound, as T = 0.15 s
+  with its direct sound 10 dB over its tail and, 0.5 s later, a decay of
+  T = 1 s 10 dB louder show, reading broadband EDT 7.6 s, T20 1.00 s and
+  T30 1.01 s, flagged valid; and two classes of record, not
   single records, still read as a decay, or as a decay that stops: a
   response of separate impulses repeated and stopped, as 18 of 24 responses
   of image sources repeated every 3 ms or 5 ms do, 4 orders every 3 ms for

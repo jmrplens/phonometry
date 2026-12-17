@@ -905,10 +905,12 @@ def test_an_artefact_before_the_direct_sound_is_not_the_onset(burst_db: float) -
     ISO 3382-1:2009, A.3.4 puts the start where the signal "first rises
     significantly above the background but is more than 20 dB below the
     maximum". A burst 15 dB under the maximum is within the threshold and
-    does become the start: C80 of the 1 kHz octave falls 18 dB. From that
-    start the broadband curve keeps its level for the 200 ms of background
-    before the direct sound and then falls, as a steady sound that stops
-    does: no decay time is read, and the warning asks for onset_time_s.
+    does become the start: C80 of the 1 kHz octave falls 18 dB, and the
+    early decay time, read from that start through the 200 ms of background
+    before the direct sound, is twice as long. The record cannot tell the
+    burst from the direct sound of a hall whose first reflections come
+    200 ms later, so it is read as that response: T20 and T30, which start
+    5 dB down, stay where the true start puts them.
     """
     rng = np.random.default_rng(5)
     n, pre = 3 * FS, FS // 2
@@ -928,13 +930,11 @@ def test_an_artefact_before_the_direct_sound_is_not_the_onset(burst_db: float) -
     assert_same(room.room_parameters(burst, FS, limits=(990.0, 1010.0)), reference)
     loud = record.copy()
     loud[early : early + 48] += 10.0 ** (-15.0 / 20.0) * shape / np.abs(shape).max()
-    with (
-        pytest.warns(room.RoomAcousticsWarning, match="pass onset_time_s"),
-        pytest.warns(room.RoomAcousticsWarning, match="noise power was taken"),
-    ):
-        moved = room.room_parameters(loud, FS, limits=(990.0, 1010.0))
+    moved = room.room_parameters(loud, FS, limits=(990.0, 1010.0))
     assert moved.c80[0] < reference.c80[0] - 10.0
-    assert np.all(np.isnan([moved.edt, moved.t20, moved.t30]))
+    assert float(moved.edt[0]) == pytest.approx(2.0 * float(reference.edt[0]), rel=0.02)
+    assert float(moved.t20[0]) == pytest.approx(float(reference.t20[0]), rel=0.001)
+    assert float(moved.t30[0]) == pytest.approx(float(reference.t30[0]), rel=0.001)
 
 
 # ---------------------------------------------------------------------------

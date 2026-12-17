@@ -196,8 +196,8 @@ def _exact_check(document: dict) -> dict:
 def test_a_closed_form_exact_to_machine_rounding_reads_exact(head: dict) -> None:
     """Its digits are the CPU's: the comment prints the word, and no share."""
     check = _exact_check(_copy(head))
-    assert cpr._deviation(check) == "exact (machine rounding)"
-    assert "| exact (machine rounding) |  |" in cpr._row(check)
+    assert cpr._deviation(check) == "exact"
+    assert "| exact |  |" in cpr._row(check)
 
 
 def test_a_closed_form_that_stays_exact_has_not_moved(head: dict) -> None:

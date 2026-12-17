@@ -416,8 +416,8 @@ def conformance_section(
         "full precision before any rounding. A closed form whose computation "
         "has no error of method is judged at machine rounding, 32 times the "
         "spacing of doubles at the size of its operands: within it the range "
-        "is the closed-form value alone, the deviation reads exact (machine "
-        "rounding) and Used is blank. One with an error of method is judged at "
+        "is the closed-form value alone, the deviation reads exact and Used is "
+        "blank. One with an error of method is judged at "
         "the bound of that error, whose size and source the basis names, plus "
         "machine rounding. <b>Basis</b> says where the limit comes from.</sub>",
         "",

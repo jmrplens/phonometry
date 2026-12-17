@@ -903,6 +903,100 @@ print(sparse.d50.round(3))                # [0.8 0.8 0.8]
 print(sparse.t20)                         # [nan nan nan]: dos impulsos no son un decaimiento
 ```
 
+**Cuando la respuesta no contiene un decaimiento.** Una curva de decaimiento
+es el decaimiento del nivel "after the sound source has stopped"
+(ISO 3382-1:2009, 3.1), y el registro sigue hasta "the final background
+level following the decay" (4.2.2.3). Un registro de ráfagas, de un sonido
+estacionario, de un decaimiento con un segundo sonido detrás o de un
+decaimiento cortado antes de llegar a su fondo no contiene ese decaimiento,
+o no solo uno, y una recta ajustada a él no es un tiempo de decaimiento: en
+4.1.0 un tono de 1 kHz de 1 s detenido en su fondo daba en banda ancha EDT
+6,34 s, T20 1,56 s y T30 1,47 s, marcados válidos, que es la curva de
+cualquier sonido estacionario que se detiene, 6,34, 1,56 y 1,47 veces su
+duración. La respuesta de banda ancha se lee una vez para todo el registro,
+desde el sonido directo, suavizada con los 10 ms de una recta de banda
+ancha y frente al ruido de su última décima parte, y un
+`RoomAcousticsWarning` dice lo que encuentra:
+
+- **Un sonido estacionario que se detiene.** Su curva, del sonido directo
+  hasta 10 dB por debajo, la describe mejor la curva de una potencia
+  constante que se detiene, $10\lg((\tau - t)/(\tau - t_0))$, que una
+  recta. No se lee ningún tiempo de decaimiento en ninguna banda. T20 y T30
+  se van con el EDT: empiezan 5 dB por debajo, dentro de la caída de ese
+  sonido, y leídos retirando solo el EDT, un ruido de 3 s oído en una sala
+  de $T$ = 2 s daba un T20 un 85 % más largo, marcado válido. Un sonido
+  directo plano durante 12 ms se lee también así, y lo mismo un inicio
+  encontrado en un artefacto anterior al sonido directo cuando lo que hay
+  entre ambos mantiene su nivel; en ese caso, pasa `onset_time_s`. Las
+  ráfagas que separa el silencio digital se leen cada una del mismo modo.
+- **Llegadas separadas.** La respuesta sobresale 25 dB o más de su fondo,
+  sitio para una recta de 5.3.3, y ninguna parte cae durante más tiempo
+  que la ventana de 10 ms en torno a una llegada, donde un decaimiento que
+  esa ventana puede mostrar tarda más. No se lee ningún tiempo de
+  decaimiento ni se añade cola.
+- **Un sonido después del decaimiento.** Un sonido, de más de una muestra,
+  que empieza después de que la recta de 5.3.3 del decaimiento haya
+  alcanzado el fondo, o tras un silencio digital del que el registro sale
+  10 dB más alto. El registro no puede saber si pertenece a la respuesta,
+  así que no se lee ningún tiempo de decaimiento a menos de 10 dB de la
+  energía que contiene. Un clic de una muestra es una llegada y no mueve
+  nada.
+- **Un decaimiento que se detiene por encima de su fondo.** Su sonido se
+  detiene cuando su recta aún está 10 dB o más por encima del fondo: una
+  puerta o una interrupción. El registro se lee como uno que termina ahí:
+  la integral de cada banda llega hasta el corte menos el ruido, y la cola
+  de 5.3.3 continúa desde el corte la recta de la propia banda. El fondo
+  posterior al corte deja entonces de cambiar nada. No se lee ningún tiempo
+  de decaimiento a menos de 10 dB del decaimiento que le falta al registro
+  tras el corte, así que T20 necesita 35 dB por encima del corte y T30 de
+  45 dB a 50 dB; un decaimiento de $T$ = 1 s cortado 20 dB por debajo sobre
+  un suelo 70 dB por debajo daba en 4.1.0 un T20 un 24 % y un T30 un 31 %
+  más cortos, y ahora no da ninguno. El aviso solo aparece donde eso
+  retiene un tiempo de decaimiento o una banda descansa sobre una cola
+  extrapolada.
+
+C50, C80, D50 y $T_\mathrm{S}$ son en cada caso las integrales del propio
+registro, Ecuaciones (A.10), (A.11) y (A.13), que no necesitan un
+decaimiento, con el ruido restado donde el registro termina en su fondo; un
+sonido estacionario de un segundo da $C_{80}$ = −10,6 dB. Cada banda se
+pregunta además si su propio rango de T20 o de T30 lo describe mejor un
+sonido estacionario que se detiene que una recta, y en ese caso no lee
+ningún tiempo de decaimiento; y la cola C solo se añade donde la banda
+sigue su recta al terminar el registro, no donde su última ventana queda
+10 dB o más por debajo, que ha dejado de decaer a lo largo de ella. Los
+decaimientos sonoros se leen como antes: un hueco de ceros exactos del que
+el registro sale a menos de 10 dB, los huecos entre reflexiones tempranas,
+los clics de una muestra y el largo tren de una respuesta de fuentes imagen
+dejan cada tiempo de decaimiento en su sitio.
+
+```python
+import warnings
+# `np`, `fs` y `room` son los imports del primer bloque.
+t = np.arange(int(0.030 * fs)) / fs
+burst = np.sin(2 * np.pi * 1000.0 * t)          # 30 ms de un tono de 1 kHz
+record = np.zeros(2 * fs)
+for start, height in ((0.05, 1.0), (0.25, 0.5), (0.55, 0.25)):
+    record[int(start * fs) : int(start * fs) + burst.size] += height * burst
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    bursts = room.room_parameters(record, fs, limits=(500.0, 2000.0))
+print(bursts.edt, bursts.t30)             # [nan nan nan] [nan nan nan]
+print(bursts.d50.round(3))                # [0.762 0.762 0.762]: 1 / (1 + 0,25 + 0,0625)
+print(bursts.c80.round(2))                # [5.05 5.05 5.05] dB
+print(str(caught[0].message)[:27])        # The response holds no decay
+```
+
+Un registro se sigue leyendo mal. Un par de impulsos deconvolucionado de un
+barrido sin ningún ruido da en banda ancha un EDT de 14,5 s y un T30 de
+2,1 s, marcados válidos (4.1.0 daba 18,2 s y 2,2 s). La causa no es el
+suelo de la deconvolución, 105 dB y más por debajo del pico: el barrido
+limita los dos impulsos a 20 Hz–20 kHz, y sus faldas contienen −27 dB de la
+energía entre las llegadas y −36 dB desde 20 muestras después de la
+segunda, una caída a la que no llega ningún umbral de silencio digital y que
+se lee como un decaimiento. El mismo par medido con un fondo
+80 dB bajo su pico se lee como llegadas separadas.
+
 Todo el balance cabe en un dibujo, y lo que el ruido sigue moviendo en otro.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range.svg" alt="Nivel frente al tiempo de una respuesta al impulso filtrada en una banda: el pico en 0 dB, la respuesta al impulso al cuadrado cayendo como una recta, una meseta horizontal de ruido de fondo en menos 55 decibelios, una acotación vertical entre ambos etiquetada INR, el cruce de la recta ajustada con la estimación de ruido marcado como punto de truncado y la región posterior sombreada como cola compensada, y a la derecha una regla apilada con las ventanas de evaluación de EDT, T20 y T30, cada una con una prolongación rayada de margen de 15 decibelios y los umbrales de indicador de 35, 46 y 54 decibelios marcados frente a la acotación de INR" width="92%" />

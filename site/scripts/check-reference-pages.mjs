@@ -50,7 +50,7 @@
 // second table of a page on that table, not on the panel above the first.
 //
 // Usage: node scripts/check-reference-pages.mjs [--base http://localhost:4321]
-import { catalogueSlugs } from '../src/data/topics.mjs';
+import { catalogueSlugs, conformanceTopicIds } from '../src/data/topics.mjs';
 import { BASE_PATH, baseFrom, createExpect, launchBrowser } from './shared/audit.mjs';
 
 const BASE = baseFrom();
@@ -458,6 +458,56 @@ for (const prefix of ['', '/es']) {
 			if (bytes > REPORT_PAGE_CEILING) heavy.push(`${path} ${bytes} B`);
 		}
 		expect(`${index}: no page of the report is over ${REPORT_PAGE_CEILING} bytes (${pages.length} pages)`, heavy, []);
+	}
+}
+
+// A figure breaks only where it has a space. A column too narrow for its
+// figures, with the cells free to break anywhere, cut "-0.000000000971" into
+// "-0.0000000009" over "71", which reads as two numbers. Every figure cell of
+// every topic page and of the closest table, every section open, at the two
+// desktop widths, in both languages: a line that starts between two
+// characters of which neither is a space, next to a digit, is a figure cut.
+const figureBreaks = () => {
+	const cut = [];
+	const cells = document.querySelectorAll(
+		'.conformance-domain td:nth-child(4), .conformance-domain td:nth-child(5), .conformance-closest td:first-child, .conformance-closest td:nth-child(4)',
+	);
+	const range = document.createRange();
+	for (const cell of cells) {
+		const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			const text = node.textContent ?? '';
+			range.selectNodeContents(node);
+			// A text on one line has nothing to look at.
+			if (new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size < 2) continue;
+			let top = null;
+			for (let i = 0; i < text.length; i += 1) {
+				range.setStart(node, i);
+				range.setEnd(node, i + 1);
+				const box = range.getClientRects()[0];
+				if (!box) continue;
+				if (top !== null && box.top > top + 3 && !/\s/.test(text[i - 1] + text[i]) && /\d/.test(text[i - 1] + text[i])) {
+					cut.push(`${text.trim().slice(0, 40)} | before "${text.slice(i, i + 8)}"`);
+				}
+				top = box.top;
+			}
+		}
+	}
+	return cut;
+};
+
+for (const prefix of ['', '/es']) {
+	for (const path of [`${prefix}/reference/conformance/`, ...conformanceTopicIds.map((topic) => `${prefix}/reference/conformance/${topic}/`)]) {
+		const page = await open(path);
+		await page.evaluate(() => {
+			for (const details of document.querySelectorAll('details')) details.open = true;
+		});
+		for (const width of [1440, 1280]) {
+			await page.setViewport({ width, height: 900 });
+			const cut = await page.evaluate(figureBreaks);
+			expect(`${path} at ${width} px: no figure breaks between two of its characters`, cut.slice(0, 5), []);
+		}
+		await page.close();
 	}
 }
 

@@ -415,19 +415,40 @@ const typeset = (text: string) =>
 
 /**
  * What a row prints of its window, its computed value and its deviation, set
- * as the page sets numbers; a label a check wrote is printed as written.
+ * as the page sets numbers; a label a check wrote is printed as written, and
+ * said to be one (`rangeLabel`, `computedLabel`), since it is in English on
+ * the Spanish page too.
  */
 function shownOf(check: (typeof checks)[number]) {
-	const range =
-		check.range === undefined && check.expected.label !== undefined ? rangeText(check) : typeset(rangeText(check));
-	const computed = check.computed.label !== undefined && !(isExact(check) && check.range !== undefined)
-		? computedText(check)
-		: typeset(computedText(check));
+	const rangeLabel = check.range === undefined && check.expected.label !== undefined;
+	const range = rangeLabel ? rangeText(check) : typeset(rangeText(check));
+	const computedLabel = check.computed.label !== undefined && !(isExact(check) && check.range !== undefined);
+	const computed = computedLabel ? computedText(check) : typeset(computedText(check));
 	const deviation =
 		isExact(check) || check.tolerance === undefined || check.deviation.value === undefined
 			? deviationText(check)
 			: typeset(deviationText(check));
-	return { range, computed, deviation };
+	return { range, rangeLabel, computed, computedLabel, deviation };
+}
+
+/**
+ * A figure line in pieces, the words that would be cut marked whole. A cell
+ * breaks a word that does not fit its column anywhere, which a long
+ * identifier needs and a number must not have: "-0.0000000009" over "71"
+ * reads as two numbers. The browser also breaks after any hyphen, which cuts
+ * "1.9e-08" and "rows 134-149" in two. A word of up to 20 characters that
+ * holds a digit and is either long or hyphenated is set unbroken (`.nobr`);
+ * the line still breaks at its spaces, and a longer word, an identifier, as
+ * the cell lets it.
+ */
+function figure(text: string) {
+	return text
+		.split(/(\s+)/)
+		.filter((piece) => piece !== '')
+		.map((piece) => ({
+			text: piece,
+			whole: piece.length <= 20 && /\d/.test(piece) && (piece.length >= 8 || /\d-|-\d/.test(piece)),
+		}));
 }
 
 /**
@@ -947,14 +968,16 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 							<tr data-verdict={row.check.verdict}>
 								<td>
 									<b>{percent(row.used)}</b>
-									<div>{shown.deviation}</div>
+									<div>{figure(shown.deviation).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}</div>
 								</td>
 								<td><a href={rowHref(row)}>{row.check.reference.cite}</a></td>
 								<td lang={english}>{row.check.quantity}</td>
 								<td>
-									{shown.range}
+									{shown.rangeLabel && english ? <span lang={english}>{figure(shown.range).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}</span> : figure(shown.range).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}
 									{bar && <span class={bar.classes} style={bar.style}></span>}
-									{shown.computed !== shown.range && <div>{shown.computed}</div>}
+									{shown.computed !== shown.range && (
+										<div lang={shown.computedLabel ? english : undefined}>{figure(shown.computed).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}</div>
+									)}
 								</td>
 								<td>{basisText(row.check)}</td>
 							</tr>
@@ -1117,7 +1140,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 						</span>
 					</summary>
 				<table>
-					<caption class="visually-hidden">{domain.title}</caption>
+					<caption class="visually-hidden" lang={english}>{domain.title}</caption>
 					<thead>
 						<tr>
 							<th scope="col">{t.status}</th>
@@ -1185,7 +1208,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 												{document.clause && (
 													<Fragment>
 														{' '}
-														<span class="clause">{document.clause}</span>
+														<span class="clause" lang={english}>{document.clause}</span>
 													</Fragment>
 												)}{' '}
 											</span>
@@ -1193,18 +1216,20 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 									</td>
 									<td lang={english}>{row.check.quantity}</td>
 									<td>
-										{shown.range}
+										{shown.rangeLabel && english ? <span lang={english}>{figure(shown.range).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}</span> : figure(shown.range).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}
 										{row.check.range && row.check.expected.label && (
 											<Fragment>
 												{' '}
-												<small lang={english}>{row.check.expected.label}</small>
+												<small lang={english}>{figure(row.check.expected.label).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}</small>
 											</Fragment>
 										)}
 										{bar && <span class={bar.classes} style={bar.style}></span>}
-										{shown.computed !== shown.range && <div>{shown.computed}</div>}
+										{shown.computed !== shown.range && (
+											<div lang={shown.computedLabel ? english : undefined}>{figure(shown.computed).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}</div>
+										)}
 									</td>
 									<td>
-										<div>{shown.deviation}</div>
+										<div>{figure(shown.deviation).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}</div>
 										{!isExact(row.check) && <b>{percent(row.used)}</b>}
 										{share !== undefined && (
 											<Fragment>
@@ -1489,7 +1514,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 
 	/* Wide: one table, the same shares in every domain, so the columns stand
 	   still from one section to the next. The fixed columns add up to
-	   46.5rem and the quantity takes what is left. Its heading stays under
+	   47.75rem and the quantity takes what is left. Its heading stays under
 	   the site's bar while its rows scroll past. */
 	@container report (min-width: 52rem) {
 		.conformance-domain table {
@@ -1509,7 +1534,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		}
 
 		.conformance-domain th:nth-child(5) {
-			width: 7.5rem;
+			width: 8.75rem;
 		}
 
 		.conformance-domain th:nth-child(6) {
@@ -1541,7 +1566,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		}
 
 		.conformance-closest th:nth-child(1) {
-			width: 6.5rem;
+			width: 8rem;
 			text-align: end;
 		}
 
@@ -2164,6 +2189,32 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 	   link to one check can see which row answered. */
 	.conformance tr:target td {
 		background: var(--sl-color-accent-low);
+	}
+
+	/* A number set whole (see `figure` above). */
+	.conformance .nobr {
+		white-space: nowrap;
+	}
+
+	/* On that colour the quiet grey of a clause or a note falls under 4.5:1
+	   in the dark theme; the next grey up holds it in both. */
+	.conformance tr:target :is(small, .clause, .relation) {
+		color: var(--sl-color-gray-2);
+	}
+
+	/* A link to a row or a domain lands below what stays pinned over it. The
+	   root's scroll padding clears the site's bar; this clears the rest: the
+	   controls of a topic page, once it has them (`--conformance-sticky-top`
+	   less the bar), and, over a wide table, the heading of its columns. */
+	.conformance-domain,
+	.conformance-domain tr[id] {
+		scroll-margin-top: calc(var(--conformance-sticky-top, var(--sl-nav-height)) - var(--sl-nav-height));
+	}
+
+	@container report (min-width: 52rem) {
+		.conformance-domain tr[id] {
+			scroll-margin-top: calc(var(--conformance-sticky-top, var(--sl-nav-height)) - var(--sl-nav-height) + 2.25rem);
+		}
 	}
 
 	/* A filtered-out row is a `<tr hidden>`, and a reset that gives `tr` an

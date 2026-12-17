@@ -573,7 +573,7 @@ def test_a_closed_form_exact_to_machine_rounding_shows_its_value_alone() -> None
     assert window["lower"] < window["centre"] < window["upper"]
     assert words.used_text(row) == ""
     assert metrics.utilisation(row) is None
-    assert words.basis_text(row) == "closed form, exact to machine rounding"
+    assert words.basis_text(row) == "closed form, machine rounding"
 
 
 def test_a_closed_form_with_an_error_of_method_names_its_bound() -> None:

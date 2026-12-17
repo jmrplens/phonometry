@@ -68,6 +68,10 @@ broadband response, once for all its bands (:func:`record_verdict`): ISO
 4.2.2.3 asks the record to end in the background that follows the decay. A
 steady sound that stops, whose curve keeps its level and then falls, and
 separate arrivals with no decay between them read no decay time in any band.
+One sound that falls within the smoothing window and keeps its rate is a
+decay as short as that, and the reflections of a response computed from
+image sources, heard over a background, are neither a steady sound nor a
+decay that stops.
 A sound that starts again after the decay has met its background, and a
 decay that stops above its background, read decay times only 10 dB clear of
 what the later sound holds or of the decay the record lacks; the second is
@@ -960,6 +964,19 @@ _STEADY_CURVE_CLEAR_DB = _EDT_LOWER_DB - TRUST_MARGIN_DB
 _STEADY_MIN_POINTS = 3
 
 
+def _keeps_its_rate(rate_kept: float) -> bool:
+    """Whether a fall keeps the rate it starts with, as a decay does.
+
+    Within the factor of two either way by which the rate of the tail of a
+    decay is taken for that of its line or not (:data:`_LATE_RATE_BOUNDS`),
+    here the line over the fall against its first 5 dB (:func:`_rate_kept`).
+    """
+    if math.isnan(rate_kept):
+        return False
+    lowest, highest = _LATE_RATE_BOUNDS
+    return bool(lowest <= settled(rate_kept) <= highest)
+
+
 @dataclass(frozen=True)
 class Verdict:
     """What the broadband response says of the decay of a record (A.3.4).
@@ -980,6 +997,11 @@ class Verdict:
         does so, from 5 dB under its maximum to 10 dB over the noise; ``-1``
         where none falls that far.
     :ivar window: Samples of the smoothing window.
+    :ivar falling: How many stretches fall over that part.
+    :ivar rate_kept: Rate of the fall of the only stretch that falls over
+        the rate of its first 5 dB (:func:`_rate_kept`): 1 for a decay,
+        which keeps its rate. NaN where it was not asked: more or fewer
+        than one stretch falls, or one falls for longer than the window.
     :ivar spans: ``(first, last)`` samples of the record of each sound that
         starts after the decay has met its background.
     :ivar resumes: Seconds from the direct sound at which the first of them
@@ -996,6 +1018,8 @@ class Verdict:
     peak_over_noise: float = 0.0
     longest_fall: int = -1
     window: int = 1
+    falling: int = 0
+    rate_kept: float = math.nan
     spans: tuple[tuple[int, int], ...] = ()
     resumes: float = math.nan
     lacking: float = -math.inf
@@ -1007,7 +1031,10 @@ class Verdict:
 
         - ``"steady"``: the start of its curve is a steady sound that stops;
         - ``"arrivals"``: a stretch stands :data:`_ARRIVALS_OVER_NOISE_DB`
-          over the noise and none falls for longer than the window;
+          over the noise, none falls for longer than the window, and they
+          are not one sound that falls as a decay does: none falls at all,
+          two or more do, or the one that does keeps no rate
+          (:func:`_keeps_its_rate`);
         - ``"resounds"``: a sound starts after the decay has met its
           background;
         - ``"stopped"``: its sound stops above its background;
@@ -1015,10 +1042,12 @@ class Verdict:
         """
         if self.steadiness > 0.0:
             return "steady"
+        one_decay = self.falling == 1 and _keeps_its_rate(self.rate_kept)
         if (
             10.0 * math.log10(max(self.peak_over_noise, _TINY))
             >= _ARRIVALS_OVER_NOISE_DB
             and self.longest_fall <= self.window
+            and not one_decay
         ):
             return "arrivals"
         if self.spans:
@@ -1134,6 +1163,111 @@ def _fall(part: _Part, smoothed: NDArray[np.float64], noise: float) -> int:
     return int(fitted[-1] - fitted[0]) if fitted.size else -1
 
 
+def _sound_start(part: _Part, segment: NDArray[np.float64], window: int) -> int:
+    """Sample at which the sound of a stretch starts.
+
+    The first sample of the squared response the stretch was smoothed from
+    that lies within :data:`ONSET_BELOW_PEAK_DB` of its maximum there, as
+    the direct sound of the record is found (A.3.4). The stretch itself
+    starts a window earlier, where the window first reaches that sound.
+    """
+    held = segment[part.start : part.stop + window - 1]
+    threshold = float(np.max(held)) * 10.0 ** (-ONSET_BELOW_PEAK_DB / 10.0)
+    return part.start + int(np.argmax(held >= threshold))
+
+
+def _rate_kept(
+    part: _Part,
+    smoothed: NDArray[np.float64],
+    segment: NDArray[np.float64],
+    window: int,
+    fs: float,
+    noise: float,
+) -> float:
+    """Rate of the fall of a stretch over the rate of its first 5 dB.
+
+    The window averages the samples ahead of it. From the start of a sound
+    no longer than the window, the smoothed response is the energy that
+    sound still holds, over the window: its own backward integral. A decay
+    keeps its rate there, as the mean of an exponential over a window is
+    the same exponential whatever its length: the line 5.3.3 fits, from
+    5 dB under the level at the start of the sound to 10 dB over the noise,
+    has the rate at which the curve fell those first 5 dB. A sound that
+    keeps its level and stops falls them late and then at once, on
+    10 lg((tau - t)/tau), the edge of the window: its line is several
+    times as steep as its start. One arrival falls them in a sample, and
+    what rings after it is many times slower; so do two arrivals inside one
+    window when the first holds over two thirds of their energy. Two of
+    like height that ring as one sound are not told from a decay of that
+    length.
+
+    :param part: The stretch.
+    :param smoothed: The smoothed squared response.
+    :param segment: The squared response it was smoothed from.
+    :param window: Samples of the smoothing window.
+    :param fs: Sample rate in Hz.
+    :param noise: Noise power.
+    :return: The slope of the line over the slope from the start of the
+        sound (:func:`_sound_start`) to its first sample 5 dB down, 1 for a
+        decay; NaN where the fall holds fewer than three samples, the edge
+        of one arrival.
+    """
+    curve = smoothed[_sound_start(part, segment, window) : part.stop]
+    if curve.size < _STEADY_MIN_POINTS:
+        return _NAN
+    levels = 10.0 * np.log10(np.maximum(curve, _TINY))
+    levels -= levels[0]
+    floor = _level_db(noise) + TRUST_MARGIN_DB - _level_db(float(curve[0]))
+    fitted = np.flatnonzero((levels <= -_LINE_START_BELOW_PEAK_DB) & (levels >= floor))
+    if fitted.size < _STEADY_MIN_POINTS:
+        return _NAN
+    first, last = int(fitted[0]), int(fitted[-1])
+    times = np.arange(first, last + 1, dtype=np.float64) / fs
+    slope, _, _ = _line(times, levels[first : last + 1])
+    if math.isnan(slope):
+        return _NAN
+    return slope * float(times[0]) / float(levels[first])
+
+
+def _between_arrivals(power: NDArray[np.float64], noise: float) -> bool:
+    """Whether a stretch of a response is at its background most of the time.
+
+    A sound that fills a stretch stands over the background in every
+    sample of it. Separate arrivals, a direct sound and reflections as a
+    response computed from image sources holds them, leave the record at
+    its background between them, as they leave it at exact zeros where
+    there is none (:func:`mostly_silence`). The median of the squared
+    samples tells the two apart whatever the arrivals hold: read as the
+    power of a noise (:data:`_MEDIAN_OVER_MEAN_OF_SQUARE`), it is that of
+    the sound where the sound fills more than half of the samples, and that
+    of the background where the background does. The stretch is between
+    arrivals when both hold, by the margin a sound is told from what is not
+    it (:data:`~phonometry.room._shared.TRUST_MARGIN_DB`):
+
+    - that median power does not stand 10 dB over the noise, the level a
+      stretch sounds from (:func:`_sound_parts`): most samples are at the
+      background;
+    - the mean power of the stretch stands 10 dB or more over it: what the
+      stretch holds is not in those samples. A sound that fills a stretch
+      barely over its background meets the first condition alone, and a
+      decay meets neither while it stands 20 dB over the noise nor the
+      second under that: the mean of an exponential that falls S dB lies
+      10 lg(10^(S/20) (1 - 10^(-S/10)) / (0.23 S)) over its median, 3.3 dB
+      for S = 20 dB.
+
+    :param power: The squared samples of the stretch.
+    :param noise: Noise power of the record.
+    :return: Whether the stretch holds separate arrivals with the
+        background between them; never where the record holds no noise.
+    """
+    if not power.size:
+        return False
+    margin = 10.0 ** (TRUST_MARGIN_DB / 10.0)
+    typical = float(np.median(power)) / _MEDIAN_OVER_MEAN_OF_SQUARE
+    mean = float(np.mean(power))
+    return bool(typical < noise * margin and mean >= typical * margin)
+
+
 def _steady_gain(
     times: NDArray[np.float64],
     levels: NDArray[np.float64],
@@ -1193,7 +1327,9 @@ def _steady_gain(
     return line_error - min(float(errors[best]), float(found.fun))
 
 
-def _curve_steadiness(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
+def _curve_steadiness(
+    x: NDArray[np.float64], fs: float, onset: Onset
+) -> tuple[float, int]:
     """How much better a steady sound describes the start of a broadband curve.
 
     The curve the broadband early decay time is read from (A.2.2), from the
@@ -1206,8 +1342,9 @@ def _curve_steadiness(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
     :param x: The record, its offset taken off.
     :param fs: Sample rate in Hz.
     :param onset: Where the direct sound starts.
-    :return: The gain of :func:`_steady_gain`; ``-inf`` where the curve does
-        not fall 10 dB over three samples or more.
+    :return: The gain of :func:`_steady_gain`, ``-inf`` where the curve does
+        not fall 10 dB over three samples or more; and the samples from the
+        direct sound to the first one 10 dB down.
     """
     q = x * x
     integration = integrate(
@@ -1225,13 +1362,14 @@ def _curve_steadiness(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
     first = int(np.searchsorted(times, 0.0))
     reached = np.flatnonzero(levels[first:] <= _EDT_LOWER_DB)
     if not reached.size or int(reached[0]) + 1 < _STEADY_MIN_POINTS:
-        return -math.inf
+        return -math.inf, 0
     last = first + int(reached[0])
     span_times, span_levels = times[first : last + 1], levels[first : last + 1]
     slope, intercept, _ = _line(span_times, span_levels)
     if math.isnan(slope):
-        return -math.inf
-    return _steady_gain(span_times, span_levels, slope, intercept, float(times[0]))
+        return -math.inf, 0
+    gain = _steady_gain(span_times, span_levels, slope, intercept, float(times[0]))
+    return gain, last - first + 1
 
 
 def _silent_runs(silent: NDArray[np.bool_]) -> list[tuple[int, int]]:
@@ -1285,7 +1423,7 @@ def _sounds_steadiness(
         if last - first <= window:
             return -math.inf
         part = x[onset.index + first : onset.index + last]
-        least = min(least, _curve_steadiness(part, fs, Onset(0, 0, math.inf)))
+        least = min(least, _curve_steadiness(part, fs, Onset(0, 0, math.inf))[0])
         if least <= 0.0:
             break
     return least
@@ -1381,21 +1519,44 @@ def record_verdict(
       than by a line (:func:`_curve_steadiness`). Not asked where the record
       ends in a background that holds more than
       :data:`_STEADY_CURVE_CLEAR_DB` of that curve: the curve is then the
-      background's;
+      background's. Nor of a train of separate arrivals that goes on to
+      decay, as the reflections of a response computed from image sources
+      do: a steady sound fills every sample, and there the record is at its
+      background most of the time over those 10 dB
+      (:func:`_between_arrivals`), the smoothed response never meets that
+      background inside them, and the stretch they lie in falls for longer
+      than the window or keeps its rate (:func:`_rate_kept`). A train that
+      holds its level and stops within the window, a buzz, stays a steady
+      sound; and where the smoothed response meets the background inside
+      those 10 dB nothing sounds between the start that was found and the
+      response, which is why the curve keeps its level;
     - **arrivals**: a stretch stands :data:`_ARRIVALS_OVER_NOISE_DB` over
-      the noise, so that 5.3.3 has 10 dB of fall to fit its line to, and
-      none falls over that part for longer than the window: every fall is
-      the edge of the window around an arrival, as a decay of T falls those
-      10 dB in T/6;
+      the noise, so that 5.3.3 has 10 dB of fall to fit its line to, none
+      falls over that part for longer than the window, and they are not one
+      sound that falls as a decay does. Where no stretch falls over that
+      part, each is one sample and offers no line; where two or more do,
+      they are separate sounds with the background between them and no
+      decay from one to the next. One alone is asked whether it keeps the
+      rate it starts with (:func:`_rate_kept`): a decay does, however
+      short, and is read, T = 10 ms as T = 1 s; a sound that stops does
+      not, nor an arrival and what rings after it;
     - **resounds**: of the stretches that are sounds, the decay is the one
       that holds the most energy over the noise, and its 5.3.3 line meets
       the noise at t1; a sound that starts after t1 is a later sound, which
-      the record cannot tell from part of the response;
+      the record cannot tell from part of the response. A stretch that is
+      at the background most of the time from the start of its sound and
+      falls within the window is not taken for the decay: it is a direct
+      sound with the reflections next to it, and a line through it follows
+      the edge of the window around the last of them;
     - **stopped**: where the record ends in its background, the decay falls
       over more than the window, its line still stands 10 dB or more over
       the noise where the stretch ends, and nothing sounds between that end
       and t1: the record is gated or interrupted there, and lacks the decay
-      the line would have continued.
+      the line would have continued. Not asked of a decay that is at the
+      background most of the time: the smoothed power of separate arrivals
+      is that of the few a window holds, not the mean over the 16 degrees
+      of freedom the 10 dB stand on, and where the arrivals end the record
+      falls to its background as it does between any two of them.
 
     :param x: The record, cut at its live length, as it was given: its
         exact zeros, where it ends and whether it is quantised are read
@@ -1430,25 +1591,58 @@ def record_verdict(
     segment = _closed_dropouts(segment, silent, window)
     tail = max(1, round(NOISE_TAIL_FRACTION * segment.size))
     noise = float(np.mean(segment[-tail:]))
-    steadiness = -math.inf
-    buried = _ratio_db(noise * segment.size, float(np.sum(segment)))
-    if not (background and buried > _STEADY_CURVE_CLEAR_DB):
-        steadiness = _curve_steadiness(held, fs, onset)
-        if steadiness > 0.0:
-            return Verdict(steadiness=steadiness)
     running = np.concatenate((np.cumsum(segment[::-1])[::-1], [0.0]))
     smoothed = (running[:-window] - running[window:]) / window
     parts = _sound_parts(smoothed, segment, window, fs, noise, segment.size - tail)
+    falls = [_fall(part, smoothed, noise) for part in parts]
+
+    def rate_kept(part: _Part) -> float:
+        return _rate_kept(part, smoothed, segment, window, fs, noise)
+
+    def between_arrivals(part: _Part) -> bool:
+        sound = segment[_sound_start(part, segment, window) : part.stop]
+        return background and _between_arrivals(sound, noise)
+
+    steadiness = -math.inf
+    buried = _ratio_db(noise * segment.size, float(np.sum(segment)))
+    if not (background and buried > _STEADY_CURVE_CLEAR_DB):
+        steadiness, span = _curve_steadiness(held, fs, onset)
+        if (
+            steadiness > 0.0
+            and background
+            and parts
+            and parts[0].start == 0
+            and parts[0].stop + window - 1 >= span
+            and _between_arrivals(segment[:span], noise)
+            and (falls[0] > window or _keeps_its_rate(rate_kept(parts[0])))
+        ):
+            steadiness = -math.inf
+        if steadiness > 0.0:
+            return Verdict(steadiness=steadiness)
+    longest_fall = max(falls, default=-1)
+    falling = [part for part, fall in zip(parts, falls, strict=True) if fall >= 0]
     found = Verdict(
         steadiness=steadiness,
         peak_over_noise=max(
             (float(smoothed[part.peak]) / noise for part in parts), default=0.0
         ),
-        longest_fall=max((_fall(part, smoothed, noise) for part in parts), default=-1),
+        longest_fall=longest_fall,
         window=window,
+        falling=len(falling),
+        rate_kept=(
+            rate_kept(falling[0])
+            if len(falling) == 1 and longest_fall <= window
+            else math.nan
+        ),
     )
-    sounds = [part for part in parts if part.sound]
-    if found.kind == "arrivals" or not sounds:
+    if found.kind == "arrivals":
+        return found
+    sounds = [
+        part
+        for part, fall in zip(parts, falls, strict=True)
+        if part.sound and not (fall <= window and between_arrivals(part))
+    ]
+    if not sounds:
         return found
     decay = max(sounds, key=lambda part: part.excess)
     line = _decay_line(smoothed[: decay.stop], window, fs, noise, first=decay.peak)
@@ -1463,6 +1657,7 @@ def record_verdict(
             and _fall(decay, smoothed, noise) > window
             and stand >= _level_db(noise) + TRUST_MARGIN_DB
             and not any(decay.stop <= part.start < t1 for part in parts)
+            and not between_arrivals(decay)
         ):
             rate = -slope * math.log(10.0) / 10.0
             lost = 10.0 ** (stand / 10.0) / rate
@@ -2206,11 +2401,16 @@ def holds_steady_sound(
     keeps 10 dB clear of the truncation level: the part of the curve from
     the first sample at or under its upper level to the first at or under
     its lower one, against the closed form of a steady sound that starts
-    with the curve (:func:`_steady_gain`). A band can hold a steady sound
-    that the broadband response does not show, as a tone in a band of a
-    noisy record does.
+    with the direct sound, at time zero (:func:`_steady_gain`). The curve of
+    a band filtered in reverse starts :data:`INTEGRATION_LEAD_BANDWIDTHS`
+    reciprocal bandwidths before that, where only the ringing of the filter
+    sounds: a steady sound set to start there held its level over that lead
+    whatever followed, and a decay no longer than the lead, T = 30 ms in
+    the 1.25 kHz one-third octave, read as one. A band can hold a steady
+    sound that the broadband response does not show, as a tone in a band of
+    a noisy record does.
 
-    :param times: Times of the curve, in seconds.
+    :param times: Times of the curve from the direct sound, in seconds.
     :param levels: Levels of the curve, in dB, 0 dB at its first sample.
     :param truncation_level: The level its decay times keep 10 dB clear of.
     :param ranges: ``(upper, lower)`` levels of each range, in dB: those of
@@ -2232,10 +2432,8 @@ def holds_steady_sound(
         slope, intercept, _ = _line(span_times, span_levels)
         if math.isnan(slope):
             continue
-        if (
-            _steady_gain(span_times, span_levels, slope, intercept, float(times[0]))
-            > 0.0
-        ):
+        origin = max(float(times[0]), 0.0)
+        if _steady_gain(span_times, span_levels, slope, intercept, origin) > 0.0:
             return True
     return False
 

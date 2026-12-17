@@ -598,11 +598,14 @@ def band_limited_direct() -> np.ndarray:
     return x
 
 
-def short_decay() -> np.ndarray:
-    """A decay of T = 30 ms in a floor 60 dB down."""
+def short_decay(
+    t60: float = 0.03, floor_db: float = -60.0, seed: int = 4
+) -> np.ndarray:
+    """A decay of ``t60``, 30 ms by default, in a floor 60 dB down."""
     t = np.arange(round(0.3 * FS)) / FS
-    tail = white(t.size, 1.0, 4) * np.exp(-A60 * t / 0.03)
-    return with_floor(np.concatenate([np.zeros(PRE), tail, np.zeros(FS // 2)]), -60.0)
+    tail = white(t.size, 1.0, seed) * np.exp(-A60 * t / t60)
+    padded = np.concatenate([np.zeros(PRE), tail, np.zeros(FS // 2)])
+    return with_floor(padded, floor_db)
 
 
 SOUND_DECAYS = {
@@ -660,12 +663,70 @@ def test_a_decay_in_a_narrow_band_of_white_noise_is_a_decay(seed: int) -> None:
     assert np.isfinite(result.edt[0])
 
 
-def test_a_short_decay_reads_its_decay_time() -> None:
-    """A decay of T = 30 ms, which the 10 ms window resolves, is no arrival."""
-    result, _ = analysed(short_decay(), BROADBAND)
-    for field in ("edt", "t20", "t30"):
-        assert float(getattr(result, field)[0]) == pytest.approx(0.030, rel=0.05)
-        assert bool(getattr(result, f"{field}_valid")[0])
+@pytest.mark.parametrize("t60", [0.005, 0.010, 0.015, 0.020, 0.030, 0.050])
+@pytest.mark.parametrize("floor_db", [-50.0, -60.0, -80.0])
+def test_a_short_decay_reads_its_decay_time(
+    t60: float, floor_db: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A decay that falls within the 10 ms window is a decay, and is read.
+
+    The window averages the samples ahead of it, and the mean of an
+    exponential over a window is the same exponential: one sound that keeps
+    its rate as it falls is a decay however short. Read as separate
+    arrivals because it fell from 5 dB under its peak to 10 dB over its
+    background within the window, T of 5 ms to 20 ms over a background
+    60 dB down lost every decay time. The early decay time of one record
+    of T = 5 ms, whose energy falls by half in 12 samples, lies 18 % from
+    it; from 10 ms up it lies within 10 %.
+    """
+    x = short_decay(t60, floor_db)
+    result, advisories = analysed(x, BROADBAND)
+    for cause in (STEADY, ARRIVALS, RESOUNDS, STOPPED):
+        assert not said(advisories, cause), advisories
+    assert bool(result.edt_valid[0])
+    assert float(result.edt[0]) == pytest.approx(t60, rel=0.20)
+    if t60 >= 0.010:
+        assert float(result.edt[0]) == pytest.approx(t60, rel=0.10)
+        if floor_db <= -60.0:
+            assert float(result.t20[0]) == pytest.approx(t60, rel=0.10)
+            assert bool(result.t20_valid[0])
+    without_the_verdict(monkeypatch)
+    as_one_decay, _ = analysed(x, BROADBAND)
+    assert_same(result, as_one_decay)
+
+
+def mode_in_a_floor(bt: float, bandwidth: float, floor_db: float) -> np.ndarray:
+    """A damped mode at 1 kHz whose T is ``bt`` reciprocal bandwidths, in a floor."""
+    t60 = bt / bandwidth
+    t = np.arange(FS) / FS
+    mode = np.sin(2.0 * np.pi * 1000.0 * t) * 10.0 ** (-3.0 * t / t60)
+    return with_floor(np.concatenate([np.zeros(PRE), mode]), floor_db)
+
+
+#: Bandwidths of the 1 kHz octave and one-third octave, in Hz.
+OCTAVE_1K = 1000.0 * (2.0**0.5 - 2.0**-0.5)
+THIRD_1K = 1000.0 * (2.0 ** (1.0 / 6.0) - 2.0 ** (-1.0 / 6.0))
+
+
+@pytest.mark.parametrize("bt", [4.2, 6.0, 8.0, 12.0, 16.0])
+@pytest.mark.parametrize(
+    ("bandwidth", "fraction"), [(OCTAVE_1K, 1), (THIRD_1K, 3)], ids=["octave", "third"]
+)
+def test_a_damped_mode_reads_its_decay_time(
+    bt: float, bandwidth: float, fraction: int
+) -> None:
+    """A mode with B T from 4 up, in a floor 60 dB down, reads T20 in its band.
+
+    T is 6 ms to 23 ms in the octave and 18 ms to 69 ms in the one-third
+    octave: the shorter ones fall within the 10 ms window, and read as
+    separate arrivals they lost every decay time.
+    """
+    x = mode_in_a_floor(bt, bandwidth, -60.0)
+    result, advisories = analysed(x, ((990.0, 1010.0), fraction))
+    for cause in (STEADY, ARRIVALS, RESOUNDS, STOPPED, STEADY_BAND):
+        assert not said(advisories, cause), advisories
+    assert float(result.t20[0]) == pytest.approx(bt / bandwidth, rel=0.10)
+    assert bool(result.t20_valid[0])
 
 
 @pytest.mark.parametrize("analysis", [OCTAVES, BROADBAND], ids=["octaves", "broadband"])
@@ -703,11 +764,15 @@ def damped_mode(frequency: float, t60: float) -> np.ndarray:
     return np.concatenate([np.zeros(PRE), decay])
 
 
-def image_room(order: int) -> np.ndarray:
+def image_room(order: int, floor_db: float | None = None) -> np.ndarray:
+    """A room of 7 m x 5 m x 3 m from image sources, alone or in a floor."""
     ir = room.image_source_rir(
         (7.0, 5.0, 3.0), (2.0, 1.6, 1.5), (5.2, 3.4, 1.7), 0.12, fs=FS, max_order=order
     )
-    return np.asarray(ir.ir)
+    if floor_db is None:
+        return np.asarray(ir.ir)
+    padded = np.concatenate([np.zeros(PRE), np.asarray(ir.ir), np.zeros(FS)])
+    return with_floor(padded, floor_db)
 
 
 def strong_direct() -> np.ndarray:
@@ -746,6 +811,27 @@ OUT_OF_CLASS: dict[str, Any] = {
         f"image sources to order {order}": (lambda order=order: image_room(order))
         for order in (3, 12, 30, 60)
     },
+    **{
+        f"image sources to order {order}, floor {floor_db:g} dB": (
+            lambda order=order, floor_db=floor_db: image_room(order, floor_db)
+        )
+        for order in (2, 3, 4, 6, 8, 10, 12, 14, 16, 20)
+        for floor_db in (-40.0, -60.0, -80.0, -100.0)
+    },
+    **{
+        f"T = {1e3 * t60:g} ms, floor {floor_db:g} dB": (
+            lambda t60=t60, floor_db=floor_db: short_decay(t60, floor_db)
+        )
+        for t60 in (0.005, 0.010, 0.020, 0.030, 0.050)
+        for floor_db in (-40.0, -60.0, -80.0)
+    },
+    **{
+        f"a mode at 1 kHz, B T = {bt:g} in its {name}, floor -60 dB": (
+            lambda bt=bt, bandwidth=bandwidth: mode_in_a_floor(bt, bandwidth, -60.0)
+        )
+        for bt in (4.2, 8.0, 16.0)
+        for name, bandwidth in (("octave", OCTAVE_1K), ("one-third octave", THIRD_1K))
+    },
 }
 
 
@@ -766,7 +852,11 @@ def test_a_sound_decay_keeps_every_valid_decay_time(
     Decays of T = 0.3 s to 2.5 s with noise 25 dB to 80 dB under their peak
     or none, cut part way down, with a strong direct sound, damped modes and
     image-source responses: every decay time flagged valid reads the same
-    with the rules switched off, and none is gained. What they do take is
+    with the rules switched off, and none is gained. So do the responses of
+    2 to 20 orders of image sources heard over a background 40 dB to 100 dB
+    down, whose reflections are no steady sound and no decay that stops,
+    decays of T = 5 ms to 50 ms and modes with B T from 4, which fall within
+    the 10 ms window and are no separate arrivals. What the rules do take is
     a value already flagged invalid: an early decay time read within 10 dB
     of what a band holds in the last tenth with no line to tell a decay by,
     or past a tail the band no longer follows.
@@ -808,6 +898,209 @@ def test_the_rules_take_early_decay_times_flagged_invalid(
     taken = np.isfinite(plain.edt) & np.isnan(result.edt)
     assert np.count_nonzero(taken) >= 10
     assert not np.any(plain.edt_valid[taken])
+
+
+# ---------------------------------------------------------------------------
+# One sound inside the window, and trains of arrivals
+# ---------------------------------------------------------------------------
+
+
+def test_an_image_source_response_reads_the_same_over_a_background() -> None:
+    """Twelve orders of image sources read their decay with or without a floor.
+
+    The reflections hold their level over the first 88 ms, so the broadband
+    curve falls its first 10 dB as that of a steady sound that stops does,
+    and read as one the response lost every decay time once a background
+    80 dB down was added to it. A steady sound fills every sample; here the
+    record is at its background in four samples of five.
+    """
+    alone, _ = analysed(image_room(12), BROADBAND)
+    result, advisories = analysed(image_room(12, -80.0), BROADBAND)
+    for cause in (STEADY, ARRIVALS, RESOUNDS, STOPPED):
+        assert not said(advisories, cause), advisories
+    assert float(result.edt[0]) == pytest.approx(0.552, abs=0.001)
+    assert float(result.t20[0]) == pytest.approx(0.286, abs=0.001)
+    assert float(result.t30[0]) == pytest.approx(0.275, abs=0.001)
+    assert bool(result.edt_valid[0] and result.t20_valid[0] and result.t30_valid[0])
+    assert float(result.edt[0]) == pytest.approx(float(alone.edt[0]), rel=0.005)
+    assert float(result.t20[0]) == pytest.approx(float(alone.t20[0]), rel=0.005)
+
+
+def clicks(period_ms: float, seconds: float) -> np.ndarray:
+    """One sample at 1 every ``period_ms``, for ``seconds``."""
+    x = np.zeros(round(seconds * FS))
+    x[:: round(period_ms * 1e-3 * FS)] = 1.0
+    return x
+
+
+def band_limited_arrival() -> np.ndarray:
+    """An impulse through a 20 kHz low-pass: 401 samples of its ringing."""
+    k = np.arange(-200, 201)
+    return np.sinc(2.0 * 20000.0 / FS * k)
+
+
+def falling_noise(t60: float) -> np.ndarray:
+    """A tenth of a second of noise falling 60 dB in ``t60``."""
+    t = np.arange(round(0.1 * FS)) / FS
+    return white(t.size, 1.0, 4) * np.exp(-A60 * t / t60)
+
+
+SEPARATE_ARRIVALS = {
+    "one impulse": lambda: train(np.ones(1), [(0.0, 1.0)]),
+    "two impulses 5 ms apart": lambda: train(np.ones(1), [(0.0, 1.0), (0.005, 0.4)]),
+    "two impulses 40 ms apart": lambda: train(np.ones(1), [(0.0, 1.0), (0.04, 0.4)]),
+    "one band-limited arrival": lambda: train(band_limited_arrival(), [(0.01, 1.0)]),
+    "two band-limited arrivals 5 ms apart": lambda: train(
+        band_limited_arrival(), [(0.01, 1.0), (0.015, 0.4)]
+    ),
+    "two band-limited arrivals 40 ms apart": lambda: train(
+        band_limited_arrival(), [(0.01, 1.0), (0.05, 0.4)]
+    ),
+    "two decays of T = 10 ms, 0.2 s apart": lambda: train(
+        falling_noise(0.010), [(0.0, 1.0), (0.2, 0.5)]
+    ),
+}
+
+
+@pytest.mark.parametrize("floor_db", [-60.0, -80.0])
+@pytest.mark.parametrize("name", list(SEPARATE_ARRIVALS))
+def test_arrivals_that_fall_within_the_window_read_no_decay_time(
+    name: str, floor_db: float
+) -> None:
+    """What falls within the window and is not one decay stays separate arrivals.
+
+    One impulse offers no line. Two sounds with the background between them
+    hold no decay from one to the next, whatever each of them is. One
+    arrival and what rings after it, and two inside one window the first of
+    which holds most of their energy, fall their first 5 dB in a sample and
+    the rest many times slower: no rate is kept, as a decay keeps it.
+    """
+    x = with_floor(SEPARATE_ARRIVALS[name](), floor_db)
+    for analysis in ANALYSES:
+        result, advisories = analysed(x, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, ARRIVALS), advisories
+
+
+@pytest.mark.parametrize(
+    ("period_ms", "seconds"), [(0.5, 0.05), (2.0, 0.05), (0.5, 0.5), (2.0, 0.5)]
+)
+def test_a_train_of_arrivals_that_stops_is_a_steady_sound(
+    period_ms: float, seconds: float
+) -> None:
+    """A buzz, one sample every 0.5 ms or 2 ms, holds its level and stops.
+
+    The record is at its background between its samples, as it is between
+    the reflections of a response, but the train does not go on to decay:
+    it stops within the window. It reads no decay time, as the steady sound
+    it is, where a line through its curve read 6.34 times its length.
+    """
+    x = with_floor(train(clicks(period_ms, seconds), [(0.0, 1.0)]), -60.0)
+    for analysis in ANALYSES:
+        result, advisories = analysed(x, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, STEADY), advisories
+
+
+def test_image_source_responses_in_a_row_sound_again() -> None:
+    """Three responses of image sources, 0.4 s and 0.5 s apart, are no one decay.
+
+    Each falls for longer than the window and meets the background before
+    the next starts: the record cannot tell the later ones from part of the
+    response, whatever they are made of.
+    """
+    one = image_room(8)
+    one = one[int(np.flatnonzero(one)[0]) :]
+    arrivals = [(0.0, 1.0), (0.4, 0.5), (0.9, 0.25)]
+    x = with_floor(train(one, arrivals, seconds=2.5), -80.0)
+    for analysis in ANALYSES:
+        result, advisories = analysed(x, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, RESOUNDS), advisories
+
+
+def test_a_stretch_between_arrivals_is_told_by_its_median() -> None:
+    """Most samples at the background, and the energy elsewhere: separate arrivals.
+
+    A sound that fills its stretch is not, however little it stands over
+    the background, nor is a decay, whose mean lies
+    10 lg(10^(S/20) (1 - 10^(-S/10)) / (0.23 S)) over its median after
+    falling S dB: 3.3 dB at 20 dB, where its median leaves the 10 dB over
+    the noise.
+    """
+    rng = np.random.default_rng(6)
+    noise = 1e-6
+    background = noise * rng.standard_normal(4800) ** 2
+    arrivals = background.copy()
+    arrivals[::20] += 1e-2
+    assert _decay._between_arrivals(arrivals, noise)
+    assert not _decay._between_arrivals(background, noise)
+    for over_db in (5.0, 30.0):
+        filled = noise * 10.0 ** (over_db / 10.0) * rng.standard_normal(4800) ** 2
+        assert not _decay._between_arrivals(filled + background, noise)
+    for fall_db in (20.0, 40.0, 60.0):
+        envelope = 10.0 ** (fall_db * (1.0 - np.arange(4800) / 4800) / 10.0)
+        decay = noise * envelope * rng.standard_normal(4800) ** 2
+        assert not _decay._between_arrivals(decay + background, noise)
+    closed = 10.0 * math.log10(10.0 * (1.0 - 0.01) / (0.1 * math.log(10.0) * 20.0))
+    assert closed == pytest.approx(3.3, abs=0.05)
+
+
+def kept_rate(power: np.ndarray, noise: float) -> float:
+    """``_rate_kept`` of the one stretch of a squared response over ``noise``."""
+    window = round(_decay.MIN_SMOOTH_S * FS)
+    segment = np.concatenate([power, np.zeros(FS // 2)]) + noise
+    running = np.concatenate((np.cumsum(segment[::-1])[::-1], [0.0]))
+    smoothed = (running[:-window] - running[window:]) / window
+    (part,) = _decay._sound_parts(
+        smoothed, segment, window, FS, noise, segment.size - FS // 20
+    )
+    return _decay._rate_kept(part, smoothed, segment, window, FS, noise)
+
+
+def test_a_decay_keeps_its_rate_under_the_window() -> None:
+    """The mean of an exponential over a window is the same exponential.
+
+    Its line has the rate of its first 5 dB whatever its length: the ratio
+    is 1 for T = 5 ms as for T = 40 ms. A level held for 5 ms and stopped
+    falls its first 5 dB over two thirds of its length and the rest at
+    once, over five times as fast; an arrival whose tail holds 7 % of its
+    energy falls them in a sample, and the tail a hundred times slower.
+    """
+    n = np.arange(FS // 4)
+    for t60 in (0.005, 0.040):
+        decay = np.exp(-2.0 * A60 * n / FS / t60)
+        assert kept_rate(decay, 1e-6) == pytest.approx(1.0, abs=0.05)
+    held = np.where(n < round(0.005 * FS), 1.0, 0.0)
+    assert kept_rate(held, 1e-6) == pytest.approx(5.36, abs=0.05)
+    rung = 1e-3 * np.exp(-2.0 * A60 * n / FS / 0.020)
+    rung[0] = 1.0
+    assert kept_rate(rung, 1e-8) < 0.01
+    assert not _decay._keeps_its_rate(kept_rate(held, 1e-6))
+    assert not _decay._keeps_its_rate(kept_rate(rung, 1e-8))
+    assert not _decay._keeps_its_rate(math.nan)
+
+
+def test_a_steady_sound_in_a_band_starts_with_the_direct_sound() -> None:
+    """The curve of a band filtered in reverse starts 6/B before the sound.
+
+    A steady sound set to start there, and not with the direct sound, held
+    its level over that lead whatever followed. A decay of T = 30 ms in the
+    1.25 kHz one-third octave, whose lead of 6/B is 21 ms, read as one, and
+    lost T20 and T30 where a floor 70 dB down leaves both. Set to start at
+    time zero, the steady sound that does hold its level and stop is still
+    told: 10 lg((0.1 - t)/0.1) after the same lead.
+    """
+    x = short_decay(0.030, -70.0, seed=3)
+    result, advisories = analysed(x, ((1250.0, 1260.0), 3))
+    assert not said(advisories, STEADY_BAND), advisories
+    assert bool(result.t20_valid[0] and result.t30_valid[0])
+    assert float(result.t20[0]) == pytest.approx(0.030, rel=0.25)
+    lead = 6.0 / (1259.0 * (2.0 ** (1.0 / 6.0) - 2.0 ** (-1.0 / 6.0)))
+    times = np.arange(-round(lead * FS), round(0.2 * FS)) / FS
+    after = np.maximum(times, 0.0)
+    steady = 10.0 * np.log10(np.maximum(0.1 - after, 1e-12) / 0.1)
+    assert _decay.holds_steady_sound(times, steady, -80.0, ((-5.0, -25.0),))
 
 
 # ---------------------------------------------------------------------------

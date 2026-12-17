@@ -502,6 +502,37 @@ Los 49 WAV certificados permanecen en local (datos de terceros, no
 versionados); CI reconstruye las mismas señales de forma sintética en la serie
 de conformidad.
 
+### STIPA(IR): el STIPA que predice una respuesta al impulso
+
+Una respuesta al impulso da también el índice que darían las dos frecuencias de
+modulación por banda del STIPA, y la IEC 60268-16:2020 (Anexo B, apartado B.1)
+le pone un nombre propio: un resultado STIPA obtenido por el método indirecto se
+llama STIPA(IR). Es el `stipa_ir` del resultado, leído de la misma matriz que
+`sti` y con las mismas correcciones:
+
+```python
+res = speech.sti_from_impulse_response(hall, fs)
+print(f"STI = {res.sti:.3f}, STIPA(IR) = {res.stipa_ir:.3f}")   # STI = 0.437, STIPA(IR) = 0.441
+```
+
+Informa de él con ese nombre y nunca como un STIPA. El mismo apartado añade que
+solo sirve para predecir la desviación entre los resultados de una medición de
+STIPA y una de STI completo: para valorar la sala desde su respuesta al
+impulso, usa `sti`. En el resultado de `stipa`, que es un STIPA medido con la
+señal, `stipa_ir` es `None`.
+
+Un STIPA medido en la misma sala no tiene por qué coincidir con su STIPA(IR).
+Las portadoras de la señal de ensayo tienen media octava de ancho (apartado
+A.5.2), con media octava de silencio entre una y la siguiente, mientras que el
+método indirecto analiza octavas enteras. La medición directa lee entonces el
+decaimiento de la mitad central de cada octava, y las dos coinciden solo donde
+el decaimiento no cambia dentro de la octava. En respuestas sintéticas con un
+único decaimiento de 1,5 s dan 0,504 y 0,498. Si la media octava central de cada
+banda decae en 0,6 s y el resto en 3 s, el STIPA directo da 0,65 y el STIPA(IR)
+0,40. Una sala real está mucho más cerca del primer caso, y una diferencia de
+unas centésimas que se repite de una medición a otra es esto y no un fallo de
+ninguna de las dos.
+
 ### Leer el resultado: las bandas del Anexo F
 
 Todos los ejemplos de esta página terminan en una letra, y la letra es la parte
@@ -655,7 +686,8 @@ plt.show()
 Ambas devuelven `STIResult`: `sti`, `mti` (7 bandas), `mtf` (7×14 o 7×2),
 `band_levels` y `ambient_levels` (los dos espectros que usaron las
 correcciones, y lo que lee la sección 3 para llevar el resultado a otra
-condición), `rating` (letra del Anexo F, `A+`…`U`).
+condición), `rating` (letra del Anexo F, `A+`…`U`) y `stipa_ir`, el STIPA(IR),
+que es `None` en un resultado de `stipa`.
 
 ### Informe IEC 60268-16 (`.report()`)
 
@@ -937,7 +969,8 @@ La IEC 60268-16:2020 (Edición 5) para la opción de habla masculina, la única
 que conserva la Edición 5: la función de transferencia de modulación y la
 correspondencia m a STI (apartados A.5.2 a A.5.6 de la edición 4), el método indirecto de STI
 completo desde una respuesta al impulso medida mediante
-`speech.sti_from_impulse_response()`, el método directo STIPA del Anexo B
+`speech.sti_from_impulse_response()` y el STIPA(IR) que predice
+(`STIResult.stipa_ir`), el método directo STIPA del Anexo B
 mediante `speech.stipa_signal()` y `speech.stipa()`, el espectro de la señal
 de ensayo masculina de la Ed.5 del apartado A.6.1, las correcciones de
 enmascaramiento auditivo dependiente del nivel y de umbral de recepción de las

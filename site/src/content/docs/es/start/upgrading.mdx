@@ -3325,7 +3325,8 @@ $B\,T > 16$ en cualquier otro; las palabras clave `decay_filtering`
 clave `quantity` de `decay_curve`, `"reverberation"` o `"early_decay"`
 (`room.DECAY_CURVE_QUANTITIES`), que el `DecayCurve` lleva junto a su
 `truncation_level`; los campos de resultado `bandwidth`, `truncation_level`,
-`nonlinearity_t20` y `nonlinearity_t30`;
+`nonlinearity_t20` y `nonlinearity_t30`; `speech.STIResult.stipa_ir`, el
+STIPA(IR) que predice una respuesta al impulso;
 `room.min_reliable_reverberation_time(..., time_reversed=True)`, el límite
 del análisis con inversión temporal; y `building.ReverberationTimeWarning`
 para un tiempo de reverberación que su filtro de banda no puede resolver.

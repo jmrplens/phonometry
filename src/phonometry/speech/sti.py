@@ -149,13 +149,21 @@ _MTF_INVALID_ABOVE = 1.3
 
 #: Shortest impulse response the indirect method asks for (Ed.4 6.2 b) and
 #: 8.3 a), the latter "to ensure a reliable calculation of the modulation
-#: indices for the lowest modulation frequency of 0,63 Hz", whose period it is.
+#: indices for the lowest modulation frequency of 0,63 Hz": one period of it.
 _IR_MIN_SECONDS = 1.6
 
 # STIPA modulation frequency pairs per octave band (Table B.1, unchanged
 # between Ed.4 and Ed.5) and the source modulation index per component.
 _STIPA_F1 = np.array([1.60, 1.00, 0.63, 2.00, 1.25, 0.80, 2.50])
 _STIPA_F2 = np.array([8.00, 5.00, 3.15, 10.00, 6.25, 4.00, 12.50])
+# The columns of the full-STI matrix that hold those pairs, band by band. The
+# 6.25 Hz of the 2 kHz band is the 6.3 Hz of the one-third-octave series there.
+_STIPA_COLUMNS = np.array(
+    [
+        [int(np.argmin(np.abs(_MOD_FREQS - f))) for f in pair]
+        for pair in zip(_STIPA_F1, _STIPA_F2, strict=True)
+    ]
+)
 _STIPA_MOD_INDEX = 0.55  # Annex B: m = 0.55 per component, unchanged in Ed.5
 
 #: Recommended minimum STIPA recording length (IEC 60268-16 STIPA practice
@@ -274,6 +282,35 @@ class STIResult(OwnsArrays):
                 "they were combined with; got ambient levels alone."
             )
             raise ValueError(msg)
+
+    @property
+    def stipa_ir(self) -> float | None:
+        """STIPA(IR): the STIPA an impulse response predicts.
+
+        The two modulation frequencies per octave band of the STIPA method
+        (Table B.1) are read from the fourteen of :attr:`mtf` and taken to an
+        index as ``sti`` is, with the corrections the matrix already carries.
+        IEC 60268-16:2020, B.1 (printed p. 57) names the value: "If the
+        indirect method is used to derive a STIPA result, it shall be referred
+        to as STIPA(IR)" (Ed.4 6.1 says the same), so report it under that
+        name and never as a STIPA. The same page gives its use: it "is only
+        useful to predict the deviation between STIPA and Full STI measurement
+        results", which is ``stipa_ir - sti``. The index to rate a room by
+        from its impulse response is :attr:`sti`.
+
+        The 6.25 Hz of the 2 kHz band is read at the 6.3 Hz of the full
+        method, which moves the value by 0.0012 or less on decaying noise
+        with reverberation times from 0.2 s to 8 s.
+
+        ``None`` when the matrix does not hold the fourteen frequencies of
+        the full method, as that of :func:`stipa` does not: that result is a
+        STIPA, measured with the signal. The name holds for a matrix read
+        from an impulse response; a result moved to other levels keeps it.
+        """
+        if self.mtf.shape != (_NUM_BANDS, _MOD_FREQS.size):
+            return None
+        pairs = self.mtf[np.arange(_NUM_BANDS)[:, np.newaxis], _STIPA_COLUMNS]
+        return _index_from_corrected_mtf(pairs, None, None).sti
 
     def plot(
         self, ax: Axes | None = None, *, language: Language = "en", **kwargs: Any
@@ -958,6 +995,23 @@ def sti_from_impulse_response(
     its first sample and after its last, and what a band rings there is part
     of :math:`h_k`.
 
+    The response has to be long enough. IEC 60268-16:2011 (Edition 4),
+    6.2 b) says that it "shall be at least 1,6 s and not less than half of the
+    reverberation time of the room", and 8.3 a) asks the same of a simulated
+    one; Edition 5 keeps both clauses (6.2 and 9.3), but their text could not
+    be obtained. A response cut while it still decays reads high: decaying
+    noise with :math:`T` = 2 s reads 0.437 whole and 0.502 cut at 0.3 s. A
+    record under 1.6 s is given an :class:`STIWarning`, which does not matter
+    if the response had already died out before the end of the record. Two
+    things are left to the caller. The half of the reverberation time is not
+    checked, because the function does not know it: with a decay longer than
+    3.2 s, 1.6 s is not enough for the clause. And a response that was cut and
+    then filled with zeros has the length without the decay, so no warning
+    tells it.
+
+    The result also gives the STIPA(IR), the STIPA the response predicts, as
+    :attr:`STIResult.stipa_ir`.
+
     .. note:: Measured on 1000 decaying Gaussian noise responses per
        reverberation time :math:`T` at 48 kHz, against the closed form of an
        exponential decay, :math:`m = 1/\sqrt{1 + (2\pi f_m T/\ln 10^6)^2}`:
@@ -1251,6 +1305,19 @@ def stipa(
     ``levels`` (and optionally ``ambient``) only to enable the absolute
     level-dependent corrections, which are otherwise skipped.
 
+    This is the STIPA, measured with its test signal. What an impulse
+    response predicts for it is the STIPA(IR),
+    :attr:`STIResult.stipa_ir`, and the two need not agree in one room. The
+    carriers of the signal are half an octave wide, with half an octave of
+    silence between one and the next (IEC 60268-16:2020, A.5.2, printed
+    p. 54), and the indirect method analyses whole octaves, so the direct
+    method reads the decay of the middle half of each octave alone. On
+    synthetic responses with a single decay of 1.5 s they read 0.504 and
+    0.498; where the middle half octave of every band decays in 0.6 s and the
+    rest in 3 s, STIPA reads 0.65 and STIPA(IR) 0.40. Annex B (B.1, printed
+    p. 57) gives the STIPA(IR) that use alone: it "is only useful to predict
+    the deviation between STIPA and Full STI measurement results".
+
     An :class:`STIWarning` is emitted when the recording is shorter than
     the recommended 15 s (IEC 60268-16 STIPA practice, 15 s to 25 s),
     because the slow modulation components are then averaged over too few
@@ -1302,6 +1369,9 @@ def stipa(
         without ``levels``, or a band vector of the wrong length.
     :raises TypeError: if ``fs`` is not a single number, or ``ambient`` or ``levels``
         holds a text or a value that is not a real number.
+    :warns STIWarning: when ``x`` is shorter than 15 s, when an octave band
+        of it holds no energy, or when a modulation transfer value is above
+        1.3.
     """
     require_scalar(fs, "fs")
     # The reference is a second recording of the same test signal, so it has

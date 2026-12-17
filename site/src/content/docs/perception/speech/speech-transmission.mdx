@@ -481,6 +481,35 @@ level-dependent features disabled, as the bench prescribes. The 49 certified
 WAVs stay local (third-party data, not committed); CI re-derives the same
 signal constructions synthetically in the conformance suite.
 
+### STIPA(IR): the STIPA an impulse response predicts
+
+An impulse response also gives the index that the two modulation frequencies
+per band of STIPA would give, and IEC 60268-16:2020 (Annex B, B.1) gives it a
+name of its own: "If the indirect method is used to derive a STIPA result, it
+shall be referred to as STIPA(IR)". It is the `stipa_ir` of the result, read
+from the same matrix as `sti` and with the same corrections:
+
+```python
+res = speech.sti_from_impulse_response(hall, fs)
+print(f"STI = {res.sti:.3f}, STIPA(IR) = {res.stipa_ir:.3f}")   # STI = 0.437, STIPA(IR) = 0.441
+```
+
+Report it under that name and never as a STIPA. The same clause adds that it
+"is only useful to predict the deviation between STIPA and Full STI measurement
+results": to rate the hall from its impulse response, use `sti`. On the result
+of `stipa`, which is a STIPA measured with the signal, `stipa_ir` is `None`.
+
+A STIPA measured in the same room need not equal its STIPA(IR). The carriers
+of the test signal are half an octave wide (clause A.5.2), with half an octave
+of silence between one and the next, while the indirect method analyses whole
+octaves. The direct measurement therefore reads the decay of the middle half of
+each octave, and the two agree only where the decay does not change inside the
+octave. On synthetic responses with a single decay of 1.5 s they read 0.504 and
+0.498. Where the middle half octave of every band decays in 0.6 s and the rest
+in 3 s, the direct STIPA reads 0.65 and the STIPA(IR) 0.40. A real room lies
+much nearer the first case, and a difference of a few hundredths that repeats
+from one measurement to the next is this and not a fault of either.
+
 ### Reading the result: the Annex F bands
 
 Every example on this page ends in a letter, and the letter is the part a
@@ -628,7 +657,8 @@ plt.show()
 Both return `STIResult`: `sti`, `mti` (7 bands), `mtf` (7×14 or 7×2),
 `band_levels` and `ambient_levels` (the two spectra the corrections used, and
 what section 3 reads to move the result to another condition), `rating`
-(Annex F letter `A+`…`U`).
+(Annex F letter `A+`…`U`) and `stipa_ir`, the STIPA(IR), which is `None` on a
+result of `stipa`.
 
 ### IEC 60268-16 report (`.report()`)
 
@@ -899,7 +929,8 @@ known here.
 IEC 60268-16:2020 (Edition 5) for the male speech option, the only one Edition
 5 keeps: the modulation transfer function and the m to STI mapping (clauses
 A.5.2 to A.5.6 of Edition 4), the full-STI indirect method from a measured impulse response
-via `speech.sti_from_impulse_response()`, the direct STIPA method of Annex B
+via `speech.sti_from_impulse_response()` and the STIPA(IR) it predicts
+(`STIResult.stipa_ir`), the direct STIPA method of Annex B
 via `speech.stipa_signal()` and `speech.stipa()`, the Ed.5 male test-signal
 spectrum of clause A.6.1, the level-dependent auditory masking and reception
 threshold corrections of Tables A.2 and A.3 (`levels=` and `ambient=`), the

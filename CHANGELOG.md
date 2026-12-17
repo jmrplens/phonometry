@@ -181,6 +181,13 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   as recorded: J_LF twice its value and J_LFC the square root of 2 times it
   in FuMa, three times and the square root of 3 times it in N3D, G 3.01 dB
   low from FuMa W and L_J 4.77 dB high from N3D dipoles.
+- **The STIPA(IR) of an impulse response.** `STIResult.stipa_ir` reads, from
+  the matrix `sti_from_impulse_response` returns, the index at the two
+  modulation frequencies per octave band of STIPA, under the name IEC
+  60268-16:2020, B.1 gives a STIPA derived by the indirect method. The
+  standard limits its use to predicting the deviation between STIPA and full
+  STI, so it stands beside `sti` in the result and has no function of its own;
+  on a result of `stipa` it is `None`.
 
 ### Changed
 

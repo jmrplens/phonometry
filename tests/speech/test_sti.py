@@ -62,6 +62,7 @@ from reference_data import (
     IEC60268_16_ANNEX_M_SOURCE_MTF,
     IEC60268_16_ANNEX_M_STI,
 )
+from scipy import signal
 
 from phonometry import filters, speech
 from phonometry.speech.sti import (
@@ -277,6 +278,107 @@ def test_a_response_of_exactly_1_6_s_is_long_enough(fs: int) -> None:
     speech.sti_from_impulse_response(ir, fs)
     with pytest.warns(STIWarning, match=r"at least 1\.6 s"):
         speech.sti_from_impulse_response(ir[:-1], fs)
+
+
+def test_the_stipa_ir_is_the_index_of_the_table_b1_frequencies() -> None:
+    """IEC 60268-16:2020, Table B.1: two modulation frequencies per band.
+
+    The full matrix and the expected index both come from Equation (C.3),
+    the index at the frequencies the table prints, for bands that decay at
+    different rates. The 6.25 Hz of the 2 kHz band is read at 6.3 Hz, which
+    is worth 0.0002 here; any one frequency read one column off its place
+    moves the index by 0.0004 or more.
+    """
+    table_b1 = (
+        (1.60, 8.00),
+        (1.00, 5.00),
+        (0.63, 3.15),
+        (2.00, 10.0),
+        (1.25, 6.25),
+        (0.80, 4.00),
+        (2.50, 12.5),
+    )
+    decays = np.array([8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0])
+
+    def transfer(frequencies: np.ndarray, rt60: float) -> np.ndarray:
+        x = 2.0 * np.pi * frequencies * rt60 / math.log(1.0e6)
+        return 1.0 / np.sqrt(1.0 + x**2)
+
+    full = _sti_from_mtf(np.array([transfer(_MOD_FREQS, t) for t in decays]))
+    mti = np.empty(_NUM_BANDS)
+    for k, pair in enumerate(table_b1):
+        m = transfer(np.array(pair), decays[k])
+        snr = np.clip(10.0 * np.log10(m / (1.0 - m)), -15.0, 15.0)
+        mti[k] = np.mean((snr + 15.0) / 30.0)
+    expected = np.dot(_ALPHA_MALE, mti) - np.dot(
+        _BETA_MALE, np.sqrt(mti[:-1] * mti[1:])
+    )
+    assert full.stipa_ir == pytest.approx(expected, abs=2.5e-4)
+    # The fourteen frequencies of the full method give another index.
+    assert abs(expected - full.sti) > 0.001
+
+
+def test_the_stipa_ir_carries_the_corrections_of_its_matrix() -> None:
+    """Noise and levels reach it through the matrix, as they reach ``sti``."""
+    ir = _decay_ir(1.0, FS)
+    plain = speech.sti_from_impulse_response(ir, FS)
+    noisy = speech.sti_from_impulse_response(ir, FS, snr=0.0)
+    assert plain.stipa_ir is not None
+    assert noisy.stipa_ir is not None
+    assert plain.stipa_ir == pytest.approx(plain.sti, abs=0.02)
+    assert noisy.stipa_ir < plain.stipa_ir - 0.1
+
+
+def _two_decay_ir(t60_middle: float, t60_edges: float) -> np.ndarray:
+    """Noise whose octave bands decay at one rate in the middle and another
+    at the edges: the half octave about each band centre, the width of a STIPA
+    carrier, decays in ``t60_middle`` and the half octave between two of them
+    in ``t60_edges``. 3 s at 48 kHz.
+    """
+    n = 3 * FS
+    spectrum = np.fft.rfft(np.random.default_rng(0).standard_normal(n))
+    frequencies = np.maximum(np.fft.rfftfreq(n, 1.0 / FS), 1.0)
+    octaves = np.log2(frequencies / 1000.0)
+    middle = np.abs(octaves - np.round(octaves)) <= 0.25
+    t = np.arange(n) / FS
+    ir = np.zeros(n)
+    for part, t60 in ((middle, t60_middle), (~middle, t60_edges)):
+        ir += np.fft.irfft(np.where(part, spectrum, 0.0), n) * 1000.0 ** (-t / t60)
+    return ir
+
+
+def _stipa_in_the_room(ir: np.ndarray) -> float:
+    """STIPA of 18 s of the test signal played through ``ir``, once it has built up."""
+    played = speech.stipa_signal(FS, duration_s=18.0 + ir.size / FS, seed=5)
+    heard = signal.fftconvolve(played, ir)[ir.size : ir.size + 18 * FS]
+    return speech.stipa(heard, FS).sti
+
+
+def test_the_direct_stipa_reads_the_half_octave_of_its_carriers() -> None:
+    """IEC 60268-16:2020, A.5.2 (printed p. 54): half-octave carriers, with a
+    half-octave gap between one and the next.
+
+    Where the decay does not change inside the octave the direct STIPA and
+    the STIPA(IR) agree: 0.504 and 0.498, inside the 0.03 by which repeated
+    STIPA measurements may differ. Where the middle half octave decays in
+    0.6 s and the rest in 3 s they read 0.652 and 0.404. The direct method
+    follows the middle half octave, the only part it excites, whose 0.6 s
+    alone give 0.70.
+    """
+    uniform = _two_decay_ir(1.5, 1.5)
+    predicted = speech.sti_from_impulse_response(uniform, FS).stipa_ir
+    assert _stipa_in_the_room(uniform) == pytest.approx(predicted, abs=0.03)
+
+    uneven = _two_decay_ir(0.6, 3.0)
+    predicted = speech.sti_from_impulse_response(uneven, FS).stipa_ir
+    assert _stipa_in_the_room(uneven) > predicted + 0.2
+
+
+def test_a_measured_stipa_is_no_stipa_ir() -> None:
+    """The label is for a value read from an impulse response (Ed.5 B.1)."""
+    measured = speech.stipa(speech.stipa_signal(FS, duration_s=16.0, seed=3), FS)
+    assert measured.mtf.shape == (7, 2)
+    assert measured.stipa_ir is None
 
 
 # ---------------------------------------------------------------------------

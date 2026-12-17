@@ -60,15 +60,16 @@ def test_the_table_names_no_domain_the_registry_lacks(committed: dict) -> None:
 
 def test_a_domain_without_a_topic_stops_the_build() -> None:
     """A new domain is placed the day it is added, or the artefact is not written."""
+    results = _results("A domain nobody filed")
     with pytest.raises(KeyError, match="has no topic"):
-        artifact._domain_documents(_results("A domain nobody filed"))  # type: ignore[arg-type]
+        artifact._domain_documents(results)  # type: ignore[arg-type]
 
 
 def test_a_title_no_check_registers_stops_the_build() -> None:
     """Every line of the table but one is unused here, and each is named."""
-    first = next(iter(DOMAIN_TOPICS))
+    results = _results(next(iter(DOMAIN_TOPICS)))
     with pytest.raises(ValueError, match="names domain"):
-        artifact._domain_documents(_results(first))  # type: ignore[arg-type]
+        artifact._domain_documents(results)  # type: ignore[arg-type]
 
 
 def test_topic_of_reads_the_table() -> None:

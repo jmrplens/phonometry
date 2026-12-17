@@ -882,14 +882,26 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   heard in a room of $T$ = 2 s gave T20 85 % long, flagged valid. A direct
   sound held flat for 12 ms reads as one too, and so does a start found on
   an artefact before the direct sound when what lies between them keeps
-  its level; pass `onset_time_s` then. Bursts set apart by digital silence
-  are each read the same way. The curve is not asked where the record ends
-  in a background that holds more than 1 % of it, as a decay in a narrow
-  band of white noise does: there the curve is the background's.
+  its level; pass `onset_time_s` then. So does a start found at the first
+  sample because the broadband response stands less than 35 dB over its
+  noise, as a decay in a narrow band heard in broadband noise does; with
+  `onset_time_s` it reads its decay. An image-source response of up to 12
+  orders heard over a background can read as one too: of 12 orders over a
+  background 80 dB down, it reads no decay time, where without the
+  background it reads EDT 0.552 s, T20 0.286 s and T30 0.275 s broadband.
+  Bursts set apart by digital silence are each read the same way. The curve
+  is not asked where the record ends in a background that holds more than
+  1 % of it, as a decay in a narrow band of white noise does: there the
+  curve is the background's.
 - **Separate arrivals.** The response stands 25 dB or more over its
   background, room for a 5.3.3 line, and none of it falls for longer than
-  the 10 ms window around an arrival, where a decay that window can show
-  takes longer. No decay time is read, and no tail is added.
+  the 10 ms window around an arrival. No decay time is read, and no tail is
+  added. A decay that falls from 5 dB under its peak to 10 dB over its
+  background within those 10 ms is read the same way, and reads no decay
+  time: $T$ of 10 ms to 20 ms over a background 60 dB down, 30 ms over one
+  40 dB down, and a damped mode with $B\,T$ up to 8 in the 1 kHz octave
+  over one 60 dB down. Read as a decay, $T$ = 10 ms over a background
+  60 dB down gives EDT 0.0096 s and T20 0.0100 s broadband.
 - **A sound after the decay.** A sound, of more than one sample, that starts
   after the decay's 5.3.3 line has met the background, or after digital
   silence that the record resumes from 10 dB higher. The record cannot tell
@@ -906,7 +918,9 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   45 dB to 50 dB; a decay of $T$ = 1 s gated 20 dB down into a floor 70 dB
   down read T20 24 % and T30 31 % short in 4.1.0, and reads neither now.
   The warning comes only where that holds a decay time back or a band
-  rests on an extrapolated tail.
+  rests on an extrapolated tail. A band that shows no decay line before
+  the stop is integrated to the stop with nothing added, and can read
+  decay times far too short, flagged invalid.
 
 C50, C80, D50 and $T_\mathrm{S}$ are the record's own integrals in each
 case, Equations (A.10), (A.11) and (A.13), which need no decay, with the
@@ -918,8 +932,8 @@ band still follows its line where the record ends, not where its last
 window lies 10 dB or more under it, which has stopped decaying along it.
 Sound decays read as they did: a dropout of exact zeros that the record
 resumes from within 10 dB, gaps between early reflections, clicks of one
-sample and the long train of an image-source response leave every decay
-time in place.
+sample and the long train of an image-source response of more than 12
+orders leave every decay time in place.
 
 ```python
 import warnings
@@ -939,7 +953,7 @@ print(bursts.c80.round(2))                # [5.05 5.05 5.05] dB
 print(str(caught[0].message)[:27])        # The response holds no decay
 ```
 
-One record is still read wrong. A pair of impulses deconvolved from a sweep
+Some records are still read wrong. A pair of impulses deconvolved from a sweep
 with no noise at all reads a broadband EDT of 14.5 s and T30 of 2.1 s,
 flagged valid (4.1.0 read 18.2 s and 2.2 s). The cause is not the
 deconvolution's floor, 105 dB and more under the peak: the sweep limits the
@@ -947,7 +961,10 @@ two impulses to 20 Hz to 20 kHz, and their skirts hold −27 dB of the energy
 between the arrivals and −36 dB from 20 samples after the second on, a fall
 that no threshold of digital silence reaches and that reads as a decay. The
 same pair measured with a background 80 dB under its peak is read as
-separate arrivals.
+separate arrivals. A single arrival seen through a band filter reads as a
+decay too: a direct sound held flat for 2 ms to 30 ms before a decay of
+$T$ = 1 s reads T20 and T30 as short as 0.13 s and 0.12 s in the 125 Hz
+and 250 Hz octaves, flagged valid.
 
 The whole budget fits in one drawing, and what the noise still moves in a second.
 

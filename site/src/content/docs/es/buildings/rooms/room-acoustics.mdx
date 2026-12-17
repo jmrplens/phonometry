@@ -927,16 +927,29 @@ ancha y frente al ruido de su última décima parte, y un
   de $T$ = 2 s daba un T20 un 85 % más largo, marcado válido. Un sonido
   directo plano durante 12 ms se lee también así, y lo mismo un inicio
   encontrado en un artefacto anterior al sonido directo cuando lo que hay
-  entre ambos mantiene su nivel; en ese caso, pasa `onset_time_s`. Las
-  ráfagas que separa el silencio digital se leen cada una del mismo modo.
+  entre ambos mantiene su nivel; en ese caso, pasa `onset_time_s`. Igual
+  ocurre con un inicio encontrado en la primera muestra porque la respuesta
+  de banda ancha queda menos de 35 dB sobre su ruido, como la de un
+  decaimiento en una banda estrecha oído en ruido de banda ancha; con
+  `onset_time_s` lee su decaimiento. Una respuesta de fuentes imagen de
+  hasta 12 órdenes oída sobre un fondo puede leerse así también: con 12
+  órdenes sobre un fondo 80 dB por debajo no lee ningún tiempo de
+  decaimiento, donde sin el fondo da en banda ancha EDT 0,552 s, T20
+  0,286 s y T30 0,275 s. Las ráfagas que separa el silencio digital se
+  leen cada una del mismo modo.
   A la curva no se le pregunta nada cuando el registro termina en un fondo
   que contiene más del 1 % de ella, como ocurre con un decaimiento en una
   banda estrecha de ruido blanco: ahí la curva es la del fondo.
 - **Llegadas separadas.** La respuesta sobresale 25 dB o más de su fondo,
   sitio para una recta de 5.3.3, y ninguna parte cae durante más tiempo
-  que la ventana de 10 ms en torno a una llegada, donde un decaimiento que
-  esa ventana puede mostrar tarda más. No se lee ningún tiempo de
-  decaimiento ni se añade cola.
+  que la ventana de 10 ms en torno a una llegada. No se lee ningún tiempo
+  de decaimiento ni se añade cola. Un decaimiento que cae de 5 dB bajo su
+  pico a 10 dB sobre su fondo dentro de esos 10 ms se lee del mismo modo y
+  no da ningún tiempo de decaimiento: $T$ de 10 ms a 20 ms sobre un fondo
+  60 dB por debajo, 30 ms sobre uno 40 dB por debajo, y un modo amortiguado
+  con $B\,T$ hasta 8 en la octava de 1 kHz sobre uno 60 dB por debajo.
+  Leído como un decaimiento, $T$ = 10 ms sobre un fondo 60 dB por debajo da
+  en banda ancha EDT 0,0096 s y T20 0,0100 s.
 - **Un sonido después del decaimiento.** Un sonido, de más de una muestra,
   que empieza después de que la recta de 5.3.3 del decaimiento haya
   alcanzado el fondo, o tras un silencio digital del que el registro sale
@@ -956,7 +969,9 @@ ancha y frente al ruido de su última décima parte, y un
   un suelo 70 dB por debajo daba en 4.1.0 un T20 un 24 % y un T30 un 31 %
   más cortos, y ahora no da ninguno. El aviso solo aparece donde eso
   retiene un tiempo de decaimiento o una banda descansa sobre una cola
-  extrapolada.
+  extrapolada. Una banda que no muestra ninguna recta de decaimiento antes
+  del corte se integra hasta el corte sin añadir nada, y puede dar tiempos
+  de decaimiento muy cortos, marcados no válidos.
 
 C50, C80, D50 y $T_\mathrm{S}$ son en cada caso las integrales del propio
 registro, Ecuaciones (A.10), (A.11) y (A.13), que no necesitan un
@@ -970,7 +985,7 @@ sigue su recta al terminar el registro, no donde su última ventana queda
 decaimientos sonoros se leen como antes: un hueco de ceros exactos del que
 el registro sale a menos de 10 dB, los huecos entre reflexiones tempranas,
 los clics de una muestra y el largo tren de una respuesta de fuentes imagen
-dejan cada tiempo de decaimiento en su sitio.
+de más de 12 órdenes dejan cada tiempo de decaimiento en su sitio.
 
 ```python
 import warnings
@@ -990,7 +1005,7 @@ print(bursts.c80.round(2))                # [5.05 5.05 5.05] dB
 print(str(caught[0].message)[:27])        # The response holds no decay
 ```
 
-Un registro se sigue leyendo mal. Un par de impulsos deconvolucionado de un
+Algunos registros se siguen leyendo mal. Un par de impulsos deconvolucionado de un
 barrido sin ningún ruido da en banda ancha un EDT de 14,5 s y un T30 de
 2,1 s, marcados válidos (4.1.0 daba 18,2 s y 2,2 s). La causa no es el
 suelo de la deconvolución, 105 dB y más por debajo del pico: el barrido
@@ -998,7 +1013,11 @@ limita los dos impulsos a 20 Hz–20 kHz, y sus faldas contienen −27 dB de la
 energía entre las llegadas y −36 dB desde 20 muestras después de la
 segunda, una caída a la que no llega ningún umbral de silencio digital y que
 se lee como un decaimiento. El mismo par medido con un fondo
-80 dB bajo su pico se lee como llegadas separadas.
+80 dB bajo su pico se lee como llegadas separadas. Una sola llegada vista a
+través de un filtro de banda se lee también como un decaimiento: un sonido
+directo plano durante 2 ms a 30 ms antes de un decaimiento de $T$ = 1 s da
+en las octavas de 125 Hz y 250 Hz un T20 y un T30 de solo 0,13 s y 0,12 s,
+marcados válidos.
 
 Todo el balance cabe en un dibujo, y lo que el ruido sigue moviendo en otro.
 

@@ -1616,10 +1616,19 @@ def room_parameters(
       to 10 dB down is better described by the curve of a constant power
       that stops than by a straight line (3.1 and Clause 6), reads no decay
       time in any band: T20 and T30 start 5 dB down, inside the fall of that
-      sound, and the early decay time is its stop;
+      sound, and the early decay time is its stop. An image-source response
+      of up to 12 orders heard over a background can read as one: of 12
+      orders over a background 80 dB down it reads no decay time, where
+      without the background it reads EDT 0.552 s, T20 0.286 s and T30
+      0.275 s broadband;
     - separate arrivals that stand 25 dB or more over their background,
       none of which falls for longer than the 10 ms window around it, read
-      none either, and no tail is added to them;
+      none either, and no tail is added to them. A decay that falls from
+      5 dB under its peak to 10 dB over its background within those 10 ms
+      reads as arrivals: T of 10 ms to 20 ms over a background 60 dB down,
+      30 ms over one 40 dB down, and a damped mode with B T up to 8 in the
+      1 kHz octave over one 60 dB down read no decay time, where T = 10 ms
+      read as a decay gives EDT 0.0096 s and T20 0.0100 s broadband;
     - a sound that starts again after the decay has met its background, or
       digital silence, cannot be told from part of the response: no decay
       time is read within 10 dB of the energy it holds;
@@ -1640,7 +1649,11 @@ def room_parameters(
     lies 10 dB or more under it. The analysis cannot tell a decay from the
     regularisation of a deconvolution so exact that the response it returns
     falls 100 dB and more after its last arrival: such a response reads
-    decay times, flagged valid, that are not those of a room.
+    decay times, flagged valid, that are not those of a room. Nor does it
+    tell one arrival seen through a band filter from a decay: a direct sound
+    held flat for 2 ms to 30 ms before a decay of T = 1 s reads T20 and T30
+    as short as 0.13 s and 0.12 s in the 125 Hz and 250 Hz octaves, flagged
+    valid.
 
     ISO 3382-1:2009, A.2.1 asks the integrals of the sound strength to run
     "greater than or equal to the point at which the decay curve has

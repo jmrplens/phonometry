@@ -292,20 +292,22 @@ evaluated. `-inf`, the default, says nothing was added. The early curve
 of a band that a window cut before its background ([`decay_curve`](/reference/api/rooms/acoustics/#decay_curve))
 adds nothing either, and holds the level of the tail it would otherwise
 have been given, re the energy of the samples it holds, under which no
-range is read. On the reverberation curve `+inf` says no decay line
-could be fitted, so no range is evaluated; the early curve of such a
-response, unless it ends in separate arrivals, is the whole of what was
-recorded, with nothing added, and holds the level of what it holds from
-the start of the last tenth of the record on, where 5.3.3 measures the
-noise: nothing told a decay from what the record ends on. Where the
-response holds no decay to read ([`room_parameters`](/reference/api/rooms/acoustics/#room_parameters)), the level is
-the one its verdict sets on both curves: `+inf` for a steady sound
-that stops or separate arrivals, and for a sound that stops above its
-background or sounds again after its decay, the higher of the tail and
-the level of the decay it lacks or of the energy the later sound holds. A
-response that ends in separate arrivals, with digital silence between
-them, is integrated whole and nothing is added to it; on its reverberation
-curve the level is `+inf` where no decay line could be fitted, as for a
+range is read. On the
+reverberation curve `+inf` says no decay line could be fitted, so no
+range is evaluated; the early curve of such a response, unless it ends
+in separate arrivals, is the whole of what was recorded, with nothing
+added, and holds the level of what it holds from the start of the last
+tenth of the record on, where 5.3.3 measures the noise: nothing told a
+decay from what the record ends on. Where the response holds no decay to
+read ([`room_parameters`](/reference/api/rooms/acoustics/#room_parameters)), the level is the one its verdict sets on
+both curves: `+inf` for a steady sound that stops or separate
+arrivals, and for a sound that stops above its background or sounds
+again after its decay, the higher of the tail and the level of the decay
+it lacks or of the energy the later sound holds, and `+inf` in a band
+that shows no decay line before the later sound. A response
+that ends in separate arrivals, with digital silence between them, is
+integrated whole and nothing is added to it; on its reverberation curve
+the level is `+inf` where no decay line could be fitted, as for a
 single impulse, and where one could, the higher of that of the last
 arrival alone and, if the line stays above the noise of the last tenth
 to the end, that of the tail it would add past the end of the record,
@@ -715,10 +717,19 @@ says, once for all bands, whether the record holds one, and a
   to 10 dB down is better described by the curve of a constant power
   that stops than by a straight line (3.1 and Clause 6), reads no decay
   time in any band: T20 and T30 start 5 dB down, inside the fall of that
-  sound, and the early decay time is its stop;
+  sound, and the early decay time is its stop. An image-source response
+  of up to 12 orders heard over a background can read as one: of 12
+  orders over a background 80 dB down it reads no decay time, where
+  without the background it reads EDT 0.552 s, T20 0.286 s and T30
+  0.275 s broadband;
 - separate arrivals that stand 25 dB or more over their background,
   none of which falls for longer than the 10 ms window around it, read
-  none either, and no tail is added to them;
+  none either, and no tail is added to them. A decay that falls from
+  5 dB under its peak to 10 dB over its background within those 10 ms
+  reads as arrivals: T of 10 ms to 20 ms over a background 60 dB down,
+  30 ms over one 40 dB down, and a damped mode with B T up to 8 in the
+  1 kHz octave over one 60 dB down read no decay time, where T = 10 ms
+  read as a decay gives EDT 0.0096 s and T20 0.0100 s broadband;
 - a sound that starts again after the decay has met its background, or
   digital silence, cannot be told from part of the response: no decay
   time is read within 10 dB of the energy it holds;
@@ -739,7 +750,11 @@ band still follows its decay line where the record ends, not where it
 lies 10 dB or more under it. The analysis cannot tell a decay from the
 regularisation of a deconvolution so exact that the response it returns
 falls 100 dB and more after its last arrival: such a response reads
-decay times, flagged valid, that are not those of a room.
+decay times, flagged valid, that are not those of a room. Nor does it
+tell one arrival seen through a band filter from a decay: a direct sound
+held flat for 2 ms to 30 ms before a decay of T = 1 s reads T20 and T30
+as short as 0.13 s and 0.12 s in the 125 Hz and 250 Hz octaves, flagged
+valid.
 
 ISO 3382-1:2009, A.2.1 asks the integrals of the sound strength to run
 "greater than or equal to the point at which the decay curve has
@@ -836,7 +851,8 @@ could be fitted. Where the response holds no decay to read
 ([`room_parameters`](/reference/api/rooms/acoustics/#room_parameters)), it is the level the reading of its broadband
 response sets: `+inf` for a steady sound or separate arrivals, and the
 level of the decay a record that stops lacks, or of the energy a later
-sound holds, where that lies above the tail. A response that ends in
+sound holds, where that lies above the tail, and `+inf` in a band that
+shows no decay line before the later sound. A response that ends in
 separate arrivals, with digital silence between them (one computed from
 image sources), holds no noise
 and no tail: it is integrated whole, its `dynamic_range` is `inf`,

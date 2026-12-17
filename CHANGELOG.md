@@ -351,9 +351,12 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   filter to that step stood over the noise the truncation reads from the
   last tenth; broadband, the offset was squared into the noise. A record
   that ends in its background, its last tenth within 10 dB of the noise
-  before its direct sound, now has the mean of that last tenth taken from
-  every sample whose energy is measured, in `room_parameters`,
-  `decay_curve`, `decay_time` and the auditorium measures. With an offset
+  before its direct sound and holding nothing of its own over the offset,
+  now has the mean of that last tenth taken from every sample whose energy
+  is measured, in `room_parameters`, `decay_curve`, `decay_time` and the
+  auditorium measures. A lateral record, and each ear of a binaural one,
+  reads its background up to the direct sound of the omnidirectional record
+  or of the first ear. With an offset
   40 dB under the peak of a 1 s decay and noise 80 dB under it, 4.1.0 read
   the broadband EDT 16.1 s, flagged valid, where the same record without the
   offset reads 1.00 s, and Ts 0.882 s where it reads 0.066 s; in the 100 Hz

@@ -212,6 +212,45 @@ def test_a_record_that_ends_in_sound_keeps_its_end(
     assert float(taken_off.edt[third_100]) > 1.5 * float(result.edt[third_100])
 
 
+def tone_on_its_offset(seconds: float) -> np.ndarray:
+    """50 ms of an offset of 0.01, then a 100 Hz tone of amplitude 0.1 on it.
+
+    The tone falls 60 dB in 1 s and the record is cut ``seconds`` after it
+    starts.
+    """
+    t = np.arange(round(seconds * FS)) / FS
+    tone = 0.1 * 10.0 ** (-3.0 * t) * np.sin(2.0 * np.pi * 100.0 * t)
+    return np.concatenate([np.full(PRE, 0.01), 0.01 + tone])
+
+
+def test_a_tone_still_decaying_on_its_offset_keeps_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A record whose end is a decay riding on the offset is read as it was given.
+
+    The offset counts on both sides of the test of the end against the
+    background, and the record passes it: cut 80 ms after the tone starts,
+    its last tenth stands 9.1 dB over the background read in the 50 ms
+    before the tone, which is the offset alone. Over the offset the tone holds
+    0.043 rms, 13 dB over the offset, and the mean of the last tenth,
+    0.00045, is the tone's and not the offset: nothing is taken. The same
+    tone followed for 6 s falls into its offset, and the offset taken is the
+    0.01 the record carries.
+    """
+    x = tone_on_its_offset(0.080)
+    assert _decay.ends_in_its_background(x, FS, _decay.broadband_onset(x, FS))
+    assert background_offset(x) == 0.0
+    analysis = ((50.0, 5000.0), 3, "time_reversed")
+    result, advisories = analysed(x, analysis)
+    monkeypatch.setattr(_decay, "background_offset", lambda *_: 0.0)
+    as_given, as_given_advisories = analysed(x, analysis)
+    assert_same(result, as_given)
+    assert advisories == as_given_advisories
+    monkeypatch.undo()
+
+    assert background_offset(tone_on_its_offset(6.0)) == pytest.approx(0.01, rel=1e-9)
+
+
 def damped_mode_125() -> np.ndarray:
     """A 125 Hz tone falling 60 dB in 0.2 s, after 50 ms of exact zeros."""
     t = np.arange(round(0.7 * FS)) / FS
@@ -313,3 +352,66 @@ def test_auditorium_measures_read_an_offset_record_as_without(
 
     for found, expected in zip(measures(offset), measures(0.0), strict=True):
         np.testing.assert_allclose(found, expected, rtol=1e-9, atol=1e-9)
+
+
+def lateral_after_its_sound() -> tuple[np.ndarray, np.ndarray]:
+    """An omnidirectional record and a lateral one whose own peak comes late.
+
+    Both carry a background alternating between +1e-6 and -1e-6. The
+    omnidirectional record holds a unit direct sound at 50 ms and 0.1 from
+    55 ms to 130 ms; the lateral one a sound of random sign and magnitude
+    0.05 from 150 ms to 1 s, a unit peak at 1 s and 0.02 after it to the end
+    of its 2 s.
+    """
+    n = 2 * FS
+    background = np.where(np.arange(n) % 2 == 0, 1e-6, -1e-6)
+    omni = background.copy()
+    omni[round(0.050 * FS)] = 1.0
+    omni[round(0.055 * FS) : round(0.130 * FS)] = 0.1
+    lateral = background.copy()
+    signs = np.random.default_rng(11).choice((-1.0, 1.0), FS - round(0.150 * FS))
+    lateral[round(0.150 * FS) : FS] = 0.05 * signs
+    lateral[FS] = 1.0
+    lateral[FS + 1 :] = 0.02
+    return omni, lateral
+
+
+def test_a_lateral_record_reads_its_background_up_to_the_direct_sound(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The offset of a lateral record is read up to the omnidirectional direct sound.
+
+    Read against its own peak at 1 s, the lateral record has the sound
+    before it for its background and ends within 10 dB of it, and the 0.02
+    of its end was taken for an offset: J_LF with the cosine weighting read
+    0.195, IACC 0.71 and L_J 0.10 dB low. Up to the omnidirectional direct
+    sound at 50 ms, its background is 1e-6 and the end is sound: no offset
+    is taken, and J_LF, L_J and IACC are those of the records read as given,
+    J_LF 1e-5 and IACC 5e-7.
+    """
+    omni, lateral = lateral_after_its_sound()
+    assert background_offset(lateral) == pytest.approx(0.02)
+
+    def measures() -> list[np.ndarray]:
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore")
+            return [
+                room.early_lateral_energy_fraction(
+                    omni, lateral, FS, weighting=weighting, limits=None
+                ).energy_fraction
+                for weighting in ("cosine", "squared")
+            ] + [
+                room.late_lateral_sound_level(
+                    omni, lateral, fs=FS, reference_level=0.0, limits=None
+                ).levels,
+                room.interaural_cross_correlation(
+                    omni, lateral, FS, limits=None
+                ).coefficient,
+            ]
+
+    found = measures()
+    monkeypatch.setattr(_decay, "background_offset", lambda *_: 0.0)
+    for value, expected in zip(found, measures(), strict=True):
+        np.testing.assert_array_equal(value, expected)
+    assert float(found[0][0]) < 1e-4
+    assert float(found[3][0]) < 1e-4

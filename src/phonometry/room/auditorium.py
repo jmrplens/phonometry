@@ -219,8 +219,8 @@ class _Response:
         response (ISO 3382-1:2009, A.3.4), and the start of the integrals
         from t = 0, 1 ms earlier.
     :ivar offset: The constant offset of the background the record ends in
-        (:func:`phonometry.room._decay.background_offset`), found from its
-        own direct sound.
+        (:func:`phonometry.room._decay.background_offset`), its background
+        read up to the direct sound of ``onset``.
     :ivar centred: The record as it was given with ``offset`` taken from its
         live samples: what every energy is measured on. The digital silence
         after them stays zero.
@@ -257,30 +257,40 @@ class _Response:
         """
         return _decay.ends_in_arrivals(self.live, self.onset)
 
-    def with_onset(self, onset: _decay.Onset) -> _Response:
+    def with_onset(self, onset: _decay.Onset, fs: float) -> _Response:
         """The same record timed from the direct sound of another one.
 
-        Its offset stays the one found from its own direct sound: the
-        background it ends in is its own.
+        Its offset is found again up to that direct sound: what comes before
+        it is the background of the event both records hold. A lateral
+        microphone turns its null to the source, and the direct sound it
+        finds on its own record can be a late reflection, with sound before
+        it: a lateral record of random sign and magnitude 0.05 from 150 ms
+        to 1 s, a peak at 1 s and 0.02 after it, read against its own peak,
+        ends in that sound and gave an offset of 0.02, which made J_LF with
+        the cosine weighting of an omnidirectional peak at 50 ms 0.195 where
+        it is 0.00001, and IACC 0.71 where it is 5e-7.
         """
-        return _Response(
-            x=self.x,
-            live=self.live,
-            onset=onset,
-            offset=self.offset,
-            centred=self.centred,
-        )
+        return _timed(self.x, self.live, onset, fs)
+
+
+def _timed(
+    x: NDArray[np.float64],
+    live: NDArray[np.float64],
+    onset: _decay.Onset,
+    fs: float,
+) -> _Response:
+    """A record timed from a direct sound, with the offset it ends in."""
+    offset = _decay.background_offset(live, fs, onset)
+    centred = x.copy()
+    centred[: live.size] -= offset
+    return _Response(x=x, live=live, onset=onset, offset=offset, centred=centred)
 
 
 def _response(ir: Signal | NumericArrayLike, fs: float) -> _Response:
     """Accept a response, find the start of its direct sound and its offset."""
     x = validate_ir(ir, fs)
     live = x[: _decay.live_length(x)]
-    onset = _decay.broadband_onset(live, fs)
-    offset = _decay.background_offset(live, fs, onset)
-    centred = x.copy()
-    centred[: live.size] -= offset
-    return _Response(x=x, live=live, onset=onset, offset=offset, centred=centred)
+    return _timed(x, live, _decay.broadband_onset(live, fs), fs)
 
 
 def _bands(
@@ -1370,6 +1380,7 @@ def early_lateral_energy_fraction(
         closes = omni.sample(EARLY_ENERGY_LIMIT_S, fs)
         # One time axis for the three windows, from where the denominator
         # opens: the product of (A.15) is taken sample by sample.
+        lateral = lateral.with_onset(omni.onset, fs)
         windows = np.zeros((3, max(last, closes) - opens), dtype=np.float64)
         windows[0, : closes - opens] = omni.centred[opens:closes]
         windows[1, first - opens : last - opens] = lateral.centred[first:last]
@@ -1377,7 +1388,6 @@ def early_lateral_energy_fraction(
         if weighting == "squared":
             windows = windows[:2]
 
-        lateral = lateral.with_onset(omni.onset)
         fractions = np.empty(_n_bands(bank), dtype=np.float64)
         for index in range(fractions.size):
             filtered = _filtered(windows, bank, index)
@@ -1573,7 +1583,7 @@ def late_lateral_sound_level(
             )
             raise ValueError(msg)
 
-        lateral = lateral.with_onset(omni.onset)
+        lateral = lateral.with_onset(omni.onset, fs)
         levels = np.empty(_n_bands(bank), dtype=np.float64)
         for index in range(levels.size):
             levels[index] = _late_level(
@@ -1793,7 +1803,10 @@ def interaural_cross_correlation(
     # window must not follow the ear that happens to be farther.
     onset = min(left_ear.onset, right_ear.onset, key=lambda found: found.index)
     first_ear = "left" if onset is left_ear.onset else "right"
-    left_ear, right_ear = left_ear.with_onset(onset), right_ear.with_onset(onset)
+    left_ear, right_ear = (
+        left_ear.with_onset(onset, fs),
+        right_ear.with_onset(onset, fs),
+    )
     delay = round(start * fs)
     first = onset.index + delay if delay else onset.start
     size = left_ear.x.size

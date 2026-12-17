@@ -33,12 +33,13 @@ step stands 12 dB under the maximum of the band at the end of the record,
 past :data:`END_GUARD_BANDWIDTHS`; the noise of the last tenth reads 14 dB
 high, the line fitted to the decay never crosses it, and the tail C
 continues a line of T = 231 s that holds 47 % of the energy. A record that
-ends in its background (:func:`ends_in_its_background`) has the mean of its
-last tenth taken from every sample whose energy is measured
-(:func:`background_offset`). A record that ends in sound is left as it is:
-the mean of its end is sound, not offset. The tests that read the record
-itself, where it ends, where its sound starts and whether a stretch is
-digital silence, read it as it was given.
+ends in its background (:func:`ends_in_its_background`), with nothing of its
+own in its last tenth over the offset, has the mean of that last tenth taken
+from every sample whose energy is measured (:func:`background_offset`). A
+record that ends in sound is left as it is: the mean of its end is sound,
+not offset. The tests that read the record itself, where it ends, where its
+sound starts and whether a stretch is digital silence, read it as it was
+given.
 
 **A response that ends in separate arrivals**, a direct sound and reflections
 with digital silence between them (:func:`ends_in_arrivals`), holds neither a
@@ -520,6 +521,16 @@ def background_offset(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
     offset 20 dB under the peak of a decay with noise 45 dB under it stays;
     one 26 dB under it is taken off.
 
+    The offset counts in the power :func:`ends_in_its_background` compares
+    on both sides, and a sound that rides on it can pass that test: 50 ms
+    of an offset of 0.01 before a 100 Hz tone of amplitude 0.1 decaying
+    60 dB per second on that offset, cut 80 ms later, ends with a tone of
+    0.043 rms over its offset, and the mean of its last tenth is 0.00045,
+    the tone's mean and not the offset. So the last tenth must also hold no
+    sound of its own besides the offset (:func:`_holds_only_its_offset`);
+    the same decay followed for 6 s, long enough to fall into its offset,
+    gives the offset 0.0100.
+
     :param x: The record, cut at its live length (:func:`live_length`).
     :param fs: Sample rate in Hz.
     :param onset: Where the direct sound starts.
@@ -527,8 +538,49 @@ def background_offset(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
     """
     if not ends_in_its_background(x, fs, onset):
         return 0.0
-    tail = max(1, round(NOISE_TAIL_FRACTION * x.size))
-    return float(np.mean(x[-tail:]))
+    tail = x[-max(1, round(NOISE_TAIL_FRACTION * x.size)) :]
+    if not _holds_only_its_offset(x, fs, onset, tail):
+        return 0.0
+    return float(np.mean(tail))
+
+
+def _holds_only_its_offset(
+    x: NDArray[np.float64],
+    fs: float,
+    onset: Onset,
+    tail: NDArray[np.float64],
+) -> bool:
+    """Whether the end of a record holds its offset and its noise and no sound.
+
+    The offset is the median of the samples up to 1 ms before the onset,
+    exact zeros left out, and the noise their power about it, from the
+    median of their squared distances to it as :func:`broadband_onset`
+    reads a noise (zero when they are the offset alone). What the last
+    tenth holds besides the offset is its power about that same offset: a
+    decay still running there, and a mean of its own. It is the background's when it lies within
+    :data:`_BACKGROUND_OVER_TAIL_DB` of the noise, the margin of
+    :func:`ends_in_its_background` with the offset out of both sides, or at
+    least that margin under the power of the offset: the mean of the last
+    tenth then differs from the offset by no more than the root mean square
+    of what it holds, a third of the offset, and taking it off still takes
+    the offset 10 dB down.
+
+    :param x: The record, cut at its live length (:func:`live_length`).
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    :param tail: The last tenth of the record.
+    :return: Whether the last tenth is the background of the record.
+    """
+    guard = round(ONSET_GUARD_S * fs)
+    before = x[: max(onset.index - guard, 0)]
+    before = before[exactly_nonzero(before)]
+    if not before.size:
+        return False
+    offset = float(np.median(before))
+    noise = float(np.median((before - offset) ** 2)) / _MEDIAN_OVER_MEAN_OF_SQUARE
+    held = float(np.mean((tail - offset) ** 2))
+    margin = 10.0 ** (_BACKGROUND_OVER_TAIL_DB / 10.0)
+    return bool(held <= margin * noise or margin * held <= offset * offset)
 
 
 def _median_power(power: NDArray[np.float64]) -> float | None:

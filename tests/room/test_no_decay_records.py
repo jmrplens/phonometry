@@ -815,7 +815,7 @@ OUT_OF_CLASS: dict[str, Any] = {
         f"image sources to order {order}, floor {floor_db:g} dB": (
             lambda order=order, floor_db=floor_db: image_room(order, floor_db)
         )
-        for order in (2, 3, 4, 6, 8, 10, 12, 14, 16, 20)
+        for order in (2, 4, 6, 8, 10, 12, 14, 16, 20)
         for floor_db in (-40.0, -60.0, -80.0, -100.0)
     },
     **{
@@ -853,8 +853,8 @@ def test_a_sound_decay_keeps_every_valid_decay_time(
     or none, cut part way down, with a strong direct sound, damped modes and
     image-source responses: every decay time flagged valid reads the same
     with the rules switched off, and none is gained. So do the responses of
-    2 to 20 orders of image sources heard over a background 40 dB to 100 dB
-    down, whose reflections are no steady sound and no decay that stops,
+    2 and 4 to 20 orders of image sources heard over a background 40 dB to
+    100 dB down, whose reflections are no steady sound and no decay that stops,
     decays of T = 5 ms to 50 ms and modes with B T from 4, which fall within
     the 10 ms window and are no separate arrivals. What the rules do take is
     a value already flagged invalid: an early decay time read within 10 dB
@@ -924,6 +924,115 @@ def test_an_image_source_response_reads_the_same_over_a_background() -> None:
     assert bool(result.edt_valid[0] and result.t20_valid[0] and result.t30_valid[0])
     assert float(result.edt[0]) == pytest.approx(float(alone.edt[0]), rel=0.005)
     assert float(result.t20[0]) == pytest.approx(float(alone.t20[0]), rel=0.005)
+
+
+def gated_image_room(order: int, gate_s: float, floor_db: float) -> np.ndarray:
+    """:func:`image_room` set to exact zeros ``gate_s`` after its first arrival."""
+    ir = image_room(order).copy()
+    ir[int(np.flatnonzero(ir)[0]) + round(gate_s * FS) :] = 0.0
+    return with_floor(np.concatenate([np.zeros(PRE), ir, np.zeros(FS)]), floor_db)
+
+
+@pytest.mark.parametrize(("order", "gate_s"), [(8, 0.08), (12, 0.12), (20, 0.18)])
+@pytest.mark.parametrize("floor_db", [-70.0, -90.0])
+def test_an_image_source_response_gated_over_a_background_stops(
+    order: int, gate_s: float, floor_db: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Reflections gated while their line stands over the background stop there.
+
+    The gate leaves the background alone between the stop and where the
+    line meets it, which the reflections of a response that goes on never
+    do. Read as one decay, 8, 12 and 20 orders gated at 80 ms, 120 ms and
+    180 ms read T20 0.115 s, 0.193 s and 0.322 s and T30 0.110 s, 0.174 s
+    and 0.303 s broadband, flagged valid, for the 0.202 s, 0.286 s and
+    0.443 s and the 0.200 s, 0.275 s and 0.432 s of the responses never
+    gated; without the background they read neither.
+    """
+    x = gated_image_room(order, gate_s, floor_db)
+    for analysis in ANALYSES:
+        result, advisories = analysed(x, analysis)
+        assert said(advisories, STOPPED), advisories
+        for field in ("t20", "t30"):
+            read = np.isfinite(getattr(result, field))
+            assert not np.any(read & np.asarray(getattr(result, f"{field}_valid")))
+    monkeypatch.setattr(_decay, "_holds_nothing", lambda *_: False)
+    as_one_decay, _ = analysed(x, BROADBAND)
+    assert bool(as_one_decay.t20_valid[0])
+    assert float(as_one_decay.t20[0]) < 0.75 * float(
+        analysed(image_room(order, floor_db), BROADBAND)[0].t20[0]
+    )
+
+
+@pytest.mark.parametrize("floor_db", [-60.0, -80.0, -100.0])
+def test_three_orders_of_image_sources_stop_above_their_background(
+    floor_db: float,
+) -> None:
+    """Three orders end on their last reflection, far over a background.
+
+    Nothing follows that reflection, as nothing follows a gate: the record
+    stops there, and reads with the background what it reads without it,
+    the early decay time and no T20 or T30, none of which is read within
+    10 dB of the last arrival. 4.1.0 read T20 0.110 s and T30 0.108 s
+    broadband with the background or without it, flagged valid.
+    """
+    alone, _ = analysed(image_room(3), BROADBAND)
+    result, advisories = analysed(image_room(3, floor_db), BROADBAND)
+    assert said(advisories, STOPPED), advisories
+    assert bool(result.edt_valid[0])
+    assert float(result.edt[0]) == pytest.approx(float(alone.edt[0]), rel=0.02)
+    for read in (alone, result):
+        assert np.isnan(read.t20[0])
+        assert np.isnan(read.t30[0])
+
+
+def test_what_follows_a_stop_is_told_from_the_background_by_its_sum() -> None:
+    """The background alone sums to its mean within 10.44 of its deviations.
+
+    That is the normal quantile of the chance, 8.2e-26, that the smoothed
+    power of a noise stands 10 dB over its mean over 16 degrees of freedom;
+    n squared samples of a Gaussian noise of power N vary by N (2 n)^(1/2).
+    """
+    from scipy import stats
+
+    z = float(stats.norm.isf(stats.chi2.sf(160.0, 16)))
+    assert z == pytest.approx(_decay._NOTHING_AFTER_STOP_Z, abs=0.005)
+    noise = 1e-6
+    rng = np.random.default_rng(8)
+    for n in (1, 48, 4800, 48000):
+        assert _decay._holds_nothing(noise * rng.standard_normal(n) ** 2, noise)
+    assert _decay._holds_nothing(np.zeros(0), noise)
+    later = noise * rng.standard_normal(4800) ** 2
+    later[::480] += 1e-3
+    assert not _decay._holds_nothing(later, noise)
+
+
+def uneven_clicks(period_ms: float, seconds: float) -> np.ndarray:
+    """Clicks every ``period_ms`` for ``seconds``, of heights 0.5 to 1.5."""
+    x = np.zeros(round(seconds * FS))
+    x[:: round(period_ms * 1e-3 * FS)] = 1.0
+    heights = 0.5 + np.random.default_rng(3).random(int(np.count_nonzero(x)))
+    x[x > 0.0] = heights
+    return x
+
+
+@pytest.mark.parametrize("period_ms", [1.0, 3.0, 7.0])
+@pytest.mark.parametrize("floor_db", [-60.0, -80.0])
+def test_a_held_train_of_uneven_clicks_reads_no_decay_time(
+    period_ms: float, floor_db: float
+) -> None:
+    """Clicks of uneven height held for 0.3 s and stopped are no decay.
+
+    The train falls 5 dB under its top at its first low click, long before
+    it stops; from its last click near the top it falls within the window.
+    Asked from the first, clicks every 7 ms read a broadband EDT of 1.89 s
+    over a background 60 dB down and 1.95 s over one 80 dB down, flagged
+    valid.
+    """
+    x = with_floor(train(uneven_clicks(period_ms, 0.3), [(0.0, 1.0)]), floor_db)
+    for analysis in ANALYSES:
+        result, advisories = analysed(x, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, STEADY), advisories
 
 
 def clicks(period_ms: float, seconds: float) -> np.ndarray:

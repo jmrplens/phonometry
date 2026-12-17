@@ -939,7 +939,9 @@ ancha y frente al ruido de su última décima parte, y un
   Doce órdenes de fuentes imagen sobre un fondo 80 dB por debajo dan en
   banda ancha EDT 0,552 s, T20 0,286 s y T30 0,275 s, igual que sin el
   fondo. Un tren que mantiene su nivel y se detiene dentro de la ventana
-  de 10 ms, un zumbido, sigue siendo un sonido estacionario. Las ráfagas
+  de 10 ms, un zumbido, sigue siendo un sonido estacionario, por desiguales
+  que sean sus clics: clics de alturas entre 0,5 y 1,5 cada 1 ms a 7 ms,
+  mantenidos durante 0,3 s, no dan ningún tiempo de decaimiento. Las ráfagas
   que separa el silencio digital se leen cada una del mismo modo.
   A la curva no se le pregunta nada cuando el registro termina en un fondo
   que contiene más del 1 % de ella, como ocurre con un decaimiento en una
@@ -981,7 +983,11 @@ ancha y frente al ruido de su última décima parte, y un
   fondo 70 dB por debajo.
 - **Un decaimiento que se detiene por encima de su fondo.** Su sonido se
   detiene cuando su recta aún está 10 dB o más por encima del fondo: una
-  puerta o una interrupción. El registro se lee como uno que termina ahí:
+  puerta o una interrupción. Entre el corte y el punto en que la recta
+  alcanza el fondo no suena nada: una puerta deja ahí el fondo solo,
+  mientras que las reflexiones de una respuesta que sigue, demasiado pocas
+  en una ventana para quedar 10 dB por encima de él, todavía le suman su
+  energía. El registro se lee como uno que termina ahí:
   la integral de cada banda llega hasta el corte menos el ruido, y la cola
   de 5.3.3 continúa desde el corte la recta de la propia banda. El fondo
   posterior al corte deja entonces de cambiar nada. No se lee ningún tiempo
@@ -993,7 +999,15 @@ ancha y frente al ruido de su última décima parte, y un
   retiene un tiempo de decaimiento o una banda descansa sobre una cola
   extrapolada. Una banda que no muestra ninguna recta de decaimiento antes
   del corte se integra hasta el corte sin añadir nada, y puede dar tiempos
-  de decaimiento muy cortos, marcados no válidos.
+  de decaimiento muy cortos, marcados no válidos. Doce órdenes de fuentes
+  imagen cortados 120 ms después del sonido directo, sobre un fondo 70 dB
+  o 90 dB por debajo, no dan T20 ni T30, cuando leídos como un solo
+  decaimiento daban en banda ancha T20 0,193 s y T30 0,174 s frente a los
+  0,286 s y 0,275 s de la respuesta sin cortar. Una respuesta de 3 órdenes
+  termina en su última reflexión muy por encima de su fondo, y también se
+  detiene ahí: sobre un fondo de 60 dB a 100 dB por debajo da su tiempo
+  de decaimiento inicial y ningún T20 ni T30 en banda ancha, igual que sin
+  el fondo, donde 4.1.0 daba T20 0,110 s y T30 0,108 s, marcados válidos.
 
 C50, C80, D50 y $T_\mathrm{S}$ son en cada caso las integrales del propio
 registro, Ecuaciones (A.10), (A.11) y (A.13), que no necesitan un
@@ -1008,8 +1022,8 @@ decaimientos sonoros se leen como antes: un hueco de ceros exactos del que
 el registro sale a menos de 10 dB, los huecos entre reflexiones tempranas,
 los clics de una muestra, un decaimiento más corto que la ventana y las
 reflexiones de una respuesta de fuentes imagen que llegan más juntas que
-la ventana, de 2 a 20 órdenes de una sala de 7 m por 5 m por 3 m oída
-sobre un fondo o sin él, dejan cada tiempo de decaimiento en su sitio.
+la ventana, de 2 y de 4 a 20 órdenes de una sala de 7 m por 5 m por 3 m
+oída sobre un fondo o sin él, dejan cada tiempo de decaimiento en su sitio.
 
 ```python
 import warnings
@@ -1041,7 +1055,14 @@ se lee como un decaimiento. El mismo par medido con un fondo
 través de un filtro de banda se lee también como un decaimiento: un sonido
 directo plano durante 2 ms a 30 ms antes de un decaimiento de $T$ = 1 s da
 en las octavas de 125 Hz y 250 Hz un T20 y un T30 de solo 0,13 s y 0,12 s,
-marcados válidos.
+marcados válidos. Un sonido mantenido y detenido cuya propia caída es un
+decaimiento da ese decaimiento: una respuesta de 4 órdenes de fuentes
+imagen repetida cada 3 ms durante 0,3 s, sobre un fondo 60 dB por debajo,
+da en banda ancha EDT 1,98 s, T20 0,370 s y T30 0,277 s, marcados válidos.
+Tampoco se distinguen de un único decaimiento varios decaimientos de ruido
+de $T$ = 20 ms que se siguen a 30 ms: cuatro de ellos sobre un fondo 60 dB
+por debajo dan en tercios de octava EDT de hasta 1,6 s y T20 de hasta
+0,53 s, marcados válidos.
 
 Todo el balance cabe en un dibujo, y lo que el ruido sigue moviendo en otro.
 

@@ -1622,7 +1622,8 @@ def room_parameters(
       response computed from image sources hold their level for a while
       but leave the record at its background between them, and 12 orders of
       them over a background 80 dB down read EDT 0.552 s, T20 0.286 s and
-      T30 0.275 s broadband, as without the background;
+      T30 0.275 s broadband, as without the background. A train of clicks
+      held and stopped stays a steady sound, however uneven its clicks;
     - separate arrivals that stand 25 dB or more over their background,
       none of which falls for longer than the 10 ms window it is smoothed
       over, read none either, and no tail is added to them. One sound
@@ -1643,7 +1644,13 @@ def room_parameters(
       of 5.3.3 continues the line of each band from there. No decay time is
       read within 10 dB of the decay the whole record lacks after the stop,
       and the warning is given only where that holds a decay time back or a
-      band rests on an extrapolated tail.
+      band rests on an extrapolated tail. The record holds no more than its
+      background between the stop and where the line meets it, as a gate
+      leaves it; the reflections of a response that goes on still add their
+      energy there. A response of 3 orders of image sources ends on its
+      last reflection far over its background and stops there: over a
+      background 60 dB to 100 dB down it reads its early decay time and no
+      T20 or T30 broadband, as without the background.
 
     C50, C80, D50 and Ts are the record's own integrals in each case,
     Equations (A.10), (A.11) and (A.13), which need no decay; a steady
@@ -1658,7 +1665,13 @@ def room_parameters(
     tell one arrival seen through a band filter from a decay: a direct sound
     held flat for 2 ms to 30 ms before a decay of T = 1 s reads T20 and T30
     as short as 0.13 s and 0.12 s in the 125 Hz and 250 Hz octaves, flagged
-    valid.
+    valid. A sound held and stopped whose own fall is a decay reads that
+    decay: a response of 4 orders of image sources repeated every 3 ms for
+    0.3 s over a background 60 dB down reads EDT 1.98 s, T20 0.370 s and
+    T30 0.277 s broadband, flagged valid. Nor are decays of noise of T =
+    20 ms, 30 ms apart, told from one decay: four of them over a background
+    60 dB down read EDT up to 1.6 s and T20 up to 0.53 s in one-third
+    octaves, flagged valid.
 
     ISO 3382-1:2009, A.2.1 asks the integrals of the sound strength to run
     "greater than or equal to the point at which the decay curve has

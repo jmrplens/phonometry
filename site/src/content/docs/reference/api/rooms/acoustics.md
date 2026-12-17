@@ -657,7 +657,15 @@ and 54 dB (T30), from which the noise shifts a flagged decay time by
 less than 2 % in the mean (the just noticeable difference of
 ISO 3382-1:2009, Table A.1 is 5 %), and for the limit of 7.3. Zeros after the
 last non-zero sample of the record are digital silence, not background
-noise, and are left out of the analysis.
+noise, and are left out of the analysis. At least 16 of them say the
+record was recorded whole, and it may have been cut by a window before
+it reached its background: a band then counts as ending in its
+background only when the record holds one before its direct sound and
+the record and the band end within 10 dB of it, or, with nothing before
+the direct sound, when the tail cut off at the noise lies more than
+30 dB under the whole energy. Any other band has C50, C80, D50 and Ts of
+the samples it holds, nothing taken out and nothing added; T20 and T30
+keep the truncation, and EDT the tail of a band that met no level.
 
 A response that ends in separate arrivals, a direct sound and
 reflections with digital silence between them as one computed from image

@@ -671,6 +671,38 @@ the 500 Hz and 1 kHz octaves and keeps its T20 (1.02 s and 1.00 s); cut after
 `RoomAcousticsWarning` says so. Digital silence appended to a record is not
 a background: the zeros are left out and the range is that of the record.
 
+**When the background carries an offset.** A microphone or an interface can
+add a constant offset to every sample. The time-reversed filter starts from
+rest on the last sample of the record, where that offset is a step, and the
+response of the band filter to the step stands over the noise the truncation
+reads from the last tenth: on a 1 s decay with an offset 40 dB under its peak
+and noise 80 dB under it, the 100 Hz one-third octave read with the offset
+left in gives a centre time of 8.4 s where the record without it gives
+0.030 s, and the broadband EDT reads 16.1 s for 1.00 s. A record that ends
+in its background, its last tenth within 10 dB of the noise before the
+direct sound, has the mean of that last tenth taken from every sample before
+its energy is measured, in each band, broadband and in the auditorium
+measures, and reads as it would without the offset. A record that ends in
+sound is read as it was given, because the mean of its end is sound and not
+an offset; so is a record that starts on its sound, or on digital silence,
+which has no background to compare its end with. An offset on such a record
+stays in.
+
+```python
+# `np`, `fs` and `room` come from the first block. A decay of 1 s with 50 ms
+# of background before it, the background running on to the end of the record.
+generator = np.random.default_rng(2)
+fade = np.arange(int(2.5 * fs)) / fs
+faded = generator.standard_normal(fade.size) * np.exp(-3 * np.log(10) * fade)
+recorded = np.concatenate([np.zeros(fs // 20), faded / np.abs(faded).max()])
+recorded += 1e-4 * generator.standard_normal(recorded.size)   # 80 dB under the peak
+
+plain = room.room_parameters(recorded, fs, limits=(50.0, 5000.0), fraction=3)
+shifted = room.room_parameters(recorded + 0.01, fs, limits=(50.0, 5000.0), fraction=3)
+print(round(float(shifted.ts[3]), 3), round(float(plain.ts[3]), 3))  # 0.102 0.102 s at 100 Hz
+print(np.allclose(shifted.t20, plain.t20))                            # True
+```
+
 **When the noise buries a band.** The truncation rests on a line fitted to
 the response from 5 dB under its smoothed peak to 10 dB over the noise. A
 band with so little room that the response falls less than 0.5 dB over that

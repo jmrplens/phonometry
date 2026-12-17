@@ -20580,7 +20580,7 @@
       "unit": "%",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.4838356291879593
+        "value": 0.48383550664666536
       },
       "deviation": {
         "value": 0.147
@@ -20591,8 +20591,8 @@
         "name": "simulation"
       },
       "range": {
-        "lower": -0.4838356291879593,
-        "upper": 0.4838356291879593,
+        "lower": -0.48383550664666536,
+        "upper": 0.48383550664666536,
         "centre": 0.0,
         "value": 0.147,
         "places": 3,
@@ -20670,7 +20670,7 @@
       "unit": "%",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.21819119801364123
+        "value": 0.21819063059932925
       },
       "deviation": {
         "value": 0.072
@@ -20681,8 +20681,8 @@
         "name": "simulation"
       },
       "range": {
-        "lower": -0.21819119801364123,
-        "upper": 0.21819119801364123,
+        "lower": -0.21819063059932925,
+        "upper": 0.21819063059932925,
         "centre": 0.0,
         "value": 0.072,
         "places": 3,
@@ -20760,7 +20760,7 @@
       "unit": "%",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.37741469112210974
+        "value": 0.3774150318660836
       },
       "deviation": {
         "value": 0.222
@@ -20771,8 +20771,8 @@
         "name": "simulation"
       },
       "range": {
-        "lower": -0.37741469112210974,
-        "upper": 0.37741469112210974,
+        "lower": -0.3774150318660836,
+        "upper": 0.3774150318660836,
         "centre": 0.0,
         "value": 0.222,
         "places": 3,
@@ -20850,7 +20850,7 @@
       "unit": "%",
       "tolerance": {
         "mode": "absolute",
-        "value": 1.6650494750039897
+        "value": 1.6650725368955572
       },
       "deviation": {
         "value": 0.131
@@ -20861,8 +20861,8 @@
         "name": "simulation"
       },
       "range": {
-        "lower": -1.6650494750039897,
-        "upper": 1.6650494750039897,
+        "lower": -1.6650725368955572,
+        "upper": 1.6650725368955572,
         "centre": 0.0,
         "value": 0.131,
         "places": 2,
@@ -20940,7 +20940,7 @@
       "unit": "%",
       "tolerance": {
         "mode": "absolute",
-        "value": 1.0174773188775594
+        "value": 1.0174730923977562
       },
       "deviation": {
         "value": 0.42
@@ -20951,8 +20951,8 @@
         "name": "simulation"
       },
       "range": {
-        "lower": -1.0174773188775594,
-        "upper": 1.0174773188775594,
+        "lower": -1.0174730923977562,
+        "upper": 1.0174730923977562,
         "centre": 0.0,
         "value": 0.42,
         "places": 2,
@@ -21025,15 +21025,15 @@
         "value": 0.0
       },
       "computed": {
-        "value": 0.13
+        "value": 0.14
       },
       "unit": "%",
       "tolerance": {
         "mode": "absolute",
-        "value": 1.7306049330218385
+        "value": 1.7346623953302664
       },
       "deviation": {
-        "value": 0.134
+        "value": 0.138
       },
       "precision": 2,
       "verdict": "pass",
@@ -21041,10 +21041,10 @@
         "name": "simulation"
       },
       "range": {
-        "lower": -1.7306049330218385,
-        "upper": 1.7306049330218385,
+        "lower": -1.7346623953302664,
+        "upper": 1.7346623953302664,
         "centre": 0.0,
-        "value": 0.134,
+        "value": 0.138,
         "places": 2,
         "text": "-1.73 ... 1.73 %"
       }
@@ -21069,7 +21069,7 @@
         "label": "at most 5 %"
       },
       "computed": {
-        "label": "2.23 %"
+        "label": "2.24 %"
       },
       "unit": "%",
       "tolerance": {
@@ -21077,7 +21077,7 @@
         "value": 0.0
       },
       "deviation": {
-        "value": 2.234
+        "value": 2.239
       },
       "binding": {
         "upper": 5.0
@@ -21090,7 +21090,7 @@
       },
       "range": {
         "upper": 5.0,
-        "value": 2.234,
+        "value": 2.239,
         "places": 0,
         "text": "<= 5 %"
       }

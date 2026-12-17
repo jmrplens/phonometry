@@ -889,13 +889,17 @@ class _Record:
     """A response ready for its bands: the live samples, the onset, the bank.
 
     ``size`` counts the samples given, the digital silence after the last
-    non-zero one included.
+    non-zero one included. ``offset`` is the constant offset of the
+    background the record ends in, taken from every sample whose energy is
+    measured (:func:`phonometry.room._decay.background_offset`); ``x`` stays
+    as it was given.
     """
 
     x: NDArray[np.float64]
     size: int
     fs: float
     onset: _decay.Onset
+    offset: float
     bank: BandBank | None
     time_reversed: bool
     onset_given: bool
@@ -927,6 +931,7 @@ class _Record:
             time_reversed=self.time_reversed,
             early=early,
             integration_limit=integration_limit,
+            offset=self.offset,
         )
 
     def warn_onset(self) -> None:
@@ -1080,11 +1085,13 @@ def _record(
             )
             raise ValueError(msg)
     bank = None if limits is None else BandBank(fs, limits, fraction)
+    onset = _decay.broadband_onset(x, fs, index=index)
     return _Record(
         x=x,
         size=size,
         fs=fs,
-        onset=_decay.broadband_onset(x, fs, index=index),
+        onset=onset,
+        offset=_decay.background_offset(x, fs, onset),
         bank=bank,
         time_reversed=choice == "time_reversed",
         onset_given=index is not None,
@@ -1230,8 +1237,9 @@ def _early_energies(
 ) -> list[tuple[float, float]]:
     """Early and late energy at 50 ms and 80 ms (NaN where the late part is unknown).
 
-    The early part is cut from the broadband response, from the start of the
-    integrals to the limit, and filtered alone with its ring-down
+    The early part is cut from the broadband response, its background offset
+    taken off, from the start of the integrals to the limit, and filtered
+    alone with its ring-down
     (ISO 3382-1:2009, A.3.4); the late part is the early curve at the limit.
 
     A band integrated whole (``whole``) holds the response to its last
@@ -1250,7 +1258,7 @@ def _early_energies(
         return [(math.nan, math.nan)] * len(stops)
     windows = np.zeros((len(kept), kept[-1] - onset.start))
     for row, stop in enumerate(kept):
-        held = record.x[onset.start : stop]
+        held = record.x[onset.start : stop] - record.offset
         windows[row, : held.size] = held
     energies = _decay.window_energy(windows, record.fs, record.bank, index)
     pairs = []

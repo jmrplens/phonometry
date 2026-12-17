@@ -25,6 +25,21 @@ noise power is also subtracted from the samples before that point. 5.3.3 does
 not prescribe the subtraction; Clause 6 admits it ("Other algorithms that
 provide similar results may be used").
 
+**A constant offset of the background**, the DC a microphone or an
+interface adds, is a step where a reversed filter starts: the filter starts
+from rest on the last sample of the record. In the 100 Hz one-third octave,
+with the offset 40 dB under the peak, the response of the filter to that
+step stands 12 dB under the maximum of the band at the end of the record,
+past :data:`END_GUARD_BANDWIDTHS`; the noise of the last tenth reads 14 dB
+high, the line fitted to the decay never crosses it, and the tail C
+continues a line of T = 231 s that holds 47 % of the energy. A record that
+ends in its background (:func:`ends_in_its_background`) has the mean of its
+last tenth taken from every sample whose energy is measured
+(:func:`background_offset`). A record that ends in sound is left as it is:
+the mean of its end is sound, not offset. The tests that read the record
+itself, where it ends, where its sound starts and whether a stretch is
+digital silence, read it as it was given.
+
 **A response that ends in separate arrivals**, a direct sound and reflections
 with digital silence between them (:func:`ends_in_arrivals`), holds neither a
 background noise for the truncation to find nor a decay for its line to
@@ -487,6 +502,30 @@ def ends_in_its_background(x: NDArray[np.float64], fs: float, onset: Onset) -> b
     return bool(tail <= background * 10.0 ** (_BACKGROUND_OVER_TAIL_DB / 10.0))
 
 
+def background_offset(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
+    """The constant offset of the background a record ends in.
+
+    The mean of the last :data:`~phonometry.room._shared.NOISE_TAIL_FRACTION`
+    of the record when it ends in its background
+    (:func:`ends_in_its_background`), and exactly ``0.0`` otherwise. A
+    record that ends in sound holds sound there, whose mean is no offset: a
+    decay cut 80 ms after its direct sound, with the mean of its last tenth
+    taken off, read the early decay time of its 100 Hz one-third octave 74 %
+    long. The mean of the whole record holds the sound too, and is no offset
+    either. An offset on a record that holds no background before its sound
+    is not told from that sound and stays.
+
+    :param x: The record, cut at its live length (:func:`live_length`).
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    :return: The offset to take from every sample whose energy is measured.
+    """
+    if not ends_in_its_background(x, fs, onset):
+        return 0.0
+    tail = max(1, round(NOISE_TAIL_FRACTION * x.size))
+    return float(np.mean(x[-tail:]))
+
+
 def _median_power(power: NDArray[np.float64]) -> float | None:
     """Mean power of a stretch of noise, from its median; ``None`` if too short.
 
@@ -529,7 +568,8 @@ def early_increments(
     The sum of the increments from sample j on is the energy the band filter
     delivers when it is fed the response from j on.
 
-    :param x: The record, cut at its live length.
+    :param x: The record, cut at its live length, with its background
+        offset taken off (:func:`background_offset`).
     :param kernel: The band's kernel (:func:`band_kernel`), or ``None`` for
         the broadband response, whose increments are its squared samples.
     :return: One increment per sample of ``x``.
@@ -1267,6 +1307,8 @@ def _band_energy(
 ) -> tuple[_BandSetup, NDArray[np.float64]]:
     """Filter and square one band of a record (see :func:`analyse_band`).
 
+    :param x: The record, cut at its live length, with its background offset
+        taken off (:func:`background_offset`).
     :return: Where its integral starts, and the squared band, ``lead``
         samples of filter lead first.
     """
@@ -1341,10 +1383,13 @@ def analyse_band(
     time_reversed: bool = True,
     early: bool = True,
     integration_limit: float | None = None,
+    offset: float = 0.0,
 ) -> BandDecay:
     """Backward integral and early curve of one band of a record.
 
-    :param x: The record, cut at its live length (:func:`live_length`).
+    :param x: The record, cut at its live length (:func:`live_length`), as
+        it was given: where it ends and whether a stretch of it is digital
+        silence are read from it.
     :param fs: Sample rate in Hz.
     :param onset: Where the direct sound starts (:func:`broadband_onset`).
     :param bank: The bands of the analysis, or ``None`` for the broadband
@@ -1354,6 +1399,9 @@ def analyse_band(
         forward. Not read for the broadband response.
     :param early: Whether to compute the early curve as well.
     :param integration_limit: Passed to :func:`integrate`.
+    :param offset: The offset of the background of the record
+        (:func:`background_offset`), taken from every sample before its
+        energy is measured.
     :return: The analysis of the band. Its integral is taken whole
         (:func:`integrate`) where the record ends in separate arrivals
         (:func:`ends_in_arrivals`), and where what follows the point at
@@ -1363,8 +1411,9 @@ def analyse_band(
     """
     n = x.size
     arrivals = ends_in_arrivals(x, onset)
+    centred = x - offset
     setup, q = _band_energy(
-        x,
+        centred,
         fs,
         onset,
         bank,
@@ -1385,7 +1434,7 @@ def analyse_band(
         integration_limit=integration_limit,
         origin=lead + onset.index,
         whole=arrivals,
-        last_arrival=_last_arrival(x, fs, bank, index) if arrivals else 0.0,
+        last_arrival=_last_arrival(centred, fs, bank, index) if arrivals else 0.0,
     )
     if integration.seen and digital_silence(
         x, x[max(integration.stop - lead, onset.start) :]
@@ -1393,7 +1442,7 @@ def analyse_band(
         if bank is not None and not time_reversed and not arrivals:
             # Integrated whole, the forward filter's ringing after the last
             # sample counts too, as it does for a record that ends in arrivals.
-            band = bank.filter(index, x, trail=ring_down(bank, index))
+            band = bank.filter(index, centred, trail=ring_down(bank, index))
             q = band * band
             del band
         integration = integrate(
@@ -1405,12 +1454,14 @@ def analyse_band(
             guard=setup.guard,
             smooth=setup.smooth,
             whole=True,
-            last_arrival=_last_arrival(x, fs, bank, index),
+            last_arrival=_last_arrival(centred, fs, bank, index),
         )
     del q
     curve = None
     if early:
-        curve = early_curve(early_increments(x, setup.kernel), fs, onset, integration)
+        curve = early_curve(
+            early_increments(centred, setup.kernel), fs, onset, integration
+        )
         if integration.whole:
-            curve = _whole_early_curve(curve, x, fs, bank, index)
+            curve = _whole_early_curve(curve, centred, fs, bank, index)
     return BandDecay(bandwidth=setup.bandwidth, integration=integration, early=curve)

@@ -427,6 +427,7 @@ def test_an_unknown_onset_snr_is_not_warned_of() -> None:
         size=ir.size,
         fs=FS,
         onset=_decay.Onset(0, 0, math.nan),
+        offset=0.0,
         bank=None,
         time_reversed=False,
         onset_given=False,

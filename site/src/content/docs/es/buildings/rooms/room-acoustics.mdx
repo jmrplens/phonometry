@@ -768,6 +768,39 @@ cocientes de energía descansan en una cola extrapolada, y un
 `RoomAcousticsWarning` lo dice. El silencio digital añadido a un registro no
 es un fondo: los ceros se dejan fuera y el rango es el del registro.
 
+**Cuando el fondo lleva un offset.** Un micrófono o una interfaz pueden
+sumar a cada muestra un offset constante, una componente continua. El filtro
+invertido en el tiempo arranca en reposo sobre la última muestra del
+registro, donde ese offset es un escalón, y la respuesta del filtro de banda al escalón queda por encima
+del ruido que el truncamiento lee en la última décima parte: en un
+decaimiento de 1 s con un offset 40 dB bajo su pico y ruido 80 dB bajo él,
+el tercio de octava de 100 Hz leído con el offset dentro da un tiempo
+central de 8,4 s donde el registro sin él da 0,030 s, y el EDT de banda
+ancha da 16,1 s por 1,00 s. A un registro que acaba en su fondo, con su
+última décima parte a menos de 10 dB del ruido anterior al sonido directo,
+se le resta la media de esa última décima parte de cada muestra antes de
+medir su energía, en cada banda, en banda ancha y en las medidas de
+auditorio, y se lee como se leería sin el offset. Un registro que acaba en
+sonido se lee tal como llega, porque la media de su final es sonido y no un
+offset; también uno que empieza en su sonido, o en silencio digital, que no
+tiene fondo con el que comparar su final. El offset de un registro así se
+queda.
+
+```python
+# `np`, `fs` y `room` vienen del primer bloque. Un decaimiento de 1 s con 50 ms
+# de fondo delante, y el fondo sigue hasta el final del registro.
+generator = np.random.default_rng(2)
+fade = np.arange(int(2.5 * fs)) / fs
+faded = generator.standard_normal(fade.size) * np.exp(-3 * np.log(10) * fade)
+recorded = np.concatenate([np.zeros(fs // 20), faded / np.abs(faded).max()])
+recorded += 1e-4 * generator.standard_normal(recorded.size)   # 80 dB bajo el pico
+
+plain = room.room_parameters(recorded, fs, limits=(50.0, 5000.0), fraction=3)
+shifted = room.room_parameters(recorded + 0.01, fs, limits=(50.0, 5000.0), fraction=3)
+print(round(float(shifted.ts[3]), 3), round(float(plain.ts[3]), 3))  # 0.102 0.102 s a 100 Hz
+print(np.allclose(shifted.t20, plain.t20))                            # True
+```
+
 **Cuando el ruido entierra una banda.** El truncamiento se apoya en una recta
 ajustada a la respuesta desde 5 dB bajo su máximo suavizado hasta 10 dB sobre
 el ruido. Una banda con tan poco margen que la respuesta cae menos de 0,5 dB

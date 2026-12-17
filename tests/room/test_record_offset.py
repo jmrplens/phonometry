@@ -1,0 +1,315 @@
+#  Copyright (c) 2026. Jose Manuel Requena Plens
+"""A constant offset of the background, taken off a record that ends in it.
+
+A microphone or an interface can add a constant offset to every sample. The
+time-reversal technique (ISO 3382-2:2008, 7.3 NOTE) starts its filter from
+rest on the last sample of the record, where that offset is a step, and the
+response of the band filter to the step stands over the background the
+backward integral of ISO 3382-1:2009, 5.3.3 reads from the last tenth.
+
+The standards print no example of this, and the anchor is an invariance: a
+record that ends in its background reads the same with an offset as without
+it, the background noise of both drawn alike. Where a test compares two runs
+of the library, that is the claim. A record that ends in sound, or holds no
+background before its sound, says nothing of an offset and is read as it was
+given; an offset on a record with no background before its sound is not told
+from that sound, and it stays.
+"""
+
+from __future__ import annotations
+
+import math
+import warnings
+from typing import Any
+
+import numpy as np
+import pytest
+from signal_contract import assert_same
+
+from phonometry import room
+from phonometry.room import _decay
+
+FS = 48000
+#: Samples of background before the direct sound: 50 ms.
+PRE = 2400
+#: A decay of one second, the reverberation time of every response here.
+T60 = 1.0
+
+#: (limits, fraction, decay_filtering) of each analysis: one-third octaves
+#: from 50 Hz with both filterings, and the broadband response.
+ANALYSES = [
+    ((50.0, 5000.0), 3, "time_reversed"),
+    ((50.0, 5000.0), 3, "forward"),
+    (None, 1, "time_reversed"),
+]
+ANALYSIS_IDS = ["thirds reversed", "thirds forward", "broadband"]
+
+FIELDS = (
+    "edt",
+    "t20",
+    "t30",
+    "c50",
+    "c80",
+    "d50",
+    "ts",
+    "dynamic_range",
+    "truncation_level",
+)
+FLAGS = ("edt_valid", "t20_valid", "t30_valid")
+
+
+def response(*, seconds: float = 2.5, seed: int = 1) -> tuple[np.ndarray, float]:
+    """A direct sound, 10 ms of exact zeros and a diffuse tail falling 60 dB in 1 s.
+
+    The tail is Gaussian noise holding four times the energy of the direct
+    sound (a direct-to-reverberant ratio of -6 dB).
+
+    :return: The response, with exact zeros before its direct sound, and the
+        power of the first sample of its tail.
+    """
+    n = round(seconds * FS)
+    x = np.zeros(n)
+    x[PRE] = 1.0
+    gap = PRE + round(0.010 * FS)
+    rate = 3.0 * math.log(10.0) / T60
+    power = 10.0**0.6 * (1.0 - math.exp(-2.0 * rate / FS))
+    t = np.arange(n - gap) / FS
+    noise = np.random.default_rng(seed).standard_normal(t.size)
+    x[gap:] = math.sqrt(power) * noise * np.exp(-rate * t)
+    return x, power
+
+
+def with_background(x: np.ndarray, power: float, seed: int = 99) -> np.ndarray:
+    """``x`` with white noise of ``power`` through all of it."""
+    return x + math.sqrt(power) * np.random.default_rng(seed).standard_normal(x.size)
+
+
+def analysed(x: np.ndarray, analysis: tuple[Any, ...]) -> tuple[Any, list[str]]:
+    """``room_parameters`` of a record, with the advisories it gave."""
+    limits, fraction, decay_filtering = analysis
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = room.room_parameters(
+            x, FS, limits=limits, fraction=fraction, decay_filtering=decay_filtering
+        )
+    advisories = [str(item.message) for item in caught]
+    return result, advisories
+
+
+def background_offset(x: np.ndarray) -> float:
+    """The offset the analysis takes from a record, its onset found as it finds it."""
+    return _decay.background_offset(x, FS, _decay.broadband_onset(x, FS))
+
+
+# ---------------------------------------------------------------------------
+# A record that ends in its background
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("analysis", ANALYSES, ids=ANALYSIS_IDS)
+@pytest.mark.parametrize("offset_db", [40.0, 60.0])
+@pytest.mark.parametrize("noise_db", [80.0, None], ids=["noise 80 dB down", "no noise"])
+def test_an_offset_of_the_background_changes_no_parameter(
+    analysis: tuple[Any, ...], offset_db: float, noise_db: float | None
+) -> None:
+    """Every parameter, flag and advisory is that of the record without the offset.
+
+    The offset stands 40 dB or 60 dB under the peak, and the record ends in
+    its background: white noise 80 dB under the peak, or the offset alone.
+    Measured: the two records agree to 1e-13 dB in C80 and 1e-14 in the
+    relative decay times with the noise, and to 3e-8 dB and 6e-10 without
+    it, where the dynamic range of 125 dB to 150 dB that rounding leaves
+    agrees to 3e-6 of itself. Before, with the offset 40 dB down, the
+    reversed filter's response to the step at the last sample stood over
+    the noise of the last tenth: the 100 Hz one-third octave read Ts 8.38 s
+    where the record without the offset reads 0.030 s, and T20 was NaN in
+    11 of the 21 bands; the broadband response read EDT 16.1 s, flagged
+    valid, where it reads 1.00 s.
+    """
+    clean, _ = response()
+    if noise_db is not None:
+        clean = with_background(clean, 10.0 ** (-noise_db / 10.0))
+    offset = 10.0 ** (-offset_db / 20.0)
+    reference, reference_advisories = analysed(clean, analysis)
+    result, advisories = analysed(clean + offset, analysis)
+    assert background_offset(clean + offset) == pytest.approx(offset, rel=0.01)
+    for name in FIELDS:
+        np.testing.assert_allclose(
+            np.atleast_1d(getattr(result, name)),
+            np.atleast_1d(getattr(reference, name)),
+            rtol=1e-5,
+            atol=1e-6,
+            err_msg=name,
+        )
+    for name in FLAGS:
+        np.testing.assert_array_equal(
+            getattr(result, name), getattr(reference, name), err_msg=name
+        )
+    assert advisories == reference_advisories
+
+
+def test_an_offset_leaves_the_broadband_decay_its_own() -> None:
+    """The broadband response with an offset reads the decay it holds.
+
+    The decay falls 60 dB in 1 s; with an offset 40 dB under the peak and
+    noise 80 dB under it, EDT reads 1.003 s, flagged valid, where the step
+    at the end of the record once made it 16.1 s. The centre time is that
+    of a direct sound of energy 1 at t = 0 and a tail of energy 4 from
+    10 ms on, whose own centre lies T / (6 ln 10) after its start:
+    Ts = 0.8 (0.010 s + 0.0724 s) = 0.0659 s, where the step made it
+    0.882 s.
+    """
+    clean, _ = response()
+    noisy = with_background(clean, 1e-8)
+    result, advisories = analysed(noisy + 0.01, (None, 1, "time_reversed"))
+    assert float(result.edt[0]) == pytest.approx(T60, rel=0.01)
+    assert bool(result.edt_valid[0])
+    centre = 0.8 * (0.010 + T60 / (6.0 * math.log(10.0)))
+    assert float(result.ts[0]) == pytest.approx(centre, abs=0.002)
+    assert advisories == []
+
+
+# ---------------------------------------------------------------------------
+# Records left as they were given
+# ---------------------------------------------------------------------------
+
+
+def short_record() -> np.ndarray:
+    """The response cut 80 ms after its direct sound, noise 70 dB under its tail."""
+    clean, power = response()
+    noisy = with_background(clean, power * 10.0**-7.0)
+    return noisy[: PRE + round(0.080 * FS)]
+
+
+def test_a_record_that_ends_in_sound_keeps_its_end(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A record cut during its decay ends in sound, and nothing is taken off it.
+
+    Its last tenth stands more than 10 dB over the noise before its direct
+    sound, so the record does not end in its background and its offset is
+    zero: the result is the one of a record read as given. Taking the mean
+    of that last tenth off as if it were an offset reads the 100 Hz
+    one-third octave's early decay time 0.401 s where it is 0.231 s.
+    """
+    x = short_record()
+    analysis = ((50.0, 5000.0), 3, "time_reversed")
+    assert background_offset(x) == 0.0
+    result, advisories = analysed(x, analysis)
+
+    monkeypatch.setattr(_decay, "background_offset", lambda *_: 0.0)
+    as_given, as_given_advisories = analysed(x, analysis)
+    assert_same(result, as_given)
+    assert advisories == as_given_advisories
+
+    def tail_mean(record: np.ndarray, *_: object) -> float:
+        return float(np.mean(record[-round(0.1 * record.size) :]))
+
+    monkeypatch.setattr(_decay, "background_offset", tail_mean)
+    taken_off, _ = analysed(x, analysis)
+    third_100 = 3
+    assert float(result.edt[third_100]) == pytest.approx(0.231, abs=0.001)
+    assert float(taken_off.edt[third_100]) > 1.5 * float(result.edt[third_100])
+
+
+def damped_mode_125() -> np.ndarray:
+    """A 125 Hz tone falling 60 dB in 0.2 s, after 50 ms of exact zeros."""
+    t = np.arange(round(0.7 * FS)) / FS
+    tone = np.sin(2.0 * np.pi * 125.0 * t) * 10.0 ** (-3.0 * t / 0.2)
+    return np.concatenate([np.zeros(PRE), tone])
+
+
+def image_source_response() -> np.ndarray:
+    """A shoebox response of image sources, up to order 12."""
+    result = room.image_source_rir(
+        (7.0, 5.0, 3.0), (2.0, 1.6, 1.5), (5.2, 3.4, 1.7), 0.12, fs=FS, max_order=12
+    )
+    x = np.asarray(result.ir, dtype=np.float64)
+    return x[: _decay.live_length(x)]
+
+
+def cut_mid_fall() -> np.ndarray:
+    """The clean response cut 200 ms after its direct sound."""
+    return response()[0][: PRE + round(0.200 * FS)]
+
+
+def starts_at_its_sound() -> np.ndarray:
+    """The noisy response from its direct sound on, with an offset 40 dB down."""
+    clean, _ = response()
+    return with_background(clean, 1e-8)[PRE:] + 0.01
+
+
+@pytest.mark.parametrize(
+    "record",
+    [cut_mid_fall, damped_mode_125, image_source_response, lambda: response()[0]],
+    ids=["cut mid-fall", "damped 125 Hz mode", "image sources", "clean"],
+)
+def test_a_record_with_no_background_before_its_sound_has_no_offset(
+    record: Any,  # noqa: ANN401
+) -> None:
+    """Exact zeros before the direct sound are no background, and nothing is taken.
+
+    A clean response, a decay cut mid-fall, a damped mode and a response of
+    image sources start on digital silence; their offset is exactly zero, so
+    every band is read from the record as it was given.
+    """
+    assert background_offset(record()) == 0.0
+
+
+def test_an_offset_with_no_background_before_the_sound_stays() -> None:
+    """The limit: a record that starts on its sound does not say what its offset is.
+
+    With nothing before the direct sound to compare its end with, the record
+    is not known to end in its background, and the mean of its end could be
+    sound. The offset is left in.
+    """
+    assert background_offset(starts_at_its_sound()) == 0.0
+
+
+# ---------------------------------------------------------------------------
+# The measures of ISO 3382-1:2009, Annexes A to C
+# ---------------------------------------------------------------------------
+
+
+def _octaves(function: Any, *records: np.ndarray, **kwargs: Any) -> Any:  # noqa: ANN401
+    return function(*records, FS, limits=(125.0, 4000.0), **kwargs)
+
+
+@pytest.mark.parametrize("offset_db", [40.0, 60.0])
+def test_auditorium_measures_read_an_offset_record_as_without(
+    offset_db: float,
+) -> None:
+    """G, L_J, J_LF, ST_early and IACC of a record with an offset are those without.
+
+    Measured in octaves with the offset 40 dB down, before this change: G
+    0.94 dB and 3.15 dB low at 125 Hz and 250 Hz, ST_early 2.96 dB low and
+    IACC 0.26 high at 125 Hz. They now agree to 1e-9.
+    """
+    clean, _ = response()
+    omni = with_background(clean, 1e-8)
+    lateral = with_background(0.5 * response(seed=7)[0], 0.25e-8, seed=5)
+    reference = np.zeros(FS // 2)
+    reference[PRE] = 1.0
+    reference = with_background(reference, 1e-8, seed=3)
+    offset = 10.0 ** (-offset_db / 20.0)
+
+    def measures(shift: float) -> list[np.ndarray]:
+        return [
+            _octaves(room.sound_strength, omni + shift, reference + shift).strength,
+            _octaves(
+                room.late_lateral_sound_level,
+                omni + shift,
+                lateral + shift,
+                reference + shift,
+            ).levels,
+            _octaves(
+                room.early_lateral_energy_fraction, omni + shift, lateral + shift
+            ).energy_fraction,
+            _octaves(room.stage_support, omni + shift).early,
+            _octaves(
+                room.interaural_cross_correlation, omni + shift, lateral + shift
+            ).coefficient,
+        ]
+
+    for found, expected in zip(measures(offset), measures(0.0), strict=True):
+        np.testing.assert_allclose(found, expected, rtol=1e-9, atol=1e-9)

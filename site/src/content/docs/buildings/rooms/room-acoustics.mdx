@@ -861,6 +861,92 @@ print(sparse.d50.round(3))                # [0.8 0.8 0.8]
 print(sparse.t20)                         # [nan nan nan]: two impulses are no decay
 ```
 
+**When the response holds no decay.** A decay curve is the decay of the
+level "after the sound source has stopped" (ISO 3382-1:2009, 3.1), and the
+record runs on into "the final background level following the decay"
+(4.2.2.3). A record of bursts, of a steady sound, of a decay with a second
+sound after it, or of a decay gated before it reaches its background holds
+no such decay, or not only one, and a line fitted to it is no decay time:
+in 4.1.0 a 1 kHz tone of 1 s stopped into its background read EDT 6.34 s,
+T20 1.56 s and T30 1.47 s broadband, flagged valid, which is the curve of
+any steady sound that stops, 6.34, 1.56 and 1.47 times its length. The
+broadband response is read once for the whole record, from the direct sound
+on, smoothed over the 10 ms of a broadband line and against the noise of
+its last tenth, and a `RoomAcousticsWarning` names what it finds:
+
+- **A steady sound that stops.** Its curve from the direct sound to 10 dB
+  down is better described by the curve of a constant power that stops,
+  $10\lg((\tau - t)/(\tau - t_0))$, than by a line. No decay time is read
+  in any band. T20 and T30 go with the EDT: they start 5 dB down, inside the
+  fall of that sound, and read with only the EDT withheld, noise of 3 s
+  heard in a room of $T$ = 2 s gave T20 85 % long, flagged valid. A direct
+  sound held flat for 12 ms reads as one too, and so does a start found on
+  an artefact before the direct sound when what lies between them keeps
+  its level; pass `onset_time_s` then. Bursts set apart by digital silence
+  are each read the same way.
+- **Separate arrivals.** The response stands 25 dB or more over its
+  background, room for a 5.3.3 line, and none of it falls for longer than
+  the 10 ms window around an arrival, where a decay that window can show
+  takes longer. No decay time is read, and no tail is added.
+- **A sound after the decay.** A sound, of more than one sample, that starts
+  after the decay's 5.3.3 line has met the background, or after digital
+  silence that the record resumes from 10 dB higher. The record cannot tell
+  whether it belongs to the response, so no decay time is read within 10 dB
+  of the energy it holds. A click of one sample is one arrival and moves
+  nothing.
+- **A decay that stops above its background.** Its sound stops while its
+  line still stands 10 dB or more over the background: a gate or an
+  interruption. The record is read as one that ends there: the integral of
+  each band runs to the stop less the noise, and the tail of 5.3.3
+  continues the band's own line from the stop. Background after the stop
+  then changes nothing. No decay time is read within 10 dB of the decay
+  the record lacks after the stop, so T20 needs 35 dB above it and T30
+  45 dB to 50 dB; a decay of $T$ = 1 s gated 20 dB down into a floor 70 dB
+  down read T20 24 % and T30 31 % short in 4.1.0, and reads neither now.
+  The warning comes only where that holds a decay time back or a band
+  rests on an extrapolated tail.
+
+C50, C80, D50 and $T_\mathrm{S}$ are the record's own integrals in each
+case, Equations (A.10), (A.11) and (A.13), which need no decay, with the
+noise taken off where the record ends in its background; a steady sound of
+a second reads $C_{80}$ = −10.6 dB. Each band also asks whether its own T20
+or T30 range is better described by a steady sound that stops than by a
+line, and reads no decay time there; and the tail C is added only where a
+band still follows its line where the record ends, not where its last
+window lies 10 dB or more under it, which has stopped decaying along it.
+Sound decays read as they did: a dropout of exact zeros that the record
+resumes from within 10 dB, gaps between early reflections, clicks of one
+sample and the long train of an image-source response leave every decay
+time in place.
+
+```python
+import warnings
+# `np`, `fs` and `room` are the imports of the first block.
+t = np.arange(int(0.030 * fs)) / fs
+burst = np.sin(2 * np.pi * 1000.0 * t)          # 30 ms of a 1 kHz tone
+record = np.zeros(2 * fs)
+for start, height in ((0.05, 1.0), (0.25, 0.5), (0.55, 0.25)):
+    record[int(start * fs) : int(start * fs) + burst.size] += height * burst
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    bursts = room.room_parameters(record, fs, limits=(500.0, 2000.0))
+print(bursts.edt, bursts.t30)             # [nan nan nan] [nan nan nan]
+print(bursts.d50.round(3))                # [0.762 0.762 0.762]: 1 / (1 + 0.25 + 0.0625)
+print(bursts.c80.round(2))                # [5.05 5.05 5.05] dB
+print(str(caught[0].message)[:27])        # The response holds no decay
+```
+
+One record is still read wrong. A pair of impulses deconvolved from a sweep
+with no noise at all reads a broadband EDT of 14.5 s and T30 of 2.1 s,
+flagged valid (4.1.0 read 18.2 s and 2.2 s). The cause is not the
+deconvolution's floor, 105 dB and more under the peak: the sweep limits the
+two impulses to 20 Hz to 20 kHz, and their skirts hold −27 dB of the energy
+between the arrivals and −36 dB from 20 samples after the second on, a fall
+that no threshold of digital silence reaches and that reads as a decay. The
+same pair measured with a background 80 dB under its peak is read as
+separate arrivals.
+
 The whole budget fits in one drawing, and what the noise still moves in a second.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range.svg" alt="Level against time for one band-filtered impulse response: the peak at 0 dB, the squared impulse response falling as a straight line, a horizontal background-noise plateau at minus 55 decibels, a vertical bracket between the two labelled INR, the crossing of the fitted line with the noise estimate marked as the truncation point with the region beyond shaded as the compensated tail, and on the right a stacked ruler of the EDT, T20 and T30 evaluation windows each with a hatched 15 decibel margin extension and the 35, 46 and 54 decibel flag thresholds marked against the INR bracket" width="92%" />

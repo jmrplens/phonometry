@@ -437,6 +437,44 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   is not zero, EDT reads up to 12 % either way from what it reads without the
   subtraction in a one-third octave, and its mean error moves by less than
   half a percentage point.
+- **A record that holds no decay reads no decay time, and the warning says
+  why.** ISO 3382-1:2009 defines the decay curve as the decay after the source
+  has stopped (3.1), and asks the record to run on into the background that
+  follows it (4.2.2.3). `room_parameters` and `decay_time` now read the
+  broadband response of each record once, and where it holds no decay, or not
+  only one, a `RoomAcousticsWarning` names the cause: a steady sound that
+  stops, separate arrivals with no decay between them, a sound that starts
+  again after the decay has met its background, or a decay that stops above
+  its background, read as a record that ends there with its tail continued
+  from the stop. The first two read no decay time in any band, T20 and T30
+  included; the other two read none within 10 dB of the later sound or of the
+  decay the record lacks. 4.1.0 read a value and flagged it valid: three 30 ms
+  noise bursts read EDT up to 14 s and T20 up to 2.85 s in octave bands; a 1
+  kHz tone of 1 s stopped into its background read EDT 6.34 s, T20 1.56 s and
+  T30 1.47 s broadband, 6.34, 1.56 and 1.47 times its length, as any steady
+  sound that stops does; a calibrator tone read EDT in 18 one-third-octave
+  bands and T20 in 10; a decay followed by a second sound read EDT up to 26 s
+  and T20 up to 14.5 s; noise of 3 s heard in a room of T = 2 s read T20 3.69
+  s; and a decay of T = 1 s gated 20 dB down into a background 70 dB down read
+  T20 0.76 s and T30 0.69 s. C50, C80, D50 and Ts of such a record are its own
+  integrals: the bursts in a background 60 dB down read Ts 24.6 s and D50
+  0.031 in the 2.5 kHz one-third octave, where the record holds 0.068 s and
+  0.762, and the stopped tone Ts 21.1 s in the 2 kHz octave, where it holds
+  0.80 s; each now reads Ts within 0.0005 s and D50 within 0.001 of what the
+  record holds. Each band also reads no decay time where its own T20 or T30
+  range is that of a steady sound that stops, and the tail of 5.3.3 is added
+  only where the band still follows its decay line where the record ends. A
+  direct sound held flat, or a start found on an artefact before the direct
+  sound, reads as a steady sound; the warning asks for `onset_time_s`. These
+  rules take nothing flagged valid from a sound decay: over 438 analyses of
+  decays of 0.3 s to 2.5 s with noise from 25 dB to 80 dB under their peak or
+  none, cut decays, damped modes, image-source responses and a measured
+  chapel, they leave every decay time flagged valid as it was and turn 156
+  flagged invalid into NaN. `decay_curve` gives on its early curve the level
+  the early decay time keeps clear of. One record is still read wrong: a pair
+  of impulses deconvolved from a sweep with no noise reads a broadband EDT of
+  14.5 s, flagged valid (4.1.0 read 18.2 s), because what the sweep's band
+  limits leave between and after the two arrivals falls like a decay.
 - **A response made of separate arrivals reads its own energy ratios.** A
   response computed from image sources, or a direct sound and a few
   reflections with digital silence between them and after the last, holds

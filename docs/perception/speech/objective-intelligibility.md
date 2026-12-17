@@ -90,14 +90,20 @@ last one is the failure that costs most scores in practice, because
 nothing in the result distinguishes it from genuine degradation. Both measures
 correlate short-time envelopes inside 384 ms segments, so a constant delay
 decorrelates them directly. On the pair above, rolling the degraded signal by
-20 ms takes the score from 0.708 to 0.329; on a *perfect* pair, the same 20 ms
-takes 1.0 to 0.459 and 50 ms drives it negative. Half a syllable is enough to
-turn a good enhancement into a bad one on paper.
+20 ms takes the score from 0.708 to 0.329; on a *perfect* pair, 10 ms takes 1.0
+to 0.696, 20 ms to 0.459 and 50 ms drives it negative. Half a syllable is enough
+to turn a good enhancement into a bad one on paper.
 
 The library enforces equal length and nothing else: it does no alignment, so
 the caller compensates any algorithmic latency first. Cross-correlate the
 broadband envelopes (or prepend a short marker chirp), shift, then trim both to
-the common span. If the two signals passed through separate playback and
+the common span. An auralization is the case that is easy to miss: speech
+convolved with a room impulse response arrives late by the travel time of the
+direct sound, 10 ms for each 3.4 m, and a dry file scored against it charges that
+travel to the room. Advance the degraded signal by the start of the direct sound
+in the response before scoring it (the
+[correlation and delay guide](../../signals/spectra/correlation-delay.md#3-impulse-response-delay-and-alignment)
+shows how to find it). If the two signals passed through separate playback and
 capture clocks, watch for *drift* as well: a fixed shift cannot correct a
 sample-rate offset, so resample to the reference clock or record through one
 device. The check worth running once on any new pipeline is the pair of lines

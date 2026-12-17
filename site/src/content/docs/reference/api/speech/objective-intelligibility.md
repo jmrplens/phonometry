@@ -64,12 +64,20 @@ Computes STOI (Taal et al. 2011) or, with `extended=True`, ESTOI (Jensen
 resampled internally to 10 kHz, split into one-third-octave short-time
 envelopes, and compared over 384 ms segments.
 
+The two signals must be aligned in time, and the function does not align
+them: it compares the envelopes sample by sample, so a delay alone reads
+as degradation. On noise modulated at 4 Hz, a copy delayed by 10 ms and
+otherwise untouched scores 0.78 instead of 1.0. Speech played through a
+room or a device arrives late; speech convolved with an impulse response
+arrives by the delay of its direct sound. Take that delay off `degraded`
+first, and trim both to the stretch they share.
+
 **Parameters**
 
 | Name | Description |
 | :--- | :--- |
 | `clean` | The clean reference speech (1-D). Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal); STOI normalises every band of every segment before correlating them, so a calibration factor on either record cancels and the score does not move. The factor is applied anyway, so that the samples entering the computation are the same ones every other surface on this contract would see. |
-| `degraded` | The degraded/processed speech (1-D, same length as `clean`, same sample rate). |
+| `degraded` | The degraded/processed speech (1-D, same length as `clean`, same sample rate, aligned in time with it). |
 | `fs` | Sample rate of both signals, in hertz. Required when both records are bare arrays; either may be a [`Signal`](/reference/api/io/io/#signal) and supply it, and two Signals recorded at different rates are refused rather than arbitrated. |
 | `extended` | Use ESTOI (spectral correlation, robust to modulated maskers) instead of STOI. |
 

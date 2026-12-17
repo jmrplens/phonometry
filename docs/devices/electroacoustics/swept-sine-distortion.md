@@ -98,7 +98,7 @@ a sweep has a much lower crest factor than a tone burst, so at equal peak
 amplitude it delivers more energy and pushes a device harder than a tone test
 at the same nominal level.
 
-Four things must be set before the first take:
+Five things must be set before the first take:
 
 ```python
 import numpy as np
@@ -126,6 +126,16 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
 - **The tail.** Record the sweep *plus* its full decay, or the harmonic
   pre-arrivals wrap round the circular deconvolution into the end of the linear
   response.
+- **The start.** Every arrival is counted from the first sample of the record,
+  so that sample has to be the first sample of the sweep. Silence or playback
+  latency before the sweep moves every order off its window: on a device with
+  0.5 % of THD, half a second of it read 27.6 %. Trim the record to the start
+  of the sweep, which the loopback channel of the figure below gives. The
+  function refuses a record whose linear response starts outside the window of
+  $H_1$ and says at what time it starts. The acoustic path may stay in, up to half
+  a window (`ir_length // 2` samples, 85 ms for the 8192 samples of the
+  default at 48 kHz), but it is taken off the part of the response the window
+  keeps after the arrival.
 
 Two failure modes are silent rather than obvious. The method assumes the system
 does not change during the sweep, so a running fan, a person moving, a warming

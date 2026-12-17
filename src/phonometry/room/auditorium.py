@@ -224,6 +224,10 @@ class _Response:
     :ivar centred: The record as it was given with ``offset`` taken from its
         live samples: what every energy is measured on. The digital silence
         after them stays zero.
+    :ivar verdict: What its broadband response says of its decay, timed from
+        ``onset`` (:func:`phonometry.room._decay.record_verdict`), so that
+        its bands are integrated as :func:`phonometry.room.room_parameters`
+        integrates them.
     """
 
     x: NDArray[np.float64]
@@ -231,6 +235,7 @@ class _Response:
     onset: _decay.Onset
     offset: float
     centred: NDArray[np.float64]
+    verdict: _decay.Verdict
 
     def sample(self, seconds: float, fs: float) -> int:
         """Sample of the record that lies ``seconds`` after the direct sound."""
@@ -272,7 +277,8 @@ class _Response:
         to 1 s, a peak at 1 s and 0.02 after it, read against its own peak,
         ends in that sound and gave an offset of 0.02, which made J_LF with
         the cosine weighting of an omnidirectional peak at 50 ms 0.195 where
-        it is 0.00001, and IACC 0.71 where it is 5e-7.
+        it is 0.00001, and IACC 0.71 where it is 5e-7. Its verdict is read
+        again from the new start.
         """
         return _timed(self.x, self.live, onset, fs)
 
@@ -287,7 +293,14 @@ def _timed(
     offset = _decay.background_offset(live, fs, onset)
     centred = x.copy()
     centred[: live.size] -= offset
-    return _Response(x=x, live=live, onset=onset, offset=offset, centred=centred)
+    return _Response(
+        x=x,
+        live=live,
+        onset=onset,
+        offset=offset,
+        centred=centred,
+        verdict=_decay.record_verdict(live, fs, onset, offset),
+    )
 
 
 def _response(ir: Signal | NumericArrayLike, fs: float) -> _Response:
@@ -387,6 +400,7 @@ def _band_decay(
         early=False,
         offset=response.offset,
         complete=response.complete,
+        verdict=response.verdict,
     )
 
 

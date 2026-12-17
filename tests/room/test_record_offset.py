@@ -329,8 +329,10 @@ def test_a_record_that_ends_in_sound_keeps_its_end(
     Its last tenth stands more than 10 dB over the noise before its direct
     sound, so the record does not end in its background and its offset is
     zero: the result is the one of a record read as given. Taking the mean
-    of that last tenth off as if it were an offset reads the 100 Hz
-    one-third octave's early decay time 0.401 s where it is 0.231 s.
+    of that last tenth off as if it were an offset leaves the 100 Hz
+    one-third octave no decay line to follow where the record ends, and no
+    early decay time where it reads 0.231 s, and moves C50 of the 50 Hz one
+    by 1.8 dB.
     """
     x = short_record()
     analysis = ((50.0, 5000.0), 3, "time_reversed")
@@ -347,9 +349,10 @@ def test_a_record_that_ends_in_sound_keeps_its_end(
 
     monkeypatch.setattr(_decay, "background_offset", tail_mean)
     taken_off, _ = analysed(x, analysis)
-    third_100 = 3
+    third_50, third_100 = 0, 3
     assert float(result.edt[third_100]) == pytest.approx(0.231, abs=0.001)
-    assert float(taken_off.edt[third_100]) > 1.5 * float(result.edt[third_100])
+    assert math.isnan(float(taken_off.edt[third_100]))
+    assert float(result.c50[third_50] - taken_off.c50[third_50]) > 1.5
 
 
 def tone_on_its_offset(seconds: float) -> np.ndarray:

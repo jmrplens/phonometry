@@ -484,16 +484,24 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   NaN. They do take decay times flagged valid from some sound decays, which
   now read none: the broadband T20 and T30 of a direct sound held flat for
   12 ms, and those of a decay whose start was found on an artefact before
-  its direct sound; T20 of a decay gated less than 35 dB down and T30 of one
-  gated less than 50 dB down; a decay that falls from 5 dB under its peak to
-  10 dB over its background within 10 ms, which reads as separate arrivals:
-  T of 10 ms to 20 ms over a background 60 dB down, where 4.1.0 read T =
-  10 ms as EDT 0.0096 s and T20 0.0100 s broadband, flagged valid, 30 ms over
-  one 40 dB down, and a damped mode with B T up to 8 in the 1 kHz octave over
-  one 60 dB down; and an image-source response of up to 12 orders heard over
-  a background, which can read as a steady sound that stops: of 12 orders
-  over a background 80 dB down, 4.1.0 read EDT 0.552 s, T20 0.286 s and T30
-  0.275 s broadband, flagged valid. `decay_curve` gives on its early curve
+  its direct sound; and T20 of a decay gated less than 35 dB down and T30 of
+  one gated less than 50 dB down. A decay shorter than the 10 ms the
+  broadband response is smoothed over is no set of separate arrivals: one
+  sound that falls within that window and keeps its rate, the line fitted to
+  its fall within a factor of two of its first 5 dB, is read, so T = 10 ms
+  over a background 60 dB down reads EDT 0.0103 s, T20 0.0102 s and T30
+  0.0101 s broadband, and a damped mode with B T = 4.2 in the 1 kHz octave
+  reads T20 6.0 ms for its 5.9 ms. Nor are the reflections of a response
+  computed from image sources a steady sound, or a decay that stops, when
+  they are heard over a background: they leave the record at that background
+  between them, and 12 orders over a background 80 dB down read EDT 0.552 s,
+  T20 0.286 s and T30 0.275 s broadband, as without it and as in 4.1.0.
+  Decays of T = 10 ms to 50 ms over backgrounds 40 dB to 80 dB down, damped
+  modes with B T from 4 to 16 in the 1 kHz octave and one-third octave, and
+  image-source responses of 2 to 20 orders over backgrounds 40 dB to 100 dB
+  down keep every decay time flagged valid. Of 400 records of noise falling
+  60 dB in 5 ms, 6 to 8 fall their first 5 dB over twice as fast as the rest
+  and read as separate arrivals. `decay_curve` gives on its early curve
   the level the early decay time keeps clear of. Some records are still read
   wrong: a pair of impulses deconvolved from a sweep with no noise reads a
   broadband EDT of 14.5 s, flagged valid (4.1.0 read 18.2 s), because what

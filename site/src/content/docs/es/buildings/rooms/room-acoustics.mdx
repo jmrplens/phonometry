@@ -931,32 +931,54 @@ ancha y frente al ruido de su última décima parte, y un
   ocurre con un inicio encontrado en la primera muestra porque la respuesta
   de banda ancha queda menos de 35 dB sobre su ruido, como la de un
   decaimiento en una banda estrecha oído en ruido de banda ancha; con
-  `onset_time_s` lee su decaimiento. Una respuesta de fuentes imagen de
-  hasta 12 órdenes oída sobre un fondo puede leerse así también: con 12
-  órdenes sobre un fondo 80 dB por debajo no lee ningún tiempo de
-  decaimiento, donde sin el fondo da en banda ancha EDT 0,552 s, T20
-  0,286 s y T30 0,275 s. Las ráfagas que separa el silencio digital se
-  leen cada una del mismo modo.
+  `onset_time_s` lee su decaimiento. Un tren de llegadas separadas que
+  acaba decayendo no es un sonido estacionario: las reflexiones de una
+  respuesta calculada con fuentes imagen mantienen su nivel durante un
+  tiempo, como un sonido estacionario, pero dejan el registro en su fondo
+  entre una y otra, donde un sonido estacionario llena todas las muestras.
+  Doce órdenes de fuentes imagen sobre un fondo 80 dB por debajo dan en
+  banda ancha EDT 0,552 s, T20 0,286 s y T30 0,275 s, igual que sin el
+  fondo. Un tren que mantiene su nivel y se detiene dentro de la ventana
+  de 10 ms, un zumbido, sigue siendo un sonido estacionario. Las ráfagas
+  que separa el silencio digital se leen cada una del mismo modo.
   A la curva no se le pregunta nada cuando el registro termina en un fondo
   que contiene más del 1 % de ella, como ocurre con un decaimiento en una
   banda estrecha de ruido blanco: ahí la curva es la del fondo.
 - **Llegadas separadas.** La respuesta sobresale 25 dB o más de su fondo,
-  sitio para una recta de 5.3.3, y ninguna parte cae durante más tiempo
-  que la ventana de 10 ms en torno a una llegada. No se lee ningún tiempo
-  de decaimiento ni se añade cola. Un decaimiento que cae de 5 dB bajo su
-  pico a 10 dB sobre su fondo dentro de esos 10 ms se lee del mismo modo y
-  no da ningún tiempo de decaimiento: $T$ de 10 ms a 20 ms sobre un fondo
-  60 dB por debajo, 30 ms sobre uno 40 dB por debajo, y un modo amortiguado
-  con $B\,T$ hasta 8 en la octava de 1 kHz sobre uno 60 dB por debajo.
-  Leído como un decaimiento, $T$ = 10 ms sobre un fondo 60 dB por debajo da
-  en banda ancha EDT 0,0096 s y T20 0,0100 s.
+  sitio para una recta de 5.3.3, ninguna parte cae durante más tiempo que
+  la ventana de 10 ms con la que se suaviza, y no es un único decaimiento.
+  No se lee ningún tiempo de decaimiento ni se añade cola. Donde nada cae,
+  cada llegada es una muestra y no ofrece recta alguna; dos sonidos o más
+  con el fondo entre ellos no contienen un decaimiento de uno a otro, sea
+  lo que sea cada uno. A un sonido único que cae dentro de la ventana se
+  le pregunta si mantiene su ritmo. La ventana promedia las muestras que
+  tiene por delante, y la media de una exponencial sobre una ventana es la
+  misma exponencial: un decaimiento cae bajo ella a su propio ritmo por
+  corto que sea, y la recta ajustada a su caída tiene el ritmo de sus
+  primeros 5 dB, dentro de un factor dos. Ese se lee: $T$ = 10 ms sobre un
+  fondo 60 dB por debajo da en banda ancha EDT 0,0103 s, T20 0,0102 s y
+  T30 0,0101 s, y un modo amortiguado con $B\,T$ = 4,2 en la octava de
+  1 kHz, $T$ = 5,9 ms, da ahí un T20 de 6,0 ms. Un sonido que mantiene su
+  nivel y se detiene cae tarde sus primeros 5 dB y de golpe el resto, y una
+  llegada con lo que resuena tras ella los cae en una muestra y el resto
+  muchas veces más despacio: ninguno mantiene un ritmo, y ninguno se lee.
+  Un registro de ruido que cae 60 dB en 5 ms puede caer sus primeros 5 dB
+  más del doble de rápido que el resto por azar: de 400 registros de ese
+  tipo, entre 6 y 8 se leen como llegadas; con $T$ = 12 ms, uno, y desde
+  20 ms, ninguno. Dos llegadas de altura parecida dentro de una misma
+  ventana, que resuenan como un solo sonido, no se distinguen de un
+  decaimiento de esa duración.
 - **Un sonido después del decaimiento.** Un sonido, de más de una muestra,
   que empieza después de que la recta de 5.3.3 del decaimiento haya
   alcanzado el fondo, o tras un silencio digital del que el registro sale
   10 dB más alto. El registro no puede saber si pertenece a la respuesta,
   así que no se lee ningún tiempo de decaimiento a menos de 10 dB de la
   energía que contiene. Un clic de una muestra es una llegada y no mueve
-  nada.
+  nada. Los ecos de una sala larga se leen del mismo modo allí donde el
+  registro alcanza su fondo entre uno y otro: la respuesta de fuentes
+  imagen de un pasillo de 20 m por 2,5 m por 3 m, cuyas paredes de los
+  extremos devuelven el sonido cada 117 ms, no da T20 ni T30 sobre un
+  fondo 70 dB por debajo.
 - **Un decaimiento que se detiene por encima de su fondo.** Su sonido se
   detiene cuando su recta aún está 10 dB o más por encima del fondo: una
   puerta o una interrupción. El registro se lee como uno que termina ahí:
@@ -984,8 +1006,10 @@ sigue su recta al terminar el registro, no donde su última ventana queda
 10 dB o más por debajo, que ha dejado de decaer a lo largo de ella. Los
 decaimientos sonoros se leen como antes: un hueco de ceros exactos del que
 el registro sale a menos de 10 dB, los huecos entre reflexiones tempranas,
-los clics de una muestra y el largo tren de una respuesta de fuentes imagen
-de más de 12 órdenes dejan cada tiempo de decaimiento en su sitio.
+los clics de una muestra, un decaimiento más corto que la ventana y las
+reflexiones de una respuesta de fuentes imagen que llegan más juntas que
+la ventana, de 2 a 20 órdenes de una sala de 7 m por 5 m por 3 m oída
+sobre un fondo o sin él, dejan cada tiempo de decaimiento en su sitio.
 
 ```python
 import warnings

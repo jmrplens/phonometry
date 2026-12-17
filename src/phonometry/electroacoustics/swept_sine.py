@@ -107,6 +107,11 @@ _MAX_FADE_FRACTION = 0.5
 #: must reach at least the 2nd harmonic.
 _MIN_HARMONIC_ORDER = 2
 
+#: How far under its peak the linear response is taken to start: 20 dB, a
+#: tenth in amplitude, the criterion ISO 3382-1:2009, A.3.4 gives for the
+#: start of a room impulse response.
+_ONSET_RATIO = 0.1
+
 
 def _positive(value: float, name: str) -> float:
     require_scalar(value, name)
@@ -434,6 +439,51 @@ def _deconvolve_farina(
     return np.asarray(np.roll(conv, -(inv.size - 1)), dtype=np.float64)
 
 
+def _linear_response_onset(
+    buffer: NDArray[np.float64],
+    n_recorded: int,
+    delays_samples: NDArray[np.float64],
+    window: int,
+    sweep_band: tuple[float, float],
+    fs: float,
+) -> int:
+    r"""Sample the linear response starts at, from the start of the record.
+
+    The first sample within 20 dB of the strongest arrival, so a reflection
+    stronger than the direct sound does not move it. The buffer is read inside
+    the sweep band, because the synchronized deconvolution raises the noise
+    above it, and the search goes back from the peak no further than
+    :math:`L \ln 2` less half a window, where the second-order image of that
+    same arrival lies.
+
+    An order may exceed the fundamental, and the strongest arrival then sits
+    in the window of that order, before the start of the record. The linear
+    response is in place all the same if the window of order 1 holds an
+    arrival within the same 20 dB, and its start is read there.
+    """
+    half = window // 2
+    total = buffer.size
+    spectrum = np.fft.rfft(buffer)
+    freqs = np.fft.rfftfreq(total, 1.0 / fs)
+    spectrum[(freqs < sweep_band[0]) | (freqs > sweep_band[1])] = 0.0
+    magnitude = np.abs(np.fft.irfft(spectrum, total))
+
+    def first_within_20_db(first: int, peak: int) -> int:
+        span = magnitude[np.arange(first, peak + 1) % total]
+        return first + int(np.argmax(span >= _ONSET_RATIO * span[-1]))
+
+    peak = int(np.argmax(magnitude))
+    strongest = magnitude[peak]
+    if peak >= n_recorded:  # the advances wrap to the tail of the buffer
+        peak -= total
+    if np.any(np.abs(peak + delays_samples[1:]) < half):
+        inside = np.arange(-half, half)
+        linear = int(inside[np.argmax(magnitude[inside % total])])
+        if magnitude[linear % total] >= _ONSET_RATIO * strongest:
+            return first_within_20_db(-half, linear)
+    return first_within_20_db(peak - int(delays_samples[1]) + half, peak)
+
+
 def _window_harmonics(
     buffer: NDArray[np.float64],
     delays_samples: NDArray[np.float64],
@@ -670,7 +720,21 @@ def swept_sine_distortion(
     ``method="farina"`` (magnitudes only; the band of every ``H_n`` is
     capped at ``f2`` by the inverse filter).
 
-    :param recorded: Recorded system response (1-D). Include enough
+    Every arrival is counted from the first sample of ``recorded``, so that
+    sample has to be the first sample of the excitation: a recording that
+    starts earlier, with silence or playback latency before the sweep, or
+    later, with the start of the sweep cut off, moves every order away from
+    its window. The start of the linear response, the first sample within
+    20 dB of its strongest arrival as in ISO 3382-1:2009, A.3.4, has to fall
+    inside the window of ``H1``, ``ir_length // 2`` samples to either side of
+    the first sample; outside it the call is refused, with the time the
+    response starts at. A delay inside the window is the acoustic path and
+    stays in the phase of ``H1``, and it is taken off the length kept after
+    the arrival: what comes more than ``ir_length // 2`` samples after the
+    first sample is left out of every order.
+
+    :param recorded: Recorded system response (1-D), starting at the first
+        sample of the excitation. Include enough
         trailing room for the system to decay; at least the sweep length.
         Accepts a :class:`phonometry.io.Signal`, whose calibration is
         applied to the samples: ``harmonic_responses`` and ``harmonic_irs``
@@ -708,7 +772,9 @@ def swept_sine_distortion(
         inverse filter into the impulse response (Novak et al. 2015,
         Sec. A.2.3).
     :return: A :class:`SweptSineDistortionResult`.
-    :raises ValueError: If the inputs are invalid; if ``ir_length``
+    :raises ValueError: If the inputs are invalid; if ``recorded`` is silent,
+        or its linear response starts outside the window of ``H1``, as it does
+        when the recording does not start with the excitation; if ``ir_length``
         (explicit or default) cannot fit between the harmonic arrivals:
         lengthen the sweep, lower ``n_harmonics`` or pass a shorter
         ``ir_length``; if ``method="farina"`` is asked for orders beyond
@@ -756,6 +822,9 @@ def swept_sine_distortion(
     signal = rec / amplitude_v
     if remove_dc:
         signal = signal - float(np.mean(signal))
+    if not np.any(signal):
+        msg = "'recorded' is silent: it holds no response to the sweep."
+        raise ValueError(msg)
 
     if method == "synchronized":
         pad = int(np.ceil(delays_samples[-1])) + window
@@ -764,6 +833,22 @@ def swept_sine_distortion(
         fade_v = 0.01 if fade is None else real_number(fade, "fade")
         buffer = _deconvolve_farina(signal, fs_v, f1_v, f2_v, duration_s_v, fade_v)
 
+    # Every order is cut at its advance counted from the first sample of the
+    # record, so a record that does not start with the excitation has each
+    # order read off the wrong stretch of the deconvolution.
+    onset = _linear_response_onset(
+        buffer, rec.size, delays_samples, window, (f1_v, f2_v), fs_v
+    )
+    if not -(window // 2) < onset < window // 2:
+        msg = (
+            f"The linear response starts {onset / fs_v:.3f} s from the first "
+            f"sample of 'recorded', outside the {window}-sample window of each "
+            f"order ({window // 2 / fs_v:.3f} s to either side). 'recorded' "
+            "must start at the first sample of the excitation: trim the silence "
+            "or the playback latency before it, keep the start of the sweep, or "
+            "pass a longer 'ir_length'."
+        )
+        raise ValueError(msg)
     irs, responses = _window_harmonics(buffer, delays_samples, window)
     frequencies = np.asarray(np.fft.rfftfreq(window, 1.0 / fs_v), dtype=np.float64)
     thd_freqs, thd, ratios = _thd_curves(

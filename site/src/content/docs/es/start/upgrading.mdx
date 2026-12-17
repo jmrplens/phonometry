@@ -3401,3 +3401,17 @@ apoya el método.
 | `aircraft.RotorcraftAtmosphere.atmospheric_method` | `"iso9613"` por defecto, el tono puro; `"sae"` tomaba la diferencia del mapeo sobre r y sobre 60 m | `"sae"` por defecto, que mapea la atenuación del camino en exceso; `atmospheric_method="iso9613"` conserva el tono puro |
 | `aircraft.atmospheric_adjustment` y la cadena del evento | sobre un camino en exceso de 1 km, 6,19 dB a 1 kHz y 98,9 dB a 10 kHz | 6,27 dB a 1 kHz y 88,2 dB a 10 kHz |
 | la aproximación del R22 sobre suelo duro de los casos de verificación de NORAH2, más allá de 1,5 km | 0,011 dB por encima de su historia impresa, de media | 0,001 dB por encima, con un valor eficaz de 0,004 dB, frente a niveles impresos a 0,01 dB |
+
+## Después de la 4.0: el comienzo de un registro de barrido en la 4.2
+
+`electroacoustics.swept_sine_distortion` cuenta la llegada de cada orden de
+distorsión desde la primera muestra de `recorded`, así que un registro con
+silencio o latencia de reproducción antes del barrido daba números sin ningún
+sentido. La 4.2 lo rechaza, y la
+[guía de distorsión con barridos](/es/devices/electroacoustics/swept-sine-distortion/#11-como-se-reproduce-y-se-graba)
+dice cómo recortarlo.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `electroacoustics.swept_sine_distortion` con un registro que empieza más de media ventana (`ir_length // 2` muestras) antes o después que el barrido | con un barrido de 2 s por un dispositivo con un 0,5 % de THD, medio segundo de silencio delante daba un 27,6 % con `method="farina"` y un 38,3 % con `"synchronized"`, sin ningún aviso | `ValueError`, con el instante en que empieza la respuesta lineal |
+| lo mismo con un registro en silencio | una THD de cero | `ValueError` |

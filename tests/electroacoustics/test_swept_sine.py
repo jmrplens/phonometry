@@ -62,6 +62,120 @@ def _at(freqs: np.ndarray, values: np.ndarray, f: float) -> complex:
 
 
 # ---------------------------------------------------------------------------
+# The record starts with the excitation
+# ---------------------------------------------------------------------------
+
+#: The sweep of the checks on the start of the record, 20 Hz to 20 kHz in 2 s:
+#: its windows hold 4096 samples, 42.7 ms to either side of each arrival.
+_START_BAND = (20.0, 20000.0)
+_START_SECONDS = 2.0
+#: y = x + 0.01 x^2 has |H2| = 0.005 and H1 = 1, a THD of 0.5 %.
+_START_THD = 0.005
+
+
+def _start_sweep(method: str) -> np.ndarray:
+    generate = (
+        ph.room.sweep_signal
+        if method == "farina"
+        else ph.electroacoustics.synchronized_sweep_signal
+    )
+    return generate(FS, *_START_BAND, _START_SECONDS)
+
+
+def _start_result(
+    record: np.ndarray, method: str
+) -> ph.electroacoustics.SweptSineDistortionResult:
+    return ph.electroacoustics.swept_sine_distortion(
+        record,
+        FS,
+        f1=_START_BAND[0],
+        f2=_START_BAND[1],
+        duration_s=_START_SECONDS,
+        method=method,
+        n_harmonics=3,
+    )
+
+
+_METHODS = pytest.mark.parametrize("method", ["synchronized", "farina"])
+
+
+def _squared(sweep: np.ndarray) -> np.ndarray:
+    """``x + 0.01 x^2`` with a second of silence after it."""
+    return np.concatenate([sweep + 0.01 * sweep**2, np.zeros(FS)])
+
+
+@_METHODS
+@pytest.mark.parametrize("latency_s", [0.0, 0.010, 0.040])
+def test_a_delay_inside_the_window_keeps_the_thd(method: str, latency_s: float) -> None:
+    """An acoustic path of up to half a window reads the closed form."""
+    silence = np.zeros(round(latency_s * FS))
+    record = np.concatenate([silence, _squared(_start_sweep(method))])
+    res = _start_result(record, method)
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1000.0).real
+    assert thd == pytest.approx(_START_THD, abs=2e-4)
+
+
+@_METHODS
+@pytest.mark.parametrize("latency_s", [0.080, 0.200, 0.500])
+def test_silence_before_the_sweep_is_refused(method: str, latency_s: float) -> None:
+    """Read off the wrong windows, 0.5 % came out as 27.6 % (Farina, 0.5 s).
+
+    0.200 s puts the linear response where the third window looks, and the
+    Farina THD came out at 0.37 %, a figure nothing gave away as wrong.
+    """
+    silence = np.zeros(round(latency_s * FS))
+    record = np.concatenate([silence, _squared(_start_sweep(method))])
+    with pytest.raises(
+        ValueError, match=r"linear response starts 0\.\d+ s .*'recorded'"
+    ):
+        _start_result(record, method)
+
+
+@_METHODS
+@pytest.mark.parametrize("cut_s", [0.050, 0.300])
+def test_a_record_that_misses_the_start_of_the_sweep_is_refused(
+    method: str, cut_s: float
+) -> None:
+    record = _squared(_start_sweep(method))[round(cut_s * FS) :]
+    with pytest.raises(
+        ValueError, match=r"linear response starts -0\.\d+ s .*'recorded'"
+    ):
+        _start_result(record, method)
+
+
+@_METHODS
+def test_a_reflection_stronger_than_the_direct_sound_is_no_delay(method: str) -> None:
+    """The peak lies 62 ms behind the direct sound, outside the window.
+
+    The start of the response is the direct sound, which is in place.
+    """
+    record = _squared(_start_sweep(method))
+    reflection = round(0.062 * FS)
+    mixed = 0.4 * record
+    mixed[reflection:] += record[:-reflection]
+    res = _start_result(mixed, method)
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1000.0).real
+    assert thd == pytest.approx(_START_THD, abs=5e-4)
+
+
+@_METHODS
+def test_an_order_above_the_fundamental_is_no_delay(method: str) -> None:
+    """``x + 3 x^2`` has ``|H2| = 1.5``: the strongest arrival is order 2."""
+    sweep = _start_sweep(method)
+    record = np.concatenate([sweep + 3.0 * sweep**2, np.zeros(FS)])
+    res = _start_result(record, method)
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1000.0).real
+    assert thd == pytest.approx(1.5, abs=0.02)
+
+
+@_METHODS
+def test_a_silent_record_is_refused(method: str) -> None:
+    record = np.zeros(3 * FS)
+    with pytest.raises(ValueError, match=r"'recorded' is silent"):
+        _start_result(record, method)
+
+
+# ---------------------------------------------------------------------------
 # Synchronized sweep generation (Novak Eqs. 47/49)
 # ---------------------------------------------------------------------------
 

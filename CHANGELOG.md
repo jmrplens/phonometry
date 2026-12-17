@@ -560,6 +560,16 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   at 80 dB.
   `tonality_ecma`, which shares the split, moves by less than 0.01 % on the
   same tone and on a 1 kHz tone in noise at 50 dB.
+- **`swept_sine_distortion` refuses a record that does not start with the
+  sweep.** Each distortion order is cut at a time counted from the first
+  sample of `recorded`, so silence or playback latency before the sweep, or a
+  record that misses its start, put every order outside its window and the
+  result meant nothing: 0.5 s of silence turned a THD of 0.5 % into 27.6 %
+  with `method="farina"` and 38.3 % with `"synchronized"`, with no warning. The
+  function now finds where the linear response starts and raises `ValueError`
+  with that time when it lies outside the window of H1. The acoustic path from
+  the source to the microphone may stay in the record, up to half a window. A
+  silent record is refused too.
 
 ## [4.1.0] - 2026-12-12
 

@@ -131,6 +131,8 @@ res.distortion_ratios     # |Hn(n f)| / |H1(f)| por orden
 res.plot()                # magnitudes |Hn| + THD(f)
 ```
 
+<span id="11-como-se-reproduce-y-se-graba"></span>
+
 ### 1.1 Cómo se reproduce y se graba
 
 Una curva de THD(f) es una propiedad del dispositivo **a un solo nivel de
@@ -148,7 +150,7 @@ tiene un factor de cresta mucho más bajo que una ráfaga tonal, así que a igua
 amplitud de pico entrega más energía y exige más al dispositivo que un ensayo
 con tono al mismo nivel nominal.
 
-Hay cuatro cosas que fijar antes de la primera toma:
+Hay cinco cosas que fijar antes de la primera toma:
 
 ```python
 import numpy as np
@@ -179,6 +181,17 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
 - **La cola.** Graba el barrido *más* toda su caída, o las prellegadas armónicas
   se enrollan por la deconvolución circular hasta el final de la respuesta
   lineal.
+- **El comienzo.** Todas las llegadas se cuentan desde la primera muestra del
+  registro, así que esa muestra tiene que ser la primera del barrido. El
+  silencio o la latencia de reproducción que preceden al barrido sacan a cada
+  orden de su ventana: en un dispositivo con un 0,5 % de THD, medio segundo
+  daba un 27,6 %. Recorta el registro al comienzo del barrido, que da el canal
+  de bucle de la figura de abajo. La función rechaza un registro cuya respuesta
+  lineal empieza fuera de la ventana de $H_1$ y dice en qué instante empieza. El
+  camino acústico puede quedarse, hasta media ventana (`ir_length // 2`
+  muestras, 85 ms para las 8192 muestras por defecto a 48 kHz), pero se
+  descuenta de la parte de la respuesta que la ventana conserva después de la
+  llegada.
 
 Hay dos modos de fallo silenciosos en vez de evidentes. El método supone que el
 sistema no cambia durante el barrido, así que un ventilador en marcha, una

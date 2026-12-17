@@ -175,6 +175,9 @@ _LATE_RATE_BOUNDS = (0.5, 2.0)
 #: or 10-bit record read as fractions of full scale is.
 _GRID_MAX_STEP_OVER_PEAK = 1e-2
 _GRID_TOLERANCE_STEPS = 1e-6
+#: The spacing of doubles near one: a span of more steps than the tolerance
+#: over it cannot be told a whole number of them.
+_DOUBLE_EPSILON = float(np.finfo(np.float64).eps)
 
 #: A stretch of a record stored on a grid holds quantised noise, not separate
 #: arrivals, when at least this many of its samples are not zero and their
@@ -574,17 +577,19 @@ def _holds_only_its_offset(
     The offset is the median of the samples up to 1 ms before the onset,
     exact zeros left out, and the noise their power about it, from the
     median of their squared distances to it as :func:`broadband_onset` reads
-    a noise (zero when they are the offset alone). On a record stored on a
-    grid (:func:`grid_step`) the noise is read no lower than one step rms.
-    The median is zero there whenever more than half of the samples round
-    onto the offset, which a noise up to one step rms does with the offset
-    one step from zero (the samples one step under it are exact zeros and
-    left out): a 16-bit record of a 1 s decay 100 steps high at its peak,
-    with 0.45 step rms of noise and an offset of one step, read its noise as
-    zero, kept its offset, and read T20 of its broadband decay NaN where the
-    same record without the offset reads 1.000 s. One step is the most that
-    a median of zero hides, the scatter :func:`quantised_noise` reads as
-    noise.
+    a noise (zero when they are the offset alone). On a background stored on
+    a grid (:func:`_background_step`) the noise is read no lower than one
+    step of it. The median is zero there whenever more than half of the
+    samples round onto the offset, which a noise up to 0.74 step rms does,
+    and up to 1.01 step rms with the offset one step from zero, whose
+    samples one step under it are exact zeros and left out. The power such
+    a noise leaves on the grid, the mean squared distance of its rounded
+    samples to the offset, is then at most 1.10 square step: read as one
+    square step, it lies within the margin the end is allowed over it. Read
+    as zero, the end of the record is taken for sound and the offset stays.
+    The grid is read from the background, where the noise lives, and not
+    from the whole record (:func:`grid_step`), which tells no grid where
+    the peak stands less than 40 dB over the step.
 
     What the last tenth holds besides the offset is its power about that
     same offset: a decay still running there, and a mean of its own. It is
@@ -602,18 +607,55 @@ def _holds_only_its_offset(
     :return: Whether the last tenth is the background of the record.
     """
     guard = round(ONSET_GUARD_S * fs)
-    before = x[: max(onset.index - guard, 0)]
-    before = before[exactly_nonzero(before)]
+    stretch = x[: max(onset.index - guard, 0)]
+    before = stretch[exactly_nonzero(stretch)]
     if not before.size:
         return False
     offset = float(np.median(before))
     noise = max(
         float(np.median((before - offset) ** 2)) / _MEDIAN_OVER_MEAN_OF_SQUARE,
-        grid_step(x) ** 2,
+        _background_step(x, stretch) ** 2,
     )
     held = float(np.mean((tail - offset) ** 2))
     margin = 10.0 ** (_BACKGROUND_OVER_TAIL_DB / 10.0)
     return bool(held <= margin * noise or margin * held <= offset * offset)
+
+
+def _background_step(x: NDArray[np.float64], stretch: NDArray[np.float64]) -> float:
+    """The step of the grid a record is stored on, read from its background.
+
+    The smallest distance between two distinct values of the stretch before
+    the direct sound, its exact zeros among them, when every sample of the
+    record that is not zero lies a whole number of that distance from them,
+    to within :data:`_GRID_TOLERANCE_STEPS`. The background shows the step
+    wherever the peak of the record stands: a quantised noise holds its
+    offset and the steps around it, and the zeros it rounds there are steps
+    of the grid too, though they hold no noise to measure. A background of
+    one value, the offset alone, holds no noise and shows no step. A
+    background that is not quantised holds values no whole number of their
+    smallest distance apart, and a click on an offset is two values whose
+    distance the rest of the record is not stored on. Nor does a record
+    whose samples span more steps than a double resolves to that tolerance
+    show a step, since every value would be a whole number of them.
+
+    :param x: The record.
+    :param stretch: The samples before its direct sound.
+    :return: The step, or ``0.0`` for a record that is not on the grid of
+        its background.
+    """
+    values = np.unique(stretch)
+    distances = np.diff(values)
+    if not distances.size:
+        return 0.0
+    step = float(np.min(distances))
+    samples = x[exactly_nonzero(x)]
+    steps = (samples - values[0]) / step
+    span = float(np.max(steps) - np.min(steps))
+    if span * _DOUBLE_EPSILON > _GRID_TOLERANCE_STEPS:
+        return 0.0
+    if not np.allclose(steps, np.round(steps), rtol=0.0, atol=_GRID_TOLERANCE_STEPS):
+        return 0.0
+    return step
 
 
 def _median_power(power: NDArray[np.float64]) -> float | None:

@@ -357,29 +357,32 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   auditorium measures. A lateral record, and each ear of a binaural one, reads
   its background up to the direct sound of the omnidirectional record or of
   the first ear. On a record stored on a grid, as a 16-bit file is, the noise
-  before the direct sound is read no lower than one step rms: up to that
-  noise, more than half of the samples there can sit on an offset of one step,
-  and a noise read as zero left the offset in. With an offset 40 dB under the
-  peak of a 1 s decay and noise 80 dB under it, 4.1.0 read the broadband EDT
-  16.1 s, flagged valid, where the same record without the offset reads
-  1.00 s, and Ts 0.882 s where it reads 0.066 s; in the 100 Hz one-third
-  octave it read Ts 0.106 s, where it read 0.067 s without the offset. In
-  octave bands it read ST_Early 17.2 dB high at 500 Hz, and L_J 3.1 dB high
-  and G 1.0 dB low at 125 Hz. Each now reads as the record without the offset,
-  in every band. A record that ends in sound, or holds no background before
-  its sound, is read as it was given: the mean of its end is sound there, and
-  an offset is not told from it. So is an offset within about 20 dB of the
-  peak, which can be taken for the direct sound, and stays. A record with no
-  offset loses the mean of the noise of its last tenth, which is small but not
-  zero: over 438 analyses of decays of 0.3 s to 2.5 s, with noise 25 dB to
-  80 dB under their peak or none, and of a measured chapel, decay times
-  flagged valid read within 0.07 % of what they read without the subtraction,
-  Ts within 0.9 %, and C50 and C80 within 0.30 dB, more than 0.05 dB off only
-  in bands with no more than 35.1 dB of dynamic range. On a decay with a 50 Hz
-  hum 40 dB under its peak, whose mean over the last tenth is not zero, EDT
-  reads up to 12 % either way from what it reads without the subtraction in a
-  one-third octave, and its mean error moves by less than half a percentage
-  point.
+  before the direct sound is read no lower than one step rms, the step being
+  the smallest distance between the values of that stretch when the whole
+  record lies on a grid of that step, however few steps the peak stands over
+  it: up to that noise, more than half of the samples there can sit on an
+  offset of one step, and a noise read as zero left the offset in. A stretch
+  that holds the offset alone shows no step, and its noise is read as zero.
+  With an offset 40 dB under the peak of a 1 s decay and noise 80 dB under it,
+  4.1.0 read the broadband EDT 16.1 s, flagged valid, where the same record
+  without the offset reads 1.00 s, and Ts 0.882 s where it reads 0.066 s; in
+  the 100 Hz one-third octave it read Ts 0.106 s, where it read 0.067 s
+  without the offset. In octave bands it read ST_Early 17.2 dB high at 500 Hz,
+  and L_J 3.1 dB high and G 1.0 dB low at 125 Hz. Each now reads as the record
+  without the offset, in every band. A record that ends in sound, or holds no
+  background before its sound, is read as it was given: the mean of its end is
+  sound there, and an offset is not told from it. So is an offset within about
+  20 dB of the peak, which can be taken for the direct sound, and stays. A
+  record with no offset loses the mean of the noise of its last tenth, which
+  is small but not zero: over 438 analyses of decays of 0.3 s to 2.5 s, with
+  noise 25 dB to 80 dB under their peak or none, and of a measured chapel,
+  decay times flagged valid read within 0.07 % of what they read without the
+  subtraction, Ts within 0.9 %, and C50 and C80 within 0.30 dB, more than
+  0.05 dB off only in bands with no more than 35.1 dB of dynamic range. On a
+  decay with a 50 Hz hum 40 dB under its peak, whose mean over the last tenth
+  is not zero, EDT reads up to 12 % either way from what it reads without the
+  subtraction in a one-third octave, and its mean error moves by less than
+  half a percentage point.
 - **A response made of separate arrivals reads its own energy ratios.** A
   response computed from image sources, or a direct sound and a few
   reflections with digital silence between them and after the last, holds

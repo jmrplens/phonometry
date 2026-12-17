@@ -784,22 +784,26 @@ como se leería sin el offset. El offset cuenta a los dos lados de esa
 comparación, así que la última décima parte tampoco puede guardar nada propio
 sobre el offset: su potencia en torno al offset medido antes del sonido
 directo queda a menos de 10 dB del ruido de allí, o al menos 10 dB bajo la
-potencia del offset. En un registro guardado en una rejilla, como un fichero
-de 16 bits, ese ruido no se lee por debajo de un paso de cuantificación en
-valor eficaz: hasta ese ruido, más de la mitad de las muestras anteriores al
-sonido directo pueden caer sobre un offset de un paso, y su mediana sola no
-leería ruido alguno. Un tono que aún decae sobre el offset, 13 dB por encima
-de él en la última décima parte, tiene una media propia y no la del offset, y
-no se resta nada. Un registro lateral, y cada oído de uno binaural, lee su
-fondo hasta el sonido directo del registro omnidireccional, o del oído que lo
-oye primero: el pico que un micrófono en ocho encuentra en su propio registro
-puede ser una reflexión tardía con sonido antes. Un registro que acaba en
-sonido se lee tal como llega, porque la media de su final es sonido y no un
-offset; también uno que empieza en su sonido, o en silencio digital, que no
-tiene fondo con el que comparar su final. El offset de un registro así se
-queda, y también un offset a menos de unos 20 dB del pico, que puede tomarse
-por el sonido directo: en ese decaimiento con ruido 45 dB bajo su pico, un
-offset 20 dB bajo él se queda, y uno 26 dB bajo él se resta.
+potencia del offset. En un registro guardado en una rejilla, como un fichero de
+16 bits, ese ruido no se lee por debajo de un paso de cuantificación en valor
+eficaz, y el paso es la menor distancia entre los valores anteriores al sonido
+directo si todo el registro cae en una rejilla de ese paso, por pocos pasos que
+el pico se alce sobre él: hasta ese ruido, más de la mitad de las muestras
+anteriores al sonido directo pueden caer sobre un offset de un paso, y su
+mediana sola no leería ruido alguno. Un tramo que solo guarda el offset no
+muestra paso alguno, y su ruido se lee nulo. Un tono que aún decae sobre el
+offset, 13 dB por encima de él en la última décima parte, tiene una media
+propia y no la del offset, y no se resta nada. Un registro lateral, y cada oído
+de uno binaural, lee su fondo hasta el sonido directo del registro
+omnidireccional, o del oído que lo oye primero: el pico que un micrófono en
+ocho encuentra en su propio registro puede ser una reflexión tardía con sonido
+antes. Un registro que acaba en sonido se lee tal como llega, porque la media
+de su final es sonido y no un offset; también uno que empieza en su sonido, o
+en silencio digital, que no tiene fondo con el que comparar su final. El offset
+de un registro así se queda, y también un offset a menos de unos 20 dB del
+pico, que puede tomarse por el sonido directo: en ese decaimiento con ruido
+45 dB bajo su pico, un offset 20 dB bajo él se queda, y uno 26 dB bajo él se
+resta.
 
 ```python
 # `np`, `fs` y `room` vienen del primer bloque. Un decaimiento de 1 s con 50 ms

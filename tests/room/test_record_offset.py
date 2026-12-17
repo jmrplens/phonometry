@@ -18,6 +18,7 @@ from that sound, and it stays.
 
 from __future__ import annotations
 
+import itertools
 import math
 import warnings
 from typing import Any
@@ -190,9 +191,9 @@ def test_a_quantised_record_has_its_offset_taken_off(
     the record was taken for sound and the offset stayed. At 0.45 step rms
     the broadband response read T20 1.4e-4 s short and its dynamic range
     6.7 dB apart, and the one-third octaves C80 0.11 dB apart. The noise of
-    a record on a grid is now read no lower than one step rms, the offset
-    taken is the one step the record carries, and every parameter agrees
-    with the record without it to 4e-13.
+    a background on a grid is now read no lower than one step of it, the
+    offset taken is the one step the record carries, and every parameter
+    agrees with the record without it to 4e-13.
     """
     clean, _ = response()
     noise = noise_steps * np.random.default_rng(100).standard_normal(clean.size)
@@ -200,7 +201,8 @@ def test_a_quantised_record_has_its_offset_taken_off(
     record = np.round(10_000.0 * clean + noise + 1.0) * STEP_16_BIT
     held = np.flatnonzero(without * record)[-1] + 1
     without, record = without[:held], record[:held]
-    assert _decay.grid_step(record) == STEP_16_BIT
+    before = record[: PRE - round(_decay.ONSET_GUARD_S * FS)]
+    assert _decay._background_step(record, before) == STEP_16_BIT
     assert background_offset(record) == pytest.approx(STEP_16_BIT, rel=0.05)
     reference, reference_advisories = analysed(without, analysis)
     result, advisories = analysed(record, analysis)
@@ -217,6 +219,94 @@ def test_a_quantised_record_has_its_offset_taken_off(
             getattr(result, name), getattr(reference, name), err_msg=name
         )
     assert advisories == reference_advisories
+
+
+#: The grids of an 8-bit, a 16-bit and a 24-bit record read as fractions of
+#: full scale, and ``None`` for a record of doubles on no grid.
+GRIDS = {"8-bit": 2.0**-7, "16-bit": STEP_16_BIT, "24-bit": 2.0**-23, "float": None}
+
+
+def quantised_decay(
+    step: float | None,
+    peak_steps: float,
+    offset_steps: float,
+    noise_steps: float,
+    seed: int,
+) -> np.ndarray:
+    """A decay ``peak_steps`` high on a background, stored on a grid of ``step``.
+
+    50 ms of background, then Gaussian noise falling 60 dB in 1 s from its
+    peak, for 1.2 s; background noise of ``noise_steps`` rms and an offset
+    of ``offset_steps`` run through all of it, and every sample is rounded
+    to the grid, or left as it is when ``step`` is ``None`` (counted then
+    in steps of a 16-bit record). The record is cut at its live length.
+    """
+    rng = np.random.default_rng(seed)
+    t = np.arange(round(1.2 * FS)) / FS
+    decay = rng.standard_normal(t.size) * 10.0 ** (-3.0 * t / T60)
+    decay *= peak_steps / np.max(np.abs(decay))
+    x = np.concatenate([np.zeros(PRE), decay])
+    x += noise_steps * rng.standard_normal(x.size) + offset_steps
+    x = np.round(x) * step if step is not None else x * STEP_16_BIT
+    return x[: _decay.live_length(x)]
+
+
+@pytest.mark.parametrize("grid", list(GRIDS))
+@pytest.mark.parametrize("peak_steps", [30.0, 60.0, 100.0])
+def test_a_record_that_ends_in_its_background_has_the_mean_of_its_end_taken(
+    grid: str, peak_steps: float
+) -> None:
+    """Every record that ends in its background loses the mean of its last tenth.
+
+    Over 40 seeds, offsets of 0, 1, 2 and 10 steps and background noise of
+    0.3 to 3 steps rms, every record of the sweep that ends within 10 dB of
+    its background has the mean of its last tenth taken off, whatever grid
+    it is stored on and however few steps its peak stands over the step.
+    Where the noise is under about one step rms, more than half of the
+    samples before the direct sound sit on the offset and the median of
+    their squared distances to it is zero; the noise is then read as the
+    step of the grid the background is on. Read from the whole record,
+    which tells no grid when its peak stands less than 40 dB over its step,
+    that step was zero on most of these records and the noise was read as
+    zero: 1122 of the 4059 quantised records here that end in their
+    background kept their offset, 14 of the 40 that are 100 steps high on
+    each grid with an offset of one step and noise of 0.45 step rms. The
+    records of doubles kept none. At least a third of the 800 records of
+    each grid and peak end in their background; the others stand too close
+    to it at their peak for their direct sound to be told from it.
+    """
+    step = GRIDS[grid]
+    ended = 0
+    kept = []
+    for offset, noise, seed in itertools.product(
+        (0.0, 1.0, 2.0, 10.0), (0.3, 0.45, 0.8, 1.0, 3.0), range(40)
+    ):
+        x = quantised_decay(step, peak_steps, offset, noise, seed)
+        onset = _decay.broadband_onset(x, FS)
+        if not _decay.ends_in_its_background(x, FS, onset):
+            continue
+        ended += 1
+        tail = x[-max(1, round(0.1 * x.size)) :]
+        if _decay.background_offset(x, FS, onset) != float(np.mean(tail)):
+            kept.append((offset, noise, seed))
+    assert 3 * ended > 800
+    assert kept == []
+
+
+def test_a_decay_100_steps_high_reads_its_decay_with_its_offset_taken_off() -> None:
+    """A 16-bit decay 100 steps high, with an offset of one step, reads its own T20.
+
+    One record of the sweep above, seed 5 with noise of 0.45 step rms. With
+    its noise read as zero it kept its offset, and its broadband response
+    read T20 NaN and a dynamic range of 38.9 dB; with the offset taken off,
+    it reads T20 0.996 s of the 1 s decay it holds and a dynamic range of
+    45.7 dB.
+    """
+    x = quantised_decay(STEP_16_BIT, 100.0, 1.0, 0.45, 5)
+    assert background_offset(x) == pytest.approx(STEP_16_BIT, rel=0.01)
+    result, _ = analysed(x, (None, 1, "time_reversed"))
+    assert float(result.t20[0]) == pytest.approx(T60, rel=0.01)
+    assert float(result.dynamic_range[0]) == pytest.approx(45.7, abs=0.05)
 
 
 # ---------------------------------------------------------------------------
@@ -285,9 +375,12 @@ def test_a_tone_still_decaying_on_its_offset_keeps_it(
     0.043 rms, 13 dB over the offset, and the mean of the last tenth,
     0.00045, is the tone's and not the offset: nothing is taken. The same
     tone followed for 6 s falls into its offset, and the offset taken is the
-    0.01 the record carries. Stored on a 16-bit grid, whose noise is read no
-    lower than one step, the 80 ms record still keeps its end: the tone
-    stands 63 dB over that step.
+    0.01 the record carries. Stored on a 16-bit grid, the 80 ms record still
+    keeps its end: before the tone it holds the offset alone, which shows
+    no step, and with noise of 0.45 step rms through it, whose noise is then
+    read no lower than one step, the tone stands 63 dB over that step. A
+    click of 0.05 on the offset before the tone shows no step either: the
+    rest of the record is stored on no grid of that distance.
     """
     x = tone_on_its_offset(0.080)
     assert _decay.ends_in_its_background(x, FS, _decay.broadband_onset(x, FS))
@@ -302,9 +395,18 @@ def test_a_tone_still_decaying_on_its_offset_keeps_it(
 
     assert background_offset(tone_on_its_offset(6.0)) == pytest.approx(0.01, rel=1e-9)
 
+    before = PRE - round(_decay.ONSET_GUARD_S * FS)
     quantised = np.round(x / STEP_16_BIT) * STEP_16_BIT
-    assert _decay.grid_step(quantised) == STEP_16_BIT
+    assert _decay._background_step(quantised, quantised[:before]) == 0.0
     assert background_offset(quantised) == 0.0
+    noise = 0.45 * np.random.default_rng(4).standard_normal(x.size)
+    noisy = np.round(x / STEP_16_BIT + noise) * STEP_16_BIT
+    assert _decay._background_step(noisy, noisy[:before]) == STEP_16_BIT
+    assert background_offset(noisy) == 0.0
+    clicked = x.copy()
+    clicked[PRE // 2] = 0.06
+    assert _decay._background_step(clicked, clicked[:before]) == 0.0
+    assert background_offset(clicked) == 0.0
 
 
 def damped_mode_125() -> np.ndarray:

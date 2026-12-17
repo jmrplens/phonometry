@@ -427,18 +427,18 @@ The theory pages travel in a shard of their own, [theory, part 1 of 2](https://p
 - [Bibliography](https://phonometry.dev/reference/bibliography/): Every work the guides cite, by area, with every page that cites it and, where there is one, its DOI, catalogue record or publisher link.
 - [Published catalogues](https://phonometry.dev/reference/catalogues/): Every material, gas and fluid the library reads from a printed page, from elastic constants to fluid states, with its source table and what its cell said.
 - [Conformance report](https://phonometry.dev/reference/conformance/): Numerical conformance report, regenerated and enforced in CI: each check pins a clause's expected value against the value the library computes.
-- [Conformance: Aircraft noise](https://phonometry.dev/reference/conformance/aircraft/): Conformance checks of aircraft noise, domain by domain: each published value against what phonometry computes, with its range and basis.
-- [Conformance: Rooms and buildings](https://phonometry.dev/reference/conformance/buildings/): Conformance checks of room and building acoustics, domain by domain: each published value against what phonometry computes, with its range and basis.
-- [Conformance: Sources and devices](https://phonometry.dev/reference/conformance/devices/): Conformance checks of sources, devices and noise control, domain by domain: each published value against what phonometry computes, with its range and basis.
-- [Conformance: Environment and transport](https://phonometry.dev/reference/conformance/environment/): Conformance checks of environmental and transport noise, domain by domain: each published value against what phonometry computes, with its range and basis.
+- [Conformance: Signal analysis](https://phonometry.dev/reference/conformance/signals/): Conformance checks of signal analysis, domain by domain: each published value against what phonometry computes, with its range and basis.
 - [Conformance: Fluids](https://phonometry.dev/reference/conformance/fluids/): Conformance checks of humid air and sea water, domain by domain: each published value against what phonometry computes, with its range and basis.
 - [Conformance: Files](https://phonometry.dev/reference/conformance/io/): Conformance checks of audio file metadata, domain by domain: each published value against what phonometry computes, with its range and basis.
-- [Conformance: Materials and surfaces](https://phonometry.dev/reference/conformance/materials/): Conformance checks of materials and surfaces, domain by domain: each published value against what phonometry computes, with its range and basis.
 - [Conformance: Hearing and perception](https://phonometry.dev/reference/conformance/perception/): Conformance checks of hearing and perception, domain by domain: each published value against what phonometry computes, with its range and basis.
-- [Conformance: Signal analysis](https://phonometry.dev/reference/conformance/signals/): Conformance checks of signal analysis, domain by domain: each published value against what phonometry computes, with its range and basis.
-- [Conformance: Wave simulation](https://phonometry.dev/reference/conformance/simulation/): Conformance checks of wave simulation, domain by domain: each published value against what phonometry computes, with its range and basis.
-- [Conformance: Underwater acoustics](https://phonometry.dev/reference/conformance/underwater/): Conformance checks of underwater acoustics, domain by domain: each published value against what phonometry computes, with its range and basis.
+- [Conformance: Rooms and buildings](https://phonometry.dev/reference/conformance/buildings/): Conformance checks of room and building acoustics, domain by domain: each published value against what phonometry computes, with its range and basis.
+- [Conformance: Materials and surfaces](https://phonometry.dev/reference/conformance/materials/): Conformance checks of materials and surfaces, domain by domain: each published value against what phonometry computes, with its range and basis.
 - [Conformance: Vibration and structure-borne sound](https://phonometry.dev/reference/conformance/vibration/): Conformance checks of vibration and structure-borne sound, domain by domain: each published value against what phonometry computes, with its range and basis.
+- [Conformance: Environment and transport](https://phonometry.dev/reference/conformance/environment/): Conformance checks of environmental and transport noise, domain by domain: each published value against what phonometry computes, with its range and basis.
+- [Conformance: Aircraft noise](https://phonometry.dev/reference/conformance/aircraft/): Conformance checks of aircraft noise, domain by domain: each published value against what phonometry computes, with its range and basis.
+- [Conformance: Underwater acoustics](https://phonometry.dev/reference/conformance/underwater/): Conformance checks of underwater acoustics, domain by domain: each published value against what phonometry computes, with its range and basis.
+- [Conformance: Sources and devices](https://phonometry.dev/reference/conformance/devices/): Conformance checks of sources, devices and noise control, domain by domain: each published value against what phonometry computes, with its range and basis.
+- [Conformance: Wave simulation](https://phonometry.dev/reference/conformance/simulation/): Conformance checks of wave simulation, domain by domain: each published value against what phonometry computes, with its range and basis.
 - [Same bits on every machine](https://phonometry.dev/reference/determinism/): Determinism: why floating point drifts, how a designed filter stays byte-identical on any CPU, BLAS or thread count, what still differs, and the evidence.
 - [Errata in published sources](https://phonometry.dev/reference/errata/): Defects in the standards, guidance and textbooks the library uses: misprints, worked examples contradicting their own clauses, and how each is handled.
 - [Glossary](https://phonometry.dev/reference/glossary/): Acoustic quantities the guides compute most, each with symbol, one-sentence definition, unit, defining standard and clause, and the guide computing it.
@@ -684,9 +684,10 @@ One file per area, each small enough to fetch whole. An area too long for one fe
 - [Bibliography, part 1 of 2](https://phonometry.dev/llms/llms-bibliography-1.txt)
 - [Bibliography, part 2 of 2](https://phonometry.dev/llms/llms-bibliography-2.txt)
 - [Glossary of quantities](https://phonometry.dev/llms/llms-glossary.txt)
-- [Conformance report, part 1 of 3](https://phonometry.dev/llms/llms-conformance-1.txt)
-- [Conformance report, part 2 of 3](https://phonometry.dev/llms/llms-conformance-2.txt)
-- [Conformance report, part 3 of 3](https://phonometry.dev/llms/llms-conformance-3.txt)
+- [Conformance report, part 1 of 4](https://phonometry.dev/llms/llms-conformance-1.txt)
+- [Conformance report, part 2 of 4](https://phonometry.dev/llms/llms-conformance-2.txt)
+- [Conformance report, part 3 of 4](https://phonometry.dev/llms/llms-conformance-3.txt)
+- [Conformance report, part 4 of 4](https://phonometry.dev/llms/llms-conformance-4.txt)
 - [Errata in published sources, part 1 of 6](https://phonometry.dev/llms/llms-errata-1.txt)
 - [Errata in published sources, part 2 of 6](https://phonometry.dev/llms/llms-errata-2.txt)
 - [Errata in published sources, part 3 of 6](https://phonometry.dev/llms/llms-errata-3.txt)

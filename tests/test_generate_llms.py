@@ -631,6 +631,70 @@ def test_every_page_the_llms_files_carry_is_in_exactly_one_shard(
     assert {pages[route].kind for route in errata[1:]} == {"errata-family"}
 
 
+#: The topic pages of the conformance report in the order its index lists
+#: them, which is the order the site lists its topics.
+REPORT_TOPICS = (
+    "signals",
+    "fluids",
+    "io",
+    "perception",
+    "buildings",
+    "materials",
+    "vibration",
+    "environment",
+    "aircraft",
+    "underwater",
+    "devices",
+    "simulation",
+)
+
+
+@pytest.mark.whole_tree
+def test_the_report_shard_and_llms_txt_list_the_topic_pages_as_the_index_does(
+    site: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The index first, then its twelve topic pages in its order, not by name.
+
+    The index's copy links each topic's own copy, which names no page route,
+    so the order was once the alphabetical fallback: aircraft first.
+    """
+    monkeypatch.setattr(llms, "PAGES", site)
+    plan = llms._shard_plan()
+    shard = next(routes for slug, _label, routes in plan if slug == "conformance")
+    expected = [
+        llms.CONFORMANCE_ROUTE,
+        *(f"{llms.CONFORMANCE_ROUTE}/{topic}" for topic in REPORT_TOPICS),
+    ]
+    assert shard == expected
+
+    full = llms.build_llms_full("# phonometry\n", [("conformance", "C", shard)])
+    canonical = [
+        line.removeprefix(f"Canonical: {llms.SITE_URL}/").rstrip("/")
+        for line in full.splitlines()
+        if line.startswith(f"Canonical: {llms.SITE_URL}/{llms.CONFORMANCE_ROUTE}")
+    ]
+    assert canonical == expected
+
+    listed = re.findall(
+        rf"\]\({re.escape(llms.SITE_URL)}/({llms.CONFORMANCE_ROUTE}[^)]*)/\)",
+        "\n".join(llms._reference_section({})),
+    )
+    assert listed == expected
+
+
+def test_the_committed_llms_txt_lists_the_report_topics_in_the_index_order() -> None:
+    """llms.txt as committed, written from the site's own copies by make llms."""
+    text = (Path(__file__).resolve().parents[1] / "llms.txt").read_text(
+        encoding="utf-8"
+    )
+    listed = re.findall(
+        r"^- \[Conformance: [^]]*\]\([^)]*/reference/conformance/([a-z]+)/\)",
+        text,
+        flags=re.MULTILINE,
+    )
+    assert listed == list(REPORT_TOPICS)
+
+
 @pytest.mark.whole_tree
 def test_a_page_left_out_of_every_shard_or_put_in_two_is_refused(
     site: Path, monkeypatch: pytest.MonkeyPatch

@@ -1371,8 +1371,13 @@ def _reference_section(shard_files: Mapping[str, tuple[str, ...]]) -> list[str]:
         "",
         _site_entry("Overview", "reference"),
     ]
+    # Sorted by route, but for the topic pages of the conformance report,
+    # which follow their index in the order it lists them.
+    routes = sorted(filter(_is_reference_page, _dump()))
+    report = [route for route in routes if route.startswith(f"{CONFORMANCE_ROUTE}/")]
+    in_order = iter(_report_topic_order(report))
     lines += [
-        _page_entry(route) for route in sorted(filter(_is_reference_page, _dump()))
+        _page_entry(next(in_order) if route in report else route) for route in routes
     ]
     lines.append("")
     return lines
@@ -2428,6 +2433,21 @@ def _index_order(index: str, members: Iterable[str]) -> list[str]:
     return ordered + [route for route in pool if route not in ordered]
 
 
+def _report_topic_order(routes: Iterable[str]) -> list[str]:
+    """The topic pages of the conformance report in the order its index lists them.
+
+    The index lists them in the order the site lists its topics
+    (site/src/data/topics.mjs, ``conformanceTopicIds``), which is the order
+    of :data:`AREAS`. That order is read from here and not from the links of
+    the index's copy, which links each topic's own copy (``.../index.md``)
+    and so names no page route :func:`_linked` reads.
+    """
+    rank = {topic: position for position, (topic, _label) in enumerate(AREAS)}
+    return sorted(
+        routes, key=lambda route: (rank.get(route.rsplit("/", 1)[1], len(rank)), route)
+    )
+
+
 def _shard_plan() -> list[tuple[str, str, list[str]]]:
     """Every shard as ``(slug, label, routes)``, in the order the index lists them.
 
@@ -2519,7 +2539,7 @@ def _shard_plan() -> list[tuple[str, str, list[str]]]:
                 else "Conformance report",
                 [
                     *([CONFORMANCE_ROUTE] if CONFORMANCE_ROUTE in carried else []),
-                    *_index_order(CONFORMANCE_ROUTE, report_topics),
+                    *_report_topic_order(report_topics),
                 ],
             )
         )

@@ -969,7 +969,16 @@ ancha y frente al ruido de su última décima parte, y un
   tipo, entre 6 y 8 se leen como llegadas; con $T$ = 12 ms, uno, y desde
   20 ms, ninguno. Dos llegadas de altura parecida dentro de una misma
   ventana, que resuenan como un solo sonido, no se distinguen de un
-  decaimiento de esa duración.
+  decaimiento de esa duración. Un tren también son llegadas separadas
+  cuando la parte que contiene más energía sobresale 25 dB o más del fondo
+  y no muestra ninguna caída a la que ajustar una recta de 5.3.3: un
+  decaimiento que sobresale tanto de su ruido tiene sitio para el inicio de
+  5 dB, los 10 dB de caída y los 10 dB de margen de una recta, y siempre la
+  ofrece. Clics de alturas entre 0,5 y 1,5 cada 7 ms o 10 ms, mantenidos
+  durante 50 ms o 100 ms, conservan su nivel tras su clic más alto y se
+  detienen, y caen 5 dB en su primer clic bajo, mucho antes de detenerse:
+  no dan ningún tiempo de decaimiento, donde 4.1.0 daba en banda ancha EDT
+  de 0,29 s a 0,79 s, marcados válidos.
 - **Un sonido después del decaimiento.** Un sonido, de más de una muestra,
   que empieza después de que la recta de 5.3.3 del decaimiento haya
   alcanzado el fondo, o tras un silencio digital del que el registro sale
@@ -980,7 +989,16 @@ ancha y frente al ruido de su última décima parte, y un
   registro alcanza su fondo entre uno y otro: la respuesta de fuentes
   imagen de un pasillo de 20 m por 2,5 m por 3 m, cuyas paredes de los
   extremos devuelven el sonido cada 117 ms, no da T20 ni T30 sobre un
-  fondo 70 dB por debajo.
+  fondo 70 dB por debajo. El decaimiento es el sonido que contiene más
+  energía, y ese sonido es a su vez un sonido posterior cuando empieza
+  después de que un sonido anterior, que cae durante más tiempo que la
+  ventana, haya decaído a lo largo de su propia recta hasta el fondo: el
+  registro no puede saber cuál de los dos es la respuesta, sea cual sea el
+  más fuerte. Una respuesta seguida, de 0,3 s a 1,2 s después, de una
+  ráfaga tan fuerte como ella o 20 dB más fuerte no da ningún tiempo de
+  decaimiento, donde 4.1.0 daba en banda ancha EDT de 10 s a 400 s,
+  marcados válidos; seguida de una ráfaga 20 dB por debajo, una respuesta
+  de $T$ = 0,3 s sigue dando su EDT, 0,32 s en banda ancha.
 - **Un decaimiento que se detiene por encima de su fondo.** Su sonido se
   detiene cuando su recta aún está 10 dB o más por encima del fondo: una
   puerta o una interrupción. Entre el corte y el punto en que la recta
@@ -1055,14 +1073,24 @@ se lee como un decaimiento. El mismo par medido con un fondo
 través de un filtro de banda se lee también como un decaimiento: un sonido
 directo plano durante 2 ms a 30 ms antes de un decaimiento de $T$ = 1 s da
 en las octavas de 125 Hz y 250 Hz un T20 y un T30 de solo 0,13 s y 0,12 s,
-marcados válidos. Un sonido mantenido y detenido cuya propia caída es un
-decaimiento da ese decaimiento: una respuesta de 4 órdenes de fuentes
-imagen repetida cada 3 ms durante 0,3 s, sobre un fondo 60 dB por debajo,
-da en banda ancha EDT 1,98 s, T20 0,370 s y T30 0,277 s, marcados válidos.
-Tampoco se distinguen de un único decaimiento varios decaimientos de ruido
-de $T$ = 20 ms que se siguen a 30 ms: cuatro de ellos sobre un fondo 60 dB
-por debajo dan en tercios de octava EDT de hasta 1,6 s y T20 de hasta
-0,53 s, marcados válidos.
+marcados válidos. Dos clases de registro, no registros sueltos, se leen como
+un decaimiento, o como un decaimiento que se detiene. Una de ellas es una
+respuesta de impulsos separados repetida y detenida: 18 de 24 respuestas de
+3, 4 y 6 órdenes de fuentes imagen, repetidas cada 3 ms o 5 ms durante 0,1 s
+o 0,3 s sobre un fondo 60 dB u 80 dB por debajo, dan tiempos de decaimiento
+marcados válidos. Sus primeros 10 dB son una meseta en el fondo entre los
+impulsos, como los de una respuesta de fuentes imagen que acaba decayendo, y
+nada de lo medido distingue una de otra sin un umbral ajustado a ellas; un
+sonido que llena sus muestras se lee como el sonido estacionario que es.
+Cuatro órdenes repetidos cada 3 ms durante 0,3 s, sobre un fondo 60 dB por
+debajo, dan en banda ancha EDT 1,98 s, T20 0,370 s y T30 0,277 s. La otra la
+forman decaimientos cortos que se siguen a menos de una ventana: cuatro
+decaimientos de ruido de $T$ = 15 ms a 40 ms, separados de 20 ms a 50 ms, se
+leen como un solo decaimiento, o como un decaimiento que se detiene, porque
+los separa menos de una ventana de 10 ms de fondo, y 24 de 40 registros de
+ese tipo dan tiempos de decaimiento marcados válidos. Cuatro de $T$ = 40 ms,
+separados 20 ms, sobre un fondo 80 dB por debajo dan en banda ancha EDT
+0,392 s, T20 0,109 s y T30 0,079 s.
 
 Todo el balance cabe en un dibujo, y lo que el ruido sigue moviendo en otro.
 

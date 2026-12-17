@@ -1006,11 +1006,11 @@ def test_what_follows_a_stop_is_told_from_the_background_by_its_sum() -> None:
     assert not _decay._holds_nothing(later, noise)
 
 
-def uneven_clicks(period_ms: float, seconds: float) -> np.ndarray:
+def uneven_clicks(period_ms: float, seconds: float, seed: int = 3) -> np.ndarray:
     """Clicks every ``period_ms`` for ``seconds``, of heights 0.5 to 1.5."""
     x = np.zeros(round(seconds * FS))
     x[:: round(period_ms * 1e-3 * FS)] = 1.0
-    heights = 0.5 + np.random.default_rng(3).random(int(np.count_nonzero(x)))
+    heights = 0.5 + np.random.default_rng(seed).random(int(np.count_nonzero(x)))
     x[x > 0.0] = heights
     return x
 
@@ -1126,6 +1126,216 @@ def test_image_source_responses_in_a_row_sound_again() -> None:
         result, advisories = analysed(x, analysis)
         assert np.all(np.isnan(decay_times(result)))
         assert said(advisories, RESOUNDS), advisories
+
+
+#: Every analysis a record with no decay is read in: octaves, one-third
+#: octaves filtered in reverse and forward, and broadband.
+EVERY_ANALYSIS: list[tuple[tuple[Any, int], dict[str, Any]]] = [
+    (OCTAVES, {}),
+    (THIRDS, {}),
+    (THIRDS, {"decay_filtering": "forward"}),
+    (BROADBAND, {}),
+]
+
+
+@pytest.mark.parametrize(
+    ("period_ms", "seconds", "seed", "floor_db"),
+    [
+        (7.0, 0.05, 3, -60.0),
+        (7.0, 0.05, 3, -80.0),
+        (7.0, 0.05, 4, -60.0),
+        (7.0, 0.05, 4, -80.0),
+        (7.0, 0.1, 3, -60.0),
+        (10.0, 0.1, 3, -60.0),
+        (10.0, 0.1, 3, -80.0),
+        (10.0, 0.1, 4, -60.0),
+        (10.0, 0.1, 4, -80.0),
+    ],
+)
+def test_a_train_that_offers_no_decay_line_is_separate_arrivals(
+    period_ms: float, seconds: float, seed: int, floor_db: float
+) -> None:
+    """Uneven clicks 7 ms or 10 ms apart, held 50 ms or 100 ms, are no decay.
+
+    The train stands 35 dB or more over its background, room for a 5.3.3
+    line, and offers none: after its tallest click it holds its level and
+    stops, and a decay that stands that far over its noise always offers
+    one. It falls 5 dB at its first low click, long before it stops, so it
+    falls for longer than the window and was read as the decay: these nine
+    trains read a broadband EDT of 0.29 s to 0.79 s in 4.1.0, flagged
+    valid. The
+    other trains of the same periods and lengths read as a steady sound, a
+    sound that stops or separate arrivals already.
+    """
+    x = with_floor(
+        train(uneven_clicks(period_ms, seconds, seed), [(0.0, 1.0)]), floor_db
+    )
+    for analysis, options in EVERY_ANALYSIS:
+        result, advisories = analysed(x, analysis, **options)
+        assert np.all(np.isnan(decay_times(result)))
+        assert not np.any(result.edt_valid | result.t20_valid | result.t30_valid)
+        assert said(advisories, ARRIVALS), advisories
+
+
+def held_decays(t60: float, gap_ms: float, *, seconds: float = 2.0) -> np.ndarray:
+    """Four decays of noise of ``t60``, each of peak 1, ``gap_ms`` apart."""
+    x = np.zeros(round(seconds * FS))
+    for k in range(4):
+        start = PRE + round(k * gap_ms * 1e-3 * FS)
+        t = np.arange(round(0.2 * FS)) / FS
+        decay = white(t.size, 1.0, 50 + k) * np.exp(-A60 * t / t60)
+        x[start : start + t.size] += decay / np.max(np.abs(decay))
+    return x
+
+
+def measured_like(t60: float, gap_ms: float, floor_db: float) -> np.ndarray:
+    """A response through a 40 Hz to 16 kHz band-pass after 0.1 s of zeros, in a floor."""
+    b, a = signal.butter(4, [40.0, 16000.0], "band", fs=FS)
+    y = response(
+        t60=t60,
+        seconds=max(2.0, 1.6 * t60),
+        dr_db=0.0,
+        gap_ms=gap_ms,
+        seed=round(10 * t60) + round(gap_ms),
+    )
+    y = np.concatenate([np.zeros(round(0.1 * FS)), signal.lfilter(b, a, y)])
+    return with_floor(y, floor_db, seed=round(gap_ms) + 7)
+
+
+def test_a_decay_under_25_db_over_its_noise_keeps_its_reading() -> None:
+    """A stretch with no line that stands under 25 dB over its noise is not arrivals.
+
+    Under 25 dB a decay leaves no room for the 5 dB start, the 10 dB of fall
+    and the 10 dB of clearance of a 5.3.3 line, and having none says nothing
+    of it. A response of T = 2 s through a band-pass, 40 ms of zeros after
+    its direct sound, in a background 50 dB down that it does not decay
+    into within the record, has its decay stand 13.9 dB over the noise of
+    its last tenth and offers no line: it stays one decay.
+    """
+    x = measured_like(2.0, 40.0, -50.0)
+    xs = x[: _decay.live_length(x)]
+    onset = _decay.broadband_onset(xs, FS)
+    verdict = _decay.record_verdict(
+        xs, FS, onset, _decay.background_offset(xs, FS, onset)
+    )
+    assert math.isnan(verdict.decay_slope)
+    over_db = 10.0 * math.log10(verdict.decay_over_noise)
+    assert over_db == pytest.approx(13.9, abs=0.1)
+    assert verdict.kind == "decay"
+
+
+def image_then_burst(later_db: float, lag_s: float) -> np.ndarray:
+    """A room of 8 orders of image sources, then a 30 ms burst ``later_db`` over its peak."""
+    one = image_room(8)
+    one = one[int(np.flatnonzero(one)[0]) :]
+    burst = noise_burst(30.0)
+    peak = float(np.max(np.abs(one))) * 10.0 ** (later_db / 20.0)
+    return train(one, [(0.0, 1.0)]) + train(
+        burst / np.max(np.abs(burst)) * peak, [(lag_s, 1.0)]
+    )
+
+
+def response_then_burst(later_db: float, lag_s: float) -> np.ndarray:
+    """A dense response of T = 0.3 s, then a 30 ms burst ``later_db`` over its tail."""
+    x = response(t60=0.3, seconds=2.0, dr_db=0.0, gap_ms=5.0, seed=9)
+    peak = float(np.max(np.abs(x[PRE + 300 :]))) * 10.0 ** (later_db / 20.0)
+    burst = noise_burst(30.0)
+    return x + train(burst / np.max(np.abs(burst)) * peak, [(lag_s, 1.0)])
+
+
+LOUDER_LATER: dict[str, Any] = {
+    **{
+        f"image sources, a burst {later_db:+g} dB at {lag_s} s, floor {floor_db} dB": (
+            lambda later_db=later_db, lag_s=lag_s, floor_db=floor_db: with_floor(
+                image_then_burst(later_db, lag_s), floor_db
+            )
+        )
+        for later_db in (0.0, 20.0)
+        for lag_s in (0.3, 0.8)
+        for floor_db in (-60.0, -80.0)
+    },
+    **{
+        f"T = 0.3 s, a burst +20 dB at {lag_s} s, floor {floor_db} dB": (
+            lambda lag_s=lag_s, floor_db=floor_db: with_floor(
+                response_then_burst(20.0, lag_s), floor_db
+            )
+        )
+        for lag_s in (0.7, 1.2)
+        for floor_db in (-60.0, -80.0)
+    },
+}
+
+
+@pytest.mark.parametrize("name", list(LOUDER_LATER))
+def test_a_later_sound_louder_than_the_response_sounds_again(name: str) -> None:
+    """A sound that holds more energy than the response is a later sound too.
+
+    The decay is the sound that holds the most energy; a response followed,
+    long after it has met its background, by a louder burst made that burst
+    the decay and the response its early part: 4.1.0 read a broadband EDT
+    of 10 s to 400 s, flagged valid. The record cannot tell
+    which of the two is the response, whichever is louder.
+    """
+    x = LOUDER_LATER[name]()
+    for analysis, options in EVERY_ANALYSIS:
+        result, advisories = analysed(x, analysis, **options)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, RESOUNDS), advisories
+
+
+@pytest.mark.parametrize("lag_s", [0.7, 1.2])
+@pytest.mark.parametrize("floor_db", [-60.0, -80.0])
+def test_a_weaker_later_sound_keeps_the_first_decay(
+    lag_s: float, floor_db: float
+) -> None:
+    """A burst 20 dB under the response leaves the response the decay.
+
+    Over a background 80 dB down the record sounds again; 60 dB down the
+    burst stands too little over the background to be a sound. Either way
+    the early decay time of the response, read clear of the burst, stays:
+    0.32 s broadband for T = 0.3 s.
+    """
+    x = with_floor(response_then_burst(-20.0, lag_s), floor_db)
+    result, advisories = analysed(x, BROADBAND)
+    for cause in (STEADY, ARRIVALS, STOPPED):
+        assert not said(advisories, cause), advisories
+    assert said(advisories, RESOUNDS) is (floor_db < -60.0), advisories
+    assert bool(result.edt_valid[0])
+    assert float(result.edt[0]) == pytest.approx(0.3, rel=0.10)
+
+
+def direct_gap_tail(gap_s: float) -> np.ndarray:
+    """A 3 ms direct sound, ``gap_s`` at the background, then a tail of T = 0.8 s."""
+    n = round(0.003 * FS)
+    direct = np.random.default_rng(2).standard_normal(n) * np.hanning(n)
+    t = np.arange(round(2.5 * FS)) / FS
+    tail = white(t.size, 1.0, 6) * np.exp(-A60 * t / 0.8)
+    x = np.zeros(PRE + round(3.2 * FS))
+    x[PRE : PRE + n] += direct / np.max(np.abs(direct))
+    start = PRE + round(gap_s * FS)
+    x[start : start + t.size] += 0.2 * tail / np.max(np.abs(tail))
+    return x
+
+
+@pytest.mark.parametrize("gap_s", [0.02, 0.05])
+@pytest.mark.parametrize("floor_db", [-60.0, -80.0])
+def test_a_direct_sound_before_a_gap_is_no_earlier_decay(
+    gap_s: float, floor_db: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A direct sound that falls within the window is not a decay the tail follows.
+
+    A 3 ms direct sound, 20 ms or 50 ms of background and a tail of
+    T = 0.8 s: the direct sound falls within the window and stands at its
+    background most of the time, so it is never the earlier decay the tail
+    would sound again after. The record reads as one decay.
+    """
+    x = with_floor(direct_gap_tail(gap_s), floor_db)
+    result, advisories = analysed(x, OCTAVES)
+    for cause in (STEADY, ARRIVALS, RESOUNDS, STOPPED):
+        assert not said(advisories, cause), advisories
+    without_the_verdict(monkeypatch)
+    as_one_decay, _ = analysed(x, OCTAVES)
+    assert_same(result, as_one_decay)
 
 
 def test_a_stretch_between_arrivals_is_told_by_its_median() -> None:
@@ -1319,4 +1529,58 @@ def test_a_numerically_exact_pair_reads_decay_times() -> None:
     ir = exact_pair()
     for analysis in (OCTAVES, BROADBAND):
         result, _ = analysed(ir, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+
+
+def held_image_response() -> np.ndarray:
+    """A room of 4 orders of image sources, repeated every 3 ms for 0.3 s."""
+    one = image_room(4)
+    one = one[int(np.flatnonzero(one)[0]) :]
+    period = round(0.003 * FS)
+    return train(
+        one, [(k * period / FS, 1.0) for k in range(round(0.3 * FS) // period)]
+    )
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Known limit, of a class and not of this record: a response of "
+        "separate impulses repeated and stopped (18 of 24 such records "
+        "measured). Repeated every 3 ms for 0.3 s over a background 60 dB "
+        "down it reads broadband EDT 1.98 s, T20 0.370 s and T30 0.277 s, "
+        "flagged valid. Its first 10 dB are a plateau at its background "
+        "between the impulses, as those of a response of image sources that "
+        "goes on to decay are, and no measured quantity tells the two apart "
+        "without a threshold fitted to them. A sound that fills its samples "
+        "reads as the steady sound it is."
+    ),
+)
+def test_a_held_image_source_response_reads_no_decay_time() -> None:
+    x = with_floor(held_image_response(), -60.0)
+    for analysis in (OCTAVES, BROADBAND):
+        result, _ = analysed(x, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Known limit, of a class and not of these records: decays of T = 15 "
+        "to 40 ms, 20 to 50 ms apart (24 of 40 such records measured). Less "
+        "than one 10 ms window of background separates them, so they read "
+        "as one decay, or as a decay that stops. Four of T = 40 ms, 20 ms "
+        "apart, over a background 80 dB down read broadband EDT 0.392 s, "
+        "T20 0.109 s and T30 0.079 s, flagged valid."
+    ),
+)
+@pytest.mark.parametrize(
+    ("t60", "gap_ms", "floor_db"), [(0.040, 20.0, -80.0), (0.020, 30.0, -60.0)]
+)
+def test_decays_closer_than_a_window_read_no_decay_time(
+    t60: float, gap_ms: float, floor_db: float
+) -> None:
+    x = with_floor(held_decays(t60, gap_ms), floor_db)
+    for analysis in (OCTAVES, BROADBAND):
+        result, _ = analysed(x, analysis)
         assert np.all(np.isnan(decay_times(result)))

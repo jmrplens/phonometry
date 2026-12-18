@@ -1,0 +1,150 @@
+#  Copyright (c) 2026. Jose Manuel Requena Plens
+"""Measured responses that may not be committed, checked where they are at hand.
+
+BBC Maida Vale (licence in doubt), the C4DM Great Hall and Octagon (CC BY-NC-SA
+4.0), 3D-MARCo (CC BY-NC 3.0), the Ely Lady Chapel (CC BY-NC-SA 4.0 in the
+deposit's own licence file), three OpenAIR spaces with no redistributable
+licence and the MIT IR Survey (no licence): each folder of
+``tests/data/rir`` says where to get them and pins every file read here by
+its SHA-256. None of their authors printed values to compare with, so the
+checks are the library's own consistency on real rooms: the advisories each
+response raises (measured on main, so a change is seen), D50 within
+[0, 1], C50 = 10 lg(D50 / (1 - D50)) to rounding, decay times positive,
+and T30 within 1.5 T20 where both are valid, the stated exceptions apart.
+
+Without the full set each test skips and its reason says where to get it;
+in CI they skip by design.
+"""
+
+from __future__ import annotations
+
+import functools
+from typing import TYPE_CHECKING
+
+import numpy as np
+import oracle_data
+import pytest
+import rir_records
+
+if TYPE_CHECKING:
+    from phonometry import room
+
+pytestmark = pytest.mark.xdist_group("rir-local")
+
+_TAIL = "RoomAcousticsWarning: The # Hz band decays # dB before its noise floor or the end of the record"
+_NO_DECAY = "RoomAcousticsWarning: No decay could be told from the background noise in the # Hz band"
+_ONSET = "RoomAcousticsWarning: The start of the direct sound could not be told from the background"
+_SHORT = "RoomAcousticsWarning: T# in the # Hz band is # s"
+
+#: Each response, its set, and the advisories the library raises on it over
+#: the third octaves 100 Hz to 5 kHz (channel 0: W of the B-format files).
+RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
+    **{
+        f"MV5/AS3/AS3/Reference Lav/MV5_AS3_Ref_Lav_R_{p}_S_PA-06.wav": (
+            oracle_data.RIR_BBC_MAIDA_VALE,
+            (),
+        )
+        for p in ("PA-04", "PA-05", "PA-3A", "PA-7B")
+    },
+    "greathall/Omni/x00y00.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
+    "greathall/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _TAIL)),
+    "octagon/Omni/x00y00.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
+    "octagon/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
+    "3D-MARCo Impulse Responses/07_Speaker_0deg_3m/0deg_021_2LCube_3_FC.wav": (
+        oracle_data.RIR_3D_MARCO,
+        (),
+    ),
+    "3D-MARCo Impulse Responses/01_Speaker_+90deg_3m/+90deg_021_2LCube_3_FC.wav": (
+        oracle_data.RIR_3D_MARCO,
+        (),
+    ),
+    "CA-PUB-EC-LC-DataSet-v1.0/CA-MRIR-EC-LC/MRIR_EC_S0_DO_Sw_R01_Bformat.wav": (
+        oracle_data.RIR_ELY,
+        (),
+    ),
+    "CA-PUB-EC-LC-DataSet-v1.0/CA-MRIR-EC-LC/MRIR_EC_S0_DO_Sw_R05_Bformat.wav": (
+        oracle_data.RIR_ELY,
+        (_ONSET,),
+    ),
+    "Audio/h023_Bedroom_9txts.wav": (oracle_data.RIR_MIT, (_NO_DECAY, _SHORT)),
+    "Audio/h057_Outside_SuburbanDriveway_3txts.wav": (oracle_data.RIR_MIT, (_SHORT,)),
+    "Audio/h108_MITCampus_ComputerRoom_1txts.wav": (oracle_data.RIR_MIT, (_SHORT,)),
+    "Audio/h136_SamdwichShop_1txts.wav": (oracle_data.RIR_MIT, ()),
+    "Audio/h213_SubwayStation_CentralSquareCambridge_1txts.wav": (
+        oracle_data.RIR_MIT,
+        (),
+    ),
+    "Audio/h227_Outside_ParkingLot_1txts.wav": (
+        oracle_data.RIR_MIT,
+        (_NO_DECAY, _SHORT),
+    ),
+    **dict.fromkeys(
+        oracle_data.RIR_OPENAIR_LOCAL.markers, (oracle_data.RIR_OPENAIR_LOCAL, ())
+    ),
+}
+RESPONSES["extracted/LiveRoom_PEEB/B-Format/S2R3_LiveRoom_IR_1.wav"] = (
+    oracle_data.RIR_OPENAIR_LOCAL,
+    (_SHORT,),
+)
+
+#: Where T30 exceeds 1.5 T20 with both valid, measured on main, with the
+#: ratio; each is held to an outer bound of 1.2 times that. The MIT records
+#: are left out of this check: kept for their hazards, most are short records
+#: of small or open spaces, where the two ranges are of different decays.
+TWO_SLOPES: dict[tuple[str, int], float] = {
+    ("extracted/LiveRoom_PEEB/B-Format/S1R1_LiveRoom_IR_1.wav", 125): 4.96,
+}
+
+
+@functools.cache
+def _measure(path: str) -> tuple[room.RoomAcousticsResult, list[str]]:
+    """The room parameters and advisories of ``path``, computed once."""
+    dataset, _ = RESPONSES[path]
+    samples, fs = rir_records.read_local(dataset, path)
+    return rir_records.room_measured(samples if samples.ndim == 1 else samples[0], fs)
+
+
+def test_every_pinned_response_is_checked() -> None:
+    """Every file the local-only folders pin, and no other, is listed."""
+    pinned = {
+        path
+        for dataset in oracle_data.RIR_LOCAL_ONLY
+        if not dataset.key.startswith("rir/pori")
+        for path in dataset.markers
+    }
+    assert set(RESPONSES) == pinned
+
+
+@pytest.mark.parametrize("path", sorted(RESPONSES))
+def test_the_advisories_are_the_measured_ones(path: str) -> None:
+    """The advisories each response raises, as measured on main."""
+    _, advisories = _measure(path)
+    assert tuple(advisories) == tuple(sorted(RESPONSES[path][1]))
+
+
+@pytest.mark.parametrize("path", sorted(RESPONSES))
+def test_the_parameters_are_consistent(path: str) -> None:
+    """D50 in [0, 1], C50 from D50, positive decay times, one slope."""
+    result, _ = _measure(path)
+    d50 = np.asarray(result.d50)
+    c50 = np.asarray(result.c50)
+    assert np.all((d50[np.isfinite(d50)] >= 0.0) & (d50[np.isfinite(d50)] <= 1.0))
+    inside = np.isfinite(d50) & (d50 > 0.0) & (d50 < 1.0)
+    np.testing.assert_allclose(
+        c50[inside], 10.0 * np.log10(d50[inside] / (1.0 - d50[inside])), atol=1e-8
+    )
+    for name in ("edt", "t20", "t30"):
+        values = np.asarray(getattr(result, name))
+        assert np.all(values[np.isfinite(values)] > 0.0), name
+    if RESPONSES[path][0] is oracle_data.RIR_MIT:
+        return
+    both = np.asarray(result.t20_valid) & np.asarray(result.t30_valid)
+    ratio = np.asarray(result.t30) / np.asarray(result.t20)
+    for band, value, valid in zip(rir_records.BANDS, ratio, both, strict=True):
+        stated = TWO_SLOPES.get((path, band))
+        if not valid:
+            continue
+        if stated is None:
+            assert value <= 1.5, (band, value)
+        else:
+            assert 1.5 < value <= 1.2 * stated, (band, value)

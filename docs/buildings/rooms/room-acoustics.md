@@ -931,7 +931,14 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   over a background 90 dB under the click the burst starts 0.3 s later
   inside what the click still rings, in one stretch of the response with
   it: the click is set aside as a direct sound and asked the same, where
-  4.1.0 read EDT 28 s to 42 s and T20 0.042 s to 0.044 s. Neither does a
+  4.1.0 read EDT 28 s to 42 s and T20 0.042 s to 0.044 s. Nor need a
+  response have met the background: one of $T$ = 0.6 s and, 0.1 s after
+  it has fallen 60 dB, that burst as loud or 10 dB louder, over a
+  background 90 dB down, are one stretch of the response too, and what
+  the stretch holds before it rises 10 dB or more over a level it has
+  fallen to, ahead of its maximum, is an earlier stretch of the burst:
+  the record sounds again, where 4.1.0 read EDT 135 s and 146 s and T20
+  0.042 s. Neither does a
   response too weak over its background to offer a line of its own, 8
   orders of image sources 35 dB over it, followed 0.3 s to 1.2 s later by
   that burst 15 dB louder, where 4.1.0 read EDT 23 s to 278 s and T20
@@ -1096,18 +1103,18 @@ that has fallen 60 dB, a decay of $T$ = 1 s as loud, over a background
 70 dB down, read broadband EDT 10.3 s, T20 1.00 s and T30 1.00 s, flagged
 valid. Of 216 such records, with $T$ = 0.2 s to 0.6 s under 250 Hz, the
 direct sound as strong as that reverberation or 10 dB or 20 dB over it,
-and the same response, a burst or a decay of $T$ = 1 s after it, 22 read
+and the same response, a burst or a decay of $T$ = 1 s after it, 19 read
 decay times flagged valid, 16 of them over a background 70 dB down and 18
 with the decay of $T$ = 1 s, which starts within its own reverberation
-time of the direct sound; their broadband EDT runs from 3.5 s to 145 s,
-over 100 s in 2 of them. Over a background 90 dB down the octave holds
+time of the direct sound; their broadband EDT runs from 3.5 s to 15.7 s.
+Over a background 90 dB down the octave holds
 the skirt of that reverberation. Clicks
 heard through a measuring chain are told from a decay only where the
 octave at 1 kHz returns to its background between them: 30 ms apart or
 closer, over a background 80 dB or more under them, the ringing of the
 octave filter fills that time. Of 240 trains of uneven clicks every 7 ms
 to 60 ms, held 50 ms to 300 ms, through four chains over backgrounds 60 dB
-to 90 dB down, 50 read decay times flagged valid, none of those 60 ms
+to 90 dB down, 48 read decay times flagged valid, none of those 60 ms
 apart and one over the background 60 dB down; four clicks 15 ms apart
 through the 40 Hz to 16 kHz band-pass, over a background 90 dB down,
 read broadband EDT 0.78 s, T20 1.29 s and T30 0.089 s. A hall measured

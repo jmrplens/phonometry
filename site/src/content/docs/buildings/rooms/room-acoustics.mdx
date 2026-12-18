@@ -972,21 +972,50 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   then. The direct sound of a hall is no such earlier sound, nor a decay
   that its reverberation sounds again after. An impulse response starts
   with one arrival, and the chain that measured it leaves it ringing at
-  its own rate: the 40 Hz edge of a band-pass of the fourth order rings
-  60 dB down in 72 ms, $3\ln 10 / (2\pi f \sin(\pi/2n))$. Over a
-  background 70 dB or more under the response that ring outlasts the 10 ms
-  window and meets the background before the first reflections arrive,
-  80 ms later where they travel 27 m further. Two things tell it from a
-  decay, and both must hold: its 5.3.3 line passes 10 dB or more under its
-  maximum, where a decay falls along its line from its maximum; and that
-  line falls over twice as fast as the line of the decay that follows, the
-  factor ISO 3382-1:2009, 7.3 asks between a decay and what measures it,
-  $T > 2\,T_\mathrm{det}$. A response of $T$ = 1 s through that band-pass,
-  with 80 ms of silence after its direct sound, over a background 80 dB
-  down, reads T20 1.02 s broadband, as in 4.1.0. A response that has met
-  its background and the sound that follows it in the same room fall
-  alike, and a response followed by a burst falls slower than the burst:
-  those sound again, through the same band-pass too. Where the sound that
+  the edges of the band it passes: the 40 Hz edge of a band-pass of the
+  fourth order rings 60 dB down in 72 ms,
+  $3\ln 10 / (2\pi f \sin(\pi/2n))$, and the high-pass filter of an
+  interface, of the eighth order at 20 Hz, the fourth at 10 Hz or the
+  second at 5 Hz, in 0.28 s to 0.31 s. Over a background 70 dB or more
+  under the response that ring outlasts the 10 ms window, and it meets
+  the background before the first reflections arrive, 80 ms later where
+  they travel 27 m further, or lasts up to them. Two things tell it from
+  a decay, and both must hold: its 5.3.3 line passes 10 dB or more under
+  its maximum, where a decay falls along its line from its maximum; and
+  in the octave at 1 kHz it is an arrival alone, which stops within the
+  window and leaves the background of that octave after it. A chain that
+  measures a room passes the six octaves of 5.1, from 125 Hz to 4 kHz,
+  and rings at the edges of its band, far from the one at 1 kHz; that
+  octave is read with its filter run backwards (4.2.2.3), which rings
+  before an arrival and not after it. The reverberation of a room falls
+  in every band. The rate of the ring says nothing: that of an interface
+  falls as slowly as a small room decays, and the bound of
+  ISO 3382-1:2009, 7.3, $T > 2\,T_\mathrm{det}$, is on the detector of
+  the band that is analysed, not on what rings outside it. Where the ring lasts up to the
+  first reflections, the direct sound, its ring and the reverberation are
+  one stretch of the response: the stretch is divided where it rises
+  10 dB or more over a level it has fallen to, and the line is that of
+  the reverberation alone. A response of $T$ = 1 s through that
+  band-pass, with 80 ms of silence after its direct sound, over a
+  background 80 dB down, reads T20 1.02 s broadband, as in 4.1.0, and one
+  of $T$ = 0.5 s through the eighth order at 20 Hz, 150 ms after its
+  direct sound and over a background 90 dB down, T20 0.491 s and T30
+  0.497 s. A response close to its source is no such direct sound,
+  however strong: its direct sound holds 4 to 100 times what its
+  reverberation does and stands 10 dB or more over its line, but the
+  reverberation falls in the octave at 1 kHz, and $T$ = 0.4 s with its
+  direct sound 6 dB over its reverberation, followed 0.3 s after it has
+  met its background by a decay of $T$ = 1 s as loud, sounds again,
+  through the same band-pass too. So do a response that has met its
+  background and the sound that follows it in the same room, and a
+  response followed by a burst. Arrivals that only follow one another
+  through a chain, each with what it rings, are no direct sound and its
+  decay but separate arrivals: three clicks 60 ms apart through that
+  band-pass, over a background 80 dB down, read no decay time. Where the
+  record does not hold the octave at 1 kHz, sampled under 2828 Hz or
+  measured through a chain that does not pass it, or that octave stands
+  less than 25 dB over its own noise, no part of the response is taken
+  for a direct sound. Where the sound that
   holds the most energy is such a direct sound, as it is 3 m from the
   source in a large hall, the decay is the sound after it; and a direct
   sound with a few reflections long after it that offers no line at all,
@@ -1038,6 +1067,9 @@ between the direct sound and a tail that holds a tenth to a hundred times
 its energy, through a 40 Hz to 16 kHz band-pass or not, over a background
 50 dB to 90 dB down, each reads every decay time as without this reading
 of its broadband response, in octaves, one-third octaves and broadband.
+Each of 270 more, of $T$ = 0.5 s to 2 s through the three filters of an
+interface, 20 ms to 300 ms after the direct sound and over a background
+70 dB or 90 dB down, is read as one decay.
 
 ```python
 import warnings
@@ -1057,16 +1089,14 @@ print(bursts.c80.round(2))                # [5.05 5.05 5.05] dB
 print(str(caught[0].message)[:27])        # The response holds no decay
 ```
 
-Some records are still read wrong. A pair of impulses deconvolved from a sweep
-with no noise at all reads a broadband EDT of 14.5 s and T30 of 2.1 s,
-flagged valid (4.1.0 read 18.2 s and 2.2 s). The cause is not the
-deconvolution's floor, 105 dB and more under the peak: the sweep limits the
-two impulses to 20 Hz to 20 kHz, and their skirts hold −27 dB of the energy
-between the arrivals and −36 dB from 20 samples after the second on, a fall
-that no threshold of digital silence reaches and that reads as a decay. The
-same pair measured with a background 80 dB under its peak is read as
-separate arrivals. A single arrival seen through a band filter reads as a
-decay too: a direct sound held flat for 2 ms to 30 ms before a decay of
+Some records are still read wrong. Three impulses deconvolved from a sweep
+with no noise at all read a broadband EDT of 20.9 s, T20 of 0.96 s and T30
+of 0.93 s, flagged valid. The impulses themselves are set aside as
+arrivals; what the deconvolution leaves after the third, 150 dB under them
+and 96 dB over where the record ends, falls like a decay. Two such
+impulses, which read EDT 18.2 s in 4.1.0, are read as separate arrivals,
+and so are the three with a background 80 dB under their peak. A single
+arrival seen through a band filter reads as a decay too: a direct sound held flat for 2 ms to 30 ms before a decay of
 $T$ = 1 s reads T20 and T30 as short as 0.13 s and 0.12 s in the 125 Hz
 and 250 Hz octaves, flagged valid. A response that stands too little over
 its background to fall through the part a 5.3.3 line is fitted to is not
@@ -1074,15 +1104,33 @@ told from the early part of a louder sound after it: 8 orders of image
 sources followed 0.3 s to 1.2 s later by a burst 15 dB louder, over a
 background 50 dB under the burst and 35 dB under the response's peak, read
 broadband EDT 26 s to 394 s and T20 0.042 s, flagged valid. A response
-whose direct sound stands 10 dB or more over what follows it within the
-window, followed once it has met its background by a sound that falls over
-twice as slowly, is not told from the direct sound of that sound, as a
-hall with a long gap gives it: $T$ = 0.15 s with its direct sound 10 dB
-over its tail, then 0.5 s later a decay of $T$ = 1 s 10 dB louder, reads
-broadband EDT 7.6 s, T20 1.00 s and T30 1.01 s, flagged valid, and with
-the later decay 10 dB weaker EDT 0.61 s and T20 5.5 s. Two classes of
-record, not single records, are read as a decay, or as a decay that stops. A response of
-separate impulses repeated and stopped is one: 18 of 24 responses of 3, 4
+whose reverberation does not reach the octave at 1 kHz over the noise of
+that octave is not told from a direct sound with what a chain rings at its
+low edge, which is the same record: a direct sound, a reverberation of
+$T$ = 0.4 s under 250 Hz that holds a tenth of its energy and, 0.3 s after
+that has fallen 60 dB, a decay of $T$ = 1 s as loud, over a background
+70 dB down, read broadband EDT 10.3 s, T20 1.00 s and T30 1.00 s, flagged
+valid. Of 216 such records, with $T$ = 0.2 s to 0.6 s under 250 Hz, the
+direct sound as strong as that reverberation or 10 dB or 20 dB over it,
+and the same response, a burst or a decay of $T$ = 1 s after it, 48 read
+decay times flagged valid, 42 of them over a background 70 dB down; over
+one 90 dB down the octave holds the skirt of that reverberation. Clicks
+heard through a measuring chain are told from a decay only where the
+octave at 1 kHz returns to its background between them: 30 ms apart or
+closer, over a background 80 dB or more under them, the ringing of the
+octave filter fills that time. Of 240 trains of uneven clicks every 7 ms
+to 60 ms, held 50 ms to 300 ms, through four chains over backgrounds 60 dB
+to 90 dB down, 53 read decay times flagged valid, none of those 60 ms
+apart and one over the background 60 dB down; clicks every 15 ms held
+0.3 s through the 40 Hz to 16 kHz band-pass, over a background 90 dB down,
+read broadband EDT 1.97 s, T20 0.305 s and T30 0.303 s. A hall measured
+through a chain that does not pass the octave at 1 kHz reads as a sound
+after the decay where its direct sound has met the background before the
+reverberation arrives: of 36 responses through a 20 Hz to 250 Hz
+band-pass one, with 200 ms between its direct sound and a reverberation
+ten times stronger, over a background 60 dB down, reads no decay time.
+Two more classes of record, not single records, are read as a decay, or as
+a decay that stops. A response of separate impulses repeated and stopped is one: 18 of 24 responses of 3, 4
 and 6 orders of image sources, repeated every 3 ms or 5 ms for 0.1 s or
 0.3 s over a background 60 dB or 80 dB down, read decay times flagged valid.
 Their first 10 dB are a plateau at the background between the impulses, as

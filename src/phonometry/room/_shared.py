@@ -245,6 +245,23 @@ class BandBank:
         return y[..., front - lead : y.shape[-1] - (back - trail)]
 
 
+def single_band(
+    fs: float, centre: float, fraction: int | np.integer[Any]
+) -> BandBank | None:
+    """The bank of the one band of a series at a mid-band frequency.
+
+    :param fs: Sample rate in Hz.
+    :param centre: Exact mid-band frequency of the band, in Hz.
+    :param fraction: Bandwidth fraction (1 = octave, 3 = one-third octave).
+    :return: The bank, or ``None`` where the band does not lie below the
+        Nyquist frequency at ``fs``.
+    """
+    limits = (centre * (1.0 - _ONE_BAND), centre * (1.0 + _ONE_BAND))
+    if not holds_a_band(fs, fraction, limits):
+        return None
+    return BandBank(fs, limits, fraction)
+
+
 def holds_a_band(
     fs: float, fraction: float | np.integer[Any], limits: tuple[float, float]
 ) -> bool:

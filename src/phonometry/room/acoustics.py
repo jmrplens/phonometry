@@ -1665,15 +1665,25 @@ def room_parameters(
       or more louder can be taken for the direct sound, and its own decay
       is read then. The direct sound of a hall is no such earlier sound,
       nor a decay its reverberation sounds again after: the measuring
-      chain leaves it ringing at its own rate, 60 dB in 72 ms for the
-      40 Hz edge of a band-pass of the fourth order, and over a background
-      70 dB or more down that ring meets the background before the first
-      reflections arrive. Its 5.3.3 line passes 10 dB or more under its
-      maximum, where a decay falls along its line from its maximum, and
-      falls over twice as fast as the decay that follows, the factor of
-      7.3, Equation (7). A response of T = 1 s through a 40 Hz to 16 kHz
-      band-pass, with 80 ms of silence after its direct sound, over a
-      background 80 dB down, reads T20 1.02 s broadband, as in 4.1.0;
+      chain leaves it ringing at the edges of the band it passes, 60 dB
+      in 72 ms for the 40 Hz edge of a band-pass of the fourth order and
+      in 0.28 s to 0.31 s for the high-pass filter of an interface at
+      5 Hz to 20 Hz, into the background or up to the first reflections.
+      Its 5.3.3 line passes 10 dB or more under its maximum, where a
+      decay falls along its line from its maximum, and in the octave at
+      1 kHz, where such a chain does not ring, it is an arrival alone,
+      where the reverberation of a room falls in every band. A response
+      of T = 1 s through a 40 Hz to 16 kHz band-pass, with 80 ms of
+      silence after its direct sound, over a background 80 dB down,
+      reads T20 1.02 s broadband, as in 4.1.0, and one of T = 0.5 s
+      through a high-pass filter of the eighth order at 20 Hz, 150 ms
+      after its direct sound and over a background 90 dB down, T20
+      0.491 s. A response close to its source, whose direct sound holds
+      4 to 100 times what its reverberation does, is no such direct
+      sound, whatever follows it: T = 0.4 s with its direct sound 6 dB
+      over its reverberation, then a decay of T = 1 s as loud, sounds
+      again. Arrivals that only follow one another through a measuring
+      chain, each with what it rings, are separate arrivals;
     - a decay that stops while its line still stands 10 dB or more over the
       background, gated or interrupted, is read as a record that ends where
       it stops: its integral runs to the stop less the noise, and the tail
@@ -1706,14 +1716,20 @@ def room_parameters(
     part of a louder sound after it: 8 orders of image sources followed
     0.3 s to 1.2 s later by a burst 15 dB louder, over a background 50 dB
     under the burst, read broadband EDT 26 s to 394 s and T20 0.042 s,
-    flagged valid. A response whose direct sound stands 10 dB or more over
-    what follows it within the window, followed once it has met its
-    background by a sound that falls over twice as slowly, is not told
-    from the direct sound of that sound: T = 0.15 s with its direct sound
-    10 dB over its tail, then 0.5 s later a decay of T = 1 s 10 dB louder,
-    reads broadband EDT 7.6 s, T20 1.00 s and T30 1.01 s, flagged valid.
-    Two classes of record, not single records, read as a
-    decay, or as a decay that stops. A response of separate impulses
+    flagged valid. A response whose reverberation does not reach the
+    octave at 1 kHz over the noise of that octave is not told from a direct
+    sound with what a chain rings at its low edge: a direct sound, a
+    reverberation of T = 0.4 s under 250 Hz that holds a tenth of its
+    energy and, 0.3 s after that has fallen 60 dB, a decay of T = 1 s as
+    loud, over a background 70 dB down, read broadband EDT 10.3 s, T20
+    1.00 s and T30 1.00 s, flagged valid. Nor are clicks heard through a
+    measuring chain told from a decay where they come 30 ms apart or closer
+    over a background 80 dB or more under them, which the ringing of the
+    octave filter fills between them at 1 kHz: clicks every 15 ms held
+    0.3 s through a 40 Hz to 16 kHz band-pass, over a background 90 dB
+    down, read broadband EDT 1.97 s, T20 0.305 s and T30 0.303 s.
+    Two more classes of record, not single records, read as a decay, or as
+    a decay that stops. A response of separate impulses
     repeated and stopped is one: 18 of 24 responses of image sources
     repeated every 3 ms or 5 ms read decay times flagged valid, and 4
     orders repeated every 3 ms for 0.3 s over a background 60 dB down read

@@ -4,20 +4,48 @@ name: Labeler
 # default GITHUB_TOKEN is read-only for fork pull requests under `pull_request`.
 # The action only reads the changed file list and never checks out or runs the
 # pull request's code, so the elevated token is not exposed to it.
+#
+# Since December 2, 2026, GitHub refuses to start a pull_request_target run in
+# a public repository unless an Actions event policy allows the event, and a
+# refused run ends in startup_failure with no job at all. That policy is a
+# repository setting, described in CONTRIBUTING.md (section 5d), so no change
+# to this file can bring a refused run back.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened]
+  # By hand, for the pull requests no run labelled: the ones opened while GitHub
+  # refused to start the event above, or before a label joined the map. Only an
+  # account with write access can dispatch a workflow.
+  workflow_dispatch:
+    inputs:
+      pr-number:
+        description: "Pull request numbers to label, one per line"
+        required: true
+        type: string
 
-permissions:
-  contents: read
-  pull-requests: write
+# Nothing by default; the job asks for what labelling needs.
+permissions: {}
 
 jobs:
   label:
     name: Label by changed paths
     runs-on: ubuntu-26.04
+    # Ample for a dispatch of a few dozen pull requests: the labeler makes a few
+    # API calls for each.
+    timeout-minutes: 10
+    permissions:
+      contents: read # the labeler reads .github/labeler.yml through the API
+      pull-requests: write # add the labels
     steps:
+      # On pull_request_target the input is empty and the labeler takes the
+      # event's pull request. On a dispatch it takes the numbers named, one per
+      # line, and the action itself refuses any line that is not a positive
+      # integer, with a warning naming it. No shell step reads the input: a
+      # workflow on pull_request_target that runs only the labeler is the one
+      # shape of that trigger zizmor accepts, and a step of our own would give
+      # that up.
       - uses: actions/labeler@v7
         with:
+          pr-number: ${{ inputs.pr-number }}
           # Keep labels added by hand. Only ever add, never remove.
           sync-labels: false

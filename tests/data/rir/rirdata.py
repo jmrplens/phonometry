@@ -577,8 +577,12 @@ def collections() -> Mapping[str, Collection]:
 
 
 def _files() -> Iterator[pathlib.Path]:
-    """Every file under :data:`HERE` but the manifest and Python caches."""
-    for path in sorted(HERE.rglob("*")):
+    """Every file under :data:`HERE` but the manifest and Python caches.
+
+    The order is that of the POSIX path, byte for byte: a Windows path
+    compares without case, which would put ``README.md`` elsewhere.
+    """
+    for path in sorted(HERE.rglob("*"), key=lambda path: path.as_posix()):
         if path.is_file() and path != MANIFEST and "__pycache__" not in path.parts:
             yield path
 

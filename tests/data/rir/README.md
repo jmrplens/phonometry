@@ -119,7 +119,17 @@ reads the full set or skips its local tests.
 If you are an author or rights holder of one of these collections and
 consider that this redistribution exceeds the intended use, please open an
 issue or contact the maintainer (see `CITATION.cff`) and its files will be
-removed promptly, together with the tests its README names, its rows in
-`FORMATS` of `tests/room/test_rir_hazards.py`, which lists every committed
-WAV, and a rerun of `python -I tests/data/rir/rirdata.py manifest`. The
-other collections do not depend on it.
+removed promptly, together with:
+
+- the tests its README names; where a test module serves two collections,
+  as `tests/room/test_rir_pori_oracle.py` serves both Pori folders, only the
+  cases of the removed one go;
+- its rows in `FORMATS` of `tests/room/test_rir_hazards.py`, which lists
+  every committed WAV;
+- its dataset in `tests/oracle_data.py`, the `RIR_<FOLDER>` assignment and
+  its entry in `RIR_COMMITTED` or `RIR_LOCAL_ONLY`: that module reads every
+  folder it names when pytest starts, so a folder it still names stops the
+  whole run;
+- a rerun of `python -I tests/data/rir/rirdata.py manifest`.
+
+The other collections do not depend on it.

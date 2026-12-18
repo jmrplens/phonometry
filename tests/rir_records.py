@@ -380,7 +380,7 @@ def room_digest(root: pathlib.Path | None = None) -> str:
     """A SHA-256 over the source files of ``phonometry.room``, path and bytes."""
     base = root or pathlib.Path(room.__file__).resolve().parent
     digest = hashlib.sha256()
-    for path in sorted(base.rglob("*.py")):
+    for path in sorted(base.rglob("*.py"), key=lambda path: path.as_posix()):
         digest.update(path.relative_to(base).as_posix().encode("utf-8") + b"\0")
         digest.update(path.read_bytes() + b"\0")
     return digest.hexdigest()

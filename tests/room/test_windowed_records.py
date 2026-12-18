@@ -124,6 +124,28 @@ def test_the_energy_ratios_of_a_window_are_those_of_its_samples() -> None:
     assert result.ts == pytest.approx(moment / band_energy(x[start:]), rel=0.005)
 
 
+def test_the_early_curve_of_a_window_runs_to_its_last_sample() -> None:
+    """The early decay curve of a window holds its samples, nothing added.
+
+    The 2 kHz octave of the window of 0.5 s meets the level the window ended
+    at: its reverberation curve is truncated there, 38 ms after the direct
+    sound, while its early curve is the energy of the samples it holds and
+    runs to the last one, with the level of the tail it would have been given
+    kept so that the early decay time is read clear of it. Measured: that
+    level is -22.05 dB, the reverberation curve's within 0.01 dB.
+    """
+    x = two_slope(0.5)
+    reverberation = room.decay_curve(x, FS, band=2000.0)
+    early = room.decay_curve(x, FS, band=2000.0, quantity="early_decay")
+    last = (at(0.5) - 1 - ONSET) / FS
+    assert reverberation.times[-1] < 0.1
+    assert early.times[-1] == pytest.approx(last, abs=0.5 / FS)
+    assert -30.0 < early.truncation_level < -15.0
+    assert early.truncation_level == pytest.approx(
+        reverberation.truncation_level, abs=0.1
+    )
+
+
 def test_the_stage_support_of_a_window_is_that_of_its_samples() -> None:
     """ST_Early and ST_Late of a window held 1.05 s, from its samples.
 

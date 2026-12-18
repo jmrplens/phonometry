@@ -260,13 +260,13 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   dynamic range is that of the record. They still say that the record was
   recorded whole: where at least 16 of them follow it, a band is taken to
   end in its background only when the record holds one before its direct
-  sound, ends within 10 dB of it, and the band does too, or, with nothing
-  before the direct sound, when the tail cut off at its noise lies more than
-  30 dB under its whole energy. The end of a window laid over a decay is not
-  that background, and any other band holds the energy of its samples in
-  C50, C80, D50, Ts and the auditorium measures, as it did in 4.1.0; the
-  decay times keep their truncation. A record trimmed at its direct sound,
-  padded with zeros and ending in noise less than 30 dB under its decay
+  sound, ends no more than 10 dB above it, and the band does too, or, with
+  nothing before the direct sound, when the tail cut off at its noise lies
+  more than 30 dB under its whole energy. The end of a window laid over a
+  decay is not that background, and any other band holds the energy of its
+  samples in C50, C80, D50, Ts and the auditorium measures, as it did in
+  4.1.0; the decay times keep their truncation. A record trimmed at its direct
+  sound, padded with zeros and ending in noise less than 30 dB under its decay
   keeps the noise of the whole record: with the noise 20 dB under the direct
   sound, about 1 dB of exposure level for 3 s of a 1.5 s decay, 2 dB for
   6 s, and 2 dB to 5 dB for 2 s to 6 s of a 0.5 s decay.

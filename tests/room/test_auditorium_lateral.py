@@ -210,6 +210,18 @@ class TestLateLateralSoundLevel:
         )
         assert from_level.levels == pytest.approx(from_ir.levels, abs=1e-12)
 
+    def test_a_response_that_ends_in_its_arrivals_has_no_late_level(self) -> None:
+        # The lateral impulse sits five samples before the omnidirectional
+        # one, so the live lateral response ends in that arrival and holds
+        # nothing after 80 ms: its level is minus infinity, not an error.
+        omni, lateral = np.zeros(9600), np.zeros(9600)
+        omni[960] = 1.0
+        lateral[955] = 1.0
+        result = room.late_lateral_sound_level(
+            omni, lateral, fs=FS, limits=None, reference_level=0.0
+        )
+        assert list(result.levels) == [-np.inf]
+
     def test_it_wants_the_reference_exactly_once(self) -> None:
         omni = decaying_noise(1.0, 2.0, 23)
         lateral = 0.5 * decaying_noise(1.0, 2.0, 24)

@@ -499,9 +499,10 @@ def _open_integral(
     onset = response.onset
     kernel = None if bank is None else _decay.band_kernel(bank, index)
     increments = _decay.early_increments(response.centred[: response.live.size], kernel)
-    analysis = _band_decay(response, fs, bank, index)
-    integration = analysis.integration
-    if response.ends_in_arrivals or integration.whole or analysis.recorded:
+    analysis = None
+    if not response.ends_in_arrivals:
+        analysis = _band_decay(response, fs, bank, index)
+    if analysis is None or analysis.integration.whole or analysis.recorded:
         held = increments[onset.start :]
         energy = np.asarray(np.cumsum(held[::-1])[::-1] / fs, dtype=np.float64)
         return _OpenIntegral(
@@ -510,11 +511,14 @@ def _open_integral(
             stop=max(response.live.size, onset.start),
             noise_met=False,
             cut_short=bool(
-                analysis.recorded
-                and integration.seen
-                and settled(integration.truncation_level) > -_MINIMUM_DECAY_RANGE_DB
+                analysis is not None
+                and analysis.recorded
+                and analysis.integration.seen
+                and settled(analysis.integration.truncation_level)
+                > -_MINIMUM_DECAY_RANGE_DB
             ),
         )
+    integration = analysis.integration
     no_line = not math.isfinite(integration.decay_constant)
     if (
         no_line

@@ -631,14 +631,16 @@ class DecayCurve(OwnsArrays):
     ``truncation_level`` is the level, in dB re the first sample, of the tail
     the integration was compensated with (5.3.3, the C of Equation (3)). A
     decay range that reaches within 10 dB of it is extrapolation and is not
-    evaluated. ``-inf``, the default, says nothing was added. On the
-    reverberation curve ``+inf`` says no decay line could be fitted, so no
-    range is evaluated; the early curve of such a response, unless it ends
-    in separate arrivals, is the whole of what was recorded, with nothing
-    added, and holds ``-inf``. A response
-    that ends in separate arrivals, with digital silence between them, is
-    integrated whole and nothing is added to it; on its reverberation curve
-    the level is ``+inf`` where no decay line could be fitted, as for a
+    evaluated. ``-inf``, the default, says nothing was added. The early curve
+    of a band that a window cut before its background (:func:`decay_curve`)
+    adds nothing either, and holds the level of the tail it would otherwise
+    have been given, under which no range is read. On the reverberation curve
+    ``+inf`` says no decay line could be fitted, so no range is evaluated; the
+    early curve of such a response, unless it ends in separate arrivals, is
+    the whole of what was recorded, with nothing added, and holds ``-inf``. A
+    response that ends in separate arrivals, with digital silence between
+    them, is integrated whole and nothing is added to it; on its reverberation
+    curve the level is ``+inf`` where no decay line could be fitted, as for a
     single impulse, and where one could, the higher of that of the last
     arrival alone and, if the line stays above the noise of the last tenth
     to the end, that of the tail it would add past the end of the record,
@@ -1129,7 +1131,14 @@ def decay_curve(
     ``quantity="early_decay"`` is the curve of the response windowed before
     it is filtered (A.3.4, A.3.5): at each time, the energy the band filter
     delivers when it is fed the broadband response from that time on, with
-    the same truncation and tail. It starts 1 ms before the direct sound.
+    the same truncation and tail. Where at least 16 zeros follow the record,
+    a band truncated at a level that is not its background
+    (:func:`room_parameters`), such as the end of a window laid over its
+    decay, is the energy of the samples it holds instead: the curve runs to
+    the last sample, nothing taken out and nothing added, and its
+    ``truncation_level`` is that of the tail the early curve would have been
+    given, which the early decay time is read clear of. It starts 1 ms
+    before the direct sound.
 
     Time zero is the start of the direct sound (A.2.1), found on the
     broadband response (A.3.4).
@@ -1383,9 +1392,9 @@ def room_parameters(
     noise, and are left out of the analysis. At least 16 of them say the
     record was recorded whole, and it may have been cut by a window before
     it reached its background: a band then counts as ending in its
-    background only when the record holds one before its direct sound and
-    the record and the band end within 10 dB of it, or, with nothing before
-    the direct sound, when the tail cut off at the noise lies more than
+    background only when the record holds one before its direct sound and the
+    record and the band end no more than 10 dB above it, or, with nothing
+    before the direct sound, when the tail cut off at the noise lies more than
     30 dB under the whole energy. Any other band has C50, C80, D50 and Ts of
     the samples it holds, nothing taken out and nothing added; T20 and T30
     keep the truncation, and EDT the tail of a band that met no level.

@@ -742,18 +742,18 @@ decay had at the window, which a line fitted to the first slope of a two-slope
 decay meets as it would meet a noise. That level is not the background 5.3.3
 truncates at. Where at least 16 zeros follow the record, a band is taken to
 end in its background only when the record holds one before its direct sound,
-ends within 10 dB of it, and the band does too, its noise within 10 dB of the
-power the band holds of the samples before the direct sound, read through a
-Hann window so that their square ends add no rumble from outside the band: a
-rumble can stand over the end of the broadband record and nowhere near that of
-a band at 2 kHz. A record that holds nothing before its direct sound has
-nothing to compare with, and its noise is believed only when the tail cut off
-there lies more than 30 dB under the whole energy of the band. Any other band holds the
-energy of its samples, nothing taken out and nothing added, in C50, C80, D50
-and $T_\mathrm{S}$ and in every auditorium measure; T20 and T30 keep the
-truncation, and EDT the tail of a band that met no level. A decay of
-$T$ = 0.1 s over a tail of $T$ = 4.6 s 15 dB under it, cut 0.5 s after its
-direct sound and followed by zeros, reads $C_{80}$ = 1.70 dB in the 2 kHz
+ends no more than 10 dB above it, and the band does too, its noise no more than
+10 dB above the power the band holds of the samples before the direct sound,
+read through a Hann window so that their square ends add no rumble from outside
+the band: a rumble can stand over the end of the broadband record and nowhere
+near that of a band at 2 kHz. A record that holds nothing before its direct
+sound has nothing to compare with, and its noise is believed only when the tail
+cut off there lies more than 30 dB under the whole energy of the band. Any
+other band holds the energy of its samples, nothing taken out and nothing
+added, in C50, C80, D50 and $T_\mathrm{S}$ and in every auditorium measure; T20
+and T30 keep the truncation, and EDT the tail of a band that met no level. A
+decay of $T$ = 0.1 s over a tail of $T$ = 4.6 s 15 dB under it, cut 0.5 s after
+its direct sound and followed by zeros, reads $C_{80}$ = 1.70 dB in the 2 kHz
 octave, the ratio its samples hold; read as noise, the end of the window took
 the late part with it and $C_{80}$ was NaN. The price is a record trimmed at
 its direct sound, padded with zeros and ending in noise less than 30 dB under

@@ -634,7 +634,8 @@ class DecayCurve(OwnsArrays):
     evaluated. ``-inf``, the default, says nothing was added. The early curve
     of a band that a window cut before its background (:func:`decay_curve`)
     adds nothing either, and holds the level of the tail it would otherwise
-    have been given, under which no range is read. On the reverberation curve
+    have been given, re the energy of the samples it holds, under which no
+    range is read. On the reverberation curve
     ``+inf`` says no decay line could be fitted, so no range is evaluated; the
     early curve of such a response, unless it ends in separate arrivals, is
     the whole of what was recorded, with nothing added, and holds ``-inf``. A
@@ -1137,8 +1138,8 @@ def decay_curve(
     decay, is the energy of the samples it holds instead: the curve runs to
     the last sample, nothing taken out and nothing added, and its
     ``truncation_level`` is that of the tail the early curve would have been
-    given, which the early decay time is read clear of. It starts 1 ms
-    before the direct sound.
+    given, re the energy of the samples it holds, which the early decay time
+    is read clear of. It starts 1 ms before the direct sound.
 
     Time zero is the start of the direct sound (A.2.1), found on the
     broadband response (A.3.4).

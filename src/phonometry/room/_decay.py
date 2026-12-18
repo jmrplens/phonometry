@@ -1642,6 +1642,21 @@ def _recorded_curve(
     )
 
 
+def _kept_clear_of_tail(recorded: EarlyCurve, compensated: EarlyCurve) -> EarlyCurve:
+    """The curve of the samples, holding the level of the tail it was not given.
+
+    The level of the tail is that of the compensated curve, carried from its
+    whole energy, tail included, to the energy of the samples, the 0 dB of
+    the curve it is held on: the levels an early decay time is read from and
+    the level its range keeps clear of are then in dB re the same energy.
+    """
+    level = compensated.truncation_level
+    total = float(recorded.energy[0])
+    if math.isfinite(level) and not holds_no_energy(total):
+        level += 10.0 * math.log10(float(compensated.energy[0]) / total)
+    return replace(recorded, truncation_level=level)
+
+
 def analyse_band(
     x: NDArray[np.float64],
     fs: float,
@@ -1753,7 +1768,7 @@ def analyse_band(
                 # Truncated at the end of a window the curve falls too soon;
                 # the early decay time reads the samples instead, kept as far
                 # from their end as from the tail the line would have added.
-                curve = replace(energies, truncation_level=curve.truncation_level)
+                curve = _kept_clear_of_tail(energies, curve)
     return BandDecay(
         bandwidth=setup.bandwidth,
         integration=integration,

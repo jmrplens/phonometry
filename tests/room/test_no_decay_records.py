@@ -439,20 +439,36 @@ def clicked(amplitude: float, length: int) -> tuple[np.ndarray, np.ndarray, int]
     return x, x0, fs
 
 
+def assert_reads_as(result: Any, clean: Any) -> None:  # noqa: ANN401
+    """A record with clicks reads as the chapel without them.
+
+    Every decay time within a twentieth of its difference limen of 5 %, and
+    C80 within a twentieth of its 1 dB (ISO 3382-1:2009, Table A.1). A band's
+    5.3.3 line ends where the band meets its background before a sound
+    that rises 10 dB over it once the decay of the record has met its own
+    noise (:func:`_decay._meets_background`): what a band filter rings of a
+    click there is left out of it. Read as one decay with no verdict, the
+    line passes through it, and the click of -39 dB moved T30 of the octave
+    at 250 Hz by 0.9 %.
+    """
+    for field in ("edt", "t20", "t30"):
+        np.testing.assert_allclose(
+            getattr(result, field), getattr(clean, field), rtol=0.05 / 20.0
+        )
+    np.testing.assert_allclose(result.c80, clean.c80, rtol=0.0, atol=1.0 / 20.0)
+
+
 @pytest.mark.parametrize("analysis", [OCTAVES, BROADBAND], ids=["octaves", "broadband"])
-def test_a_one_sample_click_is_one_arrival(
-    analysis: tuple[Any, int], monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_a_one_sample_click_is_one_arrival(analysis: tuple[Any, int]) -> None:
     """A click of one sample in the tail is one arrival, not a later sound.
 
     It stays 10 dB over the noise no longer than the window around it.
     """
-    x, _, fs = clicked(0.03, 1)
+    x, x0, fs = clicked(0.03, 1)
     result, advisories = analysed(x, analysis, fs)
     assert not said(advisories, RESOUNDS)
-    without_the_verdict(monkeypatch)
-    as_one_decay, _ = analysed(x, analysis, fs)
-    assert_same(result, as_one_decay)
+    clean, _ = analysed(x0, analysis, fs)
+    assert_reads_as(result, clean)
 
 
 @pytest.mark.parametrize("analysis", [OCTAVES, BROADBAND], ids=["octaves", "broadband"])
@@ -474,16 +490,13 @@ def test_two_clicks_of_five_samples_are_a_later_sound(
 
 
 @pytest.mark.parametrize("analysis", [OCTAVES, BROADBAND], ids=["octaves", "broadband"])
-def test_weak_clicks_change_nothing(
-    analysis: tuple[Any, int], monkeypatch: pytest.MonkeyPatch
-) -> None:
+def test_weak_clicks_change_nothing(analysis: tuple[Any, int]) -> None:
     """The same clicks at a tenth of their height, -59 dB, are no later sound."""
-    x, _, fs = clicked(0.003, 5)
+    x, x0, fs = clicked(0.003, 5)
     result, advisories = analysed(x, analysis, fs)
     assert not said(advisories, RESOUNDS)
-    without_the_verdict(monkeypatch)
-    as_one_decay, _ = analysed(x, analysis, fs)
-    assert_same(result, as_one_decay)
+    clean, _ = analysed(x0, analysis, fs)
+    assert_reads_as(result, clean)
 
 
 # ---------------------------------------------------------------------------
@@ -2800,3 +2813,142 @@ def test_a_fast_response_before_a_slower_sound_reads_no_decay_time(
     result, advisories = analysed(fast_then_slow(later_db), BROADBAND)
     assert np.all(np.isnan(decay_times(result)))
     assert said(advisories, RESOUNDS), advisories
+
+
+# ---------------------------------------------------------------------------
+# What a measured record holds after its decay
+# ---------------------------------------------------------------------------
+
+
+def faded(x: np.ndarray, fraction: float) -> np.ndarray:
+    """``x`` with its last ``fraction`` faded out by a half cosine."""
+    n = round(fraction * x.size)
+    y = x.copy()
+    y[-n:] *= 0.5 * (1.0 + np.cos(np.pi * np.arange(n) / n))
+    return y
+
+
+def test_a_decay_faded_out_at_its_end_keeps_its_decay_times() -> None:
+    """T = 1 s 90 dB over its floor, its last 30 % faded out, reads T = 1 s.
+
+    The fade takes the band under its line where the record ends, and no
+    tail C is added there (5.3.3). The truncation level is then the level
+    of the tail that is not added, the decay the record lacks after its
+    end; it was ``+inf``, and every T20 and T30 was NaN, as in 12 of the 24
+    octave values of a measured warehouse and in every T20 and T30 of a
+    measured studio that ends in a cut to digital silence.
+    """
+    x = faded(with_floor(response(t60=1.0, seconds=2.55), -90.0), 0.3)
+    for analysis in (OCTAVES, BROADBAND):
+        result, advisories = analysed(x, analysis)
+        assert not advisories, advisories
+        for field in ("t20", "t30"):
+            assert np.all(np.atleast_1d(getattr(result, f"{field}_valid")))
+            np.testing.assert_allclose(getattr(result, field), 1.0, rtol=0.11)
+    result, _ = analysed(x, BROADBAND)
+    assert float(result.t20[0]) == pytest.approx(1.0, rel=0.01)
+    assert float(result.t30[0]) == pytest.approx(1.0, rel=0.01)
+
+
+def led(seed: int) -> np.ndarray:
+    """A record that starts 3 ms before its direct sound, with sound in them.
+
+    The sound before it stands 20 dB under the direct sound, which stands
+    20 dB over the energy of a tail of T = 0.5 s, over a floor 80 dB down.
+    """
+    n = round(1.5 * FS)
+    lead = round(0.003 * FS)
+    x = np.zeros(n)
+    x[:lead] = white(lead, 4.0 * 0.01, seed)
+    x[lead] = 2.0
+    t = np.arange(n - lead - 48) / FS
+    power = 4.0 * 0.01 * (1.0 - math.exp(-2.0 * A60 / 0.5 / FS))
+    x[lead + 48 :] = white(t.size, power, seed + 100) * np.exp(-A60 * t / 0.5)
+    return with_floor(x, -80.0, seed=seed + 200)
+
+
+@pytest.mark.parametrize("seed", [1, 2, 3])
+def test_sound_a_few_milliseconds_before_the_direct_sound_is_no_steady_sound(
+    seed: int,
+) -> None:
+    """The curve of a direct sound led by 3 ms of sound falls within the window.
+
+    The curve keeps its level over the 3 ms, as that of a steady sound
+    does, and then falls 10 dB with the direct sound: an arrival and what
+    leads it, which the 10 ms window does not resolve. It read as a steady
+    sound that stops, and every decay time was NaN, in 7 measured rooms of
+    the MIT survey whose records start a few milliseconds before the
+    direct sound.
+    """
+    result, advisories = analysed(led(seed), BROADBAND)
+    assert not said(advisories, STEADY), advisories
+    assert bool(result.t20_valid[0] and result.t30_valid[0])
+    assert float(result.t30[0]) == pytest.approx(0.5, rel=0.06)
+
+
+def treble_sounds_again(later_db: float) -> np.ndarray:
+    """T = 1.5 s, then 3 kHz to 6 kHz of noise ``later_db`` from 2.5 s on.
+
+    Under a low-passed background 55 dB down, which the broadband response
+    meets first: the later sound stands over the background of the octaves
+    it is in, and under the broadband one.
+    """
+    x = response(t60=1.5, seconds=5.0, dr_db=-10.0)
+    peak = float(np.max(x * x))
+    low = signal.sosfilt(
+        signal.butter(4, 300.0, "lowpass", fs=FS, output="sos"), white(x.size, 1.0, 11)
+    )
+    x = x + low * math.sqrt(peak * 10.0**-5.5) / np.std(low)
+    x = x + white(x.size, peak * 10.0**-9.5, 12)
+    band = signal.sosfilt(
+        signal.butter(4, [3000.0, 6000.0], "bandpass", fs=FS, output="sos"),
+        white(x.size, 1.0, 13),
+    )
+    band *= math.sqrt(float(np.max(x * x)) * 10.0 ** (later_db / 10.0)) / np.std(band)
+    band[: round(2.5 * FS)] = 0.0
+    return x + band
+
+
+@pytest.mark.parametrize("later_db", [-50.0, -40.0])
+def test_a_band_that_sounds_again_after_its_decay_reads_the_decay(
+    later_db: float,
+) -> None:
+    """The 5.3.3 line of a band ends where its decay meets its background.
+
+    A sound that rises 10 dB over the background of a band for longer than
+    its window, once the decay of the record has met its own noise, is no
+    part of the decay of the band. The line passed through it: in a
+    measured chapel T30 read 15 s at 4 kHz and 20 s at 5 kHz, flagged
+    valid, where its authors read 2.0 s and 1.6 s. Here the octaves at
+    1 kHz and 2 kHz read T = 1.5 s.
+    """
+    result, _ = analysed(treble_sounds_again(later_db), OCTAVES)
+    for band in (3, 4):
+        for field in ("t20", "t30"):
+            assert bool(getattr(result, f"{field}_valid")[band])
+            assert float(getattr(result, field)[band]) == pytest.approx(1.5, rel=0.05)
+
+
+def test_a_decay_meets_its_background_only_after_the_record_does() -> None:
+    """A band's fall to its noise ends its line only past the record's own.
+
+    In the gap after a direct sound the band falls to its noise and rises
+    again with the reverberation, before the decay of the record has met
+    its noise: that is no meeting. After it, a rise that stays 10 dB over
+    the noise for longer than the window is a later sound, and one for no
+    longer is a single arrival.
+    """
+    noise, window = 1.0, 10
+    levels_db = np.concatenate(
+        [np.linspace(60.0, 0.0, 50), np.zeros(20), np.linspace(40.0, 0.0, 100)]
+    )
+    later = np.concatenate([levels_db, np.zeros(30), np.full(window + 1, 20.0)])
+    click = np.concatenate([levels_db, np.zeros(30), np.full(window, 20.0)])
+    for powers, after, met in (
+        (later, 300, later.size),
+        (later, 100, 169),
+        (click, 100, click.size),
+    ):
+        smoothed = 10.0 ** (powers / 10.0) * (1.0 + 1e-9)
+        smoothed[np.flatnonzero(powers == 0.0)] = noise
+        assert _decay._meets_background(smoothed, 0, window, noise, after) == met

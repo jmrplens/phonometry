@@ -79,7 +79,7 @@ audio does not delta-compress, so a careless import is permanent. Each dataset, 
 `tests/test_rir_data.py`; `tests/data` as a whole has no budget of its own.
 A dataset that would cross its budget commits less, or derived values
 instead. In December 2026 the largest dataset is `rir/`, the measured
-impulse responses, at 29.5 MB.
+impulse responses, at 47.5 MB.
 
 The files under `tests/data` other than the repository's own code and
 derived values keep the licence their folder's README names, which this
@@ -111,5 +111,5 @@ Four sections, following `tests/data/iso532_1/README.md`:
 | `iso532_1/` | extract + derived | 4.6 MB | ISO 532-1:2017 electronic attachment |
 | `norah2/` | extract | 676 kB | NORAH2 V2.0.74 public release |
 | `published_catalogues/` | derived | 1.3 MB | The library's own `PUBLISHED_*` catalogues, dumped once as the baseline of the fingerprint |
-| `rir/` | extract + transcribed + derived | 29.5 MB | Measured room impulse responses of seven collections; for those kept locally, where to get them and any published values (see its README) |
+| `rir/` | extract + transcribed + derived | 47.5 MB | Measured room impulse responses of seven collections; for those kept locally, where to get them and any published values (see its README) |
 | `stipa/` | extract | 5.8 MB | stipa.info IEC 60268-16 verification bench (133 MB) |

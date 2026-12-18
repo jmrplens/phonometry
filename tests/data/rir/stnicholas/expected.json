@@ -1825,6 +1825,1832 @@
    "cell": "source_receiver_distances.csv, line 17, column distance_geometric_m"
   }
  },
+ "S1-Do_R2": {
+  "workbook": "Nikolauskapelle_Source1_Results_20260205.xlsx",
+  "EDT (s)": {
+   "100": {
+    "value": 2.831129262927618,
+    "cell": "Parameters!AP5"
+   },
+   "125": {
+    "value": 4.625523554457975,
+    "cell": "Parameters!AQ5"
+   },
+   "160": {
+    "value": 4.290505247192663,
+    "cell": "Parameters!AR5"
+   },
+   "200": {
+    "value": 3.770537105659911,
+    "cell": "Parameters!AS5"
+   },
+   "250": {
+    "value": 3.5532066956266726,
+    "cell": "Parameters!AT5"
+   },
+   "315": {
+    "value": 4.523938843565098,
+    "cell": "Parameters!AU5"
+   },
+   "400": {
+    "value": 4.293789956116636,
+    "cell": "Parameters!AV5"
+   },
+   "500": {
+    "value": 4.163166702561913,
+    "cell": "Parameters!AW5"
+   },
+   "630": {
+    "value": 3.6230616216549723,
+    "cell": "Parameters!AX5"
+   },
+   "800": {
+    "value": 3.914730770388819,
+    "cell": "Parameters!AY5"
+   },
+   "1000": {
+    "value": 3.718756803437908,
+    "cell": "Parameters!AZ5"
+   },
+   "1250": {
+    "value": 3.8779461694626893,
+    "cell": "Parameters!BA5"
+   },
+   "1600": {
+    "value": 3.531618638886403,
+    "cell": "Parameters!BB5"
+   },
+   "2000": {
+    "value": 2.8919240946835623,
+    "cell": "Parameters!BC5"
+   },
+   "2500": {
+    "value": 2.819862428068095,
+    "cell": "Parameters!BD5"
+   },
+   "3150": {
+    "value": 1.9952130654113045,
+    "cell": "Parameters!BE5"
+   },
+   "4000": {
+    "value": 1.4051725364665235,
+    "cell": "Parameters!BF5"
+   },
+   "5000": {
+    "value": 1.3249686929224727,
+    "cell": "Parameters!BG5"
+   }
+  },
+  "T20 (s)": {
+   "100": {
+    "value": 4.686086432947379,
+    "cell": "Parameters!BS5"
+   },
+   "125": {
+    "value": 4.041880238291048,
+    "cell": "Parameters!BT5"
+   },
+   "160": {
+    "value": 4.333596424515811,
+    "cell": "Parameters!BU5"
+   },
+   "200": {
+    "value": 4.754380914265979,
+    "cell": "Parameters!BV5"
+   },
+   "250": {
+    "value": 4.639309082674537,
+    "cell": "Parameters!BW5"
+   },
+   "315": {
+    "value": 4.863174972749421,
+    "cell": "Parameters!BX5"
+   },
+   "400": {
+    "value": 5.032710230935999,
+    "cell": "Parameters!BY5"
+   },
+   "500": {
+    "value": 4.94478289715947,
+    "cell": "Parameters!BZ5"
+   },
+   "630": {
+    "value": 4.883758028068923,
+    "cell": "Parameters!CA5"
+   },
+   "800": {
+    "value": 4.6883675188052125,
+    "cell": "Parameters!CB5"
+   },
+   "1000": {
+    "value": 4.707783353999345,
+    "cell": "Parameters!CC5"
+   },
+   "1250": {
+    "value": 3.9959814167795034,
+    "cell": "Parameters!CD5"
+   },
+   "1600": {
+    "value": 3.8411125337982717,
+    "cell": "Parameters!CE5"
+   },
+   "2000": {
+    "value": 3.4537769761719392,
+    "cell": "Parameters!CF5"
+   },
+   "2500": {
+    "value": 2.997858742790777,
+    "cell": "Parameters!CG5"
+   },
+   "3150": {
+    "value": 2.429347535976088,
+    "cell": "Parameters!CH5"
+   },
+   "4000": {
+    "value": 1.9840229152128503,
+    "cell": "Parameters!CI5"
+   },
+   "5000": {
+    "value": 1.5055948013732212,
+    "cell": "Parameters!CJ5"
+   }
+  },
+  "T30 (s)": {
+   "100": {
+    "value": 4.4496734035928025,
+    "cell": "Parameters!CV5"
+   },
+   "125": {
+    "value": 4.181209453589881,
+    "cell": "Parameters!CW5"
+   },
+   "160": {
+    "value": 4.337602048988743,
+    "cell": "Parameters!CX5"
+   },
+   "200": {
+    "value": 4.817316858787164,
+    "cell": "Parameters!CY5"
+   },
+   "250": {
+    "value": 4.692972759472484,
+    "cell": "Parameters!CZ5"
+   },
+   "315": {
+    "value": 4.805571818341502,
+    "cell": "Parameters!DA5"
+   },
+   "400": {
+    "value": 5.051572062375531,
+    "cell": "Parameters!DB5"
+   },
+   "500": {
+    "value": 4.826337034777522,
+    "cell": "Parameters!DC5"
+   },
+   "630": {
+    "value": 4.840932675049596,
+    "cell": "Parameters!DD5"
+   },
+   "800": {
+    "value": 4.812762380905571,
+    "cell": "Parameters!DE5"
+   },
+   "1000": {
+    "value": 4.65569812958497,
+    "cell": "Parameters!DF5"
+   },
+   "1250": {
+    "value": 4.128422614653626,
+    "cell": "Parameters!DG5"
+   },
+   "1600": {
+    "value": 3.7944463489062668,
+    "cell": "Parameters!DH5"
+   },
+   "2000": {
+    "value": 3.396483468072925,
+    "cell": "Parameters!DI5"
+   },
+   "2500": {
+    "value": 2.9961485339400307,
+    "cell": "Parameters!DJ5"
+   },
+   "3150": {
+    "value": 2.510789307956775,
+    "cell": "Parameters!DK5"
+   },
+   "4000": {
+    "value": 2.0435216299337178,
+    "cell": "Parameters!DL5"
+   },
+   "5000": {
+    "value": 1.5556450486142377,
+    "cell": "Parameters!DM5"
+   }
+  },
+  "ξ T20 (‰)": {
+   "100": {
+    "value": 18.46999648564207,
+    "cell": "Parameters!DY5"
+   },
+   "125": {
+    "value": 10.288365381780018,
+    "cell": "Parameters!DZ5"
+   },
+   "160": {
+    "value": 17.827865272833975,
+    "cell": "Parameters!EA5"
+   },
+   "200": {
+    "value": 11.933986490859084,
+    "cell": "Parameters!EB5"
+   },
+   "250": {
+    "value": 3.3914181815828393,
+    "cell": "Parameters!EC5"
+   },
+   "315": {
+    "value": 5.011959756623385,
+    "cell": "Parameters!ED5"
+   },
+   "400": {
+    "value": 2.1764107114554676,
+    "cell": "Parameters!EE5"
+   },
+   "500": {
+    "value": 2.19692181074449,
+    "cell": "Parameters!EF5"
+   },
+   "630": {
+    "value": 3.599347573395417,
+    "cell": "Parameters!EG5"
+   },
+   "800": {
+    "value": 1.2083505286748508,
+    "cell": "Parameters!EH5"
+   },
+   "1000": {
+    "value": 1.4620475750624085,
+    "cell": "Parameters!EI5"
+   },
+   "1250": {
+    "value": 0.8750503211102378,
+    "cell": "Parameters!EJ5"
+   },
+   "1600": {
+    "value": 0.6883641724150236,
+    "cell": "Parameters!EK5"
+   },
+   "2000": {
+    "value": 0.6578373213808053,
+    "cell": "Parameters!EL5"
+   },
+   "2500": {
+    "value": 1.4489618337077959,
+    "cell": "Parameters!EM5"
+   },
+   "3150": {
+    "value": 0.7485006186236376,
+    "cell": "Parameters!EN5"
+   },
+   "4000": {
+    "value": 3.049203141075818,
+    "cell": "Parameters!EO5"
+   },
+   "5000": {
+    "value": 0.28924845907896124,
+    "cell": "Parameters!EP5"
+   }
+  },
+  "ξ T30 (‰)": {
+   "100": {
+    "value": 8.43309575316875,
+    "cell": "Parameters!FB5"
+   },
+   "125": {
+    "value": 5.26075109124291,
+    "cell": "Parameters!FC5"
+   },
+   "160": {
+    "value": 5.7584283955784965,
+    "cell": "Parameters!FD5"
+   },
+   "200": {
+    "value": 4.042593689486784,
+    "cell": "Parameters!FE5"
+   },
+   "250": {
+    "value": 1.2176888227677374,
+    "cell": "Parameters!FF5"
+   },
+   "315": {
+    "value": 2.0710740023304197,
+    "cell": "Parameters!FG5"
+   },
+   "400": {
+    "value": 0.8471410909490773,
+    "cell": "Parameters!FH5"
+   },
+   "500": {
+    "value": 1.1422552723566737,
+    "cell": "Parameters!FI5"
+   },
+   "630": {
+    "value": 1.2823765739772286,
+    "cell": "Parameters!FJ5"
+   },
+   "800": {
+    "value": 1.0226134140531862,
+    "cell": "Parameters!FK5"
+   },
+   "1000": {
+    "value": 0.8672358931772761,
+    "cell": "Parameters!FL5"
+   },
+   "1250": {
+    "value": 0.8860470229002937,
+    "cell": "Parameters!FM5"
+   },
+   "1600": {
+    "value": 0.4897669165603302,
+    "cell": "Parameters!FN5"
+   },
+   "2000": {
+    "value": 0.3812406348578934,
+    "cell": "Parameters!FO5"
+   },
+   "2500": {
+    "value": 0.5592822625790639,
+    "cell": "Parameters!FP5"
+   },
+   "3150": {
+    "value": 0.8022638310362096,
+    "cell": "Parameters!FQ5"
+   },
+   "4000": {
+    "value": 1.3000505720679456,
+    "cell": "Parameters!FR5"
+   },
+   "5000": {
+    "value": 0.5941771494937242,
+    "cell": "Parameters!FS5"
+   }
+  },
+  "Curvature (%)": {
+   "100": {
+    "value": -5.044999334463429,
+    "cell": "Parameters!GE5"
+   },
+   "125": {
+    "value": 3.4471386356005107,
+    "cell": "Parameters!GF5"
+   },
+   "160": {
+    "value": 0.092431875988086,
+    "cell": "Parameters!GG5"
+   },
+   "200": {
+    "value": 1.3237463647967296,
+    "cell": "Parameters!GH5"
+   },
+   "250": {
+    "value": 1.1567169990538861,
+    "cell": "Parameters!GI5"
+   },
+   "315": {
+    "value": -1.1844762882416537,
+    "cell": "Parameters!GJ5"
+   },
+   "400": {
+    "value": 0.3747847695181772,
+    "cell": "Parameters!GK5"
+   },
+   "500": {
+    "value": -2.395370329605162,
+    "cell": "Parameters!GL5"
+   },
+   "630": {
+    "value": -0.8768934245552695,
+    "cell": "Parameters!GM5"
+   },
+   "800": {
+    "value": 2.653266016399236,
+    "cell": "Parameters!GN5"
+   },
+   "1000": {
+    "value": -1.1063640889534043,
+    "cell": "Parameters!GO5"
+   },
+   "1250": {
+    "value": 3.3143597044267947,
+    "cell": "Parameters!GP5"
+   },
+   "1600": {
+    "value": -1.2149132440506527,
+    "cell": "Parameters!GQ5"
+   },
+   "2000": {
+    "value": -1.6588653087414085,
+    "cell": "Parameters!GR5"
+   },
+   "2500": {
+    "value": -0.05704767960994506,
+    "cell": "Parameters!GS5"
+   },
+   "3150": {
+    "value": 3.352413385677422,
+    "cell": "Parameters!GT5"
+   },
+   "4000": {
+    "value": 2.9988925160415514,
+    "cell": "Parameters!GU5"
+   },
+   "5000": {
+    "value": 3.324284010237455,
+    "cell": "Parameters!GV5"
+   }
+  },
+  "LF": {
+   "100": {
+    "value": 0.052263106129139654,
+    "cell": "Parameters!KQ5"
+   },
+   "125": {
+    "value": 0.1038052857576276,
+    "cell": "Parameters!KR5"
+   },
+   "160": {
+    "value": 0.3529527032441035,
+    "cell": "Parameters!KS5"
+   },
+   "200": {
+    "value": 0.08657039237900647,
+    "cell": "Parameters!KT5"
+   },
+   "250": {
+    "value": 0.20795964177828224,
+    "cell": "Parameters!KU5"
+   },
+   "315": {
+    "value": 0.19151437586771902,
+    "cell": "Parameters!KV5"
+   },
+   "400": {
+    "value": 0.3279296528463266,
+    "cell": "Parameters!KW5"
+   },
+   "500": {
+    "value": 0.12865579910542232,
+    "cell": "Parameters!KX5"
+   },
+   "630": {
+    "value": 0.1913719169469155,
+    "cell": "Parameters!KY5"
+   },
+   "800": {
+    "value": 0.25903116155361017,
+    "cell": "Parameters!KZ5"
+   },
+   "1000": {
+    "value": 0.2422412342200331,
+    "cell": "Parameters!LA5"
+   },
+   "1250": {
+    "value": 0.27397072890711793,
+    "cell": "Parameters!LB5"
+   },
+   "1600": {
+    "value": 0.2814271873587423,
+    "cell": "Parameters!LC5"
+   },
+   "2000": {
+    "value": 0.2124638394016265,
+    "cell": "Parameters!LD5"
+   },
+   "2500": {
+    "value": 0.21162016542168308,
+    "cell": "Parameters!LE5"
+   },
+   "3150": {
+    "value": 0.15375407503676586,
+    "cell": "Parameters!LF5"
+   },
+   "4000": {
+    "value": 0.10496570212890467,
+    "cell": "Parameters!LG5"
+   },
+   "5000": {
+    "value": 0.14956130547836813,
+    "cell": "Parameters!LH5"
+   }
+  },
+  "LFC": {
+   "100": {
+    "value": 0.16676023925658523,
+    "cell": "Parameters!LT5"
+   },
+   "125": {
+    "value": 0.17558478138721886,
+    "cell": "Parameters!LU5"
+   },
+   "160": {
+    "value": 0.2604912766258307,
+    "cell": "Parameters!LV5"
+   },
+   "200": {
+    "value": 0.10665533318440963,
+    "cell": "Parameters!LW5"
+   },
+   "250": {
+    "value": 0.16261866733353675,
+    "cell": "Parameters!LX5"
+   },
+   "315": {
+    "value": 0.15729283008706893,
+    "cell": "Parameters!LY5"
+   },
+   "400": {
+    "value": 0.28777280511679815,
+    "cell": "Parameters!LZ5"
+   },
+   "500": {
+    "value": 0.15446958499546418,
+    "cell": "Parameters!MA5"
+   },
+   "630": {
+    "value": 0.20651710769825468,
+    "cell": "Parameters!MB5"
+   },
+   "800": {
+    "value": 0.2646600973939136,
+    "cell": "Parameters!MC5"
+   },
+   "1000": {
+    "value": 0.2666350012338082,
+    "cell": "Parameters!MD5"
+   },
+   "1250": {
+    "value": 0.28356538911360235,
+    "cell": "Parameters!ME5"
+   },
+   "1600": {
+    "value": 0.27616167707849526,
+    "cell": "Parameters!MF5"
+   },
+   "2000": {
+    "value": 0.23998376041558428,
+    "cell": "Parameters!MG5"
+   },
+   "2500": {
+    "value": 0.2073580580650281,
+    "cell": "Parameters!MH5"
+   },
+   "3150": {
+    "value": 0.18284942424773706,
+    "cell": "Parameters!MI5"
+   },
+   "4000": {
+    "value": 0.1518467630880762,
+    "cell": "Parameters!MJ5"
+   },
+   "5000": {
+    "value": 0.22723796173584934,
+    "cell": "Parameters!MK5"
+   }
+  },
+  "C80 (dB)": {
+   "100": {
+    "value": 2.250738465893873,
+    "cell": "Parameters!NZ5"
+   },
+   "125": {
+    "value": -1.306814991438492,
+    "cell": "Parameters!OA5"
+   },
+   "160": {
+    "value": -0.7530095753630694,
+    "cell": "Parameters!OB5"
+   },
+   "200": {
+    "value": 3.4365829663552274,
+    "cell": "Parameters!OC5"
+   },
+   "250": {
+    "value": -3.131399660505571,
+    "cell": "Parameters!OD5"
+   },
+   "315": {
+    "value": -0.856546958096923,
+    "cell": "Parameters!OE5"
+   },
+   "400": {
+    "value": -2.150635406460269,
+    "cell": "Parameters!OF5"
+   },
+   "500": {
+    "value": -1.9325668461696086,
+    "cell": "Parameters!OG5"
+   },
+   "630": {
+    "value": 0.4559154445766508,
+    "cell": "Parameters!OH5"
+   },
+   "800": {
+    "value": -0.4667411326739712,
+    "cell": "Parameters!OI5"
+   },
+   "1000": {
+    "value": -0.5378121224659931,
+    "cell": "Parameters!OJ5"
+   },
+   "1250": {
+    "value": -1.670382395877256,
+    "cell": "Parameters!OK5"
+   },
+   "1600": {
+    "value": 0.20465483587983138,
+    "cell": "Parameters!OL5"
+   },
+   "2000": {
+    "value": -0.16108265257262322,
+    "cell": "Parameters!OM5"
+   },
+   "2500": {
+    "value": 0.4297538951683809,
+    "cell": "Parameters!ON5"
+   },
+   "3150": {
+    "value": 2.392383612578551,
+    "cell": "Parameters!OO5"
+   },
+   "4000": {
+    "value": 4.818164162506403,
+    "cell": "Parameters!OP5"
+   },
+   "5000": {
+    "value": 4.0148482580633695,
+    "cell": "Parameters!OQ5"
+   }
+  },
+  "C50 (dB)": {
+   "100": {
+    "value": 0.9390514939353556,
+    "cell": "Parameters!PC5"
+   },
+   "125": {
+    "value": -1.3271209126487031,
+    "cell": "Parameters!PD5"
+   },
+   "160": {
+    "value": -1.3752240021069677,
+    "cell": "Parameters!PE5"
+   },
+   "200": {
+    "value": 2.9822724198095925,
+    "cell": "Parameters!PF5"
+   },
+   "250": {
+    "value": -4.261504084133426,
+    "cell": "Parameters!PG5"
+   },
+   "315": {
+    "value": -2.1063247493299353,
+    "cell": "Parameters!PH5"
+   },
+   "400": {
+    "value": -4.011491380837706,
+    "cell": "Parameters!PI5"
+   },
+   "500": {
+    "value": -2.787390193803162,
+    "cell": "Parameters!PJ5"
+   },
+   "630": {
+    "value": -1.0299799945116468,
+    "cell": "Parameters!PK5"
+   },
+   "800": {
+    "value": -2.235405944567658,
+    "cell": "Parameters!PL5"
+   },
+   "1000": {
+    "value": -3.163755990334325,
+    "cell": "Parameters!PM5"
+   },
+   "1250": {
+    "value": -3.603973681921748,
+    "cell": "Parameters!PN5"
+   },
+   "1600": {
+    "value": -1.500376609484596,
+    "cell": "Parameters!PO5"
+   },
+   "2000": {
+    "value": -1.8913900970051118,
+    "cell": "Parameters!PP5"
+   },
+   "2500": {
+    "value": -0.7989801279266371,
+    "cell": "Parameters!PQ5"
+   },
+   "3150": {
+    "value": 0.6163387630119134,
+    "cell": "Parameters!PR5"
+   },
+   "4000": {
+    "value": 2.886093014526538,
+    "cell": "Parameters!PS5"
+   },
+   "5000": {
+    "value": 1.6691116018298233,
+    "cell": "Parameters!PT5"
+   }
+  },
+  "D50": {
+   "100": {
+    "value": 0.5335891277974617,
+    "cell": "Parameters!QF5"
+   },
+   "125": {
+    "value": 0.4311415855428647,
+    "cell": "Parameters!QG5"
+   },
+   "160": {
+    "value": 0.41808580926156474,
+    "cell": "Parameters!QH5"
+   },
+   "200": {
+    "value": 0.6815006018248271,
+    "cell": "Parameters!QI5"
+   },
+   "250": {
+    "value": 0.26856117130283214,
+    "cell": "Parameters!QJ5"
+   },
+   "315": {
+    "value": 0.39096786069963146,
+    "cell": "Parameters!QK5"
+   },
+   "400": {
+    "value": 0.2790778994383751,
+    "cell": "Parameters!QL5"
+   },
+   "500": {
+    "value": 0.34355248883446393,
+    "cell": "Parameters!QM5"
+   },
+   "630": {
+    "value": 0.44643809948323515,
+    "cell": "Parameters!QN5"
+   },
+   "800": {
+    "value": 0.3745951679085389,
+    "cell": "Parameters!QO5"
+   },
+   "1000": {
+    "value": 0.32524712124970256,
+    "cell": "Parameters!QP5"
+   },
+   "1250": {
+    "value": 0.3042652715708957,
+    "cell": "Parameters!QQ5"
+   },
+   "1600": {
+    "value": 0.4135553468322077,
+    "cell": "Parameters!QR5"
+   },
+   "2000": {
+    "value": 0.3925561899621445,
+    "cell": "Parameters!QS5"
+   },
+   "2500": {
+    "value": 0.4549667919972669,
+    "cell": "Parameters!QT5"
+   },
+   "3150": {
+    "value": 0.5353816129163445,
+    "cell": "Parameters!QU5"
+   },
+   "4000": {
+    "value": 0.6606588879513916,
+    "cell": "Parameters!QV5"
+   },
+   "5000": {
+    "value": 0.5947847250937164,
+    "cell": "Parameters!QW5"
+   }
+  },
+  "Ts (ms)": {
+   "100": {
+    "value": 165.66615825157427,
+    "cell": "Parameters!RI5"
+   },
+   "125": {
+    "value": 275.43517628360524,
+    "cell": "Parameters!RJ5"
+   },
+   "160": {
+    "value": 238.3388184458256,
+    "cell": "Parameters!RK5"
+   },
+   "200": {
+    "value": 155.0739413215191,
+    "cell": "Parameters!RL5"
+   },
+   "250": {
+    "value": 248.65365857387494,
+    "cell": "Parameters!RM5"
+   },
+   "315": {
+    "value": 241.65940300257614,
+    "cell": "Parameters!RN5"
+   },
+   "400": {
+    "value": 274.1932519960244,
+    "cell": "Parameters!RO5"
+   },
+   "500": {
+    "value": 236.77455718912697,
+    "cell": "Parameters!RP5"
+   },
+   "630": {
+    "value": 205.34991672796681,
+    "cell": "Parameters!RQ5"
+   },
+   "800": {
+    "value": 221.9288078926954,
+    "cell": "Parameters!RR5"
+   },
+   "1000": {
+    "value": 216.98387950468765,
+    "cell": "Parameters!RS5"
+   },
+   "1250": {
+    "value": 231.15725858989367,
+    "cell": "Parameters!RT5"
+   },
+   "1600": {
+    "value": 180.48616227403963,
+    "cell": "Parameters!RU5"
+   },
+   "2000": {
+    "value": 169.3219236613962,
+    "cell": "Parameters!RV5"
+   },
+   "2500": {
+    "value": 144.55966095788804,
+    "cell": "Parameters!RW5"
+   },
+   "3150": {
+    "value": 96.96370891502585,
+    "cell": "Parameters!RX5"
+   },
+   "4000": {
+    "value": 62.13114679080955,
+    "cell": "Parameters!RY5"
+   },
+   "5000": {
+    "value": 69.30380530726391,
+    "cell": "Parameters!RZ5"
+   }
+  },
+  "Speech": {
+   "STI Male": {
+    "value": 0.4972142555206905,
+    "cell": "Speech!H5"
+   },
+   "STI Female": {
+    "value": 0.5121739363730051,
+    "cell": "Speech!I5"
+   },
+   "STIPA (IR)": {
+    "value": 0.4907474501455302,
+    "cell": "Speech!J5"
+   }
+  },
+  "distance_iris_m": {
+   "value": 3.799,
+   "cell": "source_receiver_distances.csv, line 3, column distance_iris_m"
+  },
+  "distance_geometric_m": {
+   "value": 4.26,
+   "cell": "source_receiver_distances.csv, line 3, column distance_geometric_m"
+  }
+ },
+ "S2-Do_R6": {
+  "workbook": "Nikolauskapelle-Source2_Results_20260205.xlsx",
+  "EDT (s)": {
+   "100": {
+    "value": 5.331946705608922,
+    "cell": "Parameters!AP21"
+   },
+   "125": {
+    "value": 4.343313516479235,
+    "cell": "Parameters!AQ21"
+   },
+   "160": {
+    "value": 6.589518583337944,
+    "cell": "Parameters!AR21"
+   },
+   "200": {
+    "value": 5.011640370994757,
+    "cell": "Parameters!AS21"
+   },
+   "250": {
+    "value": 4.432675541016733,
+    "cell": "Parameters!AT21"
+   },
+   "315": {
+    "value": 4.366389338211776,
+    "cell": "Parameters!AU21"
+   },
+   "400": {
+    "value": 3.633325090752243,
+    "cell": "Parameters!AV21"
+   },
+   "500": {
+    "value": 4.4044332605789025,
+    "cell": "Parameters!AW21"
+   },
+   "630": {
+    "value": 4.048504455709364,
+    "cell": "Parameters!AX21"
+   },
+   "800": {
+    "value": 3.787179247460695,
+    "cell": "Parameters!AY21"
+   },
+   "1000": {
+    "value": 4.092598387171709,
+    "cell": "Parameters!AZ21"
+   },
+   "1250": {
+    "value": 3.7438405228144944,
+    "cell": "Parameters!BA21"
+   },
+   "1600": {
+    "value": 3.3272323391083303,
+    "cell": "Parameters!BB21"
+   },
+   "2000": {
+    "value": 3.030539476220107,
+    "cell": "Parameters!BC21"
+   },
+   "2500": {
+    "value": 2.481736292912852,
+    "cell": "Parameters!BD21"
+   },
+   "3150": {
+    "value": 2.1155402064005786,
+    "cell": "Parameters!BE21"
+   },
+   "4000": {
+    "value": 1.7656431854012251,
+    "cell": "Parameters!BF21"
+   },
+   "5000": {
+    "value": 1.3917916287600824,
+    "cell": "Parameters!BG21"
+   }
+  },
+  "T20 (s)": {
+   "100": {
+    "value": 4.7059735956760775,
+    "cell": "Parameters!BS21"
+   },
+   "125": {
+    "value": 4.672625739189566,
+    "cell": "Parameters!BT21"
+   },
+   "160": {
+    "value": 4.308581622491156,
+    "cell": "Parameters!BU21"
+   },
+   "200": {
+    "value": 4.985542164923033,
+    "cell": "Parameters!BV21"
+   },
+   "250": {
+    "value": 4.471305804487866,
+    "cell": "Parameters!BW21"
+   },
+   "315": {
+    "value": 4.92355291053789,
+    "cell": "Parameters!BX21"
+   },
+   "400": {
+    "value": 4.543546594579058,
+    "cell": "Parameters!BY21"
+   },
+   "500": {
+    "value": 4.629349608303962,
+    "cell": "Parameters!BZ21"
+   },
+   "630": {
+    "value": 5.00330939390429,
+    "cell": "Parameters!CA21"
+   },
+   "800": {
+    "value": 4.870724821368805,
+    "cell": "Parameters!CB21"
+   },
+   "1000": {
+    "value": 4.498675553239265,
+    "cell": "Parameters!CC21"
+   },
+   "1250": {
+    "value": 4.181604472943116,
+    "cell": "Parameters!CD21"
+   },
+   "1600": {
+    "value": 3.954630738738828,
+    "cell": "Parameters!CE21"
+   },
+   "2000": {
+    "value": 3.4016509606979617,
+    "cell": "Parameters!CF21"
+   },
+   "2500": {
+    "value": 3.0158458292289656,
+    "cell": "Parameters!CG21"
+   },
+   "3150": {
+    "value": 2.533030826850965,
+    "cell": "Parameters!CH21"
+   },
+   "4000": {
+    "value": 2.039955764594725,
+    "cell": "Parameters!CI21"
+   },
+   "5000": {
+    "value": 1.5857048277515775,
+    "cell": "Parameters!CJ21"
+   }
+  },
+  "T30 (s)": {
+   "100": {
+    "value": 4.2427063845806545,
+    "cell": "Parameters!CV21"
+   },
+   "125": {
+    "value": 4.380046691947436,
+    "cell": "Parameters!CW21"
+   },
+   "160": {
+    "value": 4.415536290475248,
+    "cell": "Parameters!CX21"
+   },
+   "200": {
+    "value": 4.741294524355403,
+    "cell": "Parameters!CY21"
+   },
+   "250": {
+    "value": 4.627586712317442,
+    "cell": "Parameters!CZ21"
+   },
+   "315": {
+    "value": 4.847245194396312,
+    "cell": "Parameters!DA21"
+   },
+   "400": {
+    "value": 4.53971034856272,
+    "cell": "Parameters!DB21"
+   },
+   "500": {
+    "value": 4.744491473485639,
+    "cell": "Parameters!DC21"
+   },
+   "630": {
+    "value": 4.777574226381249,
+    "cell": "Parameters!DD21"
+   },
+   "800": {
+    "value": 4.789706240463183,
+    "cell": "Parameters!DE21"
+   },
+   "1000": {
+    "value": 4.500448465106527,
+    "cell": "Parameters!DF21"
+   },
+   "1250": {
+    "value": 4.202030784117076,
+    "cell": "Parameters!DG21"
+   },
+   "1600": {
+    "value": 3.8656865846248762,
+    "cell": "Parameters!DH21"
+   },
+   "2000": {
+    "value": 3.425459673893662,
+    "cell": "Parameters!DI21"
+   },
+   "2500": {
+    "value": 3.076375576067461,
+    "cell": "Parameters!DJ21"
+   },
+   "3150": {
+    "value": 2.5890751179391054,
+    "cell": "Parameters!DK21"
+   },
+   "4000": {
+    "value": 2.1098542105551656,
+    "cell": "Parameters!DL21"
+   },
+   "5000": {
+    "value": 1.6466809747829725,
+    "cell": "Parameters!DM21"
+   }
+  },
+  "ξ T20 (‰)": {
+   "100": {
+    "value": 10.146651696258946,
+    "cell": "Parameters!DY21"
+   },
+   "125": {
+    "value": 9.231250832092641,
+    "cell": "Parameters!DZ21"
+   },
+   "160": {
+    "value": 10.550680158986303,
+    "cell": "Parameters!EA21"
+   },
+   "200": {
+    "value": 6.42997131335743,
+    "cell": "Parameters!EB21"
+   },
+   "250": {
+    "value": 4.270782349115709,
+    "cell": "Parameters!EC21"
+   },
+   "315": {
+    "value": 4.9578011409410205,
+    "cell": "Parameters!ED21"
+   },
+   "400": {
+    "value": 1.9693821464548122,
+    "cell": "Parameters!EE21"
+   },
+   "500": {
+    "value": 4.474287914963515,
+    "cell": "Parameters!EF21"
+   },
+   "630": {
+    "value": 1.936312916785754,
+    "cell": "Parameters!EG21"
+   },
+   "800": {
+    "value": 1.6790288872432502,
+    "cell": "Parameters!EH21"
+   },
+   "1000": {
+    "value": 0.9021961352422281,
+    "cell": "Parameters!EI21"
+   },
+   "1250": {
+    "value": 1.3248193046595524,
+    "cell": "Parameters!EJ21"
+   },
+   "1600": {
+    "value": 0.6528537441784499,
+    "cell": "Parameters!EK21"
+   },
+   "2000": {
+    "value": 1.95708134128747,
+    "cell": "Parameters!EL21"
+   },
+   "2500": {
+    "value": 0.761431127041412,
+    "cell": "Parameters!EM21"
+   },
+   "3150": {
+    "value": 0.6912480654737152,
+    "cell": "Parameters!EN21"
+   },
+   "4000": {
+    "value": 1.537222249970882,
+    "cell": "Parameters!EO21"
+   },
+   "5000": {
+    "value": 1.5011195653329423,
+    "cell": "Parameters!EP21"
+   }
+  },
+  "ξ T30 (‰)": {
+   "100": {
+    "value": 8.099055739402283,
+    "cell": "Parameters!FB21"
+   },
+   "125": {
+    "value": 7.043053801942256,
+    "cell": "Parameters!FC21"
+   },
+   "160": {
+    "value": 3.974480280549697,
+    "cell": "Parameters!FD21"
+   },
+   "200": {
+    "value": 2.874983858980773,
+    "cell": "Parameters!FE21"
+   },
+   "250": {
+    "value": 2.051770968373501,
+    "cell": "Parameters!FF21"
+   },
+   "315": {
+    "value": 2.8599204735620942,
+    "cell": "Parameters!FG21"
+   },
+   "400": {
+    "value": 0.727433696368962,
+    "cell": "Parameters!FH21"
+   },
+   "500": {
+    "value": 2.0981948994094335,
+    "cell": "Parameters!FI21"
+   },
+   "630": {
+    "value": 1.969237787563749,
+    "cell": "Parameters!FJ21"
+   },
+   "800": {
+    "value": 0.68371801624445,
+    "cell": "Parameters!FK21"
+   },
+   "1000": {
+    "value": 0.3706568438091029,
+    "cell": "Parameters!FL21"
+   },
+   "1250": {
+    "value": 0.6038091864917217,
+    "cell": "Parameters!FM21"
+   },
+   "1600": {
+    "value": 0.5557675075247293,
+    "cell": "Parameters!FN21"
+   },
+   "2000": {
+    "value": 0.7347040865942622,
+    "cell": "Parameters!FO21"
+   },
+   "2500": {
+    "value": 0.5229786178883034,
+    "cell": "Parameters!FP21"
+   },
+   "3150": {
+    "value": 0.5143200371426904,
+    "cell": "Parameters!FQ21"
+   },
+   "4000": {
+    "value": 1.046628665597682,
+    "cell": "Parameters!FR21"
+   },
+   "5000": {
+    "value": 1.1277635720317036,
+    "cell": "Parameters!FS21"
+   }
+  },
+  "Curvature (%)": {
+   "100": {
+    "value": -9.844237365060449,
+    "cell": "Parameters!GE21"
+   },
+   "125": {
+    "value": -6.261555356087111,
+    "cell": "Parameters!GF21"
+   },
+   "160": {
+    "value": 2.482363741835125,
+    "cell": "Parameters!GG21"
+   },
+   "200": {
+    "value": -4.8991189420900305,
+    "cell": "Parameters!GH21"
+   },
+   "250": {
+    "value": 3.4951961387368558,
+    "cell": "Parameters!GI21"
+   },
+   "315": {
+    "value": -1.5498506368898046,
+    "cell": "Parameters!GJ21"
+   },
+   "400": {
+    "value": -0.08443285298129766,
+    "cell": "Parameters!GK21"
+   },
+   "500": {
+    "value": 2.487214726127829,
+    "cell": "Parameters!GL21"
+   },
+   "630": {
+    "value": -4.511717140620208,
+    "cell": "Parameters!GM21"
+   },
+   "800": {
+    "value": -1.663378324108511,
+    "cell": "Parameters!GN21"
+   },
+   "1000": {
+    "value": 0.0394096405993416,
+    "cell": "Parameters!GO21"
+   },
+   "1250": {
+    "value": 0.4884802306417857,
+    "cell": "Parameters!GP21"
+   },
+   "1600": {
+    "value": -2.2491140131661758,
+    "cell": "Parameters!GQ21"
+   },
+   "2000": {
+    "value": 0.6999164073792752,
+    "cell": "Parameters!GR21"
+   },
+   "2500": {
+    "value": 2.007057066772222,
+    "cell": "Parameters!GS21"
+   },
+   "3150": {
+    "value": 2.212538848483492,
+    "cell": "Parameters!GT21"
+   },
+   "4000": {
+    "value": 3.426468709449071,
+    "cell": "Parameters!GU21"
+   },
+   "5000": {
+    "value": 3.8453655411931242,
+    "cell": "Parameters!GV21"
+   }
+  },
+  "LF": {
+   "100": {
+    "value": 0.46712512568190273,
+    "cell": "Parameters!KQ21"
+   },
+   "125": {
+    "value": 0.19970097583549637,
+    "cell": "Parameters!KR21"
+   },
+   "160": {
+    "value": 0.18944068267225886,
+    "cell": "Parameters!KS21"
+   },
+   "200": {
+    "value": 0.12247351078596531,
+    "cell": "Parameters!KT21"
+   },
+   "250": {
+    "value": 0.4009957961012955,
+    "cell": "Parameters!KU21"
+   },
+   "315": {
+    "value": 0.3075225684384744,
+    "cell": "Parameters!KV21"
+   },
+   "400": {
+    "value": 0.1238138972973859,
+    "cell": "Parameters!KW21"
+   },
+   "500": {
+    "value": 0.16078344364809005,
+    "cell": "Parameters!KX21"
+   },
+   "630": {
+    "value": 0.16114298349953715,
+    "cell": "Parameters!KY21"
+   },
+   "800": {
+    "value": 0.12299048279280829,
+    "cell": "Parameters!KZ21"
+   },
+   "1000": {
+    "value": 0.10934260955996353,
+    "cell": "Parameters!LA21"
+   },
+   "1250": {
+    "value": 0.1474480067123578,
+    "cell": "Parameters!LB21"
+   },
+   "1600": {
+    "value": 0.17170286963895773,
+    "cell": "Parameters!LC21"
+   },
+   "2000": {
+    "value": 0.21846085727554887,
+    "cell": "Parameters!LD21"
+   },
+   "2500": {
+    "value": 0.09549674176477085,
+    "cell": "Parameters!LE21"
+   },
+   "3150": {
+    "value": 0.12273140882165465,
+    "cell": "Parameters!LF21"
+   },
+   "4000": {
+    "value": 0.18385382760185429,
+    "cell": "Parameters!LG21"
+   },
+   "5000": {
+    "value": 0.19057126647293327,
+    "cell": "Parameters!LH21"
+   }
+  },
+  "LFC": {
+   "100": {
+    "value": 0.4143286156979631,
+    "cell": "Parameters!LT21"
+   },
+   "125": {
+    "value": 0.2587357156424166,
+    "cell": "Parameters!LU21"
+   },
+   "160": {
+    "value": 0.23320047467159857,
+    "cell": "Parameters!LV21"
+   },
+   "200": {
+    "value": 0.23543414473871196,
+    "cell": "Parameters!LW21"
+   },
+   "250": {
+    "value": 0.4295571328901789,
+    "cell": "Parameters!LX21"
+   },
+   "315": {
+    "value": 0.40726497873852374,
+    "cell": "Parameters!LY21"
+   },
+   "400": {
+    "value": 0.18431380981730838,
+    "cell": "Parameters!LZ21"
+   },
+   "500": {
+    "value": 0.23917535479898422,
+    "cell": "Parameters!MA21"
+   },
+   "630": {
+    "value": 0.20312377053780636,
+    "cell": "Parameters!MB21"
+   },
+   "800": {
+    "value": 0.240292934662975,
+    "cell": "Parameters!MC21"
+   },
+   "1000": {
+    "value": 0.20430182937325356,
+    "cell": "Parameters!MD21"
+   },
+   "1250": {
+    "value": 0.246106379629367,
+    "cell": "Parameters!ME21"
+   },
+   "1600": {
+    "value": 0.2550727880649259,
+    "cell": "Parameters!MF21"
+   },
+   "2000": {
+    "value": 0.3218841668445829,
+    "cell": "Parameters!MG21"
+   },
+   "2500": {
+    "value": 0.18554730014836618,
+    "cell": "Parameters!MH21"
+   },
+   "3150": {
+    "value": 0.21302079367839521,
+    "cell": "Parameters!MI21"
+   },
+   "4000": {
+    "value": 0.25853047366889964,
+    "cell": "Parameters!MJ21"
+   },
+   "5000": {
+    "value": 0.29885561349228773,
+    "cell": "Parameters!MK21"
+   }
+  },
+  "C80 (dB)": {
+   "100": {
+    "value": -4.489572073597071,
+    "cell": "Parameters!NZ21"
+   },
+   "125": {
+    "value": -5.426538206325349,
+    "cell": "Parameters!OA21"
+   },
+   "160": {
+    "value": -5.49448420802907,
+    "cell": "Parameters!OB21"
+   },
+   "200": {
+    "value": -2.7521503590423686,
+    "cell": "Parameters!OC21"
+   },
+   "250": {
+    "value": -8.464543130018802,
+    "cell": "Parameters!OD21"
+   },
+   "315": {
+    "value": -4.725303342909361,
+    "cell": "Parameters!OE21"
+   },
+   "400": {
+    "value": -2.8346676656924346,
+    "cell": "Parameters!OF21"
+   },
+   "500": {
+    "value": -3.7376193889614195,
+    "cell": "Parameters!OG21"
+   },
+   "630": {
+    "value": -4.617888595516353,
+    "cell": "Parameters!OH21"
+   },
+   "800": {
+    "value": -4.525203460001127,
+    "cell": "Parameters!OI21"
+   },
+   "1000": {
+    "value": -2.2889645441616526,
+    "cell": "Parameters!OJ21"
+   },
+   "1250": {
+    "value": -3.1604641250303662,
+    "cell": "Parameters!OK21"
+   },
+   "1600": {
+    "value": -2.280542991843784,
+    "cell": "Parameters!OL21"
+   },
+   "2000": {
+    "value": -1.6147593059326506,
+    "cell": "Parameters!OM21"
+   },
+   "2500": {
+    "value": -0.431044967285881,
+    "cell": "Parameters!ON21"
+   },
+   "3150": {
+    "value": 0.18984033132797973,
+    "cell": "Parameters!OO21"
+   },
+   "4000": {
+    "value": -0.2742102562403811,
+    "cell": "Parameters!OP21"
+   },
+   "5000": {
+    "value": 0.935310709455893,
+    "cell": "Parameters!OQ21"
+   }
+  },
+  "C50 (dB)": {
+   "100": {
+    "value": -5.601378122704937,
+    "cell": "Parameters!PC21"
+   },
+   "125": {
+    "value": -6.637418305424482,
+    "cell": "Parameters!PD21"
+   },
+   "160": {
+    "value": -6.708492117073841,
+    "cell": "Parameters!PE21"
+   },
+   "200": {
+    "value": -3.201919922009171,
+    "cell": "Parameters!PF21"
+   },
+   "250": {
+    "value": -11.791741227248886,
+    "cell": "Parameters!PG21"
+   },
+   "315": {
+    "value": -8.782473698301402,
+    "cell": "Parameters!PH21"
+   },
+   "400": {
+    "value": -5.970358409319018,
+    "cell": "Parameters!PI21"
+   },
+   "500": {
+    "value": -7.733531680914782,
+    "cell": "Parameters!PJ21"
+   },
+   "630": {
+    "value": -6.766948779165306,
+    "cell": "Parameters!PK21"
+   },
+   "800": {
+    "value": -5.837087072413402,
+    "cell": "Parameters!PL21"
+   },
+   "1000": {
+    "value": -6.50678919711809,
+    "cell": "Parameters!PM21"
+   },
+   "1250": {
+    "value": -6.893732069936141,
+    "cell": "Parameters!PN21"
+   },
+   "1600": {
+    "value": -5.033362966917494,
+    "cell": "Parameters!PO21"
+   },
+   "2000": {
+    "value": -3.3990464349352423,
+    "cell": "Parameters!PP21"
+   },
+   "2500": {
+    "value": -2.658228499699278,
+    "cell": "Parameters!PQ21"
+   },
+   "3150": {
+    "value": -2.1252604011613605,
+    "cell": "Parameters!PR21"
+   },
+   "4000": {
+    "value": -2.1985911286926676,
+    "cell": "Parameters!PS21"
+   },
+   "5000": {
+    "value": -1.3139803270209673,
+    "cell": "Parameters!PT21"
+   }
+  },
+  "D50": {
+   "100": {
+    "value": 0.21983966505084207,
+    "cell": "Parameters!QF21"
+   },
+   "125": {
+    "value": 0.17854034586807052,
+    "cell": "Parameters!QG21"
+   },
+   "160": {
+    "value": 0.17839489550191356,
+    "cell": "Parameters!QH21"
+   },
+   "200": {
+    "value": 0.3204261485582555,
+    "cell": "Parameters!QI21"
+   },
+   "250": {
+    "value": 0.06289998121125036,
+    "cell": "Parameters!QJ21"
+   },
+   "315": {
+    "value": 0.1169485597473516,
+    "cell": "Parameters!QK21"
+   },
+   "400": {
+    "value": 0.2019600782663569,
+    "cell": "Parameters!QL21"
+   },
+   "500": {
+    "value": 0.14765030258244052,
+    "cell": "Parameters!QM21"
+   },
+   "630": {
+    "value": 0.17407814479400158,
+    "cell": "Parameters!QN21"
+   },
+   "800": {
+    "value": 0.2104021132897932,
+    "cell": "Parameters!QO21"
+   },
+   "1000": {
+    "value": 0.18126298094679894,
+    "cell": "Parameters!QP21"
+   },
+   "1250": {
+    "value": 0.16740591490806545,
+    "cell": "Parameters!QQ21"
+   },
+   "1600": {
+    "value": 0.2410770989030435,
+    "cell": "Parameters!QR21"
+   },
+   "2000": {
+    "value": 0.31371055911725554,
+    "cell": "Parameters!QS21"
+   },
+   "2500": {
+    "value": 0.35200638501372955,
+    "cell": "Parameters!QT21"
+   },
+   "3150": {
+    "value": 0.37900756267374236,
+    "cell": "Parameters!QU21"
+   },
+   "4000": {
+    "value": 0.3765417306227671,
+    "cell": "Parameters!QV21"
+   },
+   "5000": {
+    "value": 0.4254873700175781,
+    "cell": "Parameters!QW21"
+   }
+  },
+  "Ts (ms)": {
+   "100": {
+    "value": 345.5116366733555,
+    "cell": "Parameters!RI21"
+   },
+   "125": {
+    "value": 308.78987596582766,
+    "cell": "Parameters!RJ21"
+   },
+   "160": {
+    "value": 415.41610886535165,
+    "cell": "Parameters!RK21"
+   },
+   "200": {
+    "value": 301.30995145305053,
+    "cell": "Parameters!RL21"
+   },
+   "250": {
+    "value": 356.46486361812737,
+    "cell": "Parameters!RM21"
+   },
+   "315": {
+    "value": 308.82063954975825,
+    "cell": "Parameters!RN21"
+   },
+   "400": {
+    "value": 254.9556298898545,
+    "cell": "Parameters!RO21"
+   },
+   "500": {
+    "value": 301.5543046542446,
+    "cell": "Parameters!RP21"
+   },
+   "630": {
+    "value": 296.37411765494096,
+    "cell": "Parameters!RQ21"
+   },
+   "800": {
+    "value": 262.83009384131964,
+    "cell": "Parameters!RR21"
+   },
+   "1000": {
+    "value": 257.2140396194303,
+    "cell": "Parameters!RS21"
+   },
+   "1250": {
+    "value": 244.92781176087425,
+    "cell": "Parameters!RT21"
+   },
+   "1600": {
+    "value": 216.59778916764756,
+    "cell": "Parameters!RU21"
+   },
+   "2000": {
+    "value": 194.11434431495724,
+    "cell": "Parameters!RV21"
+   },
+   "2500": {
+    "value": 158.31912482311782,
+    "cell": "Parameters!RW21"
+   },
+   "3150": {
+    "value": 135.08844392767116,
+    "cell": "Parameters!RX21"
+   },
+   "4000": {
+    "value": 124.10546103191997,
+    "cell": "Parameters!RY21"
+   },
+   "5000": {
+    "value": 99.58174559364505,
+    "cell": "Parameters!RZ21"
+   }
+  },
+  "Speech": {
+   "STI Male": {
+    "value": 0.4053016707065842,
+    "cell": "Speech!H21"
+   },
+   "STI Female": {
+    "value": 0.4198281359432109,
+    "cell": "Speech!I21"
+   },
+   "STIPA (IR)": {
+    "value": 0.41192084916270594,
+    "cell": "Speech!J21"
+   }
+  },
+  "distance_iris_m": {
+   "value": 8.372,
+   "cell": "source_receiver_distances.csv, line 28, column distance_iris_m"
+  },
+  "distance_geometric_m": {
+   "value": 8.264,
+   "cell": "source_receiver_distances.csv, line 28, column distance_geometric_m"
+  }
+ },
  "S3-Do_R7": {
   "workbook": "Nikolauskapelle_Source3_Results_20260205.xlsx",
   "EDT (s)": {
@@ -2736,6 +4562,1832 @@
   "distance_geometric_m": {
    "value": 11.042,
    "cell": "source_receiver_distances.csv, line 41, column distance_geometric_m"
+  }
+ },
+ "S3-Do_R8": {
+  "workbook": "Nikolauskapelle_Source3_Results_20260205.xlsx",
+  "EDT (s)": {
+   "100": {
+    "value": 4.3872125903074295,
+    "cell": "Parameters!AP15"
+   },
+   "125": {
+    "value": 4.412014506235566,
+    "cell": "Parameters!AQ15"
+   },
+   "160": {
+    "value": 4.492375753384468,
+    "cell": "Parameters!AR15"
+   },
+   "200": {
+    "value": 4.492821054687759,
+    "cell": "Parameters!AS15"
+   },
+   "250": {
+    "value": 5.831174486532741,
+    "cell": "Parameters!AT15"
+   },
+   "315": {
+    "value": 5.386163303380573,
+    "cell": "Parameters!AU15"
+   },
+   "400": {
+    "value": 4.518158512473666,
+    "cell": "Parameters!AV15"
+   },
+   "500": {
+    "value": 5.362889247918544,
+    "cell": "Parameters!AW15"
+   },
+   "630": {
+    "value": 5.177450169977963,
+    "cell": "Parameters!AX15"
+   },
+   "800": {
+    "value": 4.295435611724313,
+    "cell": "Parameters!AY15"
+   },
+   "1000": {
+    "value": 4.829573220238408,
+    "cell": "Parameters!AZ15"
+   },
+   "1250": {
+    "value": 4.481586839423656,
+    "cell": "Parameters!BA15"
+   },
+   "1600": {
+    "value": 4.34708506062324,
+    "cell": "Parameters!BB15"
+   },
+   "2000": {
+    "value": 3.7791406843904687,
+    "cell": "Parameters!BC15"
+   },
+   "2500": {
+    "value": 3.3614472760650704,
+    "cell": "Parameters!BD15"
+   },
+   "3150": {
+    "value": 3.0021138145713033,
+    "cell": "Parameters!BE15"
+   },
+   "4000": {
+    "value": 2.599552947305637,
+    "cell": "Parameters!BF15"
+   },
+   "5000": {
+    "value": 1.8798769344977313,
+    "cell": "Parameters!BG15"
+   }
+  },
+  "T20 (s)": {
+   "100": {
+    "value": 4.937535442961531,
+    "cell": "Parameters!BS15"
+   },
+   "125": {
+    "value": 4.9009456421173425,
+    "cell": "Parameters!BT15"
+   },
+   "160": {
+    "value": 4.8203423596487625,
+    "cell": "Parameters!BU15"
+   },
+   "200": {
+    "value": 4.525722210616044,
+    "cell": "Parameters!BV15"
+   },
+   "250": {
+    "value": 4.617386057936316,
+    "cell": "Parameters!BW15"
+   },
+   "315": {
+    "value": 4.798064406285383,
+    "cell": "Parameters!BX15"
+   },
+   "400": {
+    "value": 4.985500292492212,
+    "cell": "Parameters!BY15"
+   },
+   "500": {
+    "value": 4.657473737472136,
+    "cell": "Parameters!BZ15"
+   },
+   "630": {
+    "value": 4.652659795625873,
+    "cell": "Parameters!CA15"
+   },
+   "800": {
+    "value": 4.706014376165709,
+    "cell": "Parameters!CB15"
+   },
+   "1000": {
+    "value": 4.4714009521083975,
+    "cell": "Parameters!CC15"
+   },
+   "1250": {
+    "value": 4.388999018078932,
+    "cell": "Parameters!CD15"
+   },
+   "1600": {
+    "value": 4.016668529200007,
+    "cell": "Parameters!CE15"
+   },
+   "2000": {
+    "value": 3.5366913019508046,
+    "cell": "Parameters!CF15"
+   },
+   "2500": {
+    "value": 3.1362841420822307,
+    "cell": "Parameters!CG15"
+   },
+   "3150": {
+    "value": 2.770086365809867,
+    "cell": "Parameters!CH15"
+   },
+   "4000": {
+    "value": 2.1577466451570735,
+    "cell": "Parameters!CI15"
+   },
+   "5000": {
+    "value": 1.7959672263570383,
+    "cell": "Parameters!CJ15"
+   }
+  },
+  "T30 (s)": {
+   "100": {
+    "value": 4.5675158520988655,
+    "cell": "Parameters!CV15"
+   },
+   "125": {
+    "value": 4.5345925033077,
+    "cell": "Parameters!CW15"
+   },
+   "160": {
+    "value": 4.49821221663817,
+    "cell": "Parameters!CX15"
+   },
+   "200": {
+    "value": 4.477775378358763,
+    "cell": "Parameters!CY15"
+   },
+   "250": {
+    "value": 5.703053257212034,
+    "cell": "Parameters!CZ15"
+   },
+   "315": {
+    "value": 4.956579312585107,
+    "cell": "Parameters!DA15"
+   },
+   "400": {
+    "value": 5.11912632967757,
+    "cell": "Parameters!DB15"
+   },
+   "500": {
+    "value": 4.7872435812784175,
+    "cell": "Parameters!DC15"
+   },
+   "630": {
+    "value": 4.785044185832402,
+    "cell": "Parameters!DD15"
+   },
+   "800": {
+    "value": 4.6957095797319806,
+    "cell": "Parameters!DE15"
+   },
+   "1000": {
+    "value": 4.538831642389203,
+    "cell": "Parameters!DF15"
+   },
+   "1250": {
+    "value": 4.2838988072427995,
+    "cell": "Parameters!DG15"
+   },
+   "1600": {
+    "value": 3.996342845673553,
+    "cell": "Parameters!DH15"
+   },
+   "2000": {
+    "value": 3.5903198744548313,
+    "cell": "Parameters!DI15"
+   },
+   "2500": {
+    "value": 3.163808210055911,
+    "cell": "Parameters!DJ15"
+   },
+   "3150": {
+    "value": 2.71873367165666,
+    "cell": "Parameters!DK15"
+   },
+   "4000": {
+    "value": 2.1831702907003048,
+    "cell": "Parameters!DL15"
+   },
+   "5000": {
+    "value": 1.7910757869685638,
+    "cell": "Parameters!DM15"
+   }
+  },
+  "ξ T20 (‰)": {
+   "100": {
+    "value": 10.255614040039607,
+    "cell": "Parameters!DY15"
+   },
+   "125": {
+    "value": 7.043898188499598,
+    "cell": "Parameters!DZ15"
+   },
+   "160": {
+    "value": 14.25231043034314,
+    "cell": "Parameters!EA15"
+   },
+   "200": {
+    "value": 19.019712613812633,
+    "cell": "Parameters!EB15"
+   },
+   "250": {
+    "value": 8.735876548606525,
+    "cell": "Parameters!EC15"
+   },
+   "315": {
+    "value": 5.681642621364613,
+    "cell": "Parameters!ED15"
+   },
+   "400": {
+    "value": 2.558197680627372,
+    "cell": "Parameters!EE15"
+   },
+   "500": {
+    "value": 2.2452065561702206,
+    "cell": "Parameters!EF15"
+   },
+   "630": {
+    "value": 1.363184119241856,
+    "cell": "Parameters!EG15"
+   },
+   "800": {
+    "value": 3.99323250310768,
+    "cell": "Parameters!EH15"
+   },
+   "1000": {
+    "value": 0.9478467867244378,
+    "cell": "Parameters!EI15"
+   },
+   "1250": {
+    "value": 0.775612260181302,
+    "cell": "Parameters!EJ15"
+   },
+   "1600": {
+    "value": 1.2575701878174694,
+    "cell": "Parameters!EK15"
+   },
+   "2000": {
+    "value": 0.9734635725224816,
+    "cell": "Parameters!EL15"
+   },
+   "2500": {
+    "value": 0.29896766775383554,
+    "cell": "Parameters!EM15"
+   },
+   "3150": {
+    "value": 0.3987760910074689,
+    "cell": "Parameters!EN15"
+   },
+   "4000": {
+    "value": 1.1606175930567453,
+    "cell": "Parameters!EO15"
+   },
+   "5000": {
+    "value": 0.2777776466561521,
+    "cell": "Parameters!EP15"
+   }
+  },
+  "ξ T30 (‰)": {
+   "100": {
+    "value": 8.40100650495701,
+    "cell": "Parameters!FB15"
+   },
+   "125": {
+    "value": 6.360732252777335,
+    "cell": "Parameters!FC15"
+   },
+   "160": {
+    "value": 8.63600510712692,
+    "cell": "Parameters!FD15"
+   },
+   "200": {
+    "value": 7.881223688022465,
+    "cell": "Parameters!FE15"
+   },
+   "250": {
+    "value": 25.5178051727164,
+    "cell": "Parameters!FF15"
+   },
+   "315": {
+    "value": 3.5490121704211397,
+    "cell": "Parameters!FG15"
+   },
+   "400": {
+    "value": 1.8609453061714243,
+    "cell": "Parameters!FH15"
+   },
+   "500": {
+    "value": 1.4139994182026383,
+    "cell": "Parameters!FI15"
+   },
+   "630": {
+    "value": 0.9227557983295664,
+    "cell": "Parameters!FJ15"
+   },
+   "800": {
+    "value": 1.3576527835166274,
+    "cell": "Parameters!FK15"
+   },
+   "1000": {
+    "value": 0.49719779609125325,
+    "cell": "Parameters!FL15"
+   },
+   "1250": {
+    "value": 0.5870145432083085,
+    "cell": "Parameters!FM15"
+   },
+   "1600": {
+    "value": 0.4464703854323293,
+    "cell": "Parameters!FN15"
+   },
+   "2000": {
+    "value": 0.5014616264124028,
+    "cell": "Parameters!FO15"
+   },
+   "2500": {
+    "value": 0.29935883370291183,
+    "cell": "Parameters!FP15"
+   },
+   "3150": {
+    "value": 0.3941679444167123,
+    "cell": "Parameters!FQ15"
+   },
+   "4000": {
+    "value": 0.547104174930757,
+    "cell": "Parameters!FR15"
+   },
+   "5000": {
+    "value": 0.21188705982522205,
+    "cell": "Parameters!FS15"
+   }
+  },
+  "Curvature (%)": {
+   "100": {
+    "value": -7.494013868601779,
+    "cell": "Parameters!GE15"
+   },
+   "125": {
+    "value": -7.4751520535405795,
+    "cell": "Parameters!GF15"
+   },
+   "160": {
+    "value": -6.682723320798822,
+    "cell": "Parameters!GG15"
+   },
+   "200": {
+    "value": -1.059429413162194,
+    "cell": "Parameters!GH15"
+   },
+   "250": {
+    "value": 23.51259317833483,
+    "cell": "Parameters!GI15"
+   },
+   "315": {
+    "value": 3.303726104469784,
+    "cell": "Parameters!GJ15"
+   },
+   "400": {
+    "value": 2.6802934378840293,
+    "cell": "Parameters!GK15"
+   },
+   "500": {
+    "value": 2.786271080010727,
+    "cell": "Parameters!GL15"
+   },
+   "630": {
+    "value": 2.845348596752939,
+    "cell": "Parameters!GM15"
+   },
+   "800": {
+    "value": -0.21897078100565626,
+    "cell": "Parameters!GN15"
+   },
+   "1000": {
+    "value": 1.508043921872182,
+    "cell": "Parameters!GO15"
+   },
+   "1250": {
+    "value": -2.3946282604122127,
+    "cell": "Parameters!GP15"
+   },
+   "1600": {
+    "value": -0.506033380118176,
+    "cell": "Parameters!GQ15"
+   },
+   "2000": {
+    "value": 1.5163486978477803,
+    "cell": "Parameters!GR15"
+   },
+   "2500": {
+    "value": 0.8776012225539809,
+    "cell": "Parameters!GS15"
+   },
+   "3150": {
+    "value": -1.853830075012608,
+    "cell": "Parameters!GT15"
+   },
+   "4000": {
+    "value": 1.1782498005636244,
+    "cell": "Parameters!GU15"
+   },
+   "5000": {
+    "value": -0.27235682904951375,
+    "cell": "Parameters!GV15"
+   }
+  },
+  "LF": {
+   "100": {
+    "value": 0.1555999170221061,
+    "cell": "Parameters!KQ15"
+   },
+   "125": {
+    "value": 0.007067949584946166,
+    "cell": "Parameters!KR15"
+   },
+   "160": {
+    "value": 0.11033880741215929,
+    "cell": "Parameters!KS15"
+   },
+   "200": {
+    "value": 0.17571575740864173,
+    "cell": "Parameters!KT15"
+   },
+   "250": {
+    "value": 0.19217784858531528,
+    "cell": "Parameters!KU15"
+   },
+   "315": {
+    "value": 0.0682244407685707,
+    "cell": "Parameters!KV15"
+   },
+   "400": {
+    "value": 0.2874682495803957,
+    "cell": "Parameters!KW15"
+   },
+   "500": {
+    "value": 0.24592256679101188,
+    "cell": "Parameters!KX15"
+   },
+   "630": {
+    "value": 0.32884570496763754,
+    "cell": "Parameters!KY15"
+   },
+   "800": {
+    "value": 0.14274300849871463,
+    "cell": "Parameters!KZ15"
+   },
+   "1000": {
+    "value": 0.11182679748452987,
+    "cell": "Parameters!LA15"
+   },
+   "1250": {
+    "value": 0.25232265031689727,
+    "cell": "Parameters!LB15"
+   },
+   "1600": {
+    "value": 0.14285547151463607,
+    "cell": "Parameters!LC15"
+   },
+   "2000": {
+    "value": 0.25581222452149277,
+    "cell": "Parameters!LD15"
+   },
+   "2500": {
+    "value": 0.23806382948271704,
+    "cell": "Parameters!LE15"
+   },
+   "3150": {
+    "value": 0.18406462987275266,
+    "cell": "Parameters!LF15"
+   },
+   "4000": {
+    "value": 0.1575335001560235,
+    "cell": "Parameters!LG15"
+   },
+   "5000": {
+    "value": 0.13573619105775356,
+    "cell": "Parameters!LH15"
+   }
+  },
+  "LFC": {
+   "100": {
+    "value": 0.310242398467219,
+    "cell": "Parameters!LT15"
+   },
+   "125": {
+    "value": 0.04307067112645747,
+    "cell": "Parameters!LU15"
+   },
+   "160": {
+    "value": 0.2596155200921878,
+    "cell": "Parameters!LV15"
+   },
+   "200": {
+    "value": 0.21660371128199704,
+    "cell": "Parameters!LW15"
+   },
+   "250": {
+    "value": 0.28425345624669796,
+    "cell": "Parameters!LX15"
+   },
+   "315": {
+    "value": 0.19043660255073472,
+    "cell": "Parameters!LY15"
+   },
+   "400": {
+    "value": 0.35573828462854495,
+    "cell": "Parameters!LZ15"
+   },
+   "500": {
+    "value": 0.3806934344926524,
+    "cell": "Parameters!MA15"
+   },
+   "630": {
+    "value": 0.43476273976698043,
+    "cell": "Parameters!MB15"
+   },
+   "800": {
+    "value": 0.21123516280105473,
+    "cell": "Parameters!MC15"
+   },
+   "1000": {
+    "value": 0.2127513053028874,
+    "cell": "Parameters!MD15"
+   },
+   "1250": {
+    "value": 0.3469821293166051,
+    "cell": "Parameters!ME15"
+   },
+   "1600": {
+    "value": 0.2048247478590599,
+    "cell": "Parameters!MF15"
+   },
+   "2000": {
+    "value": 0.3460729289405396,
+    "cell": "Parameters!MG15"
+   },
+   "2500": {
+    "value": 0.30938682370305853,
+    "cell": "Parameters!MH15"
+   },
+   "3150": {
+    "value": 0.2559497906071094,
+    "cell": "Parameters!MI15"
+   },
+   "4000": {
+    "value": 0.25415011320511277,
+    "cell": "Parameters!MJ15"
+   },
+   "5000": {
+    "value": 0.23294837977407154,
+    "cell": "Parameters!MK15"
+   }
+  },
+  "C80 (dB)": {
+   "100": {
+    "value": -14.433261372775302,
+    "cell": "Parameters!NZ15"
+   },
+   "125": {
+    "value": -7.270837026631073,
+    "cell": "Parameters!OA15"
+   },
+   "160": {
+    "value": -10.22270382263512,
+    "cell": "Parameters!OB15"
+   },
+   "200": {
+    "value": -10.890113377610845,
+    "cell": "Parameters!OC15"
+   },
+   "250": {
+    "value": -11.624553879681445,
+    "cell": "Parameters!OD15"
+   },
+   "315": {
+    "value": -8.391629815023256,
+    "cell": "Parameters!OE15"
+   },
+   "400": {
+    "value": -10.601930593520802,
+    "cell": "Parameters!OF15"
+   },
+   "500": {
+    "value": -11.12519240406531,
+    "cell": "Parameters!OG15"
+   },
+   "630": {
+    "value": -10.754619336391517,
+    "cell": "Parameters!OH15"
+   },
+   "800": {
+    "value": -11.196976387587107,
+    "cell": "Parameters!OI15"
+   },
+   "1000": {
+    "value": -10.063063509972638,
+    "cell": "Parameters!OJ15"
+   },
+   "1250": {
+    "value": -10.3772899372938,
+    "cell": "Parameters!OK15"
+   },
+   "1600": {
+    "value": -9.036397580401037,
+    "cell": "Parameters!OL15"
+   },
+   "2000": {
+    "value": -9.032477126752974,
+    "cell": "Parameters!OM15"
+   },
+   "2500": {
+    "value": -8.163482119329618,
+    "cell": "Parameters!ON15"
+   },
+   "3150": {
+    "value": -6.826673879791097,
+    "cell": "Parameters!OO15"
+   },
+   "4000": {
+    "value": -5.082490228589079,
+    "cell": "Parameters!OP15"
+   },
+   "5000": {
+    "value": -3.785548351946806,
+    "cell": "Parameters!OQ15"
+   }
+  },
+  "C50 (dB)": {
+   "100": {
+    "value": -13.956674030228086,
+    "cell": "Parameters!PC15"
+   },
+   "125": {
+    "value": -16.642231793229307,
+    "cell": "Parameters!PD15"
+   },
+   "160": {
+    "value": -22.41986245286717,
+    "cell": "Parameters!PE15"
+   },
+   "200": {
+    "value": -18.519136304147874,
+    "cell": "Parameters!PF15"
+   },
+   "250": {
+    "value": -14.445000997502957,
+    "cell": "Parameters!PG15"
+   },
+   "315": {
+    "value": -12.981993329247937,
+    "cell": "Parameters!PH15"
+   },
+   "400": {
+    "value": -14.029972409824726,
+    "cell": "Parameters!PI15"
+   },
+   "500": {
+    "value": -13.538424895340384,
+    "cell": "Parameters!PJ15"
+   },
+   "630": {
+    "value": -14.576778460929072,
+    "cell": "Parameters!PK15"
+   },
+   "800": {
+    "value": -15.076159200272198,
+    "cell": "Parameters!PL15"
+   },
+   "1000": {
+    "value": -13.62098659237287,
+    "cell": "Parameters!PM15"
+   },
+   "1250": {
+    "value": -13.906234559813806,
+    "cell": "Parameters!PN15"
+   },
+   "1600": {
+    "value": -13.105513878666674,
+    "cell": "Parameters!PO15"
+   },
+   "2000": {
+    "value": -12.353885636670622,
+    "cell": "Parameters!PP15"
+   },
+   "2500": {
+    "value": -11.931038949742852,
+    "cell": "Parameters!PQ15"
+   },
+   "3150": {
+    "value": -10.12128843680438,
+    "cell": "Parameters!PR15"
+   },
+   "4000": {
+    "value": -7.959024164994371,
+    "cell": "Parameters!PS15"
+   },
+   "5000": {
+    "value": -6.775916768522004,
+    "cell": "Parameters!PT15"
+   }
+  },
+  "D50": {
+   "100": {
+    "value": 0.04035718917379284,
+    "cell": "Parameters!QF15"
+   },
+   "125": {
+    "value": 0.020970776158853836,
+    "cell": "Parameters!QG15"
+   },
+   "160": {
+    "value": 0.0056955640574376356,
+    "cell": "Parameters!QH15"
+   },
+   "200": {
+    "value": 0.013959096127942928,
+    "cell": "Parameters!QI15"
+   },
+   "250": {
+    "value": 0.03521680910684266,
+    "cell": "Parameters!QJ15"
+   },
+   "315": {
+    "value": 0.04636234419790665,
+    "cell": "Parameters!QK15"
+   },
+   "400": {
+    "value": 0.038271178360846335,
+    "cell": "Parameters!QL15"
+   },
+   "500": {
+    "value": 0.042764983830691404,
+    "cell": "Parameters!QM15"
+   },
+   "630": {
+    "value": 0.03368325373624011,
+    "cell": "Parameters!QN15"
+   },
+   "800": {
+    "value": 0.030259321681468908,
+    "cell": "Parameters!QO15"
+   },
+   "1000": {
+    "value": 0.041444612248533755,
+    "cell": "Parameters!QP15"
+   },
+   "1250": {
+    "value": 0.039024115028009704,
+    "cell": "Parameters!QQ15"
+   },
+   "1600": {
+    "value": 0.04640437321507389,
+    "cell": "Parameters!QR15"
+   },
+   "2000": {
+    "value": 0.05513365161842463,
+    "cell": "Parameters!QS15"
+   },
+   "2500": {
+    "value": 0.06025998246396739,
+    "cell": "Parameters!QT15"
+   },
+   "3150": {
+    "value": 0.08874331920500668,
+    "cell": "Parameters!QU15"
+   },
+   "4000": {
+    "value": 0.13803932412093242,
+    "cell": "Parameters!QV15"
+   },
+   "5000": {
+    "value": 0.17329859990671484,
+    "cell": "Parameters!QW15"
+   }
+  },
+  "Ts (ms)": {
+   "100": {
+    "value": 446.89685459591726,
+    "cell": "Parameters!RI15"
+   },
+   "125": {
+    "value": 417.13014642944637,
+    "cell": "Parameters!RJ15"
+   },
+   "160": {
+    "value": 394.0476875625063,
+    "cell": "Parameters!RK15"
+   },
+   "200": {
+    "value": 448.9747591400745,
+    "cell": "Parameters!RL15"
+   },
+   "250": {
+    "value": 452.8247159116499,
+    "cell": "Parameters!RM15"
+   },
+   "315": {
+    "value": 400.52046104549225,
+    "cell": "Parameters!RN15"
+   },
+   "400": {
+    "value": 391.47291387158754,
+    "cell": "Parameters!RO15"
+   },
+   "500": {
+    "value": 400.6374816951526,
+    "cell": "Parameters!RP15"
+   },
+   "630": {
+    "value": 415.62810506914275,
+    "cell": "Parameters!RQ15"
+   },
+   "800": {
+    "value": 393.44692473114213,
+    "cell": "Parameters!RR15"
+   },
+   "1000": {
+    "value": 411.8472715842855,
+    "cell": "Parameters!RS15"
+   },
+   "1250": {
+    "value": 392.75520019030785,
+    "cell": "Parameters!RT15"
+   },
+   "1600": {
+    "value": 357.01516727627484,
+    "cell": "Parameters!RU15"
+   },
+   "2000": {
+    "value": 326.38471998948546,
+    "cell": "Parameters!RV15"
+   },
+   "2500": {
+    "value": 299.3376538447894,
+    "cell": "Parameters!RW15"
+   },
+   "3150": {
+    "value": 257.3615899346799,
+    "cell": "Parameters!RX15"
+   },
+   "4000": {
+    "value": 216.1132097344719,
+    "cell": "Parameters!RY15"
+   },
+   "5000": {
+    "value": 163.5370669192071,
+    "cell": "Parameters!RZ15"
+   }
+  },
+  "Speech": {
+   "STI Male": {
+    "value": 0.29849782162491456,
+    "cell": "Speech!H15"
+   },
+   "STI Female": {
+    "value": 0.31044641804413337,
+    "cell": "Speech!I15"
+   },
+   "STIPA (IR)": {
+    "value": 0.30868998423414384,
+    "cell": "Speech!J15"
+   }
+  },
+  "distance_iris_m": {
+   "value": 18.883,
+   "cell": "source_receiver_distances.csv, line 42, column distance_iris_m"
+  },
+  "distance_geometric_m": {
+   "value": 12.37,
+   "cell": "source_receiver_distances.csv, line 42, column distance_geometric_m"
+  }
+ },
+ "S3-Do_R11": {
+  "workbook": "Nikolauskapelle_Source3_Results_20260205.xlsx",
+  "EDT (s)": {
+   "100": {
+    "value": 4.1748578590714756,
+    "cell": "Parameters!AP6"
+   },
+   "125": {
+    "value": 4.057805577284285,
+    "cell": "Parameters!AQ6"
+   },
+   "160": {
+    "value": 6.19781645434588,
+    "cell": "Parameters!AR6"
+   },
+   "200": {
+    "value": 5.530396829269085,
+    "cell": "Parameters!AS6"
+   },
+   "250": {
+    "value": 6.152676851574845,
+    "cell": "Parameters!AT6"
+   },
+   "315": {
+    "value": 5.825076244966221,
+    "cell": "Parameters!AU6"
+   },
+   "400": {
+    "value": 5.766555593978959,
+    "cell": "Parameters!AV6"
+   },
+   "500": {
+    "value": 5.203126197647749,
+    "cell": "Parameters!AW6"
+   },
+   "630": {
+    "value": 4.900143058407695,
+    "cell": "Parameters!AX6"
+   },
+   "800": {
+    "value": 4.971629339337721,
+    "cell": "Parameters!AY6"
+   },
+   "1000": {
+    "value": 4.694076419756723,
+    "cell": "Parameters!AZ6"
+   },
+   "1250": {
+    "value": 4.8083151936117385,
+    "cell": "Parameters!BA6"
+   },
+   "1600": {
+    "value": 4.095858114368717,
+    "cell": "Parameters!BB6"
+   },
+   "2000": {
+    "value": 3.987597866634025,
+    "cell": "Parameters!BC6"
+   },
+   "2500": {
+    "value": 3.425050926542033,
+    "cell": "Parameters!BD6"
+   },
+   "3150": {
+    "value": 2.9532404835010246,
+    "cell": "Parameters!BE6"
+   },
+   "4000": {
+    "value": 2.6173626148576035,
+    "cell": "Parameters!BF6"
+   },
+   "5000": {
+    "value": 1.9968357610164593,
+    "cell": "Parameters!BG6"
+   }
+  },
+  "T20 (s)": {
+   "100": {
+    "value": 4.824234565750749,
+    "cell": "Parameters!BS6"
+   },
+   "125": {
+    "value": 4.440790268054463,
+    "cell": "Parameters!BT6"
+   },
+   "160": {
+    "value": 4.776906703743161,
+    "cell": "Parameters!BU6"
+   },
+   "200": {
+    "value": 5.347540149752879,
+    "cell": "Parameters!BV6"
+   },
+   "250": {
+    "value": 5.236045516571951,
+    "cell": "Parameters!BW6"
+   },
+   "315": {
+    "value": 4.69206152402877,
+    "cell": "Parameters!BX6"
+   },
+   "400": {
+    "value": 4.642261674893415,
+    "cell": "Parameters!BY6"
+   },
+   "500": {
+    "value": 4.628178303484391,
+    "cell": "Parameters!BZ6"
+   },
+   "630": {
+    "value": 4.444161458001144,
+    "cell": "Parameters!CA6"
+   },
+   "800": {
+    "value": 4.58802092155745,
+    "cell": "Parameters!CB6"
+   },
+   "1000": {
+    "value": 4.504725036236174,
+    "cell": "Parameters!CC6"
+   },
+   "1250": {
+    "value": 4.276007394712138,
+    "cell": "Parameters!CD6"
+   },
+   "1600": {
+    "value": 4.038861232816289,
+    "cell": "Parameters!CE6"
+   },
+   "2000": {
+    "value": 3.4260516249645856,
+    "cell": "Parameters!CF6"
+   },
+   "2500": {
+    "value": 3.1742297428739263,
+    "cell": "Parameters!CG6"
+   },
+   "3150": {
+    "value": 2.7346348370810203,
+    "cell": "Parameters!CH6"
+   },
+   "4000": {
+    "value": 2.114584226399672,
+    "cell": "Parameters!CI6"
+   },
+   "5000": {
+    "value": 1.7372520958467086,
+    "cell": "Parameters!CJ6"
+   }
+  },
+  "T30 (s)": {
+   "100": {
+    "value": 4.533381795665646,
+    "cell": "Parameters!CV6"
+   },
+   "125": {
+    "value": 4.4657812226633435,
+    "cell": "Parameters!CW6"
+   },
+   "160": {
+    "value": 8.019629719369775,
+    "cell": "Parameters!CX6"
+   },
+   "200": {
+    "value": 6.550260238482525,
+    "cell": "Parameters!CY6"
+   },
+   "250": {
+    "value": 5.403459760687873,
+    "cell": "Parameters!CZ6"
+   },
+   "315": {
+    "value": 4.943347808684243,
+    "cell": "Parameters!DA6"
+   },
+   "400": {
+    "value": 4.754953984866868,
+    "cell": "Parameters!DB6"
+   },
+   "500": {
+    "value": 4.482460302104217,
+    "cell": "Parameters!DC6"
+   },
+   "630": {
+    "value": 4.451643645430814,
+    "cell": "Parameters!DD6"
+   },
+   "800": {
+    "value": 4.410433482246506,
+    "cell": "Parameters!DE6"
+   },
+   "1000": {
+    "value": 4.356885410461334,
+    "cell": "Parameters!DF6"
+   },
+   "1250": {
+    "value": 4.986652203049401,
+    "cell": "Parameters!DG6"
+   },
+   "1600": {
+    "value": 4.215350516606018,
+    "cell": "Parameters!DH6"
+   },
+   "2000": {
+    "value": 3.5737534956163324,
+    "cell": "Parameters!DI6"
+   },
+   "2500": {
+    "value": 3.1148149855033234,
+    "cell": "Parameters!DJ6"
+   },
+   "3150": {
+    "value": 2.6858312275361795,
+    "cell": "Parameters!DK6"
+   },
+   "4000": {
+    "value": 2.1872574844978456,
+    "cell": "Parameters!DL6"
+   },
+   "5000": {
+    "value": 1.723032015747838,
+    "cell": "Parameters!DM6"
+   }
+  },
+  "ξ T20 (‰)": {
+   "100": {
+    "value": 11.158937809292112,
+    "cell": "Parameters!DY6"
+   },
+   "125": {
+    "value": 8.298087544291398,
+    "cell": "Parameters!DZ6"
+   },
+   "160": {
+    "value": 8.536668631255463,
+    "cell": "Parameters!EA6"
+   },
+   "200": {
+    "value": 12.358866859510155,
+    "cell": "Parameters!EB6"
+   },
+   "250": {
+    "value": 6.159283687291239,
+    "cell": "Parameters!EC6"
+   },
+   "315": {
+    "value": 3.779764995995194,
+    "cell": "Parameters!ED6"
+   },
+   "400": {
+    "value": 4.4713290739217815,
+    "cell": "Parameters!EE6"
+   },
+   "500": {
+    "value": 3.7299951095020045,
+    "cell": "Parameters!EF6"
+   },
+   "630": {
+    "value": 0.8342057805724723,
+    "cell": "Parameters!EG6"
+   },
+   "800": {
+    "value": 1.078231403795149,
+    "cell": "Parameters!EH6"
+   },
+   "1000": {
+    "value": 1.2142335374538682,
+    "cell": "Parameters!EI6"
+   },
+   "1250": {
+    "value": 2.2738642736792603,
+    "cell": "Parameters!EJ6"
+   },
+   "1600": {
+    "value": 0.7172356418539971,
+    "cell": "Parameters!EK6"
+   },
+   "2000": {
+    "value": 0.5517702763315757,
+    "cell": "Parameters!EL6"
+   },
+   "2500": {
+    "value": 0.952647706475851,
+    "cell": "Parameters!EM6"
+   },
+   "3150": {
+    "value": 1.013171855502315,
+    "cell": "Parameters!EN6"
+   },
+   "4000": {
+    "value": 0.940600859993479,
+    "cell": "Parameters!EO6"
+   },
+   "5000": {
+    "value": 0.34297508566139,
+    "cell": "Parameters!EP6"
+   }
+  },
+  "ξ T30 (‰)": {
+   "100": {
+    "value": 6.321073184652248,
+    "cell": "Parameters!FB6"
+   },
+   "125": {
+    "value": 3.6549271144565854,
+    "cell": "Parameters!FC6"
+   },
+   "160": {
+    "value": 78.45345112814839,
+    "cell": "Parameters!FD6"
+   },
+   "200": {
+    "value": 22.07874143776012,
+    "cell": "Parameters!FE6"
+   },
+   "250": {
+    "value": 3.4408736730932032,
+    "cell": "Parameters!FF6"
+   },
+   "315": {
+    "value": 2.6213466303313115,
+    "cell": "Parameters!FG6"
+   },
+   "400": {
+    "value": 2.0016724284855902,
+    "cell": "Parameters!FH6"
+   },
+   "500": {
+    "value": 1.8316931222218669,
+    "cell": "Parameters!FI6"
+   },
+   "630": {
+    "value": 0.543860779078531,
+    "cell": "Parameters!FJ6"
+   },
+   "800": {
+    "value": 1.1416123721725846,
+    "cell": "Parameters!FK6"
+   },
+   "1000": {
+    "value": 1.0077109305741683,
+    "cell": "Parameters!FL6"
+   },
+   "1250": {
+    "value": 14.277739048891625,
+    "cell": "Parameters!FM6"
+   },
+   "1600": {
+    "value": 1.727583451024861,
+    "cell": "Parameters!FN6"
+   },
+   "2000": {
+    "value": 1.3723358483708203,
+    "cell": "Parameters!FO6"
+   },
+   "2500": {
+    "value": 0.4638986922425037,
+    "cell": "Parameters!FP6"
+   },
+   "3150": {
+    "value": 0.532042699261992,
+    "cell": "Parameters!FQ6"
+   },
+   "4000": {
+    "value": 0.8786824105654345,
+    "cell": "Parameters!FR6"
+   },
+   "5000": {
+    "value": 0.17199373636922477,
+    "cell": "Parameters!FS6"
+   }
+  },
+  "Curvature (%)": {
+   "100": {
+    "value": -6.028993120483572,
+    "cell": "Parameters!GE6"
+   },
+   "125": {
+    "value": 0.5627591734889359,
+    "cell": "Parameters!GF6"
+   },
+   "160": {
+    "value": 67.88332317827417,
+    "cell": "Parameters!GG6"
+   },
+   "200": {
+    "value": 22.49109039013435,
+    "cell": "Parameters!GH6"
+   },
+   "250": {
+    "value": 3.197341268063081,
+    "cell": "Parameters!GI6"
+   },
+   "315": {
+    "value": 5.355562440274864,
+    "cell": "Parameters!GJ6"
+   },
+   "400": {
+    "value": 2.4275303260676173,
+    "cell": "Parameters!GK6"
+   },
+   "500": {
+    "value": -3.148495840587384,
+    "cell": "Parameters!GL6"
+   },
+   "630": {
+    "value": 0.1683599369730393,
+    "cell": "Parameters!GM6"
+   },
+   "800": {
+    "value": -3.87067631877015,
+    "cell": "Parameters!GN6"
+   },
+   "1000": {
+    "value": -3.2818790178226642,
+    "cell": "Parameters!GO6"
+   },
+   "1250": {
+    "value": 16.61935405481456,
+    "cell": "Parameters!GP6"
+   },
+   "1600": {
+    "value": 4.369778351277098,
+    "cell": "Parameters!GQ6"
+   },
+   "2000": {
+    "value": 4.31113966805079,
+    "cell": "Parameters!GR6"
+   },
+   "2500": {
+    "value": -1.8717850371097966,
+    "cell": "Parameters!GS6"
+   },
+   "3150": {
+    "value": -1.78464813228717,
+    "cell": "Parameters!GT6"
+   },
+   "4000": {
+    "value": 3.4367634635158684,
+    "cell": "Parameters!GU6"
+   },
+   "5000": {
+    "value": -0.8185386641850534,
+    "cell": "Parameters!GV6"
+   }
+  },
+  "LF": {
+   "100": {
+    "value": 0.048010367137319925,
+    "cell": "Parameters!KQ6"
+   },
+   "125": {
+    "value": 0.0802460880631674,
+    "cell": "Parameters!KR6"
+   },
+   "160": {
+    "value": 0.1866670560395403,
+    "cell": "Parameters!KS6"
+   },
+   "200": {
+    "value": 0.06515275339228643,
+    "cell": "Parameters!KT6"
+   },
+   "250": {
+    "value": 0.41898842856419066,
+    "cell": "Parameters!KU6"
+   },
+   "315": {
+    "value": 0.25050488908457086,
+    "cell": "Parameters!KV6"
+   },
+   "400": {
+    "value": 0.18137521902535073,
+    "cell": "Parameters!KW6"
+   },
+   "500": {
+    "value": 0.1153619572418952,
+    "cell": "Parameters!KX6"
+   },
+   "630": {
+    "value": 0.08914470258311871,
+    "cell": "Parameters!KY6"
+   },
+   "800": {
+    "value": 0.20651946022826695,
+    "cell": "Parameters!KZ6"
+   },
+   "1000": {
+    "value": 0.07202554468888213,
+    "cell": "Parameters!LA6"
+   },
+   "1250": {
+    "value": 0.09239481442348625,
+    "cell": "Parameters!LB6"
+   },
+   "1600": {
+    "value": 0.13496024346827712,
+    "cell": "Parameters!LC6"
+   },
+   "2000": {
+    "value": 0.1749739928633618,
+    "cell": "Parameters!LD6"
+   },
+   "2500": {
+    "value": 0.21229154778360793,
+    "cell": "Parameters!LE6"
+   },
+   "3150": {
+    "value": 0.15596434409659055,
+    "cell": "Parameters!LF6"
+   },
+   "4000": {
+    "value": 0.1602128041193078,
+    "cell": "Parameters!LG6"
+   },
+   "5000": {
+    "value": 0.13301190348004627,
+    "cell": "Parameters!LH6"
+   }
+  },
+  "LFC": {
+   "100": {
+    "value": 0.1823538587597211,
+    "cell": "Parameters!LT6"
+   },
+   "125": {
+    "value": 0.2614078778743725,
+    "cell": "Parameters!LU6"
+   },
+   "160": {
+    "value": 0.27519699005813797,
+    "cell": "Parameters!LV6"
+   },
+   "200": {
+    "value": 0.15548961476678946,
+    "cell": "Parameters!LW6"
+   },
+   "250": {
+    "value": 0.4601700561379966,
+    "cell": "Parameters!LX6"
+   },
+   "315": {
+    "value": 0.26388347655020067,
+    "cell": "Parameters!LY6"
+   },
+   "400": {
+    "value": 0.304777176441711,
+    "cell": "Parameters!LZ6"
+   },
+   "500": {
+    "value": 0.22807151291858677,
+    "cell": "Parameters!MA6"
+   },
+   "630": {
+    "value": 0.15865612329101308,
+    "cell": "Parameters!MB6"
+   },
+   "800": {
+    "value": 0.2777019195813558,
+    "cell": "Parameters!MC6"
+   },
+   "1000": {
+    "value": 0.1716989178882073,
+    "cell": "Parameters!MD6"
+   },
+   "1250": {
+    "value": 0.22597455046995646,
+    "cell": "Parameters!ME6"
+   },
+   "1600": {
+    "value": 0.2352597064886127,
+    "cell": "Parameters!MF6"
+   },
+   "2000": {
+    "value": 0.29470257763354535,
+    "cell": "Parameters!MG6"
+   },
+   "2500": {
+    "value": 0.29592241687165044,
+    "cell": "Parameters!MH6"
+   },
+   "3150": {
+    "value": 0.21442799009242575,
+    "cell": "Parameters!MI6"
+   },
+   "4000": {
+    "value": 0.24533971167340418,
+    "cell": "Parameters!MJ6"
+   },
+   "5000": {
+    "value": 0.23585338979101741,
+    "cell": "Parameters!MK6"
+   }
+  },
+  "C80 (dB)": {
+   "100": {
+    "value": -10.507310862671119,
+    "cell": "Parameters!NZ6"
+   },
+   "125": {
+    "value": -14.073250425316779,
+    "cell": "Parameters!OA6"
+   },
+   "160": {
+    "value": -16.98738854045335,
+    "cell": "Parameters!OB6"
+   },
+   "200": {
+    "value": -13.39804212513834,
+    "cell": "Parameters!OC6"
+   },
+   "250": {
+    "value": -13.539612813881396,
+    "cell": "Parameters!OD6"
+   },
+   "315": {
+    "value": -14.396804315126268,
+    "cell": "Parameters!OE6"
+   },
+   "400": {
+    "value": -10.91951763236004,
+    "cell": "Parameters!OF6"
+   },
+   "500": {
+    "value": -10.146313263089295,
+    "cell": "Parameters!OG6"
+   },
+   "630": {
+    "value": -9.852668338793334,
+    "cell": "Parameters!OH6"
+   },
+   "800": {
+    "value": -11.399516162336731,
+    "cell": "Parameters!OI6"
+   },
+   "1000": {
+    "value": -9.780365698246703,
+    "cell": "Parameters!OJ6"
+   },
+   "1250": {
+    "value": -8.770606250835474,
+    "cell": "Parameters!OK6"
+   },
+   "1600": {
+    "value": -10.015320692268801,
+    "cell": "Parameters!OL6"
+   },
+   "2000": {
+    "value": -10.394352266201025,
+    "cell": "Parameters!OM6"
+   },
+   "2500": {
+    "value": -10.916895663916753,
+    "cell": "Parameters!ON6"
+   },
+   "3150": {
+    "value": -8.346747563857495,
+    "cell": "Parameters!OO6"
+   },
+   "4000": {
+    "value": -7.265083631752934,
+    "cell": "Parameters!OP6"
+   },
+   "5000": {
+    "value": -5.037789724401568,
+    "cell": "Parameters!OQ6"
+   }
+  },
+  "C50 (dB)": {
+   "100": {
+    "value": -21.7995127164258,
+    "cell": "Parameters!PC6"
+   },
+   "125": {
+    "value": -18.227080103698313,
+    "cell": "Parameters!PD6"
+   },
+   "160": {
+    "value": -19.950408350350838,
+    "cell": "Parameters!PE6"
+   },
+   "200": {
+    "value": -17.00110638257184,
+    "cell": "Parameters!PF6"
+   },
+   "250": {
+    "value": -18.719586065259936,
+    "cell": "Parameters!PG6"
+   },
+   "315": {
+    "value": -16.646324869454283,
+    "cell": "Parameters!PH6"
+   },
+   "400": {
+    "value": -17.51528900529881,
+    "cell": "Parameters!PI6"
+   },
+   "500": {
+    "value": -16.416110900446096,
+    "cell": "Parameters!PJ6"
+   },
+   "630": {
+    "value": -17.77397929330307,
+    "cell": "Parameters!PK6"
+   },
+   "800": {
+    "value": -16.22437194027466,
+    "cell": "Parameters!PL6"
+   },
+   "1000": {
+    "value": -17.824927973623943,
+    "cell": "Parameters!PM6"
+   },
+   "1250": {
+    "value": -17.11405476357826,
+    "cell": "Parameters!PN6"
+   },
+   "1600": {
+    "value": -16.417559914647878,
+    "cell": "Parameters!PO6"
+   },
+   "2000": {
+    "value": -15.292911245721282,
+    "cell": "Parameters!PP6"
+   },
+   "2500": {
+    "value": -16.116306212142298,
+    "cell": "Parameters!PQ6"
+   },
+   "3150": {
+    "value": -14.07341016629677,
+    "cell": "Parameters!PR6"
+   },
+   "4000": {
+    "value": -13.067668241311194,
+    "cell": "Parameters!PS6"
+   },
+   "5000": {
+    "value": -11.385877891936548,
+    "cell": "Parameters!PT6"
+   }
+  },
+  "D50": {
+   "100": {
+    "value": 0.006835668216264525,
+    "cell": "Parameters!QF6"
+   },
+   "125": {
+    "value": 0.015015287346219725,
+    "cell": "Parameters!QG6"
+   },
+   "160": {
+    "value": 0.010322646738470895,
+    "cell": "Parameters!QH6"
+   },
+   "200": {
+    "value": 0.02034808990633657,
+    "cell": "Parameters!QI6"
+   },
+   "250": {
+    "value": 0.0139832891378175,
+    "cell": "Parameters!QJ6"
+   },
+   "315": {
+    "value": 0.021940611265688168,
+    "cell": "Parameters!QK6"
+   },
+   "400": {
+    "value": 0.01794925795038865,
+    "cell": "Parameters!QL6"
+   },
+   "500": {
+    "value": 0.02255120023560394,
+    "cell": "Parameters!QM6"
+   },
+   "630": {
+    "value": 0.016299724947054298,
+    "cell": "Parameters!QN6"
+   },
+   "800": {
+    "value": 0.02362103453607927,
+    "cell": "Parameters!QO6"
+   },
+   "1000": {
+    "value": 0.01650523653530524,
+    "cell": "Parameters!QP6"
+   },
+   "1250": {
+    "value": 0.019217422408993465,
+    "cell": "Parameters!QQ6"
+   },
+   "1600": {
+    "value": 0.022589119645237406,
+    "cell": "Parameters!QR6"
+   },
+   "2000": {
+    "value": 0.0291278754848988,
+    "cell": "Parameters!QS6"
+   },
+   "2500": {
+    "value": 0.024093393084547613,
+    "cell": "Parameters!QT6"
+   },
+   "3150": {
+    "value": 0.03742749058835657,
+    "cell": "Parameters!QU6"
+   },
+   "4000": {
+    "value": 0.04713328176391638,
+    "cell": "Parameters!QV6"
+   },
+   "5000": {
+    "value": 0.0680904868516305,
+    "cell": "Parameters!QW6"
+   }
+  },
+  "Ts (ms)": {
+   "100": {
+    "value": 394.8290914132823,
+    "cell": "Parameters!RI6"
+   },
+   "125": {
+    "value": 426.97758503261235,
+    "cell": "Parameters!RJ6"
+   },
+   "160": {
+    "value": 511.75783652846604,
+    "cell": "Parameters!RK6"
+   },
+   "200": {
+    "value": 462.3137309045057,
+    "cell": "Parameters!RL6"
+   },
+   "250": {
+    "value": 494.45328459754177,
+    "cell": "Parameters!RM6"
+   },
+   "315": {
+    "value": 439.3466126843327,
+    "cell": "Parameters!RN6"
+   },
+   "400": {
+    "value": 457.9051032627459,
+    "cell": "Parameters!RO6"
+   },
+   "500": {
+    "value": 406.11987670245827,
+    "cell": "Parameters!RP6"
+   },
+   "630": {
+    "value": 403.9141296380553,
+    "cell": "Parameters!RQ6"
+   },
+   "800": {
+    "value": 449.1006442571946,
+    "cell": "Parameters!RR6"
+   },
+   "1000": {
+    "value": 433.58585867986,
+    "cell": "Parameters!RS6"
+   },
+   "1250": {
+    "value": 399.631537107333,
+    "cell": "Parameters!RT6"
+   },
+   "1600": {
+    "value": 359.68342071220576,
+    "cell": "Parameters!RU6"
+   },
+   "2000": {
+    "value": 353.8769157439232,
+    "cell": "Parameters!RV6"
+   },
+   "2500": {
+    "value": 323.2961202922729,
+    "cell": "Parameters!RW6"
+   },
+   "3150": {
+    "value": 264.4518318381295,
+    "cell": "Parameters!RX6"
+   },
+   "4000": {
+    "value": 237.61698788721012,
+    "cell": "Parameters!RY6"
+   },
+   "5000": {
+    "value": 181.27184957347083,
+    "cell": "Parameters!RZ6"
+   }
+  },
+  "Speech": {
+   "STI Male": {
+    "value": 0.29801793984280567,
+    "cell": "Speech!H6"
+   },
+   "STI Female": {
+    "value": 0.30700465755300577,
+    "cell": "Speech!I6"
+   },
+   "STIPA (IR)": {
+    "value": 0.27898527360438347,
+    "cell": "Speech!J6"
+   }
+  },
+  "distance_iris_m": {
+   "value": 13.528,
+   "cell": "source_receiver_distances.csv, line 45, column distance_iris_m"
+  },
+  "distance_geometric_m": {
+   "value": 13.261,
+   "cell": "source_receiver_distances.csv, line 45, column distance_geometric_m"
   }
  }
 }

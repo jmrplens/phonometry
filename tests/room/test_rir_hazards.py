@@ -183,7 +183,18 @@ FORMATS: dict[str, tuple[int, int, int, int, int, int]] = {
     "bras/CR2_RIR_LS2_MP3_Dodecahedron.wav": (3, 1, 44100, 32, 154350, 0),
     "bras/CR2_RIR_LS2_MP4_Dodecahedron.wav": (3, 1, 44100, 32, 154350, 0),
     "bras/CR2_RIR_LS2_MP5_Dodecahedron.wav": (3, 1, 44100, 32, 154350, 0),
+    "bras/CR4_RIR_LS1_MP1_Dodecahedron.wav": (3, 1, 44100, 32, 154350, 0),
+    "bras/CR4_RIR_LS1_MP2_Dodecahedron.wav": (3, 1, 44100, 32, 154350, 0),
+    "bras/CR4_RIR_LS1_MP3_Dodecahedron.wav": (3, 1, 44100, 32, 154350, 0),
+    "bras/CR4_RIR_LS1_MP4_Dodecahedron.wav": (3, 1, 44100, 32, 154350, 0),
+    "bras/CR4_RIR_LS1_MP5_Dodecahedron.wav": (3, 1, 44100, 32, 154350, 0),
+    "bras/CR4_RIR_LS2_MP1_Dodecahedron.wav": (3, 1, 44100, 32, 154350, 0),
+    "bras/CR4_RIR_LS2_MP2_Dodecahedron.wav": (3, 1, 44100, 32, 154350, 0),
+    "bras/CR4_RIR_LS2_MP3_Dodecahedron.wav": (3, 1, 44100, 32, 154350, 0),
+    "bras/CR4_RIR_LS2_MP4_Dodecahedron.wav": (3, 1, 44100, 32, 154350, 0),
+    "bras/CR4_RIR_LS2_MP5_Dodecahedron.wav": (3, 1, 44100, 32, 154350, 0),
     "churchir/SL_MC_OMNI_1.wav": (1, 1, 48000, 16, 336000, 0),
+    "detmold/KH_C1S1R1_RevC1.wav": (3, 6, 48000, 32, 262144, 0),
     "detmold/S2R10_dummyhead.wav": (3, 2, 48000, 32, 72000, 0),
     "detmold/S2R10_fig8.wav": (3, 1, 48000, 32, 72000, 0),
     "detmold/S2R10_omni.wav": (3, 1, 48000, 32, 72000, 0),
@@ -209,7 +220,11 @@ FORMATS: dict[str, tuple[int, int, int, int, int, int]] = {
     "openair/theatre41/houseCenter02_W.wav": (1, 1, 48000, 24, 914865, 0),
     "stnicholas/S1-Do_R17_W.wav": (3, 1, 48000, 32, 480000, 0),
     "stnicholas/S1-Do_R1_Y.wav": (3, 1, 48000, 32, 480000, 0),
+    "stnicholas/S1-Do_R2_W.wav": (3, 1, 48000, 32, 480000, 0),
+    "stnicholas/S2-Do_R6_W.wav": (3, 1, 48000, 32, 288000, 0),
+    "stnicholas/S3-Do_R11_W.wav": (3, 1, 48000, 32, 288000, 0),
     "stnicholas/S3-Do_R7_WY.wav": (3, 2, 48000, 32, 288000, 0),
+    "stnicholas/S3-Do_R8_W.wav": (3, 1, 48000, 32, 288000, 0),
 }
 
 
@@ -247,10 +262,11 @@ def test_the_format_and_full_scale_samples(path: str) -> None:
 
 
 #: The hazard each record was kept for: the field of :func:`rir_records.hazards`
-#: (channel 0) and its value. Two maxima come long after the onset, 175.6 ms
-#: in BRAS CR1 (loudspeaker orientation 4 of the coupled rooms) and 125.3 ms
-#: in St. Nicholas S3-Do_R7, whose onset its test takes from the authors'
-#: geometry for that reason; ChurchIR's tail carries a constant offset of
+#: (channel 0) and its value. Four maxima come long after the onset, 175.6 ms
+#: in BRAS CR1 (loudspeaker orientation 4 of the coupled rooms), and 125.3,
+#: 52.0 and 127.0 ms in St. Nicholas S3-Do_R7, S3-Do_R8 and S3-Do_R11, in the
+#: gallery, whose onset their test takes from the authors' geometry for that
+#: reason; ChurchIR's tail carries a constant offset of
 #: 0.81 of its standard deviation; BRAS CR1 ends 51 dB below its maximum.
 HAZARD_PINS: dict[tuple[str, str], float] = {
     (
@@ -258,6 +274,8 @@ HAZARD_PINS: dict[tuple[str, str], float] = {
         "peak_after_onset_s",
     ): 0.175578,
     ("stnicholas/S3-Do_R7_WY.wav", "peak_after_onset_s"): 0.12525,
+    ("stnicholas/S3-Do_R8_W.wav", "peak_after_onset_s"): 0.052,
+    ("stnicholas/S3-Do_R11_W.wav", "peak_after_onset_s"): 0.127042,
     ("churchir/SL_MC_OMNI_1.wav", "tail_mean_sigma"): -0.809,
     (
         "bras/CR1_RIR_DoorAngle1_LS1_MP4_Genelec8020c_LSorientation-04.wav",

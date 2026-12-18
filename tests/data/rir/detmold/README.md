@@ -1,10 +1,12 @@
-# Detmold Konzerthaus: one stage position, three microphones
+# Detmold Konzerthaus: a stage position with its reverberation times, and one with three microphones
 
 Measured impulse responses of the Konzerthaus of the Detmold University of
-Music, included in this repository **for validation** as regression records
-and consistency checks. They are test data, not part of the `phonometry`
-package, and this repository's MIT licence does **not** cover them: CC BY
-4.0 does, as below. The general rules for committed oracle data are in
+Music, and the reverberation times its authors computed from one of them,
+included in this repository **for validation**: the suite computes T20 and
+T30 through the library and holds them to the authors' values, and keeps
+the other recordings as regression records and consistency checks. They
+are test data, not part of the `phonometry` package, and this repository's
+MIT licence does **not** cover them: CC BY 4.0 does, as below. The general rules for committed oracle data are in
 `tests/data/README.md`; this collection's place among the others is in
 `tests/data/rir/README.md`.
 
@@ -12,9 +14,21 @@ package, and this repository's MIT licence does **not** cover them: CC BY
 
 | File | Kind | Consumed by |
 | :--- | :--- | :--- |
+| `KH_C1S1R1_RevC1.wav` | byte-identical (renamed) copy of `SetA_SingleSources/Data/KonzertHaus/OpenArray/C1S1R1_RevC1.wav` | `tests/room/test_rir_detmold_oracle.py`; `tests/room/test_rir_hazards.py` (format) |
 | `S2R10_omni.wav` | byte-identical (renamed) copy of `SetC_DenseKH_LSOrchestra/Data/Omni/S2R10.wav` | `tests/data/rir/snapshots.json` (sound strength, lateral fractions); `tests/room/test_rir_consistency.py` |
 | `S2R10_fig8.wav` | byte-identical (renamed) copy of `.../Data/Fig8/S2R10.wav` | the same |
 | `S2R10_dummyhead.wav` | byte-identical (renamed) copy of `.../Data/DummyHead/S2R10.wav` | `tests/data/rir/snapshots.json` (IACC); `tests/room/test_rir_consistency.py` |
+| `expected.json` | transcribed | `tests/room/test_rir_detmold_oracle.py` |
+| `LICENSE.md` | notice | CC BY 4.0 |
+
+`KH_C1S1R1_RevC1.wav` is Set A of the Konzerthaus with no artificial
+reverberation: receiver R1 on the stage, 62 cm behind the source, the six
+capsules of the open array (32-bit float, 48 kHz, 5.46 s), whose last
+second carries the harmonic images of the sweep. The deposit's
+`SetA_SingleSources/Documentation/StageParameters.xlsx`, sheet
+`KHoriginalR1`, publishes one value per third octave for that position,
+computed with the ITA-Toolbox; `expected.json` transcribes its columns T20
+and T30, each value with its cell.
 
 Set C of the deposit sampled the stage densely with three receivers at
 each position: an omnidirectional microphone, a true figure-of-eight
@@ -24,11 +38,13 @@ gap of the set (13 ms). The deposit publishes no room parameter for Set C.
 
 ## Source and authorship
 
-Attribution: **"Impulse responses of position S2R10, Set C, from S. V.
-Amengual Garí, B. Sahin, D. Eddy and M. Kob, 'Open Database of Spatial Room
-Impulse Responses at Detmold University of Music', Zenodo, 2020, DOI
-10.5281/zenodo.4116247, licensed CC BY 4.0. Change: files renamed; bytes
-unmodified."**
+Attribution: **"Impulse responses of position C1S1R1_RevC1, Set A, and of
+position S2R10, Set C, and reverberation times of position KHoriginalR1,
+from S. V. Amengual Garí, B. Sahin, D. Eddy and M. Kob, 'Open Database of
+Spatial Room Impulse Responses at Detmold University of Music', Zenodo,
+2020, DOI 10.5281/zenodo.4116247, licensed CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Changes: files renamed,
+bytes unmodified; values transcribed from StageParameters.xlsx."**
 
 - Deposit: <https://doi.org/10.5281/zenodo.4116247> (version 0.2; concept
   DOI 10.5281/zenodo.4007387).
@@ -39,6 +55,15 @@ unmodified."**
 - Retrieved 2026-12-17; licence read 2026-12-18.
 
 ## Purpose and scope of use
+
+The authors computed the reverberation times of the stage position with
+the ITA-Toolbox from the six capsules. The suite computes T20 and T30 of
+each capsule with `phonometry.room`, over the first 4 s, and holds their
+mean to one just-noticeable difference per third octave (5 % by ISO
+3382-2:2008, 4.3.4), the cells beyond it named in the test; the deposit
+does not say how its value combines the capsules, and the mean and the
+window are the suite's choices, stated in the test. On the whole record the
+sweep's images cost the library bands, and the test pins which.
 
 The three microphones at one point are what the lateral energy fractions
 (omni with figure-of-eight) and the interaural cross-correlation (dummy
@@ -55,8 +80,8 @@ copyright.
 
 - Publisher: Zenodo, <https://zenodo.org/records/4116247>, version 0.2.
 - Licence: CC BY 4.0.
-- Files: `DetmoldSRIR_v01.zip` (986 MB), of which the three recordings above
-  are kept.
+- Files: `DetmoldSRIR_v01.zip` (986 MB), of which the four recordings above
+  and `StageParameters.xlsx` are kept.
 - Where it goes: `tests/data-local/detmold-srir/`.
 - Download and check: `python -I tests/data/rir/detmold/fetch.py`.
 - Rebuild this folder from it, or check it: `python -I
@@ -64,6 +89,8 @@ copyright.
 
 | File in `tests/data-local/detmold-srir/` | SHA-256 |
 | :--- | :--- |
+| `SetA_SingleSources/Data/KonzertHaus/OpenArray/C1S1R1_RevC1.wav` | `bc873041b688806124a6236da7b992482ee0fb383c8c50f46e2c129b11723e10` |
+| `SetA_SingleSources/Documentation/StageParameters.xlsx` | `b1404d50f77b67171ebb137800ba0c89c916b9691543e877019f2f8137956282` |
 | `SetC_DenseKH_LSOrchestra/Data/DummyHead/S2R10.wav` | `544f873e15c42e883422a6616500c0d219845f3353be621fba1e7680eb4fae33` |
 | `SetC_DenseKH_LSOrchestra/Data/Fig8/S2R10.wav` | `78038d74b78056c7e37345746f95f74409cca11ba639169d7b39d3881b08e06b` |
 | `SetC_DenseKH_LSOrchestra/Data/Omni/S2R10.wav` | `65a8ca2d0c60f7d366caaa6634caa183ef3a3375176b3ba7a9f12895b588bf2f` |
@@ -73,5 +100,5 @@ copyright.
 If you are an author or rights holder of the deposit and consider that this
 redistribution exceeds the intended use, please open an issue or contact the
 maintainer (see `CITATION.cff`) and the files will be removed promptly,
-together with their snapshots and consistency checks. Nothing else in the
+together with the oracle module, their snapshots and consistency checks. Nothing else in the
 suite reads them.

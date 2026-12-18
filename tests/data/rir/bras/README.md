@@ -1,4 +1,4 @@
-# BRAS: the seminar room and the coupled rooms of the benchmark
+# BRAS: the seminar room, the auditorium and the coupled rooms of the benchmark
 
 Measured impulse responses of the Benchmark for Room Acoustical Simulation
 and the room parameters its authors computed from them, included in this
@@ -14,24 +14,27 @@ collection's place among the others is in `tests/data/rir/README.md`.
 | File | Kind | Consumed by |
 | :--- | :--- | :--- |
 | `CR2_RIR_LS<1-2>_MP<1-5>_Dodecahedron.wav` (10 files) | byte-identical copies of `scenes/CR2 small room (seminar room)/RIRs/wav/` | `tests/room/test_rir_bras_oracle.py` |
+| `CR4_RIR_LS<1-2>_MP<1-5>_Dodecahedron.wav` (10 files) | byte-identical copies of `scenes/CR4 large room (auditorium)/RIRs/wav/` | `tests/room/test_rir_bras_oracle.py` |
 | `CR1_RIR_DoorAngle3_LS1_MP4_Genelec8020c_LSorientation-02.wav` | byte-identical copy of `scenes/CR1 coupled rooms (laboratory and reverberation chamber)/RIRs/wav/` | regression record awaiting its snapshot (`tests/rir_records.py`) |
 | `CR1_RIR_DoorAngle1_LS1_MP4_Genelec8020c_LSorientation-04.wav` | the same | `tests/room/test_rir_consistency.py`; `tests/room/test_rir_hazards.py` (maximum 175.6 ms after the onset) |
 | `expected.json` | transcribed | `tests/room/test_rir_bras_oracle.py` |
 | `LICENSE.md` | notice | CC BY-SA 4.0 |
 
 The ten CR2 responses are the two dodecahedron positions to the five
-receivers of the seminar room, 32-bit float, 44.1 kHz: the ten the
-deposit's script `calculateRoomAcousticParameters.m` reads, whose mean per
-third octave the files `Evaluation_CR2_<parameter>.txt` publish for EDT,
-T20, C80 and D50 (D50 in percent). `expected.json` transcribes those four
-files, each value with its file and column. The two CR1 responses carry
+receivers of the seminar room, and the ten CR4 responses the same for the
+auditorium, 32-bit float, 44.1 kHz: the ten of a scene that the deposit's
+script `calculateRoomAcousticParameters.m` reads, whose mean per third
+octave the files `Evaluation_<scene>_<parameter>.txt` publish for EDT, T20,
+C80 and D50 (D50 in percent). `expected.json` transcribes those eight
+files, by scene, each value with its file and column. The ten of a scene
+are kept together because the published value is their mean. The two CR1 responses carry
 hazards: a decay with two slopes and a level that rises again at 3.35 s
 (door angle 3), and a maximum long after the onset (door angle 1).
 
 ## Source and authorship
 
-Attribution: **"Impulse responses of scenes CR1 and CR2, and the evaluation
-of CR2, from L. Aspöck, F. Brinkmann, D. Ackermann, S. Weinzierl and M.
+Attribution: **"Impulse responses of scenes CR1, CR2 and CR4, and the
+evaluation of CR2 and CR4, from L. Aspöck, F. Brinkmann, D. Ackermann, S. Weinzierl and M.
 Vorländer, 'BRAS - Benchmark for Room Acoustical Simulation', Technische
 Universität Berlin, DepositOnce, 2020, DOI 10.14279/depositonce-6726.3,
 licensed CC BY-SA 4.0. Changes: none to the recordings; values transcribed
@@ -46,24 +49,25 @@ from the evaluation files."**
 
 ## Purpose and scope of use
 
-The authors computed the room parameters of the seminar room with the
-ITA-Toolbox from these ten responses. The suite computes the mean of the
-same ten with `phonometry.room` and holds each third octave to one
+The authors computed the room parameters of the seminar room and of the
+auditorium with the ITA-Toolbox from these responses, ten per room. The
+suite computes the mean of the same ten with `phonometry.room` and holds each third octave to one
 just-noticeable difference (ISO 3382-1:2009 Table A.1 for EDT, C80 and D50;
 5 % for T20 in one-third-octave bands by ISO 3382-2:2008, 4.3.4). The recordings are committed whole, byte for byte,
 so each file is the licensed material itself and no adaptation; the
 transcribed table stays under CC BY-SA 4.0 in its own file, apart from the
 MIT test code. **This repository's MIT licence does not cover these
 files**; CC BY-SA 4.0 does. Deliberately excluded: every other scene, the
-other CR1 responses and the simulation inputs.
+other CR1 responses, the loudspeaker responses of CR2 and CR4, and the
+simulation inputs.
 
 ## Getting the full set
 
 - Publisher: DepositOnce, TU Berlin, <https://doi.org/10.14279/depositonce-6726.3>.
 - Licence: CC BY-SA 4.0.
-- Files: the scene archives of CR1 (371 MB) and CR2 (587 MB), of which the
-  twelve recordings are kept, and `4_additional_data.zip` (22.5 MB), of
-  which the four evaluation files.
+- Files: the scene archives of CR1 (371 MB), CR2 (587 MB) and CR4
+  (749 MB), of which the twenty-two recordings are kept, and
+  `4_additional_data.zip` (22.5 MB), of which the eight evaluation files.
 - Where it goes: `tests/data-local/bras/`.
 - Download and check: `python -I tests/data/rir/bras/fetch.py`.
 - Rebuild this folder from it, or check it: `python -I
@@ -75,6 +79,10 @@ other CR1 responses and the simulation inputs.
 | `additional/4 Additional data/Room acoustic parameters/data/Evaluation_CR2_D50.txt` | `c69170c96741661832561a5fca3a0c2dea8db6e0279d0ab70afc7264625e2560` |
 | `additional/4 Additional data/Room acoustic parameters/data/Evaluation_CR2_EDT.txt` | `9ba8ef4e1209c9556b9dc553a755c3639abacbe62f3b7b384367d6241821902a` |
 | `additional/4 Additional data/Room acoustic parameters/data/Evaluation_CR2_T20.txt` | `34fbeaddb055f28ae550c23781d9fbfe8c7f5f7dc728c4e4baa3e2f7a55b42c2` |
+| `additional/4 Additional data/Room acoustic parameters/data/Evaluation_CR4_C80.txt` | `a89317a5ff4ef3251d1f15deddf94e23da464ec7f5dc37434fe8f050d82c012a` |
+| `additional/4 Additional data/Room acoustic parameters/data/Evaluation_CR4_D50.txt` | `35d58307c5b4892bfe32c0268bc885171ad6117f18c764701c6f9338af658b17` |
+| `additional/4 Additional data/Room acoustic parameters/data/Evaluation_CR4_EDT.txt` | `8644e9ce9dc34621ac4b5d8a132d48f764d473afe85822ad860b4cd4618877af` |
+| `additional/4 Additional data/Room acoustic parameters/data/Evaluation_CR4_T20.txt` | `4a7aa28d806627f0b2e59a2499f992ff5a9947ce5a0d960a86e250b893b36a1b` |
 | `scenes/CR1 coupled rooms (laboratory and reverberation chamber)/RIRs/wav/CR1_RIR_DoorAngle1_LS1_MP4_Genelec8020c_LSorientation-04.wav` | `9cc0837a99d7d719f5692c3a3c8138ed4320aeddc944f8d599c590b2f1735132` |
 | `scenes/CR1 coupled rooms (laboratory and reverberation chamber)/RIRs/wav/CR1_RIR_DoorAngle3_LS1_MP4_Genelec8020c_LSorientation-02.wav` | `1f8be6489cc434572f46aa2839118275bcd74b44df4845a7a393da5e17bba893` |
 | `scenes/CR2 small room (seminar room)/RIRs/wav/CR2_RIR_LS1_MP1_Dodecahedron.wav` | `3a820f428a755e70e4b43785e2f135280ad9a415201c47498e4a38c0f0c0f9ee` |
@@ -87,6 +95,16 @@ other CR1 responses and the simulation inputs.
 | `scenes/CR2 small room (seminar room)/RIRs/wav/CR2_RIR_LS2_MP3_Dodecahedron.wav` | `0a094cc4e809e3e259e8ef090bea2044cef9a0ff9ca1c50e1ef220a999b11512` |
 | `scenes/CR2 small room (seminar room)/RIRs/wav/CR2_RIR_LS2_MP4_Dodecahedron.wav` | `22de25be557686f763177da733d79307f9d959d7ffb9d952a730e2c7623c9c0c` |
 | `scenes/CR2 small room (seminar room)/RIRs/wav/CR2_RIR_LS2_MP5_Dodecahedron.wav` | `ea589a9ad9ce40c532d872903ea1b14500fd6cde8b405a8c6f8c2e7abbdddd76` |
+| `scenes/CR4 large room (auditorium)/RIRs/wav/CR4_RIR_LS1_MP1_Dodecahedron.wav` | `2f7a71f412513fd4fb1b665274c5ba4fe713e95b40f6a0bfd13083ad93009c1d` |
+| `scenes/CR4 large room (auditorium)/RIRs/wav/CR4_RIR_LS1_MP2_Dodecahedron.wav` | `a4adf3f952a017fa7b03a02696f3df32b522e76d0ae03bf638f892cb80fd991e` |
+| `scenes/CR4 large room (auditorium)/RIRs/wav/CR4_RIR_LS1_MP3_Dodecahedron.wav` | `27a6696e0400a9f8dba28aea53528f05776c522a146a255926454525a7a4b270` |
+| `scenes/CR4 large room (auditorium)/RIRs/wav/CR4_RIR_LS1_MP4_Dodecahedron.wav` | `b97144d51a876507250d93228e6c67c6e065e9898818687ca968c38ccb73e27d` |
+| `scenes/CR4 large room (auditorium)/RIRs/wav/CR4_RIR_LS1_MP5_Dodecahedron.wav` | `a129a50ef029678ea7d7a36063ecccbc4cef19b24ead0ca0f1797e64009dfe36` |
+| `scenes/CR4 large room (auditorium)/RIRs/wav/CR4_RIR_LS2_MP1_Dodecahedron.wav` | `6890c2ead99dd048283da7d5479d57659731cfad4e4cdbbc2bd104424c5c9052` |
+| `scenes/CR4 large room (auditorium)/RIRs/wav/CR4_RIR_LS2_MP2_Dodecahedron.wav` | `425725841784e08b1fabf3cb670e594c8999a1466e9b7608bf9cfaa1baac1e96` |
+| `scenes/CR4 large room (auditorium)/RIRs/wav/CR4_RIR_LS2_MP3_Dodecahedron.wav` | `289c9dcc1b773ce7ca0fc38277aad19be0e135e34beef3d44ff347c01c50a733` |
+| `scenes/CR4 large room (auditorium)/RIRs/wav/CR4_RIR_LS2_MP4_Dodecahedron.wav` | `dd7d1a3d2e7bc45021b9755f4f6eccd79fe1845fe980683db01a2171dda48889` |
+| `scenes/CR4 large room (auditorium)/RIRs/wav/CR4_RIR_LS2_MP5_Dodecahedron.wav` | `7451c2b6fa514be67cc13c0c54cfbe80a502e39bfb4af730e629f39c6948a747` |
 
 ## Removal policy
 

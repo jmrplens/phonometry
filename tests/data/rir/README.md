@@ -16,10 +16,10 @@ file, the attribution, the terms and how to get the full set.
 
 | Folder | Class | Size | What the suite does with it |
 | :--- | :--- | ---: | :--- |
-| `stnicholas/` | true oracle | 6.2 MB | EDT, T20, T30, C50, C80, D50, Ts, LF, LFC, ξ and STI of three positions against the authors' IRIS values (`tests/room/test_rir_stnicholas_oracle.py`, `tests/speech/test_sti_stnicholas_rir_oracle.py`) |
-| `bras/` | true oracle + regression | 7.8 MB | EDT, T20, C80 and D50 of the seminar room CR2 against the benchmark's evaluation (`tests/room/test_rir_bras_oracle.py`); two hazards of the coupled rooms CR1 |
+| `stnicholas/` | true oracle | 11.7 MB | EDT, T20, T30, C50, C80, D50, Ts, LF, LFC, ξ and STI of seven positions from all three sources against the authors' IRIS values, two T30 defects of the library held as strict expected failures (`tests/room/test_rir_stnicholas_oracle.py`, `tests/speech/test_sti_stnicholas_rir_oracle.py`) |
+| `bras/` | true oracle + regression | 14.0 MB | EDT, T20, C80 and D50 of the seminar room CR2 and the auditorium CR4 against the benchmark's evaluation (`tests/room/test_rir_bras_oracle.py`); two hazards of the coupled rooms CR1 |
 | `ace/` | true oracle | 2.0 MB | T20 and T30 of fourteen responses of seven rooms against the authors' values (`tests/room/test_rir_ace_oracle.py`) |
-| `detmold/` | regression + consistency | 1.2 MB | strength, lateral fractions and IACC of one stage position, frozen; IACC and lateral consistency |
+| `detmold/` | true oracle + regression + consistency | 7.5 MB | T20 and T30 of a stage position, six capsules, against the depositors' values, and the bands the sweep's images cost (`tests/room/test_rir_detmold_oracle.py`); strength, lateral fractions and IACC of another, frozen; IACC and lateral consistency |
 | `churchir/` | regression | 0.7 MB | a long decay with a constant offset, frozen |
 | `air/` | consistency + regression | 0.5 MB | one position measured with an MLS and a sweep, held to each other |
 | `openair/` | consistency + regression | 11.0 MB | Theatre@41's sweep deconvolved and held to the authors' response; three faded or noisy decays |

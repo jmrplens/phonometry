@@ -2,18 +2,28 @@
 """Rebuild ``tests/data/rir/detmold`` from the Detmold spatial RIR deposit.
 
 The deposit (Zenodo, DOI 10.5281/zenodo.4116247, version 0.2, CC BY 4.0)
-measured the Konzerthaus of the Detmold University of Music. Set C sampled
-the stage densely with three receivers at each position; position S2R10 is
-kept with all three, byte for byte:
+measured three halls of the Detmold University of Music. Kept, byte for byte:
 
-- ``S2R10_omni.wav``: the omnidirectional microphone, 1.5 s for a decay of
-  about 1.5 s, with the longest initial time gap of the catalogue (13 ms);
-- ``S2R10_fig8.wav``: a true figure-of-eight microphone (Schoeps CCM 8), not
-  a B-format channel;
-- ``S2R10_dummyhead.wav``: the two ears of a Neumann KU 100 dummy head.
+- ``KH_C1S1R1_RevC1.wav``: Set A, the Konzerthaus with no artificial
+  reverberation (``RevC1``), receiver R1 on the stage 62 cm behind the source,
+  the six capsules of the open array (32-bit float, 48 kHz, 5.46 s). Its last
+  second carries the harmonic images of the sweep. The deposit's
+  ``StageParameters.xlsx``, sheet ``KHoriginalR1``, publishes one value per
+  third octave of this position, computed with the ITA-Toolbox, and
+  ``expected.json`` transcribes its columns T20 and T30, each value with its
+  cell;
+- Set C sampled the stage densely with three receivers at each position;
+  position S2R10 is kept with all three:
 
-The deposit publishes no room parameter for Set C, so these files are
-regression records (``tests/data/rir/snapshots.json``) and consistency checks.
+  - ``S2R10_omni.wav``: the omnidirectional microphone, 1.5 s for a decay of
+    about 1.5 s, with the longest initial time gap of the catalogue (13 ms);
+  - ``S2R10_fig8.wav``: a true figure-of-eight microphone (Schoeps CCM 8),
+    not a B-format channel;
+  - ``S2R10_dummyhead.wav``: the two ears of a Neumann KU 100 dummy head.
+
+  The deposit publishes no room parameter for Set C, so these files are
+  regression records (``tests/data/rir/snapshots.json``) and consistency
+  checks.
 
     python -I tests/data/rir/detmold/make_extract.py [--check] [deposit]
 """
@@ -21,6 +31,7 @@ regression records (``tests/data/rir/snapshots.json``) and consistency checks.
 from __future__ import annotations
 
 import pathlib
+import re
 import sys
 
 _PATH = str(pathlib.Path(__file__).resolve().parent.parent)
@@ -30,12 +41,63 @@ if _PATH not in sys.path:
 import rirdata
 
 _SET_C = "SetC_DenseKH_LSOrchestra/Data/{}/S2R10.wav"
+_KH = "SetA_SingleSources/Data/KonzertHaus/OpenArray/C1S1R1_RevC1.wav"
+STAGE_PARAMETERS = "SetA_SingleSources/Documentation/StageParameters.xlsx"
+#: The sheet of :data:`STAGE_PARAMETERS` that holds the values of ``_KH``.
+SHEET = "KHoriginalR1"
+#: The columns of :data:`SHEET` a test reads, by the title row 1 gives them.
+COLUMNS = ("T20 (s)", "T30 (s)")
+
+
+def _band(value: str | float) -> str:
+    """A band centre as the sheet prints it (``1000``, not ``1000.0``)."""
+    return f"{value:g}" if isinstance(value, float) else str(value)
+
+
+def expected(source: pathlib.Path) -> bytes:
+    """The T20 and T30 of ``KHoriginalR1``, per third octave, with their cells."""
+    sheet = rirdata.xlsx_sheet(source / STAGE_PARAMETERS, SHEET)
+    titles = {
+        ref[:-1]: value
+        for ref, value in sheet.items()
+        if re.fullmatch(r"[A-Z]+1", ref) and isinstance(value, str)
+    }
+    if titles.get("A") != "Freq. (Hz)" or not set(COLUMNS) <= set(titles.values()):
+        msg = f"{STAGE_PARAMETERS}: sheet {SHEET} is not laid out as expected"
+        raise SystemExit(msg)
+    rows = sorted(
+        int(ref[1:]) for ref in sheet if re.fullmatch(r"A\d+", ref) and ref != "A1"
+    )
+    out: dict[str, object] = {
+        "file": "KH_C1S1R1_RevC1.wav",
+        "workbook": STAGE_PARAMETERS.split("/")[-1],
+        "sheet": SHEET,
+    }
+    for col, title in titles.items():
+        if title not in COLUMNS:
+            continue
+        out[title] = {
+            _band(sheet[f"A{row}"]): {
+                "value": sheet[f"{col}{row}"],
+                "cell": f"{SHEET}!{col}{row}",
+            }
+            for row in rows
+        }
+    return rirdata.dumps(out)
+
 
 COLLECTION = rirdata.Collection(
     folder="detmold",
     directory="detmold-srir",
     licence="CC-BY-4.0",
     recordings=(
+        rirdata.Recording(
+            "KH_C1S1R1_RevC1.wav",
+            _KH,
+            "bc873041b688806124a6236da7b992482ee0fb383c8c50f46e2c129b11723e10",
+            "copy",
+            "CC-BY-4.0",
+        ),
         rirdata.Recording(
             "S2R10_omni.wav",
             _SET_C.format("Omni"),
@@ -58,6 +120,12 @@ COLLECTION = rirdata.Collection(
             "CC-BY-4.0",
         ),
     ),
+    tables={
+        STAGE_PARAMETERS: (
+            "b1404d50f77b67171ebb137800ba0c89c916b9691543e877019f2f8137956282"
+        ),
+    },
+    written={"expected.json": expected},
 )
 
 if __name__ == "__main__":

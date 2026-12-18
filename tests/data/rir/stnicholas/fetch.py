@@ -5,7 +5,7 @@ From Zenodo record 23312556 (version 1.2; the impulse responses are the same
 archive, byte for byte, as in version 1.0, record 20428705) into
 ``tests/data-local/st-nicholas-aachen-rir/``, checking each file against the
 SHA-256 ``make_extract.py`` pins. ``impulse_responses.zip`` is 271 MB; only
-the three recordings used are kept from it.
+the seven recordings used are kept from it.
 
     python -I tests/data/rir/stnicholas/fetch.py [--verify] [--dest DIR]
 """

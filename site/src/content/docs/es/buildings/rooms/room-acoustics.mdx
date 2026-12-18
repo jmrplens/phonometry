@@ -925,7 +925,11 @@ ancha y frente al ruido de su última décima parte, y un
   se van con el EDT: empiezan 5 dB por debajo, dentro de la caída de ese
   sonido, y leídos retirando solo el EDT, un ruido de 3 s oído en una sala
   de $T$ = 2 s daba un T20 un 85 % más largo, marcado válido. Un sonido
-  directo plano durante 12 ms se lee también así. Igual
+  directo plano durante 12 ms se lee también así. No una curva que cae
+  esos 10 dB dentro de la ventana: es una llegada con lo que la precede,
+  como cuando un registro empieza unos milisegundos antes de su sonido
+  directo, y una respuesta de $T$ = 0,5 s precedida de 3 ms de sonido
+  20 dB por debajo de su sonido directo lee su T20 y su T30. Igual
   ocurre con un inicio encontrado en la primera muestra porque la respuesta
   de banda ancha queda menos de 35 dB sobre su ruido, como la de un
   decaimiento en una banda estrecha oído en ruido de banda ancha; con
@@ -1166,7 +1170,29 @@ pregunta además si su propio rango de T20 o de T30 lo describe mejor un
 sonido estacionario que se detiene que una recta, y en ese caso no lee
 ningún tiempo de decaimiento; y la cola C solo se añade donde la banda
 sigue su recta al terminar el registro, no donde su última ventana queda
-10 dB o más por debajo, que ha dejado de decaer a lo largo de ella. Los
+10 dB o más por debajo, que ha dejado de decaer a lo largo de ella. Ahí la
+cola que habría añadido es el decaimiento que le falta al registro, y no
+se lee ningún tiempo de decaimiento a menos de 10 dB de ella: un
+decaimiento de $T$ = 1 s sobre un suelo 90 dB por debajo, con su último
+30 % desvanecido, da T20 y T30 a menos de un 1 % de 1 s en banda ancha.
+Una banda puede encontrar su fondo y volver a sonar donde la respuesta de
+banda ancha no lo hace: su recta de 5.3.3 termina donde encuentra su
+fondo, una vez que el decaimiento del registro ha encontrado su propio
+ruido, antes de un sonido que se mantiene 10 dB sobre ese fondo más
+tiempo que la ventana de la banda. Un registro de una capilla cuyos
+agudos vuelven a sonar después de que su decaimiento haya encontrado su
+fondo daba T30 15,06 s a 4 kHz y 19,98 s a 5 kHz, marcados válidos, donde
+sus autores leen 1,99 s y 1,59 s; ahora da cada EDT, T20 y T30 de 100 Hz
+a 5 kHz a menos de 1,1 diferencias apenas perceptibles de los suyos. Y
+donde la última décima parte de una banda queda 10 dB o más sobre el
+fondo que encuentra su decaimiento, como cuando las imágenes de la
+distorsión armónica de un barrido sinusoidal caen al final del registro,
+su ruido es ese fondo: la recta y la media de la décima parte que la
+sigue se leen por turnos hasta que el ruido deja de bajar, como hace
+ISO 18233:2006, 6.3.5.2. Un decaimiento de $T$ = 0,8 s cuyo último 15 %
+contiene ruido 15 dB o 25 dB sobre su fondo no daba ningún T30 en
+ninguna octava, y ahora da de 0,79 s a 0,87 s de 125 Hz a 4 kHz y
+0,80 s en banda ancha. Los
 decaimientos sonoros se leen como antes: un hueco de ceros exactos del que
 el registro sale a menos de 10 dB, los huecos entre reflexiones tempranas,
 los clics de una muestra, un decaimiento más corto que la ventana y las

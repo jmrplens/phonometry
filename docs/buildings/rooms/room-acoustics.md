@@ -816,7 +816,11 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   in any band. T20 and T30 go with the EDT: they start 5 dB down, inside the
   fall of that sound, and read with only the EDT withheld, noise of 3 s
   heard in a room of $T$ = 2 s gave T20 85 % long, flagged valid. A direct
-  sound held flat for 12 ms reads as one too. So does a start found at the
+  sound held flat for 12 ms reads as one too. A curve that falls those
+  10 dB within the window does not: it is one arrival with what leads it,
+  as where a record starts a few milliseconds before its direct sound, and
+  a response of $T$ = 0.5 s led by 3 ms of sound 20 dB under its direct
+  sound reads its T20 and T30. So does a start found at the
   first sample because the broadband response stands less than 35 dB over
   its noise, as a decay in a narrow band heard in broadband noise does;
   with `onset_time_s` it reads its decay. A gap is no sound that holds its
@@ -1037,6 +1041,25 @@ or T30 range is better described by a steady sound that stops than by a
 line, and reads no decay time there; and the tail C is added only where a
 band still follows its line where the record ends, not where its last
 window lies 10 dB or more under it, which has stopped decaying along it.
+There the tail it would have added is the decay the record lacks, and no
+decay time is read within 10 dB of it: a decay of $T$ = 1 s over a floor
+90 dB down, its last 30 % faded out, reads T20 and T30 within 1 % of 1 s
+broadband. A band can meet its background and sound again where the
+broadband response does not: its 5.3.3 line ends where it meets its
+background, once the decay of the record has met its own noise, before a
+sound that stays 10 dB over that background for longer than the window
+of the band. A record of a chapel whose treble sounds again after its
+decay has met its background read T30 15.06 s at 4 kHz and 19.98 s at
+5 kHz, flagged valid, where its authors read 1.99 s and 1.59 s; it now
+reads every EDT, T20 and T30 from 100 Hz to 5 kHz within 1.1 just
+noticeable differences of theirs. And where the last tenth of a band stands 10 dB or more over the
+background its decay meets, as where the images of the harmonic distortion
+of a swept sine fall at the end of the record, its noise is that
+background: the line and the mean of the tenth after it are read in turn
+until the noise stops falling, as ISO 18233:2006, 6.3.5.2 does. A decay of
+$T$ = 0.8 s whose last 15 % holds noise 15 dB or 25 dB over its background
+read no T30 in any octave and now reads 0.79 s to 0.87 s from 125 Hz to
+4 kHz and 0.80 s broadband.
 Sound decays read as they did: a dropout of exact zeros that the record
 resumes from within 10 dB, gaps between early reflections, clicks of one
 sample, a decay shorter than the window and the reflections of an

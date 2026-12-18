@@ -1620,18 +1620,26 @@ def _recorded_curve(
     increments: NDArray[np.float64],
     fs: float,
     onset: Onset,
-    integration: Integration,
 ) -> EarlyCurve:
-    """The early curve of the samples a record holds, with no noise and no tail."""
-    samples = replace(
-        integration,
+    """The early curve of the samples a record holds, with no noise and no tail.
+
+    It is :func:`early_curve` of an integral that met no noise and has no
+    tail: it runs to the last sample, and nothing is taken out or added.
+    """
+    kept = increments[onset.start :]
+    energy = _backward_sum(kept, fs)
+    if not energy.size:
+        energy = np.zeros(1)
+    times = (np.arange(onset.start, increments.size) - onset.index) / fs
+    return EarlyCurve(
+        energy=energy,
+        start=onset.start,
+        stop=increments.size,
+        onset=onset.index,
         noise_used=0.0,
-        tail_energy=0.0,
-        line_power=0.0,
-        decay_constant=_NAN,
-        truncation_level=math.inf,
+        first_moment=sum_of_products(times, kept) / fs,
+        truncation_level=-math.inf,
     )
-    return early_curve(increments, fs, onset, samples)
 
 
 def analyse_band(
@@ -1740,7 +1748,7 @@ def analyse_band(
         if integration.whole:
             curve = energies = _whole_early_curve(curve, centred, fs, bank, index)
         elif recorded:
-            energies = _recorded_curve(increments, fs, onset, integration)
+            energies = _recorded_curve(increments, fs, onset)
             if integration.seen:
                 # Truncated at the end of a window the curve falls too soon;
                 # the early decay time reads the samples instead, kept as far

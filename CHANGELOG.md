@@ -492,7 +492,13 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   noticeable differences of theirs, with the T30 at 250 Hz flagged invalid
   as before. A decay of T = 0.8 s whose last 15 % holds noise 15 dB or 25 dB
   over its background read no T30 in any octave, and now reads 0.79 s to
-  0.87 s from 125 Hz to 4 kHz and 0.80 s broadband, flagged valid. A start found on an
+  0.87 s from 125 Hz to 4 kHz and 0.80 s broadband, flagged valid. A band
+  of a record that sounds again keeps 10 dB clear of all it holds from
+  where the record sounds again, a sound of that band alone under the
+  broadband background included: a decay of T = 1 s that sounds again 3 s
+  on, with half a second of the 1 kHz octave at its end, read T30 12.4 s to
+  12.8 s in the octaves from 500 Hz to 4 kHz in 4.1.0, flagged valid, and
+  reads none now. A start found on an
   artefact before the direct sound, within the reverberation time of the
   response, reads, as in 4.1.0, as the direct sound of a hall whose first
   reflections come that much later, which the record cannot tell it from:

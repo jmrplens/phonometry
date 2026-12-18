@@ -1,0 +1,60 @@
+#  Copyright (c) 2026. Jose Manuel Requena Plens
+"""Download the MIT IR Survey responses the local tests read.
+
+From the McDermott lab page of the survey
+(``https://mcdermottlab.mit.edu/Reverb/IR_Survey.html``), into
+``tests/data-local/mit-ir-survey/``, checking each file against its SHA-256
+below: six of the 271 responses, those that carry the hazards of the survey
+(the largest constant offsets, the latest maximum, the shortest record, a
+level that holds before its maximum). The page states no licence, so the
+audio is all rights reserved and none is committed; see the README.
+
+    python -I tests/data/rir/mit-ir-survey/fetch.py [--verify] [--dest DIR]
+"""
+
+from __future__ import annotations
+
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+
+import rirdata
+
+COLLECTION = rirdata.Collection(
+    folder="mit-ir-survey",
+    directory="mit-ir-survey",
+    licence="LicenseRef-none-stated",
+    recordings=(),
+    tables={
+        "Audio/h023_Bedroom_9txts.wav": (
+            "135236ed53d00ca1a5906e8a290343b6943c2447ea345d2aecc1b12e6cd91bb1"
+        ),
+        "Audio/h057_Outside_SuburbanDriveway_3txts.wav": (
+            "119d8add9836501b1026c3c1768f8e5d8093ff4f46b28f247418cbc676f14082"
+        ),
+        "Audio/h108_MITCampus_ComputerRoom_1txts.wav": (
+            "f2010a93da0f60c19c2543a2e0f403db8a26d4c1cbad72b013cc62d9102beb43"
+        ),
+        "Audio/h136_SamdwichShop_1txts.wav": (
+            "ce03adf63f13df6bb6dd3ccaba9a13de0d1bc0ea66268214e1c8e84dcd64e504"
+        ),
+        "Audio/h213_SubwayStation_CentralSquareCambridge_1txts.wav": (
+            "e7abf49e40312800a377a1be795074787e5a7d3900e15df02f43320484085102"
+        ),
+        "Audio/h227_Outside_ParkingLot_1txts.wav": (
+            "d7110ade28722b92e89437a7f285f5d4bdf9f835eaab0bfcc5aa8b816a549c15"
+        ),
+    },
+    committed=False,
+)
+
+DOWNLOADS = (
+    rirdata.Download(
+        "https://mcdermottlab.mit.edu/Reverb/IRMAudio/Audio.zip",
+        {path.split("/")[-1]: path for path in COLLECTION.tables},
+    ),
+)
+
+if __name__ == "__main__":
+    raise SystemExit(rirdata.main_fetch(COLLECTION, DOWNLOADS))

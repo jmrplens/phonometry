@@ -1,0 +1,77 @@
+#  Copyright (c) 2026. Jose Manuel Requena Plens
+"""Download the OpenAIR responses the local tests read.
+
+From the University of York file server behind OpenAIR
+(``webfiles.york.ac.uk/OPENAIR/IRs/<space>/``), into
+``tests/data-local/openair/`` beside the spaces ``tests/data/rir/openair``
+is built from, checking each file against its SHA-256 below: two responses
+each of the Dixon Studio Theatre and the Usina del Arte, which OpenAIR once
+licensed CC BY-NC-SA 3.0 and with a CC BY-SA 3.0 badge beside CC BY 4.0,
+and of the Live Room of the Physics and Electronic Engineering buildings,
+which has no licence at all. None is committed; see the README.
+
+    python -I tests/data/rir/openair-local/fetch.py [--verify] [--dest DIR]
+"""
+
+from __future__ import annotations
+
+import pathlib
+import sys
+import urllib.parse
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+
+import rirdata
+
+COLLECTION = rirdata.Collection(
+    folder="openair-local",
+    directory="openair",
+    licence="LicenseRef-OpenAIR-not-redistributed",
+    recordings=(),
+    tables={
+        "extracted/dixon-studio-theatre-university-york/dixon-studio-theatre-university-york/dixon-studio-theatre-university-york/b-format/r1_rir_bformat.wav": (
+            "c8291a400c8c46f470dd2960fcaec09d56ac3c5ec3b9fb91059265200fd967e2"
+        ),
+        "extracted/dixon-studio-theatre-university-york/dixon-studio-theatre-university-york/dixon-studio-theatre-university-york/b-format/r3_rir_bformat.wav": (
+            "6ec536726ced62837d435b20ad6926d4973d5ddd5e222bc1892d1c29ed446011"
+        ),
+        "extracted/usina-del-arte-symphony-hall/usina-del-arte-symphony-hall/usina-del-arte-symphony-hall/mono/ir_posic2-pb.wav": (
+            "fd9edf5eaebcfea7de855bd866f1dc4ae0fac7d64bcd40f7adf27a9bd6331600"
+        ),
+        "extracted/usina-del-arte-symphony-hall/usina-del-arte-symphony-hall/usina-del-arte-symphony-hall/mono/ir_stage_-_sfdc.wav": (
+            "63b808070d7d70d22b1606de2a942a719090dd0d5667e457f723daa71410f2de"
+        ),
+        "extracted/LiveRoom_PEEB/B-Format/S1R1_LiveRoom_IR_1.wav": (
+            "7f78c729b373b775b0831ae969bcef00f4f00bbacf0bc8d1273dafacaa3a8836"
+        ),
+        "extracted/LiveRoom_PEEB/B-Format/S2R3_LiveRoom_IR_1.wav": (
+            "f8b9722e28b42c539841ea9b4d2178aecab0556f713d320c7ea569628a3b287c"
+        ),
+    },
+    committed=False,
+)
+
+_SERVER = "https://webfiles.york.ac.uk/OPENAIR/IRs/"
+#: The server's folder of each space, by the folder the deposit keeps it in.
+_FOLDERS = {
+    "dixon-studio-theatre-university-york": "dixon-studio-theatre-university-york/",
+    "usina-del-arte-symphony-hall": "usina-del-arte-symphony-hall/",
+    "LiveRoom_PEEB": urllib.parse.quote(
+        "Live Room (Physics and Electronic Engineering Buildings)/"
+    ),
+}
+
+
+def _url(path: str) -> str:
+    """Where the server keeps the file of ``path``, one file at a time."""
+    space = path.split("/")[1]
+    inner = "/".join(path.split("/")[-2:])
+    return _SERVER + _FOLDERS[space] + urllib.parse.quote(inner)
+
+
+DOWNLOADS = tuple(
+    rirdata.Download(_url(path), {"": path}) for path in COLLECTION.tables
+)
+
+if __name__ == "__main__":
+    raise SystemExit(rirdata.main_fetch(COLLECTION, DOWNLOADS))

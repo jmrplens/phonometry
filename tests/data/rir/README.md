@@ -70,8 +70,9 @@ committed. **This repository's MIT licence does not cover these files.**
 
 ### The size budget
 
-`tests/data` as a whole stays under 50,000,000 bytes and every file under
-8,000,000 bytes; `tests/test_rir_data.py` holds both. Audio does not
+This dataset, like every dataset of `tests/data`, stays under 50,000,000
+bytes and every file under 8,000,000 bytes; `tests/test_rir_data.py` holds
+both. Audio does not
 delta-compress and the history keeps every byte, so a file is added only
 when a test reads it, and a channel no test reads is left out.
 

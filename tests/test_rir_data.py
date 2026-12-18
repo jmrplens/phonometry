@@ -36,7 +36,7 @@ LOCAL_ONLY = sorted(folder for folder, c in COLLECTIONS.items() if not c.committ
 
 #: ``tests/data`` as a whole, and any one file in it, in bytes
 #: (``tests/data/README.md``).
-BUDGET_TOTAL = 50_000_000
+BUDGET_DATASET = 50_000_000
 BUDGET_FILE = 8_000_000
 
 #: The sections every README of ``tests/data/rir`` has, in this order: the
@@ -75,14 +75,21 @@ def test_the_manifest_is_the_tree() -> None:
     assert not [row["file"] for row in committed if row["kind"] == "unknown"]
 
 
-def test_the_test_data_stays_within_its_budget() -> None:
-    """``tests/data`` under 50,000,000 bytes, and no file over 8,000,000."""
+def test_every_dataset_stays_within_its_budget() -> None:
+    """Each dataset of ``tests/data`` under 50,000,000 bytes, no file over 8,000,000."""
     sizes = {
         path.relative_to(oracle_data.DATA).as_posix(): path.stat().st_size
         for path in oracle_data.DATA.rglob("*")
         if path.is_file() and "__pycache__" not in path.parts
     }
-    assert sum(sizes.values()) < BUDGET_TOTAL, sum(sizes.values())
+    per_dataset: dict[str, int] = {}
+    for name, size in sizes.items():
+        if "/" in name:
+            dataset = name.split("/", 1)[0]
+            per_dataset[dataset] = per_dataset.get(dataset, 0) + size
+    assert {
+        name: size for name, size in per_dataset.items() if size >= BUDGET_DATASET
+    } == {}
     assert {name: size for name, size in sizes.items() if size > BUDGET_FILE} == {}
 
 

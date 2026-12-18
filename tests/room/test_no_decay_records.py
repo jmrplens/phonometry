@@ -2929,6 +2929,26 @@ def test_a_band_that_sounds_again_after_its_decay_reads_the_decay(
             assert float(getattr(result, field)[band]) == pytest.approx(1.5, rel=0.05)
 
 
+@pytest.mark.parametrize("later_db", [-50.0, -40.0])
+def test_the_onset_the_analysis_finds_given_changes_nothing(later_db: float) -> None:
+    """A record read from the start of its direct sound, given or found.
+
+    The noise before that start is the background its decay meets, whoever
+    says where it starts. Read from a start its authors gave with no
+    background, a gallery position of a chapel ran its lines at 500 Hz and
+    630 Hz through a sound that rose after their decay: T20 at 630 Hz read
+    4.79 s and T30 at 500 Hz and 630 Hz none, where its authors read
+    4.44 s, 4.48 s and 4.45 s; with the noise before that start, 4.52 s,
+    4.61 s and 4.67 s.
+    """
+    x = treble_sounds_again(later_db)
+    found = _decay.broadband_onset(x, FS)
+    assert math.isfinite(found.snr)
+    result, _ = analysed(x, OCTAVES)
+    given, _ = analysed(x, OCTAVES, onset_time_s=found.index / FS)
+    assert_same(given, result)
+
+
 def band_sounds_at_the_end(later_db: float) -> np.ndarray:
     """T = 1 s, a burst at 3 s, and 0.5 s of the 1 kHz octave from 4.4 s on.
 

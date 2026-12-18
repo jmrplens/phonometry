@@ -265,7 +265,11 @@ def test_a_response_shorter_than_the_standard_asks_is_advised() -> None:
     """
     whole = _decay_ir(2.0, FS)
     full = speech.sti_from_impulse_response(whole, FS)
-    with pytest.warns(STIWarning, match=r"lasts 0\.30 s, .* at least 1\.6 s .*6\.2 b"):
+    with pytest.warns(
+        STIWarning,
+        match=r"lasts 0\.3 s \(14400 samples, 76800 needed\), .* at least 1\.6 s "
+        r".*6\.2 b",
+    ):
         cut = speech.sti_from_impulse_response(whole[: int(0.3 * FS)], FS)
     assert cut.sti > full.sti + 0.06
 
@@ -285,19 +289,11 @@ def test_the_stipa_ir_is_the_index_of_the_table_b1_frequencies() -> None:
 
     The full matrix and the expected index both come from Equation (C.3),
     the index at the frequencies the table prints, for bands that decay at
-    different rates. The 6.25 Hz of the 2 kHz band is read at 6.3 Hz, which
-    is worth 0.0002 here; any one frequency read one column off its place
+    different rates. A matrix given by hand holds no 6.25 Hz, and the 2 kHz
+    band is read at 6.3 Hz, which is worth 0.0002 here; any one frequency read one column off its place
     moves the index by 0.0004 or more.
     """
-    table_b1 = (
-        (1.60, 8.00),
-        (1.00, 5.00),
-        (0.63, 3.15),
-        (2.00, 10.0),
-        (1.25, 6.25),
-        (0.80, 4.00),
-        (2.50, 12.5),
-    )
+    table_b1 = _TABLE_B1
     decays = np.array([8.0, 7.0, 6.0, 5.0, 4.0, 3.0, 2.0])
 
     def transfer(frequencies: np.ndarray, rt60: float) -> np.ndarray:
@@ -316,6 +312,60 @@ def test_the_stipa_ir_is_the_index_of_the_table_b1_frequencies() -> None:
     assert full.stipa_ir == pytest.approx(expected, abs=2.5e-4)
     # The fourteen frequencies of the full method give another index.
     assert abs(expected - full.sti) > 0.001
+
+
+_TABLE_B1 = (
+    (1.60, 8.00),
+    (1.00, 5.00),
+    (0.63, 3.15),
+    (2.00, 10.0),
+    (1.25, 6.25),
+    (0.80, 4.00),
+    (2.50, 12.5),
+)
+
+
+def _schroeder_index(rt60: float) -> float:
+    """The index of the Table B.1 pairs under one decay, Equation (C.3)."""
+    x = 2.0 * np.pi * np.array(_TABLE_B1) * rt60 / math.log(1.0e6)
+    m = 1.0 / np.sqrt(1.0 + x**2)
+    snr = np.clip(10.0 * np.log10(m / (1.0 - m)), -15.0, 15.0)
+    mti = np.mean((snr + 15.0) / 30.0, axis=1)
+    return float(
+        np.dot(_ALPHA_MALE, mti) - np.dot(_BETA_MALE, np.sqrt(mti[:-1] * mti[1:]))
+    )
+
+
+@pytest.mark.parametrize("rt60", [0.5, 1.0, 2.0])
+def test_the_stipa_ir_of_a_response_reads_6_25_hz(rt60: float) -> None:
+    """The 2 kHz band of Table B.1 is read at 6.25 Hz, not at the 6.3 Hz of
+    the full method.
+
+    One carrier per band at its centre, under the decay of Equation (C.2).
+    The index comes within 0.0001 of Equation (C.3) at the printed
+    frequencies; read at 6.3 Hz it was 0.0002 to 0.0003 low.
+    """
+    t = np.arange(int(max(1.2 * rt60, 1.6) * FS)) / FS
+    centres = (125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0)
+    ir = sum(np.sin(2.0 * np.pi * c * t) for c in centres) * 1000.0 ** (-t / rt60)
+    res = speech.sti_from_impulse_response(ir, FS)
+    assert res.stipa_ir == pytest.approx(_schroeder_index(rt60), abs=1e-4)
+
+
+def test_the_stipa_ir_moves_to_other_levels_with_its_matrix() -> None:
+    """Annex M moves the 6.25 Hz of the 2 kHz band as it moves the matrix."""
+    ir = _decay_ir(1.0, FS)
+    quiet = np.full(_NUM_BANDS, 60.0)
+    loud = np.array([66.0, 64.0, 62.0, 58.0, 55.0, 52.0, 48.0])
+    noise = np.array([50.0, 46.0, 42.0, 38.0, 34.0, 30.0, 26.0])
+    measured = speech.sti_from_impulse_response(ir, FS, levels=quiet)
+    direct = speech.sti_from_impulse_response(ir, FS, levels=loud, ambient=noise)
+    moved = measured.adjusted_for_levels(
+        operational_levels=loud, operational_ambient=noise
+    )
+    assert direct.stipa_ir is not None
+    assert moved.stipa_ir == pytest.approx(direct.stipa_ir, abs=1e-12)
+    assert moved.sti == pytest.approx(direct.sti, abs=1e-12)
 
 
 def test_the_stipa_ir_carries_the_corrections_of_its_matrix() -> None:
@@ -538,8 +588,8 @@ def test_modulation_depth_of_the_indirect_method(fs: float) -> None:
     octave band". The standard allows an error of 0.05 on any m.
 
     Measured worst error 0.0094 at both rates, at 0.125 s in the 125 Hz band;
-    0.0010 or less from 0.25 s up. Each record is 1.2 RT60 long, 72 dB of
-    decay, and 1.6 s at the least.
+    0.0010 or less from 0.25 s up. Each record is 1.2 RT60 long, and no
+    shorter than the 1.6 s the method asks for (72 dB of decay or more).
     """
     worst = 0.0
     for rt60 in (0.125, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0):

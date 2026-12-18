@@ -430,7 +430,9 @@ An impulse response also gives the index that the two modulation frequencies
 per band of STIPA would give, and IEC 60268-16:2020 (Annex B, B.1) gives it a
 name of its own: "If the indirect method is used to derive a STIPA result, it
 shall be referred to as STIPA(IR)". It is the `stipa_ir` of the result, read
-from the same matrix as `sti` and with the same corrections:
+from the same response as `sti`, at the frequencies of Table B.1 (the 6.25 Hz
+of the 2 kHz band is not among the fourteen of the full method), and with the
+same corrections:
 
 ```python
 res = speech.sti_from_impulse_response(hall, fs)

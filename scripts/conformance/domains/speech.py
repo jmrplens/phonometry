@@ -614,8 +614,8 @@ def _chk_sti_indirect_m_values() -> Outcome:
     # each octave band", against Equation (C.3): "The absolute value of the
     # error between the derived and the theoretical m-value shall not exceed
     # 0,05". One carrier per record, as Equation (C.2) is one function per
-    # band: 49 records of 1.2 RT60, 72 dB of decay, and of the 1.6 s the
-    # method asks for at the least, and 14 m-values of each.
+    # band: 49 records, each 1.2 RT60 long, and no shorter than the 1.6 s the
+    # method asks for (72 dB of decay or more), and 14 m-values of each.
     # The worst of the 686 is the 12.5 Hz value of the 125 Hz band at
     # 0.125 s, 0.0094; from 0.25 s up none is 0.0011 off.
     worst = 0.0

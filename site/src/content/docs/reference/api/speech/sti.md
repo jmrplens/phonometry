@@ -527,8 +527,8 @@ optional verdict row and a footer with the fixed disclaimer.
 STIPA(IR): the STIPA an impulse response predicts.
 
 The two modulation frequencies per octave band of the STIPA method
-(Table B.1) are read from the fourteen of `mtf` and taken to an
-index as `sti` is, with the corrections the matrix already carries.
+(Table B.1) are read from the impulse response, with the corrections
+`mtf` carries, and taken to an index as `sti` is.
 IEC 60268-16:2020, B.1 (printed p. 57) names the value: "If the
 indirect method is used to derive a STIPA result, it shall be referred
 to as STIPA(IR)" (Ed.4 6.1 says the same), so report it under that
@@ -537,9 +537,12 @@ useful to predict the deviation between STIPA and Full STI measurement
 results", which is `stipa_ir - sti`. The index to rate a room by
 from its impulse response is `sti`.
 
-The 6.25 Hz of the 2 kHz band is read at the 6.3 Hz of the full
-method, which moves the value by 0.0012 or less on decaying noise
-with reverberation times from 0.2 s to 8 s.
+Thirteen of them are columns of `mtf`; the 6.25 Hz of the 2 kHz
+band is not among the fourteen, and a result read from an impulse
+response holds it apart. A matrix passed by hand to
+[`sti_adjusted_for_levels`](/reference/api/speech/sti/#sti_adjusted_for_levels) does not, and its value reads that
+frequency at the 6.3 Hz of the full method, which moves it by 0.0012
+or less on decaying noise with reverberation times from 0.2 s to 8 s.
 
 `None` when the matrix does not hold the fourteen frequencies of
 the full method, as that of [`stipa`](/reference/api/speech/sti/#stipa) does not: that result is a

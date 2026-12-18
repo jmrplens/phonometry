@@ -507,8 +507,9 @@ de conformidad.
 Una respuesta al impulso da también el índice que darían las dos frecuencias de
 modulación por banda del STIPA, y la IEC 60268-16:2020 (Anexo B, apartado B.1)
 le pone un nombre propio: un resultado STIPA obtenido por el método indirecto se
-llama STIPA(IR). Es el `stipa_ir` del resultado, leído de la misma matriz que
-`sti` y con las mismas correcciones:
+llama STIPA(IR). Es el `stipa_ir` del resultado, leído de la misma respuesta
+que `sti`, a las frecuencias de la Tabla B.1 (los 6,25 Hz de la banda de 2 kHz
+no están entre las catorce del método completo), y con las mismas correcciones:
 
 ```python
 res = speech.sti_from_impulse_response(hall, fs)

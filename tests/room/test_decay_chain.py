@@ -435,21 +435,48 @@ def test_a_sliver_of_a_decay_gives_no_decay_line() -> None:
     [((99.0, 101.0), 3), ((990.0, 1010.0), 1), (None, 1)],
     ids=["100 Hz third", "1 kHz octave", "broadband"],
 )
-def test_zeros_after_the_record_change_nothing(
+def test_zeros_after_the_record_change_nothing_but_its_tail(
     limits: tuple[float, float] | None, fraction: int
 ) -> None:
     """Zeros after the last sample are digital silence, not background noise.
 
-    Invariance: the record and the record followed by 3 s of zeros give the
-    same result. Version 4.1.0 read the zeros as noise and reported an
-    infinite dynamic range.
+    Version 4.1.0 read the zeros as noise and reported an infinite dynamic
+    range. Invariance, every field to the bit: 15 zeros after the record
+    change nothing, and 16 give what 3 s of them give.
+
+    At least 16 zeros also say that the record was recorded whole, so its
+    C50, C80, D50 and Ts are those of its samples, without the tail that
+    continues the decay line past the last one; every other field is the
+    record's to the bit. This record decays to its last sample, and that
+    tail lies some 180 dB under the energy of each band (measured: 179.7 dB
+    to 180.6 dB). It is under half a step of the late energies, so C and D
+    keep every bit. Its first moment, at some 3 s against a centre time
+    under 0.1 s, is under one step of the first moment of the band (three
+    quarters of one in the 100 Hz third, measured). Ts can then move by that
+    step carried through the division, ``ts * eps``, and by the rounding of
+    the quotient, one step of ``ts``. Whether it moves depends on how the
+    platform rounds the sums: by one step on the Linux and macOS runners of
+    the CI, and without the AVX2 kernels of numpy, by none with them.
     """
     ir = decaying_noise(1.0, 3.0, 1, pre_s=0.02)
-    padded = np.concatenate([ir, np.zeros(3 * FS)])
+
+    def padded(zeros: int) -> room.RoomAcousticsResult:
+        record = np.concatenate([ir, np.zeros(zeros)])
+        return room.room_parameters(record, FS, limits=limits, fraction=fraction)
+
     result = room.room_parameters(ir, FS, limits=limits, fraction=fraction)
-    assert_same(
-        room.room_parameters(padded, FS, limits=limits, fraction=fraction), result
-    )
+    assert_same(padded(15), result)
+    whole = padded(3 * FS)
+    assert_same(padded(16), whole)
+    for field in dataclasses.fields(whole):
+        if field.name != "ts":
+            assert_same(
+                getattr(whole, field.name),
+                getattr(result, field.name),
+                f"result.{field.name}",
+            )
+    step = result.ts * np.finfo(np.float64).eps + np.spacing(result.ts)
+    assert np.all(np.abs(whole.ts - result.ts) <= step)
     assert np.all(np.isfinite(result.dynamic_range))
 
 

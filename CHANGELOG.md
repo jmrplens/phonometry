@@ -535,7 +535,10 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   high-pass filter of an interface, of the second order at 5 Hz or the
   eighth at 20 Hz, with the burst 0.3 s later, before what the click
   rings has met a background 90 dB under it, which read EDT 28 s to 42 s
-  and T20 0.042 s to 0.044 s. Nor does a
+  and T20 0.042 s to 0.044 s; nor a response of T = 0.6 s followed, 0.1 s
+  after it has fallen 60 dB and before it has met a background 90 dB
+  down, by that burst as loud or 10 dB louder, which read EDT 135 s and
+  146 s and T20 0.042 s. Nor does a
   response too weak to offer a line of its own,
   8 orders of image sources 35 dB over their background, followed 0.3 s to
   1.2 s later by that burst 15 dB louder, which read EDT 23 s to 278 s;
@@ -605,12 +608,12 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   low edge, as a direct sound, a reverberation of T = 0.4 s under 250 Hz
   that holds a tenth of its energy and, 0.3 s after that has fallen 60 dB,
   a decay of T = 1 s as loud show over a background 70 dB down, reading
-  broadband EDT 10.3 s, T20 1.00 s and T30 1.00 s, flagged valid, as 22 of
-  216 such records do, with a broadband EDT of 3.5 s to 145 s, over 100 s
-  in 2 of them; clicks heard through a measuring chain 30 ms apart
+  broadband EDT 10.3 s, T20 1.00 s and T30 1.00 s, flagged valid, as 19 of
+  216 such records do, with a broadband EDT of 3.5 s to 15.7 s; clicks
+  heard through a measuring chain 30 ms apart
   or closer, over a background 80 dB or more under them, are not told
   from a decay, because the ringing of the octave filter fills the time
-  between them at 1 kHz, as 50 of 240 trains of uneven clicks through
+  between them at 1 kHz, as 48 of 240 trains of uneven clicks through
   four chains show, four clicks 15 ms apart through a 40 Hz to 16 kHz
   band-pass over a background 90 dB down reading broadband EDT 0.78 s,
   T20 1.29 s and T30 0.089 s; a hall measured through a chain

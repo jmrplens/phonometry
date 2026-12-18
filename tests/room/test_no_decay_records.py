@@ -2473,7 +2473,7 @@ def test_a_reverberation_under_the_octave_at_1_khz_is_no_ring() -> None:
         "apart or closer, over a background 80 dB or more under them. The "
         "octave filter rings before each click, run backwards, and over such a "
         "background that fills the octave at 1 kHz between the clicks, which "
-        "are then no arrivals alone there: 50 of 240 trains of clicks every "
+        "are then no arrivals alone there: 48 of 240 trains of clicks every "
         "7 ms to 60 ms, held 50 ms to 300 ms, through four chains, read decay "
         "times flagged valid, none of those 60 ms apart and one over a "
         "background 60 dB down. Four clicks 15 ms apart through the 40 Hz to "
@@ -2729,6 +2729,46 @@ def test_a_burst_before_the_ring_of_a_click_has_met_the_background_sounds_again(
     T20 of 0.042 s to 0.044 s, flagged valid, as 4.1.0 did.
     """
     x = click_ring_burst(low, order, later_db)
+    for analysis in (OCTAVES, BROADBAND):
+        result, advisories = analysed(x, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, RESOUNDS), advisories
+
+
+def response_then_burst_before_the_floor(later_db: float) -> np.ndarray:
+    """A response of T = 0.6 s, then the 30 ms burst 0.1 s after it has fallen 60 dB.
+
+    The burst as loud as the direct sound or ``later_db`` over it, over a
+    background 90 dB under the direct sound, which the response has not
+    met when the burst starts.
+    """
+    first = response(t60=0.6, seconds=PRE / FS + 0.72, dr_db=0.0, gap_ms=3.0, seed=61)
+    burst = noise_burst(30.0)
+    seconds = PRE / FS + 1.33
+    x = train(first[PRE:], [(0.0, 1.0)], seconds) + train(
+        burst / np.max(np.abs(burst)) * 10.0 ** (later_db / 20.0),
+        [(0.7, 1.0)],
+        seconds,
+    )
+    return x + white(x.size, 1e-9, 19)
+
+
+@pytest.mark.parametrize("later_db", [0.0, 10.0])
+def test_a_burst_before_a_response_has_met_the_background_sounds_again(
+    later_db: float,
+) -> None:
+    """A burst 0.7 s after a direct sound is no reverberation of that response.
+
+    The response falls 60 dB in 0.6 s and, over a background 90 dB down,
+    has not met it 0.1 s later, when the burst starts: one stretch of the
+    broadband response holds both, and its maximum is the burst's. What
+    the stretch holds before it rises is an earlier stretch of the burst,
+    which falls 60 dB in 42 ms and reaches its maximum 0.7 s after the
+    direct sound: the record sounds again. It read as a decay that stops,
+    with a broadband early decay time of 135 s and 145 s and T20 of
+    0.042 s, flagged valid; 4.1.0 read 135 s and 146 s, and that T20.
+    """
+    x = response_then_burst_before_the_floor(later_db)
     for analysis in (OCTAVES, BROADBAND):
         result, advisories = analysed(x, analysis)
         assert np.all(np.isnan(decay_times(result)))

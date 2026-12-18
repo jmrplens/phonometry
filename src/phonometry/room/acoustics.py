@@ -1673,14 +1673,16 @@ def room_parameters(
       click followed 0.3 s or 1.2 s later by a burst that falls 60 dB in
       42 ms, as loud as it or 15 dB louder, reads no decay time, through
       a measuring chain or not, whether what the click rings through it
-      has met the background before the burst or not, and a start found
-      on an artefact more than a reverberation time before the response
+      has met the background before the burst or not; nor does a
+      response of T = 0.6 s that the burst follows 0.7 s after its direct
+      sound, before it has met a background 90 dB down. A start found on
+      an artefact more than a reverberation time before the response
       makes the record sound again; within that time the decay is taken
       for the reverberation of the arrival, as that of a hall is, and a
       click and 0.9 s later a decay of T = 1 s read T20 1.00 s and an
       early decay time of 15.5 s. The direct sound of a hall is no such
-      earlier sound,
-      nor a decay its reverberation sounds again after: the measuring
+      earlier sound, nor a decay its reverberation sounds again after: the
+      measuring
       chain leaves it ringing at the edges of the band it passes, 60 dB
       in 72 ms for the 40 Hz edge of a band-pass of the fourth order and
       in 0.28 s to 0.31 s for the high-pass filter of an interface at

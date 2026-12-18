@@ -143,6 +143,57 @@
   --ph-chip-muted-fill: var(--sl-color-gray-6);
 }
 
+/* -------------------------------------------------------------- *
+ * Print, from either theme.
+ *
+ * Paper is white and a browser drops the page's grounds when it prints,
+ * so a page printed from the dark theme came out in its light-grey text on
+ * white: the table of a conformance page at 1.6:1. Printed, every page takes
+ * the light theme's text, rule and accent colours, whichever theme it was
+ * read in. The values are the light theme's above, restated because a media
+ * query cannot borrow a selector's declarations.
+ * -------------------------------------------------------------- */
+@media print {
+  :root:not([data-theme='light']) {
+    color-scheme: light;
+
+    --sl-color-white: #12181c;
+    --sl-color-gray-1: #1c242a;
+    --sl-color-gray-2: #333e46;
+    --sl-color-gray-3: #55616a;
+    --sl-color-gray-4: #7d8991;
+    --sl-color-gray-5: #c3ccd2;
+    --sl-color-gray-6: #e7edf1;
+    --sl-color-gray-7: #f3f7f9;
+    --sl-color-black: #ffffff;
+
+    --sl-color-accent-low: #d8eef6;
+    --sl-color-accent: #0a6f8c;
+    --sl-color-accent-high: #064a5e;
+
+    --sl-color-bg: var(--sl-color-black);
+    --sl-color-bg-nav: #f3f7f9;
+    --sl-color-bg-sidebar: var(--sl-color-bg);
+    --sl-color-bg-inline-code: var(--sl-color-gray-6);
+    --sl-color-hairline-light: var(--sl-color-gray-6);
+    --sl-color-hairline: #dbe4e9;
+    --sl-color-hairline-shade: var(--sl-color-gray-6);
+
+    --ph-surface: #f4f8fa;
+    --ph-surface-raised: #ffffff;
+    --ph-border: #dbe4e9;
+    --ph-border-strong: #b9c6ce;
+    --ph-accent-soft: #e4f2f7;
+    --ph-accent-ink: #064a5e;
+    --ph-mark: #0a6f8c;
+    --ph-chip-standard-ink: var(--sl-color-accent);
+    --ph-chip-standard-line: #4994b0;
+    --ph-chip-named-ink: #865a1f;
+    --ph-chip-named-line: #aa804e;
+    --ph-chip-named-fill: #f7eee4;
+  }
+}
+
 /* ------------------------------------------------------------------ *
  * Shared identity.
  *

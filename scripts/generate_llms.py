@@ -173,8 +173,9 @@ UPGRADING_TITLE = "Upgrading from 3.3 to 4.0"
 #: The glossary page, which has a shard of its own (see :func:`_shard_plan`).
 GLOSSARY_ROUTE = "reference/glossary"
 
-#: The conformance report, which has a shard of its own: at more than 400 kB
-#: it is cut into parts at its sections, one per domain.
+#: The index of the conformance report, which opens the report's shard; one
+#: page per topic follows it, in the order the index lists them, and the shard
+#: is cut into parts between the pages and at their sections, one per domain.
 CONFORMANCE_ROUTE = "reference/conformance"
 
 #: The index of the errata register, which opens the register's shard.
@@ -1370,8 +1371,13 @@ def _reference_section(shard_files: Mapping[str, tuple[str, ...]]) -> list[str]:
         "",
         _site_entry("Overview", "reference"),
     ]
+    # Sorted by route, but for the topic pages of the conformance report,
+    # which follow their index in the order it lists them.
+    routes = sorted(filter(_is_reference_page, _dump()))
+    report = [route for route in routes if route.startswith(f"{CONFORMANCE_ROUTE}/")]
+    in_order = iter(_report_topic_order(report))
     lines += [
-        _page_entry(route) for route in sorted(filter(_is_reference_page, _dump()))
+        _page_entry(next(in_order) if route in report else route) for route in routes
     ]
     lines.append("")
     return lines
@@ -2427,6 +2433,21 @@ def _index_order(index: str, members: Iterable[str]) -> list[str]:
     return ordered + [route for route in pool if route not in ordered]
 
 
+def _report_topic_order(routes: Iterable[str]) -> list[str]:
+    """The topic pages of the conformance report in the order its index lists them.
+
+    The index lists them in the order the site lists its topics
+    (site/src/data/topics.mjs, ``conformanceTopicIds``), which is the order
+    of :data:`AREAS`. That order is read from here and not from the links of
+    the index's copy, which links each topic's own copy (``.../index.md``)
+    and so names no page route :func:`_linked` reads.
+    """
+    rank = {topic: position for position, (topic, _label) in enumerate(AREAS)}
+    return sorted(
+        routes, key=lambda route: (rank.get(route.rsplit("/", 1)[1], len(rank)), route)
+    )
+
+
 def _shard_plan() -> list[tuple[str, str, list[str]]]:
     """Every shard as ``(slug, label, routes)``, in the order the index lists them.
 
@@ -2491,6 +2512,9 @@ def _shard_plan() -> list[tuple[str, str, list[str]]]:
     # families, cut between them.
     pages = _dump()
     own = {GLOSSARY_ROUTE, BIBLIOGRAPHY_ROUTE, CONFORMANCE_ROUTE, ERRATA_ROUTE}
+    report_topics = [
+        route for route in carried if route.startswith(f"{CONFORMANCE_ROUTE}/")
+    ]
     reference = [
         route
         for route in carried
@@ -2498,6 +2522,7 @@ def _shard_plan() -> list[tuple[str, str, list[str]]]:
         and not route.startswith("reference/theory")
         and pages[route].kind == "guide"
         and route not in own
+        and route not in report_topics
     ]
     if reference:
         plan.append(("reference", "Reference", reference))
@@ -2505,9 +2530,18 @@ def _shard_plan() -> list[tuple[str, str, list[str]]]:
         plan.append(("bibliography", "Bibliography", [BIBLIOGRAPHY_ROUTE]))
     if GLOSSARY_ROUTE in carried:
         plan.append(("glossary", "Glossary of quantities", [GLOSSARY_ROUTE]))
-    if CONFORMANCE_ROUTE in carried:
+    if CONFORMANCE_ROUTE in carried or report_topics:
         plan.append(
-            ("conformance", _page_title(CONFORMANCE_ROUTE), [CONFORMANCE_ROUTE])
+            (
+                "conformance",
+                _page_title(CONFORMANCE_ROUTE)
+                if CONFORMANCE_ROUTE in carried
+                else "Conformance report",
+                [
+                    *([CONFORMANCE_ROUTE] if CONFORMANCE_ROUTE in carried else []),
+                    *_report_topic_order(report_topics),
+                ],
+            )
         )
     families = [route for route in carried if pages[route].kind == "errata-family"]
     if ERRATA_ROUTE in carried or families:

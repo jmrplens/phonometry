@@ -32,6 +32,7 @@ import { parse } from '../processor.mjs';
 import { REPO_DIR } from '../render.mjs';
 import { render } from './helpers.mjs';
 import { basePath as SITE_BASE, siteUrl as SITE_ORIGIN } from '../../../data/site.mjs';
+import { conformanceSlugs } from '../../../data/topics.mjs';
 
 /** The site's address and base path as a regular expression matches them literally. */
 const escapeRe = (text) => text.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&');
@@ -78,11 +79,12 @@ const source = (title, body) => ['---', `title: ${title}`, `description: What ${
 const page = (route, path = `${route}.md`) => ({ route, path, file: `/x/${path}`, source: `site/src/content/docs/${path}x` });
 
 describe('the pages the edition holds', () => {
-  test('the six English pages left out are the ones the edition stands in for or cannot hold', () => {
+  test('the English pages left out are the ones the edition stands in for or cannot hold', () => {
     assert.deepEqual(Object.keys(EDITION_LEFT_OUT).sort(), [
       'reference',
       'reference/catalogues',
       'reference/conformance',
+      ...conformanceSlugs.toSorted(),
       'reference/errata',
       'reference/reports',
       'start/guides',
@@ -94,7 +96,7 @@ describe('the pages the edition holds', () => {
     for (const route of ['signals/filters/filter-banks', 'signals', 'start/tasks', 'reference/bibliography', 'reference/theory']) {
       assert.ok(inEdition(route), route);
     }
-    for (const route of ['', 'es', 'reference/api', 'reference/api/filters', 'reference/catalogues/solids', 'reference/errata/iec', 'es/signals/levels', 'start/guides']) {
+    for (const route of ['', 'es', 'reference/api', 'reference/api/filters', 'reference/catalogues/solids', 'reference/conformance/buildings', 'reference/errata/iec', 'es/signals/levels', 'start/guides']) {
       assert.ok(!inEdition(route), route || '(the landing page)');
     }
   });
@@ -102,7 +104,12 @@ describe('the pages the edition holds', () => {
   test('the documents of docs/ stand for the pages the edition leaves to them', () => {
     assert.deepEqual(
       { ...EDITION_DOCUMENTS },
-      { 'start/guides': 'README.md', 'reference/conformance': 'CONFORMANCE.md', 'reference/errata': 'ERRATA.md' },
+      {
+        'start/guides': 'README.md',
+        ...Object.fromEntries(conformanceSlugs.map((route) => [route, 'CONFORMANCE.md'])),
+        'reference/conformance': 'CONFORMANCE.md',
+        'reference/errata': 'ERRATA.md',
+      },
     );
   });
 

@@ -761,13 +761,14 @@ function verifiedLines(report, pages) {
 
 /**
  * What a version of the report says that the lines are drawn from: each
- * check's domain and documents, and each domain's title. A commit that
- * changed only values, verdicts or names of checks leaves this as it was,
- * and so every line, and the join is not made again for it.
+ * check's domain and documents, and each domain's title and the topic whose
+ * page its link lands on. A commit that changed only values, verdicts or
+ * names of checks leaves this as it was, and so every line, and the join is
+ * not made again for it.
  */
 const lineSource = (report) =>
   JSON.stringify([
-    (report?.domains ?? []).map((domain) => [domain?.id, domain?.title]),
+    (report?.domains ?? []).map((domain) => [domain?.id, domain?.title, domain?.topic]),
     (report?.checks ?? []).map((check) => [check?.id, check?.domain, check?.reference?.documents]),
   ]);
 

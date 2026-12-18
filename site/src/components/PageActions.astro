@@ -99,7 +99,11 @@ const q = encodeURIComponent(t.prompt);
  * to one element, and a duplicated id is a validation error besides.
  */
 interface Props {
-  variant: 'mobile' | 'sidebar';
+  /**
+   * `inline` is the one in the flow under the title of a page that has no
+   * table of contents, and so no right column to hold the other two.
+   */
+  variant: 'mobile' | 'sidebar' | 'inline';
 }
 const { variant } = Astro.props;
 const menuId = `page-actions-menu-${variant}`;
@@ -108,7 +112,7 @@ const menuId = `page-actions-menu-${variant}`;
 {
   markdownUrl && (
     <div
-      class="page-actions"
+      class:list={['page-actions', variant === 'inline' && 'page-actions-inline']}
       data-markdown={markdownUrl}
       data-copied={t.copied}
       data-failed={t.failed}
@@ -342,6 +346,22 @@ const menuId = `page-actions-menu-${variant}`;
     height: 1px;
     margin: 0.25rem;
     background: var(--sl-color-gray-5);
+  }
+
+  /* Under the title of a page without a table of contents, at every width:
+     a single row sized to its text, as on a phone. */
+  .page-actions-inline {
+    margin-block: 0.75rem 0;
+  }
+  .page-actions-inline .page-actions-split {
+    width: fit-content;
+  }
+  .page-actions-inline .page-action-copy {
+    flex: 0 0 auto;
+  }
+  .page-actions-inline .page-actions-menu {
+    inset-inline: 0 auto;
+    min-width: 12rem;
   }
 
   /* Under the sticky mobile table of contents the actions are a single row in

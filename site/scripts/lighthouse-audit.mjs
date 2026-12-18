@@ -28,8 +28,9 @@ const BASE = basePath;
 
 // A deliberate sample, not the whole site: the two locale homes, the hub and
 // content shapes that exist (splash, guide with math and figures, the
-// heaviest guide, an API page, the conformance table) so a regression in any
-// page template shows up without auditing 450 URLs.
+// heaviest guide, an API page, the conformance index and its heaviest topic
+// page) so a regression in any page template shows up without auditing 450
+// URLs.
 const AUDIT_PATHS = [
   `${BASE}/`,
   `${BASE}/es/`,
@@ -39,6 +40,7 @@ const AUDIT_PATHS = [
   `${BASE}/buildings/insulation/insulation-field/`,
   `${BASE}/reference/api/signals/levels/`,
   `${BASE}/reference/conformance/`,
+  `${BASE}/reference/conformance/devices/`,
 ];
 
 const isDesktop = process.argv.includes("--desktop");

@@ -722,8 +722,8 @@ test('a commit to the report moves a page only once the line is drawn, and only 
 		...extra,
 		reference: { documents: [{ kind: 'standard', designation, edition }] },
 	});
-	const report = (checks, titles = { d: 'Domain D', e: 'Domain E' }) =>
-		`${JSON.stringify({ domains: Object.entries(titles).map(([id, title]) => ({ id, title })), checks }, null, 1)}\n`;
+	const report = (checks, titles = { d: 'Domain D', e: 'Domain E' }, topics = {}) =>
+		`${JSON.stringify({ domains: Object.entries(titles).map(([id, title]) => ({ id, title, ...(topics[id] ? { topic: topics[id] } : {}) })), checks }, null, 1)}\n`;
 	const one = check('d/1', 'd', 'ISO 1', '2000');
 	const two = check('e/1', 'e', 'ISO 2', '2010');
 	repo.write('a.mdx', cites(standard('ISO 1:2000', 2000)));
@@ -742,13 +742,18 @@ test('a commit to the report moves a page only once the line is drawn, and only 
 	repo.commit(5, 'a value changes: no line does');
 	repo.writeFile('docs/report.json', report([one, check('d/2', 'd', 'ISO 1', '2000', { computed: 1 }), two, three], { d: 'Renamed D', e: 'Domain E' }));
 	repo.commit(6, "a's domain is renamed: a's line names it");
+	const renamed = [one, check('d/2', 'd', 'ISO 1', '2000', { computed: 1 }), two, three];
+	repo.writeFile('docs/report.json', report(renamed, { d: 'Renamed D', e: 'Domain E' }, { d: 'signals' }));
+	repo.commit(7, "a's domain is filed under a topic: a's line links the topic's page");
+	repo.writeFile('docs/report.json', report(renamed, { d: 'Renamed D', e: 'Domain E' }, { d: 'filters' }));
+	repo.commit(8, "a's domain moves to another topic, nothing else changes: a's line links that topic's page");
 	repo.sources({
 		pages: ['site/src/content/docs/'],
 		counts: { verifiedBy: { report: 'docs/report.json', drawnBy: 'site/src/components/VerifiedBy.astro' } },
 	});
-	repo.commit(7, 'the list, for the clone below');
+	repo.commit(9, 'the list, for the clone below');
 	const dates = await repo.dates();
-	assert.equal(day(dates, 'a.mdx'), '2026-01-06', 'the commit that renamed the domain its line links');
+	assert.equal(day(dates, 'a.mdx'), '2026-01-08', 'the commit that moved the domain its line links to another topic');
 	assert.equal(day(dates, 'b.mdx'), '2026-01-04', 'the commit that added a check of its standard, and not the later ones');
 	assert.equal(day(dates, 'c.mdx'), '2026-01-01', 'a page with no line');
 
@@ -760,7 +765,7 @@ test('a commit to the report moves a page only once the line is drawn, and only 
 	const ran = spawnSync('git', ['clone', '-q', '--filter=blob:none', `file://${repo.work}`, clone], { env: repo.env, encoding: 'utf8' });
 	assert.equal(ran.status, 0, ran.stderr);
 	const fromClone = await loadContentDates({ siteRoot: join(clone, 'site') });
-	assert.equal(day(fromClone, 'a.mdx'), '2026-01-06');
+	assert.equal(day(fromClone, 'a.mdx'), '2026-01-08');
 	assert.equal(day(fromClone, 'b.mdx'), '2026-01-04');
 });
 

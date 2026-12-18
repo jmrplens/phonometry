@@ -4,31 +4,32 @@ description: "Informe numérico de conformidad, regenerado y exigido en CI: cada
 ---
 
 import Conformance from '../../../../components/Conformance.astro';
+import ConformanceRouter from '../../../../components/ConformanceRouter.astro';
 
-El activo diferencial de phonometry no es la lista de funcionalidades sino la
-prueba que hay detrás: cada métrica se implementa a partir del texto de la
-norma que la rige, y un **informe numérico de conformidad** fija cada
-comprobación a una norma, un apartado o tabla, el valor esperado normativo y
-el valor que la biblioteca calcula realmente, con la desviación y un veredicto
-de cumple/no cumple.
+<ConformanceRouter lang="es" />
 
-El informe es un documento autogenerado que la CI regenera en **cada pull
-request** (la compilación falla si se desincroniza del código), de modo que
-siempre está en sincronía con el código que documenta este sitio. Cada fila de
-aquí abajo se compone en tiempo de compilación a partir de
-[`docs/conformance.json`](https://github.com/jmrplens/phonometry/blob/main/docs/conformance.json),
-el documento que escriben las propias comprobaciones; las mismas filas en forma
-de tabla plana están en
+Cada método de phonometry sale del texto de su norma o, si ninguna lo rige,
+de la fuente primaria publicada que sigue, y este informe fija cada
+comprobación a ese documento, un apartado o tabla, el valor esperado y el que
+calcula la biblioteca, con la desviación y un veredicto. La CI lo regenera en
+cada pull request desde
+[`docs/conformance.json`](https://github.com/jmrplens/phonometry/blob/main/docs/conformance.json)
+y falla si se desincroniza del código; la tabla plana está en
 [`docs/CONFORMANCE.md`](https://github.com/jmrplens/phonometry/blob/main/docs/CONFORMANCE.md).
 
-:::note
-Los encabezados de columna, los veredictos y los controles de filtrado están
-traducidos. Las designaciones de norma, los apartados, las magnitudes y las
-unidades no: son identificadores, salen del registro de comprobaciones tal cual
-se ejecuta y traducirlos rompería la correspondencia con el documento citado.
-Por eso la copia en texto plano de las filas, la que sirve para leerlas de una
-sola vez, es la de la [página en inglés](/reference/conformance/).
-:::
+<Conformance lang="es" part="summary" />
+
+## Comprobaciones por tema
+
+<Conformance lang="es" part="topics" />
+
+## Las más cercanas a su límite publicado
+
+<Conformance lang="es" part="closest" />
+
+## Clases de filtro y ponderaciones frecuenciales
+
+<Conformance lang="es" part="panels" />
 
 ## Cómo leerlo
 
@@ -73,12 +74,27 @@ sola vez, es la de la [página en inglés](/reference/conformance/).
   exactamente. Una fila que juzga la fracción que gasta la peor celda de su
   propio medio dígito tiene la ventana de 0 a 1, dibujada sin raya central.
 
-Cada sección de dominio es plegable y permanece plegada mientras todas sus
-filas pasan; una sección con alguna fila fallida se abre sola. Cada guía cuyas
-normas comprueba un dominio enlaza la sección de ese dominio desde la línea que
-lleva bajo el título, con cuántas comprobaciones la verifican, y el enlace abre
-la sección. En pantallas estrechas las tablas anchas se desplazan lateralmente
-dentro de su propia caja.
+Cada tema tiene una página propia, con una sección plegable por dominio que
+permanece plegada mientras todas sus filas pasan; una sección con alguna fila
+fallida se abre sola. El buscador y el filtro de dominio de una página de tema
+abren lo que les responde. Cada fila tiene su propia ancla, así que se puede
+enlazar una sola comprobación, y también cada sección de dominio: cada guía
+cuyas normas comprueba un dominio enlaza la sección de ese dominio desde la
+línea que lleva bajo el título, con cuántas comprobaciones la verifican, y el
+enlace abre la sección. En pantallas estrechas las tablas anchas se desplazan
+lateralmente dentro de su propia caja.
+
+:::note
+Los encabezados de columna, los veredictos y los controles de filtrado están
+traducidos. Las designaciones de norma, los apartados, las magnitudes y las
+unidades no: son identificadores, salen del registro de comprobaciones tal cual
+se ejecuta y traducirlos rompería la correspondencia con el documento citado.
+Por eso la copia en texto plano de las filas, la que sirve para leerlas de una
+sola vez, es la de la [página en inglés](/reference/conformance/) y la de cada
+uno de sus temas.
+:::
+
+<Conformance lang="es" part="key" />
 
 ## Cómo se genera
 
@@ -102,7 +118,7 @@ articulado, constantes mal impresas, referencias cruzadas rotas. Cada caso
 confirmado, con su evidencia y lo que hace la biblioteca al respecto, está en el
 [registro de erratas](/es/reference/errata/).
 
-**Datos de campo.** Las filas de abajo comprueban la biblioteca frente a los
+**Datos de campo.** Las filas de este informe comprueban la biblioteca frente a los
 valores que publica la propia norma. Tres guías van un paso más allá, a datos
 medidos que sus autores publicaron junto con los resultados que calculó su
 propio software:
@@ -117,5 +133,3 @@ y no el texto de una norma, pero cada uno corre dos veces en la CI: como test
 de oráculo y como fragmento de la guía cuyos valores impresos sujeta la
 comprobación de la documentación. Cada guía dice dónde se separan los dos
 programas y da la atribución y la licencia de los datos.
-
-<Conformance lang="es" />

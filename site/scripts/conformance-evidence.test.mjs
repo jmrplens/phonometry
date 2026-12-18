@@ -93,6 +93,26 @@ test('a page is verified by the checks of the standards it implements, counted o
   });
 });
 
+test('a domain is linked on the page of the topic it is filed under', () => {
+  const joined = conformanceEvidence({
+    report: {
+      checks: [check('a/1', 'a', [['ISO 1', '2000']]), check('b/1', 'b', [['ISO 1', '2000']])],
+      domains: [
+        { id: 'a', title: 'The a domain', topic: 'buildings' },
+        { id: 'b', title: 'The b domain', topic: 'devices' },
+      ],
+    },
+    pages: [{ id: 'topic/guide', references: [standard('ISO 1:2000', 2000)] }],
+    bibliographyUrl: BIBLIOGRAPHY,
+    reportPath: REPORT_PATH,
+    sameWorks: [],
+  });
+  assert.deepEqual(
+    joined.verifiedBy([standard('ISO 1:2000', 2000)]).domains.map((domain) => domain.path),
+    [`${REPORT_PATH}buildings/#a`, `${REPORT_PATH}devices/#b`],
+  );
+});
+
 test('a standard the page only cites, and one a check names in passing, verify nothing', () => {
   const joined = evidence(
     [check('a/1', 'a', [['ISO 1', '2000']]), check('b/1', 'b', [['ISO 9', '1999'], ['ISO 2', '2010', 'mentions']])],

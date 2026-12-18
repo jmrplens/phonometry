@@ -295,8 +295,8 @@ function isWork(ref, work) {
  * @param {Iterable<{ id: string, references?: object[] }>} options.pages The
  *   content entries of one language.
  * @param {string} options.bibliographyUrl Absolute URL of that language's bibliography.
- * @param {string} options.reportPath The report page's path in that language,
- *   "/reference/conformance/".
+ * @param {string} options.reportPath The report index's path in that language,
+ *   "/reference/conformance/"; a domain is linked on its topic's page under it.
  * @param {readonly { document: string, works: readonly object[], reason: string }[]} [options.sameWorks]
  * @param {'en' | 'es'} [options.lang] The pages' language, which names an
  *   article's two authors with "&" or "y".
@@ -441,6 +441,13 @@ export function conformanceEvidence({ report, pages, bibliographyUrl, reportPath
   }
   const order = report.domains.map((domain) => domain.id);
   const titles = new Map(report.domains.map((domain) => [domain.id, domain.title]));
+  // A domain's section is on the page of the topic it is filed under, one
+  // page per topic under the report's index. A report of the past, read to
+  // date a page, files its domains under no topic, and they were on the one
+  // page the report then was.
+  const domainPages = new Map(
+    report.domains.map((domain) => [domain.id, domain.topic ? `${reportPath}${domain.topic}/` : reportPath]),
+  );
 
   return {
     governing,
@@ -465,7 +472,7 @@ export function conformanceEvidence({ report, pages, bibliographyUrl, reportPath
         works: named,
         domains: [...perDomain]
           .sort(([a], [b]) => order.indexOf(a) - order.indexOf(b))
-          .map(([id, count]) => ({ id, title: titles.get(id) ?? id, checks: count, path: `${reportPath}#${id}` })),
+          .map(([id, count]) => ({ id, title: titles.get(id) ?? id, checks: count, path: `${domainPages.get(id) ?? reportPath}#${id}` })),
       };
     },
   };

@@ -20,7 +20,8 @@
  * or, on an errata page, the pages that use its document (ErrataLinks.astro).
  *
  * The title takes the page's search weight, when it sets one
- * (SearchWeight.astro).
+ * (SearchWeight.astro). On a page with no table of contents, the page actions
+ * follow the lines under the title (PageActions.astro, `inline`).
  */
 import Default from '@astrojs/starlight/components/PageTitle.astro';
 import PageChips from './PageChips.astro';
@@ -28,10 +29,12 @@ import VerifiedBy from './VerifiedBy.astro';
 import ErrataLinks from './ErrataLinks.astro';
 import PhIcon from './PhIcon.astro';
 import SearchWeight from './SearchWeight.astro';
+import PageActions from './PageActions.astro';
 import { topics } from '../data/topics.mjs';
 
 interface RouteData {
-  entry?: { id?: string };
+  entry?: { id?: string; data?: { template?: string } };
+  toc?: unknown;
 }
 const route = (Astro.locals as { starlightRoute?: RouteData }).starlightRoute;
 const id = route?.entry?.id ?? '';
@@ -42,6 +45,13 @@ const slug = id.replace(/^es\/?/, '');
 // on then carry the same mark. The heading itself is still Starlight's, so it
 // keeps its own type scale and colour; the wrapper only lays the two out.
 const topicId = topics.find((topic) => topic.link === `/${slug}/`)?.id;
+
+// The page actions live in the right column (PageSidebar.astro), which
+// Starlight draws only beside a table of contents. A page that turns its
+// table of contents off to give its tables the width, the topic pages of the
+// conformance report, gets them here under its title instead; a splash page
+// has none, as it never had.
+const inlineActions = !route?.toc && route?.entry?.data?.template !== 'splash';
 ---
 
 <SearchWeight>
@@ -62,6 +72,7 @@ const topicId = topics.find((topic) => topic.link === `/${slug}/`)?.id;
   <PageChips />
   <VerifiedBy />
   <ErrataLinks />
+  {inlineActions && <PageActions variant="inline" />}
 </SearchWeight>
 
 <style>

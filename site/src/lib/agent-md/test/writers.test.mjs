@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { before, describe, test } from 'node:test';
 
 import { bareAddressProblems } from '../../../../scripts/check-markdown-twins.mjs';
-import { conformanceMarkdown } from '../../../components/Conformance.md.mjs';
+import { conformanceMarkdown, reportParts } from '../../../components/Conformance.md.mjs';
 import { entryHeadings } from '../../../components/ErrataFamily.md.mjs';
 import { termItem } from '../../../components/Glossary.md.mjs';
 import { datasetLicenceMarkdown } from '../../../data/dataset-licence.mjs';
@@ -16,7 +16,7 @@ import { glossary } from '../../../data/glossary.mjs';
 import { en } from '../../../data/home-en.ts';
 import { es } from '../../../data/home-es.ts';
 import { reports, reportsByAreaEs } from '../../../data/reports.mjs';
-import { catalogueSlugs } from '../../../data/topics.mjs';
+import { catalogueSlugs, conformanceTopicIds } from '../../../data/topics.mjs';
 import { catalogues } from '../../../generated/catalogues.mjs';
 import { loadRegistry } from '../registry.mjs';
 import { CONTENT_DIR, REPO_DIR, renderFile } from '../render.mjs';
@@ -260,21 +260,61 @@ describe('Conformance', () => {
     assert.deepEqual(reported, ['docs/CONFORMANCE.md links ../../elsewhere.md, which resolves outside the repository']);
   });
 
-  test('the real report becomes one section per collapsible block, with no HTML left', () => {
+  test('a section the generator opens for a failing check is cut and written as a closed one is', () => {
     const text = readFileSync(join(REPO_DIR, 'docs', 'CONFORMANCE.md'), 'utf8');
-    const { markdown, issues } = write('<Conformance lang="en" />\n');
+    const closed = reportParts(text);
+    // The showcase and the first two domains, opened as render.py opens a section with a failing row.
+    let opened = 0;
+    const failing = text.replaceAll(/^<details>$/gmu, (tag) => (opened++ < 3 ? '<details open>' : tag));
+    assert.equal(opened > 3, true);
+    const parts = reportParts(failing);
+    assert.deepEqual([...parts.domains.keys()], [...closed.domains.keys()]);
+    assert.equal(parts.panels, closed.panels);
+    const [first] = parts.domains.values();
+    assert.match(first, /^<details open>\n/u);
+    assert.equal(conformanceMarkdown(first), conformanceMarkdown(closed.domains.values().next().value));
+  });
+
+  test('the topic pages together hold every domain section of the real report once, with no HTML left', () => {
+    const text = readFileSync(join(REPO_DIR, 'docs', 'CONFORMANCE.md'), 'utf8');
+    const domains = text.match(/^<details(?: open)?>$/gmu).length - 1;
+    let sections = 0;
+    for (const topic of conformanceTopicIds) {
+      const { markdown, issues } = write(`<Conformance lang="en" topic="${topic}" />\n`);
+      assert.deepEqual(issues, [], topic);
+      sections += markdown.match(/^## /gmu)?.length ?? 0;
+      assert.doesNotMatch(markdown, /<\/?(details|summary|sub|b)\b[^>]*>|\]\[cv-|&#\d+;/u, topic);
+    }
+    assert.equal(sections, domains);
+  });
+
+  test('the index copy carries the opening, every topic linked to its copy, the closest checks and the panels', () => {
+    const page = ['summary', 'topics', 'closest', 'panels', 'key'].map((part) => `<Conformance lang="en" part="${part}" />`).join('\n\n');
+    const { markdown, issues } = write(`${page}\n`);
     assert.deepEqual(issues, []);
-    const blocks = text.match(/^<details>/gmu).length;
-    assert.equal(markdown.match(/^## /gmu).length, blocks + 1);
-    assert.doesNotMatch(markdown, /<\/?(details|summary|sub|b)>|\]\[cv-|&#\d+;/u);
-    assert.match(text, /\]\(conformance\.json\)/u, 'the report links its data relative to docs/');
+    for (const topic of conformanceTopicIds) {
+      assert.match(markdown, new RegExp(String.raw`\]\(${SITE_RE}\/reference\/conformance\/${topic}\/index\.md\)`, 'u'), topic);
+    }
+    assert.match(markdown, /checks closest to their published limit/u);
+    assert.match(markdown, /class per filter architecture/u);
+    assert.doesNotMatch(markdown, /<\/?(details|summary|sub|b)\b[^>]*>|\]\[cv-|&#\d+;/u);
     assert.doesNotMatch(markdown, /\]\(conformance\.json\)/u);
   });
 
-  test('the Spanish page points to the English copy, by a link whose full stop is no part of its address', () => {
-    const { markdown } = write('<Conformance lang="es" />\n', { lang: 'es' });
-    assert.match(markdown, new RegExp(String.raw`en texto plano en la \[copia en Markdown de la página en inglés\]\(${SITE_RE}\/reference\/conformance\/index\.md\)\.\n$`, 'u'));
+  test('a Spanish topic copy points to the English copy of the same topic, by a link whose full stop is no part of its address', () => {
+    const { markdown } = write('<Conformance lang="es" topic="buildings" />\n', { lang: 'es' });
+    assert.match(markdown, new RegExp(String.raw`en texto plano en la \[copia en Markdown de la página en inglés\]\(${SITE_RE}\/reference\/conformance\/buildings\/index\.md\)\.\n$`, 'u'));
     assert.deepEqual(bareAddressProblems(markdown), []);
+  });
+
+  test('the Spanish index lists its topics by their Spanish names, linked to the Spanish copies', () => {
+    const { markdown } = write('<Conformance lang="es" part="topics" />\n', { lang: 'es' });
+    assert.match(markdown, new RegExp(String.raw`^- \[Salas y edificación\]\(${SITE_RE}\/es\/reference\/conformance\/buildings\/index\.md\)`, 'mu'));
+  });
+
+  test('a tag that names both a part and a topic, or neither, is reported', () => {
+    assert.ok(write('<Conformance lang="en" />\n').issues.length > 0);
+    assert.ok(write('<Conformance lang="en" part="topics" topic="buildings" />\n').issues.length > 0);
   });
 });
 

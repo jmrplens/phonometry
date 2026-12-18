@@ -150,14 +150,17 @@
       }
     },
     {
-      "_why": "The conformance report is the report itself, rendered, with the releases it was archived with and the line that says under which licence it is published.",
+      "_why": "The conformance report is the report itself, rendered, with the releases it was archived with and the line that says under which licence it is published: an index and one page per topic, each topic named and drawn as the navigation names and draws it.",
       "pages": [
         "site/src/content/docs/reference/conformance.mdx",
-        "site/src/content/docs/es/reference/conformance.mdx"
+        "site/src/content/docs/es/reference/conformance.mdx",
+        "site/src/content/docs/reference/conformance/",
+        "site/src/content/docs/es/reference/conformance/"
       ],
       "sources": [
         "docs/conformance.json",
         "site/src/components/Conformance.astro",
+        "site/src/lib/conformance-topics.mjs",
         "site/src/data/dataset-licence.mjs",
         "site/src/data/releases.mjs"
       ],
@@ -166,7 +169,7 @@
         "site/src/components/DatasetLicence.astro": "site/src/data/dataset-licence.mjs",
         "site/src/lib/content-dates.mjs": "the dates the report reads its last commit from, which read every page's references to date each guide by its own line; the report shows none of it",
         "site/src/lib/page-references.mjs": "reached through the dates on the same path, and the report shows none of it",
-        "site/src/data/topics.mjs": "reached through the dates the report reads its last commit from (src/lib/date-rules.mjs counts the guides under its topics), and the report shows none of it",
+        "site/src/data/topics.mjs": "the topics the report has a page for (conformanceTopicIds) and the name each topic goes by, which the index lists and the topic pages carry in their sidebar labels as their own frontmatter; a topic page joins the report with its own page under the directory, which dates it, and a rename of a topic in the navigation moves no page of the report, as it moves no guide of that topic",
         "site/src/generated/api-sidebar.mjs": "reached through topics.mjs on the same path, and the report shows none of it"
       }
     },

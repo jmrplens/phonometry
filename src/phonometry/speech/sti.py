@@ -1181,7 +1181,7 @@ def sti_from_impulse_response(
         np.minimum(pairs, 1.0), _snr_vector(snr), levels, ambient
     )
     result = _holding_stipa_pairs(result, corrected)
-    needed = round(_IR_MIN_SECONDS * fs)
+    needed = math.ceil(_IR_MIN_SECONDS * fs)
     if ir_proc.size < needed:
         warn_caller(
             f"The impulse response lasts {ir_proc.size / fs:.4g} s "

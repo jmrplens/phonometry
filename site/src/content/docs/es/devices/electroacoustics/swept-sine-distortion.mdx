@@ -195,7 +195,11 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
   ventana, cuando queda menos de la mitad de esa parte, un `SweptSineWarning`
   dice cuánto de la respuesta conserva cada ventana: una respuesta de 3 ms que
   empieza 42 ms dentro de una ventana de 4096 muestras conserva 0,7 ms, y
-  $H_1$ y la THD cambian sin nada más que lo delate.
+  $H_1$ y la THD cambian sin nada más que lo delate. Una reflexión más fuerte
+  que el sonido directo deja el comienzo en el sonido directo, salvo que un
+  orden superior ponga esa reflexión a menos de media ventana de él, donde
+  nada distingue una del otro: el registro se rechaza entonces, y un
+  `ir_length` más corto estrecha esa media ventana.
 
 Hay dos modos de fallo silenciosos en vez de evidentes. El método supone que el
 sistema no cambia durante el barrido, así que un ventilador en marcha, una

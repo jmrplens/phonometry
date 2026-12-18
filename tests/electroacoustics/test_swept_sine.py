@@ -208,6 +208,43 @@ def test_a_reflection_stronger_than_the_direct_sound_is_no_delay(method: str) ->
 
 
 @_METHODS
+@pytest.mark.parametrize("reflection_s", [0.265, 0.450])
+def test_a_stronger_reflection_past_the_second_order_is_no_delay(
+    method: str, reflection_s: float
+) -> None:
+    """The peak lies further back than the second-order image of the direct sound.
+
+    The search back from the peak stops at that image, past the window of
+    ``H1``; the direct sound, 8 dB under the peak, is found in that window. At
+    0.265 s and 0.450 s the images of the reflection in orders 2 and 3 stay
+    more than half a window away from the direct sound in both layouts.
+    """
+    record = _squared(_start_sweep(method))
+    reflection = round(reflection_s * FS)
+    mixed = 0.4 * record
+    mixed[reflection:] += record[:-reflection]
+    res = _start_result(mixed, method)
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1000.0).real
+    assert thd == pytest.approx(_START_THD, abs=5e-4)
+
+
+@_METHODS
+def test_a_delay_onto_a_higher_order_image_is_still_refused(method: str) -> None:
+    """``x + x^3`` delayed by its third-order advance puts ``H3`` at sample 0.
+
+    ``|H3| / |H1| = 0.25 / 1.75``, within 20 dB, sits where the direct sound
+    would: the window of ``H1`` is read away from the images of the strongest
+    arrival, and the record is refused, not read with ``H3`` taken for ``H1``.
+    """
+    sweep = _start_sweep(method)
+    advance = _start_result(_squared(sweep), method).delays[2]
+    silence = np.zeros(round(advance * FS))
+    record = np.concatenate([silence, sweep + sweep**3, np.zeros(FS)])
+    with pytest.raises(ValueError, match=r"linear response starts 0\.3\d+ s"):
+        _start_result(record, method)
+
+
+@_METHODS
 def test_an_order_above_the_fundamental_is_no_delay(method: str) -> None:
     """``x + 3 x^2`` has ``|H2| = 1.5``: the strongest arrival is order 2."""
     sweep = _start_sweep(method)

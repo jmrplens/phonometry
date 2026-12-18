@@ -208,7 +208,8 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   speech convolved with a room response is advanced to its direct sound
   first. `impulse_response_delay` without a reference gives the strongest
   arrival, which in a room may be a reflection, and its page shows how to find
-  the start of the direct sound. The
+  the start of the direct sound, and when a click before the direct sound
+  moves that start before it and `onset_time_s` has to give it. The
   spectral division of `impulse_response` leaves, at its default
   `regularization`, the noise below the start of the sweep in the broadband
   tail, 56 dB above the Farina filter in the example of its page, while the
@@ -601,8 +602,11 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   but it is taken off what each window keeps after the arrival: past a
   quarter of the window an `electroacoustics.SweptSineWarning` says how much is
   kept. A 3 ms response 42 ms late keeps 0.7 ms in a window of 4096 samples,
-  and its H1 and THD moved with nothing to show it. A silent record is refused
-  too.
+  and its H1 and THD moved with nothing to show it. A reflection stronger than
+  the direct sound leaves the start at the direct sound, however late it
+  comes, unless a higher order puts that reflection within half a window of
+  the direct sound, where nothing tells the two apart. A silent record is
+  refused too.
 
 ## [4.1.0] - 2026-12-12
 

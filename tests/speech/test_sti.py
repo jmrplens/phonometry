@@ -284,6 +284,18 @@ def test_a_response_of_exactly_1_6_s_is_long_enough(fs: int) -> None:
         speech.sti_from_impulse_response(ir[:-1], fs)
 
 
+def test_a_fractional_rate_rounds_the_1_6_s_up() -> None:
+    """At 48000.1 Hz, 1.6 s is 76800.16 samples: 76800 fall short of it."""
+    fs = 48000.1
+    ir = _decay_ir(0.5, FS)
+    ir = np.concatenate([ir, ir[-1:]])  # 76801 samples, 1.60002 s
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", STIWarning)
+        speech.sti_from_impulse_response(ir, fs)
+    with pytest.warns(STIWarning, match=r"\(76800 samples, 76801 needed\)"):
+        speech.sti_from_impulse_response(ir[:-1], fs)
+
+
 def test_the_stipa_ir_is_the_index_of_the_table_b1_frequencies() -> None:
     """IEC 60268-16:2020, Table B.1: two modulation frequencies per band.
 

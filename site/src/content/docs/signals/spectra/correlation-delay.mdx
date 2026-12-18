@@ -367,6 +367,15 @@ start_s = np.argmax(np.abs(room_ir) >= 0.1 * np.abs(room_ir).max()) / fs
 print(round(1e3 * peak_s, 2), round(1e3 * start_s, 2))   # 12.5 2.08
 ```
 
+That sample bounds the start from above only while nothing before the direct
+sound reaches 20 dB under the maximum. A click or a burst of noise in the
+pre-roll above that level is the first sample within 20 dB, and the start is
+read there, before the direct sound: in the response above, a disturbance of
+0.11 at sample 10 moves it from sample 100 to sample 10. Look at the start of a
+noisy record before trusting it, and where the pre-roll crosses that level give
+the start of the direct sound as `onset_time_s` to `room.room_parameters`,
+`room.decay_time` or `room.decay_curve`.
+
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/ir_alignment.svg" alt="A band-limited reference pulse at 5 milliseconds, a measured copy delayed by 7.37 samples drawn dashed and visibly shifted right, and the aligned response drawn dotted lying exactly on top of the reference, with a note reading estimated delay removed 7.36 samples" width="86%" />
 
 *A measured IR delayed by a fractional 7.37 samples (dashed) is aligned

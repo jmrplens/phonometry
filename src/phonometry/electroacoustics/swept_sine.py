@@ -477,6 +477,14 @@ def _linear_response_onset(
     in the window of that order, before the start of the record. The linear
     response is in place all the same if the window of order 1 holds an
     arrival within the same 20 dB, and its start is read there.
+
+    A reflection stronger than the direct sound may also come later than
+    that horizon, and the search from the peak then stops past the window
+    of order 1. The direct sound is read in that window all the same if it
+    holds an arrival within 20 dB of the strongest one, away from the images
+    of the strongest arrival in the higher orders: the samples within half a
+    window of each image, which the search from the peak leaves out, are left
+    out there too.
     """
     half = window // 2
     total = buffer.size
@@ -493,12 +501,27 @@ def _linear_response_onset(
     strongest = magnitude[peak]
     if peak >= n_recorded:  # the advances wrap to the tail of the buffer
         peak -= total
+    inside = np.arange(-half, half)
+
+    def start_in_first_window(kept: NDArray[np.bool_]) -> int | None:
+        span = np.where(kept, magnitude[inside % total], 0.0)
+        level = float(np.max(span))
+        if level < _ONSET_RATIO * strongest:
+            return None
+        return int(inside[np.argmax(span >= _ONSET_RATIO * level)])
+
     if np.any(np.abs(peak + delays_samples[1:]) < half):
-        inside = np.arange(-half, half)
-        linear = int(inside[np.argmax(magnitude[inside % total])])
-        if magnitude[linear % total] >= _ONSET_RATIO * strongest:
-            return first_within_20_db(-half, linear)
-    return first_within_20_db(peak - int(delays_samples[1]) + half, peak)
+        start = start_in_first_window(np.ones(inside.size, dtype=bool))
+        if start is not None:
+            return start
+    onset = first_within_20_db(peak - int(delays_samples[1]) + half, peak)
+    if onset >= half:
+        images = peak - delays_samples[1:]
+        kept = np.all(np.abs(inside[:, None] - images[None, :]) >= half, axis=1)
+        start = start_in_first_window(kept)
+        if start is not None:
+            return start
+    return onset
 
 
 def _window_harmonics(
@@ -753,7 +776,11 @@ def swept_sine_distortion(
     after the arrival: what comes more than ``ir_length // 2`` samples after
     the first sample is left out of every order. When the delay takes more than
     half of that length, a :class:`SweptSineWarning` says how much of the
-    response each window keeps.
+    response each window keeps. A reflection stronger than the direct sound
+    leaves the start at the direct sound, however late it comes, unless a
+    higher order puts that reflection within half a window of the direct
+    sound, where nothing tells the two apart: the call is then refused, and a
+    shorter ``ir_length`` narrows that half window.
 
     :param recorded: Recorded system response (1-D), starting at the first
         sample of the excitation. Include enough

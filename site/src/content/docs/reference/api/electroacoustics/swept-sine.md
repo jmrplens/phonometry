@@ -112,7 +112,11 @@ path and stays in the phase of `H1`, and it is taken off the length kept
 after the arrival: what comes more than `ir_length // 2` samples after
 the first sample is left out of every order. When the delay takes more than
 half of that length, a [`SweptSineWarning`](/reference/api/electroacoustics/swept-sine/#sweptsinewarning) says how much of the
-response each window keeps.
+response each window keeps. A reflection stronger than the direct sound
+leaves the start at the direct sound, however late it comes, unless a
+higher order puts that reflection within half a window of the direct
+sound, where nothing tells the two apart: the call is then refused, and a
+shorter `ir_length` narrows that half window.
 
 **Parameters**
 

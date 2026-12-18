@@ -927,6 +927,14 @@ def impulse_response_delay(
     maximum". :func:`phonometry.room.room_parameters` takes the first sample
     within 20 dB of the maximum, which bounds that point from above, and
     counts its time windows from it, or takes the start as ``onset_time_s``.
+    The bound holds while nothing before the direct sound reaches 20 dB under
+    the maximum: a click or a burst of noise in the pre-roll above that level
+    is the first sample within 20 dB, and the start is read there, before the
+    direct sound (a disturbance of 0.11 at sample 10 under a maximum of 1 moves
+    it from sample 100 to sample 10). Look at the start of a noisy record
+    before trusting it, and where the pre-roll crosses that level give the
+    start as ``onset_time_s`` to :func:`phonometry.room.room_parameters`,
+    :func:`phonometry.room.decay_time` or :func:`phonometry.room.decay_curve`.
 
     Sub-sample accuracy presumes the IR is band-limited below Nyquist;
     the synthetic fractional-delay tests pin the achievable accuracy

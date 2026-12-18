@@ -474,8 +474,25 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   the same decay never gated, where 4.1.0 read it 0.024 dB to 0.058 dB low.
   Each band also reads no decay time where its own T20 or T30
   range is that of a steady sound that stops, and the tail of 5.3.3 is added
-  only where the band still follows its decay line where the record ends. A
-  direct sound held flat reads as a steady sound. A start found on an
+  only where the band still follows its decay line where the record ends;
+  where it does not, as where the record is faded out at its end, no decay
+  time is read within 10 dB of the tail it would have added, the decay the
+  record lacks. A direct sound held flat reads as a steady sound, and a
+  record that starts a few milliseconds before its direct sound, whose curve
+  falls its first 10 dB within the 10 ms window, does not. In a band the
+  5.3.3 line ends where the band meets its background before a sound that
+  stays 10 dB over it for longer than its window, once the decay of the
+  record has met its own noise; and where the last tenth of a band stands
+  10 dB or more over the background its decay meets, that background is
+  its noise, found as ISO 18233:2006, 6.3.5.2 finds it, by fitting the line
+  and reading the noise after it in turn. A measured chapel read T30 15.06 s
+  at 4 kHz and 19.98 s at 5 kHz in one-third octaves, flagged valid, where
+  its authors read 1.99 s and 1.59 s, and none at 800 Hz and 1.6 kHz; it
+  now reads every EDT, T20 and T30 from 100 Hz to 5 kHz within 1.1 just
+  noticeable differences of theirs, with the T30 at 250 Hz flagged invalid
+  as before. A decay of T = 0.8 s whose last 15 % holds noise 15 dB or 25 dB
+  over its background read no T30 in any octave, and now reads 0.79 s to
+  0.87 s from 125 Hz to 4 kHz and 0.80 s broadband, flagged valid. A start found on an
   artefact before the direct sound, within the reverberation time of the
   response, reads, as in 4.1.0, as the direct sound of a hall whose first
   reflections come that much later, which the record cannot tell it from:

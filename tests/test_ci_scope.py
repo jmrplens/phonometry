@@ -195,6 +195,21 @@ def test_the_library_the_workflow_and_an_unknown_file_run_every_job(path: str) -
         ([".github/reports/ansi_s12_2_noise_criteria_example.pdf"], {"reports"}),
         # The address each fiche prints of its guide is built from this file.
         (["site/src/data/site-targets.json"], {"reports"}),
+        # The measured impulse responses are read by the suite alone: no
+        # figure, fiche or page reads them (the test below holds that).
+        (
+            ["tests/data/rir/ace/README.md", "tests/data/rir/MANIFEST.json"],
+            {
+                "tests-legs",
+                "tests-perf",
+                "minimum-versions",
+                "baseline-glibc",
+                "array-api",
+                "mps",
+                "remote-node",
+                "video",
+            },
+        ),
     ],
 )
 def test_each_change_runs_the_jobs_that_read_it(
@@ -220,6 +235,44 @@ def test_a_generator_reaches_its_job_and_the_test_fixtures_it_imports() -> None:
     assert not room & {"reports", "doc-snippets", "built-package", "notebook"}
     # The guides load the test data in their examples.
     assert "doc-snippets" in _runs(["tests/data/cnossos/README.md"])
+
+
+def test_no_figure_fiche_or_page_reads_the_measured_impulse_responses() -> None:
+    # tests/data/rir reaches neither the figures, nor the fiches, nor the
+    # examples of the pages, which do reach the rest of tests/data: none of
+    # what those jobs run or read names it. A generator or a page that starts
+    # to read it fails here, and its job has to take it back.
+    named = []
+    for job in ("figures", "reports", "doc-snippets"):
+        reach = ci_scope.JOBS[job]
+        assert reach.excluded == (ci_scope.RIR_DATA,)
+        for path in ci_scope.module_closure(reach.modules):
+            tree = ast.parse(path.read_text(encoding="utf-8"))
+            names = {
+                node.value
+                for node in ast.walk(tree)
+                if isinstance(node, ast.Constant) and isinstance(node.value, str)
+            }
+            if any(
+                "data/rir" in name or name in {"rir", "rir_records"} for name in names
+            ):
+                named.append(f"{job}: {path.relative_to(_ROOT)}")
+            if "rir_records" in ci_scope._imported(
+                path
+            ) or "oracle_data" in ci_scope._imported(path):
+                named.append(f"{job}: {path.relative_to(_ROOT)} imports it")
+    pages = [
+        *(_ROOT / "site" / "src" / "content" / "docs").rglob("*.md*"),
+        *(_ROOT / "docs").rglob("*.md"),
+        _ROOT / "README.md",
+        _ROOT / "README_PYPI.md",
+    ]
+    named += [
+        str(page.relative_to(_ROOT))
+        for page in pages
+        if "data/rir" in page.read_text(encoding="utf-8")
+    ]
+    assert named == []
 
 
 def test_a_change_the_other_legs_cannot_read_runs_one_leg() -> None:

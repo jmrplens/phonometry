@@ -24,21 +24,22 @@ The ten CR2 responses are the two dodecahedron positions to the five
 receivers of the seminar room, and the ten CR4 responses the same for the
 auditorium, 32-bit float, 44.1 kHz: the ten of a scene that the deposit's
 script `calculateRoomAcousticParameters.m` reads, whose mean per third
-octave the files `Evaluation_<scene>_<parameter>.txt` publish for EDT, T20,
-C80 and D50 (D50 in percent). `expected.json` transcribes those eight
+octave the files `Evaluation_<scene>_<parameter>.txt` publish for EDT,
+T20, C80 and D50 (D50 in percent). `expected.json` transcribes those eight
 files, by scene, each value with its file and column. The ten of a scene
-are kept together because the published value is their mean. The two CR1 responses carry
-hazards: a decay with two slopes and a level that rises again at 3.35 s
-(door angle 3), and a maximum long after the onset (door angle 1).
+are kept together because the published value is their mean. The two CR1
+responses carry hazards: a decay with two slopes and a level that rises
+again at 3.35 s (door angle 3), and a maximum long after the onset (door
+angle 1).
 
 ## Source and authorship
 
 Attribution: **"Impulse responses of scenes CR1, CR2 and CR4, and the
-evaluation of CR2 and CR4, from L. Aspöck, F. Brinkmann, D. Ackermann, S. Weinzierl and M.
-Vorländer, 'BRAS - Benchmark for Room Acoustical Simulation', Technische
-Universität Berlin, DepositOnce, 2020, DOI 10.14279/depositonce-6726.3,
-licensed CC BY-SA 4.0. Changes: none to the recordings; values transcribed
-from the evaluation files."**
+evaluation of CR2 and CR4, from L. Aspöck, F. Brinkmann, D. Ackermann, S.
+Weinzierl and M. Vorländer, 'BRAS - Benchmark for Room Acoustical
+Simulation', Technische Universität Berlin, DepositOnce, 2020, DOI
+10.14279/depositonce-6726.3, licensed CC BY-SA 4.0. Changes: none to the
+recordings; values transcribed from the evaluation files."**
 
 - Deposit: <https://doi.org/10.14279/depositonce-6726.3> (version 3,
   issued 2020-10-06).
@@ -51,10 +52,11 @@ from the evaluation files."**
 
 The authors computed the room parameters of the seminar room and of the
 auditorium with the ITA-Toolbox from these responses, ten per room. The
-suite computes the mean of the same ten with `phonometry.room` and holds each third octave to one
-just-noticeable difference (ISO 3382-1:2009 Table A.1 for EDT, C80 and D50;
-5 % for T20 in one-third-octave bands by ISO 3382-2:2008, 4.3.4). The recordings are committed whole, byte for byte,
-so each file is the licensed material itself and no adaptation; the
+suite computes the mean of the same ten with `phonometry.room` and holds
+each third octave to one just-noticeable difference (ISO 3382-1:2009 Table
+A.1 for EDT, C80 and D50; 5 % for T20 in one-third-octave bands by ISO
+3382-2:2008, 4.3.4). The recordings are committed whole, byte for byte, so
+each file is the licensed material itself and no adaptation; the
 transcribed table stays under CC BY-SA 4.0 in its own file, apart from the
 MIT test code. **This repository's MIT licence does not cover these
 files**; CC BY-SA 4.0 does. Deliberately excluded: every other scene, the

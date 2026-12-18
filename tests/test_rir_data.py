@@ -76,7 +76,7 @@ def test_the_manifest_is_the_tree() -> None:
 
 
 def test_every_dataset_stays_within_its_budget() -> None:
-    """Each dataset of ``tests/data`` under 50,000,000 bytes, no file over 8,000,000."""
+    """Each dataset of ``tests/data`` under 50 000 000 bytes, no file over 8 000 000."""
     sizes = {
         path.relative_to(oracle_data.DATA).as_posix(): path.stat().st_size
         for path in oracle_data.DATA.rglob("*")

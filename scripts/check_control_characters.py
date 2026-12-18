@@ -99,6 +99,9 @@ AS_DELIVERED: dict[str, str] = {
     "tests/data/iso532_1/iso532_1_test_signal_1_levels.txt": (
         "the ISO 532-1 reference levels, as the standard delivers them"
     ),
+    # Verbatim third-party bytes: MANIFEST.json holds it to the deposit's
+    # digest, so a converted copy would no longer be the notice delivered.
+    "tests/data/rir/air/LICENSE": "the AIR database's MIT notice, as deposited",
 }
 
 #: The forbidden characters, by codepoint, with the name a report should use.

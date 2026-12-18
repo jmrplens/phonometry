@@ -489,7 +489,7 @@
   "kind": "readme",
   "licence": "MIT",
   "bytes": 9660,
-  "sha256": "3af05fbe3490cec70cbc6b12ffed21e827c09672c6c4080a9922f6112d8cbcdf"
+  "sha256": "4f06a77dbe2c5f91037210c6e435833544ab518eb8fda859b8fccc8340cf2b87"
  },
  {
   "file": "bras/expected.json",
@@ -593,14 +593,14 @@
   "kind": "licence-text",
   "licence": "CC-BY-4.0",
   "bytes": 501,
-  "sha256": "82e64423502dd03b9f8286def690d14f7cde21c8022cba8459173478230511ce"
+  "sha256": "631f82bab7eda0a5c3af3df9bca3c2d4da7de44e10c6ffb513af5ae68be88b03"
  },
  {
   "file": "detmold/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 6161,
-  "sha256": "5fa70d251099c68656a73d16174eaa87482a2fef6bcec40f0cf5aa6a090da8c2"
+  "bytes": 6397,
+  "sha256": "3b604bc6a692710fcd01671bd5d97aed82db211f5b8cfdb372e91ebb50146ffa"
  },
  {
   "file": "detmold/S2R10_dummyhead.wav",
@@ -650,8 +650,8 @@
   "file": "detmold/make_extract.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 4718,
-  "sha256": "c4435db3ce206d18aa786fc3f7f410c66caee61ef715dc2444d630bf3e1dbcff"
+  "bytes": 4924,
+  "sha256": "c06242a1579be2c5d0fef041aa80960a055ae10b3a13e98f5226e362ea432ae5"
  },
  {
   "file": "ely-lady-chapel/README.md",
@@ -863,7 +863,7 @@
   "kind": "readme",
   "licence": "MIT",
   "bytes": 7094,
-  "sha256": "7bae281de39b949914b1cb5a02b459f7b09cb0d89fc5984124f79436cbc6c8cf"
+  "sha256": "b5e8afc946d493da5f1ee154a451c48810f30ff230f4c3a5087c8f570359b13c"
  },
  {
   "file": "stnicholas/S1-Do_R17_W.wav",

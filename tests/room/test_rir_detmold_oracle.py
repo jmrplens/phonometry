@@ -8,18 +8,20 @@ response is Set A of the Konzerthaus with no artificial reverberation
 (``C1S1R1_RevC1``): receiver R1 on the stage, 62 cm behind the source, the six
 capsules of the open array (front, back, right, left, top and bottom, 10 cm
 apart), 32-bit float, 48 kHz, 5.46 s. The deposit's
-``SetA_SingleSources/Documentation/StageParameters.xlsx``, sheet
-``KHoriginalR1``, publishes one value per third octave for that position,
-computed with the ITA-Toolbox (``KH_Measurement_Info.txt``: "Matlab + ITA
-Toolbox"); ``expected.json`` transcribes its columns T20 and T30, each value
-with its cell.
+``SetA_SingleSources/Documentation/StageParameters.xlsx`` publishes, in the
+sheet named for the original condition (no artificial reverberation) at
+receiver R1, ``KHoriginalR1``, one value per third octave, which this suite
+takes to be this response's (the deposit does not name the file; its
+measurement software is "Matlab + ITA Toolbox", ``KH_Measurement_Info.txt``);
+``expected.json`` transcribes its columns T20 and T30, each value with its
+cell. The fit supports the link: T30 within one JND in 16 bands of 18.
 
 The deposit does not say how the six capsules were combined into one value,
 nor how much of the record was read. Both are this module's choices, stated
 here: the arithmetic mean of the six capsules' values, and the first 4 s of
 the record. The last second carries the harmonic images of the sweep: the
-level of every capsule rises from about 95 dB under its maximum at 4 s to
-about 60 dB under it in the last quarter second. 3 s gives the same
+level of each capsule rises from 84 to 96 dB under its maximum at 4 s (the
+back capsule 84 dB) to about 60 dB under it in the last quarter second. 3 s gives the same
 agreement as 4 s, and 5 s reaches the images. Measured, first 4 s, against
 5 % in third octaves (ISO 3382-2:2008, 4.3.4):
 
@@ -29,9 +31,9 @@ agreement as 4 s, and 5 s reaches the images. Measured, first 4 s, against
   200 Hz (2.36) and 250 Hz (1.71) beyond it, all under the workbook.
 
 Those cells are held at three JNDs and asserted to lie beyond one, so the
-list cannot go stale. EDT, C80 and Ts are not compared: the ITA-Toolbox
-discards the energy before the start of the response it detects, which
-those three weigh and T20 and T30 do not.
+list cannot go stale. EDT, C80 and Ts are not compared: the deposit does
+not say where its software takes the start of the response, which those
+three weigh and T20 and T30 do not.
 
 On the whole record the images cost the library bands: its T30 comes out
 NaN in eight bands of each capsule and its T20 in three or four.

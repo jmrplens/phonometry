@@ -37,14 +37,14 @@ workbook of source 2 names the position `S2-Do_R-6`; the recording and
 ## Source and authorship
 
 Attribution: **"Channels of the S1-Do_R1, S1-Do_R2, S1-Do_R17, S2-Do_R6,
-S3-Do_R7, S3-Do_R8 and S3-Do_R11 impulse responses, and room parameters, from M. Zerwas and S. Kayku, 'Room acoustic
-measurement and decay analysis data of the St. Nicholas Chapel, Aachen
-Cathedral', Zenodo, 2026, DOI 10.5281/zenodo.20428705 (version 1.2:
-10.5281/zenodo.23312556), licensed CC BY 4.0
-(https://creativecommons.org/licenses/by/4.0/); see M. Zerwas and S. Kayku,
-Acta Acustica, 2026, doi:10.1051/aacus/2026136. Changes: one or two
-channels of four extracted bit-exactly and repackaged; values transcribed
-from the deposit's result workbooks."**
+S3-Do_R7, S3-Do_R8 and S3-Do_R11 impulse responses, and room parameters,
+from M. Zerwas and S. Kayku, 'Room acoustic measurement and decay analysis
+data of the St. Nicholas Chapel, Aachen Cathedral', Zenodo, 2026, DOI
+10.5281/zenodo.20428705 (version 1.2: 10.5281/zenodo.23312556), licensed
+CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); see M. Zerwas
+and S. Kayku, Acta Acustica, 2026, doi:10.1051/aacus/2026136. Changes: one
+or two channels of four extracted bit-exactly and repackaged; values
+transcribed from the deposit's result workbooks."**
 
 - Copyright: © 2026 Martin Zerwas and Selin Kayku (`LICENSE.txt`).
 - Deposit: <https://doi.org/10.5281/zenodo.23312556> (version 1.2; concept

@@ -8,10 +8,12 @@ measured three halls of the Detmold University of Music. Kept, byte for byte:
   reverberation (``RevC1``), receiver R1 on the stage 62 cm behind the source,
   the six capsules of the open array (32-bit float, 48 kHz, 5.46 s). Its last
   second carries the harmonic images of the sweep. The deposit's
-  ``StageParameters.xlsx``, sheet ``KHoriginalR1``, publishes one value per
-  third octave of this position, computed with the ITA-Toolbox, and
-  ``expected.json`` transcribes its columns T20 and T30, each value with its
-  cell;
+  ``StageParameters.xlsx`` publishes, in the sheet named for the original
+  condition (no artificial reverberation) at receiver R1, ``KHoriginalR1``,
+  one value per third octave, which this suite takes to be this response's
+  (the deposit does not name the file; its measurement software is "Matlab +
+  ITA Toolbox", ``KH_Measurement_Info.txt``), and ``expected.json``
+  transcribes its columns T20 and T30, each value with its cell;
 - Set C sampled the stage densely with three receivers at each position;
   position S2R10 is kept with all three:
 

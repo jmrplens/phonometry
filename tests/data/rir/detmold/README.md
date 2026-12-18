@@ -6,9 +6,9 @@ included in this repository **for validation**: the suite computes T20 and
 T30 through the library and holds them to the authors' values, and keeps
 the other recordings as regression records and consistency checks. They
 are test data, not part of the `phonometry` package, and this repository's
-MIT licence does **not** cover them: CC BY 4.0 does, as below. The general rules for committed oracle data are in
-`tests/data/README.md`; this collection's place among the others is in
-`tests/data/rir/README.md`.
+MIT licence does **not** cover them: CC BY 4.0 does, as below. The general
+rules for committed oracle data are in `tests/data/README.md`; this
+collection's place among the others is in `tests/data/rir/README.md`.
 
 ## What this folder contains
 
@@ -25,10 +25,13 @@ MIT licence does **not** cover them: CC BY 4.0 does, as below. The general rules
 reverberation: receiver R1 on the stage, 62 cm behind the source, the six
 capsules of the open array (32-bit float, 48 kHz, 5.46 s), whose last
 second carries the harmonic images of the sweep. The deposit's
-`SetA_SingleSources/Documentation/StageParameters.xlsx`, sheet
-`KHoriginalR1`, publishes one value per third octave for that position,
-computed with the ITA-Toolbox; `expected.json` transcribes its columns T20
-and T30, each value with its cell.
+`SetA_SingleSources/Documentation/StageParameters.xlsx` publishes, in the
+sheet named for the original condition (no artificial reverberation) at
+receiver R1, `KHoriginalR1`, one value per third octave, which this suite
+takes to be this response's (the deposit does not name the file; its
+measurement software is "Matlab + ITA Toolbox", `KH_Measurement_Info.txt`);
+`expected.json` transcribes its columns T20 and T30, each value with its
+cell.
 
 Set C of the deposit sampled the stage densely with three receivers at
 each position: an omnidirectional microphone, a true figure-of-eight
@@ -56,8 +59,9 @@ bytes unmodified; values transcribed from StageParameters.xlsx."**
 
 ## Purpose and scope of use
 
-The authors computed the reverberation times of the stage position with
-the ITA-Toolbox from the six capsules. The suite computes T20 and T30 of
+The authors published reverberation times of the stage position from the
+six capsules, in the sheet this suite takes to be this response's (above).
+The suite computes T20 and T30 of
 each capsule with `phonometry.room`, over the first 4 s, and holds their
 mean to one just-noticeable difference per third octave (5 % by ISO
 3382-2:2008, 4.3.4), the cells beyond it named in the test; the deposit
@@ -100,5 +104,5 @@ copyright.
 If you are an author or rights holder of the deposit and consider that this
 redistribution exceeds the intended use, please open an issue or contact the
 maintainer (see `CITATION.cff`) and the files will be removed promptly,
-together with the oracle module, their snapshots and consistency checks. Nothing else in the
-suite reads them.
+together with the oracle module, their snapshots and consistency checks.
+Nothing else in the suite reads them.

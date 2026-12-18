@@ -9,7 +9,8 @@
  * the pull request comment and the destination of the badges.
  *
  * Kept, on an English topic page: the sections of the topic's domains, each
- * `<details>` turned into an `## <summary>` heading, because a reader without
+ * `<details>` (or `<details open>`, as the generator opens a section with a
+ * failing check) turned into an `## <summary>` heading, because a reader without
  * a viewport reads every section whole and a heading is where a long copy can
  * be cut into parts. The small print loses its `<sub>`, `<b>` turns bold, and
  * the character references the generator writes (`&#916;`, `&ge;`, `&amp;`)
@@ -113,7 +114,7 @@ export function conformanceMarkdown(text, report = () => {}) {
   body = body
     .replaceAll(/^\[cv-[a-z-]+\]:.*$\n?/gmu, '')
     .replaceAll(/!\[[^\]]*\]\[cv-[a-z-]+\] ?/gu, '')
-    .replaceAll(/^<\/?details>[ \t]*$/gmu, '')
+    .replaceAll(/^(?:<details(?: open)?>|<\/details>)[ \t]*$/gmu, '')
     .replaceAll(/^<summary>([\s\S]*?)<\/summary>[ \t]*$/gmu, (_match, inner) => {
       const title = line(inner.replaceAll(/<\/?b>/gu, ''));
       return `## ${title}`;
@@ -147,8 +148,11 @@ export function conformanceMarkdown(text, report = () => {}) {
     .trim();
 }
 
-/** Where a section of the file opens: `<details>` and the bold title of its summary. */
-const SECTION = /^<details>\n<summary><b>([\s\S]*?)<\/b>/gmu;
+/**
+ * Where a section of the file opens: `<details>`, or `<details open>` when one
+ * of its checks fails, and the bold title of its summary.
+ */
+const SECTION = /^<details(?: open)?>\n<summary><b>([\s\S]*?)<\/b>/gmu;
 
 /** The paragraph that opens the table of the checks closest to their limit. */
 const CLOSEST = /^\*\*The \d+ checks closest to their published limit\*\*$/mu;
@@ -176,7 +180,7 @@ export function reportParts(text) {
   return {
     opening: text.slice(0, closestAt).trim(),
     closest: text.slice(closestAt, starts[0].at).trim(),
-    panels: showcase.text.replace(/^<details>\n<summary>[\s\S]*?<\/summary>\n/u, '').replace(/<\/details>\s*$/u, '').trim(),
+    panels: showcase.text.replace(/^<details(?: open)?>\n<summary>[\s\S]*?<\/summary>\n/u, '').replace(/<\/details>\s*$/u, '').trim(),
     domains: new Map(rest.map((section) => [section.title, section.text])),
   };
 }

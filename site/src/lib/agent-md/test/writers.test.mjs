@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { before, describe, test } from 'node:test';
 
 import { bareAddressProblems } from '../../../../scripts/check-markdown-twins.mjs';
-import { conformanceMarkdown } from '../../../components/Conformance.md.mjs';
+import { conformanceMarkdown, reportParts } from '../../../components/Conformance.md.mjs';
 import { entryHeadings } from '../../../components/ErrataFamily.md.mjs';
 import { termItem } from '../../../components/Glossary.md.mjs';
 import { datasetLicenceMarkdown } from '../../../data/dataset-licence.mjs';
@@ -260,15 +260,30 @@ describe('Conformance', () => {
     assert.deepEqual(reported, ['docs/CONFORMANCE.md links ../../elsewhere.md, which resolves outside the repository']);
   });
 
+  test('a section the generator opens for a failing check is cut and written as a closed one is', () => {
+    const text = readFileSync(join(REPO_DIR, 'docs', 'CONFORMANCE.md'), 'utf8');
+    const closed = reportParts(text);
+    // The showcase and the first two domains, opened as render.py opens a section with a failing row.
+    let opened = 0;
+    const failing = text.replaceAll(/^<details>$/gmu, (tag) => (opened++ < 3 ? '<details open>' : tag));
+    assert.equal(opened > 3, true);
+    const parts = reportParts(failing);
+    assert.deepEqual([...parts.domains.keys()], [...closed.domains.keys()]);
+    assert.equal(parts.panels, closed.panels);
+    const [first] = parts.domains.values();
+    assert.match(first, /^<details open>\n/u);
+    assert.equal(conformanceMarkdown(first), conformanceMarkdown(closed.domains.values().next().value));
+  });
+
   test('the topic pages together hold every domain section of the real report once, with no HTML left', () => {
     const text = readFileSync(join(REPO_DIR, 'docs', 'CONFORMANCE.md'), 'utf8');
-    const domains = text.match(/^<details>/gmu).length - 1;
+    const domains = text.match(/^<details(?: open)?>$/gmu).length - 1;
     let sections = 0;
     for (const topic of conformanceTopicIds) {
       const { markdown, issues } = write(`<Conformance lang="en" topic="${topic}" />\n`);
       assert.deepEqual(issues, [], topic);
       sections += markdown.match(/^## /gmu)?.length ?? 0;
-      assert.doesNotMatch(markdown, /<\/?(details|summary|sub|b)>|\]\[cv-|&#\d+;/u, topic);
+      assert.doesNotMatch(markdown, /<\/?(details|summary|sub|b)\b[^>]*>|\]\[cv-|&#\d+;/u, topic);
     }
     assert.equal(sections, domains);
   });
@@ -282,7 +297,7 @@ describe('Conformance', () => {
     }
     assert.match(markdown, /checks closest to their published limit/u);
     assert.match(markdown, /class per filter architecture/u);
-    assert.doesNotMatch(markdown, /<\/?(details|summary|sub|b)>|\]\[cv-|&#\d+;/u);
+    assert.doesNotMatch(markdown, /<\/?(details|summary|sub|b)\b[^>]*>|\]\[cv-|&#\d+;/u);
     assert.doesNotMatch(markdown, /\]\(conformance\.json\)/u);
   });
 

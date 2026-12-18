@@ -1176,8 +1176,8 @@ class Verdict:
     :ivar meeting: Seconds from the direct sound at which that line meets the
         noise, or at which the stretch ends where it offers none; NaN where
         no stretch was read as the decay, or where the record holds no noise
-        before its sound (:attr:`Onset.snr`) and so no background a decay
-        is seen to meet (4.2.2.3).
+        before its sound (:func:`_noise_before`) and so no background a
+        decay is seen to meet (4.2.2.3).
     """
 
     steadiness: float = -math.inf
@@ -2519,8 +2519,21 @@ def record_verdict(
         resumes=later[0].start / fs if later else math.nan,
         lacking=lacking,
         stops=stops,
-        meeting=t1 / fs if math.isfinite(onset.snr) else math.nan,
+        meeting=t1 / fs if _noise_before(x, onset) else math.nan,
     )
+
+
+def _noise_before(x: NDArray[np.float64], onset: Onset) -> bool:
+    """Whether a record holds noise before its sound, the background it decays to.
+
+    A start found on the record says so by its level over that noise
+    (:attr:`Onset.snr`); a start the caller gave is read from the samples
+    before it, which hold none where they are digital silence or too few
+    (:func:`_median_power`).
+    """
+    if math.isfinite(onset.snr):
+        return True
+    return _median_power(np.square(x[: onset.start])) is not None
 
 
 def integrate(

@@ -1057,7 +1057,12 @@ of the band. A record of a chapel whose treble sounds again after its
 decay has met its background read T30 15.06 s at 4 kHz and 19.98 s at
 5 kHz, flagged valid, where its authors read 1.99 s and 1.59 s; it now
 reads every EDT, T20 and T30 from 100 Hz to 5 kHz within 1.1 just
-noticeable differences of theirs. And where the last tenth of a band stands 10 dB or more over the
+noticeable differences of theirs. The background is the noise before the
+direct sound, whether the analysis finds where that starts or
+`onset_time_s` gives it: from a start its authors gave, a gallery position
+of the same chapel read no T30 at 500 Hz to 800 Hz, where they read
+4.48 s, 4.45 s and 4.41 s, and now reads 4.61 s and 4.67 s, and 4.58 s
+flagged invalid at 800 Hz. And where the last tenth of a band stands 10 dB or more over the
 background its decay meets, as where the images of the harmonic distortion
 of a swept sine fall at the end of the record, its noise is that
 background: the line and the mean of the tenth after it are read in turn

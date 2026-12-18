@@ -490,7 +490,12 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   its authors read 1.99 s and 1.59 s, and none at 800 Hz and 1.6 kHz; it
   now reads every EDT, T20 and T30 from 100 Hz to 5 kHz within 1.1 just
   noticeable differences of theirs, with the T30 at 250 Hz flagged invalid
-  as before. A decay of T = 0.8 s whose last 15 % holds noise 15 dB or 25 dB
+  as before. The background is the noise before the direct sound, whether
+  the analysis finds where that starts or `onset_time_s` gives it: from a
+  start its authors gave, a gallery position of the chapel read no T30 at
+  500 Hz to 800 Hz, where they read 4.48 s, 4.45 s and 4.41 s, and now
+  reads 4.61 s and 4.67 s, and 4.58 s flagged invalid at 800 Hz. A decay
+  of T = 0.8 s whose last 15 % holds noise 15 dB or 25 dB
   over its background read no T30 in any octave, and now reads 0.79 s to
   0.87 s from 125 Hz to 4 kHz and 0.80 s broadband, flagged valid. A band
   of a record that sounds again keeps 10 dB clear of all it holds from

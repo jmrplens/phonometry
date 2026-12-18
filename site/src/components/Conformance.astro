@@ -1119,7 +1119,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 )}
 
 {topic !== undefined && pageGroup && (
-	<div class="conformance" data-conformance data-conformance-topic={topic} style={rootStyle}>
+	<div class="conformance" data-conformance data-conformance-topic={topic} data-topic-name={pageGroup.label} style={rootStyle}>
 		{/*
 			The topic's own tally. Then the controls, the first thing of the
 			report a keyboard reaches, held under the site's bar while the rows
@@ -1369,6 +1369,19 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			.replace(/\s+/g, ' ')
 			.trim();
 
+	/** The words of a query, folded, each of which a match has to find. */
+	const wordsOf = (query: string) => fold(query).split(' ').filter(Boolean);
+
+	/**
+	 * Whether a folded text holds every word of a query. Each word is looked
+	 * for on its own and not the query whole, so a designation asked for with
+	 * words the page writes apart ("ISO 717-1 2020", "2009 ISO 3382-1",
+	 * "buildings ISO 3382") still finds it; the index and a topic page match
+	 * by this one rule, so a query the index hands on finds there what it
+	 * found on the index.
+	 */
+	const finds = (haystack: string, words: string[]) => words.every((word) => haystack.includes(word));
+
 	/** A template of the page's words with its `{name}` slots filled. */
 	const fill = (template: string, values: Record<string, string | number>) =>
 		template.replace(/\{(\w+)\}/g, (slot, name: string) => String(values[name] ?? slot));
@@ -1395,6 +1408,9 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		const count = root.querySelector<HTMLElement>('[data-count]');
 		const sections = [...root.querySelectorAll<HTMLDetailsElement>('[data-domain-section]')];
 		const rows = [...root.querySelectorAll<HTMLTableRowElement>('tr[data-verdict]')];
+		const rowsOf = new Map(
+			sections.map((section) => [section, [...section.querySelectorAll<HTMLTableRowElement>('tr[data-verdict]')]]),
+		);
 		controls?.removeAttribute('hidden');
 
 		// Everything a row shows but its verdict word: the documents and the
@@ -1407,6 +1423,19 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 				row,
 				fold([row.dataset.cite ?? '', ...[...row.cells].slice(1).map((cell) => cell.textContent ?? '')].join(' ')),
 			]),
+		);
+
+		// What a row is read under: the name of the topic and the title of its
+		// domain, which the index finds a domain by and a row does not repeat.
+		// They answer a query only in a domain none of whose rows says it, and
+		// then with every row they complete: so "Rooms and buildings" or a
+		// domain's title, handed on by the index, shows that domain whole,
+		// while a designation a title names ("IEC 61672-1" in "Sound
+		// calibrators and the conformance rule (IEC 60942, IEC 61672-1)")
+		// still shows only the rows that cite it.
+		const topicName = root.dataset.topicName ?? '';
+		const headings = new Map(
+			sections.map((section) => [section, fold(`${topicName} ${section.querySelector('summary h2')?.textContent ?? ''}`)]),
 		);
 
 		/** What the counter says: how many rows are shown, of how many, in how many domains. */
@@ -1432,38 +1461,50 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			if (toggle) toggle.textContent = (allOpen() ? toggle.dataset.collapse : toggle.dataset.expand) ?? '';
 		};
 
-		const apply = () => {
-			const needle = fold(search?.value ?? '');
-			const wanted = domain?.value ?? '';
-			const onlyFailing = failing?.checked ?? false;
+		/**
+		 * The counter and the button set to what the page shows, counted from
+		 * the page itself: so a row a link has opened against the filter is
+		 * counted as well as the rows the filter leaves.
+		 */
+		const census = () => {
 			let shown = 0;
 			let inDomains = 0;
-			for (const row of rows) {
-				// "Failing" means the verdict `fail`, and not "anything that is
-				// not a pass". A `by-design` row is an architecture excluded from
-				// a class mask on purpose; listing it under a control labelled
-				// "failing rows only" is the same mistake the status cell used to
-				// make when it drew everything but a pass in red.
-				const visible =
-					(!needle || (haystacks.get(row) ?? '').includes(needle)) &&
-					(!onlyFailing || row.dataset.verdict === 'fail');
-				row.hidden = !visible;
-			}
 			for (const section of sections) {
-				const id = section.dataset.domainSection ?? '';
-				const inDomain = !wanted || wanted === id;
-				const visibleRows = inDomain
-					? [...section.querySelectorAll<HTMLElement>('tr[data-verdict]')].filter((row) => !row.hidden).length
-					: 0;
-				section.hidden = visibleRows === 0;
+				if (section.hidden) continue;
+				const visibleRows = (rowsOf.get(section) ?? []).filter((row) => !row.hidden).length;
 				shown += visibleRows;
 				if (visibleRows > 0) inDomains += 1;
-				// A filter is a question, so open what answers it; with no filter
-				// on, fall back to the report's own rule of opening only what fails.
-				if (!section.hidden && (needle || onlyFailing || wanted)) section.open = true;
 			}
 			tell(shown, inDomains);
 			label();
+		};
+
+		const apply = () => {
+			const words = wordsOf(search?.value ?? '');
+			const wanted = domain?.value ?? '';
+			const onlyFailing = failing?.checked ?? false;
+			for (const section of sections) {
+				const own = rowsOf.get(section) ?? [];
+				const said = own.filter((row) => finds(haystacks.get(row) ?? '', words));
+				const heading = headings.get(section) ?? '';
+				const found = new Set(
+					said.length > 0 ? said : own.filter((row) => finds(`${heading} ${haystacks.get(row) ?? ''}`, words)),
+				);
+				for (const row of own) {
+					// "Failing" means the verdict `fail`, and not "anything that is
+					// not a pass". A `by-design` row is an architecture excluded from
+					// a class mask on purpose; listing it under a control labelled
+					// "failing rows only" is the same mistake the status cell used to
+					// make when it drew everything but a pass in red.
+					row.hidden = !found.has(row) || (onlyFailing && row.dataset.verdict !== 'fail');
+				}
+				const inDomain = !wanted || wanted === (section.dataset.domainSection ?? '');
+				section.hidden = !inDomain || own.every((row) => row.hidden);
+				// A filter is a question, so open what answers it; with no filter
+				// on, fall back to the report's own rule of opening only what fails.
+				if (!section.hidden && (words.length > 0 || onlyFailing || wanted)) section.open = true;
+			}
+			census();
 		};
 
 		search?.addEventListener('input', () => {
@@ -1497,7 +1538,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			navigator.clipboard?.writeText(address.href).then(
 				() => {
 					count.textContent = count.dataset.copied ?? '';
-					setTimeout(apply, 2500);
+					setTimeout(census, 2500);
 				},
 				() => {},
 			);
@@ -1553,10 +1594,15 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
 			const section = target?.closest('details');
 			if (target && section) {
-				section.hidden = false;
 				const row = target.closest('tr');
+				// Whether the filter hid what the link names. Only then has the
+				// counter something to change: a verdict word followed from a
+				// shown row leaves it saying the address was copied.
+				const hidden = section.hidden || (row?.hidden ?? false);
+				section.hidden = false;
 				if (row) row.hidden = false;
 				section.open = true;
+				if (hidden) census();
 				const land = () => target.scrollIntoView({ block: row ? 'center' : 'start' });
 				land();
 				if (opening) {
@@ -1597,25 +1643,21 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 
 		const apply = () => {
 			const query = input?.value.trim() ?? '';
-			const needle = fold(query);
-			// Each word of the query has to be found, not the query whole, so a
-			// designation asked for with words the line writes apart ("ISO 717-1
-			// 2020", "buildings ISO 3382") still finds it.
-			const words = needle.split(' ').filter(Boolean);
+			const words = wordsOf(query);
+			const asked = words.length > 0;
 			let shown = 0;
 			for (const item of items) {
-				const haystack = haystacks.get(item) ?? '';
-				item.hidden = words.length > 0 && !words.every((word) => haystack.includes(word));
+				item.hidden = !finds(haystacks.get(item) ?? '', words);
 				if (!item.hidden) shown += 1;
 			}
 			for (const group of groups) {
 				const answers = [...group.querySelectorAll<HTMLLIElement>('.topic-domains li')].some((item) => !item.hidden);
 				group.hidden = !answers;
-				group.open = needle ? answers : (initiallyOpen.get(group) ?? false);
+				group.open = asked ? answers : (initiallyOpen.get(group) ?? false);
 			}
 			for (const link of links) link.setAttribute('href', withQuery(link.getAttribute('href') ?? '', query));
 			if (count) {
-				count.textContent = !needle
+				count.textContent = !asked
 					? ''
 					: shown === 0
 						? (count.dataset.findNone ?? '')

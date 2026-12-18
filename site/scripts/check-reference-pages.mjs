@@ -29,7 +29,11 @@
 // is the row's own link, out of the tab order, that copies its address. The
 // finder of the index finds a domain by a standard its title does not name,
 // by one its line leaves in "and N more", with or without its edition, and
-// by the name of its topic, and hands its query to the topic page and back.
+// by the name of its topic, and hands its query to the topic page and back;
+// and the topic page finds, by the same rule of each word on its own, rows of
+// every domain the finder found by its topic, its title or a document its
+// checks read, that document asked for with its edition first included. A
+// link to a row the query hides opens the row, and the counter counts it.
 // A figure is never cut between two of its characters. And no paragraph of
 // either runs past 80 words.
 //
@@ -66,6 +70,7 @@ import { catalogueSlugs, conformanceTopicIds } from '../src/data/topics.mjs';
 import { BASE_PATH, baseFrom, createExpect, launchBrowser } from './shared/audit.mjs';
 
 const BASE = baseFrom();
+const conformance = JSON.parse(readFileSync(new URL('../../docs/conformance.json', import.meta.url), 'utf8'));
 const browser = await launchBrowser();
 const { expect, failures } = createExpect();
 
@@ -644,6 +649,88 @@ for (const prefix of ['', '/es']) {
 		await page.close();
 	}
 
+	// What the finder finds, the topic page it hands the query to finds too:
+	// the index and a topic page match each word of a query on its own, and a
+	// topic page reads a domain's title and its topic's name as well as its
+	// rows. So the name of a topic, the title of a domain and each document
+	// its checks read, alone, with its edition, and with the edition first,
+	// each leave a row of that domain on the topic page. Every domain, in
+	// both languages.
+	{
+		const page = await open(index);
+		const listed = await page.evaluate(() =>
+			[...document.querySelectorAll('[data-topic-group] .topic-domains li')].map((item) => {
+				const link = item.querySelector('a');
+				return {
+					path: link.pathname,
+					id: decodeURIComponent(link.hash.slice(1)),
+					topic: item.closest('details').querySelector('summary h3').textContent,
+					title: link.textContent,
+				};
+			}),
+		);
+		await page.close();
+		/** Each document a domain's checks read: alone, with its edition, and with the edition first. */
+		const documentsOf = (id) => {
+			const queries = new Set();
+			for (const check of conformance.checks) {
+				if (check.domain !== id) continue;
+				for (const { designation, edition, relation } of check.reference.documents) {
+					if (relation === 'mentions') continue;
+					queries.add(designation);
+					if (edition) queries.add(`${designation}:${edition}`).add(`${edition} ${designation}`);
+				}
+			}
+			return [...queries];
+		};
+		const missed = [];
+		let asked = 0;
+		for (const path of [...new Set(listed.map((entry) => entry.path))]) {
+			const cases = listed
+				.filter((entry) => entry.path === path)
+				.map((entry) => ({ id: entry.id, queries: [entry.topic, entry.title, ...documentsOf(entry.id)] }));
+			asked += cases.reduce((sum, entry) => sum + entry.queries.length, 0);
+			const topicPage = await open(path.slice(BASE_PATH.length));
+			missed.push(
+				...(await topicPage.evaluate((cases) => {
+					const input = document.querySelector('[data-search]');
+					const lost = [];
+					for (const { id, queries } of cases) {
+						for (const query of queries) {
+							input.value = query;
+							input.dispatchEvent(new Event('input'));
+							const section = document.getElementById(id);
+							const rows = [...section.querySelectorAll('tr[data-verdict]')].filter((row) => !row.hidden);
+							if (section.hidden || rows.length === 0) lost.push(`${id}: "${query}"`);
+						}
+					}
+					return lost;
+				}, cases)).map((lost) => `${path}#${lost}`),
+			);
+			await topicPage.close();
+		}
+		expect(`${index}: a topic page finds each of its domains by the ${asked} queries the finder finds it by`, missed, []);
+	}
+
+	// A link to a row the query hides opens the row, and the counter counts
+	// the row it opened rather than saying nothing matches.
+	if (sample.row) {
+		const page = await open(`${buildings}?q=zzzz-no-such-standard#${sample.row}`);
+		const got = await page.evaluate((id) => {
+			const row = document.getElementById(id);
+			const count = document.querySelector('[data-count]');
+			return {
+				shown: !row.hidden && !row.closest('details').hidden,
+				counted: count.textContent.trim().startsWith('1 ') && !count.querySelector('a'),
+			};
+		}, sample.row);
+		await page.close();
+		expect(`${buildings}: a link to a row the query hides opens it, and the counter counts it`, got, {
+			shown: true,
+			counted: true,
+		});
+	}
+
 	// No paragraph of the report runs past 80 words: the explanation that
 	// was one paragraph of 314 words is a key of short definitions now.
 	{
@@ -734,7 +821,6 @@ for (const prefix of ['', '/es']) {
 // and "IACF -1" had its hyphen set as a minus. Every row of every Spanish
 // topic page and of the closest table whose check carries a computed label
 // prints it in a block of its own, in English, letter for letter.
-const conformance = JSON.parse(readFileSync(new URL('../../docs/conformance.json', import.meta.url), 'utf8'));
 const computedLabels = new Map();
 for (const check of conformance.checks) {
 	if (check.computed.label === undefined) continue;

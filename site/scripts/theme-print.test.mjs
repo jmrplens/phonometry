@@ -2,9 +2,11 @@
 // colours, because a media query cannot borrow the declarations of a
 // selector. Nothing else holds the two copies equal: a colour changed in the
 // light theme and not under @media print would print a page read in the dark
-// theme in the old colour. This reads both blocks and holds every custom
-// property the print block sets to the value the light theme gives it, each
-// `var()` followed to the value it names.
+// theme in the old colour, and a colour the print block leaves out keeps its
+// dark value on paper. This reads the three blocks and holds every custom
+// property of the light theme, as a page read in the dark theme prints it
+// (the dark root with the print block over it), to the value the light theme
+// gives it, each `var()` followed to the value it names.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
@@ -38,12 +40,19 @@ function resolve(value, scope, fallback, seen = new Set()) {
   });
 }
 
-test('every colour the print palette sets is the light theme value', () => {
+test('every colour of the light theme prints as the light theme gives it', () => {
+  const dark = properties(block(':root'));
   const light = properties(block(":root[data-theme='light']"));
   const print = properties(block(":root:not([data-theme='light'])", CSS.indexOf('@media print')));
+  assert.ok(light.size > 0, 'the light theme sets no custom property');
   assert.ok(print.size > 0, 'the print block sets no custom property');
-  const wrong = [...print]
-    .filter(([name, value]) => resolve(value, print, light).toLowerCase() !== resolve(light.get(name) ?? 'unset', light, light).toLowerCase())
-    .map(([name, value]) => `${name}: print ${value}, light ${light.get(name) ?? 'unset'}`);
+  // What a page read in the dark theme holds on paper, and what the light
+  // theme holds: each the dark root with its own block over it.
+  const printed = new Map([...dark, ...print]);
+  const lit = new Map([...dark, ...light]);
+  const value = (scope, name) => (scope.has(name) ? resolve(scope.get(name), scope, scope).toLowerCase() : 'unset');
+  const wrong = [...light.keys()]
+    .filter((name) => value(printed, name) !== value(lit, name))
+    .map((name) => `${name}: printed ${value(printed, name)}, light ${value(lit, name)}`);
   assert.deepEqual(wrong, []);
 });

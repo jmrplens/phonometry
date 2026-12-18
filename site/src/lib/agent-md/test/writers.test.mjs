@@ -347,6 +347,26 @@ describe('Conformance', () => {
     assert.match(es, /^- \*closed form, machine rounding\*: /mu);
   });
 
+  test('the key writes a value of the English table as the table writes it, and a basis names a column both tables have', () => {
+    // The copy's table is the English one in either language, so a word it
+    // prints is quoted as it prints it, never left bare in Spanish prose.
+    for (const { term, text } of KEY.es.copyColumns) {
+      assert.doesNotMatch(text.replaceAll('*exact*', ''), /\bexact\b/u, term);
+    }
+    // The bases are read under the page's table and under the copy's, which
+    // name their columns apart: a column a basis names has to be in both.
+    for (const lang of ['en', 'es']) {
+      const pieces = (entries) => new Set(entries.flatMap(({ term }) => term.toLowerCase().split(', ')));
+      const page = pieces(KEY[lang].columns);
+      const copy = pieces(KEY[lang].copyColumns);
+      for (const [name, text] of Object.entries(KEY[lang].bases)) {
+        for (const [, column] of text.matchAll(/\b(?:under|bajo) ([A-ZÁÉÍÓÚ]\w+)/gu)) {
+          assert.ok(page.has(column.toLowerCase()) && copy.has(column.toLowerCase()), `${lang} ${name}: no column ${column} in both tables`);
+        }
+      }
+    }
+  });
+
   test('a tag that names both a part and a topic, or neither, is reported', () => {
     assert.ok(write('<Conformance lang="en" />\n').issues.length > 0);
     assert.ok(write('<Conformance lang="en" part="topics" topic="buildings" />\n').issues.length > 0);

@@ -422,7 +422,9 @@ const typeset = (text: string) =>
 function shownOf(check: (typeof checks)[number]) {
 	const rangeLabel = check.range === undefined && check.expected.label !== undefined;
 	const range = rangeLabel ? rangeText(check) : typeset(rangeText(check));
-	const computedLabel = check.computed.label !== undefined && !(isExact(check) && check.range !== undefined);
+	// `computedText` prints the label wherever the check wrote one, an exact
+	// row's included, so the label is what says the cell is one.
+	const computedLabel = check.computed.label !== undefined;
 	const computed = computedLabel ? computedText(check) : typeset(computedText(check));
 	const deviation =
 		isExact(check) || check.tolerance === undefined || check.deviation.value === undefined
@@ -1692,7 +1694,11 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			text-align: start;
 		}
 
+		/* As specific as `.conformance :is(th, td):first-child`, which would
+		   otherwise take the gutter its name floats into and put the name
+		   outside the card. */
 		.conformance-closest td:first-child {
+			padding-inline-start: 6.25rem;
 			text-align: start;
 		}
 

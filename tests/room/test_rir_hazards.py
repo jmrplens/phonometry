@@ -56,8 +56,9 @@ ONSET_ADVISORY = (
     "from the background"
 )
 
-#: The broadband quantities compared, with their just-noticeable difference
-#: of ISO 3382-1:2009 Table A.1 (C50 borrows that of C80).
+#: The broadband quantities compared, with their just-noticeable difference:
+#: ISO 3382-1:2009 Table A.1, ISO 3382-2:2008 4.3.4 for T20 and T30, C50
+#: borrowing that of C80.
 QUANTITIES = ("edt", "t20", "t30", "c80", "c50", "d50", "ts")
 
 

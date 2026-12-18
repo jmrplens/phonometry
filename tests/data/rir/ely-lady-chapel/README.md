@@ -13,8 +13,9 @@ and in CI they skip by design. The general rules for oracle data are in
 
 ## Source and authorship
 
-- Deposit: "The Acoustics of Ely Cathedral's Lady Chapel: a study of its
-  changes throughout history", version 1.0, Zenodo,
+- Deposit: L. Alvarez-Morales, M. Lopez, A. Alvarez-Corbacho and P.
+  Bustamante, "The Acoustics of Ely Cathedral's Lady Chapel: a study of its
+  changes throughout history", version 1.0, Zenodo, 2021,
   <https://doi.org/10.5281/zenodo.5150020>.
 - Licence: the deposit's `LICENCE.txt`, its `METADATA.txt` and the record's
   description say CC BY-NC-SA 4.0

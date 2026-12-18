@@ -13,8 +13,12 @@ from __future__ import annotations
 import pathlib
 import sys
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+for _path in (
+    str(pathlib.Path(__file__).resolve().parent.parent),
+    str(pathlib.Path(__file__).resolve().parent),
+):
+    if _path not in sys.path:
+        sys.path.insert(0, _path)
 
 import make_extract
 import rirdata

@@ -17,8 +17,9 @@ where to get it. In CI they skip by design. The transcription itself is a
 committed fact, and its own test never skips.
 
 Each value the library computes is held to one just-noticeable difference of
-ISO 3382-1:2009 Table A.1 (5 % for T30 and EDT, 1 dB for G and C80, 0.05 for
-LF) or of its clause B.4 (0.075 for IACC, ``room.IACC_JND``), plus half the
+ISO 3382-1:2009 Table A.1 (5 % for EDT, 1 dB for G and C80, 0.05 for LF) or
+of its clause B.4 (0.075 for IACC, ``room.IACC_JND``), and for T30 the 2.5 %
+in octave bands of ISO 3382-2:2008, 4.3.4, plus half the
 last printed digit, which the rounding of the print takes away: 0.05 s for
 T30 and EDT, 0.05 dB, 0.005 for the fractions. The library's value is the
 mean of the two DPA 4006 channels for T30, EDT and C80, and their mean level
@@ -62,7 +63,7 @@ LIMITS = (BANDS[0], BANDS[-1])
 #: Each row's tolerance: one just-noticeable difference (relative for the
 #: times) and half the last printed digit.
 TOLERANCE: dict[str, tuple[str, float, float]] = {
-    "T30 (s)": ("relative", 0.05, 0.05),
+    "T30 (s)": ("relative", 0.025, 0.05),
     "EDT (s)": ("relative", 0.05, 0.05),
     "G (dB)": ("absolute", 1.0, 0.05),
     "C80 (dB)": ("absolute", 1.0, 0.05),
@@ -79,11 +80,18 @@ MISPRINTS = {
 
 #: The cells beyond their tolerance, measured on main, with the number of
 #: tolerances each sits at; each is held to an outer bound of twice that.
-#: Ten of the 875 compared cells: seven of the 147 EDT cells (five at
-#: 125 Hz, six on the stage, where the first 10 dB of the decay EDT reads
-#: are the direct sound and the stage's first reflections), one 1 - IACC_E
-#: and two LF_SF cells at 125 Hz.
+#: Fifteen of the 875 compared cells: five T30 cells at 8 kHz, by 1.03 to
+#: 1.19; seven of the 146 compared EDT cells (five at 125 Hz, six on the
+#: stage, where the first 10 dB of the decay EDT reads are the direct sound
+#: and the stage's first reflections); one 1 - IACC_E and two LF_SF cells at
+#: 125 Hz. Three more T30 cells at 8 kHz (S2-R2, S3-R3, S3-R2) sit at 0.99
+#: to 1.00 tolerances, inside it.
 EXCEPTIONS: dict[tuple[str, str, float], float] = {
+    ("S1-P2", "T30 (s)", 8000.0): 1.06,
+    ("S1-R2", "T30 (s)", 8000.0): 1.19,
+    ("S1-R3", "T30 (s)", 8000.0): 1.03,
+    ("S2-P1", "T30 (s)", 8000.0): 1.18,
+    ("S3-P2", "T30 (s)", 8000.0): 1.06,
     ("S1-P1", "EDT (s)", 8000.0): 1.62,
     ("S1-P3", "EDT (s)", 125.0): 1.16,
     ("S2-P1", "EDT (s)", 125.0): 1.94,

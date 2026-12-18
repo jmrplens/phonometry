@@ -29,9 +29,11 @@ file, the attribution, the terms and how to get the full set.
 | `bbc-maida-vale/`, `c4dm-isophonics/`, `3d-marco-st-pauls/`, `ely-lady-chapel/`, `mit-ir-survey/`, `openair-local/` | local only | 4 to 7 kB each | consistency of the library on real rooms, where the responses are at hand (`tests/room/test_rir_local_consistency.py`) |
 
 The classes: a **true oracle** has values its authors published, which the
-suite holds the library to within a just-noticeable difference of ISO
-3382-1:2009 Table A.1 (5 % for T20 and T30, after ISO 3382-2:2008 4.3.4;
-0.03 for the STI); a **consistency** check holds the library to itself on
+suite holds the library to within one just-noticeable difference (ISO
+3382-1:2009 Table A.1 for EDT, G, C80, D50, Ts, JLF and JLFC; C50 borrows
+the 1 dB of C80; T20 and T30 by ISO 3382-2:2008, 4.3.4: 5 % in
+one-third-octave bands, 2.5 % in octave bands and for a single number that
+stands for an octave; 0.03 for the STI); a **consistency** check holds the library to itself on
 real data (two methods, two ears, two slopes); a **regression** record has
 no published value and the suite freezes what the library measures on it
 (`snapshots.json`). A **local-only** collection may not be committed: its

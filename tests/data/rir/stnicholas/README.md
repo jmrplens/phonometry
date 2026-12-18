@@ -33,9 +33,12 @@ distances of `source_receiver_distances.csv`, each with its line.
 Attribution: **"Channels of the S1-Do_R1, S1-Do_R17 and S3-Do_R7 impulse
 responses, and room parameters, from M. Zerwas and S. Kayku, 'Room acoustic
 measurement and decay analysis data of the St. Nicholas Chapel, Aachen
-Cathedral', Zenodo, 2026, DOI 10.5281/zenodo.23312556, licensed CC BY 4.0.
-Changes: one or two channels of four extracted bit-exactly and repackaged;
-values transcribed from the deposit's result workbooks."**
+Cathedral', Zenodo, 2026, DOI 10.5281/zenodo.20428705 (version 1.2:
+10.5281/zenodo.23312556), licensed CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/); see M. Zerwas and S. Kayku,
+Acta Acustica, 2026, doi:10.1051/aacus/2026136. Changes: one or two
+channels of four extracted bit-exactly and repackaged; values transcribed
+from the deposit's result workbooks."**
 
 - Copyright: © 2026 Martin Zerwas and Selin Kayku (`LICENSE.txt`).
 - Deposit: <https://doi.org/10.5281/zenodo.23312556> (version 1.2; concept
@@ -51,8 +54,10 @@ values transcribed from the deposit's result workbooks."**
 The authors published, for every position, the room parameters of ISO 3382
 computed with IRIS from these recordings. The suite computes the same
 parameters with `phonometry.room` and holds each to one just-noticeable
-difference of ISO 3382-1:2009 Table A.1 (5 % for T20 and T30, after ISO
-3382-2:2008 4.3.4), the cells beyond it named in the test with their
+difference (ISO 3382-1:2009 Table A.1 for EDT, C80, D50, Ts, JLF and JLFC;
+C50 borrows the 1 dB of C80; T20 and T30 by ISO 3382-2:2008, 4.3.4: 5 % in
+one-third-octave bands, 2.5 % in octave bands and for a single number that
+stands for an octave), the cells beyond it named in the test with their
 reasons. CC BY 4.0 permits redistribution and adaptation with credit, a
 link to the licence and a statement of the changes, which the attribution
 above gives. **This repository's MIT licence does not cover these files**;

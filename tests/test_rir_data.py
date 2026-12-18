@@ -10,7 +10,9 @@ terms, the exact ``tests/data-local`` directory and the SHA-256 of every
 file its tests read; every committed folder carries its attribution and its
 licence; no licence outside the allowed ones is committed, and a licence
 that forbids adaptations, or binds them to its own terms, is committed as
-whole files only; and a folder that may not be committed holds no audio.
+whole files only; every committed copy has the SHA-256 pinned for its
+deposit file, so that none is altered in place; and a folder that may not be
+committed holds no audio.
 
 Whether a committed folder is still what its deposit rebuilds, byte for
 byte, is checked where the deposit is at hand, and skipped, saying where to
@@ -164,6 +166,22 @@ def test_no_recording_is_committed_under_a_licence_outside_the_allowed() -> None
         if row["kind"] in {"copy", "extract"}:
             bound = row["licence"] in RIRDATA.COPY_ONLY or row.get("tier") == "B"
             assert not (bound and row["kind"] == "extract"), row["file"]
+
+
+def test_every_copy_is_its_deposit_file_byte_for_byte() -> None:
+    """A committed copy has the SHA-256 pinned for the deposit's file.
+
+    The manifest takes ``sha256`` from the bytes on disk and ``source_sha256``
+    from the pin in the folder's ``make_extract.py``, so a copy altered in
+    place, under a licence that forbids adaptations or not, differs from its
+    pin even where the deposit is not at hand.
+    """
+    rows = json.loads(RIRDATA.MANIFEST.read_text(encoding="utf-8"))
+    copies = [row for row in rows if row["kind"] == "copy"]
+    assert copies
+    assert [
+        row["file"] for row in copies if row["sha256"] != row["source_sha256"]
+    ] == []
 
 
 @pytest.mark.parametrize("dataset", oracle_data.RIR_COMMITTED, ids=lambda d: d.key)

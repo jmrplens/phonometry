@@ -38,6 +38,7 @@ what is committed.
 from __future__ import annotations
 
 import argparse
+import functools
 import hashlib
 import importlib.util
 import json
@@ -49,6 +50,7 @@ import tarfile
 import urllib.request
 import zipfile
 from dataclasses import dataclass, field
+from types import MappingProxyType
 from typing import TYPE_CHECKING
 from xml.etree import ElementTree as ET
 
@@ -136,10 +138,16 @@ class Download:
     :param members: the files to take from it, each the end of a path inside
         the archive (``""`` for a file that is no archive) mapped to its path
         inside ``tests/data-local/<directory>``.
+    :param inner: the end of the path of an archive inside the archive, for a
+        publisher that nests one; ``None`` where none is read.
+    :param inner_members: the files to take from that inner archive, mapped
+        as ``members`` are.
     """
 
     url: str
     members: Mapping[str, str]
+    inner: str | None = None
+    inner_members: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -494,7 +502,7 @@ def main_fetch(
                 (root / path).is_file()
                 and path in collection.pins()
                 and sha256_file(root / path) == collection.pins()[path]
-                for path in item.members.values()
+                for path in [*item.members.values(), *item.inner_members.values()]
             ):
                 continue
             cache.mkdir(parents=True, exist_ok=True)
@@ -510,6 +518,12 @@ def main_fetch(
                 shutil.copyfile(archive, target)
             else:
                 _take(archive, item.members, root)
+            if item.inner is not None:
+                nested = cache / pathlib.PurePosixPath(item.inner).name
+                _take(archive, {item.inner: nested.relative_to(root).as_posix()}, root)
+                _take(nested, item.inner_members, root)
+                if not args.keep_archives:
+                    nested.unlink()
             if not args.keep_archives:
                 archive.unlink()
         if not args.keep_archives and cache.is_dir() and not any(cache.iterdir()):
@@ -536,11 +550,13 @@ def _load(path: pathlib.Path, name: str) -> ModuleType:
     return module
 
 
-def collections() -> dict[str, Collection]:
+@functools.cache
+def collections() -> Mapping[str, Collection]:
     """Every collection of :data:`HERE`, by folder.
 
     Read from the folder's ``make_extract.py``, or, for a collection nothing
-    of which is committed, from its ``fetch.py``.
+    of which is committed, from its ``fetch.py``, once per process: the
+    scripts only declare data, and the mapping is read-only.
     """
     found: dict[str, Collection] = {}
     for folder in sorted(path for path in HERE.iterdir() if path.is_dir()):
@@ -553,7 +569,7 @@ def collections() -> dict[str, Collection]:
             continue
         collection: Collection = module.COLLECTION
         found[collection.folder] = collection
-    return found
+    return MappingProxyType(found)
 
 
 def _files() -> Iterator[pathlib.Path]:

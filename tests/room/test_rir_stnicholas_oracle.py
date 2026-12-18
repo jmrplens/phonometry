@@ -311,7 +311,7 @@ def test_r17_t30_at_4_and_5_khz_within_one_jnd() -> None:
     strict=True,
     reason=(
         "S1-Do_R17 T30 at 800 Hz and 1.6 kHz comes out NaN where IRIS gives "
-        "4.20 s and 3.27 s (module docstring)"
+        "4.61 s and 3.78 s (module docstring)"
     ),
 )
 def test_r17_t30_at_800_hz_and_1_6_khz_within_one_jnd() -> None:

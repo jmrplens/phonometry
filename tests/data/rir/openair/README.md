@@ -32,7 +32,8 @@ single full-scale samples) and P/L/001 are faded while the decay goes on.
 
 OpenAIR states the licence of each space at the foot of its page, today
 CC BY 4.0 for all four, and asks for the attribution on its "Attribute this
-work to:" line. Theatre@41 and P/L/001 have been CC BY 4.0 since the first
+work to:" line; each page names its measurement team, credited below as the
+page gives it. Theatre@41 and P/L/001 have been CC BY 4.0 since the first
 archived capture of their page (tier A: an extract may be committed); Terry's
 Factory Warehouse and Creswell Crags were relicensed to CC BY 4.0 from CC
 BY-SA 3.0 (tier B: whole files only, byte for byte). The library's site is
@@ -42,9 +43,13 @@ the licence of each page is read from the Internet Archive.
 Attribution: **"Impulse responses of Theatre@41 (York), Terry's Factory
 Warehouse, Creswell Crags and P/L/001 (Physics, University of York), from
 the OpenAIR library (www.openairlib.net), Audiolab, University of York;
-Terry's Factory Warehouse attributed to Audiolab, University of York, Dr.
-Damian T. Murphy; licensed CC BY 4.0. Changes: the W channel of three
-B-format files extracted bit-exactly and repackaged; the other files
+Theatre@41 measured by Michael Jordan, Nathaniel Dee and Seán McMillan (the
+archive's README: George McMillan); Creswell Crags measured by Francis
+Stevens and Joe Rees-Jones; P/L/001 measured by Richie Cully, Frank Stevens
+and Sinuo Feng; Terry's Factory Warehouse attributed to Audiolab,
+University of York, Dr. Damian T. Murphy; licensed CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Changes: the W channel of
+three B-format files extracted bit-exactly and repackaged; the other files
 unmodified."**
 
 | Space | Page | Licence read on | Tier |

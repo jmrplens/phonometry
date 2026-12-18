@@ -197,6 +197,10 @@ def rirdata() -> ModuleType:
     return module
 
 
+#: The collections of ``tests/data/rir``, by folder, read once.
+_RIR_COLLECTIONS = rirdata().collections()
+
+
 def _rir_dataset(folder: str) -> LocalDataset:
     """The measured impulse responses of ``tests/data/rir/<folder>``.
 
@@ -207,7 +211,7 @@ def _rir_dataset(folder: str) -> LocalDataset:
     ``make_extract.py`` commits nothing of its deposit: its tests read the
     full set or skip, and its README says where to get it.
     """
-    collection = rirdata().collections()[folder]
+    collection = _RIR_COLLECTIONS[folder]
     name = re.sub(r"[^A-Z0-9]+", "_", folder.upper())
     committed = (
         f"extract, tests/data/rir/{folder}/"

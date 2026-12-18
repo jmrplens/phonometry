@@ -49,8 +49,8 @@ from the evaluation files."**
 The authors computed the room parameters of the seminar room with the
 ITA-Toolbox from these ten responses. The suite computes the mean of the
 same ten with `phonometry.room` and holds each third octave to one
-just-noticeable difference of ISO 3382-1:2009 Table A.1 (5 % for T20, after
-ISO 3382-2:2008 4.3.4). The recordings are committed whole, byte for byte,
+just-noticeable difference (ISO 3382-1:2009 Table A.1 for EDT, C80 and D50;
+5 % for T20 in one-third-octave bands by ISO 3382-2:2008, 4.3.4). The recordings are committed whole, byte for byte,
 so each file is the licensed material itself and no adaptation; the
 transcribed table stays under CC BY-SA 4.0 in its own file, apart from the
 MIT test code. **This repository's MIT licence does not cover these

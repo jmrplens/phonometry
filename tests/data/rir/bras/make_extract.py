@@ -31,7 +31,9 @@ from __future__ import annotations
 import pathlib
 import sys
 
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent.parent))
+_PATH = str(pathlib.Path(__file__).resolve().parent.parent)
+if _PATH not in sys.path:
+    sys.path.insert(0, _PATH)
 
 import rirdata
 

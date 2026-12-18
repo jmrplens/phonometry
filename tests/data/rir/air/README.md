@@ -46,8 +46,9 @@ other rooms' responses.
 
 - Publisher: RWTH Aachen University, IKS (formerly IND), the page above.
 - Licence: MIT.
-- Files: `air_database_release_1_4.zip`, of which the two recordings and
-  the licence are kept.
+- Files: `air_database_release_1_4.zip`, of which the licence is kept, and
+  the `AIR_1_4/AIR_wav_files.zip` inside it, of which the two recordings
+  are kept.
 - Where it goes: `tests/data-local/air-aachen/`.
 - Download and check: `python -I tests/data/rir/air/fetch.py`.
 - Rebuild this folder from it, or check it: `python -I

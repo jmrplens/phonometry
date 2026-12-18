@@ -77,7 +77,10 @@ Keep the committed footprint small. The repository history is immutable and
 audio does not delta-compress, so a careless import is permanent. The budget
 is 50,000,000 bytes for `tests/data` as a whole and 8,000,000 bytes for any
 one file, held by `tests/test_rir_data.py`; a dataset that would cross it
-commits less, or derived values instead.
+commits less, or derived values instead. In December 2026 `tests/data`
+holds 49.6 MB, 29.5 MB of it the measured impulse responses of `rir/`, so
+less than 0.4 MB of the budget is left for any suite: a larger fixture
+needs room made for it first, and the maintainer to say where.
 
 The files under `tests/data` other than the repository's own code and
 derived values keep the licence their folder's README names, which this

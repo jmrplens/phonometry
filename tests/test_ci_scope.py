@@ -247,19 +247,24 @@ def test_no_figure_fiche_or_page_reads_the_measured_impulse_responses() -> None:
         reach = ci_scope.JOBS[job]
         assert reach.excluded == (ci_scope.RIR_DATA,)
         for path in ci_scope.module_closure(reach.modules):
-            tree = ast.parse(path.read_text(encoding="utf-8"))
-            names = {
-                node.value
-                for node in ast.walk(tree)
-                if isinstance(node, ast.Constant) and isinstance(node.value, str)
-            }
+            # One parse and one walk per file: the string constants and the
+            # absolute imports together, as ``ci_scope._imported`` reads them.
+            names: set[str] = set()
+            imported: set[str] = set()
+            for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+                if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                    names.add(node.value)
+                elif isinstance(node, ast.Import):
+                    imported.update(alias.name.split(".")[0] for alias in node.names)
+                elif (
+                    isinstance(node, ast.ImportFrom) and node.module and not node.level
+                ):
+                    imported.add(node.module.split(".")[0])
             if any(
                 "data/rir" in name or name in {"rir", "rir_records"} for name in names
             ):
                 named.append(f"{job}: {path.relative_to(_ROOT)}")
-            if "rir_records" in ci_scope._imported(
-                path
-            ) or "oracle_data" in ci_scope._imported(path):
+            if {"rir_records", "oracle_data"} & imported:
                 named.append(f"{job}: {path.relative_to(_ROOT)} imports it")
     pages = [
         *(_ROOT / "site" / "src" / "content" / "docs").rglob("*.md*"),

@@ -266,21 +266,22 @@ class _Response:
         """
         return _decay.ends_in_arrivals(self.live, self.onset)
 
-    def with_onset(self, onset: _decay.Onset, fs: float) -> _Response:
-        """The same record timed from the direct sound of another one.
 
-        Its offset is found again up to that direct sound: what comes before
-        it is the background of the event both records hold. A lateral
-        microphone turns its null to the source, and the direct sound it
-        finds on its own record can be a late reflection, with sound before
-        it: a lateral record of random sign and magnitude 0.05 from 150 ms
-        to 1 s, a peak at 1 s and 0.02 after it, read against its own peak,
-        ends in that sound and gave an offset of 0.02, which made J_LF with
-        the cosine weighting of an omnidirectional peak at 50 ms 0.195 where
-        it is 0.00001, and IACC 0.71 where it is 5e-7. Its verdict is read
-        again from the new start.
-        """
-        return _timed(self.x, self.live, onset, fs)
+def _with_onset(response: _Response, onset: _decay.Onset, fs: float) -> _Response:
+    """The same record timed from the direct sound of another one.
+
+    Its offset is found again up to that direct sound: what comes before
+    it is the background of the event both records hold. A lateral
+    microphone turns its null to the source, and the direct sound it
+    finds on its own record can be a late reflection, with sound before
+    it: a lateral record of random sign and magnitude 0.05 from 150 ms
+    to 1 s, a peak at 1 s and 0.02 after it, read against its own peak,
+    ends in that sound and gave an offset of 0.02, which made J_LF with
+    the cosine weighting of an omnidirectional peak at 50 ms 0.195 where
+    it is 0.00001, and IACC 0.71 where it is 5e-7. Its verdict is read
+    again from the new start.
+    """
+    return _timed(response.x, response.live, onset, fs)
 
 
 def _timed(
@@ -1464,7 +1465,7 @@ def early_lateral_energy_fraction(
         closes = omni.sample(EARLY_ENERGY_LIMIT_S, fs)
         # One time axis for the three windows, from where the denominator
         # opens: the product of (A.15) is taken sample by sample.
-        lateral = lateral.with_onset(omni.onset, fs)
+        lateral = _with_onset(lateral, omni.onset, fs)
         windows = np.zeros((3, max(last, closes) - opens), dtype=np.float64)
         windows[0, : closes - opens] = omni.centred[opens:closes]
         windows[1, first - opens : last - opens] = lateral.centred[first:last]
@@ -1675,7 +1676,7 @@ def late_lateral_sound_level(
             )
             raise ValueError(msg)
 
-        lateral = lateral.with_onset(omni.onset, fs)
+        lateral = _with_onset(lateral, omni.onset, fs)
         levels = np.empty(_n_bands(bank), dtype=np.float64)
         for index in range(levels.size):
             levels[index] = _late_level(
@@ -1896,8 +1897,8 @@ def interaural_cross_correlation(
     onset = min(left_ear.onset, right_ear.onset, key=lambda found: found.index)
     first_ear = "left" if onset is left_ear.onset else "right"
     left_ear, right_ear = (
-        left_ear.with_onset(onset, fs),
-        right_ear.with_onset(onset, fs),
+        _with_onset(left_ear, onset, fs),
+        _with_onset(right_ear, onset, fs),
     )
     delay = round(start * fs)
     first = onset.index + delay if delay else onset.start

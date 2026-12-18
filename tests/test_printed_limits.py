@@ -645,6 +645,13 @@ _SILENT_RECORD = (
     "with digital silence between them, a fact of that record the integral "
     "does not hold, judged against no limit"
 )
+_WINDOWED_RECORD = (
+    "whether digital silence follows the record a band was integrated from "
+    "and the band does not end in its background, read from the zeros after "
+    "the record and the samples before its direct sound, which the analysis "
+    "does not hold; it chooses which energies the band gives, and no result "
+    "reports it"
+)
 _RECORD = "one row of a generic requirement record, beside the limit it is judged by"
 _DERIVED_ROW = (
     "a row a verdict's read-only property builds from the verdict's own fields "
@@ -773,6 +780,7 @@ _STATED_FLAGS = {
     "phonometry.noise_control.enclosure_insulation.MethodEntry."
     "survey_grade_excluded": _ROW,
     "phonometry.noise_control.silencer_in_situ.InstallationCase.source_area_rule": _ROW,
+    "phonometry.room._decay.BandDecay.recorded": _WINDOWED_RECORD,
     "phonometry.room._decay.Integration.whole": _SILENT_RECORD,
     "phonometry.room.auditorium.AuditoriumQuantity.energy_averaged": _ROW,
     "phonometry.room.auditorium.AuditoriumQuantity.relative_jnd": _ROW,

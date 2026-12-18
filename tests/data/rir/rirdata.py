@@ -47,6 +47,7 @@ import shutil
 import struct
 import sys
 import tarfile
+import urllib.parse
 import urllib.request
 import zipfile
 from dataclasses import dataclass, field
@@ -443,12 +444,15 @@ def _take(archive: pathlib.Path, wanted: Mapping[str, str], root: pathlib.Path) 
 
 def _download(url: str, target: pathlib.Path) -> None:
     """Stream ``url`` to ``target``, through a partial file."""
+    if urllib.parse.urlsplit(url).scheme not in {"http", "https"}:
+        msg = f"{url} is not an http or https address"
+        raise SystemExit(msg)
     partial = target.with_suffix(target.suffix + ".part")
-    request = urllib.request.Request(  # noqa: S310 - the URLs are https, declared above
+    request = urllib.request.Request(
         url, headers={"User-Agent": "phonometry-test-data-fetch"}
     )
     print(f"downloading {url}")
-    with urllib.request.urlopen(request) as response, partial.open("wb") as out:  # noqa: S310
+    with urllib.request.urlopen(request) as response, partial.open("wb") as out:
         shutil.copyfileobj(response, out, 1 << 20)
     partial.replace(target)
 

@@ -47,12 +47,16 @@ from __future__ import annotations
 
 import functools
 import math
+from typing import Literal
 
 import numpy as np
 import pytest
 import rir_records
 
 from phonometry import room
+
+#: The lateral weightings of ``room.early_lateral_energy_fraction``.
+_Weighting = Literal["squared", "cosine"]
 
 #: The tests share the measurements of each record on one worker (rule T19).
 pytestmark = pytest.mark.xdist_group("rir-consistency")
@@ -173,7 +177,7 @@ def test_the_late_iacc_lies_under_the_early_one_from_500_hz() -> None:
 
 @pytest.mark.parametrize("weighting", ["squared", "cosine"])
 def test_a_true_figure_of_eight_gives_fractions_in_the_unit_interval(
-    weighting: str,
+    weighting: _Weighting,
 ) -> None:
     omni, fs = rir_records.read("detmold/S2R10_omni.wav")
     eight, _ = rir_records.read("detmold/S2R10_fig8.wav")
@@ -181,7 +185,7 @@ def test_a_true_figure_of_eight_gives_fractions_in_the_unit_interval(
         omni,
         eight,
         fs,
-        weighting=weighting,  # type: ignore[arg-type]
+        weighting=weighting,
         limits=rir_records.LIMITS,
         fraction=3,
     )

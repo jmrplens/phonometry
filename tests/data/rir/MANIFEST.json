@@ -17,8 +17,8 @@
   "file": "README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 7705,
-  "sha256": "2ec14678fe4046a4a8ae9478de654163454a9cb025f4dc75aaa6d04b7dea60b5"
+  "bytes": 7860,
+  "sha256": "840a9013a6956d6f198d3aa7eaa5e9562386d62c1289e6120f70ce4f9b37f8f1"
  },
  {
   "file": "ace/LICENSE.md",
@@ -31,8 +31,8 @@
   "file": "ace/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 6483,
-  "sha256": "15b16e43c859b6d86ded2a078b9fecce4b1692c4417644ba6dbde8f522790f7a"
+  "bytes": 6623,
+  "sha256": "3c5bd84b04f14429338a52b5446221b63178a28966b4bef7728581aff7e86098"
  },
  {
   "file": "ace/Single_403a_1_RIR.wav",
@@ -206,8 +206,8 @@
   "file": "air/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 3344,
-  "sha256": "9000960acaa4d7cf8b41c282d219c1e15380f6e7b60a00d4aae6ca91a8a9a574"
+  "bytes": 3555,
+  "sha256": "ed3d47452e50682a9b7c44883e944ab3f55c8b5aa9033961bd48d98ceb469f87"
  },
  {
   "file": "air/air_stairway_1_1_1_90_logsweep.wav",
@@ -488,8 +488,8 @@
   "file": "bras/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 9660,
-  "sha256": "4f06a77dbe2c5f91037210c6e435833544ab518eb8fda859b8fccc8340cf2b87"
+  "bytes": 10210,
+  "sha256": "c431beecf99d6af8fc6a4d5e212828abdbb86a1984b6e5e6e0fffe922c90fa40"
  },
  {
   "file": "bras/expected.json",
@@ -537,8 +537,8 @@
   "file": "churchir/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 2874,
-  "sha256": "b06dac9d3a10a034818a3c767dc3803b93418f02a4c07fcb6b358e7b7c695582"
+  "bytes": 3105,
+  "sha256": "d3a416c88d0f9e002c8e1004a97ce1a41d58be56f31341ac205e23ebd7c79351"
  },
  {
   "file": "churchir/SL_MC_OMNI_1.wav",
@@ -599,8 +599,8 @@
   "file": "detmold/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 6397,
-  "sha256": "3b604bc6a692710fcd01671bd5d97aed82db211f5b8cfdb372e91ebb50146ffa"
+  "bytes": 6913,
+  "sha256": "e62756aab38803ceaf51f8d67d4b92dc7411f52ce2f026265fa1753dea2737d9"
  },
  {
   "file": "detmold/S2R10_dummyhead.wav",
@@ -699,8 +699,8 @@
   "file": "openair/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 6962,
-  "sha256": "b64fc286cc31e9497dd7395919028f7ec1f323ed2d0b97f07dcf343409ddf947"
+  "bytes": 7187,
+  "sha256": "41159f66cbc3aa21d46887bbfb7ffd0d256b474f07314a46ea70cd2bda6d531b"
  },
  {
   "file": "openair/creswell-crags/6_r_pinholemouth_s_pinholepath.wav",
@@ -841,8 +841,8 @@
   "file": "rirdata.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 26095,
-  "sha256": "3f1ac234b6df54426d62a8845bbeecb660aee7b05f483e4a53f51fd3198f6333"
+  "bytes": 26202,
+  "sha256": "06ae8c0d8831d0da5e29151a74c8444e7f7cb0ada179db11ee6a6072cdb0afab"
  },
  {
   "file": "snapshots.json",
@@ -862,8 +862,8 @@
   "file": "stnicholas/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 7094,
-  "sha256": "b5e8afc946d493da5f1ee154a451c48810f30ff230f4c3a5087c8f570359b13c"
+  "bytes": 7393,
+  "sha256": "ddbb8d2b6019f0d2d783337ba8b91436651ebc7f6912f477783626f43161413e"
  },
  {
   "file": "stnicholas/S1-Do_R17_W.wav",

@@ -87,6 +87,7 @@ from __future__ import annotations
 import functools
 import json
 import math
+from typing import Literal
 
 import numpy as np
 import oracle_data
@@ -94,6 +95,9 @@ import pytest
 import rir_records
 
 from phonometry import room
+
+#: The lateral weightings of ``room.early_lateral_energy_fraction``.
+_Weighting = Literal["squared", "cosine"]
 
 _FOLDER = rir_records.RIR / "stnicholas"
 #: The tests share one measurement of the responses on one worker (rule T19).
@@ -308,7 +312,7 @@ def test_the_single_numbers_within_one_jnd(position: str, quantity: str) -> None
 
 
 @functools.cache
-def _lateral(weighting: str) -> np.ndarray:
+def _lateral(weighting: _Weighting) -> np.ndarray:
     w, fs = _w_r1()
     y, _ = rir_records.read("stnicholas/S1-Do_R1_Y.wav")
     # FuMa B-format records W 3 dB down: the omnidirectional response is √2 W.
@@ -316,7 +320,7 @@ def _lateral(weighting: str) -> np.ndarray:
         math.sqrt(2.0) * w,
         y,
         fs,
-        weighting=weighting,  # type: ignore[arg-type]
+        weighting=weighting,
         limits=rir_records.LIMITS,
         fraction=3,
     )
@@ -324,7 +328,9 @@ def _lateral(weighting: str) -> np.ndarray:
 
 
 @pytest.mark.parametrize(("group", "weighting"), [("LF", "squared"), ("LFC", "cosine")])
-def test_the_lateral_fractions_of_r1_within_one_jnd(group: str, weighting: str) -> None:
+def test_the_lateral_fractions_of_r1_within_one_jnd(
+    group: str, weighting: _Weighting
+) -> None:
     measured = _lateral(weighting)
     published = _class_published("S1-Do_R1", group)
     deviation = rir_records.jnds("energy_fraction", measured, published)

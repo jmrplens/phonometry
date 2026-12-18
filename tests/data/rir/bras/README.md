@@ -16,7 +16,7 @@ collection's place among the others is in `tests/data/rir/README.md`.
 | `CR2_RIR_LS<1-2>_MP<1-5>_Dodecahedron.wav` (10 files) | byte-identical copies of `scenes/CR2 small room (seminar room)/RIRs/wav/` | `tests/room/test_rir_bras_oracle.py` |
 | `CR4_RIR_LS<1-2>_MP<1-5>_Dodecahedron.wav` (10 files) | byte-identical copies of `scenes/CR4 large room (auditorium)/RIRs/wav/` | `tests/room/test_rir_bras_oracle.py` |
 | `CR1_RIR_DoorAngle3_LS1_MP4_Genelec8020c_LSorientation-02.wav` | byte-identical copy of `scenes/CR1 coupled rooms (laboratory and reverberation chamber)/RIRs/wav/` | regression record awaiting its snapshot (`tests/rir_records.py`) |
-| `CR1_RIR_DoorAngle1_LS1_MP4_Genelec8020c_LSorientation-04.wav` | the same | `tests/room/test_rir_consistency.py`; `tests/room/test_rir_hazards.py` (maximum 175.6 ms after the onset) |
+| `CR1_RIR_DoorAngle1_LS1_MP4_Genelec8020c_LSorientation-04.wav` | the same | `tests/room/test_rir_consistency.py`; `tests/room/test_rir_hazards.py` (maximum 175.6 ms after the onset); regression record awaiting its snapshot (`tests/rir_records.py`) |
 | `expected.json` | transcribed | `tests/room/test_rir_bras_oracle.py` |
 | `LICENSE.md` | notice | CC BY-SA 4.0 |
 
@@ -55,13 +55,16 @@ auditorium with the ITA-Toolbox from these responses, ten per room. The
 suite computes the mean of the same ten with `phonometry.room` and holds
 each third octave to one just-noticeable difference (ISO 3382-1:2009 Table
 A.1 for EDT, C80 and D50; 5 % for T20 in one-third-octave bands by ISO
-3382-2:2008, 4.3.4). The recordings are committed whole, byte for byte, so
-each file is the licensed material itself and no adaptation; the
-transcribed table stays under CC BY-SA 4.0 in its own file, apart from the
-MIT test code. **This repository's MIT licence does not cover these
-files**; CC BY-SA 4.0 does. Deliberately excluded: every other scene, the
-other CR1 responses, the loudspeaker responses of CR2 and CR4, and the
-simulation inputs.
+3382-2:2008, 4.3.4), except for the nine cells that `_BEYOND_ONE_JND` in
+`tests/room/test_rir_bras_oracle.py` lists, which the test holds beyond one
+JND and within an outer bound: EDT at 100 Hz in CR2, within three JNDs, and
+in CR4 C80 at 100 and 125 Hz and D50 at 100, 125, 400, 500, 630 and 1000 Hz,
+within four. The recordings are committed whole, byte for byte, so each file
+is the licensed material itself and no adaptation; the transcribed table
+stays under CC BY-SA 4.0 in its own file, apart from the MIT test code.
+**This repository's MIT licence does not cover these files**; CC BY-SA 4.0
+does. Deliberately excluded: every other scene, the other CR1 responses, the
+loudspeaker responses of CR2 and CR4, and the simulation inputs.
 
 ## Getting the full set
 
@@ -113,5 +116,8 @@ simulation inputs.
 If you are an author or rights holder of the benchmark and consider that
 this redistribution exceeds the intended use, please open an issue or
 contact the maintainer (see `CITATION.cff`) and the files will be removed
-promptly, together with the oracle module and the checks that read them.
-Nothing else in the suite reads them.
+promptly, together with the oracle module and the checks that read them,
+their records in `tests/rir_records.py` (`AWAITING`), the hazard pins, their
+rows in `FORMATS` of `tests/room/test_rir_hazards.py` (which lists every
+committed WAV) and a rerun of `python -I tests/data/rir/rirdata.py
+manifest`.

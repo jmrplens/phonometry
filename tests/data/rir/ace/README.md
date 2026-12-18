@@ -98,5 +98,7 @@ multichannel sets, the noise recordings and the speech.
 If you are an author or rights holder of the corpus and consider that this
 redistribution exceeds the intended use, please open an issue or contact the
 maintainer (see `CITATION.cff`) and the files will be removed promptly,
-together with the oracle module that reads them. Nothing else in the suite
-reads them.
+together with the oracle module and the hazard checks that read them, their
+rows in `FORMATS` of `tests/room/test_rir_hazards.py` (which lists every
+committed WAV) and a rerun of `python -I tests/data/rir/rirdata.py
+manifest`.

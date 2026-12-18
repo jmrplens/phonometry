@@ -17,7 +17,7 @@ among the others is in `tests/data/rir/README.md`.
 | `S1-Do_R2_W.wav` | bit-exact extract: channel W (index 0) of `S1-Do_R2.wav` | `tests/room/test_rir_stnicholas_oracle.py` (T30 withheld from 200 to 500 Hz), `tests/speech/test_sti_stnicholas_rir_oracle.py` |
 | `S1-Do_R17_W.wav` | bit-exact extract: channel W (index 0) of `S1-Do_R17.wav` | the two tests above |
 | `S2-Do_R6_W.wav` | bit-exact extract: channel W (index 0) of `S2-Do_R6.wav` | the two tests above (the second source and its workbook) |
-| `S3-Do_R7_WY.wav` | bit-exact extract: channels W and Y (0 and 2) of `S3-Do_R7.wav` | the two tests above; `tests/data/rir/snapshots.json` (lateral fractions) |
+| `S3-Do_R7_WY.wav` | bit-exact extract: channels W and Y (0 and 2) of `S3-Do_R7.wav` | the two tests above; `tests/data/rir/snapshots.json` (lateral fractions) and its record in `tests/rir_records.py`; `tests/room/test_rir_hazards.py` (maximum 125.3 ms after the onset) |
 | `S3-Do_R8_W.wav` | bit-exact extract: channel W (index 0) of `S3-Do_R8.wav` | the two tests above (the onset the balustrade hides); `tests/room/test_rir_hazards.py` |
 | `S3-Do_R11_W.wav` | bit-exact extract: channel W (index 0) of `S3-Do_R11.wav` | the two tests above (T30 marked valid near twice the published value); `tests/room/test_rir_hazards.py` |
 | `expected.json` | transcribed | the two tests above |
@@ -102,5 +102,7 @@ If you are an author or rights holder of the deposit and consider that this
 redistribution exceeds the intended use, please open an issue or contact the
 maintainer (see `CITATION.cff`) and the files will be removed promptly,
 together with everything the table above lists for them: the two oracle
-modules, the snapshot and the hazard pins. Nothing else in the suite reads
-them.
+modules, the record in `tests/rir_records.py` (`RECORDS`) and its snapshot
+in `snapshots.json`, the hazard pins, their rows in `FORMATS` of
+`tests/room/test_rir_hazards.py` (which lists every committed WAV) and a
+rerun of `python -I tests/data/rir/rirdata.py manifest`.

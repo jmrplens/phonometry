@@ -10,10 +10,12 @@ values, 125 Hz to 8 kHz: T30, EDT, G and C80, and for the audience also
 with the page of each one, are ``tests/data/rir/pori-concert-hall/expected.json``.
 
 The responses are free for noncommercial use only, so none is committed:
-the tests that compute a value read the full set from
-``tests/data-local/pori-concert-hall/`` (and ``pori-concert-hall-extra/`` for
-the dummy head and the cardioids) or skip, with a skip reason that says
-where to get it. In CI they skip by design. The transcription itself is a
+the tests that compute a value read the full set or skip, with a skip
+reason that says where to get it. The omnidirectional rows and LF_SF read
+``tests/data-local/pori-concert-hall/``, and the dummy-head and cardioid
+rows (1 - IACC_E, 1 - IACC_L and LF_P) read
+``tests/data-local/pori-concert-hall-extra/``, each row from its own deposit
+alone. In CI they skip by design. The transcription itself is a
 committed fact, and its own test never skips.
 
 Each value the library computes is held to one just-noticeable difference of
@@ -145,8 +147,8 @@ def _omni_rows(position: str) -> dict[str, NDArray[np.float64]]:
 
 
 @functools.cache
-def _spatial_rows(position: str) -> dict[str, NDArray[np.float64]]:
-    """The library's 1 - IACC and lateral fractions of ``position``."""
+def _extra_rows(position: str) -> dict[str, NDArray[np.float64]]:
+    """The library's 1 - IACC and cardioid lateral fraction of ``position``."""
     out = {}
     head, fs = rir_records.read_local(
         oracle_data.RIR_PORI_EXTRA, _wav(position, "binaural", "b")
@@ -163,6 +165,12 @@ def _spatial_rows(position: str) -> dict[str, NDArray[np.float64]]:
         pair[0] + pair[1], pair[0] - pair[1], fs, limits=LIMITS, fraction=1
     )
     out["LFP"] = np.asarray(lateral.energy_fraction)
+    return out
+
+
+@functools.cache
+def _soundfield_rows(position: str) -> dict[str, NDArray[np.float64]]:
+    """The library's SoundField lateral fraction of ``position``."""
     bformat, fs = rir_records.read_local(
         oracle_data.RIR_PORI, _wav(position, "sndfld", "sf")
     )
@@ -171,8 +179,7 @@ def _spatial_rows(position: str) -> dict[str, NDArray[np.float64]]:
     lateral = room.early_lateral_energy_fraction(
         bformat[0], bformat[2] / math.sqrt(2.0), fs, limits=LIMITS, fraction=1
     )
-    out["LFSF"] = np.asarray(lateral.energy_fraction)
-    return out
+    return {"LFSF": np.asarray(lateral.energy_fraction)}
 
 
 def _tolerances(row: str, published: float, computed: float) -> float:
@@ -188,7 +195,13 @@ def outside(row: str) -> dict[tuple[str, str, float], float]:
     for position, rows in POSITIONS.items():
         if row not in rows:
             continue
-        computed = (_spatial_rows if row in SPATIAL else _omni_rows)(position)[row]
+        if row == "LFSF":
+            reader = _soundfield_rows
+        elif row in SPATIAL:
+            reader = _extra_rows
+        else:
+            reader = _omni_rows
+        computed = reader(position)[row]
         for band, published, value in zip(BANDS, rows[row], computed, strict=True):
             if published is None or (position, row, band) in MISPRINTS:
                 continue

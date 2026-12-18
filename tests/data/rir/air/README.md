@@ -65,5 +65,8 @@ other rooms' responses.
 If you are a rights holder of the database and consider that this
 redistribution exceeds the intended use, please open an issue or contact the
 maintainer (see `CITATION.cff`) and the files will be removed promptly,
-together with their snapshots and checks. Nothing else in the suite reads
-them.
+together with the checks that read them, their records in
+`tests/rir_records.py` (`RECORDS`) and their snapshots in `snapshots.json`,
+their rows in `FORMATS` of `tests/room/test_rir_hazards.py` (which lists
+every committed WAV) and a rerun of `python -I tests/data/rir/rirdata.py
+manifest`.

@@ -27,3 +27,11 @@ docker/node/deadsnakes.asc text eol=lf
 # its files are pinned too: a Windows checkout would otherwise give the copy
 # CRLF and leave the original LF.
 /stub/** text=auto eol=lf
+
+# tests/data/rir holds published files copied byte for byte, one licence
+# among them with the CRLF line ends of its deposit, and MANIFEST.json gives
+# the SHA-256 of every file there (tests/test_rir_data.py). Git writes each
+# with the bytes the commit holds and converts nothing, on checkout or on
+# commit: `text eol=lf` would make that licence and the WAVs text and
+# rewrite them.
+/tests/data/rir/** -text

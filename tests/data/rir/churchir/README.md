@@ -59,4 +59,8 @@ responses and the spherical-array recordings.
 If you are an author or rights holder of the deposit and consider that this
 redistribution exceeds the intended use, please open an issue or contact the
 maintainer (see `CITATION.cff`) and the file will be removed promptly,
-together with its snapshot and checks. Nothing else in the suite reads it.
+together with the checks that read it, its record in `tests/rir_records.py`
+(`RECORDS`) and its snapshot in `snapshots.json`, its row in `FORMATS` of
+`tests/room/test_rir_hazards.py` (which lists every committed WAV) and its
+hazard pin there, and a rerun of `python -I tests/data/rir/rirdata.py
+manifest`.

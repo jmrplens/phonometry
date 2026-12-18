@@ -359,21 +359,18 @@ function expectedShareOf(check: (typeof checks)[number]): number | undefined {
 }
 
 /**
- * The bar of one row, drawn by CSS alone: the window as a band, its centre as
- * a line, the computed value as a dot, coloured by the verdict, and for the
- * worst of N cells a faint line at the share N exact cells are expected to
- * spend. A mask open on one side draws its bound and the dot, and a closed
- * form exact to machine rounding a single point. A screen reader gets the
- * same as words.
+ * The bar of one row, drawn by CSS alone: the window as a band with its two
+ * edges, its centre as a line, the computed value as a dot, coloured by the
+ * verdict, and for the worst of N cells a mark at the share N exact cells are
+ * expected to spend. A mask open on one side draws its bound, shades the side
+ * it allows (`cbl` where the row states a lower bound, `cbu` an upper) and
+ * the dot. A closed form exact to machine rounding draws none: its window is
+ * the value. The bar says nothing the cell around it does not print in
+ * words, so it is not in the accessibility tree.
  */
-function barOf(check: (typeof checks)[number], used: number | undefined) {
+function barOf(check: (typeof checks)[number]) {
 	const range = check.range;
-	if (range === undefined || range.value === undefined) return undefined;
-	if (range.exact) {
-		// Exact to machine rounding: a window a few units in the last place
-		// wide is the value itself, so the bar is a single point at its centre.
-		return { classes: 'cb cbx', style: undefined, label: `${range.text}, ${t.exact}` };
-	}
+	if (range === undefined || range.value === undefined || range.exact) return undefined;
 	const twoSided = range.lower !== undefined && range.upper !== undefined;
 	if (twoSided && !((range.upper as number) > (range.lower as number))) return undefined;
 	const { at, clamped } = barPosition(range, range.value);
@@ -390,26 +387,97 @@ function barOf(check: (typeof checks)[number], used: number | undefined) {
 	}
 	const classes = [
 		'cb',
-		twoSided ? '' : 'cb1',
+		twoSided ? '' : range.lower !== undefined ? 'cb1 cbl' : 'cb1 cbu',
 		check.share ? 'cbs' : '',
 		share !== undefined ? 'cbe' : '',
 		clamped,
 	]
 		.filter(Boolean)
 		.join(' ');
-	const unit = check.unit && !check.share ? ` ${check.unit}` : '';
-	const value = `${decimal(range.value, pointPlaces(check))}${unit}`;
-	const bounds = (check.share ? t.shareRange : range.text)
-		.replace(' ... ', ` ${t.to} `)
-		.replace(/^>= /, `${t.atLeast} `)
-		.replace(/^<= /, `${t.atMost} `);
-	const where = twoSided ? `${value} ${t.within} ${bounds}` : `${value}, ${bounds}`;
-	return {
-		classes,
-		style: style.join(';'),
-		label: used === undefined ? where : `${where}, ${percent(used)}`,
-	};
+	return { classes, style: style.join(';') };
 }
+
+/**
+ * The signs of a number as the page sets them: U+2212 for a minus, `≤` and
+ * `≥` for a bound, `…` between the ends of a window. Applied only to the text
+ * this page formats from numbers (a window, a computed value, a deviation),
+ * never to a quantity or a label a check wrote, which are the source's text,
+ * and never inside an exponent, where `1e-12` keeps its hyphen. The artefact
+ * and docs/CONFORMANCE.md keep ASCII, the record a program reads; the search
+ * folds these signs back to it, so `<=` and `-0.05` still find their rows.
+ */
+const typeset = (text: string) =>
+	text
+		.replaceAll(' ... ', ' … ')
+		.replace(/(^|[\s([])>= ?/g, '$1≥ ')
+		.replace(/(^|[\s([])<= ?/g, '$1≤ ')
+		.replace(/(^|[\s([;,=])-(?=\.?\d)/g, '$1\u2212');
+
+/**
+ * What a row prints of its window, its computed value and its deviation, set
+ * as the page sets numbers; a label a check wrote is printed as written, and
+ * said to be one (`rangeLabel`, `computedLabel`), since it is in English on
+ * the Spanish page too.
+ */
+function shownOf(check: (typeof checks)[number]) {
+	const rangeLabel = check.range === undefined && check.expected.label !== undefined;
+	const range = rangeLabel ? rangeText(check) : typeset(rangeText(check));
+	// `computedText` prints the label wherever the check wrote one, an exact
+	// row's included, so the label is what says the cell is one.
+	const computedLabel = check.computed.label !== undefined;
+	const computed = computedLabel ? computedText(check) : typeset(computedText(check));
+	const deviation =
+		isExact(check) || check.tolerance === undefined || check.deviation.value === undefined
+			? deviationText(check)
+			: typeset(deviationText(check));
+	return { range, rangeLabel, computed, computedLabel, deviation };
+}
+
+/**
+ * A figure line in pieces, the words that would be cut marked whole. A cell
+ * breaks a word that does not fit its column anywhere, which a long
+ * identifier needs and a number must not have: "-0.0000000009" over "71"
+ * reads as two numbers. The browser also breaks after any hyphen, which cuts
+ * "1.9e-08" and "rows 134-149" in two. A word of up to 20 characters that
+ * holds a digit and is either long or hyphenated is set unbroken (`.nobr`);
+ * the line still breaks at its spaces, and a longer word, an identifier, as
+ * the cell lets it.
+ */
+function figure(text: string) {
+	return text
+		.split(/(\s+)/)
+		.filter((piece) => piece !== '')
+		.map((piece) => ({
+			text: piece,
+			whole: piece.length <= 20 && /\d/.test(piece) && (piece.length >= 8 || /\d-|-\d/.test(piece)),
+		}));
+}
+
+/**
+ * The names of the columns a card prints beside each cell when a table is too
+ * narrow to be one (see `--c2` and `--k1` in the styles), set once on the root
+ * of the report in its language, so no row repeats them. A CSS string, quoted
+ * as JSON quotes it.
+ */
+const cardLabels = () =>
+	Object.entries({
+		c2: t.standard,
+		c3: t.quantity,
+		c4: t.rangeComputed,
+		c4v: t.rangeComputedSame,
+		c5: t.deviationUsed,
+		c6: t.basis,
+		k1: t.usedDeviation,
+		k2: t.standard,
+		k3: t.quantity,
+		k4: t.rangeComputed,
+		k5: t.basis,
+	})
+		.map(([name, label]) => `--${name}:${JSON.stringify(label)}`)
+		.join(';');
+
+/** On a Spanish page, the language of the text the checks write: English. */
+const english = lang === 'es' ? 'en' : undefined;
 
 /**
  * A margin with its sign shown, as the showcase tables print it: the sign is
@@ -551,7 +619,7 @@ const t =
 				bases: {
 					'printed-digit': 'dígito impreso',
 					clause: 'tolerancia del apartado',
-					'closed-form': 'forma cerrada, exacta hasta el redondeo de máquina',
+					'closed-form': 'forma cerrada, redondeo de máquina',
 					propagated: 'propagada de términos redondeados',
 					'worst-of-cells': 'peor de las celdas',
 					simulation: 'simulación o estimación, el error de su método',
@@ -580,6 +648,10 @@ const t =
 				standard: 'Norma',
 				quantity: 'Magnitud',
 				range: 'Intervalo aceptado',
+				rangeComputed: 'Intervalo aceptado, calculado',
+				rangeComputedSame: 'Aceptado y calculado',
+				usedDeviation: 'Consumido, desviación',
+				deviationUsed: 'Desviación, consumido',
 				computed: 'Calculado',
 				basis: 'Base',
 				deviation: 'Desviación',
@@ -639,7 +711,7 @@ const t =
 				bases: {
 					'printed-digit': 'printed digit',
 					clause: 'clause tolerance',
-					'closed-form': 'closed form, exact to machine rounding',
+					'closed-form': 'closed form, machine rounding',
 					propagated: 'propagated from rounded terms',
 					'worst-of-cells': 'worst of the cells',
 					simulation: 'simulation or estimate, the error of its method',
@@ -667,6 +739,10 @@ const t =
 				standard: 'Standard',
 				quantity: 'Quantity',
 				range: 'Accepted range',
+				rangeComputed: 'Accepted range, computed',
+				rangeComputedSame: 'Accepted and computed',
+				usedDeviation: 'Used, deviation',
+				deviationUsed: 'Deviation, used',
 				computed: 'Computed',
 				basis: 'Basis',
 				deviation: 'Deviation',
@@ -700,6 +776,9 @@ const t =
  * rather than to the wrong one.
  */
 const verdictWord = (verdict: string) => t.verdicts[verdict] ?? verdict;
+
+/** The verdict marks and the names of the columns of a card, on each root of the report. */
+const rootStyle = `${markStyle};${cardLabels()}`;
 
 /** The qualifier a citation writes inside the connector: " (coupler, " is "coupler". */
 const QUALIFIER = /^ \(([a-z][a-z ]*), $/;
@@ -735,7 +814,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 ---
 
 {part === 'summary' && (
-	<div class="conformance" style={markStyle}>
+	<div class="conformance" style={rootStyle}>
 		{/*
 			The summary card. Its committed twin under .github/badges is a picture of
 			English words, which is right for GitHub and wrong for the Spanish page
@@ -811,7 +890,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 )}
 
 {part === 'topics' && (
-	<div class="conformance conformance-topics" style={markStyle}>
+	<div class="conformance conformance-topics" style={rootStyle}>
 		{/*
 			The map of the report: one collapsible group per topic, in the order
 			the sidebar lists them, folded so that the twelve fit one screen, and
@@ -840,7 +919,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 							const named = designationsOf(domain);
 							return (
 								<li>
-									<a href={`${topicHref(group.id)}#${domain.id}`}>{domain.title}</a>{' '}
+									<a href={`${topicHref(group.id)}#${domain.id}`} lang={english}>{domain.title}</a>{' '}
 									<span class="tally">
 										{domain.passing}/{domain.checks}
 									</span>
@@ -864,44 +943,60 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 )}
 
 {part === 'closest' && (
-	<div class="conformance" style={markStyle}>
+	<div class="conformance" style={rootStyle}>
 		<section class="conformance-closest">
-			<div class="table-scroll">
-				<table>
-					<thead>
-						<tr>
-							<th>{t.standard}</th>
-							<th>{t.quantity}</th>
-							<th>{t.range}</th>
-							<th>{t.deviation}</th>
-							<th>{t.used}</th>
-							<th>{t.basis}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{closest.map((row) => (
-							<tr>
+			{/*
+				The share each check spends leads, since it is what the table is
+				ranked by; the deviation it is a share of stands under it, and the
+				other cells read as the topic pages' rows do, the standard linked
+				to the row on its page.
+			*/}
+			<table>
+				<caption class="visually-hidden">{t.closest}</caption>
+				<thead>
+					<tr>
+						<th scope="col">{t.usedDeviation}</th>
+						<th scope="col">{t.standard}</th>
+						<th scope="col">{t.quantity}</th>
+						<th scope="col">{t.rangeComputed}</th>
+						<th scope="col">{t.basis}</th>
+					</tr>
+				</thead>
+				<tbody>
+					{closest.map((row) => {
+						const shown = shownOf(row.check);
+						const bar = barOf(row.check);
+						return (
+							<tr data-verdict={row.check.verdict}>
+								<td>
+									<b>{percent(row.used)}</b>
+									<div>{figure(shown.deviation).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}</div>
+								</td>
 								<td><a href={rowHref(row)}>{row.check.reference.cite}</a></td>
-								<td>{row.check.quantity}</td>
-								<td class="numeric">{rangeText(row.check)}</td>
-								<td class="numeric">{deviationText(row.check)}</td>
-								<td class="numeric used">{isExact(row.check) ? '' : percent(row.used)}</td>
+								<td lang={english}>{row.check.quantity}</td>
+								<td>
+									{shown.rangeLabel && english ? <span lang={english}>{figure(shown.range).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}</span> : figure(shown.range).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}
+									{bar && <span class={bar.classes} style={bar.style}></span>}
+									{shown.computed !== shown.range && (
+										<div lang={shown.computedLabel ? english : undefined}>{figure(shown.computed).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}</div>
+									)}
+								</td>
 								<td>{basisText(row.check)}</td>
 							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
+						);
+					})}
+				</tbody>
+			</table>
 		</section>
 	</div>
 )}
 
 {part === 'panels' && (
-	<div class="conformance" style={markStyle}>
+	<div class="conformance" style={rootStyle}>
 		{filterPanel && (
 			<section class="conformance-panel">
 				<h3>{filterPanel.title}</h3>
-				<div class="table-scroll">
+				<div class="table-scroll" tabindex="0" role="region" aria-label={filterPanel.title}>
 					<table>
 						<thead>
 							<tr>
@@ -943,7 +1038,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		{weightingPanel && (
 			<section class="conformance-panel">
 				<h3>{weightingPanel.title}</h3>
-				<div class="table-scroll">
+				<div class="table-scroll" tabindex="0" role="region" aria-label={weightingPanel.title}>
 					<table>
 						<thead>
 							<tr>
@@ -981,13 +1076,13 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 )}
 
 {part === 'key' && (
-	<div class="conformance" style={markStyle}>
+	<div class="conformance" style={rootStyle}>
 		<p class="note used-note">{t.closestNote}</p>
 	</div>
 )}
 
 {topic !== undefined && pageGroup && (
-	<div class="conformance" data-conformance data-conformance-topic={topic} style={markStyle}>
+	<div class="conformance" data-conformance data-conformance-topic={topic} style={rootStyle}>
 		{/*
 			The topic's own tally, and the way back to the index, where every
 			other topic is.
@@ -1041,61 +1136,65 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 					*/}
 					<summary>
 						<span data-mark={green ? 'pass' : 'fail'}></span>
-						<b>{domain.title}</b>{' '}
+						<b lang={english}>{domain.title}</b>{' '}
 						<span class="tally">
 							{domain.passing}/{domain.checks}
 						</span>
 					</summary>
-					<div class="table-scroll">
-						<table>
-							<thead>
-								<tr>
-									<th>{t.status}</th>
-									<th>{t.standard}</th>
-									<th>{t.quantity}</th>
-									<th>{t.range}</th>
-									<th>{t.computed}</th>
-									<th>{t.deviation}</th>
-									<th>{t.used}</th>
-									<th>{t.basis}</th>
-								</tr>
-							</thead>
-							<tbody>
-							{/*
-								A row is its anchor, its verdict and its eight cells; the
-								column a cell sits in styles it (see `.conformance-domain`
-								below), so no cell carries a class of its own. The bar in
-								the Accepted range cell is the one element with a class,
-								and its position is the one inline style a row carries. The
-								verdict word is drawn, not hidden: it is the one cell
-								that has to be legible without scrolling, and its mark
-								is a CSS image keyed on `data-verdict`.
+				<table>
+					<caption class="visually-hidden" lang={english}>{domain.title}</caption>
+					<thead>
+						<tr>
+							<th scope="col">{t.status}</th>
+							<th scope="col">{t.standard}</th>
+							<th scope="col">{t.quantity}</th>
+							<th scope="col">{t.rangeComputed}</th>
+							<th scope="col">{t.deviationUsed}</th>
+							<th scope="col">{t.basis}</th>
+						</tr>
+					</thead>
+					<tbody>
+						{/*
+							A row is its anchor, its verdict and its six cells; the
+							column a cell sits in styles it (see `.conformance-domain`
+							below), so no cell carries a class of its own. The verdict
+							word is drawn, not hidden, and its mark is a CSS image keyed
+							on `data-verdict`.
 
-								The separators are text, not decoration. The colon
-								before the edition used to be a CSS `content`, which
-								the search cannot read, so "IEC 61260-1:2014" matched
-								nothing; the space before the clause and before the
-								relation keeps the text the search reads in words. The
-								clause and the relation are blocks, so neither space
-								shows.
+							The fourth cell is the three things the bar relates: the
+							window the value has to fall in, the bar, and under it the
+							value the library computed, where the bar puts its dot.
+							Where the two print the same, a record, an exact match or a
+							closed form at machine rounding, the cell writes it once, and
+							a closed form at machine rounding draws no bar: its window
+							is the value. The fifth is one fact in two units, the
+							deviation and the share of the limit it spends.
 
-								A row that cites more than one document also carries
-								the citation as the report prints it, in `data-cite`,
-								because its cells write the connector between the
-								documents as words ("compared with", "read via") where
-								the citation writes "vs", "/" or "+". The search reads
-								the attribute with the cells, so a citation copied whole
-								from "Closest to the limit" or from docs/CONFORMANCE.md
-								still finds its row. A row of one document needs none:
-								its cells already hold its citation.
-							*/}
-							{domainRows.map((row) => (
+							The separators are text, not decoration. The colon before
+							the edition used to be a CSS `content`, which the search
+							cannot read, so "IEC 61260-1:2014" matched nothing; the space
+							before the clause and before the relation keeps the text the
+							search reads in words. The clause and the relation are
+							blocks, so neither space shows.
+
+							A row that cites more than one document also carries the
+							citation as the report prints it, in `data-cite`, because
+							its cells write the connector between the documents as words
+							("compared with", "read via") where the citation writes "vs",
+							"/" or "+". The search reads the attribute with the cells, so
+							a citation copied whole from "Closest to the limit" or from
+							docs/CONFORMANCE.md still finds its row. A row of one
+							document needs none: its cells already hold its citation.
+						*/}
+						{domainRows.map((row) => {
+							const shown = shownOf(row.check);
+							const bar = isExact(row.check) ? undefined : barOf(row.check);
+							const share = expectedShareOf(row.check);
+							return (
 								<tr
 									id={row.anchor}
 									data-verdict={row.check.verdict}
-									data-cite={
-										row.check.reference.documents.length > 1 ? row.check.reference.cite : undefined
-									}
+									data-cite={row.check.reference.documents.length > 1 ? row.check.reference.cite : undefined}
 								>
 									<td>{verdictWord(row.check.verdict)}</td>
 									<td>
@@ -1111,52 +1210,42 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 												{document.clause && (
 													<Fragment>
 														{' '}
-														<span class="clause">{document.clause}</span>
+														<span class="clause" lang={english}>{document.clause}</span>
 													</Fragment>
 												)}{' '}
 											</span>
 										))}
 									</td>
-									<td>{row.check.quantity}</td>
+									<td lang={english}>{row.check.quantity}</td>
 									<td>
-										{rangeText(row.check)}
+										{shown.rangeLabel && english ? <span lang={english}>{figure(shown.range).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}</span> : figure(shown.range).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}
 										{row.check.range && row.check.expected.label && (
 											<Fragment>
 												{' '}
-												<small>{row.check.expected.label}</small>
+												<small lang={english}>{figure(row.check.expected.label).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}</small>
 											</Fragment>
 										)}
-										{(() => {
-											const bar = barOf(row.check, row.used);
-											return (
-												bar && (
-													<span class={bar.classes} role="img" aria-label={bar.label} style={bar.style}></span>
-												)
-											);
-										})()}
+										{bar && <span class={bar.classes} style={bar.style}></span>}
+										{shown.computed !== shown.range && (
+											<div lang={shown.computedLabel ? english : undefined}>{figure(shown.computed).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}</div>
+										)}
 									</td>
-									<td>{computedText(row.check)}</td>
-									<td>{deviationText(row.check)}</td>
 									<td>
-										{isExact(row.check) ? '' : percent(row.used)}
-										{expectedShareOf(row.check) !== undefined && (
+										<div>{figure(shown.deviation).map((piece) => (piece.whole ? <span class="nobr">{piece.text}</span> : piece.text))}</div>
+										{!isExact(row.check) && <b>{percent(row.used)}</b>}
+										{share !== undefined && (
 											<Fragment>
 												{' '}
-												<small>
-													{t.expectedShare(
-														((expectedShareOf(row.check) as number) * 100).toFixed(1),
-														row.check.cells as number,
-													)}
-												</small>
+												<small>{t.expectedShare((share * 100).toFixed(1), row.check.cells as number)}</small>
 											</Fragment>
 										)}
 									</td>
 									<td>{basisText(row.check)}</td>
 								</tr>
-							))}
-						</tbody>
-					</table>
-				</div>
+							);
+						})}
+					</tbody>
+				</table>
 			</details>
 		);
 	})}
@@ -1190,10 +1279,16 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		 * connector, which the row writes as words, and that is why a row of
 		 * several documents keeps its citation in `data-cite`. A hyphen inside
 		 * a designation stays a hyphen, which is what keeps "IEC 61260-1" from
-		 * matching "IEC 61260:1995".
+		 * matching "IEC 61260:1995". The signs the page sets in its figures
+		 * (a minus, a bound, the ellipsis of a window) read as the ASCII the
+		 * report writes, so "<= 0.5" and "-0.05" find what they always found.
 		 */
 		const fold = (text: string) =>
 			text
+				.replaceAll('\u2212', '-')
+				.replaceAll('\u2026', '...')
+				.replaceAll('\u2264', '<=')
+				.replaceAll('\u2265', '>=')
 				.toLowerCase()
 				.replace(/-(?=(?:19|20)\d\d\b)/g, ' ')
 				.replace(/[,:]/g, ' ')
@@ -1281,30 +1376,37 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		margin-block: 0.25rem 0.75rem;
 	}
 
-	/* Wide tables scroll inside their own box; the page body never does. */
-	.conformance .table-scroll {
-		overflow-x: auto;
-		margin-block: 0.5rem 1rem;
+	/* A topic page is a table of up to six hundred rows and has no table of
+	   contents beside it: its own list of domains is its navigation. So its
+	   reading column takes the width the right column leaves, as the landing
+	   page's does (src/styles/home.css), and only on these pages. */
+	:root:has([data-conformance-topic]) {
+		--sl-content-width: 68rem;
 	}
 
-	/* `min-width: min-content` is what makes the box above actually scroll, and
-	   it is here because it was measured, not because it reads well. A table
-	   whose columns cannot fit is laid out at its min-content width anyway, but
-	   Chromium reports the table's border box as the containing block's width,
-	   so the scroll container sees `scrollWidth == clientWidth`, offers no
-	   scrollbar, and clips whatever hangs past its right edge with no way to
-	   reach it. Measured on this page before the rule: at 1280 px the last
-	   column ended 106 px past the container, `scrollWidth - clientWidth` was 0
-	   and `scrollLeft` stayed 0, so the Used and Status columns were not drawn
-	   at all and could not be scrolled to; at 360 px the overhang was 863 px.
-	   With the rule the same box reports 116 px and 863 px of real overflow and
-	   scrolls to the last column. The 116 rather than 106 is the gutter added
-	   below, which grows the table by 10 px; measure the two together or the
-	   figures look like they disagree. `width: auto` behaves exactly like the
-	   `width: 100%` it replaced, so the percentage was never the cause. */
+	/* Every root of the report is a container, so a table chooses between rows
+	   and cards by the width it is given, a laptop with the sidebar open the
+	   same as a phone, and not by the width of the window. */
+	.conformance {
+		container: report / inline-size;
+	}
+
+	/* The site folds a collapsible block out of layout while it is off
+	   screen (src/styles/containment.css). The report's sections hold the
+	   sticky heading of their table, which that containment unpins, and a
+	   page holds a quarter of the rows the single report did. */
+	.sl-markdown-content .conformance details {
+		content-visibility: visible;
+	}
+
+	/* Starlight lays a table of prose out as a block that scrolls. The
+	   report's tables are tables, sized below, and never scroll: a fixed
+	   share of the width per column, and a long word broken where it has
+	   to be rather than pushing the row past the page. */
 	.conformance table {
+		display: table;
 		width: 100%;
-		min-width: min-content;
+		overflow: visible;
 		border-collapse: collapse;
 		font-size: var(--sl-text-sm);
 	}
@@ -1312,69 +1414,360 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 	.conformance th,
 	.conformance td {
 		border-bottom: 1px solid var(--sl-color-gray-5);
-		padding: 0.35rem 0.6rem;
+		padding: 0.4rem 0.5rem;
 		text-align: start;
 		vertical-align: top;
+		overflow-wrap: anywhere;
 	}
 
-	.conformance td.numeric,
-	.conformance-domain td:is(:nth-child(6), :nth-child(7)) {
+	.conformance :is(th, td):first-child {
+		padding-inline-start: 0.35rem;
+	}
+
+	/* Starlight spaces every block of prose from the one before it; inside a
+	   cell the figures stack tight, and the few gaps they need are set below. */
+	.conformance :is(th, td) > * {
+		margin-block: 0;
+	}
+
+	.conformance table {
+		line-height: 1.5;
+	}
+
+	/* The two showcase panels are short rows of short numbers, and keep a box
+	   of their own that scrolls on a phone, named, so a keyboard can reach it
+	   and a screen reader says what it holds. `min-width: min-content` is what
+	   makes the box scroll at all: Chromium reports a table that cannot fit as
+	   exactly as wide as its container, so the box would see nothing to
+	   scroll and clip the last columns. */
+	.conformance .table-scroll {
+		overflow-x: auto;
+		margin-block: 0.5rem 1rem;
+	}
+
+	.conformance .table-scroll table {
+		min-width: min-content;
+	}
+
+	.conformance .table-scroll :is(th, td) {
+		overflow-wrap: normal;
+	}
+
+	.conformance td.numeric {
 		font-variant-numeric: tabular-nums;
 		white-space: nowrap;
 		text-align: end;
 	}
 
-	.conformance td.used,
-	.conformance-domain td:nth-child(7) {
+	/* The cells of a row, by position. The verdict never wraps: "By design"
+	   broken across two lines reads as two verdicts. The figures are tabular,
+	   so a column of them lines up; the share spent is bold, the deviation it
+	   is a share of above it; the words under a figure (what a window is of,
+	   the share N exact cells would spend) are a quieter line of their own. */
+	:is(.conformance-domain, .conformance-closest) td > :is(div, b, small) {
+		display: block;
+	}
+
+	.conformance-domain td:first-child {
+		white-space: nowrap;
 		font-weight: 600;
 	}
 
-	/* The window reads as one run of figures, and the words under it (what
-	   the window is of, or the share the worst of N exact cells would spend)
-	   wrap as prose in a smaller, quieter line of their own. */
-	.conformance-domain td:nth-child(4) {
+	.conformance-domain td:is(:nth-child(4), :nth-child(5)),
+	.conformance-closest td:is(:first-child, :nth-child(4)) {
 		font-variant-numeric: tabular-nums;
-		white-space: nowrap;
 	}
 
-	.conformance-domain td small {
-		display: block;
-		max-width: 22rem;
-		white-space: normal;
+	.conformance-domain td:nth-child(5),
+	.conformance-closest td:first-child {
+		text-align: end;
+	}
+
+	:is(.conformance-domain, .conformance-closest) td > div + b,
+	:is(.conformance-domain, .conformance-closest) td > b + div {
+		margin-top: 0.15rem;
+	}
+
+	:is(.conformance-domain, .conformance-closest) td small {
 		font-weight: 400;
 		font-size: 0.85em;
 		color: var(--sl-color-gray-3);
 	}
 
-	/* The bar of a row, CSS alone and one element: four layered backgrounds,
-	   from the top the computed value as a dot at --v, the centre of the
-	   window as a line, the window as a band over the middle three fifths,
-	   and the axis. The band is the pass colour made faint and the dot the
-	   pass colour, or the fail colour on a failing row, the same two fills
-	   the verdict marks and the banner use, which hold 3.5:1 or more on the
-	   cards of both themes. A mask open on one side (cb1) draws its bound and
-	   the dot; the worst of N cells (cbe) adds a faint line at --e, the share
-	   N exact cells are expected to spend; a value past the end of the bar
-	   is held at its edge with an arrow pointing out (lo, hi). */
+	.conformance-domain td:nth-child(4) > div,
+	.conformance-closest td:nth-child(4) > div {
+		margin-top: 0.1rem;
+	}
+
+	.conformance-domain td:nth-child(6),
+	.conformance-closest td:last-child {
+		color: var(--sl-color-gray-2);
+	}
+
+	/* A row lights under the pointer, and the row a link named carries a bar
+	   in the accent at its start, past the moment of colour it gets. */
+	.conformance-domain tbody tr:hover > td {
+		background: var(--sl-color-gray-6);
+	}
+
+	.conformance-domain tbody tr:target > td:first-child {
+		box-shadow: inset 3px 0 0 var(--sl-color-accent);
+	}
+
+	/* Wide: one table, the same shares in every domain, so the columns stand
+	   still from one section to the next. The fixed columns add up to
+	   47.75rem and the quantity takes what is left. Its heading stays under
+	   the site's bar while its rows scroll past. */
+	@container report (min-width: 52rem) {
+		.conformance-domain table {
+			table-layout: fixed;
+		}
+
+		.conformance-domain th:nth-child(1) {
+			width: 5.5rem;
+		}
+
+		.conformance-domain th:nth-child(2) {
+			width: 11rem;
+		}
+
+		.conformance-domain th:nth-child(4) {
+			width: 12.5rem;
+		}
+
+		.conformance-domain th:nth-child(5) {
+			width: 8.75rem;
+		}
+
+		.conformance-domain th:nth-child(6) {
+			width: 10rem;
+		}
+
+		.conformance-domain thead th {
+			position: sticky;
+			top: var(--conformance-sticky-top, var(--sl-nav-height));
+			z-index: 2;
+			background: var(--sl-color-bg);
+			border-bottom: 0;
+			box-shadow: inset 0 -1px 0 var(--sl-color-gray-4);
+			color: var(--sl-color-gray-2);
+			font-size: var(--sl-text-xs);
+			font-weight: 600;
+			vertical-align: bottom;
+		}
+
+		.conformance-domain thead th:nth-child(5) {
+			text-align: end;
+		}
+	}
+
+	/* The closest checks fit the reading column of the index as a table. */
+	@container report (min-width: 36rem) {
+		.conformance-closest table {
+			table-layout: fixed;
+		}
+
+		.conformance-closest th:nth-child(1) {
+			width: 8rem;
+			text-align: end;
+		}
+
+		.conformance-closest th:nth-child(2) {
+			width: 10rem;
+		}
+
+		.conformance-closest th:nth-child(4) {
+			width: 10.5rem;
+		}
+
+		.conformance-closest th:nth-child(5) {
+			width: 7rem;
+		}
+
+		.conformance-closest thead th {
+			color: var(--sl-color-gray-2);
+			font-size: var(--sl-text-xs);
+			vertical-align: bottom;
+		}
+	}
+
+	/* Narrow: each row is a card, every cell under the name of its column.
+	   The table is still a table in the document; the names are properties
+	   the root of the report sets once in its language (`--c2` to `--c6` for
+	   a domain's columns, `--k1` to `--k5` for the closest checks), so no
+	   row spends a byte on them, the technique of Catalogues.astro. The
+	   verdict opens the card and needs no name. A window and a computed
+	   value that print the same are one value with a name of their own. */
+	@container report (max-width: 51.99rem) {
+		.conformance-domain :is(table, tbody, tr, td) {
+			display: block;
+		}
+
+		.conformance-domain thead {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+
+		.conformance-domain tbody tr {
+			padding-block: 0.55rem;
+			border-bottom: 1px solid var(--sl-color-gray-5);
+		}
+
+		.conformance-domain td {
+			display: flow-root;
+			border: 0;
+			padding: 0.15rem 0 0.15rem 6.25rem;
+			text-align: start;
+		}
+
+		.conformance-domain td:nth-child(5) {
+			text-align: start;
+		}
+
+		.conformance-domain td:first-child {
+			padding-inline-start: 0;
+		}
+
+		/* The name floats into the cell's own margin, so a name that takes two
+		   lines makes its cell as tall as it is instead of running into the
+		   next one. */
+		.conformance-domain td:not(:first-child)::before {
+			float: inline-start;
+			width: 5.75rem;
+			margin-inline-start: -6.25rem;
+			color: var(--sl-color-gray-3);
+			font-size: var(--sl-text-xs);
+			font-weight: 400;
+			line-height: 1.7;
+		}
+
+		.conformance-domain td:nth-child(2)::before {
+			content: var(--c2);
+		}
+
+		.conformance-domain td:nth-child(3)::before {
+			content: var(--c3);
+		}
+
+		.conformance-domain td:nth-child(4)::before {
+			content: var(--c4);
+		}
+
+		.conformance-domain td:nth-child(4):not(:has(> div))::before {
+			content: var(--c4v);
+		}
+
+		.conformance-domain td:nth-child(5)::before {
+			content: var(--c5);
+		}
+
+		.conformance-domain td:nth-child(6)::before {
+			content: var(--c6);
+		}
+	}
+
+	@container report (max-width: 35.99rem) {
+		.conformance-closest :is(table, tbody, tr, td) {
+			display: block;
+		}
+
+		.conformance-closest thead {
+			position: absolute;
+			width: 1px;
+			height: 1px;
+			overflow: hidden;
+			clip-path: inset(50%);
+		}
+
+		.conformance-closest tbody tr {
+			padding-block: 0.55rem;
+			border-bottom: 1px solid var(--sl-color-gray-5);
+		}
+
+		.conformance-closest td {
+			display: flow-root;
+			border: 0;
+			padding: 0.15rem 0 0.15rem 6.25rem;
+			text-align: start;
+		}
+
+		/* As specific as `.conformance :is(th, td):first-child`, which would
+		   otherwise take the gutter its name floats into and put the name
+		   outside the card. */
+		.conformance-closest td:first-child {
+			padding-inline-start: 6.25rem;
+			text-align: start;
+		}
+
+		.conformance-closest td::before {
+			float: inline-start;
+			width: 5.75rem;
+			margin-inline-start: -6.25rem;
+			color: var(--sl-color-gray-3);
+			font-size: var(--sl-text-xs);
+			line-height: 1.7;
+		}
+
+		.conformance-closest td:nth-child(1)::before {
+			content: var(--k1);
+		}
+
+		.conformance-closest td:nth-child(2)::before {
+			content: var(--k2);
+		}
+
+		.conformance-closest td:nth-child(3)::before {
+			content: var(--k3);
+		}
+
+		.conformance-closest td:nth-child(4)::before {
+			content: var(--k4);
+		}
+
+		.conformance-closest td:nth-child(5)::before {
+			content: var(--k5);
+		}
+	}
+
+	/* The bar of a row, CSS alone and one element, its layers from the top:
+	   the computed value as a dot at --v, the centre of the window as a line,
+	   the two edges of the window as hairlines in the dot's colour, the
+	   window as a band over the middle three fifths, and the axis. The band
+	   is the pass colour made faint and the dot the pass colour, or the fail
+	   colour on a failing row, the same two fills the verdict marks and the
+	   banner use, which hold 3.5:1 or more on the cards of both themes. A
+	   mask open on one side (cb1) draws its bound, shades the side it allows
+	   (cbl: above a lower bound, cbu: below an upper one) and the dot; the
+	   worst of N cells (cbe) adds a mark at --e, the share N exact cells are
+	   expected to spend, as a short thick tick on the upper half so it is not
+	   read as the centre; a value past the end of the bar is held at its edge
+	   with an arrow pointing out (lo, hi). */
 	.conformance .cb {
 		--cb-dot: #1f883d;
 		--cb-ink: var(--sl-color-gray-2);
+		--cb-band: rgb(31 136 61 / 0.3);
 		position: relative;
 		display: block;
-		width: 7.5rem;
+		width: 100%;
+		max-width: 9rem;
 		height: 0.8rem;
-		margin-top: 0.3rem;
+		margin-block: 0.3rem 0.15rem;
 		background:
 			radial-gradient(circle at var(--v) 50%, var(--cb-dot) 0 0.22rem, transparent 0.24rem),
 			linear-gradient(var(--cb-ink), var(--cb-ink)) 50% 50% / 1px 100% no-repeat,
-			linear-gradient(rgb(31 136 61 / 0.3), rgb(31 136 61 / 0.3)) 50% 50% / 60% 55% no-repeat,
+			linear-gradient(var(--cb-dot), var(--cb-dot)) 20% 50% / 1px 55% no-repeat,
+			linear-gradient(var(--cb-dot), var(--cb-dot)) 80% 50% / 1px 55% no-repeat,
+			linear-gradient(var(--cb-band), var(--cb-band)) 50% 50% / 60% 55% no-repeat,
 			linear-gradient(var(--sl-color-gray-4), var(--sl-color-gray-4)) 50% 50% / 100% 1px no-repeat;
 		-webkit-print-color-adjust: exact;
 		print-color-adjust: exact;
 		forced-color-adjust: none;
 	}
 
-	.conformance-domain tr[data-verdict='fail'] .cb {
+	.conformance tr[data-verdict='fail'] .cb {
 		--cb-dot: #da3633;
 	}
 
@@ -1382,34 +1775,38 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		background:
 			radial-gradient(circle at var(--v) 50%, var(--cb-dot) 0 0.22rem, transparent 0.24rem),
 			linear-gradient(var(--cb-ink), var(--cb-ink)) 50% 50% / 2px 100% no-repeat,
+			linear-gradient(var(--cb-band), var(--cb-band)) var(--cb-side) 50% / 50% 55% no-repeat,
 			linear-gradient(var(--sl-color-gray-4), var(--sl-color-gray-4)) 50% 50% / 100% 1px no-repeat;
 	}
 
-	/* A closed form exact to machine rounding (cbx) has a window a few units
-	   in the last place wide: the value itself, a single point on the axis. */
-	.conformance .cbx {
-		background:
-			radial-gradient(circle at 50% 50%, var(--cb-dot) 0 0.22rem, transparent 0.24rem),
-			linear-gradient(var(--sl-color-gray-4), var(--sl-color-gray-4)) 50% 50% / 100% 1px no-repeat;
+	.conformance .cbl {
+		--cb-side: 100%;
+	}
+
+	.conformance .cbu {
+		--cb-side: 0%;
 	}
 
 	/* A share of the allowance (cbs) has a window of 0 to 1 and no centre:
-	   the band and the dot, without the centre line. */
+	   the band, its edges and the dot, without the centre line. */
 	.conformance .cbs {
 		background:
 			radial-gradient(circle at var(--v) 50%, var(--cb-dot) 0 0.22rem, transparent 0.24rem),
-			linear-gradient(rgb(31 136 61 / 0.3), rgb(31 136 61 / 0.3)) 50% 50% / 60% 55% no-repeat,
+			linear-gradient(var(--cb-dot), var(--cb-dot)) 20% 50% / 1px 55% no-repeat,
+			linear-gradient(var(--cb-dot), var(--cb-dot)) 80% 50% / 1px 55% no-repeat,
+			linear-gradient(var(--cb-band), var(--cb-band)) 50% 50% / 60% 55% no-repeat,
 			linear-gradient(var(--sl-color-gray-4), var(--sl-color-gray-4)) 50% 50% / 100% 1px no-repeat;
 	}
 
 	.conformance .cbe::before {
 		content: '';
 		position: absolute;
-		inset-block: 0;
-		left: var(--e);
-		width: 1px;
+		top: 0;
+		height: 50%;
+		left: calc(var(--e) - 1px);
+		width: 2px;
 		background: var(--cb-ink);
-		opacity: 0.45;
+		opacity: 0.75;
 	}
 
 	.conformance .cb:is(.lo, .hi)::after {
@@ -1503,26 +1900,6 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 	.conformance [data-mark='by-design'],
 	.conformance-domain tr[data-verdict='by-design'] > td:first-child {
 		--cv-mark: var(--cv-by-design);
-	}
-
-	/* The verdict leads the row and never wraps. Leading, because it is the one
-	   cell that has to be legible without scrolling: the scroll box only
-	   guarantees the first column is inside it, and this table is wider than
-	   the content well at every viewport the site is read at. Never wrapping,
-	   because "By design" broken across two lines reads as two verdicts. */
-	.conformance-domain td:first-child,
-	.conformance-domain th:first-child {
-		white-space: nowrap;
-	}
-
-	/* The gutter after the verdict, paid for by the column that follows it.
-	   The nowrap above lets the verdict run past its own cell where the table
-	   is squeezed, and padding on the overflowing cell cannot hold a gap open.
-	   Measured at 1280 px, "Cumple" ended 3 px from the designation beside it,
-	   which reads as one run of text rather than two columns; with this it is
-	   13 px in Spanish and 18 px in English, and the table grows by 10 px. */
-	.conformance-domain :is(td, th):nth-child(2) {
-		padding-inline-start: 1.2rem;
 	}
 
 	/* The summary card. Its GitHub twin is a committed SVG pair; here the same
@@ -1818,6 +2195,32 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 	   link to one check can see which row answered. */
 	.conformance tr:target td {
 		background: var(--sl-color-accent-low);
+	}
+
+	/* A number set whole (see `figure` above). */
+	.conformance .nobr {
+		white-space: nowrap;
+	}
+
+	/* On that colour the quiet grey of a clause or a note falls under 4.5:1
+	   in the dark theme; the next grey up holds it in both. */
+	.conformance tr:target :is(small, .clause, .relation) {
+		color: var(--sl-color-gray-2);
+	}
+
+	/* A link to a row or a domain lands below what stays pinned over it. The
+	   root's scroll padding clears the site's bar; this clears the rest: the
+	   controls of a topic page, once it has them (`--conformance-sticky-top`
+	   less the bar), and, over a wide table, the heading of its columns. */
+	.conformance-domain,
+	.conformance-domain tr[id] {
+		scroll-margin-top: calc(var(--conformance-sticky-top, var(--sl-nav-height)) - var(--sl-nav-height));
+	}
+
+	@container report (min-width: 52rem) {
+		.conformance-domain tr[id] {
+			scroll-margin-top: calc(var(--conformance-sticky-top, var(--sl-nav-height)) - var(--sl-nav-height) + 2.25rem);
+		}
 	}
 
 	/* A filtered-out row is a `<tr hidden>`, and a reset that gives `tr` an

@@ -97,7 +97,7 @@ def _closed_form_text(check: Mapping[str, Any]) -> str:
     """
     bound = (check.get("basis") or {}).get("bound")
     if not bound:
-        return "closed form, exact to machine rounding"
+        return "closed form, machine rounding"
     source = bound.get("source") or ""
     words = bound_words(check)
     return (

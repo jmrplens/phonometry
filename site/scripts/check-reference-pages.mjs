@@ -50,7 +50,9 @@
 // second table of a page on that table, not on the panel above the first.
 //
 // Usage: node scripts/check-reference-pages.mjs [--base http://localhost:4321]
-import { catalogueSlugs } from '../src/data/topics.mjs';
+import { readFileSync } from 'node:fs';
+
+import { catalogueSlugs, conformanceTopicIds } from '../src/data/topics.mjs';
 import { BASE_PATH, baseFrom, createExpect, launchBrowser } from './shared/audit.mjs';
 
 const BASE = baseFrom();
@@ -459,6 +461,131 @@ for (const prefix of ['', '/es']) {
 		}
 		expect(`${index}: no page of the report is over ${REPORT_PAGE_CEILING} bytes (${pages.length} pages)`, heavy, []);
 	}
+}
+
+// A figure breaks only where it has a space. A column too narrow for its
+// figures, with the cells free to break anywhere, cut "-0.000000000971" into
+// "-0.0000000009" over "71", which reads as two numbers. Every figure cell of
+// every topic page and of the closest table, every section open, at the two
+// desktop widths, in both languages: a line that starts between two
+// characters of which neither is a space, next to a digit, is a figure cut.
+const figureBreaks = () => {
+	const cut = [];
+	const cells = document.querySelectorAll(
+		'.conformance-domain td:nth-child(4), .conformance-domain td:nth-child(5), .conformance-closest td:first-child, .conformance-closest td:nth-child(4)',
+	);
+	const range = document.createRange();
+	for (const cell of cells) {
+		const walker = document.createTreeWalker(cell, NodeFilter.SHOW_TEXT);
+		for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+			const text = node.textContent ?? '';
+			range.selectNodeContents(node);
+			// A text on one line has nothing to look at.
+			if (new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size < 2) continue;
+			let top = null;
+			for (let i = 0; i < text.length; i += 1) {
+				range.setStart(node, i);
+				range.setEnd(node, i + 1);
+				const box = range.getClientRects()[0];
+				if (!box) continue;
+				if (top !== null && box.top > top + 3 && !/\s/.test(text[i - 1] + text[i]) && /\d/.test(text[i - 1] + text[i])) {
+					cut.push(`${text.trim().slice(0, 40)} | before "${text.slice(i, i + 8)}"`);
+				}
+				top = box.top;
+			}
+		}
+	}
+	return cut;
+};
+
+for (const prefix of ['', '/es']) {
+	for (const path of [`${prefix}/reference/conformance/`, ...conformanceTopicIds.map((topic) => `${prefix}/reference/conformance/${topic}/`)]) {
+		const page = await open(path);
+		await page.evaluate(() => {
+			for (const details of document.querySelectorAll('details')) details.open = true;
+		});
+		for (const width of [1440, 1280]) {
+			await page.setViewport({ width, height: 900 });
+			const cut = await page.evaluate(figureBreaks);
+			expect(`${path} at ${width} px: no figure breaks between two of its characters`, cut.slice(0, 5), []);
+		}
+		await page.close();
+	}
+}
+
+// A computed value a check wrote as words is printed as written and said to
+// be English, on the Spanish page too: an exact row's label was once taken
+// for a number, so "mean 33.333333 dB, threshold 35 dB" was read in Spanish
+// and "IACF -1" had its hyphen set as a minus. Every row of every Spanish
+// topic page and of the closest table whose check carries a computed label
+// prints it in a block of its own, in English, letter for letter.
+const conformance = JSON.parse(readFileSync(new URL('../../docs/conformance.json', import.meta.url), 'utf8'));
+const computedLabels = new Map();
+for (const check of conformance.checks) {
+	if (check.computed.label === undefined) continue;
+	const anchor = check.id.slice(check.domain.length + 1).replaceAll('/', '--');
+	computedLabels.set(anchor, computedLabels.has(anchor) ? null : check.computed.label);
+}
+const labels = Object.fromEntries([...computedLabels].filter(([, label]) => label !== null));
+
+let labelsRead = 0;
+for (const path of ['/es/reference/conformance/', ...conformanceTopicIds.map((topic) => `/es/reference/conformance/${topic}/`)]) {
+	const page = await open(path);
+	const got = await page.evaluate((labels) => {
+		const wrong = [];
+		let read = 0;
+		const rows = [
+			...[...document.querySelectorAll('.conformance-domain tr[id]')].map((row) => [row.id, row]),
+			...[...document.querySelectorAll('.conformance-closest tbody tr')].map((row) => [
+				decodeURIComponent(new URL(row.cells[1].querySelector('a').href).hash.slice(1)),
+				row,
+			]),
+		];
+		for (const [anchor, row] of rows) {
+			const label = labels[anchor];
+			const computed = row.cells[3].querySelector(':scope > div');
+			if (label === undefined || !computed) continue;
+			read += 1;
+			if (computed.lang !== 'en' || computed.textContent !== label) {
+				wrong.push(`${anchor}: lang ${computed.lang || '(none)'}, "${computed.textContent}"`);
+			}
+		}
+		return { read, wrong: wrong.slice(0, 5) };
+	}, labels);
+	labelsRead += got.read;
+	expect(`${path}: a computed label is printed as the check wrote it, in English`, got.wrong, []);
+	await page.close();
+}
+// A guard that found no labelled row would pass on any page.
+expect('the Spanish conformance pages print computed labels to check', labelsRead > 0, true);
+
+// On a phone a row of the closest table is a card, each cell under the name
+// of its column, floated into a gutter the cell keeps at its start. The first
+// cell lost its gutter to the rule that trims every table's first cell, and
+// its name ("Used, deviation") sat outside the card. Every name of every card
+// starts inside its row, in both languages.
+for (const prefix of ['', '/es']) {
+	const path = `${prefix}/reference/conformance/`;
+	const page = await open(path);
+	await page.setViewport({ width: 390, height: 844 });
+	const outside = await page.evaluate(() => {
+		const out = [];
+		for (const row of document.querySelectorAll('.conformance-closest tbody tr')) {
+			const start = row.getBoundingClientRect().left;
+			for (const cell of row.cells) {
+				const style = getComputedStyle(cell);
+				const name = getComputedStyle(cell, '::before');
+				if (name.content === 'none') continue;
+				// The name floats to the start of the cell's content box, pulled
+				// back by its own negative margin.
+				const left = cell.getBoundingClientRect().left + parseFloat(style.borderLeftWidth) + parseFloat(style.paddingLeft) + parseFloat(name.marginLeft);
+				if (left < start - 0.5) out.push(`${name.content} starts ${Math.round(start - left)} px before its card`);
+			}
+		}
+		return { cards: document.querySelectorAll('.conformance-closest tbody tr').length > 0, outside: [...new Set(out)] };
+	});
+	expect(`${path} at 390 px: every name of a closest card starts inside the card`, outside, { cards: true, outside: [] });
+	await page.close();
 }
 
 // --- The line under a guide's title ------------------------------------------

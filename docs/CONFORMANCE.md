@@ -82,7 +82,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC 61260:1995 4.5.3 and 5.4 | One-third-octave Butterworth bank (fs=48 kHz, 125 Hz to 4 kHz): largest \|Delta B\| of equations (13), (14) and (16) within the class 0 +/-0.15 dB | class 0 (\|Delta B\| <= 0.15 dB) | class 0 (\|Delta B\| <= 0.050 dB) | +0.100 dB | - | mask (IEC 61260:1995 4.5.3 and 5.4) | ![Pass][cv-pass] Pass |
 | IEC 61260:1995 4.9 and 5.8 | Octave Butterworth bank (fs=48 kHz, 125 Hz to 4 kHz): summed outputs of equation (19), lowest to highest mid-band frequency, within the class 0 +/-1.0 dB | class 0 (-1.0 dB <= Delta P <= +1.0 dB) | class 0 (+0.000 dB to +0.164 dB) | +0.836 dB | - | mask (IEC 61260:1995 4.9 and 5.8) | ![Pass][cv-pass] Pass |
 | IEC 61260:1995 4.9 and 5.8 | One-third-octave Butterworth bank (fs=48 kHz, 125 Hz to 4 kHz): summed outputs of equation (19), lowest to highest mid-band frequency, within the class 0 +/-1.0 dB | class 0 (-1.0 dB <= Delta P <= +1.0 dB) | class 0 (+0.000 dB to +0.163 dB) | +0.837 dB | - | mask (IEC 61260:1995 4.9 and 5.8) | ![Pass][cv-pass] Pass |
-| IEC 61260:1995 equations (9) and (16) | Ideal octave band, S = 24, N = 5S: filter integrated response of the trapezoidal sum equals its hand sum interval by interval (closed form) | 0.000899 dB | 0.000899 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61260:1995 equations (9) and (16) | Ideal octave band, S = 24, N = 5S: filter integrated response of the trapezoidal sum equals its hand sum interval by interval (closed form) | 0.000899 dB | 0.000899 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61260:1995 4.8 and 5.7 | Tones at the decimated sampling frequency minus the nominal mid-band frequency of the 20 Hz and 200 Hz bands of the default one-third-octave bank (fs=48 kHz), run through the bank: band output at least the +75 dB of class 0 below the input | 2/2 band outputs | 2/2 band outputs | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 61260-1:2014 5.15 and Table 1 | Default octave bank at fs=16 kHz graded at its input rate, alias images of the decimated bands included: class 1 on Table 1 | class 1 | class 1 (margin +0.400 dB) | +0.400 dB | - | mask (IEC 61260-1:2014 5.15 and Table 1) | ![Pass][cv-pass] Pass |
 | IEC 651:1979 Table V (via BS 5969:1981) | Type 0 (strictest) A-weighting tolerance mask (fs=48 kHz) | Type 0 | Type 0 (margin +0.650 dB) | headroom 0.65 dB | - | mask (IEC 651:1979 Table V) | ![Pass][cv-pass] Pass |
@@ -132,8 +132,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC 61260-2:2016 / IEC 61260-3:2016 A.3.5, Formula (A.2) | Standard uncertainty u_Lc of the swept output level | 0.0565 ... 0.0575 dB | 0.0574 dB | 0.000385 dB | 77 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 61260-2:2016 / IEC 61260-3:2016 A.3.5 | Expanded uncertainty of the test signal (k = 2) | 0.1145 ... 0.1155 dB | 0.1148 dB | -0.00023 dB | 46 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 61260-2:2016 / IEC 61260-3:2016 A.3.5 | Expanded uncertainty read on a 0.1 dB display (k = 2) | 0.1275 ... 0.1285 dB | 0.1285 dB | 0.000474 dB | 95 % | printed digit | ![Pass][cv-pass] Pass |
-| IEC 61260-2:2016 Formula (2) / IEC 61260-1:2014 Formulas (15), (16) | Ideal octave band: Delta B = 10 lg(tanh(x/2)/(x/2)), x = ln G / (bS), S = 24 (closed form) | -0.0003 dB | -0.0003 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61260-2:2016 Formula (3) | Ideal bank: summed outputs restore the input inside a band and on its edges (closed form) | 0 dB | max \|Delta P\| below 1e-12 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61260-2:2016 Formula (2) / IEC 61260-1:2014 Formulas (15), (16) | Ideal octave band: Delta B = 10 lg(tanh(x/2)/(x/2)), x = ln G / (bS), S = 24 (closed form) | -0.0003 dB | -0.0003 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61260-2:2016 Formula (3) | Ideal bank: summed outputs restore the input inside a band and on its edges (closed form) | 0 dB | max \|Delta P\| below 1e-12 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61260-1:2014 5.12.2 / IEC 61260-2:2016 7.2.3 | One-third-octave Butterworth bank (fs=48 kHz): largest \|Delta B\| within the class 1 +/-0.4 dB | class 1 (\|Delta B\| <= 0.4 dB) | class 1 (\|Delta B\| <= 0.049 dB) | +0.351 dB | - | mask (IEC 61260-1:2014 5.12.2) | ![Pass][cv-pass] Pass |
 | IEC 61260-1:2014 5.16 / IEC 61260-2:2016 7.2.4 | One-third-octave Butterworth bank (fs=48 kHz): summed outputs within the class 1 +0.8/-1.8 dB | class 1 (-1.8 dB <= Delta P <= +0.8 dB) | class 1 (+0.000 dB to +0.248 dB) | +0.552 dB | - | mask (IEC 61260-1:2014 5.16) | ![Pass][cv-pass] Pass |
 | IEC 61260-1:2014 5.14.3 / IEC 61260-2:2016 7.4 | One-third-octave multirate bank swept at 2 and 5 s per decade: \|L_out - L_c\| within class 1 +/-0.4 dB | class 1 (\|L_out - L_c\| <= 0.4 dB) | class 1 (\|L_out - L_c\| <= 0.049 dB) | +0.351 dB | - | mask (IEC 61260-1:2014 5.14.3) | ![Pass][cv-pass] Pass |
@@ -148,7 +148,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
 | IEC 61094-2:2009 Table F.1 | Set A (23 C, 101 325 Pa, 50 % RH): rho, c0, kappa, eta and alpha_t, as a fraction of the rounding of the last printed figure | <= 1 of each cell's half unit | 0.549 | 0.549 | 55 % (expected about 83.3 % for 5 cells) | worst of 5 cells | ![Pass][cv-pass] Pass |
 | IEC 61094-2:2009 Table F.1 | Set B (20 C, 80 000 Pa, 65 % RH): rho, c0, kappa, eta and alpha_t, as a fraction of the rounding of the last printed figure | <= 1 of each cell's half unit | 0.96 | 0.96 | 96 % (expected about 83.3 % for 5 cells) | worst of 5 cells | ![Pass][cv-pass] Pass |
-| IEC 61094-2:2009 Formula (F.5) | Thermal conductivity and specific heat capacity close the printed thermal diffusivity, alpha_t = k_a / (rho C_P) | 0.000021153 m²/s | 0.000021153 m²/s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-2:2009 Formula (F.5) | Thermal conductivity and specific heat capacity close the printed thermal diffusivity, alpha_t = k_a / (rho C_P) | 0.000021153 m²/s | 0.000021153 m²/s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -158,8 +158,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
 | Ainslie (2010) Eq. (4.6), printed folio 127 | Density of the standard ocean: 10 C, salinity 35, at the surface | 1026.5 ... 1027.5 kg/m³ | 1027.0439 kg/m³ | 0.0439 kg/m³ | 9 % | printed digit | ![Pass][cv-pass] Pass |
-| Ainslie (2010) Eq. (4.11), printed folio 128 | Absolute static pressure at the surface is one atmosphere, not zero | 101989.16 Pa | 101989.16 Pa | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Ainslie (2010) Eq. (4.6) vs printed folio 177 | The pressure term the book's own folio 177 drops: 4.3e-7 per pascal times one atmosphere | 0.0438549 kg/m³ | 0.0438549 kg/m³ | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Ainslie (2010) Eq. (4.11), printed folio 128 | Absolute static pressure at the surface is one atmosphere, not zero | 101989.16 Pa | 101989.16 Pa | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Ainslie (2010) Eq. (4.6) vs printed folio 177 | The pressure term the book's own folio 177 drops: 4.3e-7 per pascal times one atmosphere | 0.0438549 kg/m³ | 0.0438549 kg/m³ | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -168,14 +168,14 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| IEC 61672-1:2013 (Leq) | Leq of a 1 Pa 1 kHz sine | 90.9691 dB | 90.9691 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61672-1:2013 (Leq) | Leq of a 1 Pa 1 kHz sine | 90.9691 dB | 90.9691 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61252:1993 (LEX,8h) | 8 h exposure to 90 dB(A) noise | 89.995 ... 90.005 dB | 89.999 dB | -0.00061 dB | 12 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
-| ISO 1996-1:2016 3.6.4 | Lden, constant 60 dB in day/evening/night | 66.3952 dB | 66.3952 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 1996-1:2016 3.6.4 | Lden, constant 60 dB in day/evening/night | 66.3952 dB | 66.3952 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 1996-2:2007 Annex C.5 Example 1 | Tonal audibility ΔLta (Formula C.3), 4 kHz tone | 13.65 ... 13.75 dB | 13.66 dB | -0.0442 dB | 88 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 1996-2:2007 Annex C.5 Example 1 | Tonal adjustment Kt (Formulae C.4-C.6) | 6 dB | 6 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 1996-2:2007 Annex C.5 Example 1 | Tonal adjustment Kt (Formulae C.4-C.6) | 6 dB | 6 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 1996-2:2017 Annex G.2 | Combined measurement uncertainty u = √(Σ(cj·uj)²) | 2.175 ... 2.185 dB | 2.1777 dB | -0.00227 dB | 45 % | printed digit | ![Pass][cv-pass] Pass |
-| RD 1367/2007 Annex IV A.3.4.2 b | Corrected period level LKeq,d (Manual Ejemplo 3.1: 3 noise phases, 12 h) | 57 dB | 57 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| RD 1367/2007 Annex I A.2 d | Long-term level LK,d (Manual Ejemplo 3.2: 303 operating days of 365) | 56 dB | 56 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| RD 1367/2007 Annex IV A.3.4.2 b | Corrected period level LKeq,d (Manual Ejemplo 3.1: 3 noise phases, 12 h) | 57 dB | 57 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| RD 1367/2007 Annex I A.2 d | Long-term level LK,d (Manual Ejemplo 3.2: 303 operating days of 365) | 56 dB | 56 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | RD 1367/2007 Annex III Table B1, Article 25 | Activity verdict (Manual Ejemplo 3.3: area type a, LK,d 56 dB over 55 dB) | phase and daily pass, annual fails, activity not compliant | phase and daily pass, annual fails, activity not compliant | - | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 1683:2015 Table 1 | Reference sound pressure, air and other gases (20 µPa) | 20 µPa = 2e-05 Pa | 2e-05 Pa (20 µPa) | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 1683:2015 Table 1 | Reference sound exposure, air and other gases ((20 µPa)² s) | (20 µPa)² s = 4e-10 Pa²·s | 4e-10 Pa²·s ((20 µPa)² s) | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -207,57 +207,57 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
 | CTE DB-HR Annex A, Formula (A.14) | Global index R'A for pink noise (Manual Ejemplo 7.2) | 51.35 ... 51.45 dBA | 51.4 dBA | 0 dBA | 0 % | printed digit | ![Pass][cv-pass] Pass |
 | CTE DB-HR Annex A, Formula (A.6) | Global index D2m,nT,Atr for road traffic (Manual Ejercicio 7.1) | 32.75 ... 32.85 dBA | 32.8 dBA | 0 dBA | 0 % | printed digit | ![Pass][cv-pass] Pass |
-| Manual de acústica ambiental y arquitectónica, Ejemplo 7.1 | Reported R'A of the field-test wall (printed 51 dBA = R'w 52 + C -1) | 51 dBA | 51 dBA | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Manual de acústica ambiental y arquitectónica, Ejemplo 7.1 | Reported R'A,tr of the same wall (printed 47 dBA = R'w 52 + Ctr -5) | 47 dBA | 47 dBA | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| CTE Catálogo de Elementos Constructivos | Window size correction of RA (Manual Ejemplo 7.4: 4 m2 window, -2 dB) | 24 dBA | 24 dBA | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-2:2008 5.3.3 | T30 from a synthetic exponential decay (T=1.0 s) | 1 s | 1 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex A (informative) Eq. (A.1) | Sound strength of a response scaled against its free-field reference | 6.0206 dB | 6.0206 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex A (informative) Eq. (A.2) | Sound pressure exposure level of a 1 Pa burst held for 0.5 s | 90.9691 dB | 90.9691 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex A (informative) A.2.1 | A calibration shared by both responses cancels out of G | 0 dB (0 dB shift) | max shift over 6 bands below 1e-12 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex A (informative) Eqs. (A.4)/(A.8) | Free-field reference referred from 5 m to 10 m | -6.0206 dB | -6.0206 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex A (informative) Eq. (A.5) | Reverberation-room reference level, A = 0.16 V/T = 10 m2 | 53 dB | 53 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex A (informative) Eqs. (A.5)/(A.9) | The two printed routes to G span the 0.0206 dB their integers force | 0.0206 dB | 0.0206 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex A (informative) A.2.1 note | Energy mean of a cosine directivity over a full turn | -3.0103 dB | -3.0103 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex A (informative) Eq. (A.14) | Early lateral energy fraction of one reflection at 45 degrees | 0.1 | 0.1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex A (informative) Eq. (A.15) | Cosine-weighted lateral fraction of two mirror-image reflections | 0.235702 | 0.235702 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex A (informative) Eq. (A.16) | Late lateral sound level of one arrival past the early window | -12.0412 dB | -12.0412 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex A (informative) Eq. (A.17) | Energy average of the four late lateral octave bands | 2.43038 dB | 2.43038 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex B (informative) Eqs. (B.1)/(B.2) | Interaural correlation of two channels in anti-phase | 0 (IACC 1 and min IACF -1) | IACC 1.000000000000, min IACF -1.000000000000 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex C (informative) Eqs. (C.1)/(C.2) | Stage support of one arrival in each printed window | 0 dB (ST_Early 20 lg 0.2 and ST_Late 20 lg 0.1 dB) | ST_Early -13.979400087 dB, ST_Late -20.000000000 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Manual de acústica ambiental y arquitectónica, Ejemplo 7.1 | Reported R'A of the field-test wall (printed 51 dBA = R'w 52 + C -1) | 51 dBA | 51 dBA | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Manual de acústica ambiental y arquitectónica, Ejemplo 7.1 | Reported R'A,tr of the same wall (printed 47 dBA = R'w 52 + Ctr -5) | 47 dBA | 47 dBA | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| CTE Catálogo de Elementos Constructivos | Window size correction of RA (Manual Ejemplo 7.4: 4 m2 window, -2 dB) | 24 dBA | 24 dBA | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 5.3.3 | T30 from a synthetic exponential decay (T=1.0 s) | 1 s | 1 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.1) | Sound strength of a response scaled against its free-field reference | 6.0206 dB | 6.0206 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.2) | Sound pressure exposure level of a 1 Pa burst held for 0.5 s | 90.9691 dB | 90.9691 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.1 | A calibration shared by both responses cancels out of G | 0 dB (0 dB shift) | max shift over 6 bands below 1e-12 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eqs. (A.4)/(A.8) | Free-field reference referred from 5 m to 10 m | -6.0206 dB | -6.0206 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.5) | Reverberation-room reference level, A = 0.16 V/T = 10 m2 | 53 dB | 53 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eqs. (A.5)/(A.9) | The two printed routes to G span the 0.0206 dB their integers force | 0.0206 dB | 0.0206 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) A.2.1 note | Energy mean of a cosine directivity over a full turn | -3.0103 dB | -3.0103 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.14) | Early lateral energy fraction of one reflection at 45 degrees | 0.1 | 0.1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.15) | Cosine-weighted lateral fraction of two mirror-image reflections | 0.235702 | 0.235702 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.16) | Late lateral sound level of one arrival past the early window | -12.0412 dB | -12.0412 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.17) | Energy average of the four late lateral octave bands | 2.43038 dB | 2.43038 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex B (informative) Eqs. (B.1)/(B.2) | Interaural correlation of two channels in anti-phase | 0 (IACC 1 and min IACF -1) | IACC 1.000000000000, min IACF -1.000000000000 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex C (informative) Eqs. (C.1)/(C.2) | Stage support of one arrival in each printed window | 0 dB (ST_Early 20 lg 0.2 and ST_Late 20 lg 0.1 dB) | ST_Early -13.979400087 dB, ST_Late -20.000000000 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 C.2.4 | The two printed stage-support standard deviations close on 12 readings | 0.25 ... 0.35 dB | 1 dB / sqrt(12) = 0.2887 dB | -0.0113 dB | 23 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Eq. (5) | Standard deviation of T30, 2 s in the 1 kHz octave, n = 10, N = 12 | 0.00904449 s | 0.00904449 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Eqs. (4)/(5) | The two evaluation ranges differ by the printed 0.88/0.55 and decay terms | 1.62617479 | 1.62617479 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Eqs. (6)/(7) | Shortest reliable decay time of a 125 Hz octave forward analysis | 0.180282 s | 0.180282 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eq. (5) | Standard deviation of T30, 2 s in the 1 kHz octave, n = 10, N = 12 | 0.00904449 s | 0.00904449 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eqs. (4)/(5) | The two evaluation ranges differ by the printed 0.88/0.55 and decay terms | 1.62617479 | 1.62617479 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Eqs. (6)/(7) | Shortest reliable decay time of a 125 Hz octave forward analysis | 0.180282 s | 0.180282 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Table A.1 | The single number of each quantity averages the bands the table names | G_m = 0.45; J_LFm = 0.35 | G_m = 0.45; J_LFm = 0.35 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Table A.1 footnote a | Only the late lateral level is energy averaged, and it differs | -3.532403 dB | -3.5324 dB, against -6.5000 dB arithmetic | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Table A.1 footnote a | Only the late lateral level is energy averaged, and it differs | -3.532403 dB | -3.5324 dB, against -6.5000 dB arithmetic | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Table A.2 | Minimum receiver positions at the three printed hall sizes | 500 seats = 6; 1000 seats = 8; 2000 seats = 10 | 500 seats = 6; 1000 seats = 8; 2000 seats = 10 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 4.2.1 | A gliding directivity survey references the whole-turn energy mean | 1 (1) | 1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 4.2.1 | A gliding directivity survey references the whole-turn energy mean | 1 (1) | 1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Clause 9.1 | A one-third-octave fiche averages the six bands, not two of them | band 1 = 400 Hz; band 2 = 500 Hz; band 3 = 630 Hz; band 4 = 800 Hz; band 5 = 1000 Hz; band 6 = 1250 Hz | band 1 = 400 Hz; band 2 = 500 Hz; band 3 = 630 Hz; band 4 = 800 Hz; band 5 = 1000 Hz; band 6 = 1250 Hz | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 3382-2:2008 7.3 NOTE | T20 of a damped mode at B T = 5 in the 125 Hz octave, time-reversed analysis, within the 2.5 % of an octave band of ISO 3382-2:2008 4.3.4 | 0.05454 ... 0.05734 s | 0.05648 s | 0.00054 s | 39 % | clause tolerance (ISO 3382-2:2008 4.3.4) | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Eq. (6) | T20 of a damped mode at B T = 16 in the 125 Hz octave, forward analysis, within the 2.5 % of an octave band of ISO 3382-2:2008 4.3.4 | 0.17453 ... 0.18348 s | 0.18047 s | 0.00147 s | 33 % | clause tolerance (ISO 3382-2:2008 4.3.4) | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Annex A (informative) A.2.2 | EDT of a damped mode at B T = 16 in the 125 Hz octave, within the relative 5 % just noticeable difference of ISO 3382-1:2009 Table A.1 | 0.17005 ... 0.18795 s | 0.1791 s | 0.0001 s | 1 % | clause tolerance (ISO 3382-1:2009 Table A.1) | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of two impulses 100 ms apart in the 125 Hz octave | 6.0206 dB | 6.0206 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex A (informative) Eq. (A.11) | D50 of two impulses 100 ms apart in the 63 Hz octave | 0.8 | 0.8 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.10) | C80 of two impulses 100 ms apart in the 125 Hz octave | 6.0206 dB | 6.0206 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.11) | D50 of two impulses 100 ms apart in the 63 Hz octave | 0.8 | 0.8 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3382-1:2009 Annex A (informative) Eq. (A.13) | Centre time of two impulses 100 ms apart in the 125 Hz octave, within the 10 ms just noticeable difference of ISO 3382-1:2009 Table A.1 | 10 ... 30 ms | 19.993 ms | -0.007 ms | 0 % | clause tolerance (ISO 3382-1:2009 Table A.1) | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex A (informative) Eq. (A.13) | Centre time of a reflection of half the amplitude 200 ms after the direct sound, in the 1 kHz octave, the record ending on it | 40 ms | 40 ms | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex A (informative) Eq. (A.11) | D50 of a reflection of 0.3 of the amplitude 200 ms after the direct sound, in the 1 kHz octave, forward analysis, the record ending on it | 0.91743 | 0.91743 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-1:2009 Annex C (informative) Eq. (C.1) | Early stage support of one reflection at 50 ms in the 250 Hz octave | -13.9794 dB | -13.9794 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-2:2008 Annex B (informative) Eq. (B.3) | Degree of non-linearity of an exponential decay | 0 ‰ | 0 ‰ | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.13) | Centre time of a reflection of half the amplitude 200 ms after the direct sound, in the 1 kHz octave, the record ending on it | 40 ms | 40 ms | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex A (informative) Eq. (A.11) | D50 of a reflection of 0.3 of the amplitude 200 ms after the direct sound, in the 1 kHz octave, forward analysis, the record ending on it | 0.91743 | 0.91743 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-1:2009 Annex C (informative) Eq. (C.1) | Early stage support of one reflection at 50 ms in the 250 Hz octave | -13.9794 dB | -13.9794 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-2:2008 Annex B (informative) Eq. (B.3) | Degree of non-linearity of an exponential decay | 0 ‰ | 0 ‰ | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 18233:2006 (swept-sine method) | Sweep deconvolution recovers a known IIR response | -0.1 ... 0.1 dB (0 dB in-band error (+/-0.1 dB)) | 0.0006 dB | 0.0006 dB | 1 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 | ISO 717-1 Annex C, Table C.1 | Weighted sound reduction index Rw (C;Ctr) | Rw 30 (C -2; Ctr -3) | Rw 30 (C -2; Ctr -3), unfavourable sum 31.8 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 717-1:2020 Annex C, Table C.2 | Enlarged range 50-5000 Hz: Rw (C; Ctr; C50-5000; Ctr,50-5000) | Rw 30 (C -2; Ctr -3; C50-5000 -2; Ctr,50-5000 -4) | Rw 30 (C -2; Ctr -3; C50-5000 -2; Ctr,50-5000 -4) | exact | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 717-2 Annex C, Table C.1 | Weighted impact sound pressure level Ln,w (CI) | Ln,w 79 (CI -11; sum 28.0 dB) | Ln,w 79 (CI -11; sum 28.0 dB) | +0 dB | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 717-2 Annex C, Table C.1 (covered) | Weighted impact level of the floor WITH covering Ln,w (CI) | Ln,w 64 (CI -3; sum 30.0 dB) | Ln,w 64 (CI -3; sum 30.0 dB) | +0 dB | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 717-2 Annex C, Table C.2 | Floor-covering improvement ΔLw and CI,Δ (Formulae (2)/(A.4); CI,Δ from the normative Table 4 floor, not the 2020 print's misprinted C.2 chain) | ΔLw 15 dB; CI,Δ -9 dB (Table 4 reference floor) | ΔLw 15 dB; CI,Δ -9 dB | +0 dB | - | record, exact | ![Pass][cv-pass] Pass |
-| ISO 354:2003 Eq. 5/8 | Sabine inversion recovers absorption area | 9.212828 m² | 9.212828 m² | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3382-3:2012 Clause 6.2 | Open-plan spatial decay rate D2,S (-6 dB/doubling) | 6 dB | 6 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 16283-3:2016 Clause 3.12 | Facade R'45 isolates the -1.5 dB incidence correction (S=A) | 38.5 dB | 38.5 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 354:2003 Eq. 5/8 | Sabine inversion recovers absorption area | 9.212828 m² | 9.212828 m² | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3382-3:2012 Clause 6.2 | Open-plan spatial decay rate D2,S (-6 dB/doubling) | 6 dB | 6 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 16283-3:2016 Clause 3.12 | Facade R'45 isolates the -1.5 dB incidence correction (S=A) | 38.5 dB | 38.5 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 16283-1:2014 Clause 8.1 / -2:2020 Clause 8.1 / -3:2016 Clause 7.3.1 | Low-frequency trigger: V < 25 m³ to the nearest cubic metre | 7/7 room volumes on either side of 25 m³ | 7/7 room volumes on either side of 25 m³ | exact | 0 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 16283-1:2014 Clause 5 / -2:2020 Clause 5.1 / -3:2016 Clause 5 | Low-frequency band set is 50 Hz, 63 Hz and 80 Hz | band 1 = 50 Hz; band 2 = 63 Hz; band 3 = 80 Hz | band 1 = 50 Hz; band 2 = 63 Hz; band 3 = 80 Hz | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 16283-1:2014 Formula (12) / -2:2020 Formula (15) | Corner level is the highest corner per band, energy-averaged over q | 0 dB (Formula (12) over q = 2 positions (closed form)) | max deviation 0.000000000 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 16283-1:2014 Formula (13) / -2:2020 (16) / -3:2016 (5) | L_LF combines the corner and default levels one third to two thirds | 0 dB (the printed Formula (13) (closed form)) | max deviation 0.000000000 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 16283-1:2014 Formula (13) / -2:2020 (16) / -3:2016 (5) | L_LF degenerates to L when the corner level equals it | 0 dB (L_LF = L for L_Corner = L (closed form)) | max deviation 0.000000000000 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 16283-1:2014 Formula (13) / -2:2020 (16) / -3:2016 (5) | L_LF floor at 10 lg(2/3) below L as the corners fall silent | 48.239087 dB (48.239087 dB (closed form)) | 48.239087 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 16283-1:2014 Formula (12) / -2:2020 Formula (15) | Corner level is the highest corner per band, energy-averaged over q | 0 dB (Formula (12) over q = 2 positions (closed form)) | max deviation 0.000000000 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 16283-1:2014 Formula (13) / -2:2020 (16) / -3:2016 (5) | L_LF combines the corner and default levels one third to two thirds | 0 dB (the printed Formula (13) (closed form)) | max deviation 0.000000000 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 16283-1:2014 Formula (13) / -2:2020 (16) / -3:2016 (5) | L_LF degenerates to L when the corner level equals it | 0 dB (L_LF = L for L_Corner = L (closed form)) | max deviation 0.000000000000 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 16283-1:2014 Formula (13) / -2:2020 (16) / -3:2016 (5) | L_LF floor at 10 lg(2/3) below L as the corners fall silent | 48.239087 dB (48.239087 dB (closed form)) | 48.239087 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 16283-1:2014 Formula (13) / -2:2020 (16) / -3:2016 (5) | L_LF rises strictly with the corner level, over 80 dB of it | 400/400 steps rising with the corner level (closed form) | 400/400 steps rising with the corner level | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 16283-1:2014 Clause 10.4 / -2:2020 Clause 10.4 / -3:2016 Clause 8.4 | 63 Hz octave T replaces exactly the 50 Hz, 63 Hz and 80 Hz bands | 5/5 reverberation-time bands | 5/5 reverberation-time bands | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 16283-1:2014 (13) / -2:2020 (16) / -3:2016 (5) | Airborne, impact and facade run one low-frequency implementation | 3/3 parts reaching the same L_LF | 3/3 parts reaching the same L_LF | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -275,10 +275,10 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 10140-1:2021 Formula (H.1) | ISO 717-2 Table C.2 improvement through the Annex H front end -> ΔLw = 15 as printed, CIΔ = -9 from the Table 4 floor (the print's C.2 chain gives -8) | ΔLw = 15 dB, CIΔ = -9 dB | ΔLw = 15 dB, CIΔ = -9 dB | exact | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 10140-1:2021 G.4 | Curing example: two measurements within 1 d may start 3 d after construction; on the same bound, 2.1 d after 6.3 d passes too | 3 d passes, 2.9 d fails, 6.3 d with 2.1 d passes | 3 d passes, 2.9 d fails, 6.3 d with 2.1 d passes | exact | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 10140-1:2021 Table K.2 | The 18 C_j are the IEC 61672-1 A-weighting at the exact midband frequencies of the nominal bands, to 0.1 dB | -0.05 ... 0.05 dB (max abs(A(f_exact) - C_j) <= 0.05 dB) | 0.0497 dB | 0.0497 dB | 99 % (expected about 94.7 % for 18 cells) | worst of 18 cells | ![Pass][cv-pass] Pass |
-| ISO 10140-1:2021 Formula (K.2) with Table K.2 | Flat LI = 50 dB in the 18 bands -> LIA = 50 + 10 lg sum 10^(0.1 C_j), printed C_j | 60.997267 dB | 60.997267 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10140-1:2021 Formula (K.1) | Rain in a 100 m³ room, T = 2 s, Se = 4 m²: LI = Lpr - 10 lg 2 + 10 lg 100 - 14 - 10 lg 4 | 56.9691 dB | 56.9691 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10140-1:2021 Formula (K.4) | Direct intensity over Sm = 4 m² of a 1 m² specimen: LI = LIm + 10 lg 4 | 56.0206 dB | 56.0206 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10140-1:2021 Formula (J.1) | A 5.4 m joint, L1 - L2 = 37 dB over A = 8 m2: Rs = 37 + 10 lg(1 m2 x 5.4 m / (8 m2 x 1 m)) | 35.293038 dB | 35.293038 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10140-1:2021 Formula (K.2) with Table K.2 | Flat LI = 50 dB in the 18 bands -> LIA = 50 + 10 lg sum 10^(0.1 C_j), printed C_j | 60.997267 dB | 60.997267 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10140-1:2021 Formula (K.1) | Rain in a 100 m³ room, T = 2 s, Se = 4 m²: LI = Lpr - 10 lg 2 + 10 lg 100 - 14 - 10 lg 4 | 56.9691 dB | 56.9691 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10140-1:2021 Formula (K.4) | Direct intensity over Sm = 4 m² of a 1 m² specimen: LI = LIm + 10 lg 4 | 56.0206 dB | 56.0206 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10140-1:2021 Formula (J.1) | A 5.4 m joint, L1 - L2 = 37 dB over A = 8 m2: Rs = 37 + 10 lg(1 m2 x 5.4 m / (8 m2 x 1 m)) | 35.293038 dB | 35.293038 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 10140-1:2021 Formula (J.2) with ISO 10140-2:2021 A.3 | The fixed 1.3 dB below a 6 dB margin over Rs,max is Formula (J.2) at 6 dB, to the printed decimal | 1.25 ... 1.35 dB | Formula (J.2) at 6 dB 1.2563 dB, applied below 1.3000 dB | -0.0437 dB | 87 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 10140-1:2021 J.1 | R's within 3 dB of Rs,max = 50.4 dB: the lower limit as printed, (Rs >= 50.4 dB) | (Rs >= 50.4 dB) | Rs = 50.4 dB, a minimum value | exact | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 10140-1:2021 J.1 with ISO 717-1:2020 4.4 and 4.5 | Indicative bands 400 Hz to 800 Hz rated again as infinitely high, by hand: Rs,w = 51 dB becomes 59 dB with C = 0 dB, more than 1 dB, so in brackets | Rs,w = 51 dB; opened 59 dB, C = 0 dB; in brackets | Rs,w = 51 dB; opened 59 dB, C = 0 dB; in brackets | exact | - | record, exact | ![Pass][cv-pass] Pass |
@@ -295,8 +295,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 15186-3:2002 Annex A, Table A.1 | Limp-panel qualification: the printed plaster-board column | -0.05 ... 0.05 dB (max abs(R - Table A.1) <= 0.05 dB (1 dp print)) | 0.050 dB over 50 Hz to 160 Hz | 0.0497 dB | 99 % (expected about 85.7 % for 6 cells) | worst of 6 cells | ![Pass][cv-pass] Pass |
 | ISO 15186-3:2002 Formula (7) | Low-frequency RI subtracts 9 dB, three more than part 1 | RI = 15 dB, 3 dB below part 1; FpI = 8 dB qualifies at 10 not 6 | RI = 15 dB, part 1 - part 3 = 3 dB | +0.000 dB | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 15186-3:2002 Clause 3.9, Formula (8) | Low-frequency DI,n,e; the series' own +10 lg N sign | DI,n,e = 21 dB; N = 4 adds 6.021 dB | 21 dB; N = 4 adds 6.021 dB | below 1e-12 dB | - | record, exact | ![Pass][cv-pass] Pass |
-| ISO 10052:2021 Clause 3.6 | Survey R' applies the V/7.5 minimum-area rule | 26.197888 dB | 26.197888 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10052:2021 Clause 3.16 | Service-equipment LXY is the 3-position energy average | 32.823329 dB | 32.823329 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10052:2021 Clause 3.6 | Survey R' applies the V/7.5 minimum-area rule | 26.197888 dB | 26.197888 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10052:2021 Clause 3.16 | Service-equipment LXY is the 3-position energy average | 32.823329 dB | 32.823329 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 10052:2021 Table 4 | Reverberation-index estimate (35 <= V < 60, type g) | k = [4.5, 5.0, 5.5, 5.5, 5.5] dB | k = [4.5, 5.0, 5.5, 5.5, 5.5] dB | exact | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 717-2:2020 Table 4 / Clause 5.2 | Reference-floor weighted level Ln,r,0,w and CI (ISO 16251-1 ΔLw anchor) | Ln,r,0,w = 78 dB, CI = -11 dB | Ln,r,0,w = 78 dB, CI = -11 dB | exact | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 16251-1:2014 / ISO 717-2 Formula (2) | Floor-covering ΔLw: zero improvement gives ΔLw = 0 | ΔLw = 0 dB (ΔL = 0 -> Ln,r = Ln,r,0) | ΔLw = 0 dB | exact | - | record, exact | ![Pass][cv-pass] Pass |
@@ -304,67 +304,67 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 10848-1:2006 Formula (14) | Flanking Kij (simplified) matches closed form | Kij = 1.9897 dB | Kij = 1.9897 dB | exact | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 10848-1:2006 Formula (12) | Flanking equivalent absorption length aj at f_ref | aj = 1.2661 m | aj = 1.2661 m | exact | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 10848-1:2006 Clause 7.3.1 | Flanking total loss factor η = 2.2/(f·Ts) | η = 0.0044 | η = 0.0044 | exact | - | record, exact | ![Pass][cv-pass] Pass |
-| ISO 12354-1:2017 B.3 (key of Formula (B.2)) vs Hopkins Eq. 2.201 (6 mm glass) | Flanking critical frequency (c0²/1.8·cL·h) vs plate coincidence (c0²/2π · sqrt(m''/B')) times (2π/√12)/1.8 | 2123.5 Hz | 2123.5 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| EN 29052-1:1992 Formula 4 | Apparent dynamic stiffness s't = 4π²·m't·fr²  (m't=200 kg/m², fr=25 Hz) | 4.934802 MN/m³ | 4.934802 MN/m³ | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 12354-1:2017 B.3 (key of Formula (B.2)) vs Hopkins Eq. 2.201 (6 mm glass) | Flanking critical frequency (c0²/1.8·cL·h) vs plate coincidence (c0²/2π · sqrt(m''/B')) times (2π/√12)/1.8 | 2123.5 Hz | 2123.5 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| EN 29052-1:1992 Formula 4 | Apparent dynamic stiffness s't = 4π²·m't·fr²  (m't=200 kg/m², fr=25 Hz) | 4.934802 MN/m³ | 4.934802 MN/m³ | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | EN 29052-1:1992 clause 8.2 NOTE | Enclosed-gas stiffness s'a·d = 111 MN·mm/m³ (p₀=0.1 MPa, ε=0.9) | 5.525 ... 5.575 MN/m³ | 5.55556 MN/m³ | 0.00556 MN/m³ | 22 % | propagated from 1 rounded term | ![Pass][cv-pass] Pass |
-| EN 29052-1:1992 Formula 2 | Floating-floor natural frequency f0 = (1/2π)√(s'/m')  (s'=10 MN/m³, m'=100 kg/m²) | 50.32921 Hz | 50.32921 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 7626-1:2011 Table 1 / 3.1.2 | Closed-form SDOF driving-point mobility peak mag(Y(f0)) = 1/c  (c=5 N·s/m) | 0.2 m/(N·s) | 0.2 m/(N·s) | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 7626-1:2011 Table 1 / 3.1.2 | Closed-form SDOF static receptance H(0) = 1/k  (k=8000 N/m) | 0.000125 m/N | 0.000125 m/N | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 7626-1:2011 Table 1 | FRF reciprocity: impedance × mobility = 1  (at 37 Hz) | 1 (1 (= Z·Y)) | 1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 717-2:2020 Table D.4 | A-weighted maximum impact level LiA,Fmax of the Annex D worked example | 55.3506677434 dB (55.350 66... dB (rated 55 dB)) | 55.3506677434 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| EN 29052-1:1992 Formula 2 | Floating-floor natural frequency f0 = (1/2π)√(s'/m')  (s'=10 MN/m³, m'=100 kg/m²) | 50.32921 Hz | 50.32921 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7626-1:2011 Table 1 / 3.1.2 | Closed-form SDOF driving-point mobility peak mag(Y(f0)) = 1/c  (c=5 N·s/m) | 0.2 m/(N·s) | 0.2 m/(N·s) | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7626-1:2011 Table 1 / 3.1.2 | Closed-form SDOF static receptance H(0) = 1/k  (k=8000 N/m) | 0.000125 m/N | 0.000125 m/N | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7626-1:2011 Table 1 | FRF reciprocity: impedance × mobility = 1  (at 37 Hz) | 1 (1 (= Z·Y)) | 1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 717-2:2020 Table D.4 | A-weighted maximum impact level LiA,Fmax of the Annex D worked example | 55.3506677434 dB (55.350 66... dB (rated 55 dB)) | 55.3506677434 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 16283-2:2020 Table A.1 / JIS A 1418-2:2019 Table A.2 | Rubber-ball impact force exposure level LFE, five octave bands | 39,0 / 31,0 / 23,0 / 17,0 / 12,5 dB re 1 N at 31.5 to 500 Hz | 39 / 31 / 23 / 17 / 12.5 dB re 1 N | max \|dev\| 0.000 dB | - | record, exact | ![Pass][cv-pass] Pass |
-| ISO 16283-2:2020 Formulae (4), (5), (6) | Standardized maximum impact level reduces to 10 lg(V/V0) at T = T0 | 73.0103 dB (73.0103 dB (= 70 + 10 lg(100/50))) | 73.0103 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 16283-2:2020 Formulae (4), (5), (6) | Standardized maximum impact level reduces to 10 lg(V/V0) at T = T0 | 73.0103 dB (73.0103 dB (= 70 + 10 lg(100/50))) | 73.0103 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ASTM E413-22 clause 5 (ASTM E1414 CAC) | Ceiling attenuation class of two accredited E1414 test reports | CAC 34 (ALA 16-091-4); CAC 25, sum 24 dB (Intertek J7488.04) | CAC 34; CAC 25, sum 24.0 dB | exact | - | record, exact | ![Pass][cv-pass] Pass |
-| ISO 140-9:1985 clause 3.3 | Normalized ceiling attenuation Dn,c = D - 10 lg(A/A0), A0 = 10 m2 | 43.0103 dB | 43.0103 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 140-9:1985 clause 3.3 | Normalized ceiling attenuation Dn,c = D - 10 lg(A/A0), A0 = 10 m2 | 43.0103 dB | 43.0103 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Vigran (2008) Eqs. (9.18)-(9.20) | Plenum model: Eq. (9.18) converges to Eq. (9.20) as the damping vanishes | 139.56733 ... 139.56817 dB (Eq. (9.20) value, reproduced by Eq. (9.18)) | 139.56816 dB | 0.000413 dB | 98 % | closed form, numerical tolerance of 0.00042 dB from the attenuation the undamped limit neglects, 20 lg(e) a L for a = 1e-5 per metre over the 4.75 m ceiling | ![Pass][cv-pass] Pass |
 | Hopkins (2007) Eq. 4.89 / Fig. 4.35 | Mass-spring-mass resonance of a masonry cavity wall without and with ties | -0.5 ... 0.5 Hz (26 Hz (no ties) / 50 Hz (ties), each +/-0.5 Hz) | 26.15 Hz / 49.93 Hz | 0.153 Hz | 31 % (expected about 66.7 % for 2 cells) | worst of 2 cells | ![Pass][cv-pass] Pass |
 | Hopkins (2007) Table A4 | Dynamic stiffness of four wall ties (butterfly, double-triangle, twist) | 1,7 / 16,1 / 94,0 MN/m at 50 mm; 43,4 MN/m at 100 mm | 1.7 / 16.1 / 94 / 43.4 MN/m | exact | - | record, exact | ![Pass][cv-pass] Pass |
-| ISO 10846-2:2008 3.17 | Transfer-stiffness level Lk = 20 lg(\|k\|/k0), k0 = 1 N/m  (\|k\| = 1 MN/m) | 120 dB | 120 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10846-3:2002 Formula (1) | Indirect method k2,1 = -(2πf)²·m2·T  (f=500 Hz, m2=10 kg, T=0.01) | -986960.4 N/m | -986960.4 N/m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10846-1:2008 Table A.2 | FRF relation k = jω·Z at 250 Hz  (\|k\| recovered from impedance) | 1001249.2 N/m | 1001249.2 N/m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 7626-2:2015 7.5.2 | Rigid-mass calibration: accelerance mag(A) = 1/m  (m=10 kg) | 0.1 1/kg | 0.1 1/kg | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 7626-2:2015 7.5.2 | Rigid-mass calibration: mobility mag(Y) = 1/(2πf·m) at 100 Hz  (m=10 kg) | 0.000159154943 m/(N·s) | 0.000159154943 m/(N·s) | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10846-2:2008 3.17 | Transfer-stiffness level Lk = 20 lg(\|k\|/k0), k0 = 1 N/m  (\|k\| = 1 MN/m) | 120 dB | 120 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10846-3:2002 Formula (1) | Indirect method k2,1 = -(2πf)²·m2·T  (f=500 Hz, m2=10 kg, T=0.01) | -986960.4 N/m | -986960.4 N/m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10846-1:2008 Table A.2 | FRF relation k = jω·Z at 250 Hz  (\|k\| recovered from impedance) | 1001249.2 N/m | 1001249.2 N/m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7626-2:2015 7.5.2 | Rigid-mass calibration: accelerance mag(A) = 1/m  (m=10 kg) | 0.1 1/kg | 0.1 1/kg | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7626-2:2015 7.5.2 | Rigid-mass calibration: mobility mag(Y) = 1/(2πf·m) at 100 Hz  (m=10 kg) | 0.000159154943 m/(N·s) | 0.000159154943 m/(N·s) | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 7626-2:2015 Annex A | Normalized random error ε = √((1−γ²)/(2nγ²)): γ²=0.8, n=75 → 4.08 % (< 5 %) | 4.075 ... 4.085 % | 4.082 % | 0.00248 % | 50 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 7626-1:2011 Table 1 | Rigid 1 kg mass at ω = 1000 rad/s: mobility 1e-3, compliance 1e-6 (decades) | 0.001 m/(N·s) | 0.001 m/(N·s) | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7626-1:2011 Table 1 | Rigid 1 kg mass at ω = 1000 rad/s: mobility 1e-3, compliance 1e-6 (decades) | 0.001 m/(N·s) | 0.001 m/(N·s) | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 7626-5:2019 8.6 | Averaged impact estimate of a 10 % resonator: mag(Y) at 40 Hz = closed form | 0.009947182949 ... 0.009947184938 m/(N·s) | 0.009947183943 m/(N·s) | 0 m/(N·s) | 0 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
-| ISO 7626-5:2019 8.6 | Three noisy impacts: estimate = averaged cross-spectrum / averaged force auto-spectrum | 0.0105183 m/(N·s) | 0.0105183 m/(N·s) | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7626-5:2019 8.6 | Three noisy impacts: estimate = averaged cross-spectrum / averaged force auto-spectrum | 0.0105183 m/(N·s) | 0.0105183 m/(N·s) | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 7626-5:2019 Annex A Formula (A.2) | Exponential window on force and response: windowed accelerance = A(s + a) | -0.0000001 ... 0.0000001 (0 (A(s + a) below 500 Hz)) | max relative deviation 1.9e-08 | 0.000000019 | 19 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 | ISO 7626-5:2019 Annex A Formula (A.3) | Damping of a 0.5 % resonator after a 5 1/s window, corrected by (A.3) as printed | 0.004992351907 ... 0.004992351909 | 0.004992351908 | 0 | 0 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 | ISO 7626-5:2019 Annex A | Damping back from a 20 1/s window, the pole moved back by a: 0.5 % | 0.004999995 ... 0.005000005 | 0.005 | -0.00000000001 | 0 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 | ISO 7626-5:2019 Annex A | Corrected mobility peak of a 0.5 % resonator after a 20 1/s window = 1/c | 0.19894169 ... 0.19894567 m/(N·s) | 0.19894368 m/(N·s) | 0 m/(N·s) | 0 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
-| ISO 7626-5:2019 6.4 (Figure 5) | Two equal impacts 62.5 ms apart: notches every 1/τ = 16 Hz, zero at 8, 24, 40 Hz | 16 Hz | 16 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 7626-5:2019 6.4 | Second impact 0.6 of the first: ripple 20 lg(1.6/0.4) = 12.04 dB | 12.041 dB | 12.041 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 7626-5:2019 7.2 (ISO 7626-2:2015 7.5.2) | Rigid 3 kg block through both windows: accelerance 1/m = 0.3333 1/kg | 0.3333 1/kg | 0.3333 1/kg | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 7626-5:2019 8.5.2 (Figure 10) | Exponential window that decays to 5 % at the end of the record | 0.05 | 0.05 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 7626-5:2019 8.3, 8.5.2 | Response decaying to 1 % at the end reads 10 % at the midpoint | 0.1 | 0.1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7626-5:2019 6.4 (Figure 5) | Two equal impacts 62.5 ms apart: notches every 1/τ = 16 Hz, zero at 8, 24, 40 Hz | 16 Hz | 16 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7626-5:2019 6.4 | Second impact 0.6 of the first: ripple 20 lg(1.6/0.4) = 12.04 dB | 12.041 dB | 12.041 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7626-5:2019 7.2 (ISO 7626-2:2015 7.5.2) | Rigid 3 kg block through both windows: accelerance 1/m = 0.3333 1/kg | 0.3333 1/kg | 0.3333 1/kg | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7626-5:2019 8.5.2 (Figure 10) | Exponential window that decays to 5 % at the end of the record | 0.05 | 0.05 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7626-5:2019 8.3, 8.5.2 | Response decaying to 1 % at the end reads 10 % at the midpoint | 0.1 | 0.1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 7626-5:2019 8.3, 8.5.2 | Response whose envelope ends at 1 %: level at the last sample = 1 %, passes | 0.00971 ... 0.01029 | 0.00991 | -0.000094 | 32 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
-| ISO 7626-5:2019 3.3, 3.4 | Force ESD of a 0.5 ms Gaussian: fall across 1 Hz to 500 Hz in closed form | 10.7157 dB | 10.7157 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 7626-5:2019 9.1 | Noise-free records: coherence 1 over the range; five records pass | 1 | 1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7626-5:2019 3.3, 3.4 | Force ESD of a 0.5 ms Gaussian: fall across 1 Hz to 500 Hz in closed form | 10.7157 dB | 10.7157 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7626-5:2019 9.1 | Noise-free records: coherence 1 over the range; five records pass | 1 | 1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 7626-5:2019 8.1, 8.3, 8.5.2, 9.1 | The printed limits: channel match, response decay and coherence | channel magnitude = 0.05; channel phase deg = 5; end of record = 0.01; midpoint = 0.1; windowed end = 0.25; high coherence = 0.9; coherence records = 5 | channel magnitude = 0.05; channel phase deg = 5; end of record = 0.01; midpoint = 0.1; windowed end = 0.25; high coherence = 0.9; coherence records = 5 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 10846-3:2002 6.1 Inequality (2) | Indirect-method validity limit mag(T) = 0.1 ↔ ΔL1,2 = 20 dB | 20 dB | 20 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10846-3:2002 6.1 | Model bias at the validity limit: k_ind/k = 1.1 (0.83 dB ≤ 1 dB, 10 % ≤ 12 %) | 1.1 | 1.1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10846-1:2008 Equation (6) | Delivered/blocking force F2/F2,b = 1/1.1 at mag(k2,2/kt) = 0.1 (within 10 %) | 0.9091 | 0.9091 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10846-2:2008 7.7 / -3:2002 7.6 | Linearity: ΔLk ≤ 1.5 dB for input spectra 10 dB apart (linear element: 0) | 0 dB (ΔLk = 0 dB; 7.7 c) of -2 and 7.6 c) of -3 accept up to 1.5 dB) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10846-4:2003 Formula (11) / ISO 10846-5:2008 Formula (6) | A band of five identical lines averages to that line (closed form, 1 MN/m) | 1000000 N/m | 1000000 N/m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10846-4:2003 Formula (11) | Squared-magnitude average of \|k\| = 1 to 5 MN/m is √11 MN/m (closed form) | 3316624.8 N/m | 3316624.8 N/m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10846-3:2002 6.1 Inequality (2) | Indirect-method validity limit mag(T) = 0.1 ↔ ΔL1,2 = 20 dB | 20 dB | 20 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10846-3:2002 6.1 | Model bias at the validity limit: k_ind/k = 1.1 (0.83 dB ≤ 1 dB, 10 % ≤ 12 %) | 1.1 | 1.1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10846-1:2008 Equation (6) | Delivered/blocking force F2/F2,b = 1/1.1 at mag(k2,2/kt) = 0.1 (within 10 %) | 0.9091 | 0.9091 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10846-2:2008 7.7 / -3:2002 7.6 | Linearity: ΔLk ≤ 1.5 dB for input spectra 10 dB apart (linear element: 0) | 0 dB (ΔLk = 0 dB; 7.7 c) of -2 and 7.6 c) of -3 accept up to 1.5 dB) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10846-4:2003 Formula (11) / ISO 10846-5:2008 Formula (6) | A band of five identical lines averages to that line (closed form, 1 MN/m) | 1000000 N/m | 1000000 N/m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10846-4:2003 Formula (11) | Squared-magnitude average of \|k\| = 1 to 5 MN/m is √11 MN/m (closed form) | 3316624.8 N/m | 3316624.8 N/m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 10846-4:2003 8.3 / ISO 10846-5:2008 8.2 | A band of four lines has no band value: n ≥ 5 frequencies | 1/1 band of four lines left undetermined | 1/1 band of four lines left undetermined | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 10846-5:2008 Formula (3) | A massless spring gives a flat k1,1 = k from 1 Hz to 400 Hz, f_UL never reached | 0 N/m (0 N/m (flat \|k\|, no f_UL)) | 0 N/m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10846-5:2008 Formula (3) | A massless spring gives a flat k1,1 = k from 1 Hz to 400 Hz, f_UL never reached | 0 N/m (0 N/m (flat \|k\|, no f_UL)) | 0 N/m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 10846-5:2008 6.2 | f_UL of a 1 MN/m spring under a 2 kg plate: 2 dB below the 1 Hz to 20 Hz value (closed form) | 52.118688 ... 52.119188 Hz | 52.118702 Hz | -0.000236 Hz | 94 % | closed form, numerical tolerance of 0.00025 Hz from the chord between the two sweep lines the crossing falls between, (du^2/8) max\|M''\| over the least slope, times f | ![Pass][cv-pass] Pass |
 | ISO 10846-5:2008 Formula (7) | Every band of k1,1 at or below f_UL is within 2 dB of k2,1 (2 kg plate on 1 MN/m) | -2 ... 2 dB (within 2 dB (8.3)) | 1.779 dB | 1.779 dB | 89 % | clause tolerance (ISO 10846-5:2008 Formula (7)) | ![Pass][cv-pass] Pass |
-| ISO 10846-4:2003 Inequality (3) | Output mass limit 0.06·\|F2\|/\|a2\|: LF2 = 120 dB, La2 = 100 dB gives 0.6 kg | 0.6 kg | 0.6 kg | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10846-4:2003 Inequality (3) | Output mass limit 0.06·\|F2\|/\|a2\|: LF2 = 120 dB, La2 = 100 dB gives 0.6 kg | 0.6 kg | 0.6 kg | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 10846-4:2003 6.2 NOTE 1 | m0 on the Inequality (3) bound: worst-case force-level bias -20 lg 0.94 = 0.537 dB, the 0.5 dB NOTE 1 prints to one decimal (1 dp print) | 0.45 ... 0.55 dB (0.5 dB (1 dp print, +/-0.05 dB)) | 0.537 dB | 0.0374 dB | 75 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 10846-4:2003 Formula (6) | A rigid 25 kg block: m2,eff = \|2F2/(a'1 + a''1)\| = m2 at every frequency | 0 kg | 0 kg | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10846-4:2003 Formula (6) | A rigid 25 kg block: m2,eff = \|2F2/(a'1 + a''1)\| = m2 at every frequency | 0 kg | 0 kg | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 10846-4:2003 Inequality (5) / ISO 10846-3:2002 Inequality (3) | f3 of m2,eff = m2(1 + (f/3 kHz)²): the 1 dB crossing, 3000·√(10^(1/20) - 1) Hz | 1047.933851 ... 1047.934551 Hz | 1047.933966 Hz | -0.000235 Hz | 67 % | closed form, numerical tolerance of 0.00035 Hz from the chord between the two sweep lines the crossing falls between, (du^2/8) max\|M''\| over the least slope, times f | ![Pass][cv-pass] Pass |
 | ISO 10846-5:2008 Inequalities (1) and (2) | 20 dB and 15 dB hold at equality and fail 0.1 dB below | 4/4 verdicts at and below the limits | 4/4 verdicts at and below the limits | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 10846-5:2008 Formulas (B.2) and (B.3) | Budget from the B.3 expressions: u = 1.394 dB, U = 2u = 2.789 dB (no repeatability spread) | 2.7887 dB | 2.7887 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10846-5:2008 Table B.1 | The Table B.1 inputs (B.3 expressions rounded up to one decimal) give u = √2.12 = 1.456 dB | 1.456 dB | 1.456 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10846-5:2008 Formulas (B.2) and (B.3) | Budget from the B.3 expressions: u = 1.394 dB, U = 2u = 2.789 dB (no repeatability spread) | 2.7887 dB | 2.7887 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10846-5:2008 Table B.1 | The Table B.1 inputs (B.3 expressions rounded up to one decimal) give u = √2.12 = 1.456 dB | 1.456 dB | 1.456 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO/TS 7849-1:2009 Formula (8) | Calibration L_v from â = 9.81 m/s² at 100 Hz  (standard's EXAMPLE) | 106.85 ... 106.95 dB | 106.88 dB | -0.0199 dB | 40 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO/TS 7849-2:2009 Formula (15) | L_W from L_v via measured radiation factor = 10 lg(P/P0)  (round-trip) | 84.771 dB | 84.771 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO/TS 7849-1:2009 Formula (12) | Impedance term: L_W − L_v = 10 lg(411/400) at ε = 1, S = S0 | 0.1178 dB | 0.1178 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| UNE-EN 15657:2018 Formula (14) | Reception-plate L_Ws = resonant-plate power P = ωη(mS)⟨v²⟩  (round-trip) | 55.545 dB | 55.545 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| UNE-EN 15657:2018 Formula (13) | Plate loss factor η = 2.2/(f·Ts) at 1 kHz, Ts = 0.3 s | 0.0073 | 0.0073 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO/TS 7849-2:2009 Formula (15) | L_W from L_v via measured radiation factor = 10 lg(P/P0)  (round-trip) | 84.771 dB | 84.771 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO/TS 7849-1:2009 Formula (12) | Impedance term: L_W − L_v = 10 lg(411/400) at ε = 1, S = S0 | 0.1178 dB | 0.1178 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| UNE-EN 15657:2018 Formula (14) | Reception-plate L_Ws = resonant-plate power P = ωη(mS)⟨v²⟩  (round-trip) | 55.545 dB | 55.545 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| UNE-EN 15657:2018 Formula (13) | Plate loss factor η = 2.2/(f·Ts) at 1 kHz, Ts = 0.3 s | 0.0073 | 0.0073 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | UNE-EN 15657:2018 Formulae (15)/(17) + EN 12354-5 Annex I.3 | Source conversion chain reproduces Table I.8 (wall, installed) | -0.1 ... 0.1 dB (max abs(L_Ws,inst - Table I.8) <= 0.05 + 0.05 dB (the cell and the measured level it is computed from)) | 0.0552 dB | 0.0552 dB | 55 % | propagated from 2 rounded terms | ![Pass][cv-pass] Pass |
-| ISO 9611:1996 eq. (9) | Mean free velocity level (energy mean, v0 = 5e-8 m/s) | 72.3017 dB | 72.3017 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 9611:1996 eq. (9) | Mean free velocity level (energy mean, v0 = 5e-8 m/s) | 72.3017 dB | 72.3017 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 12354-1:2017 Annex L, Tables L.2 to L.4 | In-situ element chain: 10 lg sigma, 10 lg sigma_f, eta_tot, Rsitu, a_situ (21 bands x 5 elements) | <= 1 of each cell's half unit (every cell within half a unit of its last printed decimal) | 0.9932 | 0.9932 | 99 % (expected about 99.8 % for 441 cells) | worst of 441 cells | ![Pass][cv-pass] Pass |
 | ISO 12354-1:2017 Annex L, Table L.1 | Detailed airborne model: 13 paths + R' per band, R'w = 57 dB | -0.1 ... 0.1 dB | 0.053 dB | 0.053 dB | 53 % | propagated from 2 rounded terms | ![Pass][cv-pass] Pass |
 | ISO 12354-2:2017 Annex G, Tables G.3, G.4 and G.1 | Detailed impact model: Ln,situ, Ln,Dd, Ln,Df, L'n per band, L'n,w = 41 dB | -0.1 ... 0.1 dB | 0.077 dB | 0.077 dB | 77 % | propagated from 2 rounded terms | ![Pass][cv-pass] Pass |
@@ -372,7 +372,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Hopkins (2007) Figs. 3.30/3.31 and 4.73, printed pp. 281 and 524 | Over/under-critical case of four walking surfaces; double floating-floor resonances 74 Hz and 195 Hz | 4/4 critical cases; fmsms = 74 / 195 Hz (+/-2%) | 4/4; 74.1 / 194.0 Hz | 0.53% | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 12354-2:2017 Annex C / Annex G Table G.4 | Floating floor: fo = 160 sqrt(s'/m') = 52.8 Hz, DeltaL = 30 lg(f/fo) over 21 bands, DeltaLw = 32.2 dB | -0.05 ... 0.05 dB | 0.048 dB | 0.048 dB | 96 % (expected about 95.7 % for 22 cells) | worst of 22 cells | ![Pass][cv-pass] Pass |
 | ISO 12354-1:2017 Annex D / Hopkins (2007) Fig. 4.48, printed p. 486 | Lining resonance (Formula D.1) 542 Hz and the Table D.1 improvement branches | fo = 542 Hz (+/-1%); 8/8 Table D.1 rows | 541.9 Hz; 8/8 | 0.02% | - | record, exact | ![Pass][cv-pass] Pass |
-| EN 12354-5:2009 Formula (19b/19c) | Coupling term → force-source limit 10 lg(mag(Ys)/Re{Yi}) as mag(Ys) ≫ mag(Yi) | 120.000000000009 dB | 120.000000000009 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| EN 12354-5:2009 Formula (19b/19c) | Coupling term → force-source limit 10 lg(mag(Ys)/Re{Yi}) as mag(Ys) ≫ mag(Yi) | 120.000000000009 dB | 120.000000000009 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | EN 12354-5:2009 Annex I.3, Table I.9 | Flushing cistern: four paths + Formula (17) total -> 29 dB(A) | -1 ... 1 (every printed cell within its own half unit and those of the printed operands it is computed from) | worst share 0.6073; total 29.33 dB(A) | 0.6073 | 61 % | propagated from 7 rounded terms | ![Pass][cv-pass] Pass |
 | EN 12354-5:2009 Annex I.2, Table I.6a | Whirlpool floor component: mobility correction + path 11 | -1 ... 1 (every printed cell within its own half unit and those of the printed operands it is computed from) | 0.3599 | 0.3599 | 36 % | propagated from 5 rounded terms | ![Pass][cv-pass] Pass |
 
@@ -383,22 +383,22 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| Sabine (W. C. Sabine, 1922) | Reverberation time T = k·V/A  (V=120 m³, S=158 m², α=0.2) | 0.6118246547 s | 0.6118246547 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Sabine (W. C. Sabine, 1922) | Reverberation time T = k·V/A  (V=120 m³, S=158 m², α=0.2) | 0.6118246547 s | 0.6118246547 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Long, Architectural Acoustics 2e, Table 8.1 | Room modes of a 7 x 5 x 3 m room: the six printed frequencies, Hz | 42.35 ... 42.45 Hz (42.4 Hz (+/-0.05), the worst of six, at 344.66 m/s; the book prints no speed for the table) | 42.36 Hz | -0.0446 Hz | 89 % | printed digit | ![Pass][cv-pass] Pass |
 | Long, Architectural Acoustics 2e, Eq. (8.46) | Modal density of a 7 x 5 x 3 m room at 1 kHz = 34 modes/Hz | 33.5 ... 34.5 modes/Hz | 34.32 modes/Hz | 0.32 modes/Hz | 64 % | printed digit | ![Pass][cv-pass] Pass |
 | Long, Architectural Acoustics 2e, Eq. (17.51) | Restaurant self-noise, 20 talkers over 20 metric sabins = 76 dB | 75.5 ... 76.5 dB | 76.021 dB | 0.021 dB | 4 % | printed digit | ![Pass][cv-pass] Pass |
 | Long, Architectural Acoustics 2e, Eq. (17.54) | Privacy bound A_tab < 3.16 rt^2 (Q = 2, L_SN = -9 dB) | 3.155 ... 3.165 m² | 3.164 m² | 0.00402 m² | 80 % | printed digit | ![Pass][cv-pass] Pass |
 | Everest, Master Handbook of Acoustics 4th ed, Fig. 7-22 | Sabine RT, worked Example 1 @ 1 kHz (untreated 23.3×16×10 ft room, SI) | 3.385 ... 3.395 s | 3.3941 s | 0.00413 s | 83 % | printed digit | ![Pass][cv-pass] Pass |
-| Eyring (Norris-Eyring, 1930) | Reverberation time T = k·V/(-S·ln(1-ᾱ))  (α=0.2) | 0.5483686633 s | 0.5483686633 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Arau-Puchades (Acustica 65, 1988, Formula 18) | T (α=0.5/0.1/0.1 per wall pair, dims 8×5×3 m) | 0.8121469281 s | 0.8121469281 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Model identity (uniform absorption) | Arau-Puchades ≡ Eyring when ᾱ is uniform | 0.548369 s (0.548369 s (= Eyring)) | 0.548369 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Vorlander Auralization 2e, Eq. (11.38)-(11.39) | Image-source direct-sound amplitude 1/(4πr) and delay r/c (r = 4 m) | 0.0198944 | 0.0198944 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Eyring (Norris-Eyring, 1930) | Reverberation time T = k·V/(-S·ln(1-ᾱ))  (α=0.2) | 0.5483686633 s | 0.5483686633 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Arau-Puchades (Acustica 65, 1988, Formula 18) | T (α=0.5/0.1/0.1 per wall pair, dims 8×5×3 m) | 0.8121469281 s | 0.8121469281 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Model identity (uniform absorption) | Arau-Puchades ≡ Eyring when ᾱ is uniform | 0.548369 s (0.548369 s (= Eyring)) | 0.548369 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Vorlander Auralization 2e, Eq. (11.38)-(11.39) | Image-source direct-sound amplitude 1/(4πr) and delay r/c (r = 4 m) | 0.0198944 | 0.0198944 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Kuttruff Room Acoustics 6e, Eq. (9.23) | Audible shoebox image count up to order 10 (= 1560) | 156 (+/-0) | 156 | 0 | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| Kuttruff Room Acoustics 6e, Eq. (4.6) | Temporal reflection density dN/dt = 4πc³t²/V (t = 0.1 s, V = 120 m³) | 42258.2 1/s | 42258.2 1/s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Bies 5e Eq. (6.44) | Room constant R = Sᾱ/(1-ᾱ)  (S = 100 m², ᾱ = 0.2 → 25 m²) | 25 m² | 25 m² | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Bies 5e Eq. (6.43) | Critical distance rc: direct field = reverberant field (R = 25, Q = 1) | 0.16 (0.160000 (= reverberant term)) | 0.16 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Kuttruff Room Acoustics 6e, Eq. (3.44) | Schroeder frequency f_s = 2000√(T/V)  (V = 200 m³, T = 1 s) | 141.421 Hz | 141.421 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Bies 5e Eq. (6.43) | Steady-state SPL Lp = Lw + 10lg(Q/4πr² + 4/R)  (Lw=90, r=1, R=25, Q=1) | 83.7945 dB | 83.7945 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Kuttruff Room Acoustics 6e, Eq. (4.6) | Temporal reflection density dN/dt = 4πc³t²/V (t = 0.1 s, V = 120 m³) | 42258.2 1/s | 42258.2 1/s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e Eq. (6.44) | Room constant R = Sᾱ/(1-ᾱ)  (S = 100 m², ᾱ = 0.2 → 25 m²) | 25 m² | 25 m² | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e Eq. (6.43) | Critical distance rc: direct field = reverberant field (R = 25, Q = 1) | 0.16 (0.160000 (= reverberant term)) | 0.16 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Kuttruff Room Acoustics 6e, Eq. (3.44) | Schroeder frequency f_s = 2000√(T/V)  (V = 200 m³, T = 1 s) | 141.421 Hz | 141.421 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e Eq. (6.43) | Steady-state SPL Lp = Lw + 10lg(Q/4πr² + 4/R)  (Lw=90, r=1, R=25, Q=1) | 83.7945 dB | 83.7945 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -496,7 +496,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 532-1:2017 Annex B.2 | Zwicker loudness N, stationary test signal 1 | 83.2124 ... 83.3790 sone | 83.2957 sone | 0 sone | 0 % | clause tolerance (ISO 532-1:2017 Annex B.2) | ![Pass][cv-pass] Pass |
 | ISO 532-1:2017 Annex B.5 | Time-varying loudness Nmax, technical signal 14 (aircraft, free field) | 22.63985 ... 22.63995 sone | 22.639908 sone | 0.0000079 sone | 16 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 532-1:2017 Annex B.5 | Time-varying loudness Nmax, technical signal 15 (vehicle interior, diffuse field) | 9.60585 ... 9.60595 sone | 9.605869 sone | -0.0000308 sone | 62 % | printed digit | ![Pass][cv-pass] Pass |
-| DIN 45692:2009-08 Clause 6 | Sharpness of the standard 1 kHz reference signal | 1 acum | 1 acum | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| DIN 45692:2009-08 Clause 6 | Sharpness of the standard 1 kHz reference signal | 1 acum | 1 acum | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | DIN 45692:2009-08 Table A.2 | Sharpness of critical-band noise at 2.5 kHz (2320-2700 Hz, 4 sone) | 1.691 ... 1.869 acum | 1.747 acum | -0.0329 acum | 37 % | clause tolerance (DIN 45692:2009-08 Table A.2) | ![Pass][cv-pass] Pass |
 | ISO 226:2023 Table B.1 | Equal-loudness contour, 60 phon @ 100 Hz | 78.45 ... 78.55 dB SPL | 78.504 dB SPL | 0.004 dB SPL | 8 % | printed digit | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 5.1.8 | HMS loudness of a 1 kHz / 40 dB tone (c_N=0.0211964) | 0.9975 ... 1.0025 sone_HMS | 0.9998 sone_HMS | -0.00024 sone_HMS | 10 % | clause tolerance (ECMA-418-2:2025 5.1.8 footnote 9) | ![Pass][cv-pass] Pass |
@@ -515,9 +515,9 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 532-3:2023 Table 1 | Outer and middle ear at the row of 25 Hz, free field | -32.05 ... -31.95 dB | -32 dB | 0 dB | 0 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 532-3:2023 Clause 7.8 / Annex A | Peak LTL of 0.3 s of 1 kHz in one ear and 3 kHz in the other, 60 dB each | 6.197076 ... 6.240256 sone | 6.227098 sone | 0.008432 sone | 39 % | reference implementation (the program published with ISO 532-3:2023, run in GNU Octave) | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 9 | HMS fluctuation strength of the calibration signal, 1 kHz / 4 Hz / m=1 / overall 60 dB, 12 s, with the tabulated c_F=0.003840572, vs the PySQA-web port of ecma418-torch | 0.9957838 ... 0.9958038 vacil_HMS | 0.9957931 vacil_HMS | -0.0000007 vacil_HMS | 7 % | reference implementation (PySQA-web port of ecma418-torch, Formulae (127) and (144) corrected, (152), (158) and 9.1.8 as printed) | ![Pass][cv-pass] Pass |
-| ECMA-418-2:2025 Clause 8.1.5 (Formula 118) | Binaural loudness with one silent channel, over the diotic value | 0.707107 | 0.707107 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ECMA-418-2:2025 Clause 7.1.11 (Formula 112) | Binaural roughness with one silent channel, over the diotic value | 0.707107 | 0.707107 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ECMA-418-2:2025 Clause 9.1.15 (Formula 170) | Binaural fluctuation strength with one silent channel, over the diotic value | 0.707107 | 0.707107 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ECMA-418-2:2025 Clause 8.1.5 (Formula 118) | Binaural loudness with one silent channel, over the diotic value | 0.707107 | 0.707107 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ECMA-418-2:2025 Clause 7.1.11 (Formula 112) | Binaural roughness with one silent channel, over the diotic value | 0.707107 | 0.707107 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ECMA-418-2:2025 Clause 9.1.15 (Formula 170) | Binaural fluctuation strength with one silent channel, over the diotic value | 0.707107 | 0.707107 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 5.1.9 | Audibility criterion on the total basis loudness (0.01 sone_HMS) | 0.01 sone_HMS | 0.01 sone_HMS (psychoacoustics.AUDIBILITY_THRESHOLD_SONE_HMS) | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 6.3 | Prominent tonality criterion (0.4 tu_HMS) | 0.4 tu_HMS | 0.4 tu_HMS (psychoacoustics.PROMINENT_TONALITY_TU_HMS) | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ECMA-418-2:2025 Clause 7.2 | Prominent roughness criterion (0.2 asper) | 0.2 asper | 0.2 asper (psychoacoustics.PROMINENT_ROUGHNESS_ASPER) | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -530,8 +530,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| IEC 60268-16:2020 A.2.2 | STI weighting-factor pair (500 Hz + 1 kHz bands) | 0.398 | 0.398 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 60268-16:2020 A.3.1.2 | Uniform MTF m=0.5 maps to STI=0.5 | 0.5 | 0.5 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-16:2020 A.2.2 | STI weighting-factor pair (500 Hz + 1 kHz bands) | 0.398 | 0.398 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-16:2020 A.3.1.2 | Uniform MTF m=0.5 maps to STI=0.5 | 0.5 | 0.5 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2011 Annex M | Full-STI worked example: printed MTF + speech/noise spectra -> STI | 0.755 ... 0.765 | 0.758 | -0.00199 | 40 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2011 Annex M | Occupancy-noise adjustment: measured MTF and four level spectra -> STI | 0.755 ... 0.765 | 0.758 | -0.00208 | 42 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 60268-16:2011 Annex M | Step 2 printed intermediates: the measurement condition, row by row | <= 1 of each cell's half unit (every printed row of step 2 rounds as tabulated) | worst row: amf in dB, 0.99 of its last printed place | 0.993 | 99 % (expected about 98.8 % for 81 cells) | worst of 81 cells | ![Pass][cv-pass] Pass |
@@ -555,9 +555,9 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| Havelock 2008 Part I Ch. 6 (Xiang), Eq. (2) | Golay pair: sum of periodic autocorrelations = 2L*delta (L = 4096) | 0 (0 (algebraic identity)) | 0 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Havelock 2008 Part I Ch. 6 (Xiang), Eq. (4) | Golay chain recovers a delay+gain system IR (noiseless, exact) | 0 (0 (machine precision)) | 0 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Kirkeby & Nelson 1999 Eq. (17) / Mueller-Massarani 2001 Sec. 3.1 | In-band equalization residue equals eps/(\|H\|^2 + eps) bin by bin | 0 (0 (closed form)) | 0 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Havelock 2008 Part I Ch. 6 (Xiang), Eq. (2) | Golay pair: sum of periodic autocorrelations = 2L*delta (L = 4096) | 0 (0 (algebraic identity)) | 0 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Havelock 2008 Part I Ch. 6 (Xiang), Eq. (4) | Golay chain recovers a delay+gain system IR (noiseless, exact) | 0 (0 (machine precision)) | 0 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Kirkeby & Nelson 1999 Eq. (17) / Mueller-Massarani 2001 Sec. 3.1 | In-band equalization residue equals eps/(\|H\|^2 + eps) bin by bin | 0 (0 (closed form)) | 0 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Kirkeby & Nelson 1999 (max of x/(x^2+eps) = 1/(2*sqrt(eps))) | Out-of-band inverse-filter gain within the regularization cap | <= -6.021 dB (analytic cap) | -6.034 dB | headroom +0.013 dB | - | mask (Kirkeby & Nelson:1999 (max of x/(x^2+eps) = 1/(2*sqrt(eps)))) | ![Pass][cv-pass] Pass |
 | Mueller-Massarani 2001 Secs. 4.2-4.3 (group-delay synthesis) | Shaped sweep's Welch spectrum follows the pink target, in-band | -0.5 ... 0.5 dB (0 dB in-band deviation (+/-0.5 dB)) | 0.0652 dB | 0.0652 dB | 13 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 
@@ -569,94 +569,94 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
 | IEC 61043:1993 Clause 5 | Plane-wave intensity I = p^2 / (rho c) | 1.0054011 ... 1.0056022 | 1.0054965 | -0.0000051 | 5 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
-| ISO 3744:2010 Eq. 18 | Monopole hemisphere recovers LW (r=4 m) | 95 dB | 95 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 9614-2:1996 Eq. 12 | Intensity scan recovers LW of an enclosed source | 90 dB | 90 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3744:2010 Eq. 18 | Monopole hemisphere recovers LW (r=4 m) | 95 dB | 95 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 9614-2:1996 Eq. 12 | Intensity scan recovers LW of an enclosed source | 90 dB | 90 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61043:1993 Table 2 | Minimum delta_pI0 per band, probe/processor/instrument, class 1/2 | 132 tabulated minima reproduced | max absolute deviation 0.000 dB | 0 dB | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 61043:1993 Table 2 Note 1 | Separation rule +10 lg(x/25) on all six columns of 25 mm minima (x = 50 mm) | 3.0103 dB | 3.0103 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61043:1993 Table 2 Note 1 | Separation rule +10 lg(x/25) on all six columns of 25 mm minima (x = 50 mm) | 3.0103 dB | 3.0103 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Fahy, Sound Intensity 2e, 6.8 | delta_pI0 = 20 dB is a phase mismatch of 0.26 deg (1 kHz, 25 mm) | 0.255 ... 0.265 deg | 0.2624 deg | 0.00239 deg | 48 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 9614-1:1993 Eqs (A.1)/(A.2) | Temporal variability F1 is the coefficient of variation of M samples | 0.185164 | 0.185164 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 9614-1:1993 Eqs (A.1)/(A.2) | Temporal variability F1 is the coefficient of variation of M samples | 0.185164 | 0.185164 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 4871:1996 clause 3.15 / Annex B | Declared L_WAd = L_WA + K_WA (Annex B, L_WA=88, K_WA=2) | 90 dB (+/-0 dB) | 90 dB | 0 dB | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 4871:1996 clause 6.2 | Single-machine verification boundary L_1 <= L_WAd | L_1=90 verified, L_1=91 rejected (L_WAd=90) | 90->True, 91->False | boundary L_1 = L_WAd | - | record, exact | ![Pass][cv-pass] Pass |
-| ISO 3741:2010 Eq. 20 | Reverberation-room method inverts to a known LW | 0 dB (0 dB error) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3744:2010 Eq. 23 / clause 3.4 NOTE 1 | Sound energy level of a source steady over T = 10 s is LW + 10 lg(T/T0) | 0 dB (LJ - LW = 10 dB, 0 dB error) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3744:2010 Eq. 20 | One measurement encompassing Ne = 5 events is 10 lg 5 above one event | 6.9897 dB | 6.9897 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3741:2010 Eq. 30 | Reverberation-room sound energy level inverts to a known LJ | 0 dB (0 dB error) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3741:2010 Eq. F.4 | Three equal one-third-octave bands sum to an octave level 10 lg 3 higher | 4.771213 dB | 4.771213 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3741:2010 Eq. 20 | Reverberation-room method inverts to a known LW | 0 dB (0 dB error) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3744:2010 Eq. 23 / clause 3.4 NOTE 1 | Sound energy level of a source steady over T = 10 s is LW + 10 lg(T/T0) | 0 dB (LJ - LW = 10 dB, 0 dB error) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3744:2010 Eq. 20 | One measurement encompassing Ne = 5 events is 10 lg 5 above one event | 6.9897 dB | 6.9897 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3741:2010 Eq. 30 | Reverberation-room sound energy level inverts to a known LJ | 0 dB (0 dB error) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3741:2010 Eq. F.4 | Three equal one-third-octave bands sum to an octave level 10 lg 3 higher | 4.771213 dB | 4.771213 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3744:2010 Annex G / H.4.2.7 | C1 + C2 of Eq. (G.1)/(G.3) vanish at 120 m altitude and 23 C | -0.0152 ... 0.0152 dB | -0.00005 dB | -0.00005 dB | 0 % | propagated from 2 rounded terms | ![Pass][cv-pass] Pass |
 | ISO 9614-1:1993 Table B.2 | Criterion-2 factor C per band and grade, and the A-weighted grade-3 value | 59 tabulated values of C reproduced | max absolute deviation 0.000 | 0 | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 9614-1:1993 Table 2 | Standard deviation s of the determination per band and grade | 59 tabulated values of s reproduced | max absolute deviation 0.000 dB | 0 dB | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 9614-1:1993 Table B.1 | Error factor Delta: 0.20 and 0.29 for all bands, 0.60 A-weighted | precision (all bands) = 0.2; engineering (all bands) = 0.29; survey (A-weighted) = 0.6 | precision (all bands) = 0.2; engineering (all bands) = 0.29; survey (A-weighted) = 0.6 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 9614-1:1993 Eq. (12) | Discrete positions tiling a scanned surface give the same LW | 0 dB (0 dB error) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 9614-1:1993 Eq. (12) | Discrete positions tiling a scanned surface give the same LW | 0 dB (0 dB error) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 9614-1:1993 Table B.3 | Five action codes, each reached by the case Figure B.1 routes to it | F1 > 0.6 -> e; F2 > Ld -> ab; (F3 - F2) > 3 dB -> ab; criterion 2, 1 dB <= (F3 - F2) <= 3 dB -> c; criterion 2, (F3 - F2) <= 1 dB -> d | F1 > 0.6 -> e; F2 > Ld -> ab; (F3 - F2) > 3 dB -> ab; criterion 2, 1 dB <= (F3 - F2) <= 3 dB -> c; criterion 2, (F3 - F2) <= 1 dB -> d | 0 of 5 rows disagree | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 9614-1:1993 Eq. (B.4) | New positions N* on the concentrated subset of the measurement surface | N* = 5 positions | N* = 5 positions | 0 | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 3747:2010 9.5 EXAMPLE | Expanded uncertainty U = 2 sqrt(1.5^2 + 2^2) dB, grade 2 with sigma_omc = 2.0 dB | 5 dB | 5 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3747:2010 9.5 EXAMPLE | Expanded uncertainty U = 2 sqrt(1.5^2 + 2^2) dB, grade 2 with sigma_omc = 2.0 dB | 5 dB | 5 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3747:2010 Table 2 | sigma_R0 by grade: 1.5 dB (grade 2) and 4.0 dB (grade 3) | sigma_R0 grade 2 = 1.5 dB; sigma_R0 grade 3 = 4 dB | sigma_R0 grade 2 = 1.5 dB; sigma_R0 grade 3 = 4 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 3747:2010 Eq. 22 / Table E.1 | sigma_tot of Table E.1 row 2, sigma_R0 = 1.5 dB and sigma_omc = 4 dB | 4.25 ... 4.35 dB | 4.272 dB | -0.028 dB | 56 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 3747:2010 Eq. 7 / 8.1 | K1 at the 6 dB validity margin, -10 lg(1 - 10^-0.6) = 1.2563 dB, and the 1.3 dB cap below it | 0 dB (K1(6 dB) = 1.2563 dB, K1(2 dB) = 1.3 dB, 4 kHz flagged) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3747:2010 Eq. 11 vs ISO 3741:2010 Eq. 21 | In situ comparison plus C2 equals the reverberation-room comparison (closed form) | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3747:2010 Eq. 12 / Eq. 20 | m identical reference-source locations collapse to Eq. 11 / Eq. 19 (closed form) | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3747:2010 Eq. 15 / Eq. 17 | N events one at a time and one measurement over N events agree (closed form) | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3747:2010 Annex C | C2 at 101.325 kPa and 23.0 degC is 15 lg(296.15/296) = 0.003 300 dB (theta_ref = 296 K) | 0.0033 dB | 0.0033 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3747:2010 Eq. C.2 | Static pressure at 500 m, 101.325 (1 - 2.2560e-5 x 500)^5.2553 kPa | 95.4609 kPa | 95.4609 kPa | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3747:2010 Table D.1 / Eq. D.1 | LWA of a flat 90 dB octave spectrum, 63 Hz to 8 kHz, with the printed Ck | 96.9871 dB | 96.9871 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3747:2010 Eq. A.1 | Excess over the spherical free field Lp = LW - 11 - 20 lg(r/r0): a level 7 dB above it reads dLf = 7 dB | 7 dB | 7 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3747:2010 Eq. 7 / 8.1 | K1 at the 6 dB validity margin, -10 lg(1 - 10^-0.6) = 1.2563 dB, and the 1.3 dB cap below it | 0 dB (K1(6 dB) = 1.2563 dB, K1(2 dB) = 1.3 dB, 4 kHz flagged) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3747:2010 Eq. 11 vs ISO 3741:2010 Eq. 21 | In situ comparison plus C2 equals the reverberation-room comparison (closed form) | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3747:2010 Eq. 12 / Eq. 20 | m identical reference-source locations collapse to Eq. 11 / Eq. 19 (closed form) | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3747:2010 Eq. 15 / Eq. 17 | N events one at a time and one measurement over N events agree (closed form) | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3747:2010 Annex C | C2 at 101.325 kPa and 23.0 degC is 15 lg(296.15/296) = 0.003 300 dB (theta_ref = 296 K) | 0.0033 dB | 0.0033 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3747:2010 Eq. C.2 | Static pressure at 500 m, 101.325 (1 - 2.2560e-5 x 500)^5.2553 kPa | 95.4609 kPa | 95.4609 kPa | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3747:2010 Table D.1 / Eq. D.1 | LWA of a flat 90 dB octave spectrum, 63 Hz to 8 kHz, with the printed Ck | 96.9871 dB | 96.9871 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3747:2010 Eq. A.1 | Excess over the spherical free field Lp = LW - 11 - 20 lg(r/r0): a level 7 dB above it reads dLf = 7 dB | 7 dB | 7 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 9295:2015 Table 1 (UNE-EN ISO 9295:2015, PDF page 15, printed folio 15) | Air absorption alpha in Np/m, 18 degC to 22 degC, 40 % to 60 %, 10 000 Hz to 22 400 Hz: Annex A at theta + 273.16 K, to the four decimals printed, in the 303 cells the table prints correctly | -0.00005 ... 0.00005 Np/m | -0.00005 Np/m | -0.0000497 Np/m | 99 % (expected about 99.7 % for 303 cells) | worst of 303 cells | ![Pass][cv-pass] Pass |
 | ISO 9295:2015 Table 2 (UNE-EN ISO 9295:2015, PDF page 16, printed folio 16) | Air absorption alpha in Np/m, 23 degC to 27 degC, 40 % to 60 %, 10 000 Hz to 22 400 Hz: Annex A at theta + 273.16 K, to the four decimals printed, in the 278 cells the table prints correctly | -0.00005 ... 0.00005 Np/m | 0.00005 Np/m | 0.0000499 Np/m | 100 % (expected about 99.6 % for 278 cells) | worst of 278 cells | ![Pass][cv-pass] Pass |
 | ISO 9295:2015 Table 1 (UNE-EN ISO 9295:2015, PDF page 15, printed folio 15) | The 9 cells Table 1 misprints (docs/ERRATA.md), as printed: each is Annex A at theta + 273.16 K with its first trailing 0 set as the digit before it | 13 500 Hz, 20 degC, 60 %: 0,027 7; 13 500 Hz, 21 degC, 40 %: 0,036 6; 13 500 Hz, 21 degC, 60 %: 0,026 6; 13 500 Hz, 22 degC, 40 %: 0,035 5; 15 500 Hz, 22 degC, 40 %: 0,044 4; 16 500 Hz, 21 degC, 50 %: 0,043 3; 18 000 Hz, 20 degC, 60 %: 0,045 5; 19 000 Hz, 21 degC, 60 %: 0,048 8; 20 000 Hz, 22 degC, 60 %: 0,051 1 | 9/9 printed cells that are Annex A with a 0 set as the digit before it | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 9295:2015 Table 2 (UNE-EN ISO 9295:2015, PDF page 16, printed folio 16) | The 34 cells Table 2 misprints (docs/ERRATA.md), as printed: each is Annex A at theta + 273.16 K with its first trailing 0 set as the digit before it | 10 000 Hz, 27 degC, 50 %: 0,014 4; 11 000 Hz, 25 degC, 50 %: 0,018 8; 11 500 Hz, 23 degC, 50 %: 0,021 1; 13 000 Hz, 25 degC, 60 %: 0,021 1; 13 500 Hz, 27 degC, 60 %: 0,021 1; 14 000 Hz, 24 degC, 40 %: 0,035 5; 14 000 Hz, 24 degC, 60 %: 0,025 5; 14 500 Hz, 24 degC, 50 %: 0,031 1; 14 500 Hz, 25 degC, 40 %: 0,036 6; 14 500 Hz, 25 degC, 50 %: 0,033 0; 14 500 Hz, 27 degC, 50 %: 0,028 8; 14 500 Hz, 27 degC, 60 %: 0,024 4; 15 000 Hz, 24 degC, 50 %: 0,033 3; 15 500 Hz, 24 degC, 50 %: 0,035 5; 15 500 Hz, 27 degC, 40 %: 0,038 8; 16 000 Hz, 24 degC, 40 %: 0,044 4; 16 000 Hz, 24 degC, 60 %: 0,032 2; 16 500 Hz, 23 degC, 60 %: 0,035 5; 17 000 Hz, 25 degC, 50 %: 0,04 4; 18 000 Hz, 23 degC, 60 %: 0,041 1; 18 000 Hz, 27 degC, 60 %: 0,036 6; 18 500 Hz, 24 degC, 40 %: 0,056 6; 18 500 Hz, 24 degC, 50 %: 0,048 8; 19 500 Hz, 23 degC, 50 %: 0,054 4; 20 000 Hz, 24 degC, 60 %: 0,048 8; 20 500 Hz, 23 degC, 40 %: 0,067 7; 20 500 Hz, 24 degC, 40 %: 0,066 6; 21 000 Hz, 23 degC, 60 %: 0,054 4; 21 500 Hz, 23 degC, 40 %: 0,072 2; 21 500 Hz, 24 degC, 40 %: 0,071 1; 21 500 Hz, 27 degC, 60 %: 0,05 50; 22 000 Hz, 24 degC, 60 %: 0,057 7; 22 000 Hz, 25 degC, 50 %: 0,063 3; 22 400 Hz, 25 degC, 50 %: 0,065 5 | 34/34 printed cells that are Annex A with a 0 set as the digit before it | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 9295:2015 Annex A / Tables 1 and 2 | The library's air absorption at the tables' conversion theta + 273.16 K against the 581 correctly printed cells, each to half a unit of its fourth decimal | -0.00005 ... 0.00005 Np/m | 0.00005 Np/m | 0.0000499 Np/m | 100 % (expected about 99.8 % for 581 cells) | worst of 581 cells | ![Pass][cv-pass] Pass |
-| ISO 9295:2015 Formulae (4) and (5) | Room absorption coefficient and room constant from the reverberation time, V = 200 m3, S = 210 m2, T = 0.70 s: alpha_room = 1 - exp(-0.16 V/(S T)), R = S alpha_room / (1 - alpha_room) (closed form) | 0.195622888 (alpha_room = 0.195622888; R (m2) = 51.0715755) | alpha_room = 0.195622888; R (m2) = 51.0715755 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 9295:2015 Formula (7) | Room constant from the air absorption, 8 alpha V / (1 - 8 alpha V / S), at 16 kHz, 23 degC, 50 %, V = 200 m3, S = 210 m2 (closed form) | 86.5581 m² | 86.5581 m² | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 9295:2015 Formula (6) / 10.1 | LW = Lp(ST) - 10 lg(4/R) + C1 + C2: R = 40 m2 raises Lp = 60 dB by 10 dB, plus the C1 and C2 of ISO 3741 at 23 degC and 101.325 kPa and at 30 degC and 90 kPa | 71.10861 dB | 71.10861 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 9295:2015 Formulae (8) and (9) | Reference source: LW(FAR) - Lp(FAR) + Lp(ST), and 10 lg(Delta F / 1 Hz) more for a tone read with a 10 Hz noise bandwidth | 60.003300389 dB (Formula (8) = 60.0033004; Formula (9) = 70.0033004) | Formula (8) = 60.0033004; Formula (9) = 70.0033004 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 9295:2015 Formulae (2) and (3) | Moving microphone: Delta f = 2 f v / c at 16 kHz, 0.4 m/s, 345 m/s, and three equal sidebands summing to 10 lg 3 above one | 37.101449275 (Delta f (Hz) = 37.1014493; Ltot (dB) = 54.7712125) | Delta f (Hz) = 37.1014493; Ltot (dB) = 54.7712125 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 9295:2015 Formula (10) | Free-field absorption correction K_alpha = r alpha at r = 4 m, alpha in dB/m (8.686 times Annex A), and none at r = 2 m | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 9295:2015 Formulae (4) and (5) | Room absorption coefficient and room constant from the reverberation time, V = 200 m3, S = 210 m2, T = 0.70 s: alpha_room = 1 - exp(-0.16 V/(S T)), R = S alpha_room / (1 - alpha_room) (closed form) | 0.195622888 (alpha_room = 0.195622888; R (m2) = 51.0715755) | alpha_room = 0.195622888; R (m2) = 51.0715755 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 9295:2015 Formula (7) | Room constant from the air absorption, 8 alpha V / (1 - 8 alpha V / S), at 16 kHz, 23 degC, 50 %, V = 200 m3, S = 210 m2 (closed form) | 86.5581 m² | 86.5581 m² | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 9295:2015 Formula (6) / 10.1 | LW = Lp(ST) - 10 lg(4/R) + C1 + C2: R = 40 m2 raises Lp = 60 dB by 10 dB, plus the C1 and C2 of ISO 3741 at 23 degC and 101.325 kPa and at 30 degC and 90 kPa | 71.10861 dB | 71.10861 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 9295:2015 Formulae (8) and (9) | Reference source: LW(FAR) - Lp(FAR) + Lp(ST), and 10 lg(Delta F / 1 Hz) more for a tone read with a 10 Hz noise bandwidth | 60.003300389 dB (Formula (8) = 60.0033004; Formula (9) = 70.0033004) | Formula (8) = 60.0033004; Formula (9) = 70.0033004 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 9295:2015 Formulae (2) and (3) | Moving microphone: Delta f = 2 f v / c at 16 kHz, 0.4 m/s, 345 m/s, and three equal sidebands summing to 10 lg 3 above one | 37.101449275 (Delta f (Hz) = 37.1014493; Ltot (dB) = 54.7712125) | Delta f (Hz) = 37.1014493; Ltot (dB) = 54.7712125 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 9295:2015 Formula (10) | Free-field absorption correction K_alpha = r alpha at r = 4 m, alpha in dB/m (8.686 times Annex A), and none at r = 2 m | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 9295:2015 Table 3 (UNE-EN ISO 9295:2015, PDF page 24, printed folio 24) | The sound power levels to determine for each type of noise: the six rows, from the A-weighted level alone to the tones within 10 dB of the highest | 6/6 rows of Table 3 | 6/6 rows of Table 3 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 5136:2003 Table D.1 | C3,4 of the sampling tube for d = 0.5 m at U = +/-5, +/-15, +/-30 m/s, 27 bands | -0.05 ... 0.05 dB (162 tabulated values reproduced to the printed 0.1 dB) | max absolute deviation 0.049 dB | 0.0489 dB | 98 % (expected about 99.4 % for 162 cells) | worst of 162 cells | ![Pass][cv-pass] Pass |
-| ISO 5136:2003 Eqs (D.2)/(D.3) | Worked example: C3,4 = (1.85 + 0.038 U) dB at 1 kHz, U = +15 and -15 m/s | 0 dB (2.42 dB at +15 m/s and 1.28 dB at -15 m/s reproduced) | max absolute deviation below 1e-12 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 5136:2003 Eq. (8) | Nose-cone / foam-ball correction 10 lg[1/(1 - U/c)^2] at U = 20 m/s, c = 340 m/s | 0.52658 dB | 0.52658 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 5136:2003 Eq. (12) | Plane-wave relation LW - Lp = 10 lg(S/S0) - 10 lg(rho c/400), d = 0.5 m | -7.2113 dB | -7.2113 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 5136:2003 Eqs (D.2)/(D.3) | Worked example: C3,4 = (1.85 + 0.038 U) dB at 1 kHz, U = +15 and -15 m/s | 0 dB (2.42 dB at +15 m/s and 1.28 dB at -15 m/s reproduced) | max absolute deviation below 1e-12 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 5136:2003 Eq. (8) | Nose-cone / foam-ball correction 10 lg[1/(1 - U/c)^2] at U = 20 m/s, c = 340 m/s | 0.52658 dB | 0.52658 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 5136:2003 Eq. (12) | Plane-wave relation LW - Lp = 10 lg(S/S0) - 10 lg(rho c/400), d = 0.5 m | -7.2113 dB | -7.2113 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 5136:2003 Table 2 / Table 3 | Reproducibility sigma_R per band, 50 Hz to 10 kHz, and the extrapolated 12.5 to 20 kHz | 27 tabulated values of sigma_R reproduced | max absolute deviation 0.000 dB | 0 dB | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 5136:2003 Annex C Table C.1 | A-weighting C_j of the 27 bands, read back as LWA - LW of one band at a time | 0 dB (27 tabulated values of C_j reproduced) | max absolute deviation below 1e-12 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 5136:2003 Annex C Table C.1 | A-weighting C_j of the 27 bands, read back as LWA - LW of one band at a time | 0 dB (27 tabulated values of C_j reproduced) | max absolute deviation below 1e-12 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3891:1978 Annex A Table 9 (ISO 8297:1994 10.7) | alpha at 15 °C and 70 % in the octave-centre bands 63 Hz to 8 kHz by the weather path of ISO 8297 10.7, through the shared SAE ARP 866A transcription, against ISO 3891 Table 9 (printed in dB/100 m to one decimal); ISO 8297 Table 3 prints other values at 125 Hz, 4 kHz and 8 kHz | 0.0005 ... 0.0015 dB/m | 0.00059 dB/m | -0.000411 dB/m | 82 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 8297:1994 Table 3 | alpha at 15 °C and 70 % by ISO 3891 Annex A, to the printed digit, in the five rows it reproduces (63 Hz, 250 Hz to 2 kHz; 125 Hz, 4 kHz and 8 kHz are printed otherwise, see the guide) | 0.0015 ... 0.0025 dB/m | 0.00238 dB/m | 0.000379 dB/m | 76 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 8297:1994 10.5 NOTE 11 | Proximity term lg(d/(4 sqrt(Sp))) at the two ends 0.5 and 0.05 of 9.1.1 a), to the printed decimal: -0.9 dB and -1.9 dB | -1.95 ... -1.85 dB | -1.9031 dB | -0.0031 dB | 6 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 8297:1994 Table 2 | Background correction at differences of 6 to 10 dB and at 12 dB, read through plant_background_correction | 6 dB = 1 dB; 7 dB = 1 dB; 8 dB = 1 dB; 9 dB = 0.5 dB; 10 dB = 0.5 dB; 12 dB = 0 dB | 6 dB = 1 dB; 7 dB = 1 dB; 8 dB = 1 dB; 9 dB = 0.5 dB; 10 dB = 0.5 dB; 12 dB = 0 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 8297:1994 Table 1 | Uncertainty of the method, 95 % interval (lower, upper), at the four printed ratios d/sqrt(Sp) | 0.05 lower = -3.5 dB; 0.05 upper = 3 dB; 0.1 lower = -2.5 dB; 0.1 upper = 2.5 dB; 0.2 lower = -2.5 dB; 0.2 upper = 2 dB; 0.5 lower = -2 dB; 0.5 upper = 1.5 dB | 0.05 lower = -3.5 dB; 0.05 upper = 3 dB; 0.1 lower = -2.5 dB; 0.1 upper = 2.5 dB; 0.2 lower = -2.5 dB; 0.2 upper = 2 dB; 0.5 lower = -2 dB; 0.5 upper = 1.5 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 8297:1994 10.4 / 10.8 | Point source on the ground at the centre of a circular contour: L_W(ISO 8297) - L_W(source) = 10 lg((R^2 + R h)/(R^2 + h^2)), 0 as h tends to 0 (closed form, R = 150 m, h = 5 m) | 0.137582 dB | 0.137582 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 8297:1994 9.1.1 b) | Aspect angle of a unit square seen from (0.5; -d): 180 - 2 atan(2 d) degrees at d = 0.1, 0.5 and 2 (closed form) | 0 deg (0 deg) | 0 deg | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3743-1:2010 9.5 EXAMPLE | Expanded uncertainty U = 2 sqrt(1.5^2 + 2^2) dB = 5 dB, sigma_omc = 2.0 dB | 5 dB | 5 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8297:1994 10.4 / 10.8 | Point source on the ground at the centre of a circular contour: L_W(ISO 8297) - L_W(source) = 10 lg((R^2 + R h)/(R^2 + h^2)), 0 as h tends to 0 (closed form, R = 150 m, h = 5 m) | 0.137582 dB | 0.137582 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8297:1994 9.1.1 b) | Aspect angle of a unit square seen from (0.5; -d): 180 - 2 atan(2 d) degrees at d = 0.1, 0.5 and 2 (closed form) | 0 deg (0 deg) | 0 deg | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3743-1:2010 9.5 EXAMPLE | Expanded uncertainty U = 2 sqrt(1.5^2 + 2^2) dB = 5 dB, sigma_omc = 2.0 dB | 5 dB | 5 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3743-1:2010 Table 3 | Typical upper bounds of sigma_R0 per octave band and A-weighted (the '400 to 5 000' row read as 500 Hz to 4 kHz) | 125 Hz = 3 dB; 250 Hz = 2 dB; 500 Hz = 1.5 dB; 1 kHz = 1.5 dB; 2 kHz = 1.5 dB; 4 kHz = 1.5 dB; 8 kHz = 2.5 dB; A = 1.5 dB | 125 Hz = 3 dB; 250 Hz = 2 dB; 500 Hz = 1.5 dB; 1 kHz = 1.5 dB; 2 kHz = 1.5 dB; 4 kHz = 1.5 dB; 8 kHz = 2.5 dB; A = 1.5 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 3743-1:2010 Table C.1 | Total standard deviation of the grade 2 row, sigma_R0 = 1.5 dB, for sigma_omc = 0.5, 2 and 4 dB | 4.25 ... 4.35 dB | 4.272 dB | -0.028 dB | 56 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 3743-1:2010 Eq. 13 / 8.1.3 | K1 at the 6 dB margin is -10 lg(1 - 10^-0.6) = 1.2563 dB | 1.256276 dB | 1.256276 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3743-1:2010 Eq. 13 / 8.1.3 | K1 at the 6 dB margin is -10 lg(1 - 10^-0.6) = 1.2563 dB | 1.256276 dB | 1.256276 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3743-1:2010 8.1.3 | K1 is 1.3 dB below the 6 dB margin and 0 above 15 dB | K1(4 dB) = 1.3 dB; K1(15.5 dB) = 0 dB | K1(4 dB) = 1.3 dB; K1(15.5 dB) = 0 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 3743-1:2010 Eq. 14 vs ISO 3747:2010 Eq. 11 | The hard-walled comparison and the in situ comparison give the same LW with the background negligible (closed form) | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3743-1:2010 Eq. 20 / clause 3.4 NOTE 1 | A source steady over T = 10 s: LJ = LW + 10 lg(T/T0) band for band, background carried over the same T | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3743-1:2010 Eq. 15 / Eq. 16 | Ne events one at a time and one measurement over Ne events agree (closed form) | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3743-1:2010 Eq. 14 vs ISO 3747:2010 Eq. 11 | The hard-walled comparison and the in situ comparison give the same LW with the background negligible (closed form) | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3743-1:2010 Eq. 20 / clause 3.4 NOTE 1 | A source steady over T = 10 s: LJ = LW + 10 lg(T/T0) band for band, background carried over the same T | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3743-1:2010 Eq. 15 / Eq. 16 | Ne events one at a time and one measurement over Ne events agree (closed form) | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3743-1:2010 Annex A | C2 at 500 m and 23.0 degC from Eq. (A.2): 0.26 dB (not the 0.4 dB of C.4.2.5) | 0.255 ... 0.265 dB | 0.2622 dB | 0.00221 dB | 44 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 3743-1:2010 Table B.1 / Eq. B.1 | LWA of a flat 90 dB octave spectrum, 63 Hz to 8 kHz, with the printed Ck | 96.9871 dB | 96.9871 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3743-1:2010 Table B.1 / Eq. B.1 | LWA of a flat 90 dB octave spectrum, 63 Hz to 8 kHz, with the printed Ck | 96.9871 dB | 96.9871 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3743-1:2010 4.2 | Room volume and reference box: 40 m3 and 40 boxes; 1.0 m up to 100 m3, 2.0 m above | 6/6 room and box verdicts | 6/6 room and box verdicts | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 3743-1:2010 Table 2 | Source locations from sM: 1 up to 2.5 dB, 2 up to 4.0 dB, 2 plus 2 in another room above | 3/3 Table 2 rows | 3/3 Table 2 rows | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 3743-1:2010 Eq. 24 / ISO 3743-2:2018 Formula 14 | sigma'_R0 = sqrt(sigma'_tot^2 - sigma'_omc^2) = 2.0 dB for 2.5 dB and 1.5 dB (the minus of Part 1; Part 2 prints a plus) | 2 dB | 2 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3743-1:2010 Eq. 24 / ISO 3743-2:2018 Formula 14 | sigma'_R0 = sqrt(sigma'_tot^2 - sigma'_omc^2) = 2.0 dB for 2.5 dB and 1.5 dB (the minus of Part 1; Part 2 prints a plus) | 2 dB | 2 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3743-1:2010 4.5 vs ISO 11546-2:1995 Table C.1 | The 6 dB background margin the determination holds to is the one ISO 11546-2 tabulates for ISO 3743-1 | ISO 3743-1 4.5 = 6 dB; ISO 11546-2 Table C.1 = 6 dB | ISO 3743-1 4.5 = 6 dB; ISO 11546-2 Table C.1 = 6 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 3743-2:2018 11.5 EXAMPLE | Expanded uncertainty U = 2 sqrt(2^2 + 2^2) dB = 5.7 dB, sigma_omc = 2.0 dB | 5.65 ... 5.75 dB | 5.6569 dB | -0.0431 dB | 86 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 3743-2:2018 Table 5 | Typical upper bounds of sigma_R0 per octave band and A-weighted | 125 Hz = 5 dB; 250 Hz = 3 dB; 500 Hz = 2 dB; 1 kHz = 2 dB; 2 kHz = 2 dB; 4 kHz = 2 dB; 8 kHz = 3 dB; A = 2 dB | 125 Hz = 5 dB; 250 Hz = 3 dB; 500 Hz = 2 dB; 1 kHz = 2 dB; 2 kHz = 2 dB; 4 kHz = 2 dB; 8 kHz = 3 dB; A = 2 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 3743-2:2018 Table D.1 | Total standard deviation of the grade 2 row, sigma_R0 = 2 dB, for sigma_omc = 0.5, 2.0 and 4.0 dB | 2.05 ... 2.15 dB | 2.0616 dB | -0.0384 dB | 77 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 3743-2:2018 Formula 1 / Formula B.2 | R at 1 000 Hz for a 70 m3 room is the 1.06 of Formula (B.2) | 1.055 ... 1.065 | 1.0624 | 0.00236 | 47 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 3743-2:2018 Formula B.2 | A room that follows the curve exactly centres on Tnom = T1000 / R(1 000 Hz) (closed form) | 0.753041 s | 0.753041 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3743-2:2018 Formula B.2 | A room that follows the curve exactly centres on Tnom = T1000 / R(1 000 Hz) (closed form) | 0.753041 s | 0.753041 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3743-2:2018 B.5 EXAMPLE | T1000 = 0.8 s on the curve of Figure B.4: the printed T/Tnom = 1.09 is the midpoint of the extreme ratios against 0.9 and 1.1 alone (within 0.015), and as Tnom = 0.73 s it puts 250 Hz above 1.1 R; the library's centring qualifies the room at 0.76 s, a departure of 0.17 dB in LW (see the errata) | 4/4 B.5 readings | 4/4 B.5 readings | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 3743-2:2018 Clause 5 | The noise source should not exceed 1 % of the room: 0.7 m3 in the minimum 70 m3 room is within the recommendation, 0.71 m3 is not, and neither moves the verdict | 2/2 clause 5 readings | 2/2 clause 5 readings | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 3743-2:2018 6.3 | Limiting curves 0.9 and 1.1 times R Tnom up to 6.3 kHz, 0.8 and 1.2 above | 6.3 kHz low = 0.9; 6.3 kHz high = 1.1; 8 kHz low = 0.8; 8 kHz high = 1.2 | 6.3 kHz low = 0.9; 6.3 kHz high = 1.1; 8 kHz low = 0.8; 8 kHz high = 1.2 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 3743-2:2018 Table 1 | Maximum permitted differences of the reference-source evaluation of 6.7 | 125 Hz = 5 dB; 250 Hz = 3 dB; 500 Hz = 3 dB; 1 kHz = 3 dB; 2 kHz = 3 dB; 4 kHz = 3 dB; 8 kHz = 4 dB | 125 Hz = 5 dB; 250 Hz = 3 dB; 500 Hz = 3 dB; 1 kHz = 3 dB; 2 kHz = 3 dB; 4 kHz = 3 dB; 8 kHz = 4 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 3743-2:2018 6.7 / Table 1 | Each band is suitable at its Table 1 difference read high or low, and not 0.1 dB beyond it on either side | 28/28 Table 1 verdicts | 28/28 Table 1 verdicts | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 6926:2016 8.4 / ISO 3743-2:2018 6.7 | The calibration as the suitability evaluation reads it at 20 degC and 90 kPa: one-third octaves of 76, 80 and 83 dB over the 2 m hemisphere, the 1 kHz octave their energy sum less the calibration's own C2 of 0.483 dB for a source of unknown radiation, dB (closed form) | 98.7 dB | 98.7 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 6926:2016 8.4 / ISO 3743-2:2018 6.7 | The calibration as the suitability evaluation reads it at 20 degC and 90 kPa: one-third octaves of 76, 80 and 83 dB over the 2 m hemisphere, the 1 kHz octave their energy sum less the calibration's own C2 of 0.483 dB for a source of unknown radiation, dB (closed form) | 98.7 dB | 98.7 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3743-2:2018 6.7 / Table 1 | With a calibration read at 20 degC and 90 kPa, each band is suitable at its Table 1 difference below the calibration and not 0.1 dB beyond it; with the calibration read at the default 23.0 degC and 101.325 kPa instead, 0.482 dB higher, the band at its limit is not | 21/21 Table 1 verdicts with a calibration | 21/21 Table 1 verdicts with a calibration | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 6926:2016 8.4 / ISO 3743-1:2010 Eq. 14 / ISO 3743-2:2018 Formula 10 | Both comparisons read a calibration at 20 degC and 90 kPa: the 1 kHz octave less its own C2 of 0.483 dB, plus the 4 dB the source under test is louder, and carried to the reference conditions by the 0.452 dB C2 of Annex A (Part 1) and Annex E (Part 2), dB (closed form) | 102.164944347 dB | 102.164944347 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 6926:2016 8.4 / ISO 3743-1:2010 Eq. 14 / ISO 3743-2:2018 Formula 10 | Both comparisons read a calibration at 20 degC and 90 kPa: the 1 kHz octave less its own C2 of 0.483 dB, plus the 4 dB the source under test is louder, and carried to the reference conditions by the 0.452 dB C2 of Annex A (Part 1) and Annex E (Part 2), dB (closed form) | 102.164944347 dB | 102.164944347 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3743-2:2018 Table 3 | Minimum number of source locations for 3, 6 and 12 microphone positions, every band row and the A-weighted row | 45/45 Table 3 cells | 45/45 Table 3 cells | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 3743-2:2018 Table 4 | Background corrections: 2, 2, 1, 1, 1, 0.5, 0.5 dB for 4 dB to 10 dB, 0 above | 4 dB = 2 dB; 5 dB = 2 dB; 6 dB = 1 dB; 7 dB = 1 dB; 8 dB = 1 dB; 9 dB = 0.5 dB; 10 dB = 0.5 dB; 11 dB = 0 dB | 4 dB = 2 dB; 5 dB = 2 dB; 6 dB = 1 dB; 7 dB = 1 dB; 8 dB = 1 dB; 9 dB = 0.5 dB; 10 dB = 0.5 dB; 11 dB = 0 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 3743-2:2018 Formula 9 | Direct method LW = Lp - 10 lg(Tnom/T0) + 10 lg(V/V0) - 13 dB in a 70 m3 room, Tnom = 0.73 s (closed form) | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3743-2:2018 Formula 10 vs ISO 3743-1:2010 Eq. 14 | The comparison methods of the two parts agree with the background negligible (closed form) | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3743-2:2018 10.3 a) / Table 4 | The reference levels take Table 4 before Formula (10): ST 75 dB, RSS 80 dB, LWr 90 dB and a 5 dB reference margin give Lpr 78 dB and LW 87 dB (closed form) | 87 dB | 87 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3743-2:2018 Formula 9 | Direct method LW = Lp - 10 lg(Tnom/T0) + 10 lg(V/V0) - 13 dB in a 70 m3 room, Tnom = 0.73 s (closed form) | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3743-2:2018 Formula 10 vs ISO 3743-1:2010 Eq. 14 | The comparison methods of the two parts agree with the background negligible (closed form) | 0 dB (0 dB difference) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3743-2:2018 10.3 a) / Table 4 | The reference levels take Table 4 before Formula (10): ST 75 dB, RSS 80 dB, LWr 90 dB and a 5 dB reference margin give Lpr 78 dB and LW 87 dB (closed form) | 87 dB | 87 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3743-2:2018 Formula 2 | H (theta + 5 degC) within +/-10 % of its value during the reverberation measurement: +10 % passes, +12 % fails, and 80 % at 10 degC passes against 50 % at 20 degC only through the 5 degC | 3/3 climate verdicts | 3/3 climate verdicts | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 
 </details>
@@ -673,7 +673,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 11200:2014 Table B.3 operating standard deviation | sigma_omc of three readings by Equation (C.1), dB | 1.95 ... 2.05 dB | 1.998 dB | -0.0025 dB | 5 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 11200:2014 Table B.3 local environmental correction | K_3A of ISO 11202 method A.2 from K_2A = 6.5 dB and DI*op,approx = 0.7 dB, dB | 4.65 ... 4.75 dB | 4.693 dB | -0.0072 dB | 14 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 11200:2014 Table B.3 accuracy grade | Grade of the method A.2 result for a machine 3 m in its largest dimension | grade = 3 | grade = 3 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 11204:2010 A.1.2 the two routes to the ratio z | z from K_2 against z from the absorption area, dimensionless | 0.423423423 | 0.423423423 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11204:2010 A.1.2 the two routes to the ratio z | z from K_2 against z from the absorption area, dimensionless | 0.423423423 | 0.423423423 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -686,17 +686,17 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 26101:2017 Table A.1 / ISO 3745:2012/Amd.1:2017 Table A.1 | Allowable deviation from the inverse square law, hemi-anechoic room, at 630, 800, 5 000 and 6 300 Hz, dB | 630 Hz = 2.5 dB; 800 Hz = 2 dB; 5000 Hz = 2 dB; 6300 Hz = 3 dB | 630 Hz = 2.5 dB; 800 Hz = 2 dB; 5000 Hz = 2 dB; 6300 Hz = 3 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 26101:2017 Table B.1 | Allowable deviation in directionality of the test source, anechoic and hemi-anechoic, at 630, 800, 6 300 and 12 500 Hz, dB | anechoic 630 Hz = 1.5 dB; anechoic 800 Hz = 2 dB; anechoic 6300 Hz = 2.5 dB; anechoic 12500 Hz = 5 dB; hemi-anechoic 630 Hz = 2 dB; hemi-anechoic 800 Hz = 2.5 dB; hemi-anechoic 6300 Hz = 3 dB; hemi-anechoic 12500 Hz = 5 dB | anechoic 630 Hz = 1.5 dB; anechoic 800 Hz = 2 dB; anechoic 6300 Hz = 2.5 dB; anechoic 12500 Hz = 5 dB; hemi-anechoic 630 Hz = 2 dB; hemi-anechoic 800 Hz = 2.5 dB; hemi-anechoic 6300 Hz = 3 dB; hemi-anechoic 12500 Hz = 5 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 3745:2012/Amd.1:2017 A.2.3 | Frequencies evaluated from 100 Hz to 10 000 Hz: one-third octaves below 125 Hz and above 4 000 Hz, octave mid-bands between | 11/11 frequencies | 11/11 frequencies | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 26101:2017 Formulae (2) and (4) | An exact inverse-square field, six traverses 0.30 m to 3.00 m: the qualified radius is the end of the traverses, m (closed form) | 3 m | 3 m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 26101:2017 Formulae (2) and (4) | The same field: the largest deviation from the inverse square law, dB (closed form) | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 26101:2017 Formula (3) | Starting value of b for L_pi = 85.0 / 80.5 / 76.0 / 73.5 dB at 0.5 / 1.0 / 1.5 / 2.0 m, the mean of 20 lg(r_i/r0) + L_pi, dB | 79.6305 dB | 79.6305 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 26101:2017 Formulae (2) and (4) | One incoherent reflection, rho^2 = 1 from a wall 2.5 m ahead, 1 kHz in an anechoic room: the qualified distance is the last point before D(r) - D(r1) = 2 dB, m (closed form) | 2.15 m | 2.15 m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 26101:2017 Formulae (2) and (4) | The same reflection: the spread of the deviations within the qualified distance equals the spread of the excess D(r), dB (closed form) | 1.9032 dB | 1.9032 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 26101:2017 Formula (1) | A source drifting by 0 to 0.8 dB along the traverse, seen by the monitor microphone: the largest deviation left after the correction, dB | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 26101:2017 Formulae (2) and (4) | An exact inverse-square field, six traverses 0.30 m to 3.00 m: the qualified radius is the end of the traverses, m (closed form) | 3 m | 3 m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 26101:2017 Formulae (2) and (4) | The same field: the largest deviation from the inverse square law, dB (closed form) | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 26101:2017 Formula (3) | Starting value of b for L_pi = 85.0 / 80.5 / 76.0 / 73.5 dB at 0.5 / 1.0 / 1.5 / 2.0 m, the mean of 20 lg(r_i/r0) + L_pi, dB | 79.6305 dB | 79.6305 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 26101:2017 Formulae (2) and (4) | One incoherent reflection, rho^2 = 1 from a wall 2.5 m ahead, 1 kHz in an anechoic room: the qualified distance is the last point before D(r) - D(r1) = 2 dB, m (closed form) | 2.15 m | 2.15 m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 26101:2017 Formulae (2) and (4) | The same reflection: the spread of the deviations within the qualified distance equals the spread of the excess D(r), dB (closed form) | 1.9032 dB | 1.9032 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 26101:2017 Formula (1) | A source drifting by 0 to 0.8 dB along the traverse, seen by the monitor microphone: the largest deviation left after the correction, dB | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 6926:2016 Table 1 | Largest standard deviation under repeatability conditions at 80, 160 and 200 Hz, read as the limit of a 3-repetition check, dB | 80 Hz = 0.8 dB; 160 Hz = 0.4 dB; 200 Hz = 0.2 dB | 80 Hz = 0.8 dB; 160 Hz = 0.4 dB; 200 Hz = 0.2 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 6926:2016 Formula (1) | sigma_r of 80.0 / 80.2 / 79.9 dB about their energy average, dB (closed form) | 0.15277 dB | 0.15277 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 6926:2016 Formula (1) | sigma_r of 80.0 / 80.2 / 79.9 dB about their energy average, dB (closed form) | 0.15277 dB | 0.15277 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 6926:2016 Table 2 | Standard deviation of reproducibility, one-third octave rows, three columns, 15 cells | 15/15 cells | 15/15 cells | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 6926:2016 Annex A, Formulae (A.2) to (A.5) | C2 at 30 degC and 95 kPa for a monopole below and above its knee, an aerodynamic dipole and a source of unknown radiation, dB (closed form) | 0 dB ((A.2) = 0.435417994; (A.3) = 0.331759379; (A.4) = 0.539076609; (A.5) = 0.357674033 dB) | (A.2) = 0.435417994; (A.3) = 0.331759379; (A.4) = 0.539076609; (A.5) = 0.357674033 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 6926:2016 Formula (2) | L_W of a uniform 80 dB over the 2 m hemisphere at the reference conditions, with a(f) = 0.01 dB/m, 1 kHz, dB (closed form) | 93.8971 dB | 93.8971 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 6926:2016 Annex A, Formulae (A.2) to (A.5) | C2 at 30 degC and 95 kPa for a monopole below and above its knee, an aerodynamic dipole and a source of unknown radiation, dB (closed form) | 0 dB ((A.2) = 0.435417994; (A.3) = 0.331759379; (A.4) = 0.539076609; (A.5) = 0.357674033 dB) | (A.2) = 0.435417994; (A.3) = 0.331759379; (A.4) = 0.539076609; (A.5) = 0.357674033 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 6926:2016 Formula (2) | L_W of a uniform 80 dB over the 2 m hemisphere at the reference conditions, with a(f) = 0.01 dB/m, 1 kHz, dB (closed form) | 93.8971 dB | 93.8971 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 6926:2016 5.4 | Spectra at the edges of 5.4: a 12.0 dB range and a 3.0 dB step pass, 12.5 dB and 3.1 dB fail; extended to 50 Hz, steps of 4.0 dB pass and one of 4.1 dB fails, and with every step within 4 dB a 16.0 dB range passes and 16.5 dB fails | 12.0 dB range = 1; 12.5 dB range = 0; 3.0 dB step = 1; 3.1 dB step = 0; extended, 12 dB and 4 dB steps = 1; extended, a 4.1 dB step = 0; extended, 16.0 dB = 1; extended, 16.5 dB = 0 | 12.0 dB range = 1; 12.5 dB range = 0; 3.0 dB step = 1; 3.1 dB step = 0; extended, 12 dB and 4 dB steps = 1; extended, a 4.1 dB step = 0; extended, 16.0 dB = 1; extended, 16.5 dB = 0 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 6926:2016 5.6.3 | Recalibration limit, 2.83 times Table 1, at 80, 125 and 1 000 Hz, dB | 80 Hz = 2.264 dB; 125 Hz = 1.132 dB; 1000 Hz = 0.566 dB | 80 Hz = 2.264 dB; 125 Hz = 1.132 dB; 1000 Hz = 0.566 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 6926:2016 Table 1 | At the edge of every row: three repetitions whose sigma_r of Formula (1) equals the limit pass and 0.01 dB more fail, at 80 Hz (0.8 dB), 160 Hz (0.4 dB) and 200 Hz (0.2 dB) | 80 Hz, 0.80 dB = 1; 80 Hz, 0.81 dB = 0; 160 Hz, 0.40 dB = 1; 160 Hz, 0.41 dB = 0; 200 Hz, 0.20 dB = 1; 200 Hz, 0.21 dB = 0 | 80 Hz, 0.80 dB = 1; 80 Hz, 0.81 dB = 0; 160 Hz, 0.40 dB = 1; 160 Hz, 0.41 dB = 0; 200 Hz, 0.20 dB = 1; 200 Hz, 0.21 dB = 0 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -711,8 +711,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 26101:2017 Table B.1 | At the edge of every cell: a test source whose extreme positions lie on the allowable deviation either way is uniform enough, and 0.01 dB past it is not; anechoic and hemi-anechoic, at 630, 800, 6 300 and 12 500 Hz | anechoic 630 Hz, ±1.5 dB = 1; anechoic 630 Hz, past it = 0; anechoic 800 Hz, ±2.0 dB = 1; anechoic 800 Hz, past it = 0; anechoic 6300 Hz, ±2.5 dB = 1; anechoic 6300 Hz, past it = 0; anechoic 12500 Hz, ±5.0 dB = 1; anechoic 12500 Hz, past it = 0; hemi-anechoic 630 Hz, ±2.0 dB = 1; hemi-anechoic 630 Hz, past it = 0; hemi-anechoic 800 Hz, ±2.5 dB = 1; hemi-anechoic 800 Hz, past it = 0; hemi-anechoic 6300 Hz, ±3.0 dB = 1; hemi-anechoic 6300 Hz, past it = 0; hemi-anechoic 12500 Hz, ±5.0 dB = 1; hemi-anechoic 12500 Hz, past it = 0 | anechoic 630 Hz, ±1.5 dB = 1; anechoic 630 Hz, past it = 0; anechoic 800 Hz, ±2.0 dB = 1; anechoic 800 Hz, past it = 0; anechoic 6300 Hz, ±2.5 dB = 1; anechoic 6300 Hz, past it = 0; anechoic 12500 Hz, ±5.0 dB = 1; anechoic 12500 Hz, past it = 0; hemi-anechoic 630 Hz, ±2.0 dB = 1; hemi-anechoic 630 Hz, past it = 0; hemi-anechoic 800 Hz, ±2.5 dB = 1; hemi-anechoic 800 Hz, past it = 0; hemi-anechoic 6300 Hz, ±3.0 dB = 1; hemi-anechoic 6300 Hz, past it = 0; hemi-anechoic 12500 Hz, ±5.0 dB = 1; hemi-anechoic 12500 Hz, past it = 0 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 6926:2016 Table B.1 | Pressure and intensity sound power levels at the edges of the tolerance: 4.0 dB apart at 50 Hz and 1.0 dB at 315 Hz agree, 4.1 dB and 1.1 dB do not | 50 Hz, 4.0 dB = 1; 50 Hz, 4.1 dB = 0; 315 Hz, 1.0 dB = 1; 315 Hz, 1.1 dB = 0 | 50 Hz, 4.0 dB = 1; 50 Hz, 4.1 dB = 0; 315 Hz, 1.0 dB = 1; 315 Hz, 1.1 dB = 0 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 6926:2016 5.2 / ISO 6926:2016 5.5 | A change of 0.30 dB over the declared supply range passes and 0.31 dB fails; a highest directivity index of 6.0 dB passes and 6.1 dB fails | 0.30 dB = 1; 0.31 dB = 0; 6.0 dB = 1; 6.1 dB = 0 | 0.30 dB = 1; 0.31 dB = 0; 6.0 dB = 1; 6.1 dB = 0 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 6926:2016 Formula (2) | L_W of a uniform 80 dB over the 2 m hemisphere at 30 degC and 95 kPa, C1 and the C2 of a source of unknown radiation evaluated by hand, 1 kHz, dB (closed form) | 94.5636 dB | 94.5636 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 6926:2016 8.4 / ISO 3741:2010 Eq. 21 | A calibration read by an ISO 3741 comparison at 20 degC and 90 kPa: L_W less its own C2 at the test, 0.483 dB for a source of unknown radiation, plus 4 dB and ISO 3741's C2 of 0.452 dB, 1 kHz, dB (closed form) | 97.8454 dB | 97.8454 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 6926:2016 Formula (2) | L_W of a uniform 80 dB over the 2 m hemisphere at 30 degC and 95 kPa, C1 and the C2 of a source of unknown radiation evaluated by hand, 1 kHz, dB (closed form) | 94.5636 dB | 94.5636 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 6926:2016 8.4 / ISO 3741:2010 Eq. 21 | A calibration read by an ISO 3741 comparison at 20 degC and 90 kPa: L_W less its own C2 at the test, 0.483 dB for a source of unknown radiation, plus 4 dB and ISO 3741's C2 of 0.452 dB, 1 kHz, dB (closed form) | 97.8454 dB | 97.8454 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -823,15 +823,15 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO/DIS 16032:2023 Clause 9 | Correction for a background 4 dB below | 2.15 ... 2.25 dB | 2.2 dB | 0.0048 dB | 10 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO/DIS 16032:2023 Clause 9 | Correction held at 2.2 dB below 4 dB | 3/3 bands held at 2.2 dB | 3/3 bands held at 2.2 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO/DIS 16032:2023 Clause 9 | Thresholds of 10 dB and 4 dB met by decimal levels | 2/2 bands placed as Clause 9 reads | 2/2 bands placed as Clause 9 reads | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO/DIS 16032:2023 Clause 9, Formulae (7) to (9) | Correction from 4 dB to 10 dB is the energy subtraction | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO/DIS 16032:2023 Clause 9, Formulae (7) to (9) | Correction from 4 dB to 10 dB is the energy subtraction | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO/DIS 16032:2023 Annex A, Table A.1 | A-weighting, one-third-octave and octave | 36/36 A-weighting cells of Table A.1 | 36/36 A-weighting cells of Table A.1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO/DIS 16032:2023 Annex A, Table A.1 against IEC 61672-1:2013 Table 3 | C-weighting: printed cells kept, misprinted cells from IEC 61672-1 | 36/36 C-weighting cells: 26 as printed, 10 from IEC 61672-1 | 36/36 C-weighting cells | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO/DIS 16032:2023 Clause 10, Table 2 | Reproducibility standard deviations | 38/38 cells of Table 2 | 38/38 cells of Table 2 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO/DIS 16032:2023 Formula (1) and 7.5 | Band average of three readings, to 0.1 dB | 43.7 dB | 43.7 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO/DIS 16032:2023 Formula (5) and 7.7 | Standardization by T = 2 T0 in 50 Hz to 5 000 Hz (octaves 63 Hz to 4 000 Hz) only | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO/DIS 16032:2023 Formula (1) and 7.5 | Band average of three readings, to 0.1 dB | 43.7 dB | 43.7 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO/DIS 16032:2023 Formula (5) and 7.7 | Standardization by T = 2 T0 in 50 Hz to 5 000 Hz (octaves 63 Hz to 4 000 Hz) only | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO/DIS 16032:2023 Formula (6) | Normalization of an equivalent absorption area of 16 m² to A0 = 10 m² at 1 kHz | 42.04115 ... 42.04125 dB | 42.0412 dB | -0.0000002 dB | 0 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO/DIS 16032:2023 Formula (2) and 7.8 | LA,eq of a flat 40 dB spectrum over 50 Hz to 5 000 Hz | 51.0004 dB | 51.0004 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO/DIS 16032:2023 Formula (3) and 7.8 | LC,eq of a flat 40 dB spectrum over 25 Hz to 10 000 Hz | 53.5507 dB | 53.5507 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO/DIS 16032:2023 Formula (2) and 7.8 | LA,eq of a flat 40 dB spectrum over 50 Hz to 5 000 Hz | 51.0004 dB | 51.0004 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO/DIS 16032:2023 Formula (3) and 7.8 | LC,eq of a flat 40 dB spectrum over 25 Hz to 10 000 Hz | 53.5507 dB | 53.5507 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO/DIS 16032:2023 7.8 | Single numbers rounded to whole decibels | 3/3 single numbers rounded as 7.8 reads | 3/3 single numbers rounded as 7.8 reads | exact | 0 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO/DIS 16032:2023 7.4.1 | Position ladder at its thresholds | 8/8 stages decided as 7.4.1 reads | 8/8 stages decided as 7.4.1 reads | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO/DIS 16032:2023 7.2 and 7.3 | Distances and heights of the positions at each limit | 26/26 limits decided as 7.2 and 7.3 read | 26/26 limits decided as 7.2 and 7.3 read | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -858,10 +858,10 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | EN 12354-3:2000 Annex F | Facade airborne prediction (R'tr,s,w / D2m,nT,w single numbers) | R'tr,s,w 31 (Ctr -3); D2m,nT,w 33 dB | R'tr,s,w 31 (Ctr -3); D2m,nT,w 33 dB | 0 | - | record, exact | ![Pass][cv-pass] Pass |
 | EN 12354-4:2000 Annex G / Formula (2) | Radiated LW of a wall+door segment (side 1, low bands) | -0.1 ... 0.1 dB | 0.038 dB | 0.038 dB | 38 % | propagated from 2 rounded terms | ![Pass][cv-pass] Pass |
 | EN 12354-4:2000 Annex E / Table G.9 | Exterior level of all four Table G.9 reception cells | -0.05 ... 0.05 dB (Lp 36,6 / 28,5 / 44,6 / 37,3 dB (+/-0.05)) | Lp 36.6 / 28.5 / 44.6 / 37.3 dB | 0.0463 dB | 93 % (expected about 88.9 % for 8 cells) | worst of 8 cells | ![Pass][cv-pass] Pass |
-| ISO 12999-1:2020 Table 2 | Airborne band uncertainty, situation A @ 1 kHz | 1.8 dB | 1.8 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 12999-1:2020 Table 2 | Airborne band uncertainty, situation A @ 1 kHz | 1.8 dB | 1.8 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 12999-1:2020 Annex B, Table B.2 | One-decimal single numbers Rw / Rw+C50-5000 / Rw+Ctr,50-5000 | -0.05 ... 0.05 dB (57.4 / 56.4 / 51.1 dB) | 57.4 / 56.4 / 51.1 dB | 0 dB | 0 % (expected about 75.0 % for 3 cells) | worst of 3 cells | ![Pass][cv-pass] Pass |
 | ISO 12999-1:2020 Annex B, Formulae (B.2)/(B.6) | Single-number uncertainties (uncorrelated 0.6/0.8; correlated u(Rw) 1.9) | -0.05 ... 0.05 dB (u_uncorr 0.6 / 0.8 dB; u_corr(Rw) 1.9 dB, each +/-0.05 dB) | 0.6034 / 0.7924 dB; 1.9000 dB | 0.0076 dB | 15 % (expected about 75.0 % for 3 cells) | worst of 3 cells | ![Pass][cv-pass] Pass |
-| ISO 12999-1:2020 Clause 8 / Table 8 | Expanded uncertainty U = 1.96 u (95 % two-sided, Rw sit. A) | 2.352 dB | 2.352 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 12999-1:2020 Clause 8 / Table 8 | Expanded uncertainty U = 1.96 u (95 % two-sided, Rw sit. A) | 2.352 dB | 2.352 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 12999-2:2020 Table 4 / Formula (1) | Absorption coefficient +/-U (k=2), reproducibility, 20 x 1/3-oct bands | U(k=2) = [0.33, 0.26, 0.22, 0.17, 0.13, 0.11, 0.09, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.09, 0.09, 0.09, 0.1, 0.11, 0.13, 0.16] | U(k=2) = [0.33, 0.26, 0.22, 0.17, 0.13, 0.11, 0.09, 0.08, 0.08, 0.08, 0.08, 0.08, 0.08, 0.09, 0.09, 0.09, 0.1, 0.11, 0.13, 0.16] | exact | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 12999-2:2020 Table 5 / Formula (4) | Practical coefficient +/-U (k=2), reproducibility, 5 octave bands | U(k=2) = [0.09, 0.08, 0.08, 0.08, 0.1] | U(k=2) = [0.09, 0.08, 0.08, 0.08, 0.1] | exact | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 12999-2:2020 Clause 7, Examples 1/2 | Single-number U (k=2): alpha_w and DLalpha,NRD | alpha_w +/-0.07, DLalpha +/-1.6 dB | alpha_w +/-0.07, DLalpha +/-1.6 dB | exact | - | record, exact | ![Pass][cv-pass] Pass |
@@ -876,10 +876,10 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 9613-1:1993 Table 1 | Air attenuation @ 10 degC, 70 %, 1 kHz | 3.655 ... 3.665 dB/km | 3.658 dB/km | -0.00231 dB/km | 46 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 9613-1:1993 Table 1 | Air attenuation @ 0 degC, 20 %, 2 kHz | 34.55 ... 34.65 dB/km | 34.64 dB/km | 0.0401 dB/km | 80 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 9613-2:1996 Table 2 | Atmospheric attenuation grid, 6 conditions x 8 octave bands, dB/km | <= 1 of each cell's half unit (all 48 cells within half a printed digit) | worst residual 0.939 x tolerance | 0.939 | 94 % (expected about 98.0 % for 48 cells) | worst of 48 cells | ![Pass][cv-pass] Pass |
-| ISO 9613-2:1996 Eq. (7) | Geometrical divergence Adiv = 20 lg(d/d0) + 11 at 100 m | 51 dB | 51 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 9613-2:1996 Table 3 | Ground b'(0) porous limit -> Agr(250 Hz) = 2(-1.5 + 10.1) | 17.2 dB | 17.2 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 9613-2:1996 clause 7.4 | Single-edge diffraction saturates at the 20 dB cap | 20 dB | 20 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 9613-2:1996 clause 7.4 | Double-edge diffraction saturates at the 25 dB cap | 25 dB | 25 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 9613-2:1996 Eq. (7) | Geometrical divergence Adiv = 20 lg(d/d0) + 11 at 100 m | 51 dB | 51 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 9613-2:1996 Table 3 | Ground b'(0) porous limit -> Agr(250 Hz) = 2(-1.5 + 10.1) | 17.2 dB | 17.2 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 9613-2:1996 clause 7.4 | Single-edge diffraction saturates at the 20 dB cap | 20 dB | 20 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 9613-2:1996 clause 7.4 | Double-edge diffraction saturates at the 25 dB cap | 25 dB | 25 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 9612:2009 Annex D | Task-based LEX,8h + U (welder day, case a) | LEX,8h 84.3; U 2.7 dB | LEX,8h 84.3; U 2.7 dB | -0.01; +0.02 dB | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 9612:2009 Annex E | Job-based LEX,8h + U (production line, 18 workers) | LEX,8h 88.1; U 3.8 dB | LEX,8h 88.2; U 3.8 dB | +0.06; -0.03 dB | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 9612:2009 Annex F | Full-day LEX,8h + U (forklift drivers) | LEX,8h 90.1; U 3.4 dB | LEX,8h 90.1; U 3.4 dB | +0.02; +0.03 dB | - | record, exact | ![Pass][cv-pass] Pass |
@@ -895,8 +895,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 11654:1997 Annex A.2 | Weighted absorption alpha_w with M indicator | 0.60(M) | 0.60(M) | 0 | - | record, exact | ![Pass][cv-pass] Pass |
 | ISO 9053-2:2020 Annex A.3 | Thermal boundary-layer thickness b | 0.001825 ... 0.001835 m | 0.001835 m | 0.00000485 m | 97 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 9053-2:2020 Annex A.3 | Effective ratio of specific heats kappa' | 1.3695 ... 1.3705 | 1.3703 | 0.000259 | 52 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 10534-1:1996 Eqs (9)/(13)/(14) | Absorption from standing-wave ratio s=3 | 0.75 | 0.75 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10534-2 Eq. (17) / Annex D | Two-microphone round trip recovers a known reflection factor | 0 (abs(r - (0.3-0.4j)) = 0 (identity)) | 0 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10534-1:1996 Eqs (9)/(13)/(14) | Absorption from standing-wave ratio s=3 | 0.75 | 0.75 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10534-2 Eq. (17) / Annex D | Two-microphone round trip recovers a known reflection factor | 0 (abs(r - (0.3-0.4j)) = 0 (identity)) | 0 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -905,16 +905,16 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| ISO 17497-1:2004 Eq (2) | Reference speed of sound at 20 C | 343.2 m/s | 343.2 m/s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 17497-1:2004 Eqs (1)/(4)/(5) | Scattering coefficient (synthetic chain) | 0.0931 | 0.0931 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 17497-1:2004 Annex A.5 Formula (A.5) | Combined standard uncertainty of the scattering coefficient | 0.02971 | 0.02971 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 17497-2:2012 Formula (5) | Directional diffusion coefficient (QRD, model arc) | 0.109851 | 0.109851 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 17497-2:2012 Formula (5) | Directional diffusion coefficient (flat reference) | 0.004872 | 0.004872 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 17497-2:2012 Formula (7) | Normalised diffusion coefficient (QRD, model arc) | 0.105493 | 0.105493 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 17497-2:2012 Formula (8) | Zenith area factor (radians convention) | 1.571046 | 1.571046 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Cox & D'Antonio Eq (10.3) | QRD deepest well depth (N=7, f0=500 Hz) | 0.196 m | 0.196 m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Cox & D'Antonio Eq (5.8) + ISO 17497-2 Formula (7) | Flat-panel predicted normalised diffusion (self-reference zero) | 0 | 0 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Cox & D'Antonio Eq (5.8) + ISO 17497-2 Formula (7) | QRD predicted normalised diffusion at 2 kHz (above flat panel) | 0.208 | 0.208 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 17497-1:2004 Eq (2) | Reference speed of sound at 20 C | 343.2 m/s | 343.2 m/s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 17497-1:2004 Eqs (1)/(4)/(5) | Scattering coefficient (synthetic chain) | 0.0931 | 0.0931 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 17497-1:2004 Annex A.5 Formula (A.5) | Combined standard uncertainty of the scattering coefficient | 0.02971 | 0.02971 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 17497-2:2012 Formula (5) | Directional diffusion coefficient (QRD, model arc) | 0.109851 | 0.109851 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 17497-2:2012 Formula (5) | Directional diffusion coefficient (flat reference) | 0.004872 | 0.004872 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 17497-2:2012 Formula (7) | Normalised diffusion coefficient (QRD, model arc) | 0.105493 | 0.105493 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 17497-2:2012 Formula (8) | Zenith area factor (radians convention) | 1.571046 | 1.571046 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Cox & D'Antonio Eq (10.3) | QRD deepest well depth (N=7, f0=500 Hz) | 0.196 m | 0.196 m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Cox & D'Antonio Eq (5.8) + ISO 17497-2 Formula (7) | Flat-panel predicted normalised diffusion (self-reference zero) | 0 | 0 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Cox & D'Antonio Eq (5.8) + ISO 17497-2 Formula (7) | QRD predicted normalised diffusion at 2 kHz (above flat panel) | 0.208 | 0.208 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -923,9 +923,9 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| ISO 13472-1:2002 Clause 4.2 | Geometrical-spreading factor Kr | 0.6667 | 0.6667 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 13472-1:2002 Annex A | Maximum-sampled-area radius | 1.3425 m | 1.3425 m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 13472-2:2010 Clause 5.4.1 | Spot-tube upper usable frequency f_u | 1989.4 Hz | 1989.4 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 13472-1:2002 Clause 4.2 | Geometrical-spreading factor Kr | 0.6667 | 0.6667 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 13472-1:2002 Annex A | Maximum-sampled-area radius | 1.3425 m | 1.3425 m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 13472-2:2010 Clause 5.4.1 | Spot-tube upper usable frequency f_u | 1989.4 Hz | 1989.4 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -936,8 +936,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
 | ISO 3745:2012 Clause 10.5 EXAMPLE | Expanded uncertainty U (k=2) | 4.05 ... 4.15 dB | 4.123 dB | 0.0231 dB | 46 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 3745:2012 9.4.2 | K1 set to 1.26 dB where the background is 5 dB under the level, 200 Hz band | 1.255 ... 1.265 dB | 1.2563 dB | -0.00372 dB | 74 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 3745:2012 Eq. (14), C1 | Meteorological C1 at 23 C reference | -0.12819 dB | -0.12819 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 9614-3:2002 Eqs (5)/(8)/(9) | Uniform-intensity LW recovery | 80 dB | 80 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3745:2012 Eq. (14), C1 | Meteorological C1 at 23 C reference | -0.12819 dB | -0.12819 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 9614-3:2002 Eqs (5)/(8)/(9) | Uniform-intensity LW recovery | 80 dB | 80 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1042,18 +1042,18 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| ISO 8041-1:2017 Table 4 | Wk transition frequency ft1, Hz | 0.251189 Hz (10^(-6/10) Hz (0.2512)) | 0.251189 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 8041-1:2017 Table 4 | Wk transition frequency ft2, Hz | 0.630957 Hz (10^(-2/10) Hz (0.631)) | 0.630957 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 8041-1:2017 Table 4 | Wk transition frequency ft3, Hz | 63.095734 Hz (10^(18/10) Hz (63.1)) | 63.095734 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 8041-1:2017 Table 4 | Wk transition frequency ft4, Hz | 158.489319 Hz (10^(22/10) Hz (158.5)) | 158.489319 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 8041-1:2017 Table 4 | Wf transition frequency ft1, Hz | 0.050119 Hz (10^(-13/10) Hz (0.05012)) | 0.050119 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 8041-1:2017 Table 4 | Wf transition frequency ft2, Hz | 0.125893 Hz (10^(-9/10) Hz (0.1259)) | 0.125893 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 8041-1:2017 Table 4 | Wf transition frequency ft3, Hz | 0.398107 Hz (10^(-4/10) Hz (0.3981)) | 0.398107 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 8041-1:2017 Table 4 | Wf transition frequency ft4, Hz | 1 Hz (10^(0/10) Hz (1)) | 1 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 8041-1:2017 Table 4 | Wh transition frequency ft1, Hz | 3.981072 Hz (10^(6/10) Hz (3.981)) | 3.981072 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 8041-1:2017 Table 4 | Wh transition frequency ft2, Hz | 10 Hz (10^(10/10) Hz (10)) | 10 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 8041-1:2017 Table 4 | Wh transition frequency ft3, Hz | 794.328235 Hz (10^(29/10) Hz (794.3)) | 794.328235 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 8041-1:2017 Table 4 | Wh transition frequency ft4, Hz | 1995.262315 Hz (10^(33/10) Hz (1995)) | 1995.262315 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8041-1:2017 Table 4 | Wk transition frequency ft1, Hz | 0.251189 Hz (10^(-6/10) Hz (0.2512)) | 0.251189 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8041-1:2017 Table 4 | Wk transition frequency ft2, Hz | 0.630957 Hz (10^(-2/10) Hz (0.631)) | 0.630957 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8041-1:2017 Table 4 | Wk transition frequency ft3, Hz | 63.095734 Hz (10^(18/10) Hz (63.1)) | 63.095734 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8041-1:2017 Table 4 | Wk transition frequency ft4, Hz | 158.489319 Hz (10^(22/10) Hz (158.5)) | 158.489319 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8041-1:2017 Table 4 | Wf transition frequency ft1, Hz | 0.050119 Hz (10^(-13/10) Hz (0.05012)) | 0.050119 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8041-1:2017 Table 4 | Wf transition frequency ft2, Hz | 0.125893 Hz (10^(-9/10) Hz (0.1259)) | 0.125893 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8041-1:2017 Table 4 | Wf transition frequency ft3, Hz | 0.398107 Hz (10^(-4/10) Hz (0.3981)) | 0.398107 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8041-1:2017 Table 4 | Wf transition frequency ft4, Hz | 1 Hz (10^(0/10) Hz (1)) | 1 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8041-1:2017 Table 4 | Wh transition frequency ft1, Hz | 3.981072 Hz (10^(6/10) Hz (3.981)) | 3.981072 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8041-1:2017 Table 4 | Wh transition frequency ft2, Hz | 10 Hz (10^(10/10) Hz (10)) | 10 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8041-1:2017 Table 4 | Wh transition frequency ft3, Hz | 794.328235 Hz (10^(29/10) Hz (794.3)) | 794.328235 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8041-1:2017 Table 4 | Wh transition frequency ft4, Hz | 1995.262315 Hz (10^(33/10) Hz (1995)) | 1995.262315 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 8041-1:2017 Table 1 | Wb reference frequency, Hz | 15.9145 ... 15.9155 Hz | 15.915494 Hz | 0.000494 Hz | 99 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 8041-1:2017 Table 1 | Wb weighted indication at the reference, m/s2 | 0.81255 ... 0.81265 m/s² | 0.8125585 m/s² | -0.0000415 m/s² | 83 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 8041-1:2017 Table 1 | Wd reference frequency, Hz | 15.9145 ... 15.9155 Hz | 15.915494 Hz | 0.000494 Hz | 99 % | printed digit | ![Pass][cv-pass] Pass |
@@ -1085,7 +1085,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 8041-1:2017 Annex B | Wf design-goal phase at 0.3981 Hz, degrees | -162.15 ... -162.05 deg | -162.1181 deg | -0.0181 deg | 36 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 8041-1:2017 Annex B | Design-goal phase columns of Tables B.1 to B.9, 318 cells | 318 printed phase cells, 9 weightings | 318/318 printed phase cells | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 8041-1:2017 Table 5 | Printed phase columns judged by Formula (6), 9 weightings | 9 printed phase columns inside Table 5 | 9/9 weightings | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 8041-1:2017 H.2.3.4 n) | Characteristic phase deviation of a constant group delay, degrees | 0 deg (0 deg for any constant delay) | 0 deg | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8041-1:2017 H.2.3.4 n) | Characteristic phase deviation of a constant group delay, degrees | 0 deg (0 deg for any constant delay) | 0 deg | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1094,11 +1094,11 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| ISO 10326-1:2016 Formula (2) | SEAT factor of one test | 0.7076411960133 | 0.7076411960133 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10326-1:2016 Clause 10.2.1 | Mean of three agreeing runs at the platform, m/s2 | 1.0033333333333 m/s² | 1.0033333333333 m/s² | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10326-1:2016 Formula (2) | SEAT factor of one test | 0.7076411960133 | 0.7076411960133 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10326-1:2016 Clause 10.2.1 | Mean of three agreeing runs at the platform, m/s2 | 1.0033333333333 m/s² | 1.0033333333333 m/s² | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 10326-1:2016 Clause 10.2.1 | Agreement three consecutive runs must keep, % | 5 % (+/-0 %) | 5 % | 0 % | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 10326-1:2016 Formula (4) | Corrected magnitude on the seat, m/s2 | 0.7784053156146 m/s² | 0.7784053156146 m/s² | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10326-1:2016 Formula (5) | Transmissibility at resonance of the damping test | 2 | 2 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10326-1:2016 Formula (4) | Corrected magnitude on the seat, m/s2 | 0.7784053156146 m/s² | 0.7784053156146 m/s² | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10326-1:2016 Formula (5) | Transmissibility at resonance of the damping test | 2 | 2 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 10326-1:2016 Clause 10.3 | Inert mass the seat carries for the damping test, kg | 75 kg (+/-0 kg) | 75 kg | 0 kg | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 10326-1:2016 Clause 9.5.1 | Reduced test mass for an actively damped suspension, kg | 60 kg (+/-0 kg) | 60 kg | 0 kg | 0 % | record, exact | ![Pass][cv-pass] Pass |
 
@@ -1125,7 +1125,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 8041-1:2017 Table 6 | Saw-tooth frequency of the whole-body burst, Hz | 15.9145 ... 15.9155 Hz | 15.915494 Hz | 0.000494 Hz | 99 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 8041-1:2017 Table 6 | Saw-tooth frequency of the hand-arm burst, Hz | 79.575 ... 79.585 Hz | 79.577472 Hz | -0.002528 Hz | 51 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 8041-1:2017 Table 6 | Saw-tooth frequency of the low-frequency whole-body burst, Hz | 0.39785 ... 0.39795 Hz | 0.397887 Hz | -0.0000126 Hz | 25 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 8041-1:2017 12.13 | Largest fall time of the whole-body saw-tooth generator, s | 0.002 s | 0.002 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8041-1:2017 12.13 | Largest fall time of the whole-body saw-tooth generator, s | 0.002 s | 0.002 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1155,9 +1155,9 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
 | ISO 20816-1:2016 Annex D.2 | Vector change between two steady states, mm/s | 5.15 ... 5.25 mm/s | 5.171 mm/s | -0.0289 mm/s | 58 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 20816-1:2016 Annex D.2 | Change a magnitude comparison would report, mm/s | -0.55 ... -0.45 mm/s | -0.5 mm/s | 0 mm/s | 0 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 20816-1:2016 Annex C.2 | Zone A limit factor Zbound of Formula (C.1) | 1 | 1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 20816-1:2016 Annex C.2 | Zone B limit factor Zbound of Formula (C.1) | 2.56 | 2.56 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 20816-1:2016 Annex C.2 | Zone C limit factor Zbound of Formula (C.1) | 6.4 | 6.4 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 20816-1:2016 Annex C.2 | Zone A limit factor Zbound of Formula (C.1) | 1 | 1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 20816-1:2016 Annex C.2 | Zone B limit factor Zbound of Formula (C.1) | 2.56 | 2.56 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 20816-1:2016 Annex C.2 | Zone C limit factor Zbound of Formula (C.1) | 6.4 | 6.4 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 20816-1:2016 Table C.1 | Typical zone A/B boundary, low end of the range, mm/s | 0.71 mm/s (+/-0 mm/s) | 0.71 mm/s | 0 mm/s | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 20816-1:2016 Table C.1 | Typical zone A/B boundary, high end of the range, mm/s | 4.5 mm/s (+/-0 mm/s) | 4.5 mm/s | 0 mm/s | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 20816-1:2016 Table C.1 | Typical zone B/C boundary, low end of the range, mm/s | 1.8 mm/s (+/-0 mm/s) | 1.8 mm/s | 0 mm/s | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -1165,9 +1165,9 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 20816-1:2016 Table C.1 | Typical zone C/D boundary, low end of the range, mm/s | 4.5 mm/s (+/-0 mm/s) | 4.5 mm/s | 0 mm/s | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 20816-1:2016 Table C.1 | Typical zone C/D boundary, high end of the range, mm/s | 14.7 mm/s (+/-0 mm/s) | 14.7 mm/s | 0 mm/s | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 20816-1:2016 Table C.1 | Every range end is a rung of the printed ladder | 6/6 range ends on the printed ladder | 6/6 range ends on the printed ladder | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 20816-1:2016 Figure 9 | Criterion is flat between the corner frequencies, worst deviation, mm/s | 0 mm/s | 0 mm/s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 20816-1:2016 Figure 9 | Constant-displacement slope below the lower corner, dB per octave | 6.0205999132796 dB | 6.0205999132796 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 20816-1:2016 Figure 9 | Constant-acceleration slope above the upper corner, dB per octave | 6.0205999132796 dB | 6.0205999132796 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 20816-1:2016 Figure 9 | Criterion is flat between the corner frequencies, worst deviation, mm/s | 0 mm/s | 0 mm/s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 20816-1:2016 Figure 9 | Constant-displacement slope below the lower corner, dB per octave | 6.0205999132796 dB | 6.0205999132796 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 20816-1:2016 Figure 9 | Constant-acceleration slope above the upper corner, dB per octave | 6.0205999132796 dB | 6.0205999132796 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 10816-3:2009 Table A.1 | Zone boundaries, group 1 on rigid supports, displacement, worst deviation | 0 µm (+/-0 µm) | 0 µm | 0 µm | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 10816-3:2009 Table A.1 | Zone boundaries, group 1 on rigid supports, velocity, worst deviation | 0 mm/s (+/-0 mm/s) | 0 mm/s | 0 mm/s | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 10816-3:2009 Table A.1 | Zone boundaries, group 1 on flexible supports, displacement, worst deviation | 0 µm (+/-0 µm) | 0 µm | 0 µm | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -1177,10 +1177,10 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 10816-3:2009 Table A.2 | Zone boundaries, group 2 on flexible supports, displacement, worst deviation | 0 µm (+/-0 µm) | 0 µm | 0 µm | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 10816-3:2009 Table A.2 | Zone boundaries, group 2 on flexible supports, velocity, worst deviation | 0 mm/s (+/-0 mm/s) | 0 mm/s | 0 mm/s | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 10816-3:2009 5.2.3 | The more restrictive of the two quantities decides the zone | 2.5 ... 3.5 | 3 | 0 | 0 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 10816-3:2009 5.4.1 | ALARM above a baseline, as a fraction of the zone B/C boundary | 0.25 | 0.25 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10816-3:2009 5.4.1 | ALARM ceiling, as a multiple of the zone B/C boundary | 1.25 | 1.25 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10816-3:2009 5.4.2 | TRIP ceiling, as a multiple of the zone C/D boundary | 1.25 | 1.25 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10816-3:2009 5.3 | Threshold of a significant change, as a fraction of the zone B/C boundary | 0.25 | 0.25 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10816-3:2009 5.4.1 | ALARM above a baseline, as a fraction of the zone B/C boundary | 0.25 | 0.25 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10816-3:2009 5.4.1 | ALARM ceiling, as a multiple of the zone B/C boundary | 1.25 | 1.25 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10816-3:2009 5.4.2 | TRIP ceiling, as a multiple of the zone C/D boundary | 1.25 | 1.25 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10816-3:2009 5.3 | Threshold of a significant change, as a fraction of the zone B/C boundary | 0.25 | 0.25 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 20816-9:2020 Table 2 | Gear-unit displacement zone boundaries at a rating of 31.5, worst deviation | 0 µm (+/-0 µm) | 0 µm | 0 µm | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 20816-9:2020 Table 2 | Gear-unit displacement zone boundaries at a rating of 50, worst deviation | 0 µm (+/-0 µm) | 0 µm | 0 µm | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 20816-9:2020 Table 2 | Gear-unit displacement zone boundaries at a rating of 80, worst deviation | 0 µm (+/-0 µm) | 0 µm | 0 µm | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -1212,10 +1212,10 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 20816-9:2020 Table 5 | Gear-unit ratings for class IV, subclass a, worst deviation | 0 (+/-0) | 0 | 0 | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 20816-9:2020 Table 5 | Gear-unit ratings for class IV, subclass b, low power, worst deviation | 0 (+/-0) | 0 | 0 | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 20816-9:2020 Table 5 | Gear-unit ratings for class IV, subclass b, high power, worst deviation | 0 (+/-0) | 0 | 0 | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 20816-9:2020 Figure A.1 | Fall of the displacement rating curve a decade above its corner, dB | 10 dB | 10 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 20816-9:2020 Figure A.1 | Displacement rating curve below its corner, worst deviation from DR, µm | 0 µm | 0 µm | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 20816-9:2020 Figure A.2 | Fall of the velocity rating curve a decade outside each corner, dB | 14 dB | 14 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 20816-9:2020 Figure A.2 | Velocity rating curve between its corners, worst deviation from VR, mm/s | 0 mm/s | 0 mm/s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 20816-9:2020 Figure A.1 | Fall of the displacement rating curve a decade above its corner, dB | 10 dB | 10 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 20816-9:2020 Figure A.1 | Displacement rating curve below its corner, worst deviation from DR, µm | 0 µm | 0 µm | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 20816-9:2020 Figure A.2 | Fall of the velocity rating curve a decade outside each corner, dB | 14 dB | 14 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 20816-9:2020 Figure A.2 | Velocity rating curve between its corners, worst deviation from VR, mm/s | 0 mm/s | 0 mm/s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 20816-9:2020 Table 4, note | Velocity rungs carried onto acceleration rungs at 280 Hz, worst error, dB | -2 ... 2 dB | 0.179 dB | 0.179 dB | 9 % | clause tolerance (ISO 20816-9:2020 Table 4, note) | ![Pass][cv-pass] Pass |
 
 </details>
@@ -1246,12 +1246,12 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | DIN 4150-3:1999-02 Table 2 | Short-term guideline vi on a buried pipeline, welded steel | 100 mm/s (+/-0 mm/s) | 100 mm/s | 0 mm/s | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | DIN 4150-3:1999-02 Table 2 | Short-term guideline vi on a buried pipeline, concrete and flanged metal | 80 mm/s (+/-0 mm/s) | 80 mm/s | 0 mm/s | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | DIN 4150-3:1999-02 Table 2 | Short-term guideline vi on a buried pipeline, masonry and plastic | 50 mm/s (+/-0 mm/s) | 50 mm/s | 0 mm/s | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| DIN 4150-3:1999-02 Clause 6.3 | Long-term reduction of the pipeline guideline values | 0.5 | 0.5 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| DIN 4150-3:1999-02 Clause 5.1 | Massive engineering structures, factor on the row 1 values | 2 | 2 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| DIN 4150-3:1999-02 Clause 6.3 | Long-term reduction of the pipeline guideline values | 0.5 | 0.5 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| DIN 4150-3:1999-02 Clause 5.1 | Massive engineering structures, factor on the row 1 values | 2 | 2 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | DIN 4150-3:1999-02 Clause 5.2 | Vertical guideline vz for a ceiling or floor, mm/s | 20 mm/s (+/-0 mm/s) | 20 mm/s | 0 mm/s | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| DIN 4150-3:1999-02 Bild 1 | Guideline vi inside a band, dwellings, 30 Hz | 10 mm/s | 10 mm/s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| DIN 4150-3:1999-02 Bild 1 | Guideline vi inside a band, commercial and industrial buildings, 75 Hz | 45 mm/s | 45 mm/s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| DIN 4150-3:1999-02 Clause 6.4 | Lowest horizontal natural frequency of a ten-storey building, Hz | 1 Hz | 1 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| DIN 4150-3:1999-02 Bild 1 | Guideline vi inside a band, dwellings, 30 Hz | 10 mm/s | 10 mm/s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| DIN 4150-3:1999-02 Bild 1 | Guideline vi inside a band, commercial and industrial buildings, 75 Hz | 45 mm/s | 45 mm/s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| DIN 4150-3:1999-02 Clause 6.4 | Lowest horizontal natural frequency of a ten-storey building, Hz | 1 Hz | 1 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1260,21 +1260,21 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| ISO 4866:2010 D.2 | Fundamental frequency of a 23 m building, f = 46/h, Hz | 2 Hz | 2 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 4866:2010 D.2 | Fundamental frequency of a 46 m building, f = 46/h, Hz | 1 Hz | 1 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 4866:2010 D.2 | Fundamental frequency of a 92 m building, f = 46/h, Hz | 0.5 Hz | 0.5 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 4866:2010 D.2 | The same fit as a period, T = 0.022 h, s | 1.1 s | 1.1 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 4866:2010 D.2 | Fundamental frequency of a ten-storey building, f = 10/n, Hz | 1 Hz | 1 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 4866:2010 Formula (D.1) | Fundamental period from the height form at k = 0.014, s | 0.7 s | 0.7 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 4866:2010 Formula (D.1) | Fundamental period from the height form at k = 0.03, s | 1.5 s | 1.5 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 4866:2010 Formula (D.2) | Fundamental period from the height_width form at k = 0.087, s | 1.16722748425489 s | 1.16722748425489 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 4866:2010 Formula (D.2) | Fundamental period from the height_width form at k = 0.109, s | 1.46238845728486 s | 1.46238845728486 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 4866:2010 Formula (D.3) | Fundamental period from the slenderness form at k = 0.06, s | 0.69713700231734 s | 0.69713700231734 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 4866:2010 Formula (D.3) | Fundamental period from the slenderness form at k = 0.08, s | 0.92951600308978 s | 0.92951600308978 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 4866:2010 D.2 | Upper end of the error band an empirical prediction carries, Hz | 3 Hz | 3 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 4866:2010 D.2 | Lower end of the error band an empirical prediction carries, Hz | 1 Hz | 1 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 4866:2010 D.4 | Lowest damping ratio measured on a building, % of critical | 0.5 % | 0.5 % | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 4866:2010 D.4 | Highest damping ratio measured on a building, % of critical | 2.1 % | 2.1 % | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 4866:2010 D.2 | Fundamental frequency of a 23 m building, f = 46/h, Hz | 2 Hz | 2 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 4866:2010 D.2 | Fundamental frequency of a 46 m building, f = 46/h, Hz | 1 Hz | 1 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 4866:2010 D.2 | Fundamental frequency of a 92 m building, f = 46/h, Hz | 0.5 Hz | 0.5 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 4866:2010 D.2 | The same fit as a period, T = 0.022 h, s | 1.1 s | 1.1 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 4866:2010 D.2 | Fundamental frequency of a ten-storey building, f = 10/n, Hz | 1 Hz | 1 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 4866:2010 Formula (D.1) | Fundamental period from the height form at k = 0.014, s | 0.7 s | 0.7 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 4866:2010 Formula (D.1) | Fundamental period from the height form at k = 0.03, s | 1.5 s | 1.5 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 4866:2010 Formula (D.2) | Fundamental period from the height_width form at k = 0.087, s | 1.16722748425489 s | 1.16722748425489 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 4866:2010 Formula (D.2) | Fundamental period from the height_width form at k = 0.109, s | 1.46238845728486 s | 1.46238845728486 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 4866:2010 Formula (D.3) | Fundamental period from the slenderness form at k = 0.06, s | 0.69713700231734 s | 0.69713700231734 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 4866:2010 Formula (D.3) | Fundamental period from the slenderness form at k = 0.08, s | 0.92951600308978 s | 0.92951600308978 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 4866:2010 D.2 | Upper end of the error band an empirical prediction carries, Hz | 3 Hz | 3 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 4866:2010 D.2 | Lower end of the error band an empirical prediction carries, Hz | 1 Hz | 1 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 4866:2010 D.4 | Lowest damping ratio measured on a building, % of critical | 0.5 % | 0.5 % | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 4866:2010 D.4 | Highest damping ratio measured on a building, % of critical | 2.1 % | 2.1 % | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1283,12 +1283,12 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| DIN 45669-1:2010-09 5.2.3.2 | Band limitation at the lower corner 0.8 f_u, magnitude | 0.7071067797384 | 0.7071067797384 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| DIN 45669-1:2010-09 5.2.3.2 | Band limitation at the upper corner f_o / 0.8, magnitude | 0.7071067797384 | 0.7071067797384 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| DIN 45669-1:2010-09 5.2.3.2 | KB weighting at its own corner 5.6 Hz, relative to the band limitation | 0.7071067811865 | 0.7071067811865 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| DIN 45669-1:2010-09 Table 2 | Lower limit of F(f) inside the band, % | 10 % | 10 % | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| DIN 45669-1:2010-09 Table 2 | Lower limit of F(f) in the skirt, % | 20 % | 20 % | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| DIN 45669-1:2010-09 Table 3 | Upper limit of F(f) outside the band, % | 20 % | 20 % | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| DIN 45669-1:2010-09 5.2.3.2 | Band limitation at the lower corner 0.8 f_u, magnitude | 0.7071067797384 | 0.7071067797384 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| DIN 45669-1:2010-09 5.2.3.2 | Band limitation at the upper corner f_o / 0.8, magnitude | 0.7071067797384 | 0.7071067797384 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| DIN 45669-1:2010-09 5.2.3.2 | KB weighting at its own corner 5.6 Hz, relative to the band limitation | 0.7071067811865 | 0.7071067811865 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| DIN 45669-1:2010-09 Table 2 | Lower limit of F(f) inside the band, % | 10 % | 10 % | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| DIN 45669-1:2010-09 Table 2 | Lower limit of F(f) in the skirt, % | 20 % | 20 % | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| DIN 45669-1:2010-09 Table 3 | Upper limit of F(f) outside the band, % | 20 % | 20 % | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | DIN 45669-1:2010-09 Table 9 | KB_F of a 1 mm/s sine at 1 Hz | 0.1025 ... 0.1035 | 0.1027 | -0.000337 | 67 % | printed digit | ![Pass][cv-pass] Pass |
 | DIN 45669-1:2010-09 Table 9 | KB_Fmax of a 1 mm/s sine at 1 Hz | 0.1295 ... 0.1305 | 0.1298 | -0.0002 | 40 % | printed digit | ![Pass][cv-pass] Pass |
 | DIN 45669-1:2010-09 Table 9 | KB_F of a 1 mm/s sine at 5.6 Hz | 0.4985 ... 0.4995 (0.499 (+/-0.0005; printed 0.500, see ERRATA)) | 0.4995 | 0.000494 | 99 % | printed digit | ![Pass][cv-pass] Pass |
@@ -1309,12 +1309,12 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | DIN 45669-1 Ber 1:2012-12 Table 8 | KB_Fmax of an 80 Hz burst train, 50 ms, % of continuous | 54.72 ... 60.48 % | 57.59 % | -0.01 % | 0 % | clause tolerance (DIN 45669-1 Ber 1:2012-12 Table 8) | ![Pass][cv-pass] Pass |
 | DIN 45669-1 Ber 1:2012-12 Table 8 | KB_Fmax of an 80 Hz burst train, 25 ms, % of continuous | 40.56 ... 44.84 % | 42.886 % | 0.186 % | 9 % | clause tolerance (DIN 45669-1 Ber 1:2012-12 Table 8) | ![Pass][cv-pass] Pass |
 | DIN 45669-1 Ber 1:2012-12 Table 8 | KB_Fmax of an 80 Hz burst train, 12.5 ms, % of continuous | 29.36 ... 32.44 % | 31.427 % | 0.527 % | 34 % | clause tolerance (DIN 45669-1 Ber 1:2012-12 Table 8) | ![Pass][cv-pass] Pass |
-| DIN 45669-1:2010-09 Annex E, Table E.1 | Assessment weighting H_vB, commercial, at 50 Hz | 0.5 | 0.5 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| DIN 45669-1:2010-09 Annex E, Table E.1 | Assessment weighting H_vB, commercial, at 100 Hz | 0.4 | 0.4 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| DIN 45669-1:2010-09 Annex E, Table E.1 | Assessment weighting H_vB, residential, at 50 Hz | 0.3333333333333 | 0.3333333333333 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| DIN 45669-1:2010-09 Annex E, Table E.1 | Assessment weighting H_vB, residential, at 100 Hz | 0.25 | 0.25 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| DIN 45669-1:2010-09 Annex E, Table E.1 | Assessment weighting H_vB, sensitive, at 50 Hz | 0.375 | 0.375 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| DIN 45669-1:2010-09 Annex E, Table E.1 | Assessment weighting H_vB, sensitive, at 100 Hz | 0.3 | 0.3 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| DIN 45669-1:2010-09 Annex E, Table E.1 | Assessment weighting H_vB, commercial, at 50 Hz | 0.5 | 0.5 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| DIN 45669-1:2010-09 Annex E, Table E.1 | Assessment weighting H_vB, commercial, at 100 Hz | 0.4 | 0.4 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| DIN 45669-1:2010-09 Annex E, Table E.1 | Assessment weighting H_vB, residential, at 50 Hz | 0.3333333333333 | 0.3333333333333 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| DIN 45669-1:2010-09 Annex E, Table E.1 | Assessment weighting H_vB, residential, at 100 Hz | 0.25 | 0.25 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| DIN 45669-1:2010-09 Annex E, Table E.1 | Assessment weighting H_vB, sensitive, at 50 Hz | 0.375 | 0.375 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| DIN 45669-1:2010-09 Annex E, Table E.1 | Assessment weighting H_vB, sensitive, at 100 Hz | 0.3 | 0.3 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | DIN 45669-1:2010-09 Annex E, Table E.2 | Guideline assessment velocity, commercial, mm/s | 20 mm/s (+/-0 mm/s) | 20 mm/s | 0 mm/s | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | DIN 45669-1:2010-09 Annex E, Table E.2 | Guideline assessment velocity, residential, mm/s | 5 mm/s (+/-0 mm/s) | 5 mm/s | 0 mm/s | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | DIN 45669-1:2010-09 Annex E, Table E.2 | Guideline assessment velocity, sensitive, mm/s | 3 mm/s (+/-0 mm/s) | 3 mm/s | 0 mm/s | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -1326,7 +1326,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| DIN 45672-2:1995-07 7.3.2 | Block length at 1.25 Hz resolution, s | 0.8 s | 0.8 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| DIN 45672-2:1995-07 7.3.2 | Block length at 1.25 Hz resolution, s | 0.8 s | 0.8 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | DIN 45672-2:1995-07 7.1 | Relative bandwidth of a third octave, % | 22.5 ... 23.5 % | 23.0768 % | 0.0768 % | 15 % | printed digit | ![Pass][cv-pass] Pass |
 | DIN 45672-2:1995-07 Clause 4 | Shortfall of the running mean square after 2 tau, % | 13.5 ... 14.5 % | 13.53 % | -0.466 % | 93 % | printed digit | ![Pass][cv-pass] Pass |
 | DIN 45672-2:1995-07 Clause 4 | Shortfall of the running mean square after 4 tau, % | 1.5 ... 2.5 % | 1.83 % | -0.168 % | 34 % | printed digit | ![Pass][cv-pass] Pass |
@@ -1397,17 +1397,17 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | E DIN 45672-3:2023-02 Annex C, Table C.1 | L_v at 20 Hz by Formula (1) | 75.45 ... 75.75 dB | 75.6 dB | 0 dB | 0 % | propagated from 3 rounded terms | ![Pass][cv-pass] Pass |
 | E DIN 45672-3:2023-02 Annex C, Table C.1 | L_v at 63 Hz by Formula (1) | 61.25 ... 61.55 dB | 61.4 dB | 0 dB | 0 % | propagated from 3 rounded terms | ![Pass][cv-pass] Pass |
 | E DIN 45672-3:2023-02 Annex C, Table C.1 | L_v at 250 Hz by Formula (1) | 20.65 ... 20.95 dB | 20.8 dB | 0 dB | 0 % | propagated from 3 rounded terms | ![Pass][cv-pass] Pass |
-| E DIN 45672-3:2023-02 Table 2 | KB weighting at 4 Hz | -4.7 dB | -4.7 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| E DIN 45672-3:2023-02 Table 2 | KB weighting at 8 Hz | -1.7 dB | -1.7 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| E DIN 45672-3:2023-02 Table 2 | KB weighting at 20 Hz | -0.3 dB | -0.3 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| E DIN 45672-3:2023-02 Table 2 | KB weighting at 63 Hz | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| E DIN 45672-3:2023-02 Annex A | Table A.1, concrete floor at 8 Hz, the band at 8 Hz | 15 dB | 15 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| E DIN 45672-3:2023-02 Annex A | Table A.1, concrete floor at 20 Hz, the band at 20 Hz | 13.12 dB | 13.12 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| E DIN 45672-3:2023-02 Annex A | Table A.2, timber floor at 8 Hz, the band at 4 Hz | 5.14 dB | 5.14 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| E DIN 45672-3:2023-02 Annex A | Table A.3, ground to a basement, the mean at 31.5 Hz | -9.3 dB | -9.3 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| E DIN 45672-3:2023-02 Annex A | Table A.4, ground to a ground floor, the mean at 12.5 Hz | -1.9 dB | -1.9 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| E DIN 45672-3:2023-02 Annex A | Table A.5, foundation to a concrete floor, the mean at its natural frequency | 17.26 dB | 17.26 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| E DIN 45672-3:2023-02 Annex A | Table A.6, foundation to a timber floor, the mean at its natural frequency | 21.93 dB | 21.93 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| E DIN 45672-3:2023-02 Table 2 | KB weighting at 4 Hz | -4.7 dB | -4.7 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| E DIN 45672-3:2023-02 Table 2 | KB weighting at 8 Hz | -1.7 dB | -1.7 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| E DIN 45672-3:2023-02 Table 2 | KB weighting at 20 Hz | -0.3 dB | -0.3 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| E DIN 45672-3:2023-02 Table 2 | KB weighting at 63 Hz | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| E DIN 45672-3:2023-02 Annex A | Table A.1, concrete floor at 8 Hz, the band at 8 Hz | 15 dB | 15 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| E DIN 45672-3:2023-02 Annex A | Table A.1, concrete floor at 20 Hz, the band at 20 Hz | 13.12 dB | 13.12 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| E DIN 45672-3:2023-02 Annex A | Table A.2, timber floor at 8 Hz, the band at 4 Hz | 5.14 dB | 5.14 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| E DIN 45672-3:2023-02 Annex A | Table A.3, ground to a basement, the mean at 31.5 Hz | -9.3 dB | -9.3 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| E DIN 45672-3:2023-02 Annex A | Table A.4, ground to a ground floor, the mean at 12.5 Hz | -1.9 dB | -1.9 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| E DIN 45672-3:2023-02 Annex A | Table A.5, foundation to a concrete floor, the mean at its natural frequency | 17.26 dB | 17.26 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| E DIN 45672-3:2023-02 Annex A | Table A.6, foundation to a timber floor, the mean at its natural frequency | 21.93 dB | 21.93 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1444,13 +1444,13 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| ANSI S3.5-1997 Table 3 | Band-importance function normalisation | 1 | 1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ASA WG S3-79 SII.C (clause 5.4) | Equivalent masking spectrum level at 200 Hz | -1.664716881974348 | -1.664716881974348 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ANSI S3.5-1997 clause 5.6 | Equivalent disturbance in quiet at 5000 Hz | -23.6 dB | -23.6 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ANSI S3.5-1997 Table 3 | Band-importance function normalisation | 1 | 1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ASA WG S3-79 SII.C (clause 5.4) | Equivalent masking spectrum level at 200 Hz | -1.664716881974348 | -1.664716881974348 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ANSI S3.5-1997 clause 5.6 | Equivalent disturbance in quiet at 5000 Hz | -23.6 dB | -23.6 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ASA WG S3-79 SII.C (clause 6) | SII, noise 30 dB plus hearing loss 40 dB | 0.21845393285 ... 0.21845393295 | 0.21845393287 | -0.0000000000305 | 61 % | reference implementation (SII.C of ASA WG S3-79, printed to 10 decimals) | ![Pass][cv-pass] Pass |
 | ANSI S3.5-1997 Annex C.2 | Worked example (SII.C / R CRAN, errata applied) | 0.85137486185 ... 0.85137486195 | 0.85137486187 | -0.000000000025 | 50 % | reference implementation (SII.C of ASA WG S3-79, printed to 10 decimals) | ![Pass][cv-pass] Pass |
 | ANSI S3.5-1997 Table C.2 (errata) | Masking Zi at 200 Hz, corrected worksheet | 34.655 ... 34.665 dB | 34.658 dB | -0.00235 dB | 47 % | printed digit | ![Pass][cv-pass] Pass |
-| ASA WG S3-79 SII.C (clause 6) | SII, standard speech in quiet, normal hearing | 0.99582517 | 0.99582517 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ASA WG S3-79 SII.C (clause 6) | SII, standard speech in quiet, normal hearing | 0.99582517 | 0.99582517 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ASA WG S3-79 TO.TST | Official one-third-octave test case | 0.4445 ... 0.4455 | 0.4454 | 0.000391 | 78 % | printed digit | ![Pass][cv-pass] Pass |
 | ASA WG S3-79 TO_1.TST | Official test case, alternative importance | 0.4375 ... 0.4385 | 0.4382 | 0.000218 | 44 % | printed digit | ![Pass][cv-pass] Pass |
 | ASA WG S3-79 CB.TST | Official critical-band test case | 0.2725 ... 0.2735 | 0.2729 | -0.000065 | 13 % | printed digit | ![Pass][cv-pass] Pass |
@@ -1459,15 +1459,15 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ASA WG S3-79 ECB_1.TST | Equally contributing, alternative importance | 0.4095 ... 0.4105 | 0.4105 | 0.000474 | 95 % | printed digit | ![Pass][cv-pass] Pass |
 | ASA WG S3-79 OCTAVE.TST | Official octave-band test case | 0.4905 ... 0.4915 | 0.491 | -0.000037 | 7 % | printed digit | ![Pass][cv-pass] Pass |
 | ASA WG S3-79 OCTAVE_1.TST | Octave band, alternative importance | 0.3225 ... 0.3235 | 0.3229 | -0.000063 | 13 % | printed digit | ![Pass][cv-pass] Pass |
-| ANSI S3.5-1997 Annex C.1 | Octave-band worked example (SII.C) | 0.50395550625 | 0.50395550625 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ANSI S3.5-1997 Annex C.1 | Octave-band worked example (SII.C) | 0.50395550625 | 0.50395550625 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ANSI S3.5-1997 Table C.1 (errata) | Level distortion Li, row i = 5 | 0.995 ... 1.005 | 0.996 | -0.00419 | 84 % | printed digit | ![Pass][cv-pass] Pass |
-| ANSI S3.5-1997 Table 1 | Critical-band importance normalisation | 1 | 1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ANSI S3.5-1997 Table 2 | Equally-contributing importance, 17 x 0.0588 | 0.9996 | 0.9996 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ANSI S3.5-1997 Table 4 | Octave-band importance normalisation | 1 | 1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ANSI S3.5-1997 Table 4 | Octave-band Ui and Xi equal Table 3's | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ANSI S3.5-1997 Table 1 | Critical-band table, all 21 rows | 0 | 0 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ASA WG S3-79 SII.C (clause 6) | Flat-input cases, all four procedures | 0 | 0 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ANSI S3.5-1997 Table 3 | Loud-effort speech spectrum level at 1 kHz | 42.16 dB | 42.16 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ANSI S3.5-1997 Table 1 | Critical-band importance normalisation | 1 | 1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ANSI S3.5-1997 Table 2 | Equally-contributing importance, 17 x 0.0588 | 0.9996 | 0.9996 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ANSI S3.5-1997 Table 4 | Octave-band importance normalisation | 1 | 1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ANSI S3.5-1997 Table 4 | Octave-band Ui and Xi equal Table 3's | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ANSI S3.5-1997 Table 1 | Critical-band table, all 21 rows | 0 | 0 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ASA WG S3-79 SII.C (clause 6) | Flat-input cases, all four procedures | 0 | 0 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ANSI S3.5-1997 Table 3 | Loud-effort speech spectrum level at 1 kHz | 42.16 dB | 42.16 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1476,8 +1476,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| Taal et al. 2011 (Eq. 6, degenerate) | STOI of a signal against itself = 1 (perfect correlation) | 1 | 1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Jensen & Taal 2016 (Eq. 8, degenerate) | ESTOI of a signal against itself = 1 (perfect spectral correlation) | 1 | 1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Taal et al. 2011 (Eq. 6, degenerate) | STOI of a signal against itself = 1 (perfect correlation) | 1 | 1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Jensen & Taal 2016 (Eq. 8, degenerate) | ESTOI of a signal against itself = 1 (perfect spectral correlation) | 1 | 1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Taal et al. 2011 (monotonicity with SNR) | STOI rises from -15 dB to +25 dB SNR speech-shaped noise | STOI(+25 dB) - STOI(-15 dB) > 0.2 | 0.462 (0.389 -> 0.851) | 0 | - | record, exact | ![Pass][cv-pass] Pass |
 
 </details>
@@ -1487,8 +1487,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| NT ACOU 112:2002 Formula 1 | Predicted prominence, OR=1000 dB/s, LD=30 dB | 11.9542 | 11.9542 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| NT ACOU 112:2002 Formula 2 | Adjustment KI to LAeq at prominence P=10 | 9 dB | 9 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| NT ACOU 112:2002 Formula 1 | Predicted prominence, OR=1000 dB/s, LD=30 dB | 11.9542 | 11.9542 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| NT ACOU 112:2002 Formula 2 | Adjustment KI to LAeq at prominence P=10 | 9 dB | 9 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1497,8 +1497,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| ISO/PAS 1996-3:2022 3.5 | Onset rate of a 30 dB ramp over 0.30 s | 100 dB/s | 100 dB/s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO/PAS 1996-3:2022 Formula 3 | Adjustment KI of the ramp onset | 7.1176 dB | 7.1176 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO/PAS 1996-3:2022 3.5 | Onset rate of a 30 dB ramp over 0.30 s | 100 dB/s | 100 dB/s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO/PAS 1996-3:2022 Formula 3 | Adjustment KI of the ramp onset | 7.1176 dB | 7.1176 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1507,9 +1507,9 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| ANSI S12.2-2019 Table 1 | NC-40 curve, tangency self-consistency | 40 | 40 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ANSI S12.2-2019 Table D.1 | RC-31 Mark II curve, 63 Hz level | 51 | 51 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ANSI S12.2-2019 clause D.4 | RC-35 curve, mid-frequency average LMF | 35 | 35 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ANSI S12.2-2019 Table 1 | NC-40 curve, tangency self-consistency | 40 | 40 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ANSI S12.2-2019 Table D.1 | RC-31 Mark II curve, 63 Hz level | 51 | 51 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ANSI S12.2-2019 clause D.4 | RC-35 curve, mid-frequency average LMF | 35 | 35 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1520,10 +1520,10 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
 | ISO 7029:2017 Table 1, Annex B, B.2 step 2 | Median threshold, male age 60 at 4 kHz | 20.205 ... 20.215 dB | 20.208 dB | -0.00153 dB | 31 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 7029:2017 Table 2, Annex B, B.2 step 4 | Upper spread su, male age 60 at 4 kHz | 18.215 ... 18.225 dB | 18.219 dB | -0.00125 dB | 25 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 389-7:2005 Table 1 | Free-field reference threshold at 1 kHz | 2.4 dB | 2.4 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 389-7:2005 Table 1 | Free-field reference threshold at 1 kHz | 2.4 dB | 2.4 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 389-1:1998 Table 1 (coupler, IEC 60303) | RETSPL of the two named earphones at 1 kHz, and the TDH 39 at 125 Hz | DT 48, 1 kHz = 8 dB; TDH 39, 1 kHz = 7 dB; TDH 39, 125 Hz = 45 dB | DT 48, 1 kHz = 8 dB; TDH 39, 1 kHz = 7 dB; TDH 39, 125 Hz = 45 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 389-1:1998 Table 2 (artificial ear, IEC 60318) | RETSPL of any other supra-aural earphone at 6.3 kHz | 21 dB | 21 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 389-1:1998 Clause 3.7 (hearing level against the audiometric zero) | 40 dB HL at 4 kHz on a TDH 39 is the reference level plus 40 dB | 49.5 dB | 49.5 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 389-1:1998 Table 2 (artificial ear, IEC 60318) | RETSPL of any other supra-aural earphone at 6.3 kHz | 21 dB | 21 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 389-1:1998 Clause 3.7 (hearing level against the audiometric zero) | 40 dB HL at 4 kHz on a TDH 39 is the reference level plus 40 dB | 49.5 dB | 49.5 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1532,9 +1532,9 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| ISO/IEC Guide 98-3-1 clause 9.2 | Combined uncertainty, additive model | 2 | 2 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO/IEC Guide 98-3-1 clause 9.2 | Combined uncertainty, additive model | 2 | 2 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO/IEC Guide 98-3 Table G.2 | Coverage factor, p=0.99, v=16 | 2.915 ... 2.925 | 2.921 | 0.00078 | 16 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO/IEC Guide 98-3 Annex G.4 | Welch-Satterthwaite effective dof | 40 | 40 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO/IEC Guide 98-3 Annex G.4 | Welch-Satterthwaite effective dof | 40 | 40 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO/IEC Guide 98-3 Annex H.1 | End-gauge combined uncertainty uc, nm | 31.5 ... 32.5 nm | 31.711 nm | -0.289 nm | 58 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO/IEC Guide 98-3 Annex H.1 | End-gauge expanded uncertainty U99, nm | 92.5 ... 93.5 nm | 92.62 nm | -0.38 nm | 76 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO/IEC Guide 98-3 Annex H.2 (Table H.3) | Correlated V/I/phi budget: uc(R), ohm | 0.0705 ... 0.0715 ohm | 0.0711 ohm | 0.000071 ohm | 14 % | printed digit | ![Pass][cv-pass] Pass |
@@ -1635,9 +1635,9 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 8253-1:2010 A.3.4 | Transducer standard uncertainty up to and above 4 kHz | -0.05 ... 0.05 dB (2.9 dB up to 4 kHz and 3.9 dB above, each +/-0.05 dB) | 2.9155 dB and 3.9051 dB | 0.0155 dB | 31 % (expected about 66.7 % for 2 cells) | worst of 2 cells | ![Pass][cv-pass] Pass |
 | ISO 8253-1:2010 Table A.2 | The four components, combined and expanded uncertainty, air conduction below 4 kHz, no masking | <= 1 of each cell's half unit (every value inside half a unit of its printed figure) | worst u2 delta_eq: 2.25462 against 2.3, 0.908 of its allowance | 0.908 | 91 % (expected about 85.7 % for 6 cells) | worst of 6 cells | ![Pass][cv-pass] Pass |
 | ISO 8253-1:2010 6.2.4.2 | Ascending method: three responses at one level out of five ascents | threshold = 30 dB | threshold = 30 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 8253-1:2010 6.2.4.3 | Bracketing method: mean of the two averages to the nearest 5 dB step | 33.333 dB | mean 33.333333 dB, threshold 35 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 8253-1:2010 6.3.5 | Automatic recording: first reversal and small excursions dropped, rounded up | 0 dB (peaks 30.5, valleys 20, mean 25.25 dB; threshold 26 dB) | peaks 30.5; valleys 20; mean 25.25 dB; threshold 26 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 8253-1:2010 7.5 | Sweep-frequency audiometry: three nearest peaks and valleys, rounded | 25.3 dB | mean 25.3 dB, threshold 25 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8253-1:2010 6.2.4.3 | Bracketing method: mean of the two averages to the nearest 5 dB step | 33.333 dB | mean 33.333333 dB, threshold 35 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8253-1:2010 6.3.5 | Automatic recording: first reversal and small excursions dropped, rounded up | 0 dB (peaks 30.5, valleys 20, mean 25.25 dB; threshold 26 dB) | peaks 30.5; valleys 20; mean 25.25 dB; threshold 26 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8253-1:2010 7.5 | Sweep-frequency audiometry: three nearest peaks and valleys, rounded | 25.3 dB | mean 25.3 dB, threshold 25 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 8253-1:2010 6.2.3.2, Step 3 | Repeat at 1 kHz: 5 dB or less agrees, 10 dB or more retests further | 4/4 repeats judged as Step 3 words it | 4/4 repeats judged as Step 3 words it | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 8253-1:2010 6.2.3.2 | Cross-hearing: a hearing level of 40 dB or more calls for caution | 3/3 levels judged as 6.2.3.2 words it | 3/3 levels judged as 6.2.3.2 words it | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 8253-1:2010 8.4 | Average vibrotactile threshold, mastoid and forehead placement | 250 Hz mastoid = 40 dB; 500 Hz mastoid = 60 dB; 1000 Hz mastoid = 70 dB; 250 Hz forehead = 30 dB; 500 Hz forehead = 50 dB; 1000 Hz forehead = 60 dB | 250 Hz mastoid = 40 dB; 500 Hz mastoid = 60 dB; 1000 Hz mastoid = 70 dB; 250 Hz forehead = 30 dB; 500 Hz forehead = 50 dB; 1000 Hz forehead = 60 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -1645,7 +1645,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 8253-2:2009 Table 2, footnote a | Derived from ISO 8253-1 for binaural listening; the cells equal Table 4 less 3 dB, an offset the library reads off the two tables | 50/50 cells equal to Table 4 less 3 dB | 50/50 cells equal to Table 4 less 3 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 8253-2:2009 Table B.1 | Increase at the nearer ear at 45 and 90 degrees, 125 Hz to 12.5 kHz | 48/48 cells of Table B.1 | 48/48 cells of Table B.1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 8253-2:2009 Table 1 | Allowable field variation by the microphone's front-to-random index | index 5 dB = 5 dB; index 4.5 dB = 4.5 dB; index 4 dB = 4 dB | index 5 dB = 5 dB; index 4.5 dB = 4.5 dB; index 4 dB = 4 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 8253-2:2009 5.2 c) and 5.4 c) | Axial level difference the inverse distance law gives at 1 m (closed form; the standard prints no value) | 0 dB (free 2.625578 dB, quasi-free 1.743004 dB) | free 2.625578 dB, quasi-free 1.743004 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 8253-2:2009 5.2 c) and 5.4 c) | Axial level difference the inverse distance law gives at 1 m (closed form; the standard prints no value) | 0 dB (free 2.625578 dB, quasi-free 1.743004 dB) | free 2.625578 dB, quasi-free 1.743004 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1682,19 +1682,19 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
 | ISO/TS 12913-3:2019 A.2, Table A.1 | Scale value of each of the five boxes of the four parts of Method A | 20/20 scale values of Table A.1 | 20/20 scale values of Table A.1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO/TS 12913-3:2019 Formulas (A.1) and (A.2) | Every attribute at one score puts the respondent at the origin | 0 | max \|P\|, \|E\| below 1e-12 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO/TS 12913-3:2019 Formulas (A.1) and (A.2) | Every attribute at one score puts the respondent at the origin | 0 | max \|P\|, \|E\| below 1e-12 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO/TS 12913-3:2019 A.3 | Range of the coordinates, 4 + sqrt(32), printed as 9.66 | 9.655 ... 9.665 | 9.6569 | -0.00315 | 63 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO/TS 12913-3:2019 A.3 | The four extremes of P and E divided by 4 + sqrt(32) are plus and minus 1 | 4/4 normalised extremes at plus or minus 1 | 4/4 normalised extremes at plus or minus 1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO/TS 12913-3:2019 Figure A.1, Formulas (A.1) and (A.2) | Each attribute raised alone moves the point along its own arrow of the figure | 8/8 attribute axes of Figure A.1 | 8/8 attribute axes of Figure A.1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO/TS 12913-3:2019 Formula (A.3) | Spearman's coefficient without ties is Pearson's coefficient of the ranks | 0.9300699301 | 0.9300699301 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO/TS 12913-3:2019 Formula (A.4) against scipy.stats.spearmanr | Spearman's coefficient with ties, on 93 real ordinal answers | -0.3898917508 | -0.3898917508 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO/TS 12913-3:2019 A.4 against scipy.stats.spearmanr | Probability value of Spearman's coefficient, Student t with n - 2 degrees of freedom | 0.00012214 | 0.00012214 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO/TS 12913-3:2019 Formulas (B.1) and (B.2) against scipy.stats.pearsonr | Pearson's coefficient with the covariance over n | -0.3898445719 | -0.3898445719 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO/TS 12913-3:2019 B.2 against scipy.stats.t.interval | Upper end of the 95 % confidence interval of a Method B mean | 3.5892088275 | 3.5892088275 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO/TS 12913-3:2019 Formula (A.3) | Spearman's coefficient without ties is Pearson's coefficient of the ranks | 0.9300699301 | 0.9300699301 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO/TS 12913-3:2019 Formula (A.4) against scipy.stats.spearmanr | Spearman's coefficient with ties, on 93 real ordinal answers | -0.3898917508 | -0.3898917508 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO/TS 12913-3:2019 A.4 against scipy.stats.spearmanr | Probability value of Spearman's coefficient, Student t with n - 2 degrees of freedom | 0.00012214 | 0.00012214 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO/TS 12913-3:2019 Formulas (B.1) and (B.2) against scipy.stats.pearsonr | Pearson's coefficient with the covariance over n | -0.3898445719 | -0.3898445719 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO/TS 12913-3:2019 B.2 against scipy.stats.t.interval | Upper end of the 95 % confidence interval of a Method B mean | 3.5892088275 | 3.5892088275 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO/TS 12913-3:2019 Table D.1 | Metrics of each parameter and the representative-value rule, as printed | 24/24 cells of Table D.1 | 24/24 cells of Table D.1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO/TS 12913-3:2019 D.2 | Representative LAeq,T of two ears 6 dB apart is the louder ear's | 77.3004 dB | 77.3004 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO/TS 12913-3:2019 D.2 | Representative LAeq,T of two ears 6 dB apart is the louder ear's | 77.3004 dB | 77.3004 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO/TS 12913-2:2018 Figures C.2 to C.6 | Response categories of the four parts of Method A, and the eight attributes | 33/33 printed strings of Annex C | 33/33 printed strings of Annex C | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO/TS 12913-2:2018 A.3 f) with ISO 532-1:2017 | Root mean cubed loudness Nrmc of an ear, by the formula of the NOTE | 18.245392 | 18.245392 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO/TS 12913-2:2018 A.3 f) with ISO 532-1:2017 | Root mean cubed loudness Nrmc of an ear, by the formula of the NOTE | 18.245392 | 18.245392 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1732,8 +1732,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| Fastl & Zwicker Eqs (16.2)-(16.4) | Psychoacoustic annoyance, worked (N5,S,F,R) tuple | 37.0476894579 | 37.0476894579 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Fastl & Zwicker Eq (10.2) | Fluctuation strength of AM broadband noise (60 dB, m=1, 4 Hz) | 3.6942675159 vacil | 3.6942675159 vacil | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Fastl & Zwicker Eqs (16.2)-(16.4) | Psychoacoustic annoyance, worked (N5,S,F,R) tuple | 37.0476894579 | 37.0476894579 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Fastl & Zwicker Eq (10.2) | Fluctuation strength of AM broadband noise (60 dB, m=1, 4 Hz) | 3.6942675159 vacil | 3.6942675159 vacil | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Fastl & Zwicker Ch. 10 / Osses et al. 2016 | Fluctuation-strength calibration: 1 kHz / 60 dB / m=1 / 4 Hz AM tone | 0.999999999 ... 1.000000001 vacil | 1 vacil | 0 vacil | 0 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 
 </details>
@@ -1743,25 +1743,25 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| IEC 60268-3:2013 (14.12.3.2) | THD (rel. total RMS, the R convention the clause defines) | 0.112853 | 0.112853 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Closed-form harmonic synthesis (THD_F convention) | THD (rel. fundamental, the widespread datasheet convention) | 0.113578 | 0.113578 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 60268-5:2003 (20.3/20.4) | Characteristic sensitivity level, 1 W into 8 ohm at 1 m (flat 90 dB) | 90 dB | 90 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 60268-5:2003 (21.2) | Effective frequency range = -10 dB crossings (50 Hz / 18 kHz) | 0 (50 Hz / 18000 Hz, max rel dev) | 50.000000 Hz / 18000.000000 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 60268-3:2013 (14.12.5) | 2nd-order harmonic distortion d2 (rel. total) | 0.099361 | 0.099361 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 60268-4:2014 (11.1/11.3) | Microphone sensitivity level, 12.5 mV/Pa -> 20 lg 0.0125 dB re 1 V/Pa | -38.0618 dB | -38.0618 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 60268-4:2014 (12.2) | Effective frequency range = +/-3 dB tolerance crossings (40 Hz / 18 kHz) | 0 (40 Hz / 18000 Hz, max rel dev) | 40.000000 Hz / 18000.000000 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-3:2013 (14.12.3.2) | THD (rel. total RMS, the R convention the clause defines) | 0.112853 | 0.112853 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Closed-form harmonic synthesis (THD_F convention) | THD (rel. fundamental, the widespread datasheet convention) | 0.113578 | 0.113578 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-5:2003 (20.3/20.4) | Characteristic sensitivity level, 1 W into 8 ohm at 1 m (flat 90 dB) | 90 dB | 90 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-5:2003 (21.2) | Effective frequency range = -10 dB crossings (50 Hz / 18 kHz) | 0 (50 Hz / 18000 Hz, max rel dev) | 50.000000 Hz / 18000.000000 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-3:2013 (14.12.5) | 2nd-order harmonic distortion d2 (rel. total) | 0.099361 | 0.099361 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-4:2014 (11.1/11.3) | Microphone sensitivity level, 12.5 mV/Pa -> 20 lg 0.0125 dB re 1 V/Pa | -38.0618 dB | -38.0618 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-4:2014 (12.2) | Effective frequency range = +/-3 dB tolerance crossings (40 Hz / 18 kHz) | 0 (40 Hz / 18000 Hz, max rel dev) | 40.000000 Hz / 18000.000000 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 60268-4:2014 (13.2.2) | Directivity index of the ideal cardioid, 10 lg 3 dB (11.2.2 a integral) | 4.77120385 ... 4.77122125 dB | 4.7712142 dB | 0.00000165 dB | 19 % | closed form, numerical tolerance of 8.7e-06 dB from the trapezoid rule on a 0.1 degree grid, (b - a) h^2 max\|f''\|/12 | ![Pass][cv-pass] Pass |
-| IEC 60268-4:2014 (17.2) | Equivalent noise level, 2.5 uV over 12.5 mV/Pa -> 200 uPa = 20 dB SPL | 20 dB SPL | 20 dB SPL | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 60268-3:2013 (14.12.7.2 g) | Modulation distortion d_m,2 (arithmetic sideband sum over U_2,f2) | 0.16 | 0.16 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 60268-3:2013 (14.12.7.2 h) | Modulation distortion d_m,3 (arithmetic sideband sum over U_2,f2) | 0.08 | 0.08 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-4:2014 (17.2) | Equivalent noise level, 2.5 uV over 12.5 mV/Pa -> 200 uPa = 20 dB SPL | 20 dB SPL | 20 dB SPL | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-3:2013 (14.12.7.2 g) | Modulation distortion d_m,2 (arithmetic sideband sum over U_2,f2) | 0.16 | 0.16 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-3:2013 (14.12.7.2 h) | Modulation distortion d_m,3 (arithmetic sideband sum over U_2,f2) | 0.08 | 0.08 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 60268-3:2013 (14.12.8.1 a) | Difference-frequency distortion d_d,2 (over U_2,ref = 2 U_2,f2) | 0.029999999999986 ... 0.030000000000014 | 0.03 | 0 | 0 % | closed form, numerical tolerance of 1.4e-14 from the rounding of the FFT, L eta of its norm with L = log2 N stages (Higham, Thm 24.2), carried to the bins | ![Pass][cv-pass] Pass |
 | IEC 60268-3:2013 (14.12.8.1 b) | Difference-frequency distortion d_d,3 (arithmetic product sum) | 0.039999999999973 ... 0.040000000000027 | 0.04 | 0 | 0 % | closed form, numerical tolerance of 2.7e-14 from the rounding of the FFT, L eta of its norm with L = log2 N stages (Higham, Thm 24.2), carried to the bins | ![Pass][cv-pass] Pass |
-| IEC 60268-3:2013 (14.12.10) | Total difference-frequency distortion (8 kHz / 11.95 kHz tones) | 0.03605551 | 0.03605551 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-3:2013 (14.12.10) | Total difference-frequency distortion (8 kHz / 11.95 kHz tones) | 0.03605551 | 0.03605551 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ITU-R BS.468-4 Table 1 | Weighting network response at the 6.3 kHz peak (14.12.11 network) | 12.15 ... 12.25 dB | 12.2167 dB | 0.0167 dB | 33 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 60268-3:2013 (14.12.9) | DIM of the 15 kHz / 3.15 kHz signal (Table 2, 9 products) | 0.168819430160940 ... 0.168819430161743 | 0.168819430161341 | 0 | 0 % | closed form, numerical tolerance of 4e-13 from the rounding of the FFT, L eta of its norm with L = log2 N stages (Higham, Thm 24.2), carried to the bins | ![Pass][cv-pass] Pass |
 | Bendat & Piersol, Random Data 4e | H1 recovers a known first-order IIR gain at 1 kHz | 0.8951191 ... 0.8956191 | 0.8954032 | 0.0000341 | 14 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 | Bendat & Piersol, Random Data 4e | Ordinary coherence = 1 for a noiseless LTI path | 0.9999 ... 1.0001 | 1 | 0 | 0 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
-| AES17-2015 (6.4.2 / 5.2.7) | Idle channel noise, 1 kHz -20 dBFS tone (CCIR-RMS -5.63 dB offset) | -25.63 dB | -25.63 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| AES17-2015 (6.4.2 / 5.2.7) | Idle channel noise, 1 kHz -20 dBFS tone (CCIR-RMS -5.63 dB offset) | -25.63 dB | -25.63 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | AES17-2015 (6.4.1) | Dynamic range, full-scale reference over a -40 dBFS residual at 2 kHz | 40.383675 ... 40.385675 dB | 40.384695 dB | 0.00002 dB | 2 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 
 </details>
@@ -1776,10 +1776,10 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Bendat & Piersol, Random Data 4e Eq. (8.163) | 95% chi-square confidence interval coverage (Monte Carlo) | 0.9192 ... 0.9808 | 0.94 | -0.01 | 32 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 | Bendat & Piersol, Random Data 4e Eqs. (9.55)/(6.39) | Coherent output spectrum of a known-SNR path: gamma^2 = SNR/(1+SNR) | 0.7061 ... 0.7321 | 0.7255 | 0.0064 | 49 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 | Closed-form power-law slope (10*lg(2) dB/octave per unit exponent) | Pink-noise PSD slope over 20 Hz - 20 kHz, dB/octave | -3.02530 ... -2.99530 dB/oct | -3.01165 dB/oct | -0.00135 dB/oct | 9 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
-| IEC 60268-1:1985 Clause A2.1 / Table AII | 5 ms burst of 5 kHz tone at 48 kHz: gate RMS = A/sqrt(2) (integral periods) | 0.707107 | 0.707107 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Harris 1978 closed form (DFT-even Hann) | Hann window ENBW = n*sum(w^2)/sum(w)^2 = 3/2 exactly | 1.5 | 1.5 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Constant-power 1/n-octave kernel (closed form) | 1/3-octave smoothed line level = P*df/(f0*(2^(1/6)-2^(-1/6))) | 0.021592 | 0.021592 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Percival & Walden 1993, Table 382 | Slepian taper concentration lambda_14(31, 8/31), quadruple-precision table | 0.92943822082 | 0.92943822082 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-1:1985 Clause A2.1 / Table AII | 5 ms burst of 5 kHz tone at 48 kHz: gate RMS = A/sqrt(2) (integral periods) | 0.707107 | 0.707107 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Harris 1978 closed form (DFT-even Hann) | Hann window ENBW = n*sum(w^2)/sum(w)^2 = 3/2 exactly | 1.5 | 1.5 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Constant-power 1/n-octave kernel (closed form) | 1/3-octave smoothed line level = P*df/(f0*(2^(1/6)-2^(-1/6))) | 0.021592 | 0.021592 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Percival & Walden 1993, Table 382 | Slepian taper concentration lambda_14(31, 8/31), quadruple-precision table | 0.92943822082 | 0.92943822082 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Percival & Walden 1993, Section 7.2 / Eq. (333) | Multitaper white-noise density = sigma^2/(fs/2), NW=4, K=7 tapers | 0.00093848 ... 0.00101465 | 0.00096286 | -0.0000137 | 36 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 | Percival & Walden 1993, Eq. (369a) tone calibration | Multitaper 'spectrum' scaling reads a sinusoid peak at A^2/2 | 4.49955 ... 4.50045 | 4.500003 | 0.000003 | 1 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 | Percival & Walden 1993, Eq. (370b) | Adaptive multitaper dof -> 2K on white noise (weights -> uniform) | 13.72 ... 14.28 | 13.9847 | -0.0153 | 5 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
@@ -1791,11 +1791,11 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| Bendat & Piersol, Random Data 4e Problem 7.2 / Eqs. (7.86)/(7.94) | Conditioned coherent output of the 2nd input abs(G2y.1)^2/G22.1 = 4/3 exactly | 1.333333333 | 1.333333333 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Bendat & Piersol, Random Data 4e Problem 7.2 / Eqs. (7.87)/(7.116) | Partial coherence gamma^2_2y.1 = 2/15 and multiple coherence = 0.7 | 0.7 | 0.7 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Bendat & Piersol, Random Data 4e Problem 7.2 / Eqs. (7.86)/(7.94) | Conditioned coherent output of the 2nd input abs(G2y.1)^2/G22.1 = 4/3 exactly | 1.333333333 | 1.333333333 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Bendat & Piersol, Random Data 4e Problem 7.2 / Eqs. (7.87)/(7.116) | Partial coherence gamma^2_2y.1 = 2/15 and multiple coherence = 0.7 | 0.7 | 0.7 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Bendat & Piersol, Random Data 4e Eq. (7.35) with Eqs. (6.40)/(6.41) | Multiple coherence of a known-SNR system: gamma^2_{y:x} = SNR/(1+SNR) | 0.8819 ... 0.8959 | 0.8913 | 0.00244 | 35 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 | Bendat & Piersol, Random Data 4e Eq. (7.117) | Uncorrelated inputs: multiple coherence = sum of ordinary coherences | -0.025 ... 0.025 | -0.00979 | -0.00979 | 39 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
-| Bendat & Piersol, Random Data 4e Eqs. (7.88)/(7.121) | Output-power decomposition Gyy = sum of Gvi + Gnn (exact) | 0 | 0 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Bendat & Piersol, Random Data 4e Eqs. (7.88)/(7.121) | Output-power decomposition Gyy = sum of Gvi + Gnn (exact) | 0 | 0 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1805,7 +1805,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
 | Bendat & Piersol, Random Data 4e Eq. (12.173) | Spectrogram of an on-bin tone reads its mean square A^2/2 in every column | 1.999999999999924 ... 2.000000000000076 | 2 | 0 | 0 % | closed form, numerical tolerance of 6.2e-14 from the rounding of each column's 1024-point FFT, L eta of its norm with L = log2 N stages (Higham, Thm 24.2), carried to the bin and doubled for its square | ![Pass][cv-pass] Pass |
-| Parseval + COLA identity (Hann taper, 75% overlap) | Time-integrated STFT power = time-domain energy of an interior burst | 0.236151 | 0.236151 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Parseval + COLA identity (Hann taper, 75% overlap) | Time-integrated STFT power = time-domain energy of an interior burst | 0.236151 | 0.236151 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Bendat & Piersol, Random Data 4e Eqs. (11.128)-(11.130) | Zoom FFT tone amplitude = demodulate-decimate-DFT chain | 0.699999999999232 ... 0.700000000000762 | 0.699999999999997 | 0 | 0 % | closed form, numerical tolerance of 7.6e-13 from the rounding of the two chains carried to the bin: the phase of the demodulation, u theta, a direct DFT, gamma_M, and the FFT, L eta of its norm (Higham, Thm 24.2) | ![Pass][cv-pass] Pass |
 
 </details>
@@ -1830,9 +1830,9 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| Havelock 2008 Ch. 27 Fig. 21 + Mercator series of ln(1+a*e^{-j*theta}) | Power-cepstrum height at the echo delay = reflection coefficient a | 0.4 | 0.4 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Havelock 2008 Ch. 87 Eq. (14): complex cepstrum, series term n = 2 | Second rahmonic of a reflection a = 0.4 equals -a^2/2 | -0.08 | -0.08 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Bendat & Piersol, Random Data 4e Sec. 13.3 (Fig. 13.11) | Envelope-spectrum line of an AM tone (A0 = 2, m = 0.35) at fm | 0.7 | 0.7 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Havelock 2008 Ch. 27 Fig. 21 + Mercator series of ln(1+a*e^{-j*theta}) | Power-cepstrum height at the echo delay = reflection coefficient a | 0.4 | 0.4 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Havelock 2008 Ch. 87 Eq. (14): complex cepstrum, series term n = 2 | Second rahmonic of a reflection a = 0.4 equals -a^2/2 | -0.08 | -0.08 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Bendat & Piersol, Random Data 4e Sec. 13.3 (Fig. 13.11) | Envelope-spectrum line of an AM tone (A0 = 2, m = 0.35) at fm | 0.7 | 0.7 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1841,10 +1841,10 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| McFadden 1987 Eq. 8 / Eq. 9: comb filter \|C(f)\| at a harmonic k/T | Comb-filter tooth height at a harmonic equals unity (any N) | 1 | 1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| McFadden 1987 Eq. 8: comb filter one quarter-order from a tooth, N = 2 | Comb-filter magnitude = 1/sqrt(2) at order 0.25 | 0.70710678 | 0.70710678 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| McFadden 1987 Sec. 4 (Fig. 5): node selection, tone at 32.05 orders | N = 20 places a comb node on 32.05 orders (\|C\| = 0), not the power-of-2 N = 32 | 0 | 0 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| McFadden 1987 Eq. 5: exact recovery, integer samples per period | Noiseless periodic waveform (M = 256) recovered to machine precision | 0 | 0 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| McFadden 1987 Eq. 8 / Eq. 9: comb filter \|C(f)\| at a harmonic k/T | Comb-filter tooth height at a harmonic equals unity (any N) | 1 | 1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| McFadden 1987 Eq. 8: comb filter one quarter-order from a tooth, N = 2 | Comb-filter magnitude = 1/sqrt(2) at order 0.25 | 0.70710678 | 0.70710678 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| McFadden 1987 Sec. 4 (Fig. 5): node selection, tone at 32.05 orders | N = 20 places a comb node on 32.05 orders (\|C\| = 0), not the power-of-2 N = 32 | 0 | 0 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| McFadden 1987 Eq. 5: exact recovery, integer samples per period | Noiseless periodic waveform (M = 256) recovered to machine precision | 0 | 0 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | McFadden 1987 Sec. 1: asynchronous-noise variance reduced by 1/N | Residual noise std of the average falls as sigma/sqrt(N), N = 64 | 0.1062 ... 0.1438 | 0.12414 | -0.00086 | 5 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 
 </details>
@@ -1870,12 +1870,12 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| ISO 18405:2017 / ISO 18406 Formula 7 | Sound pressure level of a synthetic tone, dB re 1 µPa | 123.0103 | 123.0103 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 18405:2017 / ISO 18406 Formulae 3-4 | Sound exposure level of a 2 s tone, dB re 1 µPa²·s | 120 | 120 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 18406:2017 (6.4.2.1.3) | Peak sound pressure level of a known waveform, dB re 1 µPa | 129.5424 | 129.5424 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 17208-1:2016 | Radiated noise level from RMS pressure and distance, dB re 1 µPa·m | 46.0206 | 46.0206 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 17208-2:2019 (Formula 3) | Lloyd's-mirror surface correction ΔL at a known k·d_s | -3.5211 | -3.5211 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 18406:2017 (Formulae 8-9) | Cumulative SEL of N identical strikes = SEL_ss + 10·lg(N) | 196.9897 | 196.9897 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 18405:2017 / ISO 18406 Formula 7 | Sound pressure level of a synthetic tone, dB re 1 µPa | 123.0103 | 123.0103 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 18405:2017 / ISO 18406 Formulae 3-4 | Sound exposure level of a 2 s tone, dB re 1 µPa²·s | 120 | 120 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 18406:2017 (6.4.2.1.3) | Peak sound pressure level of a known waveform, dB re 1 µPa | 129.5424 | 129.5424 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 17208-1:2016 | Radiated noise level from RMS pressure and distance, dB re 1 µPa·m | 46.0206 | 46.0206 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 17208-2:2019 (Formula 3) | Lloyd's-mirror surface correction ΔL at a known k·d_s | -3.5211 | -3.5211 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 18406:2017 (Formulae 8-9) | Cumulative SEL of N identical strikes = SEL_ss + 10·lg(N) | 196.9897 | 196.9897 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1887,17 +1887,17 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Mackenzie (1981) nine-term equation | Speed of sound at 25 °C, 35 ‰, 1000 m (canonical check value), m/s | 1550.7435 ... 1550.7445 m/s | 1550.744 m/s | 0.000027 m/s | 5 % | printed digit | ![Pass][cv-pass] Pass |
 | UNESCO/Chen-Millero vs Mackenzie | Sound-speed agreement at 10 °C, 35 ‰, 1000 m (cross-model), m/s | 1506.3475 ... 1506.3485 m/s | 1506.348 m/s | -0.000039 m/s | 8 % | printed digit | ![Pass][cv-pass] Pass |
 | Del Grosso (1974) vs Mackenzie | Sound-speed agreement at 10 °C, 35 ‰, 1000 m (cross-model), m/s | 1506.194 ... 1506.334 m/s | 1506.313 m/s | 0.0494 m/s | 71 % | clause tolerance (Mackenzie (1981) standard error 0.070 m/s) | ![Pass][cv-pass] Pass |
-| Spherical spreading 20·lg(R) | Geometrical spreading loss at R = 1000 m, dB | 60 dB | 60 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Thorp (1967) absorption | Volume absorption α at 10 kHz (cold deep water), dB/km | 1.1498 dB/km | 1.1498 dB/km | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Spherical spreading 20·lg(R) | Geometrical spreading loss at R = 1000 m, dB | 60 dB | 60 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Thorp (1967) absorption | Volume absorption α at 10 kHz (cold deep water), dB/km | 1.1498 dB/km | 1.1498 dB/km | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Ainslie-McColm (1998) vs Francois-Garrison (1982) | Absorption agreement at 10 kHz, 10 °C, 35 ‰, 0 m, pH 8, dB/km | 0.8664 ... 1.0589 dB/km | 0.9865 dB/km | 0.0239 dB/km | 25 % | clause tolerance (Ainslie-McColm (1998), its stated agreement with Francois-Garrison) | ![Pass][cv-pass] Pass |
 | Francois-Garrison (1982) Part II Table IV | Absorption α at 100 kHz, 10 °C, 35 ‰, 0 m, pH 8 (printed value), dB/km | 33.55 ... 33.65 dB/km | 33.63 dB/km | 0.0303 dB/km | 61 % | printed digit | ![Pass][cv-pass] Pass |
 | Del Grosso refit (Wong-Zhu 1995 Table IV) | c(t90 = 20 °C, S = 35, P = 500 bar) vs the printed check table, m/s | 1603.6785 ... 1603.6795 m/s | 1603.6794 m/s | 0.000444 m/s | 89 % | printed digit | ![Pass][cv-pass] Pass |
-| Wales-Heitmeyer (2002) ensemble spectrum | Merchant-ship source PSD at 100 Hz (printed equation), dB re 1 µPa²/Hz | 158.4504 dB | 158.4504 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Passive sonar equation (Urick/Etter) | Figure of merit SL − (NL − DI) − DT, dB | 85 dB | 85 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Seabed reflection (Rayleigh, normal incidence) | Bottom loss at 90° grazing, sand ρ=1900 c=1650 over water, dB | 9.0506 dB | 9.0506 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Wenz wind noise (rule of fives) | Wind spectrum level at 1 kHz, 5 kt (canonical anchor), dB re 1 µPa²/Hz | 51.0206 dB | 51.0206 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Mellen thermal noise | Thermal spectrum level at 50 kHz, 16.85 °C (physical), dB re 1 µPa²/Hz | 19.3426 dB | 19.3426 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| JOMOPANS-ECHO ship source level | Bulker V=13.5 kt L=211 m band level at 1 kHz (File S1 oracle), dB re 1 µPa m | 161.3937 dB | 161.3937 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Wales-Heitmeyer (2002) ensemble spectrum | Merchant-ship source PSD at 100 Hz (printed equation), dB re 1 µPa²/Hz | 158.4504 dB | 158.4504 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Passive sonar equation (Urick/Etter) | Figure of merit SL − (NL − DI) − DT, dB | 85 dB | 85 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Seabed reflection (Rayleigh, normal incidence) | Bottom loss at 90° grazing, sand ρ=1900 c=1650 over water, dB | 9.0506 dB | 9.0506 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Wenz wind noise (rule of fives) | Wind spectrum level at 1 kHz, 5 kt (canonical anchor), dB re 1 µPa²/Hz | 51.0206 dB | 51.0206 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Mellen thermal noise | Thermal spectrum level at 50 kHz, 16.85 °C (physical), dB re 1 µPa²/Hz | 19.3426 dB | 19.3426 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| JOMOPANS-ECHO ship source level | Bulker V=13.5 kt L=211 m band level at 1 kHz (File S1 oracle), dB re 1 µPa m | 161.3937 dB | 161.3937 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | UNESCO sound speed (EOS-80 canonical value) | SVEL(S = 40, T68 = 40 °C, P = 1000 bar) vs Fofonoff & Millard 1983, m/s | 1732.0165 ... 1732.0175 m/s | 1732.0175 m/s | 0.000484 m/s | 97 % | printed digit | ![Pass][cv-pass] Pass |
 | Medwin (1975) sound speed (Ainslie Eqs. 1.2-1.4) | ∂c/∂T at 10 °C, neglecting the bracketed terms, m/s per °C | 3.4999989 ... 3.5000011 m/s per °C | 3.5 m/s per °C | -0.00000001 m/s per °C | 1 % | closed form, numerical tolerance of 1.1e-06 m/s per °C from the central difference of step h = 1e-5, h^2 \|c'''\|/6, and machine rounding of the two speeds carried over 2h | ![Pass][cv-pass] Pass |
 
@@ -1922,7 +1922,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | NMFS (2018) Appendix D worked example | Weighting factor adjustment W(1 kHz) for high-frequency cetaceans, dB | -37.555 ... -37.545 dB | -37.5451 dB | 0.00493 dB | 99 % | printed digit | ![Pass][cv-pass] Pass |
 | NMFS (2024) v3.0 Table 5, otariid C | C recomputed as the peak of W(f) for the OW row (printed 1.37, corrected 1.36), dB | 1.355 ... 1.365 dB | 1.3643 dB | 0.00429 dB | 86 % | printed digit | ![Pass][cv-pass] Pass |
 | Ainslie (2010) Equation (11.159), orca audiogram | Hearing threshold at 50 kHz (third branch), dB re 1 µPa | 51.15 ... 51.25 dB | 51.199 dB | -0.0006 dB | 1 % | printed digit | ![Pass][cv-pass] Pass |
-| Ainslie (2010) §11.4.6, orca versus salmon | Noise-limited figure of merit (SL + TS − NL + AG − DT)/2, dB re m² | 51 dB | 51 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Ainslie (2010) §11.4.6, orca versus salmon | Noise-limited figure of merit (SL + TS − NL + AG − DT)/2, dB re m² | 51 dB | 51 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1934,7 +1934,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Normal modes vs ideal waveguide | Fundamental horizontal wavenumber kr1 at 20 Hz, 100 m (analytic), rad/m | 0.077662240749 ... 0.077662257149 rad/m | 0.077662257135 rad/m | 0.000000008186 rad/m | 100 % | closed form, numerical tolerance of 8.2e-09 rad/m from the three-point depth grid, (pi/D)^4 h^2/(24 kr1), and the eigensolver's rounding of the operator | ![Pass][cv-pass] Pass |
 | Normal modes vs image-source oracle | Absolute PL at 1 km in the ideal waveguide (converged image sum), dB | 48.23595 ... 48.23995 dB | 48.23853 dB | 0.00058 dB | 29 % | reference implementation (a converged image-source sum, at the truncation of the mode sum) | ![Pass][cv-pass] Pass |
 | Ray tracing vs linear gradient | Turning depth of a 10° ray, c = 1500 + 0.05z (circular arc), m | 462.79835537 ... 462.79835777 m | 462.7983561 m | -0.00000047 m | 39 % | closed form, numerical tolerance of 1.2e-06 m from the ray sampled every dr, its apex within dr/2 of a sample: the sagitta (dr/2)^2/(2R) of the circular arc | ![Pass][cv-pass] Pass |
-| Ray travel time vs iso-gradient closed form | Travel time of a 10° ray at 10 km, c = 1500 + 0.05z (Medwin & Clay Eq. 3.3.20), s | 6.625942 s | 6.625942 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Ray travel time vs iso-gradient closed form | Travel time of a 10° ray at 10 km, c = 1500 + 0.05z (Medwin & Clay Eq. 3.3.20), s | 6.625942 s | 6.625942 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Parabolic equation vs free field | PE propagation loss at 2 km, homogeneous medium (spherical spreading), dB | 66.0206122836 ... 66.0206122948 dB (20 lg r + 20 lg(e)/(4 k^2 r^2) = 66.020600 + 1.2376e-05 dB) | 66.0206122906 dB | 0.00000000137 dB | 24 % | closed form, numerical tolerance of 5.6e-09 dB from the grid convergence index of the parabolic equation's 8193-point depth grid against 16385 points (Fs = 3, order 2) | ![Pass][cv-pass] Pass |
 
 </details>
@@ -1947,7 +1947,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Ainslie (2010) Sect. 6.1.2.1, printed folio 267 | Line-array DI at broadside, high-frequency limit 10 log10(2L/lambda), dB | 23.01470248794 ... 23.01470248838 dB | 23.01470248816 dB | 0 dB | 0 % | closed form, numerical tolerance of 2.2e-10 dB from the rest of the long-array expansion after its terms in 1/x^3, 3/(4x^4) | ![Pass][cv-pass] Pass |
 | Ainslie (2010) Sect. 6.1.2.1, printed folio 267 | Line-array DI at endfire, where the footprint halves: 10 log10(4L/lambda), dB | 26.0228006295210 ... 26.0228006295494 dB | 26.0228006295352 dB | 0 dB | 0 % | closed form, numerical tolerance of 1.4e-11 dB from the rest of the long-array expansion after its terms in 1/x^3, 3/(4x^4) | ![Pass][cv-pass] Pass |
 | Ainslie (2010) Eqs. (6.54) and (6.58) | Unsteered DI of a line array at 2L/lambda = 20 against Eq. (6.58), Phi of Eq. (6.54) by quadrature | 13.054505150 ... 13.054505200 dB | 13.054505175 dB | 0 dB | 0 % | closed form, numerical tolerance of 2.5e-08 dB from quad's error on Phi, at its absolute target of 1e-14, carried to decibels | ![Pass][cv-pass] Pass |
-| Ainslie (2010) Eq. (11.22), printed folio 581 | Detection threshold at 50 % detection probability, p_fa = 1e-4, dB | 10.0947 dB | 10.0947 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Ainslie (2010) Eq. (11.22), printed folio 581 | Detection threshold at 50 % detection probability, p_fa = 1e-4, dB | 10.0947 dB | 10.0947 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -1956,22 +1956,22 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| ECAC Doc 29 noise fraction (half path) | Finite-segment correction ΔF for a perpendicular foot at the segment start, dB | -3.0103 dB | -3.0103 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ECAC Doc 29 single-event chain | SEL of a long level flyover vs the infinite-path limit LE∞ + ΔI − Λ, dB | 83.444 dB | 83.444 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ECAC Doc 29 noise fraction (half path) | Finite-segment correction ΔF for a perpendicular foot at the segment start, dB | -3.0103 dB | -3.0103 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ECAC Doc 29 single-event chain | SEL of a long level flyover vs the infinite-path limit LE∞ + ΔI − Λ, dB | 83.444 dB | 83.444 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ECAC Doc 29 impedance adjustment (standard atmosphere) | Acoustic-impedance adjustment of NPD data at 15 °C / 101.325 kPa (Eq. 4-6/4-7), dB | 0.0735 ... 0.0745 dB | 0.0741 dB | 0.000077 dB | 15 % | printed digit | ![Pass][cv-pass] Pass |
-| ECAC Doc 29 reference workbook (segment Λ) | Lateral attenuation of a climbing segment vs the ECAC Vol 3 Part 1 workbook, dB | 6.3769 dB | 6.3769 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ECAC Doc 29 reference workbook (segment Λ) | Lateral attenuation of a climbing segment vs the ECAC Vol 3 Part 1 workbook, dB | 6.3769 dB | 6.3769 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ECAC Doc 29 start-of-roll directivity (jet) | ΔSOR behind a takeoff ground-roll segment vs the Vol 3 Part 1 workbook, dB | 0.31961239524 ... 0.31961239526 dB | 0.31961239525 dB | 0 dB | 0 % | reference implementation (ECAC Doc 29 5th ed. Vol 3 Part 1 reference workbook, sheet B-2) | ![Pass][cv-pass] Pass |
 | ECAC Doc 29 start-of-roll directivity (turboprop) | ΔSOR behind a takeoff ground-roll segment (turboprop, Eq. 4-24b), dB | 1.09434433 ... 1.09434435 dB | 1.09434434 dB | 0.0000000001 dB | 1 % | reference implementation (ECAC Doc 29 5th ed. Vol 3 Part 1 reference workbook, sheet B-2) | ![Pass][cv-pass] Pass |
 | ECAC Doc 29 workbook event assembly (JETFDS/R03, behind SOR) | Energy sum of the reference per-segment SELs vs the B-1 event total, dB | 74.725 ... 74.735 dB | 74.7326 dB | 0.00264 dB | 53 % | printed digit | ![Pass][cv-pass] Pass |
-| SAE ARP 5534 low branch at the split (Eq. 7) | SAE-Method δ_B just below δ_t = 150 dB against Eq. 7 written out, dB | 123.953 dB | 123.953 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| SAE ARP 5534 high branch at the split (Eq. 8) | SAE-Method δ_B just above δ_t = 150 dB against Eq. 8 written out, dB | 123.95 dB | 123.95 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| EASA ANP database round-trip | Interpolated NPD level at a tabulated node vs the published ANP value, dB | 98.8 dB | 98.8 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ECAC Doc 29 NPD interpolation | Log-linear NPD level at the log-midpoint distance (Eq. 4-4), dB | 97 dB | 97 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| SAE ARP 5534 pure-tone coefficient (Eqs. 1-6) | Mid-band α at 1 kHz, 25 °C, 70 % RH, 101.325 kPa, dB/m | 0.006187 dB/m | 0.006187 dB/m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ICAO Annex 16 Vol. I App. 2 Table A2-3 | Perceived noisiness at SPL(b), 1 kHz band, in noys | 1 | 1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ICAO Doc 9501 ETM Vol. I Table 3-7 | Tone correction of the turbofan example, dB | 2 | 2 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| SAE ARP 5534 low branch at the split (Eq. 7) | SAE-Method δ_B just below δ_t = 150 dB against Eq. 7 written out, dB | 123.953 dB | 123.953 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| SAE ARP 5534 high branch at the split (Eq. 8) | SAE-Method δ_B just above δ_t = 150 dB against Eq. 8 written out, dB | 123.95 dB | 123.95 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| EASA ANP database round-trip | Interpolated NPD level at a tabulated node vs the published ANP value, dB | 98.8 dB | 98.8 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ECAC Doc 29 NPD interpolation | Log-linear NPD level at the log-midpoint distance (Eq. 4-4), dB | 97 dB | 97 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| SAE ARP 5534 pure-tone coefficient (Eqs. 1-6) | Mid-band α at 1 kHz, 25 °C, 70 % RH, 101.325 kPa, dB/m | 0.006187 dB/m | 0.006187 dB/m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ICAO Annex 16 Vol. I App. 2 Table A2-3 | Perceived noisiness at SPL(b), 1 kHz band, in noys | 1 | 1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ICAO Doc 9501 ETM Vol. I Table 3-7 | Tone correction of the turbofan example, dB | 2 | 2 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ICAO Doc 9501 ETM Vol. I Table 4-4 | Integrated-method reference EPNL, EPNdB | 92.618915 ... 92.618925 EPNdB | 92.618921 EPNdB | 0.00000142 EPNdB | 28 % | printed digit | ![Pass][cv-pass] Pass |
-| IEC 61265:1995 Table 1 | Directional-response tolerance at 4 kHz / 90°, dB | 2 dB | 2 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61265:1995 Table 1 | Directional-response tolerance at 4 kHz / 90°, dB | 2 dB | 2 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ECAC Doc 29 Appendix B take-off ground roll | Equivalent take-off distance of reference case 6 (Eq. B-15/B-16), ft | 4897.45 ... 4897.55 ft | 4897.54 ft | 0.0363 ft | 73 % | printed digit | ![Pass][cv-pass] Pass |
 | ECAC Doc 29 Appendix B approach thrust | Corrected net thrust at the top of reference case 2A (Eq. B-40/B-48), lb | 533.05 ... 533.15 lb | 533.14 lb | 0.0351 lb | 70 % | printed digit | ![Pass][cv-pass] Pass |
 | ECAC Doc 29 Appendix D Table D-2 | Spectral classes 103 and 205 corrected back to the source (Eq. D-1), cells | 48/48 cells of Table D-2 at source | 48/48 cells of Table D-2 at source | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -1993,19 +1993,19 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
 | ECAC Doc 32 atmospheric attenuation (Table 4) | ΔLa over a 1 km excess path at 1 kHz vs the NORAH2 guidance Table 4, dB | 6.25 ... 6.35 dB | 6.267 dB | -0.0329 dB | 66 % | printed digit | ![Pass][cv-pass] Pass |
-| ECAC Doc 32 spherical spreading | ΔLs at ten times the 60 m hemisphere reference distance (Eq. 24), dB | -20 dB | -20 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ECAC Doc 32 spherical spreading | ΔLs at ten times the 60 m hemisphere reference distance (Eq. 24), dB | -20 dB | -20 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ECAC Doc 32 ground effect (rigid limit) | ΔLg over a rigid surface at grazing incidence tends to +6 dB (Eq. 29), dB | 5.5 ... 6.5 dB | 6.002 dB | 0.002 dB | 0 % | printed digit | ![Pass][cv-pass] Pass |
 | ECAC Doc 32 propagation chain (NORAH2 prototype) | LA history of the R22 approach over hard ground vs the NORAH2 prototype, worst of the steps beyond 1.5 km, dB(A) | -0.082 ... 0.082 dBA (the printed LA at every step beyond 1.5 km) | worst step -0.0096 dB(A) over 1565 steps; mean +0.0012 dB(A), rms 0.0036 dB(A) | -0.0096 dBA | 12 % | reference implementation (NORAH2 prototype (EASA.2020.FC.06), LA printed to 0.01 dB) | ![Pass][cv-pass] Pass |
-| NORAH2 guidance §A.3.5 ring derivation (constant φ) | Hemisphere rim bin (φ, θ) = (+90°, 150°) vs the ring level at +150°, dB | 75 dB | 75 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| NORAH2 guidance §A.3.5 Table 3 (Approach 3 HOGE offset) | Out-of-ground-hover minus in-ground-hover level of a derived bin, dB | 12 dB | 12 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ECAC Doc 32 flight-condition interpolation (NORAH2 Eq. 8) | Distance-scaled triangle blend of three uniform hemispheres, hand-checked, dB | 97.036433576 dB | 97.036433576 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ECAC Doc 32 flight-path kinematics (Eq. 17) | Airspeed of a straight climbing track, 40 m/s ground speed at a 5° path angle, m/s | 40.152793502 m/s | 40.152793502 m/s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ECAC Doc 32 retarded time (Eq. 22) | Recorded-time delay at 100 m slant distance, r/c with c = 346.1 m/s, s | 0.2889338342 s | 0.2889338342 s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| NORAH2 guidance §A.3.5 ring derivation (constant φ) | Hemisphere rim bin (φ, θ) = (+90°, 150°) vs the ring level at +150°, dB | 75 dB | 75 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| NORAH2 guidance §A.3.5 Table 3 (Approach 3 HOGE offset) | Out-of-ground-hover minus in-ground-hover level of a derived bin, dB | 12 dB | 12 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ECAC Doc 32 flight-condition interpolation (NORAH2 Eq. 8) | Distance-scaled triangle blend of three uniform hemispheres, hand-checked, dB | 97.036433576 dB | 97.036433576 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ECAC Doc 32 flight-path kinematics (Eq. 17) | Airspeed of a straight climbing track, 40 m/s ground speed at a 5° path angle, m/s | 40.152793502 m/s | 40.152793502 m/s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ECAC Doc 32 retarded time (Eq. 22) | Recorded-time delay at 100 m slant distance, r/c with c = 346.1 m/s, s | 0.2889338342 s | 0.2889338342 s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ECAC Doc 32 single event (Eq. 27) | SEL − LASmax of a constant-speed level flyover, 10·lg(π·d/V) closed form, dB | 7.882 ... 8.082 dB | 7.942 dB | -0.04 dB | 40 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
-| NORAH2 guidance mean ground plane (Eq. 36-40) | Intercept of the plane fitted to a symmetric 20 m roofline, hand-checked, m | 10 m | 10 m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| NORAH2 guidance mean flow resistivity (Eq. 41) | Log-average of equal 1e4 and 1e6 Pa·s/m2 halves, hand-checked, Pa·s/m2 | 100000 Pa·s/m² | 100000 Pa·s/m² | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| NORAH2 guidance diffraction at grazing (Eq. 42) | Pure diffraction with the edge on the line of sight, 10·lg 3, dB | 4.7712125472 dB | 4.7712125472 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| NORAH2 guidance screening path difference (§A.4.5) | Rubber-band delta over a 40 m hill, hand-checked geometry, m | 4.2848 m | 4.2848 m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| NORAH2 guidance mean ground plane (Eq. 36-40) | Intercept of the plane fitted to a symmetric 20 m roofline, hand-checked, m | 10 m | 10 m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| NORAH2 guidance mean flow resistivity (Eq. 41) | Log-average of equal 1e4 and 1e6 Pa·s/m2 halves, hand-checked, Pa·s/m2 | 100000 Pa·s/m² | 100000 Pa·s/m² | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| NORAH2 guidance diffraction at grazing (Eq. 42) | Pure diffraction with the edge on the line of sight, 10·lg 3, dB | 4.7712125472 dB | 4.7712125472 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| NORAH2 guidance screening path difference (§A.4.5) | Rubber-band delta over a 40 m hill, hand-checked geometry, m | 4.2848 m | 4.2848 m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2028,9 +2028,9 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| IEC 61400-11:2012 Formula 30 | Critical bandwidth about a 500 Hz tone, Hz | 117.255 Hz | 117.255 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61400-11:2012 Formula 26 | Apparent sound power level of a single band, dB re 1 pW | 148.5139 dB | 148.5139 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61400-11:2012 Formulae 31-34 | Tonal audibility of a synthetic clean tone, dB | 16.378754 dB | 16.378754 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61400-11:2012 Formula 30 | Critical bandwidth about a 500 Hz tone, Hz | 117.255 Hz | 117.255 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61400-11:2012 Formula 26 | Apparent sound power level of a single band, dB re 1 pW | 148.5139 dB | 148.5139 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61400-11:2012 Formulae 31-34 | Tonal audibility of a synthetic clean tone, dB | 16.378754 dB | 16.378754 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2057,23 +2057,23 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC TS 61400-11-2:2024 Table K.1 | Wind speed at 10 m from 120 m, every cell | 3.65 ... 3.75 m/s | 3.650186 m/s | -0.049814 m/s | 100 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC TS 61400-11-2:2024 Table K.2 | Shear exponent from 10 m and 120 m, every cell and every blank | 0.035 ... 0.045 | 0.035016 | -0.004984 | 100 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC TS 61400-11-2:2024 Table K.3 | Roughness length of four terrains, m | Water, snow or sand surfaces = 0.0001 m; Open, flat land, mown grass, bare soil = 0.01 m; Farmland with some vegetation = 0.05 m; Suburbs, towns, forests, many trees and bushes = 0.3 m | Water, snow or sand surfaces = 0.0001 m; Open, flat land, mown grass, bare soil = 0.01 m; Farmland with some vegetation = 0.05 m; Suburbs, towns, forests, many trees and bushes = 0.3 m | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC TS 61400-11-2:2024 9.3.2.1 with IEC 61400-11:2012 Equation (29) | Hub-height wind speed brought back to 10 m over z0ref = 0.05 m, m/s | 6 m/s | 6 m/s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC TS 61400-11-2:2024 Equations (1) to (5) | Combined uncertainty of an energy-averaged bin of three intervals, dB | 0.709168 dB | 0.709168 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC TS 61400-11-2:2024 Equations (6) and (7) | Turbine level and its uncertainty 5 dB over the background, dB | 0 dB | worst deviation 0.00e+00 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC TS 61400-11-2:2024 11.7 | Turbine level of a total 2 dB over the background: the suggested 3 dB correction, dB | 39 dB | 39 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC TS 61400-11-2:2024 9.3.2.1 with IEC 61400-11:2012 Equation (29) | Hub-height wind speed brought back to 10 m over z0ref = 0.05 m, m/s | 6 m/s | 6 m/s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC TS 61400-11-2:2024 Equations (1) to (5) | Combined uncertainty of an energy-averaged bin of three intervals, dB | 0.709168 dB | 0.709168 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC TS 61400-11-2:2024 Equations (6) and (7) | Turbine level and its uncertainty 5 dB over the background, dB | 0 dB | worst deviation 0.00e+00 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC TS 61400-11-2:2024 11.7 | Turbine level of a total 2 dB over the background: the suggested 3 dB correction, dB | 39 dB | 39 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC TS 61400-11-2:2024 Table 3 | Type B uncertainty examples: typical range and standard uncertainty, dB | 4/4 components of Table 3 | 4/4 components of Table 3 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC TS 61400-11-2:2024 Equations (10) and (11) | Combined uncertainty of a prediction over three turbines, dB | 2.418549 dB | 2.418549 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC TS 61400-11-2:2024 Equations (10) and (11) | Combined uncertainty of a prediction over three turbines, dB | 2.418549 dB | 2.418549 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC TS 61400-11-2:2024 9.3.2.3 | Sound relevant turbines of six at 35, 33, 32, 25, 20 and 18 dB | the three loudest (the other three drop the total by 0.3 dB) | 1, 2, 3 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC TS 61400-11-2:2024 Table C.1 | Impedance classes A to H: flow resistivity, Nordtest classes and ground | 8/8 classes of Table C.1 | 8/8 classes of Table C.1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC TS 61400-11-2:2024 Tables C.2, C.3 and C.5 | Ground correction, air attenuation, facade insulation and the Swedish curve | 65/65 cells of Tables C.2, C.3 and C.5 | 65/65 cells of Tables C.2, C.3 and C.5 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC TS 61400-11-2:2024 Table C.2 with ISO 9613-1 | Air attenuation at 125 Hz to 200 Hz: ISO 9613-1 at 10 degrees C and 70 % at the nominal band centres | 0.405 ... 0.415 dB/km | 0.406293 dB/km | -0.003707 dB/km | 74 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC TS 61400-11-2:2024 Table C.2 with BEK nr. 135:2019 Table 1.4 | Air attenuation at 10 Hz to 100 Hz: the cells of Table C.2 are those of the Danish order's Table 1.4, 10 degC and 80 % | 10 Hz = 0 dB/km; 12.5 Hz = 0 dB/km; 16 Hz = 0 dB/km; 20 Hz = 0 dB/km; 25 Hz = 0.02 dB/km; 31.5 Hz = 0.03 dB/km; 40 Hz = 0.05 dB/km; 50 Hz = 0.07 dB/km; 63 Hz = 0.11 dB/km; 80 Hz = 0.17 dB/km; 100 Hz = 0.26 dB/km | 10 Hz = 0 dB/km; 12.5 Hz = 0 dB/km; 16 Hz = 0 dB/km; 20 Hz = 0 dB/km; 25 Hz = 0.02 dB/km; 31.5 Hz = 0.03 dB/km; 40 Hz = 0.05 dB/km; 50 Hz = 0.07 dB/km; 63 Hz = 0.11 dB/km; 80 Hz = 0.17 dB/km; 100 Hz = 0.26 dB/km | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC TS 61400-11-2:2024 Table C.4 | A-weighting row, 10 Hz to 200 Hz, against IEC 61672-1:2013 Table 3 | 14/14 bands of Table C.4 | 14/14 bands of Table C.4 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC TS 61400-11-2:2024 Equation (C.1) | Indoor A-weighted 63 Hz level of 95 dB at 500 m from a 100 m hub, dB | -8.705823 dB | -8.705823 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC TS 61400-11-2:2024 Equation (J.1) | Emergence of a 44.5 dB ambient over 41 dB, dB | 3.5 dB | 3.5 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC TS 61400-11-2:2024 Equation (C.1) | Indoor A-weighted 63 Hz level of 95 dB at 500 m from a 100 m hub, dB | -8.705823 dB | -8.705823 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC TS 61400-11-2:2024 Equation (J.1) | Emergence of a 44.5 dB ambient over 41 dB, dB | 3.5 dB | 3.5 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC TS 61400-11-2:2024 Figure A.1 | Amplitude modulation adjustment at the grid points the curve meets | 6/6 points of Figure A.1 | 6/6 points of Figure A.1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC TS 61400-11-2:2024 Table A.1 and A.2 | Tonal adjustment at each limit of the mean audibility, both step sizes | 10/10 limits of Table A.1 and A.2 | 10/10 limits of Table A.1 and A.2 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC TS 61400-11-2:2024 A.1 | Rating level with the most severe adjustment alone, dB | 44 dB | 44 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC TS 61400-11-2:2024 A.1 | Rating level with the most severe adjustment alone, dB | 44 dB | 44 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC TS 61400-11-2:2024 Table 7 | Upper tone search frequency, the four rows printed at their own atmosphere | 16/16 cells of Table 7 | 16/16 cells of Table 7 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC TS 61400-11-2:2024 Table 7, fourth row | The row printed at 10 degrees C and 80 %, reproduced at -10 degrees C | 4/4 cells of the fourth row at -10 degrees C | 4/4 cells of the fourth row at -10 degrees C | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 
@@ -2089,10 +2089,10 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IOA AMWG reference code v1.4, sample Sample-200_800Hz | Prominence, fundamental modulation frequency and 10 s AM of band 3 | 52.305 ... 52.315 | 52.31495 | 0.00495 | 99 % | printed digit | ![Pass][cv-pass] Pass |
 | IOA AMWG sample band filtering workbook | A-weighted sums of seven one-third-octave bands, rounded to 0.1 dB | 33.95 ... 34.05 dB | 33.950249 dB | -0.049751 dB | 100 % | printed digit | ![Pass][cv-pass] Pass |
 | IOA AMWG reference code v1.4, synthetic 10 s blocks | Status, prominence, fundamental and depth of nine designed blocks | 9/9 blocks | 9/9 blocks | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IOA AMWG reference code v1.4, 10 min rating | 90th percentile of 36 valid 10 s blocks, dB | 10.43974 dB | 10.43974 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IOA AMWG reference code v1.4 with IEC TS 61400-11-2:2024 13.6.2.2 | A period of exactly 30 valid blocks is rated, dB | 9.364678 dB | 9.364678 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IOA AMWG reference code v1.4, 10 min rating | 90th percentile of 36 valid 10 s blocks, dB | 10.43974 dB | 10.43974 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IOA AMWG reference code v1.4 with IEC TS 61400-11-2:2024 13.6.2.2 | A period of exactly 30 valid blocks is rated, dB | 9.364678 dB | 9.364678 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC TS 61400-11-2:2024 13.6.3 (the IOA code discards the period) | A period of 29 valid blocks is rated 0 dB and kept, dB | 29 valid blocks, rated 0 dB (the AMWG report discards it) | 29 valid blocks, rated 0 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IOA AMWG reference code v1.4 with IEC TS 61400-11-2:2024 13.6.3 | Mean and mode fundamental of a rated period, 20 of 36 valid blocks at 0.7 Hz | 0 Hz (mean 0.7778 Hz, mode 0.70 Hz) | mean 0.7778 Hz, mode 0.70 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IOA AMWG reference code v1.4 with IEC TS 61400-11-2:2024 13.6.3 | Mean and mode fundamental of a rated period, 20 of 36 valid blocks at 0.7 Hz | 0 Hz (mean 0.7778 Hz, mode 0.70 Hz) | mean 0.7778 Hz, mode 0.70 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2101,26 +2101,26 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| Bies 5e App. D Table D.1 / Mechel 2e G.11 (2) | Delany-Bazley normalised Zc at X = 0.1, real part | 1.3241 | 1.3241 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Bies 5e App. D Table D.1 / Mechel 2e G.11 (2) | Delany-Bazley normalised Zc at X = 0.1, imaginary part | -0.4694 | -0.4694 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Miki 1990 Eqs. (30)-(34) | Miki normalised wavenumber at f/sigma = 0.1, real part | 1.4523 | 1.4523 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Johnson et al. 1987 / Cox & D'Antonio 3e Eq. (6.19) | JCA static viscous limit j w rho_e -> sigma, Pa s/m2 | 20000 Pa·s/m² | 20000 Pa·s/m² | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Mechel 2e Sect. D.3 Eq. (1) | Hard-backed layer: TMM vs -j Zc cot(kd), max rel deviation | 0 | 0 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Lossless-layer limit (Mechel 2e Sect. D.3-D.4) | Air cavity over a rigid wall at lambda/4: alpha | 0 | 0 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e App. D Table D.1 / Mechel 2e G.11 (2) | Delany-Bazley normalised Zc at X = 0.1, real part | 1.3241 | 1.3241 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e App. D Table D.1 / Mechel 2e G.11 (2) | Delany-Bazley normalised Zc at X = 0.1, imaginary part | -0.4694 | -0.4694 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Miki 1990 Eqs. (30)-(34) | Miki normalised wavenumber at f/sigma = 0.1, real part | 1.4523 | 1.4523 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Johnson et al. 1987 / Cox & D'Antonio 3e Eq. (6.19) | JCA static viscous limit j w rho_e -> sigma, Pa s/m2 | 20000 Pa·s/m² | 20000 Pa·s/m² | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Mechel 2e Sect. D.3 Eq. (1) | Hard-backed layer: TMM vs -j Zc cot(kd), max rel deviation | 0 | 0 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Lossless-layer limit (Mechel 2e Sect. D.3-D.4) | Air cavity over a rigid wall at lambda/4: alpha | 0 | 0 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Mechel 2e Sect. D.5 | Maximum statistical absorption of a locally reacting plane | 0.9505 ... 0.9515 | 0.95122 | 0.000222 | 44 % | printed digit | ![Pass][cv-pass] Pass |
 | Cox & D'Antonio 3e Eq. (7.9) | Membrane resonance 60/sqrt(m d), m = 5 kg/m2, d = 5 cm, Hz | 119 ... 121 Hz | 119.8499 Hz | -0.1501 Hz | 15 % | propagated from 1 rounded term | ![Pass][cv-pass] Pass |
 | Maa 1998 Fig. 5 / Cox & D'Antonio 3e Fig. 7.28 | Microperforated panel (d=t=0.2 mm, b=2.5 mm, D=6 cm): peak alpha | 0.94 ... 0.96 | 0.956 | 0.006 | 60 % | propagated from 1 rounded term | ![Pass][cv-pass] Pass |
 | Maa 1998 Eqs. (5a)/(10) | MPP peak absorption vs 4r/(1+r)^2 with Maa's printed resistance | 0.9361 ... 0.9623 (4r/(1+r)^2 = 0.949) | 0.956 | 0.0068 | 52 % | clause tolerance (Maa:1998 Eqs. (5a)/(10)) | ![Pass][cv-pass] Pass |
 | Allard & Atalla 2e Sect. 11.3.4 (Eq. 6.90), Table 6.1 glass wool | Zwikker-Kosten decoupling frequency Fd, Hz | 43.265 ... 43.275 Hz | 43.271 Hz | 0.00056 Hz | 11 % | printed digit | ![Pass][cv-pass] Pass |
-| Allard & Atalla 2e Eq. (11.55), printed p. 253 (prose limit) | Limp effective density at DC = apparent total density rho_t, kg/m3 | 31.1809 kg/m³ | 31.1809 kg/m³ | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Allard & Atalla 2e Eq. (11.55), printed p. 253 (prose limit) | Limp effective density at DC = apparent total density rho_t, kg/m3 | 31.1809 kg/m³ | 31.1809 kg/m³ | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Allard & Atalla 2e Eq. (11.55), printed p. 253 (prose limit) | Heavy frame recovers the rigid-frame Zc (relative deviation) | -0.00000000008 ... 0.00000000008 | 0.00000000004 | 0.0000000000398 | 50 % | closed form, numerical tolerance of 8e-11 from what the heavy-frame limit neglects: rho_limp/rho_eq is exactly 1 - d, d = (rho_eq - rho0)^2/(rho_eq (rho_t + rho_eq - 2 rho0)), and \|sqrt(1 - d) - 1\| <= \|d\| | ![Pass][cv-pass] Pass |
 | Allard & Atalla 2e printed p. 254 (Doutres et al. 2007) | Limp-frame bulk-modulus limit for air, kPa | 19.5 ... 20.5 kPa | 20.265 kPa | 0.265 kPa | 53 % | printed digit | ![Pass][cv-pass] Pass |
 | Allard & Atalla 2e Eq. (6.110), Table 6.1 glass wool | Frame lambda/4 resonance of a 10 cm layer, Hz | 459.85 ... 459.95 Hz | 459.93 Hz | 0.0331 Hz | 66 % | printed digit | ![Pass][cv-pass] Pass |
 | Allard & Atalla 2e Sect. 6.5.4 (Biot model output), pp. 124-125 | Airborne compressional wave on root 1 below 495 Hz and on root 2 at 1500 Hz, changing once | root 1 at every frequency below 495 Hz, root 2 at 1500 Hz, one change between 20 Hz and 5 kHz | crossing at 495.9928 Hz with rho0 = 1.205 kg/m3; 1 change(s) between 20 Hz and 5 kHz | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | Allard & Atalla 2e Sect. 6.5.4 (Biot model output), pp. 124-125 | Frame-borne velocity ratio Re(mu_b) at 1500 Hz (see ERRATA) | 0.805 ... 0.815 (0.81 (+/-0.005; printed 0.82, see ERRATA)) | 0.81118 | 0.00118 | 24 % | printed digit | ![Pass][cv-pass] Pass |
 | Allard & Atalla 2e Sect. 6.6.3 (Biot model output), p. 129 | Surface-impedance peak of a 5.6 cm layer, Hz | 855 ... 865 Hz | 863.4251 Hz | 3.4251 Hz | 69 % | printed digit | ![Pass][cv-pass] Pass |
-| Allard & Atalla 2e Sect. 11.3.4 (rigid-frame limit) | Stiff, heavy frame recovers the JCA layer (max rel deviation) | 0 | 0 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Allard & Atalla 2e Eq. (6.107) vs Sect. 11.5 assembly | Two independent derivations of Zs (max rel deviation) | 0 | 0 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Allard & Atalla 2e Sect. 11.3.4 (rigid-frame limit) | Stiff, heavy frame recovers the JCA layer (max rel deviation) | 0 | 0 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Allard & Atalla 2e Eq. (6.107) vs Sect. 11.5 assembly | Two independent derivations of Zs (max rel deviation) | 0 | 0 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2129,7 +2129,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| Jimenez et al. Appl. Sci. 2017 Eq. (9) | Critical coupling: alpha at the design frequency (300 Hz, normal) | 1 | 1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Jimenez et al. Appl. Sci. 2017 Eq. (9) | Critical coupling: alpha at the design frequency (300 Hz, normal) | 1 | 1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Poiseuille limit (Stinson 1991) | Slit: j w rho_s -> 12 eta / h^2 as w -> 0 (h = 1.2 mm) | 153.3333339719 ... 153.3333339765 Pa·s/m² | 153.3333339742 Pa·s/m² | -0.00000000004 Pa·s/m² | 2 % | closed form, numerical tolerance of 2.3e-09 Pa·s/m² from machine rounding of tanh(l)/l carried through the condition of 1 - tanh(l)/l, 3/\|l\|^2, with l^2 = j omega rho0 h^2/(4 eta) | ![Pass][cv-pass] Pass |
 | Poiseuille limit (Stinson 1991) | Square duct: j w rho -> 28.454 eta / w^2 as w -> 0 (w = 3 mm) | 58.171600 ... 58.173644 Pa·s/m² | 58.173031 Pa·s/m² | 0.000409 Pa·s/m² | 40 % | propagated from 1 rounded term | ![Pass][cv-pass] Pass |
 
@@ -2167,7 +2167,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ITU-R BS.468-4 Table 3 | 5 ms 5 kHz bursts at 2 per second, % of the steady reading | 43 ... 53 % (the window the table prints) | 48.11 % (margin +0.840 dB) | headroom 4.888 % | 2 % | mask (ITU-R BS.468-4 Table 3) | ![Pass][cv-pass] Pass |
 | ITU-R BS.468-4 Table 3 | 5 ms 5 kHz bursts at 10 per second, % of the steady reading | 72 ... 82 % (the window the table prints) | 75.70 % (margin +0.435 dB) | headroom 3.699 % | 26 % | mask (ITU-R BS.468-4 Table 3) | ![Pass][cv-pass] Pass |
 | ITU-R BS.468-4 Table 3 | 5 ms 5 kHz bursts at 100 per second, % of the steady reading | 94 ... 100 % (the window the table prints) | 97.11 % (margin +0.255 dB) | headroom 2.89 % | 4 % | mask (ITU-R BS.468-4 Table 3) | ![Pass][cv-pass] Pass |
-| ITU-R BS.468-4 clause 2.6 | Steady 1 kHz sine at 0.775 V r.m.s., dBqps | 0 dBqps | 0 dBqps | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ITU-R BS.468-4 clause 2.6 | Steady 1 kHz sine at 0.775 V r.m.s., dBqps | 0 dBqps | 0 dBqps | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2214,7 +2214,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Novak et al. 2015, JAES 63(10), Eqs. 18/49 | Synchronized-sweep phase of H3 (Chebyshev: -sin(3wt)), rad | 3.1366 ... 3.1466 rad | 3.1411 rad | -0.0005 rad | 10 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 | Farina 2000, AES 108th Conv. (THD from one sweep) | THD(1 kHz) of the polynomial vs sqrt((a2/2)^2+(a3/4)^2)/(1+3a3/4) | 0.06049 ... 0.06249 | 0.06159 | 0.0001 | 10 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 | Farina 2000 (distortion rejected from the linear IR) | THD floor of a purely linear path (gain 0.5), max over 100-2000 Hz | -0.001 ... 0.001 | 0.00033 | 0.00033 | 33 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
-| Bendat & Piersol, Random Data 4e Sec. 13.1.4 (Hilbert relation) | Min-phase reconstruction of a strictly min-phase biquad, max err, rad | 0 rad | 0 rad | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Bendat & Piersol, Random Data 4e Sec. 13.1.4 (Hilbert relation) | Min-phase reconstruction of a strictly min-phase biquad, max err, rad | 0 rad | 0 rad | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | First-order allpass closed form (1-a^2)/(1+2a cos w+a^2) | Group delay of the a = 0.5 allpass at w = pi/2, samples | 0.600000075263 ... 0.600000075335 | 0.600000075299 | 0 | 0 % | closed form, numerical tolerance of 3.6e-11 from the central difference of the phase on its grid h = pi/4096 past its h^2 term: h^4 max\|tau^(4)\|/120 by a Cauchy estimate, and machine rounding of the phase carried over 2h | ![Pass][cv-pass] Pass |
 | All-pass decomposition of a pure latency (B&P Sec. 13.1.4) | Excess group delay of a biquad delayed 7.25 samples, samples | 7.249999991 ... 7.250000009 | 7.25 | 0 | 0 % | closed form, numerical tolerance of 9e-09 from the rounding of the phases carried over the 2h of the central difference, h = pi/4096: machine rounding of the delayed phase and the FFTs of the minimum-phase cepstrum (Higham, Thm 24.2); the delay's linear phase has no h^2 term | ![Pass][cv-pass] Pass |
 
@@ -2225,14 +2225,14 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| Attenborough 2e Eq. (2.40c) (spherical Q, hard-ground limit) | abs(Q) as Z grows large (Rp -> 1 so (1 - Rp) -> 0 and Q -> 1) | 1 | 1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Salomons 2001 Sec. 3.4 (two-ray field over a rigid ground) | dL enhancement at small path difference (constructive, +6 dB) | 6.020543 dB | 6.020543 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Attenborough 2e Eq. (2.40c) (spherical Q, hard-ground limit) | abs(Q) as Z grows large (Rp -> 1 so (1 - Rp) -> 0 and Q -> 1) | 1 | 1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Salomons 2001 Sec. 3.4 (two-ray field over a rigid ground) | dL enhancement at small path difference (constructive, +6 dB) | 6.020543 dB | 6.020543 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Salomons 2001 Eq. (D.59) (plane-wave Rp, grazing incidence) | Re(Rp) at grazing (hs, hr -> 0, cos(theta) -> 0 so Rp -> -1) | -0.9999520015 ... -0.9999519985 | -0.9999520009 | -0.00000000086 | 57 % | closed form, numerical tolerance of 1.5e-09 from what the grazing limit neglects past its first term: Rp + 1 - 2 Z cos(theta) is exactly -2 (Z cos(theta))^2/(1 + Z cos(theta)) | ![Pass][cv-pass] Pass |
 | Salomons 2001 Fig. D.3 (grassland ground dip, sigma = 200 kPa s/m2) | Minimum dL for hs = hr = 2 m, r = 100 m (dip near 395 Hz), dB | -9.9 ... -9.7 dB | -9.74 dB | 0.056 dB | 56 % | propagated from 1 rounded term | ![Pass][cv-pass] Pass |
-| Bies 5e Eq. (5.138) (Kurze-Anderson, N -> 0) | Barrier attenuation at the shadow boundary N = 0 | 5 dB | 5 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e Eq. (5.138) (Kurze-Anderson, N -> 0) | Barrier attenuation at the shadow boundary N = 0 | 5 dB | 5 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Bies 5e Eq. (5.138) (Kurze-Anderson, large-N slope) | Delta(N=10) - Delta(N=1) vs the 10 lg(10) = 10 dB decade growth | 9.5 ... 10.5 dB | 9.8845 dB | -0.1155 dB | 23 % | printed digit | ![Pass][cv-pass] Pass |
 | Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, shadow boundary) | Thin-screen insertion loss with the edge 1 mm above the sight line, 500 Hz | 5.86140009 ... 5.86140031 dB | 5.8614002 dB | 0 dB | 0 % | closed form, numerical tolerance of 1.1e-07 dB from machine rounding of the two 100 m paths whose difference R' - R the library forms, carried through X- to the insertion loss | ![Pass][cv-pass] Pass |
-| Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, deep shadow) | Thin-screen insertion loss, 5 m edge midway on a 100 m path, 500 Hz | 15.387154 dB | 15.387154 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Attenborough 2e Eqs. (9.19)-(9.20) (rigid half-plane, deep shadow) | Thin-screen insertion loss, 5 m edge midway on a 100 m path, 500 Hz | 15.387154 dB | 15.387154 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2242,10 +2242,10 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
 | EN 1793-3:1997 Table 1 (normalised traffic noise spectrum) | the eighteen printed levels, 100 Hz to 5 kHz | 100 Hz = -20 dB; 1 kHz = -8 dB; 5 kHz = -18 dB | 100 Hz = -20 dB; 1 kHz = -8 dB; 5 kHz = -18 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| EN 1793-1:2012 Clause 5 (DLalpha, constant absorption) | a device absorbing 0.50 in every band rates -10 lg(1 - 0.50) | 3.0103 dB | 3.0103 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| EN 1793-1:2012 Clause 5 (DLalpha, the 0.99 ratio limit) | a perfect absorber is capped at -10 lg(1 - 0.99) = 20 dB | 20 dB | 20 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| EN 1793-1:2012 Clause 5 (DLalpha, constant absorption) | a device absorbing 0.50 in every band rates -10 lg(1 - 0.50) | 3.0103 dB | 3.0103 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| EN 1793-1:2012 Clause 5 (DLalpha, the 0.99 ratio limit) | a perfect absorber is capped at -10 lg(1 - 0.99) = 20 dB | 20 dB | 20 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | EN 1793-1:2012 Table A.1 (categories of absorptive performance) | the four boundaries A2/A3/A4/A5 read off the reported integer | 4 dB -> A2, 8 dB -> A3, 12 dB -> A4, 16 dB -> A5 | 4 dB -> A2, 8 dB -> A3, 12 dB -> A4, 16 dB -> A5 | 0 | - | record, exact | ![Pass][cv-pass] Pass |
-| EN 1793-2:2012 Clause 5.2 (DLR, constant sound reduction index) | a wall with R = 32 dB in every band rates 32 dB | 32 dB | 32 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| EN 1793-2:2012 Clause 5.2 (DLR, constant sound reduction index) | a wall with R = 32 dB in every band rates 32 dB | 32 dB | 32 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | EN 1793-2:2012 Clause 5.2 (DLR, spectrum weighting) | one 10 dB band costs more at the 1 kHz peak than at the 100 Hz end | DLR(weak at 1 kHz) < DLR(weak at 100 Hz) | 18.14 dB < 29.73 dB | -11.60 dB | - | record, exact | ![Pass][cv-pass] Pass |
 | EN 1793-2:2012 Table A.1 (categories of airborne sound insulation) | the three boundaries B2/B3/B4 read off the reported integer | 15 dB -> B2, 25 dB -> B3, 35 dB -> B4 | 15 dB -> B2, 25 dB -> B3, 35 dB -> B4 | 0 | - | record, exact | ![Pass][cv-pass] Pass |
 | EN 1793-5:2016 Table 2 (paths and Cgeo,k of the nine microphones) | dS = 1.50 m, dM = 0.25 m and s = 0.40 m give the printed two decimals | -0.005 ... 0.005 (27 printed cells, each within half a unit of its two decimals) | 0.0049 | 0.00487 | 97 % (expected about 96.4 % for 27 cells) | worst of 27 cells | ![Pass][cv-pass] Pass |
@@ -2256,7 +2256,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | EN 1793-5:2016 Formulas (1) and (4) (a gain change between configurations) | a reflection of amplitude 0.5 rates RI = 0.25 whatever the gain did | -0.00001 ... 0.00001 (max \|RI - 0.25\| = 0) | 0 | 0.0000001 | 1 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 | EN 1793-5:2016 Formula (1) (the one-third octave bands of a comb) | two impulses 0.5 ms apart: 0.25 (2 + 2 cos 2 pi f tau) averaged over each band's base-ten edges | -0.000001 ... 0.000001 (max \|RI - comb\| = 0) | 0 | 0.00000031 | 31 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
 | EN 1793-5:2016 5.5.5 (which window serves which bands) | an impulse 6 ms after the reflection moves 100 Hz to 160 Hz and no band from 200 Hz | -0.000000001 ... 0.000000001 (max \|RI - 0.25\| from 200 Hz = 0) | 0 | 0 | 0 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
-| EN 1793-5:2016 5.5.4 (subtraction to a fiftieth of a sample) | a free-field record 0.36 samples late is found 0.36 samples late | -0.36 | -0.36 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| EN 1793-5:2016 5.5.4 (subtraction to a fiftieth of a sample) | a free-field record 0.36 samples late is found 0.36 samples late | -0.36 | -0.36 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | EN 1793-5:2016 Table B.1 (average of twelve grid positions) | the printed average of every band, two of them exact ties at the half | -0.005 ... 0.005 (18 printed averages, each within half a unit of two decimals) | 0.005 | 0.005 | 100 % (expected about 94.7 % for 18 cells) | worst of 18 cells | ![Pass][cv-pass] Pass |
 | EN 1793-5:2016 Table B.2 (DLRI before rounding) and Table B.1 (DLRI = 8 dB) | Formula (12) on the printed averages from the 200 Hz band | 7.675 ... 7.685 dB | 7.6797 dB | -0.00028 dB | 6 % | printed digit | ![Pass][cv-pass] Pass |
 | EN 1793-5:2016 Table B.2 (expanded uncertainty of DLRI) | 1.96 times the high reproducibility of Table A.1, 0.81 dB | 1.585 ... 1.595 dB | 1.5876 dB | -0.0024 dB | 48 % | printed digit | ![Pass][cv-pass] Pass |
@@ -2270,7 +2270,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
 | EN 16272-3-1:2012 Table 1 (normalised railway noise spectrum) | the printed levels at the ends and on the plateau | 100 Hz = -27 dB; 2 kHz = -9 dB; 5 kHz = -17 dB | 100 Hz = -27 dB; 2 kHz = -9 dB; 5 kHz = -17 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| EN 16272-3-1:2012 Clause 6 (DLR on the railway spectrum) | a wall with R = 26 dB in every band rates 26 dB | 26 dB | 26 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| EN 16272-3-1:2012 Clause 6 (DLR on the railway spectrum) | a wall with R = 26 dB in every band rates 26 dB | 26 dB | 26 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | EN 16272-3-1:2012 Clause 5 (DLalpha on the railway spectrum) | the same absorber rates higher against rolling noise than against a road | DLalpha(railway) > DLalpha(road) | 4.77 dB > 3.95 dB | +0.82 dB | - | record, exact | ![Pass][cv-pass] Pass |
 
 </details>
@@ -2280,16 +2280,16 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| Bies 5e Eq. 7.40 (mass law) | 6 dB per octave (500 -> 1000 Hz) | 6.020036 dB | 6.020036 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Bies 5e Eq. 7.40 (mass law) | 6 dB per doubling of mass | 6.020036 dB | 6.020036 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Bies 5e Eq. 7.42 (field incidence) | One-third-octave correction 5.5 dB | 5.5 dB | 5.5 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e Eq. 7.40 (mass law) | 6 dB per octave (500 -> 1000 Hz) | 6.020036 dB | 6.020036 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e Eq. 7.40 (mass law) | 6 dB per doubling of mass | 6.020036 dB | 6.020036 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e Eq. 7.42 (field incidence) | One-third-octave correction 5.5 dB | 5.5 dB | 5.5 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Hopkins Eq. 2.201 / Bies Eq. 7.3 | Coincidence frequency, 6 mm glass | 2078.5 ... 2079.5 Hz | 2078.9517 Hz | -0.0483 Hz | 10 % | printed digit | ![Pass][cv-pass] Pass |
-| Cremer Table 5.1 | Thin-plate point impedance Z = 8 sqrt(B' m'') | 2529.8221 N·s/m | 2529.8221 N·s/m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Cremer Table 5.1 | Infinite-beam mobility phase -45 deg | -45 deg | -45 deg | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Hopkins Eq. 2.229 (Leppington/Maidanik) | Radiation efficiency at f = 2 fc | 1.4142 | 1.4142 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Cremer Table 5.1 | Thin-plate point impedance Z = 8 sqrt(B' m'') | 2529.8221 N·s/m | 2529.8221 N·s/m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Cremer Table 5.1 | Infinite-beam mobility phase -45 deg | -45 deg | -45 deg | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Hopkins Eq. 2.229 (Leppington/Maidanik) | Radiation efficiency at f = 2 fc | 1.4142 | 1.4142 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Bies Eq. 7.62 / Hopkins Eq. 4.73 | Mass-air-mass resonance f0, empty cavity | 76.3071 ... 77.5896 Hz | 76.8522 Hz | -0.0962 Hz | 15 % | propagated from 1 rounded term | ![Pass][cv-pass] Pass |
-| Bies Eq. 7.64 (double wall) | Below f0 = mass law of the combined mass | 11.6144 dB | 11.6144 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Hopkins Eq. 4.92 (composite) | 1 % open area caps R at 10 lg(S/Sa) | 19.9996 dB | 19.9996 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Bies Eq. 7.64 (double wall) | Below f0 = mass law of the combined mass | 11.6144 dB | 11.6144 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Hopkins Eq. 4.92 (composite) | 1 % open area caps R at 10 lg(S/Sa) | 19.9996 dB | 19.9996 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Vigran Building Acoustics Eq. (3.109), printed p. 96 | Flat 1 mm steel plate 1 m x 1 m, f(1,1) | 4.85 ... 4.95 Hz | 4.93 Hz | 0.0329 Hz | 66 % | printed digit | ![Pass][cv-pass] Pass |
 | Vigran Eqs. (3.113)/(3.115), printed p. 96 | Corrugated 1 mm steel plate (H = 10 mm, L = 100 mm), f(2,2) | 101.5 ... 102.5 Hz | 102.09 Hz | 0.092 Hz | 18 % | printed digit | ![Pass][cv-pass] Pass |
 | Bies 5e Eq. (7.59) / Vigran Eq. (6.112) | Heckl coincidence-branch constant, dB (rho c = 414) | -13.25 ... -13.15 dB | -13.2167 dB | -0.0167 dB | 33 % | printed digit | ![Pass][cv-pass] Pass |
@@ -2305,12 +2305,12 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| Hopkins Eq. 5.12 (identical plates) | X-junction corner tau12(0 deg) = 1/8 | 0.125 | 0.125 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Hopkins Eq. 5.12 (identical plates) | X-junction corner tau12(0 deg) = 1/8 | 0.125 | 0.125 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Hopkins Eqs 5.12 + 5.6 (identical plates) | X-junction corner angular average = 1/12 | 0.083333318 ... 0.083333348 | 0.083333333 | 0 | 0 % | closed form, numerical tolerance of 1.5e-08 from quad's default target on the average, an error of 1.49e-8 absolute or relative, whichever is larger | ![Pass][cv-pass] Pass |
 | Hopkins Eqs 5.12 + 5.6 (identical plates) | L-junction corner angular average = 1/3 | 0.333333318 ... 0.333333348 | 0.333333333 | 0 | 0 % | closed form, numerical tolerance of 1.5e-08 from quad's default target on the average, an error of 1.49e-8 absolute or relative, whichever is larger | ![Pass][cv-pass] Pass |
-| Hopkins Eq. 5.14 (identical plates) | In-line junction tau12(0 deg) = 1 | 1 | 1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Hopkins Eq. 5.14 (identical plates) | In-line junction tau12(0 deg) = 1 | 1 | 1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Hopkins Eq. 5.7 (SEA consistency) | X-junction reciprocity tau_bar_12 / tau_bar_21 = chi | 1.49999933 ... 1.50000067 | 1.5 | 0 | 0 % | closed form, numerical tolerance of 6.7e-07 from quad's default target on each of the two averages, 1.49e-8 absolute or relative, carried to their ratio | ![Pass][cv-pass] Pass |
-| Hopkins Eq. 5.116 (identical plates, fc_j = f_ref) | X-junction vibration reduction index = 10 lg(12) | 10.7918 dB | 10.7918 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Hopkins Eq. 5.116 (identical plates, fc_j = f_ref) | X-junction vibration reduction index = 10 lg(12) | 10.7918 dB | 10.7918 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2330,15 +2330,15 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| Beranek & Mellow 2e Eq. (13.117) | Piston resistance R1(x) = 1 - 2 J1(x)/x at x = 2ka = 2 | 0.4232751922 | 0.4232751922 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Beranek & Mellow 2e Eq. (13.118) | Piston reactance X1(x) = 2 H1(x)/x at x = 2ka = 2 | 0.6467637283 | 0.6467637283 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Beranek & Mellow 2e Eq. (13.117) (low-frequency limit) | R1 -> (ka)^2/2 as ka -> 0 (x = 0.02, ka = 0.01) | 0.00005 | 0.00005 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Beranek & Mellow 2e Eq. (4.151) | Radiation mass M = 8 rho a^3 / 3  (a = 0.1 m, rho = 1.206) | 0.003216 kg | 0.003216 kg | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Beranek & Mellow 2e Eq. (13.102), Table 14.1 | First directivity null at ka sin(theta) = 3.8317 (first zero of J1) | 0 | 0 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Beranek & Mellow 2e Eqs. (4.143), (13.117), (A2.71) | Directivity index DI = 10 lg[(ka)^2 / R1(2ka)] at ka = 1.83e-4 (a = 0.01 m, f = 1 Hz), the half-space 10 lg 2 = 3.01 dB as ka -> 0 | 3.0102999809 dB | 3.0102999809 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Long, Architectural Acoustics 2e, Eq. (18.21) | Omnidirectional mic at Zs = -6 dB: L(H-M) <= L(H-L) - 4 dB | 76 dB | 76 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Long, Architectural Acoustics 2e, Eq. (18.22) | Cardioid mic (DM = -2 dB) at Zs = -6 dB: L(H-M) <= L(H-L) - 2 dB | 78 dB | 78 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Long, Architectural Acoustics 2e, Eq. (18.23) | Number-of-open-microphones correction 10 lg Nm at Nm = 4 | 6.0206 dB | 6.0206 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Beranek & Mellow 2e Eq. (13.117) | Piston resistance R1(x) = 1 - 2 J1(x)/x at x = 2ka = 2 | 0.4232751922 | 0.4232751922 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Beranek & Mellow 2e Eq. (13.118) | Piston reactance X1(x) = 2 H1(x)/x at x = 2ka = 2 | 0.6467637283 | 0.6467637283 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Beranek & Mellow 2e Eq. (13.117) (low-frequency limit) | R1 -> (ka)^2/2 as ka -> 0 (x = 0.02, ka = 0.01) | 0.00005 | 0.00005 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Beranek & Mellow 2e Eq. (4.151) | Radiation mass M = 8 rho a^3 / 3  (a = 0.1 m, rho = 1.206) | 0.003216 kg | 0.003216 kg | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Beranek & Mellow 2e Eq. (13.102), Table 14.1 | First directivity null at ka sin(theta) = 3.8317 (first zero of J1) | 0 | 0 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Beranek & Mellow 2e Eqs. (4.143), (13.117), (A2.71) | Directivity index DI = 10 lg[(ka)^2 / R1(2ka)] at ka = 1.83e-4 (a = 0.01 m, f = 1 Hz), the half-space 10 lg 2 = 3.01 dB as ka -> 0 | 3.0102999809 dB | 3.0102999809 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Long, Architectural Acoustics 2e, Eq. (18.21) | Omnidirectional mic at Zs = -6 dB: L(H-M) <= L(H-L) - 4 dB | 76 dB | 76 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Long, Architectural Acoustics 2e, Eq. (18.22) | Cardioid mic (DM = -2 dB) at Zs = -6 dB: L(H-M) <= L(H-L) - 2 dB | 78 dB | 78 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Long, Architectural Acoustics 2e, Eq. (18.23) | Number-of-open-microphones correction 10 lg Nm at Nm = 4 | 6.0206 dB | 6.0206 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2350,8 +2350,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC 61183:1994 Formulas (A.1), (A.2), Table A.1 | Adjustment factors K(phi) of all 36 angles, 10° steps in two planes | -0.000005 ... 0.000005 (36 angles, each within half a unit of the fifth decimal printed) | 0.0000049 | 0.0000049 | 98 % (expected about 97.3 % for 36 cells) | worst of 36 cells | ![Pass][cv-pass] Pass |
 | IEC 61183:1994 A.6 NOTE 2, Table A.1 | Four planes at 45° take half the factors of Table A.1 | -0.000005 ... 0.000005 (36 angles, twice each factor within half a unit of the fifth decimal printed) | 0.0000049 | 0.0000049 | 98 % (expected about 97.3 % for 36 cells) | worst of 36 cells | ![Pass][cv-pass] Pass |
 | IEC 61183:1994 A.1.7 | Largest of the 70 elements of 10° steps in two planes, about 2.2 % of the sphere | 2.15 ... 2.25 % | 2.179 % | -0.0211 % | 42 % | printed digit | ![Pass][cv-pass] Pass |
-| IEC 61183:1994 Formula (A.3), Table A.1 | The 72 factors of two planes sum to one with the poles in both sums | 1 | 1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61183:1994 Formulas (A.3), (1) | An omnidirectional instrument has 10 lg gamma = 0 dB, so G_RI = G_F | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61183:1994 Formula (A.3), Table A.1 | The 72 factors of two planes sum to one with the poles in both sums | 1 | 1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61183:1994 Formulas (A.3), (1) | An omnidirectional instrument has 10 lg gamma = 0 dB, so G_RI = G_F | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61183:1994 note to A.1.8 | Directions of the 38 equal-area elements, to the 0.1° printed | -0.05 ... 0.05 deg (18 printed angles other than 77.9° and 282.1°, each within half a unit of the 0.1° printed) | 0.0468 deg | 0.0468 deg | 94 % (expected about 94.7 % for 18 cells) | worst of 18 cells | ![Pass][cv-pass] Pass |
 | IEC 61183:1994 note to A.1.8, Formula (A.5) | Each of the 38 equal-area elements is 2.6 % of the sphere | 2.55 ... 2.65 % | 2.632 % | 0.0316 % | 63 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 61183:1994 Formulas (10), (11), Table B.1 | Reference corrections of an LS2aP/LS2F microphone, 25 Hz to 20 kHz | 30/30 printed cells of Table B.1 | 30/30 printed cells of Table B.1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -2375,10 +2375,10 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC 62585:2012 Formula (H.1), Table H.1 | Exact one-twelfth-octave frequencies from 1 kHz to 10 kHz | <= 1 of each cell's half unit (41 frequencies, each within half a unit of its seventh significant digit) | 0.911 | 0.911 | 91 % (expected about 97.6 % for 41 cells) | worst of 41 cells | ![Pass][cv-pass] Pass |
 | IEC 62585:2012 clauses 9 to 14 | Maximum permitted expanded uncertainty either side of each boundary | 18/18 printed maxima of clauses 9 to 14 | 18/18 printed maxima of clauses 9 to 14 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 62585:2012 clause 6 | Static-pressure component below 97 kPa, up to and above 3 kHz | 5/5 clause 6 components | 5/5 clause 6 components | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 62585:2012 Formulas (D.1) to (D.7) | A calibrator's correction from readings built by (D.1) to (D.4) | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 62585:2012 Formulas (E.1) to (E.6), Figure E.1 | A coupler's correction from readings built by (E.1) to (E.3B) | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 62585:2012 Formulas (F.1) to (F.13) | An actuator's normalised correction from readings built by (F.1) to (F.3) | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 62585:2012 Annex A, Figure A.1 | Adjustment value of a response whose fit is known in closed form | 0.2 dB (0.2 dB (closed form)) | 0.2 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 62585:2012 Formulas (D.1) to (D.7) | A calibrator's correction from readings built by (D.1) to (D.4) | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 62585:2012 Formulas (E.1) to (E.6), Figure E.1 | A coupler's correction from readings built by (E.1) to (E.3B) | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 62585:2012 Formulas (F.1) to (F.13) | An actuator's normalised correction from readings built by (F.1) to (F.3) | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 62585:2012 Annex A, Figure A.1 | Adjustment value of a response whose fit is known in closed form | 0.2 dB (0.2 dB (closed form)) | 0.2 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2390,37 +2390,37 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC 61094-5:2016 Table D.1 | Standard uncertainty at 2 kHz of the 7 components whose row states a value | -0.0005 ... 0.0005 dB (7 components of Table D.1, each within half a unit of its third decimal) | 0.00032 dB | 0.000321 dB | 64 % (expected about 87.5 % for 7 cells) | worst of 7 cells | ![Pass][cv-pass] Pass |
 | IEC 61094-5:2016 D.3 | Combined standard uncertainty of the example budget at 2 kHz | 0.04365 ... 0.04375 dB (0.0437 dB (printed 0.040, an erratum)) | 0.04367 dB | -0.0000308 dB | 62 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 61094-5:2016 D.2, D.3 | Expanded uncertainty (k = 2) of the example budget at 2 kHz | 0.0865 ... 0.0875 dB (0.087 dB (printed 0.08, an erratum)) | 0.0873 dB | 0.000338 dB | 68 % | printed digit | ![Pass][cv-pass] Pass |
-| IEC 61094-5:2016 D.3 | Combined standard uncertainty by the strict calculation in linear form | 0.043614 dB | 0.043614 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-5:2016 D.3 | Combined standard uncertainty by the strict calculation in linear form | 0.043614 dB | 0.043614 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61094-5:2016 Table A.1 | Correction of a WS3 microphone against an LS2aP in the jig of Figure A.4, 14 frequencies | 14/14 corrections of Table A.1 | 14/14 corrections of Table A.1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 61094-5:2016 Table A.1 NOTE | Expanded uncertainty of the correction at 20 kHz, a tenth of its value | 0.1443 dB | 0.1443 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-5:2016 Table A.1 NOTE | Expanded uncertainty of the correction at 20 kHz, a tenth of its value | 0.1443 dB | 0.1443 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61094-5:2016 6.5, Table A.1; Barham et al. (2014) Formulas (1) to (5), Tables 1 and 2 | Correction of a WS3 microphone by the model of [1] from the inputs of its Table 1, 14 frequencies | 14/14 corrections of Table A.1 | 14/14 corrections of Table A.1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 61094-5:2016 6.5, Table A.1 and its NOTE; Barham et al. (2014) Table 1 | Largest share of its NOTE's 10 % the model at the reference air of clause 4 spends against a row of Table A.1 | -0.0045 ... -0.0035 dB | -0.0036 dB at 1000 Hz | 0.000351 dB | 70 % | printed digit | ![Pass][cv-pass] Pass |
-| IEC 61094-5:2016 A.2, Table A.1 NOTE; Barham et al. (2014) Formulas (1) to (5) | Correction at twice the separation, the change A.2 names, against the model evaluated at twice the distance, 14 frequencies | 0 dB (the model at L = 1.0 mm, every row) | max deviation 0.000000000000 dB; the change is 5.4 % to 6.3 % of each correction, where A.2 observed approximately 10 % | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61094-5:2016 Formulas (C.1) to (C.3) | Sensitivity level of the test microphone through the interchange, whatever the channel gains, source drift and field asymmetry | 0 dB (the test microphone's level at all 5 frequencies) | max deviation 0.000000000 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61094-5:2016 D.2 | M_test = M_ref x R_V / R_P in linear form against the level form | 0 (M_ref x R_V / R_P at all 5 frequencies) | max relative deviation 0.000000000000 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61094-8:2012 A.2 | Monitor ratios cancel a source that drifts between the two measurements | 0 dB (the test microphone's level at all 5 frequencies) | max deviation 0.000000000 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-5:2016 A.2, Table A.1 NOTE; Barham et al. (2014) Formulas (1) to (5) | Correction at twice the separation, the change A.2 names, against the model evaluated at twice the distance, 14 frequencies | 0 dB (the model at L = 1.0 mm, every row) | max deviation 0.000000000000 dB; the change is 5.4 % to 6.3 % of each correction, where A.2 observed approximately 10 % | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-5:2016 Formulas (C.1) to (C.3) | Sensitivity level of the test microphone through the interchange, whatever the channel gains, source drift and field asymmetry | 0 dB (the test microphone's level at all 5 frequencies) | max deviation 0.000000000 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-5:2016 D.2 | M_test = M_ref x R_V / R_P in linear form against the level form | 0 (M_ref x R_V / R_P at all 5 frequencies) | max relative deviation 0.000000000000 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-8:2012 A.2 | Monitor ratios cancel a source that drifts between the two measurements | 0 dB (the test microphone's level at all 5 frequencies) | max deviation 0.000000000 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61094-8:2012 Table 1 | Typical expanded uncertainty of the 5 reference calibration options at 1 kHz and 10 kHz | 10/10 cells of Table 1 | 10/10 cells of Table 1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 61094-8:2012 Table 2 | Source of uncertainty and subclause references of the 12 typical components | 12/12 rows of Table 2 | 12/12 rows of Table 2 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 61094-8:2012 Formula (B.1), Figure B.1 | A reflection from the boundary of the effective free-field region arrives at the end of a 5 ms window | 5 ms | 5 ms | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61094-5:2016 5.1.1, Formulas (C.1) to (C.3) | Phase of the test microphone through the interchange, whatever the channel phase shifts (one inverting) and field asymmetry | 0 deg (the test microphone's phase at all 5 frequencies, both channel pairs) | max deviation 0.000000000 deg | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61094-8:2012 5.1, A.2 | Monitor phases cancel a source that drifts in phase between the two measurements | 0 deg (the test microphone's phase at all 5 frequencies) | max deviation 0.000000000 deg | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-8:2012 Formula (B.1), Figure B.1 | A reflection from the boundary of the effective free-field region arrives at the end of a 5 ms window | 5 ms | 5 ms | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-5:2016 5.1.1, Formulas (C.1) to (C.3) | Phase of the test microphone through the interchange, whatever the channel phase shifts (one inverting) and field asymmetry | 0 deg (the test microphone's phase at all 5 frequencies, both channel pairs) | max deviation 0.000000000 deg | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-8:2012 5.1, A.2 | Monitor phases cancel a source that drifts in phase between the two measurements | 0 deg (the test microphone's phase at all 5 frequencies) | max deviation 0.000000000 deg | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61094-5:2016 Table D.1 (Microphone impedance) | A semi-range of 0.005 dB of the impedance effect as a standard uncertainty | 0.0025 ... 0.0035 dB (0.003 dB (0.005/1.7321, printed)) | 0.0029 dB | -0.000113 dB | 23 % | printed digit | ![Pass][cv-pass] Pass |
-| IEC 61094-2:2009 Formula (3); IEC 61094-5:2016 7.4 | Pressure ratio of a substitution in a closed coupler against the admittance sums of Formula (3), 7 frequencies | 0 (the ratio of the two sums of Formula (3) at all 7 frequencies) | max relative deviation 0.000000000000 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61094-5:2016 Table D.1 (Microphone impedance), 7.4 | Pressure on each microphone behind the air between them, in series, 7 frequencies | 0 (p0 Z_a/(Z_a + Z_x) for each microphone, at all 7 frequencies) | max relative deviation 0.000000000000 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-2:2009 Formula (3); IEC 61094-5:2016 7.4 | Pressure ratio of a substitution in a closed coupler against the admittance sums of Formula (3), 7 frequencies | 0 (the ratio of the two sums of Formula (3) at all 7 frequencies) | max relative deviation 0.000000000000 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-5:2016 Table D.1 (Microphone impedance), 7.4 | Pressure on each microphone behind the air between them, in series, 7 frequencies | 0 (p0 Z_a/(Z_a + Z_x) for each microphone, at all 7 frequencies) | max relative deviation 0.000000000000 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61094-2:2009 E.4; IEC 61094-1:2000 6.2.2 | Lumped equivalent volume: no imaginary impedance at the resonance, and the loss factor r_a 2 pi f0 c_a | 2/2 relations of E.4 | 2/2 relations of E.4 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 61094-5:2016 Table D.1 (Microphone impedance), 7.4; Jarvis (1996) NPL CIRA(EXT) 010 Appendix B | Ratio of the pressures on an LS2P and a high sensitivity WS2P in the coupler of [2], against the ladder it prints, 200 frequencies | 0 (P1/P2 of Appendix B at all 200 frequencies) | max relative deviation 0.000000000000 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-5:2016 Table D.1 (Microphone impedance), 7.4; Jarvis (1996) NPL CIRA(EXT) 010 Appendix B | Ratio of the pressures on an LS2P and a high sensitivity WS2P in the coupler of [2], against the ladder it prints, 200 frequencies | 0 (P1/P2 of Appendix B at all 200 frequencies) | max relative deviation 0.000000000000 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Jarvis (1996) NPL CIRA(EXT) 010 Appendix B, folio 26 | Volume of the coupler of the example, v = pi r^2 L | 0.00000025335 ... 0.00000025345 m³ (2.534e-7 m³ as printed (+/-0.0005e-7 m³, its last digit)) | 2.53354e-07 m³ | -0.0000000000463 m³ | 93 % | printed digit | ![Pass][cv-pass] Pass |
 | Jarvis (1996) NPL CIRA(EXT) 010 Appendix B, graph on folio 27 | Dip and value at 20 kHz of the error in level, and peak and value at 20 kHz of the error in phase, read off the printed graphs | 6/6 readings of the graphs | 6/6 readings of the graphs | exact | 0 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 61094-5:2016 6.7 | A jig validated against a reciprocity calibration on a grid of its own: agreement within the root-sum-square of the two expanded uncertainties, 5 frequencies | 6/6 verdicts | 6/6 verdicts | exact | 0 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 61094-5:2016 6.7; ISO/IEC Guide 98-3 F.1.2.3, Example 2 | Correlation of two calibrations against the same standard of 10^-4, for comparisons of 100, 10 and 1 x 10^-6, as printed | <= 1 of each cell's half unit (0.5, 0.990 and 1.000, each within half a unit of its last digit) | worst at 1e-06: 0.200 of its allowance | 0.2 | 20 % (expected about 75.0 % for 3 cells) | worst of 3 cells | ![Pass][cv-pass] Pass |
-| IEC 61094-5:2016 6.7, Table D.1; ISO/IEC Guide 98-3 5.2.2 | Expanded uncertainty of the difference of two calibrations against the same LS2P, each with the budget of Table D.1 | 0.101271911 dB (0.101271911 dB, the reference row cancelling (0.123515181 dB as independent)) | 0.101271911 dB at the worst of 5 frequencies | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61094-8:2012 B.6.1, Formula (B.10) | Spectrum of a rectangular pulse of a = 10 V and b = 2.5 µs at 6 frequencies, as printed | 0 (Formula (B.10) at all 6 frequencies) | max deviation 0.000000000000 of 2ab | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61094-8:2012 B.6.1 | First zero of the pulse spectrum, f = 1/(2b), for b = 2.5 µs | 200000 Hz | 200000 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61094-8:2012 B.6.1 | Half-duration b for a first zero an order of magnitude above 20 kHz, 'just a few microseconds' | 2.5 µs (2.5 µs ('just a few microseconds')) | 2.5 µs | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-5:2016 6.7, Table D.1; ISO/IEC Guide 98-3 5.2.2 | Expanded uncertainty of the difference of two calibrations against the same LS2P, each with the budget of Table D.1 | 0.101271911 dB (0.101271911 dB, the reference row cancelling (0.123515181 dB as independent)) | 0.101271911 dB at the worst of 5 frequencies | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-8:2012 B.6.1, Formula (B.10) | Spectrum of a rectangular pulse of a = 10 V and b = 2.5 µs at 6 frequencies, as printed | 0 (Formula (B.10) at all 6 frequencies) | max deviation 0.000000000000 of 2ab | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-8:2012 B.6.1 | First zero of the pulse spectrum, f = 1/(2b), for b = 2.5 µs | 200000 Hz | 200000 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-8:2012 B.6.1 | Half-duration b for a first zero an order of magnitude above 20 kHz, 'just a few microseconds' | 2.5 µs (2.5 µs ('just a few microseconds')) | 2.5 µs | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61094-8:2012 B.2.2 | Length of the impulse response of a 120 Hz step, against the 8 ms of the primary reflections | 1/120 Hz = 8.333 ms, past the 8 ms printed | 2/2 conditions of B.2.2 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 61094-8:2012 B.2.2 | Length of the impulse response of the 30 Hz step of a large free-field room | 33.333 ms | 33.333 ms | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-8:2012 B.2.2 | Length of the impulse response of the 30 Hz step of a large free-field room | 33.333 ms | 33.333 ms | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61094-8:2012 B.2.1, Formulas (B.2) and (B.3); 8.6 | A reflection removed by the time window, on data simulated with and without it, 6 frequencies | -0.0001 ... 0.0001 (the direct sound alone, with and without the reflection) | max deviation 0.000001 of the direct sound | 0.000001 | 1 % | simulation or estimate, the error of its method | ![Pass][cv-pass] Pass |
-| IEC 61094-8:2012 Formula (B.1), B.1.3 a) | The longest window for a reflected path of 2.2 m at 1 m puts that path on the boundary of the region | 2.2 m | 2.2 m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-8:2012 Formula (B.1), B.1.3 a) | The longest window for a reflected path of 2.2 m at 1 m puts that path on the boundary of the region | 2.2 m | 2.2 m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2432,25 +2432,25 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC 61094-2:2009 Table A.1 | Gerber's E_V by the full solution, 96 entries at R = 0.2, 0.5 and 1, X = 1 to 800 | -0.00001 ... 0.00001 (all 96 entries within the stated 0.00001) | max deviation 0.0000059 | 0.0000059 | 59 % | clause tolerance (IEC 61094-2:2009 Annex A, Table A.1 to 0.000 01) | ![Pass][cv-pass] Pass |
 | IEC 61094-2:2009 Formula (A.2) | Modulus of the approximation against Table A.1 where A.2 states 0.01 %, X > 5 | -0.0001 ... 0.0001 (within 0.01 % at every entry) | max relative deviation 0.0000060 | 0.000006 | 6 % | clause tolerance (IEC 61094-2:2009 Formula (A.2), 0.01 %) | ![Pass][cv-pass] Pass |
 | IEC 61094-2:2009 A.3 | Lowest whole frequency at which check_coupler holds Formulas (A.3) and (A.4) valid, LS1P and LS2aP plane-wave couplers of Table C.1 | LS1P = 3 Hz; LS2aP = 12 Hz | LS1P = 3 Hz; LS2aP = 12 Hz | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 61094-2:2009 Formulas (B.1) to (B.3) | Input impedance of the six open capillary tubes of Tables B.1 and B.2, 20 Hz to 20 kHz, against the formulas written out | 0 (Formulas (B.1) to (B.3), 186 x 6 entries) | max relative deviation below 1e-12 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-2:2009 Formulas (B.1) to (B.3) | Input impedance of the six open capillary tubes of Tables B.1 and B.2, 20 Hz to 20 kHz, against the formulas written out | 0 (Formulas (B.1) to (B.3), 186 x 6 entries) | max relative deviation below 1e-12 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61094-2:2009 Table B.1 | Real part of the input impedance of six open capillary tubes, 20 Hz to 20 kHz, 186 entries, at half a unit of each | <= 1 of each cell's half unit (150 entries within half a unit of their print; the 36 the erratum names beyond it) | worst share 0.996; the named entries all beyond their print | 0.996 | 100 % (expected about 99.3 % for 150 cells) | worst of 150 cells | ![Pass][cv-pass] Pass |
 | IEC 61094-2:2009 Table B.2 | Imaginary part of the input impedance of six open capillary tubes, 20 Hz to 20 kHz, 186 entries, at half a unit of each | <= 1 of each cell's half unit (117 entries within half a unit of their print; the 69 the erratum names beyond it) | worst share 0.980; the named entries all beyond their print | 0.98 | 98 % (expected about 99.2 % for 117 cells) | worst of 117 cells | ![Pass][cv-pass] Pass |
 | IEC 61094-2:2009 Table C.1 | Nominal dimensions of the plane-wave couplers of LS1P, LS2aP and LS2bP microphones | 18/18 cells of Table C.1 | 18/18 cells of Table C.1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 61094-2:2009 Table C.2 | Nominal dimensions and tolerance of the large-volume couplers of LS1P, LS2aP and LS2bP microphones | 21/21 cells of Table C.2 | 21/21 cells of Table C.2 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 61094-2:2009 Table C.3 | Wave-motion corrections of the air-filled large-volume coupler for LS1P microphones | 6/6 rows of Table C.3 | 6/6 rows of Table C.3 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 61094-2:2009 Table 1 | The 35 uncertainty components and the subclauses each is referred to | 35/35 rows of Table 1 | 35/35 rows of Table 1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 61094-2:2009 Formulas (2) and (7) | Three LS1P microphones through the plane-wave coupler give their sensitivities back | 0 (the three sensitivities at all 8 frequencies) | max relative deviation below 1e-12 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61094-2:2009 Formula (8) | Two microphones and the ratio from an auxiliary source give their sensitivities back | 0 (both sensitivities at all 8 frequencies) | max relative deviation below 1e-12 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61094-2:2009 Formula (4) | The lossless plane-wave line at 20 Hz is the compliance of its gas (stiffness rho c^2), the excess front-cavity volumes and the equivalent volumes | 0 (the compliances of the line, rho c**2, with its (k l0)**2 terms) | relative deviation below 1e-12 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61094-2:2009 Formula (A.1) | Heat-conduction factor from isothermal (kappa) to adiabatic (1) in the large-volume coupler of Table C.2 | 0 (kappa at 1e-12 Hz; Formulas (A.1) and (A.2) at 100 MHz) | max relative deviation below 1e-12 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-2:2009 Formulas (2) and (7) | Three LS1P microphones through the plane-wave coupler give their sensitivities back | 0 (the three sensitivities at all 8 frequencies) | max relative deviation below 1e-12 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-2:2009 Formula (8) | Two microphones and the ratio from an auxiliary source give their sensitivities back | 0 (both sensitivities at all 8 frequencies) | max relative deviation below 1e-12 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-2:2009 Formula (4) | The lossless plane-wave line at 20 Hz is the compliance of its gas (stiffness rho c^2), the excess front-cavity volumes and the equivalent volumes | 0 (the compliances of the line, rho c**2, with its (k l0)**2 terms) | relative deviation below 1e-12 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-2:2009 Formula (A.1) | Heat-conduction factor from isothermal (kappa) to adiabatic (1) in the large-volume coupler of Table C.2 | 0 (kappa at 1e-12 Hz; Formulas (A.1) and (A.2) at 100 MHz) | max relative deviation below 1e-12 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61094-2:2009 Formulas (3) and (A.1) with Table A.1 | Heat-conducting transfer impedance of a large-volume coupler of R = 0.5 at the X = 2 and X = 20 of Table A.1, at 23 °C and at 20 °C, 95 kPa | -0.00001 ... 0.00001 (Formula (3) with Table A.1, within its 0.00001) | max relative deviation 1.49e-06 | 0.00000149 | 15 % | clause tolerance (IEC 61094-2:2009 Annex A, Table A.1 to 0.000 01) | ![Pass][cv-pass] Pass |
-| IEC 61094-2:2009 Formulas (4) and (A.3) to (A.5) | Heat-conducting and viscous transfer impedance of the LS1P plane-wave coupler at 250 Hz, 1 kHz and 8 kHz | 0 (Formulas (4), (A.3), (A.4) and (A.5) at 3 frequencies) | max relative deviation below 1e-12 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-2:2009 Formulas (4) and (A.3) to (A.5) | Heat-conducting and viscous transfer impedance of the LS1P plane-wave coupler at 250 Hz, 1 kHz and 8 kHz | 0 (Formulas (4), (A.3), (A.4) and (A.5) at 3 frequencies) | max relative deviation below 1e-12 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61094-3:2016 Table B.1 | Attenuation of sound pressure in air by ISO 9613-1, 1 kHz to 50 kHz at nine conditions, 162 entries | -0.00005 ... 0.00005 dB/m (162 entries of Table B.1, each within half a unit of its fourth decimal) | 0.00005 dB/m | 0.00005 dB/m | 100 % (expected about 99.4 % for 162 cells) | worst of 162 cells | ![Pass][cv-pass] Pass |
 | IEC 61094-3:2016 B.2 | Attenuation by the five steps of B.2 against Table B.1, within the ±10 % B.2 states | -0.1 ... 0.1 (within ±10 % of all 162 entries) | max relative deviation 0.0108 | 0.0108 | 11 % | clause tolerance (IEC 61094-3:2016 B.2) | ![Pass][cv-pass] Pass |
-| IEC 61094-3:2016 B.2 Step 1 vs IEC 61094-2:2009 Table F.2 | Water vapour mole fraction at 23 °C, 101.325 kPa, 50 % with the saturation pressure of Table F.2 | 0.01392758 (0.01392758, the x_w of IEC 61094-2 Annex F) | 0.01392758 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61094-3:2016 Formulas (7), (8) and (D.1) | Three microphones at 0.20 m to 0.30 m give their complex free-field sensitivities back | 0 (the three complex sensitivities at all 6 frequencies) | max relative deviation below 1e-12 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61094-3:2016 Formula (9) | Two microphones and the ratio from an auxiliary source give their complex sensitivities back, as COR1 makes the formula | 0 (both complex sensitivities at all 6 frequencies) | max relative deviation below 1e-12 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61094-3:2016 6.5 | Acoustic centre where the inverse of the pressure, corrected for attenuation, crosses the axis | 4 mm | 4 mm | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-3:2016 B.2 Step 1 vs IEC 61094-2:2009 Table F.2 | Water vapour mole fraction at 23 °C, 101.325 kPa, 50 % with the saturation pressure of Table F.2 | 0.01392758 (0.01392758, the x_w of IEC 61094-2 Annex F) | 0.01392758 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-3:2016 Formulas (7), (8) and (D.1) | Three microphones at 0.20 m to 0.30 m give their complex free-field sensitivities back | 0 (the three complex sensitivities at all 6 frequencies) | max relative deviation below 1e-12 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-3:2016 Formula (9) | Two microphones and the ratio from an auxiliary source give their complex sensitivities back, as COR1 makes the formula | 0 (both complex sensitivities at all 6 frequencies) | max relative deviation below 1e-12 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61094-3:2016 6.5 | Acoustic centre where the inverse of the pressure, corrected for attenuation, crosses the axis | 4 mm | 4 mm | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61094-3:2016 Table 1 | The 23 uncertainty components and the subclauses each is referred to | 23/23 rows of Table 1 | 23/23 rows of Table 1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 
 </details>
@@ -2460,7 +2460,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| IEC 60118-4:2014 3.1 | Level of 400 mA/m, the reference magnetic field strength | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60118-4:2014 3.1 | Level of 400 mA/m, the reference magnetic field strength | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014 4.3 | Level of 100 mA/m, the long-term average of 70 dB SPL | -12.5 ... -11.5 dB | -12.041 dB | -0.041 dB | 8 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014 6.4 NOTE 2 | Third-order Butterworth band limit at 100 Hz (-3 dB at 75 Hz and 6.5 kHz) | -0.7115 ... -0.7105 dB (-0.711 dB from the 6.4 filters (NOTE 2 prints -0.8 dB, see ERRATA)) | -0.7114 dB | -0.000374 dB | 75 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014 6.4 NOTE 2 | Third-order Butterworth band limit at 5 kHz (-3 dB at 75 Hz and 6.5 kHz) | -0.8185 ... -0.8175 dB (-0.818 dB from the 6.4 filters (NOTE 2 prints -0.7 dB, see ERRATA)) | -0.8177 dB | 0.000293 dB | 59 % | printed digit | ![Pass][cv-pass] Pass |
@@ -2473,16 +2473,16 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC 60118-4:2014 8.2.7 | Maximum field of 400 mA/m reached at one point at least | 0 dB at one point, -3 dB elsewhere = 1; -0.01 dB at best = 0; pink noise: -6 dB at one point (Table 3) = 1; pink noise: -6.01 dB at best = 0 | 0 dB at one point, -3 dB elsewhere = 1; -0.01 dB at best = 0; pink noise: -6 dB at one point (Table 3) = 1; pink noise: -6.01 dB at best = 0 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014 8.3.7 | Frequency response within 3 dB of 1 kHz from 100 Hz to 5 kHz | -3 dB at 100 Hz, +3 dB at 5 kHz = 1; -3.01 dB at 100 Hz = 0; +3.01 dB at 5 kHz = 0; -20 dB outside the band = 1; -18.6 dB at 100 Hz against -15.6 dB at 1 kHz = 1; -31.7 dB at 5 kHz against -34.7 dB at 1 kHz = 1 | -3 dB at 100 Hz, +3 dB at 5 kHz = 1; -3.01 dB at 100 Hz = 0; +3.01 dB at 5 kHz = 0; -20 dB outside the band = 1; -18.6 dB at 100 Hz against -15.6 dB at 1 kHz = 1; -31.7 dB at 5 kHz against -34.7 dB at 1 kHz = 1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014+A1 9.5 | Small-volume limits: 6 dB range, 0 dB reached, +8 dB area | +/-6 dB with 0 dB reached = 1; +6.01 dB at one point = 0; every point below 0 dB = 0; +8 dB in the standing area = 1; +8.01 dB in the standing area = 0 | +/-6 dB with 0 dB reached = 1; +6.01 dB at one point = 0; every point below 0 dB = 0; +8 dB in the standing area = 1; +8.01 dB in the standing area = 0 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 60118-4:2014+A1 Figures 2 and 3 | Measurement points of a refuge and a counter, in millimetres | 0 mm (2 a) inner radius = 300; 2 a) outer radius = 500; 2 b) l4 = 424; 2 b) l5 = 700; 3 a) radius = 300; 3 a) l4 = 150; 3 b) top height = 1700 mm) | 0 mm | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60118-4:2014+A1 Figures 2 and 3 | Measurement points of a refuge and a counter, in millimetres | 0 mm (2 a) inner radius = 300; 2 a) outer radius = 500; 2 b) l4 = 424; 2 b) l5 = 700; 3 a) radius = 300; 3 a) l4 = 150; 3 b) top height = 1700 mm) | 0 mm | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014+A1 10.2 | Lower end of the 3 dB commissioning window, mA/m | 282.5 ... 283.5 mA/m | 283.2 mA/m | 0.178 mA/m | 36 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014+A1 10.2 | Upper end of the 3 dB commissioning window, mA/m | 564.5 ... 565.5 mA/m (565 mA/m (+/-0.5), +3 dB on 400 mA/m; printed as 566, which is 400 sqrt(2), see ERRATA) | 565 mA/m | 0.015 mA/m | 3 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014+A1 Table 4 | Programme material and overload test frequency | transient_speech limit = 1250 Hz; transient_speech test = 2500 Hz; speech limit = 1600 Hz; speech test = 3150 Hz; music limit = 2000 Hz; music test = 4000 Hz | transient_speech limit = 1250 Hz; transient_speech test = 2500 Hz; speech limit = 1600 Hz; speech test = 3150 Hz; music limit = 2000 Hz; music test = 4000 Hz | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 60118-4:2014+A1 10.3.2 | Overload test current 7 dB below the one for the required field | -7 dB | -7 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60118-4:2014+A1 10.3.2 | Overload test current 7 dB below the one for the required field | -7 dB | -7 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014+A1 10.3.2 | Sweep end where the voltage of a 0.69 ohm, 109 uH loop doubles, Hz | 2654.26752044695 ... 2654.26752045439 Hz (2654.268 Hz, where \|Z\| is twice its 1 kHz value) | 2654.26752045067 Hz | 0 Hz | 0 % | closed form, numerical tolerance of 3.7e-09 Hz from brentq's stopping tolerance on the crossing the library finds, xtol 1e-9 Hz plus rtol 1e-12 of the frequency | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014+A1 10.3.3 | No clipping at the Table 4 frequency, judged there when the sweep runs past | compliance at the 2.5 kHz voltage = 1; compliance 0.1 % below it = 0 | compliance at the 2.5 kHz voltage = 1; compliance 0.1 % below it = 0 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014+A1 10.4.7 | System noise: -47 dB ceiling or 1 dB rise | SNR 55 dB, on at -47 dB = 1; SNR 55 dB, on at -46.99 dB = 0; SNR 40 dB, on 1 dB up = 1; SNR 40 dB, on 1.01 dB up = 0; SNR 32.7 dB, on at -31.7 dB = 1 | SNR 55 dB, on at -47 dB = 1; SNR 55 dB, on at -46.99 dB = 0; SNR 40 dB, on 1 dB up = 1; SNR 40 dB, on 1.01 dB up = 0; SNR 32.7 dB, on at -31.7 dB = 1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 60118-4:2014 E.1 | Centre field of a 5 m square loop by Biot-Savart, against 2 sqrt(2) I/(pi d) | 0.54019 A/m | 0.54019 A/m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 60118-4:2014 E.1 | Centre field of a 10 m by 15 m loop with d = sqrt(d1 d2), as E.1 prints it | 0.220532 A/m | 0.220532 A/m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60118-4:2014 E.1 | Centre field of a 5 m square loop by Biot-Savart, against 2 sqrt(2) I/(pi d) | 0.54019 A/m | 0.54019 A/m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60118-4:2014 E.1 | Centre field of a 10 m by 15 m loop with d = sqrt(d1 d2), as E.1 prints it | 0.220532 A/m | 0.220532 A/m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014 Figure E.2 b) | Horizontal component of a 15 by 10 loop at 1.2 units, 2.5 % across its width | 3.581 ... 4.819 dB (4.2 dB read off the curve (+/-0.62 dB: 0.2 dB of the division, 0.27 dB of the drawn grid, 0.15 dB of the abscissa)) | 4.211 dB | 0.011 dB | 2 % | propagated from 3 rounded terms | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014 Figure E.2 b) | Horizontal component of a 15 by 10 loop at 1.2 units, 30 % across its width | -15.821 ... -14.179 dB (-15.0 dB read off the curve (+/-0.82 dB: 0.2 dB of the division, 0.27 dB of the drawn grid, 0.35 dB of the abscissa)) | -14.72 dB | 0.28 dB | 34 % | propagated from 3 rounded terms | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014 Figure E.2 b) | Vertical component of a 15 by 10 loop at 1.2 units, 12.5 % across its width | 1.228 ... 2.172 dB (1.7 dB read off the curve (+/-0.47 dB: 0.2 dB of the division, 0.27 dB of the drawn grid, 0.00 dB of the abscissa)) | 1.889 dB | 0.189 dB | 40 % | propagated from 3 rounded terms | ![Pass][cv-pass] Pass |
@@ -2492,7 +2492,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC 60118-4:2014 Figure H.1 | Current for 400 mA/m 1.4 m above a 10 m loop of aspect ratio 2 | 6.01 ... 6.07 A (6.04 A read off the curve (+/-0.03)) | 6.038 A | -0.0019 A | 6 % | propagated from 1 rounded term | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014 Figure H.1 | Current for 400 mA/m 1.4 m above a 10 m loop of aspect ratio 3 | 6.38 ... 6.44 A (6.41 A read off the curve (+/-0.03)) | 6.409 A | -0.0011 A | 4 % | propagated from 1 rounded term | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014 Figure H.1 | Current for 400 mA/m 1.4 m above a 10 m loop of aspect ratio 5 | 6.60 ... 6.66 A (6.63 A read off the curve (+/-0.03)) | 6.635 A | 0.0051 A | 17 % | propagated from 1 rounded term | ![Pass][cv-pass] Pass |
-| IEC 62489-1:2010+A1 5.4.10.2 | Loop current for 400 mA/m 1.4 m above a 3-turn 6 m by 2 m loop, by Biot-Savart | 0.4 A/m | 0.4 A/m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 62489-1:2010+A1 5.4.10.2 | Loop current for 400 mA/m 1.4 m above a 3-turn 6 m by 2 m loop, by Biot-Savart | 0.4 A/m | 0.4 A/m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014 E.2 | Telecoil response 45 degrees off axis | -3.5 ... -2.5 dB | -3.01 dB | -0.01 dB | 2 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014 E.2 | Telecoil response 70 degrees off axis | -9.35 ... -9.25 dB | -9.32 dB | -0.019 dB | 38 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 60118-4:2014 E.3 | Loop impedance over resistance where the reactance equals it | 1.35 ... 1.45 | 1.414 | 0.0142 | 28 % | printed digit | ![Pass][cv-pass] Pass |
@@ -2520,12 +2520,12 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC 62489-1:2010+A1 Table B.1 | large place of worship: resistance, 1/58 ohm mm2/m copper | 0.755 ... 0.765 ohm (0.76 ohm) | 0.759 ohm | -0.00138 ohm | 28 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 62489-1:2010+A1 Table B.1 | large place of worship: impedance at 2 kHz from the printed R and L | 2.8376 ... 2.8624 ohm | 2.8429 ohm | -0.0071 ohm | 57 % | propagated from 3 rounded terms | ![Pass][cv-pass] Pass |
 | IEC 62489-1:2010+A1 Table B.1 | large place of worship: impedance at 5 kHz from the printed R and L | 6.8688 ... 6.9112 ohm | 6.8907 ohm | 0.0007 ohm | 3 % | propagated from 3 rounded terms | ![Pass][cv-pass] Pass |
-| IEC 60028:1925 clause I | Resistivity of standard annealed copper at 20 degC, from 1 m of 1 mm2 | 0.017241 ohm·mm²/m | 0.017241 ohm·mm²/m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 62489-1:2010+A1 5.4.7.2 | Maximum output current: the voltage across the resistance over its value where the THD reaches its rating | 6.6489 A | 6.6489 A | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 62489-1:2010+A1 5.4.8.2 | Compliance voltage of a sine, the average peak over sqrt(2) | 9.8995 V | 9.8995 V | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60028:1925 clause I | Resistivity of standard annealed copper at 20 degC, from 1 m of 1 mm2 | 0.017241 ohm·mm²/m | 0.017241 ohm·mm²/m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 62489-1:2010+A1 5.4.7.2 | Maximum output current: the voltage across the resistance over its value where the THD reaches its rating | 6.6489 A | 6.6489 A | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 62489-1:2010+A1 5.4.8.2 | Compliance voltage of a sine, the average peak over sqrt(2) | 9.8995 V | 9.8995 V | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 62489-1:2010+A1 5.4.14.1 | In-phase part of a quadrature network at 85 degrees | 0.0865 ... 0.0875 | 0.0872 | 0.000156 | 31 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 62489-1:2010+A1 5.4.14.1 | Rise where the fields add at 85 degrees | 0.725 ... 0.735 dB (0.73 dB, 20 lg(1 + cos 85°) (+/-0.005; printed 0.72 from the rounded 0.087, see ERRATA)) | 0.7258 dB | -0.00416 dB | 83 % | printed digit | ![Pass][cv-pass] Pass |
-| IEC 62489-1:2010+A1 5.4.14.1 | Fall where the fields subtract at 85 degrees | -0.792 dB (-0.792 dB, 20 lg(1 - cos 85) (printed as 0.72 dB, see ERRATA)) | -0.792 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 62489-1:2010+A1 5.4.14.1 | Fall where the fields subtract at 85 degrees | -0.792 dB (-0.792 dB, 20 lg(1 - cos 85) (printed as 0.72 dB, see ERRATA)) | -0.792 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | E DIN EN 62489-1/A2:2017-10 Annex D, D.1.2 and D.1.3 | Neck-loop types of the draft: DC resistance and input voltage for 400 mA/m | type 1 at -5 % = 1; type 1 at +5 % = 1; type 1 at +5.1 % = 0; type 2 at 32 ohm = 1; type 2 below 32 ohm = 0; 1.07 V for 400 mA/m = 0 | type 1 at -5 % = 1; type 1 at +5 % = 1; type 1 at +5.1 % = 0; type 2 at 32 ohm = 1; type 2 below 32 ohm = 0; 1.07 V for 400 mA/m = 0 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 
 </details>
@@ -2542,24 +2542,24 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC 60268-1:1985 Clause 7 | A 60 s record of the generator judged in one-third-octave bands | >= 0 dB (all 31 bands inside Table II) | smallest margin 0.371 dB | headroom 0.371 dB | - | mask (IEC 60268-1:1985 Clause 7) | ![Pass][cv-pass] Pass |
 | IEC 60268-7:2010 Clause 4 | Impedance in mantissa and exponent form: 8, 32 and 600 ohm both ways | 3/3 printed codes ("08R0", "32R0", "06R2") | 3/3 printed codes | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 60268-7:2010 8.2.1 b) | Lowest modulus in the rated range at 80 % and at 79.9 % of the rated value | 80 % passes, 79.9 % fails | 80 % = 1; 79.9 % = 0 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 60268-7:2010 8.3.3 | Characteristic voltage from 100 dB at 0.1 V: the e.m.f. for 94 dB | 0.050119 V | 0.050119 V | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 60268-7:2010 8.5.2 b) with 7.1 NOTE | Source e.m.f. for 1 mW in 32 ohm through the 120 ohm of IEC 61938 | 0.849706 V | 0.849706 V | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 60268-7:2010 8.5.2 b) and 8.5.3 c) | Working level of a 32 ohm headphone that is 40 ohm at 500 Hz, on 120 ohm | 1.4927 dB (20 lg(4.75/4) = 1.4927 dB below the definition) | 1.4927 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 60268-7:2010 8.4 with 8.3.1 NOTE 2 | Power of the 5 V rated source e.m.f. in 32 ohm through 120 ohm | 0.034626 W | 0.034626 W | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-7:2010 8.3.3 | Characteristic voltage from 100 dB at 0.1 V: the e.m.f. for 94 dB | 0.050119 V | 0.050119 V | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-7:2010 8.5.2 b) with 7.1 NOTE | Source e.m.f. for 1 mW in 32 ohm through the 120 ohm of IEC 61938 | 0.849706 V | 0.849706 V | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-7:2010 8.5.2 b) and 8.5.3 c) | Working level of a 32 ohm headphone that is 40 ohm at 500 Hz, on 120 ohm | 1.4927 dB (20 lg(4.75/4) = 1.4927 dB below the definition) | 1.4927 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-7:2010 8.4 with 8.3.1 NOTE 2 | Power of the 5 V rated source e.m.f. in 32 ohm through 120 ohm | 0.034626 W | 0.034626 W | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 60268-7:2010 Figure 3 NOTE with IEC 61672-1:2013 Table 3 | A-weighting coefficient of each band of Table II in the power summation | -0.05 ... 0.05 dB (31 bands, each within half a unit of the tenth Table 3 prints) | 0.05 dB | 0.0497 dB | 99 % (expected about 96.9 % for 31 cells) | worst of 31 cells | ![Pass][cv-pass] Pass |
-| IEC 60268-7:2010 8.3.4, Figure 3 NOTE | Programme characteristic voltage of a flat headphone, 21 bands at 80 dB from 0.1 V | 0.109368 V | 0.109368 V | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 60268-7:2010 8.3.5 g) | Corrected characteristic voltage, the mean e.m.f. of three fittings | 0.109852 V | 0.109852 V | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-7:2010 8.3.4, Figure 3 NOTE | Programme characteristic voltage of a flat headphone, 21 bands at 80 dB from 0.1 V | 0.109368 V | 0.109368 V | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-7:2010 8.3.5 g) | Corrected characteristic voltage, the mean e.m.f. of three fittings | 0.109852 V | 0.109852 V | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 60268-7:2010 8.3.2.2 b) | Clipped programme signal at the two ends of the 1.8 to 2.2 window | 1.8 and 2.2 pass with the Table II spectrum; 1.7, 2.3 and unclipped fail | 1.7 = 0; 1.8 = 1; 2.2 = 1; 2.3 = 0; unclipped = 0 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 60268-7:2010 8.3.6.2 b) | Protection voltage where the sensitivity has changed 1 dB | 1.007937 V | 1.007937 V | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-7:2010 8.3.6.2 b) | Protection voltage where the sensitivity has changed 1 dB | 1.007937 V | 1.007937 V | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 60268-7:2010 8.6.3.2 d), 8.6.3.3 | Panel sizes: eight persons for a measurement, 16 for a reference | 8 persons measure, 16 qualify a reference | 7 measure = 0; 7 reference = 0; 8 measure = 1; 8 reference = 0; 15 measure = 1; 15 reference = 0; 16 measure = 1; 16 reference = 1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 60268-7:2010 8.6.3.1 with IEC 60268-1:1985 Clause 3 | Comparison response referred to the standard reference frequency of 1 000 Hz | 1 000 Hz by default, and 0 dB on that band | reference = 1000; response there = 0 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 60268-7:2010 8.6.5.3 with 8.6.5.2 h) | Ear canal panel: eight persons for a measurement, 16 to calibrate a reference | 8 persons measure, 16 calibrate a reference | 7 measure = 0; 7 reference = 0; 8 measure = 1; 8 reference = 0; 15 measure = 1; 15 reference = 0; 16 measure = 1; 16 reference = 1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 60268-7:2010 8.6.5.2 g), Formula (1) | Ear canal response of a headphone 3 dB up at 2 kHz and level elsewhere | 3 dB | 3 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-7:2010 8.6.5.2 g), Formula (1) | Ear canal response of a headphone 3 dB up at 2 kHz and level elsewhere | 3 dB | 3 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 60268-7:2010 8.6.5.2 c) and f) | Fittings 2.5 dB apart and a 500 Hz band 3 dB off, inclusive | 2.5 dB and 3 dB are inside, 2.6 dB and 3.1 dB not | 2.5 dB apart = 1; 2.6 dB apart = 0; 3.0 dB off = 1; 3.1 dB off = 0 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 60268-7:2010 8.7.3.3 NOTE 1 | Level of the 70 Hz tone re the rated input voltage | -1.95 ... -1.85 dB | -1.94 dB | -0.0382 dB | 76 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 60268-7:2010 8.7.3.3 NOTE 1 | Level of the 600 Hz tone re the rated input voltage | -14.05 ... -13.95 dB | -13.98 dB | 0.0206 dB | 41 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 60268-7:2010 8.7.3.3 b) and Formula (3) | Modulation products read at 530, 670, 460 and 740 Hz | 460, 530, 670 and 740 Hz (item b; Formula (3) prints 470 Hz, see ERRATA) | third lower = 460 Hz; second lower = 530 Hz; second upper = 670 Hz; third upper = 740 Hz | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 60268-7:2010 8.7.4.1 | Each tone of the difference-frequency signal at half the rated voltage | -6.021 dB (-6.021 dB each, 80 Hz apart) | -6.021 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 60268-7:2010 8.7.4.1 | Each tone of the difference-frequency signal at half the rated voltage | -6.021 dB (-6.021 dB each, 80 Hz apart) | -6.021 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 60268-7:2010 Annex B a) to e) | A probe microphone on each printed limit | a, d, e pass on the limit; b, c fail on it | a = 1; b = 0; c = 0; d = 1; e = 1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 
 </details>
@@ -2569,29 +2569,29 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| Bies 5e Eq. (8.111) | Expansion-chamber peak TL = 10 lg[1 + (1/4)(m - 1/m)^2], m = 4 at kL = pi/2 | 6.5472 dB | 6.5472 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Bies 5e Eq. (8.111) | Expansion-chamber trough TL = 0 at kL = pi (chamber transparent) | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e Eq. (8.111) | Expansion-chamber peak TL = 10 lg[1 + (1/4)(m - 1/m)^2], m = 4 at kL = pi/2 | 6.5472 dB | 6.5472 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e Eq. (8.111) | Expansion-chamber trough TL = 0 at kL = pi (chamber transparent) | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Bies 5e Eq. (8.44) / Example 8.1 | Quarter-wave tube tuning f = c/(4 l_e), l_e = 1.516 m -> 56.6 Hz | 56.55 ... 56.65 Hz | 56.603 Hz | 0.0029 Hz | 6 % | printed digit | ![Pass][cv-pass] Pass |
-| Bies 5e Eq. (8.46) | Helmholtz resonance f0 = (c/2pi) sqrt(S/(l_e V))  (S=1e-4, l_e=0.02, V=1e-3) | 122.067 Hz | 122.067 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Bies 5e Eq. (8.73) | Side-branch TL = 20 lg abs(1 + rho c/(2 Sd Zb)) (QWT branch, closed form) | 0.1638 dB | 0.1638 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Bies 5e Eqs. (8.141)/(8.148) (four-pole insertion loss) | Insertion loss = transmission loss for the anechoic reference Zs=Zr=rho c/S | 6.2498 dB (6.2498 dB (= TL)) | 6.2498 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Bies 5e Eq. (8.275) (Wells' plenum method) | Plenum TL = -10 lg[S_out(cos0/pi r^2 + (1-a)/(Sw a))] (S_out=.1,r=1,Sw=20,a=.2) | 12.8541 dB | 12.8541 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Bies 5e Table 8.14 (ASHRAE end reflection, flush) | Duct end reflection D = 200 mm at 125 Hz = 10 dB (table node) | 10 dB | 10 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Long 2e Eq. 13.1 with Table 13.5 (ASHRAE 1987 fan model) | Forward-curved fan at Q_REF, P_REF, peak efficiency -> K_F + C_BFI at 500 Hz | 38 dB | 38 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Long 2e Eq. 14.12 with Table 14.2 (Reynolds lined rectangular duct) | 18 x 12 in duct, 6 ft, 1 in lining at 1 kHz -> 1.77 (10/3)^0.695 6 dB | 24.5203 dB | 24.5203 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Long 2e Table 14.4 (ASHRAE 1995 lined flexible duct) | 8 in diameter, 9 ft long -> 6/8/16/25/28/28/18 dB (table node) | 0 dB (0 dB (max \|diff\| over the 7 bands)) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Long 2e Eq. 14.17 (branch power division) | 25 per cent split with area-matched branches -> -10 lg 0.25 = 6.02 dB | 6.0206 dB | 6.0206 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e Eq. (8.46) | Helmholtz resonance f0 = (c/2pi) sqrt(S/(l_e V))  (S=1e-4, l_e=0.02, V=1e-3) | 122.067 Hz | 122.067 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e Eq. (8.73) | Side-branch TL = 20 lg abs(1 + rho c/(2 Sd Zb)) (QWT branch, closed form) | 0.1638 dB | 0.1638 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e Eqs. (8.141)/(8.148) (four-pole insertion loss) | Insertion loss = transmission loss for the anechoic reference Zs=Zr=rho c/S | 6.2498 dB (6.2498 dB (= TL)) | 6.2498 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e Eq. (8.275) (Wells' plenum method) | Plenum TL = -10 lg[S_out(cos0/pi r^2 + (1-a)/(Sw a))] (S_out=.1,r=1,Sw=20,a=.2) | 12.8541 dB | 12.8541 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e Table 8.14 (ASHRAE end reflection, flush) | Duct end reflection D = 200 mm at 125 Hz = 10 dB (table node) | 10 dB | 10 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Long 2e Eq. 13.1 with Table 13.5 (ASHRAE 1987 fan model) | Forward-curved fan at Q_REF, P_REF, peak efficiency -> K_F + C_BFI at 500 Hz | 38 dB | 38 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Long 2e Eq. 14.12 with Table 14.2 (Reynolds lined rectangular duct) | 18 x 12 in duct, 6 ft, 1 in lining at 1 kHz -> 1.77 (10/3)^0.695 6 dB | 24.5203 dB | 24.5203 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Long 2e Table 14.4 (ASHRAE 1995 lined flexible duct) | 8 in diameter, 9 ft long -> 6/8/16/25/28/28/18 dB (table node) | 0 dB (0 dB (max \|diff\| over the 7 bands)) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Long 2e Eq. 14.17 (branch power division) | 25 per cent split with area-matched branches -> -10 lg 0.25 = 6.02 dB | 6.0206 dB | 6.0206 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Long 2e Table 14.9 (worked duct-borne sheet, supply path) | Fan to room, 8 octave bands -> 52/42/30/18/9/-2/-2/-1 dB at the receiver | -1 ... 1 dB (0 dB +/-1 (max \|diff\| over the 8 bands)) | 0.5924 dB | 0.5924 dB | 59 % | propagated from 2 rounded terms | ![Pass][cv-pass] Pass |
 | Long 2e Eqs. 13.27-13.33 (Reynolds diffuser self-noise) | 24 x 24 in rectangular diffuser, 312 cfm, 0.05 in pd -> the 33/32/29/23/15 dB row of Table 14.9 | -1 ... 1 dB (0 dB +/-1 (max \|diff\| over the five bands)) | 0.8853 dB | 0.8853 dB | 89 % | propagated from 2 rounded terms | ![Pass][cv-pass] Pass |
-| ASHRAE 2019 Applications Ch. 49 Table 9 | Max neck velocity of a supply outlet for design RC(30) -> 2.2 m/s | 2.2 m/s | 2.2 m/s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ASHRAE 2019 Applications Ch. 49 Table 9 | Max neck velocity of a supply outlet for design RC(30) -> 2.2 m/s | 2.2 m/s | 2.2 m/s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Norton & Karczub 2e Eqs. 7.6/7.8/7.9 (problem 7.1 answer) | 254 mm duct, steam, 200 m/s: (1,0) cut-on 812 Hz and k_x = -8.23 1/m | -1 ... 1 (0 +/-1 (Hz, and 1/m x100)) | 0.591 | 0.591 | 59 % | propagated from 2 rounded terms | ![Pass][cv-pass] Pass |
 | Norton & Karczub 2e Eq. 7.10 (problem 7.2 answer) | 0.65 x 0.4 m duct, 15 m/s: first three cut-on 264 / 428 / 503 Hz | -0.5 ... 0.5 Hz (0 Hz +/-0.5 (max \|diff\| over the 3 modes)) | 0.406 Hz | 0.406 Hz | 81 % (expected about 75.0 % for 3 cells) | worst of 3 cells | ![Pass][cv-pass] Pass |
-| Bies 5e Eqs. (7.103), (7.111) (enclosure, fully absorbing limit) | Enclosure correction C -> 10 lg 0.3 = -5.23 dB as alpha_i -> 1 | -5.228787452786 dB | -5.228787452786 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e Eqs. (7.103), (7.111) (enclosure, fully absorbing limit) | Enclosure correction C -> 10 lg 0.3 = -5.23 dB as alpha_i -> 1 | -5.228787452786 dB | -5.228787452786 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Norton & Karczub 2e Eq. (4.101) (problem 4.21 answer) | Double brick wall into an 8 x 9 x 3 m room -> NR 37.5/40.8/49.0/62.8/65.3/65.9 dB | -0.05 ... 0.05 dB (0 dB +/-0.05 (max \|diff\| over the 6 bands)) | 0.0308 dB | 0.0308 dB | 62 % (expected about 85.7 % for 6 cells) | worst of 6 cells | ![Pass][cv-pass] Pass |
 | Norton & Karczub 2e 4.6/4.9 (problem 4.18 answer) | Blower in a plant room to the operator room -> 72.3/60.4/41.4/41.0/33.8/30.7 dB | -0.1 ... 0.1 dB (0 dB +/-0.1 (max \|diff\| over the 6 bands)) | 0.0682 dB | 0.0682 dB | 68 % | propagated from 2 rounded terms | ![Pass][cv-pass] Pass |
 | Barron (2003) Example 7-6 with Eqs. (7-71) and (7-72), printed folios 297 and 298, PDF pages 309 and 310 | Refiner room to an operator 1.5 m from a 16 m2 wall (inside r* = 1.596 m) -> L_p2 = 61.7 dB | 61.65 ... 61.75 dB | 61.75 dB | 0.0467 dB | 93 % | printed digit | ![Pass][cv-pass] Pass |
 | Norton & Karczub 2e Eq. (4.115) (problem 4.16 answer) | Lined compressor enclosure against NC-45 -> required TL 14.4/25.2/28.9/34.4/35.2/34.7/34.7/31.6 dB | -0.05 ... 0.05 dB (0 dB +/-0.05 (max \|diff\| over the 5 bands that reproduce)) | 0.049 dB | 0.0491 dB | 98 % (expected about 83.3 % for 5 cells) | worst of 5 cells | ![Pass][cv-pass] Pass |
-| Norton & Karczub 2e Table 4.5 (constant-volume source power) | Source in the intersection of two flat surfaces (Q = 4) -> +10 lg 4 = 6.02 dB | 6.0206 dB | 6.0206 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Norton & Karczub 2e Table 4.5 (constant-volume source power) | Source in the intersection of two flat surfaces (Q = 4) -> +10 lg 4 = 6.02 dB | 6.0206 dB | 6.0206 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2600,16 +2600,16 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| ISO 11546-1:1995 Eq. (1) / ISO 11546-2:1995 Eq. (1) | D_W is the difference of the two sound power determinations, and a level shift common to both leaves it alone | 0 dB | max absolute difference 0.000 dB over 18 bands | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 11546-1:1995 Annex C / ISO 11546-2:1995 Annex D | D_WA,e of the annex equals the difference of the two A-weighted totals computed from the same assumed spectrum | 16.3145 dB | 16.3145 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 11546-1:1995 Annex C / ISO 11546-2:1995 Annex D | An enclosure of no insulation at all estimates exactly 0 dB, which is the sign test of the A-weighting term A_i | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 11546-2:1995 Figure C.1 | The area ratio S_V/S the closed form returns puts K_2 back on the Table C.1 limit, at every absorption coefficient of Table C.2 | 0 dB | max deviation below 1e-12 dB over the 7 rows of Table C.2 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11546-1:1995 Eq. (1) / ISO 11546-2:1995 Eq. (1) | D_W is the difference of the two sound power determinations, and a level shift common to both leaves it alone | 0 dB | max absolute difference 0.000 dB over 18 bands | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11546-1:1995 Annex C / ISO 11546-2:1995 Annex D | D_WA,e of the annex equals the difference of the two A-weighted totals computed from the same assumed spectrum | 16.3145 dB | 16.3145 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11546-1:1995 Annex C / ISO 11546-2:1995 Annex D | An enclosure of no insulation at all estimates exactly 0 dB, which is the sign test of the A-weighting term A_i | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11546-2:1995 Figure C.1 | The area ratio S_V/S the closed form returns puts K_2 back on the Table C.1 limit, at every absorption coefficient of Table C.2 | 0 dB | max deviation below 1e-12 dB over the 7 rows of Table C.2 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 11546-2:1995 Table C.1 | Environmental correction ceiling K_2 and background margin dL of the nine columns | ISO 3743-1 dL = 6 dB; ISO 3744 K2 = 2 dB; ISO 3744 dL = 6 dB; ISO 3746 K2 = 7 dB; ISO 3746 dL = 3 dB; ISO 3747 dL = 3 dB; ISO 11201 K2 = 2 dB; ISO 11201 dL = 6 dB; ISO 11202 K2 = 7 dB; ISO 11202 dL = 3 dB; ISO 11204 K2 = 7 dB; ISO 11204 dL = 6 dB | ISO 3743-1 dL = 6 dB; ISO 3744 K2 = 2 dB; ISO 3744 dL = 6 dB; ISO 3746 K2 = 7 dB; ISO 3746 dL = 3 dB; ISO 3747 dL = 3 dB; ISO 11201 K2 = 2 dB; ISO 11201 dL = 6 dB; ISO 11202 K2 = 7 dB; ISO 11202 dL = 3 dB; ISO 11204 K2 = 7 dB; ISO 11204 dL = 6 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 11546-2:1995 Table C.2 | The seven room descriptions, word for word, under the mean absorption coefficient each of them is printed against | 7/7 rows of Table C.2 | 7/7 rows of Table C.2 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 11546-2:1995 Table 1 | The survey methods give an A-weighted value only, so no band quantity may be declared from them | ISO 3744 bands, ISO 3746 none, ISO 11202 none, ISO 11204 bands | ISO 3744 bands, ISO 3746 none, ISO 11202 none, ISO 11204 bands | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 11546-1:1995 Table 1 | The laboratory table carries no survey-grade row, and its footnote 2 excludes the grade 3 variant of ISO 9614-1 and ISO 11204 | no survey row, the three reverberation rows, footnote 2 on two | 3/3 readings of Table 1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 11957:1996 Eq. (1) and Eq. (2) | D_p and D'_p are the same subtraction, and only the method decides whether the answer carries the prime | 0 dB | max absolute difference 0.000 dB, D_p and D'_p | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 11957:1996 Annex A | D_pA,e of the annex equals the difference of the two A-weighted totals, the same identity as the enclosure annexes | 19.7652 dB | 19.7652 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11957:1996 Eq. (1) and Eq. (2) | D_p and D'_p are the same subtraction, and only the method decides whether the answer carries the prime | 0 dB | max absolute difference 0.000 dB, D_p and D'_p | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11957:1996 Annex A | D_pA,e of the annex equals the difference of the two A-weighted totals, the same identity as the enclosure annexes | 19.7652 dB | 19.7652 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 11957:1996 6.2 | Cabin clearance: half a wavelength at 100 Hz is 1.715 m at 343 m/s, and the 50 Hz to 80 Hz range takes a flat 2 m | 100 Hz = 1.715 m; 80 Hz = 2 m; 63 Hz = 2 m; 50 Hz = 2 m | 100 Hz = 1.715 m; 80 Hz = 2 m; 63 Hz = 2 m; 50 Hz = 2 m | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 11957:1996 6.4 and 7.2.1 | Source-spectrum flatness: 6 dB in the 125 Hz octave, 5 dB in the 250 Hz octave and 4 dB above | 125 Hz = 6 dB; 250 Hz = 5 dB; 500 Hz = 4 dB | 125 Hz = 6 dB; 250 Hz = 5 dB; 500 Hz = 4 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 11957:1996 7.2.1 | Source positions: at least the largest deviation of D'_p between any two positions in octave bands, three at least and six at most | 6 positions for a 9.5 dB spread, capped at six | 6 positions for 9.5 dB | 0 | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -2653,11 +2653,11 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
 | ISO 11820:1996 Table 1 | The stepped background correction, dB to subtract, over the eight printed rows | 3 dB = 3 dB; 4 dB = 2 dB; 5 dB = 2 dB; 6 dB = 1 dB; 7 dB = 1 dB; 8 dB = 1 dB; 9 dB = 0.5 dB; 10 dB = 0.5 dB | 3 dB = 3 dB; 4 dB = 2 dB; 5 dB = 2 dB; 6 dB = 1 dB; 7 dB = 1 dB; 8 dB = 1 dB; 9 dB = 0.5 dB; 10 dB = 0.5 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 11820:1996 Table 1 | The rows printed in whole decibels, 3 dB to 8 dB, are the logarithmic subtraction to the nearest decibel | 1.151 ... 2.151 dB (1.651 dB at a margin of 5 dB, the worst of the six rows (+/-0.5 dB, half the printed decibel)) | 2 dB | 0.349 dB | 70 % (expected about 85.7 % for 6 cells) | worst of 6 cells | ![Pass][cv-pass] Pass |
-| ISO 11820:1996 Eq. (19) | The transmission loss is unmoved by a level shift common to both sides of the silencer | 0 dB | max absolute difference 0.000 dB over 6 bands | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 11820:1996 Eqs. (20) and (22) | The temperature field correction is 5 lg of the ratio of the two absolute temperatures, and vanishes when they agree | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 11820:1996 Eqs. (6), (10) and (12) | A quarter of the Sabine absorption as an area, 6 ln 10 V / (c T), at the printed c = 340 m/s | 10.1585 m² | 10.1585 m² | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 11820:1996 Eqs. (15) and (16) | The upstream distance is 1.5 equivalent diameters and the downstream one is 12 sqrt(S_d) less 10 sqrt(S_f) | 0 m | 0 m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 11820:1996 Eq. (29) | The gas density with the printed R/M = 287 for air and p_amb = 100 kPa | 1.1892 kg/m³ | 1.1892 kg/m³ | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11820:1996 Eq. (19) | The transmission loss is unmoved by a level shift common to both sides of the silencer | 0 dB | max absolute difference 0.000 dB over 6 bands | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11820:1996 Eqs. (20) and (22) | The temperature field correction is 5 lg of the ratio of the two absolute temperatures, and vanishes when they agree | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11820:1996 Eqs. (6), (10) and (12) | A quarter of the Sabine absorption as an area, 6 ln 10 V / (c T), at the printed c = 340 m/s | 10.1585 m² | 10.1585 m² | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11820:1996 Eqs. (15) and (16) | The upstream distance is 1.5 equivalent diameters and the downstream one is 12 sqrt(S_d) less 10 sqrt(S_f) | 0 m | 0 m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11820:1996 Eq. (29) | The gas density with the printed R/M = 287 for air and p_amb = 100 kPa | 1.1892 kg/m³ | 1.1892 kg/m³ | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 11820:1996 Figure 1 and 9.1.3 | The twenty installations, sixteen for transmission and four for insertion, with the area rule each of them takes | 20/20 installations | 20/20 installations | exact | 0 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 11820:1996 9.1.5 | The permitted conversion folds three one-third-octave levels into their octave on the energy, and is not the fold of a level difference | the energy fold, distinct from the ISO 11691 one | 1/1 readings of 9.1.5 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 11820:1996 9.1.5 / ISO 14163:1998 Table B.1, PDF page 47, folio 47 | The three spectra of the sister standard's worked conversion fold to the 63 Hz octave levels it prints | -0.5 ... 0.5 dB (six octave levels inside the half decibel the printed integers allow) | worst departure 0.424 dB | 0.4243 dB | 85 % (expected about 85.7 % for 6 cells) | worst of 6 cells | ![Pass][cv-pass] Pass |
@@ -2678,11 +2678,11 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 11820:1996 Eq. (15) / Barron (2003) Example 5-7, PDF page 215, folio 203 | The area-equivalent diameter inside the upstream distance, for the 0.810 m2 cross-section of a 900 mm square duct | 1.52325 ... 1.52475 m | 1.52331 m | -0.000688 m | 92 % | propagated from 4 rounded terms | ![Pass][cv-pass] Pass |
 | ISO 11821:1997 5.7 | The background correction at the two ends of the 6 dB to 10 dB window | -0.00005 ... 0.00005 dB (1.2563 dB at 6 dB and 0.4576 dB at 10 dB) | 1.2563 dB and 0.4576 dB | 0.0000251 dB | 50 % (expected about 66.7 % for 2 cells) | worst of 2 cells | ![Pass][cv-pass] Pass |
 | ISO 11821:1997 5.5.2 | The four microphone distances are a quarter, a half, once and twice the screen height, with a floor of 1 m | h/4 = 2 m; h/2 = 4 m; h = 8 m; 2h = 16 m | h/4 = 2 m; h/2 = 4 m; h = 8 m; 2h = 16 m | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 11821:1997 3.10 and 5.2.2 | The directivity index is the logarithmic mean of twelve positions less the position, so a position under the mean reads positive | 9.6614 dB | 9.6614 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11821:1997 3.10 and 5.2.2 | The directivity index is the logarithmic mean of twelve positions less the position, so a position under the mean reads positive | 9.6614 dB | 9.6614 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 11821:1997 5.6.2.1 and clause 6 | The impulse repeat rules and the one uncertainty number the document prints | repeats = 3; repeat again = 3; invalid = 5; deviation = 2 | repeats = 3; repeat again = 3; invalid = 5; deviation = 2 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 11821:1997 5.8 / Barron (2003) Table 7-6, PDF page 328, folio 316 | D_p from a printed level pair, at the two octave bands the worked example prints a reduction for | 0 dB (7.6 dB at 63 Hz and 24.2 dB at 8000 Hz) | 7.6 dB and 24.2 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 11821:1997 5.9 / Barron (2003) Example 7-9, PDF pages 327 and 329, folios 315 and 317 | D_pA from the printed A-weighted pair, 69.6 dBA without the barrier and 55.3 dBA with it | 14.3 dBA | 14.3 dBA | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 11821:1997 5.8 / Barron (2003) Example 7-10, PDF pages 331 to 333, folios 319 to 321 | D_p for a screen standing indoors: 92.3 dB falls to 84.0 dB in the 1000 Hz octave at the operator position | 8.3 dB | 8.3 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11821:1997 5.8 / Barron (2003) Table 7-6, PDF page 328, folio 316 | D_p from a printed level pair, at the two octave bands the worked example prints a reduction for | 0 dB (7.6 dB at 63 Hz and 24.2 dB at 8000 Hz) | 7.6 dB and 24.2 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11821:1997 5.9 / Barron (2003) Example 7-9, PDF pages 327 and 329, folios 315 and 317 | D_pA from the printed A-weighted pair, 69.6 dBA without the barrier and 55.3 dBA with it | 14.3 dBA | 14.3 dBA | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11821:1997 5.8 / Barron (2003) Example 7-10, PDF pages 331 to 333, folios 319 to 321 | D_p for a screen standing indoors: 92.3 dB falls to 84.0 dB in the 1000 Hz octave at the operator position | 8.3 dB | 8.3 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 11821:1997 5.8 / Hansen (2005) Example 6.23, PDF pages 325 and 326, folios 317 and 318 | D_p over three octave bands, rounded to the whole decibel 7.4 c) reports it in | 500 Hz = 10 dB; 1000 Hz = 15 dB; 2000 Hz = 20 dB | 500 Hz = 10 dB; 1000 Hz = 15 dB; 2000 Hz = 20 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 11821:1997 5.8 / Noise Control in Industry 3e (1991), PDF page 188, folio 177 | D_p from the 80 dB / 71 dB pair the worked example prints, and from the three single-path levels printed beside it | screen = 9 dB; path 1 = 15 dB; path 2 = 10 dB; path 3 = 18 dB | screen = 9 dB; path 1 = 15 dB; path 2 = 10 dB; path 3 = 18 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 11821:1997 5.8 / IFA-LSA 01-234 (2020) Tab. 4.5, PDF page 18, folio 18 | The differences printed between neighbouring positions, band by band, less the one cell the document misprints | -0.05 ... 0.05 dB (11 cells inside half a tenth) | worst departure below 1e-12 dB | 0 dB | 0 % (expected about 91.7 % for 11 cells) | worst of 11 cells | ![Pass][cv-pass] Pass |
@@ -2693,12 +2693,12 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 11821:1997 3.10 / Barron (2003) Example 3-5, PDF pages 80 and 81, folios 68 and 69 | The logarithmic mean under the directivity index: 80.6 dB over ten printed levels and 81.8 dB over three of them | -0.05 ... 0.05 dB (80.6 dB over ten positions and 81.8 dB over the ring) | 80.5857 dB and 81.7602 dB | 0.0398 dB | 80 % (expected about 66.7 % for 2 cells) | worst of 2 cells | ![Pass][cv-pass] Pass |
 | ISO 10847:1997 Table 3 | The background correction to add, over the two printed rows | 4 dB = -2 dB; 5 dB = -2 dB; 6 dB = -1 dB; 7 dB = -1 dB; 8 dB = -1 dB; 9 dB = -1 dB | 4 dB = -2 dB; 5 dB = -2 dB; 6 dB = -1 dB; 7 dB = -1 dB; 8 dB = -1 dB; 9 dB = -1 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 11820:1996 Table 1 / ISO 10847:1997 Table 3 | The two stepped tables disagree at a 9 dB margin, so they are two tables and not one helper | ISO 11820 subtracts = 0.5 dB; ISO 10847 adds = -1 dB | ISO 11820 subtracts = 0.5 dB; ISO 10847 adds = -1 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 10847:1997 8.2.1 and 8.2.2 | The indirect method returns exactly what the direct one returns when the receiver is of the same kind in both campaigns | 0 dB | max absolute difference 0.000 dB over both receiver kinds | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10847:1997 8.2.2 | Mixing a hemi-free-field receiver with a facade one moves the answer by exactly the 6 dB of the pressure doubling | 0 dB (6 dB in every band, and the NOTE's advisory) | max absolute departure 0.000 dB over the three bands | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10847:1997 8.2.1 | A source that changed output between the two campaigns is normalised away by the reference position | 0 dB | max absolute difference 0.000 dB for a 4 dB source gain | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10847:1997 8.2.1 and 8.2.2 | The indirect method returns exactly what the direct one returns when the receiver is of the same kind in both campaigns | 0 dB | max absolute difference 0.000 dB over both receiver kinds | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10847:1997 8.2.2 | Mixing a hemi-free-field receiver with a facade one moves the answer by exactly the 6 dB of the pressure doubling | 0 dB (6 dB in every band, and the NOTE's advisory) | max absolute departure 0.000 dB over the three bands | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10847:1997 8.2.1 | A source that changed output between the two campaigns is normalised away by the reference position | 0 dB | max absolute difference 0.000 dB for a 4 dB source gain | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 10847:1997 Table 1 | The wind classes, with the upwind one existing only over short distances and read as negative | 4/4 readings of Table 1 | 4/4 readings of Table 1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 10847:1997 6.3.1 | The short-distance ratio is strict at 0.1, the after case needs both of its two inequalities, and a geometry past 0.1 on every ratio is short | 0.1 exactly is not short, both halves must hold, and 0.2 and 0.5 are short | 1/1 readings of 6.3.1 | exact | 0 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 10847:1997 7.2.2 and 8.1.2 a) | The reference microphone stands at least 1.5 m above the top edge, and higher where the 10 degree rule of the NOTE asks for more | 0 m | 0 m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10847:1997 7.2.2 and 8.1.2 a) | The reference microphone stands at least 1.5 m above the top edge, and higher where the 10 degree rule of the NOTE asks for more | 0 m | 0 m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 10847:1997 3.10 | The far field falls 6 dB per doubling for a point source and 3 dB for an incoherent line source | six and three decibels per doubling, as printed | 6 dB and 3 dB; largest departure 0.000 dB | 0 dB | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | Cordero et al. (2010) Tablas 1 and 2, printed folios 5 and 6 (PDF pages 5 and 6) | A campaign that prints all four levels: the two insertion losses it reports to the nearest decibel, 13 dBA and 10 dBA | sin ruido = 13 dBA; con ruido = 10 dBA | sin ruido = 13 dBA; con ruido = 10 dBA | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | Cordero et al. (2010) Tablas 1 and 2, printed folios 5 and 6 (PDF pages 5 and 6) | The one value that campaign prints before rounding, 9.5 dBA, for the case with the background raised at the receiver alone | 9.45 ... 9.55 dBA | 9.5 dBA | 0 dBA | 0 % | printed digit | ![Pass][cv-pass] Pass |
@@ -2710,8 +2710,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | CEN/TS 16272-7:2015 Table 4 and 7.3.7, printed folio 14 (PDF page 15) | A second committee reprinting the same background correction: the two grouped rows, the 4 dB floor and the 10 dB margin its prose asks for | 4/4 readings of Table 4 and its clause | 4/4 readings of Table 4 and its clause | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | Jagniatinskis et al. (2017) Table 1, printed folios 293 and 294 (PDF pages 5 and 6) | Three insertion losses from a highway campaign that prints its before difference as one number, read at three unrelated splits of it | 9/9 (worst departure 0.000 dBA) | 9/9 readings, three printed results at three splits each | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | Rodiño & Masson (2015) Tabla 2, printed folio 7 (PDF page 7) | Six printed insertion losses of a screen measured with no reference microphone, where 8.2.1 degenerates to the plain level difference | 6/6 (worst departure 0.000 dB) | 6/6 printed insertion losses, unweighted and A-weighted | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| Bies 5e §4.9.2 (printed folio 201, PDF page 230) | The 6 dB of C'_r read off a page outside the standard: the pressure doubling at a receiver held against a reflecting surface | 0 dB (6 dB in every band, the 20 lg 2 of a pressure doubling as the page prints it, and the advisory of the NOTE to ISO 10847 8.2.2) | max absolute departure 0.000 dB over the three bands | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 10847:1997 7.2.2, NOTE | The close-source height puts the reference microphone 10 degrees above the angle to the barrier top, and not 10 degrees above the ground | 0 deg (10 degrees over the angle to the top, at four geometries) | largest departure below 1e-12 deg | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Bies 5e §4.9.2 (printed folio 201, PDF page 230) | The 6 dB of C'_r read off a page outside the standard: the pressure doubling at a receiver held against a reflecting surface | 0 dB (6 dB in every band, the 20 lg 2 of a pressure doubling as the page prints it, and the advisory of the NOTE to ISO 10847 8.2.2) | max absolute departure 0.000 dB over the three bands | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 10847:1997 7.2.2, NOTE | The close-source height puts the reference microphone 10 degrees above the angle to the barrier top, and not 10 degrees above the ground | 0 deg (10 degrees over the angle to the top, at four geometries) | largest departure below 1e-12 deg | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2720,7 +2720,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
-| ISO 14257:2001 Eq. (2) | The free-field reference curve falls 6 dB per distance doubling and passes 11 dB under the source power at 1 m | 6.0206 dB | 6.0206 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 14257:2001 Eq. (2) | The free-field reference curve falls 6 dB per distance doubling and passes 11 dB under the source power at 1 m | 6.0206 dB | 6.0206 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 14257:2001 Annex C, Table C.6 EXAMPLE | The Annex B correction reproduces all 66 printed values of the corrected distribution curve | 66/66 (worst departure 0.09 dB) | 66/66 printed values within the rounding of the table | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 14257:2001 Annex C, Table C.6 last column | The A-weighted pink-noise normalisation of Eq. (4), with the printed 6.2 dB, reproduces the eleven printed values to within 0.1 dB | -0.1 ... 0.1 dB (every value within 0.1 dB: the printed 6.2 dB is 0.05 dB short of the sum of the printed Table 1 weights, which is what the annex normalised with, so a cell can come out one unit high in the last place and never low) | worst departure 0.09 dB over 11 positions, 6 of them beyond the printed rounding and all of those high | 0.092 dB | 92 % | propagated from 2 rounded terms | ![Pass][cv-pass] Pass |
 | ISO 14257:2001 Eq. (4) against Annex C, Table C.6 last column and Table C.10 (ISO 14257:2001, PDF page 10, printed folio 4; BS EN ISO 14257:2001, PDF page 14, printed folio 4) | The 6.2 dB Eq. (4) prints is the A-weighting curve's energy sum rounded, the six weights Table 1 prints sum to 6.2515 dB, and the annex was normalised exactly: Eq. (3) under the Table 1 weights lands all fourteen printed values inside their rounding where the printed constant lands nine of them one unit high | 0 of 14 outside the printed rounding with the Table 1 sum, against 9 of 14 with the printed 6.2 dB, every one of the 14 high and none by a second unit | 0 of 14 with the sum (worst 0.045 dB, both signs); 9 of 14 with 6.2 dB (worst 0.097 dB, 0 low, 0 past one unit) | 0 | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -2768,7 +2768,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | EN 16487:2014 Table 1 NOTE (printed folio 14) against ISO 12999-2:2020 Table 3 (printed folio 6) | The coverage factor is the 2.8 of ISO 5725-6 for this test code and the 2.0 of Table 3 at 95 % for the general method | EN 16487 NOTE = 2.8; ISO 12999-2 Table 3 at 95 % = 2 | EN 16487 NOTE = 2.8; ISO 12999-2 Table 3 at 95 % = 2 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 9613-1:1993 Table 1, sub-tables (i) and (j) (printed folio 9, PDF page 12) | Pure-tone attenuation in dB/km at the four climates the air-absorption correction of 4.2.1 is exercised at below | 20/20 (worst cell 95% of its half-digit) | 20/20 printed cells inside half of their last printed digit | exact | 0 % | printed digit | ![Pass][cv-pass] Pass |
 | Vigran (2008) Eq. (4.41), printed page 122, PDF page 143 | The EN ISO 354:2003 8.1.2.1 conversion between alpha and m, printed as 10 lg(e) = 4.343 | 4.3425 ... 4.3435 (4.343, to the four figures the page prints) | 4.342945 | -0.000055 | 11 % | printed digit | ![Pass][cv-pass] Pass |
-| Vigran (2008) Eq. (4.42) and the Example, printed page 123, PDF page 144 | The factor of four in the air term of 4.2.1, against a printed air-absorption area of 20 m2 | 20 m² (20 m2 of air absorption, from V = 100 m3 and m = 0.05 1/m) | 20 m² | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Vigran (2008) Eq. (4.42) and the Example, printed page 123, PDF page 144 | The factor of four in the air term of 4.2.1, against a printed air-absorption area of 20 m2 | 20 m² (20 m2 of air absorption, from V = 100 m3 and m = 0.05 1/m) | 20 m² | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Cox & D'Antonio 3e Table 4.2, printed page 104, PDF page 161 | The air absorption constant m at 20 degC, over the three humidity rows 4.2.2 admits | 24/24 (worst cell 86% of its half-digit) | 24/24 printed cells inside half of their own last decimal | exact | 0 % | printed digit | ![Pass][cv-pass] Pass |
 | EN 16487:2014 4.2.1 (printed folio 12, PDF page 14) with ISO 9613-1:1993 Table 1(i) and EN ISO 354:2003 8.1.2.1 | The air-absorption correction of a 300 m3 room whose humidity moved from 50 % to 60 %, which the clause reports as over its printed cap | the printed 0.05, and the room reported as over it | cap 0.05, largest correction -0.10329 at 4000 Hz, reported | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | EN 16487:2014 4.2.1 (printed folio 12, PDF page 14) with ISO 9613-1:1993 Table 1(i) and 1(j) | The same correction in a 200 m3 room at 90 % relative humidity, which the clause passes in silence as inside its printed cap | the printed 0.05, and the room passed in silence | cap 0.05, largest correction +0.03309 at 2000 Hz, not reported | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -2787,8 +2787,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | IEC 61063:1991 Table 2 (BS EN 61063:1996, printed folio 8, PDF page 14) | Correction for background noise, the nine printed rows from a difference of 3 dB to one above 10 dB | 3 dB = 3 dB; 4 dB = 2 dB; 5 dB = 2 dB; 6 dB = 1 dB; 7 dB = 1 dB; 8 dB = 1 dB; 9 dB = 0.5 dB; 10 dB = 0.5 dB; > 10 dB, at 11 dB = 0 dB; > 10 dB, at 10.2 dB = 0 dB | 3 dB = 3 dB; 4 dB = 2 dB; 5 dB = 2 dB; 6 dB = 1 dB; 7 dB = 1 dB; 8 dB = 1 dB; 9 dB = 0.5 dB; 10 dB = 0.5 dB; > 10 dB, at 11 dB = 0 dB; > 10 dB, at 10.2 dB = 0 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 61063:1991 Table 1 (BS EN 61063:1996, printed folio 4, PDF page 10) | Standard deviation of the A-weighted sound power level by the survey method, with and without prominent discrete tones | tonal = 5 dB; broadband = 4 dB | tonal = 5 dB; broadband = 4 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | IEC 61063:1991 7.1 (BS EN 61063:1996, printed folio 7, PDF page 13) | The measurement surface stands 1 m from the reference box on every side but the floor | length = 2 m; width = 2 m; height = 1 m | length = 2 m; width = 2 m; height = 1 m | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| IEC 61063:1991 Equation (1) (BS EN 61063:1996, printed folio 7, PDF page 13) | Area of the measurement surface around the large set of Figure 2 b against the exact area of the stepped surface | 410.1 m² | 410.1 m² | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| IEC 61063:1991 Figure A.3 (BS EN 61063:1996, printed folio 12, PDF page 18) | The environmental correction against the formula the figure prints, K = 10 lg[1 + 4/(A/S)], across the A/S it labels | 0 dB (max abs(K - 10 lg[1 + 4/(A/S)]) at 9 values of A/S) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61063:1991 Equation (1) (BS EN 61063:1996, printed folio 7, PDF page 13) | Area of the measurement surface around the large set of Figure 2 b against the exact area of the stepped surface | 410.1 m² | 410.1 m² | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| IEC 61063:1991 Figure A.3 (BS EN 61063:1996, printed folio 12, PDF page 18) | The environmental correction against the formula the figure prints, K = 10 lg[1 + 4/(A/S)], across the A/S it labels | 0 dB (max abs(K - 10 lg[1 + 4/(A/S)]) at 9 values of A/S) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | IEC 61063:1991 Figure A.3 against A.3.3 (BS EN 61063:1996, printed folios 12 and 13, PDF pages 18 and 19) | The A/S at which the environmental correction reaches the 7 dB limit, against the A/S of 1 the clause restates the limit as | 0.5 ... 1.5 | 0.997 | -0.003 | 1 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 61063:1991 8.3 NOTE (BS EN 61063:1996, printed folio 9, PDF page 15) | Largest gap between the arithmetic average and Equation (2) for levels spanning 5 dB | 0.65 ... 0.75 dB | 0.707 dB | 0.0067 dB | 13 % | printed digit | ![Pass][cv-pass] Pass |
 | IEC 61063:1991 4.2, 4.3, 7.2.2 and A.3.3 (BS EN 61063:1996, printed folios 5, 6, 8 and 12) | The background, wind, overhead and environmental limits, judged at the printed value and just past it | every limit holds at the printed value and fails past it | 4.2 at 3 dB = 1; 4.2 below 3 dB = 1; 4.3 below 6 m/s = 1; 4.3 at 6 m/s = 1; A.3.3 at 7 dB = 1; A.3.3 above 7 dB = 1; 7.2.2 at 1.0 dB = 1; 7.2.2 above 1.0 dB = 1 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -2843,8 +2843,8 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
 | ISO 11691:1995 | Insertion loss by substitution (Eq. (1)) | 50 Hz = 4 dB; 63 Hz = 7 dB; 80 Hz = 12 dB; 100 Hz = 20 dB; 125 Hz = 26 dB; 160 Hz = 28 dB | 50 Hz = 4 dB; 63 Hz = 7 dB; 80 Hz = 12 dB; 100 Hz = 20 dB; 125 Hz = 26 dB; 160 Hz = 28 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 7235:2003 | Reverberation-time correction of the insertion loss (6.3) | 3.0103 dB (10 lg 2 = 3.010300 dB) | 3.0103 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 11691:1995 | Octave from three one-third octaves (Eq. (2)) | 9.743832 dB (-10 lg[(10^-3 + 10^-3 + 10^-0.5)/3] = 9.744 dB) | 9.743832 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7235:2003 | Reverberation-time correction of the insertion loss (6.3) | 3.0103 dB (10 lg 2 = 3.010300 dB) | 3.0103 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 11691:1995 | Octave from three one-third octaves (Eq. (2)) | 9.743832 dB (-10 lg[(10^-3 + 10^-3 + 10^-0.5)/3] = 9.744 dB) | 9.743832 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 11691:1995 | Bounds of the octave insertion loss (Eq. (2)) | 5.000000 ... 9.771213 dB (between 5.000 dB and 9.771 dB) | 9.744 dB | headroom 0.027 dB | 99 % | mask | ![Pass][cv-pass] Pass |
 | ISO 11691:1995 | Reproducibility of the survey method (Table 1) | 50 Hz = 2 dB; 1250 Hz = 2 dB; 1600 Hz = 3 dB; 10000 Hz = 3 dB | 50 Hz = 2 dB; 1250 Hz = 2 dB; 1600 Hz = 3 dB; 10000 Hz = 3 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 7235:2003 | Microphone position spread limits (Table 6) | 50 Hz = 10 dB; 63 Hz = 10 dB; 80 Hz = 8 dB; 100 Hz = 8 dB; 125 Hz = 7 dB; just above 125 Hz = 6 dB; 160 Hz and above = 6 dB | 50 Hz = 10 dB; 63 Hz = 10 dB; 80 Hz = 8 dB; 100 Hz = 8 dB; 125 Hz = 7 dB; just above 125 Hz = 6 dB; 160 Hz and above = 6 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
@@ -2852,19 +2852,19 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 7235:2003 | Reproducibility of the three quantities (Table 7) | insertion_loss 50 Hz = 1.5 dB; insertion_loss 250 Hz = 1 dB; insertion_loss 1000 Hz = 2 dB; insertion_loss 4000 Hz = 3 dB; transmission_loss 50 Hz = 3 dB; transmission_loss 250 Hz = 3 dB; transmission_loss 1000 Hz = 3 dB; transmission_loss 4000 Hz = 3 dB; intensity 50 Hz = 3 dB; intensity 250 Hz = 1.5 dB; intensity 1000 Hz = 1 dB; intensity 4000 Hz = 1 dB | insertion_loss 50 Hz = 1.5 dB; insertion_loss 250 Hz = 1 dB; insertion_loss 1000 Hz = 2 dB; insertion_loss 4000 Hz = 3 dB; transmission_loss 50 Hz = 3 dB; transmission_loss 250 Hz = 3 dB; transmission_loss 1000 Hz = 3 dB; transmission_loss 4000 Hz = 3 dB; intensity 50 Hz = 3 dB; intensity 250 Hz = 1.5 dB; intensity 1000 Hz = 1 dB; intensity 4000 Hz = 1 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 7235:2003 | Expanded measurement uncertainty (7.9) | 250 Hz = 2 dB; 4000 Hz = 6 dB | 250 Hz = 2 dB; 4000 Hz = 6 dB | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 11691:1995 | Test duct against the silencer (4.5) | lower = 0.6; upper = 1.7 | lower = 0.6; upper = 1.7 | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 7235:2003 | Open-end transmission loss and reflection (B.3), (B.4) | 0 dB (D_td = -10 lg(1 - r^2) at all 30 pairs) | largest disagreement below 1e-12 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7235:2003 | Open-end transmission loss and reflection (B.3), (B.4) | 0 dB (D_td = -10 lg(1 - r^2) at all 30 pairs) | largest disagreement below 1e-12 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 7235:2003 | Solid angle of radiation at the duct end (Table B.1) | A (flush in a wall) = 6.2832 sr; B (wall and floor) = 3.1416 sr; C (free in the room) = 12.5664 sr; D (on the floor) = 6.2832 sr; E (mid-room duct) = 12.5664 sr | A (flush in a wall) = 6.2832 sr; B (wall and floor) = 3.1416 sr; C (free in the room) = 12.5664 sr; D (on the floor) = 6.2832 sr; E (mid-room duct) = 12.5664 sr | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 7235:2003 | Rectangular cut-on frequency (Eq. (5)) | 343 Hz (343.000000 Hz from the (1, 0) eigenvalue) | 343 Hz | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 7235:2003 | Circular cut-on frequency (Eq. (4)) | 1.006702 (0.59 / (1.8412 / pi) = 1.006701) | 1.006702 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 7235:2003 | Transmission loss of an air-terminal unit (Eq. (6)) | 0 (63 Hz gap = 11.2254513217; 2000 Hz gap = 0.0525133008) | 63 Hz gap = 11.2254513217; 2000 Hz gap = 0.0525133008 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 7235:2003 | Normal air density (Eqs. (10), (21), (22)) | 1.207323 kg/m³ ((101 325 + 200) / (287 x 293) = 1.207323 kg/m³) | 1.207323 kg/m³ | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7235:2003 | Rectangular cut-on frequency (Eq. (5)) | 343 Hz (343.000000 Hz from the (1, 0) eigenvalue) | 343 Hz | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7235:2003 | Circular cut-on frequency (Eq. (4)) | 1.006702 (0.59 / (1.8412 / pi) = 1.006701) | 1.006702 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7235:2003 | Transmission loss of an air-terminal unit (Eq. (6)) | 0 (63 Hz gap = 11.2254513217; 2000 Hz gap = 0.0525133008) | 63 Hz gap = 11.2254513217; 2000 Hz gap = 0.0525133008 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7235:2003 | Normal air density (Eqs. (10), (21), (22)) | 1.207323 kg/m³ ((101 325 + 200) / (287 x 293) = 1.207323 kg/m³) | 1.207323 kg/m³ | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 7235:2003 | Total pressure loss across unequal ducts (Eq. (12)) | S_2 = S_1 = 45 Pa; S_2 = 2 S_1 = 93.6253 Pa; S_2 = S_1 / 2 = -149.5012 Pa | S_2 = S_1 = 45 Pa; S_2 = 2 S_1 = 93.6253 Pa; S_2 = S_1 / 2 = -149.5012 Pa | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 7235:2003 | Pressure loss coefficient is flow invariant (Eq. (14)) | 0.75 (zeta = 0.750000 at 1 m³/s) | 0.750000 at 2 m³/s | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 7235:2003 | Averaged pressure loss coefficient (Eq. (18)) | 2.1 (2.5 - 0.4 = 2.100000) | 2.1 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7235:2003 | Pressure loss coefficient is flow invariant (Eq. (14)) | 0.75 (zeta = 0.750000 at 1 m³/s) | 0.750000 at 2 m³/s | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 7235:2003 | Averaged pressure loss coefficient (Eq. (18)) | 2.1 (2.5 - 0.4 = 2.100000) | 2.1 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 7235:2003 | Upstream straight length (6.5.2.2.1) | S = 0.0962 m² (350 mm) = 2 m; S = 0.1257 m² (400 mm) = 2 m; S = 0.5 m² = 3.9894 m | S = 0.0962 m² (350 mm) = 2 m; S = 0.1257 m² (400 mm) = 2 m; S = 0.5 m² = 3.9894 m | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 5135:1999 | End reflection loss is ISO 7235 (B.3) written out (Eq. (2)) | 0 dB (ISO 5135 (2) = ISO 7235 (B.3) at all 30 pairs) | largest disagreement below 1e-12 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 5135:1999 | Sound power level in the duct (Eq. (1)) | 0 (63 Hz = 71.2254513217; 125 Hz = 66.1429053341; 250 Hz = 62.5006904771; 500 Hz = 60.7723724822; 1000 Hz = 60.2063475848; 2000 Hz = 60.0525133008) | 63 Hz = 71.2254513217; 125 Hz = 66.1429053341; 250 Hz = 62.5006904771; 500 Hz = 60.7723724822; 1000 Hz = 60.2063475848; 2000 Hz = 60.0525133008 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 5135:1999 | Least-squares operating line (5.5.2) | 0 (slope [dB/decade] = 20; level at 0.2 m³/s [dB] = 50; worst deviation [dB] = 0; lowest readable duty [m³/s] = 0.025; highest readable duty [m³/s] = 1.6) | slope [dB/decade] = 20; level at 0.2 m³/s [dB] = 50; worst deviation [dB] = 0; lowest readable duty [m³/s] = 0.025; highest readable duty [m³/s] = 1.6 | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 5135:1999 | End reflection loss is ISO 7235 (B.3) written out (Eq. (2)) | 0 dB (ISO 5135 (2) = ISO 7235 (B.3) at all 30 pairs) | largest disagreement below 1e-12 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 5135:1999 | Sound power level in the duct (Eq. (1)) | 0 (63 Hz = 71.2254513217; 125 Hz = 66.1429053341; 250 Hz = 62.5006904771; 500 Hz = 60.7723724822; 1000 Hz = 60.2063475848; 2000 Hz = 60.0525133008) | 63 Hz = 71.2254513217; 125 Hz = 66.1429053341; 250 Hz = 62.5006904771; 500 Hz = 60.7723724822; 1000 Hz = 60.2063475848; 2000 Hz = 60.0525133008 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 5135:1999 | Least-squares operating line (5.5.2) | 0 (slope [dB/decade] = 20; level at 0.2 m³/s [dB] = 50; worst deviation [dB] = 0; lowest readable duty [m³/s] = 0.025; highest readable duty [m³/s] = 1.6) | slope [dB/decade] = 20; level at 0.2 m³/s [dB] = 50; worst deviation [dB] = 0; lowest readable duty [m³/s] = 0.025; highest readable duty [m³/s] = 1.6 | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2884,10 +2884,10 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | VDI 2081 Blatt 1:2001-07 Eq. (13) | Fan sound power level L_W4 from the duty, dB | 95.95 ... 96.05 dB | 96.041 dB | 0.0412 dB | 82 % | printed digit | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 2:2005-05 Table 1, element 1 | Supply fan total sound power level, dB | 94.05 ... 94.15 dB | 94.124 dB | 0.0244 dB | 49 % | printed digit | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 2:2005-05 Table 1, element 1 | Supply fan A-weighted sound power level, dB | 84.45 ... 84.55 dB | 84.511 dB | 0.0108 dB | 22 % | printed digit | ![Pass][cv-pass] Pass |
-| VDI 2081 Blatt 2:2005-05 Table 1, element 5 | Rectangular duct 500 x 400 mm over 4 m, worst octave deviation, dB | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| VDI 2081 Blatt 2:2005-05 Table 1, element 13 | Round duct 160 mm over 1 m, worst octave deviation, dB | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| VDI 2081 Blatt 2:2005-05 Table 1, element 5 | Rectangular duct 500 x 400 mm over 4 m, worst octave deviation, dB | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| VDI 2081 Blatt 2:2005-05 Table 1, element 13 | Round duct 160 mm over 1 m, worst octave deviation, dB | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 1:2001-07 Eq. (34) | Limit frequency of a 160 mm round duct, Hz | 1244.5 ... 1245.5 Hz | 1245.4 Hz | 0.403 Hz | 81 % | printed digit | ![Pass][cv-pass] Pass |
-| VDI 2081 Blatt 2:2005-05 Table 1, element 14 | Round bend 160 mm, Table 7 shifted onto its limit frequency, worst octave deviation, dB | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| VDI 2081 Blatt 2:2005-05 Table 1, element 14 | Round bend 160 mm, Table 7 shifted onto its limit frequency, worst octave deviation, dB | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 2:2005-05 Table 1, element 3 | Junction into 0.3 m2 of 1.08 m2 total, dB | 5.55 ... 5.65 dB | 5.563 dB | -0.037 dB | 74 % | printed digit | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 2:2005-05 Table 1, element 7 | Junction into 0.049 m2 of 0.147 m2 total, dB | 4.75 ... 4.85 dB | 4.771 dB | -0.0288 dB | 58 % | printed digit | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 2:2005-05 Table 1, element 16 | Junction into 0.02 m2 of 0.04 m2 total, dB | 2.95 ... 3.05 dB | 3.01 dB | 0.0103 dB | 21 % | printed digit | ![Pass][cv-pass] Pass |
@@ -2912,22 +2912,22 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | VDI 2081 Blatt 2:2005-05 Table 1, element 2 | Splitter silencer self-noise at 4000 Hz, dB | 38.55 ... 38.65 dB | 38.62 dB | 0.0169 dB | 34 % | printed digit | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 2:2005-05 Table 1, element 2 | Splitter silencer self-noise at 8000 Hz, dB | 35.55 ... 35.65 dB | 35.56 dB | -0.0414 dB | 83 % | printed digit | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 2:2005-05 Table 2, element 18 | End reflection of a 200 mm nozzle in a ceiling, worst octave deviation, dB | -0.05 ... 0.05 dB | 0.0449 dB | 0.0449 dB | 90 % (expected about 88.9 % for 8 cells) | worst of 8 cells | ![Pass][cv-pass] Pass |
-| VDI 2081 Blatt 2:2005-05 Section 1.1 | Spectral assessment correction K_A, worst octave deviation, dB | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| VDI 2081 Blatt 2:2005-05 Section 1.1 | Spectral assessment correction K_A, worst octave deviation, dB | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 2:2005-05 Table 1, elements 1 to 3 | Chained level after fan, silencer and junction, worst octave deviation, dB | -0.1 ... 0.1 dB | 0.0719 dB | 0.0719 dB | 72 % | propagated from 2 rounded terms | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 2:2005-05 Table 1, element 20 | Room attenuation of a ceiling diffuser, worst octave deviation, dB | -0.05 ... 0.05 dB | 0.0467 dB | 0.0467 dB | 93 % (expected about 88.9 % for 8 cells) | worst of 8 cells | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 1:2001-07 Eq. (36) | Room attenuation of a hemispherical outlet, dB | 5.65 ... 5.75 dB | 5.675 dB | -0.0255 dB | 51 % | printed digit | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 2:2005-05 Table 1, element 20 | Sound pressure level in room 102, worst octave deviation, dB | -0.5 ... 0.5 dB | 0.4913 dB | 0.4913 dB | 98 % (expected about 88.9 % for 8 cells) | worst of 8 cells | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 2:2005-05 Table 1, element 20 | Total sound pressure level in room 102, dB | 51.35 ... 51.45 dB | 51.384 dB | -0.0162 dB | 32 % | printed digit | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 2:2005-05 Table 1, element 20 | A-weighted sound pressure level in room 102, dB | 39.95 ... 40.05 dB | 40.038 dB | 0.0375 dB | 75 % | printed digit | ![Pass][cv-pass] Pass |
-| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 0.05, dB | 7.413486024759 dB | 7.413486024759 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 0.1, dB | 4.807253789885 dB | 4.807253789885 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 0.2, dB | 2.552725051033 dB | 2.552725051033 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 0.5, dB | 0.511525224474 dB | 0.511525224474 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 1, dB | 0 dB | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 2, dB | 0.511525224474 dB | 0.511525224474 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 5, dB | 2.552725051033 dB | 2.552725051033 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 7, dB | 3.590219426417 dB | 3.590219426417 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 10, dB | 4.807253789885 dB | 4.807253789885 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 0.05, dB | 7.413486024759 dB | 7.413486024759 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 0.1, dB | 4.807253789885 dB | 4.807253789885 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 0.2, dB | 2.552725051033 dB | 2.552725051033 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 0.5, dB | 0.511525224474 dB | 0.511525224474 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 1, dB | 0 dB | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 2, dB | 0.511525224474 dB | 0.511525224474 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 5, dB | 2.552725051033 dB | 2.552725051033 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 7, dB | 3.590219426417 dB | 3.590219426417 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Reflection at a section change of ratio 10, dB | 4.807253789885 dB | 4.807253789885 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 1:2001-07 Section 6.3, Figure 26 | Bands a sudden increase still reflects in, of eight | 1.5 ... 2.5 | 2 | 0 | 0 % | printed digit | ![Pass][cv-pass] Pass |
 | VDI 2081 Blatt 1:2001-07 Section 6.3 | Ceiling VDI 3733 recommends for a section change, dB | 5 dB (+/-0 dB) | 5 dB | 0 dB | 0 % | record, exact | ![Pass][cv-pass] Pass |
 
@@ -2943,9 +2943,9 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Directive (EU) 2021/1226 Annex pt (20)(b), Table G-2 | Contact filter A3 for 5 wheel load and diameter combinations x 35 wavelengths, dB | 175 coefficients identical | 175/175 coefficients | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | Appendix G Table G-3 (transfer functions) | Track transfer (8 x 24), wheel transfer (4 x 24) and superstructure transfer (24), dB per axle | 312 coefficients identical | 312/312 coefficients | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | Appendix G Tables G-4 to G-7 | Impact roughness (35), traction (5 x 2 x 24), aerodynamic (2 x 24) and bridge (2 x 24), dB | 371 coefficients identical | 371/371 coefficients | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| Annex II 2.3.2, formula (2.3.15) | Horizontal dipole directivity along the track: 10 lg(0.01) at phi = 0 | -20 dB | -20 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Annex II 2.3.2, formulae (2.3.13) and (2.3.14) | Aerodynamic speed law at v0 = 300 km/h reduces to Table G-6 verbatim | 0 dB (50 lg 2 = 15.051 dB on every band) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| Annex II 2.3.2, formula (2.3.12) | Impact roughness at the tabulated joint density n_l = 0.01 per m | 0 dB (Table G-4 verbatim) | 0 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| Annex II 2.3.2, formula (2.3.15) | Horizontal dipole directivity along the track: 10 lg(0.01) at phi = 0 | -20 dB | -20 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Annex II 2.3.2, formulae (2.3.13) and (2.3.14) | Aerodynamic speed law at v0 = 300 km/h reduces to Table G-6 verbatim | 0 dB (50 lg 2 = 15.051 dB on every band) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Annex II 2.3.2, formula (2.3.12) | Impact roughness at the tabulated joint density n_l = 0.01 per m | 0 dB (Table G-4 verbatim) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 
@@ -2957,26 +2957,26 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | ISO 3095:2013 Figure 2 | Default upper limit of the one-third octave band rail roughness, the 22 levels printed beside the points, 40 cm to 0.315 cm, dB re 1 µm | 22/22 printed levels | 22/22 printed levels | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | EN 15610:2009 Annex B.9.2 | The roughness limit as the listing types it, 22 wavelengths and levels, against the published Figure 2 limit, dB re 1 µm | 22/22 listed levels | 22/22 listed levels | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 3095:2013 Figure 3 | Default lower limits of the vertical and lateral track decay rates, the table beside the curves, 250 Hz to 5 kHz, dB/m | 28/28 printed cells | 28/28 printed cells | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| ISO 3095:2013 7.5.1.1, Figure 10 | Microphone positions of the maximum level starting test for the 42, 54, 87 and 108 m units drawn, m behind the front of the unit | 0 m (8 positions of Figure 10) | 0 m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3095:2013 7.5.1.1, Figure 10 | Microphone positions of the maximum level starting test for the 42, 54, 87 and 108 m units drawn, m behind the front of the unit | 0 m (8 positions of Figure 10) | 0 m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | ISO 3095:2013 Table G.2 | Result of the standstill budget, the reading plus the mean value corrections, dB | 55.675 ... 55.685 dB | 55.68 dB | 0 dB | 0 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 3095:2013 Table G.2 | Combined standard uncertainty of the standstill budget, Formula G.5, dB | 0.825 ... 0.835 dB | 0.828 dB | -0.00193 dB | 39 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 3095:2013 Table G.2 | Expanded uncertainty of the standstill budget, k = 2, Formula G.6, dB | 1.655 ... 1.665 dB | 1.656 dB | -0.00386 dB | 77 % | printed digit | ![Pass][cv-pass] Pass |
 | ISO 3095:2013 Figure G.1 | Order of the bars by share of the variance: the nine distinct shares of the thirteen inputs, largest first, each with its inputs (seven inputs tie in three groups, which the figure draws in Table G.2 order) | 9/9 share groups | 9/9 share groups | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | ISO 3095:2013 Table G.1 | Standard uncertainty a/√3 (Formula G.2) of the eighteen rectangular rows whose print it gives, to the printed two decimals, dB | 0.095 ... 0.105 dB | 0.095263 dB | -0.004737 dB | 95 % | printed digit | ![Pass][cv-pass] Pass |
-| ISO 3095:2005 3.14, Formulae 9 and 10 | Transit exposure level of a 12 s record at 84 dB over a 5 s pass-by: SEL + 10 lg(T0/Tp) against the library's L_Aeq,T + 10 lg(T/Tp), dB | 87.802112 dB | 87.802112 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3095:2013 3.14 and 6.5 | L_pAeq,T of a steady 1 kHz tone of 1 Pa amplitude, where A-weighting is 0 dB: 10 lg(1/2/p0²), dB | 90.9691 dB | 90.9691 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| EN 15610:2009 3.3 and 7.4.2 | Band level of a 3 µm sinusoidal roughness of 1 cm wavelength on a Fourier line, Method A: 10 lg(A²/2), dB re 1 µm | 6.532125 dB | 6.532125 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3095:2005 3.14, Formulae 9 and 10 | Transit exposure level of a 12 s record at 84 dB over a 5 s pass-by: SEL + 10 lg(T0/Tp) against the library's L_Aeq,T + 10 lg(T/Tp), dB | 87.802112 dB | 87.802112 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3095:2013 3.14 and 6.5 | L_pAeq,T of a steady 1 kHz tone of 1 Pa amplitude, where A-weighting is 0 dB: 10 lg(1/2/p0²), dB | 90.9691 dB | 90.9691 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| EN 15610:2009 3.3 and 7.4.2 | Band level of a 3 µm sinusoidal roughness of 1 cm wavelength on a Fourier line, Method A: 10 lg(A²/2), dB re 1 µm | 6.532125 dB | 6.532125 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | EN 15610:2009 7.4.3 and EN 61260:1995 Table 1 | Bands of the Method B filter bank at 1 mm sampling within the class 0 limits of Table 1 on relative attenuation, graded up to the Nyquist wavenumber of the record, 0.5 m to 2.5 mm | 24/24 bands | 24/24 bands | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | EN 15610:2009 7.4.3 and EN 61260:1995 4.8 and Table 1 | Unit sinusoids run through the Method B bank on a 40 m record sampled every millimetre, at the normalized frequencies G⁴ and G⁻⁴ map to (equation 10) about every band and at the two wavenumbers a decimated bank lets through (74.773 and 88.202 per metre): band outputs at and beyond them at least the +75 dB of class 0 below the midband tone | 554/554 band outputs | 554/554 band outputs | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | EN 15610:2009 Annex B.9.2 | Bands Method B reports on a 19 m record sampled every millimetre, against wl_d, the 24 band centres the listing filters, 0.5 m to 2.5 mm | 24/24 bands | 24/24 bands | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | EN 15610:2009 7.4.3 and EN 61260:1995 Table 1 | Band level of a 3 µm sinusoidal roughness at the 1 cm band centre, Method B: 10 lg(A²/2) within the ±0.15 dB of class 0 at the midband, dB re 1 µm | 6.382125 ... 6.682125 dB | 6.532125 dB | 0 dB | 0 % | clause tolerance (EN 15610:2009 7.4.3) | ![Pass][cv-pass] Pass |
-| EN 15610:2009 7.4.3 | Length analysed by Method B in a 20 m record, once 2 m are discarded at either end after filtering: 20 - 2 × 2, m | 16 m | 16 m | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| EN 15610:2009 7.4.3 | Length analysed by Method B in a 20 m record, once 2 m are discarded at either end after filtering: 20 - 2 × 2, m | 16 m | 16 m | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | EN 15610:2009 7.4.3 NOTE 1 | The shortest record Method B analyses, 5 m: a 5 m record is analysed and one a millimetre shorter is refused | 2/2 records | 2/2 records | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
 | EN 15610:2009 7.4.3 | A line analysed by Method B needs 15 m of record once 2 m are discarded at either end of each: a 15 m line holds, a 14.9 m one does not | 2/2 lines | 2/2 lines | exact | 0 % | record, exact | ![Pass][cv-pass] Pass |
-| EN 15610:2009 7.3 | Curvature processing of an 11 mm pit 50 µm deep: the 0.375 m circle rests on its rims 6 mm from its middle, µm | -48.003072 µm | -48.003072 µm | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| EN 15610:2009 7.3 | Curvature processing of an 11 mm pit 50 µm deep: the 0.375 m circle rests on its rims 6 mm from its middle, µm | -48.003072 µm | -48.003072 µm | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | EN 15461:2008+A1:2010 Formula 1 and Annex A | Decay rate of a response A(0) exp(-βx) sampled every millimetre over 150 m, against 20 lg e^β, dB/m | 1.997779964738 ... 1.997779964806 dB/m | 1.997779964772 dB/m | 0 dB/m | 0 % | closed form, numerical tolerance of 3.4e-11 dB/m from the rounding of Formula 1's sum of 150 000 positive terms, gamma_n of itself (Higham, Eq. 4.4) | ![Pass][cv-pass] Pass |
-| ISO 3095:2013 Annex C | Effect of a 3 dB exceedance in the 4 cm band at 36 km/h, carried whole onto 250 Hz, on a flat 25-band spectrum: 10 lg 25 - 10 lg(24 + 10^-0.3), dB | 0.087529 dB | 0.087529 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
-| ISO 3095:2013 Annex D, Formula D.1 | Level increase of 60 dB measured over a 55 dB background, dB | 1.650885 dB | 1.650885 dB | exact |  | closed form, exact to machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3095:2013 Annex C | Effect of a 3 dB exceedance in the 4 cm band at 36 km/h, carried whole onto 250 Hz, on a flat 25-band spectrum: 10 lg 25 - 10 lg(24 + 10^-0.3), dB | 0.087529 dB | 0.087529 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| ISO 3095:2013 Annex D, Formula D.1 | Level increase of 60 dB measured over a 55 dB background, dB | 1.650885 dB | 1.650885 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 
 </details>
 

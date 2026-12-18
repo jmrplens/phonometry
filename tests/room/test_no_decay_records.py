@@ -2929,6 +2929,57 @@ def test_a_band_that_sounds_again_after_its_decay_reads_the_decay(
             assert float(getattr(result, field)[band]) == pytest.approx(1.5, rel=0.05)
 
 
+def band_sounds_at_the_end(later_db: float) -> np.ndarray:
+    """T = 1 s, a burst at 3 s, and 0.5 s of the 1 kHz octave from 4.4 s on.
+
+    Over a low-passed background 80 dB under the direct sound, which the
+    burst stands 15 dB over and the sound in the 1 kHz octave does not: it
+    holds ``later_db`` of the energy of the record, and the last tenth of
+    that octave.
+    """
+    x = response(seconds=5.0)
+    total = float(np.sum(x * x))
+    low = signal.sosfilt(
+        signal.butter(4, 200.0, "lowpass", fs=FS, output="sos"), white(x.size, 1.0, 21)
+    )
+    x = x + low * math.sqrt(10.0**-8.0) / np.std(low) + white(x.size, 1e-11, 22)
+    start = 3 * FS
+    x[start : start + FS // 10] += white(FS // 10, 10.0**-6.5, 23)
+    band = signal.sosfilt(
+        signal.butter(4, [800.0, 1250.0], "bandpass", fs=FS, output="sos"),
+        white(x.size, 1.0, 24),
+    )
+    band[: round(4.4 * FS)] = 0.0
+    band[round(4.9 * FS) :] = 0.0
+    band *= math.sqrt(total * 10.0 ** (later_db / 10.0) / float(np.sum(band * band)))
+    return x + band
+
+
+@pytest.mark.parametrize("later_db", [-45.0, -40.0])
+def test_a_band_keeps_clear_of_what_it_holds_after_the_record_sounds_again(
+    later_db: float,
+) -> None:
+    """The 1 kHz octave holds its later sound under the broadband background.
+
+    The burst makes the record sound again, and no decay time is read
+    within 10 dB of the energy of the later sounds: in each band, of all it
+    holds from where the record sounds again. The sound in the 1 kHz octave
+    is no part of the burst, and with the background under its last tenth
+    taken for its noise it held the curve of that octave 25 dB to 30 dB
+    under its start: 4.1.0 read T30 12.4 s to 12.8 s in octaves from
+    500 Hz to 4 kHz, flagged valid, and a reading that kept clear of the
+    later sounds the broadband response holds, and of no other, the 1 kHz
+    octave T20 1.13 s and 26.7 s.
+    """
+    result, advisories = analysed(band_sounds_at_the_end(later_db), OCTAVES)
+    assert said(advisories, RESOUNDS), advisories
+    assert not result.t20_valid[3]
+    assert not result.t30_valid[3]
+    assert float(result.truncation_level[3]) > -35.0
+    valid = np.concatenate((result.t20[result.t20_valid], result.t30[result.t30_valid]))
+    np.testing.assert_allclose(valid, 1.0, rtol=0.11)
+
+
 def test_a_decay_meets_its_background_only_after_the_record_does() -> None:
     """A band's fall to its noise ends its line only past the record's own.
 

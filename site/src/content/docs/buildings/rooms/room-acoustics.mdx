@@ -958,8 +958,13 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   after the decay's 5.3.3 line has met the background, or after digital
   silence that the record resumes from 10 dB higher. The record cannot tell
   whether it belongs to the response, so no decay time is read within 10 dB
-  of the energy it holds. A click of one sample is one arrival and moves
-  nothing. The echoes of a long room are read the same way where the
+  of the energy it holds. In a band that energy is all the band holds from
+  where the record sounds again, with a sound of that band alone under the
+  background of the broadband response: a decay of $T$ = 1 s that sounds
+  again 3 s on, with half a second of the 1 kHz octave at its end, read
+  T30 12.4 s to 12.8 s in the octaves from 500 Hz to 4 kHz in 4.1.0,
+  flagged valid, and reads none now. A click of one sample is one arrival
+  and moves nothing. The echoes of a long room are read the same way where the
   record meets its background between them: the image-source response of
   a corridor of 20 m by 2.5 m by 3 m, whose end walls send the sound back
   every 117 ms, reads no T20 and no T30 over a background 70 dB down. The

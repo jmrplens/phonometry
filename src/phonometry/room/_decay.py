@@ -85,7 +85,7 @@ that only follow one another, each with what it rings, are no decay
 either. The first reflections of a room arrive within a ninth of its
 reverberation time, and a decay that starts later than its own
 reverberation time after an earlier arrival is no reverberation of it
-(:func:`_within_its_time`), whether what the arrival rings has met the
+(:func:`_within_its_time`), whether what sounds before it has met the
 background by then or not: the record sounds again there. C, D and Ts are
 then the record's own integrals, nothing extrapolated past its end but the
 tail of a record that stops. Each band also asks itself whether its own T20
@@ -2130,11 +2130,13 @@ def record_verdict(
       starts later than its own reverberation time after an earlier
       stretch, an arrival or a sound: no room sends its first reflections
       that late, and a click and a burst a second after it are two
-      sounds, heard through a chain or not. A direct sound set aside at
-      the start of the stretch the decay lies in is such an earlier
-      stretch, whether what it rings has met the background before the
-      decay or not. What sounds from the last such stretch on is then the
-      later sound;
+      sounds, heard through a chain or not. What the stretch of the
+      decay holds before it rises 10 dB or more over a level it has
+      fallen to (:func:`_at_its_rise`), ahead of the maximum its line
+      starts at, is such an earlier stretch too, a direct sound set aside
+      or a response: neither what an arrival rings nor a decay need have
+      met the background for the sound after it to be another one. What
+      sounds from the last such stretch on is then the later sound;
     - **stopped**: where the record ends in its background, the decay falls
       over more than the window, its line still stands 10 dB or more over
       the noise where the stretch ends, and nothing sounds between that end
@@ -2258,11 +2260,8 @@ def record_verdict(
             part, fitted, smoothed, fs, window, octave
         )
 
-    def divided(
-        part: _Part,
-    ) -> tuple[_Part, tuple[float, float] | None, list[_Part]]:
+    def decay_of(part: _Part) -> tuple[_Part, tuple[float, float] | None]:
         fitted = line_of(part)
-        set_aside: list[_Part] = []
         while fitted is not None:
             halves = _at_its_rise(part, smoothed, segment, window, fs, noise)
             if halves is None:
@@ -2271,13 +2270,17 @@ def record_verdict(
             rest_line = line_of(rest)
             if rest_line is None or not direct_sound(head, line_of(head)):
                 break
-            set_aside.append(head)
             part, fitted = rest, rest_line
-        return part, fitted, set_aside
+        return part, fitted
 
-    def decay_of(part: _Part) -> tuple[_Part, tuple[float, float] | None]:
-        rest, fitted, _ = divided(part)
-        return rest, fitted
+    def risen_from(part: _Part, top: int) -> list[_Part]:
+        left: list[_Part] = []
+        while True:
+            halves = _at_its_rise(part, smoothed, segment, window, fs, noise)
+            if halves is None or halves[0].stop > top:
+                return left
+            left.append(halves[0])
+            part = halves[1]
 
     def within_its_time(first: _Part, tail: _Part, fitted: tuple[float, float]) -> bool:
         return _within_its_time(first, tail, fitted[0], fs)
@@ -2359,13 +2362,13 @@ def record_verdict(
                 break
     if background and not later and line is not None:
         before = [part for part in parts if part.stop <= decay.start]
-        for part in reversed([*before, *divided(most)[2]]):
+        for part in reversed([*before, *risen_from(most, decay.peak)]):
             if not within_its_time(part, decay, line):
                 later = [
                     other for other in parts if other.start >= part.stop and other.sound
                 ]
-                if not any(other.start <= decay.start < other.stop for other in later):
-                    later = [decay, *later]
+                if part.start >= most.start:
+                    later = [replace(decay, start=part.stop), *later]
                 lacking, stops = -math.inf, math.nan
                 break
     return replace(

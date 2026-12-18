@@ -77,16 +77,20 @@ decay that stops above its background, read decay times only 10 dB clear of
 what the later sound holds or of the decay the record lacks; the second is
 read as a record that ends where its sound stops. The direct sound of a
 hall, which rings through its measuring chain into the background, or up
-to the first reflections, before they arrive 20 ms to 300 ms later, is no
-decay before the one that follows it, and the gap between them no steady
-sound: they are one response. It is told from a decay in the octave at
-1 kHz, where the chain does not ring and it is an arrival
-(:func:`_is_direct_sound`); arrivals that only follow one another, each
-with what it rings, are no decay either. C, D and Ts are then the
-record's own integrals, nothing extrapolated past its end but the tail of a
-record that stops. Each band also asks itself whether its own T20 or T30
-range is a steady sound that stops (:func:`holds_steady_sound`), and adds a
-tail only where it still follows its line where the record ends
+to the first reflections, before they arrive, is no decay before the one
+that follows it, and the gap between them no steady sound: they are one
+response. It is told from a decay in the octave at 1 kHz, where the chain
+does not ring and it is an arrival (:func:`_is_direct_sound`); arrivals
+that only follow one another, each with what it rings, are no decay
+either. The first reflections of a room arrive within a ninth of its
+reverberation time, and a decay that starts later than its own
+reverberation time after an earlier arrival is no reverberation of it
+(:func:`_within_its_time`), whether what the arrival rings has met the
+background by then or not: the record sounds again there. C, D and Ts are
+then the record's own integrals, nothing extrapolated past its end but the
+tail of a record that stops. Each band also asks itself whether its own T20
+or T30 range is a steady sound that stops (:func:`holds_steady_sound`), and
+adds a tail only where it still follows its line where the record ends
 (:func:`_truncate`).
 
 **The early curve** follows A.3.4 and A.3.5: "time-window the broadband
@@ -1869,11 +1873,12 @@ def _is_direct_sound(
 
     An impulse response starts with one arrival, its direct sound, seen
     through the chain that measured it: a band-pass leaves it ringing, at
-    the rate of the chain. In a hall the first reflections come 20 ms to
-    200 ms later, and with a background far enough under the response the
-    ringing meets it in that gap, as a decay that ends before another sound
-    does. Two things tell the two apart, and a stretch is the direct sound,
-    or a group of early reflections, only where both hold:
+    the rate of the chain. In a hall the first reflections come tens of
+    milliseconds later, within a ninth of its reverberation time
+    (:func:`_within_its_time`), and with a background far enough under the
+    response the ringing meets it in that gap, as a decay that ends before
+    another sound does. Two things tell the two apart, and a stretch is the
+    direct sound, or a group of early reflections, only where both hold:
 
     - its own 5.3.3 line passes 10 dB or more under its maximum
       (:data:`~phonometry.room._shared.TRUST_MARGIN_DB`, the margin a
@@ -1892,7 +1897,12 @@ def _is_direct_sound(
       ISO 3382-1:2009, 7.3, Equation (7) bounds the detector of the band
       that is analysed, not what rings outside it. A reverberation that
       does not reach that octave over its noise is what a chain rings at
-      its low edge, and is not told from it.
+      its low edge, and is not told from it. Nor is what a source or a
+      microphone rings inside that octave for longer than the window told
+      from a decay there: a resonance of Q at 1 kHz rings 60 dB down in
+      3 ln(10) Q / (1000 pi) seconds, 26 ms for Q = 12, and the direct
+      sound of a hall heard through it is a decay of its own, which its
+      reverberation sounds again after.
 
     :param part: The earlier stretch.
     :param line: Slope and intercept of its 5.3.3 line (:func:`_decay_line`).
@@ -1910,6 +1920,46 @@ def _is_direct_sound(
         settled(under) >= TRUST_MARGIN_DB
         and _arrivals_in_the_octave(part, fs, window, octave)
     )
+
+
+def _within_its_time(first: _Part, tail: _Part, slope: float, fs: float) -> bool:
+    """Whether a decay starts within its own reverberation time of an earlier stretch.
+
+    The reverberation of a room follows the sound that fed it, and its
+    first reflections arrive long before one reverberation time has passed.
+    That time is the 60 dB of ISO 3382-1:2009, 3.5, and by Sabine's formula
+    13.8 mean free times of the room over its mean absorption coefficient:
+    24 ln(10) V / (c A), with a mean free path of 4 V / S. The first
+    reflection reaches the receiver within twice its distance to the
+    nearest surface, 1.5 mean free times at the most in a convex room,
+    whose inscribed sphere has a radius of 3 V / S or less. So the gap
+    after the direct sound of a room is a ninth of its reverberation time
+    or less, and a decay that starts later than its own reverberation time
+    after an arrival is no reverberation of it, in a room of any size: the
+    arrival is an earlier sound, and the record cannot tell which of the
+    two is the response. The time is read from the 5.3.3 line of the decay,
+    60 dB over its slope, and the gap from the window that holds the most
+    of the earlier stretch to the one that holds the most of the decay,
+    where its line starts. A reverberation is at its strongest where its
+    first reflections arrive, by the same statistics. Where it builds up,
+    as in a room coupled to that of the source, the energy of the second
+    room, fed by the first as it decays, exp(-t/a), and decaying at its
+    own rate, exp(-t/b), follows exp(-t/a) - exp(-t/b): it is greatest at
+    a b ln(a/b) / (a - b), between the two time constants, and never
+    falls faster after that than the slower of the two does, so its
+    maximum comes within 1/13.8 of the reverberation time of its line.
+    The stretch a decay lies in may start long before the decay does,
+    with what an earlier arrival still rings through the measuring chain,
+    and says nothing of where the decay starts.
+
+    :param first: The earlier stretch.
+    :param tail: The decay.
+    :param slope: Slope of the 5.3.3 line of the decay, in dB per second.
+    :param fs: Sample rate in Hz.
+    :return: Whether the maximum of the decay comes no later than its
+        reverberation time after the maximum of the earlier stretch.
+    """
+    return (tail.peak - first.peak) / fs <= -60.0 / slope
 
 
 def _at_its_rise(
@@ -2056,7 +2106,10 @@ def record_verdict(
       (:func:`_held_fall`), as a direct sound with a few reflections long
       after it does, where a train held and stopped falls within the
       window: the decay is then the later sound that holds the most
-      energy, asked the same in turn. A direct sound that rings up to the
+      energy among those that start within their own reverberation time
+      of it (:func:`_within_its_time`), asked the same in turn, and where
+      none does it is a sound of its own, which the record sounds again
+      after. A direct sound that rings up to the
       first reflections without meeting the background on the way, as it
       does through the high-pass filter of an interface, lies in one
       stretch with them: the stretch is divided where it rises 10 dB or
@@ -2066,14 +2119,22 @@ def record_verdict(
       reverberation does. Where the record ends in its background, the
       decay is itself a later sound when it starts after an earlier
       stretch that falls for longer than the window has met the noise
-      along its own line, the line of what follows its own direct sound,
-      unless that stretch is the direct sound of the decay by the same
-      test: a response followed by a louder sound would otherwise read
-      that sound as the decay and the response as its early part, and the
-      record cannot tell which of the two is the response either way. A
-      response falls in the octave at 1 kHz as it does in every band,
-      however strong its direct sound and whatever follows it: it is
-      never that direct sound;
+      along its own line, or along that of the decay it leads to as a
+      direct sound does to its reverberation, unless it leads to the
+      decay itself: a response followed by a louder sound would otherwise
+      read that sound as the decay and the response as its early part,
+      and the record cannot tell which of the two is the response either
+      way. A response falls in the octave at 1 kHz as it does in every
+      band, however strong its direct sound and whatever follows it: it
+      is never that direct sound. So is the decay a later sound when it
+      starts later than its own reverberation time after an earlier
+      stretch, an arrival or a sound: no room sends its first reflections
+      that late, and a click and a burst a second after it are two
+      sounds, heard through a chain or not. A direct sound set aside at
+      the start of the stretch the decay lies in is such an earlier
+      stretch, whether what it rings has met the background before the
+      decay or not. What sounds from the last such stretch on is then the
+      later sound;
     - **stopped**: where the record ends in its background, the decay falls
       over more than the window, its line still stands 10 dB or more over
       the noise where the stretch ends, and nothing sounds between that end
@@ -2197,8 +2258,11 @@ def record_verdict(
             part, fitted, smoothed, fs, window, octave
         )
 
-    def decay_of(part: _Part) -> tuple[_Part, tuple[float, float] | None]:
+    def divided(
+        part: _Part,
+    ) -> tuple[_Part, tuple[float, float] | None, list[_Part]]:
         fitted = line_of(part)
+        set_aside: list[_Part] = []
         while fitted is not None:
             halves = _at_its_rise(part, smoothed, segment, window, fs, noise)
             if halves is None:
@@ -2207,25 +2271,44 @@ def record_verdict(
             rest_line = line_of(rest)
             if rest_line is None or not direct_sound(head, line_of(head)):
                 break
+            set_aside.append(head)
             part, fitted = rest, rest_line
-        return part, fitted
+        return part, fitted, set_aside
 
-    most = max(sounds, key=lambda part: part.excess)
-    decay, line = decay_of(most)
-    while True:
-        if line is None:
-            if _held_fall(decay, smoothed, noise) <= window:
+    def decay_of(part: _Part) -> tuple[_Part, tuple[float, float] | None]:
+        rest, fitted, _ = divided(part)
+        return rest, fitted
+
+    def within_its_time(first: _Part, tail: _Part, fitted: tuple[float, float]) -> bool:
+        return _within_its_time(first, tail, fitted[0], fs)
+
+    def leads_to(
+        part: _Part,
+    ) -> tuple[_Part, _Part, tuple[float, float] | None]:
+        whole = part
+        reached, fitted = decay_of(part)
+        while True:
+            if fitted is None:
+                if _held_fall(reached, smoothed, noise) <= window:
+                    break
+                ends = reached.stop
+            elif direct_sound(reached, fitted):
+                ends = meets_noise(reached, fitted)
+            else:
                 break
-            met = decay.stop
-        else:
-            met = meets_noise(decay, line)
-        tails = [
-            part for part in sounds if part.start >= met and line_of(part) is not None
-        ]
-        if not tails or not (line is None or direct_sound(decay, line)):
-            break
-        most = max(tails, key=lambda part: part.excess)
-        decay, line = decay_of(most)
+            within = []
+            for other in sounds:
+                if other.start < ends:
+                    continue
+                rest, rest_line = decay_of(other)
+                if rest_line is not None and within_its_time(reached, rest, rest_line):
+                    within.append((other, rest, rest_line))
+            if not within:
+                break
+            whole, reached, fitted = max(within, key=lambda later: later[0].excess)
+        return whole, reached, fitted
+
+    most, decay, line = leads_to(max(sounds, key=lambda part: part.excess))
     if direct_sound(decay, line) and (
         decay is not most
         or any(
@@ -2263,14 +2346,26 @@ def record_verdict(
         for part in sounds:
             if part.stop > decay.start or _fall(part, smoothed, noise) <= window:
                 continue
-            own, earlier = decay_of(part)
-            if earlier is None:
-                continue
-            if line is not None and direct_sound(own, earlier):
+            if line is None:
+                own, earlier = decay_of(part)
+            else:
+                _, own, earlier = leads_to(part)
+            if earlier is None or (line is not None and own == decay):
                 continue
             met = meets_noise(own, earlier)
             if decay.start >= met:
                 later = [other for other in parts if other.start >= met and other.sound]
+                lacking, stops = -math.inf, math.nan
+                break
+    if background and not later and line is not None:
+        before = [part for part in parts if part.stop <= decay.start]
+        for part in reversed([*before, *divided(most)[2]]):
+            if not within_its_time(part, decay, line):
+                later = [
+                    other for other in parts if other.start >= part.stop and other.sound
+                ]
+                if not any(other.start <= decay.start < other.stop for other in later):
+                    later = [decay, *later]
                 lacking, stops = -math.inf, math.nan
                 break
     return replace(

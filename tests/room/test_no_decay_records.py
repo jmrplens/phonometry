@@ -1868,6 +1868,208 @@ def test_a_sound_after_a_hall_through_an_interface_sounds_again(
         assert said(advisories, RESOUNDS), advisories
 
 
+def arrival_then(
+    click_ms: float,
+    sound: np.ndarray,
+    later_db: float,
+    lag_s: float,
+    *,
+    band_pass: bool,
+    floor_db: float = -80.0,
+) -> np.ndarray:
+    """One arrival, then ``lag_s`` later a sound ``later_db`` over its peak.
+
+    The arrival is one sample, or a click of ``click_ms``, a Hann window of
+    unit energy. Through the band-pass of the chain or not, over a
+    background ``floor_db`` under the arrival.
+    """
+    click = np.ones(1)
+    if click_ms > 0.0:
+        shape = np.hanning(round(click_ms * 1e-3 * FS))
+        click = shape / math.sqrt(float(np.sum(shape * shape)))
+    peak = float(np.max(np.abs(click)))
+    seconds = PRE / FS + lag_s + sound.size / FS + 0.8
+    later = sound / np.max(np.abs(sound)) * peak * 10.0 ** (later_db / 20.0)
+    x = train(click, [(0.0, 1.0)], seconds) + train(later, [(lag_s, 1.0)], seconds)
+    if band_pass:
+        x = through_the_chain(x)
+    return x + white(x.size, peak * peak * 10.0 ** (floor_db / 10.0), 14)
+
+
+def slow_decay(t60: float = 1.0, seconds: float = 2.5, seed: int = 34) -> np.ndarray:
+    """Noise falling 60 dB in ``t60``."""
+    t = np.arange(round(seconds * FS)) / FS
+    return white(t.size, 1.0, seed) * np.exp(-A60 * t / t60)
+
+
+def test_a_decay_belongs_to_an_arrival_within_its_reverberation_time() -> None:
+    """The bound is the 60 dB of the decay's own line, to the sample.
+
+    Sabine's formula gives a room a reverberation time of 13.8 mean free
+    times over its mean absorption coefficient, 24 ln(10) V / (c A) with a
+    mean free path of 4 V / S, and its first reflection reaches a receiver
+    within twice the distance to the nearest surface, 1.5 mean free times
+    at the most in a convex room: a gap is a ninth of the reverberation
+    time or less. A decay whose line falls 120 dB a second, T = 0.5 s, is
+    the reverberation of an arrival up to 0.5 s before it and of none
+    earlier. The gap is that between their maxima: the stretch the decay
+    lies in may start with what the arrival still rings, long before the
+    decay does.
+    """
+    assert 24.0 * math.log(10.0) / 4.0 == pytest.approx(13.8, abs=0.02)
+    arrival = _decay._Part(start=0, stop=480, peak=0, excess=1.0, sound=False)
+    for gap, within in ((FS // 2, True), (FS // 2 + 1, False), (FS // 20, True)):
+        for start in (gap, 480):
+            tail = _decay._Part(
+                start=start, stop=gap + FS, peak=gap, excess=1.0, sound=True
+            )
+            assert _decay._within_its_time(arrival, tail, -120.0, FS) is within
+
+
+@pytest.mark.parametrize("click_ms", [0.0, 1.0])
+@pytest.mark.parametrize("later_db", [0.0, 15.0])
+@pytest.mark.parametrize("lag_s", [0.3, 1.2])
+@pytest.mark.parametrize("band_pass", [False, True])
+def test_a_burst_long_after_an_arrival_is_no_reverberation_of_it(
+    click_ms: float, later_db: float, lag_s: float, *, band_pass: bool
+) -> None:
+    """A click and a burst 0.3 s or 1.2 s after it are two sounds.
+
+    One sample, or a click of 1 ms, and then the 30 ms burst as loud as it
+    or 15 dB louder, over a background 80 dB under the click. The burst
+    falls 60 dB in 42 ms, and no room of that reverberation time sends its
+    first reflections 0.3 s after the direct sound, 103 m further: the
+    burst is a later sound, through the band-pass of a measuring chain or
+    not. Through the chain the click rings into the background and was the
+    direct sound of whatever followed it, at any distance; without it the
+    click falls within the window and was the early part of the burst.
+    Either way the record read a broadband early decay time of 28 s to
+    660 s and T20 of 0.042 s, flagged valid; 4.1.0 read that early decay
+    time too, and that T20 in 15 of these 16 records.
+    """
+    x = arrival_then(click_ms, noise_burst(30.0), later_db, lag_s, band_pass=band_pass)
+    for analysis, options in EVERY_ANALYSIS:
+        result, advisories = analysed(x, analysis, **options)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, RESOUNDS), advisories
+
+
+@pytest.mark.parametrize("click_ms", [0.0, 1.0])
+@pytest.mark.parametrize("band_pass", [False, True])
+def test_a_decay_past_its_reverberation_time_after_an_arrival_sounds_again(
+    click_ms: float, *, band_pass: bool
+) -> None:
+    """A decay of T = 1 s is the reverberation of a click up to 1 s before it.
+
+    0.9 s after the click the record is that of a hall whose first
+    reflections come 0.9 s after its direct sound, which it cannot be told
+    from: T20 is 1.00 s, and the early decay time, read through the gap,
+    15.5 s to 16.4 s. 1.2 s after it the decay is no reverberation of the
+    click, and the record sounds again.
+    """
+    x = arrival_then(click_ms, slow_decay(), 0.0, 0.9, band_pass=band_pass)
+    result, advisories = analysed(x, BROADBAND)
+    assert not said(advisories, RESOUNDS), advisories
+    assert bool(result.t20_valid[0])
+    assert float(result.t20[0]) == pytest.approx(1.0, abs=0.005)
+    assert 15.0 < float(result.edt[0]) < 17.0
+    x = arrival_then(click_ms, slow_decay(), 0.0, 1.2, band_pass=band_pass)
+    for analysis in (OCTAVES, BROADBAND):
+        result, advisories = analysed(x, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, RESOUNDS), advisories
+
+
+@pytest.mark.parametrize("band_pass", [False, True])
+def test_a_tail_past_its_reverberation_time_is_another_sound(
+    monkeypatch: pytest.MonkeyPatch, *, band_pass: bool
+) -> None:
+    """A direct sound and a tail of T = 0.5 s: one response up to 0.5 s apart.
+
+    0.4 s after the direct sound, 137 m of path difference, which no room
+    of T = 0.5 s has, the tail still starts within its own reverberation
+    time and the record reads as one decay, as without the reading of its
+    broadband response; 0.65 s after it the record sounds again.
+    """
+    x = measured_like(0.5, 650.0, -80.0, band_pass=band_pass)
+    result, advisories = analysed(x, BROADBAND)
+    assert np.all(np.isnan(decay_times(result)))
+    assert said(advisories, RESOUNDS), advisories
+    x = measured_like(0.5, 400.0, -80.0, band_pass=band_pass)
+    result, advisories = analysed(x, BROADBAND)
+    for cause in (STEADY, ARRIVALS, RESOUNDS, STOPPED):
+        assert not said(advisories, cause), advisories
+    assert float(result.t20[0]) == pytest.approx(0.5, rel=0.02)
+    without_the_verdict(monkeypatch)
+    as_one_decay, _ = analysed(x, BROADBAND)
+    assert_same(result, as_one_decay)
+
+
+def artefact_before(times: float, *, band_pass: bool) -> tuple[np.ndarray, float]:
+    """A hall of T = 1 s, and a click 10 dB under its direct sound ``times`` s before.
+
+    :return: The record, over a background 80 dB down, and the time of the
+        direct sound of the hall in it.
+    """
+    hall = response(t60=1.0, seconds=2.6, dr_db=0.0, gap_ms=20.0, seed=13)
+    lead = round(times * FS)
+    x = np.concatenate([np.zeros(lead), hall])
+    x[PRE] += 10.0**-0.5
+    start = (PRE + lead) / FS
+    if band_pass:
+        x, start = through_the_chain(x), start + 0.1
+    return with_floor(x, -80.0, seed=21), start
+
+
+@pytest.mark.parametrize("band_pass", [False, True])
+def test_an_artefact_long_before_the_response_is_an_earlier_sound(
+    *, band_pass: bool
+) -> None:
+    """A click 10 dB under the direct sound, before the response of a hall.
+
+    Within 20 dB of the maximum the click is where the response starts
+    (A.3.4). Half a reverberation time before the direct sound the record
+    is that of a hall with such a gap, and reads T20 1.00 s with an early
+    decay time of 6.2 s, as 4.1.0 did. One and a half before it, no room
+    of T = 1 s is that slow to answer: the record sounds again and reads
+    no decay time, where 4.1.0 read an early decay time of 37 s and T20 of
+    1.00 s, flagged valid. Given the start of the direct sound, it reads
+    the hall.
+    """
+    x, _ = artefact_before(0.5, band_pass=band_pass)
+    result, advisories = analysed(x, BROADBAND)
+    assert not said(advisories, RESOUNDS), advisories
+    assert float(result.t20[0]) == pytest.approx(1.0, abs=0.01)
+    assert float(result.edt[0]) == pytest.approx(6.2, abs=0.05)
+    x, start = artefact_before(1.5, band_pass=band_pass)
+    result, advisories = analysed(x, BROADBAND)
+    assert np.all(np.isnan(decay_times(result)))
+    assert said(advisories, RESOUNDS), advisories
+    result, advisories = analysed(x, BROADBAND, onset_time_s=start)
+    assert not said(advisories, RESOUNDS), advisories
+    assert float(result.t20[0]) == pytest.approx(1.0, abs=0.01)
+    assert float(result.edt[0]) == pytest.approx(1.05, abs=0.02)
+
+
+@pytest.mark.parametrize("lag_s", [0.3, 0.8, 1.2])
+def test_a_weak_response_long_before_a_louder_burst_sounds_again(lag_s: float) -> None:
+    """A response too weak to offer a line is still an earlier sound.
+
+    8 orders of image sources, then the burst 15 dB louder, over a
+    background 50 dB under the burst and 35 dB under the response's peak:
+    the response does not fall through the part a 5.3.3 line is fitted to,
+    and was the early part of the burst, with a broadband early decay time
+    of 26 s to 394 s and T20 of 0.042 s, flagged valid. The burst starts
+    more than its 42 ms after the reflections of the response, and is a
+    later sound.
+    """
+    x = with_floor(image_then_burst(15.0, lag_s), -50.0)
+    for analysis in (OCTAVES, BROADBAND):
+        result, advisories = analysed(x, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, RESOUNDS), advisories
+
+
 def clicks_through_the_chain(
     period_ms: float, held_ms: float, seed: int, floor_db: float
 ) -> np.ndarray:
@@ -2271,18 +2473,37 @@ def test_a_reverberation_under_the_octave_at_1_khz_is_no_ring() -> None:
         "apart or closer, over a background 80 dB or more under them. The "
         "octave filter rings before each click, run backwards, and over such a "
         "background that fills the octave at 1 kHz between the clicks, which "
-        "are then no arrivals alone there: 53 of 240 trains of clicks every "
+        "are then no arrivals alone there: 50 of 240 trains of clicks every "
         "7 ms to 60 ms, held 50 ms to 300 ms, through four chains, read decay "
         "times flagged valid, none of those 60 ms apart and one over a "
-        "background 60 dB down. Clicks every 15 ms held 0.3 s through the "
-        "40 Hz to 16 kHz band-pass, over a background 90 dB down, read "
-        "broadband EDT 1.97 s, T20 0.305 s and T30 0.303 s."
+        "background 60 dB down. Four clicks 15 ms apart through the 40 Hz to "
+        "16 kHz band-pass, over a background 90 dB down, read broadband EDT "
+        "0.78 s, T20 1.29 s and T30 0.089 s."
     ),
 )
 def test_clicks_through_the_chain_over_a_low_background_are_no_decay() -> None:
-    x = clicks_through_the_chain(15.0, 300.0, 3, -90.0)
+    x = clicks_through_the_chain(15.0, 50.0, 4, -90.0)
     result, _ = analysed(x, BROADBAND)
     assert np.all(np.isnan(decay_times(result)))
+
+
+def test_a_long_train_through_the_chain_is_no_reverberation_of_its_first_click() -> (
+    None
+):
+    """Clicks every 15 ms held 0.3 s: the last falls long after the first.
+
+    Through the 40 Hz to 16 kHz band-pass, over a background 90 dB down,
+    the train is one stretch of the response, whose first click is set
+    aside as a direct sound. What follows reaches its maximum later than
+    the 60 dB of the line it ends along after that click, and is no
+    reverberation of it: the record sounds again, where it read a
+    broadband early decay time of 1.97 s, T20 of 0.305 s and T30 of
+    0.303 s, flagged valid.
+    """
+    x = clicks_through_the_chain(15.0, 300.0, 3, -90.0)
+    result, advisories = analysed(x, BROADBAND)
+    assert np.all(np.isnan(decay_times(result)))
+    assert said(advisories, RESOUNDS), advisories
 
 
 def held_image_response() -> np.ndarray:
@@ -2344,17 +2565,174 @@ def test_decays_closer_than_a_window_read_no_decay_time(
     reason=(
         "Known limit: a response that stands too little over its background "
         "to fall through the part a 5.3.3 line is fitted to is not told from "
-        "the early part of a louder sound after it. 8 orders of image sources "
-        "followed 0.3 s to 1.2 s later by a burst 15 dB louder, over a "
-        "background 50 dB under the burst, read broadband EDT 26 s to 394 s "
-        "and T20 0.042 s, flagged valid."
+        "the early part of a louder sound that starts within its own "
+        "reverberation time of it, as the reflections before the "
+        "reverberation of a hall do. 8 orders of image sources followed 0.3 s "
+        "or 0.8 s later by a decay of T = 1 s 15 dB louder, over a background "
+        "50 dB under that decay, read broadband EDT 3.5 s and 12.9 s and T20 "
+        "1.00 s, flagged valid. 1.2 s later the record sounds again."
     ),
 )
-def test_a_weak_response_before_a_louder_burst_reads_no_decay_time() -> None:
-    x = with_floor(image_then_burst(15.0, 0.8), -50.0)
+@pytest.mark.parametrize("lag_s", [0.3, 0.8])
+def test_a_weak_response_before_a_louder_slower_sound_reads_no_decay_time(
+    lag_s: float,
+) -> None:
+    x = with_floor(weak_then_slow(lag_s), -50.0)
+    result, _ = analysed(x, BROADBAND)
+    assert np.all(np.isnan(decay_times(result)))
+
+
+def weak_then_slow(lag_s: float) -> np.ndarray:
+    """8 orders of image sources, then a decay of T = 1 s 15 dB over their peak."""
+    one = image_room(8)
+    one = one[int(np.flatnonzero(one)[0]) :]
+    slow = slow_decay()
+    peak = float(np.max(np.abs(one))) * 10.0**0.75
+    seconds = lag_s + 3.4
+    return train(one, [(0.0, 1.0)], seconds) + train(
+        slow / np.max(np.abs(slow)) * peak, [(lag_s, 1.0)], seconds
+    )
+
+
+def test_a_weak_response_past_the_time_of_a_slower_sound_sounds_again() -> None:
+    """1.2 s before a decay of T = 1 s the weak response is an earlier sound."""
+    x = with_floor(weak_then_slow(1.2), -50.0)
+    result, advisories = analysed(x, BROADBAND)
+    assert np.all(np.isnan(decay_times(result)))
+    assert said(advisories, RESOUNDS), advisories
+
+
+def through_a_resonance(gap_ms: float, quality: float) -> np.ndarray:
+    """A hall of T = 1 s heard through a resonance at 1 kHz, over a background 80 dB down.
+
+    Half of the response plus the response through a peak filter of
+    ``quality`` at 1 kHz, as a loudspeaker or a microphone that rings in
+    that octave gives it.
+    """
+    y = response(t60=1.0, seconds=2.5, dr_db=0.0, gap_ms=gap_ms, seed=round(gap_ms))
+    b, a = signal.iirpeak(1000.0, quality, fs=FS)
+    return with_floor(0.5 * y + signal.lfilter(b, a, y), -80.0, seed=10)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Known limit: a source or a microphone that rings inside the octave "
+        "at 1 kHz for longer than the 10 ms window is not told from a decay "
+        "there. A resonance of Q = 12 at 1 kHz rings 60 dB down in 26 ms, "
+        "3 ln(10) Q / (1000 pi): the direct sound of a hall of T = 1 s heard "
+        "through it, 80 ms or 150 ms before its reverberation and over a "
+        "background 80 dB down, is a decay of its own, and the record sounds "
+        "again and reads no decay time, where read as one decay it gives T20 "
+        "1.01 s and 0.99 s. Of 24 such records with Q = 3, 6 and 12, over "
+        "backgrounds 80 dB and 90 dB down, 8 read none: the 4 of Q = 12 "
+        "through no chain and, through the 40 Hz to 16 kHz band-pass, the 2 "
+        "of Q = 12 and the 2 of Q = 6 with 150 ms; none of Q = 3."
+    ),
+)
+@pytest.mark.parametrize("gap_ms", [80.0, 150.0])
+def test_a_hall_heard_through_a_resonance_at_1_khz_reads_its_decay_time(
+    gap_ms: float,
+) -> None:
+    result, advisories = analysed(through_a_resonance(gap_ms, 12.0), BROADBAND)
+    assert not said(advisories, RESOUNDS), advisories
+    assert float(result.t20[0]) == pytest.approx(1.0, abs=0.02)
+
+
+def test_a_hall_heard_through_a_damped_resonance_reads_its_decay_time() -> None:
+    """A resonance of Q = 3 at 1 kHz rings 60 dB down in 6.6 ms, inside the window."""
+    assert A60 * 3.0 / (1000.0 * math.pi) == pytest.approx(0.0066, abs=0.0001)
+    for gap_ms in (80.0, 150.0):
+        result, advisories = analysed(through_a_resonance(gap_ms, 3.0), BROADBAND)
+        assert not said(advisories, RESOUNDS), advisories
+        assert float(result.t20[0]) == pytest.approx(1.0, abs=0.02)
+
+
+def swept(h: np.ndarray, distortion_db: float, seconds: float = 4.0) -> np.ndarray:
+    """The response ``h`` as an exponential sweep that distorts measures it.
+
+    A sweep from 20 Hz to 20 kHz played with a second harmonic
+    ``distortion_db`` under it and a third 6 dB lower, heard through ``h``
+    and deconvolved with the inverse sweep: each harmonic leaves a copy of
+    the response ahead of it, the second ``seconds`` ln(2)/ln(1000) before
+    it, whose tail runs on under the direct sound.
+    """
+    t = np.arange(round(seconds * FS)) / FS
+    rate = seconds / math.log(1000.0)
+    sweep = np.sin(2.0 * np.pi * 20.0 * rate * (np.exp(t / rate) - 1.0))
+    sweep *= np.minimum(1.0, np.minimum(t / 0.05, (seconds - t) / 0.05))
+    second = 2.0 * 10.0 ** (distortion_db / 20.0)
+    third = 4.0 * 10.0 ** ((distortion_db - 6.0) / 20.0)
+    played = sweep + second * sweep**2 + third * sweep**3
+    inverse = sweep[::-1] * np.exp(-t / rate)
+    ir = signal.fftconvolve(signal.fftconvolve(played, h), inverse)
+    peak = int(np.argmax(np.abs(ir)))
+    lead = round((rate * math.log(4.0) + 0.1) * FS)
+    return np.asarray(ir[max(0, peak - lead) : peak + h.size])
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Known limit: what the harmonic distortion of a sweep leaves in the "
+        "gap after the direct sound. A hall of T = 1 s with 200 ms after its "
+        "direct sound, measured with a sweep of 4 s whose second harmonic "
+        "lies 30 dB under it, over a background 90 dB down: the tail of the "
+        "copy the harmonic leaves fills the gap 14 dB to 16 dB over the "
+        "background, the direct sound, the gap and the reverberation are one "
+        "stretch that offers a line of 15 dB a second, and the record reads "
+        "as a decay that stops: T30 is withheld, where read as one decay it "
+        "is 1.02 s. The early decay time and T20 are read."
+    ),
+)
+def test_a_hall_measured_with_a_sweep_that_distorts_reads_its_t30() -> None:
+    hall = response(t60=1.0, seconds=2.15, dr_db=0.0, gap_ms=200.0, seed=95)[PRE:]
+    measured = np.concatenate([np.zeros(PRE), swept(hall, -30.0)])
+    result, _ = analysed(with_floor(measured, -90.0, seed=12), BROADBAND)
+    assert float(result.t20[0]) == pytest.approx(1.0, abs=0.02)
+    assert bool(result.t30_valid[0])
+    assert float(result.t30[0]) == pytest.approx(1.02, abs=0.02)
+
+
+def click_ring_burst(low: float, order: int, later_db: float) -> np.ndarray:
+    """A click of 1 ms through an interface, then the 30 ms burst 0.3 s later.
+
+    Over a background 90 dB under the click, which what the high-pass
+    filter rings after the click has not met when the burst starts.
+    """
+    shape = np.hanning(48)
+    click = shape / math.sqrt(float(np.sum(shape * shape)))
+    peak = float(np.max(click)) * 10.0 ** (later_db / 20.0)
+    burst = noise_burst(30.0)
+    x = train(click, [(0.0, 1.0)], 1.5) + train(
+        burst / np.max(np.abs(burst)) * peak, [(0.3, 1.0)], 1.5
+    )
+    y = through_an_interface(x, low, order)
+    return y + white(y.size, float(np.max(click)) ** 2 * 1e-9, 14)
+
+
+@pytest.mark.parametrize(("low", "order"), [(5.0, 2), (20.0, 8)])
+@pytest.mark.parametrize("later_db", [0.0, 15.0])
+def test_a_burst_before_the_ring_of_a_click_has_met_the_background_sounds_again(
+    low: float, order: int, later_db: float
+) -> None:
+    """A burst 0.3 s after a click lies in one stretch with what the click rings.
+
+    The high-pass filter of an interface, of the second order at 5 Hz or
+    the eighth at 20 Hz, rings 60 dB down in 0.31 s and 0.28 s, and over a
+    background 90 dB under the click the ring has not met it when the
+    burst starts: the click, its ring and the burst are one stretch of the
+    response, divided where it rises. The click is set aside as a direct
+    sound, and the burst, which falls 60 dB in 42 ms, reaches its maximum
+    0.3 s after it: it is no reverberation of the click, and the record
+    sounds again. It read a broadband early decay time of 28 s to 42 s and
+    T20 of 0.042 s to 0.044 s, flagged valid, as 4.1.0 did.
+    """
+    x = click_ring_burst(low, order, later_db)
     for analysis in (OCTAVES, BROADBAND):
-        result, _ = analysed(x, analysis)
+        result, advisories = analysed(x, analysis)
         assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, RESOUNDS), advisories
 
 
 def fast_then_slow(later_db: float) -> np.ndarray:

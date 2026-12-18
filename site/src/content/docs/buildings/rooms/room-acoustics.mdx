@@ -888,14 +888,16 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   that stands 10 dB or more under their mean power, the curve keeps its
   level because nothing sounds, and the question is asked again of the
   sound that follows the silence, from its own start. The direct sound of
-  a hall, the 40 ms to 200 ms before its first reflections and a
-  reverberation that holds ten or a hundred times the energy of the direct
-  sound read as one decay; a click, 0.2 s of background and a tone of 1 s
-  that stops read as the steady sound the tone is. A start found on an
-  artefact 200 ms before the direct sound is read as the direct sound of a
-  hall with that gap, which the record cannot tell it from: T20 and T30,
-  which start 5 dB down, are those of the true start, and the EDT and the
-  clarity are those of the gap; pass `onset_time_s` then. A train of
+  a hall, the gap before its first reflections and a reverberation that
+  holds ten or a hundred times the energy of the direct sound read as one
+  decay; a click, 0.2 s of background and a tone of 1 s that stops read as
+  the steady sound the tone is. A start found on an artefact 200 ms before
+  the direct sound of a response of $T$ = 1.2 s is read as the direct sound
+  of a hall with that gap, which the record cannot tell it from: T20 and
+  T30, which start 5 dB down, are those of the true start, and the EDT and
+  the clarity are those of the gap; pass `onset_time_s` then. Further
+  before the direct sound than the reverberation time of the response, the
+  artefact is an earlier sound, and the record sounds again (below). A train of
   separate arrivals that
   goes on to decay is no steady sound: the reflections of a response
   computed from image sources hold their level for a while, as a steady
@@ -969,7 +971,41 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   0.32 s broadband. A burst 20 dB or more louder can be taken for the
   direct sound, the first sample within 20 dB of the maximum, and the
   response before it for the background: the burst's own decay is read
-  then. The direct sound of a hall is no such earlier sound, nor a decay
+  then. The decay is a later sound too when it starts later than its own
+  reverberation time after an earlier arrival or sound, whatever that is.
+  The first reflection of a room reaches the receiver within twice its
+  distance to the nearest surface, which is 1.5 mean free times at the
+  most in a convex room, where the inscribed sphere has a radius of
+  $3V/S$ or less and the mean free path is $4V/S$; and Sabine's formula,
+  $T = 24\ln 10\,V/(cA)$, makes the reverberation time 13.8 mean free
+  times over the mean absorption coefficient. The gap after the direct
+  sound of a room is therefore a ninth of its reverberation time or less,
+  and a decay that starts a whole reverberation time after an arrival is
+  no reverberation of it, in a room of any size. The time is that of the
+  decay's own 5.3.3 line, 60 dB over its slope, and the gap is read from
+  the maximum of the earlier stretch to that of the decay, where its line
+  starts: the stretch a decay lies in may start long before the decay
+  does, with what an earlier arrival still rings. A click of one sample or
+  of 1 ms, followed 0.3 s or 1.2 s later by a burst that falls 60 dB in
+  42 ms, as loud as the click or 15 dB louder, reads no decay time,
+  through a measuring chain or not, where 4.1.0 read broadband EDT 28 s to
+  660 s, flagged valid, with T20 0.042 s or 0.043 s in 15 of those 16
+  records. It reads none either through the high-pass filter of an
+  interface, of the second order at 5 Hz or the eighth at 20 Hz, where
+  over a background 90 dB under the click the burst starts 0.3 s later
+  inside what the click still rings, in one stretch of the response with
+  it: the click is set aside as a direct sound and asked the same, where
+  4.1.0 read EDT 28 s to 42 s and T20 0.042 s to 0.044 s. Neither does a
+  response too weak over its background to offer a line of its own, 8
+  orders of image sources 35 dB over it, followed 0.3 s to 1.2 s later by
+  that burst 15 dB louder, where 4.1.0 read EDT 23 s to 278 s and T20
+  5.2 s to 10.9 s; nor a click 10 dB under the direct sound of a hall of
+  $T$ = 1 s, 1.5 s before it, where 4.1.0 read EDT 37 s and T20 1.00 s.
+  Within its reverberation time
+  the decay is taken for the reverberation of the arrival, as that of a
+  hall is: a click and, 0.9 s later, a decay of $T$ = 1 s read T20 1.00 s,
+  and an EDT of 15.5 s through the gap. The direct sound of a hall is no
+  such earlier sound, nor a decay
   that its reverberation sounds again after. An impulse response starts
   with one arrival, and the chain that measured it leaves it ringing at
   the edges of the band it passes: the 40 Hz edge of a band-pass of the
@@ -1017,7 +1053,9 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   less than 25 dB over its own noise, no part of the response is taken
   for a direct sound. Where the sound that
   holds the most energy is such a direct sound, as it is 3 m from the
-  source in a large hall, the decay is the sound after it; and a direct
+  source in a large hall, the decay is the sound after it that holds the
+  most energy among those that start within their own reverberation time
+  of it, and where none does the direct sound is a sound of its own; and a direct
   sound with a few reflections long after it that offers no line at all,
   as in a room of 80 m by 50 m by 25 m, is read the same way where it
   falls for longer than the window after its top, which a train of clicks
@@ -1098,12 +1136,22 @@ impulses, which read EDT 18.2 s in 4.1.0, are read as separate arrivals,
 and so are the three with a background 80 dB under their peak. A single
 arrival seen through a band filter reads as a decay too: a direct sound held flat for 2 ms to 30 ms before a decay of
 $T$ = 1 s reads T20 and T30 as short as 0.13 s and 0.12 s in the 125 Hz
-and 250 Hz octaves, flagged valid. A response that stands too little over
-its background to fall through the part a 5.3.3 line is fitted to is not
-told from the early part of a louder sound after it: 8 orders of image
-sources followed 0.3 s to 1.2 s later by a burst 15 dB louder, over a
-background 50 dB under the burst and 35 dB under the response's peak, read
-broadband EDT 26 s to 394 s and T20 0.042 s, flagged valid. A response
+and 250 Hz octaves, flagged valid. An arrival, or a response that stands
+too little over its background to fall through the part a 5.3.3 line is
+fitted to, is not told from the early part of a louder sound that starts
+within its own reverberation time of it, as the direct sound and the
+first reflections of a hall are the early part of its reverberation: 8
+orders of image sources followed 0.3 s or 0.8 s later by a decay of
+$T$ = 1 s 15 dB louder, over a background 50 dB under that decay and 35 dB
+under the response's peak, read broadband EDT 3.5 s and 12.9 s and T20
+1.00 s, flagged valid, and of 216 records of a click followed within that
+time by a decay of $T$ = 0.3 s or 1 s, 210 read as one response, with a
+broadband EDT of 3.5 s to 8.8 s. Where the arrival holds more energy than
+the response that follows it, the first 5 dB of the decay curve end in the
+gap, and T20 is that of the gap too: a click of 1 ms and, 0.3 s or 0.6 s
+later, the response of a hall of $T$ = 1 s whose direct sound is as loud
+read broadband T20 2.1 s to 5.0 s in 6 of 8 records, with an EDT of 0.03 s
+or of 180 s to 740 s, flagged valid, as in 4.1.0. A response
 whose reverberation does not reach the octave at 1 kHz over the noise of
 that octave is not told from a direct sound with what a chain rings at its
 low edge, which is the same record: a direct sound, a reverberation of
@@ -1112,23 +1160,44 @@ that has fallen 60 dB, a decay of $T$ = 1 s as loud, over a background
 70 dB down, read broadband EDT 10.3 s, T20 1.00 s and T30 1.00 s, flagged
 valid. Of 216 such records, with $T$ = 0.2 s to 0.6 s under 250 Hz, the
 direct sound as strong as that reverberation or 10 dB or 20 dB over it,
-and the same response, a burst or a decay of $T$ = 1 s after it, 48 read
-decay times flagged valid, 42 of them over a background 70 dB down; over
-one 90 dB down the octave holds the skirt of that reverberation. Clicks
+and the same response, a burst or a decay of $T$ = 1 s after it, 22 read
+decay times flagged valid, 16 of them over a background 70 dB down and 18
+with the decay of $T$ = 1 s, which starts within its own reverberation
+time of the direct sound; their broadband EDT runs from 3.5 s to 145 s,
+over 100 s in 2 of them. Over a background 90 dB down the octave holds
+the skirt of that reverberation. Clicks
 heard through a measuring chain are told from a decay only where the
 octave at 1 kHz returns to its background between them: 30 ms apart or
 closer, over a background 80 dB or more under them, the ringing of the
 octave filter fills that time. Of 240 trains of uneven clicks every 7 ms
 to 60 ms, held 50 ms to 300 ms, through four chains over backgrounds 60 dB
-to 90 dB down, 53 read decay times flagged valid, none of those 60 ms
-apart and one over the background 60 dB down; clicks every 15 ms held
-0.3 s through the 40 Hz to 16 kHz band-pass, over a background 90 dB down,
-read broadband EDT 1.97 s, T20 0.305 s and T30 0.303 s. A hall measured
+to 90 dB down, 50 read decay times flagged valid, none of those 60 ms
+apart and one over the background 60 dB down; four clicks 15 ms apart
+through the 40 Hz to 16 kHz band-pass, over a background 90 dB down,
+read broadband EDT 0.78 s, T20 1.29 s and T30 0.089 s. A hall measured
 through a chain that does not pass the octave at 1 kHz reads as a sound
 after the decay where its direct sound has met the background before the
 reverberation arrives: of 36 responses through a 20 Hz to 250 Hz
 band-pass one, with 200 ms between its direct sound and a reverberation
 ten times stronger, over a background 60 dB down, reads no decay time.
+Nor is what a source or a microphone rings inside the octave at 1 kHz for
+longer than the 10 ms window told from a decay there: the direct sound of
+a hall heard through it is a decay of its own, and its reverberation a
+sound after it. A resonance of quality $Q$ at 1 kHz rings 60 dB down in
+$3\ln 10\,Q/(1000\pi)$ s, 26 ms for $Q$ = 12, and of 24 responses of
+$T$ = 1 s with 80 ms or 150 ms after the direct sound, heard through
+resonances of $Q$ = 3, 6 and 12 over backgrounds 80 dB and 90 dB down, 8
+read no decay time, 6 of the 8 of $Q$ = 12 and 2 of the 8 of $Q$ = 6,
+where 4.1.0 read T20 0.99 s to 1.00 s. The harmonic distortion of a sweep
+leaves a copy of the response ahead of it, whose tail runs on under the
+direct sound: where it fills the gap after the direct sound without
+meeting the background, the direct sound, the gap and the reverberation
+are one stretch of the response, read as a decay that stops. Of 32
+responses of $T$ = 1 s and 2 s with 80 ms or 200 ms after the direct
+sound, deconvolved from a sweep of 4 s whose second harmonic lies 20 dB
+or 30 dB under it, the two of $T$ = 1 s with 200 ms and 30 dB over a
+background 90 dB down read no T30 broadband, where 4.1.0 read 1.01 s, and
+one with 80 ms over a background 70 dB down sounds again.
 Two more classes of record, not single records, are read as a decay, or as
 a decay that stops. A response of separate impulses repeated and stopped is one: 18 of 24 responses of 3, 4
 and 6 orders of image sources, repeated every 3 ms or 5 ms for 0.1 s or

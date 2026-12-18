@@ -476,9 +476,10 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   range is that of a steady sound that stops, and the tail of 5.3.3 is added
   only where the band still follows its decay line where the record ends. A
   direct sound held flat reads as a steady sound. A start found on an
-  artefact before the direct sound reads, as in 4.1.0, as the direct sound
-  of a hall whose first reflections come that much later, which the record
-  cannot tell it from: pass `onset_time_s`. Over
+  artefact before the direct sound, within the reverberation time of the
+  response, reads, as in 4.1.0, as the direct sound of a hall whose first
+  reflections come that much later, which the record cannot tell it from:
+  pass `onset_time_s`. Over
   438 analyses of decays of 0.3 s to 2.5 s with noise from 25 dB to 80 dB
   under their peak or none, cut decays, damped modes and image-source
   responses with no background, and a measured chapel, these rules leave
@@ -520,8 +521,30 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   background, by a burst as loud as it or up to 15 dB louder read
   broadband EDT 10 s to 400 s in 4.1.0, flagged valid, and now reads none.
   A burst 20 dB or more louder can be taken for the direct sound, and its
-  own decay is read then. The direct sound of a hall, the 10 ms to 300 ms
-  before its first reflections and its reverberation are one response. A
+  own decay is read then. The decay is a later sound too when it starts
+  later than its own reverberation time, 60 dB over the slope of its 5.3.3
+  line, after an earlier arrival or sound, from the maximum of the one to
+  that of the other: the first reflection of a room arrives within 1.5
+  mean free times of its direct sound, and by Sabine's formula its
+  reverberation time is 13.8 mean free times or more, so no room of any
+  size answers that late. A click of one sample or of 1 ms followed 0.3 s
+  or 1.2 s later by a burst that falls 60 dB in 42 ms, as loud as it or
+  15 dB louder, through a measuring chain or not, read broadband EDT 28 s
+  to 660 s in 4.1.0, flagged valid, with T20 0.042 s or 0.043 s in 15 of
+  16 such records, and now reads none. Nor does that click through the
+  high-pass filter of an interface, of the second order at 5 Hz or the
+  eighth at 20 Hz, with the burst 0.3 s later, before what the click
+  rings has met a background 90 dB under it, which read EDT 28 s to 42 s
+  and T20 0.042 s to 0.044 s. Nor does a
+  response too weak to offer a line of its own,
+  8 orders of image sources 35 dB over their background, followed 0.3 s to
+  1.2 s later by that burst 15 dB louder, which read EDT 23 s to 278 s;
+  nor a start found on an artefact more than a reverberation time before
+  the response, as a click 10 dB under the direct sound of a hall of T =
+  1 s, 1.5 s before it, which read EDT 37 s and T20 1.00 s: pass
+  `onset_time_s`. The direct sound of a hall, the gap before its first
+  reflections, a ninth of its reverberation time or less, and its
+  reverberation are one response. A
   measuring chain leaves the direct sound ringing at the edges of the band
   it passes, 60 dB in 72 ms for the 40 Hz edge of a band-pass of the
   fourth order and in 0.28 s to 0.31 s for the high-pass filter of an
@@ -563,28 +586,50 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   arrivals); and a single arrival seen through a band filter reads as a
   decay, as a direct sound held flat for 2 ms to 30 ms before a decay of T =
   1 s does in the 125 Hz and 250 Hz octaves, where T20 and T30 read as
-  short as 0.13 s and 0.12 s, flagged valid; a response that stands too
-  little over its background to fall through the part a 5.3.3 line is
-  fitted to is not told from the early part of a louder sound after it, as
-  8 orders of image sources followed 0.3 s to 1.2 s later by a burst 15 dB
-  louder, over a background 50 dB under the burst, show, reading broadband
-  EDT 26 s to 394 s and T20 0.042 s, flagged valid; a response whose
+  short as 0.13 s and 0.12 s, flagged valid; an arrival, or a response
+  that stands too little over its background to fall through the part a
+  5.3.3 line is fitted to, is not told from the early part of a louder
+  sound that starts within its own reverberation time of it, as 8 orders
+  of image sources followed 0.3 s or 0.8 s later by a decay of T = 1 s
+  15 dB louder, over a background 50 dB under that decay, show, reading
+  broadband EDT 3.5 s and 12.9 s and T20 1.00 s, flagged valid, and as 210
+  of 216 records of a click followed within that time by a decay of T =
+  0.3 s or 1 s do, with a broadband EDT of 3.5 s to 8.8 s, and where the
+  arrival holds more energy than the response that follows it T20 is that
+  of the gap too, as a click of 1 ms and, 0.3 s or 0.6 s later, the
+  response of a hall of T = 1 s whose direct sound is as loud show,
+  reading broadband T20 2.1 s to 5.0 s in 6 of 8 records, with an EDT of
+  0.03 s or of 180 s to 740 s, flagged valid, as in 4.1.0; a response whose
   reverberation does not reach the octave at 1 kHz over the noise of that
   octave is not told from a direct sound with what a chain rings at its
   low edge, as a direct sound, a reverberation of T = 0.4 s under 250 Hz
   that holds a tenth of its energy and, 0.3 s after that has fallen 60 dB,
   a decay of T = 1 s as loud show over a background 70 dB down, reading
-  broadband EDT 10.3 s, T20 1.00 s and T30 1.00 s, flagged valid, as 48 of
-  216 such records do; clicks heard through a measuring chain 30 ms apart
+  broadband EDT 10.3 s, T20 1.00 s and T30 1.00 s, flagged valid, as 22 of
+  216 such records do, with a broadband EDT of 3.5 s to 145 s, over 100 s
+  in 2 of them; clicks heard through a measuring chain 30 ms apart
   or closer, over a background 80 dB or more under them, are not told
   from a decay, because the ringing of the octave filter fills the time
-  between them at 1 kHz, as 53 of 240 trains of uneven clicks through
-  four chains show, clicks every 15 ms held 0.3 s through a 40 Hz to
-  16 kHz band-pass over a background 90 dB down reading broadband EDT
-  1.97 s, T20 0.305 s and T30 0.303 s; a hall measured through a chain
+  between them at 1 kHz, as 50 of 240 trains of uneven clicks through
+  four chains show, four clicks 15 ms apart through a 40 Hz to 16 kHz
+  band-pass over a background 90 dB down reading broadband EDT 0.78 s,
+  T20 1.29 s and T30 0.089 s; a hall measured through a chain
   that does not pass the octave at 1 kHz reads no decay time where its
   direct sound has met the background before its reverberation arrives,
-  as one of 36 responses through a 20 Hz to 250 Hz band-pass does; and
+  as one of 36 responses through a 20 Hz to 250 Hz band-pass does; a
+  source or a microphone that rings inside the octave at 1 kHz for longer
+  than the 10 ms window, as a resonance of Q = 12 there does for 26 ms,
+  makes the direct sound of a hall a decay of its own, which its
+  reverberation sounds again after, so that 8 of 24 responses of T = 1 s
+  with 80 ms or 150 ms after the direct sound, heard through resonances of
+  Q = 3, 6 and 12, read no decay time, 6 of the 8 of Q = 12 and 2 of the 8
+  of Q = 6, where 4.1.0 read T20 0.99 s to 1.00 s; the tail of the copy
+  that the harmonic distortion of a sweep leaves ahead of the response
+  fills the gap after the direct sound, so that of 32 responses of T = 1 s
+  and 2 s with 80 ms or 200 ms after the direct sound, deconvolved from a
+  sweep of 4 s whose second harmonic lies 20 dB or 30 dB under it, two
+  read as a decay that stops and give no T30 broadband, where 4.1.0 read
+  1.01 s, and one sounds again; and
   two more classes of record, not
   single records, still read as a decay, or as a decay that stops: a
   response of separate impulses repeated and stopped, as 18 of 24 responses

@@ -1622,10 +1622,11 @@ def room_parameters(
       where the record falls silent inside those 10 dB, a 10 ms window
       10 dB or more under their mean power, the question is asked of the
       sound that follows the silence, so the direct sound of a hall, the
-      40 ms to 200 ms before its first reflections and a reverberation
-      that holds ten or a hundred times its energy read as one decay. A
-      start found on an artefact before the direct sound reads as the
-      direct sound of a hall with that gap; pass ``onset_time_s``. A train
+      gap before its first reflections and a reverberation that holds ten
+      or a hundred times its energy read as one decay. A start found on
+      an artefact before the direct sound, within the reverberation time
+      of the response, reads as the direct sound of a hall with that gap;
+      pass ``onset_time_s``. A train
       of separate
       arrivals that goes on to decay is no such sound: the reflections of a
       response computed from image sources hold their level for a while
@@ -1663,7 +1664,22 @@ def room_parameters(
       0.3 s to 1.2 s later, once it has met that background, by a burst as
       loud as it or up to 15 dB louder, reads no decay time. A burst 20 dB
       or more louder can be taken for the direct sound, and its own decay
-      is read then. The direct sound of a hall is no such earlier sound,
+      is read then. The decay is a later sound too when it starts later
+      than its own reverberation time, 60 dB over the slope of its 5.3.3
+      line, after an earlier arrival or sound, from the maximum of the
+      one to that of the other: the first reflection of a room arrives
+      within 1.5 mean free times of its direct sound, and by Sabine's
+      formula its reverberation time is 13.8 mean free times or more. A
+      click followed 0.3 s or 1.2 s later by a burst that falls 60 dB in
+      42 ms, as loud as it or 15 dB louder, reads no decay time, through
+      a measuring chain or not, whether what the click rings through it
+      has met the background before the burst or not, and a start found
+      on an artefact more than a reverberation time before the response
+      makes the record sound again; within that time the decay is taken
+      for the reverberation of the arrival, as that of a hall is, and a
+      click and 0.9 s later a decay of T = 1 s read T20 1.00 s and an
+      early decay time of 15.5 s. The direct sound of a hall is no such
+      earlier sound,
       nor a decay its reverberation sounds again after: the measuring
       chain leaves it ringing at the edges of the band it passes, 60 dB
       in 72 ms for the 40 Hz edge of a band-pass of the fourth order and
@@ -1711,12 +1727,13 @@ def room_parameters(
     tell one arrival seen through a band filter from a decay: a direct sound
     held flat for 2 ms to 30 ms before a decay of T = 1 s reads T20 and T30
     as short as 0.13 s and 0.12 s in the 125 Hz and 250 Hz octaves, flagged
-    valid. A response that stands too little over its background to fall
-    through the part a 5.3.3 line is fitted to is not told from the early
-    part of a louder sound after it: 8 orders of image sources followed
-    0.3 s to 1.2 s later by a burst 15 dB louder, over a background 50 dB
-    under the burst, read broadband EDT 26 s to 394 s and T20 0.042 s,
-    flagged valid. A response whose reverberation does not reach the
+    valid. An arrival, or a response that stands too little over its
+    background to fall through the part a 5.3.3 line is fitted to, is not
+    told from the early part of a louder sound that starts within its own
+    reverberation time of it: 8 orders of image sources followed 0.3 s or
+    0.8 s later by a decay of T = 1 s 15 dB louder, over a background
+    50 dB under that decay, read broadband EDT 3.5 s and 12.9 s and T20
+    1.00 s, flagged valid. A response whose reverberation does not reach the
     octave at 1 kHz over the noise of that octave is not told from a direct
     sound with what a chain rings at its low edge: a direct sound, a
     reverberation of T = 0.4 s under 250 Hz that holds a tenth of its
@@ -1725,9 +1742,19 @@ def room_parameters(
     1.00 s and T30 1.00 s, flagged valid. Nor are clicks heard through a
     measuring chain told from a decay where they come 30 ms apart or closer
     over a background 80 dB or more under them, which the ringing of the
-    octave filter fills between them at 1 kHz: clicks every 15 ms held
-    0.3 s through a 40 Hz to 16 kHz band-pass, over a background 90 dB
-    down, read broadband EDT 1.97 s, T20 0.305 s and T30 0.303 s.
+    octave filter fills between them at 1 kHz: four clicks 15 ms apart
+    through a 40 Hz to 16 kHz band-pass, over a background 90 dB down,
+    read broadband EDT 0.78 s, T20 1.29 s and T30 0.089 s. What a
+    source or a microphone rings inside the octave at 1 kHz for longer
+    than the 10 ms window is not told from a decay there either: heard
+    through a resonance of Q = 12 at 1 kHz, which rings 60 dB down in
+    26 ms, a hall of T = 1 s with 80 ms or 150 ms after its direct sound
+    sounds again and reads no decay time. The tail of the copy that the
+    harmonic distortion of a sweep leaves ahead of the response can fill
+    the gap after the direct sound, and the record then reads as a decay
+    that stops: a hall of T = 1 s with 200 ms after its direct sound,
+    deconvolved from a sweep of 4 s whose second harmonic lies 30 dB
+    under it, over a background 90 dB down, reads no T30 broadband.
     Two more classes of record, not single records, read as a decay, or as
     a decay that stops. A response of separate impulses
     repeated and stopped is one: 18 of 24 responses of image sources

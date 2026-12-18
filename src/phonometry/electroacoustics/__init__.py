@@ -158,6 +158,7 @@ from .sound_reinforcement import (
 )
 from .swept_sine import (
     SweptSineDistortionResult,
+    SweptSineWarning,
     swept_sine_distortion,
     synchronized_sweep_signal,
 )
@@ -215,6 +216,7 @@ __all__ = [
     "RadiatingPistonResult",
     "RatedImpedanceVerification",
     "SweptSineDistortionResult",
+    "SweptSineWarning",
     "agc_characteristic",
     "amplifier_frequency_response",
     "amplifier_signal_to_noise_ratio",

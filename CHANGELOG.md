@@ -187,7 +187,9 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   60268-16:2020, B.1 gives a STIPA derived by the indirect method. The
   standard limits its use to predicting the deviation between STIPA and full
   STI, so it stands beside `sti` in the result and has no function of its own;
-  on a result of `stipa` it is `None`.
+  on a result of `stipa` it is `None`. The 6.25 Hz of the 2 kHz band, which is
+  not among the fourteen frequencies of the full method, is read from the
+  response at its own frequency.
 
 ### Changed
 
@@ -201,9 +203,9 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   reverberation time is for the caller to check, as the function does not know
   it. No value changes.
 - **The documentation says what three functions leave to the caller.** `stoi`
-  compares its two signals sample by sample and does not align them: a delay of
-  10 ms and nothing else takes 1.0 to 0.78, so speech convolved with a room
-  response is advanced to its direct sound first. `impulse_response_delay`
+  compares its two signals sample by sample and does not align them: on noise
+  modulated at 4 Hz, a delay of 10 ms and nothing else takes 1.0 to 0.78, so
+  speech convolved with a room response is advanced to its direct sound first. `impulse_response_delay`
   without a reference gives the strongest arrival, which in a room may be a
   reflection, and its page shows how to find the start of the direct sound. The
   spectral division of `impulse_response` leaves, at its default
@@ -594,8 +596,12 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   with `method="farina"` and 38.3 % with `"synchronized"`, with no warning. The
   function now finds where the linear response starts and raises `ValueError`
   with that time when it lies outside the window of H1. The acoustic path from
-  the source to the microphone may stay in the record, up to half a window. A
-  silent record is refused too.
+  the source to the microphone may stay in the record, up to half a window,
+  but it is taken off what each window keeps after the arrival: past a
+  quarter of the window an `electroacoustics.SweptSineWarning` says how much is
+  kept. A 3 ms response 42 ms late keeps 0.7 ms in a window of 4096 samples,
+  and its H1 and THD moved with nothing to show it. A silent record is refused
+  too.
 
 ## [4.1.0] - 2026-12-12
 

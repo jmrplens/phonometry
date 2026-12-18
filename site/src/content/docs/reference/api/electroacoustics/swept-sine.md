@@ -100,14 +100,19 @@ Every arrival is counted from the first sample of `recorded`, so that
 sample has to be the first sample of the excitation: a recording that
 starts earlier, with silence or playback latency before the sweep, or
 later, with the start of the sweep cut off, moves every order away from
-its window. The start of the linear response, the first sample within
-20 dB of its strongest arrival as in ISO 3382-1:2009, A.3.4, has to fall
-inside the window of `H1`, `ir_length // 2` samples to either side of
-the first sample; outside it the call is refused, with the time the
-response starts at. A delay inside the window is the acoustic path and
-stays in the phase of `H1`, and it is taken off the length kept after
-the arrival: what comes more than `ir_length // 2` samples after the
-first sample is left out of every order.
+its window. The start of the linear response is its first sample within
+20 dB of its strongest arrival: ISO 3382-1:2009, A.3.4 places the start of
+a room impulse response "where the signal first rises significantly above
+the background but is more than 20 dB below the maximum", and that sample
+bounds the point from above, as in [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters).
+It has to fall inside the window of `H1`, `ir_length // 2` samples to
+either side of the first sample; outside it the call is refused, with the
+time the response starts at. A delay inside the window is the acoustic
+path and stays in the phase of `H1`, and it is taken off the length kept
+after the arrival: what comes more than `ir_length // 2` samples after
+the first sample is left out of every order. When the delay takes more than
+half of that length, a [`SweptSineWarning`](/reference/api/electroacoustics/swept-sine/#sweptsinewarning) says how much of the
+response each window keeps.
 
 **Parameters**
 
@@ -133,6 +138,12 @@ first sample is left out of every order.
 | :--- | :--- |
 | ValueError | If the inputs are invalid; if `recorded` is silent, or its linear response starts outside the window of `H1`, as it does when the recording does not start with the excitation; if `ir_length` (explicit or default) cannot fit between the harmonic arrivals: lengthen the sweep, lower `n_harmonics` or pass a shorter `ir_length`; if `method="farina"` is asked for orders beyond the anticausal span of its linear deconvolution; or if no excitation frequency has a measurable order-2 product (`f1` above `fs/4`, where every order-2 product would exceed Nyquist). |
 | TypeError | if `amplitude`, `duration_s`, `f1`, `f2` or `fs` is not a single number, or `ir_length` or `n_harmonics` is a flag, a text or an array where a count goes, or `method` is not a text, or `recorded` holds a text or a value that is not a real number. `fade` is refused the same way when it is not one real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| SweptSineWarning | when the linear response starts more than `ir_length // 4` samples after the first sample of `recorded`, so that each window keeps less than half the length it holds after the arrival. |
 
 ## SweptSineDistortionResult
 
@@ -220,6 +231,10 @@ panel is drawn on it.
 | Name | Description |
 | :--- | :--- |
 | `language` | Label language, `"en"` (default) or `"es"`. |
+
+## SweptSineWarning
+
+Warns about a swept-sine record whose orders the windows cut short.
 
 ## synchronized_sweep_signal
 

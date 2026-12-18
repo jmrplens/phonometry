@@ -189,9 +189,13 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
   de bucle de la figura de abajo. La función rechaza un registro cuya respuesta
   lineal empieza fuera de la ventana de $H_1$ y dice en qué instante empieza. El
   camino acústico puede quedarse, hasta media ventana (`ir_length // 2`
-  muestras, 85 ms para las 8192 muestras por defecto a 48 kHz), pero se
-  descuenta de la parte de la respuesta que la ventana conserva después de la
-  llegada.
+  muestras, hasta 85 ms a 48 kHz, para las 8192 muestras que la ventana por
+  defecto alcanza como mucho), pero se descuenta de la parte de la respuesta
+  que la ventana conserva después de la llegada. Pasado un cuarto de la
+  ventana, cuando queda menos de la mitad de esa parte, un `SweptSineWarning`
+  dice cuánto de la respuesta conserva cada ventana: una respuesta de 3 ms que
+  empieza 42 ms dentro de una ventana de 4096 muestras conserva 0,7 ms, y
+  $H_1$ y la THD cambian sin nada más que lo delate.
 
 Hay dos modos de fallo silenciosos en vez de evidentes. El método supone que el
 sistema no cambia durante el barrido, así que un ventilador en marcha, una

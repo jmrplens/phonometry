@@ -72,6 +72,7 @@ from .._internal.validation import (
     require_same_length,
     require_scalar,
 )
+from .._internal.warnings import PhonometryWarning, warn_caller
 
 if TYPE_CHECKING:
     from collections.abc import Mapping
@@ -85,6 +86,7 @@ if TYPE_CHECKING:
 
 __all__ = [
     "SweptSineDistortionResult",
+    "SweptSineWarning",
     "swept_sine_distortion",
     "synchronized_sweep_signal",
 ]
@@ -108,9 +110,24 @@ _MAX_FADE_FRACTION = 0.5
 _MIN_HARMONIC_ORDER = 2
 
 #: How far under its peak the linear response is taken to start: 20 dB, a
-#: tenth in amplitude, the criterion ISO 3382-1:2009, A.3.4 gives for the
-#: start of a room impulse response.
+#: tenth in amplitude. ISO 3382-1:2009, A.3.4 places the start of a room
+#: impulse response "where the signal first rises significantly above the
+#: background but is more than 20 dB below the maximum"; the first sample
+#: within 20 dB of the maximum bounds that point from above, as in
+#: :func:`phonometry.room.room_parameters`.
 _ONSET_RATIO = 0.1
+
+#: The generator of the sweep each method deconvolves.
+_GENERATORS = MappingProxyType(
+    {
+        "synchronized": "electroacoustics.synchronized_sweep_signal",
+        "farina": "room.sweep_signal",
+    }
+)
+
+
+class SweptSineWarning(PhonometryWarning):
+    """Warns about a swept-sine record whose orders the windows cut short."""
 
 
 def _positive(value: float, name: str) -> float:
@@ -724,14 +741,19 @@ def swept_sine_distortion(
     sample has to be the first sample of the excitation: a recording that
     starts earlier, with silence or playback latency before the sweep, or
     later, with the start of the sweep cut off, moves every order away from
-    its window. The start of the linear response, the first sample within
-    20 dB of its strongest arrival as in ISO 3382-1:2009, A.3.4, has to fall
-    inside the window of ``H1``, ``ir_length // 2`` samples to either side of
-    the first sample; outside it the call is refused, with the time the
-    response starts at. A delay inside the window is the acoustic path and
-    stays in the phase of ``H1``, and it is taken off the length kept after
-    the arrival: what comes more than ``ir_length // 2`` samples after the
-    first sample is left out of every order.
+    its window. The start of the linear response is its first sample within
+    20 dB of its strongest arrival: ISO 3382-1:2009, A.3.4 places the start of
+    a room impulse response "where the signal first rises significantly above
+    the background but is more than 20 dB below the maximum", and that sample
+    bounds the point from above, as in :func:`phonometry.room.room_parameters`.
+    It has to fall inside the window of ``H1``, ``ir_length // 2`` samples to
+    either side of the first sample; outside it the call is refused, with the
+    time the response starts at. A delay inside the window is the acoustic
+    path and stays in the phase of ``H1``, and it is taken off the length kept
+    after the arrival: what comes more than ``ir_length // 2`` samples after
+    the first sample is left out of every order. When the delay takes more than
+    half of that length, a :class:`SweptSineWarning` says how much of the
+    response each window keeps.
 
     :param recorded: Recorded system response (1-D), starting at the first
         sample of the excitation. Include enough
@@ -786,6 +808,10 @@ def swept_sine_distortion(
         array where a count goes, or ``method`` is not a text, or ``recorded`` holds a
         text or a value that is not a real number.
         ``fade`` is refused the same way when it is not one real number.
+    :warns SweptSineWarning: when the linear response starts more than
+        ``ir_length // 4`` samples after the first sample of ``recorded``, so
+        that each window keeps less than half the length it holds after the
+        arrival.
     """
     fs = resolve_fs(recorded, fs, name="recorded")
     rec = apply_calibration(recorded, _validated_recording(recorded))
@@ -846,7 +872,8 @@ def swept_sine_distortion(
             f"order ({window // 2 / fs_v:.3f} s to either side). 'recorded' "
             "must start at the first sample of the excitation: trim the silence "
             "or the playback latency before it, keep the start of the sweep, or "
-            "pass a longer 'ir_length'."
+            "pass a longer 'ir_length'. The sweep must also be the one 'method' "
+            f"expects, {_GENERATORS[method]} for {method!r}."
         )
         raise ValueError(msg)
     irs, responses = _window_harmonics(buffer, delays_samples, window)
@@ -854,6 +881,16 @@ def swept_sine_distortion(
     thd_freqs, thd, ratios = _thd_curves(
         frequencies, responses, fs_v, f1_v, f2_v, method
     )
+    # A delay past a quarter of the window leaves each order less than half of
+    # the length the window holds after the arrival.
+    if onset > (window // 2) // 2:
+        warn_caller(
+            f"The linear response starts {onset / fs_v:.3f} s after the first "
+            "sample of 'recorded': each window keeps "
+            f"{(window // 2 - onset) / fs_v:.3f} s of it, and what comes later "
+            "is left out of every order.",
+            SweptSineWarning,
+        )
     return SweptSineDistortionResult(
         frequencies=frequencies,
         harmonic_responses=responses,

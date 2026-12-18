@@ -105,14 +105,52 @@ def _squared(sweep: np.ndarray) -> np.ndarray:
 
 
 @_METHODS
-@pytest.mark.parametrize("latency_s", [0.0, 0.010, 0.040])
+@pytest.mark.parametrize("latency_s", [0.0, 0.010, 0.020])
 def test_a_delay_inside_the_window_keeps_the_thd(method: str, latency_s: float) -> None:
-    """An acoustic path of up to half a window reads the closed form."""
+    """An acoustic path of up to a quarter of a window reads the closed form."""
     silence = np.zeros(round(latency_s * FS))
     record = np.concatenate([silence, _squared(_start_sweep(method))])
     res = _start_result(record, method)
     thd = _at(res.thd_frequencies, res.thd_ratio, 1000.0).real
     assert thd == pytest.approx(_START_THD, abs=2e-4)
+
+
+@_METHODS
+def test_a_delay_past_a_quarter_of_the_window_is_advised(method: str) -> None:
+    """A path of 40 ms leaves each order 2.7 ms after the arrival.
+
+    A memoryless system has nothing after it, and the THD stays the closed
+    form; what a response holds later is lost, and the warning says so.
+    """
+    silence = np.zeros(round(0.040 * FS))
+    record = np.concatenate([silence, _squared(_start_sweep(method))])
+    with pytest.warns(
+        ph.electroacoustics.SweptSineWarning,
+        match=r"starts 0\.040 s after .* each window keeps 0\.003 s",
+    ):
+        res = _start_result(record, method)
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1000.0).real
+    assert thd == pytest.approx(_START_THD, abs=2e-4)
+
+
+@_METHODS
+def test_a_response_cut_by_its_delay_is_advised(method: str) -> None:
+    """A 3 ms response 2016 samples late keeps 0.7 ms in each window.
+
+    ``H1`` loses most of its tail, and the THD moves with no refusal: the
+    warning is what tells the caller.
+    """
+    n = np.arange(round(0.003 * FS))
+    response = np.where(n == 0, 1.0, 0.3 * np.exp(-n / 30.0))
+    record = np.concatenate(
+        [np.zeros(2016), np.convolve(_squared(_start_sweep(method)), response)]
+    )
+    with pytest.warns(
+        ph.electroacoustics.SweptSineWarning,
+        match=r"starts 0\.042 s after the first sample of 'recorded': each "
+        r"window keeps 0\.001 s of it, and what comes later is left out",
+    ):
+        _start_result(record, method)
 
 
 @_METHODS
@@ -141,6 +179,17 @@ def test_a_record_that_misses_the_start_of_the_sweep_is_refused(
         ValueError, match=r"linear response starts -0\.\d+ s .*'recorded'"
     ):
         _start_result(record, method)
+
+
+def test_a_sweep_of_the_other_method_names_its_generator() -> None:
+    """A Farina sweep read as a synchronized one starts 72 ms early."""
+    record = _squared(_start_sweep("farina"))
+    with pytest.raises(
+        ValueError,
+        match=r"starts -0\.07\d s .* electroacoustics\.synchronized_sweep_signal "
+        r"for 'synchronized'",
+    ):
+        _start_result(record, "synchronized")
 
 
 @_METHODS

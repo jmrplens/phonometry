@@ -181,9 +181,13 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
   of the sweep, which the loopback channel of the figure below gives. The
   function refuses a record whose linear response starts outside the window of
   $H_1$ and says at what time it starts. The acoustic path may stay in, up to half
-  a window (`ir_length // 2` samples, 85 ms for the 8192 samples of the
-  default at 48 kHz), but it is taken off the part of the response the window
-  keeps after the arrival.
+  a window (`ir_length // 2` samples, up to 85 ms at 48 kHz, for the 8192
+  samples the default window reaches at most), but it is taken off the part
+  of the response the window keeps after the arrival. Past a quarter of the
+  window, where less than half of that part is left, a `SweptSineWarning`
+  says how much of the response each window keeps: a 3 ms response that
+  starts 42 ms into a 4096-sample window keeps 0.7 ms, and $H_1$ and the THD
+  move with nothing else to show it.
 
 Two failure modes are silent rather than obvious. The method assumes the system
 does not change during the sweep, so a running fan, a person moving, a warming

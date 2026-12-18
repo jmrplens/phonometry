@@ -9,9 +9,10 @@ import ConformanceRouter from '../../../components/ConformanceRouter.astro';
 <ConformanceRouter lang="en" />
 
 Every method of phonometry is implemented from the text of its governing
-standard, and this report pins each check to a standard, a clause or table,
-the normative expected value and the value the library computes, with the
-deviation and a verdict. CI regenerates it on every pull request from
+standard or, where none governs it, of the primary published source it
+follows, and this report pins each check to that document, a clause or table,
+the expected value and the value the library computes, with the deviation and
+a verdict. CI regenerates it on every pull request from
 [`docs/conformance.json`](https://github.com/jmrplens/phonometry/blob/main/docs/conformance.json)
 and fails if it drifts from the code; the same rows as a plain table are in
 [`docs/CONFORMANCE.md`](https://github.com/jmrplens/phonometry/blob/main/docs/CONFORMANCE.md).

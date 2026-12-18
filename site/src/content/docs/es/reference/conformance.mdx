@@ -8,8 +8,9 @@ import ConformanceRouter from '../../../../components/ConformanceRouter.astro';
 
 <ConformanceRouter lang="es" />
 
-Cada método de phonometry sale del texto de su norma, y este informe fija
-cada comprobación a una norma, un apartado o tabla, el valor esperado y el que
+Cada método de phonometry sale del texto de su norma o, si ninguna lo rige,
+de la fuente primaria publicada que sigue, y este informe fija cada
+comprobación a ese documento, un apartado o tabla, el valor esperado y el que
 calcula la biblioteca, con la desviación y un veredicto. La CI lo regenera en
 cada pull request desde
 [`docs/conformance.json`](https://github.com/jmrplens/phonometry/blob/main/docs/conformance.json)

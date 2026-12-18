@@ -757,12 +757,12 @@ def swept_sine_distortion(
     leaves the start at the direct sound while it comes less than
     :math:`L \ln 2` (the advance of ``H2``) less ``ir_length // 2`` samples
     after it: for a 2 s sweep from 20 Hz to 20 kHz read with five orders,
-    0.179 s with ``"farina"`` and 0.187 s with ``"synchronized"``. A later reflection is read as the start and the call is refused,
-    because before it the window of ``H1`` may hold a harmonic image of that
-    reflection, which nothing tells from the direct sound. A longer sweep
-    moves the limit later, by :math:`\ln 2 / \ln(f_2/f_1)` of each added
-    second (0.1 s for that band), and a shorter ``ir_length`` by the half
-    window it gives up.
+    0.179 s with ``"farina"`` and 0.187 s with ``"synchronized"``. A later
+    reflection is read as the start and the call is refused, because before
+    it the window of ``H1`` may hold a harmonic image of that reflection,
+    which nothing tells from the direct sound. A longer sweep moves the limit
+    later, by :math:`\ln 2 / \ln(f_2/f_1)` of each added second (0.1 s for
+    that band), and a shorter ``ir_length`` by the half window it gives up.
 
     :param recorded: Recorded system response (1-D), starting at the first
         sample of the excitation. Include enough
@@ -806,8 +806,8 @@ def swept_sine_distortion(
     :raises ValueError: If the inputs are invalid; if ``recorded`` is silent,
         or its linear response starts outside the window of ``H1``, as it does
         when the recording does not start with the excitation or a reflection
-        stronger than the direct sound comes past the limit above; if ``ir_length``
-        (explicit or default) cannot fit between the harmonic arrivals:
+        stronger than the direct sound comes past the limit above; if
+        ``ir_length`` (explicit or default) cannot fit between the harmonic arrivals:
         lengthen the sweep, lower ``n_harmonics`` or pass a shorter
         ``ir_length``; if ``method="farina"`` is asked for orders beyond
         the anticausal span of its linear deconvolution; or if no

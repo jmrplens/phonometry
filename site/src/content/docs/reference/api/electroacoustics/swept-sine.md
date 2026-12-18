@@ -116,12 +116,12 @@ response each window keeps. A reflection stronger than the direct sound
 leaves the start at the direct sound while it comes less than
 $L \ln 2$ (the advance of `H2`) less `ir_length // 2` samples
 after it: for a 2 s sweep from 20 Hz to 20 kHz read with five orders,
-0.179 s with `"farina"` and 0.187 s with `"synchronized"`. A later reflection is read as the start and the call is refused,
-because before it the window of `H1` may hold a harmonic image of that
-reflection, which nothing tells from the direct sound. A longer sweep
-moves the limit later, by $\ln 2 / \ln(f_2/f_1)$ of each added
-second (0.1 s for that band), and a shorter `ir_length` by the half
-window it gives up.
+0.179 s with `"farina"` and 0.187 s with `"synchronized"`. A later
+reflection is read as the start and the call is refused, because before
+it the window of `H1` may hold a harmonic image of that reflection,
+which nothing tells from the direct sound. A longer sweep moves the limit
+later, by $\ln 2 / \ln(f_2/f_1)$ of each added second (0.1 s for
+that band), and a shorter `ir_length` by the half window it gives up.
 
 **Parameters**
 

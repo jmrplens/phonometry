@@ -3775,7 +3775,10 @@ def _modulation_transfer_data() -> dict[str, Any]:
         rev: list[dict[str, Any]] = []
         for t60 in _MTF_T60S:
             h, tx, rx = channel(t60)
-            res = speech.sti_from_impulse_response(h, fs)
+            # 150 dB down at its end: silence up to the 1.6 s the method asks
+            # for changes nothing in it.
+            silence = np.zeros(max(0, int(1.6 * fs) - h.size))
+            res = speech.sti_from_impulse_response(np.concatenate([h, silence]), fs)
             rev.append(
                 {
                     "t60": t60,

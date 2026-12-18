@@ -647,6 +647,7 @@ const t =
 				countNone: 'Ninguna comprobación de esta página coincide.',
 				countElsewhere: 'Buscar en todos los temas',
 				linkCopied: 'Enlace a esta comprobación copiado.',
+				linkCopyFailed: 'No se pudo copiar el enlace; está en la barra de direcciones.',
 				expandAll: 'Abrir todos',
 				collapseAll: 'Plegar todos',
 				findDomain: 'Buscar un dominio o una norma',
@@ -746,6 +747,7 @@ const t =
 				countNone: 'No check of this page matches.',
 				countElsewhere: 'Search every topic',
 				linkCopied: 'Link to this check copied.',
+				linkCopyFailed: 'The link could not be copied; it is in the address bar.',
 				expandAll: 'Expand all',
 				collapseAll: 'Collapse all',
 				findDomain: 'Find a domain or a standard',
@@ -1155,6 +1157,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 					data-count-none={t.countNone}
 					data-count-elsewhere={t.countElsewhere}
 					data-copied={t.linkCopied}
+					data-copy-failed={t.linkCopyFailed}
 					data-index={indexHref}
 				>
 				</p>
@@ -1192,7 +1195,13 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			const green = domain.passing === domain.checks;
 			const named = designationsOf(domain);
 			return (
-				<details class="conformance-domain" id={domain.id} data-domain-section={domain.id} open={!green}>
+				<details
+					class="conformance-domain"
+					id={domain.id}
+					data-domain-section={domain.id}
+					data-find={named.all.join(' ')}
+					open={!green}
+				>
 					{/*
 						Decorative mark: the tally beside it already says how many
 						passed. It is an empty child of its own and not the summary's
@@ -1425,6 +1434,35 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			]),
 		);
 
+		// The verdict word links to its row, and every row's says "Pass": its
+		// name goes on, unseen, with what the row checks, the documents with
+		// the place in each and the quantity, each in the language its cell is
+		// written in, so a list of the page's links tells the rows apart.
+		// Built here and not in the page, which a hundred kilobytes of the
+		// same words twice would weigh down, and after the haystacks, which
+		// read no first cell.
+		for (const row of rows) {
+			const link = row.cells[0]?.querySelector('a');
+			const [, documents, quantity] = row.cells;
+			if (!link || !documents || !quantity) continue;
+			const name = document.createElement('span');
+			name.className = 'visually-hidden';
+			const part = (cell: HTMLTableCellElement) => {
+				const piece = document.createElement('span');
+				if (cell.lang) piece.lang = cell.lang;
+				piece.append(...[...cell.childNodes].map((node) => node.cloneNode(true)));
+				// The space a cell's last document ends with would stand before
+				// the comma that follows it.
+				const walker = document.createTreeWalker(piece, NodeFilter.SHOW_TEXT);
+				let last: Node | null = null;
+				for (let node = walker.nextNode(); node; node = walker.nextNode()) last = node;
+				if (last) last.textContent = (last.textContent ?? '').trimEnd();
+				return piece;
+			};
+			name.append(', ', part(documents), ', ', part(quantity));
+			link.append(name);
+		}
+
 		// What a row is read under: the name of the topic and the title of its
 		// domain, which the index finds a domain by and a row does not repeat.
 		// They answer a query only in a domain none of whose rows says it, and
@@ -1436,6 +1474,22 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		const topicName = root.dataset.topicName ?? '';
 		const headings = new Map(
 			sections.map((section) => [section, fold(`${topicName} ${section.querySelector('summary h2')?.textContent ?? ''}`)]),
+		);
+
+		// What the index reads of each domain: the name of its topic, its line
+		// and every document its checks read (`data-find`, the same list the
+		// index's line carries). A query the index finds a domain by can join
+		// words that separate rows of the domain answer, "IEC 61252 IEC
+		// 61672-1" or "ISO 7196 NASA CR-3406", which no row and its heading
+		// hold together: such a query, handed on, shows the domain whole, so
+		// the page finds what the index promised. It is read last, after the
+		// rows and their headings, and only by the index's own text, so a
+		// query the index lists no domain for widens none here either.
+		const indexed = new Map(
+			sections.map((section) => [
+				section,
+				fold(`${topicName} ${section.querySelector('summary')?.textContent ?? ''} ${section.dataset.find ?? ''}`),
+			]),
 		);
 
 		/** What the counter says: how many rows are shown, of how many, in how many domains. */
@@ -1455,10 +1509,19 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			count.textContent = fill(template ?? '', { shown, total: rows.length, domains: inDomains });
 		};
 
+		/** The sections the filter leaves on the page. */
+		const visibleSections = () => sections.filter((section) => !section.hidden);
 		/** Whether every section the filter leaves is open, which the button reverses. */
-		const allOpen = () => sections.filter((section) => !section.hidden).every((section) => section.open);
+		const allOpen = () => {
+			const visible = visibleSections();
+			return visible.length > 0 && visible.every((section) => section.open);
+		};
+		// With no section left there is nothing to open or close, and the
+		// button goes until a section comes back.
 		const label = () => {
-			if (toggle) toggle.textContent = (allOpen() ? toggle.dataset.collapse : toggle.dataset.expand) ?? '';
+			if (!toggle) return;
+			toggle.hidden = visibleSections().length === 0;
+			toggle.textContent = (allOpen() ? toggle.dataset.collapse : toggle.dataset.expand) ?? '';
 		};
 
 		/**
@@ -1479,7 +1542,11 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			label();
 		};
 
-		const apply = () => {
+		// Whether a link has opened a row or a domain the filter hides. The
+		// next link, or none, puts the filter back before it reveals its own.
+		let forced = false;
+		const apply = (recount = true) => {
+			forced = false;
 			const words = wordsOf(search?.value ?? '');
 			const wanted = domain?.value ?? '';
 			const onlyFailing = failing?.checked ?? false;
@@ -1487,8 +1554,10 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 				const own = rowsOf.get(section) ?? [];
 				const said = own.filter((row) => finds(haystacks.get(row) ?? '', words));
 				const heading = headings.get(section) ?? '';
+				const underHeading =
+					said.length > 0 ? said : own.filter((row) => finds(`${heading} ${haystacks.get(row) ?? ''}`, words));
 				const found = new Set(
-					said.length > 0 ? said : own.filter((row) => finds(`${heading} ${haystacks.get(row) ?? ''}`, words)),
+					underHeading.length > 0 ? underHeading : finds(indexed.get(section) ?? '', words) ? own : [],
 				);
 				for (const row of own) {
 					// "Failing" means the verdict `fail`, and not "anything that is
@@ -1504,7 +1573,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 				// on, fall back to the report's own rule of opening only what fails.
 				if (!section.hidden && (words.length > 0 || onlyFailing || wanted)) section.open = true;
 			}
-			census();
+			if (recount) census();
 		};
 
 		search?.addEventListener('input', () => {
@@ -1513,8 +1582,8 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			// reloaded with it, and the index's link back carries it.
 			history.replaceState(history.state, '', withQuery(location.href, search.value.trim()));
 		});
-		domain?.addEventListener('change', apply);
-		failing?.addEventListener('change', apply);
+		domain?.addEventListener('change', () => apply());
+		failing?.addEventListener('change', () => apply());
 		toggle?.addEventListener('click', () => {
 			const open = !allOpen();
 			for (const section of sections) if (!section.hidden) section.open = open;
@@ -1529,19 +1598,32 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 
 		// The verdict word of a row is a link to the row, out of the tab
 		// order: a click follows it as any link does and also copies its
-		// address, and the counter says so.
+		// address, and the counter says so, or says that it could not and
+		// where the address is. One timer brings the count back, restarted by
+		// every copy, so an earlier copy never cuts a later one's notice short.
+		let copiedTimer: ReturnType<typeof setTimeout> | undefined;
+		const announce = (text: string) => {
+			if (!count) return;
+			count.textContent = text;
+			clearTimeout(copiedTimer);
+			copiedTimer = setTimeout(() => {
+				copiedTimer = undefined;
+				census();
+			}, 2500);
+		};
+		/** The counter recounted, unless a copy's notice stands: its timer recounts when it ends. */
+		const settle = () => {
+			if (copiedTimer === undefined) census();
+		};
 		root.addEventListener('click', (event) => {
 			const link = (event.target as Element | null)?.closest<HTMLAnchorElement>('tr[data-verdict] > td:first-child > a');
 			if (!link || !count) return;
 			const address = new URL(link.getAttribute('href') ?? '', location.href);
 			address.search = '';
-			navigator.clipboard?.writeText(address.href).then(
-				() => {
-					count.textContent = count.dataset.copied ?? '';
-					setTimeout(census, 2500);
-				},
-				() => {},
-			);
+			const failed = () => announce(count.dataset.copyFailed ?? '');
+			if (navigator.clipboard) {
+				navigator.clipboard.writeText(address.href).then(() => announce(count.dataset.copied ?? ''), failed);
+			} else failed();
 		});
 
 		// The heading of each table stays under the site's bar and the
@@ -1607,20 +1689,42 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 		// a page opened at the link the browser makes its own scroll to the
 		// fragment after this has run, so it lands again two frames on and
 		// once the page has loaded.
+		//
+		// A fragment the address bar holds with a broken escape ("#%") is
+		// read as written, and so names nothing.
+		const targetOf = () => {
+			const raw = location.hash.slice(1);
+			if (!raw) return null;
+			let id = raw;
+			try {
+				id = decodeURIComponent(raw);
+			} catch {
+				// Not an escape: the fragment as written is the id it names.
+			}
+			return document.getElementById(id);
+		};
 		const reveal = (opening = false) => {
-			const target = location.hash ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null;
+			// What an earlier link opened against the filter goes back under
+			// it, and the counter says so, unless a copy's notice stands.
+			const restored = forced;
+			if (forced) apply(false);
+			const target = targetOf();
 			const section = target?.closest('details');
 			if (target && section) {
 				const row = target.closest('tr');
-				// Whether the filter hid what the link names. Only then has the
-				// counter something to change: a verdict word followed from a
-				// shown row leaves it saying the address was copied.
-				const hidden = section.hidden || (row?.hidden ?? false);
+				// Whether the filter hid what the link names. Only then, or when
+				// an earlier one went back under the filter, has the counter
+				// something to change: a verdict word followed from a shown row
+				// leaves it saying the address was copied.
+				forced = Boolean(section.hidden) || Boolean(row?.hidden);
 				section.hidden = false;
 				if (row) row.hidden = false;
 				section.open = true;
-				if (hidden) census();
-				const land = () => target.scrollIntoView({ block: row ? 'center' : 'start' });
+				// A landing still pending when the reader follows another link
+				// stays where that link took them.
+				const land = () => {
+					if (targetOf() === target) target.scrollIntoView({ block: row ? 'center' : 'start' });
+				};
 				land();
 				if (opening) {
 					requestAnimationFrame(() => requestAnimationFrame(land));
@@ -1629,6 +1733,7 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 					}
 				}
 			}
+			if (restored || forced) settle();
 		};
 		window.addEventListener('hashchange', () => reveal());
 		reveal(true);
@@ -1919,75 +2024,81 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 	   a domain's columns, `--k1` to `--k5` for the closest checks), so no
 	   row spends a byte on them, the technique of Catalogues.astro. The
 	   verdict opens the card and needs no name. A window and a computed
-	   value that print the same are one value with a name of their own. */
-	@container report (max-width: 51.99rem) {
-		.conformance-domain :is(table, tbody, tr, td) {
-			display: block;
-		}
+	   value that print the same are one value with a name of their own.
+	   Only on screen: a sheet is a page of its own, which prints the table
+	   at any width (under @media print below), and the reader's own larger
+	   font, which narrows the report under 52rem on paper too, must not
+	   turn it into cards with its heading clipped away. */
+	@media screen {
+		@container report (max-width: 51.99rem) {
+			.conformance-domain :is(table, tbody, tr, td) {
+				display: block;
+			}
 
-		.conformance-domain thead {
-			position: absolute;
-			width: 1px;
-			height: 1px;
-			overflow: hidden;
-			clip-path: inset(50%);
-		}
+			.conformance-domain thead {
+				position: absolute;
+				width: 1px;
+				height: 1px;
+				overflow: hidden;
+				clip-path: inset(50%);
+			}
 
-		.conformance-domain tbody tr {
-			padding-block: 0.55rem;
-			border-bottom: 1px solid var(--sl-color-gray-5);
-		}
+			.conformance-domain tbody tr {
+				padding-block: 0.55rem;
+				border-bottom: 1px solid var(--sl-color-gray-5);
+			}
 
-		.conformance-domain td {
-			display: flow-root;
-			border: 0;
-			padding: 0.15rem 0 0.15rem 6.25rem;
-			text-align: start;
-		}
+			.conformance-domain td {
+				display: flow-root;
+				border: 0;
+				padding: 0.15rem 0 0.15rem 6.25rem;
+				text-align: start;
+			}
 
-		.conformance-domain td:nth-child(5) {
-			text-align: start;
-		}
+			.conformance-domain td:nth-child(5) {
+				text-align: start;
+			}
 
-		.conformance-domain td:first-child {
-			padding-inline-start: 0;
-		}
+			.conformance-domain td:first-child {
+				padding-inline-start: 0;
+			}
 
-		/* The name floats into the cell's own margin, so a name that takes two
-		   lines makes its cell as tall as it is instead of running into the
-		   next one. */
-		.conformance-domain td:not(:first-child)::before {
-			float: inline-start;
-			width: 5.75rem;
-			margin-inline-start: -6.25rem;
-			color: var(--sl-color-gray-3);
-			font-size: var(--sl-text-xs);
-			font-weight: 400;
-			line-height: 1.7;
-		}
+			/* The name floats into the cell's own margin, so a name that takes two
+			   lines makes its cell as tall as it is instead of running into the
+			   next one. */
+			.conformance-domain td:not(:first-child)::before {
+				float: inline-start;
+				width: 5.75rem;
+				margin-inline-start: -6.25rem;
+				color: var(--sl-color-gray-3);
+				font-size: var(--sl-text-xs);
+				font-weight: 400;
+				line-height: 1.7;
+			}
 
-		.conformance-domain td:nth-child(2)::before {
-			content: var(--c2);
-		}
+			.conformance-domain td:nth-child(2)::before {
+				content: var(--c2);
+			}
 
-		.conformance-domain td:nth-child(3)::before {
-			content: var(--c3);
-		}
+			.conformance-domain td:nth-child(3)::before {
+				content: var(--c3);
+			}
 
-		.conformance-domain td:nth-child(4)::before {
-			content: var(--c4);
-		}
+			.conformance-domain td:nth-child(4)::before {
+				content: var(--c4);
+			}
 
-		.conformance-domain td:nth-child(4):not(:has(> div))::before {
-			content: var(--c4v);
-		}
+			.conformance-domain td:nth-child(4):not(:has(> div))::before {
+				content: var(--c4v);
+			}
 
-		.conformance-domain td:nth-child(5)::before {
-			content: var(--c5);
-		}
+			.conformance-domain td:nth-child(5)::before {
+				content: var(--c5);
+			}
 
-		.conformance-domain td:nth-child(6)::before {
-			content: var(--c6);
+			.conformance-domain td:nth-child(6)::before {
+				content: var(--c6);
+			}
 		}
 	}
 
@@ -2799,6 +2910,29 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 			display: table-header-group;
 		}
 
+		/* The shares of the wide table, as fractions of the sheet: a sheet
+		   narrower than 52rem, which a reader's larger font makes of a
+		   landscape A4, still prints the six columns and their heading. */
+		.conformance-domain th:nth-child(1) {
+			width: 8.7%;
+		}
+
+		.conformance-domain th:nth-child(2) {
+			width: 17.3%;
+		}
+
+		.conformance-domain th:nth-child(4) {
+			width: 19.7%;
+		}
+
+		.conformance-domain th:nth-child(5) {
+			width: 13.8%;
+		}
+
+		.conformance-domain th:nth-child(6) {
+			width: 15.8%;
+		}
+
 		.conformance-domain :is(th, td) {
 			padding-block: 0.15rem;
 		}
@@ -2809,8 +2943,16 @@ const passedShare = counts.checks ? (100 * counts.passing) / counts.checks : 100
 
 		.conformance-domain thead th {
 			position: static;
+			background: none;
 			box-shadow: none;
 			border-bottom: 1px solid #7d8991;
+			color: var(--sl-color-gray-2);
+			font-weight: 600;
+			vertical-align: bottom;
+		}
+
+		.conformance-domain thead th:nth-child(5) {
+			text-align: end;
 		}
 
 		.conformance-domain tbody tr {

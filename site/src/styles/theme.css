@@ -71,7 +71,6 @@
   --ph-accent-soft: #0d323f;
   --ph-accent-ink: #b3e6f4;
   --ph-mark: #35b8d8;
-  --ph-grid: rgba(53, 184, 216, 0.14);
 
   /* Page-chip categories (rendered in src/styles/page-chips.css). The
      governing standards take the palette accent itself: they are what the
@@ -127,7 +126,6 @@
   --ph-accent-soft: #e4f2f7;
   --ph-accent-ink: #064a5e;
   --ph-mark: #0a6f8c;
-  --ph-grid: rgba(10, 111, 140, 0.12);
 
   /* Same construction on the light theme: the standards chip is the link
      colour, the named-work chip is its warm mirror at the same OKLCH

@@ -71,7 +71,7 @@ export const KEY = {
         text: 'The window the computed value has to fall in, at the decimals of its limit, or the one bound of a mask open on one side. A closed form at machine rounding prints its value alone.',
       },
       { term: 'Computed', text: 'The value the library computes.' },
-      { term: 'Δ', text: 'The computed value minus the published one; exact for a closed form at machine rounding.' },
+      { term: 'Δ', text: 'The computed value minus the published one; the table writes *exact* for a closed form at machine rounding.' },
       {
         term: 'Used',
         text: 'The share of the limit the deviation spends: 100 % sits on the limit, and a dash means the row states no two-sided limit. A high share is the room the check passes with, never a failure, and it never decides the verdict.',
@@ -145,7 +145,7 @@ export const KEY = {
         text: 'La ventana en la que tiene que caer el valor calculado, con los decimales de su límite, o el único extremo de una máscara abierta por un lado. Una forma cerrada al redondeo de máquina escribe solo su valor.',
       },
       { term: 'Computed', text: 'El valor que calcula la biblioteca.' },
-      { term: 'Δ', text: 'El valor calculado menos el publicado; exact en una forma cerrada al redondeo de máquina.' },
+      { term: 'Δ', text: 'El valor calculado menos el publicado; la tabla escribe *exact* en una forma cerrada al redondeo de máquina.' },
       {
         term: 'Used',
         text: 'La fracción del límite que gasta la desviación: el 100 % cae justo en el límite, y un guion significa que la fila no fija un límite de dos lados. Una fracción alta es el margen con el que cumple, nunca un fallo, y nunca decide el veredicto.',
@@ -172,7 +172,7 @@ export const KEY = {
         'una fórmula sin error de método propio, juzgada a 32 veces la separación entre dobles al tamaño de sus operandos; una con error de método se juzga a la cota de ese error, cuyo tamaño y fuente nombra la base.',
       propagated: 'los medios dígitos de N datos impresos redondeados, arrastrados por la fórmula.',
       'worst-of-cells':
-        'la peor de N celdas impresas, cada una a medio dígito; se espera que un cálculo exacto gaste en torno a N/(N+1), la fracción que aparece bajo Consumido.',
+        'la peor de N celdas impresas, cada una a medio dígito; se espera que un cálculo exacto gaste en torno a N/(N+1) de ese límite, la fracción que imprime la fila.',
       simulation: 'el error de su propio método: el índice de convergencia de malla, el error de muestreo de sus tiradas, el sesgo del estimador.',
       mask: 'una banda de aceptación que fija un apartado.',
       record: 'un dato comparado exactamente.',

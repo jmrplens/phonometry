@@ -33,12 +33,22 @@
 // and the topic page finds, by the same rule of each word on its own, rows of
 // every domain the finder found by its topic, its title or a document its
 // checks read, that document asked for with its edition first included. A
-// link to a row the query hides opens the row, and the counter counts it.
-// A figure is never cut between two of its characters. And no paragraph of
-// either runs past 80 words. Printed, a topic page opens every domain the
-// filter leaves and its key, drops its controls and the page actions, fits
-// its tables to a landscape sheet, and keeps the light theme's text colours
-// when it is printed from the dark one.
+// link to a row the query hides opens the row, and the counter counts it,
+// until the reader follows another link or none, which puts the query back;
+// a fragment with a broken escape stops nothing, and a landing still pending
+// while the page loads keeps to the link followed last. Each row's link is
+// named by the documents and the quantity of its row, a copy the browser
+// cannot make says so, and a second copy's notice stands its full time; with
+// no section left the button that opens them all is not offered. A query the
+// index finds a domain by through two documents that separate rows cite
+// shows that domain on its topic page, and one it finds no domain by widens
+// none there. A figure is never cut between two of its characters. And no
+// paragraph of either runs past 80 words. Printed, a topic page opens every
+// domain the filter leaves and its key, drops its controls and the page
+// actions, draws its tables and fits them to a landscape sheet with their
+// heading, at a reader's larger font too, and keeps the light theme's text
+// colours when it is printed from the dark one; the index printed portrait
+// at a larger font stays within its sheet.
 //
 // The errata registry became an index and one page per document family. A
 // link written against the old single page, `/reference/errata/#<entry>`,
@@ -227,6 +237,19 @@ for (const { path, queries, cite: fixedCite } of TOPIC_CASES.flatMap((entry) =>
 			index: target.pathname.endsWith('/reference/conformance/'),
 			query: target.searchParams.get('q'),
 		}, { visible: 0, index: true, query: 'zzzz-no-such-standard' });
+		// With no section left, "Expand all" has nothing to open or close and
+		// is not offered; it comes back with the sections.
+		const toggle = () =>
+			page.$eval('[data-toggle-all]', (button) => ({ hidden: button.hidden, drawn: button.getClientRects().length > 0 }));
+		const gone = await toggle();
+		await page.$eval('[data-search]', (input) => {
+			input.value = '';
+			input.dispatchEvent(new Event('input'));
+		});
+		expect(`${path}: with no section left the button that opens them all is not offered, and comes back with them`, {
+			gone,
+			back: await toggle(),
+		}, { gone: { hidden: true, drawn: false }, back: { hidden: false, drawn: true } });
 	}
 
 	// The domain filter: one domain, and only that one.
@@ -300,6 +323,38 @@ for (const { path, queries, cite: fixedCite } of TOPIC_CASES.flatMap((entry) =>
 		});
 	}
 
+	// A list of the page's links reads each row's link by its name, and a
+	// verdict word alone ("Pass" six hundred times) tells no row from
+	// another: the name goes on with the row's documents and quantity, each
+	// in the language of its cell, while the word is all the row shows.
+	{
+		const got = await page.evaluate(() => {
+			const flat = (text) => text.replace(/\s+/g, ' ').trim();
+			const links = [...document.querySelectorAll('tr[data-verdict] > td:first-child > a')];
+			const unnamed = links.filter((link) => {
+				const [, documents, quantity] = link.closest('tr').cells;
+				const name = flat(link.textContent);
+				return !name.includes(`, ${flat(documents.textContent)}, `) || !name.endsWith(`, ${flat(quantity.textContent)}`);
+			});
+			const shown = links.filter((link) => {
+				const word = link.firstChild?.textContent ?? '';
+				const hidden = link.querySelector('.visually-hidden');
+				return word.trim() !== '' && !!hidden && getComputedStyle(hidden).clipPath !== 'none';
+			});
+			const quantityLang = links.every((link) => {
+				const cell = link.closest('tr').cells[2];
+				const part = link.querySelector('.visually-hidden > span:last-child');
+				return (part?.lang ?? '') === cell.lang;
+			});
+			return { unnamed: unnamed.slice(0, 3).map((link) => flat(link.textContent)), wordShown: shown.length === links.length, quantityLang };
+		});
+		expect(`${path}: each row's link is named by the row it opens, the verdict word all it shows`, got, {
+			unnamed: [],
+			wordShown: true,
+			quantityLang: true,
+		});
+	}
+
 	// A click on the verdict word copies the row's address and says so.
 	{
 		await browser.defaultBrowserContext().overridePermissions(BASE, ['clipboard-read', 'clipboard-write', 'clipboard-sanitized-write']);
@@ -322,6 +377,32 @@ for (const { path, queries, cite: fixedCite } of TOPIC_CASES.flatMap((entry) =>
 			copied: got.copied.endsWith(`#${id}`),
 			said: got.said,
 		}, { copied: true, said: true });
+
+		// A second copy's notice stands its full time: the first copy's
+		// timer, still running, does not cut it short.
+		await new Promise((resolve) => setTimeout(resolve, 1700));
+		await page.click(`[id="${id}"] > td:first-child > a`);
+		await new Promise((resolve) => setTimeout(resolve, 1200));
+		const still = await page.$eval('[data-count]', (count) => count.textContent.trim() === count.dataset.copied);
+		await new Promise((resolve) => setTimeout(resolve, 1800));
+		const after = await page.$eval('[data-count]', (count) => count.textContent.trim() !== count.dataset.copied);
+		expect(`${path}: a second copy says so for as long as the first, and the count comes back after it`, { still, after }, {
+			still: true,
+			after: true,
+		});
+
+		// A copy the browser refuses, or a browser with no clipboard, says
+		// the address was not copied and where it is.
+		for (const refuse of ['reject', 'absent']) {
+			await page.evaluate((refuse) => {
+				if (refuse === 'absent') Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+				else navigator.clipboard.writeText = () => Promise.reject(new DOMException('denied', 'NotAllowedError'));
+			}, refuse);
+			await page.click(`[id="${id}"] > td:first-child > a`);
+			await new Promise((resolve) => setTimeout(resolve, 300));
+			const said = await page.$eval('[data-count]', (count) => count.textContent.trim() === count.dataset.copyFailed && !!count.dataset.copyFailed);
+			expect(`${path}: a copy the browser cannot make (${refuse === 'absent' ? 'no clipboard' : 'refused'}) says so`, said, true);
+		}
 	}
 
 	// Every verdict is still drawn: the row's mark, the legend's and each
@@ -427,6 +508,220 @@ for (const { path, queries, cite: fixedCite } of TOPIC_CASES.flatMap((entry) =>
 			onScreen: true,
 		});
 		await page.close();
+	}
+}
+
+// A link to a row the filter hides opens it against the filter, and only
+// until the reader moves on: the next link, or none, puts the filter back, so
+// the counter never counts a row the filter left behind. A click from there
+// on a row the filter shows still says the address was copied. A fragment
+// with a broken escape ("#%") names nothing and stops nothing. And a landing
+// still pending while the page loads keeps to the link the reader followed
+// last, not the one the page opened at.
+for (const prefix of ['', '/es']) {
+	const path = `${prefix}/reference/conformance/signals/`;
+	const query = 'IEC 61260-1';
+	const probe = await open(`${path}?q=${encodeURIComponent(query)}`);
+	const ids = await probe.evaluate(() => {
+		const visible = (row) => !row.hidden && !row.closest('details').hidden;
+		const rows = [...document.querySelectorAll('tr[data-verdict]')];
+		const shown = rows.filter(visible);
+		const hidden = rows.filter((row) => !visible(row));
+		// Two hidden rows of two domains the query leaves no row of, so each
+		// adds a domain to the count.
+		const empty = hidden.filter((row) => ![...row.closest('details').querySelectorAll('tr[data-verdict]')].some(visible));
+		const other = empty.find((row) => row.closest('details') !== empty[0]?.closest('details'));
+		return { shown: shown[0]?.id ?? null, first: empty[0]?.id ?? null, second: other?.id ?? null, total: shown.length };
+	});
+	await probe.close();
+	const page = await open(`${path}?q=${encodeURIComponent(query)}#${ids.first}`);
+	/** The rows the page shows, and the first number the counter says. */
+	const state = () =>
+		page.evaluate((ids) => {
+			const visible = (id) => {
+				const row = document.getElementById(id);
+				return !!row && !row.hidden && !row.closest('details').hidden;
+			};
+			const count = document.querySelector('[data-count]');
+			return {
+				first: visible(ids.first),
+				second: visible(ids.second),
+				counted: Number(/^\d+/.exec(count.textContent.trim())?.[0] ?? Number.NaN),
+			};
+		}, ids);
+	const opened = await state();
+	await page.evaluate((id) => {
+		location.hash = id;
+	}, ids.second);
+	await new Promise((resolve) => setTimeout(resolve, 300));
+	const moved = await state();
+	await page.evaluate(() => {
+		location.hash = '';
+	});
+	await new Promise((resolve) => setTimeout(resolve, 300));
+	const cleared = await state();
+	expect(`${path}: a row a link opens against the query goes back under it when the reader moves on`, { opened, moved, cleared }, {
+		opened: { first: true, second: false, counted: ids.total + 1 },
+		moved: { first: false, second: true, counted: ids.total + 1 },
+		cleared: { first: false, second: false, counted: ids.total },
+	});
+
+	// From a row opened against the query, a click on a shown row's verdict.
+	await browser.defaultBrowserContext().overridePermissions(BASE, ['clipboard-read', 'clipboard-write', 'clipboard-sanitized-write']);
+	await page.evaluate((id) => {
+		location.hash = id;
+	}, ids.first);
+	await new Promise((resolve) => setTimeout(resolve, 300));
+	await page.click(`[id="${ids.shown}"] > td:first-child > a`);
+	await new Promise((resolve) => setTimeout(resolve, 400));
+	const clicked = await page.evaluate((ids) => {
+		const count = document.querySelector('[data-count]');
+		const row = document.getElementById(ids.first);
+		return { said: count.textContent.trim() === count.dataset.copied, restored: row.hidden || row.closest('details').hidden };
+	}, ids);
+	expect(`${path}: a click on a shown row after one opened against the query says the address was copied`, clicked, {
+		said: true,
+		restored: true,
+	});
+	await page.close();
+
+	// A fragment with a broken escape.
+	for (const fragment of ['%', 'filters-weightings%', '%E0%A4%A']) {
+		const tab = await browser.newPage();
+		const errors = [];
+		tab.on('pageerror', (error) => errors.push(String(error.message ?? error)));
+		await tab.goto(`${BASE}${BASE_PATH}${path}#${fragment}`, { waitUntil: 'networkidle0', timeout: 90000 });
+		await tab.evaluate(() => {
+			location.hash = '%';
+		});
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		await tab.close();
+		expect(`${path}#${fragment}: a fragment with a broken escape raises no error`, errors, []);
+	}
+
+	// A landing still pending when the reader follows another link. The page
+	// is held from loading by one slow request, as a slow font would hold it.
+	{
+		const tab = await browser.newPage();
+		await tab.setViewport({ width: 1280, height: 900 });
+		await tab.setRequestInterception(true);
+		tab.on('request', (request) => {
+			if (request.url().includes('/__slow-load__')) setTimeout(() => request.respond({ status: 204, body: '' }).catch(() => {}), 2500);
+			else request.continue().catch(() => {});
+		});
+		await tab.evaluateOnNewDocument(() => {
+			document.addEventListener('DOMContentLoaded', () => {
+				const image = new Image();
+				image.src = '/__slow-load__';
+				document.body.append(image);
+			});
+		});
+		const first = 'filters-weightings';
+		await tab.goto(`${BASE}${BASE_PATH}${path}#${first}`, { waitUntil: 'domcontentloaded', timeout: 90000 });
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		const followed = await tab.evaluate((first) => {
+			const target = [...document.querySelectorAll('details[data-domain-section]')].filter((section) => section.id !== first).at(-1)?.id ?? '';
+			location.hash = target;
+			return { target, loading: document.readyState !== 'complete' };
+		}, first);
+		await tab.waitForFunction(() => document.readyState === 'complete', { timeout: 30000 });
+		await new Promise((resolve) => setTimeout(resolve, 500));
+		const got = await tab.evaluate((id) => {
+			const box = document.getElementById(id).getBoundingClientRect();
+			return box.top < innerHeight && box.bottom > 0;
+		}, followed.target);
+		await tab.close();
+		expect(`${path}: a link followed while the page loads stays where it took the reader`, { loading: followed.loading, onScreen: got }, {
+			loading: true,
+			onScreen: true,
+		});
+	}
+}
+
+// A query the index finds a domain by, handed to its topic page, leaves rows
+// of that domain there. The index reads a domain as one text: its topic, its
+// line and every document its checks read, so two documents that separate
+// rows cite ("ISO 7196 NASA CR-3406") find it. The topic page answers each
+// row first, then each row under its heading, and only then the domain as
+// the index reads it, whole; so a query the index finds no domain by widens
+// none on the topic page either. For every domain, each pair of its
+// documents that no row cites together, up to three; and two citations no
+// row of a domain carries, whose words the domain's other rows hold apart.
+{
+	const pairs = new Map();
+	for (const check of conformance.checks) {
+		const named = check.reference.documents.filter((document) => document.relation !== 'mentions').map((document) => document.designation);
+		const entry = pairs.get(check.domain) ?? { documents: new Set(), together: new Set() };
+		for (const a of named) {
+			entry.documents.add(a);
+			for (const b of named) entry.together.add(`${a}\u0000${b}`);
+		}
+		pairs.set(check.domain, entry);
+	}
+	const apart = new Map();
+	for (const [id, { documents, together }] of pairs) {
+		const list = [...documents];
+		const found = [];
+		for (let i = 0; i < list.length && found.length < 3; i += 1) {
+			for (let j = i + 1; j < list.length && found.length < 3; j += 1) {
+				if (!together.has(`${list[i]}\u0000${list[j]}`)) found.push(`${list[i]} ${list[j]}`);
+			}
+		}
+		if (found.length > 0) apart.set(id, found);
+	}
+	const topicOf = new Map(conformance.domains.map((domain) => [domain.id, domain.topic]));
+	expect('some domain cites two documents in separate rows only', apart.size > 0, true);
+	for (const prefix of ['', '/es']) {
+		const lost = [];
+		let asked = 0;
+		for (const topic of conformanceTopicIds) {
+			const cases = [...apart].filter(([id]) => topicOf.get(id) === topic).map(([id, queries]) => ({ id, queries }));
+			if (cases.length === 0) continue;
+			asked += cases.reduce((sum, entry) => sum + entry.queries.length, 0);
+			const page = await open(`${prefix}/reference/conformance/${topic}/`);
+			lost.push(
+				...(await page.evaluate((cases) => {
+					const input = document.querySelector('[data-search]');
+					const out = [];
+					for (const { id, queries } of cases) {
+						for (const query of queries) {
+							input.value = query;
+							input.dispatchEvent(new Event('input'));
+							const section = document.getElementById(id);
+							if (section.hidden || ![...section.querySelectorAll('tr[data-verdict]')].some((row) => !row.hidden)) out.push(`${id}: "${query}"`);
+						}
+					}
+					return out;
+				}, cases)).map((entry) => `${topic}#${entry}`),
+			);
+			await page.close();
+		}
+		expect(`${prefix}/reference/conformance/: a topic page finds each domain by the ${asked} pairs of its documents no row cites together`, lost.slice(0, 5), []);
+	}
+	for (const { topic, query, handed, hidden } of [
+		{ topic: 'signals', query: 'ISO 7196 NASA CR-3406', handed: 'filters-weightings', hidden: null },
+		{ topic: 'devices', query: 'ISO 3741:2010 Eq. 21', handed: null, hidden: 'enclosure-and-cabin-insulation' },
+		{ topic: 'buildings', query: 'Hopkins Eq. 4.73', handed: null, hidden: 'room-building-acoustics' },
+	]) {
+		const path = `/reference/conformance/${topic}/?q=${encodeURIComponent(query)}`;
+		const page = await open(path);
+		const got = await page.evaluate(
+			(handed, hidden) => {
+				const rows = (id) => {
+					const section = id ? document.getElementById(id) : null;
+					if (!section) return null;
+					return section.hidden ? 0 : [...section.querySelectorAll('tr[data-verdict]')].filter((row) => !row.hidden).length;
+				};
+				return { handed: handed ? rows(handed) > 0 : null, hidden: hidden ? rows(hidden) : null };
+			},
+			handed,
+			hidden,
+		);
+		await page.close();
+		expect(`${path}: ${handed ? `shows ${handed}, which the index finds by it` : `leaves ${hidden} hidden, which no row of it answers and the index does not list`}`, got, {
+			handed: handed ? true : null,
+			hidden: hidden ? 0 : null,
+		});
 	}
 }
 
@@ -911,9 +1206,16 @@ for (const prefix of ['', '/es']) {
 		const got = await page.evaluate(() => {
 			const sections = [...document.querySelectorAll('details[data-domain-section]')];
 			const tables = [...document.querySelectorAll('details[data-domain-section] table')];
+			const rows = [...document.querySelectorAll('details[data-domain-section] tbody tr:not([hidden])')];
 			const sheet = document.querySelector('[data-conformance-topic]').getBoundingClientRect().right;
+			// Drawn, and not only as wide as the sheet: a table a print rule
+			// hid has no width to overflow it with.
+			const drawn = (element) =>
+				element.checkVisibility({ visibilityProperty: true, opacityProperty: true }) && element.getBoundingClientRect().height > 0;
 			return {
 				open: sections.every((section) => section.open),
+				tables: tables.length > 0 && tables.every(drawn),
+				rows: rows.length > 0 && rows.every(drawn),
 				key: [...document.querySelectorAll('details.conformance-key, details.key-bases')].map((details) => details.open && getComputedStyle(details).display !== 'none'),
 				controls: getComputedStyle(document.querySelector('[data-controls]')).display,
 				actions: [...document.querySelectorAll('.page-actions')].map((actions) => getComputedStyle(actions).display),
@@ -934,9 +1236,60 @@ for (const prefix of ['', '/es']) {
 			...rest,
 			actions: [...new Set(rest.actions)],
 			closedAgain,
-		}, { open: true, key: [true, true], controls: 'none', actions: ['none'], clipped: 0, page: 'conformance-topic', closedAgain: true });
+		}, { open: true, tables: true, rows: true, key: [true, true], controls: 'none', actions: ['none'], clipped: 0, page: 'conformance-topic', closedAgain: true });
 	}
 	expect(`${path}: printed from the dark theme, the text is the colour it is printed in from the light one`, colours.dark, colours.light);
+}
+
+// A reader whose browser sets a larger font prints the same table. At 20 px
+// the report on a landscape sheet is narrower than 52rem, the width under
+// which a screen turns each row into a card, and the cards' heading, clipped
+// to one pixel, was printed so: on paper the six columns stay a table, its
+// heading drawn and repeated, at any font. The index, printed on a portrait
+// sheet at that font, keeps its closest checks as cards, so nothing on it is
+// wider than the sheet and the browser has no page to shrink to fit.
+for (const px of [20, 24]) {
+	for (const path of ['/reference/conformance/buildings/', '/es/reference/conformance/buildings/']) {
+		const page = await browser.newPage();
+		await page.setViewport({ width: 1047, height: 740 });
+		await page.goto(`${BASE}${BASE_PATH}${path}`, { waitUntil: 'networkidle0', timeout: 90000 });
+		await page.addStyleTag({ content: `html { font-size: ${px}px !important; }` });
+		await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+		await page.emulateMediaType('print');
+		const got = await page.evaluate(() => {
+			const tables = [...document.querySelectorAll('details[data-domain-section] table')];
+			const heads = tables.map((table) => table.tHead);
+			return {
+				display: [...new Set(tables.map((table) => getComputedStyle(table).display))],
+				head: [...new Set(heads.map((head) => getComputedStyle(head).display))],
+				headDrawn: heads.every((head) => head.getBoundingClientRect().height > 1 && getComputedStyle(head).clipPath === 'none'),
+				clipped: tables.filter((table) => table.scrollWidth > table.clientWidth + 1).length,
+				wide: document.documentElement.scrollWidth <= innerWidth,
+			};
+		});
+		await page.close();
+		expect(`${path} printed at a ${px} px font: the domains print as tables with their heading drawn, none past the sheet`, got, {
+			display: ['table'],
+			head: ['table-header-group'],
+			headDrawn: true,
+			clipped: 0,
+			wide: true,
+		});
+	}
+	{
+		const path = '/reference/conformance/';
+		const page = await browser.newPage();
+		await page.setViewport({ width: 718, height: 1047 });
+		await page.goto(`${BASE}${BASE_PATH}${path}`, { waitUntil: 'networkidle0', timeout: 90000 });
+		await page.addStyleTag({ content: `html { font-size: ${px}px !important; }` });
+		await page.emulateMediaType('print');
+		const got = await page.evaluate(() => ({
+			closest: !!document.querySelector('.conformance-closest table'),
+			wide: document.documentElement.scrollWidth <= innerWidth,
+		}));
+		await page.close();
+		expect(`${path} printed portrait at a ${px} px font: nothing is wider than the sheet`, got, { closest: true, wide: true });
+	}
 }
 
 // --- The line under a guide's title ------------------------------------------

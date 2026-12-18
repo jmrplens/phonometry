@@ -185,7 +185,10 @@ License 2.0 (notices preserved here). What is deliberately **not** committed:
 the campaigns' full recordings (13.2 GB of pass-by audio, the 271 MB
 impulse-response set), the deposits' workbooks, and the four-channel version
 of the RIR: the tests and the guides transcribe the handful of published
-numbers they compare with instead.
+numbers they compare with instead. Three other positions of the same chapel,
+with the channels their tests read, and the workbook values of those
+positions, are committed in `tests/data/rir/stnicholas/` for the room
+acoustics oracles of `tests/room/`; no guide reads them.
 
 ## Removal policy
 

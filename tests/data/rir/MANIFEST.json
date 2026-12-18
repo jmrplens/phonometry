@@ -1,0 +1,809 @@
+[
+ {
+  "file": "3d-marco-st-pauls/README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 2619,
+  "sha256": "aa73d5c85c330f6d1f6c65ba1dbffec5bba5d78563b78d3ed1756fe30246eae8"
+ },
+ {
+  "file": "3d-marco-st-pauls/fetch.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 1627,
+  "sha256": "dfcdabcaf73378152caf9d2a2ca6b8363a4b61eb07cf951d6afaa99b2af3b1b7"
+ },
+ {
+  "file": "README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 7242,
+  "sha256": "0a0a4582d50655d64b28e1eae4bd01363431994d517566429342b1217e5703d9"
+ },
+ {
+  "file": "ace/LICENSE.md",
+  "kind": "licence-text",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "bytes": 855,
+  "sha256": "b8944b35e834f5ae26423f4c5e3b05f726c4e012fc365c1619209d394a2bbbb8"
+ },
+ {
+  "file": "ace/README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 6483,
+  "sha256": "15b16e43c859b6d86ded2a078b9fecce4b1692c4417644ba6dbde8f522790f7a"
+ },
+ {
+  "file": "ace/Single_403a_1_RIR.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "source": "tests/data-local/ace-corpus/Single/Lecture_Room_2/1/Single_403a_1_RIR.wav",
+  "source_sha256": "4e5ce69f0af2cc337b07ec509a9e8e42326e7c30c65a5ac6966fa94b8bc4c47f",
+  "channels": null,
+  "bytes": 100022,
+  "sha256": "4e5ce69f0af2cc337b07ec509a9e8e42326e7c30c65a5ac6966fa94b8bc4c47f"
+ },
+ {
+  "file": "ace/Single_403a_2_RIR.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "source": "tests/data-local/ace-corpus/Single/Lecture_Room_2/2/Single_403a_2_RIR.wav",
+  "source_sha256": "298fe51ea9a70a592cf6f3a25cd84b23443c11fa10692d9706549060aecaa28b",
+  "channels": null,
+  "bytes": 104280,
+  "sha256": "298fe51ea9a70a592cf6f3a25cd84b23443c11fa10692d9706549060aecaa28b"
+ },
+ {
+  "file": "ace/Single_502_1_RIR.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "source": "tests/data-local/ace-corpus/Single/Office_1/1/Single_502_1_RIR.wav",
+  "source_sha256": "65b5c5ee8d6b0819796bab8d04e39694c732a8921a22ad79d162c039bc7f7683",
+  "channels": null,
+  "bytes": 300274,
+  "sha256": "65b5c5ee8d6b0819796bab8d04e39694c732a8921a22ad79d162c039bc7f7683"
+ },
+ {
+  "file": "ace/Single_502_2_RIR.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "source": "tests/data-local/ace-corpus/Single/Office_1/2/Single_502_2_RIR.wav",
+  "source_sha256": "752fe27d244329f35f3490eaa4db395a4cb4ddb08235e0d2b615efa4ea178935",
+  "channels": null,
+  "bytes": 50274,
+  "sha256": "752fe27d244329f35f3490eaa4db395a4cb4ddb08235e0d2b615efa4ea178935"
+ },
+ {
+  "file": "ace/Single_503_1_RIR.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "source": "tests/data-local/ace-corpus/Single/Meeting_Room_1/1/Single_503_1_RIR.wav",
+  "source_sha256": "05cad454230d30acbed657c7760615a1e79961d68f858b89e0331be4d950f484",
+  "channels": null,
+  "bytes": 60280,
+  "sha256": "05cad454230d30acbed657c7760615a1e79961d68f858b89e0331be4d950f484"
+ },
+ {
+  "file": "ace/Single_503_2_RIR.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "source": "tests/data-local/ace-corpus/Single/Meeting_Room_1/2/Single_503_2_RIR.wav",
+  "source_sha256": "be9a20a9d82f3ba690cccaf5ffead0dc85b1a9c9cdd8d564b0c0d4f7be41493d",
+  "channels": null,
+  "bytes": 59582,
+  "sha256": "be9a20a9d82f3ba690cccaf5ffead0dc85b1a9c9cdd8d564b0c0d4f7be41493d"
+ },
+ {
+  "file": "ace/Single_508_1_RIR.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "source": "tests/data-local/ace-corpus/Single/Lecture_Room_1/1/Single_508_1_RIR.wav",
+  "source_sha256": "617b40262a6ae7f82eef86ae082e2766004d1d68d528baa5529d9eb3a651b870",
+  "channels": null,
+  "bytes": 60058,
+  "sha256": "617b40262a6ae7f82eef86ae082e2766004d1d68d528baa5529d9eb3a651b870"
+ },
+ {
+  "file": "ace/Single_508_2_RIR.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "source": "tests/data-local/ace-corpus/Single/Lecture_Room_1/2/Single_508_2_RIR.wav",
+  "source_sha256": "0a0713d42156a831abd2fb3336bb4412a17727fb75cf9e9bea29ed84394943d4",
+  "channels": null,
+  "bytes": 65158,
+  "sha256": "0a0713d42156a831abd2fb3336bb4412a17727fb75cf9e9bea29ed84394943d4"
+ },
+ {
+  "file": "ace/Single_611_1_RIR.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "source": "tests/data-local/ace-corpus/Single/Meeting_Room_2/1/Single_611_1_RIR.wav",
+  "source_sha256": "127b3b49d87c48642d86aefb998c29da190fd020979e5a12bae3a40c9c1e44ca",
+  "channels": null,
+  "bytes": 55782,
+  "sha256": "127b3b49d87c48642d86aefb998c29da190fd020979e5a12bae3a40c9c1e44ca"
+ },
+ {
+  "file": "ace/Single_611_2_RIR.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "source": "tests/data-local/ace-corpus/Single/Meeting_Room_2/2/Single_611_2_RIR.wav",
+  "source_sha256": "21b8a5b4530cd6acfdfb51323f9d59d15c35ce53c8af141f695716f3b6d5c85f",
+  "channels": null,
+  "bytes": 54280,
+  "sha256": "21b8a5b4530cd6acfdfb51323f9d59d15c35ce53c8af141f695716f3b6d5c85f"
+ },
+ {
+  "file": "ace/Single_803_1_RIR.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "source": "tests/data-local/ace-corpus/Single/Office_2/1/Single_803_1_RIR.wav",
+  "source_sha256": "6bffec943cafa07694d64894eccc0c993bc545436bc7930b005c62b07d516213",
+  "channels": null,
+  "bytes": 54036,
+  "sha256": "6bffec943cafa07694d64894eccc0c993bc545436bc7930b005c62b07d516213"
+ },
+ {
+  "file": "ace/Single_803_2_RIR.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "source": "tests/data-local/ace-corpus/Single/Office_2/2/Single_803_2_RIR.wav",
+  "source_sha256": "c8c0a48c4c44ce215d8319362dbc7396c567aadcb8d494d54ec61bcc8d737d50",
+  "channels": null,
+  "bytes": 51710,
+  "sha256": "c8c0a48c4c44ce215d8319362dbc7396c567aadcb8d494d54ec61bcc8d737d50"
+ },
+ {
+  "file": "ace/Single_EE_lobby_1_RIR.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "source": "tests/data-local/ace-corpus/Single/Building_Lobby/1/Single_EE_lobby_1_RIR.wav",
+  "source_sha256": "2410fee5d320ae538364ff0d6920de2f987f69e9d2a15bff27ca90a48a539cb2",
+  "channels": null,
+  "bytes": 480002,
+  "sha256": "2410fee5d320ae538364ff0d6920de2f987f69e9d2a15bff27ca90a48a539cb2"
+ },
+ {
+  "file": "ace/Single_EE_lobby_2_RIR.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "source": "tests/data-local/ace-corpus/Single/Building_Lobby/2/Single_EE_lobby_2_RIR.wav",
+  "source_sha256": "472f36294aae44f4981c198b861700c94ef1b7063783e76317c0294b0bb17804",
+  "channels": null,
+  "bytes": 479612,
+  "sha256": "472f36294aae44f4981c198b861700c94ef1b7063783e76317c0294b0bb17804"
+ },
+ {
+  "file": "ace/expected.json",
+  "kind": "transcribed",
+  "licence": "CC-BY-4.0/CC-BY-ND-4.0",
+  "bytes": 37312,
+  "sha256": "2f5977b23f40a172e5dd5d2858df978c5f3bbac76100d8d3633e6fe22ff79331"
+ },
+ {
+  "file": "ace/fetch.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 1201,
+  "sha256": "ca424998add0786581300391bf6a72196b93979d348eb3228a5a46d91ef81923"
+ },
+ {
+  "file": "ace/make_extract.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 7054,
+  "sha256": "c9119c8329fdd60c7ad4f0c311c99d67191323e736a1f67f16cad6e1a52e31a9"
+ },
+ {
+  "file": "air/LICENSE",
+  "kind": "licence-text",
+  "licence": "MIT",
+  "bytes": 1341,
+  "sha256": "576e14bfd0215f50085d9980f8586f2cd3e69b0db43cbf1cb12aa49807406347"
+ },
+ {
+  "file": "air/README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 3281,
+  "sha256": "27509f86f63ac44048ea0a42b09b95467053e4d0a23ee9a29b7c9748bb479070"
+ },
+ {
+  "file": "air/air_stairway_1_1_1_90_logsweep.wav",
+  "kind": "copy",
+  "licence": "MIT",
+  "source": "tests/data-local/air-aachen/AIR_1_4/wav/air_stairway_1_1_1_90_logsweep.wav",
+  "source_sha256": "d6e684b9fee94e86abf6df8b278c12ee6238bdf0707399b979993843939e37a6",
+  "channels": null,
+  "bytes": 288044,
+  "sha256": "d6e684b9fee94e86abf6df8b278c12ee6238bdf0707399b979993843939e37a6"
+ },
+ {
+  "file": "air/air_stairway_1_1_1_90_mls.wav",
+  "kind": "copy",
+  "licence": "MIT",
+  "source": "tests/data-local/air-aachen/AIR_1_4/wav/air_stairway_1_1_1_90_mls.wav",
+  "source_sha256": "f6ee137c3d3c24b278d401d6bfa513587bf996c3bbf53444a63d5a273199261d",
+  "channels": null,
+  "bytes": 196650,
+  "sha256": "f6ee137c3d3c24b278d401d6bfa513587bf996c3bbf53444a63d5a273199261d"
+ },
+ {
+  "file": "air/fetch.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 1177,
+  "sha256": "d86a92ba8550acb710929dd6689d0c059de14ff75ecbc850209f9a08bf96d864"
+ },
+ {
+  "file": "air/make_extract.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 1838,
+  "sha256": "59ff896ff3f5f8fb47822091ea0609c06e441b034516243ca12d9bed0176bbea"
+ },
+ {
+  "file": "bbc-maida-vale/README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 2815,
+  "sha256": "65e98e975663363037a43ffc3f79efcb57ca108799486de74335d21271eb34b1"
+ },
+ {
+  "file": "bbc-maida-vale/fetch.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 1836,
+  "sha256": "39347f800b360c366ec1efbab9bc47a64be589f06304f3fa7190dae6bdef6108"
+ },
+ {
+  "file": "bras/CR1_RIR_DoorAngle1_LS1_MP4_Genelec8020c_LSorientation-04.wav",
+  "kind": "copy",
+  "licence": "CC-BY-SA-4.0",
+  "source": "tests/data-local/bras/scenes/CR1 coupled rooms (laboratory and reverberation chamber)/RIRs/wav/CR1_RIR_DoorAngle1_LS1_MP4_Genelec8020c_LSorientation-04.wav",
+  "source_sha256": "9cc0837a99d7d719f5692c3a3c8138ed4320aeddc944f8d599c590b2f1735132",
+  "channels": null,
+  "bytes": 793880,
+  "sha256": "9cc0837a99d7d719f5692c3a3c8138ed4320aeddc944f8d599c590b2f1735132"
+ },
+ {
+  "file": "bras/CR1_RIR_DoorAngle3_LS1_MP4_Genelec8020c_LSorientation-02.wav",
+  "kind": "copy",
+  "licence": "CC-BY-SA-4.0",
+  "source": "tests/data-local/bras/scenes/CR1 coupled rooms (laboratory and reverberation chamber)/RIRs/wav/CR1_RIR_DoorAngle3_LS1_MP4_Genelec8020c_LSorientation-02.wav",
+  "source_sha256": "1f8be6489cc434572f46aa2839118275bcd74b44df4845a7a393da5e17bba893",
+  "channels": null,
+  "bytes": 793880,
+  "sha256": "1f8be6489cc434572f46aa2839118275bcd74b44df4845a7a393da5e17bba893"
+ },
+ {
+  "file": "bras/CR2_RIR_LS1_MP1_Dodecahedron.wav",
+  "kind": "copy",
+  "licence": "CC-BY-SA-4.0",
+  "source": "tests/data-local/bras/scenes/CR2 small room (seminar room)/RIRs/wav/CR2_RIR_LS1_MP1_Dodecahedron.wav",
+  "source_sha256": "3a820f428a755e70e4b43785e2f135280ad9a415201c47498e4a38c0f0c0f9ee",
+  "channels": null,
+  "bytes": 617480,
+  "sha256": "3a820f428a755e70e4b43785e2f135280ad9a415201c47498e4a38c0f0c0f9ee"
+ },
+ {
+  "file": "bras/CR2_RIR_LS1_MP2_Dodecahedron.wav",
+  "kind": "copy",
+  "licence": "CC-BY-SA-4.0",
+  "source": "tests/data-local/bras/scenes/CR2 small room (seminar room)/RIRs/wav/CR2_RIR_LS1_MP2_Dodecahedron.wav",
+  "source_sha256": "9795901a277a19f1abb2015dcb79a5a2ab4c6f627cd844a5f49971a16e03f88b",
+  "channels": null,
+  "bytes": 617480,
+  "sha256": "9795901a277a19f1abb2015dcb79a5a2ab4c6f627cd844a5f49971a16e03f88b"
+ },
+ {
+  "file": "bras/CR2_RIR_LS1_MP3_Dodecahedron.wav",
+  "kind": "copy",
+  "licence": "CC-BY-SA-4.0",
+  "source": "tests/data-local/bras/scenes/CR2 small room (seminar room)/RIRs/wav/CR2_RIR_LS1_MP3_Dodecahedron.wav",
+  "source_sha256": "b78e0ed15b0678c8a696ef5f8f78a4b0896defb509f33f7336c8680a81f239c4",
+  "channels": null,
+  "bytes": 617480,
+  "sha256": "b78e0ed15b0678c8a696ef5f8f78a4b0896defb509f33f7336c8680a81f239c4"
+ },
+ {
+  "file": "bras/CR2_RIR_LS1_MP4_Dodecahedron.wav",
+  "kind": "copy",
+  "licence": "CC-BY-SA-4.0",
+  "source": "tests/data-local/bras/scenes/CR2 small room (seminar room)/RIRs/wav/CR2_RIR_LS1_MP4_Dodecahedron.wav",
+  "source_sha256": "52ace43828dda6f102d521dc1f4db67658a5b46e90b4928664c7dfb635b9c304",
+  "channels": null,
+  "bytes": 617480,
+  "sha256": "52ace43828dda6f102d521dc1f4db67658a5b46e90b4928664c7dfb635b9c304"
+ },
+ {
+  "file": "bras/CR2_RIR_LS1_MP5_Dodecahedron.wav",
+  "kind": "copy",
+  "licence": "CC-BY-SA-4.0",
+  "source": "tests/data-local/bras/scenes/CR2 small room (seminar room)/RIRs/wav/CR2_RIR_LS1_MP5_Dodecahedron.wav",
+  "source_sha256": "018632f093965ea8fbd1dcc8027eb9b38858b3724702ccbf0e61658c339c0360",
+  "channels": null,
+  "bytes": 617480,
+  "sha256": "018632f093965ea8fbd1dcc8027eb9b38858b3724702ccbf0e61658c339c0360"
+ },
+ {
+  "file": "bras/CR2_RIR_LS2_MP1_Dodecahedron.wav",
+  "kind": "copy",
+  "licence": "CC-BY-SA-4.0",
+  "source": "tests/data-local/bras/scenes/CR2 small room (seminar room)/RIRs/wav/CR2_RIR_LS2_MP1_Dodecahedron.wav",
+  "source_sha256": "90039db8ea791fd404bac37c34afc4662597d2e5fe3b9f7b6e9a0a20ec708970",
+  "channels": null,
+  "bytes": 617480,
+  "sha256": "90039db8ea791fd404bac37c34afc4662597d2e5fe3b9f7b6e9a0a20ec708970"
+ },
+ {
+  "file": "bras/CR2_RIR_LS2_MP2_Dodecahedron.wav",
+  "kind": "copy",
+  "licence": "CC-BY-SA-4.0",
+  "source": "tests/data-local/bras/scenes/CR2 small room (seminar room)/RIRs/wav/CR2_RIR_LS2_MP2_Dodecahedron.wav",
+  "source_sha256": "50e961daf8f24cc3ad28f714d7264e8812d5ed890b6808511105711b65debe75",
+  "channels": null,
+  "bytes": 617480,
+  "sha256": "50e961daf8f24cc3ad28f714d7264e8812d5ed890b6808511105711b65debe75"
+ },
+ {
+  "file": "bras/CR2_RIR_LS2_MP3_Dodecahedron.wav",
+  "kind": "copy",
+  "licence": "CC-BY-SA-4.0",
+  "source": "tests/data-local/bras/scenes/CR2 small room (seminar room)/RIRs/wav/CR2_RIR_LS2_MP3_Dodecahedron.wav",
+  "source_sha256": "0a094cc4e809e3e259e8ef090bea2044cef9a0ff9ca1c50e1ef220a999b11512",
+  "channels": null,
+  "bytes": 617480,
+  "sha256": "0a094cc4e809e3e259e8ef090bea2044cef9a0ff9ca1c50e1ef220a999b11512"
+ },
+ {
+  "file": "bras/CR2_RIR_LS2_MP4_Dodecahedron.wav",
+  "kind": "copy",
+  "licence": "CC-BY-SA-4.0",
+  "source": "tests/data-local/bras/scenes/CR2 small room (seminar room)/RIRs/wav/CR2_RIR_LS2_MP4_Dodecahedron.wav",
+  "source_sha256": "22de25be557686f763177da733d79307f9d959d7ffb9d952a730e2c7623c9c0c",
+  "channels": null,
+  "bytes": 617480,
+  "sha256": "22de25be557686f763177da733d79307f9d959d7ffb9d952a730e2c7623c9c0c"
+ },
+ {
+  "file": "bras/CR2_RIR_LS2_MP5_Dodecahedron.wav",
+  "kind": "copy",
+  "licence": "CC-BY-SA-4.0",
+  "source": "tests/data-local/bras/scenes/CR2 small room (seminar room)/RIRs/wav/CR2_RIR_LS2_MP5_Dodecahedron.wav",
+  "source_sha256": "ea589a9ad9ce40c532d872903ea1b14500fd6cde8b405a8c6f8c2e7abbdddd76",
+  "channels": null,
+  "bytes": 617480,
+  "sha256": "ea589a9ad9ce40c532d872903ea1b14500fd6cde8b405a8c6f8c2e7abbdddd76"
+ },
+ {
+  "file": "bras/LICENSE.md",
+  "kind": "licence-text",
+  "licence": "CC-BY-SA-4.0",
+  "bytes": 786,
+  "sha256": "8c455bbf4bc7893f180bd7ef81089ede87ff17857cb4dc375e71092ed9be0198"
+ },
+ {
+  "file": "bras/README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 7010,
+  "sha256": "a98ecd8a0311b0f986d7aecae3b5fa5fe53a7ce6a6456d248652b32ad000c6f1"
+ },
+ {
+  "file": "bras/expected.json",
+  "kind": "transcribed",
+  "licence": "CC-BY-SA-4.0",
+  "bytes": 8186,
+  "sha256": "f89ae162cf1b26413153d9c9e0783ec85ca6629d2dd1aaf33aef17d9bb567570"
+ },
+ {
+  "file": "bras/fetch.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 1992,
+  "sha256": "8fec7ecf152f04302f165a2f70636e66c48827137af32ac5a1e7cc50a66eab5b"
+ },
+ {
+  "file": "bras/make_extract.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 5293,
+  "sha256": "cf2860e5777783c33a79ef743b454b53e681745a076d51e829e369611bfc9633"
+ },
+ {
+  "file": "c4dm-isophonics/README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 2584,
+  "sha256": "754d8d833ff4b9a5a436f8092d3ec1c76142f51950842dca104e5c2346c46e8a"
+ },
+ {
+  "file": "c4dm-isophonics/fetch.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 1882,
+  "sha256": "5160fbae08812ae7880a2411344b250323d181811a73e9ba0d83c1cb2a7b37c7"
+ },
+ {
+  "file": "churchir/LICENSE.md",
+  "kind": "licence-text",
+  "licence": "CC-BY-4.0",
+  "bytes": 471,
+  "sha256": "933874ad7b7f45f6bfe06c1330696431eeaf0981c8ce4d5b86406317d9f17ca6"
+ },
+ {
+  "file": "churchir/README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 2874,
+  "sha256": "b06dac9d3a10a034818a3c767dc3803b93418f02a4c07fcb6b358e7b7c695582"
+ },
+ {
+  "file": "churchir/SL_MC_OMNI_1.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/churchir-cremona/OMNI/SL_MC_OMNI_1.wav",
+  "source_sha256": "9f6a337b37f6dcef17565ce660dce96787891696a9c309256d73f6314b4a7cb6",
+  "channels": null,
+  "bytes": 672044,
+  "sha256": "9f6a337b37f6dcef17565ce660dce96787891696a9c309256d73f6314b4a7cb6"
+ },
+ {
+  "file": "churchir/fetch.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 933,
+  "sha256": "f3f26a756e9cfece0c700d2e5465ebdd88d9029795ec4ea78c38987f895a2d01"
+ },
+ {
+  "file": "churchir/make_extract.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 1230,
+  "sha256": "ac6eafe93efcbdc1513d7f6582caf344db7ed220dbd8df31afec21b81175bb07"
+ },
+ {
+  "file": "derived/make_mit_hazards.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 1325,
+  "sha256": "86c1898a24b65c64022c510785a58d8b1afb59bca90820102a875cbbf01323f6"
+ },
+ {
+  "file": "derived/mit_hazards.json",
+  "kind": "derived",
+  "licence": "MIT",
+  "bytes": 1154,
+  "sha256": "6b44b893a45f6a968647747467adf1f7109dfdc6b667703ba26a2a47f930fa80"
+ },
+ {
+  "file": "detmold/LICENSE.md",
+  "kind": "licence-text",
+  "licence": "CC-BY-4.0",
+  "bytes": 467,
+  "sha256": "58a62ee338e94ffd7d306050f16971303aa92a9065efa63dee7f303b0b630d63"
+ },
+ {
+  "file": "detmold/README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 4022,
+  "sha256": "f6fb5797245df98d5963e02d461abfe0b4d446281db69e03093640e19629ff0c"
+ },
+ {
+  "file": "detmold/S2R10_dummyhead.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/detmold-srir/SetC_DenseKH_LSOrchestra/Data/DummyHead/S2R10.wav",
+  "source_sha256": "544f873e15c42e883422a6616500c0d219845f3353be621fba1e7680eb4fae33",
+  "channels": null,
+  "bytes": 576088,
+  "sha256": "544f873e15c42e883422a6616500c0d219845f3353be621fba1e7680eb4fae33"
+ },
+ {
+  "file": "detmold/S2R10_fig8.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/detmold-srir/SetC_DenseKH_LSOrchestra/Data/Fig8/S2R10.wav",
+  "source_sha256": "78038d74b78056c7e37345746f95f74409cca11ba639169d7b39d3881b08e06b",
+  "channels": null,
+  "bytes": 288080,
+  "sha256": "78038d74b78056c7e37345746f95f74409cca11ba639169d7b39d3881b08e06b"
+ },
+ {
+  "file": "detmold/S2R10_omni.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/detmold-srir/SetC_DenseKH_LSOrchestra/Data/Omni/S2R10.wav",
+  "source_sha256": "65a8ca2d0c60f7d366caaa6634caa183ef3a3375176b3ba7a9f12895b588bf2f",
+  "channels": null,
+  "bytes": 288080,
+  "sha256": "65a8ca2d0c60f7d366caaa6634caa183ef3a3375176b3ba7a9f12895b588bf2f"
+ },
+ {
+  "file": "detmold/fetch.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 973,
+  "sha256": "6e552b5f326ac9768475caca4c96ec6590e6061fbb898b5452482d03a5dd32ad"
+ },
+ {
+  "file": "detmold/make_extract.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 2056,
+  "sha256": "5ec6187bd7a28f4d8447da141442434d63b12c82f31e65abd15a57e33a3390ad"
+ },
+ {
+  "file": "ely-lady-chapel/README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 2480,
+  "sha256": "d227857a54d44669a238817857def748b901041d68f0a35341476435b36f5a5a"
+ },
+ {
+  "file": "ely-lady-chapel/fetch.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 1561,
+  "sha256": "e294ea1229f02848be73be6763cf2a0cfbe446110c69770c943a49b49054b70c"
+ },
+ {
+  "file": "make_snapshots.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 1347,
+  "sha256": "fcb6ead701d94582e7755cec409cbc544fafae332055930b2d8289dea72e22a3"
+ },
+ {
+  "file": "mit-ir-survey/README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 3316,
+  "sha256": "d470dc34a8e7faaf9245094845ba8905d3a64648abe64b4e217421e8b7d42650"
+ },
+ {
+  "file": "mit-ir-survey/fetch.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 2150,
+  "sha256": "157a85a9d3cb35c1f09887552f8ad9b60f704f0b69d36f3f3e9d9bb68197ecbf"
+ },
+ {
+  "file": "openair/LICENSE.md",
+  "kind": "licence-text",
+  "licence": "CC-BY-4.0",
+  "bytes": 623,
+  "sha256": "8e8a98fe019e016f5ad7c268e60f372aaedfcff1884b1386333e936cf9a634a8"
+ },
+ {
+  "file": "openair/README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 6600,
+  "sha256": "cf44052716201175e5eed21110f38875966caba1980c0c70c6011f911fa0cb97"
+ },
+ {
+  "file": "openair/creswell-crags/6_r_pinholemouth_s_pinholepath.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/openair/extracted/creswell-crags/creswell-crags/creswell-crags/b-format/6_r_pinholemouth_s_pinholepath.wav",
+  "source_sha256": "cf7fd03bd2f2d62c93453930bcbfb5d3d2815e3bc224921a31cff2852f4af676",
+  "channels": null,
+  "tier": "B",
+  "bytes": 766780,
+  "sha256": "cf7fd03bd2f2d62c93453930bcbfb5d3d2815e3bc224921a31cff2852f4af676"
+ },
+ {
+  "file": "openair/fetch.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 1882,
+  "sha256": "bf15865f874216841eff57b8c0846859389b7a65e87b4e438c435aafba1966ad"
+ },
+ {
+  "file": "openair/make_extract.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 3987,
+  "sha256": "0dbd5aa51d2ee5dff339dcbd57c0312ec4519580f406a8af1b8802e1729ff3ac"
+ },
+ {
+  "file": "openair/pl001/PL001F2_W.wav",
+  "kind": "extract",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/openair/extracted/PL001/PL001-UoY/PL001-UoY/PL001-bformat/IR_EigenmikePL001F2_processed_Bformat.wav",
+  "source_sha256": "4f2d04ddf1048133b0c1abcea5ec669ce58ac16a35e6aa44c7e6667055f8e758",
+  "channels": [
+   0
+  ],
+  "tier": "A",
+  "bytes": 432048,
+  "sha256": "f6c309eb67536ce09b617a43001a5abd4c71f1d4bbccf012782a4bace89c3730"
+ },
+ {
+  "file": "openair/terrys-factory-warehouse/terrys_warehouse_omni.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/openair/extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/mono/terrys_warehouse_omni.wav",
+  "source_sha256": "2c0f61619e8a66ffa526f6b27bf76773e5896fe43d7408c413abf3a6f7b42cf0",
+  "channels": null,
+  "tier": "B",
+  "bytes": 3264586,
+  "sha256": "2c0f61619e8a66ffa526f6b27bf76773e5896fe43d7408c413abf3a6f7b42cf0"
+ },
+ {
+  "file": "openair/theatre41/C02_W.wav",
+  "kind": "extract",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/openair/extracted/Theatre41/Theatre41/Individual_IR_Takes/theatre41_C02_bformatIR_48k.wav",
+  "source_sha256": "a42ab7497c651b0a9187ff5b733e0d5ed0f529f2dfe47643ce4ab569f0f17646",
+  "channels": [
+   0
+  ],
+  "tier": "A",
+  "bytes": 720044,
+  "sha256": "dbd58b3081137d965cb9c49096fa8ec63ba384cd40f7ea445434d8f96e69176a"
+ },
+ {
+  "file": "openair/theatre41/Sweep_20_to_20000_48000.wav",
+  "kind": "copy",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/openair/extracted/Theatre41/Theatre41/ESS_20_20000/Sweep_20_to_20000_48000.wav",
+  "source_sha256": "1a96a05839865532b2d5ec7dd2e81bda943f1d70d0eefde17a7fa64925983bc9",
+  "channels": null,
+  "tier": "A",
+  "bytes": 3052844,
+  "sha256": "1a96a05839865532b2d5ec7dd2e81bda943f1d70d0eefde17a7fa64925983bc9"
+ },
+ {
+  "file": "openair/theatre41/houseCenter02_W.wav",
+  "kind": "extract",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/openair/extracted/Theatre41/Theatre41/Room_Sweeps/theatre41_bformat_houseCenter02.wav",
+  "source_sha256": "3379d674e1352a62f91f6bf030bb5347e9fecf52ace6c2c7f4f53cd1b29a1d28",
+  "channels": [
+   0
+  ],
+  "tier": "A",
+  "bytes": 2744640,
+  "sha256": "34d5c37b13d82674c4f580bb42bd95a7cb0b001cf8169ef773e0526456fb6d0a"
+ },
+ {
+  "file": "openair-local/README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 3695,
+  "sha256": "0efb22bcb2df9901fecd2c171107225a414a7b79ff627a5267077366eca05e43"
+ },
+ {
+  "file": "openair-local/fetch.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 3224,
+  "sha256": "3d3653ceba1a50a36565a2c0b5f0f0fccc736a0d4a38274f0fc72f2ba170979e"
+ },
+ {
+  "file": "pori-concert-hall/README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 7071,
+  "sha256": "bc1c8af14bc78ebcf4758a4ead1a446f3ab8a95feffce2c5f1882a2b118a67f3"
+ },
+ {
+  "file": "pori-concert-hall/expected.json",
+  "kind": "transcribed",
+  "licence": "facts",
+  "bytes": 8794,
+  "sha256": "eca847a514785ff2f263fd708556c70c73de11a4a2422a94a5b02c70001ea04a"
+ },
+ {
+  "file": "pori-concert-hall/fetch.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 5528,
+  "sha256": "ec90d9d71385c3f1e253efe12c898c426a7f3c0be0cf7ca78c4888962dd581e6"
+ },
+ {
+  "file": "pori-concert-hall-extra/README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 4367,
+  "sha256": "f3f9a62401660067d4d9e777f9e804d8318147a83247113b59aef64b3df5fe58"
+ },
+ {
+  "file": "pori-concert-hall-extra/fetch.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 4392,
+  "sha256": "634e75841add7426f489d8034bd11cbb685a95c79489527252c9a058656c995d"
+ },
+ {
+  "file": "rirdata.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 25214,
+  "sha256": "e9065b714032bb91d7ff235a9ff4c5c837ee847aa240baa0883ed2fb58a01cca"
+ },
+ {
+  "file": "snapshots.json",
+  "kind": "snapshot",
+  "licence": "MIT",
+  "bytes": 28866,
+  "sha256": "39d090947f4e73f464ce408a170a913250666e1fbb7b68985ffdd323bf1f8df0"
+ },
+ {
+  "file": "stnicholas/LICENSE.txt",
+  "kind": "licence-text",
+  "licence": "CC-BY-4.0",
+  "bytes": 780,
+  "sha256": "819330daec31cb0ecad71d2d305bd6276e1286af59472daa71f3792318216848"
+ },
+ {
+  "file": "stnicholas/README.md",
+  "kind": "readme",
+  "licence": "MIT",
+  "bytes": 5383,
+  "sha256": "cdd6dcaa309c9e5b270b0f57177e489591926e2ec89f4b1468fdc57b2feb4afc"
+ },
+ {
+  "file": "stnicholas/S1-Do_R17_W.wav",
+  "kind": "extract",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/st-nicholas-aachen-rir/Nikolauskapelle_Source1_BRIR/S1-Do_R17.wav",
+  "source_sha256": "0f91332dc07f69edd25fbb94998f75da659261035433979809b43a019016b2a7",
+  "channels": [
+   0
+  ],
+  "bytes": 1920058,
+  "sha256": "4c23038816042c57436a6f5435b29ffa050c16ca06ed7628d54453d1b1c093c8"
+ },
+ {
+  "file": "stnicholas/S1-Do_R1_Y.wav",
+  "kind": "extract",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/st-nicholas-aachen-rir/Nikolauskapelle_Source1_BRIR/S1-Do_R1.wav",
+  "source_sha256": "3b235d106febae979de60d2efa74bd830565570efe122f664670d3687635c06a",
+  "channels": [
+   2
+  ],
+  "bytes": 1920058,
+  "sha256": "865a66e0dfe5cc2a2e8ca6b60edf94272de42201209feceec3b2cb1b4c5f40dd"
+ },
+ {
+  "file": "stnicholas/S3-Do_R7_WY.wav",
+  "kind": "extract",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/st-nicholas-aachen-rir/Nikolauskapelle_Source3_BRIR/S3-Do_R7.wav",
+  "source_sha256": "43929c24f6f61fe7bbcc24c6415415e5c092a544ef0661568ae41f3619a56962",
+  "channels": [
+   0,
+   2
+  ],
+  "bytes": 2304058,
+  "sha256": "001e453ebb9a79ba37013ec3a740c5da478625f68329a7d26f262287e170eb64"
+ },
+ {
+  "file": "stnicholas/expected.json",
+  "kind": "transcribed",
+  "licence": "CC-BY-4.0",
+  "bytes": 55029,
+  "sha256": "5bcb1a8ec96755959e945a6a8b556d3b40a5c8bb58e35995fed6611574d10de5"
+ },
+ {
+  "file": "stnicholas/fetch.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 1255,
+  "sha256": "f36ca735e31c803e9398db038d90f64776cdd72f279fb0b421a5f45739c45676"
+ },
+ {
+  "file": "stnicholas/make_extract.py",
+  "kind": "script",
+  "licence": "MIT",
+  "bytes": 7005,
+  "sha256": "f6790a9060ed4b7e1a4684ec31478403a90fb691087d581c42062a683ae91f79"
+ }
+]

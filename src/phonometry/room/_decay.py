@@ -926,7 +926,7 @@ def _meets_background(
     sound does (:func:`_sound_parts`; for no longer, it is one arrival),
     only once the decay of the record has met its
     noise: ``after``, where the 5.3.3 line of its broadband response does
-    (:attr:`Verdict.meets`). A record sounds again only after that
+    (:attr:`Verdict.meeting`). A record sounds again only after that
     (:func:`record_verdict`); a band of it can, with a sound the broadband
     response does not show over its own background, and what sounds there
     is no part of the decay of the band. A band that meets its background
@@ -1173,7 +1173,7 @@ class Verdict:
         that stretch (:func:`_decay_line`); NaN where it offers none, where
         the line it offers is what an arrival rings after another one, or
         where none was read.
-    :ivar meets: Seconds from the direct sound at which that line meets the
+    :ivar meeting: Seconds from the direct sound at which that line meets the
         noise, or at which the stretch ends where it offers none; NaN where
         no stretch was read as the decay, or where the record holds no noise
         before its sound (:attr:`Onset.snr`) and so no background a decay
@@ -1193,7 +1193,7 @@ class Verdict:
     stops: float = math.nan
     decay_over_noise: float = 0.0
     decay_slope: float = math.nan
-    meets: float = math.nan
+    meeting: float = math.nan
 
     @property
     def kind(self) -> _VerdictKind:
@@ -2519,7 +2519,7 @@ def record_verdict(
         resumes=later[0].start / fs if later else math.nan,
         lacking=lacking,
         stops=stops,
-        meets=t1 / fs if math.isfinite(onset.snr) else math.nan,
+        meeting=t1 / fs if math.isfinite(onset.snr) else math.nan,
     )
 
 
@@ -2646,8 +2646,8 @@ def integrate(
     del running
     after = (
         None
-        if verdict is None or math.isnan(verdict.meets)
-        else (start if origin is None else origin) - start + round(verdict.meets * fs)
+        if verdict is None or math.isnan(verdict.meeting)
+        else (start if origin is None else origin) - start + round(verdict.meeting * fs)
     )
     noise = _background_after_decay(
         segment[: stop - start], smoothed, window, fs, tail, noise, after

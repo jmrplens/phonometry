@@ -529,7 +529,13 @@ def impulse_response(
         as a fraction of the peak spectral energy
         :math:`\max(\lvert X \rvert^2)` (spectral
         method only). Guards against amplifying noise where the sweep has
-        little energy, e.g. outside its frequency range (B.5). Default 1e-6.
+        little energy, e.g. outside its frequency range (B.5). Default 1e-6,
+        which still lets a frequency the sweep left empty rise by up to
+        :math:`1/(2\sqrt{\text{reg}})` (54 dB) over the strongest one: the
+        noise below the start of the sweep stays in the broadband tail.
+        Filter the response to the swept band, or use ``method="farina"``,
+        before reading its broadband start, noise floor or tail; the octave
+        and one-third-octave bands inside the sweep are not affected.
     :param length: Number of samples of the causal IR to return. Defaults to
         ``len(recorded)``. Ignored when ``return_full`` is True.
     :param return_full: If True, return the full deconvolution sequence

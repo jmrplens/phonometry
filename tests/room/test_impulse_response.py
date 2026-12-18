@@ -474,13 +474,20 @@ def test_impulse_response_asarray_matches_untrimmed_math() -> None:
 
 
 def test_room_parameters_accepts_result_object() -> None:
-    """room_parameters(result, fs) must work exactly like room_parameters(arr, fs)."""
-    rec, sweep = _synthetic_recording()
-    ir = room.impulse_response(rec, sweep, FS)
+    """room_parameters(result, fs) must work exactly like room_parameters(arr, fs).
+
+    Of a system that decays, noise falling 60 dB in 0.2 s: the two impulses
+    of the other tests are separate arrivals, which read no decay time.
+    """
+    sweep = room.sweep_signal(FS, 20.0, 20000.0, 1.0)
+    t = np.arange(FS // 2) / FS
+    system = np.random.default_rng(3).standard_normal(t.size) * 10.0 ** (-3.0 * t / 0.2)
+    ir = room.impulse_response(signal.fftconvolve(sweep, system), sweep, FS)
     from_result = room.room_parameters(ir, FS, limits=None)
     from_array = room.room_parameters(np.asarray(ir), FS, limits=None)
-    assert np.allclose(from_result.edt, from_array.edt, equal_nan=True)
-    assert np.allclose(from_result.t30, from_array.t30, equal_nan=True)
+    assert from_result.t30 == pytest.approx(0.2, rel=0.02)
+    assert np.array_equal(from_result.edt, from_array.edt)
+    assert np.array_equal(from_result.t30, from_array.t30)
 
 
 def test_mls_result_metadata() -> None:

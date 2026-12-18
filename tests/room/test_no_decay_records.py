@@ -1518,14 +1518,55 @@ def stretches(
     return parts, smoothed, segment, window
 
 
-def is_direct_sound(power: np.ndarray, noise: float, decay_t60: float) -> bool:
-    """Whether the one stretch of ``power`` is the direct sound of a decay of ``decay_t60``."""
-    (part,), smoothed, _, window = stretches(power, noise)
+def read_stretches(x: np.ndarray) -> tuple[list[Any], np.ndarray, float, int, Any]:
+    """The stretches of the broadband response of a record, as its verdict reads them.
+
+    With the smoothed squared response they were read from, its noise power,
+    the samples of its window and the octave at 1 kHz of the record.
+    """
+    xs = x[: _decay.live_length(x)]
+    onset = _decay.broadband_onset(xs, FS)
+    held = xs - _decay.background_offset(xs, FS, onset)
+    power = held[onset.index :] ** 2
+    tail = power.size // 10
+    noise = float(np.mean(power[-tail:]))
+    window = round(_decay.MIN_SMOOTH_S * FS)
+    running = np.concatenate((np.cumsum(power[::-1])[::-1], [0.0]))
+    smoothed = (running[:-window] - running[window:]) / window
+    parts = _decay._sound_parts(smoothed, power, window, FS, noise, power.size - tail)
+    return parts, smoothed, noise, window, _decay._MidOctave(held, FS, onset, window)
+
+
+def over_a_floor(wave: np.ndarray, floor: float) -> np.ndarray:
+    """``wave`` after the pre-roll and before half a second, in noise of power ``floor``."""
+    x = np.concatenate([np.zeros(PRE), wave, np.zeros(FS // 2)])
+    return x + white(x.size, floor, 3)
+
+
+def first_stretch(x: np.ndarray) -> tuple[float, bool, bool]:
+    """What the direct sound test reads of the first stretch of a record.
+
+    How far its 5.3.3 line passes under its maximum, in dB, whether it holds
+    arrivals alone in the octave at 1 kHz, and whether it is a direct sound.
+    """
+    parts, smoothed, noise, window, octave = read_stretches(x)
+    part = parts[0]
     line = _decay._decay_line(smoothed[: part.stop], window, FS, noise, first=part.peak)
     assert line is not None
-    return _decay._is_direct_sound(
-        part, line, (-60.0 / decay_t60, 0.0), smoothed, FS, window
+    top = 10.0 * math.log10(float(smoothed[part.peak]))
+    under = top - (line[1] + line[0] * (part.peak + 0.5 * window) / FS)
+    return (
+        under,
+        _decay._arrivals_in_the_octave(part, FS, window, octave),
+        _decay._is_direct_sound(part, line, smoothed, FS, window, octave),
     )
+
+
+def rung(power: float, t60: float, frequency: float) -> np.ndarray:
+    """One sample of 1, then a ring at ``frequency`` of mean ``power`` falling 60 dB in ``t60``."""
+    n = np.arange(FS // 2)
+    ring = math.sqrt(2.0 * power) * np.exp(-A60 * n / FS / t60)
+    return np.concatenate([[1.0], ring * np.cos(2.0 * np.pi * frequency * n / FS)])
 
 
 def test_an_arrival_stands_over_the_line_of_what_it_rings() -> None:
@@ -1534,30 +1575,112 @@ def test_an_arrival_stands_over_the_line_of_what_it_rings() -> None:
     An arrival of energy 1 whose ring starts at a power a and falls 60 dB
     in T holds 1 + a S in the window at its maximum and a S once the window
     has left it, S the sum of the ring over the window: its line passes
-    10 lg((1 + a S)/(a S)) under its maximum, 11.9 dB for a = 0.001 and
-    T = 20 ms. It is the direct sound of a decay over twice as slow, 45 ms
-    or 1 s, and of none of 35 ms. A decay falls along its line from its
-    maximum, whatever its rate against the later one; so does a response
-    whose direct sound holds what its tail holds.
+    10 lg((1 + a S)/(a S)) under its maximum, 11.8 dB for a = 0.001 and
+    T = 20 ms. A decay falls along its line from its maximum, T = 20 ms as
+    T = 0.3 s, and is never a direct sound; so does a response whose direct
+    sound holds what its tail holds.
     """
-    n = np.arange(FS // 4)
-    rate = 2.0 * A60 / FS / 0.020
-    ring = 1e-3 * np.exp(-rate * n)
-    rung = ring.copy()
-    rung[0] = 1.0
     window = round(_decay.MIN_SMOOTH_S * FS)
-    held = float(np.sum(ring[:window]))
-    assert 10.0 * math.log10((1.0 + held) / held) == pytest.approx(11.9, abs=0.1)
-    assert is_direct_sound(rung, 1e-9, 1.0)
-    assert is_direct_sound(rung, 1e-9, 0.045)
-    assert not is_direct_sound(rung, 1e-9, 0.035)
+    rate = 2.0 * A60 / FS / 0.020
+    held = float(np.sum(1e-3 * np.exp(-rate * np.arange(window))))
+    closed = 10.0 * math.log10((1.0 + held) / held)
+    assert closed == pytest.approx(11.8, abs=0.1)
+    under, _, direct = first_stretch(over_a_floor(rung(1e-3, 0.020, 16000.0), 1e-9))
+    assert under == pytest.approx(closed, abs=0.1)
+    assert direct
+    n = np.arange(FS // 2)
     for t60 in (0.020, 0.3):
-        decay = np.exp(-2.0 * A60 * n / FS / t60)
-        assert not is_direct_sound(decay, 1e-9, 10.0 * t60)
-    tail = np.exp(-2.0 * A60 * n / FS / 0.3)
-    with_direct = tail.copy()
-    with_direct[0] += float(np.sum(tail))
-    assert not is_direct_sound(with_direct, 1e-9, 3.0)
+        decay = white(n.size, 1.0, 5) * np.exp(-A60 * n / FS / t60)
+        under, _, direct = first_stretch(over_a_floor(decay, 1e-9))
+        assert under < 1.0
+        assert not direct
+    under, _, direct = first_stretch(over_a_floor(direct_and_tail(0.0), 1e-9))
+    assert under == pytest.approx(5.8, abs=0.5)
+    assert not direct
+
+
+def direct_and_tail(dr_db: float) -> np.ndarray:
+    """One sample of 1, then noise falling 60 dB in 0.3 s that holds 10^(-dr/10)."""
+    n = np.arange(FS // 2)
+    tail = white(n.size, 1.0, 6) * np.exp(-A60 * n / FS / 0.3)
+    tail *= math.sqrt(10.0 ** (-dr_db / 10.0) / float(np.sum(tail * tail)))
+    return np.concatenate([[1.0], tail])
+
+
+@pytest.mark.parametrize(("dr_db", "under_db"), [(10.0, 14.6), (20.0, 24.5)])
+def test_a_strong_direct_sound_before_its_reverberation_is_no_arrival_alone(
+    dr_db: float, under_db: float
+) -> None:
+    """A room decays in the octave at 1 kHz, however strong its direct sound.
+
+    A direct sound that holds 10 or 100 times what the reverberation of
+    T = 0.3 s after it holds stands 14.6 dB and 24.5 dB over the line of
+    that reverberation, as an arrival stands over what it rings; but the
+    reverberation falls in the octave at 1 kHz as in every band, where what
+    a chain rings at 40 Hz or at 16 kHz does not reach. The stretch is a
+    response of its own, and what follows it once it has met its background
+    is a later sound.
+    """
+    under, arrivals, direct = first_stretch(over_a_floor(direct_and_tail(dr_db), 1e-9))
+    assert under == pytest.approx(under_db, abs=0.5)
+    assert not arrivals
+    assert not direct
+
+
+@pytest.mark.parametrize(
+    ("power", "t60", "frequency"), [(1e-3, 0.020, 16000.0), (1e-4, 0.072, 40.0)]
+)
+def test_what_a_chain_rings_stays_out_of_the_octave_at_1_khz(
+    power: float, t60: float, frequency: float
+) -> None:
+    """An arrival that rings at an edge of the chain is an arrival at 1 kHz.
+
+    A ring at 16 kHz that falls 60 dB in 20 ms, or one at 40 Hz that falls
+    them in 72 ms as the fourth order rings there, 30 dB or 40 dB under the
+    arrival: in the octave at 1 kHz the stretch is one arrival, which stops
+    within the window, and it is a direct sound.
+    """
+    under, arrivals, direct = first_stretch(
+        over_a_floor(rung(power, t60, frequency), 1e-9)
+    )
+    assert under > 10.0
+    assert arrivals
+    assert direct
+
+
+def test_an_octave_too_low_over_its_noise_tells_no_direct_sound() -> None:
+    """Under 25 dB over its own noise the octave at 1 kHz shows no decay.
+
+    The arrival that rings at 16 kHz, over a background 60 dB under it and
+    then 50 dB under it: the octave stands 33 dB and then 23 dB over its
+    noise in the window of the arrival. Under 25 dB a decay would have no
+    room to show there, the question cannot be answered, and the stretch is
+    taken for no direct sound.
+    """
+    under, arrivals, direct = first_stretch(
+        over_a_floor(rung(1e-3, 0.020, 16000.0), 1e-6)
+    )
+    assert under > 10.0
+    assert arrivals
+    assert direct
+    under, arrivals, direct = first_stretch(
+        over_a_floor(rung(1e-3, 0.020, 16000.0), 1e-5)
+    )
+    assert under > 10.0
+    assert not arrivals
+    assert not direct
+
+
+def test_a_sample_rate_without_the_octave_at_1_khz_tells_no_direct_sound() -> None:
+    """Under 2828 Hz a record does not hold the octave at 1 kHz.
+
+    Its upper edge, 1414 Hz, lies over half the sample rate: the band is
+    not there to ask, and no stretch is taken for a direct sound.
+    """
+    samples = np.random.default_rng(1).standard_normal(4000)
+    onset = _decay.Onset(10, 10, math.inf)
+    assert _decay._MidOctave(samples, 2000.0, onset, 20).response() is None
+    assert _decay._MidOctave(samples, 3000.0, onset, 30).response() is not None
 
 
 @pytest.mark.parametrize("floor_db", [-80.0, -90.0])
@@ -1568,21 +1691,16 @@ def test_a_direct_sound_rings_at_the_rate_of_its_chain(floor_db: float) -> None:
     2 pi f sin(pi/(2 n)) from the imaginary axis, so what it rings falls
     60 dB in 3 ln(10) over that: 72 ms for the fourth order at 40 Hz. The
     5.3.3 line of the direct sound of a hall measured through it has that
-    rate to within a tenth, over 13 times that of a tail of T = 1 s.
+    rate to within a tenth, over 13 times that of a tail of T = 1 s, and
+    the stretch is the direct sound of that tail: an arrival alone in the
+    octave at 1 kHz.
     """
     closed = A60 / (2.0 * math.pi * CHAIN_LOW * math.sin(math.pi / (2.0 * CHAIN_ORDER)))
     assert closed == pytest.approx(0.0718, abs=0.0001)
-    x = measured_like(1.0, 80.0, floor_db)
-    xs = x[: _decay.live_length(x)]
-    onset = _decay.broadband_onset(xs, FS)
-    power = (xs[onset.index :] - _decay.background_offset(xs, FS, onset)) ** 2
-    noise = float(np.mean(power[-power.size // 10 :]))
-    window = round(_decay.MIN_SMOOTH_S * FS)
-    running = np.concatenate((np.cumsum(power[::-1])[::-1], [0.0]))
-    smoothed = (running[:-window] - running[window:]) / window
-    direct, tail = _decay._sound_parts(
-        smoothed, power, window, FS, noise, power.size - power.size // 10
+    parts, smoothed, noise, window, octave = read_stretches(
+        measured_like(1.0, 80.0, floor_db)
     )
+    direct, tail = parts
     lines = [
         _decay._decay_line(smoothed[: part.stop], window, FS, noise, first=part.peak)
         for part in (direct, tail)
@@ -1592,7 +1710,200 @@ def test_a_direct_sound_rings_at_the_rate_of_its_chain(floor_db: float) -> None:
     assert -60.0 / lines[0][0] == pytest.approx(closed, rel=0.10)
     assert -60.0 / lines[1][0] == pytest.approx(1.0, rel=0.05)
     assert direct.stop < tail.start
-    assert _decay._is_direct_sound(direct, lines[0], lines[1], smoothed, FS, window)
+    assert _decay._is_direct_sound(direct, lines[0], smoothed, FS, window, octave)
+    assert not _decay._is_direct_sound(tail, lines[1], smoothed, FS, window, octave)
+
+
+#: The high-pass filters of three interfaces, with the low-pass at 20 kHz
+#: each is measured through: cut-off in Hz, order, and the seconds in which
+#: what it rings falls 60 dB.
+INTERFACES = [(20.0, 8, 0.282), (10.0, 4, 0.287), (5.0, 2, 0.311)]
+
+
+def through_an_interface(x: np.ndarray, low: float, order: int) -> np.ndarray:
+    """``x`` through a band-pass from ``low`` to 20 kHz, after 0.1 s of zeros."""
+    sos = signal.butter(order, [low, 20000.0], "band", fs=FS, output="sos")
+    return np.concatenate([np.zeros(round(0.1 * FS)), signal.sosfilt(sos, x)])
+
+
+@pytest.mark.parametrize("interface", INTERFACES, ids=str)
+@pytest.mark.parametrize("gap_ms", [150.0, 200.0, 300.0])
+@pytest.mark.parametrize("dr_db", [0.0, 10.0])
+def test_a_direct_sound_that_rings_up_to_the_reflections_is_one_response(
+    interface: tuple[float, int, float],
+    gap_ms: float,
+    dr_db: float,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The high-pass filter of an interface rings as slowly as a small room decays.
+
+    A Butterworth high-pass of order n at f rings 60 dB down in
+    3 ln(10)/(2 pi f sin(pi/(2 n))): 0.28 s for the eighth order at 20 Hz,
+    0.29 s for the fourth at 10 Hz and 0.31 s for the second at 5 Hz. A
+    response of T = 0.5 s measured through one, 150 ms to 300 ms after its
+    direct sound and over a background 90 dB down, reads as one decay, as
+    without the reading of its broadband response. What the direct sound
+    rings does not fall twice as fast as the room, and with 150 ms or
+    200 ms it does not meet the background before the reverberation
+    arrives: the stretch that holds the three is divided where it rises
+    10 dB, the direct sound is set aside as an arrival alone in the octave
+    at 1 kHz, and the line is that of the reverberation, 120 dB a second.
+    Before, a line through the three fell 19 dB to 49 dB a second and
+    still stood 15 dB to 19 dB over the noise where the stretch ended, and
+    the record read as a decay that stops.
+    """
+    low, order, rings = interface
+    closed = A60 / (2.0 * math.pi * low * math.sin(math.pi / (2.0 * order)))
+    assert closed == pytest.approx(rings, abs=0.001)
+    y = response(t60=0.5, seconds=2.5, dr_db=dr_db, gap_ms=gap_ms, seed=round(gap_ms))
+    x = with_floor(through_an_interface(y, low, order), -90.0, seed=21)
+    xs = x[: _decay.live_length(x)]
+    onset = _decay.broadband_onset(xs, FS)
+    verdict = _decay.record_verdict(
+        xs, FS, onset, _decay.background_offset(xs, FS, onset)
+    )
+    assert verdict.kind == "decay"
+    assert verdict.decay_slope == pytest.approx(-120.0, rel=0.03)
+    result, advisories = analysed(x, OCTAVES)
+    for cause in (STEADY, ARRIVALS, RESOUNDS, STOPPED):
+        assert not said(advisories, cause), advisories
+    without_the_verdict(monkeypatch)
+    as_one_decay, _ = analysed(x, OCTAVES)
+    assert_same(result, as_one_decay)
+
+
+def strong_then_slow(
+    t60: float, dr_db: float, later_db: float, *, band_pass: bool
+) -> np.ndarray:
+    """A response with a strong direct sound, then T = 1 s once it has met its background.
+
+    The response falls 60 dB in ``t60`` and its direct sound holds ``dr_db``
+    over its reverberation; 0.3 s after those 60 dB a decay of noise of
+    T = 1 s starts, its peak ``later_db`` over that of the response. Over a
+    background 90 dB under the direct sound, through the band-pass of the
+    chain or not.
+    """
+    first = response(
+        t60=t60, seconds=1.2 * t60 + 0.05, dr_db=dr_db, gap_ms=3.0, seed=61
+    )[PRE:]
+    t = np.arange(round(2.0 * FS)) / FS
+    slow = white(t.size, 1.0, 71) * np.exp(-A60 * t / 1.0)
+    peak = float(np.max(np.abs(first))) * 10.0 ** (later_db / 20.0)
+    x = train(first, [(0.0, 1.0)], t60 + 2.9) + train(
+        slow / np.max(np.abs(slow)) * peak, [(t60 + 0.3, 1.0)], t60 + 2.9
+    )
+    if band_pass:
+        x = through_the_chain(x)
+    return x + white(x.size, 1e-9, 19)
+
+
+@pytest.mark.parametrize(("t60", "dr_db"), [(0.2, 10.0), (0.4, 6.0), (0.6, 20.0)])
+@pytest.mark.parametrize("later_db", [0.0, 10.0])
+@pytest.mark.parametrize("band_pass", [False, True])
+def test_a_response_with_a_strong_direct_sound_is_no_direct_sound_of_a_later_one(
+    t60: float, dr_db: float, later_db: float, *, band_pass: bool
+) -> None:
+    """A response close to its source, then a slower sound: the record sounds again.
+
+    Close to the source of a small room the direct sound holds 4 to 100
+    times what the reverberation does, and stands 10 dB or more over what
+    follows it within the window from a ratio of 6 dB at T = 0.4 s. Its
+    line passes that far under its maximum, as the line of what an arrival
+    rings does, and falls over twice as fast as a later decay of T = 1 s:
+    while the direct sound was told by those two, the later decay was read
+    as the response, T20 1.00 s for a room of 0.4 s, with an early decay
+    time of 3 s to 15 s, flagged valid. In the octave at 1 kHz the
+    reverberation falls for longer than the window, and the response is a
+    decay of its own.
+    """
+    x = strong_then_slow(t60, dr_db, later_db, band_pass=band_pass)
+    for analysis in (OCTAVES, BROADBAND):
+        result, advisories = analysed(x, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, RESOUNDS), advisories
+
+
+def hall_then(kind: str, low: float, order: int, gap_ms: float) -> np.ndarray:
+    """A hall of T = 0.5 s through an interface, then a second sound.
+
+    0.2 s after the reverberation has fallen 78 dB: the same hall 10 dB
+    louder, or a decay of noise of T = 1 s as loud as it. Over a background
+    90 dB under the direct sound.
+    """
+    first = response(
+        t60=0.5, seconds=0.7 + gap_ms * 1e-3, dr_db=0.0, gap_ms=gap_ms, seed=5
+    )[PRE:]
+    lag = first.size / FS + 0.2
+    if kind == "same":
+        second, gain = first, 10.0**0.5
+    else:
+        t = np.arange(round(2.0 * FS)) / FS
+        second = white(t.size, 1.0, 71) * np.exp(-A60 * t / 1.0)
+        gain = float(np.max(np.abs(first)) / np.max(np.abs(second)))
+    seconds = lag + second.size / FS + 0.8
+    x = train(first, [(0.0, 1.0)], seconds) + train(second, [(lag, gain)], seconds)
+    y = through_an_interface(x, low, order)
+    return y + white(y.size, float(np.max(y * y)) * 1e-9 / gain**2, 19)
+
+
+@pytest.mark.parametrize("kind", ["same", "slow"])
+@pytest.mark.parametrize("gap_ms", [150.0, 200.0])
+def test_a_sound_after_a_hall_through_an_interface_sounds_again(
+    kind: str, gap_ms: float
+) -> None:
+    """A hall whose direct sound rings up to its reverberation, then another sound.
+
+    Through the eighth order at 20 Hz the direct sound, what it rings and
+    the reverberation of T = 0.5 s lie in one stretch, and a line through
+    the three falls 60 dB in 2 s: it met the noise over a second after the
+    reverberation had, so that a sound which started in between was taken
+    for part of the response, and the same hall 10 dB louder read as the
+    decay, or as a decay that stops. With the direct sound set aside the
+    line is that of the reverberation, and the record sounds again.
+    """
+    x = hall_then(kind, 20.0, 8, gap_ms)
+    for analysis in (OCTAVES, BROADBAND):
+        result, advisories = analysed(x, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, RESOUNDS), advisories
+
+
+def clicks_through_the_chain(
+    period_ms: float, held_ms: float, seed: int, floor_db: float
+) -> np.ndarray:
+    """Clicks of 0.5 to 1.5 every ``period_ms`` for ``held_ms``, through the chain."""
+    heights = np.random.default_rng(seed)
+    x = np.zeros(PRE + round(2.0 * FS))
+    for k in range(int(held_ms // period_ms) + 1):
+        x[PRE + round(k * period_ms * 1e-3 * FS)] = heights.uniform(0.5, 1.5)
+    return with_floor(through_the_chain(x), floor_db, seed=31)
+
+
+@pytest.mark.parametrize(
+    ("period_ms", "held_ms"), [(60.0, 300.0), (60.0, 120.0), (15.0, 120.0)]
+)
+@pytest.mark.parametrize("seed", [3, 4])
+@pytest.mark.parametrize("floor_db", [-60.0, -80.0])
+def test_arrivals_that_ring_through_the_chain_are_no_decay(
+    period_ms: float, held_ms: float, seed: int, floor_db: float
+) -> None:
+    """Clicks heard through a measuring chain are a train, and their rings no decay.
+
+    Each click rings 60 dB down in 72 ms at the 40 Hz edge of the chain, for
+    longer than the window, so that no stretch of the train is an arrival
+    by its fall, and each is the direct sound of the next by the test that
+    tells the direct sound of a hall. The last of them is no decay for
+    that: it is itself an arrival with what it rings, after another one, and
+    a direct sound is that of a decay. The record holds arrivals and no
+    decay. Read as one decay, three clicks 60 ms apart over a background
+    80 dB down gave a broadband early decay time of 3.9 s and T20 of 11 ms,
+    flagged valid.
+    """
+    x = clicks_through_the_chain(period_ms, held_ms, seed, floor_db)
+    for analysis in (OCTAVES, BROADBAND):
+        result, advisories = analysed(x, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, ARRIVALS), advisories
 
 
 def test_a_silence_inside_the_first_10_db_is_no_part_of_a_steady_sound() -> None:
@@ -1855,38 +2166,123 @@ def test_the_strength_of_a_gated_decay_is_that_of_the_decay(depth_db: float) -> 
     np.testing.assert_allclose(strength.strength, reference.strength, atol=0.01)
 
 
+def exact_impulses(arrivals: list[tuple[int, float]]) -> np.ndarray:
+    """Impulses at ``(sample, height)`` of a system, deconvolved from a sweep."""
+    sweep = room.sweep_signal(FS, 20.0, 20000.0, 1.0)
+    system = np.zeros(FS)
+    for sample, height in arrivals:
+        system[sample] = height
+    recorded = signal.fftconvolve(sweep, system)
+    return np.asarray(room.impulse_response(recorded, sweep, FS))
+
+
+def exact_pair() -> np.ndarray:
+    """Two impulses, 1.0 and 0.4, 39.6 ms apart, deconvolved from a sweep."""
+    return exact_impulses([(100, 1.0), (2000, 0.4)])
+
+
+def test_a_numerically_exact_pair_reads_no_decay_time() -> None:
+    """Two impulses deconvolved from a sweep with no noise are arrivals.
+
+    Band-limited to 20 Hz to 20 kHz by the sweep, the impulses leave
+    -27.4 dB of the energy between the two arrivals and -35.9 dB after the
+    second within 20 samples, a fall no threshold of digital silence
+    reaches: the pair is one stretch, and read as one decay it gave
+    broadband EDT 14.48 s, T20 11.59 s and T30 2.08 s, flagged valid. The
+    stretch rises 10 dB at the second impulse; the first is an arrival
+    alone in the octave at 1 kHz, with what the band limits ring after it,
+    and so is the second: an arrival after another one, and no decay.
+    """
+    ir = exact_pair()
+    for analysis in (OCTAVES, BROADBAND):
+        result, advisories = analysed(ir, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, ARRIVALS), advisories
+
+
 # ---------------------------------------------------------------------------
 # What the analysis cannot tell
 # ---------------------------------------------------------------------------
 
 
-def exact_pair() -> np.ndarray:
-    """Two impulses, 1.0 and 0.4, 39.6 ms apart, deconvolved from a sweep."""
-    sweep = room.sweep_signal(FS, 20.0, 20000.0, 1.0)
-    system = np.zeros(FS)
-    system[100] = 1.0
-    system[2000] = 0.4
-    recorded = signal.fftconvolve(sweep, system)
-    return np.asarray(room.impulse_response(recorded, sweep, FS))
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Known limit. Three impulses of 1.0, 0.4 and 0.3, 39.6 ms and 62.5 ms "
+        "apart, deconvolved with no noise read broadband EDT 20.87 s, T20 "
+        "0.962 s and T30 0.933 s, flagged valid: the three are set aside as "
+        "arrivals, and what the deconvolution leaves after the third, 150 dB "
+        "under them and 96 dB over where the record ends, falls like a decay. "
+        "Over a background 80 dB or 120 dB under the peak they are read as "
+        "arrivals."
+    ),
+)
+def test_numerically_exact_impulses_read_no_decay_time() -> None:
+    ir = exact_impulses([(100, 1.0), (2000, 0.4), (5000, 0.3)])
+    for analysis in (OCTAVES, BROADBAND):
+        result, _ = analysed(ir, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+
+
+def low_reverberation_then_slow() -> np.ndarray:
+    """A direct sound, T = 0.4 s under 250 Hz 10 dB under it, then T = 1 s as loud.
+
+    The slower decay starts 0.3 s after the first has fallen 60 dB, over a
+    background 70 dB under the direct sound.
+    """
+    n = round(0.48 * FS)
+    sos = signal.butter(4, 250.0, "low", fs=FS, output="sos")
+    low = signal.sosfilt(
+        sos, white(n, 1.0, 61) * np.exp(-A60 * np.arange(n) / FS / 0.4)
+    )
+    low *= math.sqrt(0.1 / float(np.sum(low * low)))
+    first = np.concatenate([[1.0], np.zeros(143), low])
+    t = np.arange(round(2.0 * FS)) / FS
+    slow = white(t.size, 1.0, 71) * np.exp(-A60 * t / 1.0)
+    x = train(first, [(0.0, 1.0)], 3.3) + train(
+        slow / np.max(np.abs(slow)), [(0.7, 1.0)], 3.3
+    )
+    return x + white(x.size, 1e-7, 19)
 
 
 @pytest.mark.xfail(
     strict=True,
     reason=(
-        "Known limit. The pair deconvolved with no noise reads broadband EDT "
-        "14.48 s, T20 11.59 s and T30 2.08 s, flagged valid: the impulses, "
-        "band-limited to 20 Hz to 20 kHz by the sweep, leave -27.4 dB of the "
-        "energy between the two arrivals and -35.9 dB after the second within "
-        "20 samples, a fall no threshold of digital silence reaches and the "
-        "reading of the broadband response takes for a decay. With any real "
-        "background the pair is read as arrivals."
+        "Known limit: a response whose reverberation does not reach the "
+        "octave at 1 kHz over the noise of that octave is what a measuring "
+        "chain rings at its low edge, and its direct sound is taken for that "
+        "of a later sound. A direct sound, a reverberation of T = 0.4 s under "
+        "250 Hz that holds a tenth of its energy and, 0.3 s after that has "
+        "fallen 60 dB, a decay of T = 1 s as loud, over a background 70 dB "
+        "down, read broadband EDT 10.3 s, T20 1.00 s and T30 1.00 s, flagged "
+        "valid. Over a background 90 dB down the octave holds the skirt of "
+        "that reverberation, and the record sounds again."
     ),
 )
-def test_a_numerically_exact_pair_reads_decay_times() -> None:
-    ir = exact_pair()
-    for analysis in (OCTAVES, BROADBAND):
-        result, _ = analysed(ir, analysis)
-        assert np.all(np.isnan(decay_times(result)))
+def test_a_reverberation_under_the_octave_at_1_khz_is_no_ring() -> None:
+    result, _ = analysed(low_reverberation_then_slow(), BROADBAND)
+    assert np.all(np.isnan(decay_times(result)))
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Known limit, of a class: clicks heard through a measuring chain 30 ms "
+        "apart or closer, over a background 80 dB or more under them. The "
+        "octave filter rings before each click, run backwards, and over such a "
+        "background that fills the octave at 1 kHz between the clicks, which "
+        "are then no arrivals alone there: 53 of 240 trains of clicks every "
+        "7 ms to 60 ms, held 50 ms to 300 ms, through four chains, read decay "
+        "times flagged valid, none of those 60 ms apart and one over a "
+        "background 60 dB down. Clicks every 15 ms held 0.3 s through the "
+        "40 Hz to 16 kHz band-pass, over a background 90 dB down, read "
+        "broadband EDT 1.97 s, T20 0.305 s and T30 0.303 s."
+    ),
+)
+def test_clicks_through_the_chain_over_a_low_background_are_no_decay() -> None:
+    x = clicks_through_the_chain(15.0, 300.0, 3, -90.0)
+    result, _ = analysed(x, BROADBAND)
+    assert np.all(np.isnan(decay_times(result)))
 
 
 def held_image_response() -> np.ndarray:
@@ -1971,22 +2367,18 @@ def fast_then_slow(later_db: float) -> np.ndarray:
     return with_floor(first + later, -80.0)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Known limit: a response whose direct sound stands 10 dB or more over "
-        "what follows it in the window, followed once it has met its "
-        "background by a sound that falls over twice as slowly, is not told "
-        "from the direct sound of that sound, as a hall with a long gap "
-        "gives it. T = 0.15 s with its direct sound 10 dB over its tail, then "
-        "0.5 s later a decay of T = 1 s 10 dB louder, reads broadband EDT "
-        "7.6 s, T20 1.00 s and T30 1.01 s, flagged valid; with the later "
-        "decay 10 dB weaker, EDT 0.61 s and T20 5.5 s."
-    ),
-)
 @pytest.mark.parametrize("later_db", [10.0, -10.0])
 def test_a_fast_response_before_a_slower_sound_reads_no_decay_time(
     later_db: float,
 ) -> None:
-    result, _ = analysed(fast_then_slow(later_db), BROADBAND)
+    """T = 0.15 s with a strong direct sound, then T = 1 s: no decay time.
+
+    While a direct sound was told by the rate of its line, twice that of
+    the decay after it, this response was the direct sound of the slower
+    decay: with that decay 10 dB louder the record read broadband EDT 7.6 s,
+    T20 1.00 s and T30 1.01 s, flagged valid, and with it 10 dB weaker EDT
+    0.61 s and T20 5.5 s.
+    """
+    result, advisories = analysed(fast_then_slow(later_db), BROADBAND)
     assert np.all(np.isnan(decay_times(result)))
+    assert said(advisories, RESOUNDS), advisories

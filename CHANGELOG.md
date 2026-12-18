@@ -205,9 +205,10 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
 - **The documentation says what three functions leave to the caller.** `stoi`
   compares its two signals sample by sample and does not align them: on noise
   modulated at 4 Hz, a delay of 10 ms and nothing else takes 1.0 to 0.78, so
-  speech convolved with a room response is advanced to its direct sound first. `impulse_response_delay`
-  without a reference gives the strongest arrival, which in a room may be a
-  reflection, and its page shows how to find the start of the direct sound. The
+  speech convolved with a room response is advanced to its direct sound
+  first. `impulse_response_delay` without a reference gives the strongest
+  arrival, which in a room may be a reflection, and its page shows how to find
+  the start of the direct sound. The
   spectral division of `impulse_response` leaves, at its default
   `regularization`, the noise below the start of the sweep in the broadband
   tail, 56 dB above the Farina filter in the example of its page, while the

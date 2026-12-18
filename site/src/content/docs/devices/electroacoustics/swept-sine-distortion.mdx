@@ -188,10 +188,16 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
   says how much of the response each window keeps: a 3 ms response that
   starts 42 ms into a 4096-sample window keeps 0.7 ms, and $H_1$ and the THD
   move with nothing else to show it. A reflection stronger than the direct
-  sound leaves the start at the direct sound, unless a higher order puts that
-  reflection within half a window of it, where nothing tells the two apart:
-  the record is then refused, and a shorter `ir_length` narrows that half
-  window.
+  sound leaves the start at the direct sound while it comes less than the
+  advance of $H_2$, $L \ln 2$, less half a window after it: for a 2 s sweep
+  from 20 Hz to 20 kHz read with five orders, 0.179 s with `"farina"` and
+  0.187 s with `"synchronized"`. A later reflection is read as the start and
+  the record is refused, because before it the window of $H_1$ may hold a
+  harmonic image of that reflection, which nothing tells from the direct
+  sound. A longer sweep moves the limit later, by $\ln 2 / \ln(f_2/f_1)$ of
+  each added second (0.1 s for that band, so a 4 s sweep takes a reflection
+  at 0.3 s), and a shorter `ir_length` moves it by the half window it gives
+  up.
 
 Two failure modes are silent rather than obvious. The method assumes the system
 does not change during the sweep, so a running fan, a person moving, a warming

@@ -603,10 +603,14 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   quarter of the window an `electroacoustics.SweptSineWarning` says how much is
   kept. A 3 ms response 42 ms late keeps 0.7 ms in a window of 4096 samples,
   and its H1 and THD moved with nothing to show it. A reflection stronger than
-  the direct sound leaves the start at the direct sound, however late it
-  comes, unless a higher order puts that reflection within half a window of
-  the direct sound, where nothing tells the two apart. A silent record is
-  refused too.
+  the direct sound leaves the start at the direct sound while it comes less
+  than the second-order advance less half a window after it: for a 2 s sweep
+  from 20 Hz to 20 kHz read with five orders, 0.179 s with `"farina"` and
+  0.187 s with `"synchronized"`. A later one is read as the start and the record
+  is refused, since nothing in the window of H1 then tells the direct sound
+  from a harmonic image: a longer sweep moves that limit later, 0.1 s for
+  each added second of that sweep, and a shorter `ir_length` by the half
+  window it gives up. A silent record is refused too.
 
 ## [4.1.0] - 2026-12-12
 

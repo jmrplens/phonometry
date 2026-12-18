@@ -1,0 +1,396 @@
+{
+ "scene": "CR2 small room (seminar room)",
+ "averaged": "arithmetic mean of the ten dodecahedron responses (ita_mean)",
+ "EDT": {
+  "80": {
+   "value": 1.2093,
+   "cell": "Evaluation_CR2_EDT.txt, column 1"
+  },
+  "100": {
+   "value": 1.2722,
+   "cell": "Evaluation_CR2_EDT.txt, column 2"
+  },
+  "125": {
+   "value": 1.5007,
+   "cell": "Evaluation_CR2_EDT.txt, column 3"
+  },
+  "155": {
+   "value": 1.1836,
+   "cell": "Evaluation_CR2_EDT.txt, column 4"
+  },
+  "200": {
+   "value": 1.5029,
+   "cell": "Evaluation_CR2_EDT.txt, column 5"
+  },
+  "250": {
+   "value": 1.3057,
+   "cell": "Evaluation_CR2_EDT.txt, column 6"
+  },
+  "315": {
+   "value": 1.5766,
+   "cell": "Evaluation_CR2_EDT.txt, column 7"
+  },
+  "400": {
+   "value": 1.9778,
+   "cell": "Evaluation_CR2_EDT.txt, column 8"
+  },
+  "500": {
+   "value": 2.0175,
+   "cell": "Evaluation_CR2_EDT.txt, column 9"
+  },
+  "630": {
+   "value": 1.9882,
+   "cell": "Evaluation_CR2_EDT.txt, column 10"
+  },
+  "800": {
+   "value": 1.8397,
+   "cell": "Evaluation_CR2_EDT.txt, column 11"
+  },
+  "1000": {
+   "value": 1.9189,
+   "cell": "Evaluation_CR2_EDT.txt, column 12"
+  },
+  "1250": {
+   "value": 1.9904,
+   "cell": "Evaluation_CR2_EDT.txt, column 13"
+  },
+  "1600": {
+   "value": 1.9425,
+   "cell": "Evaluation_CR2_EDT.txt, column 14"
+  },
+  "2000": {
+   "value": 1.7578,
+   "cell": "Evaluation_CR2_EDT.txt, column 15"
+  },
+  "2500": {
+   "value": 1.6231,
+   "cell": "Evaluation_CR2_EDT.txt, column 16"
+  },
+  "3150": {
+   "value": 1.6019,
+   "cell": "Evaluation_CR2_EDT.txt, column 17"
+  },
+  "4000": {
+   "value": 1.6485,
+   "cell": "Evaluation_CR2_EDT.txt, column 18"
+  },
+  "5000": {
+   "value": 1.5138,
+   "cell": "Evaluation_CR2_EDT.txt, column 19"
+  },
+  "6350": {
+   "value": 1.2392,
+   "cell": "Evaluation_CR2_EDT.txt, column 20"
+  },
+  "8000": {
+   "value": 0.90154,
+   "cell": "Evaluation_CR2_EDT.txt, column 21"
+  },
+  "10000": {
+   "value": 0.68367,
+   "cell": "Evaluation_CR2_EDT.txt, column 22"
+  },
+  "12500": {
+   "value": 0.48537,
+   "cell": "Evaluation_CR2_EDT.txt, column 23"
+  },
+  "16000": {
+   "value": 0.36055,
+   "cell": "Evaluation_CR2_EDT.txt, column 24"
+  }
+ },
+ "T20": {
+  "80": {
+   "value": 1.2656,
+   "cell": "Evaluation_CR2_T20.txt, column 1"
+  },
+  "100": {
+   "value": 1.322,
+   "cell": "Evaluation_CR2_T20.txt, column 2"
+  },
+  "125": {
+   "value": 1.4532,
+   "cell": "Evaluation_CR2_T20.txt, column 3"
+  },
+  "155": {
+   "value": 1.258,
+   "cell": "Evaluation_CR2_T20.txt, column 4"
+  },
+  "200": {
+   "value": 1.3287,
+   "cell": "Evaluation_CR2_T20.txt, column 5"
+  },
+  "250": {
+   "value": 1.3453,
+   "cell": "Evaluation_CR2_T20.txt, column 6"
+  },
+  "315": {
+   "value": 1.8664,
+   "cell": "Evaluation_CR2_T20.txt, column 7"
+  },
+  "400": {
+   "value": 1.9412,
+   "cell": "Evaluation_CR2_T20.txt, column 8"
+  },
+  "500": {
+   "value": 2.0182,
+   "cell": "Evaluation_CR2_T20.txt, column 9"
+  },
+  "630": {
+   "value": 2.031,
+   "cell": "Evaluation_CR2_T20.txt, column 10"
+  },
+  "800": {
+   "value": 1.9085,
+   "cell": "Evaluation_CR2_T20.txt, column 11"
+  },
+  "1000": {
+   "value": 1.9338,
+   "cell": "Evaluation_CR2_T20.txt, column 12"
+  },
+  "1250": {
+   "value": 1.9893,
+   "cell": "Evaluation_CR2_T20.txt, column 13"
+  },
+  "1600": {
+   "value": 1.9301,
+   "cell": "Evaluation_CR2_T20.txt, column 14"
+  },
+  "2000": {
+   "value": 1.7148,
+   "cell": "Evaluation_CR2_T20.txt, column 15"
+  },
+  "2500": {
+   "value": 1.6364,
+   "cell": "Evaluation_CR2_T20.txt, column 16"
+  },
+  "3150": {
+   "value": 1.5946,
+   "cell": "Evaluation_CR2_T20.txt, column 17"
+  },
+  "4000": {
+   "value": 1.6044,
+   "cell": "Evaluation_CR2_T20.txt, column 18"
+  },
+  "5000": {
+   "value": 1.4792,
+   "cell": "Evaluation_CR2_T20.txt, column 19"
+  },
+  "6350": {
+   "value": 1.2125,
+   "cell": "Evaluation_CR2_T20.txt, column 20"
+  },
+  "8000": {
+   "value": 0.92425,
+   "cell": "Evaluation_CR2_T20.txt, column 21"
+  },
+  "10000": {
+   "value": 0.6797,
+   "cell": "Evaluation_CR2_T20.txt, column 22"
+  },
+  "12500": {
+   "value": 0.49075,
+   "cell": "Evaluation_CR2_T20.txt, column 23"
+  },
+  "16000": {
+   "value": 0.36937,
+   "cell": "Evaluation_CR2_T20.txt, column 24"
+  }
+ },
+ "C80": {
+  "80": {
+   "value": 1.5969,
+   "cell": "Evaluation_CR2_C80.txt, column 1"
+  },
+  "100": {
+   "value": 1.826,
+   "cell": "Evaluation_CR2_C80.txt, column 2"
+  },
+  "125": {
+   "value": 0.55142,
+   "cell": "Evaluation_CR2_C80.txt, column 3"
+  },
+  "155": {
+   "value": 1.6458,
+   "cell": "Evaluation_CR2_C80.txt, column 4"
+  },
+  "200": {
+   "value": 1.4285,
+   "cell": "Evaluation_CR2_C80.txt, column 5"
+  },
+  "250": {
+   "value": 0.90201,
+   "cell": "Evaluation_CR2_C80.txt, column 6"
+  },
+  "315": {
+   "value": 0.53905,
+   "cell": "Evaluation_CR2_C80.txt, column 7"
+  },
+  "400": {
+   "value": -0.67341,
+   "cell": "Evaluation_CR2_C80.txt, column 8"
+  },
+  "500": {
+   "value": -1.8622,
+   "cell": "Evaluation_CR2_C80.txt, column 9"
+  },
+  "630": {
+   "value": -1.4425,
+   "cell": "Evaluation_CR2_C80.txt, column 10"
+  },
+  "800": {
+   "value": -0.9406,
+   "cell": "Evaluation_CR2_C80.txt, column 11"
+  },
+  "1000": {
+   "value": -0.60611,
+   "cell": "Evaluation_CR2_C80.txt, column 12"
+  },
+  "1250": {
+   "value": -1.5337,
+   "cell": "Evaluation_CR2_C80.txt, column 13"
+  },
+  "1600": {
+   "value": -1.0557,
+   "cell": "Evaluation_CR2_C80.txt, column 14"
+  },
+  "2000": {
+   "value": -0.48322,
+   "cell": "Evaluation_CR2_C80.txt, column 15"
+  },
+  "2500": {
+   "value": 0.57679,
+   "cell": "Evaluation_CR2_C80.txt, column 16"
+  },
+  "3150": {
+   "value": 0.037849,
+   "cell": "Evaluation_CR2_C80.txt, column 17"
+  },
+  "4000": {
+   "value": 0.16436,
+   "cell": "Evaluation_CR2_C80.txt, column 18"
+  },
+  "5000": {
+   "value": 0.037928,
+   "cell": "Evaluation_CR2_C80.txt, column 19"
+  },
+  "6350": {
+   "value": 1.4921,
+   "cell": "Evaluation_CR2_C80.txt, column 20"
+  },
+  "8000": {
+   "value": 3.7986,
+   "cell": "Evaluation_CR2_C80.txt, column 21"
+  },
+  "10000": {
+   "value": 6.3677,
+   "cell": "Evaluation_CR2_C80.txt, column 22"
+  },
+  "12500": {
+   "value": 9.6746,
+   "cell": "Evaluation_CR2_C80.txt, column 23"
+  },
+  "16000": {
+   "value": 13.038,
+   "cell": "Evaluation_CR2_C80.txt, column 24"
+  }
+ },
+ "D50": {
+  "80": {
+   "value": 44.157,
+   "cell": "Evaluation_CR2_D50.txt, column 1"
+  },
+  "100": {
+   "value": 35.853,
+   "cell": "Evaluation_CR2_D50.txt, column 2"
+  },
+  "125": {
+   "value": 29.545,
+   "cell": "Evaluation_CR2_D50.txt, column 3"
+  },
+  "155": {
+   "value": 41.429,
+   "cell": "Evaluation_CR2_D50.txt, column 4"
+  },
+  "200": {
+   "value": 42.531,
+   "cell": "Evaluation_CR2_D50.txt, column 5"
+  },
+  "250": {
+   "value": 39.37,
+   "cell": "Evaluation_CR2_D50.txt, column 6"
+  },
+  "315": {
+   "value": 39.978,
+   "cell": "Evaluation_CR2_D50.txt, column 7"
+  },
+  "400": {
+   "value": 34.569,
+   "cell": "Evaluation_CR2_D50.txt, column 8"
+  },
+  "500": {
+   "value": 27.807,
+   "cell": "Evaluation_CR2_D50.txt, column 9"
+  },
+  "630": {
+   "value": 28.454,
+   "cell": "Evaluation_CR2_D50.txt, column 10"
+  },
+  "800": {
+   "value": 31.208,
+   "cell": "Evaluation_CR2_D50.txt, column 11"
+  },
+  "1000": {
+   "value": 32.095,
+   "cell": "Evaluation_CR2_D50.txt, column 12"
+  },
+  "1250": {
+   "value": 26.999,
+   "cell": "Evaluation_CR2_D50.txt, column 13"
+  },
+  "1600": {
+   "value": 31.649,
+   "cell": "Evaluation_CR2_D50.txt, column 14"
+  },
+  "2000": {
+   "value": 35.59,
+   "cell": "Evaluation_CR2_D50.txt, column 15"
+  },
+  "2500": {
+   "value": 38.275,
+   "cell": "Evaluation_CR2_D50.txt, column 16"
+  },
+  "3150": {
+   "value": 35.519,
+   "cell": "Evaluation_CR2_D50.txt, column 17"
+  },
+  "4000": {
+   "value": 36.641,
+   "cell": "Evaluation_CR2_D50.txt, column 18"
+  },
+  "5000": {
+   "value": 35.32,
+   "cell": "Evaluation_CR2_D50.txt, column 19"
+  },
+  "6350": {
+   "value": 42.431,
+   "cell": "Evaluation_CR2_D50.txt, column 20"
+  },
+  "8000": {
+   "value": 54.373,
+   "cell": "Evaluation_CR2_D50.txt, column 21"
+  },
+  "10000": {
+   "value": 65.766,
+   "cell": "Evaluation_CR2_D50.txt, column 22"
+  },
+  "12500": {
+   "value": 76.204,
+   "cell": "Evaluation_CR2_D50.txt, column 23"
+  },
+  "16000": {
+   "value": 85.15,
+   "cell": "Evaluation_CR2_D50.txt, column 24"
+  }
+ }
+}

@@ -213,6 +213,45 @@ def test_a_rumble_in_the_background_is_not_the_noise_of_a_high_band() -> None:
     assert level == pytest.approx(expected, abs=0.06)
 
 
+def test_a_hum_before_the_sound_is_not_the_noise_of_a_band_above_it() -> None:
+    """A band is asked its background through a taper, not a square cut.
+
+    A 23 Hz hum of amplitude 0.08 runs from 50 ms before a direct sound of 1
+    to the end of a window laid 0.5 s after it over the decay of
+    :func:`two_slope`, and one second of zeros follows. The stretch before
+    the sound, cut square, put in the 500 Hz octave a share of the hum near
+    the level that octave decays to at the window, and the end of the window
+    passed for the background of the band. The hum stands 29 dB under the
+    peak, so the start of the direct sound is said to be uncertain; it is
+    found on its sample all the same. Measured with four phases of the hum:
+    4.2.0 before this change read L_E 2.44 dB to 2.60 dB low in that octave
+    and C80 10.4 dB to 12.0 dB, where the samples hold 0.9 dB to 1.0 dB;
+    with the taper, L_E within 0.05 dB and C80 within 0.03 dB of the sums of
+    this module.
+    """
+    rng = np.random.default_rng(0)
+    pre = round(0.05 * FS)
+    t = np.arange(round(0.5 * FS)) / FS
+    envelope = np.sqrt(10.0 ** (-6.0 * t / 0.1) + 10.0**-1.5 * 10.0 ** (-6.0 * t / 4.6))
+    record = np.r_[np.zeros(pre), rng.standard_normal(t.size) * envelope]
+    record[pre] += 1.0
+    n = np.arange(record.size)
+    record += 0.08 * np.sin(2.0 * np.pi * 23.0 * n / FS + 1.0)
+    x = np.r_[record, np.zeros(FS)]
+    with pytest.warns(room.AuditoriumWarning, match="could not be told"):
+        level = room.sound_pressure_exposure_level(x, FS, limits=LIMITS)
+    start, split = pre - 48, pre + round(0.08 * FS)
+    expected = 10.0 * np.log10(band_energy(x[start:]) / P0_SQUARED)
+    assert level == pytest.approx(expected, abs=0.1)
+    with (
+        pytest.warns(room.RoomAcousticsWarning, match="could not be told"),
+        pytest.warns(room.RoomAcousticsWarning, match="digital silence"),
+    ):
+        result = room.room_parameters(x, FS, limits=LIMITS)
+    c80 = 10.0 * np.log10(band_energy(x[start:split]) / band_energy(x[split:]))
+    assert result.c80 == pytest.approx(c80, abs=0.1)
+
+
 def test_a_zero_the_sound_rounds_to_is_not_digital_silence() -> None:
     """A record that ends on a sample at zero still ends in its sound.
 

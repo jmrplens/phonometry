@@ -266,8 +266,10 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   that background, and any other band holds the energy of its samples in
   C50, C80, D50, Ts and the auditorium measures, as it did in 4.1.0; the
   decay times keep their truncation. A record trimmed at its direct sound,
-  padded with zeros and ending in noise 20 dB under the direct sound of a
-  1.5 s decay keeps that noise, about 1 dB of exposure level.
+  padded with zeros and ending in noise less than 30 dB under its decay
+  keeps the noise of the whole record: with the noise 20 dB under the direct
+  sound, about 1 dB of exposure level for 3 s of a 1.5 s decay, 2 dB for
+  6 s, and 2 dB to 5 dB for 2 s to 6 s of a 0.5 s decay.
 - **`decay_curve` of a band starts before the direct sound.** With the
   time-reversed analysis the curve starts six times the reciprocal of the
   bandwidth before the start of the direct sound, and its 0 dB is the whole

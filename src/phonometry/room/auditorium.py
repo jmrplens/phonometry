@@ -1387,9 +1387,10 @@ def early_lateral_energy_fraction(
     towards Y, it is :math:`-\sin\theta\,X + \cos\theta\,Y`, which is Y
     alone for a source on the X axis. Y alone picks up the direct sound of
     a source off that axis, with a gain of :math:`\sin\theta`. The
-    azimuth can be read from the direct sound itself, as the direction of
-    the intensity of its first millisecond,
-    :math:`\theta = \operatorname{atan2}(\sum W Y, \sum W X)`. Passed
+    azimuth can be read from the direct sound itself, as the direction its
+    first millisecond arrives from, read from the products of W with X and
+    Y, :math:`\theta = \operatorname{atan2}(\sum W Y, \sum W X)` (the
+    acoustic intensity points the other way). Passed
     as they are recorded, W and the lateral channel read
     :math:`J_\mathrm{LF}` twice its value and :math:`J_\mathrm{LFC}`
     :math:`\sqrt{2}` times it in FuMa, three times and :math:`\sqrt{3}`

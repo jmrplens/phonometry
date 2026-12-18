@@ -1577,7 +1577,9 @@ def _meets_its_background(
     direct sound the two are compared: the record must end in it
     (:func:`ends_in_its_background`), and so must the band, the noise read
     at its end no more than :data:`_BACKGROUND_OVER_TAIL_DB` above the mean
-    power the band holds of the samples before the sound. The band is asked
+    power the band holds of the samples before the sound, read through a
+    Hann taper so that their square ends add no energy from outside the
+    band. The band is asked
     apart because the rumble of a background can stand over a decay in the
     broadband response and nowhere near it in the 2 kHz octave. A record
     that holds no background before its sound has nothing to compare with,
@@ -1605,7 +1607,11 @@ def _meets_its_background(
         return True
     # Zeros put before the record hold no background and would dilute it.
     before = centred[int(np.argmax(exactly_nonzero(x))) : stop]
-    background = float(window_energy(before, fs, bank, index)) * fs / before.size
+    # A stretch cut square puts in the band the rumble from outside it: a
+    # Hann taper keeps the band to what the background holds there.
+    taper = np.hanning(before.size)
+    background = float(window_energy(before * taper, fs, bank, index)) * fs
+    background /= float(np.sum(taper * taper))
     margin = 10.0 ** (_BACKGROUND_OVER_TAIL_DB / 10.0)
     return bool(integration.noise_used <= margin * background)
 

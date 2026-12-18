@@ -315,9 +315,10 @@ source: with the source at azimuth $\theta$, counted from X
 towards Y, it is $-\sin\theta\,X + \cos\theta\,Y$, which is Y
 alone for a source on the X axis. Y alone picks up the direct sound of
 a source off that axis, with a gain of $\sin\theta$. The
-azimuth can be read from the direct sound itself, as the direction of
-the intensity of its first millisecond,
-$\theta = \operatorname{atan2}(\sum W Y, \sum W X)$. Passed
+azimuth can be read from the direct sound itself, as the direction its
+first millisecond arrives from, read from the products of W with X and
+Y, $\theta = \operatorname{atan2}(\sum W Y, \sum W X)$ (the
+acoustic intensity points the other way). Passed
 as they are recorded, W and the lateral channel read
 $J_\mathrm{LF}$ twice its value and $J_\mathrm{LFC}$
 $\sqrt{2}$ times it in FuMa, three times and $\sqrt{3}$

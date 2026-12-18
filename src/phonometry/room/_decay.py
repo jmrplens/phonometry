@@ -2681,11 +2681,12 @@ def integrate(
     )
     if kind in {"steady", "resounds"} or (kind == "arrivals" and line is None):
         level = math.inf if verdict is None else verdict.level
+        resume = None
         if verdict is not None and kind == "resounds":
             resume = (start if origin is None else origin) + round(verdict.time * fs)
             if not _decays_before(smoothed, window, fs, noise, resume - start):
                 level = math.inf
-        return _held_integration(
+        held = _held_integration(
             q,
             fs,
             start=start,
@@ -2697,6 +2698,12 @@ def integrate(
             dynamic_range=dynamic_range,
             level=level,
         )
+        if resume is None or not 0 <= resume - start < held.energy.size:
+            return held
+        # The later sound of the record holds its own share of each band:
+        # no decay time is read within 10 dB of what the band holds from it.
+        later = _ratio_db(float(held.energy[resume - start]), float(held.energy[0]))
+        return replace(held, truncation_level=max(level, later))
     cut = _Truncation(stop, seen=False, limited=False)
     if line is not None:
         cut = _truncate(

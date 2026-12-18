@@ -832,8 +832,8 @@ def numeric(
 
 #: The deviation of a closed form within machine rounding, as the report
 #: prints it in place of the digits, which are the CPU's and not the
-#: library's.
-EXACT_TEXT = "exact (machine rounding)"
+#: library's. One word: the row's basis already says it is machine rounding.
+EXACT_TEXT = "exact"
 
 
 def exact(

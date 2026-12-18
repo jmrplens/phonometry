@@ -351,9 +351,37 @@ const conformanceCheck = z
     }
   });
 
+/**
+ * One domain of the report: its anchor, its title, its tally and the topic of
+ * the site its rows are published under, one page per topic. The topics are
+ * the ids of src/data/topics.mjs, and scripts/check_conformance_vocabulary.py
+ * holds this list equal to the Python vocabulary and to that file.
+ */
+const conformanceDomain = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  topic: z.enum([
+    'signals',
+    'fluids',
+    'solids',
+    'io',
+    'perception',
+    'buildings',
+    'materials',
+    'vibration',
+    'environment',
+    'aircraft',
+    'underwater',
+    'devices',
+    'simulation',
+  ]),
+  checks: z.number().int(),
+  passing: z.number().int(),
+});
+
 export const conformanceSchema = z.object({
   /** Bumped only on a shape change a reader cannot ignore. */
-  schema: z.literal(5),
+  schema: z.literal(6),
   library: z.string().min(1),
   generator: z.string().min(1),
   counts: z.object({
@@ -378,14 +406,7 @@ export const conformanceSchema = z.object({
   }),
   /** The closed unit vocabulary every row's `unit` must come from. */
   units: z.array(z.string().min(1)),
-  domains: z.array(
-    z.object({
-      id: z.string().min(1),
-      title: z.string().min(1),
-      checks: z.number().int(),
-      passing: z.number().int(),
-    }),
-  ),
+  domains: z.array(conformanceDomain),
   panels: z.array(
     z.object({
       id: z.string().min(1),

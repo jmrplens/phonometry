@@ -50,6 +50,7 @@ from conformance.references import (
     work_kinds,
 )
 from conformance.registry import TIE_SLACK, Basis, Kind, Verdict, deviation_places
+from conformance.topics import DOMAIN_TOPICS, Topic
 from conformance.units import UNITS
 
 if TYPE_CHECKING:
@@ -146,6 +147,28 @@ def _type_problems(check: Mapping[str, Any]) -> list[str]:
                 f"{check['id']}.{outer}.{inner} is {type(value).__name__}, not "
                 "float. A numpy scalar passes every isinstance test and fails "
                 "json.dumps; coerce it in the check."
+            )
+    return problems
+
+
+def _domain_problems(document: Mapping[str, Any]) -> list[str]:
+    """Every domain names its topic, the one the registry's table gives it.
+
+    The topic decides which page of the site a domain's rows are published on,
+    so a domain without one, or with a word that is no topic, has no page.
+    """
+    problems = []
+    for domain in document["domains"]:
+        topic = domain.get("topic")
+        if topic is None:
+            problems.append(f"domain {domain['id']!r} names no topic.")
+        elif topic not in tuple(Topic):
+            problems.append(f"domain {domain['id']!r}.topic is {topic!r}.")
+        elif DOMAIN_TOPICS.get(domain["title"]) != topic:
+            problems.append(
+                f"domain {domain['id']!r}.topic is {topic!r}, but "
+                f"scripts/conformance/topics.py gives it "
+                f"{DOMAIN_TOPICS.get(domain['title'])!r}."
             )
     return problems
 
@@ -398,6 +421,7 @@ def validate(document: Mapping[str, Any]) -> list[str]:
     if nulls:
         return problems + nulls
     problems += _count_problems(document)
+    problems += _domain_problems(document)
     seen: set[str] = set()
     for check in document["checks"]:
         if check["id"] in seen:

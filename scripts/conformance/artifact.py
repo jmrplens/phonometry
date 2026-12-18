@@ -57,6 +57,7 @@ from .registry import (
     deviation_places,
 )
 from .shared import _FILTER_ARCHS, _filter_class, _weighting_deviation
+from .topics import topic_of, unused_titles
 from .units import UNITS
 
 if TYPE_CHECKING:
@@ -79,8 +80,9 @@ if TYPE_CHECKING:
 #: states the size of its bound and where it comes from, in English and in
 #: Spanish (``basis.bound``: ``value``, ``source``, ``source_es``), one without is
 #: judged at machine rounding of the operands' scale (``scale``) and its
-#: window says so (``range.exact``).
-SCHEMA = 5
+#: window says so (``range.exact``). Six since every domain names the topic of
+#: the documentation its rows are published under (``domains[].topic``).
+SCHEMA = 6
 
 #: Where the document is committed. Beside the Markdown it generates, in the
 #: directory the project already declares as the home of its numerical
@@ -462,7 +464,12 @@ def _check_fields(
 def _domain_documents(
     results: list[tuple[Check, Outcome]],
 ) -> list[dict[str, Any]]:
-    """The domains, in registration order, each owning its display title."""
+    """The domains, in registration order, each owning its display title.
+
+    :raises KeyError: If a domain has no topic in
+        :data:`~conformance.topics.DOMAIN_TOPICS`.
+    :raises ValueError: If that table names a title no check registers.
+    """
     order: list[str] = []
     for check, _ in results:
         if check.domain not in order:
@@ -474,10 +481,20 @@ def _domain_documents(
             {
                 "id": slug(title),
                 "title": title,
+                "topic": str(topic_of(title)),
                 "checks": len(rows),
                 "passing": sum(1 for outcome in rows if outcome.passed),
             }
         )
+    stale = unused_titles(order)
+    if stale:
+        msg = (
+            "DOMAIN_TOPICS in scripts/conformance/topics.py names domain(s) no "
+            "check registers: "
+            + ", ".join(repr(title) for title in stale)
+            + ". Delete the line, or rename it after the domain's new title."
+        )
+        raise ValueError(msg)
     return documents
 
 

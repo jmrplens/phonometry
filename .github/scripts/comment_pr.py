@@ -67,16 +67,16 @@ ARTIFACT = "docs/conformance.json"
 #: imported: this job has no pip step, and importing that module would pull the
 #: whole scientific stack in behind it. ``tests/test_comment_pr.py`` fails if
 #: the two ever disagree.
-SCHEMA = 5
+SCHEMA = 6
 
 #: The artefact shapes a base branch may carry that this script can still
 #: diff against. Four added the accepted range, the basis and the cell count
 #: of every check, and five the bound of a closed form, its operand scale and
-#: the exact window; neither changed what this comparison reads (the ids, the
-#: verdicts, the deviations and the citations), so a pull request that moves
-#: the shape on is still compared with its base rather than reported as
-#: totals only.
-BASE_SCHEMAS = (3, 4, SCHEMA)
+#: the exact window, and six the topic of every domain; none changed what this
+#: comparison reads (the ids, the verdicts, the deviations and the citations),
+#: so a pull request that moves the shape on is still compared with its base
+#: rather than reported as totals only.
+BASE_SCHEMAS = (3, 4, 5, SCHEMA)
 
 
 def parse_test_results(test_dir: str, ref: str) -> tuple[str, int, int]:
@@ -416,8 +416,8 @@ def conformance_section(
         "full precision before any rounding. A closed form whose computation "
         "has no error of method is judged at machine rounding, 32 times the "
         "spacing of doubles at the size of its operands: within it the range "
-        "is the closed-form value alone, the deviation reads exact (machine "
-        "rounding) and Used is blank. One with an error of method is judged at "
+        "is the closed-form value alone, the deviation reads exact and Used is "
+        "blank. One with an error of method is judged at "
         "the bound of that error, whose size and source the basis names, plus "
         "machine rounding. <b>Basis</b> says where the limit comes from.</sub>",
         "",

@@ -1,0 +1,70 @@
+---
+/**
+ * How to read a row of the conformance report: the bar drawn as the rows draw
+ * it, with what each mark means, one definition per column and, folded under
+ * them, the nine bases a limit can come from.
+ *
+ * Drawn with the rows' own bar (`.cb`, styled in Conformance.astro), so the
+ * legend cannot show a mark the rows do not. The words are
+ * src/lib/conformance-key.mjs, which the Markdown copies read too. Rendered
+ * inside the report's root by Conformance.astro alone, open on the index and
+ * folded at the top of each topic page; no page imports it, so it has no
+ * Markdown writer of its own.
+ */
+import { KEY } from '../lib/conformance-key.mjs';
+
+interface Props {
+	lang: 'en' | 'es';
+	/** Open on the index, folded on a topic page. */
+	open?: boolean;
+	/** The word each basis is printed with in the rows, by its name. */
+	bases: Record<string, string>;
+}
+const { lang, open = false, bases } = Astro.props;
+const key = KEY[lang];
+---
+
+<details class="conformance-key" open={open}>
+	<summary>{key.summary}</summary>
+	<div class="key-figures">
+		<figure>
+			<span class="cb" style="--v:62%"></span>
+			<figcaption>{key.figures.window}</figcaption>
+		</figure>
+		<figure>
+			<span class="cb cbe" style="--v:66%;--e:74%"></span>
+			<figcaption>{key.figures.worst}</figcaption>
+		</figure>
+		<figure>
+			<span class="cb cb1 cbl" style="--v:78%"></span>
+			<figcaption>{key.figures.bound}</figcaption>
+		</figure>
+		<figure>
+			<span class="cb hi" style="--v:98%"></span>
+			<figcaption>{key.figures.past}</figcaption>
+		</figure>
+	</div>
+	<dl class="key-columns">
+		{
+			key.columns.map((column) => (
+				<div>
+					<dt>{column.term}</dt>
+					<dd>{column.text}</dd>
+				</div>
+			))
+		}
+	</dl>
+	<details class="key-bases">
+		<summary>{key.basesSummary}</summary>
+		<dl>
+			{
+				Object.entries(key.bases).map(([name, text]) => (
+					<div>
+						<dt>{bases[name] ?? name}</dt>
+						<dd>{text}</dd>
+					</div>
+				))
+			}
+		</dl>
+	</details>
+</details>

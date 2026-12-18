@@ -57,18 +57,26 @@ export function topicGroups(report, lang) {
  * citation only mentions holds none of the values, and one the domain's
  * title already spells says nothing twice.
  *
- * @param {{ checks: { domain: string, reference: { documents: { designation: string, relation?: string }[] } }[] }} report
+ * Beside them, every document the checks hold the values of, with each
+ * edition they read (`all`), which the finder of the index searches:
+ * a standard that falls in a domain's "and N more" is still found, and so is
+ * one asked for with its edition ("IEC 61672-1:2013").
+ *
+ * @param {{ checks: { domain: string, reference: { documents: { designation: string, edition?: string, relation?: string }[] } }[] }} report
  * @param {{ id: string, title: string }} domain
- * @returns {{ shown: string[], more: number }}  The first few, and how many more.
+ * @returns {{ shown: string[], more: number, all: string[] }}  The first few, how many more, and every one with its editions.
  */
 export function designationsOf(report, domain) {
   /** @type {Map<string, number>} */
   const counts = new Map();
+  /** @type {Set<string>} */
+  const editions = new Set();
   for (const check of report.checks) {
     if (check.domain !== domain.id) continue;
     for (const document of check.reference.documents) {
       if (document.relation === 'mentions') continue;
       counts.set(document.designation, (counts.get(document.designation) ?? 0) + 1);
+      editions.add(document.edition ? `${document.designation}:${document.edition}` : document.designation);
     }
   }
   const title = domain.title.toLowerCase();
@@ -76,5 +84,9 @@ export function designationsOf(report, domain) {
     .filter(([designation]) => !title.includes(designation.toLowerCase()))
     .sort((a, b) => b[1] - a[1])
     .map(([designation]) => designation);
-  return { shown: named.slice(0, SHOWN_DESIGNATIONS), more: Math.max(0, named.length - SHOWN_DESIGNATIONS) };
+  return {
+    shown: named.slice(0, SHOWN_DESIGNATIONS),
+    more: Math.max(0, named.length - SHOWN_DESIGNATIONS),
+    all: [...editions].sort(),
+  };
 }

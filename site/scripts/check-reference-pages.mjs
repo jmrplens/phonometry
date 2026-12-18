@@ -19,9 +19,23 @@
 // are read on the topic page that holds the rows they are about, and the
 // index is held to what the split must not lose: a link written against the
 // single page, to a domain, a row or one of its three tables, lands where
-// that is now, with the section open; every topic links its page and lists
+// that is now, with the section open and clear of the bars held over the
+// page, on a desktop and on a phone; every topic links its page and lists
 // its domains with the standards they are judged against; and no page of the
-// report is over half the size cap.
+// report is over half the size cap. A topic page's controls are read as a
+// reader meets them: its search is the first thing of the report a keyboard
+// reaches, its counter is a live region that says what is left, the failing
+// filter is there only while something fails, and the verdict word of a row
+// is the row's own link, out of the tab order, that copies its address. The
+// finder of the index finds a domain by a standard its title does not name,
+// by one its line leaves in "and N more", with or without its edition, and
+// by the name of its topic, and hands its query to the topic page and back;
+// and the topic page finds, by the same rule of each word on its own, rows of
+// every domain the finder found by its topic, its title or a document its
+// checks read, that document asked for with its edition first included. A
+// link to a row the query hides opens the row, and the counter counts it.
+// A figure is never cut between two of its characters. And no paragraph of
+// either runs past 80 words.
 //
 // The errata registry became an index and one page per document family. A
 // link written against the old single page, `/reference/errata/#<entry>`,
@@ -56,6 +70,7 @@ import { catalogueSlugs, conformanceTopicIds } from '../src/data/topics.mjs';
 import { BASE_PATH, baseFrom, createExpect, launchBrowser } from './shared/audit.mjs';
 
 const BASE = baseFrom();
+const conformance = JSON.parse(readFileSync(new URL('../../docs/conformance.json', import.meta.url), 'utf8'));
 const browser = await launchBrowser();
 const { expect, failures } = createExpect();
 
@@ -186,14 +201,29 @@ for (const { path, queries, cite: fixedCite } of TOPIC_CASES.flatMap((entry) =>
 		}
 	}
 
-	// A query that matches nothing says so.
+	// The counter is the page's live region, and says how many rows the
+	// search leaves. A query that matches nothing says so in it, with a link
+	// to the same query asked of every topic on the index.
 	{
+		const some = await search('ISO');
+		const counted = await page.$eval('[data-count]', (count) => ({
+			role: count.getAttribute('role'),
+			text: count.textContent.trim(),
+		}));
+		expect(`${path}: the counter is a live region that says how many rows the search leaves`, {
+			role: counted.role,
+			says: counted.text.startsWith(`${some.visible} `),
+		}, { role: 'status', says: true });
 		const got = await search('zzzz-no-such-standard');
-		const empty = await page.$eval('[data-empty]', (note) => !note.hidden);
-		expect(`${path}: a search that matches nothing shows the empty note`, {
+		const empty = await page.$eval('[data-count]', (count) => ({
+			link: count.querySelector('a')?.getAttribute('href') ?? '',
+		}));
+		const target = new URL(empty.link, 'http://x');
+		expect(`${path}: a search that matches nothing says so, and links the index with the query`, {
 			visible: got.visible,
-			empty,
-		}, { visible: 0, empty: true });
+			index: target.pathname.endsWith('/reference/conformance/'),
+			query: target.searchParams.get('q'),
+		}, { visible: 0, index: true, query: 'zzzz-no-such-standard' });
 	}
 
 	// The domain filter: one domain, and only that one.
@@ -222,26 +252,73 @@ for (const { path, queries, cite: fixedCite } of TOPIC_CASES.flatMap((entry) =>
 		await page.select('[data-domain]', '');
 	}
 
-	// "Failing rows only" shows the verdict `fail` and nothing else.
+	// "Failing rows only" is offered while something fails, and shows the
+	// verdict `fail` and nothing else; with every row passing it would only
+	// ever empty the page, so it is not offered.
 	{
-		await page.click('[data-failing]');
+		const offered = !!(await page.$('[data-failing]'));
+		const failing = await page.$$eval('tr[data-verdict="fail"]', (rows) => rows.length);
+		expect(`${path}: the failing filter is offered exactly when a row fails`, offered, failing > 0);
+		if (offered) {
+			await page.click('[data-failing]');
+			const got = await page.evaluate(() => {
+				const rows = [...document.querySelectorAll('tr[data-verdict]')];
+				const visible = rows.filter((row) => !row.hidden && !row.closest('details')?.hidden);
+				return { visible: visible.length, onlyFailing: visible.every((row) => row.dataset.verdict === 'fail') };
+			});
+			expect(`${path}: "failing rows only" shows the failing rows and no other`, got, {
+				visible: failing,
+				onlyFailing: true,
+			});
+			await page.click('[data-failing]');
+		}
+	}
+
+	// The report begins, for a keyboard, at its search: nothing of the
+	// report before it takes the focus, and the verdict word of a row, its
+	// link, stays out of the tab order.
+	{
 		const got = await page.evaluate(() => {
-			const rows = [...document.querySelectorAll('tr[data-verdict]')];
-			const failing = rows.filter((row) => row.dataset.verdict === 'fail').length;
-			const visible = rows.filter((row) => !row.hidden && !row.closest('details')?.hidden);
+			const report = document.querySelector('[data-conformance-topic]');
+			const focusable = [...report.querySelectorAll('a[href], input, select, button, summary, [tabindex]')].filter(
+				(element) => element.tabIndex >= 0 && !element.closest('[hidden]') && element.getClientRects().length > 0,
+			);
+			const rowLinks = [...report.querySelectorAll('tr[data-verdict] > td:first-child > a')];
 			return {
-				failing,
-				visible: visible.length,
-				onlyFailing: visible.every((row) => row.dataset.verdict === 'fail'),
-				empty: !document.querySelector('[data-empty]').hidden,
+				first: focusable[0]?.matches('[data-search]') ?? false,
+				rowLinks: rowLinks.length === report.querySelectorAll('tr[data-verdict]').length,
+				outOfTabOrder: rowLinks.every((link) => link.tabIndex === -1 && link.getAttribute('href') === `#${link.closest('tr').id}`),
 			};
 		});
-		expect(`${path}: "failing rows only" shows the failing rows and no other`, {
-			visible: got.visible,
-			onlyFailing: got.onlyFailing,
-			emptyWhenNone: got.empty === (got.failing === 0),
-		}, { visible: got.failing, onlyFailing: true, emptyWhenNone: true });
-		await page.click('[data-failing]');
+		expect(`${path}: the search is the first thing of the report a keyboard reaches, and each row links itself out of the tab order`, got, {
+			first: true,
+			rowLinks: true,
+			outOfTabOrder: true,
+		});
+	}
+
+	// A click on the verdict word copies the row's address and says so.
+	{
+		await browser.defaultBrowserContext().overridePermissions(BASE, ['clipboard-read', 'clipboard-write', 'clipboard-sanitized-write']);
+		await page.$eval('[data-search]', (input) => {
+			input.value = '';
+			input.dispatchEvent(new Event('input'));
+		});
+		const id = await page.evaluate(() => {
+			const row = document.querySelector('tr[data-verdict]');
+			row.closest('details').open = true;
+			return row.id;
+		});
+		await page.click(`[id="${id}"] > td:first-child > a`);
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		const got = await page.evaluate(async () => ({
+			copied: await navigator.clipboard.readText().catch(() => ''),
+			said: document.querySelector('[data-count]').textContent.trim() === document.querySelector('[data-count]').dataset.copied,
+		}));
+		expect(`${path}: a click on a row's verdict copies the row's address and says so`, {
+			copied: got.copied.endsWith(`#${id}`),
+			said: got.said,
+		}, { copied: true, said: true });
 	}
 
 	// Every verdict is still drawn: the row's mark, the legend's and each
@@ -372,43 +449,56 @@ for (const prefix of ['', '/es']) {
 	});
 	await probe.close();
 
-	/** Where the browser ends up from `from`, and whether what it names is open on screen. */
-	const follow = async (from) => {
-		const page = await open(from);
+	/**
+	 * Where the browser ends up from `from`, at a width, whether what it names
+	 * is open on screen, and whether it is clear of the bars held over the
+	 * page: the point just inside its top left corner is the target's own,
+	 * not the site's bar, the controls or the heading of a table.
+	 */
+	const follow = async (from, width = 1280) => {
+		const page = await browser.newPage();
+		await page.setViewport(width < 600 ? { width, height: 844, isMobile: true, hasTouch: true } : { width, height: 900 });
+		await page.goto(`${BASE}${BASE_PATH}${from}`, { waitUntil: 'networkidle0', timeout: 90000 });
 		await page.waitForFunction((start) => location.pathname !== start, { timeout: 5000 }, `${BASE_PATH}${index}`).catch(() => {});
-		await new Promise((resolve) => setTimeout(resolve, 400));
+		await new Promise((resolve) => setTimeout(resolve, 600));
 		const got = await page.evaluate(() => {
 			const id = decodeURIComponent(location.hash.slice(1));
 			const element = id ? document.getElementById(id) : null;
 			const box = element?.getBoundingClientRect();
+			const hit = box ? document.elementFromPoint(box.left + 10, box.top + 10) : null;
 			return {
 				path: location.pathname,
 				hash: id,
 				open: !!element && (element.matches('details') ? element.open : !!element.closest('details')?.open),
 				onScreen: !!box && box.top < innerHeight && box.bottom > 0,
+				clear: !!hit && element.contains(hit),
 			};
 		});
 		await page.close();
 		return got;
 	};
 
-	{
-		const got = await follow(`${index}#${sample.domain}`);
-		expect(`${index}#${sample.domain}: an old link to a domain lands on its topic page, the section open`, got, {
-			path: `${BASE_PATH}${buildings}`,
-			hash: sample.domain,
-			open: true,
-			onScreen: true,
-		});
-	}
-	{
-		const got = await follow(`${index}#${sample.domain}--${sample.row}`);
-		expect(`${index}#${sample.domain}--<row>: an old link to a row lands on that row of its topic page, open`, got, {
-			path: `${BASE_PATH}${buildings}`,
-			hash: sample.row,
-			open: true,
-			onScreen: true,
-		});
+	for (const width of [1440, 390]) {
+		{
+			const got = await follow(`${index}#${sample.domain}`, width);
+			expect(`${index}#${sample.domain} at ${width} px: an old link to a domain lands on its topic page, the section open and clear of the bars over it`, got, {
+				path: `${BASE_PATH}${buildings}`,
+				hash: sample.domain,
+				open: true,
+				onScreen: true,
+				clear: true,
+			});
+		}
+		{
+			const got = await follow(`${index}#${sample.domain}--${sample.row}`, width);
+			expect(`${index}#${sample.domain}--<row> at ${width} px: an old link to a row lands on that row of its topic page, open and clear of the bars over it`, got, {
+				path: `${BASE_PATH}${buildings}`,
+				hash: sample.row,
+				open: true,
+				onScreen: true,
+				clear: true,
+			});
+		}
 	}
 	{
 		const page = await open(`${index}#closest-to-limit`);
@@ -447,6 +537,218 @@ for (const prefix of ['', '/es']) {
 			domains: got.domains > 0,
 		}, { topics: got.topics > 0 ? got.topics : -1, eachLinksItsPage: true, domains: true, findsByDesignation: true });
 	}
+	// The finder of the index finds a domain by a standard its title does not
+	// name, opens the topic that holds it and hands the query on: the link to
+	// the domain carries `?q=`, the topic page opens with its search filled in
+	// and its rows narrowed, and its empty answer links back to the index with
+	// the same query, which the finder takes up again.
+	{
+		const page = await open(index);
+		const query = await page.evaluate(() => {
+			for (const item of document.querySelectorAll('[data-topic-group] .topic-domains li')) {
+				const title = item.querySelector('a')?.textContent?.toLowerCase() ?? '';
+				const named = (item.querySelector('small')?.textContent ?? '').split(' · ')[0].replace(/ (?:and|y) \d+ (?:more|más)$/, '');
+				if (named && !title.includes(named.toLowerCase())) return named;
+			}
+			return null;
+		});
+		await page.type('[data-find]', query);
+		await new Promise((resolve) => setTimeout(resolve, 200));
+		const got = await page.evaluate((query) => {
+			const shown = [...document.querySelectorAll('[data-topic-group] .topic-domains li')].filter(
+				(item) => !item.hidden && !item.closest('details').hidden,
+			);
+			const link = shown[0]?.querySelector('a');
+			return {
+				found: shown.length > 0,
+				eachNames: shown.every((item) => `${item.textContent} ${item.dataset.find ?? ''}`.includes(query)),
+				open: shown.every((item) => item.closest('details').open),
+				status: document.querySelector('[data-find-count]')?.getAttribute('role') ?? null,
+				href: link?.href ?? '',
+			};
+		}, query);
+		await page.close();
+		expect(`${index}: the finder finds a domain by "${query}", which its title does not name, and opens its topic`, {
+			found: got.found,
+			eachNames: got.eachNames,
+			open: got.open,
+			status: got.status,
+			handsOn: new URL(got.href || 'http://x/').searchParams.get('q'),
+		}, { found: true, eachNames: true, open: true, status: 'status', handsOn: query });
+
+		const local = (href) => {
+			const url = new URL(href);
+			return `${url.pathname.slice(BASE_PATH.length)}${url.search}${url.hash}`;
+		};
+		const topicPage = await open(local(got.href));
+		const arrived = await topicPage.evaluate(() => ({
+			value: document.querySelector('[data-search]')?.value ?? '',
+			narrowed: [...document.querySelectorAll('tr[data-verdict]')].some((row) => row.hidden),
+		}));
+		await topicPage.$eval('[data-search]', (input) => {
+			input.value = 'zzzz-no-such-standard';
+			input.dispatchEvent(new Event('input'));
+		});
+		const back = await topicPage.$eval('[data-count] a', (link) => link.href);
+		await topicPage.close();
+		expect(`${index}: the topic page opens with the query the index handed on, narrowed by it`, arrived, {
+			value: query,
+			narrowed: true,
+		});
+		const home = await open(local(back));
+		const returned = await home.$eval('[data-find]', (input) => input.value);
+		await home.close();
+		expect(`${index}: the empty answer of a topic page leads back to the index with its query in the finder`, returned, 'zzzz-no-such-standard');
+	}
+
+	// The finder reads more than a line shows. A document that falls in a
+	// domain's "and N more" is found, asked for alone and with its edition
+	// (which a designation in the line never carries); and the name of a
+	// topic, in the page's language, shows every domain of that topic.
+	{
+		const page = await open(index);
+		const asked = await page.evaluate(() => {
+			const items = [...document.querySelectorAll('[data-topic-group] .topic-domains li')];
+			const lines = items.map((item) => item.textContent.toLowerCase()).join(' ');
+			const tail = items
+				.flatMap((item) => (item.dataset.find ?? '').split(' '))
+				.find((entry) => entry.includes(':') && !lines.includes(entry.split(':')[0].toLowerCase()));
+			const group = document.querySelector('details[data-topic-group="buildings"]');
+			return {
+				designation: tail?.split(':')[0] ?? null,
+				edition: tail ?? null,
+				topic: group?.querySelector('summary h3')?.textContent ?? null,
+				topicId: group?.dataset.topicGroup ?? null,
+				topicDomains: group?.querySelectorAll('.topic-domains li').length ?? 0,
+			};
+		});
+		/** What the finder leaves after `query`: the domains shown, and the topics that hold them. */
+		const ask = async (query) => {
+			await page.$eval('[data-find]', (input) => {
+				input.value = '';
+			});
+			await page.type('[data-find]', query);
+			await new Promise((resolve) => setTimeout(resolve, 200));
+			return page.evaluate(() => {
+				const shown = [...document.querySelectorAll('[data-topic-group] .topic-domains li')].filter(
+					(item) => !item.hidden && !item.closest('details').hidden,
+				);
+				return { domains: shown.length, topics: [...new Set(shown.map((item) => item.closest('details').dataset.topicGroup))] };
+			});
+		};
+		expect(`${index}: some document is named only past a domain's "and N more"`, !!asked.edition, true);
+		if (asked.edition) {
+			expect(`${index}: the finder finds "${asked.designation}", named in no line`, (await ask(asked.designation)).domains > 0, true);
+			expect(`${index}: the finder finds "${asked.edition}", asked for with its edition`, (await ask(asked.edition)).domains > 0, true);
+		}
+		const byTopic = await ask(asked.topic ?? '');
+		expect(`${index}: the finder shows every domain of "${asked.topic}" asked for by its name`, byTopic, {
+			domains: asked.topicDomains,
+			topics: [asked.topicId],
+		});
+		await page.close();
+	}
+
+	// What the finder finds, the topic page it hands the query to finds too:
+	// the index and a topic page match each word of a query on its own, and a
+	// topic page reads a domain's title and its topic's name as well as its
+	// rows. So the name of a topic, the title of a domain and each document
+	// its checks read, alone, with its edition, and with the edition first,
+	// each leave a row of that domain on the topic page. Every domain, in
+	// both languages.
+	{
+		const page = await open(index);
+		const listed = await page.evaluate(() =>
+			[...document.querySelectorAll('[data-topic-group] .topic-domains li')].map((item) => {
+				const link = item.querySelector('a');
+				return {
+					path: link.pathname,
+					id: decodeURIComponent(link.hash.slice(1)),
+					topic: item.closest('details').querySelector('summary h3').textContent,
+					title: link.textContent,
+				};
+			}),
+		);
+		await page.close();
+		/** Each document a domain's checks read: alone, with its edition, and with the edition first. */
+		const documentsOf = (id) => {
+			const queries = new Set();
+			for (const check of conformance.checks) {
+				if (check.domain !== id) continue;
+				for (const { designation, edition, relation } of check.reference.documents) {
+					if (relation === 'mentions') continue;
+					queries.add(designation);
+					if (edition) queries.add(`${designation}:${edition}`).add(`${edition} ${designation}`);
+				}
+			}
+			return [...queries];
+		};
+		const missed = [];
+		let asked = 0;
+		for (const path of [...new Set(listed.map((entry) => entry.path))]) {
+			const cases = listed
+				.filter((entry) => entry.path === path)
+				.map((entry) => ({ id: entry.id, queries: [entry.topic, entry.title, ...documentsOf(entry.id)] }));
+			asked += cases.reduce((sum, entry) => sum + entry.queries.length, 0);
+			const topicPage = await open(path.slice(BASE_PATH.length));
+			missed.push(
+				...(await topicPage.evaluate((cases) => {
+					const input = document.querySelector('[data-search]');
+					const lost = [];
+					for (const { id, queries } of cases) {
+						for (const query of queries) {
+							input.value = query;
+							input.dispatchEvent(new Event('input'));
+							const section = document.getElementById(id);
+							const rows = [...section.querySelectorAll('tr[data-verdict]')].filter((row) => !row.hidden);
+							if (section.hidden || rows.length === 0) lost.push(`${id}: "${query}"`);
+						}
+					}
+					return lost;
+				}, cases)).map((lost) => `${path}#${lost}`),
+			);
+			await topicPage.close();
+		}
+		expect(`${index}: a topic page finds each of its domains by the ${asked} queries the finder finds it by`, missed, []);
+	}
+
+	// A link to a row the query hides opens the row, and the counter counts
+	// the row it opened rather than saying nothing matches.
+	if (sample.row) {
+		const page = await open(`${buildings}?q=zzzz-no-such-standard#${sample.row}`);
+		const got = await page.evaluate((id) => {
+			const row = document.getElementById(id);
+			const count = document.querySelector('[data-count]');
+			return {
+				shown: !row.hidden && !row.closest('details').hidden,
+				counted: count.textContent.trim().startsWith('1 ') && !count.querySelector('a'),
+			};
+		}, sample.row);
+		await page.close();
+		expect(`${buildings}: a link to a row the query hides opens it, and the counter counts it`, got, {
+			shown: true,
+			counted: true,
+		});
+	}
+
+	// No paragraph of the report runs past 80 words: the explanation that
+	// was one paragraph of 314 words is a key of short definitions now.
+	{
+		const long = [];
+		for (const path of [index, buildings]) {
+			const page = await open(path);
+			long.push(
+				...(await page.$$eval('.sl-markdown-content p', (paragraphs) =>
+					paragraphs
+						.map((paragraph) => paragraph.textContent.trim().split(/\s+/).filter(Boolean).length)
+						.filter((words) => words > 80),
+				)).map((words) => `${path}: ${words} words`),
+			);
+			await page.close();
+		}
+		expect(`${index}: no paragraph of the index or a topic page is over 80 words`, long, []);
+	}
+
 	{
 		const pages = [index, ...(await (async () => {
 			const page = await open(index);
@@ -519,7 +821,6 @@ for (const prefix of ['', '/es']) {
 // and "IACF -1" had its hyphen set as a minus. Every row of every Spanish
 // topic page and of the closest table whose check carries a computed label
 // prints it in a block of its own, in English, letter for letter.
-const conformance = JSON.parse(readFileSync(new URL('../../docs/conformance.json', import.meta.url), 'utf8'));
 const computedLabels = new Map();
 for (const check of conformance.checks) {
 	if (check.computed.label === undefined) continue;

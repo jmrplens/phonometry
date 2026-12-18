@@ -9,6 +9,7 @@ import { before, describe, test } from 'node:test';
 
 import { bareAddressProblems } from '../../../../scripts/check-markdown-twins.mjs';
 import { conformanceMarkdown, reportParts } from '../../../components/Conformance.md.mjs';
+import { KEY } from '../../conformance-key.mjs';
 import { entryHeadings } from '../../../components/ErrataFamily.md.mjs';
 import { termItem } from '../../../components/Glossary.md.mjs';
 import { datasetLicenceMarkdown } from '../../../data/dataset-licence.mjs';
@@ -310,6 +311,40 @@ describe('Conformance', () => {
   test('the Spanish index lists its topics by their Spanish names, linked to the Spanish copies', () => {
     const { markdown } = write('<Conformance lang="es" part="topics" />\n', { lang: 'es' });
     assert.match(markdown, new RegExp(String.raw`^- \[Salas y edificación\]\(${SITE_RE}\/es\/reference\/conformance\/buildings\/index\.md\)`, 'mu'));
+  });
+
+  test('the key names every basis as the rows of the page name it, in both languages', () => {
+    const page = readFileSync(join(REPO_DIR, 'site', 'src', 'components', 'Conformance.astro'), 'utf8');
+    const maps = [...page.matchAll(/bases: \{([^{}]*)\} as Record<string, string>/gu)].map(([, body]) =>
+      Object.fromEntries([...body.matchAll(/^\s*'?([a-z-]+)'?: '([^']*)',$/gmu)].map(([, key, word]) => [key, word])),
+    );
+    assert.equal(maps.length, 2);
+    const [es, en] = maps;
+    assert.deepEqual(KEY.en.names, en);
+    assert.deepEqual(KEY.es.names, es);
+    assert.deepEqual(Object.keys(KEY.en.bases).sort(), Object.keys(en).sort());
+    assert.deepEqual(Object.keys(KEY.es.bases).sort(), Object.keys(es).sort());
+  });
+
+  test('a topic copy opens with the key the page shows folded above its domains', () => {
+    const { markdown } = write('<Conformance lang="en" topic="fluids" />\n');
+    assert.match(markdown, /^\*\*How to read a row\*\*\n/u);
+    const { markdown: es } = write('<Conformance lang="es" topic="fluids" />\n', { lang: 'es' });
+    assert.match(es, /^\*\*Cómo leer una fila\*\*\n/u);
+  });
+
+  test('the key of a copy defines the columns of the table under it, in its order, and names a basis as its rows do', () => {
+    const { markdown } = write('<Conformance lang="en" topic="signals" />\n');
+    const head = markdown.match(/^\| Standard \|.*\|$/mu)[0].split('|').map((cell) => cell.trim()).filter(Boolean);
+    const defined = [...markdown.matchAll(/^- \*\*([^*]+)\*\*: /gmu)].map(([, term]) => term);
+    assert.deepEqual(defined, head);
+    // The page's columns and its bar are no part of a copy, which has neither.
+    assert.doesNotMatch(markdown, /Accepted range, computed|Deviation, used|hairline|in bold/u);
+    assert.match(markdown, /^- \*closed form, machine rounding\*: /mu);
+    assert.match(markdown, /\| closed form, machine rounding \|/u);
+    const { markdown: es } = write('<Conformance lang="es" topic="signals" />\n', { lang: 'es' });
+    assert.deepEqual([...es.matchAll(/^- \*\*([^*]+)\*\*: /gmu)].map(([, term]) => term), head);
+    assert.match(es, /^- \*closed form, machine rounding\*: /mu);
   });
 
   test('a tag that names both a part and a topic, or neither, is reported', () => {

@@ -26,13 +26,15 @@
  * linked to its copy, with its tally and its domains, each with the documents
  * it is judged against (`topics`, the one list src/lib/conformance-topics.mjs
  * makes for the page as well); the table of the checks closest to their
- * limit (`closest`); and the two showcase panels (`panels`). The note the
- * page prints under "How to read it" (`key`) says in other words what the
- * opening already carries, so it is not written twice.
+ * limit (`closest`); the two showcase panels (`panels`); and the key to a
+ * row (`key`), one definition per column and the bases, in the words of
+ * src/lib/conformance-key.mjs, which the page draws its key from. A topic
+ * page's copy opens with the same key, which the page shows folded above its
+ * domains.
  *
  * Spanish: the licence line, the topic list with the Spanish labels, linked
- * to the Spanish copies, and, where the English copy holds rows, one sentence
- * pointing to it. The page translates the column headings and verdicts but
+ * to the Spanish copies, the key in Spanish, and, where the English copy holds
+ * rows, one sentence pointing to it. The page translates the column headings and verdicts but
  * not the designations, clauses, quantities and units, and it says itself
  * that the plain-text rows are the English page's.
  *
@@ -47,6 +49,7 @@ import { inlineSpans } from '../../scripts/shared/markdown-spans.mjs';
 import { datasetLicenceMarkdown } from '../data/dataset-licence.mjs';
 import { report } from '../data/conformance-stats.mjs';
 import { repositoryUrl } from '../data/site.mjs';
+import { keyMarkdown } from '../lib/conformance-key.mjs';
 import { designationsOf, topicGroups } from '../lib/conformance-topics.mjs';
 
 import { line, literalText } from '../lib/agent-md/markdown-table.mjs';
@@ -240,7 +243,7 @@ export default markdownFor({
       return '';
     }
     if (topic !== undefined) {
-      if (lang === 'es') return POINTER(english(`${topic}/`));
+      if (lang === 'es') return `${keyMarkdown('es')}\n\n${POINTER(english(`${topic}/`))}`;
       const group = topicGroups(report, lang).find((entry) => entry.id === topic);
       if (!group) {
         ctx.issue(node, `Conformance topic="${topic}" is no topic the report has a page for`);
@@ -251,7 +254,7 @@ export default markdownFor({
         if (section === undefined) ctx.issue(node, `docs/CONFORMANCE.md has no section for the domain ${domain.title}`);
         return section ?? '';
       });
-      return conformanceMarkdown(sections.join('\n\n'), report_);
+      return `${keyMarkdown('en')}\n\n${conformanceMarkdown(sections.join('\n\n'), report_)}`;
     }
     switch (part) {
       case 'summary': {
@@ -265,7 +268,7 @@ export default markdownFor({
       case 'panels':
         return lang === 'es' ? POINTER(english('')) : conformanceMarkdown(parts.panels, report_);
       default:
-        return '';
+        return keyMarkdown(lang);
     }
   },
 });

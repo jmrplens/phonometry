@@ -685,6 +685,37 @@ rest of the repository:
   deploy checks that every clip it stages answers there with its size. A new
   clip host is added there first.
 
+### 5d. Actions event policy for the labeler
+
+`.github/workflows/labeler.yml` runs on `pull_request_target`, so that pull
+requests from forks are labelled too. Since December 2, 2026, GitHub refuses to
+start that event in a public repository unless an Actions event policy allows
+it, and a refused run ends in `startup_failure` with no job, no log and no
+check on the pull request. The policy is a repository setting, not a file, and
+the maintainer holds it (Settings, Actions, Policies, or the REST endpoint
+`repos/jmrplens/phonometry/actions/policies`):
+
+- **Name**: Allow pull_request_target for the labeler.
+- **Enforcement**: active.
+- **Workflows**: `.github/workflows/labeler.yml` only.
+- **Rule**: restrict action events, allowing `pull_request_target` and
+  `workflow_dispatch`.
+
+The rule lets the covered workflow run on the listed events and no other, so a
+trigger added to `labeler.yml` is added to the policy in the same change. With
+`pull_request_target` GitHub runs the workflow file of the base branch, so a
+pull request cannot change what the policy lets run.
+
+To check it, `gh run list --workflow labeler.yml --limit 5` shows `success` on
+the latest pull requests; a run of 0 s in `startup_failure` means the policy is
+missing or no longer covers the event. Pull requests opened while the event was
+refused are labelled by hand, one number per line; the labeler warns about any
+line that is not a pull request number and skips it:
+
+```bash
+gh workflow run labeler.yml -f pr-number="$(printf '%s\n' 1206 1211 1212)"
+```
+
 ### 6. Filing an errata entry
 
 `docs/ERRATA.md` records every defect this project claims to have found in a

@@ -353,8 +353,10 @@ The strongest arrival is the direct sound in a loopback or an anechoic
 response, and need not be in a room: a reflection can stand above it, and behind
 a column or a balustrade the direct sound is weak. When what you want is the
 arrival of the direct sound, look for where the response starts. ISO 3382-1,
-A.3.4 sets that start where the response first comes within 20 dB of its peak,
-and `room.room_parameters` counts its time windows from there:
+A.3.4 places that start "where the signal first rises significantly above the
+background but is more than 20 dB below the maximum". `room.room_parameters`
+takes the first sample within 20 dB of the maximum, which bounds that point
+from above, and counts its time windows from there:
 
 ```python
 room_ir = np.zeros(4800)

@@ -372,9 +372,11 @@ La llegada más fuerte es el sonido directo en un bucle de retorno o en una
 respuesta anecoica, y en una sala puede no serlo: una reflexión puede quedar por
 encima, y detrás de una columna o de una balaustrada el sonido directo es débil.
 Si lo que buscas es la llegada del sonido directo, busca dónde empieza la
-respuesta. El apartado A.3.4 de la ISO 3382-1 pone ese comienzo donde la
-respuesta se acerca por primera vez a 20 dB de su pico, y
-`room.room_parameters` cuenta desde ahí sus ventanas de tiempo:
+respuesta. El apartado A.3.4 de la ISO 3382-1 sitúa ese comienzo «donde la
+señal sube por primera vez de forma significativa por encima del fondo, pero
+está más de 20 dB por debajo del máximo». `room.room_parameters` toma la
+primera muestra a menos de 20 dB del máximo, que acota ese punto por arriba, y
+cuenta desde ahí sus ventanas de tiempo:
 
 ```python
 room_ir = np.zeros(4800)

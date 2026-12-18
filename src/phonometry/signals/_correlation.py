@@ -922,10 +922,11 @@ def impulse_response_delay(
     a reflection can stand above it, and behind an obstacle the direct sound
     is weak: a direct sound at sample 100 under a reflection 10 dB stronger at
     sample 600 reads 600. The arrival itself is the start of the direct sound,
-    which ISO 3382-1:2009, A.3.4 sets where the response first comes within
-    20 dB of its peak. :func:`phonometry.room.room_parameters` finds that
-    start and counts its time windows from it, or takes it as
-    ``onset_time_s``.
+    which ISO 3382-1:2009, A.3.4 places "where the signal first rises
+    significantly above the background but is more than 20 dB below the
+    maximum". :func:`phonometry.room.room_parameters` takes the first sample
+    within 20 dB of the maximum, which bounds that point from above, and
+    counts its time windows from it, or takes the start as ``onset_time_s``.
 
     Sub-sample accuracy presumes the IR is band-limited below Nyquist;
     the synthetic fractional-delay tests pin the achievable accuracy

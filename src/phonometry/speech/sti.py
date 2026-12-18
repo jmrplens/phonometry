@@ -415,7 +415,12 @@ class STIResult(OwnsArrays):
         :return: A new :class:`STIResult` at the operational levels.
         :raises ValueError: if this result carries no speech band levels,
             i.e. it was computed without the level-dependent corrections and
-            its modulation transfer matrix holds nothing to undo.
+            its modulation transfer matrix holds nothing to undo, or if
+            ``operational_levels`` or ``operational_ambient`` is not 7 finite
+            values.
+        :raises TypeError: if ``operational_levels`` or
+            ``operational_ambient`` holds a text or a value that is not a real
+            number.
         """
         if self.band_levels is None:
             msg = (

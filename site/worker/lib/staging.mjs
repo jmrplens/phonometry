@@ -11,7 +11,9 @@
 // exclusions the headers and the zone rule are written from, the retired
 // addresses against the pages they lead to, the clip hosts against the
 // Content-Security-Policy of every page, and every clip's name against its
-// bytes and the pages that link it.
+// bytes and the pages that link it. Beside the pages it writes
+// `clip-keys.json`, the clips the build stages, which the prune of the clip
+// host reads from the live version.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
@@ -259,6 +261,16 @@ export function mediaPolicyProblems(root, files, origins) {
 	return problems;
 }
 
+/**
+ * The file the stage writes beside the pages, at the base path, naming the
+ * clips the build stages: the keys its deploy uploads to the clip host, and
+ * every key its pages link. Static Assets serves it with the version, so it
+ * is the one record of which keys the live version needs, however it went
+ * live (a deploy, a dispatch that puts an earlier build back, `wrangler
+ * rollback`), and scripts/prune-clip-host.mjs keeps every key it names.
+ */
+export const CLIP_KEYS_FILE = 'clip-keys.json';
+
 /** A clip of the build: a `.webm` directly under `media/`. */
 const isStagedClip = (path) => /^media\/[^/]+\.webm$/.test(path);
 
@@ -294,27 +306,43 @@ export function clipNameProblems(root, files) {
 /** A URL, or a path from the root, to a WebM in a page, a Markdown copy or an llms file. */
 const WEBM_LINK = /(?:https?:\/\/[^\s"'()<>/?#]+)?\/[^\s"'()<>?#]*\.webm/g;
 
-/** The origins whose `/media/` addresses the zone rule sends to the clip host, the legacy ones through their redirect. */
-const OUR_ORIGINS = new Set([SERVED_ORIGIN, ...Object.values(SITE_TARGETS).map(({ siteUrl }) => siteUrl), ...LEGACY_ORIGINS.map(({ siteUrl }) => siteUrl)]);
+/**
+ * A run of the characters a link is made of, from its start to its last
+ * `.webm`. No link crosses the characters it stops at, so WEBM_LINK finds in
+ * the runs what it finds in the whole text, and the lookbehind lets a run
+ * start only where one can: WEBM_LINK on its own goes back over every slash
+ * of a long run, and a data URI of `/` runs to tens of kilobytes.
+ */
+const WEBM_RUN = /(?<![^\s"'()<>?#])[^\s"'()<>?#]*\.webm/g;
+
+/**
+ * The hosts whose `/media/` addresses the zone rule sends to the clip host,
+ * the legacy ones through their redirect. The rule reads the host and the
+ * path, never the scheme, so an `http:` address of these hosts is ours too.
+ */
+const OUR_HOSTS = new Set([SERVED_ORIGIN, ...Object.values(SITE_TARGETS).map(({ siteUrl }) => siteUrl), ...LEGACY_ORIGINS.map(({ siteUrl }) => siteUrl)].map((origin) => new URL(origin).host));
+
+/** The clip host, whose keys are the clips' names, under either scheme. */
+const CLIP_HOST = new URL(clipBase);
 
 /**
  * The staged clip a link asks for: a `/media/` address of this site or of a
  * legacy origin, under any base path, or the clip host's own address, which
- * is the zone rule's target. Undefined for a WebM of another site, which the
+ * is the zone rule's target; `http:`, `https:` in any case, or no scheme. Undefined for a WebM of another site, which the
  * build need not hold, and for text that only looks like a URL.
  *
  * @param {string} link As WEBM_LINK finds it.
  * @returns {string | undefined} The clip's name.
  */
 function linkedClip(link) {
-	if (link.startsWith(clipBase)) return link.slice(clipBase.length);
 	let url;
 	try {
 		url = new URL(link, SERVED_ORIGIN);
 	} catch {
 		return undefined;
 	}
-	return OUR_ORIGINS.has(url.origin) ? /\/media\/([^/]+\.webm)$/.exec(url.pathname)?.[1] : undefined;
+	if (url.host === CLIP_HOST.host) return url.pathname.startsWith(CLIP_HOST.pathname) ? url.pathname.slice(CLIP_HOST.pathname.length) : undefined;
+	return OUR_HOSTS.has(url.host) ? /\/media\/([^/]+\.webm)$/.exec(url.pathname)?.[1] : undefined;
 }
 
 /**
@@ -330,9 +358,13 @@ export function clipLinkProblems(root, files) {
 	const missing = new Map();
 	for (const { path } of files) {
 		if (!/\.(?:html|md|txt)$/.test(path)) continue;
-		for (const [link] of readFileSync(join(root, path), 'utf8').matchAll(WEBM_LINK)) {
-			const name = linkedClip(link);
-			if (name && !staged.has(name) && !missing.has(name)) missing.set(name, path);
+		const text = readFileSync(join(root, path), 'utf8');
+		if (!text.includes('.webm')) continue;
+		for (const [run] of text.matchAll(WEBM_RUN)) {
+			for (const [link] of run.matchAll(WEBM_LINK)) {
+				const name = linkedClip(link);
+				if (name && !staged.has(name) && !missing.has(name)) missing.set(name, path);
+			}
 		}
 	}
 	return [...missing].sort(([a], [b]) => a.localeCompare(b)).map(([name, path]) => `${path} links /media/${name}, which the build does not hold`);
@@ -474,6 +506,8 @@ export function stage({
 	problems.push(...exclusionProblems(noTwinPages(files, prefix, pairs), servedPages(files, prefix, pairs), exclusions));
 	problems.push(...mediaPolicyProblems(from, files, mediaOrigins));
 	problems.push(...clipNameProblems(from, files), ...clipLinkProblems(from, files));
+	// Anything at that name, a directory with or without files under it included.
+	if (existsSync(join(from, CLIP_KEYS_FILE))) problems.push(`the build holds ${CLIP_KEYS_FILE}, the name the stage writes its clips under`);
 	const have = new Set(files.map(({ path }) => `${prefix}/${path}`));
 	problems.push(...redirectProblems(pairs, { exists: (to) => have.has(to.endsWith('/') ? `${to}index.html` : to) }));
 	const headers = headersFile({ prefix, origin, exclusions, indexable });
@@ -485,7 +519,8 @@ export function stage({
 	if (beacon) problems.push(...beaconProblems(from, files));
 	problems.push(...scriptPolicyProblems((path) => readFileSync(join(from, path), 'utf8'), files));
 	const rootCopies = prefix === '' ? [] : ['404.html', ...ROOT_COPIES].filter((name) => have.has(`${prefix}/${name}`));
-	const extra = rootCopies.length;
+	// The root copies, and the record of the clips the stage writes under the base path.
+	const extra = rootCopies.length + 1;
 	problems.push(...workerPathProblems(files, prefix, rootCopies));
 	problems.push(...slashRuleProblems(files, prefix));
 	if (files.length + extra > MAX_FILES) problems.push(`${files.length + extra} files once staged, over the ${MAX_FILES}`);
@@ -512,5 +547,7 @@ export function stage({
 	writeFileSync(join(out, '_headers'), headers);
 	writeFileSync(join(out, '_redirects'), redirectsFile(pairs));
 	writeFileSync(join(out, '.assetsignore'), ASSETS_IGNORE);
+	const clips = files.filter(({ path }) => isStagedClip(path)).map(({ path }) => path.slice('media/'.length)).sort();
+	writeFileSync(join(site, CLIP_KEYS_FILE), `${JSON.stringify({ clips })}\n`);
 	return report;
 }

@@ -2,14 +2,17 @@
 // host: only a content-addressed key no lock in the window names and nobody
 // wrote in the window; a flat key only once --flat-until has passed.
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 
 import { blobId, clipName } from '../../src/lib/clip-name.mjs';
-import { DEPLOY_WORKFLOWS, deploysUnderway, fetchMain, keysAt, mainLocks, openPullLocks, prunable } from '../scripts/prune-clip-host.mjs';
+import { DEPLOY_WORKFLOWS, LIVE_CLIP_KEYS, MIN_DAYS, deploysUnderway, fetchMain, keysAt, liveKeys, mainLocks, openPullLocks, prunable } from '../scripts/prune-clip-host.mjs';
+
+const SCRIPT = fileURLToPath(new URL('../scripts/prune-clip-host.mjs', import.meta.url));
 
 const now = new Date('2026-12-19T00:00:00Z');
 const old = new Date('2026-01-01T00:00:00Z');
@@ -78,6 +81,67 @@ test('a lock a merge brought to main in the window is kept, though its branch wr
 		assert.deepEqual(mainLocks(dir, new Date('2026-06-01T00:00:00Z'), 'main'), ['B', 'A']);
 	} finally {
 		for (const dir of made) rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('a lock that landed in the window is kept though a commit after it carries an older date', () => {
+	// --since walks main back and stops at the first commit dated before the
+	// window: C, dated in May, hid B, which landed in July, and A, which main
+	// held until B landed.
+	const made = [];
+	try {
+		const { dir, git, lock } = repository(made);
+		git('2026-01-15T00:00:00Z', 'init', '-q', '-b', 'main');
+		lock('2026-01-15T00:00:00Z', 'A', 'lock A');
+		lock('2026-07-15T00:00:00Z', 'B', 'lock B');
+		lock('2026-05-15T00:00:00Z', 'C', 'lock C, its date skewed');
+		lock('2026-12-15T00:00:00Z', 'D', 'lock D');
+		assert.deepEqual(mainLocks(dir, new Date('2026-06-01T00:00:00Z'), 'main'), ['D', 'C', 'B', 'A']);
+	} finally {
+		for (const dir of made) rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('a window that opens before main held a lock reads the locks in it, and no commit without one', () => {
+	const made = [];
+	try {
+		const { dir, git, lock } = repository(made);
+		git('2026-01-01T00:00:00Z', 'init', '-q', '-b', 'main');
+		writeFileSync(join(dir, 'other'), 'x');
+		git('2026-01-01T00:00:00Z', 'add', 'other');
+		git('2026-01-01T00:00:00Z', 'commit', '-q', '-m', 'before the lock');
+		lock('2026-07-01T00:00:00Z', 'L1', 'lock L1');
+		lock('2026-08-01T00:00:00Z', 'L2', 'lock L2');
+		assert.deepEqual(mainLocks(dir, new Date('2026-06-01T00:00:00Z'), 'main'), ['L2', 'L1']);
+		assert.deepEqual(mainLocks(dir, new Date('2025-06-01T00:00:00Z'), 'main'), ['L2', 'L1'], 'a window older than the root commit');
+		assert.deepEqual(mainLocks(dir, new Date('2026-12-01T00:00:00Z'), 'main'), ['L2'], 'a window no commit is dated in');
+	} finally {
+		for (const dir of made) rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('the keys the live version links are read from the file its stage wrote, and refused when it names none', async () => {
+	const key = clipName('anim_a', '0123abcd0123abcd');
+	const asked = [];
+	const answer = (status, body) => async (url, options) => {
+		asked.push({ url, options });
+		return { status, json: async () => body };
+	};
+	assert.deepEqual(await liveKeys(answer(200, { clips: [key] })), [key]);
+	assert.equal(LIVE_CLIP_KEYS, 'https://phonometry.dev/clip-keys.json');
+	assert.deepEqual(asked, [{ url: LIVE_CLIP_KEYS, options: { redirect: 'error', cache: 'no-store' } }]);
+	await assert.rejects(liveKeys(answer(404, {})), /answered 404/, 'a version deployed before the file');
+	await assert.rejects(liveKeys(answer(200, { clips: [] })), /names no list of clips/);
+	await assert.rejects(liveKeys(answer(200, {})), /names no list of clips/);
+	await assert.rejects(liveKeys(answer(200, { clips: ['anim_a.webm'] })), /names no list of clips/, 'a flat name is no key of a staged build');
+});
+
+test('a window shorter than the artifacts a dispatch can put back is a usage error, before anything is read', () => {
+	assert.equal(MIN_DAYS, 120);
+	for (const days of ['30', '90', '119']) {
+		const run = spawnSync(process.execPath, [SCRIPT, '--assets', tmpdir(), '--days', days], { encoding: 'utf8' });
+		assert.equal(run.status, 2, `--days ${days}`);
+		assert.match(run.stdout, /--days N, 120 or more/);
 	}
 });
 

@@ -90,10 +90,7 @@ A snapshot is written again, with `PYTHONPATH=src:tests python
 tests/data/rir/make_snapshots.py`, only by the pull request that moves it on
 purpose, and that pull request names in the CHANGELOG each record and
 quantity that moved, from what to what, and why the new value is the right
-one. A value that moves without that is a regression. The records that two
-changes under review move (`rir_records.AWAITING`) are not frozen yet;
-their hazards are pinned in `tests/room/test_rir_hazards.py`, and each is
-frozen by the pull request that moves it.
+one. A value that moves without that is a regression.
 
 ## Getting the full set
 

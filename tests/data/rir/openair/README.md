@@ -15,9 +15,9 @@ the others is in `tests/data/rir/README.md`.
 | `theatre41/Sweep_20_to_20000_48000.wav` | byte-identical copy of `ESS_20_20000/` | `tests/room/test_rir_consistency.py` |
 | `theatre41/houseCenter02_W.wav` | bit-exact extract: channel W (index 0) of `Room_Sweeps/theatre41_bformat_houseCenter02.wav` | `tests/room/test_rir_consistency.py` |
 | `theatre41/C02_W.wav` | bit-exact extract: channel W (index 0) of `Individual_IR_Takes/theatre41_C02_bformatIR_48k.wav` | `tests/room/test_rir_consistency.py`; `tests/data/rir/snapshots.json` |
-| `terrys-factory-warehouse/terrys_warehouse_omni.wav` | byte-identical copy of `mono/` | `tests/room/test_rir_consistency.py` (a strict expected failure); regression record awaiting its snapshot |
-| `creswell-crags/6_r_pinholemouth_s_pinholepath.wav` | byte-identical copy of `b-format/` | `tests/room/test_rir_consistency.py`; regression record awaiting its snapshot |
-| `pl001/PL001F2_W.wav` | bit-exact extract: channel W (index 0) of `PL001-bformat/IR_EigenmikePL001F2_processed_Bformat.wav` | regression record awaiting its snapshot |
+| `terrys-factory-warehouse/terrys_warehouse_omni.wav` | byte-identical copy of `mono/` | `tests/room/test_rir_consistency.py` (a strict expected failure); `tests/data/rir/snapshots.json` (room parameters) |
+| `creswell-crags/6_r_pinholemouth_s_pinholepath.wav` | byte-identical copy of `b-format/` | `tests/room/test_rir_consistency.py`; `tests/data/rir/snapshots.json` (room parameters) |
+| `pl001/PL001F2_W.wav` | bit-exact extract: channel W (index 0) of `PL001-bformat/IR_EigenmikePL001F2_processed_Bformat.wav` | `tests/data/rir/snapshots.json` (room parameters) |
 | `LICENSE.md` | notice | CC BY 4.0, space by space |
 
 Theatre@41 gives the exponential sweep the space was measured with (20 Hz
@@ -104,7 +104,7 @@ If you are an author or rights holder of one of these spaces and consider
 that this redistribution exceeds the intended use, please open an issue or
 contact the maintainer (see `CITATION.cff`) and the files will be removed
 promptly, together with the checks that read them, their records in
-`tests/rir_records.py` (`RECORDS` and `AWAITING`) and their snapshot in
+`tests/rir_records.py` (`RECORDS`) and their snapshot in
 `snapshots.json`, their rows in `FORMATS` of
 `tests/room/test_rir_hazards.py` (which lists every committed WAV) and a
 rerun of `python -I tests/data/rir/rirdata.py manifest`.

@@ -16,10 +16,6 @@ by the rule in ``tests/data/rir/README.md``: with
 CHANGELOG, no true oracle carried out of its tolerance. The file records the
 library version and a digest of ``phonometry.room`` it was written with, as
 where it comes from; neither is compared.
-
-Six records wait for their snapshot (``rir_records.AWAITING``): two changes
-under review move them, and the rule has the change that moves a record write
-its snapshot.
 """
 
 from __future__ import annotations
@@ -37,13 +33,6 @@ def test_the_snapshots_are_the_records_and_say_where_they_come_from() -> None:
     library = _SNAPSHOTS["library"]
     assert set(library) == {"version", "room_sha256"}
     assert len(library["room_sha256"]) == 64
-
-
-def test_the_records_awaiting_a_snapshot_are_committed_and_not_frozen() -> None:
-    frozen = " ".join(_SNAPSHOTS["records"])
-    for relative in rir_records.AWAITING:
-        assert (rir_records.RIR / relative).is_file(), relative
-        assert relative.removesuffix(".wav") not in frozen, relative
 
 
 @pytest.mark.parametrize("name", sorted(rir_records.RECORDS))

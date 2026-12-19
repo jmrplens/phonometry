@@ -15,8 +15,8 @@ collection's place among the others is in `tests/data/rir/README.md`.
 | :--- | :--- | :--- |
 | `CR2_RIR_LS<1-2>_MP<1-5>_Dodecahedron.wav` (10 files) | byte-identical copies of `scenes/CR2 small room (seminar room)/RIRs/wav/` | `tests/room/test_rir_bras_oracle.py` |
 | `CR4_RIR_LS<1-2>_MP<1-5>_Dodecahedron.wav` (10 files) | byte-identical copies of `scenes/CR4 large room (auditorium)/RIRs/wav/` | `tests/room/test_rir_bras_oracle.py` |
-| `CR1_RIR_DoorAngle3_LS1_MP4_Genelec8020c_LSorientation-02.wav` | byte-identical copy of `scenes/CR1 coupled rooms (laboratory and reverberation chamber)/RIRs/wav/` | regression record awaiting its snapshot (`tests/rir_records.py`) |
-| `CR1_RIR_DoorAngle1_LS1_MP4_Genelec8020c_LSorientation-04.wav` | the same | `tests/room/test_rir_consistency.py`; `tests/room/test_rir_hazards.py` (maximum 175.6 ms after the onset); regression record awaiting its snapshot (`tests/rir_records.py`) |
+| `CR1_RIR_DoorAngle3_LS1_MP4_Genelec8020c_LSorientation-02.wav` | byte-identical copy of `scenes/CR1 coupled rooms (laboratory and reverberation chamber)/RIRs/wav/` | `tests/data/rir/snapshots.json` (room parameters) |
+| `CR1_RIR_DoorAngle1_LS1_MP4_Genelec8020c_LSorientation-04.wav` | the same | `tests/room/test_rir_consistency.py`; `tests/room/test_rir_hazards.py` (maximum 175.6 ms after the onset); `tests/data/rir/snapshots.json` (room parameters) |
 | `expected.json` | transcribed | `tests/room/test_rir_bras_oracle.py` |
 | `LICENSE.md` | notice | CC BY-SA 4.0 |
 
@@ -117,7 +117,8 @@ If you are an author or rights holder of the benchmark and consider that
 this redistribution exceeds the intended use, please open an issue or
 contact the maintainer (see `CITATION.cff`) and the files will be removed
 promptly, together with the oracle module and the checks that read them,
-their records in `tests/rir_records.py` (`AWAITING`), the hazard pins, their
+their records in `tests/rir_records.py` (`RECORDS`) and their snapshots in
+`snapshots.json`, the hazard pins, their
 rows in `FORMATS` of `tests/room/test_rir_hazards.py` (which lists every
 committed WAV) and a rerun of `python -I tests/data/rir/rirdata.py
 manifest`.

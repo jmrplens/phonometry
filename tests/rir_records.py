@@ -349,25 +349,16 @@ RECORDS: dict[str, Callable[[], dict[str, object]]] = {
         omni_gain=math.sqrt(2.0),
         lateral_channel=1,
     ),
-}
-
-#: The regression records whose room parameters are not frozen yet, and why:
-#: two changes under review move them (how a record that does not decay to
-#: its noise is read, and the energy of a windowed record), and the README's
-#: rule has the pull request that moves a record write its snapshot. Until
-#: then their hazards are pinned (``tests/room/test_rir_hazards.py``), and so
-#: are the defects they show.
-AWAITING: dict[str, str] = {
-    _CR1.format(3, "02"): "curvature, nonlinearity and validity move",
-    _CR1.format(1, "04"): "EDT at 125 Hz and the nonlinearity move",
-    "openair/terrys-factory-warehouse/terrys_warehouse_omni.wav": (
-        "C50, C80 and D50 at 100 Hz move, and the curvature"
+    "bras/CR1 door 3 orientation 02": room_snapshot(_CR1.format(3, "02")),
+    "bras/CR1 door 1 orientation 04": room_snapshot(_CR1.format(1, "04")),
+    "openair/terrys warehouse omni": room_snapshot(
+        "openair/terrys-factory-warehouse/terrys_warehouse_omni.wav"
     ),
-    "openair/creswell-crags/6_r_pinholemouth_s_pinholepath.wav": (
-        "the curvature moves"
+    "openair/creswell crags pinhole": room_snapshot(
+        "openair/creswell-crags/6_r_pinholemouth_s_pinholepath.wav"
     ),
-    "openair/pl001/PL001F2_W.wav": "the curvature moves",
-    "detmold/S2R10_omni.wav": "the curvature and nonlinearity at 1.6 kHz move",
+    "openair/pl001 F2 W": room_snapshot("openair/pl001/PL001F2_W.wav"),
+    "detmold/S2R10 omni": room_snapshot("detmold/S2R10_omni.wav"),
 }
 
 

@@ -15,7 +15,7 @@ collection's place among the others is in `tests/data/rir/README.md`.
 | File | Kind | Consumed by |
 | :--- | :--- | :--- |
 | `KH_C1S1R1_RevC1.wav` | byte-identical (renamed) copy of `SetA_SingleSources/Data/KonzertHaus/OpenArray/C1S1R1_RevC1.wav` | `tests/room/test_rir_detmold_oracle.py`; `tests/room/test_rir_hazards.py` (format) |
-| `S2R10_omni.wav` | byte-identical (renamed) copy of `SetC_DenseKH_LSOrchestra/Data/Omni/S2R10.wav` | `tests/data/rir/snapshots.json` (sound strength, lateral fractions); `tests/room/test_rir_consistency.py`; `tests/room/test_rir_hazards.py` (format); regression record awaiting its snapshot of the room parameters (`tests/rir_records.py`) |
+| `S2R10_omni.wav` | byte-identical (renamed) copy of `SetC_DenseKH_LSOrchestra/Data/Omni/S2R10.wav` | `tests/data/rir/snapshots.json` (room parameters, sound strength, lateral fractions); `tests/room/test_rir_consistency.py`; `tests/room/test_rir_hazards.py` (format) |
 | `S2R10_fig8.wav` | byte-identical (renamed) copy of `.../Data/Fig8/S2R10.wav` | `tests/data/rir/snapshots.json` (lateral fractions); `tests/room/test_rir_consistency.py`; `tests/room/test_rir_hazards.py` (format) |
 | `S2R10_dummyhead.wav` | byte-identical (renamed) copy of `.../Data/DummyHead/S2R10.wav` | `tests/data/rir/snapshots.json` (IACC); `tests/room/test_rir_consistency.py`; `tests/room/test_rir_hazards.py` (format) |
 | `expected.json` | transcribed | `tests/room/test_rir_detmold_oracle.py` |
@@ -110,7 +110,7 @@ If you are an author or rights holder of the deposit and consider that this
 redistribution exceeds the intended use, please open an issue or contact the
 maintainer (see `CITATION.cff`) and the files will be removed promptly,
 together with the oracle module and the checks that read them, their records
-in `tests/rir_records.py` (`RECORDS` and `AWAITING`) and their snapshots in
+in `tests/rir_records.py` (`RECORDS`) and their snapshots in
 `snapshots.json`, their rows in `FORMATS` of
 `tests/room/test_rir_hazards.py` (which lists every committed WAV) and a
 rerun of `python -I tests/data/rir/rirdata.py manifest`.

@@ -196,8 +196,9 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
   dice cuánto de la respuesta conserva cada ventana: una respuesta de 3 ms que
   empieza 42 ms dentro de una ventana de 4096 muestras conserva 0,7 ms, y
   $H_1$ y la THD cambian sin nada más que lo delate. Una reflexión más fuerte
-  que el sonido directo deja el comienzo en el sonido directo mientras llegue
-  menos del adelanto de $H_2$, $L \ln 2$, menos media ventana después de él:
+  que el sonido directo, en no más de 20 dB, deja el comienzo en el sonido
+  directo mientras llegue menos del adelanto de $H_2$, $L \ln 2$, menos media
+  ventana después de él:
   para un barrido de 2 s de 20 Hz a 20 kHz leído con cinco órdenes, 0,179 s
   con `"farina"` y 0,187 s con `"synchronized"`. Una reflexión más tardía se
   lee como el comienzo y el registro se rechaza, porque antes de ella la
@@ -205,7 +206,15 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
   nada distingue del sonido directo. Un barrido más largo retrasa ese límite
   en $\ln 2 / \ln(f_2/f_1)$ por cada segundo añadido (0,1 s en esa banda, así
   que un barrido de 4 s admite una reflexión a 0,3 s), y un `ir_length` más
-  corto lo retrasa en la media ventana que cede.
+  corto lo retrasa en la media ventana que cede. Una reflexión que supere al
+  sonido directo en más de 20 dB es el comienzo llegue cuando llegue, porque el
+  sonido directo queda por debajo del nivel al que se lee: dentro de media
+  ventana se lee como un retardo del registro, y más allá la llamada se
+  rechaza. Una banda de barrido estrecha extiende cada llegada antes de ella
+  dentro de 20 dB, 128 muestras de 1 kHz a 2 kHz a 48 kHz: cuando media
+  ventana no supera esa extensión, un comienzo tan cerca de la primera muestra
+  no se distingue de una llegada anterior, y la llamada se rechaza con el
+  `ir_length` que lo resuelve.
 
 Hay dos modos de fallo silenciosos en vez de evidentes. El método supone que el
 sistema no cambia durante el barrido, así que un ventilador en marcha, una

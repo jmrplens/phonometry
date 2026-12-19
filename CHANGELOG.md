@@ -610,7 +610,15 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   is refused, since nothing in the window of H1 then tells the direct sound
   from a harmonic image: a longer sweep moves that limit later, 0.1 s for
   each added second of that sweep, and a shorter `ir_length` by the half
-  window it gives up. A silent record is refused too.
+  window it gives up. A reflection more than 20 dB above the direct sound is
+  the start wherever it comes, because the direct sound is below the level the
+  start is read at: within half a window it is read as a delay of the record,
+  and past that the record is refused, and the message says so. A record
+  delayed past half a window is refused for a narrow sweep band too: the band
+  spread the direct sound back up to 2571 samples (50 Hz to 100 Hz at 48 kHz),
+  which hid the delay. When half the window does not exceed that spread, the
+  refusal now says so and names the `ir_length` that resolves it. A silent
+  record is refused too.
 
 ## [4.1.0] - 2026-12-12
 

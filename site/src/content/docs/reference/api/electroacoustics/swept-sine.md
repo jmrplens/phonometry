@@ -112,16 +112,25 @@ path and stays in the phase of `H1`, and it is taken off the length kept
 after the arrival: what comes more than `ir_length // 2` samples after
 the first sample is left out of every order. When the delay takes more than
 half of that length, a [`SweptSineWarning`](/reference/api/electroacoustics/swept-sine/#sweptsinewarning) says how much of the
-response each window keeps. A reflection stronger than the direct sound
-leaves the start at the direct sound while it comes less than
-$L \ln 2$ (the advance of `H2`) less `ir_length // 2` samples
-after it: for a 2 s sweep from 20 Hz to 20 kHz read with five orders,
-0.179 s with `"farina"` and 0.187 s with `"synchronized"`. A later
-reflection is read as the start and the call is refused, because before
-it the window of `H1` may hold a harmonic image of that reflection,
-which nothing tells from the direct sound. A longer sweep moves the limit
-later, by $\ln 2 / \ln(f_2/f_1)$ of each added second (0.1 s for
-that band), and a shorter `ir_length` by the half window it gives up.
+response each window keeps. A reflection stronger than the direct sound,
+by no more than 20 dB, leaves the start at the direct sound while it
+comes less than $L \ln 2$ (the advance of `H2`) less
+`ir_length // 2` samples after it: for a 2 s sweep from 20 Hz to
+20 kHz read with five orders, 0.179 s with `"farina"` and 0.187 s with
+`"synchronized"`. A later reflection is read as the start and the call
+is refused, because before it the window of `H1` may hold a harmonic
+image of that reflection, which nothing tells from the direct sound. A
+longer sweep moves the limit later, by $\ln 2 / \ln(f_2/f_1)$ of
+each added second (0.1 s for that band), and a shorter `ir_length` by
+the half window it gives up. A reflection more than 20 dB above the
+direct sound is the start wherever it comes, because the direct sound is
+below the level the start is read at: within `ir_length // 2` samples
+it is read as a delay of the record, and past that the call is refused.
+A narrow sweep band spreads each arrival before it within 20 dB, by 128
+samples from 1 kHz to 2 kHz at 48 kHz: when half the window does not
+exceed that spread, a start so close to the first sample cannot be told
+from an earlier arrival, and the call is refused with the
+`ir_length` that resolves it.
 
 **Parameters**
 
@@ -145,7 +154,7 @@ that band), and a shorter `ir_length` by the half window it gives up.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If the inputs are invalid; if `recorded` is silent, or its linear response starts outside the window of `H1`, as it does when the recording does not start with the excitation or a reflection stronger than the direct sound comes past the limit above; if `ir_length` (explicit or default) cannot fit between the harmonic arrivals: lengthen the sweep, lower `n_harmonics` or pass a shorter `ir_length`; if `method="farina"` is asked for orders beyond the anticausal span of its linear deconvolution; or if no excitation frequency has a measurable order-2 product (`f1` above `fs/4`, where every order-2 product would exceed Nyquist). |
+| ValueError | If the inputs are invalid; if `recorded` is silent, or its linear response starts outside the window of `H1`, as it does when the recording does not start with the excitation, when a reflection stronger than the direct sound comes past the limit above, or one more than 20 dB above it more than `ir_length // 2` samples after it, and when a narrow band does not resolve the start in a short window; if `ir_length` (explicit or default) cannot fit between the harmonic arrivals: lengthen the sweep, lower `n_harmonics` or pass a shorter `ir_length`; if `method="farina"` is asked for orders beyond the anticausal span of its linear deconvolution; or if no excitation frequency has a measurable order-2 product (`f1` above `fs/4`, where every order-2 product would exceed Nyquist). |
 | TypeError | if `amplitude`, `duration_s`, `f1`, `f2` or `fs` is not a single number, or `ir_length` or `n_harmonics` is a flag, a text or an array where a count goes, or `method` is not a text, or `recorded` holds a text or a value that is not a real number. `fade` is refused the same way when it is not one real number. |
 
 **Warns**

@@ -24,7 +24,8 @@
 // The credentials are CF_PHONOMETRY_CLIPS_KEY_ID and CF_PHONOMETRY_CLIPS_SECRET
 // (lib/clip-store.mjs), never printed; a line names a key, a status and an S3
 // error code, never a response body or header. Exit 0 when every clip is
-// there with its bytes, 1 otherwise, 2 on a usage error.
+// there with its bytes, 1 otherwise (with --check, a clip missing too), 2 on
+// a usage error.
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -162,5 +163,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
 	const there = `${report.present.length} already there of ${clips.length}`;
 	if (args.check) console.log(`${report.missing.length} missing, ${there}`);
 	else console.log(`${report.uploaded.length} uploaded, ${there}`);
-	process.exit(report.problems.length === 0 ? 0 : 1);
+	// A check passes only when every clip is there with its bytes, as an upload leaves it.
+	process.exit(report.problems.length === 0 && (!args.check || report.missing.length === 0) ? 0 : 1);
 }

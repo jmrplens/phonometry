@@ -397,6 +397,22 @@ describe('the clips a build stages', () => {
 		]);
 	});
 
+	test('a WebM of another site is not ours to hold; a clip-host key, a legacy address or a base path are', () => {
+		const missingKey = clipName('anim_y', '0123abcd0123abcd');
+		const root = tree({
+			...good(),
+			[`media/${named}`]: bytes,
+			'signals/index.html': '<video src="https://example.org/media/demo.webm"><video src="//example.org/media/other.webm">',
+			'signals/index.md': `[clip](${CLIP_HOST}/${missingKey}) [held](${CLIP_HOST}/${named}) [moved](https://docs.jmrp.io/phonometry/media/anim_w.webm)`,
+			'llms.txt': `- https://phonometry.dev/base/media/anim_v.webm#t=3\n- https://[host]/media/x.webm\n- https://phonometry.dev/media/${named}?v=1`,
+		});
+		assert.deepEqual(clipLinkProblems(root, listTree(root)), [
+			'llms.txt links /media/anim_v.webm, which the build does not hold',
+			'signals/index.md links /media/anim_w.webm, which the build does not hold',
+			`signals/index.md links /media/${missingKey}, which the build does not hold`,
+		]);
+	});
+
 	test('stage refuses a build with an unhashed clip', () => {
 		const from = tree({ ...good(), 'media/anim_x.webm': bytes });
 		const report = stage({ from, out: join(from, 'never'), prefix, origin: ORIGIN, pairs, exclusions, indexable: true, checkOnly: true });

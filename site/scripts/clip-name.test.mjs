@@ -51,6 +51,17 @@ test('every writer names a clip by the committed record, and a poster or a figur
 	assert.equal(servedClipName(name), `${stem}.${hash}.webm`);
 });
 
+test('a media fragment or a query stays on a clip\'s URL, after the name its bytes give', async () => {
+	const { rewriteMediaUrls } = await import('../src/lib/media.mjs');
+	const [name, hash] = Object.entries(record.clips)[0];
+	const served = `/media/${name.slice(0, -'.webm'.length)}.${hash}.webm`;
+	assert.equal(mediaUrl(`${CLIPS_PREFIX}${name}#t=10`, ''), `${served}#t=10`);
+	assert.equal(mediaUrl(`${CLIPS_PREFIX}${name}?v=1`, ''), `${served}?v=1`);
+	assert.equal(mediaUrl(`${CLIPS_PREFIX}${name}?v=1#t=3`, '/base'), `/base${served}?v=1#t=3`);
+	assert.equal(rewriteMediaUrls(`<video src="${CLIPS_PREFIX}${name}#t=3">`, ''), `<video src="${served}#t=3">`);
+	assert.equal(rewriteMediaUrls(`<video src='${CLIPS_PREFIX}${name}?v=1'>`, '/base'), `<video src='/base${served}?v=1'>`);
+});
+
 test('a clip the record does not name stops the writer, which would link a clip no deploy uploads', () => {
 	assert.throws(() => mediaUrl(`${CLIPS_PREFIX}anim_never_rendered.webm`, ''), /anim_never_rendered\.webm is not in src\/data\/clip-names\.json/);
 	setClipHashesForTests({ 'anim_never_rendered.webm': '0123abcd0123abcd' });

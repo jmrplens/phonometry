@@ -94,8 +94,12 @@ export function mediaUrl(src, base) {
   const prefix = REMOTE_PREFIXES.find((p) => src.startsWith(p));
   if (!prefix) return src;
   const root = (base ?? import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '');
-  const name = src.slice(prefix.length);
-  return `${root}/${MEDIA_PATH}/${prefix === CLIPS_PREFIX ? servedClipName(name) : name}`;
+  // A media fragment (`#t=10`) or a query stays on the URL; the file's name is what comes before it.
+  const rest = src.slice(prefix.length);
+  const cut = rest.search(/[?#]/);
+  const name = cut === -1 ? rest : rest.slice(0, cut);
+  const suffix = cut === -1 ? '' : rest.slice(cut);
+  return `${root}/${MEDIA_PATH}/${prefix === CLIPS_PREFIX ? servedClipName(name) : name}${suffix}`;
 }
 
 /** True when `src` points at media this site is expected to serve itself. */

@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 import { blobId, clipName } from '../../src/lib/clip-name.mjs';
-import { keysAt, prunable } from '../scripts/prune-clip-host.mjs';
+import { DEPLOY_WORKFLOWS, deploysUnderway, fetchMain, keysAt, mainLocks, openPullLocks, prunable } from '../scripts/prune-clip-host.mjs';
 
 const now = new Date('2026-12-19T00:00:00Z');
 const old = new Date('2026-01-01T00:00:00Z');
@@ -43,4 +43,93 @@ test('the keys of an assets commit are the WebM directly under images/, named by
 	} finally {
 		rmSync(repo, { recursive: true, force: true });
 	}
+});
+
+/** A repository in a temporary directory, and git run in it at a given date. */
+function repository(made) {
+	const dir = mkdtempSync(join(tmpdir(), 'phdev-prune-locks-'));
+	made.push(dir);
+	const git = (date, ...args) =>
+		execFileSync('git', ['-C', dir, '-c', 'user.name=t', '-c', 'user.email=t@example.invalid', ...args], {
+			encoding: 'utf8',
+			env: { ...process.env, GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date },
+		}).trim();
+	const lock = (date, value, message) => {
+		writeFileSync(join(dir, 'assets.lock'), `${value}\n`);
+		git(date, 'add', 'assets.lock');
+		git(date, 'commit', '-q', '-m', message);
+	};
+	return { dir, git, lock };
+}
+
+test('a lock a merge brought to main in the window is kept, though its branch wrote it before', () => {
+	const made = [];
+	try {
+		const { dir, git, lock } = repository(made);
+		git('2026-01-01T00:00:00Z', 'init', '-q', '-b', 'main');
+		lock('2026-01-01T00:00:00Z', 'A', 'lock A');
+		git('2026-05-01T00:00:00Z', 'switch', '-q', '-c', 'side');
+		lock('2026-05-01T00:00:00Z', 'B', 'lock B');
+		git('2026-05-15T00:00:00Z', 'switch', '-q', 'main');
+		writeFileSync(join(dir, 'other'), 'x');
+		git('2026-05-15T00:00:00Z', 'add', 'other');
+		git('2026-05-15T00:00:00Z', 'commit', '-q', '-m', 'unrelated');
+		git('2026-08-01T00:00:00Z', 'merge', '-q', '--no-ff', '-m', 'merge side', 'side');
+		assert.deepEqual(mainLocks(dir, new Date('2026-06-01T00:00:00Z'), 'main'), ['B', 'A']);
+	} finally {
+		for (const dir of made) rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('main is fetched before its locks are read, and a shallow clone is refused', () => {
+	const made = [];
+	try {
+		const origin = repository(made);
+		origin.git('2026-01-01T00:00:00Z', 'init', '-q', '-b', 'main');
+		origin.lock('2026-01-01T00:00:00Z', 'OLD', 'lock OLD');
+		origin.lock('2026-02-01T00:00:00Z', 'MID', 'lock between');
+		const clone = mkdtempSync(join(tmpdir(), 'phdev-prune-clone-'));
+		made.push(clone);
+		execFileSync('git', ['clone', '-q', origin.dir, clone]);
+		origin.lock('2026-12-01T00:00:00Z', 'NEW', 'lock NEW');
+		const since = new Date('2026-06-01T00:00:00Z');
+		assert.deepEqual(mainLocks(clone, since), ['MID'], 'a clone not fetched sees only the lock it last saw');
+		fetchMain(clone);
+		assert.deepEqual(mainLocks(clone, since), ['NEW', 'MID']);
+		const shallow = mkdtempSync(join(tmpdir(), 'phdev-prune-shallow-'));
+		made.push(shallow);
+		execFileSync('git', ['clone', '-q', '--depth', '1', `file://${origin.dir}`, shallow]);
+		assert.throws(() => fetchMain(shallow), /is a shallow clone/);
+	} finally {
+		for (const dir of made) rmSync(dir, { recursive: true, force: true });
+	}
+});
+
+test('the open pull requests are read on every page, and each head\'s lock once', () => {
+	const asked = [];
+	const locks = { aaa: 'L1', bbb: 'L2', ccc: 'L1' };
+	const run = (args) => {
+		asked.push(args.join(' '));
+		if (args.includes('--paginate')) return 'aaa\nbbb\nccc\n';
+		const sha = /ref=(\w+)/.exec(args[1])[1];
+		return Buffer.from(`${locks[sha]}\n`).toString('base64');
+	};
+	assert.deepEqual(openPullLocks(run), ['L1', 'L2']);
+	assert.equal(asked[0], 'api --paginate repos/jmrplens/phonometry/pulls?state=open&per_page=100 --jq .[].head.sha');
+	assert.equal(asked.length, 4);
+});
+
+test('--apply waits for every queued or running deploy of main, the called site-deploy.yml under docs.yml included', () => {
+	const asked = [];
+	const counts = (running) => (args) => {
+		const workflow = args[args.indexOf('--workflow') + 1];
+		const status = args[args.indexOf('--status') + 1];
+		asked.push(`${workflow} ${status} ${args[args.indexOf('--branch') + 1]}`);
+		return `${running[`${workflow} ${status}`] ?? 0}\n`;
+	};
+	assert.deepEqual(deploysUnderway(counts({})), []);
+	assert.deepEqual(asked, ['docs.yml queued main', 'docs.yml in_progress main', 'site-deploy.yml queued main', 'site-deploy.yml in_progress main']);
+	assert.deepEqual(DEPLOY_WORKFLOWS, ['docs.yml', 'site-deploy.yml']);
+	assert.deepEqual(deploysUnderway(counts({ 'docs.yml in_progress': 1 })), ['1 in_progress run(s) of docs.yml on main']);
+	assert.throws(() => deploysUnderway(() => 'no count'), /gave no count/);
 });

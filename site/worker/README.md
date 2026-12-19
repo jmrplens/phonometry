@@ -153,7 +153,13 @@ can put back. `scripts/prune-clip-host.mjs`, run by hand and a dry run unless
 `--apply`, deletes a key only when no `assets.lock` main carried in the last
 180 days names it, nor the lock of an open pull request, and it was not
 written in those 180 days; the flat names the clips had before stay until
-`--flat-until`.
+`--flat-until`. It fetches main first and reads its locks along the first
+parents, refusing a shallow clone, and it reads every page of the open pull
+requests. With `--apply` it refuses while a run of `docs.yml` or
+`site-deploy.yml` on main is queued or in progress, since a deploy that finds
+a key still there uploads nothing and links it. After an `--apply`, dispatch
+Site deploy with the latest successful `docs.yml` run of main: its upload
+puts back any key a deploy linked while the prune ran.
 
 | Situation | Every file (pages, `_astro`, media, copies, llms, sitemaps, robots.txt) | Beacon `/_v` | Retired addresses | Clips |
 |---|---|---|---|---|
@@ -261,7 +267,7 @@ answers 404, where docs.jmrp.io answered the 404 directly. Both 404s carry no
 | `lib/cloudflare.mjs` | The API calls, and the account and zone ids every script acts on |
 | `lib/clip-check.mjs`, `scripts/check-clip.mjs` | What a playing clip has to report, and the check that plays clips of the live site in Chrome |
 | `lib/clip-store.mjs` | The clip host's bucket through R2's S3 API: Signature Version 4 on `node:crypto`, HeadObject, the conditional PutObject, the listing and the delete, with errors that name a key, a status and an S3 code and nothing else |
-| `scripts/upload-clips.mjs` | The deploy's upload of every staged clip the bucket lacks, under its content-addressed name, never overwriting a key; `--check` only reads |
+| `scripts/upload-clips.mjs` | The deploy's upload of every staged clip the bucket lacks, under its content-addressed name, never overwriting a key; `--check` only reads, and exits 1 when a clip is missing or differs |
 | `scripts/check-clip-host.mjs` | The deploy's check, after the upload, that every staged clip answers at the clip host's address, a 206 with its staged size |
 | `scripts/prune-clip-host.mjs` | The keys no lock of the last 180 days and no open pull request names, deleted by hand (a dry run unless `--apply`) |
 | `lib/quota.mjs`, `scripts/check-quota.mjs` | The daily Workers request count, read by hand |
@@ -317,11 +323,19 @@ cd site/worker
 pnpm install --frozen-lockfile
 rm -rf stage                             # staging refuses a directory that exists
 node stage.mjs --from ../dist --beacon   # or the unpacked github-pages artifact
+export CF_PHONOMETRY_CLIPS_KEY_ID=... CF_PHONOMETRY_CLIPS_SECRET=...
+node scripts/upload-clips.mjs --stage stage
+node scripts/check-clip-host.mjs --stage stage --clip-base https://media.phonometry.dev/ --after-upload
 export CLOUDFLARE_EMAIL=... CLOUDFLARE_API_KEY=...
 pnpm exec wrangler versions upload --config wrangler.assets-only.jsonc --tag assets-<k>
 pnpm exec wrangler deploy --config wrangler.jsonc --tag full-<k> --message "full half of <k>"
 pnpm exec wrangler deploy --config guard/wrangler.jsonc     # the quota guard, once
 ```
+
+The upload and the clip-host check run before anything goes live, as in
+site-deploy.yml; under a base path the folder is `stage<base>`, the one that
+holds `media/`. A deploy that skips them can make pages live that link a clip
+the bucket lacks.
 
 `<k>` names the deploy, and no two deploys share it (CI uses the run id and
 attempt of its own run, so a re-run uploads a new pair).

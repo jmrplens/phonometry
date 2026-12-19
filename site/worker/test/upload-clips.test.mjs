@@ -5,13 +5,15 @@
 // written, a 412 is a key another run wrote and is read back, and a name that
 // is not content-addressed is refused before any request.
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterEach, test } from 'node:test';
 
 import { blobId, clipName } from '../../src/lib/clip-name.mjs';
-import { clipStore, md5 } from '../lib/clip-store.mjs';
+import { KEY_ID_VARIABLE, SECRET_VARIABLE, clipStore, md5 } from '../lib/clip-store.mjs';
 import { stagedClipFiles, uploadClips } from '../scripts/upload-clips.mjs';
 
 const made = [];
@@ -123,4 +125,39 @@ test('--check reads every key and writes none', async () => {
 test('a build with no clip is refused', async () => {
 	const { clips } = stage({});
 	assert.deepEqual((await uploadClips({ clips, store: bucket().store, log: quiet })).problems, ['the build staged no clip (.webm under media/)']);
+});
+
+/**
+ * The script run as the deploy runs it, with fetch replaced before it loads:
+ * a HEAD answers for the keys given, a 404 for any other, and any other
+ * method fails the run. No request leaves the process.
+ */
+function runCheck(site, present) {
+	const stub = join(site, 'stub-fetch.mjs');
+	writeFileSync(
+		stub,
+		`const held = ${JSON.stringify(present)};
+globalThis.fetch = async (url, init = {}) => {
+	if (init.method !== 'HEAD') throw new Error('the stub answers HEAD only, not ' + init.method);
+	const bytes = held[new URL(url).pathname.split('/').at(-1)];
+	return bytes === undefined ? new Response(null, { status: 404 }) : new Response(null, { status: 200, headers: { 'content-length': String(bytes.length), etag: bytes.etag } });
+};
+`,
+	);
+	const script = join(dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'upload-clips.mjs');
+	return spawnSync(process.execPath, ['--import', stub, script, '--stage', site, '--check'], {
+		encoding: 'utf8',
+		env: { PATH: process.env.PATH, [KEY_ID_VARIABLE]: 'test-id', [SECRET_VARIABLE]: 'test-secret' },
+	});
+}
+
+test('--check exits 1 while a clip is missing, and 0 once every clip is there with its bytes', () => {
+	const { clips, names } = stage({ anim_x: 'one' });
+	const site = dirname(dirname(clips[0].path));
+	const missing = runCheck(site, {});
+	assert.equal(missing.status, 1, missing.stdout + missing.stderr);
+	assert.match(missing.stdout, /1 missing, 0 already there of 1/);
+	const there = runCheck(site, { [names.anim_x]: { length: 3, etag: `"${md5(Buffer.from('one'))}"` } });
+	assert.equal(there.status, 0, there.stdout + there.stderr);
+	assert.match(there.stdout, /0 missing, 1 already there of 1/);
 });

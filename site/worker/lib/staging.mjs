@@ -15,7 +15,7 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
-import { DEFAULT_SITE, SITE_TARGETS, mediaOrigins } from '../../src/data/site.mjs';
+import { DEFAULT_SITE, LEGACY_ORIGINS, SITE_TARGETS, clipBase, mediaOrigins } from '../../src/data/site.mjs';
 import { blobId, clipParts } from '../../src/lib/clip-name.mjs';
 import { runsWorker } from './worker-paths.mjs';
 import { beaconScript } from './beacon.mjs';
@@ -291,8 +291,31 @@ export function clipNameProblems(root, files) {
 	return problems;
 }
 
-/** A link to a clip in a page, a Markdown copy or an llms file. */
-const CLIP_LINK = /\/media\/([^\s"'()<>?#/]+\.webm)/g;
+/** A URL, or a path from the root, to a WebM in a page, a Markdown copy or an llms file. */
+const WEBM_LINK = /(?:https?:\/\/[^\s"'()<>/?#]+)?\/[^\s"'()<>?#]*\.webm/g;
+
+/** The origins whose `/media/` addresses the zone rule sends to the clip host, the legacy ones through their redirect. */
+const OUR_ORIGINS = new Set([SERVED_ORIGIN, ...Object.values(SITE_TARGETS).map(({ siteUrl }) => siteUrl), ...LEGACY_ORIGINS.map(({ siteUrl }) => siteUrl)]);
+
+/**
+ * The staged clip a link asks for: a `/media/` address of this site or of a
+ * legacy origin, under any base path, or the clip host's own address, which
+ * is the zone rule's target. Undefined for a WebM of another site, which the
+ * build need not hold, and for text that only looks like a URL.
+ *
+ * @param {string} link As WEBM_LINK finds it.
+ * @returns {string | undefined} The clip's name.
+ */
+function linkedClip(link) {
+	if (link.startsWith(clipBase)) return link.slice(clipBase.length);
+	let url;
+	try {
+		url = new URL(link, SERVED_ORIGIN);
+	} catch {
+		return undefined;
+	}
+	return OUR_ORIGINS.has(url.origin) ? /\/media\/([^/]+\.webm)$/.exec(url.pathname)?.[1] : undefined;
+}
 
 /**
  * The clips a page, a Markdown copy or an llms file links that the build does
@@ -307,8 +330,9 @@ export function clipLinkProblems(root, files) {
 	const missing = new Map();
 	for (const { path } of files) {
 		if (!/\.(?:html|md|txt)$/.test(path)) continue;
-		for (const [, name] of readFileSync(join(root, path), 'utf8').matchAll(CLIP_LINK)) {
-			if (!staged.has(name) && !missing.has(name)) missing.set(name, path);
+		for (const [link] of readFileSync(join(root, path), 'utf8').matchAll(WEBM_LINK)) {
+			const name = linkedClip(link);
+			if (name && !staged.has(name) && !missing.has(name)) missing.set(name, path);
 		}
 	}
 	return [...missing].sort(([a], [b]) => a.localeCompare(b)).map(([name, path]) => `${path} links /media/${name}, which the build does not hold`);

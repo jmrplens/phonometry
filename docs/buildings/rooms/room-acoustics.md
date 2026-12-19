@@ -917,11 +917,19 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   response that comes back after the band has met its background as well:
   the one-third octaves from 315 Hz to 500 Hz of a corridor of image
   sources 50 dB over its background read C50 4 dB to 24 dB over what the
-  corridor reads without the background. A click of one sample is one arrival
+  corridor reads without the background, and 12 of their 16 values of C50,
+  C80, D50 and $T_\mathrm{S}$ lie beyond one just noticeable difference of it. A click of one sample is one arrival
   and moves nothing. The echoes of a long room are read the same way where the
   record meets its background between them: the image-source response of
   a corridor of 20 m by 2.5 m by 3 m, whose end walls send the sound back
-  every 117 ms, reads no T20 and no T30 over a background 70 dB down. The
+  every 117 ms, reads no T20 and no T30 over a background 50 dB, 70 dB or 90 dB
+  down. Nine image-source records whose echo, or whose next cluster of images,
+  comes back after the background, that corridor with 7 and 11 orders over
+  those three backgrounds and with 20 over the last two, and a hall of 30 m by
+  20 m by 12 m with 2 orders over one 50 dB down, read 84 early decay times
+  and no T20 or T30 in octaves, one-third octaves and broadband, where read as
+  one decay they gave 424 EDT, 317 T20 and 281 T30, flagged valid; without
+  their background they give 473, 74 and none. The
   decay is the sound that holds the most energy, and that sound is itself
   a later sound when it starts after an earlier sound, falling for longer
   than the window, has decayed along its own line into the background: the
@@ -1072,9 +1080,25 @@ decay time is read within 10 dB of it: a decay of $T$ = 1 s over a floor
 90 dB down, its last 30 % faded out, reads T20 and T30 within 1 % of 1 s
 broadband. A band can meet its background and sound again where the
 broadband response does not: its 5.3.3 line ends where it meets its
-background, once the decay of the record has met its own noise, before a
-sound that stays 10 dB over that background for longer than the window
-of the band. A record of a chapel whose treble sounds again after its
+background, once the decay of the record has met its own noise, before it
+rises 10 dB over that background again, however briefly. A click is no part
+of the decay, nor are the distortion products of a swept sine, which
+ISO 18233:2006, B.5 places in the noise of the response, "where they can be
+safely discarded by windowing". Only a rise no longer than the window of the
+band that starts less than half that window before the end of the record is
+read through, where a filter run backwards starts on the last sample. A
+decay of $T$ = 1 s followed by two clicks reads in every octave the T20 it
+reads without them, 1.093 s at 250 Hz, where 4.1.0 read 1.191 s. The stage of
+a concert hall measured with a sweep, read whole with the images of its
+distortion in the last second, reads, time-reversed, every T20 and T30 of
+its six capsules within 0.5 % of what its first 4 s read, where 4.1.0 read
+no T30 in six one-third octaves of each. Where the images make the record
+sound again, every decay time keeps 10 dB clear of what its band holds of
+them, and some lose their range: the 1.6 kHz one-third octave of another of
+those stages holds them 43.5 dB under its start and reads no T30, where the
+record cut before them reads 0.94 s and its authors 0.95 s. Cut a swept-sine
+response before the images of its distortion to read such a band.
+A record of a chapel whose treble sounds again after its
 decay has met its background read T30 15.06 s at 4 kHz and 19.98 s at
 5 kHz, flagged valid, where its authors read 1.99 s and 1.59 s; it now
 reads every EDT, T20 and T30 from 100 Hz to 5 kHz within 1.1 just

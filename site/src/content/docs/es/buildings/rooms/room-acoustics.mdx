@@ -1036,12 +1036,20 @@ ancha y frente al ruido de su última décima parte, y un
   respuesta que vuelve cuando la banda ya ha alcanzado su fondo: los tercios
   de octava de 315 Hz a 500 Hz de un pasillo de fuentes imagen 50 dB por
   encima de su fondo dan C50 de 4 dB a 24 dB por encima de lo que el pasillo
-  da sin el fondo. Un clic de una muestra es una llegada y no mueve
+  da sin el fondo, y 12 de sus 16 valores de C50, C80, D50 y
+  $T_\mathrm{S}$ quedan a más de una diferencia apenas perceptible de él. Un clic de una muestra es una llegada y no mueve
   nada. Los ecos de una sala larga se leen del mismo modo allí donde el
   registro alcanza su fondo entre uno y otro: la respuesta de fuentes
   imagen de un pasillo de 20 m por 2,5 m por 3 m, cuyas paredes de los
   extremos devuelven el sonido cada 117 ms, no da T20 ni T30 sobre un
-  fondo 70 dB por debajo. El decaimiento es el sonido que contiene más
+  fondo 50 dB, 70 dB o 90 dB por debajo. Nueve registros de fuentes imagen
+  cuyo eco, o cuyo siguiente grupo de imágenes, vuelve después del fondo, ese
+  pasillo con 7 y 11 órdenes sobre esos tres fondos y con 20 sobre los dos
+  últimos, y una sala de 30 m por 20 m por 12 m con 2 órdenes sobre uno 50 dB
+  por debajo, dan 84 tiempos de decaimiento inicial y ningún T20 ni T30 en
+  octavas, tercios de octava y banda ancha, donde leídos como un solo
+  decaimiento daban 424 EDT, 317 T20 y 281 T30, marcados válidos; sin su
+  fondo dan 473, 74 y ninguno. El decaimiento es el sonido que contiene más
   energía, y ese sonido es a su vez un sonido posterior cuando empieza
   después de que un sonido anterior, que cae durante más tiempo que la
   ventana, haya decaído a lo largo de su propia recta hasta el fondo: el
@@ -1205,8 +1213,25 @@ decaimiento de $T$ = 1 s sobre un suelo 90 dB por debajo, con su último
 Una banda puede encontrar su fondo y volver a sonar donde la respuesta de
 banda ancha no lo hace: su recta de 5.3.3 termina donde encuentra su
 fondo, una vez que el decaimiento del registro ha encontrado su propio
-ruido, antes de un sonido que se mantiene 10 dB sobre ese fondo más
-tiempo que la ventana de la banda. Un registro de una capilla cuyos
+ruido, antes de volver a subir 10 dB sobre ese fondo, por breve que sea la
+subida. Un clic no forma parte del decaimiento, ni tampoco los productos de
+distorsión de un barrido sinusoidal, que ISO 18233:2006, B.5 sitúa en el
+ruido de la respuesta, donde se pueden descartar sin riesgo con una ventana.
+Solo se lee a través de una subida no más larga que la ventana de la banda
+que empiece a menos de media ventana del final del registro, donde un filtro
+aplicado hacia atrás arranca en la última muestra. Un decaimiento de $T$ = 1 s
+seguido de dos clics da en cada octava el T20 que da sin ellos, 1,093 s a
+250 Hz, donde 4.1.0 daba 1,191 s. El escenario de una sala de conciertos
+medido con un barrido, leído entero con las imágenes de su distorsión en el
+último segundo, da, con el tiempo invertido, cada T20 y T30 de sus seis
+cápsulas a menos de un 0,5 % de lo que dan sus primeros 4 s, donde 4.1.0 no
+daba T30 en seis tercios de octava de cada una. Donde las imágenes hacen que
+el registro vuelva a sonar, cada tiempo de decaimiento queda a 10 dB de lo
+que su banda contiene de ellas, y algunos pierden su rango: el tercio de
+octava de 1,6 kHz de otro de esos escenarios las contiene 43,5 dB por debajo
+de su inicio y no da T30, donde el registro cortado antes de ellas da 0,94 s
+y sus autores 0,95 s. Corta la respuesta de un barrido antes de las imágenes
+de su distorsión para leer una banda así. Un registro de una capilla cuyos
 agudos vuelven a sonar después de que su decaimiento haya encontrado su
 fondo daba T30 15,06 s a 4 kHz y 19,98 s a 5 kHz, marcados válidos, donde
 sus autores leen 1,99 s y 1,59 s; ahora da cada EDT, T20 y T30 de 100 Hz

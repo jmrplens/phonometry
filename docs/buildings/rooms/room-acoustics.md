@@ -1067,7 +1067,22 @@ direct sound, whether the analysis finds where that starts or
 `onset_time_s` gives it: from a start its authors gave, a gallery position
 of the same chapel read no T30 at 500 Hz to 800 Hz, where they read
 4.48 s, 4.45 s and 4.41 s, and now reads 4.61 s and 4.67 s, and 4.58 s
-flagged invalid at 800 Hz. And where the last tenth of a band stands 10 dB or more over the
+flagged invalid at 800 Hz. A band that sounds again before it meets its
+background has no such point: it falls, rises 10 dB or more over the lowest
+level it has fallen to and over the line it followed, for longer than the
+window, and goes on, and 5.3.3 says nothing of where its decay would have
+met the noise. No decay time is read within 10 dB of all it holds from
+where it falls lowest, on either curve, and a `RoomAcousticsWarning` names
+the band, that time and the level there. Three bands of the gallery of the
+same chapel do so 3.3 s to 3.5 s after the direct sound, rising 12.7 dB to
+15.4 dB: their T30 read 7.03 s, 8.75 s and 8.14 s, flagged valid, where its
+authors read 4.48 s, 4.47 s and 4.36 s, and they read none now, nor T20.
+The rule asks for a band that still follows its line where it falls lowest,
+within 10 dB of it and less than 10 dB under its background, and that
+falls lowest later than a ninth of its reverberation time: a dropout falls further under the line and comes back
+to it, the echoes of a corridor and two clicks after the gap of a response
+never stand 10 dB over it for longer than the window, and none of them
+sounds again. And where the last tenth of a band stands 10 dB or more over the
 background its decay meets, as where the images of the harmonic distortion
 of a swept sine fall at the end of the record, its noise is that
 background: the line and the mean of the tenth after it are read in turn

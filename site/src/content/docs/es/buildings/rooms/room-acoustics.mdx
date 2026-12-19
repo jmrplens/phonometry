@@ -1199,7 +1199,23 @@ fondo es el ruido anterior al sonido directo, tanto si el análisis
 encuentra dónde empieza como si lo da `onset_time_s`: desde un inicio dado
 por sus autores, una posición de la galería de la misma capilla no daba
 ningún T30 de 500 Hz a 800 Hz, donde ellos leen 4,48 s, 4,45 s y 4,41 s,
-y ahora da 4,61 s y 4,67 s, y 4,58 s marcado no válido a 800 Hz. Y
+y ahora da 4,61 s y 4,67 s, y 4,58 s marcado no válido a 800 Hz. Una
+banda que vuelve a sonar antes de alcanzar su fondo no tiene ese punto: cae,
+sube 10 dB o más sobre el nivel más bajo al que ha caído y sobre la recta
+que seguía, durante más que la ventana, y sigue, y 5.3.3 no dice nada de
+dónde habría alcanzado el ruido su decaimiento. No se lee ningún tiempo de
+decaimiento a menos de 10 dB de todo lo que contiene desde donde cae más
+bajo, en ninguna de las dos curvas, y un `RoomAcousticsWarning` nombra la
+banda, ese instante y el nivel ahí. Tres bandas de la galería de la misma
+capilla lo hacen entre 3,3 s y 3,5 s después del sonido directo, subiendo
+de 12,7 dB a 15,4 dB: su T30 daba 7,03 s, 8,75 s y 8,14 s, marcado válido,
+donde sus autores leen 4,48 s, 4,47 s y 4,36 s, y ahora no da ninguno, ni
+T20. La regla pide una banda que aún siga su recta donde cae más bajo, a
+menos de 10 dB de ella y a menos de 10 dB bajo su fondo, y que caiga más
+bajo después de una novena parte de su tiempo de reverberación: un hueco cae más por debajo de la recta y vuelve
+a ella, los ecos de un pasillo y dos clics tras el hueco de una respuesta
+nunca quedan 10 dB por encima de ella durante más que la ventana, y ninguno
+vuelve a sonar. Y
 donde la última décima parte de una banda queda 10 dB o más sobre el
 fondo que encuentra su decaimiento, como cuando las imágenes de la
 distorsión armónica de un barrido sinusoidal caen al final del registro,

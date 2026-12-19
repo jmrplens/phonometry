@@ -26,9 +26,10 @@ forms and invariances:
 from __future__ import annotations
 
 import math
+import re
 import warnings
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pytest
@@ -37,6 +38,9 @@ from signal_contract import assert_same
 
 from phonometry import room
 from phonometry.room import _decay
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 FS = 48000
 
@@ -58,7 +62,8 @@ XL2 = Path(__file__).parent.parent / "data" / "audio" / "xl2"
 #: What each warning of a record with no decay to read says.
 STEADY = "holds no decay: from the start of its direct sound"
 ARRIVALS = "holds separate arrivals and no decay"
-RESOUNDS = "sounds again"
+RESOUNDS = "The response sounds again"
+BAND_RESOUNDS = "sounds again before its decay meets its background"
 STOPPED = "stops .* after its direct sound"
 STEADY_BAND = "holds a steady sound that stops"
 
@@ -3004,6 +3009,180 @@ def test_a_band_keeps_clear_of_what_it_holds_after_the_record_sounds_again(
     assert -36.0 < float(result.truncation_level[3]) < -35.0
     valid = np.concatenate((result.t20[result.t20_valid], result.t30[result.t30_valid]))
     np.testing.assert_allclose(valid, 1.0, rtol=0.11)
+
+
+def band_sounds_before_its_background(rise_db: float | None) -> np.ndarray:
+    """T = 1 s cut at 1.5 s, and a sound in the 1 kHz octave from 0.6 s on.
+
+    Over a floor 70 dB under the start of the tail, which no band reaches
+    before the record ends. The sound starts ``rise_db`` over the decay of
+    that octave and falls at the same rate to the end of the record, so
+    the octave sounds again before it meets its background; ``None`` leaves
+    it out.
+    """
+    seconds = 1.5
+    x = response(seconds=seconds) + white(round(seconds * FS), tail_power() * 1e-7, 99)
+    if rise_db is None:
+        return x
+    band = signal.butter(4, [800.0, 1250.0], "bandpass", fs=FS, output="sos")
+    start, size = PRE + round(0.6 * FS), round(0.8 * FS)
+    fall = np.exp(-A60 * np.arange(size) / FS)
+    sound = signal.sosfilt(band, white(size + FS // 10, 1.0, 24))[FS // 10 :] * fall
+    octave = signal.sosfilt(band, x)[start - FS // 20 : start + FS // 20]
+    held = float(np.mean(octave**2)) * 10.0 ** (rise_db / 10.0)
+    x[start : start + size] += sound * math.sqrt(
+        held / float(np.mean(sound[: FS // 10] ** 2))
+    )
+    return x
+
+
+def test_a_band_that_sounds_again_before_its_background_reads_no_decay_time() -> None:
+    """The 1 kHz octave rises 13 dB over its decay before it meets its background.
+
+    ISO 3382-1:2009, 5.3.3 integrates a band up to the point where its decay
+    meets the background, and this octave has none before the sound: the
+    record cannot tell whether that sound belongs to the response. No decay
+    time is read within 10 dB of all the octave holds from where it falls
+    lowest before it, and the warning names the band, that time and the
+    level there. The record without the sound reads the octave's T20 and
+    T30 within 5 % of 1 s; with it, the analysis before this rule read T20
+    2.15 s and T30 1.91 s there, flagged valid. The T20 of the octaves
+    the sound does not reach reads within 1 % of what it reads without it,
+    and the early decay time of the 1 kHz octave within 5 %.
+    """
+    clean, quiet = analysed(band_sounds_before_its_background(None), OCTAVES)
+    assert not said(quiet, BAND_RESOUNDS), quiet
+    assert clean.t20_valid[3]
+    assert clean.t30_valid[3]
+    np.testing.assert_allclose([clean.t20[3], clean.t30[3]], 1.0, rtol=0.05)
+    result, advisories = analysed(band_sounds_before_its_background(13.0), OCTAVES)
+    assert not said(advisories, RESOUNDS), advisories
+    named = [text for text in advisories if BAND_RESOUNDS in text]
+    assert len(named) == 1, advisories
+    assert re.search(r"The 1k Hz band .* falls lowest 0\.5\d\d s after", named[0]), (
+        named
+    )
+    assert math.isnan(result.t20[3])
+    assert math.isnan(result.t30[3])
+    assert float(result.truncation_level[3]) > -35.0
+    others = [0, 1, 4, 5]
+    np.testing.assert_allclose(result.t20[others], clean.t20[others], rtol=0.01)
+    np.testing.assert_allclose(result.edt[3], clean.edt[3], rtol=0.05)
+
+
+def response_with_clicks(*, gap_ms: float) -> tuple[np.ndarray, np.ndarray]:
+    """T = 1 s over a floor 45 dB under its tail, without and with two clicks.
+
+    The clicks, 0.03 of the direct sound, come 1.6 s and 1.9 s after it.
+    """
+    x = response(gap_ms=gap_ms) + white(round(2.5 * FS), tail_power() * 10.0**-4.5, 99)
+    clicked = x.copy()
+    clicked[PRE + round(1.6 * FS)] += 0.03
+    clicked[PRE + round(1.9 * FS)] += 0.03
+    return x, clicked
+
+
+def test_a_band_that_two_clicks_hold_over_its_decay_reads_no_t20() -> None:
+    """Two clicks in the 250 Hz octave of a decay with no gap after its direct sound.
+
+    The octave rings them over its decay before it meets its background,
+    and the analysis before the rule of
+    ``test_a_band_that_sounds_again_before_its_background_reads_no_decay_time``
+    read its T20 1.210 s and 1.211 s, flagged valid, where the same record
+    without the clicks reads 1.093 s and 1.100 s: about two JNDs long. The
+    rule withholds it and names the band; the other octaves read as they do
+    without the clicks.
+    """
+    plain, clicked = response_with_clicks(gap_ms=0.0)
+    for decay_filtering, expected in (("time_reversed", 1.093), ("forward", 1.100)):
+        clean, quiet = analysed(plain, OCTAVES, decay_filtering=decay_filtering)
+        assert not said(quiet, BAND_RESOUNDS), quiet
+        assert clean.t20_valid[1]
+        np.testing.assert_allclose(clean.t20[1], expected, atol=5e-4)
+        result, advisories = analysed(clicked, OCTAVES, decay_filtering=decay_filtering)
+        assert [text for text in advisories if BAND_RESOUNDS in text][0].startswith(
+            "The 250 Hz band"
+        ), advisories
+        assert math.isnan(result.t20[1])
+        others = [0, 2, 3, 4, 5]
+        np.testing.assert_allclose(result.t20[others], clean.t20[others], rtol=1e-6)
+
+
+def corridor(order: int, floor_db: float) -> np.ndarray:
+    """The image sources of a corridor of 20 m by 2.5 m by 3 m, with a floor."""
+    computed = room.image_source_rir(
+        (20.0, 2.5, 3.0), (1.5, 1.2, 1.5), (15.0, 1.3, 1.5), 0.1, fs=FS, max_order=order
+    )
+    x = np.concatenate(
+        [np.zeros(PRE), np.asarray(computed.ir, dtype=float), np.zeros(FS)]
+    )
+    return x + white(x.size, float(np.max(x * x)) * 10.0 ** (floor_db / 10.0), 7)
+
+
+def dropped_out() -> np.ndarray:
+    """T = 1 s with no gap, a floor 60 dB under its tail, two dropouts of 15 ms."""
+    x = response(gap_ms=0.0) + white(round(2.5 * FS), tail_power() * 1e-6, 99)
+    for at in (0.3, 0.5):
+        x[PRE + round(at * FS) : PRE + round((at + 0.015) * FS)] = 0.0
+    return x
+
+
+@pytest.mark.parametrize(
+    "x",
+    [
+        pytest.param(dropped_out, id="two dropouts of 15 ms"),
+        pytest.param(
+            lambda: response_with_clicks(gap_ms=10.0)[1], id="two clicks after a gap"
+        ),
+        *(
+            pytest.param(
+                lambda floor_db=floor_db: corridor(15, floor_db),
+                id=f"corridor of 15 orders, floor {floor_db} dB",
+            )
+            for floor_db in (-50.0, -70.0, -90.0)
+        ),
+    ],
+)
+@pytest.mark.parametrize("analysis", [OCTAVES, THIRDS], ids=["octaves", "thirds"])
+def test_what_falls_back_to_its_decay_does_not_sound_again(
+    x: Callable[[], np.ndarray], analysis: tuple[tuple[float, float], int]
+) -> None:
+    """A dropout, clicks heard after a gap, the echoes of a corridor: no band sounds again.
+
+    A dropout falls under the decay and the band comes back to its line; two
+    clicks 45 dB under the decay of a response with a gap after its direct
+    sound, and the flutter of a corridor of image sources, never stand 10 dB
+    over the line a band follows for longer than the window.
+    """
+    _, advisories = analysed(x(), analysis)
+    assert not said(advisories, BAND_RESOUNDS), advisories
+
+
+def test_a_band_that_falls_through_its_background_does_not_sound_again() -> None:
+    """Six decaying tones with no noise, cut 5 s on: no band sounds again.
+
+    The 5 kHz one-third octave holds the edges of the 4 kHz tone, which
+    falls 60 dB in 0.85 s. Time-reversed, it falls 364 dB under its maximum,
+    28 dB under the noise the analysis reads for it, and then rises 110 dB
+    over that in the last 30 ms, where the step the record ends on rings in
+    the reversed filter. A band 10 dB or more under its background has met
+    it: it reads T20 0.85 s, flagged valid, as it did before the rule.
+    """
+    time = np.arange(5 * FS) / FS
+    x = sum(
+        np.sin(2.0 * np.pi * f * time) * np.exp(-A60 * time / t)
+        for f, t in zip(
+            (125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0),
+            (1.40, 1.30, 1.20, 1.10, 1.00, 0.85),
+            strict=True,
+        )
+    )
+    result, advisories = analysed(
+        np.asarray(x), ((100.0, 5000.0), 3), decay_filtering="time_reversed"
+    )
+    assert not said(advisories, BAND_RESOUNDS), advisories
+    assert result.t20_valid[-1]
+    np.testing.assert_allclose(result.t20[-1], 0.85, rtol=0.01)
 
 
 def test_a_decay_meets_its_background_only_after_the_record_does() -> None:

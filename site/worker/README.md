@@ -86,10 +86,11 @@ beside it names where the rule sends a clip: `stage.mjs` refuses a build whose
 pages do not allow every listed host, and `apply-rules.mjs` refuses a clip host
 that is not listed. curl cannot see this kind of failure, so
 `scripts/check-clip.mjs` plays clips in Chrome and fails on any policy
-violation. The clip host is filled apart from the deploy, so before anything
-goes live the deploy asks it for the first byte of every clip it staged
+violation. The deploy fills the clip host itself, from the clips it staged
+(`scripts/upload-clips.mjs`, next section), and before anything goes live it
+asks the clip host's public address for the first byte of every clip it staged
 (`scripts/check-clip-host.mjs`) and stops unless each answers a 206 with the
-staged size: a clip added or re-rendered while the host lacks it fails the
+staged size: a clip the bucket holds and the address does not serve fails the
 deploy instead of 404-ing on the site.
 
 ### Where the clips are served from
@@ -102,21 +103,63 @@ at its custom domain:
 "clipBase": "https://media.phonometry.dev/"
 ```
 
-Until that bucket holds every clip, the clips stay where GitHub Pages served
-them, behind docs.jmrp.io, whose catch-all redirect leaves
-`/phonometry/media/*.webm` alone so it keeps answering 206. The site goes there
-by changing those two values in `site-targets.json`, and nothing else:
-
-```json
-"mediaOrigins": ["https://docs.jmrp.io"],
-"clipBase": "https://docs.jmrp.io/phonometry/media/"
-```
-
 Every reader of the clip host (the pages' policy, the Worker's header, the
-staging check, the zone rule, the deploy's clip checks) takes it from there,
-and the check that refuses a link to the old host (`scripts/base-path.mjs`)
-lets that `clipBase` through; `scripts/base-path.test.mjs` makes each of the
-two edits above and holds the check to it.
+staging check, the zone rule, the deploy's clip checks) takes it from
+`site-targets.json`.
+
+Each clip is served under a name that follows from its bytes,
+`<stem>.<hash>.webm`, the hash being the first 16 hex digits of the clip's git
+blob id (`site/src/lib/clip-name.mjs`). `site/src/data/clip-names.json`
+records that hash for every clip at the commit `assets.lock` pins; the two
+are committed together (`scripts/clip_names.py`, which `publish_assets.py`
+runs with the lock), and docs.yml checks the record against the locked commit
+before anything reads it. Every writer of a clip's address (the components,
+the pass over hand-written HTML, the Markdown copies, the llms files) reads the
+record, so none needs a checkout of the clips; the build stages each clip
+under its name and refuses bytes that do not give it; and the staging step
+computes every hash again from the bytes staged and refuses a page that links
+a clip the build does not hold (`lib/staging.mjs`).
+
+The deploy uploads every staged clip the bucket lacks, through R2's S3 API,
+before the clip-host check (`scripts/upload-clips.mjs`, `lib/clip-store.mjs`):
+a signed HeadObject for each key, never the public address; a missing key is
+written with `If-None-Match: *`, `Content-Type: video/webm`, `Cache-Control:
+public, max-age=31536000, immutable` and `Content-Disposition: inline;
+filename="<stem>.webm"` (a saved clip keeps its readable name), then read back;
+a key there is held to the staged size and MD5 ETag and never overwritten,
+and one with other bytes stops the deploy before anything is written. So
+nothing overwrites a key: a clip re-rendered for a pull request, and pushed to
+jmrplens/phonometry-assets before that pull request merges, has a name of its
+own, and no push there can change what the live site plays. The year of cache
+needs no purge, since a key never changes. The requests are signed on
+`node:crypto` (Signature Version 4, held to the published test vectors), so
+the job that holds the credentials installs nothing for it, and no line prints
+a response body or header: R2's error bodies can echo the access key id and
+the string-to-sign.
+
+The edge keeps a 404 of the clip host for four hours (max-age 14400), so
+**never request a clip's address before its deploy**: a 404 cached then would
+stop that deploy at the clip-host check, which says so (`--after-upload`).
+
+If the clip host is down, the fallback is the zone rule `clips-to-range-host`
+switched off in the dashboard (Rules > Redirect Rules), with
+`SITE_DEPLOY_HOLD` set first, since every deploy of main puts the rules back
+as `lib/rules.mjs` writes them: the stage holds every clip under the same name
+in Static Assets, so every clip keeps playing, and only Safari loses seeking,
+since Static Assets answers a byte range with 200 and the whole file.
+
+The keys a deploy no longer links stay, for the Worker versions a rollback
+can put back. `scripts/prune-clip-host.mjs`, run by hand and a dry run unless
+`--apply`, deletes a key only when no `assets.lock` main carried in the last
+180 days names it, nor the lock of an open pull request, and it was not
+written in those 180 days; the flat names the clips had before stay until
+`--flat-until`. It fetches main first and reads its locks along the first
+parents, refusing a shallow clone, and it reads every page of the open pull
+requests. With `--apply` it refuses while a run of `docs.yml` or
+`site-deploy.yml` on main is queued or in progress, since a deploy that finds
+a key still there uploads nothing and links it. After an `--apply`, dispatch
+Site deploy with the latest successful `docs.yml` run of main: its upload
+puts back any key a deploy linked while the prune ran.
 
 | Situation | Every file (pages, `_astro`, media, copies, llms, sitemaps, robots.txt) | Beacon `/_v` | Retired addresses | Clips |
 |---|---|---|---|---|
@@ -128,7 +171,7 @@ two edits above and holds the check to it.
 | The Worker's code fails or a deploy of it breaks | unchanged | no page view counted | unchanged | unchanged |
 | Analytics Engine write fails | unchanged | 204 | unchanged | unchanged |
 | A zone rule deleted or broken | agents asking for Markdown get the HTML, which still names the copy in its `Link` | the Worker still checks method, Origin and size | unchanged | Safari cannot seek |
-| The clip host down | unchanged | unchanged | unchanged | clips fail; the deploy's clip check stops the next deploy |
+| The clip host down | unchanged | unchanged | unchanged | clips fail until `clips-to-range-host` is switched off (then served from Static Assets; Safari cannot seek); the deploy's upload or clip check stops the next deploy |
 
 Any other binding, a route besides the Custom Domain, or a new
 `run_worker_first` pattern fails `test/wrangler.test.mjs` until it is added on
@@ -223,7 +266,10 @@ answers 404, where docs.jmrp.io answered the 404 directly. Both 404s carry no
 | `lib/zone.mjs`, `scripts/apply-zone.mjs` | The DNS records and zone settings, and the script that applies them |
 | `lib/cloudflare.mjs` | The API calls, and the account and zone ids every script acts on |
 | `lib/clip-check.mjs`, `scripts/check-clip.mjs` | What a playing clip has to report, and the check that plays clips of the live site in Chrome |
-| `scripts/check-clip-host.mjs` | The deploy's check that every staged clip answers at the clip host, a 206 with its staged size |
+| `lib/clip-store.mjs` | The clip host's bucket through R2's S3 API: Signature Version 4 on `node:crypto`, HeadObject, the conditional PutObject, the listing and the delete, with errors that name a key, a status and an S3 code and nothing else |
+| `scripts/upload-clips.mjs` | The deploy's upload of every staged clip the bucket lacks, under its content-addressed name, never overwriting a key; `--check` only reads, and exits 1 when a clip is missing or differs |
+| `scripts/check-clip-host.mjs` | The deploy's check, after the upload, that every staged clip answers at the clip host's address, a 206 with its staged size |
+| `scripts/prune-clip-host.mjs` | The keys no lock of the last 180 days and no open pull request names, deleted by hand (a dry run unless `--apply`) |
 | `lib/quota.mjs`, `scripts/check-quota.mjs` | The daily Workers request count, read by hand |
 | `test/` | `node --test`, no network: every check on small trees made to fail it, the Worker on fake bindings, the guard and the scripts on recorded API answers |
 
@@ -277,11 +323,19 @@ cd site/worker
 pnpm install --frozen-lockfile
 rm -rf stage                             # staging refuses a directory that exists
 node stage.mjs --from ../dist --beacon   # or the unpacked github-pages artifact
+export CF_PHONOMETRY_CLIPS_KEY_ID=... CF_PHONOMETRY_CLIPS_SECRET=...
+node scripts/upload-clips.mjs --stage stage
+node scripts/check-clip-host.mjs --stage stage --clip-base https://media.phonometry.dev/ --after-upload
 export CLOUDFLARE_EMAIL=... CLOUDFLARE_API_KEY=...
 pnpm exec wrangler versions upload --config wrangler.assets-only.jsonc --tag assets-<k>
 pnpm exec wrangler deploy --config wrangler.jsonc --tag full-<k> --message "full half of <k>"
 pnpm exec wrangler deploy --config guard/wrangler.jsonc     # the quota guard, once
 ```
+
+The upload and the clip-host check run before anything goes live, as in
+site-deploy.yml; under a base path the folder is `stage<base>`, the one that
+holds `media/`. A deploy that skips them can make pages live that link a clip
+the bucket lacks.
 
 `<k>` names the deploy, and no two deploys share it (CI uses the run id and
 attempt of its own run, so a re-run uploads a new pair).
@@ -324,7 +378,9 @@ the checks after the deploy use (the served host, the base path, the canonical
 site, the clip host, whether the pages are indexable and the old base path)
 comes from `scripts/site-address.mjs`, which reads `src/data/site-targets.json`.
 Before the Worker goes live the job holds robots.txt's sitemap to a staged
-file and every staged clip to the clip host (`scripts/check-clip-host.mjs`);
+file, uploads every staged clip the clip host lacks
+(`scripts/upload-clips.mjs`) and then holds every staged clip to the clip
+host's address (`scripts/check-clip-host.mjs`);
 after it, a page answers with no `noindex`, the home page answers itself,
 llms.txt keeps its `noindex`, and `/phonometry/signals/?q=1` and `/phonometry`
 answer one 301 to the root. Runs on main queue rather than cancel each other
@@ -332,8 +388,11 @@ answer one 301 to the root. Runs on main queue rather than cancel each other
 its pair. It needs the environment
 `phonometry-preview` (deployment branch `main`) with the secrets
 `CF_PHONOMETRY_DEPLOY_TOKEN` (Account: Workers Scripts Edit; zone: Workers
-Routes Edit) and `CF_PHONOMETRY_RULES_TOKEN` (zone: Dynamic URL Redirects Edit,
-Transform Rules Edit, Zone Read). The job stages with the beacon, reads whether the
+Routes Edit), `CF_PHONOMETRY_RULES_TOKEN` (zone: Dynamic URL Redirects Edit,
+Transform Rules Edit, Zone Read), and `CF_PHONOMETRY_CLIPS_KEY_ID` and
+`CF_PHONOMETRY_CLIPS_SECRET`, the Access Key ID and Secret Access Key of an R2
+token with Object Read & Write on the bucket `phonometry-media` alone, which
+reach the upload step and no other. The job stages with the beacon, reads whether the
 quota guard holds the code paths off (`scripts/guard-state.mjs`), uploads the
 assets-only version and deploys the full one as a tagged pair, checks what the
 assets answer (and that the beacon answers what the live deployment says, `scripts/check-beacon.mjs`, and the WAF refuses a GET of it), checks the zone rules against `lib/rules.mjs` (or puts them,
@@ -446,7 +505,7 @@ job `deploy-site` of every run, or revert the commit on main; clear it
 
 | What | How |
 |---|---|
-| A deploy | With `SITE_DEPLOY_HOLD` set (above), `pnpm exec wrangler rollback <version>` from this directory (the account comes from `wrangler.jsonc`), or delete the Custom Domain (phonometry.dev goes offline, nothing else changes). The guard leaves a rollback alone below the threshold; at the threshold it still rolls it to assets only, so set its `MODE` to `on` (or delete it) first to keep a version with code live whatever the count |
+| A deploy | With `SITE_DEPLOY_HOLD` set (above), `pnpm exec wrangler rollback <version>` from this directory (its clips are still in the bucket: no key is overwritten, and the prune keeps every key a lock of the last 180 days names) (the account comes from `wrangler.jsonc`), or delete the Custom Domain (phonometry.dev goes offline, nothing else changes). The guard leaves a rollback alone below the threshold; at the threshold it still rolls it to assets only, so set its `MODE` to `on` (or delete it) first to keep a version with code live whatever the count |
 | Zone rules | With `SITE_DEPLOY_HOLD` set (above), PUT the `rules` of the file `apply-rules.mjs --apply` saved (each deploy keeps it as the artifact `zone-rules-before-<run id>`) |
 | Zone records and settings | delete the records it reports as created; set each value back from the file it saved |
 | The beacon | `node scripts/quota-switch.mjs --mode off`, or `pnpm exec wrangler versions deploy <assets-only version>@100`; the guard does not switch it back (only `--mode on`, or a deploy by hand, does) |

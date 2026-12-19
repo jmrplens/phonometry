@@ -9,12 +9,14 @@
 // deploy: the limits of the Free plan, a file of the build that would
 // shadow a generated one, the pages without a Markdown copy against the
 // exclusions the headers and the zone rule are written from, the retired
-// addresses against the pages they lead to, and the clip hosts against the
-// Content-Security-Policy of every page.
+// addresses against the pages they lead to, the clip hosts against the
+// Content-Security-Policy of every page, and every clip's name against its
+// bytes and the pages that link it.
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join, relative, sep } from 'node:path';
 
-import { DEFAULT_SITE, SITE_TARGETS, mediaOrigins } from '../../src/data/site.mjs';
+import { DEFAULT_SITE, LEGACY_ORIGINS, SITE_TARGETS, clipBase, mediaOrigins } from '../../src/data/site.mjs';
+import { blobId, clipParts } from '../../src/lib/clip-name.mjs';
 import { runsWorker } from './worker-paths.mjs';
 import { beaconScript } from './beacon.mjs';
 import { headersFile, parseHeaders, HEADER_LINE_LIMIT, HEADER_RULE_LIMIT } from './headers.mjs';
@@ -257,6 +259,85 @@ export function mediaPolicyProblems(root, files, origins) {
 	return problems;
 }
 
+/** A clip of the build: a `.webm` directly under `media/`. */
+const isStagedClip = (path) => /^media\/[^/]+\.webm$/.test(path);
+
+/**
+ * The clips whose name is not the one their bytes give. The deploy uploads
+ * each clip to the clip host under its staged name and never writes a name
+ * twice (scripts/upload-clips.mjs), so a name has to be content-addressed,
+ * `<stem>.<16 hex>.webm` with the hex the start of the clip's git blob id
+ * (src/lib/clip-name.mjs), computed here again from the bytes staged: a flat
+ * name would be the key a render for an unmerged pull request overwrites,
+ * and a build staged from bytes that are not the ones published
+ * (PHONOMETRY_UNPUBLISHED_CLIPS) would upload them under another clip's key.
+ *
+ * @param {string} root The build.
+ * @param {{path: string}[]} files The build's files.
+ * @returns {string[]} One line per clip.
+ */
+export function clipNameProblems(root, files) {
+	const problems = [];
+	for (const { path } of files) {
+		if (!isStagedClip(path)) continue;
+		const parts = clipParts(path.slice('media/'.length));
+		if (!parts) {
+			problems.push(`${path} is not named <stem>.<16 hex>.webm: the clip host keeps one key per content, never a name written twice`);
+			continue;
+		}
+		const actual = blobId(readFileSync(join(root, path))).slice(0, parts.hash.length);
+		if (actual !== parts.hash) problems.push(`${path}: its bytes hash to ${actual}, not the ${parts.hash} its name carries`);
+	}
+	return problems;
+}
+
+/** A URL, or a path from the root, to a WebM in a page, a Markdown copy or an llms file. */
+const WEBM_LINK = /(?:https?:\/\/[^\s"'()<>/?#]+)?\/[^\s"'()<>?#]*\.webm/g;
+
+/** The origins whose `/media/` addresses the zone rule sends to the clip host, the legacy ones through their redirect. */
+const OUR_ORIGINS = new Set([SERVED_ORIGIN, ...Object.values(SITE_TARGETS).map(({ siteUrl }) => siteUrl), ...LEGACY_ORIGINS.map(({ siteUrl }) => siteUrl)]);
+
+/**
+ * The staged clip a link asks for: a `/media/` address of this site or of a
+ * legacy origin, under any base path, or the clip host's own address, which
+ * is the zone rule's target. Undefined for a WebM of another site, which the
+ * build need not hold, and for text that only looks like a URL.
+ *
+ * @param {string} link As WEBM_LINK finds it.
+ * @returns {string | undefined} The clip's name.
+ */
+function linkedClip(link) {
+	if (link.startsWith(clipBase)) return link.slice(clipBase.length);
+	let url;
+	try {
+		url = new URL(link, SERVED_ORIGIN);
+	} catch {
+		return undefined;
+	}
+	return OUR_ORIGINS.has(url.origin) ? /\/media\/([^/]+\.webm)$/.exec(url.pathname)?.[1] : undefined;
+}
+
+/**
+ * The clips a page, a Markdown copy or an llms file links that the build does
+ * not hold: the zone rule would send them to a key the deploy never uploaded.
+ *
+ * @param {string} root The build.
+ * @param {{path: string}[]} files The build's files.
+ * @returns {string[]} One line per clip, with the first file that links it.
+ */
+export function clipLinkProblems(root, files) {
+	const staged = new Set(files.filter(({ path }) => isStagedClip(path)).map(({ path }) => path.slice('media/'.length)));
+	const missing = new Map();
+	for (const { path } of files) {
+		if (!/\.(?:html|md|txt)$/.test(path)) continue;
+		for (const [link] of readFileSync(join(root, path), 'utf8').matchAll(WEBM_LINK)) {
+			const name = linkedClip(link);
+			if (name && !staged.has(name) && !missing.has(name)) missing.set(name, path);
+		}
+	}
+	return [...missing].sort(([a], [b]) => a.localeCompare(b)).map(([name, path]) => `${path} links /media/${name}, which the build does not hold`);
+}
+
 /**
  * The staged files a run_worker_first pattern would catch: the Worker would
  * answer there instead of the file, and once the quota is spent the answer
@@ -392,6 +473,7 @@ export function stage({
 	if (built !== null && built !== origin) problems.push(`the build was built for ${built}, not ${origin}`);
 	problems.push(...exclusionProblems(noTwinPages(files, prefix, pairs), servedPages(files, prefix, pairs), exclusions));
 	problems.push(...mediaPolicyProblems(from, files, mediaOrigins));
+	problems.push(...clipNameProblems(from, files), ...clipLinkProblems(from, files));
 	const have = new Set(files.map(({ path }) => `${prefix}/${path}`));
 	problems.push(...redirectProblems(pairs, { exists: (to) => have.has(to.endsWith('/') ? `${to}index.html` : to) }));
 	const headers = headersFile({ prefix, origin, exclusions, indexable });

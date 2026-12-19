@@ -44,6 +44,17 @@ on:
       CF_PHONOMETRY_RULES_TOKEN:
         description: "Token that reads and puts the zone rules"
         required: true
+      # An R2 token of the Phonometry account limited to the bucket
+      # phonometry-media (Object Read & Write), as its S3 Access Key ID and
+      # Secret Access Key: the upload step writes the clips the bucket lacks
+      # under their content-addressed names and never overwrites a key
+      # (site/worker/scripts/upload-clips.mjs).
+      CF_PHONOMETRY_CLIPS_KEY_ID:
+        description: "Access Key ID of the R2 token that writes the clips"
+        required: true
+      CF_PHONOMETRY_CLIPS_SECRET:
+        description: "Secret Access Key of the R2 token that writes the clips"
+        required: true
     outputs:
       # What the IndexNow job of docs.yml reads of a deploy.
       page_url:
@@ -91,7 +102,7 @@ jobs:
     concurrency:
       group: site-deploy
       cancel-in-progress: false
-    # The environment holds the two Cloudflare tokens and admits main only.
+    # The environment holds the Cloudflare tokens and admits main only.
     environment:
       name: phonometry-preview
       url: ${{ steps.site.outputs.page_url }}
@@ -234,15 +245,32 @@ jobs:
           [ "$path" != "$sitemap" ] || { echo "::error::robots.txt names $sitemap, not a file of $ORIGIN"; exit 1; }
           [ -f "site/worker/stage${path}" ] || { echo "::error::robots.txt names $sitemap, which the stage does not hold"; exit 1; }
           echo "ok   robots.txt names $sitemap, a staged file"
+      - name: Upload every staged clip the clip host lacks
+        # The zone rule sends every clip to the clip host, the R2 bucket
+        # phonometry-media. Each clip is staged under a content-addressed name
+        # (<stem>.<16 hex>.webm, checked against its bytes by the staging
+        # step), so this writes the names the bucket lacks, from the staged
+        # bytes, and never overwrites one: a key there with other bytes stops
+        # the deploy before anything is written. A clip pushed to
+        # phonometry-assets for a pull request that has not merged has a name
+        # of its own and cannot change what the live site plays. The R2 token
+        # reaches this step alone, through the S3 API, signed by node:crypto
+        # with nothing installed; no line prints a body or a header.
+        env:
+          BASE: ${{ steps.site.outputs.base }}
+          CF_PHONOMETRY_CLIPS_KEY_ID: ${{ secrets.CF_PHONOMETRY_CLIPS_KEY_ID }}
+          CF_PHONOMETRY_CLIPS_SECRET: ${{ secrets.CF_PHONOMETRY_CLIPS_SECRET }}
+        run: node site/worker/scripts/upload-clips.mjs --stage "site/worker/stage$BASE"
       - name: Check every staged clip answers at the clip host
-        # The zone rule sends every clip to the clip host, which is filled
-        # apart from this deploy: a clip added or re-rendered in the build and
-        # missing there, or there at another size, would 404 or play the old
-        # file with every check below green. Before anything goes live.
+        # The upload just before read every key back through the S3 API; this
+        # asks the public address the pages are sent to, so a clip the bucket
+        # holds and the address does not serve (an answer the edge cached
+        # before the upload, say) would still 404 or play another file with
+        # every check below green. Before anything goes live.
         env:
           BASE: ${{ steps.site.outputs.base }}
           CLIP_BASE: ${{ steps.site.outputs.clip_base }}
-        run: node site/worker/scripts/check-clip-host.mjs --stage "site/worker/stage$BASE" --clip-base "$CLIP_BASE"
+        run: node site/worker/scripts/check-clip-host.mjs --stage "site/worker/stage$BASE" --clip-base "$CLIP_BASE" --after-upload
       - name: Read whether the quota guard has switched the code paths off
         # At 95 % of the day's Workers requests the guard blocks the beacon
         # and rolls the Worker to its assets-only half until 00:00 UTC. A

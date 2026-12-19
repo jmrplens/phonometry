@@ -19,7 +19,7 @@ import { packagesNotListedIn } from './src/lib/bundled-packages.mjs';
 import { author, basePath, mediaOrigins, repositoryUrl, siteTitle, siteUrl } from './src/data/site.mjs';
 import { isoDay } from './src/lib/date-rules.mjs';
 import { isFallbackRoute } from './src/lib/fallback-routes.mjs';
-import { isOurMedia, mediaUrl, REMOTE_PREFIXES } from './src/lib/media.mjs';
+import { isOurMedia, mediaUrl, rewriteMediaUrls } from './src/lib/media.mjs';
 import { PAGEFIND_RANKING } from './src/lib/search-ranking.mjs';
 import { remarkBibliography } from './src/lib/remark-bibliography.mjs';
 import { rehypeWrappableMath } from './src/lib/wrappable-math.mjs';
@@ -48,13 +48,11 @@ function rehypeLocalMedia() {
   const attrs = { img: 'src', video: 'src', source: 'src', a: 'href' };
   // Literal HTML written inside markdown (the theory pages author their
   // light/dark <img> pairs by hand) never becomes hast elements: remark keeps
-  // it as an unparsed `raw` node. Those are rewritten as text, which is why
-  // the URL scheme has to be a plain deterministic string and not a hash.
-  const rewriteRaw = (value) =>
-    REMOTE_PREFIXES.reduce(
-      (acc, prefix) => acc.split(prefix).join(`${basePath}/media/`),
-      value,
-    );
+  // it as an unparsed `raw` node. Those are rewritten as text, each URL of
+  // ours whole, through mediaUrl (rewriteMediaUrls): a clip's name carries
+  // the hash of its bytes, which mediaUrl reads from the committed record
+  // (src/data/clip-names.json), so the text pass names it as the components do.
+  const rewriteRaw = (value) => rewriteMediaUrls(value, basePath);
   return (tree) => {
     (function visit(node) {
       if ((node.type === 'raw' || node.type === 'html') && typeof node.value === 'string') {

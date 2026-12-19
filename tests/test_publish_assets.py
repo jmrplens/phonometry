@@ -7,7 +7,8 @@ Neither may touch the real checkout from a test, so these build a throwaway
 repository with a bare ``origin`` and point the resolver at it.
 
 Three things have to hold. A render is published as one commit whose message
-names the clip and the code it came from, and the lock records that commit.
+names the clip and the code it came from, and the lock records that commit,
+with the names the site serves its clips under beside it.
 A checkout that is not safe to publish from is refused before anything is
 committed, whether because it is on another branch or because it carries
 changes that are not clips. And the refusal reads the path correctly: a
@@ -17,6 +18,7 @@ so read ``images/x`` as ``mages/x``, refusing every render as a stray file.
 
 from __future__ import annotations
 
+import json
 import pathlib
 import sys
 
@@ -28,6 +30,7 @@ if _SCRIPTS not in sys.path:
     sys.path.insert(0, _SCRIPTS)
 
 import assets_dir
+import clip_names
 import publish_assets
 
 
@@ -62,6 +65,7 @@ def checkout(tmp_path: pathlib.Path, monkeypatch: pytest.MonkeyPatch) -> pathlib
     lock = tmp_path / "assets.lock"
     monkeypatch.setattr(assets_dir, "clips_dir", lambda: work / "images")
     monkeypatch.setattr(assets_dir, "LOCK", lock)
+    monkeypatch.setattr(clip_names, "MANIFEST", tmp_path / "clip-names.json")
     monkeypatch.setattr(publish_assets, "_head_here", lambda: "abc1234")
     return work
 
@@ -73,6 +77,12 @@ def test_a_render_is_published_as_one_commit_and_locked(checkout: pathlib.Path) 
     head = _git(checkout, "rev-parse", "HEAD")
     assert _git(checkout, "rev-parse", "origin/main") == head
     assert assets_dir.LOCK.read_text() == head + "\n"
+    names = json.loads(clip_names.MANIFEST.read_text())
+    assert names["commit"] == head
+    blob = _git(checkout, "rev-parse", f"{head}:images/anim_one.webm")
+    assert names["clips"] == {"anim_one.webm": blob[:16]}, (
+        "WebM only, by the pushed bytes"
+    )
     subject = _git(checkout, "log", "-1", "--format=%s")
     assert subject == "Rendered anim_one from phonometry abc1234"
     body = _git(checkout, "log", "-1", "--format=%b")
@@ -85,6 +95,7 @@ def test_nothing_to_publish_makes_no_commit(checkout: pathlib.Path) -> None:
     assert publish_assets.publish(dry_run=False) == 0
     assert _git(checkout, "rev-parse", "HEAD") == before
     assert not assets_dir.LOCK.exists()
+    assert not clip_names.MANIFEST.exists()
 
 
 def test_a_dry_run_commits_nothing_and_leaves_the_tree_as_it_was(

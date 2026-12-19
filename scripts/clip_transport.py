@@ -79,9 +79,14 @@ SHIPPED = (
 )
 
 #: The tracked files a run writes itself: the stamps of the clips it copied,
-#: and the lock of the assets commit it published. They wait for a commit
-#: after the run, so neither stops the next clip or the next run.
-RUN_WRITES = ("scripts/animation_fingerprints.txt", "assets.lock")
+#: the lock of the assets commit it published, and the names the site serves
+#: that commit's clips under (scripts/clip_names.py). They wait for a commit
+#: after the run, so none stops the next clip or the next run.
+RUN_WRITES = (
+    "scripts/animation_fingerprints.txt",
+    "assets.lock",
+    "site/src/data/clip-names.json",
+)
 
 #: The most a file of each kind may weigh when it comes back: a cap against a
 #: runaway, not a measurement. A published kind is capped at the next power of

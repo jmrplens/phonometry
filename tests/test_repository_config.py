@@ -1677,11 +1677,15 @@ def test_every_build_that_publishes_is_deployed_to_phonometry_dev_by_its_own_run
     }
     # A called workflow reads an environment secret only when the caller
     # names it (unnamed it is an empty string, with no error), so the call
-    # names the two Cloudflare tokens and nothing else, never `inherit`.
+    # names the Cloudflare credentials and nothing else, never `inherit`: the
+    # deploy token, the rules token and the two halves of the R2 token that
+    # uploads the clips.
     assert caller.get("secrets") == {
         "CF_PHONOMETRY_DEPLOY_TOKEN": "${{ secrets.CF_PHONOMETRY_DEPLOY_TOKEN }}",
         "CF_PHONOMETRY_RULES_TOKEN": "${{ secrets.CF_PHONOMETRY_RULES_TOKEN }}",
-    }, "the call must name the two Cloudflare tokens, and only them"
+        "CF_PHONOMETRY_CLIPS_KEY_ID": "${{ secrets.CF_PHONOMETRY_CLIPS_KEY_ID }}",
+        "CF_PHONOMETRY_CLIPS_SECRET": "${{ secrets.CF_PHONOMETRY_CLIPS_SECRET }}",
+    }, "the call must name the Cloudflare credentials, and only them"
     assert caller.get("permissions") == {"contents": "read", "actions": "read"}
     assert not caller.get("continue-on-error")
 
@@ -1694,7 +1698,11 @@ def test_every_build_that_publishes_is_deployed_to_phonometry_dev_by_its_own_run
     assert {name: spec.get("required") for name, spec in called_secrets.items()} == {
         "CF_PHONOMETRY_DEPLOY_TOKEN": True,
         "CF_PHONOMETRY_RULES_TOKEN": True,
-    }, "a call must hand both Cloudflare tokens, or it would deploy with empty ones"
+        "CF_PHONOMETRY_CLIPS_KEY_ID": True,
+        "CF_PHONOMETRY_CLIPS_SECRET": True,
+    }, (
+        "a call must hand every Cloudflare credential, or it would deploy with empty ones"
+    )
     called = triggers["workflow_call"]
     by_hand = triggers["workflow_dispatch"]
     inputs = {"run_id": "string", "attempt": "string", "apply_rules": "boolean"}

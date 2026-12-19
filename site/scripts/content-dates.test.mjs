@@ -1436,8 +1436,13 @@ test('a merge that keeps one side\'s version dates the page and the text by that
 
 // --- The site's own list of pages built from other files -----------------
 
-/** Modules that hold no text a page shows: the site's address and the icon shapes. */
-const NOT_CONTENT = new Set(['src/data/site.mjs', 'src/data/icons.mjs']);
+/**
+ * Modules that hold no text a page shows: the site's address, the icon
+ * shapes, and the hash each clip is served under (src/lib/media.mjs puts it
+ * in the clip's address, as site.mjs puts the host there; a clip rendered
+ * again changes no word of a page).
+ */
+const NOT_CONTENT = new Set(['src/data/site.mjs', 'src/data/icons.mjs', 'src/data/clip-names.json']);
 /**
  * A call that reads the pages of the content collection: Astro's, in the
  * build, and src/lib/page-references.mjs's, which reads their frontmatter

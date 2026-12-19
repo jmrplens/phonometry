@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 
-import { ALLOWED, OUTSIDE, SCANNED, SITE, basePathFindings, basePathReport, outsideReport } from './base-path.mjs';
+import { ALLOWED, OUTSIDE, SCANNED, basePathFindings, basePathReport, outsideReport } from './base-path.mjs';
 
 /** A site folder with every path the check reads, the pages and astro.config.mjs empty. */
 function emptySite() {

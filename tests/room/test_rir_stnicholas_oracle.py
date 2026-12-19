@@ -63,24 +63,29 @@ one JND so the list cannot go stale:
   sets for a band to resolve what it measures, and those bands are held to
   the unit interval and to the single number only.
 
-Two defects of the library's T30 show here, and each cell of them is a strict
+A defect of the library's T30 shows here, and each cell of it is a strict
 expected failure: when a change mends one, it fails, and this list is
-written again.
+written again. A T30 marked valid and far from IRIS, which the library's own
+ξ30 says is no straight line: ``S3-Do_R11`` at 125 Hz and 1 kHz reads
+8.75 s and 8.14 s against 4.47 s and 4.36 s (19.2 and 17.4 JND; ξ30 119 ‰
+and 86 ‰, IRIS 3.7 ‰ and 1.0 ‰), in the middle band of a 6 s record;
+``S3-Do_R8`` at 200 Hz reads 7.03 s against 4.48 s (11.4 JND; ξ30 70 ‰,
+IRIS 7.9 ‰). The 1 kHz third octave is one of those the single number of
+``S3-Do_R11`` averages, which it carries 6.3 JND over the published one.
 
-- A T30 marked valid and far from IRIS, which the library's own ξ30 says is
-  no straight line: ``S3-Do_R11`` at 125 Hz and 1 kHz reads 8.75 s and
-  8.14 s against 4.47 s and 4.36 s (19.2 and 17.4 JND; ξ30 119 ‰ and 86 ‰,
-  IRIS 3.7 ‰ and 1.0 ‰), in the middle band of a 6 s record; ``S3-Do_R8``
-  at 200 Hz reads 7.03 s against 4.48 s (11.4 JND; ξ30 70 ‰, IRIS 7.9 ‰).
-  The 1 kHz third octave is one of those the single number of
-  ``S3-Do_R11`` averages, which it carries 6.3 JND over the published one.
-- A T30 withheld (NaN) where IRIS reads a clean decay, its ξ30 under 10 ‰:
-  ``S1-Do_R2`` in the five adjacent bands from 200 to 500 Hz (IRIS 4.82,
-  4.69, 4.81, 5.05 and 4.83 s, ξ30 at most 4.0 ‰); ``S3-Do_R8`` at 125 Hz
-  (4.53 s).
+A T30 the library withholds (NaN) where IRIS reads a clean decay, its ξ30
+under 10 ‰, is no defect: ``S1-Do_R2`` in the five adjacent bands from 200
+to 500 Hz (IRIS 4.82, 4.69, 4.81, 5.05 and 4.83 s, ξ30 at most 4.0 ‰) and
+``S3-Do_R8`` at 125 Hz (4.53 s). Each band was truncated between 43 and
+45 dB under the start of its curve, and ISO 3382-1:2009, 5.3.2 asks "a
+level at least 45 dB above the background level" of a T30: the lower end of
+its range, -35 dB, lies within the 10 dB the library keeps from the
+truncation (``TRUST_MARGIN_DB``). The T20 of each is valid and within one
+JND (``test_the_t30_under_45_db_of_its_background_is_withheld``).
 
-Cells of both that the library reads now, each held to one JND as every
-other band is, and to the validity the library gives it
+Cells of the defect, and of a T30 an earlier version withheld through it,
+that the library reads now, each held to one JND as every other band is,
+and to the validity the library gives it
 (``test_the_mended_t30_within_one_jnd``):
 
 - ``S1-Do_R17`` at 4 and 5 kHz, where a late sound in the high bands rises
@@ -173,17 +178,25 @@ _BEYOND_ONE_JND: dict[str, dict[str, tuple[int, ...]]] = {
     "S3-Do_R11": {"t20": (125, 1000), "ts": (100, 125, 200, 315)},
 }
 
-#: The T30 defects, by position (module docstring): a valid T30 far from the
-#: published one, and a T30 withheld where IRIS reads a clean decay.
+#: The T30 defect, by position (module docstring): a valid T30 far from the
+#: published one.
 _T30_WRONG: dict[str, tuple[int, ...]] = {
     "S3-Do_R8": (200,),
     "S3-Do_R11": (125, 1000),
 }
+#: The T30 ISO 3382-1:2009, 5.3.2 withholds, by position (module docstring):
+#: a band truncated less than 45 dB under the start of its curve. Of them,
+#: the bands whose dynamic range is also under the 54 dB the library asks of
+#: a valid T30.
 _T30_LOST: dict[str, tuple[int, ...]] = {
     "S1-Do_R2": (200, 250, 315, 400, 500),
     "S3-Do_R8": (125,),
 }
-#: The cells of both defects the library reads now (module docstring), each
+_T30_LOST_SHORT_RANGE: dict[str, tuple[int, ...]] = {
+    "S1-Do_R2": (400,),
+    "S3-Do_R8": (125,),
+}
+#: The cells of the defect, or withheld through it, the library reads now (module docstring), each
 #: with the validity it gives them: whether its dynamic range reaches the
 #: 54 dB it asks of a valid T30.
 _T30_MENDED: dict[str, dict[int, bool]] = {
@@ -429,28 +442,6 @@ def test_the_valid_t30_within_one_jnd(position: str) -> None:
         assert abs(deviation[rir_records.BANDS.index(band)]) <= 1.0, band
 
 
-@pytest.mark.parametrize(
-    "position",
-    [
-        pytest.param(
-            position,
-            marks=pytest.mark.xfail(
-                strict=True,
-                reason=(
-                    f"{position} T30 at {', '.join(map(str, bands))} Hz comes out "
-                    "NaN where IRIS reads a clean decay (module docstring)"
-                ),
-            ),
-        )
-        for position, bands in _T30_LOST.items()
-    ],
-)
-def test_the_withheld_t30_within_one_jnd(position: str) -> None:
-    deviation = _t30_deviation(position)
-    for band in _T30_LOST[position]:
-        assert abs(deviation[rir_records.BANDS.index(band)]) <= 1.0, band
-
-
 @pytest.mark.parametrize("position", list(_T30_MENDED))
 def test_the_mended_t30_within_one_jnd(position: str) -> None:
     """The cells of the two defects the library reads now (module docstring).
@@ -492,15 +483,37 @@ def test_the_wrong_t30_is_marked_valid_and_flagged_by_its_own_shape(
 
 
 @pytest.mark.parametrize("position", list(_T30_LOST))
-def test_the_lost_t30_is_a_clean_decay_in_the_workbook(position: str) -> None:
-    """What the other defect is today: NaN, invalid, where IRIS has ξ30 < 10 ‰."""
+def test_the_t30_under_45_db_of_its_background_is_withheld(position: str) -> None:
+    """ISO 3382-1:2009, 5.3.2: a T30 asks for a level 45 dB over the background.
+
+    Each band was truncated between 43 and 45 dB under the start of its
+    curve, so the lower end of the T30 range, -35 dB, lies within the 10 dB
+    the library keeps from the truncation (``TRUST_MARGIN_DB``), and its T30
+    is NaN where IRIS reads a clean decay (ξ30 under 10 ‰). Its T20, which
+    asks for 35 dB, is valid and within one JND.
+
+    With no margin the library would read ``S1-Do_R2`` at 200, 250 and
+    315 Hz 4.97, 4.88 and 4.96 s against 4.82, 4.69 and 4.81 s (3.1, 4.1 and
+    3.1 % over), and at 500 Hz 4.84 s against 4.83 s. At 400 Hz of
+    ``S1-Do_R2`` and 125 Hz of ``S3-Do_R8`` it would read 5.06 s and 4.53 s
+    against 5.05 s and 4.53 s, exact, and still mark them invalid: their
+    dynamic ranges, 53.1 and 52.3 dB, are under the 54 dB the library asks
+    of a valid T30. Two rules withhold those two, 5.3.2 and the library's
+    own, and the test says so.
+    """
     result, _ = _measured(position)
     published = _published(position, "t30")
     published_xi = _class_published(position, "ξ T30 (‰)")
+    t20 = rir_records.jnds("t20", result.t20, _published(position, "t20"))
+    short = _T30_LOST_SHORT_RANGE.get(position, ())
     for band in _T30_LOST[position]:
         i = rir_records.BANDS.index(band)
         assert math.isnan(result.t30[i]), band
         assert not bool(result.t30_valid[i]), band
+        assert -45.0 < result.truncation_level[i] <= -43.0, band
+        assert bool(result.t20_valid[i]), band
+        assert abs(t20[i]) <= 1.0, (band, t20[i])
+        assert (result.dynamic_range[i] < 54.0) == (band in short), band
         assert math.isfinite(published[i]), band
         assert published_xi[i] < _XI_LIMIT, band
 

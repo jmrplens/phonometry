@@ -903,6 +903,482 @@ print(sparse.d50.round(3))                # [0.8 0.8 0.8]
 print(sparse.t20)                         # [nan nan nan]: dos impulsos no son un decaimiento
 ```
 
+**Cuando la respuesta no contiene un decaimiento.** Una curva de decaimiento
+es el decaimiento del nivel "after the sound source has stopped"
+(ISO 3382-1:2009, 3.1), y el registro sigue hasta "the final background
+level following the decay" (4.2.2.3). Un registro de ráfagas, de un sonido
+estacionario, de un decaimiento con un segundo sonido detrás o de un
+decaimiento cortado antes de llegar a su fondo no contiene ese decaimiento,
+o no solo uno, y una recta ajustada a él no es un tiempo de decaimiento: en
+4.1.0 un tono de 1 kHz de 1 s detenido en su fondo daba en banda ancha EDT
+6,34 s, T20 1,56 s y T30 1,47 s, marcados válidos, que es la curva de
+cualquier sonido estacionario que se detiene, 6,34, 1,56 y 1,47 veces su
+duración. La respuesta de banda ancha se lee una vez para todo el registro,
+desde el sonido directo, suavizada con los 10 ms de una recta de banda
+ancha y frente al ruido de su última décima parte, y un
+`RoomAcousticsWarning` dice lo que encuentra:
+
+- **Un sonido estacionario que se detiene.** Su curva, del sonido directo
+  hasta 10 dB por debajo, la describe mejor la curva de una potencia
+  constante que se detiene, $10\lg((\tau - t)/(\tau - t_0))$, que una
+  recta. No se lee ningún tiempo de decaimiento en ninguna banda. T20 y T30
+  se van con el EDT: empiezan 5 dB por debajo, dentro de la caída de ese
+  sonido, y leídos retirando solo el EDT, un ruido de 3 s oído en una sala
+  de $T$ = 2 s daba un T20 un 85 % más largo, marcado válido. Un sonido
+  directo plano durante 12 ms se lee también así. No una curva que cae
+  esos 10 dB dentro de la ventana: es una llegada con lo que la precede,
+  como cuando un registro empieza unos milisegundos antes de su sonido
+  directo, y una respuesta de $T$ = 0,5 s precedida de 3 ms de sonido
+  20 dB por debajo de su sonido directo lee su T20 y su T30. Igual
+  ocurre con un inicio encontrado en la primera muestra porque la respuesta
+  de banda ancha queda menos de 35 dB sobre su ruido, como la de un
+  decaimiento en una banda estrecha oído en ruido de banda ancha; con
+  `onset_time_s` lee su decaimiento. Un hueco no es un sonido que mantiene
+  su nivel: donde el registro calla dentro de esos 10 dB, una ventana de
+  10 ms que queda 10 dB o más por debajo de su potencia media, la curva
+  mantiene su nivel porque nada suena, y la pregunta se repite sobre el
+  sonido que sigue al silencio, desde su propio inicio. El sonido directo
+  de una sala grande, el hueco anterior a sus primeras reflexiones y una
+  reverberación que contiene diez o cien veces la energía del sonido
+  directo se leen como un solo decaimiento; un clic, 0,2 s de fondo y un
+  tono de 1 s que se detiene se leen como el sonido estacionario que es el
+  tono. Un inicio encontrado en un artefacto 200 ms anterior al sonido
+  directo de una respuesta de $T$ = 1,2 s se lee como el sonido directo de
+  una sala con ese hueco, del que el registro no puede distinguirlo: T20 y
+  T30, que empiezan 5 dB por debajo, son los del inicio verdadero, y el
+  EDT y la claridad son los del hueco; en ese caso, pasa `onset_time_s`.
+  Más lejos del sonido directo que el tiempo de reverberación de la
+  respuesta, el artefacto es un sonido anterior, y el registro vuelve a
+  sonar (más abajo). Un tren de
+  llegadas separadas que
+  acaba decayendo no es un sonido estacionario: las reflexiones de una
+  respuesta calculada con fuentes imagen mantienen su nivel durante un
+  tiempo, como un sonido estacionario, pero dejan el registro en su fondo
+  entre una y otra, donde un sonido estacionario llena todas las muestras.
+  Doce órdenes de fuentes imagen sobre un fondo 80 dB por debajo dan en
+  banda ancha EDT 0,552 s, T20 0,286 s y T30 0,275 s, igual que sin el
+  fondo. Un tren que mantiene su nivel y se detiene dentro de la ventana
+  de 10 ms, un zumbido, sigue siendo un sonido estacionario, por desiguales
+  que sean sus clics: clics de alturas entre 0,5 y 1,5 cada 1 ms a 7 ms,
+  mantenidos durante 0,3 s, no dan ningún tiempo de decaimiento. Las ráfagas
+  que separa el silencio digital se leen cada una del mismo modo.
+  A la curva no se le pregunta nada cuando el registro termina en un fondo
+  que contiene más del 1 % de ella, como ocurre con un decaimiento en una
+  banda estrecha de ruido blanco: ahí la curva es la del fondo.
+- **Llegadas separadas.** La respuesta sobresale 25 dB o más de su fondo,
+  sitio para una recta de 5.3.3, ninguna parte cae durante más tiempo que
+  la ventana de 10 ms con la que se suaviza, y no es un único decaimiento.
+  No se lee ningún tiempo de decaimiento ni se añade cola. Donde nada cae,
+  cada llegada es una muestra y no ofrece recta alguna; dos sonidos o más
+  con el fondo entre ellos no contienen un decaimiento de uno a otro, sea
+  lo que sea cada uno. A un sonido único que cae dentro de la ventana se
+  le pregunta si mantiene su ritmo. La ventana promedia las muestras que
+  tiene por delante, y la media de una exponencial sobre una ventana es la
+  misma exponencial: un decaimiento cae bajo ella a su propio ritmo por
+  corto que sea, y la recta ajustada a su caída tiene el ritmo de sus
+  primeros 5 dB, dentro de un factor dos. Ese se lee: $T$ = 10 ms sobre un
+  fondo 60 dB por debajo da en banda ancha EDT 0,0103 s, T20 0,0102 s y
+  T30 0,0101 s, y un modo amortiguado con $B\,T$ = 4,2 en la octava de
+  1 kHz, $T$ = 5,9 ms, da ahí un T20 de 6,0 ms. Un sonido que mantiene su
+  nivel y se detiene cae tarde sus primeros 5 dB y de golpe el resto, y una
+  llegada con lo que resuena tras ella los cae en una muestra y el resto
+  muchas veces más despacio: ninguno mantiene un ritmo, y ninguno se lee.
+  Un registro de ruido que cae 60 dB en 5 ms puede caer sus primeros 5 dB
+  más del doble de rápido que el resto por azar: de 400 registros de ese
+  tipo, entre 6 y 8 se leen como llegadas; con $T$ = 12 ms, uno, y desde
+  20 ms, ninguno. Dos llegadas de altura parecida dentro de una misma
+  ventana, que resuenan como un solo sonido, no se distinguen de un
+  decaimiento de esa duración. Un tren también son llegadas separadas
+  cuando la parte que contiene más energía sobresale 25 dB o más del fondo
+  y no muestra ninguna caída a la que ajustar una recta de 5.3.3: un
+  decaimiento que sobresale tanto de su ruido tiene sitio para el inicio de
+  5 dB, los 10 dB de caída y los 10 dB de margen de una recta, y siempre la
+  ofrece. Clics de alturas entre 0,5 y 1,5 cada 7 ms o 10 ms, mantenidos
+  durante 50 ms o 100 ms, conservan su nivel tras su clic más alto y se
+  detienen, y caen 5 dB en su primer clic bajo, mucho antes de detenerse:
+  no dan ningún tiempo de decaimiento, donde 4.1.0 daba en banda ancha EDT
+  de 0,29 s a 0,79 s, marcados válidos. Un registro no son llegadas
+  separadas cuando una parte demasiado baja para mostrar una caída, a
+  menos de 15 dB sobre el fondo, contiene más que la única ventana que
+  llena una llegada: la reverberación de una sala grande oída de 10 dB a
+  15 dB sobre su fondo, tras un sonido directo que contiene diez veces su
+  energía, dura cientos de ventanas, y el registro da su tiempo de
+  decaimiento temprano como antes. A menos de 10 dB sobre el fondo la
+  reverberación no forma parte de la respuesta de banda ancha, y un
+  registro así se sigue leyendo como llegadas separadas, sin ningún tiempo
+  de decaimiento.
+- **Un sonido después del decaimiento.** Un sonido, de más de una muestra,
+  que empieza después de que la recta de 5.3.3 del decaimiento haya
+  alcanzado el fondo, o tras un silencio digital del que el registro sale
+  10 dB más alto. El registro no puede saber si pertenece a la respuesta,
+  así que no se lee ningún tiempo de decaimiento a menos de 10 dB de la
+  energía que contiene. En una banda esa energía es todo lo que la banda
+  contiene desde donde el registro vuelve a sonar, con un sonido de esa sola
+  banda por debajo del fondo de la respuesta de banda ancha, salvo que la
+  banda alcance su propio fondo antes de ese punto: tiene entonces el punto
+  $t_1$ en que 5.3.3 hace que su decaimiento alcance el fondo, y se integra
+  hasta $t_1$ como 5.3.3 lee un decaimiento, y lo que contiene después de
+  $t_1$ no entra ni en su integral ni en su claridad; sus tiempos de
+  decaimiento siguen quedando a 10 dB de la energía que contiene de los
+  sonidos posteriores del registro, en las dos curvas. Una banda que todavía
+  sigue su propia recta de decaimiento cuando el registro vuelve a sonar
+  queda a 10 dB de lo que contiene desde ahí menos lo que contiene ese
+  decaimiento, prolongado, y toda banda queda a 10 dB de la cola C que tiene
+  leída como un solo decaimiento de todo el registro, así que una meseta
+  sostenida hasta el sonido posterior no se lee como su decaimiento. Un decaimiento de $T$ = 1 s que vuelve a sonar 3 s después,
+  con medio segundo de la octava de 1 kHz al final, daba en 4.1.0 T30 de
+  12,4 s a 12,8 s en las octavas de 500 Hz a 4 kHz, marcados válidos, y
+  ahora no da ninguno; su octava de 1 kHz alcanza su fondo antes de que el
+  registro vuelva a sonar y da T20 de 1,015 s, marcado válido, y ningún
+  T30: la parte de la ráfaga de los 3 s en esa octava sostiene su curva
+  35,6 dB por debajo de su inicio. Su claridad también se lee hasta $t_1$, lo que deja
+  fuera de ella un sonido que llega después, y también un eco de la
+  respuesta que vuelve cuando la banda ya ha alcanzado su fondo: los tercios
+  de octava de 315 Hz a 500 Hz de un pasillo de fuentes imagen 50 dB por
+  encima de su fondo dan C50 de 4 dB a 24 dB por encima de lo que el pasillo
+  da sin el fondo. Un clic de una muestra es una llegada y no mueve
+  nada. Los ecos de una sala larga se leen del mismo modo allí donde el
+  registro alcanza su fondo entre uno y otro: la respuesta de fuentes
+  imagen de un pasillo de 20 m por 2,5 m por 3 m, cuyas paredes de los
+  extremos devuelven el sonido cada 117 ms, no da T20 ni T30 sobre un
+  fondo 70 dB por debajo. El decaimiento es el sonido que contiene más
+  energía, y ese sonido es a su vez un sonido posterior cuando empieza
+  después de que un sonido anterior, que cae durante más tiempo que la
+  ventana, haya decaído a lo largo de su propia recta hasta el fondo: el
+  registro no puede saber cuál de los dos es la respuesta, sea cual sea el
+  más fuerte. Una respuesta que sobresale 50 dB o más de su fondo,
+  seguida, de 0,3 s a 1,2 s después y una vez alcanzado ese fondo, de una
+  ráfaga tan fuerte como ella o hasta 15 dB más fuerte, no da ningún
+  tiempo de decaimiento, donde 4.1.0 daba en banda ancha EDT de 10 s a
+  400 s, marcados válidos; seguida de una ráfaga 20 dB por debajo, una
+  respuesta de $T$ = 0,3 s sigue dando su EDT, 0,32 s en banda ancha. Una
+  ráfaga 20 dB o más fuerte puede tomarse por el sonido directo, la
+  primera muestra a menos de 20 dB del máximo, y la respuesta anterior
+  por el fondo: entonces se lee el decaimiento de la propia ráfaga. El
+  decaimiento es también un sonido posterior cuando empieza más tarde que
+  su propio tiempo de reverberación después de una llegada o un sonido
+  anterior, sea lo que sea. La primera reflexión de una sala llega al
+  receptor antes de dos veces su distancia a la superficie más cercana,
+  que son como mucho 1,5 tiempos libres medios en una sala convexa, donde
+  la esfera inscrita tiene un radio de $3V/S$ o menos y el recorrido libre
+  medio es $4V/S$; y la fórmula de Sabine, $T = 24\ln 10\,V/(cA)$, hace
+  del tiempo de reverberación 13,8 tiempos libres medios divididos por el
+  coeficiente de absorción medio. El hueco tras el sonido directo de una
+  sala es por tanto una novena parte de su tiempo de reverberación o
+  menos, y un decaimiento que empieza un tiempo de reverberación entero
+  después de una llegada no es su reverberación, en una sala de ningún
+  tamaño. El tiempo es el de la propia recta de 5.3.3 del decaimiento,
+  60 dB divididos por su pendiente, y el hueco se lee del máximo del tramo
+  anterior al del decaimiento, donde empieza su recta: el tramo en el que
+  está un decaimiento puede empezar mucho antes que él, con lo que aún
+  resuena una llegada anterior. Un clic de una muestra o de 1 ms,
+  seguido 0,3 s o 1,2 s después de una ráfaga que cae 60 dB en 42 ms, tan
+  fuerte como el clic o 15 dB más fuerte, no da ningún tiempo de
+  decaimiento, a través de una cadena de medida o sin ella, donde 4.1.0
+  daba en banda ancha EDT de 28 s a 660 s, marcados válidos, con T20 de
+  0,042 s o 0,043 s en 15 de esos 16 registros. Tampoco lo da a través
+  del filtro paso alto de una interfaz, de segundo orden a 5 Hz o de
+  octavo a 20 Hz, donde sobre un fondo 90 dB por debajo del clic la ráfaga
+  empieza 0,3 s después dentro de lo que el clic aún resuena, en un solo
+  tramo de la respuesta con él: el clic se aparta como sonido directo y
+  se le pregunta lo mismo, donde 4.1.0 daba EDT de 28 s a 42 s y T20 de
+  0,042 s a 0,044 s. Tampoco hace falta que una respuesta haya alcanzado
+  el fondo: una de $T$ = 0,6 s y, 0,1 s después de que haya caído 60 dB,
+  esa ráfaga igual de fuerte o 10 dB más fuerte, sobre un fondo 90 dB por
+  debajo, son también un solo tramo de la respuesta, y lo que el tramo
+  contiene antes de subir 10 dB o más sobre un nivel al que ha caído, por
+  delante de su máximo, es un tramo anterior a la ráfaga: el registro
+  vuelve a sonar, donde 4.1.0 daba EDT de 135 s y 146 s y T20 de 0,042 s.
+  Tampoco una respuesta
+  demasiado débil sobre su fondo para
+  ofrecer una recta propia, 8 órdenes de fuentes imagen 35 dB sobre él,
+  seguida de 0,3 s a 1,2 s después de esa ráfaga 15 dB más fuerte, donde
+  4.1.0 daba EDT de 23 s a 278 s y T20 de 5,2 s a 10,9 s; ni un clic
+  10 dB por debajo del sonido directo de una sala de $T$ = 1 s, 1,5 s
+  antes de él, donde 4.1.0 daba EDT 37 s y T20 1,00 s. Dentro de su
+  tiempo de reverberación el decaimiento se toma por la reverberación de
+  la llegada, como lo es el de una sala: un clic y, 0,9 s después, un
+  decaimiento de $T$ = 1 s dan T20 1,00 s, y un EDT de 15,5 s a través
+  del hueco. El
+  sonido directo de una sala grande no es ese sonido anterior, ni un
+  decaimiento tras el cual su reverberación vuelve a sonar. Una respuesta
+  al impulso empieza con una llegada, y la cadena que la midió la deja
+  resonando en los bordes de la banda que deja pasar: el borde de 40 Hz
+  de un paso banda de cuarto orden resuena 60 dB en 72 ms,
+  $3\ln 10 / (2\pi f \sin(\pi/2n))$, y el filtro paso alto de una
+  interfaz, de octavo orden a 20 Hz, de cuarto a 10 Hz o de segundo a
+  5 Hz, en 0,28 s a 0,31 s. Sobre un fondo 70 dB o más por debajo de la
+  respuesta, esa resonancia dura más que la ventana de 10 ms, y alcanza
+  el fondo antes de que lleguen las primeras reflexiones, 80 ms después
+  donde recorren 27 m más, o dura hasta ellas. Dos cosas lo distinguen de
+  un decaimiento, y deben cumplirse las dos: su recta de 5.3.3 pasa 10 dB
+  o más por debajo de su máximo, donde un decaimiento cae a lo largo de
+  su recta desde su máximo; y en la octava de 1 kHz es una llegada sola,
+  que se detiene dentro de la ventana y deja tras ella el fondo de esa
+  octava. Una cadena que mide una sala deja pasar las seis octavas de
+  5.1, de 125 Hz a 4 kHz, y resuena en los bordes de su banda, lejos de
+  la de 1 kHz; esa octava se lee con su filtro pasado hacia atrás
+  (4.2.2.3), que resuena antes de una llegada y no después. La
+  reverberación de una sala cae en todas las bandas. El ritmo de la
+  resonancia no dice nada: la de una interfaz cae tan despacio como decae
+  una sala pequeña, y el límite de ISO 3382-1:2009, 7.3,
+  $T > 2\,T_\mathrm{det}$, se refiere al detector de la banda que se
+  analiza, no a lo que resuena fuera de ella. Donde la resonancia dura hasta las primeras reflexiones,
+  el sonido directo, su resonancia y la reverberación son un solo tramo
+  de la respuesta: el tramo se divide donde sube 10 dB o más sobre un
+  nivel al que había caído, y la recta es la de la reverberación sola.
+  Una respuesta de $T$ = 1 s a través de ese paso banda, con 80 ms de
+  silencio tras su sonido directo, sobre un fondo 80 dB por debajo, da en
+  banda ancha un T20 de 1,02 s, como en 4.1.0, y una de $T$ = 0,5 s a
+  través del octavo orden a 20 Hz, 150 ms después de su sonido directo y
+  sobre un fondo 90 dB por debajo, T20 0,491 s y T30 0,497 s. Una
+  respuesta cercana a su fuente no es ese sonido directo, por fuerte que
+  sea: su sonido directo contiene de 4 a 100 veces lo que su
+  reverberación y sobresale 10 dB o más de su recta, pero la
+  reverberación cae en la octava de 1 kHz, y $T$ = 0,4 s con su sonido
+  directo 6 dB sobre su reverberación, seguida, 0,3 s después de alcanzar
+  su fondo, de un decaimiento de $T$ = 1 s igual de fuerte, vuelve a
+  sonar, también a través del mismo paso banda. Lo mismo una respuesta
+  que ha alcanzado su fondo y el sonido que la sigue en la misma sala, y
+  una respuesta seguida de una ráfaga. Las llegadas que solo se siguen
+  unas a otras a través de una cadena, cada una con lo que resuena, no
+  son un sonido directo y su decaimiento sino llegadas separadas: tres
+  clics separados 60 ms a través de ese paso banda, sobre un fondo 80 dB
+  por debajo, no dan ningún tiempo de decaimiento. Donde el registro no
+  contiene la octava de 1 kHz, muestreado por debajo de 2828 Hz o medido
+  a través de una cadena que no la deja pasar, o esa octava sobresale
+  menos de 25 dB de su propio ruido, ninguna parte de la respuesta se
+  toma por un sonido directo. Donde el sonido que
+  contiene más energía es un sonido directo así, como a 3 m de la fuente
+  en una sala grande, el decaimiento es el sonido posterior que contiene
+  más energía entre los que empiezan dentro de su propio tiempo de
+  reverberación desde él, y donde ninguno lo hace el sonido directo es un
+  sonido por sí mismo; y un
+  sonido directo con unas pocas reflexiones muy posteriores que no ofrece
+  recta alguna, como en una sala de 80 m por 50 m por 25 m, se lee del
+  mismo modo cuando cae durante más tiempo que la ventana tras su máximo,
+  cosa que un tren de clics mantenido y detenido no hace.
+- **Un decaimiento que se detiene por encima de su fondo.** Su sonido se
+  detiene cuando su recta aún está 10 dB o más por encima del fondo: una
+  puerta o una interrupción. Entre el corte y el punto en que la recta
+  alcanza el fondo no suena nada: una puerta deja ahí el fondo solo,
+  mientras que las reflexiones de una respuesta que sigue, demasiado pocas
+  en una ventana para quedar 10 dB por encima de él, todavía le suman su
+  energía. El registro se lee como uno que termina ahí:
+  la integral de cada banda llega hasta el corte, menos el ruido en una
+  banda que termina en su fondo como el registro, y la cola
+  de 5.3.3 continúa desde el corte la recta de la propia banda. El fondo
+  posterior al corte deja entonces de cambiar nada. No se lee ningún tiempo
+  de decaimiento a menos de 10 dB del decaimiento que le falta al registro
+  tras el corte, así que T20 necesita 35 dB por encima del corte y T30 de
+  45 dB a 50 dB; un decaimiento de $T$ = 1 s cortado 20 dB por debajo sobre
+  un suelo 70 dB por debajo daba en 4.1.0 un T20 un 24 % y un T30 un 31 %
+  más cortos, y ahora no da ninguno. El aviso solo aparece donde eso
+  retiene un tiempo de decaimiento o una banda descansa sobre una cola
+  extrapolada. Una banda que no muestra ninguna recta de decaimiento antes
+  del corte se integra hasta el corte sin añadir nada, y puede dar tiempos
+  de decaimiento muy cortos, marcados no válidos. Doce órdenes de fuentes
+  imagen cortados 120 ms después del sonido directo, sobre un fondo 70 dB
+  o 90 dB por debajo, no dan T20 ni T30, cuando leídos como un solo
+  decaimiento daban en banda ancha T20 0,193 s y T30 0,174 s frente a los
+  0,286 s y 0,275 s de la respuesta sin cortar. Una respuesta de 3 órdenes
+  termina en su última reflexión muy por encima de su fondo, y también se
+  detiene ahí: sobre un fondo de 60 dB a 100 dB por debajo da su tiempo
+  de decaimiento inicial y ningún T20 ni T30 en banda ancha, igual que sin
+  el fondo, donde 4.1.0 daba T20 0,110 s y T30 0,108 s, marcados válidos.
+
+C50, C80, D50 y $T_\mathrm{S}$ son en cada caso las integrales del propio
+registro, Ecuaciones (A.10), (A.11) y (A.13), que no necesitan un
+decaimiento, con el ruido restado donde el registro termina en su fondo,
+salvo en una banda que alcanza su fondo antes de que el registro vuelva a
+sonar, que se lee hasta su $t_1$ como 5.3.3 lee un decaimiento y deja fuera
+el sonido posterior; un sonido estacionario de un segundo da $C_{80}$ = −10,6 dB. Cada banda se
+pregunta además si su propio rango de T20 o de T30 lo describe mejor un
+sonido estacionario que se detiene que una recta, y en ese caso no lee
+ningún tiempo de decaimiento; y la cola C solo se añade donde la banda
+sigue su recta al terminar el registro, no donde su última ventana queda
+10 dB o más por debajo, que ha dejado de decaer a lo largo de ella. Ahí la
+cola que habría añadido es el decaimiento que le falta al registro, y no
+se lee ningún tiempo de decaimiento a menos de 10 dB de ella: un
+decaimiento de $T$ = 1 s sobre un suelo 90 dB por debajo, con su último
+30 % desvanecido, da T20 y T30 a menos de un 1 % de 1 s en banda ancha.
+Una banda puede encontrar su fondo y volver a sonar donde la respuesta de
+banda ancha no lo hace: su recta de 5.3.3 termina donde encuentra su
+fondo, una vez que el decaimiento del registro ha encontrado su propio
+ruido, antes de un sonido que se mantiene 10 dB sobre ese fondo más
+tiempo que la ventana de la banda. Un registro de una capilla cuyos
+agudos vuelven a sonar después de que su decaimiento haya encontrado su
+fondo daba T30 15,06 s a 4 kHz y 19,98 s a 5 kHz, marcados válidos, donde
+sus autores leen 1,99 s y 1,59 s; ahora da cada EDT, T20 y T30 de 100 Hz
+a 5 kHz a menos de 1,1 diferencias apenas perceptibles de los suyos. El
+fondo es el ruido anterior al sonido directo, tanto si el análisis
+encuentra dónde empieza como si lo da `onset_time_s`: desde un inicio dado
+por sus autores, una posición de la galería de la misma capilla no daba
+ningún T30 de 500 Hz a 800 Hz, donde ellos leen 4,48 s, 4,45 s y 4,41 s,
+y ahora da 4,61 s y 4,67 s, y 4,58 s marcado no válido a 800 Hz. Una
+banda que vuelve a sonar antes de alcanzar su fondo no tiene ese punto: cae,
+sube 10 dB o más sobre el nivel más bajo al que ha caído y sobre la recta
+que seguía, durante más que la ventana, y sigue, y 5.3.3 no dice nada de
+dónde habría alcanzado el ruido su decaimiento. No se lee ningún tiempo de
+decaimiento a menos de 10 dB de todo lo que contiene desde donde cae más
+bajo, en ninguna de las dos curvas, y un `RoomAcousticsWarning` nombra la
+banda, ese instante y el nivel ahí. Tres bandas de la galería de la misma
+capilla lo hacen entre 3,3 s y 3,5 s después del sonido directo, subiendo
+de 12,7 dB a 15,4 dB: su T30 daba 7,03 s, 8,75 s y 8,14 s, marcado válido,
+donde sus autores leen 4,48 s, 4,47 s y 4,36 s, y ahora no da ninguno, ni
+T20. La regla pide una banda que aún siga su recta donde cae más bajo, a
+menos de 10 dB de ella y a menos de 10 dB bajo su fondo, y que caiga más
+bajo después de una novena parte de su tiempo de reverberación: un hueco cae más por debajo de la recta y vuelve
+a ella, los ecos de un pasillo y dos clics tras el hueco de una respuesta
+nunca quedan 10 dB por encima de ella durante más que la ventana, y ninguno
+vuelve a sonar. El registro no distingue ese sonido de un segundo
+decaimiento más lento que toma el relevo del primero unos decibelios por
+encima de un valle de la banda, y la regla retiene los dos: la octava de
+2 kHz de una sala de P/L/001 de OpenAIR, que cae 53 dB y luego mantiene un
+decaimiento más lento, daba T30 1,27 s, curvatura 173 %, donde la página
+imprime 1,23 s para el espacio, y ahora no da ninguno. Y
+donde la última décima parte de una banda queda 10 dB o más sobre el
+fondo que encuentra su decaimiento, como cuando las imágenes de la
+distorsión armónica de un barrido sinusoidal caen al final del registro,
+su ruido es ese fondo: la recta y la media de la décima parte que la
+sigue se leen por turnos hasta que el ruido deja de bajar, como hacen
+Lundeby et al. (1995), para el punto en que ISO 18233:2006, 6.3.5.2 pide
+que termine la integral. Un decaimiento de $T$ = 0,8 s cuyo último 15 %
+contiene ruido 15 dB o 25 dB sobre su fondo no daba ningún T30 en
+ninguna octava, y ahora da de 0,79 s a 0,87 s de 125 Hz a 4 kHz y
+0,80 s en banda ancha. Los
+decaimientos sonoros se leen como antes: un hueco de ceros exactos del que
+el registro sale a menos de 10 dB, los huecos entre reflexiones tempranas,
+los clics de una muestra, un decaimiento más corto que la ventana y las
+reflexiones de una respuesta de fuentes imagen que llegan más juntas que
+la ventana, de 2 y de 4 a 20 órdenes de una sala de 7 m por 5 m por 3 m
+oída sobre un fondo o sin él, dejan cada tiempo de decaimiento en su sitio.
+También el hueco de retardo inicial de una sala grande: de 960 respuestas
+de $T$ = 0,5 s a 3 s con 10 ms a 200 ms entre el sonido directo y una cola
+que contiene de una décima parte a cien veces su energía, a través de un
+paso banda de 40 Hz a 16 kHz o sin él, sobre un fondo de 50 dB a 90 dB por
+debajo, cada una da todos sus tiempos de decaimiento como sin esta lectura
+de su respuesta de banda ancha, en octavas, tercios de octava y banda
+ancha. Cada una de otras 270, de $T$ = 0,5 s a 2 s a través de los tres
+filtros de una interfaz, de 20 ms a 300 ms tras el sonido directo y sobre
+un fondo 70 dB o 90 dB por debajo, se lee como un solo decaimiento.
+
+```python
+import warnings
+# `np`, `fs` y `room` son los imports del primer bloque.
+t = np.arange(int(0.030 * fs)) / fs
+burst = np.sin(2 * np.pi * 1000.0 * t)          # 30 ms de un tono de 1 kHz
+record = np.zeros(2 * fs)
+for start, height in ((0.05, 1.0), (0.25, 0.5), (0.55, 0.25)):
+    record[int(start * fs) : int(start * fs) + burst.size] += height * burst
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    bursts = room.room_parameters(record, fs, limits=(500.0, 2000.0))
+print(bursts.edt, bursts.t30)             # [nan nan nan] [nan nan nan]
+print(bursts.d50.round(3))                # [0.762 0.762 0.762]: 1 / (1 + 0,25 + 0,0625)
+print(bursts.c80.round(2))                # [5.05 5.05 5.05] dB
+print(str(caught[0].message)[:27])        # The response holds no decay
+```
+
+Algunos registros se siguen leyendo mal. Tres impulsos deconvolucionados de
+un barrido sin ningún ruido dan en banda ancha un EDT de 20,9 s, un T20 de
+0,96 s y un T30 de 0,93 s, marcados válidos. Los impulsos mismos se
+apartan como llegadas; lo que la deconvolución deja tras el tercero,
+150 dB por debajo de ellos y 96 dB por encima de donde acaba el registro,
+cae como un decaimiento. Dos impulsos así, que en 4.1.0 daban un EDT de
+18,2 s, se leen como llegadas separadas, y también los tres con un fondo
+80 dB bajo su pico. Una sola llegada vista a
+través de un filtro de banda se lee también como un decaimiento: un sonido
+directo plano durante 2 ms a 30 ms antes de un decaimiento de $T$ = 1 s da
+en las octavas de 125 Hz y 250 Hz un T20 y un T30 de solo 0,13 s y 0,12 s,
+marcados válidos. Una llegada, o una respuesta que sobresale demasiado
+poco de su fondo para caer a lo largo de la parte a la que se ajusta una
+recta de 5.3.3, no se distingue de la parte temprana de un sonido más
+fuerte que empieza dentro de su propio tiempo de reverberación desde ella,
+como el sonido directo y las primeras reflexiones de una sala son la parte
+temprana de su reverberación: 8 órdenes de fuentes imagen seguidos, 0,3 s
+o 0,8 s después, de un decaimiento de $T$ = 1 s 15 dB más fuerte, sobre un
+fondo 50 dB por debajo de ese decaimiento y 35 dB por debajo del pico de
+la respuesta, dan en banda ancha EDT 3,5 s y 12,9 s y T20 1,00 s, marcados
+válidos, y de 216 registros de un clic seguido dentro de ese tiempo de un
+decaimiento de $T$ = 0,3 s o 1 s, 210 se leen como una sola respuesta, con
+un EDT de banda ancha de 3,5 s a 8,8 s. Donde la llegada contiene más
+energía que la respuesta que la sigue, los primeros 5 dB de la curva de
+decaimiento acaban en el hueco, y el T20 es también el del hueco: un clic
+de 1 ms y, 0,3 s o 0,6 s después, la respuesta de una sala de $T$ = 1 s
+cuyo sonido directo es igual de fuerte dan en banda ancha T20 de 2,1 s a
+5,0 s en 6 de 8 registros, con un EDT de 0,03 s o de 180 s a 740 s,
+marcados válidos, como en 4.1.0. Una respuesta cuya reverberación no llega
+a la octava de 1 kHz por encima del ruido de esa octava no se distingue de
+un sonido directo con lo que una cadena resuena en su borde grave, que es
+el mismo registro: un sonido directo, una reverberación de $T$ = 0,4 s por
+debajo de 250 Hz que contiene una décima parte de su energía y, 0,3 s
+después de que esta haya caído 60 dB, un decaimiento de $T$ = 1 s igual de
+fuerte, sobre un fondo 70 dB por debajo, dan en banda ancha EDT 10,3 s,
+T20 1,00 s y T30 1,00 s, marcados válidos. De 216 registros así, con
+$T$ = 0,2 s a 0,6 s por debajo de 250 Hz, el sonido directo tan fuerte
+como esa reverberación o 10 dB o 20 dB por encima, y la misma respuesta,
+una ráfaga o un decaimiento de $T$ = 1 s después, 19 dan tiempos de
+decaimiento marcados válidos, 16 de ellos sobre un fondo 70 dB por debajo
+y 18 con el decaimiento de $T$ = 1 s, que empieza dentro de su propio
+tiempo de reverberación desde el sonido directo; su EDT de banda ancha va
+de 3,5 s a 15,7 s. Sobre un fondo 90 dB
+por debajo la octava contiene la falda de esa
+reverberación. Los clics oídos a través de una cadena de medida solo se
+distinguen de un decaimiento donde la octava de 1 kHz vuelve a su fondo
+entre ellos: separados 30 ms o menos, sobre un fondo 80 dB o más por
+debajo, la resonancia del filtro de octava llena ese tiempo. De 240 trenes
+de clics desiguales cada 7 ms a 60 ms, mantenidos de 50 ms a 300 ms, a
+través de cuatro cadenas sobre fondos de 60 dB a 90 dB por debajo, 48 dan
+tiempos de decaimiento marcados válidos, ninguno de los separados 60 ms y
+uno sobre el fondo 60 dB por debajo; cuatro clics separados 15 ms a
+través del paso banda de 40 Hz a 16 kHz, sobre un fondo 90 dB por debajo,
+dan en banda ancha EDT 0,78 s, T20 1,29 s y T30 0,089 s. Una sala medida
+a través de una cadena que no deja pasar la octava de 1 kHz se lee como un
+sonido tras el decaimiento donde su sonido directo ha alcanzado el fondo
+antes de que llegue la reverberación: de 36 respuestas a través de un paso
+banda de 20 Hz a 250 Hz, una, con 200 ms entre su sonido directo y una
+reverberación diez veces más fuerte, sobre un fondo 60 dB por debajo, no
+da ningún tiempo de decaimiento. Tampoco se distingue de un decaimiento lo
+que una fuente o un micrófono resuenan dentro de la octava de 1 kHz
+durante más tiempo que la ventana de 10 ms: el sonido directo de una sala
+oído a través de ellos es un decaimiento propio, y su reverberación un
+sonido posterior. Una resonancia de factor de calidad $Q$ a 1 kHz resuena
+60 dB en $3\ln 10\,Q/(1000\pi)$ s, 26 ms para $Q$ = 12, y de 24
+respuestas de $T$ = 1 s con 80 ms o 150 ms tras el sonido directo, oídas a
+través de resonancias de $Q$ = 3, 6 y 12 sobre fondos 80 dB y 90 dB por
+debajo, 8 no dan ningún tiempo de decaimiento, 6 de las 8 de $Q$ = 12 y 2
+de las 8 de $Q$ = 6, donde 4.1.0 daba T20 de 0,99 s a 1,00 s. La
+distorsión armónica de un barrido deja una copia de la respuesta por
+delante de ella, cuya cola sigue por debajo del sonido directo: donde
+llena el hueco tras el sonido directo sin alcanzar el fondo, el sonido
+directo, el hueco y la reverberación son un solo tramo de la respuesta,
+que se lee como un decaimiento que se detiene. De 32 respuestas de
+$T$ = 1 s y 2 s con 80 ms o 200 ms tras el sonido directo,
+deconvolucionadas de un barrido de 4 s cuyo segundo armónico queda 20 dB
+o 30 dB por debajo de él, las dos de $T$ = 1 s con 200 ms y 30 dB sobre
+un fondo 90 dB por debajo no dan T30 en banda ancha, donde 4.1.0 daba
+1,01 s, y una con 80 ms sobre un fondo 70 dB por debajo vuelve a sonar.
+Otras dos clases de registro, no
+registros sueltos, se leen como un decaimiento, o como un decaimiento que
+se detiene. Una de ellas es una respuesta de impulsos separados repetida y detenida: 18 de 24 respuestas de
+3, 4 y 6 órdenes de fuentes imagen, repetidas cada 3 ms o 5 ms durante 0,1 s
+o 0,3 s sobre un fondo 60 dB u 80 dB por debajo, dan tiempos de decaimiento
+marcados válidos. Sus primeros 10 dB son una meseta en el fondo entre los
+impulsos, como los de una respuesta de fuentes imagen que acaba decayendo, y
+nada de lo medido distingue una de otra sin un umbral ajustado a ellas; un
+sonido que llena sus muestras se lee como el sonido estacionario que es.
+Cuatro órdenes repetidos cada 3 ms durante 0,3 s, sobre un fondo 60 dB por
+debajo, dan en banda ancha EDT 1,98 s, T20 0,370 s y T30 0,277 s. La otra la
+forman decaimientos cortos que se siguen a menos de una ventana: cuatro
+decaimientos de ruido de $T$ = 15 ms a 40 ms, separados de 20 ms a 50 ms, se
+leen como un solo decaimiento, o como un decaimiento que se detiene, porque
+los separa menos de una ventana de 10 ms de fondo, y 24 de 40 registros de
+ese tipo dan tiempos de decaimiento marcados válidos. Cuatro de $T$ = 40 ms,
+separados 20 ms, sobre un fondo 80 dB por debajo dan en banda ancha EDT
+0,392 s, T20 0,109 s y T30 0,079 s.
+
 Todo el balance cabe en un dibujo, y lo que el ruido sigue moviendo en otro.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range.svg" alt="Nivel frente al tiempo de una respuesta al impulso filtrada en una banda: el pico en 0 dB, la respuesta al impulso al cuadrado cayendo como una recta, una meseta horizontal de ruido de fondo en menos 55 decibelios, una acotación vertical entre ambos etiquetada INR, el cruce de la recta ajustada con la estimación de ruido marcado como punto de truncado y la región posterior sombreada como cola compensada, y a la derecha una regla apilada con las ventanas de evaluación de EDT, T20 y T30, cada una con una prolongación rayada de margen de 15 decibelios y los umbrales de indicador de 35, 46 y 54 decibelios marcados frente a la acotación de INR" width="92%" />

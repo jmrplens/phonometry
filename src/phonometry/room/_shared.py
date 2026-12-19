@@ -245,6 +245,23 @@ class BandBank:
         return y[..., front - lead : y.shape[-1] - (back - trail)]
 
 
+def single_band(
+    fs: float, centre: float, fraction: int | np.integer[Any]
+) -> BandBank | None:
+    """The bank of the one band of a series at a mid-band frequency.
+
+    :param fs: Sample rate in Hz.
+    :param centre: Exact mid-band frequency of the band, in Hz.
+    :param fraction: Bandwidth fraction (1 = octave, 3 = one-third octave).
+    :return: The bank, or ``None`` where the band does not lie below the
+        Nyquist frequency at ``fs``.
+    """
+    limits = (centre * (1.0 - _ONE_BAND), centre * (1.0 + _ONE_BAND))
+    if not holds_a_band(fs, fraction, limits):
+        return None
+    return BandBank(fs, limits, fraction)
+
+
 def holds_a_band(
     fs: float, fraction: float | np.integer[Any], limits: tuple[float, float]
 ) -> bool:
@@ -264,7 +281,21 @@ def holds_a_band(
     return bool(np.any(bands.upper_edges <= fs / 2.0))
 
 
-#: The decay curve is only trusted down to noise floor + 10 dB.
+#: The decay curve is only trusted down to noise floor + 10 dB. ISO
+#: 3382-1:2009, 5.3.2 asks of the source "a decay curve starting at least
+#: 35 dB above the background noise in the corresponding frequency band. If
+#: T30 is to be measured, it is necessary to create a level at least 45 dB
+#: above the background level": the background then lies 10 dB under the
+#: lower end of the T20 range (-25 dB) or of the T30 range (-35 dB). The
+#: standard states the 35 dB and the 45 dB without deriving them; reading
+#: them as the range and 10 dB is this library's, and so is the margin it
+#: keeps between the lower end of a range and the level a curve was
+#: truncated or compensated at. The same clause adds that with sine sweeps
+#: or pseudo-random noise "the dynamic requirements on the source can be
+#: considerably lower than those set in the previous paragraph": that lowers
+#: what the source has to produce, for the signal-to-noise ratio the
+#: processing improves, not how far the decay curve has to run above its
+#: background, and the margin stays.
 TRUST_MARGIN_DB = 10.0
 
 #: Minimum number of level samples for the degree-1 least-squares line fits.

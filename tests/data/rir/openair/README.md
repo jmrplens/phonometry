@@ -15,9 +15,9 @@ the others is in `tests/data/rir/README.md`.
 | `theatre41/Sweep_20_to_20000_48000.wav` | byte-identical copy of `ESS_20_20000/` | `tests/room/test_rir_consistency.py` |
 | `theatre41/houseCenter02_W.wav` | bit-exact extract: channel W (index 0) of `Room_Sweeps/theatre41_bformat_houseCenter02.wav` | `tests/room/test_rir_consistency.py` |
 | `theatre41/C02_W.wav` | bit-exact extract: channel W (index 0) of `Individual_IR_Takes/theatre41_C02_bformatIR_48k.wav` | `tests/room/test_rir_consistency.py`; `tests/data/rir/snapshots.json` |
-| `terrys-factory-warehouse/terrys_warehouse_omni.wav` | byte-identical copy of `mono/` | `tests/room/test_rir_consistency.py` (a strict expected failure); regression record awaiting its snapshot |
-| `creswell-crags/6_r_pinholemouth_s_pinholepath.wav` | byte-identical copy of `b-format/` | `tests/room/test_rir_consistency.py`; regression record awaiting its snapshot |
-| `pl001/PL001F2_W.wav` | bit-exact extract: channel W (index 0) of `PL001-bformat/IR_EigenmikePL001F2_processed_Bformat.wav` | regression record awaiting its snapshot |
+| `terrys-factory-warehouse/terrys_warehouse_omni.wav` | byte-identical copy of `mono/` | `tests/room/test_rir_consistency.py` (a strict expected failure); `tests/data/rir/snapshots.json` (room parameters) |
+| `creswell-crags/6_r_pinholemouth_s_pinholepath.wav` | byte-identical copy of `b-format/` | `tests/room/test_rir_consistency.py`; `tests/data/rir/snapshots.json` (room parameters) |
+| `pl001/PL001F2_W.wav` | bit-exact extract: channel W (index 0) of `PL001-bformat/IR_EigenmikePL001F2_processed_Bformat.wav` | `tests/data/rir/snapshots.json` (room parameters) |
 | `LICENSE.md` | notice | CC BY 4.0, space by space |
 
 Theatre@41 gives the exponential sweep the space was measured with (20 Hz
@@ -79,7 +79,15 @@ Engineering buildings: `tests/data/rir/openair-local/README.md`).
 - Licence: CC BY 4.0, space by space as above.
 - Files: one archive per space (Theatre@41 398 MB, Terry's Factory
   Warehouse 19 MB, Creswell Crags 8 MB, P/L/001 37 MB), of which the
-  recordings above are kept.
+  recordings above are kept, and three B-format responses that only the
+  local tests read (`tests/room/test_rir_decay_to_t1.py`) and that are not
+  committed: the first position of P/L/001
+  (`IR_EigenmikePL001F1_processed_Bformat.wav`), Creswell Crags across the
+  water (`3_r_rhcbottom_s_acrosswater.wav`), and the fourth site of Koli
+  National Park in winter (`koli_snow_site4_1way_bformat.wav`, from its
+  space's archive of 33 MB; page `?page_id=584`, CC BY 4.0 today and CC
+  BY-SA 3.0 in 2019, attributed to www.openairlib.net, Audio Lab,
+  University of York, Andrew Chadwick and Simon Shelley).
 - Where it goes: `tests/data-local/openair/`.
 - Download and check: `python -I tests/data/rir/openair/fetch.py`.
 - Rebuild this folder from it, or check it: `python -I
@@ -87,11 +95,14 @@ Engineering buildings: `tests/data/rir/openair-local/README.md`).
 
 | File in `tests/data-local/openair/` | SHA-256 |
 | :--- | :--- |
+| `extracted/PL001/PL001-UoY/PL001-UoY/PL001-bformat/IR_EigenmikePL001F1_processed_Bformat.wav` | `de84ca1199326f9987d328b660d173adefe4df291ce762177f7fba24ad63280b` |
 | `extracted/PL001/PL001-UoY/PL001-UoY/PL001-bformat/IR_EigenmikePL001F2_processed_Bformat.wav` | `4f2d04ddf1048133b0c1abcea5ec669ce58ac16a35e6aa44c7e6667055f8e758` |
 | `extracted/Theatre41/Theatre41/ESS_20_20000/Sweep_20_to_20000_48000.wav` | `1a96a05839865532b2d5ec7dd2e81bda943f1d70d0eefde17a7fa64925983bc9` |
 | `extracted/Theatre41/Theatre41/Individual_IR_Takes/theatre41_C02_bformatIR_48k.wav` | `a42ab7497c651b0a9187ff5b733e0d5ed0f529f2dfe47643ce4ab569f0f17646` |
 | `extracted/Theatre41/Theatre41/Room_Sweeps/theatre41_bformat_houseCenter02.wav` | `3379d674e1352a62f91f6bf030bb5347e9fecf52ace6c2c7f4f53cd1b29a1d28` |
+| `extracted/creswell-crags/creswell-crags/creswell-crags/b-format/3_r_rhcbottom_s_acrosswater.wav` | `710b4f815a95d5f185412507b35d5613398cf671c6bbcb99663818c7ae90e983` |
 | `extracted/creswell-crags/creswell-crags/creswell-crags/b-format/6_r_pinholemouth_s_pinholepath.wav` | `cf7fd03bd2f2d62c93453930bcbfb5d3d2815e3bc224921a31cff2852f4af676` |
+| `extracted/koli-national-park-winter/koli-national-park-winter/koli-national-park-winter/b-format/koli_snow_site4_1way_bformat.wav` | `3ec942e4e4ca40f7faeac7f304c4bdfcc4a3c07504d20bd7111a70c634cedad4` |
 | `extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/mono/terrys_warehouse_omni.wav` | `2c0f61619e8a66ffa526f6b27bf76773e5896fe43d7408c413abf3a6f7b42cf0` |
 
 ## Removal policy
@@ -100,7 +111,7 @@ If you are an author or rights holder of one of these spaces and consider
 that this redistribution exceeds the intended use, please open an issue or
 contact the maintainer (see `CITATION.cff`) and the files will be removed
 promptly, together with the checks that read them, their records in
-`tests/rir_records.py` (`RECORDS` and `AWAITING`) and their snapshot in
+`tests/rir_records.py` (`RECORDS`) and their snapshot in
 `snapshots.json`, their rows in `FORMATS` of
 `tests/room/test_rir_hazards.py` (which lists every committed WAV) and a
 rerun of `python -I tests/data/rir/rirdata.py manifest`.

@@ -428,6 +428,7 @@ def test_an_unknown_onset_snr_is_not_warned_of() -> None:
         fs=FS,
         onset=_decay.Onset(0, 0, math.nan),
         offset=0.0,
+        verdict=_decay.Verdict(),
         bank=None,
         time_reversed=False,
         onset_given=False,
@@ -495,12 +496,16 @@ def test_constant_noise_no_decay_is_finite_and_invalid() -> None:
     the tail-compensation terms overflow to inf; a line that does not fall
     at least 1e-7 dB/s is no decay line, so nothing is cut and nothing is
     added. A record that ends at the level it starts at has no direct sound
-    to find either, which is reported; an overflow would be raised as an
-    error out of the block.
+    to find either, which is reported, and its broadband curve is that of a
+    steady sound that stops, which is reported too; an overflow would be
+    raised as an error out of the block.
     """
     rng = np.random.default_rng(0)
     ir = rng.standard_normal(FS)  # stationary noise, no decay envelope
-    with pytest.warns(room.RoomAcousticsWarning, match="could not be told"):
+    with (
+        pytest.warns(room.RoomAcousticsWarning, match="holds no decay"),
+        pytest.warns(room.RoomAcousticsWarning, match="could not be told"),
+    ):
         res = room.room_parameters(ir, FS, limits=None)
     # No decay is measurable -> the T-parameters are NaN and flagged invalid.
     assert not bool(res.edt_valid[0])

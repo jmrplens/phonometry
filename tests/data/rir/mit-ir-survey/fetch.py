@@ -4,9 +4,10 @@
 From the McDermott lab page of the survey
 (``https://mcdermottlab.mit.edu/Reverb/IR_Survey.html``), into
 ``tests/data-local/mit-ir-survey/``, checking each file against its SHA-256
-below: six of the 271 responses, those that carry the hazards of the survey
+below: seven of the 271 responses, six that carry the hazards of the survey
 (the largest constant offsets, the latest maximum, the shortest record, a
-level that holds before its maximum). The page states no licence, so the
+level that holds before its maximum) and a classroom that sounds again
+after its low bands meet their background. The page states no licence, so the
 audio is all rights reserved and none is committed; see the README.
 
     python -I tests/data/rir/mit-ir-survey/fetch.py [--verify] [--dest DIR]
@@ -31,6 +32,9 @@ COLLECTION = rirdata.Collection(
     tables={
         "Audio/h023_Bedroom_9txts.wav": (
             "135236ed53d00ca1a5906e8a290343b6943c2447ea345d2aecc1b12e6cd91bb1"
+        ),
+        "Audio/h039_Classroom_5txts.wav": (
+            "97dbb619a6eb4dfd5660ab5aab24b0e708c07c80de450bea89e57540b9fd7cbb"
         ),
         "Audio/h057_Outside_SuburbanDriveway_3txts.wav": (
             "119d8add9836501b1026c3c1768f8e5d8093ff4f46b28f247418cbc676f14082"

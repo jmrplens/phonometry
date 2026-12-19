@@ -7,6 +7,14 @@
   "tail_level_db": -98.61,
   "tail_mean_sigma": 10.363
  },
+ "h039_Classroom_5txts.wav": {
+  "frames": 24040,
+  "fs": 32000.0,
+  "onset_s": 0.000531,
+  "peak_after_onset_s": 0.002312,
+  "tail_level_db": -80.08,
+  "tail_mean_sigma": -1.435
+ },
  "h057_Outside_SuburbanDriveway_3txts.wav": {
   "frames": 5828,
   "fs": 32000.0,

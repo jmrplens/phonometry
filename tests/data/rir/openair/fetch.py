@@ -33,6 +33,9 @@ _ARCHIVES = {
     "terrys-factory-warehouse": "terrys-factory-warehouse/terrys-factory-warehouse.zip",
     "creswell-crags": "creswell-crags/creswell-crags.zip",
     "pl001": "PL001/PL001-UoY.zip",
+    "koli-national-park-winter": (
+        "koli-national-park-winter/koli-national-park-winter.zip"
+    ),
 }
 
 
@@ -49,9 +52,16 @@ DOWNLOADS = tuple(
     rirdata.Download(
         _SERVER.format(archive),
         {
-            _tail(rec.source): rec.source
-            for rec in make_extract.COLLECTION.recordings
-            if rec.file.split("/")[0] == space
+            **{
+                _tail(rec.source): rec.source
+                for rec in make_extract.COLLECTION.recordings
+                if rec.file.split("/")[0] == space
+            },
+            **{
+                _tail(path): path
+                for path in make_extract.COLLECTION.tables
+                if path.startswith(f"extracted/{archive.split('/')[0]}/")
+            },
         },
     )
     for space, archive in _ARCHIVES.items()

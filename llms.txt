@@ -165,7 +165,7 @@ If you are an AI assistant setting this up for a user: install from PyPI (no sys
 
 ### Room acoustics
 
-- [Overview](https://phonometry.dev/buildings/rooms/): Room acoustics: ISO 18233 impulse responses, ISO 3382 parameters, open-plan offices, image sources, ANSI S12.2 noise and EN 12354-6 reverberation. · [full text, part 1 of 2](https://phonometry.dev/llms/llms-buildings-rooms-1.txt) · [full text, part 2 of 2](https://phonometry.dev/llms/llms-buildings-rooms-2.txt)
+- [Overview](https://phonometry.dev/buildings/rooms/): Room acoustics: ISO 18233 impulse responses, ISO 3382 parameters, open-plan offices, image sources, ANSI S12.2 noise and EN 12354-6 reverberation. · [full text, part 1 of 3](https://phonometry.dev/llms/llms-buildings-rooms-1.txt) · [full text, part 2 of 3](https://phonometry.dev/llms/llms-buildings-rooms-2.txt) · [full text, part 3 of 3](https://phonometry.dev/llms/llms-buildings-rooms-3.txt)
 - [Measuring the Room Impulse Response](https://phonometry.dev/buildings/rooms/room-impulse-response/): Room impulse response measurement with the ISO 18233 excitations: the exponential sine sweep, MLS, and source and microphone placement.
 - [Room acoustic parameters (ISO 3382-1/2)](https://phonometry.dev/buildings/rooms/room-acoustics/): Decay analysis of a room impulse response in Python by ISO 3382-1/2: Schroeder curve, EDT, T20, T30, clarity, definition, centre time and the fiche.
 - [Open-Plan Office Acoustics (ISO 3382-3)](https://phonometry.dev/buildings/rooms/open-plan-acoustics/): Open-plan office speech privacy (ISO 3382-3): D2,S, level at 4 m, distraction and privacy distances, the fiche and Long's occupant-noise prediction.
@@ -636,8 +636,9 @@ One file per area, each small enough to fetch whole. An area too long for one fe
 - [Speech](https://phonometry.dev/llms/llms-perception-speech.txt)
 - [Hearing and exposure](https://phonometry.dev/llms/llms-perception-hearing.txt)
 - [Rooms and buildings](https://phonometry.dev/llms/llms-buildings.txt)
-- [Room acoustics, part 1 of 2](https://phonometry.dev/llms/llms-buildings-rooms-1.txt)
-- [Room acoustics, part 2 of 2](https://phonometry.dev/llms/llms-buildings-rooms-2.txt)
+- [Room acoustics, part 1 of 3](https://phonometry.dev/llms/llms-buildings-rooms-1.txt)
+- [Room acoustics, part 2 of 3](https://phonometry.dev/llms/llms-buildings-rooms-2.txt)
+- [Room acoustics, part 3 of 3](https://phonometry.dev/llms/llms-buildings-rooms-3.txt)
 - [Auditorium measures of the ISO 3382-1 annexes](https://phonometry.dev/llms/llms-buildings-rooms-auditorium.txt)
 - [Sound insulation, part 1 of 2](https://phonometry.dev/llms/llms-buildings-insulation-1.txt)
 - [Sound insulation, part 2 of 2](https://phonometry.dev/llms/llms-buildings-insulation-2.txt)

@@ -4,7 +4,8 @@
 BBC Maida Vale (licence in doubt), the C4DM Great Hall and Octagon (CC BY-NC-SA
 4.0), 3D-MARCo (CC BY-NC 3.0), the Ely Lady Chapel (CC BY-NC-SA 4.0 in the
 deposit's own licence file), three OpenAIR spaces with no redistributable
-licence and the MIT IR Survey (no licence): each folder of
+licence and one whose file is too large to commit, and the MIT IR Survey (no
+licence): each folder of
 ``tests/data/rir`` says where to get them and pins every file read here by
 its SHA-256. None of their authors printed values to compare with, so the
 checks are the library's own consistency on real rooms: the advisories each
@@ -35,6 +36,11 @@ _TAIL = "RoomAcousticsWarning: The # Hz band decays # dB before its noise floor 
 _NO_DECAY = "RoomAcousticsWarning: No decay could be told from the background noise in the # Hz band"
 _ONSET = "RoomAcousticsWarning: The start of the direct sound could not be told from the background"
 _SHORT = "RoomAcousticsWarning: T# in the # Hz band is # s"
+_AGAIN = "RoomAcousticsWarning: The response sounds again # s after its direct sound"
+_BAND_AGAIN = (
+    "RoomAcousticsWarning: The # Hz band sounds again before its decay meets its"
+    " background"
+)
 
 #: Each response, its set, and the advisories the library raises on it over
 #: the third octaves 100 Hz to 5 kHz (channel 0: W of the B-format files).
@@ -47,6 +53,7 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
         for p in ("PA-04", "PA-05", "PA-3A", "PA-7B")
     },
     "greathall/Omni/x00y00.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
+    "greathall/Omni/x05y10.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _AGAIN)),
     "greathall/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _TAIL)),
     "octagon/Omni/x00y00.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
     "octagon/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
@@ -67,12 +74,18 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
         (_ONSET,),
     ),
     "Audio/h023_Bedroom_9txts.wav": (oracle_data.RIR_MIT, (_NO_DECAY, _SHORT)),
+    # A sound 0.453 s after the direct sound, after the bands from 125 Hz to
+    # 315 Hz have met their background (tests/room/test_rir_decay_to_t1.py).
+    "Audio/h039_Classroom_5txts.wav": (oracle_data.RIR_MIT, (_AGAIN, _SHORT)),
     "Audio/h057_Outside_SuburbanDriveway_3txts.wav": (oracle_data.RIR_MIT, (_SHORT,)),
     "Audio/h108_MITCampus_ComputerRoom_1txts.wav": (oracle_data.RIR_MIT, (_SHORT,)),
     "Audio/h136_SamdwichShop_1txts.wav": (oracle_data.RIR_MIT, ()),
+    # A sound 1.45 s after the direct sound, once the decay has met its
+    # background: no decay time comes within 10 dB of it, and every value
+    # reads as it did before the library told it.
     "Audio/h213_SubwayStation_CentralSquareCambridge_1txts.wav": (
         oracle_data.RIR_MIT,
-        (),
+        (_AGAIN,),
     ),
     "Audio/h227_Outside_ParkingLot_1txts.wav": (
         oracle_data.RIR_MIT,
@@ -86,6 +99,14 @@ RESPONSES["extracted/LiveRoom_PEEB/B-Format/S2R3_LiveRoom_IR_1.wav"] = (
     oracle_data.RIR_OPENAIR_LOCAL,
     (_SHORT,),
 )
+# A band that sounds again before it meets its background
+# (tests/room/test_rir_band_sounds_again.py).
+RESPONSES[
+    "extracted/st-margarets-church-national-centre-early-music/"
+    "st-margarets-church-national-centre-early-music/"
+    "st-margarets-church-national-centre-early-music/b-format/"
+    "r3_1st_configuration.wav"
+] = (oracle_data.RIR_OPENAIR_LOCAL, (_BAND_AGAIN,))
 
 #: Where T30 exceeds 1.5 T20 with both valid, measured on main, with the
 #: ratio; each is held to an outer bound of 1.2 times that. The MIT records

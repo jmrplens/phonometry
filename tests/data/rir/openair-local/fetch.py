@@ -8,7 +8,9 @@ is built from, checking each file against its SHA-256 below: two responses
 each of the Dixon Studio Theatre and the Usina del Arte, which OpenAIR once
 licensed CC BY-NC-SA 3.0 and with a CC BY-SA 3.0 badge beside CC BY 4.0,
 and of the Live Room of the Physics and Electronic Engineering buildings,
-which has no licence at all. None is committed; see the README.
+which has no licence at all, and one response of St. Margaret's Church,
+York, over the size a committed file may have. None is committed; see the
+README.
 
     python -I tests/data/rir/openair-local/fetch.py [--verify] [--dest DIR]
 """
@@ -49,6 +51,9 @@ COLLECTION = rirdata.Collection(
         "extracted/LiveRoom_PEEB/B-Format/S2R3_LiveRoom_IR_1.wav": (
             "f8b9722e28b42c539841ea9b4d2178aecab0556f713d320c7ea569628a3b287c"
         ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r3_1st_configuration.wav": (
+            "15515a52b5a2f33823e1e5f6e37b331bf8d9bea94ebafa0483bfa578f3632443"
+        ),
     },
     committed=False,
 )
@@ -60,6 +65,9 @@ _FOLDERS = {
     "usina-del-arte-symphony-hall": "usina-del-arte-symphony-hall/",
     "LiveRoom_PEEB": urllib.parse.quote(
         "Live Room (Physics and Electronic Engineering Buildings)/"
+    ),
+    "st-margarets-church-national-centre-early-music": (
+        "st-margarets-church-national-centre-early-music/"
     ),
 }
 

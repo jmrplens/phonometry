@@ -692,15 +692,15 @@
   "file": "openair-local/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 3695,
-  "sha256": "0efb22bcb2df9901fecd2c171107225a414a7b79ff627a5267077366eca05e43"
+  "bytes": 4596,
+  "sha256": "b2852e6ac7dfa75b201819753c5b2fe9fcf46c29dcb778a390786a43bd5df742"
  },
  {
   "file": "openair-local/fetch.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 3268,
-  "sha256": "73cb63fb778ce695fe9709b36e3618bef47f7055cb39d60fc5802dc444013452"
+  "bytes": 3772,
+  "sha256": "79e714638096081d6fc5e067bd6f17e32b1a78a7803cb401b5020ef5bdf469bf"
  },
  {
   "file": "openair/LICENSE.md",

@@ -46,6 +46,11 @@ on:
       - "scripts/check_conformance_claims.py"
       # The check of the claims tells a file of the GitHub edition by this.
       - "scripts/github_edition.py"
+      # The check of the clip names against the locked clips, and the two
+      # modules it imports.
+      - "scripts/clip_names.py"
+      - "scripts/assets_dir.py"
+      - "scripts/repo_env.py"
       # The release commit and the package's own table.
       # site/src/data/citation.mjs reads CHANGELOG.md, CITATION.cff and
       # .zenodo.json from the repository root, and
@@ -99,6 +104,11 @@ on:
       - "scripts/check_doc_snippets.py"
       - "scripts/check_conformance_claims.py"
       - "scripts/github_edition.py"
+      # The check of the clip names against the locked clips, and the two
+      # modules it imports.
+      - "scripts/clip_names.py"
+      - "scripts/assets_dir.py"
+      - "scripts/repo_env.py"
       - "VERSION"
       - "pyproject.toml"
       - "CHANGELOG.md"

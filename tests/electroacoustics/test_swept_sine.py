@@ -16,6 +16,8 @@ documented as excitation-dependent.
 from __future__ import annotations
 
 import dataclasses
+import re
+import warnings
 
 import matplotlib as mpl
 
@@ -1102,3 +1104,328 @@ def test_plot_two_panels_and_external_ax() -> None:
     _fig, ext = plt.subplots()
     assert res.plot(ax=ext) is ext
     plt.close("all")
+
+
+# ---------------------------------------------------------------------------
+# Follow-ups: harmonic images, constant records, bands without a frequency
+# ---------------------------------------------------------------------------
+
+#: ``x - 36 x^2 + 32 x^4`` has ``|H2| = 2`` and ``|H4| = 4`` over ``H1 = 1``.
+_DOMINANT_BAND = (20.0, 6000.0)
+
+
+def _dominant_result(
+    record: np.ndarray, method: str
+) -> ph.electroacoustics.SweptSineDistortionResult:
+    return ph.electroacoustics.swept_sine_distortion(
+        record,
+        FS,
+        f1=_DOMINANT_BAND[0],
+        f2=_DOMINANT_BAND[1],
+        duration_s=2.0,
+        method=method,
+    )
+
+
+def _dominant_record(method: str, delay: int) -> np.ndarray:
+    generate = (
+        ph.room.sweep_signal
+        if method == "farina"
+        else ph.electroacoustics.synchronized_sweep_signal
+    )
+    sweep = generate(FS, *_DOMINANT_BAND, 2.0)
+    response = sweep - 36.0 * sweep**2 + 32.0 * sweep**4
+    return np.concatenate([np.zeros(delay), response, np.zeros(FS)])
+
+
+@_METHODS
+def test_harmonics_above_the_fundamental_in_place_are_read(method: str) -> None:
+    """The aligned record: ``H4`` is the strongest arrival, ``H1`` the start."""
+    res = _dominant_result(_dominant_record(method, 0), method)
+    ratios = _at(res.frequencies, np.abs(res.harmonic_responses[1]), 200.0)
+    h1 = _at(res.frequencies, np.abs(res.harmonic_responses[0]), 200.0)
+    assert abs(ratios / h1) == pytest.approx(2.0, rel=0.05)
+
+
+@_METHODS
+def test_a_delay_onto_the_second_order_of_dominant_harmonics_is_refused(
+    method: str,
+) -> None:
+    """The same record one second-order advance late.
+
+    ``H2`` of the delayed direct sound sits on the first sample and ``H4``
+    in the window of order 2, the strongest arrival: the start is the direct
+    sound one advance later, and the record is refused, not read with ``H2``
+    taken for ``H1``.
+    """
+    advance = _dominant_result(_dominant_record(method, 0), method).delays[1]
+    record = _dominant_record(method, round(advance * FS))
+    with pytest.raises(
+        ValueError,
+        match=r"may start 0\.24\d s .* may be the order-2 image of a direct sound "
+        r"that late\. When a harmonic is stronger than the fundamental",
+    ):
+        _dominant_result(record, method)
+
+
+def _reverberant_record(duration_s: float) -> np.ndarray:
+    """``x + 3 x^2`` in a room of 2 s whose tail holds ten times the direct sound.
+
+    The tail is Gaussian noise decaying 60 dB in 2 s from 1 ms on, with a
+    fixed seed, and no discrete reflection.
+    """
+    rng = np.random.default_rng(0)
+    t = np.arange(round(2.4 * FS)) / FS
+    tail = rng.standard_normal(t.size) * np.exp(-6.9 * t / 2.0)
+    tail[:48] = 0.0
+    tail *= np.sqrt(10.0 / np.sum(tail**2))
+    tail[0] = 1.0
+    sweep = ph.electroacoustics.synchronized_sweep_signal(
+        FS, *_DOMINANT_BAND, duration_s
+    )
+    response = np.concatenate([sweep + 3.0 * sweep**2, np.zeros(4 * FS)])
+    return fftconvolve(response, tail)[: response.size]
+
+
+def test_a_reverberant_record_with_a_dominant_harmonic_is_ambiguous() -> None:
+    """The aligned record whose reverberation 10 dB above the direct sound reaches
+    an advance: the arrival in the window of ``H1`` may be the order-2 image of
+    a direct sound that late, and the refusal says so and to lengthen the sweep.
+    """
+    record = _reverberant_record(2.0)
+    with pytest.raises(
+        ValueError,
+        match=r"may be the order-2 image .* if it does, lengthen the sweep",
+    ):
+        ph.electroacoustics.swept_sine_distortion(
+            record,
+            FS,
+            f1=_DOMINANT_BAND[0],
+            f2=_DOMINANT_BAND[1],
+            duration_s=2.0,
+        )
+
+
+def test_a_longer_sweep_reads_the_reverberant_record() -> None:
+    """At 4 s the same room is read, with the direct sound on the first sample."""
+    res = ph.electroacoustics.swept_sine_distortion(
+        _reverberant_record(4.0),
+        FS,
+        f1=_DOMINANT_BAND[0],
+        f2=_DOMINANT_BAND[1],
+        duration_s=4.0,
+    )
+    half = res.harmonic_irs.shape[1] // 2
+    assert int(np.argmax(np.abs(res.harmonic_irs[0]))) == half
+
+
+@_METHODS
+@pytest.mark.parametrize("remove_dc", [True, False])
+@pytest.mark.parametrize("value", [0.1, 0.7, -0.2])
+def test_a_constant_record_is_refused(
+    method: str, value: float, *, remove_dc: bool
+) -> None:
+    """Taking the mean off 0.1 leaves a rounding residue, which is no response."""
+    record = np.full(3 * FS, value)
+    with pytest.raises(ValueError, match=r"'recorded' is silent or constant"):
+        ph.electroacoustics.swept_sine_distortion(
+            record,
+            FS,
+            f1=_START_BAND[0],
+            f2=_START_BAND[1],
+            duration_s=_START_SECONDS,
+            method=method,
+            remove_dc=remove_dc,
+        )
+
+
+def test_a_band_with_no_frequency_of_the_deconvolution_is_refused() -> None:
+    """A 0.2 s sweep from 1 Hz to 1.2 Hz: 0.73 Hz apart, no frequency in it."""
+    sweep = ph.electroacoustics.synchronized_sweep_signal(FS, 1.0, 1.2, 0.2)
+    record = np.concatenate([sweep + 0.1 * sweep**2, np.zeros(sweep.size)])
+    with pytest.raises(ValueError, match=r"from 1 Hz to 1\.2 Hz .* holds none of them"):
+        ph.electroacoustics.swept_sine_distortion(
+            record, FS, f1=1.0, f2=1.2, duration_s=0.2, n_harmonics=2
+        )
+
+
+def test_a_narrow_band_refusal_names_no_window_the_farina_span_refuses() -> None:
+    """The octave of 1 kHz to 2001 Hz read by ``"farina"`` in 96 samples.
+
+    The band asks for 276 samples, and the anticausal span of the Farina
+    deconvolution leaves room for 136: the refusal says to widen the band or
+    lengthen the sweep, not to pass a window the next call refuses.
+    """
+    band = (1000.0, 2001.0)
+    record = _narrow_record(band, "farina")
+    with pytest.raises(ValueError, match=r"no 'ir_length' this sweep leaves room"):
+        _narrow_result(record, band, "farina", 96)
+
+
+def test_a_narrow_band_refusal_names_a_window_with_a_thd_frequency() -> None:
+    """1 kHz to 2010 Hz by ``"farina"`` in 96 samples.
+
+    274 samples resolve the start, but the THD grid of 1000 Hz to 1005 Hz
+    holds no frequency of a window shorter than 287: the refusal names 287,
+    and that window reads the record.
+    """
+    band = (1000.0, 2010.0)
+    record = _narrow_record(band, "farina")
+    with pytest.raises(ValueError, match=r"'ir_length' of at least 287"):
+        _narrow_result(record, band, "farina", 96)
+    res = _narrow_result(record, band, "farina", 287)
+    assert res.thd_frequencies.size > 0
+
+
+def test_a_narrow_band_refusal_names_a_window_whose_thd_grid_the_call_reads() -> None:
+    """1990 Hz to 3200 Hz at 8 kHz by ``"synchronized"`` in 16 samples.
+
+    The THD grid runs from 1990 Hz to ``fs / 4``, 2000 Hz. Counted as
+    ``2000 * 44 / 8000``, a window of 44 samples holds a bin there, but the
+    frequency it is read at comes out as 2000.0000000000002 Hz, past the grid,
+    and that window is refused for an empty grid: the refusal names 48, and
+    that window reads the record.
+    """
+    fs, band = 8000.0, (1990.0, 3200.0)
+    sweep = ph.electroacoustics.synchronized_sweep_signal(fs, *band, 1.0)
+    record = np.concatenate([sweep + 0.1 * sweep**2, np.zeros(int(fs))])
+
+    def read(ir_length: int) -> ph.electroacoustics.SweptSineDistortionResult:
+        return ph.electroacoustics.swept_sine_distortion(
+            record,
+            fs,
+            f1=band[0],
+            f2=band[1],
+            duration_s=1.0,
+            n_harmonics=2,
+            ir_length=ir_length,
+        )
+
+    with pytest.raises(ValueError, match=r"'ir_length' of at least 48 "):
+        read(16)
+    with pytest.raises(ValueError, match=r"THD grid \[1990, 2000\] Hz is empty"):
+        read(44)
+    assert read(48).thd_frequencies.size > 0
+
+
+def _named_ir_length(
+    method: str, band: tuple[float, float], duration_s: float, ir_length: int
+) -> tuple[np.ndarray, int]:
+    """``x + 0.1 x^2`` over ``band``, and the ``ir_length`` its refusal names."""
+    generate = (
+        ph.room.sweep_signal
+        if method == "farina"
+        else ph.electroacoustics.synchronized_sweep_signal
+    )
+    sweep = generate(FS, *band, duration_s)
+    record = np.concatenate([sweep + 0.1 * sweep**2, np.zeros(FS // 2)])
+    with pytest.raises(ValueError, match=r"'ir_length' of at least \d+") as refused:
+        _short_band_result(record, method, band, duration_s, ir_length)
+    named = re.search(r"'ir_length' of at least (\d+)", str(refused.value))
+    assert named is not None
+    return record, int(named.group(1))
+
+
+def _short_band_result(
+    record: np.ndarray,
+    method: str,
+    band: tuple[float, float],
+    duration_s: float,
+    ir_length: int,
+) -> ph.electroacoustics.SweptSineDistortionResult:
+    return ph.electroacoustics.swept_sine_distortion(
+        record,
+        FS,
+        f1=band[0],
+        f2=band[1],
+        duration_s=duration_s,
+        method=method,
+        n_harmonics=2,
+        ir_length=ir_length,
+    )
+
+
+@pytest.mark.parametrize(
+    ("band", "duration_s", "missed"),
+    [((1000.0, 2020.0), 0.5, 246), ((250.0, 505.0), 1.0, 968)],
+)
+def test_a_narrow_band_refusal_names_a_window_that_reads_the_record(
+    band: tuple[float, float], duration_s: float, missed: int
+) -> None:
+    """The length an ideal band asks for still read the start outside.
+
+    The deconvolved arrival rings further than an impulse limited to the
+    band, and ``missed`` samples were refused again: the length named is
+    checked against the record and reads it.
+    """
+    record, named = _named_ir_length("synchronized", band, duration_s, 64)
+    assert named > missed
+    res = _short_band_result(record, "synchronized", band, duration_s, named)
+    assert res.thd_frequencies.size > 0
+
+
+@_METHODS
+def test_a_delay_of_half_what_an_odd_window_holds_is_not_advised(method: str) -> None:
+    """3071 samples hold 1536 from the first sample on, so 768 keep half of them.
+
+    Each window keeps less than half only one sample later, and the warning
+    comes there, not at a delay that keeps exactly half.
+    """
+    sweep = _start_sweep(method)
+
+    def read(delay: int) -> ph.electroacoustics.SweptSineDistortionResult:
+        return ph.electroacoustics.swept_sine_distortion(
+            np.concatenate([np.zeros(delay), sweep, np.zeros(FS)]),
+            FS,
+            f1=_START_BAND[0],
+            f2=_START_BAND[1],
+            duration_s=_START_SECONDS,
+            method=method,
+            ir_length=3071,
+        )
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", ph.electroacoustics.SweptSineWarning)
+        read(768)
+    with pytest.warns(
+        ph.electroacoustics.SweptSineWarning, match=r"starts 0\.016 s .* keeps 0\.016 s"
+    ):
+        read(769)
+
+
+@pytest.mark.parametrize(("reflection_s", "ir_length"), [(0.355, None), (0.379, 2048)])
+def test_a_four_second_sweep_takes_a_reflection_up_to_its_own_limit(
+    reflection_s: float, ir_length: int | None
+) -> None:
+    """``"farina"`` at 4 s reads 4096 samples, and its limit is 0.359 s.
+
+    The 0.1 s per added second holds with ``ir_length`` held: with 2048
+    samples the limit is 0.380 s.
+    """
+    sweep = ph.room.sweep_signal(FS, *_START_BAND, 2.0 * _START_SECONDS)
+    res = ph.electroacoustics.swept_sine_distortion(
+        _reflected(sweep, reflection_s),
+        FS,
+        f1=_START_BAND[0],
+        f2=_START_BAND[1],
+        duration_s=2.0 * _START_SECONDS,
+        method="farina",
+        ir_length=ir_length,
+    )
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1000.0).real
+    assert thd == pytest.approx(_START_THD, abs=5e-4)
+
+
+def test_a_four_second_sweep_refuses_a_reflection_past_its_limit() -> None:
+    """0.362 s is past the 0.359 s of the 4096 samples a 4 s sweep reads."""
+    sweep = ph.room.sweep_signal(FS, *_START_BAND, 2.0 * _START_SECONDS)
+    record = _reflected(sweep, 0.362)
+    with pytest.raises(ValueError, match=r"starts 0\.362 s .* more than 0\.359 s"):
+        ph.electroacoustics.swept_sine_distortion(
+            record,
+            FS,
+            f1=_START_BAND[0],
+            f2=_START_BAND[1],
+            duration_s=2.0 * _START_SECONDS,
+            method="farina",
+        )

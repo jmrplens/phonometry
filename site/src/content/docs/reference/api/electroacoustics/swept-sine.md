@@ -107,22 +107,34 @@ the background but is more than 20 dB below the maximum", and that sample
 bounds the point from above, as in [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters).
 It has to fall inside the window of `H1`, `ir_length // 2` samples to
 either side of the first sample; outside it the call is refused, with the
-time the response starts at. A delay inside the window is the acoustic
-path and stays in the phase of `H1`, and it is taken off the length kept
-after the arrival: what comes more than `ir_length // 2` samples after
-the first sample is left out of every order. When the delay takes more than
-half of that length, a [`SweptSineWarning`](/reference/api/electroacoustics/swept-sine/#sweptsinewarning) says how much of the
-response each window keeps. A reflection stronger than the direct sound,
+time the response starts at. That is a limit on the start it reads, not a
+proof that the record is aligned: a record that starts less than
+`ir_length // 2` samples before the excitation is read as an acoustic
+delay, and one that starts less than that after it, with the start of the
+sweep cut off, as an arrival before the first sample. Neither is refused,
+and a 2 s sweep from 20 Hz to 20 kHz read in 2048 samples and cut by 974
+moved `H1` by up to 1 dB with no warning. A delay inside the window is
+the acoustic path and stays in the phase of `H1`, and it is taken off
+the length kept after the arrival: what comes
+`ir_length - ir_length // 2` samples or more after the first sample is
+left out of every order. When the delay takes more than half of that
+length, a [`SweptSineWarning`](/reference/api/electroacoustics/swept-sine/#sweptsinewarning) says how much of the response each
+window keeps. A reflection stronger than the direct sound,
 by no more than 20 dB, leaves the start at the direct sound while it
 comes less than $L \ln 2$ (the advance of `H2`) less
 `ir_length // 2` samples after it: for a 2 s sweep from 20 Hz to
 20 kHz read with five orders, 0.179 s with `"farina"` and 0.187 s with
 `"synchronized"`. A later reflection is read as the start and the call
 is refused, because before it the window of `H1` may hold a harmonic
-image of that reflection, which nothing tells from the direct sound. A
-longer sweep moves the limit later, by $\ln 2 / \ln(f_2/f_1)$ of
-each added second (0.1 s for that band), and a shorter `ir_length` by
-the half window it gives up. A reflection more than 20 dB above the
+image of that reflection, which nothing tells from the direct sound. With
+`ir_length` held, a longer sweep moves the limit later, by
+$\ln 2 / \ln(f_2/f_1)$ of each added second (0.1 s for that band),
+in steps of $\ln 2 / f_1$ with `"synchronized"`, whose rate is
+rounded to whole periods of `f1` (0.035 s at 20 Hz), and a shorter
+`ir_length` moves it by the half window it gives up. The default window
+grows with the sweep: a 4 s sweep over that band is read in 4096 samples,
+and its limit is 0.359 s with `"farina"` and 0.373 s with
+`"synchronized"`. A reflection more than 20 dB above the
 direct sound is the start wherever it comes, because the direct sound is
 below the level the start is read at: within `ir_length // 2` samples
 it is read as a delay of the record, and past that the call is refused.
@@ -133,7 +145,14 @@ from an earlier arrival, and the call is refused with the
 `ir_length` that resolves it. A start read within that spread is moved
 to the arrival it comes from, so a delayed record is refused, or warned
 of, at its delay rather than read as if it started at the first sample,
-and so is a direct sound followed by a stronger reflection.
+and so is a direct sound followed by a stronger reflection. A harmonic
+stronger than the fundamental puts the strongest arrival in the window of
+its order, and the start is read in the window of `H1` all the same,
+unless the record holds something within 20 dB of that arrival one
+advance after it: the arrival may then be the image of a direct sound
+that late, which nothing tells from an aligned record whose reflections
+or reverberation reach that advance, and the call is refused. A longer
+sweep moves the advances further from the direct sound.
 
 **Parameters**
 
@@ -157,14 +176,14 @@ and so is a direct sound followed by a stronger reflection.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If the inputs are invalid; if `recorded` is silent, or its linear response starts outside the window of `H1`, as it does when the recording does not start with the excitation, when a reflection stronger than the direct sound comes past the limit above, or one more than 20 dB above it more than `ir_length // 2` samples after it, and when a narrow band does not resolve the start in a short window; if `ir_length` (explicit or default) cannot fit between the harmonic arrivals: lengthen the sweep, lower `n_harmonics` or pass a shorter `ir_length`; if `method="farina"` is asked for orders beyond the anticausal span of its linear deconvolution; or if no excitation frequency has a measurable order-2 product (`f1` above `fs/4`, where every order-2 product would exceed Nyquist). |
+| ValueError | If the inputs are invalid; if `recorded` is silent or constant, or the sweep band holds no frequency of the deconvolution, or the start read for its linear response falls outside the window of `H1`, as it does when the recording starts `ir_length // 2` samples or more before or after the excitation, when a reflection stronger than the direct sound comes past the limit above, or one more than 20 dB above it more than `ir_length // 2` samples after it, when a harmonic stronger than the fundamental leaves the arrival in that window the possible image of a later direct sound, and when a narrow band does not resolve the start in a short window; if `ir_length` (explicit or default) cannot fit between the harmonic arrivals: lengthen the sweep, lower `n_harmonics` or pass a shorter `ir_length`; if `method="farina"` is asked for orders beyond the anticausal span of its linear deconvolution; or if no excitation frequency has a measurable order-2 product (`f1` above `fs/4`, where every order-2 product would exceed Nyquist). |
 | TypeError | if `amplitude`, `duration_s`, `f1`, `f2` or `fs` is not a single number, or `ir_length` or `n_harmonics` is a flag, a text or an array where a count goes, or `method` is not a text, or `recorded` holds a text or a value that is not a real number. `fade` is refused the same way when it is not one real number. |
 
 **Warns**
 
 | Warning | When |
 | :--- | :--- |
-| SweptSineWarning | when the linear response starts more than `ir_length // 4` samples after the first sample of `recorded`, so that each window keeps less than half the length it holds after the arrival. |
+| SweptSineWarning | when the linear response starts more than `(ir_length + 1) // 4` samples after the first sample of `recorded`, so that each window keeps less than half of the `ir_length - ir_length // 2` samples it holds from that first sample on. |
 
 ## SweptSineDistortionResult
 
@@ -255,7 +274,7 @@ panel is drawn on it.
 
 ## SweptSineWarning
 
-Warns about a swept-sine record whose orders the windows cut short.
+A swept-sine record whose orders the windows cut short.
 
 ## synchronized_sweep_signal
 

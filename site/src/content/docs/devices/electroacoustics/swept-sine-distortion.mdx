@@ -180,7 +180,13 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
   0.5 % of THD, half a second of it read 27.6 %. Trim the record to the start
   of the sweep, which the loopback channel of the figure below gives. The
   function refuses a record whose linear response starts outside the window of
-  $H_1$ and says at what time it starts. The acoustic path may stay in, up to half
+  $H_1$ and says at what time it starts. That is a limit on the start it reads,
+  not a proof that the record is aligned: a record that starts less than half
+  a window before the sweep is read as an acoustic delay, and one that starts
+  less than that after it, with the start of the sweep cut off, as an arrival
+  before the first sample. Neither is refused: a 2 s sweep from 20 Hz to
+  20 kHz read in 2048 samples and cut by 974 moved $H_1$ by up to 1 dB with no
+  warning, so align the record on the loopback. The acoustic path may stay in, up to half
   a window (`ir_length // 2` samples, up to 85 ms at 48 kHz, for the 8192
   samples the default window reaches at most), but it is taken off the part
   of the response the window keeps after the arrival. Past a quarter of the
@@ -195,10 +201,14 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
   0.187 s with `"synchronized"`. A later reflection is read as the start and
   the record is refused, because before it the window of $H_1$ may hold a
   harmonic image of that reflection, which nothing tells from the direct
-  sound. A longer sweep moves the limit later, by $\ln 2 / \ln(f_2/f_1)$ of
-  each added second (0.1 s for that band, so a 4 s sweep takes a reflection
-  at 0.3 s), and a shorter `ir_length` moves it by the half window it gives
-  up. A reflection more than 20 dB above the direct sound is the start
+  sound. With `ir_length` held, a longer sweep moves the limit later, by
+  $\ln 2 / \ln(f_2/f_1)$ of each added second (0.1 s for that band), in steps
+  of $\ln 2 / f_1$ with `"synchronized"`, whose rate is rounded to whole
+  periods of $f_1$ (0.035 s at 20 Hz), and a shorter `ir_length` moves it by
+  the half window it gives up. The default window grows with the sweep: a 4 s
+  sweep is read in 4096 samples, so its limit is 0.359 s with `"farina"` and
+  0.373 s with `"synchronized"`, and it takes a reflection at 0.3 s. A
+  reflection more than 20 dB above the direct sound is the start
   wherever it comes, because the direct sound is below the level the start is
   read at: within half a window it is read as a delay of the record, and past
   that the call is refused. A narrow sweep band spreads each arrival before it
@@ -208,7 +218,14 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
   `ir_length` that resolves it. A start read within that spread is moved to
   the arrival it comes from, so a delayed record is refused, or warned of, at
   its delay rather than read as if it started at the first sample, and so is
-  a direct sound followed by a stronger reflection.
+  a direct sound followed by a stronger reflection. A harmonic stronger than
+  the fundamental puts the strongest arrival in the window of its order, and
+  the start is read in the window of $H_1$ all the same, unless the record
+  holds something within 20 dB of that arrival one advance after it. The
+  arrival may then be the image of a direct sound that late, which nothing
+  tells from an aligned record whose reflections or reverberation reach that
+  advance, and the call is refused: a longer sweep moves the advances further
+  from the direct sound.
 
 Two failure modes are silent rather than obvious. The method assumes the system
 does not change during the sweep, so a running fan, a person moving, a warming

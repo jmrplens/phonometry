@@ -593,11 +593,14 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
 - **`swept_sine_distortion` refuses a record that does not start with the
   sweep.** Each distortion order is cut at a time counted from the first
   sample of `recorded`, so silence or playback latency before the sweep, or a
-  record that misses its start, put every order outside its window and the
-  result meant nothing: 0.5 s of silence turned a THD of 0.5 % into 27.6 %
+  record that misses its start, by half a window or more, put every order
+  outside its window and the result meant nothing: 0.5 s of silence turned a THD of 0.5 % into 27.6 %
   with `method="farina"` and 38.3 % with `"synchronized"`, with no warning. The
   function now finds where the linear response starts and raises `ValueError`
-  with that time when it lies outside the window of H1. The acoustic path from
+  with that time when it lies outside the window of H1. It checks the start it
+  reads and does not prove the record aligned: a 2 s sweep from 20 Hz to
+  20 kHz read in 2048 samples and cut by 974 is still read, with H1 moved by
+  up to 1 dB. The acoustic path from
   the source to the microphone may stay in the record, up to half a window,
   but it is taken off what each window keeps after the arrival: past a
   quarter of the window an `electroacoustics.SweptSineWarning` says how much is
@@ -608,22 +611,41 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   from 20 Hz to 20 kHz read with five orders, 0.179 s with `"farina"` and
   0.187 s with `"synchronized"`. A later one is read as the start and the record
   is refused, since nothing in the window of H1 then tells the direct sound
-  from a harmonic image: a longer sweep moves that limit later, 0.1 s for
-  each added second of that sweep, and a shorter `ir_length` by the half
-  window it gives up. A reflection more than 20 dB above the direct sound is
+  from a harmonic image: with `ir_length` held, a longer sweep moves that
+  limit later, 0.1 s for each added second of that sweep, in steps of
+  0.035 s with `"synchronized"`, whose rate is rounded to whole periods of
+  20 Hz, and a shorter `ir_length` by the half window it gives up. The
+  default window grows with the sweep, so a 4 s sweep, read in 4096 samples,
+  takes a reflection up to 0.359 s with `"farina"` and 0.373 s with
+  `"synchronized"`. A reflection more than 20 dB above the direct sound is
   the start wherever it comes, because the direct sound is below the level the
   start is read at: within half a window it is read as a delay of the record,
   and past that the record is refused, and the message says so. A record
   delayed past half a window is refused for a narrow sweep band too: the band
   spread the direct sound back up to 2571 samples (50 Hz to 100 Hz at 48 kHz),
   which hid the delay. When half the window does not exceed that spread, the
-  refusal now says so and names the `ir_length` that resolves it, and a start
+  refusal now says so and names the shortest `ir_length` that reads the start
+  of that record inside its window and leaves a frequency to the THD, checked
+  on the record itself, or says to widen the band or lengthen the sweep when
+  no window the sweep leaves room for does; and a start
   read within the spread is moved to the arrival it comes from: an octave
   sweep from 1 kHz to 2 kHz 96 to 160 samples late, read with a window of 128
   samples, gave a THD of 0.02 to 0.15 for 0.1 and an H1 of 0.02 to 0.10 for
   1, with no warning, and is now refused; so is a record whose direct sound
-  is followed by a stronger reflection, in that window. A silent record is
-  refused too.
+  is followed by a stronger reflection, in that window. A harmonic stronger
+  than the fundamental no longer lets a delayed record be read with H2 taken
+  for H1: `x - 36x^2 + 32x^4` swept from 20 Hz to 6 kHz in 2 s and recorded
+  11000 to 12500 samples late was read with an H1 of 2. Such a record is
+  refused when the window of H1 holds an arrival with something within 20 dB
+  of it one advance later, and the message says that it may be the image of
+  a direct sound that late. An aligned record whose reflections or
+  reverberation within 20 dB of the direct sound reach that advance cannot be
+  told from it and is refused as well: `x + 3x^2` in a room of 2 s whose
+  reverberation holds ten times the energy of the direct sound is refused with
+  a 2 s sweep and read with a 4 s one. A silent or constant record is refused
+  too, and so is a sweep band that holds no frequency of the deconvolution.
+  With an odd `ir_length`, the warning now comes only once each window keeps
+  less than half of what it holds from the first sample on.
 
 ## [4.1.0] - 2026-12-12
 

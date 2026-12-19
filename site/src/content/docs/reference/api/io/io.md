@@ -1105,7 +1105,7 @@ a number long enough to be a sentence, is kept as the file writes it.
 
 ## ClippingWarning
 
-Warns that samples exceeded full scale and were saturated on write.
+Samples past full scale, saturated on write.
 
 ## convert
 
@@ -1204,7 +1204,7 @@ the `lossy` field carries the fact instead.
 
 ## LossyCompressionWarning
 
-Warns that samples came through a lossy codec: levels are not defensible.
+Samples that came through a lossy codec, whose levels are not defensible.
 
 ## parse_catalogue
 

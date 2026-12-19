@@ -552,4 +552,4 @@ from an impulse response; a result moved to other levels keeps it.
 
 ## STIWarning
 
-Warns about suspect STI/STIPA measurements or inputs.
+A suspect STI or STIPA measurement or input.

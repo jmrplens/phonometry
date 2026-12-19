@@ -61,7 +61,7 @@ Formula 24, a misprint recorded in docs/ERRATA.md).
 
 ## TonalityWarning
 
-Warns about biased tonality estimates (e.g. coarse FFT resolution).
+A biased tonality estimate, such as one read with a coarse FFT resolution.
 
 ## tone_to_noise_ratio
 

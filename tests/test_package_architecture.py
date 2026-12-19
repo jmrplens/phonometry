@@ -1784,6 +1784,42 @@ def test_every_warning_a_package_can_raise_is_published() -> None:
     )
 
 
+def test_a_published_warning_opens_with_a_noun_phrase() -> None:
+    """A warning class names what it warns of; the warning itself is the verb.
+
+    Seven classes opened with ``Warns about``, ``Warns that`` or ``Warns
+    when``, against the noun phrase D8 asks of every docstring and that the
+    other warning classes and the curated rows of the same classes give.
+    """
+    import inspect
+
+    import phonometry
+    from phonometry._internal.warnings import PhonometryWarning
+
+    published: dict[str, type[Warning]] = {}
+    for domain in sorted(
+        name
+        for name in dir(phonometry)
+        if not name.startswith("_") and inspect.ismodule(getattr(phonometry, name))
+    ):
+        package = getattr(phonometry, domain)
+        for name in getattr(package, "__all__", ()):
+            obj = getattr(package, name, None)
+            if inspect.isclass(obj) and issubclass(obj, PhonometryWarning):
+                published[f"{domain}.{name}"] = obj
+    assert len(published) > 20, "the walk found too few warning classes to judge"
+    verbs = [
+        f"{name}: {(obj.__doc__ or '').strip().splitlines()[0]}"
+        for name, obj in sorted(published.items())
+        if (obj.__doc__ or "").lstrip().startswith("Warns")
+    ]
+    assert not verbs, (
+        "warning classes whose summary opens with a verb:\n  "
+        + "\n  ".join(verbs)
+        + "\nOpen with the noun phrase of what it warns of (D8)."
+    )
+
+
 def test_a_published_field_type_is_published_too() -> None:
     """A type you can receive but cannot name is a type you cannot use.
 

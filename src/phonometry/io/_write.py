@@ -108,7 +108,7 @@ if TYPE_CHECKING:
 
 @published_by("phonometry.io")
 class ClippingWarning(PhonometryWarning):
-    """Warns that samples exceeded full scale and were saturated on write."""
+    """Samples past full scale, saturated on write."""
 
 
 #: subtype -> (fmt tag, bytes per sample). Tags from Microsoft ``mmreg.h``:

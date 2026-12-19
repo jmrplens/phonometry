@@ -93,7 +93,7 @@ _P0 = REFERENCE_VALUES["gas"]["sound_pressure"].value
 
 
 class STIWarning(PhonometryWarning):
-    """Warns about suspect STI/STIPA measurements or inputs."""
+    """A suspect STI or STIPA measurement or input."""
 
 
 def _one_ear_msg(expected: str, name: str, shape: tuple[int, ...]) -> str:

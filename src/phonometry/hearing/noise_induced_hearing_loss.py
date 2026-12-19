@@ -131,7 +131,7 @@ _VALIDATED_L_EX_MAX: float = 100.0
 
 
 class NoiseInducedHearingLossWarning(PhonometryWarning):
-    """Warns when an ISO 1999 prediction leaves the standard's validated domain."""
+    """An ISO 1999 prediction outside the domain the standard validates."""
 
 
 def _warn_outside_domain(

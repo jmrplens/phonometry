@@ -506,7 +506,8 @@ export function stage({
 	problems.push(...exclusionProblems(noTwinPages(files, prefix, pairs), servedPages(files, prefix, pairs), exclusions));
 	problems.push(...mediaPolicyProblems(from, files, mediaOrigins));
 	problems.push(...clipNameProblems(from, files), ...clipLinkProblems(from, files));
-	if (files.some(({ path }) => path === CLIP_KEYS_FILE)) problems.push(`the build holds ${CLIP_KEYS_FILE}, the name the stage writes its clips under`);
+	// Anything at that name, a directory with or without files under it included.
+	if (existsSync(join(from, CLIP_KEYS_FILE))) problems.push(`the build holds ${CLIP_KEYS_FILE}, the name the stage writes its clips under`);
 	const have = new Set(files.map(({ path }) => `${prefix}/${path}`));
 	problems.push(...redirectProblems(pairs, { exists: (to) => have.has(to.endsWith('/') ? `${to}index.html` : to) }));
 	const headers = headersFile({ prefix, origin, exclusions, indexable });

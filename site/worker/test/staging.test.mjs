@@ -273,6 +273,16 @@ describe('stage', () => {
 		assert.deepEqual(report.problems, [`the build holds ${CLIP_KEYS_FILE}, the name the stage writes its clips under`]);
 	});
 
+	test('a build that holds a directory under the name of the record of the clips is refused, empty or not', () => {
+		const message = `the build holds ${CLIP_KEYS_FILE}, the name the stage writes its clips under`;
+		const filled = stage({ from: tree({ ...good(), [`${CLIP_KEYS_FILE}/data.txt`]: 'x' }), out: join(tree({}), 's'), prefix, origin: ORIGIN, pairs, exclusions, indexable: false, checkOnly: true });
+		assert.ok(filled.problems.includes(message), filled.problems.join('; '));
+		const from = tree(good());
+		mkdirSync(join(from, CLIP_KEYS_FILE));
+		const empty = stage({ from, out: join(tree({}), 's'), prefix, origin: ORIGIN, pairs, exclusions, indexable: false, checkOnly: true });
+		assert.ok(empty.problems.includes(message), empty.problems.join('; '));
+	});
+
 	test('an existing output directory is refused rather than mixed into', () => {
 		const out = tree({ 'stale.html': 'x' });
 		assert.throws(() => stage({ from: tree(good()), out, prefix, origin: ORIGIN, pairs, exclusions, indexable: false }), /already exists/);

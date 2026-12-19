@@ -631,14 +631,17 @@ class DecayCurve(OwnsArrays):
     ``truncation_level`` is the level, in dB re the first sample, of the tail
     the integration was compensated with (5.3.3, the C of Equation (3)). A
     decay range that reaches within 10 dB of it is extrapolation and is not
-    evaluated. ``-inf``, the default, says nothing was added. On the
-    reverberation curve ``+inf`` says no decay line could be fitted, so no
-    range is evaluated; the early curve of such a response, unless it ends
-    in separate arrivals, is the whole of what was recorded, with nothing
-    added, and holds ``-inf``. A response
-    that ends in separate arrivals, with digital silence between them, is
-    integrated whole and nothing is added to it; on its reverberation curve
-    the level is ``+inf`` where no decay line could be fitted, as for a
+    evaluated. ``-inf``, the default, says nothing was added. The early curve
+    of a band that a window cut before its background (:func:`decay_curve`)
+    adds nothing either, and holds the level of the tail it would otherwise
+    have been given, re the energy of the samples it holds, under which no
+    range is read. On the reverberation curve
+    ``+inf`` says no decay line could be fitted, so no range is evaluated; the
+    early curve of such a response, unless it ends in separate arrivals, is
+    the whole of what was recorded, with nothing added, and holds ``-inf``. A
+    response that ends in separate arrivals, with digital silence between
+    them, is integrated whole and nothing is added to it; on its reverberation
+    curve the level is ``+inf`` where no decay line could be fitted, as for a
     single impulse, and where one could, the higher of that of the last
     arrival alone and, if the line stays above the noise of the last tenth
     to the end, that of the tail it would add past the end of the record,
@@ -932,6 +935,7 @@ class _Record:
             early=early,
             integration_limit=integration_limit,
             offset=self.offset,
+            complete=_decay.followed_by_silence(self.size, self.x.size),
         )
 
     def warn_onset(self) -> None:
@@ -1128,7 +1132,14 @@ def decay_curve(
     ``quantity="early_decay"`` is the curve of the response windowed before
     it is filtered (A.3.4, A.3.5): at each time, the energy the band filter
     delivers when it is fed the broadband response from that time on, with
-    the same truncation and tail. It starts 1 ms before the direct sound.
+    the same truncation and tail. Where at least 16 zeros follow the record,
+    a band truncated at a level that is not its background
+    (:func:`room_parameters`), such as the end of a window laid over its
+    decay, is the energy of the samples it holds instead: the curve runs to
+    the last sample, nothing taken out and nothing added, and its
+    ``truncation_level`` is that of the tail the early curve would have been
+    given, re the energy of the samples it holds, which the early decay time
+    is read clear of. It starts 1 ms before the direct sound.
 
     Time zero is the start of the direct sound (A.2.1), found on the
     broadband response (A.3.4).
@@ -1291,14 +1302,17 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
 
     :return: ``(edt, t20, t30, c50, c80, d50, ts, dynamic_range,
         truncation_level, bandwidth, early_decay_span, nonlinearity_t20,
-        nonlinearity_t30, early_truncation_level)``; the last is ``-inf``
-        where the early curve carries no extrapolated tail, as a band
-        integrated whole never does: its C, D and Ts are those of the
-        record.
+        nonlinearity_t30, early_truncation_level, recorded)``. The level is
+        ``-inf`` where the early curve carries no extrapolated tail, as a
+        band integrated whole never does: its C, D and Ts are those of the
+        record. The last is 1 where they are those of the samples of a
+        record that digital silence follows
+        (:class:`phonometry.room._decay.BandDecay`), and 0 otherwise.
     """
     analysis = record.analyse(index)
     integration = analysis.integration
     early = cast("_decay.EarlyCurve", analysis.early)
+    energies = cast("_decay.EarlyCurve", analysis.energies)
     times = analysis.times(record.fs, record.onset)
     levels = _decay.decay_levels(integration.energy)
     level = integration.truncation_level
@@ -1312,9 +1326,9 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         lower=_EDT_RANGE[1],
     )
     (early_50, late_50), (early_80, late_80) = _early_energies(
-        record, index, early, whole=integration.whole
+        record, index, energies, whole=integration.whole or analysis.recorded
     )
-    total = float(early.energy[0])
+    total = float(energies.energy[0])
     return (
         edt.decay_time,
         t20.decay_time,
@@ -1322,7 +1336,7 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         _clarity(early_50, late_50),
         _clarity(early_80, late_80),
         _definition(early_50, late_50),
-        early.first_moment / total if total > 0.0 else math.nan,
+        energies.first_moment / total if total > 0.0 else math.nan,
         integration.dynamic_range,
         level,
         analysis.bandwidth,
@@ -1330,6 +1344,7 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         t20.nonlinearity,
         t30.nonlinearity,
         -math.inf if integration.whole else early.truncation_level,
+        float(analysis.recorded),
     )
 
 
@@ -1375,7 +1390,15 @@ def room_parameters(
     less than 2 % in the mean (the just noticeable difference of
     ISO 3382-1:2009, Table A.1 is 5 %), and for the limit of 7.3. Zeros after the
     last non-zero sample of the record are digital silence, not background
-    noise, and are left out of the analysis.
+    noise, and are left out of the analysis. At least 16 of them say the
+    record was recorded whole, and it may have been cut by a window before
+    it reached its background: a band then counts as ending in its
+    background only when the record holds one before its direct sound and the
+    record and the band end no more than 10 dB above it, or, with nothing
+    before the direct sound, when the tail cut off at the noise lies more than
+    30 dB under the whole energy. Any other band has C50, C80, D50 and Ts of
+    the samples it holds, nothing taken out and nothing added; T20 and T30
+    keep the truncation, and EDT the tail of a band that met no level.
 
     A response that ends in separate arrivals, a direct sound and
     reflections with digital silence between them as one computed from image
@@ -1460,7 +1483,8 @@ def room_parameters(
         )
         columns = [np.array(values[:, k]) for k in range(values.shape[1])]
         edt, t20, t30, c50, c80, d50, ts, dynamic_range = columns[:8]
-        truncation_level, bandwidth, span, xi_t20, xi_t30, early_level = columns[8:]
+        truncation_level, bandwidth, span, xi_t20, xi_t30 = columns[8:13]
+        early_level, recorded = columns[13:]
         with np.errstate(invalid="ignore"):
             curvature = 100.0 * (t30 / t20 - 1.0)
         result = RoomAcousticsResult(
@@ -1488,10 +1512,16 @@ def room_parameters(
         thin = np.flatnonzero(settled(early_level) > -_MIN_DECAY_BEFORE_TAIL_DB)
         if thin.size:
             index = int(thin[0])
+            cause = (
+                "the digital silence after the record, so C, D and Ts are "
+                "those of the samples it holds"
+                if recorded[index] > 0.0
+                else "its noise floor or the end of the record, so C, D and "
+                "Ts rest on an extrapolated tail"
+            )
             warn_caller(
                 f"The {record.label(index)} decays {-early_level[index]:.0f} dB "
-                "before its noise floor or the end of the record, so C, D and "
-                "Ts rest on an extrapolated tail; ISO 3382-1:2009, A.2.1 asks "
+                f"before {cause}; ISO 3382-1:2009, A.2.1 asks "
                 "the integrals of sound strength to reach 30 dB of decay and "
                 "this library holds C, D and Ts to the same.",
                 RoomAcousticsWarning,

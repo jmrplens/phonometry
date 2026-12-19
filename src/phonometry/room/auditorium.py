@@ -238,8 +238,12 @@ class _Response:
 
     @property
     def complete(self) -> bool:
-        """Whether digital silence follows the record: it was recorded whole."""
-        return self.live.size < self.x.size
+        """Whether digital silence follows the record: it was recorded whole.
+
+        Told by the zeros after its last sample that is not zero
+        (:func:`phonometry.room._decay.followed_by_silence`).
+        """
+        return _decay.followed_by_silence(self.x.size, self.live.size)
 
     @property
     def ends_in_arrivals(self) -> bool:
@@ -370,6 +374,22 @@ def _crossing(response: _Response, integration: _decay.Integration) -> int:
     return max(integration.stop - integration.record_start, response.onset.start)
 
 
+def _band_decay(
+    response: _Response, fs: float, bank: BandBank | None, index: int
+) -> _decay.BandDecay:
+    """Decay analysis of one band of a response, its backward integral alone."""
+    return _decay.analyse_band(
+        response.live,
+        fs,
+        response.onset,
+        bank,
+        index,
+        early=False,
+        offset=response.offset,
+        complete=response.complete,
+    )
+
+
 def _band_integration(
     response: _Response, fs: float, bank: BandBank | None, index: int
 ) -> _decay.Integration | None:
@@ -385,21 +405,18 @@ def _band_integration(
     record, told by its exact zeros: where the record ends in arrivals
     (:attr:`_Response.ends_in_arrivals`), and where what follows the point at
     which the band is said to meet its noise is mostly digital silence, which
-    no noise floor is. The decay analysis of the band integrates both
-    whole, and :func:`phonometry.room.room_parameters` reads them so.
+    no noise floor is. It is returned as well for a band of a record that
+    digital silence follows and that does not end in its background
+    (``recorded`` of :class:`phonometry.room._decay.BandDecay`): the level it
+    ends at is that of its decay at the end of a window, and not a noise.
+    The decay analysis of the band reads the energies of all three from
+    their samples, and :func:`phonometry.room.room_parameters` gives them so.
     """
     if response.ends_in_arrivals:
         return None
-    integration = _decay.analyse_band(
-        response.live,
-        fs,
-        response.onset,
-        bank,
-        index,
-        early=False,
-        offset=response.offset,
-    ).integration
-    return None if integration.whole else integration
+    analysis = _band_decay(response, fs, bank, index)
+    whole = analysis.integration.whole or analysis.recorded
+    return None if whole else analysis.integration
 
 
 @dataclass(frozen=True)
@@ -448,13 +465,17 @@ def _open_integral(
     - A record made of separate arrivals with digital silence between them
       holds no background noise and no decay (:func:`_band_integration`).
     - A record that digital silence follows was recorded whole. Where its
-      band never meets a noise floor, nothing lies past its last sample.
+      band never meets a noise floor, or meets the level of the end of a
+      window laid over its decay and not its background
+      (:class:`phonometry.room._decay.BandDecay`), nothing lies past its
+      last sample.
 
     Both are integrated whole: every sample counts, nothing is taken from
     it and nothing is added. The integral is cut short of the 30 dB of A.2.1
-    when a tail was added less than 30 dB under the whole energy, or when a
-    record that ends on its last sample holds too little of a decay to fit
-    a line and less than 30 dB between its maximum and what it ends at.
+    when a tail was added less than 30 dB under the whole energy, when the
+    tail past such a window would have been, or when a record that ends on
+    its last sample holds too little of a decay to fit a line and less than
+    30 dB between its maximum and what it ends at.
 
     A band that shows no decay to fit, in a record that ends at the level of
     the noise before its direct sound, is a band its background buries: the
@@ -478,8 +499,10 @@ def _open_integral(
     onset = response.onset
     kernel = None if bank is None else _decay.band_kernel(bank, index)
     increments = _decay.early_increments(response.centred[: response.live.size], kernel)
-    integration = _band_integration(response, fs, bank, index)
-    if integration is None or (response.complete and not integration.seen):
+    analysis = None
+    if not response.ends_in_arrivals:
+        analysis = _band_decay(response, fs, bank, index)
+    if analysis is None or analysis.integration.whole or analysis.recorded:
         held = increments[onset.start :]
         energy = np.asarray(np.cumsum(held[::-1])[::-1] / fs, dtype=np.float64)
         return _OpenIntegral(
@@ -487,8 +510,15 @@ def _open_integral(
             start=onset.start,
             stop=max(response.live.size, onset.start),
             noise_met=False,
-            cut_short=False,
+            cut_short=bool(
+                analysis is not None
+                and analysis.recorded
+                and analysis.integration.seen
+                and settled(analysis.integration.truncation_level)
+                > -_MINIMUM_DECAY_RANGE_DB
+            ),
         )
+    integration = analysis.integration
     no_line = not math.isfinite(integration.decay_constant)
     if (
         no_line
@@ -694,9 +724,11 @@ def sound_pressure_exposure_level(
     there.
 
     A record tells by its exact zeros when there is nothing to subtract or
-    to continue. One that digital silence follows was recorded whole: where
-    its band meets no noise floor, the integral is the energy of its samples
-    and nothing is added. One made of separate arrivals with digital silence
+    to continue. One that 16 zeros or more follow was recorded whole: where
+    its band meets no noise floor, or meets the level a window laid over its
+    decay ended at and not a background that was there before its direct
+    sound too, the integral is the energy of its samples and nothing is
+    taken out or added. One made of separate arrivals with digital silence
     between them has no background noise and no decay to fit: it is
     integrated whole as well, whether it ends in silence or on its last
     arrival. A record stored on integers whose background noise lies under
@@ -1117,6 +1149,14 @@ def sound_strength(
     the whole reason G needs a calibrated source where every other measure
     in Table A.1 does not.
 
+    **From a first-order Ambisonic (B-format) recording**, the response is
+    the pressure, W at unit gain. SN3D and N3D record W at unit gain, and it
+    goes in as it is. FuMa records it 3 dB down, at :math:`1/\sqrt{2}` of
+    the pressure, and passed as it is W reads G 3.01 dB low, unless the
+    reference was taken through the same channel of the same microphone:
+    the pressure is :math:`\sqrt{2}\,W`
+    (:func:`early_lateral_energy_fraction` gives every convention).
+
     :param ir: Impulse response measured in the room under test (1D).
     :param reference_ir: Impulse response of the same source at 10 m in a
         free field (1D). Mutually exclusive with ``reference_level``.
@@ -1330,6 +1370,36 @@ def early_lateral_energy_fraction(
     noise cannot be taken out of it: the cosine-weighted fraction is not
     compensated for noise.
 
+    **A first-order Ambisonic (B-format) recording** holds both responses,
+    at the gains of its convention. This function takes the pressure at
+    unit gain and a figure-of-eight of unit gain on its axis, the
+    sensitivities A.3.2 calibrates, and the channels are brought to them
+    before they are passed:
+
+    - FuMa (Furse-Malham, the ``.amb`` format): W is recorded 3 dB down, at
+      :math:`1/\sqrt{2}` of the pressure, and X, Y and Z at unit gain. The
+      pressure is :math:`\sqrt{2}\,W`.
+    - SN3D (AmbiX, whose channels come in the order W, Y, Z, X): every
+      channel is at unit gain and goes in as it is.
+    - N3D: W is at unit gain and X, Y and Z at :math:`\sqrt{3}`, which each
+      is divided by.
+
+    A gain common to the four channels, a calibration of the whole record,
+    leaves these ratios as they are. The lateral response is the
+    figure-of-eight in the horizontal plane whose null points at the
+    source: with the source at azimuth :math:`\theta`, counted from X
+    towards Y, it is :math:`-\sin\theta\,X + \cos\theta\,Y`, which is Y
+    alone for a source on the X axis. Y alone picks up the direct sound of
+    a source off that axis, with a gain of :math:`\sin\theta`. The
+    azimuth can be read from the direct sound itself, as the direction its
+    first millisecond arrives from, read from the products of W with X and
+    Y, :math:`\theta = \operatorname{atan2}(\sum W Y, \sum W X)` (the
+    acoustic intensity points the other way). Passed
+    as they are recorded, W and the lateral channel read
+    :math:`J_\mathrm{LF}` twice its value and :math:`J_\mathrm{LFC}`
+    :math:`\sqrt{2}` times it in FuMa, three times and :math:`\sqrt{3}`
+    times it in N3D, and right in SN3D.
+
     :param ir: Impulse response measured with the omnidirectional microphone
         at the measurement point (1D).
     :param lateral_ir: Impulse response measured at the same point with a
@@ -1521,6 +1591,14 @@ def late_lateral_sound_level(
     its noise before the 80 ms boundary has nothing left to measure and
     comes back NaN. A band whose lateral response holds nothing after 80 ms
     has the level of no energy, minus infinity.
+
+    **From a first-order Ambisonic (B-format) recording**, the lateral
+    response is the figure-of-eight steered as
+    :func:`early_lateral_energy_fraction` says, with its null at the source
+    and unit gain on its axis. ``ir`` gives the time zero alone, so the gain
+    of W does not matter here. The lateral channel does: FuMa and SN3D
+    record X, Y and Z at unit gain, and N3D at :math:`\sqrt{3}`, which
+    passed as it is reads :math:`L_J` 4.77 dB high, :math:`10 \lg 3`.
 
     :param ir: Impulse response measured with the omnidirectional microphone
         at the measurement point (1D), for its direct sound.

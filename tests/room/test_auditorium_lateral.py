@@ -21,6 +21,8 @@ of the standard deletes):
 
 from __future__ import annotations
 
+from typing import Literal
+
 import numpy as np
 import pytest
 
@@ -208,6 +210,18 @@ class TestLateLateralSoundLevel:
         )
         assert from_level.levels == pytest.approx(from_ir.levels, abs=1e-12)
 
+    def test_a_response_that_ends_in_its_arrivals_has_no_late_level(self) -> None:
+        # The lateral impulse sits five samples before the omnidirectional
+        # one, so the live lateral response ends in that arrival and holds
+        # nothing after 80 ms: its level is minus infinity, not an error.
+        omni, lateral = np.zeros(9600), np.zeros(9600)
+        omni[960] = 1.0
+        lateral[955] = 1.0
+        result = room.late_lateral_sound_level(
+            omni, lateral, fs=FS, limits=None, reference_level=0.0
+        )
+        assert list(result.levels) == [-np.inf]
+
     def test_it_wants_the_reference_exactly_once(self) -> None:
         omni = decaying_noise(1.0, 2.0, 23)
         lateral = 0.5 * decaying_noise(1.0, 2.0, 24)
@@ -329,6 +343,142 @@ class TestInterauralCrossCorrelation:
         x = decaying_noise(1.0, 0.5, 40)
         with pytest.raises(ValueError, match="share a time axis"):
             room.interaural_cross_correlation(x, x[:-1], FS, limits=None)
+
+
+#: Source azimuth and elevation, and reflections as (azimuth, elevation,
+#: pressure, delay), in degrees and seconds after the direct sound, of the
+#: B-format record of :class:`TestBFormat`: a stage source 30 degrees to the
+#: left, two early reflections from the sides and above, one late.
+B_SOURCE_DEG = 30.0
+B_REFLECTIONS = (
+    (100.0, 0.0, 0.6, 0.012),
+    (-75.0, 20.0, 0.5, 0.030),
+    (30.0, 60.0, 0.4, 0.050),
+    (-120.0, -10.0, 0.3, 0.120),
+)
+
+#: Gain of W and of X, Y and Z over the pressure, per convention.
+B_GAINS = {
+    "fuma": (1.0 / np.sqrt(2.0), 1.0),
+    "sn3d": (1.0, 1.0),
+    "n3d": (1.0, np.sqrt(3.0)),
+}
+
+
+def b_format(convention: str) -> tuple[np.ndarray, ...]:
+    """W, X, Y and Z of plane waves recorded in a first-order Ambisonic convention."""
+    n = round(0.3 * FS)
+    w, x, y, z = (np.zeros(n) for _ in range(4))
+    w_gain, xyz_gain = B_GAINS[convention]
+    arrivals = ((B_SOURCE_DEG, 0.0, 1.0, 0.0), *B_REFLECTIONS)
+    for azimuth, elevation, pressure, delay in arrivals:
+        index = DIRECT + round(delay * FS)
+        a, e = np.deg2rad(azimuth), np.deg2rad(elevation)
+        w[index] += w_gain * pressure
+        x[index] += xyz_gain * pressure * np.cos(a) * np.cos(e)
+        y[index] += xyz_gain * pressure * np.sin(a) * np.cos(e)
+        z[index] += xyz_gain * pressure * np.sin(e)
+    return w, x, y, z
+
+
+def b_format_closed_form() -> tuple[float, float]:
+    """J_LF and J_LFC of the field itself, Equations (A.14) and (A.15).
+
+    Each reflection reaches a figure-of-eight of unit gain whose axis lies
+    in the horizontal plane at right angles to the source at its pressure
+    times the cosine between its direction and that axis.
+    """
+    axis = np.array(
+        [-np.sin(np.deg2rad(B_SOURCE_DEG)), np.cos(np.deg2rad(B_SOURCE_DEG)), 0.0]
+    )
+    total, squared, cosine = 1.0, 0.0, 0.0
+    for azimuth, elevation, pressure, delay in B_REFLECTIONS:
+        if delay >= 0.080:
+            continue
+        a, e = np.deg2rad(azimuth), np.deg2rad(elevation)
+        direction = np.array([np.cos(a) * np.cos(e), np.sin(a) * np.cos(e), np.sin(e)])
+        gain = float(direction @ axis)
+        total += pressure**2
+        squared += (pressure * gain) ** 2
+        cosine += pressure**2 * abs(gain)
+    return squared / total, cosine / total
+
+
+def as_documented(convention: str) -> tuple[np.ndarray, np.ndarray]:
+    """The pressure and the steered figure-of-eight the docstring says to pass.
+
+    The pressure and the dipoles brought to unit gain, the source azimuth
+    read from the intensity of the first millisecond of the direct sound,
+    and the dipole steered to put its null on it.
+    """
+    w, x, y, _ = b_format(convention)
+    w_gain, xyz_gain = B_GAINS[convention]
+    pressure, x, y = w / w_gain, x / xyz_gain, y / xyz_gain
+    first = slice(DIRECT, DIRECT + FS // 1000)
+    azimuth = np.arctan2(np.sum(w[first] * y[first]), np.sum(w[first] * x[first]))
+    return pressure, -np.sin(azimuth) * x + np.cos(azimuth) * y
+
+
+class TestBFormat:
+    """The conversions the docstring of the lateral measures gives for B-format."""
+
+    @pytest.mark.parametrize("convention", ["fuma", "sn3d", "n3d"])
+    @pytest.mark.parametrize("weighting", ["squared", "cosine"])
+    def test_the_documented_conversion_gives_the_fraction_of_the_field(
+        self, convention: str, weighting: Literal["squared", "cosine"]
+    ) -> None:
+        pressure, lateral = as_documented(convention)
+        result = room.early_lateral_energy_fraction(
+            pressure, lateral, FS, weighting=weighting, limits=None
+        )
+        squared, cosine = b_format_closed_form()
+        expected = squared if weighting == "squared" else cosine
+        assert result.energy_fraction[0] == pytest.approx(expected, abs=1e-12)
+
+    @pytest.mark.parametrize(
+        ("convention", "squared", "cosine"),
+        [("fuma", 2.0, np.sqrt(2.0)), ("n3d", 3.0, np.sqrt(3.0)), ("sn3d", 1.0, 1.0)],
+    )
+    def test_channels_passed_as_recorded_read_the_factor_documented(
+        self, convention: str, squared: float, cosine: float
+    ) -> None:
+        w, *_ = b_format(convention)
+        _, lateral = as_documented(convention)
+        raw = lateral * B_GAINS[convention][1]
+        truth = b_format_closed_form()
+        weightings: tuple[tuple[Literal["squared", "cosine"], float, float], ...] = (
+            ("squared", squared, truth[0]),
+            ("cosine", cosine, truth[1]),
+        )
+        for weighting, factor, expected in weightings:
+            result = room.early_lateral_energy_fraction(
+                w, raw, FS, weighting=weighting, limits=None
+            )
+            assert result.energy_fraction[0] == pytest.approx(
+                factor * expected, abs=1e-12
+            )
+
+    def test_fuma_w_reads_the_sound_strength_three_decibels_low(self) -> None:
+        w, *_ = b_format("fuma")
+        pressure, _ = as_documented("fuma")
+        raw = room.sound_strength(w, fs=FS, reference_level=0.0, limits=None)
+        right = room.sound_strength(pressure, fs=FS, reference_level=0.0, limits=None)
+        assert right.strength - raw.strength == pytest.approx(
+            10.0 * np.log10(2.0), abs=1e-9
+        )
+
+    def test_n3d_dipoles_read_the_late_lateral_level_high_by_ten_lg_three(self) -> None:
+        w, *_ = b_format("n3d")
+        pressure, lateral = as_documented("n3d")
+        raw = room.late_lateral_sound_level(
+            w, lateral * np.sqrt(3.0), fs=FS, reference_level=0.0, limits=None
+        )
+        right = room.late_lateral_sound_level(
+            pressure, lateral, fs=FS, reference_level=0.0, limits=None
+        )
+        assert raw.levels - right.levels == pytest.approx(
+            10.0 * np.log10(3.0), abs=1e-9
+        )
 
 
 class TestPlots:

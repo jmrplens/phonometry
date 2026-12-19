@@ -171,6 +171,16 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   DIN 4150-2:1999-06, rounded twice; and three results of Tables C.7 and C.9
   of ISO 14257:2001 outside the rounding of their tables. Eight entries
   already there are amended.
+- **The lateral measures say how to take them from a B-format recording.**
+  The docstrings of `early_lateral_energy_fraction`,
+  `late_lateral_sound_level` and `sound_strength`, and the spatial
+  impression guide, give the gains each first-order Ambisonic convention
+  records (FuMa W 3 dB down, SN3D at unit gain, N3D dipoles at the square
+  root of 3), how to steer the figure-of-eight from X, Y and Z so that its
+  null points at the source, and what the channels read when they are passed
+  as recorded: J_LF twice its value and J_LFC the square root of 2 times it
+  in FuMa, three times and the square root of 3 times it in N3D, G 3.01 dB
+  low from FuMa W and L_J 4.77 dB high from N3D dipoles.
 
 ### Changed
 
@@ -247,7 +257,19 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   is truncated or added there.
 - **Digital silence after a record is left out.** Zeros appended to a
   response made its dynamic range infinite. They are ignored now, and the
-  dynamic range is that of the record.
+  dynamic range is that of the record. They still say that the record was
+  recorded whole: where at least 16 of them follow it, a band is taken to
+  end in its background only when the record holds one before its direct
+  sound, ends no more than 10 dB above it, and the band does too, or, with
+  nothing before the direct sound, when the tail cut off at its noise lies
+  more than 30 dB under its whole energy. The end of a window laid over a
+  decay is not that background, and any other band holds the energy of its
+  samples in C50, C80, D50, Ts and the auditorium measures, as it did in
+  4.1.0; the decay times keep their truncation. A record trimmed at its direct
+  sound, padded with zeros and ending in noise less than 30 dB under its decay
+  keeps the noise of the whole record: with the noise 20 dB under the direct
+  sound, about 1 dB of exposure level for 3 s of a 1.5 s decay, 2 dB for
+  6 s, and 2 dB to 5 dB for 2 s to 6 s of a 0.5 s decay.
 - **`decay_curve` of a band starts before the direct sound.** With the
   time-reversed analysis the curve starts six times the reciprocal of the
   bandwidth before the start of the direct sound, and its 0 dB is the whole

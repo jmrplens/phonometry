@@ -257,6 +257,51 @@ were never recorded are missing from the numerator and from the denominator
 alike, and which way the fraction then moves depends on how lateral the part
 that was lost was.
 
+**From a B-format recording.** A first-order Ambisonic microphone records
+both responses at once, at the gains of its convention. The functions of this
+page take the pressure at unit gain and a figure-of-eight of unit gain on its
+axis, the sensitivities A.3.2 calibrates, so the channels are brought to them
+first:
+
+| Convention | W | X, Y, Z | Pressure | Unit dipoles | $J_\mathrm{LF}$, $J_\mathrm{LFC}$ as recorded |
+| --- | --- | --- | --- | --- | --- |
+| FuMa (`.amb`) | 3 dB down, $p/\sqrt{2}$ | unit gain | $\sqrt{2}\,W$ | X, Y, Z | twice, $\sqrt{2}$ times |
+| SN3D (AmbiX, channels W, Y, Z, X) | unit gain | unit gain | W | X, Y, Z | right |
+| N3D | unit gain | $\sqrt{3}$ | W | X, Y, Z over $\sqrt{3}$ | three times, $\sqrt{3}$ times |
+
+A gain common to the four channels, a calibration of the whole record, leaves
+these ratios as they are. The figure-of-eight then has to be steered: Y alone
+is the dipole whose null points along X, and it hears a source off that axis
+with a gain of $\sin\theta$. With the source at azimuth $\theta$, counted
+from X towards Y, the dipole of the horizontal plane whose null points at it
+is $-\sin\theta\,X + \cos\theta\,Y$, and $\theta$ can be read from the
+direct sound itself, as the direction its first millisecond arrives from,
+read from the products of W with X and Y (the acoustic intensity points the
+other way). The same gains carry over to the levels: FuMa W passed to
+`sound_strength` reads G 3.01 dB low, and N3D dipoles passed to
+`late_lateral_sound_level` read $L_J$ 4.77 dB high, $10 \lg 3$.
+
+```python
+# `np`, `fs` and `room` come from the first block. A FuMa record of a source
+# 30 degrees to the left of X and one reflection from 100 degrees, 12 ms later.
+n = int(0.3 * fs)
+w, x, y = np.zeros(n), np.zeros(n), np.zeros(n)
+for azimuth, pressure, delay in ((30.0, 1.0, 0.0), (100.0, 0.6, 0.012)):
+    k = 100 + int(delay * fs)
+    w[k] += pressure / np.sqrt(2.0)                # FuMa records W 3 dB down
+    x[k] += pressure * np.cos(np.deg2rad(azimuth))
+    y[k] += pressure * np.sin(np.deg2rad(azimuth))
+
+pressure_ir = np.sqrt(2.0) * w
+first = slice(100, 100 + fs // 1000)               # the first millisecond of the direct sound
+theta = np.arctan2(np.sum(w[first] * y[first]), np.sum(w[first] * x[first]))
+steered = -np.sin(theta) * x + np.cos(theta) * y   # null on the source
+right = room.early_lateral_energy_fraction(pressure_ir, steered, fs, limits=None)
+as_recorded = room.early_lateral_energy_fraction(w, y, fs, limits=None)
+print(right.energy_fraction.round(4))        # [0.2337]  = 0.36 cos^2(20) / 1.36
+print(as_recorded.energy_fraction.round(4))  # [0.5134]  = 2 x 0.36 sin^2(100) / 1.36
+```
+
 ## What this guide covers
 
 - **Covered.** The spatial measures of ISO 3382-1:2009: the early lateral energy fraction of

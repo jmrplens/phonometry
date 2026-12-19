@@ -294,6 +294,36 @@ NaN. The product of Equation (A.15) is not a sum of energies, so the
 noise cannot be taken out of it: the cosine-weighted fraction is not
 compensated for noise.
 
+**A first-order Ambisonic (B-format) recording** holds both responses,
+at the gains of its convention. This function takes the pressure at
+unit gain and a figure-of-eight of unit gain on its axis, the
+sensitivities A.3.2 calibrates, and the channels are brought to them
+before they are passed:
+
+- FuMa (Furse-Malham, the `.amb` format): W is recorded 3 dB down, at
+  $1/\sqrt{2}$ of the pressure, and X, Y and Z at unit gain. The
+  pressure is $\sqrt{2}\,W$.
+- SN3D (AmbiX, whose channels come in the order W, Y, Z, X): every
+  channel is at unit gain and goes in as it is.
+- N3D: W is at unit gain and X, Y and Z at $\sqrt{3}$, which each
+  is divided by.
+
+A gain common to the four channels, a calibration of the whole record,
+leaves these ratios as they are. The lateral response is the
+figure-of-eight in the horizontal plane whose null points at the
+source: with the source at azimuth $\theta$, counted from X
+towards Y, it is $-\sin\theta\,X + \cos\theta\,Y$, which is Y
+alone for a source on the X axis. Y alone picks up the direct sound of
+a source off that axis, with a gain of $\sin\theta$. The
+azimuth can be read from the direct sound itself, as the direction its
+first millisecond arrives from, read from the products of W with X and
+Y, $\theta = \operatorname{atan2}(\sum W Y, \sum W X)$ (the
+acoustic intensity points the other way). Passed
+as they are recorded, W and the lateral channel read
+$J_\mathrm{LF}$ twice its value and $J_\mathrm{LFC}$
+$\sqrt{2}$ times it in FuMa, three times and $\sqrt{3}$
+times it in N3D, and right in SN3D.
+
 **Parameters**
 
 | Name | Description |
@@ -686,6 +716,14 @@ fitted rate (5.3.3, Equation (3)). A band whose lateral response meets
 its noise before the 80 ms boundary has nothing left to measure and
 comes back NaN. A band whose lateral response holds nothing after 80 ms
 has the level of no energy, minus infinity.
+
+**From a first-order Ambisonic (B-format) recording**, the lateral
+response is the figure-of-eight steered as
+[`early_lateral_energy_fraction`](/reference/api/rooms/auditorium/#early_lateral_energy_fraction) says, with its null at the source
+and unit gain on its axis. `ir` gives the time zero alone, so the gain
+of W does not matter here. The lateral channel does: FuMa and SN3D
+record X, Y and Z at unit gain, and N3D at $\sqrt{3}$, which
+passed as it is reads $L_J$ 4.77 dB high, $10 \lg 3$.
 
 **Parameters**
 
@@ -1187,9 +1225,11 @@ while the band still decays is continued along the fitted decay from
 there.
 
 A record tells by its exact zeros when there is nothing to subtract or
-to continue. One that digital silence follows was recorded whole: where
-its band meets no noise floor, the integral is the energy of its samples
-and nothing is added. One made of separate arrivals with digital silence
+to continue. One that 16 zeros or more follow was recorded whole: where
+its band meets no noise floor, or meets the level a window laid over its
+decay ended at and not a background that was there before its direct
+sound too, the integral is the energy of its samples and nothing is
+taken out or added. One made of separate arrivals with digital silence
 between them has no background noise and no decay to fit: it is
 integrated whole as well, whether it ends in silence or on its last
 arrival. A record stored on integers whose background noise lies under
@@ -1281,6 +1321,14 @@ so a common gain on the pair cancels exactly. A gain applied to only one
 of them does not: the two recordings must share a calibration, which is
 the whole reason G needs a calibrated source where every other measure
 in Table A.1 does not.
+
+**From a first-order Ambisonic (B-format) recording**, the response is
+the pressure, W at unit gain. SN3D and N3D record W at unit gain, and it
+goes in as it is. FuMa records it 3 dB down, at $1/\sqrt{2}$ of
+the pressure, and passed as it is W reads G 3.01 dB low, unless the
+reference was taken through the same channel of the same microphone:
+the pressure is $\sqrt{2}\,W$
+([`early_lateral_energy_fraction`](/reference/api/rooms/auditorium/#early_lateral_energy_fraction) gives every convention).
 
 **Parameters**
 

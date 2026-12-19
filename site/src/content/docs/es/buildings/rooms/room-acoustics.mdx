@@ -768,6 +768,36 @@ cocientes de energía descansan en una cola extrapolada, y un
 `RoomAcousticsWarning` lo dice. El silencio digital añadido a un registro no
 es un fondo: los ceros se dejan fuera y el rango es el del registro.
 
+**Cuando una ventana corta el registro antes de su fondo.** Los ceros tras un
+registro dicen que se grabó entero, y un registro cortado por una ventana
+durante su decaimiento y seguido de ceros acaba en su propio decaimiento: su
+última décima parte guarda el nivel que tenía el decaimiento en la ventana, y
+una recta ajustada a la primera pendiente de un decaimiento de dos pendientes
+lo corta como cortaría un ruido. Ese nivel no es el fondo en el que trunca
+5.3.3. Cuando siguen al registro al menos 16 ceros, una banda se da por
+terminada en su fondo sólo si el registro tiene fondo antes de su sonido
+directo, acaba como mucho 10 dB por encima de él, y la banda también, con su
+ruido como mucho 10 dB por encima de la potencia que la banda guarda de las
+muestras previas al sonido directo, leída a través de una ventana de Hann para
+que sus bordes cuadrados no metan en la banda un retumbo de fuera de ella: un
+retumbo puede estar sobre el final del registro de banda ancha y lejos del de
+una banda de 2 kHz. Un registro sin nada antes de su sonido directo no tiene
+con qué comparar, y su ruido sólo se cree si la cola cortada ahí queda más de
+30 dB por debajo de la energía total de la banda. Cualquier
+otra banda guarda la energía de sus muestras, sin quitar ni añadir nada, en
+C50, C80, D50 y $T_\mathrm{S}$ y en todas las medidas de auditorio; T20 y T30
+conservan la truncación, y el EDT la cola de una banda que no encontró nivel. Un
+decaimiento de $T$ = 0,1 s sobre una cola de $T$ = 4,6 s 15 dB por debajo,
+cortado 0,5 s después de su sonido directo y seguido de ceros, da
+$C_{80}$ = 1,70 dB en la octava de 2 kHz, la razón que guardan sus muestras;
+leído como ruido, el final de la ventana se llevaba la parte tardía y $C_{80}$
+era NaN. El precio es un registro recortado en su sonido directo, rellenado
+con ceros y que acaba en un ruido a menos de 30 dB por debajo de su
+decaimiento: el ruido de todo el registro se queda dentro. Con el ruido 20 dB
+por debajo del sonido directo suma cerca de 1 dB de nivel de exposición a 3 s
+de un decaimiento de 1,5 s, 2 dB a 6 s, y de 2 dB a 5 dB a entre 2 s y 6 s de
+un decaimiento de 0,5 s.
+
 **Cuando el fondo lleva un offset.** Un micrófono o una interfaz pueden sumar
 a cada muestra un offset constante, una componente continua. El filtro
 invertido en el tiempo arranca en reposo sobre la última muestra del registro,

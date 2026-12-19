@@ -51,6 +51,17 @@ later arrivals and cuts them off. Such a band is integrated whole, as
 Equation (1) reads with no noise, and C, D and Ts are then those of the
 record.
 
+**A response cut by a window** and followed by zeros ends on its own decay,
+and the level of its last tenth is that of the decay there: a line fitted to
+the first part of a two-slope decay meets it as it would meet a noise. 5.3.3
+truncates and compensates "if the level of the background noise is known",
+and the end of a window is not that level. Digital silence after the record
+says that it was recorded whole, so each band holds the energy of its
+samples, nothing taken out and nothing added, unless it ends in its
+background (:func:`_meets_its_background`). The decay times are still read
+from the truncated integral, and the early decay time from the compensated
+curve wherever no noise was found.
+
 **The early curve** follows A.3.4 and A.3.5: "time-window the broadband
 impulse response before any filtering". The energy a band filter delivers
 when it is fed the broadband response from sample j on is
@@ -125,6 +136,19 @@ _MIN_PRE_ROLL_SAMPLES = 16
 #: background: its last tenth no more than this above the noise before the
 #: sound (:func:`ends_in_its_background`).
 _BACKGROUND_OVER_TAIL_DB = 10.0
+
+#: Decibels under the whole energy of a band at which the tail cut off at its
+#: noise must lie for that noise to be believed in a record that digital
+#: silence follows and that holds no background before its sound to compare
+#: its end with. The 30 dB of decay ISO 3382-1:2009, A.2.1 asks an integral
+#: to reach.
+_BELIEVED_TAIL_DB = -30.0
+
+#: Exact zeros a record must end with for them to be digital silence put
+#: after it, which says it was recorded whole, and not a sample of its own
+#: sound that rounded to zero: one record of 3.5 s in 16 bits, of a hall
+#: whose noise stands 66 dB under its peak, ends in a single zero.
+_MIN_SILENCE_SAMPLES = 16
 
 #: The median of a squared Gaussian variable over its mean.
 _MEDIAN_OVER_MEAN_OF_SQUARE = 0.4549
@@ -353,6 +377,19 @@ def live_length(x: NDArray[np.float64]) -> int:
     """
     nonzero = np.flatnonzero(x)
     return int(nonzero[-1]) + 1 if nonzero.size else 0
+
+
+def followed_by_silence(size: int, live: int) -> bool:
+    """Whether digital silence follows a record: it was recorded whole.
+
+    :param size: Samples given, the zeros after the last non-zero one
+        included.
+    :param live: Samples up to the last one that is not zero
+        (:func:`live_length`).
+    :return: Whether at least :data:`_MIN_SILENCE_SAMPLES` exact zeros
+        follow the last sample that is not zero.
+    """
+    return size - live >= _MIN_SILENCE_SAMPLES
 
 
 def mostly_silence(samples: NDArray[np.float64]) -> bool:
@@ -1364,12 +1401,21 @@ class BandDecay:
     :ivar bandwidth: Bandwidth of the band in Hz; infinite for the broadband
         response.
     :ivar integration: The backward integral the decay times are read from.
-    :ivar early: The early curve, or ``None`` when it was not asked for.
+    :ivar early: The early curve the early decay time is read from, or
+        ``None`` when it was not asked for.
+    :ivar energies: The early curve the energies are read from: ``early``,
+        or the energy of the samples alone where ``recorded``. ``None``
+        when the early curve was not asked for.
+    :ivar recorded: Whether digital silence follows the record and the band
+        does not end in its background, so that its energies are those of
+        the samples it holds, nothing taken out and nothing added.
     """
 
     bandwidth: float
     integration: Integration
     early: EarlyCurve | None
+    energies: EarlyCurve | None = None
+    recorded: bool = False
 
     def times(self, fs: float, onset: Onset) -> NDArray[np.float64]:
         """Times of the backward integral from the direct sound, in seconds."""
@@ -1514,6 +1560,111 @@ def _whole_early_curve(
     )
 
 
+def _meets_its_background(
+    x: NDArray[np.float64],
+    centred: NDArray[np.float64],
+    fs: float,
+    onset: Onset,
+    bank: BandBank | None,
+    index: int,
+    integration: Integration,
+) -> bool:
+    """Whether the noise a band was truncated at is the background's.
+
+    Asked of a record that digital silence follows, whose last tenth can as
+    well be the end of a window laid over its decay. A background runs
+    through the whole record, so where the record holds some before its
+    direct sound the two are compared: the record must end in it
+    (:func:`ends_in_its_background`), and so must the band, the noise read
+    at its end no more than :data:`_BACKGROUND_OVER_TAIL_DB` above the mean
+    power the band holds of the samples before the sound, read through a
+    Hann taper so that their square ends add no energy from outside the
+    band. The band is asked
+    apart because the rumble of a background can stand over a decay in the
+    broadband response and nowhere near it in the 2 kHz octave. A record
+    that holds no background before its sound has nothing to compare with,
+    and its noise is believed only when the tail cut off there lies under
+    :data:`_BELIEVED_TAIL_DB`.
+
+    :param x: The record, cut at its live length, as it was given.
+    :param centred: The record with its background offset taken off.
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param index: Which band.
+    :param integration: The backward integral of the band, truncated at the
+        noise in question.
+    :return: Whether that noise is the background of the band.
+    :raises TypeError: if *x* is not an array of ``float64``.
+    """
+    stop = max(onset.index - round(ONSET_GUARD_S * fs), 0)
+    if _median_power(x[:stop] * x[:stop]) is None:
+        return bool(settled(integration.truncation_level) <= _BELIEVED_TAIL_DB)
+    if not ends_in_its_background(x, fs, onset):
+        return False
+    if bank is None:
+        return True
+    # Zeros put before the record hold no background and would dilute it.
+    before = centred[int(np.argmax(exactly_nonzero(x))) : stop]
+    # A stretch cut square puts in the band the rumble from outside it: a
+    # Hann taper keeps the band to what the background holds there.
+    taper = np.hanning(before.size)
+    background = float(window_energy(before * taper, fs, bank, index)) * fs
+    background /= float(np.sum(taper * taper))
+    margin = 10.0 ** (_BACKGROUND_OVER_TAIL_DB / 10.0)
+    return bool(integration.noise_used <= margin * background)
+
+
+def _recorded_curve(
+    increments: NDArray[np.float64],
+    fs: float,
+    onset: Onset,
+) -> EarlyCurve:
+    """The early curve of the samples a record holds, with no noise and no tail.
+
+    It is :func:`early_curve` of an integral that met no noise and has no
+    tail: it runs to the last sample, and nothing is taken out or added.
+    """
+    kept = increments[onset.start :]
+    energy = _backward_sum(kept, fs)
+    if not energy.size:
+        energy = np.zeros(1)
+    times = (np.arange(onset.start, increments.size) - onset.index) / fs
+    return EarlyCurve(
+        energy=energy,
+        start=onset.start,
+        stop=increments.size,
+        onset=onset.index,
+        noise_used=0.0,
+        first_moment=sum_of_products(times, kept) / fs,
+        truncation_level=-math.inf,
+    )
+
+
+def _kept_clear_of_tail(recorded: EarlyCurve, compensated: EarlyCurve) -> EarlyCurve:
+    """The curve of the samples, holding the level of the tail it was not given.
+
+    The level of the tail is that of the compensated curve, carried from its
+    whole energy, tail included, to the energy of the samples, the 0 dB of
+    the curve it is held on: the levels an early decay time is read from and
+    the level its range keeps clear of are then in dB re the same energy.
+    """
+    level = compensated.truncation_level
+    total = float(recorded.energy[0])
+    if math.isfinite(level) and not holds_no_energy(total):
+        level += 10.0 * math.log10(float(compensated.energy[0]) / total)
+    return EarlyCurve(
+        energy=recorded.energy,
+        start=recorded.start,
+        stop=recorded.stop,
+        onset=recorded.onset,
+        noise_used=recorded.noise_used,
+        first_moment=recorded.first_moment,
+        truncation_level=level,
+    )
+
+
 def analyse_band(
     x: NDArray[np.float64],
     fs: float,
@@ -1525,6 +1676,7 @@ def analyse_band(
     early: bool = True,
     integration_limit: float | None = None,
     offset: float = 0.0,
+    complete: bool = False,
 ) -> BandDecay:
     """Backward integral and early curve of one band of a record.
 
@@ -1543,12 +1695,17 @@ def analyse_band(
     :param offset: The offset of the background of the record
         (:func:`background_offset`), taken from every sample before its
         energy is measured.
+    :param complete: Whether digital silence follows the record, which was
+        then recorded whole: unless the band ends in its background
+        (:func:`_meets_its_background`), its energies are those of its
+        samples.
     :return: The analysis of the band. Its integral is taken whole
         (:func:`integrate`) where the record ends in separate arrivals
         (:func:`ends_in_arrivals`), and where what follows the point at
         which the band is said to meet its noise is mostly digital silence,
         which no noise floor is: there the line was fitted to the ringing of
         the filter, and stopping at it would drop the arrivals after it.
+    :raises TypeError: if *x* is not an array of ``float64``.
     """
     n = x.size
     arrivals = ends_in_arrivals(x, onset)
@@ -1598,11 +1755,32 @@ def analyse_band(
             last_arrival=_last_arrival(centred, fs, bank, index),
         )
     del q
-    curve = None
-    if early:
-        curve = early_curve(
-            early_increments(centred, setup.kernel), fs, onset, integration
+    recorded = (
+        complete
+        and integration_limit is None
+        and not integration.whole
+        and not (
+            integration.seen
+            and _meets_its_background(x, centred, fs, onset, bank, index, integration)
         )
+    )
+    curve = energies = None
+    if early:
+        increments = early_increments(centred, setup.kernel)
+        curve = energies = early_curve(increments, fs, onset, integration)
         if integration.whole:
-            curve = _whole_early_curve(curve, centred, fs, bank, index)
-    return BandDecay(bandwidth=setup.bandwidth, integration=integration, early=curve)
+            curve = energies = _whole_early_curve(curve, centred, fs, bank, index)
+        elif recorded:
+            energies = _recorded_curve(increments, fs, onset)
+            if integration.seen:
+                # Truncated at the end of a window the curve falls too soon;
+                # the early decay time reads the samples instead, kept as far
+                # from their end as from the tail the line would have added.
+                curve = _kept_clear_of_tail(energies, curve)
+    return BandDecay(
+        bandwidth=setup.bandwidth,
+        integration=integration,
+        early=curve,
+        energies=energies,
+        recorded=recorded,
+    )

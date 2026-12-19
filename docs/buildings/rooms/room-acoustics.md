@@ -671,6 +671,32 @@ the 500 Hz and 1 kHz octaves and keeps its T20 (1.02 s and 1.00 s); cut after
 `RoomAcousticsWarning` says so. Digital silence appended to a record is not
 a background: the zeros are left out and the range is that of the record.
 
+**When a window cuts the record before its background.** Zeros after a record
+say that it was recorded whole, and a record cut by a window during its decay
+and followed by zeros ends on its own decay: its last tenth holds the level the
+decay had at the window, which a line fitted to the first slope of a two-slope
+decay meets as it would meet a noise. That level is not the background 5.3.3
+truncates at. Where at least 16 zeros follow the record, a band is taken to
+end in its background only when the record holds one before its direct sound,
+ends no more than 10 dB above it, and the band does too, its noise no more than
+10 dB above the power the band holds of the samples before the direct sound,
+read through a Hann window so that their square ends add no rumble from outside
+the band: a rumble can stand over the end of the broadband record and nowhere
+near that of a band at 2 kHz. A record that holds nothing before its direct
+sound has nothing to compare with, and its noise is believed only when the tail
+cut off there lies more than 30 dB under the whole energy of the band. Any
+other band holds the energy of its samples, nothing taken out and nothing
+added, in C50, C80, D50 and $T_\mathrm{S}$ and in every auditorium measure; T20
+and T30 keep the truncation, and EDT the tail of a band that met no level. A
+decay of $T$ = 0.1 s over a tail of $T$ = 4.6 s 15 dB under it, cut 0.5 s after
+its direct sound and followed by zeros, reads $C_{80}$ = 1.70 dB in the 2 kHz
+octave, the ratio its samples hold; read as noise, the end of the window took
+the late part with it and $C_{80}$ was NaN. The price is a record trimmed at
+its direct sound, padded with zeros and ending in noise less than 30 dB under
+its decay: the noise of the whole record stays in. With the noise 20 dB under
+the direct sound it adds about 1 dB of exposure level to 3 s of a 1.5 s
+decay, 2 dB to 6 s, and 2 dB to 5 dB to 2 s to 6 s of a 0.5 s decay.
+
 **When the background carries an offset.** A microphone or an interface can
 add a constant offset to every sample. The time-reversed filter starts from
 rest on the last sample of the record, where that offset is a step, and the

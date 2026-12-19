@@ -914,6 +914,7 @@ def _decay_line(
     first: int | None = None,
     *,
     after: int | None = None,
+    cut: bool = False,
 ) -> tuple[float, float] | None:
     """Line through the smoothed squared response: slope and intercept.
 
@@ -937,7 +938,9 @@ def _decay_line(
     tiny = np.finfo(np.float64).tiny
     levels = 10.0 * np.log10(np.maximum(smoothed[peak_index:], tiny))
     if after is not None:
-        levels = levels[: _meets_background(smoothed, peak_index, window, noise, after)]
+        levels = levels[
+            : _meets_background(smoothed, peak_index, window, noise, after, cut=cut)
+        ]
     part = np.flatnonzero(
         (levels <= levels[0] - _LINE_START_BELOW_PEAK_DB)
         & (levels >= _level_db(noise) + TRUST_MARGIN_DB)
@@ -954,22 +957,37 @@ def _decay_line(
 
 
 def _meets_background(
-    smoothed: NDArray[np.float64], peak: int, window: int, noise: float, after: int
+    smoothed: NDArray[np.float64],
+    peak: int,
+    window: int,
+    noise: float,
+    after: int,
+    *,
+    cut: bool = False,
 ) -> int:
     """Samples from a decay's maximum to where it meets its background.
 
     The first smoothed window at or under the noise after which the
-    response rises again 10 dB over it for longer than the window, as a
-    sound does (:func:`_sound_parts`; for no longer, it is one arrival),
-    only once the decay of the record has met its
-    noise: ``after``, where the 5.3.3 line of its broadband response does
-    (:attr:`Verdict.meeting`). A record sounds again only after that
+    response rises again 10 dB over it, only once the decay of the record
+    has met its noise: ``after``, where the 5.3.3 line of its broadband
+    response does (:attr:`Verdict.meeting`). A record sounds again only after that
     (:func:`record_verdict`); a band of it can, with a sound the broadband
     response does not show over its own background, and what sounds there
     is no part of the decay of the band. A band that meets its background
     in the gap after the direct sound of a hall rises again with the
-    reverberation, before the decay of the record has met its noise. The
-    length from the maximum where the band never meets its background so.
+    reverberation, before the decay of the record has met its noise. A rise
+    of any length counts: a click, or the distortion products ISO 18233:2006,
+    B.5 places in the noise of a deconvolved sweep "where they can be safely
+    discarded by windowing", is no part of the decay either. One rise is
+    read through: a rise no longer than the window that starts less than
+    ``window // 2`` samples before the end of the smoothed band, where a
+    reversed filter starts on the record's last sample. That span is 4/B, as
+    :data:`END_GUARD_BANDWIDTHS`, where :data:`SMOOTH_BANDWIDTHS` sets the
+    window, and more than 4/B where :data:`MIN_SMOOTH_S` does; the exception
+    holds in both filterings. Where the band is ``cut`` short of the record,
+    at the sound that comes back, a rise there is that sound and ends the
+    decay. The length from the maximum where the band never meets its
+    background so.
 
     :param smoothed: The smoothed squared band.
     :param peak: Index of the maximum of the decay in it.
@@ -977,6 +995,7 @@ def _meets_background(
     :param noise: Noise power of the band.
     :param after: Index in ``smoothed`` where the decay of the record meets
         its noise.
+    :param cut: Whether ``smoothed`` stops short of the end of the record.
     """
     tiny = np.finfo(np.float64).tiny
     levels = 10.0 * np.log10(np.maximum(smoothed[peak:], tiny))
@@ -994,7 +1013,9 @@ def _meets_background(
         ends = np.flatnonzero(levels[rise:] <= noise_db)
         stretch = levels[rise : rise + int(ends[0]) if ends.size else levels.size]
         lasting = int(np.count_nonzero(stretch >= noise_db + TRUST_MARGIN_DB))
-        if peak + rise >= after and lasting > window:
+        if peak + rise >= after and (
+            lasting > window or cut or rise + window // 2 <= levels.size
+        ):
             return meeting
         position = rise
 
@@ -2879,6 +2900,7 @@ def integrate(
             stop=stop,
             tail=tail,
             origin=start if origin is None else origin,
+            after=after,
         )
         if before is not None:
             kind, line = "decay", before
@@ -2887,7 +2909,9 @@ def integrate(
         resume = None
         if verdict is not None and kind == "resounds":
             resume = (start if origin is None else origin) + round(verdict.time * fs)
-            if not _decays_before(smoothed, window, fs, noise, resume - start):
+            if not _decays_before(
+                smoothed, window, fs, noise, resume - start, after=after
+            ):
                 level = math.inf
         held = _held_integration(
             q,
@@ -2925,7 +2949,9 @@ def integrate(
         # less what its own decay, continued, holds there. That decay still
         # ends in its noise, and keeps clear of the C 5.3.3 adds where its
         # line meets it.
-        continued = _continued_decay(smoothed, window, fs, noise, resume=resume - start)
+        continued = _continued_decay(
+            smoothed, window, fs, noise, resume=resume - start, after=after
+        )
         later = float(held.energy[resume - start])
         if continued is None:
             return replace(
@@ -3023,6 +3049,8 @@ def _decays_before(
     fs: float,
     noise: float,
     resume: int,
+    *,
+    after: int | None = None,
 ) -> bool:
     """Whether a band holds a decay line before the record sounds again.
 
@@ -3043,7 +3071,7 @@ def _decays_before(
     :return: Whether a line can be fitted there.
     """
     head = smoothed[: max(resume - window + 1, 1)]
-    return _decay_line(head, window, fs, noise) is not None
+    return _decay_line(head, window, fs, noise, after=after, cut=True) is not None
 
 
 def _decay_level(
@@ -3109,6 +3137,7 @@ def _continued_decay(
     noise: float,
     *,
     resume: int,
+    after: int | None = None,
 ) -> tuple[float, float] | None:
     """The decay a band of a record that sounds again still holds when it does.
 
@@ -3132,7 +3161,7 @@ def _continued_decay(
         in 1/s; ``None`` where the band does not follow one.
     """
     head = smoothed[: max(resume - window + 1, 1)]
-    line = _decay_line(head, window, fs, noise)
+    line = _decay_line(head, window, fs, noise, after=after, cut=True)
     if line is None:
         return None
     slope, intercept = line
@@ -3158,6 +3187,7 @@ def _met_before(
     stop: int,
     tail: int,
     origin: int,
+    after: int | None = None,
 ) -> tuple[float, float] | None:
     """The 5.3.3 line of a band that meets its background before the record sounds again.
 
@@ -3188,7 +3218,12 @@ def _met_before(
         return None
     resume = origin + round(verdict.time * fs)
     line = _decay_line(
-        smoothed[: max(resume - start - window + 1, 1)], window, fs, noise
+        smoothed[: max(resume - start - window + 1, 1)],
+        window,
+        fs,
+        noise,
+        after=after,
+        cut=True,
     )
     if line is None:
         return None

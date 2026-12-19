@@ -14,8 +14,8 @@ decibels over a dip of the band, and the rule withholds both.
 Over the 2346 measured records of the catalogue, read in octaves and
 broadband, and 143 of them also read in one-third octaves (those with
 published values in one-third octaves and those that sound again), it
-withholds in 44 records 193 values the analysis before it read and flagged
-valid: 163 in octaves, 16 broadband and 14 in one-third octaves. Where a
+withholds in 48 records 203 values the analysis before it read and flagged
+valid: 171 in octaves, 18 broadband and 14 in one-third octaves. Where a
 published value exists, six of them lay within one just noticeable
 difference of it: the T20 of a gallery position of the St. Nicholas chapel
 at 200 Hz (``test_rir_stnicholas_oracle.py``), and the two held here, each

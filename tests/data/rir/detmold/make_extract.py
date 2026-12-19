@@ -52,14 +52,19 @@ STAGE_PARAMETERS = "SetA_SingleSources/Documentation/StageParameters.xlsx"
 SHEET = "KHoriginalR1"
 #: The columns of :data:`SHEET` a test reads, by the title row 1 gives them.
 COLUMNS = ("T20 (s)", "T30 (s)")
-#: Two more recordings of Set A, read by the local tests and not committed:
-#: receiver R1 of the Konzerthaus with the artificial reverberation of
-#: condition 7, and receiver R1 of the Sommertheater, whose values
-#: :data:`STAGE_PARAMETERS` publishes in the sheet ``DSToriginalR1``.
+#: Four more recordings of Set A, read by the local tests and not committed:
+#: receivers R1 of the Konzerthaus with the artificial reverberation of
+#: condition 7, from source positions C1 and C2, receiver R1 of the
+#: Sommertheater and receiver R1 of the Brahmssaal, whose values
+#: :data:`STAGE_PARAMETERS` publishes in the sheets ``DSToriginalR1`` and
+#: ``BSoriginalR1``.
 LOCAL_RECORDINGS = {
     "RevC7": "SetA_SingleSources/Data/KonzertHaus/OpenArray/ArtificialReverb/"
     "C1S1R1_RevC7.wav",
+    "RevC7 C2": "SetA_SingleSources/Data/KonzertHaus/OpenArray/StandOnStage/"
+    "C2S1R1_RevC7.wav",
     "Sommertheater": "SetA_SingleSources/Data/SommerTheater/OpenArray/C1S1R1.wav",
+    "Brahmssaal": "SetA_SingleSources/Data/Brahmssaal/OpenArray/C1S1R1.wav",
 }
 
 
@@ -143,6 +148,12 @@ COLLECTION = rirdata.Collection(
         ),
         LOCAL_RECORDINGS["Sommertheater"]: (
             "aab16d5577d8c7bf4b5eab8f0cfa0a764658543ae70f2fd290830a6c79908304"
+        ),
+        LOCAL_RECORDINGS["RevC7 C2"]: (
+            "b9abf1f7919e3052be6030bbf320f83989402a60f33d4f97f12da11c343c4e08"
+        ),
+        LOCAL_RECORDINGS["Brahmssaal"]: (
+            "c0a441add80588024de32d586a729310840f38f4cb03c1d11dbaf9ba1fde7b42"
         ),
     },
     written={"expected.json": expected},

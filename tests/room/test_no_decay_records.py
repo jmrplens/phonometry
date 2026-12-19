@@ -1344,25 +1344,27 @@ def test_a_weaker_later_sound_keeps_the_first_decay(
     assert float(result.edt[0]) == pytest.approx(0.3, rel=0.10)
 
 
-def test_a_band_read_up_to_its_t1_can_end_short_of_its_early_decay_time() -> None:
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_a_band_read_up_to_its_t1_can_end_short_of_its_early_decay_time(
+    decay_filtering: str,
+) -> None:
     """The 200 Hz one-third octave of the weaker burst, 0.7 s on, 80 dB down.
 
-    Read forward, the band meets its background before the record sounds
-    again, and is read up to the t1 of ISO 3382-1:2009, 5.3.3: its curve is
-    truncated 19.99 dB down, 0.01 dB short of the 20 dB an early decay
-    time, which ends 10 dB down, keeps clear of, so none is read. Kept 10 dB
-    clear of what it holds from where the record sounds again, as before
-    that rule, it was truncated 20.03 dB down and read 0.597 s, flagged
-    valid, twice the T = 0.3 s of the response; the time-reversed curve
-    still reads it.
+    The band meets its background before the record sounds again, and is
+    read up to the t1 of ISO 3382-1:2009, 5.3.3: its curve is truncated
+    19.99 dB down under either filtering, 0.01 dB short of the 20 dB an
+    early decay time, which ends 10 dB down, keeps clear of, so none is
+    read. Kept 10 dB clear of what it holds from where the record sounds
+    again, as before that rule, it was truncated 20.03 dB down and read
+    0.597 s, flagged valid, twice the T = 0.3 s of the response; time-reversed
+    it still read that, 20.03 dB down, until a short rise after the band
+    meets its background ended its line.
     """
     x = with_floor(response_then_burst(-20.0, 0.7), -80.0)
-    forward, _ = analysed(x, THIRDS, decay_filtering="forward")
-    assert -20.0 < float(forward.truncation_level[6]) < -19.98
-    assert math.isnan(forward.edt[6])
-    backward, _ = analysed(x, THIRDS, decay_filtering="time_reversed")
-    assert bool(backward.edt_valid[6])
-    np.testing.assert_allclose(backward.edt[6], 0.597, atol=5e-4)
+    result, _ = analysed(x, THIRDS, decay_filtering=decay_filtering)
+    assert -20.0 < float(result.truncation_level[6]) < -19.98
+    assert math.isnan(result.edt[6])
+    assert not result.edt_valid[6]
 
 
 def direct_gap_tail(gap_s: float) -> np.ndarray:
@@ -3104,30 +3106,34 @@ def response_with_clicks(*, gap_ms: float) -> tuple[np.ndarray, np.ndarray]:
     return x, clicked
 
 
-def test_a_band_that_two_clicks_hold_over_its_decay_reads_no_t20() -> None:
-    """Two clicks in the 250 Hz octave of a decay with no gap after its direct sound.
+def test_a_band_that_two_clicks_follow_reads_the_t20_it_reads_without_them() -> None:
+    """Two clicks after the 250 Hz octave of a decay with no gap meets its background.
 
-    The octave rings them over its decay before it meets its background,
-    and the analysis before the rule of
+    Each click rises over the octave's background for less than the
+    smoothing window, and a rise of any length after the band meets its
+    background ends its decay there (ISO 18233:2006, B.5 places the
+    distortion products of a sweep in the noise of a response, "where they
+    can be safely discarded by windowing"). Every octave reads what the same
+    record without the clicks reads, T20 1.093 s and 1.100 s at 250 Hz, and
+    no band is said to sound again. The analysis before the rule of
     ``test_a_band_that_sounds_again_before_its_background_reads_no_decay_time``
-    read its T20 1.210 s and 1.211 s, flagged valid, where the same record
-    without the clicks reads 1.093 s and 1.100 s: about two JNDs long. The
-    rule withholds it and names the band; the other octaves read as they do
-    without the clicks.
+    read that T20 1.210 s and 1.211 s, flagged valid, about two JNDs long;
+    the branch before this reading took the clicks for a band that sounds
+    again before its background and withheld it.
     """
     plain, clicked = response_with_clicks(gap_ms=0.0)
-    for decay_filtering, expected in (("time_reversed", 1.093), ("forward", 1.100)):
+    for decay_filtering, expected in (("time_reversed", 1.0928), ("forward", 1.1005)):
         clean, quiet = analysed(plain, OCTAVES, decay_filtering=decay_filtering)
         assert not said(quiet, BAND_RESOUNDS), quiet
         assert clean.t20_valid[1]
-        np.testing.assert_allclose(clean.t20[1], expected, atol=5e-4)
+        np.testing.assert_allclose(clean.t20[1], expected, atol=5e-5)
         result, advisories = analysed(clicked, OCTAVES, decay_filtering=decay_filtering)
-        assert [text for text in advisories if BAND_RESOUNDS in text][0].startswith(
-            "The 250 Hz band"
-        ), advisories
-        assert math.isnan(result.t20[1])
-        others = [0, 2, 3, 4, 5]
-        np.testing.assert_allclose(result.t20[others], clean.t20[others], rtol=1e-6)
+        assert not said(advisories, BAND_RESOUNDS), advisories
+        assert all(result.t20_valid)
+        np.testing.assert_allclose(result.t20, clean.t20, rtol=1e-6)
+        np.testing.assert_allclose(
+            result.truncation_level, clean.truncation_level, atol=1e-6
+        )
 
 
 def sweep_measurement(distortion_db: float | None) -> np.ndarray:
@@ -3213,36 +3219,263 @@ def corridor(order: int, floor_db: float) -> np.ndarray:
     return x + white(x.size, float(np.max(x * x)) * 10.0 ** (floor_db / 10.0), 7)
 
 
-@pytest.mark.parametrize(
-    ("decay_filtering", "bands", "read", "before"),
-    [
-        ("time_reversed", [8, 9], [17.51, 35.86], [9.51, 11.81]),
-        ("forward", [9, 10], [20.72, 17.18], [11.88, 12.21]),
-    ],
-)
+#: The four one-third octaves of the corridor of 7 orders 50 dB over its
+#: background that read up to their t1 leave its echo out of, by filtering:
+#: band index, then C50 (dB), C80 (dB), D50 and Ts (s) read here and read on
+#: the record without the background.
+CORRIDOR_ECHO_BANDS = {
+    "time_reversed": (
+        (8, (17.508, 17.616, 0.98256, 0.01985), (9.691, 9.691, 0.90304, 0.03308)),
+        (9, (35.859, 31.510, 0.99974, 0.01202), (12.190, 12.190, 0.94305, 0.02233)),
+    ),
+    "forward": (
+        (9, (20.721, 20.490, 0.99160, 0.01294), (12.190, 12.190, 0.94305, 0.02233)),
+        (10, (17.183, 17.163, 0.98123, 0.01849), (13.192, 13.192, 0.95424, 0.02418)),
+    ),
+}
+#: One just noticeable difference of C50, C80, D50 and Ts.
+CLARITY_JNDS = (1.0, 1.0, 0.05, 0.010)
+
+
+@pytest.mark.parametrize("decay_filtering", list(CORRIDOR_ECHO_BANDS))
 def test_a_band_read_up_to_its_t1_leaves_out_a_later_echo_of_its_response(
-    decay_filtering: str, bands: list[int], read: list[float], before: list[float]
+    decay_filtering: str,
 ) -> None:
     """The flutter echo of a corridor of 7 orders, 50 dB over its background.
 
-    The 315 Hz to 500 Hz one-third octaves fall into the background between the
-    first arrivals and the echo that comes back along the corridor, with which
-    the record sounds again 0.136 s after the direct sound. Read up to the t1
-    of ISO 3382-1:2009, 5.3.3, each such band leaves the echo out of its late
-    energy and reads C50 4 dB to 24 dB over the 9.7 dB to 13.2 dB the record
-    without the background reads; kept clear of what it holds from where the
-    record sounds again, as before that rule, it read within a decibel of them.
-    The record cannot tell an echo of its response from a later sound, which
-    the same reading leaves out of a response heard before it.
+    The 315 Hz to 500 Hz one-third octaves fall into the background between
+    the first arrivals and the echo that comes back along the corridor, with
+    which the record sounds again 0.136 s after the direct sound. Read up to
+    the t1 of ISO 3382-1:2009, 5.3.3, each such band leaves the echo out of
+    its late energy. Of its 16 values of C50, C80, D50 and Ts, 12 lie beyond
+    one just noticeable difference of the record without the background:
+
+    - time-reversed, 315 Hz: C50 17.51 dB, C80 17.62 dB, D50 0.983, Ts
+      19.9 ms, against 9.69 dB, 9.69 dB, 0.903 and 33.1 ms without the
+      background (all four beyond);
+    - time-reversed, 400 Hz: 35.86 dB, 31.51 dB, 1.000 and 12.0 ms, against
+      12.19 dB, 12.19 dB, 0.943 and 22.3 ms (all four beyond);
+    - forward, 400 Hz: 20.72 dB, 20.49 dB, 0.992 and 12.9 ms, against the
+      same 12.19 dB, 12.19 dB, 0.943 and 22.3 ms (C50 and C80 beyond);
+    - forward, 500 Hz: 17.18 dB, 17.16 dB, 0.981 and 18.5 ms, against
+      13.19 dB, 13.19 dB, 0.954 and 24.2 ms (C50 and C80 beyond).
+
+    The analysis before these rules read C50 9.31 dB and 11.30 dB
+    time-reversed and 11.34 dB and 12.25 dB forward, within a decibel of the
+    record without the background, as did this reading before a band that
+    met its background was read up to its t1. The record cannot tell an echo
+    of its response from a later sound, which the same reading leaves out of
+    a response heard before it.
     """
     noisy, advisories = analysed(
         corridor(7, -50.0), THIRDS, decay_filtering=decay_filtering
     )
     assert said(advisories, r"The response sounds again 0\.136 s"), advisories
     clean, _ = analysed(corridor(7, -400.0), THIRDS, decay_filtering=decay_filtering)
-    np.testing.assert_allclose(noisy.c50[bands], read, atol=0.01)
-    assert np.all(np.abs(np.asarray(before) - clean.c50[bands]) < 1.0)
-    assert np.all(noisy.c50[bands] - clean.c50[bands] > 3.5)
+    beyond = 0
+    for band, here, without in CORRIDOR_ECHO_BANDS[decay_filtering]:
+        read = [
+            float(getattr(noisy, name)[band]) for name in ("c50", "c80", "d50", "ts")
+        ]
+        free = [
+            float(getattr(clean, name)[band]) for name in ("c50", "c80", "d50", "ts")
+        ]
+        np.testing.assert_allclose(read[:2], here[:2], atol=0.005)
+        np.testing.assert_allclose(read[2:], here[2:], atol=1e-5)
+        np.testing.assert_allclose(free[:2], without[:2], atol=0.005)
+        np.testing.assert_allclose(free[2:], without[2:], atol=1e-5)
+        beyond += sum(
+            abs(r - f) > jnd for r, f, jnd in zip(read, free, CLARITY_JNDS, strict=True)
+        )
+    assert beyond == {"time_reversed": 8, "forward": 4}[decay_filtering]
+
+
+def test_a_corridor_band_of_separate_clusters_reads_no_early_decay_time() -> None:
+    """The 1.6 kHz one-third octave of a corridor of 7 orders, 90 dB over its background.
+
+    Time-reversed, the band is a train of separate clusters of images, at
+    74 dB, 81 dB, 95 dB and 103 dB under the peak of the record 0, 0.10 s,
+    0.22 s and 0.33 s after the direct sound, with gaps under its background
+    between them. The record sounds again 0.223 s after its direct sound;
+    cut there, the band holds no decay line (ISO 3382-1:2009, 3.1 defines
+    the decay of one response), so no decay time is read, its early decay
+    time included. The analysis before these rules, and the branch before a
+    rise shorter than the window ended a band's decay, read EDT 1.074 s,
+    flagged valid; the corridor without the background reads 1.074 s too,
+    the decay of its clusters, not of a room.
+    """
+    result, advisories = analysed(
+        corridor(7, -90.0), THIRDS, decay_filtering="time_reversed"
+    )
+    assert said(advisories, r"The response sounds again 0\.223 s"), advisories
+    assert result.frequencies[15] == pytest.approx(1600.0, rel=0.02)
+    assert math.isnan(result.edt[15])
+    assert not result.edt_valid[15]
+    assert math.isnan(result.t20[15])
+    assert math.isnan(result.t30[15])
+    clean, _ = analysed(corridor(7, -400.0), THIRDS, decay_filtering="time_reversed")
+    np.testing.assert_allclose(clean.edt[15], 1.0737, atol=5e-4)
+
+
+#: The records of image sources that sound again over a background (the
+#: corridor of 20 m by 2.5 m by 3 m, and a hall of 30 m by 20 m by 12 m
+#: heard near its centre): orders, floor in dB, and the early decay times
+#: read here over octaves, one-third octaves and broadband, both filterings.
+ECHOING_IMAGE_SOURCES = {
+    "corridor of 7 orders, 50 dB": ("corridor", 7, -50.0, 9),
+    "corridor of 7 orders, 70 dB": ("corridor", 7, -70.0, 6),
+    "corridor of 7 orders, 90 dB": ("corridor", 7, -90.0, 19),
+    "corridor of 11 orders, 50 dB": ("corridor", 11, -50.0, 0),
+    "corridor of 11 orders, 70 dB": ("corridor", 11, -70.0, 0),
+    "corridor of 11 orders, 90 dB": ("corridor", 11, -90.0, 2),
+    "corridor of 20 orders, 70 dB": ("corridor", 20, -70.0, 23),
+    "corridor of 20 orders, 90 dB": ("corridor", 20, -90.0, 25),
+    "hall centre of 2 orders, 50 dB": ("hall", 2, -50.0, 0),
+}
+#: The analyses those counts are of: octaves from 63 Hz and one-third
+#: octaves from 50 Hz under both filterings, and broadband.
+ECHO_ANALYSES: list[tuple[tuple[Any, int], dict[str, Any]]] = [
+    (((63.0, 4000.0), 1), {}),
+    (((63.0, 4000.0), 1), {"decay_filtering": "forward"}),
+    (THIRDS, {}),
+    (THIRDS, {"decay_filtering": "forward"}),
+    (BROADBAND, {}),
+]
+#: The span of each decay time's evaluation range, and its margin over the
+#: background (ISO 3382-1:2009, 5.3.2), in dB under the start of the curve.
+EVALUATION_SPANS = {"edt": 20.0, "t20": 35.0, "t30": 45.0}
+
+
+def echoing_image_sources(room_name: str, order: int, floor_db: float) -> np.ndarray:
+    """The corridor of :func:`corridor`, or a hall heard near its centre."""
+    if room_name == "corridor":
+        return corridor(order, floor_db)
+    computed = room.image_source_rir(
+        (30.0, 20.0, 12.0),
+        (8.0, 6.0, 1.5),
+        (20.0, 12.0, 1.2),
+        0.15,
+        fs=FS,
+        max_order=order,
+    )
+    x = np.concatenate(
+        [np.zeros(PRE), np.asarray(computed.ir, dtype=float), np.zeros(FS)]
+    )
+    return x + white(x.size, float(np.max(x * x)) * 10.0 ** (floor_db / 10.0), 7)
+
+
+@pytest.mark.parametrize("name", list(ECHOING_IMAGE_SOURCES))
+def test_an_image_source_echo_after_the_background_withholds_the_decay_times(
+    name: str,
+) -> None:
+    """Image sources whose echo comes back after their bands meet their background.
+
+    Each of these records sounds again: its echo, or its next cluster of
+    images, comes back after the response has met its background, and the
+    record cannot tell it from a later sound (ISO 3382-1:2009, 3.1 and 5.3.3
+    define the decay of one response). No decay time is read within 10 dB
+    of what a band holds from there: where a band's curve does not reach the
+    evaluation range of a decay time and 10 dB more under its start, that
+    decay time is NaN. Over the nine records, in octaves and one-third
+    octaves under both filterings and broadband, no T20 and no T30 is read,
+    and 84 early decay times are; the analysis before these rules read
+    424 EDT, 317 T20 and 281 T30 there, flagged valid (none of the T20 and T30 on the
+    three records 50 dB over their background). The same records without
+    their background read 473 EDT, 74 T20 and no T30, so most of the T20
+    and all of the T30 that analysis read of the noisy records rest on the
+    echo heard over the background.
+    """
+    room_name, order, floor_db, edts = ECHOING_IMAGE_SOURCES[name]
+    x = echoing_image_sources(room_name, order, floor_db)
+    read = 0
+    for analysis, options in ECHO_ANALYSES:
+        result, advisories = analysed(x, analysis, **options)
+        assert said(advisories, RESOUNDS), advisories
+        assert not np.any(result.t20_valid)
+        assert not np.any(result.t30_valid)
+        read += int(np.count_nonzero(result.edt_valid))
+        level = np.asarray(result.truncation_level, dtype=float)
+        for quantity, span in EVALUATION_SPANS.items():
+            short = ~(level <= -span)
+            assert np.all(np.isnan(np.asarray(getattr(result, quantity))[short]))
+    assert read == edts
+
+
+def short_decay_then_a_burst() -> np.ndarray:
+    """A decay of T = 20 ms, then a 30 ms burst 26 dB under it 0.4 s on, 80 dB down."""
+    t = np.arange(FS // 4) / FS
+    decay = white(t.size, 1.0, 3) * np.exp(-A60 * t / 0.02)
+    record = train(decay, [(0.0, 1.0)]) + train(noise_burst(30.0), [(0.4, 0.05)])
+    return with_floor(record, -80.0)
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_a_short_decay_read_up_to_its_t1_keeps_a_later_burst_out_of_its_clarity(
+    decay_filtering: str,
+) -> None:
+    """A decay of T = 20 ms, then a burst, over a background 80 dB down.
+
+    The record sounds again with the burst 0.390 s after its direct sound.
+    Its bands from 200 Hz up meet their background 50 ms or 80 ms after the
+    direct sound and, read up to their t1 (ISO 3382-1:2009, 5.3.3), lie
+    under their noise by then: their C50, C80 and D50 are NaN, or read the
+    decay alone, over 40 dB and 0.9999, under either filtering. Time-reversed,
+    the branch before a rise shorter than the window ended a band's decay
+    read C50 13.4 dB to 27.1 dB in the one-third octaves from 200 Hz to
+    1.25 kHz, out of the burst, and the analysis before these rules 13.4 dB
+    to 29.7 dB in both filterings; forward, that branch already read them
+    so. The same holds of the record with a 30 ms tone at 1 kHz in place of
+    the burst and of two and three such decays: 45 C50, 49 C80 and 45 D50
+    of octaves and one-third octaves, time-reversed, that the branch read
+    out of the later sound.
+    """
+    x = short_decay_then_a_burst()
+    for analysis, first in ((THIRDS, 6), (OCTAVES, 1)):
+        result, advisories = analysed(x, analysis, decay_filtering=decay_filtering)
+        assert said(advisories, r"The response sounds again 0\.390 s"), advisories
+        for name, least in (("c50", 40.0), ("c80", 40.0), ("d50", 0.9999)):
+            values = np.asarray(getattr(result, name), dtype=float)[first:]
+            assert np.all(np.isnan(values) | (values > least)), (name, values)
+    if decay_filtering == "time_reversed":
+        thirds, _ = analysed(x, THIRDS, decay_filtering=decay_filtering)
+        assert np.isnan(thirds.c50[[6, 7, 8, 10, 11, 12, 13, 14, 15]]).all()
+
+
+def a_response_heard_twice() -> tuple[np.ndarray, np.ndarray]:
+    """T = 0.15 s with no gap, heard again 1.2 s on, over a background 60 dB down.
+
+    With the same response alone over the same background.
+    """
+    first = response(t60=0.15, seconds=2.0, dr_db=0.0, gap_ms=5.0, seed=9)[PRE:]
+    seconds = 1.2 + max(2.0, first.size / FS + 0.5)
+    peak = float(np.max(np.abs(first)))
+    alone = train(first, [(0.0, 1.0)], seconds)
+    floor = white(alone.size, peak**2 * 1e-6, 99)
+    return alone + train(first, [(1.2, 1.0)], seconds) + floor, alone + floor
+
+
+def test_a_response_heard_twice_reads_the_clarity_of_the_first_alone() -> None:
+    """The 250 Hz one-third octave of a response of T = 0.15 s heard twice.
+
+    The record sounds again 1.175 s after its direct sound. Time-reversed,
+    read up to its t1 (ISO 3382-1:2009, 5.3.3), the band reads C50 24.82 dB
+    and no C80, what the first response alone over the same background
+    reads: its late part after 80 ms lies under the noise. The branch before
+    a rise shorter than the window ended a band's decay read C80 -0.17 dB,
+    and the analysis before these rules -0.16 dB, out of the second
+    response; forward, that branch already read no C80. The same response
+    heard again 0.8 s on, band-passed, read C80 -0.01 dB on that branch and
+    reads none here, as the first alone reads none.
+    """
+    twice, alone = a_response_heard_twice()
+    result, advisories = analysed(twice, THIRDS, decay_filtering="time_reversed")
+    assert said(advisories, r"The response sounds again 1\.175 s"), advisories
+    first, _ = analysed(alone, THIRDS, decay_filtering="time_reversed")
+    assert result.frequencies[7] == pytest.approx(250.0, rel=0.02)
+    assert math.isnan(result.c80[7])
+    assert math.isnan(first.c80[7])
+    np.testing.assert_allclose(result.c50[7], 24.819, atol=0.005)
+    np.testing.assert_allclose(result.c50[7], first.c50[7], atol=1e-6)
 
 
 def dropped_out() -> np.ndarray:
@@ -3311,29 +3544,89 @@ def test_a_band_that_falls_through_its_background_does_not_sound_again() -> None
     np.testing.assert_allclose(result.t20[-1], 0.85, rtol=0.01)
 
 
+#: A smoothed band for the tests of :func:`_decay._meets_background`, in dB
+#: over its noise: a direct sound that falls to the noise, a gap at it, the
+#: reverberation from 40 dB falling to it again at sample 169, then three
+#: windows at the noise.
+_MEETING_NOISE, _MEETING_WINDOW = 1.0, 10
+_MEETING_DB = np.concatenate(
+    [
+        np.linspace(60.0, 0.0, 50),
+        np.zeros(20),
+        np.linspace(40.0, 0.0, 100),
+        np.zeros(30),
+    ]
+)
+#: Where the reverberation of :data:`_MEETING_DB` meets the noise.
+_MEETING_AT = 169
+
+
+def _smoothed(levels_db: np.ndarray) -> np.ndarray:
+    """``levels_db`` as powers, exactly at the noise where it reads 0 dB."""
+    smoothed = 10.0 ** (levels_db / 10.0) * (1.0 + 1e-9)
+    smoothed[np.flatnonzero(levels_db == 0.0)] = _MEETING_NOISE
+    return smoothed
+
+
+def _meets(levels_db: np.ndarray, after: int, **cut: bool) -> int:
+    return _decay._meets_background(
+        _smoothed(levels_db), 0, _MEETING_WINDOW, _MEETING_NOISE, after, **cut
+    )
+
+
 def test_a_decay_meets_its_background_only_after_the_record_does() -> None:
     """A band's fall to its noise ends its line only past the record's own.
 
     In the gap after a direct sound the band falls to its noise and rises
     again with the reverberation, before the decay of the record has met
     its noise: that is no meeting. After it, a rise that stays 10 dB over
-    the noise for longer than the window is a later sound, and one for no
-    longer is a single arrival.
+    the noise for longer than the window is a later sound.
     """
-    noise, window = 1.0, 10
-    levels_db = np.concatenate(
-        [np.linspace(60.0, 0.0, 50), np.zeros(20), np.linspace(40.0, 0.0, 100)]
+    later = np.concatenate([_MEETING_DB, np.full(_MEETING_WINDOW + 1, 20.0)])
+    assert _meets(later, 300) == later.size
+    assert _meets(later, 100) == _MEETING_AT
+
+
+def test_a_short_rise_before_the_last_half_window_ends_the_decay() -> None:
+    """A click after the band meets its background is no part of its decay.
+
+    A rise 20 dB over the noise for one window, then the noise again: the
+    distortion products of a sweep and a click are such rises
+    (ISO 18233:2006, B.5). The line ends where the band met its noise, at
+    sample 169, not at sample 210 past the click, where the analysis read
+    through any rise no longer than the window.
+    """
+    click = np.concatenate(
+        [_MEETING_DB, np.full(_MEETING_WINDOW, 20.0), np.zeros(_MEETING_WINDOW)]
     )
-    later = np.concatenate([levels_db, np.zeros(30), np.full(window + 1, 20.0)])
-    click = np.concatenate([levels_db, np.zeros(30), np.full(window, 20.0)])
-    for powers, after, met in (
-        (later, 300, later.size),
-        (later, 100, 169),
-        (click, 100, click.size),
-    ):
-        smoothed = 10.0 ** (powers / 10.0) * (1.0 + 1e-9)
-        smoothed[np.flatnonzero(powers == 0.0)] = noise
-        assert _decay._meets_background(smoothed, 0, window, noise, after) == met
+    assert _meets(click, 100) == _MEETING_AT
+
+
+def test_a_short_rise_in_the_last_half_window_of_a_record_is_read_through() -> None:
+    """A rise that starts under ``window // 2`` samples from the end is read.
+
+    There a reversed band filter starts on the record's last sample. The
+    rise that starts ``window // 2`` samples before the end still ends the
+    decay where the band met its noise; one sample later it is read through,
+    to the end of the band.
+    """
+    half = _MEETING_WINDOW // 2
+    at_the_edge = np.concatenate([_MEETING_DB, np.full(half, 20.0)])
+    assert _meets(at_the_edge, 100) == _MEETING_AT
+    inside = np.concatenate([_MEETING_DB, np.full(half - 1, 20.0)])
+    assert _meets(inside, 100) == inside.size
+    assert _meets(inside, 100, cut=False) == inside.size
+
+
+def test_a_band_cut_where_the_record_sounds_again_ends_at_its_last_rise() -> None:
+    """Cut short of the record, a rise in its last half window is the later sound.
+
+    The band a record that sounds again holds before it does is cut there,
+    and a rise at the cut is that sound: the same rise the uncut record
+    reads through ends the decay where the band met its noise.
+    """
+    inside = np.concatenate([_MEETING_DB, np.full(_MEETING_WINDOW // 2 - 1, 20.0)])
+    assert _meets(inside, 100, cut=True) == _MEETING_AT
 
 
 def plateau_until_it_sounds_again(plateau_db: float) -> np.ndarray:

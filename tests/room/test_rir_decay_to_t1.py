@@ -58,7 +58,12 @@ pytestmark = pytest.mark.xdist_group("rir-local")
 _REVC7 = (
     "SetA_SingleSources/Data/KonzertHaus/OpenArray/ArtificialReverb/C1S1R1_RevC7.wav"
 )
+_REVC7_C2 = (
+    "SetA_SingleSources/Data/KonzertHaus/OpenArray/StandOnStage/C2S1R1_RevC7.wav"
+)
 _SOMMERTHEATER = "SetA_SingleSources/Data/SommerTheater/OpenArray/C1S1R1.wav"
+_BRAHMSSAAL = "SetA_SingleSources/Data/Brahmssaal/OpenArray/C1S1R1.wav"
+_STAGE_PARAMETERS = "SetA_SingleSources/Documentation/StageParameters.xlsx"
 _PL001F1 = (
     "extracted/PL001/PL001-UoY/PL001-UoY/PL001-bformat/"
     "IR_EigenmikePL001F1_processed_Bformat.wav"
@@ -72,10 +77,16 @@ def _measured(
     limits: tuple[float, float],
     fraction: int,
     decay_filtering: str,
+    seconds: float | None = None,
 ) -> tuple[room.RoomAcousticsResult, list[str]]:
-    """The first channel of ``path``, analysed, and the text of each warning."""
+    """The first channel of ``path``, analysed, and the text of each warning.
+
+    Its first ``seconds`` only, where given.
+    """
     samples, fs = rir_records.read_local(dataset, path)
     channel: NDArray[np.float64] = samples if samples.ndim == 1 else samples[0]
+    if seconds is not None:
+        channel = channel[: round(seconds * fs)]
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         result = room.room_parameters(
@@ -96,30 +107,36 @@ def _sounds_again_at(advisories: list[str]) -> float:
 
 
 @pytest.mark.parametrize(
-    ("decay_filtering", "t20", "valid"),
-    [("time_reversed", 1.4431, True), ("forward", 1.3879, False)],
+    ("decay_filtering", "t20"),
+    [("time_reversed", 1.4436), ("forward", 1.3883)],
 )
 def test_a_t20_of_a_stage_with_artificial_reverberation_meets_the_limit_of_7_3(
-    decay_filtering: str, t20: float, *, valid: bool
+    decay_filtering: str, t20: float
 ) -> None:
     """The 50 Hz one-third octave of the Konzerthaus with condition 7.
 
-    The record sounds again 9.691 s after its direct sound. Forward, its
-    50 Hz band read T20 1.389 s when kept clear of all it holds from there,
-    flagged valid; read up to its own t1 it is 1.388 s, and the product of
-    its bandwidth and T20 comes out at 15.999, under the 16 ISO 3382-2:2008,
-    7.3 asks of forward analysis: flagged invalid, as on the analysis before
-    either reading (1.383 s). Time-reversed it reads 1.443 s, flagged valid.
+    The record sounds again 9.691 s after its direct sound. Read up to its
+    own t1, its 50 Hz band reads T20 1.444 s time-reversed and 1.388 s
+    forward, where the analysis before either reading read 1.437 s and
+    1.383 s. Forward, the product of its bandwidth and T20 lies on the 16
+    ISO 3382-2:2008, 7.3 asks of forward analysis: 16.003 here, 15.999 on
+    the branch before its line kept clear of the images of the sweep, and
+    15.945 on the analysis before either reading, flagged invalid. A flag
+    within 0.01 of its limit is not held here, since the last digits of a
+    platform's arithmetic can flip it; the value and the product are.
     """
     result, advisories = _measured(
         oracle_data.RIR_DETMOLD, _REVC7, (40.0, 63.0), 3, decay_filtering
     )
     assert _sounds_again_at(advisories) == pytest.approx(9.691)
     np.testing.assert_allclose(result.t20[1], t20, atol=5e-4)
-    assert bool(result.t20_valid[1]) is valid
     assert result.bandwidth is not None
     product = float(result.bandwidth[1] * result.t20[1])
-    assert (product > 16.0) is valid, product
+    if decay_filtering == "forward":
+        assert product == pytest.approx(16.0, abs=0.01)
+    else:
+        assert product > 16.5
+        assert bool(result.t20_valid[1])
 
 
 def test_a_classroom_band_under_its_background_by_50_ms_reads_no_c50() -> None:
@@ -187,23 +204,21 @@ def test_a_t30_read_up_to_t1_lies_under_the_published_one(
     )
 
 
-@pytest.mark.parametrize(
-    ("decay_filtering", "ts_ms"),
-    [("time_reversed", 15.10), ("forward", 11.78)],
-)
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
 def test_a_centre_time_of_a_stage_lies_under_the_published_one(
-    decay_filtering: str, ts_ms: float
+    decay_filtering: str,
 ) -> None:
     """The 80 Hz one-third octave of the Sommertheater, receiver R1.
 
     The record sounds again 4.762 s after its direct sound. The deposit's
     ``StageParameters.xlsx`` publishes, in the sheet ``DSToriginalR1``,
-    Ts 22.4 ms at 80 Hz. Forward, the band read 15.1 ms when kept clear of
-    all it holds from where the record sounds again; read up to its own t1
-    it is 11.8 ms, as the analysis before either reading read it (11.6 ms),
-    1.06 just noticeable differences (10 ms) under the sheet where it was
-    0.73. Time-reversed it reads 15.1 ms, where the analysis before either
-    reading read 11.6 ms.
+    Ts 22.4 ms at 80 Hz. Read up to its own t1, the band reads 11.78 ms
+    under either filtering, what the record cut at 3.5 s, before the images
+    of its sweep, reads, 1.07 just noticeable differences (10 ms) under the
+    sheet; the analysis before either reading read 11.6 ms, 1.08 under it.
+    Kept clear of all it holds from where the record sounds again, it
+    read 15.1 ms, and time-reversed so did the branch before its line kept
+    clear of the images.
     """
     result, advisories = _measured(
         oracle_data.RIR_DETMOLD, _SOMMERTHEATER, (63.0, 100.0), 3, decay_filtering
@@ -217,7 +232,11 @@ def test_a_centre_time_of_a_stage_lies_under_the_published_one(
     )
     assert published["A6"] == 80.0
     assert published["K6"] == pytest.approx(0.0224421)
-    np.testing.assert_allclose(result.ts[1] * 1e3, ts_ms, atol=0.01)
+    np.testing.assert_allclose(result.ts[1] * 1e3, 11.78, atol=0.01)
+    cut, _ = _measured(
+        oracle_data.RIR_DETMOLD, _SOMMERTHEATER, (63.0, 100.0), 3, decay_filtering, 3.5
+    )
+    np.testing.assert_allclose(result.ts[1], cut.ts[1], atol=1e-5)
 
 
 _KOLI = (
@@ -317,3 +336,321 @@ def test_a_cave_band_that_leaves_its_line_reads_no_early_decay_time(
     assert not result.edt_valid[:2].any()
     assert result.edt_valid[2]
     np.testing.assert_allclose(result.edt[2], 1.421, atol=5e-4)
+
+
+def _stage_parameter(sheet: str, cell: str) -> float:
+    """A cell of the deposit's ``StageParameters.xlsx``."""
+    deposit = oracle_data.resolve(oracle_data.RIR_DETMOLD).path
+    assert deposit is not None
+    value = oracle_data.rirdata().xlsx_sheet(deposit / _STAGE_PARAMETERS, sheet)[cell]
+    assert isinstance(value, float)
+    return value
+
+
+@pytest.mark.parametrize(
+    ("path", "limits", "decay_filtering", "level", "t20", "cut_s", "cut_t30", "cell"),
+    [
+        pytest.param(
+            _BRAHMSSAAL,
+            (125.0, 200.0),
+            "time_reversed",
+            -37.16,
+            1.517,
+            3.5,
+            1.417,
+            ("BSoriginalR1", "D9", 1.4266),
+            id="Brahmssaal 158 Hz time-reversed",
+        ),
+        pytest.param(
+            _SOMMERTHEATER,
+            (1250.0, 2000.0),
+            "time_reversed",
+            -43.53,
+            0.936,
+            3.5,
+            0.941,
+            ("DSToriginalR1", "D19", 0.9536),
+            id="Sommertheater 1.6 kHz time-reversed",
+        ),
+        pytest.param(
+            _SOMMERTHEATER,
+            (1250.0, 2000.0),
+            "forward",
+            -43.53,
+            0.938,
+            3.5,
+            0.942,
+            ("DSToriginalR1", "D19", 0.9536),
+            id="Sommertheater 1.6 kHz forward",
+        ),
+    ],
+)
+def test_a_stage_band_short_of_45_db_under_its_later_floor_reads_no_t30(
+    path: str,
+    limits: tuple[float, float],
+    decay_filtering: str,
+    level: float,
+    t20: float,
+    cut_s: float,
+    cut_t30: float,
+    cell: tuple[str, str, float],
+) -> None:
+    """Two stage records whose sweep images sound again, read up to their t1.
+
+    The Brahmssaal (receiver R1) sounds again 4.772 s after its direct
+    sound and the Sommertheater 4.762 s, with the images of their sweeps.
+    The 158 Hz one-third octave of the first (the sheet's row 155 Hz) and
+    the 1.6 kHz one of the second meet their background before that, and
+    are read up to their t1 (ISO 3382-1:2009, 5.3.3); what each holds of
+    the images from where the record sounds again, less its own decay
+    continued, is their later floor, and their curve reaches 37.16 dB and
+    43.53 dB under it, short of the 45 dB of 5.3.2 a T30 needs. Their T30
+    is NaN, where the analysis before these rules read 1.380 s and
+    0.968 s (0.969 s forward), flagged valid, against the sheet's 1.4266 s
+    and 0.9536 s; forward, the Brahmssaal band reads none either, as that
+    analysis flagged its 1.358 s invalid. The T20 of each stays valid. The
+    record cut before its images, at 3.5 s (ISO 18233:2006, B.5), reads a
+    T30 within 5 % of the sheet: 1.417 s (1.396 s forward), and 0.941 s
+    and 0.942 s.
+    """
+    result, advisories = _measured(
+        oracle_data.RIR_DETMOLD, path, limits, 3, decay_filtering
+    )
+    assert _sounds_again_at(advisories) > 4.7
+    assert np.isnan(result.t30[1])
+    np.testing.assert_allclose(result.truncation_level[1], level, atol=0.01)
+    assert bool(result.t20_valid[1])
+    np.testing.assert_allclose(result.t20[1], t20, atol=1e-3)
+    cut, _ = _measured(oracle_data.RIR_DETMOLD, path, limits, 3, decay_filtering, cut_s)
+    assert bool(cut.t30_valid[1])
+    np.testing.assert_allclose(cut.t30[1], cut_t30, atol=1e-3)
+    sheet, ref, published = cell
+    assert _stage_parameter(sheet, ref) == pytest.approx(published, abs=1e-4)
+    assert abs(rir_records.jnds("t30", cut.t30[1], published)) <= 1.0
+
+
+@pytest.mark.parametrize(
+    ("limits", "quantity", "decay_filtering", "value", "cell"),
+    [
+        pytest.param(
+            (250.0, 400.0),
+            "t30",
+            "time_reversed",
+            0.9206,
+            ("D12", 0.9735),
+            id="T30 315 Hz time-reversed",
+        ),
+        pytest.param(
+            (250.0, 400.0),
+            "t30",
+            "forward",
+            0.8987,
+            ("D12", 0.9735),
+            id="T30 315 Hz forward",
+        ),
+        pytest.param(
+            (100.0, 160.0),
+            "c80",
+            "time_reversed",
+            17.98,
+            ("E8", 16.11),
+            id="C80 125 Hz time-reversed",
+        ),
+        pytest.param(
+            (100.0, 160.0),
+            "c80",
+            "forward",
+            17.98,
+            ("E8", 16.11),
+            id="C80 125 Hz forward",
+        ),
+        pytest.param(
+            (125.0, 200.0),
+            "ts",
+            "time_reversed",
+            0.0116,
+            ("K9", 0.0233),
+            id="Ts 158 Hz time-reversed",
+        ),
+        pytest.param(
+            (125.0, 200.0),
+            "ts",
+            "forward",
+            0.0116,
+            ("K9", 0.0233),
+            id="Ts 158 Hz forward",
+        ),
+    ],
+)
+def test_a_stage_band_read_before_its_sweep_images_reads_what_the_cut_record_reads(
+    limits: tuple[float, float],
+    quantity: str,
+    decay_filtering: str,
+    value: float,
+    cell: tuple[str, float],
+) -> None:
+    """Three bands of the Sommertheater, receiver R1, read up to their t1.
+
+    The record sounds again 4.762 s after its direct sound with the images
+    of its sweep. These bands meet their background before that, and their
+    line ends there (ISO 3382-1:2009, 5.3.3): they read what the record cut
+    at 3.5 s reads, before its images (ISO 18233:2006, B.5), to four
+    decimals. The analysis before these rules read the whole record's images
+    into its line or its late energy, and its values lie nearer the sheet
+    ``DSToriginalR1``, which publishes the same quantities by the ITA
+    Toolbox:
+
+    - T30 at 315 Hz: 0.9206 s time-reversed and 0.8987 s forward, 5.4 % and
+      7.7 % under the sheet's 0.9735 s, where that analysis read 0.9641 s
+      and 0.9352 s;
+    - C80 at 125 Hz: 17.98 dB under either filtering, 1.9 dB over the
+      sheet's 16.11 dB, where it read 15.18 dB and 15.45 dB; the record's
+      T20 and T30 there stay NaN, its curve 28.9 dB under its start, as
+      they were;
+    - Ts at 158 Hz (the sheet's row 155 Hz): 11.6 ms under either
+      filtering, 11.7 ms under the sheet's 23.3 ms, where it read 22.9 ms
+      and 22.8 ms.
+    """
+    result, advisories = _measured(
+        oracle_data.RIR_DETMOLD, _SOMMERTHEATER, limits, 3, decay_filtering
+    )
+    assert _sounds_again_at(advisories) == pytest.approx(4.762)
+    cut, _ = _measured(
+        oracle_data.RIR_DETMOLD, _SOMMERTHEATER, limits, 3, decay_filtering, 3.5
+    )
+    whole_value = float(getattr(result, quantity)[1])
+    cut_value = float(getattr(cut, quantity)[1])
+    tolerance = {"t30": 5e-4, "c80": 0.01, "ts": 1e-4}[quantity]
+    np.testing.assert_allclose(whole_value, value, atol=tolerance)
+    np.testing.assert_allclose(whole_value, cut_value, atol=tolerance / 5.0)
+    if quantity == "t30":
+        assert bool(result.t30_valid[1])
+    if quantity == "c80":
+        assert np.isnan(result.t20[1])
+        assert np.isnan(result.t30[1])
+    ref, published = cell
+    assert _stage_parameter("DSToriginalR1", ref) == pytest.approx(
+        published, abs=0.005 if quantity == "c80" else 5e-5
+    )
+    assert abs(rir_records.jnds(quantity, whole_value, published)) > 1.0
+
+
+@pytest.mark.parametrize(
+    ("path", "limits", "quantity", "decay_filtering", "value", "cell"),
+    [
+        pytest.param(
+            _BRAHMSSAAL,
+            (200.0, 315.0),
+            "t30",
+            "time_reversed",
+            1.4050,
+            ("BSoriginalR1", "D11", 1.4875),
+            id="Brahmssaal T30 250 Hz time-reversed",
+        ),
+        pytest.param(
+            _BRAHMSSAAL,
+            (80.0, 125.0),
+            "ts",
+            "time_reversed",
+            0.02609,
+            ("BSoriginalR1", "K7", 0.0390),
+            id="Brahmssaal Ts 100 Hz time-reversed",
+        ),
+        pytest.param(
+            _BRAHMSSAAL,
+            (80.0, 125.0),
+            "ts",
+            "forward",
+            0.02609,
+            ("BSoriginalR1", "K7", 0.0390),
+            id="Brahmssaal Ts 100 Hz forward",
+        ),
+        pytest.param(
+            _SOMMERTHEATER,
+            (200.0, 315.0),
+            "t30",
+            "forward",
+            1.1196,
+            ("DSToriginalR1", "D11", 1.2062),
+            id="Sommertheater T30 250 Hz forward",
+        ),
+    ],
+)
+def test_a_stage_band_free_of_its_sweep_images_can_lie_under_the_sheet(
+    path: str,
+    limits: tuple[float, float],
+    quantity: str,
+    decay_filtering: str,
+    value: float,
+    cell: tuple[str, str, float],
+) -> None:
+    """Four bands of the Brahmssaal and the Sommertheater, read up to their t1.
+
+    The two records sound again with the images of their sweeps, 4.77 s and
+    4.76 s after their direct sound, and the line of each band ends where it
+    meets its background before them (ISO 3382-1:2009, 5.3.3): the whole
+    record reads what its first 3.5 s read, which hold no image
+    (ISO 18233:2006, B.5), within 0.3 %. That value lies more than one just
+    noticeable difference under the deposit's ``StageParameters.xlsx``,
+    which the ITA Toolbox wrote:
+
+    - T30 of the 250 Hz one-third octave: 1.405 s in the Brahmssaal,
+      time-reversed, and 1.120 s in the Sommertheater, forward, 5.5 % and
+      7.2 % under the sheet's 1.4875 s and 1.2062 s, where the analysis
+      before these rules read none; a line that took the images in read
+      1.503 s and 1.181 s;
+    - Ts of the 100 Hz one-third octave of the Brahmssaal: 26.1 ms under
+      either filtering, 12.9 ms under the sheet's 39.0 ms, where that
+      analysis read 25.4 ms and 25.6 ms; a line that took the images in
+      read 35.7 ms and 35.8 ms.
+    """
+    result, advisories = _measured(
+        oracle_data.RIR_DETMOLD, path, limits, 3, decay_filtering
+    )
+    assert _sounds_again_at(advisories) == pytest.approx(4.767, abs=0.006)
+    cut, _ = _measured(oracle_data.RIR_DETMOLD, path, limits, 3, decay_filtering, 3.5)
+    whole_value = float(getattr(result, quantity)[1])
+    np.testing.assert_allclose(
+        whole_value, value, atol={"t30": 5e-4, "ts": 1e-5}[quantity]
+    )
+    np.testing.assert_allclose(whole_value, getattr(cut, quantity)[1], rtol=3e-3)
+    if quantity == "t30":
+        assert bool(result.t30_valid[1])
+    sheet, ref, published = cell
+    assert _stage_parameter(sheet, ref) == pytest.approx(published, abs=1e-4)
+    assert rir_records.jnds(quantity, whole_value, published) < -1.0
+
+
+@pytest.mark.parametrize("path", [_REVC7, _REVC7_C2], ids=["C1", "C2"])
+@pytest.mark.parametrize(
+    ("decay_filtering", "cut_t20"),
+    [("time_reversed", 1.632), ("forward", 1.388)],
+)
+def test_a_stage_octave_whose_continued_decay_ends_short_of_35_db_reads_no_t20(
+    path: str, decay_filtering: str, cut_t20: float
+) -> None:
+    """The 63 Hz octave of the Konzerthaus with condition 7, two sources.
+
+    Both records sound again 9.69 s after their direct sound. The 63 Hz
+    octave meets its background before that and is read up to its t1; its
+    decay continued is now fitted before the images of the sweep, and less
+    of what the band holds from where the record sounds again is its own
+    decay. Its curve reaches 34.95 dB and 34.96 dB under that later floor,
+    0.05 dB short of the 35 dB a T20 needs (ISO 3382-1:2009, 5.3.2): no
+    T20 is read, where the analysis before these rules and the branch
+    before its line kept clear of the images read 1.581 s and 1.335 s
+    (1.580 s and 1.336 s from C2), flagged valid. The record cut at 4.0 s,
+    before its images (ISO 18233:2006, B.5), reads 1.632 s and 1.388 s
+    (1.633 s and 1.387 s). The deposit publishes no value for these cells.
+    """
+    result, advisories = _measured(
+        oracle_data.RIR_DETMOLD, path, (63.0, 125.0), 1, decay_filtering
+    )
+    assert _sounds_again_at(advisories) == pytest.approx(9.69, abs=0.005)
+    assert np.isnan(result.t20[0])
+    assert -35.0 < float(result.truncation_level[0]) < -34.9
+    cut, _ = _measured(
+        oracle_data.RIR_DETMOLD, path, (63.0, 125.0), 1, decay_filtering, 4.0
+    )
+    assert bool(cut.t20_valid[0])
+    np.testing.assert_allclose(cut.t20[0], cut_t20, atol=1.5e-3)

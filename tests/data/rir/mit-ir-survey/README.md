@@ -1,6 +1,6 @@
 # MIT IR Survey: kept locally (no licence stated)
 
-Six of the 271 impulse responses of everyday spaces that J. Traer and J. H.
+Seven of the 271 impulse responses of everyday spaces that J. Traer and J. H.
 McDermott recorded. The survey's page states no licence, so the audio is
 all rights reserved and **none of it is committed**. What is committed is
 our own measurement of the hazards they carry,
@@ -12,11 +12,14 @@ design. The general rules for oracle data are in `tests/data/README.md`.
 
 | File | Kind | Consumed by |
 | :--- | :--- | :--- |
-| `fetch.py` | script | downloads and checks the responses below for `tests/room/test_rir_hazards.py` and `tests/room/test_rir_local_consistency.py` |
+| `fetch.py` | script | downloads and checks the responses below for `tests/room/test_rir_hazards.py`, `tests/room/test_rir_local_consistency.py` and `tests/room/test_rir_decay_to_t1.py` |
 
-The six carry the hazards of the survey: the largest constant offsets (20.6
+Six carry the hazards of the survey: the largest constant offsets (20.6
 standard deviations of the tail in `h057`), the latest maximum, a level that
-holds before its maximum, the shortest record. `derived/mit_hazards.json`
+holds before its maximum, the shortest record. The seventh, `h039`, a
+classroom, sounds again 0.45 s after its direct sound, and its bands from
+125 Hz to 315 Hz meet their background before 50 ms
+(`tests/room/test_rir_decay_to_t1.py`). `derived/mit_hazards.json`
 holds only what the suite measured on them (`rir_records.hazards`), none of
 the authors' values.
 
@@ -41,7 +44,7 @@ redistributed. Our own measurements of it are facts and are committed in
 
 - Publisher: the page above, no registration.
 - Licence: none stated.
-- Files: `Reverb/IRMAudio/Audio.zip`, of which six responses are kept.
+- Files: `Reverb/IRMAudio/Audio.zip`, of which seven responses are kept.
 - Where it goes: `tests/data-local/mit-ir-survey/`.
 - Download and check: `python -I tests/data/rir/mit-ir-survey/fetch.py`
   (`--verify` checks a copy already there).
@@ -51,6 +54,7 @@ redistributed. Our own measurements of it are facts and are committed in
 | File in `tests/data-local/mit-ir-survey/` | SHA-256 |
 | :--- | :--- |
 | `Audio/h023_Bedroom_9txts.wav` | `135236ed53d00ca1a5906e8a290343b6943c2447ea345d2aecc1b12e6cd91bb1` |
+| `Audio/h039_Classroom_5txts.wav` | `97dbb619a6eb4dfd5660ab5aab24b0e708c07c80de450bea89e57540b9fd7cbb` |
 | `Audio/h057_Outside_SuburbanDriveway_3txts.wav` | `119d8add9836501b1026c3c1768f8e5d8093ff4f46b28f247418cbc676f14082` |
 | `Audio/h108_MITCampus_ComputerRoom_1txts.wav` | `f2010a93da0f60c19c2543a2e0f403db8a26d4c1cbad72b013cc62d9102beb43` |
 | `Audio/h136_SamdwichShop_1txts.wav` | `ce03adf63f13df6bb6dd3ccaba9a13de0d1bc0ea66268214e1c8e84dcd64e504` |

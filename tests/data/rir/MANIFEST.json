@@ -17,8 +17,8 @@
   "file": "README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 8258,
-  "sha256": "97aa7eec61bc3b43a84ea965519f951598ee930f4245d7ed872cbf172c5fc6d2"
+  "bytes": 8260,
+  "sha256": "80b2cf047ea9cb8aa0334e268100963f375c1ee7e871929d6a4c627a41c594d7"
  },
  {
   "file": "ace/LICENSE.md",
@@ -568,15 +568,15 @@
   "file": "derived/make_mit_hazards.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 1325,
-  "sha256": "86c1898a24b65c64022c510785a58d8b1afb59bca90820102a875cbbf01323f6"
+  "bytes": 1327,
+  "sha256": "bbdbd1d03dcfbb83c7380b95b7ebf2a384e5f59b29e73769db0148ded1098d37"
  },
  {
   "file": "derived/mit_hazards.json",
   "kind": "derived",
   "licence": "MIT",
-  "bytes": 1154,
-  "sha256": "6b44b893a45f6a968647747467adf1f7109dfdc6b667703ba26a2a47f930fa80"
+  "bytes": 1337,
+  "sha256": "6950f859f1456100a22cae48d49acab83375c1dda857f4e325f071e34a8fa925"
  },
  {
   "file": "detmold/KH_C1S1R1_RevC1.wav",
@@ -599,8 +599,8 @@
   "file": "detmold/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 6913,
-  "sha256": "e62756aab38803ceaf51f8d67d4b92dc7411f52ce2f026265fa1753dea2737d9"
+  "bytes": 7457,
+  "sha256": "8d1969f646580a5faf18a0d8542c89ca99914b1e134e6fc13289a401ecfe0757"
  },
  {
   "file": "detmold/S2R10_dummyhead.wav",
@@ -650,8 +650,8 @@
   "file": "detmold/make_extract.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 4924,
-  "sha256": "c06242a1579be2c5d0fef041aa80960a055ae10b3a13e98f5226e362ea432ae5"
+  "bytes": 5791,
+  "sha256": "0cc9368097a97310e6f7abeff8770acb547c59e459699fa1eafdb01eb78c2aed"
  },
  {
   "file": "ely-lady-chapel/README.md",
@@ -678,15 +678,15 @@
   "file": "mit-ir-survey/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 3316,
-  "sha256": "d470dc34a8e7faaf9245094845ba8905d3a64648abe64b4e217421e8b7d42650"
+  "bytes": 3649,
+  "sha256": "8adeb2396c52f614fa03eada51460504d386eff64bbbad26156d3f3e80d074b6"
  },
  {
   "file": "mit-ir-survey/fetch.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 2194,
-  "sha256": "f2aa511f6b6179f3a65c4abbc83bdadd0f6e42dacfcd17d7e0ec16cebe7e456a"
+  "bytes": 2404,
+  "sha256": "235d5748af84f2e5529573f8710118187d9a53c434dd80371def669788482a54"
  },
  {
   "file": "openair-local/README.md",
@@ -713,8 +713,8 @@
   "file": "openair/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 7187,
-  "sha256": "41159f66cbc3aa21d46887bbfb7ffd0d256b474f07314a46ea70cd2bda6d531b"
+  "bytes": 7565,
+  "sha256": "7b7dea5746f5c4448f48a7fa8c6a9d398e32a2f900923a0f8aa70c634ad37456"
  },
  {
   "file": "openair/creswell-crags/6_r_pinholemouth_s_pinholepath.wav",
@@ -731,15 +731,15 @@
   "file": "openair/fetch.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 1934,
-  "sha256": "6c0f66197087dda68f2bc1ef09d1f303c9e991227f4c200d51d7170aa75b5eb2"
+  "bytes": 2175,
+  "sha256": "537c496a879b8b4a09b3be764a7915a4c96d13e659caeaa2d04672a7b88e0a46"
  },
  {
   "file": "openair/make_extract.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 4031,
-  "sha256": "9440f4f0c57c89577877fe52a46fbfd4e7c3ca101754b17158620aad33aab630"
+  "bytes": 4373,
+  "sha256": "acc45d34e1c89dc08798ca50a24d1aa959c220da1209960bba95510d3b9c7a51"
  },
  {
   "file": "openair/pl001/PL001F2_W.wav",

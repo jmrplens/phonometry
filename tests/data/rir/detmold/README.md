@@ -84,8 +84,11 @@ copyright.
 
 - Publisher: Zenodo, <https://zenodo.org/records/4116247>, version 0.2.
 - Licence: CC BY 4.0.
-- Files: `DetmoldSRIR_v01.zip` (986 MB), of which the four recordings above
-  and `StageParameters.xlsx` are kept.
+- Files: `DetmoldSRIR_v01.zip` (986 MB), of which the four recordings above,
+  `StageParameters.xlsx` and two more recordings of Set A are kept: receiver
+  R1 of the Konzerthaus with the artificial reverberation of condition 7
+  and receiver R1 of the Sommertheater, which only the local tests read
+  (`tests/room/test_rir_decay_to_t1.py`), and which are not committed.
 - Where it goes: `tests/data-local/detmold-srir/`.
 - Download and check: `python -I tests/data/rir/detmold/fetch.py`.
 - Rebuild this folder from it, or check it: `python -I
@@ -93,7 +96,9 @@ copyright.
 
 | File in `tests/data-local/detmold-srir/` | SHA-256 |
 | :--- | :--- |
+| `SetA_SingleSources/Data/KonzertHaus/OpenArray/ArtificialReverb/C1S1R1_RevC7.wav` | `504e3e7846d10b08fb1da8f4e3eb4dc017144399790889db8f7ceccfcd97c519` |
 | `SetA_SingleSources/Data/KonzertHaus/OpenArray/C1S1R1_RevC1.wav` | `bc873041b688806124a6236da7b992482ee0fb383c8c50f46e2c129b11723e10` |
+| `SetA_SingleSources/Data/SommerTheater/OpenArray/C1S1R1.wav` | `aab16d5577d8c7bf4b5eab8f0cfa0a764658543ae70f2fd290830a6c79908304` |
 | `SetA_SingleSources/Documentation/StageParameters.xlsx` | `b1404d50f77b67171ebb137800ba0c89c916b9691543e877019f2f8137956282` |
 | `SetC_DenseKH_LSOrchestra/Data/DummyHead/S2R10.wav` | `544f873e15c42e883422a6616500c0d219845f3353be621fba1e7680eb4fae33` |
 | `SetC_DenseKH_LSOrchestra/Data/Fig8/S2R10.wav` | `78038d74b78056c7e37345746f95f74409cca11ba639169d7b39d3881b08e06b` |

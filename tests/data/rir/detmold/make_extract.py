@@ -27,6 +27,9 @@ measured three halls of the Detmold University of Music. Kept, byte for byte:
   regression records (``tests/data/rir/snapshots.json``) and consistency
   checks.
 
+Two more recordings of Set A are pinned and read by the local tests, not
+committed (:data:`LOCAL_RECORDINGS`).
+
     python -I tests/data/rir/detmold/make_extract.py [--check] [deposit]
 """
 
@@ -49,6 +52,15 @@ STAGE_PARAMETERS = "SetA_SingleSources/Documentation/StageParameters.xlsx"
 SHEET = "KHoriginalR1"
 #: The columns of :data:`SHEET` a test reads, by the title row 1 gives them.
 COLUMNS = ("T20 (s)", "T30 (s)")
+#: Two more recordings of Set A, read by the local tests and not committed:
+#: receiver R1 of the Konzerthaus with the artificial reverberation of
+#: condition 7, and receiver R1 of the Sommertheater, whose values
+#: :data:`STAGE_PARAMETERS` publishes in the sheet ``DSToriginalR1``.
+LOCAL_RECORDINGS = {
+    "RevC7": "SetA_SingleSources/Data/KonzertHaus/OpenArray/ArtificialReverb/"
+    "C1S1R1_RevC7.wav",
+    "Sommertheater": "SetA_SingleSources/Data/SommerTheater/OpenArray/C1S1R1.wav",
+}
 
 
 def _band(value: str | float) -> str:
@@ -125,6 +137,12 @@ COLLECTION = rirdata.Collection(
     tables={
         STAGE_PARAMETERS: (
             "b1404d50f77b67171ebb137800ba0c89c916b9691543e877019f2f8137956282"
+        ),
+        LOCAL_RECORDINGS["RevC7"]: (
+            "504e3e7846d10b08fb1da8f4e3eb4dc017144399790889db8f7ceccfcd97c519"
+        ),
+        LOCAL_RECORDINGS["Sommertheater"]: (
+            "aab16d5577d8c7bf4b5eab8f0cfa0a764658543ae70f2fd290830a6c79908304"
         ),
     },
     written={"expected.json": expected},

@@ -23,7 +23,7 @@ file, the attribution, the terms and how to get the full set.
 | `churchir/` | regression | 0.7 MB | a long decay with a constant offset, frozen |
 | `air/` | consistency + regression | 0.5 MB | one position measured with an MLS and a sweep, held to each other |
 | `openair/` | consistency + regression | 11.0 MB | Theatre@41's sweep deconvolved and held to the authors' response; three faded or noisy decays |
-| `derived/` | derived (our own measurements) | 2 kB | the hazards of six MIT IR Survey responses, from which CI builds a surrogate (`tests/room/test_rir_hazards.py`) |
+| `derived/` | derived (our own measurements) | 2 kB | the hazards of seven MIT IR Survey responses, from which CI builds a surrogate (`tests/room/test_rir_hazards.py`) |
 | `pori-concert-hall/` | local only: published values transcribed | 21 kB | 875 octave values of the Pori concert hall (T30, EDT, G, C80, 1 - IACC, LF) against the library, where the responses are at hand (`tests/room/test_rir_pori_oracle.py`) |
 | `pori-concert-hall-extra/` | local only | 9 kB | the dummy head and cardioid pair that test also reads |
 | `bbc-maida-vale/`, `c4dm-isophonics/`, `3d-marco-st-pauls/`, `ely-lady-chapel/`, `mit-ir-survey/`, `openair-local/` | local only | 4 to 7 kB each | consistency of the library on real rooms, where the responses are at hand (`tests/room/test_rir_local_consistency.py`) |

@@ -99,6 +99,14 @@ COLLECTION = rirdata.Collection(
             tier="A",
         ),
     ),
+    tables={
+        # Read by the local tests, not committed: the B-format response of the
+        # first position of P/L/001.
+        "extracted/PL001/PL001-UoY/PL001-UoY/PL001-bformat/"
+        "IR_EigenmikePL001F1_processed_Bformat.wav": (
+            "de84ca1199326f9987d328b660d173adefe4df291ce762177f7fba24ad63280b"
+        ),
+    },
 )
 
 if __name__ == "__main__":

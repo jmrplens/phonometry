@@ -63,7 +63,6 @@ from __future__ import annotations
 
 import functools
 import json
-import warnings
 
 import numpy as np
 import pytest
@@ -254,8 +253,10 @@ def test_the_front_capsule_reads_its_100_hz_clarity_through_the_images(
     a direct sound for one.
     """
     samples, fs = _record()
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore")
+    with pytest.warns(
+        room.RoomAcousticsWarning,
+        match="The 100 Hz band decays 13 dB before its noise floor",
+    ):
         result = room.room_parameters(
             samples[0],
             fs,

@@ -1,6 +1,6 @@
 {
   "about": "The hash each published clip is served under, anim_x.<hash>.webm: the first 16 hex digits of its git blob id in jmrplens/phonometry-assets at commit, which equals assets.lock. Written by scripts/clip_names.py (publish_assets.py, or make clip-names after a lock edited by hand) and checked against the locked commit by docs.yml; never edited by hand.",
-  "commit": "41f59e827091f1995cbcc798b52ff56f41f60584",
+  "commit": "daa2373638f6045a8c9c49428caec44f011ff703",
   "clips": {
     "anim_bearing_load_zone.webm": "ea383967b641db3e",
     "anim_bearing_load_zone_dark.webm": "afbef4df15abb063",
@@ -166,10 +166,10 @@
     "anim_loudness_gating_dark.webm": "fa1526266bc2f73e",
     "anim_loudness_gating_es.webm": "1a5c2efe68dd2e4a",
     "anim_loudness_gating_es_dark.webm": "20dfb09eb73452fe",
-    "anim_modulation_transfer.webm": "81794e0afcff5d90",
-    "anim_modulation_transfer_dark.webm": "f8c9e109401419ef",
-    "anim_modulation_transfer_es.webm": "b22514000edcc385",
-    "anim_modulation_transfer_es_dark.webm": "4026f7827be9bb89",
+    "anim_modulation_transfer.webm": "4b95ddb06a803d09",
+    "anim_modulation_transfer_dark.webm": "b09e0caf720c0cef",
+    "anim_modulation_transfer_es.webm": "46d1106f33c5929a",
+    "anim_modulation_transfer_es_dark.webm": "a8217cd95b58ccc2",
     "anim_onset_detection.webm": "ff86801590c62332",
     "anim_onset_detection_dark.webm": "31e240285ac70dd3",
     "anim_onset_detection_es.webm": "ebd7902d98bd93c9",

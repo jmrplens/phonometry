@@ -148,18 +148,29 @@ as `lib/rules.mjs` writes them: the stage holds every clip under the same name
 in Static Assets, so every clip keeps playing, and only Safari loses seeking,
 since Static Assets answers a byte range with 200 and the whole file.
 
+The stage also writes `clip-keys.json` beside the pages, the clips the build
+stages, so every Worker version serves the list of the keys it links at
+`https://phonometry.dev/clip-keys.json`, whichever way it went live.
+
 The keys a deploy no longer links stay, for the Worker versions a rollback
 can put back. `scripts/prune-clip-host.mjs`, run by hand and a dry run unless
 `--apply`, deletes a key only when no `assets.lock` main carried in the last
-180 days names it, nor the lock of an open pull request, and it was not
-written in those 180 days; the flat names the clips had before stay until
-`--flat-until`. It fetches main first and reads its locks along the first
-parents, refusing a shallow clone, and it reads every page of the open pull
-requests. With `--apply` it refuses while a run of `docs.yml` or
-`site-deploy.yml` on main is queued or in progress, since a deploy that finds
-a key still there uploads nothing and links it. After an `--apply`, dispatch
-Site deploy with the latest successful `docs.yml` run of main: its upload
-puts back any key a deploy linked while the prune ran.
+180 days names it, nor the lock of an open pull request, nor the live
+version's `clip-keys.json`, and it was not written in those 180 days; the
+flat names the clips had before stay until `--flat-until`. The window is 120
+days at least (`--days`): the 90 days `docs.yml` and `site-deploy.yml` keep a
+build's artifact, which a dispatch of Site deploy can put back, and a month
+more for the versions deployed from such a build. It fetches main first and
+reads its locks along the first parents, dating every one of them, since a
+committer date need not grow along main, and refusing a shallow clone; it
+reads every page of the open pull requests. With `--apply` it refuses while a
+run of `docs.yml` or `site-deploy.yml` on main is queued or in progress, since
+a deploy that finds a key still there uploads nothing and links it, and when
+the live `clip-keys.json` does not answer 200 with a list of clips, since a
+build put back may link keys no lock of the window names; a dry run says so
+and goes on. After an `--apply`, dispatch Site deploy with the latest
+successful `docs.yml` run of main: its upload puts back any key a deploy
+linked while the prune ran.
 
 | Situation | Every file (pages, `_astro`, media, copies, llms, sitemaps, robots.txt) | Beacon `/_v` | Retired addresses | Clips |
 |---|---|---|---|---|
@@ -269,7 +280,7 @@ answers 404, where docs.jmrp.io answered the 404 directly. Both 404s carry no
 | `lib/clip-store.mjs` | The clip host's bucket through R2's S3 API: Signature Version 4 on `node:crypto`, HeadObject, the conditional PutObject, the listing and the delete, with errors that name a key, a status and an S3 code and nothing else |
 | `scripts/upload-clips.mjs` | The deploy's upload of every staged clip the bucket lacks, under its content-addressed name, never overwriting a key; `--check` only reads, and exits 1 when a clip is missing or differs |
 | `scripts/check-clip-host.mjs` | The deploy's check, after the upload, that every staged clip answers at the clip host's address, a 206 with its staged size |
-| `scripts/prune-clip-host.mjs` | The keys no lock of the last 180 days and no open pull request names, deleted by hand (a dry run unless `--apply`) |
+| `scripts/prune-clip-host.mjs` | The keys no lock of the last 180 days, no open pull request and not the live `clip-keys.json` names, deleted by hand (a dry run unless `--apply`) |
 | `lib/quota.mjs`, `scripts/check-quota.mjs` | The daily Workers request count, read by hand |
 | `test/` | `node --test`, no network: every check on small trees made to fail it, the Worker on fake bindings, the guard and the scripts on recorded API answers |
 
@@ -505,7 +516,7 @@ job `deploy-site` of every run, or revert the commit on main; clear it
 
 | What | How |
 |---|---|
-| A deploy | With `SITE_DEPLOY_HOLD` set (above), `pnpm exec wrangler rollback <version>` from this directory (its clips are still in the bucket: no key is overwritten, and the prune keeps every key a lock of the last 180 days names) (the account comes from `wrangler.jsonc`), or delete the Custom Domain (phonometry.dev goes offline, nothing else changes). The guard leaves a rollback alone below the threshold; at the threshold it still rolls it to assets only, so set its `MODE` to `on` (or delete it) first to keep a version with code live whatever the count |
+| A deploy | With `SITE_DEPLOY_HOLD` set (above), `pnpm exec wrangler rollback <version>` from this directory (its clips are still in the bucket: no key is overwritten, and the prune keeps every key a lock of the last 180 days, and the live version's `clip-keys.json`, names; a version older than the window may have lost keys, so put such a build back with a dispatch of Site deploy and its `docs.yml` run instead, whose upload writes them again while the artifact lasts) (the account comes from `wrangler.jsonc`), or delete the Custom Domain (phonometry.dev goes offline, nothing else changes). The guard leaves a rollback alone below the threshold; at the threshold it still rolls it to assets only, so set its `MODE` to `on` (or delete it) first to keep a version with code live whatever the count |
 | Zone rules | With `SITE_DEPLOY_HOLD` set (above), PUT the `rules` of the file `apply-rules.mjs --apply` saved (each deploy keeps it as the artifact `zone-rules-before-<run id>`) |
 | Zone records and settings | delete the records it reports as created; set each value back from the file it saved |
 | The beacon | `node scripts/quota-switch.mjs --mode off`, or `pnpm exec wrangler versions deploy <assets-only version>@100`; the guard does not switch it back (only `--mode on`, or a deploy by hand, does) |

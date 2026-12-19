@@ -7,10 +7,11 @@ import { dirname, join } from 'node:path';
 import { afterEach, describe, test } from 'node:test';
 
 import { twinExclusions } from '../lib/twins.mjs';
+import { runsWorker } from '../lib/worker-paths.mjs';
 import { beaconScript } from '../lib/beacon.mjs';
 import { DEFAULT_SITE, SITE_TARGETS, mediaOrigins } from '../../src/data/site.mjs';
 import { blobId, clipName } from '../../src/lib/clip-name.mjs';
-import { CANONICAL_ORIGIN, MAX_FILE_BYTES, MAX_FILES, SERVED_ORIGIN, clipLinkProblems, clipNameProblems, workerPathProblems, beaconProblems, slashRuleProblems, buildOrigin, indexableBuild, withBeacon, exclusionProblems, listTree, mediaPolicyProblems, noTwinPages, publicProblems, servedPages, stage, treeProblems } from '../lib/staging.mjs';
+import { CANONICAL_ORIGIN, CLIP_KEYS_FILE, MAX_FILE_BYTES, MAX_FILES, SERVED_ORIGIN, clipLinkProblems, clipNameProblems, workerPathProblems, beaconProblems, slashRuleProblems, buildOrigin, indexableBuild, withBeacon, exclusionProblems, listTree, mediaPolicyProblems, noTwinPages, publicProblems, servedPages, stage, treeProblems } from '../lib/staging.mjs';
 
 // The site as it is served: at the root of phonometry.dev, its clips on the
 // clip host of site-targets.json.
@@ -182,7 +183,7 @@ describe('stage', () => {
 		assert.ok(existsSync(join(out, 'signals', 'index.html')));
 		assert.equal(readFileSync(join(out, '404.html'), 'utf8'), 'not found');
 		assert.equal(readFileSync(join(out, 'robots.txt'), 'utf8'), 'Sitemap: https://phonometry.dev/sitemap-index.xml\n');
-		assert.equal(report.files, Object.keys(good()).length);
+		assert.equal(report.files, Object.keys(good()).length + 1, 'the record of the clips is one more file');
 		assert.match(readFileSync(join(out, '_headers'), 'utf8'), /^\/\*\n {2}X-Robots-Tag: noindex/);
 		assert.equal(readFileSync(join(out, '_redirects'), 'utf8'), '/about/ /signals/ 301\n/about /signals/ 301\n/about/index.md /signals/index.md 301\n');
 		assert.equal(readFileSync(join(out, '.assetsignore'), 'utf8'), '.*\n!/.well-known/\n');
@@ -246,6 +247,32 @@ describe('stage', () => {
 		assert.deepEqual(publicProblems(listTree(whole), publicFiles), []);
 	});
 
+	test('writes the clips the build stages beside the pages, where the live version serves them to the prune', () => {
+		// A build put back by a dispatch or by `wrangler rollback` links keys
+		// no lock of main may name: the prune reads this file from the live
+		// version and keeps every key it names.
+		const one = clipName('anim_a', blobId(Buffer.from('one')).slice(0, 16));
+		const two = clipName('anim_b', blobId(Buffer.from('two')).slice(0, 16));
+		const clips = { [`media/${two}`]: 'two', [`media/${one}`]: 'one', 'media/anim_a_poster.webp': 'p' };
+		const out = join(tree({}), 'stage');
+		const report = stage({ from: tree({ ...good(), ...clips }), out, prefix, origin: ORIGIN, pairs, exclusions, indexable: false });
+		assert.equal(report.problems.length, 0, report.problems.join('\n'));
+		assert.equal(readFileSync(join(out, CLIP_KEYS_FILE), 'utf8'), `${JSON.stringify({ clips: [one, two] })}\n`);
+		assert.equal(report.files, Object.keys(good()).length + 3 + 1);
+		assert.equal(runsWorker(`/${CLIP_KEYS_FILE}`), false, 'Static Assets serves it, with the version, at no invocation');
+		const base = '/docs';
+		const under = join(tree({}), 'stage');
+		const moved = pairs.map(({ from: old, to }) => ({ from: `${base}${old}`, to: `${base}${to}` }));
+		stage({ from: tree({ ...good(), 'index.html': home(ORIGIN, base) }), out: under, prefix: base, origin: ORIGIN, pairs: moved, exclusions: twinExclusions(base), indexable: false });
+		assert.equal(readFileSync(join(under, 'docs', CLIP_KEYS_FILE), 'utf8'), '{"clips":[]}\n');
+		assert.equal(existsSync(join(under, CLIP_KEYS_FILE)), false);
+	});
+
+	test('a build that holds a file under the name of the record of the clips is refused', () => {
+		const report = stage({ from: tree({ ...good(), [CLIP_KEYS_FILE]: '{"clips":[]}' }), out: join(tree({}), 's'), prefix, origin: ORIGIN, pairs, exclusions, indexable: false, checkOnly: true });
+		assert.deepEqual(report.problems, [`the build holds ${CLIP_KEYS_FILE}, the name the stage writes its clips under`]);
+	});
+
 	test('an existing output directory is refused rather than mixed into', () => {
 		const out = tree({ 'stale.html': 'x' });
 		assert.throws(() => stage({ from: tree(good()), out, prefix, origin: ORIGIN, pairs, exclusions, indexable: false }), /already exists/);
@@ -278,7 +305,10 @@ describe('the beacon in the staged copy', () => {
 		stage({ from, out, prefix, origin: ORIGIN, pairs, exclusions, indexable: false });
 		const source = hashes(from);
 		const staged = hashes(out);
-		for (const name of ['_headers', '_redirects', '.assetsignore']) delete staged[name];
+		for (const name of ['_headers', '_redirects', '.assetsignore', CLIP_KEYS_FILE]) {
+			assert.ok(name in staged, name);
+			delete staged[name];
+		}
 		assert.deepEqual(staged, source);
 	});
 
@@ -405,12 +435,40 @@ describe('the clips a build stages', () => {
 			'signals/index.html': '<video src="https://example.org/media/demo.webm"><video src="//example.org/media/other.webm">',
 			'signals/index.md': `[clip](${CLIP_HOST}/${missingKey}) [held](${CLIP_HOST}/${named}) [moved](https://docs.jmrp.io/phonometry/media/anim_w.webm)`,
 			'llms.txt': `- https://phonometry.dev/base/media/anim_v.webm#t=3\n- https://[host]/media/x.webm\n- https://phonometry.dev/media/${named}?v=1`,
+			// The zone rule reads the host and the path, never the scheme: each of these reaches the clip host.
+			'es/index.md': [
+				'http://media.phonometry.dev/anim_s1.webm',
+				'HTTPS://media.phonometry.dev/anim_s2.webm',
+				'//media.phonometry.dev/anim_s3.webm',
+				'http://phonometry.dev/media/anim_s4.webm',
+				'//phonometry.dev/media/anim_s5.webm',
+				'http://docs.jmrp.io/phonometry/media/anim_s6.webm',
+				'http://example.org/media/anim_s7.webm',
+			].join('\n'),
 		});
 		assert.deepEqual(clipLinkProblems(root, listTree(root)), [
+			'es/index.md links /media/anim_s1.webm, which the build does not hold',
+			'es/index.md links /media/anim_s2.webm, which the build does not hold',
+			'es/index.md links /media/anim_s3.webm, which the build does not hold',
+			'es/index.md links /media/anim_s4.webm, which the build does not hold',
+			'es/index.md links /media/anim_s5.webm, which the build does not hold',
+			'es/index.md links /media/anim_s6.webm, which the build does not hold',
 			'llms.txt links /media/anim_v.webm, which the build does not hold',
 			'signals/index.md links /media/anim_w.webm, which the build does not hold',
 			`signals/index.md links /media/${missingKey}, which the build does not hold`,
 		]);
+	});
+
+	test('a page with a long data URI beside a missing clip is read in linear time, and the clip still reported', () => {
+		// A data URI of 0xff bytes is `/` in base64: the link pattern alone
+		// went back over every slash, quadratic in the run's length.
+		const uri = `data:image/bmp;base64,${Buffer.alloc(30000, 0xff).toString('base64')}`;
+		const root = tree({ ...good(), 'signals/index.html': `<img src="${uri}"><video src="/media/anim_gone.webm">` });
+		const start = performance.now();
+		const problems = clipLinkProblems(root, listTree(root));
+		const took = performance.now() - start;
+		assert.deepEqual(problems, ['signals/index.html links /media/anim_gone.webm, which the build does not hold']);
+		assert.ok(took < 200, `${took.toFixed(0)} ms to read one page of ${uri.length} characters`);
 	});
 
 	test('stage refuses a build with an unhashed clip', () => {

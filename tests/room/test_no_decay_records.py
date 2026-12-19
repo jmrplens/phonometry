@@ -1344,6 +1344,27 @@ def test_a_weaker_later_sound_keeps_the_first_decay(
     assert float(result.edt[0]) == pytest.approx(0.3, rel=0.10)
 
 
+def test_a_band_read_up_to_its_t1_can_end_short_of_its_early_decay_time() -> None:
+    """The 200 Hz one-third octave of the weaker burst, 0.7 s on, 80 dB down.
+
+    Read forward, the band meets its background before the record sounds
+    again, and is read up to the t1 of ISO 3382-1:2009, 5.3.3: its curve is
+    truncated 19.99 dB down, 0.01 dB short of the 20 dB an early decay
+    time, which ends 10 dB down, keeps clear of, so none is read. Kept 10 dB
+    clear of what it holds from where the record sounds again, as before
+    that rule, it was truncated 20.03 dB down and read 0.597 s, flagged
+    valid, twice the T = 0.3 s of the response; the time-reversed curve
+    still reads it.
+    """
+    x = with_floor(response_then_burst(-20.0, 0.7), -80.0)
+    forward, _ = analysed(x, THIRDS, decay_filtering="forward")
+    assert -20.0 < float(forward.truncation_level[6]) < -19.98
+    assert math.isnan(forward.edt[6])
+    backward, _ = analysed(x, THIRDS, decay_filtering="time_reversed")
+    assert bool(backward.edt_valid[6])
+    np.testing.assert_allclose(backward.edt[6], 0.597, atol=5e-4)
+
+
 def direct_gap_tail(gap_s: float) -> np.ndarray:
     """A 3 ms direct sound, ``gap_s`` at the background, then a tail of T = 0.8 s."""
     n = round(0.003 * FS)
@@ -3106,6 +3127,78 @@ def test_a_band_that_two_clicks_hold_over_its_decay_reads_no_t20() -> None:
         assert math.isnan(result.t20[1])
         others = [0, 2, 3, 4, 5]
         np.testing.assert_allclose(result.t20[others], clean.t20[others], rtol=1e-6)
+
+
+def sweep_measurement(distortion_db: float | None) -> np.ndarray:
+    """T = 1 s measured with an exponential sweep through a distorting system.
+
+    The sweep runs 4 s from 20 Hz to 20 kHz through a memoryless system with
+    second-order distortion ``distortion_db`` and third-order distortion
+    6 dB under it, then through the room; it is deconvolved by the inverse
+    sweep and laid over a floor 90 dB under its peak. The harmonics of the
+    sweep's last second fold over 24 kHz into a falling sweep, which the
+    inverse sweep spreads after the direct sound.
+    """
+    t60, seconds = 1.0, 4.0
+    room_samples = round((1.8 * t60 + 0.3) * FS)
+    h = white(room_samples, 1.0, 3) * np.exp(-A60 * np.arange(room_samples) / FS / t60)
+    h[0] = 30.0
+    time = np.arange(round(seconds * FS)) / FS
+    rate = seconds / math.log(1000.0)
+    sweep = np.sin(2.0 * np.pi * 20.0 * rate * (np.exp(time / rate) - 1.0))
+    sweep *= np.minimum(1.0, np.minimum(time / 0.05, (seconds - time) / 0.05))
+    distorted = sweep.copy()
+    if distortion_db is not None:
+        distorted += 2.0 * 10.0 ** (distortion_db / 20.0) * sweep**2
+        distorted += 4.0 * 10.0 ** ((distortion_db - 6.0) / 20.0) * sweep**3
+    measured = signal.fftconvolve(distorted, h)
+    ir = signal.fftconvolve(measured, sweep[::-1] * np.exp(-time / rate))
+    peak = int(np.argmax(np.abs(ir)))
+    ir = ir[peak - round((rate * math.log(4.0) + 0.1) * FS) : peak + room_samples]
+    x = np.concatenate([np.zeros(PRE), ir / np.max(np.abs(ir))])
+    return x + white(x.size, 1e-9, 12)
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_the_folded_harmonics_of_a_sweep_sound_again_in_their_bands(
+    decay_filtering: str,
+) -> None:
+    """A sweep measured through 20 dB of distortion: two one-third octaves sound again.
+
+    The harmonics folded over half the sample rate rise in the 1 kHz and
+    1.6 kHz one-third octaves 25 dB and more over the lowest level the band
+    has fallen to, 1.6 s and 1.3 s after the direct sound, before the band
+    meets its floor: the record holds a later sound there, which no decay
+    time is read near. The analysis before the rule of
+    ``test_a_band_that_sounds_again_before_its_background_reads_no_decay_time``
+    read T30 1.054 s and 1.028 s there under either filtering, flagged valid.
+    With 30 dB of distortion no band sounds again; with none, the four
+    one-third octaves from 800 Hz to 1.6 kHz read T30 within 5 % of 1 s, and
+    with 20 dB the T20 of each band reads within 1 % of what it reads with
+    none.
+    """
+    thirds = ((800.0, 1600.0), 3)
+    clean, quiet = analysed(
+        sweep_measurement(None), thirds, decay_filtering=decay_filtering
+    )
+    assert not said(quiet, BAND_RESOUNDS), quiet
+    assert all(clean.t30_valid)
+    np.testing.assert_allclose(clean.t30, 1.0, rtol=0.05)
+    _, light = analysed(
+        sweep_measurement(-30.0), thirds, decay_filtering=decay_filtering
+    )
+    assert not said(light, BAND_RESOUNDS), light
+    result, advisories = analysed(
+        sweep_measurement(-20.0), thirds, decay_filtering=decay_filtering
+    )
+    named = sorted(
+        text.split(" Hz band")[0] for text in advisories if BAND_RESOUNDS in text
+    )
+    assert named == ["The 1.6k", "The 1k"], advisories
+    assert math.isnan(result.t30[1])
+    assert math.isnan(result.t30[3])
+    assert all(result.t20_valid)
+    np.testing.assert_allclose(result.t20, clean.t20, rtol=0.01)
 
 
 def corridor(order: int, floor_db: float) -> np.ndarray:

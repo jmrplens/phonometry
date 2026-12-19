@@ -1,0 +1,483 @@
+#  Copyright (c) 2026. Jose Manuel Requena Plens
+"""Room acoustic parameters of seven measured chapel responses against IRIS.
+
+Source: M. Zerwas and S. Kayku, "Room acoustic measurement and decay analysis
+data of the St. Nicholas Chapel, Aachen Cathedral", Zenodo, 2026, DOI
+10.5281/zenodo.23312556 (v1.2), CC BY 4.0; see ``tests/data/rir/stnicholas``.
+The authors measured the chapel (about 3050 m3, a decay near 4.5 s, coupled
+volumes) per ISO 3382-1 with a dodecahedron and an exponential sweep, and
+published, per position and third octave, the parameters IRIS 3D computed
+from the omnidirectional (W) channel. ``expected.json`` transcribes them, cell
+by cell. ``tests/room/test_room_nikolauskapelle_oracle.py`` holds the room
+parameters of ``S1-Do_R1``; this module adds:
+
+- ``S1-Do_R2`` (3.8 m from source 1), whose T30 the library withholds in five
+  adjacent bands where IRIS reads a clean decay;
+- ``S1-Do_R17``, the far receiver (12.3 m), whose high bands carry a late
+  sound from 5 s on;
+- ``S2-Do_R6``, from the second source, in the apse, from the third
+  workbook;
+- ``S3-Do_R7``, ``S3-Do_R8`` and ``S3-Do_R11``, in the gallery, whose
+  direct sound the balustrade hides: their maxima come 125, 52 and 127 ms
+  after the response begins;
+- the lateral energy fractions JLF and JLFC of ``S1-Do_R1``, from its W and Y
+  channels;
+- the class of the nonlinearity ξ and of the curvature C of all seven,
+  against the 10 ‰ and 10 % of ISO 3382-2:2008, Annex B.
+
+The tolerances are one JND (``rir_records.JND``): ISO 3382-1:2009, Table A.1
+for EDT, C80, D50, Ts, JLF and JLFC; ISO 3382-2:2008, 4.3.4 and Annex A for
+T20 and T30 (5 % in third octaves, 2.5 % for a single number that stands for
+an octave); C50 borrows the 1 dB of C80, as Table A.1 has no line for it.
+The single numbers are those of ISO 3382-1:2009, Table 1, taken as the mean
+of the third octaves the depositors average to octaves: 400 to 1250 Hz for
+the 500 Hz and 1 kHz octaves, 100 to 1250 Hz for JLF and JLFC (125 Hz to
+1 kHz).
+
+The gallery positions are analysed from the onset IRIS uses: their distance
+to the source (``distance_iris_m``: 12.115, 18.883 and 13.528 m) over a speed
+of sound of 340.6 m/s. That speed was fitted, out of sample, on the 34
+positions of sources 1 and 2, where the library and IRIS find the same onset;
+the campaign's 14 °C would give about 339.7 m/s, and the deposit's README says
+IRIS overstates the distance in the gallery. From its own onset, which the
+hidden direct sound moves, the library reads C80 of ``S3-Do_R7`` within one
+JND in 15 bands of 18, C50 in 12; at ``S3-Do_R8`` it reads C50 up to 11.3
+JND and C80 up to 4.3 JND under the workbook, and within one JND from the
+IRIS onset (``test_r8_from_its_own_onset_misreads_the_clarity``). At
+``S3-Do_R11`` the two onsets agree.
+
+Cells held at an outer bound and not at one JND, each asserted to lie beyond
+one JND so the list cannot go stale:
+
+- the centre time below 320 Hz, by 1.0 to 4.6 JND under the workbook: the
+  delay of the workbook's band filter, which ``test_room_nikolauskapelle_oracle``
+  explains, grows as the band narrows. The bands from 100 to 200 Hz are held
+  at four JNDs, the others at three, and 100 Hz of ``S3-Do_R11`` (4.57 JND)
+  at five. At ``S2-Do_R6`` the same reaches 400 Hz (1.48 JND);
+- EDT at 100 Hz (1.07 JND) and T20 at 5 kHz (1.19 JND) of ``S1-Do_R17``;
+  EDT at 100 Hz (2.11), 200 Hz (2.62) and 5 kHz (1.26) of ``S1-Do_R2``; EDT
+  at 400 Hz (1.41) of ``S2-Do_R6``; T20 at 125 Hz (1.62) and 1 kHz (1.58) of
+  ``S3-Do_R11``, the two bands whose T30 the defect below holds;
+- JLFC at 250 Hz of ``S1-Do_R1`` (1.12 JND). Below 250 Hz the 75 ms window of
+  JLF holds a bandwidth-time product under 4, the limit ISO 3382-2:2008, 7.3
+  sets for a band to resolve what it measures, and those bands are held to
+  the unit interval and to the single number only.
+
+Two defects of the library's T30 show here, and each cell of them is a strict
+expected failure: when a change mends one, it fails, and this list is
+written again.
+
+- A T30 marked valid and far from IRIS, which the library's own ξ30 says is
+  no straight line: ``S1-Do_R17`` at 4 and 5 kHz reads 15.1 s and 20.0 s
+  against 1.99 s and 1.59 s (ξ30 574 ‰), where a late sound in the high
+  bands rises from -65 dB to -45 dB after 5 s and the fit reaches it;
+  ``S3-Do_R11`` at 125 Hz and 1 kHz reads 8.75 s and 8.14 s against 4.47 s
+  and 4.36 s (19.2 and 17.4 JND; ξ30 119 ‰ and 86 ‰, IRIS 3.7 ‰ and 1.0 ‰),
+  in the middle band of a 6 s record; ``S3-Do_R8`` at 200 Hz reads 7.03 s
+  against 4.48 s (11.4 JND; ξ30 70 ‰, IRIS 7.9 ‰).
+- A T30 withheld (NaN) where IRIS reads a clean decay, its ξ30 under 10 ‰:
+  ``S1-Do_R17`` at 800 Hz and 1.6 kHz; ``S1-Do_R2`` in the five adjacent
+  bands from 200 to 500 Hz (IRIS 4.82, 4.69, 4.81, 5.05 and 4.83 s, ξ30 at
+  most 4.0 ‰); ``S3-Do_R8`` at 125 Hz (4.53 s); ``S3-Do_R11`` at 500, 630 and
+  800 Hz (4.48, 4.45 and 4.41 s, ξ30 at most 1.8 ‰).
+"""
+
+from __future__ import annotations
+
+import functools
+import json
+import math
+from typing import Literal
+
+import numpy as np
+import oracle_data
+import pytest
+import rir_records
+
+from phonometry import room
+
+#: The lateral weightings of ``room.early_lateral_energy_fraction``.
+_Weighting = Literal["squared", "cosine"]
+
+_FOLDER = rir_records.RIR / "stnicholas"
+#: The tests share one measurement of the responses on one worker (rule T19).
+pytestmark = pytest.mark.xdist_group("rir-stnicholas")
+
+_EXPECTED = json.loads((_FOLDER / "expected.json").read_text(encoding="utf-8"))
+_NPZ = oracle_data.DATA / "audio" / "nikolauskapelle" / "s1_do_r1_w.npz"
+
+#: The workbook's group of each quantity, and the factor to seconds or to a
+#: fraction.
+_GROUPS = {
+    "edt": ("EDT (s)", 1.0),
+    "t20": ("T20 (s)", 1.0),
+    "t30": ("T30 (s)", 1.0),
+    "c80": ("C80 (dB)", 1.0),
+    "c50": ("C50 (dB)", 1.0),
+    "d50": ("D50", 1.0),
+    "ts": ("Ts (ms)", 1e-3),
+}
+
+#: Speed of sound of the IRIS onset of the gallery positions, m/s (module
+#: docstring).
+_SPEED_OF_SOUND = 340.6
+
+#: The committed file of each position's W, and its channel in that file
+#: (``None`` for a file of one channel). ``S1-Do_R1`` reads its W from
+#: ``tests/data/audio/nikolauskapelle``.
+_FILES: dict[str, tuple[str, int | None]] = {
+    "S1-Do_R2": ("stnicholas/S1-Do_R2_W.wav", None),
+    "S1-Do_R17": ("stnicholas/S1-Do_R17_W.wav", None),
+    "S2-Do_R6": ("stnicholas/S2-Do_R6_W.wav", None),
+    "S3-Do_R7": ("stnicholas/S3-Do_R7_WY.wav", 0),
+    "S3-Do_R8": ("stnicholas/S3-Do_R8_W.wav", None),
+    "S3-Do_R11": ("stnicholas/S3-Do_R11_W.wav", None),
+}
+#: The positions read from the IRIS onset (module docstring).
+_GALLERY = ("S3-Do_R7", "S3-Do_R8", "S3-Do_R11")
+#: Every position of this module, and those whose bands it holds here.
+_POSITIONS = ("S1-Do_R1", *_FILES)
+_BANDED = tuple(_FILES)
+
+#: The outer bound, in JNDs, the wider one of the centre time from 100 to
+#: 200 Hz, and the cells held wider still (module docstring).
+_OUTER_JNDS = 3.0
+_OUTER_TS_LOW_JNDS = 4.0
+_TS_LOW_BANDS = (100, 125, 160, 200)
+_OUTER_CELLS = {("S3-Do_R11", "ts", 100): 5.0}
+
+#: Cells beyond one JND, by position and quantity (module docstring).
+_BEYOND_ONE_JND: dict[str, dict[str, tuple[int, ...]]] = {
+    "S1-Do_R2": {"edt": (100, 200, 5000), "ts": (100, 125, 200, 250)},
+    "S1-Do_R17": {"edt": (100,), "t20": (5000,), "ts": (125, 160, 200)},
+    "S2-Do_R6": {"edt": (400,), "ts": (100, 125, 200, 250, 400)},
+    "S3-Do_R7": {"ts": (100, 125, 160, 200, 315)},
+    "S3-Do_R8": {"ts": (100, 125, 160, 315)},
+    "S3-Do_R11": {"t20": (125, 1000), "ts": (100, 125, 200, 315)},
+}
+
+#: The T30 defects, by position (module docstring): a valid T30 far from the
+#: published one, and a T30 withheld where IRIS reads a clean decay.
+_T30_WRONG: dict[str, tuple[int, ...]] = {
+    "S1-Do_R17": (4000, 5000),
+    "S3-Do_R8": (200,),
+    "S3-Do_R11": (125, 1000),
+}
+_T30_LOST: dict[str, tuple[int, ...]] = {
+    "S1-Do_R2": (200, 250, 315, 400, 500),
+    "S1-Do_R17": (800, 1600),
+    "S3-Do_R8": (125,),
+    "S3-Do_R11": (500, 630, 800),
+}
+
+#: The single-number bands of ISO 3382-1:2009, Table 1, as third octaves.
+_SINGLE = (400, 500, 630, 800, 1000, 1250)
+_SINGLE_LATERAL = (100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250)
+
+#: The lateral fractions are read at one JND from this band (module docstring).
+_LATERAL_FROM = 250
+_LATERAL_BEYOND_ONE_JND = {"LF": (), "LFC": (250,)}
+
+#: The class thresholds of ISO 3382-2:2008, Annex B: ξ in permille, C in %.
+_XI_LIMIT = 10.0
+_CURVATURE_LIMIT = 10.0
+#: The bands where the library's class is not the published one: the T30
+#: defects, whose ξ30 and C flag a decay the library marks valid, and single
+#: bands where one of the two reads within 2 (‰ or %) of the limit.
+_CLASS_EXCEPTIONS: dict[str, dict[str, tuple[int, ...]]] = {
+    "S1-Do_R1": {},
+    "S1-Do_R2": {"nonlinearity_t20": (125,)},
+    "S1-Do_R17": {
+        "nonlinearity_t30": _T30_WRONG["S1-Do_R17"],
+        "curvature": _T30_WRONG["S1-Do_R17"],
+    },
+    "S2-Do_R6": {"nonlinearity_t20": (160,)},
+    "S3-Do_R7": {"curvature": (400,)},
+    "S3-Do_R8": {
+        "nonlinearity_t20": (250,),
+        "nonlinearity_t30": _T30_WRONG["S3-Do_R8"],
+        "curvature": _T30_WRONG["S3-Do_R8"],
+    },
+    "S3-Do_R11": {
+        "nonlinearity_t20": (100, 125),
+        "nonlinearity_t30": _T30_WRONG["S3-Do_R11"],
+        "curvature": _T30_WRONG["S3-Do_R11"],
+    },
+}
+
+
+def _published(position: str, quantity: str) -> np.ndarray:
+    """The workbook's values of ``quantity`` at ``position``, 100 Hz to 5 kHz."""
+    group, scale = _GROUPS.get(quantity, (quantity, 1.0))
+    cells = _EXPECTED[position][group]
+    return np.array(
+        [cells[str(band)]["value"] * scale for band in rir_records.BANDS], dtype=float
+    )
+
+
+def _class_published(position: str, group: str) -> np.ndarray:
+    cells = _EXPECTED[position][group]
+    return np.array([cells[str(band)]["value"] for band in rir_records.BANDS])
+
+
+@functools.cache
+def _w_r1() -> tuple[np.ndarray, float]:
+    with np.load(_NPZ) as stored:
+        return stored["w"].astype(np.float64), float(stored["fs"])
+
+
+@functools.cache
+def _w(position: str) -> tuple[np.ndarray, float]:
+    """The W channel of ``position`` and its sample rate."""
+    if position == "S1-Do_R1":
+        return _w_r1()
+    relative, channel = _FILES[position]
+    samples, fs = rir_records.read(relative)
+    return (samples if channel is None else samples[channel]), fs
+
+
+def _iris_onset(position: str) -> float:
+    """The onset IRIS uses, s: the distance it found over the fitted speed."""
+    return _EXPECTED[position]["distance_iris_m"]["value"] / _SPEED_OF_SOUND
+
+
+@functools.cache
+def _measured(position: str) -> tuple[room.RoomAcousticsResult, tuple[str, ...]]:
+    """The library's room parameters of ``position``, with its warning keys."""
+    ir, fs = _w(position)
+    onset = _iris_onset(position) if position in _GALLERY else None
+    result, keys = rir_records.room_measured(ir, fs, onset_time_s=onset)
+    return result, tuple(keys)
+
+
+def _outer(position: str, quantity: str, band: int) -> float:
+    if (position, quantity, band) in _OUTER_CELLS:
+        return _OUTER_CELLS[position, quantity, band]
+    if quantity == "ts" and band in _TS_LOW_BANDS:
+        return _OUTER_TS_LOW_JNDS
+    return _OUTER_JNDS
+
+
+@pytest.mark.parametrize("position", _POSITIONS)
+def test_the_responses_raise_no_advisory(position: str) -> None:
+    result, keys = _measured(position)
+    assert keys == ()
+    assert np.allclose(result.frequencies, rir_records.BANDS, rtol=0.06)
+
+
+@pytest.mark.parametrize("quantity", list(_GROUPS))
+@pytest.mark.parametrize("position", _BANDED)
+def test_each_band_within_one_jnd_but_the_cells_stated(
+    position: str, quantity: str
+) -> None:
+    result, _ = _measured(position)
+    deviation = rir_records.jnds(
+        quantity, getattr(result, quantity), _published(position, quantity)
+    )
+    beyond = _BEYOND_ONE_JND.get(position, {}).get(quantity, ())
+    skipped = (
+        _T30_WRONG.get(position, ()) + _T30_LOST.get(position, ())
+        if quantity == "t30"
+        else ()
+    )
+    for band, jnd in zip(rir_records.BANDS, deviation, strict=True):
+        if band in skipped:
+            continue
+        if band in beyond:
+            assert 1.0 < abs(jnd) <= _outer(position, quantity, band), (band, jnd)
+        else:
+            assert abs(jnd) <= 1.0, (band, jnd)
+
+
+@pytest.mark.parametrize("quantity", list(_GROUPS))
+@pytest.mark.parametrize("position", _POSITIONS)
+def test_the_single_numbers_within_one_jnd(position: str, quantity: str) -> None:
+    """The mean of the 500 Hz and 1 kHz octaves' third octaves.
+
+    T20 and T30 stand for an octave here and are held to 2.5 %. Where the
+    library withholds the T30 of one of those third octaves (module
+    docstring), the single number is NaN with it.
+    """
+    result, _ = _measured(position)
+    index = [rir_records.BANDS.index(band) for band in _SINGLE]
+    measured = float(np.mean(np.asarray(getattr(result, quantity))[index]))
+    if quantity == "t30" and set(_T30_LOST.get(position, ())) & set(_SINGLE):
+        assert math.isnan(measured)
+        return
+    published = float(np.mean(_published(position, quantity)[index]))
+    jnd = float(rir_records.jnds(quantity, measured, published))
+    if quantity in {"t20", "t30"}:
+        jnd *= 2.0
+    assert abs(jnd) <= 1.0, jnd
+
+
+@functools.cache
+def _lateral(weighting: _Weighting) -> np.ndarray:
+    w, fs = _w_r1()
+    y, _ = rir_records.read("stnicholas/S1-Do_R1_Y.wav")
+    # FuMa B-format records W 3 dB down: the omnidirectional response is √2 W.
+    result = room.early_lateral_energy_fraction(
+        math.sqrt(2.0) * w,
+        y,
+        fs,
+        weighting=weighting,
+        limits=rir_records.LIMITS,
+        fraction=3,
+    )
+    return np.asarray(result.energy_fraction, dtype=float)
+
+
+@pytest.mark.parametrize(("group", "weighting"), [("LF", "squared"), ("LFC", "cosine")])
+def test_the_lateral_fractions_of_r1_within_one_jnd(
+    group: str, weighting: _Weighting
+) -> None:
+    measured = _lateral(weighting)
+    published = _class_published("S1-Do_R1", group)
+    deviation = rir_records.jnds("energy_fraction", measured, published)
+    assert np.all((measured >= 0.0) & (measured <= 1.0))
+    for band, jnd in zip(rir_records.BANDS, deviation, strict=True):
+        if band < _LATERAL_FROM:
+            continue
+        if band in _LATERAL_BEYOND_ONE_JND[group]:
+            assert 1.0 < abs(jnd) <= _OUTER_JNDS, (band, jnd)
+        else:
+            assert abs(jnd) <= 1.0, (band, jnd)
+    index = [rir_records.BANDS.index(band) for band in _SINGLE_LATERAL]
+    single = rir_records.jnds(
+        "energy_fraction", np.mean(measured[index]), np.mean(published[index])
+    )
+    assert abs(float(single)) <= 1.0
+
+
+@pytest.mark.parametrize(
+    ("quantity", "group", "limit"),
+    [
+        ("nonlinearity_t20", "ξ T20 (‰)", _XI_LIMIT),
+        ("nonlinearity_t30", "ξ T30 (‰)", _XI_LIMIT),
+        ("curvature", "Curvature (%)", _CURVATURE_LIMIT),
+    ],
+)
+@pytest.mark.parametrize("position", _POSITIONS)
+def test_the_class_of_the_decay_shape_is_the_published_one(
+    position: str, quantity: str, group: str, limit: float
+) -> None:
+    """Above or below the limit of ISO 3382-2:2008, Annex B, as IRIS reads it.
+
+    The exceptions are the T30 defects, where the library's own ξ30 and C
+    flag the decay it marks valid, and the single bands
+    ``_CLASS_EXCEPTIONS`` names. Where the library withholds the T30, its ξ30
+    and C are NaN.
+    """
+    result, _ = _measured(position)
+    measured = np.asarray(getattr(result, quantity), dtype=float)
+    published = _class_published(position, group)
+    stated = _CLASS_EXCEPTIONS[position].get(quantity, ())
+    for band, ours, theirs in zip(rir_records.BANDS, measured, published, strict=True):
+        if not math.isfinite(ours):
+            assert band in _T30_LOST.get(position, ()), (quantity, band)
+            continue
+        agrees = (ours > limit) == (theirs > limit)
+        assert agrees != (band in stated), (band, ours, theirs)
+
+
+def _t30_deviation(position: str) -> np.ndarray:
+    result, _ = _measured(position)
+    return rir_records.jnds("t30", result.t30, _published(position, "t30"))
+
+
+@pytest.mark.parametrize(
+    "position",
+    [
+        pytest.param(
+            position,
+            marks=pytest.mark.xfail(
+                strict=True,
+                reason=(
+                    f"{position} T30 at {', '.join(map(str, bands))} Hz is marked "
+                    "valid far from IRIS (module docstring)"
+                ),
+            ),
+        )
+        for position, bands in _T30_WRONG.items()
+    ],
+)
+def test_the_valid_t30_within_one_jnd(position: str) -> None:
+    deviation = _t30_deviation(position)
+    for band in _T30_WRONG[position]:
+        assert abs(deviation[rir_records.BANDS.index(band)]) <= 1.0, band
+
+
+@pytest.mark.parametrize(
+    "position",
+    [
+        pytest.param(
+            position,
+            marks=pytest.mark.xfail(
+                strict=True,
+                reason=(
+                    f"{position} T30 at {', '.join(map(str, bands))} Hz comes out "
+                    "NaN where IRIS reads a clean decay (module docstring)"
+                ),
+            ),
+        )
+        for position, bands in _T30_LOST.items()
+    ],
+)
+def test_the_withheld_t30_within_one_jnd(position: str) -> None:
+    deviation = _t30_deviation(position)
+    for band in _T30_LOST[position]:
+        assert abs(deviation[rir_records.BANDS.index(band)]) <= 1.0, band
+
+
+@pytest.mark.parametrize("position", list(_T30_WRONG))
+def test_the_wrong_t30_is_marked_valid_and_flagged_by_its_own_shape(
+    position: str,
+) -> None:
+    """What the defect is today: a valid T30 that its own ξ30 says is no line.
+
+    Each cell reads more than half again the published value, where IRIS
+    reads a straight decay (ξ30 under 10 ‰).
+    """
+    result, _ = _measured(position)
+    published_xi = _class_published(position, "ξ T30 (‰)")
+    for band in _T30_WRONG[position]:
+        i = rir_records.BANDS.index(band)
+        assert result.t30[i] > 1.5 * _published(position, "t30")[i], band
+        assert bool(result.t30_valid[i]), band
+        assert result.nonlinearity_t30[i] > _XI_LIMIT, band
+        assert published_xi[i] < _XI_LIMIT, band
+
+
+@pytest.mark.parametrize("position", list(_T30_LOST))
+def test_the_lost_t30_is_a_clean_decay_in_the_workbook(position: str) -> None:
+    """What the other defect is today: NaN, invalid, where IRIS has ξ30 < 10 ‰."""
+    result, _ = _measured(position)
+    published = _published(position, "t30")
+    published_xi = _class_published(position, "ξ T30 (‰)")
+    for band in _T30_LOST[position]:
+        i = rir_records.BANDS.index(band)
+        assert math.isnan(result.t30[i]), band
+        assert not bool(result.t30_valid[i]), band
+        assert math.isfinite(published[i]), band
+        assert published_xi[i] < _XI_LIMIT, band
+
+
+def test_r8_from_its_own_onset_misreads_the_clarity() -> None:
+    """S3-Do_R8 from the library's onset: C50 off by more than three JNDs.
+
+    The balustrade hides the direct sound, and the library's onset (the first
+    sample within 20 dB of the maximum, ISO 3382-1:2009, A.3.4) comes before
+    the one IRIS takes from its distance; from the IRIS onset every band of
+    C50 is within one JND (``test_each_band_within_one_jnd_but_the_cells_stated``).
+    A change that finds the hidden direct sound flips this test.
+    """
+    ir, fs = _w("S3-Do_R8")
+    own, keys = rir_records.room_measured(ir, fs)
+    assert keys == []
+    deviation = rir_records.jnds("c50", own.c50, _published("S3-Do_R8", "c50"))
+    assert float(np.nanmax(np.abs(deviation))) > 3.0
+    assert np.count_nonzero(np.abs(deviation) > 3.0) >= 10
+    iris, _ = _measured("S3-Do_R8")
+    assert np.all(
+        np.abs(rir_records.jnds("c50", iris.c50, _published("S3-Do_R8", "c50"))) <= 1.0
+    )

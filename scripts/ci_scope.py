@@ -126,15 +126,22 @@ class Reach:
         with every module of :data:`MODULE_ROOTS` it imports.
     :param tests: the test files and directories the job runs; every module of
         :data:`MODULE_ROOTS` they import reaches it, however deep.
+    :param excluded: files and directories under :attr:`paths` the job does
+        not read; a module the job runs or imports reaches it all the same.
     """
 
     paths: tuple[str, ...] = ()
     modules: tuple[str, ...] = ()
     tests: tuple[str, ...] = ()
+    excluded: tuple[str, ...] = ()
 
 
 #: The jobs that can skip, keyed as python-app.yml keys them; ``tests-legs``
 #: stands for the cells of the test matrix beside :data:`DOCS_LEG`.
+#: The measured room impulse responses of tests/data/rir: the suite reads
+#: them, and no figure, fiche or page does (tests/test_ci_scope.py holds that).
+RIR_DATA = "tests/data/rir/"
+
 JOBS: dict[str, Reach] = {
     "tests-legs": Reach(paths=SUITE),
     "tests-perf": Reach(paths=SUITE),
@@ -144,6 +151,7 @@ JOBS: dict[str, Reach] = {
     "figures": Reach(
         paths=(".github/images/", "tests/data/", "assets.lock", "engine-digests.json"),
         modules=FIGURE_SCRIPTS,
+        excluded=(RIR_DATA,),
     ),
     # The fiche gate reads the pages for the fiches they embed, and each fiche
     # prints the address of its page.
@@ -155,6 +163,7 @@ JOBS: dict[str, Reach] = {
             "tests/data/",
         ),
         modules=("generate_reports", "check_reports"),
+        excluded=(RIR_DATA,),
     ),
     # The examples run against the test data some guides load.
     "doc-snippets": Reach(
@@ -168,6 +177,7 @@ JOBS: dict[str, Reach] = {
             "tests/data/",
         ),
         modules=("check_doc_snippets",),
+        excluded=(RIR_DATA,),
     ),
     "built-package": Reach(
         paths=(*PACKAGE, "tests/pyodide/"),
@@ -384,11 +394,24 @@ def reached(paths: Sequence[str]) -> dict[str, list[str]] | None:
     """
     if every_job_because(paths) is not None:
         return None
-    patterns = job_patterns()
     return {
-        job: [path for path in paths if any(matches(path, p) for p in own)]
-        for job, own in patterns.items()
+        job: [path for path in paths if reaches(path, job)] for job in job_patterns()
     }
+
+
+def reaches(path: str, job: str) -> bool:
+    """Whether a change to *path* reaches *job*.
+
+    A path the job's :attr:`Reach.excluded` names reaches it only as one of
+    the modules it runs or imports.
+    """
+    reach = JOBS[job]
+    if not any(matches(path, pattern) for pattern in job_patterns()[job]):
+        return False
+    if not any(matches(path, pattern) for pattern in reach.excluded):
+        return True
+    modules = job_patterns()[job][len(reach.paths) :]
+    return path in modules
 
 
 def jobs_to_skip(paths: Sequence[str]) -> list[str]:

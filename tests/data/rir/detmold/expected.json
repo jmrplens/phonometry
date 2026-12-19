@@ -1,0 +1,241 @@
+{
+ "file": "KH_C1S1R1_RevC1.wav",
+ "workbook": "StageParameters.xlsx",
+ "sheet": "KHoriginalR1",
+ "T20 (s)": {
+  "32": {
+   "value": 2.1612655321757,
+   "cell": "KHoriginalR1!C2"
+  },
+  "40": {
+   "value": 1.90971763928731,
+   "cell": "KHoriginalR1!C3"
+  },
+  "50": {
+   "value": 1.69187964995702,
+   "cell": "KHoriginalR1!C4"
+  },
+  "63": {
+   "value": 1.49300593137741,
+   "cell": "KHoriginalR1!C5"
+  },
+  "80": {
+   "value": 1.25869143009186,
+   "cell": "KHoriginalR1!C6"
+  },
+  "100": {
+   "value": 1.49891020854314,
+   "cell": "KHoriginalR1!C7"
+  },
+  "125": {
+   "value": 1.57822612921397,
+   "cell": "KHoriginalR1!C8"
+  },
+  "155": {
+   "value": 1.4938107530276,
+   "cell": "KHoriginalR1!C9"
+  },
+  "200": {
+   "value": 1.25522122780482,
+   "cell": "KHoriginalR1!C10"
+  },
+  "250": {
+   "value": 1.13844468196233,
+   "cell": "KHoriginalR1!C11"
+  },
+  "315": {
+   "value": 1.24927282333374,
+   "cell": "KHoriginalR1!C12"
+  },
+  "400": {
+   "value": 1.05051984389623,
+   "cell": "KHoriginalR1!C13"
+  },
+  "500": {
+   "value": 1.33989695707957,
+   "cell": "KHoriginalR1!C14"
+  },
+  "630": {
+   "value": 1.34339298804601,
+   "cell": "KHoriginalR1!C15"
+  },
+  "800": {
+   "value": 1.38960635662079,
+   "cell": "KHoriginalR1!C16"
+  },
+  "1000": {
+   "value": 1.34821254014969,
+   "cell": "KHoriginalR1!C17"
+  },
+  "1250": {
+   "value": 1.48412054777145,
+   "cell": "KHoriginalR1!C18"
+  },
+  "1600": {
+   "value": 1.43954682350159,
+   "cell": "KHoriginalR1!C19"
+  },
+  "2000": {
+   "value": 1.4745902021726,
+   "cell": "KHoriginalR1!C20"
+  },
+  "2500": {
+   "value": 1.41502741972605,
+   "cell": "KHoriginalR1!C21"
+  },
+  "3150": {
+   "value": 1.36939378579458,
+   "cell": "KHoriginalR1!C22"
+  },
+  "4000": {
+   "value": 1.28146783510844,
+   "cell": "KHoriginalR1!C23"
+  },
+  "5000": {
+   "value": 1.178193906943,
+   "cell": "KHoriginalR1!C24"
+  },
+  "6350": {
+   "value": 1.03703357776006,
+   "cell": "KHoriginalR1!C25"
+  },
+  "8000": {
+   "value": 0.840205182631811,
+   "cell": "KHoriginalR1!C26"
+  },
+  "10000": {
+   "value": 0.660898447036743,
+   "cell": "KHoriginalR1!C27"
+  },
+  "12500": {
+   "value": 0.536453187465668,
+   "cell": "KHoriginalR1!C28"
+  },
+  "16000": {
+   "value": 0.437007601062457,
+   "cell": "KHoriginalR1!C29"
+  },
+  "20000": {
+   "value": 0.364035308361053,
+   "cell": "KHoriginalR1!C30"
+  }
+ },
+ "T30 (s)": {
+  "32": {
+   "value": 2.56770280996958,
+   "cell": "KHoriginalR1!D2"
+  },
+  "40": {
+   "value": 1.60441489219666,
+   "cell": "KHoriginalR1!D3"
+  },
+  "50": {
+   "value": 2.22839852174123,
+   "cell": "KHoriginalR1!D4"
+  },
+  "63": {
+   "value": 1.68298999468486,
+   "cell": "KHoriginalR1!D5"
+  },
+  "80": {
+   "value": 1.58800508578618,
+   "cell": "KHoriginalR1!D6"
+  },
+  "100": {
+   "value": 1.68439547220866,
+   "cell": "KHoriginalR1!D7"
+  },
+  "125": {
+   "value": 1.76207296053569,
+   "cell": "KHoriginalR1!D8"
+  },
+  "155": {
+   "value": 1.6806427637736,
+   "cell": "KHoriginalR1!D9"
+  },
+  "200": {
+   "value": 1.40076128641764,
+   "cell": "KHoriginalR1!D10"
+  },
+  "250": {
+   "value": 1.46798853079478,
+   "cell": "KHoriginalR1!D11"
+  },
+  "315": {
+   "value": 1.29495278994242,
+   "cell": "KHoriginalR1!D12"
+  },
+  "400": {
+   "value": 1.35260432958603,
+   "cell": "KHoriginalR1!D13"
+  },
+  "500": {
+   "value": 1.4404668211937,
+   "cell": "KHoriginalR1!D14"
+  },
+  "630": {
+   "value": 1.49851099650065,
+   "cell": "KHoriginalR1!D15"
+  },
+  "800": {
+   "value": 1.47898248831431,
+   "cell": "KHoriginalR1!D16"
+  },
+  "1000": {
+   "value": 1.48203698794047,
+   "cell": "KHoriginalR1!D17"
+  },
+  "1250": {
+   "value": 1.53566171725591,
+   "cell": "KHoriginalR1!D18"
+  },
+  "1600": {
+   "value": 1.48444813489914,
+   "cell": "KHoriginalR1!D19"
+  },
+  "2000": {
+   "value": 1.47343923648198,
+   "cell": "KHoriginalR1!D20"
+  },
+  "2500": {
+   "value": 1.39656410614649,
+   "cell": "KHoriginalR1!D21"
+  },
+  "3150": {
+   "value": 1.35756174723307,
+   "cell": "KHoriginalR1!D22"
+  },
+  "4000": {
+   "value": 1.26596357425054,
+   "cell": "KHoriginalR1!D23"
+  },
+  "5000": {
+   "value": 1.1631578207016,
+   "cell": "KHoriginalR1!D24"
+  },
+  "6350": {
+   "value": 1.01699747641881,
+   "cell": "KHoriginalR1!D25"
+  },
+  "8000": {
+   "value": 0.832399070262909,
+   "cell": "KHoriginalR1!D26"
+  },
+  "10000": {
+   "value": 0.667588919401169,
+   "cell": "KHoriginalR1!D27"
+  },
+  "12500": {
+   "value": 0.52081044514974,
+   "cell": "KHoriginalR1!D28"
+  },
+  "16000": {
+   "value": 0.39839165409406,
+   "cell": "KHoriginalR1!D29"
+  },
+  "20000": {
+   "value": 0.337770223617554,
+   "cell": "KHoriginalR1!D30"
+  }
+ }
+}

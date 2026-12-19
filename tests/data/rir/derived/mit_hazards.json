@@ -1,0 +1,50 @@
+{
+ "h023_Bedroom_9txts.wav": {
+  "frames": 8445,
+  "fs": 32000.0,
+  "onset_s": 0.005344,
+  "peak_after_onset_s": 9.4e-05,
+  "tail_level_db": -98.61,
+  "tail_mean_sigma": 10.363
+ },
+ "h057_Outside_SuburbanDriveway_3txts.wav": {
+  "frames": 5828,
+  "fs": 32000.0,
+  "onset_s": 0.000594,
+  "peak_after_onset_s": 0.00625,
+  "tail_level_db": -70.73,
+  "tail_mean_sigma": 20.6
+ },
+ "h108_MITCampus_ComputerRoom_1txts.wav": {
+  "frames": 17002,
+  "fs": 32000.0,
+  "onset_s": 0.000562,
+  "peak_after_onset_s": 0.003,
+  "tail_level_db": -84.56,
+  "tail_mean_sigma": -0.609
+ },
+ "h136_SamdwichShop_1txts.wav": {
+  "frames": 14950,
+  "fs": 32000.0,
+  "onset_s": 0.000562,
+  "peak_after_onset_s": 0.004156,
+  "tail_level_db": -76.15,
+  "tail_mean_sigma": -9.483
+ },
+ "h213_SubwayStation_CentralSquareCambridge_1txts.wav": {
+  "frames": 59797,
+  "fs": 32000.0,
+  "onset_s": 0.000594,
+  "peak_after_onset_s": 0.025844,
+  "tail_level_db": -126.46,
+  "tail_mean_sigma": -0.128
+ },
+ "h227_Outside_ParkingLot_1txts.wav": {
+  "frames": 3031,
+  "fs": 32000.0,
+  "onset_s": 0.002875,
+  "peak_after_onset_s": 9.4e-05,
+  "tail_level_db": -91.3,
+  "tail_mean_sigma": 0.124
+ }
+}

@@ -1,0 +1,106 @@
+# OpenAIR: four spaces of the University of York's library
+
+Measured impulse responses of four spaces of the OpenAIR library, included
+in this repository **for validation** as regression records and a
+consistency check of `impulse_response`. They are test data, not part of
+the `phonometry` package, and this repository's MIT licence does **not**
+cover them: CC BY 4.0 does, as below. The general rules for committed
+oracle data are in `tests/data/README.md`; this collection's place among
+the others is in `tests/data/rir/README.md`.
+
+## What this folder contains
+
+| File | Kind | Consumed by |
+| :--- | :--- | :--- |
+| `theatre41/Sweep_20_to_20000_48000.wav` | byte-identical copy of `ESS_20_20000/` | `tests/room/test_rir_consistency.py` |
+| `theatre41/houseCenter02_W.wav` | bit-exact extract: channel W (index 0) of `Room_Sweeps/theatre41_bformat_houseCenter02.wav` | `tests/room/test_rir_consistency.py` |
+| `theatre41/C02_W.wav` | bit-exact extract: channel W (index 0) of `Individual_IR_Takes/theatre41_C02_bformatIR_48k.wav` | `tests/room/test_rir_consistency.py`; `tests/data/rir/snapshots.json` |
+| `terrys-factory-warehouse/terrys_warehouse_omni.wav` | byte-identical copy of `mono/` | `tests/room/test_rir_consistency.py` (a strict expected failure); regression record awaiting its snapshot |
+| `creswell-crags/6_r_pinholemouth_s_pinholepath.wav` | byte-identical copy of `b-format/` | `tests/room/test_rir_consistency.py`; regression record awaiting its snapshot |
+| `pl001/PL001F2_W.wav` | bit-exact extract: channel W (index 0) of `PL001-bformat/IR_EigenmikePL001F2_processed_Bformat.wav` | regression record awaiting its snapshot |
+| `LICENSE.md` | notice | CC BY 4.0, space by space |
+
+Theatre@41 gives the exponential sweep the space was measured with (20 Hz
+to 20 kHz over 15.2 s, 24-bit), the W channel of a raw take of that sweep in
+the room, and the W channel of the authors' impulse response of the same
+take: the suite deconvolves the take and holds the result to the authors'.
+Terry's Factory Warehouse is 22.7 s whose decay runs into a plateau of
+noise and then a fade; Creswell Crags (96 kHz, 16-bit, four channels, five
+single full-scale samples) and P/L/001 are faded while the decay goes on.
+
+## Source and authorship
+
+OpenAIR states the licence of each space at the foot of its page, today
+CC BY 4.0 for all four, and asks for the attribution on its "Attribute this
+work to:" line; each page names its measurement team, credited below as the
+page gives it. Theatre@41 and P/L/001 have been CC BY 4.0 since the first
+archived capture of their page (tier A: an extract may be committed); Terry's
+Factory Warehouse and Creswell Crags were relicensed to CC BY 4.0 from CC
+BY-SA 3.0 (tier B: whole files only, byte for byte). The library's site is
+offline; the files are served from `webfiles.york.ac.uk/OPENAIR/IRs/` and
+the licence of each page is read from the Internet Archive.
+
+Attribution: **"Impulse responses of Theatre@41 (York), Terry's Factory
+Warehouse, Creswell Crags and P/L/001 (Physics, University of York), from
+the OpenAIR library (www.openairlib.net), Audiolab, University of York;
+Theatre@41 measured by Michael Jordan, Nathaniel Dee and Seán McMillan (the
+archive's README: George McMillan); Creswell Crags measured by Francis
+Stevens and Joe Rees-Jones; P/L/001 measured by Richie Cully, Frank Stevens
+and Sinuo Feng; Terry's Factory Warehouse attributed to Audiolab,
+University of York, Dr. Damian T. Murphy; licensed CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/). Changes: the W channel of
+three B-format files extracted bit-exactly and repackaged; the other files
+unmodified."**
+
+| Space | Page | Licence read on | Tier |
+| :--- | :--- | :--- | :--- |
+| Theatre@41, York | `?page_id=1543` | <https://web.archive.org/web/20260311190302/https://www.openair.hosted.york.ac.uk/?page_id=1543> | A |
+| Terry's Factory Warehouse | `?page_id=735` | <https://web.archive.org/web/20260331080517/https://www.openair.hosted.york.ac.uk/?page_id=735> | B |
+| Creswell Crags | `?page_id=441` | <https://web.archive.org/web/20260610185704/https://www.openair.hosted.york.ac.uk/?page_id=441> | B |
+| P/L/001 Physics, University of York | `?page_id=1361` | <https://web.archive.org/web/20260419212643/https://www.openair.hosted.york.ac.uk/?page_id=1361> | A |
+
+- Licence: CC BY 4.0, <https://creativecommons.org/licenses/by/4.0/>.
+- Retrieved 2026-12-17; licences read 2026-12-18.
+
+## Purpose and scope of use
+
+None of these spaces publishes room parameters to hold the library to. The
+suite deconvolves the Theatre@41 take and compares it with the authors'
+response, and freezes or checks the others for the hazards they carry.
+**This repository's MIT licence does not cover these files**; CC BY 4.0
+does. Deliberately excluded: every other channel and space, and three
+spaces whose licence does not allow committing them (the Dixon Studio
+Theatre, the Usina del Arte, the Live Room of the Physics and Electronic
+Engineering buildings: `tests/data/rir/openair-local/README.md`).
+
+## Getting the full set
+
+- Publisher: the University of York, `https://webfiles.york.ac.uk/OPENAIR/IRs/<space>/`.
+- Licence: CC BY 4.0, space by space as above.
+- Files: one archive per space (Theatre@41 398 MB, Terry's Factory
+  Warehouse 19 MB, Creswell Crags 8 MB, P/L/001 37 MB), of which the
+  recordings above are kept.
+- Where it goes: `tests/data-local/openair/`.
+- Download and check: `python -I tests/data/rir/openair/fetch.py`.
+- Rebuild this folder from it, or check it: `python -I
+  tests/data/rir/openair/make_extract.py [--check]`.
+
+| File in `tests/data-local/openair/` | SHA-256 |
+| :--- | :--- |
+| `extracted/PL001/PL001-UoY/PL001-UoY/PL001-bformat/IR_EigenmikePL001F2_processed_Bformat.wav` | `4f2d04ddf1048133b0c1abcea5ec669ce58ac16a35e6aa44c7e6667055f8e758` |
+| `extracted/Theatre41/Theatre41/ESS_20_20000/Sweep_20_to_20000_48000.wav` | `1a96a05839865532b2d5ec7dd2e81bda943f1d70d0eefde17a7fa64925983bc9` |
+| `extracted/Theatre41/Theatre41/Individual_IR_Takes/theatre41_C02_bformatIR_48k.wav` | `a42ab7497c651b0a9187ff5b733e0d5ed0f529f2dfe47643ce4ab569f0f17646` |
+| `extracted/Theatre41/Theatre41/Room_Sweeps/theatre41_bformat_houseCenter02.wav` | `3379d674e1352a62f91f6bf030bb5347e9fecf52ace6c2c7f4f53cd1b29a1d28` |
+| `extracted/creswell-crags/creswell-crags/creswell-crags/b-format/6_r_pinholemouth_s_pinholepath.wav` | `cf7fd03bd2f2d62c93453930bcbfb5d3d2815e3bc224921a31cff2852f4af676` |
+| `extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/mono/terrys_warehouse_omni.wav` | `2c0f61619e8a66ffa526f6b27bf76773e5896fe43d7408c413abf3a6f7b42cf0` |
+
+## Removal policy
+
+If you are an author or rights holder of one of these spaces and consider
+that this redistribution exceeds the intended use, please open an issue or
+contact the maintainer (see `CITATION.cff`) and the files will be removed
+promptly, together with the checks that read them, their records in
+`tests/rir_records.py` (`RECORDS` and `AWAITING`) and their snapshot in
+`snapshots.json`, their rows in `FORMATS` of
+`tests/room/test_rir_hazards.py` (which lists every committed WAV) and a
+rerun of `python -I tests/data/rir/rirdata.py manifest`.

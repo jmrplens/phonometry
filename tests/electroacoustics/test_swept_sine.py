@@ -24,6 +24,7 @@ mpl.use("Agg")
 import matplotlib.pyplot as plt
 import numpy as np
 import pytest
+from scipy.signal import fftconvolve
 
 import phonometry as ph
 
@@ -59,6 +60,617 @@ def _analyze(
 
 def _at(freqs: np.ndarray, values: np.ndarray, f: float) -> complex:
     return complex(values[int(np.argmin(np.abs(freqs - f)))])
+
+
+# ---------------------------------------------------------------------------
+# The record starts with the excitation
+# ---------------------------------------------------------------------------
+
+#: The sweep of the checks on the start of the record, 20 Hz to 20 kHz in 2 s:
+#: its windows hold 4096 samples, 42.7 ms to either side of each arrival.
+_START_BAND = (20.0, 20000.0)
+_START_SECONDS = 2.0
+#: y = x + 0.01 x^2 has |H2| = 0.005 and H1 = 1, a THD of 0.5 %.
+_START_THD = 0.005
+
+
+def _start_sweep(method: str) -> np.ndarray:
+    generate = (
+        ph.room.sweep_signal
+        if method == "farina"
+        else ph.electroacoustics.synchronized_sweep_signal
+    )
+    return generate(FS, *_START_BAND, _START_SECONDS)
+
+
+def _start_result(
+    record: np.ndarray, method: str
+) -> ph.electroacoustics.SweptSineDistortionResult:
+    return ph.electroacoustics.swept_sine_distortion(
+        record,
+        FS,
+        f1=_START_BAND[0],
+        f2=_START_BAND[1],
+        duration_s=_START_SECONDS,
+        method=method,
+        n_harmonics=3,
+    )
+
+
+_METHODS = pytest.mark.parametrize("method", ["synchronized", "farina"])
+
+
+def _squared(sweep: np.ndarray) -> np.ndarray:
+    """``x + 0.01 x^2`` with a second of silence after it."""
+    return np.concatenate([sweep + 0.01 * sweep**2, np.zeros(FS)])
+
+
+@_METHODS
+@pytest.mark.parametrize("latency_s", [0.0, 0.010, 0.020])
+def test_a_delay_inside_the_window_keeps_the_thd(method: str, latency_s: float) -> None:
+    """An acoustic path of up to a quarter of a window reads the closed form."""
+    silence = np.zeros(round(latency_s * FS))
+    record = np.concatenate([silence, _squared(_start_sweep(method))])
+    res = _start_result(record, method)
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1000.0).real
+    assert thd == pytest.approx(_START_THD, abs=2e-4)
+
+
+@_METHODS
+def test_a_delay_past_a_quarter_of_the_window_is_advised(method: str) -> None:
+    """A path of 40 ms leaves each order 2.7 ms after the arrival.
+
+    A memoryless system has nothing after it, and the THD stays the closed
+    form; what a response holds later is lost, and the warning says so.
+    """
+    silence = np.zeros(round(0.040 * FS))
+    record = np.concatenate([silence, _squared(_start_sweep(method))])
+    with pytest.warns(
+        ph.electroacoustics.SweptSineWarning,
+        match=r"starts 0\.040 s after .* each window keeps 0\.003 s",
+    ):
+        res = _start_result(record, method)
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1000.0).real
+    assert thd == pytest.approx(_START_THD, abs=2e-4)
+
+
+@_METHODS
+def test_a_response_cut_by_its_delay_is_advised(method: str) -> None:
+    """A 3 ms response 2016 samples late keeps 0.7 ms in each window.
+
+    ``H1`` loses most of its tail, and the THD moves with no refusal: the
+    warning is what tells the caller.
+    """
+    n = np.arange(round(0.003 * FS))
+    response = np.where(n == 0, 1.0, 0.3 * np.exp(-n / 30.0))
+    record = np.concatenate(
+        [np.zeros(2016), np.convolve(_squared(_start_sweep(method)), response)]
+    )
+    with pytest.warns(
+        ph.electroacoustics.SweptSineWarning,
+        match=r"starts 0\.042 s after the first sample of 'recorded': each "
+        r"window keeps 0\.001 s of it, and what comes later is left out",
+    ):
+        _start_result(record, method)
+
+
+@_METHODS
+@pytest.mark.parametrize("latency_s", [0.080, 0.200, 0.500])
+def test_silence_before_the_sweep_is_refused(method: str, latency_s: float) -> None:
+    """Read off the wrong windows, 0.5 % came out as 27.6 % (Farina, 0.5 s).
+
+    0.200 s puts the linear response where the third window looks, and the
+    Farina THD came out at 0.37 %, a figure nothing gave away as wrong.
+    """
+    silence = np.zeros(round(latency_s * FS))
+    record = np.concatenate([silence, _squared(_start_sweep(method))])
+    with pytest.raises(
+        ValueError, match=r"linear response starts 0\.\d+ s .*'recorded'"
+    ):
+        _start_result(record, method)
+
+
+@_METHODS
+@pytest.mark.parametrize("cut_s", [0.050, 0.300])
+def test_a_record_that_misses_the_start_of_the_sweep_is_refused(
+    method: str, cut_s: float
+) -> None:
+    record = _squared(_start_sweep(method))[round(cut_s * FS) :]
+    with pytest.raises(
+        ValueError, match=r"linear response starts -0\.\d+ s .*'recorded'"
+    ):
+        _start_result(record, method)
+
+
+def test_a_sweep_of_the_other_method_names_its_generator() -> None:
+    """A Farina sweep read as a synchronized one starts 72 ms early."""
+    record = _squared(_start_sweep("farina"))
+    with pytest.raises(
+        ValueError,
+        match=r"starts -0\.07\d s .* electroacoustics\.synchronized_sweep_signal "
+        r"for 'synchronized'",
+    ):
+        _start_result(record, "synchronized")
+
+
+@_METHODS
+def test_a_reflection_stronger_than_the_direct_sound_is_no_delay(method: str) -> None:
+    """The peak lies 62 ms behind the direct sound, outside the window.
+
+    The start of the response is the direct sound, which is in place.
+    """
+    record = _squared(_start_sweep(method))
+    reflection = round(0.062 * FS)
+    mixed = 0.4 * record
+    mixed[reflection:] += record[:-reflection]
+    res = _start_result(mixed, method)
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1000.0).real
+    assert thd == pytest.approx(_START_THD, abs=5e-4)
+
+
+def _reflected(
+    sweep: np.ndarray, reflection_s: float, direct: float = 0.4
+) -> np.ndarray:
+    """A direct sound of ``direct`` and a reflection of 1.0, ``reflection_s`` later."""
+    record = _squared(sweep)
+    reflection = round(reflection_s * FS)
+    mixed = direct * record
+    mixed[reflection:] += record[:-reflection]
+    return mixed
+
+
+@_METHODS
+def test_a_stronger_reflection_past_the_second_order_is_refused(method: str) -> None:
+    """A reflection 0.3 s after the direct sound, past the advance of ``H2``.
+
+    Before that reflection the window of ``H1`` may hold its harmonic images,
+    which nothing tells from the direct sound, so the start is read at the
+    reflection and the record is refused. The message gives the limit, the
+    advance of ``H2`` less half a window, and what moves it.
+    """
+    record = _reflected(_start_sweep(method), 0.3)
+    with pytest.raises(
+        ValueError,
+        match=r"starts 0\.300 s .* A reflection stronger than the direct sound "
+        r"is read as the start when it comes more than 0\.1[56]\d s after it: "
+        r"lengthen the sweep",
+    ):
+        _start_result(record, method)
+
+
+@_METHODS
+def test_a_longer_sweep_takes_the_stronger_reflection(method: str) -> None:
+    """At 4 s the advance of ``H2`` is 0.4 s, and the same reflection is no delay."""
+    generate = (
+        ph.room.sweep_signal
+        if method == "farina"
+        else ph.electroacoustics.synchronized_sweep_signal
+    )
+    sweep = generate(FS, *_START_BAND, 2.0 * _START_SECONDS)
+    res = ph.electroacoustics.swept_sine_distortion(
+        _reflected(sweep, 0.3),
+        FS,
+        f1=_START_BAND[0],
+        f2=_START_BAND[1],
+        duration_s=2.0 * _START_SECONDS,
+        method=method,
+    )
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1000.0).real
+    assert thd == pytest.approx(_START_THD, abs=5e-4)
+
+
+@_METHODS
+def test_a_shorter_window_takes_a_reflection_just_past_the_limit(method: str) -> None:
+    """At 0.19 s the reflection is past the limit of the default 4096 samples.
+
+    512 samples give up 1792 of the 2048 samples of that half window, 37 ms,
+    and the reflection is no delay.
+    """
+    record = _reflected(_start_sweep(method), 0.19)
+    with pytest.raises(ValueError, match=r"starts 0\.190 s"):
+        _start_result(record, method)
+    res = ph.electroacoustics.swept_sine_distortion(
+        record,
+        FS,
+        f1=_START_BAND[0],
+        f2=_START_BAND[1],
+        duration_s=_START_SECONDS,
+        method=method,
+        ir_length=512,
+    )
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1000.0).real
+    assert thd == pytest.approx(_START_THD, abs=5e-4)
+
+
+@_METHODS
+def test_a_reflection_20_db_above_the_direct_sound_past_half_a_window_is_refused(
+    method: str,
+) -> None:
+    """A direct sound of 0.05 under a reflection of 1.0, 0.1 s later.
+
+    The direct sound is more than 20 dB below the reflection, under the level
+    the start is read at, so the reflection is the start, well short of the
+    limit of the advance of ``H2``, and the message says why.
+    """
+    record = _reflected(_start_sweep(method), 0.1, direct=0.05)
+    with pytest.raises(
+        ValueError,
+        match=r"starts 0\.100 s .* So is a reflection more than 20 dB above the "
+        r"direct sound, once it comes more than 0\.043 s after it\.",
+    ):
+        _start_result(record, method)
+
+
+@_METHODS
+def test_a_reflection_20_db_above_the_direct_sound_within_half_a_window_is_a_delay(
+    method: str,
+) -> None:
+    """The same direct sound of 0.05 with its reflection 5 ms later.
+
+    The reflection is the start, 240 samples into the half window of 2048,
+    and is read as a delay of the record: the THD stays that of the system.
+    """
+    res = _start_result(_reflected(_start_sweep(method), 0.005, direct=0.05), method)
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1000.0).real
+    assert thd == pytest.approx(_START_THD, abs=5e-4)
+
+
+#: A sweep band one octave wide spreads each arrival before it, within 20 dB,
+#: by 128 samples at 48 kHz, where 20 Hz to 20 kHz spreads it by 3.
+_NARROW_BAND = (1000.0, 2000.0)
+
+
+def _narrow_record(band: tuple[float, float], method: str) -> np.ndarray:
+    """``x + 0.1 x^2`` for a 2 s sweep over ``band``, half a second of silence after."""
+    generate = (
+        ph.room.sweep_signal
+        if method == "farina"
+        else ph.electroacoustics.synchronized_sweep_signal
+    )
+    sweep = generate(FS, *band, 2.0)
+    return np.concatenate([sweep + 0.1 * sweep**2, np.zeros(FS // 2)])
+
+
+def _narrow_result(
+    record: np.ndarray, band: tuple[float, float], method: str, ir_length: int
+) -> ph.electroacoustics.SweptSineDistortionResult:
+    return ph.electroacoustics.swept_sine_distortion(
+        record,
+        FS,
+        f1=band[0],
+        f2=band[1],
+        duration_s=2.0,
+        method=method,
+        n_harmonics=2,
+        ir_length=ir_length,
+    )
+
+
+@_METHODS
+def test_a_narrow_band_delay_past_half_a_window_is_refused(method: str) -> None:
+    """A 1 kHz to 2.5 kHz sweep 306 samples late, past half a window of 512.
+
+    The band spreads the delayed direct sound back to within half a window of
+    the first sample, but the start is read at the arrival the spread comes
+    from, and the record is refused.
+    """
+    band = (1000.0, 2500.0)
+    record = np.concatenate([np.zeros(306), _narrow_record(band, method)])
+    with pytest.raises(ValueError, match=r"linear response starts 0\.006 s"):
+        _narrow_result(record, band, method, 512)
+
+
+def test_a_narrow_band_record_in_a_short_window_is_refused_with_its_reason() -> None:
+    """The octave sweep in place, read with a window of 128 samples.
+
+    Half that window is shorter than the 128 samples the band spreads the
+    direct sound before it, so its start cannot be told from an earlier
+    arrival: the record is refused, and the message names the band and the
+    window that resolves it.
+    """
+    record = _narrow_record(_NARROW_BAND, "synchronized")
+    with pytest.raises(
+        ValueError,
+        match=r"band from 1000 Hz to 2000 Hz spreads each arrival 0\.003 s before "
+        r"it within 20 dB, .* pass an 'ir_length' of at least 276",
+    ):
+        _narrow_result(record, _NARROW_BAND, "synchronized", 128)
+
+
+def test_a_narrow_band_record_in_a_window_past_its_spread_is_read() -> None:
+    """The same record at the 276 samples the refusal names is read."""
+    record = _narrow_record(_NARROW_BAND, "synchronized")
+    res = _narrow_result(record, _NARROW_BAND, "synchronized", 276)
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1300.0)
+    assert abs(thd) == pytest.approx(0.05, abs=5e-3)
+
+
+@pytest.mark.parametrize("ir_length", [128, 256])
+def test_a_narrow_band_delay_in_a_short_window_is_refused_with_its_reason(
+    ir_length: int,
+) -> None:
+    """The octave sweep 128 samples late, in a window too short for its spread.
+
+    The band spreads the delayed direct sound back to the first sample, so
+    the start read there is the ringing of the arrival, not an arrival: the
+    start is moved to the arrival, and the record is refused with the window
+    that resolves it, not read with every order off its window.
+    """
+    record = np.concatenate(
+        [np.zeros(128), _narrow_record(_NARROW_BAND, "synchronized")]
+    )
+    with pytest.raises(
+        ValueError,
+        match=r"linear response starts 0\.003 s .* band from 1000 Hz to 2000 Hz "
+        r"spreads each arrival 0\.003 s before it within 20 dB, .* pass an "
+        r"'ir_length' of at least 276",
+    ):
+        _narrow_result(record, _NARROW_BAND, "synchronized", ir_length)
+
+
+def test_a_narrow_band_delay_past_a_quarter_of_a_short_window_is_warned() -> None:
+    """The octave sweep 100 samples late, read with a window of 256 samples."""
+    record = np.concatenate(
+        [np.zeros(100), _narrow_record(_NARROW_BAND, "synchronized")]
+    )
+    with pytest.warns(ph.electroacoustics.SweptSineWarning, match=r"starts 0\.002 s"):
+        _narrow_result(record, _NARROW_BAND, "synchronized", 256)
+
+
+def test_a_narrow_band_delay_in_a_short_window_is_read_where_it_fits() -> None:
+    """The octave sweep 32 samples late, read with a window of 256 samples."""
+    record = np.concatenate(
+        [np.zeros(32), _narrow_record(_NARROW_BAND, "synchronized")]
+    )
+    res = _narrow_result(record, _NARROW_BAND, "synchronized", 256)
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1300.0)
+    assert abs(thd) == pytest.approx(0.05, abs=5e-3)
+
+
+def _narrow_record_under_a_reflection() -> np.ndarray:
+    """The octave record 32 samples late, and twice it 384 samples late."""
+    sweep = _narrow_record(_NARROW_BAND, "synchronized")
+    record = np.zeros(sweep.size + 384)
+    record[32 : 32 + sweep.size] += sweep
+    record[384 : 384 + sweep.size] += 2.0 * sweep
+    return record
+
+
+def test_a_narrow_band_direct_sound_under_a_stronger_reflection_is_refused() -> None:
+    """The direct sound in a window of 256 samples, a reflection twice it later.
+
+    The reflection sets the 20 dB level, and the ringing of the direct sound
+    reaches it a few samples before the direct sound, not the spread of the
+    band before it, so in this window the start cannot be told from the
+    ringing of a delayed arrival. The record is refused with the window that
+    reads it.
+    """
+    record = _narrow_record_under_a_reflection()
+    with pytest.raises(ValueError, match=r"at least 276"):
+        _narrow_result(record, _NARROW_BAND, "synchronized", 256)
+
+
+def test_a_narrow_band_direct_sound_under_a_stronger_reflection_is_read() -> None:
+    """The same record at the 276 samples the refusal names is read, unwarned.
+
+    The THD is taken at the centre of the octave, 1414 Hz, where the ringing
+    of the reflection outside the window of ``H1`` moves it least.
+    """
+    res = _narrow_result(
+        _narrow_record_under_a_reflection(), _NARROW_BAND, "synchronized", 276
+    )
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1414.0)
+    assert abs(thd) == pytest.approx(0.05, abs=5e-3)
+
+
+def test_a_narrow_band_record_cut_under_a_stronger_reflection_is_refused() -> None:
+    """A direct sound of 0.3 cut 276 samples into the octave sweep.
+
+    It arrives 276 samples before the first sample, and a reflection of 1.0
+    on the first sample. The start is read at the direct sound, past half a
+    window of 512, and the record is refused, not read with the ringing of
+    the cut direct sound taken for ``H2``.
+    """
+    sweep = _narrow_record(_NARROW_BAND, "synchronized")
+    cut = 276
+    record = np.zeros(sweep.size)
+    record[: sweep.size - cut] += 0.3 * sweep[cut:]
+    record += sweep
+    with pytest.raises(ValueError, match=r"linear response starts -0\.00\d s"):
+        _narrow_result(record, _NARROW_BAND, "synchronized", 512)
+
+
+@_METHODS
+@pytest.mark.parametrize("cubic", [1.0, 1.2])
+def test_a_delay_onto_an_order_above_n_harmonics_is_refused(
+    method: str, cubic: float
+) -> None:
+    """``x + c x^3`` delayed by its third-order advance, read with two orders.
+
+    ``H3`` sits at sample 0 within 20 dB of ``H1`` though order 3 is not
+    separated: the direct sound one third-order advance later is its source,
+    and the record is refused, not read with ``H3`` taken for ``H1``.
+    """
+    sweep = _start_sweep(method)
+    advance = _start_result(_squared(sweep), method).delays[2]
+    silence = np.zeros(round(advance * FS))
+    record = np.concatenate([silence, sweep + cubic * sweep**3, np.zeros(FS)])
+    with pytest.raises(ValueError, match=r"linear response starts 0\.3\d+ s"):
+        ph.electroacoustics.swept_sine_distortion(
+            record,
+            FS,
+            f1=_START_BAND[0],
+            f2=_START_BAND[1],
+            duration_s=_START_SECONDS,
+            method=method,
+            n_harmonics=2,
+        )
+
+
+@_METHODS
+def test_a_delay_onto_a_higher_order_image_is_still_refused(method: str) -> None:
+    """``x + x^3`` delayed by its third-order advance puts ``H3`` at sample 0.
+
+    ``|H3| / |H1| = 0.25 / 1.75``, within 20 dB, sits where the direct sound
+    would, and the strongest arrival lies one third-order advance later: the
+    record is refused, not read with ``H3`` taken for ``H1``.
+    """
+    sweep = _start_sweep(method)
+    advance = _start_result(_squared(sweep), method).delays[2]
+    silence = np.zeros(round(advance * FS))
+    record = np.concatenate([silence, sweep + sweep**3, np.zeros(FS)])
+    with pytest.raises(ValueError, match=r"linear response starts 0\.3\d+ s"):
+        _start_result(record, method)
+
+
+@_METHODS
+def test_a_late_reflection_does_not_hide_a_delay_onto_the_second_order(
+    method: str,
+) -> None:
+    """``x + x^2`` delayed by its second-order advance, under a reflection.
+
+    The reflection, 0.3 s later and stronger, is the peak, past the advance of
+    ``H2``. ``H2`` of the delayed direct sound sits at sample 0, where the
+    direct sound would: the record is refused, not read with ``H2`` taken for
+    ``H1``.
+    """
+    sweep = _start_sweep(method)
+    advance = round(_start_result(_squared(sweep), method).delays[1] * FS)
+    reflection = round(0.3 * FS)
+    record = np.zeros(advance + reflection + sweep.size + FS)
+    record[advance : advance + sweep.size] += 0.8 * (sweep + sweep**2)
+    record[advance + reflection : advance + reflection + sweep.size] += sweep
+    with pytest.raises(ValueError, match=r"linear response starts 0\.\d+ s"):
+        _start_result(record, method)
+
+
+def test_a_direct_sound_on_a_reflection_image_is_refused_over_a_tail() -> None:
+    """A diffuse tail near an image of the reflection is not the direct sound.
+
+    With the Farina sweep the third-order image of a reflection at 14868
+    samples falls 400 samples before the direct sound; neither the direct
+    sound nor the tail after it is read as the start, and the record is
+    refused.
+    """
+    sweep = _start_sweep("farina")
+    rng = np.random.default_rng(3)
+    response = np.zeros(round(1.5 * FS))
+    response[0] = 0.4
+    response[14868] += 1.0
+    tail = np.arange(response.size - 240)
+    response[240:] += 0.05 * rng.standard_normal(tail.size) * 1000.0 ** (-tail / FS)
+    record = fftconvolve(sweep, response)
+    with pytest.raises(ValueError, match=r"linear response starts 0\.31\d s"):
+        _start_result(record, "farina")
+
+
+@_METHODS
+def test_a_weak_image_before_a_strong_one_is_not_the_start(method: str) -> None:
+    """Two images share the window of ``H1``, and neither is the direct sound.
+
+    ``H2`` of a first arrival lies 1000 samples after the first sample, and
+    ``H3`` of a second, weaker one 1500 samples before it. The record, late
+    by the second-order advance and 1000 samples, is refused, not read with
+    either image taken for ``H1``.
+    """
+    sweep = _start_sweep(method)
+    delays = _start_result(_squared(sweep), method).delays
+    first = 1000 + round(delays[1] * FS)
+    second = -1500 + round(delays[2] * FS)
+    strongest = first + round(0.35 * FS)
+    record = np.zeros(strongest + sweep.size + FS)
+    record[first : first + sweep.size] += 0.5 * (sweep + sweep**2)
+    record[second : second + sweep.size] += 0.065 * (sweep + 2.0 * sweep**3)
+    record[strongest : strongest + sweep.size] += sweep
+    with pytest.raises(ValueError, match=r"linear response starts 0\.5\d+ s"):
+        _start_result(record, method)
+
+
+@_METHODS
+def test_an_order_above_the_fundamental_under_a_reflection_is_refused(
+    method: str,
+) -> None:
+    """``x + 3 x^2`` delayed by its second-order advance, under a reflection.
+
+    ``|H2| = 1.5`` puts at sample 0 an image stronger than the direct sound it
+    comes from, one second-order advance later, and the reflection 0.3 s after
+    that is the peak. The direct sound is within 20 dB of that image, which is
+    refused as the start.
+    """
+    sweep = _start_sweep(method)
+    advance = round(_start_result(_squared(sweep), method).delays[1] * FS)
+    reflection = advance + round(0.3 * FS)
+    record = np.zeros(reflection + sweep.size + FS)
+    record[advance : advance + sweep.size] += 0.3 * (sweep + 3.0 * sweep**2)
+    record[reflection : reflection + sweep.size] += 2.0 * sweep
+    with pytest.raises(ValueError, match=r"linear response starts 0\.5\d+ s"):
+        _start_result(record, method)
+
+
+@_METHODS
+@pytest.mark.parametrize("order", [2, 3])
+def test_a_record_cut_into_the_sweep_is_refused_under_a_reflection(
+    method: str, order: int
+) -> None:
+    """The record starts one advance of ``order`` into the sweep.
+
+    The direct sound then sits where that order is read, a reflection one
+    advance later lands on the first sample, and a stronger one 0.26 s after
+    the first sample is the peak. The record is refused, not read with the
+    direct sound taken for a harmonic.
+    """
+    sweep = _start_sweep(method)
+    response = sweep + 0.01 * sweep**2
+    padded = np.concatenate([response, np.zeros(FS)])
+    advance = round(_start_result(padded, method).delays[order - 1] * FS)
+    record = np.zeros(sweep.size + FS)
+    record[: sweep.size - advance] += response[advance:]
+    record[: sweep.size] += 0.5 * response
+    record[12500 : 12500 + sweep.size] += 2.0 * response
+    with pytest.raises(ValueError, match=r"linear response starts 0\.26\d s"):
+        _start_result(record, method)
+
+
+@_METHODS
+def test_a_cut_record_is_refused_whatever_the_strongest_arrival_shows(
+    method: str,
+) -> None:
+    """A linear record cut by the second-order advance, under a reflection.
+
+    The direct sound, at 0.3 of the arrival on sample 0, sits where ``H2`` is
+    read, and an arrival one second-order advance before the strongest one
+    sits where the image of that order of the strongest arrival would be. The
+    record holds the same samples as a system whose ``H2`` is 0.3 of its
+    fundamental, so nothing tells that direct sound from an image: the start
+    is refused, not read with a 30 % distortion the system does not have.
+    """
+    sweep = _start_sweep(method)
+    padded = np.concatenate([sweep, np.zeros(FS)])
+    advance = round(_start_result(padded, method).delays[1] * FS)
+    record = np.zeros(sweep.size + FS)
+    record[: sweep.size - advance] += 0.3 * sweep[advance:]
+    record[: sweep.size] += sweep
+    record[12500 - advance : 12500 - advance + sweep.size] += 0.6 * sweep
+    record[12500 : 12500 + sweep.size] += 2.0 * sweep
+    with pytest.raises(ValueError, match=r"linear response starts 0\.26\d s"):
+        _start_result(record, method)
+
+
+@_METHODS
+def test_an_order_above_the_fundamental_is_no_delay(method: str) -> None:
+    """``x + 3 x^2`` has ``|H2| = 1.5``: the strongest arrival is order 2."""
+    sweep = _start_sweep(method)
+    record = np.concatenate([sweep + 3.0 * sweep**2, np.zeros(FS)])
+    res = _start_result(record, method)
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1000.0).real
+    assert thd == pytest.approx(1.5, abs=0.02)
+
+
+@_METHODS
+def test_a_silent_record_is_refused(method: str) -> None:
+    record = np.zeros(3 * FS)
+    with pytest.raises(ValueError, match=r"'recorded' is silent"):
+        _start_result(record, method)
 
 
 # ---------------------------------------------------------------------------

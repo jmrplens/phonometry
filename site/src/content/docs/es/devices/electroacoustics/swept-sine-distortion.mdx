@@ -131,6 +131,8 @@ res.distortion_ratios     # |Hn(n f)| / |H1(f)| por orden
 res.plot()                # magnitudes |Hn| + THD(f)
 ```
 
+<span id="11-como-se-reproduce-y-se-graba"></span>
+
 ### 1.1 Cómo se reproduce y se graba
 
 Una curva de THD(f) es una propiedad del dispositivo **a un solo nivel de
@@ -148,7 +150,7 @@ tiene un factor de cresta mucho más bajo que una ráfaga tonal, así que a igua
 amplitud de pico entrega más energía y exige más al dispositivo que un ensayo
 con tono al mismo nivel nominal.
 
-Hay cuatro cosas que fijar antes de la primera toma:
+Hay cinco cosas que fijar antes de la primera toma:
 
 ```python
 import numpy as np
@@ -179,6 +181,44 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
 - **La cola.** Graba el barrido *más* toda su caída, o las prellegadas armónicas
   se enrollan por la deconvolución circular hasta el final de la respuesta
   lineal.
+- **El comienzo.** Todas las llegadas se cuentan desde la primera muestra del
+  registro, así que esa muestra tiene que ser la primera del barrido. El
+  silencio o la latencia de reproducción que preceden al barrido sacan a cada
+  orden de su ventana: en un dispositivo con un 0,5 % de THD, medio segundo
+  daba un 27,6 %. Recorta el registro al comienzo del barrido, que da el canal
+  de bucle de la figura de abajo. La función rechaza un registro cuya respuesta
+  lineal empieza fuera de la ventana de $H_1$ y dice en qué instante empieza. El
+  camino acústico puede quedarse, hasta media ventana (`ir_length // 2`
+  muestras, hasta 85 ms a 48 kHz, para las 8192 muestras que la ventana por
+  defecto alcanza como mucho), pero se descuenta de la parte de la respuesta
+  que la ventana conserva después de la llegada. Pasado un cuarto de la
+  ventana, cuando queda menos de la mitad de esa parte, un `SweptSineWarning`
+  dice cuánto de la respuesta conserva cada ventana: una respuesta de 3 ms que
+  empieza 42 ms dentro de una ventana de 4096 muestras conserva 0,7 ms, y
+  $H_1$ y la THD cambian sin nada más que lo delate. Una reflexión más fuerte
+  que el sonido directo, en no más de 20 dB, deja el comienzo en el sonido
+  directo mientras llegue menos del adelanto de $H_2$, $L \ln 2$, menos media
+  ventana después de él:
+  para un barrido de 2 s de 20 Hz a 20 kHz leído con cinco órdenes, 0,179 s
+  con `"farina"` y 0,187 s con `"synchronized"`. Una reflexión más tardía se
+  lee como el comienzo y el registro se rechaza, porque antes de ella la
+  ventana de $H_1$ puede contener una imagen armónica de esa reflexión, que
+  nada distingue del sonido directo. Un barrido más largo retrasa ese límite
+  en $\ln 2 / \ln(f_2/f_1)$ por cada segundo añadido (0,1 s en esa banda, así
+  que un barrido de 4 s admite una reflexión a 0,3 s), y un `ir_length` más
+  corto lo retrasa en la media ventana que cede. Una reflexión que supere al
+  sonido directo en más de 20 dB es el comienzo llegue cuando llegue, porque el
+  sonido directo queda por debajo del nivel al que se lee: dentro de media
+  ventana se lee como un retardo del registro, y más allá la llamada se
+  rechaza. Una banda de barrido estrecha extiende cada llegada antes de ella
+  dentro de 20 dB, 128 muestras de 1 kHz a 2 kHz a 48 kHz: cuando media
+  ventana no supera esa extensión, un comienzo tan cerca de la primera muestra
+  no se distingue de una llegada anterior, y la llamada se rechaza con el
+  `ir_length` que lo resuelve. Un comienzo leído dentro de esa extensión se
+  lleva a la llegada de la que viene, así que un registro retrasado se
+  rechaza, o se avisa de él, por su retardo en vez de leerse como si
+  empezara en la primera muestra, y lo mismo ocurre con un sonido directo
+  seguido de una reflexión más fuerte.
 
 Hay dos modos de fallo silenciosos en vez de evidentes. El método supone que el
 sistema no cambia durante el barrido, así que un ventilador en marcha, una

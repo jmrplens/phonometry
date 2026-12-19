@@ -67,7 +67,7 @@ on, so the depth $(\max - \min)/(\max + \min)$ you can measure off the screen
 mean, which is the whole point: a sound level meter pointed at any frame of
 this clip reads the same number, and the index does not.
 
-**Video:** [Reverberation and noise taking apart a speech-rate envelope](https://raw.githubusercontent.com/jmrplens/phonometry-assets/41f59e827091f1995cbcc798b52ff56f41f60584/images/anim_modulation_transfer.webm): A fully modulated four-hertz intensity envelope is received through the one-kilohertz octave band of a room. As the reverberation time sweeps from 0.30 to 2.50 seconds the peaks fall and the valleys fill toward a mean line that never moves, and the measured modulation depth falls from 0.90 to 0.26; the modulation transfer curve beside it drops at every one of the fourteen modulation frequencies, the seven band modulation transfer indices fall with it and the speech transmission index walks from 0.84 down to 0.40. Then, at a fixed one-second reverberation time, the speech-to-noise ratio sweeps from 25 to 0 decibels: a shaded noise floor rises under the trace instead, the mean still does not move, and the depth falls again to 0.28 for a speech transmission index of 0.36.
+**Video:** [Reverberation and noise taking apart a speech-rate envelope](https://raw.githubusercontent.com/jmrplens/phonometry-assets/daa2373638f6045a8c9c49428caec44f011ff703/images/anim_modulation_transfer.webm): A fully modulated four-hertz intensity envelope is received through the one-kilohertz octave band of a room. As the reverberation time sweeps from 0.30 to 2.50 seconds the peaks fall and the valleys fill toward a mean line that never moves, and the measured modulation depth falls from 0.90 to 0.26; the modulation transfer curve beside it drops at every one of the fourteen modulation frequencies, the seven band modulation transfer indices fall with it and the speech transmission index walks from 0.84 down to 0.40. Then, at a fixed one-second reverberation time, the speech-to-noise ratio sweeps from 25 to 0 decibels: a shaded noise floor rises under the trace instead, the mean still does not move, and the depth falls again to 0.28 for a speech transmission index of 0.36.
 
 Two mechanisms, one quantity. Reverberation smears energy across the gaps, so the envelope shrinks about its mean; steady noise fills the gaps from below, so a floor rises under it. Neither changes the average level, and both destroy the contrast a listener segments syllables by.
 
@@ -102,7 +102,7 @@ MOD_FREQS = np.array([0.63, 0.80, 1.00, 1.25, 1.60, 2.00, 2.50,
 
 
 def decay(t60):
-    n = np.arange(int(2.5 * t60 * fs))
+    n = np.arange(int(max(1.6, 2.5 * t60) * fs))
     return rng.standard_normal(n.size) * np.exp(-6.9078 * n / fs / t60)
 
 
@@ -152,7 +152,7 @@ def analytic_sti(t60):
 
 measured = [speech.sti_from_impulse_response(decay(t), fs).sti
             for t in t60_points]
-print(np.round(measured, 3))     # [0.825 0.731 0.644 0.554 0.437 0.368 0.268]
+print(np.round(measured, 3))     # [0.834 0.732 0.642 0.549 0.435 0.371 0.276]
 
 fig, ax = plt.subplots(figsize=(10, 6))
 edges = [0.36, 0.40, 0.44, 0.48, 0.52, 0.56, 0.60, 0.64, 0.68, 0.72, 0.76]
@@ -228,7 +228,8 @@ from phonometry import speech
 
 fs = 48000
 # A measured room impulse response (synthesized decay so the example runs)
-ir = np.random.default_rng(0).standard_normal(fs) * np.exp(-6.9 * np.arange(fs) / fs / 0.5)
+t = np.arange(2 * fs) / fs
+ir = np.random.default_rng(0).standard_normal(t.size) * np.exp(-6.9 * t / 0.5)
 
 # Indirect method: from a measured room impulse response
 res = speech.sti_from_impulse_response(ir, fs, snr=25.0)
@@ -240,6 +241,33 @@ recording = test                       # in practice, the microphone signal afte
 res = speech.stipa(recording, fs)
 res.plot()   # per-band modulation transfer index (MTI) bars, STI + rating in the title
 ```
+
+**How long the impulse response has to be.** Clause 6.2 b) of IEC
+60268-16:2011 asks that it "shall be at least 1,6 s and not less than half of
+the reverberation time of the room", and clause 8.3 a) asks the same of a
+simulated one. The 1.6 s are one period of the slowest modulation, 0.63 Hz. A
+response cut while it still decays has lost the tail that fills the gaps of
+speech, so it reads high:
+
+```python
+# A hall with 2 s of reverberation, recorded whole and cut at 0.3 s.
+t = np.arange(3 * fs) / fs
+hall = np.random.default_rng(0).standard_normal(t.size) * np.exp(-6.9078 * t / 2.0)
+whole = speech.sti_from_impulse_response(hall, fs)
+cut = speech.sti_from_impulse_response(hall[: int(0.3 * fs)], fs)   # STIWarning
+print(f"{whole.sti:.3f} {cut.sti:.3f}")   # 0.437 0.502
+```
+
+`sti_from_impulse_response` gives a `speech.STIWarning` when the record is
+shorter than 1.6 s. If the response had already died out before the record
+ended, as it does outdoors or in a small damped room, the length does not
+matter and the value stands. Two things the function cannot see are yours to
+check. It does not know the reverberation time, so it does not check the half
+of it: with more than 3.2 s of reverberation, 1.6 s is not enough for the
+clause. And a response that was cut and then filled with zeros has the length
+and not the decay, so it gets no warning. The 2020 edition keeps both clauses
+in its table of contents, as 6.2 and 9.3, but their text was not available
+here, so the requirement is cited from the 2011 edition.
 
 **With an artificial head, keep the best ear.** The STI models listening with
 one ear. Clause 7.10 of IEC 60268-16:2011 says so and warns that the index may
@@ -300,8 +328,8 @@ from phonometry import speech
 # ratio: a synthesized exponential decay stands in for the measured IR.
 fs = 48000
 rng = np.random.default_rng(0)
-n = np.arange(fs)
-ir = rng.standard_normal(fs) * np.exp(-6.9078 * n / fs / 0.9)
+n = np.arange(2 * fs)
+ir = rng.standard_normal(n.size) * np.exp(-6.9078 * n / fs / 0.9)
 res = speech.sti_from_impulse_response(ir, fs, snr=15.0)
 print(round(res.sti, 3), res.rating)      # 0.584 E
 
@@ -395,6 +423,37 @@ and the filter-bank phase-distortion test with half-octave edge carriers
 level-dependent features disabled, as the bench prescribes. The 49 certified
 WAVs stay local (third-party data, not committed); CI re-derives the same
 signal constructions synthetically in the conformance suite.
+
+### STIPA(IR): the STIPA an impulse response predicts
+
+An impulse response also gives the index that the two modulation frequencies
+per band of STIPA would give, and IEC 60268-16:2020 (Annex B, B.1) gives it a
+name of its own: "If the indirect method is used to derive a STIPA result, it
+shall be referred to as STIPA(IR)". It is the `stipa_ir` of the result, read
+from the same response as `sti`, at the frequencies of Table B.1 (the 6.25 Hz
+of the 2 kHz band is not among the fourteen of the full method), and with the
+same corrections:
+
+```python
+res = speech.sti_from_impulse_response(hall, fs)
+print(f"STI = {res.sti:.3f}, STIPA(IR) = {res.stipa_ir:.3f}")   # STI = 0.437, STIPA(IR) = 0.441
+```
+
+Report it under that name and never as a STIPA. The same clause adds that it
+"is only useful to predict the deviation between STIPA and Full STI measurement
+results": to rate the hall from its impulse response, use `sti`. On the result
+of `stipa`, which is a STIPA measured with the signal, `stipa_ir` is `None`.
+
+A STIPA measured in the same room need not equal its STIPA(IR). The carriers
+of the test signal are half an octave wide (clause A.5.2), with half an octave
+of silence between one and the next, while the indirect method analyses whole
+octaves. The direct measurement therefore reads the decay of the middle half of
+each octave, and the two agree only where the decay does not change inside the
+octave. On synthetic responses with a single decay of 1.5 s they read 0.504 and
+0.498. Where the middle half octave of every band decays in 0.6 s and the rest
+in 3 s, the direct STIPA reads 0.65 and the STIPA(IR) 0.40. A real room lies
+much nearer the first case, and a difference of a few hundredths that repeats
+from one measurement to the next is this and not a fault of either.
 
 ### Reading the result: the Annex F bands
 
@@ -529,7 +588,7 @@ plt.show()
 
 | Parameter | Type | Units | Range / default | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `ir` / `x` | 1D array | any / Pa | non-empty | IR (indirect) or STIPA recording (direct) |
+| `ir` / `x` | 1D array | any / Pa | `ir` ≥ 1.6 s and half of $T$; `x` 15 s to 25 s | IR (indirect) or STIPA recording (direct) |
 | `fs` | int | Hz | > 0 | |
 | `snr` | float or 7-vector, optional | dB | default `None` | Adds steady-noise degradation |
 | `levels` | 7-vector, optional | dB SPL | default `None` | Enables auditory masking + reception threshold (Tables A.2/A.3) |
@@ -539,7 +598,8 @@ plt.show()
 Both return `STIResult`: `sti`, `mti` (7 bands), `mtf` (7×14 or 7×2),
 `band_levels` and `ambient_levels` (the two spectra the corrections used, and
 what section 3 reads to move the result to another condition), `rating`
-(Annex F letter `A+`…`U`).
+(Annex F letter `A+`…`U`) and `stipa_ir`, the STIPA(IR), which is `None` on a
+result of `stipa`.
 
 ### IEC 60268-16 report (`.report()`)
 
@@ -639,7 +699,8 @@ from phonometry import speech
 # 48 kHz stands in for the measured impulse response.
 fs = 48000
 rng = np.random.default_rng(0)
-ir = rng.standard_normal(fs) * np.exp(-6.9078 * np.arange(fs) / fs / 0.9)
+t = np.arange(2 * fs) / fs
+ir = rng.standard_normal(t.size) * np.exp(-6.9078 * t / 0.9)
 
 # The Ed.5 male speech spectrum of clause A.6.1 at 68 dB overall, and the
 # empty hall's own ventilation noise, both in dB SPL per octave band.
@@ -696,8 +757,8 @@ from phonometry import speech
 
 fs = 48000
 rng = np.random.default_rng(0)
-n = np.arange(fs)
-ir = rng.standard_normal(fs) * np.exp(-6.9078 * n / fs / 0.9)
+n = np.arange(2 * fs)
+ir = rng.standard_normal(n.size) * np.exp(-6.9078 * n / fs / 0.9)
 
 shape = np.array([-2.5, 0.5, 0.0, -6.0, -12.0, -18.0, -24.0])
 talker = shape - 10 * np.log10(np.sum(10 ** (shape / 10))) + 68.0
@@ -799,7 +860,8 @@ one. Neither of those is visible in the index.
 - **Covered.** IEC 60268-16:2020 (Edition 5) for the male speech option, the only one Edition
   5 keeps: the modulation transfer function and the m to STI mapping (clauses
   A.5.2 to A.5.6 of Edition 4), the full-STI indirect method from a measured impulse response
-  via `speech.sti_from_impulse_response()`, the direct STIPA method of Annex B
+  via `speech.sti_from_impulse_response()` and the STIPA(IR) it predicts
+  (`STIResult.stipa_ir`), the direct STIPA method of Annex B
   via `speech.stipa_signal()` and `speech.stipa()`, the Ed.5 male test-signal
   spectrum of clause A.6.1, the level-dependent auditory masking and reception
   threshold corrections of Tables A.2 and A.3 (`levels=` and `ambient=`), the
@@ -838,6 +900,6 @@ one. Neither of those is visible in the index.
 - **Houtgast, T., & Steeneken, H. J. M. (1985).** A review of the MTF concept in room acoustics and its use for estimating speech intelligibility in auditoria. *The Journal of the Acoustical Society of America*, *77*(3), 1069-1077. <https://doi.org/10.1121/1.392224>
   The modulation-transfer framework of section 1 and the m ↔ STI mapping the index is built on.
 - **International Electrotechnical Commission. (2011).** *Sound system equipment — Part 16: Objective rating of speech intelligibility by speech transmission index* (IEC 60268-16:2011).
-  The fourth edition, whose normative text the implementation is built on beside the fifth. The errata registry records three defects of its Annex M worked example, Table M.1. Clause 7.10 gives the best-ear rule for an artificial head.
+  The fourth edition, whose normative text the implementation is built on beside the fifth. The errata registry records three defects of its Annex M worked example, Table M.1. Clause 7.10 gives the best-ear rule for an artificial head, and clauses 6.2 b) and 8.3 a) the length an impulse response needs.
 - **International Electrotechnical Commission. (2020).** [*Sound system equipment — Part 16: Objective rating of speech intelligibility by speech transmission index*](https://webstore.iec.ch/en/publication/26771) (IEC 60268-16:2020 (Edition 5)).
   The modulation transfer function and the m ↔ STI mapping, the STIPA test signal and direct method, the indirect method from the impulse response, auditory masking and the reception threshold (Tables A.2/A.3), the revised male speech spectrum (clause A.6.1), the Annex F rating letters and the Annex M adjustment for occupancy noise and speech level. Edition 4's normative PDF is the base and every Ed. 5 change is source-attributed, the only numeric delta being the revised male speech spectrum of clause A.6.1.

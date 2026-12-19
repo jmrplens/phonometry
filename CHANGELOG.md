@@ -181,9 +181,39 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   as recorded: J_LF twice its value and J_LFC the square root of 2 times it
   in FuMa, three times and the square root of 3 times it in N3D, G 3.01 dB
   low from FuMa W and L_J 4.77 dB high from N3D dipoles.
+- **The STIPA(IR) of an impulse response.** `STIResult.stipa_ir` reads, from
+  the matrix `sti_from_impulse_response` returns, the index at the two
+  modulation frequencies per octave band of STIPA, under the name IEC
+  60268-16:2020, B.1 gives a STIPA derived by the indirect method. The
+  standard limits its use to predicting the deviation between STIPA and full
+  STI, so it stands beside `sti` in the result and has no function of its own;
+  on a result of `stipa` it is `None`. The 6.25 Hz of the 2 kHz band, which is
+  not among the fourteen frequencies of the full method, is read from the
+  response at its own frequency.
 
 ### Changed
 
+- **`sti_from_impulse_response` warns of a response shorter than 1.6 s.** IEC
+  60268-16:2011 (Edition 4), 6.2 b) and 8.3 a), asks for an impulse response
+  of at least 1.6 s and of no less than half of the reverberation time. A
+  response cut while it still decays reads high, 0.502 for 0.437 with a
+  reverberation time of 2 s cut at 0.3 s, and nothing said so. It now comes
+  with a `speech.STIWarning`, which does not matter if the response had
+  already died out before the end of the record. The half of the
+  reverberation time is for the caller to check, as the function does not know
+  it. No value changes.
+- **The documentation says what three functions leave to the caller.** `stoi`
+  compares its two signals sample by sample and does not align them: on noise
+  modulated at 4 Hz, a delay of 10 ms and nothing else takes 1.0 to 0.78, so
+  speech convolved with a room response is advanced to its direct sound
+  first. `impulse_response_delay` without a reference gives the strongest
+  arrival, which in a room may be a reflection, and its page shows how to find
+  the start of the direct sound, and when a click before the direct sound
+  moves that start before it and `onset_time_s` has to give it. The
+  spectral division of `impulse_response` leaves, at its default
+  `regularization`, the noise below the start of the sweep in the broadband
+  tail, 56 dB above the Farina filter in the example of its page, while the
+  octave bands agree.
 - **Every row of the conformance report says how wide its window is and
   why.** Each row prints the range its value has to fall in, the share of it
   the row spends, as a figure and as a bar, and its basis: half a unit of the
@@ -560,6 +590,40 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   at 80 dB.
   `tonality_ecma`, which shares the split, moves by less than 0.01 % on the
   same tone and on a 1 kHz tone in noise at 50 dB.
+- **`swept_sine_distortion` refuses a record that does not start with the
+  sweep.** Each distortion order is cut at a time counted from the first
+  sample of `recorded`, so silence or playback latency before the sweep, or a
+  record that misses its start, put every order outside its window and the
+  result meant nothing: 0.5 s of silence turned a THD of 0.5 % into 27.6 %
+  with `method="farina"` and 38.3 % with `"synchronized"`, with no warning. The
+  function now finds where the linear response starts and raises `ValueError`
+  with that time when it lies outside the window of H1. The acoustic path from
+  the source to the microphone may stay in the record, up to half a window,
+  but it is taken off what each window keeps after the arrival: past a
+  quarter of the window an `electroacoustics.SweptSineWarning` says how much is
+  kept. A 3 ms response 42 ms late keeps 0.7 ms in a window of 4096 samples,
+  and its H1 and THD moved with nothing to show it. A reflection stronger than
+  the direct sound leaves the start at the direct sound while it comes less
+  than the second-order advance less half a window after it: for a 2 s sweep
+  from 20 Hz to 20 kHz read with five orders, 0.179 s with `"farina"` and
+  0.187 s with `"synchronized"`. A later one is read as the start and the record
+  is refused, since nothing in the window of H1 then tells the direct sound
+  from a harmonic image: a longer sweep moves that limit later, 0.1 s for
+  each added second of that sweep, and a shorter `ir_length` by the half
+  window it gives up. A reflection more than 20 dB above the direct sound is
+  the start wherever it comes, because the direct sound is below the level the
+  start is read at: within half a window it is read as a delay of the record,
+  and past that the record is refused, and the message says so. A record
+  delayed past half a window is refused for a narrow sweep band too: the band
+  spread the direct sound back up to 2571 samples (50 Hz to 100 Hz at 48 kHz),
+  which hid the delay. When half the window does not exceed that spread, the
+  refusal now says so and names the `ir_length` that resolves it, and a start
+  read within the spread is moved to the arrival it comes from: an octave
+  sweep from 1 kHz to 2 kHz 96 to 160 samples late, read with a window of 128
+  samples, gave a THD of 0.02 to 0.15 for 0.1 and an H1 of 0.02 to 0.10 for
+  1, with no warning, and is now refused; so is a record whose direct sound
+  is followed by a stronger reflection, in that window. A silent record is
+  refused too.
 
 ## [4.1.0] - 2026-12-12
 

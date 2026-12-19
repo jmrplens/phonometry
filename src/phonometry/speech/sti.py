@@ -30,12 +30,22 @@ recommends using "the STI results for the best ear". Each ear is therefore a
 call of its own here, and the higher of the two STI is the one to keep. In
 Ed.5 the subject is clause 8.11, known here by its title alone, "Binaural STI
 measurements": its text could not be obtained.
+
+The length an impulse response needs is cited from Ed.4 (2011) for the same
+reason. Its clause 6.2 b) says that it "shall be at least 1,6 s and not less
+than half of the reverberation time of the room", and clause 8.3 a) asks the
+same of a simulated response. Ed.5 keeps both clauses in its table of
+contents, as 6.2 "Application" and 9.3 "Prediction from simulated impulse
+response", and their text could not be obtained. Hak, King and Vertegaal
+(STIPA: a comparison between direct and indirect measuring methods, DAGA
+2024), who work from the 2020 edition, give the same two lengths for the
+indirect method.
 """
 
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from itertools import count
 from typing import TYPE_CHECKING, Any, Literal, overload
 
@@ -54,7 +64,7 @@ if TYPE_CHECKING:
     from .._report.metadata import ReportMetadata
 from scipy import signal
 
-from .._internal.frozen import OwnsArrays
+from .._internal.frozen import OwnsArrays, read_only_copy
 from .._internal.resolve import apply_calibration, resolve_fs, resolve_pair_fs
 from .._internal.utils import _typesignal
 from .._internal.validation import (
@@ -140,10 +150,23 @@ _AMDB_SATURATION_DB = 100.0
 # measurement is likely invalid (Ed.4 A.5.3 NOTE 1; the same rule in Ed.5).
 _MTF_INVALID_ABOVE = 1.3
 
+#: Shortest impulse response the indirect method asks for (Ed.4 6.2 b) and
+#: 8.3 a), the latter "to ensure a reliable calculation of the modulation
+#: indices for the lowest modulation frequency of 0,63 Hz": one period of it.
+_IR_MIN_SECONDS = 1.6
+
 # STIPA modulation frequency pairs per octave band (Table B.1, unchanged
 # between Ed.4 and Ed.5) and the source modulation index per component.
 _STIPA_F1 = np.array([1.60, 1.00, 0.63, 2.00, 1.25, 0.80, 2.50])
 _STIPA_F2 = np.array([8.00, 5.00, 3.15, 10.00, 6.25, 4.00, 12.50])
+# The columns of the full-STI matrix that hold those pairs, band by band. The
+# 6.25 Hz of the 2 kHz band is the 6.3 Hz of the one-third-octave series there.
+_STIPA_COLUMNS = np.array(
+    [
+        [int(np.argmin(np.abs(_MOD_FREQS - f))) for f in pair]
+        for pair in zip(_STIPA_F1, _STIPA_F2, strict=True)
+    ]
+)
 _STIPA_MOD_INDEX = 0.55  # Annex B: m = 0.55 per component, unchanged in Ed.5
 
 #: Recommended minimum STIPA recording length (IEC 60268-16 STIPA practice
@@ -229,6 +252,14 @@ class STIResult(OwnsArrays):
     band_levels: NDArray[np.float64] | None
     rating: STIRating
     ambient_levels: NDArray[np.float64] | None = None
+    #: The pairs of Table B.1, shape (7, 2), at their own frequencies and with
+    #: the corrections of ``mtf``: the 6.25 Hz of the 2 kHz band is not among
+    #: the fourteen. Held by a result read from an impulse response, for
+    #: :attr:`stipa_ir`, and set by :func:`_holding_stipa_pairs`; ``None``
+    #: otherwise.
+    _stipa_mtf: NDArray[np.float64] | None = field(
+        default=None, init=False, repr=False, compare=False
+    )
 
     def __post_init__(self) -> None:
         """Reject a result whose per-band quantities disagree.
@@ -262,6 +293,42 @@ class STIResult(OwnsArrays):
                 "they were combined with; got ambient levels alone."
             )
             raise ValueError(msg)
+
+    @property
+    def stipa_ir(self) -> float | None:
+        """STIPA(IR): the STIPA an impulse response predicts.
+
+        The two modulation frequencies per octave band of the STIPA method
+        (Table B.1) are read from the impulse response, with the corrections
+        :attr:`mtf` carries, and taken to an index as ``sti`` is.
+        IEC 60268-16:2020, B.1 (printed p. 57) names the value: "If the
+        indirect method is used to derive a STIPA result, it shall be referred
+        to as STIPA(IR)" (Ed.4 6.1 says the same), so report it under that
+        name and never as a STIPA. The same page gives its use: it "is only
+        useful to predict the deviation between STIPA and Full STI measurement
+        results", which is ``stipa_ir - sti``. The index to rate a room by
+        from its impulse response is :attr:`sti`.
+
+        Thirteen of them are columns of :attr:`mtf`; the 6.25 Hz of the 2 kHz
+        band is not among the fourteen, and a result read from an impulse
+        response holds it apart. A matrix passed by hand to
+        :func:`sti_adjusted_for_levels` does not, and its value reads that
+        frequency at the 6.3 Hz of the full method, which moves it by 0.0012
+        or less on decaying noise with reverberation times from 0.2 s to 8 s.
+
+        ``None`` when the matrix does not hold the fourteen frequencies of
+        the full method, as that of :func:`stipa` does not: that result is a
+        STIPA, measured with the signal. The name holds for a matrix read
+        from an impulse response; a result moved to other levels keeps it.
+        """
+        if self.mtf.shape != (_NUM_BANDS, _MOD_FREQS.size):
+            return None
+        pairs = (
+            self.mtf[np.arange(_NUM_BANDS)[:, np.newaxis], _STIPA_COLUMNS]
+            if self._stipa_mtf is None
+            else self._stipa_mtf
+        )
+        return _index_from_corrected_mtf(pairs, None, None).sti
 
     def plot(
         self, ax: Axes | None = None, *, language: Language = "en", **kwargs: Any
@@ -348,7 +415,12 @@ class STIResult(OwnsArrays):
         :return: A new :class:`STIResult` at the operational levels.
         :raises ValueError: if this result carries no speech band levels,
             i.e. it was computed without the level-dependent corrections and
-            its modulation transfer matrix holds nothing to undo.
+            its modulation transfer matrix holds nothing to undo, or if
+            ``operational_levels`` or ``operational_ambient`` is not 7 finite
+            values.
+        :raises TypeError: if ``operational_levels`` or
+            ``operational_ambient`` holds a text or a value that is not a real
+            number.
         """
         if self.band_levels is None:
             msg = (
@@ -358,13 +430,22 @@ class STIResult(OwnsArrays):
                 "sti_adjusted_for_levels on the measured matrix directly."
             )
             raise ValueError(msg)
-        return sti_adjusted_for_levels(
-            self.mtf,
-            measured_levels=self.band_levels,
-            measured_ambient=self.ambient_levels,
-            operational_levels=operational_levels,
-            operational_ambient=operational_ambient,
+        measured, operational = _annex_m_conditions(
+            self.band_levels,
+            self.ambient_levels,
+            operational_levels,
+            operational_ambient,
         )
+        result = _index_from_corrected_mtf(
+            _truncated_mtf(_moved_mtf(_truncated_mtf(self.mtf), measured, operational)),
+            operational.speech_level,
+            operational.ambient_level,
+        )
+        if self._stipa_mtf is None:
+            return result
+        # The pairs of Table B.1 move as the matrix does.
+        pairs = np.minimum(_moved_mtf(self._stipa_mtf, measured, operational), 1.0)
+        return _holding_stipa_pairs(result, pairs)
 
 
 def _rating(sti: float) -> STIRating:
@@ -538,6 +619,12 @@ def _validate_band_vector(values: NumericArrayLike, name: str) -> NDArray[np.flo
         msg = f"'{name}' must contain only finite dB values."
         raise ValueError(msg)
     return arr
+
+
+def _holding_stipa_pairs(result: STIResult, pairs: NDArray[np.float64]) -> STIResult:
+    """*result*, holding the pairs of Table B.1 read at their own frequencies."""
+    object.__setattr__(result, "_stipa_mtf", read_only_copy(pairs, np.float64))
+    return result
 
 
 def _truncated_mtf(mtf: NumericArrayLike) -> NDArray[np.float64]:
@@ -858,6 +945,23 @@ def sti_adjusted_for_levels(
         ``operational_ambient`` or ``operational_levels`` holds a text or a value that
         is not a real number.
     """
+    measured, operational = _annex_m_conditions(
+        measured_levels, measured_ambient, operational_levels, operational_ambient
+    )
+    return _index_from_corrected_mtf(
+        _truncated_mtf(_moved_mtf(_truncated_mtf(mtf), measured, operational)),
+        operational.speech_level,
+        operational.ambient_level,
+    )
+
+
+def _annex_m_conditions(
+    measured_levels: NumericArrayLike,
+    measured_ambient: NumericArrayLike | None,
+    operational_levels: NumericArrayLike,
+    operational_ambient: NumericArrayLike | None,
+) -> tuple[_LevelCorrection, _LevelCorrection]:
+    """The corrections of the measured and the operational condition of Annex M."""
     measured = _level_correction(
         _validate_band_vector(measured_levels, "measured_levels"),
         None
@@ -870,13 +974,22 @@ def sti_adjusted_for_levels(
         if operational_ambient is None
         else _validate_band_vector(operational_ambient, "operational_ambient"),
     )
-    # Step 2 leaves the channel alone and may exceed 1.0; step 3 puts the
-    # operational condition back, and only then is the matrix truncated.
-    source = _truncated_mtf(mtf) / measured.factor[:, np.newaxis]
-    adjusted = _truncated_mtf(source * operational.factor[:, np.newaxis])
-    return _index_from_corrected_mtf(
-        adjusted, operational.speech_level, operational.ambient_level
-    )
+    return measured, operational
+
+
+def _moved_mtf(
+    m: NDArray[np.float64],
+    measured: _LevelCorrection,
+    operational: _LevelCorrection,
+) -> NDArray[np.float64]:
+    """Steps 2 and 3 of Annex M on a matrix already truncated to 1.0.
+
+    Step 2 leaves the channel alone and may exceed 1.0; step 3 puts the
+    operational condition back, and only then is the matrix truncated, by the
+    caller.
+    """
+    source = m / measured.factor[:, np.newaxis]
+    return np.asarray(source * operational.factor[:, np.newaxis], dtype=np.float64)
 
 
 @overload
@@ -946,6 +1059,23 @@ def sti_from_impulse_response(
     its first sample and after its last, and what a band rings there is part
     of :math:`h_k`.
 
+    The response has to be long enough. IEC 60268-16:2011 (Edition 4),
+    6.2 b) says that it "shall be at least 1,6 s and not less than half of the
+    reverberation time of the room", and 8.3 a) asks the same of a simulated
+    one; Edition 5 keeps both clauses (6.2 and 9.3), but their text could not
+    be obtained. A response cut while it still decays reads high: decaying
+    noise with :math:`T` = 2 s reads 0.437 whole and 0.502 cut at 0.3 s. A
+    record under 1.6 s is given an :class:`STIWarning`, which does not matter
+    if the response had already died out before the end of the record. Two
+    things are left to the caller. The half of the reverberation time is not
+    checked, because the function does not know it: with a decay longer than
+    3.2 s, 1.6 s is not enough for the clause. And a response that was cut and
+    then filled with zeros has the length without the decay, so no warning
+    tells it.
+
+    The result also gives the STIPA(IR), the STIPA the response predicts, as
+    :attr:`STIResult.stipa_ir`.
+
     .. note:: Measured on 1000 decaying Gaussian noise responses per
        reverberation time :math:`T` at 48 kHz, against the closed form of an
        exponential decay, :math:`m = 1/\sqrt{1 + (2\pi f_m T/\ln 10^6)^2}`:
@@ -971,7 +1101,8 @@ def sti_from_impulse_response(
        - One value of one response scatters with a standard deviation of up
          to 0.16, in the 125 Hz band.
 
-    :param ir: Impulse response (1D). An artificial head gives one per ear:
+    :param ir: Impulse response (1D), at least 1.6 s and half of the
+        reverberation time long. An artificial head gives one per ear:
         rate each and keep the higher STI, the best ear that IEC
         60268-16:2011 clause 7.10 recommends using. Accepts a
         :class:`phonometry.io.Signal`, whose calibration is applied to the
@@ -1001,6 +1132,7 @@ def sti_from_impulse_response(
         of the wrong length.
     :raises TypeError: if ``fs`` is not a single number, or ``ambient``, ``levels`` or
         ``snr`` holds a text or a value that is not a real number.
+    :warns STIWarning: when ``ir`` is shorter than 1.6 s.
     """
     require_scalar(fs, "fs")
     fs = resolve_fs(ir, fs, name="ir")
@@ -1038,7 +1170,30 @@ def sti_from_impulse_response(
     for j, fm in enumerate(_MOD_FREQS):
         kernel = np.exp(-2j * np.pi * fm * t)
         mtf[:, j] = np.abs(p_bands @ kernel) / denom
-    return _sti_from_mtf(mtf, snr=snr, level=levels, ambient=ambient)
+    result = _sti_from_mtf(mtf, snr=snr, level=levels, ambient=ambient)
+    # The pairs of Table B.1 at their own frequencies, for stipa_ir, with the
+    # corrections the matrix took, which the call above has checked.
+    pairs = np.empty((_NUM_BANDS, 2))
+    for k, band in enumerate(p_bands):
+        for i, fm in enumerate((_STIPA_F1[k], _STIPA_F2[k])):
+            pairs[k, i] = np.abs(band @ np.exp(-2j * np.pi * fm * t)) / denom[k]
+    corrected, _, _ = _corrected_mtf(
+        np.minimum(pairs, 1.0), _snr_vector(snr), levels, ambient
+    )
+    result = _holding_stipa_pairs(result, corrected)
+    needed = math.ceil(_IR_MIN_SECONDS * fs)
+    if ir_proc.size < needed:
+        warn_caller(
+            f"The impulse response lasts {ir_proc.size / fs:.4g} s "
+            f"({ir_proc.size} samples, {needed} needed), and the "
+            f"indirect method asks for at least {_IR_MIN_SECONDS} s and for no "
+            "less than half of the reverberation time of the room (IEC "
+            "60268-16:2011, Edition 4, 6.2 b) and 8.3 a)). A response cut "
+            "while it still decays reads a high STI; if it had already died "
+            "out before the end of the record, its length does not matter.",
+            STIWarning,
+        )
+    return result
 
 
 def _intensity_envelopes(
@@ -1226,6 +1381,19 @@ def stipa(
     ``levels`` (and optionally ``ambient``) only to enable the absolute
     level-dependent corrections, which are otherwise skipped.
 
+    This is the STIPA, measured with its test signal. What an impulse
+    response predicts for it is the STIPA(IR),
+    :attr:`STIResult.stipa_ir`, and the two need not agree in one room. The
+    carriers of the signal are half an octave wide, with half an octave of
+    silence between one and the next (IEC 60268-16:2020, A.5.2, printed
+    p. 54), and the indirect method analyses whole octaves, so the direct
+    method reads the decay of the middle half of each octave alone. On
+    synthetic responses with a single decay of 1.5 s they read 0.504 and
+    0.498; where the middle half octave of every band decays in 0.6 s and the
+    rest in 3 s, STIPA reads 0.65 and STIPA(IR) 0.40. Annex B (B.1, printed
+    p. 57) gives the STIPA(IR) that use alone: it "is only useful to predict
+    the deviation between STIPA and Full STI measurement results".
+
     An :class:`STIWarning` is emitted when the recording is shorter than
     the recommended 15 s (IEC 60268-16 STIPA practice, 15 s to 25 s),
     because the slow modulation components are then averaged over too few
@@ -1277,6 +1445,9 @@ def stipa(
         without ``levels``, or a band vector of the wrong length.
     :raises TypeError: if ``fs`` is not a single number, or ``ambient`` or ``levels``
         holds a text or a value that is not a real number.
+    :warns STIWarning: when ``x`` is shorter than 15 s, when an octave band
+        of it holds no energy, or when a modulation transfer value is above
+        1.3.
     """
     require_scalar(fs, "fs")
     # The reference is a second recording of the same test signal, so it has

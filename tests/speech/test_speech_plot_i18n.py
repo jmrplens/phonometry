@@ -80,7 +80,7 @@ def test_sii_es() -> None:
 
 
 def test_sti_es() -> None:
-    impulse = np.zeros(FS // 2)
+    impulse = np.zeros(2 * FS)
     impulse[0] = 1.0
     impulse[2048] = 0.4
     res = ph.speech.sti_from_impulse_response(impulse, FS)

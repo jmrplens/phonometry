@@ -58,7 +58,7 @@ time-frequency plane, straight and parallel on a logarithmic frequency axis
 and each $L\ln n$ ahead of the sweep, and the inverse filter then stands them
 up into separate arrivals.
 
-**Video:** [The harmonic ridges of a swept-sine recording and their collapse](https://raw.githubusercontent.com/jmrplens/phonometry-assets/41f59e827091f1995cbcc798b52ff56f41f60584/images/anim_sweep_harmonics.webm): An exponential sweep from 20 Hz to 6 kHz plays for 4 s while the spectrogram of the response builds on a logarithmic frequency axis: the fundamental ridge and, fainter and parallel to it, the ridges at twice, three and four times the frequency. Arrows then measure how far ahead of the sweep each harmonic ridge runs, 0.49 s, 0.77 s and 0.97 s. The inverse filter moves every frequency back by the time the sweep took to reach it, the four ridges stand up into vertical lines, and beside them the impulse response of each order appears 0.49 s, 0.77 s and 0.97 s before the linear one.
+**Video:** [The harmonic ridges of a swept-sine recording and their collapse](https://raw.githubusercontent.com/jmrplens/phonometry-assets/daa2373638f6045a8c9c49428caec44f011ff703/images/anim_sweep_harmonics.webm): An exponential sweep from 20 Hz to 6 kHz plays for 4 s while the spectrogram of the response builds on a logarithmic frequency axis: the fundamental ridge and, fainter and parallel to it, the ridges at twice, three and four times the frequency. Arrows then measure how far ahead of the sweep each harmonic ridge runs, 0.49 s, 0.77 s and 0.97 s. The inverse filter moves every frequency back by the time the sweep took to reach it, the four ridges stand up into vertical lines, and beside them the impulse response of each order appears 0.49 s, 0.77 s and 0.97 s before the linear one.
 
 *The recording is the sweep of this section through the same memoryless
 polynomial with a fourth-order term added, so that a fourth ridge exists. The
@@ -98,7 +98,7 @@ a sweep has a much lower crest factor than a tone burst, so at equal peak
 amplitude it delivers more energy and pushes a device harder than a tone test
 at the same nominal level.
 
-Four things must be set before the first take:
+Five things must be set before the first take:
 
 ```python
 import numpy as np
@@ -126,6 +126,41 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
 - **The tail.** Record the sweep *plus* its full decay, or the harmonic
   pre-arrivals wrap round the circular deconvolution into the end of the linear
   response.
+- **The start.** Every arrival is counted from the first sample of the record,
+  so that sample has to be the first sample of the sweep. Silence or playback
+  latency before the sweep moves every order off its window: on a device with
+  0.5 % of THD, half a second of it read 27.6 %. Trim the record to the start
+  of the sweep, which the loopback channel of the figure below gives. The
+  function refuses a record whose linear response starts outside the window of
+  $H_1$ and says at what time it starts. The acoustic path may stay in, up to half
+  a window (`ir_length // 2` samples, up to 85 ms at 48 kHz, for the 8192
+  samples the default window reaches at most), but it is taken off the part
+  of the response the window keeps after the arrival. Past a quarter of the
+  window, where less than half of that part is left, a `SweptSineWarning`
+  says how much of the response each window keeps: a 3 ms response that
+  starts 42 ms into a 4096-sample window keeps 0.7 ms, and $H_1$ and the THD
+  move with nothing else to show it. A reflection stronger than the direct
+  sound, by no more than 20 dB, leaves the start at the direct sound while it
+  comes less than the advance of $H_2$, $L \ln 2$, less half a window after
+  it: for a 2 s sweep
+  from 20 Hz to 20 kHz read with five orders, 0.179 s with `"farina"` and
+  0.187 s with `"synchronized"`. A later reflection is read as the start and
+  the record is refused, because before it the window of $H_1$ may hold a
+  harmonic image of that reflection, which nothing tells from the direct
+  sound. A longer sweep moves the limit later, by $\ln 2 / \ln(f_2/f_1)$ of
+  each added second (0.1 s for that band, so a 4 s sweep takes a reflection
+  at 0.3 s), and a shorter `ir_length` moves it by the half window it gives
+  up. A reflection more than 20 dB above the direct sound is the start
+  wherever it comes, because the direct sound is below the level the start is
+  read at: within half a window it is read as a delay of the record, and past
+  that the call is refused. A narrow sweep band spreads each arrival before it
+  within 20 dB, by 128 samples from 1 kHz to 2 kHz at 48 kHz: when half the
+  window does not exceed that spread, a start so close to the first sample
+  cannot be told from an earlier arrival, and the call is refused with the
+  `ir_length` that resolves it. A start read within that spread is moved to
+  the arrival it comes from, so a delayed record is refused, or warned of, at
+  its delay rather than read as if it started at the first sample, and so is
+  a direct sound followed by a stronger reflection.
 
 Two failure modes are silent rather than obvious. The method assumes the system
 does not change during the sweep, so a running fan, a person moving, a warming

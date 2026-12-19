@@ -669,3 +669,42 @@ def test_alignment_plot_two_lines() -> None:
     _fig, ext = plt.subplots()
     assert res.plot(ax=ext) is ext
     plt.close("all")
+
+
+def test_the_delay_of_a_response_is_its_strongest_arrival() -> None:
+    """Not the direct sound, when a reflection stands above it.
+
+    The direct sound is at sample 100, 10 dB under a reflection at sample 600.
+    The start of the response, where it first comes within 20 dB of its peak
+    (ISO 3382-1:2009, A.3.4), is the direct sound.
+    """
+    ir = np.zeros(4800)
+    ir[100] = 0.3
+    ir[600] = 1.0
+    peak = ph.signals.impulse_response_delay(ir, FS) * FS
+    assert peak == pytest.approx(600.0, abs=1e-3)
+    start = int(np.argmax(np.abs(ir) >= 0.1 * np.max(np.abs(ir))))
+    assert start == 100
+
+
+def test_a_pre_roll_click_moves_the_start_before_the_direct_sound() -> None:
+    """The first sample within 20 dB bounds the start only over a quiet pre-roll.
+
+    A click of 0.11 at sample 10, over the tenth of the maximum, is that sample
+    and moves the centre time by the 90 samples to the direct sound; given as
+    ``onset_time_s``, the start of the direct sound reads the clean figures.
+    """
+    fs = 48000
+    rng = np.random.default_rng(0)
+    ir = np.zeros(fs)
+    ir[100] = 0.3
+    ir[600] = 1.0
+    tail = np.arange(fs - 601)
+    ir[601:] = 0.2 * rng.standard_normal(tail.size) * 1000.0 ** (-tail / fs / 0.5)
+    clicked = ir.copy()
+    clicked[10] = 0.11
+    clean = ph.room.room_parameters(ir, fs).ts
+    moved = ph.room.room_parameters(clicked, fs).ts
+    given = ph.room.room_parameters(clicked, fs, onset_time_s=100 / fs).ts
+    np.testing.assert_allclose(moved - clean, 90 / fs, atol=1e-4)
+    np.testing.assert_allclose(given, clean, rtol=1e-12)

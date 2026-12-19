@@ -132,7 +132,7 @@ corridor for 81 % of them, because a 200 ms burst always fills at least part
 of a block and often fills one completely, and a full block reads the steady
 level, 1.0 dB above the target.
 
-**Video:** [The same tone burst slid across a 125 ms block boundary](https://raw.githubusercontent.com/jmrplens/phonometry-assets/41f59e827091f1995cbcc798b52ff56f41f60584/images/anim_block_vs_exponential.webm): A 4 kHz tone burst slides across the boundary between two 125 ms integration blocks. The exponential Fast envelope peaks at the same level at every alignment because the burst duration enters its differential equation, while the block Leq staircase rises and falls with where the burst happens to land, and the reading-against-alignment panel builds up both traces against the shaded class 1 corridor. The second act repeats it for a 200 ms burst, where the corridor is half as wide.
+**Video:** [The same tone burst slid across a 125 ms block boundary](https://raw.githubusercontent.com/jmrplens/phonometry-assets/daa2373638f6045a8c9c49428caec44f011ff703/images/anim_block_vs_exponential.webm): A 4 kHz tone burst slides across the boundary between two 125 ms integration blocks. The exponential Fast envelope peaks at the same level at every alignment because the burst duration enters its differential equation, while the block Leq staircase rises and falls with where the burst happens to land, and the reading-against-alignment panel builds up both traces against the shaded class 1 corridor. The second act repeats it for a 200 ms burst, where the corridor is half as wide.
 
 *The exponential trace is flat because $10\lg(1-\mathrm{e}^{-T_\mathrm{b}/\tau})$ contains
 $T_\mathrm{b}$ and nothing about the clock; the block trace, at this fixed

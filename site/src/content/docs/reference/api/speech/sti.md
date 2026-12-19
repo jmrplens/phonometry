@@ -37,6 +37,16 @@ call of its own here, and the higher of the two STI is the one to keep. In
 Ed.5 the subject is clause 8.11, known here by its title alone, "Binaural STI
 measurements": its text could not be obtained.
 
+The length an impulse response needs is cited from Ed.4 (2011) for the same
+reason. Its clause 6.2 b) says that it "shall be at least 1,6 s and not less
+than half of the reverberation time of the room", and clause 8.3 a) asks the
+same of a simulated response. Ed.5 keeps both clauses in its table of
+contents, as 6.2 "Application" and 9.3 "Prediction from simulated impulse
+response", and their text could not be obtained. Hak, King and Vertegaal
+(STIPA: a comparison between direct and indirect measuring methods, DAGA
+2024), who work from the 2020 edition, give the same two lengths for the
+indirect method.
+
 > Auto-generated from the source docstrings by `scripts/generate_api_docs.py` (`make api-docs`). Do not edit by hand.
 
 ## sti_adjusted_for_levels
@@ -170,6 +180,23 @@ p. 51) asks of the analysis filters. The record is taken as silent before
 its first sample and after its last, and what a band rings there is part
 of $h_k$.
 
+The response has to be long enough. IEC 60268-16:2011 (Edition 4),
+6.2 b) says that it "shall be at least 1,6 s and not less than half of the
+reverberation time of the room", and 8.3 a) asks the same of a simulated
+one; Edition 5 keeps both clauses (6.2 and 9.3), but their text could not
+be obtained. A response cut while it still decays reads high: decaying
+noise with $T$ = 2 s reads 0.437 whole and 0.502 cut at 0.3 s. A
+record under 1.6 s is given an [`STIWarning`](/reference/api/speech/sti/#stiwarning), which does not matter
+if the response had already died out before the end of the record. Two
+things are left to the caller. The half of the reverberation time is not
+checked, because the function does not know it: with a decay longer than
+3.2 s, 1.6 s is not enough for the clause. And a response that was cut and
+then filled with zeros has the length without the decay, so no warning
+tells it.
+
+The result also gives the STIPA(IR), the STIPA the response predicts, as
+[`STIResult.stipa_ir`](/reference/api/speech/sti/#stiresultstipa_ir).
+
 :::note
 Measured on 1000 decaying Gaussian noise responses per
 reverberation time $T$ at 48 kHz, against the closed form of an
@@ -201,7 +228,7 @@ exponential decay, $m = 1/\sqrt{1 + (2\pi f_m T/\ln 10^6)^2}$:
 
 | Name | Description |
 | :--- | :--- |
-| `ir` | Impulse response (1D). An artificial head gives one per ear: rate each and keep the higher STI, the best ear that IEC 60268-16:2011 clause 7.10 recommends using. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: every modulation index is normalised by the total intensity of its own band, so a factor on the record moves neither the transfer values nor the STI. The absolute levels the noise corrections need arrive through `levels` and `ambient`, in dB, not from the samples. |
+| `ir` | Impulse response (1D), at least 1.6 s and half of the reverberation time long. An artificial head gives one per ear: rate each and keep the higher STI, the best ear that IEC 60268-16:2011 clause 7.10 recommends using. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples and then cancels: every modulation index is normalised by the total intensity of its own band, so a factor on the record moves neither the transfer values nor the STI. The absolute levels the noise corrections need arrive through `levels` and `ambient`, in dB, not from the samples. |
 | `fs` | Sample rate in Hz (>= 22.5 kHz so the 8 kHz band fits). Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
 | `snr` | Optional signal-to-noise ratio in dB, scalar or one value per octave band. Degrades m by 1/(1 + 10^(-SNR/10)); combined with `levels` it is interpreted as ambient levels `levels - snr` so noise is not applied twice. Mutually exclusive with `ambient`. |
 | `levels` | Optional speech octave-band levels in dB SPL (7 values) at the listener position; enables the auditory masking (Ed.5 Table A.2) and reception threshold (Ed.5 Table A.3) corrections. |
@@ -215,6 +242,12 @@ exponential decay, $m = 1/\sqrt{1 + (2\pi f_m T/\ln 10^6)^2}$:
 | :--- | :--- |
 | ValueError | for an `ir` that is not 1D, is silent or has an octave band that holds no energy, a rate below 22.5 kHz, `snr` and `ambient` together, `ambient` without `levels`, or a band vector of the wrong length. |
 | TypeError | if `fs` is not a single number, or `ambient`, `levels` or `snr` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| STIWarning | when `ir` is shorter than 1.6 s. |
 
 ## stipa
 
@@ -260,6 +293,19 @@ Physical background noise is already contained in the recording; use
 `levels` (and optionally `ambient`) only to enable the absolute
 level-dependent corrections, which are otherwise skipped.
 
+This is the STIPA, measured with its test signal. What an impulse
+response predicts for it is the STIPA(IR),
+[`STIResult.stipa_ir`](/reference/api/speech/sti/#stiresultstipa_ir), and the two need not agree in one room. The
+carriers of the signal are half an octave wide, with half an octave of
+silence between one and the next (IEC 60268-16:2020, A.5.2, printed
+p. 54), and the indirect method analyses whole octaves, so the direct
+method reads the decay of the middle half of each octave alone. On
+synthetic responses with a single decay of 1.5 s they read 0.504 and
+0.498; where the middle half octave of every band decays in 0.6 s and the
+rest in 3 s, STIPA reads 0.65 and STIPA(IR) 0.40. Annex B (B.1, printed
+p. 57) gives the STIPA(IR) that use alone: it "is only useful to predict
+the deviation between STIPA and Full STI measurement results".
+
 An [`STIWarning`](/reference/api/speech/sti/#stiwarning) is emitted when the recording is shorter than
 the recommended 15 s (IEC 60268-16 STIPA practice, 15 s to 25 s),
 because the slow modulation components are then averaged over too few
@@ -294,6 +340,12 @@ must hold one period of its 0.63 Hz modulation between its two ends.
 | :--- | :--- |
 | ValueError | for an `x` or a `reference` that is not 1D or is too short to hold one period of every modulation between the ends left out (1.76 s), a rate below 22.5 kHz, a `reference` with no modulation in a band, `ambient` without `levels`, or a band vector of the wrong length. |
 | TypeError | if `fs` is not a single number, or `ambient` or `levels` holds a text or a value that is not a real number. |
+
+**Warns**
+
+| Warning | When |
+| :--- | :--- |
+| STIWarning | when `x` is shorter than 15 s, when an octave band of it holds no energy, or when a modulation transfer value is above 1.3. |
 
 ## stipa_signal
 
@@ -401,7 +453,8 @@ edition the procedure comes from.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | if this result carries no speech band levels, i.e. it was computed without the level-dependent corrections and its modulation transfer matrix holds nothing to undo. |
+| ValueError | if this result carries no speech band levels, i.e. it was computed without the level-dependent corrections and its modulation transfer matrix holds nothing to undo, or if `operational_levels` or `operational_ambient` is not 7 finite values. |
+| TypeError | if `operational_levels` or `operational_ambient` holds a text or a value that is not a real number. |
 
 ### STIResult.plot()
 
@@ -467,6 +520,35 @@ optional verdict row and a footer with the fixed disclaimer.
 | :--- | :--- |
 | ValueError | If `engine` is not `"reportlab"` or `language` is not a supported language. |
 | ImportError | If reportlab is not installed (the `[report]` extra), or matplotlib is missing for the embedded figure (the `[plot]` extra). |
+
+### STIResult.stipa_ir
+
+*property*
+
+STIPA(IR): the STIPA an impulse response predicts.
+
+The two modulation frequencies per octave band of the STIPA method
+(Table B.1) are read from the impulse response, with the corrections
+`mtf` carries, and taken to an index as `sti` is.
+IEC 60268-16:2020, B.1 (printed p. 57) names the value: "If the
+indirect method is used to derive a STIPA result, it shall be referred
+to as STIPA(IR)" (Ed.4 6.1 says the same), so report it under that
+name and never as a STIPA. The same page gives its use: it "is only
+useful to predict the deviation between STIPA and Full STI measurement
+results", which is `stipa_ir - sti`. The index to rate a room by
+from its impulse response is `sti`.
+
+Thirteen of them are columns of `mtf`; the 6.25 Hz of the 2 kHz
+band is not among the fourteen, and a result read from an impulse
+response holds it apart. A matrix passed by hand to
+[`sti_adjusted_for_levels`](/reference/api/speech/sti/#sti_adjusted_for_levels) does not, and its value reads that
+frequency at the 6.3 Hz of the full method, which moves it by 0.0012
+or less on decaying noise with reverberation times from 0.2 s to 8 s.
+
+`None` when the matrix does not hold the fourteen frequencies of
+the full method, as that of [`stipa`](/reference/api/speech/sti/#stipa) does not: that result is a
+STIPA, measured with the signal. The name holds for a matrix read
+from an impulse response; a result moved to other levels keeps it.
 
 ## STIWarning
 

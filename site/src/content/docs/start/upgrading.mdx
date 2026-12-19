@@ -3226,6 +3226,7 @@ keywords `decay_filtering` (`room.DECAY_FILTERINGS` holds its two values) and
 `"early_decay"` (`room.DECAY_CURVE_QUANTITIES`), which the `DecayCurve`
 carries beside its `truncation_level`; the result fields `bandwidth`,
 `truncation_level`, `nonlinearity_t20` and `nonlinearity_t30`;
+`speech.STIResult.stipa_ir`, the STIPA(IR) an impulse response predicts;
 `room.min_reliable_reverberation_time(..., time_reversed=True)`, the limit
 of the time-reversed analysis; and `building.ReverberationTimeWarning` for a
 reverberation time its band filter cannot resolve.
@@ -3236,6 +3237,9 @@ shorter than its band resolves, for a band that decays less than 30 dB and
 for one whose decay cannot be told from its noise; `room.AuditoriumWarning`
 is given for a start of the direct sound that could not be found and for a
 free-field reference less than 30 dB above its noise.
+`speech.sti_from_impulse_response` gives a `speech.STIWarning` for an impulse
+response shorter than the 1.6 s that IEC 60268-16:2011, 6.2 b) asks for, with
+the same value as before.
 
 ## After 4.0: the exact barrier of 4.2
 
@@ -3298,3 +3302,17 @@ the method rests on.
 | `aircraft.RotorcraftAtmosphere.atmospheric_method` | `"iso9613"` by default, the pure tone; `"sae"` took the difference of the mapping over r and over 60 m | `"sae"` by default, which maps the attenuation of the excess path; `atmospheric_method="iso9613"` keeps the pure tone |
 | `aircraft.atmospheric_adjustment` and the event chain | over a 1 km excess path, 6.19 dB at 1 kHz and 98.9 dB at 10 kHz | 6.27 dB at 1 kHz and 88.2 dB at 10 kHz |
 | the R22 approach over hard ground of the NORAH2 verification cases, beyond 1.5 km | 0.011 dB above its printed history on average | 0.001 dB above, with an rms of 0.004 dB, against levels printed to 0.01 dB |
+
+## After 4.0: the start of a swept-sine record in 4.2
+
+`electroacoustics.swept_sine_distortion` counts the arrival of each
+distortion order from the first sample of `recorded`, so a record with
+silence or playback latency before the sweep gave numbers that meant nothing.
+4.2 refuses it, and the
+[swept-sine distortion guide](/devices/electroacoustics/swept-sine-distortion/#11-playing-and-recording-it)
+says how to trim it.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `electroacoustics.swept_sine_distortion` on a record that starts more than half a window (`ir_length // 2` samples) before or after the sweep does | on a sweep of 2 s through a device with 0.5 % of THD, half a second of silence before it read 27.6 % with `method="farina"` and 38.3 % with `"synchronized"`, with no warning | `ValueError`, with the time the linear response starts at |
+| the same on a silent record | a THD of zero | `ValueError` |

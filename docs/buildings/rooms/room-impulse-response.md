@@ -103,6 +103,20 @@ the sweep first and raise `regularization` only when the loudspeaker genuinely
 cannot reproduce the band, and to record the value used, because it changes
 the result.
 
+Below the start of the sweep the default term does not stop the noise. The
+spectral division may raise a frequency the sweep left empty by up to
+$1/(2\sqrt{\varepsilon})$ over the strongest one, 54 dB at the default `1e-6`,
+and the background noise of a room is strongest exactly there, under 20 Hz. On
+a 15 s sweep from 20 Hz with low-frequency noise 60 dB under the recording, the
+broadband tail of the response stands 68 dB under its peak, with 99 % of its
+energy below 20 Hz, where the Farina filter leaves it at 124 dB. Between 125 Hz and
+8 kHz the two tails agree within 0.3 dB, so nothing read in octave or
+one-third-octave bands changes. Before reading the broadband response (its
+start, its noise floor, its tail), filter it to the band you swept or use
+`method="farina"`. A larger `regularization` helps at a price: `1e-4` lowers
+that tail to 99 dB, and takes 0.4 dB off the response at 8 kHz and 0.8 dB at
+18 kHz, because an exponential sweep has less energy the higher the frequency.
+
 Because a low-to-high sweep places harmonic distortion at *negative* arrival
 times, distortion separates cleanly from the linear IR and is discarded by
 keeping only the causal part. The mechanism is one sentence: the instantaneous
@@ -356,7 +370,7 @@ envelope with the Schroeder energy-decay curve below: the straight decay
 whose slope becomes the reverberation time in the
 [Room Acoustics guide](room-acoustics.md).
 
-**Video:** [Sweep measurement and deconvolution to the impulse response](https://raw.githubusercontent.com/jmrplens/phonometry-assets/41f59e827091f1995cbcc798b52ff56f41f60584/images/anim_sweep_deconvolution.webm): An exponential sweep crosses a drawn room while the recorded spectrogram builds, with the discrete reflections appearing as delayed copies of the main ridge; the inverse filter then collapses the whole recording into the impulse response.
+**Video:** [Sweep measurement and deconvolution to the impulse response](https://raw.githubusercontent.com/jmrplens/phonometry-assets/daa2373638f6045a8c9c49428caec44f011ff703/images/anim_sweep_deconvolution.webm): An exponential sweep crosses a drawn room while the recorded spectrogram builds, with the discrete reflections appearing as delayed copies of the main ridge; the inverse filter then collapses the whole recording into the impulse response.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/impulse_response_dark.webp"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/impulse_response.webp" alt="Recovered room impulse response: the normalized waveform with the direct sound and reflections labelled, and below it the log-magnitude envelope in dB with the Schroeder energy-decay curve" width="88%"></picture>
 
@@ -432,7 +446,7 @@ to inspect the filter or to convolve a recording by hand:
 | `fs` | int | Hz | > 0 | Sample rate |
 | `method` | str | — | `'spectral'` (default) / `'farina'` | `'farina'` requires `f_range` |
 | `f_range` | (float, float) | Hz | default `None` | `(f1, f2)` of the sweep (Farina only) |
-| `regularization` | float | — | default `1e-6` | Tikhonov term as a fraction of peak spectral energy |
+| `regularization` | float | — | default `1e-6` | Tikhonov term as a fraction of peak spectral energy (spectral method only); the default leaves the noise below `f1` in the broadband tail |
 | `length` | int, optional | samples | default `len(recorded)` | Samples of causal IR to return |
 | `return_full` | bool | — | default `False` | Return the full sequence (distortion in the tail) |
 
@@ -511,7 +525,7 @@ floor reflection reaching the microphone alongside the direct sound comb-filters
 the response, and moving the microphone moves the comb with it. That is the
 mechanism behind the first two mistakes.
 
-**Video:** [Comb filtering from a single floor reflection](https://raw.githubusercontent.com/jmrplens/phonometry-assets/41f59e827091f1995cbcc798b52ff56f41f60584/images/anim_comb_filtering.webm): Direct sound and one floor reflection reach the microphone; as the microphone height changes, the delay between the two paths shifts and the comb filter in the frequency response moves with it, which is why measurement position matters near reflecting surfaces.
+**Video:** [Comb filtering from a single floor reflection](https://raw.githubusercontent.com/jmrplens/phonometry-assets/daa2373638f6045a8c9c49428caec44f011ff703/images/anim_comb_filtering.webm): Direct sound and one floor reflection reach the microphone; as the microphone height changes, the delay between the two paths shifts and the comb filter in the frequency response moves with it, which is why measurement position matters near reflecting surfaces.
 
 Four placement mistakes bias the mean itself:
 

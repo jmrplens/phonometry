@@ -345,7 +345,7 @@ impulse_response_delay(
 
 Sub-sample delay of an impulse response, in seconds.
 
-Without a reference, the arrival time of the IR itself: the
+Without a reference, the time of the peak of $\lvert h \rvert$: the
 cross-correlation of an IR with an ideal unit impulse *is* the IR, so
 its peak magnitude location, refined to sub-sample resolution by
 band-limited local upsampling plus parabolic interpolation, is the
@@ -354,6 +354,25 @@ delay relative to $t = 0$. With a `reference` IR, the delay of
 cross-correlation with the same refinement (one-shot transients are
 not stationary records, so the direct correlator is used rather than
 the Welch-averaged GCC).
+
+The peak is the arrival of the direct sound only where the direct sound is
+the strongest arrival, as in a loopback or an anechoic response. In a room
+a reflection can stand above it, and behind an obstacle the direct sound
+is weak: a direct sound at sample 100 under a reflection 10 dB stronger at
+sample 600 reads 600. The arrival itself is the start of the direct sound,
+which ISO 3382-1:2009, A.3.4 places "where the signal first rises
+significantly above the background but is more than 20 dB below the
+maximum". [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) takes the first sample
+within 20 dB of the maximum, which bounds that point from above, and
+counts its time windows from it, or takes the start as `onset_time_s`.
+The bound holds while nothing before the direct sound reaches 20 dB under
+the maximum: a click or a burst of noise in the pre-roll above that level
+is the first sample within 20 dB, and the start is read there, before the
+direct sound (a disturbance of 0.11 at sample 10 under a maximum of 1 moves
+it from sample 100 to sample 10). Look at the start of a noisy record
+before trusting it, and where the pre-roll crosses that level give the
+start as `onset_time_s` to [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters),
+[`phonometry.room.decay_time`](/reference/api/rooms/acoustics/#decay_time) or [`phonometry.room.decay_curve`](/reference/api/rooms/acoustics/#decay_curve).
 
 Sub-sample accuracy presumes the IR is band-limited below Nyquist;
 the synthetic fractional-delay tests pin the achievable accuracy
@@ -370,7 +389,7 @@ default `upsample=8`).
 | `interpolation` | `'parabolic'` (default) or `'none'`. |
 | `upsample` | Integer local-upsampling factor (default 8). |
 
-**Returns:** Delay in seconds (relative to $t = 0$ or to `reference`).
+**Returns:** Delay in seconds: the peak of `ir` from $t = 0$, or the delay of `ir` relative to `reference`.
 
 **Raises**
 

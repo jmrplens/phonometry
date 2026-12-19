@@ -135,6 +135,21 @@ de decaimiento ajustados. La regla es ensanchar antes el barrido y subir
 `regularization` solo cuando el altavoz de verdad no pueda reproducir la banda, y
 registrar el valor empleado, porque cambia el resultado.
 
+Por debajo del comienzo del barrido, el término por defecto no detiene el ruido.
+La división espectral puede elevar una frecuencia que el barrido dejó vacía hasta
+$1/(2\sqrt{\varepsilon})$ sobre la más fuerte, 54 dB con el `1e-6` por defecto, y
+el ruido de fondo de una sala es más fuerte justo ahí, por debajo de 20 Hz. Con un
+barrido de 15 s desde 20 Hz y un ruido de baja frecuencia 60 dB por debajo de la
+grabación, la cola de banda ancha de la respuesta queda 68 dB por debajo de su
+pico, con el 99 % de su energía por debajo de 20 Hz, mientras que el filtro de
+Farina la deja a 124 dB. Entre 125 Hz y 8 kHz las dos colas coinciden a menos de
+0,3 dB, así que nada de lo que se lee en bandas de octava o de tercio de octava
+cambia. Antes de leer la respuesta en banda ancha (su comienzo, su suelo de
+ruido, su cola), fíltrala a la banda que barriste o usa `method="farina"`. Una
+`regularization` mayor ayuda, pero tiene un precio: `1e-4` baja esa cola a 99 dB y
+resta 0,4 dB a la respuesta en 8 kHz y 0,8 dB en 18 kHz, porque un barrido
+exponencial tiene menos energía cuanto más alta es la frecuencia.
+
 Como un barrido de grave a agudo sitúa la distorsión armónica en tiempos de
 llegada *negativos*, la distorsión se separa limpiamente de la RI lineal y se
 descarta conservando solo la parte causal. El mecanismo cabe en una frase: la
@@ -483,7 +498,7 @@ tú mismo para inspeccionar el filtro o para convolucionar una grabación a mano
 | `fs` | int | Hz | > 0 | Frecuencia de muestreo |
 | `method` | str | — | `'spectral'` (por defecto) / `'farina'` | `'farina'` requiere `f_range` |
 | `f_range` | (float, float) | Hz | por defecto `None` | `(f1, f2)` del barrido (solo Farina) |
-| `regularization` | float | — | por defecto `1e-6` | Término de Tikhonov como fracción de la energía espectral de pico |
+| `regularization` | float | — | por defecto `1e-6` | Término de Tikhonov como fracción de la energía espectral de pico (solo método espectral); el valor por defecto deja el ruido por debajo de `f1` en la cola de banda ancha |
 | `length` | int, opcional | muestras | por defecto `len(recorded)` | Muestras de RI causal a devolver |
 | `return_full` | bool | — | por defecto `False` | Devuelve la secuencia completa (distorsión en la cola) |
 

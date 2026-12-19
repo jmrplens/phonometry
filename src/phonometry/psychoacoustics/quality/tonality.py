@@ -45,7 +45,7 @@ __all__ = [
 
 
 class TonalityWarning(PhonometryWarning):
-    """Warns about biased tonality estimates (e.g. coarse FFT resolution)."""
+    """A biased tonality estimate, such as one read with a coarse FFT resolution."""
 
 
 def _warn_coarse_resolution(dfc: float, df: float, ft: float) -> None:

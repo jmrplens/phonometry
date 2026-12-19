@@ -61,7 +61,7 @@ if TYPE_CHECKING:
 
 @published_by("phonometry.io")
 class LossyCompressionWarning(PhonometryWarning):
-    """Warns that samples came through a lossy codec: levels are not defensible."""
+    """Samples that came through a lossy codec, whose levels are not defensible."""
 
 
 #: The sniffer's name for FLAC: the display name interpolated into errors

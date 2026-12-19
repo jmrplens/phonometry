@@ -300,7 +300,7 @@ Number of samples in the impulse response.
 
 ## ImpulseResponseWarning
 
-Warns about suspect recovered impulse responses (e.g. MLS aliasing).
+A suspect recovered impulse response, such as one aliased by an MLS.
 
 ## inverse_filter
 

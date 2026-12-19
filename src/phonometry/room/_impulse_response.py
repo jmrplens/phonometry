@@ -98,7 +98,7 @@ ExcitationMethod = Literal["spectral", "farina", "mls", "golay"]
 
 @published_by("phonometry.room")
 class ImpulseResponseWarning(PhonometryWarning):
-    """Warns about suspect recovered impulse responses (e.g. MLS aliasing)."""
+    """A suspect recovered impulse response, such as one aliased by an MLS."""
 
 
 if TYPE_CHECKING:

@@ -57,7 +57,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, overload
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, NamedTuple, overload
 
 import numpy as np
 
@@ -75,7 +75,7 @@ from .._internal.validation import (
 from .._internal.warnings import PhonometryWarning, warn_caller
 
 if TYPE_CHECKING:
-    from collections.abc import Mapping
+    from collections.abc import Callable, Mapping
 
     from matplotlib.axes import Axes
     from numpy.typing import NDArray
@@ -127,7 +127,7 @@ _GENERATORS = MappingProxyType(
 
 
 class SweptSineWarning(PhonometryWarning):
-    """Warns about a swept-sine record whose orders the windows cut short."""
+    """A swept-sine record whose orders the windows cut short."""
 
 
 def _positive(value: float, name: str) -> float:
@@ -409,6 +409,11 @@ def _analytic_inverse_spectrum(
     return np.asarray(spectrum, dtype=np.complex128)
 
 
+def _fft_size(samples: int) -> int:
+    """Power of two the synchronized deconvolution of ``samples`` is read in."""
+    return int(2 ** np.ceil(np.log2(samples)))
+
+
 def _deconvolve_synchronized(
     rec: NDArray[np.float64],
     fs: float,
@@ -423,7 +428,7 @@ def _deconvolve_synchronized(
     (i.e. wrapped to the tail). ``pad`` extra samples keep the wrapped
     harmonic arrivals clear of the causal tail.
     """
-    nfft = int(2 ** np.ceil(np.log2(rec.size + pad)))
+    nfft = _fft_size(rec.size + pad)
     spectrum = np.fft.rfft(rec, nfft) / fs
     freqs = np.asarray(np.fft.rfftfreq(nfft, 1.0 / fs), dtype=np.float64)
     return np.asarray(
@@ -470,55 +475,166 @@ def _first_within_20_db(level: NDArray[np.float64], first: int, peak: int) -> in
     return first + int(np.argmax(span >= _ONSET_RATIO * span[-1]))
 
 
-def _band_reach(
-    in_band: NDArray[np.bool_], total: int, horizon: int
-) -> tuple[int, int]:
+class _Banded(NamedTuple):
+    """A deconvolution read inside the sweep band, with what the band does to it.
+
+    ``magnitude`` is the deconvolution limited to the band, ``ringing`` an
+    impulse limited to it, and ``peak`` the strongest sample of ``magnitude``,
+    counted back from the end once it lies past the record.
+    """
+
+    magnitude: NDArray[np.float64]
+    ringing: NDArray[np.float64]
+    peak: int
+
+
+def _banded(
+    buffer: NDArray[np.float64],
+    n_recorded: int,
+    sweep_band: tuple[float, float],
+    fs: float,
+) -> _Banded:
+    """Read ``buffer`` inside the sweep band, above which the noise may rise."""
+    total = buffer.size
+    in_band = _sweep_band_mask(total, fs, sweep_band)
+    magnitude = np.abs(np.fft.irfft(np.where(in_band, np.fft.rfft(buffer), 0.0), total))
+    ringing = np.abs(np.fft.irfft(in_band.astype(np.float64), total))
+    peak = int(np.argmax(magnitude))
+    if peak >= n_recorded:  # the advances wrap to the tail of the buffer
+        peak -= total
+    return _Banded(magnitude, ringing, peak)
+
+
+def _band_reach(ringing: NDArray[np.float64], horizon: int) -> tuple[int, int]:
     """How far before an arrival the band spreads it within 20 dB, and the slack.
 
-    ``reach`` is the first sample within 20 dB of the peak of an impulse
-    limited to the band, searched back no further than ``horizon`` samples,
-    so it is zero or negative. The start read off a real arrival falls within
-    ``slack`` samples of it, and a start closer than ``slack - reach`` samples
-    to an earlier sample cannot be told from it.
+    ``reach`` is the first sample within 20 dB of the peak of ``ringing``, an
+    impulse limited to the band, searched back no further than ``horizon``
+    samples, so it is zero or negative. The start read off a real arrival
+    falls within ``slack`` samples of it, and a start closer than
+    ``slack - reach`` samples to an earlier sample cannot be told from it.
     """
-    ringing = np.abs(np.fft.irfft(in_band.astype(np.float64), total))
     reach = _first_within_20_db(ringing, -horizon, 0)
     return reach, 2 + int(np.ceil(0.05 * -reach))
 
 
+def _thd_grid_top(fs: float, f2: float, method: str) -> float:
+    """Highest excitation frequency whose order-2 product the THD reads."""
+    top = min(f2, fs / 4.0)
+    return min(top, f2 / 2.0) if method == "farina" else top
+
+
+def _thd_lengths(
+    needed: int, largest: int, f1: float, top: float, fs: float
+) -> NDArray[np.int64]:
+    """Windows from ``needed`` to ``largest`` whose THD grid holds a bin.
+
+    The THD grid from ``f1`` to ``top`` holds a bin of every window of at
+    least ``fs / (top - f1)`` samples, and of some shorter ones.
+    """
+    if top <= f1 or needed > largest:
+        return np.empty(0, dtype=np.int64)
+    lengths = np.arange(needed, largest + 1, dtype=np.int64)
+    fits = np.ceil(f1 * lengths / fs) <= np.floor(top * lengths / fs)
+    return lengths[fits]
+
+
 def _unresolved_band_note(
-    total: int,
+    ringing: NDArray[np.float64],
     delays_samples: NDArray[np.float64],
     window: int,
     sweep_band: tuple[float, float],
     fs: float,
+    *,
+    candidates: Callable[[int], NDArray[np.int64]],
+    reads: Callable[[int], bool],
 ) -> str:
     """What a refused start owes to a band too narrow for the window, if anything.
 
     Empty when half the window exceeds how far the band spreads an arrival
     before it, by the slack of :func:`_band_reach`, the condition under which
     :func:`_linear_response_onset` tells a start from an earlier arrival.
+    The ``ir_length`` it names is the shortest of ``candidates``, the windows
+    the call takes from the one that condition asks for on, in which
+    ``reads`` finds the start of this record inside the window. When there is
+    none, it says to widen the band or lengthen the sweep instead.
     """
     horizon = int(delays_samples[1]) - window // 2
-    reach, slack = _band_reach(_sweep_band_mask(total, fs, sweep_band), total, horizon)
+    reach, slack = _band_reach(ringing, horizon)
     if slack - reach < window // 2:
         return ""
-    return (
+    note = (
         f" The band from {sweep_band[0]:g} Hz to {sweep_band[1]:g} Hz spreads each "
         f"arrival {-reach / fs:.3f} s before it within 20 dB, half the window or "
-        "more, so a start that close cannot be told from an earlier one: pass an "
-        f"'ir_length' of at least {2 * (slack - reach + 1)} or widen the band."
+        "more, so a start that close cannot be told from an earlier one: "
     )
+    length = next(
+        (int(n) for n in candidates(2 * (slack - reach + 1)) if reads(int(n))), None
+    )
+    if length is None:
+        return note + (
+            "no 'ir_length' this sweep leaves room for resolves it, so widen the "
+            "band or lengthen the sweep."
+        )
+    return note + f"pass an 'ir_length' of at least {length} or widen the band."
 
 
-def _linear_response_onset(
-    buffer: NDArray[np.float64],
+class _Onset(NamedTuple):
+    """Where the linear response starts, and the image it was read from, if any.
+
+    ``image_order`` is the order of the image of a delayed direct sound that
+    the arrival in the window of ``H1`` may be, and ``None`` when the start
+    was read off the arrivals as they are.
+    """
+
+    start: int
+    image_order: int | None = None
+
+
+def _image_source(
+    magnitude: NDArray[np.float64],
+    arrival: int,
     n_recorded: int,
     delays_samples: NDArray[np.float64],
     window: int,
-    sweep_band: tuple[float, float],
-    fs: float,
-) -> int:
+) -> _Onset | None:
+    r"""First sample within 20 dB of ``arrival`` where its source as an image lies.
+
+    An image of order :math:`n` of an arrival lands :math:`L \ln n` before
+    it, so ``arrival`` is that image if the record holds, within half a window
+    of one advance after it, something within 20 dB of it. Every order counts,
+    those above ``n_harmonics`` included: past the order whose spacing to the
+    next falls within a window, the half windows touch, and the rest of the
+    record is searched whole. The order is that of the advance nearest the
+    sample found, or the one it would have past them. ``None`` when nothing
+    there reaches that level.
+    """
+    half = window // 2
+    per_neper = float(delays_samples[1]) / np.log(2.0)
+    touching = int(np.ceil(1.0 / np.expm1(window / per_neper)))
+    orders = np.arange(2, max(touching, delays_samples.size) + 1)
+    advances = np.rint(per_neper * np.log(orders)).astype(int)
+    near = arrival + advances[:, None] + np.arange(-half, half)
+    region = np.union1d(near.ravel(), np.arange(arrival + advances[-1], n_recorded))
+    region = region[region < n_recorded]
+    level = magnitude[arrival % magnitude.size]
+    hits = region[magnitude[region % magnitude.size] >= _ONSET_RATIO * level]
+    if not hits.size:
+        return None
+    offset = int(hits[0]) - arrival
+    if offset < advances[-1] + half:
+        order = int(orders[np.argmin(np.abs(advances - offset))])
+    else:
+        order = int(np.rint(np.exp(offset / per_neper)))
+    return _Onset(int(hits[0]), order)
+
+
+def _linear_response_onset(
+    banded: _Banded,
+    n_recorded: int,
+    delays_samples: NDArray[np.float64],
+    window: int,
+) -> _Onset:
     r"""Sample the linear response starts at, from the start of the record.
 
     The first sample within 20 dB of the strongest arrival, so a reflection
@@ -531,7 +647,10 @@ def _linear_response_onset(
     An order may exceed the fundamental, and the strongest arrival then sits
     in the window of that order, before the start of the record. The linear
     response is in place all the same if the window of order 1 holds an
-    arrival within the same 20 dB, and its start is read there.
+    arrival within the same 20 dB, and its start is read there, unless that
+    arrival may itself be the image of a delayed direct sound: the record
+    then holds something within 20 dB of it one advance later, and the start
+    is read there, with the order of that image.
 
     The band leaves an impulse ringing on both sides of it, within 20 dB of
     its peak as far back as ``reach`` samples, which the band alone sets:
@@ -552,11 +671,10 @@ def _linear_response_onset(
     its direct sound is refused in such a window too.
     """
     half = window // 2
-    total = buffer.size
-    in_band = _sweep_band_mask(total, fs, sweep_band)
-    magnitude = np.abs(np.fft.irfft(np.where(in_band, np.fft.rfft(buffer), 0.0), total))
+    magnitude = banded.magnitude
+    total = magnitude.size
     horizon = int(delays_samples[1]) - half
-    reach, slack = _band_reach(in_band, total, horizon)
+    reach, slack = _band_reach(banded.ringing, horizon)
     resolved = slack - reach < half
 
     def first_within_20_db(first: int, peak: int) -> int:
@@ -572,18 +690,24 @@ def _linear_response_onset(
             return start
         return min(start - reach, arrival)
 
-    peak = int(np.argmax(magnitude))
-    strongest = magnitude[peak]
-    if peak >= n_recorded:  # the advances wrap to the tail of the buffer
-        peak -= total
+    peak = banded.peak
+    strongest = magnitude[peak % total]
     if np.any(np.abs(peak + delays_samples[1:]) < half):
         inside = np.arange(-half, half)
         linear = int(inside[np.argmax(magnitude[inside % total])])
         if magnitude[linear % total] >= _ONSET_RATIO * strongest:
+            # The strongest arrival may be an image of a delayed direct sound
+            # as well, and the arrival in the window of order 1 one of a lower
+            # order: its source, one advance later, is then the start.
+            source = _image_source(
+                magnitude, linear, n_recorded, delays_samples, window
+            )
+            if source is not None:
+                return _Onset(max(source.start, half), source.image_order)
             if linear < 0:
-                return first_within_20_db(-half, linear)
-            return start_of(-half, linear)
-    return start_of(peak - horizon, peak)
+                return _Onset(first_within_20_db(-half, linear))
+            return _Onset(start_of(-half, linear))
+    return _Onset(start_of(peak - horizon, peak))
 
 
 def _window_harmonics(
@@ -640,9 +764,7 @@ def _thd_curves(
     """
     n_orders = responses.shape[0]
     upper_band = f2 if method == "farina" else None
-    f_max = min(f2, fs / 2.0 / 2.0)
-    if upper_band is not None:
-        f_max = min(f_max, upper_band / 2.0)
+    f_max = _thd_grid_top(fs, f2, method)
     grid = (frequencies >= f1) & (frequencies <= f_max)
     if not np.any(grid):
         msg = (
@@ -833,22 +955,34 @@ def swept_sine_distortion(
     bounds the point from above, as in :func:`phonometry.room.room_parameters`.
     It has to fall inside the window of ``H1``, ``ir_length // 2`` samples to
     either side of the first sample; outside it the call is refused, with the
-    time the response starts at. A delay inside the window is the acoustic
-    path and stays in the phase of ``H1``, and it is taken off the length kept
-    after the arrival: what comes more than ``ir_length // 2`` samples after
-    the first sample is left out of every order. When the delay takes more than
-    half of that length, a :class:`SweptSineWarning` says how much of the
-    response each window keeps. A reflection stronger than the direct sound,
+    time the response starts at. That is a limit on the start it reads, not a
+    proof that the record is aligned: a record that starts less than
+    ``ir_length // 2`` samples before the excitation is read as an acoustic
+    delay, and one that starts less than that after it, with the start of the
+    sweep cut off, as an arrival before the first sample. Neither is refused,
+    and a 2 s sweep from 20 Hz to 20 kHz read in 2048 samples and cut by 974
+    moved ``H1`` by up to 1 dB with no warning. A delay inside the window is
+    the acoustic path and stays in the phase of ``H1``, and it is taken off
+    the length kept after the arrival: what comes
+    ``ir_length - ir_length // 2`` samples or more after the first sample is
+    left out of every order. When the delay takes more than half of that
+    length, a :class:`SweptSineWarning` says how much of the response each
+    window keeps. A reflection stronger than the direct sound,
     by no more than 20 dB, leaves the start at the direct sound while it
     comes less than :math:`L \ln 2` (the advance of ``H2``) less
     ``ir_length // 2`` samples after it: for a 2 s sweep from 20 Hz to
     20 kHz read with five orders, 0.179 s with ``"farina"`` and 0.187 s with
     ``"synchronized"``. A later reflection is read as the start and the call
     is refused, because before it the window of ``H1`` may hold a harmonic
-    image of that reflection, which nothing tells from the direct sound. A
-    longer sweep moves the limit later, by :math:`\ln 2 / \ln(f_2/f_1)` of
-    each added second (0.1 s for that band), and a shorter ``ir_length`` by
-    the half window it gives up. A reflection more than 20 dB above the
+    image of that reflection, which nothing tells from the direct sound. With
+    ``ir_length`` held, a longer sweep moves the limit later, by
+    :math:`\ln 2 / \ln(f_2/f_1)` of each added second (0.1 s for that band),
+    in steps of :math:`\ln 2 / f_1` with ``"synchronized"``, whose rate is
+    rounded to whole periods of ``f1`` (0.035 s at 20 Hz), and a shorter
+    ``ir_length`` moves it by the half window it gives up. The default window
+    grows with the sweep: a 4 s sweep over that band is read in 4096 samples,
+    and its limit is 0.359 s with ``"farina"`` and 0.373 s with
+    ``"synchronized"``. A reflection more than 20 dB above the
     direct sound is the start wherever it comes, because the direct sound is
     below the level the start is read at: within ``ir_length // 2`` samples
     it is read as a delay of the record, and past that the call is refused.
@@ -859,7 +993,14 @@ def swept_sine_distortion(
     ``ir_length`` that resolves it. A start read within that spread is moved
     to the arrival it comes from, so a delayed record is refused, or warned
     of, at its delay rather than read as if it started at the first sample,
-    and so is a direct sound followed by a stronger reflection.
+    and so is a direct sound followed by a stronger reflection. A harmonic
+    stronger than the fundamental puts the strongest arrival in the window of
+    its order, and the start is read in the window of ``H1`` all the same,
+    unless the record holds something within 20 dB of that arrival one
+    advance after it: the arrival may then be the image of a direct sound
+    that late, which nothing tells from an aligned record whose reflections
+    or reverberation reach that advance, and the call is refused. A longer
+    sweep moves the advances further from the direct sound.
 
     :param recorded: Recorded system response (1-D), starting at the first
         sample of the excitation. Include enough
@@ -900,13 +1041,16 @@ def swept_sine_distortion(
         inverse filter into the impulse response (Novak et al. 2015,
         Sec. A.2.3).
     :return: A :class:`SweptSineDistortionResult`.
-    :raises ValueError: If the inputs are invalid; if ``recorded`` is silent,
-        or its linear response starts outside the window of ``H1``, as it does
-        when the recording does not start with the excitation, when a
-        reflection stronger than the direct sound comes past the limit above,
-        or one more than 20 dB above it more than ``ir_length // 2`` samples
-        after it, and when a narrow band does not resolve the start in a
-        short window; if
+    :raises ValueError: If the inputs are invalid; if ``recorded`` is silent or
+        constant, or the sweep band holds no frequency of the deconvolution,
+        or the start read for its linear response falls outside the window of
+        ``H1``, as it does when the recording starts ``ir_length // 2``
+        samples or more before or after the excitation, when a reflection
+        stronger than the direct sound comes past the limit above, or one more
+        than 20 dB above it more than ``ir_length // 2`` samples after it,
+        when a harmonic stronger than the fundamental leaves the arrival in
+        that window the possible image of a later direct sound, and when a
+        narrow band does not resolve the start in a short window; if
         ``ir_length`` (explicit or default) cannot fit between the harmonic arrivals:
         lengthen the sweep, lower ``n_harmonics`` or pass a shorter
         ``ir_length``; if ``method="farina"`` is asked for orders beyond
@@ -919,9 +1063,10 @@ def swept_sine_distortion(
         text or a value that is not a real number.
         ``fade`` is refused the same way when it is not one real number.
     :warns SweptSineWarning: when the linear response starts more than
-        ``ir_length // 4`` samples after the first sample of ``recorded``, so
-        that each window keeps less than half the length it holds after the
-        arrival.
+        ``(ir_length + 1) // 4`` samples after the first sample of
+        ``recorded``, so that each window keeps less than half of the
+        ``ir_length - ir_length // 2`` samples it holds from that first sample
+        on.
     """
     fs = resolve_fs(recorded, fs, name="recorded")
     rec = apply_calibration(recorded, _validated_recording(recorded))
@@ -956,26 +1101,55 @@ def swept_sine_distortion(
         _check_farina_span(delays_samples, window, sweep_samples, f1_v, f2_v, n_orders)
 
     signal = rec / amplitude_v
+    # A constant record holds no response to the sweep, and taking its mean
+    # off can leave a rounding residue that would be read as one.
+    if not np.any(signal - signal[0]):
+        msg = "'recorded' is silent or constant: it holds no response to the sweep."
+        raise ValueError(msg)
     if remove_dc:
         signal = signal - float(np.mean(signal))
-    if not np.any(signal):
-        msg = "'recorded' is silent: it holds no response to the sweep."
-        raise ValueError(msg)
 
-    if method == "synchronized":
-        pad = int(np.ceil(delays_samples[-1])) + window
-        buffer = _deconvolve_synchronized(signal, fs_v, f1_v, rate, pad)
-    else:
+    fade_v = 0.0
+    if method == "farina":
         fade_v = 0.01 if fade is None else real_number(fade, "fade")
-        buffer = _deconvolve_farina(signal, fs_v, f1_v, f2_v, duration_s_v, fade_v)
 
+    def deconvolve(length: int) -> NDArray[np.float64]:
+        if method == "synchronized":
+            pad = int(np.ceil(delays_samples[-1])) + length
+            return _deconvolve_synchronized(signal, fs_v, f1_v, rate, pad)
+        return _deconvolve_farina(signal, fs_v, f1_v, f2_v, duration_s_v, fade_v)
+
+    buffer = deconvolve(window)
+    if not np.any(_sweep_band_mask(buffer.size, fs_v, (f1_v, f2_v))):
+        msg = (
+            f"The sweep band from {f1_v:g} Hz to {f2_v:g} Hz is narrower than the "
+            f"{fs_v / buffer.size:.4g} Hz between the frequencies of the "
+            "deconvolution and holds none of them, so nothing in it can be read: "
+            "widen the band or lengthen the sweep."
+        )
+        raise ValueError(msg)
     # Every order is cut at its advance counted from the first sample of the
     # record, so a record that does not start with the excitation has each
     # order read off the wrong stretch of the deconvolution.
-    onset = _linear_response_onset(
-        buffer, rec.size, delays_samples, window, (f1_v, f2_v), fs_v
-    )
+    banded = _banded(buffer, rec.size, (f1_v, f2_v), fs_v)
+    onset_read = _linear_response_onset(banded, rec.size, delays_samples, window)
+    onset = onset_read.start
     if not -(window // 2) < onset < window // 2:
+        if onset_read.image_order is not None:
+            msg = (
+                f"The linear response may start {onset / fs_v:.3f} s after the "
+                "first sample of 'recorded', outside the "
+                f"{window}-sample window of each order "
+                f"({window // 2 / fs_v:.3f} s to either side): the arrival in the "
+                f"window of order 1 may be the order-{onset_read.image_order} "
+                "image of a direct sound that late. When a harmonic is stronger "
+                "than the fundamental, a record that starts that late cannot be "
+                "told from one with a reflection or reverberation within 20 dB "
+                "of the direct sound that long after it. 'recorded' must start at the "
+                "first sample of the excitation, and if it does, lengthen the "
+                "sweep: this moves the advances further from the direct sound."
+            )
+            raise ValueError(msg)
         msg = (
             f"The linear response starts {onset / fs_v:.3f} s from the first "
             f"sample of 'recorded', outside the {window}-sample window of each "
@@ -996,8 +1170,37 @@ def swept_sine_distortion(
                 "than 20 dB above the direct sound, once it comes more than "
                 f"{half_s:.3f} s after it."
             )
+        largest = int(np.floor(delays_samples[-1] - delays_samples[-2]))
+        if method == "farina":
+            largest = min(
+                largest, int(np.floor(2.0 * (sweep_samples - 1 - delays_samples[-1])))
+            )
+        grid_top = _thd_grid_top(fs_v, f2_v, method)
+        bands = {buffer.size: banded}
+
+        def reads(length: int) -> bool:
+            # The synchronized deconvolution is padded by the window, so a
+            # longer one may read a longer buffer.
+            size = buffer.size
+            if method == "synchronized":
+                size = _fft_size(rec.size + int(np.ceil(delays_samples[-1])) + length)
+            if size not in bands:
+                bands[size] = _banded(deconvolve(length), rec.size, (f1_v, f2_v), fs_v)
+            start = _linear_response_onset(
+                bands[size], rec.size, delays_samples, length
+            ).start
+            return -(length // 2) < start < length // 2
+
         msg += _unresolved_band_note(
-            buffer.size, delays_samples, window, (f1_v, f2_v), fs_v
+            banded.ringing,
+            delays_samples,
+            window,
+            (f1_v, f2_v),
+            fs_v,
+            candidates=lambda needed: _thd_lengths(
+                max(needed, _MIN_IR_LENGTH), largest, f1_v, grid_top, fs_v
+            ),
+            reads=reads,
         )
         raise ValueError(msg)
     irs, responses = _window_harmonics(buffer, delays_samples, window)
@@ -1005,13 +1208,14 @@ def swept_sine_distortion(
     thd_freqs, thd, ratios = _thd_curves(
         frequencies, responses, fs_v, f1_v, f2_v, method
     )
-    # A delay past a quarter of the window leaves each order less than half of
-    # the length the window holds after the arrival.
-    if onset > (window // 2) // 2:
+    # A delay past half of what each window holds from the first sample of the
+    # record on leaves each order less than half of it.
+    causal = window - window // 2
+    if onset > causal // 2:
         warn_caller(
             f"The linear response starts {onset / fs_v:.3f} s after the first "
             "sample of 'recorded': each window keeps "
-            f"{(window // 2 - onset) / fs_v:.3f} s of it, and what comes later "
+            f"{(causal - onset) / fs_v:.3f} s of it, and what comes later "
             "is left out of every order.",
             SweptSineWarning,
         )

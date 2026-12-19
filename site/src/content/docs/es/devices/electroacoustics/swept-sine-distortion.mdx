@@ -187,8 +187,14 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
   orden de su ventana: en un dispositivo con un 0,5 % de THD, medio segundo
   daba un 27,6 %. Recorta el registro al comienzo del barrido, que da el canal
   de bucle de la figura de abajo. La función rechaza un registro cuya respuesta
-  lineal empieza fuera de la ventana de $H_1$ y dice en qué instante empieza. El
-  camino acústico puede quedarse, hasta media ventana (`ir_length // 2`
+  lineal empieza fuera de la ventana de $H_1$ y dice en qué instante empieza.
+  Es un límite sobre el comienzo que lee, no una prueba de que el registro
+  esté alineado: un registro que empieza menos de media ventana antes del
+  barrido se lee como un retardo acústico, y uno que empieza menos que eso
+  después, con el comienzo del barrido cortado, como una llegada anterior a
+  la primera muestra. Ninguno se rechaza: un barrido de 2 s de 20 Hz a 20 kHz
+  leído en 2048 muestras y cortado en 974 movió $H_1$ hasta 1 dB sin aviso,
+  así que alinea el registro con el bucle. El camino acústico puede quedarse, hasta media ventana (`ir_length // 2`
   muestras, hasta 85 ms a 48 kHz, para las 8192 muestras que la ventana por
   defecto alcanza como mucho), pero se descuenta de la parte de la respuesta
   que la ventana conserva después de la llegada. Pasado un cuarto de la
@@ -203,10 +209,14 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
   con `"farina"` y 0,187 s con `"synchronized"`. Una reflexión más tardía se
   lee como el comienzo y el registro se rechaza, porque antes de ella la
   ventana de $H_1$ puede contener una imagen armónica de esa reflexión, que
-  nada distingue del sonido directo. Un barrido más largo retrasa ese límite
-  en $\ln 2 / \ln(f_2/f_1)$ por cada segundo añadido (0,1 s en esa banda, así
-  que un barrido de 4 s admite una reflexión a 0,3 s), y un `ir_length` más
-  corto lo retrasa en la media ventana que cede. Una reflexión que supere al
+  nada distingue del sonido directo. Con el mismo `ir_length`, un barrido más
+  largo retrasa ese límite en $\ln 2 / \ln(f_2/f_1)$ por cada segundo añadido
+  (0,1 s en esa banda), a saltos de $\ln 2 / f_1$ con `"synchronized"`, cuya
+  velocidad se redondea a periodos enteros de $f_1$ (0,035 s a 20 Hz), y un
+  `ir_length` más corto lo retrasa en la media ventana que cede. La ventana
+  por defecto crece con el barrido: un barrido de 4 s se lee en 4096
+  muestras, así que su límite es 0,359 s con `"farina"` y 0,373 s con
+  `"synchronized"`, y admite una reflexión a 0,3 s. Una reflexión que supere al
   sonido directo en más de 20 dB es el comienzo llegue cuando llegue, porque el
   sonido directo queda por debajo del nivel al que se lee: dentro de media
   ventana se lee como un retardo del registro, y más allá la llamada se
@@ -218,7 +228,14 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
   lleva a la llegada de la que viene, así que un registro retrasado se
   rechaza, o se avisa de él, por su retardo en vez de leerse como si
   empezara en la primera muestra, y lo mismo ocurre con un sonido directo
-  seguido de una reflexión más fuerte.
+  seguido de una reflexión más fuerte. Un armónico más fuerte que la
+  fundamental pone la llegada más fuerte en la ventana de su orden, y el
+  comienzo se lee igualmente en la ventana de $H_1$, salvo que el registro
+  contenga algo dentro de 20 dB de esa llegada un adelanto después de ella.
+  La llegada puede ser entonces la imagen de un sonido directo así de tardío,
+  que nada distingue de un registro alineado cuyas reflexiones o
+  reverberación alcanzan ese adelanto, y la llamada se rechaza: un barrido
+  más largo aleja los adelantos del sonido directo.
 
 Hay dos modos de fallo silenciosos en vez de evidentes. El método supone que el
 sistema no cambia durante el barrido, así que un ventilador en marcha, una

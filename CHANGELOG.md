@@ -549,7 +549,22 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   125 Hz octave of OpenAIR PL001 F1 from 1.228 s to 1.064 s under both
   filterings (1.22 s published, the value 4.1.0 read) and Ts of the 80 Hz
   one-third octave of a Detmold stage record (`C1S1R1`, Sommertheater,
-  forward) from 15.1 ms to 11.8 ms (22.4 ms published). A start found on an
+  forward) from 15.1 ms to 11.8 ms (22.4 ms published). A band that sounds
+  again before it meets its background, rising 10 dB or more over the lowest
+  level it has fallen to and over the line it followed, for longer than the
+  window, has no point where 5.3.3 has its decay meet the noise: it reads no
+  decay time within 10 dB of all it holds from where it falls lowest, on
+  either curve, and a `RoomAcousticsWarning` names the band, that time and
+  the level there. Three one-third octaves of the gallery of the St.
+  Nicholas chapel read T30 7.03 s, 8.75 s and 8.14 s, flagged valid, where
+  its authors read 4.48 s, 4.47 s and 4.36 s, and read none now, nor T20; a
+  decay of T = 1 s whose 1 kHz octave rises 13 dB over its decay 0.6 s on
+  read T20 2.15 s and T30 1.91 s there, and reads none. The rule takes two
+  values that agreed with a published one, each held in a test: the T20 of
+  the 200 Hz one-third octave of that gallery position (`S3-Do_R8`), 4.69 s
+  where its authors read 4.53 s, and the T30 of the 6.3 kHz one-third octave
+  of an ACE lecture room (`Single_403a_1`), 0.945 s where the authors' T30
+  ISO is 0.953 s, in columns they say hold outliers. A start found on an
   artefact before the direct sound, within the reverberation time of the
   response, reads, as in 4.1.0, as the direct sound of a hall whose first
   reflections come that much later, which the record cannot tell it from:

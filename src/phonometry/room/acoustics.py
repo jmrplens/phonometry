@@ -921,11 +921,16 @@ class _Causes:
     :ivar withheld: Bands where the decay a record that stops lacks held
         back a decay time that its own tail would have left, or where a band
         with no decay line before the stop reads as a steady sound.
+    :ivar again: Bands that sound again before they meet their background
+        (:attr:`phonometry.room._decay.Integration.sounds_again`), each with
+        the seconds from the direct sound at which it falls lowest before it
+        does and the level there under its whole energy, in dB.
     """
 
     applied: list[int] = field(default_factory=list)
     steady: list[int] = field(default_factory=list)
     withheld: list[int] = field(default_factory=list)
+    again: list[tuple[int, float, float]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -1014,6 +1019,11 @@ class _Record:
         whole = analysis.integration.whole
         if not whole:
             self.causes.applied.append(index)
+        again = analysis.integration.sounds_again
+        if not math.isnan(again):
+            self.causes.again.append(
+                (index, again, analysis.integration.sounds_again_level)
+            )
         stopped = self.verdict.kind == "stopped" and not whole
         if steady:
             if stopped and math.isnan(analysis.integration.decay_constant):
@@ -1216,6 +1226,20 @@ class _Record:
                 "better described by a sound that keeps its level than by a "
                 "straight line (ISO 3382-1:2009, Clause 6). No decay time is "
                 "read there.",
+                RoomAcousticsWarning,
+            )
+        for index, again, level in self.causes.again:
+            warn_caller(
+                f"The {self.label(index)} sounds again before its decay meets "
+                f"its background: it falls lowest {again:.3f} s after the "
+                "direct sound, then rises 10 dB or more over that level and "
+                "over its decay line, and what it holds from that point on "
+                f"lies {-level:.1f} dB under its whole energy. The band has no "
+                "point where its decay meets the background "
+                "(ISO 3382-1:2009, 5.3.3), and the record cannot tell whether "
+                "that sound belongs to the response: no decay time is read "
+                "within 10 dB of that level, the margin 5.3.2 keeps from the "
+                "background.",
                 RoomAcousticsWarning,
             )
 

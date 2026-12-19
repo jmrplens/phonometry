@@ -68,6 +68,9 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
         (_ONSET,),
     ),
     "Audio/h023_Bedroom_9txts.wav": (oracle_data.RIR_MIT, (_NO_DECAY, _SHORT)),
+    # A sound 0.453 s after the direct sound, after the bands from 125 Hz to
+    # 315 Hz have met their background (tests/room/test_rir_decay_to_t1.py).
+    "Audio/h039_Classroom_5txts.wav": (oracle_data.RIR_MIT, (_AGAIN, _SHORT)),
     "Audio/h057_Outside_SuburbanDriveway_3txts.wav": (oracle_data.RIR_MIT, (_SHORT,)),
     "Audio/h108_MITCampus_ComputerRoom_1txts.wav": (oracle_data.RIR_MIT, (_SHORT,)),
     "Audio/h136_SamdwichShop_1txts.wav": (oracle_data.RIR_MIT, ()),

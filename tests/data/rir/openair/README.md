@@ -79,7 +79,10 @@ Engineering buildings: `tests/data/rir/openair-local/README.md`).
 - Licence: CC BY 4.0, space by space as above.
 - Files: one archive per space (Theatre@41 398 MB, Terry's Factory
   Warehouse 19 MB, Creswell Crags 8 MB, P/L/001 37 MB), of which the
-  recordings above are kept.
+  recordings above are kept, and the B-format response of the first
+  position of P/L/001 (`IR_EigenmikePL001F1_processed_Bformat.wav`), which
+  only the local tests read (`tests/room/test_rir_decay_to_t1.py`) and
+  which is not committed.
 - Where it goes: `tests/data-local/openair/`.
 - Download and check: `python -I tests/data/rir/openair/fetch.py`.
 - Rebuild this folder from it, or check it: `python -I
@@ -87,6 +90,7 @@ Engineering buildings: `tests/data/rir/openair-local/README.md`).
 
 | File in `tests/data-local/openair/` | SHA-256 |
 | :--- | :--- |
+| `extracted/PL001/PL001-UoY/PL001-UoY/PL001-bformat/IR_EigenmikePL001F1_processed_Bformat.wav` | `de84ca1199326f9987d328b660d173adefe4df291ce762177f7fba24ad63280b` |
 | `extracted/PL001/PL001-UoY/PL001-UoY/PL001-bformat/IR_EigenmikePL001F2_processed_Bformat.wav` | `4f2d04ddf1048133b0c1abcea5ec669ce58ac16a35e6aa44c7e6667055f8e758` |
 | `extracted/Theatre41/Theatre41/ESS_20_20000/Sweep_20_to_20000_48000.wav` | `1a96a05839865532b2d5ec7dd2e81bda943f1d70d0eefde17a7fa64925983bc9` |
 | `extracted/Theatre41/Theatre41/Individual_IR_Takes/theatre41_C02_bformatIR_48k.wav` | `a42ab7497c651b0a9187ff5b733e0d5ed0f529f2dfe47643ce4ab569f0f17646` |

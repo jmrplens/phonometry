@@ -14,7 +14,8 @@ licence, so none of its audio is committed (``tests/data/rir/mit-ir-survey``
 says where to get it). Six of its 271 responses carry the hazards of the
 survey: the largest constant offsets (20.6 standard deviations of the tail
 in ``h057``), the latest maximum, a level that holds before its maximum, the
-shortest record. What is committed is our own measurement of them,
+shortest record; a seventh, a classroom, sounds again after its low bands
+meet their background. What is committed is our own measurement of them,
 ``tests/data/rir/derived/mit_hazards.json`` (:func:`rir_records.hazards`),
 and CI builds from it a seeded surrogate of ``h057``: a decay of the record's
 length that reaches the record's tail level at its end, its maximum where the
@@ -95,9 +96,9 @@ def _broadband(
     return values, sorted({rir_records.warning_key(item.message) for item in caught})
 
 
-def test_the_derived_file_holds_the_six_records() -> None:
-    """Six records, the offset one among them at 20.6 standard deviations."""
-    assert len(HAZARDS) == 6
+def test_the_derived_file_holds_the_seven_records() -> None:
+    """Seven records, the offset one among them at 20.6 standard deviations."""
+    assert len(HAZARDS) == 7
     assert HAZARDS[OFFSET_RECORD]["tail_mean_sigma"] == pytest.approx(20.6, abs=0.05)
     pinned = {path.split("/")[-1] for path in oracle_data.RIR_MIT.markers}
     assert set(HAZARDS) == pinned

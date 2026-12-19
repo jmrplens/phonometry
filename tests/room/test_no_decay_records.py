@@ -3212,6 +3212,38 @@ def corridor(order: int, floor_db: float) -> np.ndarray:
     return x + white(x.size, float(np.max(x * x)) * 10.0 ** (floor_db / 10.0), 7)
 
 
+@pytest.mark.parametrize(
+    ("decay_filtering", "bands", "read", "before"),
+    [
+        ("time_reversed", [8, 9], [17.51, 35.86], [9.51, 11.81]),
+        ("forward", [9, 10], [20.72, 17.18], [11.88, 12.21]),
+    ],
+)
+def test_a_band_read_up_to_its_t1_leaves_out_a_later_echo_of_its_response(
+    decay_filtering: str, bands: list[int], read: list[float], before: list[float]
+) -> None:
+    """The flutter echo of a corridor of 7 orders, 50 dB over its background.
+
+    The 315 Hz to 500 Hz one-third octaves fall into the background between the
+    first arrivals and the echo that comes back along the corridor, with which
+    the record sounds again 0.136 s after the direct sound. Read up to the t1
+    of ISO 3382-1:2009, 5.3.3, each such band leaves the echo out of its late
+    energy and reads C50 4 dB to 24 dB over the 9.7 dB to 13.2 dB the record
+    without the background reads; kept clear of what it holds from where the
+    record sounds again, as before that rule, it read within a decibel of them.
+    The record cannot tell an echo of its response from a later sound, which
+    the same reading leaves out of a response heard before it.
+    """
+    noisy, advisories = analysed(
+        corridor(7, -50.0), THIRDS, decay_filtering=decay_filtering
+    )
+    assert said(advisories, r"The response sounds again 0\.136 s"), advisories
+    clean, _ = analysed(corridor(7, -400.0), THIRDS, decay_filtering=decay_filtering)
+    np.testing.assert_allclose(noisy.c50[bands], read, atol=0.01)
+    assert np.all(np.abs(np.asarray(before) - clean.c50[bands]) < 1.0)
+    assert np.all(noisy.c50[bands] - clean.c50[bands] > 3.5)
+
+
 def dropped_out() -> np.ndarray:
     """T = 1 s with no gap, a floor 60 dB under its tail, two dropouts of 15 ms."""
     x = response(gap_ms=0.0) + white(round(2.5 * FS), tail_power() * 1e-6, 99)

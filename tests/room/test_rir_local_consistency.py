@@ -107,6 +107,32 @@ RESPONSES[
     "st-margarets-church-national-centre-early-music/b-format/"
     "r3_1st_configuration.wav"
 ] = (oracle_data.RIR_OPENAIR_LOCAL, (_BAND_AGAIN,))
+# Records that sound again over a last tenth their fade or their gates leave
+# under their background (tests/room/test_rir_openair_other_receivers.py).
+for _again in (
+    "extracted/hendrix-hall/Hendrix-Hall-UoY/Hendrix-Hall-UoY/HH-Bformat/"
+    "IR_EigenmikeHHR1_processed_Bformat.wav",
+    "extracted/hendrix-hall/Hendrix-Hall-UoY/Hendrix-Hall-UoY/HH-Bformat/"
+    "IR_EigenmikeHHR2_processed_Bformat.wav",
+    "extracted/st-margarets-church-national-centre-early-music/"
+    "st-margarets-church-national-centre-early-music/"
+    "st-margarets-church-national-centre-early-music/b-format/"
+    "r1_1st_configuration.wav",
+    "extracted/st-margarets-church-national-centre-early-music/"
+    "st-margarets-church-national-centre-early-music/"
+    "st-margarets-church-national-centre-early-music/b-format/"
+    "r4_3rd_configuration.wav",
+):
+    RESPONSES[_again] = (oracle_data.RIR_OPENAIR_LOCAL, (_AGAIN,))
+# A record that does not sound again: its 125 Hz octave sounds again before
+# it meets its background (tests/room/test_rir_openair_other_receivers.py),
+# and over these third octaves no band does.
+RESPONSES[
+    "extracted/st-margarets-church-national-centre-early-music/"
+    "st-margarets-church-national-centre-early-music/"
+    "st-margarets-church-national-centre-early-music/b-format/"
+    "r26_3rd_configuration.wav"
+] = (oracle_data.RIR_OPENAIR_LOCAL, ())
 
 #: Where T30 exceeds 1.5 T20 with both valid, measured on main, with the
 #: ratio; each is held to an outer bound of 1.2 times that. The MIT records

@@ -1,8 +1,9 @@
 # OpenAIR spaces kept locally
 
-Impulse responses of four spaces of the OpenAIR library that may not be
-committed: three whose licence does not allow it, and one whose file is
-larger than a committed file may be. **None of them is committed**; the tests that
+Impulse responses of five spaces of the OpenAIR library that are not
+committed: three whose licence does not allow it, one whose files are
+larger than a committed file may be, and Hendrix Hall, whose two
+responses are read only beside those. **None of them is committed**; the tests that
 read them skip without them, and in CI they skip by design. They live in
 `tests/data-local/openair/`, beside the spaces `tests/data/rir/openair/` is
 built from. The general rules for oracle data are in `tests/data/README.md`.
@@ -11,7 +12,7 @@ built from. The general rules for oracle data are in `tests/data/README.md`.
 
 | File | Kind | Consumed by |
 | :--- | :--- | :--- |
-| `fetch.py` | script | downloads and checks the responses below for `tests/room/test_rir_local_consistency.py` (channel W of the B-format files) and `tests/room/test_rir_band_sounds_again.py` |
+| `fetch.py` | script | downloads and checks the responses below for `tests/room/test_rir_local_consistency.py` (channel W of the B-format files), `tests/room/test_rir_band_sounds_again.py` and `tests/room/test_rir_openair_other_receivers.py` |
 
 ## Source and authorship
 
@@ -23,7 +24,8 @@ served from `https://webfiles.york.ac.uk/OPENAIR/IRs/`.
 | The Dixon Studio Theatre, University of York | `?page_id=452`, <https://web.archive.org/web/20260610185221/https://www.openair.hosted.york.ac.uk/?page_id=452> | CC BY 4.0 today, CC BY-NC-SA 3.0 on its first archived capture; attribute to www.openairlib.net, Ben Lavin, Darren Robinson, Ya-Hsin Chou, University of York. The noncommercial grant cannot be told apart from the later one for copies in circulation. |
 | Usina del Arte Symphony Hall | `?page_id=770`, <https://web.archive.org/web/20260717052204/https://www.openair.hosted.york.ac.uk/?page_id=770> | The page shows a CC BY-SA 3.0 badge beside its CC BY 4.0 line; attribute to www.untref.edu.ar. |
 | Live Room, Physics and Electronic Engineering buildings (`LiveRoom_PEEB`) | no page | No licence stated: all rights reserved. |
-| St. Margaret's Church, National Centre for Early Music, York | `?page_id=696` | CC BY 4.0 today, CC BY-SA 3.0 in 2019: whole files only, and `b-format/r3_1st_configuration.wav` holds 19.4 MB, over the 8 MB a committed file may hold (`tests/data/README.md`). |
+| St. Margaret's Church, National Centre for Early Music, York | `?page_id=696` | CC BY 4.0 today, CC BY-SA 3.0 in 2019: whole files only, and each B-format response holds 18 MB to 19.4 MB, over the 8 MB a committed file may hold (`tests/data/README.md`). |
+| Hendrix Hall (D/L/028, Derwent College), University of York | `?page_id=1346` | CC BY 4.0; kept beside St. Margaret's Church, as the tests that read it read OpenAIR's tables for spaces against responses kept here. |
 
 Retrieved 2026-12-17; licences read 2026-12-18.
 
@@ -40,8 +42,8 @@ repository's MIT licence does not cover them.**
 - Publisher: `https://webfiles.york.ac.uk/OPENAIR/IRs/<space>/`, no
   registration.
 - Licence: as above, space by space.
-- Files: two responses of each of the first three spaces and one of St.
-  Margaret's Church, fetched one by one.
+- Files: two responses of each of the first three spaces, four of St.
+  Margaret's Church and two of Hendrix Hall, fetched one by one.
 - Where it goes: `tests/data-local/openair/`.
 - Download and check: `python -I tests/data/rir/openair-local/fetch.py`
   (`--verify` checks a copy already there).
@@ -55,6 +57,11 @@ repository's MIT licence does not cover them.**
 | `extracted/usina-del-arte-symphony-hall/usina-del-arte-symphony-hall/usina-del-arte-symphony-hall/mono/ir_posic2-pb.wav` | `fd9edf5eaebcfea7de855bd866f1dc4ae0fac7d64bcd40f7adf27a9bd6331600` |
 | `extracted/usina-del-arte-symphony-hall/usina-del-arte-symphony-hall/usina-del-arte-symphony-hall/mono/ir_stage_-_sfdc.wav` | `63b808070d7d70d22b1606de2a942a719090dd0d5667e457f723daa71410f2de` |
 | `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r3_1st_configuration.wav` | `15515a52b5a2f33823e1e5f6e37b331bf8d9bea94ebafa0483bfa578f3632443` |
+| `extracted/hendrix-hall/Hendrix-Hall-UoY/Hendrix-Hall-UoY/HH-Bformat/IR_EigenmikeHHR1_processed_Bformat.wav` | `8b5d37456ec23faff9661704c99fc7f5c561038936c817695097d3d9b2246ad3` |
+| `extracted/hendrix-hall/Hendrix-Hall-UoY/Hendrix-Hall-UoY/HH-Bformat/IR_EigenmikeHHR2_processed_Bformat.wav` | `84526ce190311b4bfab23c8acad9b38c750d3ac05d5792b6c5fbdf3c24cd0f52` |
+| `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r1_1st_configuration.wav` | `6bb25ae9f7cfe1804219eb7e2b4af8803be1e3db5e76b26aa9b5f51f98b3ab98` |
+| `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r26_3rd_configuration.wav` | `4f59a34e5bdf5a67b00d7475b6c592f9a55bba1f5357702ee7bb5899decdc4f8` |
+| `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r4_3rd_configuration.wav` | `6a3a9da92976547a95252627bc5e01c6a826cf6f4d788181b2148c434316d6b7` |
 
 ## Removal policy
 

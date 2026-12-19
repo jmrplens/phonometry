@@ -8,9 +8,10 @@ is built from, checking each file against its SHA-256 below: two responses
 each of the Dixon Studio Theatre and the Usina del Arte, which OpenAIR once
 licensed CC BY-NC-SA 3.0 and with a CC BY-SA 3.0 badge beside CC BY 4.0,
 and of the Live Room of the Physics and Electronic Engineering buildings,
-which has no licence at all, and one response of St. Margaret's Church,
-York, over the size a committed file may have. None is committed; see the
-README.
+which has no licence at all, and four responses of St. Margaret's Church,
+York, over the size a committed file may have, and two of Hendrix Hall read
+beside them against OpenAIR's table for the space. None is committed; see
+the README.
 
     python -I tests/data/rir/openair-local/fetch.py [--verify] [--dest DIR]
 """
@@ -54,6 +55,21 @@ COLLECTION = rirdata.Collection(
         "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r3_1st_configuration.wav": (
             "15515a52b5a2f33823e1e5f6e37b331bf8d9bea94ebafa0483bfa578f3632443"
         ),
+        "extracted/hendrix-hall/Hendrix-Hall-UoY/Hendrix-Hall-UoY/HH-Bformat/IR_EigenmikeHHR1_processed_Bformat.wav": (
+            "8b5d37456ec23faff9661704c99fc7f5c561038936c817695097d3d9b2246ad3"
+        ),
+        "extracted/hendrix-hall/Hendrix-Hall-UoY/Hendrix-Hall-UoY/HH-Bformat/IR_EigenmikeHHR2_processed_Bformat.wav": (
+            "84526ce190311b4bfab23c8acad9b38c750d3ac05d5792b6c5fbdf3c24cd0f52"
+        ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r1_1st_configuration.wav": (
+            "6bb25ae9f7cfe1804219eb7e2b4af8803be1e3db5e76b26aa9b5f51f98b3ab98"
+        ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r26_3rd_configuration.wav": (
+            "4f59a34e5bdf5a67b00d7475b6c592f9a55bba1f5357702ee7bb5899decdc4f8"
+        ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r4_3rd_configuration.wav": (
+            "6a3a9da92976547a95252627bc5e01c6a826cf6f4d788181b2148c434316d6b7"
+        ),
     },
     committed=False,
 )
@@ -69,6 +85,7 @@ _FOLDERS = {
     "st-margarets-church-national-centre-early-music": (
         "st-margarets-church-national-centre-early-music/"
     ),
+    "hendrix-hall": "hendrix-hall/",
 }
 
 

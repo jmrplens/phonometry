@@ -848,8 +848,8 @@
   "file": "snapshots.json",
   "kind": "snapshot",
   "licence": "MIT",
-  "bytes": 28866,
-  "sha256": "39d090947f4e73f464ce408a170a913250666e1fbb7b68985ffdd323bf1f8df0"
+  "bytes": 28862,
+  "sha256": "09294c538c56e1053ec6e528b75ff607a39c8f9a4605a624f34c97ec7479d8bf"
  },
  {
   "file": "stnicholas/LICENSE.txt",

@@ -35,6 +35,7 @@ _TAIL = "RoomAcousticsWarning: The # Hz band decays # dB before its noise floor 
 _NO_DECAY = "RoomAcousticsWarning: No decay could be told from the background noise in the # Hz band"
 _ONSET = "RoomAcousticsWarning: The start of the direct sound could not be told from the background"
 _SHORT = "RoomAcousticsWarning: T# in the # Hz band is # s"
+_AGAIN = "RoomAcousticsWarning: The response sounds again # s after its direct sound"
 
 #: Each response, its set, and the advisories the library raises on it over
 #: the third octaves 100 Hz to 5 kHz (channel 0: W of the B-format files).
@@ -70,9 +71,12 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
     "Audio/h057_Outside_SuburbanDriveway_3txts.wav": (oracle_data.RIR_MIT, (_SHORT,)),
     "Audio/h108_MITCampus_ComputerRoom_1txts.wav": (oracle_data.RIR_MIT, (_SHORT,)),
     "Audio/h136_SamdwichShop_1txts.wav": (oracle_data.RIR_MIT, ()),
+    # A sound 1.45 s after the direct sound, once the decay has met its
+    # background: no decay time comes within 10 dB of it, and every value
+    # reads as it did before the library told it.
     "Audio/h213_SubwayStation_CentralSquareCambridge_1txts.wav": (
         oracle_data.RIR_MIT,
-        (),
+        (_AGAIN,),
     ),
     "Audio/h227_Outside_ParkingLot_1txts.wav": (
         oracle_data.RIR_MIT,

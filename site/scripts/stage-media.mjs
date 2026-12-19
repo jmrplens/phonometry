@@ -136,24 +136,30 @@ const unpublishedClips = [];
 const unnamedClips = [];
 
 /**
- * The name a clip is staged under, or undefined to leave it out.
+ * Where a clip is staged, or undefined to leave it out.
  *
  * @param {string} name The clip's file name in the checkout.
  * @param {string} src Its path.
- * @returns {string | undefined}
+ * @returns {{name: string, blob: string, copy: boolean} | undefined} The name
+ *   it is staged under, the blob id of its bytes, and whether to copy them: a
+ *   clip refused is not, so a build stopped here leaves nothing of it staged.
  */
-function stagedClipName(name, src) {
+function stagedClip(name, src) {
   const hash = Object.hasOwn(clipHashes, name) ? clipHashes[name] : undefined;
   if (!hash) {
     unnamedClips.push(name);
     return undefined;
   }
-  const actual = blobId(readFileSync(src)).slice(0, hash.length);
-  if (actual !== hash) {
+  const blob = blobId(readFileSync(src));
+  let copy = true;
+  if (!blob.startsWith(hash)) {
     if (unpublished) unpublishedClips.push(name);
-    else clipProblems.push(`${name}: its bytes hash to ${actual}, src/data/clip-names.json records ${hash}`);
+    else {
+      clipProblems.push(`${name}: its bytes hash to ${blob.slice(0, hash.length)}, src/data/clip-names.json records ${hash}`);
+      copy = false;
+    }
   }
-  return clipName(name.slice(0, -'.webm'.length), hash);
+  return { name: clipName(name.slice(0, -'.webm'.length), hash), blob, copy };
 }
 
 /** Source directories, and the extensions taken from each. */
@@ -183,8 +189,9 @@ for (const { dir, exts, clips: isClips } of SOURCES) {
     if (!exts.has(ext)) continue;
 
     const src = join(dir, name);
-    const servedName = isClips && ext === '.webm' ? stagedClipName(name, src) : name;
-    if (!servedName) continue;
+    const clip = isClips && ext === '.webm' ? stagedClip(name, src) : undefined;
+    if (isClips && ext === '.webm' && !clip) continue;
+    const servedName = clip?.name ?? name;
     const dest = join(target, servedName);
     if (staged.has(servedName)) {
       throw new Error(
@@ -197,10 +204,14 @@ for (const { dir, exts, clips: isClips } of SOURCES) {
     totals.set(ext, (totals.get(ext) ?? 0) + from.size);
 
     // Copy only when the destination is missing or out of date: this runs on
-    // every build and the tree is around a thousand files.
+    // every build and the tree is around a thousand files. A clip is compared
+    // by its bytes, since its name stays when the bytes change (a preview of
+    // an unpublished render, then the published clip again).
+    if (clip && !clip.copy) continue;
     if (existsSync(dest)) {
       const to = statSync(dest);
-      if (to.size === from.size && to.mtimeMs >= from.mtimeMs) {
+      const same = clip ? to.size === from.size && blobId(readFileSync(dest)) === clip.blob : to.size === from.size && to.mtimeMs >= from.mtimeMs;
+      if (same) {
         skipped += 1;
         continue;
       }

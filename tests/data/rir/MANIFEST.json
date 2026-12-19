@@ -516,15 +516,15 @@
   "file": "c4dm-isophonics/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 2584,
-  "sha256": "754d8d833ff4b9a5a436f8092d3ec1c76142f51950842dca104e5c2346c46e8a"
+  "bytes": 2820,
+  "sha256": "783289db1351e3f56069f7a3c9709866bdb74f44d311eb83419b4bd9323cafe8"
  },
  {
   "file": "c4dm-isophonics/fetch.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 1926,
-  "sha256": "094a7c0530c94e0a88891240736725cc60881fcb4d35d69a7e31c94d504c59b2"
+  "bytes": 2055,
+  "sha256": "080b25b8b2d5d6c3e3875392b320e2ddeac87dbecc845433e2d20f0bf3c13efd"
  },
  {
   "file": "churchir/LICENSE.md",
@@ -713,8 +713,8 @@
   "file": "openair/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 7580,
-  "sha256": "0ecab363ea2cfdb6160f3510dd581d3835307a7b6f8c01409717491a6a0d0b45"
+  "bytes": 8322,
+  "sha256": "69e9a7aad051dc2c6b41ff99ec01dc6aa598752e6f7ebe685c299259051713db"
  },
  {
   "file": "openair/creswell-crags/6_r_pinholemouth_s_pinholepath.wav",
@@ -731,15 +731,15 @@
   "file": "openair/fetch.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 2175,
-  "sha256": "537c496a879b8b4a09b3be764a7915a4c96d13e659caeaa2d04672a7b88e0a46"
+  "bytes": 2283,
+  "sha256": "457dfd50f027c5548374255271124ba1588718fa20279e52b1ec15a6aa97f6da"
  },
  {
   "file": "openair/make_extract.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 4373,
-  "sha256": "acc45d34e1c89dc08798ca50a24d1aa959c220da1209960bba95510d3b9c7a51"
+  "bytes": 4929,
+  "sha256": "7e0bba7590981c6ec7a78ccd4eae44cd1f31aaee3e5eb5998a15ff002cab5fc6"
  },
  {
   "file": "openair/pl001/PL001F2_W.wav",
@@ -848,8 +848,8 @@
   "file": "snapshots.json",
   "kind": "snapshot",
   "licence": "MIT",
-  "bytes": 61653,
-  "sha256": "4a5a70115c68a5f22dd506a468e035204a58191d7b5b30bc8f6c336b329967ad"
+  "bytes": 61706,
+  "sha256": "f73c6a25648222a3049257e92104943a87b14112e56bdc628b94e377fe6f7fa6"
  },
  {
   "file": "stnicholas/LICENSE.txt",

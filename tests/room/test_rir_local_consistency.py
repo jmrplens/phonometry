@@ -53,6 +53,7 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
         for p in ("PA-04", "PA-05", "PA-3A", "PA-7B")
     },
     "greathall/Omni/x00y00.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
+    "greathall/Omni/x05y10.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _AGAIN)),
     "greathall/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _TAIL)),
     "octagon/Omni/x00y00.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
     "octagon/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),

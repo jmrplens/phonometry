@@ -3010,11 +3010,12 @@ def test_a_band_keeps_clear_of_what_it_holds_after_the_record_sounds_again(
     The burst makes the record sound again, and no decay time is read
     within 10 dB of the energy of the later sounds. The 1 kHz octave meets
     its background before the burst, so it has its own t1 of
-    ISO 3382-1:2009, 5.3.3, and is integrated up to it: 5.3.3 leaves out
-    all that follows t1, and the sound the octave holds after it, no part
-    of the burst, is left out with the rest and does not limit the band.
-    Its T20 reads the decay and its T30 is withheld, the curve truncated
-    35 dB to 36 dB under its start, whatever that later sound holds. With
+    ISO 3382-1:2009, 5.3.3, and is integrated up to it: what follows t1
+    enters neither its integral nor its clarity. Its decay times still keep
+    10 dB clear of the energy it holds of the record's later sounds, and
+    the share of the burst at 3 s in that octave lies 35 dB to 36 dB under
+    its start, whatever the sound at 4.4 s holds: its T20 reads the decay
+    and its T30 is withheld. With
     the background under its last tenth taken for its noise, that sound
     held the curve of the octave 25 dB to 30 dB under its start: 4.1.0 read
     T30 12.4 s to 12.8 s in octaves from 500 Hz to 4 kHz, flagged valid, and
@@ -3333,3 +3334,182 @@ def test_a_decay_meets_its_background_only_after_the_record_does() -> None:
         smoothed = 10.0 ** (powers / 10.0) * (1.0 + 1e-9)
         smoothed[np.flatnonzero(powers == 0.0)] = noise
         assert _decay._meets_background(smoothed, 0, window, noise, after) == met
+
+
+def plateau_until_it_sounds_again(plateau_db: float) -> np.ndarray:
+    """T = 0.3 s, then the 125 Hz octave held until a burst 3.4 s on.
+
+    Over white noise 60 dB under the start of the tail. From 50 ms after the
+    direct sound the 125 Hz octave holds a noise ``plateau_db`` under the
+    start of the tail, fading 1 dB/s, which ends with the burst: under the
+    broadband background, and over the share of it that octave holds.
+    """
+    x = response(t60=0.3, seconds=5.0)
+    power = tail_power(0.3)
+    x = x + white(x.size, power * 1e-6, 22)
+    band = signal.sosfilt(
+        signal.butter(4, [90.0, 180.0], "bandpass", fs=FS, output="sos"),
+        white(x.size, 1.0, 24),
+    )
+    first, last = PRE + round(0.05 * FS), round(3.4 * FS)
+    envelope = np.zeros(x.size)
+    envelope[first:last] = 10.0 ** (-np.arange(last - first) / FS / 20.0)
+    edge = round(0.02 * FS)
+    envelope[first : first + edge] *= np.hanning(2 * edge)[:edge]
+    envelope[last - edge : last] *= np.hanning(2 * edge)[edge:]
+    band *= math.sqrt(power * 10.0 ** (plateau_db / 10.0)) / np.std(band)
+    x = x + band * envelope
+    x[last : last + round(0.03 * FS)] += white(round(0.03 * FS), power * 10**-4.5, 25)
+    return x
+
+
+@pytest.mark.parametrize(("plateau_db", "level_db"), [(-72.0, -43.2), (-68.0, -38.4)])
+def test_a_band_held_until_the_record_sounds_again_keeps_clear_of_its_tail(
+    plateau_db: float, level_db: float
+) -> None:
+    """The 125 Hz octave falls through its line and holds a plateau to the burst.
+
+    The record sounds again, and the octave, which never meets its noise
+    before the burst, is integrated whole to its last sample. Read as one
+    decay of the whole record, as 5.3.3 reads a record that does not sound
+    again, its line meets its noise and adds a tail C 43.2 dB or 38.4 dB
+    under its whole energy, and its T30 keeps 10 dB clear of it: none is
+    read. Integrated whole with no such floor, it read the plateau as its
+    decay, T30 10.98 s and 14.76 s for T = 0.3 s, flagged valid, as an
+    outdoor site of OpenAIR's Koli National Park read T30 17.7 s in its
+    63 Hz octave where OpenAIR prints 0.18 s.
+    """
+    result, advisories = analysed(plateau_until_it_sounds_again(plateau_db), OCTAVES)
+    assert said(advisories, RESOUNDS), advisories
+    assert math.isnan(result.t30[0])
+    assert not result.t30_valid[0]
+    np.testing.assert_allclose(result.truncation_level[0], level_db, atol=0.1)
+    assert result.t20_valid[0]
+    np.testing.assert_allclose(result.t20[0], 0.3, rtol=0.1)
+
+
+def rumble_while_it_decays() -> np.ndarray:
+    """T = 2 s, and a rumble in the 125 Hz octave 1.5 s on, while the decay goes on.
+
+    Over a background low-passed at 200 Hz, 38 dB under the start of the
+    tail, which the broadband response meets 1.34 s after the direct
+    sound, and white noise 120 dB under the tail. The rumble, a Hann-shaped
+    sixth of a second of noise from 90 Hz to 180 Hz, stands 20 dB over that
+    background; the octaves from 500 Hz up hold none of it and still fall
+    along their line when it starts, 45 dB under their start.
+    """
+    x = response(t60=2.0, seconds=4.0)
+    low = signal.sosfilt(
+        signal.butter(4, 200.0, "lowpass", fs=FS, output="sos"), white(x.size, 1.0, 21)
+    )
+    x = x + low * math.sqrt(1e-7) / np.std(low) + white(x.size, 1e-12, 22)
+    span = FS // 6
+    rumble = signal.sosfilt(
+        signal.butter(4, [90.0, 180.0], "bandpass", fs=FS, output="sos"),
+        white(x.size, 1.0, 23),
+    )[:span]
+    rumble *= math.sqrt(1e-5) / np.std(rumble) * np.hanning(span)
+    start = round(1.5 * FS)
+    x[start : start + span] += rumble
+    return x
+
+
+def test_a_band_still_decaying_when_the_record_sounds_again_keeps_its_t30() -> None:
+    """The octaves from 500 Hz up hold none of the rumble that follows the decay.
+
+    The record sounds again, and no decay time is read within 10 dB of what
+    a band holds from there; but what the octaves from 500 Hz to 4 kHz hold
+    from there is their own decay, which still follows its line, less 45 dB
+    under their start: the decay continued holds it all, and none of it is
+    the later sound. Taken for the later sound, it withheld their T30, read
+    2.00 s within 2 % here and by the analysis that read the record as one
+    decay (1.963 s at 500 Hz); a measured hall, C4DM's Great Hall, lost its
+    T30 at 500 Hz to 2 kHz the same way to a rumble 1.5 s on in its 125 Hz
+    octave. The 125 Hz and 250 Hz octaves, which hold the rumble, read none.
+    """
+    result, advisories = analysed(rumble_while_it_decays(), OCTAVES)
+    assert said(advisories, RESOUNDS), advisories
+    assert result.t30_valid[2:].all()
+    np.testing.assert_allclose(result.t30[2:], 2.0, rtol=0.02)
+    assert np.isnan(result.t30[:2]).all()
+
+
+def decay_at(fs: float, t60: float, seconds: float, seed: int) -> np.ndarray:
+    """A direct impulse 50 ms in and a diffuse tail 5 ms later, at ``fs``."""
+    n = round(seconds * fs)
+    x = np.zeros(n)
+    onset = round(0.05 * fs)
+    x[onset] = 1.0
+    start = onset + round(0.005 * fs)
+    t = np.arange(n - start) / fs
+    power = 10.0**0.6 * (1.0 - math.exp(-2.0 * A60 / t60 / fs))
+    x[start:] = (
+        math.sqrt(power)
+        * np.random.default_rng(seed).standard_normal(t.size)
+        * np.exp(-A60 * t / t60)
+    )
+    return x
+
+
+def test_an_early_decay_time_keeps_clear_of_the_decay_a_band_lacks() -> None:
+    """A band that leaves its line at the end of the record adds no tail.
+
+    Under a 50 Hz hum 50 dB under the peak of a decay of T = 1 s, the
+    one-third octaves of 100 Hz and 126 Hz lie 10 dB or more under their
+    line at the end of the record, and add no tail C: the tail they would
+    have added is the decay the record lacks, and no EDT is read within
+    10 dB of it, as no T20 or T30 is. With no floor in its place the early
+    curve read EDT 2.030 s and 0.838 s there, flagged valid, for the 1.390 s
+    and 0.721 s the record reads without the hum; so did the 100 Hz
+    one-third octave of OpenAIR's Terry's Factory Warehouse, 94.1 s, and
+    Creswell Crags across the water, 5.86 s at 63 Hz where OpenAIR prints
+    1.02 s for the space.
+    """
+    fs = 96000.0
+    x = decay_at(fs, 1.0, 2.5, 3)
+    time = np.arange(x.size) / fs
+    hum = math.sqrt(2.0) * np.sin(2.0 * np.pi * 50.0 * time) + white(x.size, 0.01, 99)
+    hum *= math.sqrt(float(np.max(x * x)) * 1e-5) / np.std(hum)
+    result, _ = analysed(x + hum, ((100.0, 5000.0), 3), fs=fs)
+    assert not result.edt_valid[:2].any()
+    assert np.isnan(result.edt[:2]).all()
+    assert np.isnan(result.t20[:2]).all()
+
+
+def faded_and_stopped() -> tuple[np.ndarray, np.ndarray]:
+    """T = 0.5 s over a background 70 dB down, faded out from 0.25 s, and whole.
+
+    The fade is the second half of a 100 ms Hann window, ending the record
+    0.30 s in with no zeros after it.
+    """
+    x = decay_at(FS, 0.5, 2.5, 3)
+    x = x + math.sqrt(float(np.max(x * x)) * 1e-7) * np.random.default_rng(
+        99
+    ).standard_normal(x.size)
+    start, length = round(0.25 * FS), round(0.05 * FS)
+    faded = x[: start + length].copy()
+    faded[start:] *= 0.5 * (1.0 + np.cos(np.pi * np.arange(length) / length))
+    return np.trim_zeros(faded, "b"), x
+
+
+def test_a_stopped_band_that_does_not_end_in_its_background_keeps_its_noise() -> None:
+    """The last tenth of a low band of a faded record is its own sound.
+
+    The broadband response ends in its background, so the record reads as
+    a decay that stops; the one-third octaves of 100 Hz and 126 Hz end in
+    the window and in their own ringing, 15 dB to 22 dB under their peak,
+    not in the background 70 dB down. That last tenth is no noise to take
+    off: their noise lies more than 10 dB over what they hold before the
+    direct sound. Taken off every sample to the stop, it read C50 12.28 dB
+    at 100 Hz, and C50, C80 and D50 NaN at 126 Hz, where the record whole
+    reads 6.51 dB, and 9.44 dB, 11.28 dB and 0.898.
+    """
+    faded, whole = faded_and_stopped()
+    cut, advisories = analysed(faded, ((100.0, 5000.0), 3))
+    full, _ = analysed(whole, ((100.0, 5000.0), 3))
+    assert said(advisories, STOPPED), advisories
+    for name, tolerance in (("c50", 0.1), ("c80", 0.1), ("d50", 0.003)):
+        np.testing.assert_allclose(
+            getattr(cut, name)[:2], getattr(full, name)[:2], atol=tolerance
+        )
+    np.testing.assert_allclose(cut.ts[:2], full.ts[:2], atol=0.001)

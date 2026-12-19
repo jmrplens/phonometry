@@ -88,7 +88,9 @@ reverberation time after an earlier arrival is no reverberation of it
 (:func:`_within_its_time`), whether what sounds before it has met the
 background by then or not: the record sounds again there. C, D and Ts are
 then the record's own integrals, nothing extrapolated past its end but the
-tail of a record that stops. Each band also asks itself whether its own T20
+tail of a record that stops, except in a band that meets its background
+before the record sounds again, which is read up to its t1 as 5.3.3 reads a
+decay and leaves the later sound out. Each band also asks itself whether its own T20
 or T30 range is a steady sound that stops (:func:`holds_steady_sound`), and
 adds a tail only where it still follows its line where the record ends
 (:func:`_truncate`). A band that sounds again while it still decays, before
@@ -345,6 +347,17 @@ class Integration:
     :ivar sounds_again_level: The level under the whole energy, in dB, of
         what the band holds from that point on, which its decay times keep
         10 dB clear of; ``-inf`` where it does not sound again.
+    :ivar lacking: For a band that no longer follows its line where the
+        record ends, and so adds no C, the energy of the C it does not add:
+        the decay the record lacks after ``stop``; zero otherwise.
+    :ivar continued_power: For a band of a record that sounds again after
+        its decay (:func:`_continued_decay`), which follows the 5.3.3 line
+        it holds before the later sound from its maximum down to 10 dB over
+        its noise, the power of that line where the later sound starts; zero
+        otherwise. Its own decay, continued past that point, is no part of
+        the later sound its decay times keep clear of.
+    :ivar continued_constant: The rate of that line, in 1/s; NaN where
+        ``continued_power`` is zero.
     """
 
     energy: NDArray[np.float64]
@@ -361,6 +374,9 @@ class Integration:
     whole: bool = False
     sounds_again: float = math.nan
     sounds_again_level: float = -math.inf
+    lacking: float = 0.0
+    continued_power: float = 0.0
+    continued_constant: float = math.nan
 
     @property
     def seen(self) -> bool:
@@ -994,8 +1010,10 @@ def _background_after_decay(
 ) -> float:
     """The background a decay meets, where the record ends in more than it.
 
-    5.3.3 reads the noise as the mean of the last tenth of the record, which
-    4.2.2.3 asks to be "the final background level following the decay". A
+    This library reads the background noise of 5.3.3 as the mean of the
+    last tenth of the record
+    (:data:`~phonometry.room._shared.NOISE_TAIL_FRACTION`), which 4.2.2.3
+    asks to be "the final background level following the decay". A
     sound that starts after the decay has died away, or the images a sweep
     leaves at the end of a deconvolved record, can put more than that
     background in the last tenth. The background is then read again where
@@ -1007,14 +1025,14 @@ def _background_after_decay(
     level, and so on while the tenth read holds less than the level before
     it and holds some, at most once for each tenth of the record (a tenth
     of exact zeros is digital silence, read as such elsewhere): the
-    iteration of Lundeby
-    et al., to which ISO 18233:2006, 6.3.5.2 points for the intersection of
-    the decay with "the tail of the measured response determined by the
-    extraneous background noise". The level found is taken where it lies
+    iteration of Lundeby et al. (1995). ISO 18233:2006, 6.3.5.2 recommends
+    ending the integral where the decay meets "the tail of the measured
+    response determined by the extraneous background noise" and leaves the
+    method to the literature. The level found is taken where it lies
     :data:`~phonometry.room._shared.TRUST_MARGIN_DB` or more under the last
     tenth, a margin a mean over a tenth of a background never strays by
-    from its own; elsewhere the last tenth is the background, as 5.3.3
-    reads it.
+    from its own; elsewhere the last tenth is the background, as the
+    library reads the noise of 5.3.3.
 
     :param segment: The squared band from the start of the integration to
         the end of the usable record.
@@ -1190,8 +1208,10 @@ _VerdictKind = Literal["decay", "steady", "arrivals", "resounds", "stopped"]
 
 #: A stretch of the broadband response holds separate arrivals only when it
 #: stands this many decibels over the noise: the 5 dB under its maximum a
-#: 5.3.3 line starts at, the 10 dB it is fitted over and the 10 dB it keeps
-#: clear of the noise. Under it no line could be fitted to tell a decay by.
+#: 5.3.3 line starts at, the 10 dB of fall over which 5.3.3 reads the rate
+#: of its tail C (t0 to t1, "a level 10 dB higher than the level at t1"),
+#: and the 10 dB it keeps clear of the noise: under it a line falls less
+#: than that and does not tell a decay.
 _ARRIVALS_OVER_NOISE_DB = _LINE_START_BELOW_PEAK_DB + 2.0 * TRUST_MARGIN_DB
 
 #: Standard deviations of its own sum that what a background holds over its
@@ -1247,9 +1267,10 @@ class Verdict:
 
     Read once per record (:func:`record_verdict`) on the squared broadband
     response from the direct sound on, smoothed over :data:`MIN_SMOOTH_S`,
-    the boxcar of a broadband 5.3.3 line, against the noise of 5.3.3, the
-    mean of its last tenth. It holds what was measured; :attr:`kind` reads
-    the verdict from it.
+    the boxcar of a broadband 5.3.3 line, against the background noise of
+    5.3.3, which this library reads as the mean of the last tenth of the
+    record (:data:`~phonometry.room._shared.NOISE_TAIL_FRACTION`). It holds
+    what was measured; :attr:`kind` reads the verdict from it.
 
     :ivar steadiness: How much better a steady sound that stops describes
         the start of the curve than a straight line does
@@ -1414,8 +1435,10 @@ def _sound_parts(
     """The stretches of the broadband response between meetings with its background.
 
     The response meets its background where its smoothed power falls to the
-    noise power of 5.3.3, the mean of the last tenth. A stretch above it
-    that reaches 10 dB over it holds sound: the bottom of the part 5.3.3
+    background noise of 5.3.3, which this library reads as the mean of the
+    last tenth of the record
+    (:data:`~phonometry.room._shared.NOISE_TAIL_FRACTION`). A stretch above
+    it that reaches 10 dB over it holds sound: the bottom of the part 5.3.3
     fits its line to, and more than the smoothed power of a noise rises
     (16 degrees of freedom at least: P = 8e-26). Only what comes before the
     last tenth is read. A stretch that stays 10 dB over the background for
@@ -1981,9 +2004,10 @@ def _beside_arrivals(
 #: Mid-band frequency, in Hz, of the octave a stretch of the broadband
 #: response is asked in whether it holds arrivals alone
 #: (:func:`_is_direct_sound`): the reference frequency of the band filters
-#: (IEC 61260-1:2014, 5.2), one of the two octaves the single figure of
-#: ISO 3382-1:2009, 9.1 is read from and in the middle of the six that 5.1
-#: asks of every measurement, 125 Hz to 4 kHz. A chain that measures a room
+#: (IEC 61260-1:2014, 5.3), one of the two octaves the single figure of
+#: ISO 3382-1:2009, 9.1 is read from and in the middle of the six octaves,
+#: 125 Hz to 4 kHz, that 5.1 says the engineering and precision methods
+#: should cover. A chain that measures a room
 #: passes those six, so the edges of its band, where it rings, lie as far
 #: from this octave as from any.
 _ARRIVAL_OCTAVE_HZ = 1000.0
@@ -2283,7 +2307,9 @@ def record_verdict(
     background level following the decay". A.3.4 reads the start of the
     response on its broadband response; this reads the rest of it the same
     way, from the direct sound on, smoothed over the window of a broadband
-    5.3.3 line, against the noise of 5.3.3, the mean of its last tenth:
+    5.3.3 line, against the background noise of 5.3.3, which this library
+    reads as the mean of the last tenth of the record
+    (:data:`~phonometry.room._shared.NOISE_TAIL_FRACTION`):
 
     - **digital silence first**, where the record does not end in its
       background and is not quantised noise (:func:`quantised_noise`):
@@ -2320,7 +2346,8 @@ def record_verdict(
       an artefact before the direct sound reads as the response of a hall
       with that gap, which the record cannot tell it from;
     - **arrivals**: a stretch stands :data:`_ARRIVALS_OVER_NOISE_DB` over
-      the noise, so that 5.3.3 has 10 dB of fall to fit its line to, none
+      the noise, so that a 5.3.3 line has the 10 dB of fall over which
+      5.3.3 reads the rate of its tail C, none
       falls over that part for longer than the window, none too low over
       the noise to show a fall holds more than one window of arrivals does
       (:func:`_beside_arrivals`), as the reverberation of a hall heard
@@ -2335,9 +2362,9 @@ def record_verdict(
       not, nor an arrival and what rings after it. Arrivals too where the
       stretch read as the decay (next item) stands
       :data:`_ARRIVALS_OVER_NOISE_DB` over the noise and offers no 5.3.3
-      line: a decay that stands that far over its noise has the 5 dB start,
-      the 10 dB of fall and the 10 dB of clearance a line needs, so it
-      always offers one. A train of uneven arrivals held and stopped offers
+      line: a decay that stands that far over its noise has the 5 dB start
+      and the 10 dB of clearance a line needs, and the 10 dB of fall over
+      which 5.3.3 reads the rate of its tail C, so it always offers one. A train of uneven arrivals held and stopped offers
       none after its maximum, yet falls 5 dB at its first low arrival and
       so for longer than the window. And where that stretch is itself an
       arrival with what it rings, after another one that was set aside as
@@ -2723,10 +2750,15 @@ def integrate(
       decay, is integrated whole to its last sample with the noise power
       taken off where the record ends in its background, and nothing added
       (:func:`_held_integration`): C, D and Ts are the record's own
-      integrals. A band that meets its background before the record sounds
-      again is read as one decay instead, as 5.3.3 reads it up to its own
-      t1, and what it holds after that point does not limit it
-      (:func:`_met_before`);
+      integrals. Its decay times keep 10 dB clear of what it holds from
+      where the record sounds again, less what its own decay, continued,
+      holds there (:func:`_continued_decay`), and of the tail C it has read
+      as one decay of the whole record (:func:`_decay_level`). A band that meets its background before the
+      record sounds again is read as one decay instead, integrated up to its
+      own t1 as 5.3.3 reads a decay, and what it holds after t1 enters
+      neither its integral nor its clarity (:func:`_met_before`); its decay
+      times still keep 10 dB clear of the energy it holds of the record's
+      later sounds (:func:`analyse_band`);
     - separate arrivals keep the truncation of their line, which bounds the
       noise a band integrates, but no tail is added, as no decay is there for
       C to continue; with no line they are integrated whole as above;
@@ -2829,6 +2861,7 @@ def integrate(
             ),
             dynamic_range=dynamic_range,
             floor=verdict.level,
+            subtract=background,
         )
     line = (
         None
@@ -2868,12 +2901,45 @@ def integrate(
             dynamic_range=dynamic_range,
             level=level,
         )
-        if resume is None or not 0 <= resume - start < held.energy.size:
+        if resume is None:
             return held
+        if level < math.inf:
+            level = max(
+                level,
+                _decay_level(
+                    smoothed,
+                    window,
+                    fs,
+                    noise,
+                    start=start,
+                    stop=stop,
+                    tail=tail,
+                    after=after,
+                    total=float(held.energy[0]),
+                ),
+            )
+        if not 0 <= resume - start < held.energy.size:
+            return replace(held, truncation_level=level)
         # The later sound of the record holds its own share of each band:
-        # no decay time is read within 10 dB of what the band holds from it.
-        later = _ratio_db(float(held.energy[resume - start]), float(held.energy[0]))
-        return replace(held, truncation_level=max(level, later))
+        # no decay time is read within 10 dB of what the band holds from it,
+        # less what its own decay, continued, holds there. That decay still
+        # ends in its noise, and keeps clear of the C 5.3.3 adds where its
+        # line meets it.
+        continued = _continued_decay(smoothed, window, fs, noise, resume=resume - start)
+        later = float(held.energy[resume - start])
+        if continued is None:
+            return replace(
+                held,
+                truncation_level=max(level, _ratio_db(later, float(held.energy[0]))),
+            )
+        power, constant = continued
+        later = min(later, max(later - power / constant, noise / constant))
+        return replace(
+            held,
+            truncation_level=max(level, _ratio_db(later, float(held.energy[0]))),
+            continued_power=power,
+            continued_constant=constant,
+        )
     cut = _Truncation(stop, seen=False, limited=False)
     if line is not None:
         cut = _truncate(
@@ -2935,6 +3001,7 @@ def integrate(
             found,
             tail_energy=0.0,
             truncation_level=_ratio_db(lacking, float(energy[0]) + lacking),
+            lacking=lacking,
         )
     if again is None:
         return found
@@ -2979,6 +3046,107 @@ def _decays_before(
     return _decay_line(head, window, fs, noise) is not None
 
 
+def _decay_level(
+    smoothed: NDArray[np.float64],
+    window: int,
+    fs: float,
+    noise: float,
+    *,
+    start: int,
+    stop: int,
+    tail: int,
+    after: int | None,
+    total: float,
+) -> float:
+    """Level of the tail a band of a record that sounds again has as one decay.
+
+    The band read as one decay of the whole record, as 5.3.3 reads a band of
+    a record that does not sound again: its line (:func:`_decay_line`), which
+    ends where the decay of the record meets its background, truncated as
+    :func:`_truncate` truncates it. The tail C it adds there, where the line
+    meets the noise or where the record ends, or the decay the record lacks
+    where the band no longer follows the line at its end, is a level its
+    decay times keep 10 dB clear of, under the band's whole energy and that
+    tail, as they do in a record that does not sound again. A band integrated
+    whole to its last sample keeps clear of no less than that: a band that
+    falls through its line and then holds a plateau over its noise until the
+    later sound would read that plateau as its decay.
+
+    :param smoothed: The smoothed squared band signal from ``start`` on.
+    :param window: Samples of the smoothing window.
+    :param fs: Sample rate in Hz.
+    :param noise: The noise power of the band.
+    :param start: Sample the integration starts at.
+    :param stop: One past the last usable sample.
+    :param tail: Samples of the last tenth the noise is read from.
+    :param after: Samples from ``start`` to where the decay of the record
+        meets its background, or ``None``.
+    :param total: The whole energy of the band's integral.
+    :return: The level in dB; ``-inf`` where the band holds no line.
+    """
+    line = _decay_line(smoothed, window, fs, noise, after=after)
+    if line is None:
+        return -math.inf
+    cut = _truncate(
+        line,
+        smoothed,
+        window,
+        fs,
+        noise,
+        start=start,
+        stop=stop,
+        tail=tail,
+        integration_limit=None,
+        origin=start,
+    )
+    return _ratio_db(cut.tail_energy, total + cut.tail_energy)
+
+
+def _continued_decay(
+    smoothed: NDArray[np.float64],
+    window: int,
+    fs: float,
+    noise: float,
+    *,
+    resume: int,
+) -> tuple[float, float] | None:
+    """The decay a band of a record that sounds again still holds when it does.
+
+    The 5.3.3 line the band holds before the later sound (:func:`_decay_line`
+    of the windows that end before it), where the band follows it: every
+    smoothed window but one window's worth, from the band's maximum to where
+    the line reaches 10 dB over the noise, lies within 10 dB of the line,
+    after the later sound starts as well as before. That decay, continued
+    past the later sound, is the band's own, as C continues it (5.3.3,
+    Equation (3)), and the later sound adds nothing to the band it holds.
+    A band that sounds again in itself, over its line, is not taken for one.
+
+    :param smoothed: The smoothed squared band signal from the start of the
+        integration.
+    :param window: Samples of the smoothing window.
+    :param fs: Sample rate in Hz.
+    :param noise: The noise power of the band.
+    :param resume: Samples from the start of the integration to the later
+        sound.
+    :return: The power of the line where the later sound starts and its rate
+        in 1/s; ``None`` where the band does not follow one.
+    """
+    head = smoothed[: max(resume - window + 1, 1)]
+    line = _decay_line(head, window, fs, noise)
+    if line is None:
+        return None
+    slope, intercept = line
+    first = int(np.argmax(head))
+    levels = 10.0 * np.log10(np.maximum(smoothed[first:], _TINY))
+    drawn = intercept + slope * (np.arange(first, smoothed.size) + 0.5 * window) / fs
+    above = drawn > _level_db(noise) + TRUST_MARGIN_DB
+    off = settled(np.abs(levels - drawn)[above]) > TRUST_MARGIN_DB
+    if np.count_nonzero(off) > window:
+        return None
+    constant = -slope * math.log(10.0) / 10.0
+    return 10.0 ** ((intercept + slope * resume / fs) / 10.0), constant
+
+
 def _met_before(
     verdict: Verdict,
     smoothed: NDArray[np.float64],
@@ -2998,9 +3166,11 @@ def _met_before(
     holds before that point, crosses its noise there too: the band has its
     t1 of ISO 3382-1:2009, 5.3.3, and 5.3.3 integrates it up to that point
     and leaves out all that follows, whatever it is. What the record holds
-    later then does not limit the band: none of it is read, and the band is
-    read as one decay. ``None`` where the record cut there holds no decay
-    or the band does not meet its noise before it.
+    later then enters neither the band's integral nor its clarity, and the
+    band is read as one decay; its decay times still keep 10 dB clear of
+    the energy it holds of the record's later sounds
+    (:func:`_later_energy`), on both curves. ``None`` where the record cut
+    there holds no decay or the band does not meet its noise before it.
 
     :param verdict: What the broadband response says of the record, a
         record that sounds again.
@@ -3105,6 +3275,7 @@ def _stopped_integration(
     stop: int,
     dynamic_range: float,
     floor: float,
+    subtract: bool = True,
 ) -> Integration:
     """Backward integral of a band whose sound stops above its background.
 
@@ -3131,11 +3302,17 @@ def _stopped_integration(
     :param dynamic_range: Maximum of the band over its noise, in dB, over the
         whole record.
     :param floor: The level of the decay the record lacks, in dB.
+    :param subtract: Whether the noise power is taken off each recorded
+        sample: where the last tenth of the band is its background. Where it
+        is not, as where a window laid over the decay ends there, it is the
+        band's own ringing, and taking it off every sample would take the
+        band's own sound out of its early energies.
     :return: The integral, stopped where the sound does.
     """
     line = _decay_line(smoothed[: max(stop - start - window + 1, 1)], window, fs, noise)
+    used = noise if subtract else 0.0
     increments = q[start:stop].copy()
-    increments[max(record_start - start, 0) :] -= noise
+    increments[max(record_start - start, 0) :] -= used
     line_power = tail_energy = 0.0
     decay_constant = _NAN
     if line is not None:
@@ -3150,7 +3327,7 @@ def _stopped_integration(
         stop=stop,
         record_start=record_start,
         noise=noise,
-        noise_used=noise,
+        noise_used=used,
         tail_energy=tail_energy,
         line_power=line_power,
         decay_constant=decay_constant,
@@ -3392,7 +3569,8 @@ def early_curve(
     curve is the whole energy of the record in the band and nothing is added.
 
     Where no line was fitted, nothing told a decay from what the record ends
-    on (4.2.2.3), and the last tenth is where 5.3.3 measures the noise: the
+    on (4.2.2.3), and the last tenth is where the library measures the
+    noise of 5.3.3: the
     curve's ``floor`` is then the level of what the band holds from the
     start of that tenth on, which an early decay time keeps 10 dB clear of.
     A steady sound holds exactly a tenth of its energy there, -10 dB, so its
@@ -3437,6 +3615,13 @@ def early_curve(
     floor = -math.inf
     if not integration.whole and np.isposinf(integration.truncation_level):
         floor = _last_tenth_level(energy, n - onset.start)
+    elif integration.lacking > 0.0:
+        # The band no longer follows its line where the record ends and no
+        # tail was added: the decay it lacks there, carried to the end of
+        # the curve and taken on its energy, is a level the early decay time
+        # keeps clear of, as the decay times of the backward integral do.
+        lacking = integration.lacking * math.exp(-alpha * (n - crossing) / fs)
+        floor = _ratio_db(lacking, total + lacking)
     return EarlyCurve(
         energy=energy,
         start=onset.start,
@@ -3455,7 +3640,8 @@ def _last_tenth_level(energy: NDArray[np.float64], held: int) -> float:
     :param energy: The curve, from its first sample to the end of the record.
     :param held: Samples of the record the curve spans.
     :return: The level in dB of the energy from the start of the last tenth
-        of those samples on, where 5.3.3 measures the noise.
+        of those samples on, where the library measures the noise of
+        5.3.3.
     """
     end = held - max(1, round(NOISE_TAIL_FRACTION * held))
     return _ratio_db(float(energy[min(max(end, 0), energy.size - 1)]), float(energy[0]))
@@ -3976,7 +4162,8 @@ def analyse_band(
         Where the record holds no decay to read, its decay times keep 10 dB
         clear of the level its verdict sets, and where it sounds again
         after its decay, of the energy the band holds over the later sounds
-        as well, on both curves. Where the band itself sounds again before
+        as well, less what its own decay, continued, holds there
+        (:func:`_continued_decay`), on both curves. Where the band itself sounds again before
         it meets its background (:func:`_band_sounds_again`), they keep
         10 dB clear of what each curve holds from where it falls lowest
         before that sound.
@@ -4014,6 +4201,27 @@ def analyse_band(
         background=ends_in_its_background(x, fs, onset),
         ringing=q.size - (lead + n),
     )
+    if (
+        kind == "stopped"
+        and integration.seen
+        and not _meets_its_background(x, centred, fs, onset, bank, index, integration)
+    ):
+        # The record ends in its background and this band does not: what its
+        # last tenth holds is its own sound, not noise to take off.
+        integration = integrate(
+            q,
+            fs,
+            start=setup.start,
+            record_start=lead,
+            record_stop=lead + n,
+            guard=setup.guard,
+            smooth=setup.smooth,
+            integration_limit=integration_limit,
+            origin=lead + onset.index,
+            verdict=reading,
+            background=False,
+            ringing=q.size - (lead + n),
+        )
     if (
         kind in {"decay", "arrivals"}
         and integration.seen
@@ -4056,7 +4264,17 @@ def analyse_band(
         increments = early_increments(centred, kernel)
     later = 0.0
     if increments is not None and kind == "resounds":
-        later = _later_energy(increments, fs, reading.spans, integration.noise_used)
+        later = _later_energy(
+            increments,
+            fs,
+            reading.spans,
+            integration.noise_used,
+            continued=(
+                integration.continued_power,
+                integration.continued_constant,
+                onset.index + round(reading.time * fs),
+            ),
+        )
         integration = replace(
             integration,
             truncation_level=max(
@@ -4105,24 +4323,43 @@ def _later_energy(
     fs: float,
     spans: tuple[tuple[int, int], ...],
     noise: float,
+    *,
+    continued: tuple[float, float, int] = (0.0, _NAN, 0),
 ) -> float:
     """Energy one band holds of the sounds that follow the decay of a record.
 
     The sum of the increments of the early curve over the samples of each
     later sound (:attr:`Verdict.spans`), less the noise power taken off
-    them: a decay time that keeps 10 dB clear of it reads a curve that is
-    the same whether the later sounds belong to the response or not.
+    them and less what the band's own decay, continued, holds there
+    (:func:`_continued_decay`): a decay time that keeps 10 dB clear of it
+    reads a curve that is the same whether the later sounds belong to the
+    response or not.
 
     :param increments: The increments of the early curve of the band, one
         per sample of the record.
     :param fs: Sample rate in Hz.
     :param spans: ``(first, last)`` samples of each later sound.
     :param noise: Noise power taken off each sample.
-    :return: The energy, zero where the noise is more than they hold.
+    :param continued: The power of the band's own decay where the later
+        sound starts, its rate in 1/s and the sample of the record it starts
+        at (:attr:`Integration.continued_power`); a power of zero leaves
+        nothing to take off.
+    :return: The energy, zero where the noise and the band's own decay are
+        more than they hold.
     """
+    power, constant, resume = continued
     after = _backward_sum(np.concatenate((increments, [0.0])), fs)
     held = 0.0
     for first, last in spans:
         end = min(last, increments.size)
         held += float(after[first] - after[end]) - noise * (end - first) / fs
+        if power > 0.0:
+            held -= (
+                power
+                / constant
+                * (
+                    math.exp(-constant * max(first - resume, 0) / fs)
+                    - math.exp(-constant * max(end - resume, 0) / fs)
+                )
+            )
     return max(held, 0.0)

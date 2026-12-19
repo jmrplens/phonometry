@@ -5,7 +5,9 @@ ISO 3382-1:2009, 5.3.3 integrates a band up to t1, where its decay line meets
 the background noise, and leaves out what follows. In a record that sounds
 again after its decay has met its background, a band that meets its own
 background before the record sounds again has that point: it is read up to
-it, and what it holds after t1 does not limit its decay times
+it, and what it holds after t1 enters neither its integral nor its clarity,
+while its decay times still keep 10 dB clear of the energy it holds of the
+record's later sounds
 (``test_a_band_keeps_clear_of_what_it_holds_after_the_record_sounds_again``
 in ``tests/room/test_no_decay_records.py``). Read so, the 52 measured records
 of the catalogue that sound again gain 15 T20, 18 T30 and 2 EDT in their
@@ -19,10 +21,19 @@ reading, and each is held here with its reason:
 - an OpenAIR space and a Detmold stage record: one value each moves beyond
   one just noticeable difference of the published one.
 
-None of the four is committed: the Detmold deposit (CC BY 4.0) and the
-OpenAIR space are pinned in ``tests/data/rir/detmold`` and
-``tests/data/rir/openair`` beside what those folders commit, and the MIT IR
-Survey states no licence (``tests/data/rir/mit-ir-survey``). Each test reads
+Three more records hold what a band integrated whole to its last sample keeps
+clear of: an outdoor site of OpenAIR's Koli National Park, whose 63 Hz octave
+holds a plateau until the later sound and keeps clear of the tail it has as
+one decay of the whole record; C4DM's Great Hall, whose octaves from 500 Hz to
+2 kHz still decay along their line when the record sounds again and keep
+their T30; and Creswell Crags across the water, whose 63 Hz and 125 Hz
+octaves leave their line at the end of the record and read no EDT.
+
+None of these records is committed: the Detmold deposit (CC BY 4.0) and the
+OpenAIR spaces are pinned in ``tests/data/rir/detmold`` and
+``tests/data/rir/openair`` beside what those folders commit, the C4DM
+responses (CC BY-NC-SA 4.0) in ``tests/data/rir/c4dm-isophonics``, and the
+MIT IR Survey states no licence (``tests/data/rir/mit-ir-survey``). Each test reads
 the full set or skips and says where to get it; in CI they skip by design.
 """
 
@@ -207,3 +218,102 @@ def test_a_centre_time_of_a_stage_lies_under_the_published_one(
     assert published["A6"] == 80.0
     assert published["K6"] == pytest.approx(0.0224421)
     np.testing.assert_allclose(result.ts[1] * 1e3, ts_ms, atol=0.01)
+
+
+_KOLI = (
+    "extracted/koli-national-park-winter/koli-national-park-winter/"
+    "koli-national-park-winter/b-format/koli_snow_site4_1way_bformat.wav"
+)
+_ACROSS_THE_WATER = (
+    "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/"
+    "3_r_rhcbottom_s_acrosswater.wav"
+)
+_GREAT_HALL = "greathall/Omni/x05y10.wav"
+
+
+@pytest.mark.parametrize(
+    ("decay_filtering", "level"),
+    [("time_reversed", -22.288), ("forward", -25.665)],
+)
+def test_an_outdoor_band_held_until_the_record_sounds_again_reads_no_decay_time(
+    decay_filtering: str, level: float
+) -> None:
+    """The 63 Hz octave of the fourth site of Koli National Park in winter.
+
+    The record sounds again 3.44 s after its direct sound. The band falls
+    30 dB within 0.1 s, then holds a fading plateau about 15 dB over its
+    last tenth until that sound, and never meets its noise before it: it
+    is integrated whole to its last sample. Read as one decay of the whole
+    record, as 5.3.3 reads a record that does not sound again, it no longer
+    follows its line where the record ends, and the decay it lacks there
+    lies 22.3 dB (25.7 dB forward) under its whole energy: neither T20 nor
+    T30 is read, as the analysis that read the record as one decay read
+    none. Integrated whole with no such floor, it read the plateau as its
+    decay, T20 26.79 s and T30 17.67 s time-reversed (23.10 s and 17.03 s
+    forward), flagged valid, where OpenAIR prints T30 0.18 s at 62.5 Hz
+    for the space (one table that names no response) and the record's own
+    EDT there is 0.13 s.
+    """
+    result, advisories = _measured(
+        oracle_data.RIR_OPENAIR, _KOLI, (63.0, 125.0), 1, decay_filtering
+    )
+    assert _sounds_again_at(advisories) == pytest.approx(3.438, abs=0.001)
+    assert np.isnan(result.t20[0])
+    assert np.isnan(result.t30[0])
+    np.testing.assert_allclose(result.truncation_level[0], level, atol=0.005)
+
+
+@pytest.mark.parametrize(
+    ("decay_filtering", "t30"),
+    [
+        ("time_reversed", (2.372, 2.398, 2.300)),
+        ("forward", (2.377, 2.398, 2.300)),
+    ],
+)
+def test_a_hall_band_still_decaying_when_the_record_sounds_again_keeps_its_t30(
+    decay_filtering: str, t30: tuple[float, float, float]
+) -> None:
+    """The octaves from 500 Hz to 2 kHz of C4DM's Great Hall, position x05y10.
+
+    The record sounds again in a rumble of its 125 Hz octave 1.49 s to
+    1.65 s after its direct sound, 14 dB over that octave's decay; the
+    octaves from 500 Hz to 2 kHz hold none of it and fall smoothly to 85 dB
+    under their start. What they hold from the rumble on is their own
+    decay, which follows its line before and after: continued, it holds
+    all of it, and the later sound holds none of those bands. Taken for the
+    later sound, their own curve 40.6 dB to 42.5 dB under their start
+    withheld their T30; they read 2.372 s, 2.398 s and 2.300 s, 2.8 %, 2.9 %
+    and 1.8 % under the 2.440 s, 2.469 s and 2.341 s of the analysis that
+    read the record as one decay, within one just noticeable difference.
+    """
+    result, advisories = _measured(
+        oracle_data.RIR_C4DM, _GREAT_HALL, (500.0, 2000.0), 1, decay_filtering
+    )
+    assert _sounds_again_at(advisories) > 1.4
+    assert result.t30_valid.all()
+    np.testing.assert_allclose(result.t30, t30, atol=5e-4)
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_a_cave_band_that_leaves_its_line_reads_no_early_decay_time(
+    decay_filtering: str,
+) -> None:
+    """The 63 Hz and 125 Hz octaves of Creswell Crags across the water.
+
+    Both lie 10 dB or more under their decay line where the record ends,
+    and add no tail C: the decay the record lacks there lies 12.6 dB and
+    15.4 dB under their whole energy (12.3 dB and 15.7 dB forward), and no
+    decay time is read within 10 dB of it, their EDT included, as the
+    analysis that added the tail to the early curve read none. With no
+    floor in its place, the early curve read EDT 5.864 s and 5.740 s,
+    flagged valid, where OpenAIR prints EDT 1.02 s at 62.5 Hz and 125 Hz
+    for the space (one table that names no response) and the record's own
+    EDT at 250 Hz is 1.42 s.
+    """
+    result, _ = _measured(
+        oracle_data.RIR_OPENAIR, _ACROSS_THE_WATER, (63.0, 250.0), 1, decay_filtering
+    )
+    assert np.isnan(result.edt[:2]).all()
+    assert not result.edt_valid[:2].any()
+    assert result.edt_valid[2]
+    np.testing.assert_allclose(result.edt[2], 1.421, atol=5e-4)

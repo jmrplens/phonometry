@@ -1178,6 +1178,8 @@ class Verdict:
         no stretch was read as the decay, or where the record holds no noise
         before its sound (:func:`_noise_before`) and so no background a
         decay is seen to meet (4.2.2.3).
+    :ivar before: For a record that sounds again, the verdict of the record
+        cut where it does (:func:`record_verdict`); ``None`` otherwise.
     """
 
     steadiness: float = -math.inf
@@ -1194,6 +1196,7 @@ class Verdict:
     decay_over_noise: float = 0.0
     decay_slope: float = math.nan
     meeting: float = math.nan
+    before: Verdict | None = None
 
     @property
     def kind(self) -> _VerdictKind:
@@ -2283,6 +2286,11 @@ def record_verdict(
       response of image sources that ends on its last reflection far over
       the background stops there too.
 
+    A record that sounds again is read a second time, cut where it does
+    (:attr:`Verdict.before`): a band whose decay meets its background before
+    that point is then read as 5.3.3 reads it, up to its own t1
+    (:func:`integrate`).
+
     :param x: The record, cut at its live length, as it was given: its
         exact zeros, where it ends and whether it is quantised are read
         from it.
@@ -2295,6 +2303,19 @@ def record_verdict(
         :func:`integrate` reads whole.
     :raises TypeError: if *x* is not an array of ``float64``.
     """
+    found = _broadband_verdict(x, fs, onset, offset)
+    if found.kind != "resounds":
+        return found
+    cut = x[: onset.index + round(found.resumes * fs)]
+    if cut.size <= onset.index + 2:
+        return found
+    return replace(found, before=_broadband_verdict(cut, fs, onset, offset))
+
+
+def _broadband_verdict(
+    x: NDArray[np.float64], fs: float, onset: Onset, offset: float = 0.0
+) -> Verdict:
+    """What :func:`record_verdict` reads of a record, without reading it cut again."""
     if ends_in_arrivals(x, onset):
         return Verdict()
     nonzero = exactly_nonzero(x)
@@ -2583,7 +2604,10 @@ def integrate(
       decay, is integrated whole to its last sample with the noise power
       taken off where the record ends in its background, and nothing added
       (:func:`_held_integration`): C, D and Ts are the record's own
-      integrals;
+      integrals. A band that meets its background before the record sounds
+      again is read as one decay instead, as 5.3.3 reads it up to its own
+      t1, and what it holds after that point does not limit it
+      (:func:`_met_before`);
     - separate arrivals keep the truncation of their line, which bounds the
       noise a band integrates, but no tail is added, as no decay is there for
       C to continue; with no line they are integrated whole as above;
@@ -2692,6 +2716,20 @@ def integrate(
         if kind in {"steady", "resounds"}
         else _decay_line(smoothed, window, fs, noise, after=after)
     )
+    if verdict is not None and kind == "resounds":
+        before = _met_before(
+            verdict,
+            smoothed,
+            window,
+            fs,
+            noise,
+            start=start,
+            stop=stop,
+            tail=tail,
+            origin=start if origin is None else origin,
+        )
+        if before is not None:
+            kind, line = "decay", before
     if kind in {"steady", "resounds"} or (kind == "arrivals" and line is None):
         level = math.inf if verdict is None else verdict.level
         resume = None
@@ -2753,21 +2791,7 @@ def integrate(
     increments = q[start : cut.stop].copy()
     increments[max(record_start - start, 0) :] -= noise_used
     energy = _backward_sum(increments, fs) + cut.tail_energy
-    if lacking > 0.0 and line is not None:
-        return Integration(
-            energy=energy,
-            start=start,
-            stop=cut.stop,
-            record_start=record_start,
-            noise=noise,
-            noise_used=noise_used,
-            tail_energy=0.0,
-            line_power=cut.line_power,
-            decay_constant=cut.decay_constant,
-            dynamic_range=dynamic_range,
-            truncation_level=_ratio_db(lacking, float(energy[0]) + lacking),
-        )
-    return Integration(
+    found = Integration(
         energy=energy,
         start=start,
         stop=cut.stop,
@@ -2782,6 +2806,13 @@ def integrate(
             cut, float(energy[0]), fitted=line is not None and cut.supported
         ),
     )
+    if lacking > 0.0 and line is not None:
+        found = replace(
+            found,
+            tail_energy=0.0,
+            truncation_level=_ratio_db(lacking, float(energy[0]) + lacking),
+        )
+    return found
 
 
 def _decays_before(
@@ -2811,6 +2842,64 @@ def _decays_before(
     """
     head = smoothed[: max(resume - window + 1, 1)]
     return _decay_line(head, window, fs, noise) is not None
+
+
+def _met_before(
+    verdict: Verdict,
+    smoothed: NDArray[np.float64],
+    window: int,
+    fs: float,
+    noise: float,
+    *,
+    start: int,
+    stop: int,
+    tail: int,
+    origin: int,
+) -> tuple[float, float] | None:
+    """The 5.3.3 line of a band that meets its background before the record sounds again.
+
+    The record, cut where it sounds again, reads as one decay
+    (:attr:`Verdict.before`), and the band's own line, fitted to what it
+    holds before that point, crosses its noise there too: the band has its
+    t1 of ISO 3382-1:2009, 5.3.3, and 5.3.3 integrates it up to that point
+    and leaves out all that follows, whatever it is. What the record holds
+    later then does not limit the band: none of it is read, and the band is
+    read as one decay. ``None`` where the record cut there holds no decay
+    or the band does not meet its noise before it.
+
+    :param verdict: What the broadband response says of the record, a
+        record that sounds again.
+    :param smoothed: The smoothed squared band signal from ``start`` on.
+    :param window: Samples of the smoothing window.
+    :param fs: Sample rate in Hz.
+    :param noise: The noise power of the band.
+    :param start: Sample the integration starts at.
+    :param stop: One past the last usable sample.
+    :param tail: Samples of the last tenth the noise is read from.
+    :param origin: Sample the direct sound starts at.
+    :return: The line, slope in dB per second and intercept in dB.
+    """
+    if verdict.before is None or verdict.before.kind != "decay":
+        return None
+    resume = origin + round(verdict.time * fs)
+    line = _decay_line(
+        smoothed[: max(resume - start - window + 1, 1)], window, fs, noise
+    )
+    if line is None:
+        return None
+    cut = _truncate(
+        line,
+        smoothed,
+        window,
+        fs,
+        noise,
+        start=start,
+        stop=stop,
+        tail=tail,
+        integration_limit=None,
+        origin=start,
+    )
+    return line if cut.seen and cut.stop <= resume else None
 
 
 def _held_integration(

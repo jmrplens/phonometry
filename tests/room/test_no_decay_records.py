@@ -2979,23 +2979,29 @@ def band_sounds_at_the_end(later_db: float) -> np.ndarray:
 def test_a_band_keeps_clear_of_what_it_holds_after_the_record_sounds_again(
     later_db: float,
 ) -> None:
-    """The 1 kHz octave holds its later sound under the broadband background.
+    """The 1 kHz octave meets its background before the record sounds again.
 
     The burst makes the record sound again, and no decay time is read
-    within 10 dB of the energy of the later sounds: in each band, of all it
-    holds from where the record sounds again. The sound in the 1 kHz octave
-    is no part of the burst, and with the background under its last tenth
-    taken for its noise it held the curve of that octave 25 dB to 30 dB
-    under its start: 4.1.0 read T30 12.4 s to 12.8 s in octaves from
-    500 Hz to 4 kHz, flagged valid, and a reading that kept clear of the
-    later sounds the broadband response holds, and of no other, the 1 kHz
-    octave T20 1.13 s and 26.7 s.
+    within 10 dB of the energy of the later sounds. The 1 kHz octave meets
+    its background before the burst, so it has its own t1 of
+    ISO 3382-1:2009, 5.3.3, and is integrated up to it: 5.3.3 leaves out
+    all that follows t1, and the sound the octave holds after it, no part
+    of the burst, is left out with the rest and does not limit the band.
+    Its T20 reads the decay and its T30 is withheld, the curve truncated
+    35 dB to 36 dB under its start, whatever that later sound holds. With
+    the background under its last tenth taken for its noise, that sound
+    held the curve of the octave 25 dB to 30 dB under its start: 4.1.0 read
+    T30 12.4 s to 12.8 s in octaves from 500 Hz to 4 kHz, flagged valid, and
+    a reading that kept clear of the later sounds the broadband response
+    holds, and of no other, the 1 kHz octave T20 1.13 s and 26.7 s.
     """
     result, advisories = analysed(band_sounds_at_the_end(later_db), OCTAVES)
     assert said(advisories, RESOUNDS), advisories
-    assert not result.t20_valid[3]
+    assert result.t20_valid[3]
+    np.testing.assert_allclose(result.t20[3], 1.0, rtol=0.11)
     assert not result.t30_valid[3]
-    assert float(result.truncation_level[3]) > -35.0
+    assert math.isnan(result.t30[3])
+    assert -36.0 < float(result.truncation_level[3]) < -35.0
     valid = np.concatenate((result.t20[result.t20_valid], result.t30[result.t30_valid]))
     np.testing.assert_allclose(valid, 1.0, rtol=0.11)
 

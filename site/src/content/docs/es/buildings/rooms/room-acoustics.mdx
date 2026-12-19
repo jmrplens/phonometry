@@ -1013,12 +1013,18 @@ ancha y frente al ruido de su última décima parte, y un
   10 dB más alto. El registro no puede saber si pertenece a la respuesta,
   así que no se lee ningún tiempo de decaimiento a menos de 10 dB de la
   energía que contiene. En una banda esa energía es todo lo que la banda
-  contiene desde donde el registro vuelve a sonar, con un sonido de esa
-  sola banda por debajo del fondo de la respuesta de banda ancha: un
-  decaimiento de $T$ = 1 s que vuelve a sonar 3 s después, con medio
-  segundo de la octava de 1 kHz al final, daba en 4.1.0 T30 de 12,4 s a
-  12,8 s en las octavas de 500 Hz a 4 kHz, marcados válidos, y ahora no da
-  ninguno. Un clic de una muestra es una llegada y no mueve nada. Los ecos de una sala larga se leen del mismo modo allí donde el
+  contiene desde donde el registro vuelve a sonar, con un sonido de esa sola
+  banda por debajo del fondo de la respuesta de banda ancha, salvo que la
+  banda alcance su propio fondo antes de ese punto: tiene entonces el punto
+  $t_1$ en que 5.3.3 hace que su decaimiento alcance el fondo, y se lee como
+  5.3.3 lee un decaimiento, hasta $t_1$, y lo que contiene después de $t_1$
+  no la limita. Un decaimiento de $T$ = 1 s que vuelve a sonar 3 s después,
+  con medio segundo de la octava de 1 kHz al final, daba en 4.1.0 T30 de
+  12,4 s a 12,8 s en las octavas de 500 Hz a 4 kHz, marcados válidos, y
+  ahora no da ninguno; su octava de 1 kHz alcanza su fondo antes de que el
+  registro vuelva a sonar y da T20 de 1,015 s, marcado válido, contenga lo
+  que contenga al final. Un clic de una muestra es una llegada y no mueve
+  nada. Los ecos de una sala larga se leen del mismo modo allí donde el
   registro alcanza su fondo entre uno y otro: la respuesta de fuentes
   imagen de un pasillo de 20 m por 2,5 m por 3 m, cuyas paredes de los
   extremos devuelven el sonido cada 117 ms, no da T20 ni T30 sobre un

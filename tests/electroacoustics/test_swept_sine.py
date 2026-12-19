@@ -385,6 +385,84 @@ def test_a_narrow_band_record_in_a_window_past_its_spread_is_read() -> None:
     assert abs(thd) == pytest.approx(0.05, abs=5e-3)
 
 
+@pytest.mark.parametrize("ir_length", [128, 256])
+def test_a_narrow_band_delay_in_a_short_window_is_refused_with_its_reason(
+    ir_length: int,
+) -> None:
+    """The octave sweep 128 samples late, in a window too short for its spread.
+
+    The band spreads the delayed direct sound back to the first sample, so
+    the start read there is the ringing of the arrival, not an arrival: the
+    start is moved to the arrival, and the record is refused with the window
+    that resolves it, not read with every order off its window.
+    """
+    record = np.concatenate(
+        [np.zeros(128), _narrow_record(_NARROW_BAND, "synchronized")]
+    )
+    with pytest.raises(
+        ValueError,
+        match=r"linear response starts 0\.003 s .* band from 1000 Hz to 2000 Hz "
+        r"spreads each arrival 0\.003 s before it within 20 dB, .* pass an "
+        r"'ir_length' of at least 276",
+    ):
+        _narrow_result(record, _NARROW_BAND, "synchronized", ir_length)
+
+
+def test_a_narrow_band_delay_past_a_quarter_of_a_short_window_is_warned() -> None:
+    """The octave sweep 100 samples late, read with a window of 256 samples."""
+    record = np.concatenate(
+        [np.zeros(100), _narrow_record(_NARROW_BAND, "synchronized")]
+    )
+    with pytest.warns(ph.electroacoustics.SweptSineWarning, match=r"starts 0\.002 s"):
+        _narrow_result(record, _NARROW_BAND, "synchronized", 256)
+
+
+def test_a_narrow_band_delay_in_a_short_window_is_read_where_it_fits() -> None:
+    """The octave sweep 32 samples late, read with a window of 256 samples."""
+    record = np.concatenate(
+        [np.zeros(32), _narrow_record(_NARROW_BAND, "synchronized")]
+    )
+    res = _narrow_result(record, _NARROW_BAND, "synchronized", 256)
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1300.0)
+    assert abs(thd) == pytest.approx(0.05, abs=5e-3)
+
+
+def _narrow_record_under_a_reflection() -> np.ndarray:
+    """The octave record 32 samples late, and twice it 384 samples late."""
+    sweep = _narrow_record(_NARROW_BAND, "synchronized")
+    record = np.zeros(sweep.size + 384)
+    record[32 : 32 + sweep.size] += sweep
+    record[384 : 384 + sweep.size] += 2.0 * sweep
+    return record
+
+
+def test_a_narrow_band_direct_sound_under_a_stronger_reflection_is_refused() -> None:
+    """The direct sound in a window of 256 samples, a reflection twice it later.
+
+    The reflection sets the 20 dB level, and the ringing of the direct sound
+    reaches it a few samples before the direct sound, not the spread of the
+    band before it, so in this window the start cannot be told from the
+    ringing of a delayed arrival. The record is refused with the window that
+    reads it.
+    """
+    record = _narrow_record_under_a_reflection()
+    with pytest.raises(ValueError, match=r"at least 276"):
+        _narrow_result(record, _NARROW_BAND, "synchronized", 256)
+
+
+def test_a_narrow_band_direct_sound_under_a_stronger_reflection_is_read() -> None:
+    """The same record at the 276 samples the refusal names is read, unwarned.
+
+    The THD is taken at the centre of the octave, 1414 Hz, where the ringing
+    of the reflection outside the window of ``H1`` moves it least.
+    """
+    res = _narrow_result(
+        _narrow_record_under_a_reflection(), _NARROW_BAND, "synchronized", 276
+    )
+    thd = _at(res.thd_frequencies, res.thd_ratio, 1414.0)
+    assert abs(thd) == pytest.approx(0.05, abs=5e-3)
+
+
 def test_a_narrow_band_record_cut_under_a_stronger_reflection_is_refused() -> None:
     """A direct sound of 0.3 cut 276 samples into the octave sweep.
 

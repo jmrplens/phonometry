@@ -157,7 +157,10 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
   within 20 dB, by 128 samples from 1 kHz to 2 kHz at 48 kHz: when half the
   window does not exceed that spread, a start so close to the first sample
   cannot be told from an earlier arrival, and the call is refused with the
-  `ir_length` that resolves it.
+  `ir_length` that resolves it. A start read within that spread is moved to
+  the arrival it comes from, so a delayed record is refused, or warned of, at
+  its delay rather than read as if it started at the first sample, and so is
+  a direct sound followed by a stronger reflection.
 
 Two failure modes are silent rather than obvious. The method assumes the system
 does not change during the sweep, so a running fan, a person moving, a warming

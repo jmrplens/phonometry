@@ -544,7 +544,12 @@ def _linear_response_onset(
     sample, because the record then misses the start of the sweep, and a
     start read on the first sample searched. When half a window does not
     exceed the reach, a start that close to the first sample cannot be told
-    from an earlier arrival, and the start is kept as it is read.
+    from the ringing of a later arrival, and it is moved forward by the reach
+    less the slack, to the arrival at most, unless it lies outside the window
+    already: a delayed record is then refused, or warned of, at its arrival,
+    not read from its ringing as if it started at the first sample. A
+    reflection stronger than the direct sound sets the 20 dB level then, and
+    its direct sound is refused in such a window too.
     """
     half = window // 2
     total = buffer.size
@@ -559,12 +564,11 @@ def _linear_response_onset(
 
     def start_of(first: int, arrival: int) -> int:
         start = first_within_20_db(first, arrival)
-        if (
-            not resolved
-            or arrival < 0
-            or start == first
-            or start < arrival + reach - slack
-        ):
+        if not resolved:
+            if start <= -half:
+                return start
+            return min(start - reach + slack, arrival)
+        if arrival < 0 or start == first or start < arrival + reach - slack:
             return start
         return min(start - reach, arrival)
 
@@ -576,7 +580,7 @@ def _linear_response_onset(
         inside = np.arange(-half, half)
         linear = int(inside[np.argmax(magnitude[inside % total])])
         if magnitude[linear % total] >= _ONSET_RATIO * strongest:
-            if linear < 0 or not resolved:
+            if linear < 0:
                 return first_within_20_db(-half, linear)
             return start_of(-half, linear)
     return start_of(peak - horizon, peak)
@@ -852,7 +856,10 @@ def swept_sine_distortion(
     samples from 1 kHz to 2 kHz at 48 kHz: when half the window does not
     exceed that spread, a start so close to the first sample cannot be told
     from an earlier arrival, and the call is refused with the
-    ``ir_length`` that resolves it.
+    ``ir_length`` that resolves it. A start read within that spread is moved
+    to the arrival it comes from, so a delayed record is refused, or warned
+    of, at its delay rather than read as if it started at the first sample,
+    and so is a direct sound followed by a stronger reflection.
 
     :param recorded: Recorded system response (1-D), starting at the first
         sample of the excitation. Include enough

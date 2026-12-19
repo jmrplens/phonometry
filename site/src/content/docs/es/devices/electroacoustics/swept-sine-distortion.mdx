@@ -214,7 +214,11 @@ res = electroacoustics.swept_sine_distortion(y, fs, f1=f1, f2=f2, duration_s=sec
   dentro de 20 dB, 128 muestras de 1 kHz a 2 kHz a 48 kHz: cuando media
   ventana no supera esa extensión, un comienzo tan cerca de la primera muestra
   no se distingue de una llegada anterior, y la llamada se rechaza con el
-  `ir_length` que lo resuelve.
+  `ir_length` que lo resuelve. Un comienzo leído dentro de esa extensión se
+  lleva a la llegada de la que viene, así que un registro retrasado se
+  rechaza, o se avisa de él, por su retardo en vez de leerse como si
+  empezara en la primera muestra, y lo mismo ocurre con un sonido directo
+  seguido de una reflexión más fuerte.
 
 Hay dos modos de fallo silenciosos en vez de evidentes. El método supone que el
 sistema no cambia durante el barrido, así que un ventilador en marcha, una

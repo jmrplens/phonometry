@@ -617,8 +617,13 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   delayed past half a window is refused for a narrow sweep band too: the band
   spread the direct sound back up to 2571 samples (50 Hz to 100 Hz at 48 kHz),
   which hid the delay. When half the window does not exceed that spread, the
-  refusal now says so and names the `ir_length` that resolves it. A silent
-  record is refused too.
+  refusal now says so and names the `ir_length` that resolves it, and a start
+  read within the spread is moved to the arrival it comes from: an octave
+  sweep from 1 kHz to 2 kHz 96 to 160 samples late, read with a window of 128
+  samples, gave a THD of 0.02 to 0.15 for 0.1 and an H1 of 0.02 to 0.10 for
+  1, with no warning, and is now refused; so is a record whose direct sound
+  is followed by a stronger reflection, in that window. A silent record is
+  refused too.
 
 ## [4.1.0] - 2026-12-12
 

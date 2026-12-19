@@ -3343,7 +3343,10 @@ def fit_range(
     lower one, both included, and the time it takes to fall 60 dB. Not
     evaluated when the lower level lies within 10 dB of the level of the
     tail the curve was compensated with: there the curve is the
-    extrapolation, not the measurement.
+    extrapolation, not the measurement. The 10 dB are
+    :data:`~phonometry.room._shared.TRUST_MARGIN_DB`, the 35 dB and 45 dB
+    over the background that ISO 3382-1:2009, 5.3.2 asks of a T20 and of a
+    T30.
 
     :param times: Times of the curve, in seconds.
     :param levels: Levels of the curve, in dB, 0 dB at its first sample.

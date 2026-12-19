@@ -968,7 +968,12 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   at its end, read T30 12.4 s to 12.8 s in the octaves from 500 Hz to 4 kHz
   in 4.1.0, flagged valid, and reads none now; its 1 kHz octave meets its
   background before the record sounds again and reads T20 1.015 s, flagged
-  valid, whatever it holds at the end. A click of one sample is one arrival
+  valid, whatever it holds at the end. Its clarity is read up to $t_1$ too,
+  which leaves out of it a sound that comes later, and an echo of the
+  response that comes back after the band has met its background as well:
+  the one-third octaves from 315 Hz to 500 Hz of a corridor of image
+  sources 50 dB over its background read C50 4 dB to 24 dB over what the
+  corridor reads without the background. A click of one sample is one arrival
   and moves nothing. The echoes of a long room are read the same way where the
   record meets its background between them: the image-source response of
   a corridor of 20 m by 2.5 m by 3 m, whose end walls send the sound back

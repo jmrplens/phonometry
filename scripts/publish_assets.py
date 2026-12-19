@@ -7,7 +7,10 @@
 after: it stages ``images/`` there, commits with a message naming what was
 rendered and the commit of this repository it was rendered from, pushes, and
 writes the resulting commit into ``assets.lock`` here, so the two repositories
-say which version of the clips goes with which version of the code.
+say which version of the clips goes with which version of the code. In the
+same step it writes ``site/src/data/clip-names.json`` from that commit
+(:mod:`clip_names`): the hash each clip is served under, which the site names
+its clips by and the deploy uploads them as.
 
 It refuses rather than guesses. The checkout has to be on ``main`` and clean
 apart from ``images/``, because a stray file or a detached head would be
@@ -35,6 +38,7 @@ if str(_SCRIPTS) not in sys.path:
     sys.path.insert(0, str(_SCRIPTS))
 
 import assets_dir
+import clip_names
 
 
 def _git(checkout: pathlib.Path, *args: str) -> str:
@@ -148,8 +152,12 @@ def publish(*, dry_run: bool) -> int:
     _git(checkout, "push", "-q", "origin", "main")
     commit = _git(checkout, "rev-parse", "HEAD")
     assets_dir.LOCK.write_text(commit + "\n", encoding="utf-8", newline="\n")
+    clip_names.write(checkout, commit)
     print(f"published {len(names)} file(s) as {assets_dir.REPOSITORY}@{commit[:12]}")
-    print(f"recorded in {assets_dir.LOCK.name}; commit it with the fingerprint lock")
+    print(
+        f"recorded in {assets_dir.LOCK.name} and {clip_names.MANIFEST.name}; "
+        "commit both with the fingerprint lock"
+    )
     return 0
 
 

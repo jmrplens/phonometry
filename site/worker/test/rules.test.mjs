@@ -370,6 +370,13 @@ describe('trailing-slash, a page address written without its slash', () => {
 		assert.equal(answer({ path: '/media/sweep.webm' }).ref, 'clips-to-range-host');
 	});
 
+	test('a content-addressed clip goes to the same key at the clip host, its dots kept', () => {
+		const clip = answer({ path: '/media/anim_x.0123abcd0123abcd.webm' });
+		assert.equal(clip.ref, 'clips-to-range-host');
+		assert.equal(clip.status, 302);
+		assert.equal(clip.location, 'https://media.phonometry.dev/anim_x.0123abcd0123abcd.webm');
+	});
+
 	test('under a base path the rule covers that path and the bare base', () => {
 		const based = redirectRules(options);
 		const at = (path) => redirectFor(based, { host: 'phonometry.dev', path, accept: ['text/html'] });

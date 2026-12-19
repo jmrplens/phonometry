@@ -8,7 +8,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, test } from 'node:test';
 
-import { clipHostProblems, stagedClips } from '../scripts/check-clip-host.mjs';
+import { CACHED_ANSWER, clipHostProblems, stagedClips } from '../scripts/check-clip-host.mjs';
 
 const made = [];
 afterEach(() => {
@@ -71,4 +71,17 @@ test('the staged clips are the .webm files of media/, with their sizes', () => {
 	writeFileSync(join(root, 'media', 'a.webm'), 'x');
 	writeFileSync(join(root, 'media', 'a_poster.webp'), 'p');
 	assert.deepEqual(stagedClips(root), [{ name: 'a.webm', size: 1 }, { name: 'b.webm', size: 3 }]);
+});
+
+test('after the upload, a 404 or another size is named as an answer the edge cached', async () => {
+	const { fetchImpl } = host({ 'a.webm': 11 });
+	const clips = [
+		{ name: 'a.webm', size: 10 },
+		{ name: 'gone.webm', size: 3 },
+	];
+	const after = await clipHostProblems(clips, BASE, fetchImpl, { afterUpload: true });
+	assert.deepEqual(after, [`a.webm: 11 bytes at the clip host, 10 staged: ${CACHED_ANSWER}`, `gone.webm: the clip host answered 404: ${CACHED_ANSWER}`]);
+	assert.match(CACHED_ANSWER, /edge cached .*max-age 14400.*never request a clip before its deploy/);
+	const before = await clipHostProblems(clips, BASE, fetchImpl);
+	assert.ok(before.every((problem) => !problem.includes(CACHED_ANSWER)), 'run by hand, without the upload, it says nothing of the edge');
 });

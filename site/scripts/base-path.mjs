@@ -68,21 +68,13 @@ export const OLD_HOST = /docs\.jmrp\.io\/phonometry/;
 /**
  * The lines that may write them, each with its reason. A line listed here
  * that no longer exists fails the check, so the list cannot outlive what it
- * excuses, unless it is `optional`: a value the file holds only while a
- * switch it names is made, which the check lets through when it is there and
- * does not ask for when it is not.
+ * excuses.
  */
 export const ALLOWED = Object.freeze([
 	Object.freeze({
 		file: 'src/data/site-targets.json',
 		line: '{ "siteUrl": "https://docs.jmrp.io", "basePath": "/phonometry" }',
 		why: 'the legacy origin: the redirect list for the old host is written from it (scripts/cloudflare-redirects.mjs --legacy)',
-	}),
-	Object.freeze({
-		file: 'src/data/site-targets.json',
-		line: '"clipBase": "https://docs.jmrp.io/phonometry/media/"',
-		optional: true,
-		why: 'the clip host to fall back on while media.phonometry.dev does not hold every clip: switching to it is this value and mediaOrigins, and nothing else, and the old host answers its clips with 206 under that path',
 	}),
 	Object.freeze({
 		file: 'src/content/docs/start/about.md',
@@ -101,7 +93,7 @@ export const ALLOWED = Object.freeze([
  *
  * @param {string} text The file.
  * @param {string} file Its path from the site folder.
- * @param {readonly {file: string, line: string, optional?: boolean}[]} [allowed]
+ * @param {readonly {file: string, line: string}[]} [allowed]
  * @returns {{file: string, line: number, text: string}[]} One per line that writes either.
  */
 export function basePathFindings(text, file, allowed = ALLOWED) {
@@ -144,10 +136,10 @@ export function scannedFiles(site = SITE) {
 
 /**
  * What the check reports for a tree: every finding, and every allowance that
- * excuses nothing and is not `optional`.
+ * excuses nothing.
  *
  * @param {string} [site]
- * @param {readonly {file: string, line: string, optional?: boolean}[]} [allowed]
+ * @param {readonly {file: string, line: string}[]} [allowed]
  * @returns {{files: number, findings: {file: string, line: number, text: string}[], stale: string[]}}
  */
 export function basePathReport(site = SITE, allowed = ALLOWED) {
@@ -161,7 +153,7 @@ export function basePathReport(site = SITE, allowed = ALLOWED) {
 			if (entry.file === file && text.split('\n').some((line) => line.trim() === entry.line)) used.add(entry);
 		}
 	}
-	const stale = allowed.filter((entry) => !entry.optional && !used.has(entry)).map((entry) => `${entry.file}: ${entry.line}`);
+	const stale = allowed.filter((entry) => !used.has(entry)).map((entry) => `${entry.file}: ${entry.line}`);
 	return { files: files.length, findings, stale };
 }
 

@@ -1,12 +1,11 @@
 // The site links no page through the base path it had or the host it was
 // published on before (scripts/base-path.mjs, docs/contributing F76).
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { test } from 'node:test';
 
-import { fences } from '../src/lib/markdown-fences.mjs';
 import { ALLOWED, OUTSIDE, SCANNED, SITE, basePathFindings, basePathReport, outsideReport } from './base-path.mjs';
 
 /** A site folder with every path the check reads, the pages and astro.config.mjs empty. */
@@ -96,8 +95,13 @@ test('a path the check is meant to read and cannot find fails it, rather than pa
 	assert.throws(() => basePathReport(site, []), /astro\.config\.mjs/);
 });
 
-/** The allowances of site-targets.json, for a tree that holds no other file of the site. */
-const TARGETS = ALLOWED.filter((entry) => entry.file === 'src/data/site-targets.json');
+test('a clip host on the old host is a finding: the clips fall back on the stage, never on docs.jmrp.io', () => {
+	// The frozen copy there holds only the flat names the clips had before
+	// they were content-addressed, so no page could play from it now; switching
+	// the zone rule off is the fallback (site/worker/README.md).
+	assert.equal(basePathFindings('  "clipBase": "https://docs.jmrp.io/phonometry/media/"\n', 'src/data/site-targets.json').length, 1);
+	assert.deepEqual(ALLOWED.filter((entry) => entry.file === 'src/data/site-targets.json').map(({ line }) => line), ['{ "siteUrl": "https://docs.jmrp.io", "basePath": "/phonometry" }']);
+});
 
 test('About names the old address in plain text on the two lines allowed, and a link to it or any other mention still fails', () => {
 	const about = ALLOWED.filter((entry) => entry.file.endsWith('start/about.md'));
@@ -108,54 +112,6 @@ test('About names the old address in plain text on the two lines allowed, and a 
 		assert.equal(basePathFindings(`${line}\n`, 'src/content/docs/start/support.mdx').length, 1, 'only in its own file');
 		assert.equal(basePathFindings('See [the old site](https://docs.jmrp.io/phonometry/).\n', file).length, 1, 'a link to the old host, even on About');
 	}
-});
-
-test('an optional allowance is let through where its line is, and not asked for where it is not', () => {
-	const optional = ALLOWED.filter((entry) => entry.optional);
-	assert.deepEqual(optional.map(({ file, line }) => `${file}: ${line}`), ['src/data/site-targets.json: "clipBase": "https://docs.jmrp.io/phonometry/media/"']);
-	const [entry] = optional;
-	const targets = readFileSync(join(SITE, entry.file), 'utf8');
-	const switched = targets.replace(/"clipBase": .*$/m, entry.line);
-	assert.notEqual(switched, targets);
-	for (const text of [targets, switched]) {
-		const site = emptySite();
-		plant(site, entry.file, text);
-		assert.deepEqual(basePathReport(site, TARGETS), { files: 2, findings: [], stale: [] });
-	}
-	assert.equal(basePathFindings(`  ${entry.line}\n`, 'src/data/home-en.ts').length, 1, 'only in its file');
-});
-test('either clip host the Worker README names is one edit of site-targets.json, which the check lets through', () => {
-	const readme = readFileSync(join(SITE, 'worker/README.md'), 'utf8');
-	const section = readme.slice(readme.indexOf('### Where the clips are served from'));
-	const hosts = fences(section, { kind: 'md' })
-		.filter((block) => block.language === 'json')
-		.slice(0, 2)
-		.map((block) => JSON.parse(`{${block.body.trim()}}`));
-	assert.equal(hosts.length, 2, 'the README names the clip host and the one to fall back on');
-	const [, fallback] = hosts;
-	assert.deepEqual(Object.keys(fallback), Object.keys(hosts[0]));
-	assert.match(fallback.clipBase, /^https:\/\/docs\.jmrp\.io\/phonometry\/media\/$/);
-	const targets = readFileSync(join(SITE, 'src/data/site-targets.json'), 'utf8');
-	const parsed = JSON.parse(targets);
-	assert.ok(
-		hosts.some((host) => Object.entries(host).every(([key, value]) => JSON.stringify(parsed[key]) === JSON.stringify(value))),
-		'site-targets.json carries one of the two the README names',
-	);
-	for (const host of hosts) {
-		// The edit as a maintainer makes it: each value on its own line, the rest of the file as it is.
-		const switched = Object.entries(host).reduce(
-			(text, [key, value]) => text.replace(new RegExp(`"${key}": .*?(,?)$`, 'm'), (_, comma) => `"${key}": ${JSON.stringify(value).replaceAll(',', ', ')}${comma}`),
-			targets,
-		);
-		assert.deepEqual(JSON.parse(switched), { ...parsed, ...host });
-		assert.deepEqual(basePathFindings(switched, 'src/data/site-targets.json'), [], host.clipBase);
-		const site = emptySite();
-		plant(site, 'src/data/site-targets.json', switched);
-		assert.deepEqual(basePathReport(site, TARGETS), { files: 2, findings: [], stale: [] }, `${host.clipBase}: no finding, and no allowance stale`);
-	}
-	const optional = ALLOWED.filter((entry) => entry.optional);
-	assert.equal(optional.length, 1);
-	assert.equal(basePathFindings(`  ${optional[0].line}\n`, 'src/data/home-en.ts').length, 1, 'the fallback is allowed only in its file');
 });
 
 test('no repository file outside the site that names it writes the old host', () => {

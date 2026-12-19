@@ -435,12 +435,14 @@ After rendering, `make animations` and `make posters` publish what they
 wrote: `scripts/publish_assets.py` stages `images/` in the assets checkout,
 commits with a message naming the clips and the commit here they were rendered
 from, pushes to that repository's `main`, and writes the resulting commit into
-`assets.lock` here. It refuses a checkout that is off `main` or carries changes
-outside `images/`, so a stray file is never published under a message about
-clips, and it does nothing when a render changed no bytes. `PUBLISH=no` on
-either target renders without pushing, for a look.
+`assets.lock` here, and in the same step `site/src/data/clip-names.json`, the
+hash each published WebM is served under at that commit
+(`scripts/clip_names.py`). It refuses a checkout that is off `main` or carries
+changes outside `images/`, so a stray file is never published under a message
+about clips, and it does nothing when a render changed no bytes. `PUBLISH=no`
+on either target renders without pushing, for a look.
 
-Your commit in this repository is then two text files:
+Your commit in this repository is then three text files:
 
 - `scripts/animation_fingerprints.txt`, the fingerprint of the code each clip
   was drawn by. The render stamps it, and so does `make posters`, because the
@@ -450,13 +452,21 @@ Your commit in this repository is then two text files:
   (`av1_nvenc` or `libsvtav1`); re-extracting the posters keeps the one
   recorded, and `make clip-codecs` checks every published WebM against it.
 - `assets.lock`, the assets commit the clips were published to.
+- `site/src/data/clip-names.json`, the first 16 hex digits of the git blob id
+  of each WebM at that commit, which the site names the clip by. After a lock
+  edited by hand, or one a rebase brought in, `make clip-names` writes it
+  again from the assets checkout at the lock (`make assets` first, if that
+  commit is not there yet); docs.yml fails a pull request whose record does
+  not match its lock.
 
 This works from any branch. A clip is published the moment it is rendered and
 reaches the published site the moment the branch merges and the lock moves
 with it, because the site is built against the locked commit and not against
-that repository's `main`. An abandoned branch therefore cannot change what
-`main` shows; it only leaves files nothing references in the assets
-repository.
+that repository's `main`, and the deploy uploads each clip to the clip host
+under a name its bytes give, never over another. So publishing to the assets
+repository's `main` can no longer change what the live site plays, and an
+abandoned branch cannot change what `main` shows; it only leaves files nothing
+references in the assets repository.
 
 #### How each consumer gets the media
 
@@ -466,8 +476,15 @@ repository.
   before the build, and the docs workflow makes the assets checkout at the
   commit `assets.lock` records. `Video.astro`, `ThemeImage.astro` and
   `ReportPreview.astro` author the raw URL and `src/lib/media.mjs` rewrites it
-  to the local copy. A missing assets checkout stops the build rather than
-  warning, since a site without its videos is broken.
+  to the local copy. Each WebM is staged under a content-addressed name,
+  `<stem>.<hash>.webm`, the hash read from `site/src/data/clip-names.json`, so
+  the pages, the Markdown copies and `make llms` name the clips with no
+  checkout; the build refuses a WebM whose bytes do not give its hash
+  (`PHONOMETRY_UNPUBLISHED_CLIPS=1` stages a `--no-publish` render under the
+  locked name, for a look, and no such build can deploy). The deploy uploads
+  every clip the clip host lacks under that name and never overwrites one. A
+  missing assets checkout stops the build rather than warning, since a site
+  without its videos is broken.
 - **The GitHub README and the GitHub edition of the guides under `docs/`**
   load figures from this repository and clips from the assets repository,
   both through `raw.githubusercontent.com`, because GitHub renders them with no
@@ -660,9 +677,9 @@ rest of the repository:
   docs.yml calls it after the build, in the same run (job `deploy-site`), and
   it can also be run by hand on an earlier docs.yml run to put that build
   back. Nothing deploys GitHub Pages any more: its last deployment, the old
-  build under `/phonometry/`, stays published as it was. The Cloudflare tokens
-  are secrets of the environment it deploys to, which the maintainer holds,
-  and the call passes none. It stages the build with the beacon
+  build under `/phonometry/`, stays published as it was. The Cloudflare
+  tokens are secrets of the environment it deploys to, which the maintainer
+  holds, and the call passes each by name. It stages the build with the beacon
   (`stage.mjs --beacon`, in the staged copy only) and uploads the full Worker
   and its assets-only twin as a tagged pair; while the quota guard holds the
   code paths off, it puts the assets-only half live instead, under the guard's
@@ -681,8 +698,11 @@ rest of the repository:
 - Every page's Content-Security-Policy, the meta tag in
   `site/astro.config.mjs` and the Worker's header, allows the clip hosts of
   `mediaOrigins` in `site/src/data/site-targets.json`, because the site
-  redirects each clip to one of them (`clipBase` in the same file), and the
-  deploy checks that every clip it stages answers there with its size. A new
+  redirects each clip to one of them (`clipBase` in the same file). The
+  deploy uploads every clip it stages that the clip host lacks, under its
+  content-addressed name, with an R2 token held as two more secrets of the
+  same environment (`site/worker/scripts/upload-clips.mjs`), and then checks
+  that every clip answers at the clip host's address with its size. A new
   clip host is added there first.
 
 ### 5d. Actions event policy for the labeler

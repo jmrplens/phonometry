@@ -240,6 +240,16 @@ jobs:
           git -C "$dir" checkout -q FETCH_HEAD
           echo "PHONOMETRY_ASSETS_DIR=$dir/images" >> "$GITHUB_ENV"
           echo "$(ls "$dir/images" | wc -l) clip files at phonometry-assets@$(cut -c1-12 assets.lock)"
+      - name: Check the clip names match the locked clips
+        # The site names every clip after the hash of its bytes, from
+        # site/src/data/clip-names.json, so that the deploy can upload it under
+        # a key nothing ever overwrites (site/worker/README.md). The record is
+        # committed beside assets.lock, so the pages, the llms files and the
+        # Markdown copies name the clips without this checkout; this holds it
+        # to the locked commit, from git's trees alone, which the blobless
+        # fetch above has. A pull request that moved the lock without
+        # `make clip-names` fails here, before the llms step reads the record.
+        run: python3 scripts/clip_names.py --check --checkout "$GITHUB_WORKSPACE/../phonometry-assets" --commit "$(cat assets.lock)"
       - uses: actions/setup-node@v7
         with:
           # The active LTS line, not the newest release. Astro asks for 22.22
@@ -863,8 +873,8 @@ jobs:
   # redirect to phonometry.dev. The run id tells the
   # called workflow its pages are an artifact of this run; the attempt is the
   # build's, so a re-run of this job alone deploys the pages that build
-  # uploaded. No secrets are passed: the Cloudflare tokens are secrets of the
-  # environment the called job names. The zone rules are put whenever they
+  # uploaded. The Cloudflare credentials are secrets of the environment the
+  # called job names, passed below by name. The zone rules are put whenever they
   # differ from what the code generates, with a backup of what was there.
   # A rollback of phonometry.dev by hand would last only until the next run
   # on main deploys again: the repository variable SITE_DEPLOY_HOLD set to
@@ -883,13 +893,17 @@ jobs:
       run_id: ${{ github.run_id }}
       attempt: ${{ needs.build.outputs.attempt }}
       apply_rules: true
-    # The two Cloudflare tokens are secrets of the environment the called job
-    # names, and a called workflow reads an environment secret only when the
-    # caller hands it by name: unnamed, it reads as an empty string, with no
-    # error. Named here, nothing else of this repository's secrets reaches it.
+    # The Cloudflare credentials are secrets of the environment the called
+    # job names: the deploy token, the rules token, and the two halves of the
+    # R2 token that uploads the clips the clip host lacks. A called workflow
+    # reads an environment secret only when the caller hands it by name:
+    # unnamed, it reads as an empty string, with no error. Named here, nothing
+    # else of this repository's secrets reaches it.
     secrets:
       CF_PHONOMETRY_DEPLOY_TOKEN: ${{ secrets.CF_PHONOMETRY_DEPLOY_TOKEN }}
       CF_PHONOMETRY_RULES_TOKEN: ${{ secrets.CF_PHONOMETRY_RULES_TOKEN }}
+      CF_PHONOMETRY_CLIPS_KEY_ID: ${{ secrets.CF_PHONOMETRY_CLIPS_KEY_ID }}
+      CF_PHONOMETRY_CLIPS_SECRET: ${{ secrets.CF_PHONOMETRY_CLIPS_SECRET }}
 
   # IndexNow is told what changed on phonometry.dev once the deploy is live.
   # The repository variable INDEXNOW_HOLD set to true skips the job: it is

@@ -9,7 +9,7 @@
 //
 // Usage: node --test 'scripts/**/*.test.mjs'
 import assert from 'node:assert/strict';
-import { test } from 'node:test';
+import { after, before, test } from 'node:test';
 
 import {
   catalogueItem,
@@ -22,6 +22,7 @@ import {
   stripMdx,
 } from './page-twin.mjs';
 import { titleMarkdown } from '../../src/lib/agent-md/markdown-table.mjs';
+import { setClipHashesForTests } from '../../src/lib/media.mjs';
 import { printed } from './markdown-reader.mjs';
 
 const FENCE = '```';
@@ -105,6 +106,11 @@ test('the frontmatter goes as Astro finds it, after a byte order mark or blank l
 
 const ORIGIN = 'https://docs.jmrp.io';
 const BASE = `${ORIGIN}/phonometry`;
+
+// The clips of these pages are made up, and so are the hashes they are
+// served under (src/lib/media.mjs names a clip by the committed record).
+before(() => setClipHashesForTests({ 'anim_room.webm': '0123abcd0123abcd', 'anim_room_es.webm': '89abcdef89abcdef', 'n.webm': 'fedcba98fedcba98' }));
+after(() => setClipHashesForTests());
 
 test('a comment goes, as an HTML comment and as an MDX one, and stays in code', () => {
   const page = [
@@ -199,7 +205,7 @@ test('a clip and a fiche are a line: the title linked to what this site serves, 
   ].join('\n');
   assert.equal(
     figureMarkdown(clip, { lang: 'es', base: BASE }),
-    `**Vídeo:** [A room](${BASE}/media/anim_room_es.webm): The wave front spreads.\n\nWatch the corner.`,
+    `**Vídeo:** [A room](${BASE}/media/anim_room_es.89abcdef89abcdef.webm): The wave front spreads.\n\nWatch the corner.`,
   );
   const fiche = '<ReportPreview name="iso717_airborne_example" title="Informe ISO 717-1 (PDF)" description="Una ficha." caption="La ficha." />';
   assert.equal(

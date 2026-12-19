@@ -996,12 +996,13 @@ def _response_to_sweep(
     # A constant record holds no response to the sweep, and taking its mean
     # off can leave a rounding residue that would be read as one. It is told
     # before the division, which may overflow it, and after it, which may
-    # leave a record of subnormals constant at zero.
+    # leave a record of subnormals constant at zero. Both are finite or
+    # infinite, never NaN: the record was checked finite before.
     msg = "'recorded' is silent or constant: it holds no response to the sweep."
-    if not np.min(rec) < np.max(rec):
+    if np.min(rec) >= np.max(rec):
         raise ValueError(msg)
     signal = rec / amplitude
-    if not np.min(signal) < np.max(signal):
+    if np.min(signal) >= np.max(signal):
         raise ValueError(msg)
     if remove_dc:
         signal = signal - float(np.mean(signal))

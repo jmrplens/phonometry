@@ -1137,7 +1137,7 @@ def _band_sounds_again(
         drawn = intercept + slope * (
             (np.arange(peak + lowest, peak + levels.size) + 0.5 * window) / fs
         )
-        if abs(float(levels[lowest] - drawn[0])) >= TRUST_MARGIN_DB:
+        if settled(abs(float(levels[lowest] - drawn[0]))) >= TRUST_MARGIN_DB:
             continue
         above = levels[lowest:] >= drawn + TRUST_MARGIN_DB
         runs = np.flatnonzero(

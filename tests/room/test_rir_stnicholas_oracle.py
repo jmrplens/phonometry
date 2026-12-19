@@ -477,10 +477,9 @@ def test_a_band_that_sounds_again_reads_no_decay_time(position: str) -> None:
     """
     result, _ = _measured(position)
     ir, fs = _w(position)
+    onset = _iris_onset(position)
     with pytest.warns(room.RoomAcousticsWarning) as caught:
-        room.room_parameters(
-            ir, fs, rir_records.LIMITS, 3, onset_time_s=_iris_onset(position)
-        )
+        room.room_parameters(ir, fs, rir_records.LIMITS, 3, onset_time_s=onset)
     said = [str(warning.message) for warning in caught]
     edt = rir_records.jnds("edt", result.edt, _published(position, "edt"))
     for band, lowest in _SOUNDS_AGAIN[position].items():

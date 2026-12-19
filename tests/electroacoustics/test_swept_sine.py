@@ -374,7 +374,7 @@ def test_a_narrow_band_record_in_a_short_window_is_refused_with_its_reason() -> 
     with pytest.raises(
         ValueError,
         match=r"band from 1000 Hz to 2000 Hz spreads each arrival 0\.003 s before "
-        r"it within 20 dB, .* pass an 'ir_length' of at least 276",
+        r"it within 20 dB, .* pass an 'ir_length' of 276",
     ):
         _narrow_result(record, _NARROW_BAND, "synchronized", 128)
 
@@ -405,7 +405,7 @@ def test_a_narrow_band_delay_in_a_short_window_is_refused_with_its_reason(
         ValueError,
         match=r"linear response starts 0\.003 s .* band from 1000 Hz to 2000 Hz "
         r"spreads each arrival 0\.003 s before it within 20 dB, .* pass an "
-        r"'ir_length' of at least 276",
+        r"'ir_length' of 276",
     ):
         _narrow_result(record, _NARROW_BAND, "synchronized", ir_length)
 
@@ -448,7 +448,7 @@ def test_a_narrow_band_direct_sound_under_a_stronger_reflection_is_refused() -> 
     reads it.
     """
     record = _narrow_record_under_a_reflection()
-    with pytest.raises(ValueError, match=r"at least 276"):
+    with pytest.raises(ValueError, match=r"'ir_length' of 276"):
         _narrow_result(record, _NARROW_BAND, "synchronized", 256)
 
 
@@ -1271,7 +1271,7 @@ def test_a_narrow_band_refusal_names_a_window_with_a_thd_frequency() -> None:
     """
     band = (1000.0, 2010.0)
     record = _narrow_record(band, "farina")
-    with pytest.raises(ValueError, match=r"'ir_length' of at least 287"):
+    with pytest.raises(ValueError, match=r"'ir_length' of 287"):
         _narrow_result(record, band, "farina", 96)
     res = _narrow_result(record, band, "farina", 287)
     assert res.thd_frequencies.size > 0
@@ -1301,11 +1301,120 @@ def test_a_narrow_band_refusal_names_a_window_whose_thd_grid_the_call_reads() ->
             ir_length=ir_length,
         )
 
-    with pytest.raises(ValueError, match=r"'ir_length' of at least 48 "):
+    with pytest.raises(ValueError, match=r"'ir_length' of 48 "):
         read(16)
-    with pytest.raises(ValueError, match=r"THD grid \[1990, 2000\] Hz is empty"):
-        read(44)
+    for empty in (44, 49):
+        with pytest.raises(ValueError, match=r"THD grid \[1990, 2000\] Hz is empty"):
+            read(empty)
     assert read(48).thd_frequencies.size > 0
+
+
+def _eight_khz_record(
+    band: tuple[float, float], duration_s: float, delay: int
+) -> np.ndarray:
+    sweep = ph.electroacoustics.synchronized_sweep_signal(8000.0, *band, duration_s)
+    response = sweep + 0.1 * sweep**2
+    return np.concatenate([np.zeros(delay), response, np.zeros(8000)])
+
+
+def test_a_thd_grid_of_one_frequency_names_the_window_that_reads_it() -> None:
+    """2000 Hz to 3200 Hz at 8 kHz: the THD grid is the one frequency 2000 Hz.
+
+    A window of 48 samples has a bin on it and reads the record, and the
+    refusal of 16 samples names it, not a band to widen.
+    """
+    band = (2000.0, 3200.0)
+    record = _eight_khz_record(band, 1.0, 0)
+
+    def read(ir_length: int) -> ph.electroacoustics.SweptSineDistortionResult:
+        return ph.electroacoustics.swept_sine_distortion(
+            record,
+            8000.0,
+            f1=band[0],
+            f2=band[1],
+            duration_s=1.0,
+            n_harmonics=2,
+            ir_length=ir_length,
+        )
+
+    with pytest.raises(ValueError, match=r"'ir_length' of 48 or widen the band"):
+        read(16)
+    assert read(48).thd_frequencies.tolist() == [2000.0]
+
+
+def test_a_record_late_past_every_window_is_refused_without_reading_each(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """1990 Hz to 3200 Hz at 8 kHz over 1.7 s, the record 20000 samples late.
+
+    No window the call takes, up to 19 840 samples, reaches the start. The first
+    one read says so for every longer one, so the refusal reads three windows,
+    not each of the 19 506 the THD grid leaves.
+    """
+    from phonometry.electroacoustics import swept_sine
+
+    band = (1990.0, 3200.0)
+    reads = []
+    onset = swept_sine._linear_response_onset
+
+    def counted(*args: object) -> object:
+        reads.append(args[3])
+        return onset(*args)
+
+    record = _eight_khz_record(band, 1.7, 20000)
+    monkeypatch.setattr(swept_sine, "_linear_response_onset", counted)
+    with pytest.raises(ValueError, match=r"no 'ir_length' this sweep leaves room"):
+        ph.electroacoustics.swept_sine_distortion(
+            record,
+            8000.0,
+            f1=band[0],
+            f2=band[1],
+            duration_s=1.7,
+            n_harmonics=2,
+            ir_length=16,
+        )
+    assert len(reads) <= 3
+
+
+def test_an_image_too_late_to_name_its_order_is_refused_as_an_image() -> None:
+    """A dominant ``H4`` over a 0.05 s sweep, and the same sweep again 11 s on.
+
+    The second sweep lies 528 000 samples after the first, past the advance of
+    every order a sample from the next (720 at this rate), and where the
+    order an advance that long names, :math:`e^{733}`, is no floating-point
+    number: the call refuses the record as a possible harmonic image.
+    """
+    band = (200.0, 6000.0)
+    sweep = ph.electroacoustics.synchronized_sweep_signal(FS, *band, 0.05)
+    response = sweep - 36.0 * sweep**2 + 32.0 * sweep**4
+    gap = 11 * FS
+    record = np.zeros(gap + response.size + FS)
+    record[: response.size] += response
+    record[gap : gap + response.size] += 0.5 * response
+    with pytest.raises(ValueError, match=r"may be a harmonic image of a direct sound"):
+        ph.electroacoustics.swept_sine_distortion(
+            record, FS, f1=band[0], f2=band[1], duration_s=0.05
+        )
+
+
+@pytest.mark.parametrize(
+    ("record", "amplitude"),
+    [(np.full(3 * FS, 1e308), 0.5), (np.linspace(1e-320, 2e-320, 3 * FS), 1e10)],
+    ids=["overflows-to-infinity", "underflows-to-zero"],
+)
+def test_a_record_constant_once_referenced_to_the_amplitude_is_refused(
+    record: np.ndarray, amplitude: float
+) -> None:
+    """``1e308 / 0.5`` is infinite everywhere, and subnormals over 1e10 are zero."""
+    with pytest.raises(ValueError, match=r"'recorded' is silent or constant"):
+        ph.electroacoustics.swept_sine_distortion(
+            record,
+            FS,
+            f1=_START_BAND[0],
+            f2=_START_BAND[1],
+            duration_s=_START_SECONDS,
+            amplitude=amplitude,
+        )
 
 
 def _named_ir_length(
@@ -1319,9 +1428,9 @@ def _named_ir_length(
     )
     sweep = generate(FS, *band, duration_s)
     record = np.concatenate([sweep + 0.1 * sweep**2, np.zeros(FS // 2)])
-    with pytest.raises(ValueError, match=r"'ir_length' of at least \d+") as refused:
+    with pytest.raises(ValueError, match=r"'ir_length' of \d+") as refused:
         _short_band_result(record, method, band, duration_s, ir_length)
-    named = re.search(r"'ir_length' of at least (\d+)", str(refused.value))
+    named = re.search(r"'ir_length' of (\d+)", str(refused.value))
     assert named is not None
     return record, int(named.group(1))
 

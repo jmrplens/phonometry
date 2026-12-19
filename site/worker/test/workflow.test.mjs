@@ -78,9 +78,9 @@ function isDirectory(path) {
 	return existsSync(join(ROOT, path)) && statSync(join(ROOT, path)).isDirectory();
 }
 
-test('the workflow runs the five scripts it is meant to', () => {
+test('the workflow runs the six scripts it is meant to', () => {
 	const scripts = nodeScripts(readFileSync(WORKFLOW, 'utf8'));
-	for (const script of ['site/worker/scripts/site-address.mjs', 'site/worker/stage.mjs', 'site/worker/scripts/apply-rules.mjs', 'site/worker/scripts/check-clip.mjs', 'site/worker/scripts/check-clip-host.mjs']) {
+	for (const script of ['site/worker/scripts/site-address.mjs', 'site/worker/stage.mjs', 'site/worker/scripts/upload-clips.mjs', 'site/worker/scripts/apply-rules.mjs', 'site/worker/scripts/check-clip.mjs', 'site/worker/scripts/check-clip-host.mjs']) {
 		assert.ok(scripts.includes(script), `site-deploy.yml no longer runs ${script}`);
 	}
 });
@@ -94,6 +94,16 @@ test('the sparse checkout holds every module those scripts load', () => {
 	const missing = needed.filter((path) => !checkedOut(path, directories, { directory: isDirectory(path) }));
 	assert.deepEqual(missing, [], `sparse-checkout (${directories.join(', ')}) leaves out ${missing.join(', ')}`);
 	for (const path of needed) assert.ok(existsSync(join(ROOT, path)), `${path} is loaded but does not exist`);
+	// The upload holds the R2 token: what it loads is this repository's own
+	// code under the sparse directories, and nothing installed.
+	const upload = importClosure(['site/worker/scripts/upload-clips.mjs']);
+	for (const path of ['site/worker/lib/clip-store.mjs', 'site/worker/lib/cloudflare.mjs', 'site/src/lib/clip-name.mjs']) assert.ok(upload.includes(path), `upload-clips.mjs no longer loads ${path}`);
+	for (const file of upload) {
+		const source = readFileSync(join(ROOT, file), 'utf8');
+		const specifiers = [...source.matchAll(/^\s*(?:import|export)\s[^'"\n]*?\bfrom\s*['"]([^'"]+)['"]/gm), ...source.matchAll(/\bimport\(\s*['"]([^'"]+)['"]\s*\)/g)].map(([, specifier]) => specifier);
+		assert.deepEqual(specifiers.filter((specifier) => !specifier.startsWith('node:') && !specifier.startsWith('.')), [], `${file} loads a package`);
+		if (file.endsWith('upload-clips.mjs')) assert.ok(specifiers.includes('../lib/clip-store.mjs'), 'the scan reads the imports');
+	}
 });
 
 test('a module outside the listed directories is caught', () => {
@@ -317,11 +327,37 @@ describe('the checks after a deploy hold the site served at the root', () => {
 		assert.match(script, /\[ -f "site\/worker\/stage\$\{path\}" \]/);
 	});
 
+	test('every staged clip the clip host lacks is uploaded after the staging and before the clip check, with the R2 token alone', () => {
+		const step = named('Upload every staged clip the clip host lacks');
+		assert.ok(step, 'no step uploads the staged clips');
+		assert.match(step, /node site\/worker\/scripts\/upload-clips\.mjs --stage "site\/worker\/stage\$BASE"/);
+		assert.doesNotMatch(step, /--check/);
+		const secrets = [...step.matchAll(/\$\{\{ secrets\.(\w+) \}\}/g)].map(([, name]) => name);
+		assert.deepEqual(secrets, ['CF_PHONOMETRY_CLIPS_KEY_ID', 'CF_PHONOMETRY_CLIPS_SECRET']);
+		assert.match(step, /CF_PHONOMETRY_CLIPS_KEY_ID: \$\{\{ secrets\.CF_PHONOMETRY_CLIPS_KEY_ID \}\}/);
+		assert.match(step, /CF_PHONOMETRY_CLIPS_SECRET: \$\{\{ secrets\.CF_PHONOMETRY_CLIPS_SECRET \}\}/);
+		const order = stepTexts(text);
+		const at = (part) => order.findIndex((one) => one.includes(part));
+		assert.ok(at('upload-clips.mjs') > at('stage.mjs --from'), 'the clips are uploaded from the stage');
+		assert.ok(at('upload-clips.mjs') < at('check-clip-host.mjs'), 'the clip host is checked after the upload');
+		assert.ok(at('upload-clips.mjs') < at('wrangler deploy'), 'the clips are there before the Worker goes live');
+		for (const other of order.filter((one) => !one.includes('upload-clips.mjs'))) assert.doesNotMatch(other, /CF_PHONOMETRY_CLIPS_/, 'no other step reads the R2 token');
+	});
+
+	test('both halves of the R2 token are declared, required, and passed by docs.yml by name', () => {
+		const declared = text.slice(text.indexOf('    secrets:'), text.indexOf('    outputs:'));
+		for (const name of ['CF_PHONOMETRY_CLIPS_KEY_ID', 'CF_PHONOMETRY_CLIPS_SECRET']) {
+			assert.match(declared, new RegExp(`\\n      ${name}:\\n        description: .+\\n        required: true\\n`), `${name} is not a required secret of the call`);
+			const docs = readFileSync(join(ROOT, '.github/workflows/docs.yml'), 'utf8');
+			assert.match(docs, new RegExp(`\\n      ${name}: \\$\\{\\{ secrets\\.${name} \\}\\}\\n`), `docs.yml does not pass ${name}`);
+		}
+	});
+
 	test('every staged clip answers at the clip host with its size, before the rules point there', () => {
 		const step = named('Check every staged clip answers at the clip host');
 		assert.ok(step, 'no step holds the staged clips to the clip host');
 		assert.match(step, /CLIP_BASE: \$\{\{ steps\.site\.outputs\.clip_base \}\}/);
-		assert.match(step, /node site\/worker\/scripts\/check-clip-host\.mjs --stage "site\/worker\/stage\$BASE" --clip-base "\$CLIP_BASE"/);
+		assert.match(step, /node site\/worker\/scripts\/check-clip-host\.mjs --stage "site\/worker\/stage\$BASE" --clip-base "\$CLIP_BASE" --after-upload/);
 		const order = stepTexts(text);
 		const at = (part) => order.findIndex((one) => one.includes(part));
 		assert.ok(at('check-clip-host.mjs') < at('apply-rules.mjs --apply'), 'the rules point at the clip host before its clips are checked');

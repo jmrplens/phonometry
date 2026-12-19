@@ -10,11 +10,19 @@
  * `main`.
  *
  * scripts/stage-media.mjs copies the media into public/media before the build.
- * The mapping is a plain string rewrite rather than a Vite asset import
- * because the same rewrite has to work in two places: here, for the
- * components, and in the rehype pass that fixes the hand-written <img> tags
- * inside markdown, which cannot resolve a content hash.
+ * A figure, a poster or a fiche keeps its own name there. A clip does not:
+ * the zone rule sends every clip to a clip host whose keys are never
+ * overwritten, so each is served as `<stem>.<hash>.webm`, the hash taken from
+ * its bytes (src/lib/clip-name.mjs). assets.lock and src/data/clip-names.json,
+ * committed together, pin what a page plays: the lock names the commit of
+ * jmrplens/phonometry-assets the clips come from, and the record names the
+ * hash of each clip at that commit. Reading the record, and not the clips,
+ * lets every writer of a clip's address (the components, the rehype pass
+ * over hand-written HTML, the Markdown copies, `make llms`, `astro dev`, the
+ * tests) name it with no checkout of that repository.
  */
+import clipRecord from '../data/clip-names.json' with { type: 'json' };
+import { clipName } from './clip-name.mjs';
 
 /**
  * Absolute prefixes that identify a reference to media this site serves.
@@ -34,6 +42,43 @@ export const REMOTE_PREFIXES = [
 /** Where stage-media.mjs puts them, relative to the site root. */
 export const MEDIA_PATH = 'media';
 
+/** The prefix of the clips, the one entry of REMOTE_PREFIXES whose WebM are renamed. */
+export const CLIPS_PREFIX = REMOTE_PREFIXES[2];
+
+/** The committed record: each clip's file name and the hash it is served under. */
+let clipHashes = clipRecord.clips;
+
+/**
+ * Add names for a test over the committed record, or put the record back
+ * alone with no argument. The pages of a test name clips that were never
+ * rendered, and need a hash to be served under.
+ *
+ * @param {Record<string, string>} [hashes] File name to hash.
+ */
+export function setClipHashesForTests(hashes) {
+  clipHashes = { ...clipRecord.clips, ...hashes };
+}
+
+/**
+ * The name this site serves a file of the clips repository under.
+ *
+ * @param {string} name The file name as authored (`anim_x_es.webm`).
+ * @returns {string} The content-addressed name for a WebM, `name` for a poster.
+ * @throws {Error} For a WebM the record does not name: a page would link a
+ *   clip the build does not stage and the clip host was never sent.
+ */
+export function servedClipName(name) {
+  if (!name.endsWith('.webm')) return name;
+  const hash = Object.hasOwn(clipHashes, name) ? clipHashes[name] : undefined;
+  if (!hash) {
+    throw new Error(
+      `${name} is not in src/data/clip-names.json: render and publish it (make animations), ` +
+        'or run `make clip-names` after changing assets.lock',
+    );
+  }
+  return clipName(name.slice(0, -'.webm'.length), hash);
+}
+
 /**
  * The URL this site should serve for a media reference.
  *
@@ -49,7 +94,8 @@ export function mediaUrl(src, base) {
   const prefix = REMOTE_PREFIXES.find((p) => src.startsWith(p));
   if (!prefix) return src;
   const root = (base ?? import.meta.env?.BASE_URL ?? '/').replace(/\/$/, '');
-  return `${root}/${MEDIA_PATH}/${src.slice(prefix.length)}`;
+  const name = src.slice(prefix.length);
+  return `${root}/${MEDIA_PATH}/${prefix === CLIPS_PREFIX ? servedClipName(name) : name}`;
 }
 
 /** True when `src` points at media this site is expected to serve itself. */

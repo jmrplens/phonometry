@@ -9,7 +9,8 @@ import { afterEach, describe, test } from 'node:test';
 import { twinExclusions } from '../lib/twins.mjs';
 import { beaconScript } from '../lib/beacon.mjs';
 import { DEFAULT_SITE, SITE_TARGETS, mediaOrigins } from '../../src/data/site.mjs';
-import { CANONICAL_ORIGIN, MAX_FILE_BYTES, MAX_FILES, SERVED_ORIGIN, workerPathProblems, beaconProblems, slashRuleProblems, buildOrigin, indexableBuild, withBeacon, exclusionProblems, listTree, mediaPolicyProblems, noTwinPages, publicProblems, servedPages, stage, treeProblems } from '../lib/staging.mjs';
+import { blobId, clipName } from '../../src/lib/clip-name.mjs';
+import { CANONICAL_ORIGIN, MAX_FILE_BYTES, MAX_FILES, SERVED_ORIGIN, clipLinkProblems, clipNameProblems, workerPathProblems, beaconProblems, slashRuleProblems, buildOrigin, indexableBuild, withBeacon, exclusionProblems, listTree, mediaPolicyProblems, noTwinPages, publicProblems, servedPages, stage, treeProblems } from '../lib/staging.mjs';
 
 // The site as it is served: at the root of phonometry.dev, its clips on the
 // clip host of site-targets.json.
@@ -351,5 +352,54 @@ describe('what the trailing-slash rule needs of the build', () => {
 			'/phonometry/reference/api/phonometry.filters/ is a page under a folder whose name holds a dot: the trailing-slash rule (lib/rules.mjs) leaves /phonometry/reference/api/phonometry.filters to the asset server\'s 307',
 			'/phonometry/v1.2/guide/ is a page under a folder whose name holds a dot: the trailing-slash rule (lib/rules.mjs) leaves /phonometry/v1.2/guide to the asset server\'s 307',
 		]);
+	});
+});
+
+describe('the clips a build stages', () => {
+	const bytes = 'a clip';
+	const named = clipName('anim_x', blobId(Buffer.from(bytes)).slice(0, 16));
+
+	test('a clip named after its bytes, linked by a page, its copy and llms.txt, passes', () => {
+		const root = tree({
+			...good(),
+			[`media/${named}`]: bytes,
+			'media/anim_x_poster.webp': 'poster',
+			'signals/index.html': `<video src="/media/${named}" poster="/media/anim_x_poster.webp">`,
+			'signals/index.md': `[A clip](https://phonometry.dev/media/${named})`,
+			'llms.txt': `- https://phonometry.dev/media/${named}`,
+		});
+		assert.deepEqual(clipNameProblems(root, listTree(root)), []);
+		assert.deepEqual(clipLinkProblems(root, listTree(root)), []);
+	});
+
+	test('an unhashed name is refused: it is the key a render for an unmerged pull request overwrites', () => {
+		const root = tree({ ...good(), 'media/anim_x.webm': bytes });
+		assert.deepEqual(clipNameProblems(root, listTree(root)), ['media/anim_x.webm is not named <stem>.<16 hex>.webm: the clip host keeps one key per content, never a name written twice']);
+	});
+
+	test('a hash its bytes do not give is refused, as a byte flipped after the name was made', () => {
+		const root = tree({ ...good(), [`media/${named}`]: 'a clip!' });
+		const [problem] = clipNameProblems(root, listTree(root));
+		assert.match(problem, new RegExp(`^media/${named.replaceAll('.', '\\.')}: its bytes hash to [0-9a-f]{16}, not the ${named.split('.')[1]} its name carries$`));
+	});
+
+	test('a page, a copy or an llms file linking a clip the build does not hold is refused, once per clip', () => {
+		const other = clipName('anim_y', '0123abcd0123abcd');
+		const root = tree({
+			...good(),
+			[`media/${named}`]: bytes,
+			'signals/index.html': `<video src="/media/${other}"><a href="/media/${other}">`,
+			'signals/index.md': '[old](https://phonometry.dev/media/anim_z.webm)',
+		});
+		assert.deepEqual(clipLinkProblems(root, listTree(root)), [
+			`signals/index.html links /media/${other}, which the build does not hold`,
+			'signals/index.md links /media/anim_z.webm, which the build does not hold',
+		]);
+	});
+
+	test('stage refuses a build with an unhashed clip', () => {
+		const from = tree({ ...good(), 'media/anim_x.webm': bytes });
+		const report = stage({ from, out: join(from, 'never'), prefix, origin: ORIGIN, pairs, exclusions, indexable: true, checkOnly: true });
+		assert.ok(report.problems.some((problem) => problem.startsWith('media/anim_x.webm is not named')), report.problems.join('\n'));
 	});
 });

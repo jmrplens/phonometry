@@ -48,13 +48,13 @@ function rehypeLocalMedia() {
   const attrs = { img: 'src', video: 'src', source: 'src', a: 'href' };
   // Literal HTML written inside markdown (the theory pages author their
   // light/dark <img> pairs by hand) never becomes hast elements: remark keeps
-  // it as an unparsed `raw` node. Those are rewritten as text, which is why
-  // the URL scheme has to be a plain deterministic string and not a hash.
-  const rewriteRaw = (value) =>
-    REMOTE_PREFIXES.reduce(
-      (acc, prefix) => acc.split(prefix).join(`${basePath}/media/`),
-      value,
-    );
+  // it as an unparsed `raw` node. Those are rewritten as text, each URL of
+  // ours whole, through mediaUrl: a clip's name carries the hash of its
+  // bytes, which mediaUrl reads from the committed record
+  // (src/data/clip-names.json), so the text pass names it as the components do.
+  const escaped = REMOTE_PREFIXES.map((prefix) => prefix.replace(/[.*+?^$()|[\]\\{}]/g, '\\$&'));
+  const OUR_URL = new RegExp(`(?:${escaped.join('|')})[^\\s"'<>()]*`, 'g');
+  const rewriteRaw = (value) => value.replace(OUR_URL, (url) => mediaUrl(url, basePath));
   return (tree) => {
     (function visit(node) {
       if ((node.type === 'raw' || node.type === 'html') && typeof node.value === 'string') {

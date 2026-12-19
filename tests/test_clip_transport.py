@@ -169,7 +169,7 @@ def test_a_staged_rename_is_named_once(repo: pathlib.Path) -> None:
 
 
 def test_a_run_starts_after_one_that_stamped_and_published(repo: pathlib.Path) -> None:
-    """The stamps and the lock of the published assets are the run's own, left for a commit."""
+    """The stamps, the lock of the published assets and its clip names are the run's own, left for a commit."""
     for name in clip_transport.RUN_WRITES:
         (repo / name).write_text("written by the last run\n", encoding="utf-8")
     clip_transport.refuse_dirty_tree(repo)

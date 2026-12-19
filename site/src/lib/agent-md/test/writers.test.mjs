@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { before, describe, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 
 import { bareAddressProblems } from '../../../../scripts/check-markdown-twins.mjs';
 import { conformanceMarkdown, reportParts } from '../../../components/Conformance.md.mjs';
@@ -22,6 +22,7 @@ import { catalogues } from '../../../generated/catalogues.mjs';
 import { loadRegistry } from '../registry.mjs';
 import { CONTENT_DIR, REPO_DIR, renderFile } from '../render.mjs';
 import { render } from './helpers.mjs';
+import { setClipHashesForTests } from '../../media.mjs';
 import { basePath as SITE_BASE, siteUrl as SITE_ORIGIN } from '../../../data/site.mjs';
 
 /** The site's address and base path as a regular expression matches them literally. */
@@ -31,6 +32,11 @@ const SITE_RE = escapeRe(`${SITE_ORIGIN}${SITE_BASE}`);
 
 const FIGURES = 'https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images';
 const SITE = `${SITE_ORIGIN}${SITE_BASE}`;
+
+/** The hashes the clips of these pages are served under: made up, as the names are. */
+const TEST_CLIPS = { 'anim_decay.webm': '0123abcd0123abcd', 'anim_decay_es.webm': '4567ef014567ef01', 'n.webm': '89abcdef89abcdef', 'n_es.webm': 'fedcba98fedcba98' };
+before(() => setClipHashesForTests(TEST_CLIPS));
+after(() => setClipHashesForTests());
 
 /** @type {Map<string, import('../types.mjs').ComponentMarkdown>} */
 let registry;
@@ -143,9 +149,15 @@ describe('Video', () => {
   const clip =
     '<Video name="anim_decay" title="A decay" description="The level falls." width={1600} height={900} displayWidth="88%" caption="Caption line." id="decay" />\n';
 
-  test('the copy links the clip this site serves, then the caption', () => {
-    assert.equal(write(clip).markdown, `**Video:** [A decay](${SITE}/media/anim_decay.webm): The level falls.\n\nCaption line.\n`);
-    assert.equal(write(clip, { lang: 'es' }).markdown, `**Vídeo:** [A decay](${SITE}/media/anim_decay_es.webm): The level falls.\n\nCaption line.\n`);
+  test('the copy links the clip this site serves, by the name its bytes give, then the caption', () => {
+    assert.equal(write(clip).markdown, `**Video:** [A decay](${SITE}/media/anim_decay.0123abcd0123abcd.webm): The level falls.\n\nCaption line.\n`);
+    assert.equal(write(clip, { lang: 'es' }).markdown, `**Vídeo:** [A decay](${SITE}/media/anim_decay_es.4567ef014567ef01.webm): The level falls.\n\nCaption line.\n`);
+  });
+
+  test('a clip the committed record does not name is an issue of the page, not a link to nothing', () => {
+    const { markdown, issues } = write(clip.replace('anim_decay', 'anim_never_rendered'));
+    assert.doesNotMatch(markdown, /\/media\//);
+    assert.match(issues[0].message, /anim_never_rendered\.webm is not in src\/data\/clip-names\.json/);
   });
 
   test('the GitHub edition links the clip at the commit assets.lock pins', () => {

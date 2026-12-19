@@ -12,7 +12,7 @@ import assert from 'node:assert/strict';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { before, describe, test } from 'node:test';
+import { after, before, describe, test } from 'node:test';
 
 import { printed } from '../../../../scripts/shared/markdown-reader.mjs';
 import { catalogueItem } from '../../../components/CatalogueIndex.md.mjs';
@@ -21,6 +21,7 @@ import { readCommittedText } from '../../line-ends.mjs';
 import { loadRegistry } from '../registry.mjs';
 import { CONTENT_DIR, renderFile } from '../render.mjs';
 import { render } from './helpers.mjs';
+import { setClipHashesForTests } from '../../media.mjs';
 
 /** Every inline mark in one text, as a page may print it. */
 const MARKED = 'a*wS = SEAT por a*wP, a*_wS, _b_ and __c__, `d`, $e$, ~~f~~, ~2 dB, [0, 1], 20 lg|H|, <g>, <https://x.y>, a\\b, n_1 and n_2';
@@ -36,6 +37,10 @@ before(async () => {
 
 /** Renders with the site's writers. */
 const write = (source, options = {}) => render(source, { registry, ...options });
+
+// The clip these pages show is made up, and so is the hash it is served under.
+before(() => setClipHashesForTests({ 'n.webm': '0123abcd0123abcd' }));
+after(() => setClipHashesForTests());
 
 describe('the escapes', () => {
   test('a mark is escaped where it would open markup, and a word keeps its underscores', () => {

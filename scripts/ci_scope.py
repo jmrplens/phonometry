@@ -79,6 +79,7 @@ SUITE = (
     "engine-digests.json",
     "gpu-parity.lock",
     "assets.lock",
+    "site/src/data/clip-names.json",
     "docs/conformance.json",
     "docs/CONFORMANCE.md",
 )

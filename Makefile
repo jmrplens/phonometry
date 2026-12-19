@@ -669,6 +669,14 @@ assets:
 	if [ -d "$$dir/.git" ]; then git -C "$$dir" pull -q --ff-only origin main && echo "$$dir is up to date"; \
 	else git clone -q git@github.com:jmrplens/phonometry-assets.git "$$dir" && echo "cloned into $$dir"; fi
 
+# The names the site serves the locked clips under, site/src/data/clip-names.json:
+# the hash of each published WebM at the commit assets.lock records, read from
+# the clips checkout (see `assets`). publish_assets.py writes it with the lock;
+# this is for a lock edited by hand, or brought in by a rebase. docs.yml fails
+# a pull request whose file does not match its lock. CHECK=1 only compares.
+clip-names:
+	$(PYTHON) scripts/clip_names.py $(if $(CHECK),--check)
+
 # Renders into the assets checkout (see `assets`) and then publishes what it
 # rendered: commits and pushes there, and writes the resulting commit into
 # assets.lock here, so the code and the clips say which version goes with
@@ -1112,7 +1120,7 @@ guards-package:
 
 check: lint security test
 
-.PHONY: install site-deps lint format security snyk sonar graphs figure-contrast figure-language \
+.PHONY: install site-deps clip-names lint format security snyk sonar graphs figure-contrast figure-language \
 	figure-annotations figure-ticks figures reports \
 	assets animations clip-node-check clip-ffmpeg animation-freshness clip-codecs animation-audit posters brand lighthouse \
 	llms pypi-readme api-docs site-reports conformance install-hooks test test-perf gpu-parity node-image engine-digests type-completeness coverage check \

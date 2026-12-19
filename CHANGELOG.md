@@ -538,37 +538,55 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   in the octaves from 500 Hz to 4 kHz in 4.1.0, flagged valid, and reads none
   now; its 1 kHz octave, which meets its background before the record sounds
   again, reads T20 1.015 s, flagged valid, its curve truncated 35.6 dB down
-  whatever that octave holds at the end. On 52 measured records that sound
-  again this reads 15 T20, 18 T30 and 2 EDT more in one-third octaves, and
-  takes three things away, each held in a test: the T20 of the 50 Hz one-third
-  octave of a Detmold stage record with artificial reverberation
-  (`C1S1R1_RevC7`, forward), 1.388 s where it read 1.389 s, is flagged
-  invalid; C50 and D50 of an MIT classroom (`h039`) read NaN in 8 bands each,
-  its integration of those bands ending before 50 ms; and three values move
-  beyond one just noticeable difference of the published one, the T30 of the
-  125 Hz octave of OpenAIR PL001 F1 from 1.228 s to 1.064 s under both
-  filterings (1.22 s published, the value 4.1.0 read) and Ts of the 80 Hz
-  one-third octave of a Detmold stage record (`C1S1R1`, Sommertheater,
-  forward) from 15.1 ms to 11.8 ms (22.4 ms published). A band that sounds
-  again before it meets its background, rising 10 dB or more over the lowest
-  level it has fallen to and over the line it followed, for longer than the
-  window, has no point where 5.3.3 has its decay meet the noise: it reads no
-  decay time within 10 dB of all it holds from where it falls lowest, on
-  either curve, and a `RoomAcousticsWarning` names the band, that time and
-  the level there. Three one-third octaves of the gallery of the St.
-  Nicholas chapel read T30 7.03 s, 8.75 s and 8.14 s, flagged valid, where
-  its authors read 4.48 s, 4.47 s and 4.36 s, and read none now, nor T20; a
-  decay of T = 1 s whose 1 kHz octave rises 13 dB over its decay 0.6 s on
-  read T20 2.15 s and T30 1.91 s there, and reads none. The rule takes two
-  values that agreed with a published one, each held in a test: the T20 of
-  the 200 Hz one-third octave of that gallery position (`S3-Do_R8`), 4.69 s
-  where its authors read 4.53 s, and the T30 of the 6.3 kHz one-third octave
-  of an ACE lecture room (`Single_403a_1`), 0.945 s where the authors' T30
-  ISO is 0.953 s, in columns they say hold outliers. A start found on an
-  artefact before the direct sound, within the reverberation time of the
-  response, reads, as in 4.1.0, as the direct sound of a hall whose first
-  reflections come that much later, which the record cannot tell it from:
-  pass `onset_time_s`. Over
+  whatever that octave holds at the end. Against keeping every band clear,
+  this reads, on the 52 measured records that sound again, 15 T20, 18 T30, 2
+  EDT and 2 each of C50, C80 and D50 more in one-third octaves, and 4 T20 and
+  12 T30 more in octaves and 4 T30 broadband, and takes four things away, each
+  held in a test (`tests/room/test_rir_decay_to_t1.py`): the T20 of the 50 Hz
+  one-third octave of a Detmold stage record with artificial reverberation
+  (`C1S1R1_RevC7`, forward), 1.388 s where it read 1.389 s, whose product with
+  its bandwidth falls to 15.999, under the 16 of ISO 3382-2:2008, 7.3, and is
+  flagged invalid, as it was before either reading (1.383 s); C50 and D50 of
+  an MIT classroom (`h039`), time-reversed, in the five one-third octaves from
+  125 Hz to 315 Hz and the octaves of 125 Hz and 250 Hz, where the band lies
+  under the noise taken off it between 50 ms and 80 ms and the late part of
+  C50 holds less than nothing; the T30 of the 125 Hz octave of OpenAIR P/L/001
+  F1, 1.064 s under both filterings as before either reading, where keeping
+  clear read 1.228 s (1.22 s published); and Ts of the 80 Hz one-third octave
+  of a Detmold stage record (`C1S1R1`, Sommertheater, forward), 11.8 ms as
+  before either reading (11.6 ms), where keeping clear read 15.1 ms (22.4 ms
+  published). A band that sounds again before it meets its background, rising
+  10 dB or more over the lowest level it has fallen to and over the line it
+  followed, for longer than the window, has no point where 5.3.3 has its decay
+  meet the noise: it reads no decay time within 10 dB of all it holds from
+  where it falls lowest, on either curve, and a `RoomAcousticsWarning` names
+  the band, that time and the level there. Three one-third octaves of the
+  gallery of the St. Nicholas chapel read T30 7.03 s, 8.75 s and 8.14 s,
+  flagged valid, where its authors read 4.48 s, 4.47 s and 4.36 s, and read
+  none now, nor T20; a decay of T = 1 s whose 1 kHz octave rises 13 dB over
+  its decay 0.6 s on read T20 2.15 s and T30 1.91 s there, and reads none. The
+  record cannot tell such a sound from a slower second decay that takes over
+  from the first a few decibels over a dip of the band, and the rule withholds
+  both: over the 2346 measured records of the catalogue it withholds, in 44 of
+  them, 193 values read before and flagged valid, 163 in octaves, 16 broadband
+  and 14 in one-third octaves. Four agreed with a published value under both
+  filterings, each held in a test: the T20 of the 200 Hz one-third octave of
+  that gallery position (`S3-Do_R8`), 4.69 s where its authors read 4.53 s;
+  the T30 of the 6.3 kHz one-third octave of an ACE lecture room
+  (`Single_403a_1`), 0.945 s where the authors' T30 ISO is 0.953 s, in columns
+  they say hold outliers; the T30 of the 2 kHz octave of OpenAIR P/L/001 F2,
+  1.270 s where the page prints 1.23 s for the space, a band that falls 53 dB
+  and then holds a slower decay, curvature 173 %; and the T30 of the 125 Hz
+  octave of St. Margaret's Church, York, receiver 3, 1.815 s where the data
+  tables print 1.82 s, whose later rise holds 44.6 dB under its whole energy,
+  0.4 dB short of the 45 dB a T30 keeps clear of. The six regression records
+  of `tests/data/rir` whose room parameters waited for these rules are frozen
+  in `snapshots.json`: two coupled-room records of BRAS, Terry's Factory
+  Warehouse, Creswell Crags and P/L/001 F2 of OpenAIR, and the omnidirectional
+  receiver of Detmold's S2R10. A start found on an artefact before the direct
+  sound, within the reverberation time of the response, reads, as in 4.1.0, as
+  the direct sound of a hall whose first reflections come that much later,
+  which the record cannot tell it from: pass `onset_time_s`. Over
   438 analyses of decays of 0.3 s to 2.5 s with noise from 25 dB to 80 dB
   under their peak or none, cut decays, damped modes and image-source
   responses with no background, and a measured chapel, these rules leave

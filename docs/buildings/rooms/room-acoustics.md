@@ -1082,7 +1082,12 @@ within 10 dB of it and less than 10 dB under its background, and that
 falls lowest later than a ninth of its reverberation time: a dropout falls further under the line and comes back
 to it, the echoes of a corridor and two clicks after the gap of a response
 never stand 10 dB over it for longer than the window, and none of them
-sounds again. And where the last tenth of a band stands 10 dB or more over the
+sounds again. The record cannot tell such a sound from a slower second
+decay that takes over from the first a few decibels over a dip of the
+band, and the rule withholds both: the 2 kHz octave of a room of OpenAIR's
+P/L/001, which falls 53 dB and then holds a slower decay, read T30 1.27 s,
+curvature 173 %, where the page prints 1.23 s for the space, and reads
+none now. And where the last tenth of a band stands 10 dB or more over the
 background its decay meets, as where the images of the harmonic distortion
 of a swept sine fall at the end of the record, its noise is that
 background: the line and the mean of the tenth after it are read in turn

@@ -102,3 +102,41 @@ export function mediaUrl(src, base) {
 export function isOurMedia(src) {
   return Boolean(src) && REMOTE_PREFIXES.some((p) => src.startsWith(p));
 }
+
+/** What ends a URL written in HTML or Markdown text. */
+const URL_END = /[\s"'<>()]/;
+
+/**
+ * Every URL of ours in a text, rewritten to the copy this site serves.
+ *
+ * For the HTML written inside Markdown, which remark keeps as raw text: each
+ * URL is taken whole, from one of REMOTE_PREFIXES to the first character that
+ * ends a URL, and passed to mediaUrl, so a clip gets the name its bytes give
+ * as it does in a component. Found by plain string search, not a regular
+ * expression built from the prefixes.
+ *
+ * @param {string} text
+ * @param {string} base The site's base path.
+ * @returns {string}
+ */
+export function rewriteMediaUrls(text, base) {
+  let out = '';
+  let at = 0;
+  for (;;) {
+    let start = -1;
+    let prefix = '';
+    for (const candidate of REMOTE_PREFIXES) {
+      const found = text.indexOf(candidate, at);
+      if (found !== -1 && (start === -1 || found < start)) {
+        start = found;
+        prefix = candidate;
+      }
+    }
+    if (start === -1) return out + text.slice(at);
+    let end = start + prefix.length;
+    while (end < text.length && !URL_END.test(text[end])) end += 1;
+    out += text.slice(at, start) + mediaUrl(text.slice(start, end), base);
+    at = end;
+  }
+}
+

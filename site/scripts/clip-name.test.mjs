@@ -79,3 +79,15 @@ test('naming a clip reads the committed record alone, so make llms, astro dev an
 	assert.deepEqual(imports('../src/lib/clip-name.mjs'), ['node:crypto']);
 	assert.doesNotMatch(readFileSync(new URL('../src/lib/media.mjs', import.meta.url), 'utf8'), /PHONOMETRY_ASSETS_DIR|readFileSync|phonometry-assets'\)/);
 });
+
+test('the HTML written inside Markdown has each URL of ours rewritten whole, a clip by its record', async () => {
+	const { rewriteMediaUrls } = await import('../src/lib/media.mjs');
+	const [name, hash] = Object.entries(record.clips)[0];
+	const figures = 'https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/';
+	const raw = `<img src="${figures}a_b.svg" class="light-only"><img src='${figures}a_b_dark.svg'>\n<video src="${CLIPS_PREFIX}${name}" poster="${CLIPS_PREFIX}x_poster.webp"></video> (${figures}c.svg) https://example.org/${name}`;
+	assert.equal(
+		rewriteMediaUrls(raw, '/base'),
+		`<img src="/base/media/a_b.svg" class="light-only"><img src='/base/media/a_b_dark.svg'>\n<video src="/base/media/${name.slice(0, -5)}.${hash}.webm" poster="/base/media/x_poster.webp"></video> (/base/media/c.svg) https://example.org/${name}`,
+	);
+	assert.equal(rewriteMediaUrls('no media here', ''), 'no media here');
+});

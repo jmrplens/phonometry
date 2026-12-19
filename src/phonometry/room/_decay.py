@@ -87,7 +87,7 @@ exponential decay.
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass, replace
+from dataclasses import dataclass
 from typing import TYPE_CHECKING
 
 import numpy as np
@@ -1654,7 +1654,15 @@ def _kept_clear_of_tail(recorded: EarlyCurve, compensated: EarlyCurve) -> EarlyC
     total = float(recorded.energy[0])
     if math.isfinite(level) and not holds_no_energy(total):
         level += 10.0 * math.log10(float(compensated.energy[0]) / total)
-    return replace(recorded, truncation_level=level)
+    return EarlyCurve(
+        energy=recorded.energy,
+        start=recorded.start,
+        stop=recorded.stop,
+        onset=recorded.onset,
+        noise_used=recorded.noise_used,
+        first_moment=recorded.first_moment,
+        truncation_level=level,
+    )
 
 
 def analyse_band(

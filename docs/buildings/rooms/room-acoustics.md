@@ -898,13 +898,21 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   where the record sounds again, with a sound of that band alone under the
   background of the broadband response, unless the band meets its own
   background before that point: it then has the point $t_1$ where 5.3.3 has
-  its decay meet the background, and is read as 5.3.3 reads a decay, up to
-  $t_1$, and what it holds after $t_1$ does not limit it. A decay of
+  its decay meet the background, and is integrated up to $t_1$ as 5.3.3
+  reads a decay, and what it holds after $t_1$ enters neither its integral
+  nor its clarity; its decay times still keep 10 dB clear of the energy it
+  holds of the record's later sounds, on both curves. A band that still
+  follows its own decay line when the record sounds again keeps clear of
+  what it holds from there less what that decay, continued, holds, and every
+  band keeps clear of the tail C it has read as one decay of the whole
+  record, so that a plateau held until the later sound is not read as its
+  decay. A decay of
   $T$ = 1 s that sounds again 3 s on, with half a second of the 1 kHz octave
   at its end, read T30 12.4 s to 12.8 s in the octaves from 500 Hz to 4 kHz
   in 4.1.0, flagged valid, and reads none now; its 1 kHz octave meets its
   background before the record sounds again and reads T20 1.015 s, flagged
-  valid, whatever it holds at the end. Its clarity is read up to $t_1$ too,
+  valid, and no T30: the share of the burst at 3 s in that octave holds its
+  curve 35.6 dB under its start. Its clarity is read up to $t_1$ too,
   which leaves out of it a sound that comes later, and an echo of the
   response that comes back after the band has met its background as well:
   the one-third octaves from 315 Hz to 500 Hz of a corridor of image
@@ -1029,7 +1037,8 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   reflections of a response that goes on, too few in one window to stand
   10 dB over it, still add their energy. The record is read as one that
   ends there: the integral of
-  each band runs to the stop less the noise, and the tail of 5.3.3
+  each band runs to the stop, less the noise in a band that ends in its
+  background as the record does, and the tail of 5.3.3
   continues the band's own line from the stop. Background after the stop
   then changes nothing. No decay time is read within 10 dB of the decay
   the record lacks after the stop, so T20 needs 35 dB above it and T30
@@ -1050,7 +1059,9 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
 
 C50, C80, D50 and $T_\mathrm{S}$ are the record's own integrals in each
 case, Equations (A.10), (A.11) and (A.13), which need no decay, with the
-noise taken off where the record ends in its background; a steady sound of
+noise taken off where the record ends in its background, except in a band
+that meets its background before a record sounds again, which is read up to
+its $t_1$ as 5.3.3 reads a decay and leaves the later sound out; a steady sound of
 a second reads $C_{80}$ = −10.6 dB. Each band also asks whether its own T20
 or T30 range is better described by a steady sound that stops than by a
 line, and reads no decay time there; and the tail C is added only where a
@@ -1096,7 +1107,8 @@ none now. And where the last tenth of a band stands 10 dB or more over the
 background its decay meets, as where the images of the harmonic distortion
 of a swept sine fall at the end of the record, its noise is that
 background: the line and the mean of the tenth after it are read in turn
-until the noise stops falling, as ISO 18233:2006, 6.3.5.2 does. A decay of
+until the noise stops falling, as Lundeby et al. (1995) do, for the point
+where ISO 18233:2006, 6.3.5.2 asks the integral to end. A decay of
 $T$ = 0.8 s whose last 15 % holds noise 15 dB or 25 dB over its background
 read no T30 in any octave and now reads 0.79 s to 0.87 s from 125 Hz to
 4 kHz and 0.80 s broadband.

@@ -484,8 +484,9 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   stays 10 dB over it for longer than its window, once the decay of the
   record has met its own noise; and where the last tenth of a band stands
   10 dB or more over the background its decay meets, that background is
-  its noise, found as ISO 18233:2006, 6.3.5.2 finds it, by fitting the line
-  and reading the noise after it in turn. A measured chapel read T30 15.06 s
+  its noise, found by fitting the line and reading the noise after it in
+  turn, as Lundeby et al. (1995) do, for the point where ISO 18233:2006,
+  6.3.5.2 asks the integral to end. A measured chapel read T30 15.06 s
   at 4 kHz and 19.98 s at 5 kHz in one-third octaves, flagged valid, where
   its authors read 1.99 s and 1.59 s, and none at 800 Hz and 1.6 kHz; it
   now reads every EDT, T20 and T30 from 100 Hz to 5 kHz within 1.1 just
@@ -505,7 +506,9 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   315 Hz, 1.23 away. The 100 Hz band of the front capsule meets no background
   before the images and reads no decay time, its early decay time included,
   and its C, D and Ts rest on a tail extrapolated through the images, which
-  the warning of a band that decays less than 30 dB says. The
+  the warning of a band that decays less than 30 dB says: it reads C80
+  10.0 dB and Ts 586 ms, where the authors' sheet reads 12.5 dB and 22 ms,
+  held in `tests/room/test_rir_detmold_oracle.py`. The
   regression record of a stairway measured with a sweep
   (`air/stairway sweep` in `tests/data/rir/snapshots.json`) moves in its
   125 Hz and 160 Hz one-third octaves, whose background is read again under
@@ -532,13 +535,15 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   where the record sounds again, a sound of that band alone under the
   broadband background included, unless the band meets its own background
   before that point: it then has the point t1 where 5.3.3 has its decay meet
-  the background, is read up to it as 5.3.3 reads a decay, and what it holds
-  after t1 does not limit it. A decay of T = 1 s that sounds again 3 s on,
-  with half a second of the 1 kHz octave at its end, read T30 12.4 s to 12.8 s
-  in the octaves from 500 Hz to 4 kHz in 4.1.0, flagged valid, and reads none
-  now; its 1 kHz octave, which meets its background before the record sounds
-  again, reads T20 1.015 s, flagged valid, its curve truncated 35.6 dB down
-  whatever that octave holds at the end. Against keeping every band clear,
+  the background, is integrated up to it as 5.3.3 reads a decay, and what it
+  holds after t1 enters neither its integral nor its clarity; its decay times
+  still keep 10 dB clear of the energy it holds of the record's later sounds,
+  on both curves. A decay of T = 1 s that sounds again 3 s on, with half a
+  second of the 1 kHz octave at its end, read T30 12.4 s to 12.8 s in the
+  octaves from 500 Hz to 4 kHz in 4.1.0, flagged valid, and reads none now;
+  its 1 kHz octave, which meets its background before the record sounds
+  again, reads T20 1.015 s, flagged valid, and no T30: the share of the
+  burst at 3 s in that octave holds its curve 35.6 dB under its start. Against keeping every band clear,
   this reads, on the 52 measured records that sound again, 15 T20, 18 T30,
   2 EDT and 2 each of C50, C80 and D50 more in one-third octaves, and 4 T20
   and 12 T30 more in octaves and 4 T30 broadband, and takes four things away,
@@ -563,7 +568,37 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   response that comes back after the band has met its background is left out
   the same way: a corridor of image sources 50 dB over its background reads
   C50 4 dB to 24 dB high in its one-third octaves from 315 Hz to 500 Hz, held
-  in `tests/room/test_no_decay_records.py`. A band that sounds again before it
+  in `tests/room/test_no_decay_records.py`. A band of a record that sounds
+  again, integrated whole to its last sample, keeps clear of what it holds
+  from where the record sounds again less what its own decay, continued,
+  holds there, where it still follows its 5.3.3 line from its maximum down
+  to 10 dB over its noise, and of no less than the tail C that line adds
+  where it meets its noise: a decay of T = 2 s followed 1.5 s on by a rumble
+  in its 125 Hz octave reads T30 within 2 % of 2.0 s from 500 Hz to 4 kHz,
+  and over the measured records of the catalogue this reads 20 T20 and 89
+  T30 that keeping clear of the band's own decay withheld, in the Great Hall
+  and the Octagon of C4DM, a coupled room of BRAS and Hendrix Hall of
+  OpenAIR, 107 of them within 5 % of the reading of each record as one decay
+  and two, the T20 of the 630 Hz one-third octave of the Octagon (`x06y08`),
+  6.2 % and 6.5 % under it. It keeps clear as well of the tail C it has read
+  as one decay of the whole record, as a band of a record that does not
+  sound again does, the decay it lacks included where it leaves its line at
+  the end of the record, so that a band that falls through its line and
+  holds a plateau over its noise until the later sound does not read that
+  plateau as its decay: the 63 Hz octave of an outdoor site of OpenAIR's
+  Koli National Park reads no T20 or T30 (OpenAIR prints T30 0.18 s for the
+  space), and nor do the 125 Hz octave of an MIT living room (`h176`) and
+  the 160 Hz one-third octave of All Saints North Street, York (`r4_90`).
+  Where a band adds no tail because it no longer follows its line where the
+  record ends, its early decay time keeps 10 dB clear of the decay it lacks,
+  as its T20 and T30 do: a decay of T = 1 s under a 50 Hz hum 50 dB down
+  reads no EDT at 100 Hz and 126 Hz, and three records of Creswell Crags
+  read none at 63 Hz and 125 Hz, where OpenAIR prints 1.02 s. A band of a
+  record that stops takes the mean of its last tenth off as noise only where
+  that is its background, no more than 10 dB over what the band holds before
+  the direct sound: the 100 Hz and 126 Hz one-third octaves of a decay faded
+  out over a background 70 dB down read C50, C80, D50 and Ts within 0.1 dB,
+  0.003 and 1 ms of the record whole. A band that sounds again before it
   meets its background, rising 10 dB or more over the lowest level it has
   fallen to and over the line it followed, for longer than the window, has no
   point where 5.3.3 has its decay meet the noise: it reads no decay time

@@ -654,8 +654,8 @@ class DecayCurve(OwnsArrays):
     range is evaluated; the early curve of such a response, unless it ends
     in separate arrivals, is the whole of what was recorded, with nothing
     added, and holds the level of what it holds from the start of the last
-    tenth of the record on, where 5.3.3 measures the noise: nothing told a
-    decay from what the record ends on. Where the response holds no decay to
+    tenth of the record on, where the library measures the noise of 5.3.3:
+    nothing told a decay from what the record ends on. Where the response holds no decay to
     read (:func:`room_parameters`), the level is the one its verdict sets on
     both curves: ``+inf`` for a steady sound that stops or separate
     arrivals, and for a sound that stops above its background or sounds
@@ -1203,7 +1203,10 @@ class _Record:
                 "digital silence (ISO 3382-1:2009, 5.3.3): the record cannot "
                 "tell whether that later sound belongs to the response. No "
                 "decay time is read within 10 dB of the energy it holds; C, D "
-                "and Ts are the record's own integrals, with it.",
+                "and Ts are the record's own integrals, with it, except in a "
+                "band that meets its background before that sound, which is "
+                "read up to its t1 as 5.3.3 reads a decay and leaves the "
+                "later sound out.",
                 RoomAcousticsWarning,
             )
         elif kind == "stopped" and (
@@ -1680,7 +1683,10 @@ def room_parameters(
       after a strong direct sound reads its early decay time;
     - a sound that starts again after the decay has met its background, or
       digital silence, cannot be told from part of the response: no decay
-      time is read within 10 dB of the energy it holds. The decay is the
+      time is read within 10 dB of the energy it holds, less what a band's
+      own decay, still following its line, holds there continued, nor
+      within 10 dB of the tail C a band has read as one decay of the whole
+      record. The decay is the
       sound that holds the most energy, and it is itself such a later
       sound when it starts after an earlier sound, falling for longer than
       the window, has decayed along its own line into the background: a
@@ -1728,8 +1734,9 @@ def room_parameters(
       chain, each with what it rings, are separate arrivals;
     - a decay that stops while its line still stands 10 dB or more over the
       background, gated or interrupted, is read as a record that ends where
-      it stops: its integral runs to the stop less the noise, and the tail
-      of 5.3.3 continues the line of each band from there. No decay time is
+      it stops: its integral runs to the stop, less the noise in a band
+      that ends in its background as the record does, and the tail of 5.3.3
+      continues the line of each band from there. No decay time is
       read within 10 dB of the decay the whole record lacks after the stop,
       and the warning is given only where that holds a decay time back or a
       band rests on an extrapolated tail. The record holds no more than its
@@ -1741,10 +1748,12 @@ def room_parameters(
       T20 or T30 broadband, as without the background.
 
     C50, C80, D50 and Ts are the record's own integrals in each case,
-    Equations (A.10), (A.11) and (A.13), which need no decay; a steady
-    sound reads C80 = -10.6 dB. Each band also asks whether its own T20 or
-    T30 range is better described by a steady sound that stops than by a
-    line, and reads no decay time where it is. A tail is added only where a
+    Equations (A.10), (A.11) and (A.13), which need no decay, except in a
+    band that meets its background before a record sounds again, which is
+    read up to its t1 as 5.3.3 reads a decay and leaves the later sound out;
+    a steady sound reads C80 = -10.6 dB. Each band also asks whether its own
+    T20 or T30 range is better described by a steady sound that stops than
+    by a line, and reads no decay time where it is. A tail is added only where a
     band still follows its decay line where the record ends, not where it
     lies 10 dB or more under it. The analysis cannot tell a decay from the
     regularisation of a deconvolution so exact that the response it returns

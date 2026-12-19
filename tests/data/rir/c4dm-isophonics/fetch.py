@@ -31,6 +31,9 @@ COLLECTION = rirdata.Collection(
         "greathall/Omni/x00y00.wav": (
             "e59d0943eaf50d84624aa5fa4cc2e109f29c6b579f0cd76978287091b5b21c3b"
         ),
+        "greathall/Omni/x05y10.wav": (
+            "77863069bd817ab64361cdcf02da4435b48b53adc273167820c7c230db6d1368"
+        ),
         "greathall/Omni/x06y06.wav": (
             "0a44d55024fb41345b99111c282cc2ce26437405de8566fade56883e2bd93ad2"
         ),

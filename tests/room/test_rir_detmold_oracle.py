@@ -63,10 +63,13 @@ from __future__ import annotations
 
 import functools
 import json
+import warnings
 
 import numpy as np
 import pytest
 import rir_records
+
+from phonometry import room
 
 #: The tests share one measurement of the response on one worker (rule T19).
 pytestmark = pytest.mark.xdist_group("rir-detmold")
@@ -224,3 +227,44 @@ def test_the_whole_record_loses_the_bands_the_sweep_images_reach(
                 assert 1.0 < abs(jnd) <= _OUTER_JNDS, (capsule, band, jnd)
             else:
                 assert abs(jnd) <= 1.0, (capsule, band, jnd)
+
+
+@pytest.mark.parametrize(
+    ("decay_filtering", "ts_s", "c80_db"),
+    [("time_reversed", 0.586, 10.01), ("forward", 0.549, 10.32)],
+)
+def test_the_front_capsule_reads_its_100_hz_clarity_through_the_images(
+    decay_filtering: str, ts_s: float, c80_db: float
+) -> None:
+    """C80 and Ts of the 100 Hz one-third octave of the front capsule, whole.
+
+    The band never meets its background before the images of the sweep at
+    4.9 s to 5.3 s, 40 dB over it: its 5.3.3 line runs from 0.165 s to
+    5.18 s through them, at -0.92 dB/s, it no longer follows that line at
+    the end of the record, and no noise is taken off. C80 and Ts integrate
+    the images: 10.0 dB and 586 ms time-reversed, 10.3 dB and 549 ms
+    forward, where the sheet reads 12.475 dB and 21.9 ms (KHoriginalR1!E7
+    and K7), the first 4 s of the capsule 14.6 dB and 11 ms, and the
+    analysis that took the images in the last tenth for the band's noise
+    15.7 dB and 8 ms. The band's T20, T30 and early decay time are NaN, and
+    the warning that it decays 13 dB before the end of the record says its
+    C, D and Ts rest on an extrapolated tail
+    (``_WHOLE_RECORD_ADVISORIES``). Reading a meeting with the background
+    before the images would restore them, and would also take the gap after
+    a direct sound for one.
+    """
+    samples, fs = _record()
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        result = room.room_parameters(
+            samples[0],
+            fs,
+            limits=rir_records.LIMITS,
+            fraction=3,
+            decay_filtering=decay_filtering,
+        )
+    assert rir_records.BANDS[0] == 100
+    np.testing.assert_allclose(result.ts[0], ts_s, atol=0.001)
+    np.testing.assert_allclose(result.c80[0], c80_db, atol=0.01)
+    assert np.isnan(result.t30[0])
+    assert np.isnan(result.t20[0])

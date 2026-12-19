@@ -33,6 +33,9 @@ _ARCHIVES = {
     "terrys-factory-warehouse": "terrys-factory-warehouse/terrys-factory-warehouse.zip",
     "creswell-crags": "creswell-crags/creswell-crags.zip",
     "pl001": "PL001/PL001-UoY.zip",
+    "koli-national-park-winter": (
+        "koli-national-park-winter/koli-national-park-winter.zip"
+    ),
 }
 
 

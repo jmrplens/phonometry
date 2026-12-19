@@ -494,7 +494,37 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   the analysis finds where that starts or `onset_time_s` gives it: from a
   start its authors gave, a gallery position of the chapel read no T30 at
   500 Hz to 800 Hz, where they read 4.48 s, 4.45 s and 4.41 s, and now
-  reads 4.61 s and 4.67 s, and 4.58 s flagged invalid at 800 Hz. A decay
+  reads 4.61 s and 4.67 s, and 4.58 s flagged invalid at 800 Hz. The
+  stage of a concert hall measured with a sweep, read whole with the
+  harmonic images of the sweep in its last second, read no T30 in eight
+  one-third-octave bands of each of its six capsules and no T20 in three or
+  four, and the front capsule read T20 0.70 s at 100 Hz where its authors
+  read 1.50 s; it now reads no T30 in one to three bands of each and no T20
+  in one or two, and every value it reads lies within one just noticeable
+  difference of what the first 4 s of the same capsule read, but one T30 at
+  315 Hz, 1.23 away. The 100 Hz band of the front capsule meets no background
+  before the images and reads no decay time, its early decay time included,
+  and its C, D and Ts rest on a tail extrapolated through the images, which
+  the warning of a band that decays less than 30 dB says. The
+  regression record of a stairway measured with a sweep
+  (`air/stairway sweep` in `tests/data/rir/snapshots.json`) moves in its
+  125 Hz and 160 Hz one-third octaves, whose background is read again under
+  a last tenth 10 dB or more over it, 3.7 dB and 8.5 dB deeper: T30 from
+  1.079 s to 1.107 s and from 1.016 s to 1.045 s, T20 from 0.706 s to
+  0.705 s and from 0.841 s to 0.844 s, EDT from 0.4037 s to 0.4038 s and
+  from 0.2184 s to 0.2182 s, C50 from 11.591 dB to 11.586 dB and from
+  10.446 dB to 10.441 dB, C80 from 15.458 dB to 15.447 dB and from
+  13.186 dB to 13.176 dB, D50 from 0.93516 to 0.93510 and from 0.91724 to
+  0.91714, Ts from
+  17.24 ms to 17.29 ms and from 16.18 ms to 16.23 ms, ξ20 from 62.8 ‰ to
+  60.9 ‰ and from 51.3 ‰ to 49.9 ‰, ξ30 from 74.1 ‰ to 77.4 ‰ and from
+  23.1 ‰ to 25.3 ‰, and the curvature from 52.8 % to 56.9 % and from
+  20.9 % to 23.9 %. Both bands are curved past the 10 ‰ and 10 % of ISO
+  3382-2:2008, Annex B, before and after, and each T30 moves less than one
+  just noticeable difference. The sound strength of the Detmold record
+  frozen there (`detmold/S2R10 omni strength`) moves in its 1.25 kHz
+  one-third octave from 30.486884 dB to 30.486876 dB, a hundred-thousandth
+  of a just noticeable difference. A decay
   of T = 0.8 s whose last 15 % holds noise 15 dB or 25 dB
   over its background read no T30 in any octave, and now reads 0.79 s to
   0.87 s from 125 Hz to 4 kHz and 0.80 s broadband, flagged valid. A band

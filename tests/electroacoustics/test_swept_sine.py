@@ -1277,6 +1277,37 @@ def test_a_narrow_band_refusal_names_a_window_with_a_thd_frequency() -> None:
     assert res.thd_frequencies.size > 0
 
 
+def test_a_narrow_band_refusal_names_a_window_whose_thd_grid_the_call_reads() -> None:
+    """1990 Hz to 3200 Hz at 8 kHz by ``"synchronized"`` in 16 samples.
+
+    The THD grid runs from 1990 Hz to ``fs / 4``, 2000 Hz. Counted as
+    ``2000 * 44 / 8000``, a window of 44 samples holds a bin there, but the
+    frequency it is read at comes out as 2000.0000000000002 Hz, past the grid,
+    and that window is refused for an empty grid: the refusal names 48, and
+    that window reads the record.
+    """
+    fs, band = 8000.0, (1990.0, 3200.0)
+    sweep = ph.electroacoustics.synchronized_sweep_signal(fs, *band, 1.0)
+    record = np.concatenate([sweep + 0.1 * sweep**2, np.zeros(int(fs))])
+
+    def read(ir_length: int) -> ph.electroacoustics.SweptSineDistortionResult:
+        return ph.electroacoustics.swept_sine_distortion(
+            record,
+            fs,
+            f1=band[0],
+            f2=band[1],
+            duration_s=1.0,
+            n_harmonics=2,
+            ir_length=ir_length,
+        )
+
+    with pytest.raises(ValueError, match=r"'ir_length' of at least 48 "):
+        read(16)
+    with pytest.raises(ValueError, match=r"THD grid \[1990, 2000\] Hz is empty"):
+        read(44)
+    assert read(48).thd_frequencies.size > 0
+
+
 def _named_ir_length(
     method: str, band: tuple[float, float], duration_s: float, ir_length: int
 ) -> tuple[np.ndarray, int]:

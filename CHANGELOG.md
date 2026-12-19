@@ -530,10 +530,26 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   0.87 s from 125 Hz to 4 kHz and 0.80 s broadband, flagged valid. A band
   of a record that sounds again keeps 10 dB clear of all it holds from
   where the record sounds again, a sound of that band alone under the
-  broadband background included: a decay of T = 1 s that sounds again 3 s
-  on, with half a second of the 1 kHz octave at its end, read T30 12.4 s to
-  12.8 s in the octaves from 500 Hz to 4 kHz in 4.1.0, flagged valid, and
-  reads none now. A start found on an
+  broadband background included, unless the band meets its own background
+  before that point: it then has the point t1 where 5.3.3 has its decay meet
+  the background, is read up to it as 5.3.3 reads a decay, and what it holds
+  after t1 does not limit it. A decay of T = 1 s that sounds again 3 s on,
+  with half a second of the 1 kHz octave at its end, read T30 12.4 s to 12.8 s
+  in the octaves from 500 Hz to 4 kHz in 4.1.0, flagged valid, and reads none
+  now; its 1 kHz octave, which meets its background before the record sounds
+  again, reads T20 1.015 s, flagged valid, its curve truncated 35.6 dB down
+  whatever that octave holds at the end. On 52 measured records that sound
+  again this reads 15 T20, 18 T30 and 2 EDT more in one-third octaves, and
+  takes three things away, each held in a test: the T20 of the 50 Hz one-third
+  octave of a Detmold stage record with artificial reverberation
+  (`C1S1R1_RevC7`, forward), 1.388 s where it read 1.389 s, is flagged
+  invalid; C50 and D50 of an MIT classroom (`h039`) read NaN in 8 bands each,
+  its integration of those bands ending before 50 ms; and three values move
+  beyond one just noticeable difference of the published one, the T30 of the
+  125 Hz octave of OpenAIR PL001 F1 from 1.228 s to 1.064 s under both
+  filterings (1.22 s published, the value 4.1.0 read) and Ts of the 80 Hz
+  one-third octave of a Detmold stage record (`C1S1R1`, Sommertheater,
+  forward) from 15.1 ms to 11.8 ms (22.4 ms published). A start found on an
   artefact before the direct sound, within the reverberation time of the
   response, reads, as in 4.1.0, as the direct sound of a hall whose first
   reflections come that much later, which the record cannot tell it from:

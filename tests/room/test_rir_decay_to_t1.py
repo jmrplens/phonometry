@@ -29,12 +29,21 @@ one decay of the whole record; C4DM's Great Hall, whose octaves from 500 Hz to
 their T30; and Creswell Crags across the water, whose 63 Hz and 125 Hz
 octaves leave their line at the end of the record and read no EDT.
 
-None of these records is committed: the Detmold deposit (CC BY 4.0) and the
-OpenAIR spaces are pinned in ``tests/data/rir/detmold`` and
-``tests/data/rir/openair`` beside what those folders commit, the C4DM
+Keeping 10 dB clear of the later sounds withholds 22 T20 and 33 T30 that the
+analysis that read each record as one decay flagged valid, in 19 records: 44
+in twelve Detmold stage records, the rest in three MIT rooms, one BRAS coupled
+room and three OpenAIR spaces. This module holds each of the 55 against what
+the record cut before its later sound reads: 48 within 5 % of the earlier
+value, five that differ and two that the cut record does not read either.
+
+Only the BRAS record is committed, and its test runs in CI. The Detmold
+deposit (CC BY 4.0) and the OpenAIR spaces are pinned in
+``tests/data/rir/detmold``, ``tests/data/rir/openair`` and
+``tests/data/rir/openair-local`` beside what those folders commit, the C4DM
 responses (CC BY-NC-SA 4.0) in ``tests/data/rir/c4dm-isophonics``, and the
-MIT IR Survey states no licence (``tests/data/rir/mit-ir-survey``). Each test reads
-the full set or skips and says where to get it; in CI they skip by design.
+MIT IR Survey states no licence (``tests/data/rir/mit-ir-survey``). Each of
+their tests reads the full set or skips and says where to get it; in CI they
+skip by design.
 """
 
 from __future__ import annotations

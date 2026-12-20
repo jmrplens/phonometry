@@ -27,7 +27,7 @@ measured three halls of the Detmold University of Music. Kept, byte for byte:
   regression records (``tests/data/rir/snapshots.json``) and consistency
   checks.
 
-Four more recordings of Set A are pinned and read by the local tests, not
+Twelve more recordings of Set A are pinned and read by the local tests, not
 committed (:data:`LOCAL_RECORDINGS`).
 
     python -I tests/data/rir/detmold/make_extract.py [--check] [deposit]
@@ -52,12 +52,14 @@ STAGE_PARAMETERS = "SetA_SingleSources/Documentation/StageParameters.xlsx"
 SHEET = "KHoriginalR1"
 #: The columns of :data:`SHEET` a test reads, by the title row 1 gives them.
 COLUMNS = ("T20 (s)", "T30 (s)")
-#: Four more recordings of Set A, read by the local tests and not committed:
+#: Twelve more recordings of Set A, read by the local tests and not committed:
 #: receivers R1 of the Konzerthaus with the artificial reverberation of
 #: condition 7, from source positions C1 and C2, receiver R1 of the
 #: Sommertheater and receiver R1 of the Brahmssaal, whose values
 #: :data:`STAGE_PARAMETERS` publishes in the sheets ``DSToriginalR1`` and
-#: ``BSoriginalR1``.
+#: ``BSoriginalR1``, receivers R2 and R3 of the Sommertheater and R3 of the
+#: Brahmssaal, and receiver R1 of the Brahmssaal from source positions C2 to
+#: C6 on the stage.
 LOCAL_RECORDINGS = {
     "RevC7": "SetA_SingleSources/Data/KonzertHaus/OpenArray/ArtificialReverb/"
     "C1S1R1_RevC7.wav",
@@ -65,6 +67,19 @@ LOCAL_RECORDINGS = {
     "C2S1R1_RevC7.wav",
     "Sommertheater": "SetA_SingleSources/Data/SommerTheater/OpenArray/C1S1R1.wav",
     "Brahmssaal": "SetA_SingleSources/Data/Brahmssaal/OpenArray/C1S1R1.wav",
+    "Brahmssaal C1 R3": "SetA_SingleSources/Data/Brahmssaal/OpenArray/C1S1R3.wav",
+    "Brahmssaal C2": "SetA_SingleSources/Data/Brahmssaal/OpenArray/StandOnStage/"
+    "C2S1R1.wav",
+    "Brahmssaal C3": "SetA_SingleSources/Data/Brahmssaal/OpenArray/StandOnStage/"
+    "C3S1R1.wav",
+    "Brahmssaal C4": "SetA_SingleSources/Data/Brahmssaal/OpenArray/StandOnStage/"
+    "C4S1R1.wav",
+    "Brahmssaal C5": "SetA_SingleSources/Data/Brahmssaal/OpenArray/StandOnStage/"
+    "C5S1R1.wav",
+    "Brahmssaal C6": "SetA_SingleSources/Data/Brahmssaal/OpenArray/StandOnStage/"
+    "C6S1R1.wav",
+    "Sommertheater R2": "SetA_SingleSources/Data/SommerTheater/OpenArray/C1S1R2.wav",
+    "Sommertheater R3": "SetA_SingleSources/Data/SommerTheater/OpenArray/C1S1R3.wav",
 }
 
 
@@ -154,6 +169,30 @@ COLLECTION = rirdata.Collection(
         ),
         LOCAL_RECORDINGS["Brahmssaal"]: (
             "c0a441add80588024de32d586a729310840f38f4cb03c1d11dbaf9ba1fde7b42"
+        ),
+        LOCAL_RECORDINGS["Brahmssaal C1 R3"]: (
+            "9f2c2b175f10f82903da1e341b12913a7976b111856157b1bbff90cb951bddb2"
+        ),
+        LOCAL_RECORDINGS["Brahmssaal C2"]: (
+            "ab8053d0ee1e27a071aeab839d797514f5421f734f0a787b7b2a4288e025025b"
+        ),
+        LOCAL_RECORDINGS["Brahmssaal C3"]: (
+            "4715a48d622033c48571e273221ec77396d931d94da6f9b47748fc84d60a2500"
+        ),
+        LOCAL_RECORDINGS["Brahmssaal C4"]: (
+            "29e2376223403d1e0c28f748ca136f17150d986be45340e6d1e403656c5c1543"
+        ),
+        LOCAL_RECORDINGS["Brahmssaal C5"]: (
+            "6e2606a73000a1634aa4f3fe874e1c6c33f88fb8061da6fa42aa9f9634daf1ab"
+        ),
+        LOCAL_RECORDINGS["Brahmssaal C6"]: (
+            "37901e00142231ed6d31ae006c77d64c4b6fda3d0efc6f634c4faa64983d1347"
+        ),
+        LOCAL_RECORDINGS["Sommertheater R2"]: (
+            "813e5c9641476bed393075138f28ef44555ee20dacc09a642ad015e575762f2f"
+        ),
+        LOCAL_RECORDINGS["Sommertheater R3"]: (
+            "d26cdd184f697525e0609e64f4ed281a14b0cb78907decccd598e9fb8683385a"
         ),
     },
     written={"expected.json": expected},

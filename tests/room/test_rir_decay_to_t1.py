@@ -39,9 +39,10 @@ the full set or skips and says where to get it; in CI they skip by design.
 
 from __future__ import annotations
 
+import functools
 import re
 import warnings
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 import numpy as np
 import oracle_data
@@ -74,7 +75,7 @@ _CLASSROOM = "Audio/h039_Classroom_5txts.wav"
 def _measured(
     dataset: oracle_data.LocalDataset,
     path: str,
-    limits: tuple[float, float],
+    limits: tuple[float, float] | None,
     fraction: int,
     decay_filtering: str,
     seconds: float | None = None,
@@ -404,14 +405,14 @@ def test_a_stage_band_short_of_45_db_under_its_later_floor_reads_no_t30(
     are read up to their t1 (ISO 3382-1:2009, 5.3.3); what each holds of
     the images from where the record sounds again, less its noise, is
     their later floor, and their curve reaches 37.16 dB and
-    43.53 dB under it, short of the 45 dB of 5.3.2 a T30 needs. Their T30
-    is NaN, where the analysis before these rules read 1.380 s and
-    0.968 s (0.969 s forward), flagged valid, against the sheet's 1.4266 s
-    and 0.9536 s; forward, the Brahmssaal band reads none either, as that
-    analysis flagged its 1.358 s invalid. The T20 of each stays valid. The
-    record cut before its images, at 3.5 s (ISO 18233:2006, B.5), reads a
-    T30 within 5 % of the sheet: 1.417 s (1.396 s forward), and 0.941 s
-    and 0.942 s.
+    43.53 dB under it, short of the 45 dB that 5.3.3 gives for a T30 as the
+    evaluation range plus 15 dB. Their T30 is NaN, where the analysis before
+    these rules read 1.380 s and 0.968 s (0.969 s forward), flagged valid,
+    against the sheet's 1.4266 s and 0.9536 s; forward, the Brahmssaal band
+    reads none either, as that analysis flagged its 1.358 s invalid. The T20
+    of each stays valid. The record cut before its images, at 3.5 s
+    (ISO 18233:2006, B.5), reads a T30 within 5 % of the sheet: 1.417 s
+    (1.396 s forward), and 0.941 s and 0.942 s.
     """
     result, advisories = _measured(
         oracle_data.RIR_DETMOLD, path, limits, 3, decay_filtering
@@ -637,12 +638,13 @@ def test_a_stage_octave_short_of_35_db_under_its_later_floor_reads_no_t20(
     noise, is its later floor; the noise it meets there lies 30 dB under
     what its record read for it while the images bent its line, so that
     less is taken off and the floor stands 0.25 dB higher. Its curve
-    reaches 34.95 dB and 34.96 dB under it, 0.05 dB short of the 35 dB a
-    T20 needs (ISO 3382-1:2009, 5.3.2): no T20 is read, where the analysis
-    before these rules read 1.581 s and 1.335 s (1.580 s and 1.336 s from
-    C2), flagged valid. The record cut at 4.0 s,
-    before its images (ISO 18233:2006, B.5), reads 1.632 s and 1.388 s
-    (1.633 s and 1.387 s). The deposit publishes no value for these cells.
+    reaches 34.95 dB and 34.96 dB under it, 0.05 dB short of the 35 dB that
+    ISO 3382-1:2009, 5.3.3 gives for a T20 as the evaluation range plus
+    15 dB: no T20 is read, where the analysis before these rules read 1.581 s
+    and 1.335 s (1.580 s and 1.336 s from C2), flagged valid. The record cut
+    at 4.0 s, before its images (ISO 18233:2006, B.5), reads 1.632 s and
+    1.388 s (1.633 s and 1.387 s). The deposit publishes no value for these
+    cells.
     """
     result, advisories = _measured(
         oracle_data.RIR_DETMOLD, path, (63.0, 125.0), 1, decay_filtering
@@ -655,3 +657,635 @@ def test_a_stage_octave_short_of_35_db_under_its_later_floor_reads_no_t20(
     )
     assert bool(cut.t20_valid[0])
     np.testing.assert_allclose(cut.t20[0], cut_t20, atol=1.5e-3)
+
+
+#: The analyses of :class:`_Withheld`: the limits and the bands per octave of
+#: ``room_parameters``, and the filtering.
+_BROADBAND: tuple[tuple[float, float] | None, int] = (None, 1)
+_REVERSED = "time_reversed"
+_FORWARD = "forward"
+
+_BRAHMSSAAL_R3 = "SetA_SingleSources/Data/Brahmssaal/OpenArray/C1S1R3.wav"
+_ON_STAGE = "SetA_SingleSources/Data/Brahmssaal/OpenArray/StandOnStage/C{}S1R1.wav"
+_SOMMERTHEATER_AT = "SetA_SingleSources/Data/SommerTheater/OpenArray/C1S1R{}.wav"
+_HENDRIX_R2 = (
+    "extracted/hendrix-hall/Hendrix-Hall-UoY/Hendrix-Hall-UoY/HH-Bformat/"
+    "IR_EigenmikeHHR2_processed_Bformat.wav"
+)
+_ALL_SAINTS = (
+    "extracted/shrine-and-parish-church-all-saints-north-street-_/"
+    "shrine-and-parish-church-all-saints-north-street-_/"
+    "shrine-and-parish-church-all-saints-north-street-_/b-format/"
+    "r4_90_bformat.wav"
+)
+_WALSALL = (
+    "extracted/st-matthews-church-walsall/st-matthews-church-walsall/"
+    "st-matthews-church-walsall/mono/ir_-_location_2_s1_-_r2.wav"
+)
+
+#: Each record of :data:`_WITHHELD`: its set, its file, the time the warning
+#: gives for its later sound, and the length that leaves that sound out, both
+#: in s, the length from the first sample of the record.
+_SOUND_AGAIN: dict[str, tuple[oracle_data.LocalDataset, str, float, float]] = {
+    "MIT h176": (
+        oracle_data.RIR_MIT,
+        "Audio/h176_LivingRoom_1txts.wav",
+        0.835,
+        0.75,
+    ),
+    "MIT h202": (
+        oracle_data.RIR_MIT,
+        "Audio/h202_Diningroom_1txts.wav",
+        0.604,
+        0.50,
+    ),
+    "MIT h245": (
+        oracle_data.RIR_MIT,
+        "Audio/h245_Classroom_1txts.wav",
+        0.422,
+        0.35,
+    ),
+    "Brahmssaal C1 R1": (oracle_data.RIR_DETMOLD, _BRAHMSSAAL, 4.772, 4.70),
+    "Brahmssaal C1 R3": (oracle_data.RIR_DETMOLD, _BRAHMSSAAL_R3, 4.779, 4.75),
+    "Brahmssaal C2 R1": (oracle_data.RIR_DETMOLD, _ON_STAGE.format(2), 4.774, 4.70),
+    "Brahmssaal C3 R1": (oracle_data.RIR_DETMOLD, _ON_STAGE.format(3), 4.774, 4.70),
+    "Brahmssaal C4 R1": (oracle_data.RIR_DETMOLD, _ON_STAGE.format(4), 4.773, 4.70),
+    "Brahmssaal C5 R1": (oracle_data.RIR_DETMOLD, _ON_STAGE.format(5), 4.774, 4.70),
+    "Brahmssaal C6 R1": (oracle_data.RIR_DETMOLD, _ON_STAGE.format(6), 4.774, 4.70),
+    "RevC7 C1": (oracle_data.RIR_DETMOLD, _REVC7, 9.691, 9.65),
+    "RevC7 C2": (oracle_data.RIR_DETMOLD, _REVC7_C2, 9.692, 9.65),
+    "Sommertheater R1": (oracle_data.RIR_DETMOLD, _SOMMERTHEATER, 4.762, 4.70),
+    "Sommertheater R2": (
+        oracle_data.RIR_DETMOLD,
+        _SOMMERTHEATER_AT.format(2),
+        4.762,
+        4.70,
+    ),
+    "Sommertheater R3": (
+        oracle_data.RIR_DETMOLD,
+        _SOMMERTHEATER_AT.format(3),
+        4.761,
+        4.75,
+    ),
+    "Hendrix R2": (oracle_data.RIR_OPENAIR_LOCAL, _HENDRIX_R2, 1.570, 1.50),
+    "All Saints r4_90": (oracle_data.RIR_OPENAIR_LOCAL, _ALL_SAINTS, 14.436, 14.40),
+    "St Matthew's": (oracle_data.RIR_OPENAIR_LOCAL, _WALSALL, 1.981, 1.95),
+}
+
+
+class _Withheld(NamedTuple):
+    """A decay time the later floor of a measured record withholds.
+
+    Its record (:data:`_SOUND_AGAIN`), the analysis and the band, the level
+    the band is truncated at in dB, and two readings in s: that of the
+    analysis before these rules, flagged valid, and that of the record cut
+    before its later sound.
+    """
+
+    record: str
+    analysis: tuple[tuple[float, float] | None, int]
+    band: int
+    decay_filtering: str
+    quantity: str
+    level: float
+    before: float
+    cut: float
+
+
+#: The T20 and T30 the later floor withholds and the cut record gives back
+#: within 5 % of what the analysis before these rules read.
+_WITHHELD = (
+    _Withheld(
+        "MIT h176", ((63.0, 125.0), 3), 1, _REVERSED, "t30", -41.95, 0.2733, 0.2727
+    ),
+    _Withheld(
+        "MIT h176", ((63.0, 125.0), 3), 2, _REVERSED, "t30", -42.17, 0.2852, 0.2851
+    ),
+    _Withheld("MIT h202", _BROADBAND, 0, _REVERSED, "t30", -44.06, 0.5728, 0.5501),
+    _Withheld(
+        "MIT h245", ((63.0, 125.0), 1), 0, _REVERSED, "t30", -44.41, 0.1949, 0.1947
+    ),
+    _Withheld(
+        "Brahmssaal C1 R1",
+        ((100.0, 200.0), 3),
+        1,
+        _REVERSED,
+        "t20",
+        -30.72,
+        1.1327,
+        1.1563,
+    ),
+    _Withheld(
+        "Brahmssaal C1 R1",
+        ((100.0, 200.0), 3),
+        1,
+        _FORWARD,
+        "t20",
+        -30.72,
+        1.1315,
+        1.1612,
+    ),
+    _Withheld(
+        "Brahmssaal C1 R3", _BROADBAND, 0, _REVERSED, "t30", -44.29, 1.4253, 1.4013
+    ),
+    _Withheld(
+        "Brahmssaal C1 R3",
+        ((63.0, 250.0), 1),
+        1,
+        _REVERSED,
+        "t20",
+        -31.10,
+        1.7375,
+        1.7665,
+    ),
+    _Withheld(
+        "Brahmssaal C1 R3",
+        ((63.0, 250.0), 1),
+        1,
+        _FORWARD,
+        "t20",
+        -31.10,
+        1.7221,
+        1.7465,
+    ),
+    _Withheld(
+        "Brahmssaal C2 R1",
+        ((100.0, 250.0), 3),
+        1,
+        _REVERSED,
+        "t20",
+        -30.32,
+        1.1205,
+        1.1345,
+    ),
+    _Withheld(
+        "Brahmssaal C2 R1",
+        ((100.0, 250.0), 3),
+        2,
+        _REVERSED,
+        "t30",
+        -36.19,
+        1.3867,
+        1.4202,
+    ),
+    _Withheld(
+        "Brahmssaal C2 R1",
+        ((100.0, 250.0), 3),
+        3,
+        _REVERSED,
+        "t30",
+        -38.51,
+        1.6399,
+        1.6721,
+    ),
+    _Withheld(
+        "Brahmssaal C2 R1",
+        ((100.0, 250.0), 3),
+        1,
+        _FORWARD,
+        "t20",
+        -30.32,
+        1.1085,
+        1.1394,
+    ),
+    _Withheld(
+        "Brahmssaal C2 R1",
+        ((100.0, 250.0), 3),
+        2,
+        _FORWARD,
+        "t30",
+        -36.19,
+        1.3641,
+        1.3768,
+    ),
+    _Withheld(
+        "Brahmssaal C3 R1",
+        ((100.0, 250.0), 3),
+        1,
+        _REVERSED,
+        "t20",
+        -30.54,
+        1.1272,
+        1.1416,
+    ),
+    _Withheld(
+        "Brahmssaal C3 R1",
+        ((100.0, 250.0), 3),
+        2,
+        _REVERSED,
+        "t30",
+        -36.00,
+        1.3854,
+        1.4172,
+    ),
+    _Withheld(
+        "Brahmssaal C3 R1",
+        ((100.0, 250.0), 3),
+        3,
+        _REVERSED,
+        "t30",
+        -38.31,
+        1.6362,
+        1.6680,
+    ),
+    _Withheld(
+        "Brahmssaal C3 R1",
+        ((100.0, 250.0), 3),
+        1,
+        _FORWARD,
+        "t20",
+        -30.54,
+        1.1254,
+        1.1536,
+    ),
+    _Withheld(
+        "Brahmssaal C3 R1",
+        ((100.0, 250.0), 3),
+        2,
+        _FORWARD,
+        "t30",
+        -36.00,
+        1.3617,
+        1.3934,
+    ),
+    _Withheld(
+        "Brahmssaal C4 R1",
+        ((100.0, 250.0), 3),
+        1,
+        _REVERSED,
+        "t20",
+        -30.56,
+        1.1254,
+        1.1403,
+    ),
+    _Withheld(
+        "Brahmssaal C4 R1",
+        ((100.0, 250.0), 3),
+        2,
+        _REVERSED,
+        "t30",
+        -36.00,
+        1.3966,
+        1.4289,
+    ),
+    _Withheld(
+        "Brahmssaal C4 R1",
+        ((100.0, 250.0), 3),
+        3,
+        _REVERSED,
+        "t30",
+        -38.10,
+        1.6451,
+        1.6792,
+    ),
+    _Withheld(
+        "Brahmssaal C4 R1",
+        ((100.0, 250.0), 3),
+        1,
+        _FORWARD,
+        "t20",
+        -30.56,
+        1.1109,
+        1.1500,
+    ),
+    _Withheld(
+        "Brahmssaal C4 R1",
+        ((100.0, 250.0), 3),
+        2,
+        _FORWARD,
+        "t30",
+        -36.00,
+        1.3723,
+        1.4048,
+    ),
+    _Withheld(
+        "Brahmssaal C5 R1",
+        ((100.0, 250.0), 3),
+        1,
+        _REVERSED,
+        "t20",
+        -30.46,
+        1.1232,
+        1.1369,
+    ),
+    _Withheld(
+        "Brahmssaal C5 R1",
+        ((100.0, 250.0), 3),
+        3,
+        _REVERSED,
+        "t30",
+        -38.42,
+        1.6432,
+        1.6784,
+    ),
+    _Withheld(
+        "Brahmssaal C5 R1",
+        ((100.0, 250.0), 3),
+        1,
+        _FORWARD,
+        "t20",
+        -30.46,
+        1.1056,
+        1.1391,
+    ),
+    _Withheld(
+        "Brahmssaal C6 R1",
+        ((100.0, 250.0), 3),
+        1,
+        _REVERSED,
+        "t20",
+        -30.74,
+        1.1465,
+        1.1602,
+    ),
+    _Withheld(
+        "Brahmssaal C6 R1",
+        ((100.0, 250.0), 3),
+        2,
+        _REVERSED,
+        "t30",
+        -35.88,
+        1.3923,
+        1.4220,
+    ),
+    _Withheld(
+        "Brahmssaal C6 R1",
+        ((100.0, 250.0), 3),
+        1,
+        _FORWARD,
+        "t20",
+        -30.74,
+        1.1310,
+        1.1678,
+    ),
+    _Withheld(
+        "Brahmssaal C6 R1",
+        ((100.0, 250.0), 3),
+        2,
+        _FORWARD,
+        "t30",
+        -35.88,
+        1.3679,
+        1.4001,
+    ),
+    _Withheld(
+        "RevC7 C1", ((50.0, 200.0), 3), 5, _REVERSED, "t20", -32.16, 1.7973, 1.8223
+    ),
+    _Withheld(
+        "RevC7 C2", ((50.0, 200.0), 3), 5, _REVERSED, "t20", -32.16, 1.7788, 1.8043
+    ),
+    _Withheld(
+        "Sommertheater R1",
+        ((63.0, 125.0), 1),
+        0,
+        _REVERSED,
+        "t30",
+        -42.43,
+        0.7842,
+        0.8125,
+    ),
+    _Withheld(
+        "Sommertheater R2",
+        ((63.0, 125.0), 1),
+        0,
+        _REVERSED,
+        "t30",
+        -43.17,
+        0.7752,
+        0.7986,
+    ),
+    _Withheld(
+        "Sommertheater R3",
+        ((158.0, 250.0), 3),
+        1,
+        _REVERSED,
+        "t30",
+        -35.82,
+        1.4032,
+        1.4322,
+    ),
+    _Withheld(
+        "Hendrix R2", ((79.0, 126.0), 3), 1, _REVERSED, "t30", -44.43, 1.8680, 1.8713
+    ),
+    _Withheld(
+        "Hendrix R2", ((79.0, 126.0), 3), 1, _FORWARD, "t30", -44.24, 1.8594, 1.8577
+    ),
+    _Withheld("St Matthew's", _BROADBAND, 0, _REVERSED, "t30", -39.41, 1.5699, 1.5456),
+    _Withheld(
+        "St Matthew's", ((63.0, 125.0), 1), 0, _REVERSED, "t20", -32.00, 1.0876, 1.0875
+    ),
+    _Withheld(
+        "St Matthew's", ((63.0, 125.0), 1), 0, _FORWARD, "t20", -31.98, 1.0781, 1.0762
+    ),
+)
+
+#: Those the cut record gives back further off.
+_WITHHELD_ELSEWHERE = (
+    _Withheld(
+        "RevC7 C1", ((50.0, 200.0), 3), 1, _REVERSED, "t30", -42.53, 1.9229, 2.5044
+    ),
+    _Withheld(
+        "RevC7 C1", ((50.0, 200.0), 3), 1, _FORWARD, "t30", -42.50, 1.8250, 2.4662
+    ),
+    _Withheld(
+        "RevC7 C2", ((1000.0, 1600.0), 3), 1, _FORWARD, "t30", -39.36, 5.6001, 4.7245
+    ),
+    _Withheld(
+        "RevC7 C2", ((50.0, 200.0), 3), 1, _REVERSED, "t30", -42.17, 1.8776, 2.4742
+    ),
+    _Withheld(
+        "RevC7 C2", ((50.0, 200.0), 3), 1, _FORWARD, "t30", -42.15, 1.7751, 2.4435
+    ),
+)
+
+#: The T30 of the 63 Hz one-third octave of All Saints North Street, York.
+_ALL_SAINTS_T30 = _Withheld(
+    "All Saints r4_90", ((50.0, 79.0), 3), 1, _FORWARD, "t30", -38.06, 1.1975, 1.1076
+)
+
+#: The depth under the start of a curve, in dB, a T20 and a T30 ask of the
+#: noise (ISO 3382-1:2009, 5.3.3: the evaluation range plus 15 dB).
+_DEPTHS = {"t20": -35.0, "t30": -45.0}
+
+
+def _cell_id(cell: _Withheld) -> str:
+    limits, fraction = cell.analysis
+    analysis = "broadband" if limits is None else f"1/{fraction} octave {cell.band}"
+    return f"{cell.record} {analysis} {cell.decay_filtering} {cell.quantity}"
+
+
+@functools.cache
+def _whole_and_cut(
+    record: str,
+    analysis: tuple[tuple[float, float] | None, int],
+    decay_filtering: str,
+) -> tuple[
+    tuple[room.RoomAcousticsResult, list[str]],
+    tuple[room.RoomAcousticsResult, list[str]],
+]:
+    """A record of :data:`_SOUND_AGAIN`, whole and cut before its later sound."""
+    dataset, path, _, seconds = _SOUND_AGAIN[record]
+    return (
+        _measured(dataset, path, *analysis, decay_filtering),
+        _measured(dataset, path, *analysis, decay_filtering, seconds),
+    )
+
+
+def _cut_reading_of_a_withheld(cell: _Withheld) -> tuple[float, bool]:
+    """Hold ``cell`` withheld in the whole record, and read the cut one.
+
+    :return: What the cut record reads, and whether it flags it valid.
+    """
+    (whole, advisories), (cut, silent) = _whole_and_cut(
+        cell.record, cell.analysis, cell.decay_filtering
+    )
+    again = _SOUND_AGAIN[cell.record][2]
+    assert _sounds_again_at(advisories) == pytest.approx(again, abs=0.001)
+    assert np.isnan(getattr(whole, cell.quantity)[cell.band])
+    assert not getattr(whole, f"{cell.quantity}_valid")[cell.band]
+    level = float(whole.truncation_level[cell.band])
+    np.testing.assert_allclose(level, cell.level, atol=0.02)
+    assert level > _DEPTHS[cell.quantity]
+    assert not any("sounds again" in text for text in silent), silent
+    value = float(getattr(cut, cell.quantity)[cell.band])
+    np.testing.assert_allclose(value, cell.cut, atol=1e-3)
+    return value, bool(getattr(cut, f"{cell.quantity}_valid")[cell.band])
+
+
+def test_the_later_floor_withholds_the_declared_decay_times() -> None:
+    """55 decay times of 19 records: 22 T20 and 33 T30, 44 of them of 12 stages.
+
+    The 47 of this table, its All Saints row in a test of its own; the three
+    T30 and the four T20 of the two tests above; and the T30 of the BRAS
+    coupled rooms below.
+    """
+    rows = (*_WITHHELD, *_WITHHELD_ELSEWHERE, _ALL_SAINTS_T30)
+    assert len(rows) == 47
+    assert len(set(rows)) == 47
+    t20 = sum(cell.quantity == "t20" for cell in rows)
+    assert t20 + 4 == 22
+    assert len(rows) - t20 + 3 + 1 == 33
+    assert {cell.record for cell in rows} == set(_SOUND_AGAIN)
+    assert len(_SOUND_AGAIN) + 1 == 19
+    stages = [
+        name
+        for name, (dataset, *_) in _SOUND_AGAIN.items()
+        if dataset is oracle_data.RIR_DETMOLD
+    ]
+    assert len(stages) == 12
+    assert sum(cell.record in stages for cell in rows) + 3 + 4 == 44
+
+
+@pytest.mark.parametrize("cell", _WITHHELD, ids=_cell_id)
+def test_a_record_cut_before_its_later_sound_gives_back_what_its_floor_withholds(
+    cell: _Withheld,
+) -> None:
+    """Decay times the analysis before these rules read, flagged valid.
+
+    Each band meets its background before its record sounds again and is read
+    up to its t1; what it holds of the later sound stands less than the
+    evaluation range plus 15 dB under its start, the level ISO 3382-1:2009,
+    5.3.3 gives for an integral that adds nothing past its starting point, and
+    its decay time is NaN. The record cut before that sound raises no such
+    warning and reads it, flagged valid, within 5 % of what the analysis
+    before these rules read of the whole record. Where that sound is the
+    images of a sweep, as in the Detmold stages, ISO 18233:2006, B.5 has it
+    discarded by windowing. The reading depends a little on the cut: the
+    158 Hz T30 of the Brahmssaal from source position C2, forward, is 1.377 s
+    cut at 4.70 s and 1.398 s cut at 3.5 s.
+    """
+    value, valid = _cut_reading_of_a_withheld(cell)
+    assert valid
+    assert abs(value / cell.before - 1.0) <= 0.05
+
+
+@pytest.mark.parametrize("cell", _WITHHELD_ELSEWHERE, ids=_cell_id)
+def test_a_record_cut_before_its_later_sound_can_read_another_decay_time(
+    cell: _Withheld,
+) -> None:
+    """Five T30 the analysis before these rules misread, flagged valid.
+
+    The 63 Hz one-third octave of the Konzerthaus with condition 7, from two
+    sources, meets a background the images of the sweep raised, and its t1
+    comes 3 s early: the curve ``decay_curve`` gives up to there still holds
+    the range of a T30, and a least-squares line over it reads what that
+    analysis read, 22 % to 27 % under the record cut before its images. Only
+    the later floor withholds it. The 1.25 kHz one of source C2, forward, read
+    5.600 s with the images in it, 19 % over the cut record.
+    """
+    value, valid = _cut_reading_of_a_withheld(cell)
+    assert valid
+    assert abs(value / cell.before - 1.0) > 0.05
+    if cell.analysis[0] != (50.0, 200.0):
+        assert value < 0.85 * cell.before
+        return
+    assert value > 1.3 * cell.before
+    dataset, path, _, _ = _SOUND_AGAIN[cell.record]
+    samples, fs = rir_records.read_local(dataset, path)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+        curve = room.decay_curve(
+            samples if samples.ndim == 1 else samples[0],
+            fs,
+            band=63.0,
+            fraction=3,
+            decay_filtering=cell.decay_filtering,
+        )
+    times, levels = np.asarray(curve.times), np.asarray(curve.levels)
+    first, last = (int(np.argmax(levels <= level)) for level in (-5.0, -35.0))
+    line = np.polyfit(times[first : last + 1], levels[first : last + 1], 1)
+    np.testing.assert_allclose(-60.0 / line[0], cell.before, atol=1e-3)
+
+
+def test_a_church_band_cut_before_its_later_sound_still_has_no_valid_t30() -> None:
+    """The 63 Hz one-third octave of All Saints North Street, York, forward.
+
+    The analysis before these rules read a T30 of 1.198 s, flagged valid. The
+    record sounds again 14.436 s after its direct sound, and what the band
+    holds from there, 38.06 dB under its start, withholds it. Cut at 14.40 s,
+    before that sound, the record reads 1.108 s and flags it not valid: its
+    curve runs 48.0 dB, clear of the range, but the dynamic range of the band
+    is 52.0 dB, short of the 54 dB a T30 is flagged valid from. This T30 does
+    not come back from the cut record.
+    """
+    value, valid = _cut_reading_of_a_withheld(_ALL_SAINTS_T30)
+    assert not valid
+    np.testing.assert_allclose(value, 1.1076, atol=1e-3)
+    _, (cut, _) = _whole_and_cut(
+        _ALL_SAINTS_T30.record,
+        _ALL_SAINTS_T30.analysis,
+        _ALL_SAINTS_T30.decay_filtering,
+    )
+    np.testing.assert_allclose(cut.truncation_level[1], -48.04, atol=0.02)
+    np.testing.assert_allclose(cut.dynamic_range[1], 52.04, atol=0.02)
+
+
+def test_a_coupled_room_short_of_45_db_whole_or_cut_reads_no_t30() -> None:
+    """A BRAS coupled-room response, broadband, that its cut does not give back.
+
+    The record of scene CR1, door 3, sounds again 3.243 s after its direct
+    sound, and holds what follows 41.15 dB under its start, short of the
+    45 dB of ISO 3382-1:2009, 5.3.3 for a T30. Cut at 3.20 s, before that
+    sound, it is truncated 43.41 dB down, short of 45 dB itself, and reads
+    none either; its T20 reads 3.824 s whole. The analysis before these rules
+    read a T30 of 3.994 s, flagged valid, truncated at 46.36 dB.
+    """
+    samples, fs = rir_records.read(
+        "bras/CR1_RIR_DoorAngle3_LS1_MP4_Genelec8020c_LSorientation-02.wav"
+    )
+    response = samples if samples.ndim == 1 else samples[0]
+    readings = []
+    for record in (response, response[: round(3.20 * fs)]):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", room.RoomAcousticsWarning)
+            result = room.room_parameters(record, fs, limits=None)
+        readings.append((result, [str(item.message) for item in caught]))
+    (whole, advisories), (cut, silent) = readings
+    assert _sounds_again_at(advisories) == pytest.approx(3.243, abs=0.001)
+    assert not any("sounds again" in text for text in silent), silent
+    for result, level in ((whole, -41.15), (cut, -43.41)):
+        assert np.isnan(result.t30[0])
+        assert not result.t30_valid[0]
+        np.testing.assert_allclose(result.truncation_level[0], level, atol=0.02)
+    assert whole.t20_valid[0]
+    np.testing.assert_allclose(whole.t20[0], 3.8239, rtol=1e-3)

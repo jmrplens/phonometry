@@ -1,9 +1,9 @@
 # OpenAIR spaces kept locally
 
-Impulse responses of five spaces of the OpenAIR library that are not
-committed: three whose licence does not allow it, one whose files are
-larger than a committed file may be, and Hendrix Hall, whose two
-responses are read only beside those. **None of them is committed**; the tests that
+Impulse responses of seven spaces of the OpenAIR library that are not
+committed: three whose licence does not allow it, two whose files are
+larger than a committed file may be, and Hendrix Hall and St Matthew's
+Church, Walsall, whose responses are read only beside those. **None of them is committed**; the tests that
 read them skip without them, and in CI they skip by design. They live in
 `tests/data-local/openair/`, beside the spaces `tests/data/rir/openair/` is
 built from. The general rules for oracle data are in `tests/data/README.md`.
@@ -12,7 +12,7 @@ built from. The general rules for oracle data are in `tests/data/README.md`.
 
 | File | Kind | Consumed by |
 | :--- | :--- | :--- |
-| `fetch.py` | script | downloads and checks the responses below for `tests/room/test_rir_local_consistency.py` (channel W of the B-format files), `tests/room/test_rir_band_sounds_again.py` and `tests/room/test_rir_openair_other_receivers.py` |
+| `fetch.py` | script | downloads and checks the responses below for `tests/room/test_rir_local_consistency.py` (channel W of the B-format files), `tests/room/test_rir_band_sounds_again.py`, `tests/room/test_rir_decay_to_t1.py` and `tests/room/test_rir_openair_other_receivers.py` |
 
 ## Source and authorship
 
@@ -26,6 +26,8 @@ served from `https://webfiles.york.ac.uk/OPENAIR/IRs/`.
 | Live Room, Physics and Electronic Engineering buildings (`LiveRoom_PEEB`) | no page | No licence stated: all rights reserved. |
 | St. Margaret's Church, National Centre for Early Music, York | `?page_id=696` | CC BY 4.0 today, CC BY-SA 3.0 in 2019: whole files only, and each B-format response holds 18 MB to 19.4 MB, over the 8 MB a committed file may hold (`tests/data/README.md`). |
 | Hendrix Hall (D/L/028, Derwent College), University of York | `?page_id=1346` | CC BY 4.0; kept beside St. Margaret's Church, as the tests that read it read OpenAIR's tables for spaces against responses kept here. |
+| The Shrine and Parish Church of All Saints North Street, York | `?page_id=644` | CC BY 4.0 today, CC BY-SA 3.0 on its first archived capture: whole files only, and the B-format response read here holds 16.8 MB, over the 8 MB a committed file may hold. |
+| St Matthew's Church, Walsall | `?page_id=715` | CC BY 4.0 today, CC BY-SA 3.0 on its first archived capture; kept beside the others, for one test that only reads local records. |
 
 Retrieved 2026-12-17; licences read 2026-12-18.
 
@@ -42,8 +44,9 @@ repository's MIT licence does not cover them.**
 - Publisher: `https://webfiles.york.ac.uk/OPENAIR/IRs/<space>/`, no
   registration.
 - Licence: as above, space by space.
-- Files: two responses of each of the first three spaces, four of St.
-  Margaret's Church and two of Hendrix Hall, fetched one by one.
+- Files: two responses of each of the first three spaces, five of St.
+  Margaret's Church, two of Hendrix Hall and one each of All Saints North
+  Street and St Matthew's Church, fetched one by one.
 - Where it goes: `tests/data-local/openair/`.
 - Download and check: `python -I tests/data/rir/openair-local/fetch.py`
   (`--verify` checks a copy already there).
@@ -62,6 +65,9 @@ repository's MIT licence does not cover them.**
 | `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r1_1st_configuration.wav` | `6bb25ae9f7cfe1804219eb7e2b4af8803be1e3db5e76b26aa9b5f51f98b3ab98` |
 | `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r26_3rd_configuration.wav` | `4f59a34e5bdf5a67b00d7475b6c592f9a55bba1f5357702ee7bb5899decdc4f8` |
 | `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r4_3rd_configuration.wav` | `6a3a9da92976547a95252627bc5e01c6a826cf6f4d788181b2148c434316d6b7` |
+| `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r9_3rd_configuration.wav` | `80fc1837d37a1f0aeca53f75b9656949918268b9b496e9d28d91e216ae65816a` |
+| `extracted/shrine-and-parish-church-all-saints-north-street-_/shrine-and-parish-church-all-saints-north-street-_/shrine-and-parish-church-all-saints-north-street-_/b-format/r4_90_bformat.wav` | `0d402d05d52cac9770a9962a8367034a941fa7640dbc227eb87c3f7beb5c3fd0` |
+| `extracted/st-matthews-church-walsall/st-matthews-church-walsall/st-matthews-church-walsall/mono/ir_-_location_2_s1_-_r2.wav` | `9d88cf115c2372e065228d82b7eaea35bd430ab15cc7d050c3d605024349ae68` |
 
 ## Removal policy
 

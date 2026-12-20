@@ -8,9 +8,10 @@ is built from, checking each file against its SHA-256 below: two responses
 each of the Dixon Studio Theatre and the Usina del Arte, which OpenAIR once
 licensed CC BY-NC-SA 3.0 and with a CC BY-SA 3.0 badge beside CC BY 4.0,
 and of the Live Room of the Physics and Electronic Engineering buildings,
-which has no licence at all, and four responses of St. Margaret's Church,
-York, over the size a committed file may have, and two of Hendrix Hall read
-beside them against OpenAIR's table for the space. None is committed; see
+which has no licence at all, five responses of St. Margaret's Church,
+York, and one of All Saints North Street, York, over the size a committed
+file may have, two of Hendrix Hall read beside them against OpenAIR's table
+for the space, and one of St Matthew's Church, Walsall. None is committed; see
 the README.
 
     python -I tests/data/rir/openair-local/fetch.py [--verify] [--dest DIR]
@@ -70,6 +71,15 @@ COLLECTION = rirdata.Collection(
         "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r4_3rd_configuration.wav": (
             "6a3a9da92976547a95252627bc5e01c6a826cf6f4d788181b2148c434316d6b7"
         ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r9_3rd_configuration.wav": (
+            "80fc1837d37a1f0aeca53f75b9656949918268b9b496e9d28d91e216ae65816a"
+        ),
+        "extracted/shrine-and-parish-church-all-saints-north-street-_/shrine-and-parish-church-all-saints-north-street-_/shrine-and-parish-church-all-saints-north-street-_/b-format/r4_90_bformat.wav": (
+            "0d402d05d52cac9770a9962a8367034a941fa7640dbc227eb87c3f7beb5c3fd0"
+        ),
+        "extracted/st-matthews-church-walsall/st-matthews-church-walsall/st-matthews-church-walsall/mono/ir_-_location_2_s1_-_r2.wav": (
+            "9d88cf115c2372e065228d82b7eaea35bd430ab15cc7d050c3d605024349ae68"
+        ),
     },
     committed=False,
 )
@@ -86,6 +96,10 @@ _FOLDERS = {
         "st-margarets-church-national-centre-early-music/"
     ),
     "hendrix-hall": "hendrix-hall/",
+    "shrine-and-parish-church-all-saints-north-street-_": (
+        "shrine-and-parish-church-all-saints-north-street-_/"
+    ),
+    "st-matthews-church-walsall": "st-matthews-church-walsall/",
 }
 
 

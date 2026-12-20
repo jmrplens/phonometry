@@ -3,8 +3,9 @@
 
 From Zenodo record 4116247 (version 0.2) into ``tests/data-local/detmold-srir/``,
 checking each file against the SHA-256 ``make_extract.py`` pins.
-``DetmoldSRIR_v01.zip`` is 986 MB; only the four recordings used and the
-workbook ``StageParameters.xlsx`` are kept from it.
+``DetmoldSRIR_v01.zip`` is 986 MB; only the recordings the suite reads, the
+four committed and the twelve read by the local tests, and the workbook
+``StageParameters.xlsx`` are kept from it.
 
     python -I tests/data/rir/detmold/fetch.py [--verify] [--dest DIR]
 """

@@ -320,6 +320,45 @@ _HALLS = {
     ),
 }
 
+#: The centre times that lay within one JND (10 ms) of the sheet while the
+#: library read Ts as the area under the early curve, and no longer do: by
+#: hall, capsule (``None`` for the mean of the six) and band, ms under the
+#: sheet then and now.
+_TS_LEAVING_ONE_JND: dict[str, dict[tuple[int | None, int], tuple[float, float]]] = {
+    "Konzerthaus": {(1, 200): (-9.85, -10.37)},
+    "Sommertheater": {
+        (0, 100): (-8.20, -10.03),
+        (0, 1600): (-9.30, -10.03),
+        (5, 100): (-7.92, -10.16),
+    },
+    "Brahmssaal": {(2, 500): (-9.93, -10.23), (None, 1250): (-9.85, -10.15)},
+}
+#: How many of the 108 cells of the six capsules, and of the 18 of their mean,
+#: lie within one JND of the sheet.
+_TS_WITHIN_ONE_JND = {
+    "Konzerthaus": (73, 13),
+    "Sommertheater": (97, 17),
+    "Brahmssaal": (37, 5),
+}
+
+
+def _assert_the_raw_centre_times(hall: str, ts: np.ndarray, sheet: np.ndarray) -> None:
+    """The library's Ts against the sheet as read, capsules by rows, in s.
+
+    The cells of :data:`_TS_LEAVING_ONE_JND` where they are stated, beyond one
+    JND, and the count of the cells within it.
+    """
+    off = 1e3 * (ts - sheet)
+    mean = 1e3 * (np.mean(ts, axis=0) - sheet)
+    for (capsule, band), (before, now) in _TS_LEAVING_ONE_JND[hall].items():
+        read = (mean if capsule is None else off[capsule])[
+            rir_records.BANDS.index(band)
+        ]
+        assert read == pytest.approx(now, abs=0.02), (hall, capsule, band)
+        assert abs(before) <= 10.0 < abs(read), (hall, capsule, band)
+    within = [int(np.count_nonzero(np.abs(cells) <= 10.0)) for cells in (off, mean)]
+    assert tuple(within) == _TS_WITHIN_ONE_JND[hall]
+
 
 def _start_of_response(capsule: np.ndarray) -> int:
     """The sample the toolbox puts at t = 0.
@@ -429,6 +468,24 @@ def test_the_library_reads_the_chain_with_that_energy_kept() -> None:
     assert np.count_nonzero(np.abs(raw) > 1.0) == 16
 
 
+def test_the_raw_centre_times_of_the_capsules_against_the_sheet() -> None:
+    """Ts of the committed record against the sheet itself, with no term added.
+
+    One microphone against the mean of six of another chain: 73 of the 108
+    cells lie within one JND (10 ms) and 13 of the 18 means. Read as the area
+    under the early curve they were 68 and 12. One cell left it: the back
+    capsule at 200 Hz, 9.85 ms under the sheet then and 10.37 ms now. Six
+    entered, 125 Hz and 160 Hz of that capsule and 160 Hz of the four after
+    it, and so did the mean at 160 Hz, 11.13 ms under the sheet then and
+    9.69 ms now. Each capsule reads the chain with the energy before t = 0
+    kept within one JND, that cell included
+    (:func:`test_the_library_reads_the_chain_with_that_energy_kept`).
+    """
+    _assert_the_raw_centre_times(
+        "Konzerthaus", _per_capsule(_WINDOW_S)["ts"], _published("ts")
+    )
+
+
 @pytest.mark.parametrize("hall", list(_HALLS))
 def test_the_three_halls_read_the_same_way(hall: str) -> None:
     """The stage of each hall of the deposit, receiver R1, with no reverberation
@@ -439,11 +496,16 @@ def test_the_three_halls_read_the_same_way(hall: str) -> None:
     Ts within 7.2 ms in the 324 cells of the 18 capsules and its mean C80
     within 0.84 dB; the energy dropped, 6 % to 45 % of a band.
 
-    The front capsule alone, read against the sheet, is one microphone against
-    the mean of six of another chain: in the Sommertheater its Ts lies 10.03 ms
-    under it at 100 Hz and at 1.6 kHz (5.79 ms and 32.70 ms against 15.82 ms
-    and 42.73 ms), just beyond one JND, where the library's earlier reading, the
-    area under the early curve, lay 8.20 ms and 9.30 ms under it.
+    Against the sheet itself, with no term added, 207 of the 324 cells lie
+    within one JND and 35 of the 54 means, where the library's earlier reading,
+    the area under the early curve, gave 197 and 33. Five cells and one mean
+    left it, each by less than 0.4 ms (:data:`_TS_LEAVING_ONE_JND`): in the
+    Sommertheater the front capsule at 100 Hz and at 1.6 kHz (5.79 ms and
+    32.70 ms against 15.82 ms and 42.73 ms) and the bottom one at 100 Hz, in
+    the Brahmssaal the right one at 500 Hz and the mean of the six at 1.25 kHz,
+    and in the Konzerthaus the back one at 200 Hz. Fifteen cells entered, and
+    the means at 160 Hz of the Konzerthaus and the Sommertheater and at 100 Hz
+    of the Brahmssaal.
     """
     sheet, path = _HALLS[hall]
     samples, fs = rir_records.read_local(oracle_data.RIR_DETMOLD, path)
@@ -466,7 +528,5 @@ def test_the_three_halls_read_the_same_way(hall: str) -> None:
     kept_ts = np.array([chain["ts kept"] for chain in chains])
     ts = np.array([result.ts for result in library])
     np.testing.assert_allclose(ts, kept_ts, rtol=0.0, atol=0.010)
-    if hall == "Sommertheater":
-        front = rir_records.jnds("ts", ts[0], [cells[f"K{r}"] for r in range(7, 25)])
-        beyond = [rir_records.BANDS.index(band) for band in (100, 1600)]
-        np.testing.assert_allclose(front[beyond], -1.003, atol=0.001)
+    stated_ts = np.array([cells[f"K{row}"] for row in range(7, 25)], dtype=float)
+    _assert_the_raw_centre_times(hall, ts, stated_ts)

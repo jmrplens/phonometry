@@ -872,14 +872,83 @@ def test_every_position_accounts_for_its_centre_time(position: str) -> None:
     np.testing.assert_allclose(accounted, 0.0, atol=10.0)
 
 
-def test_how_many_of_the_1104_cells_each_term_brings_within_one_jnd() -> None:
+#: The bands whose Ts lay within one JND (10 ms) of the workbook while the
+#: library read it as the area under the early curve, and no longer does: ms
+#: from the workbook then and now, with no term added.
+_LEAVING_ONE_JND: dict[tuple[str, int], tuple[float, float]] = {
+    ("S1-Do_R2", 160): (-8.6, -11.5),
+    ("S1-Do_R8", 100): (-5.5, -12.1),
+    ("S1-Do_R13", 125): (-7.1, -10.6),
+    ("S1-Do_R13", 250): (-9.5, -10.3),
+    ("S1-Do_R16", 200): (-9.0, -11.7),
+    ("S1-Do_R17", 100): (-3.5, -14.4),
+    ("S1-Do_R19", 100): (-9.6, -15.2),
+    ("S1-Do_R21", 63): (-8.9, -27.0),
+    ("S1-Do_R22", 250): (-9.8, -10.1),
+    ("S1-Do_R23", 100): (-9.1, -19.4),
+    ("S1-Do_R23", 250): (-9.5, -10.1),
+    ("S2-Do_R1", 160): (-5.5, -10.3),
+    ("S2-Do_R2", 400): (-9.8, -10.4),
+    ("S2-Do_R8", 200): (-8.2, -11.7),
+    ("S2-Do_R8", 400): (-9.7, -10.4),
+    ("S2-Do_R10", 200): (-9.7, -12.1),
+    ("S2-Do_R12", 80): (-2.4, -16.2),
+    ("S2-Do_R12", 160): (-5.6, -10.3),
+    ("S3-Do_R2", 160): (-9.9, -11.9),
+    ("S3-Do_R4", 250): (-9.9, -10.6),
+}
+#: The bands that entered it, and the same two figures.
+_ENTERING_ONE_JND: dict[tuple[str, int], tuple[float, float]] = {
+    ("S1-Do_R9", 630): (-10.01, -9.51),
+    ("S1-Do_R15", 160): (17.0, 7.5),
+    ("S1-Do_R20", 63): (43.7, -3.2),
+    ("S2-Do_R4", 315): (-10.3, -9.98),
+    ("S3-Do_R7", 315): (-10.1, -9.7),
+}
+#: The bands that left it with the delay of IRIS's filter added, and the same
+#: two figures with it: 50 Hz and 100 Hz, where the shape of its band moves Ts
+#: by as much.
+_LEAVING_WITH_THE_DELAY: dict[tuple[str, int], tuple[float, float]] = {
+    ("S1-Do_R21", 100): (9.3, 10.5),
+    ("S3-Do_R1", 50): (2.0, 10.1),
+    ("S3-Do_R6", 100): (-7.0, -10.8),
+    ("S3-Do_R12", 50): (8.4, 13.5),
+}
+
+
+def test_r8_from_its_own_onset_leaves_one_jnd_of_ts_in_two_bands() -> None:
+    """Ts of S3-Do_R8 at 80 and 100 Hz, from the onset the library finds.
+
+    Timed from the onset IRIS uses, neither band lay within one JND of the
+    workbook before or lies there now. From the library's own, which its
+    direct sound behind the balustrade moves
+    (:func:`test_r8_from_its_own_onset_misreads_the_clarity`), the area under
+    the early curve read 9.8 ms and 8.4 ms under it, an agreement of two
+    errors; the centre of gravity reads 16.1 ms and 11.0 ms under it.
+    """
+    samples, fs = rir_records.read_local(
+        oracle_data.RIR_STNICHOLAS, "Nikolauskapelle_Source3_BRIR/S3-Do_R8.wav"
+    )
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+        own = room.room_parameters(samples[0], fs, limits=(80.0, 100.0), fraction=3)
+    stated = _deposit_ts("S3")["S3-Do_R8"][
+        [_ALL_BANDS.index(band) for band in (80, 100)]
+    ]
+    np.testing.assert_allclose(1e3 * own.ts - stated, (-16.07, -10.96), atol=0.1)
+
+
+def test_which_of_the_1104_cells_each_term_brings_within_one_jnd() -> None:
     """738 as read, 1055 with the delay of IRIS's filter, 1104 with its shape.
 
     Read as the area under the early curve, as the library did until the
     centre time took the centre of gravity of the band, the first two were 753
-    and 1013: as read 20 cells leave one JND and 5 enter, agreements that the
-    error of that reading owed to the delay it hid, and with the delay added
-    46 enter and 4 leave, by up to 5 ms.
+    and 1013. As read, the 20 cells of :data:`_LEAVING_ONE_JND` leave one JND
+    and the 5 of :data:`_ENTERING_ONE_JND` enter it: the first agreed because
+    the error of that reading offset part of the delay in the workbook. With
+    the delay added 46 enter and the 4 of :data:`_LEAVING_WITH_THE_DELAY`
+    leave. Every one of them is within one JND with the two terms
+    (:func:`test_every_position_accounts_for_its_centre_time`).
     """
     read, delayed, accounted = (
         np.array(column)
@@ -889,3 +958,14 @@ def test_how_many_of_the_1104_cells_each_term_brings_within_one_jnd() -> None:
     counts = [int(np.count_nonzero(np.abs(d) <= 10.0)) for d in (read, delayed)]
     assert counts == [738, 1055]
     assert np.all(np.abs(accounted) <= 10.0)
+    assert len(_LEAVING_ONE_JND) - len(_ENTERING_ONE_JND) == 753 - 738
+    for cells, table, leaves in (
+        (read, _LEAVING_ONE_JND, True),
+        (read, _ENTERING_ONE_JND, False),
+        (delayed, _LEAVING_WITH_THE_DELAY, True),
+    ):
+        for (position, band), (before, now) in table.items():
+            off = cells[_ALL_POSITIONS.index(position), _ALL_BANDS.index(band)]
+            assert off == pytest.approx(now, abs=0.1), (position, band)
+            assert (abs(off) > 10.0) is leaves, (position, band)
+            assert (abs(before) > 10.0) is not leaves, (position, band)

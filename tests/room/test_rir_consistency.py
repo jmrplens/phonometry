@@ -299,11 +299,12 @@ def test_the_centre_time_of_a_weak_band_beside_a_strong_one_is_its_own() -> None
     Against the half-sum of the centres of each band filtered forward and in
     reverse (:func:`_centre_both_ways`), with the response cut 1 ms before its
     onset; measured, 1.0 ms at most. The 100 Hz third lies 28 dB under the
-    400 Hz third. Read as the area under the curve of the response windowed
-    before the filter, as 4.1.0 read it, it gave 245.1 ms where the band holds
-    199.1 ms, and the 125 Hz third 312.8 ms where it holds 282.3 ms: every
-    sample that curve leaves out cuts the strong bands open, and what that
-    puts in a weak one is not small beside what the band holds.
+    400 Hz third. 4.1.0 read the filtered band with its delay in it, 243.9 ms
+    where the band holds 199.1 ms, and 311.7 ms in the 125 Hz third where it
+    holds 282.3 ms. The area under the curve of the response windowed before
+    the filter gives 245.1 ms and 312.8 ms: every sample that curve leaves out
+    cuts the strong bands open, and what that puts in a weak one is not small
+    beside what the band holds.
     """
     samples, fs = rir_records.read(_CHURCH)
     ir = samples if samples.ndim == 1 else samples[0]

@@ -16,7 +16,7 @@ file, the attribution, the terms and how to get the full set.
 
 | Folder | Class | Size | What the suite does with it |
 | :--- | :--- | ---: | :--- |
-| `stnicholas/` | true oracle | 12.6 MB | EDT, T20, T30, C50, C80, D50, Ts, LF, LFC, ξ and STI of seven positions from all three sources, and LF and LFC of two more in the gallery, against the authors' IRIS values, two T30 defects of the library held as strict expected failures (`tests/room/test_rir_stnicholas_oracle.py`, `tests/speech/test_sti_stnicholas_rir_oracle.py`) |
+| `stnicholas/` | true oracle | 12.6 MB | EDT, T20, T30, C50, C80, D50, Ts, LF, LFC, ξ and STI of seven positions from all three sources, and LF and LFC of two more in the gallery, against the authors' IRIS values (`tests/room/test_rir_stnicholas_oracle.py`, `tests/speech/test_sti_stnicholas_rir_oracle.py`) |
 | `bras/` | true oracle + regression | 14.0 MB | EDT, T20, C80 and D50 of the seminar room CR2 and the auditorium CR4 against the benchmark's evaluation (`tests/room/test_rir_bras_oracle.py`); two hazards of the coupled rooms CR1 |
 | `ace/` | true oracle | 2.0 MB | T20 and T30 of fourteen responses of seven rooms against the authors' values (`tests/room/test_rir_ace_oracle.py`) |
 | `detmold/` | true oracle + regression + consistency | 7.5 MB | T20 and T30 of a stage position, six capsules, against the depositors' values, the C80 and Ts of their sheet reproduced and accounted for, and the bands the sweep's images cost (`tests/room/test_rir_detmold_oracle.py`); strength, lateral fractions and IACC of another, frozen; IACC and lateral consistency |

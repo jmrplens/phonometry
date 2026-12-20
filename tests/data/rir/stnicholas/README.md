@@ -22,7 +22,7 @@ among the others is in `tests/data/rir/README.md`.
 | `S3-Do_R7_X.wav` | bit-exact extract: the first 0.5 s of channel X (index 1) of `S3-Do_R7.wav` | `tests/room/test_rir_stnicholas_oracle.py` (the steered lateral fractions) |
 | `S3-Do_R8_W.wav` | bit-exact extract: channel W (index 0) of `S3-Do_R8.wav` | the two oracle tests (the onset the balustrade hides); `tests/room/test_rir_hazards.py` |
 | `S3-Do_R8_XY.wav` | bit-exact extract: the first 0.5 s of channels X and Y (1 and 2) of `S3-Do_R8.wav` | `tests/room/test_rir_stnicholas_oracle.py` (the steered lateral fractions) |
-| `S3-Do_R11_W.wav` | bit-exact extract: channel W (index 0) of `S3-Do_R11.wav` | the two oracle tests (T30 marked valid near twice the published value); `tests/room/test_rir_hazards.py` |
+| `S3-Do_R11_W.wav` | bit-exact extract: channel W (index 0) of `S3-Do_R11.wav` | the two oracle tests (T30 that an earlier version read near twice the published value at 125 Hz and 1 kHz, and that now reads none there); `tests/room/test_rir_hazards.py` |
 | `expected.json` | transcribed | the two oracle tests |
 | `LICENSE.txt` | byte-identical | the deposit's licence notice |
 
@@ -32,7 +32,9 @@ byte, in a minimal `fmt ` + `fact` + `data` RIFF: no sample is decoded or
 rescaled. The channels are whole but in the four files only the steered
 lateral fractions read, which hold the first 24,000 samples: the fractions
 are cut at 80 ms after a start that falls at 55.5 ms at the latest, before
-any filter, and nothing later reaches them. `expected.json` transcribes, for the nine positions, the sheets
+any filter. Only the estimates of the background noise and of the offset read
+the end of the record, and the cut moves no third octave by more than 5e-5.
+`expected.json` transcribes, for the nine positions, the sheets
 "Parameters" (EDT, T20, T30, C50, C80, D50, Ts, LF, LFC, ξ and curvature
 per third octave, 100 Hz to 5 kHz) and "Speech" (STI) of the three results
 workbooks, each value with its sheet and cell, and the source-receiver

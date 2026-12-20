@@ -86,11 +86,13 @@ not asserted:
   eight cells at ``S1-Do_R16``, which is not committed);
 - at ``S3-Do_R1``, ``S3-Do_R2``, ``S3-Do_R5``, ``S3-Do_R6``, ``S3-Do_R9`` and
   ``S3-Do_R10``, not committed, the null of the first millisecond misses the
-  published JLF from the IRIS start in 4 to 13 cells, though from it spans of
-  11 to 40 degrees of the null read every cell: that is the direction of the
-  null and not the start;
-- the geometric start reads worse than both: 10 cells of JLF and 6 of JLFC
-  beyond one JND at ``S3-Do_R4``.
+  published JLF from the IRIS start in 4 to 13 cells, and at ``S3-Do_R11``,
+  whose X and Y are not committed, in one, by 1.09 JND. From that start spans
+  of 11 to 40 degrees of the null read every cell of the seven: that is the
+  direction of the null and not the start;
+- the geometric start (``distance_geometric_m`` over 340.6 m/s) does not read
+  them either: 7 cells of JLF and 4 of JLFC beyond one JND at ``S3-Do_R3``,
+  10 and 6 at ``S3-Do_R4``, 4 and 2 at ``S3-Do_R8``.
 
 Cells held at an outer bound and not at one JND, each asserted to lie beyond
 one JND so the list cannot go stale:

@@ -23,8 +23,9 @@ of each only the channels a test reads:
 - ``S3-Do_R8_W.wav``: the W channel of ``S3-Do_R8``, whose direct sound the
   balustrade hides further still, and ``S3-Do_R8_XY.wav``, its X and Y
   channels, for the same;
-- ``S3-Do_R11_W.wav``: the W channel of ``S3-Do_R11``, whose T30 the library
-  reads near twice the published value at 125 Hz and 1 kHz, marked valid.
+- ``S3-Do_R11_W.wav``: the W channel of ``S3-Do_R11``, whose T30 an
+  earlier version read near twice the published value at 125 Hz and 1 kHz,
+  marked valid, and which now reads none there.
 
 The four files of the steered figure-of-eight hold the first half second of
 their channels (:data:`STEERED_FRAMES`); the others hold whole channels.
@@ -177,7 +178,9 @@ def licence(source: pathlib.Path) -> bytes:
 
 #: The samples kept of the channels only the steered lateral fractions read,
 #: 0.5 s at 48 kHz. The fractions are cut at 80 ms after a start that falls at
-#: 55.5 ms at the latest, before any filter, so nothing after that reaches them.
+#: 55.5 ms at the latest, before any filter. Only the estimates of the noise and
+#: of the offset read the end of the record, and the cut moves no third octave
+#: by more than 5e-5.
 STEERED_FRAMES = 24_000
 
 _BRIR = "Nikolauskapelle_Source{}_BRIR/{}.wav"

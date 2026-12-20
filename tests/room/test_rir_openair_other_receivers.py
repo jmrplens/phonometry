@@ -20,6 +20,16 @@ held here with what the record holds there:
   that no longer follows its line where the record ends adds no tail under
   it, and keeps the level it was truncated at.
 
+The bands of St. Margaret's Church end in gates, one after another, and the
+two values of receivers 1 and 4 belong to a class. Over its 78 responses, in
+octaves and broadband under both filterings, 110 decay times that the
+analysis that read each record as one decay flagged valid are withheld. 55
+are T30 over 3 s, of the 63 Hz octave, read on the plateau the gates leave.
+The other 55, under 3 s, are plausible: 21 T20 of the 63 Hz octave in 11
+responses, and 34 T30, of that octave in 14, of the 125 Hz octave in three
+and broadband in one. The 63 Hz T20 of receiver 9 stands here for the first
+of those.
+
 None of these responses is committed: Koli is pinned in
 ``tests/data/rir/openair`` beside what it commits, Hendrix Hall and St.
 Margaret's Church in ``tests/data/rir/openair-local``. Each test reads the
@@ -91,22 +101,24 @@ def _sounds_again_at(advisories: list[str]) -> float:
     ("decay_filtering", "t30", "level"),
     [("time_reversed", 2.2315, -48.563), ("forward", 2.1519, -47.154)],
 )
-def test_a_hall_band_whose_record_fades_keeps_its_t30_clear_of_the_fade(
+def test_a_hall_band_of_a_record_that_sounds_again_keeps_its_t30_clear_of_it(
     decay_filtering: str, t30: float, level: float
 ) -> None:
     """The 63 Hz octave of Hendrix Hall, receiver 1.
 
-    The record runs 3.0 s and fades out over its last 0.1 s: its last
-    tenth lies under the background the 63 Hz octave holds before it, and
-    the record sounds again 1.909 s after its direct sound over that tenth.
+    The record runs 3.0 s and sounds again 1.909 s after its direct sound.
     The band keeps its T30 10 dB clear of what it holds from there: 2.2315 s
     time-reversed (2.1519 s forward), truncated 48.6 dB under its start,
     where the analysis that read the record as one decay read 2.1496 s
     (2.0882 s) truncated at 54.0 dB. OpenAIR prints T30 2.08 s at 63 Hz for
     the space; receiver F1, whose response the table matches, reads it
-    within 0.1 %. The record read up to 2.85 s, before its fade, gave
-    2.132 s (2.078 s) on that analysis: the value moves 4.7 % (3.6 %) from
-    that reading, within one just noticeable difference of it.
+    within 0.1 %. The record fades out over its last 0.1 s, and the fade is
+    not what makes it sound again: read up to 2.85 s, before it, the record
+    sounds again still, 1.683 s after its direct sound, and the band reads
+    T20 1.221 s (1.027 s) and no T30, truncated 42.97 dB (41.79 dB) under its
+    start. So read it gave 2.132 s (2.078 s) on the analysis that read the
+    record as one decay: the value of the whole record moves 4.7 % (3.6 %)
+    from that reading, within one just noticeable difference of it.
     """
     result, advisories = _measured(
         oracle_data.RIR_OPENAIR_LOCAL,
@@ -124,19 +136,22 @@ def test_a_hall_band_whose_record_fades_keeps_its_t30_clear_of_the_fade(
     ("decay_filtering", "t20", "level"),
     [("time_reversed", 1.2590, -42.237), ("forward", 1.0559, -41.363)],
 )
-def test_a_hall_band_whose_record_fades_reads_no_t30(
+def test_a_hall_band_of_a_record_that_sounds_again_reads_no_t30(
     decay_filtering: str, t20: float, level: float
 ) -> None:
     """The 63 Hz octave of Hendrix Hall, receiver 2.
 
-    The record sounds again 1.570 s after its direct sound over a last tenth
-    that fades as receiver 1's does. What the 63 Hz octave holds from there
-    lies 42.2 dB (41.4 dB forward) under its whole energy, short of the
-    45 dB a T30 keeps clear of: no T30 is read; the T20 stays. The analysis
-    that read the record as one decay read 2.0651 s (1.9387 s), and the
-    record read up to 2.85 s, before its fade, 1.874 s (1.751 s): the T30
-    the band gave moved 10 % with where the record was cut, and OpenAIR's
-    2.08 s is the table of receiver F1.
+    The record sounds again 1.570 s after its direct sound. What the 63 Hz
+    octave holds from there lies 42.2 dB (41.4 dB forward) under its whole
+    energy, short of the 45 dB a T30 keeps clear of: no T30 is read; the T20
+    stays. The record fades out over its last 0.1 s as receiver 1's does, and
+    the fade is not what makes it sound again: read up to 2.85 s, before it,
+    the record sounds again still, 1.476 s after its direct sound, and the
+    band reads T20 1.251 s (1.055 s) and no T30, truncated 42.83 dB
+    (40.67 dB) under its start. The analysis that read the record as one
+    decay read 2.0651 s (1.9387 s), and the record read up to 2.85 s 1.874 s
+    (1.751 s): the T30 the band gave moved 10 % with where the record was
+    cut, and OpenAIR's 2.08 s is the table of receiver F1.
     """
     result, advisories = _measured(
         oracle_data.RIR_OPENAIR_LOCAL,
@@ -182,6 +197,38 @@ def test_a_church_band_over_a_gated_tail_reads_no_t30(
     assert np.isnan(result.t30[0])
     assert bool(result.t20_valid[0])
     np.testing.assert_allclose(result.t20[0], t20, atol=5e-4)
+    np.testing.assert_allclose(result.truncation_level[0], level, atol=0.005)
+
+
+@pytest.mark.parametrize(
+    ("decay_filtering", "level"),
+    [("time_reversed", -34.530), ("forward", -34.529)],
+)
+def test_a_church_band_over_a_gated_tail_reads_no_t20(
+    decay_filtering: str, level: float
+) -> None:
+    """The 63 Hz octave of St. Margaret's Church, York, receiver 9.
+
+    The record, of the church's third configuration, sounds again 4.717 s
+    after its direct sound, over a last tenth its gates leave as receiver 4's
+    does. What the 63 Hz octave holds from there lies 34.5 dB under its whole
+    energy, short of the 35 dB a T20 keeps clear of (ISO 3382-1:2009, 5.3.3,
+    the evaluation range plus 15 dB): neither T20 nor T30 is read. The
+    analysis that read the record as one decay read T20 1.5974 s (1.5894 s
+    forward), flagged valid, and a T30 of 38.9 s (37.8 s), flagged valid too,
+    over the plateau the gates leave. The record read up to 12 s raises no
+    warning and gives T20 1.560 s (1.546 s) and T30 1.582 s (1.617 s) on that
+    analysis and on this one alike.
+    """
+    result, advisories = _measured(
+        oracle_data.RIR_OPENAIR_LOCAL,
+        _ST_MARGARETS.format("r9_3rd_configuration"),
+        (63.0, 125.0),
+        decay_filtering,
+    )
+    assert _sounds_again_at(advisories) == pytest.approx(4.717, abs=0.001)
+    assert np.isnan(result.t20[0])
+    assert np.isnan(result.t30[0])
     np.testing.assert_allclose(result.truncation_level[0], level, atol=0.005)
 
 

@@ -4467,15 +4467,7 @@ def _whole_early_curve(
     )
 
 
-def _meets_its_background(
-    x: NDArray[np.float64],
-    centred: NDArray[np.float64],
-    fs: float,
-    onset: Onset,
-    bank: BandBank | None,
-    index: int,
-    integration: Integration,
-) -> bool:
+def _meets_its_background(record: _BandRecord, integration: Integration) -> bool:
     """Whether the noise a band was truncated at is the background's.
 
     Asked of a record that digital silence follows, whose last tenth can as
@@ -4493,18 +4485,13 @@ def _meets_its_background(
     and its noise is believed only when the tail cut off there lies under
     :data:`_BELIEVED_TAIL_DB`.
 
-    :param x: The record, cut at its live length, as it was given.
-    :param centred: The record with its background offset taken off.
-    :param fs: Sample rate in Hz.
-    :param onset: Where the direct sound starts.
-    :param bank: The bands of the analysis, or ``None`` for the broadband
-        response.
-    :param index: Which band.
+    :param record: The record and the band.
     :param integration: The backward integral of the band, truncated at the
         noise in question.
     :return: Whether that noise is the background of the band.
-    :raises TypeError: if *x* is not an array of ``float64``.
+    :raises TypeError: if the record is not an array of ``float64``.
     """
+    x, fs, onset, bank = record.x, record.fs, record.onset, record.bank
     stop = max(onset.index - round(ONSET_GUARD_S * fs), 0)
     if _median_power(x[:stop] * x[:stop]) is None:
         return bool(settled(integration.truncation_level) <= _BELIEVED_TAIL_DB)
@@ -4513,11 +4500,11 @@ def _meets_its_background(
     if bank is None:
         return True
     # Zeros put before the record hold no background and would dilute it.
-    before = centred[int(np.argmax(exactly_nonzero(x))) : stop]
+    before = record.centred[int(np.argmax(exactly_nonzero(x))) : stop]
     # A stretch cut square puts in the band the rumble from outside it: a
     # Hann taper keeps the band to what the background holds there.
     taper = np.hanning(before.size)
-    background = float(window_energy(before * taper, fs, bank, index)) * fs
+    background = float(window_energy(before * taper, fs, bank, record.index)) * fs
     background /= float(np.sum(taper * taper))
     margin = 10.0 ** (_BACKGROUND_OVER_TAIL_DB / 10.0)
     return bool(integration.noise_used <= margin * background)
@@ -4626,145 +4613,42 @@ def analyse_band(
         before that sound.
     :raises TypeError: if *x* is not an array of ``float64``.
     """
-    n = x.size
     arrivals = ends_in_arrivals(x, onset)
     reading = Verdict() if verdict is None or arrivals else verdict
-    kind = reading.kind
-    centred = x - offset
-    setup, q = _band_energy(
-        centred,
-        fs,
-        onset,
-        bank,
-        index,
+    record = _BandRecord(x, x - offset, fs, onset, bank, index)
+    setup, integration = _integrated_band(
+        record,
+        reading,
         time_reversed=time_reversed,
         early=early,
-        arrivals=arrivals or kind != "decay",
-    )
-    lead = setup.lead
-    span = BandSpan(
-        start=setup.start,
-        record_start=lead,
-        record_stop=lead + n,
-        guard=setup.guard,
-        smooth=setup.smooth,
-        origin=lead + onset.index,
-        ringing=q.size - (lead + n),
-    )
-    integration = integrate(
-        q,
-        fs,
-        span,
+        arrivals=arrivals,
         integration_limit=integration_limit,
-        whole=arrivals,
-        last_arrival=_last_arrival(centred, fs, bank, index) if arrivals else 0.0,
-        verdict=reading,
-        background=ends_in_its_background(x, fs, onset),
     )
-    if (
-        kind == "stopped"
-        and integration.seen
-        and not _meets_its_background(x, centred, fs, onset, bank, index, integration)
-    ):
-        # The record ends in its background and this band does not: what its
-        # last tenth holds is its own sound, not noise to take off.
-        integration = integrate(
-            q,
-            fs,
-            span,
-            integration_limit=integration_limit,
-            verdict=reading,
-            background=False,
-        )
-    if (
-        kind in {"decay", "arrivals"}
-        and integration.seen
-        and digital_silence(x, x[max(integration.stop - lead, onset.start) :])
-    ):
-        if bank is not None and not time_reversed and not arrivals:
-            # Integrated whole, the forward filter's ringing after the last
-            # sample counts too, as it does for a record that ends in arrivals.
-            band = bank.filter(index, centred, trail=ring_down(bank, index))
-            q = band * band
-            del band
-        integration = integrate(
-            q,
-            fs,
-            span,
-            whole=True,
-            last_arrival=_last_arrival(centred, fs, bank, index),
-        )
-    del q
     recorded = (
         complete
         and integration_limit is None
         and not integration.whole
-        and not (
-            integration.seen
-            and _meets_its_background(x, centred, fs, onset, bank, index, integration)
-        )
+        and not (integration.seen and _meets_its_background(record, integration))
     )
     if integration.whole:
-        kind = "decay"
+        reading = Verdict()
     increments = None
-    if early or kind == "resounds":
-        kernel = setup.kernel
-        if kernel is None and bank is not None:
-            kernel = band_kernel(bank, index)
-        increments = early_increments(centred, kernel)
+    if early or reading.kind == "resounds":
+        increments = early_increments(record.centred, record.kernel(setup))
     later = 0.0
-    if increments is not None and kind == "resounds":
-        later = _later_energy(
-            increments,
-            fs,
-            reading.spans,
-            integration.noise_used,
-            continued=(
-                integration.continued_power,
-                integration.continued_constant,
-                onset.index + round(reading.time * fs),
-            ),
-        )
+    if increments is not None and reading.kind == "resounds":
+        later = record.later_energy(increments, integration, reading)
+        held = _ratio_db(later, float(integration.energy[0]))
         integration = replace(
-            integration,
-            truncation_level=max(
-                integration.truncation_level,
-                _ratio_db(later, float(integration.energy[0])),
-            ),
+            integration, truncation_level=max(integration.truncation_level, held)
         )
     curve = energies = None
     if early and increments is not None:
-        curve = energies = early_curve(increments, fs, onset, integration)
-        if integration.whole:
-            curve = energies = _whole_early_curve(curve, centred, fs, bank, index)
-        elif recorded:
-            energies = _recorded_curve(increments, fs, onset)
-            if integration.seen:
-                # Truncated at the end of a window the curve falls too soon;
-                # the early decay time reads the samples instead, kept as far
-                # from their end as from the tail the line would have added.
-                curve = _kept_clear_of_tail(energies, curve)
-        if kind != "decay":
-            curve = replace(
-                curve,
-                floor=max(
-                    curve.floor,
-                    # Stopped at an integration limit, a sound that stops
-                    # later lacks nothing of the curve.
-                    -math.inf
-                    if kind == "stopped" and integration.limited
-                    else reading.level,
-                    _ratio_db(later, float(curve.energy[0])),
-                    _level_on_curve(integration, curve)
-                    if kind == "resounds"
-                    else -math.inf,
-                ),
-            )
-        if not math.isnan(integration.sounds_again):
-            again = onset.index + round(integration.sounds_again * fs) - curve.start
-            if 0 <= again < curve.energy.size:
-                held = _ratio_db(float(curve.energy[again]), float(curve.energy[0]))
-                curve = replace(curve, floor=max(curve.floor, held))
+        curve, energies = _early_curves(
+            record, increments, integration, recorded=recorded
+        )
+        floor = _early_floor(curve, integration, record, reading, later)
+        curve = replace(curve, floor=floor)
     return BandDecay(
         bandwidth=setup.bandwidth,
         integration=integration,
@@ -4772,6 +4656,211 @@ def analyse_band(
         energies=energies,
         recorded=recorded,
     )
+
+
+@dataclass(frozen=True)
+class _BandRecord:
+    """A record and the band of it that is analysed.
+
+    :ivar x: The record, cut at its live length, as it was given.
+    :ivar centred: The record with its background offset taken off.
+    :ivar fs: Sample rate in Hz.
+    :ivar onset: Where the direct sound starts.
+    :ivar bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :ivar index: Which band.
+    """
+
+    x: NDArray[np.float64]
+    centred: NDArray[np.float64]
+    fs: float
+    onset: Onset
+    bank: BandBank | None
+    index: int
+
+    def last_arrival(self) -> float:
+        """Energy the band holds of the last sample of the record alone."""
+        return _last_arrival(self.centred, self.fs, self.bank, self.index)
+
+    def kernel(self, setup: _BandSetup) -> NDArray[np.float64] | None:
+        """The band kernel of the early curve, or ``None`` for the broadband one."""
+        if setup.kernel is None and self.bank is not None:
+            return band_kernel(self.bank, self.index)
+        return setup.kernel
+
+    def later_energy(
+        self,
+        increments: NDArray[np.float64],
+        integration: Integration,
+        reading: Verdict,
+    ) -> float:
+        """Energy the band holds of the later sounds of a record that sounds again.
+
+        Less what its own decay, continued, holds there
+        (:func:`_later_energy`).
+
+        :param increments: The increments of the early curve of the band.
+        :param integration: The backward integral of the band.
+        :param reading: What the broadband response says of the record.
+        """
+        return _later_energy(
+            increments,
+            self.fs,
+            reading.spans,
+            integration.noise_used,
+            continued=(
+                integration.continued_power,
+                integration.continued_constant,
+                self.onset.index + round(reading.time * self.fs),
+            ),
+        )
+
+
+def _integrated_band(
+    record: _BandRecord,
+    reading: Verdict,
+    *,
+    time_reversed: bool,
+    early: bool,
+    arrivals: bool,
+    integration_limit: float | None,
+) -> tuple[_BandSetup, Integration]:
+    """Filter one band of a record and integrate it as its record says.
+
+    The band is integrated again where the noise it was truncated at turns
+    out to be none: where the record stops over its background and the band
+    does not end in its own (:func:`_meets_its_background`), and where what
+    follows the point at which it is said to meet its noise is mostly digital
+    silence (:func:`digital_silence`).
+
+    :param record: The record and the band.
+    :param reading: What the broadband response says of the record.
+    :param time_reversed: Filter with the time-reversal technique.
+    :param early: Whether the early curve is asked for as well.
+    :param arrivals: Whether the record ends in separate arrivals.
+    :param integration_limit: Passed to :func:`integrate`.
+    :return: Where the integral starts, and the integral.
+    """
+    x, fs, onset, bank = record.x, record.fs, record.onset, record.bank
+    setup, q = _band_energy(
+        record.centred,
+        fs,
+        onset,
+        bank,
+        record.index,
+        time_reversed=time_reversed,
+        early=early,
+        arrivals=arrivals or reading.kind != "decay",
+    )
+    record_stop = setup.lead + x.size
+    span = BandSpan(
+        start=setup.start,
+        record_start=setup.lead,
+        record_stop=record_stop,
+        guard=setup.guard,
+        smooth=setup.smooth,
+        origin=setup.lead + onset.index,
+        ringing=q.size - record_stop,
+    )
+    integration = integrate(
+        q,
+        fs,
+        span,
+        integration_limit=integration_limit,
+        whole=arrivals,
+        last_arrival=record.last_arrival() if arrivals else 0.0,
+        verdict=reading,
+        background=ends_in_its_background(x, fs, onset),
+    )
+    if not integration.seen:
+        return setup, integration
+    if reading.kind == "stopped":
+        if not _meets_its_background(record, integration):
+            # The record ends in its background and this band does not: what its
+            # last tenth holds is its own sound, not noise to take off.
+            integration = integrate(
+                q, fs, span, integration_limit=integration_limit, verdict=reading
+            )
+        return setup, integration
+    if reading.kind not in {"decay", "arrivals"}:
+        return setup, integration
+    if not digital_silence(x, x[max(integration.stop - setup.lead, onset.start) :]):
+        return setup, integration
+    if bank is not None and not time_reversed and not arrivals:
+        # Integrated whole, the forward filter's ringing after the last
+        # sample counts too, as it does for a record that ends in arrivals.
+        band = bank.filter(
+            record.index, record.centred, trail=ring_down(bank, record.index)
+        )
+        q = band * band
+    integration = integrate(q, fs, span, whole=True, last_arrival=record.last_arrival())
+    return setup, integration
+
+
+def _early_curves(
+    record: _BandRecord,
+    increments: NDArray[np.float64],
+    integration: Integration,
+    *,
+    recorded: bool,
+) -> tuple[EarlyCurve, EarlyCurve]:
+    """The early curve the early decay time reads, and the one the energies read.
+
+    :param record: The record and the band.
+    :param increments: The increments of the early curve.
+    :param integration: The backward integral of the band.
+    :param recorded: Whether its energies are those of the samples it holds
+        (:attr:`BandDecay.recorded`).
+    """
+    fs, onset = record.fs, record.onset
+    curve = early_curve(increments, fs, onset, integration)
+    if integration.whole:
+        curve = _whole_early_curve(curve, record.centred, fs, record.bank, record.index)
+        return curve, curve
+    if not recorded:
+        return curve, curve
+    energies = _recorded_curve(increments, fs, onset)
+    if integration.seen:
+        # Truncated at the end of a window the curve falls too soon;
+        # the early decay time reads the samples instead, kept as far
+        # from their end as from the tail the line would have added.
+        curve = _kept_clear_of_tail(energies, curve)
+    return curve, energies
+
+
+def _early_floor(
+    curve: EarlyCurve,
+    integration: Integration,
+    record: _BandRecord,
+    reading: Verdict,
+    later: float,
+) -> float:
+    """The level under its whole energy an early curve is kept clear of, in dB.
+
+    :param curve: The early curve.
+    :param integration: The backward integral of the band.
+    :param record: The record and the band.
+    :param reading: What the broadband response says of the record; one decay
+        for a band integrated whole.
+    :param later: Energy the band holds of the later sounds of the record
+        (:func:`_later_energy`).
+    :return: The :attr:`EarlyCurve.floor`.
+    """
+    floor, kind = curve.floor, reading.kind
+    total = float(curve.energy[0])
+    # Stopped at an integration limit, a sound that stops
+    # later lacks nothing of the curve.
+    if kind != "decay" and not (kind == "stopped" and integration.limited):
+        floor = max(floor, reading.level)
+    if kind == "resounds":
+        floor = max(floor, _ratio_db(later, total), _level_on_curve(integration, curve))
+    if math.isnan(integration.sounds_again):
+        return floor
+    again = record.onset.index + round(integration.sounds_again * record.fs)
+    again -= curve.start
+    if 0 <= again < curve.energy.size:
+        floor = max(floor, _ratio_db(float(curve.energy[again]), total))
+    return floor
 
 
 def _level_on_curve(integration: Integration, curve: EarlyCurve) -> float:

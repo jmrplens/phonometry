@@ -4445,6 +4445,17 @@ def _later_energy(
     it reads a curve that is the same whether the later sounds belong to the
     response or not.
 
+    ISO 3382-1:2009, 5.3.3 gives that level for an integral that adds
+    nothing for what follows its starting point: "For a maximum
+    underestimation of 5 %, the level of the background noise must be at
+    least the evaluation range plus 15 dB below the maximum of the impulse
+    response. For instance, for the determination of T30, the level of the
+    background noise must be at least 45 dB below the maximum." Holding the
+    later sounds of a band to the level the standard gives for a background
+    is this library's reading: they are what the integral lacks if they
+    belong to the response. The 35 dB of T20 and the 45 dB of T30 are also
+    the levels 5.3.2 asks of the source.
+
     :param increments: The increments of the early curve of the band, one
         per sample of the record.
     :param fs: Sample rate in Hz.

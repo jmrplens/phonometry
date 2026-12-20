@@ -3121,6 +3121,103 @@ def test_a_band_keeps_clear_of_what_it_holds_after_the_record_sounds_again(
     np.testing.assert_allclose(valid, 1.0, rtol=0.11)
 
 
+def bent_decay_then_two_sounds(later_db: float) -> tuple[np.ndarray, np.ndarray]:
+    """A decay of two slopes, then a sound before its last tenth and one inside it.
+
+    The tail falls at T = 1 s and, from 25 dB down, at T = 4 s, over a floor
+    110 dB down. Two bursts of white noise of 50 ms, 4.6 s and 5.6 s after
+    the direct sound of a record of 6 s, hold together ``later_db`` of the
+    energy of the 1 kHz octave.
+
+    :return: The record, and the same record without the two sounds.
+    """
+    x = np.zeros(6 * FS)
+    x[PRE] = 1.0
+    start = PRE + round(0.010 * FS)
+    t = np.arange(x.size - start) / FS
+    bent = np.exp(-2.0 * A60 * t) + 10.0**-2.5 * np.exp(-2.0 * A60 * t / 4.0)
+    x[start:] = white(t.size, tail_power(), 1) * np.sqrt(bent)
+    x += white(x.size, 1e-11, 22)
+    later = white(x.size, 1.0, 24)
+    kept = np.zeros(x.size, dtype=bool)
+    for at in (4.6, 5.6):
+        begins = PRE + round(at * FS)
+        kept[begins : begins + round(0.05 * FS)] = True
+    later[~kept] = 0.0
+    octave = signal.butter(4, [710.0, 1420.0], "bandpass", fs=FS, output="sos")
+    total, held = (float(np.sum(signal.sosfilt(octave, y) ** 2)) for y in (x, later))
+    return x + later * math.sqrt(total * 10.0 ** (later_db / 10.0) / held), x
+
+
+@pytest.mark.parametrize(
+    ("decay_filtering", "t20", "t30", "held"),
+    [("time_reversed", 1.197, 1.937, 1.634), ("forward", 1.199, 1.938, 1.633)],
+)
+def test_a_t1_a_later_sound_brought_forward_reads_no_t30(
+    decay_filtering: str, t20: float, t30: float, held: float
+) -> None:
+    """The later floor withholds the T30 of a curve that ends too soon.
+
+    The record sounds again 4.6 s after its direct sound, and the sound in
+    its last tenth raises the background the 1 kHz octave is read against:
+    the line of ISO 3382-1:2009, 5.3.3 meets that background at 1.18 s, where
+    the record without the two sounds is read to 3.37 s, and the slower part
+    of the decay is left out. The curve ``decay_curve`` gives up to that t1
+    still holds the range of a T30, and a least-squares line over it reads
+    1.634 s (1.633 s forward), 15.7 % under the 1.937 s (1.938 s) the record
+    reads without those sounds, or cut 0.1 s before the first of them. Only
+    the energy the octave holds of them, 42.64 dB under its start, withholds
+    that T30: the tail C the line adds lies 47.7 dB (47.8 dB) under it. The
+    analysis that read the record as one decay read none either, truncated at
+    42.86 dB (42.80 dB).
+    """
+    x, quiet = bent_decay_then_two_sounds(-39.0)
+    octave = ((900.0, 1100.0), 1)
+    options: dict[str, Any] = {"decay_filtering": decay_filtering}
+    result, advisories = analysed(x, octave, **options)
+    assert said(advisories, r"The response sounds again 4\.591 s"), advisories
+    assert math.isnan(result.t30[0])
+    assert not result.t30_valid[0]
+    np.testing.assert_allclose(result.truncation_level[0], -42.64, atol=0.3)
+    assert result.t20_valid[0]
+    np.testing.assert_allclose(result.t20[0], t20, rtol=5e-3)
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+        curve = room.decay_curve(x, FS, band=1000.0, fraction=1, **options)
+    times, levels = np.asarray(curve.times), np.asarray(curve.levels)
+    assert times[-1] < 1.3
+    first, last = (int(np.argmax(levels <= level)) for level in (-5.0, -35.0))
+    line = np.polyfit(times[first : last + 1], levels[first : last + 1], 1)
+    withheld = -60.0 / float(line[0])
+    np.testing.assert_allclose(withheld, held, rtol=0.01)
+
+    cut, silent = analysed(x[: PRE + round(4.5 * FS)], octave, **options)
+    assert not silent, silent
+    assert cut.t30_valid[0]
+    np.testing.assert_allclose(cut.t30[0], t30, rtol=5e-3)
+    assert withheld < 0.87 * cut.t30[0]
+    without, _ = analysed(quiet, octave, **options)
+    np.testing.assert_allclose(cut.t30[0], without.t30[0], rtol=2e-3)
+
+
+def test_later_sounds_45_db_down_leave_the_t30_of_a_decay_of_two_slopes() -> None:
+    """The record of the test above, its two sounds 3 dB weaker.
+
+    The 1 kHz octave holds them 45.11 dB under its start, clear of the range
+    of T30, and meets its background where its slower part has been read:
+    1.933 s, flagged valid, within 0.3 % of the record without them.
+    """
+    x, quiet = bent_decay_then_two_sounds(-42.0)
+    octave = ((900.0, 1100.0), 1)
+    result, advisories = analysed(x, octave)
+    assert said(advisories, RESOUNDS), advisories
+    assert result.t30_valid[0]
+    np.testing.assert_allclose(result.truncation_level[0], -45.11, atol=0.05)
+    without, _ = analysed(quiet, octave)
+    np.testing.assert_allclose(result.t30[0], without.t30[0], rtol=3e-3)
+
+
 def band_sounds_before_its_background(rise_db: float | None) -> np.ndarray:
     """T = 1 s cut at 1.5 s, and a sound in the 1 kHz octave from 0.6 s on.
 

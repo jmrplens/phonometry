@@ -20,6 +20,7 @@ import numpy as np
 from .._internal.resolve import apply_calibration
 from .._internal.utils import _typesignal
 from .._internal.validation import (
+    require_finite,
     require_finite_array,
     require_scalar,
 )
@@ -68,6 +69,33 @@ def validate_ir(ir: Signal | NumericArrayLike, fs: float) -> NDArray[np.float64]
         msg = "Impulse response 'ir' is silent."
         raise ValueError(msg)
     return apply_calibration(ir, x)
+
+
+def given_onset(
+    onset_time_s: float | None, fs: float, live: NDArray[np.float64]
+) -> int | None:
+    """Sample of the start of the direct sound a caller gave, or None to find it.
+
+    :param onset_time_s: Seconds from the first sample of the record to the
+        start of its direct sound, or ``None``.
+    :param fs: Sample rate in Hz.
+    :param live: The record up to its last sample that is not zero.
+    :return: The sample, or ``None`` where the start is to be found.
+    :raises TypeError: if ``onset_time_s`` is not a single number.
+    :raises ValueError: if it is not finite or falls outside the record.
+    """
+    if onset_time_s is None:
+        return None
+    seconds = require_finite(onset_time_s, "onset_time_s")
+    index = round(seconds * fs)
+    if seconds < 0.0 or index >= live.size:
+        msg = (
+            "'onset_time_s' must fall inside the record, from 0 s up to "
+            f"its last non-zero sample at {(live.size - 1) / fs:g} s; got "
+            f"{seconds:g} s."
+        )
+        raise ValueError(msg)
+    return index
 
 
 def _refuse_empty_limits(

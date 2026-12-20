@@ -114,6 +114,9 @@ _CALLS: dict[str, Callable[[], object]] = {
     "room.early_lateral_energy_fraction": lambda: room.early_lateral_energy_fraction(
         _IR, 0.5 * _IR, FS
     ),
+    "room.early_lateral_energy_fraction onset": (
+        lambda: room.early_lateral_energy_fraction(_IR, 0.5 * _IR, FS, onset_time_s=0.0)
+    ),
     "room.late_lateral_sound_level": lambda: room.late_lateral_sound_level(
         _IR, 0.5 * _IR, _IR, FS
     ),

@@ -33,12 +33,19 @@ written, which each test states.
 
 from __future__ import annotations
 
+import inspect
 import math
+import warnings
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pytest
 
 from phonometry import room
+from phonometry.room import _decay
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 FS = 48000
 
@@ -232,7 +239,18 @@ class TestOnsetInNoise:
             x = x + rng.standard_normal(x.size) * 30.0 * 10.0 ** (-noise_db / 20.0)
         return x
 
-    MATCH = r"The start of the direct sound of '{}' could not be told from the"
+    #: The advisory for a response, which ends with the way to give its start.
+    MATCH = (
+        r"The start of the direct sound of '{}' could not be told from the"
+        r".*counted from that start: pass onset_time_s\.$"
+    )
+    #: The one for a free-field reference, which ``onset_time_s`` does not time.
+    REFERENCE = (
+        r"The start of the direct sound of 'reference_ir' could not be told from the"
+        r".*counted from that start: measure its level with "
+        r"sound_pressure_exposure_level, which takes onset_time_s, and pass it as "
+        r"reference_level\.$"
+    )
 
     def test_each_measure_reports_a_start_it_cannot_trust(self) -> None:
         omni = self.record()
@@ -264,9 +282,7 @@ class TestOnsetInNoise:
             pytest.warns(
                 room.AuditoriumWarning, match="'reference_ir' has a band that stands"
             ),
-            pytest.warns(
-                room.AuditoriumWarning, match=self.MATCH.format("reference_ir")
-            ),
+            pytest.warns(room.AuditoriumWarning, match=self.REFERENCE),
         ):
             room.sound_strength(reference, omni, FS, limits=limits)
 
@@ -284,6 +300,268 @@ class TestOnsetInNoise:
         # sound, to the sample, and nothing is said of it.
         result = room.stage_support(self.record(noise_db=40.0), FS)
         assert np.all(np.isfinite(result.early))
+
+
+#: The omnidirectional response of a point whose direct sound, 1 at 0.5 s, is
+#: preceded by 0.2 at 0.2 s: 14 dB under the maximum, so the search stops on it.
+OMNI = train([(0.2, 0.2), (0.5, 1.0), (0.52, 0.5), (0.62, 0.3)], seconds=1.0, direct=0)
+#: The figure-of-eight response of the same point.
+LATERAL = train([(0.52, 0.5), (0.62, 0.3)], seconds=1.0, direct=0)
+
+
+def noisy_pair() -> tuple[np.ndarray, np.ndarray]:
+    """Two seconds of decaying noise, a direct sound of 30 at 10 ms, noise 1e-5."""
+    rng = np.random.default_rng(1)
+    t = np.arange(2 * FS) / FS
+    decay = np.sqrt(envelope(1.2, 2.0))
+    omni = rng.standard_normal(t.size) * decay * (t > 0.01)
+    omni[round(0.01 * FS)] = 30.0
+    omni += 1e-5 * rng.standard_normal(t.size)
+    lateral = 0.5 * rng.standard_normal(t.size) * decay * (t > 0.015)
+    lateral += 1e-5 * rng.standard_normal(t.size)
+    return omni, lateral
+
+
+def lateral_fractions(
+    omni: np.ndarray, lateral: np.ndarray, **keywords: Any
+) -> list[np.ndarray]:
+    """J_LF and J_LFC."""
+    return [
+        room.early_lateral_energy_fraction(
+            omni, lateral, FS, weighting=weighting, **keywords
+        ).energy_fraction
+        for weighting in room.LATERAL_WEIGHTINGS
+    ]
+
+
+def late_lateral(
+    omni: np.ndarray, lateral: np.ndarray, **keywords: Any
+) -> list[np.ndarray]:
+    """L_J against a reference of 0 dB."""
+    return [
+        room.late_lateral_sound_level(
+            omni, lateral, fs=FS, reference_level=0.0, **keywords
+        ).levels
+    ]
+
+
+def exposure(omni: np.ndarray, _: np.ndarray, **keywords: Any) -> list[np.ndarray]:
+    """L_pE."""
+    return [np.atleast_1d(room.sound_pressure_exposure_level(omni, FS, **keywords))]
+
+
+def strength(omni: np.ndarray, _: np.ndarray, **keywords: Any) -> list[np.ndarray]:
+    """G against a reference of 0 dB."""
+    return [room.sound_strength(omni, fs=FS, reference_level=0.0, **keywords).strength]
+
+
+def ears(left: np.ndarray, right: np.ndarray, **keywords: Any) -> list[np.ndarray]:
+    """The interaural coefficient and the function it is the maximum of."""
+    result = room.interaural_cross_correlation(left, right, FS, **keywords)
+    return [result.coefficient, result.correlation]
+
+
+def support(omni: np.ndarray, _: np.ndarray, **keywords: Any) -> list[np.ndarray]:
+    """ST_Early and ST_Late."""
+    result = room.stage_support(omni, FS, **keywords)
+    return [result.early, result.late]
+
+
+#: The six measures that count from the direct sound, each as a call on a pair
+#: of records that returns its arrays.
+COUNTED: dict[str, Callable[..., list[np.ndarray]]] = {
+    "sound_pressure_exposure_level": exposure,
+    "sound_strength": strength,
+    "early_lateral_energy_fraction": lateral_fractions,
+    "late_lateral_sound_level": late_lateral,
+    "interaural_cross_correlation": ears,
+    "stage_support": support,
+}
+
+
+class TestOnsetGiven:
+    """``onset_time_s``: t = 0 of A.2.1, B.4 and C.2.1 where the caller gives it.
+
+    A.3.4 determines the start from the broadband response with a "should",
+    so an operator who knows where the direct sound is can supply it. Every
+    expected value is the closed form of a few impulses read broadband.
+    """
+
+    @pytest.mark.parametrize("weighting", room.LATERAL_WEIGHTINGS)
+    def test_the_lateral_fraction_counts_from_it(
+        self, weighting: room.LateralWeighting
+    ) -> None:
+        found = room.early_lateral_energy_fraction(
+            OMNI, LATERAL, FS, weighting=weighting, limits=None
+        )
+        given = room.early_lateral_energy_fraction(
+            OMNI, LATERAL, FS, weighting=weighting, limits=None, onset_time_s=0.5
+        )
+        # From 0.2 s the 5 ms to 80 ms hold nothing of the lateral record.
+        assert found.energy_fraction[0] == pytest.approx(0.0, abs=0.0)
+        # From 0.5 s: 0.5^2 / (1 + 0.5^2), and 0.5 * 0.5 over the same.
+        assert given.energy_fraction[0] == pytest.approx(0.2, rel=1e-12)
+
+    def test_the_late_lateral_level_counts_from_it(self) -> None:
+        found = late_lateral(OMNI, LATERAL, limits=None)[0]
+        given = late_lateral(OMNI, LATERAL, limits=None, onset_time_s=0.5)[0]
+        # After 0.28 s both lateral arrivals, 0.34; after 0.58 s the last, 0.09.
+        assert found[0] - given[0] == pytest.approx(
+            10.0 * math.log10(0.34 / 0.09), abs=1e-9
+        )
+
+    def test_the_exposure_level_and_the_strength_count_from_it(self) -> None:
+        found = exposure(OMNI, LATERAL, limits=None)[0]
+        given = exposure(OMNI, LATERAL, limits=None, onset_time_s=0.5)[0]
+        # 0.04 + 1 + 0.25 + 0.09 against 1 + 0.25 + 0.09.
+        assert found[0] - given[0] == pytest.approx(
+            10.0 * math.log10(1.38 / 1.34), abs=1e-9
+        )
+        g = strength(OMNI, LATERAL, limits=None, onset_time_s=0.5)[0]
+        np.testing.assert_array_equal(g, given)
+
+    def test_the_stage_support_counts_from_it(self) -> None:
+        x = train(
+            [(0.2, 0.2), (0.5, 1.0), (0.55, 0.5), (0.8, 0.25)], seconds=1.8, direct=0
+        )
+        found = room.stage_support(x, FS, limits=None)
+        given = room.stage_support(x, FS, limits=None, onset_time_s=0.5)
+        # From 0.5 s: 0.5 between 20 ms and 100 ms, 0.25 from there to 1 s,
+        # over the direct sound of 1.
+        assert given.early[0] == pytest.approx(20.0 * math.log10(0.5), abs=1e-9)
+        assert given.late[0] == pytest.approx(20.0 * math.log10(0.25), abs=1e-9)
+        # From 0.2 s: nothing between 20 ms and 100 ms, and the three later
+        # arrivals over the 0.2 taken for the direct sound.
+        assert found.early[0] == -math.inf
+        assert found.late[0] == pytest.approx(
+            10.0 * math.log10((1.0 + 0.25 + 0.0625) / 0.04), abs=1e-9
+        )
+
+    def test_the_correlation_counts_from_it(self) -> None:
+        left = train([(0.2, 0.2), (0.5, 1.0), (0.52, 0.5)], seconds=1.0, direct=0)
+        right = train([(0.2, 0.2), (0.5, -1.0), (0.52, 0.5)], seconds=1.0, direct=0)
+        early = room.IACC_EARLY_WINDOW_S
+        found = ears(left, right, window=early, limits=None)[0]
+        given = ears(left, right, window=early, limits=None, onset_time_s=0.5)[0]
+        # From 0.2 s the 80 ms hold the first arrival alone, alike in both ears.
+        assert found[0] == pytest.approx(1.0, rel=1e-12)
+        # From 0.5 s: |-1 + 0.5^2| / (1 + 0.5^2).
+        assert given[0] == pytest.approx(0.6, rel=1e-12)
+
+    @pytest.mark.parametrize("name", list(COUNTED))
+    def test_the_start_it_finds_given_back_changes_nothing(self, name: str) -> None:
+        # In octave bands, on a record in noise, with no advisory (a stray one
+        # fails the test): one start, whichever way it reaches the measure.
+        omni, lateral = noisy_pair()
+        onset = _decay.broadband_onset(omni, FS).index / FS
+        assert onset == pytest.approx(0.01)
+        found = COUNTED[name](omni, lateral)
+        given = COUNTED[name](omni, lateral, onset_time_s=onset)
+        for automatic, supplied in zip(found, given, strict=True):
+            np.testing.assert_array_equal(automatic, supplied)
+
+    @pytest.mark.parametrize("name", list(COUNTED))
+    @pytest.mark.parametrize("bad", [-1e-6, 2.0, math.nan, math.inf])
+    def test_a_start_outside_the_record_is_refused(self, name: str, bad: float) -> None:
+        omni, lateral = noisy_pair()
+        with pytest.raises(ValueError, match="'onset_time_s' must"):
+            COUNTED[name](omni, lateral, onset_time_s=bad)
+
+    @pytest.mark.parametrize("name", list(COUNTED))
+    @pytest.mark.parametrize("bad", ["0.5", [0.5, 0.6]])
+    def test_a_start_that_is_no_number_is_refused(self, name: str, bad: object) -> None:
+        omni, lateral = noisy_pair()
+        with pytest.raises(TypeError, match="'onset_time_s' must be one number"):
+            COUNTED[name](omni, lateral, onset_time_s=bad)
+
+    @pytest.mark.parametrize("name", list(COUNTED))
+    def test_the_refusal_is_the_one_room_parameters_gives(self, name: str) -> None:
+        omni, lateral = noisy_pair()
+        with pytest.raises(ValueError, match="'onset_time_s'") as theirs:
+            room.room_parameters(omni, FS, onset_time_s=2.0)
+        with pytest.raises(ValueError, match="'onset_time_s'") as ours:
+            COUNTED[name](omni, lateral, onset_time_s=2.0)
+        assert str(ours.value) == str(theirs.value)
+
+    def test_an_ear_that_ends_before_it_is_refused_against_its_own_end(self) -> None:
+        left = train([(0.5, 1.0), (0.52, 0.5)], seconds=1.0, direct=0)
+        right = train([(0.2, 1.0), (0.3, 0.5)], seconds=1.0, direct=0)
+        with pytest.raises(ValueError, match=r"last non-zero sample at 0\.3 s"):
+            ears(left, right, limits=None, onset_time_s=0.5)
+
+    @pytest.mark.parametrize("name", list(COUNTED))
+    def test_the_advisory_names_it_and_a_start_given_raises_none(
+        self, name: str
+    ) -> None:
+        omni = TestOnsetInNoise.record()
+        keywords: dict[str, Any] = (
+            {} if name == "stage_support" else {"limits": (1000.0, 4000.0)}
+        )
+        # The lateral fraction is measured twice, once in each weighting.
+        calls = 2 if name == "early_lateral_energy_fraction" else 1
+        with pytest.warns(room.AuditoriumWarning) as caught:
+            COUNTED[name](omni, 0.5 * omni, **keywords)
+        said = [str(warning.message) for warning in caught]
+        starts = [text for text in said if text.startswith("The start of the")]
+        assert len(starts) == calls
+        assert all(
+            text.endswith("counted from that start: pass onset_time_s.")
+            for text in starts
+        )
+        # The record falls 32 dB to its noise, which the strength says with
+        # the start found and with the start given; nothing else is said.
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            COUNTED[name](omni, 0.5 * omni, onset_time_s=0.5, **keywords)
+        said = [str(warning.message) for warning in caught]
+        assert len(said) == (1 if name == "sound_strength" else 0), said
+        assert all("has a band that decays less than 30 dB" in text for text in said)
+
+    def test_the_reference_keeps_the_start_found_on_it(self) -> None:
+        # onset_time_s is the start of 'ir'. The free-field record, whose only
+        # arrival comes at 2 ms, is timed by itself, and its level from the
+        # start the caller gives goes in as reference_level.
+        reference = train([(0.002, 1.0)], seconds=0.5, direct=0)
+        level = room.sound_pressure_exposure_level(reference, FS, limits=None)
+        by_record = room.sound_strength(
+            OMNI, reference, FS, limits=None, onset_time_s=0.5
+        )
+        by_level = room.sound_strength(
+            OMNI, fs=FS, reference_level=level, limits=None, onset_time_s=0.5
+        )
+        np.testing.assert_array_equal(by_record.strength, by_level.strength)
+        # 1 + 0.25 + 0.09 over the one arrival of 1.
+        assert by_record.strength[0] == pytest.approx(10.0 * math.log10(1.34), abs=1e-9)
+        given = room.sound_pressure_exposure_level(
+            reference, FS, limits=None, onset_time_s=0.002
+        )
+        assert given == pytest.approx(level, abs=0.0)
+        late = room.late_lateral_sound_level(
+            OMNI, LATERAL, reference, FS, limits=None, onset_time_s=0.5
+        )
+        assert late.levels[0] == pytest.approx(10.0 * math.log10(0.09), abs=1e-9)
+
+    @pytest.mark.parametrize("name", ["sound_strength", "late_lateral_sound_level"])
+    def test_the_advisory_of_the_reference_names_its_own_way(self, name: str) -> None:
+        omni, reference = OMNI, TestOnsetInNoise.record()
+        records = (omni,) if name == "sound_strength" else (omni, LATERAL)
+        measure = getattr(room, name)
+        with (
+            pytest.warns(
+                room.AuditoriumWarning, match="'reference_ir' has a band that stands"
+            ),
+            pytest.warns(room.AuditoriumWarning, match=TestOnsetInNoise.REFERENCE),
+        ):
+            measure(*records, reference, FS, limits=(1000.0, 4000.0), onset_time_s=0.5)
+
+    @pytest.mark.parametrize("name", list(COUNTED))
+    def test_it_is_taken_by_keyword_only(self, name: str) -> None:
+        measure = getattr(room, name)
+        parameter = inspect.signature(measure).parameters["onset_time_s"]
+        assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
+        assert parameter.default is None
+        with pytest.raises(TypeError, match="positional argument"):
+            measure(OMNI, LATERAL, LATERAL, FS, 0.5)
 
 
 class TestEarlyLateralFraction:

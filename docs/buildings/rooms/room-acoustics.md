@@ -1091,8 +1091,9 @@ decay of $T$ = 1 s followed by two clicks reads in every octave the T20 it
 reads without them, 1.093 s at 250 Hz, where 4.1.0 read 1.191 s. The stage of
 a concert hall measured with a sweep, read whole with the images of its
 distortion in the last second, reads, time-reversed, every T20 and T30 of
-its six capsules within 0.5 % of what its first 4 s read, where 4.1.0 read
-no T30 in six one-third octaves of each. Where the images make the record
+its six capsules in the one-third octaves from 100 Hz to 5 kHz within 0.5 %
+of what its first 4 s read, where 4.1.0 read no T30 in six of those bands of
+each. Where the images make the record
 sound again, every decay time keeps 10 dB clear of what its band holds of
 them, and some lose their range: the 1.6 kHz one-third octave of another of
 those stages holds them 43.5 dB under its start and reads no T30, where the

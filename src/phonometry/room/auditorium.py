@@ -1980,10 +1980,16 @@ def _noise_crossing(
     the squared band response crosses the noise. A band that never reaches
     its noise inside the record has none, and neither has a record made of
     separate arrivals with digital silence between them
-    (:func:`_band_integration`); the size of the record is returned.
+    (:func:`_band_integration`), nor a band with no line to cross it, its
+    noise taken off or not, as one of a record that holds no single decay;
+    the size of the record is returned.
     """
     integration = _band_integration(response, fs, bank, index)
-    if integration is None or not integration.seen:
+    if (
+        integration is None
+        or not integration.seen
+        or not math.isfinite(integration.decay_constant)
+    ):
         return response.x.size
     return _crossing(response, integration)
 

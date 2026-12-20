@@ -27,7 +27,7 @@ measured three halls of the Detmold University of Music. Kept, byte for byte:
   regression records (``tests/data/rir/snapshots.json``) and consistency
   checks.
 
-Two more recordings of Set A are pinned and read by the local tests, not
+Four more recordings of Set A are pinned and read by the local tests, not
 committed (:data:`LOCAL_RECORDINGS`).
 
     python -I tests/data/rir/detmold/make_extract.py [--check] [deposit]

@@ -47,7 +47,7 @@ def _octaves(
     channel: np.ndarray, fs: float, limits: tuple[float, float], decay_filtering: str
 ) -> tuple[room.RoomAcousticsResult, list[str]]:
     with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
+        warnings.simplefilter("always", room.RoomAcousticsWarning)
         result = room.room_parameters(
             channel, fs, limits, 1, decay_filtering=decay_filtering
         )

@@ -88,7 +88,7 @@ def _measured(
     if seconds is not None:
         channel = channel[: round(seconds * fs)]
     with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
+        warnings.simplefilter("always", room.RoomAcousticsWarning)
         result = room.room_parameters(
             channel, fs, limits, fraction, decay_filtering=decay_filtering
         )
@@ -402,8 +402,8 @@ def test_a_stage_band_short_of_45_db_under_its_later_floor_reads_no_t30(
     The 158 Hz one-third octave of the first (the sheet's row 155 Hz) and
     the 1.6 kHz one of the second meet their background before that, and
     are read up to their t1 (ISO 3382-1:2009, 5.3.3); what each holds of
-    the images from where the record sounds again, less its own decay
-    continued, is their later floor, and their curve reaches 37.16 dB and
+    the images from where the record sounds again, less its noise, is
+    their later floor, and their curve reaches 37.16 dB and
     43.53 dB under it, short of the 45 dB of 5.3.2 a T30 needs. Their T30
     is NaN, where the analysis before these rules read 1.380 s and
     0.968 s (0.969 s forward), flagged valid, against the sheet's 1.4266 s
@@ -626,20 +626,21 @@ def test_a_stage_band_free_of_its_sweep_images_can_lie_under_the_sheet(
     ("decay_filtering", "cut_t20"),
     [("time_reversed", 1.632), ("forward", 1.388)],
 )
-def test_a_stage_octave_whose_continued_decay_ends_short_of_35_db_reads_no_t20(
+def test_a_stage_octave_short_of_35_db_under_its_later_floor_reads_no_t20(
     path: str, decay_filtering: str, cut_t20: float
 ) -> None:
     """The 63 Hz octave of the Konzerthaus with condition 7, two sources.
 
     Both records sound again 9.69 s after their direct sound. The 63 Hz
-    octave meets its background before that and is read up to its t1; its
-    decay continued is now fitted before the images of the sweep, and less
-    of what the band holds from where the record sounds again is its own
-    decay. Its curve reaches 34.95 dB and 34.96 dB under that later floor,
-    0.05 dB short of the 35 dB a T20 needs (ISO 3382-1:2009, 5.3.2): no
-    T20 is read, where the analysis before these rules and the branch
-    before its line kept clear of the images read 1.581 s and 1.335 s
-    (1.580 s and 1.336 s from C2), flagged valid. The record cut at 4.0 s,
+    octave meets its background before that and is read up to its t1. What
+    it holds of the images from where the record sounds again, less its
+    noise, is its later floor; the noise it meets there lies 30 dB under
+    what its record read for it while the images bent its line, so that
+    less is taken off and the floor stands 0.25 dB higher. Its curve
+    reaches 34.95 dB and 34.96 dB under it, 0.05 dB short of the 35 dB a
+    T20 needs (ISO 3382-1:2009, 5.3.2): no T20 is read, where the analysis
+    before these rules read 1.581 s and 1.335 s (1.580 s and 1.336 s from
+    C2), flagged valid. The record cut at 4.0 s,
     before its images (ISO 18233:2006, B.5), reads 1.632 s and 1.388 s
     (1.633 s and 1.387 s). The deposit publishes no value for these cells.
     """

@@ -650,8 +650,8 @@
   "file": "detmold/make_extract.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 6325,
-  "sha256": "cf9b3955ede085defca86daf81a8353b838e29bf23f75d924ff100ece92d75d7"
+  "bytes": 6326,
+  "sha256": "7760cca665aaf86aeaaaf15337b7c57006200ffd0a484c6c18adc1ffcfedc588"
  },
  {
   "file": "ely-lady-chapel/README.md",

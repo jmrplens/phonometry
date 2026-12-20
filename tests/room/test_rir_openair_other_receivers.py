@@ -69,7 +69,7 @@ def _measured(
     samples, fs = rir_records.read_local(dataset, path)
     channel: NDArray[np.float64] = samples if samples.ndim == 1 else samples[0]
     with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
+        warnings.simplefilter("always", room.RoomAcousticsWarning)
         result = room.room_parameters(
             channel, fs, limits, 1, decay_filtering=decay_filtering
         )

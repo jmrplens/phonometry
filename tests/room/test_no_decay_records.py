@@ -213,7 +213,7 @@ def analysed(
     """``room_parameters`` of ``x``, and the text of each warning it gave."""
     limits, fraction = analysis
     with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
+        warnings.simplefilter("always", room.RoomAcousticsWarning)
         result = room.room_parameters(
             x, fs, limits=limits, fraction=fraction, **options
         )
@@ -2383,7 +2383,7 @@ def test_decay_time_reads_no_decay_where_room_parameters_reads_none() -> None:
     ):
         for evaluation_range in ((-5.0, -25.0), (0.0, -10.0)):
             with warnings.catch_warnings(record=True) as caught:
-                warnings.simplefilter("always")
+                warnings.simplefilter("always", room.RoomAcousticsWarning)
                 result = room.decay_time(x, FS, evaluation_range=evaluation_range)
             assert np.all(np.isnan(result.times))
             assert said([str(w.message) for w in caught], cause)
@@ -2407,6 +2407,60 @@ def test_the_strength_of_a_gated_decay_is_that_of_the_decay(depth_db: float) -> 
             never_gated, fs=FS, reference_level=0.0, limits=None
         )
     np.testing.assert_allclose(strength.strength, reference.strength, atol=0.01)
+
+
+@pytest.mark.parametrize("evaluation_range", [(-5.0, -20.0), (0.0, -15.0)])
+def test_an_integration_limit_before_the_gate_ends_the_integral_there(
+    evaluation_range: tuple[float, float],
+) -> None:
+    """A decay gated 45 dB down, read with the -30 dB limit of ISO 17497-1.
+
+    The limit comes before the gate: the integral stops at it with nothing
+    added (ISO 17497-1:2004, 7.5), as that of the decay never gated does, and
+    what the record lacks after the gate is no part of it. A limit past the
+    gate leaves the record read to the gate, with its tail continued.
+    """
+    x, _, never_gated = gated(45.0)
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message="The sound of the response stops")
+        limited, reference, past, unlimited = (
+            room.decay_time(
+                ir,
+                FS,
+                limits=None,
+                evaluation_range=evaluation_range,
+                integration_limit=limit,
+            )
+            for ir, limit in (
+                (x, -30.0),
+                (never_gated, -30.0),
+                (x, -50.0),
+                (x, None),
+            )
+        )
+    assert limited.truncation_level[0] == -math.inf
+    np.testing.assert_allclose(limited.times, reference.times, rtol=2e-3)
+    assert_same(past, unlimited)
+    assert past.times[0] > 1.003 * limited.times[0]
+
+
+def test_an_open_correlation_window_closes_only_where_a_band_meets_its_noise() -> None:
+    """Two ears of a steady sound are correlated to the end of their records.
+
+    A band of a record with no decay is integrated to its end less its
+    noise, and meets that noise nowhere: the open window of ISO 3382-1:2009,
+    B.4 runs to the last sample, as a closed one that long does, and not to
+    where the analysis stops for the ringing of a reversed filter.
+    """
+    sound = stopped_tone(0.3)
+    left, right = (with_floor(sound, -60.0, seed) for seed in (41, 42))
+    direct = min(_decay.broadband_onset(ear, FS).index for ear in (left, right))
+    end = (left.size - direct) / FS
+    opened, closed = (
+        room.interaural_cross_correlation(left, right, FS, window=(0.0, stop))
+        for stop in (None, end)
+    )
+    np.testing.assert_array_equal(opened.correlation, closed.correlation)
 
 
 def exact_impulses(arrivals: list[tuple[int, float]]) -> np.ndarray:
@@ -3627,6 +3681,66 @@ def test_a_band_cut_where_the_record_sounds_again_ends_at_its_last_rise() -> Non
     """
     inside = np.concatenate([_MEETING_DB, np.full(_MEETING_WINDOW // 2 - 1, 20.0)])
     assert _meets(inside, 100, cut=True) == _MEETING_AT
+
+
+@pytest.mark.parametrize(
+    ("at", "length"),
+    [
+        pytest.param(205, _MEETING_WINDOW, id="at once, for a window"),
+        pytest.param(227, _MEETING_WINDOW // 2 - 1, id="at the cut"),
+    ],
+)
+def test_a_continued_decay_is_not_drawn_through_a_rise_after_its_background(
+    at: int, length: int
+) -> None:
+    """The decay a band still holds is fitted before any rise after its meeting.
+
+    A band falls 60 dB over its noise along one line and meets it, and then
+    rises 30 dB over it, for a window, or for less at the end of what it
+    holds before the later sound, where the record is cut. Its continued
+    decay is that of the band that never rises: 300 dB/s, 69.1 1/s.
+    """
+    fs, resume = 1000.0, 240
+    levels = np.concatenate([np.linspace(60.0, 0.0, 201), np.zeros(200)])
+    risen = levels.copy()
+    risen[at : at + length] = 30.0
+    assert at + length <= resume - _MEETING_WINDOW + 1
+    found, expected = (
+        _decay._continued_decay(
+            _smoothed(band),
+            _MEETING_WINDOW,
+            fs,
+            _MEETING_NOISE,
+            resume=resume,
+            after=200,
+        )
+        for band in (risen, levels)
+    )
+    assert found is not None
+    assert expected is not None
+    np.testing.assert_allclose(found, expected, rtol=1e-12)
+    np.testing.assert_allclose(found[1], 30.0 * math.log(10.0), rtol=1e-3)
+
+
+def test_a_sample_two_later_sounds_share_is_counted_once() -> None:
+    """Two later sounds less than a smoothing window apart overlap.
+
+    Each is the stretch its smoothed windows span, so the samples between
+    two close sounds can lie in both. What a band holds of them is what it
+    holds of the one stretch they cover, its noise and its own decay taken
+    off once too.
+    """
+    increments = np.random.default_rng(8).standard_normal(500) ** 2
+    for continued in ((0.0, math.nan, 0), (0.4, 30.0, 90)):
+        parts, covered, inside = (
+            _decay._later_energy(increments, FS, spans, 0.1, continued=continued)
+            for spans in (
+                ((100, 220), (210, 400)),
+                ((100, 400),),
+                ((100, 400), (210, 300)),
+            )
+        )
+        np.testing.assert_allclose([parts, inside], covered, rtol=1e-12)
 
 
 def plateau_until_it_sounds_again(plateau_db: float) -> np.ndarray:

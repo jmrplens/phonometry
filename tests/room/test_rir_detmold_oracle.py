@@ -206,7 +206,7 @@ def test_the_front_capsule_reads_its_100_hz_band_before_the_images(
     results = []
     for end in (samples.shape[1], int(_WINDOW_S * fs)):
         with warnings.catch_warnings(record=True) as caught:
-            warnings.simplefilter("always")
+            warnings.simplefilter("always", room.RoomAcousticsWarning)
             results.append(
                 room.room_parameters(
                     samples[0, :end],

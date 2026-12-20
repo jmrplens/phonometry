@@ -1199,9 +1199,10 @@ class _Record:
         elif kind == "resounds":
             warn_caller(
                 f"The response sounds again {verdict.time:.3f} s after its "
-                "direct sound, after its decay has met its background or "
-                "digital silence (ISO 3382-1:2009, 5.3.3): the record cannot "
-                "tell whether that later sound belongs to the response. No "
+                "direct sound: after its decay has met its background or "
+                "digital silence (ISO 3382-1:2009, 5.3.3), or more than its "
+                "own reverberation time after the sound before it. The record "
+                "cannot tell whether that sound belongs to the response. No "
                 "decay time is read within 10 dB of the energy it holds; C, D "
                 "and Ts are the record's own integrals, with it, except in a "
                 "band that meets its background before that sound, which is "

@@ -1231,15 +1231,13 @@ def test_a_record_cut_before_its_later_sound_can_read_another_decay_time(
     assert value > 1.3 * cell.before
     dataset, path, _, _ = _SOUND_AGAIN[cell.record]
     samples, fs = rir_records.read_local(dataset, path)
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", room.RoomAcousticsWarning)
-        curve = room.decay_curve(
-            samples if samples.ndim == 1 else samples[0],
-            fs,
-            band=63.0,
-            fraction=3,
-            decay_filtering=cell.decay_filtering,
-        )
+    curve = room.decay_curve(
+        samples if samples.ndim == 1 else samples[0],
+        fs,
+        band=63.0,
+        fraction=3,
+        decay_filtering=cell.decay_filtering,
+    )
     times, levels = np.asarray(curve.times), np.asarray(curve.levels)
     first, last = (int(np.argmax(levels <= level)) for level in (-5.0, -35.0))
     line = np.polyfit(times[first : last + 1], levels[first : last + 1], 1)

@@ -3182,9 +3182,7 @@ def test_a_band_whose_t1_a_later_sound_brought_forward_reads_no_t30(
     assert result.t20_valid[0]
     np.testing.assert_allclose(result.t20[0], t20, rtol=5e-3)
 
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", room.RoomAcousticsWarning)
-        curve = room.decay_curve(x, FS, band=1000.0, fraction=1, **options)
+    curve = room.decay_curve(x, FS, band=1000.0, fraction=1, **options)
     times, levels = np.asarray(curve.times), np.asarray(curve.levels)
     assert times[-1] < 1.3
     first, last = (int(np.argmax(levels <= level)) for level in (-5.0, -35.0))

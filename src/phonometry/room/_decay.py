@@ -124,7 +124,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Literal
+from typing import TYPE_CHECKING, Literal, Self
 
 import numpy as np
 from scipy import fft, optimize, signal
@@ -1444,6 +1444,37 @@ class Verdict:
             return self.stops
         return math.nan
 
+    def with_decay(self, over_noise: float, slope: float) -> Self:
+        """The same reading with the stretch read as the decay.
+
+        :param over_noise: Its :attr:`decay_over_noise`.
+        :param slope: Its :attr:`decay_slope`.
+        """
+        return replace(self, decay_over_noise=over_noise, decay_slope=slope)
+
+    def with_sequel(
+        self,
+        *,
+        spans: tuple[tuple[int, int], ...],
+        resumes: float,
+        lacking: float,
+        stops: float,
+        meeting: float,
+    ) -> Self:
+        """The same reading with what follows the decay, each under its own name."""
+        return replace(
+            self,
+            spans=spans,
+            resumes=resumes,
+            lacking=lacking,
+            stops=stops,
+            meeting=meeting,
+        )
+
+    def cut_before(self, before: Verdict) -> Self:
+        """The same reading with that of the record cut where it sounds again."""
+        return replace(self, before=before)
+
 
 @dataclass(frozen=True)
 class _Part:
@@ -2495,7 +2526,98 @@ def record_verdict(
     cut = x[: onset.index + round(found.resumes * fs)]
     if cut.size <= onset.index + 2:
         return found
-    return replace(found, before=_broadband_verdict(cut, fs, onset, offset))
+    return found.cut_before(_broadband_verdict(cut, fs, onset, offset))
+
+
+@dataclass(frozen=True)
+class _Broadband:
+    """The broadband response of a record, as :func:`record_verdict` reads it.
+
+    :ivar held: The record, its offset taken off.
+    :ivar fs: Sample rate in Hz.
+    :ivar onset: Where the direct sound starts.
+    :ivar background: Whether the record ends in its background
+        (:func:`ends_in_its_background`).
+    :ivar segment: The squared response from the direct sound on, its
+        dropouts filled (:func:`_closed_dropouts`).
+    :ivar smoothed: Its mean over the window that starts at each sample.
+    :ivar window: Samples of the smoothing window.
+    :ivar noise: The background noise of 5.3.3, the mean of the last tenth.
+    :ivar parts: The stretches above that background (:func:`_sound_parts`).
+    :ivar falls: How long each of them falls (:func:`_fall`).
+    :ivar octave: The octave at 1 kHz of the record, filtered when it is
+        first asked for.
+    """
+
+    held: NDArray[np.float64]
+    fs: float
+    onset: Onset
+    background: bool
+    segment: NDArray[np.float64]
+    smoothed: NDArray[np.float64]
+    window: int
+    noise: float
+    parts: list[_Part]
+    falls: list[int]
+    octave: _MidOctave
+
+    def held_fall(self, part: _Part) -> int:
+        """Samples over which a stretch falls after it last holds its level."""
+        return _held_fall(part, self.smoothed, self.noise)
+
+    def rate_kept(self, part: _Part) -> float:
+        """Rate of the fall of a stretch over the rate of its first 5 dB."""
+        return _rate_kept(
+            part, self.smoothed, self.segment, self.window, self.fs, self.noise
+        )
+
+    def line_of(self, part: _Part) -> tuple[float, float] | None:
+        """The 5.3.3 line through a stretch, from its own maximum."""
+        return _decay_line(
+            self.smoothed[: part.stop],
+            self.window,
+            self.fs,
+            self.noise,
+            first=part.peak,
+        )
+
+    def meets_noise(self, part: _Part, line: tuple[float, float]) -> int:
+        """Sample at which the line of a stretch meets the noise, or its end."""
+        slope, intercept = line
+        crossing = math.ceil((_level_db(self.noise) - intercept) / slope * self.fs)
+        return max(part.stop, crossing)
+
+    def is_direct_sound(self, part: _Part, line: tuple[float, float] | None) -> bool:
+        """Whether a stretch with a line is the direct sound of a later decay."""
+        return line is not None and _is_direct_sound(
+            part, line, self.smoothed, self.fs, self.window, self.octave
+        )
+
+    def divided(self, part: _Part) -> tuple[_Part, _Part] | None:
+        """A stretch divided where it rises 10 dB or more over a level it fell to."""
+        return _at_its_rise(
+            part, self.smoothed, self.segment, self.window, self.fs, self.noise
+        )
+
+    def sounds_from(self, sample: int) -> list[_Part]:
+        """The sounds that start at a sample or after it."""
+        return [part for part in self.parts if part.start >= sample and part.sound]
+
+
+@dataclass(frozen=True)
+class _Decay:
+    """A stretch of the broadband response read as a decay.
+
+    :ivar whole: The stretch as the background sets it apart.
+    :ivar part: What is read of it: all of it, or what follows the direct
+        sound it starts with (:func:`_read_decay`).
+    :ivar line: Slope and intercept of the 5.3.3 line through ``part``;
+        ``None`` where it offers none.
+    """
+
+    whole: _Part
+    part: _Part
+    line: tuple[float, float] | None
 
 
 def _broadband_verdict(
@@ -2514,220 +2636,477 @@ def _broadband_verdict(
     background = ends_in_its_background(x, fs, onset)
     end_tail = x[-max(1, round(NOISE_TAIL_FRACTION * (x.size - onset.start))) :]
     if not background and not quantised_noise(x, end_tail):
-        steadiness = _sounds_steadiness(held, fs, onset, silent, window)
-        if steadiness > 0.0:
-            return Verdict(steadiness=steadiness)
-        last = _last_separate_sound(segment, silent, window)
-        if last is not None:
-            return Verdict(spans=((onset.index + last, x.size),), resumes=last / fs)
-    segment = _closed_dropouts(segment, silent, window)
+        apart = _silence_verdict(held, segment, silent, window, fs, onset)
+        if apart is not None:
+            return apart
+    response = _broadband(
+        held,
+        _closed_dropouts(segment, silent, window),
+        window,
+        fs,
+        onset,
+        background=background,
+    )
+    steadiness = _broadband_steadiness(response)
+    if steadiness > 0.0:
+        return Verdict(steadiness=steadiness)
+    return _sounds_verdict(x, response, steadiness)
+
+
+def _silence_verdict(
+    held: NDArray[np.float64],
+    segment: NDArray[np.float64],
+    silent: NDArray[np.bool_],
+    window: int,
+    fs: float,
+    onset: Onset,
+) -> Verdict | None:
+    """What the digital silence between the sounds of a record says of them.
+
+    Sounds that runs of exact zeros a window long or longer set apart are all
+    steady sounds that stop (:func:`_sounds_steadiness`), or the last of them
+    starts 10 dB or more over where the record left off, a later sound
+    (:func:`_last_separate_sound`).
+
+    :param held: The record, its offset taken off.
+    :param segment: The squared response from the direct sound on.
+    :param silent: Where the record from there on is exactly zero.
+    :param window: Samples of the smoothing window.
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    :return: The verdict, or ``None`` where the silence gives none.
+    """
+    steadiness = _sounds_steadiness(held, fs, onset, silent, window)
+    if steadiness > 0.0:
+        return Verdict(steadiness=steadiness)
+    last = _last_separate_sound(segment, silent, window)
+    if last is None:
+        return None
+    return Verdict(spans=((onset.index + last, held.size),), resumes=last / fs)
+
+
+def _broadband(
+    held: NDArray[np.float64],
+    segment: NDArray[np.float64],
+    window: int,
+    fs: float,
+    onset: Onset,
+    *,
+    background: bool,
+) -> _Broadband:
+    """Smooth the squared broadband response and find its stretches (5.3.3)."""
     tail = max(1, round(NOISE_TAIL_FRACTION * segment.size))
     noise = float(np.mean(segment[-tail:]))
     running = np.concatenate((np.cumsum(segment[::-1])[::-1], [0.0]))
     smoothed = (running[:-window] - running[window:]) / window
     parts = _sound_parts(smoothed, segment, window, fs, noise, segment.size - tail)
-    falls = [_fall(part, smoothed, noise) for part in parts]
+    return _Broadband(
+        held=held,
+        fs=fs,
+        onset=onset,
+        background=background,
+        segment=segment,
+        smoothed=smoothed,
+        window=window,
+        noise=noise,
+        parts=parts,
+        falls=[_fall(part, smoothed, noise) for part in parts],
+        octave=_MidOctave(held, fs, onset, window),
+    )
 
-    def rate_kept(part: _Part) -> float:
-        return _rate_kept(part, smoothed, segment, window, fs, noise)
 
-    def between_arrivals(part: _Part) -> bool:
-        sound = segment[_sound_start(part, segment, window) : part.stop]
-        return background and _between_arrivals(sound, noise)
+def _broadband_steadiness(response: _Broadband) -> float:
+    """How much better a steady sound that stops describes a record than a line.
 
-    steadiness = -math.inf
-    buried = _ratio_db(noise * segment.size, float(np.sum(segment)))
-    if not (background and buried > _STEADY_CURVE_CLEAR_DB):
-        steadiness, span = _curve_steadiness(held, fs, onset)
-        if span <= window:
-            # The curve falls its first 10 dB within the window: what keeps
-            # its level before that is one arrival with what leads it, as
-            # the direct sound is, and no sound the window can resolve.
-            steadiness = -math.inf
-        sounding = _after_silence(segment, smoothed, window, 0, span)
-        if steadiness > 0.0 and sounding > 0:
-            steadiness = _steadiness_after_silence(
-                held[onset.index :], fs, segment, smoothed, sounding
+    The :attr:`Verdict.steadiness` of the broadband curve, or of the sound
+    that follows a silence inside its first 10 dB
+    (:func:`_steadiness_after_silence`); ``-inf`` where the question is not
+    asked: of a curve its background holds too much of
+    (:data:`_STEADY_CURVE_CLEAR_DB`), of one that falls 10 dB within the
+    window, and of a train of arrivals that goes on to decay
+    (:func:`_is_decaying_train`).
+    """
+    segment, window = response.segment, response.window
+    buried = _ratio_db(response.noise * segment.size, float(np.sum(segment)))
+    if response.background and buried > _STEADY_CURVE_CLEAR_DB:
+        return -math.inf
+    steadiness, span = _curve_steadiness(response.held, response.fs, response.onset)
+    if span <= window:
+        # The curve falls its first 10 dB within the window: what keeps
+        # its level before that is one arrival with what leads it, as
+        # the direct sound is, and no sound the window can resolve.
+        return -math.inf
+    if steadiness > 0.0:
+        sounding = _after_silence(segment, response.smoothed, window, 0, span)
+        if sounding > 0:
+            return _steadiness_after_silence(
+                response.held[response.onset.index :],
+                response.fs,
+                segment,
+                response.smoothed,
+                sounding,
             )
-        elif (
-            steadiness > 0.0
-            and background
-            and parts
-            and parts[0].start == 0
-            and parts[0].stop + window - 1 >= span
-            and _between_arrivals(segment[:span], noise)
-            and (
-                _held_fall(parts[0], smoothed, noise) > window
-                or _keeps_its_rate(rate_kept(parts[0]))
-            )
-        ):
-            steadiness = -math.inf
-        if steadiness > 0.0:
-            return Verdict(steadiness=steadiness)
+        if _is_decaying_train(response, span):
+            return -math.inf
+    return steadiness
+
+
+def _is_decaying_train(response: _Broadband, span: int) -> bool:
+    """Whether a record starts with separate arrivals that go on to decay.
+
+    A steady sound fills every sample, and a response computed from image
+    sources is at its background most of the time over the first 10 dB of
+    its curve (:func:`_between_arrivals`), never meets that background inside
+    them, and falls for longer than the window after it last stands near its
+    top (:func:`_held_fall`) or keeps its rate (:func:`_rate_kept`).
+
+    :param response: The broadband response.
+    :param span: Samples from the direct sound to the first one 10 dB down
+        its curve.
+    """
+    if not (response.background and response.parts):
+        return False
+    first = response.parts[0]
+    if first.start != 0 or first.stop + response.window - 1 < span:
+        return False
+    if not _between_arrivals(response.segment[:span], response.noise):
+        return False
+    return response.held_fall(first) > response.window or _keeps_its_rate(
+        response.rate_kept(first)
+    )
+
+
+def _sounds_verdict(
+    x: NDArray[np.float64], response: _Broadband, steadiness: float
+) -> Verdict:
+    """What the stretches of a broadband response that is no steady sound say.
+
+    :param x: The record as it was given.
+    :param response: Its broadband response.
+    :param steadiness: What :func:`_broadband_steadiness` read of it.
+    """
+    found = _stretches_verdict(response, steadiness)
+    if found.kind == "arrivals":
+        return found
+    sounds = _decaying_sounds(response)
+    if not sounds:
+        return found
+    decay = _decay_of_the_record(response, sounds)
+    found = found.with_decay(
+        float(response.smoothed[decay.part.peak]) / response.noise,
+        math.nan if decay.line is None else decay.line[0],
+    )
+    if found.kind == "arrivals":
+        return found
+    return _sequel_verdict(
+        found,
+        response,
+        sounds,
+        decay,
+        noise_before=_noise_before(x, response.onset),
+    )
+
+
+def _stretches_verdict(response: _Broadband, steadiness: float) -> Verdict:
+    """What every stretch of a response measures, before one is read as its decay."""
+    parts, falls = response.parts, response.falls
+    noise, window = response.noise, response.window
+    peaks = (float(response.smoothed[part.peak]) / noise for part in parts)
     longest_fall = max(falls, default=-1)
     falling = [part for part, fall in zip(parts, falls, strict=True) if fall >= 0]
-    found = Verdict(
+    rate_kept = math.nan
+    if len(falling) == 1 and longest_fall <= window:
+        rate_kept = response.rate_kept(falling[0])
+    return Verdict(
         steadiness=steadiness,
-        peak_over_noise=max(
-            (float(smoothed[part.peak]) / noise for part in parts), default=0.0
-        ),
+        peak_over_noise=max(peaks, default=0.0),
         longest_fall=longest_fall,
         window=window,
         falling=len(falling),
-        beside_arrivals=_beside_arrivals(segment, smoothed, parts, noise),
-        rate_kept=(
-            rate_kept(falling[0])
-            if len(falling) == 1 and longest_fall <= window
-            else math.nan
+        beside_arrivals=_beside_arrivals(
+            response.segment, response.smoothed, parts, noise
         ),
+        rate_kept=rate_kept,
     )
-    if found.kind == "arrivals":
-        return found
-    sounds = [
+
+
+def _decaying_sounds(response: _Broadband) -> list[_Part]:
+    """The stretches of a response one of which can be its decay.
+
+    Those that are sounds, less, where the record ends in its background,
+    the ones that are at the background most of the time from the start of
+    their sound and fall within the window: a direct sound with the
+    reflections next to it.
+    """
+
+    def between_arrivals(part: _Part) -> bool:
+        begins = _sound_start(part, response.segment, response.window)
+        sound = response.segment[begins : part.stop]
+        return response.background and _between_arrivals(sound, response.noise)
+
+    return [
         part
-        for part, fall in zip(parts, falls, strict=True)
-        if part.sound and not (fall <= window and between_arrivals(part))
+        for part, fall in zip(response.parts, response.falls, strict=True)
+        if part.sound and not (fall <= response.window and between_arrivals(part))
     ]
-    if not sounds:
+
+
+def _read_decay(response: _Broadband, part: _Part) -> _Decay:
+    """A stretch read as a decay, with the direct sound it starts with set aside.
+
+    It is divided where it rises 10 dB or more over a level it has fallen to
+    (:func:`_at_its_rise`), for as long as what follows the rise offers a
+    line and what comes before it is its direct sound.
+    """
+    found = _Decay(part, part, response.line_of(part))
+    while found.line is not None:
+        halves = response.divided(found.part)
+        if halves is None:
+            break
+        head, rest = halves
+        line = response.line_of(rest)
+        if line is None or not response.is_direct_sound(head, response.line_of(head)):
+            break
+        found = _Decay(part, rest, line)
+    return found
+
+
+def _ends_as_direct_sound(response: _Broadband, found: _Decay) -> int | None:
+    """Where a stretch ends that can be the direct sound of a later decay.
+
+    At the end of the stretch where it offers no line and falls for longer
+    than the window after it last stands near its top (:func:`_held_fall`),
+    as a direct sound with a few reflections long after it does, where a
+    train held and stopped falls within the window; where its line meets the
+    noise where it offers one and is a direct sound
+    (:func:`_is_direct_sound`). ``None`` for a stretch that is neither.
+    """
+    if found.line is None:
+        if response.held_fall(found.part) <= response.window:
+            return None
+        return found.part.stop
+    if response.is_direct_sound(found.part, found.line):
+        return response.meets_noise(found.part, found.line)
+    return None
+
+
+def _leads_to(response: _Broadband, sounds: list[_Part], part: _Part) -> _Decay:
+    """The decay a stretch is, or leads to as a direct sound does.
+
+    Where the stretch is the direct sound of a later one
+    (:func:`_ends_as_direct_sound`), the decay is the later sound that holds
+    the most energy among those that start within their own reverberation
+    time of it (:func:`_within_its_time`), asked the same in turn; where none
+    does, the stretch is a sound of its own.
+
+    :param response: The broadband response.
+    :param sounds: Its sounds one of which can be the decay.
+    :param part: The stretch asked.
+    """
+    found = _read_decay(response, part)
+    while True:
+        ends = _ends_as_direct_sound(response, found)
+        if ends is None:
+            return found
+        tails = [
+            _read_decay(response, other) for other in sounds if other.start >= ends
+        ]
+        within = [
+            tail
+            for tail in tails
+            if tail.line is not None
+            and _within_its_time(found.part, tail.part, tail.line[0], response.fs)
+        ]
+        if not within:
+            return found
+        found = max(within, key=lambda tail: tail.whole.excess)
+
+
+def _decay_of_the_record(response: _Broadband, sounds: list[_Part]) -> _Decay:
+    """The stretch a record's decay is read from: the loudest sound or its decay.
+
+    It offers no line where it is itself an arrival with what it rings, after
+    another one that was set aside as its direct sound
+    (:func:`_is_direct_sound`): a direct sound is that of a decay, and
+    arrivals heard one after another through a measuring chain are a train.
+    """
+    found = _leads_to(response, sounds, max(sounds, key=lambda part: part.excess))
+    if not response.is_direct_sound(found.part, found.line):
         return found
-
-    def line_of(part: _Part) -> tuple[float, float] | None:
-        return _decay_line(smoothed[: part.stop], window, fs, noise, first=part.peak)
-
-    def meets_noise(part: _Part, fitted: tuple[float, float]) -> int:
-        slope, intercept = fitted
-        crossing = math.ceil((_level_db(noise) - intercept) / slope * fs)
-        return max(part.stop, crossing)
-
-    octave = _MidOctave(held, fs, onset, window)
-
-    def direct_sound(part: _Part, fitted: tuple[float, float] | None) -> bool:
-        return fitted is not None and _is_direct_sound(
-            part, fitted, smoothed, fs, window, octave
-        )
-
-    def decay_of(part: _Part) -> tuple[_Part, tuple[float, float] | None]:
-        fitted = line_of(part)
-        while fitted is not None:
-            halves = _at_its_rise(part, smoothed, segment, window, fs, noise)
-            if halves is None:
-                break
-            head, rest = halves
-            rest_line = line_of(rest)
-            if rest_line is None or not direct_sound(head, line_of(head)):
-                break
-            part, fitted = rest, rest_line
-        return part, fitted
-
-    def risen_from(part: _Part, top: int) -> list[_Part]:
-        left: list[_Part] = []
-        while True:
-            halves = _at_its_rise(part, smoothed, segment, window, fs, noise)
-            if halves is None or halves[0].stop > top:
-                return left
-            left.append(halves[0])
-            part = halves[1]
-
-    def within_its_time(first: _Part, tail: _Part, fitted: tuple[float, float]) -> bool:
-        return _within_its_time(first, tail, fitted[0], fs)
-
-    def leads_to(
-        part: _Part,
-    ) -> tuple[_Part, _Part, tuple[float, float] | None]:
-        whole = part
-        reached, fitted = decay_of(part)
-        while True:
-            if fitted is None:
-                if _held_fall(reached, smoothed, noise) <= window:
-                    break
-                ends = reached.stop
-            elif direct_sound(reached, fitted):
-                ends = meets_noise(reached, fitted)
-            else:
-                break
-            within = []
-            for other in sounds:
-                if other.start < ends:
-                    continue
-                rest, rest_line = decay_of(other)
-                if rest_line is not None and within_its_time(reached, rest, rest_line):
-                    within.append((other, rest, rest_line))
-            if not within:
-                break
-            whole, reached, fitted = max(within, key=lambda later: later[0].excess)
-        return whole, reached, fitted
-
-    most, decay, line = leads_to(max(sounds, key=lambda part: part.excess))
-    if direct_sound(decay, line) and (
-        decay is not most
-        or any(
-            part.stop <= decay.start and direct_sound(part, line_of(part))
-            for part in sounds
-        )
-    ):
-        line = None
-    found = replace(
-        found,
-        decay_over_noise=float(smoothed[decay.peak]) / noise,
-        decay_slope=math.nan if line is None else line[0],
+    follows_another = found.part is not found.whole or any(
+        part.stop <= found.part.start
+        and response.is_direct_sound(part, response.line_of(part))
+        for part in sounds
     )
-    if found.kind == "arrivals":
-        return found
-    t1 = decay.stop
+    return _Decay(found.whole, found.part, None) if follows_another else found
+
+
+def _sequel_verdict(
+    found: Verdict,
+    response: _Broadband,
+    sounds: list[_Part],
+    decay: _Decay,
+    *,
+    noise_before: bool,
+) -> Verdict:
+    """What follows the decay of a record: later sounds, a stop, or neither.
+
+    :param found: What was read of the record up to its decay.
+    :param response: Its broadband response.
+    :param sounds: Its sounds one of which can be the decay.
+    :param decay: The decay.
+    :param noise_before: Whether the record holds noise before its sound.
+    """
+    t1 = decay.part.stop
+    if decay.line is not None:
+        t1 = response.meets_noise(decay.part, decay.line)
+    later = response.sounds_from(t1)
     lacking, stops = -math.inf, math.nan
-    if line is not None:
-        slope, intercept = line
-        t1 = meets_noise(decay, line)
-        stand = intercept + slope * decay.stop / fs
-        if (
-            background
-            and _fall(decay, smoothed, noise) > window
-            and stand >= _level_db(noise) + TRUST_MARGIN_DB
-            and not any(decay.stop <= part.start < t1 for part in parts)
-            and _holds_nothing(segment[decay.stop : t1], noise)
-        ):
-            rate = -slope * math.log(10.0) / 10.0
-            lost = 10.0 ** (stand / 10.0) / rate
-            total = float(np.sum(segment - noise)) / fs
-            lacking, stops = _ratio_db(lost, total + lost), decay.stop / fs
-    later = [part for part in parts if part.start >= t1 and part.sound]
-    if background and not later:
-        for part in sounds:
-            if part.stop > decay.start or _fall(part, smoothed, noise) <= window:
-                continue
-            if line is None:
-                own, earlier = decay_of(part)
-            else:
-                _, own, earlier = leads_to(part)
-            if earlier is None or (line is not None and own == decay):
-                continue
-            met = meets_noise(own, earlier)
-            if decay.start >= met:
-                later = [other for other in parts if other.start >= met and other.sound]
-                lacking, stops = -math.inf, math.nan
-                break
-    if background and not later and line is not None:
-        before = [part for part in parts if part.stop <= decay.start]
-        for part in reversed([*before, *risen_from(most, decay.peak)]):
-            if not within_its_time(part, decay, line):
-                later = [
-                    other for other in parts if other.start >= part.stop and other.sound
-                ]
-                if part.start >= most.start:
-                    later = [replace(decay, start=part.stop), *later]
-                lacking, stops = -math.inf, math.nan
-                break
-    return replace(
-        found,
+    ahead = None
+    if response.background and not later:
+        ahead = _as_a_later_sound(response, sounds, decay)
+    if ahead is not None:
+        later = ahead
+    else:
+        lacking, stops = _stop_above_background(response, decay, t1)
+    onset, fs = response.onset.index, response.fs
+    return found.with_sequel(
         spans=tuple(
-            (onset.index + part.start, onset.index + part.stop + window - 1)
+            (onset + part.start, onset + part.stop + response.window - 1)
             for part in later
         ),
         resumes=later[0].start / fs if later else math.nan,
         lacking=lacking,
         stops=stops,
-        meeting=t1 / fs if _noise_before(x, onset) else math.nan,
+        meeting=t1 / fs if noise_before else math.nan,
     )
+
+
+def _stop_above_background(
+    response: _Broadband, decay: _Decay, t1: int
+) -> tuple[float, float]:
+    """Where a decay is gated or interrupted over its background, if it is.
+
+    Where the record ends in its background, the decay falls over more than
+    the window, its line still stands 10 dB or more over the noise where the
+    stretch ends, and nothing sounds between that end and ``t1``
+    (:func:`_holds_nothing`), the record stops there.
+
+    :param response: The broadband response.
+    :param decay: The decay.
+    :param t1: Sample at which its line meets the noise.
+    :return: The :attr:`Verdict.lacking` and the :attr:`Verdict.stops` of the
+        record; ``-inf`` and NaN where its decay does not stop.
+    """
+    part, noise, fs = decay.part, response.noise, response.fs
+    fall = _fall(part, response.smoothed, noise)
+    if decay.line is None or not response.background or fall <= response.window:
+        return -math.inf, math.nan
+    slope, intercept = decay.line
+    stand = intercept + slope * part.stop / fs
+    if not (
+        stand >= _level_db(noise) + TRUST_MARGIN_DB
+        and not any(part.stop <= other.start < t1 for other in response.parts)
+        and _holds_nothing(response.segment[part.stop : t1], noise)
+    ):
+        return -math.inf, math.nan
+    rate = -slope * math.log(10.0) / 10.0
+    lost = 10.0 ** (stand / 10.0) / rate
+    total = float(np.sum(response.segment - noise)) / fs
+    return _ratio_db(lost, total + lost), part.stop / fs
+
+
+def _as_a_later_sound(
+    response: _Broadband, sounds: list[_Part], decay: _Decay
+) -> list[_Part] | None:
+    """The later sounds of a record whose decay is itself one of them.
+
+    Asked where the record ends in its background and nothing sounds after
+    the decay: a response followed by a louder sound would otherwise read
+    that sound as the decay and the response as its early part, and the
+    record cannot tell which of the two is the response either way.
+
+    :return: The sounds from the earlier one on; ``None`` where the decay is
+        no later sound.
+    """
+    later = _after_an_earlier_decay(response, sounds, decay)
+    if later or decay.line is None:
+        return later
+    late = _after_its_time(response, decay, decay.line[0])
+    return later if late is None else late
+
+
+def _after_an_earlier_decay(
+    response: _Broadband, sounds: list[_Part], decay: _Decay
+) -> list[_Part] | None:
+    """The sounds after an earlier stretch that met the noise before the decay.
+
+    An earlier stretch that falls for longer than the window has met the
+    noise along its own line, or along that of the decay it leads to as a
+    direct sound does to its reverberation (:func:`_leads_to`), unless it
+    leads to the decay itself.
+
+    :return: The sounds from that meeting on; ``None`` where no earlier
+        stretch met the noise before the decay starts.
+    """
+    begins = decay.part.start
+    falling = [
+        part
+        for part in sounds
+        if part.stop <= begins
+        and _fall(part, response.smoothed, response.noise) > response.window
+    ]
+    for part in falling:
+        if decay.line is None:
+            earlier = _read_decay(response, part)
+        else:
+            earlier = _leads_to(response, sounds, part)
+        if earlier.line is None or earlier.part == decay.part:
+            continue
+        met = response.meets_noise(earlier.part, earlier.line)
+        if begins >= met:
+            return response.sounds_from(met)
+    return None
+
+
+def _after_its_time(
+    response: _Broadband, decay: _Decay, slope: float
+) -> list[_Part] | None:
+    """The sounds after an earlier stretch the decay starts too late to follow.
+
+    The decay is a later sound when it starts later than its own
+    reverberation time after an earlier stretch, an arrival or a sound
+    (:func:`_within_its_time`): no room sends its first reflections that
+    late. What the stretch of the decay holds before it rises
+    (:func:`_risen_from`) is such an earlier stretch too.
+
+    :param response: The broadband response.
+    :param decay: The decay.
+    :param slope: Slope of its 5.3.3 line, in dB per second.
+    :return: The sounds from the last such stretch on, the decay among them;
+        ``None`` where there is none.
+    """
+    before = [part for part in response.parts if part.stop <= decay.part.start]
+    risen = _risen_from(response, decay.whole, decay.part.peak)
+    for part in reversed([*before, *risen]):
+        if _within_its_time(part, decay.part, slope, response.fs):
+            continue
+        later = response.sounds_from(part.stop)
+        if part.start >= decay.whole.start:
+            return [replace(decay.part, start=part.stop), *later]
+        return later
+    return None
+
+
+def _risen_from(response: _Broadband, part: _Part, top: int) -> list[_Part]:
+    """What a stretch holds before each rise of 10 dB or more ahead of ``top``."""
+    left: list[_Part] = []
+    halves = response.divided(part)
+    while halves is not None and halves[0].stop <= top:
+        head, rest = halves
+        left.append(head)
+        halves = response.divided(rest)
+    return left
 
 
 def _noise_before(x: NDArray[np.float64], onset: Onset) -> bool:

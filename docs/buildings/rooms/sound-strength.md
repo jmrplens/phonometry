@@ -119,6 +119,13 @@ of the direct sound of a response could not be told from the background, the
 peak standing less than 35 dB above what precedes it: every integration
 limit is counted from that start.
 
+`onset_time_s` gives the start of the room response, in seconds from its first
+sample, and that start is then neither searched for nor warned about. It does
+not time the free-field reference, which keeps the start found on it. When the
+reference is the record that needs a start, measure its level with
+`sound_pressure_exposure_level(reference, fs, onset_time_s=...)` and pass it as
+`reference_level`: it is the same calculation, with its own start.
+
 ## 2. Three printed routes to the reference
 
 An anechoic room 10 m across is rare, so A.2.1 prints three ways to obtain

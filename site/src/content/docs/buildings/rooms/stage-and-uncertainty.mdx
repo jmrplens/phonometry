@@ -133,7 +133,8 @@ records read within 0.02 dB in the mean of 12 and within 0.8 dB one by one.
 At 250 Hz only 4 of those 12 records let the noise be seen, and their mean
 stays 0.6 dB high. An `AuditoriumWarning` says when the start of the direct
 sound, from which the three windows are counted, could not be told from the
-background.
+background. `onset_time_s` gives that start, in seconds from the first sample of
+the response, and nothing is searched for or warned about.
 
 ## 2. Two integration limits that are in the equations and not in the prose
 

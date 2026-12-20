@@ -108,6 +108,24 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   (`room.DECAY_FILTERINGS` holds the two), and `onset_time_s`, the start of
   the direct sound, for a record where it cannot be found against the
   background.
+- **The auditorium measures take the start of the direct sound.**
+  `sound_pressure_exposure_level`, `sound_strength`,
+  `early_lateral_energy_fraction`, `late_lateral_sound_level`,
+  `interaural_cross_correlation` and `stage_support` take `onset_time_s`, the
+  one start `room_parameters` takes, refused outside the record in the same
+  words; without it the start is found as before and no value moves. It times
+  the response of the hall, and with it the lateral record or both ears,
+  because ISO 3382-1:2009 counts them from one t = 0. The free-field reference
+  keeps the start found on it: `sound_pressure_exposure_level(reference_ir,
+  onset_time_s=...)` passed as `reference_level` gives it another. The
+  `AuditoriumWarning` for a start that cannot be told from the background says
+  which of the two to use, and a start that was given raises none. In the
+  gallery of a measured chapel the authors' software counted J_LF of three
+  positions from an arrival 14 ms to 19 ms after the start the library finds.
+  From that arrival the library reads every third octave from 250 Hz to 5 kHz
+  within one just-noticeable difference of theirs over 8, 28 and 24 degrees of
+  the direction the null of the figure-of-eight points; from its own start no
+  direction does, and the best leave 3, 4 and 3 bands beyond.
 - **The curve the early decay time is fitted on.** `decay_curve` takes
   `quantity`: `"reverberation"`, the curve T20 and T30 come from, or
   `"early_decay"`, the curve of the response windowed from the start of the

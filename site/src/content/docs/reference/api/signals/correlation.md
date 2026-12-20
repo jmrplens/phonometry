@@ -372,7 +372,11 @@ direct sound (a disturbance of 0.11 at sample 10 under a maximum of 1 moves
 it from sample 100 to sample 10). Look at the start of a noisy record
 before trusting it, and where the pre-roll crosses that level give the
 start as `onset_time_s` to [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters),
-[`phonometry.room.decay_time`](/reference/api/rooms/acoustics/#decay_time) or [`phonometry.room.decay_curve`](/reference/api/rooms/acoustics/#decay_curve).
+[`phonometry.room.decay_time`](/reference/api/rooms/acoustics/#decay_time), [`phonometry.room.decay_curve`](/reference/api/rooms/acoustics/#decay_curve) or
+the auditorium measure that counts from it
+([`phonometry.room.sound_strength`](/reference/api/rooms/auditorium/#sound_strength),
+[`phonometry.room.early_lateral_energy_fraction`](/reference/api/rooms/auditorium/#early_lateral_energy_fraction),
+[`phonometry.room.stage_support`](/reference/api/rooms/auditorium/#stage_support) and the others).
 
 Sub-sample accuracy presumes the IR is band-limited below Nyquist;
 the synthetic fractional-delay tests pin the achievable accuracy

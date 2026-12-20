@@ -79,7 +79,23 @@ leaks through the microphone's null out of the numerator.
 microphone aimed as A.2.4 asks has no direct sound to trigger on, so its own
 onset detector lands on the first strong reflection and shifts both
 integration limits by that much. Both functions here take their time zero
-from the response you pass first.
+from the response you pass first, found on it as
+[`room_parameters`](room-acoustics.md) finds it or given as
+`onset_time_s`, and count both records from that one start: they have to share
+a time axis, as two channels of one recording do, or a second pass aligned to
+the first.
+
+Give the start where the first arrival is screened. A balustrade or a pillar
+can leave it more than 20 dB under a later one, and the search, which takes the
+first sample within 20 dB of the maximum, then lands later than the first
+arrival. Give it as well when you compare with values another program counted
+from a start of its own. In the gallery of the
+[St. Nicholas Chapel of Aachen Cathedral](https://doi.org/10.5281/zenodo.20428705),
+the published fractions of three positions are counted from an arrival 14 ms to
+19 ms after the start the library finds. From that arrival the library reads
+all 14 third octaves from 250 Hz to 5 kHz within one just-noticeable
+difference, over 8 to 28 degrees of the direction the null points. From its own
+start no direction does, and three or four bands stay beyond.
 
 **The windows are cut before the filter.** The 5 ms, the 80 ms and the split
 between early and late are taken on the broadband responses, counted from
@@ -135,7 +151,8 @@ products of two pressures, not of powers, and nothing is taken out of it.
 Every window is counted from the start of the direct sound of the
 omnidirectional response, and an `AuditoriumWarning` says when that start
 could not be told from the background, the peak standing less than 35 dB
-above what precedes it.
+above what precedes it. `onset_time_s` then gives it, in seconds from the first
+sample of that response, and nothing is searched for or warned about.
 
 ## 3. Envelopment: the level of what arrives late
 
@@ -277,9 +294,11 @@ from X towards Y, the dipole of the horizontal plane whose null points at it
 is $-\sin\theta\,X + \cos\theta\,Y$, and $\theta$ can be read from the
 direct sound itself, as the direction its first millisecond arrives from,
 read from the products of W with X and Y (the acoustic intensity points the
-other way). The same gains carry over to the levels: FuMa W passed to
-`sound_strength` reads G 3.01 dB low, and N3D dipoles passed to
-`late_lateral_sound_level` read $L_J$ 4.77 dB high, $10 \lg 3$.
+other way). That millisecond is counted from the same start as the windows: the
+one you give as `onset_time_s`, if you give one. The same gains carry over to
+the levels: FuMa W passed to `sound_strength` reads G 3.01 dB low, and N3D
+dipoles passed to `late_lateral_sound_level` read $L_J$ 4.77 dB high,
+$10 \lg 3$.
 
 ```python
 # `np`, `fs` and `room` come from the first block. A FuMa record of a source
@@ -343,3 +362,5 @@ print(as_recorded.energy_fraction.round(4))  # [0.5134]  = 2 x 0.36 sin^2(100) /
   The comparison of the interaural coefficient with the lateral fraction that Annex B's time windows follow.
 - **International Organization for Standardization. (2009).** [*Acoustics — Measurement of room acoustic parameters — Part 1: Performance spaces*](https://www.iso.org/standard/40979.html) (ISO 3382-1:2009).
   A.2.4, A.2.5 and Annex B: the lateral energy measures, the late lateral sound level and the interaural cross correlation coefficient.
+- **Zerwas, M., & Kayku, S. (2026).** [*Room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral*](https://zenodo.org/records/20428705) \[Data set\]. Zenodo. <https://doi.org/10.5281/zenodo.20428705>
+  The B-format responses of the chapel's gallery and the lateral fractions its authors published, read from the start they were counted from and from the one the library finds.

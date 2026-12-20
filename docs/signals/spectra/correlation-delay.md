@@ -351,7 +351,9 @@ read there, before the direct sound: in the response above, a disturbance of
 0.11 at sample 10 moves it from sample 100 to sample 10. Look at the start of a
 noisy record before trusting it, and where the pre-roll crosses that level give
 the start of the direct sound as `onset_time_s` to `room.room_parameters`,
-`room.decay_time` or `room.decay_curve`.
+`room.decay_time`, `room.decay_curve` or the auditorium measure that counts
+from it (`room.sound_strength`, `room.early_lateral_energy_fraction`,
+`room.stage_support` and the others).
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/ir_alignment_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/ir_alignment.svg" alt="A band-limited reference pulse at 5 milliseconds, a measured copy delayed by 7.37 samples drawn dashed and visibly shifted right, and the aligned response drawn dotted lying exactly on top of the reference, with a note reading estimated delay removed 7.36 samples" width="86%"></picture>
 

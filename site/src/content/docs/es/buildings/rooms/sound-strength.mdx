@@ -165,6 +165,13 @@ del sonido directo de una respuesta no se pudo distinguir del fondo, con el
 pico a menos de 35 dB de lo que lo precede: todos los límites de integración
 se cuentan desde ese inicio.
 
+`onset_time_s` da el inicio de la respuesta de la sala, en segundos desde su
+primera muestra, y entonces ese inicio no se busca ni da lugar a ningún aviso.
+No vale para la referencia de campo libre, que conserva el inicio encontrado en
+ella. Cuando es la referencia la que necesita un inicio, mide su nivel con
+`sound_pressure_exposure_level(reference, fs, onset_time_s=...)` y pásalo como
+`reference_level`: es el mismo cálculo, con su propio inicio.
+
 ## 2. Tres rutas impresas hasta la referencia
 
 Una cámara anecoica de 10 m es rara, así que A.2.1 imprime tres maneras de

@@ -43,10 +43,16 @@ energy of the clarity C50/C80 (Equation (A.10)) and of the definition D50
 early part cut from the broadband response and filtered alone, ring-down
 included ("The early and late components of the impulse response are
 filtered separately, and the integration periods [...] are increased to
-include the energy delayed by the filters"). The centre time Ts
-(Equation (A.13)) is the first moment of the early curve. t = 0 is the start
-of the direct sound (A.2.1), and each integral from t = 0 opens 1 ms before
-it, in the background the clause places the start in.
+include the energy delayed by the filters"). t = 0 is the start of the direct
+sound (A.2.1), and each integral from t = 0 opens 1 ms before it, in the
+background the clause places the start in.
+
+**Centre time.** Ts is "the time of the centre of gravity of the squared
+impulse response" (A.2.3, Equation (A.13)), which has no early or late part to
+cut. That of a band is the centre of gravity of its squared response from the
+same start, with the delay of the band filter removed exactly: the half-sum of
+the centres of the band filtered forward and filtered in reverse. A lone
+impulse reads 0 in every band.
 
 **Validity.** A decay time is flagged valid when it could be evaluated, the
 dynamic range is sufficient and the band can resolve it. ISO 3382-1:2009,
@@ -324,7 +330,12 @@ class RoomAcousticsResult(OwnsArrays):
     (ISO 3382-1:2009, A.2.2; ISO 3382-2:2008, Clause 6); ``c50``/``c80``
     are early-to-late indices in dB (Equation (A.10)), ``d50`` the
     definition ratio (Equation (A.11)) and ``ts`` the centre time in
-    seconds (Equation (A.13); the Table A.1 JND is 10 ms).
+    seconds (Equation (A.13); the Table A.1 JND is 10 ms). ``ts`` is the
+    centre of gravity of the squared band response from the start of the
+    direct sound, with no filter delay in it; an analyser that filters
+    forward and times each band from the broadband start reads it longer by
+    the delay of its filter, about 31 ms in the 100 Hz one-third octave and
+    3 ms at 1 kHz for a filter of six poles.
 
     ``dynamic_range`` is the peak-to-noise-floor distance of the squared
     band impulse response in dB. ``edt_valid``, ``t20_valid`` and
@@ -1568,7 +1579,6 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
     (early_50, late_50), (early_80, late_80) = _early_energies(
         record, index, energies, whole=integration.whole or analysis.recorded
     )
-    total = float(energies.energy[0])
     return (
         edt.decay_time,
         t20.decay_time,
@@ -1576,7 +1586,7 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         _clarity(early_50, late_50),
         _clarity(early_80, late_80),
         _definition(early_50, late_50),
-        energies.first_moment / total if total > 0.0 else math.nan,
+        energies.centre_time,
         integration.dynamic_range,
         level,
         analysis.bandwidth,

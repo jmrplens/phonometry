@@ -11,15 +11,17 @@ ratios are then those of the record, in closed form:
   band whose filter g has the autocorrelation r: the window up to 50 ms or
   80 ms holds the first impulse alone and, filtered alone with its ring-down
   (A.3.4), the energy r(0); the rest is the second impulse, a² r(0). So
-  D50 = 1 / (1 + a²) and C50 = C80 = 10 lg(1 / a²) in every band. The energy
-  the band delivers from any sample on is (1 + a²) r(0) + 2 a r(d) up to the
-  first impulse and a² r(0) up to the second, so the centre time is
-  Ts = a² r(0) d / ((1 + a²) r(0) + 2 a r(d)).
+  D50 = 1 / (1 + a²) and C50 = C80 = 10 lg(1 / a²) in every band. The band
+  holds r(0) at the first impulse, a² r(0) at the second and 2 a r(d), the
+  product of their two answers, midway between them, so the centre time is
+  Ts = a d (a r(0) + r(d)) / ((1 + a²) r(0) + 2 a r(d)).
 - **An image-source response** is a train of such impulses. The energy the
   band delivers from each sample on changes only at an arrival, and filtering
-  the record from each arrival on, with its whole ring-down, gives it by brute
-  force: the early and late energy of each limit, and the centre time as the
-  sum of that energy over time (an integration by parts of Equation (A.13)).
+  the record from each arrival on, with its whole ring-down, gives the early
+  and late energy of each limit by brute force. The centre time of Equation
+  (A.13), free of the delay of the filter (A.3.4), is the half-sum of the
+  centres of gravity of the record filtered forward and filtered in reverse:
+  what one pass delays the other advances.
 
 No number here comes from the decay analysis under test: the oracles filter
 with the band filter itself and sum squares.
@@ -107,7 +109,8 @@ def test_two_impulses_split_their_energy_as_the_band_filtered_pair(
         g = _band_impulse(bank, index)
         r0 = float(np.dot(g, g))
         rd = float(np.dot(g[:-lag], g[lag:]))
-        ts = square * r0 * spacing_s / ((1.0 + square) * r0 + 2.0 * amplitude * rd)
+        ts = amplitude * spacing_s * (amplitude * r0 + rd)
+        ts /= (1.0 + square) * r0 + 2.0 * amplitude * rd
         assert result.ts[index] == pytest.approx(ts, abs=1e-8)
         assert result.d50[index] == pytest.approx(1.0 / (1.0 + square), abs=1e-9)
         for clarity in (result.c50[index], result.c80[index]):
@@ -285,6 +288,27 @@ def _energy_from(record: np.ndarray, start: int, g: np.ndarray | None) -> float:
     return float(np.dot(filtered, filtered))
 
 
+def _centre(record: np.ndarray, start: int, onset: int, g: np.ndarray | None) -> float:
+    """Samples from ``onset`` to the centre of gravity of a band, with no delay.
+
+    The record from ``start`` on, filtered forward and in reverse: the half-sum
+    of the two centres.
+    """
+    held = np.zeros_like(record)
+    held[start:] = record[start:]
+
+    def centre(signal: np.ndarray, origin: int) -> float:
+        power = signal * signal
+        times = np.arange(power.size) - origin
+        return float(np.dot(times, power) / np.sum(power))
+
+    if g is None:
+        return centre(held, onset)
+    ahead = centre(np.convolve(held, g), onset)
+    behind = centre(np.convolve(held, g[::-1]), onset + g.size - 1)
+    return 0.5 * (ahead + behind)
+
+
 def _closed_form(record: np.ndarray, g: np.ndarray | None) -> dict[str, float]:
     """C50, C80, D50 and Ts of a train of arrivals, by brute force.
 
@@ -296,7 +320,6 @@ def _closed_form(record: np.ndarray, g: np.ndarray | None) -> dict[str, float]:
     start = max(onset - FS // 1000, 0)
     arrivals = np.flatnonzero(record)
     energies = {int(p): _energy_from(record, int(p), g) for p in arrivals}
-    total = _energy_from(record, start, g)
 
     def energy_at(sample: int) -> float:
         later = arrivals[arrivals >= sample]
@@ -312,10 +335,7 @@ def _closed_form(record: np.ndarray, g: np.ndarray | None) -> dict[str, float]:
         values["c" + name] = 10.0 * math.log10(early / late) if late else math.inf
         if name == "50":
             values["d50"] = early / (early + late)
-    moment = (arrivals[0] - onset) * total
-    for previous, sample in zip(arrivals[:-1], arrivals[1:], strict=True):
-        moment += (sample - previous) * energies[int(sample)]
-    values["ts"] = moment / (FS * total)
+    values["ts"] = _centre(record, start, onset, g) / FS
     return values
 
 

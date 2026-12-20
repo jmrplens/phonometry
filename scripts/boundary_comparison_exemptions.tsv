@@ -168,6 +168,7 @@ psychoacoustics/quality/_tonality_ecma.py	_assemble_tonality	t_time_win > _T_GAT
 psychoacoustics/quality/_tone_audibility.py	_is_distinct	lower < _DISTINCT_EDGE_STEEPNESS	quantity through logs, powers, fits or signal analysis; not decimal-reachable (recorded with the fix)
 psychoacoustics/quality/_tone_audibility.py	_is_distinct	upper < _DISTINCT_EDGE_STEEPNESS	quantity through logs, powers, fits or signal analysis; not decimal-reachable (recorded with the fix)
 psychoacoustics/quality/sharpness.py	_moment	n_total <= 0	a sum of specific loudness, which is never negative, zero only when every band is; the guard keeps an empty pattern from dividing by zero and is no verdict
+room/_decay.py	_centre_time	energy > 0.0	guards a division: a band that holds no energy over its noise has no centre of gravity, and one that holds a hair over it has the centre time its samples give
 room/_decay.py	_decay_line	noise > 0.0	a mean of squared samples, zero only when every sample is; it guards a logarithm
 room/_decay.py	_late_slope	excess > 0.0	selects the samples whose logarithm exists; a sample a hair above the noise drags the rate outside its bounds, where the rate of the whole line stands, as it does when the sample is left out
 room/_decay.py	_level_db	power > 0.0	guards a logarithm: the level of a power that is zero or less is not taken, and a power a hair above zero gives a level no range reaches

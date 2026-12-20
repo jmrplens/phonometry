@@ -123,7 +123,7 @@ def test_an_offset_of_the_background_changes_no_parameter(
     agrees to 3e-6 of itself. Before, with the offset 40 dB down, the
     reversed filter's response to the step at the last sample stood over
     the noise of the last tenth: the 100 Hz one-third octave read Ts 8.38 s
-    where the record without the offset reads 0.030 s, and T20 was NaN in
+    where the record without the offset reads 0.033 s, and T20 was NaN in
     11 of the 21 bands; the broadband response read EDT 16.1 s, flagged
     valid, where it reads 1.00 s.
     """

@@ -110,10 +110,34 @@ increments
    e[m] = x[m] \sum_{u \ge 0} K[u]\, x[m + u], \qquad
    K[0] = r[0],\; K[u] = 2\, r[u]
 
-so one convolution gives the curve for every j. The early decay time, the
-late energy of a clarity index and the centre time are read from it; the
-early energy of a clarity index is the energy of the window itself, cut and
-filtered alone (:func:`window_energy`).
+so one convolution gives the curve for every j. The early decay time and the
+late energy of a clarity index are read from it; the early energy of a
+clarity index is the energy of the window itself, cut and filtered alone
+(:func:`window_energy`).
+
+**The centre time** has no early or late component to window: Equation
+(A.13) is "the time of the centre of gravity of the squared impulse
+response", and the band's is read with no filter delay in it. A.3.4 says why
+there would be one: "Filters create signal delays". With x the record, every
+sample before the integrals from t = 0 set to zero, and r taken on both
+sides,
+
+.. math::
+
+   c[m] = x[m] \sum_{u} r[u]\, x[m + u], \qquad
+   T_s = \frac{\sum t_m\, c[m]}{\sum c[m]}
+
+(:func:`centre_increments`). Two identities hold for any filter. The sum of c
+is :math:`\lVert g * x\rVert^2`, the energy of the band. Its first moment is
+that of the squared band signal filtered with the modulus of the filter's
+response and no phase, which is the half-sum of the first moments of the band
+filtered forward and of the band filtered in reverse: the delay of one pass is
+the advance of the other. An isolated impulse at t = 0 reads 0 in every band,
+and two equal impulses read half their distance, whatever their answers do to
+each other in the filter. The area under the early curve is no such moment:
+it counts every two samples at the time of the first and not midway between
+them, which tells where two arrivals overlap in the filter or the band is
+weak beside its neighbours.
 
 The standards print no worked example of this chain. It is anchored in closed
 form: a damped mode at the centre of a band, a pair of impulses, an
@@ -460,8 +484,11 @@ class EarlyCurve:
     :ivar stop: The truncation point, one past the last sample integrated.
     :ivar onset: Sample of the start of the direct sound.
     :ivar noise_used: Noise power subtracted from each sample.
-    :ivar first_moment: First moment of the energy about the onset, tail
-        included: the numerator of the centre time.
+    :ivar centre_time: Centre of gravity of the squared response of the
+        band, in seconds from the onset, tail included
+        (:func:`centre_increments`). NaN where the band holds no energy
+        over its noise, and in a curve built without the increments it is
+        read from.
     :ivar truncation_level: Level of the tail under the whole energy, in dB;
         ``-inf`` when no tail was added. For a band integrated whole, at
         least the level of its last arrival alone under the whole energy,
@@ -482,7 +509,7 @@ class EarlyCurve:
     stop: int
     onset: int
     noise_used: float
-    first_moment: float
+    centre_time: float
     truncation_level: float
     floor: float = -math.inf
 
@@ -911,6 +938,38 @@ def early_increments(
         return x * x
     ahead = signal.oaconvolve(x, kernel[::-1], mode="full")[kernel.size - 1 :]
     return np.asarray(x * ahead, dtype=np.float64)
+
+
+def centre_increments(
+    x: NDArray[np.float64], kernel: NDArray[np.float64] | None, start: int
+) -> NDArray[np.float64]:
+    r"""Increments the centre time of a band is read from (Equation (A.13)).
+
+    :math:`c[m] = x[m]\,(r \star x)[m]`, with r the autocorrelation of the
+    impulse response g of the band filter, on both sides. Their sum is
+    :math:`\lVert g * x\rVert^2`, the energy of the band. Their first moment
+    is that of the squared band signal filtered with the modulus of the
+    filter's response and no phase, and so the half-sum of the first moments
+    of the band filtered forward and of the band filtered in reverse: no delay
+    of the filter is left in it.
+
+    :param x: The record, cut at its live length, with its background
+        offset taken off (:func:`background_offset`).
+    :param kernel: The band's kernel (:func:`band_kernel`), the one-sided
+        autocorrelation with every lag but zero counted twice; or ``None``
+        for the broadband response, whose increments are its squared samples.
+    :param start: First sample of the integrals from t = 0. What comes before
+        it is set to zero before the filter, so that none of it enters the
+        band.
+    :return: One increment per sample of ``x``, zero before ``start``.
+    """
+    held = x.copy()
+    held[:start] = 0.0
+    if kernel is None:
+        return held * held
+    both = np.concatenate((0.5 * kernel[:0:-1], kernel[:1], 0.5 * kernel[1:]))
+    around = signal.oaconvolve(held, both, mode="same")
+    return np.asarray(held * around, dtype=np.float64)
 
 
 def sum_of_products(a: NDArray[np.float64], b: NDArray[np.float64]) -> float:
@@ -1854,7 +1913,7 @@ def _curve_steadiness(
         origin=onset.start,
     )
     integration = integrate(q, fs, span)
-    curve = early_curve(q, fs, onset, integration)
+    curve = early_curve(q, fs, onset, integration, centre=None)
     times = early_times(curve, fs)
     levels = decay_levels(curve.energy)
     first = int(np.searchsorted(times, 0.0))
@@ -4053,11 +4112,46 @@ def _truncation_level(cut: _Truncation, total: float, *, fitted: bool) -> float:
     return -math.inf if cut.limited else math.inf
 
 
+def _centre_time(
+    centre: NDArray[np.float64] | None,
+    fs: float,
+    onset: Onset,
+    stop: int,
+    *,
+    noise: float = 0.0,
+    tail_energy: float = 0.0,
+    tail_moment: float = 0.0,
+) -> float:
+    """Centre of gravity of the squared response of a band (Equation (A.13)).
+
+    :param centre: The increments of :func:`centre_increments`, one per
+        sample of the record, or ``None`` where no centre time is asked for.
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts, the origin of the time.
+    :param stop: One past the last sample integrated.
+    :param noise: Noise power taken off each sample.
+    :param tail_energy: Energy added past ``stop``.
+    :param tail_moment: First moment of that energy about the onset.
+    :return: The time in seconds; NaN with no increments and where the band
+        holds no energy over its noise.
+    """
+    if centre is None:
+        return _NAN
+    kept = centre[onset.start : stop] - noise
+    energy = float(np.sum(kept)) / fs + tail_energy
+    if not energy > 0.0:
+        return _NAN
+    times = (np.arange(onset.start, stop) - onset.index) / fs
+    return (sum_of_products(times, kept) / fs + tail_moment) / energy
+
+
 def early_curve(
     increments: NDArray[np.float64],
     fs: float,
     onset: Onset,
     integration: Integration,
+    *,
+    centre: NDArray[np.float64] | None,
 ) -> EarlyCurve:
     """Decay curve of a band windowed before filtering, with its tail (A.3.5).
 
@@ -4085,6 +4179,10 @@ def early_curve(
     :param fs: Sample rate in Hz.
     :param onset: Where the direct sound starts.
     :param integration: The backward integral of the same band.
+    :param centre: The increments of the centre time
+        (:func:`centre_increments`), integrated between the same two samples,
+        with the same noise taken off and the same tail added; ``None`` where
+        no centre time is read, which leaves it NaN.
     :return: The curve from the start of the integrals to its truncation.
     """
     n = increments.size
@@ -4109,8 +4207,6 @@ def early_curve(
     if not energy.size:
         energy = np.array([tail_energy])
     total = float(energy[0])
-    times = (np.arange(onset.start, stop) - onset.index) / fs
-    first_moment = sum_of_products(times, kept) / fs + tail_moment
     truncation_level = (
         10.0 * math.log10(tail_energy / total)
         if tail_energy > 0.0 and total > 0.0
@@ -4132,7 +4228,15 @@ def early_curve(
         stop=stop,
         onset=onset.index,
         noise_used=integration.noise_used,
-        first_moment=first_moment,
+        centre_time=_centre_time(
+            centre,
+            fs,
+            onset,
+            stop,
+            noise=integration.noise_used,
+            tail_energy=tail_energy,
+            tail_moment=tail_moment,
+        ),
         truncation_level=truncation_level,
         floor=floor,
     )
@@ -4509,7 +4613,7 @@ def _whole_early_curve(
         stop=curve.stop,
         onset=curve.onset,
         noise_used=curve.noise_used,
-        first_moment=curve.first_moment,
+        centre_time=curve.centre_time,
         truncation_level=max(curve.truncation_level, floor),
     )
 
@@ -4561,24 +4665,24 @@ def _recorded_curve(
     increments: NDArray[np.float64],
     fs: float,
     onset: Onset,
+    *,
+    centre: NDArray[np.float64],
 ) -> EarlyCurve:
     """The early curve of the samples a record holds, with no noise and no tail.
 
     It is :func:`early_curve` of an integral that met no noise and has no
     tail: it runs to the last sample, and nothing is taken out or added.
     """
-    kept = increments[onset.start :]
-    energy = _backward_sum(kept, fs)
+    energy = _backward_sum(increments[onset.start :], fs)
     if not energy.size:
         energy = np.zeros(1)
-    times = (np.arange(onset.start, increments.size) - onset.index) / fs
     return EarlyCurve(
         energy=energy,
         start=onset.start,
         stop=increments.size,
         onset=onset.index,
         noise_used=0.0,
-        first_moment=sum_of_products(times, kept) / fs,
+        centre_time=_centre_time(centre, fs, onset, increments.size),
         truncation_level=-math.inf,
     )
 
@@ -4601,7 +4705,7 @@ def _kept_clear_of_tail(recorded: EarlyCurve, compensated: EarlyCurve) -> EarlyC
         stop=recorded.stop,
         onset=recorded.onset,
         noise_used=recorded.noise_used,
-        first_moment=recorded.first_moment,
+        centre_time=recorded.centre_time,
         truncation_level=level,
     )
 
@@ -4679,9 +4783,12 @@ def analyse_band(
     )
     if integration.whole:
         reading = Verdict()
-    increments = None
+    increments = centre = None
     if early or reading.kind == "resounds":
-        increments = early_increments(record.centred, record.kernel(setup))
+        kernel = record.kernel(setup)
+        increments = early_increments(record.centred, kernel)
+        if early:
+            centre = centre_increments(record.centred, kernel, record.onset.start)
     later = 0.0
     if increments is not None and reading.kind == "resounds":
         later = record.later_energy(increments, integration, reading)
@@ -4690,9 +4797,9 @@ def analyse_band(
             integration, truncation_level=max(integration.truncation_level, held)
         )
     curve = energies = None
-    if early and increments is not None:
+    if increments is not None and centre is not None:
         curve, energies = _early_curves(
-            record, increments, integration, recorded=recorded
+            record, increments, centre, integration, recorded=recorded
         )
         floor = _early_floor(curve, integration, record, reading, later)
         curve = replace(curve, floor=floor)
@@ -4888,6 +4995,7 @@ def _integrated_band(
 def _early_curves(
     record: _BandRecord,
     increments: NDArray[np.float64],
+    centre: NDArray[np.float64],
     integration: Integration,
     *,
     recorded: bool,
@@ -4896,18 +5004,20 @@ def _early_curves(
 
     :param record: The record and the band.
     :param increments: The increments of the early curve.
+    :param centre: The increments of the centre time
+        (:func:`centre_increments`).
     :param integration: The backward integral of the band.
     :param recorded: Whether its energies are those of the samples it holds
         (:attr:`BandDecay.recorded`).
     """
     fs, onset = record.fs, record.onset
-    curve = early_curve(increments, fs, onset, integration)
+    curve = early_curve(increments, fs, onset, integration, centre=centre)
     if integration.whole:
         curve = _whole_early_curve(curve, record.centred, fs, record.bank, record.index)
         return curve, curve
     if not recorded:
         return curve, curve
-    energies = _recorded_curve(increments, fs, onset)
+    energies = _recorded_curve(increments, fs, onset, centre=centre)
     if integration.seen:
         # Truncated at the end of a window the curve falls too soon;
         # the early decay time reads the samples instead, kept as far

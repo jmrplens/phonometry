@@ -3537,12 +3537,12 @@ def corridor(order: int, floor_db: float) -> np.ndarray:
 #: the record without the background.
 CORRIDOR_ECHO_BANDS = {
     "time_reversed": (
-        (8, (17.508, 17.616, 0.98256, 0.01985), (9.691, 9.691, 0.90304, 0.03308)),
-        (9, (35.859, 31.510, 0.99974, 0.01202), (12.190, 12.190, 0.94305, 0.02233)),
+        (8, (17.508, 17.616, 0.98256, 0.01790), (9.691, 9.691, 0.90304, 0.03177)),
+        (9, (35.859, 31.510, 0.99974, 0.01141), (12.190, 12.190, 0.94305, 0.02161)),
     ),
     "forward": (
-        (9, (20.721, 20.490, 0.99160, 0.01294), (12.190, 12.190, 0.94305, 0.02233)),
-        (10, (17.183, 17.163, 0.98123, 0.01849), (13.192, 13.192, 0.95424, 0.02418)),
+        (9, (20.721, 20.490, 0.99160, 0.01246), (12.190, 12.190, 0.94305, 0.02161)),
+        (10, (17.183, 17.163, 0.98123, 0.01857), (13.192, 13.192, 0.95424, 0.02425)),
     ),
 }
 #: One just noticeable difference of C50, C80, D50 and Ts.
@@ -3563,13 +3563,13 @@ def test_a_band_read_up_to_its_t1_leaves_out_a_later_echo_of_its_response(
     one just noticeable difference of the record without the background:
 
     - time-reversed, 315 Hz: C50 17.51 dB, C80 17.62 dB, D50 0.983, Ts
-      19.9 ms, against 9.69 dB, 9.69 dB, 0.903 and 33.1 ms without the
+      17.9 ms, against 9.69 dB, 9.69 dB, 0.903 and 31.8 ms without the
       background (all four beyond);
-    - time-reversed, 400 Hz: 35.86 dB, 31.51 dB, 1.000 and 12.0 ms, against
-      12.19 dB, 12.19 dB, 0.943 and 22.3 ms (all four beyond);
-    - forward, 400 Hz: 20.72 dB, 20.49 dB, 0.992 and 12.9 ms, against the
-      same 12.19 dB, 12.19 dB, 0.943 and 22.3 ms (C50 and C80 beyond);
-    - forward, 500 Hz: 17.18 dB, 17.16 dB, 0.981 and 18.5 ms, against
+    - time-reversed, 400 Hz: 35.86 dB, 31.51 dB, 1.000 and 11.4 ms, against
+      12.19 dB, 12.19 dB, 0.943 and 21.6 ms (all four beyond);
+    - forward, 400 Hz: 20.72 dB, 20.49 dB, 0.992 and 12.5 ms, against the
+      same 12.19 dB, 12.19 dB, 0.943 and 21.6 ms (C50 and C80 beyond);
+    - forward, 500 Hz: 17.18 dB, 17.16 dB, 0.981 and 18.6 ms, against
       13.19 dB, 13.19 dB, 0.954 and 24.2 ms (C50 and C80 beyond).
 
     The analysis before these rules read C50 9.31 dB and 11.30 dB
@@ -4244,7 +4244,7 @@ def test_a_band_that_ends_in_a_sound_of_its_own_keeps_every_sample(
     off every sample, that noise left C50, C80, D50 and Ts NaN there. With
     nothing taken off the octave reads what the same record with its first
     50 ms set to zeros reads, whose end nothing compares with the
-    background: C50 -1.83 dB, C80 0.18 dB, D50 0.396 and Ts 0.966 s. The
+    background: C50 -1.83 dB, C80 0.18 dB, D50 0.396 and Ts 0.967 s. The
     1 kHz octave, which ends in the background, keeps its reading.
     """
     options: dict[str, Any] = {"decay_filtering": decay_filtering}
@@ -4259,14 +4259,14 @@ def test_a_band_that_ends_in_a_sound_of_its_own_keeps_every_sample(
         ("c50", -1.8318, 0.003),
         ("c80", 0.1789, 0.003),
         ("d50", 0.39609, 1e-4),
-        ("ts", 0.966176, 3e-4),
+        ("ts", 0.967206, 3e-4),
     ):
         np.testing.assert_allclose(getattr(result, name)[0], value, atol=tolerance)
         np.testing.assert_allclose(
             getattr(result, name)[0], getattr(zeroed, name)[0], atol=tolerance
         )
     np.testing.assert_allclose(result.c80[3], 3.6761, atol=0.002)
-    np.testing.assert_allclose(result.ts[3], 0.065318, atol=2e-5)
+    np.testing.assert_allclose(result.ts[3], 0.065348, atol=2e-5)
 
 
 def test_the_stage_support_of_a_band_that_ends_in_a_sound_of_its_own() -> None:
@@ -4376,9 +4376,9 @@ def test_a_band_still_decaying_where_the_record_ends_keeps_every_sample(
 
     Its last tenth stands far over what it holds before the direct sound:
     it is the octave's decay, not its background. Taken off every sample,
-    it read EDT 4.376 s, C80 -1.445 dB and Ts 251.0 ms (4.377 s, -1.450 dB
-    and 251.6 ms forward); with nothing taken off the octave reads 4.446 s,
-    -1.524 dB and 259.75 ms, what the record with its first 50 ms set to
+    it read EDT 4.376 s, C80 -1.445 dB and Ts 252.5 ms (4.377 s, -1.450 dB
+    and 253.1 ms forward); with nothing taken off the octave reads 4.446 s,
+    -1.524 dB and 261.27 ms, what the record with its first 50 ms set to
     zeros reads, and its late stage support 10.385 dB for that record's
     10.391 dB.
     """
@@ -4392,7 +4392,7 @@ def test_a_band_still_decaying_where_the_record_ends_keeps_every_sample(
     np.testing.assert_allclose(result.edt[0], alone.edt[0], rtol=1e-3)
     np.testing.assert_allclose(result.c80[0], -1.5237, atol=0.002)
     np.testing.assert_allclose(result.c80[0], alone.c80[0], atol=0.002)
-    np.testing.assert_allclose(result.ts[0], 0.259753, atol=5e-5)
+    np.testing.assert_allclose(result.ts[0], 0.261265, atol=5e-5)
     np.testing.assert_allclose(result.ts[0], alone.ts[0], atol=5e-5)
     support, _ = recorded(room.stage_support, x, FS, limits=(125.0, 1000.0))
     quiet, _ = recorded(room.stage_support, zeroed, FS, limits=(125.0, 1000.0))

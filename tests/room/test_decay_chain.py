@@ -14,11 +14,15 @@ that does not come from the code under test:
   the two bands, the octave's: the one-third octave is inside it with room
   to spare (T20 1.62 % against 5 % at B T = 4, 0.01 % against 0.5 % at 16).
 - **Two impulses**, 1 at the direct sound and 0.5 after 100 ms, split their
-  energy 1 to 0.25 in every band: C80 = C50 = 20 lg 2 dB, D50 = 0.8 and
-  Ts = 20 ms (ISO 3382-1:2009, Equations (A.10), (A.11) and (A.13)).
+  energy 1 to 0.25 in every band: C80 = C50 = 20 lg 2 dB and D50 = 0.8
+  (ISO 3382-1:2009, Equations (A.10) and (A.11)). The centre of gravity of
+  what a band holds of them, Ts of Equation (A.13), follows from the
+  autocorrelation of its filter, and is 20 ms where the two answers of the
+  filter do not overlap.
 - **A decaying tone** has its energy before and after any instant in closed
   form (the integral of ``sin^2(w t + phi) e^(-a t)``), which gives its
-  clarity, its definition and its centre time.
+  clarity and its definition. The centre of gravity of what a band passes of
+  it follows from its spectrum and the modulus of the filter's response.
 - **An exponential decay**, analysed broadband: T20 = T30 = EDT = T,
   ``C_te = 10 lg(e^(13.8155 te / T) - 1)``, ``D50 = 1 - e^(-13.8155 0.05 / T)``
   and ``Ts = T / 13.8155``.
@@ -40,6 +44,7 @@ from signal_contract import assert_same
 from phonometry import room
 from phonometry.filters import OctaveFilterBank
 from phonometry.io import Signal
+from phonometry.room._shared import BandBank
 
 FS = 48000
 #: 6 ln 10: an energy that falls as exp(-A60 t / T) falls 60 dB in T seconds.
@@ -96,6 +101,44 @@ def tone_energy(fc: float, t60: float, phase: float, t: float) -> float:
         )
 
     return antiderivative(t) - antiderivative(0.0)
+
+
+def band_impulse(limits: tuple[float, float], fraction: int) -> np.ndarray:
+    """The impulse response of the one band filter in ``limits``, rung out."""
+    bank = BandBank(FS, limits, fraction)
+    trail = math.ceil(60.0 / float(bank.bandwidths[0]) * FS)
+    return bank.filter(0, np.ones(1), lead=bank.pad(0), trail=trail)
+
+
+def pair_centre_s(g: np.ndarray, lag: int, amplitude: float) -> float:
+    """Centre of gravity of 1 and ``amplitude``, ``lag`` samples later, in a band.
+
+    With r the autocorrelation of the filter g, the pair holds
+    (1 + a²) r(0) + 2 a r(d) in the band: r(0) at the first impulse, a² r(0)
+    at the second, and the product of the two answers midway between them.
+    """
+    r0 = float(np.dot(g, g))
+    rd = float(np.dot(g[:-lag], g[lag:]))
+    a, spacing_s = amplitude, lag / FS
+    moment = a * a * r0 * spacing_s + 2.0 * a * rd * 0.5 * spacing_s
+    return moment / ((1.0 + a * a) * r0 + 2.0 * a * rd)
+
+
+def spectral_centre_s(x: np.ndarray, g: np.ndarray) -> float:
+    """Centre of gravity of the squared response of a band, from the spectra.
+
+    The band signal filtered with the modulus of the filter's response and no
+    phase has the spectrum |H| X, and the first moment of its square is
+    sum |H|² Re(conj(X) D) by Parseval's theorem, with D the transform of
+    n x[n].
+    """
+    size = 2 * (x.size + g.size)
+    spectrum = np.fft.rfft(x, size)
+    moment = np.fft.rfft(np.arange(x.size) * x, size)
+    weight = 2.0 * np.abs(np.fft.rfft(g, size)) ** 2
+    weight[[0, -1]] *= 0.5
+    energy = float(np.sum(weight * np.abs(spectrum) ** 2))
+    return float(np.sum(weight * np.real(np.conj(spectrum) * moment))) / energy / FS
 
 
 def worst_error_percent(values: list[float], truth: float) -> float:
@@ -214,10 +257,10 @@ def test_early_decay_time_of_a_mode(band: Band, product: float, percent: float) 
 @pytest.mark.parametrize(
     ("limits", "fraction", "ts_ms"),
     [
-        ((60.0, 66.0), 1, 0.1),
-        ((120.0, 130.0), 1, 0.1),
-        ((990.0, 1010.0), 1, 0.1),
-        ((99.0, 101.0), 3, 1.0),
+        ((60.0, 66.0), 1, 19.879884),
+        ((120.0, 130.0), 1, 20.010197),
+        ((990.0, 1010.0), 1, 20.000000),
+        ((99.0, 101.0), 3, 21.326018),
     ],
     ids=["63 Hz octave", "125 Hz octave", "1 kHz octave", "100 Hz third"],
 )
@@ -226,15 +269,16 @@ def test_early_decay_time_of_a_mode(band: Band, product: float, percent: float) 
 def test_two_impulses_split_their_energy_exactly(
     limits: tuple[float, float], fraction: int, ts_ms: float, start: int, offset: int
 ) -> None:
-    """1 at the onset and 0.5 after 100 ms: C = 20 lg 2 dB, D50 = 0.8, Ts = 20 ms.
+    """1 at the onset and 0.5 after 100 ms: C = 20 lg 2 dB, D50 = 0.8, and Ts.
 
     The early part is cut from the broadband response and filtered alone, so
     no band filter moves energy across the limit (ISO 3382-1:2009, A.3.4). The
     pair is also placed off the grid the bank decimates the low bands on, and
     1 ms after the record starts, where the 1 ms the integrals open before the
     onset is all the record holds. Measured: 6.0206 dB and 0.80000 in every
-    case; Ts 20.08, 19.99 and 20.00 ms in the octaves and 19.12 ms in the
-    100 Hz third, whose filter rings for longer than the pair is apart.
+    case. Ts is the centre of gravity of what the band holds of the pair
+    (:func:`pair_centre_s`), 20 ms where the two answers of the filter do not
+    overlap and 21.33 ms in the 100 Hz third, where they do: exact to 1e-14 s.
     """
     ir = np.zeros(round(1.5 * FS))
     ir[start + offset] = 1.0
@@ -244,21 +288,72 @@ def test_two_impulses_split_their_energy_exactly(
     assert result.c80[0] == pytest.approx(exact, abs=1e-3)
     assert result.c50[0] == pytest.approx(exact, abs=1e-3)
     assert result.d50[0] == pytest.approx(0.8, abs=1e-4)
-    assert result.ts[0] == pytest.approx(0.020, abs=ts_ms * 1e-3)
+    exact_ts = pair_centre_s(band_impulse(limits, fraction), round(0.1 * FS), 0.5)
+    assert exact_ts == pytest.approx(ts_ms * 1e-3, abs=1e-9)
+    assert result.ts[0] == pytest.approx(exact_ts, abs=1e-9)
     # Two impulses are no decay: there is no line to fit, so no decay time.
     assert np.isnan(result.t20[0])
     assert np.isnan(result.t30[0])
     assert not bool(result.edt_valid[0])
 
 
+@pytest.mark.parametrize("band", BANDS, ids=BAND_IDS)
+@pytest.mark.parametrize("sign", [1.0, -1.0], ids=["alike", "opposed"])
 @pytest.mark.parametrize(
-    ("band", "t60", "c80_db", "c50_db", "d50"),
-    [(OCTAVE_125, 0.3, 0.05, 0.12, 0.003), (THIRD_100, 2.0, 0.5, 1.0, 0.05)],
+    "spacing_ms", [1.0, 2.0, 3.0, 4.0, 5.0, 8.0, 10.0, 15.0, 20.0, 40.0]
+)
+def test_two_equal_impulses_read_half_their_distance(
+    spacing_ms: float, sign: float, band: Band
+) -> None:
+    """Ts of two equal impulses d apart is d / 2 in every band, of either sign.
+
+    Their squared response is symmetrical about the middle whatever their two
+    answers do to each other in the filter, so its centre of gravity (ISO
+    3382-1:2009, Equation (A.13)) is there: within 1e-16 s. Read as the area
+    under the curve of the response windowed before the filter, as 4.1.0 read
+    it, the 100 Hz third gave 103.6 ms at 5 ms apart and 36.9 ms at 15 ms, and
+    the 125 Hz octave 8.6 ms at 4 ms, where the two answers nearly cancel and
+    the energy that area is divided by is small.
+    """
+    fraction, limits, _, _ = band
+    lag = round(spacing_ms * 1e-3 * FS)
+    ir = np.zeros(round(1.5 * FS))
+    ir[2400] = 1.0
+    ir[2400 + lag] = sign
+    result = room.room_parameters(ir, FS, limits=limits, fraction=fraction)
+    assert result.ts[0] == pytest.approx(0.5 * lag / FS, abs=1e-9)
+
+
+@pytest.mark.parametrize("fraction", [1, 3], ids=["octaves", "one-third octaves"])
+def test_a_lone_impulse_has_its_centre_at_its_own_instant(fraction: int) -> None:
+    """Ts of one impulse is 0 in every band: no delay of a filter is left in it.
+
+    "Filters create signal delays" (ISO 3382-1:2009, A.3.4), and the 100 Hz
+    third delays the centre of an impulse by 64 ms.
+    """
+    ir = np.zeros(round(1.5 * FS))
+    ir[2400] = 1.0
+    result = room.room_parameters(ir, FS, limits=(50.0, 10000.0), fraction=fraction)
+    np.testing.assert_allclose(result.ts, 0.0, atol=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("band", "t60", "c80_db", "c50_db", "d50", "later_ms"),
+    [
+        (OCTAVE_125, 0.3, 0.05, 0.12, 0.003, 1.3),
+        (THIRD_100, 2.0, 0.5, 1.0, 0.05, 4.7),
+    ],
     ids=BAND_IDS,
 )
 @pytest.mark.parametrize("phase", [0.0, np.pi / 4, np.pi / 2])
 def test_a_decaying_tone_against_its_own_energy_split(
-    band: Band, t60: float, c80_db: float, c50_db: float, d50: float, phase: float
+    band: Band,
+    t60: float,
+    c80_db: float,
+    c50_db: float,
+    d50: float,
+    later_ms: float,
+    phase: float,
 ) -> None:
     """C80, C50, D50 and Ts of a tone at the band centre, in closed form.
 
@@ -267,8 +362,10 @@ def test_a_decaying_tone_against_its_own_energy_split(
     late. The early part of a tone cut at 50 ms or 80 ms is wider than the
     tone, and a filter as narrow as the 100 Hz third passes less of it, which
     is the deviation measured: C80 -0.013 dB and C50 -0.054 dB in the octave,
-    -0.34 dB and -0.74 dB in the third (D50 -0.034). The centre time is the
-    first moment of the whole response and is exact (0.0005 ms).
+    -0.34 dB and -0.74 dB in the third (D50 -0.034). The centre time is that
+    of what the band passes of the tone, exact to 1e-4 ms. It lies after the
+    centre of the unfiltered tone for the same reason: the band passes less of
+    the onset, 1.21 ms later in the octave and 4.57 ms in the third.
     """
     fraction, limits, fc, _ = band
     ir = damped_mode(fc, t60, phase, seconds=4.0 * t60)
@@ -288,9 +385,10 @@ def test_a_decaying_tone_against_its_own_energy_split(
     )
     t = np.arange(round(8.0 * t60 * FS)) / FS
     power = (np.sin(2.0 * np.pi * fc * t + phase) * np.exp(-0.5 * A60 * t / t60)) ** 2
-    assert result.ts[0] == pytest.approx(
-        float(np.sum(t * power) / np.sum(power)), abs=1e-5
-    )
+    held = spectral_centre_s(ir[round(0.05 * FS) :], band_impulse(limits, fraction))
+    assert result.ts[0] == pytest.approx(held, abs=1e-6)
+    later = 1000.0 * (result.ts[0] - float(np.sum(t * power) / np.sum(power)))
+    assert 0.0 < later < later_ms
 
 
 @pytest.mark.parametrize("t60", [1.0, 0.3])

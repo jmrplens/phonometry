@@ -19,7 +19,7 @@ file, the attribution, the terms and how to get the full set.
 | `stnicholas/` | true oracle | 11.7 MB | EDT, T20, T30, C50, C80, D50, Ts, LF, LFC, ξ and STI of seven positions from all three sources against the authors' IRIS values, two T30 defects of the library held as strict expected failures (`tests/room/test_rir_stnicholas_oracle.py`, `tests/speech/test_sti_stnicholas_rir_oracle.py`) |
 | `bras/` | true oracle + regression | 14.0 MB | EDT, T20, C80 and D50 of the seminar room CR2 and the auditorium CR4 against the benchmark's evaluation (`tests/room/test_rir_bras_oracle.py`); two hazards of the coupled rooms CR1 |
 | `ace/` | true oracle | 2.0 MB | T20 and T30 of fourteen responses of seven rooms against the authors' values (`tests/room/test_rir_ace_oracle.py`) |
-| `detmold/` | true oracle + regression + consistency | 7.5 MB | T20 and T30 of a stage position, six capsules, against the depositors' values, and the bands the sweep's images cost (`tests/room/test_rir_detmold_oracle.py`); strength, lateral fractions and IACC of another, frozen; IACC and lateral consistency |
+| `detmold/` | true oracle + regression + consistency | 7.5 MB | T20 and T30 of a stage position, six capsules, against the depositors' values, the C80 and Ts of their sheet reproduced and accounted for, and the bands the sweep's images cost (`tests/room/test_rir_detmold_oracle.py`); strength, lateral fractions and IACC of another, frozen; IACC and lateral consistency |
 | `churchir/` | regression | 0.7 MB | a long decay with a constant offset, frozen |
 | `air/` | consistency + regression | 0.5 MB | one position measured with an MLS and a sweep, held to each other |
 | `openair/` | consistency + regression | 11.0 MB | Theatre@41's sweep deconvolved and held to the authors' response; three faded or noisy decays |
@@ -91,6 +91,16 @@ tests/data/rir/make_snapshots.py`, only by the pull request that moves it on
 purpose, and that pull request names in the CHANGELOG each record and
 quantity that moved, from what to what, and why the new value is the right
 one. A value that moves without that is a regression.
+
+Snapshots of Ts that have moved by more than one just noticeable difference
+(10 ms), when the centre time became the centre of gravity of its band:
+
+- `churchir/SL_MC_OMNI_1`, 100 Hz from 245.1 ms to 200.1 ms and 125 Hz from
+  312.8 ms to 282.5 ms, held against an independent filter in
+  `tests/room/test_rir_consistency.py`;
+- `bras/CR1 door 1 orientation 04`, 100 Hz from 444.9 ms to 431.8 ms, where
+  a sixth-order Butterworth filter of SciPy run forward and in reverse reads
+  430.4 ms in the mean of the two.
 
 ## Getting the full set
 

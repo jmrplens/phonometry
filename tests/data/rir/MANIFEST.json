@@ -17,8 +17,8 @@
   "file": "README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 8050,
-  "sha256": "9fa4109924c4d41693e1f74216a9118e026bb86688a896ac8a1fae4fd02fc3d7"
+  "bytes": 8626,
+  "sha256": "354d6f7b94284940ff5e0e7d0efb0115b10d1cce658ce2efa98ea23850161b80"
  },
  {
   "file": "ace/LICENSE.md",
@@ -537,8 +537,8 @@
   "file": "churchir/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 3105,
-  "sha256": "d3a416c88d0f9e002c8e1004a97ce1a41d58be56f31341ac205e23ebd7c79351"
+  "bytes": 3198,
+  "sha256": "558e736fad150dce54cce3c655cea6eb968396e0938446e03e55d30385745999"
  },
  {
   "file": "churchir/SL_MC_OMNI_1.wav",
@@ -848,8 +848,8 @@
   "file": "snapshots.json",
   "kind": "snapshot",
   "licence": "MIT",
-  "bytes": 61709,
-  "sha256": "ec5b728411c43c9b61737199f723708101ea0bdad14818b7e071a7d1fbcb87c8"
+  "bytes": 61725,
+  "sha256": "6c9b4ffcb9024709312a3abc2ace45a4a997c71c4c809f2d1d5e6e3881510189"
  },
  {
   "file": "stnicholas/LICENSE.txt",

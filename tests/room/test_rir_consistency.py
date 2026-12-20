@@ -29,6 +29,11 @@ so none of these checks goes to the conformance report.
   under the early one from 500 Hz up, as the late field is the more diffuse.
   The lateral fractions from a true figure-of-eight microphone (not a
   B-format channel) stay in the unit interval.
+- **ChurchIR, weak bands beside strong ones.** The 100 Hz third of its
+  omnidirectional response lies 28 dB under the 400 Hz third. The centre time
+  of each third octave from 100 to 400 Hz is that of a band filtered forward
+  and in reverse by a filter that is not the library's, the half-sum of the
+  two centres, in which the delay of one pass is the advance of the other.
 - **The shape of a decay.** Where the library marks both T20 and T30 valid
   on a record of one slope, T30 is at most 1.5 times T20, a curvature of 50 %
   where ISO 3382-2:2008, B.3 already calls 10 % suspect. Terry's Factory
@@ -52,6 +57,7 @@ from typing import Literal
 import numpy as np
 import pytest
 import rir_records
+from scipy import signal
 
 from phonometry import room
 
@@ -250,3 +256,66 @@ def test_t30_stays_within_half_again_t20_in_terrys_warehouse() -> None:
     relative = "openair/terrys-factory-warehouse/terrys_warehouse_omni.wav"
     for band, ratio in _ratios(relative, 0):
         assert ratio <= _MOST_T30_OVER_T20, (band, ratio)
+
+
+#: The response of ChurchIR, and the centre times the two filterings read in
+#: its third octaves from 100 to 400 Hz, ms.
+_CHURCH = "churchir/SL_MC_OMNI_1.wav"
+_CHURCH_TS_MS = (200.1, 282.5, 257.0, 396.4, 330.1, 237.4, 157.2)
+
+
+def _centre_both_ways(
+    response: np.ndarray, origin: int, fs: float, centre: float
+) -> tuple[float, float]:
+    """The centre time of a band with no delay, ms, and its energy.
+
+    A Butterworth one-third octave of twelve poles, run forward over the
+    response between zeros and in reverse, the mean of the last tenth taken off
+    its samples in each: the half-sum of the two centres of gravity.
+    """
+    edges = [centre * 10.0**-0.05, centre * 10.0**0.05]
+    sections = signal.butter(6, edges, "bandpass", fs=fs, output="sos")
+    n, pad = response.size, int(3.0 * fs)
+    padded = np.pad(response, pad)
+    times = np.arange(padded.size) - pad - origin
+    recorded = times[pad : pad + n]
+    centres, energies = [], []
+    for band in (
+        signal.sosfilt(sections, padded),
+        signal.sosfilt(sections, padded[::-1])[::-1],
+    ):
+        power = band * band
+        noise = float(np.mean(power[pad + n - n // 10 : pad + n]))
+        energy = float(np.sum(power)) - noise * n
+        moment = float(np.dot(times, power)) - noise * float(np.sum(recorded))
+        centres.append(1e3 * moment / energy / fs)
+        energies.append(energy)
+    return 0.5 * (centres[0] + centres[1]), energies[0]
+
+
+def test_the_centre_time_of_a_weak_band_beside_a_strong_one_is_its_own() -> None:
+    """Ts of ChurchIR's third octaves from 100 to 400 Hz, within 2 ms.
+
+    Against the half-sum of the centres of each band filtered forward and in
+    reverse (:func:`_centre_both_ways`), with the response cut 1 ms before its
+    onset; measured, 1.0 ms at most. The 100 Hz third lies 28 dB under the
+    400 Hz third. Read as the area under the curve of the response windowed
+    before the filter, as 4.1.0 read it, it gave 245.1 ms where the band holds
+    199.1 ms, and the 125 Hz third 312.8 ms where it holds 282.3 ms: every
+    sample that curve leaves out cuts the strong bands open, and what that
+    puts in a weak one is not small beside what the band holds.
+    """
+    samples, fs = rir_records.read(_CHURCH)
+    ir = samples if samples.ndim == 1 else samples[0]
+    result, _ = rir_records.room_measured(ir, fs)
+    power = ir * ir
+    onset = int(np.flatnonzero(power >= 0.01 * np.max(power))[0])
+    start = onset - int(0.001 * fs)
+    energies = []
+    for band, stated in enumerate(_CHURCH_TS_MS):
+        centre = float(result.frequencies[band])
+        independent, energy = _centre_both_ways(ir[start:], onset - start, fs, centre)
+        energies.append(energy)
+        assert 1e3 * result.ts[band] == pytest.approx(stated, abs=0.1), centre
+        assert 1e3 * result.ts[band] == pytest.approx(independent, abs=2.0), centre
+    assert 10.0 * math.log10(energies[-1] / energies[0]) == pytest.approx(28.0, abs=0.5)

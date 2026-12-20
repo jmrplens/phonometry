@@ -1100,7 +1100,7 @@ def _background_after_decay(
         if not np.count_nonzero(tenth):
             break
         following = float(np.mean(tenth))
-        if not following < level:
+        if math.isnan(following) or following >= level:
             break
         level = following
     if settled(_ratio_db(level, noise)) <= -TRUST_MARGIN_DB:
@@ -1518,7 +1518,7 @@ def _sound_parts(
     energy it holds is what a decay time keeps clear of
     (:func:`analyse_band`).
     """
-    if not noise > 0.0 or end <= 0:
+    if math.isnan(noise) or noise <= 0.0 or end <= 0:
         return []
     head = smoothed[:end]
     above = head > noise
@@ -2156,7 +2156,7 @@ class _MidOctave:
             return None
         tail = max(1, round(NOISE_TAIL_FRACTION * segment.size))
         noise = float(np.mean(segment[-tail:]))
-        if not noise > 0.0:
+        if math.isnan(noise) or noise <= 0.0:
             return None
         running = np.concatenate((np.cumsum(segment[::-1])[::-1], [0.0]))
         return segment, (running[:-window] - running[window:]) / window, noise

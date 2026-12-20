@@ -21,8 +21,9 @@ What a rebuild does, recording by recording:
 1. checks the SHA-256 of the source file against the digest pinned in the
    folder's ``make_extract.py``, so a different download is refused instead of
    used;
-2. copies it byte for byte (``copy``), or takes whole channels out of its
-   ``data`` chunk at the byte level (``extract``): no sample is decoded,
+2. copies it byte for byte (``copy``), or takes channels out of its ``data``
+   chunk at the byte level (``extract``), whole or their first samples, as
+   many as the folder's ``make_extract.py`` says: no sample is decoded,
    rescaled or rounded, so an extract of a float or 24-bit record is
    bit-exact, written in a minimal ``fmt `` (+ ``fact``) + ``data`` RIFF;
 3. writes the folder's transcribed tables (``expected.json``), each value
@@ -114,9 +115,11 @@ class Recording:
     :param file: path of the committed file inside the collection's folder.
     :param source: path of the deposit's file inside ``tests/data-local/<directory>``.
     :param source_sha256: the SHA-256 of that file, as downloaded.
-    :param kind: ``"copy"`` (byte-identical) or ``"extract"`` (whole channels).
+    :param kind: ``"copy"`` (byte-identical) or ``"extract"`` (channels).
     :param licence: one of :data:`LICENCES`.
     :param channels: the channels an extract keeps, counted from 0.
+    :param frames: the samples of each channel an extract keeps, from the
+        first; ``None`` keeps all of them.
     :param tier: the OpenAIR tier of the space: ``"A"`` (CC BY 4.0 since its
         first capture) or ``"B"`` (relicensed to CC BY 4.0 from CC BY-SA 3.0,
         committed as whole copies only).
@@ -128,6 +131,7 @@ class Recording:
     kind: str
     licence: str
     channels: tuple[int, ...] | None = None
+    frames: int | None = None
     tier: str | None = None
 
 
@@ -215,8 +219,13 @@ def riff_chunks(blob: bytes) -> dict[bytes, bytes]:
     return chunks
 
 
-def extract_channels(blob: bytes, keep: Sequence[int]) -> bytes:
-    """Whole channels of a PCM or IEEE float WAV, bit-exact, in a minimal RIFF."""
+def extract_channels(
+    blob: bytes, keep: Sequence[int], first: int | None = None
+) -> bytes:
+    """Channels of a PCM or IEEE float WAV, bit-exact, in a minimal RIFF.
+
+    Whole, or their ``first`` samples; a record that holds fewer is refused.
+    """
     chunks = riff_chunks(blob)
     fmt = chunks[b"fmt "]
     tag, channels, rate, _, align, bits = struct.unpack("<HHIIHH", fmt[:16])
@@ -231,6 +240,11 @@ def extract_channels(blob: bytes, keep: Sequence[int]) -> bytes:
     width = align // channels
     data = memoryview(chunks[b"data"])
     frames = len(data) // align
+    if first is not None:
+        if not 0 < first <= frames:
+            msg = f"{first} samples asked of a file of {frames}"
+            raise ValueError(msg)
+        frames = first
     out = bytearray(frames * width * len(keep))
     for frame in range(frames):  # byte slicing: nothing is decoded
         base = frame * align
@@ -342,7 +356,7 @@ def build(collection: Collection, source: pathlib.Path) -> dict[str, bytes]:
             msg = f"{rec.file}: {rec.licence} (tier {rec.tier}) allows byte copies only"
             raise SystemExit(msg)
         else:
-            files[rec.file] = extract_channels(blob, rec.channels or ())
+            files[rec.file] = extract_channels(blob, rec.channels or (), rec.frames)
     for name, writer in collection.written.items():
         files[name] = writer(source)
     return files

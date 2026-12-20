@@ -98,6 +98,9 @@ LOCAL_LICENCES = {
     "LicenseRef-OpenAIR-not-redistributed": (
         "OpenAIR spaces whose licence was noncommercial, is in doubt or is not stated"
     ),
+    "LicenseRef-AIJ-all-rights-reserved": (
+        "copyright Architectural Institute of Japan, all rights reserved"
+    ),
 }
 
 #: The licences under which only byte-identical copies are committed.

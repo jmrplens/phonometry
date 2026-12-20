@@ -164,6 +164,17 @@ RESPONSES[
     "r26_3rd_configuration.wav"
 ] = (oracle_data.RIR_OPENAIR_LOCAL, ())
 
+#: The local-only sets whose authors printed values for each response, read
+#: against them in ``test_rir_pori_oracle`` and ``test_rir_aij_benchmark``.
+_HELD_TO_PUBLISHED_VALUES = {
+    dataset.key
+    for dataset in (
+        oracle_data.RIR_PORI,
+        oracle_data.RIR_PORI_EXTRA,
+        oracle_data.RIR_AIJ,
+    )
+}
+
 #: Where T30 exceeds 1.5 T20 with both valid, measured on main, with the
 #: ratio; each is held to an outer bound of 1.2 times that. The MIT records
 #: are left out of this check: kept for their hazards, most are short records
@@ -196,7 +207,7 @@ def test_every_pinned_response_is_checked() -> None:
     pinned = {
         path
         for dataset in oracle_data.RIR_LOCAL_ONLY
-        if not dataset.key.startswith("rir/pori")
+        if dataset.key not in _HELD_TO_PUBLISHED_VALUES
         for path in dataset.markers
         if not path.endswith(".xlsx")
     }

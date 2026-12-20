@@ -31,12 +31,15 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   one-third-octave bands of a measured chapel with a 4 s decay.
 - C50, C80 and D50: higher at low frequencies, by 1.5 dB (C50) and 0.95 dB
   (C80) in the 100 Hz one-third-octave band of that chapel, and by about 9 dB
-  (C80) in the same band of decaying noise with T = 0.3 s, which read 9.0 dB
-  low in the mean of 400 records taken in decibels and now reads 0.05 dB low,
-  within the 0.25 dB standard error of that mean; one record scatters by
-  about 5 dB in both versions.
+  (C80) in the same band of decaying noise with T = 0.3 s, which read 9.1 dB
+  low in the mean of 10 000 records taken in decibels and now reads 0.06 dB
+  low, with a standard error of 0.05 dB; one record scatters by about 5 dB in
+  both versions.
 - Ts: shorter by the delay of the band filter, 28 ms in the 100 Hz
   one-third-octave band of the chapel, 16 ms at 250 Hz and 4 ms at 1 kHz.
+  Decaying noise with T = 1 s reads it 6 ms long in the 100 Hz one-third
+  octave and 4 ms long in the 63 Hz octave, in the mean of 10 000 records,
+  where it read 35 ms and 19 ms long.
 - `stage_support`: on synthetic platform responses ST_Early falls by 1.3 dB in
   the 250 Hz octave band and by 8.8 dB at 125 Hz, to within 1 dB of the closed
   form. `late_lateral_sound_level` falls by 1.2 dB at 63 Hz and 0.4 dB at
@@ -280,20 +283,24 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   of the squared response filtered with the modulus of the filter's response
   and no phase, over its energy, counted from the start of the direct sound:
   the mean of the centres the filter gives run forward and run backward, with
-  none of its delay. 4.1.0 read it on the filtered band, with the delay in it.
-  Two equal impulses read half the distance between them in every band, and a
-  single one 0 ms. Reading it as the area under the early curve, which is the
-  same integral only where the band has no energy before its start, gave
-  103.6 ms for two impulses 5 ms apart in the 100 Hz one-third octave, where
-  it now gives 2.5 ms, and 36.9 ms for 15 ms, where it gives 7.5 ms; and it
-  counted the skirt of a strong neighbour in a weak band: the 100 Hz and
-  125 Hz one-third octaves of a ChurchIR response (`SL_MC_OMNI_1`), the first
-  28 dB under its 400 Hz one, read 245.1 ms and 312.8 ms and now read 200.1 ms
-  and 282.5 ms, within 1 ms of an independent sixth-order Butterworth filter
-  run both ways. Only Ts moves. Ten regression records of
-  `tests/data/rir/snapshots.json` move for it, each in its 100 Hz one-third
-  octave unless another is named, and by less in the rest:
-  `churchir/SL_MC_OMNI_1` as above; `bras/CR1 door 1 orientation 04` from
+  none of its delay. Two equal impulses read half the distance between them in
+  every band, and a single one 0 ms. 4.1.0 read it on the filtered band, with
+  the delay in it: two equal impulses 5 ms and 15 ms apart read 59.2 ms and
+  59.8 ms in the 100 Hz one-third octave and now read 2.5 ms and 7.5 ms, and
+  the 100 Hz and 125 Hz one-third octaves of a ChurchIR response
+  (`SL_MC_OMNI_1`), the first 28 dB under its 400 Hz one, read 243.9 ms and
+  311.7 ms and now read 200.1 ms and 282.5 ms, within 1 ms of an independent
+  sixth-order Butterworth filter run both ways. A weak band whose arrivals
+  nearly cancel can have its centre of gravity before the direct sound, and
+  reads a negative Ts. The area under the early curve, from which EDT and the
+  late energy of C50 and C80 are read, is not that centre of gravity: it
+  counts every two samples at the time of the first and not midway between
+  them, and gives 103.6 ms and 36.9 ms for those impulses and 245.1 ms and
+  312.8 ms for those bands. Ten regression records of
+  `tests/data/rir/snapshots.json` were frozen with that area, and Ts alone
+  moves in them, each in its 100 Hz one-third octave unless another is named,
+  and by less in the rest: `churchir/SL_MC_OMNI_1` from the 245.1 ms and
+  312.8 ms above; `bras/CR1 door 1 orientation 04` from
   444.9 ms to 431.8 ms, where the independent filter reads 430.4 ms;
   `bras/CR1 door 3 orientation 02` from 226.0 ms to 219.1 ms;
   `openair/creswell crags pinhole` from 23.4 ms to 15.6 ms at 125 Hz;
@@ -304,7 +311,12 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   from 57.9 ms to 59.4 ms at 200 Hz. Against the IRIS values of the St.
   Nicholas Chapel, whose filter of six poles leaves its delay in, the gap is
   now accounted for within one just noticeable difference in all 1104 bands of
-  the 46 positions, held in `tests/room/test_rir_stnicholas_oracle.py`.
+  the 46 positions. With nothing added for that delay, 738 of them lie within
+  one, where the area under the early curve put 753: 20 leave it and 5 enter,
+  each named in `tests/room/test_rir_stnicholas_oracle.py`. Of the 324 bands of
+  the six capsules of three Detmold stages against their sheet, 207 lie within
+  one, where 197 did: 5 leave it and 15 enter, and one mean of the six capsules
+  leaves it and three enter, named in `tests/room/test_rir_detmold_oracle.py`.
 - **The start of the direct sound is found once.** It is the first sample
   within 20 dB of the maximum of the broadband response, for every band, and
   the windows open 1 ms before it. A record whose peak stands less than 35 dB
@@ -567,14 +579,15 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   EDT from 0.4037 s to 0.4038 s and from 0.2184 s to 0.2182 s, C50 from 11.591
   dB to 11.588 dB and from 10.446 dB to 10.441 dB, C80 from 15.458 dB to 15.451
   dB and from 13.186 dB to 13.176 dB, D50 from 0.93516 to 0.93512 and from
-  0.91724 to 0.91714, Ts from 17.24 ms to 17.25 ms and from 16.18 ms to 16.23
-  ms, ξ20 from 62.8 ‰ to 62.3 ‰ and from 51.3 ‰ to 49.9 ‰, ξ30 from 74.1 ‰ to
-  75.5 ‰ and from 23.1 ‰ to 25.3 ‰, and the curvature from 52.8 % to 54.6 % and
-  from 20.9 % to 23.9 %; at 250 Hz, whose line now ends at a short rise after
-  it meets its background, T30 from 1.059 s to 1.109 s, T20 from 0.847 s to
-  0.857 s, EDT from 1.2863 s to 1.2873 s, C50 from 7.908 dB to 7.904 dB, C80
-  from 8.533 dB to 8.528 dB, D50 from 0.86067 to 0.86055, Ts from 21.94 ms to
-  22.04 ms, ξ20 from 27.7 ‰ to 28.2 ‰, ξ30 from 29.9 ‰ to 32.8 ‰ and the
+  0.91724 to 0.91714, Ts, with the centre time above, from 17.24 ms to 17.59 ms
+  and from 16.18 ms to 15.90 ms, ξ20 from 62.8 ‰ to 62.3 ‰ and from 51.3 ‰ to
+  49.9 ‰, ξ30 from 74.1 ‰ to 75.5 ‰ and from 23.1 ‰ to 25.3 ‰, and the
+  curvature from 52.8 % to 54.6 % and from 20.9 % to 23.9 %; at 250 Hz, whose
+  line now ends at a short rise after it meets its background, T30 from 1.059 s
+  to 1.109 s, T20 from 0.847 s to 0.857 s, EDT from 1.2863 s to 1.2873 s, C50
+  from 7.908 dB to 7.904 dB, C80 from 8.533 dB to 8.528 dB, D50 from 0.86067 to
+  0.86055, Ts from 21.94 ms to 22.43 ms, ξ20 from 27.7 ‰ to 28.2 ‰, ξ30 from
+  29.9 ‰ to 32.8 ‰ and the
   curvature from 25.1 % to 29.4 %. The three bands are curved past the 10 ‰ and
   10 % of ISO 3382-2:2008, Annex B, before and after, and each T30 moves less
   than one just noticeable difference; the T30 of its 2 kHz to 5 kHz one-third
@@ -616,7 +629,7 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   bandwidth, 16.003, lies within 0.01 of the 16 of ISO 3382-2:2008, 7.3, where
   it read 1.383 s before either reading, flagged invalid. The band's clarity is
   read up to t1 too: of synthetic records of a response followed by a burst or
-  another response as loud or louder, it brings 14132 to 14876 values of each
+  another response as loud or louder, it brings 14132 to 14897 values of each
   of C50, C80, D50 and Ts within one just noticeable difference of what the
   response alone reads, and loses none that lay within one; two C80 of a
   response of T = 0.15 s heard again 0.8 s or 1.2 s on, which read -0.01 dB and

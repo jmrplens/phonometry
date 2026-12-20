@@ -37,9 +37,11 @@ cells are asserted at the looser bound below instead:
   two JNDs in a single cell. ``test_rir_stnicholas_oracle`` rebuilds the
   workbook's figure and accounts for the difference cell by cell;
 - the early decay time at 160 Hz (+6.7 %) and 5 kHz (+7.1 %), and at 200 Hz
-  (+5.04 %), which sits on the JND itself. The first 10 dB of this response
-  fall in steps, and a line through them moves with the sample it ends at:
-  at 160 Hz by 0.4 % for a 0.07 dB change of the level it stops at.
+  (+5.04 %), which sits on the JND itself. IRIS reads it through the same
+  six poles run forward, and ``test_rir_stnicholas_oracle`` gives the
+  workbook's EDT within 0.18 JND with that chain and names the cause of each
+  of the three: the delay of the filter at 200 Hz, the width of its band at
+  5 kHz, and the two together at 160 Hz.
 
 Every parameter in every band is still pinned within three JNDs (the
 worst cells are 2.89 for Ts and 1.42 for EDT); nothing is left unasserted.

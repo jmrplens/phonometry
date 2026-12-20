@@ -3,15 +3,16 @@
 
 BBC Maida Vale (licence in doubt), the C4DM Great Hall and Octagon (CC BY-NC-SA
 4.0), 3D-MARCo (CC BY-NC 3.0), the Ely Lady Chapel (CC BY-NC-SA 4.0 in the
-deposit's own licence file), seven OpenAIR spaces (three with no
-redistributable licence, two whose files are too large to commit and two read
-beside those), and the MIT IR Survey (no licence): each folder of
-``tests/data/rir`` says where to get them and pins every file read here by
-its SHA-256. None of their authors printed values to compare with, so the
-checks are the library's own consistency on real rooms: the advisories each
-response raises (measured on main, so a change is seen), D50 within
-[0, 1], C50 = 10 lg(D50 / (1 - D50)) to rounding, decay times positive,
-and T30 within 1.5 T20 where both are valid, the stated exceptions apart.
+deposit's own licence file), ten OpenAIR spaces (three with no
+redistributable licence, two whose files are too large to commit, two read
+beside those and three beside OpenAIR's own tables for them), and the MIT IR
+Survey (no licence): each folder of ``tests/data/rir`` says where to get
+them and pins every file read here by its SHA-256. None of their authors
+printed values and named the response they belong to, so the checks are the
+library's own consistency on real rooms: the advisories each response raises
+(measured on main, so a change is seen), D50 within [0, 1],
+C50 = 10 lg(D50 / (1 - D50)) to rounding, decay times positive, and T30
+within 1.5 T20 where both are valid, the stated exceptions apart.
 
 Without the full set each test skips and its reason says where to get it;
 in CI they skip by design.
@@ -102,9 +103,13 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
         oracle_data.RIR_MIT,
         (_NO_DECAY, _SHORT),
     ),
-    **dict.fromkeys(
-        oracle_data.RIR_OPENAIR_LOCAL.markers, (oracle_data.RIR_OPENAIR_LOCAL, ())
-    ),
+    # The other files OpenAIR's folder pins are its tables of four spaces
+    # (tests/room/test_rir_openair_tables.py).
+    **{
+        path: (oracle_data.RIR_OPENAIR_LOCAL, ())
+        for path in oracle_data.RIR_OPENAIR_LOCAL.markers
+        if path.endswith(".wav")
+    },
 }
 RESPONSES["extracted/LiveRoom_PEEB/B-Format/S2R3_LiveRoom_IR_1.wav"] = (
     oracle_data.RIR_OPENAIR_LOCAL,
@@ -187,12 +192,13 @@ def _measure(path: str) -> tuple[room.RoomAcousticsResult, list[str]]:
 
 
 def test_every_pinned_response_is_checked() -> None:
-    """Every file the local-only folders pin, and no other, is listed."""
+    """Every response the local-only folders pin, and no other, is listed."""
     pinned = {
         path
         for dataset in oracle_data.RIR_LOCAL_ONLY
         if not dataset.key.startswith("rir/pori")
         for path in dataset.markers
+        if not path.endswith(".xlsx")
     }
     assert set(RESPONSES) == pinned
 

@@ -37,10 +37,12 @@ so none of these checks goes to the conformance report.
 - **The shape of a decay.** Where the library marks both T20 and T30 valid
   on a record of one slope, T30 is at most 1.5 times T20, a curvature of 50 %
   where ISO 3382-2:2008, B.3 already calls 10 % suspect. Terry's Factory
-  Warehouse breaks it, at 125 Hz (T30 43.3 s against a T20 of 3.5 s, its
-  decay runs into a plateau of noise that T30 integrates) and at 4 kHz
-  (1.54): a strict expected failure, which a mend turns into a failure that
-  asks for this module and the snapshots to be written again. The AIR
+  Warehouse holds it once its record is read before the fall it ends with
+  (ISO 3382-1:2009, 4.2.2.3): read on that last tenth as the background, its
+  T30 integrated the level its decay holds before the fall, 43.3 s against a
+  T20 of 3.5 s at 125 Hz and 1.54 times T20 at 4 kHz, both flagged valid
+  (``tests/room/test_rir_edited_end_local.py`` holds it against the W
+  channel of the same take, which ends before that level). The AIR
   stairway is not held to it: both of its records read T30 1.5 to 1.6 times
   T20 at 125 Hz, so that shape is the room's, measured twice alike. PL001 is
   left out: its record is faded while the decay goes on, and the library reads
@@ -216,7 +218,8 @@ _ONE_SLOPE = (
 _ADVISORIES = {
     "openair/terrys-factory-warehouse/terrys_warehouse_omni.wav": [
         "RoomAcousticsWarning: The # Hz band decays # dB before its noise floor "
-        "or the end of the record"
+        "or the end of the record",
+        "RoomAcousticsWarning: The record ends under the background its decay met",
     ],
 }
 
@@ -244,14 +247,6 @@ def test_t30_stays_within_half_again_t20_on_a_record_of_one_slope(
         assert ratio <= _MOST_T30_OVER_T20, (band, ratio)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Terry's Factory Warehouse: T30 integrates the plateau of noise at 125 Hz "
-        "(43.3 s against a T20 of 3.5 s) and reads 1.54 times T20 at 4 kHz, both "
-        "marked valid (module docstring)"
-    ),
-)
 def test_t30_stays_within_half_again_t20_in_terrys_warehouse() -> None:
     relative = "openair/terrys-factory-warehouse/terrys_warehouse_omni.wav"
     for band, ratio in _ratios(relative, 0):

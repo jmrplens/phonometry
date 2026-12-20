@@ -43,8 +43,9 @@ byte for byte on 2026-12-20.
 
 No per-response value is published; the suite checks the library's
 consistency on these rooms. For St. Margaret's Church OpenAIR publishes one
-table for the space, which names no response; the suite holds a band the
-library withholds against it (`tests/room/test_rir_band_sounds_again.py`).
+table for the space, which names no response; the suite holds the bands
+that move against it (`tests/room/test_rir_band_sounds_again.py`,
+`tests/room/test_rir_openair_other_receivers.py`).
 For R1, All Saints, St. Patrick's and York Minster the suite reproduces
 OpenAIR's table from the response it matches, with a chain written from
 what the table holds (`tests/room/test_rir_openair_tables.py`). **None of the responses is committed.** **This
@@ -55,7 +56,7 @@ repository's MIT licence does not cover them.**
 - Publisher: `https://webfiles.york.ac.uk/OPENAIR/IRs/<space>/`, no
   registration.
 - Licence: as above, space by space.
-- Files: two responses of each of the first three spaces, five of St.
+- Files: two responses of each of the first three spaces, twelve of St.
   Margaret's Church, two of Hendrix Hall and of All Saints North Street, one
   each of St Matthew's Church, R1, St. Patrick's and York Minster, and the
   table (`Data Tables/<space>.xlsx`) of All Saints North Street and of the
@@ -79,6 +80,13 @@ repository's MIT licence does not cover them.**
 | `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r26_3rd_configuration.wav` | `4f59a34e5bdf5a67b00d7475b6c592f9a55bba1f5357702ee7bb5899decdc4f8` |
 | `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r4_3rd_configuration.wav` | `6a3a9da92976547a95252627bc5e01c6a826cf6f4d788181b2148c434316d6b7` |
 | `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r9_3rd_configuration.wav` | `80fc1837d37a1f0aeca53f75b9656949918268b9b496e9d28d91e216ae65816a` |
+| `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r20_2nd_configuration.wav` | `5a1d80b378ec757b65d7fa612a6230369b68e6fb0c0337fee31475acef72b532` |
+| `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r18_1st_configuration.wav` | `5d3ad643edafe0c052b4197971667dbadd936f97b117dfb562beec263d5a681e` |
+| `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r26_2nd_configuration.wav` | `0a1139eb5966a7cea7fac7cc9d46e8e390ebceab0bf8a84cd46b783f47c282b3` |
+| `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r11_1st_configuration.wav` | `351f91c127bf0798cf3810c9d1de8340f1db8aecb525a661f8986d5a704b5a32` |
+| `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r14_1st_configuration.wav` | `991b2b791dbf19deb150b17d25845711ca4cfcff37c15c49d0dc1e3705415248` |
+| `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r25_1st_configuration.wav` | `a8ff49bc22577f6b203510ebb1b79ba5dd92c78a17f0300ea583e43fd52a84ac` |
+| `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r20_3rd_configuration.wav` | `fbb50c32c826e5f0d3658b02bb327a23252f59292a4c7a966c45c2c03f77c305` |
 | `extracted/shrine-and-parish-church-all-saints-north-street-_/shrine-and-parish-church-all-saints-north-street-_/shrine-and-parish-church-all-saints-north-street-_/b-format/r4_90_bformat.wav` | `0d402d05d52cac9770a9962a8367034a941fa7640dbc227eb87c3f7beb5c3fd0` |
 | `extracted/st-matthews-church-walsall/st-matthews-church-walsall/st-matthews-church-walsall/mono/ir_-_location_2_s1_-_r2.wav` | `9d88cf115c2372e065228d82b7eaea35bd430ab15cc7d050c3d605024349ae68` |
 | `extracted/r1-nuclear-reactor-hall/r1-nuclear-reactor-hall/r1-nuclear-reactor-hall/b-format/r1_bformat-48k.wav` | `1531ca1b38d00be4615c38da7d0f24b96de5f599f1d7886fd792c665a4cf32e8` |

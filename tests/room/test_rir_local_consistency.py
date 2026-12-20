@@ -39,10 +39,7 @@ _OWN_SOUND = "RoomAcousticsWarning: No decay could be told in the # Hz band"
 _ONSET = "RoomAcousticsWarning: The start of the direct sound could not be told from the background"
 _SHORT = "RoomAcousticsWarning: T# in the # Hz band is # s"
 _AGAIN = "RoomAcousticsWarning: The response sounds again # s after its direct sound"
-_BAND_AGAIN = (
-    "RoomAcousticsWarning: The # Hz band sounds again before its decay meets its"
-    " background"
-)
+_EDITED = "RoomAcousticsWarning: The record ends under the background its decay met"
 
 #: Each response, its set, and the advisories the library raises on it over
 #: the third octaves 100 Hz to 5 kHz (channel 0: W of the B-format files).
@@ -111,41 +108,15 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
         if path.endswith(".wav")
     },
 }
-RESPONSES["extracted/LiveRoom_PEEB/B-Format/S2R3_LiveRoom_IR_1.wav"] = (
-    oracle_data.RIR_OPENAIR_LOCAL,
-    (_SHORT,),
-)
-# A band that sounds again before it meets its background
-# (tests/room/test_rir_band_sounds_again.py).
-RESPONSES[
-    "extracted/st-margarets-church-national-centre-early-music/"
-    "st-margarets-church-national-centre-early-music/"
-    "st-margarets-church-national-centre-early-music/b-format/"
-    "r3_1st_configuration.wav"
-] = (oracle_data.RIR_OPENAIR_LOCAL, (_BAND_AGAIN,))
 # Records that sound again: the two of Hendrix Hall with or without the fade
-# that ends them, and the three of St. Margaret's Church over a last tenth
-# their gates leave under their background
-# (tests/room/test_rir_openair_other_receivers.py); All Saints North Street
-# and St Matthew's Church over what follows their decay
+# that ends them (tests/room/test_rir_openair_other_receivers.py), and All
+# Saints North Street and St Matthew's Church over what follows their decay
 # (tests/room/test_rir_decay_to_t1.py).
 for _again in (
     "extracted/hendrix-hall/Hendrix-Hall-UoY/Hendrix-Hall-UoY/HH-Bformat/"
     "IR_EigenmikeHHR1_processed_Bformat.wav",
     "extracted/hendrix-hall/Hendrix-Hall-UoY/Hendrix-Hall-UoY/HH-Bformat/"
     "IR_EigenmikeHHR2_processed_Bformat.wav",
-    "extracted/st-margarets-church-national-centre-early-music/"
-    "st-margarets-church-national-centre-early-music/"
-    "st-margarets-church-national-centre-early-music/b-format/"
-    "r1_1st_configuration.wav",
-    "extracted/st-margarets-church-national-centre-early-music/"
-    "st-margarets-church-national-centre-early-music/"
-    "st-margarets-church-national-centre-early-music/b-format/"
-    "r4_3rd_configuration.wav",
-    "extracted/st-margarets-church-national-centre-early-music/"
-    "st-margarets-church-national-centre-early-music/"
-    "st-margarets-church-national-centre-early-music/b-format/"
-    "r9_3rd_configuration.wav",
     "extracted/shrine-and-parish-church-all-saints-north-street-_/"
     "shrine-and-parish-church-all-saints-north-street-_/"
     "shrine-and-parish-church-all-saints-north-street-_/b-format/"
@@ -154,15 +125,40 @@ for _again in (
     "st-matthews-church-walsall/mono/ir_-_location_2_s1_-_r2.wav",
 ):
     RESPONSES[_again] = (oracle_data.RIR_OPENAIR_LOCAL, (_AGAIN,))
-# A record that does not sound again: its 125 Hz octave sounds again before
-# it meets its background (tests/room/test_rir_openair_other_receivers.py),
-# and over these third octaves no band does.
-RESPONSES[
+# Records of St. Margaret's Church whose bands end in gates one after
+# another, read before the fall they end with
+# (tests/room/test_rir_openair_other_receivers.py,
+# tests/room/test_rir_band_sounds_again.py); four of them, read so, sound
+# again after their decay has met its background. The record of receiver 20
+# of the third configuration holds no fall to find.
+_CHURCH = (
     "extracted/st-margarets-church-national-centre-early-music/"
     "st-margarets-church-national-centre-early-music/"
     "st-margarets-church-national-centre-early-music/b-format/"
-    "r26_3rd_configuration.wav"
-] = (oracle_data.RIR_OPENAIR_LOCAL, ())
+    "{}_configuration.wav"
+)
+for _receiver in (
+    "r3_1st",
+    "r4_3rd",
+    "r9_3rd",
+    "r18_1st",
+    "r20_2nd",
+    "r26_2nd",
+    "r26_3rd",
+):
+    RESPONSES[_CHURCH.format(_receiver)] = (oracle_data.RIR_OPENAIR_LOCAL, (_EDITED,))
+for _receiver in ("r1_1st", "r11_1st", "r14_1st", "r25_1st"):
+    RESPONSES[_CHURCH.format(_receiver)] = (
+        oracle_data.RIR_OPENAIR_LOCAL,
+        (_EDITED, _AGAIN),
+    )
+# A hallway and a live room whose records end under their background
+# (tests/room/test_rir_edited_end_local.py).
+RESPONSES["Audio/h055_Hallway_House_3txts.wav"] = (oracle_data.RIR_MIT, (_EDITED,))
+RESPONSES["extracted/LiveRoom_PEEB/B-Format/S2R3_LiveRoom_IR_1.wav"] = (
+    oracle_data.RIR_OPENAIR_LOCAL,
+    (_SHORT, _EDITED),
+)
 
 #: The local-only sets whose authors printed values for each response, read
 #: against them in ``test_rir_pori_oracle`` and ``test_rir_aij_benchmark``.

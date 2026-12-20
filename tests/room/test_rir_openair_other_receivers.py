@@ -7,28 +7,39 @@ response. For Hendrix Hall it matches the response of receiver F1 (T30 within
 for St. Margaret's Church receiver 17 (1.5 % and 0.20 dB) and for Koli
 National Park in winter the four-way response of site 1 (C80 within 0.16 dB):
 compared with the other responses of those spaces, the table is evidence of
-the space, not of the response. Eight values of three of those other
-responses move out of one just noticeable difference of the table, each
-held here with what the record holds there:
+the space, not of the response. The values held here move against the
+table, or move across the edge of one just noticeable difference of it,
+each with what the record holds there:
 
-- Hendrix Hall, receivers 1 and 2, and St. Margaret's Church, receivers 1
-  and 4: the record sounds again after its decay has met its background,
-  and a band whose decay holds a later level 10 dB over the line it
-  followed keeps its decay times 10 dB clear of what it holds from there
-  (ISO 3382-1:2009, 5.3.3 has no point where such a decay meets the noise);
-- St. Margaret's Church, receiver 26, and Koli National Park, site 4: a band
-  that no longer follows its line where the record ends adds no tail under
-  it, and keeps the level it was truncated at.
+- Hendrix Hall, receivers 1 and 2: the record sounds again after its decay
+  has met its background, and a band whose decay holds a later level 10 dB
+  over the line it followed keeps its decay times 10 dB clear of what it
+  holds from there (ISO 3382-1:2009, 5.3.3 has no point where such a decay
+  meets the noise);
+- Koli National Park, site 4: a band that no longer follows its line where
+  the record ends adds no tail under it, and keeps the level it was
+  truncated at;
+- St. Margaret's Church: its bands end in gates, one after another, and its
+  records end 40 dB to 60 dB under the background the low octaves hold
+  before the gates. That last tenth is no background (4.2.2.3), and each
+  record is read as the one that ends before the fall. Read on that tenth,
+  as the background, the 63 Hz octave read the plateau the gates leave,
+  T30 over 3 s or a value near the table's 2.69 s, and a later sound held
+  back decay times the record cut before its gates reads.
 
-The bands of St. Margaret's Church end in gates, one after another, and the
-two values of receivers 1 and 4 belong to a class. Over its 78 responses, in
-octaves and broadband under both filterings, 110 decay times that the
-analysis that read each record as one decay flagged valid are withheld. 55
-are T30 over 3 s, of the 63 Hz octave, read on the plateau the gates leave.
-The other 55, under 3 s, are plausible: 21 T20 of the 63 Hz octave in 11
-responses, and 34 T30, of that octave in 14, of the 125 Hz octave in three
-and broadband in one. The 63 Hz T20 of receiver 9 stands here for the first
-of those.
+Over the church's 78 responses, in octaves and broadband under both
+filterings, the analysis that read each record as one decay flagged 83
+decay times over 3 s valid, all T30, read on that plateau; read before the
+fall, two remain, the 63 Hz octave of receiver 20 of the third
+configuration, whose broadband response holds no fall to find (a strict
+expected failure here). Of the values that analysis flagged valid, 41 are
+withheld: 33 of those T30 over 3 s, and eight under 3 s, where the record
+read before its fall sounds again and the band holds too little decay
+before that sound (three receivers, held here, and the 63 Hz T20 of
+receiver 14 of the second configuration, whose record does not end under
+its background and which the analysis that read the gated tenth as the
+background withheld already). The 63 Hz T30 of the others are read from
+1.5 s to 2.1 s, the range the 125 Hz octaves of the church read.
 
 None of these responses is committed: Koli is pinned in
 ``tests/data/rir/openair`` beside what it commits, Hendrix Hall and St.
@@ -84,6 +95,22 @@ def _measured(
             channel, fs, limits, 1, decay_filtering=decay_filtering
         )
     return result, [str(item.message) for item in caught]
+
+
+#: The opening of the warning of a record that ends under its background.
+_EDITED = "The record ends under the background its decay met"
+
+
+def _edited_at(advisories: list[str]) -> float:
+    """The time the warning of an edited end gives for where it is read to end."""
+    found = [
+        re.search(r"ends ([0-9.]+) s after its direct sound", text)
+        for text in advisories
+        if text.startswith(_EDITED)
+    ]
+    times = [float(match.group(1)) for match in found if match]
+    assert len(times) == 1, advisories
+    return times[0]
 
 
 def _sounds_again_at(advisories: list[str]) -> float:
@@ -167,58 +194,61 @@ def test_a_hall_band_of_a_record_that_sounds_again_reads_no_t30(
 
 
 @pytest.mark.parametrize(
-    ("decay_filtering", "t20", "level"),
-    [("time_reversed", 1.6715, -42.678), ("forward", 1.6634, -42.671)],
+    ("decay_filtering", "t30"),
+    [("time_reversed", (1.5596, 1.7485)), ("forward", (1.6188, 1.7376))],
 )
-def test_a_church_band_over_a_gated_tail_reads_no_t30(
-    decay_filtering: str, t20: float, level: float
+def test_a_church_band_read_before_its_gated_end_reads_its_t30(
+    decay_filtering: str, t30: tuple[float, float]
 ) -> None:
-    """The 125 Hz octave of St. Margaret's Church, York, receiver 4.
+    """The 63 Hz and 125 Hz octaves of St. Margaret's Church, York, receiver 4.
 
     The record runs 16.8 s; its bands end in a gate one after another, the
     8 kHz octave near 3.7 s and the 125 Hz octave near 12.8 s, and its last
     tenth holds what the gates leave, 40 dB to 60 dB under the background the
-    low octaves hold before them. Over that tenth the record sounds again
-    7.942 s after its direct sound. What the 125 Hz octave holds from there
-    lies 42.7 dB under its whole energy, short of 45 dB: no T30 is read, as
-    for receiver 3 (``test_rir_band_sounds_again.py``). The analysis that
-    read the record as one decay read 1.7947 s (1.7836 s forward), and the
-    record read up to 12 s, before the gate of that octave, reads 1.745 s
-    (1.734 s) on that analysis and on this one alike; OpenAIR prints 1.82 s
-    for the space, the table of receiver 17.
+    low octaves hold before them: no background (ISO 3382-1:2009, 4.2.2.3).
+    Read on that tenth, the record sounded again 7.942 s after its direct
+    sound, and the 125 Hz octave read no T30. Each band is read as the record
+    that ends 12.576 s after its direct sound, before the fall: the record
+    does not sound again, and the 125 Hz octave reads T30 1.7485 s
+    time-reversed (1.7376 s forward), within one just noticeable difference
+    of the 1.82 s OpenAIR prints for the space, the table of receiver 17. The
+    file read up to 12 s reads 1.745 s (1.734 s) on the analysis before this
+    reading; the analysis that read the record as one decay read 1.7947 s
+    (1.7836 s), and a T30 of 3.93 s (3.91 s) at 63 Hz over the plateau the
+    gates leave, where this reads 1.5596 s (1.6188 s).
     """
     result, advisories = _measured(
         oracle_data.RIR_OPENAIR_LOCAL,
         _ST_MARGARETS.format("r4_3rd_configuration"),
-        (125.0, 250.0),
+        (63.0, 250.0),
         decay_filtering,
     )
-    assert _sounds_again_at(advisories) == pytest.approx(7.942, abs=0.001)
-    assert np.isnan(result.t30[0])
-    assert bool(result.t20_valid[0])
-    np.testing.assert_allclose(result.t20[0], t20, atol=5e-4)
-    np.testing.assert_allclose(result.truncation_level[0], level, atol=0.005)
+    assert _edited_at(advisories) == pytest.approx(12.576, abs=0.001)
+    assert not any("sounds again" in text for text in advisories)
+    assert np.all(result.t30_valid[:2])
+    np.testing.assert_allclose(result.t30[:2], t30, atol=5e-4)
 
 
 @pytest.mark.parametrize(
-    ("decay_filtering", "level"),
-    [("time_reversed", -34.530), ("forward", -34.529)],
+    ("decay_filtering", "t20", "t30", "t30_valid"),
+    [("time_reversed", 1.5591, 1.5795, True), ("forward", 1.5451, 1.6132, False)],
 )
-def test_a_church_band_over_a_gated_tail_reads_no_t20(
-    decay_filtering: str, level: float
+def test_a_church_band_read_before_its_gated_end_reads_its_t20(
+    decay_filtering: str, t20: float, t30: float, *, t30_valid: bool
 ) -> None:
     """The 63 Hz octave of St. Margaret's Church, York, receiver 9.
 
-    The record, of the church's third configuration, sounds again 4.717 s
-    after its direct sound, over a last tenth its gates leave as receiver 4's
-    does. What the 63 Hz octave holds from there lies 34.5 dB under its whole
-    energy, short of the 35 dB a T20 keeps clear of (ISO 3382-1:2009, 5.3.3,
-    the evaluation range plus 15 dB): neither T20 nor T30 is read. The
-    analysis that read the record as one decay read T20 1.5974 s (1.5894 s
-    forward), flagged valid, and a T30 of 38.9 s (37.8 s), flagged valid too,
-    over the plateau the gates leave. The record read up to 12 s raises no
-    warning and gives T20 1.560 s (1.546 s) and T30 1.582 s (1.617 s) on that
-    analysis and on this one alike.
+    The record, of the church's third configuration, ends over a tenth its
+    gates leave under their background, as receiver 4's does. Read on that
+    tenth it sounded again 4.717 s after its direct sound, and the octave
+    held 34.5 dB of decay before that sound: no T20, no T30. Read as the
+    record that ends 12.569 s after its direct sound, before the fall, it
+    reads T20 1.5591 s time-reversed (1.5451 s forward) and T30 1.5795 s
+    (1.6132 s, flagged invalid), as the file read up to 12 s does on the
+    analysis before this reading: T20 1.560 s (1.546 s), T30 1.582 s
+    (1.617 s). The analysis that read the record as one decay read T20
+    1.5974 s (1.5894 s), and over the plateau the gates leave a T30 of
+    38.9 s (37.8 s), both flagged valid.
     """
     result, advisories = _measured(
         oracle_data.RIR_OPENAIR_LOCAL,
@@ -226,29 +256,35 @@ def test_a_church_band_over_a_gated_tail_reads_no_t20(
         (63.0, 125.0),
         decay_filtering,
     )
-    assert _sounds_again_at(advisories) == pytest.approx(4.717, abs=0.001)
-    assert np.isnan(result.t20[0])
-    assert np.isnan(result.t30[0])
-    np.testing.assert_allclose(result.truncation_level[0], level, atol=0.005)
+    assert _edited_at(advisories) == pytest.approx(12.569, abs=0.001)
+    assert not any("sounds again" in text for text in advisories)
+    assert bool(result.t20_valid[0])
+    np.testing.assert_allclose(result.t20[0], t20, atol=5e-4)
+    assert bool(result.t30_valid[0]) is t30_valid
+    np.testing.assert_allclose(result.t30[0], t30, atol=5e-4)
 
 
 @pytest.mark.parametrize(
     ("decay_filtering", "t30", "level"),
-    [("time_reversed", 2.5547, -56.601), ("forward", 2.5650, -56.321)],
+    [("time_reversed", 1.9060, -55.500), ("forward", 1.9137, -55.547)],
 )
-def test_a_church_band_over_a_gated_tail_keeps_its_t30_clear_of_it(
+def test_a_church_band_read_before_its_gated_end_keeps_its_t30_clear_of_a_later_sound(
     decay_filtering: str, t30: float, level: float
 ) -> None:
     """The 63 Hz octave of St. Margaret's Church, York, receiver 1.
 
-    The record sounds again 13.259 s after its direct sound, over a last
-    tenth its gates leave as receiver 4's does. The 63 Hz octave keeps its
-    T30 clear of what it holds from there and adds no tail under it: 2.5547 s
-    time-reversed (2.5650 s forward), truncated 56.6 dB under its start,
-    where the analysis that read the record as one decay read 2.5629 s
-    (2.5698 s), truncated at 63.3 dB with a tail added under it. The value
-    moves 0.3 %; OpenAIR's 2.69 s for the space is the table of receiver 17,
-    whose own 63 Hz octave reads 29 % over it.
+    Read as the record that ends 12.571 s after its direct sound, before the
+    fall its gates leave, the record sounds again 6.668 s after its direct
+    sound. The 63 Hz octave keeps its T30 clear of what it holds from there:
+    1.9060 s time-reversed (1.9137 s forward), truncated 55.5 dB under its
+    start. Read on the gated tenth, the record sounded again 13.259 s after
+    its direct sound and the octave read 2.5547 s (2.5650 s); the analysis
+    that read the record as one decay read 2.5629 s (2.5698 s), truncated at
+    63.3 dB with a tail added, over the plateau the gates leave. Those lay
+    within one just noticeable difference of the 2.69 s OpenAIR prints for
+    the space, the table of receiver 17, whose own 63 Hz octave reads 29 %
+    over it; this reading lies 29 % under it, where the 125 Hz octaves of the
+    church read 1.6 s to 1.9 s.
     """
     result, advisories = _measured(
         oracle_data.RIR_OPENAIR_LOCAL,
@@ -256,7 +292,8 @@ def test_a_church_band_over_a_gated_tail_keeps_its_t30_clear_of_it(
         (63.0, 125.0),
         decay_filtering,
     )
-    assert _sounds_again_at(advisories) == pytest.approx(13.259, abs=0.001)
+    assert _edited_at(advisories) == pytest.approx(12.571, abs=0.001)
+    assert _sounds_again_at(advisories) == pytest.approx(6.668, abs=0.001)
     assert bool(result.t30_valid[0])
     np.testing.assert_allclose(result.t30[0], t30, atol=5e-4)
     np.testing.assert_allclose(result.truncation_level[0], level, atol=0.005)
@@ -264,24 +301,24 @@ def test_a_church_band_over_a_gated_tail_keeps_its_t30_clear_of_it(
 
 @pytest.mark.parametrize(
     ("decay_filtering", "t30", "level"),
-    [("time_reversed", 2.1495, -48.889), ("forward", 2.1769, -48.565)],
+    [("time_reversed", 1.5742, -59.025), ("forward", 1.6250, -59.065)],
 )
-def test_a_church_band_that_leaves_its_line_at_its_gate_adds_no_tail(
+def test_a_church_band_read_before_its_gate_reads_the_decay_under_its_plateau(
     decay_filtering: str, t30: float, level: float
 ) -> None:
     """The 63 Hz octave of St. Margaret's Church, York, receiver 26.
 
-    The record does not sound again; its 125 Hz octave does, before it meets
-    its background. The 63 Hz octave meets its background and ends in its
-    gate near 14.3 s: where the record ends it no longer follows its line,
-    and it adds no tail under it (ISO 3382-1:2009, 5.3.3, the correction of
-    Equation (3) presumes the decay goes on along that line). Truncated
-    48.9 dB (48.6 dB forward) under its start, as the analysis that added
-    the tail truncated it, it reads T30 2.1495 s (2.1769 s) where that
-    analysis read 2.4785 s (2.6006 s). Read up to
-    13 s, before the gate, the record gives 1.573 s (1.623 s) on both
-    analyses: the value moves toward that reading. OpenAIR's 2.69 s is the
-    table of receiver 17.
+    The 63 Hz octave meets its background and ends in its gate near 14.3 s,
+    and the record over a tenth its gates leave under their background. Read
+    on that tenth, the octave no longer followed its line where the record
+    ends and added no tail under it: T30 2.1495 s time-reversed (2.1769 s
+    forward), where the analysis that added the tail read 2.4785 s
+    (2.6006 s), the second within one just noticeable difference of the
+    2.69 s OpenAIR prints for the space, the table of receiver 17. Read as
+    the record that ends 12.573 s after its direct sound, before the fall, it
+    reads 1.5742 s (1.6250 s), truncated 59.0 dB (59.1 dB) under its start,
+    and the file read up to 13 s reads 1.573 s (1.623 s) on the analysis
+    before this reading.
     """
     result, advisories = _measured(
         oracle_data.RIR_OPENAIR_LOCAL,
@@ -289,10 +326,128 @@ def test_a_church_band_that_leaves_its_line_at_its_gate_adds_no_tail(
         (63.0, 125.0),
         decay_filtering,
     )
-    assert not any("The response sounds again" in text for text in advisories)
+    assert _edited_at(advisories) == pytest.approx(12.573, abs=0.001)
+    assert not any("sounds again" in text for text in advisories)
     assert bool(result.t30_valid[0])
     np.testing.assert_allclose(result.t30[0], t30, atol=5e-4)
     np.testing.assert_allclose(result.truncation_level[0], level, atol=0.005)
+
+
+@pytest.mark.parametrize(
+    ("receiver", "limits", "band", "decay_filtering", "t30"),
+    [
+        ("r3_1st", (63.0, 125.0), 0, "time_reversed", 1.7639),
+        ("r3_1st", (63.0, 125.0), 0, "forward", 1.7532),
+        ("r20_2nd", (63.0, 125.0), 0, "time_reversed", 2.0682),
+        ("r20_2nd", (63.0, 125.0), 0, "forward", 2.0774),
+        ("r18_1st", (125.0, 250.0), 0, "forward", 1.7280),
+        ("r26_2nd", (2000.0, 4000.0), 1, "forward", 1.0925),
+    ],
+)
+def test_a_church_band_read_before_its_gated_end_leaves_the_table(
+    receiver: str,
+    limits: tuple[float, float],
+    band: int,
+    decay_filtering: str,
+    t30: float,
+) -> None:
+    """Six more T30 of St. Margaret's Church that leave one JND of the table.
+
+    Each record is read as the one that ends before the fall its gates
+    leave (ISO 3382-1:2009, 4.2.2.3). The 63 Hz octaves of receivers 3 and
+    20 read 1.7639 s and 2.0682 s time-reversed (1.7532 s and 2.0774 s
+    forward), as the files read up to 12 s do on the analysis before this
+    reading (1.762 s and 2.069 s; 1.756 s and 2.079 s). The analysis that
+    read the gated tenth as the background read the plateau the gates leave,
+    2.757 s and 2.714 s (2.772 s and 2.693 s), within one just noticeable
+    difference of the 2.69 s OpenAIR prints for the space, the table of
+    receiver 17; the analysis that read each as one decay read 3.208 s and
+    2.768 s (3.353 s and 2.741 s). Two forward values move across the edge
+    of that difference and no further: the 125 Hz octave of receiver 18,
+    1.7318 s to 1.7280 s against 1.82 s, and the 4 kHz octave of the second
+    configuration of receiver 26, 1.0927 s to 1.0925 s against 1.15 s.
+    """
+    result, advisories = _measured(
+        oracle_data.RIR_OPENAIR_LOCAL,
+        _ST_MARGARETS.format(f"{receiver}_configuration"),
+        limits,
+        decay_filtering,
+    )
+    assert any(_EDITED in text for text in advisories)
+    assert bool(result.t30_valid[band])
+    np.testing.assert_allclose(result.t30[band], t30, atol=5e-4)
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+@pytest.mark.parametrize(
+    ("receiver", "band", "name", "again", "level"),
+    [
+        ("r11_1st", 1, "t30", 5.940, -38.66),
+        ("r14_1st", 0, "t30", 2.424, -42.78),
+        ("r25_1st", 0, "t20", 5.712, -32.60),
+    ],
+)
+def test_a_church_band_of_a_record_that_sounds_again_before_its_gated_end(
+    receiver: str,
+    band: int,
+    name: str,
+    again: float,
+    level: float,
+    decay_filtering: str,
+) -> None:
+    """Three decay times under 3 s that the analysis of one decay read.
+
+    Read as the record that ends before the fall its gates leave, each of
+    these three records of St. Margaret's Church sounds again after its
+    decay has met its background, and the band holds too little decay
+    before that sound for the decay time (ISO 3382-1:2009, 5.3.3), as the
+    file read up to 12 s holds on the analysis before this reading: the
+    125 Hz T30 of receiver 11, which the analysis that read the record as
+    one decay read 2.024 s time-reversed (2.028 s forward), the 63 Hz T30 of
+    receiver 14, 2.064 s (2.062 s), and the 63 Hz T20 of receiver 25,
+    1.958 s (1.985 s), all three of the first configuration.
+    """
+    result, advisories = _measured(
+        oracle_data.RIR_OPENAIR_LOCAL,
+        _ST_MARGARETS.format(f"{receiver}_configuration"),
+        (63.0, 125.0),
+        decay_filtering,
+    )
+    assert any(_EDITED in text for text in advisories)
+    assert _sounds_again_at(advisories) == pytest.approx(again, abs=0.001)
+    assert np.isnan(getattr(result, name)[band])
+    np.testing.assert_allclose(result.truncation_level[band], level, atol=0.02)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "receiver 20 of St. Margaret's third configuration ends on the plateau "
+        "its gates leave, and its broadband response holds no fall from a "
+        "level it held to find: its 63 Hz octave reads T30 8.385 s valid "
+        "where its T20 reads 1.800 s"
+    ),
+)
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_a_church_band_over_a_plateau_with_no_fall_reads_no_long_t30(
+    decay_filtering: str,
+) -> None:
+    """The 63 Hz octave of St. Margaret's Church, receiver 20, third configuration.
+
+    The rule that reads a record before the fall it ends with finds none in
+    this one, and the octave reads T30 8.385 s time-reversed (8.454 s
+    forward), flagged valid, over the plateau the gates leave, against T20
+    1.800 s (1.835 s); the analysis that read the record as one decay read
+    12.79 s (13.58 s). A T30 under 3 s, as the octave reads in the other
+    records of the church, is what this test asks.
+    """
+    result, _ = _measured(
+        oracle_data.RIR_OPENAIR_LOCAL,
+        _ST_MARGARETS.format("r20_3rd_configuration"),
+        (63.0, 125.0),
+        decay_filtering,
+    )
+    assert not (bool(result.t30_valid[0]) and result.t30[0] > 3.0)
 
 
 @pytest.mark.parametrize(

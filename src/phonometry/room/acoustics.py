@@ -1198,10 +1198,24 @@ class _Record:
         stops above its background warns only where the decay it lacks held
         back a decay time, or where a band it was read in rests on an
         extrapolated tail (``thin``): elsewhere it reads as the same record
-        ending at the stop would, and needs no word.
+        ending at the stop would, and needs no word. A record that ends under
+        the background its decay met, faded out or gated, always warns: its
+        end was left out of every band.
         """
         verdict = self.verdict
         kind = verdict.kind if self.causes.applied else "decay"
+        if self.causes.applied and not math.isnan(verdict.faded):
+            warn_caller(
+                "The record ends under the background its decay met: its "
+                "broadband response holds a level and then falls 10 dB or more "
+                "under it, as a record faded out or gated at its end does, so "
+                "its last tenth is not the final background level following "
+                "the decay (ISO 3382-1:2009, 4.2.2.3). Every band is read as "
+                f"the record that ends {verdict.faded:.3f} s after its direct "
+                "sound, before that fall, and a band whose own level falls "
+                "that way earlier ends there.",
+                RoomAcousticsWarning,
+            )
         if kind == "steady":
             warn_caller(
                 "The response holds no decay: from the start of its direct "

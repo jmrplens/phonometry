@@ -8,7 +8,7 @@ is built from, checking each file against its SHA-256 below: two responses
 each of the Dixon Studio Theatre and the Usina del Arte, which OpenAIR once
 licensed CC BY-NC-SA 3.0 and with a CC BY-SA 3.0 badge beside CC BY 4.0,
 and of the Live Room of the Physics and Electronic Engineering buildings,
-which has no licence at all, five responses of St. Margaret's Church,
+which has no licence at all, twelve responses of St. Margaret's Church,
 York, and one of All Saints North Street, York, over the size a committed
 file may have, two of Hendrix Hall read beside them against OpenAIR's table
 for the space, and one of St Matthew's Church, Walsall; and one response each
@@ -75,6 +75,27 @@ COLLECTION = rirdata.Collection(
         ),
         "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r9_3rd_configuration.wav": (
             "80fc1837d37a1f0aeca53f75b9656949918268b9b496e9d28d91e216ae65816a"
+        ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r20_2nd_configuration.wav": (
+            "5a1d80b378ec757b65d7fa612a6230369b68e6fb0c0337fee31475acef72b532"
+        ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r18_1st_configuration.wav": (
+            "5d3ad643edafe0c052b4197971667dbadd936f97b117dfb562beec263d5a681e"
+        ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r26_2nd_configuration.wav": (
+            "0a1139eb5966a7cea7fac7cc9d46e8e390ebceab0bf8a84cd46b783f47c282b3"
+        ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r11_1st_configuration.wav": (
+            "351f91c127bf0798cf3810c9d1de8340f1db8aecb525a661f8986d5a704b5a32"
+        ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r14_1st_configuration.wav": (
+            "991b2b791dbf19deb150b17d25845711ca4cfcff37c15c49d0dc1e3705415248"
+        ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r25_1st_configuration.wav": (
+            "a8ff49bc22577f6b203510ebb1b79ba5dd92c78a17f0300ea583e43fd52a84ac"
+        ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r20_3rd_configuration.wav": (
+            "fbb50c32c826e5f0d3658b02bb327a23252f59292a4c7a966c45c2c03f77c305"
         ),
         "extracted/shrine-and-parish-church-all-saints-north-street-_/shrine-and-parish-church-all-saints-north-street-_/shrine-and-parish-church-all-saints-north-street-_/b-format/r4_90_bformat.wav": (
             "0d402d05d52cac9770a9962a8367034a941fa7640dbc227eb87c3f7beb5c3fd0"

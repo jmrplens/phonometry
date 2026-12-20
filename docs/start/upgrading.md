@@ -3322,3 +3322,22 @@ says how to trim it.
 | --- | --- | --- |
 | `electroacoustics.swept_sine_distortion` on a record that starts more than half a window (`ir_length // 2` samples) before or after the sweep does | on a sweep of 2 s through a device with 0.5 % of THD, half a second of silence before it read 27.6 % with `method="farina"` and 38.3 % with `"synchronized"`, with no warning | `ValueError`, with the time the linear response starts at |
 | the same on a silent record | a THD of zero | `ValueError` |
+
+## After 4.0: the spectral division of 4.2
+
+`room.impulse_response` divides by the spectrum of its reference, and where
+the reference plays next to nothing it divided the recording's noise by next
+to nothing: below the start of a sweep, up to 54 dB over the strongest
+frequency, the case ISO 18233:2006, B.5, names. 4.2 never divides by less
+than the reference plays inside its own range, on each side, and the
+[room impulse response guide](../buildings/rooms/room-impulse-response.md) says
+where that range ends. `edge_fraction=0` gives the division of 4.1.0, bit for
+bit.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `room.impulse_response` with the default spectral method, outside the reference's range | on a 15 s sweep from 20 Hz with brownian noise 60 dB under the recording, the broadband tail of the response 70.6 dB under its peak, where the Farina filter reads 123.4 dB | 108.2 dB; from 88 Hz to 11.3 kHz the three agree within 0.3 dB |
+| the same on a 6 s sweep of `sweep_signal` from 20 Hz to 20 kHz played back to itself | the loopback peak 0.8256 | 0.7988: 0.1 dB down below 17 Hz and 3 dB above 19.05 kHz, and no one-third octave from 25 Hz to 16 kHz moves by 0.01 dB |
+| the same on a band inside the reference's fade | | read low: a linear sweep faded over its first 200 Hz reads the 63 Hz octave 14 dB low, and an exponential sweep that ends exactly on the upper edge of a one-third octave reads it 0.8 dB low, which one twelfth of an octave of margin avoids |
+| the same on white, pink or two-level noise, an MLS, a sweep that reaches 0 Hz or the Nyquist frequency with no fade, or a sweep with emphasis | | not a bin moves, but the 0 Hz bin of an MLS, 100 dB or more under the peak; the bands a sweep with emphasis covers move by 0.2 dB at most |
+| `room.impulse_response(..., remove_dc=True)` | | new: the mean of the recording is taken off before either method deconvolves. An offset of 1 % of the peak leaves the 63 Hz octave of a 5 s sweep 91 dB of dynamic range, 133 dB with `remove_dc=True` |

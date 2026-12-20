@@ -26,15 +26,17 @@ a loudspeaker and *deconvolved* recovers the same IR with 20–30 dB more
 effective signal-to-noise ratio (ISO 18233 clause 6.2.3). Two excitations
 are provided.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/deconvolution_snr_gain_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/deconvolution_snr_gain.svg" alt="Three recoveries of the same synthetic room impulse response against the same background noise, plotted as smoothed log envelopes against time: a pistol shot recorded directly reaches 46 dB between its peak and the noise floor, a 1 second deconvolved sweep reaches 75 dB, and a 4 second sweep reaches 83 dB, with the floor read in a bracketed window from 1.0 to 1.6 seconds after the room decay has died away" width="90%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/deconvolution_snr_gain_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/deconvolution_snr_gain.svg" alt="Three recoveries of the same synthetic room impulse response against the same background noise, plotted as smoothed log envelopes against time: a pistol shot recorded directly reaches 46 dB between its peak and the noise floor, a 1 second deconvolved sweep reaches 85 dB, and a 4 second sweep reaches 91 dB, with the floor read in a bracketed window from 1.0 to 1.6 seconds after the room decay has died away" width="90%"></picture>
 
 *The same room, the same background noise, three excitations. The pistol
-recovers 46 dB of range; a 1 s deconvolved sweep recovers 75 dB, the 29 dB
-that clause 6.2.3 predicts. Two further doublings of the sweep add 8 dB,
-B.6 quotes about 3 dB per doubling as the normal figure, and the extra here
-is the deconvolution's own noise tail (B.5) falling away with the longer
-sweep. The number quoted is the peak-to-floor distance, with the floor read
-as the RMS of the bracketed window, long after the room has stopped.*
+recovers 46 dB of range; a 1 s deconvolved sweep recovers 85 dB, close to
+40 dB more, where clause 6.2.3 says "20 dB to 30 dB or more" may be
+obtainable. Two further doublings of the sweep add 6 dB, the 3 dB per
+doubling that B.6 gives as the normal figure. The division does not enhance
+the noise outside the sweep's range (B.5); when it did, that noise lifted the
+floor of the 1 s sweep by 10 dB. The number quoted is the peak-to-floor
+distance, with the floor read as the RMS of the bracketed window, long after
+the room has stopped.*
 
 <details>
 <summary>Show the code for this figure</summary>
@@ -65,7 +67,7 @@ for seconds in (1.0, 4.0):
     played = fftconvolve(sweep, system)
     played = played + rng.standard_normal(played.size) * noise
     ir = room.impulse_response(played, sweep, fs, length=n)
-    print(seconds, round(peak_to_floor(ir)))      # 1.0 75 / 4.0 83
+    print(seconds, round(peak_to_floor(ir)))      # 1.0 85 / 4.0 91
     plt.plot(t, 20 * np.log10(np.abs(np.asarray(ir)) / np.max(np.abs(np.asarray(ir)))))
 plt.show()
 ```
@@ -84,38 +86,89 @@ pink noise (constant energy per fractional-octave band). The IR is
 recovered by linear (zero-padded, non-circular) spectral division,
 
 $$
-H = \frac{Y\ \overline{X}}{|X|^2 + \varepsilon},
+H = \frac{Y\ \overline{X}}{\max\left(|X|^2, m\right) + \varepsilon},
 $$
 
-with a small Tikhonov term $\varepsilon$ guarding the band edges where the
-sweep has little energy.
+where $m$ is zero inside the range the sweep plays and, outside it, the least
+the sweep plays inside that range on the same side, and $\varepsilon$ is a
+small Tikhonov term.
 
 The deconvolution *divides* by the reference spectrum, so wherever the sweep
-put no energy there is nothing to divide by, and the Tikhonov term is all
-that stops the quotient exploding. That is why the sweep starts **below** the
-lowest band to be analysed and ends **above** the highest (typically 20 Hz to
-20 kHz for a room analysed from 125 Hz to 4 kHz), since the analysis filters
-need energy across their skirts as well as at their centres. The symptom of
-getting it wrong is recognisable: a slow rumble *before* the direct sound, or
-a ringing high-frequency tail, either of which lifts the apparent noise floor
-of the edge bands and shortens their fitted decay times. The rule is to widen
-the sweep first and raise `regularization` only when the loudspeaker genuinely
-cannot reproduce the band, and to record the value used, because it changes
+put next to nothing there is next to nothing to divide by, and dividing anyway
+enhances the noise of the recording there: clause B.5 asks for precautions "in
+order not to enhance the extraneous noise", and notes that "this will often be
+the case close to the boundary of the sweep range". Outside the sweep's range
+the division therefore never divides by less than the least the sweep plays
+inside it on that side, so what lies outside comes back weighted by the
+sweep's own spectrum and its noise is not enhanced. The range ends, on each
+side, where what the sweep plays beyond a frequency is less than
+`edge_fraction` (default `0.05`) of what it plays in the band of the same width
+just inside it, an octave at most: where its spectrum falls away faster than
+about 10 dB per octave. That is the fall of a fade, not an emphasis slope: a
+sweep that rises with frequency as clause 6.2.2.1 asks for sound insulation
+keeps its whole range. A noise or MLS reference, and a sweep that runs to 0 Hz
+or the Nyquist frequency with no fade, have no such fall and are divided as
+before. Inside the range not a frequency changes; `edge_fraction=0` gives the
+plain division back.
+
+That is why the sweep starts **below** the lowest band to be analysed and ends
+**above** the highest (typically 20 Hz to 20 kHz for a room analysed from
+125 Hz to 4 kHz): the analysis filters need energy across their skirts as well
+as at their centres, and a band that lies inside a fade reads low. An
+exponential sweep that ends exactly on the upper edge of a one-third-octave
+band, which clause B.3.1 allows, reads that band 0.8 dB low and its octave
+0.3 dB low; one twelfth of an octave of margin past the outer bands is enough.
+A linear sweep faded over its first 200 Hz reads the 63 Hz octave 14 dB low.
+Raise `regularization` only when the loudspeaker genuinely cannot reproduce a
+band inside the sweep's range, and record the value used, because it changes
 the result.
 
-Below the start of the sweep the default term does not stop the noise. The
-spectral division may raise a frequency the sweep left empty by up to
+The plain division raises a frequency the sweep left empty by up to
 $1/(2\sqrt{\varepsilon})$ over the strongest one, 54 dB at the default `1e-6`,
 and the background noise of a room is strongest exactly there, under 20 Hz. On
-a 15 s sweep from 20 Hz with low-frequency noise 60 dB under the recording, the
-broadband tail of the response stands 68 dB under its peak, with 99 % of its
-energy below 20 Hz, where the Farina filter leaves it at 124 dB. Between 125 Hz and
-8 kHz the two tails agree within 0.3 dB, so nothing read in octave or
-one-third-octave bands changes. Before reading the broadband response (its
-start, its noise floor, its tail), filter it to the band you swept or use
-`method="farina"`. A larger `regularization` helps at a price: `1e-4` lowers
-that tail to 99 dB, and takes 0.4 dB off the response at 8 kHz and 0.8 dB at
-18 kHz, because an exponential sweep has less energy the higher the frequency.
+a 15 s sweep from 20 Hz through a decay of $T = 0.5$ s, with brownian noise
+60 dB under the recording, the broadband tail of the response from 1.5 s to
+1.9 s stands 70.6 dB under its peak by the plain division, 108.2 dB by the
+default one and 123.4 dB by the Farina filter. Filtered from 88 Hz to
+11.3 kHz the three agree within 0.3 dB, so nothing read in octave or
+one-third-octave bands inside the sweep changes. One case keeps the plain
+division: a sweep too short to fall away below its start (about 1 s from
+20 Hz) has no lower edge, so the noise below its start is still enhanced in
+the broadband tail. Before reading the broadband response of such a sweep
+(its start, its noise floor, its tail), filter it to the band you swept or use
+`method="farina"`.
+
+```python
+import numpy as np
+from scipy import signal
+from phonometry import room
+
+fs = 48000
+sweep = room.sweep_signal(fs, 20.0, 20000.0, 15.0)
+rng = np.random.default_rng(0)
+decay = rng.standard_normal(fs) * 1000.0 ** (-np.arange(fs) / fs / 0.5)  # T = 0.5 s
+n = sweep.size + 2 * fs
+recorded = np.zeros(n)
+played = signal.fftconvolve(sweep, decay)
+recorded[: played.size] = played
+frequencies = np.maximum(np.fft.rfftfreq(n, 1.0 / fs), 1.0)
+noise = np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) / frequencies, n)  # brownian
+recorded += noise * 1e-3 * np.std(recorded) / np.std(noise)                 # 60 dB under
+
+band = signal.butter(4, [88.0, 11300.0], "bandpass", fs=fs, output="sos")
+tail = slice(3 * fs // 2, 19 * fs // 10)                                     # 1.5 s to 1.9 s
+
+def tail_db(ir):
+    ir = np.asarray(ir)
+    peak = np.max(np.abs(ir))
+    return [round(float(20 * np.log10(np.std(x[tail]) / peak)), 1)
+            for x in (ir, signal.sosfiltfilt(band, ir))]
+
+print(tail_db(room.impulse_response(recorded, sweep, fs, edge_fraction=0.0)))  # [-70.6, -127.0]
+print(tail_db(room.impulse_response(recorded, sweep, fs)))                     # [-108.2, -126.8]
+print(tail_db(room.impulse_response(recorded, sweep, fs, method="farina",
+                                    f_range=(20.0, 20000.0))))                 # [-123.4, -126.7]
+```
 
 Because a low-to-high sweep places harmonic distortion at *negative* arrival
 times, distortion separates cleanly from the linear IR and is discarded by
@@ -361,6 +414,50 @@ ax2.set(xlabel="Frequency [Hz]", ylabel="Magnitude [dB]", title="MLS spectrum (f
 
 </details>
 
+### An offset in the recording
+
+A recording that sits on an offset, from an interface or a microphone
+preamplifier, does not deconvolve into an offset but into the offset through
+the inverse filter: a low-frequency artefact along the whole response (Novak
+et al. 2015, A.2.3), which takes the low octaves' dynamic range with it.
+`remove_dc=True` subtracts the mean of the recording before either method
+deconvolves. A 5 s sweep from 20 Hz through a room of $T = 1$ s, with an
+offset of 1 % of the recording's peak, keeps 91 dB of range in the 63 Hz
+octave by the default division (57 dB and no T30 by the plain one), 128 dB
+with no offset and 133 dB once `remove_dc` has taken the mean off:
+
+```python
+import warnings
+import numpy as np
+from scipy import signal
+from phonometry import room
+
+fs = 48000
+rng = np.random.default_rng(1)
+t = np.arange(int(2.5 * fs)) / fs
+system = rng.standard_normal(t.size) * 10.0 ** (-3.0 * t / 1.0)   # T = 1 s
+system[0] = 30.0
+system /= np.max(np.abs(system))
+sweep = room.sweep_signal(fs, 20.0, 20000.0, 5.0)
+recorded = signal.fftconvolve(sweep, system)[: sweep.size + t.size]
+recorded += 1e-5 * np.std(recorded) * rng.standard_normal(recorded.size)
+offset = recorded + 0.01 * np.max(np.abs(recorded))               # 1 % of the peak
+
+def range_63(take, **options):
+    ir = np.asarray(room.impulse_response(take, sweep, fs, **options))[: t.size]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+        result = room.room_parameters(ir, fs, limits=(63.0, 125.0))
+    return round(float(result.dynamic_range[0]))
+
+print(range_63(recorded), range_63(offset), range_63(offset, remove_dc=True))  # 128 91 133
+```
+
+It is not the default because the mean of a recording is also what the system
+passes at 0 Hz: taken off a take with no offset, it changes the response where
+the sweep reaches 0 Hz and the system passes it, 76 dB under the peak of a
+0.2 s sweep played back to itself.
+
 ## The recovered impulse response
 
 Deconvolving the recording gives the
@@ -370,7 +467,7 @@ envelope with the Schroeder energy-decay curve below: the straight decay
 whose slope becomes the reverberation time in the
 [Room Acoustics guide](room-acoustics.md).
 
-**Video:** [Sweep measurement and deconvolution to the impulse response](https://raw.githubusercontent.com/jmrplens/phonometry-assets/daa2373638f6045a8c9c49428caec44f011ff703/images/anim_sweep_deconvolution.webm): An exponential sweep crosses a drawn room while the recorded spectrogram builds, with the discrete reflections appearing as delayed copies of the main ridge; the inverse filter then collapses the whole recording into the impulse response.
+**Video:** [Sweep measurement and deconvolution to the impulse response](https://raw.githubusercontent.com/jmrplens/phonometry-assets/9f0f4c16ee89cf45d9a3186e06b265358690345e/images/anim_sweep_deconvolution.webm): An exponential sweep crosses a drawn room while the recorded spectrogram builds, with the discrete reflections appearing as delayed copies of the main ridge; the inverse filter then collapses the whole recording into the impulse response.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/impulse_response_dark.webp"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/impulse_response.webp" alt="Recovered room impulse response: the normalized waveform with the direct sound and reflections labelled, and below it the log-magnitude envelope in dB with the Schroeder energy-decay curve" width="88%"></picture>
 
@@ -402,6 +499,11 @@ plt.xlabel("Time [s]"); plt.ylabel("Level re peak [dB]")
 ```
 
 </details>
+
+The system of that snippet is three bare impulses, and it comes back limited to
+the sweep's range, as the Farina filter returns it: 10 ms after the last
+impulse the response still rings 81 dB under its peak. `edge_fraction=0` gives
+the plain division, which returns the impulses numerically exact.
 
 One thing this response is *not*: the impulse response of the room. What the
 deconvolution returns is the response of **loudspeaker, room and microphone in
@@ -446,7 +548,9 @@ to inspect the filter or to convolve a recording by hand:
 | `fs` | int | Hz | > 0 | Sample rate |
 | `method` | str | — | `'spectral'` (default) / `'farina'` | `'farina'` requires `f_range` |
 | `f_range` | (float, float) | Hz | default `None` | `(f1, f2)` of the sweep (Farina only) |
-| `regularization` | float | — | default `1e-6` | Tikhonov term as a fraction of peak spectral energy (spectral method only); the default leaves the noise below `f1` in the broadband tail |
+| `regularization` | float | — | default `1e-6` | Tikhonov term as a fraction of peak spectral energy (spectral method only) |
+| `edge_fraction` | float | — | `[0, 1)`, default `0.05` | Where the reference's range ends (spectral method only): outside it the division never divides by less than the reference plays inside; `0` is the plain division |
+| `remove_dc` | bool | — | default `False` | Subtract the mean of the recording before deconvolving (both methods) |
 | `length` | int, optional | samples | default `len(recorded)` | Samples of causal IR to return |
 | `return_full` | bool | — | default `False` | Return the full sequence (distortion in the tail) |
 
@@ -525,7 +629,7 @@ floor reflection reaching the microphone alongside the direct sound comb-filters
 the response, and moving the microphone moves the comb with it. That is the
 mechanism behind the first two mistakes.
 
-**Video:** [Comb filtering from a single floor reflection](https://raw.githubusercontent.com/jmrplens/phonometry-assets/daa2373638f6045a8c9c49428caec44f011ff703/images/anim_comb_filtering.webm): Direct sound and one floor reflection reach the microphone; as the microphone height changes, the delay between the two paths shifts and the comb filter in the frequency response moves with it, which is why measurement position matters near reflecting surfaces.
+**Video:** [Comb filtering from a single floor reflection](https://raw.githubusercontent.com/jmrplens/phonometry-assets/9f0f4c16ee89cf45d9a3186e06b265358690345e/images/anim_comb_filtering.webm): Direct sound and one floor reflection reach the microphone; as the microphone height changes, the delay between the two paths shifts and the comb filter in the frequency response moves with it, which is why measurement position matters near reflecting surfaces.
 
 Four placement mistakes bias the mean itself:
 
@@ -703,7 +807,8 @@ and
 
 - **Covered.** ISO 18233:2006's deterministic acquisition of the room impulse response: the
   Annex B exponential sine sweep (`room.sweep_signal`, `room.inverse_filter`)
-  with linear spectral deconvolution (Tikhonov-regularized) and the Farina
+  with linear spectral deconvolution (Tikhonov-regularized, and guarded outside
+  the sweep's range as clause B.5 asks) and the Farina
   inverse-filter variant (`room.impulse_response`, methods `"spectral"` and
   `"farina"`), and the Annex A maximum-length sequences (`room.mls_signal`,
   orders 2-20, `room.mls_impulse_response` by circular cross-correlation). The
@@ -761,3 +866,5 @@ Both are ISO 18233 deconvolution methods that recover the impulse response with 
   The accuracy grades, position counts and the minimum source distance behind the position-averaging discussion.
 - **International Organization for Standardization. (2009).** [*Acoustics — Measurement of room acoustic parameters — Part 1: Performance spaces*](https://www.iso.org/standard/40979.html) (ISO 3382-1:2009).
   The source and microphone position requirements quoted in the where-to-measure rules.
+- **Novak, A., Lotton, P., & Simon, L. (2015).** Synchronized swept-sine: Theory, application and implementation. *Journal of the Audio Engineering Society*, *63*(10), 786-798. <https://doi.org/10.17743/jaes.2015.0071>
+  Appendix A.2.3: an offset in the recording deconvolves into the offset through the inverse filter, behind remove_dc.

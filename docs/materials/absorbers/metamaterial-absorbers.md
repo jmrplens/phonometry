@@ -293,7 +293,7 @@ with the model's visco-thermal effective fluids. At the design slit height
 the standing wave collapses and the tone dies inside the panel; at 1.7 times
 the height the loss balance breaks and the reflection rebuilds it.
 
-**Video:** [Inside the slow-sound slit absorber in a 2D FDTD simulation](https://raw.githubusercontent.com/jmrplens/phonometry-assets/daa2373638f6045a8c9c49428caec44f011ff703/images/anim_fdtd_slit_absorber.webm): A 300 Hz plane tone in a 2D FDTD tube meets the meshed critical-coupling cell, its 0.98 mm slit and Helmholtz resonator resolved on the grid and shown in a zoomed panel. At the design slit height the pressure envelope stays flat and the annotated library absorption is 1.00; the 1.7 times wider slit stands a deep wave in front of the panel and the absorption drops to 0.34.
+**Video:** [Inside the slow-sound slit absorber in a 2D FDTD simulation](https://raw.githubusercontent.com/jmrplens/phonometry-assets/9f0f4c16ee89cf45d9a3186e06b265358690345e/images/anim_fdtd_slit_absorber.webm): A 300 Hz plane tone in a 2D FDTD tube meets the meshed critical-coupling cell, its 0.98 mm slit and Helmholtz resonator resolved on the grid and shown in a zoomed panel. At the design slit height the pressure envelope stays flat and the annotated library absorption is 1.00; the 1.7 times wider slit stands a deep wave in front of the panel and the absorption drops to 0.34.
 
 ### Off normal incidence
 

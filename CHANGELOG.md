@@ -615,9 +615,10 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   one-third octaves. Within the same reading, stage records of Detmold measured
   with a sweep meet their background before its images, which make the record
   sound again, and read up to t1 what each record cut before its images reads
-  (ISO 18233:2006, B.5), save the 63 Hz one-third octave of the Konzerthaus
-  with condition 7, which meets a background its images raised and is read 3 s
-  early, its T30 withheld as below, all held in
+  where that cut ends in the same background (ISO 18233:2006, B.5), save the
+  63 Hz one-third octave of the Konzerthaus with condition 7, which meets a
+  background its images raised and is read 3 s early, its T30 withheld as
+  below, all held in
   `tests/room/test_rir_decay_to_t1.py` and
   `tests/room/test_rir_detmold_oracle.py`: the Sommertheater (`C1S1R1`) reads
   T30 0.921 s and 0.899 s at 315 Hz, where the analysis before these rules read
@@ -682,10 +683,20 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   only where that is its background, no more than 10 dB over what the band
   holds before the direct sound: the 100 Hz and 126 Hz one-third octaves of a
   decay faded out over a background 70 dB down read C50, C80, D50 and Ts within
-  0.1 dB, 0.003 and 1 ms of the record whole. A band that sounds again before
-  it meets its background, rising 10 dB or more over the lowest level it has
-  fallen to and over the line it followed, for longer than the window, has no
-  point where 5.3.3 has its decay meet the noise: it reads no decay time within
+  0.1 dB, 0.003 and 1 ms of the record whole. A band of a record that holds no
+  single decay, integrated whole to its last sample, has its noise taken off
+  where the record and the band both end in their background; a band that ends
+  in a sound of its own, more than 10 dB over what it holds before the direct
+  sound, keeps every sample, its decay times still kept 10 dB clear of the
+  later sounds less the level the band ends at, and `stage_support` and the
+  squared early lateral energy fraction carry no noise through their windows
+  there: the 125 Hz octave of a decay that sounds again 2 s on and ends in a
+  noise of that octave 12 dB under its start reads C50, C80, D50 and Ts within
+  0.003 dB and 0.3 ms, and ST_early and ST_late within 0.01 dB, of the same
+  record with no background before its direct sound. A band that sounds again
+  before it meets its background, rising 10 dB or more over the lowest level it
+  has fallen to and over the line it followed, for longer than the window, has
+  no point where 5.3.3 has its decay meet the noise: it reads no decay time within
   10 dB of all it holds from where it falls lowest, on either curve, and a
   `RoomAcousticsWarning` names the band, that time and the level there. Three
   one-third octaves of the gallery of the St. Nicholas chapel read T30 7.03 s,

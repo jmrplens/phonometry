@@ -516,15 +516,15 @@
   "file": "c4dm-isophonics/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 2820,
-  "sha256": "783289db1351e3f56069f7a3c9709866bdb74f44d311eb83419b4bd9323cafe8"
+  "bytes": 2937,
+  "sha256": "b678b5a6f99b45782d200550acc6c3639fffd0bdcb2ba31bdea1a2f5d2a93617"
  },
  {
   "file": "c4dm-isophonics/fetch.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 2055,
-  "sha256": "080b25b8b2d5d6c3e3875392b320e2ddeac87dbecc845433e2d20f0bf3c13efd"
+  "bytes": 2185,
+  "sha256": "d152ca91980b3b0e77c7f7e51982ac000063789d4c1007f35636cfca6359bc6f"
  },
  {
   "file": "churchir/LICENSE.md",
@@ -599,8 +599,8 @@
   "file": "detmold/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 8904,
-  "sha256": "0cd68c9cc2c9b8fcf9f7a1f4d9926a4a60ca6291c74cff018a13de6ce38a8dc2"
+  "bytes": 9047,
+  "sha256": "ec8c1de57677fc543a2d8c22789275ccd8c428a9fa164555aee78266f08721f4"
  },
  {
   "file": "detmold/S2R10_dummyhead.wav",
@@ -643,15 +643,15 @@
   "file": "detmold/fetch.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 1117,
-  "sha256": "6bae2af40ffce5e6afb43e436913c48d91696f6662bec82904e2c242a0c3caf2"
+  "bytes": 1119,
+  "sha256": "25c95dbe270d28b6e137aa14fa4b749eac1f1c618d1a335bdaca9b331ff8bbd5"
  },
  {
   "file": "detmold/make_extract.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 8326,
-  "sha256": "8e3dd7332fa7dab8367b6f639863c7b450760c0e5cc939fa200a9c2d9309e80f"
+  "bytes": 8558,
+  "sha256": "8cd2ea1f3e0b0caf60d16fb15a993b0353b479db44d96ed5b8bd5f2fa6af6145"
  },
  {
   "file": "ely-lady-chapel/README.md",

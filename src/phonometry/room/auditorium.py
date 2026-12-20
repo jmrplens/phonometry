@@ -607,7 +607,9 @@ def _noise_power(
     The mean noise power of the band where its decay meets the background
     inside the record (ISO 3382-1:2009, 5.3.3), and zero where it does not,
     or where the record holds no background noise (:func:`_band_integration`).
-    A window cut from the record and filtered alone holds, in the mean, that
+    It is zero as well for a band of a record with no single decay that ends
+    in a sound of its own, whose integral had nothing taken off
+    (:attr:`phonometry.room._decay.Integration.floor_noise`). A window cut from the record and filtered alone holds, in the mean, that
     power times its own length, whatever the filter rings for: the energy the
     filter keeps of each sample of stationary noise does not depend on where
     the window ends.

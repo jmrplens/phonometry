@@ -34,6 +34,7 @@ pytestmark = pytest.mark.xdist_group("rir-local")
 
 _TAIL = "RoomAcousticsWarning: The # Hz band decays # dB before its noise floor or the end of the record"
 _NO_DECAY = "RoomAcousticsWarning: No decay could be told from the background noise in the # Hz band"
+_OWN_SOUND = "RoomAcousticsWarning: No decay could be told in the # Hz band"
 _ONSET = "RoomAcousticsWarning: The start of the direct sound could not be told from the background"
 _SHORT = "RoomAcousticsWarning: T# in the # Hz band is # s"
 _AGAIN = "RoomAcousticsWarning: The response sounds again # s after its direct sound"
@@ -54,6 +55,10 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
     },
     "greathall/Omni/x00y00.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
     "greathall/Omni/x05y10.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _AGAIN)),
+    # Its lowest band with no decay line ends in a sound of its own, more
+    # than 10 dB over what it holds before the direct sound
+    # (tests/room/test_rir_decay_to_t1.py).
+    "greathall/Omni/x05y11.wav": (oracle_data.RIR_C4DM, (_OWN_SOUND, _AGAIN)),
     "greathall/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _TAIL)),
     "octagon/Omni/x00y00.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
     "octagon/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),

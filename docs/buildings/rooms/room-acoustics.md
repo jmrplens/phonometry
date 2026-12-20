@@ -1067,7 +1067,8 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
 
 C50, C80, D50 and $T_\mathrm{S}$ are the record's own integrals in each
 case, Equations (A.10), (A.11) and (A.13), which need no decay, with the
-noise taken off where the record ends in its background, except in a band
+noise taken off where the record and the band both end in their background
+(a band that ends in a sound of its own keeps every sample), except in a band
 that meets its background before a record sounds again, which is read up to
 its $t_1$ as 5.3.3 reads a decay and leaves the later sound out; a steady sound of
 a second reads $C_{80}$ = −10.6 dB. Each band also asks whether its own T20

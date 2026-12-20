@@ -258,6 +258,7 @@ _ACROSS_THE_WATER = (
     "3_r_rhcbottom_s_acrosswater.wav"
 )
 _GREAT_HALL = "greathall/Omni/x05y10.wav"
+_GREAT_HALL_X05Y11 = "greathall/Omni/x05y11.wav"
 
 
 @pytest.mark.parametrize(
@@ -295,8 +296,8 @@ def test_an_outdoor_band_held_until_the_record_sounds_again_reads_no_decay_time(
 @pytest.mark.parametrize(
     ("decay_filtering", "t30"),
     [
-        ("time_reversed", (2.372, 2.398, 2.300)),
-        ("forward", (2.377, 2.398, 2.300)),
+        ("time_reversed", (2.4324, 2.4611, 2.3372)),
+        ("forward", (2.4397, 2.4616, 2.3376)),
     ],
 )
 def test_a_hall_band_still_decaying_when_the_record_sounds_again_keeps_its_t30(
@@ -311,9 +312,13 @@ def test_a_hall_band_still_decaying_when_the_record_sounds_again_keeps_its_t30(
     decay, which follows its line before and after: continued, it holds
     all of it, and the later sound holds none of those bands. Taken for the
     later sound, their own curve 40.6 dB to 42.5 dB under their start
-    withheld their T30; they read 2.372 s, 2.398 s and 2.300 s, 2.8 %, 2.9 %
-    and 1.8 % under the 2.440 s, 2.469 s and 2.341 s of the analysis that
-    read the record as one decay, within one just noticeable difference.
+    withheld their T30. The record ends in its background and these bands
+    do not: their last tenth is still their own decay, more than 10 dB over
+    what they hold before the direct sound, and taking it off every sample
+    read them 2.372 s, 2.398 s and 2.300 s. With nothing taken off they read
+    2.432 s, 2.461 s and 2.337 s (2.440 s, 2.462 s and 2.338 s forward),
+    0.3 %, 0.3 % and 0.15 % under the 2.440 s, 2.469 s and 2.341 s of the
+    analysis that read the record as one decay.
     """
     result, advisories = _measured(
         oracle_data.RIR_C4DM, _GREAT_HALL, (500.0, 2000.0), 1, decay_filtering
@@ -321,6 +326,106 @@ def test_a_hall_band_still_decaying_when_the_record_sounds_again_keeps_its_t30(
     assert _sounds_again_at(advisories) > 1.4
     assert result.t30_valid.all()
     np.testing.assert_allclose(result.t30, t30, atol=5e-4)
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_a_hall_band_that_ends_in_its_own_decay_keeps_every_sample(
+    decay_filtering: str,
+) -> None:
+    """The one-third octaves of 158 Hz and 501 Hz of the Great Hall, x05y10.
+
+    The record sounds again and ends in its background; these bands end in
+    their own decay, more than 10 dB over what they hold before the direct
+    sound, and nothing is taken off their samples. Taken off every sample,
+    their last tenth read C80 -1.406 dB and Ts 52.61 ms at 158 Hz (-1.888 dB
+    and 162.44 ms forward), where the band reads -2.974 dB and 303.83 ms
+    under both filterings, and T30 2.301 s at 501 Hz, which reads 2.365 s
+    (2.368 s forward), flagged valid.
+    """
+    result, advisories = _measured(
+        oracle_data.RIR_C4DM, _GREAT_HALL, (125.0, 200.0), 3, decay_filtering
+    )
+    assert _sounds_again_at(advisories) > 1.4
+    np.testing.assert_allclose(result.frequencies[1], 158.0, rtol=0.01)
+    np.testing.assert_allclose(result.c80[1], -2.974, atol=0.002)
+    np.testing.assert_allclose(result.ts[1], 0.30383, atol=2e-5)
+    finite = result.ts[np.isfinite(result.ts)]
+    assert finite.size
+    assert (finite > 0.0).all()
+    band, _ = _measured(
+        oracle_data.RIR_C4DM, _GREAT_HALL, (450.0, 560.0), 3, decay_filtering
+    )
+    assert band.t30_valid[0]
+    expected = 2.3650 if decay_filtering == "time_reversed" else 2.3681
+    np.testing.assert_allclose(band.t30[0], expected, atol=5e-4)
+
+
+def test_the_stage_support_of_hall_bands_that_end_in_a_sound_of_their_own() -> None:
+    """The one-third octaves of 126 Hz and 158 Hz of the Great Hall, x05y11.
+
+    The record sounds again and ends in its background; these bands end in
+    a disturbance of their own, and carry no noise through the windows of
+    ISO 3382-1:2009, Equations (C.1) and (C.2). They read ST_early 6.222 dB
+    and ST_late 6.298 dB at 126 Hz and 5.503 dB and 9.063 dB at 158 Hz, as
+    the analysis that read the record as one decay did; taken for noise,
+    their last tenth read 5.659 dB and NaN, and 5.355 dB and 7.570 dB.
+    """
+    samples, fs = rir_records.read_local(oracle_data.RIR_C4DM, _GREAT_HALL_X05Y11)
+    channel: NDArray[np.float64] = samples if samples.ndim == 1 else samples[0]
+    support = room.stage_support(channel, fs, limits=(100.0, 200.0), fraction=3)
+    np.testing.assert_allclose(support.early[1:3], [6.222, 5.503], atol=0.005)
+    np.testing.assert_allclose(support.late[1:3], [6.298, 9.063], atol=0.005)
+
+
+@pytest.mark.parametrize(
+    ("decay_filtering", "t20", "t30", "first", "second"),
+    [
+        ("time_reversed", 1.1753, 1.1645, 1.1747, 1.1852),
+        ("forward", 1.2154, 1.0924, 1.1036, 1.1180),
+    ],
+)
+def test_a_stage_band_reads_what_its_record_cut_in_its_plateau_reads(
+    decay_filtering: str, t20: float, t30: float, first: float, second: float
+) -> None:
+    """The 79 Hz one-third octave of the Sommertheater, receiver R6.
+
+    The record sounds again 3.055 s after its direct sound, and the band
+    reads T20 1.175 s and T30 1.165 s (1.215 s and 1.092 s forward), flagged
+    valid, truncated 50.6 dB (50.4 dB) under its start, where the analysis
+    that read the record as one decay read no T30. The record cut at 1.6 s
+    and at 2.3 s, which end in the plateau the band holds from 1.0 s to
+    2.6 s, read T30 1.175 s and 1.185 s (1.104 s and 1.118 s), within 1.5 %
+    and 3 % of it. Cut at 3.5 s it reads 1.278 s (1.227 s), 9.7 % and
+    12.3 % longer: its last tenth lies in a dip 10 dB under that plateau,
+    and the cut counts the plateau as decay. A band read up to where a
+    record sounds again reads what the record cut there reads only where
+    that cut ends in the same background.
+    """
+    result, advisories = _measured(
+        oracle_data.RIR_DETMOLD,
+        _SOMMERTHEATER_AT.format(6),
+        (63.0, 100.0),
+        3,
+        decay_filtering,
+    )
+    assert _sounds_again_at(advisories) == pytest.approx(3.055, abs=0.001)
+    band = int(np.argmin(np.abs(result.frequencies - 79.4)))
+    assert result.t20_valid[band]
+    assert result.t30_valid[band]
+    np.testing.assert_allclose(result.t20[band], t20, atol=5e-4)
+    np.testing.assert_allclose(result.t30[band], t30, atol=5e-4)
+    for seconds, cut_t30, tolerance in ((1.6, first, 0.015), (2.3, second, 0.03)):
+        cut, _ = _measured(
+            oracle_data.RIR_DETMOLD,
+            _SOMMERTHEATER_AT.format(6),
+            (63.0, 100.0),
+            3,
+            decay_filtering,
+            seconds,
+        )
+        assert cut.t30_valid[band]
+        np.testing.assert_allclose(cut.t30[band], cut_t30, atol=5e-4)
+        np.testing.assert_allclose(result.t30[band], cut.t30[band], rtol=tolerance)
 
 
 @pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])

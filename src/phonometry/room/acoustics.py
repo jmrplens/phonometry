@@ -1122,6 +1122,7 @@ class _Record:
         truncation_level: NDArray[np.float64],
         dynamic_range: NDArray[np.float64],
         noise_used: NDArray[np.float64],
+        floor_noise: NDArray[np.float64],
     ) -> None:
         """The lowest band of a noisy record that shows no decay to fit.
 
@@ -1133,7 +1134,12 @@ class _Record:
         of the two it is by where it ends: at the level of the noise before
         its direct sound, or above it. A record whose broadband response
         holds no decay to read has its noise taken from every sample of the
-        band instead (``noise_used``), and the message says so.
+        band instead (``noise_used``), and the message says so. A band of
+        such a record that ends in a sound of its own, more than
+        :data:`~phonometry.room._decay._BACKGROUND_OVER_TAIL_DB` over what it
+        holds before the direct sound, has nothing taken off
+        (``floor_noise``, the noise power its later floor still takes off the
+        later sounds, is positive there), and the message says that instead.
         """
         buried = np.flatnonzero(
             np.isposinf(truncation_level) & np.isfinite(dynamic_range)
@@ -1143,6 +1149,19 @@ class _Record:
         if not _decay.ends_in_its_background(self.x, self.fs, self.onset):
             return
         index = int(buried[0])
+        label, above = self.label(index), f"{dynamic_range[index]:.0f}"
+        if floor_noise[index] > 0.0:
+            warn_caller(
+                f"No decay could be told in the {label}, whose maximum stands "
+                f"{above} dB above the level the record ends at. That level "
+                "is no background noise: the band ends in a sound of its own, "
+                f"more than {_decay._BACKGROUND_OVER_TAIL_DB:.0f} dB over what "
+                "it holds before the direct sound. Nothing was taken from it "
+                "and nothing was added, so EDT, C, D and Ts hold every sample "
+                "of the record, that sound included.",
+                RoomAcousticsWarning,
+            )
+            return
         held = (
             "Its noise power was taken from every sample there and nothing was "
             "added, so C, D and Ts are the record's own integrals less that "
@@ -1153,9 +1172,8 @@ class _Record:
         )
         warn_caller(
             f"No decay could be told from the background noise in the "
-            f"{self.label(index)}, whose maximum stands "
-            f"{dynamic_range[index]:.0f} dB above the level the record ends "
-            f"at. {held}",
+            f"{label}, whose maximum stands {above} dB above the level the "
+            f"record ends at. {held}",
             RoomAcousticsWarning,
         )
 
@@ -1504,13 +1522,18 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
 
     :return: ``(edt, t20, t30, c50, c80, d50, ts, dynamic_range,
         truncation_level, bandwidth, early_decay_span, nonlinearity_t20,
-        nonlinearity_t30, early_truncation_level, recorded, noise_used)``.
+        nonlinearity_t30, early_truncation_level, recorded, noise_used,
+        floor_noise)``.
         ``early_truncation_level`` is ``-inf`` where the early curve carries
         no extrapolated tail, as a band integrated whole never does: its C,
         D and Ts are those of the record. ``recorded`` is 1 where they are
         those of the samples of a record that digital silence follows
         (:class:`phonometry.room._decay.BandDecay`), and 0 otherwise.
         ``noise_used`` is the noise power taken from each sample of the band.
+        ``floor_noise`` is, for a band of a record with no single decay that
+        ends in a sound of its own and had nothing taken off, the noise power
+        its later floor still takes off the later sounds, and 0 otherwise
+        (:attr:`phonometry.room._decay.Integration.floor_noise`).
     """
     analysis = record.analyse(index)
     integration = analysis.integration
@@ -1563,6 +1586,7 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         -math.inf if integration.whole else early.truncation_level,
         float(analysis.recorded),
         integration.noise_used,
+        integration.floor_noise,
     )
 
 
@@ -1871,7 +1895,7 @@ def room_parameters(
         columns = [np.array(values[:, k]) for k in range(values.shape[1])]
         edt, t20, t30, c50, c80, d50, ts, dynamic_range = columns[:8]
         truncation_level, bandwidth, span, xi_t20, xi_t30 = columns[8:13]
-        early_level, recorded, noise_used = columns[13:]
+        early_level, recorded, noise_used, floor_noise = columns[13:]
         with np.errstate(invalid="ignore"):
             curvature = 100.0 * (t30 / t20 - 1.0)
         result = RoomAcousticsResult(
@@ -1913,7 +1937,7 @@ def room_parameters(
                 "this library holds C, D and Ts to the same.",
                 RoomAcousticsWarning,
             )
-        record.warn_no_decay(truncation_level, dynamic_range, noise_used)
+        record.warn_no_decay(truncation_level, dynamic_range, noise_used, floor_noise)
         record.warn_no_decay_held(thin.tolist())
     return result
 

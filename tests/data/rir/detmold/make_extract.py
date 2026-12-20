@@ -27,7 +27,7 @@ measured three halls of the Detmold University of Music. Kept, byte for byte:
   regression records (``tests/data/rir/snapshots.json``) and consistency
   checks.
 
-Twelve more recordings of Set A are pinned and read by the local tests, not
+Thirteen more recordings of Set A are pinned and read by the local tests, not
 committed (:data:`LOCAL_RECORDINGS`).
 
     python -I tests/data/rir/detmold/make_extract.py [--check] [deposit]
@@ -52,13 +52,13 @@ STAGE_PARAMETERS = "SetA_SingleSources/Documentation/StageParameters.xlsx"
 SHEET = "KHoriginalR1"
 #: The columns of :data:`SHEET` a test reads, by the title row 1 gives them.
 COLUMNS = ("T20 (s)", "T30 (s)")
-#: Twelve more recordings of Set A, read by the local tests and not committed:
+#: Thirteen more recordings of Set A, read by the local tests and not committed:
 #: receivers R1 of the Konzerthaus with the artificial reverberation of
 #: condition 7, from source positions C1 and C2, receiver R1 of the
 #: Sommertheater and receiver R1 of the Brahmssaal, whose values
 #: :data:`STAGE_PARAMETERS` publishes in the sheets ``DSToriginalR1`` and
-#: ``BSoriginalR1``, receivers R2 and R3 of the Sommertheater and R3 of the
-#: Brahmssaal, and receiver R1 of the Brahmssaal from source positions C2 to
+#: ``BSoriginalR1``, receivers R2, R3 and R6 of the Sommertheater and R3 of
+#: the Brahmssaal, and receiver R1 of the Brahmssaal from source positions C2 to
 #: C6 on the stage.
 LOCAL_RECORDINGS = {
     "RevC7": "SetA_SingleSources/Data/KonzertHaus/OpenArray/ArtificialReverb/"
@@ -80,6 +80,7 @@ LOCAL_RECORDINGS = {
     "C6S1R1.wav",
     "Sommertheater R2": "SetA_SingleSources/Data/SommerTheater/OpenArray/C1S1R2.wav",
     "Sommertheater R3": "SetA_SingleSources/Data/SommerTheater/OpenArray/C1S1R3.wav",
+    "Sommertheater R6": "SetA_SingleSources/Data/SommerTheater/OpenArray/C1S1R6.wav",
 }
 
 
@@ -193,6 +194,9 @@ COLLECTION = rirdata.Collection(
         ),
         LOCAL_RECORDINGS["Sommertheater R3"]: (
             "d26cdd184f697525e0609e64f4ed281a14b0cb78907decccd598e9fb8683385a"
+        ),
+        LOCAL_RECORDINGS["Sommertheater R6"]: (
+            "7d0e43d27f1c03570931983eba5a1c7d8a58938958a9f15047808aa3488aac23"
         ),
     },
     written={"expected.json": expected},

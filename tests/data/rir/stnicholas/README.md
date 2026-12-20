@@ -74,8 +74,10 @@ channels no test reads, and the audio of the speech tests.
 
 - Publisher: Zenodo, <https://zenodo.org/records/23312556>, version 1.2.
 - Licence: CC BY 4.0.
-- Files: `impulse_responses.zip` (271 MB), of which the seven recordings
-  above are kept, and the five files below.
+- Files: `impulse_responses.zip` (271 MB), with the seven recordings above
+  and the other 39 positions, which only the local tests read
+  (`tests/room/test_rir_stnicholas_oracle.py`, the centre time of every
+  position) and which are not committed, and the five files below.
 - Where it goes: `tests/data-local/st-nicholas-aachen-rir/`.
 - Download and check: `python -I tests/data/rir/stnicholas/fetch.py`.
 - Rebuild this folder from it, or check it: `python -I
@@ -86,13 +88,52 @@ channels no test reads, and the audio of the speech tests.
 | `LICENSE.txt` | `819330daec31cb0ecad71d2d305bd6276e1286af59472daa71f3792318216848` |
 | `Nikolauskapelle-Source2_Results_20260205.xlsx` | `315d1a2d98366faa51066d80f4c8b2a335ffc500754d90a6137fe39a9f13272c` |
 | `Nikolauskapelle_Source1_BRIR/S1-Do_R1.wav` | `3b235d106febae979de60d2efa74bd830565570efe122f664670d3687635c06a` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R10.wav` | `e6adbfc747ad6e6324f4f3b51708cdff0ac4e97658d8f5b0f7bb6b445541b9c1` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R11.wav` | `587fe66eb633d48841da258e951fa29772dd6e8a77526dcbd5fc932af6ff1f4a` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R12.wav` | `b0df0cf359e3242b5c2c3c7215bb793e175b33391b59172c9c7c28d7c386f0e7` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R13.wav` | `b84d9a22e50791b03265cb0344d3b8dc1e8ee463bc489e05dbc3e318fbba0811` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R14.wav` | `d50df9e8159995b8736cec5152e1f303a0369ecb9401df418e92eef2e24df7a6` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R15.wav` | `51a30e9c628544a2e791f999f24fa738ce85fdc74571e2295465b477891bfe67` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R16.wav` | `6d7d8c7fa64b1ba0f94ef05c8cf9b0be87bfbbce0ba1fb0b71a7cfa3ba76644d` |
 | `Nikolauskapelle_Source1_BRIR/S1-Do_R17.wav` | `0f91332dc07f69edd25fbb94998f75da659261035433979809b43a019016b2a7` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R18.wav` | `67e167a17f9d47c1ddd0aedf816320c36f9d9608540c7741eb072ae5bb991ff6` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R19.wav` | `7a0b0fb8dd8cfb14d203260a0b75955049c2893f216599f52db301f11d01811a` |
 | `Nikolauskapelle_Source1_BRIR/S1-Do_R2.wav` | `ff281c5e691038747ecd1549a6ccc51b658e3e2253c922e90d3f3d168fe4d17e` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R20.wav` | `1c3d980558e56a4331ce080b49214e5bab856185cc36568ee7c1ef84ae8f10b4` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R21.wav` | `ad78e20cf919d4492f1ceb3dc4f099ce65ebfcabd507f3f2ccbf7bf1ee65982e` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R22.wav` | `8a5ddde3b18c987901df38b1ef609e0fc6334f57cd969df4a3b11c3ee4d2d234` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R23.wav` | `0bf5871bed261e66a02cf9990c340c84aa5eeb13db6773c188f445b2dd5e1200` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R3.wav` | `270d9799295db60fbaef495a18d183f049f07b92633413df2fc9c55c684095b5` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R4.wav` | `fe4849a425129377f2f6c509cdd7cdbd3897b62cab14e1b09467df384800dae5` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R6.wav` | `75aa257739891ab33aa422f320af42964015bb29861f85e52c2b4fcaf502d7fb` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R7.wav` | `873e30f87f9cb05a02322902c9fe3e41f59f7b80013b81e32139944a243b0f85` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R8.wav` | `ee72847e922882fd220fe41138933a810d01e63b3ec54bc2315afa69b25e3095` |
+| `Nikolauskapelle_Source1_BRIR/S1-Do_R9.wav` | `70d4d12f8050e1ac8904f8804f0317f6ef8756c217534ffd40b7faba14bce4db` |
 | `Nikolauskapelle_Source1_Results_20260205.xlsx` | `7535f3599766b5b1a96ea95e13ccc2ccfe497427a2ad5ffa27ade7e061497af8` |
+| `Nikolauskapelle_Source2_BRIR/S2-Do_R1.wav` | `346b0906d08b3d1e129cda25094e18a53976f8071006a634820c21bc3f1bab49` |
+| `Nikolauskapelle_Source2_BRIR/S2-Do_R10.wav` | `3d854ba748bbba007f91c611df92acfb8826808cc480a57e98aa7eabd82f352f` |
+| `Nikolauskapelle_Source2_BRIR/S2-Do_R11.wav` | `f32c16ce77a48f8f119cf03818fb4e63d4322244fe553aaf2c266477599212f5` |
+| `Nikolauskapelle_Source2_BRIR/S2-Do_R12.wav` | `51350345ae2fb60018a145e7ce32cae6d31653888ac96b8be5cfdf222b69729d` |
+| `Nikolauskapelle_Source2_BRIR/S2-Do_R2.wav` | `9064f58e58d8c843facd6f2fdc856dfff2b174b478f58c45684701729a4eb500` |
+| `Nikolauskapelle_Source2_BRIR/S2-Do_R3.wav` | `8d982b53eefde2d3f0777c5d8bb5ff9d02625bcd63e21e2b2aaaa588cd981418` |
+| `Nikolauskapelle_Source2_BRIR/S2-Do_R4.wav` | `205b54afe5c88e1459f13b87de4f93f44ecb6c52aa970b0fb6fd241c0f32218e` |
+| `Nikolauskapelle_Source2_BRIR/S2-Do_R5.wav` | `a7bada29bb25ac93002229a3b91d8391e0b581184291b38535826aacd547b6fb` |
 | `Nikolauskapelle_Source2_BRIR/S2-Do_R6.wav` | `329d089048d3a67cf3714734ad9ae52123de5a05f419582c6f8c46c18b6da592` |
+| `Nikolauskapelle_Source2_BRIR/S2-Do_R7.wav` | `81c749021f2e361627185eb5d8b362e4f480cc1181e7b8a3f76d806c934282b5` |
+| `Nikolauskapelle_Source2_BRIR/S2-Do_R8.wav` | `9fdcf8028d5c95b21077ff3a26f54931783bc3646002db8059378f98faad4c3a` |
+| `Nikolauskapelle_Source2_BRIR/S2-Do_R9.wav` | `64aaef04c10d7a080b603d2d96ae4668b676cd48ece7a71350ce0477423c2bc0` |
+| `Nikolauskapelle_Source3_BRIR/S3-Do_R1.wav` | `4e0057a11eb54b5d3b3f8599837e1d7b1a404c7ab7b0e5bc4ae693b55f554e12` |
+| `Nikolauskapelle_Source3_BRIR/S3-Do_R10.wav` | `a83799dac61e1808b76e194d8dfeb2cbc83bda0a3d589e4788327dcfdb43786d` |
 | `Nikolauskapelle_Source3_BRIR/S3-Do_R11.wav` | `be252173e3560f55d7d57e74d0f5c18ab65abed238153236470891d5809e16e5` |
+| `Nikolauskapelle_Source3_BRIR/S3-Do_R12.wav` | `6017d68c2f453bcf4e820dfde672b7ba626fbc7acf17f8134656f6cce72e1cdc` |
+| `Nikolauskapelle_Source3_BRIR/S3-Do_R2.wav` | `d60a1716dd0202db2eef24ace06bb89ad7cfeb8fa5772bb2c63b9d19090fb66c` |
+| `Nikolauskapelle_Source3_BRIR/S3-Do_R3.wav` | `58ddbc705c27c51a7e2fe6c97e39616523dfee34431e84d1e5d96d44669ef91d` |
+| `Nikolauskapelle_Source3_BRIR/S3-Do_R4.wav` | `6b4fccaa724eaccaa7a01cbaaa19a559592d3afa6bbab2864fe89d889a6c11e2` |
+| `Nikolauskapelle_Source3_BRIR/S3-Do_R5.wav` | `63b159301c3b125ecf809a422183308d0a5739b570adb0a0035963e797a31648` |
+| `Nikolauskapelle_Source3_BRIR/S3-Do_R6.wav` | `821a3e9260c06e03563d03bfda6b36c2b10cedd3e5869554e37d7fd07e242a15` |
 | `Nikolauskapelle_Source3_BRIR/S3-Do_R7.wav` | `43929c24f6f61fe7bbcc24c6415415e5c092a544ef0661568ae41f3619a56962` |
 | `Nikolauskapelle_Source3_BRIR/S3-Do_R8.wav` | `1d2aff057d2c455d1d9ea476f6abe03d8d6558f64b41157d0b074ee39af63598` |
+| `Nikolauskapelle_Source3_BRIR/S3-Do_R9.wav` | `9eca6eac25bc791f498977be34bfc836c76c71fccbf8e288c1ae3c1fb2a97eb9` |
 | `Nikolauskapelle_Source3_Results_20260205.xlsx` | `e8faf3f4ccacdf9481cde7f177bddd36158d894ad5fb4b71ab39ca95b8a278c9` |
 | `source_receiver_distances.csv` | `e02e79d143bff9ccba5ce72ef528e1f3ae1f6a2f87c1729edefe86a17d627649` |
 

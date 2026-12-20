@@ -862,8 +862,8 @@
   "file": "stnicholas/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 7393,
-  "sha256": "ddbb8d2b6019f0d2d783337ba8b91436651ebc7f6912f477783626f43161413e"
+  "bytes": 12133,
+  "sha256": "f7cf858c362aba095a2ee965072c6aac131d30a9111251c0ee5c78aa7408b79c"
  },
  {
   "file": "stnicholas/S1-Do_R17_W.wav",
@@ -961,14 +961,14 @@
   "file": "stnicholas/fetch.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 1307,
-  "sha256": "98a96a550ea0ad696ff3dc7ab4ed34e399eddf6e6f607be4ff5c616e5ed9c330"
+  "bytes": 1476,
+  "sha256": "911a8ffdf1479fce107d99a9c5e3bbc5b049696b10283ab2cd6dca076ada9ebd"
  },
  {
   "file": "stnicholas/make_extract.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 9127,
-  "sha256": "3510001acd1f049e377119311b553476e2e1411aa020f9b8b5a53866b7161f75"
+  "bytes": 14411,
+  "sha256": "745750221d36ae943f8bdadbb11bdce193affcadf6e17641b0d6993c9e2cbcd1"
  }
 ]

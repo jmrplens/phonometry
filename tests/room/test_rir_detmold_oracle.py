@@ -42,8 +42,9 @@ the response to t = 0, filters each band with the modulus of a Butterworth
 filter of ten poles and no phase, and keeps the samples from t = 0 on. A
 filter with no phase rings before a sound as much as after it, so what it puts
 before t = 0 is dropped, 10 % to 39 % of the energy of a band here. That chain,
-written here from its description with none of its code, gives the sheet in its
-18 bands within 0.002 dB and 0.10 ms as the mean of the six capsules
+written in ``reference_chains`` from its description with none of its code,
+gives the sheet in its 18 bands within 0.002 dB and 0.10 ms as the mean of the
+six capsules
 (``test_the_sheet_is_a_chain_that_drops_what_rings_before_the_start``). The
 library drops nothing: it windows before it filters (ISO 3382-1:2009, A.3.4).
 The same chain with that energy kept reads what the library reads: the means of
@@ -86,8 +87,8 @@ import warnings
 import numpy as np
 import oracle_data
 import pytest
+import reference_chains
 import rir_records
-from scipy import fft, signal
 
 from phonometry import room
 
@@ -302,8 +303,6 @@ def test_the_front_capsule_reads_its_1250_hz_centre_time_before_the_images(
 
 #: Exact centres of the toolbox's one-third octaves, 1000 2^(k/3) Hz.
 _CENTRES = tuple(1000.0 * 2.0 ** (k / 3.0) for k in range(-10, 8))
-#: Samples the toolbox keeps of the impulse response of a band filter.
-_FILTER_SAMPLES = 2**15
 #: The sheet of ``StageParameters.xlsx`` and the recording of each hall.
 _HALLS = {
     "Konzerthaus": (
@@ -360,23 +359,6 @@ def _assert_the_raw_centre_times(hall: str, ts: np.ndarray, sheet: np.ndarray) -
     assert tuple(within) == _TS_WITHIN_ONE_JND[hall]
 
 
-def _start_of_response(capsule: np.ndarray) -> int:
-    """The sample the toolbox puts at t = 0.
-
-    The last one before the maximum more than 20 dB under it, taken again
-    before the first sample that reaches 14 dB under it earlier than that.
-    """
-    power = capsule * capsule
-    before = power[: int(np.argmax(power)) + 1] / np.max(power)
-    quiet = np.flatnonzero(before < 10.0**-2.0)
-    start = int(quiet[-1]) if quiet.size else 0
-    heard = np.flatnonzero(before[: start + 1] > 10.0**-1.4)
-    if heard.size:
-        quiet = quiet[quiet < heard[0]]
-        start = int(quiet[-1]) if quiet.size else 0
-    return start
-
-
 def _chain(capsule: np.ndarray, fs: float) -> dict[str, np.ndarray]:
     """C80 in dB and Ts in s of one capsule by the chain of the toolbox.
 
@@ -384,15 +366,10 @@ def _chain(capsule: np.ndarray, fs: float) -> dict[str, np.ndarray]:
     puts before t = 0 kept; with the share of the band's energy that is. The
     first 4 s are read (module docstring).
     """
-    start = _start_of_response(capsule)
+    start = reference_chains.start_of_response(capsule)
     shifted = np.concatenate([capsule[start:], np.zeros(start)])
-    size = fft.next_fast_len(shifted.size + _FILTER_SAMPLES, real=True)
-    spectrum = fft.rfft(shifted, size)
-    impulse = np.zeros(_FILTER_SAMPLES)
-    impulse[0] = 1.0
     end, limit = int(_WINDOW_S * fs), round(0.08 * fs)
     ahead = np.arange(end) / fs
-    behind = -np.arange(size - shifted.size, 0, -1) / fs
     found: dict[str, list[float]] = {
         "c80": [],
         "ts": [],
@@ -401,11 +378,9 @@ def _chain(capsule: np.ndarray, fs: float) -> dict[str, np.ndarray]:
         "dropped": [],
     }
     for centre in _CENTRES:
-        edges = [centre * 2.0 ** (-1 / 6), centre * 2.0 ** (1 / 6)]
-        sections = signal.butter(5, edges, "bandpass", fs=fs, output="sos")
-        gain = np.abs(fft.rfft(signal.sosfilt(sections, impulse), size))
-        band = fft.irfft(spectrum * gain, size) ** 2
-        after, before = band[:end], band[shifted.size :]
+        band, rings = reference_chains.band_with_no_phase(shifted, fs, centre)
+        after, before = band[:end] ** 2, rings**2
+        behind = -np.arange(before.size, 0, -1) / fs
         energy, rung = float(np.sum(after)), float(np.sum(before))
         early = float(np.sum(after[:limit]))
         moment = float(np.dot(ahead, after))

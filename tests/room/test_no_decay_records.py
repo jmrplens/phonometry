@@ -2469,6 +2469,7 @@ def test_an_integration_limit_holds_in_a_band_that_sounds_again_before_it() -> N
             )
             levels.append(float(result.truncation_level[0]))
             times.append(float(result.times[0]))
+    assert np.all(np.isfinite([*levels, *times]))
     assert levels == sorted(levels, reverse=True)
     assert times == sorted(times, reverse=True)
     assert times[-1] < 0.998 * times[0]

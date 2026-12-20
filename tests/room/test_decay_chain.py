@@ -309,11 +309,13 @@ def test_two_equal_impulses_read_half_their_distance(
 
     Their squared response is symmetrical about the middle whatever their two
     answers do to each other in the filter, so its centre of gravity (ISO
-    3382-1:2009, Equation (A.13)) is there: within 1e-16 s. Read as the area
-    under the curve of the response windowed before the filter, as 4.1.0 read
-    it, the 100 Hz third gave 103.6 ms at 5 ms apart and 36.9 ms at 15 ms, and
-    the 125 Hz octave 8.6 ms at 4 ms, where the two answers nearly cancel and
-    the energy that area is divided by is small.
+    3382-1:2009, Equation (A.13)) is there: within 1e-16 s. 4.1.0
+    read the filtered band with its delay in it: 59.2 ms and 59.8 ms in the
+    100 Hz third for 5 ms and 15 ms apart, and 15.1 ms in the 125 Hz octave for
+    4 ms. The area under the curve of the response windowed before the filter
+    is no centre of gravity of the band either: it gives 103.6 ms, 36.9 ms and
+    8.6 ms there, where the two answers nearly cancel and the energy that area
+    is divided by is small.
     """
     fraction, limits, _, _ = band
     lag = round(spacing_ms * 1e-3 * FS)
@@ -322,6 +324,30 @@ def test_two_equal_impulses_read_half_their_distance(
     ir[2400 + lag] = sign
     result = room.room_parameters(ir, FS, limits=limits, fraction=fraction)
     assert result.ts[0] == pytest.approx(0.5 * lag / FS, abs=1e-9)
+
+
+@pytest.mark.parametrize("band", BANDS, ids=BAND_IDS)
+def test_a_band_whose_arrivals_cancel_has_its_centre_before_the_start(
+    band: Band,
+) -> None:
+    """Ts is negative where a reflection takes the direct sound out of the band.
+
+    1 at the onset and 0.5 half a period of the band centre later. The two
+    answers of the filter are opposed, and the product of the two, midway
+    between them, takes more out of the band than the second puts in after it:
+    the centre of gravity of what is left (:func:`pair_centre_s`) lies 1.14 ms
+    before the first in the 125 Hz octave and 4.34 ms in the 100 Hz third. The
+    result gives it as it is, to 1e-9 s.
+    """
+    fraction, limits, fc, _ = band
+    lag = round(0.5 * FS / fc)
+    ir = np.zeros(round(1.5 * FS))
+    ir[2400] = 1.0
+    ir[2400 + lag] = 0.5
+    result = room.room_parameters(ir, FS, limits=limits, fraction=fraction)
+    exact = pair_centre_s(band_impulse(limits, fraction), lag, 0.5)
+    assert exact < -0.001
+    assert result.ts[0] == pytest.approx(exact, abs=1e-9)
 
 
 @pytest.mark.parametrize("fraction", [1, 3], ids=["octaves", "one-third octaves"])

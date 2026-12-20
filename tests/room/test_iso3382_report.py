@@ -574,17 +574,17 @@ def test_fiche_states_the_analysis_technique_and_its_limit(
             "each by a computed least-squares best fit extrapolated to 60 dB "
             "(ISO 3382-2:2008, Clause 6; ISO 3382-1:2009, A.2.2).",
             "t = 0 is the start of the direct sound, the same instant for "
-            "every band, and each time window of EDT, C50/C80, D50 and TS is "
-            "cut before the band is filtered (ISO 3382-1:2009, A.3.4, A.3.5).",
+            "every band; EDT, C50/C80 and D50 are windowed before filtering "
+            "(ISO 3382-1:2009, A.3.4, A.3.5), and TS holds no filter delay.",
         ),
         (
             "es",
             "cada uno por ajuste calculado por mínimos cuadrados y extrapolado "
             "a 60 dB (ISO 3382-2:2008, apartado 6; ISO 3382-1:2009, A.2.2).",
             "t = 0 es el inicio del sonido directo, el mismo instante para "
-            "todas las bandas, y cada ventana temporal de EDT, C50/C80, D50 y "
-            "TS se recorta antes de filtrar la banda (ISO 3382-1:2009, A.3.4, "
-            "A.3.5).",
+            "todas las bandas; EDT, C50/C80 y D50 se enventanan antes de "
+            "filtrar (ISO 3382-1:2009, A.3.4, A.3.5), y TS no lleva retardo "
+            "del filtro.",
         ),
     ],
 )

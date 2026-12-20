@@ -335,7 +335,9 @@ class RoomAcousticsResult(OwnsArrays):
     direct sound, with no filter delay in it; an analyser that filters
     forward and times each band from the broadband start reads it longer by
     the delay of its filter, about 31 ms in the 100 Hz one-third octave and
-    3 ms at 1 kHz for a filter of six poles.
+    3 ms at 1 kHz for a filter of six poles. A weak band whose arrivals nearly
+    cancel can have its centre of gravity before the direct sound, and its
+    ``ts`` is then negative.
 
     ``dynamic_range`` is the peak-to-noise-floor distance of the squared
     band impulse response in dB. ``edt_valid``, ``t20_valid`` and
@@ -1626,13 +1628,16 @@ def room_parameters(
     reliable for B T > 4 where the traditional forward analysis needs
     B T > 16 (ISO 3382-2:2008, 7.3 and its NOTE).
 
-    EDT (0 dB to -10 dB, A.2.2), clarity C50/C80, definition D50 and centre
-    time Ts (Equations (A.10), (A.11) and (A.13)) follow A.3.4: the response
-    is time-windowed before it is filtered. The early part of C and D is cut
+    EDT (0 dB to -10 dB, A.2.2), clarity C50/C80 and definition D50
+    (Equations (A.10) and (A.11)) follow A.3.4: the response is
+    time-windowed before it is filtered. The early part of C and D is cut
     from the broadband response and filtered alone, and its whole ring-down
-    is integrated; the late part, EDT and Ts are read from the curve of the
-    response windowed before filtering (A.3.5). t = 0 is the start of the
-    direct sound, and the integrals from t = 0 open 1 ms before it.
+    is integrated; the late part and EDT are read from the curve of the
+    response windowed before filtering (A.3.5). The centre time Ts (Equation
+    (A.13)) has no early or late part: it is the centre of gravity of the
+    squared band response, with the delay of the filter removed. t = 0 is the
+    start of the direct sound, and the integrals from t = 0 open 1 ms before
+    it.
 
     Values that cannot be evaluated (evaluation range unreachable, or
     reaching within 10 dB of the compensated tail) are NaN: a response with

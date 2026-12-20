@@ -1345,26 +1345,27 @@ def test_a_weaker_later_sound_keeps_the_first_decay(
 
 
 @pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
-def test_a_band_read_up_to_its_t1_can_end_short_of_its_early_decay_time(
+def test_an_early_decay_time_keeps_clear_of_a_level_on_its_own_curve(
     decay_filtering: str,
 ) -> None:
     """The 200 Hz one-third octave of the weaker burst, 0.7 s on, 80 dB down.
 
-    The band meets its background before the record sounds again, and is
-    read up to the t1 of ISO 3382-1:2009, 5.3.3: its curve is truncated
-    19.99 dB down under either filtering, 0.01 dB short of the 20 dB an
-    early decay time, which ends 10 dB down, keeps clear of, so none is
-    read. Kept 10 dB clear of what it holds from where the record sounds
-    again, as before that rule, it was truncated 20.03 dB down and read
-    0.597 s, flagged valid, twice the T = 0.3 s of the response; time-reversed
-    it still read that, 20.03 dB down, until a short rise after the band
-    meets its background ended its line.
+    What the band holds of the burst lies 19.99 dB under the whole energy of
+    its backward integral and 20.02 dB under that of its early curve, which
+    starts at the direct sound and holds none of what the filter rings
+    before it. An early decay time ends 10 dB down on that curve and keeps
+    10 dB clear of the burst there (ISO 3382-1:2009, 5.3.2), so it is read:
+    0.585 s, what the response without the burst reads, within 1 %.
     """
     x = with_floor(response_then_burst(-20.0, 0.7), -80.0)
+    alone = with_floor(
+        response(t60=0.3, seconds=2.0, dr_db=0.0, gap_ms=5.0, seed=9), -80.0
+    )
     result, _ = analysed(x, THIRDS, decay_filtering=decay_filtering)
+    expected, _ = analysed(alone, THIRDS, decay_filtering=decay_filtering)
     assert -20.0 < float(result.truncation_level[6]) < -19.98
-    assert math.isnan(result.edt[6])
-    assert not result.edt_valid[6]
+    assert result.edt_valid[6]
+    np.testing.assert_allclose(result.edt[6], expected.edt[6], rtol=0.01)
 
 
 def direct_gap_tail(gap_s: float) -> np.ndarray:
@@ -2442,6 +2443,36 @@ def test_an_integration_limit_before_the_gate_ends_the_integral_there(
     np.testing.assert_allclose(limited.times, reference.times, rtol=2e-3)
     assert_same(past, unlimited)
     assert past.times[0] > 1.003 * limited.times[0]
+
+
+def test_an_integration_limit_holds_in_a_band_that_sounds_again_before_it() -> None:
+    """A limit ends the early curve too where the band sounds again before it.
+
+    The 1 kHz octave falls lowest 0.57 s after the direct sound and rises
+    over its line before it meets its background, so its decay times keep
+    clear of all it holds from there on. The limit, 45 dB, 40 dB or 30 dB
+    down its line, still ends the integral of both curves: the range from 0
+    dB reads what it reads of the record cut at the same sample, and the
+    level it keeps clear of falls with the limit.
+    """
+    x = band_sounds_before_its_background(13.0)
+    levels, times = [], []
+    with warnings.catch_warnings():
+        warnings.filterwarnings("ignore", message="The 1k Hz band sounds again")
+        for limit in (None, -45.0, -40.0, -30.0):
+            result = room.decay_time(
+                x,
+                FS,
+                limits=(900.0, 1100.0),
+                evaluation_range=(0.0, -10.0),
+                integration_limit=limit,
+            )
+            levels.append(float(result.truncation_level[0]))
+            times.append(float(result.times[0]))
+    assert levels == sorted(levels, reverse=True)
+    assert times == sorted(times, reverse=True)
+    assert times[-1] < 0.998 * times[0]
+    assert levels[-1] < levels[0] - 0.5
 
 
 def test_an_open_correlation_window_closes_only_where_a_band_meets_its_noise() -> None:

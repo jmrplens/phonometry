@@ -386,8 +386,20 @@ class Integration:
 
     @property
     def limited(self) -> bool:
-        """Whether the integration stopped at an integration limit."""
-        return not self.whole and bool(np.isneginf(self.truncation_level))
+        """Whether the integration stopped at an integration limit.
+
+        A decay line continued by no C, where the band does not lack one
+        (``lacking``) nor hold separate arrivals (``truncation_level`` of
+        ``+inf``). The level its decay times keep clear of says nothing of
+        it: a band that sounds again before the limit has a finite one.
+        """
+        return bool(
+            not self.whole
+            and math.isfinite(self.decay_constant)
+            and holds_no_energy(self.tail_energy)
+            and holds_no_energy(self.lacking)
+            and not np.isposinf(self.truncation_level)
+        )
 
     @property
     def tail_level(self) -> float:
@@ -4376,7 +4388,9 @@ def analyse_band(
                     if kind == "stopped" and integration.limited
                     else reading.level,
                     _ratio_db(later, float(curve.energy[0])),
-                    integration.truncation_level if kind == "resounds" else -math.inf,
+                    _level_on_curve(integration, curve)
+                    if kind == "resounds"
+                    else -math.inf,
                 ),
             )
         if not math.isnan(integration.sounds_again):
@@ -4391,6 +4405,26 @@ def analyse_band(
         energies=energies,
         recorded=recorded,
     )
+
+
+def _level_on_curve(integration: Integration, curve: EarlyCurve) -> float:
+    """The truncation level of a band, under the whole energy of its early curve.
+
+    :attr:`Integration.truncation_level` is under the energy of the backward
+    integral, which starts before the early curve where a filter rings ahead
+    of the direct sound and holds that ringing. The early decay time is read
+    from levels under the energy of its own curve, and what it keeps clear
+    of is taken there too.
+
+    :param integration: The backward integral of the band.
+    :param curve: The early curve of the same band.
+    :return: The level in dB; an infinite one as it is.
+    """
+    level = integration.truncation_level
+    total = float(curve.energy[0])
+    if not math.isfinite(level) or holds_no_energy(total):
+        return level
+    return level + 10.0 * math.log10(float(integration.energy[0]) / total)
 
 
 def _later_energy(

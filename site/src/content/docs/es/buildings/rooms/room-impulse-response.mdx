@@ -25,6 +25,16 @@ references:
     implemented: false
     url: "https://www.iso.org/standard/36201.html"
     note: "Los grados de exactitud, los recuentos de posiciones y la distancia mínima a la fuente tras la discusión sobre promediado de posiciones."
+  - type: article
+    authors: ["Novak, A.", "Lotton, P.", "Simon, L."]
+    year: 2015
+    title: "Synchronized swept-sine: Theory, application and implementation"
+    journal: "Journal of the Audio Engineering Society"
+    volume: 63
+    issue: 10
+    pages: "786-798"
+    doi: "10.17743/jaes.2015.0071"
+    note: "Apéndice A.2.3: un desplazamiento en la grabación se deconvoluciona en el desplazamiento a través del filtro inverso, detrás de remove_dc."
 ---
 
 import Scope from '../../../../../components/Scope.astro';
@@ -56,14 +66,15 @@ determinista reproducida por un altavoz y *deconvolucionada* recupera la
 misma RI con 20–30 dB más de relación señal-ruido efectiva (ISO 18233,
 apartado 6.2.3). Se proporcionan dos excitaciones.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/deconvolution_snr_gain.svg" alt="Tres recuperaciones de la misma respuesta al impulso sintética de sala frente al mismo ruido de fondo, representadas como envolventes logarítmicas suavizadas frente al tiempo: un disparo de pistola grabado directamente alcanza 46 dB entre su pico y el suelo de ruido, un barrido deconvolucionado de 1 segundo alcanza 75 dB y uno de 4 segundos alcanza 83 dB, con el suelo leído en una ventana acotada de 1,0 a 1,6 segundos, cuando el decaimiento de la sala ya se ha extinguido" width="90%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/deconvolution_snr_gain.svg" alt="Tres recuperaciones de la misma respuesta al impulso sintética de sala frente al mismo ruido de fondo, representadas como envolventes logarítmicas suavizadas frente al tiempo: un disparo de pistola grabado directamente alcanza 46 dB entre su pico y el suelo de ruido, un barrido deconvolucionado de 1 segundo alcanza 85 dB y uno de 4 segundos alcanza 91 dB, con el suelo leído en una ventana acotada de 1,0 a 1,6 segundos, cuando el decaimiento de la sala ya se ha extinguido" width="90%" />
 
 *La misma sala, el mismo ruido de fondo, tres excitaciones. La pistola recupera
-46 dB de rango; un barrido deconvolucionado de 1 s recupera 75 dB, los 29 dB que
-predice el apartado 6.2.3. Dos duplicaciones más del barrido añaden 8 dB: el B.6
-da unos 3 dB por duplicación como cifra normal, y el exceso de aquí es la propia
-cola de ruido de la deconvolución (B.5) que se desvanece con el barrido más largo.
-El número indicado es la distancia de pico a suelo, con el suelo leído como el
+46 dB de rango; un barrido deconvolucionado de 1 s recupera 85 dB, cerca de 40 dB
+más, donde el apartado 6.2.3 dice que puede obtenerse una mejora «de 20 dB a
+30 dB o más». Dos duplicaciones más del barrido añaden 6 dB, los 3 dB por
+duplicación que el B.6 da como cifra normal. La división no realza el ruido
+fuera del rango del barrido (B.5); cuando lo hacía, ese ruido levantaba 10 dB el
+suelo del barrido de 1 s. El número indicado es la distancia de pico a suelo, con el suelo leído como el
 valor eficaz de la ventana acotada, mucho después de que la sala se haya
 detenido.*
 
@@ -96,7 +107,7 @@ for seconds in (1.0, 4.0):
     played = fftconvolve(sweep, system)
     played = played + rng.standard_normal(played.size) * noise
     ir = room.impulse_response(played, sweep, fs, length=n)
-    print(seconds, round(peak_to_floor(ir)))      # 1.0 75 / 4.0 83
+    print(seconds, round(peak_to_floor(ir)))      # 1.0 85 / 4.0 91
     plt.plot(t, 20 * np.log10(np.abs(np.asarray(ir)) / np.max(np.abs(np.asarray(ir)))))
 plt.show()
 ```
@@ -116,39 +127,90 @@ La RI se recupera mediante división espectral lineal (con relleno de ceros,
 no circular),
 
 $$
-H = \frac{Y\ \overline{X}}{|X|^2 + \varepsilon},
+H = \frac{Y\ \overline{X}}{\max\left(|X|^2, m\right) + \varepsilon},
 $$
 
-con un pequeño término de Tikhonov $\varepsilon$ que protege los extremos de
-banda donde el barrido tiene poca energía.
+donde $m$ es cero dentro del rango que reproduce el barrido y, fuera de él, lo
+mínimo que el barrido reproduce dentro de ese rango por el mismo lado, y
+$\varepsilon$ es un pequeño término de Tikhonov.
 
 La deconvolución *divide* por el espectro de referencia, así que allí donde el
-barrido no puso energía no hay nada por lo que dividir, y el término de Tikhonov
-es lo único que impide que el cociente explote. Por eso el barrido empieza **por
-debajo** de la banda más baja que se vaya a analizar y termina **por encima** de
-la más alta: típicamente de 20 Hz a 20 kHz para una sala analizada de 125 Hz a
-4 kHz, ya que los filtros de análisis necesitan energía tanto en sus faldas como
-en sus centros. El síntoma de hacerlo mal es reconocible: un retumbo lento *antes*
-del sonido directo, o una cola de alta frecuencia que resuena, y cualquiera de los
-dos levanta el suelo de ruido aparente de las bandas extremas y acorta sus tiempos
-de decaimiento ajustados. La regla es ensanchar antes el barrido y subir
-`regularization` solo cuando el altavoz de verdad no pueda reproducir la banda, y
-registrar el valor empleado, porque cambia el resultado.
+barrido puso casi nada hay casi nada por lo que dividir, y dividir de todos modos
+realza el ruido de la grabación: el apartado B.5 pide precauciones «para no
+realzar el ruido ajeno» y advierte de que «este será a menudo el caso cerca del
+límite del rango del barrido». Por eso, fuera del rango del barrido la división
+nunca divide por menos de lo mínimo que el barrido reproduce dentro de él por ese
+lado: lo que queda fuera vuelve ponderado por el propio espectro del barrido, y
+su ruido no se realza. El rango termina, a cada lado, donde lo que el barrido
+reproduce más allá de una frecuencia es menos que `edge_fraction` (por defecto
+`0.05`) de lo que reproduce en la banda de la misma anchura justo por dentro,
+una octava como mucho: donde su espectro cae más deprisa que unos 10 dB por
+octava. Esa es la caída de un fundido, no una pendiente de énfasis: un barrido
+que crece con la frecuencia como pide el apartado 6.2.2.1 para el aislamiento
+acústico conserva todo su rango. Una referencia de ruido o MLS, y un barrido
+que llega a 0 Hz o a la frecuencia de Nyquist sin fundido, no tienen esa caída y
+se dividen como antes. Dentro del rango no cambia ni una frecuencia;
+`edge_fraction=0` devuelve la división simple.
 
-Por debajo del comienzo del barrido, el término por defecto no detiene el ruido.
-La división espectral puede elevar una frecuencia que el barrido dejó vacía hasta
+Por eso el barrido empieza **por debajo** de la banda más baja que se vaya a
+analizar y termina **por encima** de la más alta (típicamente de 20 Hz a 20 kHz
+para una sala analizada de 125 Hz a 4 kHz): los filtros de análisis necesitan
+energía tanto en sus faldas como en sus centros, y una banda que cae dentro de
+un fundido se lee baja. Un barrido exponencial que termina justo en el borde
+superior de una banda de tercio de octava, como permite el apartado B.3.1, lee
+esa banda 0,8 dB baja y su octava 0,3 dB baja; basta un margen de un doceavo de
+octava más allá de las bandas extremas. Un barrido lineal con fundido en sus
+primeros 200 Hz lee la octava de 63 Hz 14 dB baja. Sube `regularization` solo
+cuando el altavoz de verdad no pueda reproducir una banda dentro del rango del
+barrido, y registra el valor empleado, porque cambia el resultado.
+
+La división simple eleva una frecuencia que el barrido dejó vacía hasta
 $1/(2\sqrt{\varepsilon})$ sobre la más fuerte, 54 dB con el `1e-6` por defecto, y
-el ruido de fondo de una sala es más fuerte justo ahí, por debajo de 20 Hz. Con un
-barrido de 15 s desde 20 Hz y un ruido de baja frecuencia 60 dB por debajo de la
-grabación, la cola de banda ancha de la respuesta queda 68 dB por debajo de su
-pico, con el 99 % de su energía por debajo de 20 Hz, mientras que el filtro de
-Farina la deja a 124 dB. Entre 125 Hz y 8 kHz las dos colas coinciden a menos de
-0,3 dB, así que nada de lo que se lee en bandas de octava o de tercio de octava
-cambia. Antes de leer la respuesta en banda ancha (su comienzo, su suelo de
-ruido, su cola), fíltrala a la banda que barriste o usa `method="farina"`. Una
-`regularization` mayor ayuda, pero tiene un precio: `1e-4` baja esa cola a 99 dB y
-resta 0,4 dB a la respuesta en 8 kHz y 0,8 dB en 18 kHz, porque un barrido
-exponencial tiene menos energía cuanto más alta es la frecuencia.
+el ruido de fondo de una sala es más fuerte justo ahí, por debajo de 20 Hz. Con
+un barrido de 15 s desde 20 Hz a través de un decaimiento de $T = 0{,}5$ s, con
+ruido browniano 60 dB por debajo de la grabación, la cola de banda ancha de la
+respuesta entre 1,5 s y 1,9 s queda 70,6 dB por debajo de su pico con la
+división simple, 108,2 dB con la división por defecto y 123,4 dB con el filtro
+de Farina. Filtradas de 88 Hz a 11,3 kHz, las tres coinciden a menos de 0,3 dB,
+así que nada de lo que se lee en bandas de octava o de tercio de octava dentro
+del barrido cambia. Un caso conserva la división simple: un barrido demasiado
+corto para caer por debajo de su comienzo (alrededor de 1 s desde 20 Hz) no
+tiene borde inferior, así que el ruido por debajo de su comienzo sigue
+realzado en la cola de banda ancha. Antes de leer la respuesta en banda ancha de
+un barrido así (su comienzo, su suelo de ruido, su cola), fíltrala a la banda
+que barriste o usa `method="farina"`.
+
+```python
+import numpy as np
+from scipy import signal
+from phonometry import room
+
+fs = 48000
+sweep = room.sweep_signal(fs, 20.0, 20000.0, 15.0)
+rng = np.random.default_rng(0)
+decay = rng.standard_normal(fs) * 1000.0 ** (-np.arange(fs) / fs / 0.5)  # T = 0,5 s
+n = sweep.size + 2 * fs
+recorded = np.zeros(n)
+played = signal.fftconvolve(sweep, decay)
+recorded[: played.size] = played
+frequencies = np.maximum(np.fft.rfftfreq(n, 1.0 / fs), 1.0)
+noise = np.fft.irfft(np.fft.rfft(rng.standard_normal(n)) / frequencies, n)  # browniano
+recorded += noise * 1e-3 * np.std(recorded) / np.std(noise)                 # 60 dB por debajo
+
+band = signal.butter(4, [88.0, 11300.0], "bandpass", fs=fs, output="sos")
+tail = slice(3 * fs // 2, 19 * fs // 10)                                     # de 1,5 s a 1,9 s
+
+def tail_db(ir):
+    ir = np.asarray(ir)
+    peak = np.max(np.abs(ir))
+    return [round(float(20 * np.log10(np.std(x[tail]) / peak)), 1)
+            for x in (ir, signal.sosfiltfilt(band, ir))]
+
+print(tail_db(room.impulse_response(recorded, sweep, fs, edge_fraction=0.0)))  # [-70.6, -127.0]
+print(tail_db(room.impulse_response(recorded, sweep, fs)))                     # [-108.2, -126.8]
+print(tail_db(room.impulse_response(recorded, sweep, fs, method="farina",
+                                    f_range=(20.0, 20000.0))))                 # [-123.4, -126.7]
+```
 
 Como un barrido de grave a agudo sitúa la distorsión armónica en tiempos de
 llegada *negativos*, la distorsión se separa limpiamente de la RI lineal y se
@@ -404,6 +466,52 @@ ax2.set(xlabel="Frecuencia [Hz]", ylabel="Magnitud [dB]", title="Espectro de la 
 
 </details>
 
+
+### Un desplazamiento en la grabación
+
+Una grabación montada sobre un desplazamiento de continua, de una interfaz o de
+un preamplificador de micrófono, no se deconvoluciona en un desplazamiento sino
+en el desplazamiento a través del filtro inverso: un artefacto de baja
+frecuencia a lo largo de toda la respuesta (Novak et al. 2015, A.2.3), que se
+lleva consigo el rango dinámico de las octavas graves. `remove_dc=True` resta la
+media de la grabación antes de que cualquiera de los dos métodos deconvolucione.
+Un barrido de 5 s desde 20 Hz a través de una sala de $T = 1$ s, con un
+desplazamiento del 1 % del pico de la grabación, conserva 91 dB de rango en la
+octava de 63 Hz con la división por defecto (57 dB y ningún T30 con la simple),
+128 dB sin desplazamiento y 133 dB una vez que `remove_dc` ha quitado la media:
+
+```python
+import warnings
+import numpy as np
+from scipy import signal
+from phonometry import room
+
+fs = 48000
+rng = np.random.default_rng(1)
+t = np.arange(int(2.5 * fs)) / fs
+system = rng.standard_normal(t.size) * 10.0 ** (-3.0 * t / 1.0)   # T = 1 s
+system[0] = 30.0
+system /= np.max(np.abs(system))
+sweep = room.sweep_signal(fs, 20.0, 20000.0, 5.0)
+recorded = signal.fftconvolve(sweep, system)[: sweep.size + t.size]
+recorded += 1e-5 * np.std(recorded) * rng.standard_normal(recorded.size)
+offset = recorded + 0.01 * np.max(np.abs(recorded))               # el 1 % del pico
+
+def range_63(take, **options):
+    ir = np.asarray(room.impulse_response(take, sweep, fs, **options))[: t.size]
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+        result = room.room_parameters(ir, fs, limits=(63.0, 125.0))
+    return round(float(result.dynamic_range[0]))
+
+print(range_63(recorded), range_63(offset), range_63(offset, remove_dc=True))  # 128 91 133
+```
+
+No es el valor por defecto porque la media de una grabación es también lo que
+el sistema deja pasar a 0 Hz: quitada de una toma sin desplazamiento, cambia la
+respuesta allí donde el barrido llega a 0 Hz y el sistema lo deja pasar, 76 dB
+por debajo del pico de un barrido de 0,2 s reproducido sobre sí mismo.
+
 ## La respuesta al impulso recuperada
 
 Deconvolucionar la grabación da la RI
@@ -453,6 +561,12 @@ plt.xlabel("Tiempo [s]"); plt.ylabel("Nivel re pico [dB]")
 
 </details>
 
+El sistema de ese fragmento son tres impulsos desnudos, y vuelve limitado al
+rango del barrido, como lo devuelve el filtro de Farina: 10 ms después del
+último impulso la respuesta aún resuena 81 dB por debajo de su pico.
+`edge_fraction=0` da la división simple, que devuelve los impulsos numéricamente
+exactos.
+
 Una cosa que esta respuesta *no* es: la respuesta al impulso de la sala. Lo que
 devuelve la deconvolución es la respuesta de **altavoz, sala y micrófono en
 serie**: el apartado A.1 de la ISO 18233 lo dice para la cadena de MLS, y el
@@ -498,7 +612,9 @@ tú mismo para inspeccionar el filtro o para convolucionar una grabación a mano
 | `fs` | int | Hz | > 0 | Frecuencia de muestreo |
 | `method` | str | — | `'spectral'` (por defecto) / `'farina'` | `'farina'` requiere `f_range` |
 | `f_range` | (float, float) | Hz | por defecto `None` | `(f1, f2)` del barrido (solo Farina) |
-| `regularization` | float | — | por defecto `1e-6` | Término de Tikhonov como fracción de la energía espectral de pico (solo método espectral); el valor por defecto deja el ruido por debajo de `f1` en la cola de banda ancha |
+| `regularization` | float | — | por defecto `1e-6` | Término de Tikhonov como fracción de la energía espectral de pico (solo método espectral) |
+| `edge_fraction` | float | — | `[0, 1)`, por defecto `0.05` | Dónde termina el rango de la referencia (solo método espectral): fuera de él la división nunca divide por menos de lo que la referencia reproduce dentro; `0` es la división simple |
+| `remove_dc` | bool | — | por defecto `False` | Resta la media de la grabación antes de deconvolucionar (ambos métodos) |
 | `length` | int, opcional | muestras | por defecto `len(recorded)` | Muestras de RI causal a devolver |
 | `return_full` | bool | — | por defecto `False` | Devuelve la secuencia completa (distorsión en la cola) |
 
@@ -771,7 +887,8 @@ y en
 La adquisición determinista de la respuesta al impulso de sala de ISO
 18233:2006: el barrido sinusoidal exponencial del Anexo B
 (`room.sweep_signal`, `room.inverse_filter`) con deconvolución espectral
-lineal (regularizada con Tikhonov) y la variante de filtro inverso de Farina
+lineal (regularizada con Tikhonov, y protegida fuera del rango del barrido como
+pide el apartado B.5) y la variante de filtro inverso de Farina
 (`room.impulse_response`, métodos `"spectral"` y `"farina"`), y las secuencias
 de longitud máxima del Anexo A (`room.mls_signal`, órdenes 2-20,
 `room.mls_impulse_response` por correlación cruzada circular). Los resultados

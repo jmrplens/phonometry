@@ -3423,3 +3423,22 @@ dice cómo recortarlo.
 | --- | --- | --- |
 | `electroacoustics.swept_sine_distortion` con un registro que empieza más de media ventana (`ir_length // 2` muestras) antes o después que el barrido | con un barrido de 2 s por un dispositivo con un 0,5 % de THD, medio segundo de silencio delante daba un 27,6 % con `method="farina"` y un 38,3 % con `"synchronized"`, sin ningún aviso | `ValueError`, con el instante en que empieza la respuesta lineal |
 | lo mismo con un registro en silencio | una THD de cero | `ValueError` |
+
+## Después de la 4.0: la división espectral de la 4.2
+
+`room.impulse_response` divide por el espectro de su referencia, y allí donde
+la referencia reproduce casi nada dividía el ruido de la grabación por casi
+nada: por debajo del comienzo de un barrido, hasta 54 dB sobre la frecuencia
+más fuerte, el caso que nombra la ISO 18233:2006, B.5. La 4.2 nunca divide por
+menos de lo que la referencia reproduce dentro de su propio rango, a cada lado,
+y la [guía de la respuesta al impulso de sala](/es/buildings/rooms/room-impulse-response/)
+dice dónde termina ese rango. `edge_fraction=0` da la división de la 4.1.0,
+bit a bit.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `room.impulse_response` con el método espectral por defecto, fuera del rango de la referencia | con un barrido de 15 s desde 20 Hz y ruido browniano 60 dB por debajo de la grabación, la cola de banda ancha de la respuesta 70,6 dB por debajo de su pico, donde el filtro de Farina lee 123,4 dB | 108,2 dB; de 88 Hz a 11,3 kHz las tres coinciden a menos de 0,3 dB |
+| lo mismo con un barrido de 6 s de `sweep_signal` de 20 Hz a 20 kHz reproducido sobre sí mismo | el pico del bucle de retorno 0,8256 | 0,7988: 0,1 dB menos por debajo de 17 Hz y 3 dB menos por encima de 19,05 kHz, y ningún tercio de octava de 25 Hz a 16 kHz se mueve 0,01 dB |
+| lo mismo con una banda dentro del fundido de la referencia | | se lee baja: un barrido lineal con fundido en sus primeros 200 Hz lee la octava de 63 Hz 14 dB baja, y un barrido exponencial que termina justo en el borde superior de un tercio de octava lo lee 0,8 dB bajo, lo que evita un margen de un doceavo de octava |
+| lo mismo con ruido blanco, rosa o de dos niveles, una MLS, un barrido que llega a 0 Hz o a la frecuencia de Nyquist sin fundido, o un barrido con énfasis | | no se mueve ni un bin, salvo el de 0 Hz de una MLS, 100 dB o más por debajo del pico; las bandas que cubre un barrido con énfasis se mueven 0,2 dB como mucho |
+| `room.impulse_response(..., remove_dc=True)` | | nuevo: se quita la media de la grabación antes de que cualquiera de los dos métodos deconvolucione. Un desplazamiento del 1 % del pico deja a la octava de 63 Hz de un barrido de 5 s 91 dB de rango dinámico, 133 dB con `remove_dc=True` |

@@ -17,7 +17,8 @@ each time window is cut before it is filtered. No name was removed or renamed.
 Some numbers change. Recompute anything read in a band below about 500 Hz or
 from a short decay, any insertion loss of
 `barrier_insertion_loss(method="exact")`, any level of
-`atmospheric_parabolic_equation`, any loudness of `loudness_ecma` and any
+`atmospheric_parabolic_equation`, any loudness of `loudness_ecma`, any
+response of `impulse_response` outside the range of its reference and any
 level of the rotorcraft chain, whose `atmospheric_method` now defaults to
 `"sae"`; the upgrading guide lists every one with its size.
 
@@ -236,18 +237,48 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   already died out before the end of the record. The half of the
   reverberation time is for the caller to check, as the function does not know
   it. No value changes.
-- **The documentation says what three functions leave to the caller.** `stoi`
+- **The documentation says what two functions leave to the caller.** `stoi`
   compares its two signals sample by sample and does not align them: on noise
   modulated at 4 Hz, a delay of 10 ms and nothing else takes 1.0 to 0.78, so
   speech convolved with a room response is advanced to its direct sound
   first. `impulse_response_delay` without a reference gives the strongest
   arrival, which in a room may be a reflection, and its page shows how to find
   the start of the direct sound, and when a click before the direct sound
-  moves that start before it and `onset_time_s` has to give it. The
-  spectral division of `impulse_response` leaves, at its default
-  `regularization`, the noise below the start of the sweep in the broadband
-  tail, 56 dB above the Farina filter in the example of its page, while the
-  octave bands agree.
+  moves that start before it and `onset_time_s` has to give it.
+- **The spectral division of `impulse_response` no longer enhances the noise
+  outside the reference's range.** ISO 18233:2006, B.5, asks that the
+  division not enhance the extraneous noise where the excitation has little
+  energy, close to the boundary of the sweep range, and the division did:
+  below the start of a sweep it raised the noise of the recording by up to
+  54 dB over the strongest frequency. On a 15 s sweep from 20 Hz with brownian
+  noise 60 dB under the recording, the broadband tail of the response read
+  70.6 dB under its peak, where the Farina filter reads 123.4 dB, and takes of
+  a 6 s or 15 s sweep with pink or 1/f² noise 20 dB to 30 dB under read a
+  broadband T20 of 1.404 s or 3.145 s, flagged valid, for 0.997 s and 2.514 s,
+  or nothing. Outside the reference's range the division now never divides by
+  less than the least the reference plays inside it on that side: that tail
+  reads 108.2 dB under the peak, and those takes within 0.6 % of their
+  noise-free decay times. The range ends where the reference's spectrum falls
+  away faster than about 10 dB per octave, which is set by the new keyword
+  `edge_fraction` (default 0.05, `0` for the plain division, bit for bit):
+  the fall of a fade, not the emphasis slope of 6.2.2.1. What moves: the
+  default sweep of `sweep_signal`, 20 Hz to 20 kHz in 6 s, loses 0.1 dB below
+  17 Hz and 3 dB above 19.05 kHz, its loopback peak goes from 0.8256 to
+  0.7988, and no one-third octave from 25 Hz to 16 kHz moves by 0.01 dB; a
+  band inside a fade reads low (a linear sweep faded over its first 200 Hz
+  reads the 63 Hz octave 14 dB low), and so does the highest band of an
+  exponential sweep that ends exactly on its upper edge, 0.8 dB for a
+  one-third octave and 0.3 dB for an octave, which one twelfth of an octave of
+  margin avoids. What does not: white, pink and two-level noise, an MLS
+  but for its 0 Hz bin, sweeps that reach 0 Hz or the Nyquist frequency with
+  no fade, and sweeps with emphasis, whose covered bands move by 0.2 dB at
+  most. A sweep of about 1 s from 20 Hz has no lower edge, so the noise below
+  its start is enhanced as before. `remove_dc=True`, a new keyword of both
+  methods, subtracts the mean of the recording before deconvolving: an offset
+  of 1 % of the peak left the 63 Hz octave of a 5 s sweep 57 dB of dynamic
+  range and no T30, reads 91 dB with the new division alone and 133 dB with
+  `remove_dc`, for 128 dB with no offset. It is off by default, since the mean
+  of a recording is also what the system passes at 0 Hz.
 - **Every row of the conformance report says how wide its window is and
   why.** Each row prints the range its value has to fall in, the share of it
   the row spends, as a figure and as a bar, and its basis: half a unit of the

@@ -18550,7 +18550,7 @@
         "value": 20.0
       },
       "computed": {
-        "value": 19.993
+        "value": 20.01
       },
       "unit": "ms",
       "tolerance": {
@@ -18558,7 +18558,7 @@
         "value": 10.0
       },
       "deviation": {
-        "value": -0.007
+        "value": 0.01
       },
       "precision": 3,
       "verdict": "pass",
@@ -18570,7 +18570,7 @@
         "lower": 10.0,
         "upper": 30.0,
         "centre": 20.0,
-        "value": 19.993,
+        "value": 20.01,
         "places": 0,
         "text": "10 ... 30 ms"
       }
@@ -22017,7 +22017,7 @@
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-13/ts-of-8-damped-modes-t-0-5-s-100-hz-one-third-octave-within-0-020833-ms-one-sample-period-mean-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-13/ts-of-8-damped-modes-t-0-5-s-100-hz-one-third-octave-within-0-020833-ms-one-sample-period-against-the-centre-of-gravity-of-the-band-mean-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
         "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
@@ -22030,13 +22030,13 @@
           }
         ]
       },
-      "quantity": "Ts of 8 damped modes, T = 0.5 s, 100 Hz one-third octave, within 0.020833 ms (one sample period): mean error",
+      "quantity": "Ts of 8 damped modes, T = 0.5 s, 100 Hz one-third octave, within 0.020833 ms (one sample period, against the centre of gravity of the band): mean error",
       "kind": "scalar",
       "expected": {
         "value": 0.0
       },
       "computed": {
-        "value": -0.0104
+        "value": 6.98e-07
       },
       "unit": "ms",
       "tolerance": {
@@ -22044,7 +22044,7 @@
         "value": 0.020833333333333332
       },
       "deviation": {
-        "value": -0.0104
+        "value": 6.98e-07
       },
       "precision": 4,
       "verdict": "pass",
@@ -22056,13 +22056,13 @@
         "lower": -0.020833333333333332,
         "upper": 0.020833333333333332,
         "centre": 0.0,
-        "value": -0.0104,
+        "value": 6.98e-07,
         "places": 4,
         "text": "-0.0208 ... 0.0208 ms"
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-13/ts-of-8-damped-modes-t-0-5-s-100-hz-one-third-octave-within-0-020833-ms-one-sample-period-standard-deviation-of-the-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-13/ts-of-8-damped-modes-t-0-5-s-100-hz-one-third-octave-within-0-020833-ms-one-sample-period-against-the-centre-of-gravity-of-the-band-standard-deviation-of-the-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
         "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
@@ -22075,13 +22075,13 @@
           }
         ]
       },
-      "quantity": "Ts of 8 damped modes, T = 0.5 s, 100 Hz one-third octave, within 0.020833 ms (one sample period): standard deviation of the error",
+      "quantity": "Ts of 8 damped modes, T = 0.5 s, 100 Hz one-third octave, within 0.020833 ms (one sample period, against the centre of gravity of the band): standard deviation of the error",
       "kind": "mask",
       "expected": {
         "label": "at most 0.0208 ms"
       },
       "computed": {
-        "label": "0.0065 ms"
+        "label": "0 ms"
       },
       "unit": "ms",
       "tolerance": {
@@ -22089,7 +22089,7 @@
         "value": 0.0
       },
       "deviation": {
-        "value": 0.0065
+        "value": 2.38e-06
       },
       "binding": {
         "upper": 0.020833333333333332
@@ -22102,7 +22102,7 @@
       },
       "range": {
         "upper": 0.020833333333333332,
-        "value": 0.0065,
+        "value": 2.38e-06,
         "places": 7,
         "text": "<= 0.0208333 ms"
       }
@@ -22379,7 +22379,7 @@
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-13/ts-of-8-damped-modes-t-0-3-s-125-hz-octave-within-0-020833-ms-one-sample-period-mean-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-13/ts-of-8-damped-modes-t-0-3-s-125-hz-octave-within-0-020833-ms-one-sample-period-against-the-centre-of-gravity-of-the-band-mean-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
         "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
@@ -22392,13 +22392,13 @@
           }
         ]
       },
-      "quantity": "Ts of 8 damped modes, T = 0.3 s, 125 Hz octave, within 0.020833 ms (one sample period): mean error",
+      "quantity": "Ts of 8 damped modes, T = 0.3 s, 125 Hz octave, within 0.020833 ms (one sample period, against the centre of gravity of the band): mean error",
       "kind": "scalar",
       "expected": {
         "value": 0.0
       },
       "computed": {
-        "value": -0.0104
+        "value": 3.04e-07
       },
       "unit": "ms",
       "tolerance": {
@@ -22406,7 +22406,7 @@
         "value": 0.020833333333333332
       },
       "deviation": {
-        "value": -0.0104
+        "value": 3.04e-07
       },
       "precision": 4,
       "verdict": "pass",
@@ -22418,13 +22418,13 @@
         "lower": -0.020833333333333332,
         "upper": 0.020833333333333332,
         "centre": 0.0,
-        "value": -0.0104,
+        "value": 3.04e-07,
         "places": 4,
         "text": "-0.0208 ... 0.0208 ms"
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-13/ts-of-8-damped-modes-t-0-3-s-125-hz-octave-within-0-020833-ms-one-sample-period-standard-deviation-of-the-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-13/ts-of-8-damped-modes-t-0-3-s-125-hz-octave-within-0-020833-ms-one-sample-period-against-the-centre-of-gravity-of-the-band-standard-deviation-of-the-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
         "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
@@ -22437,13 +22437,13 @@
           }
         ]
       },
-      "quantity": "Ts of 8 damped modes, T = 0.3 s, 125 Hz octave, within 0.020833 ms (one sample period): standard deviation of the error",
+      "quantity": "Ts of 8 damped modes, T = 0.3 s, 125 Hz octave, within 0.020833 ms (one sample period, against the centre of gravity of the band): standard deviation of the error",
       "kind": "mask",
       "expected": {
         "label": "at most 0.0208 ms"
       },
       "computed": {
-        "label": "0.007 ms"
+        "label": "0 ms"
       },
       "unit": "ms",
       "tolerance": {
@@ -22451,7 +22451,7 @@
         "value": 0.0
       },
       "deviation": {
-        "value": 0.007
+        "value": 7.55e-07
       },
       "binding": {
         "upper": 0.020833333333333332
@@ -22464,7 +22464,7 @@
       },
       "range": {
         "upper": 0.020833333333333332,
-        "value": 0.007,
+        "value": 7.55e-07,
         "places": 7,
         "text": "<= 0.0208333 ms"
       }
@@ -22557,7 +22557,7 @@
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-13/ts-of-two-impulses-100-ms-apart-100-hz-one-third-octave-largest-error-of-8-positions-on-the-sample-grid",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-eq-a-13/ts-of-two-impulses-100-ms-apart-100-hz-one-third-octave-the-reading-furthest-from-the-centre-of-gravity-of-the-band-of-8-positions-on-the-sample-grid",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
         "cite": "ISO 3382-1:2009 Annex A (informative) Eq. (A.13)",
@@ -22570,34 +22570,37 @@
           }
         ]
       },
-      "quantity": "Ts of two impulses 100 ms apart, 100 Hz one-third octave: largest error of 8 positions on the sample grid",
+      "quantity": "Ts of two impulses 100 ms apart, 100 Hz one-third octave: the reading furthest from the centre of gravity of the band, of 8 positions on the sample grid",
       "kind": "scalar",
       "expected": {
-        "value": 0.0
+        "value": 21.32601759561982
       },
       "computed": {
-        "value": -0.884
+        "value": 21.326
       },
       "unit": "ms",
       "tolerance": {
         "mode": "absolute",
-        "value": 1.8
+        "value": 7.105427357601002e-13
       },
       "deviation": {
-        "value": -0.884
+        "value": 0.0
       },
       "precision": 3,
       "verdict": "pass",
       "basis": {
-        "name": "simulation"
+        "name": "closed-form"
       },
+      "cells": 8,
+      "scale": 100.0,
       "range": {
-        "lower": -1.8,
-        "upper": 1.8,
-        "centre": 0.0,
-        "value": -0.884,
-        "places": 1,
-        "text": "-1.8 ... 1.8 ms"
+        "lower": 21.32601759561911,
+        "upper": 21.32601759562053,
+        "centre": 21.32601759561982,
+        "value": 21.32601759561982,
+        "places": 3,
+        "text": "21.326 ms",
+        "exact": true
       }
     },
     {

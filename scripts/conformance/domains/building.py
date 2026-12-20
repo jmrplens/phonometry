@@ -27,7 +27,6 @@ seeded generators.
 
 from __future__ import annotations
 
-import cmath
 import dataclasses
 import functools
 import math
@@ -40,6 +39,7 @@ import reference_data as ref
 from scipy import signal as sg
 
 import phonometry as ph
+from phonometry.room._shared import BandBank
 
 from ..registry import (
     LEVEL_SCALE,
@@ -803,10 +803,12 @@ def _chk_iso3382_1_definition_band() -> Outcome:
 def _chk_iso3382_1_centre_time_band() -> Outcome:
     # The centre of gravity of energies 1 at 0 and 0.25 at 100 ms is
     # 0.025/1.25 s = 20 ms after the direct sound. The octave filter rings on
-    # both impulses and moves the centre by how it rings, which the standard
-    # does not fix, as in the decay time rows above; the figure ISO 3382-1
-    # prints for the centre time is its just noticeable difference, 10 ms in
-    # Table A.1.
+    # both impulses, and the product of its two answers, where they overlap,
+    # puts energy between them or takes it out, which moves the centre by what
+    # the filter is, and the standard does not fix the filter; the figure
+    # ISO 3382-1 prints for the centre time is its just noticeable difference,
+    # 10 ms in Table A.1. The row of two impulses in the 100 Hz one-third
+    # octave below holds the centre that the filter gives.
     res = _band_parameters(_OCTAVE_125, _two_impulses())
     return numeric(20.0, 1000.0 * float(res.ts[0]), 10.0, unit="ms", places=3)
 
@@ -918,10 +920,13 @@ def _chk_iso3382_2_nonlinearity() -> Outcome:
 #
 # - a damped mode at the band centre, at eight starting phases k pi/8: it
 #   decays in the T it was built with, and the split of its energy at 50 ms
-#   and 80 ms and its centre of gravity are closed forms (``_tone_truth``);
+#   and 80 ms is a closed form (``_tone_truth``); the centre of gravity of
+#   what the band passes of it follows from its spectrum and the modulus of
+#   the response of the band filter (``_band_centre_ms``);
 # - that mode under stationary Gaussian noise, at a stated dynamic range,
 #   the one the result reports and its validity flags are read from: still T;
-# - two impulses, at eight positions on the sample grid;
+# - two impulses, at eight positions on the sample grid, whose centre of
+#   gravity in the band is a closed form of the autocorrelation of its filter;
 # - exponentially decaying Gaussian noise, whose ensemble decays in T and
 #   splits its energy as the exponential does. One draw of it is not the
 #   ensemble, so its rows state how many draws were averaged.
@@ -936,8 +941,8 @@ def _chk_iso3382_2_nonlinearity() -> Outcome:
 # coefficient of variation of the decay time); for EDT, C80 and D50, the just
 # noticeable difference of ISO 3382-1:2009, Table A.1 (rel. 5 %, 1 dB and
 # 0.05), C50 borrowing that of C80, the only clarity the table gives; and for
-# the centre time, whose truth is a closed form, one sample period, the bound
-# of the end term of the rectangle rule it is summed with. A cell of draws
+# the centre time, whose truth is a sum over the same samples, one sample
+# period, the resolution of the record. A cell of draws
 # holds its mean to three standard errors, 3 s / sqrt(n) with s the standard
 # deviation of its n draws, and its spread to the equation the clause gives
 # for it where there is one: Equations (4) and (5) of ISO 3382-1:2009, 7.1
@@ -1144,22 +1149,50 @@ def _tone_energy(
     return (0.0 if until is None else primitive(until)) - primitive(0.0)
 
 
-def _tone_truth(band: _DecayBand, decay_time: float, phase: float) -> dict[str, float]:
-    """C50 and C80 in dB, D50, and the centre time in ms, of a damped mode.
+@functools.cache
+def _band_gain(band: _DecayBand, size: int) -> np.ndarray:
+    """``|H|^2`` of the sixth-order Butterworth filter of a band, by SciPy.
 
-    The centre time is the first moment
-    ``1/(2 a^2) - Re[e^(2 i phase)/(a - 2 i w)^2]/2`` over the whole energy.
+    The band-pass of ``scipy.signal.butter`` at the band edges of
+    IEC 61260-1:2014, from its impulse response, on the ``size``-point
+    transform.
     """
-    a, w = _A60 / decay_time, 2.0 * math.pi * band.centre
+    half = 0.3 / (2.0 * band.fraction)
+    edges = [band.centre * 10.0**-half, band.centre * 10.0**half]
+    sections = sg.butter(6, edges, "bandpass", fs=_FS, output="sos")
+    impulse = np.zeros(round(120.0 / band.bandwidth * _FS))
+    impulse[0] = 1.0
+    return np.asarray(np.abs(np.fft.rfft(sg.sosfilt(sections, impulse), size)) ** 2)
+
+
+def _band_centre_ms(band: _DecayBand, response: np.ndarray) -> float:
+    """Centre of gravity of the squared response of a band, in ms.
+
+    With X the transform of the response x[n] from the direct sound on and D
+    that of n x[n], the band filtered with the modulus of the response of its
+    filter and no phase has its first moment at ``sum |H|^2 Re(conj(X) D)`` by
+    Parseval's theorem, and its energy is ``sum |H|^2 |X|^2``: Equation (A.13)
+    with no filter delay (ISO 3382-1:2009, A.3.4).
+    """
+    size = 4 * response.size
+    spectrum = np.fft.rfft(response, size)
+    moment = np.fft.rfft(np.arange(response.size) * response, size)
+    weight = 2.0 * _band_gain(band, size)
+    weight[[0, -1]] *= 0.5
+    energy = float(np.sum(weight * np.abs(spectrum) ** 2))
+    first = float(np.sum(weight * np.real(np.conj(spectrum) * moment)))
+    return 1000.0 * first / energy / _FS
+
+
+def _tone_truth(band: _DecayBand, decay_time: float, phase: float) -> dict[str, float]:
+    """C50 and C80 in dB, and D50, of a damped mode, in closed form."""
     total = _tone_energy(band, decay_time, phase, None)
     early_50 = _tone_energy(band, decay_time, phase, 0.050)
     early_80 = _tone_energy(band, decay_time, phase, 0.080)
-    moment = 0.5 / (a * a) - 0.5 * (cmath.exp(2j * phase) / (a - 2j * w) ** 2).real
     return {
         "C50": 10.0 * math.log10(early_50 / (total - early_50)),
         "C80": 10.0 * math.log10(early_80 / (total - early_80)),
         "D50": early_50 / total,
-        "Ts": 1000.0 * moment / total,
     }
 
 
@@ -1169,7 +1202,12 @@ def _tone_errors(band: _DecayBand, decay_time: float) -> dict[str, np.ndarray]:
 
     The start of the direct sound is given, so that what is measured is the
     split of the energy and not where a sine that starts at zero was found.
+    The truth of Ts is the centre of gravity of what the band passes of the
+    mode (:func:`_band_centre_ms`): it lies after that of the unfiltered mode,
+    by 4.9 ms in the 100 Hz one-third octave with T = 0.5 s and by 1.2 ms in
+    the 125 Hz octave with T = 0.3 s, as the band passes less of the onset.
     """
+    silence = round(_PRE_ROLL_S * _FS)
     readings = []
     for phase in _MODE_PHASES:
         response = _damped_mode(
@@ -1182,7 +1220,7 @@ def _tone_errors(band: _DecayBand, decay_time: float) -> dict[str, np.ndarray]:
                 float(res.c50[0]) - truth["C50"],
                 float(res.c80[0]) - truth["C80"],
                 float(res.d50[0]) - truth["D50"],
-                1000.0 * float(res.ts[0]) - truth["Ts"],
+                1000.0 * float(res.ts[0]) - _band_centre_ms(band, response[silence:]),
             )
         )
     errors = np.array(readings)
@@ -1194,9 +1232,29 @@ def _tone_errors(band: _DecayBand, decay_time: float) -> dict[str, np.ndarray]:
     }
 
 
+def _two_impulse_centre_ms(band: _DecayBand) -> float:
+    """Centre of gravity of the pair of :func:`_two_impulses` in a band, in ms.
+
+    With r the autocorrelation of the impulse response of the band filter, the
+    band holds r(0) at the first impulse, r(0)/4 at the second and r(d), the
+    product of its two answers, midway between them: a closed form,
+    ``d (r(0)/4 + r(d)/2) / (5 r(0)/4 + r(d))``. The impulse response is that
+    of the filter the room analysis reads the band through, whose centre this
+    is, rung out for 60 reciprocal bandwidths.
+    """
+    bank = BandBank(_FS, band.limits, band.fraction)
+    rings = math.ceil(60.0 / band.bandwidth * _FS)
+    response = bank.filter(0, np.ones(1), lead=bank.pad(0), trail=rings)
+    lag = round(0.100 * _FS)
+    own = float(np.dot(response, response))
+    shared = float(np.dot(response[:-lag], response[lag:]))
+    moment = 100.0 * (0.25 * own + 0.5 * shared)
+    return moment / (1.25 * own + shared)
+
+
 @functools.cache
-def _two_impulse_errors(band: _DecayBand) -> dict[str, np.ndarray]:
-    """Errors of C80, D50 and Ts of two impulses at eight places on the grid.
+def _two_impulse_readings(band: _DecayBand) -> dict[str, np.ndarray]:
+    """C80, D50 and Ts in ms of two impulses at eight places on the grid.
 
     The pair of :func:`_two_impulses`, started 1 ms and 50 ms into the record
     and moved by 0, 1, 5 and 7 samples.
@@ -1209,14 +1267,10 @@ def _two_impulse_errors(band: _DecayBand) -> dict[str, np.ndarray]:
             response[start + shift + round(0.100 * _FS)] = 0.5
             res = _band_parameters(band, response)
             readings.append(
-                (
-                    float(res.c80[0]) - 20.0 * math.log10(2.0),
-                    float(res.d50[0]) - 0.8,
-                    1000.0 * float(res.ts[0]) - 20.0,
-                )
+                (float(res.c80[0]), float(res.d50[0]), 1000.0 * float(res.ts[0]))
             )
-    errors = np.array(readings)
-    return {"C80": errors[:, 0], "D50": errors[:, 1], "Ts": errors[:, 2]}
+    values = np.array(readings)
+    return {"C80": values[:, 0], "D50": values[:, 1], "Ts": values[:, 2]}
 
 
 #: The three octaves of the stage-support ensemble, read in one call.
@@ -1608,8 +1662,8 @@ def _register_decaying_noise_cell(
     )
 
 
-#: One sample period in ms: the bound of the end term of the rectangle rule
-#: the centre time of a damped mode is summed with, against its closed form.
+#: One sample period in ms: the resolution of the record the centre time of a
+#: damped mode is read from.
 _ONE_SAMPLE_MS = 1000.0 / _FS
 
 #: Clause, unit, decimals, the limit on mean and spread of each energy
@@ -1621,7 +1675,14 @@ _TONE_CELLS = (
     ("C50", _A80, "dB", 3, 1.0, "JND of C80, ISO 3382-1:2009 Table A.1; none for C50"),
     ("C80", _A80, "dB", 3, 1.0, "JND, ISO 3382-1:2009 Table A.1"),
     ("D50", _A11, "", 4, 0.05, "JND, ISO 3382-1:2009 Table A.1"),
-    ("Ts", _A13, "ms", 4, _ONE_SAMPLE_MS, "one sample period"),
+    (
+        "Ts",
+        _A13,
+        "ms",
+        4,
+        _ONE_SAMPLE_MS,
+        "one sample period, against the centre of gravity of the band",
+    ),
 )
 
 
@@ -1660,23 +1721,42 @@ def _register_two_impulse_cells() -> None:
     """Two impulses in the narrowest band: the worst of the eight places.
 
     The energy ratios are exact to the sixth decimal and their limits are the
-    floors; the centre time reads 0.884 ms short at every one of the eight.
+    floors; the centre time is the closed form of the band
+    (:func:`_two_impulse_centre_ms`), 21.326 ms and not 20 ms because the two
+    answers of so narrow a filter overlap.
     """
-    for quantity, standard, unit, limit, places in (
-        ("C80", _A80, "dB", 1e-4, 4),
-        ("D50", _A11, "", 1e-4, 5),
-        ("Ts", _A13, "ms", 1.8, 3),
+    for quantity, standard, unit, truth, places in (
+        ("C80", _A80, "dB", 20.0 * math.log10(2.0), 4),
+        ("D50", _A11, "", 0.8, 5),
     ):
-        _register_two_impulse_cell(quantity, standard, unit, limit, places)
+        _register_two_impulse_cell(quantity, standard, unit, truth, places)
+
+    def centre_row() -> Outcome:
+        expected = _two_impulse_centre_ms(_THIRD_100)
+        readings = _two_impulse_readings(_THIRD_100)["Ts"]
+        worst = float(readings[int(np.argmax(np.abs(readings - expected)))])
+        # The operands are the moments about the first impulse, up to 100 ms.
+        return exact(
+            expected, worst, scale=100.0, unit="ms", places=3, cells=readings.size
+        )
+
+    register(
+        _DECAY_ERROR,
+        _A13,
+        f"Ts of two impulses 100 ms apart, {_THIRD_100.name}: the reading "
+        "furthest from the centre of gravity of the band, of 8 positions on "
+        "the sample grid",
+        basis=Basis.CLOSED_FORM,
+    )(centre_row)
 
 
 def _register_two_impulse_cell(
-    quantity: str, standard: str, unit: str, limit: float, places: int
+    quantity: str, standard: str, unit: str, truth: float, places: int
 ) -> None:
     def worst_row() -> Outcome:
-        errors = _two_impulse_errors(_THIRD_100)[quantity]
+        errors = _two_impulse_readings(_THIRD_100)[quantity] - truth
         worst = float(errors[int(np.argmax(np.abs(errors)))])
-        return numeric(0.0, worst, limit, unit=unit, places=places)
+        return numeric(0.0, worst, 1e-4, unit=unit, places=places)
 
     register(
         _DECAY_ERROR,
@@ -1684,9 +1764,8 @@ def _register_two_impulse_cell(
         f"{quantity} of two impulses 100 ms apart, {_THIRD_100.name}: "
         "largest error of 8 positions on the sample grid",
         # The energy ratios are exact on paper, but the band filter spills a
-        # little of each arrival across the boundary, and the centre time
-        # carries the filter's bias: estimates through a filter, which no
-        # closed form bounds.
+        # little of each arrival across the boundary: estimates through a
+        # filter, which no closed form bounds.
         basis=Basis.SIMULATION,
     )(worst_row)
 

@@ -25,6 +25,7 @@ design.
 
 from __future__ import annotations
 
+import functools
 import re
 import warnings
 from typing import TYPE_CHECKING
@@ -228,3 +229,185 @@ def test_a_live_room_whose_record_ends_under_its_background() -> None:
     assert _edited_at(advisories) == pytest.approx(0.555, abs=0.001)
     assert np.all(result.t30_valid)
     np.testing.assert_allclose(result.t30, (0.2619, 0.2648, 0.2562), atol=5e-4)
+
+
+_CHURCH = (
+    "extracted/st-margarets-church-national-centre-early-music/"
+    "st-margarets-church-national-centre-early-music/"
+    "st-margarets-church-national-centre-early-music/b-format/"
+    "{}_configuration.wav"
+)
+
+#: The one-third octaves of 50 Hz to 800 Hz the analysis read in these
+#: records and flagged valid (decay times) or finite (C80) before it read
+#: them to the end their fall leaves, each with the value it read then:
+#: record, filtering, nominal third, quantity, value.
+_THIRDS_NO_LONGER_READ: tuple[tuple[str, str, int, str, float], ...] = (
+    ("h055", "time_reversed", 400, "t30", 0.973),
+    ("h055", "forward", 400, "t30", 0.971),
+    ("S2R3", "time_reversed", 125, "t30", 0.274),
+    ("boathouse2", "time_reversed", 63, "edt", 8.846),
+    ("boathouse2", "time_reversed", 80, "edt", 10.074),
+    ("boathouse2", "time_reversed", 100, "edt", 10.369),
+    ("boathouse2", "time_reversed", 160, "edt", 0.788),
+    ("boathouse2", "time_reversed", 250, "edt", 0.41),
+    ("boathouse2", "time_reversed", 200, "t20", 7.967),
+    ("boathouse2", "time_reversed", 250, "t20", 6.297),
+    ("boathouse2", "time_reversed", 315, "t20", 5.725),
+    ("boathouse2", "time_reversed", 315, "t30", 4.879),
+    ("boathouse2", "time_reversed", 400, "t30", 3.911),
+    ("boathouse2", "time_reversed", 500, "t30", 2.973),
+    ("boathouse2", "time_reversed", 630, "t30", 2.743),
+    ("boathouse2", "time_reversed", 800, "t30", 2.668),
+    ("boathouse2", "time_reversed", 200, "c80", 13.042),
+    ("boathouse2", "forward", 63, "edt", 8.876),
+    ("boathouse2", "forward", 80, "edt", 9.902),
+    ("boathouse2", "forward", 100, "edt", 10.311),
+    ("boathouse2", "forward", 160, "edt", 0.788),
+    ("boathouse2", "forward", 250, "edt", 0.41),
+    ("boathouse2", "forward", 160, "t20", 6.824),
+    ("boathouse2", "forward", 200, "t20", 7.936),
+    ("boathouse2", "forward", 250, "t20", 6.36),
+    ("boathouse2", "forward", 315, "t20", 5.702),
+    ("boathouse2", "forward", 315, "t30", 4.876),
+    ("boathouse2", "forward", 400, "t30", 3.873),
+    ("boathouse2", "forward", 500, "t30", 2.986),
+    ("boathouse2", "forward", 630, "t30", 2.747),
+    ("boathouse2", "forward", 800, "t30", 2.674),
+    ("boathouse2", "forward", 125, "c80", 11.774),
+    ("r11_1st", "time_reversed", 100, "t20", 2.468),
+    ("r11_1st", "forward", 100, "t20", 2.485),
+    ("r12_1st", "time_reversed", 63, "t30", 2.139),
+    ("r12_2nd", "time_reversed", 50, "t30", 52.571),
+    ("r12_2nd", "forward", 50, "t30", 51.263),
+    ("r14_1st", "time_reversed", 50, "t20", 1.912),
+    ("r14_1st", "forward", 50, "t20", 1.972),
+    ("r14_1st", "forward", 50, "t30", 47.867),
+    ("r15_2nd", "time_reversed", 50, "t20", 16.984),
+    ("r15_2nd", "time_reversed", 50, "t30", 36.157),
+    ("r15_2nd", "forward", 50, "edt", 1.721),
+    ("r15_2nd", "forward", 50, "t20", 18.273),
+    ("r15_2nd", "forward", 50, "t30", 37.218),
+    ("r16_3rd", "forward", 50, "t30", 79.868),
+    ("r17_2nd", "time_reversed", 50, "t20", 2.262),
+    ("r17_2nd", "time_reversed", 50, "t30", 11.501),
+    ("r17_2nd", "time_reversed", 63, "t30", 29.486),
+    ("r17_2nd", "forward", 50, "t20", 2.48),
+    ("r17_2nd", "forward", 50, "t30", 12.641),
+    ("r17_2nd", "forward", 63, "t30", 29.519),
+    ("r18_2nd", "forward", 50, "t30", 13.774),
+    ("r19_2nd", "time_reversed", 50, "t30", 31.292),
+    ("r19_2nd", "forward", 50, "t30", 30.466),
+    ("r19_3rd", "forward", 50, "t30", 40.432),
+    ("r1_2nd", "forward", 63, "t20", 1.126),
+    ("r20_1st", "time_reversed", 50, "t30", 27.806),
+    ("r20_1st", "time_reversed", 63, "t30", 10.59),
+    ("r20_1st", "forward", 50, "t30", 27.161),
+    ("r20_1st", "forward", 63, "t30", 10.27),
+    ("r20_2nd", "forward", 50, "t30", 32.471),
+    ("r24_1st", "time_reversed", 50, "t20", 2.338),
+    ("r24_1st", "forward", 50, "t20", 2.285),
+    ("r25_1st", "time_reversed", 50, "t20", 52.433),
+    ("r25_1st", "time_reversed", 63, "t20", 1.586),
+    ("r25_1st", "time_reversed", 63, "t30", 40.721),
+    ("r25_1st", "forward", 50, "t20", 54.266),
+    ("r25_1st", "forward", 63, "t20", 1.691),
+    ("r25_1st", "forward", 63, "t30", 39.625),
+    ("r25_2nd", "forward", 50, "t30", 45.547),
+    ("r2_1st", "time_reversed", 50, "t20", 2.358),
+    ("r2_1st", "time_reversed", 50, "t30", 40.684),
+    ("r2_1st", "forward", 50, "t20", 2.441),
+    ("r2_1st", "forward", 50, "t30", 40.555),
+    ("r3_1st", "forward", 50, "t20", 2.264),
+    ("r6_2nd", "time_reversed", 50, "t20", 11.828),
+    ("r6_2nd", "time_reversed", 50, "t30", 36.805),
+    ("r6_2nd", "time_reversed", 63, "t30", 21.822),
+    ("r6_2nd", "time_reversed", 80, "t30", 2.12),
+    ("r6_2nd", "forward", 50, "t20", 11.687),
+    ("r6_2nd", "forward", 50, "t30", 36.725),
+    ("r6_2nd", "forward", 63, "t30", 21.09),
+    ("r6_2nd", "forward", 80, "t30", 2.047),
+    ("r8_2nd", "time_reversed", 63, "t30", 26.601),
+    ("r9_2nd", "time_reversed", 63, "t20", 1.897),
+    ("r9_2nd", "forward", 63, "t20", 1.942),
+    ("terrys", "forward", 80, "t20", 65.069),
+)
+
+
+def _record(name: str) -> tuple[NDArray[np.float64], float]:
+    """The samples and the rate of one record of the table above."""
+    if name == "terrys":
+        return rir_records.read(_OMNI)
+    if name == "h055":
+        return rir_records.read_local(oracle_data.RIR_MIT, _HALLWAY)
+    if name == "boathouse2":
+        return rir_records.read_local(oracle_data.RIR_OPENAIR, _BOATHOUSE)
+    path = _LIVE_ROOM if name == "S2R3" else _CHURCH.format(name)
+    return rir_records.read_local(oracle_data.RIR_OPENAIR_LOCAL, path)
+
+
+@functools.cache
+def _thirds(
+    name: str, decay_filtering: str
+) -> tuple[room.RoomAcousticsResult, tuple[str, ...]]:
+    """One record in one-third octaves of 50 Hz to 800 Hz, read once."""
+    samples, fs = _record(name)
+    channel: NDArray[np.float64] = samples if samples.ndim == 1 else samples[0]
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always", room.RoomAcousticsWarning)
+        result = room.room_parameters(
+            channel, fs, (50.0, 800.0), 3, decay_filtering=decay_filtering
+        )
+    return result, tuple(str(item.message) for item in caught)
+
+
+@pytest.mark.parametrize(
+    ("name", "decay_filtering", "third", "quantity", "before"),
+    _THIRDS_NO_LONGER_READ,
+)
+def test_a_third_read_past_the_fall_its_record_ends_with_is_no_longer_read(
+    name: str, decay_filtering: str, third: int, quantity: str, before: float
+) -> None:
+    """The one-third octaves the edited end of 25 records gave a value.
+
+    Read on the last tenth an edit leaves under the background, 88 values of
+    the one-third octaves of these records were read and flagged valid; read
+    to the end their fall leaves (ISO 3382-1:2009, 4.2.2.3), none is:
+
+    - 29 of Creswell Crags from the boathouse, whose bands are still decaying
+      where it is read to end, 1.417 s after its direct sound, and are
+      truncated 28 dB to 43 dB under their start, short of the 35 dB, 46 dB
+      and 54 dB the library flags EDT, T20 and T30 from (ISO 3382-1:2009,
+      5.3.3), or hold no decay to tell from that end: EDT of 0.41 s to
+      10.4 s, T20 of 5.7 s to 8.0 s, T30 of 2.67 s to 4.88 s, where the
+      octaves of 500 Hz and 1 kHz read T20 of 1.7 s, and two C80;
+    - 35 decay times of St. Margaret's Church, 10.3 s to 79.9 s at 50 Hz and
+      63 Hz, and a T20 of 65.1 s at 80 Hz of Terry's warehouse, read on the
+      level the gates leave in a room that reads 1.6 s to 2.6 s: each third
+      is now truncated under the 46 dB or 54 dB its value is flagged from,
+      or keeps no decay time 10 dB clear of a sound its record holds after
+      its decay has met its background (5.3.3);
+    - 23 decay times under 3 s of twelve church records, a hallway of the MIT
+      IR Survey and the Live Room of York: in nine of the church records the
+      record read before its gates sounds again 1.9 s to 5.9 s after its
+      direct sound, and the third keeps no decay time 10 dB clear of it
+      (5.3.3); the others are truncated 40 dB to 52 dB down, under the 46 dB
+      of a T20 or the 54 dB of a T30, or fail the B·T of ISO 3382-2:2008, 7.3
+      (receiver 1 of the second configuration, T20 1.087 s at 63 Hz).
+
+    Those 23 are the values this reading loses. Read whole, the hallway's
+    T30 at 400 Hz lay 8 % under the 1.06 s its T20 reads, and the church
+    values between 1.59 s and 2.49 s, but for the T20 of 1.126 s of
+    receiver 1.
+    """
+    result, advisories = _thirds(name, decay_filtering)
+    assert any(text.startswith(_EDITED) for text in advisories)
+    frequencies = np.asarray(result.frequencies)
+    index = int(np.argmin(np.abs(np.log(frequencies / third))))
+    assert abs(np.log(frequencies[index] / third)) < 0.05
+    value = float(np.asarray(getattr(result, quantity))[index])
+    if quantity == "c80":
+        assert np.isnan(value), value
+    else:
+        valid = bool(np.asarray(getattr(result, f"{quantity}_valid"))[index])
+        assert np.isnan(value) or not valid, (value, before)

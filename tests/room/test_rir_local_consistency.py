@@ -40,6 +40,7 @@ _ONSET = "RoomAcousticsWarning: The start of the direct sound could not be told 
 _SHORT = "RoomAcousticsWarning: T# in the # Hz band is # s"
 _AGAIN = "RoomAcousticsWarning: The response sounds again # s after its direct sound"
 _EDITED = "RoomAcousticsWarning: The record ends under the background its decay met"
+_BAND_AGAIN = "RoomAcousticsWarning: The # Hz band sounds again before its decay meets its background"
 
 #: Each response, its set, and the advisories the library raises on it over
 #: the third octaves 100 Hz to 5 kHz (channel 0: W of the B-format files).
@@ -128,9 +129,11 @@ for _again in (
 # Records of St. Margaret's Church whose bands end in gates one after
 # another, read before the fall they end with
 # (tests/room/test_rir_openair_other_receivers.py,
-# tests/room/test_rir_band_sounds_again.py); eight of them, read so, sound
-# again after their decay has met its background. The record of receiver 20
-# of the third configuration holds no fall to find.
+# tests/room/test_rir_band_sounds_again.py,
+# tests/room/test_rir_edited_end_local.py); fifteen of them, read so, sound
+# again after their decay has met its background, and in one a band sounds
+# again before it meets its own. The record of receiver 20 of the third
+# configuration holds no fall to find.
 _CHURCH = (
     "extracted/st-margarets-church-national-centre-early-music/"
     "st-margarets-church-national-centre-early-music/"
@@ -138,11 +141,16 @@ _CHURCH = (
     "{}_configuration.wav"
 )
 for _receiver in (
+    "r1_2nd",
     "r3_1st",
     "r4_3rd",
     "r9_3rd",
     "r18_1st",
+    "r18_2nd",
+    "r19_2nd",
+    "r19_3rd",
     "r20_2nd",
+    "r25_2nd",
     "r26_2nd",
     "r26_3rd",
 ):
@@ -151,8 +159,15 @@ for _receiver in (
     "r1_1st",
     "r2_1st",
     "r2_3rd",
+    "r6_2nd",
+    "r8_2nd",
+    "r9_2nd",
     "r11_1st",
+    "r12_2nd",
     "r14_1st",
+    "r15_2nd",
+    "r16_3rd",
+    "r17_2nd",
     "r20_1st",
     "r24_1st",
     "r25_1st",
@@ -161,6 +176,10 @@ for _receiver in (
         oracle_data.RIR_OPENAIR_LOCAL,
         (_EDITED, _AGAIN),
     )
+RESPONSES[_CHURCH.format("r12_1st")] = (
+    oracle_data.RIR_OPENAIR_LOCAL,
+    (_BAND_AGAIN, _EDITED),
+)
 # A hallway and a live room whose records end under their background
 # (tests/room/test_rir_edited_end_local.py).
 RESPONSES["Audio/h055_Hallway_House_3txts.wav"] = (oracle_data.RIR_MIT, (_EDITED,))

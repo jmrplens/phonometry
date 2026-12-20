@@ -21,6 +21,14 @@ difference of it: the T20 of a gallery position of the St. Nicholas chapel
 at 200 Hz (``test_rir_stnicholas_oracle.py``), and the two held here, each
 under both filterings. The T30 of an ACE lecture room at 6.3 kHz, above the
 bands its oracle compares, is held in ``test_rir_ace_oracle.py``.
+
+Read to the end the fall of their record leaves
+(``tests/room/test_rir_edited_end_local.py``), the records that end under
+the background their decay met hold no band that sounds again: in octaves
+and broadband the rule then withholds 121 of those values in 17 records,
+111 in octaves and 10 broadband, where it withheld 189 in 45, and of the
+six that lay within one just noticeable difference four remain, as the
+church band held here reads its T30 once its gated end is left out.
 """
 
 from __future__ import annotations

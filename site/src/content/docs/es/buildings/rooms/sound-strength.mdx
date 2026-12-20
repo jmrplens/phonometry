@@ -169,8 +169,15 @@ se cuentan desde ese inicio.
 primera muestra, y entonces ese inicio no se busca ni da lugar a ningún aviso.
 No vale para la referencia de campo libre, que conserva el inicio encontrado en
 ella. Cuando es la referencia la que necesita un inicio, mide su nivel con
-`sound_pressure_exposure_level(reference, fs, onset_time_s=...)` y pásalo como
-`reference_level`: es el mismo cálculo, con su propio inicio.
+`sound_pressure_exposure_level(reference, fs, limits=..., fraction=...,
+onset_time_s=...)` y pásalo como `reference_level`: es el mismo cálculo, con su
+propio inicio. Dale los `limits` y la `fraction` de la llamada en la que entra.
+Seis niveles desde 125 Hz pasados a una llamada de seis octavas desde 63 Hz
+encajan en su forma, y con el clic de antes cada $G$ sale 3 dB bajo sin que nada
+lo diga. Un nivel tampoco lleva consigo un ruido que mirar: el aviso de una
+referencia a menos de 30 dB de su fondo sólo se da para un registro pasado como
+`reference_ir`, así que pasa el registro una vez y mira si se nombra alguna
+banda antes de usar su nivel.
 
 ## 2. Tres rutas impresas hasta la referencia
 

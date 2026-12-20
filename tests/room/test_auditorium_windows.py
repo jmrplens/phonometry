@@ -248,8 +248,8 @@ class TestOnsetInNoise:
     REFERENCE = (
         r"The start of the direct sound of 'reference_ir' could not be told from the"
         r".*counted from that start: measure its level with "
-        r"sound_pressure_exposure_level, which takes onset_time_s, and pass it as "
-        r"reference_level\.$"
+        r"sound_pressure_exposure_level, which takes onset_time_s, over the limits "
+        r"and fraction of this call, and pass it as reference_level\.$"
     )
 
     def test_each_measure_reports_a_start_it_cannot_trust(self) -> None:
@@ -461,7 +461,7 @@ class TestOnsetGiven:
             np.testing.assert_array_equal(automatic, supplied)
 
     @pytest.mark.parametrize("name", list(COUNTED))
-    @pytest.mark.parametrize("bad", [-1e-6, 2.0, math.nan, math.inf])
+    @pytest.mark.parametrize("bad", [-1e-6, 2.0, 1e305, math.nan, math.inf])
     def test_a_start_outside_the_record_is_refused(self, name: str, bad: float) -> None:
         omni, lateral = noisy_pair()
         with pytest.raises(ValueError, match="'onset_time_s' must"):
@@ -540,6 +540,70 @@ class TestOnsetGiven:
             OMNI, LATERAL, reference, FS, limits=None, onset_time_s=0.5
         )
         assert late.levels[0] == pytest.approx(10.0 * math.log10(0.09), abs=1e-9)
+
+    @pytest.mark.parametrize(
+        "bands",
+        [
+            {"limits": (63.0, 2000.0)},
+            {"limits": (500.0, 1000.0), "fraction": 3},
+            {"limits": None},
+        ],
+    )
+    def test_a_reference_level_is_read_in_the_bands_of_the_call(
+        self, bands: dict[str, Any]
+    ) -> None:
+        # The level of a free-field record from a given start, in the bands
+        # of the call it goes into, is the one the call reads of the record.
+        reference = train([(0.01, 1.0)], seconds=1.0, direct=0)
+        level = room.sound_pressure_exposure_level(
+            reference, FS, onset_time_s=0.01, **bands
+        )
+        np.testing.assert_array_equal(
+            room.sound_strength(OMNI, fs=FS, reference_level=level, **bands).strength,
+            room.sound_strength(OMNI, reference, FS, **bands).strength,
+        )
+        np.testing.assert_array_equal(
+            room.late_lateral_sound_level(
+                OMNI, LATERAL, fs=FS, reference_level=level, **bands
+            ).levels,
+            room.late_lateral_sound_level(OMNI, LATERAL, reference, FS, **bands).levels,
+        )
+
+    def test_six_levels_of_other_octaves_are_taken_as_they_are(self) -> None:
+        # Why the documentation asks for the limits of the call: six octaves
+        # from 125 Hz fit a call of six from 63 Hz, each level an octave, and
+        # 3 dB, too high, and no shape can tell. This is the hazard, pinned.
+        reference = train([(0.01, 1.0)], seconds=1.0, direct=0)
+        level = room.sound_pressure_exposure_level(reference, FS, onset_time_s=0.01)
+        limits = (63.0, 2000.0)
+        off = (
+            room.sound_strength(
+                OMNI, fs=FS, reference_level=level, limits=limits
+            ).strength
+            - room.sound_strength(OMNI, reference, FS, limits=limits).strength
+        )
+        assert off == pytest.approx(-3.0, abs=0.05)
+
+    def test_only_a_reference_record_is_held_against_its_noise(self) -> None:
+        # A level carries no noise to look at: the same buried reference, with
+        # the same strength, is named as a record and not as its own level.
+        rng = np.random.default_rng(1)
+        reference = 0.01 * rng.standard_normal(FS)
+        reference[FS // 10] += 1.0
+        limits = (1000.0, 4000.0)
+        onset = _decay.broadband_onset(reference, FS).index / FS
+        with pytest.warns(
+            room.AuditoriumWarning, match="'reference_ir' has a band that stands"
+        ):
+            by_record = room.sound_strength(OMNI, reference, FS, limits=limits)
+        # No advisory here: a stray one fails the test.
+        level = room.sound_pressure_exposure_level(
+            reference, FS, limits=limits, onset_time_s=onset
+        )
+        by_level = room.sound_strength(
+            OMNI, fs=FS, reference_level=level, limits=limits
+        )
+        np.testing.assert_array_equal(by_record.strength, by_level.strength)
 
     @pytest.mark.parametrize("name", ["sound_strength", "late_lateral_sound_level"])
     def test_the_advisory_of_the_reference_names_its_own_way(self, name: str) -> None:

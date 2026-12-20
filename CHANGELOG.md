@@ -117,7 +117,8 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   the response of the hall, and with it the lateral record or both ears,
   because ISO 3382-1:2009 counts them from one t = 0. The free-field reference
   keeps the start found on it: `sound_pressure_exposure_level(reference_ir,
-  onset_time_s=...)` passed as `reference_level` gives it another. The
+  limits=..., fraction=..., onset_time_s=...)`, with the limits and fraction of
+  the call, passed as `reference_level` gives it another. The
   `AuditoriumWarning` for a start that cannot be told from the background says
   which of the two to use, and a start that was given raises none. In the
   gallery of a measured chapel the authors' software counted J_LF of three

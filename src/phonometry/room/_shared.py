@@ -87,15 +87,17 @@ def given_onset(
     if onset_time_s is None:
         return None
     seconds = require_finite(onset_time_s, "onset_time_s")
-    index = round(seconds * fs)
-    if seconds < 0.0 or index >= live.size:
+    # The position is compared before it is rounded: one past every float has
+    # no sample to round to.
+    position = seconds * fs
+    if seconds < 0.0 or position >= live.size or round(position) >= live.size:
         msg = (
             "'onset_time_s' must fall inside the record, from 0 s up to "
             f"its last non-zero sample at {(live.size - 1) / fs:g} s; got "
             f"{seconds:g} s."
         )
         raise ValueError(msg)
-    return index
+    return round(position)
 
 
 def _refuse_empty_limits(

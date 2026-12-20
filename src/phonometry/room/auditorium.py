@@ -603,7 +603,8 @@ def _warn_onset(response: _Response, name: str, *, reference: bool = False) -> N
         return
     remedy = (
         "measure its level with sound_pressure_exposure_level, which takes "
-        "onset_time_s, and pass it as reference_level"
+        "onset_time_s, over the limits and fraction of this call, and pass it as "
+        "reference_level"
         if reference
         else "pass onset_time_s"
     )
@@ -1225,8 +1226,12 @@ def sound_strength(
         broadband response within 20 dB of its maximum. It does not time
         ``reference_ir``, whose start is always the one found on it: for a
         free-field response whose start has to be given, pass
-        ``sound_pressure_exposure_level(reference_ir, onset_time_s=...)`` as
-        ``reference_level``.
+        ``sound_pressure_exposure_level(reference_ir, limits=...,
+        fraction=..., onset_time_s=...)`` as ``reference_level``, with the
+        ``limits`` and the ``fraction`` of this call: levels of other bands
+        are refused only where their number differs. The noise of the
+        free-field response is looked at only where it is passed as
+        ``reference_ir``, so check there that no band is named for it.
     :return: A :class:`SoundStrengthResult` with one entry per band.
     :raises ValueError: If neither or both reference forms are given, if a
         response is not one-dimensional or is silent, if
@@ -1698,8 +1703,12 @@ def late_lateral_sound_level(
         20 dB of its maximum. It does not time ``reference_ir``, whose start
         is always the one found on it: for a free-field response whose start
         has to be given, pass
-        ``sound_pressure_exposure_level(reference_ir, onset_time_s=...)`` as
-        ``reference_level``.
+        ``sound_pressure_exposure_level(reference_ir, limits=...,
+        fraction=..., onset_time_s=...)`` as ``reference_level``, with the
+        ``limits`` and the ``fraction`` of this call: levels of other bands
+        are refused only where their number differs. The noise of the
+        free-field response is looked at only where it is passed as
+        ``reference_ir``, so check there that no band is named for it.
     :return: A :class:`LateLateralResult` with one entry per band.
     :raises ValueError: If neither or both reference forms are given, if a
         response is not one-dimensional or is silent, if the two hall

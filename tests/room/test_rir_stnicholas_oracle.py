@@ -840,8 +840,12 @@ def _deposit_accounted(position: str) -> tuple[np.ndarray, np.ndarray, np.ndarra
     ir = samples[0]
     onset = _deposit_distances()[position] / _SPEED_OF_SOUND if source == "S3" else None
     with warnings.catch_warnings():
-        # The advisories of the seven committed positions are pinned above.
-        warnings.simplefilter("ignore", room.RoomAcousticsWarning)
+        # Pinned above on the committed positions, the only ones that raise it.
+        warnings.filterwarnings(
+            "ignore",
+            message=r"The \S+ Hz band sounds again before its decay meets",
+            category=room.RoomAcousticsWarning,
+        )
         result = room.room_parameters(
             ir, fs, limits=(50.0, 10000.0), fraction=3, onset_time_s=onset
         )
@@ -929,9 +933,7 @@ def test_r8_from_its_own_onset_leaves_one_jnd_of_ts_in_two_bands() -> None:
     samples, fs = rir_records.read_local(
         oracle_data.RIR_STNICHOLAS, "Nikolauskapelle_Source3_BRIR/S3-Do_R8.wav"
     )
-    with warnings.catch_warnings():
-        warnings.simplefilter("ignore", room.RoomAcousticsWarning)
-        own = room.room_parameters(samples[0], fs, limits=(80.0, 100.0), fraction=3)
+    own = room.room_parameters(samples[0], fs, limits=(80.0, 100.0), fraction=3)
     stated = _deposit_ts("S3")["S3-Do_R8"][
         [_ALL_BANDS.index(band) for band in (80, 100)]
     ]
@@ -967,5 +969,5 @@ def test_which_of_the_1104_cells_each_term_brings_within_one_jnd() -> None:
         for (position, band), (before, now) in table.items():
             off = cells[_ALL_POSITIONS.index(position), _ALL_BANDS.index(band)]
             assert off == pytest.approx(now, abs=0.1), (position, band)
-            assert (abs(off) > 10.0) is leaves, (position, band)
+            assert bool(abs(off) > 10.0) is leaves, (position, band)
             assert (abs(before) > 10.0) is not leaves, (position, band)

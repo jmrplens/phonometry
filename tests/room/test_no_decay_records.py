@@ -3153,7 +3153,7 @@ def bent_decay_then_two_sounds(later_db: float) -> tuple[np.ndarray, np.ndarray]
     ("decay_filtering", "t20", "t30", "held"),
     [("time_reversed", 1.197, 1.937, 1.634), ("forward", 1.199, 1.938, 1.633)],
 )
-def test_a_t1_a_later_sound_brought_forward_reads_no_t30(
+def test_a_band_whose_t1_a_later_sound_brought_forward_reads_no_t30(
     decay_filtering: str, t20: float, t30: float, held: float
 ) -> None:
     """The later floor withholds the T30 of a curve that ends too soon.

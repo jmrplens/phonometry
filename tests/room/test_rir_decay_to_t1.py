@@ -1218,9 +1218,9 @@ def test_a_record_cut_before_its_later_sound_can_read_another_decay_time(
     sources, meets a background the images of the sweep raised, and its t1
     comes 3 s early: the curve ``decay_curve`` gives up to there still holds
     the range of a T30, and a least-squares line over it reads what that
-    analysis read, 22 % to 27 % under the record cut before its images. Only
+    analysis read, 23 % to 27 % under the record cut before its images. Only
     the later floor withholds it. The 1.25 kHz one of source C2, forward, read
-    5.600 s with the images in it, 19 % over the cut record.
+    5.600 s with the images in it, 18.5 % over the cut record.
     """
     value, valid = _cut_reading_of_a_withheld(cell)
     assert valid
@@ -1291,7 +1291,7 @@ def test_a_coupled_room_short_of_45_db_whole_or_cut_reads_no_t30() -> None:
         readings.append((result, [str(item.message) for item in caught]))
     (whole, advisories), (cut, silent) = readings
     assert _sounds_again_at(advisories) == pytest.approx(3.243, abs=0.001)
-    assert not any("sounds again" in text for text in silent), silent
+    assert not silent, silent
     for result, level in ((whole, -41.15), (cut, -43.41)):
         assert np.isnan(result.t30[0])
         assert not result.t30_valid[0]

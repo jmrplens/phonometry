@@ -419,6 +419,51 @@ def test_a_church_band_of_a_record_that_sounds_again_before_its_gated_end(
     np.testing.assert_allclose(result.truncation_level[band], level, atol=0.02)
 
 
+@pytest.mark.parametrize(
+    ("receiver", "decay_filtering", "again", "level", "t20"),
+    [
+        ("r20_1st", "time_reversed", 3.827, -39.57, 2.1008),
+        ("r20_1st", "forward", 3.827, -39.78, 2.0868),
+        ("r24_1st", "time_reversed", 2.862, -39.29, 1.7500),
+        ("r24_1st", "forward", 2.862, -39.31, 1.8420),
+        ("r2_1st", "time_reversed", 5.030, -40.66, 1.9437),
+        ("r2_1st", "forward", 5.030, -40.62, 1.9389),
+        ("r2_3rd", "time_reversed", 2.298, -44.30, 1.8396),
+        ("r2_3rd", "forward", 2.298, -44.54, 1.8219),
+    ],
+)
+def test_a_church_t30_read_on_the_plateau_its_gates_leave_is_not_read(
+    receiver: str, decay_filtering: str, again: float, level: float, t20: float
+) -> None:
+    """Four 63 Hz T30 over 3 s that the gated tenth read as the background.
+
+    Read on the last tenth its gates leave, the 63 Hz octave of each of these
+    records of St. Margaret's Church read a T30 on the plateau those gates
+    leave, flagged valid: 7.736 s time-reversed (7.696 s forward) for
+    receiver 20 and 36.47 s (36.06 s) for receiver 24 of the first
+    configuration, 8.932 s (8.822 s) for receiver 2 of the first and
+    19.56 s (18.97 s) for receiver 2 of the third, against T20 of 1.9 s to
+    2.1 s, and the analysis that read each record as one decay read them
+    alike. Read as the record that ends before the fall its gates leave, each
+    sounds again after its decay has met its background, and the octave,
+    truncated 39 dB to 45 dB under its start, holds too little decay before
+    that sound for a T30 (ISO 3382-1:2009, 5.3.3): none is read, and its T20
+    stays.
+    """
+    result, advisories = _measured(
+        oracle_data.RIR_OPENAIR_LOCAL,
+        _ST_MARGARETS.format(f"{receiver}_configuration"),
+        (63.0, 125.0),
+        decay_filtering,
+    )
+    assert any(_EDITED in text for text in advisories)
+    assert _sounds_again_at(advisories) == pytest.approx(again, abs=0.001)
+    assert np.isnan(result.t30[0])
+    assert bool(result.t20_valid[0])
+    np.testing.assert_allclose(result.t20[0], t20, atol=5e-4)
+    np.testing.assert_allclose(result.truncation_level[0], level, atol=0.01)
+
+
 @pytest.mark.xfail(
     strict=True,
     reason=(

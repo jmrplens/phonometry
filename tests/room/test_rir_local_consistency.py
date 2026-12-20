@@ -128,7 +128,7 @@ for _again in (
 # Records of St. Margaret's Church whose bands end in gates one after
 # another, read before the fall they end with
 # (tests/room/test_rir_openair_other_receivers.py,
-# tests/room/test_rir_band_sounds_again.py); four of them, read so, sound
+# tests/room/test_rir_band_sounds_again.py); eight of them, read so, sound
 # again after their decay has met its background. The record of receiver 20
 # of the third configuration holds no fall to find.
 _CHURCH = (
@@ -147,7 +147,16 @@ for _receiver in (
     "r26_3rd",
 ):
     RESPONSES[_CHURCH.format(_receiver)] = (oracle_data.RIR_OPENAIR_LOCAL, (_EDITED,))
-for _receiver in ("r1_1st", "r11_1st", "r14_1st", "r25_1st"):
+for _receiver in (
+    "r1_1st",
+    "r2_1st",
+    "r2_3rd",
+    "r11_1st",
+    "r14_1st",
+    "r20_1st",
+    "r24_1st",
+    "r25_1st",
+):
     RESPONSES[_CHURCH.format(_receiver)] = (
         oracle_data.RIR_OPENAIR_LOCAL,
         (_EDITED, _AGAIN),

@@ -106,7 +106,15 @@ def test_terrys_warehouse_read_before_its_fall_reads_its_ungated_channel(
     0.01 dB there, and its broadband T20 within 0.3 %. The 8 kHz octave is
     left out: the octave is gated before 11.8 s, the response's band ends
     at that gate, and the W channel, whose broadband response holds no fall,
-    reads it whole, T30 2.434 s where the response reads 2.232 s.
+    reads it whole, T30 2.434 s where the response reads 2.232 s. The
+    125 Hz T20 is no longer read, nor is it in the W channel.
+
+    OpenAIR's table for the space, T30 8.19 s, 10.22 s, 8.09 s and 6.05 s at
+    250 Hz, 500 Hz, 2 kHz and 4 kHz and EDT 4.67 s at 63 Hz, is what the
+    response read as one decay gives (8.06 s, 10.22 s, 8.07 s, 5.77 s and
+    4.61 s): read before its fall the response lies 7.3 %, 5.3 %, 5.1 % and
+    15 % under those T30 and 8.9 % under that EDT (4.256 s), out of one just
+    noticeable difference of a table its own fall wrote.
     """
     omni, fs = rir_records.read(_OMNI)
     w, w_fs = rir_records.read_local(oracle_data.RIR_OPENAIR, _W)
@@ -124,6 +132,8 @@ def test_terrys_warehouse_read_before_its_fall_reads_its_ungated_channel(
             np.abs(getattr(edited, name)[2:7] / getattr(witness, name)[2:7] - 1.0),
             tolerance,
         )
+    assert not bool(edited.t20_valid[1])
+    assert not bool(witness.t20_valid[1])
     np.testing.assert_allclose(edited.edt[:2], witness.edt[:2], rtol=0.003)
     np.testing.assert_allclose(edited.ts[:2], witness.ts[:2], atol=0.001)
     np.testing.assert_allclose(edited.c80[:2], witness.c80[:2], atol=0.01)

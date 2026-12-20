@@ -56,7 +56,7 @@ repository's MIT licence does not cover them.**
 - Publisher: `https://webfiles.york.ac.uk/OPENAIR/IRs/<space>/`, no
   registration.
 - Licence: as above, space by space.
-- Files: two responses of each of the first three spaces, twelve of St.
+- Files: two responses of each of the first three spaces, sixteen of St.
   Margaret's Church, two of Hendrix Hall and of All Saints North Street, one
   each of St Matthew's Church, R1, St. Patrick's and York Minster, and the
   table (`Data Tables/<space>.xlsx`) of All Saints North Street and of the
@@ -87,6 +87,10 @@ repository's MIT licence does not cover them.**
 | `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r14_1st_configuration.wav` | `991b2b791dbf19deb150b17d25845711ca4cfcff37c15c49d0dc1e3705415248` |
 | `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r25_1st_configuration.wav` | `a8ff49bc22577f6b203510ebb1b79ba5dd92c78a17f0300ea583e43fd52a84ac` |
 | `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r20_3rd_configuration.wav` | `fbb50c32c826e5f0d3658b02bb327a23252f59292a4c7a966c45c2c03f77c305` |
+| `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r20_1st_configuration.wav` | `4b7736fc745845cf4b2e378dd85a7405515ca147325ca9dc23bed94d093e1072` |
+| `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r24_1st_configuration.wav` | `19876b2bf76010652f8dcd812aeb61130019ef31c5edca7b400d03cc9a092a6f` |
+| `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r2_1st_configuration.wav` | `ec5f45d01753baa93acc9b6691d1723e4b9c06d88760ae1705ba7243c5ba284a` |
+| `extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r2_3rd_configuration.wav` | `3dd8020b3cca76b11f71ebd207ec8ee585fdb1b0ee1b6426ba7f549c9f14f5ed` |
 | `extracted/shrine-and-parish-church-all-saints-north-street-_/shrine-and-parish-church-all-saints-north-street-_/shrine-and-parish-church-all-saints-north-street-_/b-format/r4_90_bformat.wav` | `0d402d05d52cac9770a9962a8367034a941fa7640dbc227eb87c3f7beb5c3fd0` |
 | `extracted/st-matthews-church-walsall/st-matthews-church-walsall/st-matthews-church-walsall/mono/ir_-_location_2_s1_-_r2.wav` | `9d88cf115c2372e065228d82b7eaea35bd430ab15cc7d050c3d605024349ae68` |
 | `extracted/r1-nuclear-reactor-hall/r1-nuclear-reactor-hall/r1-nuclear-reactor-hall/b-format/r1_bformat-48k.wav` | `1531ca1b38d00be4615c38da7d0f24b96de5f599f1d7886fd792c665a4cf32e8` |

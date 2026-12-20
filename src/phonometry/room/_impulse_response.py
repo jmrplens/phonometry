@@ -84,6 +84,7 @@ from .._internal.validation import (
     require_choice,
     require_count,
     require_equal_shapes,
+    require_fraction,
     require_ranks,
     require_same_length,
     require_scalar,
@@ -403,6 +404,73 @@ def inverse_filter(
     return inv
 
 
+def _guarded_power(
+    power: NDArray[np.float64], edge_fraction: float
+) -> NDArray[np.float64]:
+    r"""The power the spectral division divides by.
+
+    ``power`` is the one-sided :math:`\lvert X \rvert^2` of the reference on
+    the division's grid. Inside the reference's range it is returned as it
+    stands; outside it, on each side, it is never less than the least the
+    reference plays inside the range on that side, so the division does not
+    enhance the extraneous noise of the recording where the reference plays
+    next to nothing (ISO 18233:2006, B.5; after Farina 2007, eq. (4), whose
+    regularisation is small inside the sweep's range and large outside).
+
+    The range ends, on each side, where what the reference plays beyond a
+    frequency is less than ``edge_fraction`` of what it plays in the band of
+    the same width just inside it, an octave at most. Scanning outwards from
+    the frequency that halves the reference's energy, the lower edge is the
+    highest frequency below it where that holds and the upper edge the lowest
+    above it. A spectrum that goes as :math:`f^a` has the ratio
+    :math:`1 / (2^{a+1} - 1)`, so 0.05 tells the fall of a fade (1/31 or less
+    for a raised-cosine fade) from an emphasis slope (1/15 at +9 dB per octave
+    of magnitude, 1/3 for a band level rising 6 dB per octave, the slope of
+    the mass law, the kind of emphasis ISO 18233:2006, 6.2.2.1, asks of a
+    sweep for sound insulation).
+
+    The comparison is local, and not a share of the reference's whole
+    energy, because a share puts the edge inside a sweep with emphasis: such
+    a sweep plays little at one end of its range, so a share of its whole
+    energy lies inside the range there, and bands the sweep covers would be
+    divided as if it did not.
+
+    The floor is per side because one floor for both sides leaves the low
+    side of a pink sweep enhanced by 23 to 36 dB. It is a maximum and not a
+    weight, so not a bin moves where the reference plays at least the floor:
+    a noise or MLS reference, which has no fall at its ends, is divided as
+    before.
+    """
+    size = power.size
+    played = np.concatenate(([0.0], np.cumsum(power)))
+    total = float(played[-1])
+    middle = int(np.searchsorted(played[1:], 0.5 * total))
+    bins = np.arange(size)
+    # Below bin k: the band beyond (bins 0 to k - 1) against the octave above
+    # it (bins k to 2k - 1), which is as wide.
+    below = played[bins]
+    octave_up = played[np.minimum(2 * bins, size)] - below
+    lower = np.flatnonzero(
+        below[: middle + 1] < edge_fraction * octave_up[: middle + 1]
+    )
+    n_below = int(lower[-1]) if lower.size else 0
+    # Above bin k: the band beyond (bins k + 1 to the last) against the bins
+    # that end at k, an octave or as many as lie beyond, whichever is fewer.
+    above = total - played[bins + 1]
+    width = np.minimum(bins - bins // 2, size - 1 - bins)
+    inside = played[bins + 1] - played[bins + 1 - width]
+    upper = np.flatnonzero(above[middle:] < edge_fraction * inside[middle:])
+    top = middle + int(upper[0]) + 1 if upper.size else size
+    guarded = power.copy()
+    if n_below:
+        guarded[:n_below] = np.maximum(
+            power[:n_below], power[n_below : middle + 1].min()
+        )
+    if top < size:
+        guarded[top:] = np.maximum(power[top:], power[middle:top].min())
+    return guarded
+
+
 def _farina_deconvolve(
     rec: NDArray[np.float64],
     ref: NDArray[np.float64],
@@ -455,6 +523,8 @@ def impulse_response(
     method: Literal["farina"],
     f_range: tuple[float, float],
     regularization: float = ...,
+    edge_fraction: float = ...,
+    remove_dc: bool = ...,
     length: int | None = ...,
     return_full: bool = ...,
 ) -> ImpulseResponseResult: ...
@@ -469,6 +539,8 @@ def impulse_response(
     method: Literal["spectral", "farina"] = ...,
     f_range: tuple[float, float] | None = ...,
     regularization: float = ...,
+    edge_fraction: float = ...,
+    remove_dc: bool = ...,
     length: int | None = ...,
     return_full: bool = ...,
 ) -> ImpulseResponseResult: ...
@@ -482,6 +554,8 @@ def impulse_response(
     method: Literal["spectral", "farina"] = "spectral",
     f_range: tuple[float, float] | None = None,
     regularization: float = 1e-6,
+    edge_fraction: float = 0.05,
+    remove_dc: bool = False,
     length: int | None = None,
     return_full: bool = False,
 ) -> ImpulseResponseResult:
@@ -511,8 +585,10 @@ def impulse_response(
         value that disagrees with one raises, and two Signals recorded at
         different rates are refused rather than arbitrated.
     :param method: ``"spectral"`` for spectral division
-        :math:`H = Y \overline{X} / (\lvert X \rvert^2 + \text{reg})`
-        (Figure B.3, default) or ``"farina"``
+        :math:`H = Y \overline{X} / (\max(\lvert X \rvert^2, m) + \text{reg})`
+        (Figure B.3, default), where :math:`m` is zero inside the
+        reference's range and, outside it, the least the reference plays
+        inside the range on that side (``edge_fraction``); or ``"farina"``
         for convolution with the analytic inverse filter (Figure B.2). The
         Farina method requires ``f_range`` and the **exact-length, unpadded**
         excitation sweep as ``reference`` (it rebuilds the inverse filter from
@@ -528,14 +604,40 @@ def impulse_response(
     :param regularization: Tikhonov term added to the denominator, expressed
         as a fraction of the peak spectral energy
         :math:`\max(\lvert X \rvert^2)` (spectral
-        method only). Guards against amplifying noise where the sweep has
-        little energy, e.g. outside its frequency range (B.5). Default 1e-6,
-        which still lets a frequency the sweep left empty rise by up to
-        :math:`1/(2\sqrt{\text{reg}})` (54 dB) over the strongest one: the
-        noise below the start of the sweep stays in the broadband tail.
-        Filter the response to the swept band, or use ``method="farina"``,
-        before reading its broadband start, noise floor or tail; the octave
-        and one-third-octave bands inside the sweep are not affected.
+        method only). Default 1e-6. It bounds the division where the
+        reference plays nothing at all inside its range (a tone, a comb);
+        what lies outside the range is ``edge_fraction``'s.
+    :param edge_fraction: Where the reference's range ends (spectral method
+        only): on each side, where what the reference plays beyond a
+        frequency is less than this fraction of what it plays in the band of
+        the same width just inside it, an octave at most. With the default
+        0.05, where its spectrum falls away faster than about 10 dB per
+        octave. Outside the range the division never divides by less than
+        the least the reference plays inside it on that side, so the noise of
+        the recording there is not enhanced (ISO 18233:2006, B.5; after
+        Farina 2007). Not a frequency changes inside the range: a noise
+        reference, an MLS and a sweep that reaches 0 Hz or the Nyquist
+        frequency with no fade have no edge there and are divided as before;
+        a sweep with the emphasis of 6.2.2.1 keeps its whole range; a 6 s
+        sweep of :func:`sweep_signal` from 20 Hz to 20 kHz keeps every
+        frequency from 17 Hz to 18.8 kHz, and a longer one starts higher
+        (18.5 Hz at 15 s, 19.3 Hz at 30 s). What lies outside comes back
+        weighted by the reference's own spectrum and not equalised: a band
+        inside a fade reads low (a linear sweep from 20 Hz faded over its
+        first 200 Hz reads the 63 Hz octave 14 dB low; an exponential sweep
+        that ends exactly on the upper edge of a one-third-octave band reads
+        it 0.8 dB low), and a system of bare impulses comes back limited to
+        the sweep's range, as ``method="farina"`` returns it. Sweep past the
+        bands you read (B.3.1), or pass 0 for the plain division. A sweep too
+        short to fall away below its start (20 Hz in about 1 s) has no lower
+        edge and is divided as before. Default 0.05.
+    :param remove_dc: Subtract the mean of the recording before
+        deconvolving, with either method. An offset does not deconvolve into
+        an offset but into the offset through the inverse filter, a
+        low-frequency artefact along the whole response (Novak et al. 2015,
+        Sec. A.2.3). Default False: the mean of a recording is also what the
+        system passes at 0 Hz, so taking it off a take with no offset changes
+        it where the reference reaches 0 Hz and the system passes it.
     :param length: Number of samples of the causal IR to return. Defaults to
         ``len(recorded)``. Ignored when ``return_full`` is True.
     :param return_full: If True, return the full deconvolution sequence
@@ -545,10 +647,14 @@ def impulse_response(
         response. It behaves like the raw IR array (``np.asarray(result)``,
         indexing, ``.size``) for every downstream consumer and adds
         :meth:`ImpulseResponseResult.plot`.
-    :raises TypeError: if ``method`` is not a text, or ``regularization`` is not a
-        single number.
+    :raises TypeError: if ``method`` is not a text, or ``regularization`` or
+        ``edge_fraction`` is not a single number.
+    :raises ValueError: if ``edge_fraction`` is not in [0, 1), if a record
+        is empty or not one-dimensional, or if ``method="farina"`` is not
+        given ``fs`` and ``f_range`` or is given a zero-padded reference.
     """
     require_scalar(regularization, "regularization")
+    edge_fraction = require_fraction(edge_fraction, "edge_fraction")
     require_choice(method, "method", ("spectral", "farina"))
     fs = resolve_optional_pair_fs(
         recorded, reference, fs, names=("recorded", "reference")
@@ -563,13 +669,15 @@ def impulse_response(
         raise ValueError(msg)
     out_len = length if length is not None else rec.size
     n = rec.size + ref.size - 1
+    if remove_dc:
+        rec = rec - float(np.mean(rec))
 
     if method == "spectral":
         spec_x = np.fft.rfft(ref, n=n)
         spec_y = np.fft.rfft(rec, n=n)
         power = np.abs(spec_x) ** 2
         reg = regularization * float(power.max()) if power.size else 0.0
-        h_spec = spec_y * np.conj(spec_x) / (power + reg)
+        h_spec = spec_y * np.conj(spec_x) / (_guarded_power(power, edge_fraction) + reg)
         full = np.fft.irfft(h_spec, n=n)
     elif method == "farina":
         if fs is None:

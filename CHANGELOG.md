@@ -615,7 +615,10 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   one-third octaves. Within the same reading, stage records of Detmold measured
   with a sweep meet their background before its images, which make the record
   sound again, and read up to t1 what each record cut before its images reads
-  (ISO 18233:2006, B.5), all held in `tests/room/test_rir_decay_to_t1.py` and
+  (ISO 18233:2006, B.5), save the 63 Hz one-third octave of the Konzerthaus
+  with condition 7, which meets a background its images raised and is read 3 s
+  early, its T30 withheld as below, all held in
+  `tests/room/test_rir_decay_to_t1.py` and
   `tests/room/test_rir_detmold_oracle.py`: the Sommertheater (`C1S1R1`) reads
   T30 0.921 s and 0.899 s at 315 Hz, where the analysis before these rules read
   0.964 s and 0.935 s against the 0.974 s of the authors' sheet, C80 17.98 dB
@@ -624,19 +627,34 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   front capsule of the Konzerthaus (`C1S1R1_RevC1`) Ts 23.8 ms at 1.25 kHz
   against 30.1 ms and the sheet's 34.7 ms. What a band of those records holds
   of the images from where the record sounds again, less its noise, is its
-  later floor, and 25 T30 and 20 T20 flagged valid before, of 12 stage records,
-  lose their range under it. Three of those T30 lay within one just noticeable
-  difference of the sheet: the 158 Hz one-third octave of the Brahmssaal
-  (`C1S1R1`, time-reversed) and the 1.6 kHz one of the Sommertheater, 37.2 dB
-  and 43.5 dB under it, short of the 45 dB of ISO 3382-1:2009, 5.3.2, read no
-  T30, where the analysis before these rules read 1.380 s and 0.968 s against
-  the sheet's 1.427 s and 0.954 s and the records cut before their images read
-  1.417 s, 0.941 s and 0.942 s. Four of those T20 miss their range by 0.05 dB:
-  the 63 Hz octave of the Konzerthaus with condition 7 from two sources, 34.95
-  dB and 34.96 dB under it, reads no T20, where that analysis read 1.581 s and
-  1.335 s (1.580 s and 1.336 s) and the records cut at 4.0 s read 1.632 s and
-  1.388 s (1.633 s and 1.387 s). A band of a record that sounds again,
-  integrated whole to its last sample, keeps clear of what it holds from where
+  later floor. Over the measured records of the catalogue, 22 T20 and 33 T30
+  that the analysis before these rules flagged valid lose their range under the
+  later floor, in 19 records: 20 T20 and 24 T30 in twelve Detmold stage
+  records, the rest in three MIT rooms (`h176`, `h202` and `h245`), one BRAS
+  coupled room and three OpenAIR spaces (Hendrix Hall, All Saints North Street
+  and St Matthew's Church). The record cut before its later sound reads 53 of
+  them, 48 within 5 % of the earlier value. Five differ: the T30 of the 63 Hz
+  one-third octave of the Konzerthaus with condition 7, from two sources under
+  both filterings, read 1.775 s to 1.923 s where the cut record reads 2.444 s
+  to 2.504 s, and the one at 1.25 kHz from the second source, forward, read
+  5.600 s for 4.725 s. Two do not come back: the broadband T30 of the BRAS
+  coupled room (scene CR1, door 3), read 3.994 s, whose cut record is itself
+  truncated 43.4 dB down, and the forward T30 of the 63 Hz one-third octave of
+  All Saints North Street (`r4_90`), read 1.198 s, which the cut record reads
+  1.108 s, flagged invalid. Three of the withheld T30 lay within one just
+  noticeable difference of the sheet: the 158 Hz one-third octave of the
+  Brahmssaal (`C1S1R1`, time-reversed) and the 1.6 kHz one of the
+  Sommertheater, 37.2 dB and 43.5 dB under it, short of the 45 dB that ISO
+  3382-1:2009, 5.3.3 gives as the evaluation range plus 15 dB, read no T30,
+  where the analysis before these rules read 1.380 s and 0.968 s against the
+  sheet's 1.427 s and 0.954 s and the records cut before their images read
+  1.417 s, 0.941 s and 0.942 s. Four of the withheld T20 miss their range by
+  0.05 dB: the 63 Hz octave of the Konzerthaus with condition 7 from two
+  sources, 34.95 dB and 34.96 dB under it, short of the 35 dB that clause
+  gives, reads no T20, where that analysis read 1.581 s and 1.335 s (1.580 s
+  and 1.336 s) and the records cut at 4.0 s read 1.632 s and 1.388 s (1.633 s
+  and 1.387 s). A band of a record that sounds again, integrated whole to its
+  last sample, keeps clear of what it holds from where
   the record sounds again less what its own decay, continued, holds there,
   where it still follows its 5.3.3 line from its maximum down to 10 dB over its
   noise, and of no less than the tail C that line adds where it meets its

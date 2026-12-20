@@ -1098,7 +1098,11 @@ sound again, every decay time keeps 10 dB clear of what its band holds of
 them, and some lose their range: the 1.6 kHz one-third octave of another of
 those stages holds them 43.5 dB under its start and reads no T30, where the
 record cut before them reads 0.94 s and its authors 0.95 s. Cut a swept-sine
-response before the images of its distortion to read such a band.
+response before the images of its distortion to read such a band. In the
+measured records the tests hold, 22 T20 and 33 T30 of 19 records, 44 of them
+on twelve such stages, lose their range to a later sound; cut before it, the
+records read 53 of them. A record too short before its later sound for the
+range it lost still reads none.
 A record of a chapel whose treble sounds again after its
 decay has met its background read T30 15.06 s at 4 kHz and 19.98 s at
 5 kHz, flagged valid, where its authors read 1.99 s and 1.59 s; it now

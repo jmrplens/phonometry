@@ -1780,11 +1780,17 @@ reads, within 0.13 dB of C80 and 0.28 JND of EDT in the mean of a room
 ([the test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_bras_oracle.py)).
 
 OpenAIR prints one table for each space and names neither the response nor
-the method. For four spaces the table is one response through six poles run
-forward over the whole of it, cut afterwards at the broadband start, with
-nothing done about the background. That chain was chosen on $C_{80}$ from
+the method. For four spaces the table reads as one response through six
+poles run forward over the whole of it, cut afterwards at the broadband start,
+with nothing done about the background. That chain was chosen on $C_{80}$ from
 500 Hz to 8 kHz alone, and it reads the octaves from 62.5 Hz to 250 Hz too,
 which took no part in the choice, within 0.17 dB of $C_{80}$ and $C_{50}$.
+Its $T_{30}$ is the table's within 2.5 % in every octave but those of 62.5 Hz
+and 125 Hz of All Saints, where the table reads 30.04 s and 18.76 s and the
+chain more than 60 s: that record holds no decay that either reads. The
+table's EDT it does not give. Each value is six times a time to -10 dB counted
+in blocks of 10.67 ms, the block in which the chain's curve crosses -10 dB or
+the next one, and no chain tried gives the table's block in every octave.
 In the 62.5 Hz octave `room_parameters` reads $C_{80}$ 0.6 dB to 1.9 dB over
 the table, which is the order of that chain and the width of its band
 ([the test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_openair_tables.py), where the responses are at hand).

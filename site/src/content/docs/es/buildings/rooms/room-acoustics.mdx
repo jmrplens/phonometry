@@ -1882,11 +1882,18 @@ A.3.4, y su filtro, su fondo y su cola tal como están, lee lo que lee
 una sala ([el test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_bras_oracle.py)).
 
 OpenAIR imprime una tabla por espacio y no nombra ni la respuesta ni el
-método. En cuatro espacios la tabla es una respuesta a través de seis polos
-pasados hacia delante sobre toda ella, cortada después en el inicio de banda
-ancha, sin hacer nada con el fondo. Esa cadena se eligió solo con el
+método. En cuatro espacios la tabla se lee como una respuesta a través de
+seis polos pasados hacia delante sobre toda ella, cortada después en el inicio
+de banda ancha, sin hacer nada con el fondo. Esa cadena se eligió solo con el
 $C_{80}$ de 500 Hz a 8 kHz, y lee también las octavas de 62,5 Hz a 250 Hz,
-que no entraron en la elección, a menos de 0,17 dB de $C_{80}$ y $C_{50}$. En
+que no entraron en la elección, a menos de 0,17 dB de $C_{80}$ y $C_{50}$. Su
+$T_{30}$ es el de la tabla a menos de un 2,5 % en todas las octavas salvo las
+de 62,5 Hz y 125 Hz de All Saints, donde la tabla lee 30,04 s y 18,76 s y la
+cadena más de 60 s: ese registro no tiene un decaimiento que ninguna de las dos
+lea. El EDT de la tabla no lo da. Cada valor es seis veces un tiempo hasta
+-10 dB contado en bloques de 10,67 ms, el bloque en que la curva de la cadena
+cruza -10 dB o el siguiente, y ninguna cadena probada da el bloque de la tabla
+en todas las octavas. En
 la octava de 62,5 Hz `room_parameters` lee un $C_{80}$ de 0,6 dB a 1,9 dB por
 encima de la tabla, que es el orden de esa cadena y la anchura de su banda
 ([el test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_openair_tables.py), donde están las respuestas).

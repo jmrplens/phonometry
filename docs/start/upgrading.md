@@ -3223,12 +3223,13 @@ New in 4.2 beside these: `room.decay_time` evaluates a decay over any range
 (the 5 dB to 15 dB of ISO 10848-1, the first 10 dB or 15 dB of ISO 3741) and
 returns a `room.DecayTimeResult`, whose `valid` flag takes $B\,T > 4$ only
 over the ranges it was measured for and $B\,T > 16$ over any other; the
-keywords `decay_filtering` (`room.DECAY_FILTERINGS` holds its two values) and
-`onset_time_s`, which the six auditorium measures counted from the direct sound
-take too (`room.sound_pressure_exposure_level`, `room.sound_strength`,
-`room.early_lateral_energy_fraction`, `room.late_lateral_sound_level`,
-`room.interaural_cross_correlation` and `room.stage_support`); the keyword `quantity` of `decay_curve`, `"reverberation"` or
-`"early_decay"` (`room.DECAY_CURVE_QUANTITIES`), which the `DecayCurve`
+keyword `decay_filtering` (`room.DECAY_FILTERINGS` holds its two values); the
+keyword `onset_time_s`, which is also taken by the six auditorium measures
+counted from the direct sound (`room.sound_pressure_exposure_level`,
+`room.sound_strength`, `room.early_lateral_energy_fraction`,
+`room.late_lateral_sound_level`, `room.interaural_cross_correlation` and
+`room.stage_support`); the keyword `quantity` of `decay_curve`,
+`"reverberation"` or `"early_decay"` (`room.DECAY_CURVE_QUANTITIES`), which the `DecayCurve`
 carries beside its `truncation_level`; the result fields `bandwidth`,
 `truncation_level`, `nonlinearity_t20` and `nonlinearity_t30`;
 `speech.STIResult.stipa_ir`, the STIPA(IR) an impulse response predicts;

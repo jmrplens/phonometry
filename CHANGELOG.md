@@ -116,7 +116,7 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   words; without it the start is found as before and no value moves. It times
   the response of the hall, and with it the lateral record or both ears,
   because ISO 3382-1:2009 counts them from one t = 0. The free-field reference
-  keeps the start found on it: `sound_pressure_exposure_level(reference_ir,
+  keeps the start found on it: `sound_pressure_exposure_level(reference_ir, fs,
   limits=..., fraction=..., onset_time_s=...)`, with the limits and fraction of
   the call, passed as `reference_level` gives it another. The
   `AuditoriumWarning` for a start that cannot be told from the background says

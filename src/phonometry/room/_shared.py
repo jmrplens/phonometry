@@ -88,8 +88,9 @@ def given_onset(
         return None
     seconds = require_finite(onset_time_s, "onset_time_s")
     # The position is compared before it is rounded: one past every float has
-    # no sample to round to.
-    position = seconds * fs
+    # no sample to round to. The rate is made a Python float first, whose
+    # product goes to infinity in silence where a NumPy scalar warns.
+    position = seconds * float(fs)
     if seconds < 0.0 or position >= live.size or round(position) >= live.size:
         msg = (
             "'onset_time_s' must fall inside the record, from 0 s up to "

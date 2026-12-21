@@ -467,6 +467,13 @@ class TestOnsetGiven:
         with pytest.raises(ValueError, match="'onset_time_s' must"):
             COUNTED[name](omni, lateral, onset_time_s=bad)
 
+    def test_a_start_past_every_float_is_refused_at_a_numpy_rate(self) -> None:
+        # The product with a NumPy scalar warns of its overflow, and a stray
+        # warning fails the test before the refusal is read.
+        omni, _ = noisy_pair()
+        with pytest.raises(ValueError, match="'onset_time_s' must"):
+            room.room_parameters(omni, np.float64(FS), onset_time_s=1e305)
+
     @pytest.mark.parametrize("name", list(COUNTED))
     @pytest.mark.parametrize("bad", ["0.5", [0.5, 0.6]])
     def test_a_start_that_is_no_number_is_refused(self, name: str, bad: object) -> None:

@@ -3321,13 +3321,14 @@ Nuevo en la 4.2 junto a esto: `room.decay_time` evalúa un decaimiento sobre
 cualquier rango (los 5 dB a 15 dB de la ISO 10848-1, los primeros 10 dB o
 15 dB de la ISO 3741) y devuelve un `room.DecayTimeResult`, cuyo indicador
 `valid` aplica $B\,T > 4$ solo en los rangos para los que se ha medido y
-$B\,T > 16$ en cualquier otro; las palabras clave `decay_filtering`
-(`room.DECAY_FILTERINGS` guarda sus dos valores) y `onset_time_s`, que toman
-también las seis medidas de auditorio que se cuentan desde el sonido directo
-(`room.sound_pressure_exposure_level`, `room.sound_strength`,
-`room.early_lateral_energy_fraction`, `room.late_lateral_sound_level`,
-`room.interaural_cross_correlation` y `room.stage_support`); la palabra clave `quantity` de `decay_curve`, `"reverberation"` o `"early_decay"`
-(`room.DECAY_CURVE_QUANTITIES`), que el `DecayCurve` lleva junto a su
+$B\,T > 16$ en cualquier otro; la palabra clave `decay_filtering`
+(`room.DECAY_FILTERINGS` guarda sus dos valores); la palabra clave
+`onset_time_s`, que también toman las seis medidas de auditorio que se cuentan
+desde el sonido directo (`room.sound_pressure_exposure_level`,
+`room.sound_strength`, `room.early_lateral_energy_fraction`,
+`room.late_lateral_sound_level`, `room.interaural_cross_correlation` y
+`room.stage_support`); la palabra clave `quantity` de `decay_curve`,
+`"reverberation"` o `"early_decay"` (`room.DECAY_CURVE_QUANTITIES`), que el `DecayCurve` lleva junto a su
 `truncation_level`; los campos de resultado `bandwidth`, `truncation_level`,
 `nonlinearity_t20` y `nonlinearity_t30`; `speech.STIResult.stipa_ir`, el
 STIPA(IR) que predice una respuesta al impulso;

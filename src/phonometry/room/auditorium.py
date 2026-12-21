@@ -1226,7 +1226,7 @@ def sound_strength(
         broadband response within 20 dB of its maximum. It does not time
         ``reference_ir``, whose start is always the one found on it: for a
         free-field response whose start has to be given, pass
-        ``sound_pressure_exposure_level(reference_ir, limits=...,
+        ``sound_pressure_exposure_level(reference_ir, fs, limits=...,
         fraction=..., onset_time_s=...)`` as ``reference_level``, with the
         ``limits`` and the ``fraction`` of this call: levels of other bands
         are refused only where their number differs. The noise of the
@@ -1703,7 +1703,7 @@ def late_lateral_sound_level(
         20 dB of its maximum. It does not time ``reference_ir``, whose start
         is always the one found on it: for a free-field response whose start
         has to be given, pass
-        ``sound_pressure_exposure_level(reference_ir, limits=...,
+        ``sound_pressure_exposure_level(reference_ir, fs, limits=...,
         fraction=..., onset_time_s=...)`` as ``reference_level``, with the
         ``limits`` and the ``fraction`` of this call: levels of other bands
         are refused only where their number differs. The noise of the

@@ -784,3 +784,25 @@ def test_no_band_is_integrated_past_where_the_record_is_read_to_end() -> None:
             verdict=found,
         ).integration
         assert integration.stop - integration.record_start <= ends, index
+
+
+def test_a_band_left_with_too_few_samples_is_read_as_it_was_recorded() -> None:
+    """An end three samples after the start leaves nothing to integrate.
+
+    Four samples are the fewest a band is integrated on: read to an end that
+    leaves them, the band ends there, with no ringing after it, and one sample
+    earlier it keeps the end it was recorded with.
+    """
+    span = _decay.BandSpan(
+        start=100,
+        record_start=0,
+        record_stop=1000,
+        guard=0,
+        smooth=8,
+        origin=100,
+        ringing=50,
+    )
+    q = np.ones(1000)
+    kept = _decay._ends_where_the_record_does(q, 1000.0, span, 0.004)
+    assert (kept.stop, kept.ringing) == (104, 0)
+    assert _decay._ends_where_the_record_does(q, 1000.0, span, 0.003) is span

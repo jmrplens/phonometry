@@ -1404,6 +1404,33 @@ class LateralEnergyResult(OwnsArrays):
         return plot_lateral_energy(self, ax=ax, language=language, **kwargs)
 
 
+def _less_the_noise_of_both(
+    energies: tuple[float, float],
+    noises: tuple[float, float],
+    lengths: tuple[int, int],
+    fs: float,
+) -> tuple[float, float]:
+    """Two windowed energies of a band less the noise each window carries.
+
+    Out of both windows or of neither: taken from one alone, the noise left in
+    the other would tilt their ratio.
+
+    :param energies: The energy of the omnidirectional and of the lateral
+        window, in the squared unit of the responses times seconds.
+    :param noises: The noise power of the band of each response, zero where it
+        is not seen to meet its noise (:func:`_noise_power`).
+    :param lengths: Samples of each window.
+    :param fs: Sample rate in Hz.
+    :return: The two energies, in the order they came.
+    """
+    if noises[0] > 0.0 and noises[1] > 0.0:
+        return (
+            energies[0] - noises[0] * lengths[0] / fs,
+            energies[1] - noises[1] * lengths[1] / fs,
+        )
+    return energies
+
+
 def early_lateral_energy_fraction(
     ir: Signal | NumericArrayLike,
     lateral_ir: Signal | NumericArrayLike,
@@ -1585,16 +1612,15 @@ def early_lateral_energy_fraction(
                 msg = f"Band {index} of 'ir' has no energy."
                 raise ValueError(msg)
             if weighting == "squared":
-                numerator = _energy(filtered[1], fs)
-                noises = (
-                    _noise_power(omni, fs, bank, index),
-                    _noise_power(lateral, fs, bank, index),
+                total, numerator = _less_the_noise_of_both(
+                    (total, _energy(filtered[1], fs)),
+                    (
+                        _noise_power(omni, fs, bank, index),
+                        _noise_power(lateral, fs, bank, index),
+                    ),
+                    (closes - opens, last - first),
+                    fs,
                 )
-                # Out of both windows or of neither: taken from one alone,
-                # the noise left in the other would tilt the ratio.
-                if noises[0] > 0.0 and noises[1] > 0.0:
-                    total -= noises[0] * (closes - opens) / fs
-                    numerator -= noises[1] * (last - first) / fs
             else:
                 numerator = float(np.sum(np.abs(filtered[1] * filtered[2]))) / fs
             fractions[index] = (

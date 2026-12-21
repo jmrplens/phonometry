@@ -2772,7 +2772,8 @@ def _edited_end(
         return None
     kept = x.size - under
     seen = _broadband_verdict(x[:kept], fs, onset, offset)
-    if not seen.meeting * fs <= x.size - hold - onset.index:
+    # NaN, where no noise before the sound gives the line anything to meet.
+    if math.isnan(seen.meeting) or seen.meeting * fs > x.size - hold - onset.index:
         return None
     ends = onset.index + _where_it_falls(power, window, under, hold)
     own = background_offset(x[:ends], fs, onset)
@@ -3490,6 +3491,10 @@ class BandSpan:
         """Usable samples from the start of the integration on."""
         return self.stop - max(self.start, self.record_start)
 
+    def read_to(self, stop: int) -> Self:
+        """The same span read up to the sample *stop*, with no ringing after it."""
+        return replace(self, guard=self.record_stop - stop, ringing=0)
+
 
 def integrate(
     q: NDArray[np.float64],
@@ -3630,7 +3635,7 @@ def _ends_where_the_record_does(
     ends -= _under_its_background(q[first:ends], span.smooth, pieces=1, held=4)[0]
     if ends - first < _MIN_BAND_SAMPLES:
         return span
-    return replace(span, guard=span.record_stop - ends, ringing=0)
+    return span.read_to(ends)
 
 
 @dataclass(frozen=True)

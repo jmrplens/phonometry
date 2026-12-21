@@ -364,7 +364,7 @@ class Integration:
         in a sound of its own where the record ends in its background
         (:func:`_holds_its_own_sound`), and so had nothing taken off its
         integral, the noise power per sample that its later floor still
-        takes off the later sounds (:func:`_kept_floor`); zero otherwise.
+        takes off the later sounds (:meth:`with_floor_of`); zero otherwise.
     """
 
     energy: NDArray[np.float64]
@@ -385,6 +385,35 @@ class Integration:
     continued_power: float = 0.0
     continued_constant: float = math.nan
     floor_noise: float = 0.0
+
+    def with_floor_of(self, held: Integration) -> Self:
+        """This integral with nothing taken off, holding the floor of ``held``.
+
+        What the decay times of the band keep clear of is still read on the
+        integral with the noise of its last tenth taken off: its level is
+        re-referred to the whole energy of this integral, and the same noise
+        is taken off the later sounds (:attr:`floor_noise`). An infinite
+        level stands as it is. Where the integral with the noise off holds no
+        energy at its start there is no level to re-refer, and the one read
+        on this integral stands.
+
+        :param held: The integral of the same band with the noise of its last
+            tenth taken off.
+        :return: This integral, with the floor of ``held``.
+        """
+        level = self.truncation_level
+        reduced, whole = float(held.energy[0]), float(self.energy[0])
+        if not (holds_no_energy(reduced) or holds_no_energy(whole)):
+            level = held.truncation_level
+            if math.isfinite(level):
+                level += 10.0 * math.log10(reduced / whole)
+        return replace(
+            self,
+            truncation_level=level,
+            continued_power=held.continued_power,
+            continued_constant=held.continued_constant,
+            floor_noise=held.noise_used,
+        )
 
     @property
     def seen(self) -> bool:
@@ -3699,7 +3728,7 @@ def _later_floor(
     off the stretch after the record sounds again, besides the band's own
     decay continued (:func:`_continued_decay`). It stays so for a band that
     ends in a sound of its own and is integrated again with nothing taken
-    off (:func:`_kept_floor`).
+    off (:meth:`Integration.with_floor_of`).
 
     :param band: The band.
     :param verdict: What the broadband response says of the record.
@@ -4704,37 +4733,6 @@ def _holds_its_own_sound(
     )
 
 
-def _kept_floor(held: Integration, own: Integration) -> Integration:
-    """The integral with nothing taken off, holding the floor read with the noise off.
-
-    What the decay times of the band keep clear of is still read on the
-    integral with the noise of its last tenth taken off: its level is
-    re-referred to the whole energy of the integral with nothing taken off,
-    and the same noise is taken off the later sounds
-    (:attr:`Integration.floor_noise`). An infinite level stands as it is.
-    Where the integral with the noise off holds no energy at its start there
-    is no level to re-refer, and the one read on the integral with nothing
-    taken off stands.
-
-    :param held: The integral with the noise of the last tenth taken off.
-    :param own: The integral of the same band with nothing taken off.
-    :return: ``own``, with the floor of ``held``.
-    """
-    level = own.truncation_level
-    reduced, whole = float(held.energy[0]), float(own.energy[0])
-    if reduced > 0.0 and whole > 0.0:
-        level = held.truncation_level
-        if math.isfinite(level):
-            level += 10.0 * math.log10(reduced / whole)
-    return replace(
-        own,
-        truncation_level=level,
-        continued_power=held.continued_power,
-        continued_constant=held.continued_constant,
-        floor_noise=held.noise_used,
-    )
-
-
 @dataclass(frozen=True)
 class _BandRecord:
     """A record and the band of it that is analysed.
@@ -4811,7 +4809,7 @@ def _integrated_band(
     does not end in its own (:func:`_meets_its_background`); where a record
     with no single decay ends in its background and the band, which has no
     decay line, ends in a sound of its own (:func:`_holds_its_own_sound`),
-    with nothing taken off and the later floor kept (:func:`_kept_floor`);
+    with nothing taken off and the later floor kept (:meth:`Integration.with_floor_of`);
     and where what follows the point at which it is said to meet its noise
     is mostly digital silence (:func:`digital_silence`).
 
@@ -4871,7 +4869,7 @@ def _integrated_band(
         own = integrate(
             q, fs, span, integration_limit=integration_limit, verdict=reading
         )
-        return setup, _kept_floor(integration, own)
+        return setup, own.with_floor_of(integration)
     if reading.kind not in {"decay", "arrivals"}:
         return setup, integration
     if not digital_silence(x, x[max(integration.stop - setup.lead, onset.start) :]):

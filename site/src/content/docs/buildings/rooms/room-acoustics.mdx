@@ -861,6 +861,472 @@ print(sparse.d50.round(3))                # [0.8 0.8 0.8]
 print(sparse.t20)                         # [nan nan nan]: two impulses are no decay
 ```
 
+**When the response holds no decay.** A decay curve is the decay of the
+level "after the sound source has stopped" (ISO 3382-1:2009, 3.1), and the
+record runs on into "the final background level following the decay"
+(4.2.2.3). A record of bursts, of a steady sound, of a decay with a second
+sound after it, or of a decay gated before it reaches its background holds
+no such decay, or not only one, and a line fitted to it is no decay time:
+in 4.1.0 a 1 kHz tone of 1 s stopped into its background read EDT 6.34 s,
+T20 1.56 s and T30 1.47 s broadband, flagged valid, which is the curve of
+any steady sound that stops, 6.34, 1.56 and 1.47 times its length. The
+broadband response is read once for the whole record, from the direct sound
+on, smoothed over the 10 ms of a broadband line and against the noise of
+its last tenth, and a `RoomAcousticsWarning` names what it finds:
+
+- **A steady sound that stops.** Its curve from the direct sound to 10 dB
+  down is better described by the curve of a constant power that stops,
+  $10\lg((\tau - t)/(\tau - t_0))$, than by a line. No decay time is read
+  in any band. T20 and T30 go with the EDT: they start 5 dB down, inside the
+  fall of that sound, and read with only the EDT withheld, noise of 3 s
+  heard in a room of $T$ = 2 s gave T20 85 % long, flagged valid. A direct
+  sound held flat for 12 ms reads as one too. A curve that falls those
+  10 dB within the window does not: it is one arrival with what leads it,
+  as where a record starts a few milliseconds before its direct sound, and
+  a response of $T$ = 0.5 s led by 3 ms of sound 20 dB under its direct
+  sound reads its T20 and T30. So does a start found at the
+  first sample because the broadband response stands less than 35 dB over
+  its noise, as a decay in a narrow band heard in broadband noise does;
+  with `onset_time_s` it reads its decay. A gap is no sound that holds its
+  level: where the record falls silent inside those 10 dB, a 10 ms window
+  that stands 10 dB or more under their mean power, the curve keeps its
+  level because nothing sounds, and the question is asked again of the
+  sound that follows the silence, from its own start. The direct sound of
+  a hall, the gap before its first reflections and a reverberation that
+  holds ten or a hundred times the energy of the direct sound read as one
+  decay; a click, 0.2 s of background and a tone of 1 s that stops read as
+  the steady sound the tone is. A start found on an artefact 200 ms before
+  the direct sound of a response of $T$ = 1.2 s is read as the direct sound
+  of a hall with that gap, which the record cannot tell it from: T20 and
+  T30, which start 5 dB down, are those of the true start, and the EDT and
+  the clarity are those of the gap; pass `onset_time_s` then. Further
+  before the direct sound than the reverberation time of the response, the
+  artefact is an earlier sound, and the record sounds again (below). A train of
+  separate arrivals that
+  goes on to decay is no steady sound: the reflections of a response
+  computed from image sources hold their level for a while, as a steady
+  sound does, but leave the record at its background between them, where a
+  steady sound fills every sample. Twelve orders of image sources over a
+  background 80 dB down read EDT 0.552 s, T20 0.286 s and T30 0.275 s
+  broadband, as without the background. A train that holds its level and
+  stops within the 10 ms window, a buzz, stays a steady sound, however
+  uneven its clicks: clicks of heights 0.5 to 1.5 every 1 ms to 7 ms, held
+  for 0.3 s, read no decay time.
+  Bursts set apart by digital silence are each read the same way. The curve
+  is not asked where the record ends in a background that holds more than
+  1 % of it, as a decay in a narrow band of white noise does: there the
+  curve is the background's.
+- **Separate arrivals.** The response stands 25 dB or more over its
+  background, room for a 5.3.3 line, no part of it falls for longer than
+  the 10 ms window it is smoothed over, and it is not one decay. No decay
+  time is read, and no tail is added. Where nothing falls at all, each
+  arrival is one sample and offers no line; two sounds or more with the
+  background between them hold no decay from one to the next, whatever
+  each of them is. One sound alone that falls within the window is asked
+  whether it keeps its rate. The window averages the samples ahead of it,
+  and the mean of an exponential over a window is the same exponential: a
+  decay falls under it at its own rate however short, and the line fitted
+  to its fall has the rate of its first 5 dB, within a factor of two. It is
+  read: $T$ = 10 ms over a background 60 dB down gives EDT 0.0103 s, T20
+  0.0102 s and T30 0.0101 s broadband, and a damped mode with $B\,T$ = 4.2
+  in the 1 kHz octave, $T$ = 5.9 ms, reads T20 6.0 ms there. A sound that
+  keeps its level and stops falls its first 5 dB late and the rest at
+  once, and an arrival with what rings after it falls them in a sample and
+  the rest many times slower: neither keeps a rate, and neither is read.
+  One record of noise falling 60 dB in 5 ms can fall its first 5 dB more
+  than twice as fast as the rest by chance: of 400 such records 6 to 8
+  read as arrivals, of $T$ = 12 ms one, and from 20 ms none. Two arrivals
+  of like height inside one window that ring as one sound are not told
+  from a decay of that length. A train is separate arrivals too where the
+  part of it that holds the most energy stands 25 dB or more over the
+  background and shows no fall a 5.3.3 line can be fitted to: a decay that
+  stands that far over its noise has room for the 5 dB start, the 10 dB of
+  fall and the 10 dB of clearance of a line, and always offers one. Clicks
+  of heights 0.5 to 1.5 every 7 ms or 10 ms, held for 50 ms or 100 ms, keep
+  their level after their tallest click and stop, and fall 5 dB at their
+  first low click long before they stop: they read no decay time, where
+  4.1.0 read broadband EDT 0.29 s to 0.79 s, flagged valid. A record is
+  not separate arrivals where a part of it too low to show a fall, under
+  15 dB over the background, holds more than the one window an arrival
+  fills: the reverberation of a hall heard 10 dB to 15 dB over its
+  background, after a direct sound that holds ten times its energy, lasts
+  hundreds of windows, and the record reads its early decay time as it
+  did. Under 10 dB over the background the reverberation is no part of
+  the broadband response, and such a record still reads as separate
+  arrivals, with no decay time.
+- **A sound after the decay.** A sound, of more than one sample, that starts
+  after the decay's 5.3.3 line has met the background, or after digital
+  silence that the record resumes from 10 dB higher. The record cannot tell
+  whether it belongs to the response, so no decay time is read within 10 dB
+  of the energy it holds. In a band that energy is all the band holds from
+  where the record sounds again, with a sound of that band alone under the
+  background of the broadband response, unless the band meets its own
+  background before that point: it then has the point $t_1$ where 5.3.3 has
+  its decay meet the background, and is integrated up to $t_1$ as 5.3.3
+  reads a decay, and what it holds after $t_1$ enters neither its integral
+  nor its clarity; its decay times still keep 10 dB clear of the energy it
+  holds of the record's later sounds, on both curves. A band that still
+  follows its own decay line when the record sounds again keeps clear of
+  what it holds from there less what that decay, continued, holds, and every
+  band keeps clear of the tail C it has read as one decay of the whole
+  record, so that a plateau held until the later sound is not read as its
+  decay. A decay of
+  $T$ = 1 s that sounds again 3 s on, with half a second of the 1 kHz octave
+  at its end, read T30 12.4 s to 12.8 s in the octaves from 500 Hz to 4 kHz
+  in 4.1.0, flagged valid, and reads none now; its 1 kHz octave meets its
+  background before the record sounds again and reads T20 1.015 s, flagged
+  valid, and no T30: the share of the burst at 3 s in that octave holds its
+  curve 35.6 dB under its start. Its clarity is read up to $t_1$ too,
+  which leaves out of it a sound that comes later, and an echo of the
+  response that comes back after the band has met its background as well:
+  the one-third octaves from 315 Hz to 500 Hz of a corridor of image
+  sources 50 dB over its background read C50 4 dB to 24 dB over what the
+  corridor reads without the background, and 12 of their 16 values of C50,
+  C80, D50 and $T_\mathrm{S}$ lie beyond one just noticeable difference of it. A click of one sample is one arrival
+  and moves nothing. The echoes of a long room are read the same way where the
+  record meets its background between them: the image-source response of
+  a corridor of 20 m by 2.5 m by 3 m, whose end walls send the sound back
+  every 117 ms, reads no T20 and no T30 over a background 50 dB, 70 dB or 90 dB
+  down. Nine image-source records whose echo, or whose next cluster of images,
+  comes back after the background, that corridor with 7 and 11 orders over
+  those three backgrounds and with 20 over the last two, and a hall of 30 m by
+  20 m by 12 m with 2 orders over one 50 dB down, read 84 early decay times
+  and no T20 or T30 in octaves, one-third octaves and broadband, where read as
+  one decay they gave 424 EDT, 317 T20 and 281 T30, flagged valid; without
+  their background they give 473, 74 and none. The
+  decay is the sound that holds the most energy, and that sound is itself
+  a later sound when it starts after an earlier sound, falling for longer
+  than the window, has decayed along its own line into the background: the
+  record cannot tell which of the two is the response, whichever is
+  louder. A response that stands 50 dB or more over its background,
+  followed 0.3 s to 1.2 s later, once it has met that background, by a
+  burst as loud as it or up to 15 dB louder, reads no decay time, where
+  4.1.0 read broadband EDT 10 s to 400 s, flagged valid; followed by a
+  burst 20 dB under it, a response of $T$ = 0.3 s still reads its EDT,
+  0.32 s broadband. A burst 20 dB or more louder can be taken for the
+  direct sound, the first sample within 20 dB of the maximum, and the
+  response before it for the background: the burst's own decay is read
+  then. The decay is a later sound too when it starts later than its own
+  reverberation time after an earlier arrival or sound, whatever that is.
+  The first reflection of a room reaches the receiver within twice its
+  distance to the nearest surface, which is 1.5 mean free times at the
+  most in a convex room, where the inscribed sphere has a radius of
+  $3V/S$ or less and the mean free path is $4V/S$; and Sabine's formula,
+  $T = 24\ln 10\,V/(cA)$, makes the reverberation time 13.8 mean free
+  times over the mean absorption coefficient. The gap after the direct
+  sound of a room is therefore a ninth of its reverberation time or less,
+  and a decay that starts a whole reverberation time after an arrival is
+  no reverberation of it, in a room of any size. The time is that of the
+  decay's own 5.3.3 line, 60 dB over its slope, and the gap is read from
+  the maximum of the earlier stretch to that of the decay, where its line
+  starts: the stretch a decay lies in may start long before the decay
+  does, with what an earlier arrival still rings. A click of one sample or
+  of 1 ms, followed 0.3 s or 1.2 s later by a burst that falls 60 dB in
+  42 ms, as loud as the click or 15 dB louder, reads no decay time,
+  through a measuring chain or not, where 4.1.0 read broadband EDT 28 s to
+  660 s, flagged valid, with T20 0.042 s or 0.043 s in 15 of those 16
+  records. It reads none either through the high-pass filter of an
+  interface, of the second order at 5 Hz or the eighth at 20 Hz, where
+  over a background 90 dB under the click the burst starts 0.3 s later
+  inside what the click still rings, in one stretch of the response with
+  it: the click is set aside as a direct sound and asked the same, where
+  4.1.0 read EDT 28 s to 42 s and T20 0.042 s to 0.044 s. Nor need a
+  response have met the background: one of $T$ = 0.6 s and, 0.1 s after
+  it has fallen 60 dB, that burst as loud or 10 dB louder, over a
+  background 90 dB down, are one stretch of the response too, and what
+  the stretch holds before it rises 10 dB or more over a level it has
+  fallen to, ahead of its maximum, is an earlier stretch of the burst:
+  the record sounds again, where 4.1.0 read EDT 135 s and 146 s and T20
+  0.042 s. Neither does a
+  response too weak over its background to offer a line of its own, 8
+  orders of image sources 35 dB over it, followed 0.3 s to 1.2 s later by
+  that burst 15 dB louder, where 4.1.0 read EDT 23 s to 278 s and T20
+  5.2 s to 10.9 s; nor a click 10 dB under the direct sound of a hall of
+  $T$ = 1 s, 1.5 s before it, where 4.1.0 read EDT 37 s and T20 1.00 s.
+  Within its reverberation time
+  the decay is taken for the reverberation of the arrival, as that of a
+  hall is: a click and, 0.9 s later, a decay of $T$ = 1 s read T20 1.00 s,
+  and an EDT of 15.5 s through the gap. The direct sound of a hall is no
+  such earlier sound, nor a decay
+  that its reverberation sounds again after. An impulse response starts
+  with one arrival, and the chain that measured it leaves it ringing at
+  the edges of the band it passes: the 40 Hz edge of a band-pass of the
+  fourth order rings 60 dB down in 72 ms,
+  $3\ln 10 / (2\pi f \sin(\pi/2n))$, and the high-pass filter of an
+  interface, of the eighth order at 20 Hz, the fourth at 10 Hz or the
+  second at 5 Hz, in 0.28 s to 0.31 s. Over a background 70 dB or more
+  under the response that ring outlasts the 10 ms window, and it meets
+  the background before the first reflections arrive, 80 ms later where
+  they travel 27 m further, or lasts up to them. Two things tell it from
+  a decay, and both must hold: its 5.3.3 line passes 10 dB or more under
+  its maximum, where a decay falls along its line from its maximum; and
+  in the octave at 1 kHz it is an arrival alone, which stops within the
+  window and leaves the background of that octave after it. A chain that
+  measures a room passes the six octaves of 5.1, from 125 Hz to 4 kHz,
+  and rings at the edges of its band, far from the one at 1 kHz; that
+  octave is read with its filter run backwards (4.2.2.3), which rings
+  before an arrival and not after it. The reverberation of a room falls
+  in every band. The rate of the ring says nothing: that of an interface
+  falls as slowly as a small room decays, and the bound of
+  ISO 3382-1:2009, 7.3, $T > 2\,T_\mathrm{det}$, is on the detector of
+  the band that is analysed, not on what rings outside it. Where the ring lasts up to the
+  first reflections, the direct sound, its ring and the reverberation are
+  one stretch of the response: the stretch is divided where it rises
+  10 dB or more over a level it has fallen to, and the line is that of
+  the reverberation alone. A response of $T$ = 1 s through that
+  band-pass, with 80 ms of silence after its direct sound, over a
+  background 80 dB down, reads T20 1.02 s broadband, as in 4.1.0, and one
+  of $T$ = 0.5 s through the eighth order at 20 Hz, 150 ms after its
+  direct sound and over a background 90 dB down, T20 0.491 s and T30
+  0.497 s. A response close to its source is no such direct sound,
+  however strong: its direct sound holds 4 to 100 times what its
+  reverberation does and stands 10 dB or more over its line, but the
+  reverberation falls in the octave at 1 kHz, and $T$ = 0.4 s with its
+  direct sound 6 dB over its reverberation, followed 0.3 s after it has
+  met its background by a decay of $T$ = 1 s as loud, sounds again,
+  through the same band-pass too. So do a response that has met its
+  background and the sound that follows it in the same room, and a
+  response followed by a burst. Arrivals that only follow one another
+  through a chain, each with what it rings, are no direct sound and its
+  decay but separate arrivals: three clicks 60 ms apart through that
+  band-pass, over a background 80 dB down, read no decay time. Where the
+  record does not hold the octave at 1 kHz, sampled under 2828 Hz or
+  measured through a chain that does not pass it, or that octave stands
+  less than 25 dB over its own noise, no part of the response is taken
+  for a direct sound. Where the sound that
+  holds the most energy is such a direct sound, as it is 3 m from the
+  source in a large hall, the decay is the sound after it that holds the
+  most energy among those that start within their own reverberation time
+  of it, and where none does the direct sound is a sound of its own; and a direct
+  sound with a few reflections long after it that offers no line at all,
+  as in a room of 80 m by 50 m by 25 m, is read the same way where it
+  falls for longer than the window after its top, which a train of clicks
+  held and stopped does not.
+- **A decay that stops above its background.** Its sound stops while its
+  line still stands 10 dB or more over the background: a gate or an
+  interruption. Nothing sounds between the stop and where the line meets
+  the background: a gate leaves the background alone there, where the
+  reflections of a response that goes on, too few in one window to stand
+  10 dB over it, still add their energy. The record is read as one that
+  ends there: the integral of
+  each band runs to the stop, less the noise in a band that ends in its
+  background as the record does, and the tail of 5.3.3
+  continues the band's own line from the stop. Background after the stop
+  then changes nothing. No decay time is read within 10 dB of the decay
+  the record lacks after the stop, so T20 needs 35 dB above it and T30
+  45 dB to 50 dB; a decay of $T$ = 1 s gated 20 dB down into a floor 70 dB
+  down read T20 24 % and T30 31 % short in 4.1.0, and reads neither now.
+  The warning comes only where that holds a decay time back or a band
+  rests on an extrapolated tail. A band that shows no decay line before
+  the stop is integrated to the stop with nothing added, and can read
+  decay times far too short, flagged invalid. Twelve orders of image
+  sources gated 120 ms after the direct sound, over a background 70 dB or
+  90 dB down, read no T20 and no T30, where read as one decay they gave
+  T20 0.193 s and T30 0.174 s broadband for the 0.286 s and 0.275 s of the
+  response never gated. A response of 3 orders ends on its last reflection
+  far over its background, and stops there too: over a background 60 dB
+  to 100 dB down it reads its early decay time and no T20 or T30
+  broadband, as it does without the background, where 4.1.0 read T20
+  0.110 s and T30 0.108 s, flagged valid.
+
+C50, C80, D50 and $T_\mathrm{S}$ are the record's own integrals in each
+case, Equations (A.10), (A.11) and (A.13), which need no decay, with the
+noise taken off where the record and the band both end in their background
+(a band that ends in a sound of its own keeps every sample), except in a band
+that meets its background before a record sounds again, which is read up to
+its $t_1$ as 5.3.3 reads a decay and leaves the later sound out; a steady sound of
+a second reads $C_{80}$ = −10.6 dB. Each band also asks whether its own T20
+or T30 range is better described by a steady sound that stops than by a
+line, and reads no decay time there; and the tail C is added only where a
+band still follows its line where the record ends, not where its last
+window lies 10 dB or more under it, which has stopped decaying along it.
+There the tail it would have added is the decay the record lacks, and no
+decay time is read within 10 dB of it: a decay of $T$ = 1 s over a floor
+90 dB down, its last 30 % faded out, reads T20 and T30 within 1 % of 1 s
+broadband. A band can meet its background and sound again where the
+broadband response does not: its 5.3.3 line ends where it meets its
+background, once the decay of the record has met its own noise, before it
+rises 10 dB over that background again, however briefly. A click is no part
+of the decay, nor are the distortion products of a swept sine, which
+ISO 18233:2006, B.5 places in the noise of the response, "where they can be
+safely discarded by windowing". Only a rise no longer than the window of the
+band that starts less than half that window before the end of the record is
+read through, where a filter run backwards starts on the last sample. A
+decay of $T$ = 1 s followed by two clicks reads in every octave the T20 it
+reads without them, 1.093 s at 250 Hz, where 4.1.0 read 1.191 s. The stage of
+a concert hall measured with a sweep, read whole with the images of its
+distortion in the last second, reads, time-reversed, every T20 and T30 of
+its six capsules in the one-third octaves from 100 Hz to 5 kHz within 0.5 %
+of what its first 4 s read, where 4.1.0 read no T30 in six of those bands of
+each. Where the images make the record
+sound again, every decay time keeps 10 dB clear of what its band holds of
+them, and some lose their range: the 1.6 kHz one-third octave of another of
+those stages holds them 43.5 dB under its start and reads no T30, where the
+record cut before them reads 0.94 s and its authors 0.95 s. Cut a swept-sine
+response before the images of its distortion to read such a band. In the
+measured records the tests hold, 22 T20 and 33 T30 of 19 records, 44 of them
+on twelve such stages, lose their range to a later sound; cut before it, the
+records read 53 of them. A record too short before its later sound for the
+range it lost still reads none.
+A record of a chapel whose treble sounds again after its
+decay has met its background read T30 15.06 s at 4 kHz and 19.98 s at
+5 kHz, flagged valid, where its authors read 1.99 s and 1.59 s; it now
+reads every EDT, T20 and T30 from 100 Hz to 5 kHz within 1.1 just
+noticeable differences of theirs. The background is the noise before the
+direct sound, whether the analysis finds where that starts or
+`onset_time_s` gives it: from a start its authors gave, a gallery position
+of the same chapel read no T30 at 500 Hz to 800 Hz, where they read
+4.48 s, 4.45 s and 4.41 s, and now reads 4.61 s and 4.67 s, and 4.58 s
+flagged invalid at 800 Hz. A band that sounds again before it meets its
+background has no such point: it falls, rises 10 dB or more over the lowest
+level it has fallen to and over the line it followed, for longer than the
+window, and goes on, and 5.3.3 says nothing of where its decay would have
+met the noise. No decay time is read within 10 dB of all it holds from
+where it falls lowest, on either curve, and a `RoomAcousticsWarning` names
+the band, that time and the level there. Three bands of the gallery of the
+same chapel do so 3.3 s to 3.5 s after the direct sound, rising 12.7 dB to
+15.4 dB: their T30 read 7.03 s, 8.75 s and 8.14 s, flagged valid, where its
+authors read 4.48 s, 4.47 s and 4.36 s, and they read none now, nor T20.
+The rule asks for a band that still follows its line where it falls lowest,
+within 10 dB of it and less than 10 dB under its background, and that
+falls lowest later than a ninth of its reverberation time: a dropout falls further under the line and comes back
+to it, the echoes of a corridor and two clicks after the gap of a response
+never stand 10 dB over it for longer than the window, and none of them
+sounds again. The record cannot tell such a sound from a slower second
+decay that takes over from the first a few decibels over a dip of the
+band, and the rule withholds both: the 2 kHz octave of a room of OpenAIR's
+P/L/001, which falls 53 dB and then holds a slower decay, read T30 1.27 s,
+curvature 173 %, where the page prints 1.23 s for the space, and reads
+none now. And where the last tenth of a band stands 10 dB or more over the
+background its decay meets, as where the images of the harmonic distortion
+of a swept sine fall at the end of the record, its noise is that
+background: the line and the mean of the tenth after it are read in turn
+until the noise stops falling, as Lundeby et al. (1995) do, for the point
+where ISO 18233:2006, 6.3.5.2 asks the integral to end. A decay of
+$T$ = 0.8 s whose last 15 % holds noise 15 dB or 25 dB over its background
+read no T30 in any octave and now reads 0.79 s to 0.87 s from 125 Hz to
+4 kHz and 0.80 s broadband.
+Sound decays read as they did: a dropout of exact zeros that the record
+resumes from within 10 dB, gaps between early reflections, clicks of one
+sample, a decay shorter than the window and the reflections of an
+image-source response that come closer than the window, 2 and 4 to 20
+orders of a room of 7 m by 5 m by 3 m heard over a background or without
+one, leave every decay time in place. So does the initial time delay gap
+of a hall: of 960 responses of $T$ = 0.5 s to 3 s with 10 ms to 200 ms
+between the direct sound and a tail that holds a tenth to a hundred times
+its energy, through a 40 Hz to 16 kHz band-pass or not, over a background
+50 dB to 90 dB down, each reads every decay time as without this reading
+of its broadband response, in octaves, one-third octaves and broadband.
+Each of 270 more, of $T$ = 0.5 s to 2 s through the three filters of an
+interface, 20 ms to 300 ms after the direct sound and over a background
+70 dB or 90 dB down, is read as one decay.
+
+```python
+import warnings
+# `np`, `fs` and `room` are the imports of the first block.
+t = np.arange(int(0.030 * fs)) / fs
+burst = np.sin(2 * np.pi * 1000.0 * t)          # 30 ms of a 1 kHz tone
+record = np.zeros(2 * fs)
+for start, height in ((0.05, 1.0), (0.25, 0.5), (0.55, 0.25)):
+    record[int(start * fs) : int(start * fs) + burst.size] += height * burst
+
+with warnings.catch_warnings(record=True) as caught:
+    warnings.simplefilter("always")
+    bursts = room.room_parameters(record, fs, limits=(500.0, 2000.0))
+print(bursts.edt, bursts.t30)             # [nan nan nan] [nan nan nan]
+print(bursts.d50.round(3))                # [0.762 0.762 0.762]: 1 / (1 + 0.25 + 0.0625)
+print(bursts.c80.round(2))                # [5.05 5.05 5.05] dB
+print(str(caught[0].message)[:27])        # The response holds no decay
+```
+
+Some records are still read wrong. Three impulses deconvolved from a sweep
+with no noise at all read a broadband EDT of 20.9 s, T20 of 0.96 s and T30
+of 0.93 s, flagged valid. The impulses themselves are set aside as
+arrivals; what the deconvolution leaves after the third, 150 dB under them
+and 96 dB over where the record ends, falls like a decay. Two such
+impulses, which read EDT 18.2 s in 4.1.0, are read as separate arrivals,
+and so are the three with a background 80 dB under their peak. A single
+arrival seen through a band filter reads as a decay too: a direct sound held flat for 2 ms to 30 ms before a decay of
+$T$ = 1 s reads T20 and T30 as short as 0.13 s and 0.12 s in the 125 Hz
+and 250 Hz octaves, flagged valid. An arrival, or a response that stands
+too little over its background to fall through the part a 5.3.3 line is
+fitted to, is not told from the early part of a louder sound that starts
+within its own reverberation time of it, as the direct sound and the
+first reflections of a hall are the early part of its reverberation: 8
+orders of image sources followed 0.3 s or 0.8 s later by a decay of
+$T$ = 1 s 15 dB louder, over a background 50 dB under that decay and 35 dB
+under the response's peak, read broadband EDT 3.5 s and 12.9 s and T20
+1.00 s, flagged valid, and of 216 records of a click followed within that
+time by a decay of $T$ = 0.3 s or 1 s, 210 read as one response, with a
+broadband EDT of 3.5 s to 8.8 s. Where the arrival holds more energy than
+the response that follows it, the first 5 dB of the decay curve end in the
+gap, and T20 is that of the gap too: a click of 1 ms and, 0.3 s or 0.6 s
+later, the response of a hall of $T$ = 1 s whose direct sound is as loud
+read broadband T20 2.1 s to 5.0 s in 6 of 8 records, with an EDT of 0.03 s
+or of 180 s to 740 s, flagged valid, as in 4.1.0. A response
+whose reverberation does not reach the octave at 1 kHz over the noise of
+that octave is not told from a direct sound with what a chain rings at its
+low edge, which is the same record: a direct sound, a reverberation of
+$T$ = 0.4 s under 250 Hz that holds a tenth of its energy and, 0.3 s after
+that has fallen 60 dB, a decay of $T$ = 1 s as loud, over a background
+70 dB down, read broadband EDT 10.3 s, T20 1.00 s and T30 1.00 s, flagged
+valid. Of 216 such records, with $T$ = 0.2 s to 0.6 s under 250 Hz, the
+direct sound as strong as that reverberation or 10 dB or 20 dB over it,
+and the same response, a burst or a decay of $T$ = 1 s after it, 19 read
+decay times flagged valid, 16 of them over a background 70 dB down and 18
+with the decay of $T$ = 1 s, which starts within its own reverberation
+time of the direct sound; their broadband EDT runs from 3.5 s to 15.7 s.
+Over a background 90 dB down the octave holds
+the skirt of that reverberation. Clicks
+heard through a measuring chain are told from a decay only where the
+octave at 1 kHz returns to its background between them: 30 ms apart or
+closer, over a background 80 dB or more under them, the ringing of the
+octave filter fills that time. Of 240 trains of uneven clicks every 7 ms
+to 60 ms, held 50 ms to 300 ms, through four chains over backgrounds 60 dB
+to 90 dB down, 48 read decay times flagged valid, none of those 60 ms
+apart and one over the background 60 dB down; four clicks 15 ms apart
+through the 40 Hz to 16 kHz band-pass, over a background 90 dB down,
+read broadband EDT 0.78 s, T20 1.29 s and T30 0.089 s. A hall measured
+through a chain that does not pass the octave at 1 kHz reads as a sound
+after the decay where its direct sound has met the background before the
+reverberation arrives: of 36 responses through a 20 Hz to 250 Hz
+band-pass one, with 200 ms between its direct sound and a reverberation
+ten times stronger, over a background 60 dB down, reads no decay time.
+Nor is what a source or a microphone rings inside the octave at 1 kHz for
+longer than the 10 ms window told from a decay there: the direct sound of
+a hall heard through it is a decay of its own, and its reverberation a
+sound after it. A resonance of quality $Q$ at 1 kHz rings 60 dB down in
+$3\ln 10\,Q/(1000\pi)$ s, 26 ms for $Q$ = 12, and of 24 responses of
+$T$ = 1 s with 80 ms or 150 ms after the direct sound, heard through
+resonances of $Q$ = 3, 6 and 12 over backgrounds 80 dB and 90 dB down, 8
+read no decay time, 6 of the 8 of $Q$ = 12 and 2 of the 8 of $Q$ = 6,
+where 4.1.0 read T20 0.99 s to 1.00 s. The harmonic distortion of a sweep
+leaves a copy of the response ahead of it, whose tail runs on under the
+direct sound: where it fills the gap after the direct sound without
+meeting the background, the direct sound, the gap and the reverberation
+are one stretch of the response, read as a decay that stops. Of 32
+responses of $T$ = 1 s and 2 s with 80 ms or 200 ms after the direct
+sound, deconvolved from a sweep of 4 s whose second harmonic lies 20 dB
+or 30 dB under it, the two of $T$ = 1 s with 200 ms and 30 dB over a
+background 90 dB down read no T30 broadband, where 4.1.0 read 1.01 s, and
+one with 80 ms over a background 70 dB down sounds again.
+Two more classes of record, not single records, are read as a decay, or as
+a decay that stops. A response of separate impulses repeated and stopped is one: 18 of 24 responses of 3, 4
+and 6 orders of image sources, repeated every 3 ms or 5 ms for 0.1 s or
+0.3 s over a background 60 dB or 80 dB down, read decay times flagged valid.
+Their first 10 dB are a plateau at the background between the impulses, as
+those of an image-source response that goes on to decay are, and nothing
+measured tells the two apart without a threshold fitted to them; a sound
+that fills its samples reads as the steady sound it is. Four orders repeated
+every 3 ms for 0.3 s, over a background 60 dB down, read EDT 1.98 s, T20
+0.370 s and T30 0.277 s broadband. Short decays that follow one another
+closer than a window are the other: four decays of noise of $T$ = 15 ms to
+40 ms, 20 ms to 50 ms apart, read as one decay, or as a decay that stops,
+because less than one 10 ms window of background separates them, and 24 of
+40 such records read decay times flagged valid. Four of $T$ = 40 ms, 20 ms
+apart, over a background 80 dB down read EDT 0.392 s, T20 0.109 s and T30
+0.079 s broadband.
+
 The whole budget fits in one drawing, and what the noise still moves in a second.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range.svg" alt="Level against time for one band-filtered impulse response: the peak at 0 dB, the squared impulse response falling as a straight line, a horizontal background-noise plateau at minus 55 decibels, a vertical bracket between the two labelled INR, the crossing of the fitted line with the noise estimate marked as the truncation point with the region beyond shaded as the compensated tail, and on the right a stacked ruler of the EDT, T20 and T30 evaluation windows each with a hatched 15 decibel margin extension and the 35, 46 and 54 decibel flag thresholds marked against the INR bracket" width="92%" />

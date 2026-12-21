@@ -693,6 +693,8 @@ def test_a_pre_roll_click_moves_the_start_before_the_direct_sound() -> None:
     A click of 0.11 at sample 10, over the tenth of the maximum, is that sample
     and moves the centre time by the 90 samples to the direct sound; given as
     ``onset_time_s``, the start of the direct sound reads the clean figures.
+    Read from the click, the response resumes 10 dB higher after the exact
+    zeros that follow it, and the record says it sounds again.
     """
     fs = 48000
     rng = np.random.default_rng(0)
@@ -704,7 +706,10 @@ def test_a_pre_roll_click_moves_the_start_before_the_direct_sound() -> None:
     clicked = ir.copy()
     clicked[10] = 0.11
     clean = ph.room.room_parameters(ir, fs).ts
-    moved = ph.room.room_parameters(clicked, fs).ts
+    with pytest.warns(
+        ph.room.RoomAcousticsWarning, match="sounds again 0.012 s after its direct"
+    ):
+        moved = ph.room.room_parameters(clicked, fs).ts
     given = ph.room.room_parameters(clicked, fs, onset_time_s=100 / fs).ts
     np.testing.assert_allclose(moved - clean, 90 / fs, atol=1e-4)
     np.testing.assert_allclose(given, clean, rtol=1e-12)

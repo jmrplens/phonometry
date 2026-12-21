@@ -810,11 +810,15 @@ def test_a_record_that_starts_at_its_sound_is_not_taken_for_noise() -> None:
 
     Decaying noise from the first sample has its maximum some samples in, and
     what comes before it is the sound itself: nothing is reported. Stationary
-    noise, which ends at the level it starts at, is.
+    noise, which ends at the level it starts at, is, and so is the steady
+    sound it is.
     """
     room.room_parameters(decaying_noise(0.7, 2.0, 7), FS, limits=None)
     noise = np.random.default_rng(0).standard_normal(FS)
-    with pytest.warns(room.RoomAcousticsWarning, match="could not be told"):
+    with (
+        pytest.warns(room.RoomAcousticsWarning, match="holds no decay"),
+        pytest.warns(room.RoomAcousticsWarning, match="could not be told"),
+    ):
         room.room_parameters(noise, FS, limits=None)
 
 
@@ -901,7 +905,12 @@ def test_an_artefact_before_the_direct_sound_is_not_the_onset(burst_db: float) -
     ISO 3382-1:2009, A.3.4 puts the start where the signal "first rises
     significantly above the background but is more than 20 dB below the
     maximum". A burst 15 dB under the maximum is within the threshold and
-    does become the start: C80 of the 1 kHz octave falls 18 dB.
+    does become the start: C80 of the 1 kHz octave falls 18 dB, and the
+    early decay time, read from that start through the 200 ms of background
+    before the direct sound, is twice as long. The record cannot tell the
+    burst from the direct sound of a hall whose first reflections come
+    200 ms later, so it is read as that response: T20 and T30, which start
+    5 dB down, stay where the true start puts them.
     """
     rng = np.random.default_rng(5)
     n, pre = 3 * FS, FS // 2
@@ -923,6 +932,9 @@ def test_an_artefact_before_the_direct_sound_is_not_the_onset(burst_db: float) -
     loud[early : early + 48] += 10.0 ** (-15.0 / 20.0) * shape / np.abs(shape).max()
     moved = room.room_parameters(loud, FS, limits=(990.0, 1010.0))
     assert moved.c80[0] < reference.c80[0] - 10.0
+    assert float(moved.edt[0]) == pytest.approx(2.0 * float(reference.edt[0]), rel=0.02)
+    assert float(moved.t20[0]) == pytest.approx(float(reference.t20[0]), rel=0.001)
+    assert float(moved.t30[0]) == pytest.approx(float(reference.t30[0]), rel=0.001)
 
 
 # ---------------------------------------------------------------------------

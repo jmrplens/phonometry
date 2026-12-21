@@ -3,7 +3,7 @@
 
 The MIT IR Survey states no licence, so its audio is not committed (see
 ``tests/data/rir/mit-ir-survey/README.md``). What is committed is what the
-suite measured on six of its responses: :func:`rir_records.hazards` of each,
+suite measured on ten of its responses: :func:`rir_records.hazards` of each,
 our own numbers and none of the authors'. ``tests/room/test_rir_hazards.py``
 builds surrogates from them that CI runs, and checks, with the full set at
 hand, that they still come out of the audio.

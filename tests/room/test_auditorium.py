@@ -149,11 +149,11 @@ class TestSoundExposureLevel:
         from phonometry.room import _decay, auditorium
 
         response = auditorium._response(noisy_decay(1.0, 2.0), FS)
-        unknown = response.with_onset(_decay.Onset(0, 0, math.nan), FS)
+        unknown = auditorium._with_onset(response, _decay.Onset(0, 0, math.nan), FS)
         with warnings.catch_warnings():
             warnings.simplefilter("error")
             auditorium._warn_onset(unknown, "ir")
-        low = response.with_onset(_decay.Onset(0, 0, 10.0), FS)
+        low = auditorium._with_onset(response, _decay.Onset(0, 0, 10.0), FS)
         with pytest.warns(AuditoriumWarning, match="could not be told"):
             auditorium._warn_onset(low, "ir")
 

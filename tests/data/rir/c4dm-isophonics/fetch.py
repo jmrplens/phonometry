@@ -4,7 +4,7 @@
 From the Isophonics page of the Centre for Digital Music, Queen Mary
 University of London (``https://isophonics.net/content/room-impulse-response-data-set``),
 into ``tests/data-local/c4dm-isophonics/``, checking each file against its
-SHA-256 below: two omnidirectional responses of the Great Hall and two of
+SHA-256 below: four omnidirectional responses of the Great Hall and two of
 the Octagon, from ``greathallOmni.zip`` and ``octagonOmni.zip``. CC BY-NC-SA
 4.0, so none is committed; see the README.
 
@@ -30,6 +30,12 @@ COLLECTION = rirdata.Collection(
     tables={
         "greathall/Omni/x00y00.wav": (
             "e59d0943eaf50d84624aa5fa4cc2e109f29c6b579f0cd76978287091b5b21c3b"
+        ),
+        "greathall/Omni/x05y10.wav": (
+            "77863069bd817ab64361cdcf02da4435b48b53adc273167820c7c230db6d1368"
+        ),
+        "greathall/Omni/x05y11.wav": (
+            "2dd2ab6eb813e7139197588401b8bde27758184635833fdfbfdc77559812f2b0"
         ),
         "greathall/Omni/x06y06.wav": (
             "0a44d55024fb41345b99111c282cc2ce26437405de8566fade56883e2bd93ad2"

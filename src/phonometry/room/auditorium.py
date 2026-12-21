@@ -224,6 +224,10 @@ class _Response:
     :ivar centred: The record as it was given with ``offset`` taken from its
         live samples: what every energy is measured on. The digital silence
         after them stays zero.
+    :ivar verdict: What its broadband response says of its decay, timed from
+        ``onset`` (:func:`phonometry.room._decay.record_verdict`), so that
+        its bands are integrated as :func:`phonometry.room.room_parameters`
+        integrates them.
     """
 
     x: NDArray[np.float64]
@@ -231,6 +235,7 @@ class _Response:
     onset: _decay.Onset
     offset: float
     centred: NDArray[np.float64]
+    verdict: _decay.Verdict
 
     def sample(self, seconds: float, fs: float) -> int:
         """Sample of the record that lies ``seconds`` after the direct sound."""
@@ -261,20 +266,22 @@ class _Response:
         """
         return _decay.ends_in_arrivals(self.live, self.onset)
 
-    def with_onset(self, onset: _decay.Onset, fs: float) -> _Response:
-        """The same record timed from the direct sound of another one.
 
-        Its offset is found again up to that direct sound: what comes before
-        it is the background of the event both records hold. A lateral
-        microphone turns its null to the source, and the direct sound it
-        finds on its own record can be a late reflection, with sound before
-        it: a lateral record of random sign and magnitude 0.05 from 150 ms
-        to 1 s, a peak at 1 s and 0.02 after it, read against its own peak,
-        ends in that sound and gave an offset of 0.02, which made J_LF with
-        the cosine weighting of an omnidirectional peak at 50 ms 0.195 where
-        it is 0.00001, and IACC 0.71 where it is 5e-7.
-        """
-        return _timed(self.x, self.live, onset, fs)
+def _with_onset(response: _Response, onset: _decay.Onset, fs: float) -> _Response:
+    """The same record timed from the direct sound of another one.
+
+    Its offset is found again up to that direct sound: what comes before
+    it is the background of the event both records hold. A lateral
+    microphone turns its null to the source, and the direct sound it
+    finds on its own record can be a late reflection, with sound before
+    it: a lateral record of random sign and magnitude 0.05 from 150 ms
+    to 1 s, a peak at 1 s and 0.02 after it, read against its own peak,
+    ends in that sound and gave an offset of 0.02, which made J_LF with
+    the cosine weighting of an omnidirectional peak at 50 ms 0.195 where
+    it is 0.00001, and IACC 0.71 where it is 5e-7. Its verdict is read
+    again from the new start.
+    """
+    return _timed(response.x, response.live, onset, fs)
 
 
 def _timed(
@@ -287,7 +294,14 @@ def _timed(
     offset = _decay.background_offset(live, fs, onset)
     centred = x.copy()
     centred[: live.size] -= offset
-    return _Response(x=x, live=live, onset=onset, offset=offset, centred=centred)
+    return _Response(
+        x=x,
+        live=live,
+        onset=onset,
+        offset=offset,
+        centred=centred,
+        verdict=_decay.record_verdict(live, fs, onset, offset),
+    )
 
 
 def _response(ir: Signal | NumericArrayLike, fs: float) -> _Response:
@@ -387,6 +401,7 @@ def _band_decay(
         early=False,
         offset=response.offset,
         complete=response.complete,
+        verdict=response.verdict,
     )
 
 
@@ -592,7 +607,9 @@ def _noise_power(
     The mean noise power of the band where its decay meets the background
     inside the record (ISO 3382-1:2009, 5.3.3), and zero where it does not,
     or where the record holds no background noise (:func:`_band_integration`).
-    A window cut from the record and filtered alone holds, in the mean, that
+    It is zero as well for a band of a record with no single decay that ends
+    in a sound of its own, whose integral had nothing taken off
+    (:attr:`phonometry.room._decay.Integration.floor_noise`). A window cut from the record and filtered alone holds, in the mean, that
     power times its own length, whatever the filter rings for: the energy the
     filter keeps of each sample of stationary noise does not depend on where
     the window ends.
@@ -1450,7 +1467,7 @@ def early_lateral_energy_fraction(
         closes = omni.sample(EARLY_ENERGY_LIMIT_S, fs)
         # One time axis for the three windows, from where the denominator
         # opens: the product of (A.15) is taken sample by sample.
-        lateral = lateral.with_onset(omni.onset, fs)
+        lateral = _with_onset(lateral, omni.onset, fs)
         windows = np.zeros((3, max(last, closes) - opens), dtype=np.float64)
         windows[0, : closes - opens] = omni.centred[opens:closes]
         windows[1, first - opens : last - opens] = lateral.centred[first:last]
@@ -1661,7 +1678,7 @@ def late_lateral_sound_level(
             )
             raise ValueError(msg)
 
-        lateral = lateral.with_onset(omni.onset, fs)
+        lateral = _with_onset(lateral, omni.onset, fs)
         levels = np.empty(_n_bands(bank), dtype=np.float64)
         for index in range(levels.size):
             levels[index] = _late_level(
@@ -1882,8 +1899,8 @@ def interaural_cross_correlation(
     onset = min(left_ear.onset, right_ear.onset, key=lambda found: found.index)
     first_ear = "left" if onset is left_ear.onset else "right"
     left_ear, right_ear = (
-        left_ear.with_onset(onset, fs),
-        right_ear.with_onset(onset, fs),
+        _with_onset(left_ear, onset, fs),
+        _with_onset(right_ear, onset, fs),
     )
     delay = round(start * fs)
     first = onset.index + delay if delay else onset.start
@@ -1965,10 +1982,16 @@ def _noise_crossing(
     the squared band response crosses the noise. A band that never reaches
     its noise inside the record has none, and neither has a record made of
     separate arrivals with digital silence between them
-    (:func:`_band_integration`); the size of the record is returned.
+    (:func:`_band_integration`), nor a band with no line to cross it, its
+    noise taken off or not, as one of a record that holds no single decay;
+    the size of the record is returned.
     """
     integration = _band_integration(response, fs, bank, index)
-    if integration is None or not integration.seen:
+    if (
+        integration is None
+        or not integration.seen
+        or not math.isfinite(integration.decay_constant)
+    ):
         return response.x.size
     return _crossing(response, integration)
 

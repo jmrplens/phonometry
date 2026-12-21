@@ -8,7 +8,11 @@ is built from, checking each file against its SHA-256 below: two responses
 each of the Dixon Studio Theatre and the Usina del Arte, which OpenAIR once
 licensed CC BY-NC-SA 3.0 and with a CC BY-SA 3.0 badge beside CC BY 4.0,
 and of the Live Room of the Physics and Electronic Engineering buildings,
-which has no licence at all. None is committed; see the README.
+which has no licence at all, five responses of St. Margaret's Church,
+York, and one of All Saints North Street, York, over the size a committed
+file may have, two of Hendrix Hall read beside them against OpenAIR's table
+for the space, and one of St Matthew's Church, Walsall. None is committed; see
+the README.
 
     python -I tests/data/rir/openair-local/fetch.py [--verify] [--dest DIR]
 """
@@ -49,6 +53,33 @@ COLLECTION = rirdata.Collection(
         "extracted/LiveRoom_PEEB/B-Format/S2R3_LiveRoom_IR_1.wav": (
             "f8b9722e28b42c539841ea9b4d2178aecab0556f713d320c7ea569628a3b287c"
         ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r3_1st_configuration.wav": (
+            "15515a52b5a2f33823e1e5f6e37b331bf8d9bea94ebafa0483bfa578f3632443"
+        ),
+        "extracted/hendrix-hall/Hendrix-Hall-UoY/Hendrix-Hall-UoY/HH-Bformat/IR_EigenmikeHHR1_processed_Bformat.wav": (
+            "8b5d37456ec23faff9661704c99fc7f5c561038936c817695097d3d9b2246ad3"
+        ),
+        "extracted/hendrix-hall/Hendrix-Hall-UoY/Hendrix-Hall-UoY/HH-Bformat/IR_EigenmikeHHR2_processed_Bformat.wav": (
+            "84526ce190311b4bfab23c8acad9b38c750d3ac05d5792b6c5fbdf3c24cd0f52"
+        ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r1_1st_configuration.wav": (
+            "6bb25ae9f7cfe1804219eb7e2b4af8803be1e3db5e76b26aa9b5f51f98b3ab98"
+        ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r26_3rd_configuration.wav": (
+            "4f59a34e5bdf5a67b00d7475b6c592f9a55bba1f5357702ee7bb5899decdc4f8"
+        ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r4_3rd_configuration.wav": (
+            "6a3a9da92976547a95252627bc5e01c6a826cf6f4d788181b2148c434316d6b7"
+        ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r9_3rd_configuration.wav": (
+            "80fc1837d37a1f0aeca53f75b9656949918268b9b496e9d28d91e216ae65816a"
+        ),
+        "extracted/shrine-and-parish-church-all-saints-north-street-_/shrine-and-parish-church-all-saints-north-street-_/shrine-and-parish-church-all-saints-north-street-_/b-format/r4_90_bformat.wav": (
+            "0d402d05d52cac9770a9962a8367034a941fa7640dbc227eb87c3f7beb5c3fd0"
+        ),
+        "extracted/st-matthews-church-walsall/st-matthews-church-walsall/st-matthews-church-walsall/mono/ir_-_location_2_s1_-_r2.wav": (
+            "9d88cf115c2372e065228d82b7eaea35bd430ab15cc7d050c3d605024349ae68"
+        ),
     },
     committed=False,
 )
@@ -61,6 +92,14 @@ _FOLDERS = {
     "LiveRoom_PEEB": urllib.parse.quote(
         "Live Room (Physics and Electronic Engineering Buildings)/"
     ),
+    "st-margarets-church-national-centre-early-music": (
+        "st-margarets-church-national-centre-early-music/"
+    ),
+    "hendrix-hall": "hendrix-hall/",
+    "shrine-and-parish-church-all-saints-north-street-_": (
+        "shrine-and-parish-church-all-saints-north-street-_/"
+    ),
+    "st-matthews-church-walsall": "st-matthews-church-walsall/",
 }
 
 

@@ -15,7 +15,7 @@ collection's place among the others is in `tests/data/rir/README.md`.
 | File | Kind | Consumed by |
 | :--- | :--- | :--- |
 | `KH_C1S1R1_RevC1.wav` | byte-identical (renamed) copy of `SetA_SingleSources/Data/KonzertHaus/OpenArray/C1S1R1_RevC1.wav` | `tests/room/test_rir_detmold_oracle.py`; `tests/room/test_rir_hazards.py` (format) |
-| `S2R10_omni.wav` | byte-identical (renamed) copy of `SetC_DenseKH_LSOrchestra/Data/Omni/S2R10.wav` | `tests/data/rir/snapshots.json` (sound strength, lateral fractions); `tests/room/test_rir_consistency.py`; `tests/room/test_rir_hazards.py` (format); regression record awaiting its snapshot of the room parameters (`tests/rir_records.py`) |
+| `S2R10_omni.wav` | byte-identical (renamed) copy of `SetC_DenseKH_LSOrchestra/Data/Omni/S2R10.wav` | `tests/data/rir/snapshots.json` (room parameters, sound strength, lateral fractions); `tests/room/test_rir_consistency.py`; `tests/room/test_rir_hazards.py` (format) |
 | `S2R10_fig8.wav` | byte-identical (renamed) copy of `.../Data/Fig8/S2R10.wav` | `tests/data/rir/snapshots.json` (lateral fractions); `tests/room/test_rir_consistency.py`; `tests/room/test_rir_hazards.py` (format) |
 | `S2R10_dummyhead.wav` | byte-identical (renamed) copy of `.../Data/DummyHead/S2R10.wav` | `tests/data/rir/snapshots.json` (IACC); `tests/room/test_rir_consistency.py`; `tests/room/test_rir_hazards.py` (format) |
 | `expected.json` | transcribed | `tests/room/test_rir_detmold_oracle.py` |
@@ -84,8 +84,13 @@ copyright.
 
 - Publisher: Zenodo, <https://zenodo.org/records/4116247>, version 0.2.
 - Licence: CC BY 4.0.
-- Files: `DetmoldSRIR_v01.zip` (986 MB), of which the four recordings above
-  and `StageParameters.xlsx` are kept.
+- Files: `DetmoldSRIR_v01.zip` (986 MB), of which the four recordings above,
+  `StageParameters.xlsx` and thirteen more recordings of Set A are kept:
+  receiver R1 of the Konzerthaus with the artificial reverberation of
+  condition 7 from source positions C1 and C2, receivers R1 to R3 and R6 of
+  the Sommertheater, receivers R1 and R3 of the Brahmssaal and its receiver R1
+  from source positions C2 to C6, which only the local tests read
+  (`tests/room/test_rir_decay_to_t1.py`), and which are not committed.
 - Where it goes: `tests/data-local/detmold-srir/`.
 - Download and check: `python -I tests/data/rir/detmold/fetch.py`.
 - Rebuild this folder from it, or check it: `python -I
@@ -93,7 +98,20 @@ copyright.
 
 | File in `tests/data-local/detmold-srir/` | SHA-256 |
 | :--- | :--- |
+| `SetA_SingleSources/Data/Brahmssaal/OpenArray/C1S1R1.wav` | `c0a441add80588024de32d586a729310840f38f4cb03c1d11dbaf9ba1fde7b42` |
+| `SetA_SingleSources/Data/Brahmssaal/OpenArray/C1S1R3.wav` | `9f2c2b175f10f82903da1e341b12913a7976b111856157b1bbff90cb951bddb2` |
+| `SetA_SingleSources/Data/Brahmssaal/OpenArray/StandOnStage/C2S1R1.wav` | `ab8053d0ee1e27a071aeab839d797514f5421f734f0a787b7b2a4288e025025b` |
+| `SetA_SingleSources/Data/Brahmssaal/OpenArray/StandOnStage/C3S1R1.wav` | `4715a48d622033c48571e273221ec77396d931d94da6f9b47748fc84d60a2500` |
+| `SetA_SingleSources/Data/Brahmssaal/OpenArray/StandOnStage/C4S1R1.wav` | `29e2376223403d1e0c28f748ca136f17150d986be45340e6d1e403656c5c1543` |
+| `SetA_SingleSources/Data/Brahmssaal/OpenArray/StandOnStage/C5S1R1.wav` | `6e2606a73000a1634aa4f3fe874e1c6c33f88fb8061da6fa42aa9f9634daf1ab` |
+| `SetA_SingleSources/Data/Brahmssaal/OpenArray/StandOnStage/C6S1R1.wav` | `37901e00142231ed6d31ae006c77d64c4b6fda3d0efc6f634c4faa64983d1347` |
+| `SetA_SingleSources/Data/KonzertHaus/OpenArray/ArtificialReverb/C1S1R1_RevC7.wav` | `504e3e7846d10b08fb1da8f4e3eb4dc017144399790889db8f7ceccfcd97c519` |
 | `SetA_SingleSources/Data/KonzertHaus/OpenArray/C1S1R1_RevC1.wav` | `bc873041b688806124a6236da7b992482ee0fb383c8c50f46e2c129b11723e10` |
+| `SetA_SingleSources/Data/KonzertHaus/OpenArray/StandOnStage/C2S1R1_RevC7.wav` | `b9abf1f7919e3052be6030bbf320f83989402a60f33d4f97f12da11c343c4e08` |
+| `SetA_SingleSources/Data/SommerTheater/OpenArray/C1S1R1.wav` | `aab16d5577d8c7bf4b5eab8f0cfa0a764658543ae70f2fd290830a6c79908304` |
+| `SetA_SingleSources/Data/SommerTheater/OpenArray/C1S1R2.wav` | `813e5c9641476bed393075138f28ef44555ee20dacc09a642ad015e575762f2f` |
+| `SetA_SingleSources/Data/SommerTheater/OpenArray/C1S1R3.wav` | `d26cdd184f697525e0609e64f4ed281a14b0cb78907decccd598e9fb8683385a` |
+| `SetA_SingleSources/Data/SommerTheater/OpenArray/C1S1R6.wav` | `7d0e43d27f1c03570931983eba5a1c7d8a58938958a9f15047808aa3488aac23` |
 | `SetA_SingleSources/Documentation/StageParameters.xlsx` | `b1404d50f77b67171ebb137800ba0c89c916b9691543e877019f2f8137956282` |
 | `SetC_DenseKH_LSOrchestra/Data/DummyHead/S2R10.wav` | `544f873e15c42e883422a6616500c0d219845f3353be621fba1e7680eb4fae33` |
 | `SetC_DenseKH_LSOrchestra/Data/Fig8/S2R10.wav` | `78038d74b78056c7e37345746f95f74409cca11ba639169d7b39d3881b08e06b` |
@@ -105,7 +123,7 @@ If you are an author or rights holder of the deposit and consider that this
 redistribution exceeds the intended use, please open an issue or contact the
 maintainer (see `CITATION.cff`) and the files will be removed promptly,
 together with the oracle module and the checks that read them, their records
-in `tests/rir_records.py` (`RECORDS` and `AWAITING`) and their snapshots in
+in `tests/rir_records.py` (`RECORDS`) and their snapshots in
 `snapshots.json`, their rows in `FORMATS` of
 `tests/room/test_rir_hazards.py` (which lists every committed WAV) and a
 rerun of `python -I tests/data/rir/rirdata.py manifest`.

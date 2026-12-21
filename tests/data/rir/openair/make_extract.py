@@ -99,6 +99,23 @@ COLLECTION = rirdata.Collection(
             tier="A",
         ),
     ),
+    tables={
+        # Read by the local tests, not committed: the B-format responses of
+        # the first position of P/L/001, of Creswell Crags across the water
+        # and of the fourth site of Koli National Park in winter.
+        "extracted/PL001/PL001-UoY/PL001-UoY/PL001-bformat/"
+        "IR_EigenmikePL001F1_processed_Bformat.wav": (
+            "de84ca1199326f9987d328b660d173adefe4df291ce762177f7fba24ad63280b"
+        ),
+        "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/"
+        "3_r_rhcbottom_s_acrosswater.wav": (
+            "710b4f815a95d5f185412507b35d5613398cf671c6bbcb99663818c7ae90e983"
+        ),
+        "extracted/koli-national-park-winter/koli-national-park-winter/"
+        "koli-national-park-winter/b-format/koli_snow_site4_1way_bformat.wav": (
+            "3ec942e4e4ca40f7faeac7f304c4bdfcc4a3c07504d20bd7111a70c634cedad4"
+        ),
+    },
 )
 
 if __name__ == "__main__":

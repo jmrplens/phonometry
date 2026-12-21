@@ -518,7 +518,9 @@ def test_the_three_halls_read_the_same_way(hall: str) -> None:
     assert np.allclose(centres, rir_records.BANDS, rtol=0.06)
     chains = tuple(_chain(capsule, fs) for capsule in samples)
     end = int(_WINDOW_S * fs)
-    library = [rir_records.room_measured(capsule[:end], fs)[0] for capsule in samples]
+    read = [rir_records.room_measured(capsule[:end], fs) for capsule in samples]
+    assert [list(keys) for _, keys in read] == [[]] * 6
+    library = [result for result, _ in read]
     for name, column, close in (("c80", "E", 0.05), ("ts", "K", 0.5e-3)):
         stated = np.array([cells[f"{column}{row}"] for row in range(7, 25)], float)
         np.testing.assert_allclose(_mean(chains, name), stated, rtol=0.0, atol=close)

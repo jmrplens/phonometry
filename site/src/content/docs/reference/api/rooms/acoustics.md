@@ -954,7 +954,8 @@ centre of gravity of the squared band response from the start of the
 direct sound, with no filter delay in it; an analyser that filters
 forward and times each band from the broadband start reads it longer by
 the delay of its filter, about 31 ms in the 100 Hz one-third octave and
-3 ms at 1 kHz for a filter of six poles. A weak band whose arrivals nearly
+3 ms at 1 kHz for a filter of six poles, and apart by what a filter of
+another shape lets through beside the band. A weak band whose arrivals nearly
 cancel can have its centre of gravity before the direct sound, and its
 `ts` is then negative.
 

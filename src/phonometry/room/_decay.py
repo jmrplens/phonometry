@@ -4129,9 +4129,12 @@ def _centre_time(
     :param fs: Sample rate in Hz.
     :param onset: Where the direct sound starts, the origin of the time.
     :param stop: One past the last sample integrated.
-    :param noise: Noise power taken off each sample.
-    :param tail_energy: Energy added past ``stop``.
-    :param tail_moment: First moment of that energy about the onset.
+    :param noise: Noise power taken off each sample, in the squared unit of
+        the response.
+    :param tail_energy: Energy added past ``stop``, in that unit times
+        seconds.
+    :param tail_moment: First moment of that energy about the onset, in that
+        unit times seconds squared.
     :return: The time in seconds; NaN with no increments and where the band
         holds no energy over its noise.
     """

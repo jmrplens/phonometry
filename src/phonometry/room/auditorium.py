@@ -517,6 +517,10 @@ def _open_integral(
     the mean and scattered by decibels from one record to the next; the
     energy can come out at or under zero, and the band then has no level.
 
+    In a record that ends under the background its decay met, faded out or
+    gated, each of these ends where the band is read to end, before that fall
+    (:attr:`phonometry.room._decay.BandDecay.ends`).
+
     :param response: The response, timed from the direct sound the integral
         counts from.
     :param fs: Sample rate in Hz.
@@ -531,13 +535,15 @@ def _open_integral(
     analysis = None
     if not response.ends_in_arrivals:
         analysis = _band_decay(response, fs, bank, index)
+        # Up to where the band is read to end, for a record edited past it.
+        increments = increments[: analysis.ends]
     if analysis is None or analysis.integration.whole or analysis.recorded:
         held = increments[onset.start :]
         energy = np.asarray(np.cumsum(held[::-1])[::-1] / fs, dtype=np.float64)
         return _OpenIntegral(
             energy=energy if energy.size else np.zeros(1),
             start=onset.start,
-            stop=max(response.live.size, onset.start),
+            stop=max(increments.size, onset.start),
             noise_met=False,
             cut_short=bool(
                 analysis is not None
@@ -559,7 +565,7 @@ def _open_integral(
         return _OpenIntegral(
             energy=energy if energy.size else np.zeros(1),
             start=onset.start,
-            stop=max(response.live.size, onset.start),
+            stop=max(increments.size, onset.start),
             noise_met=True,
             cut_short=bool(
                 settled(integration.dynamic_range) < _MINIMUM_DECAY_RANGE_DB
@@ -2147,15 +2153,21 @@ def _noise_crossing(
     separate arrivals with digital silence between them
     (:func:`_band_integration`), nor a band with no line to cross it, its
     noise taken off or not, as one of a record that holds no single decay;
-    the size of the record is returned.
+    the size of the record is returned, or where the band is read to end in
+    a record that ends under the background its decay met, faded out or gated
+    (:attr:`phonometry.room._decay.BandDecay.ends`).
     """
-    integration = _band_integration(response, fs, bank, index)
+    if response.ends_in_arrivals:
+        return response.x.size
+    analysis = _band_decay(response, fs, bank, index)
+    integration = analysis.integration
     if (
-        integration is None
+        integration.whole
+        or analysis.recorded
         or not integration.seen
         or not math.isfinite(integration.decay_constant)
     ):
-        return response.x.size
+        return response.x.size if analysis.ends is None else analysis.ends
     return _crossing(response, integration)
 
 

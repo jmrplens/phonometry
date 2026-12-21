@@ -643,6 +643,70 @@ def test_bands_still_decaying_at_an_edit_read_as_the_longer_record(
         np.testing.assert_allclose(result.t20[2], reference.t20[2], rtol=0.006)
 
 
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+@pytest.mark.parametrize("name", ["T1", "T2"])
+def test_a_band_that_meets_no_noise_ends_where_the_record_is_read_to(
+    name: str, decay_filtering: str
+) -> None:
+    """The octaves of 63 Hz and 125 Hz of T1 and T2 hold the rumble alone.
+
+    No line crosses its noise there, so nothing stops the curve of A.3.5 but
+    the end the record is read to, 2.250 s after the direct sound, and those
+    of the 250 Hz octave and up end there too or where they meet their noise.
+    The curve ran on over the fade or the gate to 3.000 s, whose last tenth
+    was then what the edit left of the rumble: a steady sound read an early
+    decay time of 14 s to 17 s, not flagged valid, where it holds none and
+    the unedited record reads none.
+    """
+    x = _over_a_rumble(3.0, two=False)
+    edited = fade(x, 0.35) if name == "T1" else gate(x, 2.5 + 0.05, 40.0)
+    result, advisories = measured(edited, decay_filtering, (63.0, 4000.0))
+    ends = edited_at(advisories)
+    unedited, _ = measured(x, decay_filtering, (63.0, 4000.0))
+    assert np.isnan(result.edt[:2]).all()
+    assert np.isnan(unedited.edt[:2]).all()
+    np.testing.assert_allclose(result.edt[2:], unedited.edt[2:], rtol=0.002)
+    for band in (63.0, 250.0, 4000.0):
+        with pytest.warns(room.RoomAcousticsWarning) as caught:
+            curve = room.decay_curve(
+                edited,
+                FS,
+                band=band,
+                quantity="early_decay",
+                decay_filtering=decay_filtering,
+            )
+        assert edited_at([str(item.message) for item in caught]) == ends
+        assert curve.times[-1] <= ends + 0.5e-3, band
+
+
+def test_an_open_iacc_window_of_a_band_that_meets_no_noise_closes_there_too() -> None:
+    """T2 at one ear, and at the other the same with a rumble of its own on top.
+
+    The window of B.1 left open closes in the octave of 63 Hz, which meets no
+    noise, where the record is read to end: the octave reads what a window
+    closed at 2.250 s reads, 0.686, and not the 0.700 of one that runs over the
+    gate.
+    """
+    x = _over_a_rumble(3.0, two=False)
+    left = gate(x, 2.55, 40.0)
+    right = gate(x + _rumble(x.size, -30.0, 77), 2.55, 40.0)
+
+    def coefficient(stop: float | None) -> tuple[float, list[float]]:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            result = room.interaural_cross_correlation(
+                left, right, FS, window=(0.0, stop), limits=(60.0, 70.0)
+            )
+        found = [ANY_EDITED.search(str(item.message)) for item in caught]
+        return float(result.coefficient[0]), [float(m.group(1)) for m in found if m]
+
+    left_open, times = coefficient(None)
+    assert times == [2.25, 2.25]
+    assert left_open == pytest.approx(coefficient(2.25)[0], abs=1e-12)
+    assert left_open == pytest.approx(0.6858, abs=5e-4)
+    assert coefficient(2.95)[0] == pytest.approx(0.6997, abs=5e-4)
+
+
 # ---------------------------------------------------------------------------
 # The offset of a background an edit takes down with it
 # ---------------------------------------------------------------------------

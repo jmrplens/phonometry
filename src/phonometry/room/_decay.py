@@ -3554,13 +3554,6 @@ def integrate(
     - a decay that stops above its background is read as a record that ends
       where it stops (:func:`_stopped_integration`).
 
-    A record that ends under the background its decay met, faded out or
-    gated (:attr:`Verdict.faded`), is read in every band as the record that
-    ends where its verdict reads it to, whatever the verdict says of the
-    rest, and earlier in a band whose own end lies under the level it held
-    (:func:`_ends_where_the_record_does`): the noise of 5.3.3 is then read on
-    the background before the edit (4.2.2.3).
-
     A tail is added only where the band still follows its line where the
     record ends (:func:`_truncate`).
 
@@ -3586,8 +3579,6 @@ def integrate(
     if span.usable < _MIN_BAND_SAMPLES:
         return _short_integration(q, fs, span, whole=whole, last_arrival=last_arrival)
     reading = Verdict() if verdict is None or whole else verdict
-    if not math.isnan(reading.faded):
-        span = _ends_where_the_record_does(q, fs, span, reading.faded)
     band = _read_band(q, fs, span, reading.meeting)
     kind = reading.kind
     if kind == "stopped":
@@ -4455,7 +4446,8 @@ def early_curve(
     early decay time is NaN in closed form.
 
     :param increments: The increments of the early curve
-        (:func:`early_increments`), one per sample of the record.
+        (:func:`early_increments`), one per sample of the record up to where
+        the band is read to (:attr:`BandDecay.ends`).
     :param fs: Sample rate in Hz.
     :param onset: Where the direct sound starts.
     :param integration: The backward integral of the same band.
@@ -4747,6 +4739,10 @@ class BandDecay:
     :ivar recorded: Whether digital silence follows the record and the band
         does not end in its background, so that its energies are those of
         the samples it holds, nothing taken out and nothing added.
+    :ivar ends: One past the last sample of the record the band is read to,
+        where the record ends under the background its decay met
+        (:attr:`Verdict.faded`): what both curves hold ends there at the
+        latest. ``None`` where the record is read whole.
     """
 
     bandwidth: float
@@ -4754,6 +4750,7 @@ class BandDecay:
     early: EarlyCurve | None
     energies: EarlyCurve | None = None
     recorded: bool = False
+    ends: int | None = None
 
     def times(self, fs: float, onset: Onset) -> NDArray[np.float64]:
         """Times of the backward integral from the direct sound, in seconds."""
@@ -4809,6 +4806,9 @@ class _BandSetup:
     :ivar smooth: Samples of the smoothing window.
     :ivar kernel: The band kernel of the early curve, or ``None`` where it is
         not asked for or the response is broadband.
+    :ivar ends: One past the last sample of the record the band is read to,
+        where the record ends under the background its decay met
+        (:attr:`Verdict.faded`); ``None`` where it is read whole.
     """
 
     bandwidth: float
@@ -4817,6 +4817,7 @@ class _BandSetup:
     start: int
     smooth: int
     kernel: NDArray[np.float64] | None
+    ends: int | None = None
 
 
 def _band_energy(
@@ -5078,8 +5079,13 @@ def analyse_band(
         )
     curve = energies = None
     if increments is not None and centre is not None:
+        # Up to where the record is read to end: past it lies the edit.
         curve, energies = _early_curves(
-            record, increments, centre, integration, recorded=recorded
+            record,
+            increments[: setup.ends],
+            centre[: setup.ends],
+            integration,
+            recorded=recorded,
         )
         floor = _early_floor(curve, integration, record, reading, later)
         curve = replace(curve, floor=floor)
@@ -5089,6 +5095,7 @@ def analyse_band(
         early=curve,
         energies=energies,
         recorded=recorded,
+        ends=setup.ends,
     )
 
 
@@ -5200,6 +5207,14 @@ def _integrated_band(
     and where what follows the point at which it is said to meet its noise
     is mostly digital silence (:func:`digital_silence`).
 
+    A record that ends under the background its decay met, faded out or
+    gated (:attr:`Verdict.faded`), is read in every band as the record that
+    ends where its verdict reads it to, whatever the verdict says of the
+    rest, and earlier in a band whose own end lies under the level it held
+    (:func:`_ends_where_the_record_does`): the noise of 5.3.3 is then read on
+    the background before the edit (4.2.2.3). :attr:`_BandSetup.ends` carries
+    that end to the early curve, which stops there too.
+
     :param record: The record and the band.
     :param reading: What the broadband response says of the record.
     :param time_reversed: Filter with the time-reversal technique.
@@ -5220,7 +5235,7 @@ def _integrated_band(
         arrivals=arrivals or reading.kind != "decay",
     )
     record_stop = setup.lead + x.size
-    span = BandSpan(
+    recorded = BandSpan(
         start=setup.start,
         record_start=setup.lead,
         record_stop=record_stop,
@@ -5229,6 +5244,12 @@ def _integrated_band(
         origin=setup.lead + onset.index,
         ringing=q.size - record_stop,
     )
+    whole = setup
+    span = recorded
+    if not math.isnan(reading.faded):
+        span = _ends_where_the_record_does(q, fs, recorded, reading.faded)
+        if span is not recorded:
+            setup = replace(setup, ends=span.stop - setup.lead)
     integration = integrate(
         q,
         fs,
@@ -5268,8 +5289,10 @@ def _integrated_band(
             record.index, record.centred, trail=ring_down(bank, record.index)
         )
         q = band * band
-    integration = integrate(q, fs, span, whole=True, last_arrival=record.last_arrival())
-    return setup, integration
+    integration = integrate(
+        q, fs, recorded, whole=True, last_arrival=record.last_arrival()
+    )
+    return whole, integration
 
 
 def _early_curves(

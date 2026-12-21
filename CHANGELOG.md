@@ -954,7 +954,10 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   falls, followed in 10 ms windows, on the offset of the record read to there;
   every band ends there, and earlier where its own level falls the same way,
   and a `RoomAcousticsWarning` (an `AuditoriumWarning` from the auditorium
-  measures) says where the record is read to end. A decay of T = 1 s over a
+  measures) says where the record is read to end. Two readings take only the
+  offset of the record so read and say nothing: the cosine-weighted J_LFC and
+  an IACC whose window is given its end, which integrate what their window
+  holds. A decay of T = 1 s over a
   background 55 dB down, gated 40 dB at 6.5 s, read T30 5.67 s at 125 Hz and
   17 % to 74 % long in the other octaves, flagged valid, and 3.91 s and 14 %
   to 40 % in 4.1.0; gated, faded over its last 15 % or 40 %, or gated and
@@ -991,7 +994,7 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   and 125 Hz EDT, 250 Hz T20 and 500 Hz T30 of Creswell Crags from the
   boathouse, faded while it decays, and its C50, C80, D50 and Ts at 125 Hz and
   250 Hz, read with the background its bands hold and not the fade; the 63 Hz
-  EDT of a hallway of the MIT IR Survey; and 133 values of EDT, C50, C80, D50
+  EDT of a hallway of the MIT IR Survey; and 143 values of EDT, C50, C80, D50
   and Ts in 32 of these records that move by more than one just noticeable
   difference, 64 of them the Ts of the church at 100 Hz and under, read with
   the level its gates leave as part of the decay.

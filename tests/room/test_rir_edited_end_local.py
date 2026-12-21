@@ -201,7 +201,7 @@ def test_a_hallway_whose_record_ends_under_its_background(
     Read as the record that ends 0.766 s after its direct sound, it reads
     T20 and T30 from 125 Hz to 8 kHz within 0.5 % of the record read whole,
     and the EDT of its 63 Hz octave, 2.35 s on that reading, is not read:
-    the octave decays 17 dB (19 dB forward) before the end it is read to.
+    the octave decays 14 dB before the end it is read to.
     """
     samples, fs = rir_records.read_local(oracle_data.RIR_MIT, _HALLWAY)
     result, advisories = _read(samples, fs, OCTAVES, decay_filtering)
@@ -249,6 +249,7 @@ _CHURCH = (
 #: record, filtering, nominal third, quantity, value.
 _THIRDS_NO_LONGER_READ: tuple[tuple[str, str, int, str, float], ...] = (
     ("h055", "forward", 400, "t30", 0.971),
+    ("h055", "time_reversed", 63, "edt", 3.249),
     ("S2R3", "time_reversed", 125, "t30", 0.274),
     ("boathouse2", "time_reversed", 63, "edt", 8.846),
     ("boathouse2", "time_reversed", 80, "edt", 10.074),
@@ -374,7 +375,7 @@ def test_a_third_read_past_the_fall_its_record_ends_with_is_no_longer_read(
 ) -> None:
     """The one-third octaves the edited end of 25 records gave a value.
 
-    Read on the last tenth an edit leaves under the background, 87 values of
+    Read on the last tenth an edit leaves under the background, 88 values of
     the one-third octaves of these records were read and flagged valid; read
     to the end their fall leaves (ISO 3382-1:2009, 4.2.2.3), none is:
 
@@ -395,9 +396,13 @@ def test_a_third_read_past_the_fall_its_record_ends_with_is_no_longer_read(
       10 dB clear of a later sound its record read before its gates holds
       (5.3.3), is truncated under the 46 dB of a T20 or the 54 dB of a T30,
       or fails the B·T of ISO 3382-2:2008, 7.3 (receiver 1 of the second
-      configuration, T20 1.086 s at 63 Hz).
+      configuration, T20 1.086 s at 63 Hz);
+    - the EDT of the 63 Hz third of that hallway time-reversed, 3.25 s beside
+      the 0.51 s of its 125 Hz octave: the third meets no noise, and its curve
+      is read to the end the record is read to, 19 dB down, where the file
+      trimmed there reads no EDT either.
 
-    Those 22 are the values this reading loses. Read whole, the hallway's
+    The last 23 are the values this reading loses. Read whole, the hallway's
     T30 at 400 Hz lay 8 % under the 1.06 s its T20 reads, and the church
     values between 1.59 s and 2.49 s, but for the T20 of 1.126 s of
     receiver 1.
@@ -426,8 +431,9 @@ _BAND_SETS = {"octave": ((63.0, 8000.0), 1), "third": ((50.0, 10000.0), 3)}
 #: nominal band, quantity, the value read on the last tenth, the value read
 #: now.
 _MOVED: tuple[tuple[str, str, str, int, str, float, float], ...] = (
-    ("h055", "octave", "time_reversed", 63, "ts", 0.129, 0.1501),
-    ("h055", "octave", "forward", 63, "ts", 0.1301, 0.1435),
+    ("h055", "octave", "time_reversed", 63, "ts", 0.129, 0.1637),
+    ("h055", "octave", "forward", 63, "ts", 0.1301, 0.1562),
+    ("h055", "third", "forward", 63, "ts", 0.1217, 0.1442),
     ("terrys", "octave", "time_reversed", 63, "edt", 4.611, 4.258),
     ("terrys", "octave", "time_reversed", 63, "ts", 0.4747, 0.2782),
     ("terrys", "octave", "time_reversed", 125, "edt", 3.313, 3.108),
@@ -446,12 +452,14 @@ _MOVED: tuple[tuple[str, str, str, int, str, float, float], ...] = (
     ("terrys", "third", "forward", 63, "ts", 0.4371, 0.3423),
     ("terrys", "third", "forward", 80, "ts", 0.3908, 0.306),
     ("terrys", "third", "forward", 100, "ts", 1.8173, 0.32),
+    ("boathouse2", "octave", "time_reversed", 63, "ts", 0.6818, 0.5948),
     ("boathouse2", "octave", "time_reversed", 125, "c50", 8.14, 19.01),
     ("boathouse2", "octave", "time_reversed", 125, "d50", 0.867, 0.988),
     ("boathouse2", "octave", "time_reversed", 125, "ts", 0.1121, 0.0192),
     ("boathouse2", "octave", "time_reversed", 250, "c50", 9.17, 10.26),
     ("boathouse2", "octave", "time_reversed", 250, "c80", 11.45, 13.39),
     ("boathouse2", "octave", "time_reversed", 250, "ts", 0.0488, 0.0292),
+    ("boathouse2", "octave", "forward", 63, "ts", 0.6818, 0.5948),
     ("boathouse2", "octave", "forward", 125, "c50", 8.14, 17.48),
     ("boathouse2", "octave", "forward", 125, "c80", 8.77, 24.72),
     ("boathouse2", "octave", "forward", 125, "d50", 0.867, 0.982),
@@ -459,7 +467,10 @@ _MOVED: tuple[tuple[str, str, str, int, str, float, float], ...] = (
     ("boathouse2", "octave", "forward", 250, "c50", 9.17, 10.26),
     ("boathouse2", "octave", "forward", 250, "c80", 11.45, 13.39),
     ("boathouse2", "octave", "forward", 250, "ts", 0.0488, 0.0292),
-    ("boathouse2", "third", "time_reversed", 80, "ts", 0.5188, 0.501),
+    ("boathouse2", "third", "time_reversed", 50, "ts", 0.7616, 0.6651),
+    ("boathouse2", "third", "time_reversed", 63, "ts", 0.546, 0.4824),
+    ("boathouse2", "third", "time_reversed", 80, "ts", 0.5188, 0.4422),
+    ("boathouse2", "third", "time_reversed", 100, "ts", 0.1947, 0.1723),
     ("boathouse2", "third", "time_reversed", 125, "c50", 11.23, 20.72),
     ("boathouse2", "third", "time_reversed", 125, "c80", 11.77, 39.29),
     ("boathouse2", "third", "time_reversed", 125, "d50", 0.93, 0.992),
@@ -475,6 +486,10 @@ _MOVED: tuple[tuple[str, str, str, int, str, float, float], ...] = (
     ("boathouse2", "third", "time_reversed", 250, "ts", 0.0598, 0.0282),
     ("boathouse2", "third", "time_reversed", 315, "edt", 0.299, 0.328),
     ("boathouse2", "third", "time_reversed", 315, "ts", 0.0427, 0.032),
+    ("boathouse2", "third", "forward", 50, "ts", 0.7613, 0.6651),
+    ("boathouse2", "third", "forward", 63, "ts", 0.5485, 0.4824),
+    ("boathouse2", "third", "forward", 80, "ts", 0.5051, 0.4422),
+    ("boathouse2", "third", "forward", 100, "ts", 0.1919, 0.1723),
     ("boathouse2", "third", "forward", 125, "c50", 11.23, 19.41),
     ("boathouse2", "third", "forward", 125, "c80", 11.77, 24.71),
     ("boathouse2", "third", "forward", 125, "d50", 0.93, 0.989),
@@ -596,7 +611,7 @@ def test_a_value_the_edited_end_moved_reads_what_the_record_before_it_holds(
     before: float,
     now: float,
 ) -> None:
-    """The 133 values of 32 records that move by more than one JND.
+    """The 143 values of 32 records that move by more than one JND.
 
     - 64 Ts of St. Margaret's Church, in the one-third octaves of 50 Hz to
       100 Hz and the 63 Hz octave, 0.092 s to 0.260 s read with the level
@@ -607,14 +622,18 @@ def test_a_value_the_edited_end_moved_reads_what_the_record_before_it_holds(
       the 63 Hz third, 3.26 s and 3.27 s now, and its Ts, which
       read 0.39 s to 1.82 s from 50 Hz to 125 Hz with the 11 s its record
       holds its background for, 0.20 s to 0.34 s now;
-    - 45 of Creswell Crags from the boathouse, from 80 Hz to 315 Hz, whose
+    - 54 of Creswell Crags from the boathouse, from 50 Hz to 315 Hz, whose
       bands hold a background 30 dB under their peak from 0.25 s on: with
       that background, and not the faded end, taken off the late energy,
       C80 at 125 Hz reads 24.7 dB forward where it read 8.8 dB, as the file
       trimmed where the record is read to end reads it, and Ts falls from
-      0.112 s to 0.019 s;
-    - the Ts of the 63 Hz octave of the hallway of the MIT IR Survey,
-      0.129 s and 0.130 s, 0.150 s and 0.143 s now.
+      0.112 s to 0.019 s. Nine of them are the Ts of the octave of 63 Hz and
+      the thirds of 50 Hz to 100 Hz, which meet no noise and end where the
+      record is read to: the octave reads 0.595 s where it read 0.682 s over
+      the fade, and the trimmed file reads 0.594 s;
+    - three Ts of the hallway of the MIT IR Survey: 0.129 s and 0.130 s in
+      its 63 Hz octave, 0.164 s and 0.156 s now, 0.159 s in the file trimmed
+      there, and the 63 Hz third forward.
     """
     result = _band_set(name, band_set, decay_filtering)
     frequencies = np.asarray(result.frequencies)

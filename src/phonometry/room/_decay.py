@@ -4142,7 +4142,7 @@ def _centre_time(
         return _NAN
     kept = centre[onset.start : stop] - noise
     energy = float(np.sum(kept)) / fs + tail_energy
-    if not energy > 0.0:
+    if holds_no_energy(energy):
         return _NAN
     times = (np.arange(onset.start, stop) - onset.index) / fs
     return (sum_of_products(times, kept) / fs + tail_moment) / energy

@@ -963,6 +963,54 @@ def test_noise_outside_the_sweep_no_longer_reads_as_a_decay(
         assert value == pytest.approx(float(getattr(farina, name)[0]), rel=0.005)
 
 
+@pytest.mark.parametrize(
+    ("t60", "seconds", "silence", "colour", "under", "seed", "band"),
+    [
+        (1.0, 15.0, 1.6, "pink", 30, 1118, 0),
+        (2.5, 6.0, 3.0, "white", 20, 1066, 1),
+    ],
+)
+def test_a_t30_read_from_the_whole_output_goes_with_the_enhanced_noise(
+    t60: float,
+    seconds: float,
+    silence: float,
+    colour: str,
+    under: float,
+    seed: int,
+    band: int,
+) -> None:
+    """Declared loss: two T30 the plain division gives on the whole output.
+
+    Past its last ``len(recorded) - len(sweep) + 1`` samples the output is no
+    longer linear in the recording: its noise falls away there, and a cleaner
+    division shows more of that fall. The 125 Hz octave of a 15 s sweep with
+    pink noise 30 dB under reads T30 1.012 s by the plain division, whose
+    noise hides the end of the output, and 'sounds again' at 11.208 s by the
+    default one; the 250 Hz octave of a 6 s sweep with white noise 20 dB under
+    reads 2.484 s and nothing valid. Read up to where the response is linear,
+    both are read by the default division, 1.012 s and 2.470 s, for 1.006 s
+    and 2.454 s noise-free.
+    """
+    recorded, sweep, cut = _take(t60, seconds, silence, colour, under, seed)
+
+    def t30(response: np.ndarray) -> tuple[float, bool]:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            result = room.room_parameters(response, FS, limits=(125.0, 250.0))
+        assert all(
+            issubclass(warning.category, room.RoomAcousticsWarning)
+            for warning in caught
+        )
+        return float(result.t30[band]), bool(result.t30_valid[band])
+
+    noise_free, _ = t30(_room(t60, 1, length=4.0))
+    default = np.asarray(room.impulse_response(recorded, sweep, FS))
+    plain = np.asarray(room.impulse_response(recorded, sweep, FS, edge_fraction=0.0))
+    assert t30(plain) == (pytest.approx(noise_free, rel=0.015), True)
+    assert not t30(default)[1]
+    assert t30(default[:cut]) == (pytest.approx(noise_free, rel=0.01), True)
+
+
 @pytest.mark.parametrize("seconds", [2.0, 3.0, 4.0])
 @pytest.mark.parametrize(
     ("colour", "under", "draw"), [("brown", 20, 0), ("brown", 30, 1), ("pink", 30, 2)]

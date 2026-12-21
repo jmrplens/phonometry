@@ -941,58 +941,60 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   another 20 ms to 50 ms apart, with less than one 10 ms window of background
   between them, as 24 of 40 such records do, four of T = 40 ms 20 ms apart
   reading EDT 0.392 s and T20 0.109 s broadband, flagged valid.
-- **A record that ends under the background its decay met is read before
-  that end.** A record faded out or gated at its end holds in its last tenth
-  no background (ISO 3382-1:2009, 4.2.2.3) but what the edit leaves, 10 dB or
+- **A record that ends under the background its decay met is read before that
+  end.** A record faded out or gated at its end holds in its last tenth no
+  background (ISO 3382-1:2009, 4.2.2.3) but what the edit leaves, 10 dB or
   more under the level the record held before it, and the analysis read that
-  tenth as the background: the decay times of 5.3.3 then ran on over the
-  level the record held, or a later sound was found where none was.
+  tenth as the background: the decay times of 5.3.3 then ran on over the level
+  the record held, or a later sound was found where none was.
   `room_parameters`, `decay_time`, `decay_curve` and the auditorium measures
   now look for that fall on the broadband response, in half tenths from the
-  end, and read the record as the one that ends before it, where the decay
-  of that cut record has met its background before the level the record held
-  starts; every band ends there, and earlier where its own level falls the
-  same way, and a `RoomAcousticsWarning` says where the record is read to
-  end. A decay of T = 1 s over a background 55 dB down, gated 40 dB at 6.5 s,
-  read T30 5.67 s at 125 Hz and 17 % to 74 % long in the other octaves,
-  flagged valid, and 3.91 s and 14 % to 40 % in 4.1.0; gated, faded over its
-  last 15 % or 40 %, or gated and followed by digital silence, it now reads
-  in every octave as the record never edited, its 125 Hz T30 1.051 s to
-  1.053 s against 1.052 s. Gated after a later sound, or after it stops, it
-  reads as that record unedited, which 4.1.0 read with T30 of 22 s to 31 s
-  flagged valid. Terry's Factory Warehouse, whose committed response holds
-  its background for 11 s and then falls 40 dB under it, read in 4.1.0 T20
-  of 138 s and 101 s at 63 Hz and 125 Hz, a 125 Hz T30 of 81.7 s and a
-  broadband T30 of 30.6 s, flagged valid, and T30 5 % to 11 % over what its
-  own first 11.8 s read, the W channel of the B-format response of the
-  space; it now reads that channel within 0.3 % from 250 Hz to 2 kHz and
-  1.1 % at 4 kHz. Problem C-12
-  of the benchmark of the Architectural Institute of Japan, a room of T30
-  11.4 s at 125 Hz gated 9.6 s on, 48 dB under its background, would read as
-  a decay that stops above its background, and no T20 or T30: it reads T20
-  in every octave and T30 from 500 Hz up within one just noticeable
-  difference of the median of its four implementers. St. Margaret's Church
-  in York, whose bands end in gates one after another, read 83 T30 over 3 s
-  flagged valid in its 78 responses, read on the level the gates leave: two
-  remain. Two edited ends are not reached:
-  a record whose bands are gated one after another so that its broadband
-  response never falls under a level it held, and the tail a linear
-  deconvolution of a sweep leaves at the end of a response handed over as a
-  bare array (ISO 18233:2006, B.5), whose broadband response holds no such
-  fall either.
-  Values that move or are no longer read, each held in the tests: C-12 reads
-  no T30 at 125 Hz and flags none at 250 Hz, which 4.1.0 read 11.375 s and
-  10.373 s within 0.6 % of the median, as its two lowest octaves are still
-  decaying where it is read to end, 43.6 dB and 52.3 dB under their start; in
-  St. Margaret's Church, six decay times under 3 s of three responses, whose
+  end, and where the decay of the record cut before it has met its background
+  before the level the record held starts, read the record to where that level
+  falls, followed in 10 ms windows, on the offset of the record read to there;
+  every band ends there, and earlier where its own level falls the same way,
+  and a `RoomAcousticsWarning` (an `AuditoriumWarning` from the auditorium
+  measures) says where the record is read to end. A decay of T = 1 s over a
+  background 55 dB down, gated 40 dB at 6.5 s, read T30 5.67 s at 125 Hz and
+  17 % to 74 % long in the other octaves, flagged valid, and 3.91 s and 14 %
+  to 40 % in 4.1.0; gated, faded over its last 15 % or 40 %, or gated and
+  followed by digital silence, it now reads in every octave as the record
+  never edited, its 125 Hz T30 1.051 s to 1.053 s against 1.052 s. Gated after
+  a later sound, or after it stops, it reads as that record unedited, which
+  4.1.0 read with T30 of 22 s to 31 s flagged valid. Terry's Factory
+  Warehouse, whose committed response holds its background for 11 s and then
+  falls 40 dB under it, read in 4.1.0 T20 of 138 s and 101 s at 63 Hz and 125
+  Hz, a 125 Hz T30 of 81.7 s and a broadband T30 of 30.6 s, flagged valid, and
+  T30 5 % to 11 % over what its own first 11.8 s read, the W channel of the
+  B-format response of the space; it now reads that channel within 0.5 % from
+  250 Hz to 2 kHz and 1.0 % at 4 kHz. Problem C-12 of the benchmark of the
+  Architectural Institute of Japan, a room of T30 11.4 s at 125 Hz measured on
+  an offset of -130 and gated with it 9.6 s on, would read as a decay that
+  stops above its background, and no T20 or T30: read to 9.533 s on that
+  offset, it reads T20 and T30 in every octave, and T30, EDT, C80 and Ts
+  within one just noticeable difference of the median of its implementers. St.
+  Margaret's Church in York, whose bands end in gates one after another, read
+  83 T20 and T30 over 3 s flagged valid in its 78 responses, and 152 in
+  one-third octaves, read on the level the gates leave: two remain, and three.
+  Two edited ends are not reached: a record whose bands are gated one after
+  another so that its broadband response never falls under a level it held,
+  and the tail a linear deconvolution of a sweep leaves at the end of a
+  response handed over as a bare array (ISO 18233:2006, B.5), whose broadband
+  response holds no such fall either.
+  Values that move or are no longer read, each held in the tests: in St.
+  Margaret's Church, six decay times under 3 s of three responses, whose
   record read before its gates sounds again, and seven T30 that move out of
   one just noticeable difference of OpenAIR's table for the space, the table
-  of another receiver, where eight more move into it; the T30 at 250 Hz,
-  500 Hz, 2 kHz and 4 kHz and the 63 Hz EDT of Terry's warehouse, 5 % to 15 %
+  of another receiver, where eight more move into it; the T30 at 250 Hz, 500
+  Hz, 2 kHz and 4 kHz and the 63 Hz EDT of Terry's warehouse, 5 % to 15 %
   under OpenAIR's table for the space, which its gated end wrote; the 63 Hz
   and 125 Hz EDT, 250 Hz T20 and 500 Hz T30 of Creswell Crags from the
-  boathouse, faded while it decays; and the 63 Hz EDT of a hallway of the
-  MIT IR Survey.
+  boathouse, faded while it decays, and its C50, C80, D50 and Ts at 125 Hz and
+  250 Hz, read with the background its bands hold and not the fade; the 63 Hz
+  EDT of a hallway of the MIT IR Survey; and 133 values of EDT, C50, C80, D50
+  and Ts in 32 of these records that move by more than one just noticeable
+  difference, 64 of them the Ts of the church at 100 Hz and under, read with
+  the level its gates leave as part of the decay.
 - **A response made of separate arrivals reads its own energy ratios.** A
   response computed from image sources, or a direct sound and a few
   reflections with digital silence between them and after the last, holds

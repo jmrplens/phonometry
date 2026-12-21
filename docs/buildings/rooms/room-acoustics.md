@@ -1092,12 +1092,14 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   leaves, 10 dB or more under the level it held before, and that tenth is
   not the final background level following the decay that 4.2.2.3 asks the
   record to end in. The broadband response is searched for that fall, in
-  half tenths from the end, and the record is read as the one that ends
-  before it, where the decay of that cut record meets its background before
-  the level the record held starts: a decay that ends on its own slope, or
-  a second, slower slope under a fade, is read whole. Every band ends where
-  the record is read to, and earlier where its own level falls the same
-  way, and the warning says how long after the direct sound that is. A
+  half tenths from the end. Where the decay of the record cut before it
+  meets its background before the level the record held starts, the record
+  is read to where that level falls, followed in 10 ms windows, on the
+  offset of the record read to there: a decay that ends on its own slope,
+  or a second, slower slope under a fade, is read whole. Every band ends
+  where the record is read to, and earlier where its own level falls the
+  same way, and the warning of every measure that reads the bands says how
+  long after the direct sound that is. A
   decay of $T$ = 1 s over a background 55 dB down, gated 40 dB at 6.5 s,
   faded over its last 15 % or 40 %, or gated and followed by digital
   silence, reads in every octave as the same record never edited, its
@@ -1106,15 +1108,14 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   valid. The response of Terry's Factory Warehouse committed with this
   library holds its background for 11 s and then falls 40 dB under it: read
   before that fall, it reads what its own first 11.8 s read, the W channel
-  of the B-format response of the space, within 0.3 % from 250 Hz to 2 kHz,
-  where 4.1.0 read
-  its T30 5 % to 11 % over it and a 125 Hz T20 of 101 s, flagged valid. A
-  band still decaying where the record is read to end reads what its decay
-  holds up to there, and can read less range than the record edited later
-  would give it: problem C-12 of the benchmark of the Architectural
-  Institute of Japan, gated 9.6 s on, reads its T30 within one just
-  noticeable difference of the median of its implementers from 500 Hz up
-  and no T30 at 125 Hz, truncated 43.6 dB under its start.
+  of the B-format response of the space, within 0.5 % from 250 Hz to 2 kHz,
+  where 4.1.0 read its T30 5 % to 11 % over it and a 125 Hz T20 of 101 s,
+  flagged valid. A band still decaying where the record is read to end
+  reads what its decay holds up to there: problem C-12 of the benchmark of
+  the Architectural Institute of Japan, measured on an offset of -130 and
+  gated with it 9.6 s on, is read to 9.533 s, and reads its T30 within one
+  just noticeable difference of the median of its implementers in every
+  octave, the 125 Hz one truncated 51.0 dB under its start.
 
 C50, C80, D50 and $T_\mathrm{S}$ are the record's own integrals in each
 case, Equations (A.10), (A.11) and (A.13), which need no decay, with the

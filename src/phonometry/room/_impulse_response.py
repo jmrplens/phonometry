@@ -439,7 +439,8 @@ def _guarded_power(
     side of a pink sweep enhanced by 23 to 36 dB. It is a maximum and not a
     weight, so not a bin moves where the reference plays at least the floor:
     a noise or MLS reference, which has no fall at its ends, is divided as
-    before.
+    before but at 0 Hz where it plays next to nothing there, as an MLS
+    always does and a noise draw rarely.
     """
     size = power.size
     played = np.concatenate(([0.0], np.cumsum(power)))
@@ -617,8 +618,11 @@ def impulse_response(
         the recording there is not enhanced (ISO 18233:2006, B.5; after
         Farina 2007). Not a frequency changes inside the range: a noise
         reference, an MLS and a sweep that reaches 0 Hz or the Nyquist
-        frequency with no fade have no edge there and are divided as before;
-        a sweep with the emphasis of 6.2.2.1 keeps its whole range; a 6 s
+        frequency with no fade have no edge there and are divided as before,
+        but for the 0 Hz bin of an MLS, or of a noise draw that plays next to
+        nothing there; a sweep with the emphasis of 6.2.2.1 keeps its range
+        but for the bins within 5 % of each of its ends, and the one-third
+        octaves it covers move by 0.2 dB at most; a 6 s
         sweep of :func:`sweep_signal` from 20 Hz to 20 kHz keeps every
         frequency from 17 Hz to 18.8 kHz, and a longer one starts higher
         (18.5 Hz at 15 s, 19.3 Hz at 30 s). What lies outside comes back

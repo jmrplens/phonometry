@@ -147,9 +147,12 @@ reproduce más allá de una frecuencia es menos que `edge_fraction` (por defecto
 una octava como mucho: donde su espectro cae más deprisa que unos 10 dB por
 octava. Esa es la caída de un fundido, no una pendiente de énfasis: un barrido
 que crece con la frecuencia como pide el apartado 6.2.2.1 para el aislamiento
-acústico conserva todo su rango. Una referencia de ruido o MLS, y un barrido
-que llega a 0 Hz o a la frecuencia de Nyquist sin fundido, no tienen esa caída y
-se dividen como antes. Dentro del rango no cambia ni una frecuencia;
+acústico conserva su rango salvo los bins a menos de un 5 % de cada uno de sus
+extremos, y los tercios de octava que cubre se mueven 0,2 dB como mucho. Una
+referencia de ruido o MLS, y un barrido que llega a 0 Hz o a la frecuencia de
+Nyquist sin fundido, no tienen esa caída y se dividen como antes, salvo el bin
+de 0 Hz de una MLS o de una realización de ruido que apenas reproduce nada ahí.
+Dentro del rango no cambia ni una frecuencia;
 `edge_fraction=0` devuelve la división simple.
 
 Por eso el barrido empieza **por debajo** de la banda más baja que se vaya a

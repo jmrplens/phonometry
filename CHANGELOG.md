@@ -269,12 +269,14 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   reads the 63 Hz octave 14 dB low), and so does the highest band of an
   exponential sweep that ends exactly on its upper edge, 0.8 dB for a
   one-third octave and 0.3 dB for an octave, which one twelfth of an octave of
-  margin avoids. What does not: white, pink and two-level noise, an MLS
-  but for its 0 Hz bin, sweeps that reach 0 Hz or the Nyquist frequency with
-  no fade, and sweeps with emphasis, whose covered bands move by 0.2 dB at
-  most. A sweep of about 1 s from 20 Hz has no lower edge, so the noise below
-  its start is enhanced as before. `remove_dc=True`, a new keyword of both
-  methods, subtracts the mean of the recording before deconvolving: an offset
+  margin avoids. What does not: white, pink and two-level noise and an MLS, but
+  for the 0 Hz bin where they play next to nothing (an MLS always, a noise draw
+  rarely), sweeps that reach 0 Hz or the Nyquist frequency with no fade, and
+  sweeps with emphasis, but for the bins within 5 % of each end, whose covered
+  bands move by 0.2 dB at most. A sweep of about 1 s from 20 Hz has no lower
+  edge, so the noise below its start is enhanced as before. `remove_dc=True`, a
+  new keyword of both methods, subtracts the mean of the recording before
+  deconvolving: an offset
   of 1 % of the peak left the 63 Hz octave of a 5 s sweep 57 dB of dynamic
   range and no T30, reads 91 dB with the new division alone and 133 dB with
   `remove_dc`, for 128 dB with no offset. It is off by default, since the mean

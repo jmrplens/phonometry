@@ -145,9 +145,11 @@ side, where what the sweep plays beyond a frequency is less than
 just inside it, an octave at most: where its spectrum falls away faster than
 about 10 dB per octave. That is the fall of a fade, not an emphasis slope: a
 sweep that rises with frequency as clause 6.2.2.1 asks for sound insulation
-keeps its whole range. A noise or MLS reference, and a sweep that runs to 0 Hz
-or the Nyquist frequency with no fade, have no such fall and are divided as
-before. Inside the range not a frequency changes; `edge_fraction=0` gives the
+keeps its range but for the bins within 5 % of each of its ends, and the
+one-third octaves it covers move by 0.2 dB at most. A noise or MLS reference,
+and a sweep that runs to 0 Hz or the Nyquist frequency with no fade, have no
+such fall and are divided as before, but for the 0 Hz bin of an MLS or of a
+noise draw that plays next to nothing there. Inside the range not a frequency changes; `edge_fraction=0` gives the
 plain division back.
 
 That is why the sweep starts **below** the lowest band to be analysed and ends

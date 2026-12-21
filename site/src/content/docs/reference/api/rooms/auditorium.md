@@ -356,7 +356,7 @@ and $\sqrt{3}$ times it in N3D, and right in SN3D.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of `ir` is less than 35 dB above the noise before it, so that the start, which the 5 ms and the 80 ms are counted from, cannot be told from the background. |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of `ir` is less than 35 dB above the noise before it, so that the start, which the 5 ms and the 80 ms are counted from, cannot be told from the background; with the squared weighting, when `ir` or `lateral_ir` ends under the background its decay met, faded out or gated, so that its noise is read where it is read to end (ISO 3382-1:2009, 4.2.2.3). |
 
 ## EARLY_LATERAL_WINDOW_S
 
@@ -585,7 +585,7 @@ that never reaches its noise is correlated to the end of the record.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background. |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background; when the window runs to the end and either ear ends under the background its decay met, faded out or gated, so that every band is correlated up to where it is read to end (ISO 3382-1:2009, 4.2.2.3). |
 
 ## InterauralCorrelationResult
 
@@ -764,7 +764,7 @@ passed as it is reads $L_J$ 4.77 dB high, $10 \lg 3$.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the start of the direct sound of `ir` or of `reference_ir` was searched for and the maximum of that response is less than 35 dB above the noise before it, so that the start, which the 80 ms are counted from, cannot be told from the background. |
+| AuditoriumWarning | when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the start of the direct sound of `ir` or of `reference_ir` was searched for and the maximum of that response is less than 35 dB above the noise before it, so that the start, which the 80 ms are counted from, cannot be told from the background; when `lateral_ir` or `reference_ir` ends under the background its decay met, faded out or gated, so that every band is integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3). |
 
 ## LATE_LATERAL_START_S
 
@@ -1298,7 +1298,7 @@ $L_{pE,10}$.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it, so that the start of the direct sound cannot be told from the background. |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it, so that the start of the direct sound cannot be told from the background; when the response ends under the background its decay met, faded out or gated, so that every band is integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3). |
 
 ## sound_strength
 
@@ -1374,7 +1374,7 @@ the pressure is $\sqrt{2}\,W$
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when a band of `ir` decays less than 30 dB before it meets its noise floor or the record ends (ISO 3382-1:2009, A.2.1); when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the start of the direct sound of either response was searched for and the maximum of that response is less than 35 dB above the noise before it, so that the start cannot be told from the background. |
+| AuditoriumWarning | when a band of `ir` decays less than 30 dB before it meets its noise floor or the record ends (ISO 3382-1:2009, A.2.1); when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the start of the direct sound of either response was searched for and the maximum of that response is less than 35 dB above the noise before it, so that the start cannot be told from the background; when either response ends under the background its decay met, faded out or gated, so that every band is integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3). |
 
 ## sound_strength_from_power
 
@@ -1603,7 +1603,7 @@ records, 0.6 dB high in the mean. A window left with nothing is NaN.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it, so that the start, which the 10 ms, 20 ms and 100 ms are counted from, cannot be told from the background. |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it, so that the start, which the 10 ms, 20 ms and 100 ms are counted from, cannot be told from the background; when the response ends under the background its decay met, faded out or gated, so that its noise is read where it is read to end (ISO 3382-1:2009, 4.2.2.3). |
 
 ## STAGE_SUPPORT_BANDS_HZ
 

@@ -130,9 +130,12 @@ for _again in (
 # another, read before the fall they end with
 # (tests/room/test_rir_openair_other_receivers.py,
 # tests/room/test_rir_band_sounds_again.py,
-# tests/room/test_rir_edited_end_local.py); fifteen of them, read so, sound
-# again after their decay has met its background, and in one a band sounds
-# again before it meets its own. The record of receiver 20 of the third
+# tests/room/test_rir_edited_end_local.py); seventeen of them, read so,
+# sound again after their decay has met its background, and in two a band
+# sounds again before it meets its own. The 160 Hz third of receiver 12 of
+# the first configuration, which sounded again 7.5 s on, falls under the
+# level it holds at its own gate, and read before that fall its decay meets
+# that level before the sound. The record of receiver 20 of the third
 # configuration holds no fall to find.
 _CHURCH = (
     "extracted/st-margarets-church-national-centre-early-music/"
@@ -143,14 +146,30 @@ _CHURCH = (
 for _receiver in (
     "r1_2nd",
     "r3_1st",
+    "r3_3rd",
+    "r4_2nd",
     "r4_3rd",
+    "r5_2nd",
+    "r7_1st",
+    "r7_2nd",
+    "r9_1st",
     "r9_3rd",
+    "r10_1st",
+    "r11_3rd",
+    "r12_1st",
+    "r13_2nd",
+    "r13_3rd",
+    "r15_3rd",
+    "r17_3rd",
     "r18_1st",
     "r18_2nd",
     "r19_2nd",
     "r19_3rd",
     "r20_2nd",
+    "r23_1st",
+    "r24_3rd",
     "r25_2nd",
+    "r26_1st",
     "r26_2nd",
     "r26_3rd",
 ):
@@ -159,6 +178,7 @@ for _receiver in (
     "r1_1st",
     "r2_1st",
     "r2_3rd",
+    "r6_1st",
     "r6_2nd",
     "r8_2nd",
     "r9_2nd",
@@ -168,6 +188,7 @@ for _receiver in (
     "r15_2nd",
     "r16_3rd",
     "r17_2nd",
+    "r19_1st",
     "r20_1st",
     "r24_1st",
     "r25_1st",
@@ -176,9 +197,13 @@ for _receiver in (
         oracle_data.RIR_OPENAIR_LOCAL,
         (_EDITED, _AGAIN),
     )
-RESPONSES[_CHURCH.format("r12_1st")] = (
+RESPONSES[_CHURCH.format("r5_1st")] = (
     oracle_data.RIR_OPENAIR_LOCAL,
     (_BAND_AGAIN, _EDITED),
+)
+RESPONSES[_CHURCH.format("r16_2nd")] = (
+    oracle_data.RIR_OPENAIR_LOCAL,
+    (_BAND_AGAIN, _BAND_AGAIN.replace("# Hz", "#k Hz"), _EDITED),
 )
 # A hallway and a live room whose records end under their background
 # (tests/room/test_rir_edited_end_local.py).

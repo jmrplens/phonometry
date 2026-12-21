@@ -155,7 +155,7 @@ broadband response (A.3.4).
 
 | Warning | When |
 | :--- | :--- |
-| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it. |
+| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when the record ends under the background its decay met, faded out or gated, with where the band is read to end (ISO 3382-1:2009, 4.2.2.3). |
 | DeprecationWarning | when `zero_phase` is given. |
 
 ## DECAY_CURVE_QUANTITIES
@@ -248,7 +248,7 @@ on a damped mode at the centre of an octave and of a one-third octave.
 
 | Warning | When |
 | :--- | :--- |
-| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its decay time over a range that starts below 0 dB (ISO 3382-2:2008, 7.3); when the response holds no decay to read, with the cause, or a band's own range, or the T20 and T30 ranges, holds a steady sound that stops, as [`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) reads them. |
+| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its decay time over a range that starts below 0 dB (ISO 3382-2:2008, 7.3); when the response holds no decay to read, with the cause, or a band's own range, or the T20 and T30 ranges, holds a steady sound that stops, as [`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) reads them; when the record ends under the background its decay met, with where every band is read to end. |
 
 ## DECAY_UNCERTAINTY_COEFFICIENTS
 
@@ -913,7 +913,7 @@ function holds them to the same one, with a warning.
 
 | Warning | When |
 | :--- | :--- |
-| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its T20 or T30 (ISO 3382-2:2008, 7.3); when a band decays less than 30 dB before its noise, so that C, D and Ts rest on an extrapolated tail; when no decay can be told from the background noise of a band, so that nothing is truncated or added there and EDT, C, D and Ts hold the noise of the whole record, or so that its noise was taken from every sample; when the response holds no decay to read, with the cause; when a band's own T20 or T30 range holds a steady sound that stops. |
+| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its T20 or T30 (ISO 3382-2:2008, 7.3); when a band decays less than 30 dB before its noise, so that C, D and Ts rest on an extrapolated tail; when no decay can be told from the background noise of a band, so that nothing is truncated or added there and EDT, C, D and Ts hold the noise of the whole record, or so that its noise was taken from every sample; when the response holds no decay to read, with the cause; when a band's own T20 or T30 range holds a steady sound that stops; when the record ends under the background its decay met, faded out or gated, with where every band is read to end (ISO 3382-1:2009, 4.2.2.3). |
 | DeprecationWarning | when `zero_phase` is given. |
 
 ## RoomAcousticsResult

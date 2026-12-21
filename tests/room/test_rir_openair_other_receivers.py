@@ -231,7 +231,7 @@ def test_a_church_band_read_before_its_gated_end_reads_its_t30(
 
 @pytest.mark.parametrize(
     ("decay_filtering", "t20", "t30", "t30_valid"),
-    [("time_reversed", 1.5591, 1.5795, True), ("forward", 1.5451, 1.6132, False)],
+    [("time_reversed", 1.5591, 1.5793, True), ("forward", 1.5454, 1.6142, False)],
 )
 def test_a_church_band_read_before_its_gated_end_reads_its_t20(
     decay_filtering: str, t20: float, t30: float, *, t30_valid: bool
@@ -242,9 +242,9 @@ def test_a_church_band_read_before_its_gated_end_reads_its_t20(
     gates leave under their background, as receiver 4's does. Read on that
     tenth it sounded again 4.717 s after its direct sound, and the octave
     held 34.5 dB of decay before that sound: no T20, no T30. Read as the
-    record that ends 12.569 s after its direct sound, before the fall, it
-    reads T20 1.5591 s time-reversed (1.5451 s forward) and T30 1.5795 s
-    (1.6132 s, flagged invalid), as the file read up to 12 s does on the
+    record that ends 12.729 s after its direct sound, before the fall, it
+    reads T20 1.5591 s time-reversed (1.5454 s forward) and T30 1.5793 s
+    (1.6142 s, flagged invalid), as the file read up to 12 s does on the
     analysis before this reading: T20 1.560 s (1.546 s), T30 1.582 s
     (1.617 s). The analysis that read the record as one decay read T20
     1.5974 s (1.5894 s), and over the plateau the gates leave a T30 of
@@ -256,7 +256,7 @@ def test_a_church_band_read_before_its_gated_end_reads_its_t20(
         (63.0, 125.0),
         decay_filtering,
     )
-    assert _edited_at(advisories) == pytest.approx(12.569, abs=0.001)
+    assert _edited_at(advisories) == pytest.approx(12.729, abs=0.001)
     assert not any("sounds again" in text for text in advisories)
     assert bool(result.t20_valid[0])
     np.testing.assert_allclose(result.t20[0], t20, atol=5e-4)
@@ -266,17 +266,17 @@ def test_a_church_band_read_before_its_gated_end_reads_its_t20(
 
 @pytest.mark.parametrize(
     ("decay_filtering", "t30", "level"),
-    [("time_reversed", 1.9060, -55.500), ("forward", 1.9137, -55.547)],
+    [("time_reversed", 1.9054, -55.557), ("forward", 1.9142, -55.517)],
 )
 def test_a_church_band_read_before_its_gated_end_keeps_its_t30_clear_of_a_later_sound(
     decay_filtering: str, t30: float, level: float
 ) -> None:
     """The 63 Hz octave of St. Margaret's Church, York, receiver 1.
 
-    Read as the record that ends 12.571 s after its direct sound, before the
+    Read as the record that ends 12.591 s after its direct sound, before the
     fall its gates leave, the record sounds again 6.668 s after its direct
     sound. The 63 Hz octave keeps its T30 clear of what it holds from there:
-    1.9060 s time-reversed (1.9137 s forward), truncated 55.5 dB under its
+    1.9054 s time-reversed (1.9142 s forward), truncated 55.6 dB under its
     start. Read on the gated tenth, the record sounded again 13.259 s after
     its direct sound and the octave read 2.5547 s (2.5650 s); the analysis
     that read the record as one decay read 2.5629 s (2.5698 s), truncated at
@@ -292,7 +292,7 @@ def test_a_church_band_read_before_its_gated_end_keeps_its_t30_clear_of_a_later_
         (63.0, 125.0),
         decay_filtering,
     )
-    assert _edited_at(advisories) == pytest.approx(12.571, abs=0.001)
+    assert _edited_at(advisories) == pytest.approx(12.591, abs=0.001)
     assert _sounds_again_at(advisories) == pytest.approx(6.668, abs=0.001)
     assert bool(result.t30_valid[0])
     np.testing.assert_allclose(result.t30[0], t30, atol=5e-4)
@@ -301,7 +301,7 @@ def test_a_church_band_read_before_its_gated_end_keeps_its_t30_clear_of_a_later_
 
 @pytest.mark.parametrize(
     ("decay_filtering", "t30", "level"),
-    [("time_reversed", 1.5742, -59.025), ("forward", 1.6250, -59.065)],
+    [("time_reversed", 1.5731, -58.474), ("forward", 1.6249, -59.036)],
 )
 def test_a_church_band_read_before_its_gate_reads_the_decay_under_its_plateau(
     decay_filtering: str, t30: float, level: float
@@ -315,8 +315,8 @@ def test_a_church_band_read_before_its_gate_reads_the_decay_under_its_plateau(
     forward), where the analysis that added the tail read 2.4785 s
     (2.6006 s), the second within one just noticeable difference of the
     2.69 s OpenAIR prints for the space, the table of receiver 17. Read as
-    the record that ends 12.573 s after its direct sound, before the fall, it
-    reads 1.5742 s (1.6250 s), truncated 59.0 dB (59.1 dB) under its start,
+    the record that ends 12.743 s after its direct sound, before the fall, it
+    reads 1.5731 s (1.6249 s), truncated 58.5 dB (59.0 dB) under its start,
     and the file read up to 13 s reads 1.573 s (1.623 s) on the analysis
     before this reading.
     """
@@ -326,7 +326,7 @@ def test_a_church_band_read_before_its_gate_reads_the_decay_under_its_plateau(
         (63.0, 125.0),
         decay_filtering,
     )
-    assert _edited_at(advisories) == pytest.approx(12.573, abs=0.001)
+    assert _edited_at(advisories) == pytest.approx(12.743, abs=0.001)
     assert not any("sounds again" in text for text in advisories)
     assert bool(result.t30_valid[0])
     np.testing.assert_allclose(result.t30[0], t30, atol=5e-4)
@@ -422,14 +422,14 @@ def test_a_church_band_of_a_record_that_sounds_again_before_its_gated_end(
 @pytest.mark.parametrize(
     ("receiver", "decay_filtering", "again", "level", "t20"),
     [
-        ("r20_1st", "time_reversed", 3.827, -39.57, 2.1008),
-        ("r20_1st", "forward", 3.827, -39.78, 2.0868),
-        ("r24_1st", "time_reversed", 2.862, -39.29, 1.7500),
-        ("r24_1st", "forward", 2.862, -39.31, 1.8420),
-        ("r2_1st", "time_reversed", 5.030, -40.66, 1.9437),
-        ("r2_1st", "forward", 5.030, -40.62, 1.9389),
-        ("r2_3rd", "time_reversed", 2.298, -44.30, 1.8396),
-        ("r2_3rd", "forward", 2.298, -44.54, 1.8219),
+        ("r20_1st", "time_reversed", 3.827, -39.61, 2.1006),
+        ("r20_1st", "forward", 3.827, -39.67, 2.0872),
+        ("r24_1st", "time_reversed", 2.862, -39.30, 1.7499),
+        ("r24_1st", "forward", 2.862, -39.30, 1.8420),
+        ("r2_1st", "time_reversed", 5.030, -40.69, 1.9436),
+        ("r2_1st", "forward", 5.030, -40.66, 1.9387),
+        ("r2_3rd", "time_reversed", 2.298, -44.26, 1.8397),
+        ("r2_3rd", "forward", 2.298, -44.46, 1.8221),
     ],
 )
 def test_a_church_t30_read_on_the_plateau_its_gates_leave_is_not_read(

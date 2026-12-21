@@ -706,15 +706,15 @@
   "file": "openair-local/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 16612,
-  "sha256": "4f9b602e05ee8f9fa30e0e57e76114011d86276da1552a7bc1399a990574c7c4"
+  "bytes": 21620,
+  "sha256": "33441a83f62756397e1fde50fabbc9ca5eca8ed99a2a3592af3db9ef01a8446e"
  },
  {
   "file": "openair-local/fetch.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 15290,
-  "sha256": "aae04fc842d2a4cc5d7d97d7150095b3946c63286c97b63f6a252c47a4c032f7"
+  "bytes": 20830,
+  "sha256": "ed68861fce11c66e64e9ce836f8a158ac0a03ed69078a9d54f0e7ba553b71e2a"
  },
  {
   "file": "openair/LICENSE.md",
@@ -862,8 +862,8 @@
   "file": "snapshots.json",
   "kind": "snapshot",
   "licence": "MIT",
-  "bytes": 61937,
-  "sha256": "785395a98e0fc87034b842d45cdb04f28e7c2499dd90b5acf63093d79ef57e70"
+  "bytes": 61954,
+  "sha256": "4f6a0a7f897c017873b4f0e93f4c8746ca55341192d5a93d23797819d99dae7b"
  },
  {
   "file": "stnicholas/LICENSE.txt",

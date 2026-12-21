@@ -175,7 +175,6 @@ room/_decay.py	_level_db	power > 0.0	guards a logarithm: the level of a power th
 room/_decay.py	_ratio_db	part > 0.0	guards a logarithm: the level of a part that is zero or less is not taken, and a part a hair above zero gives a level no range reaches
 room/_decay.py	_ratio_db	total > 0.0	guards a logarithm: the level of a power that is zero or less is not taken, and a power a hair above zero gives a level no range reaches
 room/_decay.py	_read_band	noise > 0.0	a mean of squared samples, zero only when every sample is; it guards a logarithm
-room/_decay.py	_sound_parts	noise <= 0.0	a mean of squared samples, zero only when every sample is; with no noise there is no background for a stretch to stand over
 room/_decay.py	early_curve	total > 0.0	guards a logarithm: the level of a power that is zero or less is not taken, and a power a hair above zero gives a level no range reaches
 room/_decay.py	followed_by_silence	size - live >= _MIN_SILENCE_SAMPLES	a count of samples, whole numbers
 room/enclosed_space_absorption.py	equivalent_absorption_area	total < 0.0	guard that raises on a degenerate or invalid derived input, not a printed limit (recorded with the fix)

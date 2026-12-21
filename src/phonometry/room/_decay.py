@@ -1315,7 +1315,7 @@ def _under_its_background(
     held: int,
     lowest: bool = False,
 ) -> tuple[int, int]:
-    """Samples at the end of a squared response that lie under the background its decay met.
+    """Samples at the end of a squared response under the background its decay met.
 
     ISO 3382-1:2009, 4.2.2.3 asks the record of each decay to be long
     enough "to enable determination of the final background level following
@@ -1335,12 +1335,11 @@ def _under_its_background(
     all, the fall between is an edit and the stretches are the background.
     A decay does not pass: one that falls 10 dB from the last stretch to the
     first half tenth after the fall falls more than 5 dB across the
-    stretches. The level held must lie :data:`_ARRIVALS_OVER_NOISE_DB` or
-    more under the smoothed maximum, so that a decay is seen to meet it: a
-    steady sound that stops holds its level at its maximum. With
-    ``lowest``, no half tenth before the stretches may lie that margin
-    under them either: the response then falls once, at its end, and not
-    first to a background and later to a lower one.
+    stretches. With ``lowest``, no half tenth before the stretches may lie
+    that margin under them either: the response then falls once, at its
+    end, and not first to a background and later to a lower one. A steady
+    sound that stops falls from a level it held too, whatever that level:
+    no decay meets it, and :func:`_edited_end` reads that record whole.
 
     The counts are not the standard's: a record is read in three stretches
     of a tenth, a band in four half tenths, and the fall takes a tenth at
@@ -1370,9 +1369,6 @@ def _under_its_background(
     edges = power.size - piece * np.arange(count + 1)
     means = (summed[edges[:-1]] - summed[edges[1:]]) / piece
     levels = 10.0 * np.log10(np.maximum(means, _TINY))
-    width = min(max(window, 1), power.size)
-    peak = float(np.max(summed[width:] - summed[:-width])) / width
-    ceiling = _level_db(peak) - _ARRIVALS_OVER_NOISE_DB
     for dropped in range(_FALL_PIECES + 1, count - pieces * held + 1):
         stretches = means[dropped : dropped + pieces * held].reshape(held, pieces)
         level = 10.0 * np.log10(np.maximum(np.mean(stretches, axis=1), _TINY))
@@ -1380,7 +1376,6 @@ def _under_its_background(
         if (
             float(np.max(level) - np.min(level)) < 0.5 * TRUST_MARGIN_DB
             and float(np.max(levels[: dropped - _FALL_PIECES])) <= floor
-            and float(np.max(level)) <= ceiling
             and not (
                 lowest
                 and float(np.min(levels[dropped + pieces * held :], initial=math.inf))
@@ -2716,11 +2711,13 @@ def record_verdict(
         :func:`integrate` reads whole.
     :raises TypeError: if *x* is not an array of ``float64``.
     """
-    found = _edited_end(x, fs, onset, offset)
-    if found is None:
+    edited = _edited_end(x, fs, onset, offset)
+    if edited is None:
         found = _broadband_verdict(x, fs, onset, offset)
     else:
-        x = x[: onset.index + round(found.faded * fs)]
+        found, kept = edited
+        offset = read_offset(x, fs, onset, found, offset)
+        x = x[:kept]
     if found.kind != "resounds":
         return found
     cut = x[: onset.index + round(found.resumes * fs)]
@@ -2731,20 +2728,25 @@ def record_verdict(
 
 def _edited_end(
     x: NDArray[np.float64], fs: float, onset: Onset, offset: float
-) -> Verdict | None:
+) -> tuple[Verdict, int] | None:
     """The verdict of a record cut before an end that lies under its background.
 
     ISO 3382-1:2009, 4.2.2.3: a record faded out or gated at its end holds no
     "final background level following the decay" in its last tenth
     (:func:`_under_its_background`, read on the squared broadband response
     from the direct sound on, with the window of a broadband 5.3.3 line).
-    The fall and the stretch beside it are left out, and the record is read
-    to end there (:attr:`Verdict.faded`), but only where the 5.3.3 line of
-    the record so cut meets its noise at or before the start of the level
-    it held (:attr:`Verdict.meeting`): a decay that runs into a fade, or a
-    second, slower slope under it, meets it later, and the record is then
-    read whole. A record with no noise before its sound has no meeting, and
-    is read whole too.
+    The fall and the stretch beside it are left out, but only where the
+    5.3.3 line of the record so cut, read on the offset the level was found
+    on, meets its noise at or before the start of the level it held
+    (:attr:`Verdict.meeting`): a decay that runs into a fade, or a second,
+    slower slope under it, meets it later, and the record is then read
+    whole. A record with no noise before its sound has no meeting, and is
+    read whole too. The record is then read to end where the level it held
+    falls (:func:`_where_it_falls`, :attr:`Verdict.faded`), on the offset of
+    the record read to there (:func:`read_offset`), and its verdict is that
+    of the record cut before the stretch beside the fall, on that offset:
+    read further, a record whose fall starts inside a window reads as one
+    that stops there.
 
     Two edited ends are not reached: a record whose bands are gated one
     after another, so that its broadband response never falls under a level
@@ -2756,23 +2758,106 @@ def _edited_end(
     :param fs: Sample rate in Hz.
     :param onset: Where the direct sound starts.
     :param offset: The offset of its background (:func:`background_offset`).
-    :return: The verdict of the record so cut, or ``None`` where it ends in
-        its background, on its decay, or in separate arrivals
-        (:func:`ends_in_arrivals`).
+    :return: The verdict of the record so cut, with the samples it keeps,
+        or ``None`` where it ends in its background, on its decay, or in
+        separate arrivals (:func:`ends_in_arrivals`).
     """
     if ends_in_arrivals(x, onset):
         return None
     held = np.where(exactly_nonzero(x), x - offset, 0.0)[onset.index :]
-    under, hold = _under_its_background(
-        held * held, round(MIN_SMOOTH_S * fs), pieces=2, held=3, lowest=True
-    )
+    power = held * held
+    window = round(MIN_SMOOTH_S * fs)
+    under, hold = _under_its_background(power, window, pieces=2, held=3, lowest=True)
     if not under or x.size - under <= onset.index + 2:
         return None
-    kept = x[: x.size - under]
-    seen = _broadband_verdict(kept, fs, onset, offset)
+    kept = x.size - under
+    seen = _broadband_verdict(x[:kept], fs, onset, offset)
     if not seen.meeting * fs <= x.size - hold - onset.index:
         return None
-    return replace(seen, faded=(kept.size - onset.index) / fs)
+    ends = onset.index + _where_it_falls(power, window, under, hold)
+    own = background_offset(x[:ends], fs, onset)
+    seen = _broadband_verdict(x[:kept], fs, onset, own)
+    return replace(seen, faded=(ends - onset.index) / fs), kept
+
+
+def _where_it_falls(
+    power: NDArray[np.float64], window: int, under: int, hold: int
+) -> int:
+    """Where the level a record held before an edited end falls (4.2.2.3).
+
+    :func:`_under_its_background` finds the level in half tenths, and leaves
+    out the stretch beside the fall with the fall: the edit can start
+    anywhere in them, two tenths of the record. The level the stretches it
+    keeps hold is followed into them in steps of the smoothing window, and
+    held while the window lies no more than half of
+    :data:`~phonometry.room._shared.TRUST_MARGIN_DB` under the lower of
+    those stretches, and the half tenth that ends with it no more under it
+    than the two differ from each other: a gate falls that far within a
+    window, and a fade takes the half tenth under that level. A record gated
+    9.55 s after its direct sound, whose two tenths are 2.18 s, is read to
+    9.53 s and not to 8.17 s, and its 125 Hz octave, still decaying there,
+    is truncated 51 dB under its start, past the 45 dB its T30 needs, where
+    it was truncated 44 dB down; a decay faded over the last 40 % of its
+    record is read 0.9 s into the fade, 0.8 dB down.
+
+    :param power: The squared response from the direct sound to the end of
+        the record, as :func:`_under_its_background` read it.
+    :param window: Samples of the smoothing window.
+    :param under: The samples at its end it leaves out.
+    :param hold: The samples from the end to the start of the earliest
+        stretch.
+    :return: The samples from the direct sound at which the record is read
+        to end, ``power.size - under`` where the level falls at once.
+    """
+    piece = max(1, round(0.5 * NOISE_TAIL_FRACTION * power.size))
+    summed = np.concatenate(([0.0], np.cumsum(power)))
+    span = (hold - under) // 2
+    starts = power.size - hold + span * np.arange(2)
+    levels = 10.0 * np.log10(
+        np.maximum((summed[starts + span] - summed[starts]) / span, _TINY)
+    )
+    lowest = float(np.min(levels))
+    spread = float(np.max(levels)) - lowest
+    first = power.size - under
+    width = max(window, 1)
+    stop = min(first + span + _FALL_PIECES * piece, power.size)
+    ends = np.arange(first + width, stop + 1, width)
+    short = 10.0 * np.log10(
+        np.maximum((summed[ends] - summed[ends - width]) / width, _TINY)
+    )
+    running = 10.0 * np.log10(
+        np.maximum((summed[ends] - summed[ends - piece]) / piece, _TINY)
+    )
+    fell = np.flatnonzero(
+        (short < lowest - 0.5 * TRUST_MARGIN_DB) | (running < lowest - spread)
+    )
+    held_for = int(fell[0]) if fell.size else ends.size
+    return int(ends[held_for - 1]) if held_for else first
+
+
+def read_offset(
+    x: NDArray[np.float64], fs: float, onset: Onset, verdict: Verdict, offset: float
+) -> float:
+    """The offset of the background of a record as its verdict reads it.
+
+    A record that ends under the background its decay met (:attr:`Verdict.faded`)
+    holds in its last tenth what the edit left of its offset, a hundredth of
+    it under a gate of 40 dB: the offset is that of the record read to the
+    end its verdict gives (:func:`background_offset`), and ``offset``, that
+    of the whole record, otherwise. A record measured on an offset of -130,
+    on a peak of 23792, and gated with it, read 0 as its offset, and its
+    decay, which falls under that offset 5 s after the direct sound, was
+    read on it.
+
+    :param x: The record, cut at its live length.
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    :param verdict: Its verdict (:func:`record_verdict`).
+    :param offset: The offset of the whole record.
+    """
+    if math.isnan(verdict.faded):
+        return offset
+    return background_offset(x[: onset.index + round(verdict.faded * fs)], fs, onset)
 
 
 @dataclass(frozen=True)

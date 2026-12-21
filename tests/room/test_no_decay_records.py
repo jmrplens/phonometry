@@ -3016,9 +3016,10 @@ def test_a_decay_faded_out_at_its_end_keeps_its_decay_times() -> None:
     The decay meets its floor 1.5 s after the direct sound and the fade
     takes the record 10 dB and more under it: the record ends under the
     background its decay met, and is read up to 1.875 s after its direct
-    sound, where that fall starts (ISO 3382-1:2009, 4.2.2.3). Each band is then truncated 60 dB to 63 dB under its start,
-    where it was truncated 80 dB to 83 dB down inside the fade, and its T30
-    moves by 0.4 % at most (broadband 1.001 s to 0.997 s).
+    sound, where that fall starts (ISO 3382-1:2009, 4.2.2.3). Each band is
+    then truncated 60 dB to 63 dB under its start, where it was truncated
+    80 dB to 83 dB down inside the fade, and its T30 moves by 0.4 % at most
+    (broadband 1.001 s to 0.997 s).
     """
     x = faded(with_floor(response(t60=1.0, seconds=2.55), -90.0), 0.3)
     for analysis in (OCTAVES, BROADBAND):

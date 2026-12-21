@@ -130,7 +130,7 @@ def test_a_church_band_that_rose_late_reads_its_t30_once_the_gated_end_is_left_o
     rose 10 dB or more over that level for longer than its window of 90 ms,
     and what it held from there lay 44.6 dB under its whole energy, 0.4 dB
     short of the 45 dB a T30 keeps clear of: no T30 was read. Read as the
-    record that ends 12.575 s after its direct sound, before the fall, the
+    record that ends 12.635 s after its direct sound, before the fall, the
     band does not sound again and reads T30 1.7883 s time-reversed (1.7974 s
     forward), within one just noticeable difference of the 1.82 s the
     OpenAIR data tables print for the space (one table that names no
@@ -144,6 +144,6 @@ def test_a_church_band_that_rose_late_reads_its_t30_once_the_gated_end_is_left_o
     assert not any("band sounds again" in text for text in advisories)
     edited = [text for text in advisories if text.startswith(_EDITED)]
     assert len(edited) == 1
-    assert "ends 12.575 s after its direct sound" in edited[0]
+    assert "ends 12.635 s after its direct sound" in edited[0]
     assert np.all(result.t30_valid[:2])
     np.testing.assert_allclose(result.t30[:2], t30, atol=5e-4)

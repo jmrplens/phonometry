@@ -40,6 +40,7 @@ from scipy import signal
 
 from phonometry import room
 from phonometry.room import _decay
+from phonometry.room._shared import BandBank
 
 #: Sample rate of every record here.
 FS = 16000
@@ -216,6 +217,8 @@ def records() -> dict[str, np.ndarray]:
         ),
         "A5": fade(base, 0.15),
         "A6": fade(base, 0.40),
+        "A7": hall(1.0, 8.0, 1, db=-24.0),
+        "A8": gate(hall(1.0, 8.0, 1, db=-24.0), 6.5, 40.0),
         "B0": low,
         "B1": gate(low, 6.5, 40.0),
         "C0": whole,
@@ -282,19 +285,27 @@ def assert_reads_as(
     atol: float,
     *,
     edt_atol: float | None = None,
+    gained: tuple[int, ...] = (),
 ) -> None:
     """The same flags in every band, and decay times within ``atol`` s.
 
-    EDT within ``edt_atol`` s where it is given.
+    EDT within ``edt_atol`` s where it is given; the T30 of the bands
+    ``gained`` is left out, which the edited record reads and the unedited
+    one does not.
     """
     for name in ("edt", "t20", "t30"):
         tolerance = atol if edt_atol is None or name != "edt" else edt_atol
+        kept = np.ones(np.atleast_1d(edited.t30).size, dtype=bool)
+        if name == "t30":
+            kept[list(gained)] = False
         np.testing.assert_array_equal(
-            getattr(edited, f"{name}_valid"), getattr(unedited, f"{name}_valid"), name
+            np.atleast_1d(getattr(edited, f"{name}_valid"))[kept],
+            np.atleast_1d(getattr(unedited, f"{name}_valid"))[kept],
+            name,
         )
         np.testing.assert_allclose(
-            getattr(edited, name),
-            getattr(unedited, name),
+            np.atleast_1d(getattr(edited, name))[kept],
+            np.atleast_1d(getattr(unedited, name))[kept],
             atol=tolerance,
             err_msg=name,
         )
@@ -308,16 +319,17 @@ def assert_reads_as(
 @pytest.mark.parametrize(
     ("name", "unedited", "seconds", "atol"),
     [
-        ("A1", "A0", 6.0, 0.005),
-        ("A2", "A0", 6.0, 0.005),
-        ("A3", "A0", 5.6, 0.005),
-        ("A5", "A0", 6.0, 0.005),
-        ("A6", "A0", 5.6, 0.005),
-        ("B1", "B0", 6.0, 0.011),
-        ("C1", "C0", 3.75, 0.005),
-        ("G0", "G3", 6.0, 0.005),
-        ("G2", "G3", 3.6, 0.005),
-        ("G4", "G3", 6.0, 0.005),
+        ("A1", "A0", 6.46, 0.005),
+        ("A2", "A0", 6.46, 0.005),
+        ("A3", "A0", 5.85, 0.005),
+        ("A5", "A0", 7.05, 0.005),
+        ("A6", "A0", 5.65, 0.005),
+        ("A8", "A7", 6.46, 0.007),
+        ("B1", "B0", 6.46, 0.011),
+        ("C1", "C0", 4.65, 0.005),
+        ("G0", "G3", 7.6, 0.005),
+        ("G2", "G3", 3.67, 0.005),
+        ("G4", "G3", 6.51, 0.005),
     ],
 )
 def test_a_gated_or_faded_end_reads_as_the_record_without_it(
@@ -329,31 +341,43 @@ def test_a_gated_or_faded_end_reads_as_the_record_without_it(
     background, A1 read T30 5.67 s at 125 Hz and 17 % to 74 % long in the
     other octaves, flagged valid, on the analysis before the rule (3.91 s
     and 14 % to 40 % in 4.1.0). Every band is read as the record that ends
-    ``seconds`` after the direct sound, before the fall, and reads as the
-    record does unedited: the 125 Hz T30 1.051 s to 1.053 s against 1.052 s.
-    The low background of B is a background as any, and B1 reads as B0 within
-    1 %; the two slopes of C, cut at 5 s and faded, read as the 8 s record;
-    G is gated at 7.6 s (its last 5 %), at 4.0 s, or at 6.5 s and followed
-    by 1 s of digital silence, and reads as the same record ending in
-    digital silence at 6.5 s.
+    ``seconds`` after the direct sound, where the level it held falls: at
+    the gate of A1 and A2, 6.45 s after the direct sound, or short of it
+    where a window of the background dips (A3), and 0.3 s or 0.9 s into a
+    fade, 0.3 dB and 0.8 dB down (A5, A6). Each reads as the record does
+    unedited: the 125 Hz T30 1.051 s to 1.053 s against 1.052 s. The low
+    background of B is a background as any, and B1 reads as B0 within 1 %;
+    its 1 kHz octave reaches 54.2 dB of dynamic range where B0 reaches
+    53.9 dB, and flags its T30 of 1.028 s valid. The two slopes of C, cut at
+    5 s and faded, read as the 8 s record; G is gated at 7.6 s (its last
+    5 %), at 4.0 s, or at 6.5 s and followed by 1 s of digital silence, and
+    reads as the same record ending in digital silence at 6.5 s. A8 is A1
+    over a background 24 dB under the peak, which its decay meets 0.4 s
+    after the direct sound: it reads as A7, its record ungated, EDT within
+    7 ms.
     """
     every = records()
     result, advisories = measured(every[name])
     reference, _ = measured(every[unedited])
     assert verdict(every[name]).faded == pytest.approx(seconds, abs=1e-3)
     assert edited_at(advisories) == pytest.approx(seconds, abs=1e-3)
-    assert_reads_as(result, reference, atol)
+    gained = (3,) if name == "B1" else ()
+    for index in gained:
+        assert bool(result.t30_valid[index])
+        assert not bool(reference.t30_valid[index])
+        assert result.t30[index] == pytest.approx(1.028, abs=5e-4)
+    assert_reads_as(result, reference, atol, gained=gained)
 
 
 def test_a_background_that_stops_before_the_end_is_read_where_it_held() -> None:
     """E1: a decay of T = 1 s over a noise 40 dB down that stops at 6.5 s.
 
     The record ends 15 dB under that noise, and is read where the noise held
-    it: the noise the decay met, 40 dB down, leaves T20 in the octaves of
+    it, 6.07 s after its direct sound: the noise the decay met, 40 dB down, leaves T20 in the octaves of
     250 Hz, 1 kHz and 2 kHz, and no T30 in any.
     """
     result, advisories = measured(records()["E1"])
-    assert edited_at(advisories) == pytest.approx(6.0, abs=1e-3)
+    assert edited_at(advisories) == pytest.approx(6.07, abs=1e-3)
     np.testing.assert_array_equal(result.t20_valid, [False, True, False, True, True])
     np.testing.assert_allclose(
         result.t20[result.t20_valid], [1.029, 0.993, 1.006], atol=5e-4
@@ -397,6 +421,7 @@ def assert_unchanged(
     ("name", "kind", "seconds"),
     [
         ("A0", "decay", math.nan),
+        ("A7", "decay", math.nan),
         ("B0", "decay", math.nan),
         ("C0", "decay", math.nan),
         ("D0", "decay", math.nan),
@@ -534,9 +559,10 @@ def test_a_later_sound_or_a_stop_before_the_edit_reads_as_without_it(
     6.5 s or 7.0 s, or faded over the last 15 %.
 
     Read on the gated tenth, R1 stops at 6.55 s and reads T30 of 23 s valid in
-    four octaves, Q1 T30 of 28 s to 31 s valid in three, and S1 T20 and T30 where the
-    unedited record reads none. Cut before the fall, each reads as the
-    unedited record: it sounds again 3.977 s after its direct sound, or
+    four octaves, Q1 T30 of 28 s to 31 s valid in three, and S1 T20 and T30
+    where the unedited record reads none. Read to where the level it held
+    falls, 6.08 s after its direct sound, or 7.01 s for Q1, each reads as
+    the unedited record: it sounds again 3.977 s after its direct sound, or
     stops 0.503 s after it against 0.508 s, with the same flags in every band,
     T20 and T30 to three decimals, and EDT within 1 ms.
     """
@@ -544,7 +570,7 @@ def test_a_later_sound_or_a_stop_before_the_edit_reads_as_without_it(
     before, after = verdict(edited), verdict(unedited_x)
     assert before.kind == after.kind
     assert before.time == pytest.approx(after.time, abs=0.006)
-    assert before.faded == pytest.approx(6.0, abs=1e-3)
+    assert before.faded == pytest.approx(7.01 if name == "Q1" else 6.08, abs=1e-3)
     result, _ = measured(edited, decay_filtering)
     reference, _ = measured(unedited_x, decay_filtering)
     assert_reads_as(result, reference, 6e-4, edt_atol=1e-3)
@@ -615,3 +641,146 @@ def test_bands_still_decaying_at_an_edit_read_as_the_longer_record(
     if slopes == 1:
         assert not bool(result.t30_valid[2])
         np.testing.assert_allclose(result.t20[2], reference.t20[2], rtol=0.006)
+
+
+# ---------------------------------------------------------------------------
+# The offset of a background an edit takes down with it
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("dc", [0.003, 0.01])
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_the_offset_of_an_edited_end_is_that_of_the_record_before_it(
+    dc: float, decay_filtering: str
+) -> None:
+    """A0 on an offset of 0.003 or 0.01, gated 40 dB at 6.5 s.
+
+    The gate takes the offset down with the background: its last tenth
+    holds a hundredth of it, and read there the offset was 3e-5 for 3e-3
+    and 0.0 for 0.01, which moved the 125 Hz EDT from 0.955 s to 0.945 s.
+    The offset is that of the record read to where it is read to end, and
+    the gated record reads as the record does ungated on its offset.
+    """
+    x = records()["A0"] + dc
+    live = x[: _decay.live_length(x)]
+    onset = _decay.broadband_onset(live, FS)
+    assert _decay.background_offset(live, FS, onset) == pytest.approx(dc, rel=0.02)
+    edited = gate(x, 6.5, 40.0)
+    found = verdict(edited)
+    assert found.faded == pytest.approx(6.0, abs=1e-3)
+    live = edited[: _decay.live_length(edited)]
+    assert _decay.read_offset(
+        live, FS, onset, found, _decay.background_offset(live, FS, onset)
+    ) == pytest.approx(dc, rel=0.02)
+    result, _ = measured(edited, decay_filtering)
+    reference, _ = measured(x, decay_filtering)
+    assert_reads_as(result, reference, 0.002, edt_atol=1e-4)
+    np.testing.assert_allclose(result.c80, reference.c80, atol=0.01)
+
+
+# ---------------------------------------------------------------------------
+# Every measure that reads the bands says where it read them to
+# ---------------------------------------------------------------------------
+
+#: The text of an edited end, in an advisory of any measure.
+ANY_EDITED = re.compile(
+    r"ends under the background its decay met.*ends ([0-9.]+) s after"
+)
+
+
+_MEASURES = {
+    "decay_curve": lambda x: room.decay_curve(x, FS, band=125.0),
+    "decay_time": lambda x: room.decay_time(x, FS, OCTAVES),
+    "room_parameters": lambda x: room.room_parameters(x, FS, OCTAVES, 1),
+    "sound_pressure_exposure_level": lambda x: room.sound_pressure_exposure_level(
+        x, FS, limits=OCTAVES
+    ),
+    "sound_strength": lambda x: room.sound_strength(
+        x, fs=FS, reference_level=np.zeros(5), limits=OCTAVES
+    ),
+    "early_lateral_energy_fraction": lambda x: room.early_lateral_energy_fraction(
+        x, 0.5 * x, FS, limits=OCTAVES
+    ),
+    "late_lateral_sound_level": lambda x: room.late_lateral_sound_level(
+        x, 0.5 * x, fs=FS, reference_level=np.zeros(5), limits=OCTAVES
+    ),
+    "stage_support": lambda x: room.stage_support(x, FS, limits=OCTAVES),
+    "interaural_cross_correlation": lambda x: room.interaural_cross_correlation(
+        x, 0.9 * x, FS, limits=OCTAVES
+    ),
+}
+
+
+@pytest.mark.parametrize("measure", sorted(_MEASURES))
+def test_every_measure_that_reads_an_edited_end_says_so(measure: str) -> None:
+    """A1 read by each measure whose bands end where the record is read to.
+
+    A decay curve and the auditorium measures read the bands of a record
+    as :func:`phonometry.room.room_parameters` does, and end them where it
+    does: the 125 Hz curve of A1 ends 6.5 s after the direct sound where it
+    ended at 8.0 s, and G, J_LF, L_J, ST and IACC integrate the bands no
+    further. Each says so once for each record it reads so, naming the time,
+    and none says it of A0, the record ungated.
+    """
+    times = []
+    for name in ("A0", "A1"):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            _MEASURES[measure](records()[name])
+        found = [
+            m for m in (ANY_EDITED.search(str(item.message)) for item in caught) if m
+        ]
+        times.append([float(m.group(1)) for m in found])
+    assert times[0] == []
+    every = {"early_lateral_energy_fraction": 2, "late_lateral_sound_level": 1}
+    count = 2 if measure == "interaural_cross_correlation" else every.get(measure, 1)
+    assert times[1] == pytest.approx([6.46] * count, abs=1e-3)
+
+
+# ---------------------------------------------------------------------------
+# A forward filter's ringing after the edit is not read
+# ---------------------------------------------------------------------------
+
+
+def test_no_band_is_integrated_past_where_the_record_is_read_to_end() -> None:
+    """A response heard again 30 dB down at 4.0 s, low-passed at 700 Hz and
+    gated 40 dB at 6.5 s, read through forward filters from 63 Hz to 4 kHz.
+
+    The octave of 4 kHz holds only the background, and is read whole, with
+    the ringing a forward filter adds after the record: of a record read to
+    end before its fall, that ringing would read the fall and the gate after
+    it, 339 samples past that end. No band is integrated past it.
+    """
+    pre = round(0.05 * FS)
+    n = 8 * FS
+    low = signal.butter(8, 700.0, btype="low", fs=FS, output="sos")
+    body = signal.sosfilt(low, decay(1.0, n, 42))
+    k = round(4.0 * FS)
+    body[k:] += 10.0 ** (-30.0 / 20.0) * signal.sosfilt(low, decay(1.0, n - k, 44))
+    x = gate(
+        np.concatenate((noise(pre, -55.0, 40), body + noise(n, -55.0, 41))),
+        6.5 + pre / FS,
+        40.0,
+    )
+    live = x[: _decay.live_length(x)]
+    onset = _decay.broadband_onset(live, FS)
+    found = verdict(x)
+    assert found.kind == "resounds"
+    offset = _decay.read_offset(
+        live, FS, onset, found, _decay.background_offset(live, FS, onset)
+    )
+    bank = BandBank(FS, (63.0, 4000.0), 1)
+    ends = onset.index + round(found.faded * FS)
+    for index in range(bank.bandwidths.size):
+        integration = _decay.analyse_band(
+            live,
+            FS,
+            onset,
+            bank,
+            index,
+            time_reversed=False,
+            early=False,
+            offset=offset,
+            verdict=found,
+        ).integration
+        assert integration.stop - integration.record_start <= ends, index

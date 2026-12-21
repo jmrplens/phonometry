@@ -1191,6 +1191,30 @@ class _Record:
             RoomAcousticsWarning,
         )
 
+    def warn_edited_end(self, *, read: bool) -> None:
+        """The record ends under the background its decay met (4.2.2.3).
+
+        Its end was left out of every band read with the record's verdict
+        (:attr:`phonometry.room._decay.Verdict.faded`), whatever was read of
+        them: a decay curve, a decay time or a parameter.
+
+        :param read: Whether a band was read with the record's verdict.
+        """
+        faded = self.verdict.faded
+        if not read or math.isnan(faded):
+            return
+        warn_caller(
+            "The record ends under the background its decay met: its "
+            "broadband response holds a level and then falls 10 dB or more "
+            "under it, as a record faded out or gated at its end does, so "
+            "its last tenth is not the final background level following "
+            "the decay (ISO 3382-1:2009, 4.2.2.3). Every band is read as "
+            f"the record that ends {faded:.3f} s after its direct "
+            "sound, before that fall, and a band whose own level falls "
+            "that way earlier ends there.",
+            RoomAcousticsWarning,
+        )
+
     def warn_no_decay_held(self, thin: Sequence[int] = ()) -> None:
         """Why decay times were not read: the record's verdict, or a band's own.
 
@@ -1200,22 +1224,11 @@ class _Record:
         extrapolated tail (``thin``): elsewhere it reads as the same record
         ending at the stop would, and needs no word. A record that ends under
         the background its decay met, faded out or gated, always warns: its
-        end was left out of every band.
+        end was left out of every band (:meth:`warn_edited_end`).
         """
         verdict = self.verdict
         kind = verdict.kind if self.causes.applied else "decay"
-        if self.causes.applied and not math.isnan(verdict.faded):
-            warn_caller(
-                "The record ends under the background its decay met: its "
-                "broadband response holds a level and then falls 10 dB or more "
-                "under it, as a record faded out or gated at its end does, so "
-                "its last tenth is not the final background level following "
-                "the decay (ISO 3382-1:2009, 4.2.2.3). Every band is read as "
-                f"the record that ends {verdict.faded:.3f} s after its direct "
-                "sound, before that fall, and a band whose own level falls "
-                "that way earlier ends there.",
-                RoomAcousticsWarning,
-            )
+        self.warn_edited_end(read=bool(self.causes.applied))
         if kind == "steady":
             warn_caller(
                 "The response holds no decay: from the start of its direct "
@@ -1327,13 +1340,14 @@ def _record(
     bank = None if limits is None else BandBank(fs, limits, fraction)
     onset = _decay.broadband_onset(x, fs, index=index)
     offset = _decay.background_offset(x, fs, onset)
+    verdict = _decay.record_verdict(x, fs, onset, offset)
     return _Record(
         x=x,
         size=size,
         fs=fs,
         onset=onset,
-        offset=offset,
-        verdict=_decay.record_verdict(x, fs, onset, offset),
+        offset=_decay.read_offset(x, fs, onset, verdict, offset),
+        verdict=verdict,
         bank=bank,
         time_reversed=choice == "time_reversed",
         onset_given=index is not None,
@@ -1427,7 +1441,9 @@ def decay_curve(
         not one of its options, or ``onset_time_s`` falls outside the record.
     :warns RoomAcousticsWarning: when the start of the direct sound was
         searched for and the maximum of the response is less than 35 dB above
-        the noise before it.
+        the noise before it; when the record ends under the background its
+        decay met, faded out or gated, with where the band is read to end
+        (ISO 3382-1:2009, 4.2.2.3).
     :warns DeprecationWarning: when ``zero_phase`` is given.
     """
     require_scalar(band, "band")
@@ -1478,6 +1494,7 @@ def decay_curve(
         )
         _deprecated_zero_phase("decay_curve", zero_phase=zero_phase)
         record.warn_onset()
+        record.warn_edited_end(read=not analysis.integration.whole)
     return curve
 
 
@@ -1904,7 +1921,10 @@ def room_parameters(
         nothing is truncated or added there and EDT, C, D and Ts hold the
         noise of the whole record, or so that its noise was taken from every
         sample; when the response holds no decay to read, with the cause;
-        when a band's own T20 or T30 range holds a steady sound that stops.
+        when a band's own T20 or T30 range holds a steady sound that stops;
+        when the record ends under the background its decay met, faded out
+        or gated, with where every band is read to end (ISO 3382-1:2009,
+        4.2.2.3).
     :warns DeprecationWarning: when ``zero_phase`` is given.
     """
     with advisories_held():
@@ -2055,7 +2075,8 @@ def decay_time(
         a range that starts below 0 dB (ISO 3382-2:2008, 7.3); when the
         response holds no decay to read, with the cause, or a band's own
         range, or the T20 and T30 ranges, holds a steady sound that stops,
-        as :func:`room_parameters` reads them.
+        as :func:`room_parameters` reads them; when the record ends under the
+        background its decay met, with where every band is read to end.
     """
     upper, lower = _evaluation_range(evaluation_range)
     if integration_limit is not None:

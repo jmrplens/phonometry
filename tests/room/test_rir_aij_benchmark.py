@@ -45,15 +45,13 @@ Four problems are read otherwise:
   members used. The skirts of that band alone move this cell by 1.6 dB, so
   it is held at two JNDs
   (``test_the_125_hz_octave_of_c11_is_decided_by_the_band_filter``).
-- C-12, an echoic room, decays into its background, a plateau 45 dB down,
-  and its record is then gated to -94 dB at 9.6 s. The last tenth of the
+- C-12, an echoic room, decays into its background, an offset of -130 on a
+  peak of 23792, and its record is then gated to -94 dB at 9.6 s. The last tenth of the
   record holds what the gate leaves and no background (ISO 3382-1:2009,
-  4.2.2.3), so the library reads the record as one that ends before that
-  fall, 8.173 s after its direct sound
-  (``test_the_record_of_c12_is_read_before_its_gated_end``). Its 125 Hz and
-  250 Hz octaves are still decaying there: the first reads no T30 and the
-  second none it marks valid, a strict expected failure
-  (``test_the_t30_of_c12_reads_the_median_of_the_members``).
+  4.2.2.3), so the library reads the record as one that ends where its
+  level falls, 9.533 s after its direct sound, and holds every parameter
+  the page gives within one JND of the median, forward too
+  (``test_the_record_of_c12_is_read_up_to_its_gate``).
 
 The responses are kept locally, not committed; in CI these tests skip by
 design.
@@ -231,7 +229,7 @@ _PUBLISHED: dict[str, dict[str, dict[str, tuple[float, ...]]]] = {
 #: The warning each problem raises, by a phrase of it; none for the others.
 _WARNS = {
     "b12": "rest on an extrapolated tail",
-    "c12": "Every band is read as the record that ends 8.173 s after its direct sound",
+    "c12": "Every band is read as the record that ends 9.533 s after its direct sound",
 }
 
 #: The cells held at two JNDs, not one, and why (module docstring).
@@ -252,12 +250,18 @@ def _response(problem: str) -> NDArray[np.float64]:
 
 
 @functools.cache
-def _measured(problem: str) -> room.RoomAcousticsResult:
+def _measured(
+    problem: str, decay_filtering: str = "time_reversed"
+) -> room.RoomAcousticsResult:
     """The library's octaves of ``problem``, with the warning it expects."""
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         result = room.room_parameters(
-            _response(problem), _FS, limits=(125.0, 4000.0), fraction=1
+            _response(problem),
+            _FS,
+            limits=(125.0, 4000.0),
+            fraction=1,
+            decay_filtering=decay_filtering,
         )
     messages = [str(item.message) for item in caught]
     expected = _WARNS.get(problem)
@@ -282,7 +286,7 @@ _HELD = [
     (problem, name)
     for problem, parameters in _PUBLISHED.items()
     for name in parameters
-    if problem not in ("b11", "b12") and (problem, name) != ("c12", "t30")
+    if problem not in ("b11", "b12")
 ]
 
 
@@ -427,35 +431,42 @@ def test_the_125_hz_octave_of_c11_is_decided_by_the_band_filter() -> None:
     assert np.all(high[1:] - low[1:] < 0.41)
 
 
-def test_the_record_of_c12_is_read_before_its_gated_end() -> None:
-    """C-12 reads T20 in every octave, and T30 from 500 Hz up.
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_the_record_of_c12_is_read_up_to_its_gate(decay_filtering: str) -> None:
+    """C-12 reads T20 and T30 in every octave, forward as time-reversed.
 
-    Its record decays into a plateau of background 45 dB down and is gated
-    to -94 dB at 9.6 s. Read on the tenth after the gate, it stopped 9.625 s
-    after its direct sound with every curve 30.1 dB down, and read no T20 and
-    no T30. It is read to 8.173 s, before the level it held falls: every T20
-    is valid, and T30 from 500 Hz up is within one JND of the median.
+    The record holds an offset of -130 on a peak of 23792, its decay falls
+    under that offset 5 s after its direct sound, and the gate takes both
+    down 9.6 s on. Read on the tenth after the gate, it stopped 9.625 s after
+    its direct sound with every curve 30.1 dB down, and read no T20 and no
+    T30. It is read to 9.533 s, where the level it held falls, on the offset
+    of the record read to there. The 125 Hz octave, still decaying at the
+    gate, is truncated 51.0 dB under its start (50.8 dB forward), past the
+    45 dB a T30 keeps clear of. The file cut by hand 9.5 s after its direct
+    sound reads the same, no word raised: T20 and T30 within 0.3 %, C80
+    within 0.001 dB. The pages give no T20 of C-12.
     """
-    result = _measured("c12")
+    result = _measured("c12", decay_filtering)
+    for name in ("t30", "edt", "c80", "ts"):
+        deviation = _jnds(name, getattr(result, name), _median("c12", name))
+        np.testing.assert_allclose(deviation, 0.0, atol=1.0, err_msg=name)
     assert np.all(result.t20_valid)
-    deviation = _jnds("t30", result.t30, _median("c12", "t30"))
-    np.testing.assert_allclose(deviation[2:], 0.0, atol=1.0)
-    assert np.asarray(result.t30_valid).tolist() == [False, False, *([True] * 4)]
-
-
-@pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason=(
-        "Read to 8.173 s, before its gate, C-12 is still decaying at 125 Hz "
-        "and 250 Hz: the first octave, truncated 43.6 dB under its start, "
-        "reads no T30, and the second reaches 52.2 dB of dynamic range, short "
-        "of the 54 dB a T30 is flagged valid from"
-    ),
-)
-def test_the_t30_of_c12_reads_the_median_of_the_members() -> None:
-    """The T30 of C-12 valid and within one JND of the median of three members."""
-    result = _measured("c12")
-    deviation = _jnds("t30", result.t30, _median("c12", "t30"))
-    np.testing.assert_allclose(deviation, 0.0, atol=1.0)
     assert np.all(result.t30_valid)
+    assert np.all(result.edt_valid)
+    level = {"time_reversed": -50.97, "forward": -50.83}[decay_filtering]
+    assert result.truncation_level[0] == pytest.approx(level, abs=0.01)
+
+    response = _response("c12")
+    cut = reference_chains.onset(response) + round(9.5 * _FS)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        by_hand = room.room_parameters(
+            response[:cut],
+            _FS,
+            limits=(125.0, 4000.0),
+            fraction=1,
+            decay_filtering=decay_filtering,
+        )
+    np.testing.assert_allclose(result.t20, by_hand.t20, rtol=0.003)
+    np.testing.assert_allclose(result.t30, by_hand.t30, rtol=0.003)
+    np.testing.assert_allclose(result.c80, by_hand.c80, atol=0.001)

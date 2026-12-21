@@ -46,12 +46,13 @@ Four problems are read otherwise:
   it is held at two JNDs
   (``test_the_125_hz_octave_of_c11_is_decided_by_the_band_filter``).
 - C-12, an echoic room, decays into its background, a plateau 45 dB down,
-  and its record is then gated to -94 dB at 9.6 s. The library reads the
-  background in the last tenth of the record, after the gate, so the
-  plateau stands over it; it finds the sound stopped at 9.625 s with its
-  curve 30.1 dB down, and withholds T20 and T30 in every band
-  (``test_the_gated_end_of_c12_withholds_its_decay_times``). The
-  comparison of its T30 with the median is a strict expected failure
+  and its record is then gated to -94 dB at 9.6 s. The last tenth of the
+  record holds what the gate leaves and no background (ISO 3382-1:2009,
+  4.2.2.3), so the library reads the record as one that ends before that
+  fall, 8.173 s after its direct sound
+  (``test_the_record_of_c12_is_read_before_its_gated_end``). Its 125 Hz and
+  250 Hz octaves are still decaying there: the first reads no T30 and the
+  second none it marks valid, a strict expected failure
   (``test_the_t30_of_c12_reads_the_median_of_the_members``).
 
 The responses are kept locally, not committed; in CI these tests skip by
@@ -230,7 +231,7 @@ _PUBLISHED: dict[str, dict[str, dict[str, tuple[float, ...]]]] = {
 #: The warning each problem raises, by a phrase of it; none for the others.
 _WARNS = {
     "b12": "rest on an extrapolated tail",
-    "c12": "The sound of the response stops 9.625 s after its direct sound",
+    "c12": "Every band is read as the record that ends 8.173 s after its direct sound",
 }
 
 #: The cells held at two JNDs, not one, and why (module docstring).
@@ -426,32 +427,35 @@ def test_the_125_hz_octave_of_c11_is_decided_by_the_band_filter() -> None:
     assert np.all(high[1:] - low[1:] < 0.41)
 
 
-def test_the_gated_end_of_c12_withholds_its_decay_times() -> None:
-    """C-12 is declined, not failed: no T20 and no T30 in any band.
+def test_the_record_of_c12_is_read_before_its_gated_end() -> None:
+    """C-12 reads T20 in every octave, and T30 from 500 Hz up.
 
     Its record decays into a plateau of background 45 dB down and is gated
-    to -94 dB at 9.6 s. The library reads the background in the last tenth,
-    after the gate, so the plateau stands over it; it finds the sound stopped
-    at 9.625 s, the warning ``_measured`` asserts, with every curve 30.1 dB
-    down.
+    to -94 dB at 9.6 s. Read on the tenth after the gate, it stopped 9.625 s
+    after its direct sound with every curve 30.1 dB down, and read no T20 and
+    no T30. It is read to 8.173 s, before the level it held falls: every T20
+    is valid, and T30 from 500 Hz up is within one JND of the median.
     """
     result = _measured("c12")
-    np.testing.assert_allclose(result.truncation_level, -30.095, atol=0.01)
-    assert np.all(np.isnan(result.t20))
-    assert np.all(np.isnan(result.t30))
+    assert np.all(result.t20_valid)
+    deviation = _jnds("t30", result.t30, _median("c12", "t30"))
+    np.testing.assert_allclose(deviation[2:], 0.0, atol=1.0)
+    assert np.asarray(result.t30_valid).tolist() == [False, False, *([True] * 4)]
 
 
 @pytest.mark.xfail(
     strict=True,
     raises=AssertionError,
     reason=(
-        "C-12 decays into a plateau of background 45 dB down and is gated to "
-        "-94 dB at 9.6 s; the library reads the background in the last tenth, "
-        "after the gate, so the plateau stands over it, and withholds T30 in "
-        "every band"
+        "Read to 8.173 s, before its gate, C-12 is still decaying at 125 Hz "
+        "and 250 Hz: the first octave, truncated 43.6 dB under its start, "
+        "reads no T30, and the second reaches 52.2 dB of dynamic range, short "
+        "of the 54 dB a T30 is flagged valid from"
     ),
 )
 def test_the_t30_of_c12_reads_the_median_of_the_members() -> None:
-    """The T30 of C-12 within one JND of the median of three members."""
-    deviation = _jnds("t30", _measured("c12").t30, _median("c12", "t30"))
+    """The T30 of C-12 valid and within one JND of the median of three members."""
+    result = _measured("c12")
+    deviation = _jnds("t30", result.t30, _median("c12", "t30"))
     np.testing.assert_allclose(deviation, 0.0, atol=1.0)
+    assert np.all(result.t30_valid)

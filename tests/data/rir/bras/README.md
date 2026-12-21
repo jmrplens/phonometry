@@ -62,7 +62,8 @@ in CR4 C80 at 100 and 125 Hz and D50 at 100, 125, 400, 500, 630 and 1000 Hz,
 within four. The toolbox filters before it windows and drops what its filter
 rings before the start of the response; the same module runs that chain, which
 gives the published values within 0.003 JND, and the chain with its windows cut
-first, which gives the library's within 0.3 JND in the mean of each room. The
+first, which gives the library's EDT, C80 and D50 within 0.3 JND in the mean of
+each room. The
 recordings are committed whole, byte for byte, so each file
 is the licensed material itself and no adaptation; the transcribed table
 stays under CC BY-SA 4.0 in its own file, apart from the MIT test code.

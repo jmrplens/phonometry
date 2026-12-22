@@ -1540,7 +1540,15 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   before its noise floor or the end of the record leaves more of that
   integral to an extrapolated tail than the ratio can bear. The warning
   names the lowest such band, and a `truncation_level` above −30 dB marks
-  every one of them; there is no number to rescue.
+  every one of them; there is no number to rescue. Under 15 dB no tail is
+  added at all: a line through less than that, from 5 dB under the peak, is
+  too short to carry a tail that holds a tenth or more of the energy, and
+  C, D and $T_\mathrm{S}$ are read from the samples up to the noise floor or
+  the end of the record, as 5.3.3 reads a decay up to its point $t_1$. A
+  1 s decay cut 0.3 s after its direct sound falls 8 dB in the 1 kHz octave:
+  with the tail it read $C_{80}$ 1.26 dB and $T_\mathrm{S}$ 138 ms for the
+  3.28 dB and 71 ms of the whole record, and without it it reads 3.49 dB
+  and 66 ms. The warning says which of the two a band had.
 - **EDT in narrow bands.** The first 10 dB of a decay are over before a
   narrow filter has much to say about them. On single records of decaying
   noise with $T$ = 1 s (60 records, 70 dB of range), EDT in the 100 Hz

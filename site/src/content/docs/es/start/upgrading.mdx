@@ -3478,3 +3478,15 @@ lo enseña con números.
 | `room.stage_support`, `room.interaural_cross_correlation` con una ventana cerrada, `room.early_lateral_energy_fraction`, en una banda grabada durante menos que la ventana | leídos sobre la cola | NaN en esa banda, con un `AuditoriumWarning` que la nombra |
 | `room.sound_pressure_exposure_level` y `room.late_lateral_sound_level` | la integral abierta sumaba también la cola: L_J a 4 kHz 0,075 dB alto con ruido 20 dB por debajo | a menos de 0,01 dB de la toma sin ruido |
 | el resultado de `room.mls_impulse_response`, de `room.golay_impulse_response`, de `return_full=True` y un `ImpulseResponseResult` construido a mano sin `reference` ni `n_recorded_samples` | | leídos enteros, como antes: no llevan referencia |
+
+## Después de la 4.0: bandas con poco decaimiento, o ninguno, en la 4.2
+
+Una banda que cae menos de 15 dB antes de su suelo de ruido o del final del
+registro lleva una recta demasiado corta para continuar con ella su
+decaimiento, y en la 4.2 lee sus cocientes de energía de sus muestras. La
+[guía de acústica de salas](/es/buildings/rooms/room-acoustics/#lo-que-el-analisis-no-arregla)
+lo muestra con números.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `room.room_parameters(ir, fs)`: C50, C80, D50 y Ts de una banda que decae menos de 15 dB antes de su suelo de ruido o del final del registro | leídos sobre una cola continuada desde ese decaimiento: la octava de 1 kHz de un decaimiento de 1 s cortado 0,3 s después de su sonido directo, C80 1,44 dB y Ts 131 ms frente a 3,26 dB y 72 ms | leídos de sus muestras hasta ahí, sin añadir cola: 3,49 dB y 66 ms, frente a 3,28 dB y 71 ms; el aviso lo dice |

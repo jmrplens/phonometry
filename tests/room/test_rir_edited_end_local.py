@@ -431,9 +431,7 @@ _BAND_SETS = {"octave": ((63.0, 8000.0), 1), "third": ((50.0, 10000.0), 3)}
 #: nominal band, quantity, the value read on the last tenth, the value read
 #: now.
 _MOVED: tuple[tuple[str, str, str, int, str, float, float], ...] = (
-    ("h055", "octave", "time_reversed", 63, "ts", 0.129, 0.1637),
-    ("h055", "octave", "forward", 63, "ts", 0.1301, 0.1562),
-    ("h055", "third", "forward", 63, "ts", 0.1217, 0.1442),
+    ("h055", "third", "forward", 63, "ts", 0.1217, 0.0939),
     ("terrys", "octave", "time_reversed", 63, "edt", 4.611, 4.258),
     ("terrys", "octave", "time_reversed", 63, "ts", 0.4747, 0.2782),
     ("terrys", "octave", "time_reversed", 125, "edt", 3.313, 3.108),
@@ -611,7 +609,7 @@ def test_a_value_the_edited_end_moved_reads_what_the_record_before_it_holds(
     before: float,
     now: float,
 ) -> None:
-    """The 143 values of 32 records that move by more than one JND.
+    """The 141 values of 32 records that move by more than one JND.
 
     - 64 Ts of St. Margaret's Church, in the one-third octaves of 50 Hz to
       100 Hz and the 63 Hz octave, 0.092 s to 0.260 s read with the level
@@ -631,9 +629,10 @@ def test_a_value_the_edited_end_moved_reads_what_the_record_before_it_holds(
       the thirds of 50 Hz to 100 Hz, which meet no noise and end where the
       record is read to: the octave reads 0.595 s where it read 0.682 s over
       the fade, and the trimmed file reads 0.594 s;
-    - three Ts of the hallway of the MIT IR Survey: 0.129 s and 0.130 s in
-      its 63 Hz octave, 0.164 s and 0.156 s now, 0.159 s in the file trimmed
-      there, and the 63 Hz third forward.
+    - the Ts of the 63 Hz one-third octave of the hallway of the MIT IR
+      Survey, forward: 0.122 s, 0.094 s now, 0.098 s in the file trimmed
+      there. Its 63 Hz octave moves back
+      (:func:`test_a_hallway_octave_that_decays_little_reads_no_tail`).
     """
     result = _band_set(name, band_set, decay_filtering)
     frequencies = np.asarray(result.frequencies)
@@ -647,3 +646,24 @@ def test_a_value_the_edited_end_moved_reads_what_the_record_before_it_holds(
         jnd = {"c50": 1.0, "c80": 1.0, "d50": 0.05, "ts": 0.010}[quantity]
         assert abs(value - before) > jnd
     assert value == pytest.approx(now, abs=_MOVED_TOLERANCE[quantity])
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_a_hallway_octave_that_decays_little_reads_no_tail(
+    decay_filtering: str,
+) -> None:
+    """The 63 Hz octave of the hallway reads Ts from its samples, as trimmed.
+
+    Read to the end its fall leaves, 0.766 s after its direct sound, the
+    octave's early curve is truncated less than 15 dB under its energy, so
+    its Ts is read from its samples with no tail added: 0.123 s in both
+    filterings, as the file trimmed there reads it (0.123 s). With the tail
+    it read 0.164 s and 0.156 s, and 0.159 s and 0.156 s trimmed; on the
+    last tenth, before the record was read to that end, it read 0.129 s and
+    0.130 s.
+    """
+    samples, fs = _record("h055")
+    result, advisories = _read(samples, fs, OCTAVES, decay_filtering)
+    assert _edited_at(advisories) == pytest.approx(0.766, abs=0.001)
+    assert any("no tail is added" in item for item in advisories)
+    assert result.ts[0] == pytest.approx(0.1234, abs=2e-4)

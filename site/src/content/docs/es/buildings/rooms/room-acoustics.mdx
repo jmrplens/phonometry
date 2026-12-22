@@ -1637,7 +1637,16 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   de 30 dB antes de su suelo de ruido o del final del registro deja más parte
   de esa integral a una cola extrapolada de la que el cociente soporta. El
   aviso nombra la más baja de esas bandas, y un `truncation_level` por encima
-  de −30 dB las señala todas; no hay número que rescatar.
+  de −30 dB las señala todas; no hay número que rescatar. Por debajo de 15 dB
+  no se añade cola alguna: una recta por menos de eso, desde 5 dB bajo el
+  máximo, es demasiado corta para sostener una cola que lleve una décima
+  parte o más de la energía, y C, D y $T_\mathrm{S}$ se leen de las muestras
+  hasta el suelo de ruido o el final del registro, como 5.3.3 lee un
+  decaimiento hasta su punto $t_1$. Un decaimiento de 1 s cortado 0,3 s
+  después de su sonido directo cae 8 dB en la octava de 1 kHz: con la cola
+  daba $C_{80}$ 1,26 dB y $T_\mathrm{S}$ 138 ms frente a los 3,28 dB y 71 ms
+  del registro entero, y sin ella da 3,49 dB y 66 ms. El aviso dice cuál de
+  los dos tuvo cada banda.
 - **El EDT en bandas estrechas.** Los primeros 10 dB de un decaimiento han
   pasado antes de que un filtro estrecho tenga mucho que decir de ellos. En
   registros sueltos de ruido que decae con $T$ = 1 s (60 registros, 70 dB de

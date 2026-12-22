@@ -302,6 +302,21 @@ _EDT_LOWER_DB = -10.0
 #: the median where a line of 0.5 dB to 15 dB left it 1 ms to 28 ms off.
 _MIN_LINE_FALL_DB = 0.5
 
+#: A band whose early curve is truncated less than this many decibels under
+#: its energy (:attr:`EarlyCurve.truncation_level` above minus this) has C50,
+#: C80, D50 and Ts read without the tail C of ISO 3382-1:2009, 5.3.3,
+#: Equation (3): from its samples up to t1, or to the end of the record, the
+#: noise taken off as before. The line starts
+#: :data:`_LINE_START_BELOW_PEAK_DB` under the smoothed peak and 5.3.3 reads
+#: the rate of C over the :data:`_LATE_RATE_SPAN_DB` above t1, so a band cut
+#: sooner holds too little to read the two apart, and the tail extrapolated
+#: from them outweighs what was measured. The 1 kHz octave of a 1 s decay cut
+#: 0.3 s after its direct sound, 8 dB down, read C80 1.26 dB and Ts 138 ms
+#: with the tail, for the 3.28 dB and 71 ms of the whole record, and reads
+#: 3.49 dB and 66 ms without it. Decay times and the early decay time keep
+#: the tail.
+_TAIL_READ_BELOW_DB = _LINE_START_BELOW_PEAK_DB + _LATE_RATE_SPAN_DB
+
 
 @dataclass(frozen=True)
 class Onset:
@@ -4618,6 +4633,7 @@ def early_curve(
     integration: Integration,
     *,
     centre: NDArray[np.float64] | None,
+    tail: bool = True,
 ) -> EarlyCurve:
     """Decay curve of a band windowed before filtering, with its tail (A.3.5).
 
@@ -4650,6 +4666,8 @@ def early_curve(
         (:func:`centre_increments`), integrated between the same two samples,
         with the same noise taken off and the same tail added; ``None`` where
         no centre time is read, which leaves it NaN.
+    :param tail: Whether the tail C is added. Without it the curve ends at
+        the same sample, nothing added past it (:data:`_TAIL_READ_BELOW_DB`).
     :return: The curve from the start of the integrals to its truncation.
     """
     n = increments.size
@@ -4664,7 +4682,7 @@ def early_curve(
         if integration.tail_energy > 0.0:
             tail_power = integration.line_power * math.exp(-alpha * (n - crossing) / fs)
     tail_energy = tail_moment = 0.0
-    if tail_power > 0.0 and integration.tail_energy > 0.0:
+    if tail and tail_power > 0.0 and integration.tail_energy > 0.0:
         tail_energy = tail_power / alpha
         tail_moment = tail_power * (
             (stop - onset.index) / (fs * alpha) + 1.0 / alpha**2
@@ -5338,6 +5356,11 @@ def analyse_band(
             centre[: setup.ends],
             integration,
             recorded=recorded,
+            # A band read to a stop its reference sets with no noise met has
+            # its line drawn down to the stop (integrate): its tail continues
+            # the whole decay it holds, and is kept.
+            shallow=reading.kind == "decay"
+            and not (record.source is not None and not integration.seen),
         )
         floor = _early_floor(curve, integration, record, reading, later)
         curve = replace(curve, floor=floor)
@@ -5617,8 +5640,13 @@ def _early_curves(
     integration: Integration,
     *,
     recorded: bool,
+    shallow: bool,
 ) -> tuple[EarlyCurve, EarlyCurve]:
     """The early curve the early decay time reads, and the one the energies read.
+
+    Where ``shallow``, a band whose early curve is truncated less than
+    :data:`_TAIL_READ_BELOW_DB` under its energy has its energies read from
+    the same curve without its tail.
 
     :param record: The record and the band.
     :param increments: The increments of the early curve.
@@ -5627,6 +5655,10 @@ def _early_curves(
     :param integration: The backward integral of the band.
     :param recorded: Whether its energies are those of the samples it holds
         (:attr:`BandDecay.recorded`).
+    :param shallow: Whether such a tail is left out: in a band of a record
+        that holds one decay (:attr:`Verdict.kind`), whose line was fitted
+        10 dB over a noise it met or over the level of the last tenth of the
+        record, and not drawn down to a stop short of it (:func:`integrate`).
     """
     fs, onset = record.fs, record.onset
     curve = early_curve(increments, fs, onset, integration, centre=centre)
@@ -5634,6 +5666,11 @@ def _early_curves(
         curve = _whole_early_curve(curve, record.centred, fs, record.bank, record.index)
         return curve, curve
     if not recorded:
+        if shallow and settled(curve.truncation_level) > -_TAIL_READ_BELOW_DB:
+            # Under 15 dB of decay the tail would outweigh what was measured.
+            return curve, early_curve(
+                increments, fs, onset, integration, centre=centre, tail=False
+            )
         return curve, curve
     energies = _recorded_curve(increments, fs, onset, centre=centre)
     if integration.seen:

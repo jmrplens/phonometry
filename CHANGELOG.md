@@ -75,6 +75,11 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   under read T30 2.74 s at 4 kHz and 3.44 s at 8 kHz, flagged valid, and now
   reads every octave from 125 Hz to 8 kHz within 1.5 %. The array, a slice or
   a file read as before.
+- C50, C80, D50 and Ts of a band that decays less than 15 dB before its noise
+  floor or the end of the record: read from its samples, with no tail added.
+  The 1 kHz octave of a 1 s decay cut 0.3 s after its direct sound read C80
+  1.44 dB and Ts 131 ms in 4.1.0, for the 3.26 dB and 72 ms of the whole
+  record, and reads 3.49 dB and 66 ms, for 3.28 dB and 71 ms.
 
 ### Highlights
 
@@ -1127,6 +1132,22 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   stored on integers whose background noise lies under half a step rounds
   most of its last tenth to zero as well; the one-step scatter left there
   is read as its noise, which is subtracted and truncated at as before.
+- **A band that decays less than 15 dB reads its energy ratios from its
+  samples.** ISO 3382-1:2009, 5.3.3, Equation (3), continues a decay cut at
+  its noise by the line fitted to it, and a band that falls less than 30 dB
+  before its noise floor or the end of the record already had C50, C80, D50
+  and Ts flagged as resting on that tail. Under 15 dB the line runs from 5 dB
+  under the peak through less than 10 dB of decay, too short to carry a tail
+  that holds a tenth or more of the energy, and the tail sent C80 low and Ts
+  long by more than their just noticeable differences of Table A.1: the
+  1 kHz octave of a 1 s decay cut 0.3 s after its direct sound read C80
+  1.26 dB and Ts 138 ms for the 3.28 dB and 71 ms of the whole record. Such a
+  band now reads C50, C80, D50 and Ts from its samples up to its noise floor
+  or the end of the record, as 5.3.3 reads a decay up to its point t1, and
+  reads 3.49 dB and 66 ms; EDT, T20 and T30 keep the line, and the
+  `RoomAcousticsWarning` that names the band says no tail was added. A band
+  read to a stop short of its record, its line drawn down to the stop, keeps
+  its tail.
 - **`late_lateral_sound_level` truncates its integral at the noise floor.**
   The late lateral energy was integrated to the end of the record, so the
   level grew with the length of the recording. It is truncated where the

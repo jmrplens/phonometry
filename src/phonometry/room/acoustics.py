@@ -1674,7 +1674,7 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
     :return: ``(edt, t20, t30, c50, c80, d50, ts, dynamic_range,
         truncation_level, bandwidth, early_decay_span, nonlinearity_t20,
         nonlinearity_t30, early_truncation_level, recorded, noise_used,
-        floor_noise, unfitted)``.
+        floor_noise, unfitted, untailed)``.
         ``early_truncation_level`` is ``-inf`` where the early curve carries
         no extrapolated tail, as a band integrated whole never does: its C,
         D and Ts are those of the record. A band read to a stop short of the
@@ -1690,6 +1690,9 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         ends in a sound of its own and had nothing taken off, the noise power
         its later floor still takes off the later sounds, and 0 otherwise
         (:attr:`phonometry.room._decay.Integration.floor_noise`).
+        ``untailed`` is 1 where C, D and Ts were read without the tail the
+        early curve holds, as under 15 dB of decay
+        (:data:`phonometry.room._decay._TAIL_READ_BELOW_DB`), and 0 otherwise.
     """
     analysis = record.analyse(index)
     integration = analysis.integration
@@ -1731,6 +1734,11 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         and not math.isfinite(integration.decay_constant)
         and math.isfinite(integration.dynamic_range)
     )
+    untailed = (
+        not analysis.recorded
+        and math.isfinite(early_level)
+        and math.isinf(energies.truncation_level)
+    )
     if unfitted:
         early_level = -integration.dynamic_range
     return (
@@ -1752,6 +1760,7 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         integration.noise_used,
         integration.floor_noise,
         float(unfitted),
+        float(untailed),
     )
 
 
@@ -1809,6 +1818,13 @@ def room_parameters(
     30 dB under the whole energy. Any other band has C50, C80, D50 and Ts of
     the samples it holds, nothing taken out and nothing added; T20 and T30
     keep the truncation, and EDT the tail of a band that met no level.
+
+    A band of a record that holds one decay and falls less than 15 dB
+    before its noise or the end of the record has C50, C80, D50 and Ts read
+    from its samples up to there, with no tail added: the line of 5.3.3
+    starts 5 dB under the smoothed peak and the rate of its tail is read
+    over the 10 dB above t1, too little to extrapolate a decay from. EDT,
+    T20 and T30 keep the line.
 
     A response that ends in separate arrivals, a direct sound and
     reflections with digital silence between them as one computed from image
@@ -2055,7 +2071,8 @@ def room_parameters(
         searched for and the maximum of the response is less than 35 dB above
         the noise before it; when a band cannot resolve its T20 or T30
         (ISO 3382-2:2008, 7.3); when a band decays less than 30 dB before
-        its noise, so that C, D and Ts rest on an extrapolated tail; when no
+        its noise, so that C, D and Ts rest on an extrapolated tail, or,
+        under 15 dB, are read from its samples with no tail added; when no
         decay can be told from the background noise of a band, so that
         nothing is truncated or added there and EDT, C, D and Ts hold the
         noise of the whole record, or so that its noise was taken from every
@@ -2082,7 +2099,8 @@ def room_parameters(
         columns = [np.array(values[:, k]) for k in range(values.shape[1])]
         edt, t20, t30, c50, c80, d50, ts, dynamic_range = columns[:8]
         truncation_level, bandwidth, span, xi_t20, xi_t30 = columns[8:13]
-        early_level, recorded, noise_used, floor_noise, unfitted = columns[13:]
+        early_level, recorded, noise_used, floor_noise, unfitted = columns[13:18]
+        untailed = columns[18]
         with np.errstate(invalid="ignore"):
             curvature = 100.0 * (t30 / t20 - 1.0)
         result = RoomAcousticsResult(
@@ -2124,6 +2142,12 @@ def room_parameters(
                     "the end of what the recording holds of it, with no decay "
                     "line to continue past there, so C, D and Ts leave out all "
                     "it holds after that point"
+                )
+            elif untailed[index] > 0.0:
+                cause = (
+                    "its noise floor or the end of the record, too little to "
+                    "continue it by: under 15 dB of decay no tail is added, and "
+                    "C, D and Ts are read from the samples up to that point"
                 )
             warn_caller(
                 f"The {record.label(index)} decays {-early_level[index]:.0f} dB "

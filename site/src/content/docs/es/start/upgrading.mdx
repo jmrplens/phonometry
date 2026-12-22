@@ -3483,10 +3483,16 @@ lo enseña con números.
 
 Una banda que cae menos de 15 dB antes de su suelo de ruido o del final del
 registro lleva una recta demasiado corta para continuar con ella su
-decaimiento, y en la 4.2 lee sus cocientes de energía de sus muestras. La
-[guía de acústica de salas](/es/buildings/rooms/room-acoustics/#lo-que-el-analisis-no-arregla)
+decaimiento, y una banda que no muestra recta de decaimiento contiene el ruido
+del registro entero salvo que el registro muestre que yace en ese ruido. En
+la 4.2 la primera lee sus cocientes de energía de sus muestras, a la segunda se
+le resta el ruido donde el registro lo muestra, y una banda que el registro
+no puede distinguir de su ruido se nombra con lo que su ruido haría. La
+[guía de acústica de salas](/es/buildings/rooms/room-acoustics/#cuanto-rango-de-decaimiento-permite-el-suelo-de-ruido)
 lo muestra con números.
 
 | Qué se movió | 4.1.0 | 4.2 |
 | --- | --- | --- |
 | `room.room_parameters(ir, fs)`: C50, C80, D50 y Ts de una banda que decae menos de 15 dB antes de su suelo de ruido o del final del registro | leídos sobre una cola continuada desde ese decaimiento: la octava de 1 kHz de un decaimiento de 1 s cortado 0,3 s después de su sonido directo, C80 1,44 dB y Ts 131 ms frente a 3,26 dB y 72 ms | leídos de sus muestras hasta ahí, sin añadir cola: 3,49 dB y 66 ms, frente a 3,28 dB y 71 ms; el aviso lo dice |
+| lo mismo, una banda sin recta de decaimiento cuyo registro muestra que yace en su ruido | con el ruido del registro entero: con ruido blanco 30 dB bajo el máximo de la Nikolauskapelle, la octava de 4 kHz daba C80 −12,8 dB, D50 0,043 y Ts 4,72 s | leídos hasta donde alcanza su ruido, menos su potencia: 6,04 dB, 0,709 y 42 ms, frente a 4,25 dB, 0,650 y 67 ms sin el ruido; el aviso lo dice |
+| lo mismo, una banda sin recta de decaimiento en un registro que no contiene nada antes de su sonido directo | no se decía nada | un `RoomAcousticsWarning` que dice cuánto se movería C80 si el nivel en que acaba la banda fuera ruido de fondo; no se resta nada |

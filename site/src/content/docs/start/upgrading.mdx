@@ -3379,11 +3379,17 @@ shows it with numbers.
 ## After 4.0: bands with little decay, or none, in 4.2
 
 A band that falls less than 15 dB before its noise floor or the end of the
-record carries too short a line to continue its decay by, and in 4.2 reads
-its energy ratios from its samples. The
-[room acoustics guide](/buildings/rooms/room-acoustics/#what-the-analysis-does-not-fix)
-shows it with numbers.
+record carries too short a line to continue its decay by, and a band that
+shows no decay line holds the noise of the whole record unless the record
+shows it lies in that noise. In 4.2 the first reads its energy ratios from
+its samples, the second has its noise taken out where the record shows it,
+and a band that the record cannot tell from its noise is named with what its
+noise would do. The
+[room acoustics guide](/buildings/rooms/room-acoustics/#how-much-decay-range-the-noise-floor-allows)
+shows them with numbers.
 
 | What moved | 4.1.0 | 4.2 |
 | --- | --- | --- |
 | `room.room_parameters(ir, fs)`: C50, C80, D50 and Ts of a band that decays less than 15 dB before its noise floor or the end of the record | read on a tail continued from that decay: the 1 kHz octave of a 1 s decay cut 0.3 s after its direct sound, C80 1.44 dB and Ts 131 ms for 3.26 dB and 72 ms | read from its samples up to there, with no tail added: 3.49 dB and 66 ms, for 3.28 dB and 71 ms; the warning says so |
+| the same, a band with no decay line whose record shows it lies in its noise | the noise of the whole record in: with white noise 30 dB under the peak of the Nikolauskapelle, the 4 kHz octave read C80 -12.8 dB, D50 0.043 and Ts 4.72 s | read up to where it meets its noise, less its power: 6.04 dB, 0.709 and 42 ms, for 4.25 dB, 0.650 and 67 ms without the noise; the warning says so |
+| the same, a band with no decay line in a record that holds nothing before its direct sound | nothing said | a `RoomAcousticsWarning` that says how far C80 would move were the level the band ends at background noise; nothing taken off |

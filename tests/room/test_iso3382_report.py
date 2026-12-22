@@ -380,9 +380,13 @@ def test_no_evaluable_band_withholds_the_verdict(tmp_path: Path) -> None:
     pytest.importorskip("matplotlib")
     noise = np.random.default_rng(20268).normal(size=_FS)
     # Noise that does not decay has no direct sound to find either, and holds
-    # a steady sound that stops; the analysis says both.
+    # a steady sound that stops; the analysis says both, and what its level
+    # would do to C80 were it background noise.
     with (
         pytest.warns(room.RoomAcousticsWarning, match="holds no decay"),
+        pytest.warns(
+            room.RoomAcousticsWarning, match="holds nothing before its direct sound"
+        ),
         pytest.warns(
             room.RoomAcousticsWarning,
             match=r"start of the direct sound could not be told from the background",

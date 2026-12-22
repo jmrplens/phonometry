@@ -104,6 +104,7 @@ from .._internal.validation import (
 )
 from .._internal.warnings import PhonometryWarning, advisories_held, warn_caller
 from . import _decay
+from . import auditorium as _auditorium
 from ._impulse_response import ImpulseResponseResult
 from ._shared import BandBank, given_onset, holds_a_band, validate_ir
 
@@ -1175,33 +1176,63 @@ class _Record:
         dynamic_range: NDArray[np.float64],
         noise_used: NDArray[np.float64],
         floor_noise: NDArray[np.float64],
+        *,
+        buried: NDArray[np.float64],
+        bound: NDArray[np.float64],
     ) -> None:
-        """The lowest band of a noisy record that shows no decay to fit.
+        """The lowest bands of a noisy record that show no decay to fit.
 
         Where no decay line is fitted nothing is truncated, subtracted or
         compensated, which is right for a response that is all there (a
         direct sound and a few reflections) and wrong for a band that does
         not rise far enough over a background that runs through the record:
-        its integrals then hold the noise of all of it. The record says which
-        of the two it is by where it ends: at the level of the noise before
-        its direct sound, or above it. A record whose broadband response
-        holds no decay to read has its noise taken from every sample of the
-        band instead (``noise_used``), and the message says so. A band of
-        such a record that ends in a sound of its own, more than
+        its integrals then hold the noise of all of it. A band the record
+        shows to lie in its noise (``buried``,
+        :func:`phonometry.room._decay._lies_in_its_noise`) has its energies
+        read up to where it meets that noise, less its power, and the
+        message names the lowest one. The lowest band with no line that is not
+        shown to is named apart, whichever of the two lies lower: what was done
+        to one is not what was done to the other. Of that band the record says
+        which of the two it is by where it ends: at the level of the noise before its direct sound, or
+        above it. A record whose broadband response holds no decay to read
+        has its noise taken from every sample of the band instead
+        (``noise_used``), and the message says so. A band of such a record
+        that ends in a sound of its own, more than
         :data:`~phonometry.room._decay._BACKGROUND_OVER_TAIL_DB` over what it
         holds before the direct sound, has nothing taken off
         (``floor_noise``, the noise power its later floor still takes off the
         later sounds, is positive there), and the message says that instead.
+        A record that holds nothing before its direct sound cannot say: the
+        lowest band where the level it ends at, were it background noise,
+        would move C80 by more than its just noticeable difference
+        (``bound``, in dB; ``inf`` where nothing of the band would stand
+        over it) is named, and nothing more is done.
         """
-        buried = np.flatnonzero(
-            np.isposinf(truncation_level) & np.isfinite(dynamic_range)
-        )
-        if not buried.size:
+        lineless = np.isposinf(truncation_level) & np.isfinite(dynamic_range)
+        if not np.any(lineless):
             return
-        if not _decay.ends_in_its_background(self.part, self.fs, self.onset):
+        lying = np.flatnonzero(lineless & (buried > 0.0))
+        if lying.size:
+            index = int(lying[0])
+            warn_caller(
+                "No decay could be told from the background noise in the "
+                f"{self.label(index)}, whose maximum stands "
+                f"{dynamic_range[index]:.0f} dB above the level the "
+                "record ends at, a level its second half keeps within 1 dB. C, "
+                "D and Ts are read up to where the band meets that noise, less "
+                "its power and with nothing added: they rest on the estimate of "
+                "that noise, C and D can be a decibel or more off, and Ts reads "
+                "low.",
+                RoomAcousticsWarning,
+            )
+        lineless &= ~(buried > 0.0)
+        if not np.any(lineless):
             return
-        index = int(buried[0])
+        index = int(np.flatnonzero(lineless)[0])
         label, above = self.label(index), f"{dynamic_range[index]:.0f}"
+        if not _decay.ends_in_its_background(self.part, self.fs, self.onset):
+            self._warn_unknown_background(lineless, dynamic_range, bound)
+            return
         if floor_noise[index] > 0.0:
             warn_caller(
                 f"No decay could be told in the {label}, whose maximum stands "
@@ -1226,6 +1257,40 @@ class _Record:
             f"No decay could be told from the background noise in the "
             f"{label}, whose maximum stands {above} dB above the level the "
             f"record ends at. {held}",
+            RoomAcousticsWarning,
+        )
+
+    def _warn_unknown_background(
+        self,
+        lineless: NDArray[np.bool_],
+        dynamic_range: NDArray[np.float64],
+        bound: NDArray[np.float64],
+    ) -> None:
+        """A band with no decay line in a record that holds nothing before its sound.
+
+        Named only where the level the band ends at, were it background
+        noise, would move C80 by more than the just noticeable difference of
+        ISO 3382-1:2009, Table A.1 (``bound``); a record with background
+        before its sound that ends above it says that level is no noise.
+        """
+        if _decay.holds_background_before(self.part, self.fs, self.onset):
+            return
+        jnd = cast("float", _auditorium.TABLE_A1["C80"].just_noticeable_difference)
+        flagged = np.flatnonzero(lineless & (settled(np.abs(bound)) > jnd))
+        if not flagged.size:
+            return
+        index = int(flagged[0])
+        off = (
+            "nothing of the band stands over it"
+            if np.isinf(bound[index])
+            else f"C80 there is {abs(bound[index]):.0f} dB off"
+        )
+        warn_caller(
+            f"No decay could be told in the {self.label(index)}, whose maximum "
+            f"stands {dynamic_range[index]:.0f} dB above the level the record "
+            "ends at, and the record holds nothing before its direct sound to "
+            f"tell whether that level is background noise. If it is, {off}; "
+            "nothing was truncated or compensated.",
             RoomAcousticsWarning,
         )
 
@@ -1654,6 +1719,50 @@ def _early_energies(
     return pairs
 
 
+def _background_bound(
+    record: _Record,
+    analysis: _decay.BandDecay,
+    energies: _decay.EarlyCurve,
+    pair: tuple[float, float],
+) -> float:
+    """How far C80 of a band with no decay line moves were its end its noise, in dB.
+
+    Asked of a band that shows no decay line and is not read as lying in its
+    noise (:attr:`phonometry.room._decay.BandDecay.buried`): nothing was
+    taken off it. Were the power of its last tenth background noise, the
+    early part of C80 would hold that power over its window and the late
+    part over the rest of the record, and taking them off would move C80 by
+    the value returned.
+
+    :param record: The record.
+    :param analysis: The analysis of the band.
+    :param energies: The curve its energies were read from.
+    :param pair: Its early and late energy at 80 ms.
+    :return: The shift; ``inf`` where taking that power off would leave
+        nothing of the band in either part, NaN for any other band and
+        where C80 is not read.
+    """
+    integration = analysis.integration
+    if (
+        analysis.buried
+        or analysis.recorded
+        or integration.whole
+        or not np.isposinf(integration.truncation_level)
+        or not integration.noise > 0.0
+    ):
+        return math.nan
+    early, late = pair
+    if not (early > 0.0 and late > 0.0):
+        return math.nan
+    limit = record.onset.index + round(_EARLY_LIMITS_S[1] * record.fs)
+    noise = integration.noise / record.fs
+    early_left = early - noise * (limit - record.onset.start)
+    late_left = late - noise * (energies.stop - limit)
+    if not (early_left > 0.0 and late_left > 0.0):
+        return math.inf
+    return 10.0 * math.log10(early_left / late_left * late / early)
+
+
 def _clarity(early: float, late: float) -> float:
     """Early-to-late index in dB (Equation (A.10)); NaN unless both are positive."""
     if early > 0.0 and late > 0.0:
@@ -1674,7 +1783,7 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
     :return: ``(edt, t20, t30, c50, c80, d50, ts, dynamic_range,
         truncation_level, bandwidth, early_decay_span, nonlinearity_t20,
         nonlinearity_t30, early_truncation_level, recorded, noise_used,
-        floor_noise, unfitted, untailed)``.
+        floor_noise, unfitted, untailed, buried, bound)``.
         ``early_truncation_level`` is ``-inf`` where the early curve carries
         no extrapolated tail, as a band integrated whole never does: its C,
         D and Ts are those of the record. A band read to a stop short of the
@@ -1693,6 +1802,9 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         ``untailed`` is 1 where C, D and Ts were read without the tail the
         early curve holds, as under 15 dB of decay
         (:data:`phonometry.room._decay._TAIL_READ_BELOW_DB`), and 0 otherwise.
+        ``buried`` is 1 where the band is read as lying in its noise
+        (:attr:`phonometry.room._decay.BandDecay.buried`), and 0 otherwise.
+        ``bound`` is what :func:`_background_bound` gives.
     """
     analysis = record.analyse(index)
     integration = analysis.integration
@@ -1734,6 +1846,7 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         and not math.isfinite(integration.decay_constant)
         and math.isfinite(integration.dynamic_range)
     )
+    bound = _background_bound(record, analysis, energies, (early_80, late_80))
     untailed = (
         not analysis.recorded
         and math.isfinite(early_level)
@@ -1761,6 +1874,8 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         integration.floor_noise,
         float(unfitted),
         float(untailed),
+        float(analysis.buried),
+        bound,
     )
 
 
@@ -1825,6 +1940,18 @@ def room_parameters(
     starts 5 dB under the smoothed peak and the rate of its tail is read
     over the 10 dB above t1, too little to extrapolate a decay from. EDT,
     T20 and T30 keep the line.
+
+    A band that shows no decay line holds the noise of the whole record in
+    its integrals. Where its record shows that it lies in that noise, C50,
+    C80, D50 and Ts are read up to where it meets the noise, less its power,
+    with nothing added: it meets the level the record ends at within the
+    first half of what is read of it; what it holds after that, less the
+    power of that level, would change its energy by less than 1 dB, the just
+    noticeable difference of C80 (Table A.1); its second half keeps that
+    level within the same 1 dB; and its maximum stands 15 dB or more over
+    it. A record that holds background before its
+    direct sound must end in it as well. Any other such band keeps the noise
+    of the whole record.
 
     A response that ends in separate arrivals, a direct sound and
     reflections with digital silence between them as one computed from image
@@ -2075,8 +2202,13 @@ def room_parameters(
         under 15 dB, are read from its samples with no tail added; when no
         decay can be told from the background noise of a band, so that
         nothing is truncated or added there and EDT, C, D and Ts hold the
-        noise of the whole record, or so that its noise was taken from every
-        sample; when the response holds no decay to read, with the cause;
+        noise of the whole record, so that its noise was taken from every
+        sample, or so that C, D and Ts are read up to where the band meets
+        the noise its record shows it lies in, this last said apart of the
+        lowest band read so; when a band shows no decay
+        line in a record that holds nothing before its direct sound, and the
+        level it ends at would move C80 by more than 1 dB were it background
+        noise; when the response holds no decay to read, with the cause;
         when a band's own T20 or T30 range holds a steady sound that stops;
         when the record ends under the background its decay met, faded out
         or gated, with where every band is read to end (ISO 3382-1:2009,
@@ -2100,7 +2232,7 @@ def room_parameters(
         edt, t20, t30, c50, c80, d50, ts, dynamic_range = columns[:8]
         truncation_level, bandwidth, span, xi_t20, xi_t30 = columns[8:13]
         early_level, recorded, noise_used, floor_noise, unfitted = columns[13:18]
-        untailed = columns[18]
+        untailed, buried, bound = columns[18:]
         with np.errstate(invalid="ignore"):
             curvature = 100.0 * (t30 / t20 - 1.0)
         result = RoomAcousticsResult(
@@ -2156,7 +2288,14 @@ def room_parameters(
                 "this library holds C, D and Ts to the same.",
                 RoomAcousticsWarning,
             )
-        record.warn_no_decay(truncation_level, dynamic_range, noise_used, floor_noise)
+        record.warn_no_decay(
+            truncation_level,
+            dynamic_range,
+            noise_used,
+            floor_noise,
+            buried=buried,
+            bound=bound,
+        )
         record.warn_no_decay_held(thin.tolist())
         read = result.t20_valid & result.t30_valid
         if record.bank is not None:

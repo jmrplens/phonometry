@@ -81,7 +81,13 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
     # A sound 0.453 s after the direct sound, after the bands from 125 Hz to
     # 315 Hz have met their background (tests/room/test_rir_decay_to_t1.py).
     "Audio/h039_Classroom_5txts.wav": (oracle_data.RIR_MIT, (_AGAIN, _SHORT)),
-    "Audio/h057_Outside_SuburbanDriveway_3txts.wav": (oracle_data.RIR_MIT, (_SHORT,)),
+    # It starts at its direct sound, so the level its 100 Hz band ends at
+    # cannot be told from a background; were it one, nothing of the band
+    # would stand over it, and the result says so.
+    "Audio/h057_Outside_SuburbanDriveway_3txts.wav": (
+        oracle_data.RIR_MIT,
+        (_OWN_SOUND, _SHORT),
+    ),
     "Audio/h108_MITCampus_ComputerRoom_1txts.wav": (oracle_data.RIR_MIT, (_SHORT,)),
     "Audio/h136_SamdwichShop_1txts.wav": (oracle_data.RIR_MIT, ()),
     # A sound 1.45 s after the direct sound, once the decay has met its

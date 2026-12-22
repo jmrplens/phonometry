@@ -659,6 +659,12 @@ _COVERED_RECORD = (
     "reading does not hold; it chooses which advisory names a band set that "
     "reads no decay time, and no result reports it"
 )
+_BURIED_RECORD = (
+    "whether a band with no decay line lies in its noise, read from the "
+    "increments of its early curve and the samples before its direct sound, "
+    "which the analysis does not hold; it chooses which energies the band "
+    "gives and which advisory names it, and no result reports it"
+)
 _RECORD = "one row of a generic requirement record, beside the limit it is judged by"
 _DERIVED_ROW = (
     "a row a verdict's read-only property builds from the verdict's own fields "
@@ -787,6 +793,7 @@ _STATED_FLAGS = {
     "phonometry.noise_control.enclosure_insulation.MethodEntry."
     "survey_grade_excluded": _ROW,
     "phonometry.noise_control.silencer_in_situ.InstallationCase.source_area_rule": _ROW,
+    "phonometry.room._decay.BandDecay.buried": _BURIED_RECORD,
     "phonometry.room._decay.BandDecay.recorded": _WINDOWED_RECORD,
     "phonometry.room._decay.Integration.whole": _SILENT_RECORD,
     "phonometry.room._decay.Reading.judged": _COVERED_RECORD,

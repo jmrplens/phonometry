@@ -293,9 +293,14 @@ def test_clean_ir_flags_all_valid() -> None:
 
 def test_short_ir_yields_nan_and_invalid() -> None:
     # 0.3 s of a T = 2 s decay only covers ~9 dB: T30 (needs -35 dB) is
-    # not evaluable.
+    # not evaluable. The record starts at its direct sound and ends 9 dB
+    # under it, so nothing tells whether that end is background noise; were
+    # it, C80 would be 2 dB off, which the result says.
     ir = exponential_ir(2.0, 0.3)
-    res = room.room_parameters(ir, FS, limits=None)
+    with pytest.warns(
+        room.RoomAcousticsWarning, match="holds nothing before its direct sound"
+    ):
+        res = room.room_parameters(ir, FS, limits=None)
     assert np.isnan(res.t30[0])
     assert not bool(res.t30_valid[0])
 
@@ -497,14 +502,18 @@ def test_constant_noise_no_decay_is_finite_and_invalid() -> None:
     at least 1e-7 dB/s is no decay line, so nothing is cut and nothing is
     added. A record that ends at the level it starts at has no direct sound
     to find either, which is reported, and its broadband curve is that of a
-    steady sound that stops, which is reported too; an overflow would be
-    raised as an error out of the block.
+    steady sound that stops, which is reported too, as is what its level
+    would do to C80 were it background noise; an overflow would be raised as
+    an error out of the block.
     """
     rng = np.random.default_rng(0)
     ir = rng.standard_normal(FS)  # stationary noise, no decay envelope
     with (
         pytest.warns(room.RoomAcousticsWarning, match="holds no decay"),
         pytest.warns(room.RoomAcousticsWarning, match="could not be told"),
+        pytest.warns(
+            room.RoomAcousticsWarning, match="holds nothing before its direct sound"
+        ),
     ):
         res = room.room_parameters(ir, FS, limits=None)
     # No decay is measurable -> the T-parameters are NaN and flagged invalid.

@@ -80,6 +80,12 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   The 1 kHz octave of a 1 s decay cut 0.3 s after its direct sound read C80
   1.44 dB and Ts 131 ms in 4.1.0, for the 3.26 dB and 72 ms of the whole
   record, and reads 3.49 dB and 66 ms, for 3.28 dB and 71 ms.
+- C50, C80, D50 and Ts of a band that shows no decay line and whose record
+  shows it lies in its noise: read up to where it meets that noise, less its
+  power. With white noise 30 dB under the peak of a measured chapel, the 4 kHz
+  octave of two seeds in four read C80 -12.8 dB and -13.1 dB and Ts 4.72 s
+  in 4.1.0, and reads 6.04 dB and 5.24 dB and 42 ms, for 4.25 dB and 67 ms
+  without the noise.
 
 ### Highlights
 
@@ -1148,6 +1154,31 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   `RoomAcousticsWarning` that names the band says no tail was added. A band
   read to a stop short of its record, its line drawn down to the stop, keeps
   its tail.
+- **A band buried in its noise has the noise taken out where the record shows
+  it.** A band that stands too little over its noise to fit a decay line was
+  integrated whole, the noise of all the record in, which is right for a band
+  whose record ends in its own decay and wrong for one that lies in its noise.
+  `room_parameters` now reads a band with no line as lying in its noise where
+  its record shows it, by four premises, two of them held to the 1 dB just
+  noticeable difference of C80: it meets the level the record ends at within
+  the first half of what is read of it; what it holds after that meeting, less
+  the power of that level, would change its energy by less than 1 dB; its
+  second half keeps that level within 1 dB at two standard errors, falling or
+  rising; and its maximum stands 15 dB or more over it. A record that holds its
+  background before the direct sound must end in it as well. C50, C80, D50 and
+  Ts are then read up to where the band meets its noise, less its power, with
+  nothing added, and a warning says so of the lowest such band, apart from the
+  one that names the lowest other band with no line. With white noise 30 dB
+  under the peak of the Nikolauskapelle, the 4 kHz octave of two seeds in four
+  read C80 -12.8 dB and -13.1 dB, D50 0.043 and 0.041 and Ts 4.72 s in 4.1.0,
+  and reads 6.04 dB and 5.24 dB, 0.709 and 0.719, and 42 ms, for 4.25 dB, 0.650
+  and 67 ms without the noise; the other two keep their values. A record that
+  holds nothing before its direct sound cannot tell the level its band ends at
+  from a background: nothing is taken off there, and a `RoomAcousticsWarning`
+  names the lowest band with no line where that level, were it noise, would
+  move C80 by more than 1 dB, and by how much. With noise 7 dB under the start
+  of a 1 s decay, the four lowest octaves of such a record read C80 some 13 dB
+  low and said nothing, and now the 125 Hz one is named.
 - **`late_lateral_sound_level` truncates its integral at the noise floor.**
   The late lateral energy was integrated to the end of the record, so the
   level grew with the length of the recording. It is truncated where the

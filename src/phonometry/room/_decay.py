@@ -148,12 +148,12 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, replace
-from typing import TYPE_CHECKING, Literal, Self
+from typing import TYPE_CHECKING, Literal, Self, cast
 
 import numpy as np
 from scipy import fft, optimize, signal
 
-from .._internal.boundary import settled
+from .._internal.boundary import settled, settled_net_share
 from .._internal.validation import exactly_nonzero
 from ._shared import (
     MIN_LINE_FIT_POINTS,
@@ -317,6 +317,21 @@ _MIN_LINE_FALL_DB = 0.5
 #: the tail.
 _TAIL_READ_BELOW_DB = _LINE_START_BELOW_PEAK_DB + _LATE_RATE_SPAN_DB
 
+#: A band with no decay line lies in its noise only where it meets that noise
+#: within this share of what it holds from the start of its integrals on: a
+#: band that meets it later has too little after the meeting to show that
+#: what it ends at is a level and not the end of its own decay.
+_BURIED_MEETING_SHARE = 0.5
+
+#: Cells the second half of such a band is read in to show it keeps its
+#: level: enough for a line through their levels to have a standard error,
+#: few enough that each holds the many samples a mean power needs.
+_LEVEL_CELLS = 20
+
+#: Standard errors of the slope the fall of that line is held within, both
+#: ways: a band whose second half rises is no more level than one that falls.
+_LEVEL_STANDARD_ERRORS = 2.0
+
 
 @dataclass(frozen=True)
 class Onset:
@@ -404,6 +419,12 @@ class Integration:
         (:func:`_holds_its_own_sound`), and so had nothing taken off its
         integral, the noise power per sample that its later floor still
         takes off the later sounds (:meth:`with_floor_of`); zero otherwise.
+    :ivar meeting: For a band of one decay with no decay line, the sample at
+        which its smoothed square first meets its noise after its maximum
+        (:func:`_meets_background`), counted as ``stop`` is; ``None`` where
+        it does not, and for every other band. The band is read as lying in
+        its noise from there only where the record shows it does
+        (:func:`_lies_in_its_noise`).
     """
 
     energy: NDArray[np.float64]
@@ -424,6 +445,7 @@ class Integration:
     continued_power: float = 0.0
     continued_constant: float = math.nan
     floor_noise: float = 0.0
+    meeting: int | None = None
 
     def with_floor_of(self, held: Integration) -> Self:
         """This integral with nothing taken off, holding the floor of ``held``.
@@ -840,6 +862,22 @@ def ends_in_its_background(x: NDArray[np.float64], fs: float, onset: Onset) -> b
         return False
     tail = float(np.mean(power[-max(int(NOISE_TAIL_FRACTION * power.size), 1) :]))
     return bool(tail <= background * 10.0 ** (_BACKGROUND_OVER_TAIL_DB / 10.0))
+
+
+def holds_background_before(x: NDArray[np.float64], fs: float, onset: Onset) -> bool:
+    """Whether a record holds background noise before its direct sound to read.
+
+    The samples up to 1 ms before the onset, exact zeros left out, as
+    :func:`ends_in_its_background` reads them: at least
+    :data:`_MIN_PRE_ROLL_SAMPLES` of them.
+
+    :param x: The record, cut at its live length.
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    :return: Whether it does.
+    """
+    stop = max(onset.index - round(ONSET_GUARD_S * fs), 0)
+    return _median_power(x[:stop] * x[:stop]) is not None
 
 
 def background_offset(x: NDArray[np.float64], fs: float, onset: Onset) -> float:
@@ -3784,7 +3822,39 @@ def integrate(
         )
     if kind == "decay" and (unmet or (stopped_short and not cut.seen)):
         band, line, cut = band.drawn_to_its_stop(line, cut, integration_limit)
-    return _truncated_integration(band, line, cut, arrivals=kind == "arrivals")
+    integration = _truncated_integration(band, line, cut, arrivals=kind == "arrivals")
+    if kind == "decay" and line is None:
+        integration = replace(integration, meeting=_first_meeting(band))
+    return integration
+
+
+def _first_meeting(band: _Band) -> int | None:
+    """Sample at which a band with no decay line first meets its noise.
+
+    The first smoothed window at or under the noise after the band's
+    maximum, read through the rises :func:`_meets_background` reads through
+    once the decay of the record has met its own noise
+    (:attr:`Verdict.meeting`); the first such window where the record gives
+    no meeting. Counted at the middle of the window, on the samples of the
+    band signal.
+
+    :param band: The band.
+    :return: The sample, or ``None`` where the band never meets its noise.
+    """
+    smoothed = band.smoothed
+    if not band.noise > 0.0 or not smoothed.size:
+        return None
+    peak = int(np.argmax(smoothed))
+    if band.after is None:
+        under = np.flatnonzero(smoothed[peak:] <= band.noise)
+        if not under.size:
+            return None
+        met = int(under[0])
+    else:
+        met = _meets_background(smoothed, peak, band.window, band.noise, band.after)
+        if met >= smoothed.size - peak:
+            return None
+    return band.span.start + peak + met + band.window // 2
 
 
 def _ends_where_the_record_does(
@@ -4956,6 +5026,13 @@ class BandDecay:
         where the record ends under the background its decay met
         (:attr:`Verdict.faded`): what both curves hold ends there at the
         latest. ``None`` where the record is read whole.
+    :ivar buried: Whether the band shows no decay line and the record shows
+        that it lies in its noise from where it meets it
+        (:func:`_lies_in_its_noise`): its energies are then those of its
+        samples up to there, less the power of that noise, nothing added
+        (:func:`_buried_curve`). A buried band is not ``recorded``, and its
+        early decay time is read from ``early`` as that of any band with no
+        line.
     """
 
     bandwidth: float
@@ -4964,6 +5041,7 @@ class BandDecay:
     energies: EarlyCurve | None = None
     recorded: bool = False
     ends: int | None = None
+    buried: bool = False
 
     def times(self, fs: float, onset: Onset) -> NDArray[np.float64]:
         """Times of the backward integral from the direct sound, in seconds."""
@@ -5176,6 +5254,112 @@ def _background_before(record: _BandRecord) -> float | None:
     return energy / float(np.sum(taper * taper))
 
 
+def _shown_level(increments: NDArray[np.float64], start: int, end: int) -> float:
+    """How far the second half of a stretch can be from keeping its level, in dB.
+
+    The second half of the increments from ``start`` to ``end`` in
+    :data:`_LEVEL_CELLS` equal cells, the level of the mean of each, and a
+    least-squares line through those levels over the cell index: the fall
+    of that line over the half, up or down, plus
+    :data:`_LEVEL_STANDARD_ERRORS` times its standard error.
+
+    :param increments: The increments of the early curve of the band.
+    :param start: First sample of the stretch.
+    :param end: One past its last sample.
+    :return: The fall and its margin; ``inf`` where a cell holds no power.
+    """
+    span = end - start
+    edges = start + span * np.arange(_LEVEL_CELLS, 2 * _LEVEL_CELLS + 1) // (
+        2 * _LEVEL_CELLS
+    )
+    sums = np.add.reduceat(increments[:end], edges[:-1])
+    power = sums / np.diff(edges)
+    if not np.all(power > 0.0):
+        return math.inf
+    levels = 10.0 * np.log10(power)
+    cells = np.arange(float(_LEVEL_CELLS))
+    centred = cells - float(np.mean(cells))
+    spread = sum_of_products(centred, centred)
+    slope = sum_of_products(centred, levels) / spread
+    residual = levels - float(np.mean(levels)) - slope * centred
+    error = math.sqrt(sum_of_products(residual, residual) / (_LEVEL_CELLS - 2) / spread)
+    return (abs(slope) + _LEVEL_STANDARD_ERRORS * error) * (_LEVEL_CELLS - 1)
+
+
+def _lies_in_its_noise(
+    record: _BandRecord,
+    integration: Integration,
+    increments: NDArray[np.float64],
+) -> int | None:
+    """Where a band with no decay line lies in its noise, where the record shows it.
+
+    A band whose smoothed square stands too little over its noise to fit a
+    decay line holds that noise in every sample of its integrals, and taking
+    it off every one of them, as a band that meets its noise has it taken
+    off up to t1, is right only where the noise is what the band ends at. A
+    record cut in its decay, or one that ends near its noise, ends at a level
+    that is still the band's own decay, and taking that off loses the C80 the
+    record reads right. So the band is read as lying in its noise only where
+    the record itself shows it, by four premises, the second and the third
+    held to the just noticeable difference of C80 (ISO 3382-1:2009,
+    Table A.1, 1 dB):
+
+    - it meets its noise (:attr:`Integration.meeting`) within the first
+      :data:`_BURIED_MEETING_SHARE` of the samples from the start of its
+      integrals to the end of what is used of it;
+    - what it holds after that meeting, less the noise, would change the
+      energy it holds before it by less than that decibel, up or down;
+    - its second half keeps its level within that decibel
+      (:func:`_shown_level`), falling or rising;
+    - its maximum stands :data:`_TAIL_READ_BELOW_DB` or more over the level
+      it ends at, as a decay line asks.
+
+    Where the record holds background before its direct sound, the band must
+    also end in it (:func:`_meets_its_background`); with nothing before the
+    sound, the four premises are all the record can show. The premises need
+    roughly B T over 1500 to pass, the wide or high bands of long records.
+
+    :param record: The record and the band.
+    :param integration: The backward integral of the band, with no line.
+    :param increments: The increments of the early curve of the band, up to
+        where it is read to end.
+    :return: The sample of the record at which it meets its noise; ``None``
+        where it is not shown to lie in it.
+    """
+    # The table lives with the auditorium measures, which import this module.
+    from .auditorium import TABLE_A1
+
+    noise = integration.noise
+    start = record.onset.start
+    end = min(integration.stop - integration.record_start, increments.size)
+    if (
+        integration.meeting is None
+        or not noise > 0.0
+        or end - start < _MIN_BAND_SAMPLES * _LEVEL_CELLS
+        or settled(integration.dynamic_range) < _TAIL_READ_BELOW_DB
+    ):
+        return None
+    meeting = min(max(integration.meeting - integration.record_start, start + 1), end)
+    if meeting - start > _BURIED_MEETING_SHARE * (end - start):
+        return None
+    jnd = cast("float", TABLE_A1["C80"].just_noticeable_difference)
+    held = increments[start:end] - noise
+    kept = float(np.sum(held[: meeting - start]))
+    left = float(np.sum(held[meeting - start :]))
+    if (
+        not settled_net_share(held[: meeting - start]) > 0.0
+        or abs(left) > (10.0 ** (jnd / 10.0) - 1.0) * kept
+    ):
+        return None
+    if not _shown_level(increments, start, end) < jnd:
+        return None
+    if _background_before(record) is not None and not _meets_its_background(
+        record, replace(integration, noise_used=noise)
+    ):
+        return None
+    return meeting
+
+
 def _over_its_background(record: _BandRecord, integration: Integration) -> bool:
     """Whether a band read to a stop short of its record ends over its background.
 
@@ -5224,6 +5408,47 @@ def _recorded_curve(
         onset=onset.index,
         noise_used=0.0,
         centre_time=_centre_time(centre, fs, onset, increments.size),
+        truncation_level=-math.inf,
+    )
+
+
+def _buried_curve(
+    increments: NDArray[np.float64],
+    centre: NDArray[np.float64],
+    fs: float,
+    onset: Onset,
+    noise: float,
+    meeting: int,
+) -> EarlyCurve:
+    """The early curve of a band that lies in its noise, read to where it meets it.
+
+    The integral from each sample to ``meeting`` of the increments less the
+    noise power, with nothing added past it (:func:`_lies_in_its_noise`).
+    Its centre time is read between the same two samples with the same noise
+    taken off, and is NaN where the centre of gravity falls outside them: a
+    centre outside the samples it comes from is none.
+
+    :param increments: The increments of the early curve.
+    :param centre: The increments of the centre time
+        (:func:`centre_increments`).
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    :param noise: The noise power of the band.
+    :param meeting: The sample of the record at which it meets that noise.
+    """
+    energy = _backward_sum(increments[onset.start : meeting] - noise, fs)
+    centre_time = _centre_time(centre, fs, onset, meeting, noise=noise)
+    first = (onset.start - onset.index) / fs
+    last = (meeting - onset.index) / fs
+    if not first <= centre_time <= last:
+        centre_time = _NAN
+    return EarlyCurve(
+        energy=energy if energy.size else np.zeros(1),
+        start=onset.start,
+        stop=meeting,
+        onset=onset.index,
+        noise_used=noise,
+        centre_time=centre_time,
         truncation_level=-math.inf,
     )
 
@@ -5338,8 +5563,17 @@ def analyse_band(
     if integration.whole:
         reading = Verdict()
     increments = centre = None
-    if early or reading.kind == "resounds":
+    meeting = None
+    candidate = (
+        reading.kind == "decay"
+        and not integration.whole
+        and not recorded
+        and integration.meeting is not None
+    )
+    if early or reading.kind == "resounds" or candidate:
         increments, centre = record.increments(setup, centred=early)
+        if candidate:
+            meeting = _lies_in_its_noise(record, integration, increments[: setup.ends])
     later = 0.0
     if increments is not None and reading.kind == "resounds":
         later = record.later_energy(increments, integration, reading)
@@ -5364,6 +5598,10 @@ def analyse_band(
         )
         floor = _early_floor(curve, integration, record, reading, later)
         curve = replace(curve, floor=floor)
+        if meeting is not None:
+            energies = _buried_curve(
+                increments, centre, fs, onset, integration.noise, meeting
+            )
     return BandDecay(
         bandwidth=setup.bandwidth,
         integration=integration,
@@ -5371,6 +5609,7 @@ def analyse_band(
         energies=energies,
         recorded=recorded,
         ends=setup.ends if setup.ends is not None or source is None else x.size,
+        buried=meeting is not None,
     )
 
 

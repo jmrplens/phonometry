@@ -541,7 +541,12 @@ def test_a_sliver_of_a_decay_gives_no_decay_line() -> None:
     72.4 ms, within 2 ms (measured 73.99 ms), on a tail the result reports.
     """
     record, whole = _decay_on_a_floor(-15.5)
-    result = room.room_parameters(record, FS, limits=None)
+    # The record starts at its sound, so its floor cannot be told from a
+    # background, and the result says what C80 would be were it one.
+    with pytest.warns(
+        room.RoomAcousticsWarning, match="holds nothing before its direct sound"
+    ):
+        result = room.room_parameters(record, FS, limits=None)
     assert result.truncation_level[0] == math.inf
     assert np.isnan(result.t20[0])
     assert result.ts[0] == pytest.approx(whole, abs=2e-4)
@@ -1194,13 +1199,16 @@ def test_a_record_that_starts_at_its_sound_is_not_taken_for_noise() -> None:
     Decaying noise from the first sample has its maximum some samples in, and
     what comes before it is the sound itself: nothing is reported. Stationary
     noise, which ends at the level it starts at, is, and so is the steady
-    sound it is.
+    sound it is, and what its level would do to C80 were it background noise.
     """
     room.room_parameters(decaying_noise(0.7, 2.0, 7), FS, limits=None)
     noise = np.random.default_rng(0).standard_normal(FS)
     with (
         pytest.warns(room.RoomAcousticsWarning, match="holds no decay"),
         pytest.warns(room.RoomAcousticsWarning, match="could not be told"),
+        pytest.warns(
+            room.RoomAcousticsWarning, match="holds nothing before its direct sound"
+        ),
     ):
         room.room_parameters(noise, FS, limits=None)
 

@@ -3344,3 +3344,34 @@ bit.
 | the same on a sweep with emphasis | | not a bin between its ends moves but the first few of a white sweep (four at most, by less than 1 dB) and those on the upper fade of one that falls 6 dB per octave (0.1 dB); the one-third octaves it covers move by 0.03 dB at most, whatever the slope |
 | the same on a reference whose spectrum bends as an edge does: a rise steeper than about 12 dB per octave that levels off inside its range, a fall steeper than about 18 dB per octave that starts inside it (the skirt of a fourth-order filter), a step in level within a third of an octave (from about 13 dB, from 7 dB a third of an octave from the end of the range) | | read as the end of the range, so the bands beyond it read low (18 dB per octave over two octaves: 46 dB at the lowest one-third octave); `edge_fraction=0.02` reads rises of 18 dB and falls of 24 dB per octave, and no longer finds the fade of a sweep into the Nyquist frequency nor the lower edge of a sweep from 20 Hz shorter than 2 s |
 | `room.impulse_response(..., remove_dc=True)` | | new: the mean of the recording is taken off before either method deconvolves. An offset of 1 % of the peak leaves the 63 Hz octave of a 5 s sweep 91 dB of dynamic range, 133 dB with `remove_dc=True` |
+
+## After 4.0: the deconvolved response read as recorded in 4.2
+
+A linear deconvolution returns as many samples as were recorded, and past the
+lag `len(recorded) - len(reference) + 1` each band holds the response to a
+part of the reference only, a tail that falls and levels off and that 4.1.0
+read as a decay. In 4.2 the result of `room.impulse_response` carries its
+reference and the length of the recording, and the room functions read each
+band of it only as far as the recording holds nine tenths of what the
+reference played in that band, and the broadband response only as far as the
+recording holds the whole reference (ISO 18233:2006, B.2). The array itself
+does not change: `np.asarray(ir)`, `ir.ir`, a slice or a file read whole, as
+4.1.0 read the result. The left column below is that array read by 4.2, so
+that the table shows this change alone. The
+[room impulse response guide](../buildings/rooms/room-impulse-response.md#what-the-room-functions-read-of-a-deconvolved-sweep)
+shows it with numbers.
+
+| What moved | read whole, as 4.1.0 read the result | 4.2 |
+| --- | --- | --- |
+| `room.room_parameters(ir, fs)` on the result of `room.impulse_response`: a room of 1 s, a 6 s sweep, 1.6 s recorded after it, noise 30 dB under | T30 2.74 s at 4 kHz and 3.44 s at 8 kHz, flagged valid | every octave from 125 Hz to 8 kHz within 1.5 % of the room's |
+| the same, broadband, the recording stopped 0.5 s after the sweep | T20 0.999 s and T30 0.984 s for 0.997 s and 0.998 s; 0.3 s after a 3 s sweep, 0.911 s and 0.885 s, flagged valid | NaN, with a `RoomAcousticsWarning` that says how long the recording ran after the sweep |
+| the same, the 8 kHz octave, the recording stopped 0.1 s after a 6 s sweep | T30 0.976 s, flagged valid, for 0.998 s | not valid: the band is read to 0.61 s after its direct sound |
+| the same, a 1 s sweep stopped with its recording | T20 and T30 within 5 % at 125 Hz and 250 Hz and 8 % to 80 % short from 500 Hz up, EDT within 2 % at 500 Hz and 1 kHz and 7 % to 57 % short from 2 kHz up, all flagged valid | no T20 or T30 valid from 125 Hz up, and no EDT from 500 Hz up: each band is read to where the recording stops holding what the sweep played in it, 0.66 s after the direct sound at 125 Hz down to 0.04 s at 8 kHz |
+| the same, C50, C80, D50 and Ts after a 1 s sweep, a room of 2 s, 0.3 s recorded after it | Ts 114 ms at 8 kHz for 143 ms, read on the tail | within one just-noticeable difference of the room's in every octave from 125 Hz to 8 kHz: a band that has not met its background where it is read to has its line fitted down to there and continued |
+| the same on a recording that holds noise alone | T20 of 1.8 s to 5.8 s, flagged valid | NaN, with a `RoomAcousticsWarning` that names the cause |
+| the same, broadband, the recording stopped with a 10 s sweep | T20 0.951 s, T30 0.954 s and EDT 0.965 s, flagged valid, for 0.998 s, 1.000 s and 1.009 s; C80 3.60 dB and Ts 67 ms for 3.25 dB and 70 ms | NaN, EDT and C80 included, and Ts 0 ms, with the same `RoomAcousticsWarning`; recorded 0.3 s after the sweep, C50, C80, D50 and Ts within one just-noticeable difference of the room's |
+| the same on a value at the edge of the dynamic range that makes it valid, such as the 50 Hz one-third-octave T30 of a recording with noise 20 dB under | 0.6 dB to 2.4 dB more dynamic range, read from the tail, where the deconvolution scales the noise down, and the value flagged valid | the dynamic range the band holds as far as it was recorded, and the value not valid |
+| the same after 1 s of white noise as the reference, 0.5 s recorded after it | T20 of 0.98 s to 1.10 s, flagged valid, from 250 Hz to 8 kHz, each short by up to 2.2 % | none valid, with a `RoomAcousticsWarning` |
+| `room.stage_support`, `room.interaural_cross_correlation` with a closed window, `room.early_lateral_energy_fraction`, on a band recorded for less than the window | read on the tail | NaN in that band, with an `AuditoriumWarning` that names it |
+| `room.sound_pressure_exposure_level` and `room.late_lateral_sound_level` | the open integral summed the tail too: L_J at 4 kHz 0.075 dB high under noise 20 dB down | within 0.01 dB of the take with no noise |
+| the result of `room.mls_impulse_response`, of `room.golay_impulse_response`, of `return_full=True`, and an `ImpulseResponseResult` built by hand | | read whole, as before: they carry no reference |

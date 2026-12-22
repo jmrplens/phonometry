@@ -336,7 +336,7 @@ and $\sqrt{3}$ times it in N3D, and right in SN3D.
 | Name | Description |
 | :--- | :--- |
 | `ir` | Impulse response measured with the omnidirectional microphone at the measurement point (1D). |
-| `lateral_ir` | Impulse response measured at the same point with a figure-of-eight microphone whose null points at the source (1D). It shares the time axis of `ir`: the two are channels of one recording, or a second pass aligned to the first before it is passed. |
+| `lateral_ir` | Impulse response measured at the same point with a figure-of-eight microphone whose null points at the source (1D). It shares the time axis of `ir`: the two are channels of one recording, or a second pass aligned to the first before it is passed. Either may be an [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference, read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5). |
 | `fs` | Sample rate in Hz. Required for bare arrays; a [`Signal`](/reference/api/io/io/#signal) brings its own. |
 | `weighting` | `"squared"` for $J_\mathrm{LF}$, Equation (A.14), whose contributions vary as the square of the cosine of the angle of incidence; `"cosine"` for $J_\mathrm{LFC}$, Equation (A.15), whose contributions vary as the cosine itself. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the octave bands 125 Hz to 4 kHz. Table A.1 averages this quantity over 125 Hz to 1 kHz. `None` measures the broadband responses. |
@@ -356,7 +356,7 @@ and $\sqrt{3}$ times it in N3D, and right in SN3D.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of `ir` is less than 35 dB above the noise before it, so that the start, which the 5 ms and the 80 ms are counted from, cannot be told from the background; with the squared weighting, when `ir` or `lateral_ir` ends under the background its decay met, faded out or gated, so that its noise is read where it is read to end (ISO 3382-1:2009, 4.2.2.3). |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of `ir` is less than 35 dB above the noise before it, so that the start, which the 5 ms and the 80 ms are counted from, cannot be told from the background; with the squared weighting, when `ir` or `lateral_ir` ends under the background its decay met, faded out or gated, so that its noise is read where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the 80 ms window runs past the lag up to which the recording either response was deconvolved from holds what its reference played in a band, which leaves that band unread (NaN) (ISO 18233:2006, B.2). |
 
 ## EARLY_LATERAL_WINDOW_S
 
@@ -565,7 +565,7 @@ that never reaches its noise is correlated to the end of the record.
 | Name | Description |
 | :--- | :--- |
 | `left` | Impulse response at the entrance to the left ear canal (1D). |
-| `right` | Impulse response at the entrance to the right ear canal (1D), of the same length. |
+| `right` | Impulse response at the entrance to the right ear canal (1D), of the same length. Either ear may be an [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference, read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5). |
 | `fs` | Sample rate in Hz. Required for bare arrays; a [`Signal`](/reference/api/io/io/#signal) brings its own. |
 | `window` | `(t_1, t_2)` in seconds from the direct sound, with `t_2` `None` for the open end: the point at which the band meets its background noise, or the end of the response where it never does. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the octave bands 125 Hz to 4 kHz, which is the range B.4 names. `None` correlates the broadband responses. |
@@ -585,7 +585,7 @@ that never reaches its noise is correlated to the end of the record.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background; when the window runs to the end and either ear ends under the background its decay met, faded out or gated, so that every band is correlated up to where it is read to end (ISO 3382-1:2009, 4.2.2.3). |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background; when the window runs to the end and either ear ends under the background its decay met, faded out or gated, so that every band is correlated up to where it is read to end (ISO 3382-1:2009, 4.2.2.3); when a window that closes runs past the lag up to which the recording either ear was deconvolved from holds what its reference played in a band, which leaves that band unread (NaN) (ISO 18233:2006, B.2). |
 
 ## InterauralCorrelationResult
 
@@ -743,7 +743,7 @@ passed as it is reads $L_J$ 4.77 dB high, $10 \lg 3$.
 | Name | Description |
 | :--- | :--- |
 | `ir` | Impulse response measured with the omnidirectional microphone at the measurement point (1D), for its direct sound. |
-| `lateral_ir` | Impulse response measured at the same point with a figure-of-eight microphone whose null points at the source (1D). |
+| `lateral_ir` | Impulse response measured at the same point with a figure-of-eight microphone whose null points at the source (1D). An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read whole. |
 | `reference_ir` | Impulse response of the same source at 10 m in a free field (1D). Mutually exclusive with `reference_level`. |
 | `fs` | Sample rate in Hz. Required for bare arrays; a [`Signal`](/reference/api/io/io/#signal) brings its own. |
 | `reference_level` | The free-field reference exposure level $L_{pE,10}$ in dB, as a scalar or one value per band. Mutually exclusive with `reference_ir`. |
@@ -1279,7 +1279,7 @@ $L_{pE,10}$.
 
 | Name | Description |
 | :--- | :--- |
-| `ir` | Measured impulse response (1D). A [`phonometry.io.Signal`](/reference/api/io/io/#signal) brings its calibration, which is applied; a bare array is read as pascals, so its exposure level is only referenced to 20 uPa if the samples already are. |
+| `ir` | Measured impulse response (1D). A [`phonometry.io.Signal`](/reference/api/io/io/#signal) brings its calibration, which is applied; a bare array is read as pascals, so its exposure level is only referenced to 20 uPa if the samples already are. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read whole. |
 | `fs` | Sample rate in Hz. Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the octave bands 125 Hz to 4 kHz (ISO 3382-1:2009, 5.1). `None` integrates the broadband response as a single band. |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). |
@@ -1353,7 +1353,7 @@ the pressure is $\sqrt{2}\,W$
 
 | Name | Description |
 | :--- | :--- |
-| `ir` | Impulse response measured in the room under test (1D). |
+| `ir` | Impulse response measured in the room under test (1D). An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read whole. |
 | `reference_ir` | Impulse response of the same source at 10 m in a free field (1D). Mutually exclusive with `reference_level`. |
 | `fs` | Sample rate in Hz. Required for bare arrays; a [`Signal`](/reference/api/io/io/#signal) brings its own. |
 | `reference_level` | The free-field reference exposure level $L_{pE,10}$ in dB, as a scalar or one value per band. Mutually exclusive with `reference_ir`. |
@@ -1584,7 +1584,7 @@ records, 0.6 dB high in the mean. A window left with nothing is NaN.
 
 | Name | Description |
 | :--- | :--- |
-| `ir` | Impulse response measured on the platform (1D), 1.0 m from the acoustic centre of an omnidirectional source. |
+| `ir` | Impulse response measured on the platform (1D), 1.0 m from the acoustic centre of an omnidirectional source. An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) that carries its reference is read band by band only as far as its recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5); an array is read whole. |
 | `fs` | Sample rate in Hz. Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the 250 Hz to 2 kHz octave bands C.2.4 averages over. `None` measures the broadband response. |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). C.2.4 asks for octave bands. |
@@ -1603,7 +1603,7 @@ records, 0.6 dB high in the mean. A window left with nothing is NaN.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it, so that the start, which the 10 ms, 20 ms and 100 ms are counted from, cannot be told from the background; when the response ends under the background its decay met, faded out or gated, so that its noise is read where it is read to end (ISO 3382-1:2009, 4.2.2.3). |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it, so that the start, which the 10 ms, 20 ms and 100 ms are counted from, cannot be told from the background; when the response ends under the background its decay met, faded out or gated, so that its noise is read where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the 100 ms or the 1 s window runs past the lag up to which the recording the response was deconvolved from holds what its reference played in a band, which leaves that support unread (NaN) there (ISO 18233:2006, B.2). |
 
 ## STAGE_SUPPORT_BANDS_HZ
 

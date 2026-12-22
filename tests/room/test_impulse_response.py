@@ -14,6 +14,7 @@ Validation strategy (closed-form, not self-consistency):
 
 from __future__ import annotations
 
+import math
 import warnings
 from typing import Any
 
@@ -474,48 +475,105 @@ def test_impulse_response_returns_result_object() -> None:
     assert int(np.argmax(np.abs(ir))) == 100
 
 
-def test_impulse_response_asarray_matches_untrimmed_math() -> None:
+def _tilted(f1: float, f2: float, slope: float, duration: float) -> np.ndarray:
+    """A shaped sweep whose level changes ``slope`` dB per octave from f1 to f2."""
+    target = np.array([f1, f2])
+    return np.asarray(
+        room.shaped_sweep_signal(
+            FS, f1, f2, duration, target=(target, slope * np.log2(target / f1))
+        )
+    )
+
+
+def _range_written_out(power: np.ndarray, fraction: float) -> tuple[int, int, int]:
+    """The reference's range found again with plain sums, bin by bin.
+
+    Returns ``(lower, upper, middle)``: the range runs from bin ``lower`` to
+    bin ``upper - 1`` and bin ``middle`` halves the reference's energy.
+    Below a bin, what the reference plays beyond it is set against the
+    lesser of the octave above and what the slope of that octave and the
+    next leaves when continued, :math:`N^2 / (F - N)`, the two octaves
+    stopping at the middle; above a bin, the same mirrored, the band inside
+    an octave at most and as wide as what lies beyond.
+    """
+    size = power.size
+    middle = int(np.flatnonzero(np.cumsum(power) >= 0.5 * power.sum())[0])
+
+    def continued(near: float, further: float) -> float:
+        return near * near / (further - near) if further > near else math.inf
+
+    lower = 0
+    for k in range(1, middle + 1):
+        end = min(4 * k, middle + 1)
+        split = math.isqrt(k * end)
+        expected = min(
+            power[k : 2 * k].sum(),
+            continued(power[k:split].sum(), power[split:end].sum()),
+        )
+        if power[:k].sum() < fraction * expected:
+            lower = k
+    upper = size
+    for k in range(middle, size):
+        end = k + 1
+        width = min(k - k // 2, size - 1 - k)
+        start = max(-(-end // 4), middle)
+        split = math.isqrt(end * start - 1) + 1
+        expected = min(
+            power[end - width : end].sum(),
+            continued(power[split:end].sum(), power[start:split].sum()),
+        )
+        if power[end:].sum() < fraction * expected:
+            upper = end
+            break
+    return lower, upper, middle
+
+
+@pytest.mark.parametrize(
+    ("reference", "expected"),
+    [
+        ("sweep", (102, 94298, 3163)),
+        ("rising", (96, 10918, 9512)),
+        ("falling", (102, 10852, 128)),
+    ],
+)
+def test_impulse_response_asarray_matches_untrimmed_math(
+    reference: str, expected: tuple[int, int, int]
+) -> None:
     """np.asarray(result) equals the division written out.
 
     With ``edge_fraction=0`` it is the plain division, bit for bit. By
-    default the denominator is guarded outside the sweep's range, and the
-    range is found here again with plain sums, bin by bin: below a bin, what
-    the sweep plays beyond it against the octave above; above a bin, what it
-    plays beyond against as many bins just inside, an octave at most. Of the
-    120 000 bins of this 2 s sweep the range runs from bin 102 to bin 94 297.
+    default the denominator is guarded outside the reference's range, found
+    here again with plain sums, bin by bin (``_range_written_out``). Of the
+    120 000 bins of a 2 s sweep from 20 Hz to 20 kHz the range runs from bin
+    102 to bin 94 297; a shaped sweep from 50 Hz to 5 kHz in 0.5 s rising
+    12 dB per octave keeps bins 96 to 10 917 and one falling 12 dB per
+    octave bins 102 to 10 851, so the slope bound reads both slopes and
+    stops at the bin that halves the energy, near either end.
     """
     rng = np.random.default_rng(0)
-    sweep = room.sweep_signal(FS, 20.0, 20000.0, 2.0)
-    rec = np.concatenate([sweep, np.zeros(FS)]) + 1e-3 * rng.standard_normal(3 * FS)
-    n = rec.size + sweep.size - 1
-    spec_x = np.fft.rfft(sweep, n=n)
+    if reference == "sweep":
+        played = np.asarray(room.sweep_signal(FS, 20.0, 20000.0, 2.0))
+    else:
+        played = _tilted(50.0, 5000.0, 12.0 if reference == "rising" else -12.0, 0.5)
+    rec = np.concatenate([played, np.zeros(FS)])
+    rec = rec + 1e-3 * rng.standard_normal(rec.size)
+    n = rec.size + played.size - 1
+    spec_x = np.fft.rfft(played, n=n)
     spec_y = np.fft.rfft(rec, n=n)
     power = np.abs(spec_x) ** 2
     reg = 1e-6 * float(power.max())
     plain = np.fft.irfft(spec_y * np.conj(spec_x) / (power + reg), n=n)[: rec.size]
     assert np.array_equal(
-        np.asarray(room.impulse_response(rec, sweep, FS, edge_fraction=0.0)), plain
+        np.asarray(room.impulse_response(rec, played, FS, edge_fraction=0.0)), plain
     )
 
-    fraction = 0.05
-    total = power.sum()
-    middle = int(np.flatnonzero(np.cumsum(power) >= 0.5 * total)[0])
-    lower = 0
-    for k in range(1, middle + 1):
-        if power[:k].sum() < fraction * power[k : 2 * k].sum():
-            lower = k
-    upper = power.size
-    for k in range(middle, power.size):
-        width = min(k - k // 2, power.size - 1 - k)
-        if power[k + 1 :].sum() < fraction * power[k + 1 - width : k + 1].sum():
-            upper = k + 1
-            break
-    assert (lower, upper, power.size) == (102, 94298, 120000)
+    lower, upper, middle = _range_written_out(power, 0.05)
+    assert (lower, upper, middle) == expected
     guarded = power.copy()
     guarded[:lower] = np.maximum(power[:lower], power[lower : middle + 1].min())
     guarded[upper:] = np.maximum(power[upper:], power[middle:upper].min())
     written = np.fft.irfft(spec_y * np.conj(spec_x) / (guarded + reg), n=n)
-    got = np.asarray(room.impulse_response(rec, sweep, FS))
+    got = np.asarray(room.impulse_response(rec, played, FS))
     assert np.allclose(
         got, written[: rec.size], rtol=0.0, atol=1e-9 * np.max(np.abs(written))
     )
@@ -820,6 +878,15 @@ def test_the_default_sweep_keeps_what_it_plays() -> None:
     assert plain[0] == pytest.approx(0.8256, abs=5e-4)
 
 
+def _covered(f1: float, f2: float) -> list[tuple[float, float]]:
+    """The one-third octaves that lie whole inside [f1, f2]."""
+    return [
+        (low, high)
+        for low, high in _thirds(1000.0 * _THIRD ** np.arange(-20, 14))
+        if low >= f1 * 0.999 and high <= f2 * 1.001
+    ]
+
+
 @pytest.mark.parametrize(
     ("f1", "f2", "slope", "duration"),
     [
@@ -828,36 +895,39 @@ def test_the_default_sweep_keeps_what_it_plays() -> None:
         (44.67, 11220.0, 6.0, 3.0),
         (44.67, 11220.0, -6.0, 3.0),
         (89.1, 5623.0, 3.0, 1.0),
+        (50.0, 5000.0, 9.0, 3.0),
+        (50.0, 5000.0, 12.0, 3.0),
+        (89.1, 5623.0, 12.0, 3.0),
+        (89.1, 5623.0, 9.0, 0.5),
+        (89.1, 5623.0, 18.0, 1.0),
+        (50.0, 5000.0, 24.0, 3.0),
+        (44.67, 11220.0, -18.0, 3.0),
+        (50.0, 5000.0, -24.0, 3.0),
+        (17.78, 22390.0, 12.0, 3.0),
     ],
 )
 def test_an_emphasis_slope_is_not_an_edge(
     f1: float, f2: float, slope: float, duration: float
 ) -> None:
-    """A sweep with emphasis keeps every band it covers.
+    """A sweep with emphasis keeps every band it covers, however steep the slope.
 
     ISO 18233:2006, 6.2.2.1, asks a sweep for sound insulation to rise
     with frequency, as the sound reduction index does. Its spectrum then
-    falls slowly towards one end, and that is not an edge: every one-third
-    octave that lies whole inside [f1, f2] reads within 0.2 dB of the plain
-    division (worst measured: -0.015, -0.052, -0.170, -0.001 and -0.110 dB).
-    An edge set at a share of the sweep's whole energy read these bands up
-    to 3 dB low.
+    falls towards one end, and that is not an edge: every one-third octave
+    that lies whole inside [f1, f2] reads within 0.01 dB of the plain
+    division, from 24 dB per octave down to 24 dB per octave up (worst
+    measured: -0.0012 dB, at -6 dB per octave). An edge set at a share of
+    the sweep's whole energy read these bands up to 3 dB low, and one set
+    against the band just inside alone read those of a sweep rising 12 dB
+    per octave from 50 Hz to 5 kHz 100 dB low, and 1 dB low at 9 dB per
+    octave.
     """
-    target = np.array([f1, f2])
-    reference = np.asarray(
-        room.shaped_sweep_signal(
-            FS, f1, f2, duration, target=(target, slope * np.log2(target / f1))
-        )
-    )
+    reference = _tilted(f1, f2, slope, duration)
     default = _loopback(reference)
     plain = _loopback(reference, edge_fraction=0.0)
-    covered = [
-        (low, high)
-        for low, high in _thirds(1000.0 * _THIRD ** np.arange(-20, 14))
-        if low >= f1 * 0.999 and high <= f2 * 1.001
-    ]
+    covered = _covered(f1, f2)
     moved = _band_levels(default, covered) - _band_levels(plain, covered)
-    assert np.max(np.abs(moved)) < 0.2
+    assert np.max(np.abs(moved)) < 0.01
 
 
 def test_a_room_measured_with_an_emphasis_sweep_reads_as_before() -> None:
@@ -865,9 +935,9 @@ def test_a_room_measured_with_an_emphasis_sweep_reads_as_before() -> None:
 
     T = 1 s, white noise 60 dB under, the sweep rising 3 dB per octave
     from 89.1 Hz to 5623 Hz in 3 s, the emphasis ISO 18233:2006, 6.2.2.1,
-    asks for sound insulation. The 125 Hz octave reads 0.08 dB under
-    the true room's level, for 0.02 dB by the plain division, and its T30
-    1.055 s for 1.054 s.
+    asks for sound insulation. The 125 Hz octave, whose filter reaches
+    below the sweep's start, reads 0.06 dB under the true room's level, for
+    0.02 dB by the plain division, and its T30 1.054 s, as the true room's.
     """
     system = _room(1.0, 11)
     target = np.array([89.1, 5623.0])
@@ -899,6 +969,50 @@ def test_a_room_measured_with_an_emphasis_sweep_reads_as_before() -> None:
     assert all(issubclass(w.category, room.RoomAcousticsWarning) for w in caught)
     assert bool(read.t30_valid[0])
     assert read.t30[0] == pytest.approx(true.t30[0], rel=0.005)
+
+
+def test_a_room_measured_with_a_steep_emphasis_sweep_reads_as_before() -> None:
+    """A room take with a sweep rising 12 dB per octave reads as by the plain division.
+
+    T = 1 s, white noise 60 dB under, the sweep rising 12 dB per octave
+    from 89.1 Hz to 5623 Hz in 3 s. The 500 Hz, 1 kHz and 2 kHz octaves read
+    within 0.01 dB of the plain division and 0.3 dB of the true room, and
+    their T30 within 0.1 % of the plain division's and 2 % of the room's.
+    An edge set against the band just inside alone read those octaves
+    55.8, 32.9 and 9.4 dB under the plain division.
+    """
+    system = _room(1.0, 11)
+    reference = _tilted(89.1, 5623.0, 12.0, 3.0)
+    recorded = _played(reference, system, reference.size + system.size + FS)
+    recorded += 1e-3 * np.std(recorded) * _noise(recorded.size, "white", 5)
+    cut = recorded.size - reference.size + 1
+    default = np.asarray(room.impulse_response(recorded, reference, FS))[:cut]
+    plain = np.asarray(
+        room.impulse_response(recorded, reference, FS, edge_fraction=0.0)
+    )[:cut]
+    for centre in (501.19, 1000.0, 1995.3):
+        octave = signal.butter(
+            4,
+            [centre / 10.0**0.15, centre * 10.0**0.15],
+            "bandpass",
+            fs=FS,
+            output="sos",
+        )
+
+        def level(response: np.ndarray, sos: np.ndarray = octave) -> float:
+            return 10.0 * float(np.log10(np.sum(signal.sosfilt(sos, response) ** 2)))
+
+        assert level(default) == pytest.approx(level(plain), abs=0.01)
+        assert level(default) == pytest.approx(level(system), abs=0.3)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        read = room.room_parameters(default, FS, limits=(500.0, 2000.0))
+        as_plain = room.room_parameters(plain, FS, limits=(500.0, 2000.0))
+        true = room.room_parameters(system, FS, limits=(500.0, 2000.0))
+    assert all(issubclass(w.category, room.RoomAcousticsWarning) for w in caught)
+    assert np.all(read.t30_valid)
+    assert np.asarray(read.t30) == pytest.approx(np.asarray(as_plain.t30), rel=1e-3)
+    assert np.asarray(read.t30) == pytest.approx(np.asarray(true.t30), rel=0.02)
 
 
 # The takes the plain division read wrong: T, sweep, silence after it in
@@ -1085,18 +1199,18 @@ def _faded_linear_sweep(fade: float) -> np.ndarray:
     return signal.chirp(t, 20.0, 6.0, 20000.0) * window
 
 
-def test_a_band_inside_a_fade_reads_low() -> None:
-    """Declared limit: a band inside the reference's fade lies outside its range.
+def test_the_slow_fade_of_a_linear_sweep_is_a_slope() -> None:
+    """A fade over several octaves is a slope, and the fade-out still an edge.
 
-    ISO 18233:2006, B.5, names the case: the division does not enhance what
-    lies close to the boundary of the sweep range, so what the fade holds
-    comes back weighted by the sweep's own spectrum. A linear sweep from
-    20 Hz to 20 kHz in 6 s with a fade of 1 % at each end spends its first
-    200 Hz fading in: through a room of T = 1 s with no noise, the 63 Hz
-    octave reads 14.1 dB under the plain division and the 125 Hz octave
-    0.7 dB (the 63 Hz T30 1.133 s for 1.075 s); with a fade of 0.2 % nothing
-    moves. The way out is a sweep that plays the bands read at full level
-    (B.3.1), or ``edge_fraction=0``.
+    A linear sweep from 20 Hz to 20 kHz in 6 s with a fade of 1 % at each
+    end spends its first 200 Hz, 3.5 octaves, fading in: no faster a fall
+    than an emphasis slope, so through a room of T = 1 s the 63 Hz and
+    125 Hz octaves read within 0.01 dB of the plain division (an edge set
+    against the band just inside alone read the 63 Hz octave 14 dB low,
+    with a T30 of 1.133 s for 1.075 s). Its fade-out, 0.03 octave wide, is
+    an edge: with white noise 40 dB under, the plain division reads no
+    valid broadband T20 and the default division reads T20 and T30 within
+    1 % of 1 s. With a fade of 0.2 % nothing moves.
     """
     from phonometry.filters import OctaveFilterBank
 
@@ -1116,8 +1230,25 @@ def test_a_band_inside_a_fade_reads_low() -> None:
             levels.append(np.asarray(bank.filter(cut).levels))
         return levels[0] - levels[1]
 
-    assert moved(0.01)[0] < -10.0
+    assert np.all(np.abs(moved(0.01)) < 0.01)
     assert np.all(np.abs(moved(0.002)) < 0.01)
+    reference = _faded_linear_sweep(0.01)
+    size = reference.size + 2 * FS
+    recorded = _played(reference, system, size)
+    rms = np.sqrt(np.mean(recorded[: reference.size] ** 2))
+    noisy = recorded + _noise(size, "white", 3) * rms * 10.0**-2.0
+    cut = size - reference.size + 1
+    default, _ = _broadband_times(
+        np.asarray(room.impulse_response(noisy, reference, FS))[:cut]
+    )
+    plain, _ = _broadband_times(
+        np.asarray(room.impulse_response(noisy, reference, FS, edge_fraction=0.0))[:cut]
+    )
+    assert not bool(plain.t20_valid[0])
+    assert bool(default.t20_valid[0])
+    assert bool(default.t30_valid[0])
+    assert default.t20[0] == pytest.approx(1.0, rel=0.01)
+    assert default.t30[0] == pytest.approx(1.0, rel=0.01)
 
 
 def test_a_sweep_that_ends_on_the_edge_of_its_highest_band_reads_it_low() -> None:
@@ -1144,6 +1275,191 @@ def test_a_sweep_that_ends_on_the_edge_of_its_highest_band_reads_it_low() -> Non
     assert -1.0 < exact[1] < -0.3
     assert abs(exact[0]) < 0.01
     assert np.all(np.abs(moved(2.0 ** (1.0 / 12.0))) < 0.01)
+
+
+def _shaped(points: list[tuple[float, float]], duration: float = 3.0) -> np.ndarray:
+    """A shaped sweep through the ``(frequency, level in dB)`` points."""
+    frequencies = np.array([f for f, _ in points])
+    levels = np.array([level for _, level in points])
+    return np.asarray(
+        room.shaped_sweep_signal(
+            FS, frequencies[0], frequencies[-1], duration, target=(frequencies, levels)
+        )
+    )
+
+
+def _moved(reference: np.ndarray, edge_fraction: float = 0.05) -> np.ndarray:
+    """The covered one-third octaves of a 50 Hz to 5 kHz reference against the plain division, dB."""
+    covered = _covered(50.0, 5000.0)
+    default = _loopback(reference, edge_fraction=edge_fraction)
+    plain = _loopback(reference, edge_fraction=0.0)
+    return _band_levels(default, covered) - _band_levels(plain, covered)
+
+
+def test_a_steep_rise_that_levels_off_inside_the_range_reads_as_its_end() -> None:
+    """Declared limit: a rise steeper than about 12 dB per octave that levels off.
+
+    A white sweep from 50 Hz to 5 kHz in 3 s that rises over its first two
+    octaves and is level after: at 12 dB per octave its 19 covered
+    one-third octaves read within 0.01 dB of the plain division; at 18 dB
+    per octave the rise falls away from the slope inside, so it reads as
+    the end of the range, the 63 Hz one-third octave 46 dB low and the
+    100 Hz one 22 dB, and those from 200 Hz as before. ``edge_fraction=0.02``
+    reads it.
+    """
+
+    def rise(slope: float) -> np.ndarray:
+        return _shaped([(50.0, 0.0), (200.0, 2.0 * slope), (5000.0, 2.0 * slope)])
+
+    assert np.max(np.abs(_moved(rise(12.0)))) < 0.01
+    steep = _moved(rise(18.0))
+    assert steep[0] < -40.0
+    assert np.max(np.abs(steep[5:])) < 0.01
+    assert np.max(np.abs(_moved(rise(18.0), 0.02))) < 0.01
+
+
+def test_a_fall_that_starts_inside_the_range_reads_as_its_end() -> None:
+    """Declared limit: a fall steeper than about 18 dB per octave that starts inside.
+
+    A white sweep from 50 Hz to 5 kHz in 3 s, level to 1250 Hz and falling
+    over its last two octaves: at 18 dB per octave its covered one-third
+    octaves read within 0.01 dB of the plain division; at 24 dB per octave,
+    the skirt of a filter of fourth order, the 4 kHz one reads 60 dB low and
+    the first 14 as before. ``edge_fraction=0.02`` reads it.
+    """
+
+    def fall(slope: float) -> np.ndarray:
+        return _shaped([(50.0, 0.0), (1250.0, 0.0), (5000.0, -2.0 * slope)])
+
+    assert np.max(np.abs(_moved(fall(18.0)))) < 0.01
+    steep = _moved(fall(24.0))
+    assert steep[-1] < -40.0
+    assert np.max(np.abs(steep[:14])) < 0.01
+    assert np.max(np.abs(_moved(fall(24.0), 0.02))) < 0.01
+
+
+def _stepped(centre: float, step: float) -> np.ndarray:
+    """A white sweep from 50 Hz to 5 kHz in 3 s whose level steps around ``centre``.
+
+    The step, ``step`` dB, takes the third of an octave centred on
+    ``centre``.
+    """
+    return _shaped(
+        [
+            (50.0, 0.0),
+            (centre * 2.0 ** (-1.0 / 6.0), 0.0),
+            (centre * 2.0 ** (1.0 / 6.0), step),
+            (5000.0, step),
+        ]
+    )
+
+
+def test_a_step_in_the_reference_is_an_edge() -> None:
+    """Declared limit: a step in level within a third of an octave.
+
+    Around 500 Hz, more than three octaves of the range below it: 12 dB up
+    is read as by the plain division, 20 dB up reads as the end of the
+    range, the eight one-third octaves from 63 Hz to 316 Hz 39 dB low and
+    those from 794 Hz as before.
+    """
+    assert np.max(np.abs(_moved(_stepped(500.0, 12.0)))) < 0.01
+    high = _moved(_stepped(500.0, 20.0))
+    assert np.all(high[:8] < -30.0)
+    assert np.max(np.abs(high[11:])) < 0.01
+
+
+def test_a_smaller_step_is_an_edge_near_the_end_of_the_range() -> None:
+    """Declared limit: the less range lies beyond a step, the smaller the step that ends it.
+
+    What lies beyond such a step is little because the range ends there,
+    which is what the rule measures. On a white sweep from 50 Hz to 5 kHz in
+    3 s: around 80 Hz, two thirds of an octave above the start, 8 dB up is
+    read and 12 dB up reads the 63 Hz one-third octave 16.6 dB low and the
+    80 Hz one 3.2 dB; around 3150 Hz, two thirds of an octave under the end,
+    12 dB down is read and 18 dB down reads the 4 kHz one-third octave
+    24.5 dB low and the 3.15 kHz one 4.0 dB; around 4 kHz, a third of an
+    octave under the end, 8 dB down is read and 15 dB down reads the 4 kHz
+    one-third octave 2.9 dB low. ``edge_fraction=0.02`` reads the first two.
+    """
+    assert np.max(np.abs(_moved(_stepped(80.0, 8.0)))) < 0.01
+    up = _moved(_stepped(80.0, 12.0))
+    assert up[0] < -10.0
+    assert np.max(np.abs(up[2:])) < 0.01
+    assert np.max(np.abs(_moved(_stepped(80.0, 12.0), 0.02))) < 0.01
+    assert np.max(np.abs(_moved(_stepped(3150.0, -12.0)))) < 0.01
+    down = _moved(_stepped(3150.0, -18.0))
+    assert down[-1] < -15.0
+    assert np.max(np.abs(down[:-2])) < 0.01
+    assert np.max(np.abs(_moved(_stepped(3150.0, -18.0), 0.02))) < 0.01
+    assert np.max(np.abs(_moved(_stepped(4000.0, -8.0)))) < 0.01
+    last = _moved(_stepped(4000.0, -15.0))
+    assert -5.0 < last[-1] < -1.5
+    assert np.max(np.abs(last[:-1])) < 0.01
+
+
+@pytest.mark.parametrize(("order", "edge"), [(2, False), (4, True)])
+def test_the_skirt_of_a_steep_filter_is_an_edge(order: int, *, edge: bool) -> None:
+    """The skirt of a fourth-order filter is an edge; that of a second-order one a slope.
+
+    A 6 s sweep of sweep_signal from 20 Hz to 20 kHz through a Butterworth
+    high-pass at 100 Hz. Of fourth order, its skirt falls away 24 dB per
+    octave, faster than the slope it starts with: the one-third octaves
+    from 25 Hz to 50 Hz read 59.1, 45.1, 31.2 and 17.2 dB under the plain
+    division (63 Hz 3.7 dB) and those from 100 Hz as before. Of second
+    order, 12 dB per octave, it is a slope and every one reads as by the
+    plain division (an edge set against the band just inside alone read
+    the 25 Hz one 3.2 dB low).
+    """
+    sweep = np.asarray(room.sweep_signal(FS, 20.0, 20000.0, 6.0))
+    reference = signal.sosfilt(
+        signal.butter(order, 100.0, "highpass", fs=FS, output="sos"), sweep
+    )
+    bands = _thirds(1000.0 * _THIRD ** np.arange(-16, -6))
+    default = _loopback(reference)
+    plain = _loopback(reference, edge_fraction=0.0)
+    moved = _band_levels(default, bands) - _band_levels(plain, bands)
+    assert np.max(np.abs(moved[6:])) < 0.01
+    if edge:
+        assert np.all(moved[:4] < -15.0)
+    else:
+        assert np.max(np.abs(moved)) < 0.01
+
+
+@pytest.mark.parametrize(
+    ("edge_fraction", "duration", "found"),
+    [(0.05, 1.5, True), (0.02, 1.5, False), (0.02, 2.5, True), (0.05, 1.0, False)],
+)
+def test_a_smaller_fraction_needs_a_longer_sweep(
+    edge_fraction: float, duration: float, *, found: bool
+) -> None:
+    """The lower edge of a sweep from 20 Hz: found from 1.3 s by default, from 2 s with 0.02.
+
+    Where it is found, the energy of the loopback from 2 Hz to 10 Hz reads
+    more than 3 dB under the plain division (9.35 dB with 0.05 and a 1.5 s
+    sweep, 20.96 dB with 0.02 and 2.5 s); where it is not, it is the plain
+    division's.
+    """
+    reference = np.asarray(room.sweep_signal(FS, 20.0, 20000.0, duration))
+    guarded = _loopback(reference, edge_fraction=edge_fraction)
+    plain = _loopback(reference, edge_fraction=0.0)
+    below = [(2.0, 10.0)]
+    moved = float((_band_levels(guarded, below) - _band_levels(plain, below))[0])
+    assert (moved < -3.0) if found else (abs(moved) < 0.01)
+
+
+def test_a_smaller_fraction_misses_a_fade_into_the_nyquist_frequency() -> None:
+    """The fade of a sweep into the Nyquist frequency is an edge by default, not with 0.02.
+
+    A 6 s sweep of sweep_signal from 20 Hz to 24 kHz with the default fade:
+    the band from 23.6 kHz to 24 kHz reads 18.7 dB under the plain division
+    by default and as by the plain division with ``edge_fraction=0.02``.
+    """
+    reference = np.asarray(room.sweep_signal(FS, 20.0, FS / 2.0, 6.0))
+    top = [(23600.0, 24000.0)]
+    plain = _band_levels(_loopback(reference, edge_fraction=0.0), top)[0]
+    assert _band_levels(_loopback(reference), top)[0] < plain - 1.0
+    smaller = _band_levels(_loopback(reference, edge_fraction=0.02), top)[0]
+    assert smaller == pytest.approx(plain, abs=0.01)
 
 
 @pytest.mark.parametrize("value", [-1e-3, 1.0, float("nan")])

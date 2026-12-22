@@ -404,6 +404,79 @@ def inverse_filter(
     return inv
 
 
+def _integer_sqrt(values: NDArray[np.intp]) -> NDArray[np.intp]:
+    """The integer part of the square root of each integer, exactly."""
+    root = np.sqrt(values).astype(np.intp)
+    root[root * root > values] -= 1
+    root[(root + 1) * (root + 1) <= values] += 1
+    return root
+
+
+def _slope_continued(
+    near: NDArray[np.float64], further: NDArray[np.float64]
+) -> NDArray[np.float64]:
+    r"""What a spectrum that kept its slope plays beyond the nearer band.
+
+    ``near`` and ``further`` are what the reference plays in two adjacent
+    bands of the same frequency ratio, the nearer to the edge first. A power
+    law plays in each such band ``near / further`` times what it plays in the
+    one before, whatever its exponent, so beyond the nearer band it plays the
+    sum of that geometric series, :math:`N^2 / (F - N)`. Where the further
+    band holds no more than the nearer, the spectrum does not fall towards
+    the edge and the series has no sum: infinity, which bounds nothing.
+    """
+    beyond = np.full(near.shape, np.inf)
+    falls = further > near
+    beyond[falls] = near[falls] * (near[falls] / (further[falls] - near[falls]))
+    return beyond
+
+
+def _reference_range(
+    power: NDArray[np.float64], edge_fraction: float
+) -> tuple[int, int, int]:
+    """The reference's range, bins ``lower`` to ``upper - 1``, and the bin
+    that halves its energy, as ``(lower, upper, middle)``.
+    """
+    size = power.size
+    played = np.concatenate(([0.0], np.cumsum(power)))
+    middle = int(np.searchsorted(played[1:], 0.5 * float(played[-1])))
+    # Below bin k: what lies beyond (bins 0 to k - 1) against the octave above
+    # it (bins k to 2k - 1), and against the slope of that octave and the next
+    # (bins 2k to 4k - 1) continued. Where the next octave would pass the
+    # middle, the two bands are the halves, of equal ratio, of bins k to
+    # middle.
+    low = np.arange(middle + 1)
+    below = played[low]
+    octave = played[np.minimum(2 * low, size)] - below
+    end = np.minimum(4 * low, middle + 1)
+    split = _integer_sqrt(low * end)
+    expected = np.minimum(
+        octave, _slope_continued(played[split] - below, played[end] - played[split])
+    )
+    lower = np.flatnonzero(below < edge_fraction * expected)
+    n_below = int(lower[-1]) if lower.size else 0
+    # Above bin k, the same mirrored: what lies beyond (bins k + 1 to the
+    # last) against the bins that end at k, an octave or as many as lie
+    # beyond, whichever is fewer, and against the slope of the two bands that
+    # end at k and start a quarter of the way up to it, or at the middle. The
+    # sums run from the top down: as differences from the whole, what a
+    # reference plays 150 dB under its strongest frequency is rounding.
+    tail = np.concatenate((np.cumsum(power[::-1])[::-1], [0.0]))
+    high = np.arange(middle, size)
+    end = high + 1
+    above = tail[end]
+    width = np.minimum(high - high // 2, size - 1 - high)
+    inside = tail[end - width] - above
+    start = np.maximum(-(-end // 4), middle)
+    split = _integer_sqrt(end * start - 1) + 1
+    expected = np.minimum(
+        inside, _slope_continued(tail[split] - above, tail[start] - tail[split])
+    )
+    upper = np.flatnonzero(above < edge_fraction * expected)
+    top = middle + int(upper[0]) + 1 if upper.size else size
+    return n_below, top, middle
+
+
 def _guarded_power(
     power: NDArray[np.float64], edge_fraction: float
 ) -> NDArray[np.float64]:
@@ -418,16 +491,35 @@ def _guarded_power(
     regularisation is small inside the sweep's range and large outside).
 
     The range ends, on each side, where what the reference plays beyond a
-    frequency is less than ``edge_fraction`` of what it plays in the band of
-    the same width just inside it, an octave at most. Scanning outwards from
-    the frequency that halves the reference's energy, the lower edge is the
-    highest frequency below it where that holds and the upper edge the lowest
-    above it. A spectrum that goes as :math:`f^a` has the ratio
-    :math:`1 / (2^{a+1} - 1)`, so 0.05 tells the fall of a fade (1/31 or less
-    for a raised-cosine fade) from an emphasis slope (1/15 at +9 dB per octave
-    of magnitude, 1/3 for a band level rising 6 dB per octave, the slope of
-    the mass law, the kind of emphasis ISO 18233:2006, 6.2.2.1, asks of a
-    sweep for sound insulation).
+    frequency is less than ``edge_fraction`` of what it would play there had
+    it gone on as it goes just inside. Two bounds say what that is, and the
+    lesser counts. The first is what it plays in the band of the same width
+    just inside, an octave at most: a reference that went on level would
+    play as much beyond. The second continues its slope: where the octave
+    just inside holds :math:`N` and the octave after it :math:`F`, a
+    spectrum that goes as :math:`f^a` plays beyond them
+    :math:`N^2 / (F - N)`, whatever :math:`a` is. So an emphasis slope is
+    not an edge, however steep, and the kind ISO 18233:2006, 6.2.2.1, asks
+    of a sweep, pink for a room and rising for sound insulation, keeps every
+    band it covers; a fade and the skirt of a steep filter, which fall away
+    faster than the slope they start with, are edges. The two octaves stop
+    at the frequency that halves the reference's energy, past which they
+    would read the other end of the range: from there on they are the two
+    halves, of equal ratio, of what lies between. Scanning outwards from
+    that frequency, the lower edge is the highest frequency below it where
+    the condition holds and the upper edge the lowest above it.
+
+    A spectrum that bends as an edge does reads as one: a rise steeper than
+    about 12 dB per octave of magnitude that levels off inside the range, a
+    fall steeper than about 18 dB per octave that starts inside it (the
+    skirt of a filter of fourth order is one, that of a filter of second
+    order is a slope), and a step in level within a third of an octave,
+    from about 13 dB with two octaves of the range or more beyond the step,
+    12 dB with one octave and 7 dB with a third of an octave. With 0.02
+    rises of 18 dB per octave and falls of 24 dB per octave are read, and
+    neither the fade of a sweep into the Nyquist frequency nor the lower
+    edge of a sweep from 20 Hz shorter than 2 s is found, which 0.05 finds
+    from 1.3 s.
 
     The comparison is local, and not a share of the reference's whole
     energy, because a share puts the edge inside a sweep with emphasis: such
@@ -442,33 +534,12 @@ def _guarded_power(
     before but at 0 Hz where it plays next to nothing there, as an MLS
     always does and a noise draw rarely.
     """
-    size = power.size
-    played = np.concatenate(([0.0], np.cumsum(power)))
-    total = float(played[-1])
-    middle = int(np.searchsorted(played[1:], 0.5 * total))
-    bins = np.arange(size)
-    # Below bin k: the band beyond (bins 0 to k - 1) against the octave above
-    # it (bins k to 2k - 1), which is as wide.
-    below = played[bins]
-    octave_up = played[np.minimum(2 * bins, size)] - below
-    lower = np.flatnonzero(
-        below[: middle + 1] < edge_fraction * octave_up[: middle + 1]
-    )
-    n_below = int(lower[-1]) if lower.size else 0
-    # Above bin k: the band beyond (bins k + 1 to the last) against the bins
-    # that end at k, an octave or as many as lie beyond, whichever is fewer.
-    above = total - played[bins + 1]
-    width = np.minimum(bins - bins // 2, size - 1 - bins)
-    inside = played[bins + 1] - played[bins + 1 - width]
-    upper = np.flatnonzero(above[middle:] < edge_fraction * inside[middle:])
-    top = middle + int(upper[0]) + 1 if upper.size else size
+    lower, upper, middle = _reference_range(power, edge_fraction)
     guarded = power.copy()
-    if n_below:
-        guarded[:n_below] = np.maximum(
-            power[:n_below], power[n_below : middle + 1].min()
-        )
-    if top < size:
-        guarded[top:] = np.maximum(power[top:], power[middle:top].min())
+    if lower:
+        guarded[:lower] = np.maximum(power[:lower], power[lower : middle + 1].min())
+    if upper < power.size:
+        guarded[upper:] = np.maximum(power[upper:], power[middle:upper].min())
     return guarded
 
 
@@ -609,32 +680,40 @@ def impulse_response(
         reference plays nothing at all inside its range (a tone, a comb);
         what lies outside the range is ``edge_fraction``'s.
     :param edge_fraction: Where the reference's range ends (spectral method
-        only): on each side, where what the reference plays beyond a
-        frequency is less than this fraction of what it plays in the band of
-        the same width just inside it, an octave at most. With the default
-        0.05, where its spectrum falls away faster than about 10 dB per
-        octave. Outside the range the division never divides by less than
-        the least the reference plays inside it on that side, so the noise of
-        the recording there is not enhanced (ISO 18233:2006, B.5; after
-        Farina 2007). Not a frequency changes inside the range: a noise
-        reference, an MLS and a sweep that reaches 0 Hz or the Nyquist
-        frequency with no fade have no edge there and are divided as before,
-        but for the 0 Hz bin of an MLS, or of a noise draw that plays next to
-        nothing there; a sweep with the emphasis of 6.2.2.1 keeps its range
-        but for the bins within 5 % of each of its ends, and the one-third
-        octaves it covers move by 0.2 dB at most; a 6 s
-        sweep of :func:`sweep_signal` from 20 Hz to 20 kHz keeps every
-        frequency from 17 Hz to 18.8 kHz, and a longer one starts higher
-        (18.5 Hz at 15 s, 19.3 Hz at 30 s). What lies outside comes back
-        weighted by the reference's own spectrum and not equalised: a band
-        inside a fade reads low (a linear sweep from 20 Hz faded over its
-        first 200 Hz reads the 63 Hz octave 14 dB low; an exponential sweep
+        only): on each side, where what the reference plays beyond a frequency
+        is less than this fraction of what it would play there had it gone on
+        as it goes just inside, level or with the slope of the two octaves
+        just inside, whichever leaves less. A fade and the skirt of a steep
+        filter are edges; a slope is not, however steep. Outside the range the
+        division never divides by less than the least the reference plays
+        inside it on that side, so the noise of the recording there is not
+        enhanced (ISO 18233:2006, B.5; after Farina 2007). Not a frequency
+        changes inside the range: a noise reference, an MLS and a sweep that
+        reaches 0 Hz or the Nyquist frequency with no fade have no edge there
+        and are divided as before, but for the 0 Hz bin of an MLS, or of a
+        noise draw that plays next to nothing there; a sweep with emphasis,
+        however steep its slope, keeps its range, and the one-third octaves it
+        covers move by 0.03 dB at most; a 6 s sweep of :func:`sweep_signal`
+        from 20 Hz to 20 kHz keeps every frequency from 17 Hz to 18.8 kHz, and
+        a longer one starts higher (18.5 Hz at 15 s, 19.3 Hz at 30 s). What
+        lies outside comes back weighted by the reference's own spectrum and
+        not equalised: a band inside a fade reads low (an exponential sweep
         that ends exactly on the upper edge of a one-third-octave band reads
         it 0.8 dB low), and a system of bare impulses comes back limited to
         the sweep's range, as ``method="farina"`` returns it. Sweep past the
-        bands you read (B.3.1), or pass 0 for the plain division. A sweep too
-        short to fall away below its start (20 Hz in about 1 s) has no lower
-        edge and is divided as before. Default 0.05.
+        bands you read (B.3.1), or pass 0 for the plain division. A spectrum
+        that bends as an edge does reads as one: a rise steeper than about
+        12 dB per octave that levels off inside the range, a fall steeper than
+        about 18 dB per octave that starts inside it, or a step in level
+        within a third of an octave, from about 13 dB, and from less when
+        little of the range lies beyond it (7 dB with a third of an octave);
+        0.02 reads rises of 18 dB and falls of 24 dB per octave, and no longer
+        finds the fade of a sweep into the Nyquist frequency nor the lower
+        edge of a sweep from 20 Hz shorter than 2 s. A sweep too short to fall
+        away below its start (20 Hz in about 1 s) has no lower edge and is
+        divided as before, and so is one that fades in over several octaves (a
+        linear sweep from 20 Hz faded over its first 200 Hz), whose fade is a
+        slope. Default 0.05.
     :param remove_dc: Subtract the mean of the recording before
         deconvolving, with either method. An offset does not deconvolve into
         an offset but into the offset through the inverse filter, a

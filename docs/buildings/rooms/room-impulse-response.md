@@ -102,16 +102,17 @@ the division therefore never divides by less than the least the sweep plays
 inside it on that side, so what lies outside comes back weighted by the
 sweep's own spectrum and its noise is not enhanced. The range ends, on each
 side, where what the sweep plays beyond a frequency is less than
-`edge_fraction` (default `0.05`) of what it plays in the band of the same width
-just inside it, an octave at most: where its spectrum falls away faster than
-about 10 dB per octave. That is the fall of a fade, not an emphasis slope: a
-sweep that rises with frequency as clause 6.2.2.1 asks for sound insulation
-keeps its range but for the bins within 5 % of each of its ends, and the
-one-third octaves it covers move by 0.2 dB at most. A noise or MLS reference,
+`edge_fraction` (default `0.05`) of what it would play there had it gone on as
+it goes just inside: level, as much as the band of the same width just inside
+holds, or with the slope of the two octaves just inside, whichever leaves less.
+That is the fall of a fade or of the skirt of a filter of fourth order or more,
+not an emphasis slope, however steep: a sweep that rises with frequency as
+clause 6.2.2.1 asks for sound insulation keeps its whole range, and the
+one-third octaves it covers move by 0.03 dB at most. A noise or MLS reference,
 and a sweep that runs to 0 Hz or the Nyquist frequency with no fade, have no
 such fall and are divided as before, but for the 0 Hz bin of an MLS or of a
-noise draw that plays next to nothing there. Inside the range not a frequency changes; `edge_fraction=0` gives the
-plain division back.
+noise draw that plays next to nothing there. Inside the range not a frequency
+changes; `edge_fraction=0` gives the plain division back.
 
 That is why the sweep starts **below** the lowest band to be analysed and ends
 **above** the highest (typically 20 Hz to 20 kHz for a room analysed from
@@ -120,10 +121,16 @@ as at their centres, and a band that lies inside a fade reads low. An
 exponential sweep that ends exactly on the upper edge of a one-third-octave
 band, which clause B.3.1 allows, reads that band 0.8 dB low and its octave
 0.3 dB low; one twelfth of an octave of margin past the outer bands is enough.
-A linear sweep faded over its first 200 Hz reads the 63 Hz octave 14 dB low.
-Raise `regularization` only when the loudspeaker genuinely cannot reproduce a
-band inside the sweep's range, and record the value used, because it changes
-the result.
+A spectrum that bends as an edge does is read as one: a rise steeper than about
+12 dB per octave that levels off inside the sweep's range, a fall steeper than
+about 18 dB per octave that starts inside it, or a step in level within a third
+of an octave, from about 13 dB, and from less when little of the range lies
+beyond it (7 dB with a third of an octave). `edge_fraction=0.02` reads rises of
+18 dB and falls of 24 dB per octave, and no longer finds the fade of a sweep
+into the Nyquist frequency nor the lower edge of a sweep from 20 Hz shorter
+than 2 s. Raise `regularization` only when the loudspeaker genuinely cannot
+reproduce a band inside the sweep's range, and record the value used, because
+it changes the result.
 
 The plain division raises a frequency the sweep left empty by up to
 $1/(2\sqrt{\varepsilon})$ over the strongest one, 54 dB at the default `1e-6`,

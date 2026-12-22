@@ -143,17 +143,18 @@ nunca divide por menos de lo mínimo que el barrido reproduce dentro de él por 
 lado: lo que queda fuera vuelve ponderado por el propio espectro del barrido, y
 su ruido no se realza. El rango termina, a cada lado, donde lo que el barrido
 reproduce más allá de una frecuencia es menos que `edge_fraction` (por defecto
-`0.05`) de lo que reproduce en la banda de la misma anchura justo por dentro,
-una octava como mucho: donde su espectro cae más deprisa que unos 10 dB por
-octava. Esa es la caída de un fundido, no una pendiente de énfasis: un barrido
-que crece con la frecuencia como pide el apartado 6.2.2.1 para el aislamiento
-acústico conserva su rango salvo los bins a menos de un 5 % de cada uno de sus
-extremos, y los tercios de octava que cubre se mueven 0,2 dB como mucho. Una
-referencia de ruido o MLS, y un barrido que llega a 0 Hz o a la frecuencia de
-Nyquist sin fundido, no tienen esa caída y se dividen como antes, salvo el bin
-de 0 Hz de una MLS o de una realización de ruido que apenas reproduce nada ahí.
-Dentro del rango no cambia ni una frecuencia;
-`edge_fraction=0` devuelve la división simple.
+`0.05`) de lo que reproduciría ahí si siguiera como va justo por dentro: plano,
+tanto como contiene la banda de la misma anchura justo por dentro, o con la
+pendiente de las dos octavas de justo por dentro, lo que deje menos. Esa es la
+caída de un fundido o de la falda de un filtro de cuarto orden o más, no una
+pendiente de énfasis, por empinada que sea: un barrido que crece con la
+frecuencia como pide el apartado 6.2.2.1 para el aislamiento acústico conserva
+todo su rango, y los tercios de octava que cubre se mueven 0,03 dB como mucho.
+Una referencia de ruido o MLS, y un barrido que llega a 0 Hz o a la frecuencia
+de Nyquist sin fundido, no tienen esa caída y se dividen como antes, salvo el
+bin de 0 Hz de una MLS o de una realización de ruido que apenas reproduce nada
+ahí. Dentro del rango no cambia ni una frecuencia; `edge_fraction=0` devuelve
+la división simple.
 
 Por eso el barrido empieza **por debajo** de la banda más baja que se vaya a
 analizar y termina **por encima** de la más alta (típicamente de 20 Hz a 20 kHz
@@ -162,10 +163,17 @@ energía tanto en sus faldas como en sus centros, y una banda que cae dentro de
 un fundido se lee baja. Un barrido exponencial que termina justo en el borde
 superior de una banda de tercio de octava, como permite el apartado B.3.1, lee
 esa banda 0,8 dB baja y su octava 0,3 dB baja; basta un margen de un doceavo de
-octava más allá de las bandas extremas. Un barrido lineal con fundido en sus
-primeros 200 Hz lee la octava de 63 Hz 14 dB baja. Sube `regularization` solo
-cuando el altavoz de verdad no pueda reproducir una banda dentro del rango del
-barrido, y registra el valor empleado, porque cambia el resultado.
+octava más allá de las bandas extremas. Un espectro que se dobla como un borde
+se lee como tal: una subida de más de unos 12 dB por octava que se allana
+dentro del rango del barrido, una caída de más de unos 18 dB por octava que
+empieza dentro de él, o un escalón de nivel en un tercio de octava, desde unos
+13 dB, y desde menos cuando queda poco rango más allá de él (7 dB con un tercio
+de octava). `edge_fraction=0.02` lee subidas de 18 dB y caídas de 24 dB por
+octava, y deja de encontrar el fundido de un barrido hasta la frecuencia de
+Nyquist y el borde inferior de un barrido desde 20 Hz de menos de 2 s. Sube
+`regularization` solo cuando el altavoz de verdad no pueda reproducir una banda
+dentro del rango del barrido, y registra el valor empleado, porque cambia el
+resultado.
 
 La división simple eleva una frecuencia que el barrido dejó vacía hasta
 $1/(2\sqrt{\varepsilon})$ sobre la más fuerte, 54 dB con el `1e-6` por defecto, y

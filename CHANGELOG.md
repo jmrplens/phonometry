@@ -258,25 +258,34 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   or nothing. Outside the reference's range the division now never divides by
   less than the least the reference plays inside it on that side: that tail
   reads 108.2 dB under the peak, and those takes within 0.6 % of their
-  noise-free decay times. The range ends where the reference's spectrum falls
-  away faster than about 10 dB per octave, which is set by the new keyword
-  `edge_fraction` (default 0.05, `0` for the plain division, bit for bit):
-  the fall of a fade, not the emphasis slope of 6.2.2.1. What moves: the
-  default sweep of `sweep_signal`, 20 Hz to 20 kHz in 6 s, loses 0.1 dB below
-  17 Hz and 3 dB above 19.05 kHz, its loopback peak goes from 0.8256 to
-  0.7988, and no one-third octave from 25 Hz to 16 kHz moves by 0.01 dB; a
-  band inside a fade reads low (a linear sweep faded over its first 200 Hz
-  reads the 63 Hz octave 14 dB low), and so does the highest band of an
-  exponential sweep that ends exactly on its upper edge, 0.8 dB for a
-  one-third octave and 0.3 dB for an octave, which one twelfth of an octave of
-  margin avoids. What does not: white, pink and two-level noise and an MLS, but
-  for the 0 Hz bin where they play next to nothing (an MLS always, a noise draw
-  rarely), sweeps that reach 0 Hz or the Nyquist frequency with no fade, and
-  sweeps with emphasis, but for the bins within 5 % of each end, whose covered
-  bands move by 0.2 dB at most. A sweep of about 1 s from 20 Hz has no lower
-  edge, so the noise below its start is enhanced as before. `remove_dc=True`, a
-  new keyword of both methods, subtracts the mean of the recording before
-  deconvolving: an offset
+  noise-free decay times. The range ends where the reference plays, beyond a
+  frequency, less than a fraction of what it would play there had it gone on
+  as it goes just inside, level or with the slope of the two octaves just
+  inside, whichever leaves less; the fraction is the new keyword
+  `edge_fraction` (default 0.05, `0` for the plain division, bit for bit). A
+  fade and the skirt of a steep filter are edges; the emphasis slope of
+  6.2.2.1 is not, however steep. What moves: the default sweep of
+  `sweep_signal`, 20 Hz to 20 kHz in 6 s, loses 0.1 dB below 17 Hz and 3 dB
+  above 19.05 kHz, its loopback peak goes from 0.8256 to 0.7988, and no
+  one-third octave from 25 Hz to 16 kHz moves by 0.01 dB; the highest band of
+  an exponential sweep that ends exactly on its upper edge reads low, 0.8 dB
+  for a one-third octave and 0.3 dB for an octave, which one twelfth of an
+  octave of margin avoids. What does not: white, pink and two-level noise and
+  an MLS, but for the 0 Hz bin where they play next to nothing (an MLS always,
+  a noise draw rarely), sweeps that reach 0 Hz or the Nyquist frequency with
+  no fade, and sweeps with emphasis, however steep, whose covered one-third
+  octaves move by 0.03 dB at most. A spectrum that bends as an edge does reads
+  as one: a rise steeper than about 12 dB per octave that levels off inside
+  the range, a fall steeper than about 18 dB per octave that starts inside it,
+  as the skirt of a fourth-order filter does, and a step in level within a
+  third of an octave, from about 13 dB, and from less when little of the range
+  lies beyond it (7 dB with a third of an octave); `edge_fraction=0.02` reads
+  rises of 18 dB and falls of 24 dB per octave, and no longer finds the fade
+  of a sweep into the Nyquist frequency nor the lower edge of a sweep from
+  20 Hz shorter than 2 s. A sweep of about 1 s from 20 Hz has no lower edge,
+  and neither has one that fades in over several octaves, so the noise below
+  their start is enhanced as before. `remove_dc=True`, a new keyword of both
+  methods, subtracts the mean of the recording before deconvolving: an offset
   of 1 % of the peak left the 63 Hz octave of a 5 s sweep 57 dB of dynamic
   range and no T30, reads 91 dB with the new division alone and 133 dB with
   `remove_dc`, for 128 dB with no offset. It is off by default, since the mean

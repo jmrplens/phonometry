@@ -566,6 +566,10 @@ _BARE_ON_PURPOSE = {
         "a transfer function whose rate may be unknown; the result is itself "
         "the array stand-in"
     ),
+    "phonometry.room._impulse_response.ImpulseResponseResult.reference": (
+        "the excitation the caller deconvolved with, kept as given to read how "
+        "far the recording holds it; its rate is the response's"
+    ),
     "phonometry.room._impulse_response.ShapedSweepResult.signal": (
         "a generated excitation: no input to take a type from"
     ),

@@ -581,20 +581,33 @@ def test_impulse_response_asarray_matches_untrimmed_math(
 
 
 def test_room_parameters_accepts_result_object() -> None:
-    """room_parameters(result, fs) must work exactly like room_parameters(arr, fs).
+    """room_parameters(result, fs) reads the broadband response as far as it was recorded.
 
-    Of a system that decays, noise falling 60 dB in 0.2 s: the two impulses
-    of the other tests are separate arrivals, which read no decay time.
+    Of a system that decays, noise falling 60 dB in 0.2 s, recorded for the
+    0.5 s it lasts after a 1 s sweep: the two impulses of the other tests are
+    separate arrivals, which read no decay time. The result reads its
+    broadband response up to about the lag ``len(recorded) - len(sweep) +
+    1``, where the recording stops holding the whole sweep (ISO 18233:2006,
+    B.2), and its decay times as the array cut there, to a part in 10**9: it
+    reads the few samples more that the fade of the sweep leaves under
+    -60 dB. Past that lag the deconvolution holds the response to a part of
+    the sweep only.
     """
     sweep = room.sweep_signal(FS, 20.0, 20000.0, 1.0)
     t = np.arange(FS // 2) / FS
     system = np.random.default_rng(3).standard_normal(t.size) * 10.0 ** (-3.0 * t / 0.2)
-    ir = room.impulse_response(signal.fftconvolve(sweep, system), sweep, FS)
+    recorded = signal.fftconvolve(sweep, system)
+    ir = room.impulse_response(recorded, sweep, FS)
     from_result = room.room_parameters(ir, FS, limits=None)
-    from_array = room.room_parameters(np.asarray(ir), FS, limits=None)
+    held = np.asarray(ir)[: recorded.size - sweep.size + 1]
+    from_array = room.room_parameters(held, FS, limits=None)
     assert from_result.t30 == pytest.approx(0.2, rel=0.02)
-    assert np.array_equal(from_result.edt, from_array.edt)
-    assert np.array_equal(from_result.t30, from_array.t30)
+    assert np.asarray(from_result.edt) == pytest.approx(
+        np.asarray(from_array.edt), rel=1e-9
+    )
+    assert np.asarray(from_result.t30) == pytest.approx(
+        np.asarray(from_array.t30), rel=1e-9
+    )
 
 
 def test_mls_result_metadata() -> None:
@@ -824,7 +837,7 @@ def _noise(size: int, colour: str, seed: int) -> np.ndarray:
 
 
 def _broadband_times(
-    response: np.ndarray,
+    response: object,
 ) -> tuple[room.RoomAcousticsResult, list[str]]:
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
@@ -1091,22 +1104,22 @@ def test_noise_outside_the_sweep_no_longer_reads_as_a_decay(
     """
     recorded, sweep, cut = _take(t60, seconds, silence, colour, under, seed)
     noise_free, _ = _broadband_times(_room(t60, 1, length=4.0))
-    read, advisories = _broadband_times(
-        np.asarray(room.impulse_response(recorded, sweep, FS))[:cut]
-    )
+    result = room.impulse_response(recorded, sweep, FS)
+    read, advisories = _broadband_times(result)
     farina, _ = _broadband_times(
-        np.asarray(
-            room.impulse_response(
-                recorded, sweep, FS, method="farina", f_range=(20.0, 20000.0)
-            )
-        )[:cut]
+        room.impulse_response(
+            recorded, sweep, FS, method="farina", f_range=(20.0, 20000.0)
+        )
     )
+    cut_by_hand, _ = _broadband_times(np.asarray(result)[:cut])
     assert advisories == []
     for name in ("t20", "t30"):
         assert bool(getattr(read, f"{name}_valid")[0])
         value = float(getattr(read, name)[0])
         assert value == pytest.approx(float(getattr(noise_free, name)[0]), rel=0.01)
         assert value == pytest.approx(float(getattr(farina, name)[0]), rel=0.005)
+        by_hand = float(getattr(cut_by_hand, name)[0])
+        assert value == pytest.approx(by_hand, rel=1e-3)
 
 
 @pytest.mark.parametrize(
@@ -1135,7 +1148,10 @@ def test_a_t30_read_from_the_whole_output_goes_with_the_enhanced_noise(
     default one; the 250 Hz octave of a 6 s sweep with white noise 20 dB under
     reads 2.484 s and nothing valid. Read up to where the response is linear,
     both are read by the default division, 1.012 s and 2.470 s, for 1.006 s
-    and 2.454 s noise-free.
+    and 2.454 s noise-free. The result itself, each band read as far as the
+    recording holds what the sweep played in it, reads the first, and the
+    second 2.469 s, 53.9 dB over its noise in the 11.1 s it is read to, under
+    the 54 dB that makes a T30 valid: that one stays lost.
     """
     recorded, sweep, cut = _take(t60, seconds, silence, colour, under, seed)
 
@@ -1155,6 +1171,11 @@ def test_a_t30_read_from_the_whole_output_goes_with_the_enhanced_noise(
     assert t30(plain) == (pytest.approx(noise_free, rel=0.015), True)
     assert not t30(default)[1]
     assert t30(default[:cut]) == (pytest.approx(noise_free, rel=0.01), True)
+    result = room.impulse_response(recorded, sweep, FS)
+    if band == 0:
+        assert t30(result) == (pytest.approx(noise_free, rel=0.01), True)
+    else:
+        assert t30(result) == (pytest.approx(2.469, abs=0.001), False)
 
 
 @pytest.mark.parametrize("seconds", [2.0, 3.0, 4.0])
@@ -1175,9 +1196,7 @@ def test_sweeps_of_a_few_seconds_read_their_decay(
     seed = 1500 + 3 * int(seconds - 2.0) + draw
     recorded, sweep, cut = _take(1.0, seconds, 1.6, colour, under, seed)
     noise_free, _ = _broadband_times(_room(1.0, 1, length=4.0))
-    read, _ = _broadband_times(
-        np.asarray(room.impulse_response(recorded, sweep, FS))[:cut]
-    )
+    read, _ = _broadband_times(room.impulse_response(recorded, sweep, FS))
     assert bool(read.t20_valid[0])
     assert read.t20[0] == pytest.approx(noise_free.t20[0], rel=0.01)
     assert read.t30[0] == pytest.approx(noise_free.t30[0], rel=0.02)

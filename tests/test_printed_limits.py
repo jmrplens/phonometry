@@ -652,6 +652,13 @@ _WINDOWED_RECORD = (
     "does not hold; it chooses which energies the band gives, and no result "
     "reports it"
 )
+_COVERED_RECORD = (
+    "whether a response deconvolved from a recording was judged as a whole, "
+    "read from whether the part its recording holds whole ends in its "
+    "background and from the verdict of the whole record, samples the "
+    "reading does not hold; it chooses which advisory names a band set that "
+    "reads no decay time, and no result reports it"
+)
 _RECORD = "one row of a generic requirement record, beside the limit it is judged by"
 _DERIVED_ROW = (
     "a row a verdict's read-only property builds from the verdict's own fields "
@@ -782,6 +789,7 @@ _STATED_FLAGS = {
     "phonometry.noise_control.silencer_in_situ.InstallationCase.source_area_rule": _ROW,
     "phonometry.room._decay.BandDecay.recorded": _WINDOWED_RECORD,
     "phonometry.room._decay.Integration.whole": _SILENT_RECORD,
+    "phonometry.room._decay.Reading.judged": _COVERED_RECORD,
     "phonometry.room.auditorium.AuditoriumQuantity.energy_averaged": _ROW,
     "phonometry.room.auditorium.AuditoriumQuantity.relative_jnd": _ROW,
     "phonometry.signals._envelope.EnvelopeResult.antialias": _CALLER,

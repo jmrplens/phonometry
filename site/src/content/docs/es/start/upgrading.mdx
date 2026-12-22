@@ -3445,3 +3445,35 @@ bit a bit.
 | lo mismo con un barrido con énfasis | | no se mueve ni un bin entre sus extremos salvo los primeros de un barrido blanco (cuatro como mucho, menos de 1 dB) y los del fundido superior de uno que cae 6 dB por octava (0,1 dB); los tercios de octava que cubre se mueven 0,03 dB como mucho, sea cual sea la pendiente |
 | lo mismo con una referencia cuyo espectro se dobla como un borde: una subida de más de unos 12 dB por octava que se allana dentro de su rango, una caída de más de unos 18 dB por octava que empieza dentro de él (la falda de un filtro de cuarto orden), un escalón de nivel en un tercio de octava (desde unos 13 dB, desde 7 dB a un tercio de octava del extremo del rango) | | se lee como el final del rango, así que las bandas de más allá se leen bajas (18 dB por octava en dos octavas: 46 dB en el tercio de octava más bajo); `edge_fraction=0.02` lee subidas de 18 dB y caídas de 24 dB por octava, y deja de encontrar el fundido de un barrido hasta la frecuencia de Nyquist y el borde inferior de un barrido desde 20 Hz de menos de 2 s |
 | `room.impulse_response(..., remove_dc=True)` | | nuevo: se quita la media de la grabación antes de que cualquiera de los dos métodos deconvolucione. Un desplazamiento del 1 % del pico deja a la octava de 63 Hz de un barrido de 5 s 91 dB de rango dinámico, 133 dB con `remove_dc=True` |
+
+## Después de la 4.0: la respuesta deconvolucionada leída como se grabó en la 4.2
+
+Una deconvolución lineal devuelve tantas muestras como se grabaron, y más allá
+del retardo `len(recorded) - len(reference) + 1` cada banda guarda la
+respuesta a solo una parte de la referencia, una cola que cae y se allana y
+que la 4.1.0 leía como un decaimiento. En la 4.2 el resultado de
+`room.impulse_response` lleva su referencia y la longitud de la grabación, y
+las funciones de sala leen cada banda solo hasta donde la grabación guarda
+nueve décimas de lo que la referencia reprodujo en esa banda, y la respuesta de
+banda ancha solo hasta donde la grabación guarda la referencia entera
+(ISO 18233:2006, B.2). El array no cambia: `np.asarray(ir)`, `ir.ir`, un corte
+o un fichero se leen enteros, como la 4.1.0 leía el resultado. La columna de
+la izquierda es ese array leído por la 4.2, para que la tabla muestre solo
+este cambio. La
+[guía de la respuesta al impulso de sala](/es/buildings/rooms/room-impulse-response/#que-leen-las-funciones-de-sala-de-un-barrido-deconvolucionado)
+lo enseña con números.
+
+| Qué se movió | leído entero, como la 4.1.0 leía el resultado | 4.2 |
+| --- | --- | --- |
+| `room.room_parameters(ir, fs)` sobre el resultado de `room.impulse_response`: una sala de 1 s, un barrido de 6 s, 1,6 s grabados tras él, ruido 30 dB por debajo | T30 de 2,74 s a 4 kHz y de 3,44 s a 8 kHz, marcados como válidos | cada octava de 125 Hz a 8 kHz a menos del 1,5 % del de la sala |
+| lo mismo, en banda ancha, con la grabación parada 0,5 s tras el barrido | T20 de 0,999 s y T30 de 0,984 s para 0,997 s y 0,998 s; 0,3 s tras un barrido de 3 s, 0,911 s y 0,885 s, marcados como válidos | NaN, con un `RoomAcousticsWarning` que dice cuánto siguió la grabación tras el barrido |
+| lo mismo, la octava de 8 kHz, con la grabación parada 0,1 s tras un barrido de 6 s | T30 de 0,976 s, marcado como válido, para 0,998 s | no válido: la banda se lee hasta 0,61 s tras su sonido directo |
+| lo mismo, un barrido de 1 s parado con su grabación | T20 y T30 dentro del 5 % a 125 Hz y 250 Hz y de un 8 % a un 80 % cortos desde 500 Hz, EDT dentro del 2 % a 500 Hz y 1 kHz y de un 7 % a un 57 % corto desde 2 kHz, todos marcados como válidos | ningún T20 ni T30 válido desde 125 Hz, y ningún EDT desde 500 Hz: cada banda se lee hasta donde la grabación deja de guardar lo que el barrido reprodujo en ella, de 0,66 s tras el sonido directo a 125 Hz a 0,04 s a 8 kHz |
+| lo mismo, C50, C80, D50 y Ts tras un barrido de 1 s, una sala de 2 s y 0,3 s grabados tras él | Ts de 114 ms a 8 kHz para 143 ms, leído sobre la cola | dentro de una diferencia apenas perceptible de los de la sala en cada octava de 125 Hz a 8 kHz: una banda que no ha llegado a su fondo donde se deja de leer ajusta su recta hasta ahí y la prolonga |
+| lo mismo sobre una grabación que solo guarda ruido | T20 de 1,8 s a 5,8 s, marcados como válidos | NaN, con un `RoomAcousticsWarning` que nombra la causa |
+| lo mismo, en banda ancha, con la grabación parada con un barrido de 10 s | T20 de 0,951 s, T30 de 0,954 s y EDT de 0,965 s, marcados como válidos, para 0,998 s, 1,000 s y 1,009 s; C80 de 3,60 dB y Ts de 67 ms para 3,25 dB y 70 ms | NaN, EDT y C80 incluidos, y Ts de 0 ms, con el mismo `RoomAcousticsWarning`; grabados 0,3 s tras el barrido, C50, C80, D50 y Ts dentro de una diferencia apenas perceptible de los de la sala |
+| lo mismo sobre un valor en el borde del rango dinámico que lo hace válido, como el T30 del tercio de octava de 50 Hz de una grabación con ruido 20 dB por debajo | de 0,6 dB a 2,4 dB más de rango dinámico, leídos de la cola, donde la deconvolución escala el ruido a la baja, y el valor marcado como válido | el rango dinámico que la banda guarda hasta donde se grabó, y el valor no válido |
+| lo mismo tras 1 s de ruido blanco como referencia, 0,5 s grabados tras él | T20 de 0,98 s a 1,10 s, marcados como válidos, de 250 Hz a 8 kHz, cada uno corto hasta en un 2,2 % | ninguno válido, con un `RoomAcousticsWarning` |
+| `room.stage_support`, `room.interaural_cross_correlation` con una ventana cerrada, `room.early_lateral_energy_fraction`, en una banda grabada durante menos que la ventana | leídos sobre la cola | NaN en esa banda, con un `AuditoriumWarning` que la nombra |
+| `room.sound_pressure_exposure_level` y `room.late_lateral_sound_level` | la integral abierta sumaba también la cola: L_J a 4 kHz 0,075 dB alto con ruido 20 dB por debajo | a menos de 0,01 dB de la toma sin ruido |
+| el resultado de `room.mls_impulse_response`, de `room.golay_impulse_response`, de `return_full=True` y un `ImpulseResponseResult` construido a mano | | leídos enteros, como antes: no llevan referencia |

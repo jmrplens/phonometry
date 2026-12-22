@@ -418,14 +418,83 @@ print(int(np.argmax(np.abs(ir_m))))                  # 100
 
 `sweep_signal`/`mls_signal` return plain arrays, ready to write to a WAV file
 and play. `impulse_response`/`mls_impulse_response` return an
-`ImpulseResponseResult`, a drop-in for the raw IR array (`np.asarray(ir)`,
-indexing and `ir.size` all keep working, so `room_parameters(ir, fs)` is
-unchanged) that also carries the sample rate and method and adds a `.plot()`.
+`ImpulseResponseResult`, which behaves as the IR array (`np.asarray(ir)`,
+indexing and `ir.size` all keep working), carries the sample rate and method,
+adds a `.plot()` and, from the linear deconvolution, also carries the
+reference and the length of the recording, which the room functions read
+(next section).
 Two more excitations from the transfer-function literature (complementary
 Golay pairs, whose deconvolution is exact and noise-free, and sweeps shaped to
 an arbitrary target spectrum) live in the
 [system-measurement guide](/signals/spectra/system-measurement/) and
 return the same result types.
+
+### What the room functions read of a deconvolved sweep
+
+A linear deconvolution returns as many samples as were recorded, and only the
+first ones hold the response to the whole reference. A recording of $N$
+samples holds a reference of $M$ samples whole up to the lag $N - M + 1$; past
+it, the response is scaled by the share of the reference the recording still
+holds, and of a sweep that share falls band after band, the highest
+frequencies first, since they are played last. ISO 18233:2006, B.2, has the
+recording run past the sweep "to collect the reverberation until it has
+decayed under the noise floor", and of a long sweep "the final gap only shall
+accommodate the reverberation at the highest frequencies", the lower ones
+having arrived while the sweep was still going up. Read whole, the tail past
+that gap looks like a decay: falling, then level where it reaches the noise,
+and the decay analysis reads it as one.
+
+Handed the result of `impulse_response()` itself, `decay_curve`,
+`room_parameters`, `decay_time`, the energy ratios and the measures of
+ISO 3382-1, Annex A, read each band only as far as the recording holds nine
+tenths of what the reference played in it, and the broadband response only up
+to $N - M + 1$, where the recording stops holding the whole reference. The
+band is still filtered from the whole response, so no filter rings on a cut.
+A band whose decay has not met its background where it is read to has its line
+fitted down to there and continued past it, as ISO 3382-1, 5.3.3, continues
+the decay of a record that ends before the noise, and C50, C80, D50 and Ts
+rest on that line; a band too short for a line is named by the advisory on C,
+D and Ts.
+The record is judged as a whole on the part the recording holds whole: on
+that part if it ends in its background, and otherwise it is read as one
+decay, unless the whole record holds no decay at all (a steady sound,
+separate arrivals). A later sound past that part is then not looked for: a
+room that sounds again after it reads the decay before the later sound, or
+both as one, with no advisory, which the tests hold as a known limit. A window that closes past where a band was recorded, the
+late window of `stage_support`, a closed window of
+`interaural_cross_correlation` or the 80 ms window of
+`early_lateral_energy_fraction`, reads NaN there with an `AuditoriumWarning`.
+`np.asarray(ir)`, `ir.ir`, a slice or a file carry the samples alone and are
+read whole, as any measured response is.
+
+```python
+fs = 48000
+rng = np.random.default_rng(1)
+t = np.arange(int(1.6 * fs)) / fs
+system = rng.standard_normal(t.size) * 10.0 ** (-3.0 * t / 1.0)   # T = 1 s
+system[0] = 10.0                                                    # the direct sound
+sweep = room.sweep_signal(fs, 20.0, 20000.0, 6.0)
+recorded = fftconvolve(sweep, system)                               # 1.6 s after the sweep
+recorded += 10 ** (-30 / 20) * np.std(recorded[: sweep.size]) * rng.standard_normal(recorded.size)
+
+ir = room.impulse_response(recorded, sweep, fs)
+print(round((ir.n_recorded_samples - ir.reference.size) / fs, 2))  # 1.6
+read = room.room_parameters(ir, fs, limits=(125.0, 8000.0))
+bare = room.room_parameters(np.asarray(ir), fs, limits=(125.0, 8000.0))
+print(np.round(read.t30, 2), bool(read.t30_valid.all()))   # [1.01 1.01 0.99 1.02 1.01 1.   1.  ] True
+print(np.round(bare.t30, 2), bool(bare.t30_valid.all()))   # [1.02 1.04 1.05 1.1  1.32 2.9  3.8 ] True
+```
+
+The bare array reads the 8 kHz T30 3.8 s for a room of 1 s, flagged valid,
+from the tail of the deconvolution. Give the room functions the result
+itself, and record long enough after the sweep for the decay to reach its
+background in every band you read, the highest ones, played last, above
+all. The broadband response
+is read only as far as the recording runs after the reference, so its T20 and
+T30 need the whole decay range in that gap. Where too little was recorded, a
+`RoomAcousticsWarning` says how long the recording ran after the reference.
+A reference that is no sweep, such as noise, plays every band to its end, so
+the recording has to hold the whole decay after it.
 
 **The two excitations.** The exponential sweep sweeps its energy up the
 spectrum over the whole signal, while the MLS is a flat-spectrum two-level
@@ -862,7 +931,10 @@ starts on the direct sound has no background left to read, and the function
 can no longer tell whether its start is right. After the decay the record
 should run on into the background, because the noise floor is read from its
 last tenth: a record cut during the decay has no floor to subtract and no
-end to truncate at. The Room Acoustics guide shows both cases with numbers, under
+end to truncate at. Of a deconvolved sweep, the record ends, band by band,
+where the recording stops holding what the sweep played in that band
+([above](#what-the-room-functions-read-of-a-deconvolved-sweep)), so the
+silence recorded after the sweep is what has to hold the decay. The Room Acoustics guide shows both cases with numbers, under
 [How the decay is analysed](/buildings/rooms/room-acoustics/#how-the-decay-is-analysed)
 and
 [How much decay range the noise floor allows](/buildings/rooms/room-acoustics/#how-much-decay-range-the-noise-floor-allows).
@@ -878,8 +950,9 @@ the sweep's range as clause B.5 asks) and the Farina
 inverse-filter variant (`room.impulse_response`, methods `"spectral"` and
 `"farina"`), and the Annex A maximum-length sequences (`room.mls_signal`,
 orders 2-20, `room.mls_impulse_response` by circular cross-correlation). The
-results are `ImpulseResponseResult` objects that drop into
-`room.room_parameters` unchanged. The ISO 18233 sizing rules (clause B.3.1
+results are `ImpulseResponseResult` objects that `room.room_parameters` and
+the other room functions read, each band of a deconvolved response only as
+far as the recording holds what the reference played in it (clause B.2). The ISO 18233 sizing rules (clause B.3.1
 sweep length and silence, clause 6.2.2.2 Eq. (10) for the MLS period), the ISO
 3382-1 clause 4.2 equipment requirements and the ISO 3382-1/-2 placement rules
 (spacing, surface distance, the minimum source distance, the rotating-boom

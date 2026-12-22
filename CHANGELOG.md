@@ -18,8 +18,9 @@ Some numbers change. Recompute anything read in a band below about 500 Hz or
 from a short decay, any insertion loss of
 `barrier_insertion_loss(method="exact")`, any level of
 `atmospheric_parabolic_equation`, any loudness of `loudness_ecma`, any
-response of `impulse_response` outside the range of its reference and any
-level of the rotorcraft chain, whose `atmospheric_method` now defaults to
+response of `impulse_response` outside the range of its reference, any measure
+of `room` read from the result of `impulse_response` and any level of the
+rotorcraft chain, whose `atmospheric_method` now defaults to
 `"sae"`; the upgrading guide lists every one with its size.
 
 - T20 and T30 from `room_parameters`: lower wherever B T is under 16. A damped
@@ -68,6 +69,12 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   warning, only over the ranges that come within 10 dB of that sound or of
   the decay the record lacks. C50, C80, D50, Ts, `decay_curve` and the
   auditorium measures read the record's own integrals.
+- Any measure of `room` read from the result of `impulse_response` itself:
+  each band only as far as the recording holds what the reference played in
+  it. A room of 1 s, a 6 s sweep, 1.6 s recorded after it and noise 30 dB
+  under read T30 2.74 s at 4 kHz and 3.44 s at 8 kHz, flagged valid, and now
+  reads every octave from 125 Hz to 8 kHz within 1.5 %. The array, a slice or
+  a file read as before.
 
 ### Highlights
 
@@ -290,6 +297,61 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   range and no T30, reads 91 dB with the new division alone and 133 dB with
   `remove_dc`, for 128 dB with no offset. It is off by default, since the mean
   of a recording is also what the system passes at 0 Hz.
+- **The room functions read a deconvolved sweep only as far as it was
+  recorded.** A linear deconvolution returns as many samples as were
+  recorded, and past the lag `len(recorded) - len(reference) + 1` each band
+  holds the response to a part of the reference only, scaled by the share of
+  it the recording holds: of a sweep, a share that falls band after band, the
+  highest first. ISO 18233:2006, B.2, has the recording run past the sweep
+  until the reverberation has decayed under the noise floor, the gap after a
+  long sweep holding the reverberation at the highest frequencies alone, and
+  read whole the tail past it looks like a decay. The result of `impulse_response` now carries
+  its `reference` and `n_recorded_samples`, and `decay_curve`,
+  `room_parameters`, `decay_time`, the energy ratios and the measures of
+  ISO 3382-1, Annex A, handed the result itself, read each band, filtered
+  from the whole response, only as far as the recording holds nine tenths of
+  what the reference played in it, and the broadband response only as far as
+  the recording holds the whole reference. A room of 1 s, a 6 s sweep, 1.6 s
+  recorded after it and noise 30 dB under read T30 2.74 s at 4 kHz and
+  3.44 s at 8 kHz, flagged valid, and read every octave from 125 Hz to 8 kHz
+  within 1.5 % of the room's; a recording stopped with the sweep keeps every
+  octave from 125 Hz to 4 kHz within 1.3 %, and the one-third octaves from
+  50 Hz to 10 kHz of the first take, noise 20 dB under, read within 3 % where
+  the array read 21 T30 over 5 % off, flagged valid. The record is judged as
+  a whole on the part the recording holds whole if that part ends in its
+  background, and is otherwise read as one decay, unless the whole record
+  holds none (a steady sound, separate arrivals). A band whose decay has not
+  met its background where it is read to has its line fitted down to there
+  and continued past it, as ISO 3382-1, 5.3.3, continues a decay that ends
+  before the noise: after a 1 s sweep, a room of 2 s and 0.3 s recorded after
+  it, C50, C80, D50 and Ts read within one just-noticeable difference of the
+  room's in every octave from 125 Hz to 8 kHz, where the array read Ts 114 ms
+  at 8 kHz for 143 ms, and a band too short for a line is named by the
+  advisory on C, D and Ts. Where the recording ran too short after the reference
+  for the broadband response, or for any band, to read a decay time, a
+  `RoomAcousticsWarning` says how long it ran; a window of `stage_support`,
+  `interaural_cross_correlation` or `early_lateral_energy_fraction` that
+  closes past where a band was recorded reads NaN there with an
+  `AuditoriumWarning`. What does not move: `np.asarray(ir)`, `ir.ir`, a slice
+  or a file, which carry the samples alone, and the results of
+  `mls_impulse_response`, `golay_impulse_response` and `return_full=True`,
+  which carry no reference. What is lost, and the tests declare: the EDT,
+  T20 or T30 of a band whose decay, as far as the recording holds it, falls
+  short of the range and of the 10 dB kept under the point it is read to,
+  which the array read from the tail within 5 %, as the 8 kHz octave of a
+  recording stopped soon after the sweep and, after a 1 s sweep stopped with
+  its recording, the T20 and T30 of the octaves of 125 Hz and 250 Hz and the
+  EDT of those of 500 Hz and 1 kHz (the array read every octave above them
+  7 % to 80 % short, flagged valid); the broadband decay times,
+  EDT included, of a recording stopped less than the decay range after the
+  sweep, and its C50, C80, D50 and Ts where it stops within a tenth of the
+  reverberation time after it; the decay times read after a reference that is no sweep, such as
+  noise, from a recording that holds less than the whole decay after it; and
+  a value on the edge of the dynamic range that makes it valid, where the
+  array read 0.6 dB to 2.4 dB more of it from the tail, whose noise the
+  deconvolution scales down. A later sound past the part the recording holds whole is not
+  looked for, a known limit the tests hold: the bands read the decay before
+  it, or both as one, where the array read the tail as a long decay.
 - **Every row of the conformance report says how wide its window is and
   why.** Each row prints the range its value has to fall in, the share of it
   the row spends, as a figure and as a bar, and its basis: half a unit of the

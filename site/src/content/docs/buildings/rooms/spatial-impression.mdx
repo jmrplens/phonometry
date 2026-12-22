@@ -204,6 +204,23 @@ noise power of each is taken out of its own window: with noise 50 dB under
 the direct sound, the fraction of the 4 kHz octave read 0.0044 high in the
 mean of 12 records and reads 0.0004 high. $J_\mathrm{LFC}$ is a sum of
 products of two pressures, not of powers, and nothing is taken out of it.
+A band with no decay line has its noise taken out where its record shows it
+lies in it, by the test
+[`room_parameters`](/buildings/rooms/room-acoustics/#how-much-decay-range-the-noise-floor-allows)
+applies. Where the noise moves $J_\mathrm{LF}$ by more than its 0.05 just
+noticeable difference (ISO 3382-1:2009, Table A.1), an `AuditoriumWarning`
+says whether it was taken out of both windows, was told in one record only and
+left in both, or, with the cosine weighting, could not be taken out. A band
+with no line whose record cannot tell the level it ends at from background
+noise is left as it is, and where that level, were it noise, would move
+$J_\mathrm{LF}$ by more than 0.05, a warning says so. Each of these cases is
+said apart, of the lowest band it holds for. A record that ends above the
+background it holds before the direct sound ends in sound, and nothing is
+said of its end. With
+noise 7 dB under the start of a 1 s decay, all six records tried are warned
+of, with or without 50 ms before the direct sound (their worst band 3.5 and
+5.2 times that difference off); with the noise 25 dB, 40 dB or 60 dB under,
+none is, and no band of any is more than 0.4 times off.
 Every window is counted from the start of the direct sound of the
 omnidirectional response, and an `AuditoriumWarning` says when that start
 could not be told from the background, the peak standing less than 35 dB

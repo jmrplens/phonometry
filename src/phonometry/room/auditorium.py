@@ -536,35 +536,6 @@ def _band_decay(
     )
 
 
-def _band_integration(
-    response: _Response, fs: float, bank: BandBank | None, index: int
-) -> _decay.Integration | None:
-    """Backward integral of one band, where its record has noise or a decay.
-
-    The integral of ISO 3382-1:2009, 5.3.3 estimates the background noise
-    from the end of the record and fits a line to the decay above it. A
-    record made of separate arrivals with digital silence between them has
-    neither, and the estimate then reads the ringing of the band filter: a
-    reversed filter rings before each arrival, the last tenth of the band
-    signal holds the ringing before the last one, and a line through the
-    arrivals is not the decay of a room. ``None`` is returned for such a
-    record, told by its exact zeros: where the record ends in arrivals
-    (:attr:`_Response.ends_in_arrivals`), and where what follows the point at
-    which the band is said to meet its noise is mostly digital silence, which
-    no noise floor is. It is returned as well for a band of a record that
-    digital silence follows and that does not end in its background
-    (``recorded`` of :class:`phonometry.room._decay.BandDecay`): the level it
-    ends at is that of its decay at the end of a window, and not a noise.
-    The decay analysis of the band reads the energies of all three from
-    their samples, and :func:`phonometry.room.room_parameters` gives them so.
-    """
-    if response.ends_in_arrivals:
-        return None
-    analysis = _band_decay(response, fs, bank, index)
-    whole = analysis.integration.whole or analysis.recorded
-    return None if whole else analysis.integration
-
-
 @dataclass(frozen=True)
 class _OpenIntegral:
     """What one band holds of a response from each sample to the end of its decay.
@@ -609,7 +580,7 @@ def _open_integral(
     estimate or to continue:
 
     - A record made of separate arrivals with digital silence between them
-      holds no background noise and no decay (:func:`_band_integration`).
+      holds no background noise and no decay (:func:`_band_noise`).
     - A record that digital silence follows was recorded whole. Where its
       band never meets a noise floor, or meets the level of the end of a
       window laid over its decay and not its background
@@ -633,6 +604,12 @@ def _open_integral(
     record instead and nothing is added, which leaves the energy right in
     the mean and scattered by decibels from one record to the next; the
     energy can come out at or under zero, and the band then has no level.
+    That rule reads the record as a whole, its end against what precedes its
+    direct sound, and stays the rule of these levels: the band rule of
+    :func:`phonometry.room.room_parameters`
+    (:attr:`phonometry.room._decay.BandDecay.buried`) was set on the ratios
+    C, D and Ts, read up to where the band meets its noise, and is not
+    applied to an integral that runs to infinity.
 
     In a record that ends under the background its decay met, faded out or
     gated, each of these ends where the band is read to end, before that fall
@@ -782,17 +759,74 @@ def _noise_power(
     """Noise power a band of a response carries through a closed window.
 
     The mean noise power of the band where its decay meets the background
-    inside the record (ISO 3382-1:2009, 5.3.3), and zero where it does not,
-    or where the record holds no background noise (:func:`_band_integration`).
-    It is zero as well for a band of a record with no single decay that ends
-    in a sound of its own, whose integral had nothing taken off
-    (:attr:`phonometry.room._decay.Integration.floor_noise`). A window cut from the record and filtered alone holds, in the mean, that
-    power times its own length, whatever the filter rings for: the energy the
-    filter keeps of each sample of stationary noise does not depend on where
-    the window ends.
+    inside the record (ISO 3382-1:2009, 5.3.3), or where it shows no decay
+    line and the record shows that it lies in that noise
+    (:attr:`phonometry.room._decay.BandDecay.buried`), and zero where it does
+    not, or where the record holds no background noise
+    (:func:`_band_noise`). It is zero as well for a band of a record
+    with no single decay that ends in a sound of its own, whose integral had
+    nothing taken off
+    (:attr:`phonometry.room._decay.Integration.floor_noise`). A window cut
+    from the record and filtered alone holds, in the mean, that power times
+    its own length, whatever the filter rings for: the energy the filter
+    keeps of each sample of stationary noise does not depend on where the
+    window ends.
     """
-    integration = _band_integration(response, fs, bank, index)
-    return 0.0 if integration is None else integration.noise_used
+    return _band_noise(response, fs, bank, index)[0]
+
+
+def _band_noise(
+    response: _Response, fs: float, bank: BandBank | None, index: int
+) -> tuple[float, float]:
+    """The noise power of a band where it is known, and the most it can be.
+
+    The first is :func:`_noise_power`. The second is the same, but for a
+    band that shows no decay line and is not shown to lie in its noise: the
+    power of its last tenth, the level it ends at, which can be background
+    noise or still sound and which the record cannot tell apart. Where it
+    can, because the record holds background before its direct sound and ends
+    above it (:func:`phonometry.room._decay.ends_in_its_background`), that
+    level is sound, and the two are the same. A lateral response, with no
+    direct sound to fall from, can read as a steady sound over a noise of its
+    own: its verdict is not asked.
+
+    The integral of ISO 3382-1:2009, 5.3.3 estimates the background noise
+    from the end of the record and fits a line to the decay above it. A
+    record made of separate arrivals with digital silence between them has
+    neither, and the estimate then reads the ringing of the band filter: a
+    reversed filter rings before each arrival, the last tenth of the band
+    signal holds the ringing before the last one, and a line through the
+    arrivals is not the decay of a room. Both are zero for such a record,
+    told by its exact zeros: where the record ends in arrivals
+    (:attr:`_Response.ends_in_arrivals`), and where what follows the point
+    at which the band is said to meet its noise is mostly digital silence,
+    which no noise floor is. They are zero as well for a band of a record
+    that digital silence follows and that does not end in its background
+    (``recorded`` of :class:`phonometry.room._decay.BandDecay`): the level it
+    ends at is that of its decay at the end of a window, and not a noise.
+    The decay analysis of the band reads the energies of all three from
+    their samples, and :func:`phonometry.room.room_parameters` gives them so.
+    """
+    if response.ends_in_arrivals:
+        return 0.0, 0.0
+    analysis = _band_decay(response, fs, bank, index)
+    integration = analysis.integration
+    if integration.whole or analysis.recorded:
+        return 0.0, 0.0
+    if analysis.buried:
+        return integration.noise, integration.noise
+    known = integration.noise_used
+    if (
+        not math.isfinite(integration.decay_constant)
+        and bool(np.isposinf(integration.truncation_level))
+        and integration.noise > 0.0
+        and (
+            not _decay.holds_background_before(response.part, fs, response.onset)
+            or _decay.ends_in_its_background(response.part, fs, response.onset)
+        )
+    ):
+        return known, integration.noise
+    return known, known
 
 
 def _warn_weak_reference(name: str) -> None:
@@ -1566,6 +1600,130 @@ def _less_the_noise_of_both(
     return energies
 
 
+def _noise_moves_fraction(
+    energies: tuple[float, float],
+    noises: tuple[float, float],
+    lengths: tuple[int, int],
+    fs: float,
+) -> bool:
+    """Whether a noise in the two windows moves the lateral fraction past its JND.
+
+    The fraction of the two windowed energies as they are against the same
+    with the noise power of each band times the length of each window taken
+    off: the band moves where the two differ by more than the just
+    noticeable difference of ISO 3382-1:2009, Table A.1 for J_LF, or where
+    taking the noise off leaves nothing. A band with no noise in either
+    window does not move.
+
+    :param energies: The energy of the omnidirectional and of the lateral
+        window.
+    :param noises: The noise power of the band of each response.
+    :param lengths: Samples of each window.
+    :param fs: Sample rate in Hz.
+    """
+    if not (noises[0] > 0.0 or noises[1] > 0.0):
+        return False
+    total, lateral = energies
+    total_left = total - noises[0] * lengths[0] / fs
+    lateral_left = lateral - noises[1] * lengths[1] / fs
+    if not (total_left > 0.0 and lateral_left >= 0.0):
+        return True
+    jnd = cast("float", TABLE_A1["J_LF"].just_noticeable_difference)
+    return bool(settled(abs(lateral / total - lateral_left / total_left)) > jnd)
+
+
+#: What becomes of the noise of a band that moves the early lateral fraction:
+#: taken out of both windows, told in one record only and left in both, left
+#: in a sum of products that nothing can be taken from, or not told from sound
+#: and left in.
+_LateralNoise = Literal["taken", "one", "product", "untold"]
+
+#: How the warning of a known noise that moves the fraction ends.
+_LATERAL_NOISE_ENDINGS: Mapping[_LateralNoise, str] = MappingProxyType(
+    {
+        "taken": (
+            "Its power was taken from both windows and the fraction rests on "
+            "the estimate of that noise; it is NaN where nothing is left."
+        ),
+        "one": "It could be told in one of the two records only and was left in both.",
+        "product": (
+            "The cosine-weighted fraction sums the product of the two "
+            "pressures, so it cannot be taken off, and the fraction reads high."
+        ),
+    }
+)
+
+
+def _lateral_noise(
+    energies: tuple[float, float],
+    noises: tuple[tuple[float, float], tuple[float, float]],
+    lengths: tuple[int, int],
+    fs: float,
+    weighting: LateralWeighting,
+) -> _LateralNoise | None:
+    """What becomes of the noise of a band that moves the lateral fraction.
+
+    :param energies: The energy of the omnidirectional and of the lateral
+        window.
+    :param noises: Of each response, the noise power of the band where it is
+        known and the most it can be (:func:`_band_noise`).
+    :param lengths: Samples of each window.
+    :param fs: Sample rate in Hz.
+    :param weighting: The weighting of the fraction.
+    :return: The case, or ``None`` where neither the noise that is known nor
+        the level the band ends at moves the fraction by more than its just
+        noticeable difference (:func:`_noise_moves_fraction`).
+    """
+    known = (noises[0][0], noises[1][0])
+    bound = (noises[0][1], noises[1][1])
+    if _noise_moves_fraction(energies, known, lengths, fs):
+        if weighting == "cosine":
+            return "product"
+        return "taken" if min(known) > 0.0 else "one"
+    if (bound[0] > known[0] or bound[1] > known[1]) and _noise_moves_fraction(
+        energies, bound, lengths, fs
+    ):
+        return "untold"
+    return None
+
+
+def _warn_lateral_noise(
+    bank: BandBank | None, lowest: Mapping[_LateralNoise, int]
+) -> None:
+    """Warn of the noise that moves the early lateral fraction, case by case.
+
+    One warning a case, each naming its lowest band: a band whose noise was
+    taken out says nothing of another whose noise was left in.
+
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param lowest: The lowest band of each case (:func:`_lateral_noise`).
+    """
+    jnd = TABLE_A1["J_LF"].just_noticeable_difference
+    for case, index in lowest.items():
+        if case == "untold":
+            message = (
+                f"The {_label(bank, index)} shows no decay, and the level it ends "
+                "at, were it background noise, would move the early lateral energy "
+                f"fraction by more than {jnd:g}, the just noticeable difference of "
+                "ISO 3382-1:2009, Table A.1. It could not be told from sound and "
+                "was left in."
+            )
+        else:
+            message = (
+                f"The background noise of the {_label(bank, index)} moves the early "
+                f"lateral energy fraction by more than {jnd:g}, the just noticeable "
+                "difference of ISO 3382-1:2009, Table A.1. "
+                f"{_LATERAL_NOISE_ENDINGS[case]}"
+            )
+        warn_caller(message, AuditoriumWarning)
+
+
+def _label(bank: BandBank | None, index: int) -> str:
+    """How a warning names a band: by its nominal frequency, or as broadband."""
+    return "broadband response" if bank is None else f"{bank.labels[index]} Hz band"
+
+
 def early_lateral_energy_fraction(
     ir: Signal | NumericArrayLike,
     lateral_ir: Signal | NumericArrayLike,
@@ -1634,10 +1792,12 @@ def early_lateral_energy_fraction(
     the window, the lateral response with its own noise and the
     omnidirectional one with its own. Where only one of the two is seen to
     meet its noise nothing is subtracted from either, since the noise left
-    in one window alone would tilt the ratio. A band left with nothing is
-    NaN. The product of Equation (A.15) is not a sum of energies, so the
-    noise cannot be taken out of it: the cosine-weighted fraction is not
-    compensated for noise.
+    in one window alone would tilt the ratio. A band that shows no decay
+    line has its noise known where its record shows it lies in it, as
+    :func:`phonometry.room.room_parameters` reads it. A band left with
+    nothing is NaN. The product of Equation (A.15) is not a sum of energies,
+    so the noise cannot be taken out of it: the cosine-weighted fraction is
+    not compensated for noise.
 
     **A first-order Ambisonic (B-format) recording** holds both responses,
     at the gains of its convention. This function takes the pressure at
@@ -1712,7 +1872,14 @@ def early_lateral_energy_fraction(
         (ISO 3382-1:2009, 4.2.2.3); when the 80 ms window runs past the lag
         up to which the recording either response was deconvolved from holds
         what its reference played in a band, which leaves that band unread
-        (NaN) (ISO 18233:2006, B.2).
+        (NaN) (ISO 18233:2006, B.2); when the noise of a band moves the
+        fraction by more than 0.05, the just noticeable difference of
+        ISO 3382-1:2009, Table A.1, with whether it was taken out of both
+        windows, could be told in one record only, or, with the cosine
+        weighting, could not be taken out; and when a band shows no decay
+        line, its record cannot tell the level it ends at from background
+        noise, and that level would move the fraction that much were it noise.
+        Each of these is said apart, of the lowest band it holds for.
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -1747,6 +1914,8 @@ def early_lateral_energy_fraction(
 
         fractions = np.empty(_n_bands(bank), dtype=np.float64)
         unread = []
+        noisy: dict[_LateralNoise, int] = {}
+        lengths = (closes - opens, last - first)
         for index in range(fractions.size):
             if _unrecorded((omni, lateral), bank, index, max(last, closes)):
                 fractions[index] = math.nan
@@ -1757,15 +1926,18 @@ def early_lateral_energy_fraction(
             if _decay.holds_no_energy(total):
                 msg = f"Band {index} of 'ir' has no energy."
                 raise ValueError(msg)
+            lateral_energy = _energy(filtered[1], fs)
+            noises = (
+                _band_noise(omni, fs, bank, index),
+                _band_noise(lateral, fs, bank, index),
+            )
+            energies = (total, lateral_energy)
+            case = _lateral_noise(energies, noises, lengths, fs, weighting)
+            if case is not None:
+                noisy.setdefault(case, index)
             if weighting == "squared":
                 total, numerator = _less_the_noise_of_both(
-                    (total, _energy(filtered[1], fs)),
-                    (
-                        _noise_power(omni, fs, bank, index),
-                        _noise_power(lateral, fs, bank, index),
-                    ),
-                    (closes - opens, last - first),
-                    fs,
+                    energies, (noises[0][0], noises[1][0]), lengths, fs
                 )
             else:
                 numerator = float(np.sum(np.abs(filtered[1] * filtered[2]))) / fs
@@ -1774,6 +1946,7 @@ def early_lateral_energy_fraction(
             )
 
         _warn_onset(omni, "ir")
+        _warn_lateral_noise(bank, noisy)
         _warn_unrecorded("'ir' or 'lateral_ir'", bank, unread, EARLY_ENERGY_LIMIT_S)
         if weighting == "squared":
             _warn_edited_end(omni, "ir")
@@ -2309,7 +2482,7 @@ def _noise_crossing(
     the squared band response crosses the noise. A band that never reaches
     its noise inside the record has none, and neither has a record made of
     separate arrivals with digital silence between them
-    (:func:`_band_integration`), nor a band with no line to cross it, its
+    (:func:`_band_noise`), nor a band with no line to cross it, its
     noise taken off or not, as one of a record that holds no single decay;
     the size of the record is returned, or where the band is read to end in
     a record that ends under the background its decay met, faded out or gated

@@ -85,7 +85,8 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   power. With white noise 30 dB under the peak of a measured chapel, the 4 kHz
   octave of two seeds in four read C80 -12.8 dB and -13.1 dB and Ts 4.72 s
   in 4.1.0, and reads 6.04 dB and 5.24 dB and 42 ms, for 4.25 dB and 67 ms
-  without the noise.
+  without the noise. The lateral fraction and `stage_support` take that noise
+  out of their windows too.
 
 ### Highlights
 
@@ -1179,6 +1180,23 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   move C80 by more than 1 dB, and by how much. With noise 7 dB under the start
   of a 1 s decay, the four lowest octaves of such a record read C80 some 13 dB
   low and said nothing, and now the 125 Hz one is named.
+- **The lateral fraction says when noise moves it.**
+  `early_lateral_energy_fraction` takes the noise of a band out of its two
+  windows where it is known in both records, and now knows it as well in a band
+  with no line whose record shows it lies in it, as `room_parameters` reads it;
+  `stage_support` takes it out of its three windows the same way. Where the
+  noise moves J_LF by more than its 0.05 just noticeable difference (ISO
+  3382-1:2009, Table A.1), an `AuditoriumWarning` says whether it was taken out
+  of both windows, was told in one record only and left in both, or, with the
+  cosine weighting, could not be taken out; and where a record cannot tell the
+  level a band with no line ends at from background noise, whether that level,
+  were it noise, would move J_LF that much. Each case is said apart, of its
+  lowest band, and none of a record that ends above the background it holds
+  before its direct sound. With noise 7 dB under the start of a 1 s decay,
+  every one of six records tried held a band more than that difference off, up
+  to 5.8 times with nothing before the direct sound and 4.1 times with 50 ms of
+  it in 4.1.0 (3.5 and 5.2 times now), and nothing was said; all six are now
+  warned of, and none of them with the noise 25 dB, 40 dB or 60 dB under.
 - **`late_lateral_sound_level` truncates its integral at the noise floor.**
   The late lateral energy was integrated to the end of the record, so the
   level grew with the length of the recording. It is truncated where the

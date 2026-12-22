@@ -16,10 +16,11 @@ Validation strategy:
   level.
 - A record with nothing before its direct sound and noise 7 dB under the
   start of its decay holds bands with no line: room_parameters says what C80
-  would be were their end background noise. With noise 25 dB under, every
-  band has its line and nothing is said; nor is it said of a band whose end
-  would move C80 by less than its just noticeable difference, checked against
-  the response without the noise.
+  would be were their end background noise, and early_lateral_energy_fraction
+  what J_LF would be. With noise 25 dB under, every band has its line and
+  neither says it; nor is it said of a band whose end would move C80 by less
+  than its just noticeable difference, checked against the response without
+  the noise.
 - A band is not read as lying in a level that starts with its sound: the
   record holds a quieter background before it.
 - The centre time of a band read as lying in its noise is no time where it
@@ -98,13 +99,14 @@ def test_a_record_with_nothing_before_its_sound_says_what_its_end_would_do() -> 
 
     The four lowest octaves give no line and read C80 some 13 dB low. Nothing
     before the direct sound tells whether the level they end at is background
-    noise, so nothing takes it off; the result says what it would do were it
+    noise, so neither function takes it off; both say what it would do were it
     noise: C80 off by more than its 1 dB just noticeable difference (ISO
-    3382-1:2009, Table A.1). The 2 kHz octave shows by itself that it lies in
-    its noise and is read less it, which is said apart: it hides nothing of
-    the lower octaves, nor they of it.
+    3382-1:2009, Table A.1), and J_LF by more than 0.05. The 2 kHz octave
+    shows by itself that it lies in its noise and is read less it, which
+    room_parameters says apart: it hides nothing of the lower octaves, nor
+    they of it.
     """
-    omni, _ = _no_pre_roll(7.0)
+    omni, lateral = _no_pre_roll(7.0)
     with (
         pytest.warns(
             room.RoomAcousticsWarning,
@@ -125,6 +127,17 @@ def test_a_record_with_nothing_before_its_sound_says_what_its_end_would_do() -> 
         result = room.room_parameters(omni, FS, limits=(125.0, 4000.0), fraction=1)
     assert result.truncation_level is not None
     assert np.all(np.isposinf(result.truncation_level[:4]))
+    with pytest.warns(
+        room.AuditoriumWarning,
+        match=(
+            r"The 125 Hz band shows no decay, and the level it ends at, were it "
+            r"background noise, would move the early lateral energy fraction by "
+            r"more than 0\.05"
+        ),
+    ):
+        room.early_lateral_energy_fraction(
+            omni, lateral, fs=FS, limits=(125.0, 4000.0), fraction=1
+        )
 
 
 @pytest.mark.parametrize("seed", range(3))
@@ -227,11 +240,45 @@ def test_a_centre_outside_the_samples_it_is_read_from_is_none(
 
 def test_a_record_whose_bands_meet_their_noise_says_nothing_of_it() -> None:
     """Noise 25 dB under the start of the decay: every band has its line."""
-    omni, _ = _no_pre_roll(25.0)
+    omni, lateral = _no_pre_roll(25.0)
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
         result = room.room_parameters(omni, FS, limits=(125.0, 4000.0), fraction=1)
+        room.early_lateral_energy_fraction(
+            omni, lateral, fs=FS, limits=(125.0, 4000.0), fraction=1
+        )
     assert result.truncation_level is not None
     assert np.all(np.isfinite(result.truncation_level))
     texts = [str(warning.message) for warning in caught]
     assert not [text for text in texts if "No decay could be told" in text]
+    assert not [text for text in texts if "early lateral energy fraction" in text]
+
+
+def test_the_stage_supports_take_out_the_noise_a_band_lies_in() -> None:
+    """The late support of a band that lies in its noise is its own again.
+
+    A direct sound of 30 on a 1 s decay 6 s long, 50 ms of silence before it,
+    white noise 10 dB under the start of the decay: no octave from 1 kHz to
+    8 kHz has a line, and each lies in its noise. ST_Late, whose window is
+    0.9 s long, read 7.5 dB to 7.8 dB high with the noise left in and reads
+    within 1.2 dB of the record without the noise; ST_Early read 0.3 dB to
+    1.1 dB high and reads within 0.5 dB.
+    """
+    fs = 48000
+    rng = np.random.default_rng([10, 5])
+    n, lead = 6 * fs, np.zeros(2400)
+    envelope = 10.0 ** (-3.0 * np.arange(n) / fs)
+    decay = rng.standard_normal(n) * envelope
+    rng.standard_normal(n)
+    decay[0] += 30.0
+    clean = np.concatenate([lead, decay])
+    noise = rng.standard_normal(clean.size) * 10.0 ** (-10.0 / 20.0)
+
+    def supports(record: np.ndarray) -> room.StageSupportResult:
+        return room.stage_support(
+            record, fs, limits=(1000.0, 8000.0), fraction=1, onset_time_s=0.05
+        )
+
+    alone, read = supports(clean), supports(clean + noise)
+    assert read.late == pytest.approx(alone.late, abs=1.2)
+    assert read.early == pytest.approx(alone.early, abs=0.5)

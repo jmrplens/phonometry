@@ -900,7 +900,14 @@ C50, C80, D50 and Ts are the record's own integrals in each case,
 Equations (A.10), (A.11) and (A.13), which need no decay, except in a
 band that meets its background before a record sounds again, which is
 read up to its t1 as 5.3.3 reads a decay and leaves the later sound out;
-a steady sound reads C80 = -10.6 dB. Each band also asks whether its own
+a steady sound reads C80 = -10.6 dB. A later sound that is not part of
+the response, as a distortion image of a swept sine or a second shot is
+not, can be left out of every band by cutting the record before it and
+reading that. The cut record can give decay times the whole one
+withholds, and can lose some that it gives: a band that still decays at
+the cut is read only down to there, and one that has met its background
+by then is flagged by its decay range, which the whole record does not
+measure and which can fall short. Each band also asks whether its own
 T20 or T30 range is better described by a steady sound that stops than
 by a line, and reads no decay time where it is. A tail is added only where a
 band still follows its decay line where the record ends, not where it

@@ -524,7 +524,7 @@ distributed, which is exactly where the five disagree.
   The architectural-design companion to the measurement standards: the rectangular-room eigenfrequencies and the Morse/Pierce mode count (Chapter 8), the crowd self-noise of an occupied room (Chapter 17) and the gain-before-feedback criterion of a reinforcement system (Chapter 18).
   Cited by [Open-Plan Office Acoustics (ISO 3382-3)](../buildings/rooms/open-plan-acoustics.md), [Image Sources and the Steady-State Room Field](../buildings/rooms/room-image-sources.md), [Loudspeaker Characterisation (IEC 60268-5)](../devices/electroacoustics/loudspeakers.md), [Duct-Borne Noise: Fan to Room](../devices/noise-control/duct-path.md), [Catalogue of solids](https://phonometry.dev/reference/catalogues/solids/) and [Catalogue of absorption coefficients](https://phonometry.dev/reference/catalogues/absorption-coefficients/).
 - **Lundeby, A., Vigran, T. E., Bietz, H., & Vorländer, M. (1995).** Uncertainties of measurements in room acoustics. *Acta Acustica united with Acustica*, *81*(4), 344-355.
-  Cited by [Sound strength G (ISO 3382-1)](../buildings/rooms/sound-strength.md).
+  Cited by [Room acoustic parameters (ISO 3382-1/2)](../buildings/rooms/room-acoustics.md) and [Sound strength G (ISO 3382-1)](../buildings/rooms/sound-strength.md).
 - **Millington, G. (1932).** A modified formula for reverberation. *The Journal of the Acoustical Society of America*, *4*(1), 69-82. https://doi.org/10.1121/1.1915588
   The per-surface logarithmic reverberation formula.
   Cited by [Reverberation-time prediction (Sabine, Eyring, Arau)](../buildings/rooms/reverberation-prediction.md).

@@ -433,6 +433,131 @@ def test_a_second_sound_keeps_decay_times_clear_of_its_energy(
     assert np.all(result.truncation_level > -20.0)
 
 
+def cut_before_the_later_sound(x: np.ndarray, advisories: list[str]) -> np.ndarray:
+    """``x`` up to 50 ms before the instant its warning gives for the later sound."""
+    found = [
+        re.search(rf"{RESOUNDS} ([0-9.]+) s after its direct sound", text)
+        for text in advisories
+    ]
+    (seconds,) = [float(match.group(1)) for match in found if match]
+    return x[: PRE + round((seconds - 0.05) * FS)]
+
+
+#: What the warning of a later sound says of the record cut before it.
+CUT_IS_NO_REMEDY = (
+    "If that sound is not part of the response, as a distortion image of a swept "
+    "sine or a second shot is not, the record can be cut before it and read again. "
+    "The cut record need not read the decay times withheld here, can lose some that "
+    "are read here, as in a band that still decays at the cut, and can sound again "
+    "itself."
+)
+
+
+def test_a_record_cut_before_a_later_sound_reads_the_first_sound_alone() -> None:
+    """T = 1 s over a background 80 dB down, and a second shot 2 s on.
+
+    The record cannot tell whether that sound belongs to the response, and
+    reads no T30 in any octave (ISO 3382-1:2009, 5.3.3); the warning says
+    under which condition to cut it. Cut 50 ms before the instant the
+    warning gives, it says nothing and reads the T30 of the first sound with
+    no second one, every octave valid.
+    """
+    alone = with_floor(response(seconds=4.0), -80.0)
+    x = alone.copy()
+    start = round(2.0 * FS)
+    x[start:] += 0.05 * response(t60=0.3, seconds=2.0, seed=2)
+    result, advisories = analysed(x, OCTAVES)
+    assert [text for text in advisories if text.endswith(CUT_IS_NO_REMEDY)]
+    assert np.all(np.isnan(result.t30))
+    cut, silent = analysed(cut_before_the_later_sound(x, advisories), OCTAVES)
+    clean, _ = analysed(alone, OCTAVES)
+    assert silent == []
+    assert np.all(cut.t30_valid)
+    np.testing.assert_allclose(cut.t30, clean.t30, rtol=0.005)
+
+
+def test_a_band_still_decaying_at_the_cut_loses_its_decay_time() -> None:
+    """T = 2 s under 300 Hz and 0.5 s over it, and a treble sound 1.2 s on.
+
+    Whole, the record reads T20 in the octaves of 125 Hz and 250 Hz, which
+    still decay when it sounds again and hold none of the later sound, and
+    none from 1 kHz up, which do. Cut before the later sound, those four
+    octaves read it, and the two low ones end before their decay has fallen
+    the 35 dB a T20 asks (ISO 3382-1:2009, 5.3.2 and 5.3.3) and lose theirs.
+    """
+    low, high = (
+        signal.sosfilt(
+            signal.butter(4, 300.0, kind, fs=FS, output="sos"),
+            response(t60=t60, seconds=4.0, seed=seed),
+        )
+        for kind, t60, seed in (("lowpass", 2.0, 1), ("highpass", 0.5, 2))
+    )
+    x = low + high
+    start = round(1.2 * FS)
+    x[start:] += 0.1 * signal.sosfilt(
+        signal.butter(4, 1000.0, "highpass", fs=FS, output="sos"),
+        response(t60=0.2, seconds=2.8, seed=3),
+    )
+    x = with_floor(x, -70.0)
+    result, advisories = analysed(x, OCTAVES)
+    assert said(advisories, re.escape(CUT_IS_NO_REMEDY))
+    assert np.isfinite(result.t20[:2]).all()
+    assert result.t20_valid[:2].all()
+    assert np.isnan(result.t20[3:]).all()
+    cut, _ = analysed(cut_before_the_later_sound(x, advisories), OCTAVES)
+    assert np.isnan(cut.t20[:2]).all()
+    assert cut.t20_valid[3:].all()
+    np.testing.assert_allclose(cut.t20[3:], 0.5, rtol=0.05)
+
+
+def test_a_band_on_its_background_at_the_cut_can_lose_its_flag() -> None:
+    """T = 0.5 s over a background 68 dB down, and a treble sound 2 s on.
+
+    The 63 Hz octave has met its background long before the later sound,
+    which it does not hold, and reads one T20, 0.44 s, whole and cut. Whole,
+    the record has no decay range, and the T20 is valid by the dynamic range
+    of its band. Cut, or recorded without the later sound, it has one, 43 dB
+    or 45 dB, for the 46.1 dB that so short a decay in so narrow a band asks,
+    and the flag is false: a cut does not lose only what still decays there.
+    """
+    alone = with_floor(response(t60=0.5, seconds=4.0), -68.0)
+    x = alone.copy()
+    start = round(2.0 * FS)
+    x[start:] += 0.1 * signal.sosfilt(
+        signal.butter(4, 1000.0, "highpass", fs=FS, output="sos"),
+        response(t60=0.3, seconds=2.0, seed=2),
+    )
+    octaves = ((63.0, 8000.0), 1)
+    result, advisories = analysed(x, octaves)
+    assert said(advisories, re.escape(CUT_IS_NO_REMEDY))
+    assert np.isnan(result.decay_range[0])
+    assert result.t20_valid[0]
+    cut, _ = analysed(cut_before_the_later_sound(x, advisories), octaves)
+    clean, _ = analysed(alone, octaves)
+    for shorter in (cut, clean):
+        assert shorter.t20[0] == pytest.approx(result.t20[0], rel=0.005)
+        assert 35.0 < shorter.decay_range[0] < 46.0
+        assert not shorter.t20_valid[0]
+
+
+def test_a_record_cut_before_a_later_sound_can_sound_again() -> None:
+    """A faint sound 1.5 s on hides under a later one while the record is whole.
+
+    Cut before the louder sound at 2.5 s, the record sounds again 1.49 s
+    after its direct sound.
+    """
+    x = response(t60=0.5, seconds=5.0)
+    for at, level, t60, seed in ((1.5, 0.003, 0.1, 4), (2.5, 0.5, 4.0, 8)):
+        start = round(at * FS)
+        later = response(t60=t60, seconds=5.0 - at, seed=seed)
+        x[start:] += level * later[: x.size - start]
+    x = with_floor(x, -90.0)
+    _, advisories = analysed(x, OCTAVES)
+    assert said(advisories, rf"{RESOUNDS} 2\.490 s"), advisories
+    _, again = analysed(cut_before_the_later_sound(x, advisories), OCTAVES)
+    assert said(again, rf"{RESOUNDS} 1\.490 s"), again
+
+
 def clicked(amplitude: float, length: int) -> tuple[np.ndarray, np.ndarray, int]:
     """The chapel with two clicks in its tail, and the chapel."""
     x0, fs = chapel()
@@ -4103,7 +4228,10 @@ def test_a_band_that_sounds_again_before_its_background_reads_no_decay_time() ->
     T30 within 5 % of 1 s; with it, the analysis before this rule read T20
     2.15 s and T30 1.91 s there, flagged valid. The T20 of the octaves
     the sound does not reach reads within 1 % of what it reads without it,
-    and the early decay time of the 1 kHz octave within 5 %.
+    and the early decay time of the 1 kHz octave within 5 %. The warning says
+    nothing of cutting the record there, as that of a record that sounds
+    again does: the other octaves still decay then, and cut before the sound
+    the record reads no valid T20 in any.
     """
     clean, quiet = analysed(band_sounds_before_its_background(None), OCTAVES)
     assert not said(quiet, BAND_RESOUNDS), quiet
@@ -4123,6 +4251,11 @@ def test_a_band_that_sounds_again_before_its_background_reads_no_decay_time() ->
     others = [0, 1, 4, 5]
     np.testing.assert_allclose(result.t20[others], clean.t20[others], rtol=0.01)
     np.testing.assert_allclose(result.edt[3], clean.edt[3], rtol=0.05)
+    assert "can be cut" not in named[0]
+    assert result.t20_valid[others].all()
+    before = band_sounds_before_its_background(13.0)[: PRE + round(0.5 * FS)]
+    cut, _ = analysed(before, OCTAVES)
+    assert not cut.t20_valid.any()
 
 
 def response_with_clicks(*, gap_ms: float) -> tuple[np.ndarray, np.ndarray]:

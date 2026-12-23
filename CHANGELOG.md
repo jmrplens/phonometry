@@ -1101,6 +1101,18 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   another 20 ms to 50 ms apart, with less than one 10 ms window of background
   between them, as 24 of 40 such records do, four of T = 40 ms 20 ms apart
   reading EDT 0.392 s and T20 0.109 s broadband, flagged valid.
+- **The warning of a later sound says when to cut the record, and promises
+  nothing of the cut.** Where that sound is not part of the response, as a
+  distortion image of a swept sine or a second shot is not, `room_parameters`
+  and `decay_time` say that the record can be cut before it and read again, and
+  that the cut record need not read what was withheld, can lose decay times the
+  whole one reads, as in a band that still decays at the cut, and can sound
+  again itself. Of 74 measured records that sound again, each cut 50 ms before
+  the instant its warning gives, 32 gain valid decay times in the octaves from
+  63 Hz to 8 kHz, 74 in all, 12 lose 55 and six still sound again; in one-third
+  octaves 133 are gained and 262 lost. The warning of a single band that sounds
+  again says nothing of a cut: over 34 records, one before that band gives 15
+  valid decay times and takes 166.
 - **A record that ends under the background its decay met is read before that
   end.** A record faded out or gated at its end holds in its last tenth no
   background (ISO 3382-1:2009, 4.2.2.3) but what the edit leaves, 10 dB or

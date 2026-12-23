@@ -63,6 +63,8 @@ from phonometry.room import _decay, auditorium
 from phonometry.room.acoustics import _T30_RANGE, _decay_range_needed
 
 if TYPE_CHECKING:
+    from pathlib import Path
+
     from numpy.typing import NDArray
 
 pytestmark = pytest.mark.xdist_group("rir-local")
@@ -329,6 +331,62 @@ def test_a_hall_band_still_decaying_when_the_record_sounds_again_keeps_its_t30(
     assert _sounds_again_at(advisories) > 1.4
     assert result.t30_valid.all()
     np.testing.assert_allclose(result.t30, t30, atol=5e-4)
+
+
+@pytest.mark.parametrize(
+    ("dataset", "path", "whole", "cut"),
+    [
+        pytest.param(
+            oracle_data.RIR_DETMOLD,
+            _BRAHMSSAAL,
+            {"t20": "10111111", "t30": "00011111"},
+            {"t20": "11111111", "t30": "11111111"},
+            id="images of a sweep",
+        ),
+        pytest.param(
+            oracle_data.RIR_C4DM,
+            _GREAT_HALL,
+            {"t20": "00111111", "t30": "00011111"},
+            {"t20": "00.10111", "t30": "00000011"},
+            id="a hall still decaying",
+        ),
+    ],
+)
+def test_cutting_a_record_before_its_later_sound_gives_or_takes(
+    dataset: Path, path: str, whole: dict[str, str], cut: dict[str, str]
+) -> None:
+    """T20 and T30 flagged valid in the octaves from 63 Hz to 8 kHz, 1 for each.
+
+    A point stands for a flag on its limit, which rounding decides.
+
+    The warning of a later sound says when to cut the record before it, and
+    that the cut can lose what the whole record reads. Two records cut 50 ms
+    before the instant it gives:
+
+    - the Brahmssaal stage, receiver R1, whose sweep leaves the images of its
+      distortion 4.772 s after the direct sound (ISO 18233:2006, B.5): four
+      more times are valid, the T20 of 125 Hz and the T30 of the three lowest
+      octaves, and none is lost;
+    - C4DM's Great Hall, position x05y10, which a rumble of 125 Hz joins
+      1.491 s after the direct sound, while every octave under 4 kHz still
+      decays: cut there they end 31 dB to 38 dB down, under the 35 dB of a
+      T20 or the 45 dB of a T30 (ISO 3382-1:2009, 5.3.2), and four of its
+      eleven valid times are lost, or five with the T20 of 250 Hz, whose
+      range is 34.9993 dB. None is gained.
+    """
+    samples, fs = rir_records.read_local(dataset, path)
+    channel: NDArray[np.float64] = samples if samples.ndim == 1 else samples[0]
+    octaves = (63.0, 8000.0)
+    result, advisories = _measured(dataset, path, octaves, 1, "time_reversed")
+    start = auditorium._response(channel, fs).onset.index / fs
+    seconds = start + _sounds_again_at(advisories) - 0.05
+    shorter, silent = _measured(dataset, path, octaves, 1, "time_reversed", seconds)
+    assert not any("sounds again" in text for text in silent), silent
+    for reading, expected in ((result, whole), (shorter, cut)):
+        for name, flags in expected.items():
+            valid = getattr(reading, f"{name}_valid")
+            found = "".join(str(int(flag)) for flag in valid)
+            assert re.fullmatch(flags, found), (name, found)
 
 
 @pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])

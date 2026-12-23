@@ -620,8 +620,10 @@ for product in (4.0, 5.0, 8.0, 16.0):
 | 16 | +1.2 % | +0.5 % | +0.13 % | +0.01 % |
 
 **The flags.** `t20_valid` and `t30_valid` are true when three tests pass:
-the time could be evaluated, the dynamic range reaches 46 dB (T20) or 54 dB
-(T30), and `bandwidth` times the decay time exceeds the limit of the
+the time could be evaluated, the decay curve starts 35 dB (T20) or 45 dB
+(T30) over the background noise, or more in a narrow band
+([below](#how-much-decay-range-the-noise-floor-allows)), and `bandwidth` times
+the decay time exceeds the limit of the
 analysis used, 4 by default and 16 with `decay_filtering="forward"`.
 `edt_valid` asks for 35 dB and takes the product with six times
 `early_decay_span`, the time the first 10 dB took: the decay time of a
@@ -660,25 +662,86 @@ mean over positions and why the indicator travels with it.
 
 ### How much decay range the noise floor allows
 
-A fit window is only as good as the decay range underneath it. The
-**impulse-to-noise ratio** (INR) is the level distance between the peak of
-the band-filtered IR and its noise floor, and `room_parameters` reports it
-per band as `dynamic_range`. ISO 3382-1 5.3.3 gives the rule for an
-integration that stops at the noise and adds nothing for the tail it cut:
-the noise must lie at least the evaluation range plus 15 dB under the
-maximum, 35 dB for T20 and 45 dB for T30, for the time to read no more than
-5 % short (Hak, Wenmaekers, & van Luxemburg, 2012, study what the decay
-range does to each derived parameter). `room_parameters` compensates that
-tail and subtracts the noise, so what is left is an error of another kind:
-small in the mean and scattered from one record to the next. Its flags ask
-for **46 dB (T20), 54 dB (T30) and 35 dB (EDT)**, the ranges from which the
-noise moves a flagged value by less than 2 % in the mean. Under its flag a
-value may still be returned; within 10 dB of the compensated tail it is NaN.
+A fit window is only as good as the decay range underneath it. ISO 3382-1
+5.3.2 asks the source to produce "a decay curve starting at least 35 dB above
+the background noise in the corresponding frequency band", and "a level at
+least 45 dB above the background level" if T30 is to be measured.
+`room_parameters` measures that level on the response itself. The tail it adds
+past the truncation, the constant C of 5.3.3, is the energy a decay at the
+rate of the band has left once it has fallen to the noise, so the start of the
+decay curve stands over C by exactly what the decay stands over the noise.
+`decay_range` is that level for the curve T20 and T30 are read from, and
+`early_decay_range` for the one EDT is, in dB per band. It is not
+`dynamic_range`, the level of the peak of the band over its noise floor (the
+**impulse-to-noise ratio**, INR): a strong direct sound lifts the peak and
+adds next to nothing to the decay.
+
+The flags ask those two levels, **35 dB for T20 and EDT and 45 dB for T30**,
+which are also the 10 dB the analysis keeps between the end of a fit and the
+truncation (25 + 10 and 35 + 10). In a band of low $B\,T$ the noise a decay ends
+in moves the line further, and the level asked grows by
+$10\lg(P / (B\,T))$ where $B\,T$ is under $P$: 250 for T20, 100 for T30 and
+1200 for the 10 dB of EDT, whose level is already 15 dB over the least its fit
+needs, so it only grows under $B\,T$ = 38. In the 100 Hz one-third octave and a
+decay of 1 s, $B\,T$ = 23, T20 is asked for 45.4 dB, T30 for 51.4 dB and EDT
+for 37.2 dB. The products are measured on this analysis, not printed in the
+standard: at them the noise keeps 95 of 100 straight decays within the 5 %
+just noticeable difference, and they grow with the range as the variance of a
+decay time does in ISO 3382-2, Equation (A.4). A value under its flag may
+still be returned; one whose fit ends within 10 dB of the compensated tail is
+NaN.
+
+```python
+# `np`, `fs` and `room` come from the first block. A decay of 1 s cut 0.8 s
+# after its start, before any background, and the same decay over a noise.
+fade = np.arange(2 * fs) / fs
+whole = np.random.default_rng(1).standard_normal(fade.size) * np.exp(-3 * np.log(10) * fade)
+cut = room.room_parameters(whole[: round(0.8 * fs)], fs)
+print(cut.decay_range.round(1))            # [45.7 44.1 43.5 46.1 44.8 45.6] dB
+print(cut.decay_range_is_lower_bound.all(), cut.t20_valid.all())      # True True
+print(cut.t30_valid)                       # [ True False False  True False  True]
+
+noisy = np.concatenate([np.zeros(fs // 20), whole])
+noisy += 1e-2 * np.random.default_rng(2).standard_normal(noisy.size)
+over_noise = room.room_parameters(noisy, fs)
+print(over_noise.decay_range.round(1))     # [38.3 39.7 39.2 40.  40.4 39.9] dB
+print(over_noise.dynamic_range.round(1))   # [44.7 45.4 49.5 49.8 47.6 49.8] dB
+print(over_noise.t20_valid)                # [False  True  True  True  True  True]
+```
+
+The 125 Hz octave of the second record holds 38.3 dB, over the 35 dB of the
+clause, and is asked for 39.3 dB because its $B\,T$ is 92.
+
+**When the record ends before the band is seen to meet its noise**, it shows
+only that the background is no higher than all the band holds over the last
+tenth of the record, its own decay included. `decay_range` is then the range
+over that level, `decay_range_is_lower_bound` is true, and the fiche prints it
+with a ≥ sign. That is less than the record decays, by about 2 dB for a decay of
+35 dB and 3 dB for one of 60 dB, and it is a bound in the sense a measured level can be: the
+mean of a last tenth that lasts a few periods of the band scatters. In one-third
+octaves from 100 Hz to 1 kHz, a decay of 1 s over a noise 35 dB down recorded for
+0.05 s to 0.15 s past where they meet read at worst 3.4 dB more than the same
+signal recorded for 3 s, and 2 dB to 5 dB less in the median. The flags hold such
+a band to the same levels, because the record proves no more than that.
+
+**What a flag says, and what it does not.** It bounds the error that noise and
+truncation leave on a decay that is a straight line. It does not bound a decay
+bent by a strong direct sound or by a second slope: `nonlinearity_t20`,
+`nonlinearity_t30` and `curvature` (ISO 3382-2, Annex B, above) tell those.
+And one record of a narrow band is still one draw: up to a $B\,T$ of about 100,
+1 to 4 in 100 of the T20 at the edge of their flag are more than 5 % off, by up
+to 12 %; in one-third octaves whose record ends within 0.2 s of where they meet
+their noise, 6 in 100. A band the analysis reads with no tail of its own
+(separate arrivals, a second sound later in the record, a decay gated above its
+background) has no decay range to measure, `decay_range` is NaN, and its flags
+ask 35 dB (EDT), 46 dB (T20) or 54 dB (T30) of `dynamic_range` instead.
 
 When a band fails its flag, the order of remedies is: use T20 instead of T30
-(it needs 8 dB less); raise the INR at acquisition, since doubling the sweep
+(it needs 10 dB less); raise the level at acquisition, since doubling the sweep
 length or the number of synchronous averages buys 3 dB each time; and only
-then fall back to EDT, never to a fit stretched into the noise.
+then fall back to EDT, never to a fit stretched into the noise. Hak,
+Wenmaekers, & van Luxemburg (2012) study what the decay range does to each
+derived parameter.
 
 **Where the noise floor comes from.** The noise power is the mean of the last
 tenth of the record, so the recording should hold the room's steady
@@ -686,11 +749,11 @@ background *after* the decay has finished; ISO 3382-1 4.2.2.3 recommends five
 seconds plus the expected reverberation time as a minimum. A record cut
 during the decay has no floor to read, because its last tenth is still
 decaying sound. The analysis then integrates to the end of the record and
-continues the fitted line beyond it, and `dynamic_range` says how far the
-record itself decays. A 1 s decay cut after 0.8 s reports 51 dB and 54 dB in
-the 500 Hz and 1 kHz octaves and keeps its T20 (1.02 s and 1.00 s); cut after
-0.6 s it reports about 40 dB and returns NaN for T20 and T30; cut after
-0.4 s the energy ratios rest on an extrapolated tail, and a
+continues the fitted line beyond it, and `decay_range` says what range the
+record shows, as a lower bound. The 1 s decay above, cut after 0.8 s,
+shows at least 43 dB to 46 dB and keeps every T20, within 0.1 % of that of the
+whole decay; cut after 0.6 s it shows 29 dB to 35 dB, and no T20 is valid; cut
+after 0.4 s the energy ratios rest on an extrapolated tail, and a
 `RoomAcousticsWarning` says so. Digital silence appended to a record is not
 a background: the zeros are left out and the range is that of the record.
 
@@ -1348,26 +1411,26 @@ apart, over a background 80 dB down read EDT 0.392 s, T20 0.109 s and T30
 
 The whole budget fits in one drawing, and what the noise still moves in a second.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range.svg" alt="Level against time for one band-filtered impulse response: the peak at 0 dB, the squared impulse response falling as a straight line, a horizontal background-noise plateau at minus 55 decibels, a vertical bracket between the two labelled INR, the crossing of the fitted line with the noise estimate marked as the truncation point with the region beyond shaded as the compensated tail, and on the right a stacked ruler of the EDT, T20 and T30 evaluation windows each with a hatched 15 decibel margin extension and the 35, 46 and 54 decibel flag thresholds marked against the INR bracket" width="92%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range.svg" alt="Level against time for one band-filtered impulse response: the start of the decay curve at 0 dB, the decay falling as a straight line, a horizontal background-noise plateau at minus 55 decibels, a vertical bracket between the two labelled 55 dB decay range, the crossing of the decay with the noise estimate marked as the truncation point with the region beyond shaded as the compensated tail, and on the right a stacked ruler of the EDT, T20 and T30 evaluation windows each with a hatched 10 decibel extension, those of T20 and T30 ending on the 35 and 45 decibel thresholds drawn across them" width="92%"></picture>
 
-*The level budget of one band. The INR is the whole vertical space you have.
-The hatched extensions are the 15 dB that ISO 3382-1 clause 5.3.3 asks
-beyond each window when the tail is not compensated, which is where 35 dB
-(T20) and 45 dB (T30) come from. The integration stops where the fitted
-line crosses the background estimate, and the tail beyond is replaced by
-the exponential continuation of the decay. The green lines are the ranges
-phonometry asks for before it calls EDT, T20 and T30 valid.*
+*The level budget of one band. The decay range is the whole vertical space you
+have. The hatched extensions are the 10 dB kept between each window and the
+truncation; under the windows of T20 and T30 they end at the 35 dB and 45 dB
+ISO 3382-1 clause 5.3.2 asks, the green lines. The integration stops where the
+decay meets the background estimate, and the tail beyond is replaced by the
+exponential continuation of the decay.*
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_range_bias_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_range_bias.svg" alt="Two panels sharing a percentage axis, the 1 kilohertz octave and the 100 hertz one-third octave, each plotting against the returned dynamic range from 46 to 73 decibels how far a noise floor moves the T20 and the T30 of 24 synthetic one second decays: the two mean lines stay within half a per cent of zero in both panels, while the band that holds all 24 records stays within three per cent of zero in the octave and reaches eleven per cent for T20 and eight per cent for T30 in the one-third octave next to the flags at 46 and 54 decibels, narrowing as the range grows" width="92%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_range_bias_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_range_bias.svg" alt="Two panels sharing a percentage axis, the 1 kilohertz octave and the 100 hertz one-third octave, each plotting against the returned decay range from 35 to 64 decibels how far a noise floor moves the T20 and the T30 of 24 synthetic one second decays, with the level each flag asks as a vertical rule: 35 and 45 decibels in the octave, 45.4 and 51.4 decibels in the one-third octave. The mean lines stay within half a per cent of zero in the octave and within one per cent in the one-third octave, while the band that holds all the flagged records stays within three per cent of zero in the octave and reaches ten per cent for T20 and six per cent for T30 in the one-third octave, narrowing as the range grows" width="92%"></picture>
 
 *Twenty-four records of decaying noise with $T$ = 1.0 s, each analysed with
 and without a noise floor: the vertical axis is what the noise alone moved.
-In the 1 kHz octave a flagged T20 moved by +0.3 % in the mean and by 2.6 %
-at most at 46.5 dB, and T30 by −0.1 % and 1.1 % at 54.5 dB. In the 100 Hz
-one-third octave the means are as small (−0.2 % and +0.4 %), but single
-records moved by up to 11 % (T20) and 7.7 % (T30) at those ranges. The flag
-bounds the mean; one record of a narrow band stays inside the 5 % just
-noticeable difference from about 52 dB (T20) and 60 dB (T30).*
+In the 1 kHz octave a flagged T20 moved by +0.4 % in the mean and by 2.0 %
+at most at 35.5 dB, and T30 by −0.1 % and 1.0 % at 45.3 dB. In the 100 Hz
+one-third octave the flags start 10 dB and 6 dB higher, and there the means
+are 1.0 % (T20) and 0.0 % (T30) with single records up to 6.4 % and 3.6 % off;
+one record of 24 is 9.5 % off at 49 dB. One record of so narrow a band stays
+inside the 5 % just noticeable difference from about 52 dB (T20) and 57 dB
+(T30).*
 
 <details>
 <summary>Show the code for this figure</summary>
@@ -1380,7 +1443,7 @@ fs_low = 16000                 # enough for both bands, and four times quicker
 draws = 24
 samples = round(3.0 * fs_low)
 envelope = 10.0 ** (-3.0 * np.arange(samples) / fs_low)        # T = 1.0 s
-targets = np.arange(46.5, 73.0, 2.0)
+targets = np.arange(35.5, 64.0, 2.0)
 
 
 def analysed(record, limits, fraction):
@@ -1390,7 +1453,7 @@ def analysed(record, limits, fraction):
 
 
 def shifts(centre, fraction):
-    """Mean dynamic range per noise level, and the shift of T20 and T30 per record."""
+    """Mean decay range per noise level, and the shift of T20 and T30 per record."""
     limits = (0.9 * centre, 1.1 * centre)
     ranges = np.empty((targets.size, draws))
     t20 = np.full((targets.size, draws), np.nan)
@@ -1403,13 +1466,13 @@ def shifts(centre, fraction):
         peak = float(np.max(np.abs(clean)))
         quiet = analysed(clean, limits, fraction)
         # One run with the noise 60 dB under the peak of the record says how
-        # far the dynamic range of the band sits from that figure.
+        # far the decay range of the band sits from that figure.
         probe = analysed(clean + 1e-3 * peak * noise, limits, fraction)
-        offset = float(probe.dynamic_range[0]) - 60.0
+        offset = float(probe.decay_range[0]) - 60.0
         for row, target in enumerate(targets):
             res = analysed(clean + peak * 10.0 ** (-(target - offset) / 20.0) * noise,
                            limits, fraction)
-            ranges[row, draw] = res.dynamic_range[0]
+            ranges[row, draw] = res.decay_range[0]
             if res.t20_valid[0]:
                 t20[row, draw] = 100.0 * (res.t20[0] / quiet.t20[0] - 1.0)
             if res.t30_valid[0]:
@@ -1418,8 +1481,9 @@ def shifts(centre, fraction):
 
 
 fig, axes = plt.subplots(1, 2, sharey=True, figsize=(12.5, 5.6))
-for ax, (centre, fraction, title) in zip(
-        axes, ((1000.0, 1, "1 kHz octave"), (100.0, 3, "100 Hz one-third octave"))):
+for ax, (centre, fraction, title, needed) in zip(
+        axes, ((1000.0, 1, "1 kHz octave", (35.0, 45.0)),
+               (100.0, 3, "100 Hz one-third octave", (45.4, 51.4)))):
     ranges, t20, t30 = shifts(centre, fraction)
     for values, name in ((t20, "T20"), (t30, "T30")):
         flagged = np.sum(np.isfinite(values), axis=1) >= draws // 2
@@ -1430,19 +1494,19 @@ for ax, (centre, fraction, title) in zip(
         print(title, name, round(float(ranges[first]), 1),
               round(float(np.nanmean(values[first])), 1),
               round(float(np.nanmax(np.abs(values[first]))), 1))
-    for limit in (46.0, 54.0):               # the flags of T20 and T30
+    for limit in needed:                     # the flags of T20 and T30
         ax.axvline(limit, ls="--")
     for jnd in (-5.0, 5.0):
         ax.axhline(jnd, ls="-.")
     ax.set_title(title)
-    ax.set_xlabel("dynamic_range [dB]")
+    ax.set_xlabel("decay_range [dB]")
 axes[0].set_ylabel("Shift of the decay time by the noise [%]")
 axes[1].legend()
 plt.show()
-# 1 kHz octave T20 46.5 0.3 2.6
-# 1 kHz octave T30 54.5 -0.1 1.1
-# 100 Hz one-third octave T20 46.5 -0.2 11.1
-# 100 Hz one-third octave T30 54.5 0.4 7.7
+# 1 kHz octave T20 35.5 0.4 2.0
+# 1 kHz octave T30 45.3 -0.1 1.0
+# 100 Hz one-third octave T20 45.0 1.0 6.4
+# 100 Hz one-third octave T30 51.6 0.0 3.6
 ```
 
 </details>
@@ -1453,8 +1517,12 @@ T20, T30 and EDT are the ranges of ISO 3382. Other standards read the same
 decay curve over other ranges, and `room.decay_time` takes the range as an
 argument: the two levels the fit starts and ends at, the higher one first.
 It returns a `DecayTimeResult` with one `times` entry per band, the
-`dynamic_range`, `bandwidth`, `truncation_level` and `nonlinearity` of each,
-and one `valid` flag that applies the tests of the previous sections.
+`decay_range`, `dynamic_range`, `bandwidth`, `truncation_level` and
+`nonlinearity` of each,
+and one `valid` flag that applies the tests of the previous sections. The
+decay range it asks for is 35 dB, or 10 dB more than the lower level where
+that is deeper, and more in a band of low $B\,T$: a fit over 10 dB is asked
+for more under a product of 1200, and one over 15 dB under 480.
 
 | Standard | What it asks | Call |
 | :--- | :--- | :--- |
@@ -1594,7 +1662,10 @@ what you want.
 Returns a `RoomAcousticsResult`: `frequencies` (band centres, or `None`
 broadband), `edt`/`t20`/`t30` (s), `c50`/`c80` (dB), `d50`, `ts` (s),
 `dynamic_range` (dB, the per-band INR: peak of the squared band signal over
-its noise floor), `curvature` (%), `nonlinearity_t20`/`nonlinearity_t30`
+its noise floor), `decay_range` and `early_decay_range` (dB, how far the decay
+curve of T20 and T30, and that of EDT, start over the background noise) with
+`decay_range_is_lower_bound`, true where the record ends before the band is seen
+to meet that noise, `curvature` (%), `nonlinearity_t20`/`nonlinearity_t30`
 (‰), `truncation_level` (dB, the level of the compensated tail on the
 reverberation curve), `bandwidth` (Hz), `early_decay_span` (s, the time the
 first 10 dB took), `decay_filtering`, and the
@@ -1877,9 +1948,10 @@ $B\,T$ limit and the least-squares fit), an optional metadata header
 block, the full-width per-band parameter table ($T_{20}$, $T_{30}$, EDT,
 $C_{50}$, $C_{80}$, $D_{50}$, $T_\mathrm{S}$, and the non-linearity $\xi$ of
 $T_{20}$ and $T_{30}$), where a value that fails its flag carries a letter
-that a footnote explains (a: not enough dynamic range; b: band too narrow
-for the decay), above the result's own per-band decay-time plot
-(`.plot()`), the boxed mid-frequency reverberation time
+that a footnote explains (a: not enough decay range; b: band too narrow
+for the decay) and the last column, R, gives the decay range of the band, with
+a ≥ sign where the record ends before the band is seen to meet its noise, above the result's own
+per-band decay-time plot (`.plot()`), the boxed mid-frequency reverberation time
 $T_\text{mid}$ (the mean of the 500 Hz and 1000 Hz octave $T_{30}$, the
 customary room descriptor) with the mid-frequency EDT alongside, and a footer
 with the fixed disclaimer. ISO 3382-1/-2 are **characterisation** standards
@@ -2020,7 +2092,7 @@ Each band of the impulse response is turned into a decay curve by Schroeder back
 
 ### How much decay range do I need for a valid T20 or T30?
 
-The fit window plus a safety margin must fit inside the impulse-to-noise ratio (`res.dynamic_range`), the level distance between the band-filtered IR peak and its noise floor. ISO 3382-1 5.3.3 asks for the evaluation range plus 15 dB, 35 dB for T20 and 45 dB for T30, when the tail cut at the noise is not compensated. `room_parameters` compensates it and flags T20 valid from 46 dB, T30 from 54 dB and EDT from 35 dB, the ranges from which the noise moves the value by less than 2 % in the mean. The noise floor is estimated from the last tenth of the record, so the recording should contain the background after the decay.
+The decay curve must start 35 dB over the background noise of its band for T20 and 45 dB for T30 (ISO 3382-1 5.3.2), and `res.decay_range` is that level, measured on the response. `room_parameters` flags T20 and EDT valid from 35 dB and T30 from 45 dB, and asks more where the product of bandwidth and decay time is low: 45.4 dB, 37.2 dB and 51.4 dB in the 100 Hz one-third octave with a decay of 1 s. Where the record ends before the band is seen to meet its noise, the range is a lower bound and `res.decay_range_is_lower_bound` is true. The noise floor is estimated from the last tenth of the record, so the recording should contain the background after the decay.
 
 ### How short a reverberation time can a band resolve?
 

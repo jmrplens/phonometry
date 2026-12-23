@@ -685,8 +685,8 @@ from the nearest reflecting surface **including the floor**.
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_room_measurement_section_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_room_measurement_section.svg" alt="Section through a 10 by 6 by 3.5 metre room: a dodecahedron on a stand with its acoustic centre dimensioned 1.5 metres above the floor and its 2.0 metre d_min exclusion circle clipped to the room, two microphones on stands at 1.2 metres with the 2 metre minimum spacing and the 1 metre clearances to the ceiling, the floor and the end wall, and beneath the section the ISO 3382-1 Table 1 omnidirectionality tolerances of plus or minus 1, 1, 1, 3, 5 and 6 decibels from 125 Hz to 4 kHz together with the level and receiving-chain requirements" width="94%"></picture>
 
 The same 45 dB is what the T30 validity flag checks downstream: the
-[Room Acoustics guide](room-acoustics.md) rejects a
-band whose decay range does not clear the evaluation window by 15 dB, and that
+[Room Acoustics guide](room-acoustics.md) rejects the T30 of a
+band whose decay curve starts less than that over its noise, and that
 rejection is usually a source-level problem, not a processing one.
 
 ## Where to measure

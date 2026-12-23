@@ -208,8 +208,8 @@ reflections. Pass each row to
 [`room_parameters`](room-acoustics.md) with `limits=None`,
 which analyses the row as it is; the default `limits` would cut it into
 octave bands a second time. With no band filter there is no bandwidth to
-limit the decay, so the validity flags of such a row test the dynamic range
-alone.
+limit the decay, so the validity flags of such a row test the range of the
+decay alone.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/image_source_bands_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/image_source_bands.svg" alt="Schroeder decay curves of the five octave bands of a 7 by 5 by 3 metre room, each band drawn twice: solid without air attenuation and dashed with the coefficient m at 20 degrees Celsius and 50 per cent relative humidity. The bands fan out from a 1.06 second decay at 250 hertz to 0.25 seconds at 4 kilohertz, and each dashed curve sits only slightly below its solid partner, the gap widening with frequency" width="88%"></picture>
 

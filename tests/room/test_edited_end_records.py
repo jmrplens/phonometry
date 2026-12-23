@@ -347,8 +347,9 @@ def test_a_gated_or_faded_end_reads_as_the_record_without_it(
     fade, 0.3 dB and 0.8 dB down (A5, A6). Each reads as the record does
     unedited: the 125 Hz T30 1.051 s to 1.053 s against 1.052 s. The low
     background of B is a background as any, and B1 reads as B0 within 1 %;
-    its 1 kHz octave reaches 54.2 dB of dynamic range where B0 reaches
-    53.9 dB, and flags its T30 of 1.028 s valid. The two slopes of C, cut at
+    its 1 kHz octave starts 45.1 dB over its noise where that of B0 starts
+    44.7 dB over it, and reads the T30 of 1.028 s ISO 3382-1:2009, 5.3.2
+    asks 45 dB for. The two slopes of C, cut at
     5 s and faded, read as the 8 s record; G is gated at 7.6 s (its last
     5 %), at 4.0 s, or at 6.5 s and followed by 1 s of digital silence, and
     reads as the same record ending in digital silence at 6.5 s. A8 is A1
@@ -373,14 +374,16 @@ def test_a_background_that_stops_before_the_end_is_read_where_it_held() -> None:
     """E1: a decay of T = 1 s over a noise 40 dB down that stops at 6.5 s.
 
     The record ends 15 dB under that noise, and is read where the noise held
-    it, 6.07 s after its direct sound: the noise the decay met, 40 dB down, leaves T20 in the octaves of
-    250 Hz, 1 kHz and 2 kHz, and no T30 in any.
+    it, 6.07 s after its direct sound: the noise the decay met, 37 dB to 40 dB
+    under the start of its curve, leaves T20 in the octaves from 250 Hz up,
+    and no T30 in any. The 125 Hz octave, whose B T is 98, is asked for
+    39.1 dB for its T20 and holds 36.8 dB.
     """
     result, advisories = measured(records()["E1"])
     assert edited_at(advisories) == pytest.approx(6.07, abs=1e-3)
-    np.testing.assert_array_equal(result.t20_valid, [False, True, False, True, True])
+    np.testing.assert_array_equal(result.t20_valid, [False, True, True, True, True])
     np.testing.assert_allclose(
-        result.t20[result.t20_valid], [1.029, 0.993, 1.006], atol=5e-4
+        result.t20[result.t20_valid], [1.029, 1.035, 0.993, 1.006], atol=5e-4
     )
     assert not np.any(result.t30_valid)
 

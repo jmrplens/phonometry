@@ -1336,14 +1336,19 @@ def test_a_weaker_later_sound_keeps_the_first_decay(
     Over a background 80 dB down the record sounds again; 60 dB down the
     burst stands too little over the background to be a sound. Either way
     the early decay time of the response, read clear of the burst, stays:
-    0.32 s broadband for T = 0.3 s.
+    0.32 s broadband for T = 0.3 s. It is valid over the lower background;
+    over the higher the decay curve starts 33.1 dB above it, and ISO
+    3382-1:2009, 5.3.2 asks 35 dB.
     """
     x = with_floor(response_then_burst(-20.0, lag_s), floor_db)
     result, advisories = analysed(x, BROADBAND)
     for cause in (STEADY, ARRIVALS, STOPPED):
         assert not said(advisories, cause), advisories
     assert said(advisories, RESOUNDS) is (floor_db < -60.0), advisories
-    assert bool(result.edt_valid[0])
+    assert bool(result.edt_valid[0]) is (floor_db < -60.0)
+    assert result.early_decay_range is not None
+    if floor_db > -80.0:
+        assert result.early_decay_range[0] == pytest.approx(33.1, abs=0.1)
     assert float(result.edt[0]) == pytest.approx(0.3, rel=0.10)
 
 
@@ -2321,15 +2326,20 @@ def test_a_steady_sound_in_a_band_starts_with_the_direct_sound() -> None:
     A steady sound set to start there, and not with the direct sound, held
     its level over that lead whatever followed. A decay of T = 30 ms in the
     1.25 kHz one-third octave, whose lead of 6/B is 21 ms, read as one, and
-    lost T20 and T30 where a floor 70 dB down leaves both. Set to start at
-    time zero, the steady sound that does hold its level and stop is still
+    lost T20 and T30 where a floor 70 dB down leaves both: the T20 valid,
+    and the T30 0.2 dB short of the 56.6 dB of decay range a band whose
+    B T is 7 is asked for. Set to start at time zero, the steady sound that does hold its level and stop is still
     told: 10 lg((0.1 - t)/0.1) after the same lead.
     """
     x = short_decay(0.030, -70.0, seed=3)
     result, advisories = analysed(x, ((1250.0, 1260.0), 3))
     assert not said(advisories, STEADY_BAND), advisories
-    assert bool(result.t20_valid[0] and result.t30_valid[0])
-    assert float(result.t20[0]) == pytest.approx(0.030, rel=0.25)
+    assert bool(result.t20_valid[0])
+    assert not bool(result.t30_valid[0])
+    assert result.decay_range is not None
+    assert result.decay_range[0] == pytest.approx(56.3, abs=0.1)
+    for value in (result.t20[0], result.t30[0]):
+        assert float(value) == pytest.approx(0.030, rel=0.25)
     lead = 6.0 / (1259.0 * (2.0 ** (1.0 / 6.0) - 2.0 ** (-1.0 / 6.0)))
     times = np.arange(-round(lead * FS), round(0.2 * FS)) / FS
     after = np.maximum(times, 0.0)

@@ -1010,8 +1010,12 @@ def test_the_bands_of_a_1_s_sweep_stopped_with_its_recording() -> None:
     A 1 s sweep, a room of 1 s, the recording stopped with the sweep, noise
     50 dB under. Each band is read to where the recording stops holding
     what the sweep played in it, 0.77 s after the direct sound at 63 Hz down
-    to 0.04 s at 8 kHz, and keeps 10 dB clear of that point: from 125 Hz up no T20
-    and no T30 is valid, and from 500 Hz up no EDT. The bare array reads
+    to 0.04 s at 8 kHz, and keeps 10 dB clear of that point: from 250 Hz up no T20
+    and from 125 Hz up no T30 is read, and from 250 Hz up no EDT is valid. The
+    T20 of 63 Hz and 125 Hz, 1.222 s and 0.992 s, are the room's and are not
+    valid: all the part recorded whole shows is that their decay curves start at
+    least 41.5 dB and 36.9 dB over the background, of the 41.6 dB and 39.5 dB
+    asked of them. The bare array reads
     past it, into a tail that holds the band less and less: T20 and T30 at
     125 Hz and 250 Hz within 5 % (0.987 s and 1.074 s, 0.982 s and 0.960 s,
     for 0.992 s and 1.099 s, 1.006 s and 1.009 s), and from 500 Hz up values
@@ -1025,14 +1029,22 @@ def test_the_bands_of_a_1_s_sweep_stopped_with_its_recording() -> None:
     read = _read(result)[0]
     array = _read(np.asarray(result))[0]
     clean = _read(response)[0]
-    assert not np.any(read.t20_valid[1:] | read.t30_valid[1:])
+    assert not np.any(read.t20_valid)
+    assert not np.any(read.t30_valid[1:])
+    assert read.t20[:2] == pytest.approx(clean.t20[:2], rel=1e-3)
+    assert bool(np.all(array.t20_valid[:2]))
+    assert _deviation(array.t20, clean.t20)[0] < 0.001
+    assert read.decay_range is not None
+    assert read.decay_range_is_lower_bound is not None
+    assert read.decay_range[:2] == pytest.approx([41.5, 36.9], abs=0.1)
+    assert bool(np.all(read.decay_range_is_lower_bound[:2]))
     for name in ("t20", "t30"):
         valid = getattr(array, f"{name}_valid")
         deviation = _deviation(getattr(array, name), getattr(clean, name))
         assert np.all(valid[1:])
         assert np.all(deviation[1:3] <= 0.05)
         assert np.all(deviation[3:] > 0.05)
-    assert not np.any(read.edt_valid[3:])
+    assert not np.any(read.edt_valid[2:])
     deviation = _deviation(array.edt, clean.edt)
     assert np.all(array.edt_valid[3:])
     assert np.all(deviation[3:5] <= 0.05)
@@ -1181,8 +1193,10 @@ def test_after_a_noise_reference_the_silence_must_hold_the_decay() -> None:
     of the recording, 1.03 s to 1.07 s after its direct sound, and the
     broadband response 0.45 s after it. The broadband T20 and T30 are not read, where the
     bare array reads 0.995 s and 0.990 s for 0.997 s and 0.998 s, and the
-    125 Hz T30, 0.987 s, falls under the 54 dB of dynamic range that makes
-    it valid, where the array reads 0.991 s valid. Past the lag N - M a
+    broadband EDT, 0.993 s in both, is not valid: the part recorded whole
+    shows its decay curve start at least 27 dB over the background, and
+    5.3.2 asks 35 dB. Every T20 and T30 of the octaves is valid, the 125 Hz
+    T30 0.987 s where the array reads 0.991 s. Past the lag N - M a
     linear deconvolution returns the response scaled by the share of the
     reference the recording holds, the same in every band of a noise.
     """
@@ -1197,9 +1211,13 @@ def test_after_a_noise_reference_the_silence_must_hold_the_decay() -> None:
     assert (array.t20[0], array.t30[0]) == pytest.approx((0.995, 0.990), abs=0.0015)
     bands = _read(result, (125.0, 8000.0))[0]
     array_bands = _read(np.asarray(result), (125.0, 8000.0))[0]
-    assert not bool(bands.t30_valid[0])
-    assert bool(array_bands.t30_valid[0])
-    assert np.all(bands.t30_valid[1:])
+    assert not bool(read.edt_valid[0])
+    assert bool(array.edt_valid[0])
+    assert (read.edt[0], array.edt[0]) == pytest.approx((0.993, 0.993), abs=0.0015)
+    assert np.all(bands.t20_valid & bands.t30_valid & array_bands.t30_valid)
+    assert (bands.t30[0], array_bands.t30[0]) == pytest.approx(
+        (0.987, 0.991), abs=0.0015
+    )
 
 
 def test_a_short_noise_reference_reads_no_t20() -> None:
@@ -1235,9 +1253,11 @@ def test_a_2_s_noise_reference_reads_no_t30() -> None:
     """Declared loss: 2 s of white noise as the reference, a room of 1 s, 0.5 s of recording after it.
 
     The same class as above: every band stops 0.65 s after its direct
-    sound and holds 39 dB to 51 dB over its noise, short of what T30 is
-    read to, so no T30 is valid from 125 Hz to 8 kHz, and T20 only at
-    500 Hz, 4 kHz and 8 kHz. The bare array reads every T20 valid, and six
+    sound with its decay curve at least 37 dB to 39 dB over its noise, short
+    of what T30 is read to, so no T30 is valid from 125 Hz to 8 kHz. T20 is
+    valid from 250 Hz up, within 0.7 % of the room's, and at 125 Hz, 0.977 s
+    for 0.992 s, 2 dB short of the 39.6 dB its band is asked for. The bare
+    array reads every T20 valid, and six
     T30, 0.969 0.999 1.008 1.005 0.977 0.974 s at 125 Hz, 250 Hz and 1 kHz
     to 8 kHz, for 1.006 1.009 1.018 1.014 1.002 0.998 s, each short by up
     to 3.7 %.
@@ -1250,9 +1270,9 @@ def test_a_2_s_noise_reference_reads_no_t30() -> None:
     read = _read(result, limits)[0]
     array = _read(np.asarray(result), limits)[0]
     assert not np.any(read.t30_valid)
-    assert np.array_equal(
-        read.t20_valid, [False, False, True, False, False, True, True]
-    )
+    assert np.array_equal(read.t20_valid, [False] + 6 * [True])
+    clean = _read(_room(1.0, 1, length=1.6), limits)[0]
+    assert np.all(_deviation(read.t20, clean.t20)[1:] < 0.007)
     assert np.all(array.t20_valid)
     valid = np.array([True, True, False, True, True, True, True])
     assert np.array_equal(array.t30_valid, valid)
@@ -1262,27 +1282,29 @@ def test_a_2_s_noise_reference_reads_no_t30() -> None:
 
 
 @pytest.mark.parametrize(
-    ("excitation", "index", "name", "read_db", "array_db"),
+    ("excitation", "index", "read_db", "array_db"),
     [
-        ("linear", 1, "t20", 45.96, 46.54),
-        ("noise 1 s", 2, "edt", 34.08, 36.39),
-        ("noise 1 s", 5, "edt", 34.82, 35.96),
-        ("noise 2 s", 4, "edt", 34.73, 36.09),
+        ("linear", 1, 45.96, 46.54),
+        ("noise 1 s", 2, 34.08, 36.39),
+        ("noise 1 s", 5, 34.82, 35.96),
+        ("noise 2 s", 4, 34.73, 36.09),
     ],
 )
 def test_a_band_read_as_far_as_it_was_recorded_holds_its_own_dynamic_range(
-    excitation: str, index: int, name: str, read_db: float, array_db: float
+    excitation: str, index: int, read_db: float, array_db: float
 ) -> None:
-    """Declared loss: a value on the edge of the dynamic range that makes it valid.
+    """The tail of a deconvolution lends a band dynamic range the room did not.
 
     A room of 1 s, 2 s of recording after the reference, noise 20 dB under:
-    an unfaded linear chirp of 6 s (the 250 Hz T20), 1 s of white noise
-    (the 500 Hz and 4 kHz EDT) or 2 s of it (the 2 kHz EDT). Each band is read as far as the recording
-    holds what the reference played in it, and its noise floor is the noise
-    it holds there, which leaves it less than the dynamic range its value
-    needs to be valid. The bare array reads on, where the deconvolution
-    scales the noise down with the share of the reference recorded, and
-    reads 0.6 dB to 2.3 dB more of it from that taper, not from the room.
+    an unfaded linear chirp of 6 s (the 250 Hz octave), 1 s of white noise
+    (500 Hz and 4 kHz) or 2 s of it (2 kHz). Each band is read as far as the
+    recording holds what the reference played in it, and its noise floor is
+    the noise it holds there. The bare array reads on, where the
+    deconvolution scales the noise down with the share of the reference
+    recorded, and reads 0.6 dB to 2.3 dB more from that taper, not from the
+    room. The flags of the two agree: the 250 Hz T20 of the chirp, 1.121 s
+    for 1.099 s, has the range asked of it (37.0 dB of 36.0 dB), and no EDT
+    of the noise references starts 35 dB over its noise.
     """
     limits = (125.0, 8000.0)
     t = np.arange(6 * FS) / FS
@@ -1298,8 +1320,12 @@ def test_a_band_read_as_far_as_it_was_recorded_holds_its_own_dynamic_range(
     array = _read(np.asarray(result), limits)[0]
     assert read.dynamic_range[index] == pytest.approx(read_db, abs=0.01)
     assert array.dynamic_range[index] == pytest.approx(array_db, abs=0.01)
-    assert not bool(getattr(read, f"{name}_valid")[index])
-    assert bool(getattr(array, f"{name}_valid")[index])
+    for name in ("edt", "t20"):
+        valid = excitation == "linear"
+        assert bool(getattr(read, f"{name}_valid")[index]) is valid
+        assert bool(getattr(array, f"{name}_valid")[index]) is valid
+    if excitation == "linear":
+        assert read.t20[index] == pytest.approx(1.121, abs=0.001)
 
 
 @pytest.mark.xfail(
@@ -1335,17 +1361,17 @@ def test_a_later_sound_past_the_part_recorded_whole_is_named(silence_s: float) -
     assert any("sounds again" in m for m in messages)
 
 
-def test_the_50_hz_third_of_a_take_with_noise_20_db_under_holds_53_db() -> None:
-    """Declared loss: one T30 of the one-third octaves, read where the array is valid by 1.7 dB.
+def test_the_thirds_of_a_take_with_noise_20_db_under_read_the_room() -> None:
+    """Every one-third octave the object flags lies within 3 % of the room's.
 
     A room of 1 s, a 6 s sweep, 1.6 s of recording after it, noise 20 dB
     under. The 50 Hz one-third octave is read as far as the recording holds
-    the sweep in it, 6.79 s after its direct sound, and holds 53.3 dB over
-    its noise there: T30 0.935 s, under the 54 dB that makes it valid. The
-    bare array, read 0.76 s further into the tail, holds 55.7 dB
-    and reads 0.939 s, valid, for 0.939 s. Every other one-third octave from
-    50 Hz to 10 kHz the object reads lies within 3 % of the room's; the
-    array reads 21 T30 of them, valid, over 5 % from it.
+    the sweep in it, 6.79 s after its direct sound, and its T30, 0.935 s for
+    0.939 s, is valid: its decay curve starts 55.3 dB over its noise, of the
+    54.7 dB a band 11.5 Hz wide is asked for there, where its peak stands
+    only 53.3 dB over it. The bare array, read 0.76 s further into the tail,
+    reads 0.939 s, valid too; it reads 21 T30 of the 24 thirds, valid, over
+    5 % from the room's, up to 15.6 s.
     """
     limits = (50.0, 10000.0)
     response = _room(1.0, 1, length=4.0)
@@ -1356,7 +1382,9 @@ def test_the_50_hz_third_of_a_take_with_noise_20_db_under_holds_53_db() -> None:
     clean = _read(response, limits, fraction=3)[0]
     assert read.t30[0] == pytest.approx(0.935, abs=0.001)
     assert read.dynamic_range[0] == pytest.approx(53.3, abs=0.1)
-    assert not bool(read.t30_valid[0])
+    assert read.decay_range is not None
+    assert read.decay_range[0] == pytest.approx(55.3, abs=0.1)
+    assert bool(read.t30_valid[0])
     assert bool(array.t30_valid[0])
     assert array.t30[0] == pytest.approx(0.939, abs=0.001)
     assert np.all(_deviation(read.t30, clean.t30)[read.t30_valid] < 0.03)

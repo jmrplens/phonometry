@@ -1299,8 +1299,8 @@ def _draw_decay_times(
     """Grouped EDT/T20/T30 bars, the bands a flag rejects hatched and greyed.
 
     A bar is hatched where ``edt_valid``, ``t20_valid`` or ``t30_valid`` of
-    the result is false: the value could not be evaluated, the dynamic range
-    is too short for it, or the band is too narrow to resolve the decay
+    the result is false: the value could not be evaluated, the range of the
+    band is too short for it, or the band is too narrow to resolve the decay
     (ISO 3382-2:2008, 7.3).
 
     The legend is not left to the bars. Matplotlib draws the entry of a group

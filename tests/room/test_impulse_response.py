@@ -1138,20 +1138,21 @@ def test_a_t30_read_from_the_whole_output_goes_with_the_enhanced_noise(
     seed: int,
     band: int,
 ) -> None:
-    """Declared loss: two T30 the plain division gives on the whole output.
+    """Declared loss: a T30 the plain division gives on the whole output.
 
     Past its last ``len(recorded) - len(sweep) + 1`` samples the output is no
     longer linear in the recording: its noise falls away there, and a cleaner
     division shows more of that fall. The 125 Hz octave of a 15 s sweep with
     pink noise 30 dB under reads T30 1.012 s by the plain division, whose
     noise hides the end of the output, and 'sounds again' at 11.208 s by the
-    default one; the 250 Hz octave of a 6 s sweep with white noise 20 dB under
-    reads 2.484 s and nothing valid. Read up to where the response is linear,
+    default one. The 250 Hz octave of a 6 s sweep with white noise 20 dB under
+    reads 2.484 s by the first and 2.470 s by the second, both valid: its
+    decay curve starts 46.9 dB over that end. Read up to where the response is linear,
     both are read by the default division, 1.012 s and 2.470 s, for 1.006 s
     and 2.454 s noise-free. The result itself, each band read as far as the
-    recording holds what the sweep played in it, reads the first, and the
-    second 2.469 s, 53.9 dB over its noise in the 11.1 s it is read to, under
-    the 54 dB that makes a T30 valid: that one stays lost.
+    recording holds what the sweep played in it, reads both, the second
+    2.469 s: its decay curve starts 46.7 dB over its noise in the 11.1 s it
+    is read to, of the 45 dB ISO 3382-1:2009, 5.3.2 asks of a T30.
     """
     recorded, sweep, cut = _take(t60, seconds, silence, colour, under, seed)
 
@@ -1169,13 +1170,10 @@ def test_a_t30_read_from_the_whole_output_goes_with_the_enhanced_noise(
     default = np.asarray(room.impulse_response(recorded, sweep, FS))
     plain = np.asarray(room.impulse_response(recorded, sweep, FS, edge_fraction=0.0))
     assert t30(plain) == (pytest.approx(noise_free, rel=0.015), True)
-    assert not t30(default)[1]
+    assert t30(default)[1] is (band == 1)
     assert t30(default[:cut]) == (pytest.approx(noise_free, rel=0.01), True)
     result = room.impulse_response(recorded, sweep, FS)
-    if band == 0:
-        assert t30(result) == (pytest.approx(noise_free, rel=0.01), True)
-    else:
-        assert t30(result) == (pytest.approx(2.469, abs=0.001), False)
+    assert t30(result) == (pytest.approx(noise_free, rel=0.01), True)
 
 
 @pytest.mark.parametrize("seconds", [2.0, 3.0, 4.0])

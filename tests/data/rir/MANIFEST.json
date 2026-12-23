@@ -579,6 +579,13 @@
   "sha256": "27fc0bb800e1ae2e7e53b5fab94390710f894256b2aa75579ccf834eb89c79e9"
  },
  {
+  "file": "derived/decay_range_cells.json",
+  "kind": "derived",
+  "licence": "MIT",
+  "bytes": 108971,
+  "sha256": "99d2c86f791a05ded893fc2f1ea48438aa9cdb086661492011b059b965f9bc72"
+ },
+ {
   "file": "derived/make_mit_hazards.py",
   "kind": "script",
   "licence": "MIT",
@@ -706,15 +713,15 @@
   "file": "openair-local/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 21620,
-  "sha256": "33441a83f62756397e1fde50fabbc9ca5eca8ed99a2a3592af3db9ef01a8446e"
+  "bytes": 26152,
+  "sha256": "39e3ae27f7682c706461fe95d81fa98193b918503310d12c3ee4c5d8f2e70883"
  },
  {
   "file": "openair-local/fetch.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 20830,
-  "sha256": "ed68861fce11c66e64e9ce836f8a158ac0a03ed69078a9d54f0e7ba553b71e2a"
+  "bytes": 24771,
+  "sha256": "16fee7168af8d451dfe32cc42ec0fe36ebb78694daad014feba1bdd089461ca7"
  },
  {
   "file": "openair/LICENSE.md",
@@ -862,8 +869,8 @@
   "file": "snapshots.json",
   "kind": "snapshot",
   "licence": "MIT",
-  "bytes": 61954,
-  "sha256": "4f6a0a7f897c017873b4f0e93f4c8746ca55341192d5a93d23797819d99dae7b"
+  "bytes": 61958,
+  "sha256": "762426296cca92c9db5e7c6209e6e1babcb1281c5c3dfbe44c80b3427c909219"
  },
  {
   "file": "stnicholas/LICENSE.txt",

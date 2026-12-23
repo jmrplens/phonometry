@@ -451,10 +451,10 @@ def test_broadband_exponential_closed_forms(t60: float) -> None:
     [((990.0, 1010.0), 1), ((99.0, 101.0), 3)],
     ids=["1 kHz octave", "100 Hz third"],
 )
-def test_noise_at_the_flag_thresholds_moves_the_mean_within_the_tolerance(
+def test_noise_46_and_54_db_down_moves_the_mean_within_the_tolerance(
     limits: tuple[float, float], fraction: int
 ) -> None:
-    """At the dynamic range a flag asks for, noise leaves the mean in place.
+    """Noise 46 dB and 54 dB under the peak of a band leaves the mean in place.
 
     Thirty draws of decaying noise (T = 1 s) with stationary noise added at a
     band dynamic range of 46 dB and of 54 dB; the error of each draw is taken
@@ -1771,7 +1771,8 @@ def test_a_record_refuses_the_range_decay_time_refuses() -> None:
     The pair is written upper level first, as the standards print a range,
     so the reversed pair is refused where the record is built and cannot be
     judged as another range: (-25, -5) would otherwise ask for 26 dB of
-    dynamic range where T20 asks for 46 dB.
+    dynamic range where T20 asks for 46 dB. (The record carries no decay
+    range, which is what it is judged on otherwise.)
     """
     with pytest.raises(ValueError, match="'evaluation_range' must run downwards"):
         _decay_time_record((-25.0, -5.0))
@@ -1789,7 +1790,10 @@ def test_a_record_refuses_the_range_decay_time_refuses() -> None:
     ids=["list", "array", "integers"],
 )
 def test_a_record_keeps_its_range_as_a_pair_of_floats(evaluation_range: object) -> None:
-    """Whatever sequence holds the range, ``valid`` reads T20's 46 dB for it."""
+    """Whatever sequence holds the range, ``valid`` reads the 46 dB of a T20.
+
+    The record is built with no decay range, so its dynamic range is judged.
+    """
     record = _decay_time_record(evaluation_range)
     assert record.evaluation_range == (-5.0, -25.0)
     assert all(type(level) is float for level in record.evaluation_range)
@@ -1799,7 +1803,7 @@ def test_a_record_keeps_its_range_as_a_pair_of_floats(evaluation_range: object) 
 
 
 def test_decay_time_validity_follows_its_range_and_its_analysis() -> None:
-    """46 dB, 54 dB and 35 dB for the three ranges; 21 dB more than any other."""
+    """With no decay range: 46 dB, 54 dB and 35 dB; 21 dB more than any other."""
 
     def result(
         evaluation_range: tuple[float, float], dynamic_range: float, **fields: object

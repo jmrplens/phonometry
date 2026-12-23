@@ -680,6 +680,8 @@ def test_result_without_bandwidths_claims_no_technique(tmp_path: Path) -> None:
     assert "Band signals" not in text
     assert "B T" not in text
     assert "f [Hz] T20 [s] T30 [s] EDT [s] C50 [dB] C80 [dB] D50 TS [ms]" in text
+    assert "R [dB]" not in text
+    assert _DECAY_RANGE_BASIS["en"] not in text
     assert "ξ" not in text
 
 
@@ -697,7 +699,8 @@ def test_fiche_prints_the_nonlinearity_of_each_fit(tmp_path: Path) -> None:
     pytest.importorskip("matplotlib")
     text = _fiche_text(_result(), tmp_path / "xi.pdf")
     assert (
-        "f [Hz] T20 [s] ξ20 [‰] T30 [s] ξ30 [‰] EDT [s] C50 [dB] C80 [dB] D50 TS [ms]"
+        "f [Hz] T20 [s] ξ20 [‰] T30 [s] ξ30 [‰] EDT [s] C50 [dB] C80 [dB] D50 "
+        "TS [ms] R [dB]"
     ) in text
     assert "125 1.40 0.0 1.40 0.0 1.40" in text
     assert "4000 0.85 0.0 0.85 0.0 0.85" in text
@@ -730,6 +733,54 @@ _RANGE_NOTE = {
     "es": (
         "a Rango dinámico de la banda por debajo de los 46 dB exigidos a T20, "
         "los 54 dB de T30 o los 35 dB de EDT."
+    ),
+}
+#: The same letter where the band has a decay range, which is then what its
+#: flags read.
+_DECAY_RANGE_REASON = {
+    "en": (
+        "R (for EDT, that of its own curve) under 35 dB (EDT, T20) or 45 dB "
+        "(T30), more at low B T (ISO 3382-1:2009, 5.3.2)."
+    ),
+    "es": (
+        "R (en EDT, el de su curva) por debajo de 35 dB (EDT, T20) o "
+        "45 dB (T30), más con B T bajo (ISO 3382-1:2009, 5.3.2)."
+    ),
+}
+#: The same where some of the bands it marks have no decay range.
+_EITHER_RANGE_REASON = {
+    "en": _DECAY_RANGE_REASON["en"][:-1]
+    + (", or, in a band with no R, a dynamic range under 35 dB, 46 dB or 54 dB."),
+    "es": _DECAY_RANGE_REASON["es"][:-1]
+    + (", o, en una banda sin R, un rango dinámico de menos de 35 dB, 46 dB o 54 dB."),
+}
+#: What the column of the decay range holds, in the strip under the fiche.
+_DECAY_RANGE_BASIS = {
+    "en": (
+        "R is the level the decay curve of T20 and T30 starts at over the "
+        "background noise; EDT is judged on that of its own curve."
+    ),
+    "es": (
+        "R es el nivel al que empieza la curva de caída de T20 y T30 sobre el "
+        "ruido de fondo; el EDT se juzga con el de su propia curva."
+    ),
+}
+#: Why a cell of that column is empty.
+_NO_RANGE_NOTE = {
+    "en": (
+        "— R not given: no compensated tail that is the noise of the band; its "
+        "flags read its dynamic range."
+    ),
+    "es": (
+        "— R no se da: sin cola compensada que sea el ruido de la banda; sus "
+        "indicadores leen el rango dinámico."
+    ),
+}
+_AT_LEAST_NOTE = {
+    "en": "≥ at least: the record ends before the band is seen to meet its noise.",
+    "es": (
+        "≥ como mínimo: el registro acaba antes de que se vea a la banda llegar a "
+        "su ruido."
     ),
 }
 _RESOLUTION_NOTE = {
@@ -798,6 +849,7 @@ def test_valid_fiche_carries_no_footnote(tmp_path: Path) -> None:
     assert np.all(res.edt_valid & res.t20_valid & res.t30_valid)
     text = _fiche_text(res, tmp_path / "valid.pdf")
     assert "Dynamic range of the band" not in text
+    assert "that of its own curve) under" not in text
     assert "Band too narrow" not in text
     assert "Not evaluated" not in text
 
@@ -886,6 +938,185 @@ def test_fiche_explains_a_value_that_was_not_evaluated(
     assert _RANGE_NOTE[language] not in text
 
 
+def _with_decay_ranges(
+    result: room.RoomAcousticsResult,
+    ranges: list[float],
+    lower_bound: list[bool] | None = None,
+) -> room.RoomAcousticsResult:
+    """``result`` with one decay range per band, the same for EDT."""
+    return dataclasses.replace(
+        result,
+        decay_range=np.array(ranges),
+        early_decay_range=np.array(ranges),
+        decay_range_is_lower_bound=(
+            None if lower_bound is None else np.array(lower_bound)
+        ),
+    )
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_fiche_prints_the_decay_range_of_each_band(
+    tmp_path: Path, language: Language
+) -> None:
+    """The last column holds the decay range, and the letter a names it.
+
+    ISO 3382-1:2009, 5.3.2 asks 35 dB of it for T20 and EDT and 45 dB for
+    T30. The 500 Hz band has 34.9 dB: printed 34, rounded down so that it does
+    not read as the 35 dB it falls short of, with the three times marked. The
+    1 kHz band has at least 47.3 dB, which a record that ends before its noise
+    shows, and the 250 Hz band has no range to give: its cell is empty, and a
+    footnote says why and what its flags read.
+    """
+    pytest.importorskip("matplotlib")
+    res = _with_decay_ranges(
+        _room_with_one_invalid_band(), [np.nan, 34.9, 47.3], [False, False, True]
+    )
+    text = _fiche_text(res, tmp_path / "ranges.pdf", language)
+    assert "TS [ms] R [dB]" in text
+    assert _DECAY_RANGE_BASIS[language] in text
+    rows = {
+        "en": (
+            "250 1.00 1.00 1.00 0.0 0.0 0.00 0 —",
+            "500 1.00a 1.00a 1.00a 0.0 0.0 0.00 0 34",
+            "1000 1.00 1.00 1.00 0.0 0.0 0.00 0 ≥ 47",
+        ),
+        "es": (
+            "250 1,00 1,00 1,00 0,0 0,0 0,00 0 —",
+            "500 1,00a 1,00a 1,00a 0,0 0,0 0,00 0 34",
+            "1000 1,00 1,00 1,00 0,0 0,0 0,00 0 ≥ 47",
+        ),
+    }
+    for row in rows[language]:
+        assert row in text
+    assert f"a {_DECAY_RANGE_REASON[language]}" in text
+    assert _NO_RANGE_NOTE[language] in text
+    assert _AT_LEAST_NOTE[language] in text
+    assert _RANGE_NOTE[language][2:] not in text
+
+
+def test_fiche_of_measured_ranges_says_nothing_of_a_bound(tmp_path: Path) -> None:
+    """A record that met its noise in every band carries no sign and no note.
+
+    Every cell of the column holds a range, so no footnote speaks of an empty
+    one.
+    """
+    pytest.importorskip("matplotlib")
+    res = _with_decay_ranges(
+        _room_with_one_invalid_band(), [50.0, 50.0, 50.0], [False, False, False]
+    )
+    text = _fiche_text(res, tmp_path / "met.pdf")
+    assert "1000 1.00 1.00 1.00 0.0 0.0 0.00 0 50" in text
+    assert "≥" not in text
+    assert _NO_RANGE_NOTE["en"][2:] not in text
+    assert "1.00a" not in text
+
+
+def test_fiche_with_no_decay_range_in_any_band_has_no_column_of_it(
+    tmp_path: Path,
+) -> None:
+    """A record whose every band is judged on its dynamic range prints no R.
+
+    A record that sounds again, or a response integrated whole, has no decay
+    range in any band. A column of empty cells, and the sentence that says
+    what it would hold, would say nothing of it.
+    """
+    pytest.importorskip("matplotlib")
+    res = _with_decay_ranges(_room_with_one_invalid_band(), [np.nan] * 3, [False] * 3)
+    text = _fiche_text(res, tmp_path / "none.pdf")
+    assert "R [dB]" not in text
+    assert _DECAY_RANGE_BASIS["en"] not in text
+    assert _NO_RANGE_NOTE["en"][2:] not in text
+    assert _RANGE_NOTE["en"] in text
+
+
+def test_an_empty_cell_of_the_range_has_a_footnote_of_its_own() -> None:
+    """A dash under R is not read as the reason of a dash under T20.
+
+    One band with no decay range and every decay time evaluated: the one
+    footnote is that of R. With a T20 not evaluated as well, each dash has
+    its own.
+    """
+    plain = _with_decay_ranges(
+        _synthetic_result(np.array([500.0, 1000.0]), np.ones(2), np.ones(2)),
+        [50.9, np.nan],
+        [False, False],
+    )
+    marks = _validity_marks(plain)
+    assert _table_notes(plain, marks, "en") == [_NO_RANGE_NOTE["en"]]
+    unread = dataclasses.replace(plain, t20=np.array([np.nan, 1.0]))
+    assert _table_notes(unread, _validity_marks(unread), "en") == [
+        _NOT_EVALUATED_NOTE["en"],
+        _NO_RANGE_NOTE["en"],
+    ]
+
+
+def test_range_letter_sits_at_the_levels_of_iso_3382_1_5_3_2() -> None:
+    """The letter turns on under 35 dB for EDT and T20 and 45 dB for T30.
+
+    In bands wide enough that their product with the decay time, 1000, takes
+    no margin. Where one band is judged on its decay range and another, with
+    none, on its dynamic range, the footnote says both.
+    """
+    res = _with_decay_ranges(
+        _flagged_result(
+            times=np.ones(4),
+            dynamic_range=np.full(4, 60.0),
+            bandwidth=np.full(4, 1000.0),
+            early_decay_span=np.full(4, 1.0 / 6.0),
+        ),
+        [35.0, 34.999, 45.0, 44.999],
+    )
+    marks = _validity_marks(res)
+    assert marks["edt"] == ["", "a", "", ""]
+    assert marks["t20"] == ["", "a", "", ""]
+    assert marks["t30"] == ["a", "a", "", "a"]
+    note = _table_notes(res, marks, "en")[0]
+    assert note == f"<super>a</super> {_DECAY_RANGE_REASON['en']}"
+
+    mixed = dataclasses.replace(
+        res,
+        decay_range=np.array([np.nan, 34.0, 45.0, 45.0]),
+        dynamic_range=np.array([45.0, 60.0, 60.0, 60.0]),
+    )
+    note = _table_notes(mixed, _validity_marks(mixed), "en")[0]
+    assert note == f"<super>a</super> {_EITHER_RANGE_REASON['en']}"
+
+
+@pytest.mark.parametrize(
+    ("early", "peak", "reason"),
+    [
+        (34.0, 60.0, _DECAY_RANGE_REASON["en"]),
+        (np.nan, 34.0, _RANGE_NOTE["en"][2:]),
+    ],
+)
+def test_the_range_reason_of_edt_is_that_of_its_own_curve(
+    early: float, peak: float, reason: str
+) -> None:
+    """EDT is marked by the range of the early curve, not by the one printed.
+
+    R stands at 36 dB, over what EDT is asked, and T20 and T30 hold no value.
+    With an early range of 34 dB the letter is of a decay range and the
+    footnote says it is that of the curve of EDT; with none, of a dynamic
+    range 34 dB high. With R in the band empty and the early range at 34 dB
+    the reason is still the first.
+    """
+    none = np.array([np.nan])
+    res = dataclasses.replace(
+        _flagged_result(times=np.ones(1), dynamic_range=np.array([peak])),
+        t20=none,
+        t30=none,
+        decay_range=np.array([36.0]),
+        early_decay_range=np.array([early]),
+    )
+    marks = _validity_marks(res)
+    assert marks == {"edt": ["a"], "t20": [""], "t30": [""]}
+    assert _table_notes(res, marks, "en")[0] == f"<super>a</super> {reason}"
+    if np.isfinite(early):
+        bare = dataclasses.replace(res, decay_range=none)
+        assert _validity_marks(bare)["edt"] == ["a"]
+        assert _table_notes(bare, marks, "en")[0] == f"<super>a</super> {reason}"
+
+
 def _flagged_result(
     *,
     times: np.ndarray,
@@ -916,6 +1147,7 @@ def _flagged_result(
 def test_range_letter_sits_at_the_levels_its_footnote_prints() -> None:
     """The footnote names 35, 46 and 54 dB, and the letter turns on under each.
 
+    For a result with no decay range, which is judged on its dynamic range.
     The levels are the flags' own, so the footnote is checked against the
     flags where they turn: a band at each level, and one a thousandth of a
     decibel under it.
@@ -1226,9 +1458,11 @@ def _result_with_every_footnote(
 
     Both letters and a decay time not evaluated in the first three rows, an
     energy parameter not evaluated, and, in the mid-frequency bands the box
-    averages, a 500 Hz band short of dynamic range for all three decay times
+    averages, a 500 Hz band short of decay range for all three decay times
     and a 1 kHz band too narrow for its 4 ms: the boxed descriptor and its
     EDT term carry both letters, with the sentence that says what they are.
+    The second band has no decay range and is short of dynamic range, and the
+    last one ends before it meets its noise.
     """
     freq = np.asarray(frequencies)
     n = freq.size
@@ -1239,7 +1473,11 @@ def _result_with_every_footnote(
     t30[2] = np.nan
     dynamic_range = np.full(n, 60.0)
     dynamic_range[1] = 40.0
-    dynamic_range[frequencies.index(500.0)] = 30.0
+    decay_range = np.full(n, 55.0)
+    decay_range[1] = np.nan
+    decay_range[frequencies.index(500.0)] = 30.0
+    lower_bound = np.zeros(n, dtype=np.bool_)
+    lower_bound[-1] = True
     c80 = np.zeros(n)
     c80[0] = np.nan
     return room.RoomAcousticsResult(
@@ -1258,6 +1496,9 @@ def _result_with_every_footnote(
         early_decay_span=times / 6.0,
         nonlinearity_t20=np.ones(n),
         nonlinearity_t30=np.ones(n),
+        decay_range=decay_range,
+        early_decay_range=decay_range.copy(),
+        decay_range_is_lower_bound=lower_bound,
     )
 
 
@@ -1265,20 +1506,22 @@ def _result_with_every_footnote(
 @pytest.mark.parametrize(
     ("frequencies", "fraction"),
     [
+        ((125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0), 1),
         ((63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0, 8000.0), 1),
         (_THIRD_OCTAVES_100_5000, 3),
     ],
-    ids=["eight octaves", "eighteen thirds"],
+    ids=["six octaves", "eight octaves", "eighteen thirds"],
 )
 def test_fullest_fiche_fits_one_page(
     tmp_path: Path, frequencies: tuple[float, ...], fraction: int, language: Language
 ) -> None:
     """The widest table of each layout fits the page with all it can carry.
 
-    Eight octave bands, the most the roomy layout takes, and the eighteen
-    one-third-octave bands from 100 Hz to 5 kHz of the compact one, each with
-    the full metadata header, a verdict row, the four footnotes, and both
-    letters on the boxed descriptor, on its EDT term and on the verdict.
+    The six octave bands of the default analysis, the eight that are the most
+    the roomy layout takes, and the eighteen one-third-octave bands from
+    100 Hz to 5 kHz of the compact one, each with the full metadata header, a
+    verdict row, every footnote, and both letters on the boxed descriptor, on
+    its EDT term and on the verdict.
     """
     pytest.importorskip("matplotlib")
     res = _result_with_every_footnote(frequencies, fraction)
@@ -1288,7 +1531,9 @@ def test_fullest_fiche_fits_one_page(
         language,
         metadata=_full_metadata(requirement=1.30),
     )
-    assert _RANGE_NOTE[language] in text
+    assert f"a {_EITHER_RANGE_REASON[language]}" in text
+    assert _NO_RANGE_NOTE[language] in text
+    assert _AT_LEAST_NOTE[language] in text
     assert _RESOLUTION_NOTE[language] in text
     assert _NOT_EVALUATED_NOTE_WITH_FITS[language] in text
     assert _ENERGY_NOT_EVALUATED_NOTE[language] in text

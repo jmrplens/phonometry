@@ -3698,8 +3698,8 @@ def _d_directivity_factor(s: SVG, th: Theme) -> None:
 
 
 def _d_decay_range(s: SVG, th: Theme) -> None:
-    """The level budget of one band: INR, the truncation point and the three
-    ISO 3382 evaluation windows with their 15 dB margins.
+    """The level budget of one band: the decay range, the truncation point and
+    the three ISO 3382 evaluation windows with the 10 dB kept under each.
     """
     x0, x1 = 118.0, 588.0  # time axis
     y0, y1 = 84.0, 384.0  # 0 dB to -70 dB
@@ -3722,13 +3722,20 @@ def _d_decay_range(s: SVG, th: Theme) -> None:
     noise = -55.0
     x_peak, x_cross = x0 + 26.0, x0 + 322.0
     s.circle(x_peak, y_of(0.0), 5.0, th.primary)
-    s.text(x_peak + 10, y_of(0.0) - 8, "peak", 13, th.primary, anchor="start")
+    s.text(
+        x_peak + 10,
+        y_of(0.0) - 8,
+        "start of the decay curve",
+        13,
+        th.primary,
+        anchor="start",
+    )
     s.line(x_peak, y_of(0.0), x_cross, y_of(noise), th.primary, 2.6)
     s.line(
         x_cross, y_of(noise), x_cross + 92.0, y_of(-70.0), th.primary, 1.6, dash="6,4"
     )
     s.line(x0, y_of(noise), x1, y_of(noise), th.secondary, 2.2, dash="9,5")
-    # Clear of the INR bracket, whose line stood through the first letter.
+    # Clear of the range bracket, whose line stood through the first letter.
     s.text(
         x0 + 24, y_of(noise) - 10, "background noise", 13, th.secondary, anchor="start"
     )
@@ -3770,24 +3777,26 @@ def _d_decay_range(s: SVG, th: Theme) -> None:
         th.muted,
     )
 
-    # The INR bracket between the peak and the noise floor.
+    # The bracket between the start of the decay and the noise floor. Its name
+    # stands under the figure, where the decay line leaves it room.
     s.dim(
         x_peak - 12,
         y_of(0.0),
         x_peak - 12,
         y_of(noise),
-        "INR = 55 dB",
+        "55 dB",
         offset=0,
         size=14,
         label_side="right",
     )
+    s.text(x_peak - 2, y_of(-33.0), "decay range", 14, th.fg, anchor="start")
 
     # ===== The three evaluation windows, to the same dB scale =====
     wx = 604.0
     s.text(wx + 100, y0 - 24, "Evaluation windows", 15, th.fg, bold=True)
     # The library's flags first, so the window boxes overlay them: the
-    # dynamic range it asks of EDT, T20 and T30.
-    for flag in (-35.0, -46.0, -54.0):
+    # decay range it asks of EDT and T20, and of T30.
+    for flag in (-35.0, -45.0):
         fy = y_of(flag)
         s.line(wx, fy, wx + 196, fy, th.accent, 1.8, dash="7,4")
         s.text(wx + 202, fy + 5, f"{-flag:.0f} dB", 12, th.accent, anchor="start")
@@ -3800,11 +3809,11 @@ def _d_decay_range(s: SVG, th: Theme) -> None:
         bx = wx + 16 + 64 * i
         s.rect(bx, y_of(hi), 38, (hi - lo) * per_db, th.panel, th.primary, sw=2.0)
         s.text(bx + 19, y_of(hi) - 8, name, 14, th.primary, bold=True)
-        # The 15 dB margin ISO 3382-1 asks for beyond the window.
+        # The 10 dB the library keeps between the window and the truncation.
         top = y_of(lo)
-        s.rect(bx, top, 38, 15.0 * per_db, th.bg, th.muted, sw=1.2, dash="5,4")
-        for k in range(4):
-            yy = top + 5 + k * (15.0 * per_db - 10) / 3.0
+        s.rect(bx, top, 38, 10.0 * per_db, th.bg, th.muted, sw=1.2, dash="5,4")
+        for k in range(3):
+            yy = top + 5 + k * (10.0 * per_db - 10) / 2.0
             s.line(bx + 3, yy, bx + 35, yy + 5, th.muted, 0.9)
 
     # ===== Footer: what the windows need, and the remedy order =====
@@ -3812,16 +3821,16 @@ def _d_decay_range(s: SVG, th: Theme) -> None:
     s.text(
         450,
         442,
-        "hatched: the 15 dB margin ISO 3382-1 asks for beyond each window "
-        "(EDT needs 25 dB, $T_{20}$ 35 dB, $T_{30}$ 45 dB)",
+        "green: the start over the noise ISO 3382-1, 5.3.2 asks, 35 dB and "
+        "for $T_{30}$ 45 dB; hatched: the 10 dB kept from the truncation",
         12,
         th.fg,
     )
     s.text(
         450,
         466,
-        "the library flags at 35 dB, 46 dB and 54 dB instead, where the "
-        "noise moves the time by under 2 % in the mean",
+        "a narrow band is asked for more: at $B T$ = 23, 45 dB for "
+        "$T_{20}$, 51 dB for $T_{30}$ and 37 dB for EDT",
         12,
         th.accent,
     )

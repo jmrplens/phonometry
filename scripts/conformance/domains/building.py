@@ -21,7 +21,7 @@ The analysis of an impulse response by bands (ISO 3382-1, ISO 3382-2) has a
 second domain of its own. Neither part prints a worked decay time or energy
 ratio, so the error of the analysis is measured against responses whose truth
 is a closed form, and tabulated by quantity, way of filtering, band, product
-B T and dynamic range: the mean of the error and its standard deviation, from
+B T and decay range: the mean of the error and its standard deviation, from
 seeded generators.
 """
 
@@ -912,7 +912,7 @@ def _chk_iso3382_2_nonlinearity() -> Outcome:
 #
 # The rows above are single responses. The domain below is the error budget of
 # the analysis, a table: for each quantity, way of filtering, band, product
-# B T and dynamic range, the mean of the error over a set of responses whose
+# B T and decay range, the mean of the error over a set of responses whose
 # true value is known, and its standard deviation. Two rows per cell, so that
 # both are data a later build is compared with.
 #
@@ -923,7 +923,7 @@ def _chk_iso3382_2_nonlinearity() -> Outcome:
 #   and 80 ms is a closed form (``_tone_truth``); the centre of gravity of
 #   what the band passes of it follows from its spectrum and the modulus of
 #   the response of the band filter (``_band_centre_ms``);
-# - that mode under stationary Gaussian noise, at a stated dynamic range,
+# - that mode under stationary Gaussian noise, at a stated decay range,
 #   the one the result reports and its validity flags are read from: still T;
 # - two impulses, at eight positions on the sample grid, whose centre of
 #   gravity in the band is a closed form of the autocorrelation of its filter;
@@ -993,99 +993,108 @@ def _damped_mode_errors(
     return {"T20": errors[:, 0], "T30": errors[:, 1], "EDT": errors[:, 2]}
 
 
-#: Draws of noise of each cell of a damped mode under noise.
+#: Flagged values of each cell of a damped mode under noise.
 _NOISY_DRAWS = 16
 
-#: Dynamic range of the run that scales the noise of those cells, in dB.
-_SCALING_RANGE_DB = 60.0
+#: Most draws of noise looked through for them.
+_MOST_NOISY_DRAWS = 96
 
-#: Most the mean dynamic range of a cell may differ from its name, in dB.
-_RANGE_TOLERANCE_DB = 0.25
+#: Most the mean decay range of the draws of a cell may differ from its name,
+#: in dB.
+_RANGE_TOLERANCE_DB = 0.5
 
 
-def _noisy_mode_readings(band: _DecayBand, sigma: float) -> np.ndarray:
-    """T20, T30, EDT and dynamic range of a 1 s mode under noise, by draw.
+@functools.cache
+def _noisy_mode_draw(
+    band: _DecayBand, sigma: float, draw: int
+) -> ph.room.RoomAcousticsResult:
+    """The parameters of a 1 s mode under one draw of noise.
 
     White Gaussian noise of standard deviation ``sigma`` on the mode of unit
     amplitude. The start of the direct sound is given: found on the broadband
-    record, it would be found in noise the band does not have. Shape
-    (draws, 4), the times in seconds and the range in dB.
+    record, it would be found in noise the band does not have.
     """
     mode = _damped_mode(band, 1.0, 0.0)
-    readings = []
-    for draw in range(_NOISY_DRAWS):
-        rng = np.random.default_rng(_SEED + draw)
-        res = _band_parameters(
+    rng = np.random.default_rng(_SEED + draw)
+    with warnings.catch_warnings():
+        # Down to 35 dB of decay a band can hold less than an advisory asks.
+        warnings.simplefilter("ignore", ph.room.RoomAcousticsWarning)
+        return _band_parameters(
             band,
             mode + sigma * rng.standard_normal(mode.size),
             onset_time_s=_PRE_ROLL_S,
         )
-        readings.append(
-            (
-                float(res.t20[0]),
-                float(res.t30[0]),
-                float(res.edt[0]),
-                float(res.dynamic_range[0]),
-            )
-        )
-    return np.array(readings)
 
 
-def _nominal_noise(band: _DecayBand) -> float:
-    """Standard deviation of white noise 60 dB under the peak of the mode.
+def _judged_range(res: ph.room.RoomAcousticsResult, quantity: str) -> float:
+    """The decay range the flag of ``quantity`` is read from, in dB."""
+    ranges = res.early_decay_range if quantity == "EDT" else res.decay_range
+    if ranges is None:  # pragma: no cover
+        msg = "room_parameters returned no decay range"
+        raise AssertionError(msg)
+    return float(ranges[0])
 
-    Its power between the edges of ``band``, against the unit peak of the
-    squared mode.
+
+def _nominal_noise(band: _DecayBand, range_db: float) -> float:
+    """Standard deviation of the noise a 1 s mode decays ``range_db`` into.
+
+    The start of the decay curve is the energy of the mode, ``0.5 / k`` with
+    ``k = 6 ln 10 / T`` for a sine of unit amplitude, and the tail C under it
+    is the noise power over ``k``. White noise of standard deviation ``s``
+    holds ``2 s^2 / _FS`` per hertz, so the ratio is ``0.25 _FS / (s^2 B)``
+    with ``B`` the width between the edges of ``band``.
     """
-    return math.sqrt(10.0 ** (-_SCALING_RANGE_DB / 10.0) * 0.5 * _FS / band.width)
+    return math.sqrt(10.0 ** (-range_db / 10.0) * 0.25 * _FS / band.width)
+
+
+def _noise_for_range(band: _DecayBand, quantity: str, range_db: float) -> float:
+    """Standard deviation of the noise that leaves ``band`` that decay range.
+
+    The range is the one the result reports and its flag for ``quantity``
+    reads: how far the start of the decay curve stands over the tail C it was
+    compensated with (ISO 3382-1:2009, 5.3.2 and 5.3.3, Equation (3)). Sixteen
+    draws at the noise :func:`_nominal_noise` gives measure what separates
+    the two in the mean, and the noise is scaled by it.
+    """
+    nominal = _nominal_noise(band, range_db)
+    ranges = [
+        _judged_range(_noisy_mode_draw(band, nominal, draw), quantity)
+        for draw in range(_NOISY_DRAWS)
+    ]
+    surplus = float(np.mean(ranges)) - range_db
+    return float(nominal * 10.0 ** (surplus / 20.0))
 
 
 @functools.cache
-def _range_at_nominal_noise(band: _DecayBand) -> float:
-    """Mean dynamic range the 16 draws report under :func:`_nominal_noise`."""
-    return float(np.mean(_noisy_mode_readings(band, _nominal_noise(band))[:, 3]))
+def _noisy_mode_errors(band: _DecayBand, quantity: str, range_db: float) -> np.ndarray:
+    """Errors of ``quantity`` of a 1 s mode under noise, 16 flagged values, in %.
 
-
-def _noise_for_range(band: _DecayBand, range_db: float) -> float:
-    """Standard deviation of the noise that leaves ``band`` that dynamic range.
-
-    The range is the one the result reports and its validity flags read, the
-    peak of the squared band signal over its noise. It is not the level of
-    the noise in the band under the peak of the mode: with that level at
-    60 dB the 16 draws report 59.8 dB in the mean in the 1 kHz octave and
-    58.3 dB in the 100 Hz one-third octave. That run measures the difference,
-    and the noise is scaled by it, so that the mean of the 16 ranges is
-    ``range_db``: within 0.01 dB of it from 46 dB up, and 35.13 dB in the
-    octave at 35 dB, where the noise moves the peak.
+    The noise is that of :func:`_noise_for_range`, so the draws lie about the
+    decay range the cell is named after, which is the level the flag of the
+    quantity asks for, and about half of them fall under it. The first 16 the
+    flag accepts are the cell.
     """
-    surplus = _range_at_nominal_noise(band) - range_db
-    return float(_nominal_noise(band) * 10.0 ** (surplus / 20.0))
-
-
-@functools.cache
-def _noisy_mode_errors(band: _DecayBand, range_db: float) -> dict[str, np.ndarray]:
-    """Errors of T20, T30 and EDT of a 1 s mode under noise, 16 draws, in %.
-
-    The noise is that of :func:`_noise_for_range`, so the cell sits at the
-    dynamic range it is named after in the mean of its draws, and about half
-    of them fall under it: 7 to 10 of the 16 are flagged valid. The ranges
-    are returned with the errors.
-    """
-    readings = _noisy_mode_readings(band, _noise_for_range(band, range_db))
-    reported = float(np.mean(readings[:, 3]))
-    if abs(reported - range_db) > _RANGE_TOLERANCE_DB:  # pragma: no cover
+    sigma = _noise_for_range(band, quantity, range_db)
+    name = quantity.lower()
+    ranges, values = [], []
+    for draw in range(_MOST_NOISY_DRAWS):
+        res = _noisy_mode_draw(band, sigma, draw)
+        ranges.append(_judged_range(res, quantity))
+        if bool(getattr(res, f"{name}_valid")[0]):
+            values.append(float(getattr(res, name)[0]))
+        if len(values) == _NOISY_DRAWS:
+            break
+    reported = float(np.mean(ranges))
+    if (
+        len(values) < _NOISY_DRAWS or abs(reported - range_db) > _RANGE_TOLERANCE_DB
+    ):  # pragma: no cover
         msg = (
-            f"the {band.name} reports a dynamic range of {reported:.2f} dB "
-            f"in the cell named after {range_db:g} dB"
+            f"the {band.name} flags {len(values)} {quantity} valid of "
+            f"{len(ranges)} at a decay range of {reported:.2f} dB, in the cell "
+            f"named after {range_db:g} dB"
         )
         raise AssertionError(msg)
-    errors = 100.0 * (readings[:, :3] - 1.0)
-    return {
-        "T20": errors[:, 0],
-        "T30": errors[:, 1],
-        "EDT": errors[:, 2],
-        "range": readings[:, 3],
-    }
+    return 100.0 * (np.array(values) - 1.0)
 
 
 @functools.cache
@@ -1396,7 +1405,7 @@ def _register_error_cell(
 
 _NOTE_7_3 = "ISO 3382-2:2008 7.3 NOTE"
 _EQ_6 = "ISO 3382-1:2009 Eq. (6)"
-_NOISE_5_3_3 = "ISO 3382-1:2009 5.3.3"
+_NOISE_5_3_2 = "ISO 3382-1:2009 5.3.2"
 
 
 #: Where the limit of a decay time comes from: the nominal accuracy of the
@@ -1512,38 +1521,37 @@ def _register_forward_under_limit(band: _DecayBand, least: float) -> None:
     )(under_limit_row)
 
 
-#: The cells of a damped mode under noise: band, quantity, clause and dynamic
-#: range in dB. The mean is held to three standard errors of its draws and
-#: the spread to :func:`_decay_time_limit`.
+#: The cells of a damped mode under noise: band, quantity, clause and decay
+#: range in dB, the least one the flag of the quantity asks for there: the
+#: levels of ISO 3382-1:2009, 5.3.2, and in the 100 Hz one-third octave, whose
+#: product of bandwidth and decay time is 23, what the library asks over them.
+#: The mean is held to three standard errors of its draws and the spread to
+#: :func:`_decay_time_limit`.
 _NOISY_CELLS = (
-    (_OCTAVE_1K, "T20", _NOISE_5_3_3, 46),
-    (_OCTAVE_1K, "T30", _NOISE_5_3_3, 54),
-    (_OCTAVE_1K, "EDT", _EDT, 35),
-    (_THIRD_100, "T20", _NOISE_5_3_3, 46),
-    (_THIRD_100, "T30", _NOISE_5_3_3, 54),
-    (_THIRD_100, "EDT", _EDT, 35),
+    (_OCTAVE_1K, "T20", _NOISE_5_3_2, 35.0),
+    (_OCTAVE_1K, "T30", _NOISE_5_3_2, 45.0),
+    (_OCTAVE_1K, "EDT", _EDT, 35.0),
+    (_THIRD_100, "T20", _NOISE_5_3_2, 45.4),
+    (_THIRD_100, "T30", _NOISE_5_3_2, 51.4),
+    (_THIRD_100, "EDT", _EDT, 37.2),
 )
 
 
 def _register_noisy_mode_cells() -> None:
-    """Decay times of a 1 s mode under stationary noise, by dynamic range.
-
-    Each at the least dynamic range its validity flag asks for: 35 dB for the
-    early decay time, 46 dB for T20 and 54 dB for T30.
-    """
+    """Decay times of a 1 s mode under stationary noise, by decay range."""
     for band, quantity, standard, range_db in _NOISY_CELLS:
         _register_noisy_mode_cell(band, quantity, standard, range_db)
 
 
 def _register_noisy_mode_cell(
-    band: _DecayBand, quantity: str, standard: str, range_db: int
+    band: _DecayBand, quantity: str, standard: str, range_db: float
 ) -> None:
     limit, basis = _decay_time_limit(quantity, band)
     _register_error_cell(
         standard,
-        f"{quantity} of a damped mode of 1 s, {band.name}, dynamic range "
-        f"{range_db} dB, {_NOISY_DRAWS} draws",
-        lambda: _noisy_mode_errors(band, float(range_db))[quantity],
+        f"{quantity} of a damped mode of 1 s, {band.name}, decay range "
+        f"{range_db:g} dB, {_NOISY_DRAWS} values flagged valid",
+        lambda: _noisy_mode_errors(band, quantity, range_db),
         unit="%",
         mean_limit=None,
         spread_limit=limit,

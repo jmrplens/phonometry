@@ -20668,34 +20668,34 @@
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-3/t20-of-a-damped-mode-of-1-s-1-khz-octave-dynamic-range-46-db-16-draws-mean-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-2/t20-of-a-damped-mode-of-1-s-1-khz-octave-decay-range-35-db-16-values-flagged-valid-mean-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
-        "cite": "ISO 3382-1:2009 5.3.3",
+        "cite": "ISO 3382-1:2009 5.3.2",
         "documents": [
           {
             "kind": "standard",
             "designation": "ISO 3382-1",
             "edition": "2009",
-            "clause": "5.3.3"
+            "clause": "5.3.2"
           }
         ]
       },
-      "quantity": "T20 of a damped mode of 1 s, 1 kHz octave, dynamic range 46 dB, 16 draws: mean error",
+      "quantity": "T20 of a damped mode of 1 s, 1 kHz octave, decay range 35 dB, 16 values flagged valid: mean error",
       "kind": "scalar",
       "expected": {
         "value": 0.0
       },
       "computed": {
-        "value": 0.15
+        "value": 0.05
       },
       "unit": "%",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.48383550664666536
+        "value": 1.1435281008115041
       },
       "deviation": {
-        "value": 0.147
+        "value": 0.047
       },
       "precision": 2,
       "verdict": "pass",
@@ -20703,16 +20703,16 @@
         "name": "simulation"
       },
       "range": {
-        "lower": -0.48383550664666536,
-        "upper": 0.48383550664666536,
+        "lower": -1.1435281008115041,
+        "upper": 1.1435281008115041,
         "centre": 0.0,
-        "value": 0.147,
-        "places": 3,
-        "text": "-0.484 ... 0.484 %"
+        "value": 0.047,
+        "places": 2,
+        "text": "-1.14 ... 1.14 %"
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-4-3-4-and-annex-a-informative/t20-of-a-damped-mode-of-1-s-1-khz-octave-dynamic-range-46-db-16-draws-standard-deviation-of-the-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-4-3-4-and-annex-a-informative/t20-of-a-damped-mode-of-1-s-1-khz-octave-decay-range-35-db-16-values-flagged-valid-standard-deviation-of-the-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
         "cite": "ISO 3382-2:2008 4.3.4 and Annex A (informative)",
@@ -20725,13 +20725,13 @@
           }
         ]
       },
-      "quantity": "T20 of a damped mode of 1 s, 1 kHz octave, dynamic range 46 dB, 16 draws: standard deviation of the error",
+      "quantity": "T20 of a damped mode of 1 s, 1 kHz octave, decay range 35 dB, 16 values flagged valid: standard deviation of the error",
       "kind": "mask",
       "expected": {
         "label": "at most 2.5 %"
       },
       "computed": {
-        "label": "0.62 %"
+        "label": "1.48 %"
       },
       "unit": "%",
       "tolerance": {
@@ -20739,7 +20739,7 @@
         "value": 0.0
       },
       "deviation": {
-        "value": 0.625
+        "value": 1.476
       },
       "binding": {
         "upper": 2.5
@@ -20752,40 +20752,40 @@
       },
       "range": {
         "upper": 2.5,
-        "value": 0.625,
+        "value": 1.476,
         "places": 1,
         "text": "<= 2.5 %"
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-3/t30-of-a-damped-mode-of-1-s-1-khz-octave-dynamic-range-54-db-16-draws-mean-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-2/t30-of-a-damped-mode-of-1-s-1-khz-octave-decay-range-45-db-16-values-flagged-valid-mean-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
-        "cite": "ISO 3382-1:2009 5.3.3",
+        "cite": "ISO 3382-1:2009 5.3.2",
         "documents": [
           {
             "kind": "standard",
             "designation": "ISO 3382-1",
             "edition": "2009",
-            "clause": "5.3.3"
+            "clause": "5.3.2"
           }
         ]
       },
-      "quantity": "T30 of a damped mode of 1 s, 1 kHz octave, dynamic range 54 dB, 16 draws: mean error",
+      "quantity": "T30 of a damped mode of 1 s, 1 kHz octave, decay range 45 dB, 16 values flagged valid: mean error",
       "kind": "scalar",
       "expected": {
         "value": 0.0
       },
       "computed": {
-        "value": 0.07
+        "value": 0.08
       },
       "unit": "%",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.21819063059932925
+        "value": 0.6830849176591143
       },
       "deviation": {
-        "value": 0.072
+        "value": 0.083
       },
       "precision": 2,
       "verdict": "pass",
@@ -20793,16 +20793,16 @@
         "name": "simulation"
       },
       "range": {
-        "lower": -0.21819063059932925,
-        "upper": 0.21819063059932925,
+        "lower": -0.6830849176591143,
+        "upper": 0.6830849176591143,
         "centre": 0.0,
-        "value": 0.072,
+        "value": 0.083,
         "places": 3,
-        "text": "-0.218 ... 0.218 %"
+        "text": "-0.683 ... 0.683 %"
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-4-3-4-and-annex-a-informative/t30-of-a-damped-mode-of-1-s-1-khz-octave-dynamic-range-54-db-16-draws-standard-deviation-of-the-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-4-3-4-and-annex-a-informative/t30-of-a-damped-mode-of-1-s-1-khz-octave-decay-range-45-db-16-values-flagged-valid-standard-deviation-of-the-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
         "cite": "ISO 3382-2:2008 4.3.4 and Annex A (informative)",
@@ -20815,13 +20815,13 @@
           }
         ]
       },
-      "quantity": "T30 of a damped mode of 1 s, 1 kHz octave, dynamic range 54 dB, 16 draws: standard deviation of the error",
+      "quantity": "T30 of a damped mode of 1 s, 1 kHz octave, decay range 45 dB, 16 values flagged valid: standard deviation of the error",
       "kind": "mask",
       "expected": {
         "label": "at most 2.5 %"
       },
       "computed": {
-        "label": "0.28 %"
+        "label": "0.88 %"
       },
       "unit": "%",
       "tolerance": {
@@ -20829,7 +20829,7 @@
         "value": 0.0
       },
       "deviation": {
-        "value": 0.282
+        "value": 0.882
       },
       "binding": {
         "upper": 2.5
@@ -20842,13 +20842,13 @@
       },
       "range": {
         "upper": 2.5,
-        "value": 0.282,
+        "value": 0.882,
         "places": 1,
         "text": "<= 2.5 %"
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-a-damped-mode-of-1-s-1-khz-octave-dynamic-range-35-db-16-draws-mean-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-a-damped-mode-of-1-s-1-khz-octave-decay-range-35-db-16-values-flagged-valid-mean-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
         "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
@@ -20861,21 +20861,21 @@
           }
         ]
       },
-      "quantity": "EDT of a damped mode of 1 s, 1 kHz octave, dynamic range 35 dB, 16 draws: mean error",
+      "quantity": "EDT of a damped mode of 1 s, 1 kHz octave, decay range 35 dB, 16 values flagged valid: mean error",
       "kind": "scalar",
       "expected": {
         "value": 0.0
       },
       "computed": {
-        "value": 0.22
+        "value": 0.11
       },
       "unit": "%",
       "tolerance": {
         "mode": "absolute",
-        "value": 0.3774150318660836
+        "value": 0.22784626685191872
       },
       "deviation": {
-        "value": 0.222
+        "value": 0.108
       },
       "precision": 2,
       "verdict": "pass",
@@ -20883,16 +20883,16 @@
         "name": "simulation"
       },
       "range": {
-        "lower": -0.3774150318660836,
-        "upper": 0.3774150318660836,
+        "lower": -0.22784626685191872,
+        "upper": 0.22784626685191872,
         "centre": 0.0,
-        "value": 0.222,
+        "value": 0.108,
         "places": 3,
-        "text": "-0.377 ... 0.377 %"
+        "text": "-0.228 ... 0.228 %"
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-table-a-1/edt-of-a-damped-mode-of-1-s-1-khz-octave-dynamic-range-35-db-16-draws-standard-deviation-of-the-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-table-a-1/edt-of-a-damped-mode-of-1-s-1-khz-octave-decay-range-35-db-16-values-flagged-valid-standard-deviation-of-the-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
         "cite": "ISO 3382-1:2009 Annex A (informative) Table A.1",
@@ -20905,13 +20905,13 @@
           }
         ]
       },
-      "quantity": "EDT of a damped mode of 1 s, 1 kHz octave, dynamic range 35 dB, 16 draws: standard deviation of the error",
+      "quantity": "EDT of a damped mode of 1 s, 1 kHz octave, decay range 35 dB, 16 values flagged valid: standard deviation of the error",
       "kind": "mask",
       "expected": {
         "label": "at most 5 %"
       },
       "computed": {
-        "label": "0.49 %"
+        "label": "0.29 %"
       },
       "unit": "%",
       "tolerance": {
@@ -20919,7 +20919,7 @@
         "value": 0.0
       },
       "deviation": {
-        "value": 0.487
+        "value": 0.294
       },
       "binding": {
         "upper": 5.0
@@ -20932,40 +20932,40 @@
       },
       "range": {
         "upper": 5.0,
-        "value": 0.487,
+        "value": 0.294,
         "places": 0,
         "text": "<= 5 %"
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-3/t20-of-a-damped-mode-of-1-s-100-hz-one-third-octave-dynamic-range-46-db-16-draws-mean-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-2/t20-of-a-damped-mode-of-1-s-100-hz-one-third-octave-decay-range-45-4-db-16-values-flagged-valid-mean-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
-        "cite": "ISO 3382-1:2009 5.3.3",
+        "cite": "ISO 3382-1:2009 5.3.2",
         "documents": [
           {
             "kind": "standard",
             "designation": "ISO 3382-1",
             "edition": "2009",
-            "clause": "5.3.3"
+            "clause": "5.3.2"
           }
         ]
       },
-      "quantity": "T20 of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 46 dB, 16 draws: mean error",
+      "quantity": "T20 of a damped mode of 1 s, 100 Hz one-third octave, decay range 45.4 dB, 16 values flagged valid: mean error",
       "kind": "scalar",
       "expected": {
         "value": 0.0
       },
       "computed": {
-        "value": 0.13
+        "value": 0.71
       },
       "unit": "%",
       "tolerance": {
         "mode": "absolute",
-        "value": 1.6650725368955572
+        "value": 1.6216362831261364
       },
       "deviation": {
-        "value": 0.131
+        "value": 0.71
       },
       "precision": 2,
       "verdict": "pass",
@@ -20973,16 +20973,16 @@
         "name": "simulation"
       },
       "range": {
-        "lower": -1.6650725368955572,
-        "upper": 1.6650725368955572,
+        "lower": -1.6216362831261364,
+        "upper": 1.6216362831261364,
         "centre": 0.0,
-        "value": 0.131,
+        "value": 0.71,
         "places": 2,
-        "text": "-1.67 ... 1.67 %"
+        "text": "-1.62 ... 1.62 %"
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-4-3-4-and-annex-a-informative/t20-of-a-damped-mode-of-1-s-100-hz-one-third-octave-dynamic-range-46-db-16-draws-standard-deviation-of-the-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-4-3-4-and-annex-a-informative/t20-of-a-damped-mode-of-1-s-100-hz-one-third-octave-decay-range-45-4-db-16-values-flagged-valid-standard-deviation-of-the-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
         "cite": "ISO 3382-2:2008 4.3.4 and Annex A (informative)",
@@ -20995,13 +20995,13 @@
           }
         ]
       },
-      "quantity": "T20 of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 46 dB, 16 draws: standard deviation of the error",
+      "quantity": "T20 of a damped mode of 1 s, 100 Hz one-third octave, decay range 45.4 dB, 16 values flagged valid: standard deviation of the error",
       "kind": "mask",
       "expected": {
         "label": "at most 5 %"
       },
       "computed": {
-        "label": "2.15 %"
+        "label": "2.09 %"
       },
       "unit": "%",
       "tolerance": {
@@ -21009,7 +21009,7 @@
         "value": 0.0
       },
       "deviation": {
-        "value": 2.15
+        "value": 2.094
       },
       "binding": {
         "upper": 5.0
@@ -21022,40 +21022,40 @@
       },
       "range": {
         "upper": 5.0,
-        "value": 2.15,
+        "value": 2.094,
         "places": 0,
         "text": "<= 5 %"
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-3/t30-of-a-damped-mode-of-1-s-100-hz-one-third-octave-dynamic-range-54-db-16-draws-mean-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-5-3-2/t30-of-a-damped-mode-of-1-s-100-hz-one-third-octave-decay-range-51-4-db-16-values-flagged-valid-mean-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
-        "cite": "ISO 3382-1:2009 5.3.3",
+        "cite": "ISO 3382-1:2009 5.3.2",
         "documents": [
           {
             "kind": "standard",
             "designation": "ISO 3382-1",
             "edition": "2009",
-            "clause": "5.3.3"
+            "clause": "5.3.2"
           }
         ]
       },
-      "quantity": "T30 of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 54 dB, 16 draws: mean error",
+      "quantity": "T30 of a damped mode of 1 s, 100 Hz one-third octave, decay range 51.4 dB, 16 values flagged valid: mean error",
       "kind": "scalar",
       "expected": {
         "value": 0.0
       },
       "computed": {
-        "value": 0.42
+        "value": 0.68
       },
       "unit": "%",
       "tolerance": {
         "mode": "absolute",
-        "value": 1.0174730923977562
+        "value": 1.1463941851311195
       },
       "deviation": {
-        "value": 0.42
+        "value": 0.677
       },
       "precision": 2,
       "verdict": "pass",
@@ -21063,16 +21063,16 @@
         "name": "simulation"
       },
       "range": {
-        "lower": -1.0174730923977562,
-        "upper": 1.0174730923977562,
+        "lower": -1.1463941851311195,
+        "upper": 1.1463941851311195,
         "centre": 0.0,
-        "value": 0.42,
+        "value": 0.677,
         "places": 2,
-        "text": "-1.02 ... 1.02 %"
+        "text": "-1.15 ... 1.15 %"
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-4-3-4-and-annex-a-informative/t30-of-a-damped-mode-of-1-s-100-hz-one-third-octave-dynamic-range-54-db-16-draws-standard-deviation-of-the-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-2-2008-4-3-4-and-annex-a-informative/t30-of-a-damped-mode-of-1-s-100-hz-one-third-octave-decay-range-51-4-db-16-values-flagged-valid-standard-deviation-of-the-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
         "cite": "ISO 3382-2:2008 4.3.4 and Annex A (informative)",
@@ -21085,13 +21085,13 @@
           }
         ]
       },
-      "quantity": "T30 of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 54 dB, 16 draws: standard deviation of the error",
+      "quantity": "T30 of a damped mode of 1 s, 100 Hz one-third octave, decay range 51.4 dB, 16 values flagged valid: standard deviation of the error",
       "kind": "mask",
       "expected": {
         "label": "at most 5 %"
       },
       "computed": {
-        "label": "1.31 %"
+        "label": "1.48 %"
       },
       "unit": "%",
       "tolerance": {
@@ -21099,7 +21099,7 @@
         "value": 0.0
       },
       "deviation": {
-        "value": 1.314
+        "value": 1.48
       },
       "binding": {
         "upper": 5.0
@@ -21112,13 +21112,13 @@
       },
       "range": {
         "upper": 5.0,
-        "value": 1.314,
+        "value": 1.48,
         "places": 0,
         "text": "<= 5 %"
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-a-damped-mode-of-1-s-100-hz-one-third-octave-dynamic-range-35-db-16-draws-mean-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-a-2-2/edt-of-a-damped-mode-of-1-s-100-hz-one-third-octave-decay-range-37-2-db-16-values-flagged-valid-mean-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
         "cite": "ISO 3382-1:2009 Annex A (informative) A.2.2",
@@ -21131,21 +21131,21 @@
           }
         ]
       },
-      "quantity": "EDT of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 35 dB, 16 draws: mean error",
+      "quantity": "EDT of a damped mode of 1 s, 100 Hz one-third octave, decay range 37.2 dB, 16 values flagged valid: mean error",
       "kind": "scalar",
       "expected": {
         "value": 0.0
       },
       "computed": {
-        "value": 0.14
+        "value": -0.03
       },
       "unit": "%",
       "tolerance": {
         "mode": "absolute",
-        "value": 1.7346623953302664
+        "value": 1.3688921116546997
       },
       "deviation": {
-        "value": 0.138
+        "value": -0.029
       },
       "precision": 2,
       "verdict": "pass",
@@ -21153,16 +21153,16 @@
         "name": "simulation"
       },
       "range": {
-        "lower": -1.7346623953302664,
-        "upper": 1.7346623953302664,
+        "lower": -1.3688921116546997,
+        "upper": 1.3688921116546997,
         "centre": 0.0,
-        "value": 0.138,
+        "value": -0.029,
         "places": 2,
-        "text": "-1.73 ... 1.73 %"
+        "text": "-1.37 ... 1.37 %"
       }
     },
     {
-      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-table-a-1/edt-of-a-damped-mode-of-1-s-100-hz-one-third-octave-dynamic-range-35-db-16-draws-standard-deviation-of-the-error",
+      "id": "error-of-the-iso-3382-band-analysis-against-a-known-decay/iso-3382-1-2009-annex-a-informative-table-a-1/edt-of-a-damped-mode-of-1-s-100-hz-one-third-octave-decay-range-37-2-db-16-values-flagged-valid-standard-deviation-of-the-error",
       "domain": "error-of-the-iso-3382-band-analysis-against-a-known-decay",
       "reference": {
         "cite": "ISO 3382-1:2009 Annex A (informative) Table A.1",
@@ -21175,13 +21175,13 @@
           }
         ]
       },
-      "quantity": "EDT of a damped mode of 1 s, 100 Hz one-third octave, dynamic range 35 dB, 16 draws: standard deviation of the error",
+      "quantity": "EDT of a damped mode of 1 s, 100 Hz one-third octave, decay range 37.2 dB, 16 values flagged valid: standard deviation of the error",
       "kind": "mask",
       "expected": {
         "label": "at most 5 %"
       },
       "computed": {
-        "label": "2.24 %"
+        "label": "1.77 %"
       },
       "unit": "%",
       "tolerance": {
@@ -21189,7 +21189,7 @@
         "value": 0.0
       },
       "deviation": {
-        "value": 2.239
+        "value": 1.767
       },
       "binding": {
         "upper": 5.0
@@ -21202,7 +21202,7 @@
       },
       "range": {
         "upper": 5.0,
-        "value": 2.239,
+        "value": 1.767,
         "places": 0,
         "text": "<= 5 %"
       }

@@ -1,6 +1,6 @@
 # MIT IR Survey: kept locally (no licence stated)
 
-Eleven of the 271 impulse responses of everyday spaces that J. Traer and J. H.
+Fifteen of the 271 impulse responses of everyday spaces that J. Traer and J. H.
 McDermott recorded. The survey's page states no licence, so the audio is
 all rights reserved and **none of it is committed**. What is committed is
 our own measurement of the hazards they carry,
@@ -12,7 +12,7 @@ design. The general rules for oracle data are in `tests/data/README.md`.
 
 | File | Kind | Consumed by |
 | :--- | :--- | :--- |
-| `fetch.py` | script | downloads and checks the responses below for `tests/room/test_rir_hazards.py`, `tests/room/test_rir_local_consistency.py` and `tests/room/test_rir_decay_to_t1.py` |
+| `fetch.py` | script | downloads and checks the responses below for `tests/room/test_rir_hazards.py`, `tests/room/test_rir_local_consistency.py`, `tests/room/test_rir_decay_to_t1.py` and `tests/room/test_rir_two_slopes.py` |
 
 Six carry the hazards of the survey: the largest constant offsets (20.6
 standard deviations of the tail in `h057`), the latest maximum, a level that
@@ -22,7 +22,10 @@ classroom, sounds again 0.45 s after its direct sound, and its bands from
 living room (`h176`), a dining room (`h202`) and a second classroom
 (`h245`), sound again once their decay has met its background, and what
 they hold from there withholds a T30
-(`tests/room/test_rir_decay_to_t1.py`). `derived/mit_hazards.json`
+(`tests/room/test_rir_decay_to_t1.py`). A driveway (`h088`), a restaurant
+(`h093`), a street (`h139`) and an atrium (`h267`) decay in two slopes, and
+lose a value read up to where the first meets the noise
+(`tests/room/test_rir_two_slopes.py`). `derived/mit_hazards.json`
 holds only what the suite measured on them (`rir_records.hazards`), none of
 the authors' values.
 
@@ -47,7 +50,7 @@ redistributed. Our own measurements of it are facts and are committed in
 
 - Publisher: the page above, no registration.
 - Licence: none stated.
-- Files: `Reverb/IRMAudio/Audio.zip`, of which eleven responses are kept.
+- Files: `Reverb/IRMAudio/Audio.zip`, of which fifteen responses are kept.
 - Where it goes: `tests/data-local/mit-ir-survey/`.
 - Download and check: `python -I tests/data/rir/mit-ir-survey/fetch.py`
   (`--verify` checks a copy already there).
@@ -67,6 +70,10 @@ redistributed. Our own measurements of it are facts and are committed in
 | `Audio/h213_SubwayStation_CentralSquareCambridge_1txts.wav` | `e7abf49e40312800a377a1be795074787e5a7d3900e15df02f43320484085102` |
 | `Audio/h227_Outside_ParkingLot_1txts.wav` | `d7110ade28722b92e89437a7f285f5d4bdf9f835eaab0bfcc5aa8b816a549c15` |
 | `Audio/h245_Classroom_1txts.wav` | `1391546f7084e5aa305c2588b3dbcab5052c8fac3c85d7530cf8afc9514731c5` |
+| `Audio/h088_Outside_SuburbanDriveway_2txts.wav` | `1d26315e0d65e829eb4d2aa6aeb0f6fbb4c92854603dc53c3b1b7a3a05b7d4f8` |
+| `Audio/h093_Restaurant_2txts.wav` | `c2ca8a07002943409d31a2c6d6d07ba826aa428fe6ef6cecf2c4ff33d7d4a8a8` |
+| `Audio/h139_OutsideStreetsOfBoston_1txts.wav` | `fa9cda5e957bfebd6773fc41e41d2951c95a423064596c59aaca667f161fb876` |
+| `Audio/h267_MITCampus_Atrium_1txts.wav` | `df6f647575a90d0efd716c4ca9d4c16cb1fdd7694737f1972593accc0fd9749a` |
 
 ## Removal policy
 

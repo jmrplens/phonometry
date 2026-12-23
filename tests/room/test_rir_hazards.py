@@ -98,8 +98,8 @@ def _broadband(
 
 
 def test_the_derived_file_holds_the_pinned_records() -> None:
-    """Eleven records, the offset one among them at 20.6 standard deviations."""
-    assert len(HAZARDS) == 11
+    """Fifteen records, the offset one among them at 20.6 standard deviations."""
+    assert len(HAZARDS) == 15
     assert HAZARDS[OFFSET_RECORD]["tail_mean_sigma"] == pytest.approx(20.6, abs=0.05)
     pinned = {path.split("/")[-1] for path in oracle_data.RIR_MIT.markers}
     assert set(HAZARDS) == pinned

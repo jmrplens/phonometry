@@ -73,6 +73,23 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
         oracle_data.RIR_ELY,
         (),
     ),
+    # Three more microphones of the hall, a third position of the chapel and,
+    # below, four rooms of the survey with a band whose noise, or whose slower
+    # part, moves its t1 (tests/room/test_rir_two_slopes.py).
+    "3D-MARCo Impulse Responses/06_Speaker_+15deg_4m/+15deg_031_DeccaCuboid_4_RL.wav": (
+        oracle_data.RIR_3D_MARCO,
+        (),
+    ),
+    "3D-MARCo Impulse Responses/06_Speaker_+15deg_4m/"
+    "+15deg_035_DeccaCuboid_8_RLh_2m.wav": (oracle_data.RIR_3D_MARCO, ()),
+    "3D-MARCo Impulse Responses/09_Speaker_-30deg_3m/-30deg_020_2LCube_2_FR.wav": (
+        oracle_data.RIR_3D_MARCO,
+        (),
+    ),
+    "CA-PUB-EC-LC-DataSet-v1.0/CA-MRIR-EC-LC/MRIR_EC_S0_DO_Sw_R02_Bformat.wav": (
+        oracle_data.RIR_ELY,
+        (),
+    ),
     "CA-PUB-EC-LC-DataSet-v1.0/CA-MRIR-EC-LC/MRIR_EC_S0_DO_Sw_R05_Bformat.wav": (
         oracle_data.RIR_ELY,
         (_ONSET,),
@@ -107,6 +124,13 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
         oracle_data.RIR_MIT,
         (_NO_DECAY, _SHORT),
     ),
+    "Audio/h088_Outside_SuburbanDriveway_2txts.wav": (
+        oracle_data.RIR_MIT,
+        (_NO_DECAY, _SHORT),
+    ),
+    "Audio/h093_Restaurant_2txts.wav": (oracle_data.RIR_MIT, ()),
+    "Audio/h139_OutsideStreetsOfBoston_1txts.wav": (oracle_data.RIR_MIT, (_NO_DECAY,)),
+    "Audio/h267_MITCampus_Atrium_1txts.wav": (oracle_data.RIR_MIT, (_NO_DECAY,)),
     # The other files OpenAIR's folder pins are its tables of four spaces
     # (tests/room/test_rir_openair_tables.py).
     **{
@@ -241,10 +265,11 @@ RESPONSES[_ALCUIN.format("s3r1_spist_bform")] = (
     oracle_data.RIR_OPENAIR_LOCAL,
     (_NO_DECAY,),
 )
-RESPONSES[_ALCUIN.format("s4r1_spist_bform")] = (
-    oracle_data.RIR_OPENAIR_LOCAL,
-    (_NO_DECAY, _TAIL),
-)
+for _name in ("s4r1_spist_bform", "s4r2_spist_bform"):
+    RESPONSES[_ALCUIN.format(_name)] = (
+        oracle_data.RIR_OPENAIR_LOCAL,
+        (_NO_DECAY, _TAIL),
+    )
 
 #: The local-only sets whose authors printed values for each response, read
 #: against them in ``test_rir_pori_oracle`` and ``test_rir_aij_benchmark``.
@@ -273,6 +298,40 @@ TWO_SLOPES: dict[tuple[str, int], float] = {
         "r4_90_bformat.wav",
         250,
     ): 6.46,
+    # The entrance of a railway tunnel and a forest, whose decays have two
+    # slopes in these bands.
+    **{
+        (
+            "extracted/innocent-railway-tunnel/innocent-railway-tunnel/"
+            "innocent-railway-tunnel/b-format/tunnel_entrance_b_1way_bformat.wav",
+            band,
+        ): ratio
+        for band, ratio in (
+            (315, 9.11),
+            (400, 7.51),
+            (500, 5.98),
+            (1250, 3.44),
+            (1600, 2.43),
+            (2000, 1.76),
+            (2500, 1.67),
+        )
+    },
+    **{
+        (
+            "extracted/wheldrake-wood/Forest-in-WheldrakeWood/"
+            "Forest-in-WheldrakeWood/IR_M30/S2R1_M30.wav",
+            band,
+        ): ratio
+        for band, ratio in (
+            (100, 2.12),
+            (160, 1.52),
+            (200, 1.85),
+            (315, 3.08),
+            (400, 4.07),
+            (500, 3.09),
+            (630, 2.12),
+        )
+    },
 }
 
 

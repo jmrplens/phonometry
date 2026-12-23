@@ -125,6 +125,16 @@ COLLECTION = rirdata.Collection(
         "koli-national-park-winter/b-format/koli_snow_site4_1way_bformat.wav": (
             "3ec942e4e4ca40f7faeac7f304c4bdfcc4a3c07504d20bd7111a70c634cedad4"
         ),
+        # A second position of P/L/001 and the third site of Koli National
+        # Park, whose decays have two slopes.
+        "extracted/PL001/PL001-UoY/PL001-UoY/PL001-bformat/"
+        "IR_EigenmikePL001L2_processed_Bformat.wav": (
+            "88231c58b0e70e86c1f9bc23b7ada6c008f28743f74304fa12cd232e1d0ce24d"
+        ),
+        "extracted/koli-national-park-winter/koli-national-park-winter/"
+        "koli-national-park-winter/b-format/koli_snow_site3_4way_bformat.wav": (
+            "8cbb8c509640dda21a705189e80d647a50848466299c2b4b6c3727953539749d"
+        ),
     },
 )
 

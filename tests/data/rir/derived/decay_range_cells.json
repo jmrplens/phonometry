@@ -2,36 +2,25 @@
  "turned": [
   {
    "folder": "3d-marco-st-pauls",
-   "source": "3D-MARCo Impulse Responses/01_Speaker_+90deg_3m/+90deg_021_2LCube_3_FC.wav",
-   "analysis": "third",
+   "source": "3D-MARCo Impulse Responses/06_Speaker_+15deg_4m/+15deg_035_DeccaCuboid_8_RLh_2m.wav",
+   "analysis": "octave",
    "decay_filtering": "forward",
    "quantity": "t20",
-   "lost": [],
-   "gained": [
-    100
-   ]
+   "lost": [
+    63
+   ],
+   "gained": []
   },
   {
    "folder": "3d-marco-st-pauls",
-   "source": "3D-MARCo Impulse Responses/07_Speaker_0deg_3m/0deg_021_2LCube_3_FC.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t30",
-   "lost": [],
-   "gained": [
-    100
-   ]
-  },
-  {
-   "folder": "3d-marco-st-pauls",
-   "source": "3D-MARCo Impulse Responses/07_Speaker_0deg_3m/0deg_021_2LCube_3_FC.wav",
-   "analysis": "third",
+   "source": "3D-MARCo Impulse Responses/06_Speaker_+15deg_4m/+15deg_035_DeccaCuboid_8_RLh_2m.wav",
+   "analysis": "octave",
    "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [],
-   "gained": [
-    100
-   ]
+   "quantity": "t20",
+   "lost": [
+    63
+   ],
+   "gained": []
   },
   {
    "folder": "ace",
@@ -58,22 +47,12 @@
   {
    "folder": "ace",
    "source": "Single/Building_Lobby/2/Single_EE_lobby_2_RIR.wav",
-   "analysis": "octave",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [],
-   "gained": [
-    125
-   ]
-  },
-  {
-   "folder": "ace",
-   "source": "Single/Building_Lobby/2/Single_EE_lobby_2_RIR.wav",
    "analysis": "third",
    "decay_filtering": "forward",
    "quantity": "t30",
    "lost": [
-    160
+    160,
+    250
    ],
    "gained": []
   },
@@ -599,28 +578,6 @@
   },
   {
    "folder": "air",
-   "source": "AIR_1_4/wav/air_stairway_1_1_1_90_logsweep.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [
-    50
-   ],
-   "gained": []
-  },
-  {
-   "folder": "air",
-   "source": "AIR_1_4/wav/air_stairway_1_1_1_90_logsweep.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [
-    63
-   ],
-   "gained": []
-  },
-  {
-   "folder": "air",
    "source": "AIR_1_4/wav/air_stairway_1_1_1_90_mls.wav",
    "analysis": "octave",
    "decay_filtering": "forward",
@@ -638,52 +595,6 @@
    "quantity": "t20",
    "lost": [
     63
-   ],
-   "gained": []
-  },
-  {
-   "folder": "air",
-   "source": "AIR_1_4/wav/air_stairway_1_1_1_90_mls.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    100
-   ],
-   "gained": []
-  },
-  {
-   "folder": "air",
-   "source": "AIR_1_4/wav/air_stairway_1_1_1_90_mls.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t30",
-   "lost": [],
-   "gained": [
-    200
-   ]
-  },
-  {
-   "folder": "air",
-   "source": "AIR_1_4/wav/air_stairway_1_1_1_90_mls.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [
-    80,
-    100
-   ],
-   "gained": []
-  },
-  {
-   "folder": "air",
-   "source": "AIR_1_4/wav/air_stairway_1_1_1_90_mls.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [
-    125,
-    160
    ],
    "gained": []
   },
@@ -695,17 +606,6 @@
    "quantity": "t30",
    "lost": [
     63
-   ],
-   "gained": []
-  },
-  {
-   "folder": "bbc-maida-vale",
-   "source": "MV5/AS3/AS3/Reference Lav/MV5_AS3_Ref_Lav_R_PA-3A_S_PA-06.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [
-    80
    ],
    "gained": []
   },
@@ -741,28 +641,6 @@
    "gained": [
     125
    ]
-  },
-  {
-   "folder": "bras",
-   "source": "scenes/CR1 coupled rooms (laboratory and reverberation chamber)/RIRs/wav/CR1_RIR_DoorAngle1_LS1_MP4_Genelec8020c_LSorientation-04.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    100
-   ],
-   "gained": []
-  },
-  {
-   "folder": "bras",
-   "source": "scenes/CR1 coupled rooms (laboratory and reverberation chamber)/RIRs/wav/CR1_RIR_DoorAngle1_LS1_MP4_Genelec8020c_LSorientation-04.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    100
-   ],
-   "gained": []
   },
   {
    "folder": "bras",
@@ -1189,39 +1067,6 @@
   },
   {
    "folder": "c4dm-isophonics",
-   "source": "greathall/Omni/x00y00.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    50
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "greathall/Omni/x00y00.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t30",
-   "lost": [
-    63
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "greathall/Omni/x00y00.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [
-    63
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
    "source": "greathall/Omni/x06y06.wav",
    "analysis": "broadband",
    "decay_filtering": "forward",
@@ -1266,62 +1111,6 @@
   },
   {
    "folder": "c4dm-isophonics",
-   "source": "greathall/Omni/x06y06.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    80
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "greathall/Omni/x06y06.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    50
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "greathall/Omni/x06y06.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t30",
-   "lost": [
-    315
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "greathall/Omni/x06y06.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    80
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "greathall/Omni/x06y06.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [
-    315,
-    400
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
    "source": "octagon/Omni/x00y00.wav",
    "analysis": "broadband",
    "decay_filtering": "forward",
@@ -1361,80 +1150,6 @@
    "quantity": "edt",
    "lost": [
     1000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "octagon/Omni/x00y00.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    800,
-    1000,
-    1250
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "octagon/Omni/x00y00.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    50,
-    100,
-    1000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "octagon/Omni/x00y00.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t30",
-   "lost": [
-    400
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "octagon/Omni/x00y00.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    800,
-    1000,
-    1250
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "octagon/Omni/x00y00.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [
-    63,
-    100,
-    1000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "octagon/Omni/x00y00.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [
-    400
    ],
    "gained": []
   },
@@ -1481,79 +1196,6 @@
    "gained": [
     250
    ]
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "octagon/Omni/x06y06.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    100,
-    800,
-    1000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "octagon/Omni/x06y06.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    800
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "octagon/Omni/x06y06.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t30",
-   "lost": [
-    50,
-    63,
-    3150
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "octagon/Omni/x06y06.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    100,
-    800,
-    1000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "octagon/Omni/x06y06.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [
-    63
-   ],
-   "gained": []
-  },
-  {
-   "folder": "c4dm-isophonics",
-   "source": "octagon/Omni/x06y06.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [
-    50,
-    3150
-   ],
-   "gained": []
   },
   {
    "folder": "churchir",
@@ -1590,6 +1232,17 @@
   },
   {
    "folder": "detmold",
+   "source": "SetB_LSandWFSOrchestra/Data/OpenArray/wfs_R1/S6.wav",
+   "analysis": "octave",
+   "decay_filtering": "time_reversed",
+   "quantity": "t20",
+   "lost": [
+    63
+   ],
+   "gained": []
+  },
+  {
+   "folder": "detmold",
    "source": "SetC_DenseKH_LSOrchestra/Data/DummyHead/S2R10.wav",
    "analysis": "octave",
    "decay_filtering": "forward",
@@ -1634,88 +1287,6 @@
   },
   {
    "folder": "detmold",
-   "source": "SetC_DenseKH_LSOrchestra/Data/DummyHead/S2R10.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    80,
-    100
-   ],
-   "gained": []
-  },
-  {
-   "folder": "detmold",
-   "source": "SetC_DenseKH_LSOrchestra/Data/DummyHead/S2R10.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [
-    80,
-    100
-   ],
-   "gained": []
-  },
-  {
-   "folder": "detmold",
-   "source": "SetC_DenseKH_LSOrchestra/Data/Fig8/S2R10.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    63
-   ],
-   "gained": []
-  },
-  {
-   "folder": "detmold",
-   "source": "SetC_DenseKH_LSOrchestra/Data/Fig8/S2R10.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t30",
-   "lost": [
-    160
-   ],
-   "gained": [
-    250,
-    630
-   ]
-  },
-  {
-   "folder": "detmold",
-   "source": "SetC_DenseKH_LSOrchestra/Data/Fig8/S2R10.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    63
-   ],
-   "gained": []
-  },
-  {
-   "folder": "detmold",
-   "source": "SetC_DenseKH_LSOrchestra/Data/Fig8/S2R10.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [
-    100
-   ],
-   "gained": []
-  },
-  {
-   "folder": "detmold",
-   "source": "SetC_DenseKH_LSOrchestra/Data/Fig8/S2R10.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [],
-   "gained": [
-    250
-   ]
-  },
-  {
-   "folder": "detmold",
    "source": "SetC_DenseKH_LSOrchestra/Data/Omni/S2R10.wav",
    "analysis": "octave",
    "decay_filtering": "forward",
@@ -1733,29 +1304,6 @@
    "quantity": "t20",
    "lost": [
     63
-   ],
-   "gained": []
-  },
-  {
-   "folder": "detmold",
-   "source": "SetC_DenseKH_LSOrchestra/Data/Omni/S2R10.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    80,
-    100
-   ],
-   "gained": []
-  },
-  {
-   "folder": "detmold",
-   "source": "SetC_DenseKH_LSOrchestra/Data/Omni/S2R10.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [
-    80
    ],
    "gained": []
   },
@@ -1805,246 +1353,238 @@
   },
   {
    "folder": "mit-ir-survey",
-   "source": "Audio/h057_Outside_SuburbanDriveway_3txts.wav",
+   "source": "Audio/h088_Outside_SuburbanDriveway_2txts.wav",
+   "analysis": "octave",
+   "decay_filtering": "time_reversed",
+   "quantity": "t30",
+   "lost": [
+    125
+   ],
+   "gained": []
+  },
+  {
+   "folder": "mit-ir-survey",
+   "source": "Audio/h088_Outside_SuburbanDriveway_2txts.wav",
+   "analysis": "third",
+   "decay_filtering": "forward",
+   "quantity": "t30",
+   "lost": [
+    1250
+   ],
+   "gained": []
+  },
+  {
+   "folder": "mit-ir-survey",
+   "source": "Audio/h088_Outside_SuburbanDriveway_2txts.wav",
+   "analysis": "third",
+   "decay_filtering": "time_reversed",
+   "quantity": "t20",
+   "lost": [
+    800,
+    1250,
+    1600
+   ],
+   "gained": []
+  },
+  {
+   "folder": "mit-ir-survey",
+   "source": "Audio/h088_Outside_SuburbanDriveway_2txts.wav",
    "analysis": "third",
    "decay_filtering": "time_reversed",
    "quantity": "t30",
    "lost": [
-    250,
-    315
+    1600,
+    4000
    ],
    "gained": []
   },
   {
-   "folder": "openair",
-   "source": "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/3_r_rhcbottom_s_acrosswater.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    160
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/3_r_rhcbottom_s_acrosswater.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    160
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/3_r_rhcbottom_s_acrosswater.wav",
+   "folder": "mit-ir-survey",
+   "source": "Audio/h093_Restaurant_2txts.wav",
    "analysis": "third",
    "decay_filtering": "time_reversed",
    "quantity": "t30",
-   "lost": [],
-   "gained": [
-    315
-   ]
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/4_r_cragent_s_boathouse2.wav",
-   "analysis": "broadband",
-   "decay_filtering": "forward",
-   "quantity": "edt",
    "lost": [
-    0
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/4_r_cragent_s_boathouse2.wav",
-   "analysis": "broadband",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    0
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/4_r_cragent_s_boathouse2.wav",
-   "analysis": "octave",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    250
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/4_r_cragent_s_boathouse2.wav",
-   "analysis": "octave",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    250
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/4_r_cragent_s_boathouse2.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    315
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/4_r_cragent_s_boathouse2.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    315
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/6_r_pinholemouth_s_pinholepath.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    125
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/b-format/terrys_warehouse_b_format.wav",
-   "analysis": "octave",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    125
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/b-format/terrys_warehouse_b_format.wav",
-   "analysis": "octave",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [],
-   "gained": [
-    63
-   ]
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/b-format/terrys_warehouse_b_format.wav",
-   "analysis": "octave",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    125
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/b-format/terrys_warehouse_b_format.wav",
-   "analysis": "octave",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [],
-   "gained": [
-    63
-   ]
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/mono/terrys_warehouse_omni.wav",
-   "analysis": "octave",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    63,
-    125
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/mono/terrys_warehouse_omni.wav",
-   "analysis": "octave",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    63,
-    125
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/mono/terrys_warehouse_omni.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    50
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/mono/terrys_warehouse_omni.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    80
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair",
-   "source": "extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/mono/terrys_warehouse_omni.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    50
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/LiveRoom_PEEB/B-Format/S1R1_LiveRoom_IR_1.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [
+    80,
     100,
     125
    ],
    "gained": []
   },
   {
-   "folder": "openair-local",
-   "source": "extracted/LiveRoom_PEEB/B-Format/S1R1_LiveRoom_IR_1.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
+   "folder": "mit-ir-survey",
+   "source": "Audio/h139_OutsideStreetsOfBoston_1txts.wav",
+   "analysis": "broadband",
+   "decay_filtering": "forward",
+   "quantity": "edt",
    "lost": [
+    0
+   ],
+   "gained": []
+  },
+  {
+   "folder": "mit-ir-survey",
+   "source": "Audio/h139_OutsideStreetsOfBoston_1txts.wav",
+   "analysis": "broadband",
+   "decay_filtering": "time_reversed",
+   "quantity": "edt",
+   "lost": [
+    0
+   ],
+   "gained": []
+  },
+  {
+   "folder": "mit-ir-survey",
+   "source": "Audio/h267_MITCampus_Atrium_1txts.wav",
+   "analysis": "broadband",
+   "decay_filtering": "forward",
+   "quantity": "edt",
+   "lost": [
+    0
+   ],
+   "gained": []
+  },
+  {
+   "folder": "mit-ir-survey",
+   "source": "Audio/h267_MITCampus_Atrium_1txts.wav",
+   "analysis": "broadband",
+   "decay_filtering": "time_reversed",
+   "quantity": "edt",
+   "lost": [
+    0
+   ],
+   "gained": []
+  },
+  {
+   "folder": "mit-ir-survey",
+   "source": "Audio/h267_MITCampus_Atrium_1txts.wav",
+   "analysis": "octave",
+   "decay_filtering": "forward",
+   "quantity": "t20",
+   "lost": [
+    2000
+   ],
+   "gained": []
+  },
+  {
+   "folder": "mit-ir-survey",
+   "source": "Audio/h267_MITCampus_Atrium_1txts.wav",
+   "analysis": "octave",
+   "decay_filtering": "time_reversed",
+   "quantity": "t20",
+   "lost": [
+    2000
+   ],
+   "gained": []
+  },
+  {
+   "folder": "openair",
+   "source": "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/4_r_cragent_s_boathouse2.wav",
+   "analysis": "broadband",
+   "decay_filtering": "forward",
+   "quantity": "edt",
+   "lost": [
+    0
+   ],
+   "gained": []
+  },
+  {
+   "folder": "openair",
+   "source": "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/4_r_cragent_s_boathouse2.wav",
+   "analysis": "broadband",
+   "decay_filtering": "time_reversed",
+   "quantity": "edt",
+   "lost": [
+    0
+   ],
+   "gained": []
+  },
+  {
+   "folder": "openair",
+   "source": "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/4_r_cragent_s_boathouse2.wav",
+   "analysis": "octave",
+   "decay_filtering": "forward",
+   "quantity": "edt",
+   "lost": [
+    250
+   ],
+   "gained": []
+  },
+  {
+   "folder": "openair",
+   "source": "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/4_r_cragent_s_boathouse2.wav",
+   "analysis": "octave",
+   "decay_filtering": "time_reversed",
+   "quantity": "edt",
+   "lost": [
+    250
+   ],
+   "gained": []
+  },
+  {
+   "folder": "openair",
+   "source": "extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/b-format/terrys_warehouse_b_format.wav",
+   "analysis": "octave",
+   "decay_filtering": "forward",
+   "quantity": "edt",
+   "lost": [
+    125
+   ],
+   "gained": []
+  },
+  {
+   "folder": "openair",
+   "source": "extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/b-format/terrys_warehouse_b_format.wav",
+   "analysis": "octave",
+   "decay_filtering": "forward",
+   "quantity": "t20",
+   "lost": [],
+   "gained": [
+    63
+   ]
+  },
+  {
+   "folder": "openair",
+   "source": "extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/b-format/terrys_warehouse_b_format.wav",
+   "analysis": "octave",
+   "decay_filtering": "time_reversed",
+   "quantity": "edt",
+   "lost": [
+    125
+   ],
+   "gained": []
+  },
+  {
+   "folder": "openair",
+   "source": "extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/b-format/terrys_warehouse_b_format.wav",
+   "analysis": "octave",
+   "decay_filtering": "time_reversed",
+   "quantity": "t20",
+   "lost": [],
+   "gained": [
+    63
+   ]
+  },
+  {
+   "folder": "openair",
+   "source": "extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/mono/terrys_warehouse_omni.wav",
+   "analysis": "octave",
+   "decay_filtering": "forward",
+   "quantity": "edt",
+   "lost": [
+    63,
+    125
+   ],
+   "gained": []
+  },
+  {
+   "folder": "openair",
+   "source": "extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/mono/terrys_warehouse_omni.wav",
+   "analysis": "octave",
+   "decay_filtering": "time_reversed",
+   "quantity": "edt",
+   "lost": [
+    63,
     125
    ],
    "gained": []
@@ -2084,28 +1624,6 @@
   },
   {
    "folder": "openair-local",
-   "source": "extracted/air-museum/air-museum/b-format/AM_spist_S3R1.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    125
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/air-museum/air-museum/b-format/AM_spist_S3R1.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [
-    125
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
    "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/alcuin_s4r1_bformat.wav",
    "analysis": "broadband",
    "decay_filtering": "forward",
@@ -2178,62 +1696,6 @@
   },
   {
    "folder": "openair-local",
-   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/alcuin_s4r1_bformat.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    500,
-    630,
-    800,
-    6300,
-    8000,
-    10000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/alcuin_s4r1_bformat.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    125
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/alcuin_s4r1_bformat.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    250,
-    500,
-    630,
-    800,
-    6300,
-    8000,
-    10000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/alcuin_s4r1_bformat.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [
-    125,
-    200
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
    "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s1r3_spist_bform.wav",
    "analysis": "broadband",
    "decay_filtering": "forward",
@@ -2279,34 +1741,6 @@
   },
   {
    "folder": "openair-local",
-   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s1r3_spist_bform.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    200,
-    250,
-    400,
-    500
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s1r3_spist_bform.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    200,
-    250,
-    400,
-    500
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
    "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s3r1_spist_bform.wav",
    "analysis": "octave",
    "decay_filtering": "forward",
@@ -2328,59 +1762,6 @@
     500
    ],
    "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s3r1_spist_bform.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    125,
-    160,
-    200,
-    315,
-    400,
-    10000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s3r1_spist_bform.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [],
-   "gained": [
-    500
-   ]
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s3r1_spist_bform.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    160,
-    200,
-    315,
-    400,
-    10000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s3r1_spist_bform.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [],
-   "gained": [
-    500
-   ]
   },
   {
    "folder": "openair-local",
@@ -2432,35 +1813,45 @@
   },
   {
    "folder": "openair-local",
-   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s4r1_spist_bform.wav",
-   "analysis": "third",
+   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s4r2_spist_bform.wav",
+   "analysis": "broadband",
    "decay_filtering": "forward",
    "quantity": "edt",
    "lost": [
-    800,
-    1000,
-    1250,
-    3150,
-    4000,
-    5000,
-    8000
+    0
    ],
    "gained": []
   },
   {
    "folder": "openair-local",
-   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s4r1_spist_bform.wav",
-   "analysis": "third",
+   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s4r2_spist_bform.wav",
+   "analysis": "broadband",
    "decay_filtering": "time_reversed",
    "quantity": "edt",
    "lost": [
-    800,
-    1000,
-    1250,
-    3150,
-    4000,
-    5000,
-    8000
+    0
+   ],
+   "gained": []
+  },
+  {
+   "folder": "openair-local",
+   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s4r2_spist_bform.wav",
+   "analysis": "octave",
+   "decay_filtering": "forward",
+   "quantity": "edt",
+   "lost": [
+    250
+   ],
+   "gained": []
+  },
+  {
+   "folder": "openair-local",
+   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s4r2_spist_bform.wav",
+   "analysis": "octave",
+   "decay_filtering": "time_reversed",
+   "quantity": "edt",
+   "lost": [
+    250
    ],
    "gained": []
   },
@@ -2607,76 +1998,6 @@
   },
   {
    "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fsfr.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    315,
-    400,
-    500,
-    630,
-    800,
-    1000,
-    1250,
-    1600,
-    2000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fsfr.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    125,
-    160,
-    250,
-    1000
-   ],
-   "gained": [
-    2500
-   ]
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fsfr.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    315,
-    400,
-    500,
-    630,
-    800,
-    1000,
-    1250,
-    1600,
-    2000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fsfr.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [
-    100,
-    125,
-    250,
-    1000
-   ],
-   "gained": [
-    2500
-   ]
-  },
-  {
-   "folder": "openair-local",
    "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fssr.wav",
    "analysis": "broadband",
    "decay_filtering": "forward",
@@ -2772,65 +2093,6 @@
     2000
    ],
    "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fssr.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    80,
-    100,
-    125,
-    160,
-    200,
-    250,
-    315,
-    400,
-    500,
-    630,
-    800,
-    1000,
-    1250,
-    1600,
-    2000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fssr.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    125,
-    160,
-    200,
-    250,
-    315,
-    400,
-    500,
-    630,
-    800,
-    1000,
-    1250,
-    1600,
-    2000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fssr.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [],
-   "gained": [
-    2500
-   ]
   },
   {
    "folder": "openair-local",
@@ -2905,68 +2167,6 @@
   },
   {
    "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fstr.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    125,
-    400,
-    500,
-    630,
-    800,
-    1000,
-    1250,
-    1600,
-    2000,
-    2500
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fstr.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [],
-   "gained": [
-    3150
-   ]
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fstr.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    125,
-    400,
-    500,
-    630,
-    800,
-    1000,
-    1250,
-    1600,
-    2000,
-    2500
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fstr.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [],
-   "gained": [
-    3150
-   ]
-  },
-  {
-   "folder": "openair-local",
    "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/ssfr.wav",
    "analysis": "broadband",
    "decay_filtering": "forward",
@@ -3012,72 +2212,6 @@
     500,
     1000,
     2000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/ssfr.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    160,
-    250,
-    315,
-    400,
-    500,
-    630,
-    800,
-    1000,
-    1250,
-    1600,
-    2000,
-    2500
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/ssfr.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t30",
-   "lost": [
-    5000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/ssfr.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    125,
-    160,
-    250,
-    315,
-    400,
-    500,
-    630,
-    800,
-    1250,
-    1600,
-    2000,
-    2500
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/ssfr.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [
-    5000
    ],
    "gained": []
   },
@@ -3137,86 +2271,6 @@
   },
   {
    "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/sssr.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    160,
-    200,
-    250,
-    315,
-    400,
-    500,
-    630,
-    800,
-    1000,
-    1600,
-    2000,
-    2500,
-    3150
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/sssr.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    80,
-    100
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/sssr.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t30",
-   "lost": [
-    5000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/sssr.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    160,
-    200,
-    250,
-    400,
-    500,
-    630,
-    800,
-    1000,
-    1250,
-    1600,
-    2000,
-    2500,
-    3150
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/sssr.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [
-    5000
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
    "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/tsfthr.wav",
    "analysis": "broadband",
    "decay_filtering": "forward",
@@ -3288,79 +2342,6 @@
    ],
    "gained": [
     250,
-    4000
-   ]
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/tsfthr.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    160,
-    250,
-    315,
-    400,
-    500,
-    630,
-    800,
-    1000,
-    1250,
-    1600,
-    2000,
-    2500,
-    3150
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/tsfthr.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    125
-   ],
-   "gained": [
-    4000
-   ]
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/tsfthr.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    80,
-    160,
-    250,
-    315,
-    400,
-    500,
-    800,
-    1000,
-    1250,
-    1600,
-    2000,
-    2500,
-    3150
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/tsfthr.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [
-    125,
-    200
-   ],
-   "gained": [
     4000
    ]
   },
@@ -3388,118 +2369,6 @@
   },
   {
    "folder": "openair-local",
-   "source": "extracted/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/stereo/ir_church_saint-laurentius_molenbeek_bekkevoort_belgium.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "edt",
-   "lost": [
-    63,
-    80
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/stereo/ir_church_saint-laurentius_molenbeek_bekkevoort_belgium.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    100
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/stereo/ir_church_saint-laurentius_molenbeek_bekkevoort_belgium.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t30",
-   "lost": [
-    2500
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/stereo/ir_church_saint-laurentius_molenbeek_bekkevoort_belgium.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "edt",
-   "lost": [
-    63,
-    125
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/stereo/ir_church_saint-laurentius_molenbeek_bekkevoort_belgium.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [
-    2500
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r10_1st_configuration.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [
-    50
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r11_3rd_configuration.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    63
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r11_3rd_configuration.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
-   "lost": [
-    63
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r12_1st_configuration.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t30",
-   "lost": [
-    63
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r12_1st_configuration.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [],
-   "gained": [
-    80
-   ]
-  },
-  {
-   "folder": "openair-local",
    "source": "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r13_2nd_configuration.wav",
    "analysis": "third",
    "decay_filtering": "forward",
@@ -3522,41 +2391,6 @@
   },
   {
    "folder": "openair-local",
-   "source": "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r15_3rd_configuration.wav",
-   "analysis": "third",
-   "decay_filtering": "forward",
-   "quantity": "t20",
-   "lost": [
-    63
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r17_3rd_configuration.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [
-    63
-   ],
-   "gained": [
-    50
-   ]
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r18_2nd_configuration.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [
-    50
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
    "source": "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r1_2nd_configuration.wav",
    "analysis": "third",
    "decay_filtering": "forward",
@@ -3572,17 +2406,6 @@
    "analysis": "third",
    "decay_filtering": "time_reversed",
    "quantity": "t20",
-   "lost": [
-    50
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r20_2nd_configuration.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
    "lost": [
     50
    ],
@@ -3616,17 +2439,6 @@
    "analysis": "third",
    "decay_filtering": "time_reversed",
    "quantity": "t30",
-   "lost": [
-    50
-   ],
-   "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r7_2nd_configuration.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
    "lost": [
     50
    ],
@@ -3712,24 +2524,13 @@
   {
    "folder": "openair-local",
    "source": "extracted/usina-del-arte-symphony-hall/usina-del-arte-symphony-hall/usina-del-arte-symphony-hall/mono/ir_posic2-pb.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t20",
+   "analysis": "octave",
+   "decay_filtering": "forward",
+   "quantity": "t30",
    "lost": [
-    50
+    63
    ],
    "gained": []
-  },
-  {
-   "folder": "openair-local",
-   "source": "extracted/york-minster/york-minster/york-minster/b-format/minster1_bformat_48k.wav",
-   "analysis": "third",
-   "decay_filtering": "time_reversed",
-   "quantity": "t30",
-   "lost": [],
-   "gained": [
-    63
-   ]
   },
   {
    "folder": "stnicholas",
@@ -4717,6 +3518,28 @@
    "published": 1.51,
    "valid": false,
    "within_one_jnd": true
+  },
+  {
+   "folder": "openair-local",
+   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s4r2_spist_bform.wav",
+   "analysis": "octave",
+   "decay_filtering": "forward",
+   "quantity": "edt",
+   "band": 250,
+   "published": 1.89,
+   "valid": false,
+   "within_one_jnd": false
+  },
+  {
+   "folder": "openair-local",
+   "source": "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s4r2_spist_bform.wav",
+   "analysis": "octave",
+   "decay_filtering": "time_reversed",
+   "quantity": "edt",
+   "band": 250,
+   "published": 1.89,
+   "valid": false,
+   "within_one_jnd": false
   },
   {
    "folder": "openair-local",

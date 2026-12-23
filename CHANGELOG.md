@@ -1310,6 +1310,30 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   level grew with the length of the recording. It is truncated where the
   fitted decay meets the noise and the tail compensated, as the integral of
   the sound strength is.
+- **Sound strength and the late lateral level ask a band with no decay what it
+  ends at.** The mean noise power is taken out of a band that shows no decay to
+  fit where the record ends in its background, and the record can do so while
+  the band does not. `sound_pressure_exposure_level`, `sound_strength` and
+  `late_lateral_sound_level` now ask the band. In a record that sounds again
+  after its decay, a band shown to end over its background, the level it holds
+  before the direct sound or before the later sound, is read up to where the
+  record sounds again (ISO 3382-1:2009, 5.3.3): a 1 s decay with a noise in its
+  125 Hz octave from 2 s on reads L_pE 30.54 dB and L_J 16.94 dB there, what
+  the record cut before that noise reads, where 4.1.0 read 55.41 dB and 23.75
+  dB. In a record of one decay, a band shown to end over what it holds before
+  the direct sound, and to decay all the way to that end, keeps every sample:
+  the St. Nicholas Chapel with 0.5 s of noise before it, cut 0.51 s after its
+  direct sound, reads 43.41 dB to 43.51 dB in its 125 Hz octave over four draws
+  of the noise, for 43.90 dB of the whole response, where 4.1.0 read 43.50 dB
+  to 50.34 dB. A level is shown to stand over the other where it exceeds twice
+  it with 99 % confidence on the scatter of the two. A band that keeps its
+  level, goes flat or comes up to its end finds there a background louder than
+  the one before its direct sound, as in a record whose pre-roll was cleaned,
+  and has it taken out. An `AuditoriumWarning` names the band wherever the
+  later sound left out, or the level kept, is worth more than 1 dB, and one
+  that kept a later sound as well. A record with nothing before its direct
+  sound gives no background to ask a band of one decay against, and the same
+  chapel then reads 2.1 dB to 2.4 dB low.
 - **The decay line a plot draws is the fit the decay time comes from.**
   `.plot()` of a `DecayCurve` drew a line fitted apart from the analysis; it
   now draws the line each decay time is read from, and none where the decay

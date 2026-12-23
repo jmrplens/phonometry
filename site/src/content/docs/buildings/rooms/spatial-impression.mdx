@@ -248,7 +248,10 @@ The upper limit is infinity, and the treatment is the one the
 truncated where the fitted decay of the figure-of-eight response meets its
 noise floor, and the tail it cut is compensated with the fitted rate
 (ISO 3382-1 5.3.3), so the level does not grow with the length of the
-recording.
+recording. A band of the figure-of-eight response that shows no decay is asked
+what it ends at, as a band of $G$ is: one that ends in a later sound is read up
+to where the record sounds again, and NaN stands where the noise, or that sound,
+is all there is after 80 ms.
 
 Equation (A.17) averages it over the 125 Hz, 250 Hz, 500 Hz and 1 kHz
 octave bands with a factor of 0.25, which is one quarter, so it is an

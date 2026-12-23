@@ -1318,7 +1318,11 @@ noise taken off where the record and the band both end in their background
 (a band that ends in a sound of its own keeps every sample), except in a band
 that meets its background before a record sounds again, which is read up to
 its $t_1$ as 5.3.3 reads a decay and leaves the later sound out; a steady sound of
-a second reads $C_{80}$ = −10.6 dB. Each band also asks whether its own T20
+a second reads $C_{80}$ = −10.6 dB. The levels $G$ and $L_J$ read one band more
+that way: where a band shows no decay because it ends in the later sound,
+[`sound_strength`](/buildings/rooms/sound-strength/) and
+`late_lateral_sound_level` read it up to where the record sounds again, while
+C80 of the same band keeps every sample. Each band also asks whether its own T20
 or T30 range is better described by a steady sound that stops than by a
 line, and reads no decay time there; and the tail C is added only where a
 band still follows its line where the record ends, not where its last

@@ -1395,7 +1395,12 @@ decaimiento, con el ruido restado donde el registro y la banda terminan
 ambos en su fondo (una banda que termina en un sonido propio conserva todas
 sus muestras), salvo en una banda que alcanza su fondo antes de que el registro vuelva a
 sonar, que se lee hasta su $t_1$ como 5.3.3 lee un decaimiento y deja fuera
-el sonido posterior; un sonido estacionario de un segundo da $C_{80}$ = −10,6 dB. Cada banda se
+el sonido posterior; un sonido estacionario de un segundo da $C_{80}$ = −10,6 dB. Los niveles $G$ y
+$L_J$ leen así una banda más: cuando una banda no muestra decaimiento porque
+termina en el sonido posterior,
+[`sound_strength`](/es/buildings/rooms/sound-strength/) y
+`late_lateral_sound_level` la leen hasta donde el registro vuelve a sonar,
+mientras que el C80 de esa misma banda conserva todas sus muestras. Cada banda se
 pregunta además si su propio rango de T20 o de T30 lo describe mejor un
 sonido estacionario que se detiene que una recta, y en ese caso no lee
 ningún tiempo de decaimiento; y la cola C solo se añade donde la banda

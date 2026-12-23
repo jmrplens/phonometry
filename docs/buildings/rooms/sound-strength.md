@@ -119,6 +119,45 @@ of the direct sound of a response could not be told from the background, the
 peak standing less than 35 dB above what precedes it: every integration
 limit is counted from that start.
 
+**What a band ends at is not always its background.** A record can end in its
+background and one of its bands not: that band ends in a later sound, or still
+in its own decay, and taking that level from every sample would take the sound
+out with it. So a band with no decay to fit is asked first. The level it ends
+at is told from its background where it stands over twice the level the band
+holds before the direct sound, shown with 99 % confidence on how much two
+levels read over stretches that short scatter. Three things can follow:
+
+- In a record that sounds again after its decay, the band can also be asked
+  against the level it holds before that later sound. Shown to end over either
+  background, it is read up to where the record sounds again, as 5.3.3 reads a
+  band up to its $t_1$, and the later sound is left out. The 125 Hz octave of a
+  1 s decay with a noise in that octave alone from 2 s on reads $L_{pE}$
+  30.54 dB, what the record cut before that noise reads. With the noise in it
+  the band would read 32.60 dB, and with the noise taken from every sample it
+  read no level at all.
+- In a record of one decay, a band shown to end over the background before its
+  direct sound, and to decay all the way to that end, keeps every sample. The St. Nicholas Chapel with half a second
+  of noise before it, cut half a second after its direct sound, reads its
+  125 Hz octave 0.4 dB to 0.5 dB under the whole response, where the mean taken
+  out left it 1.9 dB to 2.3 dB low.
+- Everything else has its mean noise power taken out as above. So does a band
+  that holds no more than the level it ends at, which has none of its own left
+  and reads NaN. And so does one that keeps its level from the direct sound on,
+  goes flat before its end or comes up to it: a decay falls all the way, so that
+  band ends in a background louder than the one before the direct sound. A record
+  whose first part was cleaned or gated has one, and so does one whose noise
+  starts with the source.
+
+An `AuditoriumWarning` names the band wherever the later sound left out, or the
+level kept, is worth more than 1 dB, the just noticeable difference of $G$, and says
+when a band kept a later sound because it could not be shown to end in it. A
+record with nothing before its direct sound gives the band no background to be
+asked against: the same chapel cut the same way with nothing before it still
+reads 125 Hz 2.1 dB to 2.4 dB low, and nothing is said. Leave some background
+before the direct sound, and leave it as it was recorded: a decay that meets a
+background louder than the one before the direct sound can still pass for a decay
+to the end of the record, and leave its band a few decibels high.
+
 `onset_time_s` gives the start of the room response, in seconds from its first
 sample, and that start is then neither searched for nor warned about. It does
 not time the free-field reference, which keeps the start found on it. When the

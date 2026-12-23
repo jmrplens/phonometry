@@ -58,6 +58,12 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
     # than 10 dB over what it holds before the direct sound
     # (tests/room/test_rir_decay_to_t1.py).
     "greathall/Omni/x05y11.wav": (oracle_data.RIR_C4DM, (_OWN_SOUND, _AGAIN)),
+    # Four more whose 158 Hz one-third octave G reads up to where the record
+    # sounds again (tests/room/test_rir_decay_to_t1.py).
+    "greathall/Omni/x07y10.wav": (oracle_data.RIR_C4DM, (_OWN_SOUND, _AGAIN)),
+    "greathall/Omni/x08y08.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _AGAIN)),
+    "octagon/Omni/x06y08.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _AGAIN)),
+    "octagon/Omni/x09y10.wav": (oracle_data.RIR_C4DM, (_OWN_SOUND, _AGAIN)),
     "greathall/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _TAIL)),
     "octagon/Omni/x00y00.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
     "octagon/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),

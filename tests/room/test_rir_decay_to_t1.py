@@ -59,6 +59,7 @@ import pytest
 import rir_records
 
 from phonometry import room
+from phonometry.room import _decay, auditorium
 from phonometry.room.acoustics import _T30_RANGE, _decay_range_needed
 
 if TYPE_CHECKING:
@@ -360,6 +361,98 @@ def test_a_hall_band_that_ends_in_its_own_decay_keeps_every_sample(
     assert band.t30_valid[0]
     expected = 2.3650 if decay_filtering == "time_reversed" else 2.3681
     np.testing.assert_allclose(band.t30[0], expected, atol=5e-4)
+
+
+@pytest.mark.parametrize(
+    ("position", "taken_off", "level"),
+    [
+        ("greathall/Omni/x05y10.wav", 23.715, 24.329),
+        ("greathall/Omni/x05y11.wav", 24.114, 26.255),
+        ("greathall/Omni/x07y10.wav", 23.767, 24.298),
+        ("greathall/Omni/x08y08.wav", 21.695, 23.637),
+        ("octagon/Omni/x06y08.wav", 20.429, 22.177),
+        ("octagon/Omni/x09y10.wav", 18.871, 19.456),
+    ],
+)
+def test_the_level_of_a_hall_band_is_read_up_to_where_the_record_sounds_again(
+    position: str, taken_off: float, level: float
+) -> None:
+    """The one-third octave of 158 Hz at four positions of the Great Hall
+    and two of the Octagon.
+
+    Each record ends in its background and sounds again before it, and the
+    band shows no decay to fit: it ends over the background it holds before
+    one of the two sounds. The level it ends at, taken off every sample to
+    the end of the record, read L_pE of Equation (A.2) at ``taken_off``.
+    Read up to where the record sounds again, as 5.3.3 reads a band up to
+    t1, it is 0.53 dB to 2.14 dB higher, and what the record cut there
+    reads. The later sound would add less than the 1 dB of Table A.1 to
+    each, and nothing is said of it. The deposit publishes no level: this
+    declares what the reading moves.
+    """
+    samples, fs = rir_records.read_local(oracle_data.RIR_C4DM, position)
+
+    def read(record: NDArray[np.float64]) -> float:
+        levels = room.sound_pressure_exposure_level(
+            record, fs, limits=(125.0, 200.0), fraction=3
+        )
+        return float(np.asarray(levels)[1])
+
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        reading = read(samples)
+    assert reading == pytest.approx(level, abs=0.005)
+    assert reading - taken_off > 0.5
+    assert not [w for w in caught if "ends in a later sound" in str(w.message)]
+    response = auditorium._response(samples, fs)
+    again = response.onset.index + round(response.verdict.time * fs)
+    assert reading == pytest.approx(read(samples[:again]), abs=0.005)
+
+
+@pytest.mark.parametrize(
+    ("limits", "fraction"), [((63.0, 8000.0), 1), ((50.0, 1e4), 3)]
+)
+@pytest.mark.parametrize(
+    "position",
+    [
+        "greathall/Omni/x05y10.wav",
+        "greathall/Omni/x05y11.wav",
+        "greathall/Omni/x07y10.wav",
+        "greathall/Omni/x08y08.wav",
+        "octagon/Omni/x06y08.wav",
+        "octagon/Omni/x09y10.wav",
+    ],
+)
+def test_no_other_level_of_those_hall_records_moves(
+    position: str,
+    limits: tuple[float, float],
+    fraction: int,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Every other octave and one-third octave of the six records.
+
+    Against the same records with no band asked what it ends at, so that the
+    level it ends at is taken off every sample: only the one-third octave of
+    158 Hz moves by more than 0.04 dB.
+    """
+    samples, fs = rir_records.read_local(oracle_data.RIR_C4DM, position)
+
+    def read() -> NDArray[np.float64]:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            levels = room.sound_pressure_exposure_level(
+                samples, fs, limits=limits, fraction=fraction
+            )
+        texts = [str(warning.message) for warning in caught]
+        assert all("sounds again" in text for text in texts), texts
+        return np.asarray(levels)
+
+    reading = read()
+    monkeypatch.setattr(auditorium, "_before_it_sounds_again", lambda *_: None)
+    monkeypatch.setattr(_decay, "stands_over_its_background", lambda *_, **__: False)
+    taken_off = read()
+    moved = np.flatnonzero(~np.isclose(reading, taken_off, atol=0.04, equal_nan=True))
+    assert moved.tolist() == ([] if fraction == 1 else [5])
 
 
 def test_the_stage_support_of_hall_bands_that_end_in_a_sound_of_their_own() -> None:

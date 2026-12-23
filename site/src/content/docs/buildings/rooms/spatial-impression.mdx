@@ -39,6 +39,16 @@ references:
     pages: "988-1007"
     doi: "10.1121/1.414451"
     note: "The comparison of the interaural coefficient with the lateral fraction that Annex B's time windows follow."
+  - type: article
+    authors: ["Vigeant, M. C.", "Giacomoni, C. B.", "Scherma, A. C."]
+    year: 2013
+    title: "Repeatability of spatial measures using figure-of-eight microphones"
+    journal: "Applied Acoustics"
+    volume: 74
+    issue: 9
+    pages: "1076-1084"
+    doi: "10.1016/j.apacoust.2013.02.002"
+    note: "What turning a figure-of-eight microphone through 180 degrees, and changing it for another, moves in the two lateral measures of a lecture hall."
   - type: dataset
     authors: ["Zerwas, M.", "Kayku, S."]
     year: 2026
@@ -233,10 +243,10 @@ sample of that response, and nothing is searched for or warned about.
 
 ## 3. Envelopment: the level of what arrives late
 
-$J_\mathrm{LF}$ is a fraction, so it cancels its own calibration. The late
-lateral sound level of Equation (A.16) is a level and does not: it is the
-lateral energy after the early window against the free-field reference at
-10 m, the same reference the sound strength uses.
+$J_\mathrm{LF}$ is a fraction, so a gain common to its two responses cancels.
+The late lateral sound level of Equation (A.16) is a level, and in it nothing
+does: it is the lateral energy after the early window against the free-field
+reference at 10 m, the same reference the sound strength uses.
 
 $$
 L_J = 10 \lg \frac{\int_{0.080}^{\infty} p_\mathrm{L}^2(t)\ \mathrm{d}t}
@@ -340,12 +350,11 @@ which is what the default does and what the right-hand panel above draws.
 ## 5. What the second microphone has to be
 
 Both lateral measures need the two microphones to record one event at one
-point, so the library refuses two responses of different lengths. $L_J$
-additionally needs their relative sensitivity to have been calibrated in a
-free field (A.3.2), because it is a level and the figure-of-eight response
-carries its own gain into it. $J_\mathrm{LF}$ does not: a common factor on
-both cancels in the ratio, and a factor on the figure-of-eight alone shows
-up as a straight scaling of the fraction.
+point, so the library refuses two responses of different lengths. Both need the
+relative sensitivity of the two to have been calibrated in a free field, as
+A.3.2 asks: a factor common to the two cancels in $J_\mathrm{LF}$, and a factor
+on the figure-of-eight alone does not. It scales $J_\mathrm{LF}$ by its square
+and $J_\mathrm{LFC}$ by itself, and adds its own level to $L_J$.
 
 The 80 ms windows are the printed ones, and a response that stops before
 them raises rather than shortening itself: an 80 ms integral taken over the
@@ -353,6 +362,75 @@ them raises rather than shortening itself: an 80 ms integral taken over the
 were never recorded are missing from the numerator and from the denominator
 alike, and which way the fraction then moves depends on how lateral the part
 that was lost was.
+
+**Two lobes that are not equal.** The equations take a figure-of-eight whose
+two lobes differ in sign alone. In a real microphone they can differ in gain
+too, and a reflection is then weighted by the side it comes from. In a lecture
+hall, Vigeant, Giacomoni and Scherma (2013) turned eight figure-of-eight
+microphones through 180 degrees with the null still on the source:
+$J_\mathrm{LF}$ moved by 0.02 on average and by 0.08 at one position of one of
+them, where Table A.1 gives 0.05 as the just noticeable difference. The free
+field shows it before the hall does: A.3.2 calibrates the figure-of-eight in the
+direction of its maximum sensitivity, and it has two.
+
+Measure the response in the two orientations and average. With gains of $1 + \delta$
+and $1 - \delta$ on the two lobes, turning the microphone swaps them. Where no sound
+of one side overlaps in time with one of the other, the mean of the two fractions
+holds the lateral energy times $1 + \delta^2$ in $J_\mathrm{LF}$ and as it is in
+$J_\mathrm{LFC}$. The error of one orientation is then of the order of $2\delta$ and
+of $\delta$, and largest where all the lateral energy comes from one side:
+
+```python
+import numpy as np
+from phonometry import room
+
+fs = 48000
+delta = 0.2                                  # lobes 20 lg(1.2 / 0.8) = 3.5 dB apart
+n = int(0.3 * fs)
+omni, lobe = np.zeros(n), np.zeros(n)
+omni[100] = 1.0
+omni[100 + int(0.020 * fs)] = 0.5            # one reflection, on the axis of one lobe
+lobe[100 + int(0.020 * fs)] = 0.5
+
+for weighting in ("squared", "cosine"):
+    front, back, true = (
+        room.early_lateral_energy_fraction(
+            omni, gain * lobe, fs, weighting=weighting, limits=None
+        ).energy_fraction[0]
+        for gain in (1.0 + delta, -(1.0 - delta), 1.0)
+    )
+    print([round(float(v / true - 1.0), 3) for v in (front, back, (front + back) / 2.0)])
+# [0.44, -0.36, 0.04]: J_LF in each orientation and in the mean, delta squared high
+# [0.2, -0.2, 0.0]: J_LFC
+```
+
+Sounds that reach the microphone from both sides at once can cancel in the
+figure-of-eight, and what the unequal lobes add does not cancel with them. If the
+two sides record $a$ and $b$ on equal lobes, the figure-of-eight should give $a - b$,
+and it gives $(a - b) + \delta (a + b)$ in one orientation and, but for its sign,
+$(a - b) - \delta (a + b)$ in the other. The mean of $J_\mathrm{LF}$ then keeps
+$\delta^2 (a + b)^2$ on top of the lateral energy $(a - b)^2$, and the mean of
+$J_\mathrm{LFC}$ is its value or more, never less. A seat on the axis of a hall is
+such a case, because the reflections of the two side walls reach it together: at
+0.50 and 0.45 of the direct sound, on the axes of the lobes above, the mean of
+$J_\mathrm{LFC}$ is 0.095 where equal lobes read 0.025, and that of $J_\mathrm{LF}$
+0.020 where they read 0.001. A band filter lengthens every reflection and widens the
+overlap: with 0.5 and 0.4 of the direct sound 0.3 ms apart, the mean of
+$J_\mathrm{LFC}$ in the 125 Hz octave is 0.091 where equal lobes read 0.056. In a
+diffuse decay the two sides add as often as they cancel, and $J_\mathrm{LF}$ and the
+energy of $L_J$ stay $\delta^2$ high on average; $J_\mathrm{LFC}$ reads 4 % high
+with these lobes and independent noise from each side.
+
+$L_J$ is a level, so average its energies and not its decibels: $10 \lg$ of the
+mean of $10^{L_J/10}$, 0.17 dB high in this example where one orientation reads
+1.6 dB high and the other 1.9 dB low. The mean takes out what the turn changes
+and nothing else. The gain the calibration gives the figure-of-eight has to be
+the mean of its two lobes, or the error of that gain stays in, and so does what
+separates one microphone from another. ISO 3382-1 prints no such mean, and the
+library does not take it for you: it cannot tell from one response that the
+lobes differ. The turn has to be made in the hall. Changing the sign of a
+response already recorded, or steering a B-format dipole the other way, leaves
+both measures as they were.
 
 **From a B-format recording.** A first-order Ambisonic microphone records
 both responses at once, at the gains of its convention. The functions of this

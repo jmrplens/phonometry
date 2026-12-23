@@ -2324,6 +2324,33 @@ def early_lateral_energy_fraction(
     the warning alone, from the two energies and the signed product as if the
     two pressures were normal and the noises of the two records independent.
 
+    **The two lobes of a real figure-of-eight microphone can differ**, and a
+    reflection is then weighted by the side it comes from. With gains of
+    :math:`1 + \delta` and :math:`1 - \delta` on its two lobes, a second
+    response measured with the microphone turned through 180 degrees, its null
+    still on the source, swaps them. Where no sound of one side overlaps in
+    time with one of the other, the mean of the two fractions returned holds
+    the lateral energy times :math:`1 + \delta^2` in Equation (A.14) and as it
+    is in Equation (A.15). With lobes 3.5 dB apart, :math:`\delta = 0.2`, and
+    all the lateral energy on one side, :math:`J_\mathrm{LF}` reads 44 % high
+    in one orientation, 36 % low in the other and 4 % high in the mean, and
+    :math:`J_\mathrm{LFC}` 20 % high, 20 % low and right. Where sounds of the
+    two sides overlap, they can cancel in the figure-of-eight, and what the
+    unequal lobes add does not cancel with them: the mean of
+    :math:`J_\mathrm{LF}` keeps, on top of the lateral energy, :math:`\delta^2`
+    times the energy the two sides would give if they added, and the mean of
+    :math:`J_\mathrm{LFC}` is its value or more. For two reflections that
+    arrive together, one from each side on the axis of its lobe, at 0.50 and
+    0.45 of the direct sound, the mean of :math:`J_\mathrm{LFC}` is 0.095 where
+    equal lobes read 0.025, and that of :math:`J_\mathrm{LF}` 0.020 where they
+    read 0.001. A band filter lengthens every reflection, so in a low band
+    those that arrive close together overlap. The mean also leaves in what the
+    two lobes share: the gain of the figure-of-eight against the
+    omnidirectional microphone, which A.3.2 has calibrated in a free sound
+    field, has to be the mean of its two lobes. ISO 3382-1 prints no such mean,
+    and nothing here measures the lobes. Turning a response already recorded
+    only changes its sign, which neither equation sees.
+
     **A first-order Ambisonic (B-format) recording** holds both responses,
     at the gains of its convention. This function takes the pressure at
     unit gain and a figure-of-eight of unit gain on its axis, the
@@ -2566,6 +2593,10 @@ def late_lateral_sound_level(
     which reaches this function the same two ways it reaches
     :func:`sound_strength`. It also needs the relative sensitivity of the
     two microphones to have been calibrated in a free field (A.3.2).
+    Where the two lobes of the figure-of-eight differ, the energies of two
+    orientations of it are averaged, not the levels, as
+    :func:`early_lateral_energy_fraction` says of the fractions:
+    :math:`10 \lg` of the mean of :math:`10^{L_J / 10}`.
 
     **Time zero comes from the omnidirectional response**, for the reason
     given under :func:`early_lateral_energy_fraction`: a figure-of-eight

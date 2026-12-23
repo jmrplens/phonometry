@@ -2982,43 +2982,6 @@ def test_a_fast_response_before_a_slower_sound_reads_no_decay_time(
 @pytest.mark.xfail(
     strict=True,
     reason=(
-        "Known limit. ISO 3382-1:2009, 5.3.3 takes t1 where a line through a "
-        "representative part of the squared response meets the noise; on a "
-        "decay of two slopes the line from 5 dB under the maximum is no "
-        "representative part near the noise, and meets it at 1.18 s, where what "
-        "the 1 kHz octave holds after it lies 37.7 dB under its whole energy "
-        "and the octave stands 6.1 dB over its last tenth. One sound 42 dB down in that tenth reads T30 1.634 s "
-        "(1.633 s forward), flagged valid, 15.7 % under the 1.937 s of the "
-        "record without it; steady noise as strong reads 1.688 s (1.687 s), "
-        "12.9 % under, and steady noise as strong as one sound 45 dB down "
-        "1.781 s (1.782 s), 8.1 % under, and both read the same before the later "
-        "floor."
-    ),
-)
-@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
-@pytest.mark.parametrize(
-    "build",
-    [
-        lambda: bent_decay_then_two_sounds(-42.0, sounds_at=(5.6,))[0],
-        lambda: bent_decay_over_steady_noise(-42.0),
-        lambda: bent_decay_over_steady_noise(-45.0),
-    ],
-    ids=["one-sound-42-db", "steady-noise-42-db", "steady-noise-45-db"],
-)
-def test_a_decay_of_two_slopes_over_a_noise_in_its_last_tenth_reads_its_t30(
-    build: Callable[[], np.ndarray], decay_filtering: str
-) -> None:
-    options: dict[str, Any] = {"decay_filtering": decay_filtering}
-    _, quiet = bent_decay_then_two_sounds(-42.0)
-    octave = ((900.0, 1100.0), 1)
-    result, _ = analysed(build(), octave, **options)
-    without, _ = analysed(quiet, octave, **options)
-    assert not result.t30_valid[0] or (abs(result.t30[0] / without.t30[0] - 1.0) < 0.05)
-
-
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
         "Known limit. Sound strength and the late lateral level take the last "
         "tenth of a band with no decay line off every sample wherever the "
         "record ends in its background, without asking the band. The 125 Hz "
@@ -3245,22 +3208,31 @@ def test_a_band_keeps_clear_of_what_it_holds_after_the_record_sounds_again(
 OCTAVE_1K = signal.butter(4, [710.0, 1420.0], "bandpass", fs=FS, output="sos")
 
 
-def bent_decay() -> np.ndarray:
+def bent_decay(
+    *, draw: int = 0, bend_db: float = -25.0, slower: float = 4.0
+) -> np.ndarray:
     """A decay of two slopes in a record of 6 s, with no background.
 
-    The tail falls at T = 1 s and, from 25 dB down, at T = 4 s.
+    The tail falls at T = 1 s and, from ``bend_db`` down, ``slower`` times as
+    slowly. ``draw`` draws its noise again.
     """
     x = np.zeros(6 * FS)
     x[PRE] = 1.0
     start = PRE + round(0.010 * FS)
     t = np.arange(x.size - start) / FS
-    bent = np.exp(-2.0 * A60 * t) + 10.0**-2.5 * np.exp(-2.0 * A60 * t / 4.0)
-    x[start:] = white(t.size, tail_power(), 1) * np.sqrt(bent)
+    bent = np.exp(-2.0 * A60 * t)
+    bent += 10.0 ** (bend_db / 10.0) * np.exp(-2.0 * A60 * t / slower)
+    x[start:] = white(t.size, tail_power(), 7 * draw + 1) * np.sqrt(bent)
     return x
 
 
 def bent_decay_then_two_sounds(
-    later_db: float, sounds_at: tuple[float, ...] = (4.6, 5.6)
+    later_db: float,
+    sounds_at: tuple[float, ...] = (4.6, 5.6),
+    *,
+    draw: int = 0,
+    bend_db: float = -25.0,
+    slower: float = 4.0,
 ) -> tuple[np.ndarray, np.ndarray]:
     """A decay of two slopes, then a sound before its last tenth and one inside it.
 
@@ -3270,8 +3242,9 @@ def bent_decay_then_two_sounds(
 
     :return: The record, and the same record without the sounds.
     """
-    x = bent_decay() + white(6 * FS, 1e-11, 22)
-    later = white(x.size, 1.0, 24)
+    x = bent_decay(draw=draw, bend_db=bend_db, slower=slower)
+    x = x + white(6 * FS, 1e-11, 22 + draw)
+    later = white(x.size, 1.0, 100 * draw + 24)
     kept = np.zeros(x.size, dtype=bool)
     for at in sounds_at:
         begins = PRE + round(at * FS)
@@ -3281,15 +3254,17 @@ def bent_decay_then_two_sounds(
     return x + later * math.sqrt(total * 10.0 ** (later_db / 10.0) / held), x
 
 
-def bent_decay_over_steady_noise(later_db: float) -> np.ndarray:
+def bent_decay_over_steady_noise(
+    later_db: float, *, draw: int = 0, bend_db: float = -25.0, slower: float = 4.0
+) -> np.ndarray:
     """:func:`bent_decay` over a steady white noise, as strong as one later sound.
 
     The noise puts in the last tenth of the record, in the 1 kHz octave, the
     energy a sound in that tenth holding ``later_db`` of the octave puts
     there (:func:`bent_decay_then_two_sounds` with one sound at 5.6 s).
     """
-    x = bent_decay()
-    noise = white(x.size, 1.0, 23)
+    x = bent_decay(draw=draw, bend_db=bend_db, slower=slower)
+    noise = white(x.size, 1.0, 100 * draw + 23)
     tenth = slice(x.size - round(0.1 * x.size), x.size)
     in_band = float(np.mean(signal.sosfilt(OCTAVE_1K, noise)[tenth] ** 2))
     total = float(np.sum(signal.sosfilt(OCTAVE_1K, x) ** 2))
@@ -3297,53 +3272,91 @@ def bent_decay_over_steady_noise(later_db: float) -> np.ndarray:
     return x + noise * math.sqrt(power / in_band)
 
 
+OCTAVE_AT_1K = ((900.0, 1100.0), 1)
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
 @pytest.mark.parametrize(
-    ("decay_filtering", "t20", "t30", "held"),
-    [("time_reversed", 1.197, 1.937, 1.634), ("forward", 1.199, 1.938, 1.633)],
+    ("build", "t30", "level"),
+    [
+        (
+            lambda: bent_decay_then_two_sounds(-42.0, sounds_at=(5.6,))[0],
+            (1.93737, 1.93818),
+            -75.5,
+        ),
+        (lambda: bent_decay_over_steady_noise(-42.0), (1.8890, 1.8935), -45.5),
+        (lambda: bent_decay_over_steady_noise(-45.0), (1.9040, 1.9046), -48.65),
+    ],
+    ids=["one-sound-42-db", "steady-noise-42-db", "steady-noise-45-db"],
 )
-def test_a_band_whose_t1_a_later_sound_brought_forward_reads_no_t30(
-    decay_filtering: str, t20: float, t30: float, held: float
+def test_a_decay_of_two_slopes_over_a_noise_in_its_last_tenth_reads_its_t30(
+    build: Callable[[], np.ndarray],
+    t30: tuple[float, float],
+    level: float,
+    decay_filtering: str,
 ) -> None:
-    """The later floor withholds the T30 of a curve that ends too soon.
+    """t1 is where a line through the slower part meets the noise.
+
+    ISO 3382-1:2009, 5.3.3 takes t1 where the noise meets "a sloping line
+    through a representative part of the squared impulse response". The line
+    fitted from 5 dB under the maximum follows the first slope and meets the
+    noise at 1.18 s, where the 1 kHz octave stands 6 dB over its last tenth:
+    truncated there, the three records read T30 1.634 s, 1.688 s and 1.781 s
+    (1.633 s, 1.687 s and 1.782 s forward), flagged valid, 15.7 %, 12.9 % and
+    8.1 % under the 1.937 s of the record without the noise. The clause
+    bounds the underestimation a background leaves at 5 %.
+    """
+    options: dict[str, Any] = {"decay_filtering": decay_filtering}
+    _, quiet = bent_decay_then_two_sounds(-42.0)
+    result, _ = analysed(build(), OCTAVE_AT_1K, **options)
+    without, _ = analysed(quiet, OCTAVE_AT_1K, **options)
+    assert not result.t30_valid[0] or (abs(result.t30[0] / without.t30[0] - 1.0) < 0.05)
+    read = t30[decay_filtering == "forward"]
+    np.testing.assert_allclose(result.t30[0], read, rtol=1e-3)
+    np.testing.assert_allclose(result.truncation_level[0], level, atol=0.3)
+
+
+@pytest.mark.parametrize(
+    ("decay_filtering", "t20", "t30"),
+    [("time_reversed", 1.218, 1.937), ("forward", 1.218, 1.938)],
+)
+def test_a_band_that_holds_its_later_sounds_in_the_range_of_t30_reads_none(
+    decay_filtering: str, t20: float, t30: float
+) -> None:
+    """The later floor withholds the T30 of a curve that is read to its own t1.
 
     The record sounds again 4.6 s after its direct sound, and the sound in
-    its last tenth raises the background the 1 kHz octave is read against:
-    the line of ISO 3382-1:2009, 5.3.3 meets that background at 1.18 s, where
-    the record without the two sounds is read to 3.37 s, and the slower part
-    of the decay is left out. The curve ``decay_curve`` gives up to that t1
-    still holds the range of a T30, and a least-squares line over it reads
-    1.634 s (1.633 s forward), 15.7 % under the 1.937 s (1.938 s) the record
-    reads without those sounds, or cut 0.1 s before the first of them. Only
-    the energy the octave holds of them, 42.64 dB under its start, withholds
-    that T30: the tail C the line adds lies 47.7 dB (47.8 dB) under it. The
-    analysis that read the record as one decay read none either, truncated at
-    42.86 dB (42.80 dB).
+    its last tenth raises the background the 1 kHz octave is read against.
+    Its line, drawn again through the slower part of the decay
+    (ISO 3382-1:2009, 5.3.3), meets that background past 3.6 s, and the curve
+    ``decay_curve`` gives up to there reads 1.937 s (1.938 s forward) over the
+    range of T30, as the record without the two sounds and the record cut
+    0.1 s before the first of them. The first slope met it at 1.18 s and read
+    1.634 s. T30 is withheld all the same: the octave holds the later sounds
+    42.11 dB under its start, less than 45 dB.
     """
     x, quiet = bent_decay_then_two_sounds(-39.0)
-    octave = ((900.0, 1100.0), 1)
     options: dict[str, Any] = {"decay_filtering": decay_filtering}
-    result, advisories = analysed(x, octave, **options)
+    result, advisories = analysed(x, OCTAVE_AT_1K, **options)
     assert said(advisories, r"The response sounds again 4\.591 s"), advisories
     assert math.isnan(result.t30[0])
     assert not result.t30_valid[0]
-    np.testing.assert_allclose(result.truncation_level[0], -42.64, atol=0.3)
+    np.testing.assert_allclose(result.truncation_level[0], -42.11, atol=0.05)
     assert result.t20_valid[0]
-    np.testing.assert_allclose(result.t20[0], t20, rtol=5e-3)
+    np.testing.assert_allclose(result.t20[0], t20, rtol=1e-3)
 
     curve = room.decay_curve(x, FS, band=1000.0, fraction=1, **options)
     times, levels = np.asarray(curve.times), np.asarray(curve.levels)
-    assert times[-1] < 1.3
+    np.testing.assert_allclose(times[-1], 3.68, atol=0.05)
     first, last = (int(np.argmax(levels <= level)) for level in (-5.0, -35.0))
     line = np.polyfit(times[first : last + 1], levels[first : last + 1], 1)
-    withheld = -60.0 / float(line[0])
-    np.testing.assert_allclose(withheld, held, rtol=0.01)
+    np.testing.assert_allclose(-60.0 / float(line[0]), t30, rtol=1e-3)
 
-    cut, silent = analysed(x[: PRE + round(4.5 * FS)], octave, **options)
+    cut, silent = analysed(x[: PRE + round(4.5 * FS)], OCTAVE_AT_1K, **options)
     assert not silent, silent
     assert cut.t30_valid[0]
-    np.testing.assert_allclose(cut.t30[0], t30, rtol=5e-3)
-    assert withheld < 0.87 * cut.t30[0]
-    without, _ = analysed(quiet, octave, **options)
+    np.testing.assert_allclose(cut.t30[0], t30, rtol=1e-3)
+    without, _ = analysed(quiet, OCTAVE_AT_1K, **options)
     np.testing.assert_allclose(cut.t30[0], without.t30[0], rtol=2e-3)
 
 
@@ -3352,7 +3365,7 @@ def test_later_sounds_45_db_down_leave_the_t30_of_a_decay_of_two_slopes() -> Non
 
     The 1 kHz octave holds them 45.11 dB under its start, clear of the range
     of T30, and meets its background where its slower part has been read:
-    1.933 s, flagged valid, within 0.3 % of the record without them.
+    1.937 s, flagged valid, within 0.1 % of the record without them.
     """
     x, quiet = bent_decay_then_two_sounds(-42.0)
     octave = ((900.0, 1100.0), 1)
@@ -3361,11 +3374,11 @@ def test_later_sounds_45_db_down_leave_the_t30_of_a_decay_of_two_slopes() -> Non
     assert result.t30_valid[0]
     np.testing.assert_allclose(result.truncation_level[0], -45.11, atol=0.05)
     without, _ = analysed(quiet, octave)
-    np.testing.assert_allclose(result.t30[0], without.t30[0], rtol=3e-3)
+    np.testing.assert_allclose(result.t30[0], without.t30[0], rtol=1e-3)
 
 
 @pytest.mark.parametrize(
-    ("decay_filtering", "t30"), [("time_reversed", 1.9334), ("forward", 1.9331)]
+    ("decay_filtering", "t30"), [("time_reversed", 1.93737), ("forward", 1.93818)]
 )
 def test_one_sound_45_db_down_in_the_last_tenth_leaves_the_t30_of_two_slopes(
     decay_filtering: str, t30: float
@@ -3374,9 +3387,10 @@ def test_one_sound_45_db_down_in_the_last_tenth_leaves_the_t30_of_two_slopes(
 
     The sound holds 45 dB of the energy of the 1 kHz octave, all of it in
     the last tenth the background is read from. The octave reads T30
-    1.933 s, flagged valid, within 0.3 % of the record without it; the
-    analysis that took the mean of that tenth for a background over the
-    whole record read 1.709 s, flagged valid as well.
+    1.937 s, flagged valid, within 0.1 % of the record without it. With the
+    line of its first slope alone it read 1.933 s, and the analysis that took
+    the mean of that tenth for a background over the whole record read
+    1.709 s, flagged valid as well.
     """
     options: dict[str, Any] = {"decay_filtering": decay_filtering}
     x, quiet = bent_decay_then_two_sounds(-45.0, sounds_at=(5.6,))
@@ -3385,19 +3399,21 @@ def test_one_sound_45_db_down_in_the_last_tenth_leaves_the_t30_of_two_slopes(
     without, _ = analysed(quiet, octave, **options)
     assert result.t30_valid[0]
     np.testing.assert_allclose(result.t30[0], t30, rtol=1e-3)
-    np.testing.assert_allclose(result.t30[0], without.t30[0], rtol=3e-3)
+    np.testing.assert_allclose(result.t30[0], without.t30[0], rtol=1e-3)
 
 
-@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
-def test_steady_noise_48_db_down_reads_the_t30_of_two_slopes_within_5_percent(
-    decay_filtering: str,
+@pytest.mark.parametrize(
+    ("decay_filtering", "t30"), [("time_reversed", 1.9241), ("forward", 1.9306)]
+)
+def test_steady_noise_48_db_down_reads_the_t30_of_two_slopes_within_1_percent(
+    decay_filtering: str, t30: float
 ) -> None:
     """The decay of two slopes over a steady noise, as strong as one sound 48 dB down.
 
     ISO 3382-1:2009, 5.3.3 bounds the underestimation a background leaves
-    at 5 %. The octave reads T30 1.862 s (1.863 s forward), flagged valid,
-    3.9 % under the record without the noise, as the analysis before the
-    later floor read it.
+    at 5 %. The octave reads T30 1.924 s (1.931 s forward), flagged valid,
+    0.7 % (0.4 %) under the record without the noise; truncated where its
+    first slope meets the noise it read 1.862 s (1.863 s), 3.9 % under.
     """
     options: dict[str, Any] = {"decay_filtering": decay_filtering}
     _, quiet = bent_decay_then_two_sounds(-48.0)
@@ -3405,8 +3421,669 @@ def test_steady_noise_48_db_down_reads_the_t30_of_two_slopes_within_5_percent(
     result, _ = analysed(bent_decay_over_steady_noise(-48.0), octave, **options)
     without, _ = analysed(quiet, octave, **options)
     assert result.t30_valid[0]
-    np.testing.assert_allclose(result.t30[0], 1.8621, rtol=2e-3)
+    np.testing.assert_allclose(result.t30[0], t30, rtol=1e-3)
+    assert abs(result.t30[0] / without.t30[0] - 1.0) < 0.01
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+@pytest.mark.parametrize(
+    ("draw", "bend_db", "slower", "later_db", "off"),
+    [
+        (10, -25.0, 4.0, -42.0, 0.15),
+        (1, -25.0, 4.0, -42.0, 0.18),
+        (0, -30.0, 6.0, -39.0, 0.45),
+    ],
+    ids=["draw-10", "draw-1", "six-times-as-slow"],
+)
+def test_one_sound_in_the_last_tenth_leaves_the_t30_of_other_decays_of_two_slopes(
+    draw: int,
+    bend_db: float,
+    slower: float,
+    later_db: float,
+    off: float,
+    decay_filtering: str,
+) -> None:
+    """Other draws of the noise, and a slower part six times as slow.
+
+    On draw 1 lines drawn one between the t0 and the t1 of another alternate
+    without end, 1.6 dB apart, and from the third line on a line is drawn
+    between the means of the t0 and of the t1 of the last two. On the last
+    record, and on draw 10, the first line drawn is that of all the band
+    holds over the noise, the stretch between t0 and t1 of the first slope
+    holding little more than the bend. Read to where that slope meets the
+    noise, the T30 of these records was 16 %, 19 % and 45 % under that of the
+    record without the sound, flagged valid.
+
+    :param off: How far under it the T30 was, at least.
+    """
+    options: dict[str, Any] = {"decay_filtering": decay_filtering}
+    x, quiet = bent_decay_then_two_sounds(
+        later_db, sounds_at=(5.6,), draw=draw, bend_db=bend_db, slower=slower
+    )
+    result, _ = analysed(x, OCTAVE_AT_1K, **options)
+    without, _ = analysed(quiet, OCTAVE_AT_1K, **options)
+    assert result.t30_valid[0]
+    np.testing.assert_allclose(result.t30[0], without.t30[0], rtol=1e-3)
+    first_slope = truncated_on_its_first_slope(x, **options)
+    assert first_slope.t30_valid[0]
+    assert first_slope.t30[0] < (1.0 - off) * without.t30[0]
+
+
+def truncated_on_its_first_slope(
+    x: np.ndarray, **options: Any
+) -> room.RoomAcousticsResult:
+    """The 1 kHz octave read to where its line from 5 dB down meets the noise."""
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(_decay, "_representative_line", lambda line, *_, **__: line)
+        return analysed(x, OCTAVE_AT_1K, **options)[0]
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_a_decay_of_two_slopes_too_near_its_noise_reads_no_t30(
+    decay_filtering: str,
+) -> None:
+    """Read to its own t1, a band shows how little of its decay is over the noise.
+
+    Steady noise as strong as one sound 39 dB down leaves the 1 kHz octave
+    42 dB of decay over the tail it is compensated with, less than T30 asks:
+    none is read. The line of the first slope put that tail 46.5 dB down, and
+    read 1.60 s (1.58 s forward), flagged valid, for the 2.05 s of the record
+    without the noise.
+    """
+    options: dict[str, Any] = {"decay_filtering": decay_filtering}
+    x = bent_decay_over_steady_noise(-39.0, draw=2)
+    result, _ = analysed(x, OCTAVE_AT_1K, **options)
+    assert not result.t30_valid[0]
+    np.testing.assert_allclose(result.truncation_level[0], -41.85, atol=0.1)
+    assert result.t20_valid[0]
+    first_slope = truncated_on_its_first_slope(x, **options)
+    assert first_slope.t30_valid[0]
+    assert first_slope.t30[0] < 1.61
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_a_record_of_3_s_of_a_decay_of_two_slopes_reads_its_t30(
+    decay_filtering: str,
+) -> None:
+    """The slower part falls 10 dB under the noise before the last tenth begins.
+
+    The record over steady noise as strong as one sound 45 dB down, cut 3 s
+    after its direct sound: T30 1.903 s (1.904 s forward), within 1.8 % of the
+    record without the noise, where the line of the first slope gave 1.777 s
+    (1.778 s), 8.3 % under.
+    """
+    options: dict[str, Any] = {"decay_filtering": decay_filtering}
+    x = bent_decay_over_steady_noise(-45.0)[: PRE + round(3.0 * FS)]
+    _, quiet = bent_decay_then_two_sounds(-45.0)
+    result, _ = analysed(x, OCTAVE_AT_1K, **options)
+    without, _ = analysed(quiet, OCTAVE_AT_1K, **options)
+    assert result.t30_valid[0]
+    assert abs(result.t30[0] / without.t30[0] - 1.0) < 0.02
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Known limit. ISO 3382-1:2009, 4.2.2.3 asks the record to hold the "
+        "final background level following the decay. Where it ends before the "
+        "slower part of a decay of two slopes is 10 dB under the noise, or "
+        "soon after, the record does not show that part meeting the noise, and "
+        "the line of the first slope gives t1. Cut 1.6 s, 2.0 s and 2.5 s after "
+        "its direct sound, the record over steady noise as strong as one sound "
+        "45 dB down reads T30 1.442 s, 1.638 s and 1.747 s (1.441 s, 1.648 s and "
+        "1.752 s forward), flagged valid, 25.6 %, 15.5 % and 9.8 % under the "
+        "1.937 s of the record without the noise. Cut at 3 s it reads 1.903 s."
+    ),
+)
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+@pytest.mark.parametrize("seconds", [1.6, 2.0, 2.5])
+def test_a_record_that_ends_with_its_slower_part_near_the_noise_reads_its_t30(
+    seconds: float, decay_filtering: str
+) -> None:
+    options: dict[str, Any] = {"decay_filtering": decay_filtering}
+    x = bent_decay_over_steady_noise(-45.0)[: PRE + round(seconds * FS)]
+    _, quiet = bent_decay_then_two_sounds(-45.0)
+    result, _ = analysed(x, OCTAVE_AT_1K, **options)
+    without, _ = analysed(quiet, OCTAVE_AT_1K, **options)
+    assert not result.t30_valid[0] or (abs(result.t30[0] / without.t30[0] - 1.0) < 0.05)
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Known limit. A slower part that holds, near the noise, less than "
+        "twice what the line of the first slope holds there is not told from "
+        "the scatter of a decay of one slope. With the slower part from 30 dB "
+        "down at four times the first decay time, 11 of 96 records (10 forward) "
+        "over noise or a sound 39 dB to 48 dB down read a valid T30 6 % to 15 % "
+        "short. Draw 1 over steady noise as strong as a sound 39 dB down reads "
+        "1.098 s (1.097 s) for 1.219 s, and draw 9 with one sound 39 dB down "
+        "1.068 s for 1.237 s (1.236 s)."
+    ),
+)
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+@pytest.mark.parametrize(("draw", "noise"), [(1, "steady"), (9, "sound")])
+def test_a_slower_part_that_stands_little_over_the_noise_reads_its_t30(
+    draw: int, noise: str, decay_filtering: str
+) -> None:
+    options: dict[str, Any] = {"decay_filtering": decay_filtering}
+    x, quiet = bent_decay_then_two_sounds(
+        -39.0, sounds_at=(5.6,), draw=draw, bend_db=-30.0
+    )
+    if noise == "steady":
+        x = bent_decay_over_steady_noise(-39.0, draw=draw, bend_db=-30.0)
+    result, _ = analysed(x, OCTAVE_AT_1K, **options)
+    without, _ = analysed(quiet, OCTAVE_AT_1K, **options)
+    assert not result.t30_valid[0] or (abs(result.t30[0] / without.t30[0] - 1.0) < 0.05)
+
+
+@pytest.mark.parametrize(
+    ("later_db", "whole", "level", "limited"),
+    [
+        (-42.0, 1.8890, -45.51, {-40.0: 1.7659, -36.0: 1.6297}),
+        (-45.0, 1.9040, -48.68, {-40.0: 1.8163, -36.0: 1.7136}),
+    ],
+    ids=["steady-noise-42-db", "steady-noise-45-db"],
+)
+def test_an_integration_limit_under_the_noise_is_not_reached_on_two_slopes(
+    later_db: float, whole: float, level: float, limited: dict[float, float]
+) -> None:
+    """The limit is counted down the line the band is cut with.
+
+    A limit the band reaches only under its noise leaves the truncation to
+    the noise, as on a decay of one slope. Counted down the line of the first
+    slope, a limit of -45 dB is met at 1.2 s, before the slower part has been
+    read: the integral stopped there with no tail, and T30 read 1.681 s,
+    flagged valid with no level to keep clear of. A limit the band reaches
+    over its noise stops the integral, and nothing is added.
+    """
+    x = bent_decay_over_steady_noise(later_db)
+    for limit in (None, -45.0, -50.0, -60.0, -70.0):
+        result = room.decay_time(
+            x,
+            FS,
+            (900.0, 1100.0),
+            evaluation_range=(-5.0, -35.0),
+            integration_limit=limit,
+        )
+        np.testing.assert_allclose(result.times[0], whole, rtol=1e-3)
+        np.testing.assert_allclose(result.truncation_level[0], level, atol=0.1)
+    for limit, stopped in limited.items():
+        result = room.decay_time(
+            x,
+            FS,
+            (900.0, 1100.0),
+            evaluation_range=(-5.0, -35.0),
+            integration_limit=limit,
+        )
+        np.testing.assert_allclose(result.times[0], stopped, rtol=1e-3)
+        assert np.isneginf(result.truncation_level[0])
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_a_decay_of_two_slopes_can_lose_the_flags_its_first_slope_gave_it(
+    decay_filtering: str,
+) -> None:
+    """A band read to its own t1 can start its decay under the 35 dB of 5.3.2.
+
+    A decay of T = 1 s and, from 25 dB down, of T = 8 s, its 1 kHz octave over
+    a noise that stands 33.6 dB under the start of the decay where the slower
+    part meets it. Read up to the t1 of the first slope the decay stood 39 dB
+    over that noise, and EDT 0.996 s and T20 1.95 s were flagged valid; with
+    no noise the octave reads 1.004 s and 3.49 s. The EDT of 1.005 s is given
+    without its flag, and no T20 is read. Over a noise 3 dB weaker the flags
+    are those of ISO 3382-1:2009, 5.3.2 again and T20 reads 3.44 s, where it
+    read 2.65 s.
+    """
+    options: dict[str, Any] = {"decay_filtering": decay_filtering}
+    noisier, _ = analysed(
+        bent_decay_over_steady_noise(-33.0, slower=8.0), OCTAVE_AT_1K, **options
+    )
+    assert noisier.decay_range is not None
+    assert noisier.decay_range[0] == pytest.approx(33.6, abs=0.1)
+    np.testing.assert_allclose(noisier.edt[0], 1.005, rtol=1e-3)
+    assert not noisier.edt_valid[0]
+    assert np.isnan(noisier.t20[0])
+    weaker, _ = analysed(
+        bent_decay_over_steady_noise(-36.0, slower=8.0), OCTAVE_AT_1K, **options
+    )
+    assert weaker.edt_valid[0]
+    assert weaker.t20_valid[0]
+    np.testing.assert_allclose(weaker.t20[0], 3.4385, rtol=1e-3)
+    np.testing.assert_allclose(weaker.t20[0], 3.489, rtol=0.05)
+
+
+def bent_decay_then_a_sound_over_noise(
+    later_db: float,
+    sound_at: float,
+    noise_db: float,
+    *,
+    bend_db: float,
+    slower: float,
+) -> tuple[np.ndarray, np.ndarray]:
+    """:func:`bent_decay_over_steady_noise` and one burst of 50 ms, ``sound_at`` s on.
+
+    :return: The record, and the same record without the sound.
+    """
+    bent = {"bend_db": bend_db, "slower": slower}
+    noisy = bent_decay_over_steady_noise(noise_db, **bent)
+    sounding, quiet = bent_decay_then_two_sounds(later_db, (sound_at,), **bent)
+    return noisy + (sounding - quiet), noisy
+
+
+@pytest.mark.parametrize(
+    ("decay_filtering", "t20", "t30", "level"),
+    [
+        ("time_reversed", 1.9207, 2.5385, -49.0),
+        ("forward", 1.9195, 2.5407, -49.0),
+    ],
+)
+def test_a_later_sound_under_the_line_is_not_drawn_as_the_slower_part(
+    decay_filtering: str, t20: float, t30: float, level: float
+) -> None:
+    """The line drawn again is given up where the band holds more than it does.
+
+    A burst 2 s after the direct sound, before the 2 kHz octave of a decay of
+    two slopes has met its noise, lifts the band over any line through its
+    slower part. A line drawn through it meets the noise 2.2 dB higher, and
+    read up to there T30 was 3.111 s, flagged valid, against 2.387 s for the
+    record without the burst; the line drawn again holds 2.98 times less than
+    the band where the two meet the noise, so the band is read up to the t1
+    of the line it came with, at 2.539 s.
+    """
+    x, without = bent_decay_then_a_sound_over_noise(
+        -38.0, 2.0, -45.0, bend_db=-15.0, slower=3.0
+    )
+    octave_2k = ((1900.0, 2100.0), 1)
+    result, _ = analysed(x, octave_2k, decay_filtering=decay_filtering)
+    alone, _ = analysed(without, octave_2k, decay_filtering=decay_filtering)
+    np.testing.assert_allclose(result.t20[0], t20, rtol=1e-3)
+    np.testing.assert_allclose(result.t30[0], t30, rtol=1e-3)
+    np.testing.assert_allclose(result.truncation_level[0], level, atol=0.1)
+    np.testing.assert_allclose(alone.t30[0], 2.387, rtol=1e-3)
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_the_line_is_drawn_again_before_the_record_sounds_again(
+    decay_filtering: str,
+) -> None:
+    """A band read before a later sound reads what it reads without that sound.
+
+    The record sounds again 2 s after its direct sound. The line through the
+    slower part of its 500 Hz octave is drawn from what the band holds before
+    that sound, and T20 is the 1.272 s (1.278 s forward) of the record without
+    it; drawn through the sound as well, the band read 1.261 s (1.267 s).
+    """
+    x, without = bent_decay_then_a_sound_over_noise(
+        -38.0, 2.0, -42.0, bend_db=-20.0, slower=3.0
+    )
+    octave_500 = ((450.0, 550.0), 1)
+    result, advisories = analysed(x, octave_500, decay_filtering=decay_filtering)
+    alone, _ = analysed(without, octave_500, decay_filtering=decay_filtering)
+    assert any("sounds again" in text for text in advisories)
+    assert bool(result.t20_valid[0])
+    np.testing.assert_allclose(result.t20[0], alone.t20[0], rtol=1e-4)
+
+
+def bent_decay_over_a_noise_of_a_few_steps(*, zeros: float) -> np.ndarray:
+    """:func:`bent_decay` stored in steps of the size of its noise.
+
+    The noise has the power of :func:`bent_decay_over_steady_noise` at
+    -42 dB. For 88 % of the record it is two steps high, either sign, in the
+    share of the samples ``zeros`` leaves, and none in the others; after it,
+    white noise rounded to the step.
+    """
+    x = bent_decay()
+    rng = np.random.default_rng(5)
+    rms = math.sqrt(np.mean((bent_decay_over_steady_noise(-42.0) - x) ** 2))
+    step = rms / math.sqrt((1.0 - zeros) * 4.0)
+    held = rng.random(x.size) >= zeros
+    noise = np.where(held, 2.0 * rng.choice([-1.0, 1.0], x.size), 0.0)
+    dense = round(0.88 * x.size)
+    noise[dense:] = np.round(rng.standard_normal(x.size - dense) * rms / step)
+    return (np.round(x / step) + noise) * step
+
+
+@pytest.mark.parametrize(
+    ("decay_filtering", "t30"), [("time_reversed", 1.9223), ("forward", 1.9225)]
+)
+def test_a_later_t1_does_not_turn_a_noise_of_a_few_steps_into_silence(
+    decay_filtering: str, t30: float
+) -> None:
+    """Whether arrivals follow t1 is asked where the first line meets the noise.
+
+    A band is integrated whole, its noise in, where most of the samples after
+    the point it meets its noise at are exact zeros. Here 49 % of them are
+    from 1.18 s on, where the first slope meets the noise, and 52 % from
+    1.6 s on: asked from where the line drawn again meets it, the 1 kHz octave
+    read its noise as decay and no T30. The building lobby 2 of the ACE corpus
+    is such a record, and its 800 Hz one-third octave read T30 2.76 s for the
+    1.03 s and 1.20 s of its neighbours.
+    """
+    x = bent_decay_over_a_noise_of_a_few_steps(zeros=0.62)
+    after = [float(np.mean(x[PRE + round(at * FS) :] == 0.0)) for at in (1.18, 1.6)]
+    assert after[0] < 0.49 < 0.51 < after[1]
+    result, _ = analysed(x, OCTAVE_AT_1K, decay_filtering=decay_filtering)
+    assert float(result.t30[0]) == pytest.approx(t30, abs=0.0005)
+    assert bool(result.t30_valid[0])
+    assert np.isfinite(result.dynamic_range[0])
+
+
+def louder_before_its_last_tenth(
+    t60: float, shape: str
+) -> tuple[np.ndarray, np.ndarray]:
+    """A decay of one slope over a noise louder while it decays than where it ends.
+
+    At 16 kHz, noise 50 dB under the start of the decay in the last tenth of
+    the record and 6 dB louder before it: to a step at 85 % of the record, or
+    fading over 40 % to 95 % of it.
+
+    :return: The record, and the decay alone.
+    """
+    fs = 16000
+    n = int((max(3.0 * t60, 2.0) + 2.0) * fs)
+    pre = 800
+    t = np.arange(n - pre) / fs
+    clean = np.zeros(n)
+    clean[pre:] = np.random.default_rng(0).standard_normal(t.size)
+    clean[pre:] *= 10.0 ** (-3.0 * t / t60)
+    louder_db = np.zeros(n)
+    if shape == "step":
+        louder_db[: int(0.85 * n)] = 6.0
+    else:
+        louder_db += 6.0 * np.clip((0.95 * n - np.arange(n)) / (0.55 * n), 0.0, 1.0)
+    noise = np.random.default_rng(10000).standard_normal(n)
+    return clean + noise * 10.0 ** ((louder_db - 50.0) / 20.0), clean
+
+
+@pytest.mark.parametrize(
+    ("t60", "shape", "band", "decay_filtering", "name", "read", "clean", "before"),
+    [
+        (1.0, "step", 125.0, "time_reversed", "t30", 1.0637, 1.0422, 1.0637),
+        (1.0, "step", 125.0, "forward", "t30", 1.1468, 1.0415, 1.0708),
+        (1.0, "fade", 125.0, "time_reversed", "t30", math.nan, 1.0422, 1.0633),
+        (1.0, "fade", 125.0, "forward", "t30", 1.1463, 1.0415, 1.0705),
+        (0.5, "step", 500.0, "time_reversed", "t30", 0.5421, 0.5022, 0.5205),
+        (0.5, "step", 125.0, "time_reversed", "t20", 0.5800, 0.5187, 0.5532),
+        (0.5, "step", 125.0, "forward", "t20", 0.5770, 0.5210, 0.5701),
+    ],
+)
+def test_a_noise_louder_while_the_band_decays_can_pass_for_a_slower_part(
+    t60: float,
+    shape: str,
+    band: float,
+    decay_filtering: str,
+    name: str,
+    read: float,
+    clean: float,
+    before: float,
+) -> None:
+    """Declared: a level over the last tenth that falls as a slower part would.
+
+    5.3.3 takes the background as steady. Noise 6 dB louder while the band
+    decays than where the record ends leaves the band standing over the noise
+    read there, and where it wanders down to it, a line through what the band
+    holds can fall and settle as that of a slower part does. The decay times
+    below are then read 8 % to 12 % long, or withheld, where the line of the
+    one slope read them within 10 %. A louder noise, or one that fades for
+    longer, reads longer still
+    (:func:`test_a_noise_that_fades_for_seconds_is_read_as_a_slower_part`). A
+    level that stands does not pass for one: the line through all the band
+    holds over the noise must fall and meet it before the last tenth, and a
+    level that stands and then steps down is told from a slower part
+    (:func:`test_a_noise_that_steps_down_is_not_drawn_as_a_slower_part`).
+    """
+    x, alone = louder_before_its_last_tenth(t60, shape)
+    octaves = ((125.0, 4000.0), 1)
+    options: dict[str, Any] = {"fs": 16000, "decay_filtering": decay_filtering}
+    at = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0].index(band)
+    result, _ = analysed(x, octaves, **options)
+    without, _ = analysed(alone, octaves, **options)
+    np.testing.assert_allclose(getattr(result, name)[at], read, rtol=2e-3)
+    np.testing.assert_allclose(getattr(without, name)[at], clean, rtol=2e-3)
+    assert getattr(result, f"{name}_valid")[at] == (not math.isnan(read))
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(_decay, "_representative_line", lambda line, *_, **__: line)
+        one_slope, _ = analysed(x, octaves, **options)
+    np.testing.assert_allclose(getattr(one_slope, name)[at], before, rtol=2e-3)
+
+
+def decay_over_a_changing_noise(
+    t60: float, noise_db: np.ndarray, *, draw: int = 0
+) -> tuple[np.ndarray, np.ndarray]:
+    """A decay of one slope at 16 kHz over a noise of the level ``noise_db`` each sample.
+
+    :return: The record, and the decay alone.
+    """
+    fs, pre = 16000, 800
+    t = np.arange(noise_db.size - pre) / fs
+    clean = np.zeros(noise_db.size)
+    clean[pre:] = np.random.default_rng(draw).standard_normal(t.size)
+    clean[pre:] *= 10.0 ** (-3.0 * t / t60)
+    noise = np.random.default_rng(10000 + draw).standard_normal(noise_db.size)
+    return clean + noise * 10.0 ** (noise_db / 20.0), clean
+
+
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+@pytest.mark.parametrize(
+    ("draw", "t30", "clean", "drawn"),
+    [
+        (0, 1.6707, 1.6273, 1.804),
+        (1, 1.6504, 1.6127, 1.749),
+        (2, 1.6710, 1.6229, 1.788),
+        (3, 1.6452, 1.6017, 1.745),
+    ],
+)
+def test_a_noise_that_steps_down_is_not_drawn_as_a_slower_part(
+    draw: int, t30: float, clean: float, drawn: float, decay_filtering: str
+) -> None:
+    """A band that rests on a background that stops keeps the line of its decay.
+
+    A decay of T = 1.6 s over a noise 54 dB under its start, 7 dB louder until
+    2.45 s of a record of 9 s, as a machine that stops while the record runs.
+    The 4 kHz one-third octave rests on the louder noise from 1.5 s on and
+    falls to the other at once. A line from that level to the noise past the
+    step meets it at 2.7 s, and read up to there T30 was 9 % to 11 % long,
+    flagged valid; up to where the line of the decay meets the noise it is
+    within 5 % of the decay with no noise. The 8 kHz one-third octave of the
+    Ely Lady Chapel is such a band (``tests/room/test_rir_two_slopes.py``).
+
+    :param drawn: What the band reads with the line drawn through the level.
+    """
+    louder = np.arange(9 * 16000) < 2.45 * 16000
+    x, alone = decay_over_a_changing_noise(1.6, -54.0 + 7.0 * louder, draw=draw)
+    third = ((3900.0, 4100.0), 3)
+    options: dict[str, Any] = {"fs": 16000, "decay_filtering": decay_filtering}
+    result, _ = analysed(x, third, **options)
+    without, _ = analysed(alone, third, **options)
+    assert result.t30_valid[0]
+    np.testing.assert_allclose(result.t30[0], t30, rtol=1e-3)
+    np.testing.assert_allclose(without.t30[0], clean, rtol=1e-3)
     assert abs(result.t30[0] / without.t30[0] - 1.0) < 0.05
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(_decay, "_stops_as_a_level", lambda *_: False)
+        through_the_level, _ = analysed(x, third, **options)
+    assert through_the_level.t30_valid[0]
+    np.testing.assert_allclose(through_the_level.t30[0], drawn, rtol=2e-3)
+
+
+@pytest.mark.parametrize(
+    ("draw", "band", "decay_filtering", "read", "clean", "before"),
+    [
+        (0, 4000.0, "time_reversed", 0.6705, 0.4904, 0.5147),
+        (0, 4000.0, "forward", 0.6703, 0.4905, 0.5147),
+        (2, 250.0, "time_reversed", 1.0909, 0.5033, 0.5712),
+        (2, 250.0, "forward", 1.0727, 0.5067, 0.5710),
+    ],
+)
+def test_a_noise_that_fades_for_seconds_is_read_as_a_slower_part(
+    draw: int,
+    band: float,
+    decay_filtering: str,
+    read: float,
+    clean: float,
+    before: float,
+) -> None:
+    """Declared: a noise that falls steadily in decibels is a slower part to the record.
+
+    A decay of T = 0.5 s over a noise 60 dB under its start, 10 dB louder at
+    first and fading from 0.6 s to 3.6 s of a record of 6 s. The noise falls
+    3.3 dB a second, along a line that meets the background before the last
+    tenth, as the slower part of two coupled rooms does, and T30 is flagged
+    valid 37 % long at 4 kHz and at twice its value at 250 Hz, where the line
+    of the one slope read it 5 % and 13 % long. Only a record of the
+    background alone tells the two apart.
+    """
+    fading = np.clip((3.6 - np.arange(6 * 16000) / 16000) / 3.0, 0.0, 1.0)
+    x, alone = decay_over_a_changing_noise(0.5, -60.0 + 10.0 * fading, draw=draw)
+    octaves = ((125.0, 4000.0), 1)
+    options: dict[str, Any] = {"fs": 16000, "decay_filtering": decay_filtering}
+    at = [125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0].index(band)
+    result, _ = analysed(x, octaves, **options)
+    without, _ = analysed(alone, octaves, **options)
+    assert result.t30_valid[at]
+    np.testing.assert_allclose(result.t30[at], read, rtol=2e-3)
+    np.testing.assert_allclose(without.t30[at], clean, rtol=2e-3)
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(_decay, "_representative_line", lambda line, *_, **__: line)
+        one_slope, _ = analysed(x, octaves, **options)
+    assert one_slope.t30_valid[at]
+    np.testing.assert_allclose(one_slope.t30[at], before, rtol=2e-3)
+
+
+def smoothed_decay(
+    *parts: tuple[float, float], noise_db: float, seconds: float = 6.0
+) -> np.ndarray:
+    """Smoothed windows of a decay with no scatter: ``parts`` as (level in dB, T in s)."""
+    t = np.arange(round(seconds * 1000)) / 1000.0
+    power = np.full(t.size, 10.0 ** (noise_db / 10.0))
+    for level_db, t60 in parts:
+        power += 10.0 ** ((level_db - 60.0 * t / t60) / 10.0)
+    return power
+
+
+def drawn_again(
+    line: tuple[float, float], smoothed: np.ndarray, noise_db: float
+) -> tuple[float, float]:
+    """:func:`_decay._representative_line` at 1 kHz with windows of 1 ms."""
+    return _decay._representative_line(
+        line,
+        smoothed,
+        1,
+        1000.0,
+        10.0 ** (noise_db / 10.0),
+        usable=smoothed.size,
+        tail=smoothed.size // 10,
+    )
+
+
+def test_the_line_of_a_decay_of_two_slopes_is_drawn_through_its_slower_part() -> None:
+    """From 5 dB down at T = 1 s, and from 25 dB down at T = 4 s, over noise 45 dB down.
+
+    The slower part, alone, meets the noise at (45 - 25) 4/60 = 1.333 s and
+    falls 15 dB a second. The line of the first slope meets it at 0.75 s.
+    """
+    smoothed = smoothed_decay((0.0, 1.0), (-25.0, 4.0), noise_db=-45.0)
+    slope, intercept = drawn_again((-60.0, 0.0), smoothed, -45.0)
+    assert (-45.0 - intercept) / slope == pytest.approx(4.0 / 3.0, rel=0.02)
+    assert slope == pytest.approx(-15.0, rel=0.08)
+
+
+@pytest.mark.parametrize(
+    ("parts", "seconds"),
+    [
+        pytest.param([(0.0, 1.0)], 6.0, id="one-slope"),
+        pytest.param([(0.0, 1.0), (-42.0, math.inf)], 6.0, id="level-that-stands"),
+        pytest.param([(0.0, 1.0), (-25.0, 4.0)], 1.4, id="ends-near-the-noise"),
+        pytest.param([(0.0, 1.0), (-25.0, 4.0)], 0.8, id="ends-over-the-noise"),
+    ],
+)
+def test_the_line_of_the_first_slope_is_kept_as_it_came(
+    parts: list[tuple[float, float]], seconds: float
+) -> None:
+    """The same object where the band shows no slower part meeting the noise.
+
+    A decay of one slope holds what its line holds. A level that stands 3 dB
+    over the noise has no line that falls. A record cut before the slower
+    part is 10 dB under the noise, at 2 s, does not show it there.
+    """
+    smoothed = smoothed_decay(*parts, noise_db=-45.0, seconds=seconds)
+    line = (-60.0, 0.0)
+    assert drawn_again(line, smoothed, -45.0) is line
+
+
+def level_that_stops(
+    *, over_db: float, stops_at: float, falls: float = 0.0
+) -> np.ndarray:
+    """Smoothed windows of a band that rests over a noise 45 dB down, then meets it.
+
+    From the start of a record of 6 s, ``over_db`` over the noise and falling
+    ``falls`` dB a second, to a step at ``stops_at`` s. Ripples of 0.5 dB, up
+    and down in turn, keep it from fitting either of the two models exactly.
+    """
+    t = np.arange(6000) / 1000.0
+    levels = np.where(t < stops_at, -45.0 + over_db - falls * t, -45.0)
+    ripple = np.where(np.arange(t.size) // 25 % 2 == 0, 0.5, -0.5)
+    return np.asarray(10.0 ** ((levels + ripple) / 10.0))
+
+
+@pytest.mark.parametrize(
+    ("built", "stops"),
+    [
+        pytest.param({"over_db": 7.0, "stops_at": 1.6}, True, id="level-that-stops"),
+        pytest.param({"over_db": 5.5, "stops_at": 1.6}, True, id="over-5-db"),
+        pytest.param({"over_db": 4.5, "stops_at": 1.6}, False, id="under-5-db"),
+        pytest.param(
+            {"over_db": 9.0, "stops_at": 1.6, "falls": 3.0}, True, id="falls-a-little"
+        ),
+        pytest.param(
+            {"over_db": 14.0, "stops_at": 1.6, "falls": 6.0}, False, id="falls-as-half"
+        ),
+        pytest.param({"over_db": 7.0, "stops_at": 0.84}, False, id="stops-at-once"),
+    ],
+)
+def test_a_level_that_stops_is_told_from_the_slower_part_of_a_decay(
+    built: dict[str, float],
+    *,
+    stops: bool,
+) -> None:
+    """Two levels with a step, against a line of 12 dB a second over the noise.
+
+    The line of the first slope meets the noise at 0.75 s and the one drawn
+    again at 1.75 s, and the band is compared from the first to 2.58 s, where
+    the second is 10 dB under the noise. A level that stands there and drops
+    by more than 5 dB is a background that stops. One that drops by less, or
+    falls at half the rate of the line, or shows only the end of the level,
+    is not told from a slower part.
+    """
+    smoothed = level_that_stops(**built)
+    first, again = (-60.0, 0.0), (-12.0, -24.0)
+    noise = 10.0**-4.5
+    assert _decay._stops_as_a_level(first, again, smoothed, 1, 1000.0, noise) is stops
+
+
+def test_a_slower_part_is_not_a_level_that_stops() -> None:
+    """The slower part of a decay of two slopes, met by its own line.
+
+    Nor is one that stands 8 dB over the noise for its first half second and
+    then follows its line down: a step fits it no better than the line does.
+    """
+    first, again = (-60.0, 0.0), (-12.0, -24.0)
+    noise = 10.0**-4.5
+    smoothed = smoothed_decay((0.0, 1.0), (-24.0, 5.0), noise_db=-45.0)
+    assert not _decay._stops_as_a_level(first, again, smoothed, 1, 1000.0, noise)
+    slow = smoothed_decay((-24.0, 5.0), noise_db=-45.0)
+    slow[:1250] = 10.0**-3.7
+    assert not _decay._stops_as_a_level(first, again, slow, 1, 1000.0, noise)
+
+
+def test_six_smoothing_windows_do_not_tell_a_level_that_stops() -> None:
+    """Over windows of 0.3 s the stretch compared holds six, too few to tell."""
+    stopping = level_that_stops(over_db=7.0, stops_at=1.9)
+    first, again = (-60.0, 0.0), (-12.0, -24.0)
+    noise = 10.0**-4.5
+    assert _decay._stops_as_a_level(first, again, stopping, 1, 1000.0, noise)
+    assert not _decay._stops_as_a_level(first, again, stopping, 300, 1000.0, noise)
 
 
 def band_sounds_before_its_background(rise_db: float | None) -> np.ndarray:

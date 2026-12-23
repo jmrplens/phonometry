@@ -23,7 +23,11 @@ added as the constant C of Equation (3), computed from the rate of the last
 10 dB above the noise, as the paragraph after that equation recommends. The
 noise power is also subtracted from the samples before that point. 5.3.3 does
 not prescribe the subtraction; Clause 6 admits it ("Other algorithms that
-provide similar results may be used").
+provide similar results may be used"). The line is asked to be drawn "through
+a representative part of the squared impulse response": where the band holds
+more than twice what its line does where the two meet the noise, as on a
+decay of two slopes, the line is drawn again through the slower part
+(:func:`_representative_line`).
 
 **A constant offset of the background**, the DC a microphone or an
 interface adds, is a step where a reversed filter starts: the filter starts
@@ -259,6 +263,39 @@ _MIN_LATE_RATE_S = 0.010
 #: decay line; outside it the line's own rate stands.
 _LATE_RATE_BOUNDS = (0.5, 2.0)
 
+#: A 5.3.3 line is no representative part of the response where it meets the
+#: noise when the band holds, from t0 to where the line has fallen 10 dB under
+#: the noise, more than this many times the energy the line holds there. A
+#: straight decay over a steady noise holds as much as its line.
+_OVER_ITS_LINE = 2.0
+
+#: A line drawn again has settled when it lies within this many decibels of
+#: the line it was drawn from, at its own t1 and at its own t0: a tenth of the
+#: 10 dB between them.
+_SETTLED_WITHIN_DB = 1.0
+
+#: A band whose noise steps down is told from a slower part by three measures
+#: of what it holds from the t1 of its first line on, taken together
+#: (:func:`_stops_as_a_level`): two levels leave less than this share of the
+#: squared level the line drawn again leaves,
+_STEP_OVER_LINE = 0.6
+
+#: the second lies more than this many decibels under the first,
+_STEP_DB = 5.0
+
+#: and up to it the band falls at less than this share of the rate of the line.
+_LEVEL_FALL_OVER_LINE = 0.4
+
+#: Cells the two are held against the band on, at most and at least, and the
+#: cells the fall up to the step is read from, at least.
+_STEP_CELLS = 64
+_MIN_STEP_CELLS = 8
+_MIN_LEVEL_CELLS = 4
+
+#: Lines drawn at most from one 5.3.3 line: the first, and the five
+#: iterations Lundeby et al. (1995) allow.
+_MAX_LINES_DRAWN = 6
+
 #: A record is stored on a grid when its smallest non-zero magnitude, the
 #: step, lies at least 40 dB under its largest and every non-zero sample is a
 #: whole number of steps to within this many steps, as an int16, 24-bit, 12-bit
@@ -431,6 +468,11 @@ class Integration:
         ``noise``, except in a band whose line was drawn down to a stop short
         of the record with no noise to keep clear of (:func:`integrate`);
         zero otherwise.
+    :ivar first_crossing: The sample at which the line fitted from 5 dB under the
+        maximum of the band meets its noise, counted as ``stop`` is, where the
+        band is cut with a line drawn again after it
+        (:func:`_representative_line`); ``None`` everywhere else, where
+        ``stop`` is that sample.
     """
 
     energy: NDArray[np.float64]
@@ -453,6 +495,7 @@ class Integration:
     floor_noise: float = 0.0
     meeting: int | None = None
     last_tenth: float = 0.0
+    first_crossing: int | None = None
 
     def with_floor_of(self, held: Integration) -> Self:
         """This integral with nothing taken off, holding the floor of ``held``.
@@ -1315,7 +1358,8 @@ def _background_after_decay(
     background in the last tenth. The background is then read again where
     the decay has died away under the level it was read at: on the tenth
     that starts where the 5.3.3 line through the decay
-    (:func:`_decay_line`) has fallen
+    (:func:`_decay_line`), through its slower part where it has two
+    (:func:`_representative_line`), has fallen
     :data:`~phonometry.room._shared.TRUST_MARGIN_DB` under it, where the
     decay holds a tenth of that level. The line is drawn again to the new
     level, and so on while the tenth read holds less than the level before
@@ -1348,7 +1392,9 @@ def _background_after_decay(
         line = _decay_line(smoothed, window, fs, level, after=after)
         if line is None:
             break
-        slope, intercept = line
+        slope, intercept = _representative_line(
+            line, smoothed, window, fs, level, usable=segment.size, tail=tail
+        )
         clear = math.ceil((_level_db(level) - TRUST_MARGIN_DB - intercept) / slope * fs)
         if clear < 0 or clear + tail > segment.size:
             break
@@ -1547,13 +1593,127 @@ def _under_its_background(
     return 0, 0
 
 
-def _late_slope(
+def _last_fall(
+    line: tuple[float, float],
+    window: int,
+    fs: float,
+    noise: float,
+    size: int,
+    *,
+    under: float = 0.0,
+) -> tuple[int, int]:
+    """Smoothed windows from t0 of a line to where it has fallen ``under`` dB under the noise.
+
+    t0 is where the line stands 10 dB over the noise (5.3.3). The last index
+    comes before the first where the stretch holds no window.
+    """
+    slope, intercept = line
+    crossing_time = (_level_db(noise) - intercept) / slope
+    first = max(
+        math.ceil((crossing_time + _LATE_RATE_SPAN_DB / slope) * fs - 0.5 * window), 0
+    )
+    last = min(
+        math.floor((crossing_time - under / slope) * fs - 0.5 * window), size - 1
+    )
+    return first, last
+
+
+def _line_before_noise(
+    line: tuple[float, float],
     smoothed: NDArray[np.float64],
     window: int,
     fs: float,
     noise: float,
-    slope: float,
-    crossing_time: float,
+) -> tuple[float, float] | None:
+    """Line through the response less the noise between t0 and t1 of a line (5.3.3).
+
+    ``None`` where that stretch holds too few windows over the noise or does
+    not decay.
+    """
+    first, last = _last_fall(line, window, fs, noise, smoothed.size)
+    return _line_over_noise(smoothed, first, last, window, fs, noise)
+
+
+def _line_down_to_noise(
+    line: tuple[float, float],
+    smoothed: NDArray[np.float64],
+    window: int,
+    fs: float,
+    noise: float,
+) -> tuple[float, float] | None:
+    """Line through the response less the noise from t0 of a line to where the band meets the noise.
+
+    From t0 of ``line`` to the first smoothed window at or after its t1 that
+    holds no more than the noise, or to the last window where none does:
+    all the band holds over the noise after t0, where the stretch from t0
+    to t1 of a line that follows the first slope of a decay of two holds
+    the bend alone. ``None`` as :func:`_line_before_noise`.
+    """
+    first, last = _last_fall(line, window, fs, noise, smoothed.size)
+    if last < first:
+        return None
+    met = np.flatnonzero(smoothed[last:] <= noise)
+    end = last + int(met[0]) if met.size else smoothed.size - 1
+    return _line_over_noise(smoothed, first, end, window, fs, noise)
+
+
+def _line_over_noise(
+    smoothed: NDArray[np.float64],
+    first: int,
+    last: int,
+    window: int,
+    fs: float,
+    noise: float,
+) -> tuple[float, float] | None:
+    """Least-squares line through 10 lg of the smoothed band less the noise, ``first`` to ``last``.
+
+    ``None`` where the stretch holds too few windows over the noise or does
+    not decay.
+    """
+    if last < first:
+        return None
+    excess = smoothed[first : last + 1] - noise
+    above = np.flatnonzero(excess > 0.0)
+    if above.size < max(_MIN_LATE_RATE_POINTS, int(_MIN_LATE_RATE_S * fs)):
+        return None
+    times = np.asarray((above + first + 0.5 * window) / fs, dtype=np.float64)
+    late, intercept, _ = _line(times, 10.0 * np.log10(excess[above]))
+    if math.isnan(late) or late >= NO_DECAY_SLOPE_DB_PER_S:
+        return None
+    return late, intercept
+
+
+def _meets_noise(line: tuple[float, float], noise_db: float) -> float:
+    """Seconds from the start of the integration to t1, where a line meets the noise."""
+    return (noise_db - line[1]) / line[0]
+
+
+def _line_between(
+    one: tuple[float, float], other: tuple[float, float], noise_db: float
+) -> tuple[float, float]:
+    """The line whose t0 and t1 are the means of those of two lines (5.3.3).
+
+    t1 is where a line meets the noise and t0 where it stands 10 dB over it.
+    """
+    meets_one = (noise_db - one[1]) / one[0]
+    meets_other = (noise_db - other[1]) / other[0]
+    meets = 0.5 * (meets_other + meets_one)
+    start = 0.5 * (
+        meets_other
+        + _LATE_RATE_SPAN_DB / other[0]
+        + meets_one
+        + _LATE_RATE_SPAN_DB / one[0]
+    )
+    rate = -_LATE_RATE_SPAN_DB / (meets - start)
+    return rate, noise_db - rate * meets
+
+
+def _late_slope(
+    line: tuple[float, float],
+    smoothed: NDArray[np.float64],
+    window: int,
+    fs: float,
+    noise: float,
 ) -> float:
     """Rate of the last 10 dB above the noise, or the line's own (5.3.3).
 
@@ -1563,22 +1723,233 @@ def _late_slope(
     noise, and taken only when it has enough points and stays within a factor
     of two of the line's.
     """
-    first = max(
-        math.ceil((crossing_time + _LATE_RATE_SPAN_DB / slope) * fs - 0.5 * window), 0
-    )
-    last = min(math.floor(crossing_time * fs - 0.5 * window), smoothed.size - 1)
-    if last < first:
-        return slope
-    excess = smoothed[first : last + 1] - noise
-    above = np.flatnonzero(excess > 0.0)
-    if above.size < max(_MIN_LATE_RATE_POINTS, int(_MIN_LATE_RATE_S * fs)):
-        return slope
-    times = np.asarray((above + first + 0.5 * window) / fs, dtype=np.float64)
-    late, _, _ = _line(times, 10.0 * np.log10(excess[above]))
+    slope = line[0]
+    drawn = _line_before_noise(line, smoothed, window, fs, noise)
     lowest, highest = _LATE_RATE_BOUNDS
-    if late < NO_DECAY_SLOPE_DB_PER_S and lowest <= settled(late / slope) <= highest:
-        return late
+    if drawn is not None and lowest <= settled(drawn[0] / slope) <= highest:
+        return drawn[0]
     return slope
+
+
+def _held_over_line(
+    line: tuple[float, float],
+    smoothed: NDArray[np.float64],
+    window: int,
+    fs: float,
+    noise: float,
+) -> float | None:
+    """Energy a band holds where its line meets the noise, over what the line holds there.
+
+    Both from t0 of the line to where it has fallen
+    :data:`~phonometry.room._shared.TRUST_MARGIN_DB` under the noise, the
+    band's less the noise. ``None`` where that stretch holds no window.
+    """
+    first, last = _last_fall(
+        line, window, fs, noise, smoothed.size, under=TRUST_MARGIN_DB
+    )
+    if last <= first:
+        return None
+    slope, intercept = line
+    times = (np.arange(first, last + 1) + 0.5 * window) / fs
+    drawn = float(np.sum(10.0 ** ((intercept + slope * times) / 10.0)))
+    if drawn <= 0.0:
+        return None
+    return float(np.sum(smoothed[first : last + 1] - noise)) / drawn
+
+
+def _representative_line(
+    line: tuple[float, float],
+    smoothed: NDArray[np.float64],
+    window: int,
+    fs: float,
+    noise: float,
+    *,
+    usable: int,
+    tail: int,
+) -> tuple[float, float]:
+    """The 5.3.3 line, through a part of the response representative where it meets the noise.
+
+    ISO 3382-1:2009, 5.3.3 takes t1 where the noise meets "a sloping line
+    through a representative part of the squared impulse response". The line
+    of :func:`_decay_line`, fitted from 5 dB under the maximum, is that part
+    of a decay of one slope. On a decay of two it follows the first and
+    meets the noise while the band still stands over it: the integration
+    stops early, the tail C continues a rate the band no longer has, and the
+    tenth read as the background after the decay
+    (:func:`_background_after_decay`) is still the decay.
+
+    The line is asked whether it represents the band where it meets the
+    noise. From its t0, where it stands 10 dB over the noise, to where it
+    has fallen :data:`~phonometry.room._shared.TRUST_MARGIN_DB` under it, a
+    band that follows the line holds, less the noise, what the line holds
+    (:func:`_held_over_line`), and one that decays more slowly there holds
+    more. Over :data:`_OVER_ITS_LINE` times as much, the band is first asked
+    whether all it holds over the noise after t0 is a decay: a line through
+    the response less the noise from t0 to where the band meets the noise
+    (:func:`_line_down_to_noise`) must fall and meet the noise before the
+    tenth the noise is read from. A band that rests on a level over that
+    tenth, as over a noise louder during the decay than where the record
+    ends, has no such line, and keeps the line it came with.
+
+    The line is then drawn again through the response less the noise between
+    its t0 and its t1, the stretch 5.3.3 reads the rate of C from
+    (:func:`_line_before_noise`), and that line again between its own t0 and
+    t1, as Lundeby et al. (1995) iterate the point where the decay meets the
+    noise, until a line lies within :data:`_SETTLED_WITHIN_DB` of the line
+    it was drawn from, at its own t1 and at its own t0. Two things keep that
+    from settling on a decay of two slopes, and each has its remedy. Between
+    t0 and t1 of a line that follows the first slope the band holds the bend
+    or the first of the slower part, a fraction of a second in which the
+    response less the noise need not fall, or falls so slowly that its line
+    meets the noise long after the band does. Of that line and the one
+    through all the band holds over the noise, the first drawn is the one
+    that meets the noise sooner: a t1 taken too soon costs the band range,
+    and one taken too late integrates the noise as decay. The line through
+    all the band holds is the later of the two where the noise fades towards
+    the end of the record and the band stands over its last tenth for
+    seconds, and the line through the stretch is the later where that
+    stretch holds too little of the slower part to show its rate. And two
+    lines drawn from one another can alternate, each a decibel or two from
+    the other, without end: from the third line on, a line is drawn between
+    the means of the t0 and of the t1 of the last two (:func:`_line_between`).
+
+    The line drawn is taken only where the record shows it meeting the
+    noise: it settled within :data:`_MAX_LINES_DRAWN` lines; it has fallen
+    :data:`~phonometry.room._shared.TRUST_MARGIN_DB` under the noise before
+    the tenth the noise is read from begins, so that the record holds its
+    background following the decay (4.2.2.3) and the band is compared with
+    the line over the whole of that stretch; the band holds there no more
+    than :data:`_OVER_ITS_LINE` times what the line holds; and what it holds
+    from the t1 of the first line on is not a background that stands and
+    steps down (:func:`_stops_as_a_level`). Anywhere else the line of
+    :func:`_decay_line` is returned as it came, and the band is read as it
+    was before this function: a noise that fades towards the end of the
+    record, a slower part the record does not follow down to its background,
+    a stretch from t0 to t1 shorter than the smoothing window. A slower part
+    that holds, over that stretch, no more than the line itself does is not
+    told from a decay of one slope either.
+
+    :param line: Slope in dB/s and intercept in dB of the line of
+        :func:`_decay_line`.
+    :param smoothed: Moving mean of the squared signal over ``window``
+        samples, from the start of the integration; where the record sounds
+        again, only the windows that end before it does.
+    :param window: Samples in the smoothing window.
+    :param fs: Sample rate in Hz.
+    :param noise: Noise power the line meets.
+    :param usable: Usable samples of the record from the start of the
+        integration.
+    :param tail: Samples of the tenth the noise is read from.
+    :return: The line the integration is cut with: ``line`` itself, the
+        same object, wherever no other is taken.
+    """
+    slope, intercept = line
+    noise_db = _level_db(noise)
+    if round((noise_db - intercept) / slope * fs) >= usable - tail:
+        return line
+    first, last = _last_fall(line, window, fs, noise, smoothed.size)
+    if last - first + 1 < window:
+        return line
+    held = _held_over_line(line, smoothed, window, fs, noise)
+    if held is None or settled(held) <= _OVER_ITS_LINE:
+        return line
+    whole = _line_down_to_noise(line, smoothed, window, fs, noise)
+    if whole is None or round(_meets_noise(whole, noise_db) * fs) >= usable - tail:
+        return line
+    drawn = line
+    for _ in range(_MAX_LINES_DRAWN):
+        again = _line_before_noise(drawn, smoothed, window, fs, noise)
+        if drawn is line and (
+            again is None
+            or _meets_noise(again, noise_db) > _meets_noise(whole, noise_db)
+        ):
+            again = whole
+        if again is None:
+            return line
+        late, late_intercept = again
+        meets = (noise_db - late_intercept) / late
+        start = meets + _LATE_RATE_SPAN_DB / late
+        apart = max(
+            abs(drawn[1] + drawn[0] * meets - noise_db),
+            abs(drawn[1] + drawn[0] * start - (late_intercept + late * start)),
+        )
+        if settled(apart) < _SETTLED_WITHIN_DB:
+            drawn = again
+            break
+        if round(meets * fs) >= usable - tail:
+            return line
+        drawn = again if drawn is line else _line_between(drawn, again, noise_db)
+    else:
+        return line
+    under = (noise_db - drawn[1]) / drawn[0] - TRUST_MARGIN_DB / drawn[0]
+    if math.ceil(under * fs) > usable - tail:
+        return line
+    held = _held_over_line(drawn, smoothed, window, fs, noise)
+    if held is None or settled(held) > _OVER_ITS_LINE:
+        return line
+    if _stops_as_a_level(line, drawn, smoothed, window, fs, noise):
+        return line
+    return drawn
+
+
+def _stops_as_a_level(
+    line: tuple[float, float],
+    drawn: tuple[float, float],
+    smoothed: NDArray[np.float64],
+    window: int,
+    fs: float,
+    noise: float,
+) -> bool:
+    """Whether what a band holds past its first line is a level that stops, not a decay.
+
+    5.3.3 takes the background as steady. Where it steps down before the last
+    tenth, a door closed or a machine stopped while the record runs, the band
+    rests on the louder background from the t1 of its first line to the step,
+    and a line from that level to the noise read past the step can pass for
+    that of a slower part. The slower part falls all the way at the rate of
+    its line; the background stands, and falls at once.
+
+    From the t1 of ``line`` to where ``drawn`` has fallen
+    :data:`~phonometry.room._shared.TRUST_MARGIN_DB` under the noise, the
+    mean levels of up to :data:`_STEP_CELLS` cells, none shorter than the
+    smoothing window, are held against ``drawn`` over the noise and against
+    two levels, each the mean of its cells, with the step where they fit
+    best. The band is a level that stops where the two leave less than
+    :data:`_STEP_OVER_LINE` of the squared residual the line leaves, the
+    step is of more than :data:`_STEP_DB`, and a line through the cells
+    before it falls at less than :data:`_LEVEL_FALL_OVER_LINE` of the rate of
+    ``drawn``. ``False`` where the stretch holds fewer than
+    :data:`_MIN_STEP_CELLS` cells, or the first level fewer than
+    :data:`_MIN_LEVEL_CELLS`: too few to tell one from the other.
+    """
+    noise_db = _level_db(noise)
+    slope, intercept = drawn
+    first = max(math.ceil(_meets_noise(line, noise_db) * fs - 0.5 * window), 0)
+    under = _meets_noise(drawn, noise_db) - TRUST_MARGIN_DB / slope
+    last = min(math.floor(under * fs - 0.5 * window), smoothed.size - 1)
+    count = min((last - first) // window, _STEP_CELLS)
+    if count < _MIN_STEP_CELLS:
+        return False
+    edges = np.linspace(first, last, count + 1).astype(np.intp)
+    means = np.add.reduceat(smoothed[: edges[-1]], edges[:-1]) / np.diff(edges)
+    levels = 10.0 * np.log10(np.maximum(means, _TINY))
+    times = np.asarray(
+        (0.5 * (edges[:-1] + edges[1:]) + 0.5 * window) / fs, dtype=np.float64
+    )
+    decay = 10.0 * np.log10(10.0 ** ((intercept + slope * times) / 10.0) + noise)
+    along = float(np.sum((levels - decay) ** 2))
+    left = [
+        float(np.var(levels[:at])) * at + float(np.var(levels[at:])) * (count - at)
+        for at in range(2, count - 1)
+    ]
+    at = 2 + int(np.argmin(left))
+    if at < _MIN_LEVEL_CELLS or settled(min(left)) >= settled(_STEP_OVER_LINE * along):
+        return False
+    step = float(np.mean(levels[:at]) - np.mean(levels[at:]))
+    fall, _, _ = _line(times[:at], levels[:at])
+    return bool(
+        settled(step) > _STEP_DB and settled(fall / slope) < _LEVEL_FALL_OVER_LINE
+    )
 
 
 #: What the broadband response of a record says of its decay
@@ -3742,10 +4113,14 @@ def integrate(
     5 dB under its peak to 10 dB over the noise; the integration stops where
     that line crosses the noise, and the tail cut off is added as the
     constant C of Equation (3), with the rate of the last 10 dB above the
-    noise. Where the record ends before the line reaches the noise, the
-    integration runs to its end and the tail continues the line from there.
-    Where no line can be fitted, or the part it would be fitted to is too
-    thin to give its slope, nothing is cut and nothing is added.
+    noise. Where the band stands over that line as it meets the noise, on a
+    decay of two slopes, the line is drawn again through the slower part, and
+    gives the point the integration stops at and the rate of C
+    (:func:`_representative_line`). Where the record ends before the line
+    reaches the noise, the integration runs to its end and the tail continues
+    the line from there. Where no line can be fitted, or the part it would be
+    fitted to is too thin to give its slope, nothing is cut and nothing is
+    added.
 
     The noise power is subtracted from each recorded sample before the
     truncation point when the record reaches the noise. 5.3.3 does not
@@ -3791,7 +4166,9 @@ def integrate(
     :param integration_limit: Level under the decay line at the start of the
         direct sound (:attr:`BandSpan.origin`) at which the integration
         stops, in dB (negative), when that comes before the truncation point;
-        nothing is added then. ``None`` leaves the truncation to the noise.
+        nothing is added then. It is reached on the line the band is
+        truncated with (:func:`_truncate`). ``None`` leaves the truncation to
+        the noise.
     :param whole: Integrate the band whole, to the last sample of ``q``, with
         no noise estimate, no line, no truncation and no tail.
     :param last_arrival: Energy the band holds of the last sample of the
@@ -3833,7 +4210,9 @@ def integrate(
     line = _line_to_integrate(band, reading)
     if line is None and kind != "decay":
         return _held_integration(band, reading, subtract=background)
-    cut = band.truncated(line, integration_limit=integration_limit)
+    cut = band.truncated(
+        line, integration_limit=integration_limit, head=band.head_of(reading)
+    )
     last_tenth = band.noise
     if whole:
         return _whole_integration(
@@ -3953,17 +4332,27 @@ class _Band:
 
         :param resume: Samples from the start of the integration to it.
         """
-        head = self.smoothed[: max(resume - self.window + 1, 1)]
+        head = self.smoothed[: self.head_before(resume)]
         return _decay_line(
             head, self.window, self.fs, self.noise, after=self.after, cut=True
         )
 
     def truncated(
-        self, line: tuple[float, float] | None, *, integration_limit: float | None
+        self,
+        line: tuple[float, float] | None,
+        *,
+        integration_limit: float | None,
+        head: int | None = None,
     ) -> _Truncation:
         """Where the band is truncated along a line (:func:`_truncate`).
 
         At the end of the usable record, with nothing added, without a line.
+
+        :param line: The decay line of the band, or ``None``.
+        :param integration_limit: Passed to :func:`_truncate`.
+        :param head: Smoothed windows a line can be drawn again from: those
+            that end before the record sounds again (:meth:`head_before`), or
+            ``None`` for all of them.
         """
         if line is None:
             return _Truncation(self.span.stop, seen=False, limited=False)
@@ -3978,6 +4367,7 @@ class _Band:
             tail=self.tail,
             integration_limit=integration_limit,
             origin=self.span.origin,
+            head=head,
         )
 
     def drawn_to_its_stop(
@@ -4001,6 +4391,19 @@ class _Band:
         if drawn is None:
             return self, line, cut
         return bare, drawn, bare.truncated(drawn, integration_limit=integration_limit)
+
+    def head_before(self, resume: int) -> int:
+        """Smoothed windows that end before a later sound, ``resume`` samples on."""
+        return max(resume - self.window + 1, 1)
+
+    def head_of(self, reading: Verdict) -> int | None:
+        """The windows a line can be drawn again from, ``None`` for all of them.
+
+        Those that end before the record sounds again, where it does.
+        """
+        if reading.kind != "resounds":
+            return None
+        return self.head_before(self.resumes(reading))
 
     def resumes(self, verdict: Verdict) -> int:
         """Samples from the start of the integration to where the record sounds again."""
@@ -4162,6 +4565,7 @@ def _truncated_integration(
         sounds_again=sounds_again,
         sounds_again_level=holds,
         lacking=lacking,
+        first_crossing=cut.first_crossing,
     )
 
 
@@ -4183,7 +4587,7 @@ def _decays_before(band: _Band, resume: int) -> bool:
     return band.line_before(resume) is not None
 
 
-def _decay_level(band: _Band, total: float) -> float:
+def _decay_level(band: _Band, total: float, head: int) -> float:
     """Level of the tail a band of a record that sounds again has as one decay.
 
     The band read as one decay of the whole record, as 5.3.3 reads a band of
@@ -4200,12 +4604,14 @@ def _decay_level(band: _Band, total: float) -> float:
 
     :param band: The band.
     :param total: The whole energy of the band's integral.
+    :param head: Smoothed windows that end before the later sound, those its
+        line can be drawn again from.
     :return: The level in dB; ``-inf`` where the band holds no line.
     """
     line = band.decay_line()
     if line is None:
         return -math.inf
-    cut = band.truncated(line, integration_limit=None)
+    cut = band.truncated(line, integration_limit=None, head=head)
     return _ratio_db(cut.tail_energy, total + cut.tail_energy)
 
 
@@ -4282,7 +4688,7 @@ def _met_before(band: _Band, verdict: Verdict) -> tuple[float, float] | None:
     line = band.line_before(resume)
     if line is None:
         return None
-    cut = band.truncated(line, integration_limit=None)
+    cut = band.truncated(line, integration_limit=None, head=band.head_before(resume))
     return line if cut.seen and cut.stop - band.span.start <= resume else None
 
 
@@ -4373,7 +4779,7 @@ def _later_floor(
     resume = band.resumes(verdict)
     level = math.inf
     if _decays_before(band, resume):
-        level = max(verdict.level, _decay_level(band, total))
+        level = max(verdict.level, _decay_level(band, total, band.head_before(resume)))
     if not 0 <= resume < energy.size:
         return _LaterFloor(level)
     # The later sound of the record holds its own share of each band:
@@ -4560,6 +4966,9 @@ class _Truncation:
     :ivar supported: Whether the band still follows its line where the
         record ends, so that the tail continues a decay; true where the line
         meets the noise inside the record.
+    :ivar first_crossing: Where the line the band came with meets the noise, when
+        the band is cut with a line drawn again
+        (:func:`_representative_line`); ``None`` otherwise.
     """
 
     stop: int
@@ -4569,6 +4978,7 @@ class _Truncation:
     tail_energy: float = 0.0
     decay_constant: float = _NAN
     supported: bool = True
+    first_crossing: int | None = None
 
 
 def _truncate(
@@ -4583,13 +4993,17 @@ def _truncate(
     tail: int,
     integration_limit: float | None,
     origin: int,
+    head: int | None = None,
 ) -> _Truncation:
     """Truncation point and tail of a band whose decay line was fitted (5.3.3).
 
     The integration stops where the line crosses the noise, when it does so
     before the last tenth of the record the noise was measured on, and the
     tail decays at the rate of the last 10 dB above the noise; otherwise it
-    runs to ``stop`` and the tail continues the line. An integration limit
+    runs to ``stop`` and the tail continues the line. Where that line does
+    not represent the band as it meets the noise, on a decay of two slopes,
+    the line drawn again through the slower part gives both the point and the
+    rate (:func:`_representative_line`). An integration limit
     that comes first stops it there instead, and nothing is added.
 
     C continues "an exponential decay of energy with the same rate" (5.3.3),
@@ -4611,8 +5025,15 @@ def _truncate(
     :param tail: Samples at the end of the usable record the noise is
         measured on.
     :param integration_limit: Level under the line at ``origin`` at which the
-        integration stops, in dB, or ``None``.
+        integration stops, in dB, or ``None``. Where the band is cut with a
+        line drawn again (:func:`_representative_line`), the level is that
+        of ``line`` at ``origin`` and the integration stops where the later
+        of the two lines reaches it: the band stands on the line drawn again
+        from where the two cross, so a limit under the noise is not reached,
+        as on a decay of one slope.
     :param origin: Sample the integration limit is counted from.
+    :param head: Smoothed windows the line is drawn again from, those that
+        end before a later sound of the record; ``None`` for all of them.
     :return: The truncation.
     """
     slope, intercept = line
@@ -4620,17 +5041,36 @@ def _truncate(
     crossing = start + round(crossing_time * fs)
     seen = crossing < stop - tail
     rate = slope
+    drawn = line
+    first_crossing = None
     if seen:
-        rate = _late_slope(smoothed, window, fs, noise, slope, crossing_time)
+        drawn = _representative_line(
+            line,
+            smoothed if head is None else smoothed[:head],
+            window,
+            fs,
+            noise,
+            usable=stop - start,
+            tail=tail,
+        )
+        if drawn is line:
+            rate = _late_slope(line, smoothed, window, fs, noise)
+        else:
+            first_crossing = crossing
+            rate = drawn[0]
+            crossing = start + round((_level_db(noise) - drawn[1]) / rate * fs)
         stop = min(max(crossing, start + 2), stop)
     decay_constant = -rate * math.log(10.0) / 10.0
     limited = False
     if integration_limit is not None:
         limit = origin + round(integration_limit / slope * fs)
+        if drawn is not line:
+            level = intercept + slope * (origin - start) / fs + integration_limit
+            limit = max(limit, start + round((level - drawn[1]) / drawn[0] * fs))
         if limit < stop:
             stop = max(limit, start + 2)
             limited = True
-    line_power = 10.0 ** ((intercept + slope * (stop - start) / fs) / 10.0)
+    line_power = 10.0 ** ((drawn[1] + drawn[0] * (stop - start) / fs) / 10.0)
     supported = (
         seen or limited or _follows_line(line, smoothed, window, fs, stop - start)
     )
@@ -4642,6 +5082,7 @@ def _truncate(
         tail_energy=0.0 if limited else line_power / decay_constant,
         decay_constant=decay_constant,
         supported=supported,
+        first_crossing=first_crossing,
     )
 
 
@@ -5763,7 +6204,9 @@ def _integrated_band(
     background, in its own decay (:func:`_over_its_background`), with its
     line fitted down to the stop (:func:`integrate`); and where what follows
     the point at which it is said to meet its noise is mostly digital
-    silence (:func:`digital_silence`).
+    silence (:func:`digital_silence`), that point being where the line fitted
+    from 5 dB under its maximum meets the noise, also in a band cut with a
+    line drawn again (:attr:`Integration.first_crossing`).
 
     A record that ends under the background its decay met, faded out or
     gated (:attr:`Verdict.faded`), is read in every band as the record that
@@ -5857,7 +6300,14 @@ def _integrated_band(
         return setup, own.with_floor_of(integration)
     if reading.kind not in {"decay", "arrivals"}:
         return setup, integration
-    if not digital_silence(x, x[max(integration.stop - setup.lead, onset.start) :]):
+    # A line drawn again through a slower part of the decay says nothing of
+    # arrivals: the question is asked where the first line meets the noise.
+    met = (
+        integration.stop
+        if integration.first_crossing is None
+        else integration.first_crossing
+    )
+    if not digital_silence(x, x[max(met - setup.lead, onset.start) :]):
         return setup, integration
     if not time_reversed and not arrivals:
         q = record.rung_out(q)

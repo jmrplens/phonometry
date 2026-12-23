@@ -30,6 +30,15 @@ references:
     pages: "907-915"
     doi: "10.3813/aaa.918574"
     note: "El estudio de cómo el rango de decaimiento limita cada parámetro derivado, que sustenta la discusión del rango dinámico de esta página."
+  - type: article
+    authors: ["Lundeby, A.", "Vigran, T. E.", "Bietz, H.", "Vorländer, M."]
+    year: 1995
+    title: "Uncertainties of measurements in room acoustics"
+    journal: "Acta Acustica united with Acustica"
+    volume: 81
+    issue: 4
+    pages: "344-355"
+    note: "La iteración del punto donde un decaimiento corta su ruido que sigue esta página, para el fondo al que llega un decaimiento y para la recta de un decaimiento de dos pendientes."
   - type: standard
     organization: "International Organization for Standardization"
     year: 2009
@@ -188,6 +197,30 @@ algoritmos que den resultados similares»). `truncation_level` dice, por
 banda, a cuántos decibelios bajo 0 dB empieza esa cola, y un tiempo de
 decaimiento cuyo rango llega a menos de 10 dB de ella es NaN, no un ajuste
 metido en la cola.
+
+**En un decaimiento de dos pendientes la recta se traza otra vez.** Una recta
+ajustada desde 5 dB bajo el máximo sigue la primera pendiente y, donde toma
+el relevo una parte más lenta, como en espacios acoplados, corta el ruido
+cuando la banda está todavía por encima de él. El apartado 5.3.3 pide una
+recta trazada por una parte representativa de la respuesta al impulso al
+cuadrado, así que la recta se comprueba desde 10 dB por encima del ruido
+hasta 10 dB por debajo. Donde la banda contiene ahí más del doble de la
+energía de la recta, y todo lo que contiene por encima del ruido cae a lo
+largo de una recta que corta el ruido antes de la última décima parte del
+registro, la recta se traza otra vez por la respuesta menos el ruido: primero
+entre el punto donde está 10 dB por encima del ruido y el punto donde lo
+corta, o por todo lo que la banda contiene por encima del ruido, la que antes
+corte el ruido de las dos, y después entre esos dos puntos de cada recta
+trazada, hasta que dos rectas sucesivas coincidan dentro de 1 dB, como Lundeby
+et al. (1995) iteran el punto donde el decaimiento corta el ruido. Esa recta
+da el punto de truncamiento y la tasa de la cola cuando está 10 dB por debajo
+del ruido antes de que empiece la última décima parte. Un decaimiento de
+$T$ = 1 s y, desde 25 dB más abajo, de $T$ = 4 s da un T30 de 1,94 s en la
+octava de 1 kHz sin ruido; sobre un ruido estable 50 dB por debajo de su
+comienzo da 1,89 s, donde truncado en la primera pendiente daba 1,69 s,
+marcado como válido. Un fondo que se mantiene y luego baja de golpe, como
+cuando una máquina se para mientras se graba, cae de una vez donde una parte
+más lenta cae todo el tiempo, y la banda conserva su primera recta.
 
 **Las medidas tempranas se enventanan antes de filtrarse.** El EDT, la
 claridad y la definición dependen de *cuándo* llega la
@@ -1775,6 +1808,35 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   array sin más (ISO 18233:2006, B.5), no guardan ninguna caída que el
   análisis pueda encontrar, y cada banda se lee hasta el final del
   registro. Corta a mano un registro así donde empieza su edición.
+- **Una parte más lenta que el registro no sigue hasta su ruido.** La recta de
+  un decaimiento de dos pendientes solo se traza otra vez donde el registro
+  muestra la parte más lenta 10 dB por debajo del ruido antes de que empiece
+  su última décima parte. El decaimiento de antes, sobre un ruido 3 dB más
+  débil y grabado durante 2 s después de su sonido directo, da un T30 de
+  1,64 s, marcado como válido, para sus 1,94 s; grabado durante 3 s da 1,90 s.
+  Una `curvature` por encima del 10 % dice que el decaimiento tiene dos
+  pendientes, un 37 % en ese registro; sigue grabando hasta que la banda lleve
+  un rato en su ruido.
+- **Una parte más lenta que apenas se ve.** Una parte más lenta que contiene,
+  donde la primera pendiente corta el ruido, menos del doble de lo que
+  contiene ahí la recta de esa pendiente no se distingue de la dispersión de
+  un solo decaimiento: con la parte más lenta desde 30 dB más abajo, 11 de 96
+  registros sintéticos dan un T30 válido entre un 6 % y un 15 % corto, algunos
+  con una `curvature` por debajo del 10 %.
+- **Un ruido más fuerte mientras la banda decae que donde acaba el registro.**
+  El apartado 5.3.3 toma el fondo como estable. Un ruido que cae de forma
+  constante en decibelios antes de la última décima parte pasa por una parte
+  más lenta. Sobre uno 6 dB más fuerte durante el decaimiento, la octava de
+  125 Hz de un decaimiento de 1 s da un T30 de 1,15 s, marcado como válido,
+  para 1,04 s; sobre uno 10 dB más fuerte que se apaga a lo largo de 3 s, la
+  octava de 4 kHz de un decaimiento de 0,5 s da 0,67 s para 0,49 s, y uno más
+  fuerte o que se apague más despacio alarga todavía más. Un ruido que baja de
+  golpe no se traza como una parte más lenta, pero lo que la banda contiene de
+  él por encima del ruido del final del registro se sigue integrando: en la
+  Lady Chapel de Ely, cuyo ruido a 8 kHz baja entre 7 dB y 10 dB a los 2,5 s
+  del sonido directo, una posición da un T30 de 1,77 s donde cortada antes de
+  la bajada da 1,64 s, y otra da 2,8 s. Mira el registro, o graba el fondo
+  solo, y corta donde cambie.
 
 ### Por debajo de la frecuencia de Schroeder: modos, no decaimiento
 

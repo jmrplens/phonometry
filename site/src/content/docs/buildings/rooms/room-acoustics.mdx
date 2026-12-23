@@ -30,6 +30,15 @@ references:
     pages: "907-915"
     doi: "10.3813/aaa.918574"
     note: "The study of how the decay range limits each derived parameter, behind the dynamic-range discussion of this page."
+  - type: article
+    authors: ["Lundeby, A.", "Vigran, T. E.", "Bietz, H.", "Vorländer, M."]
+    year: 1995
+    title: "Uncertainties of measurements in room acoustics"
+    journal: "Acta Acustica united with Acustica"
+    volume: 81
+    issue: 4
+    pages: "344-355"
+    note: "The iteration of the point where a decay meets its noise that this page follows, for the background a decay meets and for the line of a decay of two slopes."
   - type: standard
     organization: "International Organization for Standardization"
     year: 2009
@@ -180,6 +189,27 @@ and Clause 6 admits it ("Other algorithms that provide similar results may be
 used"). `truncation_level` says, per band, how far under 0 dB that tail
 starts, and a decay time whose range reaches within 10 dB of it is NaN, not
 a fit run into the tail.
+
+**On a decay of two slopes the line is drawn again.** A line fitted from
+5 dB under the peak follows the first slope, and where a slower part takes
+over, as in coupled spaces, it meets the noise while the band still stands
+over it. 5.3.3 asks for a line "through a representative part of the squared
+impulse response", so the line is checked from 10 dB over the noise to 10 dB
+under it. Where the band holds there more than twice the energy of the line,
+and all it holds over the noise falls along a line that meets the noise
+before the last tenth of the record, the line is drawn again through the
+response less the noise: first between the two points where it stands 10 dB
+over the noise and where it meets it, or through all the band holds over the
+noise, whichever line meets the noise sooner, and then between those two
+points of each line drawn, until two successive lines agree within 1 dB, as
+Lundeby et al. (1995) iterate the point where the decay meets the noise. That
+line gives the truncation point and the rate of the tail when it is 10 dB
+under the noise before the last tenth begins. A decay of $T$ = 1 s and, from
+25 dB down, of $T$ = 4 s reads T30 1.94 s in the 1 kHz octave without noise;
+over a steady noise 50 dB under its start it reads 1.89 s, where truncated on
+the first slope it read 1.69 s, flagged valid. A background that stands and
+then steps down, as when a machine stops while the record runs, falls at once
+where a slower part falls all the way, and the band keeps its first line.
 
 **The early measures are windowed before they are filtered.** EDT, clarity
 and definition depend on *when* energy arrives, and the delay of
@@ -1672,6 +1702,30 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   the end of a response handed over as a bare array (ISO 18233:2006, B.5),
   hold no fall for the analysis to find, and each band is read up to the
   end of the record. Cut such a record by hand where its edit begins.
+- **A slower part the record does not follow into its noise.** The line of a
+  decay of two slopes is drawn again only where the record shows the slower
+  part 10 dB under the noise before its last tenth begins. The decay above,
+  over noise 3 dB weaker and recorded for 2 s after its direct sound, reads
+  T30 1.64 s, flagged valid, for its 1.94 s; recorded for 3 s it reads
+  1.90 s. A `curvature` above 10 % says the decay has two slopes, 37 % in
+  that record; record on until the band has stayed at its noise for a while.
+- **A slower part that barely shows.** A slower part that holds, where the
+  first slope meets the noise, less than twice what the line of that slope
+  holds there is not told from the scatter of one decay: with the slower part
+  from 30 dB down, 11 of 96 synthetic records read a valid T30 6 % to 15 %
+  short, some with a `curvature` under 10 %.
+- **A noise louder while the band decays than where the record ends.** 5.3.3
+  takes the background as steady. A noise that falls steadily in decibels
+  before the last tenth passes for a slower part. Over one 6 dB louder during
+  the decay the 125 Hz octave of a 1 s decay read T30 1.15 s, flagged valid,
+  for 1.04 s; over one 10 dB louder that fades for 3 s the 4 kHz octave of a
+  0.5 s decay read 0.67 s for 0.49 s, and a louder or longer fade reads
+  longer still. A noise that steps down is not drawn as a slower part, but
+  what the band holds of it over the noise at the end of the record is still
+  integrated: in the Ely Lady Chapel, whose noise at 8 kHz falls by 7 dB to
+  10 dB 2.5 s after the direct sound, one position reads T30 1.77 s where cut
+  before the step it reads 1.64 s, and another 2.8 s. Look at the record, or
+  record the background alone, and cut where it changes.
 
 ### Below the Schroeder frequency: modes, not decay
 

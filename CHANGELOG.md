@@ -763,7 +763,7 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   49.9 ‰, ξ30 from 74.1 ‰ to 75.5 ‰ and from 23.1 ‰ to 25.3 ‰, and the
   curvature from 52.8 % to 54.6 % and from 20.9 % to 23.9 %; at 250 Hz, whose
   line now ends at a short rise after it meets its background, T30 from 1.059 s
-  to 1.109 s, T20 from 0.847 s to 0.857 s, EDT from 1.2863 s to 1.2873 s, C50
+  to 1.108 s, T20 from 0.847 s to 0.857 s, EDT from 1.2863 s to 1.2873 s, C50
   from 7.908 dB to 7.904 dB, C80 from 8.533 dB to 8.528 dB, D50 from 0.86067 to
   0.86055, Ts from 21.94 ms to 22.43 ms, ξ20 from 27.7 ‰ to 28.2 ‰, ξ30 from
   29.9 ‰ to 32.8 ‰ and the
@@ -1158,6 +1158,64 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   and Ts in 32 of these records that move by more than one just noticeable
   difference, 64 of them the Ts of the church at 100 Hz and under, read with
   the level its gates leave as part of the decay.
+- **A decay of two slopes is truncated where its slower part meets the
+  noise.** ISO 3382-1:2009, 5.3.3 takes the point t1 where the background
+  meets "a sloping line through a representative part of the squared impulse
+  response". The line fitted from 5 dB under the maximum follows the first
+  slope of a decay of two, and meets the noise while the band still stands
+  over it: the integration stopped there, a tail at the first slope was added,
+  and T20 and T30 read short, flagged valid. Where the band holds, from 10 dB
+  over the noise to 10 dB under it along that line, more than twice what the
+  line holds, and all it holds over the noise falls along a line that meets
+  it before the last tenth of the record, the line is now drawn again through
+  the slower part until two successive lines agree within 1 dB, as Lundeby et
+  al. (1995) iterate that point, and gives t1 and the rate of the tail where
+  it is 10 dB under the noise before that tenth begins. A band that rests on
+  a background that steps down while the record runs keeps the line of its
+  decay. A decay of T = 1 s
+  and, from 25 dB down, of T = 4 s, whose 1 kHz octave reads T30 1.94 s with
+  no noise, read 1.73 s over a steady noise 50 dB under its
+  start in 4.1.0, and reads 1.89 s. `integration_limit` of `decay_time` is
+  reached on the line the band is truncated with: a limit under the noise is
+  not reached on a decay of two slopes either. The regression records of a
+  stairway in `tests/data/rir/snapshots.json` move with it, one position
+  measured with two signals: in `air/stairway MLS` the T20 at 250 Hz from
+  0.851 s to 0.862 s, the T30 at 800 Hz from 1.015 s to 1.033 s and at 1 kHz
+  from 0.960 s to 0.985 s, and the T20 of those two by 2 ms; in `air/stairway
+  sweep` the T30 at 1 kHz from 1.026 s to 1.034 s and four more by less than
+  2 ms. The two T30 at 1 kHz lay 6.4 % apart, and lie 4.7 % apart.
+  Over 2346 measured responses in octaves and broadband, 429 of them in
+  one-third octaves too, with each filtering of the decay, 84 values move by
+  more than one just noticeable difference, 37 are read that were not and 28
+  flagged valid no more: 26 EDT, T20 and T30 whose decay, read up to its own
+  t1, stands less over its noise than 5.3.2 asks, and two C80 of 64 dB.
+  `tests/room/test_rir_two_slopes.py` holds the 28. Of the values deposits
+  print for a record in one-third octaves none changes sides of one just
+  noticeable difference. Of the tables OpenAIR prints for a space, the 125 Hz
+  T30 of the Live Room comes within one (0.492 s to 0.513 s, for 0.520 s) and
+  a 1 kHz T30 of Koli National Park leaves by 0.0002 of one (1.5741 s to
+  1.5750 s, for 1.5 s). The 125 Hz octave and the 250 Hz one-third octave of
+  the second position in the ACE building lobby are two of the 28, their T30
+  0.821 s and 1.078 s.
+  What the record does not show is not read: a slower part it does not follow
+  down to 10 dB under its noise before its last tenth, as in the first 2 s of
+  the decay above over noise 3 dB weaker (T30 1.64 s, flagged valid); a slower
+  part that holds less than twice what the line of the first slope does where
+  that line meets the noise, 11 of 96 synthetic records of a decay that bends
+  30 dB down reading a valid T30 6 % to 15 % short; and a noise that falls
+  steadily while the band decays, which passes for a slower part: over one
+  6 dB louder than in the last tenth the 125 Hz octave of a decay of 1 s
+  reads T30 1.15 s for 1.04 s, over one 10 dB louder that fades for 3 s the
+  4 kHz octave of a decay of 0.5 s reads 0.67 s for 0.49 s, and a louder or
+  longer fade reads longer still.
+  `tests/room/test_no_decay_records.py` holds each. Of the measured records,
+  the 63 Hz octave of St Paul's Hall holds such a fall in five of its
+  microphones, some 15 dB over the 3 s after a decay of 29 dB with the source
+  at +15 degrees. Two microphones of that source read T20 3.50 s and 3.65 s
+  for 2.99 s and 2.85 s (the second 3.73 s for 2.89 s forward), one of the
+  source at +45 degrees 3.38 s for 3.04 s, and two of the source at -30
+  degrees T30 2.74 s for 2.45 s and, forward, 2.69 s for 2.44 s, where the
+  sources at 0 and -15 degrees read T20 1.9 s to 2.5 s.
 - **A response made of separate arrivals reads its own energy ratios.** A
   response computed from image sources, or a direct sound and a few
   reflections with digital silence between them and after the last, holds

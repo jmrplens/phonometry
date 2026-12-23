@@ -1350,7 +1350,23 @@ sound again, every decay time keeps 10 dB clear of what its band holds of
 them, and some lose their range: the 1.6 kHz one-third octave of another of
 those stages holds them 43.5 dB under its start and reads no T30, where the
 record cut before them reads 0.94 s and its authors 0.95 s. Cut a swept-sine
-response before the images of its distortion to read such a band. In the
+response before the images of its distortion to read such a band: the warning
+gives the instant, counted from the direct sound, and what holds for those
+images holds for any later sound that is not part of the response, such as a
+second shot. A cut is no remedy in general, and the warning promises none. A
+band still decaying at the cut is read only down to there. A band already on its
+background there can lose its flag too: a record that sounds again has no decay
+range and its bands are judged on their dynamic range, and the cut record has one,
+which can fall short of what a short decay in a narrow band asks. And a fainter
+sound before the cut can come out from under the later one. Of 74 measured records
+that sound again, each cut 50 ms before the instant its warning gives, 32 gain
+valid decay times in the octaves from 63 Hz to 8 kHz, 74 in all, 49 of them in
+thirteen records of stages measured with a sweep; 12 lose 55, 49 of them in
+seven records of two halls whose octaves still decay when the later sound comes
+in; and six of the 74 sound again after the cut. In one-third octaves the same
+cuts give 133 valid decay times and take 262. A band that sounds again on
+its own (below) is no case for a cut: over 34 records with such a band, one
+before it gives 15 valid decay times and takes 166. In the
 measured records the tests hold, 22 T20 and 33 T30 of 19 records, 44 of them
 on twelve such stages, lose their range to a later sound; cut before it, the
 records read 53 of them. A record too short before its later sound for the
@@ -2004,9 +2020,11 @@ which took no part in the choice, within 0.17 dB of $C_{80}$ and $C_{50}$.
 Its $T_{30}$ is the table's within 2.5 % in every octave but those of 62.5 Hz
 and 125 Hz of All Saints, where the table reads 30.04 s and 18.76 s and the
 chain more than 60 s: that record holds no decay that either reads. The
-table's EDT it does not give. Each value is six times a time to -10 dB counted
-in blocks of 10.67 ms, the block in which the chain's curve crosses -10 dB or
-the next one, and no chain tried gives the table's block in every octave.
+table's EDT it does not give. Each value is six times the time from the onset
+of the chain to the end of a block of 10.67 ms, and the blocks are counted from
+the first sample of the record, not from that onset. The block is the one in
+which the chain's curve crosses -10 dB or the next one, and no chain tried gives
+the table's block in every octave.
 In the 62.5 Hz octave `room_parameters` reads $C_{80}$ 0.6 dB to 1.9 dB over
 the table, which is the order of that chain and the width of its band
 ([the test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_openair_tables.py), where the responses are at hand).

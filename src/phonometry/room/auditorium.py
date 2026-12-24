@@ -260,10 +260,21 @@ class _Response:
     def stop(self, bank: BandBank | None, index: int) -> int | None:
         """One past the last sample a band is read to; ``None`` for the whole record.
 
+        Where the recording stops holding the band (:meth:`recorded_to`)
+        before the last sample that is not zero.
+        """
+        lag = self.recorded_to(bank, index)
+        return None if lag is None or lag >= self.live.size else lag
+
+    def recorded_to(self, bank: BandBank | None, index: int) -> int | None:
+        """The lag up to which the record holds a band; ``None`` for all of it.
+
         For a response deconvolved from a recording, the lag up to which the
         recording holds what the reference played in the band
         (:func:`phonometry.room._decay.recorded_stops`), filtered with the
-        time-reversal technique as the bands are.
+        time-reversal technique as the bands are. It can lie in the digital
+        silence after the last sample that is not zero, which is then no
+        silence of the room past that lag.
         """
         if self.source is None:
             return None
@@ -274,8 +285,7 @@ class _Response:
                 reference, n_recorded, bank, time_reversed=True
             )
             self._stops[key] = (bank, lags)
-        lag = _decay.read_lag(self._stops[key][1][index], self.live, self.onset)
-        return None if lag >= self.live.size else lag
+        return max(self._stops[key][1][index], self.onset.index + 1)
 
     def sample(self, seconds: float, fs: float) -> int:
         """Sample of the record that lies ``seconds`` after the direct sound."""
@@ -456,8 +466,8 @@ def _unrecorded(
 
     A band of a response deconvolved from a recording is read only as far as
     the recording holds what the reference played in it
-    (:meth:`_Response.stop`); a measure that reads two records reads the band
-    to the earlier of their two stops, and a record read whole has none.
+    (:meth:`_Response.recorded_to`); a measure that reads two records reads
+    the band to the earlier of the two, and a record read whole has none.
 
     :param responses: The records the window is cut from.
     :param bank: The bands of the analysis, or ``None`` for the broadband
@@ -465,8 +475,8 @@ def _unrecorded(
     :param index: Which band.
     :param closes: One past the last sample of the window.
     """
-    stops = [response.stop(bank, index) for response in responses]
-    return any(stop is not None and closes > stop for stop in stops)
+    lags = [response.recorded_to(bank, index) for response in responses]
+    return any(lag is not None and closes > lag for lag in lags)
 
 
 def _warn_unrecorded(

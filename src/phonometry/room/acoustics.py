@@ -997,6 +997,15 @@ class _Record:
             return None
         return self.stops[index]
 
+    def held(self, index: int) -> int:
+        """Samples given of a band, up to where it is read to.
+
+        Where digital silence follows the last sample that is not zero, that
+        silence was recorded up to the stop of the band and no further, even
+        if the band stops inside it and :meth:`stop` is ``None``.
+        """
+        return self.size if self.stops is None else min(self.size, self.stops[index])
+
     @property
     def n_bands(self) -> int:
         return 1 if self.bank is None else self.bank.n_bands
@@ -1433,7 +1442,7 @@ def _record(
         )
         after = max(found - 1, 0)
         covered = _decay.read_lag(found, x, onset)
-        stops = tuple(_decay.read_lag(lag, x, onset) for lag in lags)
+        stops = tuple(max(lag, onset.index + 1) for lag in lags)
     reading = _decay.recorded_reading(x, fs, onset, covered)
     return _Record(
         x=x,
@@ -1620,14 +1629,12 @@ def _early_energies(
     whole energy of the band and D50 is 1. The sample at the limit is the
     first of the late part, and the record must hold it: where the curve
     stops before it otherwise, or the record given or the part of it the
-    band is read to (:meth:`_Record.stop`) ends before it, the late part is
+    band is read to (:meth:`_Record.held`) ends before it, the late part is
     unknown and both are NaN.
     """
     onset = record.onset
     stops = [onset.index + round(limit * record.fs) for limit in _EARLY_LIMITS_S]
-    read_to = record.stop(index)
-    size = record.size if read_to is None else min(record.size, read_to)
-    reach = (size if whole else early.stop) - 1
+    reach = (record.held(index) if whole else early.stop) - 1
     kept = [stop for stop in stops if stop <= reach]
     if not kept:
         return [(math.nan, math.nan)] * len(stops)

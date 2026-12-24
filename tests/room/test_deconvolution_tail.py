@@ -854,6 +854,35 @@ def test_separate_arrivals_have_no_definition_past_their_stop(
     assert np.all(np.isnan(result.c50))
 
 
+@pytest.mark.parametrize("limits", [None, (500.0, 1000.0)])
+def test_the_silence_after_the_last_arrival_is_recorded_up_to_the_stop(
+    limits: tuple[float, float] | None,
+) -> None:
+    """Two arrivals before the stop at the lag 401, and nothing after them.
+
+    The zeros after the second arrival were recorded up to 37.6 ms after the
+    direct sound and no further, so what comes from there to 50 ms is not
+    known: D50 is NaN, and so is the correlation of two equal ears over a
+    window that closes at 50 ms, which one that closes at 30 ms reads as 1.
+    """
+    fs = 8000
+    response = np.zeros(2000)
+    response[[100, 300]] = 1.0, 0.5
+    result = _deconvolved(response, fs, np.ones(1600))
+    definition = room.room_parameters(result, fs, limits).d50
+    assert np.all(np.isnan(definition))
+
+    def coefficient(closes: float) -> np.ndarray:
+        return room.interaural_cross_correlation(
+            result, result, fs, limits=limits, window=(0.0, closes)
+        ).coefficient
+
+    np.testing.assert_allclose(coefficient(0.03), 1.0)
+    with pytest.warns(room.AuditoriumWarning, match="before the window that closes"):
+        unread = coefficient(0.05)
+    assert np.all(np.isnan(unread))
+
+
 # --------------------------------------------------------------------------
 # What the result does not read, and what a bare array reads
 # --------------------------------------------------------------------------

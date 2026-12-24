@@ -26,7 +26,8 @@ file, the attribution, the terms and how to get the full set.
 | `derived/` | derived (our own measurements) | 2 kB | the hazards of ten MIT IR Survey responses, from which CI builds a surrogate (`tests/room/test_rir_hazards.py`) |
 | `pori-concert-hall/` | local only: published values transcribed | 21 kB | 875 octave values of the Pori concert hall (T30, EDT, G, C80, 1 - IACC, LF) against the library, where the responses are at hand (`tests/room/test_rir_pori_oracle.py`) |
 | `pori-concert-hall-extra/` | local only | 9 kB | the dummy head and cardioid pair that test also reads |
-| `bbc-maida-vale/`, `c4dm-isophonics/`, `3d-marco-st-pauls/`, `ely-lady-chapel/`, `mit-ir-survey/`, `openair-local/` | local only | 4 to 7 kB each | consistency of the library on real rooms, where the responses are at hand (`tests/room/test_rir_local_consistency.py`) |
+| `aij/` | local only: published values typed in the test | 6 kB | the ten benchmark problems of the Architectural Institute of Japan (T30, T20, EDT, C80, Ts) against the median of their implementers (`tests/room/test_rir_aij_benchmark.py`) |
+| `bbc-maida-vale/`, `c4dm-isophonics/`, `3d-marco-st-pauls/`, `ely-lady-chapel/`, `mit-ir-survey/`, `openair-local/` | local only | 4 to 19 kB each | consistency of the library on real rooms, where the responses are at hand (`tests/room/test_rir_local_consistency.py`); OpenAIR's own tables of four spaces reproduced from the response each matches (`tests/room/test_rir_openair_tables.py`) |
 
 The classes: a **true oracle** has values its authors published, which the
 suite holds the library to within one just-noticeable difference (ISO

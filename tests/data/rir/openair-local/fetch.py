@@ -11,8 +11,10 @@ and of the Live Room of the Physics and Electronic Engineering buildings,
 which has no licence at all, five responses of St. Margaret's Church,
 York, and one of All Saints North Street, York, over the size a committed
 file may have, two of Hendrix Hall read beside them against OpenAIR's table
-for the space, and one of St Matthew's Church, Walsall. None is committed; see
-the README.
+for the space, and one of St Matthew's Church, Walsall; and one response each
+of R1 Nuclear Reactor Hall, All Saints North Street, St. Patrick's Church,
+Patrington, and York Minster, with OpenAIR's table for each space, whose
+licence asks for whole files. None is committed; see the README.
 
     python -I tests/data/rir/openair-local/fetch.py [--verify] [--dest DIR]
 """
@@ -80,6 +82,30 @@ COLLECTION = rirdata.Collection(
         "extracted/st-matthews-church-walsall/st-matthews-church-walsall/st-matthews-church-walsall/mono/ir_-_location_2_s1_-_r2.wav": (
             "9d88cf115c2372e065228d82b7eaea35bd430ab15cc7d050c3d605024349ae68"
         ),
+        "extracted/r1-nuclear-reactor-hall/r1-nuclear-reactor-hall/r1-nuclear-reactor-hall/b-format/r1_bformat-48k.wav": (
+            "1531ca1b38d00be4615c38da7d0f24b96de5f599f1d7886fd792c665a4cf32e8"
+        ),
+        "files/r1-nuclear-reactor-hall/Data Tables/r1-nuclear-reactor-hall.xlsx": (
+            "4a17a050d1b31ecf204b93c8d34501164fb0acf2fa6cd058ce3fd4a1a1c4ff7d"
+        ),
+        "extracted/shrine-and-parish-church-all-saints-north-street-_/shrine-and-parish-church-all-saints-north-street-_/shrine-and-parish-church-all-saints-north-street-_/mono/r1.wav": (
+            "67fb914052c087e6a76e126824b8cb7e09678f6e1a8c771be77ab5cf2bfe0747"
+        ),
+        "files/shrine-and-parish-church-all-saints-north-street-_/Data Tables/shrine-and-parish-church-all-saints-north-street-_.xlsx": (
+            "fa2b69f5a5a74697779517b9fb1497f70d2e70a905542058df97aca3bc7acc8a"
+        ),
+        "extracted/st-patricks-church-patrington/st-patricks-church-patrington/st-patricks-church-patrington/b-format/soundfield_s1r1.wav": (
+            "fb680ed6f61bc6d624335397fae60dfc92746a9c35b73c57734585886bd64aa9"
+        ),
+        "files/st-patricks-church-patrington/Data Tables/st-patricks-church-patrington.xlsx": (
+            "1715d439c248c915210584e2f040fd86565308d753109bbc6f1ad963f8392748"
+        ),
+        "extracted/york-minster/york-minster/york-minster/b-format/minster1_bformat_48k.wav": (
+            "3c5b080d2bbbb37432ebc41de851af76f720e0df2e4707f9c6664fc9d53542b3"
+        ),
+        "files/york-minster/Data Tables/york-minster.xlsx": (
+            "33845482aeede19205aa31d51724f5a1f94ac54ca7c1bfecf178bc7d37f31e46"
+        ),
     },
     committed=False,
 )
@@ -100,6 +126,9 @@ _FOLDERS = {
         "shrine-and-parish-church-all-saints-north-street-_/"
     ),
     "st-matthews-church-walsall": "st-matthews-church-walsall/",
+    "r1-nuclear-reactor-hall": "r1-nuclear-reactor-hall/",
+    "st-patricks-church-patrington": "st-patricks-church-patrington/",
+    "york-minster": "york-minster/",
 }
 
 

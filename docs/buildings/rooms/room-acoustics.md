@@ -1702,16 +1702,44 @@ of each band, most of it direct sound: the clarity reads lower and the centre
 time longer. At 100 Hz the sheet gives $C_{80}$ = 12.5 dB and
 $T_\mathrm{S}$ = 21.9 ms; the same chain with that energy kept gives 14.4 dB
 and 11.2 ms, and `room_parameters` 14.2 dB and 11.2 ms over the same six
-capsules.
+capsules. Run on the ten responses of each of two rooms of the BRAS benchmark,
+the same chain gives the published EDT, T20, C80 and D50 within 0.003 JND.
+With its windows cut before the filter, as ISO 3382-1, A.3.4 has it, and its
+filter, background and tail left as they are, it reads what `room_parameters`
+reads, within 0.13 dB of C80 and 0.28 JND of EDT in the mean of a room
+([the test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_bras_oracle.py)).
+
+OpenAIR prints one table for each space and names neither the response nor
+the method. For four spaces the table reads as one response through six
+poles run forward over the whole of it, cut afterwards at the broadband start,
+with nothing done about the background. That chain was chosen on $C_{80}$ from
+500 Hz to 8 kHz alone, and it reads the octaves from 62.5 Hz to 250 Hz too,
+which took no part in the choice, within 0.17 dB of $C_{80}$ and $C_{50}$.
+Its $T_{30}$ is the table's within 2.5 % in every octave but those of 62.5 Hz
+and 125 Hz of All Saints, where the table reads 30.04 s and 18.76 s and the
+chain more than 60 s: that record holds no decay that either reads. The
+table's EDT it does not give. Each value is six times a time to -10 dB counted
+in blocks of 10.67 ms, the block in which the chain's curve crosses -10 dB or
+the next one, and no chain tried gives the table's block in every octave.
+In the 62.5 Hz octave `room_parameters` reads $C_{80}$ 0.6 dB to 1.9 dB over
+the table, which is the order of that chain and the width of its band
+([the test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_openair_tables.py), where the responses are at hand).
 
 EDT is over the published value by 6.7 % at 160 Hz, 5.04 % at 200 Hz and
-7.1 % at 5 kHz, against a JND of 5 %. EDT is fitted on the first 10 dB, the
-part of the curve that the direct sound and the choice of its start shape
-most; at 5 kHz air absorption has also shortened the decay to 1.2 s, and
-the fit has little of it to work with. Two independent implementations
-agreeing on every energy ratio and every reverberation time of decays this
-long, and differing in the centre time by what their band filters are, is as
-strong a statement as the parameters' definitions allow.
+7.1 % at 5 kHz, against a JND of 5 %, and the same two things account for it.
+IRIS reads the early decay through the same six poles run forward, with a
+line from $t = 0$ to the first sample 10 dB down: that chain gives the
+workbook's EDT within 0.18 JND in the 126 values of seven positions, and within
+a quarter of one JND in all but two of the 1104 of the 46 positions of the
+deposit. `room_parameters` reads the EDT of its own band of twelve poles,
+windowed before it is filtered. At 200 Hz what separates the two is the delay
+of the filter of IRIS, at 5 kHz the width of its band, and at 160 Hz both;
+[the St. Nicholas test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_stnicholas_oracle.py)
+names the cause of each value of the seven positions that lies beyond one
+JND. Two independent implementations agreeing on every energy
+ratio and every reverberation time of decays this long, and differing in the
+centre time and the early decay by what their band filters are, is as strong
+a statement as the parameters' definitions allow.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/room_parameters_chapel_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/room_parameters_chapel.svg" alt="ISO 3382 per-band parameters of the St. Nicholas Chapel in one-third octaves from 100 Hz to 5 kHz: EDT, T20 and T30 bars falling from about 4.7 s to 1.5 s, each topped by an open marker at the value the deposit publishes, over a second panel where the computed C50 and C80 curves follow the published values within a decibel in every band" width="92%"></picture>
 

@@ -245,6 +245,7 @@ RIR_3D_MARCO = _rir_dataset("3d-marco-st-pauls")
 RIR_ELY = _rir_dataset("ely-lady-chapel")
 RIR_MIT = _rir_dataset("mit-ir-survey")
 RIR_OPENAIR_LOCAL = _rir_dataset("openair-local")
+RIR_AIJ = _rir_dataset("aij")
 
 #: The collections of ``tests/data/rir`` whose committed extract is rebuilt
 #: from the full set, and those nothing of which is committed.
@@ -266,6 +267,7 @@ RIR_LOCAL_ONLY: tuple[LocalDataset, ...] = (
     RIR_ELY,
     RIR_MIT,
     RIR_OPENAIR_LOCAL,
+    RIR_AIJ,
 )
 
 #: Every dataset reported in the pytest run header.

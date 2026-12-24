@@ -110,6 +110,28 @@ one JND so the list cannot go stale:
   sets for a band to resolve what it measures, and those bands are held to
   the unit interval and to the single number only.
 
+The early decay time of the workbook, reproduced: the same filter as its
+centre time, six poles run forward over the whole response, cut at the onset
+IRIS uses, and a line of least squares through its backward integration from
+t = 0 to the first sample 10 dB down, with nothing done about the background.
+Nothing of the library is in it, and it gives the workbook's EDT within
+0.18 JND in all 126 cells, where eight poles leave up to 0.96: one JND would
+not tell the two filters apart, so the chain is held to a quarter of one
+(``test_the_workbook_early_decay_is_that_of_a_forward_filter``). In the 1104
+cells of the 46 positions of the deposit, 50 Hz to 10 kHz, it stays within a
+quarter of one JND but at 63 Hz of ``S1-Do_R2`` (0.46) and ``S1-Do_R13``
+(0.29) (``test_every_position_accounts_for_its_early_decay_time``, where the
+deposit is at hand). The EDT the library reads is that of a band of twelve
+poles whose windows are cut before it is filtered, within 0.14 JND in the 126
+cells, so the eight cells beyond one JND (the five above, and 160 Hz, 200 Hz
+and 5 kHz of ``S1-Do_R1``) have two causes, the delay of the filter of IRIS
+and the width of its band, and
+``test_why_an_early_decay_time_lies_beyond_one_jnd`` says which is whose: the
+delay at 100 and 200 Hz of ``S1-Do_R2`` and at 200 Hz of ``S1-Do_R1``; the
+band at 100 Hz of ``S1-Do_R17``, at 400 Hz of ``S2-Do_R6`` and at 5 kHz of
+``S1-Do_R1`` and ``S1-Do_R2``; and the two together at 160 Hz of
+``S1-Do_R1``. The chain reads each of the eight within a quarter of one JND.
+
 The centre time of the workbook, reproduced: a band filter of six poles run
 forward over the response from 1 ms before the onset, the mean of the last
 tenth taken off, and the centre of gravity counted from the broadband onset
@@ -199,8 +221,9 @@ from typing import Literal
 import numpy as np
 import oracle_data
 import pytest
+import reference_chains
 import rir_records
-from scipy import fft, signal
+from scipy import fft
 
 from phonometry import room
 from phonometry.room import _decay
@@ -676,8 +699,9 @@ def test_r8_reads_the_published_clarity_only_from_the_start_iris_took() -> None:
 # The centre time of the workbook, accounted for (module docstring)
 # ---------------------------------------------------------------------------
 
-#: Poles of the band filter that reproduces IRIS's Ts, and of the library's.
-_IRIS_POLES = 6
+#: Poles of the band filter that reproduces IRIS's Ts and EDT, and of the
+#: library's.
+_IRIS_POLES = reference_chains.FORWARD_POLES
 _LIBRARY_POLES = 12
 #: The centre of gravity of the impulse response of IRIS's filter, ms.
 _IRIS_DELAY_MS = {100: 31.04, 250: 12.36, 1000: 3.10}
@@ -693,14 +717,15 @@ _BAND_SHAPE_MS = {
 }
 
 
-@functools.cache
+def _band_filter(centre: float, poles: int, fs: float) -> reference_chains.BandFilter:
+    """A Butterworth one-third octave, two seconds of its impulse response kept."""
+    edges = reference_chains.third_octave(centre)
+    return reference_chains.BandFilter(edges, poles, fs, int(2.0 * fs))
+
+
 def _filter_response(centre: float, poles: int, fs: float) -> np.ndarray:
-    """Two seconds of the impulse response of a Butterworth one-third octave."""
-    edges = [centre * 10.0**-0.05, centre * 10.0**0.05]
-    sections = signal.butter(poles // 2, edges, "bandpass", fs=fs, output="sos")
-    impulse = np.zeros(int(2.0 * fs))
-    impulse[0] = 1.0
-    return np.asarray(signal.sosfilt(sections, impulse))
+    """The impulse response of :func:`_band_filter`."""
+    return reference_chains.filter_response(*_band_filter(centre, poles, fs))
 
 
 def _delay_ms(centre: float, poles: int, fs: float) -> float:
@@ -717,11 +742,7 @@ def _from_the_onset(
     The onset is the one given or, without one, the first sample within 20 dB
     of the maximum (ISO 3382-1:2009, A.3.4).
     """
-    if onset_s is None:
-        power = ir * ir
-        onset = int(np.flatnonzero(power >= 0.01 * np.max(power))[0])
-    else:
-        onset = round(onset_s * fs)
+    onset = reference_chains.onset(ir) if onset_s is None else round(onset_s * fs)
     start = max(onset - int(0.001 * fs), 0)
     return ir[start:], onset - start
 
@@ -861,6 +882,142 @@ def test_the_library_centre_time_accounts_for_the_workbook(position: str) -> Non
         assert 10.0 < abs(off) <= 25.0, band
 
 
+# ---------------------------------------------------------------------------
+# The early decay time of the workbook, accounted for (module docstring)
+# ---------------------------------------------------------------------------
+
+#: How close the chain of IRIS is held to its workbook, in JNDs: closer than
+#: one, at which a filter of eight poles would pass too.
+_CHAIN_JNDS = 0.25
+
+
+def _forward_edt(
+    ir: np.ndarray, fs: float, onset_s: float | None, centre: float, poles: int
+) -> float:
+    """EDT of one band by a filter run forward, as the workbook has it, s.
+
+    The whole response is filtered and the band cut afterwards at the onset,
+    the one given or the first sample within 20 dB of the maximum.
+    """
+    start = reference_chains.onset(ir) if onset_s is None else round(onset_s * fs)
+    edges = reference_chains.third_octave(centre)
+    band = reference_chains.forward_band(ir, fs, edges, poles)
+    curve = reference_chains.decay_curve_db(band[start:])
+    return reference_chains.line_time(curve, fs, 0.0, -10.0)
+
+
+@functools.cache
+def _early_decays(position: str) -> dict[str, np.ndarray]:
+    """EDT less the workbook's by each reading, in JNDs, per band.
+
+    ``forward``: the chain of IRIS, six poles. ``forward 8``: the same with
+    eight. ``still 6`` and ``still 12``: the band of six and of twelve poles
+    with its windows cut before the filter, which leaves no delay in it.
+    """
+    ir, fs = _w(position)
+    onset = _iris_onset(position) if position in _GALLERY else None
+    response, origin = _from_the_onset(ir, fs, onset)
+    result, _ = _measured(position)
+    read: dict[str, list[float]] = {
+        "forward": [],
+        "forward 8": [],
+        "still 6": [],
+        "still 12": [],
+    }
+    for centre in (float(c) for c in result.frequencies):
+        read["forward"].append(_forward_edt(ir, fs, onset, centre, _IRIS_POLES))
+        read["forward 8"].append(_forward_edt(ir, fs, onset, centre, 8))
+        for poles in (_IRIS_POLES, _LIBRARY_POLES):
+            curve = _band_filter(centre, poles, fs).curve_db(response)[origin:]
+            read[f"still {poles}"].append(
+                reference_chains.line_time(curve, fs, 0.0, -10.0)
+            )
+    published = _published(position, "edt")
+    found = {
+        name: rir_records.jnds("edt", values, published)
+        for name, values in read.items()
+    }
+    found["library"] = rir_records.jnds("edt", result.edt, published)
+    return found
+
+
+@pytest.mark.parametrize("position", _POSITIONS)
+def test_the_workbook_early_decay_is_that_of_a_forward_filter(position: str) -> None:
+    """Six poles run forward and a line from t = 0 to -10 dB read IRIS's EDT.
+
+    Nothing of the library is in the chain. Within a quarter of one JND (5 %)
+    in all 126 cells of the seven positions; measured, 0.18 JND at most. A
+    filter of eight poles stays within one JND too, 0.96 at most, and leaves
+    the quarter in some band of every position: one JND would not tell the two
+    filters apart, and a quarter does.
+    """
+    read = _early_decays(position)
+    np.testing.assert_allclose(read["forward"], 0.0, atol=_CHAIN_JNDS)
+    assert np.any(np.abs(read["forward 8"]) > _CHAIN_JNDS)
+
+
+@pytest.mark.parametrize("position", _POSITIONS)
+def test_the_library_early_decay_is_that_of_its_own_band(position: str) -> None:
+    """The library's EDT is that of twelve poles windowed before the filter.
+
+    ISO 3382-1:2009, A.3.4. Both are read against the workbook, and stand
+    within a quarter of one JND of each other in all 126 cells; measured, 0.14
+    JND at most.
+    """
+    read = _early_decays(position)
+    off = read["library"] - read["still 12"]
+    np.testing.assert_allclose(off, 0.0, atol=_CHAIN_JNDS)
+
+
+#: The cells of EDT beyond one JND of the workbook, ``S1-Do_R1`` included, and
+#: what takes the chain of IRIS there: the delay of its filter, the width of
+#: its band, or the two together.
+_EDT_CAUSES = {
+    ("S1-Do_R1", 160): "both",
+    ("S1-Do_R1", 200): "delay",
+    ("S1-Do_R1", 5000): "band",
+    ("S1-Do_R2", 100): "delay",
+    ("S1-Do_R2", 200): "delay",
+    ("S1-Do_R2", 5000): "band",
+    ("S1-Do_R17", 100): "band",
+    ("S2-Do_R6", 400): "band",
+}
+
+
+def test_why_an_early_decay_time_lies_beyond_one_jnd() -> None:
+    """The delay of IRIS's filter or the width of its band, cell by cell.
+
+    The chain of IRIS reads each cell within a quarter of one JND. Its band of
+    six poles with the delay taken out of it lies beyond one JND where the
+    delay is the cause, and still within a quarter where it is not; there, the
+    band of twelve poles with no delay lies beyond one JND, on the side the
+    library does. At 160 Hz of ``S1-Do_R1`` neither does it alone: the delay
+    is 0.80 JND of it and the width the other 0.5.
+    """
+    beyond = {
+        (position, band)
+        for position in _POSITIONS
+        for band, jnd in zip(
+            rir_records.BANDS, _early_decays(position)["library"], strict=True
+        )
+        if abs(jnd) > 1.0
+    }
+    assert beyond == set(_EDT_CAUSES)
+    for (position, band), cause in _EDT_CAUSES.items():
+        i = rir_records.BANDS.index(band)
+        cell = {name: jnds[i] for name, jnds in _early_decays(position).items()}
+        assert abs(cell["forward"]) <= _CHAIN_JNDS, (position, band)
+        assert abs(cell["still 12"]) > 1.0, (position, band)
+        assert cell["still 12"] * cell["library"] > 0.0, (position, band)
+        still = abs(cell["still 6"])
+        if cause == "delay":
+            assert still > 1.0, (position, band)
+        elif cause == "band":
+            assert still <= _CHAIN_JNDS, (position, band)
+        else:
+            assert still == pytest.approx(0.80, abs=0.02), (position, band)
+
+
 #: Every position of the deposit, by source: source 1 has no receiver 5.
 _ALL_POSITIONS = (
     *(f"S1-Do_R{n}" for n in (1, 2, 3, 4, *range(6, 24))),
@@ -871,18 +1028,20 @@ _ALL_POSITIONS = (
 _BOOK_OF = {"S1": "S1-Do_R1", "S2": "S2-Do_R6", "S3": "S3-Do_R7"}
 #: The third octaves the workbooks give, 50 Hz to 10 kHz.
 _ALL_BANDS = (50, 63, 80, *rir_records.BANDS, 6300, 8000, 10000)
+#: Their exact centres, 1000 10^(k/10) Hz.
+_ALL_BANDS_EXACT = tuple(1000.0 * 10.0 ** (k / 10.0) for k in range(-13, 11))
 
 
 @functools.cache
-def _deposit_ts(source: str) -> dict[str, np.ndarray]:
-    """Ts in ms over :data:`_ALL_BANDS` of every position of one workbook."""
+def _deposit_values(source: str, group: str) -> dict[str, np.ndarray]:
+    """``group`` over :data:`_ALL_BANDS` of every position of one workbook."""
     deposit = oracle_data.resolve(oracle_data.RIR_STNICHOLAS).path
     assert deposit is not None
     book = _EXPECTED[_BOOK_OF[source]]["workbook"]
     cells = oracle_data.rirdata().xlsx_sheet(deposit / book, "Parameters")
     columns = [ref[:-1] for ref in cells if re.fullmatch(r"[A-Z]+3", ref)]
     columns.sort(key=lambda column: (len(column), column))
-    first = next(i for i, c in enumerate(columns) if cells.get(f"{c}2") == "Ts (ms)")
+    first = next(i for i, c in enumerate(columns) if cells.get(f"{c}2") == group)
     bands: dict[int, str] = {}
     for column in columns[first:]:
         if bands and f"{column}2" in cells:
@@ -912,20 +1071,21 @@ def _deposit_distances() -> dict[str, float]:
     }
 
 
-@functools.cache
-def _deposit_accounted(position: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Ts of the library less that of the workbook, ms, over 24 third octaves.
-
-    As read, with the delay of IRIS's filter added, and with the shape of its
-    band added too.
-    """
+def _deposit_w(position: str) -> tuple[np.ndarray, float, float | None]:
+    """The W channel of a position of the deposit, its rate and IRIS's onset."""
     source = position[:2]
     samples, fs = rir_records.read_local(
         oracle_data.RIR_STNICHOLAS,
         f"Nikolauskapelle_Source{source[1]}_BRIR/{position}.wav",
     )
-    ir = samples[0]
     onset = _deposit_distances()[position] / _SPEED_OF_SOUND if source == "S3" else None
+    return samples[0], fs, onset
+
+
+@functools.cache
+def _deposit_measured(position: str) -> room.RoomAcousticsResult:
+    """The library's parameters of a position over 24 third octaves."""
+    ir, fs, onset = _deposit_w(position)
     with warnings.catch_warnings():
         # Pinned above on the committed positions, the only ones that raise it.
         warnings.filterwarnings(
@@ -937,8 +1097,21 @@ def _deposit_accounted(position: str) -> tuple[np.ndarray, np.ndarray, np.ndarra
             ir, fs, limits=(50.0, 10000.0), fraction=3, onset_time_s=onset
         )
     assert np.allclose(result.frequencies, _ALL_BANDS, rtol=0.06)
+    return result
+
+
+@functools.cache
+def _deposit_accounted(position: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Ts of the library less that of the workbook, ms, over 24 third octaves.
+
+    As read, with the delay of IRIS's filter added, and with the shape of its
+    band added too.
+    """
+    source = position[:2]
+    ir, fs, onset = _deposit_w(position)
+    result = _deposit_measured(position)
     response, origin = _from_the_onset(ir, fs, onset)
-    raw = 1e3 * np.asarray(result.ts) - _deposit_ts(source)[position]
+    raw = 1e3 * np.asarray(result.ts) - _deposit_values(source, "Ts (ms)")[position]
     centres = [float(centre) for centre in result.frequencies]
     delay = np.array([_delay_ms(c, _IRIS_POLES, fs) for c in centres])
     shape = np.array(
@@ -1021,7 +1194,7 @@ def test_r8_from_its_own_onset_leaves_one_jnd_of_ts_in_two_bands() -> None:
         oracle_data.RIR_STNICHOLAS, "Nikolauskapelle_Source3_BRIR/S3-Do_R8.wav"
     )
     own = room.room_parameters(samples[0], fs, limits=(80.0, 100.0), fraction=3)
-    stated = _deposit_ts("S3")["S3-Do_R8"][
+    stated = _deposit_values("S3", "Ts (ms)")["S3-Do_R8"][
         [_ALL_BANDS.index(band) for band in (80, 100)]
     ]
     np.testing.assert_allclose(1e3 * own.ts - stated, (-16.07, -10.96), atol=0.1)
@@ -1249,3 +1422,36 @@ def test_where_each_start_of_the_gallery_falls(position: str) -> None:
     assert 1e3 * (iris - found) == pytest.approx(later, abs=0.1)
     if position in {"S3-Do_R7", "S3-Do_R8"}:
         assert 1e3 * (found - rise) < 0.1
+
+
+def _deposit_early_decays(position: str) -> np.ndarray:
+    """EDT by the chain of IRIS less the workbook's, in JNDs, per third octave."""
+    ir, fs, onset = _deposit_w(position)
+    published = _deposit_values(position[:2], "EDT (s)")[position]
+    chain = [
+        _forward_edt(ir, fs, onset, float(centre), _IRIS_POLES)
+        for centre in _ALL_BANDS_EXACT
+    ]
+    return rir_records.jnds("edt", chain, published)
+
+
+#: The cells of the deposit where the chain of IRIS stands further than a
+#: quarter of one JND from the workbook's EDT, and how far, in JNDs.
+_DEPOSIT_EDT_WIDER = {("S1-Do_R2", 63): 0.46, ("S1-Do_R13", 63): 0.29}
+
+
+@pytest.mark.parametrize("position", _ALL_POSITIONS)
+def test_every_position_accounts_for_its_early_decay_time(position: str) -> None:
+    """The chain of IRIS reads the workbook's EDT in every position.
+
+    The 46 positions of the deposit in the 24 third octaves its workbooks give,
+    50 Hz to 10 kHz: 1104 cells, all within a quarter of one JND but two at
+    63 Hz, held at their measured distance. Nothing of the library is in it.
+    """
+    chain = _deposit_early_decays(position)
+    for band, jnd in zip(_ALL_BANDS, chain, strict=True):
+        wider = _DEPOSIT_EDT_WIDER.get((position, band))
+        if wider is None:
+            assert abs(jnd) <= _CHAIN_JNDS, band
+        else:
+            assert abs(jnd) == pytest.approx(wider, abs=0.01), band

@@ -59,7 +59,12 @@ A.1 for EDT, C80 and D50; 5 % for T20 in one-third-octave bands by ISO
 `tests/room/test_rir_bras_oracle.py` lists, which the test holds beyond one
 JND and within an outer bound: EDT at 100 Hz in CR2, within three JNDs, and
 in CR4 C80 at 100 and 125 Hz and D50 at 100, 125, 400, 500, 630 and 1000 Hz,
-within four. The recordings are committed whole, byte for byte, so each file
+within four. The toolbox filters before it windows and drops what its filter
+rings before the start of the response; the same module runs that chain, which
+gives the published values within 0.003 JND, and the chain with its windows cut
+first, which gives the library's EDT, C80 and D50 within 0.3 JND in the mean of
+each room. The
+recordings are committed whole, byte for byte, so each file
 is the licensed material itself and no adaptation; the transcribed table
 stays under CC BY-SA 4.0 in its own file, apart from the MIT test code.
 **This repository's MIT licence does not cover these files**; CC BY-SA 4.0

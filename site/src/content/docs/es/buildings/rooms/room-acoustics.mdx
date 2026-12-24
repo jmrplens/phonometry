@@ -1874,17 +1874,47 @@ banda, casi toda del sonido directo: la claridad sale más baja y el tiempo
 central, más largo. A 100 Hz la hoja da $C_{80}$ = 12,5 dB y
 $T_\mathrm{S}$ = 21,9 ms; la misma cadena con esa energía conservada da
 14,4 dB y 11,2 ms, y `room_parameters`, 14,2 dB y 11,2 ms sobre las mismas seis
-cápsulas.
+cápsulas. Pasada por las diez respuestas de cada una de dos salas del banco de
+pruebas BRAS, la misma cadena da los EDT, T20, C80 y D50 publicados a menos de
+0,003 JND. Con sus ventanas cortadas antes del filtro, como dice la ISO 3382-1,
+A.3.4, y su filtro, su fondo y su cola tal como están, lee lo que lee
+`room_parameters`, a menos de 0,13 dB de C80 y de 0,28 JND de EDT en la media de
+una sala ([el test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_bras_oracle.py)).
+
+OpenAIR imprime una tabla por espacio y no nombra ni la respuesta ni el
+método. En cuatro espacios la tabla se lee como una respuesta a través de
+seis polos pasados hacia delante sobre toda ella, cortada después en el inicio
+de banda ancha, sin hacer nada con el fondo. Esa cadena se eligió solo con el
+$C_{80}$ de 500 Hz a 8 kHz, y lee también las octavas de 62,5 Hz a 250 Hz,
+que no entraron en la elección, a menos de 0,17 dB de $C_{80}$ y $C_{50}$. Su
+$T_{30}$ es el de la tabla a menos de un 2,5 % en todas las octavas salvo las
+de 62,5 Hz y 125 Hz de All Saints, donde la tabla lee 30,04 s y 18,76 s y la
+cadena más de 60 s: ese registro no tiene un decaimiento que ninguna de las dos
+lea. El EDT de la tabla no lo da. Cada valor es seis veces un tiempo hasta
+-10 dB contado en bloques de 10,67 ms, el bloque en que la curva de la cadena
+cruza -10 dB o el siguiente, y ninguna cadena probada da el bloque de la tabla
+en todas las octavas. En
+la octava de 62,5 Hz `room_parameters` lee un $C_{80}$ de 0,6 dB a 1,9 dB por
+encima de la tabla, que es el orden de esa cadena y la anchura de su banda
+([el test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_openair_tables.py), donde están las respuestas).
 
 El EDT queda por encima del valor publicado un 6,7 % a 160 Hz, un 5,04 % a
-200 Hz y un 7,1 % a 5 kHz, frente a una JND del 5 %. El EDT se ajusta sobre
-los primeros 10 dB, la parte de la curva a la que más forma dan el sonido
-directo y la elección de su inicio; a 5 kHz, además, la absorción del aire ha
-acortado el decaimiento a 1,2 s, y al ajuste le queda poco con lo que
-trabajar. Que dos implementaciones independientes coincidan en todos los
-cocientes de energía y en todos los tiempos de reverberación de decaimientos
-tan largos, y discrepen en el tiempo central en lo que son sus filtros de
-banda, es lo más que permiten afirmar las definiciones de los parámetros.
+200 Hz y un 7,1 % a 5 kHz, frente a una JND del 5 %, y lo explican las mismas
+dos cosas. IRIS lee el decaimiento temprano a través de los mismos seis polos
+pasados hacia delante, con una recta desde $t = 0$ hasta la primera muestra
+10 dB por debajo: esa cadena da el EDT del libro de cálculo a menos de
+0,18 JND en los 126 valores de siete posiciones, y a menos de un cuarto de JND
+en todos salvo dos de los 1104 de las 46 posiciones del depósito.
+`room_parameters` lee el EDT de su propia banda de doce polos, con la ventana
+cortada antes de filtrar. A 200 Hz lo que separa a los dos es el retardo del
+filtro de IRIS, a 5 kHz la anchura de su banda y a 160 Hz las dos cosas;
+[el test de St. Nicholas](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_stnicholas_oracle.py)
+nombra la causa de cada valor de las siete posiciones que queda a más de una
+JND. Que dos implementaciones independientes coincidan en todos
+los cocientes de energía y en todos los tiempos de reverberación de
+decaimientos tan largos, y discrepen en el tiempo central y en el decaimiento
+temprano en lo que son sus filtros de banda, es lo más que permiten afirmar
+las definiciones de los parámetros.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/room_parameters_chapel.svg" alt="Parámetros ISO 3382 por banda de la capilla de San Nicolás en tercios de octava de 100 Hz a 5 kHz: barras de EDT, T20 y T30 que bajan de unos 4,7 s a 1,5 s, cada una con un marcador hueco en el valor que publica el depósito, sobre un segundo panel en el que las curvas calculadas de C50 y C80 siguen a los valores publicados a menos de un decibelio en todas las bandas" width="92%" />
 

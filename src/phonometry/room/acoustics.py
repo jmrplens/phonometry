@@ -1748,7 +1748,8 @@ def _background_bound(
         or analysis.recorded
         or integration.whole
         or not np.isposinf(integration.truncation_level)
-        or not integration.noise > 0.0
+        or math.isnan(integration.noise)
+        or integration.noise <= 0.0
     ):
         return math.nan
     early, late = pair

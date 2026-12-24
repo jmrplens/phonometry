@@ -788,7 +788,7 @@ taken out instead. Four things show it, two of them held to the 1 dB just
 noticeable difference of $C_{80}$ (ISO 3382-1:2009, Table A.1): the band meets
 the level the record ends at within the first half of what is read of it; what
 it holds after that meeting, less the power of that level, would change its
-energy by less than 1 dB; its second half keeps that level within 1 dB, falling
+energy by less than 1 dB, up or down; its second half keeps that level within 1 dB, falling
 or rising, a line through twenty cells of it at two standard errors; and its
 maximum stands 15 dB or more over that level. A record that holds its
 background before the direct sound must end in it as well. C50, C80, D50 and
@@ -806,9 +806,10 @@ decay and fails the test: taken off, that level would lose the $C_{80}$ the
 record reads right.
 
 A record that holds nothing before its direct sound cannot tell the level it
-ends at from a background. Nothing is taken off there, and the warning names
-the lowest band with no line where that level, were it noise, would move
-$C_{80}$ by more than 1 dB, and by how much. With noise 7 dB under the start
+ends at from a background. A band that passes the four premises above is read
+less its noise there too; nothing is taken off the others, and the warning
+names the lowest of them where that level, were it noise, would move $C_{80}$
+by more than 1 dB, and by how much. With noise 7 dB under the start
 of a 1 s decay and the record starting at its direct sound, the four lowest
 octaves read $C_{80}$ some 13 dB low and the warning names the 125 Hz one;
 with the noise 25 dB under, every band has its line and nothing is said.

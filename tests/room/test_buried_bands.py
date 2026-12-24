@@ -175,6 +175,30 @@ def test_an_end_that_would_not_move_the_clarity_is_not_said(
     )
 
 
+@pytest.mark.parametrize(("dip", "buried"), [(0.6, True), (0.5, False)])
+def test_what_a_band_holds_after_its_noise_is_held_to_one_decibel_both_ways(
+    dip: float, *, buried: bool
+) -> None:
+    """A loss of 1 dB is a smaller share of an energy than a gain of 1 dB.
+
+    A record of squared samples 40, 122 of 1.5, 50 of ``dip`` and 827 of 1
+    meets its noise, 1, where the dip starts, with 100 over it, and what follows
+    is 50 (1 - ``dip``) short of the noise. Short by 20 it holds 0.97 dB less
+    than up to there, within the 1 dB just noticeable difference of C80 (ISO
+    3382-1:2009, Table A.1); short by 25, 1.25 dB less, though 25 is under
+    the 25.9 that would add 1 dB.
+    """
+    squares = np.concatenate([[40.0], np.full(122, 1.5), np.full(50, dip)])
+    squares = np.concatenate([squares, np.ones(827)])
+    record = np.sqrt(squares)
+    analysis = _decay.analyse_band(
+        record, 1000.0, _decay.broadband_onset(record, 1000.0)
+    )
+    assert analysis.integration.meeting in {123, 124}
+    assert analysis.integration.noise == pytest.approx(1.0, rel=1e-12)
+    assert analysis.buried == buried
+
+
 def test_a_level_that_starts_with_the_sound_is_not_taken_for_its_noise() -> None:
     """A band must end in the background its record holds before the sound.
 

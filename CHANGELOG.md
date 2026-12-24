@@ -1175,9 +1175,10 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   and reads 6.04 dB and 5.24 dB, 0.709 and 0.719, and 42 ms, for 4.25 dB, 0.650
   and 67 ms without the noise; the other two keep their values. A record that
   holds nothing before its direct sound cannot tell the level its band ends at
-  from a background: nothing is taken off there, and a `RoomAcousticsWarning`
-  names the lowest band with no line where that level, were it noise, would
-  move C80 by more than 1 dB, and by how much. With noise 7 dB under the start
+  from a background: a band that passes the four premises is read less its
+  noise there too, nothing is taken off the others, and a
+  `RoomAcousticsWarning` names the lowest of them where that level, were it
+  noise, would move C80 by more than 1 dB, and by how much. With noise 7 dB under the start
   of a 1 s decay, the four lowest octaves of such a record read C80 some 13 dB
   low and said nothing, and now the 125 Hz one is named.
 - **The lateral fraction says when noise moves it.**

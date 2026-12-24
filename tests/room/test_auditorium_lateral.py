@@ -470,7 +470,7 @@ class TestNoiseInTheFraction:
                 "cosine",
                 [
                     ("The 1k Hz band shows no decay", "was left in."),
-                    ("The background noise of the 2k Hz band", "fraction reads high."),
+                    ("The background noise of the 2k Hz band", "off and is left in."),
                 ],
             ),
         ],
@@ -499,6 +499,43 @@ class TestNoiseInTheFraction:
             assert read[:3] - clean[:3] == pytest.approx(
                 [0.139, 0.111, 0.004], abs=1e-3
             )
+
+    def test_noise_in_the_omnidirectional_record_lowers_the_cosine_fraction(
+        self,
+    ) -> None:
+        """The noise left in a cosine-weighted fraction can take it either way.
+
+        Two equal decays of 1 s with nothing but the decay in them, and the
+        same pair with noise 10 dB under the start of the decay in the
+        omnidirectional record alone: the noise adds to the denominator and
+        hardly to the product, the 1 kHz octave reads 0.722 for 0.858, and
+        the warning gives no direction.
+        """
+        fs = 8000
+        rng = np.random.default_rng(1)
+        decay = rng.standard_normal(2 * fs) * 10.0 ** (-3.0 * np.arange(2 * fs) / fs)
+        lateral = np.concatenate([np.zeros(fs // 10), decay])
+        noise = 0.3 * rng.standard_normal(lateral.size)
+        read = []
+        for omni in (lateral, lateral + noise):
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                result = room.early_lateral_energy_fraction(
+                    omni,
+                    lateral,
+                    fs=fs,
+                    weighting="cosine",
+                    limits=(500.0, 2000.0),
+                    onset_time_s=0.1,
+                )
+            read.append(float(result.energy_fraction[1]))
+        assert read == pytest.approx([0.858, 0.722], abs=0.001)
+        said = [str(item.message) for item in caught]
+        assert any(
+            text.startswith("The background noise of the 1k Hz band")
+            and text.endswith("so it cannot be taken off and is left in.")
+            for text in said
+        )
 
     @pytest.mark.parametrize("weighting", ["squared", "cosine"])
     @pytest.mark.parametrize("cut_s", [0.12, 0.2, 0.3])

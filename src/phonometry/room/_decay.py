@@ -3842,7 +3842,7 @@ def _first_meeting(band: _Band) -> int | None:
     :return: The sample, or ``None`` where the band never meets its noise.
     """
     smoothed = band.smoothed
-    if not band.noise > 0.0 or not smoothed.size:
+    if band.noise <= 0.0 or not smoothed.size:
         return None
     peak = int(np.argmax(smoothed))
     if band.after is None:
@@ -5190,7 +5190,9 @@ def _whole_early_curve(
     )
 
 
-def _meets_its_background(record: _BandRecord, integration: Integration) -> bool:
+def _meets_its_background(
+    record: _BandRecord, integration: Integration, *, noise: float | None = None
+) -> bool:
     """Whether the noise a band was truncated at is the background's.
 
     Asked of a record that digital silence follows, whose last tenth can as
@@ -5211,6 +5213,8 @@ def _meets_its_background(record: _BandRecord, integration: Integration) -> bool
     :param record: The record and the band.
     :param integration: The backward integral of the band, truncated at the
         noise in question.
+    :param noise: That noise, where the integral had none taken off it;
+        ``None`` for the one it had (:attr:`Integration.noise_used`).
     :return: Whether that noise is the background of the band.
     :raises TypeError: if the record is not an array of ``float64``.
     """
@@ -5223,7 +5227,8 @@ def _meets_its_background(record: _BandRecord, integration: Integration) -> bool
     if bank is None:
         return True
     margin = 10.0 ** (_BACKGROUND_OVER_TAIL_DB / 10.0)
-    return bool(integration.noise_used <= margin * background)
+    met = integration.noise_used if noise is None else noise
+    return bool(met <= margin * background)
 
 
 def _background_before(record: _BandRecord) -> float | None:
@@ -5334,7 +5339,7 @@ def _lies_in_its_noise(
     end = min(integration.stop - integration.record_start, increments.size)
     if (
         integration.meeting is None
-        or not noise > 0.0
+        or noise <= 0.0
         or end - start < _MIN_BAND_SAMPLES * _LEVEL_CELLS
         or settled(integration.dynamic_range) < _TAIL_READ_BELOW_DB
     ):
@@ -5346,15 +5351,14 @@ def _lies_in_its_noise(
     held = increments[start:end] - noise
     kept = float(np.sum(held[: meeting - start]))
     left = float(np.sum(held[meeting - start :]))
-    if (
-        not settled_net_share(held[: meeting - start]) > 0.0
-        or abs(left) > (10.0 ** (jnd / 10.0) - 1.0) * kept
-    ):
+    if settled_net_share(held[: meeting - start]) <= 0.0 or kept + left <= 0.0:
         return None
-    if not _shown_level(increments, start, end) < jnd:
+    if settled(abs(_ratio_db(kept + left, kept))) > jnd:
+        return None
+    if _shown_level(increments, start, end) >= jnd:
         return None
     if _background_before(record) is not None and not _meets_its_background(
-        record, replace(integration, noise_used=noise)
+        record, integration, noise=noise
     ):
         return None
     return meeting
@@ -5562,54 +5566,17 @@ def analyse_band(
     )
     if integration.whole:
         reading = Verdict()
-    increments = centre = None
-    meeting = None
-    candidate = (
-        reading.kind == "decay"
-        and not integration.whole
-        and not recorded
-        and integration.meeting is not None
+    curves = _band_curves(
+        record, setup, integration, reading, early=early, recorded=recorded
     )
-    if early or reading.kind == "resounds" or candidate:
-        increments, centre = record.increments(setup, centred=early)
-        if candidate:
-            meeting = _lies_in_its_noise(record, integration, increments[: setup.ends])
-    later = 0.0
-    if increments is not None and reading.kind == "resounds":
-        later = record.later_energy(increments, integration, reading)
-        held = _ratio_db(later, float(integration.energy[0]))
-        integration = replace(
-            integration, truncation_level=max(integration.truncation_level, held)
-        )
-    curve = energies = None
-    if increments is not None and centre is not None:
-        # Up to where the record is read to end: past it lies the edit.
-        curve, energies = _early_curves(
-            record,
-            increments[: setup.ends],
-            centre[: setup.ends],
-            integration,
-            recorded=recorded,
-            # A band read to a stop its reference sets with no noise met has
-            # its line drawn down to the stop (integrate): its tail continues
-            # the whole decay it holds, and is kept.
-            shallow=reading.kind == "decay"
-            and not (record.source is not None and not integration.seen),
-        )
-        floor = _early_floor(curve, integration, record, reading, later)
-        curve = replace(curve, floor=floor)
-        if meeting is not None:
-            energies = _buried_curve(
-                increments, centre, fs, onset, integration.noise, meeting
-            )
     return BandDecay(
         bandwidth=setup.bandwidth,
-        integration=integration,
-        early=curve,
-        energies=energies,
+        integration=curves.integration,
+        early=curves.early,
+        energies=curves.energies,
         recorded=recorded,
         ends=setup.ends if setup.ends is not None or source is None else x.size,
-        buried=meeting is not None,
+        buried=curves.meeting is not None,
     )
 
 
@@ -5870,6 +5837,87 @@ def _integrated_band(
         q, fs, recorded, whole=True, last_arrival=record.last_arrival()
     )
     return whole, integration
+
+
+@dataclass(frozen=True)
+class _BandCurves:
+    """What is read of a band sample by sample, beside its backward integral.
+
+    :ivar integration: The backward integral, its truncation level raised to
+        what the band holds of the later sounds of a record that sounds again.
+    :ivar early: The curve the early decay time reads; ``None`` where the
+        early curves are not asked for.
+    :ivar energies: The curve the energy ratios read; ``None`` where they are
+        not asked for.
+    :ivar meeting: The sample at which a band with no decay line is shown to
+        lie in its noise (:func:`_lies_in_its_noise`), or ``None``.
+    """
+
+    integration: Integration
+    early: EarlyCurve | None = None
+    energies: EarlyCurve | None = None
+    meeting: int | None = None
+
+
+def _band_curves(
+    record: _BandRecord,
+    setup: _BandSetup,
+    integration: Integration,
+    reading: Verdict,
+    *,
+    early: bool,
+    recorded: bool,
+) -> _BandCurves:
+    """The early curves of a band, and what its own samples say of its noise.
+
+    :param record: The record and the band.
+    :param setup: Where its integral starts and where it is read to end.
+    :param integration: The backward integral of the band.
+    :param reading: What the broadband response says of the record; one decay
+        for a band integrated whole.
+    :param early: Whether the early curves are asked for.
+    :param recorded: Whether its energies are those of the samples it holds
+        (:attr:`BandDecay.recorded`).
+    """
+    candidate = (
+        reading.kind == "decay"
+        and not integration.whole
+        and not recorded
+        and integration.meeting is not None
+    )
+    if not (early or reading.kind == "resounds" or candidate):
+        return _BandCurves(integration)
+    increments, centre = record.increments(setup, centred=early)
+    # Up to where the record is read to end: past it lies the edit.
+    read = increments[: setup.ends]
+    meeting = _lies_in_its_noise(record, integration, read) if candidate else None
+    later = 0.0
+    if reading.kind == "resounds":
+        later = record.later_energy(increments, integration, reading)
+        held = _ratio_db(later, float(integration.energy[0]))
+        integration = replace(
+            integration, truncation_level=max(integration.truncation_level, held)
+        )
+    if centre is None:
+        return _BandCurves(integration, meeting=meeting)
+    curve, energies = _early_curves(
+        record,
+        read,
+        centre[: setup.ends],
+        integration,
+        recorded=recorded,
+        # A band read to a stop its reference sets with no noise met has
+        # its line drawn down to the stop (integrate): its tail continues
+        # the whole decay it holds, and is kept.
+        shallow=reading.kind == "decay"
+        and not (record.source is not None and not integration.seen),
+    )
+    floor = _early_floor(curve, integration, record, reading, later)
+    if meeting is not None:
+        energies = _buried_curve(
+            increments, centre, record.fs, record.onset, integration.noise, meeting
+        )
+    return _BandCurves(integration, replace(curve, floor=floor), energies, meeting)
 
 
 def _early_curves(

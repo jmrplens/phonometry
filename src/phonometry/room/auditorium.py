@@ -1600,6 +1600,36 @@ def _less_the_noise_of_both(
     return energies
 
 
+def _lateral_windows(
+    omni: _Response,
+    lateral: _Response,
+    whole: tuple[int, int],
+    late: tuple[int, int],
+    weighting: LateralWeighting,
+) -> NDArray[np.float64]:
+    """The windowed pressures of Equations (A.14) and (A.15), one a row.
+
+    On one time axis, from where the denominator opens: the product of (A.15)
+    is taken sample by sample.
+
+    :param omni: The omnidirectional response.
+    :param lateral: The lateral response, timed from the same direct sound.
+    :param whole: First sample and one past the last of the denominator.
+    :param late: First sample and one past the last of the numerator.
+    :param weighting: The weighting of the fraction.
+    :return: The omnidirectional pressure of the denominator, the lateral one
+        of the numerator and, for the cosine weighting, the omnidirectional
+        one of the numerator.
+    """
+    opens, closes = whole
+    first, last = late
+    windows = np.zeros((3, max(last, closes) - opens), dtype=np.float64)
+    windows[0, : closes - opens] = omni.centred[opens:closes]
+    windows[1, first - opens : last - opens] = lateral.centred[first:last]
+    windows[2, first - opens : last - opens] = omni.centred[first:last]
+    return windows[:2] if weighting == "squared" else windows
+
+
 def _noise_moves_fraction(
     energies: tuple[float, float],
     noises: tuple[float, float],
@@ -1648,7 +1678,7 @@ _LATERAL_NOISE_ENDINGS: Mapping[_LateralNoise, str] = MappingProxyType(
         "one": "It could be told in one of the two records only and was left in both.",
         "product": (
             "The cosine-weighted fraction sums the product of the two "
-            "pressures, so it cannot be taken off, and the fraction reads high."
+            "pressures, so it cannot be taken off and is left in."
         ),
     }
 )
@@ -1902,15 +1932,10 @@ def early_lateral_energy_fraction(
         first = omni.sample(EARLY_LATERAL_WINDOW_S[0], fs)
         last = omni.sample(EARLY_LATERAL_WINDOW_S[1], fs)
         closes = omni.sample(EARLY_ENERGY_LIMIT_S, fs)
-        # One time axis for the three windows, from where the denominator
-        # opens: the product of (A.15) is taken sample by sample.
         lateral = _with_onset(lateral, omni.onset, fs)
-        windows = np.zeros((3, max(last, closes) - opens), dtype=np.float64)
-        windows[0, : closes - opens] = omni.centred[opens:closes]
-        windows[1, first - opens : last - opens] = lateral.centred[first:last]
-        windows[2, first - opens : last - opens] = omni.centred[first:last]
-        if weighting == "squared":
-            windows = windows[:2]
+        windows = _lateral_windows(
+            omni, lateral, (opens, closes), (first, last), weighting
+        )
 
         fractions = np.empty(_n_bands(bank), dtype=np.float64)
         unread = []

@@ -648,6 +648,18 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
 
 ### Fixed
 
+- **An unlined rectangular duct with `P / S` of 3 ft^-1 or more no longer
+  overstates its low-band loss.** `unlined_rectangular_duct_attenuation`
+  (`model="ashrae"`) evaluated Long Eq. 14.9 with `(P/S)^0.25` where the
+  Reynolds regression has `(P/S)^-0.25`, so a duct above the split lost
+  `(P/S)^0.5` times too much in the 63, 125 and 250 Hz bands: a factor of
+  1.7 at the split, 2 for a 12 x 12 in duct and 2.8 for a 6 x 6 in one. The
+  two fits now meet at the split, and the 18 x 12 in lined run of Long
+  Table 14.9 reads 3/3/5 dB below 500 Hz, the printed row.
+  `lined_rectangular_duct_attenuation` with `include_unlined=True` carries
+  the same correction. Recompute any loss of a rectangular duct whose
+  perimeter over area is 3 ft^-1 or more (a square duct of 16 in or less).
+
 - **A constant offset of the background is no longer read as sound.** A
   microphone or an interface can add a constant offset to every sample. The
   time-reversal technique starts its band filter from rest on the last

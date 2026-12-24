@@ -2021,10 +2021,13 @@ def unlined_rectangular_duct_attenuation(
     Sound running down an unlined duct loses energy into the induced motion of
     the duct walls, so the loss grows with the perimeter-to-area ratio ``P / S``
     (a wide, shallow duct has floppier side walls). Reynolds (1990) fits the
-    63 Hz to 250 Hz bands with :math:`R = 17.0 (P/S)^{0.25} f^{-0.85} l` for
+    63 Hz to 250 Hz bands with :math:`R = 17.0 (P/S)^{-0.25} f^{-0.85} l` for
     :math:`P/S \ge 3` ft^-1 and :math:`R = 1.64 (P/S)^{0.73} f^{-0.58} l`
     below it, and
-    everything above 250 Hz with :math:`R = 0.02 (P/S)^{0.8} l`. An external
+    everything above 250 Hz with :math:`R = 0.02 (P/S)^{0.8} l`. The two
+    low-band fits meet at :math:`P/S = 3` to within about 20 per cent, and
+    the exponent of the first is negative: above the split, the loss in those
+    bands falls slowly as ``P / S`` rises. An external
     fibreglass blanket adds surface mass and doubles the low-frequency loss
     (``wrapped=True``).
 
@@ -2080,7 +2083,7 @@ def unlined_rectangular_duct_attenuation(
     ps = _perimeter_over_area(width_m, height_m)
     ell = require_positive(length, "length") / _M_PER_FT
     low = (
-        17.0 * ps**0.25 * f**-0.85 * ell
+        17.0 * ps**-0.25 * f**-0.85 * ell
         if ps >= _REYNOLDS_PS_SPLIT_PER_FT
         else 1.64 * ps**0.73 * f**-0.58 * ell
     )

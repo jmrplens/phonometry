@@ -842,8 +842,8 @@ by band:
   table for that duct.
 - **The lined rectangular ducts agree in the mid and high bands.** For the
   18 x 12 in, 6 ft, 1 in run the library returns 11/25/22/16/13 dB from
-  500 Hz up, exactly the printed row, and is 1 to 2 dB high below it
-  (5/4/6 against 3/3/5). For the 36 x 24 in, 5 ft run it matches at 250,
+  500 Hz up, exactly the printed row, and 3/3/5 dB below it, also the
+  printed row. For the 36 x 24 in, 5 ft run it matches at 250,
   500 and 8 kHz and is 1 to 2 dB low elsewhere.
 - **The split and the unlined elbow reproduce exactly.** `split_loss` gives
   the 25 per cent branch as 6.0 dB against the printed -6 dB, and

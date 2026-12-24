@@ -178,10 +178,52 @@ def test_unlined_rectangular_duct_eqs_14_9_and_14_11() -> None:
     )
     ps, length = 10.0 / 3.0, 6.0
     expected = [
-        17.0 * ps**0.25 * f**-0.85 * length if f <= 250.0 else 0.02 * ps**0.8 * length
+        17.0 * ps**-0.25 * f**-0.85 * length if f <= 250.0 else 0.02 * ps**0.8 * length
         for f in bands
     ]
     assert np.allclose(res.values, expected)
+
+
+def test_unlined_rectangular_duct_fits_meet_at_the_split() -> None:
+    """Eqs. 14.9 and 14.10 are two fits of one data set, split at ``P / S = 3``.
+
+    Either side of the split they give nearly the same loss: the ratio of
+    Eq. 14.9 to Eq. 14.10 at ``P / S = 3`` is ``17.0 * 3**-0.25 * f**-0.85``
+    over ``1.64 * 3**0.73 * f**-0.58``, which is 1.15, 0.96 and 0.79 at 63, 125
+    and 250 Hz. A sign slip in the exponent of Eq. 14.9 turns these into 2.0,
+    1.7 and 1.4, a step no regression of one data set would leave.
+    """
+    bands = [63.0, 125.0, 250.0]
+    # A square duct of side 4/3 ft has P / S = 3 ft^-1 exactly.
+    side = 4.0 / 3.0 * _FT
+    above = hvac.unlined_rectangular_duct_attenuation(
+        bands, side * (1.0 - 1e-6), side * (1.0 - 1e-6), 10.0 * _FT
+    )
+    below = hvac.unlined_rectangular_duct_attenuation(
+        bands, side * (1.0 + 1e-6), side * (1.0 + 1e-6), 10.0 * _FT
+    )
+    expected = [
+        17.0 * 3.0**-0.25 * f**-0.85 / (1.64 * 3.0**0.73 * f**-0.58) for f in bands
+    ]
+    assert np.allclose(above.values / below.values, expected, rtol=1e-4)
+
+
+def test_lined_rectangular_duct_reproduces_long_table_14_9_low_bands() -> None:
+    """Long Table 14.9, the 18 x 12 in, 6 ft run with 1 in lining.
+
+    The worked sheet prints 3, 3 and 5 dB at 63, 125 and 250 Hz for this run,
+    lining insertion loss (Eq. 14.12) plus the unlined loss (Eq. 14.9, since
+    ``P / S = 10/3 ft^-1``). The printed values are rounded to whole decibels.
+    """
+    res = hvac.lined_rectangular_duct_attenuation(
+        [63.0, 125.0, 250.0],
+        18.0 * _IN,
+        12.0 * _IN,
+        6.0 * _FT,
+        1.0 * _IN,
+        include_unlined=True,
+    )
+    assert np.array_equal(np.round(res.values), [3.0, 3.0, 5.0])
 
 
 def test_unlined_rectangular_duct_eq_14_10_below_three() -> None:

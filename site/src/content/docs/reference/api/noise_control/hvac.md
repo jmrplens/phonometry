@@ -1574,10 +1574,13 @@ Attenuation of an unlined rectangular sheet-metal duct (Long Eqs. 14.9-14.11).
 Sound running down an unlined duct loses energy into the induced motion of
 the duct walls, so the loss grows with the perimeter-to-area ratio `P / S`
 (a wide, shallow duct has floppier side walls). Reynolds (1990) fits the
-63 Hz to 250 Hz bands with $R = 17.0 (P/S)^{0.25} f^{-0.85} l$ for
+63 Hz to 250 Hz bands with $R = 17.0 (P/S)^{-0.25} f^{-0.85} l$ for
 $P/S \ge 3$ ft^-1 and $R = 1.64 (P/S)^{0.73} f^{-0.58} l$
 below it, and
-everything above 250 Hz with $R = 0.02 (P/S)^{0.8} l$. An external
+everything above 250 Hz with $R = 0.02 (P/S)^{0.8} l$. The two
+low-band fits meet at $P/S = 3$ to within about 20 per cent, and
+the exponent of the first is negative: above the split, the loss in those
+bands falls slowly as `P / S` rises. An external
 fibreglass blanket adds surface mass and doubles the low-frequency loss
 (`wrapped=True`).
 

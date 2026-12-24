@@ -223,65 +223,43 @@ def test_double_slope_edt_below_t30() -> None:
 
 
 # --------------------------------------------------------------------------
-# Background noise: validity flags (ISO 3382-1, 5.3.3 / 5.2.1)
+# Background noise: validity flags (ISO 3382-1:2009, 5.3.2)
 # --------------------------------------------------------------------------
-def test_noise_flips_validity_flags() -> None:
-    # Noise floor 40 dB below the IR maximum: EDT needs 35 dB, T20 46 dB and
-    # T30 54 dB with the tail compensated, so only EDT stays valid. With the
-    # floor 30 dB below, none does.
+@pytest.mark.parametrize(
+    ("noise_db", "valid"),
+    [
+        (-50.0, (True, True, True)),
+        (-40.0, (True, True, False)),
+        (-30.0, (False, False, False)),
+    ],
+)
+def test_noise_flips_validity_flags(
+    noise_db: float, valid: tuple[bool, bool, bool]
+) -> None:
+    """Background noise 50, 40 and 30 dB under the start of a 1 s decay.
+
+    ISO 3382-1:2009, 5.3.2 asks "at least 35 dB above the background noise"
+    of a decay curve, and 45 dB for T30: with the noise 40 dB down EDT and
+    T20 are valid and T30 is not, and with it 30 dB down none is. What is
+    flagged lies within one JND (5 %) of the decay time the record holds.
+    """
     ir = exponential_ir(1.0, 3.0)
     rng = np.random.default_rng(11)
-    noisy = ir + 10.0 ** (-40.0 / 20.0) * rng.standard_normal(ir.size)
+    noisy = ir + 10.0 ** (noise_db / 20.0) * rng.standard_normal(ir.size)
     res = room.room_parameters(noisy, FS, limits=None)
-    assert bool(res.edt_valid[0])
-    assert not bool(res.t20_valid[0])
-    assert not bool(res.t30_valid[0])
-    # Reported dynamic range should sit near the constructed 40 dB.
-    assert res.dynamic_range[0] == pytest.approx(40.0, abs=3.0)
-    rng = np.random.default_rng(11)
-    noisier = ir + 10.0 ** (-30.0 / 20.0) * rng.standard_normal(ir.size)
-    res = room.room_parameters(noisier, FS, limits=None)
-    assert not bool(res.edt_valid[0])
-    assert res.dynamic_range[0] == pytest.approx(30.0, abs=3.0)
-
-
-def test_decay_validity_thresholds_account_for_tail_compensation() -> None:
-    """The T20/T30 validity flags must require more dynamic range than the
-    bare ISO 3382-1 +15 dB rule (old thresholds 35/45 dB peak-to-noise).
-    That rule is derived for finite forward integration with no tail
-    compensation (C = 0, which under-estimates T); this module compensates
-    the truncated tail (Schroeder Eq. (3), C != 0), whose residual bias is
-    positive, so a flagged-valid T20 at dyn=35 / T30 at dyn=45 exceeds the
-    5 % JND (ISO 3382-2 Table A.1). Flags must tighten to ~46 dB (T20) and
-    ~54 dB (T30), where the bias falls below the JND.
-    """
-
-    def noisy_exp(sigma: float, seed: int) -> np.ndarray:
-        rng = np.random.default_rng(seed)
-        ir = exponential_ir(1.0, 3.0)
-        return ir + sigma * rng.standard_normal(ir.size)
-
-    # dyn ~ 40 dB: above the OLD T20 threshold (35 dB, would flag valid),
-    # below the NEW one (46 dB) -> must now be flagged INVALID.
-    res = room.room_parameters(noisy_exp(0.010, 0), FS, limits=None)
-    assert res.dynamic_range[0] == pytest.approx(40.0, abs=2.0)
-    assert np.isfinite(res.t20[0])
-    assert not bool(res.t20_valid[0])
-
-    # dyn ~ 52 dB: T20 now valid (>= 46) with bias < JND; T30 still below its
-    # NEW threshold (54 dB) though above the OLD one (45 dB) -> T30 invalid.
-    res = room.room_parameters(noisy_exp(0.0025, 0), FS, limits=None)
-    assert res.dynamic_range[0] == pytest.approx(52.0, abs=2.0)
-    assert bool(res.t20_valid[0])
-    assert abs(res.t20[0] - 1.0) < 0.05
-    assert np.isfinite(res.t30[0])
-    assert not bool(res.t30_valid[0])
-
-    # dyn ~ 56 dB: T30 now valid (>= 54) with bias < JND.
-    res = room.room_parameters(noisy_exp(0.0016, 0), FS, limits=None)
-    assert res.dynamic_range[0] == pytest.approx(56.0, abs=2.0)
-    assert bool(res.t30_valid[0])
-    assert abs(res.t30[0] - 1.0) < 0.05
+    flags = [res.edt_valid, res.t20_valid, res.t30_valid]
+    assert [bool(flag[0]) for flag in flags] == list(valid)
+    assert res.decay_range is not None
+    assert res.early_decay_range is not None
+    assert res.decay_range_is_lower_bound is not None
+    assert res.decay_range[0] == pytest.approx(-noise_db, abs=0.5)
+    assert res.early_decay_range[0] == pytest.approx(-noise_db, abs=0.5)
+    assert not res.decay_range_is_lower_bound[0]
+    # The peak of the record over the same noise is the dynamic range.
+    assert res.dynamic_range[0] == pytest.approx(-noise_db, abs=3.0)
+    for name, flagged in zip(("edt", "t20", "t30"), valid, strict=True):
+        if flagged:
+            assert float(getattr(res, name)[0]) == pytest.approx(1.0, rel=0.05)
 
 
 def test_clean_ir_flags_all_valid() -> None:

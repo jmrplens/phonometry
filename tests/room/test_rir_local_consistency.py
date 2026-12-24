@@ -3,10 +3,10 @@
 
 BBC Maida Vale (licence in doubt), the C4DM Great Hall and Octagon (CC BY-NC-SA
 4.0), 3D-MARCo (CC BY-NC 3.0), the Ely Lady Chapel (CC BY-NC-SA 4.0 in the
-deposit's own licence file), ten OpenAIR spaces (three with no
+deposit's own licence file), sixteen OpenAIR spaces (three with no
 redistributable licence, two whose files are too large to commit, two read
-beside those and three beside OpenAIR's own tables for them), and the MIT IR
-Survey (no licence): each folder of ``tests/data/rir`` says where to get
+beside those, three beside OpenAIR's own tables for them and six for the
+flags of their decay times), and the MIT IR Survey (no licence): each folder of ``tests/data/rir`` says where to get
 them and pins every file read here by its SHA-256. None of their authors
 printed values and named the response they belong to, so the checks are the
 library's own consistency on real rooms: the advisories each response raises
@@ -217,6 +217,33 @@ RESPONSES["Audio/h055_Hallway_House_3txts.wav"] = (oracle_data.RIR_MIT, (_EDITED
 RESPONSES["extracted/LiveRoom_PEEB/B-Format/S2R3_LiveRoom_IR_1.wav"] = (
     oracle_data.RIR_OPENAIR_LOCAL,
     (_SHORT, _EDITED),
+)
+# Records whose decays start close to their noise, and lose flags by it
+# (tests/room/test_rir_decay_range_cells.py): in their lowest third octaves
+# they decay less than 15 dB or not at all.
+_ALCUIN = (
+    "extracted/alcuin-college-university-york/alcuin-college-university-york/"
+    "alcuin-college-university-york/b-format/{}.wav"
+)
+_COOKE = (
+    "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/"
+    "ron-cooke-hub-university-york/b-format/{}.wav"
+)
+for _path in (
+    *(_ALCUIN.format(_name) for _name in ("alcuin_s4r1_bformat", "s1r3_spist_bform")),
+    *(
+        _COOKE.format(_name)
+        for _name in ("fsfr", "fssr", "fstr", "ssfr", "sssr", "tsfthr")
+    ),
+):
+    RESPONSES[_path] = (oracle_data.RIR_OPENAIR_LOCAL, (_TAIL,))
+RESPONSES[_ALCUIN.format("s3r1_spist_bform")] = (
+    oracle_data.RIR_OPENAIR_LOCAL,
+    (_NO_DECAY,),
+)
+RESPONSES[_ALCUIN.format("s4r1_spist_bform")] = (
+    oracle_data.RIR_OPENAIR_LOCAL,
+    (_NO_DECAY, _TAIL),
 )
 
 #: The local-only sets whose authors printed values for each response, read

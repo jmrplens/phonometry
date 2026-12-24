@@ -665,6 +665,12 @@ _BURIED_RECORD = (
     "which the analysis does not hold; it chooses which energies the band "
     "gives and which advisory names it, and no result reports it"
 )
+_NOISE_NEVER_MET = (
+    "whether the record a band was read from ends before the band meets its "
+    "background noise, a fact of its samples the result does not hold, judged "
+    "against no limit: the decay range beside it is then the least the band "
+    "can have"
+)
 _RECORD = "one row of a generic requirement record, beside the limit it is judged by"
 _DERIVED_ROW = (
     "a row a verdict's read-only property builds from the verdict's own fields "
@@ -797,6 +803,12 @@ _STATED_FLAGS = {
     "phonometry.room._decay.BandDecay.recorded": _WINDOWED_RECORD,
     "phonometry.room._decay.Integration.whole": _SILENT_RECORD,
     "phonometry.room._decay.Reading.judged": _COVERED_RECORD,
+    "phonometry.room.acoustics.DecayTimeResult.decay_range_is_lower_bound": (
+        _NOISE_NEVER_MET
+    ),
+    "phonometry.room.acoustics.RoomAcousticsResult.decay_range_is_lower_bound": (
+        _NOISE_NEVER_MET
+    ),
     "phonometry.room.auditorium.AuditoriumQuantity.energy_averaged": _ROW,
     "phonometry.room.auditorium.AuditoriumQuantity.relative_jnd": _ROW,
     "phonometry.signals._envelope.EnvelopeResult.antialias": _CALLER,

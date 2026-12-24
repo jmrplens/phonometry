@@ -230,11 +230,11 @@ def test_a_church_band_read_before_its_gated_end_reads_its_t30(
 
 
 @pytest.mark.parametrize(
-    ("decay_filtering", "t20", "t30", "t30_valid"),
-    [("time_reversed", 1.5591, 1.5793, True), ("forward", 1.5454, 1.6142, False)],
+    ("decay_filtering", "t20", "t30"),
+    [("time_reversed", 1.5591, 1.5793), ("forward", 1.5454, 1.6142)],
 )
 def test_a_church_band_read_before_its_gated_end_reads_its_t20(
-    decay_filtering: str, t20: float, t30: float, *, t30_valid: bool
+    decay_filtering: str, t20: float, t30: float
 ) -> None:
     """The 63 Hz octave of St. Margaret's Church, York, receiver 9.
 
@@ -244,7 +244,8 @@ def test_a_church_band_read_before_its_gated_end_reads_its_t20(
     held 34.5 dB of decay before that sound: no T20, no T30. Read as the
     record that ends 12.729 s after its direct sound, before the fall, it
     reads T20 1.5591 s time-reversed (1.5454 s forward) and T30 1.5793 s
-    (1.6142 s, flagged invalid), as the file read up to 12 s does on the
+    (1.6142 s), both valid, their decay 51.6 dB and 52.1 dB over the noise,
+    as the file read up to 12 s does on the
     analysis before this reading: T20 1.560 s (1.546 s), T30 1.582 s
     (1.617 s). The analysis that read the record as one decay read T20
     1.5974 s (1.5894 s), and over the plateau the gates leave a T30 of
@@ -260,7 +261,7 @@ def test_a_church_band_read_before_its_gated_end_reads_its_t20(
     assert not any("sounds again" in text for text in advisories)
     assert bool(result.t20_valid[0])
     np.testing.assert_allclose(result.t20[0], t20, atol=5e-4)
-    assert bool(result.t30_valid[0]) is t30_valid
+    assert bool(result.t30_valid[0])
     np.testing.assert_allclose(result.t30[0], t30, atol=5e-4)
 
 

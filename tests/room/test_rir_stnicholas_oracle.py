@@ -187,6 +187,14 @@ its range, -35 dB, lies within the 10 dB the library keeps from the
 truncation (``TRUST_MARGIN_DB``). The T20 of each is valid and within one
 JND (``test_the_t30_under_45_db_of_its_background_is_withheld``).
 
+The same clause is what marks a value valid: the decay range of the band,
+35 dB for a T20 and 45 dB for a T30. While a T30 was flagged by a peak 54 dB
+over the noise, four were marked invalid here that the clause accepts, each
+within one JND of IRIS: 250 Hz of ``S1-Do_R17`` (45.3 dB of range) and of
+``S3-Do_R7`` (47.5 dB), and 160 Hz and 800 Hz of ``S3-Do_R11`` (at least
+46.2 dB, and 45.8 dB). No value read here lost its flag
+(``test_a_t30_45_db_over_its_background_is_valid``).
+
 Cells of T30 that an earlier version read far from IRIS or withheld, and
 that the library reads now, each held to one JND as every other band is,
 and to the validity the library gives it
@@ -204,8 +212,7 @@ and to the validity the library gives it
 - ``S3-Do_R11`` at 500, 630 and 800 Hz: 4.61, 4.67 and 4.58 s against 4.48,
   4.45 and 4.41 s (0.58, 0.99 and 0.75 JND), where they read NaN; the
   background before the onset the IRIS distance gives tells where the decay
-  of the record meets it. The 800 Hz band holds 51.1 dB of dynamic range,
-  under the 54 dB the library asks of a valid T30, and is marked invalid.
+  of the record meets it. The three are valid.
 """
 
 from __future__ import annotations
@@ -297,23 +304,23 @@ _SOUNDS_AGAIN: dict[str, dict[int, float]] = {
     "S3-Do_R11": {125: 3.418, 1000: 3.272},
 }
 #: The T30 ISO 3382-1:2009, 5.3.2 withholds, by position (module docstring):
-#: a band truncated less than 45 dB under the start of its curve. Of them,
-#: the bands whose dynamic range is also under the 54 dB the library asks of
-#: a valid T30.
+#: a band truncated less than 45 dB under the start of its curve.
 _T30_LOST: dict[str, tuple[int, ...]] = {
     "S1-Do_R2": (200, 250, 315, 400, 500),
     "S3-Do_R8": (125,),
 }
-_T30_LOST_SHORT_RANGE: dict[str, tuple[int, ...]] = {
-    "S1-Do_R2": (400,),
-    "S3-Do_R8": (125,),
+#: The cells an earlier version read far from IRIS or withheld, read now
+#: (module docstring).
+_T30_MENDED: dict[str, tuple[int, ...]] = {
+    "S1-Do_R17": (800, 1600, 4000, 5000),
+    "S3-Do_R11": (500, 630, 800),
 }
-#: The cells an earlier version read far from IRIS or withheld, read now (module docstring), each
-#: with the validity it gives them: whether its dynamic range reaches the
-#: 54 dB it asks of a valid T30.
-_T30_MENDED: dict[str, dict[int, bool]] = {
-    "S1-Do_R17": {800: True, 1600: True, 4000: True, 5000: True},
-    "S3-Do_R11": {500: True, 630: True, 800: False},
+#: The T30 whose band stands 45 dB over its background and whose peak stands
+#: under 54 dB over it (module docstring), with the decay range of each.
+_T30_BY_RANGE: dict[str, dict[int, float]] = {
+    "S1-Do_R17": {250: 45.3},
+    "S3-Do_R7": {250: 47.5},
+    "S3-Do_R11": {160: 46.2, 800: 45.8},
 }
 
 #: The single-number bands of ISO 3382-1:2009, Table 1, as third octaves.
@@ -580,20 +587,44 @@ def test_the_mended_t30_within_one_jnd(position: str) -> None:
     """The cells of the two defects the library reads now (module docstring).
 
     Each is a number within one JND of IRIS (5 % in a third octave, ISO
-    3382-2:2008, 4.3.4), flagged valid where its dynamic range reaches 54 dB,
-    with ξ30 under the 10 ‰ of Annex B as IRIS has it.
+    3382-2:2008, 4.3.4), flagged valid, with ξ30 under the 10 ‰ of Annex B
+    as IRIS has it.
     """
     result, _ = _measured(position)
     deviation = _t30_deviation(position)
     published_xi = _class_published(position, "ξ T30 (‰)")
-    for band, valid in _T30_MENDED[position].items():
+    for band in _T30_MENDED[position]:
         i = rir_records.BANDS.index(band)
         assert math.isfinite(result.t30[i]), band
         assert abs(deviation[i]) <= 1.0, (band, deviation[i])
-        assert bool(result.t30_valid[i]) == valid, band
-        assert (result.dynamic_range[i] >= 54.0) == valid, band
+        assert bool(result.t30_valid[i]), band
         assert result.nonlinearity_t30[i] < _XI_LIMIT, band
         assert published_xi[i] < _XI_LIMIT, band
+
+
+@pytest.mark.parametrize("position", list(_T30_BY_RANGE))
+def test_a_t30_45_db_over_its_background_is_valid(position: str) -> None:
+    """The T30 ISO 3382-1:2009, 5.3.2 accepts and a 54 dB peak did not.
+
+    Each is within one JND of IRIS, its decay curve starts the 45 dB of the
+    clause over the background, and the peak of its band stands 51 to 54 dB
+    over it. No other T30 of the band turns on which of the two is asked.
+    """
+    result, _ = _measured(position)
+    assert result.decay_range is not None
+    deviation = _t30_deviation(position)
+    turned = np.isfinite(result.t30) & (result.dynamic_range < 54.0)
+    assert [
+        band
+        for band, turns in zip(
+            rir_records.BANDS, turned & result.t30_valid, strict=True
+        )
+        if turns
+    ] == list(_T30_BY_RANGE[position])
+    for band, held in _T30_BY_RANGE[position].items():
+        i = rir_records.BANDS.index(band)
+        assert result.decay_range[i] == pytest.approx(held, abs=0.1), band
+        assert abs(deviation[i]) <= 1.0, (band, deviation[i])
 
 
 @pytest.mark.parametrize("position", list(_SOUNDS_AGAIN))
@@ -649,16 +680,14 @@ def test_the_t30_under_45_db_of_its_background_is_withheld(position: str) -> Non
     315 Hz 4.97, 4.88 and 4.96 s against 4.82, 4.69 and 4.81 s (3.1, 4.1 and
     3.1 % over), and at 500 Hz 4.84 s against 4.83 s. At 400 Hz of
     ``S1-Do_R2`` and 125 Hz of ``S3-Do_R8`` it would read 5.06 s and 4.53 s
-    against 5.05 s and 4.53 s, exact, and still mark them invalid: their
-    dynamic ranges, 53.1 and 52.3 dB, are under the 54 dB the library asks
-    of a valid T30. Two rules withhold those two, 5.3.2 and the library's
-    own, and the test says so.
+    against 5.05 s and 4.53 s, exact, and mark them invalid with the rest:
+    the decay range the flag of a T30 reads is this same level.
     """
     result, _ = _measured(position)
     published = _published(position, "t30")
     published_xi = _class_published(position, "ξ T30 (‰)")
     t20 = rir_records.jnds("t20", result.t20, _published(position, "t20"))
-    short = _T30_LOST_SHORT_RANGE.get(position, ())
+    assert result.decay_range is not None
     for band in _T30_LOST[position]:
         i = rir_records.BANDS.index(band)
         assert math.isnan(result.t30[i]), band
@@ -666,7 +695,9 @@ def test_the_t30_under_45_db_of_its_background_is_withheld(position: str) -> Non
         assert -45.0 < result.truncation_level[i] <= -43.0, band
         assert bool(result.t20_valid[i]), band
         assert abs(t20[i]) <= 1.0, (band, t20[i])
-        assert (result.dynamic_range[i] < 54.0) == (band in short), band
+        assert result.decay_range[i] == pytest.approx(
+            -result.truncation_level[i], abs=0.01
+        ), band
         assert math.isfinite(published[i]), band
         assert published_xi[i] < _XI_LIMIT, band
 

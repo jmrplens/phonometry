@@ -55,15 +55,16 @@ the centres of the band filtered forward and filtered in reverse. A lone
 impulse reads 0 in every band.
 
 **Validity.** A decay time is flagged valid when it could be evaluated, the
-dynamic range is sufficient and the band can resolve it. ISO 3382-1:2009,
-5.3.3 asks the background noise to lie at least the evaluation range plus
-15 dB below the maximum of the impulse response when the tail is not
-compensated; with the compensation used here the flags ask for 46 dB (T20),
-54 dB (T30) and 35 dB (EDT), the dynamic ranges from which the noise shifts
-a flagged value by less than 2 % in the mean, where the just noticeable
-difference of ISO 3382-1:2009, Table A.1 is 5 %; one record of a narrow band
-at low frequency scatters about that mean by more than the difference at the
-threshold itself. ISO 3382-2:2008, 7.3 bounds what a band of width B can resolve:
+decay curve starts far enough above the background noise and the band can
+resolve it. ISO 3382-1:2009, 5.3.2 asks for "a decay curve starting at least
+35 dB above the background noise in the corresponding frequency band", and
+45 dB "if T30 is to be measured"; the flags ask those levels of the decay
+range of the band, how far the tail C of Equation (3) lies under the start of
+its decay curve, and more of a band whose product of bandwidth and decay time
+is low, where the noise scatters a decay time further. A band that holds no
+such range is judged on its dynamic range, the maximum of the impulse response
+over the noise, from 35 dB (EDT), 46 dB (T20) and 54 dB (T30).
+ISO 3382-2:2008, 7.3 bounds what a band of width B can resolve:
 B T > 16 for the traditional forward analysis and B T > 4 with the
 time-reversal technique. The curvature indicator C = 100 (T30/T20 - 1)
 follows ISO 3382-2:2008, B.3, and the non-linearity parameter
@@ -106,7 +107,13 @@ from .._internal.warnings import PhonometryWarning, advisories_held, warn_caller
 from . import _decay
 from . import auditorium as _auditorium
 from ._impulse_response import ImpulseResponseResult
-from ._shared import BandBank, given_onset, holds_a_band, validate_ir
+from ._shared import (
+    TRUST_MARGIN_DB,
+    BandBank,
+    given_onset,
+    holds_a_band,
+    validate_ir,
+)
 
 if TYPE_CHECKING:
     import os
@@ -185,32 +192,67 @@ _NO_FIT = _decay.DecayFit(*(math.nan,) * 6)
 #: T20 and T30, which start past the direct sound.
 _STEADY_TEST_RANGES = (_T20_RANGE, _T30_RANGE)
 
-#: Dynamic range, in dB, a decay time is flagged valid from, for the three
-#: ranges it was measured for. ISO 3382-1:2009, 5.3.3 asks the noise to lie at
-#: least the evaluation range plus 15 dB below the maximum of the impulse
-#: response (35 dB for T20, 45 dB for T30), a rule derived for an integration
-#: without tail compensation (C = 0), which under-estimates T. This module
-#: compensates the tail, whose residual bias is positive, and flags T20 from
-#: 46 dB, T30 from 54 dB and the early decay time, read from the top 10 dB of
-#: a curve whose 0 dB moves with the whole integral, from 35 dB. With noise
-#: at exactly those levels under the maximum of a 1 s decay, 100 draws each,
-#: the flagged values differ in the mean from the same decay without noise by
-#: +0.1 %, +0.7 % and +0.7 % (T20), 0.0 %, +0.3 % and +0.1 % (T30) and
-#: +0.9 %, +1.4 % and +1.9 % (EDT) in the 1 kHz octave, the 125 Hz octave and
-#: the 100 Hz one-third octave, against the 5 % just noticeable difference of
-#: Table A.1. One record of a narrow band scatters about that mean: the worst
-#: flagged value was 2.8 %, 10.4 % and 10.3 % away (T20), 1.8 %, 4.5 % and
-#: 5.3 % (T30) and 3.0 %, 11.2 % and 32.1 % (EDT). A flag at 25 dB left an
-#: EDT 8.4 % away in the 1 kHz octave with the noise 30 dB down (30 draws).
+#: Least decay range, in dB, a decay time is flagged valid from, whatever its
+#: evaluation range: ISO 3382-1:2009 and ISO 3382-2:2008, 5.3.2 ask the
+#: excitation to be "sufficient to ensure a decay curve starting at least
+#: 35 dB above the background noise in the corresponding frequency band. If
+#: T30 is to be measured, it is necessary to create a level at least 45 dB
+#: above the background level", and ISO 3382-2:2008, Introduction c), says of
+#: an evaluation range of 20 dB that "this requires a signal-to-noise level of
+#: at least 35 dB". Both levels are the depth of the lower end of the
+#: evaluation range, 25 dB and 35 dB, plus the 10 dB
+#: (:data:`~phonometry.room._shared.TRUST_MARGIN_DB`) a fitted range keeps
+#: over the tail, and any other range is asked for that sum and no less than
+#: this. The decay range is how far the tail C of 5.3.3, Equation (3), lies
+#: under the start of the curve. C is the noise power over the rate of the
+#: decay, and the start of the curve is the energy of the response, so the
+#: ratio is that of the steady state a source would raise the band to, whose
+#: decay the curve is (ISO 3382-2:2008, Clause 6), over its noise: the level
+#: 5.3.2 speaks of, which the maximum of the impulse response is not.
+_MIN_DECAY_RANGE_DB = 35.0
+
+#: Products of bandwidth and decay time under which 5.3.2's levels are not
+#: enough for one band of one record: the level asked grows by
+#: 10 lg(P / (B T)) dB there, with P = 100 for an evaluation range of 30 dB
+#: and 250 for one of 20 dB. No clause prints them. They were measured with
+#: this analysis as the products with which the 95th percentile of the error
+#: noise leaves in a straight decay, at the level asked, stays at 5 %, the
+#: just noticeable difference of ISO 3382-1:2009, Table A.1: over 8243 bands
+#: of decaying noise under stationary noise, T = 0.5 s to 2 s, each against
+#: the same decay without the noise, 4.2 % for T30 at 100 (5.4 % at 70) and
+#: 5.0 % for T20 at 250 (4.1 % at 370). With 35 dB and 45 dB alone it was
+#: 20 % for T30 at B T of 4 to 12, and 14 % to 34 % for T20 under B T of 32.
+#: They follow the variance ISO 3382-2:2008, Equation (A.4), gives a decay
+#: time with the n = 10 of an integrated impulse response (A.3): its
+#: G^2 (1 + H/10), from Table A.1, stands as 11.7 : 2.64 : 1 for ranges of
+#: 10 dB, 20 dB and 30 dB, and the products measured as 10 to 12 : 2.5 : 1.
+#: Any other range takes the power law through the two.
+_T30_NOISE_PRODUCT = 100.0
+_T20_NOISE_PRODUCT = 250.0
+
+#: Dynamic range, in dB, a decay time is flagged valid from in a band that
+#: holds no decay range, or in a result built without one: a band whose curve
+#: carries no tail C, and every band of a record that holds no single decay
+#: (:func:`room_parameters`), where the tail is not the noise of the record.
+#: It is the maximum of the squared band response over the noise, not the
+#: level of 5.3.2: ISO 3382-1:2009, 5.3.3 asks the noise to lie at least the
+#: evaluation range plus 15 dB below that maximum (35 dB for T20, 45 dB for
+#: T30) for an integration without tail compensation (C = 0), and the maximum
+#: stands 1 dB to 30 dB over the start of the decay curve with the signal.
+#: From these levels, with noise at exactly them under the maximum of a 1 s
+#: decay, 100 draws each, the values differ in the mean from the same decay
+#: without noise by +0.1 %, +0.7 % and +0.7 % (T20), 0.0 %, +0.3 % and
+#: +0.1 % (T30) and +0.9 %, +1.4 % and +1.9 % (EDT) in the 1 kHz octave, the
+#: 125 Hz octave and the 100 Hz one-third octave.
 _MIN_DYNAMIC_RANGE_DB: Mapping[tuple[float, float], float] = MappingProxyType(
     {_EDT_RANGE: 35.0, _T20_RANGE: 46.0, _T30_RANGE: 54.0}
 )
 
-#: Dynamic range asked of any other evaluation range, in dB above the depth
-#: of its lower level: the 21 dB that T20 has (25 dB + 21 dB = 46 dB) for a
-#: range of the reverberation curve, and the 25 dB of the early decay time
-#: (10 dB + 25 dB = 35 dB) for one that starts at 0 dB. Not measured for
-#: those ranges themselves.
+#: Dynamic range asked, in such a band, of any other evaluation range, in dB
+#: above the depth of its lower level: the 21 dB that T20 has (25 dB + 21 dB =
+#: 46 dB) for a range of the reverberation curve, and the 25 dB of the early
+#: decay time (10 dB + 25 dB = 35 dB) for one that starts at 0 dB. Not
+#: measured for those ranges themselves.
 _DYNAMIC_RANGE_MARGIN_DB = 21.0
 _EARLY_DYNAMIC_RANGE_MARGIN_DB = 25.0
 
@@ -321,6 +363,68 @@ def _bandwidth_time_limit(
     )
 
 
+def _noise_product(span: float) -> float:
+    """The product ``B T`` under which a range of ``span`` dB asks for more range.
+
+    :data:`_T30_NOISE_PRODUCT` for 30 dB, :data:`_T20_NOISE_PRODUCT` for
+    20 dB and the power of the span through the two for any other: 479 for
+    15 dB and 1197 for 10 dB.
+    """
+    t30, t20 = (upper - lower for upper, lower in (_T30_RANGE, _T20_RANGE))
+    exponent = math.log(_T20_NOISE_PRODUCT / _T30_NOISE_PRODUCT) / math.log(t30 / t20)
+    return float(_T30_NOISE_PRODUCT * (t30 / span) ** exponent)
+
+
+def _decay_range_needed(
+    evaluation_range: tuple[float, float],
+    bandwidth: NDArray[np.float64] | None,
+    times: NDArray[np.float64],
+) -> NDArray[np.float64]:
+    """Per band, the decay range a decay time is flagged valid from, in dB.
+
+    The depth of the lower level of the range and
+    :data:`~phonometry.room._shared.TRUST_MARGIN_DB`, no less than the 35 dB
+    of ISO 3382-1:2009, 5.3.2, which makes the 35 dB of T20 and the 45 dB of
+    T30 the clause prints, and the margin of a band whose product of
+    bandwidth and decay time is under :func:`_noise_product`. A broadband
+    analysis, and a band of unknown width, takes no margin.
+    """
+    upper, lower = evaluation_range
+    margin = np.zeros(np.shape(times), dtype=np.float64)
+    if bandwidth is not None:
+        with np.errstate(invalid="ignore", divide="ignore"):
+            short = 10.0 * np.log10(_noise_product(upper - lower) / (bandwidth * times))
+        margin = np.where(np.isfinite(short), np.maximum(short, 0.0), 0.0)
+    return np.maximum(_MIN_DECAY_RANGE_DB, TRUST_MARGIN_DB - lower + margin)
+
+
+def _range_suffices(
+    evaluation_range: tuple[float, float],
+    times: NDArray[np.float64],
+    *,
+    decay_range: NDArray[np.float64] | None,
+    dynamic_range: NDArray[np.float64],
+    bandwidth: NDArray[np.float64] | None,
+) -> NDArray[np.bool_]:
+    """Per band, whether the noise lies far enough under a decay time.
+
+    By the decay range where the band has one (:func:`_decay_range_needed`),
+    and by its dynamic range where it has none.
+    """
+    upper, lower = evaluation_range
+    margin = (
+        _EARLY_DYNAMIC_RANGE_MARGIN_DB if upper >= 0.0 else _DYNAMIC_RANGE_MARGIN_DB
+    )
+    peak = _MIN_DYNAMIC_RANGE_DB.get(evaluation_range, margin - lower)
+    with np.errstate(invalid="ignore"):
+        enough = np.asarray(settled(dynamic_range) >= peak, dtype=np.bool_)
+        if decay_range is None:
+            return enough
+        needed = _decay_range_needed(evaluation_range, bandwidth, times)
+        reached = settled(decay_range) >= settled(needed)
+    return np.where(np.isnan(decay_range), enough, reached)
+
+
 @dataclass(frozen=True)
 class RoomAcousticsResult(OwnsArrays):
     """Per-band room acoustic parameters from one impulse response.
@@ -343,18 +447,50 @@ class RoomAcousticsResult(OwnsArrays):
     ``ts`` is then negative.
 
     ``dynamic_range`` is the peak-to-noise-floor distance of the squared
-    band impulse response in dB. ``edt_valid``, ``t20_valid`` and
+    band impulse response in dB. ``decay_range`` is how far the decay curve
+    of the band starts over its background noise, in dB, the level
+    ISO 3382-1:2009, 5.3.2 asks the excitation for: the level of the start of
+    the curve T20 and T30 are read from over the tail C it was compensated
+    with (5.3.3, Equation (3)). ``early_decay_range`` is that of the curve
+    EDT is read from, which starts at the direct sound; C50, C80, D50 and Ts
+    are read with no tail in a band whose tail lies less than 15 dB under it,
+    unless the band is read to where a recording stops holding it.
+    ``decay_range_is_lower_bound`` is true where the band is read to the end of
+    its record without being seen to meet its noise. The record then shows
+    only that the noise is no higher than the mean of its last tenth, the
+    decay there included: the two ranges are taken over the C of that level,
+    and the range of the band is at least the one given, to within what the
+    mean of so short a stretch scatters.
+    The two ranges are NaN in a band with no tail (no decay line could be
+    fitted, or the response is integrated whole) and in every band of a
+    response that holds no single decay (:func:`room_parameters`), where the
+    tail is not the noise of the record.
+
+    ``edt_valid``, ``t20_valid`` and
     ``t30_valid`` are read from the fields, so they are not fields
-    themselves. Each is true where the value could be evaluated, the dynamic
-    range reaches 35 dB (EDT), 46 dB (T20) or 54 dB (T30), and the band can
-    resolve the decay: ``bandwidth`` times the decay time above 4 for the
+    themselves. Each is true where the value could be evaluated, the range
+    suffices and the band can resolve the decay. The range asked is 35 dB of
+    ``early_decay_range`` for EDT, 35 dB of ``decay_range`` for T20 and 45 dB
+    for T30 (5.3.2), and in a narrow band or a short decay 10 lg(P/(B T)) dB
+    more, B T the product of ``bandwidth`` and the decay time: P is 250 for
+    T20 and 100 for T30, from which product up nothing is added, and EDT asks
+    for more under a product of 38. Those products were measured on this
+    analysis and are not the standard's
+    (:meth:`t20_valid`). A band whose range is NaN, and a
+    result built without the ranges, is judged on ``dynamic_range`` instead,
+    from 35 dB (EDT), 46 dB (T20) and 54 dB (T30). The range bounds what
+    noise and the end of the record leave in a straight decay; it says
+    nothing of a decay that is not straight, as one a strong direct sound
+    bends, which ``nonlinearity_t20``, ``nonlinearity_t30`` and ``curvature``
+    show. The band resolves the decay with
+    ``bandwidth`` times the decay time above 4 for the
     time-reversed analysis and above 16 for the forward one
     (ISO 3382-2:2008, 7.3 and its NOTE). For the early decay time the product
     is taken with six times ``early_decay_span``, the decay time of a
     straight decay that falls its first 10 dB in that span, and must exceed
     16: that is this library's reading, the clause states its limit for a
     reverberation time. A result built without ``bandwidth`` or
-    ``early_decay_span`` is judged on the dynamic range alone.
+    ``early_decay_span`` is judged on the range alone.
 
     ``curvature`` is C = 100*(T30/T20 - 1) in percent (ISO 3382-2:2008, B.3);
     values above 10 % indicate an unreliable, non-straight decay.
@@ -399,7 +535,9 @@ class RoomAcousticsResult(OwnsArrays):
             "c50": "dB",
             "c80": "dB",
             "curvature": "%",
+            "decay_range": "dB",
             "dynamic_range": "dB",
+            "early_decay_range": "dB",
             "early_decay_span": "s",
             "edt": "s",
             "nonlinearity_t20": "‰",
@@ -426,6 +564,9 @@ class RoomAcousticsResult(OwnsArrays):
     early_decay_span: NDArray[np.float64] | None = None
     nonlinearity_t20: NDArray[np.float64] | None = None
     nonlinearity_t30: NDArray[np.float64] | None = None
+    decay_range: NDArray[np.float64] | None = None
+    early_decay_range: NDArray[np.float64] | None = None
+    decay_range_is_lower_bound: NDArray[np.bool_] | None = None
     decay_filtering: DecayFiltering = "time_reversed"
 
     def __post_init__(self) -> None:
@@ -445,7 +586,7 @@ class RoomAcousticsResult(OwnsArrays):
         renders without complaint and whose verdict row then compares that
         number with the target.
 
-        The validity flags are read from ``dynamic_range``, ``bandwidth`` and
+        The validity flags are read from the ranges, ``bandwidth`` and
         ``early_decay_span`` along the same axis, and the plot greys and
         hatches the bars of the bands they reject, pairing each bar with its
         flag under a strict zip.
@@ -472,6 +613,9 @@ class RoomAcousticsResult(OwnsArrays):
             early_decay_span=1,
             nonlinearity_t20=1,
             nonlinearity_t30=1,
+            decay_range=1,
+            early_decay_range=1,
+            decay_range_is_lower_bound=1,
         )
         require_same_length(
             self,
@@ -490,63 +634,95 @@ class RoomAcousticsResult(OwnsArrays):
             "early_decay_span",
             "nonlinearity_t20",
             "nonlinearity_t30",
+            "decay_range",
+            "early_decay_range",
+            "decay_range_is_lower_bound",
         )
 
-    def _valid(
-        self, times: NDArray[np.float64], evaluation_range: tuple[float, float]
-    ) -> NDArray[np.bool_]:
-        """Whether a decay time is finite with the noise far enough below."""
-        needed = _MIN_DYNAMIC_RANGE_DB[evaluation_range]
-        with np.errstate(invalid="ignore"):
-            enough = settled(self.dynamic_range) >= needed
-        return np.asarray(np.isfinite(times) & enough, dtype=np.bool_)
+    def _judged(
+        self, name: Literal["edt", "t20", "t30"]
+    ) -> tuple[NDArray[np.bool_], NDArray[np.bool_]]:
+        """The two parts of a validity flag besides the value being there.
+
+        :param name: The decay time the flag is of.
+        :return: Per band, whether the range suffices for it
+            (:func:`_range_suffices`) and whether the band can resolve it.
+        """
+        if name == "edt":
+            reached = _range_suffices(
+                _EDT_RANGE,
+                self.edt,
+                decay_range=self.early_decay_range,
+                dynamic_range=self.dynamic_range,
+                bandwidth=self.bandwidth,
+            )
+            if self.early_decay_span is None:
+                return reached, np.ones(np.shape(self.edt), dtype=np.bool_)
+            straight = _SPANS_PER_DECAY * self.early_decay_span
+            return reached, _resolves(
+                self.bandwidth, straight, MIN_BANDWIDTH_TIME_PRODUCT
+            )
+        times, evaluation_range = (
+            (self.t20, _T20_RANGE) if name == "t20" else (self.t30, _T30_RANGE)
+        )
+        reached = _range_suffices(
+            evaluation_range,
+            times,
+            decay_range=self.decay_range,
+            dynamic_range=self.dynamic_range,
+            bandwidth=self.bandwidth,
+        )
+        limit = _bandwidth_time_limit(
+            self.decay_filtering, evaluation_range, self.bandwidth, self.frequencies
+        )
+        return reached, _resolves(self.bandwidth, times, limit)
 
     @property
     def edt_valid(self) -> NDArray[np.bool_]:
         """Per band, whether the EDT can be relied on.
 
-        The value could be evaluated, the dynamic range reaches 35 dB and
+        The value could be evaluated, ``early_decay_range`` reaches 35 dB
+        (ISO 3382-1:2009, 5.3.2), or 20 dB + 10 lg(1197/(B EDT)) dB where
+        that is more, at a product of ``bandwidth`` and EDT under 38, and
         ``bandwidth`` times six times ``early_decay_span`` exceeds 16
         (ISO 3382-2:2008, 7.3, read for a decay that is a straight line over
-        its first 10 dB).
+        its first 10 dB). A band with no early decay range is judged on a
+        ``dynamic_range`` of 35 dB instead.
         """
-        valid = self._valid(self.edt, _EDT_RANGE)
-        if self.early_decay_span is None:
-            return valid
-        straight = _SPANS_PER_DECAY * self.early_decay_span
-        return valid & _resolves(self.bandwidth, straight, MIN_BANDWIDTH_TIME_PRODUCT)
+        reached, resolved = self._judged("edt")
+        return np.asarray(np.isfinite(self.edt) & reached & resolved, dtype=np.bool_)
 
     @property
     def t20_valid(self) -> NDArray[np.bool_]:
         """Per band, whether T20 can be relied on.
 
-        The value could be evaluated, the dynamic range reaches 46 dB, from
-        which the noise shifts T20 by less than 1 % in the mean, and
-        ``bandwidth`` times T20 exceeds the limit of ISO 3382-2:2008, 7.3 for
-        ``decay_filtering``.
+        The value could be evaluated, ``decay_range`` reaches the 35 dB of
+        ISO 3382-1:2009, 5.3.2, and 10 lg(250/(B T20)) dB more where the
+        product of ``bandwidth`` and T20 is under 250, and that product
+        exceeds the limit of ISO 3382-2:2008, 7.3 for ``decay_filtering``. A
+        band with no decay range is judged on a ``dynamic_range`` of 46 dB
+        instead.
+
+        At the level asked, 95 % of the values a straight decay reads under
+        noise lie within 5 % of those it reads without it. Up to a product
+        of about 100, 1 to 4 in 100 lie further off, by up to 12 %.
         """
-        limit = _bandwidth_time_limit(
-            self.decay_filtering, _T20_RANGE, self.bandwidth, self.frequencies
-        )
-        return self._valid(self.t20, _T20_RANGE) & _resolves(
-            self.bandwidth, self.t20, limit
-        )
+        reached, resolved = self._judged("t20")
+        return np.asarray(np.isfinite(self.t20) & reached & resolved, dtype=np.bool_)
 
     @property
     def t30_valid(self) -> NDArray[np.bool_]:
         """Per band, whether T30 can be relied on.
 
-        The value could be evaluated, the dynamic range reaches 54 dB, from
-        which the noise shifts T30 by less than 1 % in the mean, and
-        ``bandwidth`` times T30 exceeds the limit of ISO 3382-2:2008, 7.3 for
-        ``decay_filtering``.
+        The value could be evaluated, ``decay_range`` reaches the 45 dB of
+        ISO 3382-1:2009, 5.3.2, and 10 lg(100/(B T30)) dB more where the
+        product of ``bandwidth`` and T30 is under 100, and that product
+        exceeds the limit of ISO 3382-2:2008, 7.3 for ``decay_filtering``. A
+        band with no decay range is judged on a ``dynamic_range`` of 54 dB
+        instead.
         """
-        limit = _bandwidth_time_limit(
-            self.decay_filtering, _T30_RANGE, self.bandwidth, self.frequencies
-        )
-        return self._valid(self.t30, _T30_RANGE) & _resolves(
-            self.bandwidth, self.t30, limit
-        )
+        reached, resolved = self._judged("t30")
+        return np.asarray(np.isfinite(self.t30) & reached & resolved, dtype=np.bool_)
 
     @overload
     def plot(
@@ -778,7 +954,12 @@ class DecayTimeResult(OwnsArrays):
     where the range could not be evaluated.
 
     ``dynamic_range`` is the peak-to-noise-floor distance of the squared band
-    impulse response in dB, ``truncation_level`` the level in dB re the start
+    impulse response in dB, ``decay_range`` how far the curve the range was
+    read from starts over the background noise of the band, in dB, as
+    :class:`RoomAcousticsResult` gives it for the two curves, NaN where the
+    curve carries no tail, and ``decay_range_is_lower_bound`` whether the record
+    ends before the band is seen to meet that noise, so that the range is at
+    least the one given. ``truncation_level`` is the level in dB re the start
     of the decay curve of the tail the integration was compensated with,
     ``bandwidth`` the bandwidth of each band in Hz (``inf`` for a broadband
     analysis) and ``nonlinearity`` the parameter 1000 (1 - r²) of
@@ -806,6 +987,7 @@ class DecayTimeResult(OwnsArrays):
     _display_units: ClassVar[Mapping[str, str]] = MappingProxyType(
         {
             "bandwidth": "Hz",
+            "decay_range": "dB",
             "dynamic_range": "dB",
             "early_decay_span": "s",
             "evaluation_range": "dB",
@@ -823,14 +1005,16 @@ class DecayTimeResult(OwnsArrays):
     nonlinearity: NDArray[np.float64]
     decay_filtering: DecayFiltering = "time_reversed"
     early_decay_span: NDArray[np.float64] | None = None
+    decay_range: NDArray[np.float64] | None = None
+    decay_range_is_lower_bound: NDArray[np.bool_] | None = None
 
     def __post_init__(self) -> None:
         """Reject a result ``valid`` could not judge.
 
-        ``valid`` reads the decay time, the dynamic range, the bandwidth and
+        ``valid`` reads the decay time, the ranges, the bandwidth and
         the span of the early decay of a band at one index, so an array that
         has slipped against the others would judge one band by another's
-        numbers. It reads the dynamic range a band needs from
+        numbers. It reads the range a band needs from
         ``evaluation_range``, which is held to what :func:`decay_time` takes
         and kept as a pair of floats.
 
@@ -853,6 +1037,8 @@ class DecayTimeResult(OwnsArrays):
             bandwidth=1,
             nonlinearity=1,
             early_decay_span=1,
+            decay_range=1,
+            decay_range_is_lower_bound=1,
         )
         require_same_length(
             self,
@@ -863,13 +1049,15 @@ class DecayTimeResult(OwnsArrays):
             "bandwidth",
             "nonlinearity",
             "early_decay_span",
+            "decay_range",
+            "decay_range_is_lower_bound",
         )
 
     @property
     def valid(self) -> NDArray[np.bool_]:
         """Per band, whether the decay time can be relied on.
 
-        The value could be evaluated, the dynamic range suffices and the band
+        The value could be evaluated, the range suffices and the band
         can resolve the decay (ISO 3382-2:2008, 7.3). For a range that starts
         below 0 dB, ``bandwidth`` times the decay time exceeds 16 for the
         forward analysis. For the time-reversed one it exceeds 4 where that
@@ -892,16 +1080,24 @@ class DecayTimeResult(OwnsArrays):
         the verdict of ``edt_valid``. A result built without
         ``early_decay_span`` is judged there on the decay time itself.
 
-        The dynamic range asked for is 46 dB for the range of T20, 54 dB for
-        that of T30 and 35 dB for that of the early decay time, the three it
-        was measured for; for another range it is the depth of its lower
+        The decay range asked for is the larger of 35 dB and
+        10 dB + L + max(0, 10 lg(P/(B T))) dB, with L the depth of the lower
+        level of the range and B T the product of bandwidth and decay time:
+        10 dB + L is the 35 dB of T20 and the 45 dB of T30 of
+        ISO 3382-1:2009, 5.3.2, and 20 dB for the early decay time.
+        P = 100 (30/D)^2.26 for a range of D dB: 100 for the 30 dB of T30,
+        250 for the 20 dB of T20, 479 for 15 dB and 1197 for 10 dB, the first
+        two measured (:attr:`RoomAcousticsResult.t20_valid`). A shallow range
+        is so asked for more than 35 dB only at a product well under its P:
+        ``(-5.0, -15.0)`` under 120 and ``(0.0, -10.0)`` under 38. A band whose ``decay_range``
+        is NaN, or a result built without it, is judged on its dynamic range:
+        46 dB for the range of T20, 54 dB for that of T30 and 35 dB for that
+        of the early decay time, and for another range the depth of its lower
         level plus the 21 dB that T20 has, or plus the 25 dB of the early
         decay time when it starts at 0 dB.
         """
         upper, lower = self.evaluation_range
         early = upper >= 0.0
-        margin = _EARLY_DYNAMIC_RANGE_MARGIN_DB if early else _DYNAMIC_RANGE_MARGIN_DB
-        needed = _MIN_DYNAMIC_RANGE_DB.get(self.evaluation_range, margin - lower)
         judged = self.times
         limit: float | NDArray[np.float64] = MIN_BANDWIDTH_TIME_PRODUCT
         if not early:
@@ -913,8 +1109,13 @@ class DecayTimeResult(OwnsArrays):
             )
         elif self.early_decay_span is not None:
             judged = (-_DECAY_TIME_DB / lower) * self.early_decay_span
-        with np.errstate(invalid="ignore"):
-            enough = settled(self.dynamic_range) >= needed
+        enough = _range_suffices(
+            self.evaluation_range,
+            self.times,
+            decay_range=self.decay_range,
+            dynamic_range=self.dynamic_range,
+            bandwidth=self.bandwidth,
+        )
         return np.asarray(
             np.isfinite(self.times) & enough & _resolves(self.bandwidth, judged, limit),
             dtype=np.bool_,
@@ -1764,6 +1965,55 @@ def _background_bound(
     return 10.0 * math.log10(early_left / late_left * late / early)
 
 
+def _decay_ranges(
+    record: _Record, analysis: _decay.BandDecay
+) -> tuple[float, float, bool]:
+    """How far the two decay curves of a band start over its background noise.
+
+    The level of the start of each curve over the tail C it was compensated
+    with alone (ISO 3382-1:2009, 5.3.3, Equation (3)): not the level its decay
+    times keep clear of (:attr:`phonometry.room._decay.Integration.truncation_level`),
+    which is no noise where a band sounds again or a record stops. C is the
+    noise of the band only in a record that holds one decay, and a band that
+    carries no C has no such range.
+
+    Where the band does not meet its noise the C it was given is that of its
+    line where the record ends, and says nothing of the noise: both curves are
+    held to the C of the highest noise the record allows
+    (:attr:`phonometry.room._decay.Integration.background_tail`), so that the
+    range is one the band has at least.
+
+    :param record: The record.
+    :param analysis: The analysis of the band.
+    :return: The range of the backward integral and that of the early curve,
+        in dB, NaN where there is none, and whether the record ends before
+        the band is seen to meet its noise, which then lies no higher than
+        they say.
+    """
+    integration, early = analysis.integration, analysis.early
+    if record.verdict.kind != "decay" or integration.whole:
+        return math.nan, math.nan, False
+    read = [(integration.tail_level, integration.energy)]
+    read.append(
+        (-math.inf, integration.energy)
+        if early is None
+        else (early.truncation_level, early.energy)
+    )
+    ranges = []
+    for level, energy in read:
+        start = float(energy[0])
+        if not (math.isfinite(level) and start > 0.0):
+            ranges.append(math.nan)
+        elif integration.seen:
+            ranges.append(-level)
+        else:
+            highest = 10.0 * math.log10(integration.background_tail / start)
+            ranges.append(-max(level, highest))
+    curve, first = ranges
+    held = not (math.isnan(curve) and math.isnan(first))
+    return curve, first, held and not integration.seen
+
+
 def _clarity(early: float, late: float) -> float:
     """Early-to-late index in dB (Equation (A.10)); NaN unless both are positive."""
     if early > 0.0 and late > 0.0:
@@ -1784,7 +2034,8 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
     :return: ``(edt, t20, t30, c50, c80, d50, ts, dynamic_range,
         truncation_level, bandwidth, early_decay_span, nonlinearity_t20,
         nonlinearity_t30, early_truncation_level, recorded, noise_used,
-        floor_noise, unfitted, untailed, buried, bound)``.
+        floor_noise, unfitted, untailed, buried, bound, decay_range,
+        early_decay_range, decay_range_is_lower_bound)``.
         ``early_truncation_level`` is ``-inf`` where the early curve carries
         no extrapolated tail, as a band integrated whole never does: its C,
         D and Ts are those of the record. A band read to a stop short of the
@@ -1805,7 +2056,8 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         (:data:`phonometry.room._decay._TAIL_READ_BELOW_DB`), and 0 otherwise.
         ``buried`` is 1 where the band is read as lying in its noise
         (:attr:`phonometry.room._decay.BandDecay.buried`), and 0 otherwise.
-        ``bound`` is what :func:`_background_bound` gives.
+        ``bound`` is what :func:`_background_bound` gives, and the last three
+        what :func:`_decay_ranges` does.
     """
     analysis = record.analyse(index)
     integration = analysis.integration
@@ -1855,6 +2107,7 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
     )
     if unfitted:
         early_level = -integration.dynamic_range
+    decay_range, early_range, is_bound = _decay_ranges(record, analysis)
     return (
         edt.decay_time,
         t20.decay_time,
@@ -1877,6 +2130,9 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         float(untailed),
         float(analysis.buried),
         bound,
+        decay_range,
+        early_range,
+        float(is_bound),
     )
 
 
@@ -1920,10 +2176,11 @@ def room_parameters(
     Values that cannot be evaluated (evaluation range unreachable, or
     reaching within 10 dB of the compensated tail) are NaN: a response with
     no decay to fit a line to, such as a single impulse, has no decay time.
-    The validity flags ask for a dynamic range of 35 dB (EDT), 46 dB (T20)
-    and 54 dB (T30), from which the noise shifts a flagged decay time by
-    less than 2 % in the mean (the just noticeable difference of
-    ISO 3382-1:2009, Table A.1 is 5 %), and for the limit of 7.3. Zeros after the
+    The validity flags ask the decay curve to start 35 dB (EDT and T20) or
+    45 dB (T30) over the background noise (ISO 3382-1:2009, 5.3.2), more in a
+    band whose product of bandwidth and decay time is low, and for the limit
+    of 7.3; ``decay_range`` and ``early_decay_range`` give that level per
+    band. Zeros after the
     last non-zero sample of the record are digital silence, not background
     noise, and are left out of the analysis. At least 16 of them say the
     record was recorded whole, and it may have been cut by a window before
@@ -2173,9 +2430,10 @@ def room_parameters(
         B T > 4, or ``"forward"``, the traditional analysis, reliable for
         B T > 16. EDT, C50, C80, D50 and Ts take from it only the noise
         estimate, the truncation point and the tail they share with the
-        decay times: at 46 dB of dynamic range the two choices differ by
-        about 5 ms in EDT, 0.003 dB in C80 and 0.2 ms in Ts in the 100 Hz
-        one-third-octave band of a 1 s decay, and by less at 60 dB.
+        decay times: with the noise 46 dB under the peak of the band the two
+        choices differ by about 5 ms in EDT, 0.003 dB in C80 and 0.2 ms in Ts
+        in the 100 Hz one-third-octave band of a 1 s decay, and by less at
+        60 dB.
     :param onset_time_s: Start of the direct sound, in seconds from the first
         sample of the record. ``None`` finds it: the first sample of the
         squared broadband response within 20 dB of its maximum, which needs
@@ -2233,7 +2491,8 @@ def room_parameters(
         edt, t20, t30, c50, c80, d50, ts, dynamic_range = columns[:8]
         truncation_level, bandwidth, span, xi_t20, xi_t30 = columns[8:13]
         early_level, recorded, noise_used, floor_noise, unfitted = columns[13:18]
-        untailed, buried, bound = columns[18:]
+        untailed, buried, bound = columns[18:21]
+        decay_range, early_decay_range, is_bound = columns[21:]
         with np.errstate(invalid="ignore"):
             curvature = 100.0 * (t30 / t20 - 1.0)
         result = RoomAcousticsResult(
@@ -2252,6 +2511,9 @@ def room_parameters(
             early_decay_span=span,
             nonlinearity_t20=xi_t20,
             nonlinearity_t30=xi_t30,
+            decay_range=decay_range,
+            early_decay_range=early_decay_range,
+            decay_range_is_lower_bound=is_bound > 0.0,
             decay_filtering="time_reversed" if record.time_reversed else "forward",
         )
         _deprecated_zero_phase("room_parameters", zero_phase=zero_phase)
@@ -2457,6 +2719,7 @@ def decay_time(
             (fit,) = record.held_back(
                 index, analysis, fits[:1], fits[1:], steady=steady
             )
+            full, first, is_bound = _decay_ranges(record, analysis)
             rows.append(
                 (
                     fit.decay_time,
@@ -2465,12 +2728,14 @@ def decay_time(
                     analysis.bandwidth,
                     fit.nonlinearity,
                     fit.stop_time,
+                    first if early else full,
+                    float(is_bound),
                 )
             )
         values = np.array(rows)
-        times, dynamic_range, truncation_level, bandwidth, nonlinearity, span = (
-            np.array(values[:, k]) for k in range(values.shape[1])
-        )
+        columns = [np.array(values[:, k]) for k in range(values.shape[1])]
+        times, dynamic_range, truncation_level, bandwidth, nonlinearity = columns[:5]
+        span, decay_range, bounded = columns[5:]
         result = DecayTimeResult(
             frequencies=record.frequencies,
             times=times,
@@ -2481,6 +2746,8 @@ def decay_time(
             nonlinearity=nonlinearity,
             decay_filtering="time_reversed" if record.time_reversed else "forward",
             early_decay_span=span if early else None,
+            decay_range=decay_range,
+            decay_range_is_lower_bound=bounded > 0.0,
         )
         record.warn_onset()
         if not early:

@@ -87,6 +87,9 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   in 4.1.0, and reads 6.04 dB and 5.24 dB and 42 ms, for 4.25 dB and 67 ms
   without the noise. The lateral fraction and `stage_support` take that noise
   out of their windows too.
+- The flags `edt_valid`, `t20_valid` and `t30_valid`, though no value: they
+  read the decay range of the band, 35 dB for EDT and T20 and 45 dB for T30,
+  and more in a narrow band, instead of the peak of the band over its noise.
 
 ### Highlights
 
@@ -99,7 +102,9 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
 - **Any evaluation range.** `room.decay_time` reads a decay over the range
   another standard asks for.
 - **Flags that test the filter too.** `t20_valid`, `t30_valid` and `edt_valid`
-  hold a decay time to the limit of 7.3 as well as to its dynamic range.
+  hold a decay time to the limit of 7.3 as well as to the level its decay
+  starts at over the background noise, 35 dB and for T30 45 dB (ISO
+  3382-1:2009, 5.3.2).
 - **An offset of the background is taken off.** A record that ends in its
   background has the constant offset of that background removed before any
   energy is measured.
@@ -111,13 +116,22 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
 
 ### Added
 
+- **The decay range of each band, and whether the record only bounds it.**
+  `RoomAcousticsResult` carries `decay_range`, how far the decay curve of T20
+  and T30 starts over the background noise, `early_decay_range`, the same of
+  the curve of EDT, and `decay_range_is_lower_bound`, true where the record
+  ends before the band is seen to meet that noise. The two ranges are then
+  taken over the most the noise can be, the mean of the last tenth of the
+  record, and the band has at least that range; `DecayTimeResult` carries the
+  first and the last. The fiche prints the range in a column of its own, R, as
+  "≥ 47" where it is a bound, and says why where a band has none.
 - **A decay time over any evaluation range.** `room.decay_time` evaluates the
   decay of an impulse response between two levels, for the 5 dB to 15 dB of
   ISO 10848-1:2017, 7.3.4, the −5 dB to −20 dB of ISO 17497-1 (with
   `integration_limit=-30.0`) and the first 10 dB or 15 dB of ISO 3741. It
-  returns a `room.DecayTimeResult` with the times, the dynamic range, the
-  bandwidth, the non-linearity of each fit and one `valid` flag per band. The
-  flag takes the B T > 4 of the time-reversal technique only over the ranges
+  returns a `room.DecayTimeResult` with the times, the decay range, the
+  dynamic range, the bandwidth, the non-linearity of each fit and one `valid`
+  flag per band. The flag takes the B T > 4 of the time-reversal technique only over the ranges
   it was stated and measured for, from 5 dB down over 20 dB or more, and over
   10 dB or more in a one-third-octave band (ISO 10848-1:2017, 7.3.5); any
   other range is held to B T > 16. A range that starts 1 dB down read 46 %
@@ -186,7 +200,7 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   9.2 k) asks, the analysis technique with its B T limit (7.3), the noise
   subtracted before the truncation point, a non-linearity column for T20 and
   T30, and a letter beside each value that does not pass
-  its flag: a for the dynamic range, b for a band too narrow for the decay.
+  its flag: a for the decay range, b for a band too narrow for the decay.
 - **Two figures on what a band filter does to a decay.** The room acoustics
   guide draws the error of T20 against B T for the two analyses, and the two
   parts of a windowed response filtered whole and apart.
@@ -352,16 +366,13 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   short of the range and of the 10 dB kept under the point it is read to,
   which the array read from the tail within 5 %, as the 8 kHz octave of a
   recording stopped soon after the sweep and, after a 1 s sweep stopped with
-  its recording, the T20 and T30 of the octaves of 125 Hz and 250 Hz and the
-  EDT of those of 500 Hz and 1 kHz (the array read every octave above them
+  its recording, the T20 of the octaves from 63 Hz to 250 Hz, the T30 of those
+  of 125 Hz and 250 Hz and the EDT of those from 250 Hz to 1 kHz (the array read every octave above them
   7 % to 80 % short, flagged valid); the broadband decay times,
   EDT included, of a recording stopped less than the decay range after the
   sweep, and its C50, C80, D50 and Ts where it stops within a tenth of the
-  reverberation time after it; the decay times read after a reference that is no sweep, such as
-  noise, from a recording that holds less than the whole decay after it; and
-  a value on the edge of the dynamic range that makes it valid, where the
-  array read 0.6 dB to 2.4 dB more of it from the tail, whose noise the
-  deconvolution scales down. A later sound past the part the recording holds whole is not
+  reverberation time after it; and the decay times read after a reference that is no sweep, such as
+  noise, from a recording that holds less than the whole decay after it. A later sound past the part the recording holds whole is not
   looked for, a known limit the tests hold: the bands read the decay before
   it, or both as one, where the array read the tail as a long decay.
 - **Every row of the conformance report says how wide its window is and
@@ -456,17 +467,51 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   within 20 dB of the maximum of the broadband response, for every band, and
   the windows open 1 ms before it. A record whose peak stands less than 35 dB
   above what precedes it brings a `RoomAcousticsWarning`.
-- **The validity flags also test the band filter.** Besides the dynamic
-  range, `t20_valid` and `t30_valid` ask B T above the limit of the analysis
+- **The validity flags ask the level ISO 3382-1 asks.** Clause 5.3.2 asks for
+  "a decay curve starting at least 35 dB above the background noise in the
+  corresponding frequency band", and for "a level at least 45 dB above the
+  background level" to measure T30. The flags asked 25 dB (EDT), 46 dB (T20)
+  and 54 dB (T30) of the peak of the band over its noise, a level a strong
+  direct sound lifts by 1 dB to 30 dB without adding to the decay. They now
+  read `decay_range`, how far the start of the decay curve stands over the
+  tail C it was compensated with (5.3.3, Equation (3)), and ask 35 dB for EDT
+  and T20 and 45 dB for T30, which are also the 10 dB kept between a fit and
+  its truncation. A band of low B T is asked for 10 lg(P/(B T)) more, with P =
+  250 for T20 and 100 for T30, measured on this analysis so that the noise
+  leaves 95 % of straight decays within the 5 % just noticeable difference; it
+  comes to 45.4 dB, 51.4 dB and 37.2 dB for T20, T30 and EDT in the 100 Hz
+  one-third octave with a decay of 1 s. No value changes, only its flag. A
+  band whose curve carries no tail that is its noise (separate arrivals, a
+  record that sounds again or stops) has no such range and is judged on the
+  peak, with 35 dB, 46 dB and 54 dB.
+  Over 2346 measured responses in octaves and broadband, 429 of them in
+  one-third octaves too, with each filtering of the decay, reading the decay
+  range where the peak was read at 35 dB, 46 dB and 54 dB takes the flag from
+  1544 EDT, 604 T20 and 337 T30, and gives it to 10, 270 and 397. The one-third
+  octaves whose own value a deposit prints lose it in 24 readings within one
+  just noticeable difference of that value (T20 of ACE 8, BRAS 3 and the St.
+  Nicholas Chapel 3; T30 of ACE 6, the chapel 3 and Detmold 1) and gain it in
+  35, all of the chapel. Against the one table OpenAIR prints for each space,
+  in octaves, 33 EDT and three T30 within one lose it, their decay starting
+  under the range asked, and 15 T30 within one gain it.
+  `tests/data/rir/derived/decay_range_cells.json` lists the 645 readings of 99
+  records whose flag turned, and `tests/room/test_rir_decay_range_cells.py`
+  holds them.
+  The regression records of `tests/data/rir/snapshots.json` keep every value
+  and lose four flags, each by the decay range of its one-third octave:
+  `air/stairway MLS` that of T20 at 100 Hz (44.4 dB, 46.4 dB asked) and of T30
+  at 125 Hz and 160 Hz (49.6 dB of 49.8 dB and 47.6 dB of 49.1 dB), and
+  `bras/CR1 door 1 orientation 04` that of EDT at 100 Hz (34.8 dB of 35 dB).
+- **The validity flags also test the band filter.** Besides the decay range,
+  `t20_valid` and `t30_valid` ask B T above the limit of the analysis
   (ISO 3382-2:2008, 7.3: 4 time-reversed, 16 forward), and `edt_valid` asks
   that `bandwidth` times six times `early_decay_span` exceed 16, so a band
-  that passed on its dynamic range alone can now be marked unreliable.
-  `edt_valid` asks 35 dB of dynamic range, where it asked 25 dB.
+  that passed on its range alone can now be marked unreliable.
 - **The noise is subtracted before the truncation point.** The mean noise
   power of a band is taken off its squared response before the backward
   integration, which Clause 6 of ISO 3382-2 leaves open ("other algorithms").
-  With it a flagged T20 at 46 dB of dynamic range moves by 0.3 % in the mean
-  of 24 records of the 1 kHz octave band and a flagged T30 at 54 dB by 0.1 %.
+  With it a flagged T20 at 35.5 dB of decay range moves by 0.4 % in the mean
+  of 24 records of the 1 kHz octave band and a flagged T30 at 45.3 dB by 0.1 %.
 - **A decay that does not reach its range gives NaN.** A decay time whose fit
   would end within 10 dB of the compensated tail is NaN and not valid. A unit
   impulse gives NaN in every band, where it gave the ring-down of the band
@@ -681,8 +726,7 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   15.06 s at 4 kHz and 19.98 s at 5 kHz in one-third octaves, flagged valid,
   where its authors read 1.99 s and 1.59 s, and none at 800 Hz and 1.6 kHz; it
   now reads every EDT, T20 and T30 from 100 Hz to 5 kHz within 1.1 just
-  noticeable differences of theirs, with the T30 at 250 Hz flagged invalid as
-  before. That takes one value out of agreement with a published one, under
+  noticeable differences of theirs, all flagged valid. That takes one value out of agreement with a published one, under
   both filterings: the T30 of the 2.5 kHz one-third octave of an ACE office
   (`Single_502_1`), whose last tenth holds more than the background its decay
   falls to, reads 0.366 s where it read 0.395 s and the authors' T30 ISO is
@@ -692,7 +736,7 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   direct sound, whether the analysis finds where that starts or `onset_time_s`
   gives it: from a start its authors gave, a gallery position of the chapel
   read no T30 at 500 Hz to 800 Hz, where they read 4.48 s, 4.45 s and 4.41 s,
-  and now reads 4.61 s and 4.67 s, and 4.58 s flagged invalid at 800 Hz. The
+  and now reads 4.61 s, 4.67 s and 4.58 s. The
   stage of a concert hall measured with a sweep, read whole with the harmonic
   images of the sweep in its last second, read in 4.1.0, in the one-third
   octaves from 100 Hz to 5 kHz, no T30 in six bands of each of its six capsules

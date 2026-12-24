@@ -13,11 +13,14 @@ evaluated by the integrated impulse-response method of ISO 3382-1:2009, 5.3.3):
   :class:`ReportMetadata`;
 * a full-width per-band parameter table (frequency rows against the
   reverberation times T20/T30/EDT, the non-linearity of the T20 and T30 fits
-  when the result carries it, and the energy parameters C50/C80/D50/Ts) above
+  when the result carries it, the energy parameters C50/C80/D50/Ts, and the
+  decay range of each band when the result carries it, printed as at least
+  the value where the record ends before the band is seen to meet its
+  noise) above
   the result's own per-band decay-time plot (drawn by ``plot(ax=...)`` so the
   chart is native to the library). A decay time one of the result's validity
   flags rejects is printed with a footnote letter, and the footnotes under
-  the table say why: the dynamic range of the band, or a band too narrow to
+  the table say why: the range of the band, or a band too narrow to
   resolve the decay (ISO 3382-2:2008, 7.3). A footnote of its own names the
   empty-cell symbol of a decay time that could not be evaluated, another
   that of an energy parameter, and a last one says what a letter on the
@@ -43,8 +46,8 @@ evaluated by the integrated impulse-response method of ISO 3382-1:2009, 5.3.3):
   does not record; then a footer identity/disclaimer block.
 
 Unlike the two-panel band fiches (:mod:`.iso717`, :mod:`.iso11654`) this uses a
-stacked layout: the per-band table carries eight to ten columns (frequency and
-up to nine parameters), which need the full content width, and the decay-time
+stacked layout: the per-band table carries eight to eleven columns (frequency
+and up to ten parameters), which need the full content width, and the decay-time
 plot is a landscape bar chart. The quantity-independent skeleton lives in
 :mod:`._layout`; this module only holds the ISO 3382 specifics. reportlab,
 matplotlib and svglib are soft dependencies imported lazily (reportlab and
@@ -54,13 +57,13 @@ svglib ship in the ``phonometry[report]`` extra, matplotlib in
 
 from __future__ import annotations
 
-import dataclasses
 import html
 import math
-from typing import TYPE_CHECKING, Any, NamedTuple
+from typing import TYPE_CHECKING, Any, Literal, NamedTuple
 
 import numpy as np
 
+from .._internal.boundary import settled
 from .._internal.validation import real_array, real_number, require_count
 from ._i18n import format_number, t
 from ._layout import (
@@ -126,17 +129,17 @@ _MAX_ROOMY_ROWS = 8
 #: figure: of the roomy layout up to six rows, what it gives up for each row
 #: past six (a row of the roomy table is 6 mm of the page), and of the
 #: compact layout.
-_ROOMY_FIGURE_HEIGHT = 3.4
+_ROOMY_FIGURE_HEIGHT = 3.0
 _ROOMY_FIGURE_STEP = 0.3
 _ROOMY_FULL_FIGURE_ROWS = 6
-_COMPACT_FIGURE_HEIGHT = 2.0
+_COMPACT_FIGURE_HEIGHT = 1.75
 
 #: The one-third-octave bandwidth fraction as returned by
 #: ``_internal.bands._infer_band_fraction`` (3 bands per octave, vs 1 for
 #: octaves).
 _THIRD_OCTAVE_FRACTION = 3
 
-#: Footnote letter of a decay time whose band has too short a dynamic range
+#: Footnote letter of a decay time whose band has too short a range
 #: for it, and of one whose band is too narrow to resolve it (ISO 3382-2:2008,
 #: 7.3): the two reasons a validity flag of the result rejects a value that
 #: could be evaluated.
@@ -166,13 +169,11 @@ def _validity_marks(result: RoomAcousticsResult) -> dict[str, list[str]]:
     """Per band, the footnote letters of EDT, T20 and T30: why a flag rejects it.
 
     A decay time that could be evaluated is rejected by its flag for one of
-    two reasons, or both: the dynamic range of the band is too short for it
+    two reasons, or both: the range of the band is too short for it
     (``"a"``), or the band is too narrow to resolve the decay (``"b"``;
     ISO 3382-2:2008, 7.3). The flag of the result answers for both at once,
-    so each reason is read from the same flag of a copy of the result that
-    cannot fail the other: one without ``bandwidth`` and ``early_decay_span``
-    is judged on its dynamic range alone, and one with an unlimited dynamic
-    range on the band alone. No threshold is written here a second time.
+    and the result gives the two apart as its flags read them, so no
+    threshold is written here a second time.
 
     A value that is NaN carries no letter: its cell holds the empty-cell
     symbol, and a footnote of the table says what that means.
@@ -182,13 +183,11 @@ def _validity_marks(result: RoomAcousticsResult) -> dict[str, list[str]]:
         ``"t30"``; an empty text where the flag holds or the value is NaN.
     """
     n = np.asarray(result.t30, dtype=np.float64).size
-    by_range = dataclasses.replace(result, bandwidth=None, early_decay_span=None)
-    by_band = dataclasses.replace(result, dynamic_range=np.full(n, np.inf))
     marks: dict[str, list[str]] = {}
-    for name in ("edt", "t20", "t30"):
+    names: tuple[Literal["edt", "t20", "t30"], ...] = ("edt", "t20", "t30")
+    for name in names:
         finite = np.isfinite(np.asarray(getattr(result, name), dtype=np.float64))
-        ranged = np.asarray(getattr(by_range, f"{name}_valid"), dtype=np.bool_)
-        resolved = np.asarray(getattr(by_band, f"{name}_valid"), dtype=np.bool_)
+        ranged, resolved = result._judged(name)
         marks[name] = [
             ", ".join(
                 letter
@@ -201,6 +200,39 @@ def _validity_marks(result: RoomAcousticsResult) -> dict[str, list[str]]:
             for i in range(n)
         ]
     return marks
+
+
+#: The sign, as reportlab markup, of a decay range that is a minimum.
+_AT_LEAST = "&#8805;"
+
+
+def _range_cells(result: RoomAcousticsResult) -> list[str]:
+    """The decay range of each band, in whole decibels, as reportlab markup.
+
+    Rounded down, so that a band short of the level asked is not printed at
+    it, and with :data:`_AT_LEAST` before it where the record ends before the
+    band meets its noise, which then lies at least that far under the start of
+    its decay curve. The empty-cell symbol where the band has no range.
+    """
+    values = np.asarray(result.decay_range, dtype=np.float64)
+    minimum = (
+        np.zeros(values.shape, dtype=np.bool_)
+        if result.decay_range_is_lower_bound is None
+        else result.decay_range_is_lower_bound
+    )
+    return [
+        (f"{_AT_LEAST} " if least else "") + f"{math.floor(settled(value)):d}"
+        if math.isfinite(value)
+        else _NOT_EVALUATED
+        for value, least in zip(values.tolist(), minimum.tolist(), strict=True)
+    ]
+
+
+def _prints_range(result: RoomAcousticsResult) -> bool:
+    """Whether the fiche has a column of the decay range: some band has one."""
+    return result.decay_range is not None and bool(
+        np.any(np.isfinite(result.decay_range))
+    )
 
 
 def _letters(cells: Iterable[str]) -> list[str]:
@@ -307,7 +339,9 @@ def _parameter_table(
     the reverberation times T20/T30/EDT (s), the clarity indices C50/C80 (dB),
     the definition D50 and the centre time Ts (ms), per ISO 3382-1:2009 Annex A.
     A result that carries the non-linearity of its fits (ISO 3382-2:2008,
-    Equation (B.3)) gets a column of it, in permille, after T20 and after T30.
+    Equation (B.3)) gets a column of it, in permille, after T20 and after T30,
+    and one with a band that has a decay range a last column of it, in dB
+    (:func:`_range_cells`).
     A non-finite value is rendered as an em dash, and a decay time its flag
     rejects carries the footnote letters of ``marks``. Called only after
     :func:`render_iso3382_report` has imported reportlab.
@@ -431,6 +465,20 @@ def _parameter_table(
             ),
         )
     )
+    if _prints_range(result):
+        columns.append(
+            (
+                "R [dB]",
+                20.0,
+                [
+                    # The sign is no character of the plain cells' font.
+                    fiche_paragraph(cell, marked_style)
+                    if cell.startswith(_AT_LEAST)
+                    else cell
+                    for cell in _range_cells(result)
+                ],
+            )
+        )
     rows: list[list[Any]] = [
         [fiche_paragraph(title, head_style) for title, _, _ in columns]
     ]
@@ -474,13 +522,14 @@ def _table_notes(
     """The footnotes of the parameter table, each only when the table needs it.
 
     One per footnote letter the table carries, saying why the flag of the
-    result rejects the values it marks, and up to two for the empty-cell
-    symbol, which stands in two groups of columns for two reasons: a decay
+    result rejects the values it marks, and up to three for the empty-cell
+    symbol, which stands in three groups of columns for three reasons: a decay
     time, with the non-linearity of its fit, has no value where no line could
-    be fitted over its range, and an energy parameter has none where one of
-    the two energies it compares is not above the noise of the band. Each
-    names the columns it speaks of, so that neither is read as the reason of
-    a dash in the other group. A last one says what a letter on the boxed
+    be fitted over its range, an energy parameter has none where one of the
+    two energies it compares is not above the noise of the band, and a band
+    has no decay range where its curve carries no tail that is its noise. Each
+    names the columns it speaks of, so that none is read as the reason of
+    a dash in another group. A last one says what a letter on the boxed
     result is, when the result rests on values the table marks.
 
     :param result: The result the fiche prints.
@@ -492,14 +541,7 @@ def _table_notes(
     letters = _letters(cell for series in marks.values() for cell in series)
     notes: list[str] = []
     if _RANGE_MARK in letters:
-        notes.append(
-            f"{_raised(_RANGE_MARK)} "
-            + t(
-                "Dynamic range of the band under the 46 dB asked of T20, the "
-                "54 dB of T30 or the 35 dB of EDT.",
-                language,
-            )
-        )
+        notes.append(f"{_raised(_RANGE_MARK)} {_range_reason(result, marks, language)}")
     if _RESOLUTION_MARK in letters:
         notes.append(
             f"{_raised(_RESOLUTION_MARK)} "
@@ -539,6 +581,7 @@ def _table_notes(
                 language,
             )
         )
+    notes.extend(_range_notes(result, language))
     fraction = _band_fraction(result.frequencies)
     if any(
         _descriptor_mark(
@@ -556,6 +599,74 @@ def _table_notes(
             )
         )
     return notes
+
+
+def _range_notes(result: RoomAcousticsResult, language: Language) -> list[str]:
+    """The footnotes of the decay-range column: its empty cells and its sign."""
+    if not _prints_range(result):
+        return []
+    cells = _range_cells(result)
+    notes: list[str] = []
+    if _NOT_EVALUATED in cells:
+        notes.append(
+            f"{_NOT_EVALUATED} "
+            + t(
+                "R not given: no compensated tail that is the noise of the band; "
+                "T20, T30 and an EDT with no range of its own read its dynamic "
+                "range.",
+                language,
+            )
+        )
+    if any(cell.startswith(_AT_LEAST) for cell in cells):
+        notes.append(
+            f"{_AT_LEAST} "
+            + t(
+                "at least: the record ends before the band is seen to meet its noise.",
+                language,
+            )
+        )
+    return notes
+
+
+def _range_reason(
+    result: RoomAcousticsResult,
+    marks: dict[str, list[str]],
+    language: Language = "en",
+) -> str:
+    """What the range letter says: which range fell short, of the two it can be.
+
+    A band is judged on its decay range, or on its dynamic range where it has
+    none, so the footnote says of each kind the table marks which levels it
+    was held to. EDT is judged on the range of its own curve, which can lie on
+    the other side of a level than the one of the column.
+    """
+    kinds: set[bool] = set()
+    for name, ranges in (
+        ("edt", result.early_decay_range),
+        ("t20", result.decay_range),
+        ("t30", result.decay_range),
+    ):
+        for index, cell in enumerate(marks[name]):
+            if _RANGE_MARK in _letters([cell]):
+                kinds.add(ranges is not None and bool(np.isfinite(ranges[index])))
+    if kinds == {True, False}:
+        return t(
+            "R (for EDT, that of its own curve) under 35 dB (EDT, T20) or 45 dB "
+            "(T30), more at low B T (ISO 3382-1:2009, 5.3.2), or, in a band "
+            "with no R, a dynamic range under 35 dB, 46 dB or 54 dB.",
+            language,
+        )
+    if True in kinds:
+        return t(
+            "R (for EDT, that of its own curve) under 35 dB (EDT, T20) or 45 dB "
+            "(T30), more at low B T (ISO 3382-1:2009, 5.3.2).",
+            language,
+        )
+    return t(
+        "Dynamic range of the band under the 46 dB asked of T20, the 54 dB of "
+        "T30 or the 35 dB of EDT.",
+        language,
+    )
 
 
 def _any_not_finite(*columns: NDArray[np.float64]) -> bool:
@@ -615,6 +726,14 @@ def _basis_strip(result: RoomAcousticsResult, language: Language = "en") -> str:
                 "&#958; = 1000 (1 &#8722; r<super>2</super>) of each fit, in "
                 "&#8240;; above 10 &#8240; the decay curve is far from a "
                 "straight line (ISO 3382-2:2008, B.2).",
+                language,
+            )
+        )
+    if _prints_range(result):
+        sentences.append(
+            t(
+                "R is the level the decay curve of T20 and T30 starts at over "
+                "the background noise; EDT is judged on that of its own curve.",
                 language,
             )
         )

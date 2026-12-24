@@ -368,8 +368,9 @@ def plot_room_acoustics(
     The first panel shows the three decay times as grouped bars per band. A
     bar is hatched and greyed where the flag of its value is false
     (``edt_valid``, ``t20_valid``, ``t30_valid``): the value could not be
-    evaluated, the dynamic range is too short for it, or the band is too
-    narrow to resolve the decay (ISO 3382-2:2008, 7.3). The legend then
+    evaluated, the decay range of the band is too short for it
+    (ISO 3382-1:2009, 5.3.2), or the band is too narrow to resolve the decay
+    (ISO 3382-2:2008, 7.3). The legend then
     names the hatching. The second panel shows C50 and C80.  When ``ax`` is
     given the two series are drawn on that single axes (times only) so the
     plot can be composed.

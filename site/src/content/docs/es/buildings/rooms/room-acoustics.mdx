@@ -710,8 +710,10 @@ for product in (4.0, 5.0, 8.0, 16.0):
 | 16 | +1,2 % | +0,5 % | +0,13 % | +0,01 % |
 
 **Los indicadores.** `t20_valid` y `t30_valid` son verdaderos cuando se
-cumplen tres pruebas: el tiempo se pudo evaluar, el rango dinámico llega a
-46 dB (T20) o 54 dB (T30), y `bandwidth` por el tiempo de decaimiento supera
+cumplen tres pruebas: el tiempo se pudo evaluar, la curva de decaimiento
+empieza 35 dB (T20) o 45 dB (T30) por encima del ruido de fondo, o más en una
+banda estrecha ([abajo](#cuanto-rango-de-decaimiento-permite-el-suelo-de-ruido)),
+y `bandwidth` por el tiempo de decaimiento supera
 el límite del análisis usado, 4 por defecto y 16 con
 `decay_filtering="forward"`. `edt_valid` pide 35 dB y toma el producto con
 seis veces `early_decay_span`, el tiempo que tardaron los primeros 10 dB: el
@@ -755,27 +757,91 @@ con él.
 
 ### Cuánto rango de decaimiento permite el suelo de ruido
 
-Una ventana de ajuste vale lo que el rango de decaimiento que tiene debajo.
-La **relación impulso-ruido** (INR) es la distancia de nivel entre el pico de
-la RI filtrada en banda y su suelo de ruido, y `room_parameters` la declara
-por banda como `dynamic_range`. La ISO 3382-1, 5.3.3, da la regla para una
-integración que se detiene en el ruido y no añade nada por la cola que
-cortó: el ruido debe quedar al menos el rango de evaluación más 15 dB por
-debajo del máximo, 35 dB para T20 y 45 dB para T30, para que el tiempo no
-salga más de un 5 % más corto (Hak, Wenmaekers y van Luxemburg, 2012, estudian lo
-que el rango de decaimiento le hace a cada parámetro derivado).
-`room_parameters` compensa esa cola y resta el ruido, así que lo que queda es
-un error de otra clase: pequeño en la media y disperso de un registro a otro.
-Sus indicadores piden **46 dB (T20), 54 dB (T30) y 35 dB (EDT)**, los rangos
-a partir de los cuales el ruido mueve un valor dado por válido menos de un
-2 % de media. Por debajo de su indicador un valor puede devolverse igualmente;
-a menos de 10 dB de la cola compensada es NaN.
+Una ventana de ajuste vale lo que el rango de decaimiento que tiene debajo. La
+ISO 3382-1, 5.3.2, pide que la fuente produzca una curva de decaimiento que
+empiece al menos 35 dB por encima del ruido de fondo de la banda de frecuencia
+correspondiente, y un nivel al menos 45 dB por encima del fondo si se va a
+medir T30. `room_parameters` mide ese nivel en la propia respuesta. La cola que
+añade tras el truncamiento, la constante C del apartado 5.3.3, es la energía
+que le queda a un decaimiento con la pendiente de la banda cuando ya ha bajado
+hasta el ruido, así que el comienzo de la curva de decaimiento queda por encima
+de C justo lo que el decaimiento queda por encima del ruido. `decay_range` es
+ese nivel para la curva de la que se leen T20 y T30, y `early_decay_range` para
+la del EDT, en dB por banda. No es `dynamic_range`, el nivel del pico de la
+banda sobre su suelo de ruido (la **relación impulso-ruido**, INR): un sonido
+directo fuerte sube el pico y no añade casi nada al decaimiento.
+
+Los indicadores piden esos dos niveles, **35 dB para T20 y EDT y 45 dB para
+T30**, que son además los 10 dB que el análisis deja entre el final de un
+ajuste y el truncamiento (25 + 10 y 35 + 10). En una banda de $B\,T$ bajo, el
+ruido en el que acaba un decaimiento mueve más la recta, y el nivel que se pide
+crece en $10\lg(P / (B\,T))$ cuando $B\,T$ queda por debajo de $P$: 250 para
+T20, 100 para T30 y 1200 para los 10 dB del EDT, cuyo nivel ya está 15 dB por
+encima de lo mínimo que necesita su ajuste, así que solo crece por debajo de
+$B\,T$ = 38. En el tercio de octava de 100 Hz y un decaimiento de 1 s,
+$B\,T$ = 23, al T20 se le piden 45,4 dB, al T30 51,4 dB y al EDT 37,2 dB. Los
+productos están medidos con este análisis, no impresos en la norma: con ellos
+el ruido deja 95 de cada 100 decaimientos rectos dentro de la diferencia apenas
+perceptible del 5 %, y crecen con el rango como lo hace la varianza de un
+tiempo de decaimiento en la ISO 3382-2, ecuación (A.4). Un valor que no supera
+su indicador puede devolverse igualmente; si su ajuste acaba a menos de 10 dB
+de la cola compensada, es NaN.
+
+```python
+# `np`, `fs` y `room` vienen del primer bloque. Un decaimiento de 1 s cortado
+# 0,8 s después de su comienzo, antes de fondo alguno, y el mismo con ruido.
+fade = np.arange(2 * fs) / fs
+whole = np.random.default_rng(1).standard_normal(fade.size) * np.exp(-3 * np.log(10) * fade)
+cut = room.room_parameters(whole[: round(0.8 * fs)], fs)
+print(cut.decay_range.round(1))            # [45.7 44.1 43.5 46.1 44.8 45.6] dB
+print(cut.decay_range_is_lower_bound.all(), cut.t20_valid.all())      # True True
+print(cut.t30_valid)                       # [ True False False  True False  True]
+
+noisy = np.concatenate([np.zeros(fs // 20), whole])
+noisy += 1e-2 * np.random.default_rng(2).standard_normal(noisy.size)
+over_noise = room.room_parameters(noisy, fs)
+print(over_noise.decay_range.round(1))     # [38.3 39.7 39.2 40.  40.4 39.9] dB
+print(over_noise.dynamic_range.round(1))   # [44.7 45.4 49.5 49.8 47.6 49.8] dB
+print(over_noise.t20_valid)                # [False  True  True  True  True  True]
+```
+
+La octava de 125 Hz del segundo registro tiene 38,3 dB, más de los 35 dB del
+apartado, y se le piden 39,3 dB porque su $B\,T$ es 92.
+
+**Cuando el registro acaba antes de que se vea a la banda llegar a su ruido**,
+solo muestra que el fondo no supera lo que la banda contiene en la última décima
+parte del registro, su propio decaimiento incluido. `decay_range` es entonces el
+rango sobre ese nivel, `decay_range_is_lower_bound` es verdadero, y la ficha lo
+imprime con un signo ≥. Es menos de lo que decae el registro, unos 2 dB en un
+decaimiento de 35 dB y 3 dB en uno de 60 dB, y es una cota en el sentido en que puede serlo
+un nivel medido: la media de una última décima parte que dura unos pocos periodos
+de la banda se dispersa. En tercios de octava de 100 Hz a 1 kHz, un decaimiento
+de 1 s sobre un ruido 35 dB más abajo, grabado de 0,05 s a 0,15 s más allá de
+donde se encuentran, dio como mucho 3,4 dB más que la misma señal grabada 3 s, y
+de 2 dB a 5 dB menos en la mediana. Los indicadores piden a esa banda los mismos
+niveles, porque el registro no demuestra más que eso.
+
+**Lo que dice un indicador y lo que no.** Acota el error que el ruido y el
+truncamiento dejan en un decaimiento que es una recta. No acota un decaimiento
+doblado por un sonido directo fuerte o por una segunda pendiente: de eso avisan
+`nonlinearity_t20`, `nonlinearity_t30` y `curvature` (ISO 3382-2, anexo B,
+arriba). Y un registro de una banda estrecha sigue siendo una sola realización:
+hasta un $B\,T$ de unos 100, de 1 a 4 de cada 100 T20 en el límite de su
+indicador se desvían más de un 5 %, hasta un 12 %; en tercios de octava cuyo
+registro acaba a menos de 0,2 s de donde llegan a su ruido, 6 de cada 100. Una
+banda que el análisis lee sin cola propia (llegadas separadas, un segundo sonido más tarde en el registro,
+un decaimiento recortado por encima de su fondo) no tiene rango de decaimiento que medir: `decay_range` es NaN, y
+sus indicadores piden entonces 35 dB (EDT), 46 dB (T20) o 54 dB (T30) de
+`dynamic_range`.
 
 Cuando una banda no supera su indicador, el orden de remedios es: usa T20
-en lugar de T30 (necesita 8 dB menos); sube la INR en la adquisición, porque
+en lugar de T30 (necesita 10 dB menos en una banda de $B\,T$ mayor que 250,
+6 dB menos por debajo de 100, donde a los dos se les pide más, y 8 dB menos de
+`dynamic_range` en una banda sin rango de decaimiento); sube el nivel en la adquisición, porque
 duplicar la longitud del barrido o el número de promedios síncronos gana 3 dB
 cada vez; y solo entonces recurre al EDT, nunca a un ajuste estirado dentro
-del ruido.
+del ruido. Hak, Wenmaekers y van Luxemburg (2012) estudian lo que el rango de
+decaimiento le hace a cada parámetro derivado.
 
 **De dónde sale el suelo de ruido.** La potencia de ruido es la media de la
 última décima parte del registro, así que la grabación debe contener el fondo
@@ -784,10 +850,11 @@ ISO 3382-1, 4.2.2.3, recomienda como mínimo cinco segundos más el tiempo de
 reverberación esperado. Un registro cortado durante el decaimiento no tiene
 suelo que leer, porque su última décima parte sigue siendo sonido que decae.
 El análisis integra entonces hasta el final del registro y continúa más allá
-la recta ajustada, y `dynamic_range` dice cuánto decae el propio registro. Un
-decaimiento de 1 s cortado a los 0,8 s declara 51 dB y 54 dB en las octavas
-de 500 Hz y 1 kHz y conserva su T20 (1,02 s y 1,00 s); cortado a los 0,6 s
-declara unos 40 dB y devuelve NaN para T20 y T30; cortado a los 0,4 s los
+la recta ajustada, y `decay_range` dice qué rango muestra el registro, como
+cota inferior. El decaimiento de 1 s de arriba, cortado a los 0,8 s, muestra al
+menos entre 43 dB y 46 dB y conserva todos los T20, a menos de un 0,1 % de los
+del decaimiento entero; cortado a los 0,6 s muestra entre 29 dB y 35 dB, y
+ningún T20 es válido; cortado a los 0,4 s los
 cocientes de energía descansan en una cola extrapolada, y un
 `RoomAcousticsWarning` lo dice. El silencio digital añadido a un registro no
 es un fondo: los ceros se dejan fuera y el rango es el del registro.
@@ -1502,28 +1569,28 @@ separados 20 ms, sobre un fondo 80 dB por debajo dan en banda ancha EDT
 
 Todo el balance cabe en un dibujo, y lo que el ruido sigue moviendo en otro.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range.svg" alt="Nivel frente al tiempo de una respuesta al impulso filtrada en una banda: el pico en 0 dB, la respuesta al impulso al cuadrado cayendo como una recta, una meseta horizontal de ruido de fondo en menos 55 decibelios, una acotación vertical entre ambos etiquetada INR, el cruce de la recta ajustada con la estimación de ruido marcado como punto de truncado y la región posterior sombreada como cola compensada, y a la derecha una regla apilada con las ventanas de evaluación de EDT, T20 y T30, cada una con una prolongación rayada de margen de 15 decibelios y los umbrales de indicador de 35, 46 y 54 decibelios marcados frente a la acotación de INR" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/diagram_decay_range.svg" alt="Nivel frente al tiempo de una respuesta al impulso filtrada en una banda: el comienzo de la curva de decaimiento en 0 dB, el decaimiento cayendo como una recta, una meseta horizontal de ruido de fondo en menos 55 decibelios, una acotación vertical entre ambos etiquetada 55 dB de rango de decaimiento, el cruce del decaimiento con la estimación de ruido marcado como punto de truncamiento y la región posterior sombreada como cola compensada, y a la derecha una regla apilada con las ventanas de evaluación de EDT, T20 y T30, cada una con una prolongación rayada de 10 decibelios, y las de T20 y T30 acaban en los umbrales de 35 y 45 decibelios trazados sobre ellas" width="92%" />
 
-*El balance de niveles de una banda. La INR es todo el espacio vertical del
-que dispones. Las prolongaciones rayadas son los 15 dB que el apartado 5.3.3
-de la ISO 3382-1 pide más allá de cada ventana cuando la cola no se compensa,
-que es de donde salen los 35 dB (T20) y los 45 dB (T30). La integración se
-detiene donde la recta ajustada cruza la estimación de fondo, y la cola
-posterior se sustituye por la continuación exponencial del decaimiento. Las
-líneas verdes son los rangos que phonometry pide antes de dar por válidos el
-EDT, el T20 y el T30.*
+*El balance de niveles de una banda. El rango de decaimiento es todo el espacio
+vertical del que dispones. Las prolongaciones rayadas son los 10 dB que se
+dejan entre cada ventana y el truncamiento; bajo las ventanas de T20 y T30
+acaban en los 35 dB y los 45 dB que pide el apartado 5.3.2 de la ISO 3382-1,
+las líneas verdes. La integración se detiene donde el decaimiento llega a la
+estimación de fondo, y la cola posterior se sustituye por la continuación
+exponencial del decaimiento.*
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_range_bias.svg" alt="Dos paneles con un eje de porcentaje común, la octava de 1 kilohercio y el tercio de octava de 100 hercios, que representan frente al rango dinámico devuelto, de 46 a 73 decibelios, cuánto mueve un suelo de ruido el T20 y el T30 de 24 decaimientos sintéticos de un segundo: las dos líneas de media se mantienen a menos de medio punto porcentual de cero en ambos paneles, mientras que la banda que contiene los 24 registros no se aparta más de un tres por ciento de cero en la octava y llega al once por ciento para el T20 y al ocho por ciento para el T30 en el tercio de octava junto a los indicadores de 46 y 54 decibelios, y se estrecha al crecer el rango" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/decay_range_bias.svg" alt="Dos paneles con un eje de porcentaje común, la octava de 1 kilohercio y el tercio de octava de 100 hercios, que representan frente al rango de decaimiento devuelto, de 35 a 64 decibelios, cuánto mueve un suelo de ruido el T20 y el T30 de 24 decaimientos sintéticos de un segundo, con el nivel que pide cada indicador como una línea vertical: 35 y 45 decibelios en la octava, 45,4 y 51,4 decibelios en el tercio de octava. Las líneas de media se mantienen a menos de medio punto porcentual de cero en la octava y a menos de un punto en el tercio de octava, mientras que la banda que contiene todos los registros válidos no se aparta más de un tres por ciento de cero en la octava y llega al diez por ciento para el T20 y al seis por ciento para el T30 en el tercio de octava, y se estrecha al crecer el rango" width="92%" />
 
 *Veinticuatro registros de ruido que decae con $T$ = 1,0 s, cada uno
 analizado con y sin suelo de ruido: el eje vertical es lo que movió el ruido
-por sí solo. En la octava de 1 kHz un T20 dado por válido se movió un +0,3 %
-de media y un 2,6 % como máximo con 46,5 dB, y el T30 un −0,1 % y un 1,1 %
-con 54,5 dB. En el tercio de octava de 100 Hz las medias son igual de pequeñas
-(−0,2 % y +0,4 %), pero registros sueltos se movieron hasta un 11 % (T20) y un
-7,7 % (T30) con esos rangos. El indicador acota la media; un solo registro de
-una banda estrecha se queda dentro de la diferencia apenas perceptible del
-5 % a partir de unos 52 dB (T20) y 60 dB (T30).*
+por sí solo. En la octava de 1 kHz un T20 dado por válido se movió un +0,4 %
+de media y un 2,0 % como máximo con 35,5 dB, y el T30 un −0,1 % y un 1,0 %
+con 45,3 dB. En el tercio de octava de 100 Hz los indicadores empiezan 10 dB y
+6 dB más arriba, y allí las medias son del 1,0 % (T20) y del 0,0 % (T30), con
+registros sueltos desviados hasta un 6,4 % y un 3,6 %; un registro de los 24 se
+desvía un 9,5 % con 49 dB. Un solo registro de una banda tan estrecha se queda
+dentro de la diferencia apenas perceptible del 5 % a partir de unos 52 dB (T20)
+y 57 dB (T30).*
 
 <details>
 <summary>Mostrar el código de esta figura</summary>
@@ -1536,7 +1603,7 @@ fs_low = 16000                 # suficiente para las dos bandas, y cuatro veces 
 draws = 24
 samples = round(3.0 * fs_low)
 envelope = 10.0 ** (-3.0 * np.arange(samples) / fs_low)        # T = 1,0 s
-targets = np.arange(46.5, 73.0, 2.0)
+targets = np.arange(35.5, 64.0, 2.0)
 
 
 def analysed(record, limits, fraction):
@@ -1546,7 +1613,7 @@ def analysed(record, limits, fraction):
 
 
 def shifts(centre, fraction):
-    """Rango dinámico medio por nivel de ruido, y el desplazamiento de T20 y T30 por registro."""
+    """Rango de decaimiento medio por nivel de ruido, y el desplazamiento de T20 y T30 por registro."""
     limits = (0.9 * centre, 1.1 * centre)
     ranges = np.empty((targets.size, draws))
     t20 = np.full((targets.size, draws), np.nan)
@@ -1559,13 +1626,13 @@ def shifts(centre, fraction):
         peak = float(np.max(np.abs(clean)))
         quiet = analysed(clean, limits, fraction)
         # Una pasada con el ruido 60 dB por debajo del pico del registro dice
-        # cuánto se aparta de esa cifra el rango dinámico de la banda.
+        # cuánto se aparta de esa cifra el rango de decaimiento de la banda.
         probe = analysed(clean + 1e-3 * peak * noise, limits, fraction)
-        offset = float(probe.dynamic_range[0]) - 60.0
+        offset = float(probe.decay_range[0]) - 60.0
         for row, target in enumerate(targets):
             res = analysed(clean + peak * 10.0 ** (-(target - offset) / 20.0) * noise,
                            limits, fraction)
-            ranges[row, draw] = res.dynamic_range[0]
+            ranges[row, draw] = res.decay_range[0]
             if res.t20_valid[0]:
                 t20[row, draw] = 100.0 * (res.t20[0] / quiet.t20[0] - 1.0)
             if res.t30_valid[0]:
@@ -1574,8 +1641,9 @@ def shifts(centre, fraction):
 
 
 fig, axes = plt.subplots(1, 2, sharey=True, figsize=(12.5, 5.6))
-for ax, (centre, fraction, title) in zip(
-        axes, ((1000.0, 1, "octava de 1 kHz"), (100.0, 3, "tercio de octava de 100 Hz"))):
+for ax, (centre, fraction, title, needed) in zip(
+        axes, ((1000.0, 1, "octava de 1 kHz", (35.0, 45.0)),
+               (100.0, 3, "tercio de octava de 100 Hz", (45.4, 51.4)))):
     ranges, t20, t30 = shifts(centre, fraction)
     for values, name in ((t20, "T20"), (t30, "T30")):
         flagged = np.sum(np.isfinite(values), axis=1) >= draws // 2
@@ -1586,19 +1654,19 @@ for ax, (centre, fraction, title) in zip(
         print(title, name, round(float(ranges[first]), 1),
               round(float(np.nanmean(values[first])), 1),
               round(float(np.nanmax(np.abs(values[first]))), 1))
-    for limit in (46.0, 54.0):               # los indicadores de T20 y T30
+    for limit in needed:                     # los indicadores de T20 y T30
         ax.axvline(limit, ls="--")
     for jnd in (-5.0, 5.0):
         ax.axhline(jnd, ls="-.")
     ax.set_title(title)
-    ax.set_xlabel("dynamic_range [dB]")
+    ax.set_xlabel("decay_range [dB]")
 axes[0].set_ylabel("Desplazamiento del tiempo de decaimiento por el ruido [%]")
 axes[1].legend()
 plt.show()
-# octava de 1 kHz T20 46.5 0.3 2.6
-# octava de 1 kHz T30 54.5 -0.1 1.1
-# tercio de octava de 100 Hz T20 46.5 -0.2 11.1
-# tercio de octava de 100 Hz T30 54.5 0.4 7.7
+# octava de 1 kHz T20 35.5 0.4 2.0
+# octava de 1 kHz T30 45.3 -0.1 1.0
+# tercio de octava de 100 Hz T20 45.0 1.0 6.4
+# tercio de octava de 100 Hz T30 51.6 0.0 3.6
 ```
 
 </details>
@@ -1611,9 +1679,15 @@ T20, T30 y EDT son los rangos de la ISO 3382. Otras normas leen la misma
 curva de decaimiento sobre otros rangos, y `room.decay_time` toma el rango
 como argumento: los dos niveles en los que empieza y acaba el ajuste, el más
 alto primero. Devuelve un `DecayTimeResult` con una entrada de `times` por
-banda, el `dynamic_range`, la `bandwidth`, el `truncation_level` y la
-`nonlinearity` de cada una, y un único indicador `valid` que aplica las
-pruebas de los apartados anteriores.
+banda, el `decay_range`, el `dynamic_range`, la `bandwidth`, el
+`truncation_level` y la `nonlinearity` de cada una, y un único indicador
+`valid` que aplica las pruebas de los apartados anteriores. El rango de
+decaimiento que pide es de 10 dB más que el nivel inferior, más
+$10 \lg(P/(B\,T))$ dB en una banda cuyo producto no llega a $P$ (250 para los
+20 dB de T20, 480 para un ajuste sobre 15 dB, 1200 para uno sobre 10 dB), y
+nunca menos de 35 dB. A un ajuste de −5 dB a −15 dB se le piden así más de
+35 dB por debajo de un producto de 120, a uno de −5 dB a −20 dB por debajo de
+150, y al rango del EDT, de 0 dB a −10 dB, por debajo de 38.
 
 | Norma | Qué pide | Llamada |
 | :--- | :--- | :--- |
@@ -1768,7 +1842,10 @@ directo.
 Devuelve un `RoomAcousticsResult`: `frequencies` (centros de banda, o `None` en
 banda ancha), `edt`/`t20`/`t30` (s), `c50`/`c80` (dB), `d50`, `ts` (s),
 `dynamic_range` (dB, la INR por banda: pico de la señal de banda al cuadrado
-sobre su suelo de ruido), `curvature` (%),
+sobre su suelo de ruido), `decay_range` y `early_decay_range` (dB, cuánto
+empiezan por encima del ruido de fondo la curva de decaimiento de T20 y T30 y la
+del EDT) con `decay_range_is_lower_bound`, verdadero donde el registro acaba
+antes de que se vea a la banda llegar a ese ruido, `curvature` (%),
 `nonlinearity_t20`/`nonlinearity_t30` (‰), `truncation_level` (dB, el nivel
 de la cola compensada sobre la curva de reverberación), `bandwidth` (Hz),
 `early_decay_span` (s, el tiempo que tardaron los primeros 10 dB),
@@ -2060,11 +2137,11 @@ límite de $B\,T$ y el ajuste por mínimos cuadrados), un bloque opcional de
 metadatos de cabecera, la tabla de parámetros por bandas a ancho completo
 ($T_{20}$, $T_{30}$, EDT, $C_{50}$, $C_{80}$, $D_{50}$, $T_\mathrm{S}$ y la
 no linealidad $\xi$ de $T_{20}$ y $T_{30}$), donde un valor que no supera su
-indicador lleva una letra que explica una nota al pie (a: rango dinámico
-insuficiente; b: banda demasiado estrecha para el decaimiento), sobre la
-gráfica de tiempos de caída por banda del propio resultado (`.plot()`), el
-resultado
-enmarcado del tiempo de reverberación de frecuencias medias $T_\text{mid}$ (la
+indicador lleva una letra que explica una nota al pie (a: rango de decaimiento
+insuficiente; b: banda demasiado estrecha para el decaimiento) y la última
+columna, R, da el rango de decaimiento de la banda, con un signo ≥ donde el
+registro acaba antes de que se la vea llegar a su ruido, sobre la gráfica de tiempos de caída por
+banda del propio resultado (`.plot()`), el resultado enmarcado del tiempo de reverberación de frecuencias medias $T_\text{mid}$ (la
 media de los $T_{30}$ de las octavas de 500 Hz y 1000 Hz, el descriptor
 habitual de la sala) con el EDT de medias al lado, y un pie con el descargo de
 responsabilidad fijo. La ISO 3382-1/-2 son normas de **caracterización** sin
@@ -2224,7 +2301,7 @@ Cada banda de la respuesta al impulso se convierte en una curva de decaimiento m
 
 ### ¿Cuánto rango de decaimiento necesito para un T20 o T30 válido?
 
-La ventana de ajuste más un margen de seguridad debe caber dentro de la relación impulso-ruido (`res.dynamic_range`), la distancia de nivel entre el pico de la RI filtrada en banda y su suelo de ruido. La ISO 3382-1, 5.3.3, pide el rango de evaluación más 15 dB, 35 dB para T20 y 45 dB para T30, cuando la cola cortada en el ruido no se compensa. `room_parameters` la compensa y da por válido el T20 desde 46 dB, el T30 desde 54 dB y el EDT desde 35 dB, los rangos a partir de los cuales el ruido mueve el valor menos de un 2 % de media. El suelo de ruido se estima a partir de la última décima parte del registro, así que la grabación debe contener el fondo posterior al decaimiento.
+La curva de decaimiento debe empezar 35 dB por encima del ruido de fondo de su banda para T20 y 45 dB para T30 (ISO 3382-1, 5.3.2), y `res.decay_range` es ese nivel, medido en la respuesta. `room_parameters` da por válidos el T20 y el EDT desde 35 dB y el T30 desde 45 dB, y pide más donde el producto del ancho de banda y el tiempo de decaimiento es bajo: 45,4 dB, 37,2 dB y 51,4 dB en el tercio de octava de 100 Hz con un decaimiento de 1 s. Donde el registro acaba antes de que se vea a la banda llegar a su ruido, el rango es una cota inferior y `res.decay_range_is_lower_bound` es verdadero. El suelo de ruido se estima a partir de la última décima parte del registro, así que la grabación debe contener el fondo posterior al decaimiento.
 
 ### ¿Qué tiempo de reverberación mínimo puede resolver una banda?
 

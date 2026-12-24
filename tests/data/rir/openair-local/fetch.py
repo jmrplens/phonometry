@@ -14,7 +14,12 @@ file may have, two of Hendrix Hall read beside them against OpenAIR's table
 for the space, and one of St Matthew's Church, Walsall; and one response each
 of R1 Nuclear Reactor Hall, All Saints North Street, St. Patrick's Church,
 Patrington, and York Minster, with OpenAIR's table for each space, whose
-licence asks for whole files. None is committed; see the README.
+licence asks for whole files; and fourteen of the T2 Hangar of the Yorkshire
+Air Museum, Alcuin College, Clifford's Tower, the Ron Cooke Hub, the Tyndall
+Bruce Monument and Saint Lawrence Church, Molenbeek-Wersbeek, whose EDT, or
+T30 for the last, is within one just noticeable difference of the table of the
+space while the decay starts under the 35 dB or 45 dB over its noise asked.
+None is committed; see the README.
 
     python -I tests/data/rir/openair-local/fetch.py [--verify] [--dest DIR]
 """
@@ -235,6 +240,48 @@ COLLECTION = rirdata.Collection(
         "files/york-minster/Data Tables/york-minster.xlsx": (
             "33845482aeede19205aa31d51724f5a1f94ac54ca7c1bfecf178bc7d37f31e46"
         ),
+        "extracted/air-museum/air-museum/b-format/AM_spist_S3R1.wav": (
+            "be78799d524ac86871b6fd2a0650482f1281078d3163200741d96fc156e88afb"
+        ),
+        "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/alcuin_s4r1_bformat.wav": (
+            "41dde05ceb9bde56b39d2febc3ef3577a0d3df63ea31552c9e70b7d81b52766d"
+        ),
+        "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s1r3_spist_bform.wav": (
+            "24479f9e1d8e76eebf310a84f3882935d52dd25bc9ab96b659e8dcfa9583cefa"
+        ),
+        "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s3r1_spist_bform.wav": (
+            "693440e7a29889b4b99efcd6de8bc02699f99f9d1b1314660f350335d392a33b"
+        ),
+        "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s4r1_spist_bform.wav": (
+            "82230d42ca291bbcfee3aec5caecf1d02bfe4ec0d750bae50ba73a4028b0e15c"
+        ),
+        "extracted/cliffords-tower/clifford-tower/clifford-tower-IR-Bformat/clifford_tower_S1R1_Bformat.wav": (
+            "63595813718e78258f1aa8483dc0e02f3ad2319e472d87a90ed913e09fe92826"
+        ),
+        "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fsfr.wav": (
+            "3402aef6467661da00a651c99805979b9578d66d64870ec8f843510390553f47"
+        ),
+        "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fssr.wav": (
+            "52b6e01d0d2e4359d24a76d2bc33755d8c84a049c0c76bfc4a4fa0e5b1c34584"
+        ),
+        "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fstr.wav": (
+            "45894d452b47e22f82c2586b6af16b66d38c00e8088215fd5487599a9aa39faf"
+        ),
+        "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/ssfr.wav": (
+            "5efdd4b0e54a65b12bc281403fa557ca8a7d187a6428da54e92090b51457abb5"
+        ),
+        "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/sssr.wav": (
+            "756ad39675a197fd52a206b1a47352f57ebc97f8abe52fe1839d232f54a7cca6"
+        ),
+        "extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/tsfthr.wav": (
+            "0049ababf3530eab8c05e9ab366233ee68330a11aad302f177b057f35a3e300c"
+        ),
+        "extracted/tyndall-bruce-monument/tyndall-bruce-monument/tyndall-bruce-monument/b-format/tyndall_bruce_b_format.wav": (
+            "7466e3792792dad698bf840285a69cea11cdf8aeefb6b02db63541e1d6bb200b"
+        ),
+        "extracted/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/stereo/ir_church_saint-laurentius_molenbeek_bekkevoort_belgium.wav": (
+            "c2139088eea63e076bb905db30800d5600435b5dbdac9dc58241d5fa9277e6e4"
+        ),
     },
     committed=False,
 )
@@ -258,6 +305,14 @@ _FOLDERS = {
     "r1-nuclear-reactor-hall": "r1-nuclear-reactor-hall/",
     "st-patricks-church-patrington": "st-patricks-church-patrington/",
     "york-minster": "york-minster/",
+    "air-museum": "air-museum/",
+    "alcuin-college-university-york": "alcuin-college-university-york/",
+    "cliffords-tower": "cliffords-tower/",
+    "ron-cooke-hub-university-york": "ron-cooke-hub-university-york/",
+    "tyndall-bruce-monument": "tyndall-bruce-monument/",
+    "saint-lawrence-church-molenbeek-wersbeek-belgium": (
+        "saint-lawrence-church-molenbeek-wersbeek-belgium/"
+    ),
 }
 
 

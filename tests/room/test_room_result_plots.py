@@ -228,12 +228,12 @@ def test_room_acoustics_legend_keeps_the_color_of_a_series_with_no_accepted_bar(
 ):
     """A series every band of which is rejected is still entered in its color.
 
-    With 50 dB of dynamic range in every band T20 stands and T30, which asks
-    for 54 dB, is rejected throughout: every T30 bar is grey and hatched, and
+    With 40 dB of decay range in every band T20 stands and T30, which asks
+    for 45 dB, is rejected throughout: every T30 bar is grey and hatched, and
     its entry is the green that names the series, without the hatching.
     """
     res = dataclasses.replace(
-        _room_with_one_invalid_band(), dynamic_range=np.full(3, 50.0)
+        _room_with_one_invalid_band(), decay_range=np.full(3, 40.0)
     )
     assert np.all(res.t20_valid)
     assert not np.any(res.t30_valid)

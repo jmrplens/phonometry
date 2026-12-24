@@ -153,7 +153,8 @@ lower". That is the default analysis of
 and it evaluates a structural response over the range of Clause 7.3.4:
 `room.decay_time(response, fs, limits=(100.0, 5000.0), fraction=3, evaluation_range=(-5.0, -15.0))`
 returns one $T_\mathrm{s}$ per one-third-octave band, with a `valid` flag that
-applies the lowered limit and `dynamic_range` to hold against the 35 dB. The
+applies the lowered limit and holds `decay_range`, how far the decay starts
+over the background, to the 35 dB, or more where $B\,T$ is low. The
 functions of this page cannot know how a $T_\mathrm{s}$ was measured, so they
 judge the lowered limit alone: a value at or under $70/(4f)$ brings a
 `building.ReverberationTimeWarning` that names the band, and the result is

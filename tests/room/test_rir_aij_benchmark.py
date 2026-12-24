@@ -29,7 +29,7 @@ Four problems are read otherwise:
   A-12; the library reads no T30 of B-11, its bands truncated 37.4 to
   42.0 dB down, short of the 45 dB a T30 needs, which is a declined value
   like the T20 of B-12
-  (``test_the_background_of_b11_moves_no_valid_t20``).
+  (``test_the_background_of_b11_leaves_t20_within_five_percent``).
 - B-12 is the first 1.65 s of A-13 after 0.35 s of silence, its bands
   truncated 28.5 to 32.2 dB under their start. The library reads no T20
   there, where the members read 2.89 to 3.15 s: a T20 needs its curve 10 dB
@@ -309,16 +309,20 @@ def test_the_library_reads_the_median_of_the_members(problem: str, name: str) ->
         assert np.all(getattr(result, f"{name}_valid"))
 
 
-def test_the_background_of_b11_moves_no_valid_t20() -> None:
+def test_the_background_of_b11_leaves_t20_within_five_percent() -> None:
     """B-11 is A-12 and a stationary background; its T20 is that of A-12.
 
     The difference of the two records is white noise of one level over its
     three seconds. The library's T20 of B-11 stands within one JND of its T20
-    of A-12 in the five octaves it marks valid; at 125 Hz, which it marks
-    invalid, 3.2 % under it. The members' T20 of B-11 read 7 % to 11 % over
-    that, the background left in. Hoshi's T30 of B-11 reads 0.1 % under to
-    6.0 % over the library's T30 of A-12; the library reads none, each band
-    truncated 37.4 to 42.0 dB down, short of the 45 dB a T30 needs.
+    of A-12 in five octaves, and 3.2 % under it at 125 Hz, past the 2.5 %
+    taken here for one JND and within the 5 % of ISO 3382-1:2009, Table A.1.
+    All six are marked valid: the decay of each starts 37 dB to 42 dB over the
+    noise, where 5.3.2 asks for 35 dB, and at 125 Hz, whose product of
+    bandwidth and T20 is 126, for 38 dB with the margin of that product. The
+    members' T20 of B-11 read 7 % to 11 % over that, the background left in.
+    Hoshi's T30 of B-11 reads 0.1 % under to 6.0 % over the library's T30 of
+    A-12; the library reads none, each band truncated 37.4 to 42.0 dB down,
+    short of the 45 dB a T30 needs.
     """
     clean, noisy = _response("a12"), _response("b11")
     rest = noisy - clean[: noisy.size]
@@ -328,9 +332,10 @@ def test_the_background_of_b11_moves_no_valid_t20() -> None:
     assert max(seconds) / min(seconds) < 1.02
     with_noise, without = _measured("b11"), _measured("a12")
     off = _jnds("t20", with_noise.t20, without.t20)
-    valid = np.asarray(with_noise.t20_valid, dtype=bool)
-    assert valid.tolist() == [False, True, True, True, True, True]
-    np.testing.assert_allclose(off[valid], 0.0, atol=1.0)
+    assert np.all(with_noise.t20_valid)
+    starts = np.asarray(with_noise.decay_range, dtype=float)
+    assert np.all((starts > 37.0) & (starts < 42.5))
+    np.testing.assert_allclose(off[1:], 0.0, atol=1.0)
     assert with_noise.t20[0] / without.t20[0] - 1.0 == pytest.approx(-0.032, abs=0.002)
     over = _median("b11", "t20") / np.asarray(without.t20) - 1.0
     assert np.all((over > 0.07) & (over < 0.115))

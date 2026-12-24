@@ -425,6 +425,12 @@ class Integration:
         it does not, and for every other band. The band is read as lying in
         its noise from there only where the record shows it does
         (:func:`_lies_in_its_noise`).
+    :ivar last_tenth: For a band of a record read as one decay, the power per
+        sample it holds over the last tenth of what is integrated, its decay
+        there included: the most its background noise can be. It is
+        ``noise``, except in a band whose line was drawn down to a stop short
+        of the record with no noise to keep clear of (:func:`integrate`);
+        zero otherwise.
     """
 
     energy: NDArray[np.float64]
@@ -446,6 +452,7 @@ class Integration:
     continued_constant: float = math.nan
     floor_noise: float = 0.0
     meeting: int | None = None
+    last_tenth: float = 0.0
 
     def with_floor_of(self, held: Integration) -> Self:
         """This integral with nothing taken off, holding the floor of ``held``.
@@ -507,6 +514,23 @@ class Integration:
         of the decay a record lacks after it stops lies above its tail.
         """
         return _ratio_db(self.tail_energy, float(self.energy[0]))
+
+    @property
+    def background_tail(self) -> float:
+        """The tail C of the highest background the band can have (Equation (3)).
+
+        C itself in a band that meets its noise. In one that does not, C is
+        that of the level the line has where the band was stopped, and the
+        noise can lie over it: a line that would cross the noise inside the
+        last tenth of the record, or in the samples left out for the filter,
+        is carried on under it. What such a record shows of its noise is that
+        it is no higher than all the band holds over that tenth
+        (:attr:`last_tenth`), whose C is that power over the rate of the
+        decay.
+        """
+        if self.seen or self.tail_energy <= 0.0:
+            return self.tail_energy
+        return max(self.tail_energy, self.last_tenth / self.decay_constant)
 
 
 @dataclass(frozen=True)
@@ -3810,6 +3834,7 @@ def integrate(
     if line is None and kind != "decay":
         return _held_integration(band, reading, subtract=background)
     cut = band.truncated(line, integration_limit=integration_limit)
+    last_tenth = band.noise
     if whole:
         return _whole_integration(
             q,
@@ -3823,7 +3848,10 @@ def integrate(
     if kind == "decay" and (unmet or (stopped_short and not cut.seen)):
         band, line, cut = band.drawn_to_its_stop(line, cut, integration_limit)
     integration = _truncated_integration(band, line, cut, arrivals=kind == "arrivals")
-    if kind == "decay" and line is None:
+    if kind != "decay":
+        return integration
+    integration = replace(integration, last_tenth=last_tenth)
+    if line is None:
         integration = replace(integration, meeting=_first_meeting(band))
     return integration
 

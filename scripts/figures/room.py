@@ -3067,12 +3067,14 @@ def generate_decay_signatures(output_dir: str) -> None:
 
 
 def generate_decay_range_bias(output_dir: str) -> None:
-    """What the noise floor moves in a decay time, against the dynamic range.
+    """What the noise floor moves in a decay time, against the decay range.
 
-    One concept: why T20 is flagged from 46 dB of dynamic range and T30 from
-    54 dB, and what a flagged value still carries in a narrow band.
+    One concept: a flagged T20 stands 35 dB over the noise and a T30 45 dB, as
+    ISO 3382-1:2009, 5.3.2 asks, a narrow band is asked for more, and what a
+    flagged value still carries in each.
     """
     print("Generating decay_range_bias...")
+    import math
     import warnings
 
     from phonometry import room
@@ -3081,7 +3083,7 @@ def generate_decay_range_bias(output_dir: str) -> None:
     draws = 24
     samples = round(3.0 * fs)
     envelope = 10.0 ** (-3.0 * np.arange(samples) / fs)
-    targets = np.arange(46.5, 73.0, 2.0)
+    targets = np.arange(35.5, 64.0, 2.0)
 
     def parameters(
         record: np.ndarray, limits: tuple[float, float], fraction: int
@@ -3091,10 +3093,14 @@ def generate_decay_range_bias(output_dir: str) -> None:
             warnings.simplefilter("ignore", room.RoomAcousticsWarning)
             return room.room_parameters(record, fs, limits=limits, fraction=fraction)
 
+    def held(result: "room.RoomAcousticsResult") -> float:
+        ranges = result.decay_range
+        return math.nan if ranges is None else float(ranges[0])
+
     def shifts(
         centre: float, fraction: int
     ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-        # Per noise level and record: the dynamic range the result reports,
+        # Per noise level and record: the decay range the result reports,
         # and the shift of the flagged T20 and T30 against the same record
         # without noise, in percent (NaN where the flag is false).
         limits = (0.9 * centre, 1.1 * centre)
@@ -3110,13 +3116,13 @@ def generate_decay_range_bias(output_dir: str) -> None:
             peak = float(np.max(np.abs(clean)))
             quiet = parameters(clean, limits, fraction)
             # One run with the noise 60 dB under the peak of the record says
-            # how far the band's own dynamic range sits from that figure.
+            # how far the band's own decay range sits from that figure.
             probe = parameters(clean + 1e-3 * peak * noise, limits, fraction)
-            offset = float(probe.dynamic_range[0]) - 60.0
+            offset = held(probe) - 60.0
             for row, target in enumerate(targets):
                 gain = peak * 10.0 ** (-(target - offset) / 20.0)
                 res = parameters(clean + gain * noise, limits, fraction)
-                ranges[row, draw] = float(res.dynamic_range[0])
+                ranges[row, draw] = held(res)
                 if res.t20_valid[0]:
                     t20[row, draw] = 100.0 * (
                         float(res.t20[0]) / float(quiet.t20[0]) - 1.0
@@ -3129,10 +3135,10 @@ def generate_decay_range_bias(output_dir: str) -> None:
 
     fig, axes = plt.subplots(1, 2, figsize=(12.5, 5.6), sharey=True)
     panels = (
-        (axes[0], 1000.0, 1, "1 kHz octave"),
-        (axes[1], 100.0, 3, "100 Hz one-third octave"),
+        (axes[0], 1000.0, 1, "1 kHz octave", (35.0, 45.0)),
+        (axes[1], 100.0, 3, "100 Hz one-third octave", (45.4, 51.4)),
     )
-    for ax, centre, fraction, title in panels:
+    for ax, centre, fraction, title, needed in panels:
         ranges, t20, t30 = shifts(centre, fraction)
         for values, colour, marker, label in (
             (t20, COLOR_PRIMARY, "o", "T20"),
@@ -3163,8 +3169,8 @@ def generate_decay_range_bias(output_dir: str) -> None:
         for level in (-5.0, 5.0):
             ax.axhline(level, color=COLOR_TERTIARY, linestyle="-.", linewidth=1.3)
         for limit, label, colour in (
-            (46.0, "flag T20", COLOR_PRIMARY),
-            (54.0, "flag T30", COLOR_SECONDARY),
+            (needed[0], "flag T20", COLOR_PRIMARY),
+            (needed[1], "flag T30", COLOR_SECONDARY),
         ):
             ax.axvline(limit, color=colour, linestyle="--", linewidth=1.3, zorder=4)
             ax.annotate(
@@ -3178,9 +3184,9 @@ def generate_decay_range_bias(output_dir: str) -> None:
                 va="bottom",
                 color=COLOR_FG,
             )
-        ax.set_xlim(43.0, 73.5)
+        ax.set_xlim(32.0, 65.0)
         ax.set_ylim(-12.0, 12.0)
-        ax.set_xlabel("dynamic_range [dB]")
+        ax.set_xlabel("decay_range [dB]")
         ax.set_title(title, pad=8)
         ax.grid(color=COLOR_GRID, linestyle="--", alpha=0.5, zorder=0)
         ax.set_axisbelow(True)

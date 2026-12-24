@@ -227,13 +227,19 @@ def test_a_live_room_whose_record_ends_under_its_background() -> None:
     Read as the record that ends 0.575 s after its direct sound, the 63 Hz
     octave reads T30 0.267 s time-reversed, beside the 0.266 s and 0.256 s of
     the octaves of 125 Hz and 250 Hz; read on its last tenth it read
-    0.325 s, 22 % over the 125 Hz octave.
+    0.325 s, 22 % over the 125 Hz octave. The 63 Hz octave is not flagged
+    valid: its product of bandwidth and decay time is 12, for which the flag
+    asks 54.2 dB of decay range (ISO 3382-1:2009, 5.3.2, and what noise does to
+    a band that narrow), and it holds 53.2 dB. Its T20, 0.087 s, says the
+    decay is no straight line.
     """
     samples, fs = rir_records.read_local(oracle_data.RIR_OPENAIR_LOCAL, _LIVE_ROOM)
     result, advisories = _read(samples, fs, (63.0, 250.0), "time_reversed")
     assert _edited_at(advisories) == pytest.approx(0.575, abs=0.001)
-    assert np.all(result.t30_valid)
+    assert result.t30_valid.tolist() == [False, True, True]
     np.testing.assert_allclose(result.t30, (0.2667, 0.2662, 0.2563), atol=5e-4)
+    assert result.decay_range is not None
+    np.testing.assert_allclose(result.decay_range[0], 53.2, atol=0.1)
 
 
 _CHURCH = (
@@ -317,7 +323,6 @@ _THIRDS_NO_LONGER_READ: tuple[tuple[str, str, int, str, float], ...] = (
     ("r17_2nd", "forward", 50, "t20", 2.48),
     ("r17_2nd", "forward", 50, "t30", 12.641),
     ("r17_2nd", "forward", 63, "t30", 29.519),
-    ("r17_3rd", "time_reversed", 50, "t30", 18.969),
     ("r18_2nd", "forward", 50, "t30", 13.774),
     ("r19_2nd", "time_reversed", 50, "t30", 31.292),
     ("r19_2nd", "forward", 50, "t30", 30.466),
@@ -366,6 +371,25 @@ def _thirds(
     return result, tuple(str(item.message) for item in caught)
 
 
+def test_a_third_read_before_the_fall_with_the_range_a_t30_asks_is_valid() -> None:
+    """A T30 the reading before the fall keeps, and flags valid.
+
+    The 50 Hz third of St. Margaret's Church, receiver 17 of the third
+    configuration, time-reversed, read 18.97 s on the level its gates leave;
+    read before them, 1.926 s beside a T20 of 1.840 s. Its decay starts
+    52.3 dB over the noise, more than the 51.5 dB the flag asks of its band
+    (ISO 3382-1:2009, 5.3.2, asks for 45 dB); the peak of the band, 53.9 dB
+    over it, fell short of 54 dB.
+    """
+    result, _ = _thirds("r17_3rd", "time_reversed")
+    frequencies = np.asarray(result.frequencies)
+    index = int(np.argmin(np.abs(np.log(frequencies / 50.0))))
+    assert bool(result.t30_valid[index])
+    assert result.t30[index] == pytest.approx(1.926, abs=1e-3)
+    assert result.decay_range is not None
+    assert result.decay_range[index] == pytest.approx(52.3, abs=0.1)
+
+
 @pytest.mark.parametrize(
     ("name", "decay_filtering", "third", "quantity", "before"),
     _THIRDS_NO_LONGER_READ,
@@ -375,26 +399,26 @@ def test_a_third_read_past_the_fall_its_record_ends_with_is_no_longer_read(
 ) -> None:
     """The one-third octaves the edited end of 25 records gave a value.
 
-    Read on the last tenth an edit leaves under the background, 88 values of
+    Read on the last tenth an edit leaves under the background, 87 values of
     the one-third octaves of these records were read and flagged valid; read
     to the end their fall leaves (ISO 3382-1:2009, 4.2.2.3), none is:
 
     - 28 of Creswell Crags from the boathouse, whose bands are still decaying
       where it is read to end, 1.457 s after its direct sound, and are
-      truncated under the 35 dB, 46 dB and 54 dB the library flags EDT, T20
-      and T30 from (ISO 3382-1:2009, 5.3.3), or hold no decay to tell from
-      that end: EDT of 0.41 s to 10.4 s, T20 of 5.7 s to 8.0 s, T30 of
+      truncated under the 35 dB and 45 dB the library flags EDT, T20 and T30
+      from (ISO 3382-1:2009, 5.3.2), and more in a narrow band, or hold no
+      decay to tell from that end: EDT of 0.41 s to 10.4 s, T20 of 5.7 s to 8.0 s, T30 of
       2.67 s to 4.88 s, where the octaves of 500 Hz and 1 kHz read T20 of
       1.7 s, and the C80 of its 200 Hz third time-reversed;
-    - 37 decay times of St. Margaret's Church, 10.3 s to 79.9 s at 50 Hz and
+    - 36 decay times of St. Margaret's Church, 10.3 s to 79.9 s at 50 Hz and
       63 Hz, read on the level the gates leave in a room that reads 1.6 s to
-      2.6 s: each third is now truncated under the 46 dB or 54 dB its value
-      is flagged from, or keeps no decay time 10 dB clear of a sound its
+      2.6 s: each third is now truncated under the level its value is flagged
+      from, or keeps no decay time 10 dB clear of a sound its
       record holds after its decay has met its background (5.3.3);
     - 22 decay times under 3 s of eleven church records, a hallway of the
       MIT IR Survey and the Live Room of York: each third keeps no decay time
       10 dB clear of a later sound its record read before its gates holds
-      (5.3.3), is truncated under the 46 dB of a T20 or the 54 dB of a T30,
+      (5.3.3), is truncated under the level its T20 or T30 is flagged from,
       or fails the B·T of ISO 3382-2:2008, 7.3 (receiver 1 of the second
       configuration, T20 1.086 s at 63 Hz);
     - the EDT of the 63 Hz third of that hallway time-reversed, 3.25 s beside
@@ -402,10 +426,11 @@ def test_a_third_read_past_the_fall_its_record_ends_with_is_no_longer_read(
       is read to the end the record is read to, 19 dB down, where the file
       trimmed there reads no EDT either.
 
-    The last 23 are the values this reading loses. Read whole, the hallway's
-    T30 at 400 Hz lay 8 % under the 1.06 s its T20 reads, and the church
-    values between 1.59 s and 2.49 s, but for the T20 of 1.126 s of
-    receiver 1.
+    The last 23 are the values this reading loses. The hallway's T30 at
+    400 Hz still reads 0.969 s; read whole it lay 8 % under the 1.06 s its T20
+    reads, and all the part before the fall shows is that its decay starts at
+    least 44.1 dB over the background, of the 45.5 dB asked. The church values
+    lay between 1.59 s and 2.49 s, but for the T20 of 1.126 s of receiver 1.
     """
     result, advisories = _thirds(name, decay_filtering)
     assert any(text.startswith(_EDITED) for text in advisories)
@@ -596,6 +621,16 @@ def _band_set(
     return result
 
 
+#: The EDT of :data:`_MOVED` whose decay curve starts less over the noise than
+#: the 35 dB of ISO 3382-1:2009, 5.3.2, or than the 38.7 dB a one-third octave
+#: of 73 Hz and an EDT of 0.33 s is asked for: read, and not valid.
+_EDT_SHORT_OF_RANGE = {
+    ("terrys", "octave", 63),
+    ("terrys", "octave", 125),
+    ("boathouse2", "third", 315),
+}
+
+
 @pytest.mark.parametrize(
     ("name", "band_set", "decay_filtering", "band", "quantity", "before", "now"),
     _MOVED,
@@ -616,7 +651,9 @@ def test_a_value_the_edited_end_moved_reads_what_the_record_before_it_holds(
       its gates leave as part of the decay, 0.078 s to 0.204 s now, and four
       EDT of 2.08 s and 2.49 s at 50 Hz and 63 Hz, 8 % and 11 % shorter;
     - 18 values of Terry's warehouse: its EDT of 4.61 s and 3.31 s in the
-      octaves of 63 Hz and 125 Hz, 4.26 s and 3.11 s now, and of 3.48 s in
+      octaves of 63 Hz and 125 Hz, 4.26 s and 3.11 s now, not valid, since
+      their early curves start 32.6 dB to 34.5 dB over the noise and ISO
+      3382-1:2009, 5.3.2 asks 35 dB, and of 3.48 s in
       the 63 Hz third, 3.26 s and 3.27 s now, and its Ts, which
       read 0.39 s to 1.82 s from 50 Hz to 125 Hz with the 11 s its record
       holds its background for, 0.20 s to 0.34 s now;
@@ -640,7 +677,8 @@ def test_a_value_the_edited_end_moved_reads_what_the_record_before_it_holds(
     assert abs(np.log(frequencies[index] / band)) < 0.05
     value = float(np.asarray(getattr(result, quantity))[index])
     if quantity == "edt":
-        assert bool(np.asarray(result.edt_valid)[index])
+        valid = bool(np.asarray(result.edt_valid)[index])
+        assert valid is ((name, band_set, band) not in _EDT_SHORT_OF_RANGE)
         assert abs(value - before) > 0.05 * before
     else:
         jnd = {"c50": 1.0, "c80": 1.0, "d50": 0.05, "ts": 0.010}[quantity]

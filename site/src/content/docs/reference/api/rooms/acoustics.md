@@ -61,15 +61,16 @@ the centres of the band filtered forward and filtered in reverse. A lone
 impulse reads 0 in every band.
 
 **Validity.** A decay time is flagged valid when it could be evaluated, the
-dynamic range is sufficient and the band can resolve it. ISO 3382-1:2009,
-5.3.3 asks the background noise to lie at least the evaluation range plus
-15 dB below the maximum of the impulse response when the tail is not
-compensated; with the compensation used here the flags ask for 46 dB (T20),
-54 dB (T30) and 35 dB (EDT), the dynamic ranges from which the noise shifts
-a flagged value by less than 2 % in the mean, where the just noticeable
-difference of ISO 3382-1:2009, Table A.1 is 5 %; one record of a narrow band
-at low frequency scatters about that mean by more than the difference at the
-threshold itself. ISO 3382-2:2008, 7.3 bounds what a band of width B can resolve:
+decay curve starts far enough above the background noise and the band can
+resolve it. ISO 3382-1:2009, 5.3.2 asks for "a decay curve starting at least
+35 dB above the background noise in the corresponding frequency band", and
+45 dB "if T30 is to be measured"; the flags ask those levels of the decay
+range of the band, how far the tail C of Equation (3) lies under the start of
+its decay curve, and more of a band whose product of bandwidth and decay time
+is low, where the noise scatters a decay time further. A band that holds no
+such range is judged on its dynamic range, the maximum of the impulse response
+over the noise, from 35 dB (EDT), 46 dB (T20) and 54 dB (T30).
+ISO 3382-2:2008, 7.3 bounds what a band of width B can resolve:
 B T > 16 for the traditional forward analysis and B T > 4 with the
 time-reversal technique. The curvature indicator C = 100 (T30/T20 - 1)
 follows ISO 3382-2:2008, B.3, and the non-linearity parameter
@@ -365,6 +366,8 @@ DecayTimeResult(
     nonlinearity: NDArray[np.float64],
     decay_filtering: Literal['time_reversed', 'forward'] = 'time_reversed',
     early_decay_span: NDArray[np.float64] | None = None,
+    decay_range: NDArray[np.float64] | None = None,
+    decay_range_is_lower_bound: NDArray[np.bool_] | None = None,
 )
 ```
 
@@ -379,7 +382,12 @@ higher one first as the standards print a range, `(-5.0, -25.0)`; NaN
 where the range could not be evaluated.
 
 `dynamic_range` is the peak-to-noise-floor distance of the squared band
-impulse response in dB, `truncation_level` the level in dB re the start
+impulse response in dB, `decay_range` how far the curve the range was
+read from starts over the background noise of the band, in dB, as
+[`RoomAcousticsResult`](/reference/api/rooms/acoustics/#roomacousticsresult) gives it for the two curves, NaN where the
+curve carries no tail, and `decay_range_is_lower_bound` whether the record
+ends before the band is seen to meet that noise, so that the range is at
+least the one given. `truncation_level` is the level in dB re the start
 of the decay curve of the tail the integration was compensated with,
 `bandwidth` the bandwidth of each band in Hz (`inf` for a broadband
 analysis) and `nonlinearity` the parameter 1000 (1 - r²) of
@@ -410,7 +418,7 @@ for a range that starts below 0 dB.
 
 Per band, whether the decay time can be relied on.
 
-The value could be evaluated, the dynamic range suffices and the band
+The value could be evaluated, the range suffices and the band
 can resolve the decay (ISO 3382-2:2008, 7.3). For a range that starts
 below 0 dB, `bandwidth` times the decay time exceeds 16 for the
 forward analysis. For the time-reversed one it exceeds 4 where that
@@ -433,9 +441,19 @@ of that level, and must exceed 16, so that `(0.0, -10.0)` carries
 the verdict of `edt_valid`. A result built without
 `early_decay_span` is judged there on the decay time itself.
 
-The dynamic range asked for is 46 dB for the range of T20, 54 dB for
-that of T30 and 35 dB for that of the early decay time, the three it
-was measured for; for another range it is the depth of its lower
+The decay range asked for is the larger of 35 dB and
+10 dB + L + max(0, 10 lg(P/(B T))) dB, with L the depth of the lower
+level of the range and B T the product of bandwidth and decay time:
+10 dB + L is the 35 dB of T20 and the 45 dB of T30 of
+ISO 3382-1:2009, 5.3.2, and 20 dB for the early decay time.
+P = 100 (30/D)^2.26 for a range of D dB: 100 for the 30 dB of T30,
+250 for the 20 dB of T20, 479 for 15 dB and 1197 for 10 dB, the first
+two measured ([`RoomAcousticsResult.t20_valid`](/reference/api/rooms/acoustics/#roomacousticsresultt20_valid)). A shallow range
+is so asked for more than 35 dB only at a product well under its P:
+`(-5.0, -15.0)` under 120 and `(0.0, -10.0)` under 38. A band whose `decay_range`
+is NaN, or a result built without it, is judged on its dynamic range:
+46 dB for the range of T20, 54 dB for that of T30 and 35 dB for that
+of the early decay time, and for another range the depth of its lower
 level plus the 21 dB that T20 has, or plus the 25 dB of the early
 decay time when it starts at 0 dB.
 
@@ -683,10 +701,11 @@ it.
 Values that cannot be evaluated (evaluation range unreachable, or
 reaching within 10 dB of the compensated tail) are NaN: a response with
 no decay to fit a line to, such as a single impulse, has no decay time.
-The validity flags ask for a dynamic range of 35 dB (EDT), 46 dB (T20)
-and 54 dB (T30), from which the noise shifts a flagged decay time by
-less than 2 % in the mean (the just noticeable difference of
-ISO 3382-1:2009, Table A.1 is 5 %), and for the limit of 7.3. Zeros after the
+The validity flags ask the decay curve to start 35 dB (EDT and T20) or
+45 dB (T30) over the background noise (ISO 3382-1:2009, 5.3.2), more in a
+band whose product of bandwidth and decay time is low, and for the limit
+of 7.3; `decay_range` and `early_decay_range` give that level per
+band. Zeros after the
 last non-zero sample of the record are digital silence, not background
 noise, and are left out of the analysis. At least 16 of them say the
 record was recorded whole, and it may have been cut by a window before
@@ -915,7 +934,7 @@ function holds them to the same one, with a warning.
 | `fs` | Sample rate in Hz. Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default octave bands 125 Hz to 4 kHz (ISO 3382-1:2009, 5.1). Use `(100.0, 5000.0)` with `fraction=3` for the one-third-octave engineering/precision range. `None` analyses the broadband response as a single band (`frequencies` is then `None`). |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). Default 1. |
-| `decay_filtering` | How each band is filtered for T20 and T30: `"time_reversed"` (default), one pass of the filter over the response reversed in time (ISO 3382-1:2009, 4.2.2.3), reliable for B T > 4, or `"forward"`, the traditional analysis, reliable for B T > 16. EDT, C50, C80, D50 and Ts take from it only the noise estimate, the truncation point and the tail they share with the decay times: at 46 dB of dynamic range the two choices differ by about 5 ms in EDT, 0.003 dB in C80 and 0.2 ms in Ts in the 100 Hz one-third-octave band of a 1 s decay, and by less at 60 dB. |
+| `decay_filtering` | How each band is filtered for T20 and T30: `"time_reversed"` (default), one pass of the filter over the response reversed in time (ISO 3382-1:2009, 4.2.2.3), reliable for B T > 4, or `"forward"`, the traditional analysis, reliable for B T > 16. EDT, C50, C80, D50 and Ts take from it only the noise estimate, the truncation point and the tail they share with the decay times: with the noise 46 dB under the peak of the band the two choices differ by about 5 ms in EDT, 0.003 dB in C80 and 0.2 ms in Ts in the 100 Hz one-third-octave band of a 1 s decay, and by less at 60 dB. |
 | `onset_time_s` | Start of the direct sound, in seconds from the first sample of the record. `None` finds it: the first sample of the squared broadband response within 20 dB of its maximum, which needs the maximum 35 dB above the noise before it. |
 | `zero_phase` | Deprecated since 4.2.0 and removed in 5.0.0. It no longer has an effect: any value given raises a `DeprecationWarning` and the analysis is the one `decay_filtering` names. Up to 4.1.0, True filtered each band forward and backward, which is not the time-reversed filtering of ISO 3382-2:2008, 7.3 NOTE (one pass over the time-inverted response) and does not earn its B T > 4. `phonometry.filters.OctaveFilterBank.filter` still filters forward and backward with `zero_phase=True`. |
 
@@ -955,6 +974,9 @@ RoomAcousticsResult(
     early_decay_span: NDArray[np.float64] | None = None,
     nonlinearity_t20: NDArray[np.float64] | None = None,
     nonlinearity_t30: NDArray[np.float64] | None = None,
+    decay_range: NDArray[np.float64] | None = None,
+    early_decay_range: NDArray[np.float64] | None = None,
+    decay_range_is_lower_bound: NDArray[np.bool_] | None = None,
     decay_filtering: Literal['time_reversed', 'forward'] = 'time_reversed',
 )
 ```
@@ -979,18 +1001,50 @@ cancel can have its centre of gravity before the direct sound, and its
 `ts` is then negative.
 
 `dynamic_range` is the peak-to-noise-floor distance of the squared
-band impulse response in dB. `edt_valid`, `t20_valid` and
+band impulse response in dB. `decay_range` is how far the decay curve
+of the band starts over its background noise, in dB, the level
+ISO 3382-1:2009, 5.3.2 asks the excitation for: the level of the start of
+the curve T20 and T30 are read from over the tail C it was compensated
+with (5.3.3, Equation (3)). `early_decay_range` is that of the curve
+EDT is read from, which starts at the direct sound; C50, C80, D50 and Ts
+are read with no tail in a band whose tail lies less than 15 dB under it,
+unless the band is read to where a recording stops holding it.
+`decay_range_is_lower_bound` is true where the band is read to the end of
+its record without being seen to meet its noise. The record then shows
+only that the noise is no higher than the mean of its last tenth, the
+decay there included: the two ranges are taken over the C of that level,
+and the range of the band is at least the one given, to within what the
+mean of so short a stretch scatters.
+The two ranges are NaN in a band with no tail (no decay line could be
+fitted, or the response is integrated whole) and in every band of a
+response that holds no single decay ([`room_parameters`](/reference/api/rooms/acoustics/#room_parameters)), where the
+tail is not the noise of the record.
+
+`edt_valid`, `t20_valid` and
 `t30_valid` are read from the fields, so they are not fields
-themselves. Each is true where the value could be evaluated, the dynamic
-range reaches 35 dB (EDT), 46 dB (T20) or 54 dB (T30), and the band can
-resolve the decay: `bandwidth` times the decay time above 4 for the
+themselves. Each is true where the value could be evaluated, the range
+suffices and the band can resolve the decay. The range asked is 35 dB of
+`early_decay_range` for EDT, 35 dB of `decay_range` for T20 and 45 dB
+for T30 (5.3.2), and in a narrow band or a short decay 10 lg(P/(B T)) dB
+more, B T the product of `bandwidth` and the decay time: P is 250 for
+T20 and 100 for T30, from which product up nothing is added, and EDT asks
+for more under a product of 38. Those products were measured on this
+analysis and are not the standard's
+(`t20_valid`). A band whose range is NaN, and a
+result built without the ranges, is judged on `dynamic_range` instead,
+from 35 dB (EDT), 46 dB (T20) and 54 dB (T30). The range bounds what
+noise and the end of the record leave in a straight decay; it says
+nothing of a decay that is not straight, as one a strong direct sound
+bends, which `nonlinearity_t20`, `nonlinearity_t30` and `curvature`
+show. The band resolves the decay with
+`bandwidth` times the decay time above 4 for the
 time-reversed analysis and above 16 for the forward one
 (ISO 3382-2:2008, 7.3 and its NOTE). For the early decay time the product
 is taken with six times `early_decay_span`, the decay time of a
 straight decay that falls its first 10 dB in that span, and must exceed
 16: that is this library's reading, the clause states its limit for a
 reverberation time. A result built without `bandwidth` or
-`early_decay_span` is judged on the dynamic range alone.
+`early_decay_span` is judged on the range alone.
 
 `curvature` is C = 100*(T30/T20 - 1) in percent (ISO 3382-2:2008, B.3);
 values above 10 % indicate an unreliable, non-straight decay.
@@ -1035,10 +1089,13 @@ start of the direct sound, the early curve takes to fall its first 10 dB.
 
 Per band, whether the EDT can be relied on.
 
-The value could be evaluated, the dynamic range reaches 35 dB and
+The value could be evaluated, `early_decay_range` reaches 35 dB
+(ISO 3382-1:2009, 5.3.2), or 20 dB + 10 lg(1197/(B EDT)) dB where
+that is more, at a product of `bandwidth` and EDT under 38, and
 `bandwidth` times six times `early_decay_span` exceeds 16
 (ISO 3382-2:2008, 7.3, read for a decay that is a straight line over
-its first 10 dB).
+its first 10 dB). A band with no early decay range is judged on a
+`dynamic_range` of 35 dB instead.
 
 ### RoomAcousticsResult.plot()
 
@@ -1131,10 +1188,16 @@ band (the box names that band, the verdict line does not).
 
 Per band, whether T20 can be relied on.
 
-The value could be evaluated, the dynamic range reaches 46 dB, from
-which the noise shifts T20 by less than 1 % in the mean, and
-`bandwidth` times T20 exceeds the limit of ISO 3382-2:2008, 7.3 for
-`decay_filtering`.
+The value could be evaluated, `decay_range` reaches the 35 dB of
+ISO 3382-1:2009, 5.3.2, and 10 lg(250/(B T20)) dB more where the
+product of `bandwidth` and T20 is under 250, and that product
+exceeds the limit of ISO 3382-2:2008, 7.3 for `decay_filtering`. A
+band with no decay range is judged on a `dynamic_range` of 46 dB
+instead.
+
+At the level asked, 95 % of the values a straight decay reads under
+noise lie within 5 % of those it reads without it. Up to a product
+of about 100, 1 to 4 in 100 lie further off, by up to 12 %.
 
 ### RoomAcousticsResult.t30_valid
 
@@ -1142,10 +1205,12 @@ which the noise shifts T20 by less than 1 % in the mean, and
 
 Per band, whether T30 can be relied on.
 
-The value could be evaluated, the dynamic range reaches 54 dB, from
-which the noise shifts T30 by less than 1 % in the mean, and
-`bandwidth` times T30 exceeds the limit of ISO 3382-2:2008, 7.3 for
-`decay_filtering`.
+The value could be evaluated, `decay_range` reaches the 45 dB of
+ISO 3382-1:2009, 5.3.2, and 10 lg(100/(B T30)) dB more where the
+product of `bandwidth` and T30 is under 100, and that product
+exceeds the limit of ISO 3382-2:2008, 7.3 for `decay_filtering`. A
+band with no decay range is judged on a `dynamic_range` of 54 dB
+instead.
 
 ## RoomAcousticsWarning
 

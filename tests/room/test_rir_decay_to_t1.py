@@ -59,6 +59,7 @@ import pytest
 import rir_records
 
 from phonometry import room
+from phonometry.room.acoustics import _T30_RANGE, _decay_range_needed
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -1357,9 +1358,10 @@ def test_a_church_band_cut_before_its_later_sound_still_has_no_valid_t30() -> No
     record sounds again 14.436 s after its direct sound, and what the band
     holds from there, 38.06 dB under its start, withholds it. Cut at 14.40 s,
     before that sound, the record reads 1.108 s and flags it not valid: its
-    curve runs 48.0 dB, clear of the range, but the dynamic range of the band
-    is 52.0 dB, short of the 54 dB a T30 is flagged valid from. This T30 does
-    not come back from the cut record.
+    curve starts 48.0 dB over its noise, over the 45 dB ISO 3382-1:2009, 5.3.2
+    asks for T30, but the band is 14.5 Hz wide, a product of 16 with that
+    decay time, for which the flag asks 52.9 dB. This T30 does not come back
+    from the cut record.
     """
     value, valid = _cut_reading_of_a_withheld(_ALL_SAINTS_T30)
     assert not valid
@@ -1370,7 +1372,10 @@ def test_a_church_band_cut_before_its_later_sound_still_has_no_valid_t30() -> No
         _ALL_SAINTS_T30.decay_filtering,
     )
     np.testing.assert_allclose(cut.truncation_level[1], -48.04, atol=0.02)
-    np.testing.assert_allclose(cut.dynamic_range[1], 52.04, atol=0.02)
+    assert cut.decay_range is not None
+    np.testing.assert_allclose(cut.decay_range[1], 48.04, atol=0.02)
+    asked = _decay_range_needed(_T30_RANGE, cut.bandwidth, cut.t30)
+    np.testing.assert_allclose(asked[1], 52.9, atol=0.05)
 
 
 def test_a_coupled_room_short_of_45_db_whole_or_cut_reads_no_t30() -> None:

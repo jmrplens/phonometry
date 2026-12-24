@@ -1,7 +1,7 @@
 {
  "library": {
   "version": "4.1.0",
-  "room_sha256": "bec4ecbc6b66c1dc012b6c893efca9589596cbfc190de5cb1e588bfc46d5cd62"
+  "room_sha256": "d197a09128e3a7b7383d1191525c698ff1967834c6dbaef061353db5310963ee"
  },
  "records": {
   "churchir/SL_MC_OMNI_1": {
@@ -529,7 +529,7 @@
     false
    ],
    "t20_valid": [
-    true,
+    false,
     true,
     true,
     true,
@@ -550,8 +550,8 @@
    ],
    "t30_valid": [
     false,
-    true,
-    true,
+    false,
+    false,
     true,
     false,
     true,
@@ -1935,7 +1935,7 @@
     1.661613295972697
    ],
    "edt_valid": [
-    true,
+    false,
     true,
     true,
     true,

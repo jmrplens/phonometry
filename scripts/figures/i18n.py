@@ -2681,10 +2681,10 @@ _ES_EXACT = {
     "single slope": "pendiente única",
     "coupled volume": "volumen acoplado",
     "strong early energy": "energía temprana fuerte",
-    # decay_range_bias: axes, flags and info box; "indicador" and "rango
-    # dinámico" as the room-acoustics page words them.
+    # decay_range_bias: axes, flags and info box, as the room-acoustics page
+    # words them.
     "Shift of the decay time by the noise [%]": "Desplazamiento del tiempo de decaimiento por el ruido [%]",
-    "dynamic_range [dB]": "dynamic_range [dB]",
+    "decay_range [dB]": "decay_range [dB]",
     "What the noise floor moves in a flagged decay time": "Lo que el suelo de ruido mueve en un tiempo de decaimiento dado por válido",
     "100 Hz one-third octave": "tercio de octava de 100 Hz",
     "flag T20": "indicador T20",

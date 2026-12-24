@@ -866,7 +866,8 @@ class TestUnequalLobes:
         assert (front + back) / 2.0 == pytest.approx(mean, abs=1e-12)
         if second == 0.45:
             printed = {"squared": (0.001, 0.020), "cosine": (0.025, 0.095)}[weighting]
-            assert (true, mean) == pytest.approx(printed, abs=5e-4)
+            fractions = (true, mean)
+            assert fractions == pytest.approx(printed, abs=5e-4)
 
     def test_a_band_filter_makes_near_reflections_overlap(self) -> None:
         # 0.5 and 0.4 of the direct sound, 0.3 ms apart, in the 125 Hz octave.

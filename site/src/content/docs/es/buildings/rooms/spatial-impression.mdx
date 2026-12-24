@@ -251,7 +251,10 @@ El límite superior es infinito, y el tratamiento es el que recibe la
 trunca donde el decaimiento ajustado de la respuesta en ocho se cruza con su
 suelo de ruido, y la cola cortada se compensa con la pendiente ajustada
 (ISO 3382-1, 5.3.3), así que el nivel no crece con la longitud de la
-grabación.
+grabación. A una banda de la respuesta en ocho que no muestra decaimiento se le
+pregunta en qué acaba, como a una banda de $G$: la que acaba en un sonido
+posterior se lee hasta donde el registro vuelve a sonar, y da NaN cuando el
+ruido, o ese sonido, es todo lo que hay después de los 80 ms.
 
 La Ecuación (A.17) lo promedia sobre las bandas de octava de 125 Hz, 250 Hz,
 500 Hz y 1 kHz con un factor 0,25, que es un cuarto, así que es una media

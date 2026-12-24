@@ -155,9 +155,9 @@ from dataclasses import dataclass, replace
 from typing import TYPE_CHECKING, Literal, Self, cast
 
 import numpy as np
-from scipy import fft, optimize, signal
+from scipy import fft, optimize, signal, special
 
-from .._internal.boundary import settled, settled_net_share
+from .._internal.boundary import settled, settled_net_share, settled_ratio
 from .._internal.validation import exactly_nonzero
 from ._shared import (
     MIN_LINE_FIT_POINTS,
@@ -213,6 +213,34 @@ _BACKGROUND_OVER_TAIL_DB = 10.0
 #: its end with. The 30 dB of decay ISO 3382-1:2009, A.2.1 asks an integral
 #: to reach.
 _BELIEVED_TAIL_DB = -30.0
+
+#: How many times over its background the level a band ends at must be shown
+#: to stand for that level to be a sound of its own, where the band has no
+#: decay line (:func:`shown_over`). The level is the sum of that sound and of
+#: the noise. Taken off every sample it takes the sound with it, and left in
+#: it leaves the noise: the first errs by more where the sound is the stronger
+#: of the two, over twice the background.
+_OWN_SOUND_OVER_BACKGROUND = 2.0
+
+#: Confidence with which it must be shown, on the scatter that two mean powers
+#: of the same noise have for the lengths they are read over.
+_OWN_SOUND_CONFIDENCE = 0.99
+
+#: Confidence with which a band with no decay line must be shown to have gone
+#: flat before its end to be no decay there (:func:`_has_gone_flat`). A decay
+#: of few reflections bends as much by chance as one that has met a background
+#: at a lower confidence, and at a higher one few that have are told.
+_GONE_FLAT_CONFIDENCE = 0.95
+
+#: Degrees of freedom, twice the bandwidth times the length, a band must hold
+#: before the direct sound for the level there to be taken as its background.
+#: Under 2 the tapered stretch does not resolve the band, and under 4 the
+#: level of a measured background, which wanders, is not held by it.
+_MIN_BACKGROUND_DOF = 4.0
+
+#: Degrees of freedom of the least a band can hold: one sample of its
+#: envelope, which has a level and a phase.
+_ONE_ENVELOPE_SAMPLE_DOF = 2.0
 
 #: Exact zeros a record must end with for them to be digital silence put
 #: after it, which says it was recorded whole, and not a sample of its own
@@ -5738,13 +5766,30 @@ def _meets_its_background(
 def _background_before(record: _BandRecord) -> float | None:
     """Mean power the band holds of the samples before the direct sound.
 
-    Read through a Hann taper, so that the square ends of the stretch add
-    no energy from outside the band; the zeros put before a record hold no
-    background and are left out. ``None`` where the record holds no
-    background before its sound to read.
+    ``None`` where the record holds no background before its sound to read
+    (:func:`_background_stretch`).
 
     :param record: The record and the band; the broadband response with
         no bank.
+    :raises TypeError: if the record is not an array of ``float64``.
+    """
+    stretch = _background_stretch(record)
+    return None if stretch is None else stretch[0]
+
+
+def _background_stretch(record: _BandRecord) -> tuple[float, float] | None:
+    r"""What the band holds before the direct sound: its mean power, over how long.
+
+    Read through a Hann taper, so that the square ends of the stretch add
+    no energy from outside the band; the zeros put before a record hold no
+    background and are left out.
+
+    :param record: The record and the band; the broadband response with
+        no bank.
+    :return: The mean power, and the seconds of an untapered stretch whose
+        mean power scatters as much as that of the tapered one,
+        :math:`(\sum w^2)^2 / \sum w^4` samples for the taper w; ``None``
+        where the record holds no background before its sound to read.
     :raises TypeError: if the record is not an array of ``float64``.
     """
     x, fs, onset, bank = record.x, record.fs, record.onset, record.bank
@@ -5760,7 +5805,8 @@ def _background_before(record: _BandRecord) -> float | None:
         energy = float(np.sum((before * taper) ** 2))
     else:
         energy = float(window_energy(before * taper, fs, bank, record.index)) * fs
-    return energy / float(np.sum(taper * taper))
+    weight = float(np.sum(taper * taper))
+    return energy / weight, weight * weight / float(np.sum(taper**4)) / fs
 
 
 def _shown_level(increments: NDArray[np.float64], start: int, end: int) -> float:
@@ -5892,6 +5938,195 @@ def _over_its_background(record: _BandRecord, integration: Integration) -> bool:
         return bool(settled(integration.truncation_level) > _BELIEVED_TAIL_DB)
     margin = 10.0 ** (_BACKGROUND_OVER_TAIL_DB / 10.0)
     return bool(integration.noise > margin * background)
+
+
+def shown_over(
+    power: float,
+    dof: float,
+    other: float,
+    other_dof: float,
+    *,
+    times: float = _OWN_SOUND_OVER_BACKGROUND,
+) -> bool:
+    """Whether a mean power is shown to stand over so many times another.
+
+    The mean power of a stretch of band noise scatters as a chi-squared
+    variable of 2 B T degrees of freedom divided by them, for a band of
+    bandwidth B read over T, and the ratio of two such powers of the same
+    noise as the F distribution of their degrees of freedom. The power is
+    shown to stand over ``times`` the other where their ratio exceeds that
+    many times the :data:`_OWN_SOUND_CONFIDENCE` quantile of that
+    distribution. For a sound to be told from its background, twice it
+    (:data:`_OWN_SOUND_OVER_BACKGROUND`), the ratio is 3.2 for two stretches
+    of 100 degrees of freedom, 9.7 for two of 10 and 198 for two of 2.
+
+    :param power: The mean power asked.
+    :param dof: Its degrees of freedom.
+    :param other: The mean power it is compared with.
+    :param other_dof: Its degrees of freedom.
+    :param times: How many times the other the power is asked to exceed.
+    :return: Whether it is; ``False`` where either power is not positive.
+    """
+    if not (power > 0.0 and other > 0.0):
+        return False
+    quantile = float(special.fdtri(dof, other_dof, _OWN_SOUND_CONFIDENCE))
+    return bool(power > times * quantile * other)
+
+
+def tail_dof(analysis: BandDecay, samples: int, fs: float, onset: Onset) -> float:
+    """Degrees of freedom of the level a band ends at.
+
+    2 B T for the last tenth of what the band holds from the start of its
+    integrals to where it is read to end (:attr:`BandDecay.ends`), and at
+    least those of one sample of its envelope.
+
+    :param analysis: The analysis of the band.
+    :param samples: Samples of the record, cut at its live length.
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    """
+    end = samples if analysis.ends is None else analysis.ends
+    held = NOISE_TAIL_FRACTION * (end - onset.start) / fs
+    return max(2.0 * analysis.bandwidth * held, _ONE_ENVELOPE_SAMPLE_DOF)
+
+
+def _has_gone_flat(
+    first: float, second: float, third: float, dof: float, end: float
+) -> bool:
+    """Whether a band is shown to have fallen to a steady power and stayed at it.
+
+    The mean powers of an exponential decay over consecutive stretches of one
+    length are in a constant ratio, so with a steady power n under it
+    (second - n) / (first - n) = (third - n) / (second - n), which gives n.
+    The band has gone flat where what it ends at does not stand over twice
+    that power (:data:`_OWN_SOUND_OVER_BACKGROUND`), and where the bend is no
+    chance: first * third / second**2 is 1 for a decay with nothing under it,
+    and its logarithm scatters with six times the variance of the logarithm
+    of one mean power, the trigamma function of half its degrees of freedom.
+
+    :param first: Mean power of the first stretch.
+    :param second: Mean power of the second.
+    :param third: Mean power of the third.
+    :param dof: Degrees of freedom of each.
+    :param end: The power the band ends at.
+    :return: Whether it has; ``False`` where a stretch holds no power.
+    """
+    largest = max(first, second, third)
+    if min(first, second, third) <= 0.0 or not math.isfinite(largest):
+        return False
+    # From their logarithms, and as shares of the largest after that: the
+    # products of powers as small as a record can hold would underflow.
+    bend = math.log(first) + math.log(third) - 2.0 * math.log(second)
+    first, second, third = first / largest, second / largest, third / largest
+    scatter = math.sqrt(6.0 * float(special.polygamma(1, 0.5 * dof)))
+    if settled(bend / scatter) <= float(special.ndtri(_GONE_FLAT_CONFIDENCE)):
+        return False
+    steady = (first * third - second**2) / (first - 2.0 * second + third)
+    return bool(
+        settled_ratio(_OWN_SOUND_OVER_BACKGROUND * steady, end / largest) >= 1.0
+    )
+
+
+def decays_to_its_end(
+    increments: NDArray[np.float64], fs: float, onset: Onset, analysis: BandDecay
+) -> bool:
+    """Whether a band is shown to decay all the way to the level it ends at.
+
+    A band can end over the background before the direct sound because that
+    background is louder at the end, and it is then no sound of the band. A
+    decay is told from it by falling, and by falling to the end. Past the
+    first tenth of the record, which holds the direct sound, two things are
+    asked of the band on the scatter of the stretches compared:
+
+    - What it holds up to the middle of the record stands over what it holds
+      of the second half. A background that is only louder than the one
+      before the direct sound keeps one level instead.
+    - It is not shown to have met a steady power on the way and stayed at it
+      (:func:`_has_gone_flat`), or risen from there, as a decay does that
+      meets a background louder than the one before the direct sound. One
+      with no power at all in a stretch before its end has risen from it.
+
+    :param increments: The increments of the early curve of the band, up to
+        where it is read to end.
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    :param analysis: The analysis of the band (:func:`analyse_band`).
+    :return: Whether it is; ``False`` for a record too short for its tenths.
+    """
+    held = increments[onset.start :]
+    tenth = int(NOISE_TAIL_FRACTION * held.size)
+    if tenth < 1:
+        return False
+    dof = tail_dof(analysis, onset.start + held.size, fs, onset)
+    middle = held.size // 2
+    if not shown_over(
+        float(np.mean(held[tenth:middle])),
+        dof * (middle - tenth) / tenth,
+        float(np.mean(held[middle:])),
+        dof * (held.size - middle) / tenth,
+        times=1.0,
+    ):
+        return False
+    end = analysis.integration.noise
+    size = (held.size - tenth) // 3
+    first, second, third = np.mean(
+        held[tenth : tenth + 3 * size].reshape(3, size), axis=1
+    ).tolist()
+    if min(first, second, third) <= 0.0:
+        return False
+    return not _has_gone_flat(first, second, third, dof * size / tenth, end)
+
+
+def stands_over_its_background(
+    x: NDArray[np.float64],
+    fs: float,
+    onset: Onset,
+    bank: BandBank | None,
+    index: int,
+    *,
+    offset: float,
+    analysis: BandDecay,
+) -> bool:
+    """Whether the level a band ends at is shown to stand over its background.
+
+    The background is what the band holds before the direct sound
+    (:func:`_background_stretch`), and the level the band ends at, the noise
+    5.3.3 reads on its last tenth, is asked to stand over twice that
+    background, shown on the scatter of the two (:func:`shown_over`).
+    ``False`` where the record cannot be asked: the broadband response,
+    which :func:`ends_in_its_background` already compares, a band with no
+    level at its end, and one that holds too little before the direct sound,
+    under :data:`_MIN_BACKGROUND_DOF` degrees of freedom. A background that
+    is louder at the end than before the direct sound stands over itself,
+    which :func:`decays_to_its_end` tells from a sound that decays.
+
+    :param x: The record, cut at its live length, as it was given.
+    :param fs: Sample rate in Hz.
+    :param onset: Where the direct sound starts.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param index: Which band.
+    :param offset: The offset of the background of the record
+        (:func:`background_offset`).
+    :param analysis: The analysis of the band (:func:`analyse_band`).
+    :raises TypeError: if *x* is not an array of ``float64``.
+    """
+    if bank is None or analysis.integration.noise <= 0.0:
+        return False
+    record = _BandRecord(x, x - offset, fs, onset, bank, index)
+    stretch = _background_stretch(record)
+    if stretch is None:
+        return False
+    background, seconds = stretch
+    before_dof = 2.0 * analysis.bandwidth * seconds
+    if settled(before_dof) < _MIN_BACKGROUND_DOF:
+        return False
+    return shown_over(
+        analysis.integration.noise,
+        tail_dof(analysis, x.size, fs, onset),
+        background,
+        before_dof,
+    )
 
 
 def _recorded_curve(

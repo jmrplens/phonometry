@@ -165,6 +165,54 @@ del sonido directo de una respuesta no se pudo distinguir del fondo, con el
 pico a menos de 35 dB de lo que lo precede: todos los límites de integración
 se cuentan desde ese inicio.
 
+**El nivel en el que acaba una banda no siempre es su fondo.** Un registro puede
+acabar en su fondo y una de sus bandas no: esa banda acaba en un sonido
+posterior, o todavía en su propio decaimiento, y restar ese nivel de cada
+muestra se llevaría el sonido con él. Por eso a una banda sin decaimiento que
+ajustar se le pregunta primero. El nivel en el que acaba se distingue de su
+fondo cuando supera el doble del nivel que la banda contiene antes del sonido
+directo, demostrado con un 99 % de confianza según lo que se dispersan dos
+niveles leídos en tramos tan cortos. A partir de ahí hay tres casos:
+
+- En un registro que vuelve a sonar tras su decaimiento, a la banda se le puede
+  preguntar también frente al nivel que contiene antes de ese sonido posterior.
+  Si se demuestra que acaba por encima de cualquiera de los dos fondos, se lee
+  hasta donde el registro vuelve a sonar, como 5.3.3 lee una banda hasta su
+  $t_1$, y el sonido posterior queda fuera. La octava de 125 Hz de un
+  decaimiento de 1 s con un ruido sólo en esa octava a partir de 2 s da
+  $L_{pE}$ 30,54 dB, lo que da el registro cortado antes de ese ruido. Con el
+  ruido dentro, la banda daría 32,60 dB, y con el ruido restado de cada muestra
+  no daba ningún nivel. Una banda que acaba por encima del fondo previo al
+  sonido directo pero no del previo al sonido posterior, y que el registro
+  cortado antes de ese sonido encuentra enterrada en su ruido, no se acorta: su
+  fondo es más alto después del sonido directo que antes de él, y se resta como
+  se dice abajo.
+- En un registro de un solo decaimiento, una banda que se demuestra que acaba
+  por encima del fondo previo a su sonido directo, y que decae hasta ese final,
+  conserva todas sus muestras. La capilla de San Nicolás con medio segundo de
+  ruido delante, cortada medio segundo después de su sonido directo, da su
+  octava de 125 Hz de 0,4 dB a 0,5 dB por debajo de la respuesta completa,
+  cuando la media restada la dejaba de 1,9 dB a 2,3 dB baja.
+- A todo lo demás se le resta la potencia media del ruido como arriba. También a
+  una banda que no contiene más que el nivel en el que acaba, a la que no le
+  queda ninguno propio y da NaN. Y también a una que mantiene su nivel desde el
+  sonido directo, se aplana antes del final o sube hasta él: un decaimiento baja
+  hasta el final, así que esa banda acaba en un fondo más alto que el previo al
+  sonido directo. Lo tiene un registro cuya primera parte se limpió o pasó por
+  una puerta de ruido, y también uno cuyo ruido empieza con la fuente.
+
+Un `AuditoriumWarning` nombra la banda siempre que el sonido posterior que queda
+fuera, o el nivel que se conserva, vale más de 1 dB, la diferencia apenas
+perceptible de $G$, y avisa
+cuando una banda conservó un sonido posterior porque no se pudo demostrar que
+acabara en él. Un registro sin nada antes de su sonido directo no da a la banda
+un fondo con el que compararla: la misma capilla cortada igual y sin nada
+delante sigue dando 125 Hz de 2,1 dB a 2,4 dB baja, y no se avisa de nada. Deja
+algo de fondo antes del sonido directo, y déjalo como se grabó: un decaimiento
+que llega a un fondo más alto que el previo al sonido directo todavía puede pasar
+por un decaimiento hasta el final del registro y dejar su banda unos decibelios
+alta.
+
 `onset_time_s` da el inicio de la respuesta de la sala, en segundos desde su
 primera muestra, y entonces ese inicio no se busca ni da lugar a ningún aviso.
 No vale para la referencia de campo libre, que conserva el inicio encontrado en

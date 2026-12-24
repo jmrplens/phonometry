@@ -28,6 +28,7 @@ from __future__ import annotations
 import math
 import re
 import warnings
+from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -37,7 +38,7 @@ from scipy import signal
 from signal_contract import assert_same
 
 from phonometry import room
-from phonometry.room import _decay
+from phonometry.room import _decay, auditorium
 
 if TYPE_CHECKING:
     from collections.abc import Callable
@@ -2979,27 +2980,6 @@ def test_a_fast_response_before_a_slower_sound_reads_no_decay_time(
     assert said(advisories, RESOUNDS), advisories
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "Known limit. Sound strength and the late lateral level take the last "
-        "tenth of a band with no decay line off every sample wherever the "
-        "record ends in its background, without asking the band. The 125 Hz "
-        "octave of this record ends in a sound of its own 12 dB under its "
-        "start, where room_parameters reads C80 0.18 dB; with nothing taken "
-        "off it would read 32.60 dB, the later sound included."
-    ),
-)
-def test_the_exposure_of_a_band_that_ends_in_a_sound_of_its_own_is_finite() -> None:
-    exposure, _ = recorded(
-        room.sound_pressure_exposure_level,
-        low_band_to_the_end(),
-        FS,
-        limits=(125.0, 1000.0),
-    )
-    assert math.isfinite(exposure[0])
-
-
 # ---------------------------------------------------------------------------
 # What a measured record holds after its decay
 # ---------------------------------------------------------------------------
@@ -5137,3 +5117,192 @@ def test_a_band_still_decaying_where_the_record_ends_keeps_every_sample(
     quiet, _ = recorded(room.stage_support, zeroed, FS, limits=(125.0, 1000.0))
     np.testing.assert_allclose(support.late[0], 10.385, atol=0.002)
     np.testing.assert_allclose(support.late[0], quiet.late[0], atol=0.01)
+
+
+#: The three advisories an open integral gives of the band it names.
+LEFT_OUT = r"the later sound, which would add more than 1 dB to its level, was left out"
+KEPT = r"was integrated past that sound, which holds more than 1 dB of its level"
+OWN = r"was taken for the band's own sound and not for background noise"
+
+#: The analyses the exposure of the two records above is read in.
+LOW_OCTAVES = ((125.0, 1000.0), 1)
+LOW_THIRDS = ((100.0, 200.0), 3)
+
+
+def levels_of(
+    x: np.ndarray, analysis: tuple[Any, int]
+) -> dict[str, tuple[np.ndarray, list[str]]]:
+    """L_pE, G and L_J of ``x`` with their advisories, on a reference of 0 dB.
+
+    The lateral response is the omnidirectional one at half its amplitude.
+    """
+    limits, fraction = analysis
+    options: dict[str, Any] = {"limits": limits, "fraction": fraction}
+    exposure, said_of_it = recorded(
+        room.sound_pressure_exposure_level, x, FS, **options
+    )
+    zero: dict[str, Any] = {"reference_level": np.zeros(len(exposure)), **options}
+    strength, said_of_g = recorded(room.sound_strength, x, fs=FS, **zero)
+    late, said_of_late = recorded(
+        room.late_lateral_sound_level, x, 0.5 * x, fs=FS, **zero
+    )
+    return {
+        "L_pE": (exposure, said_of_it),
+        "G": (strength.strength, said_of_g),
+        "L_J": (late.levels, said_of_late),
+    }
+
+
+@pytest.mark.parametrize(
+    ("analysis", "exposure", "late", "lowest"),
+    [
+        pytest.param(
+            LOW_OCTAVES,
+            [30.541, 32.091, 35.509, 39.072],
+            [16.943, 20.887, 24.623, 27.788],
+            "125 Hz",
+            id="octaves",
+        ),
+        pytest.param(
+            LOW_THIRDS,
+            [26.434, 26.349, 24.808, 26.980],
+            [11.071, 11.926, 13.588, 8.060],
+            "100 Hz",
+            id="thirds",
+        ),
+    ],
+)
+def test_the_exposure_of_a_band_that_ends_in_a_sound_of_its_own_is_finite(
+    analysis: tuple[Any, int], exposure: list[float], late: list[float], lowest: str
+) -> None:
+    """A band that ends in the later sound is read up to where the record sounds again.
+
+    ISO 3382-1:2009, 5.3.3 reads a band up to t1, where its decay meets its
+    background, "the final background level following the decay" of 4.2.2.3.
+    The 125 Hz octave falls to the level it holds before the direct sound
+    0.7 s after it and stays there until the record sounds again at 1.991 s;
+    its last tenth holds the later sound, 30 dB over that background, and
+    offers no line over it. With that sound taken off every sample the band
+    read NaN, and so did the one-third octaves of 126 Hz and 158 Hz, with
+    100 Hz at 21.726 dB; L_J was NaN in all four. Read as the record that
+    ends where it sounds again, the octave has its line, its t1 and
+    30.541 dB, whatever the cut between 1.0 s and 1.99 s; with the later
+    sound in it, it would read 32.598 dB, two just noticeable differences of
+    G over it. The bands that end in their background do not move.
+    """
+    x = low_band_to_the_end()
+    measured = levels_of(x, analysis)
+    for name, expected in (("L_pE", exposure), ("G", exposure), ("L_J", late)):
+        levels, advisories = measured[name]
+        response = "lateral_ir" if name == "L_J" else "ir"
+        np.testing.assert_allclose(levels, expected, atol=0.005)
+        assert said(
+            advisories,
+            f"The {lowest} band of '{response}' shows no decay .* "
+            r"sounds again 1\.991 s after it",
+        ), advisories
+        assert said(advisories, LEFT_OUT), advisories
+        assert not said(advisories, KEPT), advisories
+        assert not said(advisories, OWN), advisories
+    before = levels_of(x[: PRE + round(1.99 * FS)], analysis)
+    for name, (levels, advisories) in before.items():
+        np.testing.assert_allclose(levels[:3], measured[name][0][:3], atol=0.005)
+        assert not said(advisories, LEFT_OUT), advisories
+
+
+def test_a_faded_end_does_not_change_what_a_band_ends_at() -> None:
+    """The record above, faded out over its last 0.1 s.
+
+    The record ends under the background its decay met, so the band is read
+    to where the fade starts (ISO 3382-1:2009, 4.2.2.3), and the level it
+    ends at is read before it: the 125 Hz octave ends in the later sound as
+    before, and reads the same 30.54 dB, where with that level taken off
+    every sample it read 16.37 dB, and no L_J.
+    """
+    x = low_band_to_the_end()
+    fade = round(0.1 * FS)
+    x[-fade:] *= np.linspace(1.0, 0.0, fade)
+    measured = levels_of(x, LOW_OCTAVES)
+    for name, expected in (("L_pE", 30.541), ("L_J", 16.943)):
+        levels, advisories = measured[name]
+        assert levels[0] == pytest.approx(expected, abs=0.01)
+        assert said(advisories, LEFT_OUT), advisories
+
+
+def test_a_later_sound_left_out_before_80_ms_leaves_no_late_level() -> None:
+    """L_J integrates from 80 ms (A.3.5), and a band cut before it has none.
+
+    What lies past the cut is the later sound, which was left out and not
+    found empty: the level is unknown, NaN, and not minus infinity.
+    """
+    x = low_band_to_the_end()
+    fs = float(FS)
+    response = auditorium._response(x, fs)
+    bank = auditorium._bands(fs, *LOW_OCTAVES)
+    integral = auditorium._open_integral(response, fs, bank, 0)
+    assert integral.left_out is not None
+    assert math.isnan(auditorium._late_level(integral, integral.stop))
+    # Left out, whether or not the band had met its noise before the cut.
+    integral = replace(integral, noise_met=False)
+    assert math.isnan(auditorium._late_level(integral, integral.stop))
+    assert math.isfinite(auditorium._late_level(integral, integral.stop - 1))
+
+
+@pytest.mark.parametrize(
+    ("analysis", "exposure", "late"),
+    [
+        pytest.param(
+            LOW_OCTAVES,
+            [36.409, 32.648, 35.380, 39.066],
+            [28.161, 21.030, 21.967, 25.092],
+            id="octaves",
+        ),
+        pytest.param(
+            LOW_THIRDS,
+            [31.035, 31.877, 31.663, 29.201],
+            [22.211, 23.329, 23.788, 17.473],
+            id="thirds",
+        ),
+    ],
+)
+def test_the_exposure_of_a_band_still_decaying_where_the_record_sounds_again(
+    analysis: tuple[Any, int], exposure: list[float], late: list[float]
+) -> None:
+    """The octave still decays at 1.481 s, and is read up to there with its tail.
+
+    It ends in its own decay, 16 dB over what it holds before the direct
+    sound. With the level it ends at taken off every sample it read
+    36.229 dB, and 36.281 dB with nothing taken off; read as the record that
+    ends where it sounds again, with the tail C of its line (ISO
+    3382-1:2009, 5.3.3), it reads 36.409 dB, and L_J 28.161 dB for
+    27.860 dB. The 50 ms before the direct sound hold too little of a
+    one-third octave to ask it, and what those end at lies under what they
+    hold before the later sound: they do not move. What was left out and
+    what was kept are each worth under 1 dB, and nothing is said.
+    """
+    measured = levels_of(low_band_still_decaying(), analysis)
+    for name, expected in (("L_pE", exposure), ("G", exposure), ("L_J", late)):
+        levels, advisories = measured[name]
+        np.testing.assert_allclose(levels, expected, atol=0.005)
+        for note in (LEFT_OUT, KEPT, OWN):
+            assert not said(advisories, note), advisories
+
+
+@pytest.mark.xfail(
+    strict=True,
+    reason=(
+        "Known limit. A band with a decay line is read up to where that line "
+        "meets the level of its last tenth, and in a record that sounds again "
+        "that tenth can hold the later sound. The 200 Hz one-third octave of "
+        "this record draws a line that meets it 0.15 s after the direct sound "
+        "and reads L_J 8.060 dB and L_pE 26.980 dB, where the record up to "
+        "1.99 s, whose line meets the background at 0.77 s, reads 12.738 dB "
+        "and 27.436 dB."
+    ),
+)
+def test_a_band_with_a_line_down_to_the_later_sound_reads_its_late_level() -> None:
+    x = low_band_to_the_end()
+    whole = levels_of(x, LOW_THIRDS)["L_J"][0]
+    before = levels_of(x[: PRE + round(1.99 * FS)], LOW_THIRDS)["L_J"][0]
+    np.testing.assert_allclose(before[3], 12.738, atol=0.005)
+    np.testing.assert_allclose(whole[3], before[3], atol=1.0)

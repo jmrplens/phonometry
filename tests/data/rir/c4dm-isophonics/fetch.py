@@ -40,11 +40,23 @@ COLLECTION = rirdata.Collection(
         "greathall/Omni/x06y06.wav": (
             "0a44d55024fb41345b99111c282cc2ce26437405de8566fade56883e2bd93ad2"
         ),
+        "greathall/Omni/x07y10.wav": (
+            "ae0926a15efb2d173c75d6a584801a4bf1ddce06a59551c22f406d068edcbf79"
+        ),
+        "greathall/Omni/x08y08.wav": (
+            "6f79b627ed01981acaac2d5551b3b38231716234b345ef2aaa0e3046b7c152ba"
+        ),
         "octagon/Omni/x00y00.wav": (
             "a65ebd537c2888d36185c29ae86d534a6e04512b3f57a504495d8305e73ac183"
         ),
         "octagon/Omni/x06y06.wav": (
             "a982b991f1197372a374d333b2b6b5e580edcd426ecb992c5dba9599cf93a98b"
+        ),
+        "octagon/Omni/x06y08.wav": (
+            "c28b7ecb1fda38c7a81093e908ca9ebcb0f709dea8518fb6a6e8fbbe3b55c481"
+        ),
+        "octagon/Omni/x09y10.wav": (
+            "7275204a1dcd19bb4cebf1d17ccc7519c6c8e3722b7c7a475afc478eee976b80"
         ),
     },
     committed=False,

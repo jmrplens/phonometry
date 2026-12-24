@@ -1437,7 +1437,7 @@ class TestShownOver:
                 id="a dip before its end",
             ),
             pytest.param(
-                lambda t: np.where(t < 0.4, 3.0, np.where(t < 0.7, 0.0, 0.2)),
+                lambda t: np.where(t < 0.35, 3.0, np.where(t < 0.75, 0.0, 0.2)),
                 [False],
                 id="a silence before its end",
             ),

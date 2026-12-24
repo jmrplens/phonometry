@@ -705,24 +705,27 @@ rest of the repository:
   that every clip answers at the clip host's address with its size. A new
   clip host is added there first.
 
-### 5d. Actions event policy for the labeler
+### 5d. Actions event policies for the labeler and the assignment
 
-`.github/workflows/labeler.yml` runs on `pull_request_target`, so that pull
-requests from forks are labelled too. Since December 2, 2026, GitHub refuses to
-start that event in a public repository unless an Actions event policy allows
-it, and a refused run ends in `startup_failure` with no job, no log and no
-check on the pull request. The policy is a repository setting, not a file, and
-the maintainer holds it (Settings, Actions, Policies, or the REST endpoint
+`.github/workflows/labeler.yml` and `.github/workflows/auto-assign.yml` run on
+`pull_request_target`, so that pull requests from forks are labelled and
+assigned too: under `pull_request` GitHub gives them a read-only token. Since
+December 2, 2026, GitHub refuses to start that event in a public repository
+unless an Actions event policy allows it, and a refused run ends in
+`startup_failure` with no job, no log and no check on the pull request. A
+policy is a repository setting, not a file, and the maintainer holds one for
+each workflow (Settings, Actions, Policies, or the REST endpoint
 `repos/jmrplens/phonometry/actions/policies`):
 
-- **Name**: Allow pull_request_target for the labeler.
-- **Enforcement**: active.
-- **Workflows**: `.github/workflows/labeler.yml` only.
-- **Rule**: restrict action events, allowing `pull_request_target` and
-  `workflow_dispatch`.
+| Name | Workflow, and no other | Events allowed |
+| --- | --- | --- |
+| Allow pull_request_target for the labeler | `.github/workflows/labeler.yml` | `pull_request_target`, `workflow_dispatch` |
+| Allow pull_request_target for the assignment | `.github/workflows/auto-assign.yml` | `issues`, `pull_request_target`, `workflow_dispatch` |
 
-The rule lets the covered workflow run on the listed events and no other, so a
-trigger added to `labeler.yml` is added to the policy in the same change. With
+Both are active, with the rule that restricts action events. It lets the
+covered workflow run on the listed events and no other, so a trigger added to
+either workflow is added to its policy in the same change. Neither workflow
+checks out or runs the code of a pull request, and neither may start to. With
 `pull_request_target` GitHub runs the workflow file of the base branch, so a
 pull request cannot change what the policy lets run.
 
@@ -735,6 +738,9 @@ line that is not a pull request number and skips it:
 ```bash
 gh workflow run labeler.yml -f pr-number="$(printf '%s\n' 1206 1211 1212)"
 ```
+
+An issue or a pull request that no run assigned is assigned the same way, one
+number a run: `gh workflow run auto-assign.yml -f number=1268`.
 
 ### 6. Filing an errata entry
 

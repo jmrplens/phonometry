@@ -2084,6 +2084,41 @@ def test_every_action_is_pinned_to_a_release_tag() -> None:
     assert unpinned == []
 
 
+#: The workflows that run on ``pull_request_target``, whose token can write
+#: whoever opened the pull request. Each has an Actions event policy
+#: (CONTRIBUTING.md, section 5d), without which GitHub refuses to start it.
+_WRITE_TOKEN_WORKFLOWS = {"auto-assign.yml", "labeler.yml"}
+
+
+def test_no_workflow_with_a_write_token_runs_what_a_pull_request_brings() -> None:
+    """``pull_request_target`` labels and assigns, and runs nobody else's code.
+
+    A checkout there, or a shell step that spells out a field its author
+    writes (the title, the branch), would hand the write token to the pull
+    request.
+    """
+    found = set()
+    unsafe = []
+    for path in _workflow_files():
+        workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
+        # YAML 1.1 reads the bare key ``on`` as true.
+        if "pull_request_target" not in workflow.get("on", workflow.get(True)):
+            continue
+        found.add(path.name)
+        for job in workflow["jobs"].values():
+            for step in job["steps"]:
+                if "actions/checkout" in step.get("uses", ""):
+                    unsafe.append(f"{path.name}: checks a repository out")
+                if "${{" in step.get("run", ""):
+                    unsafe.append(f"{path.name}: an expression inside a shell step")
+    assert unsafe == []
+    assert found == _WRITE_TOKEN_WORKFLOWS
+    policies = (_ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
+    assert [
+        name for name in found if f"`.github/workflows/{name}` |" not in policies
+    ] == []
+
+
 def _strings(node: object) -> Iterator[str]:
     """Every string a parsed workflow holds, keys and values, at any depth."""
     if isinstance(node, str):

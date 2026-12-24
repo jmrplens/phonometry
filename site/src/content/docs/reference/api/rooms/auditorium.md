@@ -616,7 +616,7 @@ that never reaches its noise is correlated to the end of the record.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background; when the window runs to the end and either ear ends under the background its decay met, faded out or gated, so that every band is correlated up to where it is read to end (ISO 3382-1:2009, 4.2.2.3); when a window that closes runs past the lag up to which the recording either ear was deconvolved from holds what its reference played in a band, which leaves that band unread (NaN) (ISO 18233:2006, B.2). |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background; when the window runs to the end and either ear ends under the background its decay met, faded out or gated, so that every band is correlated up to where it is read to end (ISO 3382-1:2009, 4.2.2.3); when a window that closes runs past the lag up to which the recording either ear was deconvolved from holds what its reference played in a band, or one that runs to the end opens past it, which leaves that band unread (NaN) (ISO 18233:2006, B.2). |
 
 ## InterauralCorrelationResult
 
@@ -765,7 +765,9 @@ what it ends at as [`sound_pressure_exposure_level`](/reference/api/rooms/audito
 for the whole response. A band whose lateral response meets
 its noise before the 80 ms boundary has nothing left to measure and
 comes back NaN. A band whose lateral response holds nothing after 80 ms
-has the level of no energy, minus infinity.
+has the level of no energy, minus infinity, unless the recording it was
+deconvolved from stops holding that band before then: what the room gave
+after 80 ms was not recorded, and the level is NaN with an advisory.
 
 **From a first-order Ambisonic (B-format) recording**, the lateral
 response is the figure-of-eight steered as
@@ -801,7 +803,7 @@ passed as it is reads $L_J$ 4.77 dB high, $10 \lg 3$.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the start of the direct sound of `ir` or of `reference_ir` was searched for and the maximum of that response is less than 35 dB above the noise before it, so that the start, which the 80 ms are counted from, cannot be told from the background; when `lateral_ir` or `reference_ir` ends under the background its decay met, faded out or gated, so that every band is integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3); in either of those two, when a band that shows no decay is read up to a later sound, or keeps the level it ends at as a sound of its own, or when a band is integrated past a later sound, and that moves its level by more than the 1 dB of the just noticeable difference of G (Table A.1). |
+| AuditoriumWarning | when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the start of the direct sound of `ir` or of `reference_ir` was searched for and the maximum of that response is less than 35 dB above the noise before it, so that the start, which the 80 ms are counted from, cannot be told from the background; when `lateral_ir` or `reference_ir` ends under the background its decay met, faded out or gated, so that every band is integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3); in either of those two, when a band that shows no decay is read up to a later sound, or keeps the level it ends at as a sound of its own, or when a band is integrated past a later sound, and that moves its level by more than the 1 dB of the just noticeable difference of G (Table A.1); when `lateral_ir` was deconvolved from a recording that stops holding a band before the 80 ms, so that its level is NaN. |
 
 ## LATE_LATERAL_START_S
 

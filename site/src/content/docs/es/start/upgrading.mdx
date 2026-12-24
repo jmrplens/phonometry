@@ -3479,6 +3479,7 @@ lo enseña con números.
 | lo mismo, el `dynamic_range` de una banda en una grabación con ruido 20 dB por debajo | de 0,6 dB a 2,4 dB más, leídos de la cola, donde la deconvolución escala el ruido a la baja | el rango dinámico que la banda guarda hasta donde se grabó |
 | lo mismo tras 1 s de ruido blanco como referencia, 0,5 s grabados tras él | T20 de 0,98 s a 1,10 s, marcados como válidos, de 250 Hz a 8 kHz, cada uno corto hasta en un 2,2 % | ninguno válido, con un `RoomAcousticsWarning` |
 | `room.stage_support`, `room.interaural_cross_correlation` con una ventana cerrada, `room.early_lateral_energy_fraction`, en una banda grabada durante menos que la ventana | leídos sobre la cola | NaN en esa banda, con un `AuditoriumWarning` que la nombra |
+| `room.late_lateral_sound_level` y `room.interaural_cross_correlation` con una ventana de 80 ms hasta el final, en una banda que la grabación deja de contener antes de esos 80 ms | leídos sobre la cola | NaN en esa banda, con un `AuditoriumWarning` que la nombra |
 | `room.sound_pressure_exposure_level` y `room.late_lateral_sound_level` | la integral abierta sumaba también la cola: L_J a 4 kHz 0,075 dB alto con ruido 20 dB por debajo | a menos de 0,01 dB de la toma sin ruido |
 | el resultado de `room.mls_impulse_response`, de `room.golay_impulse_response`, de `return_full=True` y un `ImpulseResponseResult` construido a mano sin `reference` ni `n_recorded_samples` | | leídos enteros, como antes: no llevan referencia |
 

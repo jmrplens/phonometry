@@ -502,15 +502,21 @@ def _unrecorded(
 
 
 def _warn_unrecorded(
-    names: str, bank: BandBank | None, bands: list[int], seconds: float
+    names: str,
+    bank: BandBank | None,
+    bands: list[int],
+    seconds: float,
+    edge: Literal["closes", "opens"] = "closes",
 ) -> None:
-    """Warn that a closed window was not read in some bands (NaN there).
+    """Warn that a window was not read in some bands (NaN there).
 
     :param names: The records, as the caller named them.
     :param bank: The bands of the analysis, or ``None`` for the broadband
         response.
     :param bands: The bands not read.
-    :param seconds: Where the window closes, from the direct sound.
+    :param seconds: Where the window closes, from the direct sound, or where
+        an open one opens.
+    :param edge: Which of the two ``seconds`` is.
     """
     if not bands:
         return
@@ -521,7 +527,7 @@ def _warn_unrecorded(
         where = f"the {labels} band{'s' if len(bands) > 1 else ''}"
     warn_caller(
         f"{names} was deconvolved from a recording that stops holding what its "
-        f"reference played in {where} before the window that closes "
+        f"reference played in {where} before the window that {edge} "
         f"{seconds:g} s after the direct sound: past that lag a linear "
         "deconvolution holds the response to a part of the reference only "
         "(ISO 18233:2006, B.2 and B.5). The window is not read there (NaN); "
@@ -2616,7 +2622,9 @@ def late_lateral_sound_level(
     for the whole response. A band whose lateral response meets
     its noise before the 80 ms boundary has nothing left to measure and
     comes back NaN. A band whose lateral response holds nothing after 80 ms
-    has the level of no energy, minus infinity.
+    has the level of no energy, minus infinity, unless the recording it was
+    deconvolved from stops holding that band before then: what the room gave
+    after 80 ms was not recorded, and the level is NaN with an advisory.
 
     **From a first-order Ambisonic (B-format) recording**, the lateral
     response is the figure-of-eight steered as
@@ -2678,7 +2686,8 @@ def late_lateral_sound_level(
         later sound, or keeps the level it ends at as a sound of its own, or
         when a band is integrated past a later sound, and that moves its
         level by more than the 1 dB of the just noticeable difference of G
-        (Table A.1).
+        (Table A.1); when ``lateral_ir`` was deconvolved from a recording
+        that stops holding a band before the 80 ms, so that its level is NaN.
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -2715,12 +2724,19 @@ def late_lateral_sound_level(
         lateral = _with_onset(lateral, omni.onset, fs)
         levels = np.empty(_n_bands(bank), dtype=np.float64)
         lowest: dict[_OpenNote, int] = {}
+        unread = []
         for index in range(levels.size):
             integral = _open_integral(lateral, fs, bank, index)
             levels[index] = _late_level(integral, boundary)
+            if math.isinf(levels[index]) and _unrecorded(
+                (lateral,), bank, index, boundary + 1
+            ):
+                levels[index] = math.nan
+                unread.append(index)
             for note in _open_notes(lateral, integral, fs, boundary):
                 lowest.setdefault(note, index)
         _warn_onset(omni, "ir")
+        _warn_unrecorded("'lateral_ir'", bank, unread, LATE_LATERAL_START_S, "opens")
         _warn_edited_end(lateral, "lateral_ir")
         _warn_open(lateral, "lateral_ir", bank, lowest)
 
@@ -2932,8 +2948,9 @@ def interaural_cross_correlation(
         or gated, so that every band is correlated up to where it is read to
         end (ISO 3382-1:2009, 4.2.2.3); when a window that closes runs past
         the lag up to which the recording either ear was deconvolved from
-        holds what its reference played in a band, which leaves that band
-        unread (NaN) (ISO 18233:2006, B.2).
+        holds what its reference played in a band, or one that runs to the
+        end opens past it, which leaves that band unread (NaN)
+        (ISO 18233:2006, B.2).
     """
     fs = resolve_fs(left, fs, name="left")
     left_ear = _response(left, fs, onset_time_s)
@@ -2985,6 +3002,11 @@ def interaural_cross_correlation(
                 _noise_crossing(left_ear, fs, bank, index),
                 _noise_crossing(right_ear, fs, bank, index),
             )
+            # Shut by the recording and not by the noise of either ear.
+            if first >= closes and _unrecorded(
+                (left_ear, right_ear), bank, index, closes + 1
+            ):
+                unread.append(index)
         curves[index] = _correlation_curve(
             left_ear.centred, right_ear.centred, (first, closes), lags, bank, index
         )
@@ -2995,7 +3017,8 @@ def interaural_cross_correlation(
     _warn_onset(left_ear, first_ear)
     if stop is not None:
         _warn_unrecorded("'left' or 'right'", bank, unread, stop)
-    if stop is None:
+    else:
+        _warn_unrecorded("'left' or 'right'", bank, unread, start, "opens")
         _warn_edited_end(left_ear, "left")
         _warn_edited_end(right_ear, "right")
     return InterauralCorrelationResult(

@@ -483,7 +483,11 @@ uno, sin aviso, lo que los tests fijan como un límite conocido. Una ventana
 que se cierra más allá de donde se grabó una banda, la ventana tardía de
 `stage_support`, una ventana cerrada de `interaural_cross_correlation` o la
 ventana de 80 ms de `early_lateral_energy_fraction`, lee NaN en ella con un
-`AuditoriumWarning`. `np.asarray(ir)`, `ir.ir`, un corte o
+`AuditoriumWarning`. Lo mismo hace una ventana que llega hasta el final y se
+abre más allá: el nivel sonoro lateral tardío, o la
+`interaural_cross_correlation` tardía, de una banda que la grabación deja de
+contener antes de los 80 ms que siguen al sonido directo es desconocido, no
+vacío. `np.asarray(ir)`, `ir.ir`, un corte o
 un fichero llevan solo las muestras y se leen enteros, como cualquier
 respuesta medida.
 

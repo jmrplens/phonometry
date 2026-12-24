@@ -15,7 +15,7 @@ the others is in `tests/data/rir/README.md`.
 | `theatre41/Sweep_20_to_20000_48000.wav` | byte-identical copy of `ESS_20_20000/` | `tests/room/test_rir_consistency.py` |
 | `theatre41/houseCenter02_W.wav` | bit-exact extract: channel W (index 0) of `Room_Sweeps/theatre41_bformat_houseCenter02.wav` | `tests/room/test_rir_consistency.py` |
 | `theatre41/C02_W.wav` | bit-exact extract: channel W (index 0) of `Individual_IR_Takes/theatre41_C02_bformatIR_48k.wav` | `tests/room/test_rir_consistency.py`; `tests/data/rir/snapshots.json` |
-| `terrys-factory-warehouse/terrys_warehouse_omni.wav` | byte-identical copy of `mono/` | `tests/room/test_rir_consistency.py` (a strict expected failure); `tests/data/rir/snapshots.json` (room parameters) |
+| `terrys-factory-warehouse/terrys_warehouse_omni.wav` | byte-identical copy of `mono/` | `tests/room/test_rir_consistency.py`; `tests/room/test_rir_edited_end_local.py` (against the W channel of `b-format/terrys_warehouse_b_format.wav`, where it is at hand); `tests/data/rir/snapshots.json` (room parameters) |
 | `creswell-crags/6_r_pinholemouth_s_pinholepath.wav` | byte-identical copy of `b-format/` | `tests/room/test_rir_consistency.py`; `tests/data/rir/snapshots.json` (room parameters) |
 | `pl001/PL001F2_W.wav` | bit-exact extract: channel W (index 0) of `PL001-bformat/IR_EigenmikePL001F2_processed_Bformat.wav` | `tests/data/rir/snapshots.json` (room parameters) |
 | `LICENSE.md` | notice | CC BY 4.0, space by space |
@@ -24,8 +24,11 @@ Theatre@41 gives the exponential sweep the space was measured with (20 Hz
 to 20 kHz over 15.2 s, 24-bit), the W channel of a raw take of that sweep in
 the room, and the W channel of the authors' impulse response of the same
 take: the suite deconvolves the take and holds the result to the authors'.
-Terry's Factory Warehouse is 22.7 s whose decay runs into a plateau of
-noise and then a fade; Creswell Crags (96 kHz, 16-bit, four channels, five
+Terry's Factory Warehouse is 22.7 s whose decay meets a level some 44 dB
+under its maximum about 7 s on, holds it to about 18.5 s and then falls 40 dB
+under it: the library reads it as the record that ends before that fall
+(ISO 3382-1:2009, 4.2.2.3); the W channel of the B-format response is its
+first 11.8 s, sample for sample, and ends before it; Creswell Crags (96 kHz, 16-bit, four channels, five
 single full-scale samples) and P/L/001 are faded while the decay goes on.
 
 ## Source and authorship
@@ -79,11 +82,15 @@ Engineering buildings: `tests/data/rir/openair-local/README.md`).
 - Licence: CC BY 4.0, space by space as above.
 - Files: one archive per space (Theatre@41 398 MB, Terry's Factory
   Warehouse 19 MB, Creswell Crags 8 MB, P/L/001 37 MB), of which the
-  recordings above are kept, and three B-format responses that only the
-  local tests read (`tests/room/test_rir_decay_to_t1.py`) and that are not
-  committed: the first position of P/L/001
-  (`IR_EigenmikePL001F1_processed_Bformat.wav`), Creswell Crags across the
-  water (`3_r_rhcbottom_s_acrosswater.wav`), and the fourth site of Koli
+  recordings above are kept, and five B-format responses that only the
+  local tests read (`tests/room/test_rir_decay_to_t1.py`,
+  `tests/room/test_rir_edited_end_local.py`) and that are not committed: the
+  first position of P/L/001 (`IR_EigenmikePL001F1_processed_Bformat.wav`),
+  Creswell Crags across the water (`3_r_rhcbottom_s_acrosswater.wav`) and
+  from the boathouse (`4_r_cragent_s_boathouse2.wav`), the B-format
+  response of Terry's Factory Warehouse, whose W channel is the first 11.8 s
+  of the committed one (`terrys_warehouse_b_format.wav`), and the fourth
+  site of Koli
   National Park in winter (`koli_snow_site4_1way_bformat.wav`, from its
   space's archive of 33 MB; page `?page_id=584`, CC BY 4.0 today and CC
   BY-SA 3.0 in 2019, attributed to www.openairlib.net, Audio Lab,
@@ -102,6 +109,8 @@ Engineering buildings: `tests/data/rir/openair-local/README.md`).
 | `extracted/Theatre41/Theatre41/Room_Sweeps/theatre41_bformat_houseCenter02.wav` | `3379d674e1352a62f91f6bf030bb5347e9fecf52ace6c2c7f4f53cd1b29a1d28` |
 | `extracted/creswell-crags/creswell-crags/creswell-crags/b-format/3_r_rhcbottom_s_acrosswater.wav` | `710b4f815a95d5f185412507b35d5613398cf671c6bbcb99663818c7ae90e983` |
 | `extracted/creswell-crags/creswell-crags/creswell-crags/b-format/6_r_pinholemouth_s_pinholepath.wav` | `cf7fd03bd2f2d62c93453930bcbfb5d3d2815e3bc224921a31cff2852f4af676` |
+| `extracted/creswell-crags/creswell-crags/creswell-crags/b-format/4_r_cragent_s_boathouse2.wav` | `f0dac9bc18add982bd09f548d97658e6459c373a22e0d8c69b0635a13d4fb56b` |
+| `extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/b-format/terrys_warehouse_b_format.wav` | `d6b49f407013d7430df95beb4c3444721474645e62c2e037565c4595cb1dc18a` |
 | `extracted/koli-national-park-winter/koli-national-park-winter/koli-national-park-winter/b-format/koli_snow_site4_1way_bformat.wav` | `3ec942e4e4ca40f7faeac7f304c4bdfcc4a3c07504d20bd7111a70c634cedad4` |
 | `extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/mono/terrys_warehouse_omni.wav` | `2c0f61619e8a66ffa526f6b27bf76773e5896fe43d7408c413abf3a6f7b42cf0` |
 

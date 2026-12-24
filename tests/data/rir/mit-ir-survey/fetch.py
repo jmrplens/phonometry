@@ -4,12 +4,14 @@
 From the McDermott lab page of the survey
 (``https://mcdermottlab.mit.edu/Reverb/IR_Survey.html``), into
 ``tests/data-local/mit-ir-survey/``, checking each file against its SHA-256
-below: ten of the 271 responses, six that carry the hazards of the survey
+below: eleven of the 271 responses, six that carry the hazards of the survey
 (the largest constant offsets, the latest maximum, the shortest record, a
 level that holds before its maximum), a classroom that sounds again after
 its low bands meet their background, and a living room, a dining room and a
-second classroom that sound again within 10 dB of a T30. The page states no licence, so the
-audio is all rights reserved and none is committed; see the README.
+second classroom that sound again within 10 dB of a T30, and a hallway
+whose record ends under the background its decay met. The page states no
+licence, so the audio is all rights reserved and none is committed; see the
+README.
 
     python -I tests/data/rir/mit-ir-survey/fetch.py [--verify] [--dest DIR]
 """
@@ -39,6 +41,9 @@ COLLECTION = rirdata.Collection(
         ),
         "Audio/h057_Outside_SuburbanDriveway_3txts.wav": (
             "119d8add9836501b1026c3c1768f8e5d8093ff4f46b28f247418cbc676f14082"
+        ),
+        "Audio/h055_Hallway_House_3txts.wav": (
+            "4a843c8035f5d22da369b0f34c29478144de977757443867c7126d983f0ecf1a"
         ),
         "Audio/h108_MITCampus_ComputerRoom_1txts.wav": (
             "f2010a93da0f60c19c2543a2e0f403db8a26d4c1cbad72b013cc62d9102beb43"

@@ -290,8 +290,14 @@ def _timed(
     onset: _decay.Onset,
     fs: float,
 ) -> _Response:
-    """A record timed from a direct sound, with the offset it ends in."""
+    """A record timed from a direct sound, with the offset it ends in.
+
+    A record that ends under the background its decay met takes the offset
+    of the record read to that end (:func:`phonometry.room._decay.read_offset`).
+    """
     offset = _decay.background_offset(live, fs, onset)
+    verdict = _decay.record_verdict(live, fs, onset, offset)
+    offset = _decay.read_offset(live, fs, onset, verdict, offset)
     centred = x.copy()
     centred[: live.size] -= offset
     return _Response(
@@ -300,7 +306,7 @@ def _timed(
         onset=onset,
         offset=offset,
         centred=centred,
-        verdict=_decay.record_verdict(live, fs, onset, offset),
+        verdict=verdict,
     )
 
 
@@ -511,6 +517,10 @@ def _open_integral(
     the mean and scattered by decibels from one record to the next; the
     energy can come out at or under zero, and the band then has no level.
 
+    In a record that ends under the background its decay met, faded out or
+    gated, each of these ends where the band is read to end, before that fall
+    (:attr:`phonometry.room._decay.BandDecay.ends`).
+
     :param response: The response, timed from the direct sound the integral
         counts from.
     :param fs: Sample rate in Hz.
@@ -525,13 +535,15 @@ def _open_integral(
     analysis = None
     if not response.ends_in_arrivals:
         analysis = _band_decay(response, fs, bank, index)
+        # Up to where the band is read to end, for a record edited past it.
+        increments = increments[: analysis.ends]
     if analysis is None or analysis.integration.whole or analysis.recorded:
         held = increments[onset.start :]
         energy = np.asarray(np.cumsum(held[::-1])[::-1] / fs, dtype=np.float64)
         return _OpenIntegral(
             energy=energy if energy.size else np.zeros(1),
             start=onset.start,
-            stop=max(response.live.size, onset.start),
+            stop=max(increments.size, onset.start),
             noise_met=False,
             cut_short=bool(
                 analysis is not None
@@ -553,7 +565,7 @@ def _open_integral(
         return _OpenIntegral(
             energy=energy if energy.size else np.zeros(1),
             start=onset.start,
-            stop=max(response.live.size, onset.start),
+            stop=max(increments.size, onset.start),
             noise_met=True,
             cut_short=bool(
                 settled(integration.dynamic_range) < _MINIMUM_DECAY_RANGE_DB
@@ -615,6 +627,30 @@ def _warn_onset(response: _Response, name: str, *, reference: bool = False) -> N
         "ISO 3382-1:2009, A.3.4 only when the peak is "
         f"{_decay.ONSET_MIN_SNR_DB:.0f} dB above that noise. Every time "
         f"limit of this measure is counted from that start: {remedy}.",
+        AuditoriumWarning,
+    )
+
+
+def _warn_edited_end(response: _Response, name: str) -> None:
+    """Warn that a record was read before an end under its background.
+
+    A record faded out or gated at its end holds in its last tenth no
+    "final background level following the decay" (ISO 3382-1:2009,
+    4.2.2.3): every band of it is read as the record that ends before the
+    fall (:attr:`phonometry.room._decay.Verdict.faded`), and every integral
+    of this measure ends there.
+    """
+    faded = response.verdict.faded
+    if math.isnan(faded):
+        return
+    warn_caller(
+        f"'{name}' ends under the background its decay met: its broadband "
+        "response holds a level and then falls 10 dB or more under it, as a "
+        "record faded out or gated at its end does, so its last tenth is not "
+        "the final background level following the decay (ISO 3382-1:2009, "
+        f"4.2.2.3). Every band is read as the record that ends {faded:.3f} s "
+        "after its direct sound, before that fall, and a band whose own level "
+        "falls that way earlier ends there.",
         AuditoriumWarning,
     )
 
@@ -701,6 +737,7 @@ def _band_exposure_levels(
             raise ValueError(msg)
         levels[index] = _level(energy, _T0 * _P0**2)
     _warn_onset(response, name, reference=reference)
+    _warn_edited_end(response, name)
     if thin and reference:
         _warn_weak_reference(name)
     elif thin and check_decay:
@@ -824,7 +861,10 @@ def sound_pressure_exposure_level(
     :warns AuditoriumWarning: when the start of the direct sound was searched
         for and the maximum of the response is less than
         35 dB above the noise before it, so that the start of the direct
-        sound cannot be told from the background.
+        sound cannot be told from the background; when the response ends
+        under the background its decay met, faded out or gated, so that
+        every band is integrated to where it is read to end
+        (ISO 3382-1:2009, 4.2.2.3).
     """
     fs = resolve_fs(ir, fs, name="ir")
     _, levels = _band_exposure_levels(
@@ -1246,7 +1286,9 @@ def sound_strength(
         on the estimate of that noise; when the start of the direct sound of
         either response was searched for and the maximum of that response is
         less than 35 dB above the noise before it, so that the start cannot
-        be told from the background.
+        be told from the background; when either response ends under the
+        background its decay met, faded out or gated, so that every band is
+        integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3).
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -1366,6 +1408,33 @@ class LateralEnergyResult(OwnsArrays):
 
         check_language(language)
         return plot_lateral_energy(self, ax=ax, language=language, **kwargs)
+
+
+def _less_the_noise_of_both(
+    energies: tuple[float, float],
+    noises: tuple[float, float],
+    lengths: tuple[int, int],
+    fs: float,
+) -> tuple[float, float]:
+    """Two windowed energies of a band less the noise each window carries.
+
+    Out of both windows or of neither: taken from one alone, the noise left in
+    the other would tilt their ratio.
+
+    :param energies: The energy of the omnidirectional and of the lateral
+        window, in the squared unit of the responses times seconds.
+    :param noises: The noise power of the band of each response, zero where it
+        is not seen to meet its noise (:func:`_noise_power`).
+    :param lengths: Samples of each window.
+    :param fs: Sample rate in Hz.
+    :return: The two energies, in the order they came.
+    """
+    if noises[0] > 0.0 and noises[1] > 0.0:
+        return (
+            energies[0] - noises[0] * lengths[0] / fs,
+            energies[1] - noises[1] * lengths[1] / fs,
+        )
+    return energies
 
 
 def early_lateral_energy_fraction(
@@ -1505,7 +1574,10 @@ def early_lateral_energy_fraction(
     :warns AuditoriumWarning: when the start of the direct sound was searched
         for and the maximum of ``ir`` is less than 35 dB above the noise
         before it, so that the start, which the 5 ms and the 80 ms are counted
-        from, cannot be told from the background.
+        from, cannot be told from the background; with the squared weighting,
+        when ``ir`` or ``lateral_ir`` ends under the background its decay met,
+        faded out or gated, so that its noise is read where it is read to end
+        (ISO 3382-1:2009, 4.2.2.3).
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -1546,16 +1618,15 @@ def early_lateral_energy_fraction(
                 msg = f"Band {index} of 'ir' has no energy."
                 raise ValueError(msg)
             if weighting == "squared":
-                numerator = _energy(filtered[1], fs)
-                noises = (
-                    _noise_power(omni, fs, bank, index),
-                    _noise_power(lateral, fs, bank, index),
+                total, numerator = _less_the_noise_of_both(
+                    (total, _energy(filtered[1], fs)),
+                    (
+                        _noise_power(omni, fs, bank, index),
+                        _noise_power(lateral, fs, bank, index),
+                    ),
+                    (closes - opens, last - first),
+                    fs,
                 )
-                # Out of both windows or of neither: taken from one alone,
-                # the noise left in the other would tilt the ratio.
-                if noises[0] > 0.0 and noises[1] > 0.0:
-                    total -= noises[0] * (closes - opens) / fs
-                    numerator -= noises[1] * (last - first) / fs
             else:
                 numerator = float(np.sum(np.abs(filtered[1] * filtered[2]))) / fs
             fractions[index] = (
@@ -1563,6 +1634,9 @@ def early_lateral_energy_fraction(
             )
 
         _warn_onset(omni, "ir")
+        if weighting == "squared":
+            _warn_edited_end(omni, "ir")
+            _warn_edited_end(lateral, "lateral_ir")
         return LateralEnergyResult(
             frequencies=_frequencies(bank),
             energy_fraction=fractions,
@@ -1722,7 +1796,9 @@ def late_lateral_sound_level(
         ``ir`` or of ``reference_ir`` was searched for and the maximum of that
         response is less than 35 dB above the noise before it, so that the
         start, which the 80 ms are counted from, cannot be told from the
-        background.
+        background; when ``lateral_ir`` or ``reference_ir`` ends under the
+        background its decay met, faded out or gated, so that every band is
+        integrated to where it is read to end (ISO 3382-1:2009, 4.2.2.3).
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -1763,6 +1839,7 @@ def late_lateral_sound_level(
                 _open_integral(lateral, fs, bank, index), boundary
             )
         _warn_onset(omni, "ir")
+        _warn_edited_end(lateral, "lateral_ir")
 
         if reference_ir is not None:
             _, reference = _band_exposure_levels(
@@ -1964,7 +2041,10 @@ def interaural_cross_correlation(
     :warns AuditoriumWarning: when the start of the direct sound was searched
         for and the maximum of the ear it is taken from is less than 35 dB
         above the noise before it, so that the start the window is counted
-        from cannot be told from the background.
+        from cannot be told from the background; when the window runs to the
+        end and either ear ends under the background its decay met, faded out
+        or gated, so that every band is correlated up to where it is read to
+        end (ISO 3382-1:2009, 4.2.2.3).
     """
     fs = resolve_fs(left, fs, name="left")
     left_ear = _response(left, fs, onset_time_s)
@@ -2019,6 +2099,9 @@ def interaural_cross_correlation(
     coefficient = np.abs(curves[np.arange(curves.shape[0]), peak])
     # After every refusal: the advisory is for a result that stands.
     _warn_onset(left_ear, first_ear)
+    if stop is None:
+        _warn_edited_end(left_ear, "left")
+        _warn_edited_end(right_ear, "right")
     return InterauralCorrelationResult(
         frequencies=_frequencies(bank),
         coefficient=coefficient,
@@ -2070,15 +2153,21 @@ def _noise_crossing(
     separate arrivals with digital silence between them
     (:func:`_band_integration`), nor a band with no line to cross it, its
     noise taken off or not, as one of a record that holds no single decay;
-    the size of the record is returned.
+    the size of the record is returned, or where the band is read to end in
+    a record that ends under the background its decay met, faded out or gated
+    (:attr:`phonometry.room._decay.BandDecay.ends`).
     """
-    integration = _band_integration(response, fs, bank, index)
+    if response.ends_in_arrivals:
+        return response.x.size
+    analysis = _band_decay(response, fs, bank, index)
+    integration = analysis.integration
     if (
-        integration is None
+        integration.whole
+        or analysis.recorded
         or not integration.seen
         or not math.isfinite(integration.decay_constant)
     ):
-        return response.x.size
+        return response.x.size if analysis.ends is None else analysis.ends
     return _crossing(response, integration)
 
 
@@ -2301,7 +2390,10 @@ def stage_support(
     :warns AuditoriumWarning: when the start of the direct sound was searched
         for and the maximum of the response is less than 35 dB above the
         noise before it, so that the start, which the 10 ms, 20 ms and 100 ms
-        are counted from, cannot be told from the background.
+        are counted from, cannot be told from the background; when the
+        response ends under the background its decay met, faded out or gated,
+        so that its noise is read where it is read to end
+        (ISO 3382-1:2009, 4.2.2.3).
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -2349,6 +2441,7 @@ def stage_support(
             )
 
         _warn_onset(response, "ir")
+        _warn_edited_end(response, "ir")
         return StageSupportResult(
             frequencies=_frequencies(bank), early=early, late=late
         )

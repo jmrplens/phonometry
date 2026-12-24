@@ -15,6 +15,14 @@
   "tail_level_db": -80.08,
   "tail_mean_sigma": -1.435
  },
+ "h055_Hallway_House_3txts.wav": {
+  "frames": 32403,
+  "fs": 32000.0,
+  "onset_s": 0.004844,
+  "peak_after_onset_s": 9.4e-05,
+  "tail_level_db": -87.11,
+  "tail_mean_sigma": 0.004
+ },
  "h057_Outside_SuburbanDriveway_3txts.wav": {
   "frames": 5828,
   "fs": 32000.0,

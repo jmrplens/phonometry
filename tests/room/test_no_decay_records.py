@@ -62,6 +62,9 @@ XL2 = Path(__file__).parent.parent / "data" / "audio" / "xl2"
 #: What each warning of a record with no decay to read says.
 STEADY = "holds no decay: from the start of its direct sound"
 ARRIVALS = "holds separate arrivals and no decay"
+EDITED = re.compile(
+    r"The record ends under the background its decay met.*ends ([0-9.]+) s after"
+)
 RESOUNDS = "The response sounds again"
 BAND_RESOUNDS = "sounds again before its decay meets its background"
 STOPPED = "stops .* after its direct sound"
@@ -3009,11 +3012,23 @@ def test_a_decay_faded_out_at_its_end_keeps_its_decay_times() -> None:
     end; it was ``+inf``, and every T20 and T30 was NaN, as in 12 of the 24
     octave values of a measured warehouse and in every T20 and T30 of a
     measured studio that ends in a cut to digital silence.
+
+    The decay meets its floor 1.5 s after the direct sound and the fade
+    takes the record 10 dB and more under it: the record ends under the
+    background its decay met, and is read up to 1.875 s after its direct
+    sound, where that fall starts (ISO 3382-1:2009, 4.2.2.3). Each band is
+    then truncated 60 dB to 63 dB under its start, where it was truncated
+    80 dB to 83 dB down inside the fade, and its T30 moves by 0.4 % at most
+    (broadband 1.001 s to 0.997 s).
     """
     x = faded(with_floor(response(t60=1.0, seconds=2.55), -90.0), 0.3)
     for analysis in (OCTAVES, BROADBAND):
         result, advisories = analysed(x, analysis)
-        assert not advisories, advisories
+        assert len(advisories) == 1, advisories
+        found = EDITED.search(advisories[0])
+        assert found is not None, advisories
+        assert float(found.group(1)) == pytest.approx(1.875, abs=0.001)
+        assert np.all(np.atleast_1d(result.truncation_level) > -64.0)
         for field in ("t20", "t30"):
             assert np.all(np.atleast_1d(getattr(result, f"{field}_valid")))
             np.testing.assert_allclose(getattr(result, field), 1.0, rtol=0.11)

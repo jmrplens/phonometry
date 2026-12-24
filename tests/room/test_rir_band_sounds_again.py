@@ -21,6 +21,14 @@ difference of it: the T20 of a gallery position of the St. Nicholas chapel
 at 200 Hz (``test_rir_stnicholas_oracle.py``), and the two held here, each
 under both filterings. The T30 of an ACE lecture room at 6.3 kHz, above the
 bands its oracle compares, is held in ``test_rir_ace_oracle.py``.
+
+Read to the end the fall of their record leaves
+(``tests/room/test_rir_edited_end_local.py``), the records that end under
+the background their decay met hold no band that sounds again: in octaves
+and broadband the rule then withholds 121 of those values in 17 records,
+111 in octaves and 10 broadband, where it withheld 189 in 45, and of the
+six that lay within one just noticeable difference four remain, as the
+church band held here reads its T30 once its gated end is left out.
 """
 
 from __future__ import annotations
@@ -41,6 +49,10 @@ _ST_MARGARETS = (
     "st-margarets-church-national-centre-early-music/b-format/"
     "r3_1st_configuration.wav"
 )
+
+
+#: The opening of the warning of a record that ends under its background.
+_EDITED = "The record ends under the background its decay met"
 
 
 def _octaves(
@@ -103,30 +115,35 @@ def test_a_band_with_a_slower_second_decay_reads_no_t20_or_t30(
 
 
 @pytest.mark.parametrize(
-    ("decay_filtering", "lowest_s", "t20"),
-    [("time_reversed", 3.872, 1.6777), ("forward", 3.903, 1.6913)],
+    ("decay_filtering", "t30"),
+    [("time_reversed", (1.7639, 1.7883)), ("forward", (1.7532, 1.7974))],
 )
-def test_a_church_band_that_rises_late_reads_no_t30(
-    decay_filtering: str, lowest_s: float, t20: float
+def test_a_church_band_that_rose_late_reads_its_t30_once_the_gated_end_is_left_out(
+    decay_filtering: str, t30: tuple[float, float]
 ) -> None:
     """The 125 Hz octave of St. Margaret's Church, York, receiver 3.
 
-    The record runs 16.8 s; 3.9 s after the direct sound the band, 71 dB
-    under its maximum and 37 dB over the noise before the direct sound,
-    rises 10 dB or more over that level for longer than its window of
-    90 ms. What it holds from there
-    lies 44.6 dB under its whole energy, 0.4 dB short of the 45 dB a T30
-    keeps clear of, so the T30 is not read; the T20 stays. The analysis
-    before the rule read T30 1.815 s time-reversed and 1.825 s forward,
-    curvature 8 %, and the OpenAIR data tables print 1.82 s for the space
-    (one table that names no response): within 0.06 just noticeable
-    differences.
+    The record runs 16.8 s; its bands end in gates one after another, and its
+    last tenth lies 40 dB to 60 dB under the background the low octaves hold
+    before them: no background (ISO 3382-1:2009, 4.2.2.3). Read on that
+    tenth, 3.9 s after the direct sound the band, 71 dB under its maximum,
+    rose 10 dB or more over that level for longer than its window of 90 ms,
+    and what it held from there lay 44.6 dB under its whole energy, 0.4 dB
+    short of the 45 dB a T30 keeps clear of: no T30 was read. Read as the
+    record that ends 12.635 s after its direct sound, before the fall, the
+    band does not sound again and reads T30 1.7883 s time-reversed (1.7974 s
+    forward), within one just noticeable difference of the 1.82 s the
+    OpenAIR data tables print for the space (one table that names no
+    response), as the file read up to 12 s reads on the analysis before this
+    reading (1.788 s and 1.797 s). The 63 Hz octave reads 1.7639 s
+    (1.7532 s), where the analysis that read the gated tenth as the
+    background read 2.757 s (2.772 s) over the plateau the gates leave.
     """
     samples, fs = rir_records.read_local(oracle_data.RIR_OPENAIR_LOCAL, _ST_MARGARETS)
     result, advisories = _octaves(samples[0], fs, (63.0, 250.0), decay_filtering)
-    when, level = _falls_lowest(advisories, "125")
-    assert when == pytest.approx(lowest_s)
-    assert level == pytest.approx(-44.6)
-    assert np.isnan(result.t30[1])
-    assert bool(result.t20_valid[1])
-    np.testing.assert_allclose(result.t20[1], t20, atol=5e-4)
+    assert not any("band sounds again" in text for text in advisories)
+    edited = [text for text in advisories if text.startswith(_EDITED)]
+    assert len(edited) == 1
+    assert "ends 12.635 s after its direct sound" in edited[0]
+    assert np.all(result.t30_valid[:2])
+    np.testing.assert_allclose(result.t30[:2], t30, atol=5e-4)

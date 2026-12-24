@@ -169,12 +169,12 @@ psychoacoustics/quality/_tone_audibility.py	_is_distinct	lower < _DISTINCT_EDGE_
 psychoacoustics/quality/_tone_audibility.py	_is_distinct	upper < _DISTINCT_EDGE_STEEPNESS	quantity through logs, powers, fits or signal analysis; not decimal-reachable (recorded with the fix)
 psychoacoustics/quality/sharpness.py	_moment	n_total <= 0	a sum of specific loudness, which is never negative, zero only when every band is; the guard keeps an empty pattern from dividing by zero and is no verdict
 room/_decay.py	_decay_line	noise > 0.0	a mean of squared samples, zero only when every sample is; it guards a logarithm
+room/_decay.py	_ends_where_the_record_does	ends - first < _MIN_BAND_SAMPLES	a count of samples, whole numbers: the start of the band and where the record is read to end, in samples
 room/_decay.py	_late_slope	excess > 0.0	selects the samples whose logarithm exists; a sample a hair above the noise drags the rate outside its bounds, where the rate of the whole line stands, as it does when the sample is left out
 room/_decay.py	_level_db	power > 0.0	guards a logarithm: the level of a power that is zero or less is not taken, and a power a hair above zero gives a level no range reaches
 room/_decay.py	_ratio_db	part > 0.0	guards a logarithm: the level of a part that is zero or less is not taken, and a part a hair above zero gives a level no range reaches
 room/_decay.py	_ratio_db	total > 0.0	guards a logarithm: the level of a power that is zero or less is not taken, and a power a hair above zero gives a level no range reaches
 room/_decay.py	_read_band	noise > 0.0	a mean of squared samples, zero only when every sample is; it guards a logarithm
-room/_decay.py	_sound_parts	noise <= 0.0	a mean of squared samples, zero only when every sample is; with no noise there is no background for a stretch to stand over
 room/_decay.py	early_curve	total > 0.0	guards a logarithm: the level of a power that is zero or less is not taken, and a power a hair above zero gives a level no range reaches
 room/_decay.py	followed_by_silence	size - live >= _MIN_SILENCE_SAMPLES	a count of samples, whole numbers
 room/enclosed_space_absorption.py	equivalent_absorption_area	total < 0.0	guard that raises on a degenerate or invalid derived input, not a printed limit (recorded with the fix)

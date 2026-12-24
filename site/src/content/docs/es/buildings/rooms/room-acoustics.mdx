@@ -1218,6 +1218,38 @@ ancha y frente al ruido de su última décima parte, y un
   detiene ahí: sobre un fondo de 60 dB a 100 dB por debajo da su tiempo
   de decaimiento inicial y ningún T20 ni T30 en banda ancha, igual que sin
   el fondo, donde 4.1.0 daba T20 0,110 s y T30 0,108 s, marcados válidos.
+- **Un registro que termina por debajo del fondo que alcanzó su
+  decaimiento.** Un registro atenuado o cortado con una puerta al final
+  guarda en su última décima lo que deja la edición, 10 dB o más por debajo
+  del nivel que mantenía antes, y esa décima no es el nivel final del ruido
+  de fondo tras el decaimiento en el que 4.2.2.3 pide que termine el
+  registro. Se busca esa caída en la respuesta de banda ancha, por medias
+  décimas desde el final. Cuando el decaimiento del registro cortado antes
+  de ella alcanza su fondo antes de que empiece el nivel que mantenía el
+  registro, este se lee hasta donde cae ese nivel, seguido en ventanas de
+  10 ms, con el offset del registro leído hasta ahí: un decaimiento que
+  termina en su propia pendiente, o una segunda pendiente más lenta bajo
+  una atenuación, se lee entero. Cada banda termina donde se lee que
+  termina el registro, y antes donde su propio nivel cae de la misma
+  manera, y el aviso de cada medida que lee las bandas dice cuánto tiempo
+  después del sonido directo es eso.
+  Un decaimiento de $T$ = 1 s sobre un fondo 55 dB por debajo, cortado
+  40 dB a los 6,5 s, atenuado en su último 15 % o 40 %, o cortado y seguido
+  de silencio digital, da en cada octava lo mismo que el registro sin
+  editar, su T30 de 125 Hz de 1,051 s a 1,053 s frente a 1,052 s, donde
+  4.1.0 daba al cortado 3,91 s a 125 Hz y entre un 14 % y un 40 % más en las
+  demás octavas, marcados válidos. La respuesta de Terry's Factory
+  Warehouse que incluye esta biblioteca mantiene su fondo durante 11 s y
+  luego cae 40 dB por debajo de él: leída antes de esa caída, da lo que dan
+  sus propios primeros 11,8 s, el canal W de la respuesta en formato B del
+  espacio, con un 0,5 % de 250 Hz a 2 kHz, donde 4.1.0 daba su T30 entre
+  un 5 % y un 11 % por encima y un T20 de 101 s a 125 Hz, marcados válidos.
+  Una banda que aún decae donde se lee que termina el registro da lo que su
+  decaimiento guarda hasta ahí: el problema C-12 del banco de pruebas del
+  Architectural Institute of Japan, medido sobre un offset de -130 y
+  cortado con él a los 9,6 s, se lee hasta los 9,533 s, y da su T30 a menos
+  de una diferencia apenas perceptible de la mediana de sus implementadores
+  en cada octava, la de 125 Hz truncada 51,0 dB por debajo de su inicio.
 
 C50, C80, D50 y $T_\mathrm{S}$ son en cada caso las integrales del propio
 registro, Ecuaciones (A.10), (A.11) y (A.13), que no necesitan un
@@ -1619,6 +1651,14 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   análisis de la 4.1.0 daba las mismas (16 % y 11 % para T20 y T30 en ese
   tercio de octava). Solo más registros las bajan, que es para lo que sirve
   [promediar sobre posiciones](#promediar-sobre-posiciones).
+
+- **Un final editado que el registro no muestra.** Un registro cuyas bandas
+  se cortan una tras otra, de modo que su respuesta de banda ancha nunca
+  cae por debajo de un nivel que mantenía, y la cola que una deconvolución
+  lineal de un barrido deja al final de una respuesta entregada como un
+  array sin más (ISO 18233:2006, B.5), no guardan ninguna caída que el
+  análisis pueda encontrar, y cada banda se lee hasta el final del
+  registro. Corta a mano un registro así donde empieza su edición.
 
 ### Por debajo de la frecuencia de Schroeder: modos, no decaimiento
 

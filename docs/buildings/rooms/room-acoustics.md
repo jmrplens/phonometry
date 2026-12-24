@@ -1087,6 +1087,35 @@ its last tenth, and a `RoomAcousticsWarning` names what it finds:
   to 100 dB down it reads its early decay time and no T20 or T30
   broadband, as it does without the background, where 4.1.0 read T20
   0.110 s and T30 0.108 s, flagged valid.
+- **A record that ends under the background its decay met.** A record
+  faded out or gated at its end holds in its last tenth what the edit
+  leaves, 10 dB or more under the level it held before, and that tenth is
+  not the final background level following the decay that 4.2.2.3 asks the
+  record to end in. The broadband response is searched for that fall, in
+  half tenths from the end. Where the decay of the record cut before it
+  meets its background before the level the record held starts, the record
+  is read to where that level falls, followed in 10 ms windows, on the
+  offset of the record read to there: a decay that ends on its own slope,
+  or a second, slower slope under a fade, is read whole. Every band ends
+  where the record is read to, and earlier where its own level falls the
+  same way, and the warning of every measure that reads the bands says how
+  long after the direct sound that is. A
+  decay of $T$ = 1 s over a background 55 dB down, gated 40 dB at 6.5 s,
+  faded over its last 15 % or 40 %, or gated and followed by digital
+  silence, reads in every octave as the same record never edited, its
+  125 Hz T30 1.051 s to 1.053 s against 1.052 s, where 4.1.0 read the gated
+  one 3.91 s at 125 Hz and 14 % to 40 % long in the other octaves, flagged
+  valid. The response of Terry's Factory Warehouse committed with this
+  library holds its background for 11 s and then falls 40 dB under it: read
+  before that fall, it reads what its own first 11.8 s read, the W channel
+  of the B-format response of the space, within 0.5 % from 250 Hz to 2 kHz,
+  where 4.1.0 read its T30 5 % to 11 % over it and a 125 Hz T20 of 101 s,
+  flagged valid. A band still decaying where the record is read to end
+  reads what its decay holds up to there: problem C-12 of the benchmark of
+  the Architectural Institute of Japan, measured on an offset of -130 and
+  gated with it 9.6 s on, is read to 9.533 s, and reads its T30 within one
+  just noticeable difference of the median of its implementers in every
+  octave, the 125 Hz one truncated 51.0 dB under its start.
 
 C50, C80, D50 and $T_\mathrm{S}$ are the record's own integrals in each
 case, Equations (A.10), (A.11) and (A.13), which need no decay, with the
@@ -1460,6 +1489,13 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   gave the same ones (16 % and 11 % for T20 and T30 in that one-third
   octave). Only more records bring them down, which is what
   [averaging over positions](#averaging-over-positions) is for.
+
+- **An edited end the record does not show.** A record whose bands are
+  gated one after another, so that its broadband response never falls under
+  a level it held, and the tail a linear deconvolution of a sweep leaves at
+  the end of a response handed over as a bare array (ISO 18233:2006, B.5),
+  hold no fall for the analysis to find, and each band is read up to the
+  end of the record. Cut such a record by hand where its edit begins.
 
 ### Below the Schroeder frequency: modes, not decay
 

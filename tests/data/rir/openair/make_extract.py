@@ -102,7 +102,9 @@ COLLECTION = rirdata.Collection(
     tables={
         # Read by the local tests, not committed: the B-format responses of
         # the first position of P/L/001, of Creswell Crags across the water
-        # and of the fourth site of Koli National Park in winter.
+        # and from the boathouse, of the fourth site of Koli National Park
+        # in winter and of Terry's Factory Warehouse, whose W channel is the
+        # committed omnidirectional response before its gate.
         "extracted/PL001/PL001-UoY/PL001-UoY/PL001-bformat/"
         "IR_EigenmikePL001F1_processed_Bformat.wav": (
             "de84ca1199326f9987d328b660d173adefe4df291ce762177f7fba24ad63280b"
@@ -110,6 +112,14 @@ COLLECTION = rirdata.Collection(
         "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/"
         "3_r_rhcbottom_s_acrosswater.wav": (
             "710b4f815a95d5f185412507b35d5613398cf671c6bbcb99663818c7ae90e983"
+        ),
+        "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/"
+        "4_r_cragent_s_boathouse2.wav": (
+            "f0dac9bc18add982bd09f548d97658e6459c373a22e0d8c69b0635a13d4fb56b"
+        ),
+        "extracted/terrys-factory-warehouse/terrys-factory-warehouse/"
+        "terrys-factory-warehouse/b-format/terrys_warehouse_b_format.wav": (
+            "d6b49f407013d7430df95beb4c3444721474645e62c2e037565c4595cb1dc18a"
         ),
         "extracted/koli-national-park-winter/koli-national-park-winter/"
         "koli-national-park-winter/b-format/koli_snow_site4_1way_bformat.wav": (

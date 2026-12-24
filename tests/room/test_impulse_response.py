@@ -567,8 +567,9 @@ def test_impulse_response_asarray_matches_untrimmed_math(
         np.asarray(room.impulse_response(rec, played, FS, edge_fraction=0.0)), plain
     )
 
-    lower, upper, middle = _range_written_out(power, 0.05)
-    assert (lower, upper, middle) == expected
+    written_range = _range_written_out(power, 0.05)
+    assert written_range == expected
+    lower, upper, middle = written_range
     guarded = power.copy()
     guarded[:lower] = np.maximum(power[:lower], power[lower : middle + 1].min())
     guarded[upper:] = np.maximum(power[upper:], power[middle:upper].min())
@@ -732,6 +733,37 @@ def test_the_noise_below_the_sweep_is_not_enhanced_by_the_division() -> None:
     assert spectral[0] < farina[0] + 20.0
     assert plain[1] == pytest.approx(farina[1], abs=0.5)
     assert spectral[1] == pytest.approx(farina[1], abs=0.5)
+
+
+def test_bare_impulses_come_back_exact_only_with_no_regularisation() -> None:
+    """The room guide's three impulses, by the default and the two plain divisions.
+
+    ``edge_fraction=0`` takes off the limit at the ends of the sweep's range
+    and leaves the regularisation, which reads the direct sound 1.7 dB low;
+    with ``regularization=0`` too, on a recording with no noise, every sample
+    is exact.
+    """
+    sweep = room.sweep_signal(FS, 20.0, 20000.0, 1.5)
+    system = np.zeros(int(0.7 * FS))
+    system[[80, 1400, 3100]] = 1.0, 0.5, 0.32
+    recorded = signal.fftconvolve(sweep, system)
+
+    def read(**options: float) -> np.ndarray:
+        return np.asarray(
+            room.impulse_response(recorded, sweep, FS, length=system.size, **options)
+        )
+
+    after = slice(3100 + FS // 100, 3120 + FS // 100)
+    for options, direct, ringing in (
+        ({}, 0.799, -80.7),
+        ({"edge_fraction": 0.0}, 0.827, -135.9),
+    ):
+        response = read(**options)
+        assert response[80] == pytest.approx(direct, abs=0.001)
+        under = float(np.max(np.abs(response[after])) / response[80])
+        assert 20.0 * np.log10(under) == pytest.approx(ringing, abs=1.0)
+    exact = read(edge_fraction=0.0, regularization=0.0)
+    assert np.allclose(exact, system, rtol=0.0, atol=1e-9)
 
 
 # --------------------------------------------------------------------------

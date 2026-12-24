@@ -557,8 +557,11 @@ plt.xlabel("Time [s]"); plt.ylabel("Level re peak [dB]")
 
 The system of that snippet is three bare impulses, and it comes back limited to
 the sweep's range, as the Farina filter returns it: 10 ms after the last
-impulse the response still rings 81 dB under its peak. `edge_fraction=0` gives
-the plain division, which returns the impulses numerically exact.
+impulse the response still rings 81 dB under its peak. `edge_fraction=0` takes
+that limit off, and the response then rings 136 dB under its peak there, but
+the regularisation still shapes the ends of the range and the direct sound
+reads 0.83 for 1. With `regularization=0` as well, which only a recording
+with no noise stands, the impulses come back numerically exact.
 
 One thing this response is *not*: the impulse response of the room. What the
 deconvolution returns is the response of **loudspeaker, room and microphone in

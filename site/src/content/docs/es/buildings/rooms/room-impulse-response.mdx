@@ -575,8 +575,11 @@ plt.xlabel("Tiempo [s]"); plt.ylabel("Nivel re pico [dB]")
 El sistema de ese fragmento son tres impulsos desnudos, y vuelve limitado al
 rango del barrido, como lo devuelve el filtro de Farina: 10 ms después del
 último impulso la respuesta aún resuena 81 dB por debajo de su pico.
-`edge_fraction=0` da la división simple, que devuelve los impulsos numéricamente
-exactos.
+`edge_fraction=0` quita ese límite, y ahí la respuesta ya resuena 136 dB por
+debajo de su pico, pero la regularización sigue dando forma a los extremos del
+rango y el sonido directo se lee 0,83 en lugar de 1. Con `regularization=0`
+además, que solo admite una grabación sin ruido, los impulsos vuelven
+numéricamente exactos.
 
 Una cosa que esta respuesta *no* es: la respuesta al impulso de la sala. Lo que
 devuelve la deconvolución es la respuesta de **altavoz, sala y micrófono en

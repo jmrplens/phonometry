@@ -272,8 +272,8 @@ level of the rotorcraft chain, whose `atmospheric_method` now defaults to
   for a one-third octave and 0.3 dB for an octave, which one twelfth of an
   octave of margin avoids. What does not: white, pink and two-level noise and
   an MLS, but for the 0 Hz bin where they play next to nothing (an MLS always,
-  a noise draw rarely), sweeps that reach 0 Hz or the Nyquist frequency with
-  no fade, and sweeps with emphasis, however steep, whose covered one-third
+  a noise draw rarely), the end of a sweep that reaches 0 Hz or the Nyquist
+  frequency with no fade, and sweeps with emphasis, however steep, whose covered one-third
   octaves move by 0.03 dB at most. A spectrum that bends as an edge does reads
   as one: a rise steeper than about 12 dB per octave that levels off inside
   the range, a fall steeper than about 18 dB per octave that starts inside it,

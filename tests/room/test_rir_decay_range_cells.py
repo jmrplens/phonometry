@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import dataclasses
 import functools
+import itertools
 import json
 import warnings
 from typing import TYPE_CHECKING, Literal, TypedDict
@@ -90,6 +91,7 @@ _ANALYSES: dict[_Analysis, tuple[tuple[float, float] | None, Literal[1, 3]]] = {
     "third": ((50.0, 10000.0), 3),
     "broadband": (None, 1),
 }
+_FILTERINGS: tuple[DecayFiltering, ...] = ("time_reversed", "forward")
 _RANGES = {"edt": _EDT_RANGE, "t20": _T20_RANGE, "t30": _T30_RANGE}
 _FOLDERS = {
     dataset.key.removeprefix("rir/"): dataset
@@ -179,12 +181,11 @@ def test_only_the_bands_listed_turn_their_flag(folder: str, source: str) -> None
 
     A band that lost its flag starts its decay under the level 5.3.2 asks,
     and its value is there to be read; a band that gained it starts it at the
-    level or over.
+    level or over. Every analysis is made again with each filtering, one with
+    no band listed included: a flag that turns there fails too.
     """
     listed = [c for c in _TURNED if (c["folder"], c["source"]) == (folder, source)]
-    for analysis, filtering in sorted(
-        {(cell["analysis"], cell["decay_filtering"]) for cell in listed}
-    ):
+    for analysis, filtering in itertools.product(_ANALYSES, _FILTERINGS):
         now = _analysed(folder, source, analysis, filtering)
         by_peak = dataclasses.replace(
             now,

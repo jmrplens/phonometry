@@ -835,7 +835,9 @@ sus indicadores piden entonces 35 dB (EDT), 46 dB (T20) o 54 dB (T30) de
 `dynamic_range`.
 
 Cuando una banda no supera su indicador, el orden de remedios es: usa T20
-en lugar de T30 (necesita 10 dB menos); sube el nivel en la adquisición, porque
+en lugar de T30 (necesita 10 dB menos en una banda de $B\,T$ mayor que 250,
+6 dB menos por debajo de 100, donde a los dos se les pide más, y 8 dB menos de
+`dynamic_range` en una banda sin rango de decaimiento); sube el nivel en la adquisición, porque
 duplicar la longitud del barrido o el número de promedios síncronos gana 3 dB
 cada vez; y solo entonces recurre al EDT, nunca a un ajuste estirado dentro
 del ruido. Hak, Wenmaekers y van Luxemburg (2012) estudian lo que el rango de
@@ -1680,10 +1682,12 @@ alto primero. Devuelve un `DecayTimeResult` con una entrada de `times` por
 banda, el `decay_range`, el `dynamic_range`, la `bandwidth`, el
 `truncation_level` y la `nonlinearity` de cada una, y un único indicador
 `valid` que aplica las pruebas de los apartados anteriores. El rango de
-decaimiento que pide es de 35 dB, o 10 dB más que el nivel inferior cuando este
-es más profundo, y más en una banda de $B\,T$ bajo: a un ajuste sobre 10 dB se
-le pide más por debajo de un producto de 1200, y a uno sobre 15 dB por debajo
-de 480.
+decaimiento que pide es de 10 dB más que el nivel inferior, más
+$10 \lg(P/(B\,T))$ dB en una banda cuyo producto no llega a $P$ (250 para los
+20 dB de T20, 480 para un ajuste sobre 15 dB, 1200 para uno sobre 10 dB), y
+nunca menos de 35 dB. A un ajuste de −5 dB a −15 dB se le piden así más de
+35 dB por debajo de un producto de 120, a uno de −5 dB a −20 dB por debajo de
+150, y al rango del EDT, de 0 dB a −10 dB, por debajo de 38.
 
 | Norma | Qué pide | Llamada |
 | :--- | :--- | :--- |

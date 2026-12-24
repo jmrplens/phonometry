@@ -441,14 +441,16 @@ of that level, and must exceed 16, so that `(0.0, -10.0)` carries
 the verdict of `edt_valid`. A result built without
 `early_decay_span` is judged there on the decay time itself.
 
-The decay range asked for is 10 dB more than the depth of the lower
-level of the range, which is the 35 dB of T20 and the 45 dB of T30 of
-ISO 3382-1:2009, 5.3.2, and no less than 35 dB for any range. Where
-the product of bandwidth and decay time is under P it is
-10 lg(P/(B T)) dB more, with P = 100 (30/D)^2.26 for a range of D dB:
-100 for the 30 dB of T30, 250 for the 20 dB of T20, 479 for 15 dB and
-1197 for 10 dB, the first two measured
-([`RoomAcousticsResult.t20_valid`](/reference/api/rooms/acoustics/#roomacousticsresultt20_valid)). A band whose `decay_range`
+The decay range asked for is the larger of 35 dB and
+10 dB + L + max(0, 10 lg(P/(B T))) dB, with L the depth of the lower
+level of the range and B T the product of bandwidth and decay time:
+10 dB + L is the 35 dB of T20 and the 45 dB of T30 of
+ISO 3382-1:2009, 5.3.2, and 20 dB for the early decay time.
+P = 100 (30/D)^2.26 for a range of D dB: 100 for the 30 dB of T30,
+250 for the 20 dB of T20, 479 for 15 dB and 1197 for 10 dB, the first
+two measured ([`RoomAcousticsResult.t20_valid`](/reference/api/rooms/acoustics/#roomacousticsresultt20_valid)). A shallow range
+is so asked for more than 35 dB only at a product well under its P:
+`(-5.0, -15.0)` under 120 and `(0.0, -10.0)` under 38. A band whose `decay_range`
 is NaN, or a result built without it, is judged on its dynamic range:
 46 dB for the range of T20, 54 dB for that of T30 and 35 dB for that
 of the early decay time, and for another range the depth of its lower

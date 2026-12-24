@@ -528,7 +528,7 @@ class Integration:
         (:attr:`last_tenth`), whose C is that power over the rate of the
         decay.
         """
-        if self.seen or not self.tail_energy > 0.0:
+        if self.seen or self.tail_energy <= 0.0:
             return self.tail_energy
         return max(self.tail_energy, self.last_tenth / self.decay_constant)
 
@@ -3850,8 +3850,10 @@ def integrate(
     integration = _truncated_integration(band, line, cut, arrivals=kind == "arrivals")
     if kind != "decay":
         return integration
-    meeting = _first_meeting(band) if line is None else None
-    return replace(integration, meeting=meeting, last_tenth=last_tenth)
+    integration = replace(integration, last_tenth=last_tenth)
+    if line is None:
+        integration = replace(integration, meeting=_first_meeting(band))
+    return integration
 
 
 def _first_meeting(band: _Band) -> int | None:

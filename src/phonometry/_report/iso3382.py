@@ -612,7 +612,8 @@ def _range_notes(result: RoomAcousticsResult, language: Language) -> list[str]:
             f"{_NOT_EVALUATED} "
             + t(
                 "R not given: no compensated tail that is the noise of the band; "
-                "its flags read its dynamic range.",
+                "T20, T30 and an EDT with no range of its own read its dynamic "
+                "range.",
                 language,
             )
         )

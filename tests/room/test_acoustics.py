@@ -247,11 +247,8 @@ def test_noise_flips_validity_flags(
     rng = np.random.default_rng(11)
     noisy = ir + 10.0 ** (noise_db / 20.0) * rng.standard_normal(ir.size)
     res = room.room_parameters(noisy, FS, limits=None)
-    assert (
-        bool(res.edt_valid[0]),
-        bool(res.t20_valid[0]),
-        bool(res.t30_valid[0]),
-    ) == valid
+    flags = [res.edt_valid, res.t20_valid, res.t30_valid]
+    assert [bool(flag[0]) for flag in flags] == list(valid)
     assert res.decay_range is not None
     assert res.early_decay_range is not None
     assert res.decay_range_is_lower_bound is not None

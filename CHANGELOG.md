@@ -494,7 +494,7 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   35, all of the chapel. Against the one table OpenAIR prints for each space,
   in octaves, 33 EDT and three T30 within one lose it, their decay starting
   under the range asked, and 15 T30 within one gain it.
-  `tests/data/rir/derived/decay_range_cells.json` lists the 322 readings of 78
+  `tests/data/rir/derived/decay_range_cells.json` lists the 645 readings of 99
   records whose flag turned, and `tests/room/test_rir_decay_range_cells.py`
   holds them.
   The regression records of `tests/data/rir/snapshots.json` keep every value

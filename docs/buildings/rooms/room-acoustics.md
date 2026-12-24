@@ -737,7 +737,9 @@ background) has no decay range to measure, `decay_range` is NaN, and its flags
 ask 35 dB (EDT), 46 dB (T20) or 54 dB (T30) of `dynamic_range` instead.
 
 When a band fails its flag, the order of remedies is: use T20 instead of T30
-(it needs 10 dB less); raise the level at acquisition, since doubling the sweep
+(it needs 10 dB less in a band of $B\,T$ over 250, 6 dB less under 100, where
+both are asked for more, and 8 dB less of `dynamic_range` in a band with no
+decay range); raise the level at acquisition, since doubling the sweep
 length or the number of synchronous averages buys 3 dB each time; and only
 then fall back to EDT, never to a fit stretched into the noise. Hak,
 Wenmaekers, & van Luxemburg (2012) study what the decay range does to each
@@ -1520,9 +1522,12 @@ It returns a `DecayTimeResult` with one `times` entry per band, the
 `decay_range`, `dynamic_range`, `bandwidth`, `truncation_level` and
 `nonlinearity` of each,
 and one `valid` flag that applies the tests of the previous sections. The
-decay range it asks for is 35 dB, or 10 dB more than the lower level where
-that is deeper, and more in a band of low $B\,T$: a fit over 10 dB is asked
-for more under a product of 1200, and one over 15 dB under 480.
+decay range it asks for is 10 dB more than the lower level, plus
+$10 \lg(P/(B\,T))$ dB in a band whose product is under $P$ (250 for the 20 dB
+of T20, 480 for a fit over 15 dB, 1200 for one over 10 dB), and never less than
+35 dB. A fit from −5 dB to −15 dB is so asked for more than 35 dB under a
+product of 120, one from −5 dB to −20 dB under 150, and the EDT range, 0 dB to
+−10 dB, under 38.
 
 | Standard | What it asks | Call |
 | :--- | :--- | :--- |

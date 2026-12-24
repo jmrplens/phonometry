@@ -582,8 +582,8 @@
   "file": "derived/decay_range_cells.json",
   "kind": "derived",
   "licence": "MIT",
-  "bytes": 108971,
-  "sha256": "99d2c86f791a05ded893fc2f1ea48438aa9cdb086661492011b059b965f9bc72"
+  "bytes": 142162,
+  "sha256": "66ac253a23fe4e374fc3b0bc4104dbfd06a8d46369367688c0e8ed60a7cd2bb3"
  },
  {
   "file": "derived/make_mit_hazards.py",

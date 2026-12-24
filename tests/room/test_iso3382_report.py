@@ -768,12 +768,12 @@ _DECAY_RANGE_BASIS = {
 #: Why a cell of that column is empty.
 _NO_RANGE_NOTE = {
     "en": (
-        "— R not given: no compensated tail that is the noise of the band; its "
-        "flags read its dynamic range."
+        "— R not given: no compensated tail that is the noise of the band; T20, "
+        "T30 and an EDT with no range of its own read its dynamic range."
     ),
     "es": (
-        "— R no se da: sin cola compensada que sea el ruido de la banda; sus "
-        "indicadores leen el rango dinámico."
+        "— R no se da: sin cola compensada que sea el ruido de la banda; T20, T30 "
+        "y un EDT sin rango propio leen el rango dinámico."
     ),
 }
 _AT_LEAST_NOTE = {

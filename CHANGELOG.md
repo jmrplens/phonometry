@@ -373,7 +373,10 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   `RoomAcousticsWarning` says how long it ran; a window of `stage_support`,
   `interaural_cross_correlation` or `early_lateral_energy_fraction` that
   closes past where a band was recorded reads NaN there with an
-  `AuditoriumWarning`. What does not move: `np.asarray(ir)`, `ir.ir`, a slice
+  `AuditoriumWarning`, and so do `late_lateral_sound_level` and a window of
+  `interaural_cross_correlation` that runs to the end where the band stops
+  being recorded before the window opens: what the room gave from there on is
+  unknown, not minus infinity. What does not move: `np.asarray(ir)`, `ir.ir`, a slice
   or a file, which carry the samples alone, and the results of
   `mls_impulse_response`, `golay_impulse_response` and `return_full=True`,
   which carry no reference. What is lost, and the tests declare: the EDT,

@@ -3377,6 +3377,7 @@ shows it with numbers.
 | the same, `dynamic_range` of a band in a recording with noise 20 dB under | 0.6 dB to 2.4 dB more, read from the tail, where the deconvolution scales the noise down | the dynamic range the band holds as far as it was recorded |
 | the same after 1 s of white noise as the reference, 0.5 s recorded after it | T20 of 0.98 s to 1.10 s, flagged valid, from 250 Hz to 8 kHz, each short by up to 2.2 % | none valid, with a `RoomAcousticsWarning` |
 | `room.stage_support`, `room.interaural_cross_correlation` with a closed window, `room.early_lateral_energy_fraction`, on a band recorded for less than the window | read on the tail | NaN in that band, with an `AuditoriumWarning` that names it |
+| `room.late_lateral_sound_level` and `room.interaural_cross_correlation` with a window from 80 ms to the end, on a band the recording stops holding before those 80 ms | read on the tail | NaN in that band, with an `AuditoriumWarning` that names it |
 | `room.sound_pressure_exposure_level` and `room.late_lateral_sound_level` | the open integral summed the tail too: L_J at 4 kHz 0.075 dB high under noise 20 dB down | within 0.01 dB of the take with no noise |
 | the result of `room.mls_impulse_response`, of `room.golay_impulse_response`, of `return_full=True`, and an `ImpulseResponseResult` built by hand without `reference` and `n_recorded_samples` | | read whole, as before: they carry no reference |
 

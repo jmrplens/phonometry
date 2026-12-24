@@ -730,6 +730,81 @@ def test_a_closed_window_past_a_band_s_stop_is_not_read_there() -> None:
         )
 
 
+def _unread_from_80_ms(
+    n_recorded: int, limits: tuple[float, float] | None
+) -> tuple[np.ndarray, np.ndarray, list[str], list[str]]:
+    """L_J, the late IACC and what each warns of, a recording of ``n_recorded`` samples.
+
+    A decay of 1 s at 8 kHz, played by a reference of 3400 equal samples: the
+    recording holds the broadband response to ``n_recorded - 3400`` samples.
+    """
+    fs = 8000
+    noise = np.random.default_rng(1).standard_normal(fs)
+    response = noise * 10.0 ** (-3.0 * np.arange(fs) / fs)
+    reference = np.ones(3400)
+    take = np.convolve(response, reference)[:n_recorded]
+    result = room.impulse_response(take, reference, fs)
+    said = []
+    values = []
+    for measure in (
+        lambda: (
+            room.late_lateral_sound_level(
+                result,
+                result,
+                fs=fs,
+                limits=limits,
+                reference_level=0.0,
+                onset_time_s=0.0,
+            ).levels
+        ),
+        lambda: (
+            room.interaural_cross_correlation(
+                result, result, fs, limits=limits, window=(0.08, None), onset_time_s=0.0
+            ).coefficient
+        ),
+    ):
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            values.append(np.atleast_1d(np.asarray(measure())))
+        assert all(issubclass(w.category, room.AuditoriumWarning) for w in caught)
+        said.append([str(w.message) for w in caught])
+    return values[0], values[1], said[0], said[1]
+
+
+@pytest.mark.parametrize(
+    ("limits", "where", "unread"),
+    [
+        (None, "the broadband response", [True]),
+        ((125.0, 1000.0), "the 500 Hz, 1k Hz bands", [False, False, True, True]),
+    ],
+)
+def test_a_late_window_the_recording_stops_before_is_unknown_and_not_empty(
+    limits: tuple[float, float] | None, where: str, unread: list[bool]
+) -> None:
+    """The recording ends 75 ms after its reference, and the late window opens at 80 ms.
+
+    What the room gave from there on was not recorded (ISO 18233:2006, B.2):
+    L_J is NaN and not the minus infinity of a response that holds nothing,
+    the late IACC is NaN, and one advisory each names the bands.
+    """
+    late, iacc, of_late, of_iacc = _unread_from_80_ms(4000, limits)
+    assert list(np.isnan(late)) == unread
+    assert np.all(np.isfinite(late[~np.asarray(unread)]))
+    assert list(np.isnan(iacc)) == unread
+    for said in (of_late, of_iacc):
+        assert len(said) == 1
+        assert f"played in {where} before the window that opens 0.08 s after" in said[0]
+
+
+def test_a_late_window_the_recording_reaches_into_is_read() -> None:
+    """The same take 200 ms after its reference: every band reads, with no such advisory."""
+    late, iacc, of_late, of_iacc = _unread_from_80_ms(5000, (125.0, 1000.0))
+    assert np.all(np.isfinite(late))
+    assert np.all(np.isfinite(iacc))
+    assert not of_late
+    assert not of_iacc
+
+
 def _deconvolved(
     response: np.ndarray, fs: float, reference: np.ndarray
 ) -> room.ImpulseResponseResult:

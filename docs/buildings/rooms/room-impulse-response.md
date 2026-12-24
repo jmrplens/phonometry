@@ -428,6 +428,10 @@ both as one, with no advisory, which the tests hold as a known limit. A window t
 late window of `stage_support`, a closed window of
 `interaural_cross_correlation` or the 80 ms window of
 `early_lateral_energy_fraction`, reads NaN there with an `AuditoriumWarning`.
+So does a window that runs to the end and opens past it: the late lateral
+sound level, or the late `interaural_cross_correlation`, of a band the
+recording stops holding within 80 ms of the direct sound is unknown, not
+empty.
 `np.asarray(ir)`, `ir.ir`, a slice or a file carry the samples alone and are
 read whole, as any measured response is.
 

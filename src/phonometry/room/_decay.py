@@ -1856,30 +1856,8 @@ def _representative_line(
     whole = _line_down_to_noise(line, smoothed, window, fs, noise)
     if whole is None or round(_meets_noise(whole, noise_db) * fs) >= usable - tail:
         return line
-    drawn = line
-    for _ in range(_MAX_LINES_DRAWN):
-        again = _line_before_noise(drawn, smoothed, window, fs, noise)
-        if drawn is line and (
-            again is None
-            or _meets_noise(again, noise_db) > _meets_noise(whole, noise_db)
-        ):
-            again = whole
-        if again is None:
-            return line
-        late, late_intercept = again
-        meets = (noise_db - late_intercept) / late
-        start = meets + _LATE_RATE_SPAN_DB / late
-        apart = max(
-            abs(drawn[1] + drawn[0] * meets - noise_db),
-            abs(drawn[1] + drawn[0] * start - (late_intercept + late * start)),
-        )
-        if settled(apart) < _SETTLED_WITHIN_DB:
-            drawn = again
-            break
-        if round(meets * fs) >= usable - tail:
-            return line
-        drawn = again if drawn is line else _line_between(drawn, again, noise_db)
-    else:
+    drawn = _settled_line(line, whole, smoothed, window, fs, noise, usable - tail)
+    if drawn is None:
         return line
     under = (noise_db - drawn[1]) / drawn[0] - TRUST_MARGIN_DB / drawn[0]
     if math.ceil(under * fs) > usable - tail:
@@ -1890,6 +1868,63 @@ def _representative_line(
     if _stops_as_a_level(line, drawn, smoothed, window, fs, noise):
         return line
     return drawn
+
+
+def _settled_line(
+    line: tuple[float, float],
+    whole: tuple[float, float],
+    smoothed: NDArray[np.float64],
+    window: int,
+    fs: float,
+    noise: float,
+    before: int,
+) -> tuple[float, float] | None:
+    """The line drawn again from its own t0 and t1 until it settles.
+
+    The iteration of :func:`_representative_line`.
+
+    :param line: The line of :func:`_decay_line` it starts from.
+    :param whole: The line through all the band holds over the noise
+        (:func:`_line_down_to_noise`), drawn first where it meets the noise
+        sooner than the one from the t0 and t1 of ``line``.
+    :param smoothed: Moving mean of the squared signal.
+    :param window: Samples in the smoothing window.
+    :param fs: Sample rate in Hz.
+    :param noise: Noise power the lines meet.
+    :param before: Samples from the start of the integration to the tenth the
+        noise is read from, which a line that has not settled may not reach.
+    :return: The first line within :data:`_SETTLED_WITHIN_DB` of the one it
+        was drawn from, or ``None`` where none is within
+        :data:`_MAX_LINES_DRAWN`.
+    """
+    noise_db = _level_db(noise)
+    again = _line_before_noise(line, smoothed, window, fs, noise)
+    if again is None or _meets_noise(again, noise_db) > _meets_noise(whole, noise_db):
+        again = whole
+    drawn = line
+    for _ in range(_MAX_LINES_DRAWN):
+        if settled(_lines_apart(drawn, again, noise_db)) < _SETTLED_WITHIN_DB:
+            return again
+        if round(_meets_noise(again, noise_db) * fs) >= before:
+            return None
+        drawn = again if drawn is line else _line_between(drawn, again, noise_db)
+        again = _line_before_noise(drawn, smoothed, window, fs, noise)
+        if again is None:
+            return None
+    return None
+
+
+def _lines_apart(
+    drawn: tuple[float, float], again: tuple[float, float], noise_db: float
+) -> float:
+    """How far two lines lie apart, in dB: the larger gap at the t1 and t0 of the second."""
+    late, intercept = again
+    meets = _meets_noise(again, noise_db)
+    start = meets + _LATE_RATE_SPAN_DB / late
+    return max(
+        abs(drawn[1] + drawn[0] * meets - noise_db),
+        abs(drawn[1] + drawn[0] * start - (intercept + late * start)),
+    )
 
 
 def _stops_as_a_level(

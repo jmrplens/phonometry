@@ -220,7 +220,12 @@ octava de 1 kHz sin ruido; sobre un ruido estable 50 dB por debajo de su
 comienzo da 1,89 s, donde truncado en la primera pendiente daba 1,69 s,
 marcado como válido. Un fondo que se mantiene y luego baja de golpe, como
 cuando una máquina se para mientras se graba, cae de una vez donde una parte
-más lenta cae todo el tiempo, y la banda conserva su primera recta.
+más lenta cae todo el tiempo, y la banda conserva su primera recta donde el
+registro lo muestra: una bajada de más de 5 dB, con la banda el tiempo
+suficiente sobre el fondo anterior a ella. La que no se ve así se traza como
+una parte más lenta: con un ruido que baja 6 dB de golpe cerca del final del
+registro, la octava de 125 Hz de un decaimiento de 1 s, filtrada hacia delante,
+da un T30 de 1,15 s donde su primera recta daba 1,07 s.
 
 **Las medidas tempranas se enventanan antes de filtrarse.** El EDT, la
 claridad y la definición dependen de *cuándo* llega la
@@ -1733,7 +1738,9 @@ reverberación, como el T20; un rango que empieza en 0 dB se ajusta desde el
 inicio del sonido directo sobre la curva de la respuesta enventanada, como el
 EDT. Con `integration_limit` la integración inversa se detiene a ese nivel
 por debajo de la recta de decaimiento ajustada en el sonido directo y no se
-añade cola, cuando eso llega antes que el ruido.
+añade cola, cuando eso llega antes que el ruido. En un decaimiento de dos
+pendientes el nivel se sigue contando desde la primera recta en el sonido
+directo, y la integración se detiene donde cae a él la más tardía de las dos.
 
 El $B\,T > 4$ del análisis con inversión temporal está enunciado para el T20
 y el T30 (la NOTA del apartado 7.3 de la ISO 3382-2:2008) y, en bandas de
@@ -1830,8 +1837,8 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   125 Hz de un decaimiento de 1 s da un T30 de 1,15 s, marcado como válido,
   para 1,04 s; sobre uno 10 dB más fuerte que se apaga a lo largo de 3 s, la
   octava de 4 kHz de un decaimiento de 0,5 s da 0,67 s para 0,49 s, y uno más
-  fuerte o que se apague más despacio alarga todavía más. Un ruido que baja de
-  golpe no se traza como una parte más lenta, pero lo que la banda contiene de
+  fuerte o que se apague más despacio alarga todavía más. Un ruido al que se
+  ve bajar de golpe no se traza como una parte más lenta, pero lo que la banda contiene de
   él por encima del ruido del final del registro se sigue integrando: en la
   Lady Chapel de Ely, cuyo ruido a 8 kHz baja entre 7 dB y 10 dB a los 2,5 s
   del sonido directo, una posición da un T30 de 1,77 s donde cortada antes de

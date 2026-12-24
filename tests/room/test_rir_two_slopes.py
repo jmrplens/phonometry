@@ -406,3 +406,4 @@ def test_the_openair_values_a_second_slope_moves_across_one_jnd(
     published = {"Live Room S2 R1": 0.520068, "Koli site 3": 1.5}[record]
     away = float(rir_records.jnds("t30", result.t30[row], published))
     np.testing.assert_allclose(away, jnds, atol=0.005 if band == 125 else 5e-4)
+    assert (abs(away) > 1.0) is (abs(jnds) > 1.0)

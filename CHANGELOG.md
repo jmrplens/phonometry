@@ -1170,14 +1170,15 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   it before the last tenth of the record, the line is now drawn again through
   the slower part until two successive lines agree within 1 dB, as Lundeby et
   al. (1995) iterate that point, and gives t1 and the rate of the tail where
-  it is 10 dB under the noise before that tenth begins. A band that rests on
-  a background that steps down while the record runs keeps the line of its
-  decay. A decay of T = 1 s
+  it is 10 dB under the noise before that tenth begins. A band seen to rest on
+  a background that steps down by more than 5 dB while the record runs keeps
+  the line of its decay. A decay of T = 1 s
   and, from 25 dB down, of T = 4 s, whose 1 kHz octave reads T30 1.94 s with
   no noise, read 1.73 s over a steady noise 50 dB under its
   start in 4.1.0, and reads 1.89 s. `integration_limit` of `decay_time` is
-  reached on the line the band is truncated with: a limit under the noise is
-  not reached on a decay of two slopes either. The regression records of a
+  counted from the first line at the direct sound and reached where the later
+  of the two lines falls to it: a limit under the noise is not reached on a
+  decay of two slopes either. The regression records of a
   stairway in `tests/data/rir/snapshots.json` move with it, one position
   measured with two signals: in `air/stairway MLS` the T20 at 250 Hz from
   0.851 s to 0.862 s, the T30 at 800 Hz from 1.015 s to 1.033 s and at 1 kHz
@@ -1204,8 +1205,8 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   that line meets the noise, 11 of 96 synthetic records of a decay that bends
   30 dB down reading a valid T30 6 % to 15 % short; and a noise that falls
   steadily while the band decays, which passes for a slower part: over one
-  6 dB louder than in the last tenth the 125 Hz octave of a decay of 1 s
-  reads T30 1.15 s for 1.04 s, over one 10 dB louder that fades for 3 s the
+  6 dB louder than in the last tenth, stepping down or fading, the 125 Hz
+  octave of a decay of 1 s reads T30 1.15 s for 1.04 s, over one 10 dB louder that fades for 3 s the
   4 kHz octave of a decay of 0.5 s reads 0.67 s for 0.49 s, and a louder or
   longer fade reads longer still.
   `tests/room/test_no_decay_records.py` holds each. Of the measured records,

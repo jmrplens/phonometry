@@ -2210,8 +2210,10 @@ def room_parameters(
     steady noise, recorded for 2 s after its direct sound, reads T30 1.64 s,
     flagged valid, where recorded for 3 s it reads 1.90 s and without the
     noise 1.94 s. A background that stands and steps down while the record
-    runs is told from a slower part, and keeps the line of the decay. One
-    that falls steadily is not: over a noise 6 dB louder that dies down
+    runs is told from a slower part, and keeps the line of the decay, where
+    the record shows a fall of more than 5 dB with the band resting on the
+    background long enough before it. One that falls steadily, or steps down
+    where the record does not show it so, is not: over a noise 6 dB louder that dies down
     before the last tenth, the 125 Hz octave of a decay of T = 1 s reads T30
     1.15 s, flagged valid, for 1.04 s, and over one 10 dB louder that fades
     for 3 s the 4 kHz octave of a decay of T = 0.5 s reads 0.67 s for 0.49 s.
@@ -2628,8 +2630,11 @@ def decay_time(
     it along the line fitted to the squared band response, from the level of
     that line at the start of the direct sound, whatever the band. The
     integration stops where the line has fallen that far, which for -30 dB
-    is half the decay time of the line after the direct sound, and no tail
-    is added, when that comes before the noise. The curve of a band analysed
+    on a decay of one slope is half the decay time of the line after the
+    direct sound, and no tail is added, when that comes before the noise. On
+    a decay of two slopes, whose line is drawn again, the level is counted
+    from the first line and reached on the one that falls to it later. The
+    curve of a band analysed
     with the time-reversal technique has its 0 dB before the direct sound,
     so on that curve the limit lies deeper than the figure given: 4.2 dB
     deeper at B T = 16, 2.1 dB at B T = 32 and 1.1 dB at B T = 64, measured
@@ -2661,9 +2666,11 @@ def decay_time(
     :param integration_limit: Level, in dB below the fitted decay line at the
         start of the direct sound, at which the backward integration stops
         with no tail added; negative and below the lower level of
-        ``evaluation_range``. On a decay of two slopes the level is reached
-        on the line of the slower part, and a limit the band reaches only
-        under its noise leaves the truncation to the noise. ``None`` (default) truncates at the noise and
+        ``evaluation_range``. On a decay of two slopes the level is counted
+        from the line of the first slope at the direct sound, and the
+        integration stops where the later of the two lines falls to it; a
+        limit the band reaches only under its noise leaves the truncation to
+        the noise. ``None`` (default) truncates at the noise and
         compensates the tail (ISO 3382-1:2009, 5.3.3). A response that ends
         in separate arrivals is integrated whole with or without it, as
         :func:`room_parameters` says: there is no decay line to stop under.

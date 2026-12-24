@@ -142,7 +142,12 @@ under the noise before the last tenth begins. A decay of $T$ = 1 s and, from
 over a steady noise 50 dB under its start it reads 1.89 s, where truncated on
 the first slope it read 1.69 s, flagged valid. A background that stands and
 then steps down, as when a machine stops while the record runs, falls at once
-where a slower part falls all the way, and the band keeps its first line.
+where a slower part falls all the way, and the band keeps its first line where
+the record shows that: a fall of more than 5 dB, with the band long enough on
+the background before it. One not seen so is drawn as a slower part: with noise
+that steps down by 6 dB near the end of the record, the 125 Hz octave of a
+decay of 1 s, filtered forward, reads T30 1.15 s where its first line gave 1.07
+s.
 
 **The early measures are windowed before they are filtered.** EDT, clarity
 and definition depend on *when* energy arrives, and the delay of
@@ -1561,7 +1566,9 @@ is; a range that starts at 0 dB is fitted from the start of the direct
 sound on the curve of the windowed response, as EDT is. With
 `integration_limit` the backward integration stops at that level under the
 fitted decay line at the direct sound and no tail is added, when that comes
-before the noise.
+before the noise. On a decay of two slopes the level is still counted from the
+first line at the direct sound, and the integration stops where the later of
+the two lines falls to it.
 
 The $B\,T > 4$ of the time-reversed analysis is stated for T20 and T30 (the
 NOTE to ISO 3382-2:2008, 7.3) and, in one-third-octave bands, for the
@@ -1647,7 +1654,7 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   the decay the 125 Hz octave of a 1 s decay read T30 1.15 s, flagged valid,
   for 1.04 s; over one 10 dB louder that fades for 3 s the 4 kHz octave of a
   0.5 s decay read 0.67 s for 0.49 s, and a louder or longer fade reads
-  longer still. A noise that steps down is not drawn as a slower part, but
+  longer still. A noise seen to step down is not drawn as a slower part, but
   what the band holds of it over the noise at the end of the record is still
   integrated: in the Ely Lady Chapel, whose noise at 8 kHz falls by 7 dB to
   10 dB 2.5 s after the direct sound, one position reads T30 1.77 s where cut

@@ -220,8 +220,11 @@ clause does not say what the limit is counted from; this function counts
 it along the line fitted to the squared band response, from the level of
 that line at the start of the direct sound, whatever the band. The
 integration stops where the line has fallen that far, which for -30 dB
-is half the decay time of the line after the direct sound, and no tail
-is added, when that comes before the noise. The curve of a band analysed
+on a decay of one slope is half the decay time of the line after the
+direct sound, and no tail is added, when that comes before the noise. On
+a decay of two slopes, whose line is drawn again, the level is counted
+from the first line and reached on the one that falls to it later. The
+curve of a band analysed
 with the time-reversal technique has its 0 dB before the direct sound,
 so on that curve the limit lies deeper than the figure given: 4.2 dB
 deeper at B T = 16, 2.1 dB at B T = 32 and 1.1 dB at B T = 64, measured
@@ -236,7 +239,7 @@ on a damped mode at the centre of an octave and of a one-third octave.
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default octave bands 125 Hz to 4 kHz. `None` analyses the broadband response as a single band (`frequencies` is then `None`). |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). Default 1. |
 | `evaluation_range` | The two levels the fit starts and ends at, in dB re the start of the decay curve, the higher one first as the standards print a range: `(-5.0, -25.0)` by default. The first is 0 dB or below and the second below the first. |
-| `integration_limit` | Level, in dB below the fitted decay line at the start of the direct sound, at which the backward integration stops with no tail added; negative and below the lower level of `evaluation_range`. On a decay of two slopes the level is reached on the line of the slower part, and a limit the band reaches only under its noise leaves the truncation to the noise. `None` (default) truncates at the noise and compensates the tail (ISO 3382-1:2009, 5.3.3). A response that ends in separate arrivals is integrated whole with or without it, as [`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) says: there is no decay line to stop under. |
+| `integration_limit` | Level, in dB below the fitted decay line at the start of the direct sound, at which the backward integration stops with no tail added; negative and below the lower level of `evaluation_range`. On a decay of two slopes the level is counted from the line of the first slope at the direct sound, and the integration stops where the later of the two lines falls to it; a limit the band reaches only under its noise leaves the truncation to the noise. `None` (default) truncates at the noise and compensates the tail (ISO 3382-1:2009, 5.3.3). A response that ends in separate arrivals is integrated whole with or without it, as [`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) says: there is no decay line to stop under. |
 | `decay_filtering` | How each band is filtered: `"time_reversed"` (default), one pass of the filter over the response reversed in time (ISO 3382-1:2009, 4.2.2.3; ISO 10848-1:2017, 7.3.5), or `"forward"`, the traditional analysis, reliable for B T > 16. The time-reversed analysis is reliable for B T > 4 over a range that starts at -5 dB or below and spans 20 dB or more, and in bands no wider than a one-third octave over one that starts at -5 dB or below and spans 10 dB or more; over any other range it needs B T > 16 as well (see [`DecayTimeResult.valid`](/reference/api/rooms/acoustics/#decaytimeresultvalid)). |
 | `onset_time_s` | Start of the direct sound, in seconds from the first sample of the record. `None` finds it: the first sample of the squared broadband response within 20 dB of its maximum. |
 
@@ -735,8 +738,10 @@ the first slope: a decay of T = 1 s and, from 25 dB down, of T = 4 s over
 steady noise, recorded for 2 s after its direct sound, reads T30 1.64 s,
 flagged valid, where recorded for 3 s it reads 1.90 s and without the
 noise 1.94 s. A background that stands and steps down while the record
-runs is told from a slower part, and keeps the line of the decay. One
-that falls steadily is not: over a noise 6 dB louder that dies down
+runs is told from a slower part, and keeps the line of the decay, where
+the record shows a fall of more than 5 dB with the band resting on the
+background long enough before it. One that falls steadily, or steps down
+where the record does not show it so, is not: over a noise 6 dB louder that dies down
 before the last tenth, the 125 Hz octave of a decay of T = 1 s reads T30
 1.15 s, flagged valid, for 1.04 s, and over one 10 dB louder that fades
 for 3 s the 4 kHz octave of a decay of T = 0.5 s reads 0.67 s for 0.49 s.

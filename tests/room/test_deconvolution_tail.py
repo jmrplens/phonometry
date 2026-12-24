@@ -766,13 +766,8 @@ def _unread_from_80_ms(
         with warnings.catch_warnings(record=True) as caught:
             warnings.simplefilter("always")
             values.append(np.atleast_1d(np.asarray(measure())))
-        said.append(
-            [
-                str(w.message)
-                for w in caught
-                if "before the window that opens 0.08 s after" in str(w.message)
-            ]
-        )
+        assert all(issubclass(w.category, room.AuditoriumWarning) for w in caught)
+        said.append([str(w.message) for w in caught])
     return values[0], values[1], said[0], said[1]
 
 
@@ -798,7 +793,7 @@ def test_a_late_window_the_recording_stops_before_is_unknown_and_not_empty(
     assert list(np.isnan(iacc)) == unread
     for said in (of_late, of_iacc):
         assert len(said) == 1
-        assert f"played in {where} before" in said[0]
+        assert f"played in {where} before the window that opens 0.08 s after" in said[0]
 
 
 def test_a_late_window_the_recording_reaches_into_is_read() -> None:

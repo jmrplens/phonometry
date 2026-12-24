@@ -2991,22 +2991,16 @@ def interaural_cross_correlation(
     curves = np.empty((_n_bands(bank), lags.size), dtype=np.float64)
     unread = []
     for index in range(curves.shape[0]):
-        closes = last
-        if stop is not None and _unrecorded((left_ear, right_ear), bank, index, last):
-            curves[index] = np.nan
+        closes, recorded = _correlation_end(
+            (left_ear, right_ear),
+            fs,
+            bank,
+            index,
+            (first, last),
+            closed=stop is not None,
+        )
+        if not recorded:
             unread.append(index)
-            continue
-        if stop is None:
-            closes = min(
-                last,
-                _noise_crossing(left_ear, fs, bank, index),
-                _noise_crossing(right_ear, fs, bank, index),
-            )
-            # Shut by the recording and not by the noise of either ear.
-            if first >= closes and _unrecorded(
-                (left_ear, right_ear), bank, index, closes + 1
-            ):
-                unread.append(index)
         curves[index] = _correlation_curve(
             left_ear.centred, right_ear.centred, (first, closes), lags, bank, index
         )
@@ -3015,12 +3009,12 @@ def interaural_cross_correlation(
     coefficient = np.abs(curves[np.arange(curves.shape[0]), peak])
     # After every refusal: the advisory is for a result that stands.
     _warn_onset(left_ear, first_ear)
-    if stop is not None:
-        _warn_unrecorded("'left' or 'right'", bank, unread, stop)
-    else:
+    if stop is None:
         _warn_unrecorded("'left' or 'right'", bank, unread, start, "opens")
         _warn_edited_end(left_ear, "left")
         _warn_edited_end(right_ear, "right")
+    else:
+        _warn_unrecorded("'left' or 'right'", bank, unread, stop)
     return InterauralCorrelationResult(
         frequencies=_frequencies(bank),
         coefficient=coefficient,
@@ -3092,6 +3086,44 @@ def _noise_crossing(
     return _crossing(response, integration)
 
 
+def _correlation_end(
+    ears: tuple[_Response, _Response],
+    fs: float,
+    bank: BandBank | None,
+    index: int,
+    window: tuple[int, int],
+    *,
+    closed: bool,
+) -> tuple[int, bool]:
+    """Where a band stops being correlated, and whether the recording held it.
+
+    A window that closes is read whole or not at all: where the recording
+    either ear was deconvolved from stops holding the band inside it
+    (:func:`_unrecorded`), it closes on its own first sample, which leaves
+    nothing to correlate. A window that runs to the end closes where the
+    first of the two ears meets its noise (:func:`_noise_crossing`), and the
+    recording did not hold it only where the recording, and not the noise,
+    closed it before it opened.
+
+    :param ears: The left-ear and right-ear responses.
+    :param fs: Sample rate in Hz.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param index: Which band.
+    :param window: First sample of the window and one past its last.
+    :param closed: Whether the window closes, or runs to the end.
+    :return: One past the last sample correlated, and whether the recording
+        held the window.
+    """
+    first, last = window
+    if closed:
+        recorded = not _unrecorded(ears, bank, index, last)
+        return (last if recorded else first), recorded
+    closes = min(last, *(_noise_crossing(ear, fs, bank, index) for ear in ears))
+    shut = first >= closes and _unrecorded(ears, bank, index, closes + 1)
+    return closes, not shut
+
+
 def _correlation_curve(
     left: NDArray[np.float64],
     right: NDArray[np.float64],
@@ -3119,7 +3151,8 @@ def _correlation_curve(
         response.
     :param index: Which band.
     :return: The correlation function at each lag; NaN throughout for a band
-        that met its noise before the window opened.
+        that met its noise, or that the recording stopped holding, before the
+        window opened, and for a closed window the recording did not hold.
     """
     first, last = window
     if first >= last:

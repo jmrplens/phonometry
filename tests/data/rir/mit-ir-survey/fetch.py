@@ -4,13 +4,14 @@
 From the McDermott lab page of the survey
 (``https://mcdermottlab.mit.edu/Reverb/IR_Survey.html``), into
 ``tests/data-local/mit-ir-survey/``, checking each file against its SHA-256
-below: eleven of the 271 responses, six that carry the hazards of the survey
+below: fifteen of the 271 responses, six that carry the hazards of the survey
 (the largest constant offsets, the latest maximum, the shortest record, a
 level that holds before its maximum), a classroom that sounds again after
 its low bands meet their background, and a living room, a dining room and a
-second classroom that sound again within 10 dB of a T30, and a hallway
-whose record ends under the background its decay met. The page states no
-licence, so the audio is all rights reserved and none is committed; see the
+second classroom that sound again within 10 dB of a T30, a hallway whose
+record ends under the background its decay met, and a driveway, a
+restaurant, a street and an atrium whose decay has two slopes. The page
+states no licence, so the audio is all rights reserved and none is committed; see the
 README.
 
     python -I tests/data/rir/mit-ir-survey/fetch.py [--verify] [--dest DIR]
@@ -65,6 +66,18 @@ COLLECTION = rirdata.Collection(
         ),
         "Audio/h245_Classroom_1txts.wav": (
             "1391546f7084e5aa305c2588b3dbcab5052c8fac3c85d7530cf8afc9514731c5"
+        ),
+        "Audio/h088_Outside_SuburbanDriveway_2txts.wav": (
+            "1d26315e0d65e829eb4d2aa6aeb0f6fbb4c92854603dc53c3b1b7a3a05b7d4f8"
+        ),
+        "Audio/h093_Restaurant_2txts.wav": (
+            "c2ca8a07002943409d31a2c6d6d07ba826aa428fe6ef6cecf2c4ff33d7d4a8a8"
+        ),
+        "Audio/h139_OutsideStreetsOfBoston_1txts.wav": (
+            "fa9cda5e957bfebd6773fc41e41d2951c95a423064596c59aaca667f161fb876"
+        ),
+        "Audio/h267_MITCampus_Atrium_1txts.wav": (
+            "df6f647575a90d0efd716c4ca9d4c16cb1fdd7694737f1972593accc0fd9749a"
         ),
     },
     committed=False,

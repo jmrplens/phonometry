@@ -31,6 +31,22 @@
   "tail_level_db": -70.73,
   "tail_mean_sigma": 20.6
  },
+ "h088_Outside_SuburbanDriveway_2txts.wav": {
+  "frames": 3573,
+  "fs": 32000.0,
+  "onset_s": 0.005063,
+  "peak_after_onset_s": 6.3e-05,
+  "tail_level_db": -68.66,
+  "tail_mean_sigma": 1.557
+ },
+ "h093_Restaurant_2txts.wav": {
+  "frames": 16859,
+  "fs": 32000.0,
+  "onset_s": 0.004625,
+  "peak_after_onset_s": 6.3e-05,
+  "tail_level_db": -114.07,
+  "tail_mean_sigma": 0.056
+ },
  "h108_MITCampus_ComputerRoom_1txts.wav": {
   "frames": 17002,
   "fs": 32000.0,
@@ -46,6 +62,14 @@
   "peak_after_onset_s": 0.004156,
   "tail_level_db": -76.15,
   "tail_mean_sigma": -9.483
+ },
+ "h139_OutsideStreetsOfBoston_1txts.wav": {
+  "frames": 63834,
+  "fs": 32000.0,
+  "onset_s": 0.004844,
+  "peak_after_onset_s": 3.1e-05,
+  "tail_level_db": -62.05,
+  "tail_mean_sigma": 0.007
  },
  "h176_LivingRoom_1txts.wav": {
   "frames": 29646,
@@ -86,5 +110,13 @@
   "peak_after_onset_s": 0.0025,
   "tail_level_db": -80.66,
   "tail_mean_sigma": -0.92
+ },
+ "h267_MITCampus_Atrium_1txts.wav": {
+  "frames": 14496,
+  "fs": 32000.0,
+  "onset_s": 0.003344,
+  "peak_after_onset_s": 6.3e-05,
+  "tail_level_db": -57.54,
+  "tail_mean_sigma": 0.006
  }
 }

@@ -1,6 +1,6 @@
 # OpenAIR spaces kept locally
 
-Impulse responses of sixteen spaces of the OpenAIR library that are not
+Impulse responses of nineteen spaces of the OpenAIR library that are not
 committed: three whose licence does not allow it, two whose files are
 larger than a committed file may be, Hendrix Hall and St Matthew's Church,
 Walsall, whose responses are read only beside those, and R1 Nuclear Reactor
@@ -9,7 +9,9 @@ like one of All Saints North Street, are read only beside OpenAIR's own
 tables for them, and six spaces (the T2 Hangar of the Yorkshire Air Museum,
 Alcuin College, Clifford's Tower, the Ron Cooke Hub, the Tyndall Bruce
 Monument and Saint Lawrence Church, Molenbeek-Wersbeek) read only for the
-bands whose decay starts too close to its noise for a valid EDT or T30. **None of them is committed**; the tests that
+bands whose decay starts too close to its noise for a valid EDT or T30, and
+three more (the Innocent Railway Tunnel, St. Paul's Cathedral and Wheldrake
+Wood) read only for bands whose decay has two slopes. **None of them is committed**; the tests that
 read them skip without them, and in CI they skip by design. They live in
 `tests/data-local/openair/`, beside the spaces `tests/data/rir/openair/` is
 built from. The general rules for oracle data are in `tests/data/README.md`.
@@ -18,7 +20,7 @@ built from. The general rules for oracle data are in `tests/data/README.md`.
 
 | File | Kind | Consumed by |
 | :--- | :--- | :--- |
-| `fetch.py` | script | downloads and checks the responses below for `tests/room/test_rir_local_consistency.py` (channel W of the B-format files), `tests/room/test_rir_band_sounds_again.py`, `tests/room/test_rir_decay_to_t1.py` and `tests/room/test_rir_openair_other_receivers.py`, and the responses and tables of R1, All Saints, St. Patrick's and York Minster for `tests/room/test_rir_openair_tables.py`; fourteen responses of the last six spaces, and those of the others whose flags turned, for `tests/room/test_rir_decay_range_cells.py` |
+| `fetch.py` | script | downloads and checks the responses below for `tests/room/test_rir_local_consistency.py` (channel W of the B-format files), `tests/room/test_rir_band_sounds_again.py`, `tests/room/test_rir_decay_to_t1.py` and `tests/room/test_rir_openair_other_receivers.py`, and the responses and tables of R1, All Saints, St. Patrick's and York Minster for `tests/room/test_rir_openair_tables.py`; fourteen responses of the six spaces from the T2 Hangar to Saint Lawrence Church, and those of the others whose flags turned, for `tests/room/test_rir_decay_range_cells.py`; five responses of the T2 Hangar, Alcuin College and the last three spaces, and those of the others whose decay has two slopes, for `tests/room/test_rir_two_slopes.py` |
 
 ## Source and authorship
 
@@ -43,12 +45,15 @@ served from `https://webfiles.york.ac.uk/OPENAIR/IRs/`.
 | Ron Cooke Hub, University of York | `?page_id=632` | CC BY 4.0; attribute to www.openairlib.net. Kept as the T2 Hangar. |
 | Tyndall Bruce Monument | `?page_id=764` | CC BY 4.0 today, CC BY-SA 3.0 in 2019; attribute to www.openairlib.net, Audiolab, University of York, Damian T. Murphy. Kept as the T2 Hangar. |
 | Saint Lawrence Church, Molenbeek-Wersbeek | `?page_id=638` | CC BY 4.0 today, public domain on its first archived capture; attribute to www.openairlib.net. Kept as the T2 Hangar. |
+| Innocent Railway Tunnel, Edinburgh | `?page_id=525` | CC BY 4.0 today, CC BY-SA 3.0 in 2019; attribute to www.openairlib.net, Andrew Chadwick and Simon Shelley. Kept as the T2 Hangar. |
+| St. Paul's Cathedral, London | `?page_id=1516` | CC BY 4.0; the B-format response read here holds 23 MB, over the 8 MB a committed file may hold. |
+| Abies Grandis Forest, Wheldrake Wood | `?page_id=1293` | CC BY 4.0; attribute to www.openairlib.net, Sinuo Feng, Frank Stevens, Andrew Chadwick and Richie Cully. Kept as the T2 Hangar. |
 
 Retrieved 2026-12-17; licences read 2026-12-18. The files of R1, All
 Saints, St. Patrick's and York Minster were checked against the server
 byte for byte on 2026-12-20, and that of Saint Lawrence Church on 2026-12-23.
-The thirteen responses of the five spaces above it were found on the server at
-the same size that day.
+The thirteen responses of the five spaces above it, and the six read for a
+decay of two slopes, were found on the server at the same size that day.
 
 ## Purpose and scope of use
 
@@ -60,9 +65,10 @@ that move against it (`tests/room/test_rir_band_sounds_again.py`,
 For R1, All Saints, St. Patrick's and York Minster the suite reproduces
 OpenAIR's table from the response it matches, with a chain written from
 what the table holds (`tests/room/test_rir_openair_tables.py`).
-For the last six spaces it holds which bands a flag withholds, beside the
-value of the table for the space
-(`tests/room/test_rir_decay_range_cells.py`). **None of the responses is committed.** **This
+For the six spaces from the T2 Hangar to Saint Lawrence Church it holds
+which bands a flag withholds, beside the value of the table for the space
+(`tests/room/test_rir_decay_range_cells.py`), and for five responses which
+decay times of two slopes a later t1 withholds (`tests/room/test_rir_two_slopes.py`). **None of the responses is committed.** **This
 repository's MIT licence does not cover them.**
 
 ## Getting the full set
@@ -70,13 +76,14 @@ repository's MIT licence does not cover them.**
 - Publisher: `https://webfiles.york.ac.uk/OPENAIR/IRs/<space>/`, no
   registration.
 - Licence: as above, space by space.
-- Files: two responses of each of the first three spaces, forty-eight of St.
-  Margaret's Church, two of Hendrix Hall and of All Saints North Street, one
-  each of St Matthew's Church, R1, St. Patrick's, York Minster, the T2
-  Hangar, Clifford's Tower, the Tyndall Bruce Monument and Saint Lawrence
-  Church, four of Alcuin College and six of the Ron Cooke Hub, and the
-  table (`Data Tables/<space>.xlsx`) of All Saints North Street, R1, St.
-  Patrick's and York Minster, fetched one by one.
+- Files: two responses of each of the first two spaces, three of the Live
+  Room, forty-eight of St. Margaret's Church, two of Hendrix Hall and of All
+  Saints North Street, one each of St Matthew's Church, R1, St. Patrick's,
+  York Minster, Clifford's Tower, the Tyndall Bruce Monument, Saint Lawrence
+  Church, the Innocent Railway Tunnel, St. Paul's Cathedral and Wheldrake
+  Wood, two of the T2 Hangar, five of Alcuin College and six of the Ron
+  Cooke Hub, and the table (`Data Tables/<space>.xlsx`) of All Saints North
+  Street, R1, St. Patrick's and York Minster, fetched one by one.
 - Where it goes: `tests/data-local/openair/`.
 - Download and check: `python -I tests/data/rir/openair-local/fetch.py`
   (`--verify` checks a copy already there).
@@ -84,6 +91,7 @@ repository's MIT licence does not cover them.**
 | File in `tests/data-local/openair/` | SHA-256 |
 | :--- | :--- |
 | `extracted/LiveRoom_PEEB/B-Format/S1R1_LiveRoom_IR_1.wav` | `7f78c729b373b775b0831ae969bcef00f4f00bbacf0bc8d1273dafacaa3a8836` |
+| `extracted/LiveRoom_PEEB/B-Format/S2R1_LiveRoom_IR_1.wav` | `b994a67dc89d3e9a0f4dbb4ee99e70c253dedf0b554e35fce507658d2e9a1a16` |
 | `extracted/LiveRoom_PEEB/B-Format/S2R3_LiveRoom_IR_1.wav` | `f8b9722e28b42c539841ea9b4d2178aecab0556f713d320c7ea569628a3b287c` |
 | `extracted/dixon-studio-theatre-university-york/dixon-studio-theatre-university-york/dixon-studio-theatre-university-york/b-format/r1_rir_bformat.wav` | `c8291a400c8c46f470dd2960fcaec09d56ac3c5ec3b9fb91059265200fd967e2` |
 | `extracted/dixon-studio-theatre-university-york/dixon-studio-theatre-university-york/dixon-studio-theatre-university-york/b-format/r3_rir_bformat.wav` | `6ec536726ced62837d435b20ad6926d4973d5ddd5e222bc1892d1c29ed446011` |
@@ -150,10 +158,12 @@ repository's MIT licence does not cover them.**
 | `extracted/york-minster/york-minster/york-minster/b-format/minster1_bformat_48k.wav` | `3c5b080d2bbbb37432ebc41de851af76f720e0df2e4707f9c6664fc9d53542b3` |
 | `files/york-minster/Data Tables/york-minster.xlsx` | `33845482aeede19205aa31d51724f5a1f94ac54ca7c1bfecf178bc7d37f31e46` |
 | `extracted/air-museum/air-museum/b-format/AM_spist_S3R1.wav` | `be78799d524ac86871b6fd2a0650482f1281078d3163200741d96fc156e88afb` |
+| `extracted/air-museum/air-museum/b-format/AR_bformat_S1R1_4.wav` | `e9127dd956426c227746bd62f4c46af3642867360b47f004fb93eb872af6d263` |
 | `extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/alcuin_s4r1_bformat.wav` | `41dde05ceb9bde56b39d2febc3ef3577a0d3df63ea31552c9e70b7d81b52766d` |
 | `extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s1r3_spist_bform.wav` | `24479f9e1d8e76eebf310a84f3882935d52dd25bc9ab96b659e8dcfa9583cefa` |
 | `extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s3r1_spist_bform.wav` | `693440e7a29889b4b99efcd6de8bc02699f99f9d1b1314660f350335d392a33b` |
 | `extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s4r1_spist_bform.wav` | `82230d42ca291bbcfee3aec5caecf1d02bfe4ec0d750bae50ba73a4028b0e15c` |
+| `extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s4r2_spist_bform.wav` | `fd700288d699f72345aabf944c66e48d00e4e8746c5c6939e63147093aba51ea` |
 | `extracted/cliffords-tower/clifford-tower/clifford-tower-IR-Bformat/clifford_tower_S1R1_Bformat.wav` | `63595813718e78258f1aa8483dc0e02f3ad2319e472d87a90ed913e09fe92826` |
 | `extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fsfr.wav` | `3402aef6467661da00a651c99805979b9578d66d64870ec8f843510390553f47` |
 | `extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/fssr.wav` | `52b6e01d0d2e4359d24a76d2bc33755d8c84a049c0c76bfc4a4fa0e5b1c34584` |
@@ -163,6 +173,9 @@ repository's MIT licence does not cover them.**
 | `extracted/ron-cooke-hub-university-york/ron-cooke-hub-university-york/ron-cooke-hub-university-york/b-format/tsfthr.wav` | `0049ababf3530eab8c05e9ab366233ee68330a11aad302f177b057f35a3e300c` |
 | `extracted/tyndall-bruce-monument/tyndall-bruce-monument/tyndall-bruce-monument/b-format/tyndall_bruce_b_format.wav` | `7466e3792792dad698bf840285a69cea11cdf8aeefb6b02db63541e1d6bb200b` |
 | `extracted/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/stereo/ir_church_saint-laurentius_molenbeek_bekkevoort_belgium.wav` | `c2139088eea63e076bb905db30800d5600435b5dbdac9dc58241d5fa9277e6e4` |
+| `extracted/innocent-railway-tunnel/innocent-railway-tunnel/innocent-railway-tunnel/b-format/tunnel_entrance_b_1way_bformat.wav` | `9717ae8dea8a5985870a7341d31e3c01c97ea127b40834b0075b8b918089626b` |
+| `extracted/st-pauls-cathedral/st-pauls-cathedral/b-format/bformat_P4T1 - S Choir R Choir .wav` | `f514b88452072f68d800d04e3a6a8cf2f7e43f4d5b852ab00b1db05ed2c13cee` |
+| `extracted/wheldrake-wood/Forest-in-WheldrakeWood/Forest-in-WheldrakeWood/IR_M30/S2R1_M30.wav` | `448b321ecfc6098c5dc48032639b4fe69f351face224b2c768ca6f3ffdf044bc` |
 
 ## Removal policy
 

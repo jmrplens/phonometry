@@ -20,7 +20,10 @@ influence of background noise, the integration is truncated at the crossing
 point between the background-noise level and a sloping line fitted to the
 squared impulse response, and the missing tail is compensated assuming an
 exponential decay with the rate of the last 10 dB above the noise (5.3.3,
-Equation (3) and the paragraph after it). The noise power is also subtracted
+Equation (3) and the paragraph after it). On a decay of two slopes the line is
+drawn again through the slower part where that part meets the noise: 5.3.3
+asks for a line "through a representative part of the squared impulse
+response". The noise power is also subtracted
 from the samples before the truncation point; 5.3.3 does not prescribe that,
 and Clause 6 admits it ("Other algorithms that provide similar results may be
 used"). The reverberation times are least-squares line fits (ISO 3382-2:2008,
@@ -1746,9 +1749,10 @@ def decay_curve(
     ``quantity="reverberation"`` is the backward integral of the squared
     impulse response (ISO 3382-1:2009, 5.3.3, Equation (1)), with noise
     truncation at the crossing of the background-noise level with the fitted
-    decay slope and exponential compensation of the missing tail
-    (Equation (3)). The level is referenced to the steady-state level (the
-    total energy of the integrated impulse response, Clause 6). A band
+    decay slope, that of the slower part on a decay of two slopes, and
+    exponential compensation of the missing tail (Equation (3)). The level is
+    referenced to the steady-state level (the total energy of the integrated
+    impulse response, Clause 6). A band
     analysed with the time-reversal technique rings before the direct sound,
     so its curve starts six reciprocal bandwidths before it, at a negative
     time, and is below 0 dB at time zero: by 0.1 dB at B T = 710 and by
@@ -2192,6 +2196,29 @@ def room_parameters(
     the samples it holds, nothing taken out and nothing added; T20 and T30
     keep the truncation, and EDT the tail of a band that met no level.
 
+    On a decay of two slopes the line of 5.3.3 fitted from 5 dB under the
+    maximum follows the first slope and meets the noise while the band still
+    stands over it. Where the band holds more than twice what the line holds
+    from 10 dB over the noise to 10 dB under it, and all it holds over the
+    noise falls along a line that meets the noise before the last tenth of
+    the record, the line is drawn again through the response less the noise
+    until two successive lines agree within 1 dB, and that line gives the
+    truncation point and the rate of the tail. It is taken only where it is
+    10 dB under the noise before that last tenth begins. A record that ends
+    earlier, or a slower part that holds less than that, keeps the line of
+    the first slope: a decay of T = 1 s and, from 25 dB down, of T = 4 s over
+    steady noise, recorded for 2 s after its direct sound, reads T30 1.64 s,
+    flagged valid, where recorded for 3 s it reads 1.90 s and without the
+    noise 1.94 s. A background that stands and steps down while the record
+    runs is told from a slower part, and keeps the line of the decay, where
+    the record shows a fall of more than 5 dB with the band resting on the
+    background long enough before it. One that falls steadily, or steps down
+    where the record does not show it so, is not: over a noise 6 dB louder that dies down
+    before the last tenth, the 125 Hz octave of a decay of T = 1 s reads T30
+    1.15 s, flagged valid, for 1.04 s, and over one 10 dB louder that fades
+    for 3 s the 4 kHz octave of a decay of T = 0.5 s reads 0.67 s for 0.49 s.
+    A louder or a longer fade reads longer still.
+
     A band of a record that holds one decay and falls less than 15 dB
     before its noise or the end of the record has C50, C80, D50 and Ts read
     from its samples up to there, with no tail added: the line of 5.3.3
@@ -2603,8 +2630,11 @@ def decay_time(
     it along the line fitted to the squared band response, from the level of
     that line at the start of the direct sound, whatever the band. The
     integration stops where the line has fallen that far, which for -30 dB
-    is half the decay time of the line after the direct sound, and no tail
-    is added, when that comes before the noise. The curve of a band analysed
+    on a decay of one slope is half the decay time of the line after the
+    direct sound, and no tail is added, when that comes before the noise. On
+    a decay of two slopes, whose line is drawn again, the level is counted
+    from the first line and reached on the one that falls to it later. The
+    curve of a band analysed
     with the time-reversal technique has its 0 dB before the direct sound,
     so on that curve the limit lies deeper than the figure given: 4.2 dB
     deeper at B T = 16, 2.1 dB at B T = 32 and 1.1 dB at B T = 64, measured
@@ -2636,7 +2666,11 @@ def decay_time(
     :param integration_limit: Level, in dB below the fitted decay line at the
         start of the direct sound, at which the backward integration stops
         with no tail added; negative and below the lower level of
-        ``evaluation_range``. ``None`` (default) truncates at the noise and
+        ``evaluation_range``. On a decay of two slopes the level is counted
+        from the line of the first slope at the direct sound, and the
+        integration stops where the later of the two lines falls to it; a
+        limit the band reaches only under its noise leaves the truncation to
+        the noise. ``None`` (default) truncates at the noise and
         compensates the tail (ISO 3382-1:2009, 5.3.3). A response that ends
         in separate arrivals is integrated whole with or without it, as
         :func:`room_parameters` says: there is no decay line to stop under.

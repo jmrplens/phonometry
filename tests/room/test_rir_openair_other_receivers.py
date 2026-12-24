@@ -195,7 +195,7 @@ def test_a_hall_band_of_a_record_that_sounds_again_reads_no_t30(
 
 @pytest.mark.parametrize(
     ("decay_filtering", "t30"),
-    [("time_reversed", (1.5596, 1.7485)), ("forward", (1.6188, 1.7376))],
+    [("time_reversed", (1.5674, 1.7588)), ("forward", (1.6188, 1.7485))],
 )
 def test_a_church_band_read_before_its_gated_end_reads_its_t30(
     decay_filtering: str, t30: tuple[float, float]
@@ -209,13 +209,13 @@ def test_a_church_band_read_before_its_gated_end_reads_its_t30(
     Read on that tenth, the record sounded again 7.942 s after its direct
     sound, and the 125 Hz octave read no T30. Each band is read as the record
     that ends 12.576 s after its direct sound, before the fall: the record
-    does not sound again, and the 125 Hz octave reads T30 1.7485 s
-    time-reversed (1.7376 s forward), within one just noticeable difference
+    does not sound again, and the 125 Hz octave reads T30 1.7588 s
+    time-reversed (1.7485 s forward), within one just noticeable difference
     of the 1.82 s OpenAIR prints for the space, the table of receiver 17. The
     file read up to 12 s reads 1.745 s (1.734 s) on the analysis before this
     reading; the analysis that read the record as one decay read 1.7947 s
     (1.7836 s), and a T30 of 3.93 s (3.91 s) at 63 Hz over the plateau the
-    gates leave, where this reads 1.5596 s (1.6188 s).
+    gates leave, where this reads 1.5674 s (1.6188 s).
     """
     result, advisories = _measured(
         oracle_data.RIR_OPENAIR_LOCAL,
@@ -267,7 +267,7 @@ def test_a_church_band_read_before_its_gated_end_reads_its_t20(
 
 @pytest.mark.parametrize(
     ("decay_filtering", "t30", "level"),
-    [("time_reversed", 1.9054, -55.557), ("forward", 1.9142, -55.517)],
+    [("time_reversed", 1.9116, -55.557), ("forward", 1.9215, -55.517)],
 )
 def test_a_church_band_read_before_its_gated_end_keeps_its_t30_clear_of_a_later_sound(
     decay_filtering: str, t30: float, level: float
@@ -277,7 +277,7 @@ def test_a_church_band_read_before_its_gated_end_keeps_its_t30_clear_of_a_later_
     Read as the record that ends 12.591 s after its direct sound, before the
     fall its gates leave, the record sounds again 6.668 s after its direct
     sound. The 63 Hz octave keeps its T30 clear of what it holds from there:
-    1.9054 s time-reversed (1.9142 s forward), truncated 55.6 dB under its
+    1.9116 s time-reversed (1.9215 s forward), truncated 55.6 dB under its
     start. Read on the gated tenth, the record sounded again 13.259 s after
     its direct sound and the octave read 2.5547 s (2.5650 s); the analysis
     that read the record as one decay read 2.5629 s (2.5698 s), truncated at
@@ -302,7 +302,7 @@ def test_a_church_band_read_before_its_gated_end_keeps_its_t30_clear_of_a_later_
 
 @pytest.mark.parametrize(
     ("decay_filtering", "t30", "level"),
-    [("time_reversed", 1.5731, -58.474), ("forward", 1.6249, -59.036)],
+    [("time_reversed", 1.5731, -58.474), ("forward", 1.6308, -55.850)],
 )
 def test_a_church_band_read_before_its_gate_reads_the_decay_under_its_plateau(
     decay_filtering: str, t30: float, level: float
@@ -317,7 +317,7 @@ def test_a_church_band_read_before_its_gate_reads_the_decay_under_its_plateau(
     (2.6006 s), the second within one just noticeable difference of the
     2.69 s OpenAIR prints for the space, the table of receiver 17. Read as
     the record that ends 12.743 s after its direct sound, before the fall, it
-    reads 1.5731 s (1.6249 s), truncated 58.5 dB (59.0 dB) under its start,
+    reads 1.5731 s (1.6308 s), truncated 58.5 dB (55.9 dB) under its start,
     and the file read up to 13 s reads 1.573 s (1.623 s) on the analysis
     before this reading.
     """

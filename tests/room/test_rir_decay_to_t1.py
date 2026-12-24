@@ -561,7 +561,7 @@ def test_a_stage_band_short_of_45_db_under_its_later_floor_reads_no_t30(
             (250.0, 400.0),
             "t30",
             "forward",
-            0.8987,
+            0.8982,
             ("D12", 0.9735),
             id="T30 315 Hz forward",
         ),
@@ -612,12 +612,13 @@ def test_a_stage_band_read_before_its_sweep_images_reads_what_the_cut_record_rea
     of its sweep. These bands meet their background before that, and their
     line ends there (ISO 3382-1:2009, 5.3.3): they read what the record cut
     at 3.5 s reads, before its images (ISO 18233:2006, B.5), to four
-    decimals. The analysis before these rules read the whole record's images
+    decimals; the forward T30, whose line is drawn again through the end of
+    its decay, to three. The analysis before these rules read the whole record's images
     into its line or its late energy, and its values lie nearer the sheet
     ``DSToriginalR1``, which publishes the same quantities by the ITA
     Toolbox:
 
-    - T30 at 315 Hz: 0.9206 s time-reversed and 0.8987 s forward, 5.4 % and
+    - T30 at 315 Hz: 0.9206 s time-reversed and 0.8982 s forward, 5.4 % and
       7.7 % under the sheet's 0.9735 s, where that analysis read 0.9641 s
       and 0.9352 s;
     - C80 at 125 Hz: 17.98 dB under either filtering, 1.9 dB over the
@@ -639,7 +640,10 @@ def test_a_stage_band_read_before_its_sweep_images_reads_what_the_cut_record_rea
     cut_value = float(getattr(cut, quantity)[1])
     tolerance = {"t30": 5e-4, "c80": 0.01, "ts": 1e-5}[quantity]
     np.testing.assert_allclose(whole_value, value, atol=tolerance)
-    np.testing.assert_allclose(whole_value, cut_value, atol=tolerance / 5.0)
+    apart = (
+        1e-3 if (quantity, decay_filtering) == ("t30", "forward") else tolerance / 5.0
+    )
+    np.testing.assert_allclose(whole_value, cut_value, atol=apart)
     if quantity == "t30":
         assert bool(result.t30_valid[1])
     if quantity == "c80":
@@ -992,7 +996,7 @@ _WITHHELD = (
         "t30",
         -36.00,
         1.3854,
-        1.4172,
+        1.4012,
     ),
     _Withheld(
         "Brahmssaal C3 R1",
@@ -1022,7 +1026,7 @@ _WITHHELD = (
         "t30",
         -36.00,
         1.3617,
-        1.3934,
+        1.3733,
     ),
     _Withheld(
         "Brahmssaal C4 R1",
@@ -1145,10 +1149,10 @@ _WITHHELD = (
         1.4001,
     ),
     _Withheld(
-        "RevC7 C1", ((50.0, 200.0), 3), 5, _REVERSED, "t20", -32.16, 1.7973, 1.8223
+        "RevC7 C1", ((50.0, 200.0), 3), 5, _REVERSED, "t20", -32.05, 1.7973, 1.8651
     ),
     _Withheld(
-        "RevC7 C2", ((50.0, 200.0), 3), 5, _REVERSED, "t20", -32.16, 1.7788, 1.8043
+        "RevC7 C2", ((50.0, 200.0), 3), 5, _REVERSED, "t20", -32.05, 1.7788, 1.8482
     ),
     _Withheld(
         "Sommertheater R1",
@@ -1188,7 +1192,7 @@ _WITHHELD = (
     ),
     _Withheld("St Matthew's", _BROADBAND, 0, _REVERSED, "t30", -39.41, 1.5699, 1.5456),
     _Withheld(
-        "St Matthew's", ((63.0, 125.0), 1), 0, _REVERSED, "t20", -32.00, 1.0876, 1.0875
+        "St Matthew's", ((63.0, 125.0), 1), 0, _REVERSED, "t20", -32.00, 1.0876, 1.0948
     ),
     _Withheld(
         "St Matthew's", ((63.0, 125.0), 1), 0, _FORWARD, "t20", -31.98, 1.0781, 1.0762
@@ -1198,10 +1202,10 @@ _WITHHELD = (
 #: Those the cut record gives back further off.
 _WITHHELD_ELSEWHERE = (
     _Withheld(
-        "RevC7 C1", ((50.0, 200.0), 3), 1, _REVERSED, "t30", -42.53, 1.9229, 2.5044
+        "RevC7 C1", ((50.0, 200.0), 3), 1, _REVERSED, "t30", -42.53, 1.9229, 2.5054
     ),
     _Withheld(
-        "RevC7 C1", ((50.0, 200.0), 3), 1, _FORWARD, "t30", -42.50, 1.8250, 2.4662
+        "RevC7 C1", ((50.0, 200.0), 3), 1, _FORWARD, "t30", -42.50, 1.8250, 2.4688
     ),
     _Withheld(
         "RevC7 C2", ((1000.0, 1600.0), 3), 1, _FORWARD, "t30", -39.36, 5.6001, 4.7245
@@ -1210,7 +1214,7 @@ _WITHHELD_ELSEWHERE = (
         "RevC7 C2", ((50.0, 200.0), 3), 1, _REVERSED, "t30", -42.17, 1.8776, 2.4742
     ),
     _Withheld(
-        "RevC7 C2", ((50.0, 200.0), 3), 1, _FORWARD, "t30", -42.15, 1.7751, 2.4435
+        "RevC7 C2", ((50.0, 200.0), 3), 1, _FORWARD, "t30", -42.15, 1.7751, 2.4445
     ),
 )
 

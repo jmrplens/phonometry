@@ -128,22 +128,22 @@ def test_the_early_curve_of_a_window_runs_to_its_last_sample() -> None:
     """The early decay curve of a window holds its samples, nothing added.
 
     The 2 kHz octave of the window of 0.5 s meets the level the window ended
-    at: its reverberation curve is truncated there, 38 ms after the direct
+    at: its reverberation curve is truncated there, 0.17 s after the direct
     sound, while its early curve is the energy of the samples it holds and
     runs to the last one, with the level of the tail it would have been given
     kept so that the early decay time is read clear of it, re the energy of
     the samples as the levels of the curve are, not re that of the curve with
-    the tail, 2.96 dB less. Measured: -25.01 dB, the level of the
+    the tail, 1.65 dB less. Measured: -15.13 dB, the level of the
     reverberation curve carried from the exposure of the window without its
-    zeros to that of the record, within 0.002 dB.
+    zeros to that of the record, within 0.006 dB.
     """
     x = two_slope(0.5)
     reverberation = room.decay_curve(x, FS, band=2000.0)
     early = room.decay_curve(x, FS, band=2000.0, quantity="early_decay")
     last = (at(0.5) - 1 - ONSET) / FS
-    assert reverberation.times[-1] < 0.1
+    assert reverberation.times[-1] == pytest.approx(0.169, abs=0.005)
     assert early.times[-1] == pytest.approx(last, abs=0.5 / FS)
-    assert -30.0 < early.truncation_level < -15.0
+    assert early.truncation_level == pytest.approx(-15.13, abs=0.05)
     held = room.sound_pressure_exposure_level(x, FS, limits=LIMITS)[-1]
     window = x[: at(0.5)]
     compensated = room.sound_pressure_exposure_level(window, FS, limits=LIMITS)[-1]

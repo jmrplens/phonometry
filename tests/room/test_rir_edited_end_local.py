@@ -149,8 +149,8 @@ def test_terrys_warehouse_read_before_its_fall_reads_its_ungated_channel(
 @pytest.mark.parametrize(
     ("decay_filtering", "t20_500", "t30"),
     [
-        ("time_reversed", 1.7507, (2.0908, 1.7994, 1.4400, 0.9442)),
-        ("forward", 1.7349, (2.0891, 1.8004, 1.4397, 0.9447)),
+        ("time_reversed", 1.7507, (2.0908, 1.7994, 1.4400, 0.9660)),
+        ("forward", 1.7349, (2.0891, 1.8004, 1.4397, 0.9661)),
     ],
 )
 def test_a_cave_record_faded_while_it_decays_reads_its_bands_to_the_fade(
@@ -163,11 +163,13 @@ def test_a_cave_record_faded_while_it_decays_reads_its_bands_to_the_fade(
     falls. Its octaves from 1 kHz to 8 kHz are still decaying there, and
     their T30 grow with the length read: the file trimmed there reads
     2.089 s, 1.798 s, 1.439 s and 0.944 s on the analysis before this
-    reading, which this reading gives within 0.1 %, and the file trimmed at
-    1.80 s reads 2.182 s, 1.827 s, 1.483 s and 0.971 s. The analysis that
+    reading, the first three of which this reading gives within 0.1 %, and
+    the file trimmed at 1.80 s reads 2.182 s, 1.827 s, 1.483 s and 0.971 s.
+    The 8 kHz octave decays in two slopes, and where its line is drawn again
+    through the slower one (ISO 3382-1:2009, 5.3.3) it reads 0.966 s. The analysis that
     read the record as one decay, over the fade, read 2.253 s, 1.860 s,
     1.529 s and 1.037 s, 3.2 %, 1.8 %, 3.1 % and 6.8 % over the reading at
-    1.80 s, where this one lies 4.2 %, 1.5 %, 2.9 % and 2.8 % under it; the
+    1.80 s, where this one lies 4.2 %, 1.5 %, 2.9 % and 0.5 % under it; the
     500 Hz T20, 1.953 s, reads 1.751 s (1.735 s forward). Five values that
     analysis flagged valid are not read, as the file trimmed where this
     reading ends reads none of them: the EDT of the octaves of 63 Hz and

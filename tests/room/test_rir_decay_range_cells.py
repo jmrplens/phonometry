@@ -13,7 +13,8 @@ over it.
 
 ``tests/data/rir/derived/decay_range_cells.json`` lists every band of the
 records the folders of ``tests/data/rir`` pin whose flag turned, over octaves
-63 Hz to 8 kHz, one-third octaves 50 Hz to 10 kHz and broadband, with each
+63 Hz to 8 kHz and broadband, and over one-third octaves 50 Hz to 10 kHz for
+the 165 of those records that are among the 429 analysed so, with each
 filtering of the decay; and, of those, the ones a deposit prints a value for.
 Most deposits print it for the record, in one-third octaves; OpenAIR prints one
 table for each space, in octaves, and names no response of it.

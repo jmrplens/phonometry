@@ -82,16 +82,18 @@ Engineering buildings: `tests/data/rir/openair-local/README.md`).
 - Licence: CC BY 4.0, space by space as above.
 - Files: one archive per space (Theatre@41 398 MB, Terry's Factory
   Warehouse 19 MB, Creswell Crags 8 MB, P/L/001 37 MB), of which the
-  recordings above are kept, and five B-format responses that only the
+  recordings above are kept, and seven B-format responses that only the
   local tests read (`tests/room/test_rir_decay_to_t1.py`,
-  `tests/room/test_rir_edited_end_local.py`) and that are not committed: the
-  first position of P/L/001 (`IR_EigenmikePL001F1_processed_Bformat.wav`),
+  `tests/room/test_rir_edited_end_local.py`,
+  `tests/room/test_rir_two_slopes.py`) and that are not committed: the
+  first position of P/L/001 (`IR_EigenmikePL001F1_processed_Bformat.wav`)
+  and its position L2 (`IR_EigenmikePL001L2_processed_Bformat.wav`),
   Creswell Crags across the water (`3_r_rhcbottom_s_acrosswater.wav`) and
   from the boathouse (`4_r_cragent_s_boathouse2.wav`), the B-format
   response of Terry's Factory Warehouse, whose W channel is the first 11.8 s
-  of the committed one (`terrys_warehouse_b_format.wav`), and the fourth
-  site of Koli
-  National Park in winter (`koli_snow_site4_1way_bformat.wav`, from its
+  of the committed one (`terrys_warehouse_b_format.wav`), and the third
+  and fourth sites of Koli National Park in winter
+  (`koli_snow_site3_4way_bformat.wav`, `koli_snow_site4_1way_bformat.wav`, from its
   space's archive of 33 MB; page `?page_id=584`, CC BY 4.0 today and CC
   BY-SA 3.0 in 2019, attributed to www.openairlib.net, Audio Lab,
   University of York, Andrew Chadwick and Simon Shelley).
@@ -104,6 +106,7 @@ Engineering buildings: `tests/data/rir/openair-local/README.md`).
 | :--- | :--- |
 | `extracted/PL001/PL001-UoY/PL001-UoY/PL001-bformat/IR_EigenmikePL001F1_processed_Bformat.wav` | `de84ca1199326f9987d328b660d173adefe4df291ce762177f7fba24ad63280b` |
 | `extracted/PL001/PL001-UoY/PL001-UoY/PL001-bformat/IR_EigenmikePL001F2_processed_Bformat.wav` | `4f2d04ddf1048133b0c1abcea5ec669ce58ac16a35e6aa44c7e6667055f8e758` |
+| `extracted/PL001/PL001-UoY/PL001-UoY/PL001-bformat/IR_EigenmikePL001L2_processed_Bformat.wav` | `88231c58b0e70e86c1f9bc23b7ada6c008f28743f74304fa12cd232e1d0ce24d` |
 | `extracted/Theatre41/Theatre41/ESS_20_20000/Sweep_20_to_20000_48000.wav` | `1a96a05839865532b2d5ec7dd2e81bda943f1d70d0eefde17a7fa64925983bc9` |
 | `extracted/Theatre41/Theatre41/Individual_IR_Takes/theatre41_C02_bformatIR_48k.wav` | `a42ab7497c651b0a9187ff5b733e0d5ed0f529f2dfe47643ce4ab569f0f17646` |
 | `extracted/Theatre41/Theatre41/Room_Sweeps/theatre41_bformat_houseCenter02.wav` | `3379d674e1352a62f91f6bf030bb5347e9fecf52ace6c2c7f4f53cd1b29a1d28` |
@@ -111,6 +114,7 @@ Engineering buildings: `tests/data/rir/openair-local/README.md`).
 | `extracted/creswell-crags/creswell-crags/creswell-crags/b-format/6_r_pinholemouth_s_pinholepath.wav` | `cf7fd03bd2f2d62c93453930bcbfb5d3d2815e3bc224921a31cff2852f4af676` |
 | `extracted/creswell-crags/creswell-crags/creswell-crags/b-format/4_r_cragent_s_boathouse2.wav` | `f0dac9bc18add982bd09f548d97658e6459c373a22e0d8c69b0635a13d4fb56b` |
 | `extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/b-format/terrys_warehouse_b_format.wav` | `d6b49f407013d7430df95beb4c3444721474645e62c2e037565c4595cb1dc18a` |
+| `extracted/koli-national-park-winter/koli-national-park-winter/koli-national-park-winter/b-format/koli_snow_site3_4way_bformat.wav` | `8cbb8c509640dda21a705189e80d647a50848466299c2b4b6c3727953539749d` |
 | `extracted/koli-national-park-winter/koli-national-park-winter/koli-national-park-winter/b-format/koli_snow_site4_1way_bformat.wav` | `3ec942e4e4ca40f7faeac7f304c4bdfcc4a3c07504d20bd7111a70c634cedad4` |
 | `extracted/terrys-factory-warehouse/terrys-factory-warehouse/terrys-factory-warehouse/mono/terrys_warehouse_omni.wav` | `2c0f61619e8a66ffa526f6b27bf76773e5896fe43d7408c413abf3a6f7b42cf0` |
 

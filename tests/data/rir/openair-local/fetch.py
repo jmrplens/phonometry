@@ -7,8 +7,8 @@ From the University of York file server behind OpenAIR
 is built from, checking each file against its SHA-256 below: two responses
 each of the Dixon Studio Theatre and the Usina del Arte, which OpenAIR once
 licensed CC BY-NC-SA 3.0 and with a CC BY-SA 3.0 badge beside CC BY 4.0,
-and of the Live Room of the Physics and Electronic Engineering buildings,
-which has no licence at all, forty-eight responses of St. Margaret's Church,
+and three of the Live Room of the Physics and Electronic Engineering
+buildings, which has no licence at all, forty-eight responses of St. Margaret's Church,
 York, and one of All Saints North Street, York, over the size a committed
 file may have, two of Hendrix Hall read beside them against OpenAIR's table
 for the space, and one of St Matthew's Church, Walsall; and one response each
@@ -18,8 +18,10 @@ licence asks for whole files; and fourteen of the T2 Hangar of the Yorkshire
 Air Museum, Alcuin College, Clifford's Tower, the Ron Cooke Hub, the Tyndall
 Bruce Monument and Saint Lawrence Church, Molenbeek-Wersbeek, whose EDT, or
 T30 for the last, is within one just noticeable difference of the table of the
-space while the decay starts under the 35 dB or 45 dB over its noise asked.
-None is committed; see the README.
+space while the decay starts under the 35 dB or 45 dB over its noise asked;
+and five of the T2 Hangar, Alcuin College, the Innocent Railway Tunnel, St.
+Paul's Cathedral and Wheldrake Wood whose decay has two slopes. None is
+committed; see the README.
 
     python -I tests/data/rir/openair-local/fetch.py [--verify] [--dest DIR]
 """
@@ -56,6 +58,9 @@ COLLECTION = rirdata.Collection(
         ),
         "extracted/LiveRoom_PEEB/B-Format/S1R1_LiveRoom_IR_1.wav": (
             "7f78c729b373b775b0831ae969bcef00f4f00bbacf0bc8d1273dafacaa3a8836"
+        ),
+        "extracted/LiveRoom_PEEB/B-Format/S2R1_LiveRoom_IR_1.wav": (
+            "b994a67dc89d3e9a0f4dbb4ee99e70c253dedf0b554e35fce507658d2e9a1a16"
         ),
         "extracted/LiveRoom_PEEB/B-Format/S2R3_LiveRoom_IR_1.wav": (
             "f8b9722e28b42c539841ea9b4d2178aecab0556f713d320c7ea569628a3b287c"
@@ -243,6 +248,9 @@ COLLECTION = rirdata.Collection(
         "extracted/air-museum/air-museum/b-format/AM_spist_S3R1.wav": (
             "be78799d524ac86871b6fd2a0650482f1281078d3163200741d96fc156e88afb"
         ),
+        "extracted/air-museum/air-museum/b-format/AR_bformat_S1R1_4.wav": (
+            "e9127dd956426c227746bd62f4c46af3642867360b47f004fb93eb872af6d263"
+        ),
         "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/alcuin_s4r1_bformat.wav": (
             "41dde05ceb9bde56b39d2febc3ef3577a0d3df63ea31552c9e70b7d81b52766d"
         ),
@@ -254,6 +262,9 @@ COLLECTION = rirdata.Collection(
         ),
         "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s4r1_spist_bform.wav": (
             "82230d42ca291bbcfee3aec5caecf1d02bfe4ec0d750bae50ba73a4028b0e15c"
+        ),
+        "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/s4r2_spist_bform.wav": (
+            "fd700288d699f72345aabf944c66e48d00e4e8746c5c6939e63147093aba51ea"
         ),
         "extracted/cliffords-tower/clifford-tower/clifford-tower-IR-Bformat/clifford_tower_S1R1_Bformat.wav": (
             "63595813718e78258f1aa8483dc0e02f3ad2319e472d87a90ed913e09fe92826"
@@ -281,6 +292,15 @@ COLLECTION = rirdata.Collection(
         ),
         "extracted/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/saint-lawrence-church-molenbeek-wersbeek-belgium/stereo/ir_church_saint-laurentius_molenbeek_bekkevoort_belgium.wav": (
             "c2139088eea63e076bb905db30800d5600435b5dbdac9dc58241d5fa9277e6e4"
+        ),
+        "extracted/innocent-railway-tunnel/innocent-railway-tunnel/innocent-railway-tunnel/b-format/tunnel_entrance_b_1way_bformat.wav": (
+            "9717ae8dea8a5985870a7341d31e3c01c97ea127b40834b0075b8b918089626b"
+        ),
+        "extracted/st-pauls-cathedral/st-pauls-cathedral/b-format/bformat_P4T1 - S Choir R Choir .wav": (
+            "f514b88452072f68d800d04e3a6a8cf2f7e43f4d5b852ab00b1db05ed2c13cee"
+        ),
+        "extracted/wheldrake-wood/Forest-in-WheldrakeWood/Forest-in-WheldrakeWood/IR_M30/S2R1_M30.wav": (
+            "448b321ecfc6098c5dc48032639b4fe69f351face224b2c768ca6f3ffdf044bc"
         ),
     },
     committed=False,
@@ -313,6 +333,9 @@ _FOLDERS = {
     "saint-lawrence-church-molenbeek-wersbeek-belgium": (
         "saint-lawrence-church-molenbeek-wersbeek-belgium/"
     ),
+    "innocent-railway-tunnel": "innocent-railway-tunnel/",
+    "st-pauls-cathedral": "st-pauls-cathedral/",
+    "wheldrake-wood": "wheldrake-wood/",
 }
 
 

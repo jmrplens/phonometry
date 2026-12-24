@@ -104,6 +104,7 @@ from .._internal.validation import (
 )
 from .._internal.warnings import PhonometryWarning, advisories_held, warn_caller
 from . import _decay
+from ._impulse_response import ImpulseResponseResult
 from ._shared import BandBank, given_onset, holds_a_band, validate_ir
 
 if TYPE_CHECKING:
@@ -958,6 +959,16 @@ class _Record:
     as it was given. ``verdict`` is what its broadband response says of its
     decay (:func:`phonometry.room._decay.record_verdict`), read once for all
     its bands; ``causes`` gathers, band by band, what it took away.
+
+    A response deconvolved from a recording
+    (:class:`phonometry.room.ImpulseResponseResult` with its reference) is
+    read as a whole up to ``covered``, the lag up to which the recording
+    holds all of the reference, and each band up to its entry of ``stops``
+    (:func:`phonometry.room._decay.recorded_stops`); ``judged`` says whether
+    the verdict was read on that part
+    (:class:`phonometry.room._decay.Reading`). ``covered`` and ``stops``
+    are ``None`` for a response read whole, and ``after_reference`` counts
+    the samples the recording runs after its reference ends.
     """
 
     x: NDArray[np.float64]
@@ -970,6 +981,30 @@ class _Record:
     time_reversed: bool
     onset_given: bool
     causes: _Causes = field(default_factory=_Causes)
+    covered: int | None = None
+    stops: tuple[int, ...] | None = None
+    judged: bool = True
+    after_reference: int = 0
+
+    @property
+    def part(self) -> NDArray[np.float64]:
+        """The samples read as a whole: the record, or the part recorded whole."""
+        return self.x if self.covered is None else self.x[: self.covered]
+
+    def stop(self, index: int) -> int | None:
+        """One past the last sample a band is read to; ``None`` for the whole record."""
+        if self.stops is None or self.stops[index] >= self.x.size:
+            return None
+        return self.stops[index]
+
+    def held(self, index: int) -> int:
+        """Samples given of a band, up to where it is read to.
+
+        Where digital silence follows the last sample that is not zero, that
+        silence was recorded up to the stop of the band and no further, even
+        if the band stops inside it and :meth:`stop` is ``None``.
+        """
+        return self.size if self.stops is None else min(self.size, self.stops[index])
 
     @property
     def n_bands(self) -> int:
@@ -989,6 +1024,7 @@ class _Record:
         early: bool = True,
         integration_limit: float | None = None,
     ) -> _decay.BandDecay:
+        stop = self.stop(index)
         return _decay.analyse_band(
             self.x,
             self.fs,
@@ -999,8 +1035,10 @@ class _Record:
             early=early,
             integration_limit=integration_limit,
             offset=self.offset,
-            complete=_decay.followed_by_silence(self.size, self.x.size),
+            complete=stop is None
+            and _decay.followed_by_silence(self.size, self.x.size),
             verdict=self.verdict,
+            stop=stop,
         )
 
     def held_back(
@@ -1160,7 +1198,7 @@ class _Record:
         )
         if not buried.size:
             return
-        if not _decay.ends_in_its_background(self.x, self.fs, self.onset):
+        if not _decay.ends_in_its_background(self.part, self.fs, self.onset):
             return
         index = int(buried[0])
         label, above = self.label(index), f"{dynamic_range[index]:.0f}"
@@ -1188,6 +1226,59 @@ class _Record:
             f"No decay could be told from the background noise in the "
             f"{label}, whose maximum stands {above} dB above the level the "
             f"record ends at. {held}",
+            RoomAcousticsWarning,
+        )
+
+    def warn_recorded(self, read: NDArray[np.bool_], what: str) -> None:
+        """Why a response deconvolved from a recording read no decay time.
+
+        The broadband response is read only as far as the recording holds all
+        of its reference (ISO 18233:2006, B.2): where that leaves its decay
+        time unread, the part it reads not ending in its background, the
+        message says how long the recording runs after the reference. A part
+        that ends in its background holds the whole decay, and a decay time
+        it leaves unread is held back by what the record itself says
+        (:meth:`warn_no_decay`), which recording longer would not change.
+        Where the bands read none and the record could not be
+        judged as a whole (:class:`phonometry.room._decay.Reading`), the
+        message names that cause, which a recording that holds noise alone
+        has too.
+
+        :param read: Per band, whether a decay time was read: for the
+            broadband response, every one that was asked for.
+        :param what: What no band read, as the message names it.
+        """
+        if self.covered is None or np.any(read):
+            return
+        after = f"{self.after_reference / self.fs:.3f}"
+        if self.bank is None:
+            if self.covered >= self.x.size or self.judged:
+                return
+            warn_caller(
+                f"The recording runs {after} s after its reference ends, and "
+                "the broadband response is read only that far: past it the "
+                "deconvolution holds the response to a part of the reference "
+                "only. The recording has to run past the sweep until the "
+                "reverberation has decayed under the noise floor, and the gap "
+                "after a sweep holds the reverberation at the highest "
+                "frequencies, played last (ISO 18233:2006, B.2), so a decay "
+                "range it does not hold is not read. Octave and "
+                "one-third-octave bands are read further, each as far as the "
+                "recording holds what the reference played in it; record "
+                "longer after the reference for a broadband decay time.",
+                RoomAcousticsWarning,
+            )
+            return
+        if self.judged:
+            return
+        warn_caller(
+            f"No band reads a {what}, and the record is not judged as a whole: "
+            f"the recording runs {after} s after its reference ends, too short "
+            "for its broadband response to meet its background there "
+            "(ISO 18233:2006, B.2), and each band is read only as far as the "
+            "recording holds what the reference played in it. A recording "
+            "that holds noise alone reads so too; if it holds a response, "
+            "record longer after the reference.",
             RoomAcousticsWarning,
         )
 
@@ -1339,18 +1430,34 @@ def _record(
     index = given_onset(onset_time_s, fs, x)
     bank = None if limits is None else BandBank(fs, limits, fraction)
     onset = _decay.broadband_onset(x, fs, index=index)
-    offset = _decay.background_offset(x, fs, onset)
-    verdict = _decay.record_verdict(x, fs, onset, offset)
+    time_reversed = choice == "time_reversed"
+    covered = stops = None
+    after = 0
+    if isinstance(ir, ImpulseResponseResult) and ir.n_recorded_samples is not None:
+        found, lags = _decay.recorded_stops(
+            cast("NDArray[np.float64]", ir.reference),
+            ir.n_recorded_samples,
+            bank,
+            time_reversed=time_reversed,
+        )
+        after = max(found - 1, 0)
+        covered = _decay.read_lag(found, x, onset)
+        stops = tuple(max(lag, onset.index + 1) for lag in lags)
+    reading = _decay.recorded_reading(x, fs, onset, covered)
     return _Record(
         x=x,
         size=size,
         fs=fs,
         onset=onset,
-        offset=_decay.read_offset(x, fs, onset, verdict, offset),
-        verdict=verdict,
+        offset=reading.offset,
+        verdict=reading.verdict,
         bank=bank,
-        time_reversed=choice == "time_reversed",
+        time_reversed=time_reversed,
         onset_given=index is not None,
+        covered=covered,
+        stops=stops,
+        judged=reading.judged,
+        after_reference=after,
     )
 
 
@@ -1402,6 +1509,14 @@ def decay_curve(
         samples and then cancels: the curve is normalised to 0 dB at its
         start, so a factor on the record moves neither the levels nor the
         decay times read off them.
+        An :class:`~phonometry.room.ImpulseResponseResult` that carries its
+        reference, as :func:`phonometry.room.impulse_response` returns it, is
+        read band by band only as far as its recording holds what the
+        reference played in that band, and its broadband response only as far
+        as the recording runs after the reference (ISO 18233:2006, B.2 and
+        B.5); hand the result itself. An array, a slice or a file is read
+        whole: a cut at ``len(recorded) - len(reference) + 1`` is right only
+        where the silence after the sweep holds the whole decay.
     :param fs: Sample rate in Hz. Required for a bare array; a
         :class:`~phonometry.io.Signal` brings its own, and an explicit value
         that disagrees with it raises instead of silently winning.
@@ -1513,12 +1628,13 @@ def _early_energies(
     silence given after it, the late part is none: the early part is the
     whole energy of the band and D50 is 1. The sample at the limit is the
     first of the late part, and the record must hold it: where the curve
-    stops before it otherwise, or the record given ends before it, the late
-    part is unknown and both are NaN.
+    stops before it otherwise, or the record given or the part of it the
+    band is read to (:meth:`_Record.held`) ends before it, the late part is
+    unknown and both are NaN.
     """
     onset = record.onset
     stops = [onset.index + round(limit * record.fs) for limit in _EARLY_LIMITS_S]
-    reach = (record.size if whole else early.stop) - 1
+    reach = (record.held(index) if whole else early.stop) - 1
     kept = [stop for stop in stops if stop <= reach]
     if not kept:
         return [(math.nan, math.nan)] * len(stops)
@@ -1558,10 +1674,15 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
     :return: ``(edt, t20, t30, c50, c80, d50, ts, dynamic_range,
         truncation_level, bandwidth, early_decay_span, nonlinearity_t20,
         nonlinearity_t30, early_truncation_level, recorded, noise_used,
-        floor_noise)``.
+        floor_noise, unfitted)``.
         ``early_truncation_level`` is ``-inf`` where the early curve carries
         no extrapolated tail, as a band integrated whole never does: its C,
-        D and Ts are those of the record. ``recorded`` is 1 where they are
+        D and Ts are those of the record. A band read to a stop short of the
+        record (:meth:`_Record.stop`) with no line to continue past it has
+        no tail either, and its C, D and Ts lack all it holds after the
+        stop: ``unfitted`` is 1 there and 0 otherwise, and
+        ``early_truncation_level`` is how far it falls before the stop, its
+        dynamic range with a minus sign. ``recorded`` is 1 where they are
         those of the samples of a record that digital silence follows
         (:class:`phonometry.room._decay.BandDecay`), and 0 otherwise.
         ``noise_used`` is the noise power taken from each sample of the band.
@@ -1603,6 +1724,15 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
     (early_50, late_50), (early_80, late_80) = _early_energies(
         record, index, energies, whole=integration.whole or analysis.recorded
     )
+    early_level = -math.inf if integration.whole else early.truncation_level
+    unfitted = (
+        record.stop(index) is not None
+        and not integration.whole
+        and not math.isfinite(integration.decay_constant)
+        and math.isfinite(integration.dynamic_range)
+    )
+    if unfitted:
+        early_level = -integration.dynamic_range
     return (
         edt.decay_time,
         t20.decay_time,
@@ -1617,10 +1747,11 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         edt.stop_time,
         t20.nonlinearity,
         t30.nonlinearity,
-        -math.inf if integration.whole else early.truncation_level,
+        early_level,
         float(analysis.recorded),
         integration.noise_used,
         integration.floor_noise,
+        float(unfitted),
     )
 
 
@@ -1874,6 +2005,14 @@ def room_parameters(
         samples and then cancels: every parameter here is a decay time, a
         ratio of energies or a centre time, and none of them moves with a
         factor on the record.
+        An :class:`~phonometry.room.ImpulseResponseResult` that carries its
+        reference, as :func:`phonometry.room.impulse_response` returns it, is
+        read band by band only as far as its recording holds what the
+        reference played in that band, and its broadband response only as far
+        as the recording runs after the reference (ISO 18233:2006, B.2 and
+        B.5); hand the result itself. An array, a slice or a file is read
+        whole: a cut at ``len(recorded) - len(reference) + 1`` is right only
+        where the silence after the sweep holds the whole decay.
     :param fs: Sample rate in Hz. Required for a bare array; a
         :class:`~phonometry.io.Signal` brings its own, and an explicit value
         that disagrees with it raises instead of silently winning.
@@ -1924,7 +2063,15 @@ def room_parameters(
         when a band's own T20 or T30 range holds a steady sound that stops;
         when the record ends under the background its decay met, faded out
         or gated, with where every band is read to end (ISO 3382-1:2009,
-        4.2.2.3).
+        4.2.2.3); for a response deconvolved from a recording, when its
+        broadband response, read as far as the recording runs after the
+        reference, leaves T20 or T30 not valid without ending in its
+        background there; when no band reads a valid T20 or T30 and the
+        record could not be judged as a whole, with how long the recording
+        runs after the reference (ISO 18233:2006, B.2); and when a band read
+        as far as the recording holds it falls less than 30 dB there with no
+        line to continue past it, so that C, D and Ts leave out all it holds
+        after that point.
     :warns DeprecationWarning: when ``zero_phase`` is given.
     """
     with advisories_held():
@@ -1935,7 +2082,7 @@ def room_parameters(
         columns = [np.array(values[:, k]) for k in range(values.shape[1])]
         edt, t20, t30, c50, c80, d50, ts, dynamic_range = columns[:8]
         truncation_level, bandwidth, span, xi_t20, xi_t30 = columns[8:13]
-        early_level, recorded, noise_used, floor_noise = columns[13:]
+        early_level, recorded, noise_used, floor_noise, unfitted = columns[13:]
         with np.errstate(invalid="ignore"):
             curvature = 100.0 * (t30 / t20 - 1.0)
         result = RoomAcousticsResult(
@@ -1964,12 +2111,20 @@ def room_parameters(
         if thin.size:
             index = int(thin[0])
             cause = (
-                "the digital silence after the record, so C, D and Ts are "
-                "those of the samples it holds"
-                if recorded[index] > 0.0
-                else "its noise floor or the end of the record, so C, D and "
+                "its noise floor or the end of the record, so C, D and "
                 "Ts rest on an extrapolated tail"
             )
+            if recorded[index] > 0.0:
+                cause = (
+                    "the digital silence after the record, so C, D and Ts are "
+                    "those of the samples it holds"
+                )
+            elif unfitted[index] > 0.0:
+                cause = (
+                    "the end of what the recording holds of it, with no decay "
+                    "line to continue past there, so C, D and Ts leave out all "
+                    "it holds after that point"
+                )
             warn_caller(
                 f"The {record.label(index)} decays {-early_level[index]:.0f} dB "
                 f"before {cause}; ISO 3382-1:2009, A.2.1 asks "
@@ -1979,6 +2134,10 @@ def room_parameters(
             )
         record.warn_no_decay(truncation_level, dynamic_range, noise_used, floor_noise)
         record.warn_no_decay_held(thin.tolist())
+        read = result.t20_valid & result.t30_valid
+        if record.bank is not None:
+            read = result.t20_valid | result.t30_valid
+        record.warn_recorded(read, "valid T20 or T30")
     return result
 
 
@@ -2028,6 +2187,14 @@ def decay_time(
     :param ir: Measured impulse response (1D). Accepts a
         :class:`phonometry.io.Signal`, whose calibration is applied to the
         samples and then cancels.
+        An :class:`~phonometry.room.ImpulseResponseResult` that carries its
+        reference, as :func:`phonometry.room.impulse_response` returns it, is
+        read band by band only as far as its recording holds what the
+        reference played in that band, and its broadband response only as far
+        as the recording runs after the reference (ISO 18233:2006, B.2 and
+        B.5); hand the result itself. An array, a slice or a file is read
+        whole: a cut at ``len(recorded) - len(reference) + 1`` is right only
+        where the silence after the sweep holds the whole decay.
     :param fs: Sample rate in Hz. Required for a bare array; a
         :class:`~phonometry.io.Signal` brings its own, and an explicit value
         that disagrees with it raises instead of silently winning.
@@ -2076,7 +2243,9 @@ def decay_time(
         response holds no decay to read, with the cause, or a band's own
         range, or the T20 and T30 ranges, holds a steady sound that stops,
         as :func:`room_parameters` reads them; when the record ends under the
-        background its decay met, with where every band is read to end.
+        background its decay met, with where every band is read to end; for a
+        response deconvolved from a recording, when its broadband decay time
+        or every band's is not read, as :func:`room_parameters` warns.
     """
     upper, lower = _evaluation_range(evaluation_range)
     if integration_limit is not None:
@@ -2153,6 +2322,7 @@ def decay_time(
         if not early:
             record.warn_unresolved("The decay time", times, bandwidth, (upper, lower))
         record.warn_no_decay_held()
+        record.warn_recorded(np.isfinite(times), "decay time")
     return result
 
 

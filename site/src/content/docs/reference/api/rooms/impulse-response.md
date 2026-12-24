@@ -213,7 +213,7 @@ causal part (B.5).
 | `length` | Number of samples of the causal IR to return. Defaults to `len(recorded)`. Ignored when `return_full` is True. |
 | `return_full` | If True, return the full deconvolution sequence (causal IR at index 0, negative-time distortion products in the tail) instead of the trimmed causal IR. Default False. |
 
-**Returns:** An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) wrapping the recovered impulse response. It behaves like the raw IR array (`np.asarray(result)`, indexing, `.size`) for every downstream consumer and adds [`ImpulseResponseResult.plot`](/reference/api/rooms/impulse-response/#impulseresponseresultplot).
+**Returns:** An [`ImpulseResponseResult`](/reference/api/rooms/impulse-response/#impulseresponseresult) wrapping the recovered impulse response, with the reference and the length of the recording unless `return_full` is True. Hand the result itself to the room functions: they read each band of it only as far as the recording holds what the reference played in that band (ISO 18233:2006, B.2 and B.5). `np.asarray(result)`, `result.ir`, a slice or a file carry the samples alone, and are read whole: a cut at `len(recorded) - len(reference) + 1` is right only where the silence after the sweep holds the whole decay.
 
 **Raises**
 
@@ -229,6 +229,9 @@ ImpulseResponseResult(
     ir: NumericArrayLike,
     fs: float | None,
     method: Literal['spectral', 'farina', 'mls', 'golay'],
+    *,
+    reference: NumericArrayLike | None = None,
+    n_recorded_samples: int | None = None,
 )
 ```
 
@@ -240,12 +243,21 @@ Hz (or `None` when unknown, e.g. an MLS recovery called without one) and
 `method` records how the IR was obtained (`"spectral"`, `"farina"`
 or `"mls"`).
 
-The object is a drop-in replacement for the raw array it used to be: it
-implements `__array__`, so `np.asarray(result)` yields the IR and
-the result can be passed straight to array consumers such as
-[`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters),
-[`phonometry.room.decay_curve`](/reference/api/rooms/acoustics/#decay_curve) and
-[`phonometry.speech.sti_from_impulse_response`](/reference/api/speech/sti/#sti_from_impulse_response). Indexing,
+A sweep deconvolved by [`impulse_response`](/reference/api/rooms/impulse-response/#impulse_response) also carries its
+`reference` and the length of the recording, `n_recorded_samples`:
+hand the result itself to [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters),
+[`phonometry.room.decay_curve`](/reference/api/rooms/acoustics/#decay_curve), [`phonometry.room.decay_time`](/reference/api/rooms/acoustics/#decay_time)
+and the measures of ISO 3382-1:2009, Annex A, which read each band of it
+only as far as the recording still holds what the reference played in
+that band. Past the lag `len(recorded) - len(reference) + 1` a linear
+deconvolution (ISO 18233:2006, B.5) returns the response to a part of
+the sweep only, which fades, band after band, into a tail that reads as
+a long decay. `np.asarray(result)`, `result.ir`, a slice of it or a
+file written from it carry the samples alone, and are read whole.
+
+The object implements `__array__`, so `np.asarray(result)`
+yields the IR, and any array consumer, such as
+[`phonometry.speech.sti_from_impulse_response`](/reference/api/speech/sti/#sti_from_impulse_response), takes it. Indexing,
 `len(result)` and the `size`/`ndim`/`shape`/`dtype` attributes
 forward to `ir`.
 
@@ -254,6 +266,8 @@ forward to `ir`.
 | Name | Description |
 | :--- | :--- |
 | `method` | One of `"spectral"`, `"farina"`, `"mls"` or `"golay"`. |
+| `reference` | The excitation the response was deconvolved with, held as a read-only `float64` array; `None` for a periodic excitation, a full deconvolution sequence and a record built by hand without it. |
+| `n_recorded_samples` | Samples of the recording it was deconvolved from; `None` exactly where `reference` is. |
 
 ### ImpulseResponseResult.dtype
 

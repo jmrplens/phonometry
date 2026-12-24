@@ -63,7 +63,7 @@ decay curves; that step belongs to downstream room-acoustics modules.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, overload
 
@@ -173,26 +173,48 @@ class ImpulseResponseResult(OwnsArrays):
     ``method`` records how the IR was obtained (``"spectral"``, ``"farina"``
     or ``"mls"``).
 
-    The object is a drop-in replacement for the raw array it used to be: it
-    implements :meth:`__array__`, so ``np.asarray(result)`` yields the IR and
-    the result can be passed straight to array consumers such as
-    :func:`phonometry.room.room_parameters`,
-    :func:`phonometry.room.decay_curve` and
-    :func:`phonometry.speech.sti_from_impulse_response`. Indexing,
+    A sweep deconvolved by :func:`impulse_response` also carries its
+    ``reference`` and the length of the recording, ``n_recorded_samples``:
+    hand the result itself to :func:`phonometry.room.room_parameters`,
+    :func:`phonometry.room.decay_curve`, :func:`phonometry.room.decay_time`
+    and the measures of ISO 3382-1:2009, Annex A, which read each band of it
+    only as far as the recording still holds what the reference played in
+    that band. Past the lag ``len(recorded) - len(reference) + 1`` a linear
+    deconvolution (ISO 18233:2006, B.5) returns the response to a part of
+    the sweep only, which fades, band after band, into a tail that reads as
+    a long decay. ``np.asarray(result)``, ``result.ir``, a slice of it or a
+    file written from it carry the samples alone, and are read whole.
+
+    The object implements :meth:`__array__`, so ``np.asarray(result)``
+    yields the IR, and any array consumer, such as
+    :func:`phonometry.speech.sti_from_impulse_response`, takes it. Indexing,
     ``len(result)`` and the ``size``/``ndim``/``shape``/``dtype`` attributes
     forward to ``ir``.
 
     :ivar method: One of ``"spectral"``, ``"farina"``, ``"mls"`` or ``"golay"``.
+    :ivar reference: The excitation the response was deconvolved with, held
+        as a read-only ``float64`` array; ``None`` for a periodic excitation,
+        a full deconvolution sequence and a record built by hand without it.
+    :ivar n_recorded_samples: Samples of the recording it was deconvolved
+        from; ``None`` exactly where ``reference`` is.
     """
 
     ir: NDArray[np.float64]
     fs: float | None
     method: ExcitationMethod
+    reference: NDArray[np.float64] | None = field(default=None, kw_only=True)
+    n_recorded_samples: int | None = field(default=None, kw_only=True)
 
     if TYPE_CHECKING:
 
         def __init__(
-            self, ir: NumericArrayLike, fs: float | None, method: ExcitationMethod
+            self,
+            ir: NumericArrayLike,
+            fs: float | None,
+            method: ExcitationMethod,
+            *,
+            reference: NumericArrayLike | None = None,
+            n_recorded_samples: int | None = None,
         ) -> None: ...
 
     def __post_init__(self) -> None:
@@ -200,12 +222,39 @@ class ImpulseResponseResult(OwnsArrays):
 
         Whatever sequence it was given as: a list kept as given would answer
         ``len``, indexing and ``np.asarray`` as the list does, and leave the
-        frozen record open to an ``append``.
+        frozen record open to an ``append``. The reference is held the same
+        way.
 
-        :raises TypeError: if ``ir`` holds a text or a value that is not a real number.
+        :raises TypeError: if ``ir`` or ``reference`` holds a text or a value
+            that is not a real number, or ``n_recorded_samples`` is not a
+            whole number.
+        :raises ValueError: if only one of ``reference`` and
+            ``n_recorded_samples`` is given, the reference is not a
+            non-empty 1-D array of finite samples, or the count is under 1.
         """
         ir = real_array(self.ir, "ir")
         object.__setattr__(self, "ir", read_only(ir))
+        if (self.reference is None) != (self.n_recorded_samples is None):
+            msg = (
+                "'reference' and 'n_recorded_samples' go together: the "
+                "recording is read as far as it holds the reference, which "
+                "needs both, or neither for a response read whole."
+            )
+            raise ValueError(msg)
+        if self.reference is not None:
+            reference = real_array(self.reference, "reference")
+            if reference.ndim != 1 or reference.size == 0:
+                msg = (
+                    "'reference' must be the excitation as a non-empty 1-D "
+                    f"array; got shape {reference.shape}."
+                )
+                raise ValueError(msg)
+            if not np.all(np.isfinite(reference)):
+                msg = "'reference' must contain only finite samples."
+                raise ValueError(msg)
+            object.__setattr__(self, "reference", read_only(reference))
+            count = require_count(self.n_recorded_samples, "n_recorded_samples")
+            object.__setattr__(self, "n_recorded_samples", count)
 
     def __array__(
         self, dtype: DTypeLike | None = None, *, copy: bool | None = None
@@ -727,9 +776,14 @@ def impulse_response(
         (causal IR at index 0, negative-time distortion products in the
         tail) instead of the trimmed causal IR. Default False.
     :return: An :class:`ImpulseResponseResult` wrapping the recovered impulse
-        response. It behaves like the raw IR array (``np.asarray(result)``,
-        indexing, ``.size``) for every downstream consumer and adds
-        :meth:`ImpulseResponseResult.plot`.
+        response, with the reference and the length of the recording unless
+        ``return_full`` is True. Hand the result itself to the room
+        functions: they read each band of it only as far as the recording
+        holds what the reference played in that band (ISO 18233:2006, B.2
+        and B.5). ``np.asarray(result)``, ``result.ir``, a slice or a file
+        carry the samples alone, and are read whole: a cut at
+        ``len(recorded) - len(reference) + 1`` is right only where the
+        silence after the sweep holds the whole decay.
     :raises TypeError: if ``method`` is not a text, or ``regularization`` or
         ``edge_fraction`` is not a single number.
     :raises ValueError: if ``edge_fraction`` is not in [0, 1), if a record
@@ -775,8 +829,15 @@ def impulse_response(
         msg = f"unknown method {method!r}"
         raise ValueError(msg)
 
-    ir = full if return_full else full[:out_len]
-    return ImpulseResponseResult(ir=np.asarray(ir), fs=fs, method=method)
+    if return_full:
+        return ImpulseResponseResult(ir=np.asarray(full), fs=fs, method=method)
+    return ImpulseResponseResult(
+        ir=np.asarray(full[:out_len]),
+        fs=fs,
+        method=method,
+        reference=ref,
+        n_recorded_samples=rec.size,
+    )
 
 
 def mls_signal(order: int | np.integer[Any]) -> NDArray[np.float64]:

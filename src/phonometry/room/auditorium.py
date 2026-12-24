@@ -50,7 +50,7 @@ hall, and this module does not make them follow the weather.
 from __future__ import annotations
 
 import math
-from dataclasses import KW_ONLY, dataclass
+from dataclasses import KW_ONLY, dataclass, field
 from types import MappingProxyType
 from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast, overload
 
@@ -70,6 +70,7 @@ from .._internal.validation import (
 from .._internal.warnings import PhonometryWarning, advisories_held, warn_caller
 from ..metrology import REFERENCE_VALUES
 from . import _decay
+from ._impulse_response import ImpulseResponseResult
 from ._shared import BandBank, given_onset, validate_ir
 
 if TYPE_CHECKING:
@@ -228,6 +229,15 @@ class _Response:
         ``onset`` (:func:`phonometry.room._decay.record_verdict`), so that
         its bands are integrated as :func:`phonometry.room.room_parameters`
         integrates them.
+    :ivar covered: Samples of ``live`` read as a whole: all of them, or, for
+        a response deconvolved from a recording, those up to the lag at which
+        the recording still holds all of its reference
+        (:class:`phonometry.room._decay.Reading`).
+    :ivar source: For a response deconvolved from a recording
+        (:class:`phonometry.room.ImpulseResponseResult` with its reference),
+        the reference and the samples of the recording, which say how far
+        each band of it is read (:func:`phonometry.room._decay.recorded_stops`);
+        ``None`` for a response read whole.
     """
 
     x: NDArray[np.float64]
@@ -236,6 +246,46 @@ class _Response:
     offset: float
     centred: NDArray[np.float64]
     verdict: _decay.Verdict
+    covered: int
+    source: tuple[NDArray[np.float64], int] | None = None
+    _stops: dict[int | None, tuple[BandBank | None, tuple[int, ...]]] = field(
+        default_factory=dict, compare=False, repr=False
+    )
+
+    @property
+    def part(self) -> NDArray[np.float64]:
+        """The live samples read as a whole (``covered``)."""
+        return self.live[: self.covered]
+
+    def stop(self, bank: BandBank | None, index: int) -> int | None:
+        """One past the last sample a band is read to; ``None`` for the whole record.
+
+        Where the recording stops holding the band (:meth:`recorded_to`)
+        before the last sample that is not zero.
+        """
+        lag = self.recorded_to(bank, index)
+        return None if lag is None or lag >= self.live.size else lag
+
+    def recorded_to(self, bank: BandBank | None, index: int) -> int | None:
+        """The lag up to which the record holds a band; ``None`` for all of it.
+
+        For a response deconvolved from a recording, the lag up to which the
+        recording holds what the reference played in the band
+        (:func:`phonometry.room._decay.recorded_stops`), filtered with the
+        time-reversal technique as the bands are. It can lie in the digital
+        silence after the last sample that is not zero, which is then no
+        silence of the room past that lag.
+        """
+        if self.source is None:
+            return None
+        key = None if bank is None else id(bank)
+        if key not in self._stops:
+            reference, n_recorded = self.source
+            _, lags = _decay.recorded_stops(
+                reference, n_recorded, bank, time_reversed=True
+            )
+            self._stops[key] = (bank, lags)
+        return max(self._stops[key][1][index], self.onset.index + 1)
 
     def sample(self, seconds: float, fs: float) -> int:
         """Sample of the record that lies ``seconds`` after the direct sound."""
@@ -262,9 +312,9 @@ class _Response:
         record holds digital silence between its last arrivals: there is no
         background noise in it to estimate, and no decay a line could
         follow. What a band filter shows there is its own ringing around
-        each arrival.
+        each arrival. Asked of the part read as a whole (``covered``).
         """
-        return _decay.ends_in_arrivals(self.live, self.onset)
+        return _decay.ends_in_arrivals(self.part, self.onset)
 
 
 def _with_onset(response: _Response, onset: _decay.Onset, fs: float) -> _Response:
@@ -281,7 +331,7 @@ def _with_onset(response: _Response, onset: _decay.Onset, fs: float) -> _Respons
     it is 0.00001, and IACC 0.71 where it is 5e-7. Its verdict is read
     again from the new start.
     """
-    return _timed(response.x, response.live, onset, fs)
+    return _timed(response.x, response.live, onset, fs, response.source)
 
 
 def _timed(
@@ -289,24 +339,31 @@ def _timed(
     live: NDArray[np.float64],
     onset: _decay.Onset,
     fs: float,
+    source: tuple[NDArray[np.float64], int] | None = None,
 ) -> _Response:
     """A record timed from a direct sound, with the offset it ends in.
 
     A record that ends under the background its decay met takes the offset
     of the record read to that end (:func:`phonometry.room._decay.read_offset`).
+    A response deconvolved from a recording (``source``) is read as a whole
+    as far as the recording holds all of its reference
+    (:func:`phonometry.room._decay.recorded_reading`).
     """
-    offset = _decay.background_offset(live, fs, onset)
-    verdict = _decay.record_verdict(live, fs, onset, offset)
-    offset = _decay.read_offset(live, fs, onset, verdict, offset)
+    covered = None
+    if source is not None:
+        covered, _ = _decay.recorded_stops(*source, None, time_reversed=True)
+    reading = _decay.recorded_reading(live, fs, onset, covered)
     centred = x.copy()
-    centred[: live.size] -= offset
+    centred[: live.size] -= reading.offset
     return _Response(
         x=x,
         live=live,
         onset=onset,
-        offset=offset,
+        offset=reading.offset,
         centred=centred,
-        verdict=verdict,
+        verdict=reading.verdict,
+        covered=reading.covered,
+        source=source,
     )
 
 
@@ -322,7 +379,12 @@ def _response(
     x = validate_ir(ir, fs)
     live = x[: _decay.live_length(x)]
     index = given_onset(onset_time_s, fs, live)
-    return _timed(x, live, _decay.broadband_onset(live, fs, index=index), fs)
+    source = None
+    if isinstance(ir, ImpulseResponseResult) and ir.n_recorded_samples is not None:
+        reference = cast("NDArray[np.float64]", ir.reference)
+        source = (reference, ir.n_recorded_samples)
+    onset = _decay.broadband_onset(live, fs, index=index)
+    return _timed(x, live, onset, fs, source)
 
 
 def _bands(
@@ -397,6 +459,55 @@ def _refuse_short(response: _Response, fs: float, stop: float) -> None:
         raise ValueError(msg)
 
 
+def _unrecorded(
+    responses: tuple[_Response, ...], bank: BandBank | None, index: int, closes: int
+) -> bool:
+    """Whether a closed window runs past where a band of a record is read to.
+
+    A band of a response deconvolved from a recording is read only as far as
+    the recording holds what the reference played in it
+    (:meth:`_Response.recorded_to`); a measure that reads two records reads
+    the band to the earlier of the two, and a record read whole has none.
+
+    :param responses: The records the window is cut from.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param index: Which band.
+    :param closes: One past the last sample of the window.
+    """
+    lags = [response.recorded_to(bank, index) for response in responses]
+    return any(lag is not None and closes > lag for lag in lags)
+
+
+def _warn_unrecorded(
+    names: str, bank: BandBank | None, bands: list[int], seconds: float
+) -> None:
+    """Warn that a closed window was not read in some bands (NaN there).
+
+    :param names: The records, as the caller named them.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param bands: The bands not read.
+    :param seconds: Where the window closes, from the direct sound.
+    """
+    if not bands:
+        return
+    if bank is None:
+        where = "the broadband response"
+    else:
+        labels = ", ".join(f"{bank.labels[index]} Hz" for index in bands)
+        where = f"the {labels} band{'s' if len(bands) > 1 else ''}"
+    warn_caller(
+        f"{names} was deconvolved from a recording that stops holding what its "
+        f"reference played in {where} before the window that closes "
+        f"{seconds:g} s after the direct sound: past that lag a linear "
+        "deconvolution holds the response to a part of the reference only "
+        "(ISO 18233:2006, B.2 and B.5). The window is not read there (NaN); "
+        "record longer after the reference.",
+        AuditoriumWarning,
+    )
+
+
 def _crossing(response: _Response, integration: _decay.Integration) -> int:
     """Sample of the record at which a band meets its background noise."""
     return max(integration.stop - integration.record_start, response.onset.start)
@@ -405,7 +516,12 @@ def _crossing(response: _Response, integration: _decay.Integration) -> int:
 def _band_decay(
     response: _Response, fs: float, bank: BandBank | None, index: int
 ) -> _decay.BandDecay:
-    """Decay analysis of one band of a response, its backward integral alone."""
+    """Decay analysis of one band of a response, its backward integral alone.
+
+    A band of a response deconvolved from a recording is read as far as the
+    recording holds what the reference played in it (:meth:`_Response.stop`).
+    """
+    stop = response.stop(bank, index)
     return _decay.analyse_band(
         response.live,
         fs,
@@ -414,8 +530,9 @@ def _band_decay(
         index,
         early=False,
         offset=response.offset,
-        complete=response.complete,
+        complete=response.complete and stop is None,
         verdict=response.verdict,
+        stop=stop,
     )
 
 
@@ -519,7 +636,10 @@ def _open_integral(
 
     In a record that ends under the background its decay met, faded out or
     gated, each of these ends where the band is read to end, before that fall
-    (:attr:`phonometry.room._decay.BandDecay.ends`).
+    (:attr:`phonometry.room._decay.BandDecay.ends`), and so does each band of
+    a response deconvolved from a recording, where the recording stops
+    holding what the reference played in it (:meth:`_Response.stop`). Its
+    increments are those of the whole record, read up to there.
 
     :param response: The response, timed from the direct sound the integral
         counts from.
@@ -532,6 +652,7 @@ def _open_integral(
     onset = response.onset
     kernel = None if bank is None else _decay.band_kernel(bank, index)
     increments = _decay.early_increments(response.centred[: response.live.size], kernel)
+    increments = increments[: response.stop(bank, index)]
     analysis = None
     if not response.ends_in_arrivals:
         analysis = _band_decay(response, fs, bank, index)
@@ -558,7 +679,7 @@ def _open_integral(
     if (
         no_line
         and integration.noise > 0.0
-        and _decay.ends_in_its_background(response.live, fs, onset)
+        and _decay.ends_in_its_background(response.part, fs, onset)
     ):
         held = increments[onset.start :] - integration.noise
         energy = np.asarray(np.cumsum(held[::-1])[::-1] / fs, dtype=np.float64)
@@ -841,6 +962,10 @@ def sound_pressure_exposure_level(
         :class:`phonometry.io.Signal` brings its calibration, which is
         applied; a bare array is read as pascals, so its exposure level is
         only referenced to 20 uPa if the samples already are.
+        An :class:`~phonometry.room.ImpulseResponseResult` that carries its
+        reference is read band by band only as far as its recording holds what
+        the reference played in that band (ISO 18233:2006, B.2 and B.5); an
+        array is read whole.
     :param fs: Sample rate in Hz. Required for a bare array; a
         :class:`~phonometry.io.Signal` brings its own, and an explicit value
         that disagrees with it raises instead of silently winning.
@@ -1250,6 +1375,10 @@ def sound_strength(
     (:func:`early_lateral_energy_fraction` gives every convention).
 
     :param ir: Impulse response measured in the room under test (1D).
+        An :class:`~phonometry.room.ImpulseResponseResult` that carries its
+        reference is read band by band only as far as its recording holds what
+        the reference played in that band (ISO 18233:2006, B.2 and B.5); an
+        array is read whole.
     :param reference_ir: Impulse response of the same source at 10 m in a
         free field (1D). Mutually exclusive with ``reference_level``.
     :param fs: Sample rate in Hz. Required for bare arrays; a
@@ -1546,7 +1675,10 @@ def early_lateral_energy_fraction(
     :param lateral_ir: Impulse response measured at the same point with a
         figure-of-eight microphone whose null points at the source (1D). It
         shares the time axis of ``ir``: the two are channels of one recording,
-        or a second pass aligned to the first before it is passed.
+        or a second pass aligned to the first before it is passed. Either
+        may be an :class:`~phonometry.room.ImpulseResponseResult` that carries
+        its reference, read band by band only as far as its recording holds
+        what the reference played in that band (ISO 18233:2006, B.2 and B.5).
     :param fs: Sample rate in Hz. Required for bare arrays; a
         :class:`~phonometry.io.Signal` brings its own.
     :param weighting: ``"squared"`` for :math:`J_\mathrm{LF}`,
@@ -1577,7 +1709,10 @@ def early_lateral_energy_fraction(
         from, cannot be told from the background; with the squared weighting,
         when ``ir`` or ``lateral_ir`` ends under the background its decay met,
         faded out or gated, so that its noise is read where it is read to end
-        (ISO 3382-1:2009, 4.2.2.3).
+        (ISO 3382-1:2009, 4.2.2.3); when the 80 ms window runs past the lag
+        up to which the recording either response was deconvolved from holds
+        what its reference played in a band, which leaves that band unread
+        (NaN) (ISO 18233:2006, B.2).
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -1611,7 +1746,12 @@ def early_lateral_energy_fraction(
             windows = windows[:2]
 
         fractions = np.empty(_n_bands(bank), dtype=np.float64)
+        unread = []
         for index in range(fractions.size):
+            if _unrecorded((omni, lateral), bank, index, max(last, closes)):
+                fractions[index] = math.nan
+                unread.append(index)
+                continue
             filtered = _filtered(windows, bank, index)
             total = _energy(filtered[0], fs)
             if _decay.holds_no_energy(total):
@@ -1634,6 +1774,7 @@ def early_lateral_energy_fraction(
             )
 
         _warn_onset(omni, "ir")
+        _warn_unrecorded("'ir' or 'lateral_ir'", bank, unread, EARLY_ENERGY_LIMIT_S)
         if weighting == "squared":
             _warn_edited_end(omni, "ir")
             _warn_edited_end(lateral, "lateral_ir")
@@ -1759,6 +1900,10 @@ def late_lateral_sound_level(
         at the measurement point (1D), for its direct sound.
     :param lateral_ir: Impulse response measured at the same point with a
         figure-of-eight microphone whose null points at the source (1D).
+        An :class:`~phonometry.room.ImpulseResponseResult` that carries its
+        reference is read band by band only as far as its recording holds what
+        the reference played in that band (ISO 18233:2006, B.2 and B.5); an
+        array is read whole.
     :param reference_ir: Impulse response of the same source at 10 m in a
         free field (1D). Mutually exclusive with ``reference_level``.
     :param fs: Sample rate in Hz. Required for bare arrays; a
@@ -2015,7 +2160,10 @@ def interaural_cross_correlation(
 
     :param left: Impulse response at the entrance to the left ear canal (1D).
     :param right: Impulse response at the entrance to the right ear canal
-        (1D), of the same length.
+        (1D), of the same length. Either ear may be an
+        :class:`~phonometry.room.ImpulseResponseResult` that carries its
+        reference, read band by band only as far as its recording holds what
+        the reference played in that band (ISO 18233:2006, B.2 and B.5).
     :param fs: Sample rate in Hz. Required for bare arrays; a
         :class:`~phonometry.io.Signal` brings its own.
     :param window: ``(t_1, t_2)`` in seconds from the direct sound, with
@@ -2044,7 +2192,10 @@ def interaural_cross_correlation(
         from cannot be told from the background; when the window runs to the
         end and either ear ends under the background its decay met, faded out
         or gated, so that every band is correlated up to where it is read to
-        end (ISO 3382-1:2009, 4.2.2.3).
+        end (ISO 3382-1:2009, 4.2.2.3); when a window that closes runs past
+        the lag up to which the recording either ear was deconvolved from
+        holds what its reference played in a band, which leaves that band
+        unread (NaN) (ISO 18233:2006, B.2).
     """
     fs = resolve_fs(left, fs, name="left")
     left_ear = _response(left, fs, onset_time_s)
@@ -2083,8 +2234,13 @@ def interaural_cross_correlation(
     lags = np.arange(-reach, reach + 1, dtype=np.int64)
 
     curves = np.empty((_n_bands(bank), lags.size), dtype=np.float64)
+    unread = []
     for index in range(curves.shape[0]):
         closes = last
+        if stop is not None and _unrecorded((left_ear, right_ear), bank, index, last):
+            curves[index] = np.nan
+            unread.append(index)
+            continue
         if stop is None:
             closes = min(
                 last,
@@ -2099,6 +2255,8 @@ def interaural_cross_correlation(
     coefficient = np.abs(curves[np.arange(curves.shape[0]), peak])
     # After every refusal: the advisory is for a result that stands.
     _warn_onset(left_ear, first_ear)
+    if stop is not None:
+        _warn_unrecorded("'left' or 'right'", bank, unread, stop)
     if stop is None:
         _warn_edited_end(left_ear, "left")
         _warn_edited_end(right_ear, "right")
@@ -2155,10 +2313,12 @@ def _noise_crossing(
     noise taken off or not, as one of a record that holds no single decay;
     the size of the record is returned, or where the band is read to end in
     a record that ends under the background its decay met, faded out or gated
-    (:attr:`phonometry.room._decay.BandDecay.ends`).
+    (:attr:`phonometry.room._decay.BandDecay.ends`), or in a response
+    deconvolved from a recording (:meth:`_Response.stop`).
     """
     if response.ends_in_arrivals:
-        return response.x.size
+        stop = response.stop(bank, index)
+        return response.x.size if stop is None else stop
     analysis = _band_decay(response, fs, bank, index)
     integration = analysis.integration
     if (
@@ -2371,6 +2531,10 @@ def stage_support(
 
     :param ir: Impulse response measured on the platform (1D), 1.0 m from
         the acoustic centre of an omnidirectional source.
+        An :class:`~phonometry.room.ImpulseResponseResult` that carries its
+        reference is read band by band only as far as its recording holds what
+        the reference played in that band (ISO 18233:2006, B.2 and B.5); an
+        array is read whole.
     :param fs: Sample rate in Hz. Required for a bare array; a
         :class:`~phonometry.io.Signal` brings its own.
     :param limits: ``(f_min, f_max)`` band-centre limits in Hz; default the
@@ -2393,7 +2557,10 @@ def stage_support(
         are counted from, cannot be told from the background; when the
         response ends under the background its decay met, faded out or gated,
         so that its noise is read where it is read to end
-        (ISO 3382-1:2009, 4.2.2.3).
+        (ISO 3382-1:2009, 4.2.2.3); when the 100 ms or the 1 s window runs
+        past the lag up to which the recording the response was deconvolved
+        from holds what its reference played in a band, which leaves that
+        support unread (NaN) there (ISO 18233:2006, B.2).
     """
     # Every advisory waits for the result: a refusal reached after one is
     # still what the caller meets under -W error.
@@ -2426,6 +2593,10 @@ def stage_support(
         ]
         early = np.empty(_n_bands(bank), dtype=np.float64)
         late = np.empty(_n_bands(bank), dtype=np.float64)
+        unread: dict[float, list[int]] = {
+            LATE_SUPPORT_WINDOW_S[1]: [],
+            EARLY_SUPPORT_WINDOW_S[1]: [],
+        }
         for index in range(early.size):
             filtered = _filtered(windows, bank, index)
             direct = _energy(filtered[0], fs)
@@ -2439,8 +2610,17 @@ def stage_support(
             early[index], late[index] = (
                 _support(energy, energies[0], noise) for energy in energies[1:]
             )
+            for support, seconds in (
+                (early, EARLY_SUPPORT_WINDOW_S[1]),
+                (late, LATE_SUPPORT_WINDOW_S[1]),
+            ):
+                if _unrecorded((response,), bank, index, response.sample(seconds, fs)):
+                    support[index] = math.nan
+                    unread[seconds].append(index)
 
         _warn_onset(response, "ir")
+        for seconds, bands in unread.items():
+            _warn_unrecorded("'ir'", bank, bands, seconds)
         _warn_edited_end(response, "ir")
         return StageSupportResult(
             frequencies=_frequencies(bank), early=early, late=late

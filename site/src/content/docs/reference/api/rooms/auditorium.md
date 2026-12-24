@@ -1267,21 +1267,24 @@ nothing is added: the level is then right in the mean, and one record
 scatters about it with a standard deviation of up to 2 dB and by up to
 4 dB, where integrated whole it grew with the length of the record. A band left with no energy is NaN.
 
-A band is asked first whether what it ends at is its background, and in
-two cases keeps what that would take from it. In a record that sounds
-again after its decay, a band shown to end over its background, read
-before the direct sound or before the later sound, is read up to where
-the record sounds again, as 5.3.3 reads a band up to its t1, and the
-later sound is left out. In a record of one decay, a band shown to end
-over what it holds before the direct sound, and to decay all the way to
-that end, ends in a sound of its own, and nothing is taken from it or
-added. One that holds no more than that level, or keeps it, goes flat at
-it or comes up to it, ends in a background louder than the one before
-the direct sound, and has it taken out. Shown to end over its background
-means over twice it, with 99 % confidence on the scatter of two mean
-powers read over stretches of those lengths. A record with nothing before
-its direct sound cannot be asked for the second, nor can the broadband
-response for either.
+A band is asked first whether what it ends at is its background, and in two
+cases keeps what that would take from it. In a record that sounds again
+after its decay, a band shown to end over its background, read before the
+direct sound or before the later sound, is read up to where the record
+sounds again, as 5.3.3 reads a band up to its t1, and the later sound is
+left out. A band that ends over the background before the direct sound but
+not over the one before the later sound, and shows no decay over it, is not
+shortened: that background is louder after the direct sound than before it,
+and the level is taken from every sample up to its end. In a record of one
+decay, a band shown to end over what it holds before the direct sound, and
+to decay all the way to that end, ends in a sound of its own, and nothing
+is taken from it or added. One that holds no more than that level, or keeps
+it, goes flat at it or comes up to it, ends in a background louder than the
+one before the direct sound, and has it taken out. Shown to end over its
+background means over twice it, with 99 % confidence on the scatter of two
+mean powers read over stretches of those lengths. A record with nothing
+before its direct sound cannot be asked for the second, nor can the
+broadband response for either.
 
 A.2.1 asks the upper limit to lie at or beyond the point where the decay
 curve has fallen 30 dB. Whether a room response reaches it is visible in

@@ -6011,14 +6011,20 @@ def _has_gone_flat(
     :param end: The power the band ends at.
     :return: Whether it has; ``False`` where a stretch holds no power.
     """
-    if not min(first, second, third) > 0.0:
+    largest = max(first, second, third)
+    if min(first, second, third) <= 0.0 or not math.isfinite(largest):
         return False
+    # As shares of the largest: the products of three powers as small as a
+    # record can hold would underflow.
+    first, second, third = first / largest, second / largest, third / largest
     bend = math.log(first * third / second**2)
     scatter = math.sqrt(6.0 * float(special.polygamma(1, 0.5 * dof)))
-    if not settled(bend / scatter) > float(special.ndtri(_GONE_FLAT_CONFIDENCE)):
+    if settled(bend / scatter) <= float(special.ndtri(_GONE_FLAT_CONFIDENCE)):
         return False
     steady = (first * third - second**2) / (first - 2.0 * second + third)
-    return bool(settled_ratio(_OWN_SOUND_OVER_BACKGROUND * steady, end) >= 1.0)
+    return bool(
+        settled_ratio(_OWN_SOUND_OVER_BACKGROUND * steady, end / largest) >= 1.0
+    )
 
 
 def decays_to_its_end(
@@ -6102,7 +6108,7 @@ def stands_over_its_background(
     :param analysis: The analysis of the band (:func:`analyse_band`).
     :raises TypeError: if *x* is not an array of ``float64``.
     """
-    if bank is None or not analysis.integration.noise > 0.0:
+    if bank is None or analysis.integration.noise <= 0.0:
         return False
     record = _BandRecord(x, x - offset, fs, onset, bank, index)
     stretch = _background_stretch(record)

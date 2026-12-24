@@ -1405,10 +1405,12 @@ class TestShownOver:
         noise[ahead:] *= 1e-3
         noise[ahead] = 1.0
         live, onset, bank, analysis = self.analysed(noise, band_hz)
-        shown = _decay.stands_over_its_background(
-            live, FS, onset, bank, 0, offset=0.0, analysis=analysis
-        )
-        assert [shown] == expected
+        shown = [
+            _decay.stands_over_its_background(
+                live, FS, onset, bank, 0, offset=0.0, analysis=analysis
+            )
+        ]
+        assert shown == expected
 
     @pytest.mark.parametrize(
         ("shape", "expected"),
@@ -1446,10 +1448,12 @@ class TestShownOver:
         power[onset.start :] = shape(np.linspace(0.0, 1.0, live.size - onset.start))
         end = float(np.mean(power[-power[onset.start :].size // 10 :]))
         integration = replace(analysis.integration, noise=end)
-        decays = _decay.decays_to_its_end(
-            power, FS, onset, replace(analysis, integration=integration)
-        )
-        assert [decays] == expected
+        decays = [
+            _decay.decays_to_its_end(
+                power, FS, onset, replace(analysis, integration=integration)
+            )
+        ]
+        assert decays == expected
 
     def test_a_record_too_short_for_its_tenths_decays_to_nothing(self) -> None:
         x = np.random.default_rng(10).standard_normal(3 * FS) * 1e-3
@@ -1463,6 +1467,8 @@ class TestShownOver:
         [
             # 100, 10 and 1 over a steady 2: the band ends at 3, not twice it.
             pytest.param((102.0, 12.0, 3.0), 100.0, [True], id="at its floor"),
+            # The same shares, whose products underflow.
+            pytest.param((102e-200, 12e-200, 3e-200), 100.0, [True], id="in silence"),
             # The same bend on 8 degrees of freedom a stretch: ln(102 * 3 /
             # 144) = 0.754 against 1.645 * sqrt(6 * 0.2838) = 2.15.
             pytest.param((102.0, 12.0, 3.0), 8.0, [False], id="by chance"),
@@ -1476,7 +1482,8 @@ class TestShownOver:
     def test_a_decay_goes_flat_at_a_steady_power(
         self, powers: tuple[float, float, float], dof: float, flat: list[bool]
     ) -> None:
-        assert [_decay._has_gone_flat(*powers, dof, powers[-1])] == flat
+        gone_flat = [_decay._has_gone_flat(*powers, dof, powers[-1])]
+        assert gone_flat == flat
 
 
 @pytest.fixture(scope="module")

@@ -300,7 +300,9 @@ line has its noise known where its record shows it lies in it, as
 [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) reads it. A band left with
 nothing is NaN. The product of Equation (A.15) is not a sum of energies,
 so the noise cannot be taken out of it: the cosine-weighted fraction is
-not compensated for noise.
+not compensated for noise. How far the noise moves it is estimated for
+the warning alone, from the two energies and the signed product as if the
+two pressures were normal and the noises of the two records independent.
 
 **A first-order Ambisonic (B-format) recording** holds both responses,
 at the gains of its convention. This function takes the pressure at
@@ -358,7 +360,7 @@ and $\sqrt{3}$ times it in N3D, and right in SN3D.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of `ir` is less than 35 dB above the noise before it, so that the start, which the 5 ms and the 80 ms are counted from, cannot be told from the background; with the squared weighting, when `ir` or `lateral_ir` ends under the background its decay met, faded out or gated, so that its noise is read where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the 80 ms window runs past the lag up to which the recording either response was deconvolved from holds what its reference played in a band, which leaves that band unread (NaN) (ISO 18233:2006, B.2); when the noise of a band moves the fraction by more than 0.05, the just noticeable difference of ISO 3382-1:2009, Table A.1, with whether it was taken out of both windows, could be told in one record only, or, with the cosine weighting, could not be taken out; and when a band shows no decay line, its record cannot tell the level it ends at from background noise, and that level would move the fraction that much were it noise. Each of these is said apart, of the lowest band it holds for. |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of `ir` is less than 35 dB above the noise before it, so that the start, which the 5 ms and the 80 ms are counted from, cannot be told from the background; with the squared weighting, when `ir` or `lateral_ir` ends under the background its decay met, faded out or gated, so that its noise is read where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the 80 ms window runs past the lag up to which the recording either response was deconvolved from holds what its reference played in a band, which leaves that band unread (NaN) (ISO 18233:2006, B.2); when the noise of a band moves the fraction by more than 0.05, the just noticeable difference of ISO 3382-1:2009, Table A.1 (with the cosine weighting, either J_LFC or the J_LF of the same two windows), with whether it was taken out of both windows, could be told in one record only, or, with the cosine weighting, could not be taken out; and when a band shows no decay line, its record cannot tell the level it ends at from background noise, and that level would move the fraction that much were it noise. Each of these is said apart, of the lowest band it holds for. |
 
 ## EARLY_LATERAL_WINDOW_S
 

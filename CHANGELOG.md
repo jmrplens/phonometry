@@ -1191,7 +1191,11 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   of both windows, was told in one record only and left in both, or, with the
   cosine weighting, could not be taken out; and where a record cannot tell the
   level a band with no line ends at from background noise, whether that level,
-  were it noise, would move J_LF that much. Each case is said apart, of its
+  were it noise, would move J_LF that much. With the cosine weighting the
+  warning also comes where the noise moves J_LFC that much and J_LF less, as a
+  noise that holds the same share of two responses in proportion does: with
+  noise 7 dB under the start of one decay in both records the 1 kHz octave
+  reads J_LFC 0.423 for 0.509. Each case is said apart, of its
   lowest band, and none of a record that ends above the background it holds
   before its direct sound. With noise 7 dB under the start of a 1 s decay,
   every one of six records tried held a band more than that difference off, up

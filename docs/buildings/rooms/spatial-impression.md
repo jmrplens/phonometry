@@ -155,7 +155,11 @@ lies in it, by the test
 applies. Where the noise moves $J_\mathrm{LF}$ by more than its 0.05 just
 noticeable difference (ISO 3382-1:2009, Table A.1), an `AuditoriumWarning`
 says whether it was taken out of both windows, was told in one record only and
-left in both, or, with the cosine weighting, could not be taken out. A band
+left in both, or, with the cosine weighting, could not be taken out. With that
+weighting it is said too where the noise moves $J_\mathrm{LFC}$ that much and
+$J_\mathrm{LF}$ less, as noise does that holds the same share of two
+responses in proportion: the sum of their products falls and the ratio of their
+energies stays. A band
 with no line whose record cannot tell the level it ends at from background
 noise is left as it is, and where that level, were it noise, would move
 $J_\mathrm{LF}$ by more than 0.05, a warning says so. Each of these cases is

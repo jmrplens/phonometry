@@ -52,7 +52,7 @@ from __future__ import annotations
 import math
 from dataclasses import KW_ONLY, dataclass, field
 from types import MappingProxyType
-from typing import TYPE_CHECKING, Any, ClassVar, Literal, cast, overload
+from typing import TYPE_CHECKING, Any, ClassVar, Literal, NamedTuple, cast, overload
 
 import numpy as np
 
@@ -1651,15 +1651,104 @@ def _noise_moves_fraction(
     :param lengths: Samples of each window.
     :param fs: Sample rate in Hz.
     """
-    if not (noises[0] > 0.0 or noises[1] > 0.0):
+    if noises[0] <= 0.0 and noises[1] <= 0.0:
         return False
     total, lateral = energies
     total_left = total - noises[0] * lengths[0] / fs
     lateral_left = lateral - noises[1] * lengths[1] / fs
-    if not (total_left > 0.0 and lateral_left >= 0.0):
+    if total_left <= 0.0 or lateral_left < 0.0:
         return True
     jnd = cast("float", TABLE_A1["J_LF"].just_noticeable_difference)
     return bool(settled(abs(lateral / total - lateral_left / total_left)) > jnd)
+
+
+class _LateralProduct(NamedTuple):
+    """What the cosine weighting sums over the lateral window of a band.
+
+    :ivar magnitude: The integral of the magnitude of the product of the two
+        pressures, the numerator of ISO 3382-1:2009, Equation (A.15).
+    :ivar signed: The integral of their product.
+    :ivar omni: The energy of the omnidirectional pressure over that window.
+    """
+
+    magnitude: float
+    signed: float
+    omni: float
+
+
+def _lateral_product(
+    filtered: NDArray[np.float64], fs: float, weighting: LateralWeighting
+) -> _LateralProduct | None:
+    """The sums of the cosine weighting, ``None`` for the squared one.
+
+    :param filtered: The windows of :func:`_lateral_windows`, filtered.
+    :param fs: Sample rate in Hz.
+    :param weighting: The weighting of the fraction.
+    """
+    if weighting == "squared":
+        return None
+    products = filtered[1] * filtered[2]
+    return _LateralProduct(
+        magnitude=float(np.sum(np.abs(products))) / fs,
+        signed=float(np.sum(products)) / fs,
+        omni=_energy(filtered[2], fs),
+    )
+
+
+def _mean_magnitude(correlation: float) -> float:
+    r"""Mean magnitude of the product of two normal pressures of unit power.
+
+    Times :math:`\pi / 2`: :math:`\sqrt{1 - r^2} + r \arcsin r`, from 1 with
+    no correlation to :math:`\pi / 2` for two pressures in proportion.
+    """
+    r = min(max(correlation, -1.0), 1.0)
+    return math.sqrt(1.0 - r * r) + r * math.asin(r)
+
+
+def _noise_moves_product(
+    energies: tuple[float, float],
+    noises: tuple[float, float],
+    lengths: tuple[int, int],
+    fs: float,
+    product: _LateralProduct,
+) -> bool:
+    """Whether a noise moves the cosine-weighted fraction past the JND of J_LF.
+
+    Noise cannot be taken out of a sum of magnitudes, but what it adds can be
+    estimated: independent in the two records, it leaves the signed product
+    as it is and adds its energy to each pressure, and the mean magnitude of
+    the product of two normal pressures follows from the two energies and
+    that product (:func:`_mean_magnitude`). The estimate serves the warning
+    only. A signed product cannot exceed the root of what the noise leaves of
+    the two energies; where it lies nearer to the root of all they hold, the
+    two records share their noise too, as a record and a copy of it do, and
+    this says nothing of them. The energies must stand over their noise, as
+    :func:`_noise_moves_fraction` asks first.
+
+    :param energies: The energy of the omnidirectional window of the
+        denominator and of the lateral window.
+    :param noises: The noise power of the band of each response.
+    :param lengths: Samples of each window.
+    :param fs: Sample rate in Hz.
+    :param product: What the weighting sums over the lateral window.
+    """
+    total, lateral = energies
+    if lateral <= 0.0 or product.omni <= 0.0:
+        return False
+    held = math.sqrt(lateral * product.omni)
+    lateral_left = lateral - noises[1] * lengths[1] / fs
+    omni_left = product.omni - noises[0] * lengths[1] / fs
+    if lateral_left <= 0.0 or omni_left <= 0.0:
+        return True
+    left = math.sqrt(lateral_left * omni_left)
+    if settled(2.0 * abs(product.signed)) > held + left:
+        return False
+    share = left * _mean_magnitude(product.signed / left)
+    share /= held * _mean_magnitude(product.signed / held)
+    fraction = product.magnitude / total
+    without = share * product.magnitude / (total - noises[0] * lengths[0] / fs)
+    jnd = cast("float", TABLE_A1["J_LF"].just_noticeable_difference)
+    return bool(settled(abs(fraction - without)) > jnd)
 
 
 #: What becomes of the noise of a band that moves the early lateral fraction:
@@ -1689,7 +1778,7 @@ def _lateral_noise(
     noises: tuple[tuple[float, float], tuple[float, float]],
     lengths: tuple[int, int],
     fs: float,
-    weighting: LateralWeighting,
+    product: _LateralProduct | None,
 ) -> _LateralNoise | None:
     """What becomes of the noise of a band that moves the lateral fraction.
 
@@ -1699,20 +1788,31 @@ def _lateral_noise(
         known and the most it can be (:func:`_band_noise`).
     :param lengths: Samples of each window.
     :param fs: Sample rate in Hz.
-    :param weighting: The weighting of the fraction.
+    :param product: What the cosine weighting sums, ``None`` for the squared
+        one.
     :return: The case, or ``None`` where neither the noise that is known nor
         the level the band ends at moves the fraction by more than its just
-        noticeable difference (:func:`_noise_moves_fraction`).
+        noticeable difference: J_LF (:func:`_noise_moves_fraction`) and, for
+        the cosine weighting, either that of the same two windows or J_LFC
+        (:func:`_noise_moves_product`). The two levels are taken together:
+        the two microphones record one event, and where the end of one is
+        background noise so is that of the other.
     """
+
+    def moves(level: tuple[float, float]) -> bool:
+        if _noise_moves_fraction(energies, level, lengths, fs):
+            return True
+        return product is not None and _noise_moves_product(
+            energies, level, lengths, fs, product
+        )
+
     known = (noises[0][0], noises[1][0])
     bound = (noises[0][1], noises[1][1])
-    if _noise_moves_fraction(energies, known, lengths, fs):
-        if weighting == "cosine":
+    if moves(known):
+        if product is not None:
             return "product"
         return "taken" if min(known) > 0.0 else "one"
-    if (bound[0] > known[0] or bound[1] > known[1]) and _noise_moves_fraction(
-        energies, bound, lengths, fs
-    ):
+    if (bound[0] > known[0] or bound[1] > known[1]) and moves(bound):
         return "untold"
     return None
 
@@ -1827,7 +1927,9 @@ def early_lateral_energy_fraction(
     :func:`phonometry.room.room_parameters` reads it. A band left with
     nothing is NaN. The product of Equation (A.15) is not a sum of energies,
     so the noise cannot be taken out of it: the cosine-weighted fraction is
-    not compensated for noise.
+    not compensated for noise. How far the noise moves it is estimated for
+    the warning alone, from the two energies and the signed product as if the
+    two pressures were normal and the noises of the two records independent.
 
     **A first-order Ambisonic (B-format) recording** holds both responses,
     at the gains of its convention. This function takes the pressure at
@@ -1904,7 +2006,8 @@ def early_lateral_energy_fraction(
         what its reference played in a band, which leaves that band unread
         (NaN) (ISO 18233:2006, B.2); when the noise of a band moves the
         fraction by more than 0.05, the just noticeable difference of
-        ISO 3382-1:2009, Table A.1, with whether it was taken out of both
+        ISO 3382-1:2009, Table A.1 (with the cosine weighting, either
+        J_LFC or the J_LF of the same two windows), with whether it was taken out of both
         windows, could be told in one record only, or, with the cosine
         weighting, could not be taken out; and when a band shows no decay
         line, its record cannot tell the level it ends at from background
@@ -1957,15 +2060,16 @@ def early_lateral_energy_fraction(
                 _band_noise(lateral, fs, bank, index),
             )
             energies = (total, lateral_energy)
-            case = _lateral_noise(energies, noises, lengths, fs, weighting)
+            product = _lateral_product(filtered, fs, weighting)
+            case = _lateral_noise(energies, noises, lengths, fs, product)
             if case is not None:
                 noisy.setdefault(case, index)
-            if weighting == "squared":
+            if product is None:
                 total, numerator = _less_the_noise_of_both(
                     energies, (noises[0][0], noises[1][0]), lengths, fs
                 )
             else:
-                numerator = float(np.sum(np.abs(filtered[1] * filtered[2]))) / fs
+                numerator = product.magnitude
             fractions[index] = (
                 numerator / total if total > 0.0 and numerator >= 0.0 else math.nan
             )

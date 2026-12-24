@@ -500,6 +500,54 @@ class TestNoiseInTheFraction:
                 [0.139, 0.111, 0.004], abs=1e-3
             )
 
+    def test_noise_that_leaves_the_squared_fraction_can_move_the_cosine_one(
+        self,
+    ) -> None:
+        """One decay in both records, the lateral one at 0.6 of it, and noise.
+
+        Noise 7 dB under the start of the decay in each record, at 0.6 of its
+        amplitude in the lateral one, holds much the same share of both
+        windows: J_LF reads 0.298 at 1 kHz for 0.306 and nothing is said.
+        J_LFC sums the products of two pressures that are no longer in
+        proportion and reads 0.423 for 0.509, more than the 0.05 of Table
+        A.1, and the warning says it.
+        """
+        fs = 16000
+        rng = np.random.default_rng(8)
+        decay = rng.standard_normal(2 * fs) * 10.0 ** (-1.5 * np.arange(2 * fs) / fs)
+        clean = np.concatenate([np.zeros(fs // 20), decay])
+        noise = 10.0 ** (-7.0 / 20.0) * rng.standard_normal((2, clean.size))
+
+        def read(
+            weighting: room.LateralWeighting, omni: np.ndarray, lateral: np.ndarray
+        ) -> tuple[float, list[str]]:
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                result = room.early_lateral_energy_fraction(
+                    omni,
+                    0.6 * lateral,
+                    fs=fs,
+                    weighting=weighting,
+                    limits=(1000.0, 2000.0),
+                    onset_time_s=0.05,
+                )
+            fraction = float(result.energy_fraction[0])
+            return fraction, [str(warning.message) for warning in caught]
+
+        for weighting, noisy, expected, warned in (
+            ("squared", 0.298, 0.306, 0),
+            ("cosine", 0.423, 0.509, 1),
+        ):
+            fraction, said = read(weighting, clean + noise[0], clean + noise[1])
+            assert fraction == pytest.approx(noisy, abs=0.001)
+            assert len(said) == warned
+            assert all(
+                text.startswith("The 1k Hz band shows no decay") for text in said
+            )
+            fraction, said = read(weighting, clean, clean)
+            assert fraction == pytest.approx(expected, abs=0.001)
+            assert not said
+
     def test_noise_in_the_omnidirectional_record_lowers_the_cosine_fraction(
         self,
     ) -> None:

@@ -622,9 +622,9 @@ def _basis_strip(result: RoomAcousticsResult, language: Language = "en") -> str:
         (
             t(
                 "t = 0 is the start of the direct sound, the same instant "
-                "for every band, and each time window of EDT, C50/C80, D50 "
-                "and TS is cut before the band is filtered "
-                "(ISO 3382-1:2009, A.3.4, A.3.5)."
+                "for every band; EDT, C50/C80 and D50 are windowed before "
+                "filtering (ISO 3382-1:2009, A.3.4, A.3.5), and TS holds no "
+                "filter delay."
                 if banded
                 else "t = 0 is the start of the direct sound (ISO 3382-1:2009, "
                 "A.3.4); the response is analysed without band filters.",

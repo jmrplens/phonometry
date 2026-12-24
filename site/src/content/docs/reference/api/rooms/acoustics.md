@@ -49,10 +49,16 @@ energy of the clarity C50/C80 (Equation (A.10)) and of the definition D50
 early part cut from the broadband response and filtered alone, ring-down
 included ("The early and late components of the impulse response are
 filtered separately, and the integration periods [...] are increased to
-include the energy delayed by the filters"). The centre time Ts
-(Equation (A.13)) is the first moment of the early curve. t = 0 is the start
-of the direct sound (A.2.1), and each integral from t = 0 opens 1 ms before
-it, in the background the clause places the start in.
+include the energy delayed by the filters"). t = 0 is the start of the direct
+sound (A.2.1), and each integral from t = 0 opens 1 ms before it, in the
+background the clause places the start in.
+
+**Centre time.** Ts is "the time of the centre of gravity of the squared
+impulse response" (A.2.3, Equation (A.13)), which has no early or late part to
+cut. That of a band is the centre of gravity of its squared response from the
+same start, with the delay of the band filter removed exactly: the half-sum of
+the centres of the band filtered forward and filtered in reverse. A lone
+impulse reads 0 in every band.
 
 **Validity.** A decay time is flagged valid when it could be evaluated, the
 dynamic range is sufficient and the band can resolve it. ISO 3382-1:2009,
@@ -663,13 +669,16 @@ obtained with the time-reversal technique by default (4.2.2.3), which is
 reliable for B T > 4 where the traditional forward analysis needs
 B T > 16 (ISO 3382-2:2008, 7.3 and its NOTE).
 
-EDT (0 dB to -10 dB, A.2.2), clarity C50/C80, definition D50 and centre
-time Ts (Equations (A.10), (A.11) and (A.13)) follow A.3.4: the response
-is time-windowed before it is filtered. The early part of C and D is cut
+EDT (0 dB to -10 dB, A.2.2), clarity C50/C80 and definition D50
+(Equations (A.10) and (A.11)) follow A.3.4: the response is
+time-windowed before it is filtered. The early part of C and D is cut
 from the broadband response and filtered alone, and its whole ring-down
-is integrated; the late part, EDT and Ts are read from the curve of the
-response windowed before filtering (A.3.5). t = 0 is the start of the
-direct sound, and the integrals from t = 0 open 1 ms before it.
+is integrated; the late part and EDT are read from the curve of the
+response windowed before filtering (A.3.5). The centre time Ts (Equation
+(A.13)) has no early or late part: it is the centre of gravity of the
+squared band response, with the delay of the filter removed. t = 0 is the
+start of the direct sound, and the integrals from t = 0 open 1 ms before
+it.
 
 Values that cannot be evaluated (evaluation range unreachable, or
 reaching within 10 dB of the compensated tail) are NaN: a response with
@@ -940,7 +949,15 @@ and `t30` are decay times in seconds extrapolated to 60 dB
 (ISO 3382-1:2009, A.2.2; ISO 3382-2:2008, Clause 6); `c50`/`c80`
 are early-to-late indices in dB (Equation (A.10)), `d50` the
 definition ratio (Equation (A.11)) and `ts` the centre time in
-seconds (Equation (A.13); the Table A.1 JND is 10 ms).
+seconds (Equation (A.13); the Table A.1 JND is 10 ms). `ts` is the
+centre of gravity of the squared band response from the start of the
+direct sound, with no filter delay in it; an analyser that filters
+forward and times each band from the broadband start reads it longer by
+the delay of its filter, about 31 ms in the 100 Hz one-third octave and
+3 ms at 1 kHz for a filter of six poles, and apart by what a filter of
+another shape lets through beside the band. A weak band whose arrivals nearly
+cancel can have its centre of gravity before the direct sound, and its
+`ts` is then negative.
 
 `dynamic_range` is the peak-to-noise-floor distance of the squared
 band impulse response in dB. `edt_valid`, `t20_valid` and

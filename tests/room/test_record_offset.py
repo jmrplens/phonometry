@@ -120,12 +120,12 @@ def test_an_offset_of_the_background_changes_no_parameter(
     Measured: the two records agree to 1e-13 dB in C80 and 1e-14 in the
     relative decay times with the noise, and to 3e-8 dB and 6e-10 without
     it, where the dynamic range of 125 dB to 150 dB that rounding leaves
-    agrees to 3e-6 of itself. Before, with the offset 40 dB down, the
-    reversed filter's response to the step at the last sample stood over
-    the noise of the last tenth: the 100 Hz one-third octave read Ts 8.38 s
-    where the record without the offset reads 0.030 s, and T20 was NaN in
-    11 of the 21 bands; the broadband response read EDT 16.1 s, flagged
-    valid, where it reads 1.00 s.
+    agrees to 3e-6 of itself. With the offset 40 dB down and left in, the
+    reversed filter's response to the step at the last sample stands over
+    the noise of the last tenth: the 100 Hz one-third octave read Ts 0.158 s
+    where the record without the offset reads 0.033 s, and T20 was NaN in
+    11 of the 21 bands; the broadband response read no EDT (16.1 s, flagged
+    valid, in 4.1.0), where it reads 1.00 s.
     """
     clean, _ = response()
     if noise_db is not None:

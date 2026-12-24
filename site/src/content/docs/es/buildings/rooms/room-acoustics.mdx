@@ -190,12 +190,15 @@ decaimiento cuyo rango llega a menos de 10 dB de ella es NaN, no un ajuste
 metido en la cola.
 
 **Las medidas tempranas se enventanan antes de filtrarse.** El EDT, la
-claridad, la definición y el tiempo central dependen de *cuándo* llega la
+claridad y la definición dependen de *cuándo* llega la
 energía, y el retardo de un filtro de banda mueve energía a través de
 cualquier frontera que se trace después de él. A.3.4 pide «enventanar en el
-tiempo la respuesta al impulso de banda ancha antes de cualquier filtrado»;
-[el apartado sobre los cocientes de energía](#claridad-definicion-y-tiempo-central-la-ventana-va-antes-que-el-filtro)
-enseña lo que eso cambia.
+tiempo la respuesta al impulso de banda ancha antes de cualquier filtrado».
+El tiempo central no traza ninguna frontera, y ese retardo se quedaría dentro
+de él: se lee como el centro de gravedad de la banda con el retardo del filtro
+quitado.
+[El apartado sobre los cocientes de energía](#claridad-definicion-y-tiempo-central-la-ventana-va-antes-que-el-filtro)
+enseña lo que cambian las dos cosas.
 
 ```python
 # `np`, `fs`, `ir`, `res` y `room` vienen del bloque de arriba.
@@ -387,7 +390,7 @@ plt.show()
 
 ### Claridad, definición y tiempo central: la ventana va antes que el filtro
 
-C50, C80, D50 y $T_\mathrm{S}$ preguntan cuánta energía llega antes de un
+C50, C80 y D50 preguntan cuánta energía llega antes de un
 instante. Un filtro de banda retrasa lo que deja pasar, y cuanto más estrecha
 la banda más largo el retardo: el filtro de tercio de octava de 100 Hz mide
 23 Hz de ancho, y su respuesta a un clic llega a 20 dB de su pico 24,5 ms
@@ -401,6 +404,17 @@ filtros». `room_parameters` hace eso. La parte temprana se corta de la
 respuesta de banda ancha, se filtra sola y se integra con toda su
 resonancia; la energía tardía es la que entrega la banda cuando se le da la
 respuesta desde la frontera en adelante.
+
+El tiempo central no traza esa frontera: es el centro de gravedad de la
+energía de toda la banda, y lo que le hace el filtro es retrasarlo en su
+propio retardo. Un solo clic, cuyo sonido está entero en $t = 0$, daría
+64 ms en ese tercio de octava. `room_parameters` quita el retardo y deja la
+banda: su $T_\mathrm{S}$ es el centro de gravedad de la respuesta al cuadrado
+filtrada con el módulo de la respuesta del filtro y sin fase, que es también
+la media de los centros del filtro pasado hacia delante y hacia atrás. Un clic
+da 0 ms en todas las bandas. Una banda débil cuyas llegadas casi se cancelan
+puede tener su centro de gravedad antes del inicio: de los 56 304 tercios de
+octava de 50 Hz a 10 kHz de 2346 respuestas medidas, 47 dan menos de −2 ms.
 
 Dos impulsos lo demuestran en forma cerrada. Un sonido directo y una
 reflexión con la mitad de su presión 100 ms después tienen cuatro quintos de
@@ -416,8 +430,16 @@ pair[2400 + int(0.1 * fs)] = 0.5          # una reflexión 100 ms después, mita
 two = room.room_parameters(pair, fs, limits=(100.0, 101.0), fraction=3)   # el tercio de 100 Hz
 print(two.c50.round(2), two.c80.round(2), two.d50.round(3))   # [6.02] [6.02] [0.8]
 print(round(10 * np.log10(1.0 / 0.25), 2))                    # 6.02 dB, la forma cerrada
-print((1000 * two.ts).round(1))                               # [19.1] ms, 20 ms en forma cerrada
+print((1000 * two.ts).round(1))                               # [21.3] ms, frente a 20 ms en banda ancha
 ```
+
+El centro de gravedad de los dos impulsos está 20 ms después del primero, y
+el de su tercio de octava de 100 Hz, a 21,3 ms. En esa cifra no queda ningún
+retardo: las respuestas de un filtro tan estrecho a dos impulsos separados
+100 ms todavía se solapan, y el producto de las dos pone energía a medio
+camino entre ellos. También es una forma cerrada, la que el informe de
+conformidad exige a esa banda. En la octava de 125 Hz, cuyo filtro, más ancho,
+ya ha callado para entonces, el mismo par da 20,0 ms.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/window_before_filtering.svg" alt="Dos paneles sobre el mismo eje de tiempo, desde 30 milisegundos antes de un sonido directo hasta 300 milisegundos después, en la banda de tercio de octava de 100 hercios, con el sonido directo en cero y una reflexión con la mitad de presión a 100 milisegundos marcados. Arriba: la señal de banda de la respuesta entera, dividida 50 milisegundos después de su propio inicio en una parte contada como temprana y otra contada como tardía, donde la resonancia del sonido directo entra de lleno en la parte tardía y la claridad da 2,03 decibelios. Abajo: la parte temprana y la tardía cortadas de la respuesta de banda ancha a los 50 milisegundos y filtrada cada una por separado, toda la resonancia del sonido directo contada como temprana, y la claridad da 6,02 decibelios" width="88%" />
 
@@ -470,15 +492,17 @@ plt.show()
 
 El tamaño del efecto sigue a la anchura de banda. Con ruido que decae con un
 tiempo de reverberación de 1 s, buscando el inicio banda a banda y dividiendo
-después del filtro (lo que hacía phonometry hasta la 4.1.0), la media de 400
-registros, tomada en decibelios, quedaba 3,7 dB por debajo del C80 de forma
-cerrada en el tercio de octava de 100 Hz y 1,9 dB por debajo en la octava de
-63 Hz, con el tiempo central 34 ms y 19 ms más largo. Enventanados antes de
-filtrar, los mismos registros quedan 0,5 dB y 0,3 dB por debajo de él en la
-media, con el tiempo central 7 ms y 5 ms más largo. Un registro se dispersa
-en torno a su media unos 4 dB y 3 dB, y unos 24 ms y 18 ms, con cualquiera de
-los dos análisis. Desde 1 kHz hacia arriba los dos análisis coinciden a menos de 0,1 dB en las
-octavas y a menos de 0,4 dB en los tercios de octava.
+después del filtro (lo que hacía phonometry hasta la 4.1.0), la media de
+10 000 registros, tomada en decibelios, quedaba 3,7 dB por debajo del C80 de
+forma cerrada en el tercio de octava de 100 Hz y 1,9 dB por debajo en la octava
+de 63 Hz, con el tiempo central 35 ms y 19 ms más largo. Enventanados antes de
+filtrar, los mismos registros quedan 0,4 dB y 0,2 dB por debajo de él en la
+media, y con el retardo quitado su tiempo central sale 6 ms y 4 ms más largo;
+el error típico de esas medias no llega a 0,04 dB ni a 0,3 ms. Un registro se
+dispersa en torno a su media unos 4 dB y 3 dB, y unos 23 ms y 18 ms, con
+cualquiera de los dos análisis. Desde 1 kHz hacia arriba los dos análisis
+coinciden a menos de 0,1 dB en las octavas y a menos de 0,4 dB en los tercios
+de octava.
 
 ### Leer EDT, T20 y T30 unos frente a otros
 
@@ -805,8 +829,8 @@ donde ese offset es un escalón, y la respuesta del filtro de banda al escalón
 queda por encima del ruido que el truncamiento lee en la última décima parte:
 en un decaimiento de 1 s con un offset 40 dB bajo su pico y ruido 80 dB bajo
 él, el tercio de octava de 100 Hz leído con el offset dentro daría un tiempo
-central de 8,4 s donde el registro sin él da 0,030 s, y el EDT de banda ancha
-daría 16,1 s por 1,00 s. A un registro que acaba en su fondo, con su última
+central de 0,158 s donde el registro sin él da 0,033 s, y la respuesta de banda
+ancha, uno de 0,882 s por 0,066 s y ningún EDT. A un registro que acaba en su fondo, con su última
 décima parte a menos de 10 dB del ruido anterior al sonido directo, se le
 resta la media de esa última décima parte de cada muestra antes de medir su
 energía, en cada banda, en banda ancha y en las medidas de auditorio, y se lee
@@ -848,7 +872,7 @@ recorded += 1e-4 * generator.standard_normal(recorded.size)   # 80 dB bajo el pi
 
 plain = room.room_parameters(recorded, fs, limits=(50.0, 5000.0), fraction=3)
 shifted = room.room_parameters(recorded + 0.01, fs, limits=(50.0, 5000.0), fraction=3)
-print(round(float(shifted.ts[3]), 3), round(float(plain.ts[3]), 3))  # 0.102 0.102 s a 100 Hz
+print((1000 * shifted.ts[3]).round(1), (1000 * plain.ts[3]).round(1))  # 100.0 100.0 ms a 100 Hz
 print(np.allclose(shifted.t20, plain.t20))                            # True
 ```
 
@@ -1804,7 +1828,7 @@ for name, values in published.items():
 # 18 de 18 bandas dentro de una JND para C50, peor -0.6 JND a 630 Hz
 # 18 de 18 bandas dentro de una JND para C80, peor -0.5 JND a 630 Hz
 # 18 de 18 bandas dentro de una JND para D50, peor -0.7 JND a 630 Hz
-# 13 de 18 bandas dentro de una JND para Ts, peor -2.8 JND a 100 Hz
+# 13 de 18 bandas dentro de una JND para Ts, peor -2.9 JND a 100 Hz
 ```
 
 T20, T30, C50, C80 y D50 caen sobre el valor publicado dentro de una
@@ -1815,16 +1839,42 @@ publicados. Los ocho desvíos son las dos familias que
 documenta y sujeta a tres JND en lugar de una.
 
 El tiempo central sale *más corto* que el del libro de cálculo del depósito
-en 28 ms, 26 ms, 16 ms y 16 ms en las cuatro bandas de 100 Hz a 200 Hz y en 13 ms a
-315 Hz. Eso es el retardo del filtro de banda. Un análisis que toma el inicio
-de cada banda de la señal ya filtrada, como hacía phonometry hasta la 4.1.0,
-cae a menos de 1 ms del libro de cálculo a 100 Hz y a menos de 5 ms en las
-cinco bandas,
-así que los valores publicados llevan dentro ese retardo; `room_parameters`
-enventana la respuesta de banda ancha antes de filtrarla, que es lo que pide
-la ISO 3382-1, A.3.4, para que el retardo se quede fuera. Los dos coinciden
-donde los filtros son rápidos: a menos de 10 ms a 250 Hz y desde 400 Hz hacia
-arriba.
+en 29 ms, 24 ms, 18 ms y 16 ms en las cuatro bandas de 100 Hz a 200 Hz y en
+13 ms a 315 Hz, y a menos de 10 ms a 250 Hz y desde 400 Hz hacia arriba. La
+ecuación (A.13) de la ISO 3382-1 pide el centro de gravedad de la respuesta al
+cuadrado, y la norma no imprime ninguna corrección por el retardo de un filtro.
+Las dos cifras se separan en dos cosas, las dos del filtro de banda y ninguna
+de la sala.
+
+La primera es el retardo. El libro de cálculo se obtuvo con IRIS, y sus
+tiempos centrales son los de un filtro de banda de seis polos pasado hacia
+delante sobre la respuesta y contado desde el inicio de banda ancha: esa cadena
+da cada uno de ellos a menos de 0,7 JND en las 18 bandas de siete posiciones de
+la capilla. A través de ella un solo clic da 31,0 ms, 24,7 ms, 19,6 ms,
+15,6 ms, 12,4 ms y 9,8 ms en las bandas de 100 Hz a 315 Hz y 3,1 ms a 1 kHz,
+donde `room_parameters` da 0 ms. En la media de las seis bandas de 400 Hz a
+1250 Hz, el número único de la tabla A.1 de la ISO 3382-1, son 4,7 ms.
+
+La segunda es la banda. Seis polos dejan pasar más de las bandas vecinas que
+los doce de `room_parameters`, y donde una vecina decae de otra manera, o lleva
+mucha más energía, el centro de gravedad de una banda y el de la otra, los dos
+sin retardo alguno, quedan separados hasta 2,04 JND en una banda suelta. Así que
+el retardo es lo que separa las dos cifras sobre muchas posiciones y bandas, y
+no una corrección que sumar a una banda de una posición. Contadas las dos
+cosas, las dos coinciden a menos de una JND en esos 126 valores, lo que sujeta
+[un segundo test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_stnicholas_oracle.py).
+
+Una hoja de la ITA-Toolbox se aparta de otra manera. Su cadena lleva el inicio
+de la respuesta a $t = 0$ y filtra después con un módulo y sin fase, de modo
+que la resonancia de cada sonido cae la mitad antes de él y la mitad después, y
+lo que cae antes de $t = 0$ se descarta. La hoja del escenario de la Konzerthaus
+de Detmold, con el receptor a 62 cm de la fuente, es la media de seis cápsulas
+leídas así, lo que deja fuera entre un 10 % y un 39 % de la energía de cada
+banda, casi toda del sonido directo: la claridad sale más baja y el tiempo
+central, más largo. A 100 Hz la hoja da $C_{80}$ = 12,5 dB y
+$T_\mathrm{S}$ = 21,9 ms; la misma cadena con esa energía conservada da
+14,4 dB y 11,2 ms, y `room_parameters`, 14,2 dB y 11,2 ms sobre las mismas seis
+cápsulas.
 
 El EDT queda por encima del valor publicado un 6,7 % a 160 Hz, un 5,04 % a
 200 Hz y un 7,1 % a 5 kHz, frente a una JND del 5 %. El EDT se ajusta sobre
@@ -1833,8 +1883,8 @@ directo y la elección de su inicio; a 5 kHz, además, la absorción del aire ha
 acortado el decaimiento a 1,2 s, y al ajuste le queda poco con lo que
 trabajar. Que dos implementaciones independientes coincidan en todos los
 cocientes de energía y en todos los tiempos de reverberación de decaimientos
-tan largos, y discrepen donde una de ellas deja dentro el retardo del filtro,
-es lo más que permiten afirmar las definiciones de los parámetros.
+tan largos, y discrepen en el tiempo central en lo que son sus filtros de
+banda, es lo más que permiten afirmar las definiciones de los parámetros.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/room_parameters_chapel.svg" alt="Parámetros ISO 3382 por banda de la capilla de San Nicolás en tercios de octava de 100 Hz a 5 kHz: barras de EDT, T20 y T30 que bajan de unos 4,7 s a 1,5 s, cada una con un marcador hueco en el valor que publica el depósito, sobre un segundo panel en el que las curvas calculadas de C50 y C80 siguen a los valores publicados a menos de un decibelio en todas las bandas" width="92%" />
 

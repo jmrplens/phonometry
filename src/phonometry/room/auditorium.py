@@ -552,7 +552,7 @@ def _open_integral(
             ),
             buried=True,
         )
-    early = _decay.early_curve(increments, fs, onset, integration)
+    early = _decay.early_curve(increments, fs, onset, integration, centre=None)
     cut_short = settled(early.truncation_level) > -_MINIMUM_DECAY_RANGE_DB
     if not cut_short and no_line:
         cut_short = settled(integration.dynamic_range) < _MINIMUM_DECAY_RANGE_DB

@@ -26,21 +26,23 @@ T20 (within 2.2 %), T30 (within 1.4 %), C80 (within 0.51 dB), C50 (within
 cells are asserted at the looser bound below instead:
 
 - the centre time at 100, 125, 160, 200 and 315 Hz, which this library
-  reads 28.2, 26.4, 16.3, 16.5 and 12.7 ms under the workbook. Counted on
-  each band signal after filtering, as version 4.1.0 of this library did,
-  the same five read within 5 ms of the workbook: the difference is the
-  delay of the band filter, which grows as the band narrows.
-  ISO 3382-1:2009, A.3.4 names that delay as the problem and asks to
-  "time-window the broadband impulse response before any filtering", which
-  is what the library does now: its centre time counts the energy of each
-  sample at the time it arrived;
+  reads 28.9, 24.2, 18.0, 16.0 and 12.5 ms under the workbook, for two
+  reasons. ISO 3382-1:2009, Equation (A.13) asks for the centre of gravity
+  of the squared response, A.3.4 notes that "filters create signal delays",
+  and the standard prints no correction of them for Ts. The figure of the
+  workbook includes the delay of its filter, six poles run forward and timed
+  from the broadband onset: 31.0, 24.7, 19.6, 15.6, 12.4 and 9.8 ms from 100
+  to 315 Hz, and 3.1 ms at 1 kHz. The library's has none in it. And the two
+  bands are not one, six poles there and twelve here, which moves Ts by up to
+  two JNDs in a single cell. ``test_rir_stnicholas_oracle`` rebuilds the
+  workbook's figure and accounts for the difference cell by cell;
 - the early decay time at 160 Hz (+6.7 %) and 5 kHz (+7.1 %), and at 200 Hz
   (+5.04 %), which sits on the JND itself. The first 10 dB of this response
   fall in steps, and a line through them moves with the sample it ends at:
   at 160 Hz by 0.4 % for a 0.07 dB change of the level it stops at.
 
 Every parameter in every band is still pinned within three JNDs (the
-worst cells are 2.82 for Ts and 1.42 for EDT); nothing is left unasserted.
+worst cells are 2.89 for Ts and 1.42 for EDT); nothing is left unasserted.
 The room-acoustics guide works this comparison through for the reader,
 edge cases included.
 """
@@ -151,9 +153,9 @@ def test_decay_validity_flags_hold_over_the_whole_range() -> None:
 def test_clarity_definition_and_centre_time_within_one_jnd() -> None:
     """C80, C50 and D50 in every band, and Ts from 250 Hz, against the row.
 
-    The centre time of the five bands left out carries the delay of the
-    workbook's band filter (module docstring); they stay pinned by the
-    outer-bound test.
+    In the five bands left out the workbook's centre time holds the delay of
+    its band filter and the library's does not (module docstring); they stay
+    pinned by the outer-bound test.
     """
     for band in _BANDS:
         i = _index(band)
@@ -211,7 +213,7 @@ def test_a_band_buried_in_noise_gives_no_decay_line(decay_filtering: str) -> Non
     the centre time at 4.19 s and at 20.8 s in this 10 s record. It falls
     less than 0.5 dB over that part now, so no line is taken: T20 and T30
     are NaN, nothing is truncated or added, the two analyses give one centre
-    time (2.549 s, the noise of the whole record, where the room's is
+    time (2.546 s, the noise of the whole record, where the room's is
     0.261 s) and the result names the band.
     """
     noise = np.random.default_rng(0).standard_normal(_W.size)
@@ -231,5 +233,5 @@ def test_a_band_buried_in_noise_gives_no_decay_line(decay_filtering: str) -> Non
     assert np.isnan(result.t20[0])
     assert np.isnan(result.t30[0])
     assert not bool(result.edt_valid[0])
-    assert result.ts[0] == pytest.approx(2.5487, abs=1e-3)
+    assert result.ts[0] == pytest.approx(2.5463, abs=1e-4)
     assert result.ts[0] < 0.5 * _W.size / _FS

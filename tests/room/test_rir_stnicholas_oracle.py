@@ -49,11 +49,11 @@ IRIS onset (``test_r8_from_its_own_onset_misreads_the_clarity``). At
 Cells held at an outer bound and not at one JND, each asserted to lie beyond
 one JND so the list cannot go stale:
 
-- the centre time below 320 Hz, by 1.0 to 4.6 JND under the workbook: the
-  delay of the workbook's band filter, which ``test_room_nikolauskapelle_oracle``
-  explains, grows as the band narrows. The bands from 100 to 200 Hz are held
-  at four JNDs, the others at three, and 100 Hz of ``S3-Do_R11`` (4.57 JND)
-  at five. At ``S2-Do_R6`` the same reaches 400 Hz (1.48 JND);
+- the centre time below 320 Hz, by 1.0 to 4.8 JND under the workbook, for
+  the two reasons the next paragraph accounts for cell by cell. The bands
+  from 100 to 200 Hz are held at four JNDs, the others at three, and 100 Hz
+  of ``S3-Do_R11`` (4.84 JND) at five. At ``S2-Do_R6`` the same reaches
+  400 Hz (1.44 JND);
 - EDT at 100 Hz (1.07 JND) of ``S1-Do_R17``;
   EDT at 100 Hz (2.11), 200 Hz (2.62) and 5 kHz (1.26) of ``S1-Do_R2``; EDT
   at 400 Hz (1.41) of ``S2-Do_R6``;
@@ -61,6 +61,33 @@ one JND so the list cannot go stale:
   JLF holds a bandwidth-time product under 4, the limit ISO 3382-2:2008, 7.3
   sets for a band to resolve what it measures, and those bands are held to
   the unit interval and to the single number only.
+
+The centre time of the workbook, reproduced: a band filter of six poles run
+forward over the response from 1 ms before the onset, the mean of the last
+tenth taken off, and the centre of gravity counted from the broadband onset
+gives the workbook's Ts within 0.65 JND in all 126 cells
+(``test_the_workbook_centre_time_is_that_of_a_forward_filter``). Equation
+(A.13) of ISO 3382-1:2009 asks for the centre of gravity of the squared
+response, A.3.4 notes that "filters create signal delays", and the standard
+prints no correction of them for Ts. The figure of IRIS includes the delay of
+its filter, and the library's leaves none:
+
+- the delay is the centre of gravity of the filter's own response, 31.0 ms in
+  the 100 Hz third, 12.4 ms at 250 Hz and 3.1 ms at 1 kHz
+  (``test_the_delay_left_in_the_workbook_is_that_of_its_filter``);
+- the two bands are not one: the skirts of six poles let in more of the
+  neighbouring bands than the library's twelve, which moves Ts by up to
+  2.04 JND in a single cell.
+
+The library's Ts plus those two terms is within 1 JND of the workbook in all
+126 cells, 6.6 ms at most
+(``test_the_library_centre_time_accounts_for_the_workbook``), and in the 1104
+cells of the 46 positions of the deposit from 50 Hz to 10 kHz
+(``test_every_position_accounts_for_its_centre_time``, where the deposit is at
+hand). The delay alone leaves six cells beyond it. ``S1-Do_R17`` at 100 Hz
+read within 1 JND of the workbook with no term added while the library's Ts
+was the area under its early curve: an error of 10.9 ms there hid part of the
+delay.
 
 Three bands of the gallery sound again before they meet their background:
 ``S3-Do_R8`` at 200 Hz, and ``S3-Do_R11`` at 125 Hz and 1 kHz, in the middle
@@ -113,15 +140,19 @@ and to the validity the library gives it
 
 from __future__ import annotations
 
+import csv
 import functools
 import json
 import math
+import re
+import warnings
 from typing import Literal
 
 import numpy as np
 import oracle_data
 import pytest
 import rir_records
+from scipy import fft, signal
 
 from phonometry import room
 
@@ -177,10 +208,10 @@ _OUTER_CELLS = {("S3-Do_R11", "ts", 100): 5.0}
 
 #: Cells beyond one JND, by position and quantity (module docstring).
 _BEYOND_ONE_JND: dict[str, dict[str, tuple[int, ...]]] = {
-    "S1-Do_R2": {"edt": (100, 200, 5000), "ts": (100, 125, 200, 250)},
-    "S1-Do_R17": {"edt": (100,), "ts": (125, 160, 200)},
+    "S1-Do_R2": {"edt": (100, 200, 5000), "ts": (100, 125, 160, 200, 250)},
+    "S1-Do_R17": {"edt": (100,), "ts": (100, 125, 160, 200)},
     "S2-Do_R6": {"edt": (400,), "ts": (100, 125, 200, 250, 400)},
-    "S3-Do_R7": {"ts": (100, 125, 160, 200, 315)},
+    "S3-Do_R7": {"ts": (100, 125, 160, 200)},
     "S3-Do_R8": {"ts": (100, 125, 160, 315)},
     "S3-Do_R11": {"ts": (100, 125, 200, 315)},
 }
@@ -552,3 +583,391 @@ def test_r8_from_its_own_onset_misreads_the_clarity() -> None:
     assert np.all(
         np.abs(rir_records.jnds("c50", iris.c50, _published("S3-Do_R8", "c50"))) <= 1.0
     )
+
+
+# ---------------------------------------------------------------------------
+# The centre time of the workbook, accounted for (module docstring)
+# ---------------------------------------------------------------------------
+
+#: Poles of the band filter that reproduces IRIS's Ts, and of the library's.
+_IRIS_POLES = 6
+_LIBRARY_POLES = 12
+#: The centre of gravity of the impulse response of IRIS's filter, ms.
+_IRIS_DELAY_MS = {100: 31.04, 250: 12.36, 1000: 3.10}
+#: Where the delay of that filter alone leaves the library's Ts beyond one
+#: JND of the workbook, ms: what is left is the shape of the band.
+_BAND_SHAPE_MS = {
+    ("S1-Do_R17", 100): 16.7,
+    ("S2-Do_R6", 100): 11.6,
+    ("S2-Do_R6", 160): 20.6,
+    ("S3-Do_R8", 250): 10.8,
+    ("S3-Do_R11", 100): -17.4,
+    ("S3-Do_R11", 160): 13.8,
+}
+
+
+@functools.cache
+def _filter_response(centre: float, poles: int, fs: float) -> np.ndarray:
+    """Two seconds of the impulse response of a Butterworth one-third octave."""
+    edges = [centre * 10.0**-0.05, centre * 10.0**0.05]
+    sections = signal.butter(poles // 2, edges, "bandpass", fs=fs, output="sos")
+    impulse = np.zeros(int(2.0 * fs))
+    impulse[0] = 1.0
+    return np.asarray(signal.sosfilt(sections, impulse))
+
+
+def _delay_ms(centre: float, poles: int, fs: float) -> float:
+    """Centre of gravity of the squared impulse response of a band filter."""
+    power = _filter_response(centre, poles, fs) ** 2
+    return float(1e3 * np.dot(np.arange(power.size), power) / np.sum(power) / fs)
+
+
+def _from_the_onset(
+    ir: np.ndarray, fs: float, onset_s: float | None
+) -> tuple[np.ndarray, int]:
+    """The response from 1 ms before its onset, and the onset in it.
+
+    The onset is the one given or, without one, the first sample within 20 dB
+    of the maximum (ISO 3382-1:2009, A.3.4).
+    """
+    if onset_s is None:
+        power = ir * ir
+        onset = int(np.flatnonzero(power >= 0.01 * np.max(power))[0])
+    else:
+        onset = round(onset_s * fs)
+    start = max(onset - int(0.001 * fs), 0)
+    return ir[start:], onset - start
+
+
+def _centres_ms(
+    response: np.ndarray, origin: int, fs: float, centre: float, poles: int
+) -> tuple[float, float]:
+    """Centre of gravity of a band, filtered forward and with no delay, in ms.
+
+    With no delay, the band is the response filtered with the modulus of the
+    filter's own and no phase, the part of it before the response included.
+    The mean of the last tenth of the forward band is taken off every recorded
+    sample in both.
+    """
+    n = response.size
+    ring = _filter_response(centre, poles, fs)
+    size = fft.next_fast_len(2 * (n + ring.size), real=True)
+    spectrum, gain = fft.rfft(response, size), fft.rfft(ring, size)
+    forward = fft.irfft(spectrum * gain, size)[:n] ** 2
+    noise = float(np.mean(forward[n - n // 10 :]))
+    recorded = np.arange(n) - origin
+    ahead = np.dot(recorded, forward - noise) / np.sum(forward - noise)
+    band = fft.irfft(spectrum * np.abs(gain), size) ** 2
+    times = np.arange(size)
+    times[(size + n) // 2 :] -= size
+    moment = np.dot(times - origin, band) - noise * np.sum(recorded)
+    still = moment / (np.sum(band) - noise * n)
+    return float(1e3 * ahead / fs), float(1e3 * still / fs)
+
+
+@functools.cache
+def _accounted(position: str) -> dict[str, np.ndarray]:
+    """The terms between the library's Ts and the workbook's, ms per band."""
+    ir, fs = _w(position)
+    onset = _iris_onset(position) if position in _GALLERY else None
+    response, origin = _from_the_onset(ir, fs, onset)
+    result, _ = _measured(position)
+    centres = [float(centre) for centre in result.frequencies]
+    iris = [_centres_ms(response, origin, fs, c, _IRIS_POLES) for c in centres]
+    own = [_centres_ms(response, origin, fs, c, _LIBRARY_POLES)[1] for c in centres]
+    return {
+        "workbook": 1e3 * _published(position, "ts"),
+        "library": 1e3 * np.asarray(result.ts),
+        "forward": np.array([ahead for ahead, _ in iris]),
+        "iris band": np.array([still for _, still in iris]),
+        "library band": np.array(own),
+        "delay": np.array([_delay_ms(c, _IRIS_POLES, fs) for c in centres]),
+    }
+
+
+@pytest.mark.parametrize("position", _POSITIONS)
+def test_the_workbook_centre_time_is_that_of_a_forward_filter(position: str) -> None:
+    """Six poles run forward and timed from the broadband onset read IRIS's Ts.
+
+    Nothing of the library is in the chain. Within one JND (10 ms) in all 126
+    cells of the seven positions; measured, 6.5 ms at most.
+    """
+    terms = _accounted(position)
+    np.testing.assert_allclose(terms["forward"], terms["workbook"], rtol=0.0, atol=10.0)
+
+
+@pytest.mark.parametrize("position", _POSITIONS)
+def test_the_delay_left_in_the_workbook_is_that_of_its_filter(position: str) -> None:
+    """The chain of IRIS less the centre of its own band is its filter's delay.
+
+    That delay is the centre of gravity of the filter's impulse response,
+    31.04 ms in the 100 Hz third and 3.10 ms at 1 kHz: what the chain reads of
+    a lone impulse. Within half a JND in all 126 cells; measured, 2.4 ms at
+    most.
+    """
+    terms = _accounted(position)
+    for band, delay in _IRIS_DELAY_MS.items():
+        i = rir_records.BANDS.index(band)
+        assert terms["delay"][i] == pytest.approx(delay, abs=0.05)
+    left = terms["forward"] - terms["iris band"]
+    np.testing.assert_allclose(left, terms["delay"], rtol=0.0, atol=5.0)
+
+
+def test_a_lone_impulse_reads_the_delay_of_the_filter_and_the_library_none() -> None:
+    """A unit impulse through the chain of IRIS and through the library.
+
+    The chain reads 31.04 ms in the 100 Hz third and 3.10 ms at 1 kHz, and
+    ``room_parameters`` 0 in every band: the centre of gravity of an impulse at
+    t = 0 (ISO 3382-1:2009, Equation (A.13)).
+    """
+    fs = 48000.0
+    ir = np.zeros(int(3.0 * fs))
+    ir[4800] = 1.0
+    response, origin = _from_the_onset(ir, fs, None)
+    result = room.room_parameters(ir, fs, limits=rir_records.LIMITS, fraction=3)
+    np.testing.assert_allclose(result.ts, 0.0, atol=1e-9)
+    for band, delay in _IRIS_DELAY_MS.items():
+        centre = float(result.frequencies[rir_records.BANDS.index(band)])
+        ahead, still = _centres_ms(response, origin, fs, centre, _IRIS_POLES)
+        assert ahead == pytest.approx(delay, abs=0.05)
+        assert still == pytest.approx(0.0, abs=1e-6)
+
+
+@pytest.mark.parametrize("position", _POSITIONS)
+def test_the_library_centre_time_is_that_of_its_own_band(position: str) -> None:
+    """The library's Ts is the delay-free centre of a band of twelve poles.
+
+    Within one JND in all 126 cells and within half of one from 100 to 315 Hz;
+    measured, 2.1 ms at most there and 7.8 ms over all, at 500 Hz of
+    ``S3-Do_R11``: the library truncates the band where it meets its
+    background and adds the tail (ISO 3382-1:2009, 5.3.3), and the reference
+    here takes the mean of the last tenth off to the end of the record.
+    """
+    terms = _accounted(position)
+    off = np.abs(terms["library"] - terms["library band"])
+    assert np.all(off <= 10.0), off
+    assert np.all(off[: rir_records.BANDS.index(400)] <= 5.0), off
+
+
+@pytest.mark.parametrize("position", _POSITIONS)
+def test_the_library_centre_time_accounts_for_the_workbook(position: str) -> None:
+    """The library's Ts plus the delay and the band shape is the workbook's.
+
+    The band shape is the centre of IRIS's band of six poles less that of the
+    library's of twelve, neither with a delay. Within one JND in all 126
+    cells; measured, 6.6 ms at most and 0.1 ms in the median. With the delay
+    alone six cells stay beyond one JND, by what :data:`_BAND_SHAPE_MS` says.
+    """
+    terms = _accounted(position)
+    delayed = terms["library"] + terms["delay"] - terms["workbook"]
+    shape = terms["iris band"] - terms["library band"]
+    np.testing.assert_allclose(delayed + shape, 0.0, atol=10.0)
+    beyond = {
+        band: off
+        for band, off in zip(rir_records.BANDS, delayed, strict=True)
+        if abs(off) > 10.0
+    }
+    stated = {b: ms for (at, b), ms in _BAND_SHAPE_MS.items() if at == position}
+    assert beyond.keys() == stated.keys()
+    for band, off in beyond.items():
+        assert off == pytest.approx(stated[band], abs=0.1), band
+        assert 10.0 < abs(off) <= 25.0, band
+
+
+#: Every position of the deposit, by source: source 1 has no receiver 5.
+_ALL_POSITIONS = (
+    *(f"S1-Do_R{n}" for n in (1, 2, 3, 4, *range(6, 24))),
+    *(f"S2-Do_R{n}" for n in range(1, 13)),
+    *(f"S3-Do_R{n}" for n in range(1, 13)),
+)
+#: A committed position of each workbook, whose record names it.
+_BOOK_OF = {"S1": "S1-Do_R1", "S2": "S2-Do_R6", "S3": "S3-Do_R7"}
+#: The third octaves the workbooks give, 50 Hz to 10 kHz.
+_ALL_BANDS = (50, 63, 80, *rir_records.BANDS, 6300, 8000, 10000)
+
+
+@functools.cache
+def _deposit_ts(source: str) -> dict[str, np.ndarray]:
+    """Ts in ms over :data:`_ALL_BANDS` of every position of one workbook."""
+    deposit = oracle_data.resolve(oracle_data.RIR_STNICHOLAS).path
+    assert deposit is not None
+    book = _EXPECTED[_BOOK_OF[source]]["workbook"]
+    cells = oracle_data.rirdata().xlsx_sheet(deposit / book, "Parameters")
+    columns = [ref[:-1] for ref in cells if re.fullmatch(r"[A-Z]+3", ref)]
+    columns.sort(key=lambda column: (len(column), column))
+    first = next(i for i, c in enumerate(columns) if cells.get(f"{c}2") == "Ts (ms)")
+    bands: dict[int, str] = {}
+    for column in columns[first:]:
+        if bands and f"{column}2" in cells:
+            break
+        bands[round(float(cells[f"{column}3"]))] = column
+    return {
+        str(label).replace("R-", "R"): np.array(
+            [cells[f"{bands[band]}{ref[1:]}"] for band in _ALL_BANDS], dtype=float
+        )
+        for ref, label in cells.items()
+        if re.fullmatch(r"B\d+", ref) and str(label).startswith(source)
+    }
+
+
+@functools.cache
+def _deposit_distances() -> dict[str, float]:
+    """The source-receiver distance IRIS found, m, by position."""
+    deposit = oracle_data.resolve(oracle_data.RIR_STNICHOLAS).path
+    assert deposit is not None
+    table = (deposit / "source_receiver_distances.csv").read_text(encoding="utf-8")
+    rows = csv.DictReader(table.splitlines(), delimiter=";")
+    return {
+        f"{row['source']}-Do_R{row['receiver']}": float(
+            row["distance_iris_m"].replace(",", ".")
+        )
+        for row in rows
+    }
+
+
+@functools.cache
+def _deposit_accounted(position: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Ts of the library less that of the workbook, ms, over 24 third octaves.
+
+    As read, with the delay of IRIS's filter added, and with the shape of its
+    band added too.
+    """
+    source = position[:2]
+    samples, fs = rir_records.read_local(
+        oracle_data.RIR_STNICHOLAS,
+        f"Nikolauskapelle_Source{source[1]}_BRIR/{position}.wav",
+    )
+    ir = samples[0]
+    onset = _deposit_distances()[position] / _SPEED_OF_SOUND if source == "S3" else None
+    with warnings.catch_warnings():
+        # Pinned above on the committed positions, the only ones that raise it.
+        warnings.filterwarnings(
+            "ignore",
+            message=r"The \S+ Hz band sounds again before its decay meets",
+            category=room.RoomAcousticsWarning,
+        )
+        result = room.room_parameters(
+            ir, fs, limits=(50.0, 10000.0), fraction=3, onset_time_s=onset
+        )
+    assert np.allclose(result.frequencies, _ALL_BANDS, rtol=0.06)
+    response, origin = _from_the_onset(ir, fs, onset)
+    raw = 1e3 * np.asarray(result.ts) - _deposit_ts(source)[position]
+    centres = [float(centre) for centre in result.frequencies]
+    delay = np.array([_delay_ms(c, _IRIS_POLES, fs) for c in centres])
+    shape = np.array(
+        [
+            _centres_ms(response, origin, fs, c, _IRIS_POLES)[1]
+            - _centres_ms(response, origin, fs, c, _LIBRARY_POLES)[1]
+            for c in centres
+        ]
+    )
+    return raw, raw + delay, raw + delay + shape
+
+
+@pytest.mark.parametrize("position", _ALL_POSITIONS)
+def test_every_position_accounts_for_its_centre_time(position: str) -> None:
+    """The library's Ts plus the delay and the band shape is the workbook's.
+
+    The 46 positions of the deposit in the 24 third octaves its workbooks give,
+    50 Hz to 10 kHz: 1104 cells, all within one JND (10 ms); measured, 7.8 ms
+    at most and 0.1 ms in the median.
+    """
+    _, _, accounted = _deposit_accounted(position)
+    np.testing.assert_allclose(accounted, 0.0, atol=10.0)
+
+
+#: The bands whose Ts lay within one JND (10 ms) of the workbook while the
+#: library read it as the area under the early curve, and no longer does: ms
+#: from the workbook then and now, with no term added.
+_LEAVING_ONE_JND: dict[tuple[str, int], tuple[float, float]] = {
+    ("S1-Do_R2", 160): (-8.6, -11.5),
+    ("S1-Do_R8", 100): (-5.5, -12.1),
+    ("S1-Do_R13", 125): (-7.1, -10.6),
+    ("S1-Do_R13", 250): (-9.5, -10.3),
+    ("S1-Do_R16", 200): (-9.0, -11.7),
+    ("S1-Do_R17", 100): (-3.5, -14.4),
+    ("S1-Do_R19", 100): (-9.6, -15.2),
+    ("S1-Do_R21", 63): (-8.9, -27.0),
+    ("S1-Do_R22", 250): (-9.8, -10.1),
+    ("S1-Do_R23", 100): (-9.1, -19.4),
+    ("S1-Do_R23", 250): (-9.5, -10.1),
+    ("S2-Do_R1", 160): (-5.5, -10.3),
+    ("S2-Do_R2", 400): (-9.8, -10.4),
+    ("S2-Do_R8", 200): (-8.2, -11.7),
+    ("S2-Do_R8", 400): (-9.7, -10.4),
+    ("S2-Do_R10", 200): (-9.7, -12.1),
+    ("S2-Do_R12", 80): (-2.4, -16.2),
+    ("S2-Do_R12", 160): (-5.6, -10.3),
+    ("S3-Do_R2", 160): (-9.9, -11.9),
+    ("S3-Do_R4", 250): (-9.9, -10.6),
+}
+#: The bands that entered it, and the same two figures.
+_ENTERING_ONE_JND: dict[tuple[str, int], tuple[float, float]] = {
+    ("S1-Do_R9", 630): (-10.01, -9.51),
+    ("S1-Do_R15", 160): (17.0, 7.5),
+    ("S1-Do_R20", 63): (43.7, -3.2),
+    ("S2-Do_R4", 315): (-10.3, -9.98),
+    ("S3-Do_R7", 315): (-10.1, -9.7),
+}
+#: The bands that left it with the delay of IRIS's filter added, and the same
+#: two figures with it: 50 Hz and 100 Hz, where the shape of its band moves Ts
+#: by as much.
+_LEAVING_WITH_THE_DELAY: dict[tuple[str, int], tuple[float, float]] = {
+    ("S1-Do_R21", 100): (9.3, 10.5),
+    ("S3-Do_R1", 50): (2.0, 10.1),
+    ("S3-Do_R6", 100): (-7.0, -10.8),
+    ("S3-Do_R12", 50): (8.4, 13.5),
+}
+
+
+def test_r8_from_its_own_onset_leaves_one_jnd_of_ts_in_two_bands() -> None:
+    """Ts of S3-Do_R8 at 80 and 100 Hz, from the onset the library finds.
+
+    Timed from the onset IRIS uses, neither band lay within one JND of the
+    workbook before or lies there now. From the library's own, which its
+    direct sound behind the balustrade moves
+    (:func:`test_r8_from_its_own_onset_misreads_the_clarity`), the area under
+    the early curve read 9.8 ms and 8.4 ms under it, an agreement of two
+    errors; the centre of gravity reads 16.1 ms and 11.0 ms under it.
+    """
+    samples, fs = rir_records.read_local(
+        oracle_data.RIR_STNICHOLAS, "Nikolauskapelle_Source3_BRIR/S3-Do_R8.wav"
+    )
+    own = room.room_parameters(samples[0], fs, limits=(80.0, 100.0), fraction=3)
+    stated = _deposit_ts("S3")["S3-Do_R8"][
+        [_ALL_BANDS.index(band) for band in (80, 100)]
+    ]
+    np.testing.assert_allclose(1e3 * own.ts - stated, (-16.07, -10.96), atol=0.1)
+
+
+def test_which_of_the_1104_cells_each_term_brings_within_one_jnd() -> None:
+    """738 as read, 1055 with the delay of IRIS's filter, 1104 with its shape.
+
+    Read as the area under the early curve, as the library did until the
+    centre time took the centre of gravity of the band, the first two were 753
+    and 1013. As read, the 20 cells of :data:`_LEAVING_ONE_JND` leave one JND
+    and the 5 of :data:`_ENTERING_ONE_JND` enter it: the first agreed because
+    the error of that reading offset part of the delay in the workbook. With
+    the delay added 46 enter and the 4 of :data:`_LEAVING_WITH_THE_DELAY`
+    leave. Every one of them is within one JND with the two terms
+    (:func:`test_every_position_accounts_for_its_centre_time`).
+    """
+    read, delayed, accounted = (
+        np.array(column)
+        for column in zip(*map(_deposit_accounted, _ALL_POSITIONS), strict=True)
+    )
+    assert read.size == 1104
+    counts = [int(np.count_nonzero(np.abs(d) <= 10.0)) for d in (read, delayed)]
+    assert counts == [738, 1055]
+    assert np.all(np.abs(accounted) <= 10.0)
+    assert len(_LEAVING_ONE_JND) - len(_ENTERING_ONE_JND) == 753 - 738
+    for cells, table, leaves in (
+        (read, _LEAVING_ONE_JND, True),
+        (read, _ENTERING_ONE_JND, False),
+        (delayed, _LEAVING_WITH_THE_DELAY, True),
+    ):
+        for (position, band), (before, now) in table.items():
+            off = cells[_ALL_POSITIONS.index(position), _ALL_BANDS.index(band)]
+            assert off == pytest.approx(now, abs=0.1), (position, band)
+            assert bool(abs(off) > 10.0) is leaves, (position, band)
+            assert (abs(before) > 10.0) is not leaves, (position, band)

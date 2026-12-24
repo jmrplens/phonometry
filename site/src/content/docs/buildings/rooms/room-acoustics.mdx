@@ -181,12 +181,14 @@ used"). `truncation_level` says, per band, how far under 0 dB that tail
 starts, and a decay time whose range reaches within 10 dB of it is NaN, not
 a fit run into the tail.
 
-**The early measures are windowed before they are filtered.** EDT, clarity,
-definition and centre time depend on *when* energy arrives, and the delay of
+**The early measures are windowed before they are filtered.** EDT, clarity
+and definition depend on *when* energy arrives, and the delay of
 a band filter moves energy across any boundary drawn after it. A.3.4 asks to
-"time-window the broadband impulse response before any filtering";
-[the section on the energy ratios](#clarity-definition-and-centre-time-the-window-comes-before-the-filter)
-shows what that changes.
+"time-window the broadband impulse response before any filtering". The centre
+time draws no boundary, and that delay would stay in it: it is read as the
+centre of gravity of the band with the delay of the filter taken out.
+[The section on the energy ratios](#clarity-definition-and-centre-time-the-window-comes-before-the-filter)
+shows what both change.
 
 ```python
 # `np`, `fs`, `ir`, `res` and `room` come from the block above.
@@ -371,7 +373,7 @@ plt.show()
 
 ### Clarity, definition and centre time: the window comes before the filter
 
-C50, C80, D50 and $T_\mathrm{S}$ ask how much energy arrives before an
+C50, C80 and D50 ask how much energy arrives before an
 instant. A band filter delays what it passes, and the narrower the band the
 longer the delay: the one-third-octave filter at 100 Hz is 23 Hz wide, and
 its answer to a click reaches 20 dB under its peak 24.5 ms after the click.
@@ -384,6 +386,18 @@ energy delayed by the filters." `room_parameters` does that. The early part
 is cut from the broadband response, filtered alone and integrated with all of
 its ring-down; the late energy is what the band delivers when it is fed the
 response from the boundary on.
+
+The centre time draws no such boundary: it is the centre of gravity of the
+energy of the whole band, and what the filter does to it is move it later by
+its own delay. A single click, all of whose sound is at $t = 0$, would read
+64 ms in that one-third octave. `room_parameters` takes the delay out and
+keeps the band: its $T_\mathrm{S}$ is the centre of gravity of the squared
+response filtered with the modulus of the filter's response and no phase,
+which is also the mean of the centres of the filter run forward and run
+backward. A click reads 0 ms in every band. A weak band whose arrivals all but
+cancel can have its centre of gravity before the start: of the 56 304
+one-third octaves from 50 Hz to 10 kHz of 2346 measured responses, 47 read
+under −2 ms.
 
 Two impulses make the case in closed form. A direct sound and one reflection
 of half its pressure 100 ms later hold four fifths of their energy before
@@ -399,8 +413,16 @@ pair[2400 + int(0.1 * fs)] = 0.5          # one reflection 100 ms later, half th
 two = room.room_parameters(pair, fs, limits=(100.0, 101.0), fraction=3)   # the 100 Hz third
 print(two.c50.round(2), two.c80.round(2), two.d50.round(3))   # [6.02] [6.02] [0.8]
 print(round(10 * np.log10(1.0 / 0.25), 2))                    # 6.02 dB, the closed form
-print((1000 * two.ts).round(1))                               # [19.1] ms, 20 ms in closed form
+print((1000 * two.ts).round(1))                               # [21.3] ms, against 20 ms broadband
 ```
+
+The centre of gravity of the two impulses is 20 ms after the first, and that
+of their 100 Hz one-third octave is 21.3 ms. No delay is left in that figure:
+the answers of so narrow a filter to two impulses 100 ms apart still overlap,
+and the product of the two puts energy midway between them. It is a closed
+form too, the one the conformance report holds that band to. In the 125 Hz
+octave, whose wider filter has fallen silent by then, the same pair reads
+20.0 ms.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/window_before_filtering.svg" alt="Two panels over the same time axis from 30 milliseconds before a direct sound to 300 milliseconds after it, in the 100 hertz one-third-octave band, with the direct sound at zero and a reflection of half the pressure at 100 milliseconds marked. Top: the band signal of the whole response, split 50 milliseconds after its own start into a part counted as early and a part counted as late, where the ringing of the direct sound runs well into the late part and the clarity reads 2.03 decibels. Bottom: the early and the late part cut from the broadband response at 50 milliseconds and each filtered alone, the ringing of the direct sound all counted as early, and the clarity reads 6.02 decibels" width="88%" />
 
@@ -454,13 +476,14 @@ plt.show()
 The size of the effect follows the bandwidth. On decaying noise with a
 reverberation time of 1 s, with the start looked for band by band and the
 split made after the filter (what phonometry did up to 4.1.0), the mean of
-400 records, taken in decibels, sat 3.7 dB under the closed-form C80 in the
+10 000 records, taken in decibels, sat 3.7 dB under the closed-form C80 in the
 100 Hz one-third octave and 1.9 dB under it in the 63 Hz octave, with the
-centre time 34 ms and 19 ms long. Windowed before filtering, the same
-records read 0.5 dB and 0.3 dB under it in the mean, with the centre time
-7 ms and 5 ms long. One record scatters about its mean by about 4 dB and
-3 dB, and by about 24 ms and 18 ms, in either analysis. From 1 kHz up the two
-analyses agree within 0.1 dB in the octaves and within 0.4 dB in the
+centre time 35 ms and 19 ms long. Windowed before filtering, the same
+records read 0.4 dB and 0.2 dB under it in the mean, and with the delay taken
+out their centre time is 6 ms and 4 ms long; the standard error of those means
+is under 0.04 dB and 0.3 ms. One record scatters about its mean by about 4 dB
+and 3 dB, and by about 23 ms and 18 ms, in either analysis. From 1 kHz up the
+two analyses agree within 0.1 dB in the octaves and within 0.4 dB in the
 one-third octaves.
 
 ### Reading EDT, T20 and T30 against each other
@@ -767,8 +790,8 @@ rest on the last sample of the record, where that offset is a step, and the
 response of the band filter to the step stands over the noise the truncation
 reads from the last tenth: on a 1 s decay with an offset 40 dB under its peak
 and noise 80 dB under it, the 100 Hz one-third octave read with the offset
-left in would give a centre time of 8.4 s where the record without it gives
-0.030 s, and the broadband EDT would read 16.1 s for 1.00 s. A record that
+left in would give a centre time of 0.158 s where the record without it gives
+0.033 s, and the broadband response one of 0.882 s for 0.066 s and no EDT. A record that
 ends in its background, its last tenth within 10 dB of the noise before the
 direct sound, has the mean of that last tenth taken from every sample before
 its energy is measured, in each band, broadband and in the auditorium
@@ -808,8 +831,8 @@ recorded += 1e-4 * generator.standard_normal(recorded.size)   # 80 dB under the 
 
 plain = room.room_parameters(recorded, fs, limits=(50.0, 5000.0), fraction=3)
 shifted = room.room_parameters(recorded + 0.01, fs, limits=(50.0, 5000.0), fraction=3)
-print(round(float(shifted.ts[3]), 3), round(float(plain.ts[3]), 3))  # 0.102 0.102 s at 100 Hz
-print(np.allclose(shifted.t20, plain.t20))                            # True
+print((1000 * shifted.ts[3]).round(1), (1000 * plain.ts[3]).round(1))  # 100.0 100.0 ms at 100 Hz
+print(np.allclose(shifted.t20, plain.t20))                              # True
 ```
 
 **When the noise buries a band.** The truncation rests on a line fitted to
@@ -1703,7 +1726,7 @@ for name, values in published.items():
 # 18 of 18 bands within one JND for C50, worst -0.6 JND at 630 Hz
 # 18 of 18 bands within one JND for C80, worst -0.5 JND at 630 Hz
 # 18 of 18 bands within one JND for D50, worst -0.7 JND at 630 Hz
-# 13 of 18 bands within one JND for Ts, worst -2.8 JND at 100 Hz
+# 13 of 18 bands within one JND for Ts, worst -2.9 JND at 100 Hz
 ```
 
 T20, T30, C50, C80 and D50 land on the published value within one just
@@ -1713,15 +1736,43 @@ misses are the two families
 [the test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_room_nikolauskapelle_oracle.py)
 documents and holds at three JNDs instead of one.
 
-The centre time reads *shorter* than the workbook by 28 ms, 26 ms, 16 ms and
-16 ms in the four bands from 100 Hz to 200 Hz and by 13 ms at 315 Hz. That is
-the delay of the band filter. An analysis that takes the start of each band
-from the filtered band signal, as phonometry did up to 4.1.0, lands within
-1 ms of the workbook at 100 Hz and within 5 ms in all five bands, so the
-published values carry that delay; `room_parameters` windows the broadband
-response before it filters, which is what ISO 3382-1 A.3.4 asks so that the
-delay stays out. The two agree where the filters are fast: within 10 ms at
-250 Hz and from 400 Hz up.
+The centre time reads *shorter* than the workbook by 29 ms, 24 ms, 18 ms and
+16 ms in the four bands from 100 Hz to 200 Hz and by 13 ms at 315 Hz, and
+within 10 ms at 250 Hz and from 400 Hz up. Equation (A.13) of ISO 3382-1 asks
+for the centre of gravity of the squared response, and the standard prints no
+correction of it for the delay of a filter. The two figures differ in two
+things, both in the band filter and neither in the room.
+
+The first is the delay. The workbook was computed with IRIS, and its centre
+times are those of a band filter of six poles run forward over the response
+and timed from the broadband start: that chain gives every one of them within
+0.7 JND in the 18 bands of seven positions of the chapel. Through it a single
+click reads 31.0 ms, 24.7 ms, 19.6 ms, 15.6 ms, 12.4 ms and 9.8 ms in the
+bands from 100 Hz to 315 Hz and 3.1 ms at 1 kHz, where `room_parameters`
+reads 0 ms. In the mean of the six bands from 400 Hz to 1250 Hz, the single
+number of ISO 3382-1, Table A.1, it comes to 4.7 ms.
+
+The second is the band. Six poles let through more of the neighbouring bands
+than the twelve of `room_parameters`, and where a neighbour decays otherwise,
+or holds far more energy, the centre of gravity of one band and that of the
+other, neither with any delay, stand apart by up to 2.04 JND in a single band.
+So the delay is what separates the two figures over many positions and bands,
+and no correction to add to one band of one position. With both taken into
+account the two agree within one JND in those 126 values, which
+[a second test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_stnicholas_oracle.py)
+holds.
+
+A sheet from the ITA-Toolbox differs in another way. Its chain moves the
+start of the response to $t = 0$ and then filters with a modulus and no phase,
+so the ringing of every sound falls half before it and half after it, and
+what falls before $t = 0$ is dropped. The sheet of the stage of the Detmold
+Konzerthaus, with the receiver 62 cm from the source, is the mean of six
+capsules read that way, which leaves out between 10 % and 39 % of the energy
+of each band, most of it direct sound: the clarity reads lower and the centre
+time longer. At 100 Hz the sheet gives $C_{80}$ = 12.5 dB and
+$T_\mathrm{S}$ = 21.9 ms; the same chain with that energy kept gives 14.4 dB
+and 11.2 ms, and `room_parameters` 14.2 dB and 11.2 ms over the same six
+capsules.
 
 EDT is over the published value by 6.7 % at 160 Hz, 5.04 % at 200 Hz and
 7.1 % at 5 kHz, against a JND of 5 %. EDT is fitted on the first 10 dB, the
@@ -1729,7 +1780,7 @@ part of the curve that the direct sound and the choice of its start shape
 most; at 5 kHz air absorption has also shortened the decay to 1.2 s, and
 the fit has little of it to work with. Two independent implementations
 agreeing on every energy ratio and every reverberation time of decays this
-long, and differing where one of them leaves the filter delay in, is as
+long, and differing in the centre time by what their band filters are, is as
 strong a statement as the parameters' definitions allow.
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/room_parameters_chapel.svg" alt="ISO 3382 per-band parameters of the St. Nicholas Chapel in one-third octaves from 100 Hz to 5 kHz: EDT, T20 and T30 bars falling from about 4.7 s to 1.5 s, each topped by an open marker at the value the deposit publishes, over a second panel where the computed C50 and C80 curves follow the published values within a decibel in every band" width="92%" />

@@ -35,8 +35,9 @@ none."**
 ## Purpose and scope of use
 
 A long record of a long decay with an offset: the suite freezes the room
-parameters the library reads from it and checks that T30 stays within 1.5
-T20 where both are valid. **This repository's MIT licence does not cover
+parameters the library reads from it, checks that T30 stays within 1.5
+T20 where both are valid, and holds the centre time of its weak low bands to
+that of an independent filter run both ways. **This repository's MIT licence does not cover
 this file**; CC BY 4.0 does. Deliberately excluded: the other 89 omni
 responses and the spherical-array recordings.
 

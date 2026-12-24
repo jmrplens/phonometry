@@ -222,13 +222,14 @@ def test_a_centre_time_of_a_stage_lies_under_the_published_one(
 
     The record sounds again 4.762 s after its direct sound. The deposit's
     ``StageParameters.xlsx`` publishes, in the sheet ``DSToriginalR1``,
-    Ts 22.4 ms at 80 Hz. Read up to its own t1, the band reads 11.78 ms
+    Ts 22.4 ms at 80 Hz. Read up to its own t1, the band reads 7.75 ms
     under either filtering, what the record cut at 3.5 s, before the images
-    of its sweep, reads, 1.07 just noticeable differences (10 ms) under the
-    sheet; the analysis before either reading read 11.6 ms, 1.08 under it.
-    Kept clear of all it holds from where the record sounds again, it
-    read 15.1 ms, and time-reversed so did the branch before its line kept
-    clear of the images.
+    of its sweep, reads: the centre of gravity of the band, which an
+    independent filter run forward and in reverse gives as 7.76 ms. That is
+    1.47 just noticeable differences (10 ms) under the sheet, whose chain
+    drops what its filter puts before the start of the response
+    (``tests/room/test_rir_detmold_oracle.py``). Read as the area under its
+    early curve the band gave 11.78 ms, 1.07 under the sheet.
     """
     result, advisories = _measured(
         oracle_data.RIR_DETMOLD, _SOMMERTHEATER, (63.0, 100.0), 3, decay_filtering
@@ -242,7 +243,7 @@ def test_a_centre_time_of_a_stage_lies_under_the_published_one(
     )
     assert published["A6"] == 80.0
     assert published["K6"] == pytest.approx(0.0224421)
-    np.testing.assert_allclose(result.ts[1] * 1e3, 11.78, atol=0.01)
+    np.testing.assert_allclose(result.ts[1] * 1e3, 7.754, atol=0.001)
     cut, _ = _measured(
         oracle_data.RIR_DETMOLD, _SOMMERTHEATER, (63.0, 100.0), 3, decay_filtering, 3.5
     )
@@ -337,8 +338,8 @@ def test_a_hall_band_that_ends_in_its_own_decay_keeps_every_sample(
     The record sounds again and ends in its background; these bands end in
     their own decay, more than 10 dB over what they hold before the direct
     sound, and nothing is taken off their samples. Taken off every sample,
-    their last tenth read C80 -1.406 dB and Ts 52.61 ms at 158 Hz (-1.888 dB
-    and 162.44 ms forward), where the band reads -2.974 dB and 303.83 ms
+    their last tenth read C80 -1.406 dB and Ts 48.95 ms at 158 Hz (-1.888 dB
+    and 157.31 ms forward), where the band reads -2.974 dB and 299.59 ms
     under both filterings, and T30 2.301 s at 501 Hz, which reads 2.365 s
     (2.368 s forward), flagged valid.
     """
@@ -348,7 +349,7 @@ def test_a_hall_band_that_ends_in_its_own_decay_keeps_every_sample(
     assert _sounds_again_at(advisories) > 1.4
     np.testing.assert_allclose(result.frequencies[1], 158.0, rtol=0.01)
     np.testing.assert_allclose(result.c80[1], -2.974, atol=0.002)
-    np.testing.assert_allclose(result.ts[1], 0.30383, atol=2e-5)
+    np.testing.assert_allclose(result.ts[1], 0.29959, atol=2e-5)
     finite = result.ts[np.isfinite(result.ts)]
     assert finite.size
     assert (finite > 0.0).all()
@@ -583,7 +584,7 @@ def test_a_stage_band_short_of_45_db_under_its_later_floor_reads_no_t30(
             (125.0, 200.0),
             "ts",
             "time_reversed",
-            0.0116,
+            0.01314,
             ("K9", 0.0233),
             id="Ts 158 Hz time-reversed",
         ),
@@ -591,7 +592,7 @@ def test_a_stage_band_short_of_45_db_under_its_later_floor_reads_no_t30(
             (125.0, 200.0),
             "ts",
             "forward",
-            0.0116,
+            0.01314,
             ("K9", 0.0233),
             id="Ts 158 Hz forward",
         ),
@@ -622,8 +623,8 @@ def test_a_stage_band_read_before_its_sweep_images_reads_what_the_cut_record_rea
       sheet's 16.11 dB, where it read 15.18 dB and 15.45 dB; the record's
       T20 and T30 there stay NaN, its curve 28.9 dB under its start, as
       they were;
-    - Ts at 158 Hz (the sheet's row 155 Hz): 11.6 ms under either
-      filtering, 11.7 ms under the sheet's 23.3 ms, where it read 22.9 ms
+    - Ts at 158 Hz (the sheet's row 155 Hz): 13.1 ms under either
+      filtering, 10.2 ms under the sheet's 23.3 ms, where it read 22.9 ms
       and 22.8 ms.
     """
     result, advisories = _measured(
@@ -635,7 +636,7 @@ def test_a_stage_band_read_before_its_sweep_images_reads_what_the_cut_record_rea
     )
     whole_value = float(getattr(result, quantity)[1])
     cut_value = float(getattr(cut, quantity)[1])
-    tolerance = {"t30": 5e-4, "c80": 0.01, "ts": 1e-4}[quantity]
+    tolerance = {"t30": 5e-4, "c80": 0.01, "ts": 1e-5}[quantity]
     np.testing.assert_allclose(whole_value, value, atol=tolerance)
     np.testing.assert_allclose(whole_value, cut_value, atol=tolerance / 5.0)
     if quantity == "t30":
@@ -667,7 +668,7 @@ def test_a_stage_band_read_before_its_sweep_images_reads_what_the_cut_record_rea
             (80.0, 125.0),
             "ts",
             "time_reversed",
-            0.02609,
+            0.02897,
             ("BSoriginalR1", "K7", 0.0390),
             id="Brahmssaal Ts 100 Hz time-reversed",
         ),
@@ -676,7 +677,7 @@ def test_a_stage_band_read_before_its_sweep_images_reads_what_the_cut_record_rea
             (80.0, 125.0),
             "ts",
             "forward",
-            0.02609,
+            0.02897,
             ("BSoriginalR1", "K7", 0.0390),
             id="Brahmssaal Ts 100 Hz forward",
         ),
@@ -714,8 +715,8 @@ def test_a_stage_band_free_of_its_sweep_images_can_lie_under_the_sheet(
       7.2 % under the sheet's 1.4875 s and 1.2062 s, where the analysis
       before these rules read none; a line that took the images in read
       1.503 s and 1.181 s;
-    - Ts of the 100 Hz one-third octave of the Brahmssaal: 26.1 ms under
-      either filtering, 12.9 ms under the sheet's 39.0 ms, where that
+    - Ts of the 100 Hz one-third octave of the Brahmssaal: 29.0 ms under
+      either filtering, 10.03 ms under the sheet's 39.0 ms, where that
       analysis read 25.4 ms and 25.6 ms; a line that took the images in
       read 35.7 ms and 35.8 ms.
     """

@@ -26,6 +26,7 @@ design.
 from __future__ import annotations
 
 import functools
+import math
 import re
 import warnings
 from typing import TYPE_CHECKING
@@ -84,6 +85,53 @@ def _edited_at(advisories: list[str]) -> float:
     times = [float(match.group(1)) for match in found if match]
     assert len(times) == 1, advisories
     return times[0]
+
+
+def test_the_level_of_an_edited_record_holds_no_background() -> None:
+    """L_pE of the 100 Hz one-third octave of Terry's Factory Warehouse.
+
+    Integrated whole the band holds 18 s of its background: 35.38 dB. Read
+    before the record falls under that background, its mean power is taken
+    off up to t1 (ISO 3382-1:2009, 5.3.3) and the band reads 34.62 dB,
+    within 0.01 dB of what the same record cut 8 s, 11.8 s or 17 s after its
+    first sample reads, where nothing falls.
+    """
+    omni, fs = rir_records.read(_OMNI)
+
+    def level(record: NDArray[np.float64]) -> float:
+        levels = room.sound_pressure_exposure_level(
+            record, fs, limits=(90.0, 110.0), fraction=3
+        )
+        return float(np.asarray(levels)[0])
+
+    with pytest.warns(room.AuditoriumWarning, match="17.572 s after its direct"):
+        reading = level(omni)
+    assert reading == pytest.approx(34.62, abs=0.005)
+    cuts = [level(omni[: round(seconds * fs)]) for seconds in (8.0, 11.8, 17.0)]
+    np.testing.assert_allclose(cuts, reading, atol=0.01)
+
+
+def test_a_band_in_its_background_reads_no_late_level_before_a_fade() -> None:
+    """The 63 Hz octave of Creswell Crags from the boathouse.
+
+    The octave holds -63.7 dB before the direct sound and -61.5 dB from
+    100 ms after it until the record fades: integrated whole it read L_pE
+    35.14 dB and a late level of 34.31 dB, of which the noise alone holds
+    34.12 dB. Read before the fade with that noise taken off, it reads
+    26.11 dB for the arrival and no late level at all.
+    """
+    samples, fs = rir_records.read_local(oracle_data.RIR_OPENAIR, _BOATHOUSE)
+    limits = (63.0, 125.0)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        level = room.sound_pressure_exposure_level(samples[0], fs, limits=limits)
+        late = room.late_lateral_sound_level(
+            samples[0], samples[0], fs=fs, reference_level=0.0, limits=limits
+        )
+    said = ["ends under the background its decay met" in str(w.message) for w in caught]
+    assert said == [True, True]
+    assert float(np.asarray(level)[0]) == pytest.approx(26.11, abs=0.005)
+    assert math.isnan(late.levels[0])
 
 
 @pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])

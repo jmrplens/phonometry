@@ -1336,6 +1336,15 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   that kept a later sound as well. A record with nothing before its direct
   sound gives no background to ask a band of one decay against, and the same
   chapel then reads 2.1 dB to 2.4 dB low.
+  The three functions read each band up to the t1 the room functions do, so
+  the rules of t1 above move their levels too. Read before its fade, Terry's
+  Factory Warehouse no longer adds 18 s of its background to its 100 Hz
+  one-third octave, L_pE 34.62 dB for 35.38 dB, and the 63 Hz octave of
+  Creswell Crags from the boathouse, whose noise alone holds 34.12 dB of the
+  35.14 dB it read, reads 26.11 dB and no L_J. Read down to its slower part,
+  the 125 Hz octave of two positions of the C4DM Octagon reads 26.90 dB and
+  24.02 dB for 26.18 dB and 23.13 dB, where all the band holds over its noise
+  is 26.98 dB and 24.57 dB.
 - **The decay line a plot draws is the fit the decay time comes from.**
   `.plot()` of a `DecayCurve` drew a line fitted apart from the analysis; it
   now draws the line each decay time is read from, and none where the decay

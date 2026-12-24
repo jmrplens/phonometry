@@ -1619,12 +1619,15 @@ def _early_energies(
     silence given after it, the late part is none: the early part is the
     whole energy of the band and D50 is 1. The sample at the limit is the
     first of the late part, and the record must hold it: where the curve
-    stops before it otherwise, or the record given ends before it, the late
-    part is unknown and both are NaN.
+    stops before it otherwise, or the record given or the part of it the
+    band is read to (:meth:`_Record.stop`) ends before it, the late part is
+    unknown and both are NaN.
     """
     onset = record.onset
     stops = [onset.index + round(limit * record.fs) for limit in _EARLY_LIMITS_S]
-    reach = (record.size if whole else early.stop) - 1
+    read_to = record.stop(index)
+    size = record.size if read_to is None else min(record.size, read_to)
+    reach = (size if whole else early.stop) - 1
     kept = [stop for stop in stops if stop <= reach]
     if not kept:
         return [(math.nan, math.nan)] * len(stops)

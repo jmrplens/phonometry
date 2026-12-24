@@ -25,6 +25,7 @@ against its bare array are declared at the end, each with its cause.
 from __future__ import annotations
 
 import functools
+import math
 import warnings
 from pathlib import Path
 
@@ -822,6 +823,35 @@ def test_separate_arrivals_past_the_stop_are_not_read_by_the_annex_a_measures() 
         _deconvolved(response, fs, reference), _deconvolved(other, fs, reference)
     ) == pytest.approx(1.0, abs=1e-12)
     assert coefficient(response, other) == pytest.approx(0.773, abs=0.001)
+
+
+@pytest.mark.parametrize("limits", [None, (500.0, 1000.0)])
+@pytest.mark.parametrize(
+    ("played", "expected"), [(1600, math.nan), (1000, 1.0)], ids=["before", "after"]
+)
+def test_separate_arrivals_have_no_definition_past_their_stop(
+    limits: tuple[float, float] | None, played: int, expected: float
+) -> None:
+    """Arrivals at 0 ms and 25 ms, and one at 44 ms past the first stop.
+
+    A reference of 1600 equal samples in a recording of 2000 is held whole up
+    to the lag 401, 37.6 ms after the direct sound: what the band holds from
+    50 ms on is not known, and D50 is NaN, not 1. With a reference of 1000
+    samples the stop is at 112.6 ms, the three arrivals lie before it with
+    silence after them, and D50 is 1.
+    """
+    fs = 8000
+    response = np.zeros(2000)
+    response[[100, 300, 450]] = 1.0, 0.5, 0.4
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = room.room_parameters(
+            _deconvolved(response, fs, np.ones(played)), fs, limits
+        )
+    short = ["runs 0.050 s after its reference ends" in str(w.message) for w in caught]
+    assert short == ([True] if played == 1600 else [])
+    np.testing.assert_allclose(result.d50, expected)
+    assert np.all(np.isnan(result.c50))
 
 
 # --------------------------------------------------------------------------

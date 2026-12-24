@@ -59,6 +59,7 @@ from typing import (
     Final,
     Literal,
     NamedTuple,
+    Self,
     cast,
     overload,
 )
@@ -265,6 +266,18 @@ class _Response:
     def part(self) -> NDArray[np.float64]:
         """The live samples read as a whole (``covered``)."""
         return self.live[: self.covered]
+
+    def cut_at(self, stop: int, verdict: _decay.Verdict) -> Self:
+        """The same record up to the sample ``stop``, with the verdict it has of it."""
+        live = self.x[: _decay.live_length(self.x[:stop])]
+        return replace(
+            self,
+            x=self.x[:stop],
+            live=live,
+            centred=self.centred[:stop],
+            verdict=verdict,
+            covered=min(self.covered, live.size),
+        )
 
     def stop(self, bank: BandBank | None, index: int) -> int | None:
         """One past the last sample a band is read to; ``None`` for the whole record.
@@ -582,6 +595,10 @@ class _OpenIntegral:
     own_power: float = 0.0
     left_out: float | None = None
 
+    def leaving_out(self, energy: float) -> Self:
+        """The same integral, with the energy a later sound holds left out of it."""
+        return replace(self, left_out=energy)
+
 
 def _before_it_sounds_again(response: _Response, fs: float) -> _Response | None:
     """A record that sounds again, cut where it does.
@@ -604,16 +621,7 @@ def _before_it_sounds_again(response: _Response, fs: float) -> _Response | None:
     stop = response.sample(verdict.time, fs)
     if not response.onset.start < stop < response.live.size:
         return None
-    live = response.x[: _decay.live_length(response.x[:stop])]
-    cut: _Response = replace(
-        response,
-        x=response.x[:stop],
-        live=live,
-        centred=response.centred[:stop],
-        verdict=verdict.before,
-        covered=min(response.covered, live.size),
-    )
-    return cut
+    return response.cut_at(stop, verdict.before)
 
 
 def _ends_in_the_later_sound(
@@ -703,10 +711,7 @@ def _up_to_the_later_sound(
     before = _open_integral(cut, fs, bank, index)
     if before.buried and not later:
         return None
-    shorter: _OpenIntegral = replace(
-        before, left_out=float(np.sum(increments[cut.x.size :])) / fs
-    )
-    return shorter
+    return before.leaving_out(float(np.sum(increments[cut.x.size :])) / fs)
 
 
 def _without_what_it_ends_at(

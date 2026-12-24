@@ -676,12 +676,20 @@ for (const lang of LANGS) {
 // first: the index for the registry's name, the page of properties that are
 // not errata for its own, and a family page for its document and the
 // register's word together, which a weight on the family pages would lose.
+//
+// The English search for that page carries a word of its title beside "not".
+// Pagefind also matches the words a term starts, and how many pages it counts
+// for "not" depends on where the index cuts its word list: 628 of 643 with
+// every word in "not" in one part of the index, and all 643 when the cut falls
+// between "notched" and "note", which an edit to any page can move. Counted
+// on every page the term weighs nothing, and "not errata" is then the search
+// "errata", which must list the index first.
 // ---------------------------------------------------------------------------
 
 const OWN_NAME = [
   { lang: 'en', query: 'errata', first: '/reference/errata/' },
   { lang: 'en', query: 'errata registry', first: '/reference/errata/' },
-  { lang: 'en', query: 'not errata', first: '/reference/errata/not-errata/' },
+  { lang: 'en', query: 'properties not errata', first: '/reference/errata/not-errata/' },
   { lang: 'en', query: 'Allard Atalla errata', first: '/reference/errata/allard-atalla/' },
   { lang: 'en', query: 'NORAH2 errata', first: '/reference/errata/norah2/' },
   { lang: 'es', query: 'erratas', first: '/es/reference/errata/' },

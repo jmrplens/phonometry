@@ -541,7 +541,12 @@ def test_a_sliver_of_a_decay_gives_no_decay_line() -> None:
     72.4 ms, within 2 ms (measured 73.99 ms), on a tail the result reports.
     """
     record, whole = _decay_on_a_floor(-15.5)
-    result = room.room_parameters(record, FS, limits=None)
+    # The record starts at its sound, so its floor cannot be told from a
+    # background, and the result says what C80 would be were it one.
+    with pytest.warns(
+        room.RoomAcousticsWarning, match="holds nothing before its direct sound"
+    ):
+        result = room.room_parameters(record, FS, limits=None)
     assert result.truncation_level[0] == math.inf
     assert np.isnan(result.t20[0])
     assert result.ts[0] == pytest.approx(whole, abs=2e-4)
@@ -629,16 +634,19 @@ def test_a_record_cut_during_the_decay_gives_no_time_it_cannot_hold(
     whole record gives (measured 1.0236 s against 1.0166 s in the third and
     0.9922 s against 0.9919 s in the octave). Where a line could be fitted
     and the band decays less than 30 dB before the cut, C, D and Ts rest on
-    the tail and the result says so.
+    the tail and the result says so; under 15 dB, as the octave does 0.3 s
+    in (8 dB), no tail is added and they are read from the samples up to the
+    cut, which the result says too.
     """
     record = _cut_record()
     whole = room.room_parameters(record, FS, limits=limits, fraction=fraction)
-    for seconds in (0.3, 0.5):
+    for seconds, match in (
+        (0.3, "under 15 dB of decay no tail is added"),
+        (0.5, "rest on an extrapolated tail"),
+    ):
         cut = record[: 480 + round(seconds * FS)]
         if warned:
-            with pytest.warns(
-                room.RoomAcousticsWarning, match="rest on an extrapolated tail"
-            ):
+            with pytest.warns(room.RoomAcousticsWarning, match=match):
                 result = room.room_parameters(cut, FS, limits=limits, fraction=fraction)
         else:
             result = room.room_parameters(cut, FS, limits=limits, fraction=fraction)
@@ -650,6 +658,262 @@ def test_a_record_cut_during_the_decay_gives_no_time_it_cannot_hold(
     )
     assert np.isnan(result.t30[0])
     assert result.t20[0] == pytest.approx(float(whole.t20[0]), rel=0.015)
+
+
+def test_a_band_that_decays_under_fifteen_decibels_adds_no_tail() -> None:
+    """Under 15 dB of decay C, D and Ts are read from the samples, no tail added.
+
+    ISO 3382-1:2009, 5.3.3, Equation (3), continues a decay cut at its noise
+    by the line fitted to it, and A.3.4 and A.3.5 read C and Ts from the
+    whole decay; a line through less than 15 dB of a decay, from 5 dB under
+    its peak, is too short to carry a tail of 10 % or more of its energy.
+    The 1 kHz octave of a 1 s decay cut 0.3 s after its direct sound
+    falls 8 dB, and with the tail read C80 1.26 dB and Ts 138 ms for the
+    3.28 dB and 71 ms of the whole record. Without it they read 3.49 dB and
+    66 ms, within the just noticeable differences of Table A.1 (1 dB and
+    10 ms). Cut 0.5 s in, the band falls 28 dB, keeps its tail and reads
+    3.27 dB and 71.3 ms.
+    """
+    record = _cut_record()
+    limits = (990.0, 1010.0)
+    whole = room.room_parameters(record, FS, limits=limits, fraction=1)
+    with pytest.warns(room.RoomAcousticsWarning, match="no tail is added"):
+        cut = room.room_parameters(
+            record[: 480 + round(0.3 * FS)], FS, limits=limits, fraction=1
+        )
+    assert -15.0 < cut.truncation_level[0] < -5.0
+    assert cut.c80[0] == pytest.approx(float(whole.c80[0]), abs=0.3)
+    assert cut.ts[0] == pytest.approx(float(whole.ts[0]), abs=0.006)
+    with pytest.warns(room.RoomAcousticsWarning, match="extrapolated tail"):
+        kept = room.room_parameters(
+            record[: 480 + round(0.5 * FS)], FS, limits=limits, fraction=1
+        )
+    assert kept.truncation_level[0] < -15.0
+    assert kept.c80[0] == pytest.approx(float(whole.c80[0]), abs=0.05)
+    assert kept.ts[0] == pytest.approx(float(whole.ts[0]), abs=0.001)
+
+
+@pytest.mark.parametrize(
+    ("seconds", "message", "c80", "ts"),
+    [
+        (0.38, "no tail is added", 3.353, 0.0691),
+        (0.39, "rest on an extrapolated tail", 3.054, 0.0784),
+    ],
+    ids=["tail at -14.7 dB", "tail at -16.6 dB"],
+)
+def test_the_tail_is_left_out_only_within_fifteen_decibels(
+    seconds: float, message: str, c80: float, ts: float
+) -> None:
+    """The tail is left out where it stands within 15 dB, and kept under it.
+
+    The 1 kHz octave of the same 1 s decay, cut 0.38 s after its direct
+    sound, is truncated 14.7 dB under its energy: C80 and Ts are read from
+    its samples, 3.35 dB and 69 ms for the 3.28 dB and 71 ms of the whole
+    record, where the tail read 2.92 dB and 83 ms, 12 ms off. Cut 0.39 s in,
+    16.6 dB under, the band keeps its tail and reads 3.05 dB and 78 ms, as
+    before.
+    """
+    record = _cut_record()
+    limits = (990.0, 1010.0)
+    whole = room.room_parameters(record, FS, limits=limits, fraction=1)
+    with pytest.warns(room.RoomAcousticsWarning, match=message):
+        cut = room.room_parameters(
+            record[: 480 + round(seconds * FS)], FS, limits=limits, fraction=1
+        )
+    assert cut.c80[0] == pytest.approx(c80, abs=1e-3)
+    assert cut.ts[0] == pytest.approx(ts, abs=1e-4)
+    assert abs(cut.c80[0] - whole.c80[0]) < 1.0
+    assert abs(cut.ts[0] - whole.ts[0]) < 0.010
+
+
+def _corridor(noise_db: float) -> np.ndarray:
+    """An image-source corridor, 50 ms of silence before it, white noise under its peak."""
+    ir = room.image_source_rir(
+        (20.0, 2.5, 3.0), (1.5, 1.2, 1.5), (15.0, 1.3, 1.5), 0.1, fs=FS, max_order=4
+    ).ir
+    record = np.concatenate([np.zeros(2400), np.asarray(ir, dtype=float), np.zeros(FS)])
+    peak = float(np.max(record**2))
+    noise = np.random.default_rng(7).standard_normal(record.size)
+    return np.asarray(record + math.sqrt(peak * 10.0 ** (noise_db / 10.0)) * noise)
+
+
+@pytest.mark.parametrize(
+    ("decay_filtering", "c50", "c80", "ts"),
+    [
+        ("forward", 10.689, 10.578, 0.0264),
+        ("time_reversed", 10.109, 10.027, 0.0312),
+    ],
+)
+def test_a_band_read_without_its_tail_can_leave_c50_past_its_difference(
+    decay_filtering: str, c50: float, c80: float, ts: float
+) -> None:
+    """Declared: C50 of one band 1.07 dB over the quiet record, its Ts right.
+
+    The 630 Hz one-third octave of an image-source corridor under white noise
+    50 dB below its peak is truncated 14.9 dB under its energy (14.7 dB
+    time-reversed), so C, D and Ts are read from its samples. Against the
+    same corridor with the noise 90 dB down (C50 9.619 dB, C80 9.619 dB,
+    Ts 30.6 ms), the forward analysis reads C50 1.07 dB high, just past the
+    1 dB just noticeable difference of ISO 3382-1:2009, Table A.1, where the
+    tail gave 9.131 dB; its C80 stays within it and Ts comes to 26 ms, where
+    the tail gave 51 ms. Time-reversed, all three are within their
+    differences, where the tail gave Ts 68 ms.
+    """
+    record = _corridor(-50.0)
+    quiet = room.room_parameters(
+        _corridor(-90.0),
+        FS,
+        limits=(600.0, 660.0),
+        fraction=3,
+        decay_filtering=decay_filtering,  # type: ignore[arg-type]
+    )
+    with pytest.warns(room.RoomAcousticsWarning, match="no tail is added"):
+        result = room.room_parameters(
+            record,
+            FS,
+            limits=(600.0, 660.0),
+            fraction=3,
+            decay_filtering=decay_filtering,  # type: ignore[arg-type]
+        )
+    assert result.c50[0] == pytest.approx(c50, abs=1e-3)
+    assert result.c80[0] == pytest.approx(c80, abs=1e-3)
+    assert result.ts[0] == pytest.approx(ts, abs=1e-4)
+    assert quiet.c50[0] == pytest.approx(9.619, abs=1e-3)
+    assert abs(result.c80[0] - quiet.c80[0]) < 1.0
+    assert abs(result.ts[0] - quiet.ts[0]) < 0.010
+
+
+def test_a_long_decay_read_without_its_tail_can_leave_its_ratios_past_theirs() -> None:
+    """Declared: C50, C80, D50 and Ts of a band whose tail happened to be right.
+
+    A direct sound and, 10 ms after it, a diffuse decay of 3 s with as much
+    energy, under white noise 50 dB below the peak: the 2.5 kHz one-third
+    octave is truncated 12.5 dB under its energy. Against the same record
+    with the noise 90 dB down, the tail gave all four within their just
+    noticeable differences (ISO 3382-1:2009, Table A.1), and the samples
+    alone read C50, C80 and D50 1.4 dB, 1.5 dB and 0.07 high and Ts 44 ms
+    low: a tenth of the energy of a decay this long arrives after the band
+    meets its noise. Over halls of this kind the reading without a tail
+    brings many more values within their differences than it takes out.
+    """
+    size, start = 5 * FS, 2400 + FS // 100
+    rate = 3.0 * math.log(10.0) / 3.0
+    clean = np.zeros(size)
+    clean[2400] = 1.0
+    times = np.arange(size - start) / FS
+    clean[start:] = (
+        math.sqrt(1.0 - math.exp(-2.0 * rate / FS))
+        * np.random.default_rng(40).standard_normal(times.size)
+        * np.exp(-rate * times)
+    )
+    noise = np.random.default_rng(17).standard_normal(size)
+    peak = float(np.max(clean**2))
+
+    def read(noise_db: float) -> room.RoomAcousticsResult:
+        return room.room_parameters(
+            clean + math.sqrt(peak * 10.0 ** (noise_db / 10.0)) * noise,
+            FS,
+            limits=(2400.0, 2600.0),
+            fraction=3,
+            decay_filtering="forward",
+        )
+
+    quiet = read(-90.0)
+    with pytest.warns(room.RoomAcousticsWarning, match="no tail is added"):
+        result = read(-50.0)
+    assert quiet.c50[0] == pytest.approx(1.809, abs=1e-3)
+    assert quiet.c80[0] == pytest.approx(2.651, abs=1e-3)
+    assert quiet.d50[0] == pytest.approx(0.6026, abs=1e-4)
+    assert quiet.ts[0] == pytest.approx(0.1166, abs=1e-4)
+    assert result.c50[0] == pytest.approx(3.175, abs=1e-3)
+    assert result.c80[0] == pytest.approx(4.184, abs=1e-3)
+    assert result.d50[0] == pytest.approx(0.6750, abs=1e-4)
+    assert result.ts[0] == pytest.approx(0.0727, abs=1e-4)
+
+
+@pytest.mark.parametrize(
+    ("decay_s", "gap_s", "diffuse_db", "noise_db", "seed", "clean", "read"),
+    [
+        (0.3, 0.02, 10.0, -40.0, 2, (4.977, 10.910), (5.244, 14.599)),
+        (0.6, 0.0, 5.0, -45.0, 0, (4.887, 8.872), (6.113, 11.249)),
+    ],
+    ids=["0.3 s under noise 40 dB down", "0.6 s under noise 45 dB down"],
+)
+def test_a_clear_band_read_without_its_tail_can_read_its_clarity_high(
+    decay_s: float,
+    gap_s: float,
+    diffuse_db: float,
+    noise_db: float,
+    seed: int,
+    clean: tuple[float, float],
+    read: tuple[float, float],
+) -> None:
+    """Declared: C80 up to 3.7 dB high where the noise is met soon after 80 ms.
+
+    A direct sound and a diffuse decay with 10 dB or 5 dB more energy, from
+    20 ms after it or at once, under white noise: the 1 kHz octave is
+    truncated 13.6 dB or 11.7 dB under its energy. What it holds from there
+    on is about as much as all it held after 80 ms until then, so C80 read
+    from its samples alone is 3.7 dB and 2.4 dB high, where the tail happened
+    to leave it 0.02 dB and 0.70 dB low. Neither the decay time nor a gap
+    after the direct sound makes it so. Of 201 such bands of decays of 0.2 s
+    to 0.6 s under noise 30 dB to 45 dB down, the reading without a tail
+    takes 4 values of C80 past the 1 dB just noticeable difference of ISO
+    3382-1:2009, Table A.1, and brings 82 within it.
+    """
+    rng = np.random.default_rng(
+        [seed, int(decay_s * 100), int(20 - diffuse_db), int(gap_s * 1000)]
+    )
+    size, start = round(1.5 * FS), 2400 + round(gap_s * FS) + 1
+    record = np.zeros(size)
+    record[2400] = 1.0
+    times = np.arange(size - start) / FS
+    tail = rng.standard_normal(times.size) * np.exp(-6.907755 * times / decay_s)
+    record[start:] += tail * math.sqrt(10.0 ** (diffuse_db / 10.0) / np.sum(tail**2))
+    noise = rng.standard_normal(size) * 10.0 ** (noise_db / 20.0)
+
+    def ratios(x: np.ndarray) -> tuple[float, float]:
+        result = room.room_parameters(
+            x, FS, limits=(990.0, 1010.0), fraction=1, onset_time_s=0.05
+        )
+        return float(result.c50[0]), float(result.c80[0])
+
+    assert ratios(record) == pytest.approx(clean, abs=1e-3)
+    with pytest.warns(room.RoomAcousticsWarning, match="no tail is added"):
+        found = ratios(record + noise)
+    assert found == pytest.approx(read, abs=1e-3)
+
+
+def test_a_band_read_without_its_tail_can_hold_no_late_energy() -> None:
+    """Declared: no C80 where nothing over the noise is left after 80 ms.
+
+    The 500 Hz octave of the image-source response of a 7 m by 5 m by 3 m
+    room (order 6) under white noise 40 dB below its peak, read
+    time-reversed, falls 13 dB before its noise, so C, D and Ts are read
+    from its samples up to there. The bare response reads C50 8.270 dB, C80
+    19.75 dB and Ts 25.3 ms: what it holds after 80 ms lies under the noise,
+    so C80 is NaN, where the tail gave 14.46 dB; C50 reads 9.321 dB, 1.05 dB
+    high, just past its 1 dB difference, where the tail gave 7.700 dB; and Ts
+    reads 21.2 ms, where the tail gave 34.7 ms.
+    """
+    ir = np.asarray(
+        room.image_source_rir(
+            (7.0, 5.0, 3.0), (2.0, 1.6, 1.5), (5.2, 3.4, 1.7), 0.12, fs=FS, max_order=6
+        ).ir,
+        dtype=float,
+    )
+    record = np.concatenate([np.zeros(2400), ir, np.zeros(FS)])
+    peak = float(np.max(record**2))
+    noise = np.random.default_rng(99).standard_normal(record.size)
+    record = record + math.sqrt(peak * 1e-4) * noise
+    bare = room.room_parameters(ir, FS, limits=(450.0, 550.0), fraction=1)
+    with pytest.warns(room.RoomAcousticsWarning, match="no tail is added"):
+        result = room.room_parameters(record, FS, limits=(450.0, 550.0), fraction=1)
+    assert bare.c80[0] == pytest.approx(19.750, abs=1e-3)
+    assert np.isnan(result.c80[0])
+    assert result.c50[0] == pytest.approx(9.321, abs=1e-3)
+    assert result.ts[0] == pytest.approx(0.0212, abs=1e-4)
+    assert abs(result.ts[0] - bare.ts[0]) < 0.010
 
 
 @pytest.mark.parametrize(
@@ -935,13 +1199,16 @@ def test_a_record_that_starts_at_its_sound_is_not_taken_for_noise() -> None:
     Decaying noise from the first sample has its maximum some samples in, and
     what comes before it is the sound itself: nothing is reported. Stationary
     noise, which ends at the level it starts at, is, and so is the steady
-    sound it is.
+    sound it is, and what its level would do to C80 were it background noise.
     """
     room.room_parameters(decaying_noise(0.7, 2.0, 7), FS, limits=None)
     noise = np.random.default_rng(0).standard_normal(FS)
     with (
         pytest.warns(room.RoomAcousticsWarning, match="holds no decay"),
         pytest.warns(room.RoomAcousticsWarning, match="could not be told"),
+        pytest.warns(
+            room.RoomAcousticsWarning, match="holds nothing before its direct sound"
+        ),
     ):
         room.room_parameters(noise, FS, limits=None)
 

@@ -698,6 +698,25 @@ before the direct sound, when the tail cut off at the noise lies more than
 the samples it holds, nothing taken out and nothing added; T20 and T30
 keep the truncation, and EDT the tail of a band that met no level.
 
+A band of a record that holds one decay and falls less than 15 dB
+before its noise or the end of the record has C50, C80, D50 and Ts read
+from its samples up to there, with no tail added: the line of 5.3.3
+starts 5 dB under the smoothed peak and the rate of its tail is read
+over the 10 dB above t1, too little to extrapolate a decay from. EDT,
+T20 and T30 keep the line.
+
+A band that shows no decay line holds the noise of the whole record in
+its integrals. Where its record shows that it lies in that noise, C50,
+C80, D50 and Ts are read up to where it meets the noise, less its power,
+with nothing added: it meets the level the record ends at within the
+first half of what is read of it; what it holds after that, less the
+power of that level, would change its energy by less than 1 dB, the just
+noticeable difference of C80 (Table A.1); its second half keeps that
+level within the same 1 dB; and its maximum stands 15 dB or more over
+it. A record that holds background before its
+direct sound must end in it as well. Any other such band keeps the noise
+of the whole record.
+
 A response that ends in separate arrivals, a direct sound and
 reflections with digital silence between them as one computed from image
 sources is, holds no background noise and no decay for 5.3.3 to
@@ -913,7 +932,7 @@ function holds them to the same one, with a warning.
 
 | Warning | When |
 | :--- | :--- |
-| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its T20 or T30 (ISO 3382-2:2008, 7.3); when a band decays less than 30 dB before its noise, so that C, D and Ts rest on an extrapolated tail; when no decay can be told from the background noise of a band, so that nothing is truncated or added there and EDT, C, D and Ts hold the noise of the whole record, or so that its noise was taken from every sample; when the response holds no decay to read, with the cause; when a band's own T20 or T30 range holds a steady sound that stops; when the record ends under the background its decay met, faded out or gated, with where every band is read to end (ISO 3382-1:2009, 4.2.2.3); for a response deconvolved from a recording, when its broadband response, read as far as the recording runs after the reference, leaves T20 or T30 not valid without ending in its background there; when no band reads a valid T20 or T30 and the record could not be judged as a whole, with how long the recording runs after the reference (ISO 18233:2006, B.2); and when a band read as far as the recording holds it falls less than 30 dB there with no line to continue past it, so that C, D and Ts leave out all it holds after that point. |
+| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its T20 or T30 (ISO 3382-2:2008, 7.3); when a band decays less than 30 dB before its noise, so that C, D and Ts rest on an extrapolated tail, or, under 15 dB, are read from its samples with no tail added; when no decay can be told from the background noise of a band, so that nothing is truncated or added there and EDT, C, D and Ts hold the noise of the whole record, so that its noise was taken from every sample, or so that C, D and Ts are read up to where the band meets the noise its record shows it lies in, this last said apart of the lowest band read so; when a band shows no decay line in a record that holds nothing before its direct sound, and the level it ends at would move C80 by more than 1 dB were it background noise; when the response holds no decay to read, with the cause; when a band's own T20 or T30 range holds a steady sound that stops; when the record ends under the background its decay met, faded out or gated, with where every band is read to end (ISO 3382-1:2009, 4.2.2.3); for a response deconvolved from a recording, when its broadband response, read as far as the recording runs after the reference, leaves T20 or T30 not valid without ending in its background there; when no band reads a valid T20 or T30 and the record could not be judged as a whole, with how long the recording runs after the reference (ISO 18233:2006, B.2); and when a band read as far as the recording holds it falls less than 30 dB there with no line to continue past it, so that C, D and Ts leave out all it holds after that point. |
 | DeprecationWarning | when `zero_phase` is given. |
 
 ## RoomAcousticsResult

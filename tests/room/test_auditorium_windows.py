@@ -258,7 +258,19 @@ class TestOnsetInNoise:
         limits = (1000.0, 4000.0)
         with pytest.warns(room.AuditoriumWarning, match=self.MATCH.format("ir")):
             room.stage_support(omni, FS)
-        with pytest.warns(room.AuditoriumWarning, match=self.MATCH.format("ir")):
+        # Of the 125 Hz octave the lateral fraction cannot tell the noise, and
+        # of a higher one it reads that of the omnidirectional record, which
+        # meets it, and not that of the lateral one, which ends in its decay:
+        # it says both too.
+        with (
+            pytest.warns(room.AuditoriumWarning, match=self.MATCH.format("ir")),
+            pytest.warns(
+                room.AuditoriumWarning, match="The 125 Hz band shows no decay"
+            ),
+            pytest.warns(
+                room.AuditoriumWarning, match="told in one of the two records only"
+            ),
+        ):
             room.early_lateral_energy_fraction(omni, lateral, FS)
         with pytest.warns(room.AuditoriumWarning, match=self.MATCH.format("ir")):
             room.late_lateral_sound_level(

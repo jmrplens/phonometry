@@ -21,6 +21,8 @@ of the standard deletes):
 
 from __future__ import annotations
 
+import math
+import warnings
 from typing import Literal
 
 import numpy as np
@@ -343,6 +345,275 @@ class TestInterauralCrossCorrelation:
         x = decaying_noise(1.0, 0.5, 40)
         with pytest.raises(ValueError, match="share a time axis"):
             room.interaural_cross_correlation(x, x[:-1], FS, limits=None)
+
+
+def noisy_pair(
+    noise_db: float, seed: int, lead_s: float, fs: int = 16000, seconds: int = 3
+) -> tuple[np.ndarray, np.ndarray]:
+    """An omnidirectional and a lateral record of T = 1 s under white noise.
+
+    Decaying noise ``seconds`` long, a direct sound of 30 on its first sample,
+    the lateral record 0.577 of the omnidirectional decay, ``lead_s`` of
+    digital silence before both, and white noise ``noise_db`` under the start
+    of the decay added to each over the whole record. Infinitely far under,
+    the noise is none.
+    """
+    rng = np.random.default_rng([seed, 77])
+    n = seconds * fs
+    envelope = 10.0 ** (-3.0 * np.arange(n) / fs)
+    omni = rng.standard_normal(n) * envelope
+    lateral = 0.577 * rng.standard_normal(n) * envelope
+    omni[0] += 30.0
+    lead = np.zeros(round(lead_s * fs))
+    omni, lateral = np.concatenate([lead, omni]), np.concatenate([lead, lateral])
+    noise = rng.standard_normal((2, omni.size)) * 10.0 ** (-noise_db / 20.0)
+    return omni + noise[0], lateral + noise[1]
+
+
+class TestNoiseInTheFraction:
+    """Noise that moves J_LF by more than its 0.05 just noticeable difference.
+
+    ISO 3382-1:2009, Table A.1, prints 0.05 for J_LF. With noise 7 dB under
+    the start of the decay, the lowest octaves show no decay line, and J_LF
+    reads up to 3.5 times that difference high with nothing before the direct
+    sound and 5.2 times with 50 ms of it. Where the noise is known it is taken
+    out; where it cannot be told it is left in. Either way the function says
+    so, of each of six records. With noise 25 dB, 40 dB or 60 dB under, the
+    worst band of any record is 0.4 times it off, and nothing is said.
+    """
+
+    LIMITS = (125.0, 4000.0)
+
+    @pytest.mark.parametrize("lead_s", [0.0, 0.05])
+    @pytest.mark.parametrize("seed", range(6))
+    def test_noise_7_db_under_is_said(self, seed: int, lead_s: float) -> None:
+        omni, lateral = noisy_pair(7.0, seed, lead_s)
+        with pytest.warns(
+            room.AuditoriumWarning,
+            match=r"moves? the early lateral energy fraction by more than 0\.05",
+        ):
+            room.early_lateral_energy_fraction(
+                omni, lateral, fs=16000, limits=self.LIMITS, fraction=1
+            )
+
+    @pytest.mark.parametrize("lead_s", [0.0, 0.05])
+    @pytest.mark.parametrize("noise_db", [25.0, 40.0, 60.0])
+    def test_noise_far_under_is_not(self, noise_db: float, lead_s: float) -> None:
+        for seed in range(6):
+            omni, lateral = noisy_pair(noise_db, seed, lead_s)
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                room.early_lateral_energy_fraction(
+                    omni, lateral, fs=16000, limits=self.LIMITS, fraction=1
+                )
+            assert not [
+                warning
+                for warning in caught
+                if "early lateral energy fraction" in str(warning.message)
+            ]
+
+    @staticmethod
+    def octaves(
+        noise_db: float, seed: int, weighting: room.LateralWeighting = "squared"
+    ) -> tuple[np.ndarray, list[str]]:
+        """The 1 kHz to 8 kHz fractions of a pair 6 s long, and what is said of them."""
+        fs = 48000
+        omni, lateral = noisy_pair(noise_db, seed, 0.05, fs, 6)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            result = room.early_lateral_energy_fraction(
+                omni,
+                lateral,
+                fs=fs,
+                weighting=weighting,
+                limits=(1000.0, 8000.0),
+                fraction=1,
+                onset_time_s=0.05,
+            )
+        assert all(issubclass(item.category, room.AuditoriumWarning) for item in caught)
+        return result.energy_fraction, [str(item.message) for item in caught]
+
+    def test_noise_taken_from_a_band_that_lies_in_it_gives_its_fraction_back(
+        self,
+    ) -> None:
+        """Both records of the 4 kHz and 8 kHz octaves lie in their noise.
+
+        With noise 10 dB under the start of the decay neither octave has a
+        line, and each record shows it lies in its noise. J_LF reads 0.213 and
+        0.183 for the 0.220 and 0.187 of the pair without noise, where with
+        the noise left in both windows it read 0.05 or more high, the just
+        noticeable difference of ISO 3382-1:2009, Table A.1.
+        """
+        clean, silent = self.octaves(math.inf, 2)
+        assert not silent
+        read, said = self.octaves(10.0, 2)
+        assert clean[2:] == pytest.approx([0.220, 0.187], abs=1e-3)
+        assert read[2:] == pytest.approx([0.213, 0.183], abs=1e-3)
+        assert any(
+            text.startswith("The background noise of the 4k Hz band moves")
+            and "Its power was taken from both windows" in text
+            for text in said
+        )
+
+    @pytest.mark.parametrize(
+        ("weighting", "expected"),
+        [
+            (
+                "squared",
+                [
+                    ("The 1k Hz band shows no decay", "was left in."),
+                    ("The background noise of the 2k Hz band", "was left in both."),
+                    ("The background noise of the 4k Hz band", "nothing is left."),
+                ],
+            ),
+            (
+                "cosine",
+                [
+                    ("The 1k Hz band shows no decay", "was left in."),
+                    ("The background noise of the 2k Hz band", "off and is left in."),
+                ],
+            ),
+        ],
+    )
+    def test_each_case_of_the_noise_is_said_of_its_lowest_band(
+        self, weighting: room.LateralWeighting, expected: list[tuple[str, str]]
+    ) -> None:
+        """A band whose noise was taken out does not hide one that keeps it.
+
+        In this pair, noise 10 dB under, the 1 kHz octave cannot be told from
+        its noise, the 2 kHz one shows its noise in the omnidirectional record
+        only, and the 4 kHz one in both. With the noise taken out of it the
+        last reads within 0.004 of the pair without noise; the other two keep
+        theirs and read 0.139 and 0.111 high, over twice the just noticeable
+        difference. One warning for each says what became of its noise, and
+        with the cosine weighting, which has nothing taken out, the last two
+        are one case.
+        """
+        read, said = self.octaves(10.0, 9, weighting)
+        assert len(said) == len(expected)
+        for text, (start, end) in zip(said, expected, strict=True):
+            assert text.startswith(start)
+            assert text.endswith(end)
+        if weighting == "squared":
+            clean, _ = self.octaves(math.inf, 9)
+            assert read[:3] - clean[:3] == pytest.approx(
+                [0.139, 0.111, 0.004], abs=1e-3
+            )
+
+    def test_noise_that_leaves_the_squared_fraction_can_move_the_cosine_one(
+        self,
+    ) -> None:
+        """One decay in both records, the lateral one at 0.6 of it, and noise.
+
+        Noise 7 dB under the start of the decay in each record, at 0.6 of its
+        amplitude in the lateral one, holds much the same share of both
+        windows: J_LF reads 0.298 at 1 kHz for 0.306 and nothing is said.
+        J_LFC sums the products of two pressures that are no longer in
+        proportion and reads 0.423 for 0.509, more than the 0.05 of Table
+        A.1, and the warning says it.
+        """
+        fs = 16000
+        rng = np.random.default_rng(8)
+        decay = rng.standard_normal(2 * fs) * 10.0 ** (-1.5 * np.arange(2 * fs) / fs)
+        clean = np.concatenate([np.zeros(fs // 20), decay])
+        noise = 10.0 ** (-7.0 / 20.0) * rng.standard_normal((2, clean.size))
+
+        def read(
+            weighting: room.LateralWeighting, omni: np.ndarray, lateral: np.ndarray
+        ) -> tuple[float, list[str]]:
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                result = room.early_lateral_energy_fraction(
+                    omni,
+                    0.6 * lateral,
+                    fs=fs,
+                    weighting=weighting,
+                    limits=(1000.0, 2000.0),
+                    onset_time_s=0.05,
+                )
+            fraction = float(result.energy_fraction[0])
+            return fraction, [str(warning.message) for warning in caught]
+
+        for weighting, noisy, expected, warned in (
+            ("squared", 0.298, 0.306, 0),
+            ("cosine", 0.423, 0.509, 1),
+        ):
+            fraction, said = read(weighting, clean + noise[0], clean + noise[1])
+            assert fraction == pytest.approx(noisy, abs=0.001)
+            assert len(said) == warned
+            assert all(
+                text.startswith("The 1k Hz band shows no decay") for text in said
+            )
+            fraction, said = read(weighting, clean, clean)
+            assert fraction == pytest.approx(expected, abs=0.001)
+            assert not said
+
+    def test_noise_in_the_omnidirectional_record_lowers_the_cosine_fraction(
+        self,
+    ) -> None:
+        """The noise left in a cosine-weighted fraction can take it either way.
+
+        Two equal decays of 1 s with nothing but the decay in them, and the
+        same pair with noise 10 dB under the start of the decay in the
+        omnidirectional record alone: the noise adds to the denominator and
+        hardly to the product, the 1 kHz octave reads 0.722 for 0.858, and
+        the warning gives no direction.
+        """
+        fs = 8000
+        rng = np.random.default_rng(1)
+        decay = rng.standard_normal(2 * fs) * 10.0 ** (-3.0 * np.arange(2 * fs) / fs)
+        lateral = np.concatenate([np.zeros(fs // 10), decay])
+        noise = 0.3 * rng.standard_normal(lateral.size)
+        read = []
+        for omni in (lateral, lateral + noise):
+            with warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter("always")
+                result = room.early_lateral_energy_fraction(
+                    omni,
+                    lateral,
+                    fs=fs,
+                    weighting="cosine",
+                    limits=(500.0, 2000.0),
+                    onset_time_s=0.1,
+                )
+            read.append(float(result.energy_fraction[1]))
+        assert read == pytest.approx([0.858, 0.722], abs=0.001)
+        said = [str(item.message) for item in caught]
+        assert any(
+            text.startswith("The background noise of the 1k Hz band")
+            and text.endswith("so it cannot be taken off and is left in.")
+            for text in said
+        )
+
+    @pytest.mark.parametrize("weighting", ["squared", "cosine"])
+    @pytest.mark.parametrize("cut_s", [0.12, 0.2, 0.3])
+    def test_a_record_cut_over_its_background_says_nothing_of_noise(
+        self, cut_s: float, weighting: room.LateralWeighting
+    ) -> None:
+        """An end that stands over the background before the sound is sound.
+
+        The pair holds 0.25 s of background 80 dB under the start of the
+        decay and stops 0.12 s to 0.3 s after the direct sound, 7 dB to 18 dB
+        down. Its low octaves show no line, but the record ends far above the
+        background it holds, so the level it ends at is its decay and no
+        noise, and nothing is said of it.
+        """
+        fs = 16000
+        omni, lateral = (
+            channel[: fs // 4 + round(cut_s * fs)]
+            for channel in noisy_pair(80.0, 0, 0.25)
+        )
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            room.early_lateral_energy_fraction(
+                omni,
+                lateral,
+                fs=fs,
+                weighting=weighting,
+                limits=self.LIMITS,
+                fraction=1,
+            )
+        assert [str(item.message) for item in caught] == []
 
 
 #: Source azimuth and elevation, and reflections as (azimuth, elevation,

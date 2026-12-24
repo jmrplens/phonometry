@@ -3478,3 +3478,26 @@ lo enseña con números.
 | `room.stage_support`, `room.interaural_cross_correlation` con una ventana cerrada, `room.early_lateral_energy_fraction`, en una banda grabada durante menos que la ventana | leídos sobre la cola | NaN en esa banda, con un `AuditoriumWarning` que la nombra |
 | `room.sound_pressure_exposure_level` y `room.late_lateral_sound_level` | la integral abierta sumaba también la cola: L_J a 4 kHz 0,075 dB alto con ruido 20 dB por debajo | a menos de 0,01 dB de la toma sin ruido |
 | el resultado de `room.mls_impulse_response`, de `room.golay_impulse_response`, de `return_full=True` y un `ImpulseResponseResult` construido a mano sin `reference` ni `n_recorded_samples` | | leídos enteros, como antes: no llevan referencia |
+
+## Después de la 4.0: bandas con poco decaimiento, o ninguno, en la 4.2
+
+Una banda que cae menos de 15 dB antes de su suelo de ruido o del final del
+registro lleva una recta demasiado corta para continuar con ella su
+decaimiento, y una banda que no muestra recta de decaimiento contiene el ruido
+del registro entero salvo que el registro muestre que yace en ese ruido. En
+la 4.2 la primera lee sus cocientes de energía de sus muestras, a la segunda se
+le resta el ruido donde el registro lo muestra, y una banda que el registro
+no puede distinguir de su ruido se nombra con lo que su ruido haría. Una banda
+de una respuesta deconvolucionada que se para donde la grabación deja de
+guardar la referencia, y no en su ruido, conserva la cola continuada desde su
+recta, por corta que sea. La
+[guía de acústica de salas](/es/buildings/rooms/room-acoustics/#cuanto-rango-de-decaimiento-permite-el-suelo-de-ruido)
+lo muestra con números.
+
+| Qué se movió | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `room.room_parameters(ir, fs)`: C50, C80, D50 y Ts de una banda que decae menos de 15 dB antes de su suelo de ruido o del final del registro | leídos sobre una cola continuada desde ese decaimiento: la octava de 1 kHz de un decaimiento de 1 s cortado 0,3 s después de su sonido directo, C80 1,44 dB y Ts 131 ms frente a 3,26 dB y 72 ms | leídos de sus muestras hasta ahí, sin añadir cola: 3,49 dB y 66 ms, frente a 3,28 dB y 71 ms; el aviso lo dice. El resultado de `room.impulse_response`, leído hasta la parada que marca su referencia, conserva la cola |
+| lo mismo, una banda sin recta de decaimiento cuyo registro muestra que yace en su ruido | con el ruido del registro entero: con ruido blanco 30 dB bajo el máximo de la Nikolauskapelle, la octava de 4 kHz daba C80 −12,8 dB, D50 0,043 y Ts 4,72 s | leídos hasta donde alcanza su ruido, menos su potencia: 6,04 dB, 0,709 y 42 ms, frente a 4,25 dB, 0,650 y 67 ms sin el ruido; el aviso lo dice |
+| lo mismo, una banda sin recta de decaimiento que su registro no muestra que yazca en su ruido, en un registro que no contiene nada antes de su sonido directo | no se decía nada | un `RoomAcousticsWarning` que dice cuánto se movería C80 si el nivel en que acaba la banda fuera ruido de fondo; no se resta nada |
+| `room.early_lateral_energy_fraction` en una banda cuyo ruido mueve J_LF más de 0,05 | no se decía nada, y el ruido de una banda sin recta de decaimiento se dejaba | ese ruido se resta donde su registro muestra que yace en él, y un `AuditoriumWarning` dice qué se hizo con él, aparte para cada caso y de su banda más baja |
+| `room.stage_support` en una banda sin recta de decaimiento cuyo registro muestra que yace en su ruido | su ruido se dejaba en las tres ventanas | se resta de ellas |

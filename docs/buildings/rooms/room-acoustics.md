@@ -783,6 +783,37 @@ the record, the 250 Hz one-third octave keeps 27 dB of dynamic range and its
 centre time reads 2.55 s where the room's is 0.26 s: a value to discard, as
 the warning says.
 
+Where the record itself shows that such a band lies in its noise, the noise is
+taken out instead. Four things show it, two of them held to the 1 dB just
+noticeable difference of $C_{80}$ (ISO 3382-1:2009, Table A.1): the band meets
+the level the record ends at within the first half of what is read of it; what
+it holds after that meeting, less the power of that level, would change its
+energy by less than 1 dB, up or down; its second half keeps that level within 1 dB, falling
+or rising, a line through twenty cells of it at two standard errors; and its
+maximum stands 15 dB or more over that level. A record that holds its
+background before the direct sound must end in it as well. C50, C80, D50 and
+$T_\mathrm{S}$ are then read up to where the band meets its noise, less the
+noise power, with nothing added, and a warning says so of the lowest such band,
+apart from the one that names the lowest other band with no line. The test asks
+a product of bandwidth and record length of some 1500, so it reaches the wide
+or high bands of long records. With white noise 30 dB under the peak of that
+chapel, the 4 kHz octave of two seeds in four passes it and reads $C_{80}$ 6.04
+dB and 5.24 dB, $D_{50}$ 0.709 and 0.719 and $T_\mathrm{S}$ 42 ms, where the
+noise of the whole record gave −12.8 dB and −13.0 dB, 0.042 and 4.72 s, and the
+record without the noise gives 4.25 dB, 0.650 and 67 ms. A record cut in its
+decay, or one that ends near its noise, ends at a level that is still its own
+decay and fails the test: taken off, that level would lose the $C_{80}$ the
+record reads right.
+
+A record that holds nothing before its direct sound cannot tell the level it
+ends at from a background. A band that passes the four premises above is read
+less its noise there too; nothing is taken off the others, and the warning
+names the lowest of them where that level, were it noise, would move $C_{80}$
+by more than 1 dB, and by how much. With noise 7 dB under the start
+of a 1 s decay and the record starting at its direct sound, the four lowest
+octaves read $C_{80}$ some 13 dB low and the warning names the 125 Hz one;
+with the noise 25 dB under, every band has its line and nothing is said.
+
 **When the response is a set of separate arrivals.** A response computed from
 image sources, or a direct sound and a few reflections, holds digital silence
 between its arrivals and after the last one: most of its last tenth is exact
@@ -1476,7 +1507,15 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   before its noise floor or the end of the record leaves more of that
   integral to an extrapolated tail than the ratio can bear. The warning
   names the lowest such band, and a `truncation_level` above −30 dB marks
-  every one of them; there is no number to rescue.
+  every one of them; there is no number to rescue. Under 15 dB no tail is
+  added at all: a line through less than that, from 5 dB under the peak, is
+  too short to carry a tail that holds a tenth or more of the energy, and
+  C, D and $T_\mathrm{S}$ are read from the samples up to the noise floor or
+  the end of the record, as 5.3.3 reads a decay up to its point $t_1$. A
+  1 s decay cut 0.3 s after its direct sound falls 8 dB in the 1 kHz octave:
+  with the tail it read $C_{80}$ 1.26 dB and $T_\mathrm{S}$ 138 ms for the
+  3.28 dB and 71 ms of the whole record, and without it it reads 3.49 dB
+  and 66 ms. The warning says which of the two a band had.
 - **EDT in narrow bands.** The first 10 dB of a decay are over before a
   narrow filter has much to say about them. On single records of decaying
   noise with $T$ = 1 s (60 records, 70 dB of range), EDT in the 100 Hz

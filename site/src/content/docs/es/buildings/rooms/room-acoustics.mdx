@@ -888,6 +888,39 @@ registro, el tercio de octava de 250 Hz conserva 27 dB de rango dinámico y su
 tiempo central da 2,55 s donde el de la sala es 0,26 s: un valor que se
 descarta, como dice el aviso.
 
+Donde el propio registro muestra que una banda así yace en su ruido, el ruido
+se resta en su lugar. Lo muestran cuatro cosas, dos de ellas medidas con la
+diferencia apenas perceptible de 1 dB de $C_{80}$ (ISO 3382-1:2009, Tabla A.1):
+la banda alcanza el nivel en que acaba el registro dentro de la primera mitad
+de lo que se lee de ella; lo que contiene tras ese encuentro, menos la potencia
+de ese nivel, cambiaría su energía en menos de 1 dB, al alza o a la baja; su segunda mitad mantiene
+ese nivel a menos de 1 dB, cayendo o subiendo, con una recta por veinte celdas
+de ella a dos errores típicos; y su máximo está 15 dB o más por encima de ese
+nivel. Un registro que contiene su fondo antes del sonido directo debe acabar
+además en él. C50, C80, D50 y $T_\mathrm{S}$ se leen entonces hasta donde la
+banda alcanza su ruido, menos la potencia del ruido y sin añadir nada, y un
+aviso lo dice de la más baja de esas bandas, aparte del que nombra la más baja
+de las demás bandas sin recta. La prueba pide un producto de ancho de banda por
+duración del registro de unos 1500, así que alcanza las bandas anchas o altas
+de registros largos. Con ruido blanco 30 dB bajo el máximo de esa capilla, la
+octava de 4 kHz de dos semillas de cuatro la pasa y da $C_{80}$ 6,04 dB y 5,24
+dB, $D_{50}$ 0,709 y 0,719 y $T_\mathrm{S}$ 42 ms, donde el ruido del registro
+entero daba −12,8 dB y −13,0 dB, 0,042 y 4,72 s, y el registro sin el ruido da
+4,25 dB, 0,650 y 67 ms. Un registro cortado en su decaimiento, o uno que acaba
+cerca de su ruido, acaba en un nivel que es todavía su propio decaimiento y no
+pasa la prueba: restado, ese nivel perdería el $C_{80}$ que el registro da
+bien.
+
+Un registro que no contiene nada antes de su sonido directo no puede
+distinguir de un fondo el nivel en que acaba. Una banda que cumple las cuatro
+premisas anteriores se lee también ahí menos su ruido; a las demás no se les
+resta nada, y el aviso nombra la más baja de ellas en que ese nivel, si fuera
+ruido, movería $C_{80}$ más de 1 dB, y cuánto. Con ruido 7 dB bajo el comienzo de
+un decaimiento de 1 s y el registro empezando en su sonido directo, las
+cuatro octavas más bajas dan $C_{80}$ unos 13 dB bajo y el aviso nombra la
+de 125 Hz; con el ruido 25 dB por debajo, cada banda tiene su recta y no se
+dice nada.
+
 **Cuando la respuesta es un conjunto de llegadas separadas.** Una respuesta
 calculada con fuentes imagen, o un sonido directo y unas pocas reflexiones,
 contiene silencio digital entre sus llegadas y tras la última: la mayor parte
@@ -1637,7 +1670,16 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   de 30 dB antes de su suelo de ruido o del final del registro deja más parte
   de esa integral a una cola extrapolada de la que el cociente soporta. El
   aviso nombra la más baja de esas bandas, y un `truncation_level` por encima
-  de −30 dB las señala todas; no hay número que rescatar.
+  de −30 dB las señala todas; no hay número que rescatar. Por debajo de 15 dB
+  no se añade cola alguna: una recta por menos de eso, desde 5 dB bajo el
+  máximo, es demasiado corta para sostener una cola que lleve una décima
+  parte o más de la energía, y C, D y $T_\mathrm{S}$ se leen de las muestras
+  hasta el suelo de ruido o el final del registro, como 5.3.3 lee un
+  decaimiento hasta su punto $t_1$. Un decaimiento de 1 s cortado 0,3 s
+  después de su sonido directo cae 8 dB en la octava de 1 kHz: con la cola
+  daba $C_{80}$ 1,26 dB y $T_\mathrm{S}$ 138 ms frente a los 3,28 dB y 71 ms
+  del registro entero, y sin ella da 3,49 dB y 66 ms. El aviso dice cuál de
+  los dos tuvo cada banda.
 - **El EDT en bandas estrechas.** Los primeros 10 dB de un decaimiento han
   pasado antes de que un filtro estrecho tenga mucho que decir de ellos. En
   registros sueltos de ruido que decae con $T$ = 1 s (60 registros, 70 dB de

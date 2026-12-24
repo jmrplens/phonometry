@@ -52,12 +52,14 @@ edge cases included.
 from __future__ import annotations
 
 import math
+from dataclasses import replace
 
 import numpy as np
 import oracle_data
 import pytest
 
-from phonometry.room import RoomAcousticsWarning, room_parameters
+from phonometry.room import RoomAcousticsWarning, _decay, room_parameters
+from phonometry.room._shared import BandBank
 
 _NPZ = oracle_data.DATA / "audio" / "nikolauskapelle" / "s1_do_r1_w.npz"
 
@@ -223,7 +225,7 @@ def test_a_band_buried_in_noise_gives_no_decay_line(decay_filtering: str) -> Non
     with pytest.warns(
         RoomAcousticsWarning,
         match="No decay could be told from the background noise in the 250 Hz band",
-    ):
+    ) as caught:
         result = room_parameters(
             noisy,
             _FS,
@@ -231,9 +233,220 @@ def test_a_band_buried_in_noise_gives_no_decay_line(decay_filtering: str) -> Non
             fraction=3,
             decay_filtering=decay_filtering,  # type: ignore[arg-type]
         )
+    # Its second half is not shown to keep a level within 1 dB, so the band
+    # is not read as lying in its noise.
+    assert not any("second half keeps" in str(item.message) for item in caught)
     assert result.truncation_level[0] == math.inf
     assert np.isnan(result.t20[0])
     assert np.isnan(result.t30[0])
     assert not bool(result.edt_valid[0])
     assert result.ts[0] == pytest.approx(2.5463, abs=1e-4)
     assert result.ts[0] < 0.5 * _W.size / _FS
+
+
+#: White noise 30 dB under the peak of the record, of four seeds, over the
+#: 4 kHz octave: (seed, C80 dB, D50, Ts s) the time-reversed analysis reads.
+#: The record without the noise reads 4.247 dB, 0.6496 and 0.0672 s.
+_BURIED = ((1, 6.044, 0.7094, 0.0417), (2, 5.239, 0.7191, 0.0421))
+
+
+def _under_white_noise(seed: int) -> np.ndarray:
+    """The record with white noise 30 dB under its peak."""
+    noise = np.random.default_rng(seed).standard_normal(_W.size)
+    return np.asarray(_W + noise * np.max(np.abs(_W)) * 10.0 ** (-30.0 / 20.0))
+
+
+@pytest.mark.parametrize(("seed", "c80", "d50", "ts"), _BURIED)
+@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
+def test_a_band_that_lies_in_its_noise_is_read_up_to_where_it_meets_it(
+    seed: int, c80: float, d50: float, ts: float, decay_filtering: str
+) -> None:
+    """A band whose record shows it lies in its noise has that noise taken out.
+
+    With white noise 30 dB under the peak, the 4 kHz octave peaks 31 dB over
+    the level the record ends at and shows no decay line. It meets that
+    level within the first half of the record, what it holds after it, less
+    the power of that level, would change its energy by less than 1 dB, and
+    the second half keeps its level to within 1 dB at two standard errors:
+    the record itself shows that the band lies in its noise. ISO 3382-1:2009, 5.3.3, has the integration stop
+    where the decay meets the noise; the energies are read up to there, less
+    the noise, and nothing is added. Read with the noise of the whole record
+    in, C80 was -12.77 dB and -13.04 dB, D50 0.042 and Ts 4.72 s; it reads
+    6.04 dB and 5.24 dB, 0.709 and 0.719 and 42 ms, against 4.247 dB, 0.6496
+    and 67 ms without the noise: C80 within 2 dB, D50 within its 0.05 just
+    noticeable difference (Table A.1) of 0.65 and 0.72, and Ts short, as it
+    is with nothing added.
+    """
+    record = _under_white_noise(seed)
+    with (
+        pytest.warns(RoomAcousticsWarning, match="start of the direct sound"),
+        pytest.warns(
+            RoomAcousticsWarning, match="a level its second half keeps within 1 dB"
+        ),
+    ):
+        result = room_parameters(
+            record,
+            _FS,
+            limits=(3000.0, 5000.0),
+            fraction=1,
+            decay_filtering=decay_filtering,  # type: ignore[arg-type]
+        )
+    assert result.truncation_level[0] == math.inf
+    assert np.isnan(result.t20[0])
+    assert result.c80[0] == pytest.approx(c80, abs=0.01)
+    assert result.d50[0] == pytest.approx(d50, abs=1e-3)
+    assert result.ts[0] == pytest.approx(ts, abs=2e-4)
+    assert abs(result.c80[0] - 4.247) < 2.0
+    assert result.ts[0] < 0.0672
+
+
+def test_a_band_whose_noise_holds_more_than_it_shows_is_left_whole() -> None:
+    """A band read as noise only where what follows the meeting is noise.
+
+    Of the first seed, the 4 kHz octave meets the level the record ends at,
+    but what it holds after that, less the power of that level, is 0.48 of
+    what it holds before, and would raise its energy by 1.7 dB: over a record
+    this long, 0.1 dB over the noise is as much. The record does not show the
+    band lies in its noise, and it is read whole, the noise of the whole
+    record in, as it was (C80 -13.054 dB), and said so.
+    """
+    record = _under_white_noise(0)
+    with (
+        pytest.warns(RoomAcousticsWarning, match="start of the direct sound"),
+        pytest.warns(RoomAcousticsWarning, match="hold the noise of the whole record"),
+    ):
+        result = room_parameters(record, _FS, limits=(3000.0, 5000.0))
+    assert result.truncation_level[0] == math.inf
+    assert result.c80[0] == pytest.approx(-13.054, abs=1e-3)
+
+
+def test_a_band_that_lies_in_its_noise_is_said_whatever_a_lower_one_does() -> None:
+    """Each of the two readings of a band with no line is said of its lowest band.
+
+    Over the octaves from 125 Hz to 8 kHz the record under the noise of the
+    second seed shows no line at 125 Hz, 250 Hz, 500 Hz and 4 kHz. The 125 Hz
+    one keeps the noise of the whole record; the 4 kHz one has its noise
+    taken out. A warning that named the lowest alone would say of the record
+    that nothing was compensated.
+    """
+    record = _under_white_noise(1)
+    with (
+        pytest.warns(RoomAcousticsWarning, match="start of the direct sound"),
+        pytest.warns(
+            RoomAcousticsWarning,
+            match=r"noise in the 125 Hz band, .*hold the noise of the whole record",
+        ),
+        pytest.warns(
+            RoomAcousticsWarning,
+            match=r"noise in the 4k Hz band, .*a level its second half keeps within",
+        ),
+        pytest.warns(RoomAcousticsWarning, match="rest on an extrapolated tail"),
+    ):
+        result = room_parameters(record, _FS, limits=(125.0, 8000.0), fraction=1)
+    lineless = np.isposinf(result.truncation_level)
+    np.testing.assert_array_equal(np.flatnonzero(lineless), [0, 1, 2, 5])
+    assert result.c80[5] == pytest.approx(6.044, abs=0.01)
+
+
+def test_a_band_that_peaks_little_over_its_noise_is_not_read_as_lying_in_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The maximum must stand 15 dB or more over the level the record ends at.
+
+    The 4 kHz octave of the second seed lies in its noise, its maximum
+    31 dB over it. Given the same samples with a maximum 15 dB over, it still
+    does; with one 14.9 dB over, it does not.
+    """
+    judge = _decay._lies_in_its_noise
+    meetings: list[int | None] = []
+
+    def spy(
+        band: _decay._BandRecord,
+        integration: _decay.Integration,
+        increments: np.ndarray,
+    ) -> int | None:
+        meetings.extend(
+            judge(band, replace(integration, dynamic_range=level), increments)
+            for level in (15.0, 14.9)
+        )
+        return judge(band, integration, increments)
+
+    monkeypatch.setattr(_decay, "_lies_in_its_noise", spy)
+    record = _under_white_noise(1)
+    with (
+        pytest.warns(RoomAcousticsWarning, match="start of the direct sound"),
+        pytest.warns(RoomAcousticsWarning, match="second half keeps"),
+    ):
+        room_parameters(record, _FS, limits=(3000.0, 5000.0))
+    met, unmet = meetings
+    assert met is not None
+    assert unmet is None
+
+
+#: The 500 Hz one-third octave of the record cut where it has decayed 13 dB,
+#: with white noise 6 dB under the level at the cut, of three seeds:
+#: (seed, C80 dB) as the record holding that noise whole reads it. The
+#: record without the noise reads -0.438 dB.
+_CUT_IN_ITS_DECAY = ((0, -0.1467), (1, -0.0490), (2, 0.4722))
+
+
+@pytest.mark.parametrize(("seed", "c80"), _CUT_IN_ITS_DECAY)
+def test_a_band_cut_in_its_decay_is_not_read_as_lying_in_its_noise(
+    seed: int, c80: float
+) -> None:
+    """A record cut 13 dB into its decay keeps the noise of the whole record.
+
+    Cut there with noise 6 dB under, the band shows no decay line and meets
+    the level its record ends at, which holds its own decay as well as the
+    noise. Its second half falls more than 1 dB, so the record does not show
+    the band lies in its noise, and it is read with the noise of the whole
+    record in, within 1 dB of the C80 of the record without the noise. Read
+    as lying in its noise, as every band that meets its background would be,
+    most such cut records lose that value.
+    """
+    lim = (475.0, 525.0)
+    bank = BandBank(_FS, lim, 3)
+    power = bank.filter(0, _W) ** 2
+    width = round(0.05 * _FS)
+    smooth = np.convolve(power, np.ones(width) / width, "same")
+    peak = int(np.argmax(smooth))
+    fall = 10.0 * np.log10(smooth[peak:] / smooth[peak])
+    cut = peak + int(np.flatnonzero(fall <= -13.0)[0])
+    noise = np.random.default_rng(seed).standard_normal(_W.size)
+    band_noise = float(np.mean(bank.filter(0, noise) ** 2))
+    scale = math.sqrt(smooth[cut] * 10.0 ** (-6.0 / 10.0) / band_noise)
+    record = (_W + noise * scale)[:cut]
+    with pytest.warns(
+        RoomAcousticsWarning,
+        match="No decay could be told from the background noise in the 500 Hz band",
+    ) as caught:
+        result = room_parameters(record, _FS, limits=lim, fraction=3)
+    assert not any("second half keeps" in str(item.message) for item in caught)
+    assert result.truncation_level[0] == math.inf
+    assert result.c80[0] == pytest.approx(c80, abs=1e-3)
+    assert abs(result.c80[0] - -0.438) < 1.0
+
+
+def test_a_record_with_nothing_before_its_sound_says_what_its_end_would_do() -> None:
+    """With no background before the direct sound, the level is said, not taken.
+
+    Of the fourth seed the start of the direct sound falls on the first
+    sample, so the record holds nothing before it to compare its end with,
+    and the band is read whole (C80 -13.040 dB). Were that end background
+    noise, C80 would be 15 dB off, and the result says so.
+    """
+    record = _under_white_noise(3)
+    with (
+        pytest.warns(RoomAcousticsWarning, match="start of the direct sound"),
+        pytest.warns(RoomAcousticsWarning, match="holds no decay"),
+        pytest.warns(
+            RoomAcousticsWarning,
+            match=(
+                r"No decay could be told in the 4k Hz band, .*the record holds "
+                r"nothing before its direct sound .*If it is, C80 there is \d+ dB off"
+            ),
+        ),
+    ):
+        result = room_parameters(record, _FS, limits=(3000.0, 5000.0))
+    assert result.truncation_level[0] == math.inf
+    assert result.c80[0] == pytest.approx(-13.040, abs=1e-3)

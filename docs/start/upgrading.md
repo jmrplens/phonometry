@@ -3376,3 +3376,25 @@ shows it with numbers.
 | `room.stage_support`, `room.interaural_cross_correlation` with a closed window, `room.early_lateral_energy_fraction`, on a band recorded for less than the window | read on the tail | NaN in that band, with an `AuditoriumWarning` that names it |
 | `room.sound_pressure_exposure_level` and `room.late_lateral_sound_level` | the open integral summed the tail too: L_J at 4 kHz 0.075 dB high under noise 20 dB down | within 0.01 dB of the take with no noise |
 | the result of `room.mls_impulse_response`, of `room.golay_impulse_response`, of `return_full=True`, and an `ImpulseResponseResult` built by hand without `reference` and `n_recorded_samples` | | read whole, as before: they carry no reference |
+
+## After 4.0: bands with little decay, or none, in 4.2
+
+A band that falls less than 15 dB before its noise floor or the end of the
+record carries too short a line to continue its decay by, and a band that
+shows no decay line holds the noise of the whole record unless the record
+shows it lies in that noise. In 4.2 the first reads its energy ratios from
+its samples, the second has its noise taken out where the record shows it,
+and a band that the record cannot tell from its noise is named with what its
+noise would do. A band of a deconvolved response that stops where its
+recording stops holding the reference, and not at its noise, keeps the tail
+continued from its line, however short. The
+[room acoustics guide](../buildings/rooms/room-acoustics.md#how-much-decay-range-the-noise-floor-allows)
+shows them with numbers.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `room.room_parameters(ir, fs)`: C50, C80, D50 and Ts of a band that decays less than 15 dB before its noise floor or the end of the record | read on a tail continued from that decay: the 1 kHz octave of a 1 s decay cut 0.3 s after its direct sound, C80 1.44 dB and Ts 131 ms for 3.26 dB and 72 ms | read from its samples up to there, with no tail added: 3.49 dB and 66 ms, for 3.28 dB and 71 ms; the warning says so. The result of `room.impulse_response`, read to a stop its reference sets, keeps the tail |
+| the same, a band with no decay line whose record shows it lies in its noise | the noise of the whole record in: with white noise 30 dB under the peak of the Nikolauskapelle, the 4 kHz octave read C80 -12.8 dB, D50 0.043 and Ts 4.72 s | read up to where it meets its noise, less its power: 6.04 dB, 0.709 and 42 ms, for 4.25 dB, 0.650 and 67 ms without the noise; the warning says so |
+| the same, a band with no decay line that its record does not show to lie in its noise, in a record that holds nothing before its direct sound | nothing said | a `RoomAcousticsWarning` that says how far C80 would move were the level the band ends at background noise; nothing taken off |
+| `room.early_lateral_energy_fraction` on a band whose noise moves J_LF by more than 0.05 | nothing said, and the noise of a band with no decay line left in | that noise taken out where its record shows it lies in it, and an `AuditoriumWarning` that says what was done with it, apart for each case and of its lowest band |
+| `room.stage_support` on a band with no decay line whose record shows it lies in its noise | its noise left in the three windows | taken out of them |

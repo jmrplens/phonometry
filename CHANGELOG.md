@@ -75,6 +75,18 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   under read T30 2.74 s at 4 kHz and 3.44 s at 8 kHz, flagged valid, and now
   reads every octave from 125 Hz to 8 kHz within 1.5 %. The array, a slice or
   a file read as before.
+- C50, C80, D50 and Ts of a band that decays less than 15 dB before its noise
+  floor or the end of the record: read from its samples, with no tail added.
+  The 1 kHz octave of a 1 s decay cut 0.3 s after its direct sound read C80
+  1.44 dB and Ts 131 ms in 4.1.0, for the 3.26 dB and 72 ms of the whole
+  record, and reads 3.49 dB and 66 ms, for 3.28 dB and 71 ms.
+- C50, C80, D50 and Ts of a band that shows no decay line and whose record
+  shows it lies in its noise: read up to where it meets that noise, less its
+  power. With white noise 30 dB under the peak of a measured chapel, the 4 kHz
+  octave of two seeds in four read C80 -12.8 dB and -13.1 dB and Ts 4.72 s
+  in 4.1.0, and reads 6.04 dB and 5.24 dB and 42 ms, for 4.25 dB and 67 ms
+  without the noise. The lateral fraction and `stage_support` take that noise
+  out of their windows too.
 
 ### Highlights
 
@@ -1127,6 +1139,69 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   stored on integers whose background noise lies under half a step rounds
   most of its last tenth to zero as well; the one-step scatter left there
   is read as its noise, which is subtracted and truncated at as before.
+- **A band that decays less than 15 dB reads its energy ratios from its
+  samples.** ISO 3382-1:2009, 5.3.3, Equation (3), continues a decay cut at
+  its noise by the line fitted to it, and a band that falls less than 30 dB
+  before its noise floor or the end of the record already had C50, C80, D50
+  and Ts flagged as resting on that tail. Under 15 dB the line runs from 5 dB
+  under the peak through less than 10 dB of decay, too short to carry a tail
+  that holds a tenth or more of the energy, and the tail sent C80 low and Ts
+  long by more than their just noticeable differences of Table A.1: the
+  1 kHz octave of a 1 s decay cut 0.3 s after its direct sound read C80
+  1.26 dB and Ts 138 ms for the 3.28 dB and 71 ms of the whole record. Such a
+  band now reads C50, C80, D50 and Ts from its samples up to its noise floor
+  or the end of the record, as 5.3.3 reads a decay up to its point t1, and
+  reads 3.49 dB and 66 ms; EDT, T20 and T30 keep the line, and the
+  `RoomAcousticsWarning` that names the band says no tail was added. A band
+  read to a stop short of its record, its line drawn down to the stop, keeps
+  its tail.
+- **A band buried in its noise has the noise taken out where the record shows
+  it.** A band that stands too little over its noise to fit a decay line was
+  integrated whole, the noise of all the record in, which is right for a band
+  whose record ends in its own decay and wrong for one that lies in its noise.
+  `room_parameters` now reads a band with no line as lying in its noise where
+  its record shows it, by four premises, two of them held to the 1 dB just
+  noticeable difference of C80: it meets the level the record ends at within
+  the first half of what is read of it; what it holds after that meeting, less
+  the power of that level, would change its energy by less than 1 dB; its
+  second half keeps that level within 1 dB at two standard errors, falling or
+  rising; and its maximum stands 15 dB or more over it. A record that holds its
+  background before the direct sound must end in it as well. C50, C80, D50 and
+  Ts are then read up to where the band meets its noise, less its power, with
+  nothing added, and a warning says so of the lowest such band, apart from the
+  one that names the lowest other band with no line. With white noise 30 dB
+  under the peak of the Nikolauskapelle, the 4 kHz octave of two seeds in four
+  read C80 -12.8 dB and -13.1 dB, D50 0.043 and 0.041 and Ts 4.72 s in 4.1.0,
+  and reads 6.04 dB and 5.24 dB, 0.709 and 0.719, and 42 ms, for 4.25 dB, 0.650
+  and 67 ms without the noise; the other two keep their values. A record that
+  holds nothing before its direct sound cannot tell the level its band ends at
+  from a background: a band that passes the four premises is read less its
+  noise there too, nothing is taken off the others, and a
+  `RoomAcousticsWarning` names the lowest of them where that level, were it
+  noise, would move C80 by more than 1 dB, and by how much. With noise 7 dB under the start
+  of a 1 s decay, the four lowest octaves of such a record read C80 some 13 dB
+  low and said nothing, and now the 125 Hz one is named.
+- **The lateral fraction says when noise moves it.**
+  `early_lateral_energy_fraction` takes the noise of a band out of its two
+  windows where it is known in both records, and now knows it as well in a band
+  with no line whose record shows it lies in it, as `room_parameters` reads it;
+  `stage_support` takes it out of its three windows the same way. Where the
+  noise moves J_LF by more than its 0.05 just noticeable difference (ISO
+  3382-1:2009, Table A.1), an `AuditoriumWarning` says whether it was taken out
+  of both windows, was told in one record only and left in both, or, with the
+  cosine weighting, could not be taken out; and where a record cannot tell the
+  level a band with no line ends at from background noise, whether that level,
+  were it noise, would move J_LF that much. With the cosine weighting the
+  warning also comes where the noise moves J_LFC that much and J_LF less, as a
+  noise that holds the same share of two responses in proportion does: with
+  noise 7 dB under the start of one decay in both records the 1 kHz octave
+  reads J_LFC 0.423 for 0.509. Each case is said apart, of its
+  lowest band, and none of a record that ends above the background it holds
+  before its direct sound. With noise 7 dB under the start of a 1 s decay,
+  every one of six records tried held a band more than that difference off, up
+  to 5.8 times with nothing before the direct sound and 4.1 times with 50 ms of
+  it in 4.1.0 (3.5 and 5.2 times now), and nothing was said; all six are now
+  warned of, and none of them with the noise 25 dB, 40 dB or 60 dB under.
 - **`late_lateral_sound_level` truncates its integral at the noise floor.**
   The late lateral energy was integrated to the end of the record, so the
   level grew with the length of the recording. It is truncated where the

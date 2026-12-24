@@ -3455,7 +3455,8 @@ que la 4.1.0 leía como un decaimiento. En la 4.2 el resultado de
 `room.impulse_response` lleva su referencia y la longitud de la grabación, y
 las funciones de sala leen cada banda solo hasta donde la grabación guarda
 nueve décimas de lo que la referencia reprodujo en esa banda, y la respuesta de
-banda ancha solo hasta donde la grabación guarda la referencia entera
+banda ancha solo hasta donde la grabación guarda la referencia entera, hasta la
+muestra en la que ya ha reproducido toda su energía salvo una millonésima
 (ISO 18233:2006, B.2). El array no cambia: `np.asarray(ir)`, `ir.ir`, un corte
 o un fichero se leen enteros, como la 4.1.0 leía el resultado. La columna de
 la izquierda es ese array leído por la 4.2, para que la tabla muestre solo
@@ -3476,4 +3477,4 @@ lo enseña con números.
 | lo mismo tras 1 s de ruido blanco como referencia, 0,5 s grabados tras él | T20 de 0,98 s a 1,10 s, marcados como válidos, de 250 Hz a 8 kHz, cada uno corto hasta en un 2,2 % | ninguno válido, con un `RoomAcousticsWarning` |
 | `room.stage_support`, `room.interaural_cross_correlation` con una ventana cerrada, `room.early_lateral_energy_fraction`, en una banda grabada durante menos que la ventana | leídos sobre la cola | NaN en esa banda, con un `AuditoriumWarning` que la nombra |
 | `room.sound_pressure_exposure_level` y `room.late_lateral_sound_level` | la integral abierta sumaba también la cola: L_J a 4 kHz 0,075 dB alto con ruido 20 dB por debajo | a menos de 0,01 dB de la toma sin ruido |
-| el resultado de `room.mls_impulse_response`, de `room.golay_impulse_response`, de `return_full=True` y un `ImpulseResponseResult` construido a mano | | leídos enteros, como antes: no llevan referencia |
+| el resultado de `room.mls_impulse_response`, de `room.golay_impulse_response`, de `return_full=True` y un `ImpulseResponseResult` construido a mano sin `reference` ni `n_recorded_samples` | | leídos enteros, como antes: no llevan referencia |

@@ -266,7 +266,7 @@ forward to `ir`.
 | Name | Description |
 | :--- | :--- |
 | `method` | One of `"spectral"`, `"farina"`, `"mls"` or `"golay"`. |
-| `reference` | The excitation the response was deconvolved with, held as a read-only `float64` array; `None` for a periodic excitation, a full deconvolution sequence and a record built by hand. |
+| `reference` | The excitation the response was deconvolved with, held as a read-only `float64` array; `None` for a periodic excitation, a full deconvolution sequence and a record built by hand without it. |
 | `n_recorded_samples` | Samples of the recording it was deconvolved from; `None` exactly where `reference` is. |
 
 ### ImpulseResponseResult.dtype

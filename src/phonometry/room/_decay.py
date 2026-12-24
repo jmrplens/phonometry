@@ -649,7 +649,7 @@ def recorded_stops(
     for index in range(bank.n_bands):
         band = bank.filter(index, live, reverse=time_reversed)
         played = np.cumsum(band * band)
-        if not played.size or not played[-1] > 0.0:
+        if not played.size or played[-1] <= 0.0:
             stops.append(n_recorded_samples)
             continue
         found = int(np.searchsorted(played, RECORDED_SHARE * float(played[-1]))) + 1
@@ -3744,7 +3744,9 @@ def integrate(
     """
     if span.usable < _MIN_BAND_SAMPLES:
         return _short_integration(q, fs, span, whole=whole, last_arrival=last_arrival)
-    reading = Verdict() if verdict is None or whole else verdict
+    if whole:
+        verdict = integration_limit = None
+    reading = Verdict() if verdict is None else verdict
     band = _read_band(q, fs, span, reading.meeting)
     kind = reading.kind
     if kind == "stopped":
@@ -3754,13 +3756,7 @@ def integrate(
     line = _line_to_integrate(band, reading)
     if line is None and kind != "decay":
         return _held_integration(band, reading, subtract=background)
-    cut = band.truncated(line, integration_limit=None if whole else integration_limit)
-    if kind == "decay" and not whole and (unmet or (stopped_short and not cut.seen)):
-        bare = replace(band, noise=_TINY)
-        drawn = bare.decay_line()
-        if drawn is not None:
-            band, line = bare, drawn
-            cut = band.truncated(line, integration_limit=integration_limit)
+    cut = band.truncated(line, integration_limit=integration_limit)
     if whole:
         return _whole_integration(
             q,
@@ -3771,6 +3767,8 @@ def integrate(
             cut=None if line is None else cut,
             last_arrival=last_arrival,
         )
+    if kind == "decay" and (unmet or (stopped_short and not cut.seen)):
+        band, line, cut = band.drawn_to_its_stop(line, cut, integration_limit)
     return _truncated_integration(band, line, cut, arrivals=kind == "arrivals")
 
 
@@ -3785,14 +3783,17 @@ def _ends_where_the_record_does(
     the band with its own smoothing window): a record gated band by band
     closes each band at its own time. The ringing of a forward filter after
     the record is not read either: it rings the fall. A band too short for
-    that is read as it was recorded.
+    that, and one of a record that is not edited, is read as it was recorded.
 
     :param q: The squared band signal.
     :param fs: Sample rate in Hz.
     :param span: Where it was recorded and where the integration starts.
     :param faded: Seconds from the direct sound at which the record is read
-        to end.
+        to end; ``nan`` for one that does not end under its background.
+    :return: The span up to that end, or *span* itself.
     """
+    if math.isnan(faded):
+        return span
     first = max(span.start, span.record_start)
     ends = min(span.stop, span.origin + round(faded * fs))
     ends -= _under_its_background(q[first:ends], span.smooth, pieces=1, held=4)[0]
@@ -3865,6 +3866,28 @@ class _Band:
             integration_limit=integration_limit,
             origin=self.span.origin,
         )
+
+    def drawn_to_its_stop(
+        self,
+        line: tuple[float, float] | None,
+        cut: _Truncation,
+        integration_limit: float | None,
+    ) -> tuple[_Band, tuple[float, float] | None, _Truncation]:
+        """The band read as one that has not met its background at its stop.
+
+        Its line is fitted down to the stop, with no noise to keep clear of.
+        Where no such line can be fitted the band is left as it was read.
+
+        :param line: The line the band was read along, or ``None``.
+        :param cut: Where it was truncated along it.
+        :param integration_limit: As for :func:`integrate`.
+        :return: The band, its line and its truncation.
+        """
+        bare = replace(self, noise=_TINY)
+        drawn = bare.decay_line()
+        if drawn is None:
+            return self, line, cut
+        return bare, drawn, bare.truncated(drawn, integration_limit=integration_limit)
 
     def resumes(self, verdict: Verdict) -> int:
         """Samples from the start of the integration to where the record sounds again."""
@@ -5298,11 +5321,7 @@ def analyse_band(
         reading = Verdict()
     increments = centre = None
     if early or reading.kind == "resounds":
-        kernel = record.kernel(setup)
-        increments = early_increments(record.filtered, kernel)[: x.size]
-        if early:
-            centre = centre_increments(record.filtered, kernel, record.onset.start)
-            centre = centre[: x.size]
+        increments, centre = record.increments(setup, centred=early)
     later = 0.0
     if increments is not None and reading.kind == "resounds":
         later = record.later_energy(increments, integration, reading)
@@ -5394,6 +5413,22 @@ class _BandRecord:
         """A squared band signal, ``lead`` samples of lead first, read to the stop."""
         return q if self.source is None else q[: lead + self.x.size]
 
+    def rung_out(self, q: NDArray[np.float64]) -> NDArray[np.float64]:
+        """The squared band signal of the forward filter with all its ringing.
+
+        A band integrated whole counts the filter's ringing after the last
+        sample too, as it does for a record that ends in arrivals.
+
+        :param q: The squared band signal as it was filtered; it is what the
+            broadband response, which no filter rings in, is given back.
+        """
+        if self.bank is None:
+            return q
+        band = self.bank.filter(
+            self.index, self.filtered, trail=ring_down(self.bank, self.index)
+        )
+        return self.read(band * band, 0)
+
     def last_arrival(self) -> float:
         """Energy the band holds of the last sample of the record alone."""
         return _last_arrival(self.centred, self.fs, self.bank, self.index)
@@ -5403,6 +5438,22 @@ class _BandRecord:
         if setup.kernel is None and self.bank is not None:
             return band_kernel(self.bank, self.index)
         return setup.kernel
+
+    def increments(
+        self, setup: _BandSetup, *, centred: bool
+    ) -> tuple[NDArray[np.float64], NDArray[np.float64] | None]:
+        """The increments of the early curve of the band, read to the stop.
+
+        :param setup: Where its integral starts, with its kernel if read.
+        :param centred: Whether the increments of the centre time
+            (:func:`centre_increments`) are asked for as well.
+        :return: Both increments, the second ``None`` where not asked for.
+        """
+        kernel, stop = self.kernel(setup), self.x.size
+        early = early_increments(self.filtered, kernel)[:stop]
+        if not centred:
+            return early, None
+        return early, centre_increments(self.filtered, kernel, self.onset.start)[:stop]
 
     def later_energy(
         self,
@@ -5496,18 +5547,17 @@ def _integrated_band(
         ringing=q.size - record_stop,
     )
     whole = setup
-    span = recorded
-    if not math.isnan(reading.faded):
-        span = _ends_where_the_record_does(q, fs, recorded, reading.faded)
-        if span is not recorded:
-            setup = replace(setup, ends=span.stop - setup.lead)
+    span = _ends_where_the_record_does(q, fs, recorded, reading.faded)
+    if span is not recorded:
+        setup = replace(setup, ends=span.stop - setup.lead)
+    last_arrival = record.last_arrival() if arrivals else 0.0
     integration = integrate(
         q,
         fs,
         span,
         integration_limit=integration_limit,
         whole=arrivals,
-        last_arrival=record.last_arrival() if arrivals else 0.0,
+        last_arrival=last_arrival,
         verdict=reading,
         background=ends_in_its_background(x, fs, onset),
         stopped_short=record.source is not None,
@@ -5526,7 +5576,7 @@ def _integrated_band(
             span,
             integration_limit=integration_limit,
             whole=arrivals,
-            last_arrival=record.last_arrival() if arrivals else 0.0,
+            last_arrival=last_arrival,
             verdict=reading,
             background=ends_in_its_background(x, fs, onset),
             stopped_short=True,
@@ -5534,14 +5584,12 @@ def _integrated_band(
         )
     if not integration.seen:
         return setup, integration
-    if reading.kind == "stopped":
-        if not _meets_its_background(record, integration):
-            # The record ends in its background and this band does not: what its
-            # last tenth holds is its own sound, not noise to take off.
-            integration = integrate(
-                q, fs, span, integration_limit=integration_limit, verdict=reading
-            )
-        return setup, integration
+    if reading.kind == "stopped" and not _meets_its_background(record, integration):
+        # The record ends in its background and this band does not: what its
+        # last tenth holds is its own sound, not noise to take off.
+        integration = integrate(
+            q, fs, span, integration_limit=integration_limit, verdict=reading
+        )
     if _holds_its_own_sound(record, integration, reading):
         # The record ends in its background and this band in a sound of
         # its own: nothing is taken off its integral. What its decay times
@@ -5554,13 +5602,8 @@ def _integrated_band(
         return setup, integration
     if not digital_silence(x, x[max(integration.stop - setup.lead, onset.start) :]):
         return setup, integration
-    if bank is not None and not time_reversed and not arrivals:
-        # Integrated whole, the forward filter's ringing after the last
-        # sample counts too, as it does for a record that ends in arrivals.
-        band = bank.filter(
-            record.index, record.filtered, trail=ring_down(bank, record.index)
-        )
-        q = record.read(band * band, 0)
+    if not time_reversed and not arrivals:
+        q = record.rung_out(q)
     integration = integrate(
         q, fs, recorded, whole=True, last_arrival=record.last_arrival()
     )
@@ -5686,9 +5729,11 @@ def _later_energy(
     the levels 5.3.2 asks of the source.
 
     :param increments: The increments of the early curve of the band, one
-        per sample of the record.
+        per sample of the record, up to its stop where its reference sets one
+        (:func:`recorded_stops`).
     :param fs: Sample rate in Hz.
-    :param spans: ``(first, last)`` samples of each later sound.
+    :param spans: ``(first, last)`` samples of each later sound. One that
+        starts past the stop of the band holds nothing of it.
     :param noise: Noise power taken off each sample.
     :param continued: The power of the band's own decay where the later
         sound starts, its rate in 1/s and the sample of the record it starts
@@ -5702,7 +5747,7 @@ def _later_energy(
     held = 0.0
     end = 0
     for begins, last in spans:
-        first = max(begins, end)
+        first = min(max(begins, end), increments.size)
         end = min(max(last, first), increments.size)
         held += float(after[first] - after[end]) - noise * (end - first) / fs
         if power > 0.0:

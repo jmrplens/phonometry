@@ -729,6 +729,101 @@ def test_a_closed_window_past_a_band_s_stop_is_not_read_there() -> None:
         )
 
 
+def _deconvolved(
+    response: np.ndarray, fs: float, reference: np.ndarray
+) -> room.ImpulseResponseResult:
+    """A response as the deconvolution of a recording of its own length."""
+    return room.ImpulseResponseResult(
+        response,
+        fs,
+        "spectral",
+        reference=reference,
+        n_recorded_samples=response.size,
+    )
+
+
+def test_a_later_sound_past_the_stop_of_a_band_is_not_read_in_it() -> None:
+    """The broadband response is read further than a band whose sound comes last.
+
+    A reference that plays 125 Hz for 2 s and then 2 kHz for 2 s, 62 dB
+    under it, plays all but one millionth of its energy in its first part:
+    the recording holds it whole up to 6.1 s, and the 1 and 2 kHz octaves up
+    to 4.6 s only. The sound that comes again at 4.8 s is in the record, so
+    the 500 Hz octave reads no T20 in it, and past the stop of the other two,
+    which read what the record cut before that sound reads.
+    """
+    fs = 8000
+    window = np.hanning(2 * fs)
+    time = np.arange(2 * fs) / fs
+    reference = np.concatenate(
+        [
+            window * np.sin(2.0 * np.pi * 125.0 * time),
+            8e-4 * window * np.sin(2.0 * np.pi * 2000.0 * time),
+        ]
+    )
+    rng = np.random.default_rng(3)
+    size = 8 * fs
+    noise = rng.standard_normal(size)
+    seconds = np.arange(size) / fs
+    response = noise * 10.0 ** (-3.0 * seconds / 0.4)
+    again = int(4.8 * fs)
+    held = size - again
+    response[again:] += 0.3 * noise[:held] * 10.0 ** (-3.0 * seconds[:held] / 0.3)
+    response = np.concatenate([np.zeros(80), response])
+    response += 1e-5 * rng.standard_normal(response.size)
+
+    def read(record: object) -> room.RoomAcousticsResult:
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            result = room.room_parameters(record, fs, limits=(500.0, 2000.0))
+        assert all(issubclass(w.category, room.RoomAcousticsWarning) for w in caught)
+        return result
+
+    result = read(_deconvolved(response, fs, reference))
+    cut = read(response[:again])
+    assert result.t20_valid.tolist() == [False, True, True]
+    for name in ("t20", "t30", "edt", "c80", "ts"):
+        assert getattr(result, name)[1:] == pytest.approx(
+            getattr(cut, name)[1:], rel=1e-4
+        ), name
+
+
+def test_separate_arrivals_past_the_stop_are_not_read_by_the_annex_a_measures() -> None:
+    """Three arrivals of which the recording holds two whole.
+
+    A reference of 1000 equal samples in a recording of 2000 is held whole up
+    to the lag 1001; the record is separate arrivals up to there, integrated
+    whole with nothing taken off. The arrival at sample 1500 enters neither
+    the level nor the open correlation of the two ears, which it would take
+    to 0.773 with the opposite sign in one of them.
+    """
+    fs = 8000
+    reference = np.ones(1000)
+    response = np.zeros(2000)
+    response[[100, 900, 1500]] = 1.0, 0.5, 0.4
+    cut = response.copy()
+    cut[1500] = 0.0
+    other = response.copy()
+    other[1500] = -0.4
+
+    def level(record: object) -> float:
+        return float(room.sound_pressure_exposure_level(record, fs, limits=None))
+
+    assert level(_deconvolved(response, fs, reference)) == pytest.approx(
+        level(cut), abs=1e-9
+    )
+    assert level(response) == pytest.approx(level(cut) + 0.523, abs=0.001)
+
+    def coefficient(left: object, right: object) -> float:
+        result = room.interaural_cross_correlation(left, right, fs, limits=None)
+        return float(result.coefficient[0])
+
+    assert coefficient(
+        _deconvolved(response, fs, reference), _deconvolved(other, fs, reference)
+    ) == pytest.approx(1.0, abs=1e-12)
+    assert coefficient(response, other) == pytest.approx(0.773, abs=0.001)
+
+
 # --------------------------------------------------------------------------
 # What the result does not read, and what a bare array reads
 # --------------------------------------------------------------------------
@@ -913,9 +1008,8 @@ def test_a_recording_stopped_with_the_sweep_reads_no_broadband_decay_time() -> N
         assert not bool(read.t20_valid[0] | read.t30_valid[0] | read.edt_valid[0])
         assert any(m.startswith("The recording runs") for m in messages)
         assert bool(array.t20_valid[0] & array.t30_valid[0] & array.edt_valid[0])
-        assert (array.t20[0], array.t30[0], array.edt[0]) == pytest.approx(
-            array_values, abs=0.0015
-        )
+        read_whole = (array.t20[0], array.t30[0], array.edt[0])
+        assert read_whole == pytest.approx(array_values, abs=0.0015)
 
 
 @pytest.mark.parametrize(

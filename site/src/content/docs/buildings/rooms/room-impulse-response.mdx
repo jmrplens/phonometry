@@ -448,7 +448,10 @@ Handed the result of `impulse_response()` itself, `decay_curve`,
 `room_parameters`, `decay_time`, the energy ratios and the measures of
 ISO 3382-1, Annex A, read each band only as far as the recording holds nine
 tenths of what the reference played in it, and the broadband response only up
-to $N - M + 1$, where the recording stops holding the whole reference. The
+to $N - M + 1$, where the recording stops holding the whole reference. $M$ is
+there the sample by which the reference has played all but one millionth of
+its energy (60 dB), and not the length of the array: zeros after the sweep, or
+the noise after it in a loopback taken as the reference, do not count. The
 band is still filtered from the whole response, so no filter rings on a cut.
 A band whose decay has not met its background where it is read to has its line
 fitted down to there and continued past it, as ISO 3382-1, 5.3.3, continues

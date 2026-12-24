@@ -642,6 +642,7 @@ def _open_integral(
     onset = response.onset
     kernel = None if bank is None else _decay.band_kernel(bank, index)
     increments = _decay.early_increments(response.centred[: response.live.size], kernel)
+    increments = increments[: response.stop(bank, index)]
     analysis = None
     if not response.ends_in_arrivals:
         analysis = _band_decay(response, fs, bank, index)
@@ -2302,10 +2303,12 @@ def _noise_crossing(
     noise taken off or not, as one of a record that holds no single decay;
     the size of the record is returned, or where the band is read to end in
     a record that ends under the background its decay met, faded out or gated
-    (:attr:`phonometry.room._decay.BandDecay.ends`).
+    (:attr:`phonometry.room._decay.BandDecay.ends`), or in a response
+    deconvolved from a recording (:meth:`_Response.stop`).
     """
     if response.ends_in_arrivals:
-        return response.x.size
+        stop = response.stop(bank, index)
+        return response.x.size if stop is None else stop
     analysis = _band_decay(response, fs, bank, index)
     integration = analysis.integration
     if (

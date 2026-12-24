@@ -3353,7 +3353,8 @@ read as a decay. In 4.2 the result of `room.impulse_response` carries its
 reference and the length of the recording, and the room functions read each
 band of it only as far as the recording holds nine tenths of what the
 reference played in that band, and the broadband response only as far as the
-recording holds the whole reference (ISO 18233:2006, B.2). The array itself
+recording holds the whole reference, up to the sample by which it has played
+all but one millionth of its energy (ISO 18233:2006, B.2). The array itself
 does not change: `np.asarray(ir)`, `ir.ir`, a slice or a file read whole, as
 4.1.0 read the result. The left column below is that array read by 4.2, so
 that the table shows this change alone. The
@@ -3373,4 +3374,4 @@ shows it with numbers.
 | the same after 1 s of white noise as the reference, 0.5 s recorded after it | T20 of 0.98 s to 1.10 s, flagged valid, from 250 Hz to 8 kHz, each short by up to 2.2 % | none valid, with a `RoomAcousticsWarning` |
 | `room.stage_support`, `room.interaural_cross_correlation` with a closed window, `room.early_lateral_energy_fraction`, on a band recorded for less than the window | read on the tail | NaN in that band, with an `AuditoriumWarning` that names it |
 | `room.sound_pressure_exposure_level` and `room.late_lateral_sound_level` | the open integral summed the tail too: L_J at 4 kHz 0.075 dB high under noise 20 dB down | within 0.01 dB of the take with no noise |
-| the result of `room.mls_impulse_response`, of `room.golay_impulse_response`, of `return_full=True`, and an `ImpulseResponseResult` built by hand | | read whole, as before: they carry no reference |
+| the result of `room.mls_impulse_response`, of `room.golay_impulse_response`, of `return_full=True`, and an `ImpulseResponseResult` built by hand without `reference` and `n_recorded_samples` | | read whole, as before: they carry no reference |

@@ -465,7 +465,10 @@ Si reciben el propio resultado de `impulse_response()`, `decay_curve`,
 Anexo A de la ISO 3382-1 leen cada banda solo hasta donde la grabación guarda
 nueve décimas de lo que la referencia reprodujo en ella, y la respuesta de
 banda ancha solo hasta $N - M + 1$, donde la grabación deja de guardar la
-referencia entera. La banda se sigue filtrando de la respuesta entera, así que
+referencia entera. $M$ es ahí la muestra en la que la referencia ya ha
+reproducido toda su energía salvo una millonésima (60 dB), y no la longitud del
+array: los ceros tras el barrido, o el ruido tras él en un bucle de retorno que
+se da como referencia, no cuentan. La banda se sigue filtrando de la respuesta entera, así que
 ningún filtro resuena sobre un corte. Una banda cuyo decaimiento no ha llegado
 a su fondo donde se deja de leer ajusta su recta hasta ahí y la prolonga más
 allá, como la ISO 3382-1, 5.3.3, prolonga el decaimiento de un registro que

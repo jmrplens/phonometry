@@ -6014,10 +6014,10 @@ def _has_gone_flat(
     largest = max(first, second, third)
     if min(first, second, third) <= 0.0 or not math.isfinite(largest):
         return False
-    # As shares of the largest: the products of three powers as small as a
-    # record can hold would underflow.
+    # From their logarithms, and as shares of the largest after that: the
+    # products of powers as small as a record can hold would underflow.
+    bend = math.log(first) + math.log(third) - 2.0 * math.log(second)
     first, second, third = first / largest, second / largest, third / largest
-    bend = math.log(first * third / second**2)
     scatter = math.sqrt(6.0 * float(special.polygamma(1, 0.5 * dof)))
     if settled(bend / scatter) <= float(special.ndtri(_GONE_FLAT_CONFIDENCE)):
         return False
@@ -6043,7 +6043,8 @@ def decays_to_its_end(
       before the direct sound keeps one level instead.
     - It is not shown to have met a steady power on the way and stayed at it
       (:func:`_has_gone_flat`), or risen from there, as a decay does that
-      meets a background louder than the one before the direct sound.
+      meets a background louder than the one before the direct sound. One
+      with no power at all in a stretch before its end has risen from it.
 
     :param increments: The increments of the early curve of the band, up to
         where it is read to end.
@@ -6071,6 +6072,8 @@ def decays_to_its_end(
     first, second, third = np.mean(
         held[tenth : tenth + 3 * size].reshape(3, size), axis=1
     ).tolist()
+    if min(first, second, third) <= 0.0:
+        return False
     return not _has_gone_flat(first, second, third, dof * size / tenth, end)
 
 

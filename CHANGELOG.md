@@ -1320,10 +1320,11 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   record sounds again (ISO 3382-1:2009, 5.3.3): a 1 s decay with a noise in its
   125 Hz octave from 2 s on reads L_pE 30.54 dB and L_J 16.94 dB there, what
   the record cut before that noise reads, where 4.1.0 read 55.41 dB and 23.75
-  dB. A band that ends over the first of the two and not over the second, with
-  no decay shown over the second, has the level taken out instead: its
-  background is louder after the direct sound. In a record of one decay, a band shown to end over what it holds before
-  the direct sound, and to decay all the way to that end, keeps every sample:
+  dB. A band that ends over the first of the two and not over the second, and
+  that the record cut before the later sound finds buried in its noise, has the
+  level taken out instead: its background is louder after the direct sound. In
+  a record of one decay, a band shown to end over what it holds before the
+  direct sound, and to decay all the way to that end, keeps every sample:
   the St. Nicholas Chapel with 0.5 s of noise before it, cut 0.51 s after its
   direct sound, reads 43.41 dB to 43.51 dB in its 125 Hz octave over four draws
   of the noise, for 43.90 dB of the whole response, where 4.1.0 read 43.50 dB

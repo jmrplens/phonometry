@@ -135,9 +135,9 @@ levels read over stretches that short scatter. Three things can follow:
   dB, what the record cut before that noise reads. With the noise in it the
   band would read 32.60 dB, and with the noise taken from every sample it read
   no level at all. A band that ends over the background before the direct sound
-  but not over the one before the later sound, with no decay shown over that
-  one either, is not shortened: its background is louder after the direct sound
-  than before it, and is taken out as below.
+  but not over the one before the later sound, and that the record cut before
+  that sound finds buried in its noise, is not shortened: its background is
+  louder after the direct sound than before it, and is taken out as below.
 - In a record of one decay, a band shown to end over the background before its
   direct sound, and to decay all the way to that end, keeps every sample. The
   St. Nicholas Chapel with half a second of noise before it, cut half a second

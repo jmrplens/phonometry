@@ -688,9 +688,12 @@ def _up_to_the_later_sound(
 
     The background before the direct sound can be the quieter of the two
     because the noise of the record is louder after it, and the band then
-    ends over it with no later sound in it. That record cut before its later
-    sound shows no decay of the band over its noise either, and such a band
-    is not shortened.
+    ends over it with no later sound in it. The record cut before its later
+    sound then finds the band buried in its noise as well
+    (:attr:`_OpenIntegral.buried`), and such a band is not shortened. One
+    with no decay line that the cut record does not find buried is: that
+    record ends over its background, so what the band ends at there is not
+    known to be noise.
 
     :param response: The record.
     :param cut: The same record cut where it sounds again.

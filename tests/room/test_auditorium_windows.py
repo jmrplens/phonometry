@@ -1436,6 +1436,11 @@ class TestShownOver:
                 [False],
                 id="a dip before its end",
             ),
+            pytest.param(
+                lambda t: np.where(t < 0.4, 3.0, np.where(t < 0.7, 0.0, 0.2)),
+                [False],
+                id="a silence before its end",
+            ),
         ],
     )
     def test_a_band_decays_to_its_end_only_by_falling_all_the_way(
@@ -1477,6 +1482,9 @@ class TestShownOver:
             pytest.param((100.0, 10.0, 1.0), 50.0, [False], id="no floor"),
             pytest.param((10.0, 9.0, 1.0), 50.0, [False], id="falling faster"),
             pytest.param((10.0, 1.0, 0.0), 50.0, [False], id="no power"),
+            # Shares whose square, or whose product, is no float.
+            pytest.param((1.0, 1e-200, 1.0), 50.0, [True], id="a hole"),
+            pytest.param((1e-200, 1.0, 1e-200), 50.0, [False], id="a peak"),
         ],
     )
     def test_a_decay_goes_flat_at_a_steady_power(

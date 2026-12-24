@@ -2498,14 +2498,24 @@ def test_an_open_correlation_window_closes_only_where_a_band_meets_its_noise() -
     np.testing.assert_array_equal(opened.correlation, closed.correlation)
 
 
-def exact_impulses(arrivals: list[tuple[int, float]]) -> np.ndarray:
-    """Impulses at ``(sample, height)`` of a system, deconvolved from a sweep."""
+def exact_impulses(
+    arrivals: list[tuple[int, float]], *, edge_fraction: float = 0.0
+) -> np.ndarray:
+    """Impulses at ``(sample, height)`` of a system, deconvolved from a sweep.
+
+    The plain division (``edge_fraction=0``) by default: it gives back the
+    system numerically exact, impulses and all, which is what these records
+    are built to be. The default division limits them to the sweep's range,
+    as ``method="farina"`` does.
+    """
     sweep = room.sweep_signal(FS, 20.0, 20000.0, 1.0)
     system = np.zeros(FS)
     for sample, height in arrivals:
         system[sample] = height
     recorded = signal.fftconvolve(sweep, system)
-    return np.asarray(room.impulse_response(recorded, sweep, FS))
+    return np.asarray(
+        room.impulse_response(recorded, sweep, FS, edge_fraction=edge_fraction)
+    )
 
 
 def exact_pair() -> np.ndarray:
@@ -2530,6 +2540,33 @@ def test_a_numerically_exact_pair_reads_no_decay_time() -> None:
         result, advisories = analysed(ir, analysis)
         assert np.all(np.isnan(decay_times(result)))
         assert said(advisories, ARRIVALS), advisories
+
+
+@pytest.mark.parametrize(
+    "arrivals",
+    [[(100, 1.0), (2000, 0.4)], [(100, 1.0), (2000, 0.4), (5000, 0.3)]],
+    ids=["pair", "triple"],
+)
+def test_impulses_limited_to_the_sweep_read_no_decay_time(
+    arrivals: list[tuple[int, float]],
+) -> None:
+    """Impulses by the default division are arrivals over their own floor.
+
+    Limited to the sweep's range, the impulses ring on after the last of
+    them, 114 dB under the peak 10 ms after it where the plain division
+    leaves 134 dB, and the pair and the triple alike read no decay time in
+    any octave or broadband: no decay is told from that background and the
+    arrivals are named. By the plain division the triple is read as a decay
+    (the known limit below).
+    """
+    ir = exact_impulses(arrivals, edge_fraction=0.05)
+    for analysis in (OCTAVES, BROADBAND):
+        result, advisories = analysed(ir, analysis)
+        assert np.all(np.isnan(decay_times(result)))
+        assert said(advisories, ARRIVALS), advisories
+        assert said(advisories, "No decay could be told from the background"), (
+            advisories
+        )
 
 
 # ---------------------------------------------------------------------------

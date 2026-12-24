@@ -339,7 +339,12 @@ ir.plot(language="es")
 ```
 
 El énfasis vuelve a ponderar el suelo de ruido de la medición, no la
-respuesta recuperada. Una sutileza heredada de la limitación dura en banda:
+respuesta recuperada. Un énfasis es una pendiente, no un borde, así que la
+división conserva los 50 Hz a 8 kHz enteros de este barrido y solo más allá,
+donde caen los fundidos, nunca divide por menos de lo que el barrido reproduce
+dentro (`edge_fraction`); una grabación montada sobre un desplazamiento de la
+interfaz se deconvoluciona con `remove_dc=True`, que le quita antes la media.
+Una sutileza heredada de la limitación dura en banda:
 el núcleo limitador de banda de la deconvolución es de fase cero, así que una
 pequeña cola anticausal queda al final del búfer completo de deconvolución -
 usa `return_full=True` cuando persigas décimas de dB en los bordes de la
@@ -526,6 +531,12 @@ inv = signals.regularized_inverse_filter(ir, f_range=(200.0, 10000.0))
 flat_recording = inv.apply(recorded)             # retardo ya eliminado
 inv.plot(language="es")   # magnitudes medida, inversa y ecualizada (figura de arriba)
 ```
+
+Donde caen los fundidos del barrido, por debajo de 42 Hz y por encima de 19 kHz
+aquí, la respuesta deconvolucionada vuelve ponderada por el propio espectro del
+barrido en lugar de con el ruido de la grabación realzado, y `f_range` elige la
+banda que la inversa aplana dentro de ese rango; pasa `remove_dc=True` a la
+deconvolución si la interfaz añade un desplazamiento.
 
 ### Invertir una respuesta medida
 

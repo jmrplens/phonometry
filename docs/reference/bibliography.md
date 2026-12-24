@@ -1188,7 +1188,7 @@ implementation is validated against.
   Cited by [Silencers](../devices/noise-control/silencers.md).
 - **Novak, A., Lotton, P., & Simon, L. (2015).** Synchronized swept-sine: Theory, application and implementation. *Journal of the Audio Engineering Society*, *63*(10), 786-798. https://doi.org/10.17743/jaes.2015.0071
   The synchronization condition that makes harmonic phases system properties, the closed-form inverse-filter spectrum used for the deconvolution and the fractional-sample separation.
-  Cited by [Swept-sine distortion and phase utilities](../devices/electroacoustics/swept-sine-distortion.md).
+  Cited by [Measuring the Room Impulse Response](../buildings/rooms/room-impulse-response.md) and [Swept-sine distortion and phase utilities](../devices/electroacoustics/swept-sine-distortion.md).
 - **Reethof, G., & Ward, W. C. (1986).** A theoretically based valve noise prediction method for compressible fluids. *Journal of Vibration, Acoustics, Stress, and Reliability in Design*, *108*(3), 329-338. https://doi.org/10.1115/1.3269349
   Cited by [Control Valve Noise (IEC 60534-8-3)](../devices/noise-control/control-valve-noise.md).
 - **Steinmetz, C. J., & Reiss, J. D. (2021).** [pyloudnorm: A simple yet flexible loudness meter in Python](https://github.com/csteinmetz1/pyloudnorm). *150th AES Convention*.

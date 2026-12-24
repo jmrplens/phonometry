@@ -282,10 +282,15 @@ ir.plot()
 ```
 
 The emphasis re-weights the measurement's noise floor, not the recovered
-response. One subtlety inherited from the hard band-limiting: the
-deconvolution's band-limiting kernel is zero-phase, so a small anticausal
-tail sits at the very end of the full deconvolution buffer - keep
-`return_full=True` when hunting for tenth-of-a-dB accuracy at the band edges.
+response. An emphasis is a slope, not an edge, so the division keeps the whole
+50 Hz to 8 kHz of this sweep and only beyond it, where the fades fall away,
+never divides by less than the sweep plays inside (`edge_fraction`); a
+recording that sits on an offset from the interface is deconvolved with
+`remove_dc=True`, which takes its mean off first. One subtlety inherited from
+the hard band-limiting: the deconvolution's band-limiting kernel is zero-phase,
+so a small anticausal tail sits at the very end of the full deconvolution
+buffer - keep `return_full=True` when hunting for tenth-of-a-dB accuracy at the
+band edges.
 
 ### Choosing the target, the level and the duration
 
@@ -462,6 +467,12 @@ inv = signals.regularized_inverse_filter(ir, f_range=(200.0, 10000.0))
 flat_recording = inv.apply(recorded)             # delay already removed
 inv.plot()   # measured, inverse and equalized magnitudes (figure above)
 ```
+
+Where the sweep's fades fall away, below 42 Hz and above 19 kHz here, the
+deconvolved response comes back weighted by the sweep's own spectrum rather
+than with the recording's noise enhanced, and `f_range` picks the band the
+inverse flattens inside that range; pass `remove_dc=True` to the deconvolution
+if the interface adds an offset.
 
 ### Inverting a measured response
 

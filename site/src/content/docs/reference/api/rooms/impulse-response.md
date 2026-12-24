@@ -168,6 +168,8 @@ impulse_response(
     method: Literal['farina'],
     f_range: tuple[float, float],
     regularization: float = ...,
+    edge_fraction: float = ...,
+    remove_dc: bool = ...,
     length: int | None = ...,
     return_full: bool = ...,
 ) -> ImpulseResponseResult
@@ -180,6 +182,8 @@ impulse_response(
     method: Literal['spectral', 'farina'] = ...,
     f_range: tuple[float, float] | None = ...,
     regularization: float = ...,
+    edge_fraction: float = ...,
+    remove_dc: bool = ...,
     length: int | None = ...,
     return_full: bool = ...,
 ) -> ImpulseResponseResult
@@ -201,9 +205,11 @@ causal part (B.5).
 | `recorded` | Recorded system response to the sweep. Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal), whose calibration is applied to the samples, so the recovered impulse response comes out in pascals per unit of excitation. |
 | `reference` | The emitted sweep (excitation signal). Accepts a [`phonometry.io.Signal`](/reference/api/io/io/#signal) for the rate; it is the excitation rather than a measurement, so a calibration factor on it is not applied. |
 | `fs` | Sampling frequency in Hz. Optional for the default spectral division, which is sample-rate agnostic and only stores the rate on the result so that a plot can label its time axis; **required** for `method="farina"`, which rebuilds the analytic inverse filter and so needs the rate to know what its band edges mean. Either record may be a [`Signal`](/reference/api/io/io/#signal) and supply it, an explicit value that disagrees with one raises, and two Signals recorded at different rates are refused rather than arbitrated. |
-| `method` | `"spectral"` for spectral division $H = Y \overline{X} / (\lvert X \rvert^2 + \text{reg})$ (Figure B.3, default) or `"farina"` for convolution with the analytic inverse filter (Figure B.2). The Farina method requires `f_range` and the **exact-length, unpadded** excitation sweep as `reference` (it rebuilds the inverse filter from `reference.size/fs` as the sweep duration); a reference zero-padded to the recording length, the correct input for the spectral method, is rejected with a `ValueError` because it would silently produce a wrong inverse filter. It also assumes the reference sweep was generated with the default `amplitude`/`fade` of [`sweep_signal`](/reference/api/rooms/impulse-response/#sweep_signal); a non-unit amplitude or custom fade yields a scaled IR, so use the spectral method in that case. |
+| `method` | `"spectral"` for spectral division $H = Y \overline{X} / (\max(\lvert X \rvert^2, m) + \text{reg})$ (Figure B.3, default), where $m$ is zero inside the reference's range and, outside it, the least the reference plays inside the range on that side (`edge_fraction`); or `"farina"` for convolution with the analytic inverse filter (Figure B.2). The Farina method requires `f_range` and the **exact-length, unpadded** excitation sweep as `reference` (it rebuilds the inverse filter from `reference.size/fs` as the sweep duration); a reference zero-padded to the recording length, the correct input for the spectral method, is rejected with a `ValueError` because it would silently produce a wrong inverse filter. It also assumes the reference sweep was generated with the default `amplitude`/`fade` of [`sweep_signal`](/reference/api/rooms/impulse-response/#sweep_signal); a non-unit amplitude or custom fade yields a scaled IR, so use the spectral method in that case. |
 | `f_range` | `(f1, f2)` of the sweep, required for `method="farina"` to rebuild the inverse filter; ignored for the spectral method. |
-| `regularization` | Tikhonov term added to the denominator, expressed as a fraction of the peak spectral energy $\max(\lvert X \rvert^2)$ (spectral method only). Guards against amplifying noise where the sweep has little energy, e.g. outside its frequency range (B.5). Default 1e-6, which still lets a frequency the sweep left empty rise by up to $1/(2\sqrt{\text{reg}})$ (54 dB) over the strongest one: the noise below the start of the sweep stays in the broadband tail. Filter the response to the swept band, or use `method="farina"`, before reading its broadband start, noise floor or tail; the octave and one-third-octave bands inside the sweep are not affected. |
+| `regularization` | Tikhonov term added to the denominator, expressed as a fraction of the peak spectral energy $\max(\lvert X \rvert^2)$ (spectral method only). Default 1e-6. It bounds the division where the reference plays nothing at all inside its range (a tone, a comb); what lies outside the range is `edge_fraction`'s. |
+| `edge_fraction` | Where the reference's range ends (spectral method only): on each side, where what the reference plays beyond a frequency is less than this fraction of what it would play there had it gone on as it goes just inside, level or with the slope of the two octaves just inside, whichever leaves less. A fade and the skirt of a steep filter are edges; a slope is not, however steep. Outside the range the division never divides by less than the least the reference plays inside it on that side, so the noise of the recording there is not enhanced (ISO 18233:2006, B.5; after Farina 2007). Not a frequency changes inside the range: a noise reference, an MLS and a sweep that reaches 0 Hz or the Nyquist frequency with no fade have no edge there and are divided as before, but for the 0 Hz bin of an MLS, or of a noise draw that plays next to nothing there; a sweep with emphasis, however steep its slope, keeps its range, and the one-third octaves it covers move by 0.03 dB at most; a 6 s sweep of [`sweep_signal`](/reference/api/rooms/impulse-response/#sweep_signal) from 20 Hz to 20 kHz keeps every frequency from 17 Hz to 18.8 kHz, and a longer one starts higher (18.5 Hz at 15 s, 19.3 Hz at 30 s). What lies outside comes back weighted by the reference's own spectrum and not equalised: a band inside a fade reads low (an exponential sweep that ends exactly on the upper edge of a one-third-octave band reads it 0.8 dB low), and a system of bare impulses comes back limited to the sweep's range, as `method="farina"` returns it. Sweep past the bands you read (B.3.1), or pass 0 for the plain division. A spectrum that bends as an edge does reads as one: a rise steeper than about 12 dB per octave that levels off inside the range, a fall steeper than about 18 dB per octave that starts inside it, or a step in level within a third of an octave, from about 13 dB, and from less when little of the range lies beyond it (7 dB with a third of an octave); 0.02 reads rises of 18 dB and falls of 24 dB per octave, and no longer finds the fade of a sweep into the Nyquist frequency nor the lower edge of a sweep from 20 Hz shorter than 2 s. A sweep too short to fall away below its start (20 Hz in about 1 s) has no lower edge and is divided as before, and so is one that fades in over several octaves (a linear sweep from 20 Hz faded over its first 200 Hz), whose fade is a slope. Default 0.05. |
+| `remove_dc` | Subtract the mean of the recording before deconvolving, with either method. An offset does not deconvolve into an offset but into the offset through the inverse filter, a low-frequency artefact along the whole response (Novak et al. 2015, Sec. A.2.3). Default False: the mean of a recording is also what the system passes at 0 Hz, so taking it off a take with no offset changes it where the reference reaches 0 Hz and the system passes it. |
 | `length` | Number of samples of the causal IR to return. Defaults to `len(recorded)`. Ignored when `return_full` is True. |
 | `return_full` | If True, return the full deconvolution sequence (causal IR at index 0, negative-time distortion products in the tail) instead of the trimmed causal IR. Default False. |
 
@@ -213,7 +219,8 @@ causal part (B.5).
 
 | Exception | When |
 | :--- | :--- |
-| TypeError | if `method` is not a text, or `regularization` is not a single number. |
+| TypeError | if `method` is not a text, or `regularization` or `edge_fraction` is not a single number. |
+| ValueError | if `edge_fraction` is not in [0, 1), if a record is empty or not one-dimensional, or if `method="farina"` is not given `fs` and `f_range` or is given a zero-padded reference. |
 
 ## ImpulseResponseResult
 

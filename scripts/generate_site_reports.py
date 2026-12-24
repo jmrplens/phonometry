@@ -1060,9 +1060,10 @@ def search_title(page: FamilyPage) -> str | None:
 #: ranked by its own title, and that title carries the register's word as the
 #: index's does ("Propiedades de las fuentes que no son erratas"); at full
 #: weight the shorter page came first for "erratas" and "registro de erratas".
-#: At 0.8 the index is first for both, by 2 % and 3.5 %, and the page still
-#: comes first for its own name ("not errata", "no son erratas"), by 1.6 % and
-#: 40 %. Measured over the built index; ``check:search`` holds all six.
+#: At 0.8 the index is first for both, by 1 %, and the page still comes first
+#: for its own name ("properties not errata", "no son erratas"), five times and
+#: 1.4 times ahead of the index. Measured over the built index;
+#: ``check:search`` holds the order of all of them.
 SEARCH_WEIGHT = 0.8
 
 

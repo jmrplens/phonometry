@@ -10,7 +10,7 @@ references:
     publisher: "Academic Press"
     doi: "10.1016/C2012-0-03257-5"
     primary: true
-    note: "El modelo de potencia acústica del ventilador (Cap. 13, Ec. 13.1 con las Tablas 13.5-13.8) y el modelo de ruido regenerado del difusor (Cap. 13, Ecs. 13.27-13.33), la atenuación de conductos, el conducto flexible, la pérdida por derivación, la reflexión del extremo, el ruido regenerado del silenciador y el efecto de sala del Cap. 14, y la hoja resuelta de ruido por conductos de la Tabla 14.9 sobre la que se construye esta guía."
+    note: "El modelo de potencia acústica del ventilador (Cap. 13, Ec. 13.1 con las Tablas 13.5-13.8) y el modelo de ruido regenerado del difusor (Cap. 13, Ecs. 13.27-13.33), la atenuación de conductos, el conducto flexible, la pérdida por derivación, la reflexión del extremo y el ruido regenerado del silenciador del Cap. 14, el efecto de sala (Cap. 8, Ec. 8.85), y la hoja resuelta de ruido por conductos de la Tabla 14.9 sobre la que se construye esta guía."
   - type: book
     authors: ["Norton, M. P.", "Karczub, D. G."]
     year: 2003
@@ -300,10 +300,12 @@ de 63 Hz a 8 kHz que usan las hojas publicadas; pásale tu propio vector cuando
 la hoja corra sobre otras bandas.
 
 **Tramos rectos.** Un conducto rectangular sin revestir pierde energía en el
-movimiento inducido de sus propias paredes, así que la pérdida crece con la
+movimiento inducido de sus propias paredes, así que la pérdida sigue a la
 relación perímetro-área: un conducto ancho y bajo tiene paredes laterales más
 flexibles que uno cuadrado. `unlined_rectangular_duct_attenuation` ajusta eso
-por debajo de 250 Hz y mantiene una tasa constante por encima; una manta
+hasta 250 Hz y mantiene una tasa constante por encima. La pérdida crece con la
+relación, salvo hasta 250 Hz en un conducto de 3 ft⁻¹ o más (uno cuadrado de
+16 in o menos), donde baja despacio cuando la relación sube; una manta
 exterior de lana de vidrio (`wrapped=True`) duplica la parte de baja
 frecuencia. Un conducto circular es mucho más rígido en su modo de
 respiración, así que apenas responde, y
@@ -932,11 +934,10 @@ banda:
   14/14/16/15/17/22/16/13 dB para 12 in por 6 ft;
   `flexible_duct_insertion_loss` lee 3/5/10/15/17/16/9 dB de la tabla para
   ese conducto.
-- **Los conductos rectangulares revestidos coinciden en medias y altas.**
+- **Un conducto rectangular revestido coincide entero y el otro, en parte.**
   Para el tramo de 18 x 12 in, 6 ft y revestimiento de 1 in la biblioteca
-  devuelve 11/25/22/16/13 dB desde 500 Hz hacia arriba, exactamente la fila
-  impresa, y 3/3/5 dB por debajo, también la fila impresa. Para
-  el tramo de 36 x 24 in y 5 ft coincide a 250, 500 y 8 kHz y queda de 1 a
+  devuelve 3/3/5/11/25/22/16/13 dB, exactamente la fila impresa. Para el
+  tramo de 36 x 24 in y 5 ft coincide a 250 Hz, 500 Hz y 8 kHz y queda de 1 a
   2 dB baja en el resto.
 - **La derivación y el codo sin revestir se reproducen exactamente.**
   `split_loss` da el ramal del 25 por ciento como 6,0 dB frente a los -6 dB
@@ -959,16 +960,17 @@ banda:
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/duct_sheet_verification.svg" alt="Seis paneles por bandas de octava que comparan las filas impresas de la Tabla 14.9 de Long, dibujadas como marcadores rellenos, con los valores calculados por la biblioteca, dibujados como línea, con la diferencia sombreada entre ambos. El panel del ventilador discrepa hasta en 13 dB y el espectro impreso no es un desplazamiento en nivel del calculado; el panel del conducto flexible discrepa hasta en 11 dB, con la fila impresa mucho más alta en baja frecuencia; los dos conductos revestidos coinciden dentro de 2 dB; el difusor de impulsión coincide dentro de 1 dB en todas las bandas que llevan nivel; y la curva NC 30 difiere 1 dB solo en la banda de 1 kHz" width="92%" />
 
 *Dónde la hoja es un cálculo y dónde es una hoja de características, de un
-vistazo. Los dos tramos revestidos y el difusor caen dentro del propio redondeo
-de la hoja, así que esas filas son de verdad las ecuaciones impresas. El
-ventilador y el conducto flexible, no, y la forma de la discrepancia dice por
-qué: el espectro impreso del ventilador no es un desplazamiento en nivel del
-tabulado, así que procede de otros datos, y la fila del conducto flexible queda
-muy por encima de la Tabla 14.4 de ASHRAE en baja frecuencia, que es donde vive
-su radiación por las paredes. El último panel es el que hay que recordar al
-citar una valoración: la NC 30 de Long es la curva original de Beranek de 1957 y
-difiere de la Tabla 1 de la ANSI/ASA S12.2-2019 en 1 dB, solo en la banda de
-1 kHz.*
+vistazo. El tramo revestido de 18 x 12 in y, hasta 1 kHz, el difusor caen dentro
+del propio redondeo de la hoja, así que esas filas son de verdad las ecuaciones
+impresas; el tramo de 36 x 24 in las sigue, hasta 2 dB por debajo. El ventilador
+y el conducto flexible, no, y la forma de la discrepancia dice por qué: el
+espectro impreso del ventilador no es un desplazamiento en nivel del tabulado,
+así que procede de otros datos, y la fila del conducto flexible queda muy por
+encima de la Tabla 14.4 de ASHRAE en baja frecuencia, que es donde vive su
+radiación por las paredes. El último panel es el que hay que recordar al citar
+una valoración: la NC 30 de Long es la curva original de Beranek de 1957 y
+difiere de la Tabla 1 de la ANSI/ASA S12.2-2019 en 1 dB, solo en la banda de 1
+kHz.*
 
 <details>
 <summary>Mostrar el código de esta figura</summary>

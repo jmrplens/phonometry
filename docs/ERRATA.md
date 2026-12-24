@@ -12141,9 +12141,11 @@ published sources:
   (99/99/89/84/82/77/72/67 dB, and not a level shift of it), and the
   flexible-duct row (14/14/16/15/17/22/16/13 dB) is not the Table 14.4 entry
   for 12 in by 6 ft (3/5/10/15/17/16/9 dB). The library implements the printed
-  equations and tables, and uses the sheet only for what it genuinely pins,
-  the cascade arithmetic; its element rows are fed in as published in
-  [`tests/noise_control/test_duct_path.py`](../tests/noise_control/test_duct_path.py).
+  equations and tables, and uses the sheet only for what it genuinely pins:
+  the cascade arithmetic, with the element rows fed in as published in
+  [`tests/noise_control/test_duct_path.py`](../tests/noise_control/test_duct_path.py),
+  and the rows that do follow from the printed equations, such as the
+  18 x 12 in lined run, the 25 per cent split and the supply diffuser.
   The sheet's own rounding is likewise not always self-consistent (supply row
   3 prints a *Sum* of 49 dB at 500 Hz where $76 - 28 = 48$, then a *Combined*
   consistent with 48), which is why the comparison runs at the 1 dB the

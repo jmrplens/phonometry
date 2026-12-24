@@ -18,15 +18,15 @@ model where it gives one:
   for the **duct end reflection** (§8.13, Table 8.14), the **bends/elbows**
   (§8.11, Table 8.11), the **plenum chambers** (§8.17, Wells' method) and the
   **flow-generated (self) noise** of straight ducts and bends (§8.15).
-* **Long**, *Architectural Acoustics* 2nd ed., Chapters 13 and 14, for the
+* **Long**, *Architectural Acoustics* 2nd ed., Chapters 8, 13 and 14, for the
   **fan sound power** from the operating point (Eq. 13.1 with the ASHRAE
   Tables 13.5-13.7), the **straight-duct attenuation** of unlined and lined
   rectangular and circular ducts (Eqs. 14.9-14.13 with Tables 14.1-14.3, the
   Reynolds regressions), the **lined flexible duct** insertion loss
   (Table 14.4), the **branch split loss** (Eq. 14.17), the closed-form **end
   reflection** (Eqs. 14.14-14.16), the **silencer self-noise** (Eq. 14.31 with
-  Table 14.8) and the **room effect** that turns the sound power arriving at
-  the terminal device into a sound pressure level in the room.
+  Table 14.8) and the **room effect** (Eq. 8.85) that turns the sound power
+  arriving at the terminal device into a sound pressure level in the room.
 * **VDI 2081** Part 1 for the German **fan model** (Section 4.3), the
   **flow noise** of straight ducts and bends (Section 5.2), the straight-duct,
   bend, branch and end-reflection **reductions** (Tables 5 and 7, Equation
@@ -65,9 +65,9 @@ reproduce some rows of that sheet and not others. Verified band by band:
   [`elbow_insertion_loss`](/reference/api/noise_control/hvac/#elbow_insertion_loss) reproduces the unlined-elbow row exactly
   when the elbow is read as round (Table 14.7) at $w = 24$ in;
 * [`lined_rectangular_duct_attenuation`](/reference/api/noise_control/hvac/#lined_rectangular_duct_attenuation) with `include_unlined=True`
-  reproduces the 18 x 12 in run from 500 Hz up (11/25/22/16/13 dB) and the
-  36 x 24 in run at 500 Hz and 8 kHz, but is 1-2 dB low at 63-250 Hz on
-  one run and 2 dB high on the other;
+  reproduces the whole 18 x 12 in run (3/3/5/11/25/22/16/13 dB) and the
+  36 x 24 in run at 250 Hz, 500 Hz and 8 kHz, and is 1-2 dB low in the
+  other bands of that one;
 * the fan row (90/86/82/79/77/75/71/61 dB) is **not** reproducible from
   Eq. 13.1 with the Table 13.5 forward-curved constants, which give
   99/99/89/84/82/77/72/67 dB at the same duty; the printed spectrum is not
@@ -1222,7 +1222,7 @@ Room effect: the drop from the terminal sound power to the room level.
 The last step of a duct-path calculation turns the sound power arriving at
 the terminal device into a sound pressure level at the listener, through
 the steady-state room relation
-$L_p = L_W + 10 \log_{10}[Q / (4 \pi r^2) + 4 / R]$ (Long Eq. 14.40; Bies
+$L_p = L_W + 10 \log_{10}[Q / (4 \pi r^2) + 4 / R]$ (Long Eq. 8.85; Bies
 Eq. (6.43), [`phonometry.room.steady_state_spl`](/reference/api/rooms/steady-field/#steady_state_spl)). This function
 returns the *attenuation*, the positive number
 $-10 \log_{10}[Q / (4 \pi r^2) + 4 / R]$, so it drops into a duct-path
@@ -1572,9 +1572,10 @@ unlined_rectangular_duct_attenuation(
 Attenuation of an unlined rectangular sheet-metal duct (Long Eqs. 14.9-14.11).
 
 Sound running down an unlined duct loses energy into the induced motion of
-the duct walls, so the loss grows with the perimeter-to-area ratio `P / S`
-(a wide, shallow duct has floppier side walls). Reynolds (1990) fits the
-63 Hz to 250 Hz bands with $R = 17.0 (P/S)^{-0.25} f^{-0.85} l$ for
+the duct walls, so the loss follows the perimeter-to-area ratio `P / S`
+(a wide, shallow duct has floppier side walls): it grows with it, except in
+the 63 Hz to 250 Hz bands from 3 ft^-1 up. Reynolds (1990) fits those
+bands with $R = 17.0 (P/S)^{-0.25} f^{-0.85} l$ for
 $P/S \ge 3$ ft^-1 and $R = 1.64 (P/S)^{0.73} f^{-0.58} l$
 below it, and
 everything above 250 Hz with $R = 0.02 (P/S)^{0.8} l$. The two
@@ -1590,8 +1591,8 @@ on five frequency columns, 63, 125, 250, 500 and above 1000 Hz. It is a
 different account of the same loss, not a restatement of this one: Reynolds
 fits a continuous power law of the perimeter-to-area ratio, VDI 2081
 tabulates four size bands of 1 mm steel sheet, and where the two overlap
-they differ by a decibel or two per metre. `wrapped` has no meaning there
-and is refused.
+they differ by less than a decibel per metre, the most at 63 Hz.
+`wrapped` has no meaning there and is refused.
 
 **Parameters**
 

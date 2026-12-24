@@ -10,7 +10,7 @@ references:
     publisher: "Academic Press"
     doi: "10.1016/C2012-0-03257-5"
     primary: true
-    note: "The fan sound-power model (Ch. 13, Eq. 13.1 with Tables 13.5-13.8) and the diffuser self-noise model (Ch. 13, Eqs. 13.27-13.33), the duct attenuation, flexible duct, split loss, end reflection, silencer self-noise and room effect of Ch. 14, and the worked duct-borne sheet of Table 14.9 this guide is built around."
+    note: "The fan sound-power model (Ch. 13, Eq. 13.1 with Tables 13.5-13.8) and the diffuser self-noise model (Ch. 13, Eqs. 13.27-13.33), the duct attenuation, flexible duct, split loss, end reflection and silencer self-noise of Ch. 14, the room effect (Ch. 8, Eq. 8.85), and the worked duct-borne sheet of Table 14.9 this guide is built around."
   - type: book
     authors: ["Norton, M. P.", "Karczub, D. G."]
     year: 2003
@@ -289,10 +289,12 @@ the set the published sheets use; pass your own vector when the sheet runs on
 different bands.
 
 **Straight ducts.** An unlined rectangular duct loses energy into the
-induced motion of its own walls, so the loss grows with the
+induced motion of its own walls, so the loss follows the
 perimeter-to-area ratio: a wide shallow duct has floppier side walls than a
-square one. `unlined_rectangular_duct_attenuation` fits that below 250 Hz
-and holds a flat rate above it; an external fibreglass blanket
+square one. `unlined_rectangular_duct_attenuation` fits that up to 250 Hz
+and holds a flat rate above it. The loss grows with the ratio, except up to
+250 Hz in a duct of 3 ft⁻¹ or more (a square one of 16 in or less), where it
+falls slowly as the ratio rises; an external fibreglass blanket
 (`wrapped=True`) doubles the low-frequency part. A circular duct is far
 stiffer in its breathing mode, so it hardly responds at all, and
 `unlined_circular_duct_attenuation` is a bare length rate of 0.03 to
@@ -893,11 +895,11 @@ by band:
   14/14/16/15/17/22/16/13 dB for 12 in by 6 ft;
   `flexible_duct_insertion_loss` reads 3/5/10/15/17/16/9 dB out of the
   table for that duct.
-- **The lined rectangular ducts agree in the mid and high bands.** For the
-  18 x 12 in, 6 ft, 1 in run the library returns 11/25/22/16/13 dB from
-  500 Hz up, exactly the printed row, and 3/3/5 dB below it, also the
-  printed row. For the 36 x 24 in, 5 ft run it matches at 250,
-  500 and 8 kHz and is 1 to 2 dB low elsewhere.
+- **One lined rectangular duct agrees whole, the other in part.** For the
+  18 x 12 in, 6 ft, 1 in run the library returns
+  3/3/5/11/25/22/16/13 dB, exactly the printed row. For the 36 x 24 in,
+  5 ft run it matches at 250 Hz, 500 Hz and 8 kHz and is 1 to 2 dB low
+  elsewhere.
 - **The split and the unlined elbow reproduce exactly.** `split_loss` gives
   the 25 per cent branch as 6.0 dB against the printed -6 dB, and
   `elbow_insertion_loss` gives 0/1/2/3/3/3/3/3 dB against the printed row
@@ -918,14 +920,15 @@ by band:
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/duct_sheet_verification.svg" alt="Six octave-band panels comparing Long's printed Table 14.9 rows, drawn as filled markers, with the library's computed values drawn as a line, the difference shaded between them. The fan panel disagrees by up to 13 dB and the printed spectrum is not a level shift of the computed one; the flexible-duct panel disagrees by up to 11 dB with the printed row much higher at low frequency; the two lined ducts agree within 2 dB; the supply diffuser agrees within 1 dB in every band that carries level; and the NC 30 curve differs by 1 dB in the 1 kHz band alone" width="92%" />
 
 *Where the sheet is a calculation and where it is a datasheet, seen at a glance.
-The two lined runs and the diffuser sit inside the sheet's own rounding, so those
-rows really are the printed equations. The fan and the flexible duct do not, and
-the shape of the disagreement says why: the fan's printed spectrum is not a level
-shift of the tabulated one, so it comes from other data, and the flexible-duct
-row is far above ASHRAE Table 14.4 at low frequency, which is where its breakout
-lives. The last panel is the one to remember when quoting a rating: Long's NC 30
-is the original Beranek 1957 curve and differs from ANSI/ASA S12.2-2019 Table 1
-by 1 dB, in the 1 kHz band alone.*
+The 18 x 12 in lined run and, up to 1 kHz, the diffuser sit inside the sheet's
+own rounding, so those rows really are the printed equations; the 36 x 24 in run
+follows them up to 2 dB low. The fan and the flexible duct do not, and the shape
+of the disagreement says why: the fan's printed spectrum is not a level shift of
+the tabulated one, so it comes from other data, and the flexible-duct row is far
+above ASHRAE Table 14.4 at low frequency, which is where its breakout lives. The
+last panel is the one to remember when quoting a rating: Long's NC 30 is the
+original Beranek 1957 curve and differs from ANSI/ASA S12.2-2019 Table 1 by 1
+dB, in the 1 kHz band alone.*
 
 <details>
 <summary>Show the code for this figure</summary>

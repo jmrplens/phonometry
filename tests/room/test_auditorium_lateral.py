@@ -752,6 +752,192 @@ class TestBFormat:
         )
 
 
+class TestUnequalLobes:
+    """A figure-of-eight whose two lobes differ in gain, turned through 180 degrees.
+
+    ISO 3382-1:2009, Equations (A.14) to (A.16), read a dipole whose lobes
+    differ in sign alone. With gains of ``1 + d`` and ``1 - d`` on them, the
+    turn swaps the two. Of a sound from one side, the mean of the two readings
+    holds ``((1 + d)^2 + (1 - d)^2) / 2 = 1 + d^2`` times the lateral energy,
+    and the cosine-weighted one ``((1 + d) + (1 - d)) / 2 = 1`` times.
+
+    Of sounds that arrive together from the two sides, ``a`` and ``b`` on equal
+    lobes, the orientations record ``(a - b) + d (a + b)`` and
+    ``-(a - b) + d (a + b)``: the mean of their squares is
+    ``(a - b)^2 + d^2 (a + b)^2``, and that of their moduli the larger of
+    ``|a - b|`` and ``d |a + b|``.
+    """
+
+    #: Lobes 20 lg(1.2 / 0.8) = 3.5 dB apart.
+    MISMATCH = 0.2
+
+    @classmethod
+    def _turned(
+        cls, angles_deg: list[float], times: list[float]
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """The pressure, the dipole and its two orientations with unequal lobes."""
+        amplitudes = [0.5] * len(angles_deg)
+        omni, dipole = reflection_pair(angles_deg, amplitudes, times)
+        front = dipole * np.where(dipole > 0.0, 1.0 + cls.MISMATCH, 1.0 - cls.MISMATCH)
+        back = -dipole * np.where(dipole > 0.0, 1.0 - cls.MISMATCH, 1.0 + cls.MISMATCH)
+        return omni, dipole, front, back
+
+    @pytest.mark.parametrize(
+        ("weighting", "front_error", "back_error", "mean_error"),
+        [("squared", 0.44, -0.36, 0.04), ("cosine", 0.2, -0.2, 0.0)],
+    )
+    def test_the_mean_of_two_orientations_leaves_the_square_of_the_mismatch(
+        self,
+        weighting: Literal["squared", "cosine"],
+        front_error: float,
+        back_error: float,
+        mean_error: float,
+    ) -> None:
+        omni, *laterals = self._turned([30.0], [0.020])
+        true, front, back = (
+            room.early_lateral_energy_fraction(
+                omni, lateral, FS, weighting=weighting, limits=None
+            ).energy_fraction[0]
+            for lateral in laterals
+        )
+        assert front / true - 1.0 == pytest.approx(front_error, abs=1e-12)
+        assert back / true - 1.0 == pytest.approx(back_error, abs=1e-12)
+        assert (front + back) / 2.0 / true - 1.0 == pytest.approx(mean_error, abs=1e-12)
+
+    @pytest.mark.parametrize(("weighting", "left"), [("squared", 1.04), ("cosine", 1)])
+    def test_the_share_of_each_side_does_not_matter_where_they_do_not_overlap(
+        self, weighting: Literal["squared", "cosine"], left: float
+    ) -> None:
+        # Three reflections, two of them from the side of the second lobe.
+        omni, *laterals = self._turned([0.0, 150.0, 135.0], [0.010, 0.025, 0.060])
+        true, front, back = (
+            room.early_lateral_energy_fraction(
+                omni, lateral, FS, weighting=weighting, limits=None
+            ).energy_fraction[0]
+            for lateral in laterals
+        )
+        assert front != pytest.approx(back, rel=1e-3)
+        assert (front + back) / 2.0 == pytest.approx(left * true)
+
+    @classmethod
+    def _both_sides(
+        cls, a: np.ndarray, b: np.ndarray
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+        """The same four responses, of the pressures ``a`` and ``b`` of the two sides."""
+        d = cls.MISMATCH
+        omni = a + b
+        omni[DIRECT] += 1.0
+        front = (1.0 + d) * a - (1.0 - d) * b
+        back = (1.0 + d) * b - (1.0 - d) * a
+        return omni, a - b, front, back
+
+    @staticmethod
+    def _arrival(amplitude: float, seconds: float) -> np.ndarray:
+        x = np.zeros(round(0.3 * FS))
+        x[DIRECT + round(seconds * FS)] = amplitude
+        return x
+
+    @pytest.mark.parametrize("second", [0.45, 0.2])
+    @pytest.mark.parametrize("weighting", ["squared", "cosine"])
+    def test_sounds_of_both_sides_at_one_instant_leave_the_mean_high(
+        self, weighting: Literal["squared", "cosine"], second: float
+    ) -> None:
+        # Both side walls of a hall at a seat on its axis. The direct sound
+        # holds 1, and the two reflections add in the pressure.
+        first, d = 0.5, self.MISMATCH
+        omni, *laterals = self._both_sides(
+            self._arrival(first, 0.020), self._arrival(second, 0.020)
+        )
+        true, front, back = (
+            room.early_lateral_energy_fraction(
+                omni, lateral, FS, weighting=weighting, limits=None
+            ).energy_fraction[0]
+            for lateral in laterals
+        )
+        difference, together = first - second, first + second
+        total = 1.0 + together**2
+        if weighting == "squared":
+            wanted = difference**2 / total
+            mean = (difference**2 + d**2 * together**2) / total
+        else:
+            wanted = together * difference / total
+            mean = together * max(difference, d * together) / total
+        assert true == pytest.approx(wanted, abs=1e-12)
+        assert (front + back) / 2.0 == pytest.approx(mean, abs=1e-12)
+        if second == 0.45:
+            printed = {"squared": (0.001, 0.020), "cosine": (0.025, 0.095)}[weighting]
+            fractions = (true, mean)
+            assert fractions == pytest.approx(printed, abs=5e-4)
+
+    def test_a_band_filter_makes_near_reflections_overlap(self) -> None:
+        # 0.5 and 0.4 of the direct sound, 0.3 ms apart, in the 125 Hz octave.
+        omni, *laterals = self._both_sides(
+            self._arrival(0.5, 0.0200), self._arrival(0.4, 0.0203)
+        )
+        true, front, back = (
+            room.early_lateral_energy_fraction(
+                omni, lateral, FS, weighting="cosine", limits=(125.0, 1000.0)
+            ).energy_fraction[0]
+            for lateral in laterals
+        )
+        assert true == pytest.approx(0.056, abs=5e-4)
+        assert (front + back) / 2.0 == pytest.approx(0.091, abs=5e-4)
+
+    def test_a_diffuse_decay_leaves_the_squared_mean_near_the_square(self) -> None:
+        # Two sides of independent noise overlap at every instant. On average
+        # they add no more than they cancel, so the energy keeps 1 + d^2, and
+        # the modulus of (A.15) comes out high in the mean and in both
+        # orientations, which the turn therefore does not take out.
+        errors = {}
+        for weighting in ("squared", "cosine"):
+            rows = []
+            for seed in range(20):
+                a, b = (
+                    0.03 * decaying_noise(1.0, 0.3, 2 * seed + side) for side in (0, 1)
+                )
+                a[: DIRECT + 1] = b[: DIRECT + 1] = 0.0
+                omni, *laterals = self._both_sides(a, b)
+                true, front, back = (
+                    room.early_lateral_energy_fraction(
+                        omni, lateral, FS, weighting=weighting, limits=None
+                    ).energy_fraction[0]
+                    for lateral in laterals
+                )
+                rows.append((front / true, back / true))
+            errors[weighting] = np.mean(rows, axis=0) - 1.0
+        assert errors["squared"].mean() == pytest.approx(0.04, abs=0.003)
+        assert np.all(errors["cosine"] > 0.03)
+        assert errors["cosine"].mean() == pytest.approx(0.04, abs=0.005)
+
+    def test_the_late_level_is_averaged_as_an_energy(self) -> None:
+        omni, *laterals = self._turned([30.0], [0.120])
+        true, front, back = (
+            float(
+                room.late_lateral_sound_level(
+                    omni, lateral, fs=FS, reference_level=0.0, limits=None
+                ).levels[0]
+            )
+            for lateral in laterals
+        )
+        assert front - true == pytest.approx(20.0 * np.log10(1.2), abs=1e-9)
+        assert back - true == pytest.approx(20.0 * np.log10(0.8), abs=1e-9)
+        mean = 10.0 * np.log10((10.0 ** (front / 10.0) + 10.0 ** (back / 10.0)) / 2.0)
+        assert mean - true == pytest.approx(10.0 * np.log10(1.04), abs=1e-9)
+
+    @pytest.mark.parametrize("weighting", ["squared", "cosine"])
+    def test_a_change_of_sign_of_one_record_turns_nothing(
+        self, weighting: Literal["squared", "cosine"]
+    ) -> None:
+        omni, _, front, _ = self._turned([30.0], [0.020])
+        as_recorded, negated = (
+            room.early_lateral_energy_fraction(
+                omni, lateral, FS, weighting=weighting, limits=None
+            ).energy_fraction[0]
+            for lateral in (front, -front)
+        )
+        assert negated == as_recorded
+
+
 class TestPlots:
     """The three renderers, checked for content rather than looked at."""
 

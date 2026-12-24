@@ -1432,7 +1432,25 @@ que su banda contiene de ellas, y algunos pierden su rango: el tercio de
 octava de 1,6 kHz de otro de esos escenarios las contiene 43,5 dB por debajo
 de su inicio y no da T30, donde el registro cortado antes de ellas da 0,94 s
 y sus autores 0,95 s. Corta la respuesta de un barrido antes de las imágenes
-de su distorsión para leer una banda así. En los registros medidos que
+de su distorsión para leer una banda así: el aviso da el instante, contado
+desde el sonido directo, y lo que vale para esas imágenes vale para cualquier
+sonido posterior que no forme parte de la respuesta, como un segundo disparo.
+Cortar no es un remedio general, y el aviso no promete ninguno. Una banda que
+aún decae en el corte solo se lee hasta ahí. Una banda que ahí ya está en su
+fondo también puede perder su validez: un registro que vuelve a sonar no tiene
+rango de decaimiento y sus bandas se juzgan por su rango dinámico, y el registro
+cortado sí lo tiene, y puede no llegar al que pide un decaimiento corto en una
+banda estrecha. Y antes del corte puede aparecer otro sonido más débil que el
+posterior tapaba. De 74 registros medidos que
+vuelven a sonar, cortado cada uno 50 ms antes del instante que da su aviso, 32
+ganan tiempos de decaimiento válidos en las octavas de 63 Hz a 8 kHz, 74 en
+total, 49 de ellos en trece registros de escenarios medidos con un barrido; 12
+pierden 55, 49 de ellos en siete registros de dos salas cuyas octavas aún decaen
+cuando entra el sonido posterior, y seis de los 74 vuelven a sonar tras el
+corte. En tercios de octava, los mismos cortes dan 133 tiempos de decaimiento
+válidos y quitan 262. Una banda que vuelve a sonar por sí sola (más abajo) no es caso para un
+corte: en 34 registros con una banda así, uno hecho antes de ella da 15 tiempos
+de decaimiento válidos y quita 166. En los registros medidos que
 comprueban los tests, 22 T20 y 33 T30 de 19 registros, 44 de ellos en doce
 de esos escenarios, pierden su rango por un sonido posterior; cortados antes
 de él, los registros dan 53 de ellos. Un registro demasiado corto antes de
@@ -2123,10 +2141,11 @@ que no entraron en la elección, a menos de 0,17 dB de $C_{80}$ y $C_{50}$. Su
 $T_{30}$ es el de la tabla a menos de un 2,5 % en todas las octavas salvo las
 de 62,5 Hz y 125 Hz de All Saints, donde la tabla lee 30,04 s y 18,76 s y la
 cadena más de 60 s: ese registro no tiene un decaimiento que ninguna de las dos
-lea. El EDT de la tabla no lo da. Cada valor es seis veces un tiempo hasta
--10 dB contado en bloques de 10,67 ms, el bloque en que la curva de la cadena
-cruza -10 dB o el siguiente, y ninguna cadena probada da el bloque de la tabla
-en todas las octavas. En
+lea. El EDT de la tabla no lo da. Cada valor es seis veces el tiempo que va del
+inicio de la cadena al final de un bloque de 10,67 ms, y los bloques se cuentan
+desde la primera muestra del registro, no desde ese inicio. El bloque es aquel
+en que la curva de la cadena cruza -10 dB o el siguiente, y ninguna cadena
+probada da el bloque de la tabla en todas las octavas. En
 la octava de 62,5 Hz `room_parameters` lee un $C_{80}$ de 0,6 dB a 1,9 dB por
 encima de la tabla, que es el orden de esa cadena y la anchura de su banda
 ([el test](https://github.com/jmrplens/phonometry/blob/main/tests/room/test_rir_openair_tables.py), donde están las respuestas).

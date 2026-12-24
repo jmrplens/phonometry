@@ -39,6 +39,16 @@ references:
     pages: "988-1007"
     doi: "10.1121/1.414451"
     note: "La comparación del coeficiente interaural con la fracción lateral en que se apoyan las ventanas temporales del anexo B."
+  - type: article
+    authors: ["Vigeant, M. C.", "Giacomoni, C. B.", "Scherma, A. C."]
+    year: 2013
+    title: "Repeatability of spatial measures using figure-of-eight microphones"
+    journal: "Applied Acoustics"
+    volume: 74
+    issue: 9
+    pages: "1076-1084"
+    doi: "10.1016/j.apacoust.2013.02.002"
+    note: "Lo que cambian las dos medidas laterales de un aula al girar 180 grados un micrófono en ocho y al cambiarlo por otro."
   - type: dataset
     authors: ["Zerwas, M.", "Kayku, S."]
     year: 2026
@@ -236,10 +246,11 @@ esa respuesta, y no se busca nada ni se avisa de nada.
 
 ## 3. Envolvimiento: el nivel de lo que llega tarde
 
-$J_\mathrm{LF}$ es una fracción, así que cancela su propia calibración. El
-nivel lateral tardío de la Ecuación (A.16) es un nivel y no la cancela: es la
-energía lateral posterior a la ventana temprana frente a la referencia de
-campo libre a 10 m, la misma referencia que usa la fuerza sonora.
+$J_\mathrm{LF}$ es una fracción, así que una ganancia común a sus dos respuestas
+se cancela. El nivel lateral tardío de la Ecuación (A.16) es un nivel, y en él no
+se cancela ninguna: es la energía lateral posterior a la ventana temprana frente
+a la referencia de campo libre a 10 m, la misma referencia que usa la fuerza
+sonora.
 
 $$
 L_J = 10 \lg \frac{\int_{0,080}^{\infty} p_\mathrm{L}^2(t)\ \mathrm{d}t}
@@ -346,11 +357,11 @@ la derecha de arriba.
 
 Las dos medidas laterales necesitan que los dos micrófonos registren un mismo
 suceso en un mismo punto, así que la biblioteca rechaza dos respuestas de
-distinta longitud. $L_J$ necesita además que su sensibilidad relativa se haya
-calibrado en campo libre (A.3.2), porque es un nivel y la respuesta en ocho
-lleva su propia ganancia dentro. $J_\mathrm{LF}$ no: un factor común a las
-dos se cancela en el cociente, y un factor sólo sobre la respuesta en ocho
-aparece como un escalado limpio de la fracción.
+distinta longitud. Las dos necesitan que la sensibilidad relativa de ambos se
+haya calibrado en campo libre, como pide A.3.2: un factor común a los dos se
+cancela en $J_\mathrm{LF}$, y un factor solo sobre el micrófono en ocho no.
+Escala $J_\mathrm{LF}$ por su cuadrado y $J_\mathrm{LFC}$ por sí mismo, y suma su
+propio nivel a $L_J$.
 
 Las ventanas de 80 ms son las impresas, y una respuesta que se acaba antes
 levanta un error en lugar de acortarse: una integral de 80 ms tomada sobre
@@ -358,6 +369,75 @@ los 48 ms que se grabaron no es la magnitud impresa, porque los 32 ms que no
 se grabaron faltan tanto en el numerador como en el denominador, y hacia qué
 lado se desvía la fracción depende de cuánta energía lateral llevara lo que
 se quedó fuera.
+
+**Dos lóbulos que no son iguales.** Las ecuaciones suponen un micrófono en ocho
+cuyos dos lóbulos solo difieren en el signo. En uno real pueden diferir también
+en la ganancia, y una reflexión pesa entonces según el lado del que llega. En un
+aula, Vigeant, Giacomoni y Scherma (2013) giraron 180 grados ocho
+micrófonos en ocho con el nulo siempre hacia la fuente: $J_\mathrm{LF}$ cambió
+0,02 de media y 0,08 en una posición de uno de ellos, cuando la tabla A.1 da 0,05
+como diferencia apenas perceptible. El campo libre lo muestra antes que la sala:
+A.3.2 calibra el micrófono en ocho en la dirección de su máxima sensibilidad, y
+tiene dos.
+
+Mide la respuesta en las dos orientaciones y promedia. Con ganancias $1 + \delta$ y
+$1 - \delta$ en los dos lóbulos, girar el micrófono las intercambia. Si ningún sonido
+de un lado se solapa en el tiempo con uno del otro, la media de las dos fracciones
+contiene la energía lateral por $1 + \delta^2$ en $J_\mathrm{LF}$ y tal cual en
+$J_\mathrm{LFC}$. El error de una sola orientación es entonces del orden de $2\delta$ y
+de $\delta$, y es máximo cuando toda la energía lateral llega de un lado:
+
+```python
+import numpy as np
+from phonometry import room
+
+fs = 48000
+delta = 0.2                                  # lóbulos a 20 lg(1.2 / 0.8) = 3.5 dB
+n = int(0.3 * fs)
+omni, lobe = np.zeros(n), np.zeros(n)
+omni[100] = 1.0
+omni[100 + int(0.020 * fs)] = 0.5            # una reflexión, en el eje de un lóbulo
+lobe[100 + int(0.020 * fs)] = 0.5
+
+for weighting in ("squared", "cosine"):
+    front, back, true = (
+        room.early_lateral_energy_fraction(
+            omni, gain * lobe, fs, weighting=weighting, limits=None
+        ).energy_fraction[0]
+        for gain in (1.0 + delta, -(1.0 - delta), 1.0)
+    )
+    print([round(float(v / true - 1.0), 3) for v in (front, back, (front + back) / 2.0)])
+# [0.44, -0.36, 0.04]: J_LF en cada orientación y en la media, delta al cuadrado de más
+# [0.2, -0.2, 0.0]: J_LFC
+```
+
+Los sonidos que llegan al micrófono desde los dos lados a la vez pueden cancelarse en
+el micrófono en ocho, y lo que añaden los lóbulos desiguales no se cancela con ellos.
+Si los dos lados registran $a$ y $b$ con lóbulos iguales, el micrófono en ocho debería
+dar $a - b$, y da $(a - b) + \delta (a + b)$ en una orientación y, salvo el signo,
+$(a - b) - \delta (a + b)$ en la otra. La media de $J_\mathrm{LF}$ conserva entonces
+$\delta^2 (a + b)^2$ además de la energía lateral $(a - b)^2$, y la media de
+$J_\mathrm{LFC}$ es su valor o más, nunca menos. Una butaca en el eje de una sala es
+uno de esos casos, porque las reflexiones de las dos paredes laterales le llegan
+juntas: con 0,50 y 0,45 del sonido directo, en los ejes de los lóbulos de arriba, la
+media de $J_\mathrm{LFC}$ es 0,095 donde unos lóbulos iguales dan 0,025, y la de
+$J_\mathrm{LF}$ 0,020 donde dan 0,001. Un filtro de banda alarga cada reflexión y
+ensancha el solape: con 0,5 y 0,4 del sonido directo separados 0,3 ms, la media de
+$J_\mathrm{LFC}$ en la octava de 125 Hz es 0,091 donde unos lóbulos iguales dan 0,056.
+En un decaimiento difuso los dos lados se suman tanto como se cancelan, y
+$J_\mathrm{LF}$ y la energía de $L_J$ se quedan de media $\delta^2$ por encima;
+$J_\mathrm{LFC}$ da un 4 % de más con estos lóbulos y ruido independiente en cada lado.
+
+$L_J$ es un nivel, así que se promedian sus energías y no sus decibelios:
+$10 \lg$ de la media de $10^{L_J/10}$, 0,17 dB de más en este ejemplo, donde una
+orientación da 1,6 dB de más y la otra 1,9 dB de menos. La media quita lo que
+cambia el giro y nada más. La ganancia que la calibración da al micrófono en ocho
+tiene que ser la media de sus dos lóbulos, o el error de esa ganancia se queda
+dentro, y también se queda lo que separa a un micrófono de otro. ISO 3382-1 no
+imprime esa media, y la biblioteca no la hace por ti: con una sola respuesta no
+puede saber que los lóbulos difieren. El giro hay que hacerlo en la sala. Cambiar
+el signo de una respuesta ya grabada, u orientar al revés un dipolo de formato B,
+deja las dos medidas como estaban.
 
 **Desde una grabación en formato B.** Un micrófono ambisónico de primer orden
 graba las dos respuestas a la vez, con las ganancias de su convención. Las

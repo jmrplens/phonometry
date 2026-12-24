@@ -239,6 +239,21 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   DIN 4150-2:1999-06, rounded twice; and three results of Tables C.7 and C.9
   of ISO 14257:2001 outside the rounding of their tables. Eight entries
   already there are amended.
+- **The lateral measures say what to do with two lobes that differ.** The
+  docstrings of `early_lateral_energy_fraction` and `late_lateral_sound_level`
+  and the spatial impression guide say how to take out of J_LF, J_LFC and L_J
+  what a real figure-of-eight microphone adds where one of its lobes is more
+  sensitive than the other: measure in two orientations, 180 degrees apart with
+  the null on the source, and average the fractions, or the energies of the
+  levels. With lobes 3.5 dB apart whose mean gain is the calibrated one, 1.2
+  and 0.8 of it, and all the lateral energy on one side, J_LF reads 44 % high
+  or 36 % low in one orientation and 4 % high in the mean, and J_LFC 20 % high
+  or low and then right. Where sounds of the two sides overlap in time the mean
+  of J_LF still reads high, by more where the two cancel, and that of J_LFC can
+  read high, never low, and they say by how much. The guide said that J_LF does
+  not need the relative sensitivity of the two microphones, and now says that
+  it does, as ISO 3382-1:2009, A.3.2 asks: a factor on the figure-of-eight
+  alone scales it.
 - **The lateral measures say how to take them from a B-format recording.**
   The docstrings of `early_lateral_energy_fraction`,
   `late_lateral_sound_level` and `sound_strength`, and the spatial
@@ -1101,6 +1116,18 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   another 20 ms to 50 ms apart, with less than one 10 ms window of background
   between them, as 24 of 40 such records do, four of T = 40 ms 20 ms apart
   reading EDT 0.392 s and T20 0.109 s broadband, flagged valid.
+- **The warning of a later sound says when to cut the record, and promises
+  nothing of the cut.** Where that sound is not part of the response, as a
+  distortion image of a swept sine or a second shot is not, `room_parameters`
+  and `decay_time` say that the record can be cut before it and read again, and
+  that the cut record need not read what was withheld, can lose decay times the
+  whole one reads, as in a band that still decays at the cut, and can sound
+  again itself. Of 74 measured records that sound again, each cut 50 ms before
+  the instant its warning gives, 32 gain valid decay times in the octaves from
+  63 Hz to 8 kHz, 74 in all, 12 lose 55 and six still sound again; in one-third
+  octaves 133 are gained and 262 lost. The warning of a single band that sounds
+  again says nothing of a cut: over 34 records, one before that band gives 15
+  valid decay times and takes 166.
 - **A record that ends under the background its decay met is read before that
   end.** A record faded out or gated at its end holds in its last tenth no
   background (ISO 3382-1:2009, 4.2.2.3) but what the edit leaves, 10 dB or

@@ -172,8 +172,8 @@ concordancia con las fuentes publicadas:
   elementos introducidas tal como están publicadas en
   [`tests/noise_control/test_duct_path.py`](https://github.com/jmrplens/phonometry/blob/main/tests/noise_control/test_duct_path.py),
   y las filas que sí se siguen de las ecuaciones impresas, como el tramo
-  revestido de 18 x 12 in, la derivación del 25 por ciento y el difusor de
-  impulsión.
+  revestido de 18 x 12 in, la derivación del 25 por ciento y, hasta 1 kHz, el
+  difusor de impulsión (5,9 dB frente a los 4 dB impresos a 2 kHz).
   El propio redondeo de la hoja tampoco es siempre autoconsistente (la fila 3
   de impulsión imprime un *Sum* de 49 dB a 500 Hz donde $76 - 28 = 48$, y
   después un *Combined* consistente con 48), que es por lo que la comparación

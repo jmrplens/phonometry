@@ -39,6 +39,15 @@ references:
     pages: "988-1007"
     doi: "10.1121/1.414451"
     note: "La comparación del coeficiente interaural con la fracción lateral en que se apoyan las ventanas temporales del anexo B."
+  - type: dataset
+    authors: ["Zerwas, M.", "Kayku, S."]
+    year: 2026
+    title: "Room acoustic measurement and decay analysis data of the St. Nicholas Chapel, Aachen Cathedral"
+    publisher: "Zenodo"
+    url: "https://zenodo.org/records/20428705"
+    doi: "10.5281/zenodo.20428705"
+    license: "https://creativecommons.org/licenses/by/4.0/"
+    note: "Las respuestas en formato B de la galería de la capilla y las fracciones laterales que publicaron sus autores, leídas desde el inicio con el que se contaron y desde el que encuentra la biblioteca."
 ---
 
 import Scope from '../../../../../components/Scope.astro';
@@ -125,7 +134,25 @@ fuera del numerador lo que se cuele por el nulo del micrófono.
 ocho orientado como pide A.2.4 no tiene sonido directo en que dispararse, así
 que su propio detector de inicio cae en la primera reflexión fuerte y
 desplaza los dos límites de integración otro tanto. Las dos funciones toman
-aquí su tiempo cero de la respuesta que se pasa primero.
+aquí su tiempo cero de la respuesta que se pasa primero, buscado en ella como lo
+busca [`room_parameters`](/es/buildings/rooms/room-acoustics/) o dado como
+`onset_time_s`, y cuentan los dos registros desde ese único inicio: tienen que
+compartir el eje de tiempos, como lo comparten dos canales de una misma
+grabación, o una segunda pasada alineada con la primera.
+
+Da tú el inicio cuando la primera llegada está tapada. Una balaustrada o un
+pilar pueden dejarla más de 20 dB por debajo de otra posterior, y la búsqueda,
+que toma la primera muestra a menos de 20 dB del máximo, cae entonces después de
+la primera llegada. Dalo también cuando compares con valores que otro programa
+contó desde un inicio propio. En la galería de la
+[capilla de San Nicolás de la catedral de Aquisgrán](https://doi.org/10.5281/zenodo.20428705),
+las fracciones publicadas de tres posiciones están contadas desde una llegada
+que la distancia publicada con ellas sitúa entre 14 ms y 19 ms después del
+inicio que encuentra la biblioteca. Desde esa
+llegada, la biblioteca lee los 14 tercios de octava de 250 Hz a 5 kHz a menos de
+una diferencia apenas perceptible, en un margen de 8 a 28 grados de la dirección
+a la que apunta el nulo. Desde su propio inicio no lo hace en ninguna dirección,
+y quedan fuera tres o cuatro bandas.
 
 **Las ventanas se cortan antes del filtro.** Los 5 ms, los 80 ms y la
 división entre temprano y tardío se toman sobre las respuestas de banda
@@ -183,6 +210,8 @@ presiones, no de potencias, y de ella no se resta nada. Todas las ventanas
 se cuentan desde el inicio del sonido directo de la respuesta
 omnidireccional, y un `AuditoriumWarning` avisa cuando ese inicio no se pudo
 distinguir del fondo, con el pico a menos de 35 dB de lo que lo precede.
+`onset_time_s` da entonces ese inicio, en segundos desde la primera muestra de
+esa respuesta, y no se busca nada ni se avisa de nada.
 
 ## 3. Envolvimiento: el nivel de lo que llega tarde
 
@@ -326,9 +355,11 @@ contado desde X hacia Y, el dipolo del plano horizontal con el nulo hacia ella
 es $-\sin\theta\,X + \cos\theta\,Y$, y $\theta$ se puede leer en el
 propio sonido directo, como la dirección de la que llega su primer
 milisegundo, leída en los productos de W con X e Y (la intensidad acústica
-apunta en sentido contrario). Las mismas ganancias pasan a los niveles: la W
-de FuMa pasada a `sound_strength` da G 3,01 dB por debajo, y los dipolos de N3D pasados a
-`late_lateral_sound_level` dan $L_J$ 4,77 dB por encima, $10 \lg 3$.
+apunta en sentido contrario). Ese milisegundo se cuenta desde el mismo inicio
+que las ventanas: el que des como `onset_time_s`, si das uno. Las mismas
+ganancias pasan a los niveles: la W de FuMa pasada a `sound_strength` da G
+3,01 dB por debajo, y los dipolos de N3D pasados a `late_lateral_sound_level`
+dan $L_J$ 4,77 dB por encima, $10 \lg 3$.
 
 ```python
 # `np`, `fs` y `room` vienen del primer bloque. Un registro FuMa de una fuente

@@ -3,7 +3,7 @@
 
 The deposit (Zenodo, DOI 10.5281/zenodo.23312556, CC BY 4.0) holds 46
 four-channel B-format impulse responses (FuMa order W, X, Y, Z, float32,
-48 kHz) and the authors' IRIS results workbooks. Seven positions are kept, and
+48 kHz) and the authors' IRIS results workbooks. Nine positions are kept, and
 of each only the channels a test reads:
 
 - ``S1-Do_R1_Y.wav``: the Y channel of ``S1-Do_R1``. Its W channel is already
@@ -14,14 +14,23 @@ of each only the channels a test reads:
 - ``S1-Do_R17_W.wav``: the W channel of ``S1-Do_R17``, the far receiver;
 - ``S2-Do_R6_W.wav``: the W channel of ``S2-Do_R6``, from the second source,
   in the apse;
+- ``S3-Do_R3_WXY.wav`` and ``S3-Do_R4_WXY.wav``: the W, X and Y channels of
+  ``S3-Do_R3`` and ``S3-Do_R4``, in the gallery, whose lateral fractions IRIS
+  counts from an arrival 18.7 and 14.2 ms after the start the library finds;
 - ``S3-Do_R7_WY.wav``: the W and Y channels of ``S3-Do_R7``, the position
-  whose direct sound the balustrade hides;
+  whose direct sound the balustrade hides, and ``S3-Do_R7_X.wav``, its X
+  channel, for a figure-of-eight steered with its null at the source;
 - ``S3-Do_R8_W.wav``: the W channel of ``S3-Do_R8``, whose direct sound the
-  balustrade hides further still;
-- ``S3-Do_R11_W.wav``: the W channel of ``S3-Do_R11``, whose T30 the library
-  reads near twice the published value at 125 Hz and 1 kHz, marked valid.
+  balustrade hides further still, and ``S3-Do_R8_XY.wav``, its X and Y
+  channels, for the same;
+- ``S3-Do_R11_W.wav``: the W channel of ``S3-Do_R11``, whose T30 an
+  earlier version read near twice the published value at 125 Hz and 1 kHz,
+  marked valid, and which now reads none there.
 
-``expected.json`` transcribes, for those seven positions, the sheets
+The four files of the steered figure-of-eight hold the first half second of
+their channels (:data:`STEERED_FRAMES`); the others hold whole channels.
+
+``expected.json`` transcribes, for those nine positions, the sheets
 "Parameters" (one value per third octave from 100 Hz to 5 kHz) and "Speech" of
 the three results workbooks, each value with its cell, and the source-receiver
 distances of ``source_receiver_distances.csv`` with its line; a cell is
@@ -31,7 +40,7 @@ position ``S2-Do_R-6`` where the recording is ``S2-Do_R6``
 workbooks leave empty (G and GLL: the campaign was not calibrated) are left
 out. ``LICENSE.txt`` is the deposit's own, byte for byte.
 
-The other 39 positions are pinned and read by the local tests of the centre
+The other 37 positions are pinned and read by the local tests of the centre
 time, not committed (:data:`LOCAL_RECORDINGS`).
 
     python -I tests/data/rir/stnicholas/make_extract.py [--check] [deposit]
@@ -60,7 +69,7 @@ BOOKS = {
 POSITIONS = {
     "S1": ("S1-Do_R1", "S1-Do_R17", "S1-Do_R2"),
     "S2": ("S2-Do_R6",),
-    "S3": ("S3-Do_R7", "S3-Do_R8", "S3-Do_R11"),
+    "S3": ("S3-Do_R3", "S3-Do_R4", "S3-Do_R7", "S3-Do_R8", "S3-Do_R11"),
 }
 #: The label a workbook gives a position where it is not the recording's name.
 WORKBOOK_LABELS = {"S2-Do_R6": "S2-Do_R-6"}
@@ -104,7 +113,7 @@ def _label(value: str | float) -> str:
 
 
 def expected(source: pathlib.Path) -> bytes:
-    """The transcribed published values of the seven positions."""
+    """The transcribed published values of the nine positions."""
     out: dict[str, dict[str, object]] = {}
     for key, book in BOOKS.items():
         path = source / book
@@ -167,9 +176,16 @@ def licence(source: pathlib.Path) -> bytes:
     return (source / "LICENSE.txt").read_bytes()
 
 
+#: The samples kept of the channels only the steered lateral fractions read,
+#: 0.5 s at 48 kHz. The fractions are cut at 80 ms after a start that falls at
+#: 55.5 ms at the latest, before any filter. Only the estimates of the noise and
+#: of the offset read the end of the record, and the cut moves no third octave
+#: by more than 5e-5.
+STEERED_FRAMES = 24_000
+
 _BRIR = "Nikolauskapelle_Source{}_BRIR/{}.wav"
 
-#: The other 39 positions, with their SHA-256: read whole by the local tests of
+#: The other 37 positions, with their SHA-256: read whole by the local tests of
 #: the centre time, and not committed.
 LOCAL_RECORDINGS = {
     f"Nikolauskapelle_Source{name[1]}_BRIR/{name}.wav": digest
@@ -303,14 +319,6 @@ LOCAL_RECORDINGS = {
             "d60a1716dd0202db2eef24ace06bb89ad7cfeb8fa5772bb2c63b9d19090fb66c",
         ),
         (
-            "S3-Do_R3",
-            "58ddbc705c27c51a7e2fe6c97e39616523dfee34431e84d1e5d96d44669ef91d",
-        ),
-        (
-            "S3-Do_R4",
-            "6b4fccaa724eaccaa7a01cbaaa19a559592d3afa6bbab2864fe89d889a6c11e2",
-        ),
-        (
             "S3-Do_R5",
             "63b159301c3b125ecf809a422183308d0a5739b570adb0a0035963e797a31648",
         ),
@@ -371,6 +379,24 @@ COLLECTION = rirdata.Collection(
             channels=(0,),
         ),
         rirdata.Recording(
+            "S3-Do_R3_WXY.wav",
+            _BRIR.format(3, "S3-Do_R3"),
+            "58ddbc705c27c51a7e2fe6c97e39616523dfee34431e84d1e5d96d44669ef91d",
+            "extract",
+            "CC-BY-4.0",
+            channels=(0, 1, 2),
+            frames=STEERED_FRAMES,
+        ),
+        rirdata.Recording(
+            "S3-Do_R4_WXY.wav",
+            _BRIR.format(3, "S3-Do_R4"),
+            "6b4fccaa724eaccaa7a01cbaaa19a559592d3afa6bbab2864fe89d889a6c11e2",
+            "extract",
+            "CC-BY-4.0",
+            channels=(0, 1, 2),
+            frames=STEERED_FRAMES,
+        ),
+        rirdata.Recording(
             "S3-Do_R7_WY.wav",
             _BRIR.format(3, "S3-Do_R7"),
             "43929c24f6f61fe7bbcc24c6415415e5c092a544ef0661568ae41f3619a56962",
@@ -379,12 +405,30 @@ COLLECTION = rirdata.Collection(
             channels=(0, 2),
         ),
         rirdata.Recording(
+            "S3-Do_R7_X.wav",
+            _BRIR.format(3, "S3-Do_R7"),
+            "43929c24f6f61fe7bbcc24c6415415e5c092a544ef0661568ae41f3619a56962",
+            "extract",
+            "CC-BY-4.0",
+            channels=(1,),
+            frames=STEERED_FRAMES,
+        ),
+        rirdata.Recording(
             "S3-Do_R8_W.wav",
             _BRIR.format(3, "S3-Do_R8"),
             "1d2aff057d2c455d1d9ea476f6abe03d8d6558f64b41157d0b074ee39af63598",
             "extract",
             "CC-BY-4.0",
             channels=(0,),
+        ),
+        rirdata.Recording(
+            "S3-Do_R8_XY.wav",
+            _BRIR.format(3, "S3-Do_R8"),
+            "1d2aff057d2c455d1d9ea476f6abe03d8d6558f64b41157d0b074ee39af63598",
+            "extract",
+            "CC-BY-4.0",
+            channels=(1, 2),
+            frames=STEERED_FRAMES,
         ),
         rirdata.Recording(
             "S3-Do_R11_W.wav",

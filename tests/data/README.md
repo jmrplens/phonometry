@@ -79,7 +79,7 @@ audio does not delta-compress, so a careless import is permanent. Each dataset, 
 `tests/test_rir_data.py`; `tests/data` as a whole has no budget of its own.
 A dataset that would cross its budget commits less, or derived values
 instead. In December 2026 the largest dataset is `rir/`, the measured
-impulse responses, at 47.5 MB.
+impulse responses, at 48.4 MB.
 
 The files under `tests/data` other than the repository's own code and
 derived values keep the licence their folder's README names, which this

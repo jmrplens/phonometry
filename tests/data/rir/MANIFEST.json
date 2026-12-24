@@ -17,8 +17,8 @@
   "file": "README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 8626,
-  "sha256": "354d6f7b94284940ff5e0e7d0efb0115b10d1cce658ce2efa98ea23850161b80"
+  "bytes": 8641,
+  "sha256": "f5af600757c5f08b6d917f7e9e8e4a23fa5fd20b72e31bcfb6bde67116b681cc"
  },
  {
   "file": "ace/LICENSE.md",
@@ -841,8 +841,8 @@
   "file": "rirdata.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 26381,
-  "sha256": "a3e677e9636a297cc164dddeb27f277d27418b901d4d02f06e1cdd81ba888a4d"
+  "bytes": 26904,
+  "sha256": "07e7e0ed0bdceb3450c732ae46690df1b673d5f2c71d13cba959e5cc1b7e32f5"
  },
  {
   "file": "snapshots.json",
@@ -862,8 +862,8 @@
   "file": "stnicholas/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 12133,
-  "sha256": "f7cf858c362aba095a2ee965072c6aac131d30a9111251c0ee5c78aa7408b79c"
+  "bytes": 13299,
+  "sha256": "3932d8187bc838efda46c836d6e2347a0e8007b97bd7175b4943466075ec260c"
  },
  {
   "file": "stnicholas/S1-Do_R17_W.wav",
@@ -926,6 +926,34 @@
   "sha256": "f97eb3a191ff7539cf6545b724ccd6d267b4bcbcf146e918b5ebbd1485e7e29b"
  },
  {
+  "file": "stnicholas/S3-Do_R3_WXY.wav",
+  "kind": "extract",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/st-nicholas-aachen-rir/Nikolauskapelle_Source3_BRIR/S3-Do_R3.wav",
+  "source_sha256": "58ddbc705c27c51a7e2fe6c97e39616523dfee34431e84d1e5d96d44669ef91d",
+  "channels": [
+   0,
+   1,
+   2
+  ],
+  "bytes": 288058,
+  "sha256": "417e462013c3525f0c3116d9579e1fa2473c6ab6bf4404abfe482a5bd19f842a"
+ },
+ {
+  "file": "stnicholas/S3-Do_R4_WXY.wav",
+  "kind": "extract",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/st-nicholas-aachen-rir/Nikolauskapelle_Source3_BRIR/S3-Do_R4.wav",
+  "source_sha256": "6b4fccaa724eaccaa7a01cbaaa19a559592d3afa6bbab2864fe89d889a6c11e2",
+  "channels": [
+   0,
+   1,
+   2
+  ],
+  "bytes": 288058,
+  "sha256": "13a1fccbaacface022ea38db801848c64cffbe3dfa69cedc29beba72372f9083"
+ },
+ {
   "file": "stnicholas/S3-Do_R7_WY.wav",
   "kind": "extract",
   "licence": "CC-BY-4.0",
@@ -937,6 +965,18 @@
   ],
   "bytes": 2304058,
   "sha256": "001e453ebb9a79ba37013ec3a740c5da478625f68329a7d26f262287e170eb64"
+ },
+ {
+  "file": "stnicholas/S3-Do_R7_X.wav",
+  "kind": "extract",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/st-nicholas-aachen-rir/Nikolauskapelle_Source3_BRIR/S3-Do_R7.wav",
+  "source_sha256": "43929c24f6f61fe7bbcc24c6415415e5c092a544ef0661568ae41f3619a56962",
+  "channels": [
+   1
+  ],
+  "bytes": 96058,
+  "sha256": "bc1b7361aafed3fc7c65d14abd9b8a8bb4034690eaab207d97b494c4ca55d398"
  },
  {
   "file": "stnicholas/S3-Do_R8_W.wav",
@@ -951,11 +991,24 @@
   "sha256": "25d827ff4ccca8a165a6786f51ebfeab86cbe81614b167d721f6791d7812cf13"
  },
  {
+  "file": "stnicholas/S3-Do_R8_XY.wav",
+  "kind": "extract",
+  "licence": "CC-BY-4.0",
+  "source": "tests/data-local/st-nicholas-aachen-rir/Nikolauskapelle_Source3_BRIR/S3-Do_R8.wav",
+  "source_sha256": "1d2aff057d2c455d1d9ea476f6abe03d8d6558f64b41157d0b074ee39af63598",
+  "channels": [
+   1,
+   2
+  ],
+  "bytes": 192058,
+  "sha256": "f82921353694852c71230f21e517e8059353b7e0fe889832a9af721e0f0a5a91"
+ },
+ {
   "file": "stnicholas/expected.json",
   "kind": "transcribed",
   "licence": "CC-BY-4.0",
-  "bytes": 128265,
-  "sha256": "01ffd620c6c7bdaa4edc8c7865aabe073dcbc5445c54e3b647f46a231dce6375"
+  "bytes": 165117,
+  "sha256": "2a049abec79c06bf7b74eca16f280b15dda2bde8a81fe108c8e10e3515bda8cc"
  },
  {
   "file": "stnicholas/fetch.py",
@@ -968,7 +1021,7 @@
   "file": "stnicholas/make_extract.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 14411,
-  "sha256": "745750221d36ae943f8bdadbb11bdce193affcadf6e17641b0d6993c9e2cbcd1"
+  "bytes": 16342,
+  "sha256": "9611f369bbfcb6d1d7e8de2546e2f12c3aec7ef61e96549ad53ace2a75ab9610"
  }
 ]

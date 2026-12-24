@@ -934,7 +934,11 @@ def impulse_response_delay(
     it from sample 100 to sample 10). Look at the start of a noisy record
     before trusting it, and where the pre-roll crosses that level give the
     start as ``onset_time_s`` to :func:`phonometry.room.room_parameters`,
-    :func:`phonometry.room.decay_time` or :func:`phonometry.room.decay_curve`.
+    :func:`phonometry.room.decay_time`, :func:`phonometry.room.decay_curve` or
+    the auditorium measure that counts from it
+    (:func:`phonometry.room.sound_strength`,
+    :func:`phonometry.room.early_lateral_energy_fraction`,
+    :func:`phonometry.room.stage_support` and the others).
 
     Sub-sample accuracy presumes the IR is band-limited below Nyquist;
     the synthetic fractional-delay tests pin the achievable accuracy

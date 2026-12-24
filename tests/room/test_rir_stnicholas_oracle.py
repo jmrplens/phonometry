@@ -1,5 +1,5 @@
 #  Copyright (c) 2026. Jose Manuel Requena Plens
-"""Room acoustic parameters of seven measured chapel responses against IRIS.
+"""Room acoustic parameters of nine measured chapel responses against IRIS.
 
 Source: M. Zerwas and S. Kayku, "Room acoustic measurement and decay analysis
 data of the St. Nicholas Chapel, Aachen Cathedral", Zenodo, 2026, DOI
@@ -21,9 +21,12 @@ parameters of ``S1-Do_R1``; this module adds:
   direct sound the balustrade hides: their maxima come 125, 52 and 127 ms
   after the response begins;
 - the lateral energy fractions JLF and JLFC of ``S1-Do_R1``, from its W and Y
-  channels;
-- the class of the nonlinearity ξ and of the curvature C of all seven,
-  against the 10 ‰ and 10 % of ISO 3382-2:2008, Annex B.
+  channels, and those of ``S3-Do_R3``, ``S3-Do_R4``, ``S3-Do_R7`` and
+  ``S3-Do_R8``, in the gallery, from W and the figure-of-eight steered out of
+  X and Y;
+- the class of the nonlinearity ξ and of the curvature C of the seven whose
+  room parameters are read, against the 10 ‰ and 10 % of
+  ISO 3382-2:2008, Annex B.
 
 The tolerances are one JND (``rir_records.JND``): ISO 3382-1:2009, Table A.1
 for EDT, C80, D50, Ts, JLF and JLFC; ISO 3382-2:2008, 4.3.4 and Annex A for
@@ -34,17 +37,62 @@ of the third octaves the depositors average to octaves: 400 to 1250 Hz for
 the 500 Hz and 1 kHz octaves, 100 to 1250 Hz for JLF and JLFC (125 Hz to
 1 kHz).
 
-The gallery positions are analysed from the onset IRIS uses: their distance
-to the source (``distance_iris_m``: 12.115, 18.883 and 13.528 m) over a speed
-of sound of 340.6 m/s. That speed was fitted, out of sample, on the 34
-positions of sources 1 and 2, where the library and IRIS find the same onset;
-the campaign's 14 °C would give about 339.7 m/s, and the deposit's README says
-IRIS overstates the distance in the gallery. From its own onset, which the
-hidden direct sound moves, the library reads C80 of ``S3-Do_R7`` within one
-JND in 15 bands of 18, C50 in 12; at ``S3-Do_R8`` it reads C50 up to 11.3
-JND and C80 up to 4.3 JND under the workbook, and within one JND from the
-IRIS onset (``test_r8_from_its_own_onset_misreads_the_clarity``). At
-``S3-Do_R11`` the two onsets agree.
+The room parameters of the gallery positions are read from the start IRIS
+took: their distance to the source (``distance_iris_m``: 12.115, 18.883 and
+13.528 m at ``S3-Do_R7``, ``S3-Do_R8`` and ``S3-Do_R11``) over a speed of
+sound of 340.6 m/s. That speed was fitted, out of sample, on the 34 positions
+of sources 1 and 2, where the library and IRIS find the same start; the
+campaign's 14 °C would give about 339.7 m/s.
+
+In the gallery the start IRIS took is an arrival later than the first. The
+deposit's README says so: the balustrade screens part of the direct sound,
+and the IRIS detection overestimates the distance there.
+``test_where_each_start_of_the_gallery_falls`` holds the starts. At
+``S3-Do_R8`` the start the library finds (the first sample within 20 dB of
+the maximum, ISO 3382-1:2009, A.3.4) is the first rise of the record, 36.52
+and 36.48 ms, and the geometry gives 36.32 ms; IRIS counts from 55.44 ms, an
+arrival 7.0 dB stronger. At ``S3-Do_R3`` and ``S3-Do_R4`` it counts 18.7 and
+14.2 ms after the start the library finds, from arrivals 8.6 and 2.5 dB
+stronger, and the first rise lies 1.7 and 5.65 ms before that start, more than
+20 dB under the maximum. At ``S3-Do_R7`` IRIS counts 2.57 ms later, and at
+``S3-Do_R11`` the two starts agree.
+
+A published value read from another start is another value, and the library
+reads the published ones where it is given the start they were counted from
+(``onset_time_s``). From the start it finds it reads C80 of ``S3-Do_R7``
+within one JND in 15 bands of 18 and C50 in 12; at ``S3-Do_R8`` it reads C50
+up to 11.3 JND and C80 up to 4.3 JND under the workbook, and within one JND
+from the start IRIS took
+(``test_r8_reads_the_published_clarity_only_from_the_start_iris_took``). The
+lateral fractions say the same of ``S3-Do_R3``, ``S3-Do_R4`` and
+``S3-Do_R8``, for every direction the null of the figure-of-eight can point
+(``test_no_direction_of_the_null_reads_the_published_fraction_but_from_the_start_iris_took``).
+
+The steered lateral fractions are read from 250 Hz, as those of ``S1-Do_R1``,
+with the null on the direction the first millisecond arrives from, counted
+from the same start as the windows. What that leaves open was measured and is
+not asserted:
+
+- the cells of JLF move with the null, which 0.13 ms of start turn by 10 to
+  15 degrees. From the IRIS start at 339.7 m/s, 0.13 ms later, ``S3-Do_R3``
+  has one cell at 2.34 JND and ``S3-Do_R4`` one at 1.17; at 341.5 m/s
+  ``S3-Do_R8`` has two, up to 1.63; with the direction read over the 2 ms IRIS
+  documents, ``S3-Do_R3`` has one at 1.64 and ``S3-Do_R8`` two, up to 1.87,
+  with one of JLFC at 1.06. JLFC with the 1 ms stays within 0.94 JND at
+  every speed from 339.7 to 341.5 m/s;
+- the two records share one start. Timed from its own, 8.98 ms later at
+  ``S3-Do_R7``, the steered lateral record puts four cells of JLF and four of
+  JLFC beyond one JND where the shared start puts none (6.23 ms and six and
+  eight cells at ``S1-Do_R16``, which is not committed);
+- at ``S3-Do_R1``, ``S3-Do_R2``, ``S3-Do_R5``, ``S3-Do_R6``, ``S3-Do_R9`` and
+  ``S3-Do_R10``, not committed, the null of the first millisecond misses the
+  published JLF from the IRIS start in 4 to 13 cells, and at ``S3-Do_R11``,
+  whose X and Y are not committed, in one, by 1.09 JND. From that start spans
+  of 11 to 40 degrees of the null read every cell of the seven: that is the
+  direction of the null and not the start;
+- the geometric start (``distance_geometric_m`` over 340.6 m/s) does not read
+  them either: 7 cells of JLF and 4 of JLFC beyond one JND at ``S3-Do_R3``,
+  10 and 6 at ``S3-Do_R4``, 4 and 2 at ``S3-Do_R8``.
 
 Cells held at an outer bound and not at one JND, each asserted to lie beyond
 one JND so the list cannot go stale:
@@ -155,6 +203,7 @@ import rir_records
 from scipy import fft, signal
 
 from phonometry import room
+from phonometry.room import _decay
 
 #: The lateral weightings of ``room.early_lateral_energy_fraction``.
 _Weighting = Literal["squared", "cosine"]
@@ -178,7 +227,7 @@ _GROUPS = {
     "ts": ("Ts (ms)", 1e-3),
 }
 
-#: Speed of sound of the IRIS onset of the gallery positions, m/s (module
+#: Speed of sound of the IRIS start of the gallery positions, m/s (module
 #: docstring).
 _SPEED_OF_SOUND = 340.6
 
@@ -193,7 +242,8 @@ _FILES: dict[str, tuple[str, int | None]] = {
     "S3-Do_R8": ("stnicholas/S3-Do_R8_W.wav", None),
     "S3-Do_R11": ("stnicholas/S3-Do_R11_W.wav", None),
 }
-#: The positions read from the IRIS onset (module docstring).
+#: The positions whose room parameters are read from the IRIS start (module
+#: docstring).
 _GALLERY = ("S3-Do_R7", "S3-Do_R8", "S3-Do_R11")
 #: Every position of this module, and those whose bands it holds here.
 _POSITIONS = ("S1-Do_R1", *_FILES)
@@ -251,6 +301,41 @@ _SINGLE_LATERAL = (100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000, 1250)
 _LATERAL_FROM = 250
 _LATERAL_BEYOND_ONE_JND = {"LF": (), "LFC": (250,)}
 
+#: W, X and Y of the gallery positions whose lateral fractions are read: the
+#: committed files, with the channels each holds, in that order.
+_B_FORMAT: dict[str, tuple[tuple[str, str], ...]] = {
+    "S3-Do_R3": (("stnicholas/S3-Do_R3_WXY.wav", "WXY"),),
+    "S3-Do_R4": (("stnicholas/S3-Do_R4_WXY.wav", "WXY"),),
+    "S3-Do_R7": (
+        ("stnicholas/S3-Do_R7_WY.wav", "WY"),
+        ("stnicholas/S3-Do_R7_X.wav", "X"),
+    ),
+    "S3-Do_R8": (
+        ("stnicholas/S3-Do_R8_W.wav", "W"),
+        ("stnicholas/S3-Do_R8_XY.wav", "XY"),
+    ),
+}
+#: The positions whose published lateral fractions IRIS counted from an arrival
+#: 14 to 19 ms after the start the library finds, with the cells of JLFC, of
+#: 14, that lie beyond one JND from that start, at least (measured 7, 8, 4).
+_LATER_START = {"S3-Do_R3": 5, "S3-Do_R4": 6, "S3-Do_R8": 2}
+#: The time the direction of the source is read over, from the start, s.
+_DIRECTION_S = 1e-3
+#: The bands the steered fractions are held in, 250 Hz to 5 kHz.
+_STEERED_FROM = rir_records.BANDS.index(_LATERAL_FROM)
+#: The laterals three calls read every direction of the null from.
+_LateralOf = Literal["x", "y", "diagonal", "null"]
+
+#: The start of each gallery record and where the others lie, ms (module
+#: docstring): the first rise over the pre-roll, the start the library finds
+#: minus that rise, and the IRIS start minus the one the library finds.
+_GALLERY_STARTS_MS: dict[str, tuple[float, float, float]] = {
+    "S3-Do_R3": (31.38, 1.74, 18.73),
+    "S3-Do_R4": (35.10, 5.65, 14.15),
+    "S3-Do_R7": (32.98, 0.02, 2.57),
+    "S3-Do_R8": (36.48, 0.04, 18.92),
+}
+
 #: The class thresholds of ISO 3382-2:2008, Annex B: ξ in permille, C in %.
 _XI_LIMIT = 10.0
 _CURVATURE_LIMIT = 10.0
@@ -298,7 +383,7 @@ def _w(position: str) -> tuple[np.ndarray, float]:
 
 
 def _iris_onset(position: str) -> float:
-    """The onset IRIS uses, s: the distance it found over the fitted speed."""
+    """The start IRIS took, s: the distance it found over the fitted speed."""
     return _EXPECTED[position]["distance_iris_m"]["value"] / _SPEED_OF_SOUND
 
 
@@ -563,15 +648,17 @@ def test_the_t30_under_45_db_of_its_background_is_withheld(position: str) -> Non
         assert published_xi[i] < _XI_LIMIT, band
 
 
-def test_r8_from_its_own_onset_misreads_the_clarity() -> None:
-    """S3-Do_R8 from the library's onset: C50 off by more than three JNDs.
+def test_r8_reads_the_published_clarity_only_from_the_start_iris_took() -> None:
+    """S3-Do_R8 from the start the library finds: C50 off by over three JNDs.
 
-    The balustrade hides the direct sound, and the library's onset (the first
-    sample within 20 dB of the maximum, ISO 3382-1:2009, A.3.4) comes before
-    the one IRIS takes from its distance; from the IRIS onset every band of
-    C50 is within one JND (``test_each_band_within_one_jnd_but_the_cells_stated``).
-    A change that finds the hidden direct sound flips this test. From either
-    onset the 200 Hz band sounds again before it meets its background.
+    The start the library finds, the first sample within 20 dB of the maximum
+    (ISO 3382-1:2009, A.3.4), is the first rise of the record, within 0.05 ms,
+    and 0.2 ms after the time the geometry gives; IRIS counted the published
+    values from an arrival 18.92 ms later
+    (``test_where_each_start_of_the_gallery_falls``). Given that start every
+    band of C50 is within one JND
+    (``test_each_band_within_one_jnd_but_the_cells_stated``). From either
+    start the 200 Hz band sounds again before it meets its background.
     """
     ir, fs = _w("S3-Do_R8")
     own, keys = rir_records.room_measured(ir, fs)
@@ -971,3 +1058,194 @@ def test_which_of_the_1104_cells_each_term_brings_within_one_jnd() -> None:
             assert off == pytest.approx(now, abs=0.1), (position, band)
             assert bool(abs(off) > 10.0) is leaves, (position, band)
             assert (abs(before) > 10.0) is not leaves, (position, band)
+
+
+@functools.cache
+def _b_format(position: str) -> tuple[np.ndarray, np.ndarray, np.ndarray, float]:
+    """The pressure, X and Y of a gallery position, and the sample rate.
+
+    The deposit is FuMa B-format, which records W 3 dB down: the pressure is
+    √2 W, and X and Y are at unit gain. The channels only these tests read are
+    committed over their first half second, and the three are read over it:
+    the fractions end 80 ms after a start that falls by 55.5 ms.
+    """
+    channels: dict[str, np.ndarray] = {}
+    rate = 0.0
+    for path, names in _B_FORMAT[position]:
+        samples, rate = rir_records.read(path)
+        channels.update(zip(names, np.atleast_2d(samples), strict=True))
+    shared = min(len(channel) for channel in channels.values())
+    w, x, y = (channels[name][:shared] for name in "WXY")
+    return math.sqrt(2.0) * w, x, y, rate
+
+
+def _found_start(position: str) -> int:
+    """The sample the library counts a gallery record from when none is given."""
+    pressure, _, _, fs = _b_format(position)
+    return _decay.broadband_onset(pressure, fs).index
+
+
+def _direction(position: str, onset: float | None) -> float:
+    """Where the first millisecond from a start arrives from, rad from X to Y."""
+    pressure, x, y, fs = _b_format(position)
+    first = _found_start(position) if onset is None else round(onset * fs)
+    cut = slice(first, first + round(_DIRECTION_S * fs))
+    return math.atan2(
+        float(np.sum(pressure[cut] * y[cut])), float(np.sum(pressure[cut] * x[cut]))
+    )
+
+
+@functools.cache
+def _gallery_fraction(
+    position: str, onset: float | None, weighting: _Weighting, lateral: _LateralOf
+) -> np.ndarray:
+    """A lateral fraction of a gallery position, per third octave.
+
+    ``lateral`` is the record the figure-of-eight gives: ``"x"``, ``"y"``,
+    ``"diagonal"``, (X + Y) / √2, all three from 250 Hz up, or ``"null"``,
+    the one steered with its null where the first millisecond from the start
+    arrives from, from 100 Hz up.
+    """
+    pressure, x, y, fs = _b_format(position)
+    if lateral == "null":
+        theta = _direction(position, onset)
+        channel = -math.sin(theta) * x + math.cos(theta) * y
+    elif lateral == "diagonal":
+        channel = (x + y) / math.sqrt(2.0)
+    else:
+        channel = x if lateral == "x" else y
+    lowest = rir_records.LIMITS[0] if lateral == "null" else float(_LATERAL_FROM)
+    result = room.early_lateral_energy_fraction(
+        pressure,
+        channel,
+        fs,
+        weighting=weighting,
+        limits=(lowest, rir_records.LIMITS[1]),
+        fraction=3,
+        onset_time_s=onset,
+    )
+    return np.asarray(result.energy_fraction, dtype=float)
+
+
+def _steered(position: str, onset: float | None, theta: np.ndarray) -> np.ndarray:
+    """JLF from 250 Hz with the null at each direction ``theta``, rad.
+
+    The energy of -sin θ X + cos θ Y is a quadratic form of θ, so the
+    fractions of X, of Y and of their diagonal give it for every direction.
+    """
+    jx, jy, jd = (
+        _gallery_fraction(position, onset, "squared", "x"),
+        _gallery_fraction(position, onset, "squared", "y"),
+        _gallery_fraction(position, onset, "squared", "diagonal"),
+    )
+    sine, cosine = np.sin(theta)[:, None], np.cos(theta)[:, None]
+    cross = jd - (jx + jy) / 2.0
+    return sine**2 * jx + cosine**2 * jy - 2.0 * sine * cosine * cross
+
+
+def _fraction_jnds(position: str, group: str, measured: np.ndarray) -> np.ndarray:
+    """``measured`` minus the published fraction, in JNDs, in its top bands."""
+    published = _class_published(position, group)[-measured.shape[-1] :]
+    return np.asarray(
+        rir_records.jnds("energy_fraction", measured, published), dtype=float
+    )
+
+
+def _single_lateral(position: str, group: str, measured: np.ndarray) -> float:
+    """The single number of a lateral fraction, 125 Hz to 1 kHz, in JNDs off."""
+    index = [rir_records.BANDS.index(band) for band in _SINGLE_LATERAL]
+    published = _class_published(position, group)
+    return float(
+        rir_records.jnds(
+            "energy_fraction", np.mean(measured[index]), np.mean(published[index])
+        )
+    )
+
+
+@pytest.mark.parametrize("position", list(_LATER_START))
+def test_no_direction_of_the_null_reads_the_published_fraction_but_from_the_start_iris_took(
+    position: str,
+) -> None:
+    """The published JLF is counted from the start IRIS took, whatever the null.
+
+    Whole degrees of the null over a half turn, 14 third octaves each. From
+    the start IRIS took, 8, 28 and 24 degrees read every cell within one JND.
+    From the start the library finds none does: the best leave 3, 4 and 3
+    cells beyond, and the smallest largest deviation is 1.44, 1.61 and
+    1.61 JND. So the difference is the start and not the steering.
+    """
+    iris = _iris_onset(position)
+    degrees = np.radians(np.arange(180.0))
+    theirs = np.abs(_fraction_jnds(position, "LF", _steered(position, iris, degrees)))
+    found = np.abs(_fraction_jnds(position, "LF", _steered(position, None, degrees)))
+    assert np.count_nonzero(np.all(theirs <= 1.0, axis=1)) >= 5
+    assert np.min(np.count_nonzero(found > 1.0, axis=1)) >= 2
+    assert np.min(np.max(found, axis=1)) >= 1.3
+    # The quadratic form is the fraction of the record steered there, to the
+    # rounding: 5.3e-15 at most over the three positions.
+    direct = _gallery_fraction(position, iris, "squared", "null")[_STEERED_FROM:]
+    steered = _steered(position, iris, np.array([_direction(position, iris)]))[0]
+    assert steered == pytest.approx(direct, abs=1e-3)
+
+
+@pytest.mark.parametrize("position", list(_LATER_START))
+def test_the_cosine_fraction_reads_the_published_one_from_the_start_iris_took(
+    position: str,
+) -> None:
+    """JLFC with the null where the first millisecond from each start arrives.
+
+    From the start IRIS took every cell is within one JND (largest 0.51, 0.64
+    and 0.39), and so are the single numbers of JLFC (+0.06, +0.04, +0.17)
+    and of JLF (+0.10, +0.11, +0.21). From the start the library finds, 7, 8
+    and 4 cells of JLFC lie beyond.
+    """
+    iris = _iris_onset(position)
+    cosine = _gallery_fraction(position, iris, "cosine", "null")
+    squared = _gallery_fraction(position, iris, "squared", "null")
+    theirs = _fraction_jnds(position, "LFC", cosine)[_STEERED_FROM:]
+    assert np.all(np.abs(theirs) <= 1.0), theirs
+    assert abs(_single_lateral(position, "LFC", cosine)) <= 1.0
+    assert abs(_single_lateral(position, "LF", squared)) <= 1.0
+    own = _gallery_fraction(position, None, "cosine", "null")
+    found = _fraction_jnds(position, "LFC", own)[_STEERED_FROM:]
+    assert np.count_nonzero(np.abs(found) > 1.0) >= _LATER_START[position], found
+
+
+@pytest.mark.parametrize(("group", "weighting"), [("LF", "squared"), ("LFC", "cosine")])
+@pytest.mark.parametrize("start", ["found", "iris"])
+def test_r7_steered_reads_the_published_fractions_from_either_start(
+    start: str, group: str, weighting: _Weighting
+) -> None:
+    """``S3-Do_R7``, whose two starts lie 2.57 ms apart: every cell in one JND.
+
+    Largest 0.54 (JLF) and 0.53 (JLFC) from the start the library finds, and
+    0.30 and 0.47 from the one IRIS took. The lateral record is timed from
+    the start of the omnidirectional one: from its own, 8.98 ms later, four
+    cells of each would lie beyond.
+    """
+    onset = None if start == "found" else _iris_onset("S3-Do_R7")
+    measured = _gallery_fraction("S3-Do_R7", onset, weighting, "null")
+    deviation = _fraction_jnds("S3-Do_R7", group, measured)[_STEERED_FROM:]
+    assert np.all(np.abs(deviation) <= 1.0), deviation
+    assert abs(_single_lateral("S3-Do_R7", group, measured)) <= 1.0
+
+
+@pytest.mark.parametrize("position", list(_GALLERY_STARTS_MS))
+def test_where_each_start_of_the_gallery_falls(position: str) -> None:
+    """The first rise of the record, the start found and the one IRIS took.
+
+    The first rise is the first sample 30 dB over the maximum of the first
+    15 ms, before any sound can arrive (the nearest gallery path takes 24 ms).
+    """
+    pressure, _, _, fs = _b_format(position)
+    squared = pressure**2
+    background = float(np.max(squared[: round(0.015 * fs)]))
+    rise = int(np.argmax(squared >= 1000.0 * background)) / fs
+    found = _found_start(position) / fs
+    iris = _iris_onset(position)
+    expected_rise, after_the_rise, later = _GALLERY_STARTS_MS[position]
+    assert 1e3 * rise == pytest.approx(expected_rise, abs=0.2)
+    assert 1e3 * (found - rise) == pytest.approx(after_the_rise, abs=0.2)
+    assert 1e3 * (iris - found) == pytest.approx(later, abs=0.1)
+    if position in {"S3-Do_R7", "S3-Do_R8"}:
+        assert 1e3 * (found - rise) < 0.1

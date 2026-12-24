@@ -104,7 +104,7 @@ from .._internal.validation import (
 )
 from .._internal.warnings import PhonometryWarning, advisories_held, warn_caller
 from . import _decay
-from ._shared import BandBank, holds_a_band, validate_ir
+from ._shared import BandBank, given_onset, holds_a_band, validate_ir
 
 if TYPE_CHECKING:
     import os
@@ -1309,17 +1309,7 @@ def _record(
     choice = require_choice(decay_filtering, "decay_filtering", DECAY_FILTERINGS)
     size = x.size
     x = x[: _decay.live_length(x)]
-    index = None
-    if onset_time_s is not None:
-        seconds = require_finite(onset_time_s, "onset_time_s")
-        index = round(seconds * fs)
-        if seconds < 0.0 or index >= x.size:
-            msg = (
-                "'onset_time_s' must fall inside the record, from 0 s up to "
-                f"its last non-zero sample at {(x.size - 1) / fs:g} s; got "
-                f"{seconds:g} s."
-            )
-            raise ValueError(msg)
+    index = given_onset(onset_time_s, fs, x)
     bank = None if limits is None else BandBank(fs, limits, fraction)
     onset = _decay.broadband_onset(x, fs, index=index)
     offset = _decay.background_offset(x, fs, onset)

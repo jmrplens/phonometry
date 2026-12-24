@@ -225,8 +225,12 @@ FORMATS: dict[str, tuple[int, int, int, int, int, int]] = {
     "stnicholas/S1-Do_R2_W.wav": (3, 1, 48000, 32, 480000, 0),
     "stnicholas/S2-Do_R6_W.wav": (3, 1, 48000, 32, 288000, 0),
     "stnicholas/S3-Do_R11_W.wav": (3, 1, 48000, 32, 288000, 0),
+    "stnicholas/S3-Do_R3_WXY.wav": (3, 3, 48000, 32, 24000, 0),
+    "stnicholas/S3-Do_R4_WXY.wav": (3, 3, 48000, 32, 24000, 0),
     "stnicholas/S3-Do_R7_WY.wav": (3, 2, 48000, 32, 288000, 0),
+    "stnicholas/S3-Do_R7_X.wav": (3, 1, 48000, 32, 24000, 0),
     "stnicholas/S3-Do_R8_W.wav": (3, 1, 48000, 32, 288000, 0),
+    "stnicholas/S3-Do_R8_XY.wav": (3, 2, 48000, 32, 24000, 0),
 }
 
 
@@ -267,8 +271,8 @@ def test_the_format_and_full_scale_samples(path: str) -> None:
 #: (channel 0) and its value. Four maxima come long after the onset, 175.6 ms
 #: in BRAS CR1 (loudspeaker orientation 4 of the coupled rooms), and 125.3,
 #: 52.0 and 127.0 ms in St. Nicholas S3-Do_R7, S3-Do_R8 and S3-Do_R11, in the
-#: gallery, whose onset their test takes from the authors' geometry for that
-#: reason; ChurchIR's tail carries a constant offset of
+#: gallery, whose onset their test takes from the distance IRIS detected for
+#: that reason; ChurchIR's tail carries a constant offset of
 #: 0.81 of its standard deviation; BRAS CR1 ends 51 dB below its maximum.
 HAZARD_PINS: dict[tuple[str, str], float] = {
     (

@@ -1,4 +1,4 @@
-# St. Nicholas Chapel, Aachen Cathedral: seven measured impulse responses
+# St. Nicholas Chapel, Aachen Cathedral: nine measured impulse responses
 
 Measured impulse responses of the St. Nicholas Chapel of Aachen Cathedral
 and the room parameters their authors computed from them, included in this
@@ -17,16 +17,24 @@ among the others is in `tests/data/rir/README.md`.
 | `S1-Do_R2_W.wav` | bit-exact extract: channel W (index 0) of `S1-Do_R2.wav` | `tests/room/test_rir_stnicholas_oracle.py` (T30 withheld from 200 to 500 Hz), `tests/speech/test_sti_stnicholas_rir_oracle.py` |
 | `S1-Do_R17_W.wav` | bit-exact extract: channel W (index 0) of `S1-Do_R17.wav` | the two tests above |
 | `S2-Do_R6_W.wav` | bit-exact extract: channel W (index 0) of `S2-Do_R6.wav` | the two tests above (the second source and its workbook) |
-| `S3-Do_R7_WY.wav` | bit-exact extract: channels W and Y (0 and 2) of `S3-Do_R7.wav` | the two tests above; `tests/data/rir/snapshots.json` (lateral fractions) and its record in `tests/rir_records.py`; `tests/room/test_rir_hazards.py` (maximum 125.3 ms after the onset) |
-| `S3-Do_R8_W.wav` | bit-exact extract: channel W (index 0) of `S3-Do_R8.wav` | the two tests above (the onset the balustrade hides); `tests/room/test_rir_hazards.py` |
-| `S3-Do_R11_W.wav` | bit-exact extract: channel W (index 0) of `S3-Do_R11.wav` | the two tests above (T30 marked valid near twice the published value); `tests/room/test_rir_hazards.py` |
-| `expected.json` | transcribed | the two tests above |
+| `S3-Do_R3_WXY.wav`, `S3-Do_R4_WXY.wav` | bit-exact extracts: the first 0.5 s of channels W, X and Y (0, 1 and 2) of `S3-Do_R3.wav` and `S3-Do_R4.wav` | `tests/room/test_rir_stnicholas_oracle.py` (the steered lateral fractions, which IRIS counts from an arrival 18.7 and 14.2 ms after the start the library finds) |
+| `S3-Do_R7_WY.wav` | bit-exact extract: channels W and Y (0 and 2) of `S3-Do_R7.wav` | the two oracle tests; `tests/data/rir/snapshots.json` (lateral fractions) and its record in `tests/rir_records.py`; `tests/room/test_rir_hazards.py` (maximum 125.3 ms after the onset) |
+| `S3-Do_R7_X.wav` | bit-exact extract: the first 0.5 s of channel X (index 1) of `S3-Do_R7.wav` | `tests/room/test_rir_stnicholas_oracle.py` (the steered lateral fractions) |
+| `S3-Do_R8_W.wav` | bit-exact extract: channel W (index 0) of `S3-Do_R8.wav` | the two oracle tests (the onset the balustrade hides); `tests/room/test_rir_hazards.py` |
+| `S3-Do_R8_XY.wav` | bit-exact extract: the first 0.5 s of channels X and Y (1 and 2) of `S3-Do_R8.wav` | `tests/room/test_rir_stnicholas_oracle.py` (the steered lateral fractions) |
+| `S3-Do_R11_W.wav` | bit-exact extract: channel W (index 0) of `S3-Do_R11.wav` | the two oracle tests (T30 that an earlier version read near twice the published value at 125 Hz and 1 kHz, and that now reads none there); `tests/room/test_rir_hazards.py` |
+| `expected.json` | transcribed | the two oracle tests |
 | `LICENSE.txt` | byte-identical | the deposit's licence notice |
 
 The recordings are four-channel B-format in FuMa order (W, X, Y, Z), 32-bit
-float, 48 kHz. An extract keeps whole channels of the `data` chunk, byte for
+float, 48 kHz. An extract keeps channels of the `data` chunk, byte for
 byte, in a minimal `fmt ` + `fact` + `data` RIFF: no sample is decoded or
-rescaled. `expected.json` transcribes, for the seven positions, the sheets
+rescaled. The channels are whole but in the four files only the steered
+lateral fractions read, which hold the first 24,000 samples: the fractions
+are cut at 80 ms after a start that falls at 55.5 ms at the latest, before
+any filter. Only the estimates of the background noise and of the offset read
+the end of the record, and the cut moves no third octave by more than 5e-5.
+`expected.json` transcribes, for the nine positions, the sheets
 "Parameters" (EDT, T20, T30, C50, C80, D50, Ts, LF, LFC, ξ and curvature
 per third octave, 100 Hz to 5 kHz) and "Speech" (STI) of the three results
 workbooks, each value with its sheet and cell, and the source-receiver
@@ -37,14 +45,16 @@ workbook of source 2 names the position `S2-Do_R-6`; the recording and
 ## Source and authorship
 
 Attribution: **"Channels of the S1-Do_R1, S1-Do_R2, S1-Do_R17, S2-Do_R6,
-S3-Do_R7, S3-Do_R8 and S3-Do_R11 impulse responses, and room parameters,
-from M. Zerwas and S. Kayku, 'Room acoustic measurement and decay analysis
-data of the St. Nicholas Chapel, Aachen Cathedral', Zenodo, 2026, DOI
-10.5281/zenodo.20428705 (version 1.2: 10.5281/zenodo.23312556), licensed
-CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); see M. Zerwas
-and S. Kayku, Acta Acustica, 2026, doi:10.1051/aacus/2026136. Changes: one
-or two channels of four extracted bit-exactly and repackaged; values
-transcribed from the deposit's result workbooks."**
+S3-Do_R3, S3-Do_R4, S3-Do_R7, S3-Do_R8 and S3-Do_R11 impulse responses,
+and room parameters, from M. Zerwas and S. Kayku, 'Room acoustic
+measurement and decay analysis data of the St. Nicholas Chapel, Aachen
+Cathedral', Zenodo, 2026, DOI 10.5281/zenodo.20428705 (version 1.2:
+10.5281/zenodo.23312556), licensed CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/); see M. Zerwas and S.
+Kayku, Acta Acustica, 2026, doi:10.1051/aacus/2026136. Changes: one to
+three channels of four extracted bit-exactly and repackaged, some of them
+cut to their first 0.5 s; values transcribed from the deposit's result
+workbooks."**
 
 - Copyright: © 2026 Martin Zerwas and Selin Kayku (`LICENSE.txt`).
 - Deposit: <https://doi.org/10.5281/zenodo.23312556> (version 1.2; concept
@@ -67,15 +77,15 @@ stands for an octave), the cells beyond it named in the test with their
 reasons. CC BY 4.0 permits redistribution and adaptation with credit, a
 link to the licence and a statement of the changes, which the attribution
 above gives. **This repository's MIT licence does not cover these files**;
-CC BY 4.0 does. Deliberately excluded: the 39 other positions, the
+CC BY 4.0 does. Deliberately excluded: the 37 other positions, the
 channels no test reads, and the audio of the speech tests.
 
 ## Getting the full set
 
 - Publisher: Zenodo, <https://zenodo.org/records/23312556>, version 1.2.
 - Licence: CC BY 4.0.
-- Files: `impulse_responses.zip` (271 MB), with the seven recordings above
-  and the other 39 positions, which only the local tests read
+- Files: `impulse_responses.zip` (271 MB), with the nine recordings above
+  and the other 37 positions, which only the local tests read
   (`tests/room/test_rir_stnicholas_oracle.py`, the centre time of every
   position) and which are not committed, and the five files below.
 - Where it goes: `tests/data-local/st-nicholas-aachen-rir/`.

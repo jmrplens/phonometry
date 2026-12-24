@@ -236,6 +236,7 @@ early_lateral_energy_fraction(
     weighting: Literal['squared', 'cosine'] = 'squared',
     limits: tuple[float, float] | None = (125.0, 4000.0),
     fraction: int | np.integer[Any] = 1,
+    onset_time_s: float | None = None,
 ) -> LateralEnergyResult
 ```
 
@@ -268,7 +269,12 @@ denominator starts at 0 because the direct sound belongs to the total.
 microphone aimed as A.2.4 asks has no direct sound to trigger on, so its
 own onset would land on the first strong reflection and shift both
 limits by that much. Both integrals here are timed from the direct sound
-of `ir`, found once on the broadband response (A.3.4) for every band.
+of `ir`, found once on the broadband response (A.3.4) for every band or
+given as `onset_time_s`: the same start
+[`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) takes of `ir`, and one start for
+both records. Give it where the first arrival is screened and lies more
+than 20 dB under a later one: the search, which takes the first sample
+within 20 dB of the maximum, then lands later than the first arrival.
 
 **Each window is cut before it is filtered** (A.3.4). A band filter
 delays and spreads what it is given, by more than the 5 ms of the lower
@@ -318,22 +324,24 @@ a source off that axis, with a gain of $\sin\theta$. The
 azimuth can be read from the direct sound itself, as the direction its
 first millisecond arrives from, read from the products of W with X and
 Y, $\theta = \operatorname{atan2}(\sum W Y, \sum W X)$ (the
-acoustic intensity points the other way). Passed
-as they are recorded, W and the lateral channel read
-$J_\mathrm{LF}$ twice its value and $J_\mathrm{LFC}$
-$\sqrt{2}$ times it in FuMa, three times and $\sqrt{3}$
-times it in N3D, and right in SN3D.
+acoustic intensity points the other way). That millisecond is counted
+from the same start as the windows, the one given as `onset_time_s`
+when one is given. Passed as they are recorded, W and the lateral
+channel read $J_\mathrm{LF}$ twice its value and
+$J_\mathrm{LFC}$ $\sqrt{2}$ times it in FuMa, three times
+and $\sqrt{3}$ times it in N3D, and right in SN3D.
 
 **Parameters**
 
 | Name | Description |
 | :--- | :--- |
 | `ir` | Impulse response measured with the omnidirectional microphone at the measurement point (1D). |
-| `lateral_ir` | Impulse response measured at the same point with a figure-of-eight microphone whose null points at the source (1D). |
+| `lateral_ir` | Impulse response measured at the same point with a figure-of-eight microphone whose null points at the source (1D). It shares the time axis of `ir`: the two are channels of one recording, or a second pass aligned to the first before it is passed. |
 | `fs` | Sample rate in Hz. Required for bare arrays; a [`Signal`](/reference/api/io/io/#signal) brings its own. |
 | `weighting` | `"squared"` for $J_\mathrm{LF}$, Equation (A.14), whose contributions vary as the square of the cosine of the angle of incidence; `"cosine"` for $J_\mathrm{LFC}$, Equation (A.15), whose contributions vary as the cosine itself. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the octave bands 125 Hz to 4 kHz. Table A.1 averages this quantity over 125 Hz to 1 kHz. `None` measures the broadband responses. |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). |
+| `onset_time_s` | Start of the direct sound, in seconds from the first sample of `ir`: the time zero of both records, the one [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) takes of `ir`. `None` finds it: the first sample of the squared broadband response within 20 dB of its maximum. |
 
 **Returns:** A [`LateralEnergyResult`](/reference/api/rooms/auditorium/#lateralenergyresult) with one entry per band.
 
@@ -341,14 +349,14 @@ times it in N3D, and right in SN3D.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If `weighting` is not one of [`LATERAL_WEIGHTINGS`](/reference/api/rooms/auditorium/#lateral_weightings), if a response is not one-dimensional or is silent, if the two responses do not split into the same number of bands or are of different lengths, or if they are too short for the 80 ms window. |
-| TypeError | if `weighting` is not a text. |
+| ValueError | If `weighting` is not one of [`LATERAL_WEIGHTINGS`](/reference/api/rooms/auditorium/#lateral_weightings), if a response is not one-dimensional or is silent, if the two responses do not split into the same number of bands or are of different lengths, if they are too short for the 80 ms window, or if `onset_time_s` falls outside the record. |
+| TypeError | if `weighting` is not a text, or `onset_time_s` is not a single number. |
 
 **Warns**
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the maximum of `ir` is less than 35 dB above the noise before it, so that the start of the direct sound, which the 5 ms and the 80 ms are counted from, cannot be told from the background. |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of `ir` is less than 35 dB above the noise before it, so that the start, which the 5 ms and the 80 ms are counted from, cannot be told from the background. |
 
 ## EARLY_LATERAL_WINDOW_S
 
@@ -504,6 +512,7 @@ interaural_cross_correlation(
     window: tuple[float, float | None] = (0.0, None),
     limits: tuple[float, float] | None = (125.0, 4000.0),
     fraction: int | np.integer[Any] = 1,
+    onset_time_s: float | None = None,
 ) -> InterauralCorrelationResult
 ```
 
@@ -534,7 +543,8 @@ default here; [`IACC_EARLY_WINDOW_S`](/reference/api/rooms/auditorium/#iacc_earl
 [`IACC_LATE_START_S`](/reference/api/rooms/auditorium/#iacc_late_start_s) starts the reverberant one. Time zero is the
 direct sound, found on the broadband response of each ear (A.3.4) and
 taken from the ear it reaches first, so that a listener turned away from
-the source does not move it. A window from zero opens 1 ms before it.
+the source does not move it, or given as `onset_time_s` for both. A
+window from zero opens 1 ms before it.
 
 **The window is cut before the responses are filtered** (A.3.4): the two
 ears are cut to the window on the broadband responses, each cut is
@@ -560,6 +570,7 @@ that never reaches its noise is correlated to the end of the record.
 | `window` | `(t_1, t_2)` in seconds from the direct sound, with `t_2` `None` for the open end: the point at which the band meets its background noise, or the end of the response where it never does. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the octave bands 125 Hz to 4 kHz, which is the range B.4 names. `None` correlates the broadband responses. |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). |
+| `onset_time_s` | Start of the direct sound, in seconds from the first sample of both records. `None` finds it in each ear, the first sample of its squared broadband response within 20 dB of its maximum, and takes the earlier of the two. |
 
 **Returns:** An [`InterauralCorrelationResult`](/reference/api/rooms/auditorium/#interauralcorrelationresult) with one entry per band. A band that meets its noise before an open window starts has nothing to correlate, and its coefficient, delay and function are NaN.
 
@@ -567,13 +578,14 @@ that never reaches its noise is correlated to the end of the record.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If a response is not one-dimensional or is silent, if the two channels are of different lengths, if the window starts before the direct sound or is empty or reversed, if the record ends before the window starts, or if a band has no energy inside it. |
+| ValueError | If a response is not one-dimensional or is silent, if the two channels are of different lengths, if the window starts before the direct sound or is empty or reversed, if the record ends before the window starts, if a band has no energy inside it, or if `onset_time_s` falls outside either record. |
+| TypeError | if `onset_time_s` is not a single number. |
 
 **Warns**
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the maximum of the ear the direct sound is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background. |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background. |
 
 ## InterauralCorrelationResult
 
@@ -679,6 +691,7 @@ late_lateral_sound_level(
     reference_level: NumericArrayLike | None = None,
     limits: tuple[float, float] | None = (125.0, 4000.0),
     fraction: int | np.integer[Any] = 1,
+    onset_time_s: float | None = None,
 ) -> LateLateralResult
 ```
 
@@ -703,8 +716,8 @@ two microphones to have been calibrated in a free field (A.3.2).
 given under [`early_lateral_energy_fraction`](/reference/api/rooms/auditorium/#early_lateral_energy_fraction): a figure-of-eight
 microphone aimed as A.2.5 asks has no direct sound to trigger on, and an
 80 ms boundary placed on its first reflection is not the printed one.
-`ir` supplies that time zero, found on its broadband response (A.3.4),
-and nothing else.
+`ir` supplies that time zero, found on its broadband response (A.3.4)
+or given as `onset_time_s`, and nothing else.
 
 **The lateral response is cut at 80 ms before it is filtered** (A.3.4,
 A.3.5): each band holds the energy its filter delivers when it is fed
@@ -736,6 +749,7 @@ passed as it is reads $L_J$ 4.77 dB high, $10 \lg 3$.
 | `reference_level` | The free-field reference exposure level $L_{pE,10}$ in dB, as a scalar or one value per band. Mutually exclusive with `reference_ir`. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the octave bands 125 Hz to 4 kHz. Equation (A.17) averages this quantity over 125 Hz to 1 kHz. `None` measures the broadband responses. |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). |
+| `onset_time_s` | Start of the direct sound, in seconds from the first sample of `ir`: the time zero of both hall records, the one [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) takes of `ir`. `None` finds it: the first sample of the squared broadband response within 20 dB of its maximum. It does not time `reference_ir`, whose start is always the one found on it: for a free-field response whose start has to be given, pass `sound_pressure_exposure_level(reference_ir, fs, limits=..., fraction=..., onset_time_s=...)` as `reference_level`, with the `limits` and the `fraction` of this call: levels of other bands are refused only where their number differs. The noise of the free-field response is looked at only where it is passed as `reference_ir`, so check there that no band is named for it. |
 
 **Returns:** A [`LateLateralResult`](/reference/api/rooms/auditorium/#latelateralresult) with one entry per band.
 
@@ -743,14 +757,14 @@ passed as it is reads $L_J$ 4.77 dB high, $10 \lg 3$.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If neither or both reference forms are given, if a response is not one-dimensional or is silent, if the two hall responses are of different lengths, or if they are too short to reach the 80 ms boundary. |
-| TypeError | if `reference_level` holds a text or a value that is not a real number, or `fraction` is not a single number. |
+| ValueError | If neither or both reference forms are given, if a response is not one-dimensional or is silent, if the two hall responses are of different lengths, if they are too short to reach the 80 ms boundary, or if `onset_time_s` falls outside the record. |
+| TypeError | if `reference_level` holds a text or a value that is not a real number, or `fraction` or `onset_time_s` is not a single number. |
 
 **Warns**
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the maximum of `ir` or of `reference_ir` is less than 35 dB above the noise before it, so that the start of its direct sound, which the 80 ms are counted from, cannot be told from the background. |
+| AuditoriumWarning | when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the start of the direct sound of `ir` or of `reference_ir` was searched for and the maximum of that response is less than 35 dB above the noise before it, so that the start, which the 80 ms are counted from, cannot be told from the background. |
 
 ## LATE_LATERAL_START_S
 
@@ -1188,6 +1202,7 @@ sound_pressure_exposure_level(
     *,
     limits: None,
     fraction: int | np.integer[Any] = 1,
+    onset_time_s: float | None = None,
 ) -> float
 
 sound_pressure_exposure_level(
@@ -1196,6 +1211,7 @@ sound_pressure_exposure_level(
     *,
     limits: tuple[float, float] = (125.0, 4000.0),
     fraction: int | np.integer[Any] = 1,
+    onset_time_s: float | None = None,
 ) -> NDArray[np.float64]
 ```
 
@@ -1209,9 +1225,9 @@ $$
 
 with $T_0 = 1$ s and $p_0 = 20$ uPa. Time zero is the start
 of the direct sound (A.2.1), found once on the broadband response
-(A.3.4) and shared by every band, and the integral opens 1 ms before it,
-so that its edge falls in the background and not inside the rise of the
-direct sound.
+(A.3.4) or given as `onset_time_s`, and shared by every band, and the
+integral opens 1 ms before it, so that its edge falls in the background
+and not inside the rise of the direct sound.
 
 The response is windowed before it is filtered (A.3.4, A.3.5): each band
 holds the energy its filter delivers when it is fed the broadband
@@ -1267,6 +1283,7 @@ $L_{pE,10}$.
 | `fs` | Sample rate in Hz. Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own, and an explicit value that disagrees with it raises instead of silently winning. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the octave bands 125 Hz to 4 kHz (ISO 3382-1:2009, 5.1). `None` integrates the broadband response as a single band. |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). |
+| `onset_time_s` | Start of the direct sound, in seconds from the first sample of `ir`. `None` finds it: the first sample of the squared broadband response within 20 dB of its maximum. |
 
 **Returns:** The exposure level in dB, one entry per band, or a `float` for a broadband response.
 
@@ -1274,14 +1291,14 @@ $L_{pE,10}$.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If the response is not one-dimensional or is silent, if `limits` is malformed, or if a band has no energy. |
-| TypeError | if `fraction` is not a single number. |
+| ValueError | If the response is not one-dimensional or is silent, if `limits` is malformed, if a band has no energy, or if `onset_time_s` falls outside the record. |
+| TypeError | if `fraction` or `onset_time_s` is not a single number. |
 
 **Warns**
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the maximum of the response is less than 35 dB above the noise before it, so that the start of the direct sound cannot be told from the background. |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it, so that the start of the direct sound cannot be told from the background. |
 
 ## sound_strength
 
@@ -1294,6 +1311,7 @@ sound_strength(
     reference_level: NumericArrayLike | None = None,
     limits: tuple[float, float] | None = (125.0, 4000.0),
     fraction: int | np.integer[Any] = 1,
+    onset_time_s: float | None = None,
 ) -> SoundStrengthResult
 ```
 
@@ -1317,10 +1335,11 @@ in the second slot.
 
 Both responses are read in the same bands and each is integrated from
 its own direct sound, as [`sound_pressure_exposure_level`](/reference/api/rooms/auditorium/#sound_pressure_exposure_level) does it,
-so a common gain on the pair cancels exactly. A gain applied to only one
-of them does not: the two recordings must share a calibration, which is
-the whole reason G needs a calibrated source where every other measure
-in Table A.1 does not.
+so a common gain on the pair cancels exactly. `onset_time_s` gives
+that of `ir`; the free-field response is always timed from the start
+found on it. A gain applied to only one of them does not: the two
+recordings must share a calibration, which is the whole reason G needs a
+calibrated source where every other measure in Table A.1 does not.
 
 **From a first-order Ambisonic (B-format) recording**, the response is
 the pressure, W at unit gain. SN3D and N3D record W at unit gain, and it
@@ -1340,6 +1359,7 @@ the pressure is $\sqrt{2}\,W$
 | `reference_level` | The free-field reference exposure level $L_{pE,10}$ in dB, as a scalar or one value per band. Mutually exclusive with `reference_ir`. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the octave bands 125 Hz to 4 kHz (ISO 3382-1:2009, 5.1). `None` measures the broadband response as a single band. |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). |
+| `onset_time_s` | Start of the direct sound, in seconds from the first sample of `ir`. `None` finds it: the first sample of the squared broadband response within 20 dB of its maximum. It does not time `reference_ir`, whose start is always the one found on it: for a free-field response whose start has to be given, pass `sound_pressure_exposure_level(reference_ir, fs, limits=..., fraction=..., onset_time_s=...)` as `reference_level`, with the `limits` and the `fraction` of this call: levels of other bands are refused only where their number differs. The noise of the free-field response is looked at only where it is passed as `reference_ir`, so check there that no band is named for it. |
 
 **Returns:** A [`SoundStrengthResult`](/reference/api/rooms/auditorium/#soundstrengthresult) with one entry per band.
 
@@ -1347,14 +1367,14 @@ the pressure is $\sqrt{2}\,W$
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If neither or both reference forms are given, if a response is not one-dimensional or is silent, or if `reference_level` does not broadcast onto the band axis. |
-| TypeError | if `reference_level` holds a text or a value that is not a real number, or `fraction` is not a single number. |
+| ValueError | If neither or both reference forms are given, if a response is not one-dimensional or is silent, if `reference_level` does not broadcast onto the band axis, or if `onset_time_s` falls outside the record. |
+| TypeError | if `reference_level` holds a text or a value that is not a real number, or `fraction` or `onset_time_s` is not a single number. |
 
 **Warns**
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when a band of `ir` decays less than 30 dB before it meets its noise floor or the record ends (ISO 3382-1:2009, A.2.1); when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the maximum of either response is less than 35 dB above the noise before it, so that the start of its direct sound cannot be told from the background. |
+| AuditoriumWarning | when a band of `ir` decays less than 30 dB before it meets its noise floor or the record ends (ISO 3382-1:2009, A.2.1); when a band of `reference_ir` stands less than 30 dB above its background noise, so that its level rests on the estimate of that noise; when the start of the direct sound of either response was searched for and the maximum of that response is less than 35 dB above the noise before it, so that the start cannot be told from the background. |
 
 ## sound_strength_from_power
 
@@ -1511,6 +1531,7 @@ stage_support(
     *,
     limits: tuple[float, float] | None = (250.0, 2000.0),
     fraction: int | np.integer[Any] = 1,
+    onset_time_s: float | None = None,
 ) -> StageSupportResult
 ```
 
@@ -1543,9 +1564,10 @@ is 10 ms long, and an octave filter at 250 Hz rings for longer than
 that: laid over a filtered response, the window loses part of the direct
 sound to the gap after it and the early window gains it, which raises
 both supports. Here the three windows are cut from the broadband
-response, timed from its direct sound, each is filtered alone, and the
-whole of what the filter gives back is integrated. The direct window
-opens 1 ms before the direct sound, so that it falls inside whole.
+response, timed from its direct sound as it is found or given as
+`onset_time_s`, each is filtered alone, and the whole of what the
+filter gives back is integrated. The direct window opens 1 ms before the
+direct sound, so that it falls inside whole.
 
 **The noise of each window is taken out**, as it is out of the early
 window of the clarity: where a band meets its background noise inside
@@ -1566,6 +1588,7 @@ records, 0.6 dB high in the mean. A window left with nothing is NaN.
 | `fs` | Sample rate in Hz. Required for a bare array; a [`Signal`](/reference/api/io/io/#signal) brings its own. |
 | `limits` | `(f_min, f_max)` band-centre limits in Hz; default the 250 Hz to 2 kHz octave bands C.2.4 averages over. `None` measures the broadband response. |
 | `fraction` | Bandwidth fraction (1 = octave, 3 = one-third octave). C.2.4 asks for octave bands. |
+| `onset_time_s` | Start of the direct sound, in seconds from the first sample of `ir`. `None` finds it: the first sample of the squared broadband response within 20 dB of its maximum. |
 
 **Returns:** A [`StageSupportResult`](/reference/api/rooms/auditorium/#stagesupportresult) with one entry per band.
 
@@ -1573,13 +1596,14 @@ records, 0.6 dB high in the mean. A window left with nothing is NaN.
 
 | Exception | When |
 | :--- | :--- |
-| ValueError | If the response is not one-dimensional or is silent, if a band has no energy, or if the response is shorter than the one second Equation (C.2) integrates to. |
+| ValueError | If the response is not one-dimensional or is silent, if a band has no energy, if the response is shorter than the one second Equation (C.2) integrates to, or if `onset_time_s` falls outside the record. |
+| TypeError | if `onset_time_s` is not a single number. |
 
 **Warns**
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the maximum of the response is less than 35 dB above the noise before it, so that the start of the direct sound, which the 10 ms, 20 ms and 100 ms are counted from, cannot be told from the background. |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it, so that the start, which the 10 ms, 20 ms and 100 ms are counted from, cannot be told from the background. |
 
 ## STAGE_SUPPORT_BANDS_HZ
 

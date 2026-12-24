@@ -134,7 +134,8 @@ registros quedan a menos de 0,02 dB en la media de 12 y a menos de 0,8 dB uno
 a uno. A 250 Hz solo 4 de esos 12 registros dejan ver el ruido, y su media
 sigue 0,6 dB alta. Un `AuditoriumWarning` avisa cuando el inicio del sonido
 directo, desde el que se cuentan las tres ventanas, no se pudo distinguir del
-fondo.
+fondo. `onset_time_s` da ese inicio, en segundos desde la primera muestra de la
+respuesta, y no se busca nada ni se avisa de nada.
 
 ## 2. Dos límites de integración que están en las ecuaciones y no en la prosa
 

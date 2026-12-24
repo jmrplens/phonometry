@@ -394,8 +394,10 @@ de 20 dB, y el comienzo se lee ahí, antes del sonido directo: en la respuesta
 de arriba, una perturbación de 0,11 en la muestra 10 lo lleva de la muestra 100
 a la 10. Mira el comienzo de un registro con ruido antes de fiarte de él y,
 donde el tramo previo cruce ese nivel, da el comienzo del sonido directo como
-`onset_time_s` a `room.room_parameters`, `room.decay_time` o
-`room.decay_curve`.
+`onset_time_s` a `room.room_parameters`, `room.decay_time`,
+`room.decay_curve` o la medida de auditorio que se cuente desde él
+(`room.sound_strength`, `room.early_lateral_energy_fraction`,
+`room.stage_support` y las demás).
 
 <ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/ir_alignment.svg" alt="Un pulso de referencia de banda limitada en 5 milisegundos, una copia medida retardada 7,37 muestras dibujada a trazos y visiblemente desplazada a la derecha, y la respuesta alineada dibujada con puntos exactamente encima de la referencia, con una nota que dice retardo estimado eliminado 7,36 muestras" width="86%" />
 

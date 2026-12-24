@@ -245,13 +245,15 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   what a real figure-of-eight microphone adds where one of its lobes is more
   sensitive than the other: measure in two orientations, 180 degrees apart with
   the null on the source, and average the fractions, or the energies of the
-  levels. With lobes 3.5 dB apart and all the lateral energy on one side, J_LF
-  reads 44 % high or 36 % low in one orientation and 4 % high in the mean, and
-  J_LFC 20 % high or low and then right. Where sounds of the two sides overlap
-  in time the mean still reads high, and they say by how much. The guide said
-  that J_LF does not need the relative sensitivity of the two microphones, and
-  now says that it does, as ISO 3382-1:2009, A.3.2 asks: a factor on the
-  figure-of-eight alone scales it.
+  levels. With lobes 3.5 dB apart whose mean gain is the calibrated one, 1.2
+  and 0.8 of it, and all the lateral energy on one side, J_LF reads 44 % high
+  or 36 % low in one orientation and 4 % high in the mean, and J_LFC 20 % high
+  or low and then right. Where sounds of the two sides overlap in time the mean
+  of J_LF still reads high, by more where the two cancel, and that of J_LFC can
+  read high, never low, and they say by how much. The guide said that J_LF does
+  not need the relative sensitivity of the two microphones, and now says that
+  it does, as ISO 3382-1:2009, A.3.2 asks: a factor on the figure-of-eight
+  alone scales it.
 - **The lateral measures say how to take them from a B-format recording.**
   The docstrings of `early_lateral_energy_fraction`,
   `late_lateral_sound_level` and `sound_strength`, and the spatial

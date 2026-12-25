@@ -372,7 +372,7 @@ collocated velocities and the contour phasors.
 | `cpu` (NumPy) | float32 | 3×10⁻⁶ | every CPU kernel level, at NumPy 2.0.2 and 2.5.4 |
 | `torch:cpu` | float64 | 9×10⁻¹⁶ | every CPU kernel level, at torch 2.3.0 and 2.15.0 |
 | `torch:cpu` | float32 | 2×10⁻⁶ | every CPU kernel level, at torch 2.3.0 and 2.15.0 |
-| `torch:mps` | float32 | 2×10⁻⁶ | the `mps` CI job, on a macOS 15 runner with Apple silicon, at torch 2.14.1 |
+| `torch:mps` | float32 | 2×10⁻⁶ | the `mps` CI job, on a macOS 15 runner with Apple silicon, at torch 2.16.0 |
 | `torch:cuda` | float64, float32 | not measured | no CI runner has an NVIDIA GPU |
 
 Each bound is the worst value over the scenario matrix, not a promise about

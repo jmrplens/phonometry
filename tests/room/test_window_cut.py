@@ -286,11 +286,7 @@ def test_a_reading_is_withheld_exactly_where_its_share_says(low_pass: float) -> 
 
 
 def test_each_reading_has_a_share_of_its_own() -> None:
-    """The 2 kHz octave low-passed at 1 kHz: EDT 0.09, C50 0.10 and C80 0.94.
-
-    An early decay time can rest on cuts the C80 of the band does not, and the
-    other way round: low-passed at 250 Hz, the 250 Hz octave has neither.
-    """
+    """The 2 kHz octave low-passed at 1 kHz: EDT 0.09, C50 0.10 and C80 0.94."""
     result, _ = read(1000.0)
     band = OCTAVES.index(2000.0)
     np.testing.assert_allclose(
@@ -299,6 +295,24 @@ def test_each_reading_has_a_share_of_its_own() -> None:
         atol=0.002,
     )
     assert result.ts_cut_share[band] == pytest.approx(result.c80_cut_share[band])
+
+
+def test_the_cut_at_the_start_may_reach_the_early_decay_and_no_other_reading() -> None:
+    """The other way round: an EDT share of 0.215 and none for C80.
+
+    The take through a high-pass filter of the fourth order at 2.2 kHz, in the
+    one-third octave at 800 Hz: the cut at the start of the integrals delivers
+    a fifth of what its early decay rests on and the one at 80 ms nothing. A
+    single share for the band would hide one of the two.
+    """
+    sos = signal.butter(4, 2200.0, "high", fs=FS, output="sos")
+    x = signal.sosfilt(sos, decay())
+    result = room.room_parameters(x, FS, limits=(750.0, 850.0), fraction=3)
+    assert result.edt_cut_share is not None
+    assert result.c80_cut_share is not None
+    assert result.edt_cut_share == pytest.approx(np.array([0.215]), abs=2e-3)
+    assert result.c80_cut_share == pytest.approx(np.array([0.0]), abs=5e-3)
+    assert bool(result.edt_valid[0])
 
 
 def test_a_broadband_reading_has_no_cut_to_speak_of() -> None:

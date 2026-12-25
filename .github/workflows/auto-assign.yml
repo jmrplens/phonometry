@@ -1,29 +1,48 @@
 name: Auto-assign
 
+# An issue or a pull request opened by somebody else is assigned to the
+# maintainer. pull_request_target and not pull_request, because the pull
+# requests of others come from forks, and under `pull_request` GitHub gives
+# those a read-only token: the assignment ends in a 403. The one step below
+# reads the number of the pull request and nothing else of it, and never
+# checks out or runs its code, so the write token is not exposed to it.
+#
+# GitHub starts that event in a public repository only where an Actions event
+# policy allows it. The policy is a repository setting, described in
+# CONTRIBUTING.md (section 5d).
 on:
   issues:
     types: [opened]
-  pull_request:
+  pull_request_target:
     types: [opened]
+  # By hand, for one that no run assigned. Only an account with write access
+  # can dispatch a workflow.
+  workflow_dispatch:
+    inputs:
+      number:
+        description: "Number of the issue or pull request to assign"
+        required: true
+        type: number
+
+# Nothing by default; the job asks for what assigning needs.
+permissions: {}
 
 jobs:
   assign:
+    name: Assign to the maintainer
     runs-on: ubuntu-26.04
+    timeout-minutes: 5
     permissions:
-      issues: write
-      pull-requests: write
+      issues: write # assign an issue
+      pull-requests: write # assign a pull request
     if: >-
-      (github.event_name == 'issues' && github.event.issue.user.login != 'jmrplens' && github.event.issue.user.login != 'dependabot[bot]') ||
-      (github.event_name == 'pull_request' && github.event.pull_request.user.login != 'jmrplens' && github.event.pull_request.user.login != 'dependabot[bot]')
+      github.event_name == 'workflow_dispatch' ||
+      !contains(fromJSON('["jmrplens", "dependabot[bot]"]'),
+                github.event.issue.user.login || github.event.pull_request.user.login)
     steps:
       - name: Assign to jmrplens
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number }}
-        run: |
-          gh api \
-            --method POST \
-            -H "Accept: application/vnd.github+json" \
-            /repos/$REPO/issues/$NUMBER/assignees \
-            -f assignees[]=jmrplens
+          NUMBER: ${{ github.event.issue.number || github.event.pull_request.number || inputs.number }}
+        run: gh api --method POST "repos/$REPO/issues/$NUMBER/assignees" -f "assignees[]=jmrplens" --jq '.assignees[].login'

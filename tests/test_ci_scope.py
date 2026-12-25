@@ -64,10 +64,14 @@ _ALWAYS_CONDITIONS = {
     "guards-prose": "${{ !cancelled() }}",
     "guards-source": "${{ !cancelled() }}",
     "sonar": (
-        "github.actor != 'dependabot[bot]' && (github.event_name == 'pull_request' "
-        "|| github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')"
+        "github.actor != 'dependabot[bot]' && "
+        "!github.event.pull_request.head.repo.fork && "
+        "(github.event_name == 'pull_request' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')"
     ),
-    "pr-comment": "${{ !cancelled() && github.event_name == 'pull_request' }}",
+    "pr-comment": (
+        "${{ !cancelled() && github.event_name == 'pull_request' && "
+        "!github.event.pull_request.head.repo.fork }}"
+    ),
 }
 
 _EVERY_JOB = ci_scope.jobs_to_skip([])

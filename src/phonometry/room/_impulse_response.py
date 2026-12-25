@@ -183,7 +183,9 @@ class ImpulseResponseResult(OwnsArrays):
     deconvolution (ISO 18233:2006, B.5) returns the response to a part of
     the sweep only, which fades, band after band, into a tail that reads as
     a long decay. ``np.asarray(result)``, ``result.ir``, a slice of it or a
-    file written from it carry the samples alone, and are read whole.
+    file written from it carry the samples alone, and are read as any
+    measured response: on into that tail, except in a filtered band whose
+    noise stands after the decay and falls at once.
 
     The object implements :meth:`__array__`, so ``np.asarray(result)``
     yields the IR, and any array consumer, such as
@@ -782,7 +784,8 @@ def impulse_response(
         functions: they read each band of it only as far as the recording
         holds what the reference played in that band (ISO 18233:2006, B.2
         and B.5). ``np.asarray(result)``, ``result.ir``, a slice or a file
-        carry the samples alone, and are read whole: a cut at
+        carry the samples alone, and are read as any measured response, on
+        into the tail where no band shows its noise fall at once: a cut at
         ``len(recorded) - len(reference) + 1`` is right only where the
         silence after the sweep holds the whole decay.
     :raises TypeError: if ``method`` is not a text, or ``regularization`` or

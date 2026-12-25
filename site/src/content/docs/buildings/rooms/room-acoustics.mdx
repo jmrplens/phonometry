@@ -207,14 +207,22 @@ line gives the truncation point and the rate of the tail when it is 10 dB
 under the noise before the last tenth begins. A decay of $T$ = 1 s and, from
 25 dB down, of $T$ = 4 s reads T30 1.94 s in the 1 kHz octave without noise;
 over a steady noise 50 dB under its start it reads 1.89 s, where truncated on
-the first slope it read 1.69 s, flagged valid. A background that stands and
-then steps down, as when a machine stops while the record runs, falls at once
-where a slower part falls all the way, and the band keeps its first line where
-the record shows that: a fall of more than 5 dB, with the band long enough on
-the background before it. One not seen so is drawn as a slower part: with noise
-that steps down by 6 dB near the end of the record, the 125 Hz octave of a
-decay of 1 s, filtered forward, reads T30 1.15 s where its first line gave 1.07
-s.
+the first slope it read 1.69 s, flagged valid.
+
+A background that stands and then steps down, as when a machine stops while the
+record runs, falls at once where a slower part falls all the way. The last
+tenth of the record then holds a level the decay never met. Where a filtered
+band shows the fall, the band is read to it, and the level it held is its
+background, the one 5.3.3 has the decay line meet and the validity flags count
+from. The band is read in up to 64 cells, and shows a fall where it holds a
+level of at least four of them after its decay that falls by 5 dB or more, or a
+steady one of at least eight that falls by 10 dB or more, 35 dB under the
+maximum of the band, or 15 dB under it and scattered no more than noise. A
+decay of 0.5 s in a record of 4 s, over a noise 60 dB under it that is 10 dB
+louder until 3.4 s, read a T30 of 10.6 s in the 500 Hz octave in 4.1.0, flagged valid; it reads 0.51 s. A
+fall the band does not show so is drawn as a slower part: with noise that steps
+down by 6 dB near the end of the record, the 125 Hz octave of a decay of 1 s,
+filtered forward, reads T30 1.15 s where its first line gave 1.07 s.
 
 **The early measures are windowed before they are filtered.** EDT, clarity
 and definition depend on *when* energy arrives, and the delay of
@@ -828,8 +836,9 @@ false where the line leaves more than 300 ‰. That level is this library's,
 measured and not printed. A second decay up to 15 times longer than the first
 stays under it. Over it lie a background read as a second decay, and the knee of
 a direct sound 20 dB or more over the reverberation: a decay of 0.5 s over a
-background that falls 10 dB before the record ends reads T30 of 4.2 s to 10.5 s
-in the octaves from 125 Hz to 4 kHz, its lines leaving 506 ‰ to 590 ‰. The value
+background that fades by 12 dB between 3.0 s and 3.6 s of a record of 4 s reads
+T30 of 3.0 s to 8.9 s in the octaves from 125 Hz to 4 kHz, its lines leaving
+439 ‰ to 568 ‰. The value
 is kept as it was fitted, no warning is given, and the fiche marks it with the
 letter "c". Some values that are right by chance lose their flag too: of 32 T30
 between 300 ‰ and 400 ‰ read under a direct sound 20 dB to 30 dB over the
@@ -1833,11 +1842,18 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   [averaging over positions](#averaging-over-positions) is for.
 
 - **An edited end the record does not show.** A record whose bands are
-  gated one after another, so that its broadband response never falls under
-  a level it held, and the tail a linear deconvolution of a sweep leaves at
-  the end of a response handed over as a bare array (ISO 18233:2006, B.5),
-  hold no fall for the analysis to find, and each band is read up to the
-  end of the record. Cut such a record by hand where its edit begins.
+  gated one after another, and a response deconvolved linearly from a sweep
+  and handed over as a bare array (ISO 18233:2006, B.5), end in a tail that
+  falls band after band, and the broadband response never falls under a level
+  it held. A band of either is read to where the level it holds after its
+  decay falls at once, if it holds one. The broadband response is read to the
+  end of the record, and so are a band whose level fades instead and every
+  band of a record judged to sound again after its decay, as the end of such a
+  tail can be: one bare array of four, after a sweep of 30 s with 2 s of
+  silence, is, and two of its seven octaves read a T30 13 % and 59 % long,
+  flagged valid. Hand over the result of
+  `impulse_response()` itself, or cut such a record by hand where its edit
+  begins.
 - **A slower part the record does not follow into its noise.** The line of a
   decay of two slopes is drawn again only where the record shows the slower
   part 10 dB under the noise before its last tenth begins. The decay above,
@@ -1856,12 +1872,16 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   the decay the 125 Hz octave of a 1 s decay read T30 1.15 s, flagged valid,
   for 1.04 s; over one 10 dB louder that fades for 3 s the 4 kHz octave of a
   0.5 s decay read 0.67 s for 0.49 s, and a louder or longer fade reads
-  longer still. A noise seen to step down is not drawn as a slower part, but
-  what the band holds of it over the noise at the end of the record is still
-  integrated: in the Ely Lady Chapel, whose noise at 8 kHz falls by 7 dB to
-  10 dB 2.5 s after the direct sound, one position reads T30 1.77 s where cut
-  before the step it reads 1.64 s, and another 2.8 s. Look at the record, or
-  record the background alone, and cut where it changes.
+  longer still. A noise seen to step down is the background up to the step:
+  in the Ely Lady Chapel, whose noise at 8 kHz falls 2.5 s after the direct
+  sound, five positions read a T30 of 1.60 s to 1.64 s in that one-third
+  octave, two whose decay starts less than 45 dB over that noise read none,
+  and one, whose step measures 4.8 dB, still reads 1.77 s. Also read as if the
+  background were steady are the broadband response, a noise that falls in two
+  steps or inside the last tenth of the record, and one that held for fewer
+  than four cells or was not steady. Two signs that something is wrong are
+  `nonlinearity_t30` over 10 permille and a `curvature` over 10 %. Look at the
+  record, or record the background alone, and cut where it changes.
 
 ### Below the Schroeder frequency: modes, not decay
 

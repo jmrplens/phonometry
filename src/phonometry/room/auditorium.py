@@ -629,11 +629,10 @@ def _band_cuts(
     cuts = []
     for given, analysis in zip(responses, analyses, strict=True):
         response, ends = given, given.stop(bank, index)
-        if analysis is not None and analysis.later is not None:
-            later = analysis.later
-            response, ends = given.cut_at(later.cut, later.verdict), None
-        elif analysis is not None and analysis.ends is not None:
+        if analysis is not None and analysis.ends is not None:
             ends = analysis.ends
+        if analysis is not None and analysis.later is not None:
+            response = given.cut_at(analysis.later.cut, analysis.later.verdict)
         x = response.centred[: response.live.size]
         increments = _decay.early_increments(x, kernel)[:ends]
         cuts.append(_cuts_of(response, kernel, increments))

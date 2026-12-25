@@ -3365,6 +3365,22 @@ dice en qué se apoya el método.
 
 `method="kurze_anderson"` no se mueve.
 
+## Después de la 4.0: el conducto rectangular sin revestir de la 4.2
+
+El exponente de la relación perímetro-área en la Ec. 14.9 de Long es −0,25, y
+hasta la 4.1.0 se leía como +0,25. La ecuación cubre de 63 Hz a 250 Hz en un
+conducto de $P/S \ge 3$ ft⁻¹, por ejemplo uno cuadrado de 16 in (406 mm) o menos,
+uno de 18 x 12 in o cualquiera con un lado de 8 in (203 mm) o menos. La
+[guía de la cadena de conductos](/es/devices/noise-control/duct-path/) compara
+el resultado con la hoja impresa.
+
+| Qué se ha movido | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `noise_control.unlined_rectangular_duct_attenuation` de 63 Hz a 250 Hz, con `P/S` de 3 ft⁻¹ o más | demasiado alta, por la raíz cuadrada de `P/S` en ft⁻¹ | dividida entre 1,7 en un conducto cuadrado de 16 in, entre 2 en uno de 12 in y entre 2,8 en uno de 6 in: a 63 Hz, 150 x 150 mm da 0,98 dB/m donde daba 2,78 dB/m. Los niveles previstos más allá de un conducto así suben lo que éste ya no quita |
+| `noise_control.lined_rectangular_duct_attenuation(include_unlined=True)`, los mismos conductos y bandas | llevaba el mismo término | más baja en los mismos decibelios, salvo que el tramo esté en su tope de 40 dB: el tramo de 18 x 12 in y 6 ft da 3/3/5 dB donde daba 5/4/6 dB |
+
+`model="vdi2081"` no se mueve, y tampoco un conducto de $P/S$ inferior a 3 ft⁻¹.
+
 ## Después de la 4.0: la ecuación parabólica de la atmósfera de la 4.2
 
 `environment.atmospheric_parabolic_equation` toma el polo del coeficiente de

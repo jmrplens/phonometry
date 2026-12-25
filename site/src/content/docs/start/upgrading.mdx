@@ -3264,6 +3264,22 @@ says what the method rests on.
 
 `method="kurze_anderson"` does not move.
 
+## After 4.0: the unlined rectangular duct of 4.2
+
+The exponent of the perimeter-to-area ratio in Long's Eq. 14.9 is −0.25, and
+up to 4.1.0 it was read as +0.25. The equation covers 63 Hz to 250 Hz in a
+duct of $P/S \ge 3$ ft⁻¹, for example a square one of 16 in (406 mm) or less, one
+of 18 x 12 in, or any with a side of 8 in (203 mm) or less. The
+[duct-path guide](/devices/noise-control/duct-path/) compares the result with
+the printed sheet.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `noise_control.unlined_rectangular_duct_attenuation` from 63 Hz to 250 Hz, `P/S` of 3 ft⁻¹ or more | too high by the square root of `P/S` in ft⁻¹ | divided by 1.7 in a square duct of 16 in, by 2 in one of 12 in and by 2.8 in one of 6 in: at 63 Hz, 150 x 150 mm reads 0.98 dB/m where it read 2.78 dB/m. The levels predicted beyond such a duct rise by what it no longer takes out |
+| `noise_control.lined_rectangular_duct_attenuation(include_unlined=True)`, the same ducts and bands | carried the same term | lower by the same decibels, unless the run is held at its cap of 40 dB: the 18 x 12 in run of 6 ft reads 3/3/5 dB where it read 5/4/6 dB |
+
+`model="vdi2081"` does not move, and neither does a duct of $P/S$ under 3 ft⁻¹.
+
 ## After 4.0: the parabolic equation of the atmosphere in 4.2
 
 `environment.atmospheric_parabolic_equation` takes the pole of the ground

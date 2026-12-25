@@ -17,11 +17,12 @@ each time window is cut before it is filtered. No name was removed or renamed.
 Some numbers change. Recompute anything read in a band below about 500 Hz or
 from a short decay, any insertion loss of
 `barrier_insertion_loss(method="exact")`, any level of
-`atmospheric_parabolic_equation`, any loudness of `loudness_ecma`, any
-response of `impulse_response` outside the range of its reference, any measure
-of `room` read from the result of `impulse_response` and any level of the
-rotorcraft chain, whose `atmospheric_method` now defaults to
-`"sae"`; the upgrading guide lists every one with its size.
+`atmospheric_parabolic_equation`, any loss below 500 Hz of a rectangular duct
+whose perimeter over area is 3 ft^-1 or more, any loudness of `loudness_ecma`,
+any response of `impulse_response` outside the range of its reference, any
+measure of `room` read from the result of `impulse_response` and any level of
+the rotorcraft chain, whose `atmospheric_method` now defaults to `"sae"`; the
+upgrading guide lists every one with its size.
 
 - T20 and T30 from `room_parameters`: lower wherever B T is under 16. A damped
   mode with B T = 5 read T20 up to 63 % long in an octave band and up to 30 %
@@ -647,6 +648,23 @@ rotorcraft chain, whose `atmospheric_method` now defaults to
   argument, or pass `decay_filtering="forward"` for the forward analysis.
 
 ### Fixed
+
+- **An unlined rectangular duct with `P / S` of 3 ft^-1 or more no longer
+  overstates its low-band loss.** `unlined_rectangular_duct_attenuation`
+  (`model="ashrae"`) evaluated Long Eq. 14.9 with `(P/S)^0.25` where the
+  Reynolds regression has `(P/S)^-0.25`, so a duct above the split lost
+  `(P/S)^0.5` times too much in the 63, 125 and 250 Hz bands: a factor of
+  1.7 at the split, 2 for a 12 x 12 in duct and 2.8 for a 6 x 6 in one. The
+  two fits now meet at the split, and the 18 x 12 in lined run of Long
+  Table 14.9 reads 3/3/5 dB below 500 Hz, the printed row.
+  `lined_rectangular_duct_attenuation` with `include_unlined=True` carries
+  the same correction. Recompute any loss of a rectangular duct whose
+  perimeter over area is 3 ft^-1 or more (a square duct of 16 in or less).
+  Reported and corrected by Grammy Jiang (#1267, #1268). The corrected function
+  is also held to the 63, 125 and 250 Hz columns of Table 16 of ASHRAE HVAC
+  Applications 2019, Chapter 49, within 0.05 dB/ft at the inch sizes of its
+  ducts, and `room_effect` cites its relation as Long Eq. 8.85, where it
+  named Eq. 14.40.
 
 - **A constant offset of the background is no longer read as sound.** A
   microphone or an interface can add a constant offset to every sample. The

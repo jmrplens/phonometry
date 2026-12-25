@@ -1,5 +1,5 @@
 #  Copyright (c) 2026. Jose Manuel Requena Plens
-"""Tests for the duct-path element models of Long, Chapters 13 and 14.
+"""Tests for the duct-path element models of Long, Chapters 8, 13 and 14.
 
 Oracle: Long, *Architectural Acoustics* 2nd ed. (Academic Press, 2014):
 
@@ -11,10 +11,13 @@ Oracle: Long, *Architectural Acoustics* 2nd ed. (Academic Press, 2014):
   Eq. 14.13 with Table 14.3 (lined circular ducts), Table 14.4 (lined flexible
   duct), Tables 14.5-14.7 (elbows), Eqs. 14.14-14.16 (end reflection),
   Eq. 14.17 (split loss), Eq. 14.31 with Table 14.8 (silencer self-noise),
-  printed pages 534-547;
+  printed pages 534-547, and the lined rectangular run of Table 14.9, printed
+  page 557;
+* Ch. 8, Eq. 8.85 (the level in a room), printed page 336;
 
 plus ASHRAE (2019) *HVAC Applications Handbook*, Chapter 49, Table 9 (maximum
-recommended neck velocities) and Table 10 (damper throttling correction), and
+recommended neck velocities), Table 10 (damper throttling correction) and
+Table 16 (unlined rectangular ducts), and
 Bies, Hansen & Howard, *Engineering Noise Control* 5th ed., §8.10.5 Eq. (8.241)
 (combination of the airways of a splitter silencer).
 
@@ -178,10 +181,85 @@ def test_unlined_rectangular_duct_eqs_14_9_and_14_11() -> None:
     )
     ps, length = 10.0 / 3.0, 6.0
     expected = [
-        17.0 * ps**0.25 * f**-0.85 * length if f <= 250.0 else 0.02 * ps**0.8 * length
+        17.0 * ps**-0.25 * f**-0.85 * length if f <= 250.0 else 0.02 * ps**0.8 * length
         for f in bands
     ]
     assert np.allclose(res.values, expected)
+
+
+def test_unlined_rectangular_duct_fits_meet_at_the_split() -> None:
+    """Eqs. 14.9 and 14.10 are two fits of one data set, split at ``P / S = 3``.
+
+    Long 2e, PDF page 535 (printed p. 534).
+
+    Either side of the split they give nearly the same loss: the ratio of
+    Eq. 14.9 to Eq. 14.10 at ``P / S = 3`` is ``17.0 * 3**-0.25 * f**-0.85``
+    over ``1.64 * 3**0.73 * f**-0.58``, which is 1.15, 0.96 and 0.80 at 63, 125
+    and 250 Hz. A sign slip in the exponent of Eq. 14.9 turns these into 2.0,
+    1.7 and 1.4, a step no regression of one data set would leave.
+    """
+    bands = [63.0, 125.0, 250.0]
+    # A square duct of side 4/3 ft has P / S = 3 ft^-1 exactly.
+    side = 4.0 / 3.0 * _FT
+    above = hvac.unlined_rectangular_duct_attenuation(
+        bands, side * (1.0 - 1e-6), side * (1.0 - 1e-6), 10.0 * _FT
+    )
+    below = hvac.unlined_rectangular_duct_attenuation(
+        bands, side * (1.0 + 1e-6), side * (1.0 + 1e-6), 10.0 * _FT
+    )
+    expected = [
+        17.0 * 3.0**-0.25 * f**-0.85 / (1.64 * 3.0**0.73 * f**-0.58) for f in bands
+    ]
+    assert np.allclose(above.values / below.values, expected, rtol=1e-4)
+
+
+def test_lined_rectangular_duct_reproduces_long_table_14_9_low_bands() -> None:
+    """Long Table 14.9, the 18 x 12 in, 6 ft run with 1 in lining.
+
+    Long 2e, PDF page 558 (printed p. 557).
+
+    The worked sheet prints 3, 3 and 5 dB at 63, 125 and 250 Hz for this run,
+    lining insertion loss (Eq. 14.12) plus the unlined loss (Eq. 14.9, since
+    ``P / S = 10/3 ft^-1``). The printed values are rounded to whole decibels.
+    """
+    res = hvac.lined_rectangular_duct_attenuation(
+        [63.0, 125.0, 250.0],
+        18.0 * _IN,
+        12.0 * _IN,
+        6.0 * _FT,
+        1.0 * _IN,
+        include_unlined=True,
+    )
+    assert np.array_equal(np.round(res.values), [3.0, 3.0, 5.0])
+
+
+@pytest.mark.parametrize(
+    ("side_in", "printed"),
+    [
+        ((6.0, 6.0), (0.98, 0.66, 0.33)),
+        ((12.0, 12.0), (1.15, 0.66, 0.33)),
+        ((12.0, 24.0), (1.31, 0.66, 0.33)),
+        ((24.0, 24.0), (0.82, 0.66, 0.33)),
+        ((48.0, 48.0), (0.49, 0.33, 0.23)),
+        ((72.0, 72.0), (0.33, 0.33, 0.16)),
+    ],
+)
+def test_unlined_rectangular_duct_reads_the_table_of_ashrae(
+    side_in: tuple[float, float], printed: tuple[float, float, float]
+) -> None:
+    """ASHRAE HVAC Applications (2019) Chapter 49, Table 16, dB/m.
+
+    PDF page 905 (printed p. 49.21). The attenuations printed at 63, 125 and
+    250 Hz are multiples of 0.05 dB/ft but for one, so the regression is
+    held to one such step. The table gives the sizes in round millimetres
+    (150 to 1830 mm) of ducts of 6 to 72 in, and the 12 x 24 in one stands
+    on the split of the two fits.
+    """
+    width, height = (side * _IN for side in side_in)
+    res = hvac.unlined_rectangular_duct_attenuation(
+        [63.0, 125.0, 250.0], width, height, 1.0
+    )
+    np.testing.assert_allclose(res.values, printed, atol=0.05 / _FT)
 
 
 def test_unlined_rectangular_duct_eq_14_10_below_three() -> None:
@@ -691,7 +769,7 @@ def test_air_terminal_damper_correction_validation() -> None:
 # Room effect
 # ---------------------------------------------------------------------------
 def test_room_effect_is_the_steady_state_room_relation() -> None:
-    """Long Eq. 14.40: the positive form of ``10 lg[Q/(4 pi r^2) + 4/R]``."""
+    """Long Eq. 8.85, PDF page 340 (printed p. 336): the positive form of ``10 lg[Q/(4 pi r^2) + 4/R]``."""
     distance, constant, directivity = 3.0, 50.0, 2.0
     value = hvac.room_effect(distance, constant, directivity=directivity)
     expected = -10.0 * math.log10(

@@ -176,6 +176,18 @@ filtro, como hacía phonometry hasta la 4.1.0, daba 0,22 a 125 Hz y 0,19 a
 250 Hz, que son 0,08 y 0,05 más frente a una diferencia apenas perceptible
 de 0,05.
 
+**Una banda con poca energía no da nada.** Cada corte de una ventana pone un
+escalón en todas las bandas, y donde una banda contiene poco al lado del resto de
+la respuesta, como por encima de una fuente que no emite agudos, ese escalón es la
+mayor parte de lo que entrega el filtro. $J_\mathrm{LF}$, $J_\mathrm{LFC}$ y $L_J$
+son NaN en una banda donde los cortes de una de sus ventanas entregan más de la
+mitad de lo que la banda contiene de la respuesta de la que se corta la ventana, y
+también lo es el coeficiente interaural de la
+[sección 4](#dos-oidos-un-coeficiente) donde lo hacen los de
+cualquiera de los dos oídos. Un `AuditoriumWarning` nombra la banda, la respuesta y
+el corte. La [guía de acústica de salas](/es/buildings/rooms/room-acoustics/)
+enseña cómo se mide esa parte y qué no dice.
+
 ## 2. El módulo que borra una capa de texto
 
 La Ecuación (A.15) imprime un módulo alrededor de $p_\mathrm{L}(t) \cdot p(t)$. Es
@@ -296,6 +308,8 @@ print(round(float(np.mean(bands)), 4))                     # -6.5, aritmética
 
 Casi 3 dB de diferencia, y la Tabla A.1 no imprime ninguna diferencia apenas
 perceptible para $L_J$: dice «Not known».
+
+<span id="dos-oidos-un-coeficiente"></span>
 
 ## 4. Dos oídos, un coeficiente
 

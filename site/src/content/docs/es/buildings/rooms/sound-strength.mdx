@@ -120,7 +120,10 @@ ancha, con la regla de A.3.4, y todas las bandas cuentan desde él, así que
 el retardo de propagación y del sistema que lleve el registro se elimina en
 ambos lados y se cancela. Cada integral se abre 1 ms antes de ese inicio, en
 el fondo, y se toma sobre la respuesta enventanada antes de filtrarla, con la
-resonancia del filtro de banda dentro.
+resonancia del filtro de banda dentro. En una banda que contiene tan poco al lado
+del resto de la respuesta que ese corte entrega más de la mitad de lo que contiene,
+$L_{pE}$ y $G$ son NaN y un `AuditoriumWarning` lo dice: ese número sería del corte
+y no de la sala.
 
 El límite *superior* es el que hay que vigilar. A.2.1 pide que la integral
 llegue al menos al punto donde la curva de decaimiento ha caído 30 dB, y no

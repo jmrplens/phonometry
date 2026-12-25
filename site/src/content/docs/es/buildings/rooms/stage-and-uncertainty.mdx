@@ -123,7 +123,9 @@ medias por octava dan −12,5 dB y −12,6 dB a 250 Hz, −12,9 dB y −12,4 dB 
 hacía phonometry hasta la 4.1.0, las mismas respuestas dan −11,2 dB y
 −12,1 dB a 250 Hz, −4,1 dB y −7,6 dB a 125 Hz y +9,5 dB y −0,8 dB a 63 Hz:
 por debajo de los 250 Hz que pide C.2.4, el número era del filtro y no del
-escenario.
+escenario. Donde una banda contiene tan poco al lado del resto de la respuesta que
+los cortes de una ventana entregan más de la mitad de lo que contiene, el soporte
+que necesita esa ventana es NaN y un `AuditoriumWarning` nombra la banda.
 
 **Con ruido.** La ventana tardía dura 900 ms y la directa 10 ms, así que un
 ruido estacionario que el sonido directo tapa llena el soporte tardío: 50 dB

@@ -6232,7 +6232,7 @@ def _railway_record(fs: int) -> np.ndarray:
     rng = np.random.default_rng(7)
     envelope = np.clip((t - 6.0) / 3.0, 0.0, 1.0) * np.clip((24.0 - t) / 3.0, 0.0, 1.0)
     bogies = 1.0 + 0.5 * np.sin(2.0 * np.pi * 1.6 * t) ** 2
-    return (
+    velocity: np.ndarray = (
         envelope
         * bogies
         * (
@@ -6241,6 +6241,7 @@ def _railway_record(fs: int) -> np.ndarray:
             + 0.03 * rng.standard_normal(t.size)
         )
     )
+    return velocity
 
 
 #: T_2 of the guide's passage: where its envelope reaches a quarter, and where

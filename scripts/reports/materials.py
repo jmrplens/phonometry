@@ -376,7 +376,8 @@ def _diffuser_polar_energy(
     ``specular`` reflection angle; the level is ``10 lg(energy) + 60`` dB.
     """
     energy = 1.0 + peak * np.exp(-(((angles - specular) / width) ** 2))
-    return 10.0 * np.log10(energy) + 60.0
+    level: np.ndarray = 10.0 * np.log10(energy) + 60.0
+    return level
 
 
 def _diffusion_example() -> tuple[object, ReportMetadata, str]:

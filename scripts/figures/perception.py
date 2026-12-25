@@ -3567,7 +3567,8 @@ def generate_exposure_budget(output_dir: str) -> None:
     scatter = 3.0
 
     def expanded(term: np.ndarray | float, inst: float = u2) -> np.ndarray:
-        return 1.65 * np.sqrt(np.asarray(term) ** 2 + inst**2 + u3**2)
+        u: np.ndarray = 1.65 * np.sqrt(np.asarray(term) ** 2 + inst**2 + u3**2)
+        return u
 
     ax_n.plot(
         counts,

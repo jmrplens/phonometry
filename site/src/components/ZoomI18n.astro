@@ -1,7 +1,7 @@
 ---
 /**
  * Spanish accessible names for the two controls starlight-image-zoom renders
- * from its own components.
+ * from its own components, and a name in both languages for its dialog.
  *
  * The plugin hard-codes "Zoom image" and "Unzoom image" and exposes no
  * translation hook: neither string passes through Starlight's `i18n:setup` or
@@ -25,6 +25,12 @@
  * look exactly like a page with no figures, and the regression would only ever
  * be noticed by a screen-reader user, so a plugin upgrade that renames a
  * control fails the build here instead.
+ *
+ * The dialog the enlarged image opens in has no name at all in the plugin, so
+ * a screen reader announces it as "dialog" and nothing more (WCAG 4.1.2). It
+ * is named here, and html-validate's `dialog-name` fails the build if a plugin
+ * upgrade moves it out of reach of this. The figures that pass through here
+ * hold no dialog and are left as they are.
  */
 const lang = Astro.locals.starlightRoute?.lang ?? Astro.currentLocale ?? 'en';
 const isEs = lang.startsWith('es');
@@ -36,6 +42,12 @@ const LABELS = [
 ];
 
 let html = await Astro.slots.render('default');
+
+// By class token: Astro appends its scope class to the attribute.
+html = html.replace(
+  /<dialog(?=[^>]*\bstarlight-image-zoom-dialog\b)/,
+  `<dialog aria-label="${isEs ? 'Imagen ampliada' : 'Enlarged image'}"`,
+);
 
 if (isEs) {
   const matched = LABELS.filter(([en]) => html.includes(en));

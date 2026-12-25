@@ -128,7 +128,8 @@ def generate_floating_floor_transmissibility(output_dir: str) -> None:
 
     def sdof(freqs: np.ndarray, f_n: float, eta: float) -> np.ndarray:
         r = freqs / f_n
-        return np.abs(1.0 / (1.0 - r**2 + 1j * eta * r))
+        gain: np.ndarray = np.abs(1.0 / (1.0 - r**2 + 1j * eta * r))
+        return gain
 
     rig = np.linspace(8.0, 70.0, 600)
     ax_l.plot(

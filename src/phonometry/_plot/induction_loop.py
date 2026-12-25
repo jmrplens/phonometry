@@ -816,7 +816,7 @@ def plot_loop_requirement(
             ls="-",
             label=_t("Upper limit", language),
         )
-    failing = np.asarray([m < 0.0 for m in result.margins_db])
+    failing = np.asarray([m < 0.0 for m in result.margins_db], dtype=bool)
     if np.any(failing):
         ax.plot(
             index[failing],

@@ -43,7 +43,8 @@ def _electro_tone(t: np.ndarray, freq: float, amp: float) -> np.ndarray:
     """
     fs = _electro_fs()
     samples = np.rint(np.asarray(t) * fs)
-    return amp * np.sin(2.0 * np.pi * (np.mod(freq * samples, fs) / fs))
+    tone: np.ndarray = amp * np.sin(2.0 * np.pi * (np.mod(freq * samples, fs) / fs))
+    return tone
 
 
 def _bin_rounding(record: np.ndarray, *groups: tuple[float, ...]) -> float:

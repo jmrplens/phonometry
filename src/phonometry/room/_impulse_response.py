@@ -632,7 +632,8 @@ def _farina_deconvolve(
     # The linear IR peaks where the inverse aligns with the sweep, at index
     # len(reference)-1. Roll it to index 0 so the layout matches the spectral
     # method (causal at 0, negative times in the tail).
-    return np.roll(conv, -(ref.size - 1))
+    response: NDArray[np.float64] = np.roll(conv, -(ref.size - 1))
+    return response
 
 
 @overload

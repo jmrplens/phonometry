@@ -727,9 +727,10 @@ def within_cells(deviation: ArrayLike, limit: ArrayLike) -> np.ndarray:
     # The registry imports numpy lazily.
     import numpy as np  # noqa: PLC0415
 
-    return np.abs(np.asarray(deviation, dtype=float)) <= np.asarray(
+    inside: np.ndarray = np.abs(np.asarray(deviation, dtype=float)) <= np.asarray(
         limit, dtype=float
     ) * (1.0 + TIE_SLACK)
+    return inside
 
 
 def expected_places(precision: int, limit: float | None) -> int:

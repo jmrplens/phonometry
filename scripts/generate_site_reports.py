@@ -1878,6 +1878,15 @@ def read_bibliography(
     return references
 
 
+def read_bibliographies() -> dict[Lang, list[dict[str, object]]]:
+    """:func:`read_bibliography` of each language, read off the site.
+
+    :return: The references of each language.
+    :rtype: dict[Lang, list[dict[str, object]]]
+    """
+    return {"en": read_bibliography("en"), "es": read_bibliography("es")}
+
+
 def _work_key(ref: Mapping[str, object]) -> tuple[object, ...]:
     """What makes two references one work, as the site keys its bibliography.
 
@@ -2085,7 +2094,7 @@ def check_bibliography(
     :rtype: list[Unmatched]
     """
     if bibliographies is None:
-        bibliographies = {lang: read_bibliography(lang) for lang in ("en", "es")}
+        bibliographies = read_bibliographies()
     return unmatched_works(pages, bibliographies)
 
 
@@ -2203,7 +2212,7 @@ def rendered_pages(
     pages = plan_families(headings)
     check_page_metadata(pages)
     if bibliographies is None:
-        bibliographies = {lang: read_bibliography(lang) for lang in ("en", "es")}
+        bibliographies = read_bibliographies()
     out: dict[pathlib.Path, str] = {}
     for edition in EDITIONS:
         registry = registries[edition.lang]
@@ -2269,10 +2278,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     args = parser.parse_args(argv)
 
-    bibliographies: dict[Lang, list[dict[str, object]]] = {
-        "en": read_bibliography("en"),
-        "es": read_bibliography("es"),
-    }
+    bibliographies = read_bibliographies()
     unmatched = check_bibliography(family_pages(), bibliographies)
     if args.list_unmatched:
         for line in unmatched:

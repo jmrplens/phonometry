@@ -18,6 +18,7 @@
  */
 import { citationParts, noteParts, opening, sortedReferences } from '../lib/references-format.mjs';
 import { referenceAnchors, type Reference } from '../lib/reference-chips';
+import { shownAddress } from '../lib/shown-address.mjs';
 
 const { entry, lang } = Astro.locals.starlightRoute;
 const references: Reference[] = entry.data.references ?? [];
@@ -65,7 +66,7 @@ const sorted = sortedReferences(references, lang);
 								) : part.italic === 'i' ? (
 									<i>{part.text}</i>
 								) : (
-									part.text
+									part.href ? shownAddress(part.text) : part.text
 								);
 							return part.href ? (
 								<a href={part.href} rel="noopener">
@@ -85,7 +86,7 @@ const sorted = sortedReferences(references, lang);
 									{noteParts(ref.note).map((part) =>
 										part.href ? (
 											<a href={part.href} rel="noopener">
-												{part.text}
+												{shownAddress(part.text)}
 											</a>
 										) : (
 											part.text

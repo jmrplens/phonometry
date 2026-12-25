@@ -1567,10 +1567,12 @@ jobs:
     runs-on: ubuntu-26.04
     # 3.2 min at the longest in the measured runs.
     timeout-minutes: 15
-    # Dependabot runs with a restricted token and no access to repository secrets, so
-    # SONAR_TOKEN is empty there and the scan can only ever fail. Skip it for those runs.
+    # Dependabot and the pull requests from forks run with a restricted token and no
+    # access to repository secrets, so SONAR_TOKEN is empty there and the scan can only
+    # ever fail. Skip it for those runs; the push to main scans what they brought.
     if: >-
       github.actor != 'dependabot[bot]' &&
+      !github.event.pull_request.head.repo.fork &&
       (github.event_name == 'pull_request' || github.ref == 'refs/heads/master' || github.ref == 'refs/heads/main')
     steps:
     - uses: actions/checkout@v7
@@ -1608,8 +1610,11 @@ jobs:
     # Under a minute in the measured runs.
     timeout-minutes: 10
     # After a red quality or tests job, never in a run a newer push cancelled,
-    # whose partial results would rewrite the comment.
-    if: ${{ !cancelled() && github.event_name == 'pull_request' }}
+    # whose partial results would rewrite the comment. Not for a pull request
+    # from a fork either: its token is read-only and cannot post the comment.
+    if: >-
+      ${{ !cancelled() && github.event_name == 'pull_request' &&
+      !github.event.pull_request.head.repo.fork }}
     permissions:
       contents: read
       pull-requests: write

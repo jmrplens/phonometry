@@ -12,6 +12,14 @@ rules:
         # tests/test_repository_config.py::test_every_action_is_pinned_to_a_release_tag
         # fails on any ref that is not a release tag.
         "*": ref-pin
+  dangerous-triggers:
+    ignore:
+      # Assigns whoever opened from a fork, which needs a token that can write.
+      # Its one step reads the number of the pull request, never its code or
+      # its text:
+      # tests/test_repository_config.py::test_no_workflow_with_a_write_token_runs_what_a_pull_request_brings
+      # fails on a checkout or an expression in a shell step there.
+      - auto-assign.yml
   dependabot-cooldown:
     config:
       # Three days, the window .github/dependabot.yml sets on every ecosystem.

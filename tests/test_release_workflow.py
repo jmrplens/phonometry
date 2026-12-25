@@ -234,8 +234,11 @@ _CI_CONCURRENCY = {
 
 #: When the pull request comment is posted: after a red ``quality`` or
 #: ``tests`` job as after a green one, in a pull request run, never in a
-#: cancelled run.
-_PR_COMMENT_CONDITION = "${{ !cancelled() && github.event_name == 'pull_request' }}"
+#: cancelled run, nor in one from a fork, whose token cannot post it.
+_PR_COMMENT_CONDITION = (
+    "${{ !cancelled() && github.event_name == 'pull_request' && "
+    "!github.event.pull_request.head.repo.fork }}"
+)
 
 
 def test_only_a_newer_run_of_the_same_pull_request_cancels_python_ci() -> None:

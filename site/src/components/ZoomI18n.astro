@@ -41,13 +41,12 @@ const LABELS = [
   ['aria-label="Zoom image', 'aria-label="Ampliar imagen'],
 ];
 
-const DIALOG = '<dialog class="starlight-image-zoom-dialog"';
-
 let html = await Astro.slots.render('default');
 
+// By class token: Astro appends its scope class to the attribute.
 html = html.replace(
-  DIALOG,
-  DIALOG.replace('<dialog', `<dialog aria-label="${isEs ? 'Imagen ampliada' : 'Enlarged image'}"`),
+  /<dialog(?=[^>]*\bstarlight-image-zoom-dialog\b)/,
+  `<dialog aria-label="${isEs ? 'Imagen ampliada' : 'Enlarged image'}"`,
 );
 
 if (isEs) {

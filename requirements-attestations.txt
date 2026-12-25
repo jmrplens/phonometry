@@ -15,10 +15,10 @@ dnspython==2.9.2
 email-validator==2.4.0
 id==1.6.1
 idna==3.22
-markdown-it-py==4.3.0
+markdown-it-py==4.4.0
 mdurl==0.1.2
 packaging==26.4
-platformdirs==4.14.10
+platformdirs==4.16.0
 pycparser==3.12
 pydantic==2.14.4
 pydantic-core==2.50.5
@@ -36,4 +36,4 @@ sigstore-rekor-types==0.0.18
 tuf==7.0.1
 typing-extensions==4.16.0
 typing-inspection==0.4.5
-urllib3==2.8.0
+urllib3==2.8.1

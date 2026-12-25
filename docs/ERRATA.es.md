@@ -5309,6 +5309,45 @@ dos ediciones con las mismas entradas y en el mismo orden.
   ([`tests/noise_control/test_hvac_long.py`](../tests/noise_control/test_hvac_long.py)).
 - **Estado:** sin notificar (libro, no una norma).
 
+## Long, Architectural Acoustics 2e (2014), Ec. 13.1 (coeficiente del término de presión del ventilador)
+
+- **Ubicación:** capítulo 13, Ec. 13.1 (p. 504 impresa), la ley de escalado
+  de ventiladores atribuida a Graham (1975) según ASHRAE (1987).
+- **El impreso:**
+  $L_W = K_F + 10 \log Q_F/Q_{REF} + 10 \log P_F/P_{REF} + C_{EFF} + C_{BFI}$,
+  con $Q_{REF}$ = 1 cfm y $P_{REF}$ = 1 in de columna de agua, sobre las
+  constantes $K_F$ de la Tabla 13.5 de la misma página.
+- **El problema:** el término de presión es $20 \log P_F/P_{REF}$. Con 10, la
+  ley da 9 dB a un mismo ventilador al doble de velocidad, cuando la ley
+  acústica de los ventiladores da $50 \log 2$ = 15 dB, y no casa con las
+  constantes impresas debajo.
+- **Evidencia:** Harris (ed.), *Manual de medidas acústicas y control del
+  ruido* 3e (1995), imprime las mismas constantes con otra referencia. Su
+  Tabla 41.1 es para 1 m³/s y 1 kPa, y su Ec. (41.2b) es
+  $10 \log_{10} Q + 20 \log_{10} p_t - 45$ para Q en cfm y $p_t$ en pulgadas
+  de columna de agua. Cada una de las noventa y seis casillas de las doce filas
+  de Long está 45 dB por debajo de la suya en Harris (las filas radiales son
+  sus rodetes de más de 1 m). El cambio de referencia vale 45.3 dB con 20 log de la presión y
+  39.3 dB con 10. El ventilador resuelto en la Tabla 42.10 de Harris
+  (12 m³/s, 622 Pa, álabes curvados hacia delante, 6 dB fuera de su
+  rendimiento máximo) suma 111/111/101/96/94/89/84 dB de 63 Hz a 4 kHz: las
+  constantes de Long dan esa fila con 20 log y otra 4 dB más baja con 10. La
+  fila c de esa tabla, el término de presión, escribe 20 log a la izquierda del
+  signo igual y 10 log a la derecha; el 10 es un desliz, porque los -4 dB
+  impresos en todas las bandas son el valor con 20 log y con 10 serían -2 dB. La
+  UFC 3-450-01 (2022), Ecuación B-5, también imprime 20 log. La presión es la
+  estática en Long y en la UFC y la total en Harris. Verificado en la página
+  505 del PDF (p. 504 impresa) de Long, Architectural Acoustics 2e (2014), y
+  en las páginas 968, 983 y 1019 del PDF (pp. 41.6, 41.21 y 42.29 impresas)
+  de Harris (1995).
+- **Comportamiento de la biblioteca:** `fan_sound_power` en
+  [`hvac.py`](../src/phonometry/noise_control/hvac.py) toma 20 log de la
+  presión estática, fijado por
+  `test_fan_sound_power_reproduces_the_worked_fan_of_harris` y
+  `test_fan_sound_power_follows_the_fan_speed_law`
+  ([`tests/noise_control/test_hvac_long.py`](../tests/noise_control/test_hvac_long.py)).
+- **Estado:** sin notificar (libro, no una norma).
+
 ## Long, Architectural Acoustics 2e (2014), Ec. 13.28 (unidades de U_G)
 
 - **Ubicación:** capítulo 13, Ec. 13.28 (p. 521 impresa), el coeficiente de
@@ -12854,10 +12893,12 @@ concordancia con las fuentes publicadas:
   siguen de las tablas impresas a su lado: la fila del ventilador
   (90/86/82/79/77/75/71/61 dB) no es lo que da la Ec. 13.1 con las constantes
   de curvatura hacia delante de la Tabla 13.5 en ese punto de trabajo
-  (102/102/92/87/85/80/75/70 dB, y tampoco un desplazamiento de nivel de ello),
+  (102/102/92/87/85/80/75/70 dB para la aspiración y la descarga juntas, 3 dB menos
+  para una sola de las dos, y tampoco un desplazamiento de nivel de ello),
   y la fila del conducto flexible (14/14/16/15/17/22/16/13 dB) no es la
   entrada de la Tabla 14.4 para 12 in por 6 ft (3/5/10/15/17/16/9 dB). La
-  biblioteca implementa las ecuaciones y tablas impresas, y usa la hoja solo
+  biblioteca implementa las ecuaciones y tablas impresas, con 20 log en el
+  término de presión de la Ec. 13.1 (su entrada está más arriba), y usa la hoja solo
   para lo que fija de verdad: la aritmética de la cascada, con las filas de
   elementos introducidas tal como están publicadas en
   [`tests/noise_control/test_duct_path.py`](../tests/noise_control/test_duct_path.py),

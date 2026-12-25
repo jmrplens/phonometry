@@ -171,6 +171,36 @@ def _chk_fan_sound_power_reference_point() -> Outcome:
 
 @register(
     _NOISE_CONTROL,
+    "Harris (1995) Table 42.10 (worked fan of an HVAC system, total sound power)",
+    "12 m3/s at 622 Pa, forward curved, 6 dB off peak -> "
+    "111/111/101/96/94/89/84 dB, 63 Hz to 4 kHz",
+    basis=Basis.WORST_OF_CELLS,
+)
+def _chk_fan_sound_power_harris() -> Outcome:
+    # The row above sits at the reference pressure, where the pressure term is
+    # 0 dB whatever its coefficient. This duty is not, and Long prints that
+    # coefficient wrong (docs/ERRATA.md, "Eq. 13.1").
+    printed = np.array([111, 111, 101, 96, 94, 89, 84], dtype=float)
+    res = ph.noise_control.fan_sound_power(
+        12.0,
+        fan_static_pressure_pa=622.0,
+        fan_type="forward_curved",
+        relative_efficiency_percent=80.0,
+        frequencies=[63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0],
+    )
+    return numeric(
+        0.0,
+        float(np.max(np.abs(res.values - printed))),
+        0.5,
+        unit="dB",
+        expected_label="max abs(L_W - printed) <= 0.5 dB over the seven bands",
+        cells=printed.size,
+        printed=cell_print(printed),
+    )
+
+
+@register(
+    _NOISE_CONTROL,
     "Long 2e Eq. 14.12 with Table 14.2 (Reynolds lined rectangular duct)",
     "18 x 12 in duct, 6 ft, 1 in lining at 1 kHz -> 1.77 (10/3)^0.695 6 dB",
     basis=Basis.CLOSED_FORM,

@@ -1,6 +1,6 @@
 ---
 title: "Erratas de Long (2014)"
-description: "Erratas de Long (2014): 4 defectos del texto impreso, con la evidencia y lo que hace phonometry con cada uno."
+description: "Erratas de Long (2014): 5 defectos del texto impreso, con la evidencia y lo que hace phonometry con cada uno."
 searchTitle: ""
 corrects:
   - "doi-10-1016-c2012-0-03257-5"
@@ -8,7 +8,7 @@ corrects:
 
 <!-- Generated from docs/ERRATA.es.md by scripts/generate_site_reports.py (`make site-reports`). Edit the source document, never this page. -->
 
-Estas son las 4 entradas del [registro de erratas](/es/reference/errata/) sobre Long (2014), en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
+Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre Long (2014), en el orden en que las recoge el registro. La introducción del registro explica cómo se comprueba cada afirmación contra la página impresa y qué significa el estado de una entrada. La redacción autoritativa es la inglesa; las citas textuales, las matemáticas y los valores impresos se reproducen sin traducir.
 
 <span id="long-architectural-acoustics-2e-2014-ec-18-24-signo-de-la-directividad-del-microfono"></span>
 
@@ -135,6 +135,47 @@ Estas son las 4 entradas del [registro de erratas](/es/reference/errata/) sobre 
   [`hvac.py`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/noise_control/hvac.py) lleva la columna
   redonda de seis filas con 3 dB en la banda que falta, fijada por
   `test_elbow_tables_by_frequency_width_product`
+  ([`tests/noise_control/test_hvac_long.py`](https://github.com/jmrplens/phonometry/blob/main/tests/noise_control/test_hvac_long.py)).
+- **Estado:** sin notificar (libro, no una norma).
+
+<span id="long-architectural-acoustics-2e-2014-ec-13-1-coeficiente-del-termino-de-presion-del-ventilador"></span>
+
+## Long, Architectural Acoustics 2e (2014), Ec. 13.1 (coeficiente del término de presión del ventilador)
+
+- **Ubicación:** capítulo 13, Ec. 13.1 (p. 504 impresa), la ley de escalado
+  de ventiladores atribuida a Graham (1975) según ASHRAE (1987).
+- **El impreso:**
+  $L_W = K_F + 10 \log Q_F/Q_{REF} + 10 \log P_F/P_{REF} + C_{EFF} + C_{BFI}$,
+  con $Q_{REF}$ = 1 cfm y $P_{REF}$ = 1 in de columna de agua, sobre las
+  constantes $K_F$ de la Tabla 13.5 de la misma página.
+- **El problema:** el término de presión es $20 \log P_F/P_{REF}$. Con 10, la
+  ley da 9 dB a un mismo ventilador al doble de velocidad, cuando la ley
+  acústica de los ventiladores da $50 \log 2$ = 15 dB, y no casa con las
+  constantes impresas debajo.
+- **Evidencia:** Harris (ed.), *Manual de medidas acústicas y control del
+  ruido* 3e (1995), imprime las mismas constantes con otra referencia. Su
+  Tabla 41.1 es para 1 m³/s y 1 kPa, y su Ec. (41.2b) es
+  $10 \log_{10} Q + 20 \log_{10} p_t - 45$ para Q en cfm y $p_t$ en pulgadas
+  de columna de agua. Cada una de las noventa y seis casillas de las doce filas
+  de Long está 45 dB por debajo de la suya en Harris (las filas radiales son
+  sus rodetes de más de 1 m). El cambio de referencia vale 45.3 dB con 20 log de la presión y
+  39.3 dB con 10. El ventilador resuelto en la Tabla 42.10 de Harris
+  (12 m³/s, 622 Pa, álabes curvados hacia delante, 6 dB fuera de su
+  rendimiento máximo) suma 111/111/101/96/94/89/84 dB de 63 Hz a 4 kHz: las
+  constantes de Long dan esa fila con 20 log y otra 4 dB más baja con 10. La
+  fila c de esa tabla, el término de presión, escribe 20 log a la izquierda del
+  signo igual y 10 log a la derecha; el 10 es un desliz, porque los -4 dB
+  impresos en todas las bandas son el valor con 20 log y con 10 serían -2 dB. La
+  UFC 3-450-01 (2022), Ecuación B-5, también imprime 20 log. La presión es la
+  estática en Long y en la UFC y la total en Harris. Verificado en la página
+  505 del PDF (p. 504 impresa) de Long, Architectural Acoustics 2e (2014), y
+  en las páginas 968, 983 y 1019 del PDF (pp. 41.6, 41.21 y 42.29 impresas)
+  de Harris (1995).
+- **Comportamiento de la biblioteca:** `fan_sound_power` en
+  [`hvac.py`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/noise_control/hvac.py) toma 20 log de la
+  presión estática, fijado por
+  `test_fan_sound_power_reproduces_the_worked_fan_of_harris` y
+  `test_fan_sound_power_follows_the_fan_speed_law`
   ([`tests/noise_control/test_hvac_long.py`](https://github.com/jmrplens/phonometry/blob/main/tests/noise_control/test_hvac_long.py)).
 - **Estado:** sin notificar (libro, no una norma).
 

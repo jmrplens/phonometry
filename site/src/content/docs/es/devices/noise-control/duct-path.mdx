@@ -162,8 +162,8 @@ impulsión pasa por debajo de él.
 
 El ventilador es el único elemento cuyo espectro puede construirse solo a
 partir del punto de funcionamiento. `fan_sound_power` implementa la ley de
-escalado de ASHRAE de la Ec. 13.1 de Long, con el término de presión en los 20 log de las
-leyes de los ventiladores (Ecuación B-5 de UFC 3-450-01),
+escalado de ASHRAE de la Ec. 13.1 de Long, con 20 log en el término de presión,
+donde el libro [imprime 10 log](/es/reference/errata/long/),
 
 $$
 L_W = K_\mathrm{F} + 10\log_{10}\frac{Q_\mathrm{F}}{Q_\text{REF}}
@@ -238,7 +238,12 @@ plantándose junto a la máquina con un sonómetro: eso mide en cambio la potenc
 radiada por la carcasa de `fan_casing_attenuation`, que es la otra fila de la
 misma fuente. El ventilador radia la misma potencia por la aspiración que por la
 descarga, y por eso los trayectos de impulsión y de retorno de una hoja real
-parten de la *misma* fila.
+parten de la *misma* fila. La Ec. 13.1 da las dos juntas (la Tabla 13.5 es de
+potencia acústica total), así que réstale 3 dB para empezar cualquiera de los
+dos trayectos. Harris (1995) fija además un mínimo que Long no imprime: toma como
+125 Pa cualquier presión total inferior. `fan_sound_power` no aplica ningún
+mínimo, así que por debajo de él el nivel sale más bajo que el suyo, 8 dB a
+50 Pa.
 
 `fan_efficiency_correction` es una función escalonada, y brutal: un
 ventilador que trabaja al 90 por ciento de su rendimiento estático máximo no
@@ -922,15 +927,18 @@ con las tablas impresas junto a ella, y ser honesto con eso es más útil que
 disimularlo. La *aritmética* de la hoja se reproduce exactamente, como
 muestra la sección 6. Varias de sus **filas de elemento**, en cambio, no se
 deducen de los datos impresos del propio libro, y las funciones de esta
-biblioteca implementan las ecuaciones y tablas impresas. Verificado banda a
+biblioteca implementan las
+ecuaciones y tablas impresas, la Ec. 13.1 con 20 log en su término de presión
+(sección 2). Verificado banda a
 banda:
 
 - **La fila del ventilador no sale de la Ec. 13.1.** La hoja imprime
-  90/86/82/79/77/75/71/61 dB. La Ec. 13.1 con las constantes de la Tabla 13.5
-  para álabes curvados hacia delante a 5000 cfm y 2 in c.a. da
-  102/102/92/87/85/80/75/70 dB, y el espectro impreso no es un desplazamiento
-  en nivel del tabulado, así que procede de otros datos (de un fabricante, lo
-  más probable).
+  90/86/82/79/77/75/71/61 dB. La Ec. 13.1, con ese 20 log y las constantes de
+  la Tabla 13.5 para álabes curvados hacia delante a 5000 cfm y 2 in c.a., da
+  102/102/92/87/85/80/75/70 dB para la aspiración y la descarga juntas. Una
+  sola de las dos queda 3 dB por debajo, todavía hasta 13 dB por encima de la
+  hoja. El espectro impreso no es un desplazamiento en nivel del tabulado, así
+  que procede de otros datos (de un fabricante, lo más probable).
 - **La fila del conducto flexible no es la Tabla 14.4.** La hoja imprime
   14/14/16/15/17/22/16/13 dB para 12 in por 6 ft;
   `flexible_duct_insertion_loss` lee 3/5/10/15/17/16/9 dB de la tabla para
@@ -958,7 +966,7 @@ banda:
   diferencia no cambia el veredicto aquí, pero conviene saber qué NC se está
   citando.
 
-<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/duct_sheet_verification.svg" alt="Seis paneles por bandas de octava que comparan las filas impresas de la Tabla 14.9 de Long, dibujadas como marcadores rellenos, con los valores calculados por la biblioteca, dibujados como línea, con la diferencia sombreada entre ambos. El panel del ventilador discrepa hasta en 16 dB y el espectro impreso no es un desplazamiento en nivel del calculado; el panel del conducto flexible discrepa hasta en 11 dB, con la fila impresa mucho más alta en baja frecuencia; los dos conductos revestidos coinciden dentro de 2 dB; el difusor de impulsión coincide dentro de 1 dB en todas las bandas que llevan nivel; y la curva NC 30 difiere 1 dB solo en la banda de 1 kHz" width="92%" />
+<ThemeImage src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/duct_sheet_verification.svg" alt="Seis paneles por bandas de octava que comparan las filas impresas de la Tabla 14.9 de Long, dibujadas como marcadores rellenos, con los valores calculados por la biblioteca, dibujados como línea, con la diferencia sombreada entre ambos. El panel del ventilador, calculado para la aspiración y la descarga juntas, discrepa hasta en 16 dB, o en 13 dB para una sola de las dos, y el espectro impreso no es un desplazamiento en nivel del calculado; el panel del conducto flexible discrepa hasta en 11 dB, con la fila impresa mucho más alta en baja frecuencia; los dos conductos revestidos coinciden dentro de 2 dB; el difusor de impulsión coincide dentro de 1 dB en todas las bandas que llevan nivel; y la curva NC 30 difiere 1 dB solo en la banda de 1 kHz" width="92%" />
 
 *Dónde la hoja es un cálculo y dónde es una hoja de características, de un
 vistazo. El tramo revestido de 18 x 12 in y, hasta 1 kHz, el difusor caen dentro

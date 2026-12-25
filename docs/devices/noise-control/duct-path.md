@@ -109,8 +109,8 @@ section 6, where the supply path runs past it.
 
 The fan is the one element whose spectrum you can build from the operating
 point alone. `fan_sound_power` implements the ASHRAE scaling law of Long
-Eq. 13.1, with the pressure term at the 20 log of the fan laws (UFC 3-450-01
-Equation B-5),
+Eq. 13.1, with 20 log in the pressure term, where the book
+[prints 10 log](https://phonometry.dev/reference/errata/long/),
 
 $$
 L_W = K_\mathrm{F} + 10\log_{10}\frac{Q_\mathrm{F}}{Q_\text{REF}}
@@ -179,7 +179,11 @@ obtained by standing beside the machine with a sound level meter: that measures
 the casing-radiated power of `fan_casing_attenuation` instead, which is the
 other row of the same source. The fan radiates the same power from its intake
 and from its discharge, which is why the supply and return paths of a real sheet
-start from the *same* row.
+start from the *same* row. Eq. 13.1 gives the two together (Table 13.5 is for the
+total sound power), so subtract 3 dB from it to start either path. Harris (1995)
+also sets a floor that Long does not print: he takes a total pressure under
+125 Pa as 125 Pa. `fan_sound_power` applies no floor, so below it the level comes
+out under his, by 8 dB at 50 Pa.
 
 `fan_efficiency_correction` is a step function, and a brutal one: a fan
 running at 90 per cent of its peak static efficiency adds nothing, one at
@@ -831,14 +835,17 @@ hand from the tables printed alongside it, and being honest about that is
 more useful than pretending otherwise. The *arithmetic* of the sheet is
 reproduced exactly, as section 6 shows. Several of its **element rows**,
 however, do not follow from the book's own printed data, and the functions
-in this library implement the printed equations and tables. Verified band
+in this library implement the printed equations and
+tables, Eq. 13.1 with 20 log in its pressure term (section 2). Verified band
 by band:
 
 - **The fan row does not come from Eq. 13.1.** The sheet prints
-  90/86/82/79/77/75/71/61 dB. Eq. 13.1 with the Table 13.5 forward-curved
-  constants at 5000 cfm and 2 in w.g. gives 102/102/92/87/85/80/75/70 dB, and
-  the printed spectrum is not a level shift of the tabulated one, so it
-  comes from other data (a manufacturer's, most likely).
+  90/86/82/79/77/75/71/61 dB. Eq. 13.1, with that 20 log and the Table 13.5
+  forward-curved constants at 5000 cfm and 2 in w.g., gives
+  102/102/92/87/85/80/75/70 dB for intake and discharge together. One of the
+  two alone is 3 dB lower, still up to 13 dB above the sheet. The printed
+  spectrum is not a level shift of the tabulated one, so it comes from other
+  data (a manufacturer's, most likely).
 - **The flexible-duct row is not Table 14.4.** The sheet prints
   14/14/16/15/17/22/16/13 dB for 12 in by 6 ft;
   `flexible_duct_insertion_loss` reads 3/5/10/15/17/16/9 dB out of the
@@ -865,7 +872,7 @@ by band:
   change the verdict here, but it is worth knowing which NC you are
   quoting.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/duct_sheet_verification_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/duct_sheet_verification.svg" alt="Six octave-band panels comparing Long's printed Table 14.9 rows, drawn as filled markers, with the library's computed values drawn as a line, the difference shaded between them. The fan panel disagrees by up to 16 dB and the printed spectrum is not a level shift of the computed one; the flexible-duct panel disagrees by up to 11 dB with the printed row much higher at low frequency; the two lined ducts agree within 2 dB; the supply diffuser agrees within 1 dB in every band that carries level; and the NC 30 curve differs by 1 dB in the 1 kHz band alone" width="92%"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/duct_sheet_verification_dark.svg"><img src="https://raw.githubusercontent.com/jmrplens/phonometry/main/.github/images/duct_sheet_verification.svg" alt="Six octave-band panels comparing Long's printed Table 14.9 rows, drawn as filled markers, with the library's computed values drawn as a line, the difference shaded between them. The fan panel, computed for intake and discharge together, disagrees by up to 16 dB, or 13 dB for one of the two alone, and the printed spectrum is not a level shift of the computed one; the flexible-duct panel disagrees by up to 11 dB with the printed row much higher at low frequency; the two lined ducts agree within 2 dB; the supply diffuser agrees within 1 dB in every band that carries level; and the NC 30 curve differs by 1 dB in the 1 kHz band alone" width="92%"></picture>
 
 *Where the sheet is a calculation and where it is a datasheet, seen at a glance.
 The 18 x 12 in lined run and, up to 1 kHz, the diffuser sit inside the sheet's

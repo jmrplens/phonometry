@@ -51,7 +51,8 @@ end-to-end fan-to-room calculation.
    Long's worked duct-borne sheet (Table 14.9) was produced by a commercial
    computer program, not by hand from the tables printed alongside it, and
    several of its element rows do **not** follow from the book's own data.
-   The functions here implement the *printed* equations and tables, so they
+   The functions here implement the *printed* equations and tables (Eq. 13.1
+   with its pressure term put right, see :func:`fan_sound_power`), so they
    reproduce some rows of that sheet and not others. Verified band by band:
 
    * ``split_loss`` reproduces the 25 per cent split row (-6 dB) exactly, and
@@ -63,7 +64,8 @@ end-to-end fan-to-room calculation.
      other bands of that one;
    * the fan row (90/86/82/79/77/75/71/61 dB) is **not** reproducible from
      Eq. 13.1 with the Table 13.5 forward-curved constants, which give
-     102/102/92/87/85/80/75/70 dB at the same duty; the printed spectrum is not
+     102/102/92/87/85/80/75/70 dB at the same duty for intake and discharge
+     together, 3 dB less for one of the two; the printed spectrum is not
      a level shift of the tabulated one, so it comes from other data;
    * the flexible-duct row (14/14/16/15/17/22/16/13 dB) is **not** the
      Table 14.4 entry for 12 in by 6 ft (3/5/10/15/17/16/9 dB);
@@ -1555,6 +1557,10 @@ def fan_sound_power(
     the arguments its own standard is written on, so neither can be handed the
     other's: the ASHRAE law scales the **static** pressure, VDI 2081 the
     **total** pressure rise, and confusing them is worth 20 log of the ratio.
+    They do not return the level of the same power either: the ASHRAE one is
+    the total of intake and discharge and the VDI 2081 one, ``L_W4``, is the
+    discharge duct alone. Subtract 3 dB from the first before comparing the
+    two or starting a path from it.
 
     The ASHRAE (1987) scaling law, originally due to Beranek and published by
     Graham (1975):
@@ -1573,9 +1579,23 @@ def fan_sound_power(
     :math:`P_\mathrm{REF} = 249` Pa, so the two logarithmic terms take the same
     values as the foot-pound form in cfm and inches of water gauge.
 
-    The law assumes ideal inlet and outlet flow conditions and gives the power
-    radiated into the duct; the fan radiates the same power from its intake and
-    from its discharge. Manufacturer data measured to AMCA 300 should be
+    Long prints the pressure term of Eq. 13.1 (p. 504) as 10 log, and it is
+    20 log: Harris (*Manual de medidas acústicas y control del ruido*, 3e, 1995)
+    prints the same constants on another reference in Table 41.1 (p. 41.6) and
+    20 log in Eq. (41.2) (p. 41.21). UFC 3-450-01 (2022), Equation B-5, prints
+    20 log too, over constants for one side of the fan (its Table B-13 adds
+    3 dB for the total). The errata register has the entry.
+
+    The heading of Harris's Table 41.1 also sets a floor that Long does not
+    print: a total pressure under 125 Pa is taken as 125 Pa. This function
+    applies no floor, so for a fan that works below it (a propeller fan, say)
+    the level comes out under his, by 8 dB at 50 Pa.
+
+    The law assumes ideal inlet and outlet flow conditions and gives the
+    **total** power of the fan, intake and discharge together, as the title of
+    Table 13.5 says. Each of the two radiates half: subtract 3 dB for the power
+    into the supply duct or into the return duct alone (Harris, p. 41.21).
+    Manufacturer data measured to AMCA 300 should be
     preferred wherever it exists: this model is the early-design fallback, and
     ASHRAE's own current guidance (2019 *HVAC Applications Handbook*, Ch. 49)
     is that a fan's sound power "is best obtained from manufacturers' test data"
@@ -1593,7 +1613,10 @@ def fan_sound_power(
        \Delta L_{W,\mathrm{oct}} = -5 - 5 \left( \log_{10} St + c_3 \right)^{2},
        \qquad St = f \, 60 / (\pi n)
 
-    Equation (13) and Equation (15). The factor 20 on the pressure is the
+    Equation (13) and Equation (15). ``L_W4`` is the power radiated into the
+    discharge duct alone (Section 4.1); the intake duct takes about the same,
+    ``L_W3`` (Section 4.3.3), so a path starts from it as it is. The factor 20
+    on the pressure is the
     general :math:`5(\gamma - 1)` of Equation (11) with the Mach number
     exponent taken as 5, which Section 4.3.2 does for every ventilation fan.
     The Strouhal number carries no diameter: it cancels between the tip speed

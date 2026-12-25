@@ -185,7 +185,7 @@ sample from the metrology core:
 | IEC 61252:1993 | The personal sound exposure quantities, `sound_exposure()` and the normalized 8 h level `lex_8h()`; IEC 61252:2025 has since superseded this print, and the transcription still targets the 1993+A2 text | `tests/signals/test_levels.py` |
 
 The same discipline applies far beyond the metrology core: today the suite
-runs 2014 numerical conformance checks across 112 domains, against
+runs 2015 numerical conformance checks across 112 domains, against
 230 normative designations and 120 further published sources,
 covering psychoacoustics and speech intelligibility, room, building and
 materials acoustics, human and machine vibration, environmental, aircraft,
@@ -226,7 +226,7 @@ independent evidence and the reading the library implements. Where that reading
 changes a number the library reports, the entry names the check or test that
 pins it; where it does not, because the defect is a label, a cross-reference or
 a table the library never reads, the entry says so instead. There are
-381 of them now, across standards, guidance documents, textbooks
+382 of them now, across standards, guidance documents, textbooks
 and journal papers, each marked as reported to the issuing body or not. A defect listed there is never a defect of the
 method: in every case the intended reading could be established from the
 document itself or from physics.

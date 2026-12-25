@@ -24,7 +24,9 @@
  *    annotated-bibliography style.
  *
  * The DOI form is not one of them: `https://doi.org/<doi>` with nothing after
- * it, not even a period, is what APA 7 asks for.
+ * it, not even a period, is what APA 7 asks for. The Markdown copy prints it
+ * whole; the page links to it whole and shows it from `doi.org` on, as it does
+ * any address that is a link's only text (src/lib/shown-address.mjs).
  *
  * Plain JavaScript with JSDoc rather than TypeScript, so the copy can import it
  * in plain Node, outside the Astro build.

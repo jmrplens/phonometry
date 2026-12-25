@@ -22,6 +22,7 @@ import { isFallbackRoute } from './src/lib/fallback-routes.mjs';
 import { isOurMedia, mediaUrl, rewriteMediaUrls } from './src/lib/media.mjs';
 import { PAGEFIND_RANKING } from './src/lib/search-ranking.mjs';
 import { remarkBibliography } from './src/lib/remark-bibliography.mjs';
+import { rehypeShownAddress } from './src/lib/shown-address.mjs';
 import { rehypeWrappableMath } from './src/lib/wrappable-math.mjs';
 import { licenses, pythonFloor, softwareRequirements, version } from './src/data/repo-stats.mjs';
 import {
@@ -604,6 +605,9 @@ export default defineConfig({
         rehypeWrappableMath,
         rehypeLocalMedia,
         rehypeTableAlign,
+        // Also what the bibliography page prints; the References section of a
+        // page is a component and calls the same rule itself.
+        rehypeShownAddress,
       ],
     }),
   },

@@ -158,8 +158,9 @@ section 6, where the supply path runs past it.
 ## 2. The source: fan sound power
 
 The fan is the one element whose spectrum you can build from the operating
-point alone. `fan_sound_power` implements the ASHRAE scaling law printed as
-Long Eq. 13.1,
+point alone. `fan_sound_power` implements the ASHRAE scaling law of Long
+Eq. 13.1, with the pressure term at the 20 log of the fan laws (UFC 3-450-01
+Equation B-5),
 
 $$
 L_W = K_\mathrm{F} + 10\log_{10}\frac{Q_\mathrm{F}}{Q_\text{REF}}
@@ -199,10 +200,10 @@ and below 36 in), `"forward_curved"`, three radial rows by total pressure, three
 `"vaneaxial_hub_*"` rows by hub ratio, two `"tubeaxial_*"` rows by wheel
 diameter, and `"propeller"`. Ranked as a designer ranks them: the airfoil and
 backward-inclined centrifugals are the quiet, efficient choice for ducted air
-(86/86/88/80/76/69/65/63 dB for this duty), forward-curved wheels are cheap and
+(89/89/91/83/79/72/68/66 dB for this duty), forward-curved wheels are cheap and
 compact but much noisier at low frequency (102/102/92/…), and vaneaxial and
 propeller fans put their energy into the mid and high bands
-(propeller: 99/97/104/102/101/98/92/88 dB). The spectrum shape changes with the
+(propeller: 102/100/107/105/104/101/95/91 dB). The spectrum shape changes with the
 row, not only the level, so the choice decides which silencer will be needed.
 
 $1200$ in `blade_passing_frequency(1200.0, 24)` is the shaft speed in

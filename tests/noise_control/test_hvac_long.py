@@ -66,12 +66,15 @@ def test_fan_sound_power_duty_terms() -> None:
 
     ``10 lg 5000 + 20 lg 2 = 43.01 dB``, ``C_EFF = 6 dB``
     (Table 13.6, 75-85 per cent of peak) and ``C_BFI = 2 dB`` at 500 Hz, so
-    Eq. 13.1 gives 102/102/92/87/85/80/75/70 dB (to 0.01 dB).
+    the duty gives 102/102/92/87/85/80/75/70 dB (to 0.01 dB). The 20 lg of the
+    pressure is that of the fan laws and of UFC 3-450-01 Equation B-5, not read
+    on the printed page of Long Eq. 13.1.
 
     Long's Table 14.9 prints 90/86/82/79/77/75/71/61 dB for the same duty and
     fan type; that row does not come from this equation (see the warning in
-    :mod:`phonometry.noise_control.hvac`), and this test pins what the printed
-    equation actually gives.
+    :mod:`phonometry.noise_control.hvac`), and this test pins what the equation
+    gives. The pressure coefficient has its own check in
+    :func:`test_fan_sound_power_follows_the_fan_speed_law`.
     """
     res = hvac.fan_sound_power(5000.0 * _CFM, fan_static_pressure_pa=2.0 * _IN_WG)
     assert np.allclose(res.values, [102, 102, 92, 87, 85, 80, 75, 70], atol=0.02)

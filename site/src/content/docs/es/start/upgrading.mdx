@@ -3394,7 +3394,7 @@ $10 \lg (P / 249\ \mathrm{Pa})$. La
 | `noise_control.fan_sound_power(model="ashrae")` con una presión estática distinta de 249 Pa | 10 log de la presión: un mismo ventilador al doble de velocidad ganaba 9,0 dB | 20 log: gana 15,1 dB. Los niveles suben 3,0 dB a 500 Pa, 6,0 dB a 1 kPa y 9,0 dB a 2 kPa, y bajan 3,0 dB a 125 Pa. 5000 cfm a 2 in de columna de agua, álabes curvados hacia delante, da 102 dB a 63 Hz donde daba 99 dB |
 
 `model="vdi2081"` no se mueve. Vuelve a calcular cualquier cadena de conductos
-que parta de un nivel de este modelo.
+que parta de un nivel de `model="ashrae"`.
 
 ## Después de la 4.0: la ecuación parabólica de la atmósfera de la 4.2
 

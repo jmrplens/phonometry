@@ -162,7 +162,8 @@ impulsión pasa por debajo de él.
 
 El ventilador es el único elemento cuyo espectro puede construirse solo a
 partir del punto de funcionamiento. `fan_sound_power` implementa la ley de
-escalado de ASHRAE tal como la imprime Long en la Ec. 13.1,
+escalado de ASHRAE de la Ec. 13.1 de Long, con el término de presión en los 20 log de las
+leyes de los ventiladores (Ecuación B-5 de UFC 3-450-01),
 
 $$
 L_W = K_\mathrm{F} + 10\log_{10}\frac{Q_\mathrm{F}}{Q_\text{REF}}
@@ -203,11 +204,11 @@ radial por presión total, tres filas `"vaneaxial_hub_*"` por relación de cubo,
 dos filas `"tubeaxial_*"` por diámetro de rodete, y `"propeller"`. Ordenados
 como los ordena un proyectista: los centrífugos de perfil aerodinámico y de
 álabes inclinados hacia atrás son la opción silenciosa y eficiente para aire
-conducido (86/86/88/80/76/69/65/63 dB para este servicio), los de álabes
+conducido (89/89/91/83/79/72/68/66 dB para este servicio), los de álabes
 curvados hacia delante son baratos y compactos pero mucho más ruidosos en baja
 frecuencia (102/102/92/…), y los axiales con directrices y los helicoidales meten
 su energía en las bandas medias y altas (helicoidal:
-99/97/104/102/101/98/92/88 dB). Con la fila cambia la forma del espectro, no
+102/100/107/105/104/101/95/91 dB). Con la fila cambia la forma del espectro, no
 solo el nivel, así que la elección decide qué silenciador hará falta.
 
 El $1200$ de `blade_passing_frequency(1200.0, 24)` es la velocidad del eje en

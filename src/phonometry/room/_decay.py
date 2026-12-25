@@ -554,6 +554,14 @@ class Integration:
             floor_noise=held.noise_used,
         )
 
+    def of_one_decay(self, last_tenth: float, meeting: int | None) -> Self:
+        """The same integral, of a band read as one decay.
+
+        :param last_tenth: Its :attr:`last_tenth`.
+        :param meeting: Its :attr:`meeting`.
+        """
+        return replace(self, last_tenth=last_tenth, meeting=meeting)
+
     @property
     def seen(self) -> bool:
         """Whether the noise was taken off: the band meets or ends in it."""
@@ -4292,9 +4300,9 @@ def integrate(
     integration = _truncated_integration(band, line, cut, arrivals=kind == "arrivals")
     if kind != "decay":
         return integration
-    if line is None:
-        return replace(integration, last_tenth=last_tenth, meeting=_first_meeting(band))
-    return replace(integration, last_tenth=last_tenth)
+    return integration.of_one_decay(
+        last_tenth, _first_meeting(band) if line is None else None
+    )
 
 
 def _first_meeting(band: _Band) -> int | None:

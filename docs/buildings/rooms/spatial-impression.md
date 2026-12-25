@@ -109,6 +109,18 @@ fraction $J_\mathrm{LFC}$ reads between 0.14 and 0.15 in every octave from
 read 0.22 at 125 Hz and 0.19 at 250 Hz, which is 0.08 and 0.05 more against
 a just-noticeable difference of 0.05.
 
+**A band that holds little reads nothing.** Each cut of a window puts a step into
+every band, and where a band holds little beside the rest of the response, as
+above a source that plays no high frequencies, that step is most of what the
+filter delivers. $J_\mathrm{LF}$, $J_\mathrm{LFC}$ and $L_J$ are NaN in a band
+where the cuts of one of their windows deliver more than half of what the band
+holds of the response the window is cut from, and so is the interaural
+coefficient of [section 4](#4-two-ears-one-coefficient)
+where those of either ear do. An `AuditoriumWarning` names the band, the response
+and the cut. The
+[room acoustics guide](room-acoustics.md) shows how the share is
+measured and what it does not tell.
+
 ## 2. The modulus that a text layer deletes
 
 Equation (A.15) prints a modulus around $p_\mathrm{L}(t) \cdot p(t)$. It is easy to

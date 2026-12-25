@@ -77,7 +77,10 @@ the direct sound is found once on each broadband response, by the rule of
 A.3.4, and every band counts from it, so any propagation and system delay in
 the recording is removed on both sides and cancels. Each integral opens 1 ms
 before that start, in the background, and is taken on the response windowed
-before it is filtered, with the ring-down of the band filter inside it.
+before it is filtered, with the ring-down of the band filter inside it. In a
+band that holds so little beside the rest of the response that this cut delivers
+more than half of what it holds, $L_{pE}$ and $G$ are NaN and an
+`AuditoriumWarning` says so: that number would be of the cut and not of the room.
 
 The *upper* limit is the one to watch. A.2.1 asks the integral to reach at
 least the point where the decay curve has fallen 30 dB, and puts no limit on

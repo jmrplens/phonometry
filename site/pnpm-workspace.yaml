@@ -48,19 +48,19 @@ overrides:
   css-what: ^8.1.0
   # domutils below 4.1.0 runs in quadratic time over wide or deeply nested
   # documents and overflows the stack on deep ones (GHSA-42h4-gpjh-8xhf,
-  # GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp and three more). svgo 4.1 asks for
-  # ^3 through css-select 6, and pa11y-ci's cheerio 1.2 for ^3 directly and
-  # through htmlparser2 10, cheerio-select 2.1 and css-select 5, and the fix
-  # came out in 4.1.0 alone. 4 is an ES module with the same exports, which
-  # Node 24 loads from their CommonJS too. Goes with css-what above, once svgo
-  # and cheerio ask for css-select 7, which asks for ^4.
-  domutils: ^4.1.0
-  # Starlight 0.43.3 still asks for ^0.4.3 of Astro's other Markdown processor,
-  # and the @astrojs/mdx 8.2 it brings asks for ^0.5.0, which Astro 7.5 brings
-  # as well, so the tree held two copies and an unmet peer. 0.5.0 adds an
-  # experimental flag and two fixes, and no page here goes through it: the
+  # GHSA-5pwf-qwq7-cwxj, GHSA-pvqx-4ghw-x6gp and three more), and the fix came
+  # out in 4.1.0 alone. svgo 4.1 asks for ^3 through css-select 6 and hands it
+  # an adapter of its own, so 4 serves it. The path is named because 4 dropped
+  # isTag and the other node tests, which pa11y-ci's cheerio 1.2 selects with:
+  # that copy stays on 3, and reads one sitemap, only under `--sitemap`, which
+  # nothing here passes. Goes once svgo asks for css-select 7, which asks for ^4.
+  "css-select@6>domutils": ^4.1.0
+  # Starlight 0.43.4 still asks for ^0.4.3 of Astro's other Markdown processor,
+  # and Astro 7.5.3 asks for ^0.5.1, as the @astrojs/mdx 8.2 it brings asks for
+  # ^0.5.0, so the tree held two copies and an unmet peer. 0.5 adds an
+  # experimental flag and three fixes, and no page here goes through it: the
   # site's own processor is the remark one. Goes once Starlight asks for 0.5.
-  "@astrojs/markdown-satteri": ^0.5.0
+  "@astrojs/markdown-satteri": ^0.5.1
 
 # glob 7.2.3 has no entry above, on purpose. It comes only from pa11y-ci, whose
 # globby ~7.1.1 asks for ^7.1.2, and nothing on that path floats to 14.0.6, the

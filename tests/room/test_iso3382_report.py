@@ -262,9 +262,18 @@ def test_third_octave_report_renders(tmp_path: Path) -> None:
     "averages over the six one-third-octave bands from 400 Hz to 1 250 Hz".
     A one-third-octave analysis takes the second, and the boxed descriptor
     must say so instead of wearing the octave "500-1000 Hz" label.
+
+    The synthetic response plays one carrier per octave, so the bands between
+    them hold little but the cuts of the window, and the analysis withholds
+    what rests on those.
     """
     pytest.importorskip("matplotlib")
-    res = room.room_parameters(_synthetic_ir(), _FS, limits=(100.0, 5000.0), fraction=3)
+    ir = _synthetic_ir()
+    with pytest.warns(
+        room.RoomAcousticsWarning,
+        match=r"The 100 Hz band holds too little beside the rest of the response",
+    ):
+        res = room.room_parameters(ir, _FS, limits=(100.0, 5000.0), fraction=3)
     out = tmp_path / "thirds.pdf"
     res.report(str(out), metadata=_full_metadata())
     assert_one_page(str(out))
@@ -431,13 +440,20 @@ def test_octave_report_many_bands_renders(tmp_path: Path) -> None:
 
     The carriers of the synthetic response start at 125 Hz, so what the 16 Hz
     octave holds decays faster than its 11 Hz of bandwidth resolve; the
-    analysis says so, and the fiche marks the value.
+    analysis says so, and the fiche marks the value. They end at 4 kHz, so what
+    the octaves over it hold is mostly the cuts of the window.
     """
     pytest.importorskip("matplotlib")
     ir = _synthetic_ir()
-    with pytest.warns(
-        room.RoomAcousticsWarning,
-        match=r"T20 in the 16 Hz band is 0\.20 s, so B T = 2\.2: not above the 4",
+    with (
+        pytest.warns(
+            room.RoomAcousticsWarning,
+            match=r"The 8k Hz band holds too little beside the rest of the response",
+        ),
+        pytest.warns(
+            room.RoomAcousticsWarning,
+            match=r"T20 in the 16 Hz band is 0\.20 s, so B T = 2\.2: not above the 4",
+        ),
     ):
         res = room.room_parameters(ir, _FS, limits=(16.0, 16000.0), fraction=1)
     assert res.frequencies is not None

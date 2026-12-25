@@ -581,40 +581,63 @@ def _analysed(
     return None if response.ends_in_arrivals else _band_decay(response, fs, bank, index)
 
 
-def _band_cuts(
+def _cuts_of(
     response: _Response,
-    bank: BandBank | None,
-    index: int,
-    analysis: _decay.BandDecay | None,
+    kernel: NDArray[np.float64] | None,
+    increments: NDArray[np.float64],
 ) -> WindowCuts | None:
     """What the cuts of the windows of a response deliver into one of its bands.
+
+    :param response: The record.
+    :param kernel: The kernel of the band, or ``None`` for the broadband
+        response.
+    :param increments: The increments of the early curve of the band
+        (:func:`phonometry.room._decay.early_increments`), up to where it is
+        read to end.
+    :return: The cuts; ``None`` for the broadband response, which no filter
+        spreads a cut in.
+    """
+    if kernel is None:
+        return None
+    x, start = response.centred[: response.live.size], response.onset.start
+    centre = _decay.centre_increments(x, kernel, start)[: increments.size]
+    return _decay.band_cuts(x, kernel, start, (increments, centre))
+
+
+def _band_cuts(
+    responses: Sequence[_Response],
+    bank: BandBank | None,
+    index: int,
+    analyses: Sequence[_decay.BandDecay | None],
+) -> list[WindowCuts | None]:
+    """The cuts of one band of each response, for windows that close.
 
     On the record as the band is read of it: up to where it is read to end, and
     cut before a later sound it is shown to hold, as
     :func:`phonometry.room.room_parameters` reads it.
 
-    :param response: The record.
+    :param responses: The records measured together, in the same bands.
     :param bank: The bands of the analysis, or ``None`` for the broadband
         response.
     :param index: Which band.
-    :param analysis: The analysis of the band (:func:`_analysed`).
-    :return: The cuts; ``None`` for the broadband response, which no filter
-        spreads a cut in.
+    :param analyses: The analysis of the band in each (:func:`_analysed`).
+    :return: The cuts of each (:func:`_cuts_of`).
     """
     if bank is None:
-        return None
-    x, start = response.centred[: response.live.size], response.onset.start
-    ends = response.stop(bank, index)
-    if analysis is not None and analysis.later is not None:
-        x, ends = x[: analysis.later.cut], None
-    elif analysis is not None and analysis.ends is not None:
-        ends = analysis.ends
+        return [None] * len(responses)
     kernel = _decay.band_kernel(bank, index)
-    increments = (
-        _decay.early_increments(x, kernel)[:ends],
-        _decay.centre_increments(x, kernel, start)[:ends],
-    )
-    return _decay.band_cuts(x, kernel, start, increments)
+    cuts = []
+    for given, analysis in zip(responses, analyses, strict=True):
+        response, ends = given, given.stop(bank, index)
+        if analysis is not None and analysis.later is not None:
+            later = analysis.later
+            response, ends = given.cut_at(later.cut, later.verdict), None
+        elif analysis is not None and analysis.ends is not None:
+            ends = analysis.ends
+        x = response.centred[: response.live.size]
+        increments = _decay.early_increments(x, kernel)[:ends]
+        cuts.append(_cuts_of(response, kernel, increments))
+    return cuts
 
 
 class _CutWindow(NamedTuple):
@@ -751,7 +774,7 @@ class _OpenIntegral:
     :ivar later: The later sound left out of a band shown to hold it, with
         what shows it; ``None`` for every other band.
     :ivar cuts: What the cuts of the windows of the record deliver into the band
-        (:func:`_band_cuts`), on the record it was read of; ``None`` for the
+        (:func:`_cuts_of`), on the record it was read of; ``None`` for the
         broadband response.
     """
 
@@ -1057,7 +1080,7 @@ def _open_integral(
     if integral.left_out is not None:
         # Read of the record cut before its later sound, with the cuts of that.
         return integral
-    return replace(integral, cuts=_band_cuts(response, bank, index, analysis))
+    return replace(integral, cuts=_cuts_of(response, kernel, increments))
 
 
 def _closed_integral(
@@ -2551,7 +2574,7 @@ def _fraction_of_band(
 
 def _lateral_cuts(
     responses: tuple[_Response, _Response],
-    cuts: tuple[WindowCuts | None, WindowCuts | None],
+    cuts: Sequence[WindowCuts | None],
     fs: float,
     weighting: LateralWeighting,
 ) -> list[_CutWindow]:
@@ -2863,10 +2886,7 @@ def early_lateral_energy_fraction(
                 _analysed(omni, fs, bank, index),
                 _analysed(lateral, fs, bank, index),
             )
-            cuts = (
-                _band_cuts(omni, bank, index, read[0]),
-                _band_cuts(lateral, bank, index, read[1]),
-            )
+            cuts = _band_cuts((omni, lateral), bank, index, read)
             bounds = _lateral_cuts((omni, lateral), cuts, fs, weighting)
             if _withheld(cut, index, {"the early lateral energy fraction": bounds}):
                 fractions[index] = math.nan
@@ -3633,11 +3653,10 @@ def _ear_windows(
     :param window: The window, in seconds from the direct sound.
     """
     limits = [limit for limit in window if limit is not None]
+    cuts = _band_cuts(ears, bank, index, analyses)
     return [
-        _CutWindow.between(
-            ear, name, _band_cuts(ear, bank, index, analysis), fs, *limits
-        )
-        for ear, name, analysis in zip(ears, ("left", "right"), analyses, strict=True)
+        _CutWindow.between(ear, name, of_ear, fs, *limits)
+        for ear, name, of_ear in zip(ears, ("left", "right"), cuts, strict=True)
     ]
 
 
@@ -3976,9 +3995,8 @@ def stage_support(
                 if _unrecorded((response,), bank, index, response.sample(seconds, fs)):
                     support[index] = math.nan
                     unread[seconds].append(index)
-            bounds = _support_cuts(
-                response, _band_cuts(response, bank, index, analysis), fs
-            )
+            (cuts,) = _band_cuts((response,), bank, index, (analysis,))
+            bounds = _support_cuts(response, cuts, fs)
             for reading in _withheld(cut, index, bounds):
                 supports[reading][index] = math.nan
 

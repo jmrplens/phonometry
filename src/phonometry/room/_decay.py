@@ -1250,7 +1250,10 @@ def band_cuts(
         (:func:`early_increments`) and those of its centre time from ``start``
         (:func:`centre_increments`), both up to where it is read to end.
     """
-    before = float(np.sum(early_increments(x[:start], kernel))) if start else 0.0
+    # No lag of the kernel past the samples before the start reaches any of them.
+    before = (
+        float(np.sum(early_increments(x[:start], kernel[:start]))) if start else 0.0
+    )
     return window_cuts(*increments, start, before)
 
 

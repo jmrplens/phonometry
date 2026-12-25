@@ -18,11 +18,12 @@ from 100 Hz to 5 kHz, where the authors' own T20 and T30 agree within 10 %:
 library's. No clause gives it, so the module holds a floor, not every cell:
 the number of cells within one JND (5 %, ISO 3382-2:2008, 4.3.4) may not fall
 and the number the library leaves NaN may not rise, both at what the library
-measures on 9c2bfa016:
+measures:
 
 - T20: 132 of 145 within one JND, 2 NaN;
-- T30: 117 of 145 within one JND, 26 NaN (the shortest records hold too little
-  decay for 35 dB).
+- T30: 116 of 145 within one JND, 27 NaN (the shortest records hold too little
+  decay for 35 dB, and one band meets a background less than 45 dB under the
+  start of its curve, :func:`test_the_upper_bands_of_a_lecture_room_meet_a_background_that_falls`).
 """
 
 from __future__ import annotations
@@ -30,6 +31,7 @@ from __future__ import annotations
 import functools
 import json
 import math
+import warnings
 
 import numpy as np
 import pytest
@@ -50,10 +52,10 @@ _RECORDS = sorted(name for name in _EXPECTED if name.startswith("Single_"))
 _AGREEMENT = 0.10
 
 #: The floor of cells within one JND and the ceiling of NaN cells, per
-#: quantity, measured on 9c2bfa016 (module docstring).
+#: quantity (module docstring).
 _CELLS = 145
-_FLOOR = {"t20": 132, "t30": 117}
-_CEILING_NAN = {"t20": 2, "t30": 26}
+_FLOOR = {"t20": 132, "t30": 116}
+_CEILING_NAN = {"t20": 2, "t30": 27}
 
 
 @functools.cache
@@ -103,39 +105,53 @@ def test_the_cells_within_one_jnd_do_not_fall(quantity: str) -> None:
 _LECTURE_ROOM_6300 = {"t30": 0.9526953892, "t20": 0.7665926656, "t60_ahm": 0.7170423955}
 
 
-@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
-def test_the_6300_hz_band_of_a_lecture_room_sounds_again(decay_filtering: str) -> None:
-    """A loss the rule for a band that sounds again declares, above the oracle's range.
+#: Those of the same record in the 5 kHz third octave.
+_LECTURE_ROOM_5000 = {"t30": 1.125120972, "t20": 1.062359086}
 
-    In the 6.3 kHz third octave of ``Single_403a_1_RIR``, a record of 1.04 s,
-    the band falls lowest 0.67 s after the direct sound and rises 13.5 dB
-    over that level, for little more than a window, before it meets its
-    background: ISO 3382-1:2009, 5.3.3 has no point there where the decay
-    meets the noise, and no decay time is read within 10 dB of what the band
-    holds from there on, 37.6 dB under its whole energy. Its T30 is NaN
-    with the warning, where the analysis before that rule read 0.956 s
-    (0.955 s forward), flagged valid: 0.3 % over the authors' T30 ISO of
-    0.953 s, a value lost that agreed with theirs. Their own per-band ISO columns hold
-    outliers (module docstring), and their T20 ISO (0.767 s) and T60 AHM
-    (0.717 s) of the band lie 16 % to 25 % under it, so that agreement
-    proves nothing either way. The T20 stays, 0.763 s, flagged valid,
-    within one JND of theirs.
+
+@pytest.mark.parametrize(
+    ("decay_filtering", "t20", "t30"),
+    [("time_reversed", (1.046, 0.733), 0.743), ("forward", (1.044, 0.732), 0.743)],
+)
+def test_the_upper_bands_of_a_lecture_room_meet_a_background_that_falls(
+    decay_filtering: str, t20: tuple[float, float], t30: float
+) -> None:
+    """A value lost that agreed with the authors', and one read again.
+
+    The background of ``Single_403a_1_RIR``, a record of 1.04 s, falls 0.92 s
+    after its direct sound in the 5 kHz third octave and 0.89 s after it in the
+    6.3 kHz one, and each band is read to there (ISO 3382-1:2009, 5.3.3).
+
+    - At 5 kHz the decay curve then starts 44.5 dB over the background the
+      decay met, half a decibel under the 45 dB of 5.3.2, and T30 is not read.
+      On the noise of the last tenth it read 1.124 s, flagged valid, for the
+      authors' 1.125 s. T20 stays, valid, 1.6 % under theirs.
+    - At 6.3 kHz the sound 0.67 s after the direct one that rises 13.5 dB over
+      the noise of the last tenth lies under the background the decay met: the
+      band no longer sounds again before it, and its T30, that of a curve that
+      starts 46.2 dB over that background, is valid. The authors' per-band ISO
+      columns hold outliers (module docstring), and there their T30 ISO
+      (0.953 s) lies 24 % over their T20 ISO (0.767 s) and 33 % over their
+      T60 AHM (0.717 s): the T20 lies within one JND of theirs, and the T30
+      within one of their T60 AHM.
     """
     ir, fs = rir_records.read("ace/Single_403a_1_RIR.wav")
-    with pytest.warns(
-        room.RoomAcousticsWarning, match="6.3k Hz band sounds again"
-    ) as caught:
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", room.RoomAcousticsWarning)
         result = room.room_parameters(
             ir, fs, (5000.0, 8000.0), 3, decay_filtering=decay_filtering
         )
-    said = [str(warning.message) for warning in caught]
-    assert any("falls lowest 0.66" in text for text in said), said
-    assert any("37.6 dB under its whole energy" in text for text in said), said
-    assert math.isnan(result.t30[1])
-    assert not bool(result.t30_valid[1])
-    assert bool(result.t20_valid[1])
-    np.testing.assert_allclose(result.t20[1], 0.763, atol=0.002)
-    assert abs(rir_records.jnds("t20", result.t20[1], _LECTURE_ROOM_6300["t20"])) <= 1.0
+    np.testing.assert_allclose(result.t20[:2], t20, atol=0.002)
+    assert np.all(result.t20_valid[:2])
+    assert math.isnan(result.t30[0])
+    assert result.decay_range is not None
+    np.testing.assert_allclose(result.decay_range[:2], [44.5, 46.2], atol=0.1)
+    np.testing.assert_allclose(result.t30[1], t30, atol=0.002)
+    assert bool(result.t30_valid[1])
+    for band, theirs in enumerate((_LECTURE_ROOM_5000, _LECTURE_ROOM_6300)):
+        assert abs(rir_records.jnds("t20", result.t20[band], theirs["t20"])) <= 1.0
+    ahm = _LECTURE_ROOM_6300["t60_ahm"]
+    assert abs(rir_records.jnds("t30", result.t30[1], ahm)) <= 1.0
 
 
 #: The authors' values of ``Single_502_1_RIR`` in the 2.5 kHz third octave,

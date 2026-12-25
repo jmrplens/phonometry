@@ -218,12 +218,22 @@ del ruido antes de que empiece la última décima parte. Un decaimiento de
 $T$ = 1 s y, desde 25 dB más abajo, de $T$ = 4 s da un T30 de 1,94 s en la
 octava de 1 kHz sin ruido; sobre un ruido estable 50 dB por debajo de su
 comienzo da 1,89 s, donde truncado en la primera pendiente daba 1,69 s,
-marcado como válido. Un fondo que se mantiene y luego baja de golpe, como
-cuando una máquina se para mientras se graba, cae de una vez donde una parte
-más lenta cae todo el tiempo, y la banda conserva su primera recta donde el
-registro lo muestra: una bajada de más de 5 dB, con la banda el tiempo
-suficiente sobre el fondo anterior a ella. La que no se ve así se traza como
-una parte más lenta: con un ruido que baja 6 dB de golpe cerca del final del
+marcado como válido.
+
+Un fondo que se mantiene y luego baja de golpe, como cuando una máquina se para
+mientras se graba, cae de una vez donde una parte más lenta cae todo el tiempo.
+La última décima parte del registro contiene entonces un nivel que el
+decaimiento nunca llegó a cortar. Donde una banda filtrada muestra la bajada, se
+lee hasta ella, y el nivel que mantenía es su fondo, el que 5.3.3 hace cortar a
+la recta del decaimiento y desde el que cuentan los indicadores de validez. La
+banda se lee en 64 celdas como mucho, y muestra una bajada donde mantiene tras su
+decaimiento un nivel de al menos cuatro celdas que baja 5 dB o más, o uno
+estable de al menos ocho que baja 10 dB o más, 35 dB por debajo del máximo de
+la banda, o 15 dB por debajo y sin dispersarse más que el ruido. Un decaimiento
+de 0,5 s en un registro de 4 s, sobre un ruido 60 dB por debajo de él que es
+10 dB más fuerte hasta los 3,4 s, daba en la 4.1.0 un T30 de 10,6 s en la octava de 500 Hz, marcado como
+válido; ahora da 0,51 s. La bajada que la banda no muestra así se traza como una
+parte más lenta: con un ruido que baja 6 dB de golpe cerca del final del
 registro, la octava de 125 Hz de un decaimiento de 1 s, filtrada hacia delante,
 da un T30 de 1,15 s donde su primera recta daba 1,07 s.
 
@@ -863,9 +873,9 @@ partir de una curva que siga aproximadamente una recta, y `t20_valid` y
 biblioteca, medido y no impreso. Un segundo decaimiento hasta 15 veces más largo
 que el primero queda por debajo. Por encima quedan un fondo leído como un segundo
 decaimiento y el codo de un sonido directo 20 dB o más por encima de la
-reverberación: un decaimiento de 0,5 s sobre un fondo que cae 10 dB antes de que
-acabe el registro da un T30 de 4,2 s a 10,5 s en las octavas de 125 Hz a 4 kHz, y
-sus rectas dejan de 506 ‰ a 590 ‰. El valor se conserva como se ajustó, no se
+reverberación: un decaimiento de 0,5 s sobre un fondo que se apaga 12 dB entre
+los 3,0 s y los 3,6 s de un registro de 4 s da un T30 de 3,0 s a 8,9 s en las
+octavas de 125 Hz a 4 kHz, y sus rectas dejan de 439 ‰ a 568 ‰. El valor se conserva como se ajustó, no se
 avisa de nada, y la ficha lo marca con la letra «c». Algunos valores correctos por
 casualidad pierden también su indicador: de 32 T30 entre 300 ‰ y 400 ‰ leídos bajo
 un sonido directo de 20 dB a 30 dB por encima de la reverberación, 5 quedaban a
@@ -1948,12 +1958,19 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   [promediar sobre posiciones](#promediar-sobre-posiciones).
 
 - **Un final editado que el registro no muestra.** Un registro cuyas bandas
-  se cortan una tras otra, de modo que su respuesta de banda ancha nunca
-  cae por debajo de un nivel que mantenía, y la cola que una deconvolución
-  lineal de un barrido deja al final de una respuesta entregada como un
-  array sin más (ISO 18233:2006, B.5), no guardan ninguna caída que el
-  análisis pueda encontrar, y cada banda se lee hasta el final del
-  registro. Corta a mano un registro así donde empieza su edición.
+  se cortan una tras otra, y una respuesta deconvolucionada linealmente de un
+  barrido y entregada como un array sin más (ISO 18233:2006, B.5), acaban en
+  una cola que cae banda tras banda, y la respuesta de banda ancha nunca cae
+  por debajo de un nivel que mantenía. Una banda de cualquiera de los dos se
+  lee hasta donde baja de golpe el nivel que mantiene tras su decaimiento, si
+  mantiene uno. La respuesta de banda ancha se lee hasta el final del registro,
+  igual que una banda cuyo nivel se va apagando y que todas las bandas de un
+  registro del que se juzga que vuelve a sonar tras su decaimiento, como puede
+  pasar con el final de una cola así: le pasa a uno de cuatro arrays sin más
+  tras un barrido de 30 s con 2 s de silencio, y dos de sus siete octavas dan
+  un T30 un 13 % y un 59 % largo, marcado como válido. Entrega el propio resultado de
+  `impulse_response()`, o corta a mano un registro así donde empieza su
+  edición.
 - **Una parte más lenta que el registro no sigue hasta su ruido.** La recta de
   un decaimiento de dos pendientes solo se traza otra vez donde el registro
   muestra la parte más lenta 10 dB por debajo del ruido antes de que empiece
@@ -1977,12 +1994,16 @@ print(np.array_equal(room.decay_time(measured, fs).times, per_band.t20))   # Tru
   para 1,04 s; sobre uno 10 dB más fuerte que se apaga a lo largo de 3 s, la
   octava de 4 kHz de un decaimiento de 0,5 s da 0,67 s para 0,49 s, y uno más
   fuerte o que se apague más despacio alarga todavía más. Un ruido al que se
-  ve bajar de golpe no se traza como una parte más lenta, pero lo que la banda contiene de
-  él por encima del ruido del final del registro se sigue integrando: en la
-  Lady Chapel de Ely, cuyo ruido a 8 kHz baja entre 7 dB y 10 dB a los 2,5 s
-  del sonido directo, una posición da un T30 de 1,77 s donde cortada antes de
-  la bajada da 1,64 s, y otra da 2,8 s. Mira el registro, o graba el fondo
-  solo, y corta donde cambie.
+  ve bajar de golpe es el fondo hasta la bajada: en la Lady Chapel de Ely, cuyo
+  ruido a 8 kHz baja a los 2,5 s del sonido directo, cinco posiciones dan un
+  T30 de 1,60 s a 1,64 s en ese tercio de octava, dos cuyo decaimiento empieza
+  a menos de 45 dB de ese ruido no dan ninguno, y una, cuya bajada mide 4,8 dB,
+  sigue dando 1,77 s. También se leen como si el fondo fuera estable la
+  respuesta de banda ancha, un ruido que baja en dos escalones o dentro de la
+  última décima parte del registro, y el que se mantuvo menos de cuatro celdas
+  o no era estable. Dos señales de que algo falla son una `nonlinearity_t30` por
+  encima de 10 por mil y una `curvature` por encima del 10 %. Mira el registro,
+  o graba el fondo solo, y corta donde cambie.
 
 ### Por debajo de la frecuencia de Schroeder: modos, no decaimiento
 

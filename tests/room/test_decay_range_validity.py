@@ -582,18 +582,18 @@ def test_noise_at_the_level_asked_moves_a_value_within_the_accuracy(
 # --------------------------------------------------------------------------
 # The straight line
 # --------------------------------------------------------------------------
-def _over_a_background_that_steps_down(fs: int = 48000) -> NDArray[np.float64]:
-    """T = 0.5 s over a background that falls 10 dB before the record ends.
+def _over_a_background_that_fades(fs: int = 48000) -> NDArray[np.float64]:
+    """T = 0.5 s over a background that falls 12 dB before the record ends.
 
-    The background stands 50 dB under the mean power of the first 50 ms for
-    3.4 s of the 4 s of the record and 60 dB under it after that, as the tail of
-    a deconvolution does.
+    The background stands 50 dB under the mean power of the first 50 ms for 3 s
+    of the 4 s of the record, falls steadily for 0.6 s and stands 62 dB under it
+    after that: one that fell at once would end the bands where it falls.
     """
     rng = np.random.default_rng(2)
     n = 4 * fs
     fall = rng.standard_normal(n) * 10.0 ** (-3.0 * np.arange(n) / fs / 0.5)
     fall /= math.sqrt(float(np.mean(fall[: fs // 20] ** 2)))
-    level = np.where(np.arange(n) < 0.85 * n, 10.0**-2.5, 10.0**-3.0)
+    level = 10.0 ** (np.interp(np.arange(n) / fs, [3.0, 3.6], [-50.0, -62.0]) / 20.0)
     return np.concatenate((np.zeros(fs // 10), fall + level * rng.standard_normal(n)))
 
 
@@ -613,17 +613,17 @@ def _two_slopes(fs: int = 48000) -> NDArray[np.float64]:
 def test_a_background_read_as_a_second_decay_is_not_flagged_valid(
     filtering: room.DecayFiltering,
 ) -> None:
-    """T30 of 4 s to 11 s in a room of 0.5 s, in the six octaves.
+    """T30 of 3 s to 9 s in a room of 0.5 s, in the six octaves.
 
     The range of each band suffices and each resolves its value: what tells it
     is that no line stands for the curve. The value is kept, no warning is
     given for it, and T20, which ends over the background, keeps its flag.
     """
-    x = _over_a_background_that_steps_down()
+    x = _over_a_background_that_fades()
     result = room.room_parameters(x, 48000, decay_filtering=filtering)
     assert result.nonlinearity_t30 is not None
-    assert np.all((result.t30 > 4.2) & (result.t30 < 10.6))
-    assert np.all((result.nonlinearity_t30 > 500) & (result.nonlinearity_t30 < 600))
+    assert np.all((result.t30 > 2.9) & (result.t30 < 9.0))
+    assert np.all((result.nonlinearity_t30 > 430) & (result.nonlinearity_t30 < 575))
     assert not np.any(result.t30_valid)
     alone = dataclasses.replace(result, nonlinearity_t20=None, nonlinearity_t30=None)
     assert np.all(alone.t30_valid)

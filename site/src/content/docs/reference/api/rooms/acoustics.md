@@ -772,11 +772,22 @@ earlier, or a slower part that holds less than that, keeps the line of
 the first slope: a decay of T = 1 s and, from 25 dB down, of T = 4 s over
 steady noise, recorded for 2 s after its direct sound, reads T30 1.64 s,
 flagged valid, where recorded for 3 s it reads 1.90 s and without the
-noise 1.94 s. A background that stands and steps down while the record
-runs is told from a slower part, and keeps the line of the decay, where
-the record shows a fall of more than 5 dB with the band resting on the
-background long enough before it. One that falls steadily, or steps down
-where the record does not show it so, is not: over a noise 6 dB louder that dies down
+noise 1.94 s.
+
+A background that stands after the decay of a band and then falls at once
+while the record runs, as when a machine stops, is not the level the
+last tenth of the record holds: each filtered band is read to where it
+falls, and the level it held is its background (5.3.3), which the
+validity flags count from as well. A fall is read where the band shows a
+level of at least four cells, of up to 64 between where its decay has met
+the noise and its usable end, that falls by 5 dB, or a steady one of eight
+cells from its maximum on that falls by 10 dB, 35 dB or more under that
+maximum, or 15 dB and scattered no more than noise. That reaches the noise
+of a one-third octave of a response deconvolved linearly from a sweep and
+given as an array (ISO 18233:2006, B.5). A background that falls steadily
+in decibels, fades over more than a cell, falls in two steps, by less
+than 5 dB or inside the last tenth, and the broadband response, are read
+as before: over a noise 6 dB louder that dies down
 before the last tenth, the 125 Hz octave of a decay of T = 1 s reads T30
 1.15 s, flagged valid, for 1.04 s, and over one 10 dB louder that fades
 for 3 s the 4 kHz octave of a decay of T = 0.5 s reads 0.67 s for 0.49 s.

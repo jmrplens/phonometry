@@ -649,6 +649,14 @@ upgrading guide lists every one with its size.
 
 ### Fixed
 
+- **The ASHRAE fan model scales the static pressure by 20 log, as the fan
+  laws do.** `fan_sound_power(model="ashrae")` used 10 log, so doubling the
+  pressure at the same flow added 3 dB in place of 6 dB, and a fan run at twice
+  its speed gained 30 lg 2 in place of 50 lg 2. UFC 3-450-01 (2022),
+  Equation B-5, prints 20 log. Every level moves by 10 lg(P / 249 Pa): higher
+  above 249 Pa, lower below it. Recompute fan levels and the duct paths that
+  start from them.
+
 - **An unlined rectangular duct with `P / S` of 3 ft^-1 or more no longer
   overstates its low-band loss.** `unlined_rectangular_duct_attenuation`
   (`model="ashrae"`) evaluated Long Eq. 14.9 with `(P/S)^0.25` where the

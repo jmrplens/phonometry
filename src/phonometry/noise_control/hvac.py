@@ -63,7 +63,7 @@ end-to-end fan-to-room calculation.
      other bands of that one;
    * the fan row (90/86/82/79/77/75/71/61 dB) is **not** reproducible from
      Eq. 13.1 with the Table 13.5 forward-curved constants, which give
-     99/99/89/84/82/77/72/67 dB at the same duty; the printed spectrum is not
+     102/102/92/87/85/80/75/70 dB at the same duty; the printed spectrum is not
      a level shift of the tabulated one, so it comes from other data;
    * the flexible-duct row (14/14/16/15/17/22/16/13 dB) is **not** the
      Table 14.4 entry for 12 in by 6 ft (3/5/10/15/17/16/9 dB);
@@ -1561,7 +1561,7 @@ def fan_sound_power(
 
     .. math::
 
-       L_W = K_\mathrm{F} + 10 \log_{10}(Q_\mathrm{F} / Q_\mathrm{REF}) + 10 \log_{10}(P_\mathrm{F} / P_\mathrm{REF})
+       L_W = K_\mathrm{F} + 10 \log_{10}(Q_\mathrm{F} / Q_\mathrm{REF}) + 20 \log_{10}(P_\mathrm{F} / P_\mathrm{REF})
        + C_{EFF} + C_{BFI}
 
     with the spectral constant ``K_\mathrm{F}`` of Long Table 13.5 (one row per fan
@@ -1634,7 +1634,7 @@ def fan_sound_power(
     :param fan_total_pressure_pa: **VDI 2081 only.** Total pressure rise
         ``\Delta p_\mathrm{t}`` across the fan, Pa. Not the static pressure
         of the ASHRAE law: the total pressure carries the dynamic head as
-        well, and Equation (13) scales it by 20 rather than by 10.
+        well.
     :param assembly: **VDI 2081 only.** ``"rr"`` (radial, rearwards curved
         blades), ``"t"`` (cylindrical rotor, forwards curved blades) or
         ``"am"`` (axial with a downstream diffuser).
@@ -1700,7 +1700,7 @@ def fan_sound_power(
         raise ValueError(msg)
     p = require_positive(fan_static_pressure_pa, "fan_static_pressure_pa")
 
-    duty = 10.0 * np.log10(q * 1000.0 / 0.472) + 10.0 * np.log10(p / _PA_PER_IN_WG)
+    duty = 10.0 * np.log10(q * 1000.0 / 0.472) + 20.0 * np.log10(p / _PA_PER_IN_WG)
     c_eff = fan_efficiency_correction(
         relative_efficiency_percent=relative_efficiency_percent
     )

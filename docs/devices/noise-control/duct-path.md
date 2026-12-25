@@ -113,7 +113,7 @@ Long Eq. 13.1,
 
 $$
 L_W = K_\mathrm{F} + 10\log_{10}\frac{Q_\mathrm{F}}{Q_\text{REF}}
-    + 10\log_{10}\frac{P_\mathrm{F}}{P_\text{REF}} + C_\text{EFF} + C_\text{BFI},
+    + 20\log_{10}\frac{P_\mathrm{F}}{P_\text{REF}} + C_\text{EFF} + C_\text{BFI},
 $$
 
 with the spectral constant $K_\mathrm{F}$ of Table 13.5 (one row per fan type), the
@@ -132,7 +132,7 @@ CFM, IN_WG = 0.0004719474432, 249.0
 fan = noise_control.fan_sound_power(volume_flow=5000 * CFM, fan_static_pressure_pa=2 * IN_WG,
                                     fan_type="forward_curved", relative_efficiency_percent=80.0)
 print([round(float(v)) for v in fan.values])
-# [99, 99, 89, 84, 82, 77, 72, 67]
+# [102, 102, 92, 87, 85, 80, 75, 70]
 
 print(noise_control.fan_efficiency_correction(relative_efficiency_percent=80.0))          # 6.0 dB off the peak
 print(noise_control.blade_passing_frequency(1200.0, 24))      # 480.0 Hz, in the 500 Hz band
@@ -150,7 +150,7 @@ and below 36 in), `"forward_curved"`, three radial rows by total pressure, three
 diameter, and `"propeller"`. Ranked as a designer ranks them: the airfoil and
 backward-inclined centrifugals are the quiet, efficient choice for ducted air
 (86/86/88/80/76/69/65/63 dB for this duty), forward-curved wheels are cheap and
-compact but much noisier at low frequency (99/99/89/…), and vaneaxial and
+compact but much noisier at low frequency (102/102/92/…), and vaneaxial and
 propeller fans put their energy into the mid and high bands
 (propeller: 99/97/104/102/101/98/92/88 dB). The spectrum shape changes with the
 row, not only the level, so the choice decides which silencer will be needed.
@@ -835,7 +835,7 @@ by band:
 
 - **The fan row does not come from Eq. 13.1.** The sheet prints
   90/86/82/79/77/75/71/61 dB. Eq. 13.1 with the Table 13.5 forward-curved
-  constants at 5000 cfm and 2 in w.g. gives 99/99/89/84/82/77/72/67 dB, and
+  constants at 5000 cfm and 2 in w.g. gives 102/102/92/87/85/80/75/70 dB, and
   the printed spectrum is not a level shift of the tabulated one, so it
   comes from other data (a manufacturer's, most likely).
 - **The flexible-duct row is not Table 14.4.** The sheet prints

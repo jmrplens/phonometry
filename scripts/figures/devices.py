@@ -4071,7 +4071,7 @@ def generate_fan_sound_power(output_dir: str) -> None:
         "the\noctave containing the blade tone: 500 Hz at "
         "1200 rev/min\n× 24 blades, 2 kHz if the fan is selected "
         "faster",
-        xy=(2000.0, 79.0),
+        xy=(2000.0, 82.0),
         xytext=(460.0, 44.0),
         fontsize="small",
         color=COLOR_FG,

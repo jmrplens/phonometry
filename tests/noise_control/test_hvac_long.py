@@ -64,9 +64,9 @@ def test_fan_sound_power_at_the_reference_operating_point() -> None:
 def test_fan_sound_power_duty_terms() -> None:
     """Long's worked operating point, 5000 cfm at 2 in w.g., 80 per cent.
 
-    ``10 lg 5000 + 10 lg 2 = 10 lg 10000 = 40 dB`` exactly, ``C_EFF = 6 dB``
+    ``10 lg 5000 + 20 lg 2 = 43.01 dB``, ``C_EFF = 6 dB``
     (Table 13.6, 75-85 per cent of peak) and ``C_BFI = 2 dB`` at 500 Hz, so
-    Eq. 13.1 gives 99/99/89/84/82/77/72/67 dB.
+    Eq. 13.1 gives 102/102/92/87/85/80/75/70 dB (to 0.01 dB).
 
     Long's Table 14.9 prints 90/86/82/79/77/75/71/61 dB for the same duty and
     fan type; that row does not come from this equation (see the warning in
@@ -74,7 +74,26 @@ def test_fan_sound_power_duty_terms() -> None:
     equation actually gives.
     """
     res = hvac.fan_sound_power(5000.0 * _CFM, fan_static_pressure_pa=2.0 * _IN_WG)
-    assert np.allclose(res.values, [99, 99, 89, 84, 82, 77, 72, 67], atol=1e-9)
+    assert np.allclose(res.values, [102, 102, 92, 87, 85, 80, 75, 70], atol=0.02)
+
+
+@pytest.mark.parametrize("speed_ratio", [0.5, 1.5, 2.0])
+def test_fan_sound_power_follows_the_fan_speed_law(speed_ratio: float) -> None:
+    """One fan run faster or slower gains 50 lg of the speed ratio.
+
+    Fan laws: the volume flow goes with the speed and the pressure with its
+    square, and the sound law for the same fan is
+    ``L_W2 = L_W1 + 50 lg(N2/N1)`` (AMCA, "Basics of Fan Noise"). Neither
+    number comes from this library.
+    """
+    flow, pressure = 2.0, 750.0
+    base = hvac.fan_sound_power(flow, fan_static_pressure_pa=pressure)
+    other = hvac.fan_sound_power(
+        flow * speed_ratio, fan_static_pressure_pa=pressure * speed_ratio**2
+    )
+    assert np.allclose(
+        other.values - base.values, 50.0 * math.log10(speed_ratio), atol=1e-9
+    )
 
 
 def test_fan_sound_power_places_the_blade_increment_by_frequency() -> None:

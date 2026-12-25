@@ -166,7 +166,7 @@ escalado de ASHRAE tal como la imprime Long en la Ec. 13.1,
 
 $$
 L_W = K_\mathrm{F} + 10\log_{10}\frac{Q_\mathrm{F}}{Q_\text{REF}}
-    + 10\log_{10}\frac{P_\mathrm{F}}{P_\text{REF}} + C_\text{EFF} + C_\text{BFI},
+    + 20\log_{10}\frac{P_\mathrm{F}}{P_\text{REF}} + C_\text{EFF} + C_\text{BFI},
 $$
 
 con la constante espectral $K_\mathrm{F}$ de la Tabla 13.5 (una fila por tipo de
@@ -185,7 +185,7 @@ CFM, IN_CA = 0.0004719474432, 249.0
 ventilador = noise_control.fan_sound_power(volume_flow=5000 * CFM, fan_static_pressure_pa=2 * IN_CA,
                                            fan_type="forward_curved", relative_efficiency_percent=80.0)
 print([round(float(v)) for v in ventilador.values])
-# [99, 99, 89, 84, 82, 77, 72, 67]
+# [102, 102, 92, 87, 85, 80, 75, 70]
 
 print(noise_control.fan_efficiency_correction(relative_efficiency_percent=80.0))          # 6.0 dB fuera del máximo
 print(noise_control.blade_passing_frequency(1200.0, 24))      # 480.0 Hz, en la banda de 500 Hz
@@ -205,7 +205,7 @@ como los ordena un proyectista: los centrífugos de perfil aerodinámico y de
 álabes inclinados hacia atrás son la opción silenciosa y eficiente para aire
 conducido (86/86/88/80/76/69/65/63 dB para este servicio), los de álabes
 curvados hacia delante son baratos y compactos pero mucho más ruidosos en baja
-frecuencia (99/99/89/…), y los axiales con directrices y los helicoidales meten
+frecuencia (102/102/92/…), y los axiales con directrices y los helicoidales meten
 su energía en las bandas medias y altas (helicoidal:
 99/97/104/102/101/98/92/88 dB). Con la fila cambia la forma del espectro, no
 solo el nivel, así que la elección decide qué silenciador hará falta.
@@ -927,7 +927,7 @@ banda:
 - **La fila del ventilador no sale de la Ec. 13.1.** La hoja imprime
   90/86/82/79/77/75/71/61 dB. La Ec. 13.1 con las constantes de la Tabla 13.5
   para álabes curvados hacia delante a 5000 cfm y 2 in c.a. da
-  99/99/89/84/82/77/72/67 dB, y el espectro impreso no es un desplazamiento
+  102/102/92/87/85/80/75/70 dB, y el espectro impreso no es un desplazamiento
   en nivel del tabulado, así que procede de otros datos (de un fabricante, lo
   más probable).
 - **La fila del conducto flexible no es la Tabla 14.4.** La hoja imprime

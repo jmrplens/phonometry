@@ -70,7 +70,7 @@ reproduce some rows of that sheet and not others. Verified band by band:
   other bands of that one;
 * the fan row (90/86/82/79/77/75/71/61 dB) is **not** reproducible from
   Eq. 13.1 with the Table 13.5 forward-curved constants, which give
-  99/99/89/84/82/77/72/67 dB at the same duty; the printed spectrum is not
+  102/102/92/87/85/80/75/70 dB at the same duty; the printed spectrum is not
   a level shift of the tabulated one, so it comes from other data;
 * the flexible-duct row (14/14/16/15/17/22/16/13 dB) is **not** the
   Table 14.4 entry for 12 in by 6 ft (3/5/10/15/17/16/9 dB);
@@ -552,7 +552,7 @@ The ASHRAE (1987) scaling law, originally due to Beranek and published by
 Graham (1975):
 
 $$
-L_W = K_\mathrm{F} + 10 \log_{10}(Q_\mathrm{F} / Q_\mathrm{REF}) + 10 \log_{10}(P_\mathrm{F} / P_\mathrm{REF}) + C_{EFF} + C_{BFI}
+L_W = K_\mathrm{F} + 10 \log_{10}(Q_\mathrm{F} / Q_\mathrm{REF}) + 20 \log_{10}(P_\mathrm{F} / P_\mathrm{REF}) + C_{EFF} + C_{BFI}
 $$
 
 with the spectral constant `K_\mathrm{F}` of Long Table 13.5 (one row per fan
@@ -605,7 +605,7 @@ duty point, worth 0.1 dB at the optimum itself.
 | `relative_efficiency_percent` | Static efficiency as a **percentage** of the peak (default 80, Long's recommendation when the peak is unknown). Table 13.6 is tabulated from 50 % up, so a fraction such as 0.8 falls through to the table's bottom row and returns its worst-case 16 dB correction instead of the 6 dB that 80 % earns. That is what [`HVACWarning`](/reference/api/noise_control/hvac/#hvacwarning) says when it fires below the floor. |
 | `blade_frequency` | **ASHRAE only.** Blade passing frequency `f_bp`, Hz (from [`blade_passing_frequency`](/reference/api/noise_control/hvac/#blade_passing_frequency)). `None` (default) places the increment in the octave band Table 13.7 tabulates for the fan type. |
 | `model` | `"ashrae"` (default) or `"vdi2081"`. |
-| `fan_total_pressure_pa` | **VDI 2081 only.** Total pressure rise `\Delta p_\mathrm{t}` across the fan, Pa. Not the static pressure of the ASHRAE law: the total pressure carries the dynamic head as well, and Equation (13) scales it by 20 rather than by 10. |
+| `fan_total_pressure_pa` | **VDI 2081 only.** Total pressure rise `\Delta p_\mathrm{t}` across the fan, Pa. Not the static pressure of the ASHRAE law: the total pressure carries the dynamic head as well. |
 | `assembly` | **VDI 2081 only.** `"rr"` (radial, rearwards curved blades), `"t"` (cylindrical rotor, forwards curved blades) or `"am"` (axial with a downstream diffuser). |
 | `fan_speed_rpm` | **VDI 2081 only.** Impeller speed `n`, min^-1. |
 | `specific_sound_power_level` | **VDI 2081 only.** The specific sound power level `L_\mathrm{WSM}`, dB. `None` (default) takes the representative value of the assembly, 34, 36 or 42 dB. Section 4.3.3 says a fan can sit up to 7 dB above its assembly average at the optimum duty point, so a manufacturer's own value belongs here. |

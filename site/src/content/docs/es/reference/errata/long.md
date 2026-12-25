@@ -158,8 +158,8 @@ Estas son las 5 entradas del [registro de erratas](/es/reference/errata/) sobre 
   $10 \log_{10} Q + 20 \log_{10} p_t - 45$ para Q en cfm y $p_t$ en pulgadas
   de columna de agua. Cada una de las noventa y seis casillas de las doce filas
   de Long está 45 dB por debajo de la suya en Harris (las filas radiales son
-  sus rodetes de más de 1 m). El cambio de referencia vale 45.3 dB con 20 log de la presión y
-  39.3 dB con 10. El ventilador resuelto en la Tabla 42.10 de Harris
+  sus rodetes de más de 1 m). El cambio de referencia vale 45,3 dB con 20 log
+  de la presión y 39,3 dB con 10. El ventilador resuelto en la Tabla 42.10 de Harris
   (12 m³/s, 622 Pa, álabes curvados hacia delante, 6 dB fuera de su
   rendimiento máximo) suma 111/111/101/96/94/89/84 dB de 63 Hz a 4 kHz: las
   constantes de Long dan esa fila con 20 log y otra 4 dB más baja con 10. La

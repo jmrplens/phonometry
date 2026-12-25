@@ -177,6 +177,7 @@ def _chk_fan_sound_power_reference_point() -> Outcome:
     basis=Basis.WORST_OF_CELLS,
 )
 def _chk_fan_sound_power_harris() -> Outcome:
+    # Harris (1995), PDF page 1019 (printed p. 42.29), step 1, row f.
     # The row above sits at the reference pressure, where the pressure term is
     # 0 dB whatever its coefficient. This duty is not, and Long prints that
     # coefficient wrong (docs/ERRATA.md, "Eq. 13.1").

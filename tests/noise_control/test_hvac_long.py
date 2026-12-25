@@ -67,8 +67,9 @@ def test_fan_sound_power_duty_terms() -> None:
     ``10 lg 5000 + 20 lg 2 = 43.01 dB``, ``C_EFF = 6 dB``
     (Table 13.6, 75-85 per cent of peak) and ``C_BFI = 2 dB`` at 500 Hz, so
     the duty gives 102/102/92/87/85/80/75/70 dB (to 0.01 dB). Long Eq. 13.1
-    (p. 504) prints 10 lg of the pressure; the 20 lg is that of Harris
-    Eq. (41.2) and of UFC 3-450-01 Equation B-5.
+    (PDF page 505, printed p. 504) prints 10 lg of the pressure; the 20 lg is
+    that of Harris (1995) Eq. (41.2), PDF page 983 (printed p. 41.21), and of
+    UFC 3-450-01 (2022) Equation B-5.
 
     Long's Table 14.9 prints 90/86/82/79/77/75/71/61 dB for the same duty and
     fan type; that row does not come from this equation (see the warning in
@@ -100,14 +101,14 @@ def test_fan_sound_power_follows_the_fan_speed_law(speed_ratio: float) -> None:
 
 
 def test_fan_sound_power_reproduces_the_worked_fan_of_harris() -> None:
-    """Harris (1995), Table 42.10 (p. 42.29), step 1, row f.
+    """Harris (1995), Table 42.10, PDF page 1019 (printed p. 42.29), step 1, row f.
 
     12 m3/s at 622 Pa, forward curved, 6 dB off its peak efficiency, 2 dB of
     blade increment at 500 Hz: 111/111/101/96/94/89/84 dB of intake and
     discharge together, from 63 Hz to 4 kHz, printed to the decibel. Harris
     adds ``20 lg p`` to constants referred to 1 m3/s and 1 kPa (Table 41.1,
-    p. 41.6), none of which is in this library. With 10 lg every band would
-    read 4 dB low.
+    PDF page 968, printed p. 41.6), none of which is in this library. With
+    10 lg every band would read 4 dB low.
     """
     res = hvac.fan_sound_power(
         12.0,

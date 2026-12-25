@@ -18,7 +18,9 @@ Some numbers change. Recompute anything read in a band below about 500 Hz or
 from a short decay, any insertion loss of
 `barrier_insertion_loss(method="exact")`, any level of
 `atmospheric_parabolic_equation`, any loss below 500 Hz of a rectangular duct
-whose perimeter over area is 3 ft^-1 or more, any loudness of `loudness_ecma`,
+whose perimeter over area is 3 ft^-1 or more, any level of
+`fan_sound_power(model="ashrae")` at a static pressure other than 249 Pa,
+any loudness of `loudness_ecma`,
 any response of `impulse_response` outside the range of its reference, any
 measure of `room` read from the result of `impulse_response` and any level of
 the rotorcraft chain, whose `atmospheric_method` now defaults to `"sae"`; the

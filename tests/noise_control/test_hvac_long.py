@@ -64,17 +64,59 @@ def test_fan_sound_power_at_the_reference_operating_point() -> None:
 def test_fan_sound_power_duty_terms() -> None:
     """Long's worked operating point, 5000 cfm at 2 in w.g., 80 per cent.
 
-    ``10 lg 5000 + 10 lg 2 = 10 lg 10000 = 40 dB`` exactly, ``C_EFF = 6 dB``
+    ``10 lg 5000 + 20 lg 2 = 43.01 dB``, ``C_EFF = 6 dB``
     (Table 13.6, 75-85 per cent of peak) and ``C_BFI = 2 dB`` at 500 Hz, so
-    Eq. 13.1 gives 99/99/89/84/82/77/72/67 dB.
+    the duty gives 102/102/92/87/85/80/75/70 dB (to 0.01 dB). Long Eq. 13.1
+    (p. 504) prints 10 lg of the pressure; the 20 lg is that of Harris
+    Eq. (41.2) and of UFC 3-450-01 Equation B-5.
 
     Long's Table 14.9 prints 90/86/82/79/77/75/71/61 dB for the same duty and
     fan type; that row does not come from this equation (see the warning in
-    :mod:`phonometry.noise_control.hvac`), and this test pins what the printed
-    equation actually gives.
+    :mod:`phonometry.noise_control.hvac`), and this test pins what the equation
+    gives. The pressure coefficient has its own check in
+    :func:`test_fan_sound_power_follows_the_fan_speed_law`.
     """
     res = hvac.fan_sound_power(5000.0 * _CFM, fan_static_pressure_pa=2.0 * _IN_WG)
-    assert np.allclose(res.values, [99, 99, 89, 84, 82, 77, 72, 67], atol=1e-9)
+    assert np.allclose(res.values, [102, 102, 92, 87, 85, 80, 75, 70], atol=0.02)
+
+
+@pytest.mark.parametrize("speed_ratio", [0.5, 1.5, 2.0])
+def test_fan_sound_power_follows_the_fan_speed_law(speed_ratio: float) -> None:
+    """One fan run faster or slower gains 50 lg of the speed ratio.
+
+    Fan laws: the volume flow goes with the speed and the pressure with its
+    square, and the sound law for the same fan is
+    ``L_W2 = L_W1 + 50 lg(N2/N1)`` (AMCA, "Basics of Fan Noise"). Neither
+    number comes from this library.
+    """
+    flow, pressure = 2.0, 750.0
+    base = hvac.fan_sound_power(flow, fan_static_pressure_pa=pressure)
+    other = hvac.fan_sound_power(
+        flow * speed_ratio, fan_static_pressure_pa=pressure * speed_ratio**2
+    )
+    assert np.allclose(
+        other.values - base.values, 50.0 * math.log10(speed_ratio), atol=1e-9
+    )
+
+
+def test_fan_sound_power_reproduces_the_worked_fan_of_harris() -> None:
+    """Harris (1995), Table 42.10 (p. 42.29), step 1, row f.
+
+    12 m3/s at 622 Pa, forward curved, 6 dB off its peak efficiency, 2 dB of
+    blade increment at 500 Hz: 111/111/101/96/94/89/84 dB of intake and
+    discharge together, from 63 Hz to 4 kHz, printed to the decibel. Harris
+    adds ``20 lg p`` to constants referred to 1 m3/s and 1 kPa (Table 41.1,
+    p. 41.6), none of which is in this library. With 10 lg every band would
+    read 4 dB low.
+    """
+    res = hvac.fan_sound_power(
+        12.0,
+        fan_static_pressure_pa=622.0,
+        fan_type="forward_curved",
+        relative_efficiency_percent=80.0,
+        frequencies=[63.0, 125.0, 250.0, 500.0, 1000.0, 2000.0, 4000.0],
+    )
+    assert np.allclose(res.values, [111, 111, 101, 96, 94, 89, 84], atol=0.1)
 
 
 def test_fan_sound_power_places_the_blade_increment_by_frequency() -> None:

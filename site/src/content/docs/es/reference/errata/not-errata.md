@@ -164,10 +164,12 @@ concordancia con las fuentes publicadas:
   siguen de las tablas impresas a su lado: la fila del ventilador
   (90/86/82/79/77/75/71/61 dB) no es lo que da la Ec. 13.1 con las constantes
   de curvatura hacia delante de la Tabla 13.5 en ese punto de trabajo
-  (99/99/89/84/82/77/72/67 dB, y tampoco un desplazamiento de nivel de ello),
+  (102/102/92/87/85/80/75/70 dB para la aspiración y la descarga juntas, 3 dB menos
+  para una sola de las dos, y tampoco un desplazamiento de nivel de ello),
   y la fila del conducto flexible (14/14/16/15/17/22/16/13 dB) no es la
   entrada de la Tabla 14.4 para 12 in por 6 ft (3/5/10/15/17/16/9 dB). La
-  biblioteca implementa las ecuaciones y tablas impresas, y usa la hoja solo
+  biblioteca implementa las ecuaciones y tablas impresas, con 20 log en el
+  término de presión de la Ec. 13.1 (su entrada está más arriba), y usa la hoja solo
   para lo que fija de verdad: la aritmética de la cascada, con las filas de
   elementos introducidas tal como están publicadas en
   [`tests/noise_control/test_duct_path.py`](https://github.com/jmrplens/phonometry/blob/main/tests/noise_control/test_duct_path.py),

@@ -154,10 +154,12 @@ published sources:
   several of its element rows do not follow from the tables printed beside
   them: the fan row (90/86/82/79/77/75/71/61 dB) is not what Eq. 13.1 gives
   with the Table 13.5 forward-curved constants at that duty
-  (99/99/89/84/82/77/72/67 dB, and not a level shift of it), and the
+  (102/102/92/87/85/80/75/70 dB for intake and discharge together, 3 dB less for
+  one of the two, and not a level shift of it), and the
   flexible-duct row (14/14/16/15/17/22/16/13 dB) is not the Table 14.4 entry
   for 12 in by 6 ft (3/5/10/15/17/16/9 dB). The library implements the printed
-  equations and tables, and uses the sheet only for what it genuinely pins:
+  equations and tables, with 20 log in the pressure term of Eq. 13.1 (its own
+  entry above), and uses the sheet only for what it genuinely pins:
   the cascade arithmetic, with the element rows fed in as published in
   [`tests/noise_control/test_duct_path.py`](https://github.com/jmrplens/phonometry/blob/main/tests/noise_control/test_duct_path.py),
   and the rows that do follow from the printed equations, such as the

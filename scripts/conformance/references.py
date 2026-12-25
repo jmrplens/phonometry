@@ -242,6 +242,7 @@ _DATED_WORK_KINDS: dict[tuple[str, str], ReferenceKind] = {
     ("Fuchs", "(2013)"): ReferenceKind.BOOK,
     ("Hansen", "(2005)"): ReferenceKind.BOOK,
     ("Harris", "(1991)"): ReferenceKind.BOOK,
+    ("Harris", "(1995)"): ReferenceKind.BOOK,
     ("Schirmer", "(2006)"): ReferenceKind.BOOK,
     ("Ver and Beranek", "(2006)"): ReferenceKind.BOOK,
     ("Vigran", "(2008)"): ReferenceKind.BOOK,

@@ -19,7 +19,7 @@
 
 ## Numerical conformance report
 
-**2014/2014 conformance checks pass** across 112 domains, against 230 normative designations and 120 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
+**2015/2015 conformance checks pass** across 112 domains, against 230 normative designations and 120 further published sources - filters class 1 - weightings within IEC 61672-1 class 1.
 
 <sub><b>Accepted range</b> is the window the computed value has to fall in, printed at the decimals of its limit; a mask open on one side shows its single bound. <b>&#916;</b> is the difference between the computed value and the one the standard publishes. <b>Used</b> is how much of the limit the difference consumes: 100 % means it sits exactly on the limit, 5 % means it uses a twentieth of the allowance, and a dash means the row states no two-sided limit, so there is no budget to spend. For the worst of N printed cells the share an exact computation is expected to spend, about N/(N+1), stands beside it. It is reported and never used to decide a verdict, which is settled at full precision before any rounding. A closed form whose computation has no error of method is judged at machine rounding, 32 times the spacing of doubles at the size of its operands: within it the range and the computed value are the closed-form value alone, the deviation reads exact and Used is blank. One with an error of method is judged at the bound of that error, whose size and source the basis names, plus machine rounding. <b>Basis</b> says where the limit comes from: half a unit of the printed digit, a clause's tolerance, a closed form exact to machine rounding or at a numerical tolerance whose source it names, a limit propagated from rounded printed terms, the worst of N printed cells, a simulation or an estimate at the error of its own method, a mask a clause states, or a record compared exactly.</sub>
 
@@ -2565,7 +2565,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 </details>
 
 <details>
-<summary><b>Industrial noise control</b>: 100% (23/23)</summary>
+<summary><b>Industrial noise control</b>: 100% (24/24)</summary>
 
 | Standard | Quantity | Accepted range | Computed | &#916; | Used | Basis | Status |
 |:---|:---|:---|:---|:---|:---:|:---|:---:|
@@ -2578,6 +2578,7 @@ Only **Butterworth** (the library default) and **Chebyshev-II** are class-compli
 | Bies 5e Eq. (8.275) (Wells' plenum method) | Plenum TL = -10 lg[S_out(cos0/pi r^2 + (1-a)/(Sw a))] (S_out=.1,r=1,Sw=20,a=.2) | 12.8541 dB | 12.8541 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Bies 5e Table 8.14 (ASHRAE end reflection, flush) | Duct end reflection D = 200 mm at 125 Hz = 10 dB (table node) | 10 dB | 10 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Long 2e Eq. 13.1 with Table 13.5 (ASHRAE 1987 fan model) | Forward-curved fan at Q_REF, P_REF, peak efficiency -> K_F + C_BFI at 500 Hz | 38 dB | 38 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
+| Harris (1995) Table 42.10 (worked fan of an HVAC system, total sound power) | 12 m3/s at 622 Pa, forward curved, 6 dB off peak -> 111/111/101/96/94/89/84 dB, 63 Hz to 4 kHz | -0.5 ... 0.5 dB (max abs(L_W - printed) <= 0.5 dB over the seven bands) | 0.0042 dB | 0.0042 dB | 1 % (expected about 87.5 % for 7 cells) | worst of 7 cells | ![Pass][cv-pass] Pass |
 | Long 2e Eq. 14.12 with Table 14.2 (Reynolds lined rectangular duct) | 18 x 12 in duct, 6 ft, 1 in lining at 1 kHz -> 1.77 (10/3)^0.695 6 dB | 24.5203 dB | 24.5203 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Long 2e Table 14.4 (ASHRAE 1995 lined flexible duct) | 8 in diameter, 9 ft long -> 6/8/16/25/28/28/18 dB (table node) | 0 dB (0 dB (max \|diff\| over the 7 bands)) | 0 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |
 | Long 2e Eq. 14.17 (branch power division) | 25 per cent split with area-matched branches -> -10 lg 0.25 = 6.02 dB | 6.0206 dB | 6.0206 dB | exact |  | closed form, machine rounding | ![Pass][cv-pass] Pass |

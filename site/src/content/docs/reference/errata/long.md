@@ -1,6 +1,6 @@
 ---
 title: "Errata in Long (2014)"
-description: "Errata in Long (2014): 4 defects in the printed text, with the evidence and what phonometry does about each."
+description: "Errata in Long (2014): 5 defects in the printed text, with the evidence and what phonometry does about each."
 searchTitle: ""
 corrects:
   - "doi-10-1016-c2012-0-03257-5"
@@ -8,7 +8,7 @@ corrects:
 
 <!-- Generated from docs/ERRATA.md by scripts/generate_site_reports.py (`make site-reports`). Edit the source document, never this page. -->
 
-These are the 4 entries of the [errata registry](/reference/errata/) on Long (2014), in the order the registry lists them. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
+These are the 5 entries of the [errata registry](/reference/errata/) on Long (2014), in the order the registry lists them. The registry's introduction says how each claim is checked against the printed page and what the status of an entry means.
 
 ## Long, Architectural Acoustics 2e (2014), Eq. (18.24) (sign of the microphone directivity)
 
@@ -126,6 +126,42 @@ These are the 4 entries of the [errata registry](/reference/errata/) on Long (20
   [`hvac.py`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/noise_control/hvac.py) carries the six-row
   round column with 3 dB in the missing band, pinned by
   `test_elbow_tables_by_frequency_width_product`
+  ([`tests/noise_control/test_hvac_long.py`](https://github.com/jmrplens/phonometry/blob/main/tests/noise_control/test_hvac_long.py)).
+- **Status:** unreported (textbook rather than a standard).
+
+## Long, Architectural Acoustics 2e (2014), Eq. 13.1 (coefficient of the fan pressure term)
+
+- **Location:** Chapter 13, Eq. 13.1 (printed p. 504), the fan scaling law
+  credited to Graham (1975) as given in ASHRAE (1987).
+- **The print:**
+  $L_W = K_F + 10 \log Q_F/Q_{REF} + 10 \log P_F/P_{REF} + C_{EFF} + C_{BFI}$,
+  with $Q_{REF}$ = 1 cfm and $P_{REF}$ = 1 in of water, over the constants
+  $K_F$ of Table 13.5 on the same page.
+- **The problem:** the pressure term is $20 \log P_F/P_{REF}$. With 10 the law
+  gives one fan run at twice its speed 9 dB, where the fan sound law gives
+  $50 \log 2$ = 15 dB, and it does not go with the constants printed under it.
+- **Evidence:** Harris (ed.), *Manual de medidas acústicas y control del
+  ruido* 3e (1995), prints the same constants on another reference. Its
+  Table 41.1 is for 1 m³/s and 1 kPa, and its Eq. (41.2b) is
+  $10 \log_{10} Q + 20 \log_{10} p_t - 45$ for Q in cfm and $p_t$ in inches of
+  water. Every one of the ninety-six cells of Long's twelve rows is 45 dB under
+  its cell in Harris (the radial rows are his wheels over 1 m). The change of
+  reference is worth 45.3 dB with 20 log of the pressure and 39.3 dB with 10.
+  The worked fan of Harris Table 42.10 (12 m³/s, 622 Pa, forward curved,
+  6 dB off its peak efficiency) totals 111/111/101/96/94/89/84 dB from 63 Hz
+  to 4 kHz: Long's constants give that row with 20 log and one 4 dB lower
+  with 10. Row c of that table, the pressure term, writes 20 log on the left of
+  its equals sign and 10 log on the right; the 10 is a slip, since the -4 dB
+  printed in every band is the 20 log value and 10 log would be -2 dB. UFC 3-450-01 (2022), Equation B-5, prints 20 log too. The
+  pressure is the static one in Long and in the UFC and the total one in
+  Harris. Verified on PDF page 505 (printed p. 504) of Long, Architectural
+  Acoustics 2e (2014), and on PDF pages 968, 983 and 1019 (printed pp. 41.6,
+  41.21 and 42.29) of Harris (1995).
+- **Library behaviour:** `fan_sound_power` in
+  [`hvac.py`](https://github.com/jmrplens/phonometry/blob/main/src/phonometry/noise_control/hvac.py) takes 20 log of the
+  static pressure, pinned by
+  `test_fan_sound_power_reproduces_the_worked_fan_of_harris` and
+  `test_fan_sound_power_follows_the_fan_speed_law`
   ([`tests/noise_control/test_hvac_long.py`](https://github.com/jmrplens/phonometry/blob/main/tests/noise_control/test_hvac_long.py)).
 - **Status:** unreported (textbook rather than a standard).
 

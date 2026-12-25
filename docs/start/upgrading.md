@@ -3281,6 +3281,23 @@ the printed sheet.
 
 `model="vdi2081"` does not move, and neither does a duct of $P/S$ under 3 ft⁻¹.
 
+## After 4.0: the fan pressure term of 4.2
+
+The ASHRAE scaling law takes 20 log of the fan static pressure, as the fan
+laws do. Up to 4.1.0 the library took 10 log, as Long
+[prints it](https://phonometry.dev/reference/errata/long/).
+Every band moves by $10 \lg (P / 249\ \mathrm{Pa})$. The
+[duct-path guide](../devices/noise-control/duct-path.md) shows the fan row.
+
+| What moved | 4.1.0 | 4.2 |
+| --- | --- | --- |
+| `noise_control.fan_sound_power(model="ashrae")` at a static pressure other than 249 Pa | 10 log of the pressure: one fan at twice its speed gained 9.0 dB | 20 log: it gains 15.1 dB. Levels rise by 3.0 dB at 500 Pa, 6.0 dB at 1 kPa and 9.0 dB at 2 kPa, and fall by 3.0 dB at 125 Pa. 5000 cfm at 2 in w.g., forward curved, reads 102 dB at 63 Hz where it read 99 dB |
+
+`model="vdi2081"` does not move. Recompute any duct path that starts from a
+level of `model="ashrae"`. That level is the total of intake and discharge,
+which the documentation did not say: start a supply or a return path from 3 dB
+less.
+
 ## After 4.0: the parabolic equation of the atmosphere in 4.2
 
 `environment.atmospheric_parabolic_equation` takes the pole of the ground

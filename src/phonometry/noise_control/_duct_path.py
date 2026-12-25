@@ -510,7 +510,9 @@ def duct_path(
     :param frequencies: Octave-band centre frequencies, Hz (1-D array). The
         published sheets use 63 Hz to 8 kHz.
     :param source_level: Sound power level entering the path, dB re 1 pW; e.g.
-        from :func:`phonometry.noise_control.hvac.fan_sound_power`.
+        from :func:`phonometry.noise_control.hvac.fan_sound_power`, less 3 dB
+        with ``model="ashrae"``, whose level is that of the intake and the
+        discharge together.
     :param elements: The path elements in order, as :class:`DuctElement`
         entries. Their ``attenuation`` and ``self_noise`` accept a scalar, a
         per-band array or an

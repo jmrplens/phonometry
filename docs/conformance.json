@@ -3,12 +3,12 @@
   "library": "4.1.0",
   "generator": "scripts/conformance_report.py",
   "counts": {
-    "checks": 2014,
-    "passing": 2014,
+    "checks": 2015,
+    "passing": 2015,
     "failing": 0,
     "domains": 112,
-    "citation_groups": 522,
-    "citations": 1376,
+    "citation_groups": 523,
+    "citations": 1377,
     "designations": 230,
     "sources": 120
   },
@@ -800,8 +800,8 @@
       "id": "industrial-noise-control",
       "title": "Industrial noise control",
       "topic": "devices",
-      "checks": 23,
-      "passing": 23
+      "checks": 24,
+      "passing": 24
     },
     {
       "id": "enclosure-and-cabin-insulation",
@@ -75702,6 +75702,53 @@
         "places": 0,
         "text": "38 dB",
         "exact": true
+      }
+    },
+    {
+      "id": "industrial-noise-control/harris-1995-table-42-10-worked-fan-of-an-hvac-system-total-sound-power/12-m3-s-at-622-pa-forward-curved-6-db-off-peak-111-111-101-96-94-89-84-db-63-hz-to-4-khz",
+      "domain": "industrial-noise-control",
+      "reference": {
+        "cite": "Harris (1995) Table 42.10 (worked fan of an HVAC system, total sound power)",
+        "documents": [
+          {
+            "kind": "book",
+            "designation": "Harris",
+            "edition": "(1995)",
+            "clause": "Table 42.10 (worked fan of an HVAC system, total sound power)"
+          }
+        ]
+      },
+      "quantity": "12 m3/s at 622 Pa, forward curved, 6 dB off peak -> 111/111/101/96/94/89/84 dB, 63 Hz to 4 kHz",
+      "kind": "scalar",
+      "expected": {
+        "value": 0.0,
+        "label": "max abs(L_W - printed) <= 0.5 dB over the seven bands",
+        "printed": "111"
+      },
+      "computed": {
+        "value": 0.0042
+      },
+      "unit": "dB",
+      "tolerance": {
+        "mode": "absolute",
+        "value": 0.5
+      },
+      "deviation": {
+        "value": 0.0042
+      },
+      "precision": 4,
+      "verdict": "pass",
+      "basis": {
+        "name": "worst-of-cells"
+      },
+      "cells": 7,
+      "range": {
+        "lower": -0.5,
+        "upper": 0.5,
+        "centre": 0.0,
+        "value": 0.0042,
+        "places": 1,
+        "text": "-0.5 ... 0.5 dB"
       }
     },
     {

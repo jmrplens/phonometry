@@ -66,7 +66,7 @@ const sorted = sortedReferences(references, lang);
 								) : part.italic === 'i' ? (
 									<i>{part.text}</i>
 								) : (
-									shownAddress(part.text)
+									part.href ? shownAddress(part.text) : part.text
 								);
 							return part.href ? (
 								<a href={part.href} rel="noopener">

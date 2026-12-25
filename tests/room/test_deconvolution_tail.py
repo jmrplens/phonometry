@@ -27,6 +27,7 @@ from __future__ import annotations
 import functools
 import math
 import warnings
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -1442,8 +1443,23 @@ def test_two_decays_read_as_one_are_not_flagged_valid() -> None:
     assert not np.any(read.t30_valid)
 
 
+def test_a_curve_that_is_not_straight_is_not_laid_to_a_short_recording() -> None:
+    """The recording of the two before, stopped 0.05 s after the sweep, to 4 kHz.
+
+    Every T20 read is over the range and the product asked of it and is not
+    valid for its line alone. A longer recording would not straighten it, so the
+    advisory that asks for one, given where no band reads a valid T20 or T30, is
+    not given.
+    """
+    read, messages = _a_later_sound_of(0.05, (125.0, 4000.0))
+    asked = replace(read, nonlinearity_t20=None, nonlinearity_t30=None)
+    assert np.any(asked.t20_valid | asked.t30_valid)
+    assert not np.any(read.t20_valid | read.t30_valid)
+    assert not any(m.startswith("No band reads a valid") for m in messages)
+
+
 def _a_later_sound_of(
-    silence_s: float,
+    silence_s: float, limits: tuple[float, float] = OCTAVES
 ) -> tuple[room.RoomAcousticsResult, list[str]]:
     """A room of 0.4 s that sounds again at 0.9 s, recorded ``silence_s`` past."""
     once = _room(0.4, 1)
@@ -1453,7 +1469,7 @@ def _a_later_sound_of(
     result = room.impulse_response(
         _take(response, sweep, silence_s, 40.0, 3), sweep, FS
     )
-    return _read(result)
+    return _read(result, limits)
 
 
 def test_the_thirds_of_a_take_with_noise_20_db_under_read_the_room() -> None:

@@ -665,6 +665,12 @@ _BURIED_RECORD = (
     "which the analysis does not hold; it chooses which energies the band "
     "gives and which advisory names it, and no result reports it"
 )
+_CUT_RECORD_MEETS_ITS_NOISE = (
+    "whether the decay of the band meets its background on the record cut at "
+    "its first later sound, a fact of that record the witness does not hold; it "
+    "chooses what the advisory says the band was read to, and no result reports "
+    "it"
+)
 _NOISE_NEVER_MET = (
     "whether the record a band was read from ends before the band meets its "
     "background noise, a fact of its samples the result does not hold, judged "
@@ -802,6 +808,7 @@ _STATED_FLAGS = {
     "phonometry.room._decay.BandDecay.buried": _BURIED_RECORD,
     "phonometry.room._decay.BandDecay.recorded": _WINDOWED_RECORD,
     "phonometry.room._decay.Integration.whole": _SILENT_RECORD,
+    "phonometry.room._decay.LaterSound.met": _CUT_RECORD_MEETS_ITS_NOISE,
     "phonometry.room._decay.Reading.judged": _COVERED_RECORD,
     "phonometry.room.acoustics.DecayTimeResult.decay_range_is_lower_bound": (
         _NOISE_NEVER_MET

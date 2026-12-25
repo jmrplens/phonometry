@@ -1282,20 +1282,27 @@ second shot.
 
 A band shown to hold the later sound needs no such cut to leave it out. It holds
 it where it ends in it, at a level over twice all that the record cut where it
-first sounds again holds after its decay, or where it shows no decay over the
-whole record and holds from that instant on over twice the background its decay
-meets before it, each shown with 99 % confidence. Every measure then reads the
-band as that cut record reads it: C80 and D50, $T_\mathrm{S}$, the decay curve,
+first sounds again holds after its decay (over its last fifth, where its decay
+meets no background there), or where it shows no decay over the whole record and
+holds from that instant on over twice the background its decay meets before it,
+each shown with 99 % confidence. Every measure then reads the band as that cut
+record reads it: C80 and D50, $T_\mathrm{S}$, the decay curve,
 [`sound_strength`](sound-strength.md) and
 `late_lateral_sound_level`; the closed windows of `stage_support` and of the
-lateral fraction take from it the noise they leave out. The 125 Hz octave of a
-decay of $T$ = 1 s that sounds again 2 s on, and ends in a noise of that octave
-12 dB under its start, reads $C_{80}$ 6.68 dB and $T_\mathrm{S}$ 52 ms, where 4.1.0
+lateral fraction take from it the noise they leave out, and an open window of
+`interaural_cross_correlation` closes where that record meets its background.
+Digital silence put after the record does not change the answer, unless the cut
+record holds no background either, as a computed response does not: such a
+record, followed by zeros, keeps every sample. The 125 Hz octave of a decay of
+$T$ = 1 s that sounds again 2 s on, and ends in a noise of that octave 12 dB
+under its start, reads $C_{80}$ 6.68 dB and $T_\mathrm{S}$ 52 ms, where 4.1.0
 read −26.1 dB and 47.2 s. Its decay times keep 10 dB clear of what it holds
 after the cut, since the record cannot tell whether that sound belongs to the
 response, and a `RoomAcousticsWarning` names the lowest such band and that
-level. A band not shown to hold the later sound is read whole, and the cut record
-can read it differently.
+level. The cut record can show no decay to fit in the band, or less than 30 dB
+of it: C80, D50 and $T_\mathrm{S}$ then hold its noise or rest on an
+extrapolated tail, and the warning says so. A band not shown to hold the later
+sound is read whole, and the cut record can read it differently.
 
 A cut is no remedy in general, and the warning promises none. A
 band still decaying at the cut is read only down to there. A band already on its
@@ -1313,8 +1320,8 @@ its own (below) is no case for a cut: over 34 records with such a band, one
 before it gives 15 valid decay times and takes 166. In the
 measured records the tests hold, 22 T20 and 33 T30 of 19 records, 44 of them
 on twelve such stages, lose their range to a later sound; cut before it, the
-records read 53 of them. Two T20 and five T30 more, of two such stages, are
-lost in bands read as the cut record, which reads all seven. A record too short before its later sound for the
+records read 53 of them. Two T20 and five T30 more, of two records of one such
+stage, are lost in bands read as the cut record, which reads all seven. A record too short before its later sound for the
 range it lost still reads none.
 A record of a chapel whose treble sounds again after its
 decay has met its background read T30 15.06 s at 4 kHz and 19.98 s at

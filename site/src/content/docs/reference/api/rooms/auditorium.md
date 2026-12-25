@@ -589,7 +589,11 @@ limit as infinity and reads it as "a time of the order of the
 reverberation time"; here it is the point at which the fitted decay of
 the band meets the noise (5.3.3) in the ear that reaches it first, past
 which the two ears hold their own noise and nothing of the room. A band
-that never reaches its noise is correlated to the end of the record.
+that never reaches its noise is correlated to the end of the record. A band
+shown to hold a later sound in an ear is read there as the record cut before
+that sound, as [`phonometry.room.room_parameters`](/reference/api/rooms/acoustics/#room_parameters) reads it, so an open
+window closes before it, with a warning; a window that closes is read whole,
+with any later sound inside it.
 
 **Parameters**
 
@@ -616,7 +620,7 @@ that never reaches its noise is correlated to the end of the record.
 
 | Warning | When |
 | :--- | :--- |
-| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background; when the window runs to the end and either ear ends under the background its decay met, faded out or gated, so that every band is correlated up to where it is read to end (ISO 3382-1:2009, 4.2.2.3); when a window that closes runs past the lag up to which the recording either ear was deconvolved from holds what its reference played in a band, or one that runs to the end opens past it, which leaves that band unread (NaN) (ISO 18233:2006, B.2). |
+| AuditoriumWarning | when the start of the direct sound was searched for and the maximum of the ear it is taken from is less than 35 dB above the noise before it, so that the start the window is counted from cannot be told from the background; when the window runs to the end and either ear ends under the background its decay met, faded out or gated, so that every band is correlated up to where it is read to end (ISO 3382-1:2009, 4.2.2.3); when the window runs to the end and a band is shown to hold a later sound in either ear, so that the window closes before it; when a window that closes runs past the lag up to which the recording either ear was deconvolved from holds what its reference played in a band, or one that runs to the end opens past it, which leaves that band unread (NaN) (ISO 18233:2006, B.2). |
 
 ## InterauralCorrelationResult
 

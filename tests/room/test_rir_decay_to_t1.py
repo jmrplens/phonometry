@@ -41,10 +41,10 @@ it, by every measure (``room_parameters``). Of the 74 measured records that
 sound again, 23 have such a band under one filtering or both: 56 bands, whose
 C80, C50 and D50 stay within one just noticeable difference and whose Ts moves
 beyond it in thirteen readings, twelve of them of the one-third octave of
-158 Hz in six halls. The floor of what they hold after the cut withholds seven
-more decay times, two T20 and five T30 of two Detmold stage records, which the
-cut record reads. Both sets are held here, and so are two bands the rule must
-not take.
+158 Hz in six records of two halls. The floor of what they hold after the cut
+withholds seven more decay times, two T20 and five T30 of two records of one
+Detmold stage, which the cut record reads. Both sets are held here, and so are
+two bands the rule must not take.
 
 Only the BRAS record is committed, and its test runs in CI. The Detmold
 deposit (CC BY 4.0) and the OpenAIR spaces are pinned in
@@ -1840,6 +1840,56 @@ def test_a_band_whose_cut_record_ends_in_a_dip_is_not_read_as_that_record(
         np.testing.assert_allclose(result.c80[band], c80, atol=0.002)
 
 
+@pytest.mark.parametrize(
+    ("path", "limits", "fraction", "band", "says", "rests"),
+    [
+        pytest.param(
+            _OCTAGON_X04Y12,
+            (125.0, 200.0),
+            3,
+            "160 Hz",
+            "shows no point where the decay of the band meets its background",
+            None,
+            id="Octagon x04y12 158 Hz",
+        ),
+        pytest.param(
+            _GREAT_HALL_X05Y11,
+            (125.0, 250.0),
+            1,
+            "125 Hz",
+            "reads a band up to where its decay meets its background",
+            "On that record the band decays 18 dB before its noise floor",
+            id="Great Hall x05y11 125 Hz",
+        ),
+    ],
+)
+def test_the_warning_of_a_hall_band_says_what_its_cut_record_gives_it(
+    path: str,
+    limits: tuple[float, float],
+    fraction: int,
+    band: str,
+    says: str,
+    rests: str | None,
+) -> None:
+    """What a band is read with on the cut record is not always a t1 and 30 dB.
+
+    The 158 Hz one-third octave of the Octagon, x04y12, shows no point on the
+    record cut before the later sound where its decay meets its background, so
+    ISO 3382-1:2009, 5.3.3 is not said to have read it up to one. The 125 Hz
+    octave of the Great Hall, x05y11, has that point 18 dB down, and C, D and Ts
+    rest on the tail continued from there.
+    """
+    _, advisories = _measured(oracle_data.RIR_C4DM, path, limits, fraction, _REVERSED)
+    (text,) = (
+        line
+        for line in advisories
+        if line.startswith(f"The {band} band") and "a later sound" in line
+    )
+    assert says in text
+    if rests is not None:
+        assert rests in text
+
+
 def test_the_levels_of_a_library_band_with_a_line_down_to_the_later_sound() -> None:
     """The one-third octave of 158 Hz of the Octagon, position x04y12.
 
@@ -1860,7 +1910,11 @@ def test_the_levels_of_a_library_band_with_a_line_down_to_the_later_sound() -> N
     def read(record: NDArray[np.float64]) -> list[float]:
         limits = (125.0, 200.0)
         with warnings.catch_warnings():
-            warnings.simplefilter("ignore", room.AuditoriumWarning)
+            warnings.filterwarnings(
+                "ignore",
+                message=r"'(lateral_)?ir' sounds again",
+                category=room.AuditoriumWarning,
+            )
             level = room.sound_pressure_exposure_level(
                 record, fs, limits=limits, fraction=3
             )

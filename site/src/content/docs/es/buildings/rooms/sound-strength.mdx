@@ -168,26 +168,30 @@ se cuentan desde ese inicio.
 **El nivel en el que acaba una banda no siempre es su fondo.** Un registro puede
 acabar en su fondo y una de sus bandas no: esa banda acaba en un sonido
 posterior, o todavía en su propio decaimiento, y restar ese nivel de cada
-muestra se llevaría el sonido con él. Por eso a una banda sin decaimiento que
-ajustar se le pregunta primero. El nivel en el que acaba se distingue de su
-fondo cuando supera el doble del nivel que la banda contiene antes del sonido
-directo, demostrado con un 99 % de confianza según lo que se dispersan dos
-niveles leídos en tramos tan cortos. A partir de ahí hay tres casos:
+muestra se llevaría el sonido con él.
 
-- En un registro que vuelve a sonar tras su decaimiento, una banda en la que se
-  demuestra que ese sonido posterior está presente se lee como el registro
-  cortado antes de él, en todas las medidas de la sala
-  ([acústica de salas](/es/buildings/rooms/room-acoustics/)), y el sonido
-  posterior queda fuera. Los niveles también lo dejan fuera de una banda que se
-  demuestra que acaba por encima solo del fondo previo al sonido directo. La octava de 125 Hz de un
-  decaimiento de 1 s con un ruido sólo en esa octava a partir de 2 s da
-  $L_{pE}$ 30,54 dB, lo que da el registro cortado antes de ese ruido. Con el
-  ruido dentro, la banda daría 32,60 dB, y con el ruido restado de cada muestra
-  no daba ningún nivel. Una banda que acaba por encima del fondo previo al
-  sonido directo pero no del previo al sonido posterior, y que el registro
-  cortado antes de ese sonido encuentra enterrada en su ruido, no se acorta: su
-  fondo es más alto después del sonido directo que antes de él, y se resta como
-  se dice abajo.
+A una banda de un registro que vuelve a sonar tras su decaimiento se le pregunta
+primero si contiene ese sonido posterior, tenga o no una recta de decaimiento.
+Cuando se demuestra que lo contiene, la banda se lee como el registro cortado
+antes de él, en todas las medidas de la sala
+([acústica de salas](/es/buildings/rooms/room-acoustics/)), y el sonido posterior
+queda fuera. La octava de 125 Hz de un decaimiento de 1 s con un ruido sólo en esa
+octava a partir de 2 s da $L_{pE}$ 30,54 dB, lo que da el registro cortado antes
+de ese ruido. Con el ruido dentro, la banda daría 32,60 dB, y con el ruido restado
+de cada muestra no daba ningún nivel.
+
+A cualquier otra banda sin decaimiento que ajustar se le pregunta entonces en
+qué acaba. El nivel en el que acaba se distingue de su fondo cuando supera el
+doble del nivel que la banda contiene antes del sonido directo, demostrado con
+un 99 % de confianza según lo que se dispersan dos niveles leídos en tramos tan
+cortos. A partir de ahí hay tres casos:
+
+- En un registro que vuelve a sonar tras su decaimiento, una banda que se
+  demuestra que acaba por encima del fondo previo al sonido directo la leen los
+  niveles hasta donde el registro vuelve a sonar, aunque `room_parameters` la lee
+  completa. Una que el registro cortado ahí encuentra enterrada en su ruido no se
+  acorta: su fondo es más alto después del sonido directo que antes de él, y se
+  resta como se dice abajo.
 - En un registro de un solo decaimiento, una banda que se demuestra que acaba
   por encima del fondo previo a su sonido directo, y que decae hasta ese final,
   conserva todas sus muestras. La capilla de San Nicolás con medio segundo de
@@ -204,9 +208,8 @@ niveles leídos en tramos tan cortos. A partir de ahí hay tres casos:
 
 Un `AuditoriumWarning` nombra la banda siempre que el sonido posterior que queda
 fuera, o el nivel que se conserva, vale más de 1 dB, la diferencia apenas
-perceptible de $G$, y avisa
-cuando una banda conservó un sonido posterior porque no se pudo demostrar que
-acabara en él. Un registro sin nada antes de su sonido directo no da a la banda
+perceptible de $G$, y avisa cuando una banda conservó un sonido posterior porque
+no se pudo demostrar que lo contuviera. Un registro sin nada antes de su sonido directo no da a la banda
 un fondo con el que compararla: la misma capilla cortada igual y sin nada
 delante sigue dando 125 Hz de 2,1 dB a 2,4 dB baja, y no se avisa de nada. Deja
 algo de fondo antes del sonido directo, y déjalo como se grabó: un decaimiento

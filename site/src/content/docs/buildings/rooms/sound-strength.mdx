@@ -165,23 +165,27 @@ limit is counted from that start.
 **What a band ends at is not always its background.** A record can end in its
 background and one of its bands not: that band ends in a later sound, or still
 in its own decay, and taking that level from every sample would take the sound
-out with it. So a band with no decay to fit is asked first. The level it ends
-at is told from its background where it stands over twice the level the band
-holds before the direct sound, shown with 99 % confidence on how much two
+out with it.
+
+A band of a record that sounds again after its decay is asked first whether it
+holds that later sound, with a decay line or without one. Shown to hold it, the
+band is read as the record cut before it reads it, by every measure of the room
+([room acoustics](/buildings/rooms/room-acoustics/)), and the later sound is left
+out. The 125 Hz octave of a 1 s decay with a noise in that octave alone from 2 s
+on reads $L_{pE}$ 30.54 dB, what the record cut before that noise reads. With the
+noise in it the band would read 32.60 dB, and with the noise taken from every
+sample it read no level at all.
+
+Any other band with no decay to fit is then asked what it ends at. The level it
+ends at is told from its background where it stands over twice the level the
+band holds before the direct sound, shown with 99 % confidence on how much two
 levels read over stretches that short scatter. Three things can follow:
 
-- In a record that sounds again after its decay, a band shown to hold that later
-  sound is read as the record cut before it reads it, by every measure of the
-  room ([room acoustics](/buildings/rooms/room-acoustics/)), and the later sound
-  is left out. The levels also leave it out of a band shown to end over the
-  background before the direct sound alone. The 125 Hz octave of a
-  1 s decay with a noise in that octave alone from 2 s on reads $L_{pE}$ 30.54
-  dB, what the record cut before that noise reads. With the noise in it the
-  band would read 32.60 dB, and with the noise taken from every sample it read
-  no level at all. A band that ends over the background before the direct sound
-  but not over the one before the later sound, and that the record cut before
-  that sound finds buried in its noise, is not shortened: its background is
-  louder after the direct sound than before it, and is taken out as below.
+- In a record that sounds again after its decay, a band shown to end over the
+  background before the direct sound is read by the levels up to where the record
+  sounds again, though `room_parameters` reads it whole. One that the record cut
+  there finds buried in its noise is not shortened: its background is louder after
+  the direct sound than before it, and is taken out as below.
 - In a record of one decay, a band shown to end over the background before its
   direct sound, and to decay all the way to that end, keeps every sample. The
   St. Nicholas Chapel with half a second of noise before it, cut half a second
@@ -197,7 +201,7 @@ levels read over stretches that short scatter. Three things can follow:
 
 An `AuditoriumWarning` names the band wherever the later sound left out, or the
 level kept, is worth more than 1 dB, the just noticeable difference of $G$, and says
-when a band kept a later sound because it could not be shown to end in it. A
+when a band kept a later sound because it could not be shown to hold it. A
 record with nothing before its direct sound gives the band no background to be
 asked against: the same chapel cut the same way with nothing before it still
 reads 125 Hz 2.1 dB to 2.4 dB low, and nothing is said. Leave some background

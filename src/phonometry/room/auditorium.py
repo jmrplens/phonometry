@@ -888,7 +888,7 @@ def _open_integral(
         analysis = _band_decay(response, fs, bank, index)
         later = analysis.later
         if later is not None:
-            left_out = float(np.sum(increments[later.cut : later.end])) / fs
+            left_out = float(np.sum(increments[later.cut :])) / fs
             cut = response.cut_at(later.cut, later.verdict)
             return _open_integral(cut, fs, bank, index).leaving_out(left_out, later)
         # Up to where the band is read to end, for a record edited past it.
@@ -925,10 +925,11 @@ def _open_integral(
 
 #: What a warning of an open integral says of a band: the later sound of its
 #: record was left out of it, because it ends over its background
-#: (``"left out"``) or is shown to hold that sound, ending in it (``"ends"``) or
-#: with no decay line for it (``"holds"``); or was kept in it, or it was read
-#: whole, its end a sound of its own.
-_OpenNote = Literal["left out", "ends", "holds", "later", "own"]
+#: (``"left out"``) or is shown to hold that sound, ending in it (``"ends"``, or
+#: ``"unmet"`` where the record cut before it shows no background its decay
+#: meets) or with no decay line for it (``"holds"``); or was kept in it, or it
+#: was read whole, its end a sound of its own.
+_OpenNote = Literal["left out", "ends", "unmet", "holds", "later", "own"]
 _LEFT_OUT: Final = "left out"
 
 
@@ -947,6 +948,11 @@ def _moves_the_level(part: float, whole: float) -> bool:
     if part >= whole:
         return True
     return bool(settled(-10.0 * math.log10(1.0 - part / whole)) > jnd)
+
+
+def _held_note(later: _decay.LaterSound) -> _OpenNote:
+    """What a warning says of a later sound a band is shown to hold."""
+    return later.witness if later.met else "unmet"
 
 
 def _open_notes(
@@ -970,7 +976,7 @@ def _open_notes(
     if integral.left_out is not None:
         if _moves_the_level(integral.left_out, kept + integral.left_out):
             later = integral.later
-            notes.append(_LEFT_OUT if later is None else later.witness)
+            notes.append(_LEFT_OUT if later is None else _held_note(later))
     elif (
         not integral.whole
         and not response.ends_in_arrivals
@@ -1020,7 +1026,14 @@ def _warn_open(
             "response.",
             AuditoriumWarning,
         )
-    _warn_held_later_sound(response, name, bank, lowest)
+    _warn_held_later_sound(
+        response,
+        name,
+        bank,
+        lowest,
+        f"the later sound, which would add more than {jnd:g} dB to its level, was "
+        "left out",
+    )
     if "later" in lowest:
         warn_caller(
             f"'{name}' sounds again {seconds:.3f} s after its direct sound: after "
@@ -1055,34 +1068,57 @@ def _warn_held_later_sound(
     name: str,
     bank: BandBank | None,
     lowest: Mapping[_OpenNote, int],
+    done: str,
 ) -> None:
     """Warn of the bands read as the record cut before a later sound they hold.
 
     One warning for each thing that shows it
-    (:attr:`phonometry.room._decay.LaterSound.witness`), as in :func:`_warn_open`.
+    (:attr:`phonometry.room._decay.LaterSound.witness`), and one for the bands
+    that end in it and meet no background before it, each naming its lowest
+    band.
+
+    :param response: The record.
+    :param name: How the caller named it.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param lowest: The lowest band of each note (:func:`_held_note`).
+    :param done: What was done with the later sound, as the warning says it.
     """
     first = _decay.first_later_sound(response.verdict)
     if first is None:
         return
-    jnd = TABLE_A1["G"].just_noticeable_difference
-    shown: dict[_OpenNote, str] = {
-        "ends": "the level it ends at stands over all that the record cut "
-        f"{first.time:.3f} s after its direct sound, where it first sounds again, "
-        "holds after its decay",
-        "holds": "it shows no decay over the whole record, and what it holds from "
-        f"{first.time:.3f} s after its direct sound, where the record first sounds "
-        "again, stands over the background its decay meets before that",
+    seconds = f"{first.time:.3f} s after its direct sound"
+    met = (
+        "as ISO 3382-1:2009, 5.3.3 reads a band up to where its decay meets its "
+        "background"
+    )
+    shown: dict[_OpenNote, tuple[str, str]] = {
+        "ends": (
+            f"the level it ends at stands over all that the record cut {seconds}, "
+            "where it first sounds again, holds after its decay",
+            met,
+        ),
+        "unmet": (
+            f"the level it ends at stands over all that the record cut {seconds}, "
+            "where it first sounds again, holds over its last fifth",
+            "which shows no point where the decay of the band meets its background "
+            "(ISO 3382-1:2009, 5.3.3)",
+        ),
+        "holds": (
+            "it shows no decay over the whole record, and what it holds from "
+            f"{seconds}, where the record first sounds again, stands over the "
+            "background its decay meets before that",
+            met,
+        ),
     }
-    for note, reason in shown.items():
+    for note, (reason, reading) in shown.items():
         if note not in lowest:
             continue
         warn_caller(
             f"The {_label(bank, lowest[note])} of '{name}' holds a later sound: "
-            f"{reason}. It was read as the record cut there reads it, as "
-            "ISO 3382-1:2009, 5.3.3 reads a band up to where its decay meets its "
-            "background, and the later sound, which would add more than "
-            f"{jnd:g} dB to its level, was left out: the record cannot tell "
-            "whether it belongs to the response.",
+            f"{reason}. It was read as the record cut there reads it, {reading}, "
+            f"and {done}: the record cannot tell whether it belongs to the "
+            "response.",
             AuditoriumWarning,
         )
 
@@ -2954,7 +2990,11 @@ def interaural_cross_correlation(
     reverberation time"; here it is the point at which the fitted decay of
     the band meets the noise (5.3.3) in the ear that reaches it first, past
     which the two ears hold their own noise and nothing of the room. A band
-    that never reaches its noise is correlated to the end of the record.
+    that never reaches its noise is correlated to the end of the record. A band
+    shown to hold a later sound in an ear is read there as the record cut before
+    that sound, as :func:`phonometry.room.room_parameters` reads it, so an open
+    window closes before it, with a warning; a window that closes is read whole,
+    with any later sound inside it.
 
     :param left: Impulse response at the entrance to the left ear canal (1D).
     :param right: Impulse response at the entrance to the right ear canal
@@ -2990,7 +3030,9 @@ def interaural_cross_correlation(
         from cannot be told from the background; when the window runs to the
         end and either ear ends under the background its decay met, faded out
         or gated, so that every band is correlated up to where it is read to
-        end (ISO 3382-1:2009, 4.2.2.3); when a window that closes runs past
+        end (ISO 3382-1:2009, 4.2.2.3); when the window runs to the end and a
+        band is shown to hold a later sound in either ear, so that the window
+        closes before it; when a window that closes runs past
         the lag up to which the recording either ear was deconvolved from
         holds what its reference played in a band, or one that runs to the
         end opens past it, which leaves that band unread (NaN)
@@ -3034,8 +3076,9 @@ def interaural_cross_correlation(
 
     curves = np.empty((_n_bands(bank), lags.size), dtype=np.float64)
     unread = []
+    held: dict[str, dict[_OpenNote, int]] = {"left": {}, "right": {}}
     for index in range(curves.shape[0]):
-        closes, recorded = _correlation_end(
+        closes, recorded, later = _correlation_end(
             (left_ear, right_ear),
             fs,
             bank,
@@ -3045,6 +3088,8 @@ def interaural_cross_correlation(
         )
         if not recorded:
             unread.append(index)
+        for name, sound in later.items():
+            held[name].setdefault(_held_note(sound), index)
         curves[index] = _correlation_curve(
             left_ear.centred, right_ear.centred, (first, closes), lags, bank, index
         )
@@ -3055,8 +3100,8 @@ def interaural_cross_correlation(
     _warn_onset(left_ear, first_ear)
     if stop is None:
         _warn_unrecorded("'left' or 'right'", bank, unread, start, "opens")
-        _warn_edited_end(left_ear, "left")
-        _warn_edited_end(right_ear, "right")
+        _warn_ear_ends(left_ear, "left", bank, held["left"])
+        _warn_ear_ends(right_ear, "right", bank, held["right"])
     else:
         _warn_unrecorded("'left' or 'right'", bank, unread, stop)
     return InterauralCorrelationResult(
@@ -3065,6 +3110,31 @@ def interaural_cross_correlation(
         delay=np.where(np.isnan(coefficient), np.nan, lags[peak] / fs),
         lag=lags / fs,
         correlation=curves,
+    )
+
+
+def _warn_ear_ends(
+    ear: _Response,
+    name: str,
+    bank: BandBank | None,
+    lowest: Mapping[_OpenNote, int],
+) -> None:
+    """Warn of what an open correlation window leaves out at the end of an ear.
+
+    :param ear: The response of the ear.
+    :param name: How the caller named it.
+    :param bank: The bands of the analysis, or ``None`` for the broadband
+        response.
+    :param lowest: The lowest band of each note of a later sound
+        (:func:`_held_note`).
+    """
+    _warn_edited_end(ear, name)
+    _warn_held_later_sound(
+        ear,
+        name,
+        bank,
+        lowest,
+        "the later sound was left out of the open window, which closes before it",
     )
 
 
@@ -3101,7 +3171,7 @@ def _correlation_window(
 
 def _noise_crossing(
     response: _Response, fs: float, bank: BandBank | None, index: int
-) -> int:
+) -> tuple[int, _decay.LaterSound | None]:
     """Sample at which a band of a response meets its background noise.
 
     The truncation point of ISO 3382-1:2009, 5.3.3: where the line fitted to
@@ -3113,11 +3183,16 @@ def _noise_crossing(
     the size of the record is returned, or where the band is read to end in
     a record that ends under the background its decay met, faded out or gated
     (:attr:`phonometry.room._decay.BandDecay.ends`), or in a response
-    deconvolved from a recording (:meth:`_Response.stop`).
+    deconvolved from a recording (:meth:`_Response.stop`). A band shown to
+    hold a later sound is that of the record cut before it
+    (:attr:`phonometry.room._decay.BandDecay.later`), and meets its noise, or
+    ends, there.
+
+    :return: That sample, and the later sound the band is shown to hold.
     """
     if response.ends_in_arrivals:
         stop = response.stop(bank, index)
-        return response.x.size if stop is None else stop
+        return (response.x.size if stop is None else stop), None
     analysis = _band_decay(response, fs, bank, index)
     integration = analysis.integration
     if (
@@ -3126,8 +3201,9 @@ def _noise_crossing(
         or not integration.seen
         or not math.isfinite(integration.decay_constant)
     ):
-        return response.x.size if analysis.ends is None else analysis.ends
-    return _crossing(response, integration)
+        ends = response.x.size if analysis.ends is None else analysis.ends
+        return ends, analysis.later
+    return _crossing(response, integration), analysis.later
 
 
 def _correlation_end(
@@ -3138,7 +3214,7 @@ def _correlation_end(
     window: tuple[int, int],
     *,
     closed: bool,
-) -> tuple[int, bool]:
+) -> tuple[int, bool, dict[str, _decay.LaterSound]]:
     """Where a band stops being correlated, and whether the recording held it.
 
     A window that closes is read whole or not at all: where the recording
@@ -3156,16 +3232,20 @@ def _correlation_end(
     :param index: Which band.
     :param window: First sample of the window and one past its last.
     :param closed: Whether the window closes, or runs to the end.
-    :return: One past the last sample correlated, and whether the recording
-        held the window.
+    :return: One past the last sample correlated, whether the recording held
+        the window, and, for one that runs to the end, the later sound each ear
+        is shown to hold in the band, by the name of the ear.
     """
     first, last = window
     if closed:
         recorded = not _unrecorded(ears, bank, index, last)
-        return (last if recorded else first), recorded
-    closes = min(last, *(_noise_crossing(ear, fs, bank, index) for ear in ears))
+        return (last if recorded else first), recorded, {}
+    left, right = (_noise_crossing(ear, fs, bank, index) for ear in ears)
+    closes = min(last, left[0], right[0])
     shut = first >= closes and _unrecorded(ears, bank, index, closes + 1)
-    return closes, not shut
+    heard = {"left": left[1], "right": right[1]}
+    later = {name: sound for name, sound in heard.items() if sound is not None}
+    return closes, not shut, later
 
 
 def _correlation_curve(

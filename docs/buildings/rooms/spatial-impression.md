@@ -193,10 +193,10 @@ The upper limit is infinity, and the treatment is the one the
 truncated where the fitted decay of the figure-of-eight response meets its
 noise floor, and the tail it cut is compensated with the fitted rate
 (ISO 3382-1 5.3.3), so the level does not grow with the length of the
-recording. A band of the figure-of-eight response that shows no decay is asked
-what it ends at, as a band of $G$ is: one shown to hold a later sound is read
-as the record cut before it, and NaN stands where the noise, or that sound,
-is all there is after 80 ms.
+recording. A band of the figure-of-eight response shown to hold a later sound,
+with a decay line or without one, is read as the record cut before it, and any
+other band that shows no decay is asked what it ends at, as a band of $G$ is. NaN
+stands where the noise, or that sound, is all there is after 80 ms.
 
 Equation (A.17) averages it over the 125 Hz, 250 Hz, 500 Hz and 1 kHz
 octave bands with a factor of 0.25, which is one quarter, so it is an
@@ -278,6 +278,14 @@ the order of the reverberation time, which is the default; the early one,
 `IACC_EARLY_WINDOW_S`, from 0 to 80 ms; and the reverberant one from
 `IACC_LATE_START_S` onwards. It puts the range at the 125 Hz to 4 kHz
 octave bands and assumes a just-noticeable difference of 0.075.
+
+A window with no closing time stops where the band meets its background, in the
+ear that meets it first. In a band shown to hold a later sound of the record,
+which both ears hear, it stops where the record cut before that sound does, and an
+`AuditoriumWarning` says so: two ears that share nothing else after the direct
+sound read 0.73 from 80 ms on in the 125 Hz octave with that sound in the window,
+and 0.23 without it. A window with a closing time is read whole, a later sound
+inside it included.
 
 A broadband correlation is a spike and says very little. Measure in bands,
 which is what the default does and what the right-hand panel above draws.

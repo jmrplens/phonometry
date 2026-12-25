@@ -1162,32 +1162,41 @@ upgrading guide lists every one with its size.
 - **A band shown to hold a later sound is read as the record cut before it.**
   Where a record sounds again, `sound_strength` and `late_lateral_sound_level`
   left the later sound out of a band that ends in it, and `room_parameters`,
-  `decay_curve` and `stage_support` kept it. One rule now serves them all, asked
-  of each band where the record first sounds again after one decay. A band is
-  shown to hold that sound where the level it ends at stands over twice the
-  level the record cut there ends at and over twice all it holds after its
-  decay, or where it shows no decay over the whole record, meets its background
-  in the cut one, and holds from the cut on over twice that background, each
-  with 99 % confidence. It is then read as the cut record reads it (ISO
-  3382-1:2009, 5.3.3), what it holds after the cut is a level its decay times
-  keep 10 dB clear of, and a `RoomAcousticsWarning` names the band and that
-  level. The 125 Hz octave of a decay of T = 1 s that sounds again 2 s on, and
-  ends in a noise of that octave 12 dB under its start, reads C80 6.68 dB and
-  Ts 51.5 ms, what the record cut before that sound reads, where 4.1.0 read
-  -26.1 dB and 47.2 s. A record that sounds again twice is cut at the first.
-  Of 2346 measured records 74 sound again, and 23 of them hold such a band
-  under one filtering or both, 56 bands in octaves and one-third octaves: 38
-  under both filterings, 13 time-reversed only and 5 forward only. No C50, C80
-  or D50 of theirs moves by one just noticeable difference, C80 by 0.78 dB at
-  most, and thirteen Ts do: twelve of the 158 Hz one-third octave of six
-  records of the C4DM halls, such as 0.300 s to 0.193 s, and one of a 125 Hz
-  octave there, 0.369 s to 0.140 s. Two T20 and five T30 of two Detmold stage
-  records, flagged valid with the later sound in the band, are withheld, and
-  the record cut before it reads all seven within 1.8 % of them: the T20 of the
-  63 Hz octave of the Sommertheater from receiver R6 under both filterings
-  (0.965 s and 0.961 s), its T30 at 316 Hz under both (1.150 s and 1.135 s) and
-  at 251 Hz forward (1.326 s), and the T30 at 63 Hz from receiver R3 under both
-  (1.017 s and 1.174 s).
+  `decay_curve`, `stage_support` and `interaural_cross_correlation` kept it.
+  One rule now serves them all, asked of each band where the record first
+  sounds again after one decay. A band is shown to hold that sound where the
+  level it ends at stands over twice the level the record cut there ends at and
+  over twice all it holds after its decay (over its last fifth, where its decay
+  meets no background), or where it shows no decay over the whole record, meets
+  its background in the cut one, and holds from the cut on over twice that
+  background, each with 99 % confidence. It is then read as the cut record
+  reads it (ISO 3382-1:2009, 5.3.3), what it holds after the cut is a level its
+  decay times keep 10 dB clear of, and a `RoomAcousticsWarning` names the band
+  and that level. The 125 Hz octave of a decay of T = 1 s that sounds again 2 s
+  on, and ends in a noise of that octave 12 dB under its start, reads C80 6.68
+  dB and Ts 51.5 ms, what the record cut before that sound reads, where 4.1.0
+  read -26.1 dB and 47.2 s. A record that sounds again twice is cut at the
+  first. Zeros after a record change nothing of this, unless the cut record
+  holds no background either, as a computed response does not. `decay_time`
+  reads the same bands so with an `integration_limit` or without one. An open
+  window of `interaural_cross_correlation` closes where the cut record meets
+  its background: two ears that share a direct sound and a later sound alone
+  read 0.23 from 80 ms on in that octave, where 4.1.0 read 0.65, with an
+  `AuditoriumWarning`. Where the cut record shows no decay to fit in such a
+  band, or less than 30 dB of it, the warning says what C, D and Ts rest on. Of
+  2346 measured records 74 sound again, and 23 of them hold such a band under
+  one filtering or both, 56 bands in octaves and one-third octaves: 38 under
+  both filterings, 13 time-reversed only and 5 forward only. No C50, C80 or D50
+  of theirs moves by one just noticeable difference, C80 by 0.78 dB at most,
+  and thirteen Ts do: twelve of the 158 Hz one-third octave of six records of
+  the C4DM halls, such as 0.300 s to 0.193 s, and one of a 125 Hz octave there,
+  0.369 s to 0.140 s. Two T20 and five T30 of two Detmold stage records,
+  flagged valid with the later sound in the band, are withheld, and the record
+  cut before it reads all seven within 1.8 % of them: the T20 of the 63 Hz
+  octave of the Sommertheater from receiver R6 under both filterings (0.965 s
+  and 0.961 s), its T30 at 316 Hz under both (1.150 s and 1.135 s) and at 251
+  Hz forward (1.326 s), and the T30 at 63 Hz from receiver R3 under both (1.017
+  s and 1.174 s).
   Four things stay as they were. The broadband response is not asked. A band
   shown to end only over what it holds before the direct sound is cut by
   `sound_pressure_exposure_level`, `sound_strength` and

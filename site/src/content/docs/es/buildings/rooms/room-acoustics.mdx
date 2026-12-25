@@ -1436,22 +1436,30 @@ sonido posterior que no forme parte de la respuesta, como un segundo disparo.
 Una banda en la que se demuestra que el sonido posterior está presente no
 necesita ese corte para dejarlo fuera. Lo está cuando la banda termina en él, a
 un nivel de más del doble de todo lo que el registro cortado donde vuelve a
-sonar por primera vez contiene tras su decaimiento, o cuando no muestra
-decaimiento en el registro completo y contiene a partir de ese instante más del
-doble del fondo que su decaimiento alcanza antes, demostrado en ambos casos con
-un 99 % de confianza. Entonces todas las medidas leen la banda como la lee ese
-registro cortado: C80 y D50, $T_\mathrm{S}$, la curva de decaimiento,
+sonar por primera vez contiene tras su decaimiento (en su último quinto, si su
+decaimiento no alcanza ahí ningún fondo), o cuando no muestra decaimiento en el
+registro completo y contiene a partir de ese instante más del doble del fondo
+que su decaimiento alcanza antes, demostrado en ambos casos con un 99 % de
+confianza. Entonces todas las medidas leen la banda como la lee ese registro
+cortado: C80 y D50, $T_\mathrm{S}$, la curva de decaimiento,
 [`sound_strength`](/es/buildings/rooms/sound-strength/) y
 `late_lateral_sound_level`; las ventanas cerradas de `stage_support` y de la
-fracción lateral toman de él el ruido que dejan fuera. La octava de 125 Hz de un
-decaimiento de $T$ = 1 s que vuelve a sonar a los 2 s, y termina en un ruido de esa
-octava 12 dB por debajo de su inicio, da $C_{80}$ 6,68 dB y $T_\mathrm{S}$ 52 ms,
-donde 4.1.0 daba −26,1 dB y 47,2 s.
-Sus tiempos de decaimiento quedan a 10 dB de lo que contiene después del corte,
-porque el registro no puede decir si ese sonido forma parte de la respuesta, y un
-`RoomAcousticsWarning` nombra la más grave de esas bandas y ese nivel. Una banda
-en la que no se demuestra que el sonido posterior está presente se lee completa,
-y el registro cortado puede dar en ella otro valor.
+fracción lateral toman de él el ruido que dejan fuera, y una ventana abierta de
+`interaural_cross_correlation` se cierra donde ese registro alcanza su fondo. El
+silencio digital añadido tras el registro no cambia la respuesta, salvo que el
+registro cortado tampoco contenga fondo, como ocurre en una respuesta calculada:
+seguida de ceros, esa conserva todas sus muestras. La octava de 125 Hz de un
+decaimiento de $T$ = 1 s que vuelve a sonar a los 2 s, y termina en un ruido de
+esa octava 12 dB por debajo de su inicio, da $C_{80}$ 6,68 dB y $T_\mathrm{S}$
+52 ms, donde 4.1.0 daba −26,1 dB y 47,2 s. Sus tiempos de decaimiento quedan a
+10 dB de lo que contiene después del corte, porque el registro no puede decir si
+ese sonido forma parte de la respuesta, y un `RoomAcousticsWarning` nombra la
+más grave de esas bandas y ese nivel. El registro cortado puede no mostrar en la
+banda ningún decaimiento que ajustar, o menos de 30 dB: C80, D50 y
+$T_\mathrm{S}$ contienen entonces su ruido o se apoyan en una cola extrapolada,
+y el aviso lo dice. Una banda en la que no se demuestra que el sonido posterior
+está presente se lee completa, y el registro cortado puede dar en ella otro
+valor.
 
 Cortar no es un remedio general, y el aviso no promete ninguno. Una banda que
 aún decae en el corte solo se lee hasta ahí. Una banda que ahí ya está en su
@@ -1471,8 +1479,8 @@ corte: en 34 registros con una banda así, uno hecho antes de ella da 15 tiempos
 de decaimiento válidos y quita 166. En los registros medidos que
 comprueban los tests, 22 T20 y 33 T30 de 19 registros, 44 de ellos en doce
 de esos escenarios, pierden su rango por un sonido posterior; cortados antes
-de él, los registros dan 53 de ellos. Otros dos T20 y cinco T30, de dos de esos
-escenarios, se pierden en bandas leídas como el registro cortado, que da los
+de él, los registros dan 53 de ellos. Otros dos T20 y cinco T30, de dos registros
+de uno de esos escenarios, se pierden en bandas leídas como el registro cortado, que da los
 siete. Un registro demasiado corto antes de
 su sonido posterior para el rango que perdió sigue sin dar ninguno.
 Un registro de una capilla cuyos

@@ -2714,8 +2714,9 @@ def test_impulses_limited_to_the_sweep_read_no_decay_time(
     strict=True,
     reason=(
         "Known limit. Three impulses of 1.0, 0.4 and 0.3, 39.6 ms and 62.5 ms "
-        "apart, deconvolved with no noise read broadband EDT 20.87 s, T20 "
-        "0.962 s and T30 0.933 s, flagged valid: the three are set aside as "
+        "apart, deconvolved with no noise read broadband EDT 20.87 s and T20 "
+        "0.962 s, flagged valid, and T30 0.933 s, not flagged valid (365 "
+        "permille; 336 to 447 in the octaves): the three are set aside as "
         "arrivals, and what the deconvolution leaves after the third, 150 dB "
         "under them and 96 dB over where the record ends, falls like a decay. "
         "Over a background 80 dB or 120 dB under the peak they are read as "
@@ -2781,7 +2782,8 @@ def test_a_reverberation_under_the_octave_at_1_khz_is_no_ring() -> None:
         "times flagged valid, none of those 60 ms apart and one over a "
         "background 60 dB down. Four clicks 15 ms apart through the 40 Hz to "
         "16 kHz band-pass, over a background 90 dB down, read broadband EDT "
-        "0.78 s, T20 1.29 s and T30 0.089 s."
+        "0.78 s, flagged valid, and T20 1.29 s and T30 0.089 s, not flagged "
+        "valid (952 and 710 permille)."
     ),
 )
 def test_clicks_through_the_chain_over_a_low_background_are_no_decay() -> None:
@@ -2848,7 +2850,10 @@ def test_a_held_image_source_response_reads_no_decay_time() -> None:
         "than one 10 ms window of background separates them, so they read "
         "as one decay, or as a decay that stops. Four of T = 40 ms, 20 ms "
         "apart, over a background 80 dB down read broadband EDT 0.392 s, "
-        "T20 0.109 s and T30 0.079 s, flagged valid."
+        "T20 0.109 s and T30 0.079 s, flagged valid. Those of T = 20 ms, "
+        "30 ms apart, over one 60 dB down read EDT 0.40 s to 0.79 s, valid, in "
+        "four octaves, and at 250 Hz T20 0.492 s, not flagged valid (382 "
+        "permille)."
     ),
 )
 @pytest.mark.parametrize(

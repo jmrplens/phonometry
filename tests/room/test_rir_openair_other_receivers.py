@@ -465,27 +465,22 @@ def test_a_church_t30_read_on_the_plateau_its_gates_leave_is_not_read(
     np.testing.assert_allclose(result.truncation_level[0], level, atol=0.01)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason=(
-        "receiver 20 of St. Margaret's third configuration ends on the plateau "
-        "its gates leave, and its broadband response holds no fall from a "
-        "level it held to find: its 63 Hz octave reads T30 8.385 s valid "
-        "where its T20 reads 1.800 s"
-    ),
+@pytest.mark.parametrize(
+    ("decay_filtering", "t20", "t30", "nonlinearity"),
+    [("time_reversed", 1.800, 8.385, 383.0), ("forward", 1.835, 8.454, 381.0)],
 )
-@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
 def test_a_church_band_over_a_plateau_with_no_fall_reads_no_long_t30(
-    decay_filtering: str,
+    decay_filtering: str, t20: float, t30: float, nonlinearity: float
 ) -> None:
     """The 63 Hz octave of St. Margaret's Church, receiver 20, third configuration.
 
     The rule that reads a record before the fall it ends with finds none in
     this one, and the octave reads T30 8.385 s time-reversed (8.454 s
-    forward), flagged valid, over the plateau the gates leave, against T20
+    forward) over the plateau the gates leave, against T20
     1.800 s (1.835 s); the analysis that read the record as one decay read
-    12.79 s (13.58 s). A T30 under 3 s, as the octave reads in the other
-    records of the church, is what this test asks.
+    12.79 s (13.58 s). The value is kept and is not flagged valid: its line
+    leaves 383 permille (381), over the 300 past which no reverberation time is
+    specified from it (ISO 3382-1:2009, Clause 6). T20 is valid.
     """
     result, _ = _measured(
         oracle_data.RIR_OPENAIR_LOCAL,
@@ -493,7 +488,12 @@ def test_a_church_band_over_a_plateau_with_no_fall_reads_no_long_t30(
         (63.0, 125.0),
         decay_filtering,
     )
-    assert not (bool(result.t30_valid[0]) and result.t30[0] > 3.0)
+    np.testing.assert_allclose(result.t20[0], t20, atol=5e-4)
+    assert bool(result.t20_valid[0])
+    np.testing.assert_allclose(result.t30[0], t30, atol=5e-4)
+    assert not bool(result.t30_valid[0])
+    assert result.nonlinearity_t30 is not None
+    np.testing.assert_allclose(result.nonlinearity_t30[0], nonlinearity, atol=0.6)
 
 
 @pytest.mark.parametrize(

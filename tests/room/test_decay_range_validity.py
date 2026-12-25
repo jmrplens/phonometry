@@ -12,6 +12,11 @@ The levels are checked on results built by hand, where each sits exactly, and
 the ranges and the errors on decaying noise whose decay time is known. The
 measured responses the rule withholds a value of, or gives one back, are in
 ``test_rir_decay_range_*.py``.
+
+A reverberation time is specified from a curve that follows approximately a
+straight line (ISO 3382-1:2009, Clause 6), so the flags of T20 and T30 also ask
+that of their line: 300 permille of non-linearity (ISO 3382-2:2008, Equation
+(B.3)) at most, a level of this library.
 """
 
 from __future__ import annotations
@@ -572,3 +577,115 @@ def test_noise_at_the_level_asked_moves_a_value_within_the_accuracy(
     assert len(errors) >= 12
     assert abs(float(np.mean(errors))) < 1.5
     assert float(np.std(errors)) < spread
+
+
+# --------------------------------------------------------------------------
+# The straight line
+# --------------------------------------------------------------------------
+def _over_a_background_that_steps_down(fs: int = 48000) -> NDArray[np.float64]:
+    """T = 0.5 s over a background that falls 10 dB before the record ends.
+
+    The background stands 50 dB under the mean power of the first 50 ms for
+    3.4 s of the 4 s of the record and 60 dB under it after that, as the tail of
+    a deconvolution does.
+    """
+    rng = np.random.default_rng(2)
+    n = 4 * fs
+    fall = rng.standard_normal(n) * 10.0 ** (-3.0 * np.arange(n) / fs / 0.5)
+    fall /= math.sqrt(float(np.mean(fall[: fs // 20] ** 2)))
+    level = np.where(np.arange(n) < 0.85 * n, 10.0**-2.5, 10.0**-3.0)
+    return np.concatenate((np.zeros(fs // 10), fall + level * rng.standard_normal(n)))
+
+
+def _two_slopes(fs: int = 48000) -> NDArray[np.float64]:
+    """T = 0.8 s and, from 20 dB down, T = 8 s, over a background 80 dB down."""
+    rng = np.random.default_rng(3)
+    n = 16 * fs
+    t = np.arange(n) / fs
+    rate = 6.0 * math.log(10.0)
+    power = np.exp(-rate * t / 0.8) + 0.01 * (0.8 / 8.0) * np.exp(-rate * t / 8.0)
+    x = rng.standard_normal(n) * np.sqrt(power)
+    x /= math.sqrt(float(np.mean(x[: fs // 20] ** 2)))
+    return np.concatenate((np.zeros(fs // 10), x + 1e-4 * rng.standard_normal(n)))
+
+
+@pytest.mark.parametrize("filtering", ["time_reversed", "forward"])
+def test_a_background_read_as_a_second_decay_is_not_flagged_valid(
+    filtering: room.DecayFiltering,
+) -> None:
+    """T30 of 4 s to 11 s in a room of 0.5 s, in the six octaves.
+
+    The range of each band suffices and each resolves its value: what tells it
+    is that no line stands for the curve. The value is kept, no warning is
+    given for it, and T20, which ends over the background, keeps its flag.
+    """
+    x = _over_a_background_that_steps_down()
+    result = room.room_parameters(x, 48000, decay_filtering=filtering)
+    assert result.nonlinearity_t30 is not None
+    assert np.all((result.t30 > 4.2) & (result.t30 < 10.6))
+    assert np.all((result.nonlinearity_t30 > 500) & (result.nonlinearity_t30 < 600))
+    assert not np.any(result.t30_valid)
+    alone = dataclasses.replace(result, nonlinearity_t20=None, nonlinearity_t30=None)
+    assert np.all(alone.t30_valid)
+    np.testing.assert_array_equal(result.t20_valid, alone.t20_valid)
+    np.testing.assert_array_equal(result.edt_valid, alone.edt_valid)
+
+    found = room.decay_time(
+        x, 48000, evaluation_range=(-5.0, -35.0), decay_filtering=filtering
+    )
+    np.testing.assert_array_equal(found.times, result.t30)
+    assert not np.any(found.valid)
+
+
+@pytest.mark.parametrize("filtering", ["time_reversed", "forward"])
+def test_a_second_slope_ten_times_longer_keeps_the_flag(
+    filtering: room.DecayFiltering,
+) -> None:
+    """T30 of 5.35 s to 6.05 s, its line far from the curve and flagged valid.
+
+    The non-linearity of 100 to 190 permille says what the value is of; the flag
+    is for a curve that is no decay the line could stand for.
+    """
+    result = room.room_parameters(_two_slopes(), 48000, decay_filtering=filtering)
+    assert result.nonlinearity_t30 is not None
+    assert np.all((result.nonlinearity_t30 > 95) & (result.nonlinearity_t30 < 195))
+    assert np.all((result.t30 > 5.3) & (result.t30 < 6.1))
+    assert np.all(result.t30_valid)
+
+
+@pytest.mark.parametrize(
+    ("nonlinearity", "valid"),
+    [(None, True), (0.0, True), (300.0, True), (300.1, False), (math.nan, True)],
+)
+def test_the_line_of_t20_and_t30_leaves_300_permille_at_most(
+    nonlinearity: float | None, *, valid: bool
+) -> None:
+    """At the level the time is valid, and so is one whose fit gives none."""
+    given = None if nonlinearity is None else np.array([nonlinearity])
+    held = {"decay_range": np.array([60.0]), "early_decay_range": np.array([60.0])}
+    result = _result(nonlinearity_t20=given, nonlinearity_t30=np.array([0.0]), **held)
+    assert [bool(result.t20_valid[0]), bool(result.t30_valid[0])] == [valid, True]
+    result = _result(nonlinearity_t20=np.array([0.0]), nonlinearity_t30=given, **held)
+    assert [bool(result.t20_valid[0]), bool(result.t30_valid[0])] == [True, valid]
+    assert bool(result.edt_valid[0])
+
+
+@pytest.mark.parametrize(
+    ("evaluation_range", "asked"),
+    [
+        ((-5.0, -25.0), True),
+        ((-5.0, -35.0), True),
+        ((-5.0, -20.0), False),
+        ((0.0, -10.0), False),
+    ],
+)
+def test_only_the_ranges_of_t20_and_t30_are_asked_for_a_line(
+    evaluation_range: tuple[float, float], *, asked: bool
+) -> None:
+    far = _time(
+        evaluation_range,
+        nonlinearity=np.array([500.0]),
+        decay_range=np.array([70.0]),
+        bandwidth=np.array([_WIDE]),
+    )
+    assert far is not asked

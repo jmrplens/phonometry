@@ -36,6 +36,8 @@ pytest.importorskip("svglib")
 pytest.importorskip("pypdf")
 
 import dataclasses
+import functools
+import re
 
 import numpy as np
 from report_assertions import assert_one_page
@@ -45,6 +47,7 @@ from result_factories import (
 )
 
 from phonometry import ReportMetadata, room
+from phonometry._report._i18n import format_number
 from phonometry._report.iso3382 import _table_notes, _validity_marks
 
 if TYPE_CHECKING:  # pragma: no cover - typing only
@@ -849,6 +852,32 @@ _ENERGY_NOT_EVALUATED_NOTE = {
         "encima de su ruido a un lado del límite temporal."
     ),
 }
+#: The empty cell of a reading the cuts of the time window deliver most of.
+_CUT_NOTE = {
+    "en": (
+        "— EDT, C50, C80, D50 or TS not evaluated: the band holds too little "
+        "beside the rest of the response, and the cuts of the time window deliver "
+        "most of what would be read (ISO 3382-1:2009, A.3.4)."
+    ),
+    "es": (
+        "— EDT, C50, C80, D50 o TS no evaluado: la banda tiene muy poco al lado "
+        "del resto de la respuesta, y los cortes de la ventana temporal entregan "
+        "la mayor parte de lo que se leería (ISO 3382-1:2009, A.3.4)."
+    ),
+}
+_STRAIGHT_NOTE = {
+    "en": (
+        "c Decay curve far from a straight line over the evaluation range: "
+        "non-linearity over 300 ‰ (ISO 3382-2:2008, B.2), so no reverberation "
+        "time is specified from it (ISO 3382-1:2009, Clause 6)."
+    ),
+    "es": (
+        "c Curva de caída lejos de una recta en el rango de evaluación: no "
+        "linealidad de más de 300 ‰ (ISO 3382-2:2008, B.2), así que no se "
+        "especifica un tiempo de reverberación a partir de ella "
+        "(ISO 3382-1:2009, apartado 6)."
+    ),
+}
 _LETTERS_NOTE = {
     "en": "A letter on the result below is that of the band values it rests on.",
     "es": (
@@ -1296,6 +1325,77 @@ def test_each_dash_footnote_names_its_own_columns() -> None:
         assert _table_notes(energy, _validity_marks(energy), "en") == [
             _ENERGY_NOT_EVALUATED_NOTE["en"]
         ]
+
+
+@functools.cache
+def _room_over_a_background_that_steps_down() -> room.RoomAcousticsResult:
+    """T = 0.5 s whose T30 runs along a background 50 dB down, then 60 dB."""
+    rng = np.random.default_rng(2)
+    n = 4 * _FS
+    fall = rng.standard_normal(n) * np.exp(-0.5 * _A60 * np.arange(n) / _FS / 0.5)
+    fall /= np.sqrt(np.mean(fall[: _FS // 20] ** 2))
+    level = np.where(np.arange(n) < 0.85 * n, 10.0**-2.5, 10.0**-3.0)
+    x = np.concatenate((np.zeros(_FS // 10), fall + level * rng.standard_normal(n)))
+    return room.room_parameters(x, _FS, limits=(125.0, 4000.0))
+
+
+@pytest.mark.parametrize("language", ["en", "es"])
+def test_fiche_marks_a_curve_no_straight_line_stands_for(
+    tmp_path: Path, language: Language
+) -> None:
+    """The six T30 of a background read as a second decay carry the letter "c".
+
+    So do the mean of the box and the verdict taken on it: the range suffices
+    and every band resolves its value, so without the letter a T30 of 5 s to
+    10 s in a room of 0.5 s printed bare.
+    """
+    pytest.importorskip("matplotlib")
+    res = _room_over_a_background_that_steps_down()
+    marks = _validity_marks(res)
+    assert marks["t30"] == ["c"] * 6
+    assert marks["t20"] == marks["edt"] == [""] * 6
+    text = _fiche_text(
+        res,
+        tmp_path / "straight.pdf",
+        language,
+        metadata=_full_metadata(requirement=20.0),
+    )
+    times = [format_number(value, language, decimals=2) for value in res.t30]
+    assert all(f" {time}c " in text for time in times)
+    assert len(re.findall(r"Tmid = [\d.,]+ sc", text)) == 1
+    assert len(re.findall(r"Tmid \(500-1000 Hz\) = [\d.,]+ sc", text)) == 1
+    assert _STRAIGHT_NOTE[language] in text
+    assert _RANGE_NOTE[language] not in text
+
+
+def test_a_reading_of_the_cuts_of_the_window_has_a_footnote_of_its_own() -> None:
+    """The dash of a withheld reading is not explained by the noise of the band.
+
+    One footnote for the EDT and the energy parameters the cuts take, the one
+    of a decay time or of an energy parameter only beside a dash of another
+    cause.
+    """
+    plain = _synthetic_result(
+        np.array([250.0, 500.0, 1000.0]),
+        t30=np.ones(3),
+        edt=np.array([1.0, 1.0, np.nan]),
+    )
+    over = np.array([0.0, 0.0, 0.9])
+    cut = dataclasses.replace(
+        plain, ts=np.array([0.1, 0.1, np.nan]), edt_cut_share=over, ts_cut_share=over
+    )
+    assert _table_notes(cut, _validity_marks(cut), "en") == [_CUT_NOTE["en"]]
+    assert _table_notes(cut, _validity_marks(cut), "es") == [_CUT_NOTE["es"]]
+    more = dataclasses.replace(
+        cut,
+        ts=np.array([np.nan, 0.1, np.nan]),
+        edt=np.array([np.nan, 1.0, np.nan]),
+    )
+    assert _table_notes(more, _validity_marks(more), "en") == [
+        _NOT_EVALUATED_NOTE["en"],
+        _CUT_NOTE["en"],
+        _ENERGY_NOT_EVALUATED_NOTE["en"],
+    ]
 
 
 # --------------------------------------------------------------------------

@@ -82,7 +82,7 @@ exponential decay) and on a measured response with published results.
 from __future__ import annotations
 
 import math
-from dataclasses import KW_ONLY, dataclass, field
+from dataclasses import KW_ONLY, dataclass, field, replace
 from types import MappingProxyType
 from typing import (
     TYPE_CHECKING,
@@ -277,6 +277,27 @@ _MIN_DYNAMIC_RANGE_DB: Mapping[tuple[float, float], float] = MappingProxyType(
 _DYNAMIC_RANGE_MARGIN_DB = 21.0
 _EARLY_DYNAMIC_RANGE_MARGIN_DB = 25.0
 
+#: The most non-linearity, 1000 (1 - r^2) in permille (ISO 3382-2:2008,
+#: Equation (B.3)), the line of a T20 or a T30 can leave for the time to be
+#: flagged valid. ISO 3382-1:2009, Clause 6 fits a line where the decay follows
+#: "approximately a straight line" and neither standard prints a level past
+#: which it does not: Annex B of the second calls more than 10 permille
+#: suspicious, which the T20 and T30 of measured rooms pass often. This level
+#: is this library's, measured on 2346 room responses of 14 published sets, in
+#: octave and one-third-octave bands. The highest non-linearity of a published
+#: value within one just noticeable difference of the one read here is 204 for
+#: T20 and 196 for T30, and that of the two slopes of a pair of coupled rooms
+#: 194 to 216; seven T20 and T30 of 10 s to 35 s, read from the background of a
+#: church after its decay, leave 337 to 646. On an ideal decay of two
+#: slopes the line passes the level only where the second is 15 to 18 times
+#: longer than the first.
+_MAX_NONLINEARITY_PERMILLE = 300.0
+
+#: The evaluation ranges the level is asked of, those of T20 and T30: the line
+#: of an early decay time runs over the direct sound, and another range has no
+#: level measured.
+_STRAIGHT_RANGES = frozenset({_T20_RANGE, _T30_RANGE})
+
 #: The fraction of the averaging detector's own reverberation time a decay
 #: time must exceed when it is analysed with the time-reversal technique
 #: (ISO 3382-2:2008, 7.3 NOTE: "BT > 4 and T > Tdet/4"). The product of the
@@ -419,6 +440,29 @@ def _decay_range_needed(
     return np.maximum(_MIN_DECAY_RANGE_DB, TRUST_MARGIN_DB - lower + margin)
 
 
+def _straight_enough(
+    times: NDArray[np.float64],
+    evaluation_range: tuple[float, float],
+    nonlinearity: NDArray[np.float64] | None,
+) -> NDArray[np.bool_]:
+    """Per band, whether a line stands for the decay over an evaluation range.
+
+    Asked of T20 and T30 alone (:data:`_STRAIGHT_RANGES`), and of no result
+    that does not carry the non-linearity of its fits: a band is then taken for
+    straight, as one whose non-linearity is NaN is.
+
+    :param times: The decay times, for the shape.
+    :param evaluation_range: The range they are fitted over, in dB.
+    :param nonlinearity: The non-linearity of the fits, in permille, or
+        ``None``.
+    """
+    if nonlinearity is None or evaluation_range not in _STRAIGHT_RANGES:
+        return np.ones(np.shape(times), dtype=np.bool_)
+    return ~np.asarray(
+        settled(nonlinearity) > _MAX_NONLINEARITY_PERMILLE, dtype=np.bool_
+    )
+
+
 def _range_suffices(
     evaluation_range: tuple[float, float],
     times: NDArray[np.float64],
@@ -490,7 +534,8 @@ class RoomAcousticsResult(OwnsArrays):
     ``edt_valid``, ``t20_valid`` and
     ``t30_valid`` are read from the fields, so they are not fields
     themselves. Each is true where the value could be evaluated, the range
-    suffices and the band can resolve the decay. The range asked is 35 dB of
+    suffices and the band can resolve the decay, and those of T20 and T30 only
+    where a straight line stands for the curve. The range asked is 35 dB of
     ``early_decay_range`` for EDT, 35 dB of ``decay_range`` for T20 and 45 dB
     for T30 (5.3.2), and in a narrow band or a short decay 10 lg(P/(B T)) dB
     more, B T the product of ``bandwidth`` and the decay time: P is 250 for
@@ -503,7 +548,15 @@ class RoomAcousticsResult(OwnsArrays):
     noise and the end of the record leave in a straight decay; it says
     nothing of a decay that is not straight, as one a strong direct sound
     bends, which ``nonlinearity_t20``, ``nonlinearity_t30`` and ``curvature``
-    show. The band resolves the decay with
+    show. A reverberation time is specified from a curve that follows
+    approximately a straight line (ISO 3382-1:2009, Clause 6;
+    ISO 3382-2:2008, Clause 6), and T20 or T30 is not valid where its line
+    leaves more than 300 permille. That level is this library's, measured, and
+    not the standard's, whose Annex B calls more than 10 permille suspicious: a
+    second decay up to 15 times longer than the first stays under it, and above
+    it lie a background read as a second decay and the knee of a direct sound
+    20 dB or more over the reverberation. The value is kept as it was fitted.
+    The band resolves the decay with
     ``bandwidth`` times the decay time above 4 for the
     time-reversed analysis and above 16 for the forward one
     (ISO 3382-2:2008, 7.3 and its NOTE). For the early decay time the product
@@ -694,12 +747,14 @@ class RoomAcousticsResult(OwnsArrays):
 
     def _judged(
         self, name: Literal["edt", "t20", "t30"]
-    ) -> tuple[NDArray[np.bool_], NDArray[np.bool_]]:
-        """The two parts of a validity flag besides the value being there.
+    ) -> tuple[NDArray[np.bool_], NDArray[np.bool_], NDArray[np.bool_]]:
+        """The three parts of a validity flag besides the value being there.
 
         :param name: The decay time the flag is of.
         :return: Per band, whether the range suffices for it
-            (:func:`_range_suffices`) and whether the band can resolve it.
+            (:func:`_range_suffices`), whether the band can resolve it and
+            whether a line stands for its decay (:func:`_straight_enough`),
+            which EDT is not asked.
         """
         if name == "edt":
             reached = _range_suffices(
@@ -709,14 +764,16 @@ class RoomAcousticsResult(OwnsArrays):
                 dynamic_range=self.dynamic_range,
                 bandwidth=self.bandwidth,
             )
+            every = np.ones(np.shape(self.edt), dtype=np.bool_)
             if self.early_decay_span is None:
-                return reached, np.ones(np.shape(self.edt), dtype=np.bool_)
+                return reached, every, every
             straight = _SPANS_PER_DECAY * self.early_decay_span
-            return reached, _resolves(
-                self.bandwidth, straight, MIN_BANDWIDTH_TIME_PRODUCT
-            )
-        times, evaluation_range = (
-            (self.t20, _T20_RANGE) if name == "t20" else (self.t30, _T30_RANGE)
+            resolved = _resolves(self.bandwidth, straight, MIN_BANDWIDTH_TIME_PRODUCT)
+            return reached, resolved, every
+        times, evaluation_range, nonlinearity = (
+            (self.t20, _T20_RANGE, self.nonlinearity_t20)
+            if name == "t20"
+            else (self.t30, _T30_RANGE, self.nonlinearity_t30)
         )
         reached = _range_suffices(
             evaluation_range,
@@ -728,7 +785,18 @@ class RoomAcousticsResult(OwnsArrays):
         limit = _bandwidth_time_limit(
             self.decay_filtering, evaluation_range, self.bandwidth, self.frequencies
         )
-        return reached, _resolves(self.bandwidth, times, limit)
+        return (
+            reached,
+            _resolves(self.bandwidth, times, limit),
+            _straight_enough(times, evaluation_range, nonlinearity),
+        )
+
+    def _flag(self, name: Literal["edt", "t20", "t30"]) -> NDArray[np.bool_]:
+        """The validity flag of a decay time: there, and every part of it."""
+        there = np.isfinite(np.asarray(getattr(self, name), dtype=np.float64))
+        return np.asarray(
+            np.logical_and.reduce((there, *self._judged(name))), dtype=np.bool_
+        )
 
     @property
     def edt_valid(self) -> NDArray[np.bool_]:
@@ -742,8 +810,7 @@ class RoomAcousticsResult(OwnsArrays):
         its first 10 dB). A band with no early decay range is judged on a
         ``dynamic_range`` of 35 dB instead.
         """
-        reached, resolved = self._judged("edt")
-        return np.asarray(np.isfinite(self.edt) & reached & resolved, dtype=np.bool_)
+        return self._flag("edt")
 
     @property
     def t20_valid(self) -> NDArray[np.bool_]:
@@ -754,14 +821,16 @@ class RoomAcousticsResult(OwnsArrays):
         product of ``bandwidth`` and T20 is under 250, and that product
         exceeds the limit of ISO 3382-2:2008, 7.3 for ``decay_filtering``. A
         band with no decay range is judged on a ``dynamic_range`` of 46 dB
-        instead.
+        instead. Its line leaves no more than 300 permille of
+        ``nonlinearity_t20``, where the result carries it: past that no
+        straight line stands for the decay (Clause 6), and the level is this
+        library's.
 
         At the level asked, 95 % of the values a straight decay reads under
         noise lie within 5 % of those it reads without it. Up to a product
         of about 100, 1 to 4 in 100 lie further off, by up to 12 %.
         """
-        reached, resolved = self._judged("t20")
-        return np.asarray(np.isfinite(self.t20) & reached & resolved, dtype=np.bool_)
+        return self._flag("t20")
 
     @property
     def t30_valid(self) -> NDArray[np.bool_]:
@@ -772,10 +841,10 @@ class RoomAcousticsResult(OwnsArrays):
         product of ``bandwidth`` and T30 is under 100, and that product
         exceeds the limit of ISO 3382-2:2008, 7.3 for ``decay_filtering``. A
         band with no decay range is judged on a ``dynamic_range`` of 54 dB
-        instead.
+        instead. Its line leaves no more than 300 permille of
+        ``nonlinearity_t30``, where the result carries it, as that of T20.
         """
-        reached, resolved = self._judged("t30")
-        return np.asarray(np.isfinite(self.t30) & reached & resolved, dtype=np.bool_)
+        return self._flag("t30")
 
     @overload
     def plot(
@@ -1150,6 +1219,10 @@ class DecayTimeResult(OwnsArrays):
         of the early decay time, and for another range the depth of its lower
         level plus the 21 dB that T20 has, or plus the 25 dB of the early
         decay time when it starts at 0 dB.
+
+        The ranges of T20 and T30 are also asked for a line that leaves no more
+        than 300 permille of ``nonlinearity``, so that they carry the verdicts
+        of ``t20_valid`` and ``t30_valid``; no other range is.
         """
         upper, lower = self.evaluation_range
         early = upper >= 0.0
@@ -1171,9 +1244,12 @@ class DecayTimeResult(OwnsArrays):
             dynamic_range=self.dynamic_range,
             bandwidth=self.bandwidth,
         )
+        straight = _straight_enough(
+            self.times, self.evaluation_range, self.nonlinearity
+        )
+        resolved = _resolves(self.bandwidth, judged, limit)
         return np.asarray(
-            np.isfinite(self.times) & enough & _resolves(self.bandwidth, judged, limit),
-            dtype=np.bool_,
+            np.isfinite(self.times) & enough & resolved & straight, dtype=np.bool_
         )
 
 
@@ -2563,7 +2639,8 @@ def room_parameters(
     The validity flags ask the decay curve to start 35 dB (EDT and T20) or
     45 dB (T30) over the background noise (ISO 3382-1:2009, 5.3.2), more in a
     band whose product of bandwidth and decay time is low, and for the limit
-    of 7.3; ``decay_range`` and ``early_decay_range`` give that level per
+    of 7.3, and those of T20 and T30 a line that leaves no more than
+    300 permille of non-linearity; ``decay_range`` and ``early_decay_range`` give that level per
     band. Zeros after the
     last non-zero sample of the record are digital silence, not background
     noise, and are left out of the analysis. At least 16 of them say the
@@ -3022,9 +3099,12 @@ def room_parameters(
         )
         record.warn_no_decay_held(thin.tolist(), cautions)
         record.warn_window_cuts(" T20 and T30 are read from the band filtered whole.")
-        read = result.t20_valid & result.t30_valid
+        # How long the recording runs says nothing of a line that is not
+        # straight: the advisory asks the rest of the two flags.
+        asked = replace(result, nonlinearity_t20=None, nonlinearity_t30=None)
+        read = asked.t20_valid & asked.t30_valid
         if record.bank is not None:
-            read = result.t20_valid | result.t30_valid
+            read = asked.t20_valid | asked.t30_valid
         record.warn_recorded(read, "valid T20 or T30")
     return result
 

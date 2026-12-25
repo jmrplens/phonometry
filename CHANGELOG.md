@@ -700,7 +700,9 @@ upgrading guide lists every one with its size.
   each cut delivers against what the band holds, gives it in the new
   fields `edt_cut_share`, `c50_cut_share` (C50 and D50), `c80_cut_share` and
   `ts_cut_share` of `RoomAcousticsResult`, and withholds a reading (NaN, with
-  one `RoomAcousticsWarning`) where its cuts deliver more than half.
+  one `RoomAcousticsWarning`) where its cuts deliver more than half, and an EDT
+  also where, over more than half of its span, the cut at each sample delivers
+  more than half of what the band holds from there on.
   `decay_time` from 0 dB does the same, `decay_curve(quantity="early_decay")`
   warns, and so do `sound_pressure_exposure_level`, `sound_strength`,
   `early_lateral_energy_fraction`, `late_lateral_sound_level`,
@@ -712,7 +714,11 @@ upgrading guide lists every one with its size.
   within 1 dB of the record not rolled off, 71 of the 304 C50, 28 of the 54 EDT
   within 10 % and 97 of the 334 Ts within 10 ms. Under the level a share is not a
   test of accuracy: with 0.2 to 0.5, a quarter to a third of the C80 were within
-  1 dB.
+  1 dB. The responses of `image_source_rir` are touched too: their arrivals all
+  have one sign, so they hold most of their energy under the lowest octaves, and
+  of 34 computed rooms of 5 m to 14 m, 23 read no EDT at 63 Hz, 15 no C80 and 16
+  no Ts, and three no EDT at 125 Hz. A high-pass filter at 20 Hz before the
+  analysis gives them back.
 
 - **A T20 or a T30 whose curve no straight line stands for is not flagged
   valid.** ISO 3382-1:2009 and ISO 3382-2:2008, Clause 6, specify a

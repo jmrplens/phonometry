@@ -619,7 +619,12 @@ def image_source_rir(
     response per band, each a train of impulses weighted with that band's
     absorption and not a band-limited signal: analyse each with
     ``limits=None``, since a band filter would only pass the share of its
-    impulses that falls in the band.
+    impulses that falls in the band. Every impulse is positive, so the RIR holds
+    most of its energy under the lowest octaves, where a loudspeaker plays
+    nothing: before analysing a broadband RIR in low bands take that part out,
+    with a high-pass filter at 20 Hz, or
+    :func:`~phonometry.room.room_parameters` can withhold their EDT, C50, C80,
+    D50 and Ts.
 
     :param dimensions: Room lengths ``(Lx, Ly, Lz)``, m.
     :param source: Source position ``(x, y, z)``, m, strictly inside the room.

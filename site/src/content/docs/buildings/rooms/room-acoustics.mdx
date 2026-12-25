@@ -528,9 +528,12 @@ that holds its part of the response nobody would notice. Where a band holds
 little, as above a source that plays no high frequencies or under the lowest
 frequency of a sweep, that step is most of what the filter delivers, and the
 ratio read there is a ratio of two steps. `room_parameters` measures it, and a
-reading is NaN where the cut it rests on delivers more than half of what the
-band holds of the response, with one `RoomAcousticsWarning` that names the
-band, the readings and the cut:
+reading is NaN where the cuts it rests on deliver more than half of what the
+band holds of the response. An early decay time is held against its curve as
+well: it is NaN where, over more than half of its span, the cut at each sample
+delivers more than half of what the band holds from there on. One
+`RoomAcousticsWarning` names the band, the readings and the cuts, and says which
+decay times a band left with none of the others lacks:
 
 | Reading | Cuts it rests on | Field with the share |
 | :--- | :--- | :--- |
@@ -570,6 +573,13 @@ set against the same record not rolled off, 89 % of the C80 kept lie within
 1 dB, but in the bands with a share of 0.2 to 0.5 only a quarter to a third do.
 Read the share beside the value. Of the 304 C50 withheld there 71 were right,
 and of the 334 $T_\mathrm{S}$, 97.
+
+A computed response can hold as little. The arrivals of
+[`image_source_rir`](/buildings/rooms/room-image-sources/) all have one sign, so
+it holds most of its energy under the lowest octaves, where a loudspeaker plays
+nothing. Of 34 such rooms of 5 m to 14 m, 23 read no EDT at 63 Hz, 15 no C80 and
+16 no $T_\mathrm{S}$, and three no EDT at 125 Hz. A high-pass filter at 20 Hz
+before the analysis [gives them back](/buildings/rooms/room-image-sources/#a-high-pass-filter-before-reading-the-low-bands).
 
 ### Reading EDT, T20 and T30 against each other
 
@@ -1925,7 +1935,9 @@ to meet that noise, `curvature` (%), `nonlinearity_t20`/`nonlinearity_t30`
 reverberation curve), `bandwidth` (Hz), `early_decay_span` (s, the time the
 first 10 dB took), `decay_filtering`, `edt_cut_share`, `c50_cut_share` (C50 and
 D50), `c80_cut_share` and `ts_cut_share` (the part of what the band holds that
-the cuts of the window deliver, over 0.5 where the reading is NaN), and the
+the cuts of the window deliver or, for EDT, the part of its span over which the
+cut at each sample delivers more than half of what the band holds from there on,
+if that is larger; over 0.5 the reading is NaN), and the
 `edt_valid`/`t20_valid`/`t30_valid` flags described in
 [How far to trust a decay time](#how-far-to-trust-a-decay-time).
 

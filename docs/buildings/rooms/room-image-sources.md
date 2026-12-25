@@ -428,6 +428,31 @@ long tail), the pure image method is being asked to do a job that belongs to a
 hybrid model with a statistical late tail, or to the
 [FDTD solver](../../simulation/fdtd-simulation.md).
 
+### A high-pass filter before reading the low bands
+
+Every arrival of the model is positive, and a train of positive impulses holds
+most of its energy under the lowest octaves: 30 dB more under 44 Hz than in the
+63 Hz octave in the 7 × 5 × 3 m room above. A loudspeaker plays nothing there, and
+a measured response holds nothing of it. When `room_parameters` cuts its time
+windows out of such a response, the step of each cut is most of what the 63 Hz
+octave reads, and its EDT, C50, C80, D50 and $T_\mathrm{S}$ are NaN with a warning
+([why](room-acoustics.md#clarity-definition-and-centre-time-the-window-comes-before-the-filter)).
+The 125 Hz octave gives them, with an EDT of 1.87 s that the filter below takes to
+1.22 s. T20 and T30 are read with no window. Filter the response as a source would
+before reading its bands:
+
+```python
+from scipy import signal
+
+shoebox = room.image_source_rir((7.0, 5.0, 3.0), (2.0, 1.6, 1.5), (5.2, 3.4, 1.7),
+                                0.12, fs=48000, max_order=60)
+high_pass = signal.butter(2, 20.0, "high", fs=shoebox.fs, output="sos")
+low = room.room_parameters(signal.sosfilt(high_pass, shoebox.ir), shoebox.fs,
+                           limits=(63.0, 250.0))
+print(low.edt.round(2))                      # [1.67 1.22 1.  ] s
+print(low.c80.round(1))                      # [ 0.6 -0.5  4.1] dB
+```
+
 ## 2. Steady-state room field
 
 When a source of constant sound power runs in a room, the level settles to the

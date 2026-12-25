@@ -549,9 +549,13 @@ una banda que contiene su parte de la respuesta no se nota. Donde la banda
 contiene poco, como por encima de una fuente que no emite agudos o por debajo de
 la frecuencia más baja de un barrido, ese escalón es la mayor parte de lo que
 entrega el filtro, y la relación que se lee allí es la de dos escalones.
-`room_parameters` lo mide, y una lectura es NaN donde el corte en el que se
-apoya entrega más de la mitad de lo que la banda contiene de la respuesta, con
-un solo `RoomAcousticsWarning` que nombra la banda, las lecturas y el corte:
+`room_parameters` lo mide, y una lectura es NaN donde los cortes en los que se
+apoya entregan más de la mitad de lo que la banda contiene de la respuesta. El
+tiempo de decaimiento temprano se compara además con su propia curva: es NaN
+donde, en más de la mitad de su tramo, el corte en cada muestra entrega más de la
+mitad de lo que la banda contiene desde ahí. Un solo `RoomAcousticsWarning` nombra
+la banda, las lecturas y los cortes, y dice qué tiempos de decaimiento faltan en
+una banda que se queda sin ninguna de las demás:
 
 | Lectura | Cortes en los que se apoya | Campo con la fracción |
 | :--- | :--- | :--- |
@@ -592,6 +596,14 @@ C80 que se conservan quedan a menos de 1 dB, pero en las bandas con una fracció
 de 0,2 a 0,5 solo lo hace entre un cuarto y un tercio. Lee la fracción junto al
 valor. De los 304 C50 que se retiran allí, 71 eran correctos, y de los
 334 $T_\mathrm{S}$, 97.
+
+Una respuesta calculada puede contener igual de poco. Las llegadas de
+[`image_source_rir`](/es/buildings/rooms/room-image-sources/) tienen todas el
+mismo signo, así que contiene la mayor parte de su energía por debajo de las
+octavas más bajas, donde un altavoz no emite nada. De 34 salas así, de 5 m a 14 m,
+23 no dan EDT en 63 Hz, 15 no dan C80 y 16 no dan $T_\mathrm{S}$, y tres no dan EDT
+en 125 Hz. Un filtro paso alto a 20 Hz antes del análisis
+[los devuelve](/es/buildings/rooms/room-image-sources/#un-filtro-paso-alto-antes-de-leer-las-bandas-graves).
 
 ### Leer EDT, T20 y T30 unos frente a otros
 
@@ -2047,7 +2059,9 @@ de la cola compensada sobre la curva de reverberación), `bandwidth` (Hz),
 `early_decay_span` (s, el tiempo que tardaron los primeros 10 dB),
 `decay_filtering`, `edt_cut_share`, `c50_cut_share` (C50 y D50), `c80_cut_share` y
 `ts_cut_share` (la parte de lo que la banda contiene que entregan los cortes de la
-ventana, más de 0,5 donde la lectura es NaN), y los indicadores `edt_valid`/`t20_valid`/`t30_valid`
+ventana o, en el EDT, la parte de su tramo en la que el corte en cada muestra
+entrega más de la mitad de lo que la banda contiene desde ahí, si es mayor; por
+encima de 0,5 la lectura es NaN), y los indicadores `edt_valid`/`t20_valid`/`t30_valid`
 descritos en
 [Hasta dónde fiarse de un tiempo de decaimiento](#hasta-donde-fiarse-de-un-tiempo-de-decaimiento).
 

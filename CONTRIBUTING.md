@@ -729,9 +729,10 @@ checks out or runs the code of a pull request, and neither may start to. With
 `pull_request_target` GitHub runs the workflow file of the base branch, so a
 pull request cannot change what the policy lets run.
 
-To check it, `gh run list --workflow labeler.yml --limit 5` shows `success` on
-the latest pull requests; a run of 0 s in `startup_failure` means the policy is
-missing or no longer covers the event. Pull requests opened while the event was
+To check them, `gh run list --workflow labeler.yml --limit 5`, and the same with
+`auto-assign.yml`, shows `success` or `skipped` on the latest pull requests; a
+run of 0 s in `startup_failure` means the policy of that workflow is missing or
+no longer covers the event. Pull requests opened while the event was
 refused are labelled by hand, one number per line; the labeler warns about any
 line that is not a pull request number and skips it:
 

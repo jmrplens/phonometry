@@ -13,7 +13,7 @@ name: Auto-assign
 on:
   issues:
     types: [opened]
-  pull_request_target: # zizmor: ignore[dangerous-triggers] no step reads the code or the text of the pull request
+  pull_request_target:
     types: [opened]
   # By hand, for one that no run assigned. Only an account with write access
   # can dispatch a workflow.
@@ -38,7 +38,7 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       !contains(fromJSON('["jmrplens", "dependabot[bot]"]'),
-                (github.event.issue || github.event.pull_request).user.login)
+                github.event.issue.user.login || github.event.pull_request.user.login)
     steps:
       - name: Assign to jmrplens
         env:

@@ -2090,6 +2090,46 @@ def test_every_action_is_pinned_to_a_release_tag() -> None:
 _WRITE_TOKEN_WORKFLOWS = {"auto-assign.yml", "labeler.yml"}
 
 
+#: What brings a repository's files into a job from a shell step.
+_FETCHES_CODE = re.compile(r"\b(?:git|checkout|clone)\b")
+
+
+def _unsafe_step(step: dict[str, str]) -> list[str]:
+    """What a step would do with a stranger's pull request."""
+    run = step.get("run", "")
+    unsafe = []
+    if "actions/checkout" in step.get("uses", "") or _FETCHES_CODE.search(run):
+        unsafe.append("fetches the code of a repository")
+    if "${{" in run:
+        unsafe.append("spells an expression inside a shell step")
+    return unsafe
+
+
+@pytest.mark.parametrize(
+    ("step", "expected"),
+    [
+        ({"uses": "actions/labeler@v7"}, []),
+        ({"run": 'gh api "repos/$REPO/issues/$NUMBER/assignees"'}, []),
+        ({"uses": "actions/checkout@v7"}, ["fetches the code of a repository"]),
+        ({"run": 'gh pr checkout "$NUMBER"'}, ["fetches the code of a repository"]),
+        ({"run": 'gh repo clone "$REPO"'}, ["fetches the code of a repository"]),
+        (
+            {"run": 'git fetch origin "pull/$NUMBER/head"'},
+            ["fetches the code of a repository"],
+        ),
+        (
+            {"run": 'echo "${{ github.event.pull_request.title }}"'},
+            ["spells an expression inside a shell step"],
+        ),
+    ],
+)
+def test_the_steps_a_write_token_must_not_run_are_told(
+    step: dict[str, str], expected: list[str]
+) -> None:
+    assert _unsafe_step(step) == expected
+
+
+@pytest.mark.whole_tree
 def test_no_workflow_with_a_write_token_runs_what_a_pull_request_brings() -> None:
     """``pull_request_target`` labels and assigns, and runs nobody else's code.
 
@@ -2097,26 +2137,21 @@ def test_no_workflow_with_a_write_token_runs_what_a_pull_request_brings() -> Non
     writes (the title, the branch), would hand the write token to the pull
     request.
     """
-    found = set()
-    unsafe = []
+    unsafe = {}
     for path in _workflow_files():
         workflow = yaml.safe_load(path.read_text(encoding="utf-8"))
         # YAML 1.1 reads the bare key ``on`` as true.
-        if "pull_request_target" not in workflow.get("on", workflow.get(True)):
-            continue
-        found.add(path.name)
-        for job in workflow["jobs"].values():
-            for step in job["steps"]:
-                if "actions/checkout" in step.get("uses", ""):
-                    unsafe.append(f"{path.name}: checks a repository out")
-                if "${{" in step.get("run", ""):
-                    unsafe.append(f"{path.name}: an expression inside a shell step")
-    assert unsafe == []
-    assert found == _WRITE_TOKEN_WORKFLOWS
+        if "pull_request_target" in workflow.get("on", workflow.get(True)):
+            unsafe[path.name] = [
+                found
+                for job in workflow["jobs"].values()
+                for step in job["steps"]
+                for found in _unsafe_step(step)
+            ]
+    assert unsafe == {name: [] for name in _WRITE_TOKEN_WORKFLOWS}
     policies = (_ROOT / "CONTRIBUTING.md").read_text(encoding="utf-8")
-    assert [
-        name for name in found if f"`.github/workflows/{name}` |" not in policies
-    ] == []
+    rows = [f"| `.github/workflows/{name}` |" for name in _WRITE_TOKEN_WORKFLOWS]
+    assert [row for row in rows if row not in policies] == []
 
 
 def _strings(node: object) -> Iterator[str]:

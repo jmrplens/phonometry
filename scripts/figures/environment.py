@@ -2905,7 +2905,8 @@ def _wt_modulated_levels(
     harmonic = depth / 6.0 * np.sin(4.0 * np.pi * fundamental_hz * t + 0.9)
     drift = 1.2 * np.sin(2.0 * np.pi * t / 47.0)
     noise = rng.normal(0.0, 1.0, t.size)
-    return np.round(38.0 + drift + swish + harmonic + noise, 1)
+    levels: NDArray[np.float64] = np.round(38.0 + drift + swish + harmonic + noise, 1)
+    return levels
 
 
 def generate_wind_turbine_modulation_block(output_dir: str) -> None:
@@ -4371,10 +4372,12 @@ def generate_rolling_stock_track_decay_grid(output_dir: str) -> None:
     ax_all.set_xlabel(words["distance"])
 
     def to_bays(metres: "ArrayLike") -> NDArray[np.float64]:
-        return np.asarray(metres, dtype=float) / spacing
+        bays: NDArray[np.float64] = np.asarray(metres, dtype=float) / spacing
+        return bays
 
     def to_metres(count: "ArrayLike") -> NDArray[np.float64]:
-        return np.asarray(count, dtype=float) * spacing
+        metres: NDArray[np.float64] = np.asarray(count, dtype=float) * spacing
+        return metres
 
     bays = ax_all.secondary_xaxis(
         "top",

@@ -286,7 +286,10 @@ def _reverb_bracket(
     # C1/C2 use 273.15 (absolute temperature ratios), as in the library.
     c1 = -10.0 * math.log10(ps / ps0) + 5.0 * math.log10((273.15 + theta) / theta0)
     c2 = -10.0 * math.log10(ps / ps0) + 15.0 * math.log10((273.15 + theta) / theta1)
-    return 10.0 * np.log10(a) + 4.34 * (a / surface) + waterhouse + c1 + c2 - 6.0
+    bracket: np.ndarray = (
+        10.0 * np.log10(a) + 4.34 * (a / surface) + waterhouse + c1 + c2 - 6.0
+    )
+    return bracket
 
 
 @register(

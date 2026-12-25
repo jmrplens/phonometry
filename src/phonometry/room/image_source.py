@@ -555,7 +555,8 @@ def _image_amplitudes(
     reflection_gain = np.where(annihilated, 0.0, reflection_gain)
     spreading = 1.0 / (4.0 * np.pi * distances)
     air = np.exp(-0.5 * m_bands[:, None] * distances[None, :])
-    return reflection_gain * air * spreading[None, :]
+    amplitudes: NDArray[np.float64] = reflection_gain * air * spreading[None, :]
+    return amplitudes
 
 
 def _sample_ir(

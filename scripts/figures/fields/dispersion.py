@@ -73,7 +73,10 @@ def _disp_group_speed(
     """
     theta = np.pi / np.asarray(cells, dtype=float)
     arg = np.clip(courant * np.sin(theta), -1.0, 1.0)
-    return np.cos(theta) / np.sqrt(np.clip(1.0 - arg**2, 1e-12, None))
+    speed: np.float64 | NDArray[np.float64] = np.cos(theta) / np.sqrt(
+        np.clip(1.0 - arg**2, 1e-12, None)
+    )
+    return speed
 
 
 def _disp_phase_speed(
@@ -85,7 +88,8 @@ def _disp_phase_speed(
     """
     theta = np.pi / np.asarray(cells, dtype=float)
     arg = np.clip(courant * np.sin(theta), -1.0, 1.0)
-    return np.arcsin(arg) / theta / courant
+    speed: np.float64 | NDArray[np.float64] = np.arcsin(arg) / theta / courant
+    return speed
 
 
 def _disp_packet_group_speed(

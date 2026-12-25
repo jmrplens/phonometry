@@ -3477,7 +3477,8 @@ def animate_dynamic_stiffness_sweep(output_dir: str) -> None:
 
     def response(f: np.ndarray | float) -> NDArray[np.complex128]:
         ratio = np.asarray(f, dtype=float) / f_r
-        return 1.0 / (1.0 - ratio**2 + 1j * eta * ratio)  # type: ignore[return-value]  # numpy stubs miss the 1j promotion to complex128
+        gain: NDArray[np.complex128] = 1.0 / (1.0 - ratio**2 + 1j * eta * ratio)
+        return gain
 
     mag = np.abs(response(freqs))
     phase = np.degrees(np.angle(response(freqs)))

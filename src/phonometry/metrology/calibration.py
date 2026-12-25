@@ -311,10 +311,10 @@ def _tone_residue(rows: NDArray[np.float64]) -> float:
     middle = rows[..., 1:-1]
     sides = rows[..., 2:] + rows[..., :-2]
     energy = float(np.sum(middle**2))
-    if not energy > 0.0:
-        return 0.0
-    factor = float(np.sum(sides * middle)) / energy
-    return float(np.sum((sides - factor * middle) ** 2)) / energy
+    if energy > 0.0:
+        factor = float(np.sum(sides * middle)) / energy
+        return float(np.sum((sides - factor * middle) ** 2)) / energy
+    return 0.0
 
 
 def _advise_on_channel_levels(
@@ -327,12 +327,13 @@ def _advise_on_channel_levels(
         finding = "at least one of them is silent"
     else:
         difference_db = 20.0 * np.log10(np.max(channel_rms) / np.min(channel_rms))
-        if not settled(difference_db) > limit_db:
+        if settled(difference_db) > limit_db:
+            finding = (
+                f"their levels differ by {difference_db:.2f} dB (limit "
+                f"{limit_db:.2f} dB, the one the fluctuation of the tone is held to)"
+            )
+        else:
             return
-        finding = (
-            f"their levels differ by {difference_db:.2f} dB (limit "
-            f"{limit_db:.2f} dB, the one the fluctuation of the tone is held to)"
-        )
     warn_caller(
         f"The calibration take has {channel_rms.size} channels and one factor "
         f"cannot serve them all: {finding}. The factor returned is that of their "

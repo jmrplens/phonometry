@@ -60,6 +60,9 @@ _AXIS_BARK = "Critical-band rate $z$ [Bark]"
 _AXIS_BARK_HMS = r"Critical-band rate $z$ [$\mathrm{Bark}_{\mathrm{HMS}}$]"
 #: Time axis label shared by every time-varying psychoacoustic renderer.
 _AXIS_TIME = "Time [s]"
+_LEFT_EAR = "Left ear"
+_RIGHT_EAR = "Right ear"
+_BOTH_EARS = "Both ears"
 #: Frequency axis label shared by the spectral psychoacoustic renderers.
 _AXIS_FREQUENCY = "Frequency [Hz]"
 #: Sound-pressure-level ordinate of the equal-loudness contour views.
@@ -100,9 +103,9 @@ _STRINGS: dict[str, str] = {
     "Long-term loudness": "Sonoridad a largo plazo",
     "Long-term loudness, left ear": "Sonoridad a largo plazo, oído izquierdo",
     "Long-term loudness, right ear": "Sonoridad a largo plazo, oído derecho",
-    "Left ear": "Oído izquierdo",
-    "Right ear": "Oído derecho",
-    "Both ears": "Los dos oídos",
+    _LEFT_EAR: "Oído izquierdo",
+    _RIGHT_EAR: "Oído derecho",
+    _BOTH_EARS: "Los dos oídos",
     r"Specific tonality $T^{\prime}$ [$\mathrm{tu}_{\mathrm{HMS}}$]": r"Tonalidad específica $T^{\prime}$ [$\mathrm{tu}_{\mathrm{HMS}}$]",
     r"Tonality $T$ [$\mathrm{tu}_{\mathrm{HMS}}$]": r"Tonalidad $T$ [$\mathrm{tu}_{\mathrm{HMS}}$]",
     "Roughness $R$ [asper]": "Aspereza $R$ [asper]",
@@ -302,7 +305,7 @@ def _plot_ears(
     if ears is None:
         return
     for ear, style, text in zip(
-        ears, ("--", ":"), ("Left ear", "Right ear"), strict=True
+        ears, ("--", ":"), (_LEFT_EAR, _RIGHT_EAR), strict=True
     ):
         ax.plot(
             axis, ear, color=_C_REFERENCE, ls=style, lw=1.2, label=_t(text, language)
@@ -358,7 +361,7 @@ def plot_ecma_loudness(
     left, right = result.left_ear, result.right_ear
     style_default(kwargs, "color", _C_PRIMARY)
     if left is not None:
-        kwargs.setdefault("label", _t("Both ears", language))
+        kwargs.setdefault("label", _t(_BOTH_EARS, language))
     ax_specific.plot(bark, specific, **kwargs)
     ax_specific.fill_between(
         bark, specific, color=style_get(kwargs, "color", _C_PRIMARY), alpha=0.25
@@ -396,7 +399,7 @@ def plot_ecma_loudness(
     ax_time = axes[1]
     time = np.asarray(result.times, dtype=np.float64)
     lvt = np.asarray(result.loudness_vs_time, dtype=np.float64)
-    heard = "$N(l)$" if left is None else _t("Both ears", language)
+    heard = "$N(l)$" if left is None else _t(_BOTH_EARS, language)
     ax_time.plot(time, lvt, color=_C_TERTIARY, label=heard)
     if left is not None and right is not None:
         _plot_ears(
@@ -441,7 +444,7 @@ def plot_moore_glasberg_loudness(
 
     style_default(kwargs, "color", _C_PRIMARY)
     if right is not None:
-        kwargs.setdefault("label", _t("Left ear", language))
+        kwargs.setdefault("label", _t(_LEFT_EAR, language))
     ax.plot(erb_number, specific, **kwargs)
     ax.fill_between(
         erb_number, specific, color=style_get(kwargs, "color", _C_PRIMARY), alpha=0.25
@@ -452,7 +455,7 @@ def plot_moore_glasberg_loudness(
             right,
             color=_C_SECONDARY,
             ls="--",
-            label=_t("Right ear", language),
+            label=_t(_RIGHT_EAR, language),
         )
         ax.fill_between(erb_number, right, color=_C_SECONDARY, alpha=0.25)
         ax.legend(loc="best", fontsize="small")
@@ -695,7 +698,7 @@ def _plot_hms_time_and_heatmap(
     if "c" not in kwargs:  # matplotlib alias; injecting "color" too would raise
         style_default(kwargs, "color", color)
     if ears is not None:
-        kwargs.setdefault("label", _t("Both ears", language))
+        kwargs.setdefault("label", _t(_BOTH_EARS, language))
     (line,) = ax_time.plot(time, vs_time, **kwargs)
     ax_time.fill_between(time, vs_time, color=line.get_color(), alpha=0.25)
     _plot_ears(ax_time, time, ears, language)

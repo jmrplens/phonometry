@@ -867,15 +867,16 @@ _CUT_NOTE = {
 }
 _STRAIGHT_NOTE = {
     "en": (
-        "c Decay curve far from a straight line over the evaluation range: "
-        "non-linearity over 300 ‰ (ISO 3382-2:2008, B.2), so no reverberation "
-        "time is specified from it (ISO 3382-1:2009, Clause 6)."
+        "c Decay curve too far from a straight line for a reverberation time: "
+        "non-linearity (ISO 3382-2:2008, B.2) over 300 ‰, a level of this "
+        "library; ISO 3382-1:2009, Clause 6 asks for approximately a straight "
+        "line."
     ),
     "es": (
-        "c Curva de caída lejos de una recta en el rango de evaluación: no "
-        "linealidad de más de 300 ‰ (ISO 3382-2:2008, B.2), así que no se "
-        "especifica un tiempo de reverberación a partir de ella "
-        "(ISO 3382-1:2009, apartado 6)."
+        "c Curva de caída demasiado lejos de una recta para un tiempo de "
+        "reverberación: no linealidad (ISO 3382-2:2008, B.2) de más de 300 ‰, "
+        "nivel de esta biblioteca; la ISO 3382-1:2009, apartado 6, pide "
+        "aproximadamente una recta."
     ),
 }
 _LETTERS_NOTE = {

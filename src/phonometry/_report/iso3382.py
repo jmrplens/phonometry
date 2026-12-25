@@ -144,8 +144,8 @@ _THIRD_OCTAVE_FRACTION = 3
 
 #: Footnote letter of a decay time whose band has too short a range
 #: for it, of one whose band is too narrow to resolve it (ISO 3382-2:2008,
-#: 7.3), and of a T20 or T30 whose decay curve is far from a straight line
-#: (ISO 3382-2:2008, B.2): the three reasons a validity flag of the result
+#: 7.3), and of a T20 or T30 whose decay curve is too far from a straight line
+#: (ISO 3382-1:2009, Clause 6): the three reasons a validity flag of the result
 #: rejects a value that could be evaluated.
 _RANGE_MARK = "a"
 _RESOLUTION_MARK = "b"
@@ -188,10 +188,10 @@ def _validity_marks(result: RoomAcousticsResult) -> dict[str, list[str]]:
     A decay time that could be evaluated is rejected by its flag for one of
     three reasons, one or more: the range of the band is too short for it
     (``"a"``), the band is too narrow to resolve the decay (``"b"``;
-    ISO 3382-2:2008, 7.3), or its decay curve is far from a straight line
-    (``"c"``; ISO 3382-1:2009, Clause 6), which only T20 and T30 are asked. The
-    flag of the result answers for the three at once, and the result gives
-    them apart as its flags read them, so no threshold is written here a
+    ISO 3382-2:2008, 7.3), or its decay curve is too far from a straight
+    line (``"c"``; ISO 3382-1:2009, Clause 6), which only T20 and T30 are
+    asked. The flag of the result answers for the three at once, and the result
+    gives them apart as its flags read them, so no threshold is written here a
     second time.
 
     A value that is NaN carries no letter: its cell holds the empty-cell
@@ -582,10 +582,10 @@ def _table_notes(
         notes.append(
             f"{_raised(_STRAIGHT_MARK)} "
             + t(
-                "Decay curve far from a straight line over the evaluation range: "
-                "non-linearity over 300 &#8240; (ISO 3382-2:2008, B.2), so no "
-                "reverberation time is specified from it (ISO 3382-1:2009, "
-                "Clause 6).",
+                "Decay curve too far from a straight line for a reverberation "
+                "time: non-linearity (ISO 3382-2:2008, B.2) over 300 &#8240;, a "
+                "level of this library; ISO 3382-1:2009, Clause 6 asks for "
+                "approximately a straight line.",
                 language,
             )
         )

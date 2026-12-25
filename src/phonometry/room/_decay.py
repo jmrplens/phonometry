@@ -4292,10 +4292,9 @@ def integrate(
     integration = _truncated_integration(band, line, cut, arrivals=kind == "arrivals")
     if kind != "decay":
         return integration
-    integration = replace(integration, last_tenth=last_tenth)
     if line is None:
-        integration = replace(integration, meeting=_first_meeting(band))
-    return integration
+        return replace(integration, last_tenth=last_tenth, meeting=_first_meeting(band))
+    return replace(integration, last_tenth=last_tenth)
 
 
 def _first_meeting(band: _Band) -> int | None:

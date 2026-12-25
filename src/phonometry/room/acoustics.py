@@ -90,6 +90,7 @@ from typing import (
     ClassVar,
     Literal,
     NamedTuple,
+    Self,
     cast,
     overload,
 )
@@ -124,6 +125,15 @@ from ._shared import (
     given_onset,
     holds_a_band,
     validate_ir,
+)
+from ._window_cuts import (
+    OVER_THE_EARLY_DECAY,
+    Cut,
+    delivered,
+    delivery_text,
+    is_of_its_cuts,
+    leading_cuts,
+    withheld_text,
 )
 
 if TYPE_CHECKING:
@@ -536,6 +546,24 @@ class RoomAcousticsResult(OwnsArrays):
     fraction. ``early_decay_span`` is the time, in seconds from the
     start of the direct sound, the early curve takes to fall its first 10 dB.
 
+    ``edt_cut_share``, ``c50_cut_share``, ``c80_cut_share`` and
+    ``ts_cut_share`` say how much of what a band holds of the response the cuts
+    of the window a reading rests on deliver by themselves, 0 to 1 and more
+    (:func:`room_parameters`). That of C50, and of D50, is the share of the cut
+    at the start of the integrals and of the one at 50 ms, added; that of C80
+    takes the one at 80 ms instead, and that of Ts the larger of the two. That
+    of EDT is the larger of the share of the cut at the start and of the part of
+    ``early_decay_span`` over which the cuts deliver more than half of what the
+    band holds. A reading is NaN where its share is over 0.5. Under it the
+    reading is given, and is less sure the larger its own share: on a source
+    that rolls off, against the same response not rolled off, C80 lay within
+    1 dB in 94 % of the bands with its share under 0.02, 64 % from 0.02 to 0.1,
+    36 % from 0.1 to 0.2 and 25 % to 33 % from 0.2 to 0.5, and a valid EDT
+    within 10 % in 97 % under 0.02 and in 50 % to 73 % from 0.02 to 0.5. A cut
+    that takes energy out of the band counts as zero. The four are NaN for a
+    broadband analysis, which no filter spreads a cut in, and in a band that
+    holds nothing.
+
     :ivar decay_filtering: The analysis ``t20`` and ``t30`` come from:
         ``"time_reversed"``, one pass of the filter over the response reversed
         in time, or ``"forward"``, the traditional analysis.
@@ -580,6 +608,10 @@ class RoomAcousticsResult(OwnsArrays):
     decay_range: NDArray[np.float64] | None = None
     early_decay_range: NDArray[np.float64] | None = None
     decay_range_is_lower_bound: NDArray[np.bool_] | None = None
+    edt_cut_share: NDArray[np.float64] | None = None
+    c50_cut_share: NDArray[np.float64] | None = None
+    c80_cut_share: NDArray[np.float64] | None = None
+    ts_cut_share: NDArray[np.float64] | None = None
     decay_filtering: DecayFiltering = "time_reversed"
 
     def __post_init__(self) -> None:
@@ -629,6 +661,10 @@ class RoomAcousticsResult(OwnsArrays):
             decay_range=1,
             early_decay_range=1,
             decay_range_is_lower_bound=1,
+            edt_cut_share=1,
+            c50_cut_share=1,
+            c80_cut_share=1,
+            ts_cut_share=1,
         )
         require_same_length(
             self,
@@ -650,6 +686,10 @@ class RoomAcousticsResult(OwnsArrays):
             "decay_range",
             "early_decay_range",
             "decay_range_is_lower_bound",
+            "edt_cut_share",
+            "c50_cut_share",
+            "c80_cut_share",
+            "ts_cut_share",
         )
 
     def _judged(
@@ -1160,6 +1200,9 @@ class _Causes:
     :ivar later: Bands read as the record cut at its first later sound
         (:attr:`phonometry.room._decay.BandDecay.later`), each with the later
         sound left out of it.
+    :ivar cut: Bands with a value withheld because the cuts of the window
+        deliver most of what they hold (:class:`_ReadingCuts`), each with the
+        names of the values that could be evaluated and where those cuts lie.
     """
 
     applied: list[int] = field(default_factory=list)
@@ -1167,6 +1210,7 @@ class _Causes:
     withheld: list[int] = field(default_factory=list)
     again: list[tuple[int, float, float]] = field(default_factory=list)
     later: list[tuple[int, _decay.LaterSound]] = field(default_factory=list)
+    cut: list[tuple[int, list[str], list[float]]] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -1312,6 +1356,62 @@ class _Record:
         ):
             self.causes.withheld.append(index)
         return list(fits)
+
+    def cut_away(
+        self, index: int, cuts: _ReadingCuts, values: Mapping[_CutReading, float]
+    ) -> set[_CutReading]:
+        """The values of one band that are more of the cuts of the window than of it.
+
+        Those that could be evaluated are noted for the warning
+        (:meth:`warn_window_cuts`).
+
+        :param index: Which band.
+        :param cuts: The cuts its values rest on.
+        :param values: Its values, by name.
+        :return: The names of the values to withhold, those already NaN included.
+        """
+        taken = [name for name in values if is_of_its_cuts(cuts.of(name))]
+        lost = [name for name in taken if math.isfinite(values[name])]
+        if lost:
+            leading = leading_cuts(cuts.of(name) for name in lost)
+            self.causes.cut.append((index, [*lost], leading))
+        return set(taken)
+
+    def warn_window_cuts(self, rest: str = "") -> None:
+        """The lowest band with a value withheld for the cuts of the window.
+
+        :param rest: What the warning adds of the values not withheld, a space
+            first.
+        """
+        if not self.causes.cut:
+            return
+        (index, lost, cuts), *others = self.causes.cut
+        warn_caller(
+            withheld_text(self.label(index), lost, cuts, len(others)) + rest,
+            RoomAcousticsWarning,
+        )
+
+    def warn_cut_curve(self, index: int, early: _decay.EarlyCurve) -> None:
+        """An early decay curve no early decay time is read from.
+
+        :param index: Which band.
+        :param early: Its early curve.
+        """
+        fit = _decay.fit_early_decay(
+            _decay.early_times(early, self.fs),
+            _decay.decay_levels(early.energy),
+            early.read_floor,
+            lower=_EDT_RANGE[1],
+        )
+        cuts = _ReadingCuts.of_band(self, early, fit.stop_time).of("EDT")
+        if not is_of_its_cuts(cuts):
+            return
+        warn_caller(
+            f"The early decay curve of the {self.label(index)} is more of the "
+            f"window than of the response: {delivery_text(leading_cuts([cuts]))}. "
+            "The curve is given as it is, and no early decay time is read from it.",
+            RoomAcousticsWarning,
+        )
 
     def warn_onset(self) -> None:
         """W1: the automatic onset is not to be trusted against this background."""
@@ -1986,7 +2086,10 @@ def decay_curve(
         searched for and the maximum of the response is less than 35 dB above
         the noise before it; when the record ends under the background its
         decay met, faded out or gated, with where the band is read to end
-        (ISO 3382-1:2009, 4.2.2.3).
+        (ISO 3382-1:2009, 4.2.2.3); when the early decay curve is more of the
+        cuts of the window than of the response, so that
+        :func:`room_parameters` reads no early decay time from it (A.3.4): the
+        curve is returned as it is.
     :warns DeprecationWarning: when ``zero_phase`` is given.
     """
     require_scalar(band, "band")
@@ -2038,6 +2141,8 @@ def decay_curve(
         _deprecated_zero_phase("decay_curve", zero_phase=zero_phase)
         record.warn_onset()
         record.warn_edited_end(read=not analysis.integration.whole)
+        if analysis.early is not None:
+            record.warn_cut_curve(index, analysis.early)
     return curve
 
 
@@ -2176,6 +2281,75 @@ def _decay_ranges(
     return curve, first, held and not integration.seen
 
 
+#: Where the cuts of :class:`_ReadingCuts` lie, in seconds from the direct sound.
+_CUT_TIMES_S = (0.0, *_EARLY_LIMITS_S, OVER_THE_EARLY_DECAY)
+
+#: A value read from the windowed response, as a warning names it.
+_CutReading = Literal["EDT", "C50", "C80", "D50", "Ts", "the decay time"]
+
+
+class _ReadingCuts(NamedTuple):
+    """What the cuts of the window deliver over what one band holds.
+
+    Of the cut at the start of the integrals, of those at 50 ms and at 80 ms
+    (:meth:`phonometry.room._window_cuts.WindowCuts.share`) and of those over the
+    span of the early decay
+    (:meth:`~phonometry.room._window_cuts.WindowCuts.share_of_span`). NaN for a
+    broadband response and in a band that holds nothing.
+    """
+
+    start: Cut
+    at_50: Cut
+    at_80: Cut
+    span: Cut
+
+    @classmethod
+    def of_band(cls, record: _Record, early: _decay.EarlyCurve, stop: float) -> Self:
+        """Those of one band.
+
+        :param record: The record.
+        :param early: The early curve of the band.
+        :param stop: Seconds from the direct sound to where its early decay has
+            been read to; NaN where none was read, which leaves no span.
+        """
+        onset, fs, cuts = record.onset, record.fs, early.cuts
+        shares = (math.nan,) * 4
+        if cuts is not None:
+            at_50, at_80 = (onset.index + round(at * fs) for at in _EARLY_LIMITS_S)
+            last = -1 if math.isnan(stop) else onset.index + round(stop * fs)
+            shares = (
+                cuts.share(onset.start),
+                cuts.share(at_50),
+                cuts.share(at_80),
+                cuts.share_of_span(onset.index, last),
+            )
+        return cls(*map(Cut, _CUT_TIMES_S, shares))
+
+    def of(self, reading: _CutReading) -> tuple[Cut, ...]:
+        """The cuts one value rests on, whose shares are added.
+
+        The early part of C50 is bounded by the cut at the start and the one at
+        50 ms, and its late part by the second. The sums of the centre
+        increments up to a cut hold what the band holds of the whole less what
+        it holds from there on, plus what the cut delivers, so what every cut
+        delivers is in Ts; the two inner ones are two samples of one curve, and
+        the larger is taken. An early decay time rests on the cut at the start,
+        or on those over its span.
+        """
+        if reading in {"C50", "D50"}:
+            return self.start, self.at_50
+        if reading == "C80":
+            return self.start, self.at_80
+        if reading == "Ts":
+            return self.start, max(self.at_50, self.at_80, key=_share_of)
+        return (max(self.start, self.span, key=_share_of),)
+
+
+def _share_of(cut: Cut) -> float:
+    """What a cut delivers of what the band holds."""
+    return cut.share
+
+
 def _clarity(early: float, late: float) -> float:
     """Early-to-late index in dB (Equation (A.10)); NaN unless both are positive."""
     if early > 0.0 and late > 0.0:
@@ -2197,7 +2371,8 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         truncation_level, bandwidth, early_decay_span, nonlinearity_t20,
         nonlinearity_t30, early_truncation_level, recorded, noise_used,
         floor_noise, unfitted, untailed, buried, bound, decay_range,
-        early_decay_range, decay_range_is_lower_bound)``.
+        early_decay_range, decay_range_is_lower_bound, edt_cut_share,
+        c50_cut_share, c80_cut_share, ts_cut_share)``.
         ``early_truncation_level`` is ``-inf`` where the early curve carries
         no extrapolated tail, as a band integrated whole never does: its C,
         D and Ts are those of the record. A band read to a stop short of the
@@ -2218,8 +2393,11 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         (:data:`phonometry.room._decay._TAIL_READ_BELOW_DB`), and 0 otherwise.
         ``buried`` is 1 where the band is read as lying in its noise
         (:attr:`phonometry.room._decay.BandDecay.buried`), and 0 otherwise.
-        ``bound`` is what :func:`_background_bound` gives, and the last three
-        what :func:`_decay_ranges` does.
+        ``bound`` is what :func:`_background_bound` gives, and the three after
+        it what :func:`_decay_ranges` does. The last four are what the cuts of
+        the window deliver of the band (:class:`_ReadingCuts`): a value they
+        deliver most of is NaN, with ``early_decay_span`` and
+        ``early_decay_range`` where it is the early decay time.
     """
     analysis = record.analyse(index)
     integration = analysis.integration
@@ -2270,6 +2448,27 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
     if unfitted:
         early_level = -integration.dynamic_range
     decay_range, early_range, is_bound = _decay_ranges(record, analysis)
+    cuts = _ReadingCuts.of_band(record, early, edt.stop_time)
+    centre_time = energies.centre_time
+    taken = record.cut_away(
+        index,
+        cuts,
+        {
+            "EDT": edt.decay_time,
+            "C50": _clarity(early_50, late_50),
+            "C80": _clarity(early_80, late_80),
+            "D50": _definition(early_50, late_50),
+            "Ts": centre_time,
+        },
+    )
+    if "EDT" in taken:
+        edt, early_range = _NO_FIT, math.nan
+    if "C50" in taken:
+        early_50 = late_50 = math.nan
+    if "C80" in taken:
+        early_80 = late_80 = bound = math.nan
+    if "Ts" in taken:
+        centre_time = math.nan
     return (
         edt.decay_time,
         t20.decay_time,
@@ -2277,7 +2476,7 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         _clarity(early_50, late_50),
         _clarity(early_80, late_80),
         _definition(early_50, late_50),
-        energies.centre_time,
+        centre_time,
         integration.dynamic_range,
         level,
         analysis.bandwidth,
@@ -2295,6 +2494,10 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
         decay_range,
         early_range,
         float(is_bound),
+        delivered(cuts.of("EDT")),
+        delivered(cuts.of("C50")),
+        delivered(cuts.of("C80")),
+        delivered(cuts.of("Ts")),
     )
 
 
@@ -2334,6 +2537,25 @@ def room_parameters(
     squared band response, with the delay of the filter removed. t = 0 is the
     start of the direct sound, and the integrals from t = 0 open 1 ms before
     it.
+
+    C50, C80, D50, Ts and the early decay time are read from the broadband
+    response windowed before the band filter (ISO 3382-1:2009, A.3.4 and
+    A.3.5). A cut of a response puts a step into every band, and the two sides
+    of the cut, filtered apart, hold more than they hold together; half of that
+    excess is what the cut delivers of itself. Where a band holds little beside
+    the rest of the response, as above a source that plays no high frequencies
+    or under the lowest frequency of a sweep, that is most of what its filter
+    delivers. A reading is NaN in a band where the cut it rests on, the start
+    of the integrals, 50 ms or 80 ms after the direct sound, or the cuts over
+    the span of the early decay time, delivers more than half of what the band
+    holds of the response, and a ``RoomAcousticsWarning`` names the band. T20
+    and T30, read from the band filtered whole, are not touched. The level is
+    this library's, and ``edt_cut_share``, ``c50_cut_share``,
+    ``c80_cut_share`` and ``ts_cut_share`` give the share of each reading. A
+    response of T = 1.8 s over a noise 60 dB down, low-passed at 250 Hz, would
+    read C80 0.0 dB in every octave from 1 kHz up, and reads NaN; low-passed at
+    1 kHz it loses C80 -0.58 dB in the 2 kHz octave, where it holds -0.85 dB: a value
+    that came near by chance is withheld with the rest.
 
     Values that cannot be evaluated (evaluation range unreachable, or
     reaching within 10 dB of the compensated tail) are NaN: a response with
@@ -2676,7 +2898,11 @@ def room_parameters(
         lowest band read so; when a band shows no decay
         line in a record that holds nothing before its direct sound, and the
         level it ends at would move C80 by more than 1 dB were it background
-        noise; when the response holds no decay to read, with the cause;
+        noise; when the cuts of the window deliver more than half of what a
+        band holds of the response, so that the readings that rest on them are
+        withheld (NaN; ISO 3382-1:2009, A.3.4), with the readings and the cuts
+        of the lowest such band and how many more there are; when the
+        response holds no decay to read, with the cause;
         when a band's own T20 or T30 range holds a steady sound that stops;
         when a band is shown to hold a later sound and is read as the record
         cut before it reads it, with what was left out and what C, D and Ts
@@ -2705,7 +2931,8 @@ def room_parameters(
         truncation_level, bandwidth, span, xi_t20, xi_t30 = columns[8:13]
         early_level, recorded, noise_used, floor_noise, unfitted = columns[13:18]
         untailed, buried, bound = columns[18:21]
-        decay_range, early_decay_range, is_bound = columns[21:]
+        decay_range, early_decay_range, is_bound = columns[21:24]
+        edt_cuts, c50_cuts, c80_cuts, ts_cuts = columns[24:]
         with np.errstate(invalid="ignore"):
             curvature = 100.0 * (t30 / t20 - 1.0)
         result = RoomAcousticsResult(
@@ -2727,6 +2954,10 @@ def room_parameters(
             decay_range=decay_range,
             early_decay_range=early_decay_range,
             decay_range_is_lower_bound=is_bound > 0.0,
+            edt_cut_share=edt_cuts,
+            c50_cut_share=c50_cuts,
+            c80_cut_share=c80_cuts,
+            ts_cut_share=ts_cuts,
             decay_filtering="time_reversed" if record.time_reversed else "forward",
         )
         _deprecated_zero_phase("room_parameters", zero_phase=zero_phase)
@@ -2737,6 +2968,8 @@ def room_parameters(
         # warning, which says what it was read with and what was left out.
         cut_short = np.zeros(record.n_bands, dtype=np.bool_)
         cut_short[[index for index, _ in record.causes.later]] = True
+        # A band with no C, D or Ts left rests on none of what is said of them.
+        emptied = _without_energies(record, (c50, c80, d50, ts))
         cautions = {
             index: _cut_caution(
                 float(early_level[index]),
@@ -2744,10 +2977,10 @@ def room_parameters(
                 untailed=bool(untailed[index] > 0.0),
                 buried=bool(buried[index] > 0.0),
             )
-            for index in np.flatnonzero(cut_short).tolist()
+            for index in np.flatnonzero(cut_short & ~emptied).tolist()
         }
         thin = np.flatnonzero(
-            (settled(early_level) > -_MIN_DECAY_BEFORE_TAIL_DB) & ~cut_short
+            (settled(early_level) > -_MIN_DECAY_BEFORE_TAIL_DB) & ~cut_short & ~emptied
         )
         if thin.size:
             index = int(thin[0])
@@ -2780,7 +3013,7 @@ def room_parameters(
                 RoomAcousticsWarning,
             )
         record.warn_no_decay(
-            np.where(cut_short, math.nan, truncation_level),
+            np.where(cut_short | emptied, math.nan, truncation_level),
             dynamic_range,
             noise_used,
             floor_noise,
@@ -2788,11 +3021,86 @@ def room_parameters(
             bound=bound,
         )
         record.warn_no_decay_held(thin.tolist(), cautions)
+        record.warn_window_cuts(" T20 and T30 are read from the band filtered whole.")
         read = result.t20_valid & result.t30_valid
         if record.bank is not None:
             read = result.t20_valid | result.t30_valid
         record.warn_recorded(read, "valid T20 or T30")
     return result
+
+
+def _without_energies(
+    record: _Record, energies: Sequence[NDArray[np.float64]]
+) -> NDArray[np.bool_]:
+    """Per band, whether the cuts of the window left it with no C, D or Ts.
+
+    :param record: The record, its bands read.
+    :param energies: Those values of every band, the withheld ones NaN.
+    """
+    emptied = np.zeros(record.n_bands, dtype=np.bool_)
+    for index, lost, _ in record.causes.cut:
+        emptied[index] = lost != ["EDT"] and not any(
+            np.isfinite(values[index]) for values in energies
+        )
+    return emptied
+
+
+def _decay_time_of_band(
+    record: _Record,
+    index: int,
+    evaluation_range: tuple[float, float],
+    integration_limit: float | None,
+) -> tuple[float, ...]:
+    """The decay time of one band over an evaluation range.
+
+    :return: ``(time, dynamic_range, truncation_level, bandwidth, nonlinearity,
+        stop_time, decay_range, decay_range_is_lower_bound)``.
+    """
+    upper, lower = evaluation_range
+    early = upper >= 0.0
+    analysis = record.analyse(index, early=early, integration_limit=integration_limit)
+    integration = analysis.integration
+    curve_times = analysis.times(record.fs, record.onset)
+    curve_levels = _decay.decay_levels(integration.energy)
+    steady = _decay.holds_steady_sound(
+        curve_times,
+        curve_levels,
+        integration.truncation_level,
+        _STEADY_TEST_RANGES + (() if early else ((upper, lower),)),
+    )
+    curve = analysis.early
+    if curve is not None:
+        early_times = _decay.early_times(curve, record.fs)
+        early_levels = _decay.decay_levels(curve.energy)
+        level = curve.read_floor
+        fits = [
+            _decay.fit_early_decay(early_times, early_levels, floor, lower=lower)
+            for floor in (level, curve.truncation_level)
+        ]
+    else:
+        level = integration.truncation_level
+        fits = [
+            _decay.fit_range(curve_times, curve_levels, (upper, lower), floor)
+            for floor in (level, integration.tail_level)
+        ]
+    (fit,) = record.held_back(index, analysis, fits[:1], fits[1:], steady=steady)
+    full, first, is_bound = _decay_ranges(record, analysis)
+    if curve is not None and record.cut_away(
+        index,
+        _ReadingCuts.of_band(record, curve, fit.stop_time),
+        {"the decay time": fit.decay_time},
+    ):
+        fit, first = _NO_FIT, math.nan
+    return (
+        fit.decay_time,
+        integration.dynamic_range,
+        level,
+        analysis.bandwidth,
+        fit.nonlinearity,
+        fit.stop_time,
+        first if early else full,
+        float(is_bound),
+    )
 
 
 def decay_time(
@@ -2910,7 +3218,10 @@ def decay_time(
         the record ends under the
         background its decay met, with where every band is read to end; for a
         response deconvolved from a recording, when its broadband decay time
-        or every band's is not read, as :func:`room_parameters` warns.
+        or every band's is not read, as :func:`room_parameters` warns; when
+        the time over a range that starts at 0 dB is withheld (NaN) because the
+        cuts of the window over its span deliver more than half of what the
+        band holds of the response (ISO 3382-1:2009, A.3.4).
     """
     upper, lower = _evaluation_range(evaluation_range)
     if integration_limit is not None:
@@ -2924,54 +3235,12 @@ def decay_time(
     early = upper >= 0.0
     with advisories_held():
         record = _record(ir, fs, limits, fraction, decay_filtering, onset_time_s)
-        rows = []
-        for index in range(record.n_bands):
-            analysis = record.analyse(
-                index, early=early, integration_limit=integration_limit
-            )
-            integration = analysis.integration
-            curve_times = analysis.times(record.fs, record.onset)
-            curve_levels = _decay.decay_levels(integration.energy)
-            steady = _decay.holds_steady_sound(
-                curve_times,
-                curve_levels,
-                integration.truncation_level,
-                _STEADY_TEST_RANGES + (() if early else ((upper, lower),)),
-            )
-            curve = analysis.early
-            if curve is not None:
-                early_times = _decay.early_times(curve, record.fs)
-                early_levels = _decay.decay_levels(curve.energy)
-                level = curve.read_floor
-                fits = [
-                    _decay.fit_early_decay(
-                        early_times, early_levels, floor, lower=lower
-                    )
-                    for floor in (level, curve.truncation_level)
-                ]
-            else:
-                level = integration.truncation_level
-                fits = [
-                    _decay.fit_range(curve_times, curve_levels, (upper, lower), floor)
-                    for floor in (level, integration.tail_level)
-                ]
-            (fit,) = record.held_back(
-                index, analysis, fits[:1], fits[1:], steady=steady
-            )
-            full, first, is_bound = _decay_ranges(record, analysis)
-            rows.append(
-                (
-                    fit.decay_time,
-                    integration.dynamic_range,
-                    level,
-                    analysis.bandwidth,
-                    fit.nonlinearity,
-                    fit.stop_time,
-                    first if early else full,
-                    float(is_bound),
-                )
-            )
-        values = np.array(rows)
+        values = np.array(
+            [
+                _decay_time_of_band(record, index, (upper, lower), integration_limit)
+                for index in range(record.n_bands)
+            ]
+        )
         columns = [np.array(values[:, k]) for k in range(values.shape[1])]
         times, dynamic_range, truncation_level, bandwidth, nonlinearity = columns[:5]
         span, decay_range, bounded = columns[5:]
@@ -2992,6 +3261,7 @@ def decay_time(
         if not early:
             record.warn_unresolved("The decay time", times, bandwidth, (upper, lower))
         record.warn_no_decay_held()
+        record.warn_window_cuts()
         record.warn_recorded(np.isfinite(times), "decay time")
     return result
 

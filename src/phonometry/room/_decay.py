@@ -119,7 +119,10 @@ increments
 so one convolution gives the curve for every j. The early decay time and the
 late energy of a clarity index are read from it; the early energy of a
 clarity index is the energy of the window itself, cut and filtered alone
-(:func:`window_energy`).
+(:func:`window_energy`). What the cut at each sample delivers of itself, which
+a band that holds little beside the rest of the response is made of, is read
+from the same increments
+(:class:`phonometry.room._window_cuts.WindowCuts`).
 
 **The centre time** has no early or late component to window: Equation
 (A.13) is "the time of the centre of gravity of the squared impulse
@@ -170,6 +173,7 @@ from ._shared import (
     BandBank,
     single_band,
 )
+from ._window_cuts import WindowCuts, window_cuts
 
 if TYPE_CHECKING:
     from numpy.typing import NDArray
@@ -656,6 +660,10 @@ class EarlyCurve:
         where a band that sounds again before it meets its background falls
         lowest before it does (:func:`analyse_band`); ``-inf`` where none
         applies.
+    :ivar cuts: What the cuts of the window deliver by themselves into the
+        band, on the curve the early decay time is read from
+        (:func:`band_cuts`); ``None`` for the broadband response, which no
+        filter spreads a cut in, and on the other curves.
     """
 
     energy: NDArray[np.float64]
@@ -666,6 +674,7 @@ class EarlyCurve:
     centre_time: float
     truncation_level: float
     floor: float = -math.inf
+    cuts: WindowCuts | None = None
 
     @property
     def read_floor(self) -> float:
@@ -1224,6 +1233,25 @@ def centre_increments(
     both = np.concatenate((0.5 * kernel[:0:-1], kernel[:1], 0.5 * kernel[1:]))
     around = signal.oaconvolve(held, both, mode="same")
     return np.asarray(held * around, dtype=np.float64)
+
+
+def band_cuts(
+    x: NDArray[np.float64],
+    kernel: NDArray[np.float64],
+    start: int,
+    increments: tuple[NDArray[np.float64], NDArray[np.float64]],
+) -> WindowCuts:
+    """What each cut of a record delivers by itself into one of its bands.
+
+    :param x: What the band is filtered from, its background offset taken off.
+    :param kernel: The band's kernel (:func:`band_kernel`).
+    :param start: First sample of the integrals from t = 0.
+    :param increments: The increments of the early curve of the band
+        (:func:`early_increments`) and those of its centre time from ``start``
+        (:func:`centre_increments`), both up to where it is read to end.
+    """
+    before = float(np.sum(early_increments(x[:start], kernel))) if start else 0.0
+    return window_cuts(*increments, start, before)
 
 
 def sum_of_products(a: NDArray[np.float64], b: NDArray[np.float64]) -> float:
@@ -7071,7 +7099,18 @@ def _band_curves(
         energies = _buried_curve(
             increments, centre, record.fs, record.onset, integration.noise, meeting
         )
-    return _BandCurves(integration, replace(curve, floor=floor), energies, meeting)
+    kernel = record.kernel(setup)
+    cuts = None
+    if kernel is not None:
+        cuts = band_cuts(
+            record.filtered,
+            kernel,
+            record.onset.start,
+            (read, centre[: setup.ends]),
+        )
+    return _BandCurves(
+        integration, replace(curve, floor=floor, cuts=cuts), energies, meeting
+    )
 
 
 def _early_curves(

@@ -43,6 +43,11 @@ _ENDS_IN_IT = "RoomAcousticsWarning: The # Hz band ends in a later sound"
 _EDITED = "RoomAcousticsWarning: The record ends under the background its decay met"
 _BAND_AGAIN = "RoomAcousticsWarning: The # Hz band sounds again before its decay meets its background"
 
+_CUTS = (
+    "RoomAcousticsWarning: The {} Hz band holds too little beside the rest of the "
+    "response to read {}"
+)
+
 #: Each response, its set, and the advisories the library raises on it over
 #: the third octaves 100 Hz to 5 kHz (channel 0: W of the B-format files).
 RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
@@ -300,6 +305,49 @@ for _name in ("s4r1_spist_bform", "s4r2_spist_bform"):
         (_NO_DECAY, _TAIL),
     )
 
+#: The one-third octaves whose reading rests on the cuts of its window more than
+#: on the response (``edt_cut_share`` and the rest over 0.5), by response and
+#: reading, with the advisory of the lowest: the early decay of a survey record
+#: or of the live room that lies inside the direct pulse of the band, and what
+#: two records hold at 100 Hz beside the rest of them.
+READ_FROM_THE_CUTS: dict[str, tuple[str, dict[str, tuple[int, ...]]]] = {
+    "Audio/h023_Bedroom_9txts.wav": (_CUTS.format("#k", "EDT"), {"edt": (1250, 3150)}),
+    "Audio/h039_Classroom_5txts.wav": (
+        _CUTS.format("#", "EDT"),
+        {"edt": (250, 315, 400)},
+    ),
+    "Audio/h055_Hallway_House_3txts.wav": (_CUTS.format("#k", "EDT"), {"edt": (3150,)}),
+    "Audio/h088_Outside_SuburbanDriveway_2txts.wav": (
+        _CUTS.format("#", "EDT"),
+        {"edt": (100, 125, 160, 200, 1250)},
+    ),
+    "Audio/h093_Restaurant_2txts.wav": (
+        _CUTS.format("#", "EDT"),
+        {"edt": (160, 250, 400)},
+    ),
+    "Audio/h139_OutsideStreetsOfBoston_1txts.wav": (
+        _CUTS.format("#", "EDT"),
+        {"edt": (160, 400, 630, 2000, 3150)},
+    ),
+    "Audio/h176_LivingRoom_1txts.wav": (_CUTS.format("#", "EDT"), {"edt": (100,)}),
+    "extracted/LiveRoom_PEEB/B-Format/S1R1_LiveRoom_IR_1.wav": (
+        _CUTS.format("#", "EDT"),
+        {"edt": (100, 200)},
+    ),
+    "extracted/LiveRoom_PEEB/B-Format/S2R3_LiveRoom_IR_1.wav": (
+        _CUTS.format("#", "EDT"),
+        {"edt": (125,)},
+    ),
+    _ALCUIN.format("alcuin_s4r1_bformat"): (
+        _CUTS.format("#", "C# and Ts"),
+        {"c80": (100,), "ts": (100,)},
+    ),
+    _COOKE.format("fsfr"): (_CUTS.format("#", "EDT"), {"edt": (100,)}),
+}
+for _path, (_advisory, _) in READ_FROM_THE_CUTS.items():
+    _dataset, _others = RESPONSES[_path]
+    RESPONSES[_path] = (_dataset, (*_others, _advisory))
+
 #: The local-only sets whose authors printed values for each response, read
 #: against them in ``test_rir_pori_oracle`` and ``test_rir_aij_benchmark``.
 _HELD_TO_PUBLISHED_VALUES = {
@@ -389,6 +437,25 @@ def test_the_advisories_are_the_measured_ones(path: str) -> None:
     """The advisories each response raises, as measured on main."""
     _, advisories = _measure(path)
     assert tuple(advisories) == tuple(sorted(RESPONSES[path][1]))
+
+
+@pytest.mark.parametrize("path", sorted(RESPONSES))
+def test_the_readings_of_the_cuts_are_the_measured_ones(path: str) -> None:
+    """The bands and readings withheld for the cuts of the window, and no other."""
+    result, _ = _measure(path)
+    _, stated = READ_FROM_THE_CUTS.get(path, ("", {}))
+    for name, share in (
+        ("edt", result.edt_cut_share),
+        ("c50", result.c50_cut_share),
+        ("d50", result.c50_cut_share),
+        ("c80", result.c80_cut_share),
+        ("ts", result.ts_cut_share),
+    ):
+        assert share is not None
+        cut = np.nan_to_num(share) > 0.5
+        bands = tuple(np.asarray(rir_records.BANDS)[cut].tolist())
+        assert bands == stated.get(name, ()), name
+        assert np.all(np.isnan(np.asarray(getattr(result, name))[cut])), name
 
 
 @pytest.mark.parametrize("path", sorted(RESPONSES))

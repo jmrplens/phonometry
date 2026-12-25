@@ -19,16 +19,20 @@ one JND (``rir_records.JND``) per third octave from 100 Hz to 5 kHz: Table A.1
 of ISO 3382-1:2009 for EDT, C80 and D50, and 5 % for T20 by ISO 3382-2:2008,
 4.3.4. The deposit prints its band at 160 Hz as 155. Measured:
 
-- CR2: T20 within 0.17 JND in every band, C80 within 0.91, D50 within 0.83,
+- CR2: T20 within 0.17 JND in every band, C80 within 0.91, D50 within 0.84,
   EDT within 0.56 but at 100 Hz, where the library's mean reads 1.345 s
-  against 1.272 s (1.15 JND). That band is held at three JNDs;
+  against 1.272 s (1.15 JND). That band is held at three JNDs. Its D50 at
+  100 Hz is the mean of nine responses: in that of LS1 and MP5 the cut at
+  50 ms delivers of itself 0.52 of what the band holds, and the library gives
+  no D50 there. With the 0.393 it would read, the mean is 0.3999, and without
+  it 0.4006; the sheet gives 0.3585;
 - CR4: EDT within 0.63 JND and T20 within 0.16 in every band. C80 is within
   one JND but at 100 Hz (2.75 JND) and 125 Hz (1.29), and D50 but at 100 Hz
   (3.61), 125 Hz (1.39), 400 Hz (1.12), 500 Hz (1.32), 630 Hz (1.07) and
   1 kHz (1.18), the library reading more early energy than ITA in each; those
   cells are held at four JNDs.
 
-Each cell beyond one JND is asserted to lie beyond it, so the list cannot go
+The deposit's mean stays that of its ten. Each cell beyond one JND is asserted to lie beyond it, so the list cannot go
 stale.
 
 All nine come from the order in which the toolbox works, and none from the
@@ -80,6 +84,19 @@ _BEYOND_ONE_JND: dict[str, dict[str, tuple[int, ...]]] = {
 }
 _OUTER_JNDS = {"CR2": 3.0, "CR4": 4.0}
 
+#: The cells the library gives of fewer than the ten responses, and of how many
+#: (module docstring).
+_HELD_OF_TEN = {("CR2", "d50", 100): 9}
+
+#: What the analysis of one response warns of: the C50, D50 and Ts it does not give
+#: at 100 Hz.
+_ADVISORIES = {
+    "bras/CR2_RIR_LS1_MP5_Dodecahedron.wav": [
+        "RoomAcousticsWarning: The # Hz band holds too little beside the rest of the "
+        "response to read C#"
+    ]
+}
+
 
 def _files(scene: str) -> tuple[str, ...]:
     return tuple(
@@ -91,16 +108,25 @@ def _files(scene: str) -> tuple[str, ...]:
 
 @functools.cache
 def _means(scene: str) -> dict[str, np.ndarray]:
-    """The mean over the ten responses of each parameter, per third octave."""
+    """The mean of each parameter over the responses it is given of.
+
+    The ten of a scene, but for the cells of ``_HELD_OF_TEN``, whose count is
+    asserted.
+    """
     values: dict[str, list[np.ndarray]] = {"edt": [], "t20": [], "c80": [], "d50": []}
     for relative in _files(scene):
         ir, fs = rir_records.read(relative)
         result, keys = rir_records.room_measured(ir, fs)
-        assert keys == [], relative
+        assert keys == _ADVISORIES.get(relative, []), relative
         assert np.allclose(result.frequencies, rir_records.BANDS, rtol=0.06)
         for name, found in values.items():
             found.append(np.asarray(getattr(result, name), dtype=float))
-    return {name: np.mean(found, axis=0) for name, found in values.items()}
+    for name, found in values.items():
+        given = np.count_nonzero(np.isfinite(found), axis=0).tolist()
+        assert given == [
+            _HELD_OF_TEN.get((scene, name, band), 10) for band in rir_records.BANDS
+        ], name
+    return {name: np.nanmean(found, axis=0) for name, found in values.items()}
 
 
 def _published(scene: str, parameter: str) -> np.ndarray:
@@ -118,6 +144,11 @@ def _published(scene: str, parameter: str) -> np.ndarray:
 def test_the_mean_of_the_ten_responses_is_the_published_one(
     scene: str, parameter: str
 ) -> None:
+    """Each parameter of a scene, in the 18 bands (module docstring).
+
+    The library's mean is that of the responses it gives a value of: ten, but
+    for the D50 at 100 Hz in CR2, which is that of nine.
+    """
     if parameter == "D50":
         name, measured = "d50", _means(scene)["d50"]
         published = _published(scene, "D50") / _D50_PERCENT
@@ -250,7 +281,8 @@ def test_the_library_reads_the_chain_with_its_windows_cut_first(
     both. The mean of the ten responses within a quarter of one JND in the 18
     bands, and 0.3 JND in EDT, whose start moves it by about 0.1 JND
     (``_FIRST_JNDS``); measured, 0.28 JND at most in EDT, 0.13 in C80 and
-    0.19 in D50. Each cell the library holds beyond one JND of the sheet,
+    0.19 in D50. The library gives the D50 at 100 Hz of nine responses of CR2,
+    and the chain that of ten. Each cell the library holds beyond one JND of the sheet,
     this reading holds beyond it too.
     """
     name = parameter.lower()

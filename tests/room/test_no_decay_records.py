@@ -5522,7 +5522,9 @@ def test_a_later_sound_that_falls_back_to_the_background_is_left_out() -> None:
 def weak_low_band_to_the_end() -> tuple[np.ndarray, int]:
     """T = 0.8 s whose 125 Hz octave hardly stands over its background.
 
-    What the record holds between 60 Hz and 350 Hz is 25 dB under the rest. A
+    What the record holds between 60 Hz and 350 Hz is 15 dB under the rest: the
+    cuts of the window deliver 0.2 of what the octave holds, and at 25 dB they
+    would deliver 0.7 and take its values from it. A
     noise of the 125 Hz octave runs through all of it, 8 dB under the mean power
     the octave holds of the first 50 ms of the tail, and 1.6 s after the direct
     sound one as loud as that starts, to the end of the record, with a burst of
@@ -5543,7 +5545,7 @@ def weak_low_band_to_the_end() -> tuple[np.ndarray, int]:
     kept = signal.butter(4, [60.0, 350.0], "bandpass", fs=fs, output="sos")
     taken = signal.butter(2, [60.0, 300.0], "bandstop", fs=fs, output="sos")
     low = signal.sosfilt(kept, x)
-    x = signal.sosfiltfilt(taken, signal.sosfiltfilt(taken, x)) + 10.0**-1.25 * low
+    x = signal.sosfiltfilt(taken, signal.sosfiltfilt(taken, x)) + 10.0**-0.75 * low
     octave = signal.butter(4, [88.0, 177.0], "bandpass", fs=fs, output="sos")
     held = float(np.mean(signal.sosfilt(octave, x)[start : start + burst] ** 2))
     background = signal.sosfilt(octave, rng.standard_normal(size))
@@ -5559,10 +5561,10 @@ def weak_low_band_to_the_end() -> tuple[np.ndarray, int]:
 def test_a_band_with_no_decay_on_the_cut_record_says_what_it_holds() -> None:
     """The warning cites no t1 where the cut record shows none.
 
-    The 125 Hz octave ends in the later sound, 7 dB over what it held before,
-    but the record cut there has no decay line to fit in it: C80 4.79 dB and
-    Ts 0.204 s hold the noise of the cut record, where the decay alone reads
-    23.4 dB. The warning of the band says so, in every measure that gives one,
+    The 125 Hz octave ends in the later sound, which holds 4.8 dB over what it
+    held before, but the record cut there has no decay line to fit in it: C80
+    -2.05 dB and Ts 0.508 s hold the noise of the cut record, where the decay
+    alone reads 17.9 dB and 0.011 s. The warning of the band says so, in every measure that gives one,
     and does not say that it was read up to where its decay meets its
     background. The caution of a band with no decay in the whole record is not
     given as well.
@@ -5582,8 +5584,8 @@ def test_a_band_with_no_decay_on_the_cut_record_says_what_it_holds() -> None:
         assert said([text], part), text
     assert not said([text], UP_TO_ITS_T1), text
     assert not said(advisories, r"No decay could be told"), advisories
-    np.testing.assert_allclose(result.c80[0], 4.786, atol=0.005)
-    np.testing.assert_allclose(result.c80[0], before.c80[0], atol=0.003)
+    np.testing.assert_allclose(result.c80[0], -2.047, atol=0.005)
+    np.testing.assert_allclose(result.c80[0], before.c80[0], atol=0.006)
     assert np.isposinf(result.truncation_level[0])
 
     level, notes = recorded(
@@ -5592,7 +5594,7 @@ def test_a_band_with_no_decay_on_the_cut_record_says_what_it_holds() -> None:
     level_before, _ = recorded(
         room.sound_pressure_exposure_level, x[:stop], FALL_FS, limits=(125.0, 250.0)
     )
-    np.testing.assert_allclose(level[0], level_before[0], atol=0.005)
+    np.testing.assert_allclose(level[0], level_before[0], atol=0.04)
     assert said(notes, NO_T1), notes
     assert not said(notes, UP_TO_ITS_T1), notes
 

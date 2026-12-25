@@ -22,7 +22,7 @@ platformdirs==4.16.0
 pycparser==3.12
 pydantic==2.14.4
 pydantic-core==2.50.5
-pygments==2.21.0
+pygments==2.21.1
 pyjwt==2.15.1
 requests==2.34.2
 rfc3161-client==1.0.9

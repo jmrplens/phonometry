@@ -133,6 +133,7 @@ from ._window_cuts import (
     delivery_text,
     is_of_its_cuts,
     leading_cuts,
+    listed,
     withheld_text,
 )
 
@@ -599,23 +600,23 @@ class RoomAcousticsResult(OwnsArrays):
     fraction. ``early_decay_span`` is the time, in seconds from the
     start of the direct sound, the early curve takes to fall its first 10 dB.
 
-    ``edt_cut_share``, ``c50_cut_share``, ``c80_cut_share`` and
-    ``ts_cut_share`` say how much of what a band holds of the response the cuts
-    of the window a reading rests on deliver by themselves, 0 to 1 and more
+    ``edt_cut_share``, ``c50_cut_share``, ``c80_cut_share`` and ``ts_cut_share``
+    say how much of what a band holds of the response the cuts of the window a
+    reading rests on deliver by themselves, 0 to 1 and more
     (:func:`room_parameters`). That of C50, and of D50, is the share of the cut
     at the start of the integrals and of the one at 50 ms, added; that of C80
     takes the one at 80 ms instead, and that of Ts the larger of the two. That
-    of EDT is the larger of the share of the cut at the start and of the part of
-    ``early_decay_span`` over which the cuts deliver more than half of what the
-    band holds. A reading is NaN where its share is over 0.5. Under it the
-    reading is given, and is less sure the larger its own share: on a source
-    that rolls off, against the same response not rolled off, C80 lay within
-    1 dB in 94 % of the bands with its share under 0.02, 64 % from 0.02 to 0.1,
-    36 % from 0.1 to 0.2 and 25 % to 33 % from 0.2 to 0.5, and a valid EDT
-    within 10 % in 97 % under 0.02 and in 50 % to 73 % from 0.02 to 0.5. A cut
-    that takes energy out of the band counts as zero. The four are NaN for a
-    broadband analysis, which no filter spreads a cut in, and in a band that
-    holds nothing.
+    of EDT is the larger of the share of the cut at the start and of the part
+    of ``early_decay_span`` over which the cut at each sample delivers more
+    than half of what the band holds from there on. A reading is NaN where its
+    share is over 0.5. Under it the reading is given, and is less sure the
+    larger its own share: on a source that rolls off, against the same response
+    not rolled off, C80 lay within 1 dB in 94 % of the bands with its share
+    under 0.02, 64 % from 0.02 to 0.1, 36 % from 0.1 to 0.2 and 25 % to 33 %
+    from 0.2 to 0.5, and a valid EDT within 10 % in 97 % under 0.02 and in 50 %
+    to 73 % from 0.02 to 0.5. A cut that takes energy out of the band counts as
+    zero. The four are NaN for a broadband analysis, which no filter spreads a
+    cut in, and in a band that holds nothing.
 
     :ivar decay_filtering: The analysis ``t20`` and ``t30`` come from:
         ``"time_reversed"``, one pass of the filter over the response reversed
@@ -1456,8 +1457,8 @@ class _Record:
     def warn_window_cuts(self, rest: str = "") -> None:
         """The lowest band with a value withheld for the cuts of the window.
 
-        :param rest: What the warning adds of the values not withheld, a space
-            first.
+        :param rest: What the warning adds of the other values, a space first
+            (:func:`_decay_times_beside`).
         """
         if not self.causes.cut:
             return
@@ -2621,10 +2622,12 @@ def room_parameters(
     excess is what the cut delivers of itself. Where a band holds little beside
     the rest of the response, as above a source that plays no high frequencies
     or under the lowest frequency of a sweep, that is most of what its filter
-    delivers. A reading is NaN in a band where the cut it rests on, the start
-    of the integrals, 50 ms or 80 ms after the direct sound, or the cuts over
-    the span of the early decay time, delivers more than half of what the band
-    holds of the response, and a ``RoomAcousticsWarning`` names the band. T20
+    delivers. A reading is NaN in a band where the cuts it rests on, at the
+    start of the integrals and 50 ms or 80 ms after the direct sound, deliver
+    more than half of what the band holds of the response. So is the early
+    decay time where the cut at the start does, or where, over more than half
+    of its span, the cut at each sample delivers more than half of what the
+    band holds from there on. A ``RoomAcousticsWarning`` names the band. T20
     and T30, read from the band filtered whole, are not touched. The level is
     this library's, and ``edt_cut_share``, ``c50_cut_share``,
     ``c80_cut_share`` and ``ts_cut_share`` give the share of each reading. A
@@ -2976,10 +2979,12 @@ def room_parameters(
         line in a record that holds nothing before its direct sound, and the
         level it ends at would move C80 by more than 1 dB were it background
         noise; when the cuts of the window deliver more than half of what a
-        band holds of the response, so that the readings that rest on them are
-        withheld (NaN; ISO 3382-1:2009, A.3.4), with the readings and the cuts
-        of the lowest such band and how many more there are; when the
-        response holds no decay to read, with the cause;
+        band holds of the response, or those over most of the span of its early
+        decay more than half of what it holds from there on, so that the
+        readings that rest on them are withheld (NaN; ISO 3382-1:2009, A.3.4),
+        with the readings and the cuts of the lowest such band, how many more
+        there are, and which decay times the lowest of them with no T20 and no
+        T30 lacks; when the response holds no decay to read, with the cause;
         when a band's own T20 or T30 range holds a steady sound that stops;
         when a band is shown to hold a later sound and is read as the record
         cut before it reads it, with what was left out and what C, D and Ts
@@ -3098,7 +3103,8 @@ def room_parameters(
             bound=bound,
         )
         record.warn_no_decay_held(thin.tolist(), cautions)
-        record.warn_window_cuts(" T20 and T30 are read from the band filtered whole.")
+        lineless = np.isposinf(truncation_level)
+        record.warn_window_cuts(_decay_times_beside(record, result, emptied, lineless))
         # How long the recording runs says nothing of a line that is not
         # straight: the advisory asks the rest of the two flags.
         asked = replace(result, nonlinearity_t20=None, nonlinearity_t30=None)
@@ -3123,6 +3129,49 @@ def _without_energies(
             np.isfinite(values[index]) for values in energies
         )
     return emptied
+
+
+def _decay_times_beside(
+    record: _Record,
+    result: RoomAcousticsResult,
+    emptied: NDArray[np.bool_],
+    lineless: NDArray[np.bool_],
+) -> str:
+    """What the warning of the cuts of the window says of the decay times.
+
+    That T20 and T30 are read from the band filtered whole, where the band it
+    names has either. And, of the lowest band left with no C, D or Ts that has
+    neither, which decay times are NaN there and whether it shows no decay
+    line: the warnings that would say it speak of what C, D and Ts rest on
+    (:meth:`_Record.warn_no_decay`), and are not given of such a band.
+
+    :param record: The record, its bands read.
+    :param result: Its parameters.
+    :param emptied: Per band, whether the cuts left it with no C, D or Ts
+        (:func:`_without_energies`).
+    :param lineless: Per band, whether it shows no decay line.
+    :return: The sentences, each with a space first; empty for neither.
+    """
+    if not record.causes.cut:
+        return ""
+    lost = {index: names for index, names, _ in record.causes.cut}
+    named = record.causes.cut[0][0]
+    unread = np.isnan(result.t20) & np.isnan(result.t30)
+    text = ""
+    if not unread[named]:
+        text = " T20 and T30 are read from the band filtered whole."
+    for index in np.flatnonzero(emptied & unread)[:1].tolist():
+        whose = f"The {record.label(index)}"
+        missing = ["T20", "T30"]
+        if np.isnan(result.edt[index]) and "EDT" not in lost[index]:
+            missing.insert(0, "EDT")
+        text += (
+            f" {whose} shows no decay a line can be fitted to, so its "
+            f"{listed(missing)} are NaN as well."
+            if lineless[index]
+            else f" {whose} has no {listed(missing, 'or')} either."
+        )
+    return text
 
 
 def _decay_time_of_band(
@@ -3300,8 +3349,10 @@ def decay_time(
         response deconvolved from a recording, when its broadband decay time
         or every band's is not read, as :func:`room_parameters` warns; when
         the time over a range that starts at 0 dB is withheld (NaN) because the
-        cuts of the window over its span deliver more than half of what the
-        band holds of the response (ISO 3382-1:2009, A.3.4).
+        cut at the start of the window delivers more than half of what the band
+        holds of the response, or the cut at each sample of most of its span
+        more than half of what the band holds from there on
+        (ISO 3382-1:2009, A.3.4).
     """
     upper, lower = _evaluation_range(evaluation_range)
     if integration_limit is not None:

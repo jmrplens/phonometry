@@ -14,14 +14,14 @@ from __future__ import annotations
 
 import warnings
 from dataclasses import replace
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 import pytest
 from scipy import signal
 
 from phonometry import room
-from phonometry.room import _decay, _window_cuts
+from phonometry.room import _decay, _window_cuts, acoustics, auditorium
 from phonometry.room._shared import BandBank
 
 if TYPE_CHECKING:
@@ -244,7 +244,10 @@ def test_a_band_the_source_does_not_play_reads_nothing_of_the_window() -> None:
     assert text.startswith("The 500 Hz band holds too little beside the rest")
     assert "to read C50, D50 and Ts: what the cut of the window 50 ms after" in text
     assert "values of 4 more bands are NaN for that reason" in text
-    assert text.endswith("T20 and T30 are read from the band filtered whole.")
+    assert text.endswith(
+        "T20 and T30 are read from the band filtered whole. The 2k Hz band shows "
+        "no decay a line can be fitted to, so its EDT, T20 and T30 are NaN as well."
+    )
 
 
 def test_a_reading_that_came_right_by_chance_is_withheld_with_the_rest() -> None:
@@ -324,17 +327,179 @@ def test_a_broadband_reading_has_no_cut_to_speak_of() -> None:
     ).all()
 
 
-def test_the_cautions_of_a_reading_are_not_given_where_there_is_none() -> None:
-    """A band with no C, D or Ts is not said to hold its noise in them.
-
-    From 2 kHz up the take low-passed at 250 Hz shows no decay line, and before
-    its readings were withheld a warning said that EDT, C, D and Ts hold the
-    noise of the whole record there.
-    """
+def warned(x: NDArray[np.float64], limits: tuple[float, float]) -> list[str]:
+    """Every warning of the room parameters of a record."""
     with warnings.catch_warnings(record=True) as caught:
         warnings.simplefilter("always")
-        room.room_parameters(decay(250.0), FS, limits=WIDE)
-    assert len(caught) == 1
+        room.room_parameters(x, FS, limits=limits)
+    return [str(item.message) for item in caught]
+
+
+#: What the warning of the cuts says of T20 and T30 where the band has either.
+WHOLE = "T20 and T30 are read from the band filtered whole."
+
+
+@pytest.mark.parametrize(
+    ("low_pass", "limits", "noise", "rest"),
+    [
+        # The band named has both, and the lowest with neither is another.
+        (250.0, WIDE, 0.0, f"{WHOLE} The 2k Hz band shows no decay a line can be "),
+        # Every band with a value withheld has both, or keeps a C, D or Ts.
+        (1000.0, (500.0, 2000.0), 0.0, WHOLE),
+        # The band named has neither, for it shows no decay line.
+        (1000.0, (4000.0, 8000.0), 0.0, "The 4k Hz band shows no decay a line can be "),
+        # It has a line, and falls 11 dB before a noise added after the filter.
+        (
+            250.0,
+            (1000.0, 8000.0),
+            1e-6,
+            "The 1k Hz band has no EDT, T20 or T30 either.",
+        ),
+    ],
+)
+def test_the_warning_says_which_decay_times_a_band_with_no_readings_has(
+    low_pass: float, limits: tuple[float, float], noise: float, rest: str
+) -> None:
+    """One warning, which says of T20 and T30 what the bands give.
+
+    A band with no C, D or Ts is not said to hold its noise in them, nor to
+    rest on a tail: the warnings that say so are not given of it, and they were
+    the ones that said why it has no decay time.
+    """
+    x = decay(low_pass)
+    x += noise * np.random.default_rng(3).standard_normal(x.size)
+    (text,) = warned(x, limits)
+    assert f"for that reason. {rest}" in text or f"NaN there. {rest}" in text
+    assert text.count(WHOLE) == rest.count(WHOLE)
+    if rest.endswith("."):
+        assert text.endswith(rest)
+    else:
+        assert text.endswith("so its EDT, T20 and T30 are NaN as well.")
+
+
+def test_only_a_value_the_cuts_took_is_said_to_be_taken_by_them() -> None:
+    """The 4 kHz octave low-passed at 1 kHz has no EDT for want of a decay.
+
+    Its share is over 0.5 as well, and the warning says what the cuts took, the
+    four values that could be read, and leaves the EDT to the decay times that
+    the band does not show.
+    """
+    (text,) = warned(decay(1000.0), (4000.0, 8000.0))
+    assert "to read C50, C80, D50 and Ts: what the cuts of the window " in text
+    assert text.endswith("so its EDT, T20 and T30 are NaN as well.")
+
+
+def test_a_band_with_no_early_decay_time_alone_keeps_its_cautions() -> None:
+    """The cuts empty a band where they take a C, a D or a Ts, and leave none."""
+    record = acoustics._record(
+        decay()[: PRE + FS], FS, (500.0, 4000.0), 1, "time_reversed", None
+    )
+    record.causes.cut.extend(
+        [(0, ["EDT"], [0.0]), (1, ["C80"], [0.08]), (2, ["Ts"], [0.05])]
+    )
+    c80, ts = np.array([NAN, NAN, NAN, NAN]), np.array([NAN, 0.1, NAN, NAN])
+    emptied = acoustics._without_energies(record, (c80, ts))
+    assert emptied.tolist() == [False, False, True, False]
+
+
+def test_a_c80_the_cuts_took_is_not_said_to_be_off() -> None:
+    """A record with nothing before its sound, over noise 20 dB under it.
+
+    Its octaves show no decay line, and the level each ends at, were it noise,
+    would move C80 by more than 1 dB: the warning says by how much of the lowest
+    band. At 80 ms it holds a click and its opposite, which the cut there parts,
+    so three of the four octaves have no C80, and 125 Hz, where it is given, is
+    the band named. From 250 Hz up there is none to name.
+    """
+    rng, t = np.random.default_rng(1), np.arange(FS) / FS
+    x = rng.standard_normal(FS) * np.exp(-A60 * t / 0.2)
+    x[0] = 4.0
+    x += 0.1 * rng.standard_normal(FS)
+    at = round(0.08 * FS)
+    x[at - 2] += 30.0
+    x[at + 2] -= 30.0
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        result = room.room_parameters(x, FS, limits=(250.0, 1000.0), onset_time_s=0.0)
+    assert np.isposinf(result.truncation_level).all()
+    assert np.isfinite(result.c50[[0, 2]]).all()
+    assert np.isnan(result.c80).all()
+    assert not any("C80 there is" in str(item.message) for item in caught)
+
+
+@pytest.mark.parametrize(
+    ("cuts", "text"),
+    [
+        (
+            [0.0],
+            "what the cut of the window at the start of the direct sound delivers "
+            "by itself is more than half of what the band holds of the response",
+        ),
+        (
+            [0.0, 0.05, 0.08],
+            "what the cuts of the window at the start of the direct sound and "
+            "50 ms and 80 ms after it deliver by themselves is more than half of "
+            "what the band holds of the response",
+        ),
+        (
+            [_window_cuts.OVER_THE_EARLY_DECAY],
+            "over most of the span of the early decay the cut at each sample "
+            "delivers more than half of what the band holds from there on",
+        ),
+        (
+            [0.05, _window_cuts.OVER_THE_EARLY_DECAY],
+            "what the cut of the window 50 ms after the direct sound delivers by "
+            "itself is more than half of what the band holds of the response, and "
+            "over most of the span of the early decay the cut at each sample "
+            "delivers more than half of what the band holds from there on",
+        ),
+    ],
+)
+def test_the_warning_holds_each_cut_against_what_it_is_measured_against(
+    cuts: list[float], text: str
+) -> None:
+    """The cuts over the early decay have a clause of their own.
+
+    Each is held against what the band holds from there on, which falls 10 dB
+    along the span, and not against what it holds of the response: none of them
+    need deliver half of that.
+    """
+    assert _window_cuts.delivery_text(cuts) == f"{text} (ISO 3382-1:2009, A.3.4)"
+
+
+def test_a_computed_room_needs_a_high_pass_filter_under_its_lowest_octaves() -> None:
+    """The arrivals of an image-source response all have one sign.
+
+    So it holds 30 dB more under 44 Hz, where a loudspeaker plays nothing, than
+    in the octave at 63 Hz, and the cuts of the window lead there: a room of 7 m
+    by 5 m by 3 m reads no EDT, C50, C80 or Ts in it. Through a high-pass filter
+    of the second order at 20 Hz the octave reads all of them, and the one at
+    125 Hz, whose EDT was given with a share of 0.33, reads 1.22 s for 1.87. T20
+    is that of the room both times.
+    """
+    response = room.image_source_rir(
+        (7.0, 5.0, 3.0), (2.0, 1.6, 1.5), (5.2, 3.4, 1.7), 0.12, fs=FS, max_order=60
+    ).ir
+    power = np.abs(np.fft.rfft(response)) ** 2
+    frequency = np.fft.rfftfreq(response.size, 1.0 / FS)
+    octave = (frequency >= 44.0) & (frequency < 89.0)
+    under = 10.0 * np.log10(np.sum(power[frequency < 44.0]) / np.sum(power[octave]))
+    assert under == pytest.approx(30.4, abs=0.1)
+    high_pass = signal.butter(2, 20.0, "high", fs=FS, output="sos")
+    played = np.asarray(signal.sosfilt(high_pass, response), dtype=np.float64)
+    limits = (63.0, 250.0)
+    raw, texts = listened(lambda: room.room_parameters(response, FS, limits=limits))
+    result, silent = listened(lambda: room.room_parameters(played, FS, limits=limits))
+    np.testing.assert_allclose(raw.edt, [NAN, 1.866, 1.258], atol=0.002)
+    np.testing.assert_allclose(raw.c80, [NAN, 0.048, 3.006], atol=0.01)
+    assert np.isnan([raw.c50[0], raw.d50[0], raw.ts[0]]).all()
+    np.testing.assert_allclose(result.edt, [1.674, 1.219, 0.995], atol=0.002)
+    np.testing.assert_allclose(result.c80, [0.601, -0.522, 4.094], atol=0.01)
+    np.testing.assert_allclose(result.t20, raw.t20, rtol=0.015)
+    (text,) = texts
+    assert text.startswith("The 63 Hz band holds too little beside the rest")
+    assert text.endswith(WHOLE)
+    assert silent == []
 
 
 def test_the_shares_of_a_result_are_one_per_band() -> None:
@@ -359,6 +524,10 @@ def test_a_decay_time_from_0_db_is_withheld_as_the_early_decay_time_is() -> None
     expected, _ = read(250.0)
     np.testing.assert_array_equal(found.times, expected.edt)
     np.testing.assert_array_equal(found.valid, expected.edt_valid)
+    # With the time go the level its curve starts at and the time it took.
+    np.testing.assert_array_equal(found.decay_range, expected.early_decay_range)
+    np.testing.assert_array_equal(found.early_decay_span, expected.early_decay_span)
+    assert np.isnan(found.decay_range).tolist() == [False] * 4 + [True] * 4
     # A range from -5 dB is read from the band filtered whole.
     later = room.decay_time(x, FS, evaluation_range=(-5.0, -25.0), limits=WIDE)
     np.testing.assert_array_equal(later.times, expected.t20)
@@ -537,6 +706,112 @@ def test_the_warning_of_a_measure_names_the_channel_and_the_cut() -> None:
     assert "to read the early support and the late support" in text
     texts = heard(lambda: room.sound_strength(omni, omni, FS))
     assert ["of 'ir'" in texts[0], "of 'reference_ir'" in texts[1]] == [True, True]
+
+
+def fraction(
+    omni: NDArray[np.float64], side: NDArray[np.float64], weighting: str
+) -> NDArray[np.float64]:
+    return room.early_lateral_energy_fraction(
+        omni, side, FS, weighting=weighting, **THIRD
+    ).energy_fraction
+
+
+#: One one-third octave, timed from the direct sound of :func:`two_channels`.
+THIRD: dict[str, Any] = {
+    "limits": (250.0, 251.0),
+    "fraction": 3,
+    "onset_time_s": PRE / FS,
+}
+#: Each measure in that band, by its symbol.
+IN_A_THIRD: dict[str, Callable[..., NDArray[np.float64]]] = {
+    "J_LF": lambda omni, side: fraction(omni, side, "squared"),
+    "J_LFC": lambda omni, side: fraction(omni, side, "cosine"),
+    "IACC": lambda omni, side: (
+        room.interaural_cross_correlation(omni, side, FS, **THIRD).coefficient
+    ),
+    "IACC_E": lambda omni, side: (
+        room.interaural_cross_correlation(
+            omni, side, FS, window=(0.0, 0.08), **THIRD
+        ).coefficient
+    ),
+    "ST_early": lambda omni, _: room.stage_support(omni, FS, **THIRD).early,
+    "ST_late": lambda omni, _: room.stage_support(omni, FS, **THIRD).late,
+    "L_pE": lambda omni, _: room.sound_pressure_exposure_level(omni, FS, **THIRD),
+    "L_J": lambda omni, side: (
+        room.late_lateral_sound_level(
+            omni, side, None, FS, reference_level=0.0, **THIRD
+        ).levels
+    ),
+}
+EVERY_OPEN_START = {"J_LF", "J_LFC", "IACC", "IACC_E", "ST_early", "ST_late", "L_pE"}
+
+
+@pytest.mark.parametrize(
+    ("channel", "at_ms", "withheld"),
+    [
+        (0, -1, EVERY_OPEN_START),
+        (0, 5, {"J_LFC"}),
+        (0, 10, {"ST_early", "ST_late"}),
+        (0, 20, {"ST_early"}),
+        (0, 80, {"J_LF", "J_LFC", "IACC_E"}),
+        (0, 100, {"ST_early", "ST_late"}),
+        (0, 1000, {"ST_late"}),
+        (1, -1, {"IACC", "IACC_E"}),
+        (1, 5, {"J_LF", "J_LFC"}),
+        (1, 20, set()),
+        (1, 80, {"J_LF", "J_LFC", "IACC_E", "L_J"}),
+        (1, 1000, set()),
+    ],
+)
+def test_a_measure_is_asked_each_cut_of_its_own_windows_and_no_other(
+    channel: int, at_ms: int, withheld: set[str]
+) -> None:
+    """One cut at a time leads in one channel, and takes what is cut there.
+
+    Two samples before a limit of a window one channel holds a click, and two
+    after it its opposite: the band filter hears next to nothing of the pair,
+    and the step of either alone once the cut parts them. The integrals open 1 ms
+    before the direct sound. The other limits are those of ISO 3382-1:2009: 5 ms
+    and 80 ms (Equations (A.14) to (A.16)), 80 ms (B.4) and 10 ms, 20 ms, 100 ms
+    and 1 s (Equations (C.1) and (C.2)).
+    """
+    pair = two_channels()
+    at = PRE + round(at_ms * FS / 1000)
+    pair[channel][at - 2] += 200.0
+    pair[channel][at + 2] -= 200.0
+    lost = set()
+    for name, measure in IN_A_THIRD.items():
+        found, texts = listened(lambda measure=measure: measure(*pair))
+        absent = bool(np.isnan(found).all())
+        if absent:
+            lost.add(name)
+            assert len(texts) == 1, name
+    assert lost == withheld
+
+
+def test_the_cuts_of_a_closed_window_are_read_up_to_where_its_band_ends() -> None:
+    """A record gated at 3 s, under the background its decay met.
+
+    What each cut delivers is held against the band as it is read, up to before
+    that fall, as :func:`phonometry.room.room_parameters` holds it, and not
+    against what the gate left after it.
+    """
+    x = two_channels()[0]
+    x[PRE + 3 * FS :] *= 10.0**-1.5
+    response = auditorium._response(x, FS, PRE / FS)
+    bank = auditorium._bands(FS, (1000.0, 1001.0), 1)
+    assert bank is not None
+    analysis = auditorium._analysed(response, FS, bank, 0)
+    assert analysis is not None
+    assert analysis.ends is not None
+    assert analysis.ends < x.size - FS // 2
+    (cuts,) = auditorium._band_cuts((response,), bank, 0, (analysis,))
+    assert cuts is not None
+    assert cuts.start + cuts.held.size == analysis.ends
+    integral = auditorium._open_integral(response, FS, bank, 0)
+    assert integral.cuts is not None
+    np.testing.assert_array_equal(integral.cuts.held, cuts.held)
+    np.testing.assert_array_equal(integral.cuts.leak, cuts.leak)
 
 
 def test_the_product_of_two_channels_asks_the_cuts_of_both() -> None:

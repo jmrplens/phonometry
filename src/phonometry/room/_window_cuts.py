@@ -202,38 +202,50 @@ def leading_cuts(windows: Iterable[Iterable[Cut]]) -> list[float]:
     return sorted(found)
 
 
-def _listed(words: Sequence[str]) -> str:
-    """Words as a sentence lists them."""
+def listed(words: Sequence[str], last_word: str = "and") -> str:
+    """Words as a sentence lists them, ``last_word`` before the last."""
     *first, last = words
-    return f"{', '.join(first)} and {last}" if first else last
+    return f"{', '.join(first)} {last_word} {last}" if first else last
 
 
 def _placed(cuts: Sequence[float]) -> str:
     """Where some cuts lie, as a warning says it."""
-    times = [f"{1000.0 * at:g} ms" for at in cuts if 0.0 < at < OVER_THE_EARLY_DECAY]
+    times = [f"{1000.0 * at:g} ms" for at in cuts if at > 0.0]
     places = []
     if cuts[0] <= 0.0:
         places.append("at the start of the direct sound")
     if times:
         sound = "it" if places else "the direct sound"
-        places.append(f"{_listed(times)} after {sound}")
-    if math.isinf(cuts[-1]):
-        places.append("over most of the span of the early decay")
-    return _listed(places)
+        places.append(f"{listed(times)} after {sound}")
+    return listed(places)
 
 
 def delivery_text(cuts: Sequence[float]) -> str:
     """What a warning says some cuts deliver.
 
+    The cuts over the span of an early decay time have a clause of their own:
+    each is held against what the band holds from there on
+    (:meth:`WindowCuts.share_of_span`), and any other against what it holds of
+    the whole response.
+
     :param cuts: Where they lie, in order (:func:`leading_cuts`).
     """
-    several = len(cuts) > 1 or math.isinf(cuts[-1])
-    return (
-        f"what the cut{'s' if several else ''} of the window {_placed(cuts)} "
-        f"deliver{'' if several else 's'} by "
-        f"{'themselves' if several else 'itself'} is more than half of what the "
-        "band holds of the response (ISO 3382-1:2009, A.3.4)"
-    )
+    placed = [at for at in cuts if not math.isinf(at)]
+    clauses = []
+    if placed:
+        several = len(placed) > 1
+        clauses.append(
+            f"what the cut{'s' if several else ''} of the window {_placed(placed)} "
+            f"deliver{'' if several else 's'} by "
+            f"{'themselves' if several else 'itself'} is more than half of what "
+            "the band holds of the response"
+        )
+    if len(placed) < len(cuts):
+        clauses.append(
+            "over most of the span of the early decay the cut at each sample "
+            "delivers more than half of what the band holds from there on"
+        )
+    return f"{', and '.join(clauses)} (ISO 3382-1:2009, A.3.4)"
 
 
 def withheld_text(
@@ -254,6 +266,6 @@ def withheld_text(
         )
     return (
         f"The {label} holds too little beside the rest of the response to read "
-        f"{_listed(readings)}: {delivery_text(cuts)}. "
+        f"{listed(readings)}: {delivery_text(cuts)}. "
         f"{'They are' if len(readings) > 1 else 'It is'} NaN there{more}."
     )

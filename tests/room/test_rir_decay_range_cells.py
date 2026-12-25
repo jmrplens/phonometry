@@ -183,11 +183,17 @@ def test_only_the_bands_listed_turn_their_flag(folder: str, source: str) -> None
     A band that lost its flag starts its decay under the level 5.3.2 asks,
     and its value is there to be read; a band that gained it starts it at the
     level or over. Every analysis is made again with each filtering, one with
-    no band listed included: a flag that turns there fails too.
+    no band listed included: a flag that turns there fails too. The flags are
+    read without the non-linearity of the fits, whose level is a part of its
+    own of a flag, so that what turns one here is the range alone.
     """
     listed = [c for c in _TURNED if (c["folder"], c["source"]) == (folder, source)]
     for analysis, filtering in itertools.product(_ANALYSES, _FILTERINGS):
-        now = _analysed(folder, source, analysis, filtering)
+        now = dataclasses.replace(
+            _analysed(folder, source, analysis, filtering),
+            nonlinearity_t20=None,
+            nonlinearity_t30=None,
+        )
         by_peak = dataclasses.replace(
             now,
             decay_range=None,

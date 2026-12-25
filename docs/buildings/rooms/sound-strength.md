@@ -127,10 +127,11 @@ at is told from its background where it stands over twice the level the band
 holds before the direct sound, shown with 99 % confidence on how much two
 levels read over stretches that short scatter. Three things can follow:
 
-- In a record that sounds again after its decay, the band can also be asked
-  against the level it holds before that later sound. Shown to end over either
-  background, it is read up to where the record sounds again, as 5.3.3 reads a
-  band up to its $t_1$, and the later sound is left out. The 125 Hz octave of a
+- In a record that sounds again after its decay, a band shown to hold that later
+  sound is read as the record cut before it reads it, by every measure of the
+  room ([room acoustics](room-acoustics.md)), and the later sound
+  is left out. The levels also leave it out of a band shown to end over the
+  background before the direct sound alone. The 125 Hz octave of a
   1 s decay with a noise in that octave alone from 2 s on reads $L_{pE}$ 30.54
   dB, what the record cut before that noise reads. With the noise in it the
   band would read 32.60 dB, and with the noise taken from every sample it read

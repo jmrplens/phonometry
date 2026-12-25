@@ -36,6 +36,16 @@ room and three OpenAIR spaces. This module holds each of the 55 against what
 the record cut before its later sound reads: 48 within 5 % of the earlier
 value, five that differ and two that the cut record does not read either.
 
+A band shown to hold the later sound is read as the record cut before it reads
+it, by every measure (``room_parameters``). Of the 74 measured records that
+sound again, 23 have such a band under one filtering or both: 56 bands, whose
+C80, C50 and D50 stay within one just noticeable difference and whose Ts moves
+beyond it in thirteen readings, twelve of them of the one-third octave of
+158 Hz in six halls. The floor of what they hold after the cut withholds seven
+more decay times, two T20 and five T30 of two Detmold stage records, which the
+cut record reads. Both sets are held here, and so are two bands the rule must
+not take.
+
 Only the BRAS record is committed, and its test runs in CI. The Detmold
 deposit (CC BY 4.0) and the OpenAIR spaces are pinned in
 ``tests/data/rir/detmold``, ``tests/data/rir/openair`` and
@@ -107,6 +117,35 @@ def _measured(
             channel, fs, limits, fraction, decay_filtering=decay_filtering
         )
     return result, [str(item.message) for item in caught]
+
+
+def _read_as_cut(advisories: list[str]) -> list[str]:
+    """What shows a later sound in each band said to be read without it."""
+    return [
+        match.group(1)
+        for text in advisories
+        if (match := re.search(r" Hz band ((?:ends in|holds) a later sound)", text))
+    ]
+
+
+def _measured_before_the_later_sound(
+    dataset: oracle_data.LocalDataset,
+    path: str,
+    limits: tuple[float, float],
+    fraction: int,
+    decay_filtering: str,
+) -> room.RoomAcousticsResult:
+    """The first channel of ``path``, cut where it first sounds again, analysed."""
+    samples, fs = rir_records.read_local(dataset, path)
+    channel: NDArray[np.float64] = samples if samples.ndim == 1 else samples[0]
+    response = auditorium._response(channel, fs)
+    first = _decay.first_later_sound(response.verdict)
+    assert first is not None
+    cut = response.onset.index + round(first.time * fs)
+    result, _ = _measured(
+        dataset, path, limits, fraction, decay_filtering, seconds=cut / fs
+    )
+    return result
 
 
 def _sounds_again_at(advisories: list[str]) -> float:
@@ -264,6 +303,13 @@ _ACROSS_THE_WATER = (
 )
 _GREAT_HALL = "greathall/Omni/x05y10.wav"
 _GREAT_HALL_X05Y11 = "greathall/Omni/x05y11.wav"
+_OCTAGON_X04Y12 = "octagon/Omni/x04y12.wav"
+_R19 = (
+    "extracted/st-margarets-church-national-centre-early-music/"
+    "st-margarets-church-national-centre-early-music/"
+    "st-margarets-church-national-centre-early-music/b-format/"
+    "r19_1st_configuration.wav"
+)
 
 
 @pytest.mark.parametrize(
@@ -389,27 +435,40 @@ def test_cutting_a_record_before_its_later_sound_gives_or_takes(
             assert re.fullmatch(flags, found), (name, found)
 
 
-@pytest.mark.parametrize("decay_filtering", ["time_reversed", "forward"])
-def test_a_hall_band_that_ends_in_its_own_decay_keeps_every_sample(
-    decay_filtering: str,
+@pytest.mark.parametrize(
+    ("decay_filtering", "c80", "ts", "t30"),
+    [
+        ("time_reversed", -2.529, 0.1925, 2.3650),
+        ("forward", -2.536, 0.1929, 2.3681),
+    ],
+)
+def test_a_hall_band_that_ends_in_a_later_sound_reads_as_the_record_cut_before_it(
+    decay_filtering: str, c80: float, ts: float, t30: float
 ) -> None:
     """The one-third octaves of 158 Hz and 501 Hz of the Great Hall, x05y10.
 
-    The record sounds again and ends in its background; these bands end in
-    their own decay, more than 10 dB over what they hold before the direct
-    sound, and nothing is taken off their samples. Taken off every sample,
-    their last tenth read C80 -1.406 dB and Ts 48.95 ms at 158 Hz (-1.888 dB
-    and 157.31 ms forward), where the band reads -2.974 dB and 299.59 ms
-    under both filterings, and T30 2.301 s at 501 Hz, which reads 2.365 s
-    (2.368 s forward), flagged valid.
+    The band of 158 Hz falls to 30 dB under its start by 1.3 s to 1.5 s after
+    the direct sound, rises again with the rumble the record sounds again in,
+    to 14 dB under it by 1.9 s, and ends in it. It is read as the record cut
+    before that sound: with every sample counted it read C80 -2.974 dB and Ts
+    299.6 ms. The band of 501 Hz ends in its own decay, more than 10 dB over
+    what it holds before the direct sound: it is not taken, nothing is taken
+    off its samples, and its T30 stays valid, where with its last tenth taken
+    off it read 2.301 s.
     """
     result, advisories = _measured(
         oracle_data.RIR_C4DM, _GREAT_HALL, (125.0, 200.0), 3, decay_filtering
     )
     assert _sounds_again_at(advisories) > 1.4
+    assert _read_as_cut(advisories) == ["ends in a later sound"], advisories
     np.testing.assert_allclose(result.frequencies[1], 158.0, rtol=0.01)
-    np.testing.assert_allclose(result.c80[1], -2.974, atol=0.002)
-    np.testing.assert_allclose(result.ts[1], 0.29959, atol=2e-5)
+    np.testing.assert_allclose(result.c80[1], c80, atol=0.002)
+    np.testing.assert_allclose(result.ts[1], ts, atol=1e-4)
+    before = _measured_before_the_later_sound(
+        oracle_data.RIR_C4DM, _GREAT_HALL, (125.0, 200.0), 3, decay_filtering
+    )
+    np.testing.assert_allclose(result.c80[1], before.c80[1], atol=0.002)
+    np.testing.assert_allclose(result.ts[1], before.ts[1], atol=1e-4)
     finite = result.ts[np.isfinite(result.ts)]
     assert finite.size
     assert (finite > 0.0).all()
@@ -417,8 +476,7 @@ def test_a_hall_band_that_ends_in_its_own_decay_keeps_every_sample(
         oracle_data.RIR_C4DM, _GREAT_HALL, (450.0, 560.0), 3, decay_filtering
     )
     assert band.t30_valid[0]
-    expected = 2.3650 if decay_filtering == "time_reversed" else 2.3681
-    np.testing.assert_allclose(band.t30[0], expected, atol=5e-4)
+    np.testing.assert_allclose(band.t30[0], t30, atol=5e-4)
 
 
 @pytest.mark.parametrize(
@@ -439,8 +497,8 @@ def test_the_level_of_a_hall_band_is_read_up_to_where_the_record_sounds_again(
     and two of the Octagon.
 
     Each record ends in its background and sounds again before it, and the
-    band shows no decay to fit: it ends over the background it holds before
-    one of the two sounds. The level it ends at, taken off every sample to
+    band shows no decay to fit: it ends in the later sound, over all that the
+    record cut before it holds after its decay. The level it ends at, taken off every sample to
     the end of the record, read L_pE of Equation (A.2) at ``taken_off``.
     Read up to where the record sounds again, as 5.3.3 reads a band up to
     t1, it is 0.53 dB to 2.14 dB higher, and what the record cut there
@@ -461,7 +519,7 @@ def test_the_level_of_a_hall_band_is_read_up_to_where_the_record_sounds_again(
         reading = read(samples)
     assert reading == pytest.approx(level, abs=0.005)
     assert reading - taken_off > 0.5
-    assert not [w for w in caught if "ends in a later sound" in str(w.message)]
+    assert not [w for w in caught if "a later sound" in str(w.message)]
     response = auditorium._response(samples, fs)
     again = response.onset.index + round(response.verdict.time * fs)
     assert reading == pytest.approx(read(samples[:again]), abs=0.005)
@@ -489,9 +547,9 @@ def test_no_other_level_of_those_hall_records_moves(
 ) -> None:
     """Every other octave and one-third octave of the six records.
 
-    Against the same records with no band asked what it ends at, so that the
-    level it ends at is taken off every sample: only the one-third octave of
-    158 Hz moves by more than 0.04 dB.
+    Against the same records with no band asked what it ends at nor whether it
+    holds the later sound, so that the level it ends at is taken off every
+    sample: only the one-third octave of 158 Hz moves by more than 0.04 dB.
     """
     samples, fs = rir_records.read_local(oracle_data.RIR_C4DM, position)
 
@@ -506,6 +564,7 @@ def test_no_other_level_of_those_hall_records_moves(
         return np.asarray(levels)
 
     reading = read()
+    monkeypatch.setattr(_decay, "first_later_sound", lambda _: None)
     monkeypatch.setattr(auditorium, "_before_it_sounds_again", lambda *_: None)
     monkeypatch.setattr(_decay, "stands_over_its_background", lambda *_, **__: False)
     taken_off = read()
@@ -516,18 +575,19 @@ def test_no_other_level_of_those_hall_records_moves(
 def test_the_stage_support_of_hall_bands_that_end_in_a_sound_of_their_own() -> None:
     """The one-third octaves of 126 Hz and 158 Hz of the Great Hall, x05y11.
 
-    The record sounds again and ends in its background; these bands end in
-    a disturbance of their own, and carry no noise through the windows of
-    ISO 3382-1:2009, Equations (C.1) and (C.2). They read ST_early 6.222 dB
-    and ST_late 6.298 dB at 126 Hz and 5.503 dB and 9.063 dB at 158 Hz, as
-    the analysis that read the record as one decay did; taken for noise,
-    their last tenth read 5.659 dB and NaN, and 5.355 dB and 7.570 dB.
+    The record sounds again and ends in its background; these bands do not.
+    The 126 Hz one carries no noise through the windows of ISO 3382-1:2009,
+    Equations (C.1) and (C.2), and the 158 Hz one, shown to end in the later
+    sound, the noise of the record cut before it. They read ST_early 6.222 dB
+    and ST_late 6.298 dB, and 5.503 dB and 9.051 dB (9.063 dB with no noise
+    taken); taken for noise, their last tenth read 5.659 dB and NaN, and
+    5.355 dB and 7.570 dB.
     """
     samples, fs = rir_records.read_local(oracle_data.RIR_C4DM, _GREAT_HALL_X05Y11)
     channel: NDArray[np.float64] = samples if samples.ndim == 1 else samples[0]
     support = room.stage_support(channel, fs, limits=(100.0, 200.0), fraction=3)
     np.testing.assert_allclose(support.early[1:3], [6.222, 5.503], atol=0.005)
-    np.testing.assert_allclose(support.late[1:3], [6.298, 9.063], atol=0.005)
+    np.testing.assert_allclose(support.late[1:3], [6.298, 9.051], atol=0.005)
 
 
 @pytest.mark.parametrize(
@@ -1321,7 +1381,7 @@ _WITHHELD = (
         0,
         _REVERSED,
         "t30",
-        -43.17,
+        -37.04,
         0.7752,
         0.7986,
     ),
@@ -1353,19 +1413,19 @@ _WITHHELD = (
 #: Those the cut record gives back further off.
 _WITHHELD_ELSEWHERE = (
     _Withheld(
-        "RevC7 C1", ((50.0, 200.0), 3), 1, _REVERSED, "t30", -42.53, 1.9229, 2.5054
+        "RevC7 C1", ((50.0, 200.0), 3), 1, _REVERSED, "t30", -38.72, 1.9229, 2.5054
     ),
     _Withheld(
-        "RevC7 C1", ((50.0, 200.0), 3), 1, _FORWARD, "t30", -42.50, 1.8250, 2.4688
+        "RevC7 C1", ((50.0, 200.0), 3), 1, _FORWARD, "t30", -38.73, 1.8250, 2.4688
     ),
     _Withheld(
         "RevC7 C2", ((1000.0, 1600.0), 3), 1, _FORWARD, "t30", -39.36, 5.6001, 4.7245
     ),
     _Withheld(
-        "RevC7 C2", ((50.0, 200.0), 3), 1, _REVERSED, "t30", -42.17, 1.8776, 2.4742
+        "RevC7 C2", ((50.0, 200.0), 3), 1, _REVERSED, "t30", -38.61, 1.8776, 2.4742
     ),
     _Withheld(
-        "RevC7 C2", ((50.0, 200.0), 3), 1, _FORWARD, "t30", -42.15, 1.7751, 2.4445
+        "RevC7 C2", ((50.0, 200.0), 3), 1, _FORWARD, "t30", -38.63, 1.7751, 2.4445
     ),
 )
 
@@ -1477,11 +1537,13 @@ def test_a_record_cut_before_its_later_sound_can_read_another_decay_time(
     """Five T30 the analysis before these rules misread, flagged valid.
 
     The 63 Hz one-third octave of the Konzerthaus with condition 7, from two
-    sources, meets a background the images of the sweep raised, and its t1
-    comes 3 s early: the curve ``decay_curve`` gives up to there still holds
-    the range of a T30, and a least-squares line over it reads what that
-    analysis read, 23 % to 27 % under the record cut before its images. Only
-    the later floor withholds it. The 1.25 kHz one of source C2, forward, read
+    sources, ends in the images of the sweep. With those images in it, it met
+    a background they raised and its t1 came 3 s early: a least-squares line
+    over the curve up to there read what that analysis read, 23 % to 27 %
+    under the record cut before its images. It is read as the record cut
+    before them, and the same line over the curve ``decay_curve`` gives reads
+    within 1 % of that record; the later floor still withholds the T30, for
+    what the band holds after the cut. The 1.25 kHz one of source C2, forward, read
     5.600 s with the images in it, 18.5 % over the cut record.
     """
     value, valid = _cut_reading_of_a_withheld(cell)
@@ -1503,7 +1565,7 @@ def test_a_record_cut_before_its_later_sound_can_read_another_decay_time(
     times, levels = np.asarray(curve.times), np.asarray(curve.levels)
     first, last = (int(np.argmax(levels <= level)) for level in (-5.0, -35.0))
     line = np.polyfit(times[first : last + 1], levels[first : last + 1], 1)
-    np.testing.assert_allclose(-60.0 / line[0], cell.before, atol=1e-3)
+    np.testing.assert_allclose(-60.0 / line[0], cell.cut, rtol=1e-2)
 
 
 def test_a_church_band_cut_before_its_later_sound_still_has_no_valid_t30() -> None:
@@ -1562,3 +1624,258 @@ def test_a_coupled_room_short_of_45_db_whole_or_cut_reads_no_t30() -> None:
         np.testing.assert_allclose(result.truncation_level[0], level, atol=0.02)
     assert whole.t20_valid[0]
     np.testing.assert_allclose(whole.t20[0], 3.8239, rtol=1e-3)
+
+
+class _NotRead(NamedTuple):
+    """A decay time of a band read as the record cut before its later sound.
+
+    The receiver of the Sommertheater, the analysis and the band, the level in
+    dB of what the band holds after the cut, and two readings in s, both
+    flagged valid: that of the whole record with the later sound in the band,
+    and that of the record cut there.
+    """
+
+    receiver: int
+    limits: tuple[float, float]
+    fraction: int
+    band: int
+    decay_filtering: str
+    quantity: str
+    level: float
+    whole: float
+    cut: float
+
+
+_NOT_READ = (
+    _NotRead(3, (63.0, 80.0), 3, 0, _REVERSED, "t30", -44.2, 1.0169, 1.0327),
+    _NotRead(3, (63.0, 80.0), 3, 0, _FORWARD, "t30", -44.4, 1.1737, 1.1851),
+    _NotRead(6, (63.0, 125.0), 1, 0, _REVERSED, "t20", -34.7, 0.9654, 0.9805),
+    _NotRead(6, (63.0, 125.0), 1, 0, _FORWARD, "t20", -34.8, 0.9606, 0.9775),
+    _NotRead(6, (250.0, 315.0), 3, 1, _REVERSED, "t30", -43.6, 1.1499, 1.1499),
+    _NotRead(6, (250.0, 315.0), 3, 1, _FORWARD, "t30", -43.6, 1.1351, 1.1357),
+    _NotRead(6, (250.0, 315.0), 3, 0, _FORWARD, "t30", -40.4, 1.3255, 1.3290),
+)
+
+
+@pytest.mark.parametrize(
+    "cell",
+    _NOT_READ,
+    ids=[
+        f"R{c.receiver} {c.limits[c.band]:g} Hz {c.decay_filtering}" for c in _NOT_READ
+    ],
+)
+def test_a_stage_band_that_ends_in_the_sweep_images_reads_no_decay_time_near_them(
+    cell: _NotRead,
+) -> None:
+    """Two T20 and five T30 of the Sommertheater, receivers R3 and R6.
+
+    Each band ends in what the record sounds again with, and is read as the
+    record cut before it. What it holds after the cut stands less than the
+    evaluation range plus 15 dB under its energy (ISO 3382-1:2009, 5.3.3), and
+    the record cannot tell whether that belongs to the response: the decay
+    time is NaN. The record cut there reads all seven, flagged valid, within
+    1.8 % of what the whole one read with the later sound in the band.
+    """
+    path = _SOMMERTHEATER_AT.format(cell.receiver)
+    result, advisories = _measured(
+        oracle_data.RIR_DETMOLD, path, cell.limits, cell.fraction, cell.decay_filtering
+    )
+    assert "ends in a later sound" in _read_as_cut(advisories), advisories
+    assert np.isnan(getattr(result, cell.quantity)[cell.band])
+    assert not getattr(result, f"{cell.quantity}_valid")[cell.band]
+    level = float(result.truncation_level[cell.band])
+    np.testing.assert_allclose(level, cell.level, atol=0.06)
+    assert level > _DEPTHS[cell.quantity]
+    cut = _measured_before_the_later_sound(
+        oracle_data.RIR_DETMOLD, path, cell.limits, cell.fraction, cell.decay_filtering
+    )
+    assert getattr(cut, f"{cell.quantity}_valid")[cell.band]
+    value = float(getattr(cut, cell.quantity)[cell.band])
+    np.testing.assert_allclose(value, cell.cut, atol=5e-4)
+    assert abs(value / cell.whole - 1.0) <= 0.018
+
+
+@pytest.mark.parametrize(
+    ("position", "decay_filtering", "whole", "ts"),
+    [
+        ("greathall/Omni/x05y10.wav", _REVERSED, 0.2996, 0.1925),
+        ("greathall/Omni/x05y10.wav", _FORWARD, 0.2996, 0.1929),
+        ("greathall/Omni/x05y11.wav", _REVERSED, 0.2507, 0.1566),
+        ("greathall/Omni/x05y11.wav", _FORWARD, 0.2507, 0.1581),
+        ("greathall/Omni/x07y10.wav", _REVERSED, 0.2819, 0.1973),
+        ("greathall/Omni/x07y10.wav", _FORWARD, 0.1833, 0.1997),
+        ("greathall/Omni/x08y08.wav", _REVERSED, 0.3062, 0.2028),
+        ("greathall/Omni/x08y08.wav", _FORWARD, 0.3062, 0.2124),
+        ("octagon/Omni/x06y08.wav", _REVERSED, 0.2457, 0.1656),
+        ("octagon/Omni/x06y08.wav", _FORWARD, 0.2457, 0.1659),
+        ("octagon/Omni/x09y10.wav", _REVERSED, 0.2938, 0.1561),
+        ("octagon/Omni/x09y10.wav", _FORWARD, 0.2938, 0.1557),
+    ],
+)
+def test_the_centre_time_of_a_hall_band_leaves_the_later_sound_out(
+    position: str, decay_filtering: str, whole: float, ts: float
+) -> None:
+    """The one-third octave of 158 Hz of six records, under both filterings.
+
+    Twelve of the thirteen readings of the measured records that move by more
+    than one just noticeable difference of ISO 3382-1:2009, Table A.1, the
+    10 ms of Ts: a later sound a second or more after the direct sound weighs
+    on a centre time more than on a ratio of energies. ``whole`` is what the
+    band read with that sound in it. The deposit publishes no centre time:
+    this declares what the reading moves.
+    """
+    result, advisories = _measured(
+        oracle_data.RIR_C4DM, position, (125.0, 200.0), 3, decay_filtering
+    )
+    assert _read_as_cut(advisories), advisories
+    np.testing.assert_allclose(result.ts[1], ts, atol=1e-4)
+    assert abs(ts - whole) > 0.010
+    before = _measured_before_the_later_sound(
+        oracle_data.RIR_C4DM, position, (125.0, 200.0), 3, decay_filtering
+    )
+    np.testing.assert_allclose(result.ts[1], before.ts[1], atol=1e-4)
+
+
+def test_a_hall_octave_with_no_decay_line_leaves_the_later_sound_out() -> None:
+    """The 125 Hz octave of the Great Hall, x05y11, the thirteenth reading.
+
+    Over the whole record the octave shows no decay line; the record cut
+    1.495 s after its direct sound gives it one, with its t1, and what it
+    holds after the cut stands over twice the background there. Filtered in
+    reverse it reads as that record: Ts 0.140 s for 0.369 s, C80 -1.388 dB for
+    -1.739 dB, and ST_late 6.511 dB for 4.815 dB. Forward, what it holds
+    after the cut stands 4.6 dB over that background, where 5.0 dB would show
+    it: it is read whole, Ts 0.445 s and C80 -2.654 dB.
+    """
+    octave = (125.0, 250.0)
+    result, advisories = _measured(
+        oracle_data.RIR_C4DM, _GREAT_HALL_X05Y11, octave, 1, _REVERSED
+    )
+    assert _read_as_cut(advisories) == ["holds a later sound"], advisories
+    before = _measured_before_the_later_sound(
+        oracle_data.RIR_C4DM, _GREAT_HALL_X05Y11, octave, 1, _REVERSED
+    )
+    for name, value, tolerance in (
+        ("c50", -5.478, 0.002),
+        ("c80", -1.388, 0.002),
+        ("d50", 0.2208, 1e-4),
+        ("ts", 0.1400, 1e-4),
+    ):
+        read = getattr(result, name)[0]
+        np.testing.assert_allclose(read, value, atol=tolerance)
+        np.testing.assert_allclose(read, getattr(before, name)[0], atol=tolerance)
+    np.testing.assert_allclose(result.truncation_level[0], -5.36, atol=0.01)
+
+    samples, fs = rir_records.read_local(oracle_data.RIR_C4DM, _GREAT_HALL_X05Y11)
+    channel: NDArray[np.float64] = samples if samples.ndim == 1 else samples[0]
+    support = room.stage_support(channel, fs, limits=octave)
+    np.testing.assert_allclose(support.early[0], 4.575, atol=0.002)
+    np.testing.assert_allclose(support.late[0], 6.511, atol=0.002)
+    with pytest.warns(room.AuditoriumWarning, match="125 Hz band .* holds a later"):
+        late = room.late_lateral_sound_level(
+            channel, 0.5 * channel, fs=fs, reference_level=np.zeros(2), limits=octave
+        )
+    np.testing.assert_allclose(late.levels[0], 21.630, atol=0.002)
+
+    forward, silent = _measured(
+        oracle_data.RIR_C4DM, _GREAT_HALL_X05Y11, octave, 1, _FORWARD
+    )
+    assert not _read_as_cut(silent), silent
+    np.testing.assert_allclose(forward.ts[0], 0.4450, atol=1e-4)
+    np.testing.assert_allclose(forward.c80[0], -2.654, atol=0.002)
+
+
+@pytest.mark.parametrize(
+    ("dataset", "path", "limits", "band", "decay_filtering", "c80", "t30"),
+    [
+        pytest.param(
+            oracle_data.RIR_OPENAIR,
+            _KOLI,
+            (50.0, 80.0),
+            1,
+            _FORWARD,
+            27.011,
+            1.2251,
+            id="Koli 63 Hz",
+        ),
+        pytest.param(
+            oracle_data.RIR_OPENAIR_LOCAL,
+            _R19,
+            (63.0, 80.0),
+            1,
+            _REVERSED,
+            None,
+            1.8006,
+            id="r19 79 Hz",
+        ),
+    ],
+)
+def test_a_band_whose_cut_record_ends_in_a_dip_is_not_read_as_that_record(
+    dataset: oracle_data.LocalDataset,
+    path: str,
+    limits: tuple[float, float],
+    band: int,
+    decay_filtering: str,
+    c80: float | None,
+    t30: float,
+) -> None:
+    """Two bands that end over the level their cut record ends at, and no more.
+
+    The 63 Hz one-third octave of the fourth site of Koli National Park, and
+    the 79 Hz one of St Margaret's Church, receiver 19. The last tenth of the
+    record cut where it sounds again is a dip of what the band holds there:
+    the whole record ends over twice that level but not over twice what the
+    cut one holds after its decay, or over its last fifth where it shows no
+    t1, and the band keeps the whole record and its T30, flagged valid. Cut at
+    1.0, 1.5, 2.0, 2.5 and 3.0 s the Koli band reads C80 27.19, 27.94, 28.96,
+    28.95 and 27.00 dB; only the cut at 3.438 s, where the record sounds
+    again, reads 24.75 dB.
+    """
+    result, advisories = _measured(dataset, path, limits, 3, decay_filtering)
+    assert _sounds_again_at(advisories) > 1.0
+    assert not _read_as_cut(advisories), advisories
+    assert result.t30_valid[band]
+    np.testing.assert_allclose(result.t30[band], t30, atol=5e-4)
+    if c80 is not None:
+        np.testing.assert_allclose(result.c80[band], c80, atol=0.002)
+
+
+def test_the_levels_of_a_library_band_with_a_line_down_to_the_later_sound() -> None:
+    """The one-third octave of 158 Hz of the Octagon, position x04y12.
+
+    The band draws a decay line over the whole record, down to the later
+    sound, and read L_pE 18.013 dB, L_J 7.398 dB and ST_late -0.500 dB up to
+    there. Read as the record cut before that sound it reads 18.352 dB,
+    8.234 dB and 0.569 dB. No other one-third octave of the measured records
+    moves its levels by more than 0.1 dB. The one of 125 Hz beside it is not
+    shown to hold that sound and keeps it, which is what the advisory says.
+    """
+    samples, fs = rir_records.read_local(oracle_data.RIR_C4DM, _OCTAGON_X04Y12)
+    channel: NDArray[np.float64] = samples if samples.ndim == 1 else samples[0]
+    response = auditorium._response(channel, fs)
+    first = _decay.first_later_sound(response.verdict)
+    assert first is not None
+    cut = response.onset.index + round(first.time * fs)
+
+    def read(record: NDArray[np.float64]) -> list[float]:
+        limits = (125.0, 200.0)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", room.AuditoriumWarning)
+            level = room.sound_pressure_exposure_level(
+                record, fs, limits=limits, fraction=3
+            )
+            late = room.late_lateral_sound_level(
+                record,
+                0.5 * record,
+                fs=fs,
+                reference_level=np.zeros(3),
+                limits=limits,
+                fraction=3,
+            )
+            support = room.stage_support(record, fs, limits=limits, fraction=3)
+        values = (np.asarray(level), late.levels, support.late)
+        return [float(value[1]) for value in values]
+
+    reading = read(channel)
+    np.testing.assert_allclose(reading, [18.352, 8.234, 0.569], atol=0.002)
+    np.testing.assert_allclose(reading, read(channel[:cut]), atol=0.05)

@@ -39,6 +39,7 @@ _OWN_SOUND = "RoomAcousticsWarning: No decay could be told in the # Hz band"
 _ONSET = "RoomAcousticsWarning: The start of the direct sound could not be told from the background"
 _SHORT = "RoomAcousticsWarning: T# in the # Hz band is # s"
 _AGAIN = "RoomAcousticsWarning: The response sounds again # s after its direct sound"
+_ENDS_IN_IT = "RoomAcousticsWarning: The # Hz band ends in a later sound"
 _EDITED = "RoomAcousticsWarning: The record ends under the background its decay met"
 _BAND_AGAIN = "RoomAcousticsWarning: The # Hz band sounds again before its decay meets its background"
 
@@ -53,17 +54,36 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
         for p in ("PA-04", "PA-05", "PA-3A", "PA-7B")
     },
     "greathall/Omni/x00y00.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
-    "greathall/Omni/x05y10.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _AGAIN)),
+    "greathall/Omni/x05y10.wav": (
+        oracle_data.RIR_C4DM,
+        (_NO_DECAY, _ENDS_IN_IT, _AGAIN),
+    ),
     # Its lowest band with no decay line ends in a sound of its own, more
     # than 10 dB over what it holds before the direct sound
     # (tests/room/test_rir_decay_to_t1.py).
-    "greathall/Omni/x05y11.wav": (oracle_data.RIR_C4DM, (_OWN_SOUND, _AGAIN)),
-    # Four more whose 158 Hz one-third octave G reads up to where the record
-    # sounds again (tests/room/test_rir_decay_to_t1.py).
-    "greathall/Omni/x07y10.wav": (oracle_data.RIR_C4DM, (_OWN_SOUND, _AGAIN)),
-    "greathall/Omni/x08y08.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _AGAIN)),
-    "octagon/Omni/x06y08.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _AGAIN)),
-    "octagon/Omni/x09y10.wav": (oracle_data.RIR_C4DM, (_OWN_SOUND, _AGAIN)),
+    "greathall/Omni/x05y11.wav": (
+        oracle_data.RIR_C4DM,
+        (_OWN_SOUND, _ENDS_IN_IT, _AGAIN),
+    ),
+    # Five more whose 158 Hz one-third octave ends in the later sound, and is
+    # read as the record cut before it (tests/room/test_rir_decay_to_t1.py).
+    "greathall/Omni/x07y10.wav": (
+        oracle_data.RIR_C4DM,
+        (_OWN_SOUND, _ENDS_IN_IT, _AGAIN),
+    ),
+    "greathall/Omni/x08y08.wav": (
+        oracle_data.RIR_C4DM,
+        (_NO_DECAY, _ENDS_IN_IT, _AGAIN),
+    ),
+    "octagon/Omni/x04y12.wav": (
+        oracle_data.RIR_C4DM,
+        (_NO_DECAY, _ENDS_IN_IT, _AGAIN),
+    ),
+    "octagon/Omni/x06y08.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _ENDS_IN_IT, _AGAIN)),
+    "octagon/Omni/x09y10.wav": (
+        oracle_data.RIR_C4DM,
+        (_OWN_SOUND, _ENDS_IN_IT, _AGAIN),
+    ),
     "greathall/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY, _TAIL)),
     "octagon/Omni/x00y00.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
     "octagon/Omni/x06y06.wav": (oracle_data.RIR_C4DM, (_NO_DECAY,)),
@@ -123,7 +143,10 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
     # Three rooms that sound again after their decay has met its background,
     # with a T30 withheld by what they hold from there
     # (tests/room/test_rir_decay_to_t1.py).
-    "Audio/h176_LivingRoom_1txts.wav": (oracle_data.RIR_MIT, (_AGAIN, _SHORT)),
+    "Audio/h176_LivingRoom_1txts.wav": (
+        oracle_data.RIR_MIT,
+        (_ENDS_IN_IT, _AGAIN, _SHORT),
+    ),
     "Audio/h202_Diningroom_1txts.wav": (oracle_data.RIR_MIT, (_AGAIN,)),
     "Audio/h245_Classroom_1txts.wav": (oracle_data.RIR_MIT, (_AGAIN, _SHORT)),
     "Audio/h227_Outside_ParkingLot_1txts.wav": (

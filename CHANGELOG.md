@@ -959,13 +959,10 @@ upgrading guide lists every one with its size.
   single decay, integrated whole to its last sample, has its noise taken off
   where the record and the band both end in their background; a band that ends
   in a sound of its own, more than 10 dB over what it holds before the direct
-  sound, keeps every sample, its decay times still kept 10 dB clear of the
-  later sounds less the level the band ends at, and `stage_support` and the
-  squared early lateral energy fraction carry no noise through their windows
-  there: the 125 Hz octave of a decay that sounds again 2 s on and ends in a
-  noise of that octave 12 dB under its start reads C50, C80, D50 and Ts within
-  0.003 dB and 0.3 ms, and ST_early and ST_late within 0.01 dB, of the same
-  record with no background before its direct sound. A band that sounds again
+  sound, and is not shown to hold a later sound (below), keeps every sample,
+  its decay times still kept 10 dB clear of the later sounds less the level the
+  band ends at, and `stage_support` and the squared early lateral energy
+  fraction carry no noise through their windows there. A band that sounds again
   before it meets its background, rising 10 dB or more over the lowest level it
   has fallen to and over the line it followed, for longer than the window, has
   no point where 5.3.3 has its decay meet the noise: it reads no decay time within
@@ -1158,10 +1155,47 @@ upgrading guide lists every one with its size.
   whole one reads, as in a band that still decays at the cut, and can sound
   again itself. Of 74 measured records that sound again, each cut 50 ms before
   the instant its warning gives, 32 gain valid decay times in the octaves from
-  63 Hz to 8 kHz, 74 in all, 12 lose 55 and six still sound again; in one-third
-  octaves 133 are gained and 262 lost. The warning of a single band that sounds
+  63 Hz to 8 kHz, 75 in all, 12 lose 55 and six still sound again; in one-third
+  octaves 135 are gained and 262 lost. The warning of a single band that sounds
   again says nothing of a cut: over 34 records, one before that band gives 15
   valid decay times and takes 166.
+- **A band shown to hold a later sound is read as the record cut before it.**
+  Where a record sounds again, `sound_strength` and `late_lateral_sound_level`
+  left the later sound out of a band that ends in it, and `room_parameters`,
+  `decay_curve` and `stage_support` kept it. One rule now serves them all, asked
+  of each band where the record first sounds again after one decay. A band is
+  shown to hold that sound where the level it ends at stands over twice the
+  level the record cut there ends at and over twice all it holds after its
+  decay, or where it shows no decay over the whole record, meets its background
+  in the cut one, and holds from the cut on over twice that background, each
+  with 99 % confidence. It is then read as the cut record reads it (ISO
+  3382-1:2009, 5.3.3), what it holds after the cut is a level its decay times
+  keep 10 dB clear of, and a `RoomAcousticsWarning` names the band and that
+  level. The 125 Hz octave of a decay of T = 1 s that sounds again 2 s on, and
+  ends in a noise of that octave 12 dB under its start, reads C80 6.68 dB and
+  Ts 51.5 ms, what the record cut before that sound reads, where 4.1.0 read
+  -26.1 dB and 47.2 s. A record that sounds again twice is cut at the first.
+  Of 2346 measured records 74 sound again, and 23 of them hold such a band
+  under one filtering or both, 56 bands in octaves and one-third octaves: 38
+  under both filterings, 13 time-reversed only and 5 forward only. No C50, C80
+  or D50 of theirs moves by one just noticeable difference, C80 by 0.78 dB at
+  most, and thirteen Ts do: twelve of the 158 Hz one-third octave of six
+  records of the C4DM halls, such as 0.300 s to 0.193 s, and one of a 125 Hz
+  octave there, 0.369 s to 0.140 s. Two T20 and five T30 of two Detmold stage
+  records, flagged valid with the later sound in the band, are withheld, and
+  the record cut before it reads all seven within 1.8 % of them: the T20 of the
+  63 Hz octave of the Sommertheater from receiver R6 under both filterings
+  (0.965 s and 0.961 s), its T30 at 316 Hz under both (1.150 s and 1.135 s) and
+  at 251 Hz forward (1.326 s), and the T30 at 63 Hz from receiver R3 under both
+  (1.017 s and 1.174 s).
+  Four things stay as they were. The broadband response is not asked. A band
+  shown to end only over what it holds before the direct sound is cut by
+  `sound_pressure_exposure_level`, `sound_strength` and
+  `late_lateral_sound_level` alone. A record that gets quieter after its later
+  sound is read whole, and the cut record can read its bands differently: the
+  50 Hz one-third octave of an outdoor record of Koli reads C80 15.1 dB whole
+  and 24.8 dB cut. And a later sound inside the window of ST_late, which closes
+  at 1 s, is still counted in it.
 - **A record that ends under the background its decay met is read before that
   end.** A record faded out or gated at its end holds in its last tenth no
   background (ISO 3382-1:2009, 4.2.2.3) but what the edit leaves, 10 dB or
@@ -1376,9 +1410,9 @@ upgrading guide lists every one with its size.
   fit where the record ends in its background, and the record can do so while
   the band does not. `sound_pressure_exposure_level`, `sound_strength` and
   `late_lateral_sound_level` now ask the band. In a record that sounds again
-  after its decay, a band shown to end over its background, the level it holds
-  before the direct sound or before the later sound, is read up to where the
-  record sounds again (ISO 3382-1:2009, 5.3.3): a 1 s decay with a noise in its
+  after its decay, a band shown to hold the later sound (above), or to end over
+  the level it holds before the direct sound, is read up to where the record
+  sounds again (ISO 3382-1:2009, 5.3.3): a 1 s decay with a noise in its
   125 Hz octave from 2 s on reads L_pE 30.54 dB and L_J 16.94 dB there, what
   the record cut before that noise reads, where 4.1.0 read 55.41 dB and 23.75
   dB. A band that ends over the first of the two and not over the second, and

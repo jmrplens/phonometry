@@ -131,6 +131,11 @@ the last sample, nothing taken out and nothing added, and its
 given, re the energy of the samples it holds, which the early decay time
 is read clear of. It starts 1 ms before the direct sound.
 
+A band shown to hold a later sound of its record is read as the record
+cut before that sound reads it ([`room_parameters`](/reference/api/rooms/acoustics/#room_parameters)): its curve ends
+no later than that sound starts, and its `truncation_level` is at least
+the level of what the band holds from there on.
+
 Time zero is the start of the direct sound (A.2.1), found on the
 broadband response (A.3.4).
 
@@ -213,7 +218,8 @@ first sample at or below its lower level, as the early decay time is
 (A.2.2). The time is extrapolated to a 60 dB decay in both cases. A
 response that holds no decay to read is read as [`room_parameters`](/reference/api/rooms/acoustics/#room_parameters)
 reads it: no decay time where it holds none, and none within 10 dB of
-what a later sound holds or of the decay a record that stops lacks.
+what a later sound holds or of the decay a record that stops lacks. A
+band shown to hold a later sound is read as the record cut before it.
 
 ISO 17497-1:2004, 7.5 asks to "set the integration limit at -30 dB". The
 clause does not say what the limit is counted from; this function counts
@@ -256,7 +262,7 @@ on a damped mode at the centre of an octave and of a one-third octave.
 
 | Warning | When |
 | :--- | :--- |
-| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its decay time over a range that starts below 0 dB (ISO 3382-2:2008, 7.3); when the response holds no decay to read, with the cause, or a band's own range, or the T20 and T30 ranges, holds a steady sound that stops, as [`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) reads them; when the record ends under the background its decay met, with where every band is read to end; for a response deconvolved from a recording, when its broadband decay time or every band's is not read, as [`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) warns. |
+| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its decay time over a range that starts below 0 dB (ISO 3382-2:2008, 7.3); when the response holds no decay to read, with the cause, or a band's own range, or the T20 and T30 ranges, holds a steady sound that stops, as [`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) reads them; when a band is shown to hold a later sound and is read as the record cut before it reads it; when the record ends under the background its decay met, with where every band is read to end; for a response deconvolved from a recording, when its broadband decay time or every band's is not read, as [`room_parameters`](/reference/api/rooms/acoustics/#room_parameters) warns. |
 
 ## DECAY_UNCERTAINTY_COEFFICIENTS
 
@@ -318,7 +324,9 @@ both curves: `+inf` for a steady sound that stops or separate
 arrivals, and for a sound that stops above its background or sounds
 again after its decay, the higher of the tail and the level of the decay
 it lacks or of the energy the later sound holds, and `+inf` in a band
-that shows no decay line before the later sound. A response
+that shows no decay line before the later sound; in a band read as the
+record cut before a later sound, the higher of the level that record gives
+and of what the band holds after the cut. A response
 that ends in separate arrivals, with digital silence between them, is
 integrated whole and nothing is added to it; on its reverberation curve
 the level is `+inf` where no decay line could be fitted, as for a
@@ -899,8 +907,20 @@ says, once for all bands, whether the record holds one, and a
 C50, C80, D50 and Ts are the record's own integrals in each case,
 Equations (A.10), (A.11) and (A.13), which need no decay, except in a
 band that meets its background before a record sounds again, which is
-read up to its t1 as 5.3.3 reads a decay and leaves the later sound out;
-a steady sound reads C80 = -10.6 dB. A later sound that is not part of
+read up to its t1 as 5.3.3 reads a decay and leaves the later sound out,
+and in a band shown to hold that sound, which is read as the record cut
+before it reads it; a steady sound reads C80 = -10.6 dB. A band is shown
+to hold it, on the record cut where it first sounds again, in either of
+two cases: the level the whole record ends at stands over twice the level
+the cut one ends at and over twice all the cut one holds after its decay;
+or the band shows no decay line over the whole record, meets its
+background on the cut one, and holds over twice that background from
+there on, each with 99 % confidence. Its decay curve then ends there, and
+[`decay_time`](/reference/api/rooms/acoustics/#decay_time), [`decay_curve`](/reference/api/rooms/acoustics/#decay_curve) and the measures of Annexes A and
+C read the same band the same way. Any other band is read on the whole
+record. The broadband response is not asked, and each `decay_filtering`
+asks its own band signal, so that a band near the limit can be read so
+under one of the two alone. A later sound that is not part of
 the response, as a distortion image of a swept sine or a second shot is
 not, can be left out of every band by cutting the record before it and
 reading that. The cut record can give decay times the whole one
@@ -988,7 +1008,7 @@ function holds them to the same one, with a warning.
 
 | Warning | When |
 | :--- | :--- |
-| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its T20 or T30 (ISO 3382-2:2008, 7.3); when a band decays less than 30 dB before its noise, so that C, D and Ts rest on an extrapolated tail, or, under 15 dB, are read from its samples with no tail added; when no decay can be told from the background noise of a band, so that nothing is truncated or added there and EDT, C, D and Ts hold the noise of the whole record, so that its noise was taken from every sample, or so that C, D and Ts are read up to where the band meets the noise its record shows it lies in, this last said apart of the lowest band read so; when a band shows no decay line in a record that holds nothing before its direct sound, and the level it ends at would move C80 by more than 1 dB were it background noise; when the response holds no decay to read, with the cause; when a band's own T20 or T30 range holds a steady sound that stops; when the record ends under the background its decay met, faded out or gated, with where every band is read to end (ISO 3382-1:2009, 4.2.2.3); for a response deconvolved from a recording, when its broadband response, read as far as the recording runs after the reference, leaves T20 or T30 not valid without ending in its background there; when no band reads a valid T20 or T30 and the record could not be judged as a whole, with how long the recording runs after the reference (ISO 18233:2006, B.2); and when a band read as far as the recording holds it falls less than 30 dB there with no line to continue past it, so that C, D and Ts leave out all it holds after that point. |
+| RoomAcousticsWarning | when the start of the direct sound was searched for and the maximum of the response is less than 35 dB above the noise before it; when a band cannot resolve its T20 or T30 (ISO 3382-2:2008, 7.3); when a band decays less than 30 dB before its noise, so that C, D and Ts rest on an extrapolated tail, or, under 15 dB, are read from its samples with no tail added; when no decay can be told from the background noise of a band, so that nothing is truncated or added there and EDT, C, D and Ts hold the noise of the whole record, so that its noise was taken from every sample, or so that C, D and Ts are read up to where the band meets the noise its record shows it lies in, this last said apart of the lowest band read so; when a band shows no decay line in a record that holds nothing before its direct sound, and the level it ends at would move C80 by more than 1 dB were it background noise; when the response holds no decay to read, with the cause; when a band's own T20 or T30 range holds a steady sound that stops; when a band is shown to hold a later sound and is read as the record cut before it reads it, with what was left out; when the record ends under the background its decay met, faded out or gated, with where every band is read to end (ISO 3382-1:2009, 4.2.2.3); for a response deconvolved from a recording, when its broadband response, read as far as the recording runs after the reference, leaves T20 or T30 not valid without ending in its background there; when no band reads a valid T20 or T30 and the record could not be judged as a whole, with how long the recording runs after the reference (ISO 18233:2006, B.2); and when a band read as far as the recording holds it falls less than 30 dB there with no line to continue past it, so that C, D and Ts leave out all it holds after that point. |
 | DeprecationWarning | when `zero_phase` is given. |
 
 ## RoomAcousticsResult
@@ -1097,7 +1117,9 @@ could be fitted. Where the response holds no decay to read
 response sets: `+inf` for a steady sound or separate arrivals, and the
 level of the decay a record that stops lacks, or of the energy a later
 sound holds, where that lies above the tail, and `+inf` in a band that
-shows no decay line before the later sound. A response that ends in
+shows no decay line before the later sound. In a band read as the record
+cut before a later sound, it is the higher of the level that record gives
+and of what the band holds after the cut. A response that ends in
 separate arrivals, with digital silence between them (one computed from
 image sources), holds no noise
 and no tail: it is integrated whole, its `dynamic_range` is `inf`,

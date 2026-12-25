@@ -1393,14 +1393,11 @@ C50, C80, D50 y $T_\mathrm{S}$ son en cada caso las integrales del propio
 registro, Ecuaciones (A.10), (A.11) y (A.13), que no necesitan un
 decaimiento, con el ruido restado donde el registro y la banda terminan
 ambos en su fondo (una banda que termina en un sonido propio conserva todas
-sus muestras), salvo en una banda que alcanza su fondo antes de que el registro vuelva a
-sonar, que se lee hasta su $t_1$ como 5.3.3 lee un decaimiento y deja fuera
-el sonido posterior; un sonido estacionario de un segundo da $C_{80}$ = −10,6 dB. Los niveles $G$ y
-$L_J$ leen así una banda más: cuando una banda no muestra decaimiento porque
-termina en el sonido posterior,
-[`sound_strength`](/es/buildings/rooms/sound-strength/) y
-`late_lateral_sound_level` la leen hasta donde el registro vuelve a sonar,
-mientras que el C80 de esa misma banda conserva todas sus muestras. Cada banda se
+sus muestras). Dos bandas de un registro que vuelve a sonar dejan fuera el
+sonido posterior: la que alcanza su fondo antes de ese sonido, que se lee hasta
+su $t_1$ como 5.3.3 lee un decaimiento, y aquella en la que se demuestra que ese
+sonido está presente, que se lee como el registro cortado antes de él (más
+abajo). Un sonido estacionario de un segundo da $C_{80}$ = −10,6 dB. Cada banda se
 pregunta además si su propio rango de T20 o de T30 lo describe mejor un
 sonido estacionario que se detiene que una recta, y en ese caso no lee
 ningún tiempo de decaimiento; y la cola C solo se añade donde la banda
@@ -1435,6 +1432,27 @@ y sus autores 0,95 s. Corta la respuesta de un barrido antes de las imágenes
 de su distorsión para leer una banda así: el aviso da el instante, contado
 desde el sonido directo, y lo que vale para esas imágenes vale para cualquier
 sonido posterior que no forme parte de la respuesta, como un segundo disparo.
+
+Una banda en la que se demuestra que el sonido posterior está presente no
+necesita ese corte para dejarlo fuera. Lo está cuando la banda termina en él, a
+un nivel de más del doble de todo lo que el registro cortado donde vuelve a
+sonar por primera vez contiene tras su decaimiento, o cuando no muestra
+decaimiento en el registro completo y contiene a partir de ese instante más del
+doble del fondo que su decaimiento alcanza antes, demostrado en ambos casos con
+un 99 % de confianza. Entonces todas las medidas leen la banda como la lee ese
+registro cortado: C80 y D50, $T_\mathrm{S}$, la curva de decaimiento,
+[`sound_strength`](/es/buildings/rooms/sound-strength/) y
+`late_lateral_sound_level`; las ventanas cerradas de `stage_support` y de la
+fracción lateral toman de él el ruido que dejan fuera. La octava de 125 Hz de un
+decaimiento de $T$ = 1 s que vuelve a sonar a los 2 s, y termina en un ruido de esa
+octava 12 dB por debajo de su inicio, da $C_{80}$ 6,68 dB y $T_\mathrm{S}$ 52 ms,
+donde 4.1.0 daba −26,1 dB y 47,2 s.
+Sus tiempos de decaimiento quedan a 10 dB de lo que contiene después del corte,
+porque el registro no puede decir si ese sonido forma parte de la respuesta, y un
+`RoomAcousticsWarning` nombra la más grave de esas bandas y ese nivel. Una banda
+en la que no se demuestra que el sonido posterior está presente se lee completa,
+y el registro cortado puede dar en ella otro valor.
+
 Cortar no es un remedio general, y el aviso no promete ninguno. Una banda que
 aún decae en el corte solo se lee hasta ahí. Una banda que ahí ya está en su
 fondo también puede perder su validez: un registro que vuelve a sonar no tiene
@@ -1443,17 +1461,19 @@ cortado sí lo tiene, y puede no llegar al que pide un decaimiento corto en una
 banda estrecha. Y antes del corte puede aparecer otro sonido más débil que el
 posterior tapaba. De 74 registros medidos que
 vuelven a sonar, cortado cada uno 50 ms antes del instante que da su aviso, 32
-ganan tiempos de decaimiento válidos en las octavas de 63 Hz a 8 kHz, 74 en
-total, 49 de ellos en trece registros de escenarios medidos con un barrido; 12
+ganan tiempos de decaimiento válidos en las octavas de 63 Hz a 8 kHz, 75 en
+total, 50 de ellos en trece registros de escenarios medidos con un barrido; 12
 pierden 55, 49 de ellos en siete registros de dos salas cuyas octavas aún decaen
 cuando entra el sonido posterior, y seis de los 74 vuelven a sonar tras el
-corte. En tercios de octava, los mismos cortes dan 133 tiempos de decaimiento
+corte. En tercios de octava, los mismos cortes dan 135 tiempos de decaimiento
 válidos y quitan 262. Una banda que vuelve a sonar por sí sola (más abajo) no es caso para un
 corte: en 34 registros con una banda así, uno hecho antes de ella da 15 tiempos
 de decaimiento válidos y quita 166. En los registros medidos que
 comprueban los tests, 22 T20 y 33 T30 de 19 registros, 44 de ellos en doce
 de esos escenarios, pierden su rango por un sonido posterior; cortados antes
-de él, los registros dan 53 de ellos. Un registro demasiado corto antes de
+de él, los registros dan 53 de ellos. Otros dos T20 y cinco T30, de dos de esos
+escenarios, se pierden en bandas leídas como el registro cortado, que da los
+siete. Un registro demasiado corto antes de
 su sonido posterior para el rango que perdió sigue sin dar ninguno.
 Un registro de una capilla cuyos
 agudos vuelven a sonar después de que su decaimiento haya encontrado su

@@ -1050,9 +1050,9 @@ cada vez; y solo entonces recurre al EDT, nunca a un ajuste estirado dentro
 del ruido. Al EDT se le piden los mismos 35 dB que al T20, de la curva que
 empieza en el sonido directo, así que junto a un T20 que perdió su indicador
 por falta de rango solo conserva el suyo donde al T20 se le pedía más, en una
-banda de $B\,T$ menor que 250: en octavas con cada filtrado, y en banda ancha,
-de 2346 respuestas medidas, en 633 de 1130 de esas bandas, y en ninguna de
-1085 más anchas. En las demás el EDT llega sin su indicador, y se da con su
+banda de $B\,T$ menor que 250: en octavas con cada filtrado, y una vez en banda
+ancha, de 2346 respuestas medidas, en 633 de 1130 de esas bandas, y en ninguna
+de 747 más anchas. En las demás el EDT llega sin su indicador, y se da con su
 rango como se dice arriba. Hak, Wenmaekers y van Luxemburg (2012) estudian lo
 que el rango de decaimiento le hace a cada parámetro derivado.
 
@@ -2391,11 +2391,13 @@ banda, casi toda del sonido directo: la claridad sale más baja y el tiempo
 central, más largo. A 100 Hz la hoja da $C_{80}$ = 12,5 dB y
 $T_\mathrm{S}$ = 21,9 ms; la misma cadena con esa energía conservada da
 14,4 dB y 11,2 ms, y `room_parameters`, 14,2 dB y 11,2 ms sobre las mismas seis
-cápsulas. También el EDT de esa hoja lo marca la resonancia de su filtro. Un
-impulso solo pasado por la cadena lee 2,93 dividido por la anchura de la
-banda, 0,128 s a 100 Hz, donde la hoja da 0,184 s; en la cápsula frontal, cuyo
-sonido directo cae 10 dB más deprisa de lo que el filtro de banda puede
-seguir, `room_parameters` lee 0,037 s y no lo da por válido.
+cápsulas. El orden mueve también el EDT de esa hoja: la misma cadena con sus
+ventanas cortadas antes queda hasta a 18 JND de ella. En las bandas más bajas la
+resonancia del filtro es lo mínimo que la cadena puede leer, 2,93 dividido por
+la anchura de la banda para un impulso solo, 0,128 s a 100 Hz, donde la hoja da
+0,184 s; en la cápsula frontal, cuyo sonido directo cae 10 dB más deprisa de lo
+que el filtro de banda puede seguir, `room_parameters` lee ahí 0,037 s y no lo
+da por válido.
 
 Pasada por las diez respuestas de cada una de tres salas del banco de pruebas
 BRAS, la misma cadena da los EDT, T20, C80 y D50 publicados, la media de las
@@ -2419,15 +2421,16 @@ después en el inicio de banda ancha; las otras 18 tablas no se ligan a ninguna
 respuesta. A partir de ahí las tablas se separan. En 26 el EDT se cuenta en
 bloques: seis veces el tiempo que va del inicio al final de un bloque de
 10,67 ms, con los bloques contados desde la primera muestra del registro y no
-desde ese inicio, y el bloque es aquel en que la curva de la cadena cruza
--10 dB o el siguiente. Ninguna cadena probada da el bloque de la tabla en
-todas las octavas, y seis veces un tiempo no es la pendiente de una recta. En
-cuatro tablas el EDT es la recta de mínimos cuadrados de los primeros 10 dB,
-la recta de regresión de A.2.2, y ahí `room_parameters` lo lee a menos de una
-JND, dado por válido, en 28 de las 32 octavas y en las 20 desde 500 Hz. Las
-otras nueve no siguen ni una cosa ni la otra. En el $T_{30}$, parte de las
-tablas restan la potencia media de la última décima parte de la banda antes de
-trazar la recta, y parte dejan el fondo dentro.
+desde ese inicio, y en 205 de sus 208 octavas el bloque es aquel en que la
+curva de la cadena cruza -10 dB o el siguiente. Ninguna cadena probada da el
+bloque de la tabla en todas las octavas, y seis veces un tiempo no es la
+pendiente de una recta. En cuatro tablas el EDT es la recta de mínimos
+cuadrados de los primeros 10 dB, la recta de regresión de A.2.2, y ahí
+`room_parameters` lo lee a menos de una JND, dado por válido, en 28 de las 32
+octavas y en las 20 desde 500 Hz. Las otras nueve no siguen ni una cosa ni la
+otra. En el $T_{30}$, parte de las tablas restan la potencia media de la última
+décima parte de la banda antes de trazar la recta, y parte dejan el fondo
+dentro.
 
 Cuatro espacios se sujetan más de cerca: R1 Nuclear Reactor Hall, All Saints
 North Street, St. Patrick's Church y York Minster. Su cadena tiene seis polos,

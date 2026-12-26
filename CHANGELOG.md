@@ -540,27 +540,27 @@ upgrading guide lists every one with its size.
   band whose curve carries no tail that is its noise (separate arrivals, a
   record that sounds again or stops) has no such range and is judged on the
   peak, with 35 dB, 46 dB and 54 dB.
-  Over 2346 measured responses in octaves and broadband, 429 of them in
-  one-third octaves too, with each filtering of the decay, reading the decay
-  range where the peak was read at 35 dB, 46 dB and 54 dB takes the flag from
-  1538 EDT, 602 T20 and 339 T30, and gives it to 270 T20 and 395 T30. An EDT
-  that loses its flag is kept, and is not thereby wrong: `edt_valid` asks the
-  35 dB that 5.3.2 asks of the curve, and the fit of the first 10 dB holds from
-  about 30 dB in a wide band. Of the 1538, 178 are one-third octaves and 1360
-  octaves and broadband. Of these, 684 are of bands: 578 with 30 dB to 35 dB of
-  `early_decay_range`, 443 of them with a product of bandwidth and EDT from
-  120, where 99 of 100 EDT of measured responses stayed within 5 % under added
-  noise, and 135 under it, where 89 of 100 did; and 92 with 25 dB to 30 dB (94
-  and 72 of 100). The other 676 are broadband, 290 with 30 dB to 35 dB and 360
-  with 25 dB to 30 dB, where the same responses gave 76 of 76 and 75 of 80
-  within 5 % and synthetic ones 95 and 90 of 100. Such a value is reported with
-  its range. The one-third octaves whose own value a deposit prints lose it in
-  24 readings within one just noticeable difference of that value (T20 of ACE
-  8, BRAS 3 and the St. Nicholas Chapel 3; T30 of ACE 6, the chapel 3 and
-  Detmold 1) and gain it in 35, all of the chapel. Against the one table
-  OpenAIR prints for each space, in octaves, 33 EDT and three T30 within one
-  lose it, their decay starting under the range asked, and 15 T30 within one
-  gain it.
+  Over 2346 measured responses, read in octaves with each filtering of the
+  decay and once in broadband, and 429 of them in one-third octaves with each
+  filtering too, reading the decay range where the peak was read at 35 dB,
+  46 dB and 54 dB takes the flag from 1200 EDT, 601 T20 and 339 T30, and gives
+  it to 270 T20 and 394 T30. An EDT that loses its flag is kept, and is not
+  thereby wrong: `edt_valid` asks the 35 dB that 5.3.2 asks of the curve, and
+  the fit of the first 10 dB holds from about 30 dB in a wide band. Of the
+  1200, 178 are one-third octaves and 1022 octaves and broadband. Of these, 684
+  are of bands: 578 with 30 dB to 35 dB of `early_decay_range`, 443 of them
+  with a product of bandwidth and EDT from 120, where 99 of 100 EDT of measured
+  responses stayed within 5 % under added noise, and 135 under it, where 89 of
+  100 did; and 92 with 25 dB to 30 dB (94 and 72 of 100). The other 338 are
+  broadband, 145 with 30 dB to 35 dB and 180 with 25 dB to 30 dB, where the
+  same responses gave 76 of 76 and 75 of 80 within 5 % and synthetic ones 95
+  and 90 of 100. Such a value is reported with its range. The one-third octaves
+  whose own value a deposit prints lose it in 24 readings within one just
+  noticeable difference of that value (T20 of ACE 8, BRAS 3 and the St.
+  Nicholas Chapel 3; T30 of ACE 6, the chapel 3 and Detmold 1) and gain it in
+  35, all of the chapel. Against the one table OpenAIR prints for each space,
+  in octaves, 33 EDT and three T30 within one lose it, their decay starting
+  under the range asked, and 15 T30 within one gain it.
   `tests/data/rir/derived/decay_range_cells.json` lists the 725 readings of 114
   records whose flag turned, and `tests/room/test_rir_decay_range_cells.py`
   holds them.
@@ -650,20 +650,22 @@ upgrading guide lists every one with its size.
   only lacks range, and gives how often the second is right. "Fall back to EDT"
   now says where EDT keeps its flag: over the 2346 measured responses, in 633
   of 1130 bands of B T under 250 whose T20 lost its flag for want of range, and
-  in none of 1085 wider ones. The lower bound of a record that ends just past
+  in none of 747 wider ones. The lower bound of a record that ends just past
   its noise is described as the estimate it is, where the guide gave the worst
   of eight draws, 3.4 dB, as the worst there is.
 - **The published tables the measured responses are compared with are accounted
   for one by one.** The chain of the ITA-Toolbox gives the published values of
   three rooms of BRAS, and not of two as the guide said, and of three halls of
-  Detmold the EDT, the T20 and all but a few T30, besides their C80 and Ts; in
-  Detmold the EDT is set by the ring of its filter, 0.128 s for a lone impulse
-  at 100 Hz. OpenAIR's tables follow several methods and not one: a response at
-  hand gives the C80 of 39 of its 57 tables, the EDT of 26 is counted in blocks
-  of 10.67 ms, and that of four is the regression line of A.2.2, which
-  `room_parameters` reads within one just noticeable difference in 28 of 32
-  octaves. The tests hold each of these, and the library against its own
-  definition written apart from it.
+  Detmold the EDT, the T20 and all but a few T30, besides their C80 and Ts; the
+  EDT of Detmold follows the order of that chain, which filters first and cuts
+  afterwards, and with the windows cut first it moves by up to 18 just
+  noticeable differences. OpenAIR's tables follow several methods and not one:
+  a response at hand gives the C80 of 39 of its 57 tables, the EDT of 26 is
+  counted in blocks of 10.67 ms (205 of their 208 octaves take the block in
+  which the curve of the chain crosses -10 dB or the next), and that of four is
+  the regression line of A.2.2, which `room_parameters` reads within one just
+  noticeable difference in 28 of 32 octaves. The tests hold each of these, and
+  the library against its own definition written apart from it.
 - **The decay-range figure of the room acoustics guide draws what the noise
   still moves.** With the noise subtracted the bias it drew is gone, and the
   figure now shows the shift of a flagged T20 and T30 against the same record

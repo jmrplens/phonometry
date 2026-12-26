@@ -76,15 +76,18 @@ after each sound, where the library filters time-reversed. The library's own
 definition, written again in ``reference_chains``, reads its value there
 (``test_the_library_reads_its_own_definition``).
 
-The EDT of the sheet is not asked of the library
-(``test_the_early_decay_time_of_the_sheet_is_the_order_of_the_chain``). A
-microphone on the stage, 62 cm from the source, hears a direct sound that falls
-10 dB at once, and what the chain reads there is the ring of its own filter: a
-lone impulse through it reads 2.93 over the width of the band, 0.128 s at
-100 Hz, where the sheet has 0.184 s. The library reads 0.037 s in the front
-capsule and does not flag it valid, because a band filter cannot follow such a
-fall. The same chain with its windows cut before the filter lies up to 18 JND of
-EDT from the sheet. ISO 3382-1:2009 does not settle the order for EDT: A.2.2 asks
+The EDT of the sheet is not asked of the library, because it follows the order
+of the chain: with its windows cut before the filter, and nothing else changed,
+the chain lies up to 18 JND of EDT from the sheet
+(``test_the_early_decay_time_of_the_sheet_is_the_order_of_the_chain``). In the
+lowest bands the ring of the filter is the least the chain can read
+(``test_a_lone_impulse_sets_the_least_edt_of_the_chain``). A microphone on the
+stage, 62 cm from the source, hears a direct sound that falls 10 dB at once, and
+a lone impulse through the chain reads 2.93 over the width of the band, 0.128 s
+at 100 Hz, where the sheet has 0.184 s. The library reads 0.037 s there in the
+front capsule and does not flag it valid, because a band filter cannot follow
+such a fall. Higher up the ring is a small part of what the sheet gives: in the
+three halls, over 19 times shorter from 800 Hz up. ISO 3382-1:2009 does not settle the order for EDT: A.2.2 asks
 for the regression line of the first 10 dB and names none, A.3.4 calls windowing
 before filtering the best approach for the measures with a short early part and
 allows filtering first with a correction of the window, and A.3.5 takes the start

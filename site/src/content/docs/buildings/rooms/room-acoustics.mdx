@@ -997,8 +997,8 @@ then fall back to EDT, never to a fit stretched into the noise. EDT is asked
 the same 35 dB as T20, of the curve that starts at the direct sound, so beside
 a T20 that lost its flag for want of range it keeps its own only where T20 was
 asked for more, in a band of $B\,T$ under 250: over octaves with each
-filtering, and broadband, of 2346 measured responses, in 633 of 1130 such
-bands, and in none of 1085 wider ones. Elsewhere the EDT comes without its
+filtering, and broadband once, of 2346 measured responses, in 633 of 1130 such
+bands, and in none of 747 wider ones. Elsewhere the EDT comes without its
 flag, to be reported with its range as said above. Hak, Wenmaekers, &
 van Luxemburg (2012) study what the decay range does to each derived
 parameter.
@@ -2249,11 +2249,12 @@ of each band, most of it direct sound: the clarity reads lower and the centre
 time longer. At 100 Hz the sheet gives $C_{80}$ = 12.5 dB and
 $T_\mathrm{S}$ = 21.9 ms; the same chain with that energy kept gives 14.4 dB
 and 11.2 ms, and `room_parameters` 14.2 dB and 11.2 ms over the same six
-capsules. The EDT of that sheet is set by the ring of its filter as well. A
-lone impulse run through the chain reads 2.93 over the width of the band,
-0.128 s at 100 Hz, where the sheet gives 0.184 s; in the front capsule, whose
-direct sound falls 10 dB faster than the band filter can follow,
-`room_parameters` reads 0.037 s and does not flag it valid.
+capsules. The order moves the EDT of that sheet too: the same chain with its
+windows cut first lies up to 18 JND from it. In the lowest bands the ring of
+the filter is the least the chain can read, 2.93 over the width of the band for
+a lone impulse, 0.128 s at 100 Hz, where the sheet gives 0.184 s; in the front
+capsule, whose direct sound falls 10 dB faster than the band filter can follow,
+`room_parameters` reads 0.037 s there and does not flag it valid.
 
 Run on the ten responses of each of three rooms of the BRAS benchmark, the
 same chain gives the published EDT, T20, C80 and D50, the mean of the ten,
@@ -2275,15 +2276,15 @@ or eight poles run forward over the whole of it and cut afterwards at the
 broadband start; the other 18 tables are tied to no response. From there the
 tables part. In 26 the EDT is counted in blocks: six times the time from the
 onset to the end of a block of 10.67 ms, the blocks counted from the first
-sample of the record and not from that onset, and the block the one in which
-the chain's curve crosses -10 dB or the next. No chain tried gives the table's
-block in every octave, and six times a time is not the slope of a line. In
-four tables the EDT is the least-squares line of the first 10 dB, the
-regression line of A.2.2, and there `room_parameters` reads it within one JND,
-flagged valid, in 28 of the 32 octaves and in all 20 from 500 Hz up. The other
-nine follow neither. Of $T_{30}$, part of the tables take the mean power of
-the last tenth of the band off before the line is drawn, and part leave the
-background in.
+sample of the record and not from that onset, and in 205 of their 208 octaves
+the block is the one in which the chain's curve crosses -10 dB or the next. No
+chain tried gives the table's block in every octave, and six times a time is
+not the slope of a line. In four tables the EDT is the least-squares line of
+the first 10 dB, the regression line of A.2.2, and there `room_parameters`
+reads it within one JND, flagged valid, in 28 of the 32 octaves and in all 20
+from 500 Hz up. The other nine follow neither. Of $T_{30}$, part of the tables
+take the mean power of the last tenth of the band off before the line is drawn,
+and part leave the background in.
 
 Four spaces are held closer: R1 Nuclear Reactor Hall, All Saints North Street,
 St. Patrick's Church and York Minster. Their chain has six poles, was chosen

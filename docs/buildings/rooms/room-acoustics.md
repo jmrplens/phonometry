@@ -1019,12 +1019,12 @@ meets for its noise, and can be further off. Cut 0.5 s after a direct sound
 direct sound. The warning of the lowest band that falls less than 30 dB then
 adds that the level it meets is not shown to be background noise. Where every
 band falls 30 dB or more nothing is said, nor where the record ends within
-10 dB of what it holds before its direct sound. Nor is anything said, here or of
-the levels, where digital silence follows the record: it is then taken as
-recorded whole, and a sound held to its last sample is read as part of the
-response. Zeros appended to the record above leave its $C_{80}$ at −0.18 dB and
-take the warning away. Record on until the level stays where it was before the
-source sounded.
+10 dB of what it holds before its direct sound. Nor is that level doubted, here or
+in `sound_strength` and the others, where digital silence follows the record:
+it is then taken as recorded whole, and a sound held to its last sample is read
+as part of the response. Zeros appended to the record above leave its $C_{80}$
+at −0.18 dB and take the warning away. Record on until the level stays where it
+was before the source sounded.
 
 **When the response is a set of separate arrivals.** A response computed from
 image sources, or a direct sound and a few reflections, holds digital silence

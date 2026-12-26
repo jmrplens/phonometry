@@ -162,20 +162,20 @@ informarlo.
 Entre la respuesta grabada y esas fórmulas median cuatro decisiones, cada una
 tomada de un apartado de la norma.
 
-**El inicio del sonido directo se busca una sola vez, en la respuesta de
-banda ancha.** La ISO 3382-1, A.3.4, lo sitúa «donde la señal sube por
-primera vez de forma significativa por encima del fondo, pero está más de
-20 dB por debajo del máximo». `room_parameters` toma la primera muestra de la
-respuesta de banda ancha al cuadrado que queda a menos de 20 dB de su máximo,
-y todas las bandas cuentan el tiempo desde esa muestra: $t = 0$ es el mismo
-instante a 125 Hz y a 4 kHz. Cualquier retardo de propagación o del sistema
-que arrastre la grabación se elimina, así que una RI medida no necesita
-recorte manual. Cada integral que empieza en $t = 0$ se abre 1 ms antes, para
-que su borde caiga en el fondo y no dentro de la subida del sonido directo. Lo
-que el registro contiene antes de ese 1 ms queda fuera de todas las
-integrales: en las treinta respuestas con dodecaedro de tres salas del banco
-de pruebas BRAS es un 0,009 % de la energía de un tercio de octava de 50 Hz a
-10 kHz en la mediana, y un 9,5 % como mucho.
+**El inicio del sonido directo se busca una sola vez, en la respuesta de banda
+ancha.** La ISO 3382-1, A.3.4, lo sitúa «donde la señal sube por primera vez
+de forma significativa por encima del fondo, pero está más de 20 dB por debajo
+del máximo». `room_parameters` toma la primera muestra de la respuesta de
+banda ancha al cuadrado que queda a menos de 20 dB de su máximo, y todas las
+bandas cuentan el tiempo desde esa muestra: $t = 0$ es el mismo instante a 125
+Hz y a 4 kHz. Cualquier retardo de propagación o del sistema que arrastre la
+grabación se elimina, así que una RI medida no necesita recorte manual. Cada
+integral que empieza en $t = 0$ se abre 1 ms antes, para que su borde caiga en
+el fondo y no dentro de la subida del sonido directo. Lo que el registro
+contiene antes de ese 1 ms queda fuera de esas integrales: en las treinta
+respuestas con dodecaedro de tres salas del banco de pruebas BRAS es un 0,009
+% de la energía de un tercio de octava de 50 Hz a 10 kHz en la mediana, y un
+9,5 % como mucho.
 
 **Cada banda se filtra con la técnica de inversión temporal.** Un filtro de
 banda sigue resonando después de lo que se le da, durante un tiempo del orden

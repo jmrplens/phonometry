@@ -99,7 +99,7 @@ instant at 125 Hz and at 4 kHz. Any propagation or system delay the recording
 carries is removed, so a measured IR needs no manual trimming. Each integral
 that starts at $t = 0$ opens 1 ms earlier, so that its edge falls in the
 background and not inside the rise of the direct sound. What the record holds
-before that 1 ms is left out of every integral: in the thirty dodecahedron
+before that 1 ms is left out of those integrals: in the thirty dodecahedron
 responses of three rooms of the BRAS benchmark it is 0.009 % of the energy of
 a one-third octave from 50 Hz to 10 kHz in the median, and 9.5 % at most.
 

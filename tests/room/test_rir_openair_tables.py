@@ -454,3 +454,28 @@ def test_one_octave_of_two_tables_subtracts_its_background(
         for name in ("t30 less", "t30")
     )
     assert found == pytest.approx(_SUBTRACTED_IN_ONE_OCTAVE[space, centre], abs=0.01)
+
+
+def test_a_space_whose_workbook_is_not_at_hand_is_skipped(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """With the responses fetched and not the workbooks, a table skips its test.
+
+    The response of Terry's Factory Warehouse and its table come from two
+    collections, and either can be fetched without the other.
+    """
+    space = "terrys-factory-warehouse"
+    assert space in openair_tables.PAIRS
+    held = openair_tables.oracle_data.resolve
+
+    def only_the_responses(
+        dataset: openair_tables.oracle_data.LocalDataset,
+    ) -> openair_tables.oracle_data.Resolution:
+        if dataset is openair_tables.oracle_data.RIR_OPENAIR_LOCAL:
+            return openair_tables.oracle_data.Resolution(dataset, None, "committed")
+        return held(dataset)
+
+    monkeypatch.setattr(openair_tables, "response", lambda space: None)
+    monkeypatch.setattr(openair_tables.oracle_data, "resolve", only_the_responses)
+    with pytest.raises(pytest.skip.Exception, match="openair-local"):
+        openair_tables.table.__wrapped__(space)

@@ -1966,7 +1966,7 @@ def _decay_is_under(band: _Band, sample: int, meeting: float) -> bool:
         band.q, band.fs, band.span.read_to(band.span.start + sample), meeting
     )
     line = cut.decay_line()
-    if line is None or not cut.noise > 0.0:
+    if line is None or math.isnan(cut.noise) or cut.noise <= 0.0:
         return False
     at = (sample + 0.5 * band.window) / band.fs
     return _level_db(cut.noise) - (line[1] + line[0] * at) >= _LATE_RATE_SPAN_DB

@@ -1818,6 +1818,8 @@ def sound_pressure_exposure_level(
     asks of it. A band of it that shows no decay to fit has nothing taken off
     and nothing added, and an ``AuditoriumWarning`` names the lowest where the
     level it ends at, taken from every sample, would move it by more than 1 dB.
+    None is given where digital silence follows the record, which is then taken
+    as recorded whole, a sound held to its last sample included.
 
     This is the quantity Equations (A.3) to (A.5) also operate on: the same
     function applied to the free-field response at 10 m gives

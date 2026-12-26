@@ -1289,6 +1289,9 @@ class _Causes:
         (:func:`_untailed_band`).
     :ivar lined: Bands truncated where a decay line of their own meets the level
         they end at, that level taken off.
+    :ivar shortened: Bands read to an end short of the record
+        (:attr:`phonometry.room._decay.BandDecay.ends`), as those of a response
+        deconvolved from a recording that stopped soon.
     """
 
     applied: list[int] = field(default_factory=list)
@@ -1299,6 +1302,7 @@ class _Causes:
     cut: list[tuple[int, list[str], list[float]]] = field(default_factory=list)
     untailed: dict[int, UntailedBand] = field(default_factory=dict)
     lined: list[int] = field(default_factory=list)
+    shortened: list[int] = field(default_factory=list)
 
 
 @dataclass(frozen=True)
@@ -1485,6 +1489,8 @@ class _Record:
         integration = analysis.integration
         if integration.seen and math.isfinite(integration.decay_constant):
             self.causes.lined.append(index)
+        if analysis.ends is not None:
+            self.causes.shortened.append(index)
         if untailed:
             _, c80, _, ts = values
             self.causes.untailed[index] = _untailed_band(self, index, analysis, c80, ts)
@@ -1804,7 +1810,9 @@ class _Record:
         the final background level (4.2.2.3), and the level is the response
         still decaying, a later sound or a louder background: nothing was taken
         off the band and nothing was added, so its readings lack what is left
-        of the decay or hold that level.
+        of the decay or hold that level. A band read to an end short of the
+        record (:attr:`_Causes.shortened`) is said to hold its samples up to
+        there, and not every sample of the record.
         """
         jnd = cast("float", _auditorium.TABLE_A1["C80"].just_noticeable_difference)
         flagged = np.flatnonzero(lineless & (settled(np.abs(bound)) > jnd))
@@ -1816,17 +1824,27 @@ class _Record:
             if np.isinf(bound[index])
             else f"C80 there is {abs(bound[index]):.0f} dB off"
         )
+        level, ends, there, held = (
+            (
+                "it holds at the point it is read to",
+                "stands there",
+                " up to there",
+                "up to that point",
+            )
+            if index in self.causes.shortened
+            else ("the record ends at", "ends", "", "of the record")
+        )
         if self.ends_over_its_background:
             warn_caller(
                 f"No decay could be told in the {self.label(index)}, whose maximum "
-                f"stands {dynamic_range[index]:.0f} dB above the level the record "
-                "ends at, and the record ends over the background it holds before "
+                f"stands {dynamic_range[index]:.0f} dB above the level {level}, "
+                f"and the record {ends} over the background it holds before "
                 "its direct sound, so it does not show the final background level "
                 "of the band (ISO 3382-1:2009, 4.2.2.3): that level is the "
                 "response still decaying, a later sound or a louder background, "
                 "and the record cannot tell which. Nothing was truncated, taken "
-                "off or compensated, so EDT, C, D and Ts hold every sample of the "
-                "record and nothing after it: they lack the rest of the decay if "
+                f"off or compensated{there}, so EDT, C, D and Ts hold every sample "
+                f"{held} and nothing after it: they lack the rest of the decay if "
                 "the response still decays, and if it does not they hold that "
                 f"level, where {off.replace('there ', '')}.",
                 RoomAcousticsWarning,
@@ -1834,10 +1852,10 @@ class _Record:
             return
         warn_caller(
             f"No decay could be told in the {self.label(index)}, whose maximum "
-            f"stands {dynamic_range[index]:.0f} dB above the level the record "
-            "ends at, and the record holds nothing before its direct sound to "
+            f"stands {dynamic_range[index]:.0f} dB above the level {level}, "
+            "and the record holds nothing before its direct sound to "
             f"tell whether that level is background noise. If it is, {off}; "
-            "nothing was truncated or compensated.",
+            f"nothing was truncated or compensated{there}.",
             RoomAcousticsWarning,
         )
 
@@ -1922,7 +1940,7 @@ class _Record:
         self,
         thin: Sequence[int] = (),
         cautions: Mapping[int, _CutCaution] | None = None,
-        lined: Sequence[int] = (),
+        lined: Sequence[int] | None = None,
     ) -> None:
         """Why decay times were not read: the record's verdict, or a band's own.
 
@@ -1941,6 +1959,8 @@ class _Record:
         :param lined: Bands with a C, D or Ts read up to where a decay line of
             their own meets the level they end at, less that level: in a record
             of separate arrivals their C, D and Ts are not those of the record.
+            ``None`` where C, D and Ts were not read, and nothing is said of
+            them there.
         """
         verdict = self.verdict
         kind = verdict.kind if self.causes.applied else "decay"
@@ -1967,8 +1987,8 @@ class _Record:
                 "its rate as it falls, as a decay does however short, or the "
                 "part that holds the most energy shows no fall a decay line "
                 "can be fitted to (ISO 3382-1:2009, 3.1 and 5.3.3). No decay "
-                "time is read in any band, and no tail is added; C, D and Ts "
-                f"are the record's own integrals{self._lined_text(lined)}.",
+                "time is read in any band, and no tail is added"
+                f"{self._arrivals_energies(lined)}.",
                 RoomAcousticsWarning,
             )
         elif kind == "resounds":
@@ -2030,22 +2050,26 @@ class _Record:
                 RoomAcousticsWarning,
             )
 
-    def _lined_text(self, lined: Sequence[int]) -> str:
-        """What the warning of separate arrivals adds of bands with a line.
+    def _arrivals_energies(self, lined: Sequence[int] | None) -> str:
+        """What the warning of separate arrivals says of C, D and Ts.
 
-        :param lined: Those bands, the lowest first.
-        :return: The clause, a comma first; empty where there is none.
+        :param lined: The bands on a line of their own, the lowest first;
+            ``None`` where C, D and Ts were not read.
+        :return: The clause, a semicolon first; empty where they were not read.
         """
-        if not lined:
+        if lined is None:
             return ""
+        own = "; C, D and Ts are the record's own integrals"
+        if not lined:
+            return own
         if self.bank is None:
             return (
-                ", except that the broadband response shows a line of its own and "
+                f"{own}, except that the broadband response shows a line of its own and "
                 "is read up to where that line meets the level it ends at, less "
                 "that level"
             )
         return (
-            ", except in a band that shows a line of its own, the "
+            f"{own}, except in a band that shows a line of its own, the "
             f"{self.label(lined[0])} the lowest, which is read up to where that "
             "line meets the level the band ends at, less that level"
         )
@@ -2981,7 +3005,10 @@ def room_parameters(
     than it reads C80 28.5 dB in the 250 Hz octave, where its samples hold
     12.8 dB, and the warning of the lowest band that decays less than 30 dB
     says what that level is not shown to be. Where every band decays 30 dB or
-    more nothing is said.
+    more nothing is said. Nor is it where digital silence follows the record:
+    that record is taken as recorded whole, a sound held to its last sample
+    included, and C80 of the 125 Hz octave above stays at -0.18 dB with no
+    warning.
 
     A response that ends in separate arrivals, a direct sound and
     reflections with digital silence between them as one computed from image

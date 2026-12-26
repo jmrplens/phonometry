@@ -635,6 +635,40 @@ def test_a_band_with_no_line_up_to_its_stop_is_named() -> None:
     )
 
 
+def test_a_response_read_short_of_its_end_is_not_said_to_be_read_whole() -> None:
+    """The broadband response of a recording stopped 0.15 s after a 1 s sweep.
+
+    It is read to 0.10 s after its direct sound, 25 dB down, over the background
+    it holds before it and with no line to continue it by: C80 reads 9.25 dB for
+    the 3.27 dB of the room. One advisory says that C, D and Ts leave out what
+    comes after that point, and the one on the level it stands at says that they
+    hold the samples up to there, not every sample of the record. The first
+    knows why the band stops there, and does not say that its level is not shown
+    to be background noise.
+    """
+    sweep, response = _sweep(1.0), _room(1.0, 1)
+    result = room.impulse_response(_take(response, sweep, 0.15, 40.0, 1), sweep, FS)
+    read, (short, level, _) = _read(result, None)
+    assert read.c80[0] == pytest.approx(9.25, abs=0.01)
+    assert _read(response, None)[0].c80[0] == pytest.approx(3.27, abs=0.01)
+    assert short.startswith(
+        "The broadband response decays 25 dB before the end of what the recording "
+        "holds of it"
+    )
+    assert "C, D and Ts leave out all it holds after that point" in short
+    assert "not shown to be background noise" not in short
+    assert level.startswith(
+        "No decay could be told in the broadband response, whose maximum stands 25 dB "
+        "above the level it holds at the point it is read to, and the record stands "
+        "there over the background it holds before its direct sound"
+    )
+    assert (
+        "Nothing was truncated, taken off or compensated up to there, so EDT, C, D "
+        "and Ts hold every sample up to that point and nothing after it"
+    ) in level
+    assert "every sample of the record" not in level
+
+
 # --------------------------------------------------------------------------
 # ISO 3382-1:2009, Annex A
 # --------------------------------------------------------------------------

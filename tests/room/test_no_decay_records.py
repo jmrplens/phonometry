@@ -7120,6 +7120,68 @@ def test_the_levels_of_a_band_that_ends_over_its_background_are_told_of_it() -> 
     assert SAID_OF_A_LEVEL in text
 
 
+def test_zeros_after_a_sound_held_to_the_end_leave_it_untold() -> None:
+    """Declared: with digital silence after it, the same record says nothing.
+
+    A record that digital silence follows is taken as recorded whole, up to where
+    its sound ends, so nothing is asked of the level it ends at. The values stay
+    as far off as without the zeros, C80 -0.18 dB in the 125 Hz octave for the
+    10.14 dB of the decay alone, and no measure warns.
+    """
+    _, x, _ = sound_until_the_end("sus10", 0.8)
+    padded = np.concatenate([x, np.zeros(LOW_FS)])
+    limits = FOUR_OCTAVES["limits"]
+    result, advisories = recorded(room.room_parameters, padded, LOW_FS, **FOUR_OCTAVES)
+    assert result.c80[0] == pytest.approx(-0.18, abs=0.01)
+    assert not advisories
+    exposure, advisories = recorded(
+        room.sound_pressure_exposure_level, padded, LOW_FS, limits=limits
+    )
+    assert exposure[0] == pytest.approx(35.83, abs=0.01)
+    assert not advisories
+
+
+def test_a_level_that_moves_a_band_by_less_than_1_db_is_not_told_of() -> None:
+    """A 0.5 s decay cut 75 ms in, over its background.
+
+    The 125 Hz and 250 Hz octaves show no decay to fit, and the level each ends
+    at, taken from every sample, would move its level by 0.2 dB, under the 1 dB
+    of ISO 3382-1:2009, Table A.1.
+    """
+    x, limits = cut_while_it_decays(0.5, 0.15, 1), SIX_OCTAVES["limits"]
+    response = auditorium._response(x, LOW_FS)
+    bank = auditorium._bands(LOW_FS, limits, 1)
+    for index in (0, 1):
+        integral = auditorium._open_integral(response, LOW_FS, bank, index)
+        taken = integral.unsettled * (integral.stop - integral.start) / LOW_FS
+        assert 0.0 < taken < 0.1 * integral.energy[0]
+    _, advisories = recorded(
+        room.sound_pressure_exposure_level, x, LOW_FS, limits=limits
+    )
+    assert not advisories
+
+
+def test_a_level_closed_along_a_line_does_not_rest_on_what_it_ends_at() -> None:
+    """A 1 s decay cut 0.4 s in, over its background, shows a line in every octave.
+
+    Each level is closed along that line, so none has an end to be told of as one
+    of a band with no decay to fit.
+    """
+    x, limits = cut_while_it_decays(1.0, 0.4, 1), SIX_OCTAVES["limits"]
+    response = auditorium._response(x, LOW_FS)
+    bank = auditorium._bands(LOW_FS, limits, 1)
+    assert _decay.ends_over_its_background(response.part, LOW_FS, response.onset)
+    for index in range(6):
+        analysis = auditorium._band_decay(response, LOW_FS, bank, index)
+        assert math.isfinite(analysis.integration.decay_constant)
+        integral = auditorium._open_integral(response, LOW_FS, bank, index)
+        assert not integral.unsettled
+    _, advisories = recorded(
+        room.sound_pressure_exposure_level, x, LOW_FS, limits=limits
+    )
+    assert not advisories
+
+
 def test_only_a_band_left_with_what_it_ends_at_can_be_moved_by_it() -> None:
     """The level a band ends at counts where its record does not show it is noise.
 
@@ -7223,6 +7285,22 @@ def test_a_decay_cut_over_its_background_says_what_level_its_bands_met() -> None
     assert not said(advisories, NOT_SHOWN), advisories
 
 
+def test_a_decay_that_digital_silence_follows_meets_no_level_to_doubt() -> None:
+    """The same record with zeros after it was recorded whole, to where it ends.
+
+    The 125 Hz octave decays 26 dB before that silence and C, D and Ts are those
+    of its samples, 14.16 dB of C80. It meets no level, so the advisory does not
+    say of one that it is not shown to be background noise.
+    """
+    x = np.concatenate([cut_while_it_decays(2.0, 0.25, 1), np.zeros(4000)])
+    result, (text,) = recorded(room.room_parameters, x, LOW_FS, **SIX_OCTAVES)
+    assert result.c80[0] == pytest.approx(14.16, abs=0.01)
+    assert text.startswith(
+        "The 125 Hz band decays 26 dB before the digital silence after the record"
+    )
+    assert NOT_SHOWN not in text
+
+
 def test_the_lowest_band_under_30_db_carries_what_is_said_of_its_level() -> None:
     """Said once, by the advisory of the lowest band, whichever advisory it is.
 
@@ -7271,13 +7349,51 @@ def test_a_band_on_a_line_of_its_own_among_separate_arrivals_is_told_apart() -> 
     assert ARRIVALS in text
 
 
+def test_a_band_with_its_noise_taken_off_and_no_line_is_not_said_to_have_one() -> None:
+    """Of separate arrivals only a band on a line is read up to where it ends.
+
+    A decay with a sound held after it, cut off, and 0.25 s of a background far
+    under both: the record is read as separate arrivals. The 250 Hz and 500 Hz
+    octaves have that background taken off and show no line, so C, D and Ts are
+    the record's own integrals in every band.
+    """
+    _, x, _ = sound_until_the_end("sus10", 0.8)
+    background = 1e-6 * np.random.default_rng(1).standard_normal(4000)
+    x = np.concatenate([x, background])
+    record = acoustics._record(
+        x, LOW_FS, SIX_OCTAVES["limits"], 1, "time_reversed", None
+    )
+    integration = record.analyse(1).integration
+    assert integration.seen
+    assert math.isnan(integration.decay_constant)
+    _, advisories = recorded(room.room_parameters, x, LOW_FS, **SIX_OCTAVES)
+    (text,) = (each for each in advisories if ARRIVALS in each)
+    assert text.endswith("; C, D and Ts are the record's own integrals.")
+
+
+def test_a_decay_time_alone_says_nothing_of_the_energies_it_does_not_give() -> None:
+    """``decay_time`` gives no C, D or Ts, and its advisory speaks of none.
+
+    Of the record of separate arrivals whose 125 Hz octave is on a line of its
+    own, it said that they were the record's own integrals.
+    """
+    x = cut_while_it_decays(4.0, 0.15, 0)
+    _, (text,) = recorded(
+        room.decay_time, x, LOW_FS, limits=SIX_OCTAVES["limits"], fraction=1
+    )
+    assert ARRIVALS in text
+    assert text.endswith("No decay time is read in any band, and no tail is added.")
+
+
 def test_the_broadband_response_of_separate_arrivals_is_named_as_what_it_is() -> None:
     """There is no lowest band in the broadband response."""
     x = cut_while_it_decays(4.0, 0.15, 0)
     record = acoustics._record(x, LOW_FS, None, 1, "time_reversed", None)
-    assert not record._lined_text([])
-    assert "lowest" not in record._lined_text([0])
-    assert "a line of its own" in record._lined_text([0])
+    own = "; C, D and Ts are the record's own integrals"
+    assert record._arrivals_energies([]) == own
+    said_of_it = record._arrivals_energies([0])
+    assert said_of_it.startswith(f"{own}, except that the broadband response shows a ")
+    assert "lowest" not in said_of_it
 
 
 # ---------------------------------------------------------------------------

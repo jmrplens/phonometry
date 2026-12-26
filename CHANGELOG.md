@@ -1552,12 +1552,14 @@ upgrading guide lists every one with its size.
   for a level it would move by more than 1 dB. A band on a decay line of its own
   in a record of separate arrivals is read up to where that line meets the level
   it ends at, and the warning, which said that its C, D and Ts were those of the
-  record, now names it. The bound given for a band of a record that holds nothing
+  record, now names it; that of `decay_time`, which gives none of the three, no
+  longer speaks of them. The bound given for a band of a record that holds nothing
   before its direct sound is no longer given for one whose noise was taken off.
   No value and no flag moves. Not said: a record in which every band decays
   30 dB or more, one that ends within 10 dB of what it holds before its direct
-  sound, and `stage_support`, whose late window counts a sound held between 0.1 s
-  and 1 s as support.
+  sound, one that digital silence follows, which is taken as recorded whole with
+  any sound held to its last sample, and `stage_support`, whose late window counts
+  a sound held between 0.1 s and 1 s as support.
 - **The lateral fraction says when noise moves it.**
   `early_lateral_energy_fraction` takes the noise of a band out of its two
   windows where it is known in both records, and now knows it as well in a band

@@ -948,7 +948,8 @@ def test_a_band_read_without_its_tail_is_told_beside_a_lower_one_that_keeps_it()
     decays 8 dB to its noise and is read without one, which its own advisory
     says with what the tail would move: C80 1.95 dB lower, Ts 251 ms higher. Its
     noise was taken off, so no other reading is given, and the text says the
-    difference is no bound.
+    difference is no bound. The record ends in the noise it holds before its
+    direct sound, so nothing doubts the level these decays meet.
     """
     rng, n = np.random.default_rng(5), 3 * FS
     decay = rng.standard_normal(n) * 10.0 ** (-3.0 * np.arange(n) / FS)
@@ -972,6 +973,7 @@ def test_a_band_read_without_its_tail_is_told_beside_a_lower_one_that_keeps_it()
     )
     assert texts[2].startswith("No decay could be told from the background noise in")
     assert len(texts) == 3
+    assert not any(NOT_SHOWN in text for text in texts), texts
     assert result.c80[3] == pytest.approx(2.8283, abs=1e-3)
 
 

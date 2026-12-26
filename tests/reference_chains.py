@@ -11,15 +11,21 @@ reproduces is evidence of the sheet and not of the library.
 
 The chains here:
 
-- **IRIS** and **the tables of OpenAIR**: :func:`forward_band`, a Butterworth
-  filter of six poles run forward over the whole response, which is cut
-  afterwards at the onset of the broadband response (:func:`onset`), with
-  nothing done about the background. Neither publishes its filter; both are
-  inferred from the values they give
-  (``tests/room/test_rir_stnicholas_oracle.py``,
-  ``tests/room/test_rir_openair_tables.py``).
+- **IRIS**: :func:`forward_band`, a Butterworth filter of six poles run forward
+  over the whole response, which is cut afterwards at the onset of the
+  broadband response (:func:`onset`), with nothing done about the background.
+  IRIS does not publish its filter; it is inferred from the values it gives
+  (``tests/room/test_rir_stnicholas_oracle.py``).
+- **The tables of OpenAIR** come from more than one chain. All of them filter
+  forward and cut afterwards; the poles are six in most, and eight or four in
+  the others. Some leave the background in the backward integral
+  (:func:`decay_curve_db`), and some take the mean power of the last tenth of
+  the band off first (:func:`decay_curve_less_background_db`). OpenAIR
+  publishes none of it, and all of it is inferred from the values
+  (``tests/room/test_rir_openair_tables.py``, which says which table is which).
 - **ITA-Toolbox**: :func:`start_of_response`, :func:`band_with_no_phase`,
-  :func:`background` and :func:`tail_energy`. The toolbox
+  :func:`background` and :func:`tail_energy`, which :func:`toolbox_band` puts
+  together and :func:`toolbox_decay_times` reads. The toolbox
   (``ita_roomacoustics.m``, ``ita_start_IR.m`` and
   ``ita_roomacoustics_reverberation_time_lundeby.m``; copyright of the
   Institute of Technical Acoustics of RWTH Aachen University, under the terms
@@ -32,6 +38,15 @@ The chains here:
 the response divided before it is filtered, as ISO 3382-1:2009, A.3.4 has it
 for the measures with an early and a late part. Between a chain and that, only
 the order changes.
+
+What the library says it reads is written here a second time too, from its
+description: twelve poles between edges of base ten, the window cut before the
+filter for the early decay time (:func:`own_curve`, :func:`own_early_line`),
+and one pass of the filter over the time-reversed response for the
+reverberation times (:func:`own_reverberation`). The point at which the band
+meets its background and what follows it are those of the toolbox, so a value
+that agrees with the library agrees in what it is defined to be, and not by
+sharing its code.
 """
 
 from __future__ import annotations
@@ -59,6 +74,16 @@ _TOOLBOX_POLES = 10
 _TOOLBOX_FILTER_SAMPLES = 2**15
 #: How many times the toolbox reads a background again at most.
 _TOOLBOX_ROUNDS = 31
+
+#: The band filter the library declares: its poles, and the samples kept of the
+#: impulse response of that filter here.
+OWN_POLES = 12
+_OWN_FILTER_SAMPLES = 2**15
+#: How long before the onset the library opens its windows, s.
+_OWN_GUARD_S = 0.001
+#: The zeros put ahead of a response that is filtered time-reversed, so that
+#: its ring before the direct sound is kept: this many over the bandwidth, s.
+_OWN_RING_TIMES_BANDWIDTH = 8.0
 
 
 def onset(ir: NDArray[np.float64]) -> int:
@@ -108,6 +133,18 @@ def decay_curve_db(band: NDArray[np.float64], tail: float = 0.0) -> NDArray[np.f
     curve = np.cumsum((band * band)[::-1])[::-1] + tail
     with np.errstate(divide="ignore"):
         return np.asarray(10.0 * np.log10(curve / curve[0]))
+
+
+def decay_curve_less_background_db(band: NDArray[np.float64]) -> NDArray[np.float64]:
+    """The backward integrated ``band`` less its background, in dB under its start.
+
+    The background is the mean of the last tenth of the squared band, taken
+    off every squared sample before the sum.
+    """
+    power = band * band
+    power = power - np.mean(power[-(power.size // 10) :])
+    curve = np.cumsum(power[::-1])[::-1]
+    return np.asarray(10.0 * np.log10(np.maximum(curve / curve[0], 1e-30)))
 
 
 @functools.lru_cache(maxsize=128)
@@ -293,3 +330,116 @@ def tail_energy(found: Background, fs: float) -> float:
     squared samples: the line goes on from the level of the background.
     """
     return found.power * found.decay_s / (6.0 * math.log(10.0)) * fs
+
+
+class ToolboxBand(NamedTuple):
+    """One band of a response as the toolbox reads it."""
+
+    #: The sample of the response it puts at t = 0.
+    start: int
+    #: The band from t = 0 on, and what its filter rings before it.
+    band: NDArray[np.float64]
+    rung: NDArray[np.float64]
+    #: The sample at which the band meets its background, from t = 0.
+    crossing: int
+    #: The energy of the line of the band from there on.
+    tail: float
+
+    def curve_db(self) -> NDArray[np.float64]:
+        """The decay curve, from 0 dB at t = 0 up to the crossing."""
+        return decay_curve_db(self.band[: self.crossing + 1], self.tail)
+
+    def dropped(self) -> float:
+        """The share of the energy of the band that is dropped before t = 0."""
+        before = float(np.sum(self.rung**2))
+        return before / (before + float(np.sum(self.band**2)))
+
+
+def toolbox_band(
+    ir: NDArray[np.float64], fs: float, centre: float, nominal: float
+) -> ToolboxBand:
+    """The one-third octave of ``ir`` around ``centre`` through the toolbox.
+
+    ``nominal`` is the centre as the band is named, which sets the blocks its
+    background is read in (:func:`background`).
+    """
+    start = start_of_response(ir)
+    shifted = np.concatenate([ir[start:], np.zeros(start)])
+    band, rung = band_with_no_phase(shifted, fs, centre)
+    # The toolbox keeps an even number of samples of the moved response.
+    band = band[: ir.size - start - start % 2]
+    found = background(band, fs, nominal)
+    crossing = round(found.crossing_s * fs)
+    return ToolboxBand(start, band, rung, crossing, tail_energy(found, fs))
+
+
+def toolbox_decay_times(found: ToolboxBand, fs: float) -> dict[str, float]:
+    """EDT, T20 and T30 of a band (:func:`toolbox_band`) as the toolbox reads them, s."""
+    curve = found.curve_db()
+    return {
+        "edt": line_time(curve, fs, 0.0, -10.0),
+        "t20": line_time(curve, fs, -5.0, -25.0),
+        "t30": line_time(curve, fs, -5.0, -35.0),
+    }
+
+
+# ---------------------------------------------------------------------------
+# What the library says it reads, written again
+# ---------------------------------------------------------------------------
+
+
+def own_window(ir: NDArray[np.float64], fs: float, stop: int) -> NDArray[np.float64]:
+    """``ir`` from 1 ms before its onset up to the sample ``stop``."""
+    return ir[onset(ir) - own_ahead(ir, fs) : stop]
+
+
+def own_ahead(ir: NDArray[np.float64], fs: float) -> int:
+    """How many samples :func:`own_window` holds before the onset."""
+    return min(round(_OWN_GUARD_S * fs), onset(ir))
+
+
+def own_filter(centre: float, fs: float) -> BandFilter:
+    """The one-third octave the library declares around ``centre``."""
+    return BandFilter(third_octave(centre), OWN_POLES, fs, _OWN_FILTER_SAMPLES)
+
+
+def own_curve(
+    ir: NDArray[np.float64], fs: float, centre: float, stop: int, tail: float
+) -> NDArray[np.float64]:
+    """The decay curve of ``ir`` up to ``stop``, windowed before it is filtered.
+
+    ``centre`` is of base ten, and ``tail`` is the energy that follows the
+    sample ``stop``. The first sample is 1 ms before the onset.
+    """
+    return own_filter(centre, fs).curve_db(own_window(ir, fs, stop), tail)
+
+
+def own_early_line(curve_db: NDArray[np.float64], fs: float, ahead: int) -> float:
+    """60 dB over the slope of the first 10 dB of a decay curve, s.
+
+    The curve is taken from 0 dB at its first sample. The line of least squares
+    runs from the sample ``ahead``, the onset, to the first one 10 dB down, that
+    one included.
+    """
+    level = curve_db - curve_db[0]
+    last = int(np.argmax(level <= -10.0))
+    slope = np.polyfit(np.arange(ahead, last + 1) / fs, level[ahead : last + 1], 1)[0]
+    return float(-60.0 / slope)
+
+
+def own_reverberation(
+    ir: NDArray[np.float64], fs: float, centre: float, stop: int, tail: float
+) -> tuple[float, float]:
+    """T20 and T30 of ``ir`` up to ``stop``, filtered time-reversed, in s.
+
+    The filter runs once over the response backwards in time, with zeros ahead
+    of its direct sound for what it rings there. That ring is part of the band:
+    cut off, the first decibels of the curve go with it, and the times move by
+    up to 11 of their just noticeable differences.
+    """
+    low, high = third_octave(centre)
+    ring = np.zeros(int(_OWN_RING_TIMES_BANDWIDTH / (high - low) * fs))
+    behind = np.concatenate([ring, ir[:stop]])[::-1]
+    band = forward_band(behind, fs, (low, high), OWN_POLES)[::-1]
+    curve = decay_curve_db(band, tail)
+    return line_time(curve, fs, -5.0, -25.0), line_time(curve, fs, -5.0, -35.0)

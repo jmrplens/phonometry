@@ -17,8 +17,8 @@
   "file": "README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 9010,
-  "sha256": "0d47cf825f6d8ff915226f37f4de328daec79b84f96a023785cd7d6b9afacd08"
+  "bytes": 9097,
+  "sha256": "2ec90b01e84305772f39195bb85beb748ab4bcb9cc886a465410cd3e2dcdf271"
  },
  {
   "file": "ace/LICENSE.md",
@@ -502,8 +502,8 @@
   "file": "bras/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 10533,
-  "sha256": "16042f29f1af3516934462539eb3d57142a685582a15dc9905d05a7007bf56f8"
+  "bytes": 12958,
+  "sha256": "1e40fac494bd0ea3edd561772bbe975af9762edbc0e524483df3d9c697ca4dee"
  },
  {
   "file": "bras/expected.json",
@@ -516,15 +516,15 @@
   "file": "bras/fetch.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 2335,
-  "sha256": "9be4d8310d6668fe261a697e767a5aca7abda34b40c2f0d055f2eb2fb23bfb7b"
+  "bytes": 2629,
+  "sha256": "8f2c7d6f07df471101e88393a923af137f53ff47ebb4a96afb869a49ebd78d22"
  },
  {
   "file": "bras/make_extract.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 7487,
-  "sha256": "26a1233d30f50db2da2bc9eb604a52543765de631554f7268b2af3cb51c7f737"
+  "bytes": 9880,
+  "sha256": "0ec6e22d8aee3e1661b73edfad9dd34aabee3fcd3ef6680c47083ebd0ef39e76"
  },
  {
   "file": "c4dm-isophonics/README.md",
@@ -620,8 +620,8 @@
   "file": "detmold/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 9540,
-  "sha256": "fbced4394e89d97dcd1272b1c617c8248df11aad1c489f342e8fcd0fc2aecb6f"
+  "bytes": 9688,
+  "sha256": "e4c12718840a272e6a4a917e3366fca94f4d6b79827ae39915fe108c6cd54bce"
  },
  {
   "file": "detmold/S2R10_dummyhead.wav",
@@ -657,8 +657,8 @@
   "file": "detmold/expected.json",
   "kind": "transcribed",
   "licence": "CC-BY-4.0",
-  "bytes": 9056,
-  "sha256": "d321a59ee5deec27e46c5b5fa161db683f6ca6ddce1f083c935b06e57153d83b"
+  "bytes": 11298,
+  "sha256": "b09e32955d7b25602f0a9a239a15b97d1ad51be5e052d2111460d5b51158369c"
  },
  {
   "file": "detmold/fetch.py",
@@ -671,8 +671,8 @@
   "file": "detmold/make_extract.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 8874,
-  "sha256": "1ff7d368280f2c8f6c46d99c7fc2a403503394cfd52d4ae01a9c47f0b51b89e3"
+  "bytes": 8890,
+  "sha256": "65210a604bc4aae4d76dd691241638a3567e649d7e2ac11d19c0251e0e97fd67"
  },
  {
   "file": "ely-lady-chapel/README.md",
@@ -713,15 +713,15 @@
   "file": "openair-local/README.md",
   "kind": "readme",
   "licence": "MIT",
-  "bytes": 28332,
-  "sha256": "b8d9733d340eb21e8120470317fdd802f70871dcf2b03cddf31bf83386a2ac47"
+  "bytes": 41877,
+  "sha256": "389dadb085181ff35d953cba1be16025e1168724a03f19afd0fc3cbdb0befdb3"
  },
  {
   "file": "openair-local/fetch.py",
   "kind": "script",
   "licence": "MIT",
-  "bytes": 26248,
-  "sha256": "08ee05a41bead3c6581ae67424ae085cf326bf745d96558feaed9c62049f2591"
+  "bytes": 39574,
+  "sha256": "1df92d242502c2e73d7ef1814d4985a8296f456e0ee3cdb08697a12abed2e015"
  },
  {
   "file": "openair/LICENSE.md",

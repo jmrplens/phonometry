@@ -1,5 +1,5 @@
 #  Copyright (c) 2026. Jose Manuel Requena Plens
-"""T20, T30, C80 and Ts of a concert-hall stage response against its authors'.
+"""T20, T30, EDT, C80 and Ts of a concert-hall stage response against its authors'.
 
 Source: S. V. Amengual Garí, B. Sahin, D. Eddy and M. Kob, "Open Database of
 Spatial Room Impulse Responses at Detmold University of Music", Zenodo, 2020,
@@ -13,16 +13,19 @@ sheet named for the original condition (no artificial reverberation) at
 receiver R1, ``KHoriginalR1``, one value per third octave, which this suite
 takes to be this response's (the deposit does not name the file; its
 measurement software is "Matlab + ITA Toolbox", ``KH_Measurement_Info.txt``);
-``expected.json`` transcribes its columns T20, T30, C80 and TS, each value with
-its cell. The fit supports the link: T30 within one JND in 16 bands of 18.
+``expected.json`` transcribes its columns EDT, T20, T30, C80 and TS, each value
+with its cell. The fit supports the link: T30 within one JND in 16 bands of 18.
 
 The deposit does not say how the six capsules were combined into one value,
 nor how much of the record was read. Both are this module's choices, stated
 here: the arithmetic mean of the six capsules' values, and the first 4 s of
 the record. The last second carries the harmonic images of the sweep: the
 level of each capsule rises from 84 to 96 dB under its maximum at 4 s (the
-back capsule 84 dB) to about 60 dB under it in the last quarter second. 3 s gives the same
-agreement as 4 s, and 5 s reaches the images. Measured, first 4 s, against
+back capsule 84 dB) to about 60 dB under it in the last quarter second. The length
+stays a choice of this module and not something the sheet tells: read by the
+chain below, the EDT, C80 and TS of the sheet, and nearly all its T20 and T30, fit
+any length from 2 s to 4.8 s alike, and the whole 5.46 s reaches the images and
+breaks them. Measured, first 4 s, against
 5 % in third octaves (ISO 3382-2:2008, 4.3.4):
 
 - T30 within one JND in 16 bands of 18, at 100 Hz (1.35 JND) and 315 Hz
@@ -31,10 +34,9 @@ agreement as 4 s, and 5 s reaches the images. Measured, first 4 s, against
   200 Hz (2.36) and 250 Hz (1.71) beyond it, all under the workbook.
 
 Those cells are held at three JNDs and asserted to lie beyond one, so the
-list cannot go stale. EDT is not compared: the deposit does not say how its
-line was fitted.
+list cannot go stale.
 
-The C80 and the TS of the sheet are reproduced and then compared. The
+The sheet is reproduced and then accounted for. The
 ITA-Toolbox (``ita_roomacoustics.m`` and ``ita_start_IR.m``; copyright of the
 Institute of Technical Acoustics of RWTH Aachen University, under the terms of
 its ``license.txt``, https://git.rwth-aachen.de/ita/toolbox) moves the start of
@@ -53,6 +55,40 @@ one JND (``test_the_library_reads_the_chain_with_that_energy_kept``). The sheet
 itself is therefore not asked of the library's C80 and Ts. The three halls of
 the deposit are read the same way where it is at hand
 (``test_the_three_halls_read_the_same_way``).
+
+The same chain gives the decay times of the sheet, from the lines of 0 to
+-10 dB, -5 to -25 dB and -5 to -35 dB of its curve
+(``test_the_decay_times_of_the_sheet_are_those_of_the_chain``): in the three
+halls and the 18 bands EDT and T20 within 0.04 JND, and T30 within 0.05 but in
+three cells of 0.07 to 0.25 JND. Outside the 18 bands four more cells of the
+sheet are not given, at any length of the record from 2 s to 4.8 s: T30 at
+63 Hz of the Konzerthaus (3.3 JND at 4 s) and at 80 Hz of the Brahmssaal (0.6),
+and T20 at 63 Hz and 80 Hz of the Konzerthaus (0.14 and 0.09); T30 and T20 at
+50 Hz of the Brahmssaal come and go with 0.1 s of record. Their cause is not
+known.
+
+What sets the T20 and T30 of the sheet apart from the library's is that chain
+too. With the energy it drops kept at the top of its curve, the library's mean
+is within one JND of it in 51 of the 54 T20 of the three halls and 53 of the 54
+T30, against 45 and 50 for the sheet. The three T20 left, and the ones left from
+63 Hz up in the bands below, are the phase of the filter: half of its ring falls
+after each sound, where the library filters time-reversed. The library's own
+definition, written again in ``reference_chains``, reads its value there
+(``test_the_library_reads_its_own_definition``).
+
+The EDT of the sheet is not asked of the library
+(``test_the_early_decay_time_of_the_sheet_is_the_order_of_the_chain``). A
+microphone on the stage, 62 cm from the source, hears a direct sound that falls
+10 dB at once, and what the chain reads there is the ring of its own filter: a
+lone impulse through it reads 2.93 over the width of the band, 0.128 s at
+100 Hz, where the sheet has 0.184 s. The library reads 0.037 s in the front
+capsule and does not flag it valid, because a band filter cannot follow such a
+fall. The same chain with its windows cut before the filter lies up to 18 JND of
+EDT from the sheet. ISO 3382-1:2009 does not settle the order for EDT: A.2.2 asks
+for the regression line of the first 10 dB and names none, A.3.4 calls windowing
+before filtering the best approach for the measures with a short early part and
+allows filtering first with a correction of the window, and A.3.5 takes the start
+from the broadband response.
 
 On the whole record a band's line ends where its decay meets the background,
 and the images of the sweep that rise over it after that point are not read
@@ -104,8 +140,16 @@ _EXPECTED = json.loads(
 _WINDOW_S = 4.0
 
 #: The workbook's column of each quantity, and those the library is held to.
-_COLUMNS = {"t20": "T20 (s)", "t30": "T30 (s)", "c80": "C80 (dB)", "ts": "TS (s)"}
+_COLUMNS = {
+    "edt": "EDT (s)",
+    "t20": "T20 (s)",
+    "t30": "T30 (s)",
+    "c80": "C80 (dB)",
+    "ts": "TS (s)",
+}
 _DECAY_TIMES = ("t20", "t30")
+#: What is read of the library: those quantities and the flags of three.
+_READ = (*_COLUMNS, "edt_valid", "t20_valid", "t30_valid")
 
 #: The cells beyond one JND (module docstring), and the outer bound.
 _BEYOND_ONE_JND = {"t20": (100, 125, 200, 250), "t30": (100, 315)}
@@ -125,13 +169,13 @@ def _record() -> tuple[np.ndarray, float]:
 def _measured(
     window_s: float | None,
 ) -> tuple[dict[str, np.ndarray], tuple[tuple[str, ...], ...]]:
-    """T20, T30, C80 and Ts of each capsule over ``window_s``, and its advisories.
+    """What :data:`_READ` names, of each capsule over ``window_s``, and its advisories.
 
     The values come capsules by rows, the advisories one tuple per capsule.
     """
     samples, fs = _record()
     end = samples.shape[1] if window_s is None else int(window_s * fs)
-    found: dict[str, list[np.ndarray]] = {name: [] for name in _COLUMNS}
+    found: dict[str, list[np.ndarray]] = {name: [] for name in _READ}
     advisories = []
     for capsule in samples:
         result, keys = rir_records.room_measured(capsule[:end], fs)
@@ -526,3 +570,244 @@ def test_the_three_halls_read_the_same_way(hall: str) -> None:
     np.testing.assert_allclose(ts, kept_ts, rtol=0.0, atol=0.010)
     stated_ts = np.array([cells[f"K{row}"] for row in range(7, 25)], dtype=float)
     _assert_the_raw_centre_times(hall, ts, stated_ts)
+
+
+# ---------------------------------------------------------------------------
+# The decay times of the sheet, accounted for (module docstring)
+# ---------------------------------------------------------------------------
+
+#: The columns of ``StageParameters.xlsx`` that hold them.
+_TIME_COLUMNS = {"edt": "B", "t20": "C", "t30": "D"}
+#: How close the chain gives a decay time of the sheet, JNDs, and the T30 it
+#: does not give so close, by hall and band: how far they are held.
+_CHAIN_JNDS = 0.05
+_T30_NOT_GIVEN: dict[str, dict[int, float]] = {
+    "Konzerthaus": {100: 0.30, 125: 0.15},
+    "Sommertheater": {100: 0.10},
+}
+#: The most the EDT of the chain with its windows cut first lies from the sheet
+#: in the 18 bands, JNDs, and how many of them, from 100 Hz up, the library's
+#: EDT of the front capsule is not flagged valid in.
+_EDT_CUT_FIRST = {
+    "Konzerthaus": (18.1, 8),
+    "Sommertheater": (16.2, 11),
+    "Brahmssaal": (7.2, 3),
+}
+#: In how many of the 18 bands the library's mean T20 and T30 lie within one JND
+#: of the chain with the energy it drops kept, and of the sheet.
+_TIMES_WITHIN_ONE_JND = {
+    "Konzerthaus": {"t20": (17, 14), "t30": (18, 16)},
+    "Sommertheater": {"t20": (16, 15), "t30": (17, 16)},
+    "Brahmssaal": {"t20": (18, 16), "t30": (18, 18)},
+}
+
+
+@functools.cache
+def _capsules(hall: str) -> tuple[np.ndarray, float]:
+    """The first 4 s of the six capsules of ``hall``: the committed record or not."""
+    if hall == "Konzerthaus":
+        samples, fs = _record()
+    else:
+        samples, fs = rir_records.read_local(oracle_data.RIR_DETMOLD, _HALLS[hall][1])
+    return np.ascontiguousarray(samples[:, : int(_WINDOW_S * fs)]), fs
+
+
+def _sheet(hall: str, quantity: str) -> np.ndarray:
+    """A decay time of the sheet of ``hall`` in the 18 bands."""
+    if hall == "Konzerthaus":
+        return _published(quantity)
+    _capsules(hall)
+    deposit = oracle_data.resolve(oracle_data.RIR_DETMOLD).path
+    assert deposit is not None
+    cells = oracle_data.rirdata().xlsx_sheet(
+        deposit / "SetA_SingleSources/Documentation/StageParameters.xlsx",
+        _HALLS[hall][0],
+    )
+    column = _TIME_COLUMNS[quantity]
+    return np.array([cells[f"{column}{row}"] for row in range(7, 25)], dtype=float)
+
+
+@functools.cache
+def _library(hall: str) -> dict[str, np.ndarray]:
+    """What :data:`_READ` names in each capsule of ``hall``, capsules by rows."""
+    if hall == "Konzerthaus":
+        return _per_capsule(_WINDOW_S)
+    samples, fs = _capsules(hall)
+    read = [rir_records.room_measured(capsule, fs)[0] for capsule in samples]
+    return {
+        name: np.array([np.asarray(getattr(r, name), dtype=float) for r in read])
+        for name in _READ
+    }
+
+
+def _band_again(capsule: np.ndarray, fs: float, step: int) -> dict[str, float]:
+    """One band of one capsule by the chain, and by what the library defines.
+
+    ``step`` counts the one-third octaves from 1 kHz. ``edt``, ``t20`` and
+    ``t30`` as the toolbox reads them, ``edt first`` with its windows cut before
+    its filter, and ``t20 kept`` and ``t30 kept`` with the energy it drops before
+    t = 0 kept in the start of the curve; then ``own edt``, ``own c80``,
+    ``own t20`` and ``own t30``, the library's definitions, up to the same
+    crossing and with the same tail.
+    """
+    centre, own = 1000.0 * 2.0 ** (step / 3.0), 1000.0 * 10.0 ** (step / 10.0)
+    nominal = rir_records.BANDS[step + 10]
+    found = reference_chains.toolbox_band(capsule, fs, centre, nominal)
+    values = reference_chains.toolbox_decay_times(found, fs)
+    start, stop = found.start, found.start + found.crossing
+    ahead = min(round(0.001 * fs), start)
+    first = reference_chains.toolbox_filter(centre, fs).curve_db(
+        capsule[start - ahead : stop], found.tail
+    )[ahead:]
+    values["edt first"] = reference_chains.line_time(first - first[0], fs, 0.0, -10.0)
+    held = np.sum(found.band[: found.crossing + 1] ** 2) + found.tail
+    lower = 10.0 * math.log10(held / (held + np.sum(found.rung**2)))
+    curve = found.curve_db() + lower
+    values["t20 kept"] = reference_chains.line_time(curve, fs, -5.0, -25.0)
+    values["t30 kept"] = reference_chains.line_time(curve, fs, -5.0, -35.0)
+    ahead = reference_chains.own_ahead(capsule, fs)
+    values["own edt"] = reference_chains.own_early_line(
+        reference_chains.own_curve(capsule, fs, own, stop, found.tail), fs, ahead
+    )
+    heard = reference_chains.own_window(capsule, fs, stop)
+    band_filter = reference_chains.own_filter(own, fs)
+    cut = ahead + round(0.08 * fs)
+    late = band_filter.energy(heard[cut:]) + found.tail
+    values["own c80"] = 10.0 * math.log10(band_filter.energy(heard[:cut]) / late)
+    values["own t20"], values["own t30"] = reference_chains.own_reverberation(
+        capsule, fs, own, stop, found.tail
+    )
+    return values
+
+
+@functools.cache
+def _again(hall: str) -> dict[str, np.ndarray]:
+    """What :func:`_band_again` reads of ``hall``, capsules by rows."""
+    samples, fs = _capsules(hall)
+    rows = [
+        [_band_again(capsule, fs, step) for step in range(-10, 8)]
+        for capsule in samples
+    ]
+    return {
+        name: np.array([[cell[name] for cell in row] for row in rows])
+        for name in rows[0][0]
+    }
+
+
+@pytest.mark.parametrize("quantity", list(_TIME_COLUMNS))
+@pytest.mark.parametrize("hall", list(_HALLS))
+def test_the_decay_times_of_the_sheet_are_those_of_the_chain(
+    hall: str, quantity: str
+) -> None:
+    """EDT, T20 and T30 of the three sheets from the chain, mean of six capsules.
+
+    Nothing of the library is in it. Within 0.05 JND in the 18 bands; measured,
+    0.016, 0.036 and 0.005 JND at most in EDT, by hall, 0.039, 0.005 and 0.011
+    in T20, and 0.045 in the T30 of the Brahmssaal. The chain gives three T30
+    less closely, whatever the length of record from 2 s to 4.8 s
+    (:data:`_T30_NOT_GIVEN`): 100 Hz and 125 Hz of the Konzerthaus, 0.250 and
+    0.123 JND at 4 s, and 100 Hz of the Sommertheater, 0.069. Their cause is not
+    known.
+    """
+    mean = np.mean(_again(hall)[quantity], axis=0)
+    deviation = rir_records.jnds(quantity, mean, _sheet(hall, quantity))
+    declared = _T30_NOT_GIVEN.get(hall, {}) if quantity == "t30" else {}
+    for band, jnd in zip(rir_records.BANDS, deviation, strict=True):
+        if band in declared:
+            assert _CHAIN_JNDS < abs(jnd) <= declared[band], (band, jnd)
+        else:
+            assert abs(jnd) <= _CHAIN_JNDS, (band, jnd)
+
+
+@pytest.mark.parametrize("hall", list(_HALLS))
+def test_the_early_decay_time_of_the_sheet_is_the_order_of_the_chain(
+    hall: str,
+) -> None:
+    """The EDT of the sheet needs the filter before the window (module docstring).
+
+    The chain with its windows cut first, and nothing else changed, lies up to
+    18.1 JND from the sheet in the Konzerthaus, 16.2 in the Sommertheater and 7.2
+    in the Brahmssaal. The library reads its own definition, twelve poles after
+    the window: every EDT it gives is within 0.1 JND of the one written again;
+    measured, 0.011 JND at most. In the front capsule it flags none valid from
+    100 Hz up to 500 Hz, 1 kHz and 160 Hz, by hall: the direct sound falls 10 dB
+    faster there than the filter can follow.
+    """
+    again, library = _again(hall), _library(hall)
+    first = np.mean(again["edt first"], axis=0)
+    off = np.abs(rir_records.jnds("edt", first, _sheet(hall, "edt")))
+    most, unflagged = _EDT_CUT_FIRST[hall]
+    assert float(np.max(off)) == pytest.approx(most, abs=0.1)
+    front = library["edt_valid"][0] > 0.5
+    assert front.tolist() == [False] * unflagged + [True] * (18 - unflagged)
+    given = np.isfinite(library["edt"])
+    assert np.count_nonzero(~given) == len(_READ_FROM_THE_CUTS.get(hall, {}))
+    own = rir_records.jnds("edt", library["edt"], again["own edt"])[given]
+    np.testing.assert_allclose(own, 0.0, atol=0.1)
+
+
+@pytest.mark.parametrize("nominal", [100, 125, 160])
+def test_a_lone_impulse_sets_the_least_edt_of_the_chain(nominal: int) -> None:
+    """2.93 over the width of the band: 0.128 s at 100 Hz.
+
+    What the toolbox reads of a sound with no decay at all is the ring of its
+    filter. The sheet has 0.184 s at 100 Hz (``KHoriginalR1!B7``), where the
+    library reads 0.037 s in the front capsule and does not flag it valid.
+    """
+    fs = 48000.0
+    centre = _CENTRES[rir_records.BANDS.index(nominal)]
+    impulse = np.zeros(int(_WINDOW_S * fs))
+    impulse[2000] = 1.0
+    start = reference_chains.start_of_response(impulse)
+    shifted = np.concatenate([impulse[start:], np.zeros(start)])
+    band, _ = reference_chains.band_with_no_phase(shifted, fs, centre)
+    curve = reference_chains.decay_curve_db(band[: int(2.0 * fs)])
+    edt = reference_chains.line_time(curve, fs, 0.0, -10.0)
+    low, high = reference_chains.toolbox_filter(centre, fs).edges
+    assert (high - low) * edt == pytest.approx(2.93, abs=0.01)
+    if nominal == 100:
+        assert edt == pytest.approx(0.1275, abs=5e-4)
+        assert _published("edt")[0] == pytest.approx(0.1845, abs=5e-4)
+        library = _per_capsule(_WINDOW_S)
+        assert library["edt"][0, 0] == pytest.approx(0.0371, abs=5e-4)
+        assert library["edt_valid"][0, 0] < 0.5
+
+
+@pytest.mark.parametrize("hall", list(_HALLS))
+def test_the_library_reads_its_own_definition(hall: str) -> None:
+    """C80, T20 and T30 of each capsule against the same definition written again.
+
+    Twelve poles between edges of base ten: over the two windows of C80, cut
+    first, and once over the time-reversed response for T20 and T30, up to the
+    toolbox's crossing and with its tail. C80 within 0.05 dB, and every T20 and
+    T30 flagged valid within 0.3 JND; measured, 0.001 dB, 0.07 JND and 0.25 JND
+    at most in the 324 cells of the three halls.
+    """
+    again, library = _again(hall), _library(hall)
+    np.testing.assert_allclose(library["c80"], again["own c80"], rtol=0.0, atol=0.05)
+    for name in _DECAY_TIMES:
+        flagged = library[f"{name}_valid"] > 0.5
+        assert np.all(flagged)
+        off = rir_records.jnds(name, library[name], again[f"own {name}"])
+        np.testing.assert_allclose(off, 0.0, atol=0.3)
+
+
+@pytest.mark.parametrize("quantity", _DECAY_TIMES)
+@pytest.mark.parametrize("hall", list(_HALLS))
+def test_the_energy_before_the_start_moves_the_decay_times_of_the_sheet(
+    hall: str, quantity: str
+) -> None:
+    """The library's mean against the chain with that energy kept, and the sheet.
+
+    Kept in the 0 dB of the curve, it brings one to three more bands within one
+    JND in T20, and up to two in T30 (:data:`_TIMES_WITHIN_ONE_JND`). In the 432
+    capsule cells of the three halls from 50 Hz to 10 kHz the chain drops 0.17 %
+    to 45.7 % of the energy of the band.
+    """
+    mean = np.mean(_library(hall)[quantity], axis=0)
+    kept = np.mean(_again(hall)[f"{quantity} kept"], axis=0)
+    within = tuple(
+        int(np.count_nonzero(np.abs(rir_records.jnds(quantity, mean, other)) <= 1.0))
+        for other in (kept, _sheet(hall, quantity))
+    )
+    assert within == _TIMES_WITHIN_ONE_JND[hall][quantity]

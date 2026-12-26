@@ -3,11 +3,11 @@
 
 BBC Maida Vale (licence in doubt), the C4DM Great Hall and Octagon (CC BY-NC-SA
 4.0), 3D-MARCo (CC BY-NC 3.0), the Ely Lady Chapel (CC BY-NC-SA 4.0 in the
-deposit's own licence file), sixteen OpenAIR spaces (three with no
-redistributable licence, two whose files are too large to commit, two read
-beside those, three beside OpenAIR's own tables for them and six for the
-flags of their decay times), and the MIT IR Survey (no licence): each folder of ``tests/data/rir`` says where to get
-them and pins every file read here by its SHA-256. None of their authors
+deposit's own licence file), forty-two OpenAIR spaces (most of them beside
+OpenAIR's own table for the space, the others for the flags of their decay
+times or beside a committed response), and the MIT IR Survey (no licence): each
+folder of ``tests/data/rir`` says where to get them and pins every file read
+here by its SHA-256. None of their authors
 printed values and named the response they belong to, so the checks are the
 library's own consistency on real rooms: the advisories each response raises
 (measured on main, so a change is seen), D50 within [0, 1],
@@ -169,7 +169,7 @@ RESPONSES: dict[str, tuple[oracle_data.LocalDataset, tuple[str, ...]]] = {
     "Audio/h093_Restaurant_2txts.wav": (oracle_data.RIR_MIT, ()),
     "Audio/h139_OutsideStreetsOfBoston_1txts.wav": (oracle_data.RIR_MIT, (_NO_DECAY,)),
     "Audio/h267_MITCampus_Atrium_1txts.wav": (oracle_data.RIR_MIT, (_NO_DECAY,)),
-    # The other files OpenAIR's folder pins are its tables of four spaces
+    # The other files OpenAIR's folder pins are its tables, one for each space
     # (tests/room/test_rir_openair_tables.py).
     **{
         path: (oracle_data.RIR_OPENAIR_LOCAL, ())
@@ -309,6 +309,46 @@ for _name in ("s4r1_spist_bform", "s4r2_spist_bform"):
         (_NO_DECAY, _TAIL),
     )
 
+# Responses read beside OpenAIR's table for their space
+# (tests/room/test_rir_openair_tables.py).
+_KOLI = (
+    "extracted/koli-national-park-{0}/koli-national-park-{0}/"
+    "koli-national-park-{0}/b-format/koli_{1}_site1_4way_bformat.wav"
+)
+_SUMMER, _WINTER = _KOLI.format("summer", "summer"), _KOLI.format("winter", "snow")
+_FOREST = (
+    "extracted/wheldrake-wood/Forest-in-WheldrakeWood/"
+    "Forest-in-WheldrakeWood/IR_M30/{}_M30.wav"
+)
+_MARBLE_HALL = (
+    "extracted/elveden-hall-suffolk-england/elveden-hall-suffolk-england/"
+    "elveden-hall-suffolk-england/stereo/1a_marble_hall.wav"
+)
+_SLINKY = "extracted/slinky-ir/slinky-ir/slinky-ir/mono/slinky_ir.wav"
+_MEMBRANE = (
+    "extracted/virtual-membranes/virtual-membranes/virtual-membranes/mono/"
+    "circularoutput.wav"
+)
+_DIGITAL_SILENCE = (
+    "RoomAcousticsWarning: The # Hz band decays # dB before the digital silence "
+    "after the record"
+)
+for _path, _advisories in (
+    (_MARBLE_HALL, (_AGAIN,)),
+    (_SUMMER, (_SHORT,)),
+    (_WINTER, (_SHORT,)),
+    (_SLINKY, (_BAND_AGAIN, _BAND_AGAIN.replace("# Hz", "#k Hz"))),
+    (
+        _CHURCH.format("r17_1st"),
+        (_ENDS_IN_IT.replace("# Hz", "#k Hz"), _EDITED, _AGAIN),
+    ),
+    (_MEMBRANE, (_DIGITAL_SILENCE,)),
+):
+    RESPONSES[_path] = (oracle_data.RIR_OPENAIR_LOCAL, _advisories)
+
+#: The bands of a simulated membrane that hold too little beside the rest of it.
+_MEMBRANE_CUTS = (100, 125, 160, 200, 250, 315, 400, 630)
+
 #: The one-third octaves whose reading rests on the cuts of its window more than
 #: on the response (``edt_cut_share`` and the rest over 0.5), by response and
 #: reading, with the advisory of the lowest: the early decay of a survey record
@@ -347,6 +387,10 @@ READ_FROM_THE_CUTS: dict[str, tuple[str, dict[str, tuple[int, ...]]]] = {
         {"c80": (100,), "ts": (100,)},
     ),
     _COOKE.format("fsfr"): (_CUTS.format("#", "EDT"), {"edt": (100,)}),
+    _MEMBRANE: (
+        _CUTS.format("#", "C#"),
+        dict.fromkeys(("c50", "d50", "c80", "ts"), _MEMBRANE_CUTS),
+    ),
 }
 for _path, (_advisory, _) in READ_FROM_THE_CUTS.items():
     _dataset, _others = RESPONSES[_path]
@@ -398,11 +442,7 @@ TWO_SLOPES: dict[tuple[str, int], float] = {
         )
     },
     **{
-        (
-            "extracted/wheldrake-wood/Forest-in-WheldrakeWood/"
-            "Forest-in-WheldrakeWood/IR_M30/S2R1_M30.wav",
-            band,
-        ): ratio
+        (_FOREST.format("S2R1"), band): ratio
         for band, ratio in (
             (100, 2.12),
             (160, 1.52),
@@ -413,6 +453,58 @@ TWO_SLOPES: dict[tuple[str, int], float] = {
             (630, 2.12),
         )
     },
+    # Two places outdoors, the park of Koli in summer and in winter, and another
+    # position of the forest.
+    **{
+        (_SUMMER, band): ratio
+        for band, ratio in (
+            (200, 1.56),
+            (500, 10.51),
+            (630, 6.41),
+            (800, 3.35),
+            (1000, 3.17),
+            (1250, 3.02),
+            (1600, 2.42),
+            (2000, 1.75),
+            (2500, 1.63),
+        )
+    },
+    **{
+        (_WINTER, band): ratio
+        for band, ratio in (
+            (400, 6.06),
+            (800, 5.97),
+            (1000, 2.89),
+            (1250, 2.68),
+            (1600, 2.25),
+            (2000, 1.9),
+            (2500, 1.54),
+            (3150, 1.53),
+        )
+    },
+    **{
+        (_FOREST.format("S1R2"), band): ratio
+        for band, ratio in (
+            (125, 1.69),
+            (200, 1.97),
+            (250, 2.62),
+            (315, 1.82),
+            (400, 3.52),
+            (500, 2.99),
+            (630, 2.36),
+            (2000, 1.53),
+            (2500, 1.63),
+            (3150, 1.51),
+        )
+    },
+    # A hall read through a stereo pair, a coiled spring and a gorge.
+    (_MARBLE_HALL, 125): 2.59,
+    (_SLINKY, 3150): 1.76,
+    (
+        "extracted/trollers-gill/trollers-gill/trollers-gill/b-format/"
+        "dales_site2_4way_bformat.wav",
+        100,
+    ): 1.63,
 }
 
 

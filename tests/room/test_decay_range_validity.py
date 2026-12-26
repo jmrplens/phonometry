@@ -467,9 +467,12 @@ def test_the_bound_of_a_short_record_holds_in_one_third_octaves() -> None:
     T = 1 s, noise 35 dB down, eight seeds. Where the short record does not
     show the band its noise and the long one does, the range of the short one
     is over that of the long one by no more than the mean of so short a last
-    tenth scatters: 2.2 dB under it in the median and 2.8 dB over it at worst,
-    on both curves. The tail of the line, continued to the end of the record,
-    said up to 18.9 dB more on the early curve.
+    tenth scatters: 2.2 dB under it in the median and 2.8 dB over it at worst in
+    these eight draws, on both curves. Twenty other draws of the same decay read
+    4.6 dB over it at worst here and 9.1 dB with 0.30 s in place of 0.15 s
+    (``test_the_bound_of_a_record_that_ends_past_its_noise_is_an_estimate``
+    holds such a case). The tail of the line, continued to the end of the
+    record, said up to 18.9 dB more on the early curve.
     """
     over: dict[str, list[float]] = {"edt": [], "t20": []}
     window = {"limits": (100.0, 1000.0), "fraction": 3, "onset_time_s": 0.1}
@@ -488,6 +491,105 @@ def test_the_bound_of_a_short_record_holds_in_one_third_octaves() -> None:
         assert len(values) >= 20
         assert float(np.median(values)) < 0.0
         assert max(values) < 3.5
+
+
+@pytest.mark.parametrize("past_s", [0.15, 0.30])
+def test_the_bound_of_a_record_that_ends_past_its_noise_is_an_estimate(
+    past_s: float,
+) -> None:
+    """A declared limit: past the meeting the range given can stand over the true one.
+
+    T = 0.5 s, noise 45 dB down, twenty draws, one-third octaves from 100 Hz to
+    1 kHz, the record ended 0.15 s and 0.30 s past where the decay meets the
+    noise, 18 dB and 36 dB of that decay. The mean of the last tenth is then an
+    estimate of the noise from few values, and a band is still read as a bound
+    only where it came out low. 0.15 s past, 67 bands are, 2.1 dB under the 3 s
+    record in the median, four of them over it by more than 3 dB and one by
+    8.6 dB; 0.30 s past, 12 are, 2.8 dB over it in the median, five by more than
+    3 dB and one by 10.7 dB. The T20 flagged in those bands, 18 and 6, are within
+    4.7 % of those of the decay without noise, with a non-linearity of 127
+    permille at most. Whoever makes the bound safe changes this test and the
+    texts that state it: the docstring of ``RoomAcousticsResult``, the room
+    acoustics guide and the changelog.
+    """
+    window = {"limits": (100.0, 1000.0), "fraction": 3, "onset_time_s": 0.1}
+    end = round((0.1 + 45.0 / 60.0 * 0.5 + past_s) * FS)
+    over: list[float] = []
+    errors: list[float] = []
+    for draw in range(20):
+        clean = _decaying_noise(0.5, 3.0, 31 * draw + 5)
+        noise = np.random.default_rng(500 + draw).standard_normal(clean.size)
+        x = clean + 10.0 ** (-45.0 / 20.0) * noise
+        short, longer, quiet = (_quiet(y, **window) for y in (x[:end], x, clean))
+        assert short.decay_range_is_lower_bound is not None
+        assert longer.decay_range_is_lower_bound is not None
+        bounded = (
+            short.decay_range_is_lower_bound
+            & ~longer.decay_range_is_lower_bound
+            & np.isfinite(_range(short, "t20"))
+        )
+        over.extend((_range(short, "t20") - _range(longer, "t20"))[bounded])
+        valid = bounded & short.t20_valid
+        errors.extend(100.0 * np.abs(short.t20 / quiet.t20 - 1.0)[valid])
+    assert len(errors) >= 4
+    assert max(errors) < 6.0
+    if past_s < 0.2:
+        assert len(over) >= 40
+        assert float(np.median(over)) < 0.0
+        assert max(over) > 5.0
+    else:
+        assert 4 <= len(over) < 40
+        assert float(np.median(over)) > 0.0
+        assert max(over) > 8.0
+
+
+@pytest.mark.parametrize(
+    ("limits", "fraction", "resolved_at_least", "off", "worst"),
+    [
+        ((990.0, 1010.0), 1, 30, (0, 0), 4.0),
+        ((240.0, 260.0), 1, 30, (0, 0), 5.0),
+        ((99.0, 101.0), 3, 20, (3, 12), 20.0),
+    ],
+)
+def test_an_early_decay_time_short_of_range_alone_is_right_in_a_wide_band(
+    limits: tuple[float, float],
+    fraction: int,
+    resolved_at_least: int,
+    off: tuple[int, int],
+    worst: float,
+) -> None:
+    """Thirty draws 3 dB under the 35 dB of 5.3.2, against the same without noise.
+
+    None is flagged. The 35 dB are the level of the standard for the curve the
+    EDT is read from, and not where the EDT turns wrong: short of that range
+    alone it is right in a wide band and one draw in four off in a narrow one.
+    In the 1 kHz and 250 Hz octaves, whose product of bandwidth and EDT is 587 to
+    825 and 150 to 237, every draw is within 5 %, 2.0 % and 3.7 % at worst, with
+    29.0 dB to 33.8 dB of range. In the 100 Hz one-third octave, a product of 16
+    to 44, seven of the 26 draws whose first 10 dB the band filter can follow are
+    further off, 12.9 % at worst. It cannot follow the other four, in the record
+    without noise either.
+    """
+    window = {"limits": limits, "fraction": fraction, "onset_time_s": 0.1}
+    errors = []
+    for draw in range(30):
+        clean = _decaying_noise(1.0, 3.0, 77 * draw + 3)
+        noise = np.random.default_rng(1000 + draw).standard_normal(clean.size)
+        gain = 1e-3 * float(np.max(np.abs(clean)))
+        for _ in range(2):
+            held = float(_range(_quiet(clean + gain * noise, **window), "edt")[0])
+            gain *= 10.0 ** ((held - 32.0 - 0.05) / 20.0)
+        noisy = _quiet(clean + gain * noise, **window)
+        assert not noisy.edt_valid[0]
+        assert noisy.bandwidth is not None
+        assert noisy.early_decay_span is not None
+        if noisy.bandwidth[0] * 6.0 * noisy.early_decay_span[0] > 16.0:
+            assert 28.0 < _range(noisy, "edt")[0] < 34.5
+            quiet = _quiet(clean, **window)
+            errors.append(100.0 * abs(float(noisy.edt[0] / quiet.edt[0]) - 1.0))
+    assert len(errors) >= resolved_at_least
+    assert off[0] <= sum(error > 5.0 for error in errors) <= off[1]
+    assert max(errors) < worst
 
 
 def test_a_band_read_to_a_stop_short_of_its_record_keeps_its_last_tenth() -> None:

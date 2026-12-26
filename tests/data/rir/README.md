@@ -17,9 +17,9 @@ file, the attribution, the terms and how to get the full set.
 | Folder | Class | Size | What the suite does with it |
 | :--- | :--- | ---: | :--- |
 | `stnicholas/` | true oracle | 12.6 MB | EDT, T20, T30, C50, C80, D50, Ts, LF, LFC, ξ and STI of seven positions from all three sources, and LF and LFC of two more in the gallery, against the authors' IRIS values (`tests/room/test_rir_stnicholas_oracle.py`, `tests/speech/test_sti_stnicholas_rir_oracle.py`) |
-| `bras/` | true oracle + regression | 14.0 MB | EDT, T20, C80 and D50 of the seminar room CR2 and the auditorium CR4 against the benchmark's evaluation (`tests/room/test_rir_bras_oracle.py`); two hazards of the coupled rooms CR1 |
+| `bras/` | true oracle + regression | 14.0 MB | EDT, T20, C80 and D50 of the seminar room CR2 and the auditorium CR4 against the benchmark's evaluation, and of the chamber music hall CR3 where the full set is at hand (`tests/room/test_rir_bras_oracle.py`); two hazards of the coupled rooms CR1 |
 | `ace/` | true oracle | 2.0 MB | T20 and T30 of fourteen responses of seven rooms against the authors' values (`tests/room/test_rir_ace_oracle.py`) |
-| `detmold/` | true oracle + regression + consistency | 7.5 MB | T20 and T30 of a stage position, six capsules, against the depositors' values, the C80 and Ts of their sheet reproduced and accounted for, and the bands the sweep's images cost (`tests/room/test_rir_detmold_oracle.py`); strength, lateral fractions and IACC of another, frozen; IACC and lateral consistency |
+| `detmold/` | true oracle + regression + consistency | 7.5 MB | T20 and T30 of a stage position, six capsules, against the depositors' values, the EDT, T20, T30, C80 and Ts of their sheet reproduced and accounted for, and the bands the sweep's images cost (`tests/room/test_rir_detmold_oracle.py`); strength, lateral fractions and IACC of another, frozen; IACC and lateral consistency |
 | `churchir/` | regression | 0.7 MB | a long decay with a constant offset, frozen |
 | `air/` | consistency + regression | 0.5 MB | one position measured with an MLS and a sweep, held to each other |
 | `openair/` | consistency + regression | 11.0 MB | Theatre@41's sweep deconvolved and held to the authors' response; three faded or noisy decays |
@@ -27,7 +27,7 @@ file, the attribution, the terms and how to get the full set.
 | `pori-concert-hall/` | local only: published values transcribed | 21 kB | 875 octave values of the Pori concert hall (T30, EDT, G, C80, 1 - IACC, LF) against the library, where the responses are at hand (`tests/room/test_rir_pori_oracle.py`) |
 | `pori-concert-hall-extra/` | local only | 9 kB | the dummy head and cardioid pair that test also reads |
 | `aij/` | local only: published values typed in the test | 6 kB | the ten benchmark problems of the Architectural Institute of Japan (T30, T20, EDT, C80, Ts) against the median of their implementers (`tests/room/test_rir_aij_benchmark.py`) |
-| `bbc-maida-vale/`, `c4dm-isophonics/`, `3d-marco-st-pauls/`, `ely-lady-chapel/`, `mit-ir-survey/`, `openair-local/` | local only | 4 to 19 kB each | consistency of the library on real rooms, where the responses are at hand (`tests/room/test_rir_local_consistency.py`); OpenAIR's own tables of four spaces reproduced from the response each matches (`tests/room/test_rir_openair_tables.py`) |
+| `bbc-maida-vale/`, `c4dm-isophonics/`, `3d-marco-st-pauls/`, `ely-lady-chapel/`, `mit-ir-survey/`, `openair-local/` | local only | 4 to 82 kB each | consistency of the library on real rooms, where the responses are at hand (`tests/room/test_rir_local_consistency.py`); OpenAIR's own tables of thirty-nine spaces reproduced from the response each matches (`tests/room/test_rir_openair_tables.py`) |
 
 The classes: a **true oracle** has values its authors published, which the
 suite holds the library to within one just-noticeable difference (ISO

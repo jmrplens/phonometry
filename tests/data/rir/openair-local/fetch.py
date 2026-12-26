@@ -302,6 +302,180 @@ COLLECTION = rirdata.Collection(
         "extracted/wheldrake-wood/Forest-in-WheldrakeWood/Forest-in-WheldrakeWood/IR_M30/S2R1_M30.wav": (
             "448b321ecfc6098c5dc48032639b4fe69f351face224b2c768ca6f3ffdf044bc"
         ),
+        "extracted/1st-baptist-nashville/1st-baptist-nashville/1st-baptist-nashville/stereo/1st_baptist_nashville_balcony.wav": (
+            "2fb3f2fb3ec5a9db2e27428b7fd96ed14b28688073390ac099b08d57828584c8"
+        ),
+        "files/1st-baptist-nashville/Data Tables/1st-baptist-nashville.xlsx": (
+            "66a2d6859d7eb17b9882948a3a3cfdf276bbacecf6dd85f82efb7452dd565b85"
+        ),
+        "extracted/Theatre41/Theatre41/Averaged_Theatre41_IRs/theatre41_CenterAVG_32_48.wav": (
+            "90ff0f2efdfde67436b3b6cf050a063f15c420c4d41433cf633cba8116b3e9ef"
+        ),
+        "extracted/air-museum/air-museum/b-format/AR_bformat_S1R1_1.wav": (
+            "2de5e6472f1d8741e1b16cbec8e1815114310c3fff9a7b34aad65efabfa70e29"
+        ),
+        "extracted/alcuin-college-university-york/alcuin-college-university-york/alcuin-college-university-york/b-format/alcuin_s1r1_bformat.wav": (
+            "8318d5d77a2fb8b806a62be06fdf7bb1018b12a87e95d95f6890a7a1e4297935"
+        ),
+        "files/alcuin-college-university-york/Data Tables/alcuin-college-university-york.xlsx": (
+            "6332cc4a6641391e66e709e87b18c3d1ca59d24d0cbb06c1d1c7f945a1c99936"
+        ),
+        "extracted/creswell-crags/creswell-crags/creswell-crags/b-format/1_s_mainlevel_r_mainlevel2.wav": (
+            "1ac38337fcfa98a9c5bc35a93821f8c60e66e0fffa3b9ccb8e1665713268dda9"
+        ),
+        "files/creswell-crags/Data Tables/creswell-crags.xlsx": (
+            "5cef27a43b62ab5a740377b18adb27de94dd69868a17df0c993fe0a34b83d5cd"
+        ),
+        "files/dixon-studio-theatre-university-york/Data Tables/dixon-studio-theatre-university-york.xlsx": (
+            "82f29e3eeb3819627c7107bf252d6372d852df6007a43cf8d447c20f1cd7c70b"
+        ),
+        "extracted/elveden-hall-suffolk-england/elveden-hall-suffolk-england/elveden-hall-suffolk-england/stereo/1a_marble_hall.wav": (
+            "951b9c4dcac29421787211cb99ba75c8e792d7727f63dc4579755f70f5bad000"
+        ),
+        "files/elveden-hall-suffolk-england/Data Tables/elveden-hall-suffolk-england.xlsx": (
+            "3a3266213a3cb7ac2ca6ebe6db108867ff816b5561c0e7256cdf6e4b594758fd"
+        ),
+        "extracted/falkland-palace-bottle-dungeon/falkland-palace-bottle-dungeon/falkland-palace-bottle-dungeon/b-format/bottledungeon1_sf_edited.wav": (
+            "af72968f633060f6acf96252f760ce461121c02412c532f83d342e2ecfa0f775"
+        ),
+        "files/falkland-palace-bottle-dungeon/Data Tables/falkland-palace-bottle-dungeon.xlsx": (
+            "064e189b0f23a85b85c908d2560ee2f30057d7eef0fb3ffc5be009fd966eda97"
+        ),
+        "extracted/falkland-palace-royal-tennis-court/falkland-palace-royal-tennis-court/falkland-palace-royal-tennis-court/b-format/falkland_tennis_court_b_format.wav": (
+            "9b27aca70fbedd328f8c6a9ecd81efaebad5b4d45176b6517186c1d6672a17de"
+        ),
+        "files/falkland-palace-royal-tennis-court/Data Tables/falkland-palace-royal-tennis-court.xlsx": (
+            "8c3d10af4dba3fd1eb7f08a4f379b84b9e43994b949ab00ba648b02f6a03f457"
+        ),
+        "extracted/gill-heads-mine/gill-heads-mine/gill-heads-mine/b-format/mine_site2_2way_bformat.wav": (
+            "172ce09fcc0135e748aa7aa093f0b89bb96352f3457d7d9ef3790837ebde8b17"
+        ),
+        "files/gill-heads-mine/Data Tables/gill-heads-mine.xlsx": (
+            "923394bd2f19a61ac7bd1899071dbcb6191f323663f093b4a7640e979dc75dee"
+        ),
+        "extracted/holy-trinity-church/Holy_Trinity_Goodramgate/IRs_AVG/AVG_bformat_IR_holyTp1_32_48.wav": (
+            "0b06eb96db59389b52a52c92a84779293fbe4c9235dd5985dbfdf58d66807221"
+        ),
+        "extracted/innocent-railway-tunnel/innocent-railway-tunnel/innocent-railway-tunnel/b-format/tunnel_entrance_f_1way_bformat.wav": (
+            "88449aa30df71ffa41e91b2790f8f1f3cc337b2b9eb4aae8f7f6b2bfcf880a96"
+        ),
+        "files/innocent-railway-tunnel/Data Tables/innocent-railway-tunnel.xlsx": (
+            "6819c58a643a553342c4c15518991f84890f8e5518695cbb7640c31779615240"
+        ),
+        "extracted/koli-national-park-summer/koli-national-park-summer/koli-national-park-summer/b-format/koli_summer_site1_4way_bformat.wav": (
+            "5f137751ecadcdc5fa1680c259c19c97a698ba51373e75a11ed65ea563090fc2"
+        ),
+        "files/koli-national-park-summer/Data Tables/koli-national-park-summer.xlsx": (
+            "e1de149178f1f5d0d53c06decf1bd7d9ab592c729d1c57a8161be0d16226619f"
+        ),
+        "extracted/koli-national-park-winter/koli-national-park-winter/koli-national-park-winter/b-format/koli_snow_site1_4way_bformat.wav": (
+            "35c448f4193cd51d003d89f9707fbcefcc2ebecb9443230b5014f78db1849d78"
+        ),
+        "files/koli-national-park-winter/Data Tables/koli-national-park-winter.xlsx": (
+            "ff146830beca1679f154fadd0c50cb17f0b6c8569b2dc5fc42411bce44078a51"
+        ),
+        "extracted/lady-chapel-st-albans-cathedral/lady-chapel-st-albans-cathedral/lady-chapel-st-albans-cathedral/b-format/stalbans_a_wxyz.wav": (
+            "fb80483d70473109cd687498bbd1ab69e5ab267935bf2a23461d908ca59b5435"
+        ),
+        "files/lady-chapel-st-albans-cathedral/Data Tables/lady-chapel-st-albans-cathedral.xlsx": (
+            "bba65174e9d2f992abde8a99e8b9ae20d93b855eb0a0b3f0883d3ff19dbe2d56"
+        ),
+        "files/saint-lawrence-church-molenbeek-wersbeek-belgium/Data Tables/saint-lawrence-church-molenbeek-wersbeek-belgium.xlsx": (
+            "47c646cf0f244fca90c6bf8346e335b6818e2ea415698137cb06021184be9e39"
+        ),
+        "extracted/slinky-ir/slinky-ir/slinky-ir/mono/slinky_ir.wav": (
+            "cad790a7e990d789623af4573c668cdf21f6c9099a2b1636747d5a08c30895c8"
+        ),
+        "files/slinky-ir/Data Tables/slinky-ir.xlsx": (
+            "a7726a1243ee0761577c05feb5ebddb8798aabda53f2aaee1590965639e8ed64"
+        ),
+        "extracted/spokane-womans-club/spokane-womans-club/spokane-womans-club/stereo/spokane_womans_club_ir.wav": (
+            "75414f9e4ca34839f809932f877c82ea46363502ca6e291360afe551fb9e0c90"
+        ),
+        "files/spokane-womans-club/Data Tables/spokane-womans-club.xlsx": (
+            "6f634160ca81b068cea40795b6abd94397bb00cf6116c8c806dff54812532a5c"
+        ),
+        "extracted/sports-centre-university-york/sports-centre-university-york/sports-centre-university-york/mono/sportscentre_cardioid.wav": (
+            "4557925f826ad628a88a0686b3ff427efb5316139b604e20253d5d831b98b5c6"
+        ),
+        "files/sports-centre-university-york/Data Tables/sports-centre-university-york.xlsx": (
+            "39859e18640f9ed71d5a96fa056e0cea681bc2226c4f40e401bbcf3cf2bd744c"
+        ),
+        "extracted/st-georges-episcopal-church/st-georges-episcopal-church/st-georges-episcopal-church/stereo/st_georges_far.wav": (
+            "52be0b9341433365626449fcf1ad2ad4f366c7b0820267d41f5b555047eaf5f7"
+        ),
+        "files/st-georges-episcopal-church/Data Tables/st-georges-episcopal-church.xlsx": (
+            "16f15021be3896bbca49aa7477227058e75955f0e58ce2f3414aa36633d4b5e8"
+        ),
+        "extracted/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/st-margarets-church-national-centre-early-music/b-format/r17_1st_configuration.wav": (
+            "0f3bd6b69ecb5b8dff5df158954435fa2a4b1a6aea35fbb79a150906bd2faf75"
+        ),
+        "files/st-margarets-church-national-centre-early-music/Data Tables/st-margarets-church-national-centre-early-music.xlsx": (
+            "327e92c4dee99a57e8a41c78b2a74c3b7da96a8dc45c464736b1d6423047aae0"
+        ),
+        "extracted/st-margarets-church-ncem-5-piece-band-spatial-measurements/st-margarets-church-ncem-5-piece-band-spatial-measurements/st-margarets-church-ncem-5-piece-band-spatial-measurements/stereo/5_nt1_r.wav": (
+            "ceb4d40dafc5e0c295916bd651acb60d768a996fea14dbf80a1b8fd01e22b94c"
+        ),
+        "files/st-margarets-church-ncem-5-piece-band-spatial-measurements/Data Tables/st-margarets-church-ncem-5-piece-band-spatial-measurements.xlsx": (
+            "b86f6073228b0dee8fed48c7d5cbcaff31eed42c1f5196170e4c1f327da8cb73"
+        ),
+        "extracted/st-marys-abbey-reconstruction/st-marys-abbey-reconstruction/st-marys-abbey-reconstruction/b-format/phase2_bformat.wav": (
+            "bbacd8647f618c75e39a222fed22b4a052d262a2469cb139c812665fa8a36bcc"
+        ),
+        "files/st-marys-abbey-reconstruction/Data Tables/st-marys-abbey-reconstruction.xlsx": (
+            "9e1d30bf12fdc551379809fa13d8f5783515d39fbcfedad24e5e4530abb9f781"
+        ),
+        "extracted/st-patricks-church-patrington-model/st-patricks-church-patrington-model/st-patricks-church-patrington-model/b-format/stpatricks_s1r1.wav": (
+            "b55c62a992d7ca35411ea1e57bf323afccc25e5f36ff56311cf0d0e507958572"
+        ),
+        "files/st-patricks-church-patrington-model/Data Tables/st-patricks-church-patrington-model.xlsx": (
+            "f4e839284c06284c42c64aa5327a90237909ac5b88f1dc223e000069647cce08"
+        ),
+        "extracted/stairway-university-york/stairway-university-york/stairway-university-york/stereo/stairwell_ortf.wav": (
+            "d2a405f0c22091731495845462fc5545b0551b7821598235f40895f4e353cbce"
+        ),
+        "files/stairway-university-york/Data Tables/stairway-university-york.xlsx": (
+            "8511ee7bdf6dce2986877d9f290eb03a2a416f1add1e7624b50341df9375b05f"
+        ),
+        "files/terrys-factory-warehouse/Data Tables/terrys-factory-warehouse.xlsx": (
+            "2119d9eeb0a89050c53734b188c080e7986b8dd5f257d0441dcd8e165d23c162"
+        ),
+        "extracted/terrys-typing-room/terrys-typing-room/terrys-typing-room/b-format/terrys_typing_b_format.wav": (
+            "507c939f39f7398d0bcfd5414a9664d536d7385a8bb95a4469b85141cbe5a2f6"
+        ),
+        "files/terrys-typing-room/Data Tables/terrys-typing-room.xlsx": (
+            "10e40bb1b21f29c0bfeb3999a4127b3fdeb94bfd359aa1a0565fb1f8728a7f51"
+        ),
+        "extracted/trollers-gill/trollers-gill/trollers-gill/b-format/dales_site2_4way_bformat.wav": (
+            "32b7960e98e3ae5f7f67f29e2e493029374b94da77fc8e6100570c9fa7157de0"
+        ),
+        "files/trollers-gill/Data Tables/trollers-gill.xlsx": (
+            "b2acfe76911cafe5a4f76adcb537bc4bfcdbeeaebde0b2ee8644192f2b557468"
+        ),
+        "extracted/tvisongur-sound-sculpture-iceland-model/tvisongur-sound-sculpture-iceland-model/tvisongur-sound-sculpture-iceland-model/stereo/source1domefareceiver4domedobinaural.wav": (
+            "34fb9f297232ec913962ac330d85a30ed8a95bd04400886bea534ee4d27a5fa0"
+        ),
+        "files/tvisongur-sound-sculpture-iceland-model/Data Tables/tvisongur-sound-sculpture-iceland-model.xlsx": (
+            "dd8f00c9dd729a47f4140963d4320d6d69189d06c75131780df263b56380956b"
+        ),
+        "files/tyndall-bruce-monument/Data Tables/tyndall-bruce-monument.xlsx": (
+            "18b3f62d2be928380491a7637c67369f97136f9101282ef8ef471cc737cb2d8f"
+        ),
+        "extracted/usina-del-arte-symphony-hall/usina-del-arte-symphony-hall/usina-del-arte-symphony-hall/stereo/usina_main_s1_p5.wav": (
+            "8368cee92e3c27fb0cf246ad0bad0a4a79520d10b8084e20b47c0de4e1872a4d"
+        ),
+        "files/usina-del-arte-symphony-hall/Data Tables/usina-del-arte-symphony-hall.xlsx": (
+            "db1e31633e24087c30baa84998de806898937853598775c86bcf91d1cbf6e6d0"
+        ),
+        "extracted/virtual-membranes/virtual-membranes/virtual-membranes/mono/circularoutput.wav": (
+            "7aa967113bdecd878d361ff75369bfbbe97734964fa79758ee38138947612bde"
+        ),
+        "files/virtual-membranes/Data Tables/virtual-membranes.xlsx": (
+            "fafcc75c40a1030524c796b3e853c840d4637d35d327b4bdb79738796e9c37b5"
+        ),
+        "extracted/wheldrake-wood/Forest-in-WheldrakeWood/Forest-in-WheldrakeWood/IR_M30/S1R2_M30.wav": (
+            "aa7a8c86f3838ad030a5a050b279fa8a2882217153727bc3cb334776f3bfcc81"
+        ),
     },
     committed=False,
 )
@@ -336,6 +510,34 @@ _FOLDERS = {
     "innocent-railway-tunnel": "innocent-railway-tunnel/",
     "st-pauls-cathedral": "st-pauls-cathedral/",
     "wheldrake-wood": "wheldrake-wood/",
+    "1st-baptist-nashville": "1st-baptist-nashville/",
+    "Theatre41": "Theatre41/",
+    "creswell-crags": "creswell-crags/",
+    "elveden-hall-suffolk-england": "elveden-hall-suffolk-england/",
+    "falkland-palace-bottle-dungeon": "falkland-palace-bottle-dungeon/",
+    "falkland-palace-royal-tennis-court": "falkland-palace-royal-tennis-court/",
+    "gill-heads-mine": "gill-heads-mine/",
+    "holy-trinity-church": "holy-trinity-church/",
+    "koli-national-park-summer": "koli-national-park-summer/",
+    "koli-national-park-winter": "koli-national-park-winter/",
+    "lady-chapel-st-albans-cathedral": "lady-chapel-st-albans-cathedral/",
+    "slinky-ir": "slinky-ir/",
+    "spokane-womans-club": "spokane-womans-club/",
+    "sports-centre-university-york": "sports-centre-university-york/",
+    "st-georges-episcopal-church": "st-georges-episcopal-church/",
+    "st-margarets-church-ncem-5-piece-band-spatial-measurements": (
+        "st-margarets-church-ncem-5-piece-band-spatial-measurements/"
+    ),
+    "st-marys-abbey-reconstruction": "st-marys-abbey-reconstruction/",
+    "st-patricks-church-patrington-model": "st-patricks-church-patrington-model/",
+    "stairway-university-york": "stairway-university-york/",
+    "terrys-factory-warehouse": "terrys-factory-warehouse/",
+    "terrys-typing-room": "terrys-typing-room/",
+    "trollers-gill": "trollers-gill/",
+    "tvisongur-sound-sculpture-iceland-model": (
+        "tvisongur-sound-sculpture-iceland-model/"
+    ),
+    "virtual-membranes": "virtual-membranes/",
 }
 
 

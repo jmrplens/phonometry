@@ -7631,7 +7631,7 @@ def _early_curves(
             increments, fs, onset, integration, centre=centre, tail=False
         )
         noise = integration.noise
-        if integration.seen or not noise > 0.0:
+        if integration.seen or math.isnan(noise) or noise <= 0.0:
             return curve, energies, None
         return (
             curve,

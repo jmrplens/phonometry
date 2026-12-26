@@ -2530,7 +2530,7 @@ def _background_bound(
             return math.nan
         tenth = max(int(NOISE_TAIL_FRACTION * energies.energy.size), 1)
         noise = float(energies.energy[-tenth]) / tenth
-        if not noise > 0.0:
+        if math.isnan(noise) or noise <= 0.0:
             return math.nan
     limit = record.onset.index + round(_EARLY_LIMITS_S[1] * record.fs)
     early_left = early - noise * (limit - record.onset.start)

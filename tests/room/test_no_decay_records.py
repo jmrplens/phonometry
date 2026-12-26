@@ -7120,6 +7120,27 @@ def test_the_levels_of_a_band_that_ends_over_its_background_are_told_of_it() -> 
     assert SAID_OF_A_LEVEL in text
 
 
+def test_only_a_band_left_with_what_it_ends_at_can_be_moved_by_it() -> None:
+    """The level a band ends at counts where its record does not show it is noise.
+
+    It does not for a band whose noise was taken off, nor in a record that ends
+    in the background it holds before its direct sound.
+    """
+    _, x, again = sound_until_the_end("sus10", 0.8)
+    limits = (120.0, 130.0)
+    for record, over in ((x, True), (x[:again], False)):
+        whole = acoustics._record(record, LOW_FS, limits, 1, "time_reversed", None)
+        response = auditorium._response(record, LOW_FS)
+        analysis = whole.analyse(0)
+        increments = np.ones(record.size)
+        level = auditorium._unsettled_level(response, LOW_FS, analysis, increments)
+        assert level == (1.0 if over else 0.0)
+        taken = replace(
+            analysis, integration=replace(analysis.integration, noise_used=1e-6)
+        )
+        assert not auditorium._unsettled_level(response, LOW_FS, taken, increments)
+
+
 @pytest.mark.parametrize(
     ("kind", "t60", "clarity", "said_of_it"),
     [
@@ -7232,6 +7253,8 @@ def test_a_band_on_a_line_of_its_own_among_separate_arrivals_is_told_apart() -> 
     is read as separate arrivals, and yet the 125 Hz octave shows a line, is
     read up to where it meets the level the band ends at, and loses that level:
     no late energy is left and C80 is NaN, where its own samples hold 11.88 dB.
+    With 8 samples before its direct sound the 1 kHz octave is on a line as well,
+    and loses its level: no warning says of it that nothing was taken off.
     """
     x = cut_while_it_decays(4.0, 0.15, 0)
     result, (text,) = recorded(room.room_parameters, x, LOW_FS, **SIX_OCTAVES)
@@ -7241,6 +7264,11 @@ def test_a_band_on_a_line_of_its_own_among_separate_arrivals_is_told_apart() -> 
     )
     assert ARRIVALS in text
     assert text.endswith(ON_A_LINE.format(band="125 Hz band"))
+    result, (text,) = recorded(
+        room.room_parameters, x[LOW_PRE - 8 :], LOW_FS, **SIX_OCTAVES
+    )
+    assert result.c80[3] == pytest.approx(29.046, abs=0.003)
+    assert ARRIVALS in text
 
 
 def test_the_broadband_response_of_separate_arrivals_is_named_as_what_it_is() -> None:

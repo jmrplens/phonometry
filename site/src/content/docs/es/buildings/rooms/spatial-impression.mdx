@@ -262,10 +262,11 @@ El límite superior es infinito, y el tratamiento es el que recibe la
 trunca donde el decaimiento ajustado de la respuesta en ocho se cruza con su
 suelo de ruido, y la cola cortada se compensa con la pendiente ajustada
 (ISO 3382-1, 5.3.3), así que el nivel no crece con la longitud de la
-grabación. A una banda de la respuesta en ocho que no muestra decaimiento se le
-pregunta en qué acaba, como a una banda de $G$: la que acaba en un sonido
-posterior se lee hasta donde el registro vuelve a sonar, y da NaN cuando el
-ruido, o ese sonido, es todo lo que hay después de los 80 ms.
+grabación. Una banda de la respuesta en ocho en la que se demuestra que hay un
+sonido posterior, tenga o no una recta de decaimiento, se lee como el registro
+cortado antes de él, y a cualquier otra banda que no muestra decaimiento se le
+pregunta en qué acaba, como a una banda de $G$. Da NaN cuando el ruido, o ese
+sonido, es todo lo que hay después de los 80 ms.
 
 La Ecuación (A.17) lo promedia sobre las bandas de octava de 125 Hz, 250 Hz,
 500 Hz y 1 kHz con un factor 0,25, que es un cuarto, así que es una media
@@ -348,6 +349,14 @@ orden del tiempo de reverberación, que es la de por defecto; la temprana,
 `IACC_EARLY_WINDOW_S`, de 0 a 80 ms; y la reverberante, desde
 `IACC_LATE_START_S`. Sitúa el rango en las bandas de octava de 125 Hz a
 4 kHz y supone una diferencia apenas perceptible de 0,075.
+
+Una ventana sin tiempo de cierre se detiene donde la banda alcanza su fondo, en el
+oído que lo alcanza primero. En una banda en la que se demuestra que hay un sonido
+posterior del registro, en uno u otro oído, se detiene donde lo hace el registro
+cortado antes de ese sonido, y un `AuditoriumWarning` lo dice: dos oídos que no
+comparten tras el sonido directo más que uno posterior dan 0,73 desde los 80 ms en la
+octava de 125 Hz con ese sonido en la ventana, y 0,23 sin él. Una ventana con
+tiempo de cierre se lee entera, con el sonido posterior que contenga.
 
 Una correlación de banda ancha es un pico y dice muy poco. Hay que medir por
 bandas, que es lo que hace la opción por defecto y lo que dibuja el panel de

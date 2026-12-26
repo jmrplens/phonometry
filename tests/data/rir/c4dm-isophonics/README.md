@@ -37,10 +37,10 @@ cover the data of the deposit.**
 - Publisher: the Isophonics page above, no registration.
 - Licence: CC BY-NC-SA 4.0.
 - Files: `files/irs/greathallOmni.zip` and `files/irs/octagonOmni.zip`, of
-  which two responses of each room are kept, and six more that
+  which two responses of each room are kept, and seven more that
   `tests/room/test_rir_decay_to_t1.py` reads: four of the Great Hall
-  (`x05y10`, `x05y11`, `x07y10` and `x08y08`) and two of the Octagon
-  (`x06y08` and `x09y10`).
+  (`x05y10`, `x05y11`, `x07y10` and `x08y08`) and three of the
+  Octagon (`x04y12`, `x06y08` and `x09y10`).
 - Where it goes: `tests/data-local/c4dm-isophonics/`.
 - Download and check: `python -I tests/data/rir/c4dm-isophonics/fetch.py`
   (`--verify` checks a copy already there).
@@ -54,6 +54,7 @@ cover the data of the deposit.**
 | `greathall/Omni/x07y10.wav` | `ae0926a15efb2d173c75d6a584801a4bf1ddce06a59551c22f406d068edcbf79` |
 | `greathall/Omni/x08y08.wav` | `6f79b627ed01981acaac2d5551b3b38231716234b345ef2aaa0e3046b7c152ba` |
 | `octagon/Omni/x00y00.wav` | `a65ebd537c2888d36185c29ae86d534a6e04512b3f57a504495d8305e73ac183` |
+| `octagon/Omni/x04y12.wav` | `28f6d3154809bfe4da8918916621f7369be42fc3deb8b4f435d5493577132628` |
 | `octagon/Omni/x06y06.wav` | `a982b991f1197372a374d333b2b6b5e580edcd426ecb992c5dba9599cf93a98b` |
 | `octagon/Omni/x06y08.wav` | `c28b7ecb1fda38c7a81093e908ca9ebcb0f709dea8518fb6a6e8fbbe3b55c481` |
 | `octagon/Omni/x09y10.wav` | `7275204a1dcd19bb4cebf1d17ccc7519c6c8e3722b7c7a475afc478eee976b80` |

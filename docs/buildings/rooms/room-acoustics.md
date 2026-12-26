@@ -1281,11 +1281,12 @@ images holds for any later sound that is not part of the response, such as a
 second shot.
 
 A band shown to hold the later sound needs no such cut to leave it out. It holds
-it where it ends in it, at a level over twice all that the record cut where it
-first sounds again holds after its decay (over its last fifth, where its decay
-meets no background there), or where it shows no decay over the whole record and
-holds from that instant on over twice the background its decay meets before it,
-each shown with 99 % confidence. Every measure then reads the band as that cut
+it where it ends in it, at a level over twice the one that the record cut where
+it first sounds again ends at, and over twice all that this record holds after
+its decay (over its last fifth, where its decay meets no background there), or
+where it shows no decay over the whole record and holds from that instant on
+over twice the background its decay meets before it, each shown with 99 %
+confidence. Every measure then reads the band as that cut
 record reads it: C80 and D50, $T_\mathrm{S}$, the decay curve,
 [`sound_strength`](sound-strength.md) and
 `late_lateral_sound_level`; the closed windows of `stage_support` and of the

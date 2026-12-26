@@ -919,10 +919,12 @@ or the band shows no decay line over the whole record, meets its
 background on the cut one, and holds over twice that background from
 there on, each with 99 % confidence. Its decay curve then ends there, and
 [`decay_time`](/reference/api/rooms/acoustics/#decay_time), [`decay_curve`](/reference/api/rooms/acoustics/#decay_curve) and the measures of Annexes A, B and
-C read the same band the same way. Zeros put after the record do not change
-that, unless the cut record does not end in a background either, as one
-computed without noise does not: every sample of it then counts. Any other
-band is read on the whole record. The broadband response is not asked, and
+C read the same band the same way, except that a window with a closing time
+keeps every sample up to it, a later sound inside it included, and takes from
+the cut record only the noise it leaves out. Zeros put after the record do
+not change that, unless the cut record does not end in a background either,
+as one computed without noise does not: every sample of it then counts. Any
+other band is read on the whole record. The broadband response is not asked, and
 each `decay_filtering` asks its own band signal, so that a band near the
 limit can be read so under one of the two alone. A later sound that is not part of
 the response, as a distortion image of a swept sine or a second shot is

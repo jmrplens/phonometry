@@ -27,19 +27,19 @@ each with what the record holds there:
   T30 over 3 s or a value near the table's 2.69 s, and a later sound held
   back decay times the record cut before its gates reads.
 
-Over the church's 78 responses, in octaves and broadband under both
-filterings, the analysis that read each record as one decay flagged 83
-decay times over 3 s valid, all T30, read on that plateau; read before the
-fall, two remain, the 63 Hz octave of receiver 20 of the third
-configuration, whose broadband response holds no fall to find (a strict
-expected failure here). Of the values that analysis flagged valid, 41 are
-withheld: 33 of those T30 over 3 s, and eight under 3 s, where the record
-read before its fall sounds again and the band holds too little decay
-before that sound (three receivers, held here, and the 63 Hz T20 of
-receiver 14 of the second configuration, whose record does not end under
-its background and which the analysis that read the gated tenth as the
-background withheld already). The 63 Hz T30 of the others are read from
-1.5 s to 2.1 s, the range the 125 Hz octaves of the church read.
+Over the church's 78 responses, in octaves under both filterings and in
+broadband counted once, the analysis that read each record as one decay
+flagged 83 decay times over 3 s valid, all T30 of the 63 Hz octave, read on
+that plateau; none remains. Of the values that analysis flagged valid, 37
+are withheld: 28 of those T30, and nine values under 3 s. Eight of the nine
+are of four records: three, held here, sound again where they are read before
+their fall, and the band holds too little decay before that sound; the
+fourth, receiver 14 of the second configuration, does not end under its
+background, and its 63 Hz T20 was withheld already by the analysis that read
+the gated tenth as the background. The ninth is the time-reversed 63 Hz T20
+of receiver 6 of the second configuration, which holds two slopes and is
+held in ``test_rir_two_slopes.py``. The other 55 of those T30 are read from
+1.5 s to 2.0 s, the range the 125 Hz octaves of the church read.
 
 None of these responses is committed: Koli is pinned in
 ``tests/data/rir/openair`` beside what it commits, Hendrix Hall and St.

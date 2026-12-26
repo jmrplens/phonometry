@@ -122,7 +122,10 @@ that starts 12 ms after it), the octave means read −12.5 dB and −12.6 dB at
 Split after the filter, as phonometry did up to 4.1.0, the same responses
 read −11.2 dB and −12.1 dB at 250 Hz, −4.1 dB and −7.6 dB at 125 Hz and
 +9.5 dB and −0.8 dB at 63 Hz: under the 250 Hz that C.2.4 asks for, the
-number was the filter's and not the stage's.
+number was the filter's and not the stage's. Where a band holds so little beside
+the rest of the response that the cuts of a window deliver more than half of what
+it holds, the support that needs that window is NaN and an `AuditoriumWarning`
+names the band.
 
 **In noise.** The late window is 900 ms long and the direct one 10 ms, so
 stationary noise that the direct sound hides fills the late support: 50 dB

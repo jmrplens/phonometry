@@ -332,6 +332,14 @@ _TS_LEAVING_ONE_JND: dict[str, dict[tuple[int | None, int], tuple[float, float]]
     },
     "Brahmssaal": {(2, 500): (-9.93, -10.23), (None, 1250): (-9.85, -10.15)},
 }
+#: The advisory of an early decay time withheld for the cuts of its window, and
+#: the capsules it is raised for: by hall and capsule, the share of the 250 Hz
+#: one-third octave that they deliver, over the 0.5 a reading is given under.
+_CUT_EDT = (
+    "RoomAcousticsWarning: The # Hz band holds too little beside the rest of the "
+    "response to read EDT"
+)
+_READ_FROM_THE_CUTS: dict[str, dict[int, float]] = {"Sommertheater": {1: 0.67, 5: 0.68}}
 #: How many of the 108 cells of the six capsules, and of the 18 of their mean,
 #: lie within one JND of the sheet.
 _TS_WITHIN_ONE_JND = {
@@ -481,6 +489,10 @@ def test_the_three_halls_read_the_same_way(hall: str) -> None:
     and in the Konzerthaus the back one at 200 Hz. Fifteen cells entered, and
     the means at 160 Hz of the Konzerthaus and the Sommertheater and at 100 Hz
     of the Brahmssaal.
+
+    None raises an advisory but the back and the bottom capsules of the
+    Sommertheater, whose EDT at 250 Hz rests on the cuts of its window
+    (:data:`_READ_FROM_THE_CUTS`).
     """
     sheet, path = _HALLS[hall]
     samples, fs = rir_records.read_local(oracle_data.RIR_DETMOLD, path)
@@ -494,8 +506,15 @@ def test_the_three_halls_read_the_same_way(hall: str) -> None:
     chains = tuple(_chain(capsule, fs) for capsule in samples)
     end = int(_WINDOW_S * fs)
     read = [rir_records.room_measured(capsule[:end], fs) for capsule in samples]
-    assert [list(keys) for _, keys in read] == [[]] * 6
+    cut = _READ_FROM_THE_CUTS.get(hall, {})
+    assert [list(keys) for _, keys in read] == [
+        [_CUT_EDT] if capsule in cut else [] for capsule in range(6)
+    ]
     library = [result for result, _ in read]
+    for capsule, share in cut.items():
+        shares = library[capsule].edt_cut_share
+        assert shares is not None
+        assert shares[rir_records.BANDS.index(250)] == pytest.approx(share, abs=0.01)
     for name, column, close in (("c80", "E", 0.05), ("ts", "K", 0.5e-3)):
         stated = np.array([cells[f"{column}{row}"] for row in range(7, 25)], float)
         np.testing.assert_allclose(_mean(chains, name), stated, rtol=0.0, atol=close)

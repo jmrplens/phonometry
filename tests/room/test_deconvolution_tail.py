@@ -27,6 +27,7 @@ from __future__ import annotations
 import functools
 import math
 import warnings
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -1409,21 +1410,58 @@ def test_a_band_read_as_far_as_it_was_recorded_holds_its_own_dynamic_range(
         "Known limit: where the recording stops before the response has met "
         "its background, the record is not judged as a whole, and a later "
         "sound past the part it holds whole is not looked for. A room of "
-        "0.4 s that sounds again 0.9 s after its direct sound, the recording "
-        "stopped 0.05 s, 0.3 s or 1.0 s after a 6 s sweep: stopped 0.3 s "
-        "after it, T20 0.348 s to 0.403 s, valid, from 125 Hz to 8 kHz, the "
-        "decay before the later sound; stopped 0.05 s or 1.0 s after it, "
-        "T20 of 9.95 s to 12.75 s, valid, from 125 Hz to 1 kHz, where the "
-        "band holds both decays and reads them as one, with no advisory. The "
-        "response itself sounds again and reads none. The bare array reads "
-        "T20 of 9.95 s to 13.75 s, valid, in every octave from 63 Hz to "
-        "8 kHz, and names a later sound in the tail of its deconvolution "
-        "(0.05 s and 0.3 s) or in the 500 Hz and 1 kHz octaves, which it "
-        "leaves unread (1.0 s)."
+        "0.4 s that sounds again 0.9 s after its direct sound: the recording "
+        "stopped 0.3 s after a 6 s sweep, T20 0.348 s to 0.403 s, valid, from "
+        "125 Hz to 8 kHz, the decay before the later sound, with no advisory; "
+        "stopped 0.05 s after it, T20 0.403 s, valid, at 8 kHz, and at every "
+        "other octave that is read T20 of 10.6 s to 13.8 s, both decays read as "
+        "one, not flagged valid: their line leaves 674 to 743 permille."
     ),
 )
-@pytest.mark.parametrize("silence_s", [0.05, 0.3, 1.0])
+@pytest.mark.parametrize("silence_s", [0.05, 0.3])
 def test_a_later_sound_past_the_part_recorded_whole_is_named(silence_s: float) -> None:
+    read, messages = _a_later_sound_of(silence_s)
+    assert not np.any(read.t20_valid)
+    assert any("sounds again" in m for m in messages)
+
+
+def test_two_decays_read_as_one_are_not_flagged_valid() -> None:
+    """The recording of the test before, stopped 1.0 s after the sweep.
+
+    Each octave but the one at 1 kHz, which sounds again and is not read, holds
+    both decays and reads T20 of 9.95 s to 13.75 s in a room of 0.4 s. No
+    straight line stands for the two: each fit leaves 652 to 743 permille.
+    """
+    read, messages = _a_later_sound_of(1.0)
+    assert any("sounds again" in m for m in messages)
+    held = np.isfinite(read.t20)
+    assert np.flatnonzero(~held).tolist() == [4]
+    assert read.nonlinearity_t20 is not None
+    assert np.min(read.nonlinearity_t20[held]) == pytest.approx(652.0, abs=1.0)
+    assert np.min(read.t20[held]) == pytest.approx(9.953, abs=0.01)
+    assert not np.any(read.t20_valid)
+    assert not np.any(read.t30_valid)
+
+
+def test_a_curve_that_is_not_straight_is_not_laid_to_a_short_recording() -> None:
+    """The recording of the two before, stopped 0.05 s after the sweep, to 4 kHz.
+
+    Every T20 read is over the range and the product asked of it and is not
+    valid for its line alone. A longer recording would not straighten it, so the
+    advisory that asks for one, given where no band reads a valid T20 or T30, is
+    not given.
+    """
+    read, messages = _a_later_sound_of(0.05, (125.0, 4000.0))
+    asked = replace(read, nonlinearity_t20=None, nonlinearity_t30=None)
+    assert np.any(asked.t20_valid | asked.t30_valid)
+    assert not np.any(read.t20_valid | read.t30_valid)
+    assert not any(m.startswith("No band reads a valid") for m in messages)
+
+
+def _a_later_sound_of(
+    silence_s: float, limits: tuple[float, float] = OCTAVES
+) -> tuple[room.RoomAcousticsResult, list[str]]:
+    """A room of 0.4 s that sounds again at 0.9 s, recorded ``silence_s`` past."""
     once = _room(0.4, 1)
     response = once.copy()
     response[int(0.9 * FS) :] += 0.3 * once[: response.size - int(0.9 * FS)]
@@ -1431,9 +1469,7 @@ def test_a_later_sound_past_the_part_recorded_whole_is_named(silence_s: float) -
     result = room.impulse_response(
         _take(response, sweep, silence_s, 40.0, 3), sweep, FS
     )
-    read, messages = _read(result)
-    assert not np.any(read.t20_valid)
-    assert any("sounds again" in m for m in messages)
+    return _read(result, limits)
 
 
 def test_the_thirds_of_a_take_with_noise_20_db_under_read_the_room() -> None:

@@ -58,6 +58,7 @@ skip by design.
 
 from __future__ import annotations
 
+import dataclasses
 import functools
 import re
 import warnings
@@ -1593,6 +1594,39 @@ def test_a_church_band_cut_before_its_later_sound_still_has_no_valid_t30() -> No
     np.testing.assert_allclose(cut.decay_range[1], 48.04, atol=0.02)
     asked = _decay_range_needed(_T30_RANGE, cut.bandwidth, cut.t30)
     np.testing.assert_allclose(asked[1], 52.9, atol=0.05)
+
+
+@pytest.mark.parametrize(
+    ("analysis", "name", "bands", "times"),
+    [
+        (((63.0, 8000.0), 1), "t30", [2], [34.522]),
+        (((50.0, 10000.0), 3), "t20", [4, 6], [21.677, 29.677]),
+        (((50.0, 10000.0), 3), "t30", [7], [10.196]),
+    ],
+    ids=["250 Hz octave", "125 Hz and 200 Hz thirds", "250 Hz third"],
+)
+def test_a_church_time_of_10_s_to_35_s_is_read_and_not_flagged_valid(
+    analysis: tuple[tuple[float, float], int],
+    name: str,
+    bands: list[int],
+    times: list[float],
+) -> None:
+    """The other bands of the same church read 0.6 s to 1.8 s.
+
+    Each band has the range and the product of bandwidth and time its flag asks,
+    and its curve is no line over that range: 347 to 562 permille, over the 300
+    past which no reverberation time is specified from it (ISO 3382-1:2009,
+    Clause 6). The values are kept.
+    """
+    result, _ = _measured(
+        oracle_data.RIR_OPENAIR_LOCAL, _ALL_SAINTS, *analysis, "time_reversed"
+    )
+    np.testing.assert_allclose(getattr(result, name)[bands], times, atol=2e-3)
+    assert not np.any(getattr(result, f"{name}_valid")[bands])
+    by_line = getattr(result, f"nonlinearity_{name}")[bands]
+    assert np.all((by_line > 340.0) & (by_line < 565.0))
+    alone = dataclasses.replace(result, nonlinearity_t20=None, nonlinearity_t30=None)
+    assert np.all(getattr(alone, f"{name}_valid")[bands])
 
 
 def test_a_coupled_room_short_of_45_db_whole_or_cut_reads_no_t30() -> None:

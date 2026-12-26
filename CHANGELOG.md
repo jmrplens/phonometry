@@ -1379,7 +1379,7 @@ upgrading guide lists every one with its size.
   and 125 Hz EDT, 250 Hz T20 and 500 Hz T30 of Creswell Crags from the
   boathouse, faded while it decays, and its C50, C80, D50 and Ts at 125 Hz and
   250 Hz, read with the background its bands hold and not the fade; the 63 Hz
-  EDT of a hallway of the MIT IR Survey; and 143 values of EDT, C50, C80, D50
+  EDT of a hallway of the MIT IR Survey; and 141 values of EDT, C50, C80, D50
   and Ts in 32 of these records that move by more than one just noticeable
   difference, 64 of them the Ts of the church at 100 Hz and under, read with
   the level its gates leave as part of the decay.

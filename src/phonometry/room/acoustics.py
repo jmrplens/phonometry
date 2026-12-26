@@ -1803,7 +1803,7 @@ def _cut_caution(
             "buried" if buried else "noise",
             f" That record shows no decay to fit there: C, D and Ts {held}.",
         )
-    if not settled(level) > -_MIN_DECAY_BEFORE_TAIL_DB:
+    if math.isnan(level) or settled(level) <= -_MIN_DECAY_BEFORE_TAIL_DB:
         return _CutCaution()
     basis = "untailed" if untailed else "tail"
     held = (

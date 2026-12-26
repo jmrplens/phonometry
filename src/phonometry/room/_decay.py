@@ -5684,6 +5684,30 @@ class BandDecay:
         times /= fs
         return times
 
+    def clear_of(self, left: float, later: LaterSound) -> BandDecay:
+        """This analysis, of a record cut at a later sound, as the band is read.
+
+        Both curves are kept clear of the energy the band holds after the cut
+        as well, each under its own whole energy.
+
+        :param left: That energy.
+        :param later: The later sound left out.
+        """
+        integration, early = self.integration, self.early
+        if early is not None:
+            held = _ratio_db(left, float(early.energy[0]))
+            early = replace(early, floor=max(early.floor, held))
+        return replace(
+            self,
+            integration=replace(
+                integration,
+                truncation_level=max(integration.truncation_level, later.level),
+            ),
+            early=early,
+            ends=later.cut,
+            later=later,
+        )
+
 
 def early_times(early: EarlyCurve, fs: float) -> NDArray[np.float64]:
     """Times of an early curve from the direct sound, in seconds."""
@@ -6638,9 +6662,6 @@ class _TwoReadings:
     ) -> BandDecay:
         """The analysis of the band on the cut record, with what it leaves out.
 
-        Both curves are kept clear of the energy the band holds after the cut
-        as well, each under its own whole energy.
-
         :param read: That analysis, up to the integration limit of the caller;
             ``before`` where there is none.
         :param witness: What shows the later sound in the band.
@@ -6648,27 +6669,15 @@ class _TwoReadings:
         :param verdict: What the broadband response says of the cut record.
         """
         left = self.left_out()
-        integration, early = read.integration, read.early
-        level = _ratio_db(left, float(integration.energy[0]))
-        if early is not None:
-            held = _ratio_db(left, float(early.energy[0]))
-            early = replace(early, floor=max(early.floor, held))
-        return replace(
-            read,
-            integration=replace(
-                integration, truncation_level=max(integration.truncation_level, level)
-            ),
-            early=early,
-            ends=self.cut,
-            later=LaterSound(
-                witness=witness,
-                met=self.held_after_decay[1],
-                cut=self.cut,
-                time=time,
-                level=level,
-                verdict=verdict,
-            ),
+        later = LaterSound(
+            witness=witness,
+            met=self.held_after_decay[1],
+            cut=self.cut,
+            time=time,
+            level=_ratio_db(left, float(read.integration.energy[0])),
+            verdict=verdict,
         )
+        return read.clear_of(left, later)
 
 
 def _band_as_recorded(

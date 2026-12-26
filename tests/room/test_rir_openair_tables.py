@@ -388,7 +388,7 @@ def test_the_library_reads_the_early_decay_time_of_the_line_tables(space: str) -
     chain = _chain(space, reference_chains.FORWARD_POLES)["edt"]
     off = _jnds("edt", chain, published)
     if space == "holy-trinity-church":
-        assert off[0] == pytest.approx(1.88, abs=0.01)
+        assert abs(off[0] - 1.88) <= 0.01
         off = off[1:]
     np.testing.assert_allclose(off, 0.0, atol=1.0)
     result = _library(space)

@@ -1203,6 +1203,7 @@ _OpenNote = Literal[
     "unsettled cut",
 ]
 _LEFT_OUT: Final = "left out"
+_UNSETTLED_CUT: Final = "unsettled cut"
 
 
 def _moves_the_level(part: float, whole: float) -> bool:
@@ -1234,7 +1235,7 @@ def _end_notes(integral: _OpenIntegral, seconds: float, kept: float) -> list[_Op
     :param seconds: How long it runs from the sample its level is read from.
     :param kept: The energy it holds from there on.
     """
-    unsettled: _OpenNote = "unsettled" if integral.left_out is None else "unsettled cut"
+    unsettled: _OpenNote = "unsettled" if integral.left_out is None else _UNSETTLED_CUT
     levels: dict[_OpenNote, float] = {
         "own": integral.own_power,
         unsettled: integral.unsettled,
@@ -1368,7 +1369,7 @@ def _warn_unsettled(
     jnd = TABLE_A1["G"].just_noticeable_difference
     read: dict[_OpenNote, str] = {
         "unsettled": "the record",
-        "unsettled cut": "the record it is read of, cut where it sounds again,",
+        _UNSETTLED_CUT: "the record it is read of, cut where it sounds again,",
     }
     for note, record in read.items():
         if note not in lowest:

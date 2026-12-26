@@ -64,12 +64,12 @@ class UntailedBand(NamedTuple):
     less_noise: Shift | None
 
 
-def _moved(shift: Shift, most: str = "", would: str = "") -> str:
+def _moved(shift: Shift, most: str = "", *, would: bool = False) -> str:
     """'C80 1.2 dB lower and Ts 34 ms higher', a value with no figure left out.
 
     :param shift: What the values move by.
     :param most: A word before each figure, a space after it.
-    :param would: A verb after the first value, a space after it.
+    :param would: Whether the first value is said to be what it "would read".
     """
     figures = []
     if math.isfinite(shift.c80):
@@ -77,7 +77,7 @@ def _moved(shift: Shift, most: str = "", would: str = "") -> str:
     if math.isfinite(shift.ts):
         figures.append(("Ts", f"{1000.0 * abs(shift.ts):.0f} ms", shift.ts))
     return " and ".join(
-        f"{name} {'' if row else would}{most}{size} "
+        f"{name} {'would read ' if would and not row else ''}{most}{size} "
         f"{'lower' if value < 0.0 else 'higher'}"
         for row, (name, size, value) in enumerate(figures)
     )
@@ -128,7 +128,7 @@ def _met_text(band: UntailedBand) -> str:
         "little to continue it by: under 15 dB of decay no tail is added, and C, D "
         "and Ts are read from the samples up to that point, less the noise."
     )
-    moved = _moved(band.tail, would="would read ")
+    moved = _moved(band.tail, would=True)
     if moved:
         text += (
             f" With the tail its decay line gives, {moved}; a tail fitted to so "
@@ -143,7 +143,7 @@ def _unmet_text(band: UntailedBand) -> str:
     end = (
         "the point the record is read to" if band.shortened else "the end of the record"
     )
-    moved = _moved(band.tail, would="would read ")
+    moved = _moved(band.tail, would=True)
     with_tail = f": with the tail its decay line gives, {moved}" if moved else ""
     text = (
         f"The {band.label} decays {band.decay:.0f} dB before {end}, where its decay "
@@ -154,7 +154,7 @@ def _unmet_text(band: UntailedBand) -> str:
     )
     if band.less_noise is None:
         return text
-    moved = _moved(band.less_noise, would="would read ")
+    moved = _moved(band.less_noise, would=True)
     less = (
         f": with the power of its last tenth taken off every sample, {moved}"
         if moved

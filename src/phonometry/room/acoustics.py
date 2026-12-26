@@ -2540,6 +2540,11 @@ def _background_bound(
     return 10.0 * math.log10(early_left / late_left * late / early)
 
 
+def _early_of(analysis: _decay.BandDecay) -> _decay.EarlyCurve:
+    """The early curve of a band whose analysis was asked for it."""
+    return cast("_decay.EarlyCurve", analysis.early)
+
+
 def _untailed_band(
     record: _Record, index: int, analysis: _decay.BandDecay, c80: float, ts: float
 ) -> UntailedBand:
@@ -2561,7 +2566,7 @@ def _untailed_band(
         _, (early, late) = _early_energies(record, index, curve, whole=False)
         return Shift(_clarity(early, late) - c80, curve.centre_time - ts)
 
-    early = cast("_decay.EarlyCurve", analysis.early)
+    early = _early_of(analysis)
     less_noise = analysis.less_noise
     return UntailedBand(
         label=record.label(index),
@@ -2742,7 +2747,7 @@ def _band_parameters(record: _Record, index: int) -> tuple[float, ...]:
     """
     analysis = record.analyse(index)
     integration = analysis.integration
-    early = cast("_decay.EarlyCurve", analysis.early)
+    early = _early_of(analysis)
     energies = cast("_decay.EarlyCurve", analysis.energies)
     times = analysis.times(record.fs, record.onset)
     levels = _decay.decay_levels(integration.energy)
